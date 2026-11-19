@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : WsUtf8.h
-**  Version  : v2.0.0-poc.31
+**  Version  : v2.0.0-poc.32
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **

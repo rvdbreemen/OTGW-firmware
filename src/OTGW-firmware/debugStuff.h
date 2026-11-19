@@ -107,8 +107,10 @@ struct DebugSection {          // state.debug — Runtime diagnostic output flag
 #define DBGREC_NTP       (1u << 9)
 #if HAS_REMOTE_TELEMETRY
 #define DEBUG_REC(bit)        remoteTelemetryRecords(bit)
-#define DebugX(t, ...)        ({ (t) ? remoteTelemetryTee.print(__VA_ARGS__) : remoteTelemetryRecOnly.print(__VA_ARGS__); })
-#define DebuglnX(t, ...)      ({ (t) ? remoteTelemetryTee.println(__VA_ARGS__) : remoteTelemetryRecOnly.println(__VA_ARGS__); })
+// One print call per site: the sink is picked first (both are a Print), so the call is not inlined twice.
+#define DebugSinkX(t)         ((t) ? static_cast<Print &>(remoteTelemetryTee) : static_cast<Print &>(remoteTelemetryRecOnly))
+#define DebugX(t, ...)        ({ DebugSinkX(t).print(__VA_ARGS__); })
+#define DebuglnX(t, ...)      ({ DebugSinkX(t).println(__VA_ARGS__); })
 #else
 #define DEBUG_REC(bit)        false
 #define DebugX(t, ...)        Debug(__VA_ARGS__)
