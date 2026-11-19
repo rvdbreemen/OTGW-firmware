@@ -701,22 +701,29 @@ static uint32_t remoteTelemetryFrameSeq = 0;
 // TASK-2901 (Robert 2026-11-19): a capture session starts with a marker in real time, and every local midnight (and
 // every session start) gets a date marker, so the decoder can cut exact day files that run 00:00:00-24:00:00.
 static volatile bool remoteTelemetrySnapshotPending = false;   // TASK-2901: set by the date marker, served by remoteTelemetryLoop()
-static int remoteTelemetryDateYday = -1, remoteTelemetryDateYear = -1;
+// The local day comes from AceTime with the gateway's timezone setting, as the debug prefix does (_debugBOL):
+// localtime_r() knows no timezone on this firmware and gave UTC (poc.31 on .63: 00:22 CET on 20 Nov was marked
+// 2026-11-19).
+static int32_t remoteTelemetryDateKey = -1;                    // year * 10000 + month * 100 + day of the last marker
 static void remoteTelemetryEvDateIfNew(bool force) {
   if (!remoteTelemetryActive) return;
-  time_t now = time(nullptr);
-  struct tm lt;
-  localtime_r(&now, &lt);
-  if (!force && lt.tm_yday == remoteTelemetryDateYday && lt.tm_year == remoteTelemetryDateYear) return;
-  remoteTelemetryDateYday = lt.tm_yday;
-  remoteTelemetryDateYear = lt.tm_year;
-  struct tm mid = lt;
-  mid.tm_hour = mid.tm_min = mid.tm_sec = 0;
-  mid.tm_isdst = -1;
+  const time_t now = time(nullptr);
+  static TimeZone tz;
+  static time_t tzAt = 0;
+  if (!tzAt || now - tzAt > 300) {                           // the setting can change; refresh every 5 min
+    TimeZone t = timezoneManager.createForZoneName(CSTR(settings.ntp.sTimezone));
+    if (!t.isError()) tz = t;
+    tzAt = now;
+  }
+  const ZonedDateTime lt = ZonedDateTime::forUnixSeconds64((int64_t)now, tz);
+  const int32_t key = (int32_t)lt.year() * 10000 + lt.month() * 100 + lt.day();
+  if (!force && key == remoteTelemetryDateKey) return;
+  remoteTelemetryDateKey = key;
+  const ZonedDateTime mid = ZonedDateTime::forComponents(lt.year(), lt.month(), lt.day(), 0, 0, 0, tz);
   char date[11];
-  snprintf_P(date, sizeof(date), PSTR("%04d-%02d-%02d"), lt.tm_year + 1900, lt.tm_mon + 1, lt.tm_mday);
+  snprintf_P(date, sizeof(date), PSTR("%04d-%02d-%02d"), (int)lt.year(), (int)lt.month(), (int)lt.day());
   RemoteTelemetryEv e;
-  e.u((uint64_t)mktime(&mid) * 1000ULL);
+  e.u((uint64_t)mid.toUnixSeconds64() * 1000ULL);
   e.textz(date);
   e.send(rtel::EV_DATE);
   remoteTelemetrySnapshotPending = true;                   // a settings snapshot with every date marker

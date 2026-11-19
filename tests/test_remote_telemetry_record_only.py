@@ -79,6 +79,20 @@ class RecordOnly(unittest.TestCase):
             i = core.index(marker)
             self.assertIn("remoteTelemetryMute(true);", core[max(0, i - 200):i], marker)
             self.assertIn("remoteTelemetryMute(false);", core[i:i + 400], marker)
+        # poc.31 on .63: every publish was also a sendMQTTData debug line next to its EV_MQTT_PUB event
+        mq = text("MQTTstuff.ino")
+        starts = [m.start() for m in re.finditer(r'MQTTDebugTf\(PSTR\("Sending MQTT: server', mq)]
+        self.assertEqual(len(starts), 2)
+        for i in starts:
+            self.assertIn("remoteTelemetryMute(true);", mq[max(0, i - 200):i])
+            self.assertIn("remoteTelemetryMute(false);", mq[i:i + 500])
+
+    def test_date_marker_uses_the_local_timezone(self):
+        # poc.31 on .63: localtime_r() gave UTC, 00:22 CET on 20 Nov was marked 2026-11-19
+        b = body(text("RemoteTelemetryDevice.h"), "static void remoteTelemetryEvDateIfNew(bool force)")
+        self.assertNotIn("localtime_r", b)
+        self.assertIn("timezoneManager.createForZoneName(CSTR(settings.ntp.sTimezone))", b)
+        self.assertIn("ZonedDateTime::forComponents(lt.year(), lt.month(), lt.day(), 0, 0, 0, tz)", b)
 
 
 if __name__ == "__main__":
