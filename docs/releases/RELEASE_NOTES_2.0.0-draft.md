@@ -6,7 +6,11 @@
 
 <!-- Refreshed 2026-11-17 against dev at beta.361 (TASK-1740 AC4, comms 92): the SAT section and How to report carry the field-result steps; Known issues rebuilt from the beta.360 list (stale items for TASK-1990, TASK-1874 and TASK-1665 dropped) plus TASK-2005; Highlights and BREAKING still need the full pass at release-candidate compose. Still a draft for Robert's review. -->
 
-**Status:** draft, not released. **Branch:** dev. **Compared with:** the 1.x line (latest stable v1.7.9).
+<!-- Refreshed 2026-11-20 against dev at beta.401 (TASK-1740, 95): beta.383 to beta.401 checked per bump; added TASK-2043 (beta.386), TASK-2023 (beta.387), TASK-2914 (beta.392), TASK-2923 (beta.394), TASK-2037 (beta.396), TASK-2928 (beta.399), TASK-2932 (beta.400); beta.395 fixes the beta.393 chip itself, beta.397 and beta.398 touch prerelease debug keys only (no change in a stable build). New section Remote telemetry (TASK-2937, not on dev yet). Refreshed again 2026-11-20 for beta.402 (TASK-2946) and the CONTRIBUTORS.md highlight (TASK-2947). Highlight graph history corrected from 24 hours to 7 days (TASK-1963, ADR-245). -->
+
+<!-- Review (95, 2026-11-20): stable date moved to Sunday 29 November 2026 (Robert "A", DM 1573294949347233795): the MQTT pacer consolidation and the switch to our espMqttClient fork (rvdbreemen/espMqttClient as the dependency) go into 2.0.0. Both are placeholders below until their bench OK. -->
+
+**Status:** draft, not released. **Planned:** Sunday 29 November 2026. **Branch:** dev. **Compared with:** the 1.x line (latest stable v1.7.9).
 
 ## What 2.0.0 is
 
@@ -25,7 +29,7 @@ The web UI is the v2 web UI, the only web UI in 2.0.0. Read "Before you flash", 
 - **v2 web UI.** The only web UI in 2.0.0. Live value table, help text for every setting (the **i** button), settings rail with card panels, SAT page. Since beta.111 each page is one gzipped file with an ETag.
 - **Web UI in English, Dutch, German and Greek** (TASK-1764). A flag menu at the top right switches the language at once, without a reload, and remembers your choice. On your first visit the web UI follows your browser language if it is one of the four; otherwise it is English. Only the web UI is translated: firmware texts, MQTT, Home Assistant names, the API and telnet stay English.
 - **Firmware updates over WiFi.** A small safeboot updater next to the firmware. If an upload fails or a new firmware crashes in its first 30 seconds, the unit returns to safeboot and stays reachable. One-action update page for the release zip.
-- **Monitor graph with history.** The graph opens with the last hour the gateway kept (24 hours on boards with PSRAM). The control setpoint line shows what the boiler got, also when the thermostat briefly asks something else that the gateway replaces (TASK-1522).
+- **Monitor graph with history.** The graph opens with the last hour the gateway kept (7 days on boards with PSRAM). The control setpoint line shows what the boiler got, also when the thermostat briefly asks something else that the gateway replaces (TASK-1522).
 - **Works behind a reverse proxy**, including a Home Assistant sidebar panel (ingress). Guide: [Reverse proxy and HA ingress](https://github.com/rvdbreemen/OTGW-firmware/blob/dev/docs/guides/REVERSE_PROXY_AND_HA_INGRESS.md).
 - **Home Assistant.** A "Visit" link to the gateway, SAT power and energy sensors for the Energy dashboard, a cumulative hot water total (`dhw_water_total`), and a "Command Dropped" sensor when the PIC never confirms a command.
 - **Return water temperature every minute** from a wired sensor (PIC firmware 6.6 or later, `TS=R`).
@@ -33,6 +37,9 @@ The web UI is the v2 web UI, the only web UI in 2.0.0. Read "Before you flash", 
 - **Capture tool** with raw OpenTherm frame logging (next section), and an opt-in diagnostic recorder on the device (TASK-1665), with Start, Stop and Download in the web UI (TASK-1700).
 - **SAT, opt-in and off by default:** every heating start runs in PWM first, a tolerance band around the room target (restart below the target + 0.1 C after a 10 minute pause), no SAT command in the first minute after a reboot, PWM also on boilers that report "master low-off not allowed", and the Home Assistant thermostat card follows SAT while SAT is on (TASK-1942, TASK-1887, TASK-1874, TASK-2000, TASK-1979).
 - **Relicensed to GNU GPLv3** (was MIT).
+- **Credits and contributors.** The About screen in Settings names the people the firmware builds on and the community that tested and helped; the full list is in [CONTRIBUTORS.md](https://github.com/rvdbreemen/OTGW-firmware/blob/dev/CONTRIBUTORS.md) (TASK-2947).
+
+<!-- Review (95, 2026-11-20): the About screen redesign by otgw-webui is not on dev yet; keep the sentence about the About screen only if it lands before the tag. Placeholder: TASK-2019 (beta.403, pace window at the SAT takeover) goes into the SAT section and its known-issue line changes only after the bench OK of 09. -->
 
 ---
 
@@ -43,9 +50,26 @@ SAT (Smart Autotune Thermostat) is an embedded heating controller. It is **off b
 - SAT controls your boiler. When you switch it on, the wizard first shows a step "Before you enable SAT". You must tick a box to continue. Cancel leaves SAT off and changes nothing.
 - While SAT is on, it owns central heating control: `CS=`, `CH=`, `MM=`, `C2=`, `H2=`, `TT=` and `TC=` from MQTT, REST, the boot commands or the serial bridge are refused (TASK-1695; before beta.127 only `CS=` was). `HW=`, `SW=`, `SH=` and every other command still pass.
 - Known SAT limits are listed under Known issues.
-- **How to report SAT field results:** check the version at `http://<ip>/api/v2/device/info` (`fwversion`); check that `http://<ip>/api/v2/sat/status` shows `"simulation": false`; run the capture tool from the release zip with `--long-run` for at least a night and a morning; note your boiler model, radiators or floor heating and any setting you changed, with the time; stop with `q` and post the `-upload.zip` (see "How to report"). The same steps: https://github.com/rvdbreemen/OTGW-firmware/blob/dev/docs/sat/field-run-recipe-2.0.0.md. SAT is only as good as the field data we get.
+- **How to report SAT field results:** check the version at `http://<ip>/api/v2/device/info` (`fwversion`); check that `http://<ip>/api/v2/sat/status` shows `"simulation": false`; run the capture tool from the release zip with `--long-run` for at least a night and a morning; note your boiler model, radiators or floor heating and any setting you changed, with the time; stop with `q` and post the `-upload.zip` (see "How to report"). SAT is only as good as the field data we get.
 
 Without SAT, the gateway behaves as a transparent OpenTherm gateway, as in 1.x.
+
+---
+
+## Remote telemetry is opt-in and off by default
+
+<!-- Review (95, 2026-11-20): written from ADR-263, the approved onboarding text in v2.js (I18N_EN.rtel) and the TASK-2937 commits ce95a638f and 1a0ea6302 on lane-5e-adr. Those commits are not on dev yet: keep this section only if TASK-2937 lands before the stable tag. To be matched with 92's text. -->
+
+Remote telemetry helps make the firmware better. It is **off by default** and nothing is sent until you turn it on yourself.
+
+- **Where you choose:** the last step of the setup wizard asks; on a gateway that is already set up, a one-time question asks once ("No, keep it off" is the default). You can change it at any time under **Settings > General** ("Send remote telemetry").
+- **What is sent:** OpenTherm messages, the decisions of the SAT control, firmware error messages and your settings. These also include the weather location, the name of your gateway and the room temperature. Passwords and tokens are never sent. Your gateway is recognisable by a device ID, not by your name.
+- **How:** encrypted, via Cloudflare to the maker's NAS, in the Netherlands.
+- **How long:** deleted automatically after 30 days.
+- **What for:** only for improving and validating the firmware.
+- **Off means off:** when you turn it off, the gateway stops sending and drops what it had not sent yet. The choice is stored on the gateway itself, not in `settings.ini`.
+- **Boards with PSRAM only.** Remote telemetry needs a board with PSRAM (ADR-263). On a board without PSRAM the wizard does not offer it and the switch is disabled with "Needs a board with PSRAM".
+- **Status in the header:** while it is on, a badge shows "Telemetry online", "Telemetry paused" or "Telemetry offline". While it is off, there is no badge.
 
 ---
 
@@ -111,6 +135,7 @@ The items below changed during the 2.0.0 alphas and betas; most concern SAT, whi
 - **`cycles_this_hour`** (REST, MQTT, SAT page) now counts PWM ON-phase starts only. It reads 0 in continuous mode.
 - **SAT MQTT contract cleanup.** "Home Assistant automations or templates that read these topics need an update":
   - `sat/heating_curve_recommendation` is all lower case: `increase` / `decrease` / `hold` / `insufficient` (was `INCREASE` / `DECREASE` / `HOLD` / `insufficient`). The REST/WS field `heating_curve_recommendation` changes with it. `sat/curve_recommendation` is unchanged.
+  - `sat/curve_tune/days` and `sat/curve_tune/clean_hours_today` are removed; read `sat/curve_tune/window_hours` (counted hours in the 12-hour self-tune window). In the REST SAT status, `curve_tune` has `window_hours` and `window_hours_needed` instead of `days`, `days_needed`, `clean_hours_today`, `clean_hours_needed` and `hours_today` (TASK-1889, beta.379).
   - `sat/ssi` is removed; read `sat/summer_simmer_index` (same value, one decimal). The firmware empties the retained `sat/ssi` topic on every SAT discovery pass.
   - `sat/pressure_health` is ON on a pressure problem (was: ON = healthy), as thermo-nova and the other `*_health` topics.
   - `sat/device_health` is ON while the boiler status has not been evaluated yet since boot, no longer described as "boiler off". The payloads on the wire do not change.
@@ -154,6 +179,7 @@ Most changes since the first 2.0.0 beta are already described above (Highlights 
 
 ### SAT
 
+- The derivative gain of the SAT PID is 0.05 x 8400 x Kp (was 0.063 x 8400 x Kp) (Sergeant D entries 425 and 427, TASK-2043, beta.386).
 - With the room outside the 0.1 C band around the target, the PID integral is halved once and then held instead of reset to 0; the same applies to the zone thermostats (TASK-1890, beta.376).
 - SAT no longer switches from continuous to PWM while the tolerance band pauses heating (TASK-1887, beta.377).
 - PWM ON phases that start during a band pause do not count toward the hourly start limit, and the SAT narration names the value that decided a band stop or restart (TASK-1887, beta.358).
@@ -178,6 +204,9 @@ Most changes since the first 2.0.0 beta are already described above (Highlights 
 
 ### Home Assistant and MQTT
 
+<!-- Placeholder (after bench): MQTT pacer consolidation, one pacer for every MQTT publish path; describe the user-visible effect (publish timing, free memory under bursts) once its task and bench evidence are on dev. -->
+<!-- Placeholder (after bench): espMqttClient now comes from the project's own fork (rvdbreemen/espMqttClient) instead of the vendored upstream copy (ADR-186/ADR-187 context); name the fixes it carries once the dependency change is on dev. -->
+
 - The SAT Simulation switch is shown as unavailable while a real boiler answers, because simulation is refused then; needs Home Assistant 2021.2 or later (TASK-2014, beta.374).
 - A retained `<label>/override` topic is cleared after the next connect, and removed when the override ends (up to about 11 minutes after the last override frame) (TASK-1991, beta.364; TASK-1985, beta.336).
 - The 26 hourly statistics topics go out one per 100 ms, which removes the free-memory dip at the full hour on boards without PSRAM (TASK-2004, beta.355 and beta.356).
@@ -187,8 +216,13 @@ Most changes since the first 2.0.0 beta are already described above (Highlights 
 
 ### Web UI and graphs
 
+- While SAT controls the heating, the room temperature on the Home page is the one SAT regulates on (for example your MQTT or BLE sensor), like the setpoint next to it and the Home Assistant thermostat card; the thermostat's own reading is in the tooltip. With SAT off, or while SAT has no valid room temperature, the page shows the thermostat's reading as before (TASK-2946, beta.402).
+- **New version notice, off until you say yes** (TASK-2023, ADR-262, beta.387). The web UI can tell you when a newer firmware is on GitHub. Your browser asks the GitHub releases API (`api.github.com`), at most every 6 hours, without cookies; the gateway itself makes no outbound request. A stable build looks only for stable releases unless you also ask for betas. It stays off until you answer the one-time question with Yes; you can change it in the settings.
 - The one-time question whether to check GitHub for new versions is a chip "Check for new versions?" in the header; it no longer opens as a dialog over the page you are on. A click on it shows the explanation and the No / Yes buttons. The "New version available" notice now also shows on a phone; before beta.393 it was hidden at a width of 480 px or less (TASK-2918, beta.393).
 - The web UI no longer calls SAT experimental; SAT stays opt-in and off by default, and the setup wizard still asks you to confirm before SAT controls the boiler. The heat-pump boiler type is still marked experimental (TASK-2909, beta.390).
+- The Settings SAT category calls SAT the Smart Autotune Thermostat, like the SAT page and the manual, in every language (TASK-2928, beta.399).
+- The dashed lines of the Monitor graph (control setpoint, thermostat setpoint, SAT target) have a dashed legend swatch, on screen and in the PNG export (TASK-2037, beta.396).
+- The injected-override badge no longer disappears when one poll of the overrides fails on a busy gateway; the web UI tries once more and keeps the rows until the next poll (TASK-2914, beta.392).
 - The Monitor graph and its CSV export show SAT's target temperature as its own dashed line while SAT is on, also in the 24 h history (TASK-2018, beta.378).
 - The SAT messages "boiler handed back" now say "SAT paused", with the reason, in English, Dutch, German and Greek (TASK-2036, beta.382).
 - The SAT weather card uses Home Assistant's sun position (`sat/sun_elevation`) while a value younger than 1 hour is published and then asks for no location; otherwise it asks for latitude and longitude (TASK-2015, beta.371).
@@ -288,11 +322,12 @@ Timing and reliability:
 
 ### WiFi
 
-- **The WiFi AP fallback is now part of the stable release** (TASK-2931, Robert's decision, beta.401). When the saved WiFi network cannot be reached, after 2 failed attempts (about a minute) or at boot, the gateway opens its own access point `OTGW-<last 3 bytes of the MAC>` (password `otgw1234`, web UI at `http://192.168.4.1`) and retries your network every 5 minutes. There is no AP fallback with the setting `wifinoportal` (the gateway keeps retrying without restarting) or while memory is critically low (it then restarts after 10 failed attempts). Before beta.401 only beta builds had it. See section 6.1.3 of the manual.
+- **The WiFi AP fallback is now part of the stable release** (TASK-2931, Robert's decision, beta.401). When the saved WiFi network cannot be reached, after 2 failed attempts (about a minute) or at boot, the gateway opens its own access point `OTGW-<last 3 bytes of the MAC>` (password `otgw1234`, web UI at `http://192.168.4.1`) and retries your network every 5 minutes. There is no AP fallback with the setting `wifinoportal` (the gateway keeps retrying without restarting) or, at runtime, while memory is critically low (it then restarts after 10 failed attempts; TASK-2923, beta.394, after a crash on a starved heap on the bench). Before beta.401 only beta builds had it. See section 6.1.3 of the manual.
 - A gateway whose network is dead while its memory is nearly exhausted now recovers itself: a WiFi check that cannot run for lack of memory counts as dead when the largest free memory block is under 4 KB, so the forced reconnect and then the restart follow (TASK-2026, ADR-258, beta.383). While memory stays that low, a short WiFi reconnect no longer starts that count again (ADR-261, beta.385; log line from beta.388).
 
 ### Diagnostics
 
+- On a display, the device page shows the plain version in a stable build (it showed `2.0.0-_VERSION_PRERELEASE` in the production dry run) (TASK-2932, beta.400).
 - A stopped diagnostic recording stays readable until the next start on boards with PSRAM (TASK-1960, beta.344).
 - The gateway reports the full fingerprint of its firmware (`appelfsha256` in `/api/v2/device/info` and next to a core dump) (TASK-1983, beta.346 and beta.347).
 - The telnet line `[fs-slow]` names a filesystem step that took 100 ms or more (TASK-1995, beta.362 and beta.368).
@@ -320,6 +355,12 @@ These are design limits of 2.0.0, not bugs.
 - **The WiFi self-recovery keeps counting a dead link across a short WiFi reconnect while memory is nearly exhausted (TASK-2026).** This is proven in tests on the real code; a test on a device could not create the exact memory state it needs.
 
 - **The continuous to PWM switch rule of beta.361 (flow at least 2 C above the request for 60 s) has not run with a real boiler** (TASK-2005). A replay of a tester's Vitodens capture through the real code shows the old rule switching 3 times and the new rule not at all.
+- **The one-switch-per-burn rule of beta.391 has not run with a real boiler** (TASK-2913). Within one burn SAT should no longer flip between continuous and PWM; no field capture on beta.391 or later shows this yet.
+- **The derivative gain factor 0.05 of beta.386 has not run with a real boiler** (TASK-2043). How the warm-up behaves with it is still to be seen in a field capture.
+- **The fix for an outside temperature source switch has not been confirmed on a bench or replay yet** (TASK-2039, beta.380). SAT should not hand the boiler back mid-burn when the outside temperature source changes.
+- **An outside temperature that Home Assistant sends with `OT=` counts for SAT, but this rests on host tests only** (TASK-2040, beta.381). It needs a thermostat and a boiler on the bus to show it on a real unit; a field capture on beta.401 or later is welcome.
+- **On a bench unit the lowest free memory once fell to about 1 KB around the moment SAT takes over** (TASK-2019, beta.369). The cause is not named yet.
+- **The Home Assistant unit fix "L/min" for the DHW flow rate has not been checked on the bench in Home Assistant** (TASK-1949). If your DHW flow sensor does not appear, please report it.
 
 - **The tolerance band of beta.359/360 and the PWM-first start of beta.351 have not run with a real boiler yet.** They rest on host tests on the real SAT code and on bench units without a boiler (TASK-1887, TASK-1942). The MsgID 3 change (TASK-2000) is confirmed on a tester's Viessmann Vitodens (beta.350, real boiler). Field reports with a capture are welcome.
 - **`SR=` on OT-Direct (TASK-1804 A6) has not been seen with a thermostat;** it rests on a host test.
@@ -414,7 +455,7 @@ The Windows launcher is tested on our bench, also without Python installed. A te
 
 - GitHub: [open an issue](https://github.com/rvdbreemen/OTGW-firmware/issues) and attach the capture files.
 - Discord: #english-support or #nederlandse-ondersteuning, with the capture upload zip. Beta testers keep using #beta-testing.
-- SAT field results: the steps in "SAT is opt-in and off by default" above, also at https://github.com/rvdbreemen/OTGW-firmware/blob/dev/docs/sat/field-run-recipe-2.0.0.md.
+- SAT field results: the steps in "SAT is opt-in and off by default" above.
 
 Thank you to everyone who tested the alphas and betas, to gruijter and maarten_41762 for the detailed feedback and the field captures, to tjfs for the OLED, OT-Direct, override, pump symbol, pressure, home dial and update page reports and the captures, to Crash-Evans for pull request #699 and the macOS capture runs, to André Brait for the pull requests (#697 and #698 in beta.118), the code size analysis and the page-load report, and to Sergeant D for the SAT design decisions.
 <!-- Decided (Robert, 2026-11-18, TASK-2034): SAT is stable from 2.0.0, still opt-in; stable users report through a GitHub issue or the support channels, #beta-testing only for beta testers. -->
