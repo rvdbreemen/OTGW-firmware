@@ -1,0 +1,38 @@
+---
+id: TASK-2937
+title: >-
+  Remote telemetry as a product feature: opt-in in onboarding and settings,
+  status badge, privacy-safe stream (2.1.0)
+status: To Do
+assignee: []
+created_date: '2026-11-20T00:33:00Z'
+updated_date: '2026-11-20T00:39:00Z'
+labels:
+  - telemetry
+  - privacy
+  - webui
+  - needs-maintainer-ok
+milestone: 2.1.0
+dependencies: []
+priority: medium
+ordinal: 1061000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Robert 2026-11-20: build remote telemetry into the firmware for real, after the TASK-2901 PoC (proof: poc.31 on .63, byte-identical, report OTGW-field-data/bench-63/2026-11-20_poc.31_remote-telemetry/report.html). Onboarding asks for opt-in, default OFF: the user must really opt in. The question explains in short what remote telemetry is: stored locally in the Netherlands for debugging; deleted after 30 days (retention policy); no personal information; meant to improve and validate the firmware; sent encrypted to the NAS of the firmware's maker. The setting is also in Settings under General, is stored and survives a reset. Without a stored answer the question is asked on its own; otherwise it is always the last onboarding question. A badge shows the telemetry mode: online green, paused yellow, offline red. Precondition found 2026-11-20 in the poc.31 stream: it does carry personal data today (weather lat/lon, hostname, MAC-derived device id, local IPs, indoor behaviour), so the privacy sentence is not true yet; the stream must be cleaned first, or the wording changed (Robert decides). Builds on TASK-1473, 2903-2907, ADR-218 (Proposed), ADR-213/214; ADR-053 (static buffers) needs a superseding ADR for the PSRAM buffers.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 Onboarding has a remote telemetry opt-in question, default off; enabling needs an explicit user action; text: what it is, stored in the Netherlands, 30-day retention, no personal data, firmware improvement and validation, encrypted to the maker's NAS
+- [ ] #2 No stored answer: the question is asked on its own (also on an already onboarded device); with a stored answer it is the last onboarding question
+- [ ] #3 Settings > General has the same switch; the value is stored and survives a reboot, a settings reset and a filesystem flash (where it lives is decided in the plan, e.g. NVS like the enrollment secret)
+- [ ] #4 A status badge shows the telemetry mode: online = green, paused = yellow, offline = red, fed by /api/v2/health remote_telemetry
+- [ ] #5 Before the privacy text ships: the stream carries no personal data (weather location, hostname, IP addresses, SSID and similar redacted or dropped), checked on a real download
+- [ ] #6 Server side: 30-day retention verified on the PocketBase collection (TASK-2903), not only configured
+- [ ] #7 Telemetry off = no connection, no enrollment, no capture cost; PSRAM-only (no PSRAM: the switch is shown disabled with a reason)
+- [ ] #8 ADRs: ADR-218 accepted or superseded for the product, a superseding ADR for ADR-053 (PSRAM buffers), the consent/retention contract written down
+- [ ] #9 Evidence: web UI screenshots of the onboarding question, the settings switch and the three badge states; bench run on a PSRAM unit
+<!-- AC:END -->
