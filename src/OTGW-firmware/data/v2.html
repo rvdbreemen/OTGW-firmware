@@ -41,6 +41,8 @@
   <div class="connstrip" id="connStrip" title="Connectivity — tap for details" data-i18n-title="h_home.conn_strip_title"></div>
   <!-- TASK-983: shown only while OT-replay simulation is active (TASK-1915: from simulation_active in /api/v2/health). -->
   <span class="hdr-sim hidden" id="hdrSim" title="Simulation active — values may be replayed, not live from the boiler" data-i18n-title="h_home.sim_title" data-i18n="h_home.sim_badge">SIMULATION</span>
+  <!-- TASK-2937: remote telemetry state, shown only while the user opted in (remote_telemetry in /api/v2/health). -->
+  <span class="hdr-sim hdr-tel hidden" id="hdrTel" title="Remote telemetry is on. You can turn it off under Settings > General." data-i18n-title="rtel.badge_title" data-i18n="rtel.badge_off">Telemetry offline</span>
   <span class="sub" id="clock">--:--:--</span>
   <!-- TASK-1764: language dropdown (flag + code); entries switch the language live, see initLangMenu() in v2.js. -->
   <details class="lang-menu" id="langMenu">

@@ -120,6 +120,24 @@
   // HTML marks translatable text with data-i18n (text), data-i18n-title and
   // data-i18n-placeholder; JS-built text calls t().
   var I18N_EN = {
+    "rtel": {
+      "title": "Remote telemetry (optional, off by default)",
+      "body": "Help make the firmware better. If you turn this on, your gateway sends diagnostic data to the maker of the firmware, for tracking down bugs and testing new versions.",
+      "what": "What: OpenTherm messages, the decisions of the SAT control, firmware error messages and your settings. These also include the weather location, the name of your gateway and the room temperature. Passwords and tokens are never sent. Your gateway is recognisable by a device ID, not by your name.",
+      "how": "How: encrypted, via Cloudflare to the maker's NAS, in the Netherlands.",
+      "retention": "How long: deleted automatically after 30 days.",
+      "purpose": "What for: only for improving and validating the firmware.",
+      "footer": "You can always turn this off under Settings > General.",
+      "toggle": "Send remote telemetry",
+      "step": "Remote telemetry",
+      "no": "No, keep it off",
+      "yes": "Turn on",
+      "needs_psram": "Needs a board with PSRAM",
+      "badge_on": "Telemetry online",
+      "badge_paused": "Telemetry paused",
+      "badge_off": "Telemetry offline",
+      "badge_title": "Remote telemetry is on. You can turn it off under Settings > General."
+    },
     "adv": {
       "pic_none": "No PIC detected: PIC firmware flashing is unavailable in OT-Direct mode.",
       "pic_checking_caps": "Checking device capabilities…",
@@ -987,6 +1005,10 @@
     },
     "settings": {
       "cat": {
+        "general": {
+          "desc": "Choices for the whole gateway.",
+          "title": "General"
+        },
         "behavior": {
           "desc": "LED, theme and restart behaviour.",
           "title": "Behavior"
@@ -1071,6 +1093,7 @@
       "help_none": "No help text for this setting.",
       "help_unavailable": "Help not available.",
       "hint": {
+        "remotetelemetry": "Sends diagnostic data to the firmware maker; off by default",
         "c_below_30_off_30_60": "°C (below 30 = off, 30-60)",
         "connected_ssid_read_only": "Connected SSID (read-only)",
         "ds18b20_or_ble": "DS18B20 or BLE",
@@ -1104,6 +1127,7 @@
       "ip_field_subnet_mask": "subnet mask",
       "ip_group_err": "{{group}} {{field}}: {{reason}}",
       "label": {
+        "remotetelemetry": "Remote telemetry",
         "boardmode": "Board mode",
         "ethdns": "DNS",
         "ethgateway": "Gateway",
@@ -3754,6 +3778,7 @@
       if (!j || !j.health) return;
       var h = j.health;
       applySimBadge(h);
+      applyTelBadge(h);   // TASK-2937
       connRssi = (typeof h.wifirssi === 'number' && h.wifirssi !== 0) ? h.wifirssi : null;
       var iface = h.otcommandinterface || '';
       var isPic = iface === 'PIC';
@@ -4137,6 +4162,7 @@
   function hintKey(k, h) { return 'settings.hint.' + (h.length <= 30 ? gSlug(h) : k); }
   var SET_CATS = [
     { id: 'system',   title: 'System',                 icon: '🖥', reboot: false, desc: 'Device identity and access.' },
+    { id: 'general',  title: 'General',                icon: '⚙', reboot: false, desc: 'Choices for the whole gateway.' },   // TASK-2937
     { id: 'network',  title: 'Network',                icon: '📶', reboot: true,  desc: 'Wi-Fi / Ethernet addressing. Changes apply after a reboot.' },
     { id: 'mqtt',     title: 'MQTT',                   icon: '📨', reboot: false, desc: 'Broker connection and Home Assistant publishing.' },
     { id: 'ntp',      title: 'Time / NTP',             icon: '🕐', reboot: false, desc: 'Clock synchronisation.' },
@@ -4213,6 +4239,7 @@
     nightlyrestarthour: { cat: 'behavior', label: 'Restart hour', hint: '0–23' },
     updatecheck:     { cat: 'behavior', label: 'Check GitHub for new versions' },   // TASK-2023
     updatecheckbeta: { cat: 'behavior', label: 'Also tell about beta versions' },    // TASK-2023
+    remotetelemetry: { cat: 'general', label: 'Remote telemetry', hint: 'Sends diagnostic data to the firmware maker; off by default' },   // TASK-2937
     // Most-used SAT fields get curated labels; the long tail falls back to the
     // humanised key under the SAT category (Phase 2: port full SAT metadata).
     satenabled:      { cat: 'sat', label: 'SAT enabled' },
@@ -4404,7 +4431,8 @@
   // browser, else the OS preference, see the v2.html pre-paint script); the key stays in REST
   // and in the settings file.
   // TASK-2023: updatecheckasked is the one-time question's flag, set by the UI itself.
-  var SET_HIDE_ROW = { sat_onboarded: 1, ui_onboarded: 1, darktheme: 1, updatecheckasked: 1 };
+  // TASK-2937: remotetelemetryasked and remotetelemetrypsram are read-only flags of the firmware.
+  var SET_HIDE_ROW = { sat_onboarded: 1, ui_onboarded: 1, darktheme: 1, updatecheckasked: 1, remotetelemetryasked: 1, remotetelemetrypsram: 1 };
   function humanizeKey(k) {
     var s = k.replace(/^(sat|otd|gpiosensors|gpiooutputs|s0counter|mqtt|wifi|eth|ntp|webhook|ui_|dallas)/, '');
     if (!s) s = k;
@@ -4883,6 +4911,10 @@
     }
     if (satLockedKey(k)) { input.disabled = true; row.style.opacity = '0.55'; row.title = satOffNote(); }   // TASK-1737
     if (k === 'satbleenable') bleLockSwitch(input, row);   // TASK-2025: no PSRAM, the switch cannot be touched
+    if (k === 'remotetelemetry' && !telOffered(setData)) {   // TASK-2937: no PSRAM, the board cannot upload
+      input.disabled = true; row.style.opacity = '0.55'; row.title = t('rtel.needs_psram');
+      var nps = document.createElement('span'); nps.className = 'shint'; nps.textContent = t('rtel.needs_psram'); lbl.appendChild(nps);
+    }
     row.appendChild(input);
     return row;
   }
@@ -8091,7 +8123,9 @@
       broker: (setData.mqttbroker && setData.mqttbroker.value) || 'homeassistant.local',
       port: (setData.mqttbrokerport && setData.mqttbrokerport.value) || '1883',
       user: (setData.mqttuser && setData.mqttuser.value) || '', pass: '',
-      topic: (setData.mqtttoptopic && setData.mqtttoptopic.value) || 'otgw'
+      topic: (setData.mqtttoptopic && setData.mqtttoptopic.value) || 'otgw',
+      // TASK-2937: the remote telemetry step, last, only on a board that can upload; off unless the user turns it on
+      telOn: telOffered(setData), tel: telFlag(setData, 'remotetelemetry')
     };
     var back = document.createElement('div'); back.id = 'onbBack';
     back.setAttribute('style', 'position:fixed;inset:0;z-index:200;background:var(--bg);display:flex;flex-direction:column;overflow:auto');
@@ -8117,6 +8151,7 @@
         kv.push(['mqttbroker', st.broker], ['mqttbrokerport', parseInt(st.port, 10) || 1883], ['mqttuser', st.user], ['mqtttoptopic', st.topic]);
         if (st.pass) kv.push(['mqttpasswd', st.pass]);
       }
+      if (st.telOn) kv.push(['remotetelemetry', !!st.tel]);   // TASK-2937: also marks the question answered
       kv.push(['ui_onboarded', true]);   // onboarding flag last
       // One POST at a time (never a concurrent burst) so the REST backpressure
       // gate (restAPI.ino, TASK-884) is never tripped by the settings write.
@@ -8156,12 +8191,13 @@
         '<span style="font-weight:700;font-size:15px;color:var(--text)">OTGW firmware</span>' +
         '<span style="font-weight:600;font-size:10px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase">' + satH('sat.setup_header') + '</span></div>';
       h += '<div style="flex:1;display:flex;align-items:flex-start;justify-content:center;padding:44px 18px 60px"><div style="width:100%;max-width:560px">';
-      if (st.screen === 'appliance' || st.screen === 'mqtt') {
-        var isM = st.screen === 'mqtt';
+      if (st.screen === 'appliance' || st.screen === 'mqtt' || st.screen === 'telemetry') {
+        var isM = st.screen === 'mqtt', isT = st.screen === 'telemetry';
+        var stepN = isT ? 3 : isM ? 2 : 1, stepTot = st.telOn ? 3 : 2;
         h += '<div style="margin:0 0 20px"><div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px">' +
-          '<span style="font-weight:700;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)">' + satH('sat.step_of', { n: isM ? 2 : 1, total: 2 }) + '</span>' +
-          '<span style="font-weight:600;font-size:12px;color:var(--text)">' + (isM ? 'Home Assistant' : satH('sat.setup_appliance')) + '</span></div>' +
-          '<div style="height:5px;border-radius:3px;background:var(--border);overflow:hidden"><span style="display:block;height:100%;border-radius:3px;background:var(--accent);width:' + (isM ? 100 : 50) + '%"></span></div></div>';
+          '<span style="font-weight:700;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)">' + satH('sat.step_of', { n: stepN, total: stepTot }) + '</span>' +
+          '<span style="font-weight:600;font-size:12px;color:var(--text)">' + (isT ? esc(t('rtel.step')) : isM ? 'Home Assistant' : satH('sat.setup_appliance')) + '</span></div>' +
+          '<div style="height:5px;border-radius:3px;background:var(--border);overflow:hidden"><span style="display:block;height:100%;border-radius:3px;background:var(--accent);width:' + Math.round(stepN * 100 / stepTot) + '%"></span></div></div>';
       }
       if (st.screen === 'welcome') {
         h += '<div style="' + CARD + ';text-align:center">' +
@@ -8195,7 +8231,18 @@
             '</div></div>';
         }
         h += '<div style="display:flex;align-items:center;gap:12px;margin-top:22px"><button data-act="back-appliance" style="' + GHOST + '">' + satH('sat.back') + '</button>' +
-          '<button data-act="finish" style="margin-left:auto;' + PRIM + '">' + (st.mqtt ? satH('sat.setup_finish') : satH('sat.setup_skip_finish')) + '</button></div></div>';
+          '<button data-act="finish" style="margin-left:auto;' + PRIM + '">' + (st.telOn ? satH('sat.continue') : st.mqtt ? satH('sat.setup_finish') : satH('sat.setup_skip_finish')) + '</button></div></div>';
+      } else if (st.screen === 'telemetry') {   // TASK-2937: the approved text; the toggle starts off
+        h += '<div style="' + CARD + '"><div style="display:flex;align-items:flex-start;gap:12px"><div style="flex:1">' +
+          '<h1 style="font-weight:700;font-size:21px;color:var(--text);margin:0 0 5px">' + esc(t('rtel.title')) + '</h1>' +
+          '<p style="font:400 12.5px/1.55 inherit;color:var(--muted);margin:0">' + esc(t('rtel.body')) + '</p></div></div>' +
+          '<ul style="font:400 12.5px/1.55 inherit;color:var(--muted);margin:12px 0 0;padding-left:18px">' +
+          ['rtel.what', 'rtel.how', 'rtel.retention', 'rtel.purpose'].map(function (k) { return '<li style="margin:0 0 6px">' + esc(t(k)) + '</li>'; }).join('') + '</ul>' +
+          '<p style="font:400 12.5px/1.55 inherit;color:var(--muted);margin:8px 0 0">' + esc(t('rtel.footer')) + '</p>' +
+          '<div style="display:flex;align-items:center;gap:12px;margin-top:16px"><span style="flex:1;font-weight:600;font-size:13.5px;color:var(--text)">' + esc(t('rtel.toggle')) + '</span>' +
+          toggle(st.tel, 'toggle-tel') + '</div>' +
+          '<div style="display:flex;align-items:center;gap:12px;margin-top:22px"><button data-act="back-mqtt" style="' + GHOST + '">' + satH('sat.back') + '</button>' +
+          '<button data-act="finish-tel" style="margin-left:auto;' + PRIM + '">' + satH('sat.setup_finish') + '</button></div></div>';
       } else if (st.screen === 'done') {
         h += '<div style="' + CARD + ';text-align:center">' +
           '<div style="width:54px;height:54px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;margin:0 auto 18px;font-weight:700;font-size:24px;color:#04222c">✓</div>' +
@@ -8220,9 +8267,12 @@
       else if (a === 'back-appliance') { syncInputs(); st.screen = 'appliance'; render(); }
       else if (a === 'toggle-mqtt') { syncInputs(); st.mqtt = !st.mqtt; st.test = 'idle'; render(); }
       else if (a === 'test') { testConn(); }
-      else if (a === 'finish') { syncInputs(); commit(function () { st.screen = 'done'; render(); }); }
+      else if (a === 'finish') { syncInputs(); if (st.telOn) { st.screen = 'telemetry'; render(); } else commit(function () { st.screen = 'done'; render(); }); }
+      else if (a === 'toggle-tel') { st.tel = !st.tel; render(); }   // TASK-2937
+      else if (a === 'back-mqtt') { st.screen = 'mqtt'; render(); }
+      else if (a === 'finish-tel') { commit(function () { st.screen = 'done'; render(); }); }
       // TASK-1318: the keys this wizard just saved win over older unsaved edits of them.
-      else if (a === 'go') { ['satsource', 'mqttenable', 'mqttbroker', 'mqttbrokerport', 'mqttuser', 'mqtttoptopic', 'mqttpasswd', 'ui_onboarded'].forEach(function (k) { delete setDirty[k]; }); close(); fetchSettings(); showPage('home'); }
+      else if (a === 'go') { ['satsource', 'mqttenable', 'mqttbroker', 'mqttbrokerport', 'mqttuser', 'mqtttoptopic', 'mqttpasswd', 'remotetelemetry', 'ui_onboarded'].forEach(function (k) { delete setDirty[k]; }); close(); fetchSettings(); showPage('home'); }
     });
     render();
   }
@@ -8696,6 +8746,110 @@
     });
   }
 
+  // ---------- TASK-2937: remote telemetry opt-in (default off) and its header badge ----------
+  // Settings keys (only on builds with the feature): remotetelemetry (opted in), remotetelemetryasked (answered once)
+  // and remotetelemetrypsram (the board can upload). POSTing remotetelemetry also marks it asked in the firmware.
+  // The question is the last step of the first-time wizard; an onboarded device that was never asked gets the same
+  // question once as a header chip, like the TASK-2023 one. Without PSRAM it is never asked.
+  function telFlag(sd, k) { return !!(sd && sd[k] && ('' + sd[k].value) === 'true'); }
+  function telOffered(sd) { return !!(sd && sd.remotetelemetry && telFlag(sd, 'remotetelemetrypsram')); }
+  function telAskNeeded(sd) {
+    return telOffered(sd) && !!sd.remotetelemetryasked && !telFlag(sd, 'remotetelemetryasked') &&
+      (!sd.ui_onboarded || telFlag(sd, 'ui_onboarded'));
+  }
+  // /api/v2/health remote_telemetry -> badge state. optin 0 off, 1 on, 2 never asked; svc 0 probe, 1 up, 2 backoff,
+  // 3 uid taken, 4 off. Hidden unless opted in; ok = uploading; warn = recording while the link probes or backs off;
+  // alert = everything else (uid taken, or on but not recording).
+  function telBadgeState(rt) {
+    if (!rt || +rt.optin !== 1) return 'hidden';
+    var svc = +rt.svc;
+    if (svc === 1) return 'ok';
+    if (rt.capturing === true && (svc === 0 || svc === 2)) return 'warn';
+    return 'alert';
+  }
+  var TEL_BADGE = { ok: ['tel-ok', 'rtel.badge_on'], warn: ['tel-warn', 'rtel.badge_paused'], alert: ['tel-alert', 'rtel.badge_off'] };
+  // Fed by fetchConn (the existing 15 s health poll); a failed or busy poll does not get here, so the badge keeps its state.
+  function applyTelBadge(h) {
+    var el = document.getElementById('hdrTel'); if (!el) return;
+    var st = telBadgeState(h && h.remote_telemetry);
+    el.classList.remove('tel-ok', 'tel-warn', 'tel-alert');
+    el.classList.toggle('hidden', st === 'hidden');
+    if (st === 'hidden') return;
+    el.classList.add(TEL_BADGE[st][0]);
+    el.setAttribute('data-i18n', TEL_BADGE[st][1]);   // a language switch relabels it via applyI18n
+    el.textContent = t(TEL_BADGE[st][1]);
+  }
+  // The approved text (Robert, 2026-11-20), as DOM nodes with textContent only.
+  function telInfoNodes() {
+    var frag = document.createDocumentFragment();
+    var p = document.createElement('p'); p.textContent = t('rtel.body'); frag.appendChild(p);
+    var ul = document.createElement('ul');
+    ['rtel.what', 'rtel.how', 'rtel.retention', 'rtel.purpose'].forEach(function (k) {
+      var li = document.createElement('li'); li.textContent = t(k); ul.appendChild(li);
+    });
+    frag.appendChild(ul);
+    var f = document.createElement('p'); f.textContent = t('rtel.footer'); frag.appendChild(f);
+    return frag;
+  }
+  function telPost(on) {
+    return updPost('remotetelemetry', on).then(function (r) {
+      if (r && r.ok === false) throw new Error('http ' + r.status);
+      if (setData.remotetelemetry) setData.remotetelemetry.value = on;
+      if (setData.remotetelemetryasked) setData.remotetelemetryasked.value = true;
+    });
+  }
+  // Header chip + popover, the same pattern as updAsk (TASK-2918). Closing the popover is "not now": nothing is sent
+  // and the setting stays off. "No" comes first and gets the focus.
+  function telAsk() {
+    if (document.getElementById('telAsk')) return;
+    var POP_STYLE = 'position:absolute;top:calc(100% + 6px);left:0;z-index:60;width:min(420px,calc(100vw - 32px));' +
+      'max-height:70vh;overflow:auto;padding:14px 16px;text-align:left;white-space:normal;font-family:var(--font-sans);font-weight:400;font-size:.9rem;';
+    var grp = updHdrGroup();
+    if (!grp) return;
+    var box = document.createElement('span'); box.className = 'hdr-id'; box.id = 'telAsk';
+    box.setAttribute('style', 'position:relative;z-index:61;opacity:1');
+    var q = document.createElement('button'); q.type = 'button'; q.textContent = t('rtel.step');   // short: fits a 390 px header; full title in the popover
+    q.setAttribute('aria-expanded', 'false');
+    q.setAttribute('style', 'background:none;border:0;color:inherit;cursor:pointer;padding:0;font:inherit');
+    var pop = document.createElement('div'); pop.id = 'telAskPop'; pop.className = 'sim-modal';
+    pop.setAttribute('style', POP_STYLE + 'display:none');
+    var acts = document.createElement('div'); acts.className = 'acts';
+    var no = document.createElement('button'); no.type = 'button'; no.textContent = t('rtel.no');
+    var yes = document.createElement('button'); yes.type = 'button'; yes.textContent = t('rtel.yes');
+    var open = false;
+    function show(on) {
+      open = on;
+      pop.setAttribute('style', POP_STYLE + (on ? 'display:block' : 'display:none'));
+      q.setAttribute('aria-expanded', on ? 'true' : 'false');
+      if (on && pop.getBoundingClientRect && box.getBoundingClientRect) {
+        var de = document.documentElement, vw = (de && de.clientWidth) || (typeof window !== 'undefined' && window.innerWidth) || 0;
+        var bl = box.getBoundingClientRect().left, pw = pop.getBoundingClientRect().width;
+        var left = vw ? Math.round(Math.max(8, Math.min(bl, vw - 8 - pw)) - bl) : 0;
+        if (left) pop.setAttribute('style', POP_STYLE.replace('left:0;', 'left:' + left + 'px;') + 'display:block');
+      }
+      if (on && no.focus) no.focus();
+    }
+    function close() { if (box.parentNode) box.parentNode.removeChild(box); }
+    function answer(on) { close(); telPost(on).catch(function () { }); }
+    no.addEventListener('click', function () { answer(false); });
+    yes.addEventListener('click', function () { answer(true); });
+    q.addEventListener('click', function () { show(!open); });
+    pop.addEventListener('keydown', function (e) { if (e && e.key === 'Escape') { show(false); q.focus(); } });
+    acts.appendChild(no); acts.appendChild(yes);
+    var h = document.createElement('strong'); h.textContent = t('rtel.title');
+    pop.appendChild(h); pop.appendChild(telInfoNodes()); pop.appendChild(acts);
+    box.appendChild(q); box.appendChild(pop);
+    grp.parentNode.insertBefore(box, grp.nextSibling);
+  }
+  // One question chip at a time: while the TASK-2023 chip (or a dialog) is up, look again in 20 s (a DOM check, no request).
+  function maybeTelAsk() {
+    if (!telAskNeeded(setData) || document.getElementById('telAsk')) return;
+    if (document.getElementById('onbBack') || document.getElementById('simBackdrop') || document.getElementById('updAsk')) {
+      setTimeout(maybeTelAsk, 20000); return;
+    }
+    telAsk();
+  }
+
   // ---------- TASK-992: hide the Advanced > PIC sub-tab when no PIC is present ----------
   // OT-Direct boards (OTGW32) have no PIC firmware, so the PIC tab is dead there.
   function applyPicTabVisibility() {
@@ -8840,6 +8994,7 @@
     setTimeout(maybePromptSimulation, 12000);
     // TASK-2023: the GitHub version check (or its one-time question), well after the boot burst and the sim prompt.
     setTimeout(maybeUpdateCheck, 30000);
+    setTimeout(maybeTelAsk, 30000);   // TASK-2937: queued after maybeUpdateCheck, so an update chip goes first
 
     // TASK-984: close the floating override panel on an outside click. The two triggers
     // (#aOvrBadge on Home, #cnOvr on the connection map) stopPropagation on their own
