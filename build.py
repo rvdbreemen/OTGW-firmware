@@ -24,6 +24,7 @@ Usage:
 """
 
 import argparse
+import datetime
 import gzip
 import hashlib
 import io
@@ -140,6 +141,21 @@ TARGETS[TLS_POC_TARGET] = {
     "name": "ESP32-S3 Combo TLS-dyn PoC",
     "slug": "esp32-combo-tlsdyn",
 }
+
+# TASK-2983 (Robert 2026-11-20, option A1): esp32-combo carries the remote telemetry recorder and fails above 99.5 %
+# of the app slot, TEMPORARILY, up to and including the 2.0.0 stable date. From 2026-11-30 it falls back to the 98 %
+# of every other target without a code change. The trim back below 98 % is TASK-2980.
+COMBO_TEMP_FAIL_PERCENT = "99.5"
+COMBO_TEMP_FAIL_LAST_DAY = datetime.date(2026, 11, 29)
+
+
+def app_size_fail_limit(target, today=None):
+    """Extra argument list for scripts/check_app_size.py: [] means its default of 98 %."""
+    if target == TLS_POC_TARGET:
+        return ["99"]
+    if target == "esp32-combo" and (today or datetime.date.today()) <= COMBO_TEMP_FAIL_LAST_DAY:
+        return [COMBO_TEMP_FAIL_PERCENT]
+    return []
 
 def asset_slug(target):
     """Filename token for a target: OTGW-firmware-<slug>-<semver>-*. Defaults to
@@ -2688,8 +2704,8 @@ def collect_pio_artifacts(project_dir, target, want_firmware=True, want_filesyst
             # TASK-1993 (TASK-1955 AC2): log the image against the app0/ota_0 slot; WARN > 95 %, FAIL > 98 %.
             if "bootloader_offset" in tcfg:
                 slot = read_partition_table(project_dir).get("app0", (0, tcfg.get("app_size", 0)))[1]
-                # TASK-2901 (Robert 2026-11-19): the never-published PoC env fails above 99 %, every other target at 98 %.
-                limit = ["99"] if target == TLS_POC_TARGET else []
+                # TASK-2901: the PoC env fails above 99 %; TASK-2983: esp32-combo above 99.5 % until 2026-11-29; else 98 %.
+                limit = app_size_fail_limit(target)
                 rc = run_streamed([sys.executable, str(project_dir / "scripts" / "check_app_size.py"),
                                    str(fw_dest), str(slot)] + limit)
                 if rc != 0:

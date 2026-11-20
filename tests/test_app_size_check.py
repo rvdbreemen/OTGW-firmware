@@ -68,7 +68,10 @@ class AppSizeCheck(unittest.TestCase):
 
     def test_build_py_raises_the_limit_only_for_the_poc_target(self):
         src = BUILD_PY.read_text(encoding="utf-8")
-        self.assertIn('limit = ["99"] if target == TLS_POC_TARGET else []', src)
+        # TASK-2983 moved the per-target choice into app_size_fail_limit(); its behaviour per target and date is
+        # tested in tests/test_app_size_combo_temp_limit.py.
+        self.assertRegex(src, r'if target == TLS_POC_TARGET:\s+return \["99"\]')
+        self.assertIn("limit = app_size_fail_limit(target)", src)
 
 class BuildPyCallsTheCheck(unittest.TestCase):
     def test_build_py_runs_the_check_on_the_app_image_with_the_ota0_slot(self):
