@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : MQTTstuff
-**  Version  : v2.0.0-beta.401
+**  Version  : v2.0.0-beta.402
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **      Modified version from (c) 2020 Willem Aandewiel
@@ -27,12 +27,12 @@
 // heap buffer first (~900 B worst case, trivial on the ESP32-S3). The old
 // 128-byte ESP8266-only chunker is gone.
 
-#define MQTTDebugTln(...) ({ if (state.debug.bMQTT) DebugTln(__VA_ARGS__);    })
-#define MQTTDebugln(...)  ({ if (state.debug.bMQTT) Debugln(__VA_ARGS__);    })
-#define MQTTDebugTf(...)  ({ if (state.debug.bMQTT) DebugTf(__VA_ARGS__);    })
-#define MQTTDebugf(...)   ({ if (state.debug.bMQTT) Debugf(__VA_ARGS__);    })
-#define MQTTDebugT(...)   ({ if (state.debug.bMQTT) DebugT(__VA_ARGS__);    })
-#define MQTTDebug(...)    ({ if (state.debug.bMQTT) Debug(__VA_ARGS__);    })
+#define MQTTDebugTln(...) DEBUG_GATED(bMQTT, DBGREC_MQTT, DebugTlnX, __VA_ARGS__)
+#define MQTTDebugln(...)  DEBUG_GATED(bMQTT, DBGREC_MQTT, DebuglnX, __VA_ARGS__)
+#define MQTTDebugTf(...)  DEBUG_GATED(bMQTT, DBGREC_MQTT, DebugTfX, __VA_ARGS__)
+#define MQTTDebugf(...)   DEBUG_GATED(bMQTT, DBGREC_MQTT, DebugfX, __VA_ARGS__)
+#define MQTTDebugT(...)   DEBUG_GATED(bMQTT, DBGREC_MQTT, DebugTX, __VA_ARGS__)
+#define MQTTDebug(...)    DEBUG_GATED(bMQTT, DBGREC_MQTT, DebugX, __VA_ARGS__)
 
 void doAutoConfigure();
 void setMQTTConfigPending(const uint8_t MSGid);
@@ -844,6 +844,10 @@ static void handleMQTTcallback(char* topic, byte* payload, unsigned int length, 
   }
 
   if (diagRec.active) diagRec.recMqttIn(topic, msgPayload, strlen(msgPayload));   // TASK-1665: inbound command or status (ADR-213); the topic as received
+
+#if HAS_REMOTE_TELEMETRY
+  remoteTelemetryEvMqttIn(topic, msgPayload, strlen(msgPayload));   // TASK-1473
+#endif
 
   if (strcasecmp_P(topic, PSTR("homeassistant/status")) == 0) {
     //incoming message on status, detect going down
@@ -1953,6 +1957,9 @@ static void mqttRetryPendingSubscribes() {
 // TASK-1778 end
 
 static void onMqttConnect(bool sessionPresent) {
+#if HAS_REMOTE_TELEMETRY
+  remoteTelemetryEvMqttConn(true, sessionPresent ? 1 : 0);   // TASK-1473
+#endif
   (void)sessionPresent;
   if (sBootHeapState == BOOTHEAP_RUN) {
     bootHeapPhase(PSTR("connect"));  // TASK-1339: closes wait-mqtt
@@ -2018,6 +2025,9 @@ static void onMqttConnect(bool sessionPresent) {
 //   - from MQTT_STATE_WAIT_CONNECTION_ATTEMPT -> retry after the per-attempt
 //     backoff, with the 5-attempts-then-42s fallback preserved.
 static void onMqttDisconnect(espMqttClientTypes::DisconnectReason reason) {
+#if HAS_REMOTE_TELEMETRY
+  remoteTelemetryEvMqttConn(false, (uint8_t)reason);   // TASK-1473
+#endif
   lastMqttDisconnectReason = reason;
   state.mqtt.bConnected = false;
   connStageReset();  // TASK-1757: the next connect starts the portions again
@@ -2055,9 +2065,18 @@ bool sendMQTTData(const char* topic, const char *json, const bool retain)
   char full_topic[MQTT_TOPIC_MAX_LEN];
   snprintf_P(full_topic, sizeof(full_topic), PSTR("%s/"), MQTTPubNamespace);
   strlcat(full_topic, topic, sizeof(full_topic));
+#if HAS_REMOTE_TELEMETRY
+  remoteTelemetryMute(true);    // TASK-2901: telnet only, the EV_MQTT_PUB event below records the publish
+#endif
   MQTTDebugTf(PSTR("Sending MQTT: server %s:%d => TopicId [%s] --> Message [%s]\r\n"), settings.mqtt.sBroker, settings.mqtt.iBrokerPort, full_topic, json);
+#if HAS_REMOTE_TELEMETRY
+  remoteTelemetryMute(false);
+#endif
   const size_t payloadLen = strlen(json);
   if (diagRec.active) diagRec.recMqttPublish(topic, json);   // TASK-1665: value publishes only (ADR-213); discovery uses mqttPublishRaw()
+#if HAS_REMOTE_TELEMETRY
+  remoteTelemetryEvMqttPub(topic, json);   // TASK-1473
+#endif
   // espMqttClient frames atomically (copies topic+payload into its Outbox); the
   // TASK-770 disconnect-on-truncated-write guard is obsolete.
   if (!mqttPublishRaw(full_topic, reinterpret_cast<const uint8_t*>(json), payloadLen, retain)) {
@@ -2100,12 +2119,18 @@ bool sendMQTTData(const __FlashStringHelper *topic, const __FlashStringHelper *j
   snprintf_P(full_topic, sizeof(full_topic), PSTR("%s/"), MQTTPubNamespace);
   strlcat(full_topic, topicBuf, sizeof(full_topic));
 
+#if HAS_REMOTE_TELEMETRY
+  remoteTelemetryMute(true);    // TASK-2901: telnet only, the EV_MQTT_PUB event below records the publish
+#endif
   MQTTDebugTf(PSTR("Sending MQTT: server %s:%d => TopicId [%s] --> Message ["),
               settings.mqtt.sBroker,
               settings.mqtt.iBrokerPort,
               full_topic);
   MQTTDebug(json);
   MQTTDebugln(F("]"));
+#if HAS_REMOTE_TELEMETRY
+  remoteTelemetryMute(false);
+#endif
 
   // espMqttClient::publish memcpys the payload from RAM, so stage the PROGMEM
   // value into a stack buffer first. These F()-literal payloads are short
@@ -2115,6 +2140,9 @@ bool sendMQTTData(const __FlashStringHelper *topic, const __FlashStringHelper *j
   strlcpy_P(payloadBuf, payload, sizeof(payloadBuf));
   const size_t payloadLen = strlen(payloadBuf);
   if (diagRec.active) diagRec.recMqttPublish(topicBuf, payloadBuf);   // TASK-1665 (ADR-213)
+#if HAS_REMOTE_TELEMETRY
+  remoteTelemetryEvMqttPub(topicBuf, payloadBuf);   // TASK-1473
+#endif
   if (!mqttPublishRaw(full_topic, reinterpret_cast<const uint8_t*>(payloadBuf), payloadLen, retain)) {
     PrintMQTTError();
     return false;

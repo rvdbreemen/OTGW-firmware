@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : networkStuff.ino
-**  Version  : v2.0.0-beta.401
+**  Version  : v2.0.0-beta.402
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -151,8 +151,14 @@ static void onWifiLinkEvent(arduino_event_t *ev)
   const uint32_t now = millis();
   if (ev->event_id == ARDUINO_EVENT_WIFI_STA_CONNECTED) {
     wifiLinkOnConnected(ev->event_info.wifi_sta_connected.bssid, ev->event_info.wifi_sta_connected.channel, now);
+#if HAS_REMOTE_TELEMETRY
+    remoteTelemetryEvNet(0, (int8_t)WiFi.RSSI(), (uint32_t)WiFi.localIP());   // TASK-1473
+#endif
   } else if (ev->event_id == ARDUINO_EVENT_WIFI_STA_DISCONNECTED) {
     wifiLinkOnDisconnected(ev->event_info.wifi_sta_disconnected.bssid, ev->event_info.wifi_sta_disconnected.reason, now);
+#if HAS_REMOTE_TELEMETRY
+    remoteTelemetryEvNet(1, (int8_t)ev->event_info.wifi_sta_disconnected.rssi, ev->event_info.wifi_sta_disconnected.reason);   // TASK-1473: ip = reason
+#endif
   }
 }
 
@@ -1398,7 +1404,7 @@ void loopNTP()
       time_t prevSync = NtpLastSync;
       bool nowValid = (now > EPOCH_2000_01_01) && (now < EPOCH_2038_01_19);
       NtpLastSync = nowValid ? now : 0;
-      if (state.debug.bNTP) DebugTf(PSTR("[NTP] NEEDSYNC: now=%lu (0x%08lX) valid=%s prevSync=%lu -> NtpLastSync=%lu\r\n"),
+      DEBUG_GATED(bNTP, DBGREC_NTP, DebugTfX, PSTR("[NTP] NEEDSYNC: now=%lu (0x%08lX) valid=%s prevSync=%lu -> NtpLastSync=%lu\r\n"),
               (unsigned long)now, (unsigned long)now,
               nowValid ? "Y" : "N",
               (unsigned long)prevSync, (unsigned long)NtpLastSync);
@@ -1418,7 +1424,7 @@ void loopNTP()
       bool aboveSync  = (now >= NtpLastSync);
       if (aboveEpoch && belowMax && aboveSync) {
         NtpLastSync = now;
-        if (state.debug.bNTP) DebugTf(PSTR("[NTP] SYNC candidate: now=%lu (0x%08lX) -> NtpLastSync updated\r\n"),
+        DEBUG_GATED(bNTP, DBGREC_NTP, DebugTfX, PSTR("[NTP] SYNC candidate: now=%lu (0x%08lX) -> NtpLastSync updated\r\n"),
                 (unsigned long)now, (unsigned long)now);
         TimeZone myTz = timezoneManager.createForZoneName(CSTR(settings.ntp.sTimezone));
         if (myTz.isError()) {
@@ -1427,16 +1433,19 @@ void loopNTP()
           myTz = timezoneManager.createForZoneName(CSTR(settings.ntp.sTimezone));
         } else {
           ZonedDateTime myTime = ZonedDateTime::forUnixSeconds64(now, myTz);
-          if (state.debug.bNTP) DebugTf(PSTR("[NTP] ZonedDateTime: %02d:%02d:%02d %02d-%02d-%04d isError=%s\r\n"),
+          DEBUG_GATED(bNTP, DBGREC_NTP, DebugTfX, PSTR("[NTP] ZonedDateTime: %02d:%02d:%02d %02d-%02d-%04d isError=%s\r\n"),
                   myTime.hour(), myTime.minute(), myTime.second(),
                   myTime.day(), myTime.month(), myTime.year(),
                   myTime.isError() ? "Y" : "N");
           if (!myTime.isError()) {
             NtpStatus = TIME_SYNC;
             if (diagRec.active) diagRec.recTimeSync((uint32_t)now);   // TASK-1665 (ADR-213)
+#if HAS_REMOTE_TELEMETRY
+            remoteTelemetryEvTimeSync((uint32_t)now);   // TASK-1473
+#endif
             DebugTln(F("[NTP] Time synced!"));
           } else {
-            if (state.debug.bNTP) DebugTln(F("[NTP] ZonedDateTime error, staying in WAITFORSYNC"));
+            DEBUG_GATED(bNTP, DBGREC_NTP, DebugTlnX, F("[NTP] ZonedDateTime error, staying in WAITFORSYNC"));
           }
         }
       }
@@ -1444,7 +1453,7 @@ void loopNTP()
     }
     case TIME_SYNC:
       if ((now - NtpLastSync) > NTP_RESYNC_TIME) {
-        if (state.debug.bNTP) DebugTf(PSTR("[NTP] Resync needed: now=%lu NtpLastSync=%lu delta=%ld > %d\r\n"),
+        DEBUG_GATED(bNTP, DBGREC_NTP, DebugTfX, PSTR("[NTP] Resync needed: now=%lu NtpLastSync=%lu delta=%ld > %d\r\n"),
                 (unsigned long)now, (unsigned long)NtpLastSync,
                 (long)(now - NtpLastSync), NTP_RESYNC_TIME);
         NtpStatus = TIME_NEEDSYNC;

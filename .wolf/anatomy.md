@@ -1,7 +1,7 @@
 # anatomy.md
 
-> Auto-maintained by OpenWolf. Last scanned: 2026-11-14T13:05:42.350Z
-> Files: 158 tracked | Anatomy hits: 0 | Misses: 0
+> Auto-maintained by OpenWolf. Last scanned: 2026-11-16T07:33:23.514Z
+> Files: 170 tracked | Anatomy hits: 0 | Misses: 0
 
 ## ../../../../AppData/Local/Temp/
 
@@ -11,6 +11,10 @@
 
 ## ../../../Claude/Projects/Kluis/02-wiki/
 
+
+## ../../../tmp/claude-0/-home-user-OTGW-firmware/b0efc78d-150b-5ddf-9903-449e86f8c5c8/scratchpad/
+
+- `otgw-cloud-telemetry.html` — OTGW Cloud Telemetry (~9931 tok)
 
 ## ../OTGW-firmware.wiki/
 
@@ -933,6 +937,7 @@
 
 ## docs/adr/
 
+- `ADR-243-opt-in-cloud-telemetry-from-the-gateway.md` — ADR-243: Opt-in cloud telemetry from the gateway (~1730 tok)
 
 ## docs/api/
 
@@ -945,6 +950,9 @@
 
 ## docs/diagnostics/
 
+- `cloud-telemetry-completeness.md` — Cloud telemetry: completeness analysis (TASK-1963, 2026-11-15) (~1879 tok)
+- `cloudrec-bench-job.md` — Bench job: cloud recorder PoC (TASK-1963, TASK-1971, TASK-1972, TASK-1974) (~1136 tok)
+- `cloudrec-bench-quickstart.md` — Cloud recorder PoC: go/no-go bench test, step by step (Windows laptop) (~1318 tok)
 - `ot-stream-encoding-study.md` — Encoding the OT stream for minimal bytes: study (~2136 tok)
 
 ## docs/evidence/
@@ -981,6 +989,9 @@
 
 ## src/OTGW-firmware/
 
+- `CloudRecEvents.h` — pragma once (~858 tok)
+- `CloudRecPolicy.h` — pragma once (~563 tok)
+- `RecRing.h` — Declares uint32_t (~1282 tok)
 
 ## src/OTGW-firmware/data/
 
@@ -1008,3 +1019,20 @@
 
 ## tests/webui/
 
+
+## tools/cloud-recorder/
+
+- `compare_telnet.py` — Compares a decoded debug.log with a telnet capture of the same gateway (bench check 4, TASK-1963). (~729 tok)
+- `compress_study.py` — Which lossless compression fits the gateway? (TASK-1972) (~1877 tok)
+
+## tools/cloud-recorder/pocketbase/
+
+- `test_client.py` — Acts as gateways against the OTGW collection point and checks its rules (TASK-1938, TASK-1971). (~1977 tok)
+
+## tools/cloud-recorder/pocketbase/pb_hooks/
+
+- `retention.pb.js` — / <reference path="../pb_data/types.d.ts" /> (~219 tok)
+
+## tools/cloud-recorder/pocketbase/pb_migrations/
+
+- `1763100000_otgw_recorder.js` — / <reference path="../pb_data/types.d.ts" /> (~1202 tok)

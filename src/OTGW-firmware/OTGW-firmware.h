@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.h
-**  Version  : v2.0.0-beta.401
+**  Version  : v2.0.0-beta.402
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -1249,6 +1249,7 @@ void maybeWarnFlashMismatch();                     // one-shot flash-config sani
 //Now load Debug & network library
 #include "debugStuff.h"
 #include "debugFlags.h"          // TASK-1561: debug log flags by name (telnet keys + REST /api/v2/debug/flags)
+#include "RemoteTelemetryEvents.h"      // TASK-1473: remote telemetry recorder event capture points (empty inline without HAS_REMOTE_TELEMETRY)
 #include "networkStuff.h"
 #include "helperStuff.h"
 #include "graphHistoryStuff.h"   // TASK-1296: device-side Monitor graph history (ADR-081 stuff.h)

@@ -8369,7 +8369,9 @@
         "gate": null,
         "documents_shipped": false,
         "verified_in": [],
-        "supersedes": [],
+        "supersedes": [
+          "ADR-290"
+        ],
         "superseded_by": null
       }
     },
@@ -11159,6 +11161,56 @@
         "verified_in": [],
         "supersedes": [],
         "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-290",
+      "title": "Opt-in cloud telemetry from the gateway: outbound TLS to a self-hosted collection point, one compressed record a minute, bridge commands included",
+      "path": "ADR-290-opt-in-cloud-telemetry-from-the-gateway.md",
+      "format": "canonical",
+      "status": "Superseded",
+      "date": "2026-11-20",
+      "decision_summary": "Outbound TLS client only, for this one upload.",
+      "topics": [
+        "compression",
+        "diagnostics",
+        "privacy",
+        "recording",
+        "telemetry",
+        "tls"
+      ],
+      "aliases": [
+        "cloud recorder",
+        "cloud telemetry",
+        "TASK-1473"
+      ],
+      "components": [
+        "cloud recorder (CloudRec*.h)",
+        "PocketBase collection point (tools/cloud-recorder/pocketbase)"
+      ],
+      "symbols": [
+        "cloudRecEvBridge",
+        "cloudRecSetup",
+        "crec::lzEncode",
+        "crec::Recorder"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [],
+        "must_not": [],
+        "exceptions": [],
+        "verification": []
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": "ADR-218"
       }
     }
   ],
@@ -17632,6 +17684,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-218",
+      "target": "ADR-290",
+      "type": "supersedes",
+      "resolved": true
+    },
+    {
       "source": "ADR-219",
       "target": "ADR-192",
       "type": "related",
@@ -18481,6 +18539,48 @@
       "source": "ADR-263",
       "target": "ADR-257",
       "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-290",
+      "target": "ADR-003",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-290",
+      "target": "ADR-080",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-290",
+      "target": "ADR-177",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-290",
+      "target": "ADR-213",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-290",
+      "target": "ADR-217",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-290",
+      "target": "ADR-218",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-290",
+      "target": "ADR-218",
+      "type": "superseded-by",
       "resolved": true
     }
   ]

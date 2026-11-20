@@ -7,7 +7,8 @@ binding: false
 gate: null
 documents_shipped: false
 verified_in: []
-supersedes: []
+supersedes:
+  - "ADR-290"
 superseded_by: null
 topics:
   - "tls"
@@ -46,6 +47,11 @@ status_history:
     status: Accepted
     changed_by: "User: Robert van den Breemen"
     reason: "Robert 2026-11-20: 'ja' on the acceptance packet in session 5e"
+    changed_via: adr-kit lifecycle
+  - date: 2026-11-20
+    status: Accepted
+    changed_by: "Agent: Claude (5e, TASK-2937)"
+    reason: The upload is PSRAM-only with stock mbedTLS and a PSRAM allocator (ADR-218, accepted by Robert 2026-11-20), not dynamic buffers on every board; PSRAM buffers per ADR-263
     changed_via: adr-kit lifecycle
 ```
 
