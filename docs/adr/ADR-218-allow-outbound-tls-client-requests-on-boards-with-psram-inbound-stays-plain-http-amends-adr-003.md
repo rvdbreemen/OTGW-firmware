@@ -1,15 +1,14 @@
 ---
 id: "ADR-218"
 title: "Allow outbound TLS client requests on boards with PSRAM, inbound stays plain HTTP (amends ADR-003)"
-status: "Proposed"
-date: "2026-11-08"
+status: "Accepted"
+date: "2026-11-20"
 binding: false
 gate: null
 documents_shipped: false
 verified_in: []
 supersedes: []
 superseded_by: null
-format: "canonical"
 topics:
   - "tls"
   - "https-client"
@@ -23,15 +22,16 @@ components:
   - "outbound TLS client capability"
 symbols: []
 context_scope: "selective"
+format: "canonical"
 ---
 
 <!-- markdownlint-disable MD025 -->
 
-# ADR-218 Allow outbound TLS client requests on boards with PSRAM, inbound stays plain HTTP (amends ADR-003)
+# ADR-218 Allow outbound TLS client requests on boards with PSRAM (pseudo-static random-access memory), inbound stays plain HTTP (amends ADR-003)
 
 ## Status
 
-Proposed, 2026-11-08.
+Accepted, 2026-11-20.
 
 ## Status History
 
@@ -42,20 +42,25 @@ status_history:
     changed_by: Agent (Claude, TASK-1689)
     reason: Initial proposal
     changed_via: adr-kit
+  - date: 2026-11-20
+    status: Accepted
+    changed_by: "User: Robert van den Breemen"
+    reason: "Robert 2026-11-20: 'ja' on the acceptance packet in session 5e"
+    changed_via: adr-kit lifecycle
 ```
 
 ## Context
 
 ADR-003 (2018, ESP8266 era) rules out HTTPS and WSS (WebSocket Secure) for the gateway: the device serves plain HTTP on a trusted LAN. Robert asked on 2026-11-07 to revisit that for the ESP32-S3 line (TASK-1689). This ADR covers only **outbound** TLS (Transport Layer Security): the gateway as an HTTPS client. Inbound web, REST and WebSocket stay plain HTTP as ADR-003 says.
 
-Proof of concept, 2026-11-07 (branch poc-tls-1689, not merged; `tlsPocStuff.ino`, one-shot task with 12 KB stack, `NetworkClientSecure`, GET to raw.githubusercontent.com and cdn.jsdelivr.net):
+Proof of concept, 2026-11-07 (branch poc-tls-1689, not merged; `tlsPocStuff.ino`, one-shot task with 12 KB stack, `NetworkClientSecure`, an HTTP GET (read request) to raw.githubusercontent.com and cdn.jsdelivr.net):
 
 - The prebuilt Arduino-ESP32 3.3.5 libraries set `CONFIG_MBEDTLS_INTERNAL_MEM_ALLOC` and `MBEDTLS_SSL_MAX_CONTENT_LEN 16384`. `mbedtls_ssl_setup()` allocates an input and an output record buffer of about 16.7 KB each, each one contiguous block, before any byte goes over the network.
-- The largest free internal block on both bench units was 31,732 B (free internal about 53 KB, fragmented). Without help every handshake failed with `-0x7F00` (SSL alloc failed) after 25-110 ms: .63 9/9, .61 (no PSRAM) 5/5.
+- The largest free internal block on both bench units was 31,732 B (free internal about 53 KB, fragmented). Without help every handshake failed with `-0x7F00` (SSL (Secure Sockets Layer) alloc failed; mbedTLS names its TLS layer SSL) after 25-110 ms: .63 9/9, .61 (no PSRAM) 5/5.
 - `esp_config.h` maps the mbedTLS allocator to a function, so `mbedtls_platform_set_calloc_free()` can redirect it at runtime. With blocks of 1 KB or more sent to PSRAM (fallback internal): .63 pin-mode 3/3, CA-bundle 2/2, jsDelivr 2/2, all HTTP 200; connect + handshake 706-823 ms; internal low point 23.5-27.6 KB; PSRAM peak about 50-54 KB; task stack used about 4.4 of 12 KB. 20 back-to-back fetches: internal free constant at 37,524 B, PSRAM stable.
-- Flash: the TLS client code adds about 96 KB; the full ESP-IDF CA bundle another 69 KB (app slot 2,293,760 B, already about 93% used, GitHub #694). A mini bundle of 14 roots from IDF 5.5.1 `cacrt_all.pem` is 5,427 B and validates all six target hosts (commit 1dd2007, `scripts/tls/`, `tests/test_tls_mini_bundle.py` 7/7; anchors ISRG Root X1/X2, USERTrust RSA/ECC).
+- Flash: the TLS client code adds about 96 KB; the full ESP-IDF CA bundle (IDF (IoT Development Framework) from Espressif) another 69 KB (app slot 2,293,760 B, already about 93% used, GitHub #694). A mini bundle of 14 roots from IDF 5.5.1 `cacrt_all.pem` is 5,427 B and validates all six target hosts (commit 1dd2007, `scripts/tls/`, `tests/test_tls_mini_bundle.py` 7/7; anchors ISRG (Internet Security Research Group) Root X1/X2, USERTrust RSA/ECC).
 
-**What would use it today: nothing.** Checked 2026-11-08 in `src/OTGW-firmware`: the outbound `HTTPClient` users are the PIC firmware check and download (`OTGW-Core.ino:7017-7063`, plain HTTP) and the webhook (`webhook.ino:224`, `http://` only). The web UI language packs of TASK-1689 are fetched by the **browser** from jsDelivr (an `http://` page may load `https://` resources), so they need no TLS in the firmware. Candidate future users: HTTPS-only webhook targets (ntfy.sh, Pushover, Discord, IFTTT), the PIC firmware site if it ever goes HTTPS-only, a firmware-side update check.
+**What would use it today: nothing.** Checked 2026-11-08 in `src/OTGW-firmware`: the outbound `HTTPClient` users are the PIC (the gateway's OpenTherm microcontroller) firmware check and download (`OTGW-Core.ino:7017-7063`, plain HTTP) and the webhook (`webhook.ino:224`, `http://` only). The web UI language packs of TASK-1689 are fetched by the **browser** from jsDelivr (an `http://` page may load `https://` resources), so they need no TLS in the firmware. Candidate future users: HTTPS-only webhook targets (ntfy.sh, Pushover, Discord, IFTTT (If This Then That)), the PIC firmware site if it ever goes HTTPS-only, a firmware-side update check.
 
 ## Decision
 
@@ -122,7 +127,7 @@ This ADR stays **Proposed** until a concrete feature asks for it (most likely HT
 
 ## References
 
-- TASK-2901 PoC evidence, 2026-11-20: poc.31 on .63 (Classic + ESP32-S3, 2 MB PSRAM), 208 TLS uploads, 0 failed, 0 connect failures, min_free 15,212 B with BLE and two web UI tabs, report `OTGW-field-data/bench-63/2026-11-20_poc.31_remote-telemetry/report.html`; on .61 (no PSRAM) the upload refuses at boot ("telemetry: remote telemetry upload needs a board with PSRAM; off"), no handshake, no panic, `OTGW-field-data/bench-otgw32/2026-11-20_poc.31_no-psram/`.
+- TASK-2901 PoC evidence, 2026-11-20: poc.31 on .63 (Classic + ESP32-S3, 2 MB PSRAM), 208 TLS uploads, 0 failed, 0 connect failures, min_free 15,212 B with BLE (Bluetooth Low Energy) and two web UI tabs, report `OTGW-field-data/bench-63/2026-11-20_poc.31_remote-telemetry/report.html`; on .61 (no PSRAM) the upload refuses at boot ("telemetry: remote telemetry upload needs a board with PSRAM; off"), no handshake, no panic, `OTGW-field-data/bench-otgw32/2026-11-20_poc.31_no-psram/`.
 
 - TASK-1689 notes and `docs/research/2026-11-07-web-ui-languages-research.md` (update note on the ADR-003 revisit).
 - PoC branch poc-tls-1689 (local), images kept in `wt-tlspoc-keep`; mini bundle commit 1dd2007 (lane-1689tls).

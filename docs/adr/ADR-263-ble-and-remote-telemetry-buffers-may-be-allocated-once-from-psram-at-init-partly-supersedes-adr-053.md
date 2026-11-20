@@ -1,7 +1,7 @@
 ---
 id: "ADR-263"
 title: "BLE and remote telemetry buffers may be allocated once from PSRAM at init (partly supersedes ADR-053)"
-status: "Proposed"
+status: "Accepted"
 date: "2026-11-20"
 binding: false
 gate: null
@@ -9,7 +9,6 @@ documents_shipped: false
 verified_in: []
 supersedes: []
 superseded_by: null
-format: "canonical"
 topics:
   - "psram"
   - "memory"
@@ -23,6 +22,7 @@ components:
   - "PSRAM buffer allocation rule for BLE and remote telemetry"
 symbols: []
 context_scope: "selective"
+format: "canonical"
 ---
 
 <!-- markdownlint-disable MD025 -->
@@ -31,7 +31,7 @@ context_scope: "selective"
 
 ## Status
 
-Proposed, 2026-11-20.
+Accepted, 2026-11-20.
 
 ## Status History
 
@@ -42,6 +42,11 @@ status_history:
     changed_by: "Agent: Claude (5e, TASK-2937)"
     reason: Initial proposal
     changed_via: adr-kit
+  - date: 2026-11-20
+    status: Accepted
+    changed_by: "User: Robert van den Breemen"
+    reason: "Robert 2026-11-20: 'ja' on the acceptance packet in session 5e"
+    changed_via: adr-kit lifecycle
 ```
 
 ## Context
@@ -58,7 +63,7 @@ A global array cannot live in PSRAM on this platform without the linker attribut
 
 ## Decision
 
-On a board with PSRAM, buffers of BLE and remote telemetry may be allocated from PSRAM once, at init, and are never freed; on a board without PSRAM they fall back to the internal heap only where the feature allows it, else the feature stays off. This partly supersedes ADR-053 for these two features only; every other feature keeps ADR-053.
+On a board with PSRAM, buffers of BLE and remote telemetry may be allocated from PSRAM once, at init, and are never freed; for BLE this includes the NimBLE host's own memory pools. On a board without PSRAM, BLE stays off (ADR-257) and the remote telemetry upload stays off (ADR-218); only the local recording may fall back to a bounded internal allocation. This partly supersedes ADR-053 for these two features only; every other feature keeps ADR-053.
 
 ## Decision Contract
 
@@ -67,6 +72,7 @@ On a board with PSRAM, buffers of BLE and remote telemetry may be allocated from
 - Allocate once, at init or at the first enable, through one helper (`platformPsramAllocOnce()` or `heap_caps_malloc(..., MALLOC_CAP_SPIRAM)` behind the Platform library), and keep the pointer for the life of the boot.
 - Name each buffer and its size in one place (a struct or named constants) so the cost stays readable, as ADR-053 asks of globals.
 - Decide PSRAM at run time (`platformHasPsram()`); without PSRAM either fall back to a bounded internal allocation that leaves the ADR-030 heap reserve free, or keep the feature off with a reason in the log and the UI.
+- Let NimBLE allocate its host memory from PSRAM (`CONFIG_BT_NIMBLE_MEM_ALLOC_MODE_EXTERNAL`), set where the project already sets NimBLE options (the `sdkconfig.h` wrapper of ADR-185); BLE runs only on boards with PSRAM (ADR-257).
 
 ### Must Not
 
@@ -100,16 +106,19 @@ On a board with PSRAM, buffers of BLE and remote telemetry may be allocated from
 - The memory is not in the link map, so a static size check cannot show it. Mitigation: the named sizes and the health endpoint's PSRAM numbers; the tests above.
 - PSRAM is slower than internal RAM. Mitigation: these are bulk buffers (records, queue, ring), not hot per-byte state; measured upload cadence and replay timing were not affected (poc.31: 0.0 ms gap deviation).
 - Two behaviours per feature (with and without PSRAM). Mitigation: the run-time check and a stated fallback per feature.
+- Not verified yet: whether `CONFIG_BT_NIMBLE_MEM_ALLOC_MODE_EXTERNAL` takes effect through the ADR-185 wrapper, or whether the prebuilt Arduino-ESP32 libraries (which set `CONFIG_BT_NIMBLE_MEM_ALLOC_MODE_INTERNAL`) need a self-built sdkconfig for it. Mitigation: a build that shows the NimBLE pools in PSRAM (heap-caps numbers before and after BLE start) before the change is merged; until then NimBLE stays internal.
 
 ## Open Questions
 
-- [ ] BLE today allocates through NimBLE's own allocator (internal, `CONFIG_BT_NIMBLE_MEM_ALLOC_MODE_INTERNAL` in the prebuilt libraries). Does this ADR also cover changing that, or only BLE buffers the firmware itself allocates?
+- [x] BLE today allocates through NimBLE's own allocator (internal, `CONFIG_BT_NIMBLE_MEM_ALLOC_MODE_INTERNAL` in the prebuilt libraries). Does this ADR also cover changing that, or only BLE buffers the firmware itself allocates? — **Answered 2026-11-20 by User: Robert van den Breemen:** B (Robert 2026-11-20: 'Open vraag BLE, moet ook in PSRAM, de BLE staat uit bij board zonder PSRAM'): the NimBLE host memory also goes to PSRAM; without PSRAM BLE stays off (ADR-257).
 
 ## Related Decisions
 
 - **ADR-053 (Large Feature Buffer Static Allocation)**: partly superseded, for BLE and remote telemetry buffers only.
 - **ADR-218 (Outbound TLS client on boards with PSRAM)**: the first user; its mbedTLS blocks go to PSRAM under the same idea.
 - **ADR-030 (Heap Memory Monitoring and Emergency Recovery)**: the internal-heap reserve a no-PSRAM fallback must leave free.
+- **ADR-257 (On boards without PSRAM BLE cannot be switched on)**: BLE needs PSRAM; this ADR adds where its memory comes from.
+- **ADR-185 (NimBLE options through a project sdkconfig.h wrapper)**: the place to set the NimBLE allocation mode.
 
 ## References
 
