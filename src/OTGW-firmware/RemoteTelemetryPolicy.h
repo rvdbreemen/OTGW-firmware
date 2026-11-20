@@ -80,6 +80,20 @@ inline Slot *slotOldest(Slot *s, int n) {
   return o;
 }
 
+// TASK-2901 (Robert 2026-11-20: "in pauze mode mag de ring vollopen, als hij vol is gooit hij het oudste record weg"):
+// the slot for a newly closed record. A free slot when there is one; else the oldest queued record makes room
+// (evicted = true, the caller counts it lost), except the one the upload is sending now (sendingSeq, 0 = none).
+// nullptr only when no slot can be given up (one slot, and it is being sent).
+inline Slot *slotForNew(Slot *s, int n, uint64_t sendingSeq, bool &evicted) {
+  evicted = false;
+  if (Slot *f = slotFree(s, n)) return f;
+  Slot *o = nullptr;
+  for (int i = 0; i < n; i++)
+    if (s[i].buf && s[i].busy && s[i].seq != sendingSeq && (!o || s[i].seq < o->seq)) o = &s[i];
+  if (o) { o->busy = false; evicted = true; }
+  return o;
+}
+
 // ---------------------------------------------------------------- TASK-2906: telemetry mode set centrally
 //
 // The maintainer sets mode (default | full | full+trace | custom), flags (for custom) and mode_until in the

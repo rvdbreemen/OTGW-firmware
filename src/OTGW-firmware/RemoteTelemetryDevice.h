@@ -215,6 +215,10 @@ static const int REMOTE_TELEMETRY_SLOTS = 128;
 static rtel::Slot remoteTelemetrySlot0 = {};
 static rtel::Slot *remoteTelemetrySlots = &remoteTelemetrySlot0;
 static int remoteTelemetrySlotCount = 1;
+// TASK-2901: the seq of the record the upload is sending (0 = none). Set and cleared under remoteTelemetryLock, so a
+// full queue never gives up the slot that is on the wire (rtel::slotForNew).
+static volatile uint64_t remoteTelemetrySendingSeq = 0;
+static uint32_t remoteTelemetryEvictedRecords = 0;          // queued records given up to make room (oldest first)
 static uint64_t remoteTelemetrySeqNext = 0;
 static PlatformMutex remoteTelemetryLock = nullptr;
 static volatile bool remoteTelemetryActive = false;
@@ -276,9 +280,15 @@ static void remoteTelemetryCloseLocked(int64_t reopenMs) {
   remoteTelemetry.lostItems += __atomic_exchange_n(&remoteTelemetryLostPending, 0u, __ATOMIC_RELAXED);
   if (remoteTelemetry.open && !remoteTelemetry.empty()) {
     uint64_t seq = remoteTelemetrySeqNext++;
-    rtel::Slot *f = rtel::slotFree(remoteTelemetrySlots, remoteTelemetrySlotCount);
+    // Robert 2026-11-20: a full queue gives up its oldest record (never the one being sent) and capture goes on.
+    bool evicted = false;
+    rtel::Slot *f = rtel::slotForNew(remoteTelemetrySlots, remoteTelemetrySlotCount, remoteTelemetrySendingSeq, evicted);
+    if (evicted) {
+      remoteTelemetryEvictedRecords++;
+      remoteTelemetry.lostRecords++;                       // this record's SEC_LOST says one record went
+    }
     if (!f) {
-      remoteTelemetryDroppedRecords++;                     // every slot still waits to be sent: this record is lost,
+      remoteTelemetryDroppedRecords++;                     // one slot and it is on the wire: this record is lost,
       remoteTelemetry.lostRecords++;                       // and the next record says so
     } else {
       f->t0 = remoteTelemetry.t0Ms;
@@ -1138,13 +1148,10 @@ static const char *remoteTelemetryPauseWhy = nullptr;     // set just before a s
 // TASK-2901 poc.22: with the PSRAM queue it also runs before the first login and while the upload backs off, so a
 // transient failure or a skipped attempt costs no data; a full queue still counts its losses (SEC_LOST in the next record).
 static void remoteTelemetryUpdateActive() {
-  // poc.24: ... and only while the queue has room for two more records; when the backend stays unreachable that long,
-  // capture pauses (EV_PAUSE "send queue full") instead of losing records, and resumes with a session marker.
-  int freeSlots = 0;
-  for (int i = 0; i < remoteTelemetrySlotCount; i++) if (remoteTelemetrySlots[i].buf && !remoteTelemetrySlots[i].busy) freeSlots++;
-  const bool roomy = freeSlots >= 2;
-  if (!roomy && remoteTelemetrySvc != SVC_UP && !remoteTelemetryPauseWhy) remoteTelemetryPauseWhy = "send queue full, backend not reachable";
-  const bool queued = remoteTelemetrySlotCount > 1 && roomy && (remoteTelemetrySvc == SVC_PROBE || remoteTelemetrySvc == SVC_BACKOFF);
+  // Robert 2026-11-20: while the upload is paused (backend unreachable, blocked, uid clash) capture goes on into the
+  // queue; a full queue gives up its oldest record (rtel::slotForNew in remoteTelemetryCloseLocked), it never stops
+  // capture. Once the upload is back the queue drains oldest first, at most 30 a minute.
+  const bool queued = remoteTelemetrySlotCount > 1 && (remoteTelemetrySvc == SVC_PROBE || remoteTelemetrySvc == SVC_BACKOFF);
   bool want = (remoteTelemetryLocalOn || remoteTelemetrySvc == SVC_UP || queued) && time(nullptr) >= 1700000000;
   if (want && !remoteTelemetryActive) {
     if (platformMutexLock(remoteTelemetryLock, 200)) {
@@ -1261,6 +1268,7 @@ void remoteTelemetryHealthRead(RemoteTelemetryHealth &h) {   // TASK-2901 poc.21
   h.connPsram = remoteTelemetryConnPsram;
   h.failHeap = remoteTelemetryFailHeap;
   h.failBlock = remoteTelemetryFailBlock;
+  h.evicted = remoteTelemetryEvictedRecords;
 }
 
 void remoteTelemetryLocalStatusRead(RemoteTelemetryLocalStatus &st) {
@@ -1306,10 +1314,24 @@ static void remoteTelemetryPause(bool keep) {
   }
 }
 
+// TASK-2901 (Robert 2026-11-19: "signal back that the recording is paused"): capture no longer stops while the upload
+// waits, so the stream marks the upload state itself: EV_PAUSE 2 = upload paused (with the reason), 0 = resumed.
+// Once per change.
+static bool remoteTelemetryUploadPaused = false;
+static void remoteTelemetryEvUploadPause(bool paused, const char *why) {
+  if (paused == remoteTelemetryUploadPaused) return;
+  remoteTelemetryUploadPaused = paused;
+  RemoteTelemetryEv e;
+  e.u8(paused ? 2 : 0);
+  e.textz(why);
+  e.send(rtel::EV_PAUSE);
+}
+
 static void remoteTelemetryResume() {
   remoteTelemetryBackoffStep = 0;
   remoteTelemetrySvc = SVC_UP;
   remoteTelemetryUpdateActive();
+  remoteTelemetryEvUploadPause(false, "upload resumed");
   DebugTf(PSTR("telemetry: logging as %s\r\n"), remoteTelemetryUid);
 }
 
@@ -1317,15 +1339,16 @@ static void remoteTelemetryBackoff(const __FlashStringHelper *why, bool maxWait)
   remoteTelemetryPause(true);
   const bool skipped = remoteTelemetryLastSkipped && !maxWait;   // poc.22: low local heap, not a server failure
   remoteTelemetryLastSkipped = false;
-  // while capture is paused (a full send queue) the waits may grow to 60 min, else to 15 min (Robert)
-  const uint32_t cap = remoteTelemetryActive ? rtel::BACKOFF_MAX_MS : rtel::BACKOFF_PAUSE_MAX_MS;
+  // an unreachable backend: up to 15 min between attempts (Robert); a block waits up to 60 min (remoteTelemetryBlocked)
+  const uint32_t cap = rtel::BACKOFF_MAX_MS;
   uint32_t wait = maxWait ? rtel::backoffMs(remoteTelemetryBackoffStep, platformHardwareRandom(), cap)
                 : skipped ? REMOTE_TELEMETRY_SKIP_RETRY_MS
                           : rtel::backoffMs(remoteTelemetryBackoffStep, platformHardwareRandom(), cap);
   if (!skipped && remoteTelemetryBackoffStep < 255) remoteTelemetryBackoffStep++;
   remoteTelemetryNextProbe = millis() + wait;
-  remoteTelemetrySvc = SVC_BACKOFF;                       // also a uid clash: capture goes on into the queue until it is full
+  remoteTelemetrySvc = SVC_BACKOFF;                       // also a uid clash: capture goes on into the queue
   remoteTelemetryUpdateActive();
+  if (!skipped) remoteTelemetryEvUploadPause(true, (const char *)why);
   DebugTf(PSTR("telemetry: %s; %s, next attempt in %u s\r\n"), skipped ? "heap low" : (const char *)why,
           remoteTelemetryActive ? "capture goes on (queued)" : "capture paused", (unsigned)(wait / 1000));
 }
@@ -1347,11 +1370,12 @@ static void remoteTelemetryBlocked() {
   remoteTelemetryRemote = {rtel::RM_DEFAULT, 0, 0};       // any central telemetry mode ends with it
   remoteTelemetryApplyRemote();
   remoteTelemetryPause(true);                              // the open record joins the queue
-  const uint32_t cap = remoteTelemetryActive ? rtel::BACKOFF_MAX_MS : rtel::BACKOFF_PAUSE_MAX_MS;
-  remoteTelemetryNextProbe = millis() + rtel::backoffMs(remoteTelemetryBackoffStep, platformHardwareRandom(), cap);
+  // Robert: a pause (the block) may back off to 60 min, spread at random
+  remoteTelemetryNextProbe = millis() + rtel::backoffMs(remoteTelemetryBackoffStep, platformHardwareRandom(), rtel::BACKOFF_PAUSE_MAX_MS);
   if (remoteTelemetryBackoffStep < 255) remoteTelemetryBackoffStep++;
-  remoteTelemetrySvc = SVC_BACKOFF;                       // capture goes on into the queue until it is full
+  remoteTelemetrySvc = SVC_BACKOFF;                       // capture goes on into the queue; full = oldest out
   remoteTelemetryUpdateActive();
+  remoteTelemetryEvUploadPause(true, "blocked by the collection point");
   DebugTf(PSTR("telemetry: %s is blocked by the collection point; next attempt in %u min, capture %s\r\n"), remoteTelemetryUid,
           (unsigned)((remoteTelemetryNextProbe - millis()) / 60000), remoteTelemetryActive ? "goes on (queued)" : "paused");
 }
@@ -1423,7 +1447,13 @@ static void remoteTelemetryTask(void *) {
       }
     }
     // Every closed record: first the local ring, then the collection point.
-    rtel::Slot *q = rtel::slotOldest(remoteTelemetrySlots, remoteTelemetrySlotCount);
+    // The oldest record, taken and marked "on the wire" under the lock, so a full queue cannot give it up meanwhile.
+    rtel::Slot *q = nullptr;
+    if (platformMutexLock(remoteTelemetryLock, 200)) {
+      q = rtel::slotOldest(remoteTelemetrySlots, remoteTelemetrySlotCount);
+      remoteTelemetrySendingSeq = q ? q->seq : 0;
+      platformMutexUnlock(remoteTelemetryLock);
+    }
     if (q) {
       if (remoteTelemetryLocalOn && !q->stored) { remoteTelemetryStoreLocal(*q); q->stored = true; }
       // TASK-2901 (Robert 2026-11-19): never more than 30 uploads a minute, so a queue that filled during a pause
@@ -1441,10 +1471,18 @@ static void remoteTelemetryTask(void *) {
       } else if (remoteTelemetryLocalOn || remoteTelemetrySvc == SVC_OFF) {
         q->busy = false;                          // local only, or no upload at all
       }
+      // Off the wire again: while the upload backs off, the oldest record is the first to make room.
+      if (platformMutexLock(remoteTelemetryLock, 200)) {
+        remoteTelemetrySendingSeq = 0;
+        platformMutexUnlock(remoteTelemetryLock);
+      }
     }
     if (remoteTelemetrySvc == SVC_OFF) continue;         // no upload: nothing to connect
     if (!isNetworkUp()) {                         // own network down: pause, no backoff step
-      if (remoteTelemetrySvc == SVC_UP) { remoteTelemetryPause(true); remoteTelemetrySvc = SVC_PROBE; remoteTelemetryNextProbe = millis(); remoteTelemetryUpdateActive(); }
+      if (remoteTelemetrySvc == SVC_UP) {
+        remoteTelemetryPause(true); remoteTelemetrySvc = SVC_PROBE; remoteTelemetryNextProbe = millis(); remoteTelemetryUpdateActive();
+        remoteTelemetryEvUploadPause(true, "own network down");
+      }
       continue;
     }
     if (remoteTelemetrySvc != SVC_UP) {

@@ -47,6 +47,7 @@ struct RemoteTelemetryHealth {
   uint32_t connects, connectFails, heapSkips, sent, failed, lastStatus;
   uint32_t connHeap, connBlock, connPsram;     // right after the last successful connect
   uint32_t failHeap, failBlock;                // at the last failed connect
+  uint32_t evicted;                            // TASK-2901 poc.34: queued records given up for room, oldest first
 };
 void remoteTelemetryHealthRead(RemoteTelemetryHealth &h);
 

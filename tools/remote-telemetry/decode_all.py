@@ -62,7 +62,9 @@ def decode_records(records, image, tz, out_dir, *, images_by_build=None):
             for t, typ, fields in events:            # TASK-2901: session and date markers also in the OT log
                 if typ == 44:
                     ts = datetime.datetime.fromtimestamp(t / 1000, tz)
-                    fo.write(f"# capture paused {ts.isoformat(timespec='milliseconds')}: {fields['reason']}\n")
+                    # TASK-2901 poc.34: paused 2 = the upload paused (capture goes on), 0 = upload resumed, 1 = capture paused
+                    what = {0: "upload resumed", 1: "capture paused", 2: "upload paused"}.get(fields["paused"], "pause")
+                    fo.write(f"# {what} {ts.isoformat(timespec='milliseconds')}: {fields['reason']}\n")
                 if typ in (42, 43):
                     ts = datetime.datetime.fromtimestamp(t / 1000, tz)
                     what = (f"session start {datetime.datetime.fromtimestamp(fields['epoch_ms'] / 1000, tz).isoformat(timespec='milliseconds')}"

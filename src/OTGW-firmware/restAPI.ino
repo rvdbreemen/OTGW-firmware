@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.0-poc.33
+**  Version  : v2.0.0-poc.34
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -3648,6 +3648,7 @@ void sendHealth()
       je.field(F("conn_psram"), rt.connPsram);
       je.field(F("fail_heap"), rt.failHeap);
       je.field(F("fail_block"), rt.failBlock);
+      je.field(F("evicted"), rt.evicted);
       je.field(F("maxblock"), platformMaxFreeBlock());
       je.field(F("min_free"), platformMinFreeHeap());
       je.endObject();
