@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.0-beta.402
+**  Version  : v2.0.0-beta.403
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -3664,6 +3664,8 @@ void sendHealth()
       je.field(F("fail_heap"), rt.failHeap);
       je.field(F("fail_block"), rt.failBlock);
       je.field(F("evicted"), rt.evicted);
+      je.field(F("optin"), (uint32_t)rt.optin);        // TASK-2937: 0 off, 1 on, 2 never asked
+      je.field(F("psram"), rt.psram);
       je.field(F("maxblock"), platformMaxFreeBlock());
       je.field(F("min_free"), platformMinFreeHeap());
       je.endObject();
@@ -4340,6 +4342,13 @@ void sendDeviceSettings()
   addBool(F("updatecheck"), settings.ui.bUpdateCheck, "b");            // TASK-2023: the browser checks GitHub for a newer release
   addBool(F("updatecheckasked"), settings.ui.bUpdateCheckAsked, "b");  // TASK-2023: hidden flag, the one-time question was answered
   addBool(F("updatecheckbeta"), settings.ui.bUpdateCheckBeta, "b");    // TASK-2023: stable builds are also told about betas
+#if HAS_REMOTE_TELEMETRY
+  // TASK-2937: the remote telemetry opt-in lives in NVS (not settings.ini); default off. "asked" = the user chose once,
+  // "psram" = the upload is possible on this board (ADR-218). The web UI shows the question and the switch from these.
+  addBool(F("remotetelemetry"), remoteTelemetryOptIn() == 1, "b");
+  addBool(F("remotetelemetryasked"), remoteTelemetryOptIn() != 2, "b");
+  addBool(F("remotetelemetrypsram"), platformHasPsram(), "b");
+#endif
   addBool(F("gpiosensorsenabled"), settings.sensors.bEnabled, "b");
   addBool(F("gpiosensorslegacyformat"), settings.sensors.bLegacyFormat, "b");
   addInt(F("gpiosensorspin"), settings.sensors.iPin, "i", 0, SETTING_GPIO_MAX);   // TASK-1686
@@ -4676,6 +4685,7 @@ static const char* const PROGMEM knownSettings[] = {
   "satmaxmodulation", "satsensormaxage", "satsolarfreezeint", "satvalveoffset",
   "ui_onboarded",
   "updatecheck", "updatecheckasked", "updatecheckbeta",   // TASK-2023
+  "remotetelemetry",   // TASK-2937: NVS, applied by remoteTelemetryRequestOptIn()
   "webhookcontenttype", "webhookenable", "webhookenabled",
   "webhookpayload", "webhooktriggerbit", "webhookurloff", "webhookurlon",
   "wifidns1", "wifidns2", "wifigateway", "wifinoportal", "wifistaticip", "wifisubnet",

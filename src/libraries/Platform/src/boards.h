@@ -325,8 +325,8 @@ typedef uint16_t SAT_RING_IDX_T;
 #define HAS_STATUS_PIXEL 0
 #endif
 
-// HAS_REMOTE_TELEMETRY: TASK-2901 proof of concept only (branch research/cloud-recording): the remote telemetry recorder with
-// an outbound TLS upload. Set by the esp32-combo-tlsdyn env (-DOTGW_REMOTE_TELEMETRY_POC=1); 0 in every other build.
+// HAS_REMOTE_TELEMETRY: the remote telemetry recorder with an outbound TLS upload (TASK-2937, ADR-218, ADR-263). Set by the
+// esp32-combo env (-DOTGW_REMOTE_TELEMETRY_POC=1, also inherited by esp32-combo-tlsdyn); opt-in, default off at run time.
 #if defined(OTGW_REMOTE_TELEMETRY_POC) && OTGW_REMOTE_TELEMETRY_POC
 #define HAS_REMOTE_TELEMETRY 1
 #else

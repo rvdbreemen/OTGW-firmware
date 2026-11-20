@@ -1269,6 +1269,8 @@ void remoteTelemetryHealthRead(RemoteTelemetryHealth &h) {   // TASK-2901 poc.21
   h.failHeap = remoteTelemetryFailHeap;
   h.failBlock = remoteTelemetryFailBlock;
   h.evicted = remoteTelemetryEvictedRecords;
+  h.optin = remoteTelemetryOptIn();                         // TASK-2937: 0 off, 1 on, 2 never asked
+  h.psram = platformHasPsram();
 }
 
 void remoteTelemetryLocalStatusRead(RemoteTelemetryLocalStatus &st) {
@@ -1327,7 +1329,10 @@ static void remoteTelemetryEvUploadPause(bool paused, const char *why) {
   e.send(rtel::EV_PAUSE);
 }
 
+static volatile bool remoteTelemetryWanted = false;   // TASK-2937: the user's opt-in, as applied (remoteTelemetryApplyOptIn)
+
 static void remoteTelemetryResume() {
+  if (!remoteTelemetryWanted) return;                  // TASK-2937: switched off while a login was on the wire
   remoteTelemetryBackoffStep = 0;
   remoteTelemetrySvc = SVC_UP;
   remoteTelemetryUpdateActive();
@@ -1336,6 +1341,7 @@ static void remoteTelemetryResume() {
 }
 
 static void remoteTelemetryBackoff(const __FlashStringHelper *why, bool maxWait) {
+  if (!remoteTelemetryWanted) return;                  // TASK-2937: switched off meanwhile: no backoff, no capture
   remoteTelemetryPause(true);
   const bool skipped = remoteTelemetryLastSkipped && !maxWait;   // poc.22: low local heap, not a server failure
   remoteTelemetryLastSkipped = false;
@@ -1367,6 +1373,7 @@ static void remoteTelemetryWriteConfig() {
 // paused capture), nothing is thrown away, and /telemetry.cfg stays as the user set it on the device. Once the block is
 // lifted the next attempt logs in, the queue goes out oldest first and capture resumes.
 static void remoteTelemetryBlocked() {
+  if (!remoteTelemetryWanted) return;                  // TASK-2937: switched off meanwhile: no backoff, no capture
   remoteTelemetryRemote = {rtel::RM_DEFAULT, 0, 0};       // any central telemetry mode ends with it
   remoteTelemetryApplyRemote();
   remoteTelemetryPause(true);                              // the open record joins the queue
@@ -1419,7 +1426,69 @@ static void remoteTelemetrySettingsSnapshot() {
   remoteTelemetryEvSetting("_snapshot", end);
 }
 
+// ---------------------------------------------------------------- TASK-2937: the user's opt-in (Robert 2026-11-20)
+//
+// One NVS key, namespace "telemetry", key "optin" (u8): absent = never asked, 0 = off, 1 = on. NVS, not settings.ini,
+// so the choice survives a settings reset and a filesystem flash; only a full flash erase clears it (then the
+// onboarding asks again). Default off: without the key nothing connects, enrolls or captures. Off after on: every
+// connection stops (at most the one upload already on the wire completes), the send queue and the open record are
+// dropped, so a later "on" never sends data from before the "off". /telemetry.cfg only overrides the host (bench).
+static const char REMOTE_TELEMETRY_DEFAULT_HOST[] = "telemetry.vandenbreemen.net";
+static int8_t remoteTelemetryOptInCache = -1;              // -1 not read yet; else 0 off, 1 on, 2 never asked
+static volatile int8_t remoteTelemetryOptInPending = -1;   // set by the REST handler, applied on the loop task
+
+uint8_t remoteTelemetryOptIn() {
+  if (remoteTelemetryOptInCache < 0) {
+    Preferences prefs;
+    int8_t v = 2;
+    if (prefs.begin("telemetry", true)) {
+      if (prefs.isKey("optin")) v = prefs.getUChar("optin", 0) ? 1 : 0;
+      prefs.end();
+    }
+    remoteTelemetryOptInCache = v;
+  }
+  return (uint8_t)remoteTelemetryOptInCache;
+}
+
+void remoteTelemetryRequestOptIn(bool on) { remoteTelemetryOptInPending = on ? 1 : 0; }
+
+static void remoteTelemetryStart() {
+  if (!platformHasPsram()) { DebugTln(F("telemetry: remote telemetry upload needs a board with PSRAM; off")); return; }
+  if (remoteTelemetrySvc != SVC_OFF) return;
+  if (!remoteTelemetryInitCore()) return;
+  remoteTelemetryWanted = true;
+  remoteTelemetryBackoffStep = 0;
+  remoteTelemetrySvc = SVC_PROBE;                          // the upload starts after the first login says it may
+  remoteTelemetryNextProbe = millis();
+  DebugTf(PSTR("telemetry: on, %s:%u as %s, %d send slot(s), heap %u, block %u\r\n"), remoteTelemetryCfg.host,
+          (unsigned)remoteTelemetryCfg.port, remoteTelemetryUid, remoteTelemetrySlotCount, (unsigned)platformFreeHeap(),
+          (unsigned)platformMaxFreeBlock());
+}
+
+static void remoteTelemetryStop() {
+  remoteTelemetryWanted = false;
+  remoteTelemetrySvc = SVC_OFF;
+  if (remoteTelemetryLock && platformMutexLock(remoteTelemetryLock, 500)) {
+    for (int i = 0; i < remoteTelemetrySlotCount; i++) remoteTelemetrySlots[i].busy = false;   // nothing from before the off
+    if (remoteTelemetryBufs) remoteTelemetry.begin(remoteTelemetryNowUs() / 1000);
+    platformMutexUnlock(remoteTelemetryLock);
+  }
+  remoteTelemetryToken[0] = 0;
+  remoteTelemetryUploadPaused = false;
+  remoteTelemetryUpdateActive();
+  DebugTln(F("telemetry: off by the user; queue dropped, nothing is sent"));
+}
+
+static void remoteTelemetryApplyOptIn(bool on) {
+  Preferences prefs;
+  if (prefs.begin("telemetry", false)) { prefs.putUChar("optin", on ? 1 : 0); prefs.end(); }
+  remoteTelemetryOptInCache = on ? 1 : 0;
+  if (on) remoteTelemetryStart(); else remoteTelemetryStop();
+}
+
 void remoteTelemetryLoop() {
+  const int8_t want = remoteTelemetryOptInPending;
+  if (want >= 0) { remoteTelemetryOptInPending = -1; remoteTelemetryApplyOptIn(want == 1); }
   if (remoteTelemetrySnapshotPending && remoteTelemetryActive) {
     remoteTelemetrySnapshotPending = false;
     remoteTelemetrySettingsSnapshot();
@@ -1477,6 +1546,7 @@ static void remoteTelemetryTask(void *) {
         platformMutexUnlock(remoteTelemetryLock);
       }
     }
+    if (!remoteTelemetryWanted && remoteTelemetrySvc != SVC_OFF) remoteTelemetrySvc = SVC_OFF;   // TASK-2937
     if (remoteTelemetrySvc == SVC_OFF) continue;         // no upload: nothing to connect
     if (!isNetworkUp()) {                         // own network down: pause, no backoff step
       if (remoteTelemetrySvc == SVC_UP) {
@@ -1549,19 +1619,12 @@ static void remoteTelemetryIdentity() {
 }
 
 void remoteTelemetrySetup() {
-  remoteTelemetryReadConfig();
-  if (!remoteTelemetryCfg.enabled || !remoteTelemetryCfg.host[0]) {
-    DebugTln(F("telemetry: remote telemetry upload off (no /telemetry.cfg with enabled=1); local recording works as before"));
+  remoteTelemetryReadConfig();                             // TASK-2937: only a host override for the bench
+  if (!remoteTelemetryCfg.host[0]) strlcpy(remoteTelemetryCfg.host, REMOTE_TELEMETRY_DEFAULT_HOST, sizeof(remoteTelemetryCfg.host));
+  const uint8_t o = remoteTelemetryOptIn();
+  if (o != 1) {
+    DebugTf(PSTR("telemetry: remote telemetry off (%s); nothing is sent\r\n"), o == 2 ? "not chosen yet" : "switched off by the user");
     return;
   }
-  if (!platformHasPsram()) {
-    DebugTln(F("telemetry: remote telemetry upload needs a board with PSRAM; off"));
-    return;
-  }
-  if (!remoteTelemetryInitCore()) return;
-  remoteTelemetrySvc = SVC_PROBE;                          // the upload starts after the first login says it may
-  remoteTelemetryNextProbe = millis();
-  DebugTf(PSTR("telemetry: on, %s:%u as %s, %d send slot(s), heap %u, block %u\r\n"), remoteTelemetryCfg.host,
-          (unsigned)remoteTelemetryCfg.port, remoteTelemetryUid, remoteTelemetrySlotCount, (unsigned)platformFreeHeap(),
-          (unsigned)platformMaxFreeBlock());
+  remoteTelemetryStart();
 }

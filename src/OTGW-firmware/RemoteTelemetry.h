@@ -48,8 +48,12 @@ struct RemoteTelemetryHealth {
   uint32_t connHeap, connBlock, connPsram;     // right after the last successful connect
   uint32_t failHeap, failBlock;                // at the last failed connect
   uint32_t evicted;                            // TASK-2901 poc.34: queued records given up for room, oldest first
+  uint8_t optin;                               // TASK-2937: 0 off, 1 on, 2 never asked (NVS telemetry/optin)
+  bool psram;                                  // TASK-2937: the upload needs PSRAM (ADR-218)
 };
 void remoteTelemetryHealthRead(RemoteTelemetryHealth &h);
+uint8_t remoteTelemetryOptIn();               // TASK-2937: 0 off, 1 on, 2 never asked
+void remoteTelemetryRequestOptIn(bool on);    // TASK-2937: from REST; applied on the loop task (remoteTelemetryLoop)
 
 // Print that writes through to the telnet debug sink and keeps a copy of the current line.
 class RemoteTelemetryTee : public Print {
