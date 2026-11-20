@@ -63,13 +63,18 @@ Proof of concept, 2026-11-07 (branch poc-tls-1689, not merged; `tlsPocStuff.ino`
 
 This ADR stays **Proposed** until a concrete feature asks for it (most likely HTTPS webhooks). Accepting it before then would spend about 100 KB of a nearly full app slot on code nothing calls (YAGNI).
 
+**Trigger feature (Robert, 2026-11-20):** remote telemetry (TASK-2937; PoC TASK-2901). Its upload is the first TLS client. It follows this decision with two refinements, measured in the PoC:
+
+- **Roots:** a feature may pin a subset of the repo-built root set. The remote telemetry upload trusts four roots (GTS Root R1/R4, ISRG Root X1/X2; `src/OTGW-firmware/RemoteTelemetryDevice.h:48-51`), which covers its endpoint today (`telemetry.vandenbreemen.net`, chain GTS WE1 -> GTS Root R4, checked 2026-11-20).
+- **Allocator:** every mbedTLS block goes to PSRAM first, not only blocks of 1 KB or more (`REMOTE_TELEMETRY_TLS_PSRAM_MIN 0`); with the 1 KB threshold the small blocks (parsed roots, peer chain, context, bignums) still starved the internal heap on .63 (poc.20). Internal fallback stays.
+
 ## Decision Contract
 
 ### Must
 
 - Run TLS client work off the async_tcp task (ADR-137), with its own task stack of at least 8 KB.
 - Detect PSRAM at runtime; install the PSRAM allocator redirect before the first handshake.
-- Trust only the mini CA bundle built by `scripts/tls/` from the pinned IDF list.
+- Trust only roots from the set built and tested in the repo (`scripts/tls/` mini bundle, or a feature's pinned subset of it with a host test per endpoint).
 
 ### Must Not
 
@@ -103,10 +108,12 @@ This ADR stays **Proposed** until a concrete feature asks for it (most likely HT
 - About 96 KB code plus 5.4 KB roots in the app slot once implemented (#694 headroom). Mitigation: only when a feature needs it.
 - Two feature levels (PSRAM / no PSRAM) to document and test. Mitigation: one runtime capability flag and a UI explanation per feature.
 - Roots expire or CDNs change chains. Mitigation: the mini-bundle test checks the anchors per host; 10 of 14 roots are headroom.
+- Measured cost for the first user (remote telemetry, 2026-11-20): the app grows from 2,153,776 B (beta.401, 93.9 % of the 2,293,760 B slot) to 2,268,688 B (poc.31, 98.9 %), about 115 KB for the TLS client, the pinned roots, the recorder and its codecs together. Mitigation: trims in the feature's own code first (TASK-2901 flash plan), no partition change.
+- TLS ends at the endpoint's edge, not necessarily at the server behind it: `telemetry.vandenbreemen.net` is served through a Cloudflare Tunnel, so Cloudflare decrypts the traffic before the tunnel carries it to the NAS. A feature's user-facing text must say so.
 
 ## Open Questions
 
-- [ ] Robert: which feature triggers acceptance (HTTPS webhooks first?), and does it then become its own task.
+- [x] Robert: which feature triggers acceptance (HTTPS webhooks first?), and does it then become its own task. Resolved 2026-11-20 (Robert): remote telemetry, TASK-2937.
 
 ## Related Decisions
 
@@ -114,6 +121,8 @@ This ADR stays **Proposed** until a concrete feature asks for it (most likely HT
 - **ADR-137 (Defer outbound HTTP from async handlers)**: TLS work runs in the same deferred, non-async_tcp context.
 
 ## References
+
+- TASK-2901 PoC evidence, 2026-11-20: poc.31 on .63 (Classic + ESP32-S3, 2 MB PSRAM), 208 TLS uploads, 0 failed, 0 connect failures, min_free 15,212 B with BLE and two web UI tabs, report `OTGW-field-data/bench-63/2026-11-20_poc.31_remote-telemetry/report.html`; on .61 (no PSRAM) the upload refuses at boot ("telemetry: remote telemetry upload needs a board with PSRAM; off"), no handshake, no panic, `OTGW-field-data/bench-otgw32/2026-11-20_poc.31_no-psram/`.
 
 - TASK-1689 notes and `docs/research/2026-11-07-web-ui-languages-research.md` (update note on the ADR-003 revisit).
 - PoC branch poc-tls-1689 (local), images kept in `wt-tlspoc-keep`; mini bundle commit 1dd2007 (lane-1689tls).

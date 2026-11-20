@@ -267,3 +267,4 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-260 | Accepted | - | The tuner keeps its hour, its exclusions, its two phases and its agreement rule, and changes three constants: a tuner... |
 | ADR-261 | Proposed | - | While the heap is starved (platformMaxFreeBlock() < WIFISTARVEDMAXBLOCK), wifiLinkProbeOnReconnect() keeps the dead s... |
 | ADR-262 | Accepted | `src/OTGW-firmware/**/*.ino` | The web UI (user interface), running in the user's browser, checks the GitHub releases list for a newer firmware and... |
+| ADR-263 | Proposed | - | On a board with PSRAM, buffers of BLE and remote telemetry may be allocated from PSRAM once, at init, and are never f... |

@@ -8347,7 +8347,7 @@
         "must": [
           "Run TLS client work off the asynctcp task (ADR-137), with its own task stack of at least 8 KB.",
           "Detect PSRAM at runtime; install the PSRAM allocator redirect before the first handshake.",
-          "Trust only the mini CA bundle built by scripts/tls/ from the pinned IDF list."
+          "Trust only roots from the set built and tested in the repo (scripts/tls/ mini bundle, or a feature's pinned subset of it with a host test per endpoint)."
         ],
         "must_not": [
           "Serve HTTPS or WSS inbound.",
@@ -11096,6 +11096,60 @@
         "path_globs": [
           "src/OTGW-firmware/**/*.ino"
         ]
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-263",
+      "title": "BLE and remote telemetry buffers may be allocated once from PSRAM at init (partly supersedes ADR-053)",
+      "path": "ADR-263-ble-and-remote-telemetry-buffers-may-be-allocated-once-from-psram-at-init-partly-supersedes-adr-053.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-11-20",
+      "decision_summary": "On a board with PSRAM, buffers of BLE and remote telemetry may be allocated from PSRAM once, at init, and are never f...",
+      "topics": [
+        "ble",
+        "memory",
+        "psram",
+        "remote-telemetry",
+        "static-buffers"
+      ],
+      "aliases": [
+        "allocate once from PSRAM",
+        "PSRAM buffers"
+      ],
+      "components": [
+        "PSRAM buffer allocation rule for BLE and remote telemetry"
+      ],
+      "symbols": [],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Allocate once, at init or at the first enable, through one helper (platformPsramAllocOnce() or heapcapsmalloc(..., MALLOCCAPSPIRAM) behind the Platform library), and keep the pointer for the life of the boot.",
+          "Name each buffer and its size in one place (a struct or named constants) so the cost stays readable, as ADR-053 asks of globals.",
+          "Decide PSRAM at run time (platformHasPsram()); without PSRAM either fall back to a bounded internal allocation that leaves the ADR-030 heap reserve free, or keep the feature off with a reason in the log and the UI."
+        ],
+        "must_not": [
+          "Free and re-allocate these buffers during a boot (no allocation churn).",
+          "Put buffers of other features in PSRAM under this ADR.",
+          "Keep a large static array for these two features in internal RAM."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "tests/testremotetelemetrynobigstatics.py (no large statics in the remote telemetry sources) and tests/testremotetelemetryqueue.py (task stack and slot table from PSRAM); on the bench, /api/v2/health heap and PSRAM numbers stay flat over..."
+        ]
+      },
+      "scope": {
+        "path_globs": []
       },
       "metadata": {
         "binding": false,
@@ -18394,6 +18448,24 @@
     },
     {
       "source": "ADR-262",
+      "target": "ADR-218",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-263",
+      "target": "ADR-030",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-263",
+      "target": "ADR-053",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-263",
       "target": "ADR-218",
       "type": "related",
       "resolved": true
