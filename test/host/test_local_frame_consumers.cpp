@@ -261,7 +261,11 @@ static void emit(const Step& s) {
   char line[16];
   snprintf(line, sizeof(line), "%c%08lX", s.prefix, s.frame);     // the PIC's line format
   if (s.src == 'p') enqueueOTFrame(line, 9, false, OTFRAME_SRC_PIC);   // as the PIC task does
+#ifdef OTGW_DISPATCH_HAS_IDEAL_MS
+  else dispatchOTGWInputLine(line, 9, 0);                            // as the replay pump does (TASK-2901: no ideal time)
+#else
   else dispatchOTGWInputLine(line, 9);                               // as the replay pump does
+#endif
 }
 
 static void flushFrame() { enqueueOTFrame("T00000000", 9, false, OTFRAME_SRC_PIC); }

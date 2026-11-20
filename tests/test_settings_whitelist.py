@@ -36,6 +36,15 @@ READ_ONLY_GET_KEYS = {
     "ssid",
 }
 
+# GET keys that are read-only flags for the web UI's own logic, NOT writable through POST. They are emitted with
+# type "b" (v2.js reads them as booleans), so the type "r" rule above does not fit; instead v2.js must hide their
+# rows (SET_HIDE_ROW), which test_hidden_read_only_flags_are_hidden enforces.
+HIDDEN_READ_ONLY_FLAGS = {
+    "remotetelemetryasked",   # TASK-2937: read-only flags (the user answered the opt-in question once)
+    "remotetelemetrypsram",   # TASK-2937: read-only flags (the board has PSRAM, the upload is possible)
+}
+V2JS = REPO / "src" / "OTGW-firmware" / "data" / "v2.js"
+
 _EMIT_RE = re.compile(r'\badd(?:Str|Int|Num|Bool)\s*\(\s*F\("([^"]+)"\)\s*,([^;]*);')
 
 
@@ -77,7 +86,7 @@ class SettingsWhitelistTest(unittest.TestCase):
 
     def test_every_get_key_is_postable(self):
         missing = sorted(k for k in self.get
-                         if k not in self.known and k not in READ_ONLY_GET_KEYS)
+                         if k not in self.known and k not in READ_ONLY_GET_KEYS and k not in HIDDEN_READ_ONLY_FLAGS)
         self.assertEqual(missing, [],
                          "GET /api/v2/settings exposes keys that postSettings() rejects "
                          "(add them to knownSettings[] in restAPI.ino, or to "
@@ -89,6 +98,16 @@ class SettingsWhitelistTest(unittest.TestCase):
             self.assertRegex(self.get[k], r'"r"\s*,',
                              k + ' is allowlisted as read-only but not emitted with type "r"')
             self.assertNotIn(k, self.known, k + " is allowlisted as read-only but is POST-able")
+
+    def test_hidden_read_only_flags_are_hidden(self):
+        js = V2JS.read_text(encoding="utf-8", errors="replace")
+        m = re.search(r"var SET_HIDE_ROW = \{([^}]*)\}", js)
+        self.assertIsNotNone(m, "SET_HIDE_ROW not found in v2.js")
+        hidden = set(re.findall(r"(\w+)\s*:", m.group(1)))
+        for k in sorted(HIDDEN_READ_ONLY_FLAGS):
+            self.assertIn(k, self.get, k + " is allowlisted but GET no longer emits it")
+            self.assertNotIn(k, self.known, k + " is allowlisted as a read-only flag but is POST-able")
+            self.assertIn(k, hidden, k + " is a read-only flag but v2.js shows its row (add it to SET_HIDE_ROW)")
 
 
 if __name__ == "__main__":

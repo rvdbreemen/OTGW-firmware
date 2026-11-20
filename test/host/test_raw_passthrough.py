@@ -99,6 +99,9 @@ def export(rev, out_dir):
     ]
     if raw:
         parts.append(line(c, r"^PlatformQueue otRawQueue\b"))
+    # TASK-2901: drainOTFrameQueue() sets the ideal time of the frame it decodes; an older revision has no such global.
+    if find_once(c, r"^uint32_t otFrameIdealMs\b", required=False) is not None:
+        parts.append(line(c, r"^uint32_t otFrameIdealMs\b"))
     parts += [
         until(c, r"^static volatile bool\s+g_picRxOverrunPending\b", r"^#endif"),
         construct(c, r"^bool enqueueOTFrame\("),

@@ -108,8 +108,8 @@ MUTANTS = [
      [("if (!isOTDirectEnabled() && otRealBoilerSeenRecently()) return true;",
        "if (!isOTDirectEnabled() && state.otBus.bBoilerState) return true;")], ["R7", "R8"]),
     ("MR", "the replay tags its lines as live PIC lines again", "core.inc",
-     [("enqueueOTFrame(buf, len, false, OTFRAME_SRC_REPLAY);",
-       "enqueueOTFrame(buf, len, false, OTFRAME_SRC_PIC);")], ["R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8"]),
+     [("enqueueOTFrameAt(buf, len, OTFRAME_SRC_REPLAY, idealMs);",            # TASK-2901: the replay's enqueue
+       "enqueueOTFrameAt(buf, len, OTFRAME_SRC_PIC, idealMs);")], ["R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8"]),
     ("ME", "a replayed frame is boiler evidence for the bitmaps again", "core.inc",
      [("const bool boilerEvidence = !OTdata.bLocalAnswer && !OTdata.bReplayed;",
        "const bool boilerEvidence = !OTdata.bLocalAnswer;")], ["R1", "R2", "R3", "R4", "R5"]),
@@ -134,6 +134,8 @@ def export(rev, out_dir):
             parts.append(f"// ---- {path}:{first}-{last} ----\n{text}")
             if "otdMsgId3FromBoiler" in start_rx:   # TASK-1856: the harness's cache3 is a real boiler answer
                 parts.append("#define OTD_HAS_MSGID3_MARKER 1")
+            if "dispatchOTGWInputLine" in start_rx and "uint32_t idealMs" in text:   # TASK-2901: three-argument form
+                parts.append("#define OTGW_DISPATCH_HAS_IDEAL_MS 1")
         (out_dir / name).write_text("\n".join(parts) + "\n", encoding="utf-8")
 
 

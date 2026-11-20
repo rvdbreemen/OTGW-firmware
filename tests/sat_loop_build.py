@@ -39,6 +39,15 @@ def slice_between(text, start, end_marker, include_end=True):
     return text[a:b + (len(end_marker) if include_end else 0)]
 
 
+def _debug_stuff_host() -> str:
+    """debugStuff.h inline, with the one template body that calls Debugln() (a GNU statement expression, which MSVC cannot
+    parse) replaced. STUB: that template prints nothing; sat_loop_stubs.h stubs every Debug* macro anyway."""
+    h = rd(FW / "debugStuff.h").replace("#pragma once", "", 1)
+    old = "{ _debugBOL(fn, line); Debugln(v); }"
+    assert h.count(old) == 1, "debugStuff.h: the _debugTln template body changed; update _debug_stuff_host()"
+    return h.replace(old, "{ (void)fn; (void)line; (void)v; }")
+
+
 def real_types() -> str:
     """The real struct layout of OTGWState / OTGWSettings: the component type headers and the two aggregate structs sliced from OTGW-firmware.h."""
     hdr = rd(FW / "OTGW-firmware.h")
@@ -52,6 +61,7 @@ def real_types() -> str:
         "SATtypes.h", "boards.h", "OTDirecttypes.h", "diagRecorderStuff.h", "Devicetypes.h", "Hardwaretypes.h", "Networktypes.h", "PICtypes.h",
         "OTBustypes.h", "MQTTstuff.h", "Flashtypes.h", "debugStuff.h", "Uptimetypes.h", "NTPtypes.h", "Sensorstypes.h", "S0types.h", "Outputstypes.h",
         "Webhooktypes.h", "UItypes.h"))
+    incs = incs.replace('#include "debugStuff.h"', _debug_stuff_host())
     return defs + "\n" + incs + "\n" + enums + "\n" + mid + "\n" + state + "\nstatic OTGWState state;\n" + sett + "\nstatic OTGWSettings settings;\n"
 
 

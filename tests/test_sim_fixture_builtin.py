@@ -181,7 +181,7 @@ class ReplaySourceInCore(unittest.TestCase):
         body = function_body(self.src, "emitReplayLine")
         self.assertIn("settings.mqtt.bLegacyPort25238Enabled", body)
         self.assertIn("OTGWstream.write(reinterpret_cast<const uint8_t*>(line), len)", body)
-        self.assertIn("dispatchOTGWInputLine(line, len)", body)
+        self.assertIn("dispatchOTGWInputLine(line, len, idealMs)", body)   # TASK-2901: the line carries its ideal time
         self.assertIn("emitReplayLine(", function_body(self.src, "replayNextOTGWSimulationLine"))
 
 

@@ -15,6 +15,23 @@
 #define Debugf(...) ((void)0)
 #define Debugln(...) ((void)0)
 #define OTDebugTln(...) ((void)0)
+// STUB: the TASK-2901 gate and X sinks print and record nothing (no telnet, no remote telemetry recorder)
+#undef DEBUG_GATED
+#undef DEBUG_REC
+#undef DebugX
+#undef DebuglnX
+#undef DebugfX
+#undef DebugTX
+#undef DebugTlnX
+#undef DebugTfX
+#define DEBUG_GATED(...) ((void)0)
+#define DEBUG_REC(bit) false
+#define DebugX(...) ((void)0)
+#define DebuglnX(...) ((void)0)
+#define DebugfX(...) ((void)0)
+#define DebugTX(...) ((void)0)
+#define DebugTlnX(...) ((void)0)
+#define DebugTfX(...) ((void)0)
 
 // STUB: FreeRTOS critical sections are no-ops (one host thread; real mutual exclusion is not modelled)
 typedef int portMUX_TYPE;
