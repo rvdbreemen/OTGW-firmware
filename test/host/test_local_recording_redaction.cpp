@@ -14,6 +14,8 @@
 //   S13-S14 plain settings are kept as they are
 //   P1-P2   a free-text setting (webhook payload) has an embedded token / form key blanked
 //   B1-B3   bodies: a JSON secret and form secrets are blanked, a plain command is kept
+//   A1-A6   addresses (TASK-2937, Robert 2026-11-21: no IP addresses in the stream): IPv4 and MAC/BSSID are masked
+//           in debug text and in setting values; versions, times and a 5-part number stay as they are
 //=======================================================================
 
 #include <cstdio>
@@ -65,6 +67,24 @@ int main() {
   char b3[] = "TT=21.5";
   diagRedactBody(b3, std::strlen(b3));
   caseResult("B3", std::strcmp(b3, "TT=21.5") == 0, b3);
+
+  char a1[] = "WiFi: joined AP 74:4D:28:C7:07:40 ch 1";
+  diagScrubAddrs(a1, std::strlen(a1), true);
+  caseResult("A1", std::strcmp(a1, "WiFi: joined AP ***************** ch 1") == 0, a1);
+  char a2[] = "MQTT server is [192.168.88.36], IP[10.0.0.1]";
+  diagScrubAddrs(a2, std::strlen(a2), true);
+  caseResult("A2", std::strcmp(a2, "MQTT server is [*************], IP[********]") == 0, a2);
+  char a3[] = "fw 2.0.0-beta.417 at 08:55:38, PS=1";
+  const size_t f3 = diagScrubAddrs(a3, std::strlen(a3), true);
+  caseResult("A3", f3 == 0 && std::strcmp(a3, "fw 2.0.0-beta.417 at 08:55:38, PS=1") == 0, a3);
+  diagRedactSetting("ETHipaddress", "192.168.1.10", o, sizeof o);
+  caseResult("A4", std::strpbrk(o, "0123456789") == nullptr && std::strlen(o) == 12, o);
+  char a5[] = "id 1.2.3.4.5 kept";
+  diagScrubAddrs(a5, std::strlen(a5), true);
+  caseResult("A5", std::strcmp(a5, "id 1.2.3.4.5 kept") == 0, a5);
+  char a6[] = "ble aa-bb-cc-dd-ee-ff";
+  diagScrubAddrs(a6, std::strlen(a6), true);
+  caseResult("A6", std::strcmp(a6, "ble *****************") == 0, a6);
 
   std::printf("%s (%d failure(s))\n", g_fail ? "FAIL" : "PASS", g_fail);
   return g_fail ? 1 : 0;

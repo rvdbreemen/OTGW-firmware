@@ -368,6 +368,7 @@ struct RemoteTelemetryVaSrc {
 
 static void remoteTelemetryTeeFlushLocked() {
   if (!recTeeLen) return;
+  diagScrubAddrs(recTee, recTeeLen, true);   // TASK-2937: no IPv4 or MAC address in a recorded debug line
   if (recBolPending) {
     rtel::DbgState before = remoteTelemetry.dbgSt;
     size_t mark = remoteTelemetry.dbgMark();
@@ -454,7 +455,10 @@ void remoteTelemetryPrintf(const char *fmt, va_list ap, const char *printed, siz
       return;
     }
   }
-  if (recBolPending && remoteTelemetryInFlash(fmt) && remoteTelemetryInFlash(recBolFn)) {
+  // TASK-2937: a line that prints an IPv4 or MAC address goes the raw path below, where it is masked; the token path
+  // would store the argument as it is.
+  const bool hasAddr = diagScrubAddrs((char *)printed, printedLen, false) > 0;
+  if (!hasAddr && recBolPending && remoteTelemetryInFlash(fmt) && remoteTelemetryInFlash(recBolFn)) {
     for (int attempt = 0; attempt < 2; attempt++) {
       size_t mark = remoteTelemetry.dbgMark();
       rtel::DbgState before = remoteTelemetry.dbgSt;
@@ -550,9 +554,16 @@ void remoteTelemetryEvResponse(const char *text, size_t n) { remoteTelemetryEvTe
 
 void remoteTelemetryEvMqttPub(const char *topic, const char *value) {
   if (!remoteTelemetryActive) return;
+  char tmp[REMOTE_TELEMETRY_EV_TEXT_MAX + 1];
+  size_t n = value ? strlen(value) : 0;
+  size_t k = n < REMOTE_TELEMETRY_EV_TEXT_MAX ? n : REMOTE_TELEMETRY_EV_TEXT_MAX;
+  if (k) memcpy(tmp, value, k);
+  tmp[k] = 0;
+  diagScrubAddrs(tmp, k, true);                  // TASK-2937: e.g. an IP in a status publish
+  if (n > k) remoteTelemetryLoseItem();
   RemoteTelemetryEv e;
   e.textz(topic);
-  e.textz(value);
+  e.text(tmp, k);
   e.send(rtel::EV_MQTT_PUB);
 }
 

@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : localRecording.h
-**  Version  : v2.0.0-beta.417
+**  Version  : v2.0.0-beta.418
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -112,6 +112,48 @@ static inline bool diagRoundTenth(const char* s, char* out, size_t cap) {
 
 static inline void diagRedactBody(char* buf, size_t len);
 
+// TASK-2937 (AC: no IP addresses in the stream, Robert 2026-11-21): find dotted IPv4 addresses (a.b.c.d, 1-3 digits
+// each) and MAC/BSSID addresses (six hex pairs with ':' or '-'); with mask, each one is overwritten with '*' in
+// place (the text never changes length). Returns how many were found. A version like 2.0.0 or a time like 08:55:38
+// does not match (too few groups).
+static inline bool diagIsDigit(char c) { return c >= '0' && c <= '9'; }
+static inline bool diagIsHex(char c) { return diagIsDigit(c) || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F'); }
+static inline size_t diagScrubAddrs(char* buf, size_t len, bool mask) {
+  size_t found = 0;
+  size_t i = 0;
+  while (i < len) {
+    const bool startOk = i == 0 || !(diagIsHex(buf[i - 1]) || buf[i - 1] == '.' || buf[i - 1] == ':' || buf[i - 1] == '-');
+    size_t end = 0;
+    if (startOk && diagIsDigit(buf[i])) {                 // IPv4: 4 groups of 1-3 digits
+      size_t j = i, g = 0;
+      while (g < 4) {
+        size_t d = 0;
+        while (j < len && diagIsDigit(buf[j]) && d < 3) { j++; d++; }
+        if (d == 0) break;
+        g++;
+        if (g < 4) { if (j < len && buf[j] == '.') j++; else break; }
+      }
+      if (g == 4 && !(j < len && (diagIsDigit(buf[j]) || (buf[j] == '.' && j + 1 < len && diagIsDigit(buf[j + 1]))))) end = j;
+    }
+    if (!end && startOk && diagIsHex(buf[i])) {           // MAC: 6 hex pairs, ':' or '-'
+      size_t j = i, g = 0;
+      while (g < 6 && j + 1 < len && diagIsHex(buf[j]) && diagIsHex(buf[j + 1])) {
+        j += 2; g++;
+        if (g < 6) { if (j < len && (buf[j] == ':' || buf[j] == '-')) j++; else break; }
+      }
+      if (g == 6 && !(j < len && diagIsHex(buf[j]))) end = j;
+    }
+    if (end) {
+      found++;
+      if (mask) memset(buf + i, '*', end - i);
+      i = end;
+    } else {
+      i++;
+    }
+  }
+  return found;
+}
+
 // The value a Setting record may carry. Secrets become "set" or "empty"; location becomes 0.1 degree.
 static inline void diagRedactSetting(const char* field, const char* value, char* out, size_t cap) {
   if (cap == 0) return;
@@ -164,4 +206,5 @@ static inline void diagRedactBody(char* buf, size_t len) {
     }
     i = j;
   }
+  diagScrubAddrs(buf, len, true);   // TASK-2937: no IPv4 or MAC address leaves through a body or a setting value
 }

@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-20T00:33:00Z'
-updated_date: '2026-11-21T11:15:00Z'
+updated_date: '2026-11-21T11:23:00Z'
 labels:
   - telemetry
   - privacy
@@ -57,4 +57,6 @@ DECIDED (Robert C, 2026-11-21, DM 1573610205730836605): the privacy text rtel.wh
 POINT OF CONCERN (coordinator 2026-11-21, for Robert): the esp32-combo app partition is 98.6 % full with remote telemetry (beta.413+c106c63: 2,261,248 of 2,293,760 B, 32,512 B free; below the temporary 99.5 % gate of TASK-2983, above the 98 % it returns to on 2026-11-30). Not a blocker, but every further 2.0.0 feature competes for these 32 KB, and TASK-2980 must bring the image to <= 98 % (2,247,884 B, i.e. ~13.4 KB more off) before 2026-11-29; DER roots gave -1.4 KB.
 
 2026-11-21 Robert 'Akkoord' (in the otgw-poc-dev session): AC 'no personal data (weather location, hostname, IP, SSID redacted)' replaced to match his decision C. The old AC #5 is removed; the new wording is now the LAST AC (#9). Renumbering: old #6 retention -> #5, old #7 off/PSRAM -> #6, old #8 ADRs -> #7, old #9 evidence/screenshots -> #8, new privacy AC -> #9.
+
+2026-11-21 AC #9 check on a real download (bench .63 beta.408+810fac8, step4/step5 decoded): NO WiFi SSID; but IP addresses (settings ETHipaddress/ETHgateway/ETHsubnet/ETHdns, debug 'MQTT server is [IP], IP[IP]', 'WiFi: gateway IP answers ping') and the AP BSSID ('WiFi: joined AP xx:xx:xx:xx:xx:xx') were in the stream -> AC #9 failed. Fix (lane-5e-trim): localRecording.h diagScrubAddrs() masks dotted IPv4 and MAC/BSSID with '*' (same length), called at the end of diagRedactBody (so setting values, MQTT in, REST bodies) and in the recorder for raw debug lines, for MQTT publishes, and a printf whose output holds an address takes the masked raw path instead of the token path. Evidence: test/host/test_local_recording_redaction.py 25/25 with mutants (no-addr-scrub fails exactly A1,A2,A4,A6; no-addr-in-body fails A4); tests/test_remote_telemetry_no_addresses.py old FAILED (3F+1E), new OK; affected groups 22 passed 0 failed. Needs: build + a download from .63 checked for IPs/MAC again.
 <!-- SECTION:NOTES:END -->
