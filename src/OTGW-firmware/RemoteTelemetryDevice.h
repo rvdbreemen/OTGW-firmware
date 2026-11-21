@@ -58,6 +58,14 @@
 // The chain head itself is allocated at the first connect through the same allocator, not as a static: a 408 B
 // static took internal RAM on every board, also with remote telemetry off (bench .63 2026-11-21).
 static mbedtls_x509_crt *remoteTelemetryCaChain = nullptr;
+// The verify flags of the last handshake, collected here because esp-tls reports none on the crt_bundle_attach path
+// (bench .63 2026-11-21: "cert flags 0x0" next to MBEDTLS_ERR_X509_CERT_VERIFY_FAILED). The callback only reads the
+// flags; mbedTLS still fails the handshake on any flag (VERIFY_REQUIRED).
+static uint32_t remoteTelemetryVerifyFlags = 0;
+static int remoteTelemetryVerifyCb(void *, mbedtls_x509_crt *, int, uint32_t *flags) {
+  if (flags) remoteTelemetryVerifyFlags |= *flags;
+  return 0;
+}
 static esp_err_t remoteTelemetryAttachRoots(void *conf) {
   if (!remoteTelemetryCaChain) {
     mbedtls_x509_crt *chain = (mbedtls_x509_crt *)mbedtls_calloc(1, sizeof(mbedtls_x509_crt));
@@ -72,6 +80,7 @@ static esp_err_t remoteTelemetryAttachRoots(void *conf) {
   mbedtls_ssl_config *c = (mbedtls_ssl_config *)conf;
   mbedtls_ssl_conf_authmode(c, MBEDTLS_SSL_VERIFY_REQUIRED);
   mbedtls_ssl_conf_ca_chain(c, remoteTelemetryCaChain, nullptr);
+  mbedtls_ssl_conf_verify(c, remoteTelemetryVerifyCb, nullptr);
   return ESP_OK;
 }
 
@@ -121,6 +130,7 @@ class RemoteTelemetryTls : public Stream {
 #endif
       t_ = esp_tls_init();
       if (!t_) return false;
+      remoteTelemetryVerifyFlags = 0;
       if (esp_tls_conn_new_sync(host, (int)strlen(host), port, &cfg, t_) == 1) {
 #ifdef CONFIG_ESP_TLS_CLIENT_SESSION_TICKETS
         if (remoteTelemetrySession) { remoteTelemetryResumes++; return true; }
@@ -132,6 +142,7 @@ class RemoteTelemetryTls : public Stream {
       remoteTelemetryTlsErr = remoteTelemetryTlsFlags = 0;
       if (esp_tls_get_error_handle(t_, &eh) == ESP_OK && eh)
         esp_tls_get_and_clear_last_error(eh, &remoteTelemetryTlsErr, &remoteTelemetryTlsFlags);
+      if (!remoteTelemetryTlsFlags) remoteTelemetryTlsFlags = (int)remoteTelemetryVerifyFlags;   // esp-tls left them 0
       esp_tls_conn_destroy(t_);
       t_ = nullptr;
 #ifdef CONFIG_ESP_TLS_CLIENT_SESSION_TICKETS
@@ -1018,7 +1029,8 @@ static bool remoteTelemetryConnect(RemoteTelemetryTls &c) {
     remoteTelemetryFailBlock = platformMaxFreeBlock();
     DebugTf(PSTR("telemetry: connect to %s:%u failed (heap %u, block %u, tls -0x%04x, cert flags 0x%x%s)\r\n"), remoteTelemetryCfg.host,
             (unsigned)remoteTelemetryCfg.port, (unsigned)remoteTelemetryFailHeap, (unsigned)remoteTelemetryFailBlock,
-            (unsigned)(-remoteTelemetryTlsErr), (unsigned)remoteTelemetryTlsFlags,
+            // esp-tls hands the mbedTLS code over as a positive number (bench: 0x2700 printed as -0xffffd900)
+            (unsigned)(remoteTelemetryTlsErr < 0 ? -remoteTelemetryTlsErr : remoteTelemetryTlsErr), (unsigned)remoteTelemetryTlsFlags,
             (remoteTelemetryTlsFlags & MBEDTLS_X509_BADCERT_NOT_TRUSTED) ? ": certificate not trusted" : "");
     return false;
   }

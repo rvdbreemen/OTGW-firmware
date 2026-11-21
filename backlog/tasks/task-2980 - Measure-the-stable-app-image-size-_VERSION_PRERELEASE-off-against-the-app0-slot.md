@@ -9,7 +9,7 @@ assignee:
   - '@otgw-poc-dev'
   - '@otgw-dev'
 created_date: '2026-11-20T17:04:00Z'
-updated_date: '2026-11-21T10:20:00Z'
+updated_date: '2026-11-21T10:51:00Z'
 labels:
   - build
   - flash-size
@@ -44,4 +44,6 @@ otgw-dev input (2026-11-20, relayed by otgw-poc-dev): the BOL+printf merge per d
 POINT OF CONCERN (coordinator 2026-11-21, for Robert): the esp32-combo app partition is 98.6 % full with remote telemetry (beta.413+c106c63: 2,261,248 of 2,293,760 B, 32,512 B free; below the temporary 99.5 % gate of TASK-2983, above the 98 % it returns to on 2026-11-30). Not a blocker, but every further 2.0.0 feature competes for these 32 KB, and TASK-2980 must bring the image to <= 98 % (2,247,884 B, i.e. ~13.4 KB more off) before 2026-11-29; DER roots gave -1.4 KB.
 
 2026-11-21 trim TLS bench .63 (otgw-bench-tester, beta.413+c106c63, OTGW-field-data/bench-63/2026-11-21_trim-c106c63): upload via the DER bundle HTTP 200, 47 uploads in 10 min, failed 0; NEGATIVE host www.digicert.com (chain DigiCert Global Root G2) refused, no upload, but the log said only 'connect failed', which cannot tell a certificate rejection from TCP. Fix (lane-5e-trim): the connect failure line now carries the esp-tls/mbedTLS code and the certificate verify flags, read with esp_tls_get_error_handle + esp_tls_get_and_clear_last_error before the destroy, and names MBEDTLS_X509_BADCERT_NOT_TRUSTED (0x08). tests/test_remote_telemetry_roots_der.py test_e: old code FAILED, change OK; remote telemetry tests 16 passed. Needs a rebuild + a short negative re-bench to show flags 0x8. Heap: max free block 18,420 B on c106c63 vs 24,564 B on 810fac8, already before opt-in ON (so not TLS); attribution to the 45 newer dev commits vs this lane is open (needs a dev-image baseline).
+
+2026-11-21 re-bench .63 beta.416+4bc2262 (otgw-bench-tester, OTGW-field-data/bench-63/2026-11-21_trim-4bc2262): idle max block 23,540 B with opt-in OFF (c106c63: 18,420; dev d61678e/810fac8: 24,564; ea0f5ea: 26,612), so removing the 408 B static chain recovered ~5 KB of max block: hypothesis H1 (the static chain shrank the max block) CONFIRMED for most of the gap; ~1-3 KB below dev remains, transient dips to 14,836 B, open. Opt-in ON: HTTP 200, failed 0. NEGATIVE (www.digicert.com): refused with mbedTLS 0x2700 = MBEDTLS_ERR_X509_CERT_VERIFY_FAILED, i.e. the certificate verification rejected the server (proof that verification is on); the log printed it as -0xffffd900 (esp-tls hands the code over positive) and 'cert flags 0x0' (esp-tls reports no flags on the crt_bundle_attach path). Fix: absolute code in the log, and a verify callback (mbedtls_ssl_conf_verify) that collects the flags without touching the verdict. test_e: old FAILED, new OK; telemetry tests 16/0.
 <!-- SECTION:NOTES:END -->

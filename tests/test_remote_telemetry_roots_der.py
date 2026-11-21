@@ -82,6 +82,16 @@ class RootsDer(unittest.TestCase):
                         "the error is read before the connection is destroyed")
         self.assertRegex(d, r'connect to %s:%u failed \(heap %u, block %u, tls -0x%04x, cert flags 0x%x%s\)')
         self.assertIn('MBEDTLS_X509_BADCERT_NOT_TRUSTED) ? ": certificate not trusted"', d)
+        # Bench 4bc2262: esp-tls gave the code positive (printed -0xffffd900) and no flags on this path.
+        self.assertIn("remoteTelemetryTlsErr < 0 ? -remoteTelemetryTlsErr : remoteTelemetryTlsErr", d)
+        self.assertIn("mbedtls_ssl_conf_verify(c, remoteTelemetryVerifyCb, nullptr);", d)
+        cb = d[d.index("static int remoteTelemetryVerifyCb("):]
+        cb = cb[:cb.index("\n}\n")]
+        self.assertIn("remoteTelemetryVerifyFlags |= *flags;", cb)
+        self.assertIn("return 0;", cb, "the callback only reads; mbedTLS still fails on the flags")
+        self.assertNotIn("*flags = 0", cb, "the callback must never clear the flags")
+        self.assertLess(c.index("remoteTelemetryVerifyFlags = 0;"), c.index("esp_tls_conn_new_sync("))
+        self.assertIn("if (!remoteTelemetryTlsFlags) remoteTelemetryTlsFlags = (int)remoteTelemetryVerifyFlags;", c)
 
 
 if __name__ == "__main__":
