@@ -88,8 +88,11 @@ class RootsDer(unittest.TestCase):
         cb = d[d.index("static int remoteTelemetryVerifyCb("):]
         cb = cb[:cb.index("\n}\n")]
         self.assertIn("remoteTelemetryVerifyFlags |= *flags;", cb)
-        self.assertIn("return 0;", cb, "the callback only reads; mbedTLS still fails on the flags")
-        self.assertNotIn("*flags = 0", cb, "the callback must never clear the flags")
+        # The callback sits IN the verification path: a write to *flags could turn a refused certificate into OK.
+        body = cb[cb.index("{") + 1:]
+        self.assertEqual(re.findall(r"return\s+([^;]+);", body), ["0"], "the callback returns 0 and nothing else")
+        self.assertIsNone(re.search(r"\*\s*flags\s*([-+*/%&|^]|<<|>>)?=(?!=)", body), "the callback never writes *flags")
+        self.assertIsNone(re.search(r"\bflags\s*\[", body), "no indexed write through flags either")
         self.assertLess(c.index("remoteTelemetryVerifyFlags = 0;"), c.index("esp_tls_conn_new_sync("))
         self.assertIn("if (!remoteTelemetryTlsFlags) remoteTelemetryTlsFlags = (int)remoteTelemetryVerifyFlags;", c)
 
