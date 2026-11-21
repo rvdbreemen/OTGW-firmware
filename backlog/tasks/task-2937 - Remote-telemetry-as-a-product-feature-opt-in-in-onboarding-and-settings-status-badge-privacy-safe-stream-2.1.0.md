@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-20T00:33:00Z'
-updated_date: '2026-11-21T15:28:00Z'
+updated_date: '2026-11-21T16:04:00Z'
 labels:
   - telemetry
   - privacy
@@ -80,4 +80,6 @@ POINT OF CONCERN (coordinator 2026-11-21, for Robert): the esp32-combo app parti
 2026-11-21 464a188 (beta.421) on .63 PASS (09, OTGW-field-data/bench-63/2026-11-21_ab-464a188-bootseq): same boot sequence as the 5b2d64b A/B (recording on, opt-in ON, reboot, one info poller every 10 s, 61 samples): internal maxblk 21,492 in 59 samples, min 19,444 (gate >= 16,000 PASS, REST cap stays 2); hd_min_free_heap 23,284; freeheap 30,140-33,528. Side by side: 5b2d64b 17,396 / 24,280; b68fddc 14,324 / 20,676 (extra poller); 464a188 21,492 / 23,284. Health: 45 slots planned = allocated, evicted 0, dropped 0, sent 57, failed 0, last 200, conn_psram 105,252. Privacy: 59 records, 0 gaps, snapshot end 214 = 214 fields with hostname + lat/lon at 0.1 degree, ETH* masked, IPv4/MAC/SSID/otgw1234 0. Reading (not proven separately): removing the periodic WiFi.SSID() String closed the extra drop; the boot-sequence variant a704f3f7a (lane-5e-trim-defer) is not needed. 464a188 = soak image for Sun 09:00. First upload of this image: 2026-11-21 14:26:46 UTC = cutoff for Robert's PocketBase cleanup B.
 
 2026-11-21 PocketBase cleanup B done (Robert in chat: 'Token staat er', 'mag je verder opruimen naar eigen inzicht', 'als we de release doen dan wil ik dat er geen testdata in staat, maar alleen echte data'). Device otgw-ac276ece45d8 (.63, the only device record). Exported first: OTGW-field-data/pocketbase-cleanup-2026-11-21/batches-to-delete.json (1,711 records, all with payload, created 2026-11-19 19:58:05Z .. 2026-11-21 13:04:07Z, sha256 in SHA256SUMS.txt), script OTGW-field-data/_pocketbase_tools/pb_cleanup.py. Deleted exactly those 1,711: device batches 1,957 -> 253; filter (created < 2026-11-21 14:26:46 UTC) now matches 0. Left: 253 soak batches of 464a188 (+ growing); TODO before the release: delete the soak batches and the test device record too, so only real data remains.
+
+2026-11-21: deferred to 2026-11-25 (token budget, Robert via coordinator). Commits stay as they are, no builds, no new work until then. The .63 25 h soak of 464a188 runs unattended; 09 reads only the end result.
 <!-- SECTION:NOTES:END -->
