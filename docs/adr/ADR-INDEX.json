@@ -19012,6 +19012,84 @@
       "target": "ADR-263",
       "type": "related",
       "resolved": false
+    },
+    {
+      "source": "ADR-218",
+      "target": "ADR-290",
+      "type": "supersedes",
+      "resolved": true
+    },
+    {
+      "source": "ADR-263",
+      "target": "ADR-030",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-263",
+      "target": "ADR-053",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-263",
+      "target": "ADR-185",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-263",
+      "target": "ADR-218",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-263",
+      "target": "ADR-257",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-290",
+      "target": "ADR-003",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-290",
+      "target": "ADR-080",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-290",
+      "target": "ADR-177",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-290",
+      "target": "ADR-213",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-290",
+      "target": "ADR-217",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-290",
+      "target": "ADR-218",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-290",
+      "target": "ADR-218",
+      "type": "superseded-by",
+      "resolved": true
     }
   ]
 }

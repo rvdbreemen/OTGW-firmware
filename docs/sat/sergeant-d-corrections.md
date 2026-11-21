@@ -8519,3 +8519,282 @@ Robert, 16:18:42 UTC (https://discord.com/channels/812969634638725140/9144987300
 
 **Open:** none.
 
+
+## 432. Q-2005d answered A by Robert (interpretation): after the 3.0 C fail-safe has switched back to PWM inside a burn, SAT stays in PWM until flame-off (maintainer, 2026-11-21; Sergeant D's own answer still open)
+
+**Source:** #dev-sat-mqtt, Robert (maintainer) 2026-11-21 00:18:18 UTC (https://discord.com/channels/812969634638725140/1105556725714649128/1573492720310296793; unedited when read back via the Discord API at ~02:45 UTC). Posted 24 minutes after Q-2005d (https://discord.com/channels/812969634638725140/1105556725714649128/1573486782635577375), without a reply reference. Confirmation asked in-channel at 02:47 UTC (https://discord.com/channels/812969634638725140/1105556725714649128/1573512754386698291).
+
+**Quoted:**
+> "A"
+
+**Interpretation (ours, not yet confirmed):** read as the maintainer's answer A to Q-2005d, the only open question in the channel at that moment: once the fail-safe (flow - requested >= 3.0 C for 30 s, entry 429) has put SAT back in PWM during a burn, neither PWM -> continuous exit fires again until the flame goes out. At most one fail-safe switch per flame. Like entry 372 (Q-1867b answered by Robert), this is the maintainer's decision; Sergeant D designed SAT and his own answer to Q-2005d is still asked, so Q-2005d stays open in open-questions.md until he answers or Robert confirms that his answer settles it.
+
+**Settled (if confirmed):** option A of Q-2005d. It narrows entry 429 (2): the fail-safe stays the only way back to PWM in a burn, and after that way is taken the burn ends in PWM.
+
+**Compared with thermo-nova (7beaaf5):** no counterpart. thermo-nova re-enables PWM whenever flow stays 3.0 C above the request for 60 s with the flame on (heating_control.py:262-305), any number of times per flame, and its exits (heating_control.py:307-376: underheat -3.0 C for 180 s, saturation 300 s) work again right after; option B was that behaviour (checked against the pin by otgw-architect and by 92 on 2026-11-21).
+
+**Firmware today:** the underheat exit (SATcycles.ino:1494-1500) and the saturation exit (:1509-1517) do not read the entry-429 flag, so after a fail-safe re-entry (:1434-1439) they can fire again (code path named by otgw-dev). Field evidence: indigo_light beta.392 19 Nov, one 26 min flame with 4 switches; gruijter beta.401 20 Nov, three flames each PWM -> continuous -> fail-safe PWM.
+
+**Task:** TASK-2005 follow-up for otgw-dev (implementation prepared, built only after Robert's requested analysis of minimal switching, 2026-11-21 01:32 UTC).
+
+**Open:** Robert's confirmation of the reading; Sergeant D's answer to Q-2005d.
+
+## 433. Robert confirms entry 432: his "A" is the answer to Q-2005d (maintainer, 2026-11-21; Sergeant D's own answer still open)
+
+**Source:** #dev-sat-mqtt, Robert (maintainer) 2026-11-21 ~02:52 UTC (https://discord.com/channels/812969634638725140/1105556725714649128/1573514041194717198), a reply to the confirmation question (https://discord.com/channels/812969634638725140/1105556725714649128/1573512754386698291: "is your "A" here the answer to Q-2005d (after the fail-safe, stay in PWM until flame-off)?").
+
+**Quoted:**
+> "Yes"
+
+**Settled:** the interpretation of entry 432 is confirmed by the maintainer. After the 3.0 C fail-safe has switched back to PWM inside a burn, SAT stays in PWM until flame-off (Q-2005d option A). Entry 432 is not rewritten; this entry confirms it.
+
+**Compared with thermo-nova (7beaaf5):** as entry 432: no counterpart (heating_control.py:262-305 re-enables PWM any number of times per flame; its exits :307-376 work again right after).
+
+**Task:** TASK-2005 follow-up for otgw-dev (implementation of A; built after Robert's requested analysis of minimal switching is reviewed).
+
+**Open:** Sergeant D's own answer to Q-2005d (Q-2005d stays asked).
+
+## 434. Erratum (ours) to entries 432 and 433: the UTC times of the confirmation exchange (2026-11-21)
+
+**Source:** the Discord message IDs themselves (snowflake timestamps), read by 92 on 2026-11-21. No new decision.
+
+**Correction:** entries 432 and 433 gave local times (UTC+1) labelled as UTC. The correct UTC times are: confirmation question asked 01:37:55 UTC (https://discord.com/channels/812969634638725140/1105556725714649128/1573512754386698291; entry 432 said 02:47 UTC, and its read-back of Robert's "A" was at about 01:37 UTC, not 02:45); Robert's "Yes" 01:43:01 UTC (https://discord.com/channels/812969634638725140/1105556725714649128/1573514041194717198; entry 433 said ~02:52 UTC). Robert's "A" (00:18:18 UTC) and the content of both entries are unchanged.
+
+**Task:** none.
+
+**Open:** none.
+
+## 435. Q-2005e answered B by Robert: the entry-342 PWM -> continuous exit gets a margin, request at least 1.5 C above the flow for 60 s (maintainer, 2026-11-21; Sergeant D's own answer still open)
+
+**Source:** #dev-sat-mqtt, Robert (maintainer) 2026-11-21 01:51:44 UTC (https://discord.com/channels/812969634638725140/1105556725714649128/1573516234194944044), a reply to Q-2005e (https://discord.com/channels/812969634638725140/1105556725714649128/1573515653229453376); unedited when read back via the Discord API about 100 s after the post.
+
+**Quoted:**
+> "B"
+
+**Settled (maintainer):** option B of Q-2005e. The PWM -> continuous exit of entry 342 (flame on, PWM ON phase) fires only when the requested setpoint is at least X C above the flow for 60 s, instead of above it by any amount (0 C). This changes entry 342 (and its confirmation in entry 350): the 60 s and the other conditions stay, the margin is added.
+
+**Interpretation (ours):** X = 1.5 C, the value Q-2005e suggested; option B left the exact value to Sergeant D and Robert gave no other value. The margin must stay above the PWM ON suppression offset (fModSupOffset, 1.0 C default). Like entries 372 and 432/433 this is the maintainer's decision; Sergeant D designed SAT and his own answer to Q-2005e is still asked, so Q-2005e stays open in open-questions.md.
+
+**Compared with thermo-nova (7beaaf5):** thermo-nova's underheat exit needs flow <= request - 3.0 C for 180 s (heating_control.py:337-347, cycles/const.py:11, const.py:22); its PWM ON suppression is CS = flow - 1.0 (heating_control.py:438-441, const.py:153), as in the firmware (SATcontrol.ino:1300-1306). B keeps Sergeant D's 60 s rule and gives it a margin between the suppression offset and thermo-nova's 3.0 C.
+
+**Field evidence:** gruijter beta.401 20 Nov (three long flames, exits at request - flow 0.1, 0.8, 1.0 C) and indigo_light beta.392 19 Nov (exit at 0.9 C); replay of the recorded flows: a 1.5 C margin would not have fired in any of the four flames (analysis posted 2026-11-21, msgs 1573515307388244040 / 1573515310277984268). Open beside it: the PWM duty reaching 1.00 soon after ignition (otgw-dev checking), which can make the saturation exit fire instead.
+
+**Task:** TASK-2989 (otgw-dev), beside TASK-2987.
+
+**Open:** Sergeant D's own answer to Q-2005e; whether 1.5 C is the value (and whether it becomes a setting like fPwmSwitchMargin).
+
+## 436. MM=T only when the duty is above 1.03 (Sergeant D, 2026-11-21; amends entries 242/243; reading to be confirmed)
+
+**Source:** #dev-sat-mqtt, Sergeant D 2026-11-21 (https://discord.com/channels/812969634638725140/1105556725714649128/1573536221601210410), edited at 03:11:32 UTC; final text read back via the Discord API. It answers the chart thread on indigo_light's 19 Nov flame (msgs 1573528792889303151, 1573534978858418290, 1573535623095259208), not a numbered question.
+
+**Quoted (final, edited text):**
+> "then we need to release the MM only when duty cycle is above 1.03. Now ask me the ope questions one at a time"
+
+**Settled:** SAT hands the maximum relative modulation back to the thermostat (MM=T, entries 242/243) only when the duty is above 1.03, no longer whenever the PWM duty is in range 5.
+
+**Interpretation (ours, not yet confirmed):** "duty cycle" is read as the raw duty (request - base) / (BT - base) (SATcontrol.ino:1648, as thermo-nova pwm.py:229-239), before the [0, 1] cap; today MM=T is sent at range 5, which starts at dutyMax = 1 - (minOn/period)/2 = 0.90 at 4 cycles per hour (SATcontrol.ino:1690-1699, entry 242). A raw duty above 1.03 means the request lies clearly above what the held boiler temperature BT can deliver. Field case: indigo_light 19 Nov 21:27:30, duty 0.97 at request 31.97 (BT about 32.1, computed), MM=T sent, boiler modulation up to 55 %, flow 31.9 -> 41.5 C; under this reading no MM=T would have been sent. Open for the code: whether the raw duty is still available where MM=T is decided (it is capped at :1650-1651); if not, the duty path needs a change, not only the threshold (otgw-dev checks).
+
+**Changes earlier entries:** 242/243 (MM=T at the maximum PWM duty, range 5): the trigger becomes duty > 1.03.
+
+**Compared with thermo-nova (7beaaf5):** no counterpart; thermo-nova has no MM=T (its PWM sets relative modulation OFF), so entries 242/243 and this threshold are refinements on top of the pin.
+
+**Task:** new otgw-dev task (2.0.0, high, sat), implementation only after his confirmation of the reading.
+
+**Open:** confirmation of the reading (raw duty before the cap); release scope (not stated; read as part of the 2.0.0 toggling fix until he says otherwise).
+
+## 437. The PWM duty is always computed with the live flow: (request - 27.2) / (flow - 27.2), no held BT (Sergeant D, 2026-11-21; deviates from thermo-nova 7beaaf5; reverses the entry-1 resolution and Robert's entry-64 choice, Robert asked)
+
+**Source:** #dev-sat-mqtt, Sergeant D 2026-11-21 03:25:03 UTC (https://discord.com/channels/812969634638725140/1105556725714649128/1573539719147552939); unedited when read back via the Discord API about 90 s after the post. It follows our tables of indigo_light's 19 Nov flame (msgs 1573537969942306919, 1573539237599514645).
+
+**Quoted:**
+> "The duty cycle calculation should ALWAYS BE requested setpoint value-27.2 / flow water temperature - 27.2"
+
+**Settled:** the PWM duty uses the live boiler flow temperature (MsgID 25), not a BT held after the start-up window. duty = (requested setpoint - base) / (flow - base), base 27.2 for radiators (20.0 for underfloor; the heating-system base offset satGetBaseOffset(), SATcontrol.ino:440-445, as thermo-nova HeatingSystem.base_offset, types.py:117-118; not a fixed 27.2, read as his radiator example), with the base + 1 floor only against division by zero (entry 1).
+
+**Changes earlier entries:** entry 1, as resolved on 2026-10-22 ("keep the thermo-nova solution": EMA for 180 s, then BT held until the next ON phase), for the part after the window; it returns to his original words in entry 1 ("then we use the raw BT value"). Entry 64: Robert's maintainer choice to keep 7beaaf5 (BT held) is reversed for this point; Robert was asked in-channel (https://discord.com/channels/812969634638725140/1105556725714649128/1573540314436730942) before otgw-dev implements.
+
+**Compared with thermo-nova (7beaaf5):** the pinned code holds _effective_on_temperature after HEATER_STARTUP_TIMEFRAME 180 s (pwm.py:144-149, used in the duty at pwm.py:229-239). This decision deviates from the pin on purpose (ground truth #1 ranks above the code); it matches Alex's description of his develop branch (entry 64), but the port does not follow develop as such.
+
+**Field evidence:** indigo_light 19 Nov flame, 21:27-21:33: duty with the live flow 101 %, 101 %, then 74 %, 57 %, 52 %, about 47 % while the flow rose to 41.9 C; SAT's logged duty with the held BT (32.12 C) was 97 % to 100 %, which gave range 5, MM=T (entries 242/243), the saturation exit at 21:32:30 and the fail-safe at 21:33:30.
+
+**Likely moot once built (not superseded until he says so):** entry 436 (MM=T only above 1.03; with the live flow the duty stayed at or below 101 % in this flame) and Q-2005f options B/E (the saturation exit while overshooting); Q-2005f option C is this decision.
+
+**Open:** whether "ALWAYS" also drops the start-up filter (EMA 0.3/0.7 for the first 180 s): asked as a follow-up (https://discord.com/channels/812969634638725140/1105556725714649128/1573540311874142270), recommendation B (keep a 30 s filter, entry 1; flow 38.7 -> 32.3 C within 30 s after indigo's ignition at 21:23:09); Robert's OK for reversing entry 64; release scope (read as 2.0.0, the toggling fix).
+
+**Task:** TASK-2993 (otgw-dev, 2.0.0, high), implementation after Robert's OK and the filter answer.
+
+## 438. Entry 437 follow-up answered B: keep the start-up filter for the first 30 s after ignition, then the live flow (Sergeant D, 2026-11-21)
+
+**Source:** #dev-sat-mqtt, Sergeant D 2026-11-21 03:30:04 UTC (https://discord.com/channels/812969634638725140/1105556725714649128/1573540980651720797), a reply to our follow-up (https://discord.com/channels/812969634638725140/1105556725714649128/1573540311874142270); unedited when read back via the Discord API about 2 min after the post.
+
+**Quoted:**
+> "My answer is B"
+
+**Settled:** option B as posted: "Keep the start-up filter for the first seconds after ignition (your entry 1 said 30 s), then the live flow." The PWM duty uses an EMA of the flow for the first 30 s after ignition and the live flow after that, until the next ignition; the base + 1 floor stays only against division by zero. This matches his own words in entry 1 ("for the first 30 seconds of flame ON of each ON cycle we use the filtered value and then we use the raw BT value").
+
+**Interpretation (ours):** the filter itself stays as it is (EMA 0.3 new / 0.7 old, pwm.py:149, SATcontrol.ino:1669-1675); only its window changes from 180 s to 30 s, and the value is no longer held after it. "Ignition" means each ignition the PWM code already reseeds on (pwm.py:186-193, SATcontrol.ino:1680-1686).
+
+**Changes earlier entries:** entry 437 (open point "start-up filter" settled); entry 1 as resolved on 2026-10-22 (180 s window, held) is replaced by his original entry-1 words: 30 s window, then raw.
+
+**Compared with thermo-nova (7beaaf5):** HEATER_STARTUP_TIMEFRAME 180 s and the held value (const.py:18, pwm.py:144-149) are not followed; a deliberate deviation (ground truth #1).
+
+**Task:** TASK-2993.
+
+**Open:** Robert's OK for reversing entry 64 (asked, https://discord.com/channels/812969634638725140/1105556725714649128/1573540314436730942).
+
+## 439. Consolidated question answered A: build only the duty fix (entries 437/438) for 2.0.0; drop Q-2005d/e/f and the 1.03 rule (entry 436), then check the next field runs (Sergeant D, 2026-11-21; conflicts with Robert's entries 433/435, put to Robert)
+
+**Source:** #dev-sat-mqtt, Sergeant D 2026-11-21 03:34:32 UTC (https://discord.com/channels/812969634638725140/1105556725714649128/1573542104532000799), without a reply reference, about one minute after our consolidated question (https://discord.com/channels/812969634638725140/1105556725714649128/1573541819591954484), which replaced Q-2005d, Q-2005e and Q-2005f after he said "the real issue here is the duty cycle calculation" (https://discord.com/channels/812969634638725140/1105556725714649128/1573541734674075680); unedited when read back via the Discord API.
+
+**Quoted:**
+> "My answer is A"
+
+**Settled (Sergeant D):** option A as posted: "Build only the duty fix (437/438) for 2.0.0. Drop Q-2005d/e/f and the 1.03 rule (436), then check the next field runs to see if any switching is left." Our recommendation was B (duty fix plus Robert's two guards); he chose A.
+
+**Interpretation (ours):** "My answer is A" answers the consolidated question, the only question open to him at that moment. Entry 436 (MM=T above 1.03) is withdrawn by him; MM=T stays at range 5 (entries 242/243) as before, now with the live-flow duty.
+
+**Conflict:** Robert (maintainer) chose A for Q-2005d (entries 432/433, TASK-2987) and B for Q-2005e (entry 435, TASK-2989). Sergeant D now drops both questions. Not resolved silently: put to Robert in-channel; TASK-2987 and TASK-2989 are held (no build) until he answers. TASK-2992 (entry 436) is cancelled by this answer. Q-2005d/e/f are closed as dropped by Sergeant D in open-questions.md.
+
+**Compared with thermo-nova (7beaaf5):** no new deviation beyond entries 437/438.
+
+**Task:** TASK-2993 (duty fix); TASK-2992 cancelled; TASK-2987 / TASK-2989 on hold pending Robert.
+
+**Open:** Robert's call on keeping or dropping his two guards; the next field runs with the duty fix.
+
+## 440. The 1.03 rule (entry 436) stays next to the live-flow duty: MM=T only when the raw duty is above 1.03 (Sergeant D, 2026-11-21; amends entry 439 on entry 436)
+
+**Source:** #dev-sat-mqtt, Sergeant D 2026-11-21 03:52:34 UTC (https://discord.com/channels/812969634638725140/1105556725714649128/1573546640378171483), a reply to our question "I read your last message as choosing A (keep the 1.03 rule next to the duty fix). Correct?" (https://discord.com/channels/812969634638725140/1105556725714649128/1573544808650248223); unedited when read back via the Discord API. His preceding message (https://discord.com/channels/812969634638725140/1105556725714649128/1573544409994104845): "also since we do not release the MM the duty cycle will stay high and the boiler will have some nice long burns at low modulation now."
+
+**Quoted:**
+> "yes A"
+
+**Settled:** option A of the question in https://discord.com/channels/812969634638725140/1105556725714649128/1573543905624981634: build the duty fix (entries 437/438) plus the 1.03 rule of entry 436. MM=T (entries 242/243) is sent only when the raw duty (request - base) / (live flow - base), before the [0, 1] cap, is above 1.03, no longer at range 5 (dutyMax 0.90). This reverses the "drop the 1.03 rule" part of entry 439; the rest of entry 439 stands (Q-2005d/e/f dropped, Robert asked about his guards).
+
+**Why it came back:** replay of indigo_light's 19 Nov flame through the real duty code with the fix (otgw-dev, harness reproduces the old logged duty within 0.01): with the live-flow duty alone, MM=T would flip on at 21:25:00 (duty 0.93), off at 21:26:00 (0.86), on at 21:26:30 to 21:28:00, because the flow hangs 0.3-0.7 C above the request during warm-up and the denominator is small (4.3-4.7 C); with the 1.03 rule no MM=T at all in that flame (highest raw duty 1.015). A replay on the recorded flow, not a simulation.
+
+**Interpretation (ours):** entry 436's reading (raw duty before the cap) is confirmed by this choice, since the question showed the raw values; the base is the heating-system base offset (entry 437).
+
+**Compared with thermo-nova (7beaaf5):** no counterpart (thermo-nova has no MM=T).
+
+**Task:** TASK-2992 restored from the archive, built in the same lane as TASK-2993.
+
+**Open:** Robert's OK on entry 64 (TASK-2993) and on his guards (TASK-2987/2989). Observation, not a decision: his remark "long burns at low modulation" describes the intended effect; whether the 1.03 rule limits heat when a room really needs more (the request stays clearly above what the boiler delivers at low modulation) is to be checked in the next field runs.
+
+## 441. Robert's OK: the live-flow duty (entries 437/438/440) goes into 2.0.0; this reverses his entry-64 choice to keep thermo-nova 7beaaf5's held BT (Robert, maintainer decision, 2026-11-21)
+
+**Source:** Discord DM from Robert to the bot, 2026-11-21 07:05:10 UTC (message 1573595110879395942, DM channel 1570160296146899116), a reply to the coordinator's DM 1573540998448021638 (03:30:09 UTC); both unedited when read back via the Discord API.
+
+**Quoted:**
+> "A"
+
+**The question it answers (DM 1573540998448021638, verbatim in part):** "Sergeant D decided (entry 437) that the SAT PWM duty is ALWAYS (request - 27.2) / (live flow - 27.2), so with the live flow and not with the BT held after 180 s. That reverses your entry-64 choice ("stick to thermo-nova 7beaaf5" instead of Alex's develop behaviour). [...] A) OK, build it for 2.0.0 (recommended: it fixes the root cause; 2987/2989 stay as a safety net; replay + NAS bench before push). B) No, keep 7beaaf5 for 2.0.0, live flow for 2.1.0."
+
+**Settled:** the duty fix of entries 437 (live flow), 438 (30 s start-up filter) and 440 (MM=T only above raw duty 1.03) is built for 2.0.0. This is a maintainer decision that reverses Robert's earlier choice recorded under entry 64 (keep thermo-nova's held BT, pwm.py:144-149 at 7beaaf5). TASK-2993's AC "Robert's OK" is met by this entry.
+
+**Interpretation (ours):** option A as asked also said "2987/2989 stay as a safety net". Fifteen seconds later Robert answered the separate guard question with A (entry 442): guards to the 2.1.0 backlog. We read 442 as the decision on the guards and this entry as the OK for the duty fix only.
+
+**Compared with thermo-nova (7beaaf5):** thermo-nova holds BT after 180 s (pwm.py:144-149) and uses it in the duty (pwm.py:229-239); with this decision the firmware deliberately differs there.
+
+**Task:** TASK-2993 (live-flow duty + 30 s filter) and TASK-2992 (1.03 rule), one lane.
+
+**Open:** Q-438b (live flow in the PWM OFF phase, Sergeant D).
+
+## 442. Robert follows Sergeant D: for 2.0.0 only the duty fix; his guards TASK-2987 (latch after fail-safe) and TASK-2989 (1.5 C margin) go to the 2.1.0 backlog (Robert, maintainer decision, 2026-11-21; resolves the conflict between entry 439 and entries 433/435)
+
+**Source:** Discord DM from Robert to the bot, 2026-11-21 07:05:25 UTC (message 1573595175458963567, DM channel 1570160296146899116), a reply to the coordinator's DM 1573542823507140729 (03:37:24 UTC); both unedited when read back via the Discord API.
+
+**Quoted:**
+> "A"
+
+**The question it answers (DM 1573542823507140729, verbatim in part):** "Sergeant D chose A (entry 439): for 2.0.0 ONLY the duty fix (437/438), and drop your two guards (your A on Q-2005d = latch after fail-safe, TASK-2987; your B on Q-2005e = 1.5 C margin, TASK-2989). That conflicts with your entries 433/435 [...] A) Follow Sergeant D: duty fix only, guards to the 2.1.0 backlog. Consequence: if the duty fix does not cover a case, the toggling comes back until the next field data. B) Keep the guards in 2.0.0 next to the duty fix (recommended [...])."
+
+**Settled:** 2.0.0 gets the duty fix of entries 437/438/440 (with entry 441) and not the guards of entries 433 (TASK-2987) and 435 (TASK-2989). Both tasks move to the 2.1.0 backlog; their built code (beta.406+6e1eacf, not pushed) is not pushed to dev for 2.0.0. Entry 439 stands on this point; entries 433 and 435 no longer apply to 2.0.0.
+
+**Note:** this answer came 15 s after the one in entry 441, whose option A text said the guards "stay as a safety net". This later, specific answer decides the guards (see entry 441, interpretation).
+
+**Compared with thermo-nova (7beaaf5):** neither guard exists in thermo-nova; its underheat exit uses -3.0 C for 180 s (heating_control.py:337-347).
+
+**Task:** TASK-2987 and TASK-2989 to milestone 2.1.0; TASK-2993/2992 go on.
+
+**Open:** none for 2.0.0 on this point; the risk Robert accepted (toggling comes back in a case the duty fix does not cover) is watched in the next field runs.
+
+## 443. The start-up filter of entry 438 stays 30 s, one control tick after ignition (Sergeant D, 2026-11-21; answers Q-438a)
+
+**Source:** #dev-sat-mqtt, Sergeant D 2026-11-21 07:05:22 UTC (https://discord.com/channels/812969634638725140/1105556725714649128/1573595162956005468), a reply to Q-438a (https://discord.com/channels/812969634638725140/1105556725714649128/1573556104623956019) and its addendum (https://discord.com/channels/812969634638725140/1105556725714649128/1573559870295248967); unedited when read back via the Discord API more than 90 s later.
+
+**Quoted:**
+> "My answer is A"
+
+**Settled:** option A of Q-438a: keep the 30 s window of entry 438 (SAT_PWM_BT_FILTER_MS 30000, the duty uses the filtered value while elapsed <= 30 s, lane d3-duty2993 @1693b644b SATcontrol.ino:1290/1661). With 30 s ticks this covers one tick after ignition. Accepted cost, as stated in the addendum: a light-off dip that recovers can give one tick in range 5 (no OFF time) without MM=T; a dip that stays ends at MM=T in every window.
+
+**Compared with thermo-nova (7beaaf5):** the window comparison is inclusive like pwm.py:148 ("<="); thermo-nova holds the EMA for 180 s instead (pwm.py:144-149), which entry 437 replaced.
+
+**Task:** TASK-2993 (no change: it already builds 30 s).
+
+**Open:** Q-438b (live flow in the PWM OFF phase).
+
+## 444. The live-flow duty (entry 437) applies only in the PWM ON phase; in the OFF phase the duty keeps the last ON value (Sergeant D, 2026-11-21; answers Q-438b, narrows entry 437)
+
+**Source:** #dev-sat-mqtt, Sergeant D 2026-11-21 07:10:48 UTC (https://discord.com/channels/812969634638725140/1105556725714649128/1573596529984544881), a reply to Q-438b (https://discord.com/channels/812969634638725140/1105556725714649128/1573595715278602335); unedited when read back via the Discord API more than 90 s later.
+
+**Quoted:**
+> "my answer is B"
+
+**Settled:** option B of Q-438b: the duty (request - base) / (live flow - base) of entry 437 uses the live flow only while the PWM phase is ON. In the OFF phase the duty does not follow the cooling flow; it keeps the value of the last ON tick, so the OFF time is not shortened by the cooling water. This narrows entry 437's "ALWAYS"; the 30 s start-up filter (entries 438/443) and the 1.03 rule (entry 440) are unchanged.
+
+**Why (as posted with the question):** in otgw-dev's closed-loop toy model on the real PWM block (lane d3-duty2993 @1693b644b, first-order flow, hourly start limit off, not a house model), the live flow in the OFF phase gave about one start per hour more than the cycles/h setting with fast cooling (3 cph: 3.0 -> 4.0; 4 cph: 4.0 -> 5.0), and no difference with slow cooling; "ON only" kept 3.0 and 3.5. The firmware today computes the duty every tick, OFF included (SATcontrol.ino:1660-1662 in that lane).
+
+**Interpretation (ours):** "the last ON value" is the duty computed on the last tick of the ON phase, held until the next ON phase starts. Whether that held value is the duty or the flow used in its denominator gives the same result while the request does not change; when the request changes during OFF, holding the flow (and recomputing with the new request) is the reading closest to "keep the last ON flow". This is an implementation detail for otgw-dev to confirm with a test, not a new behaviour choice; if it turns out to matter, it goes back to Sergeant D.
+
+**Compared with thermo-nova (7beaaf5):** thermo-nova computes the duty every update (pwm.py:136, 229-239) with its held BT (pwm.py:144-149), so its OFF phase never followed the live flow either; this answer keeps that property for the OFF phase.
+
+**Task:** TASK-2993 (live-flow duty in ON only).
+
+**Open:** none for this question.
+
+## 445. One change at a time: first the duty fix in a public release, then the guards as the next change (Robert, maintainer decision, 2026-11-21; refines entry 442)
+
+**Source:** #dev-sat-mqtt, Robert 2026-11-21 07:23:21 UTC (https://discord.com/channels/812969634638725140/1105556725714649128/1573599688475545601), after our answer to his question "Why not add the guards to this release?" (https://discord.com/channels/812969634638725140/1105556725714649128/1573597907465281678); unedited when read back via the Discord API more than 90 s later.
+
+**Quoted:**
+> "First change sat behaviour. Hold the guard change. First do a public release. And then next do guard. One thing at a time in a situation as this. So we can proof the effect."
+
+**Settled:** the order of the two SAT changes. First the duty fix (entries 437/438/440/443/444, TASK-2993/2992) goes out in a public beta on its own; the guards (TASK-2987, TASK-2989) are held until then. After that public release, the guards are the next change, in their own build, so the effect of each change can be proven from field data separately.
+
+**Interpretation (ours):** this refines entry 442 ("guards to the 2.1.0 backlog"): the guards are not dropped but sequenced after the duty fix's public release. He does not say whether the guard release falls before the 2.0.0 stable (29 Nov) or in 2.1.0; we read it as "the next change once the duty fix has shown its effect", with the release line still open. TASK-2989 still changes Sergeant D's entry-342 rule, so Sergeant D is asked before it is built into a release.
+
+**Task:** TASK-2993/2992 first (public beta, 21 Nov 20:00 if bench passes); TASK-2987/2989 held, next in line after that release.
+
+**Open:** the release line for the guards (2.0.0 before stable, or 2.1.0); Sergeant D's view on TASK-2989 changing entry 342.
+
+## 446. During PWM OFF the last PWM ON flow temperature is frozen (Sergeant D, 2026-11-21; answers Q-444a, read as A; confirms our reading in entry 444)
+
+**Source:** #dev-sat-mqtt, Sergeant D 2026-11-21 07:46:17 UTC (https://discord.com/channels/812969634638725140/1105556725714649128/1573605458000879747), a reply to Q-444a (https://discord.com/channels/812969634638725140/1105556725714649128/1573604247805890651); unedited when read back via the Discord API more than 90 s later.
+
+**Quoted:**
+> "I am not sure what you are talking about. But during the PWM OFF we keep the last PWM ON boiler flow temperature for the PWM OFF phase. So we freeze the flow temperature."
+
+**Settled:** what is held during PWM OFF is the boiler flow temperature of the last PWM ON tick, not the duty. Read as option A of Q-444a: the duty formula (request - base) / (frozen flow - base) is evaluated with the current request, as built (otgw-dev, _pwm_lastOnFlowTemp in SATcontrol.ino of lane d3-duty2993). This confirms our interpretation in entry 444.
+
+**Interpretation (ours):** he did not pick a letter and said our question was unclear to him; "freeze the flow temperature" names the held quantity (the flow), which is option A. He did not mention the request; we read the duty as recomputed with the current request because only the flow is said to be frozen. If he meant the whole duty is frozen, he will see it in the charts of the next field runs (the OFF pause follows the request), and it comes back as a correction.
+
+**Compared with thermo-nova (7beaaf5):** thermo-nova holds a temperature (_effective_on_temperature) and recomputes the duty every update with the current request (pwm.py:144-149, 229-239); same structure, with the frozen value taken at the end of ON instead of after 180 s.
+
+**Task:** TASK-2993 (no change: built as A).
+
+**Open:** Q-444b (hot-water tick, parked for 2.1.0). Lesson for us: the question was too technical; he answered with the principle.
+
+## 447. Confirmed: during PWM OFF only the flow is frozen; the requested setpoint stays active and may change the OFF duty (Sergeant D, 2026-11-21; confirms our interpretation in entry 446)
+
+**Source:** #dev-sat-mqtt, Sergeant D 2026-11-21 07:53:12 UTC (https://discord.com/channels/812969634638725140/1105556725714649128/1573607198859460671), a reply to our acknowledgement of entry 446 (https://discord.com/channels/812969634638725140/1105556725714649128/1573606103009464391); unedited when read back via the Discord API more than 90 s later.
+
+**Quoted:**
+> "keep in mind that the requested setpoint is active during PWM OFF and it may change the PWM OFF duty cycle. Only the flow water temperature is freezed"
+
+**Settled:** during PWM OFF the duty is (current request - base) / (frozen flow - base): the flow of the last ON tick is frozen, the request is not. This is option A of Q-444a and turns the interpretation in entry 446 into his explicit statement. Built that way in TASK-2993 (_pwm_lastOnFlowTemp, lane d3-duty2993).
+
+**Compared with thermo-nova (7beaaf5):** the same structure: a held temperature, the duty recomputed every update with the current request (pwm.py:144-149, 229-239).
+
+**Task:** TASK-2993 (no change).
+
+**Open:** none.
