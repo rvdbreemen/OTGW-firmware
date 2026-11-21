@@ -1714,6 +1714,7 @@
     "purpose": "Wofür: nur zur Verbesserung und Validierung der Firmware.",
     "footer": "Sie können dies jederzeit unter Einstellungen > Allgemein ausschalten.",
     "toggle": "Remote-Telemetrie senden",
+    "choose_hint": "Wählen Sie Ja oder Nein, um abzuschließen.",
     "step": "Remote-Telemetrie",
     "no": "Nein, aus lassen",
     "yes": "Ja, mithelfen",

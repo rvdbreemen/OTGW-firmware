@@ -111,21 +111,24 @@ function allText(n) { return [n.textContent].concat(n.children.map(allText)).joi
 function find(n, pred) { if (pred(n)) return n; for (const c of n.children) { const r = find(c, pred); if (r) return r; } return null; }
 const flush = () => new Promise((r) => setTimeout(r, 0));
 
-function makeFetch(posts) {
+function makeFetch(posts, failName) {
   return (url, opts) => {
-    if (opts && opts.method === 'POST') posts.push(JSON.parse(opts.body));
-    return Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve({}) });
+    let name = null;
+    if (opts && opts.method === 'POST') { const b = JSON.parse(opts.body); posts.push(b); name = b.name; }
+    const ok = !(failName && name === failName);
+    return Promise.resolve({ ok, status: ok ? 200 : 500, json: () => Promise.resolve({}) });
   };
 }
 const TEL_FUNCS = ['telFlag', 'telOffered', 'telAskNeeded', 'telBadgeState', 'applyTelBadge', 'telInfoNodes', 'telPost', 'telAsk',
   'maybeTelAsk', 'updHdrGroup', 'updPost'];
-function telSandbox(setData) {
-  const doc = makeDoc(); const posts = []; const timers = [];
+function telSandbox(setData, failName) {
+  const doc = makeDoc(); const posts = []; const timers = []; const toasts = [];
   const body = [extractLine(SRC, '  var TEL_BADGE = ')].concat(TEL_FUNCS.map((n) => extractFunction(SRC, n))).join('\n') +
     '\nreturn { ' + TEL_FUNCS.map((n) => n + ': ' + n).join(', ') + ' };';
-  const api = new Function('document', 'fetch', 'APIGW', 'setData', 't', 'setTimeout', body)(
-    doc, makeFetch(posts), '/api/', setData, t, (fn, ms) => { timers.push({ fn, ms }); });
-  return { api, doc, posts, timers };
+  const api = new Function('document', 'fetch', 'APIGW', 'setData', 't', 'setTimeout', 'bleToast', body)(
+    doc, makeFetch(posts, failName), '/api/', setData, t, (fn, ms) => { timers.push({ fn, ms }); },
+    (msg, err) => { toasts.push({ msg, err }); });
+  return { api, doc, posts, timers, toasts };
 }
 const B = (v) => ({ value: v, type: 'b' });
 function settings({ on = false, asked = false, psram = true, onboarded = true } = {}) {
@@ -234,6 +237,25 @@ test('maybeTelAsk shows one chip, not over the update chip; No posts remotetelem
   assert.equal(sd.remotetelemetry.value, false);
 });
 
+test('standalone question: No and Yes look the same, No first (Robert 2026-11-21)', () => {
+  const sb = telSandbox(settings());
+  sb.api.maybeTelAsk();
+  const chip = sb.doc.getElementById('telAsk');
+  const btns = [];
+  (function walk(n) { if (n.tagName === 'button' && (n.textContent === t('rtel.no') || n.textContent === t('rtel.yes'))) btns.push(n); n.children.forEach(walk); })(chip);
+  assert.deepEqual(btns.map((b) => b.textContent), [t('rtel.no'), t('rtel.yes')], 'No first');
+  assert.equal(btns[0].className || '', btns[1].className || '', 'same class');
+  assert.equal(btns[0].getAttribute ? btns[0].getAttribute('style') : btns[0].style, btns[1].getAttribute ? btns[1].getAttribute('style') : btns[1].style, 'same style');
+});
+
+test('standalone question: a failed save is shown, not swallowed', async () => {
+  const sb = telSandbox(settings(), 'remotetelemetry');
+  sb.api.maybeTelAsk();
+  find(sb.doc.getElementById('telAsk'), (n) => n.tagName === 'button' && n.textContent === t('rtel.yes')).click();
+  await flush(); await flush(); await flush();
+  assert.deepEqual(sb.toasts, [{ msg: t('settings.save_failed'), err: true }]);
+});
+
 test('Yes in the standalone question posts remotetelemetry=true', async () => {
   const sd = settings();
   const sb = telSandbox(sd);
@@ -246,21 +268,28 @@ test('Yes in the standalone question posts remotetelemetry=true', async () => {
 });
 
 // ---------------- first-time wizard ----------------
-function wizardSandbox(setData) {
+function wizardSandbox(setData, failName) {
   const doc = makeDoc(); const posts = [];
   const fns = ['telFlag', 'telOffered', 'startOnboarding'];
   const body = extractToClose(SRC, 'satH') + '\n' + fns.map((n) => extractFunction(SRC, n)).join('\n') +'\nreturn { startOnboarding: startOnboarding };';
   const setDirty = {};
   const api = new Function('document', 'fetch', 'APIGW', 'setData', 'setDirty', 't', 'fetchSettings', 'showPage', 'setTimeout', body)(
-    doc, makeFetch(posts), '/api/', setData, setDirty, t, () => {}, () => {}, setTimeout);
+    doc, makeFetch(posts, failName), '/api/', setData, setDirty, t, () => {}, () => {}, setTimeout);
   api.startOnboarding();
   const back = doc.getElementById('onbBack');
+  back.querySelector = (sel) => {   // what render() wrote is HTML text here: find a button by its data-act
+    const m = /data-act="([^"]+)"/.exec(sel);
+    return m && back.innerHTML.includes('data-act="' + m[1] + '"') ? { focus() { back.focused = m[1]; } } : null;
+  };
   const act = (a) => back.listeners.click({ target: { closest: () => ({ getAttribute: () => a }) } });
   return { back, act, posts };
 }
 const tick = async () => { for (let i = 0; i < 10; i++) await flush(); };
 
-test('wizard: remote telemetry is the last step, nothing preselected, No posts false before ui_onboarded', async () => {
+const btnTag = (html, act) => (new RegExp('<button data-act="' + act + '"[^>]*>')).exec(html)[0];
+const styleOf = (tag) => /style="([^"]*)"/.exec(tag)[1];
+
+test('wizard: remote telemetry is the last step; No and Yes look the same, No first, nothing preselected', async () => {
   const sd = Object.assign({ satsource: { value: 1 }, mqttenable: B(false) }, settings({ onboarded: false }));
   const w = wizardSandbox(sd);
   w.act('begin'); w.act('to-mqtt');
@@ -270,31 +299,55 @@ test('wizard: remote telemetry is the last step, nothing preselected, No posts f
   assert.ok(w.back.innerHTML.includes(t('rtel.title')), 'telemetry step shown');
   assert.match(w.back.innerHTML, /Step 3 of 3/);
   assert.ok(w.back.innerHTML.includes(t('rtel.footer')));
-  // Robert 2026-11-21 (A): an active choice; Yes highlighted, No as visible, neither preselected, Finish waits for it
-  assert.match(w.back.innerHTML, /data-act="tel-yes" aria-pressed="false" style="[^"]*background:var\(--accent\)/, 'Yes is highlighted');
-  assert.match(w.back.innerHTML, /data-act="tel-no" aria-pressed="false" style="[^"]*border:1px solid var\(--border\)/, 'No is a visible button');
-  assert.match(w.back.innerHTML, /data-act="finish-tel" disabled/, 'Finish disabled until a choice is made');
+  // Robert 2026-11-21 (DM 1573608896529047634): the same look, the same order as the header question, no fading
+  const h = w.back.innerHTML;
+  assert.match(h, /role="radiogroup"/);
+  assert.ok(h.indexOf('data-act="tel-no"') < h.indexOf('data-act="tel-yes"'), 'No first');
+  const no0 = btnTag(h, 'tel-no'), yes0 = btnTag(h, 'tel-yes');
+  assert.match(no0, /role="radio" aria-checked="false"/); assert.match(yes0, /role="radio" aria-checked="false"/);
+  assert.equal(styleOf(no0), styleOf(yes0), 'identical style while nothing is chosen');
+  assert.match(h, /data-act="finish-tel" disabled aria-describedby="telChooseHint"/, 'Finish waits, and says why');
+  assert.ok(h.includes('id="telChooseHint"') && h.includes(t('rtel.choose_hint')));
   w.act('finish-tel');
   await tick();
   assert.deepEqual(w.posts, [], 'no choice: nothing is saved, nothing is opted in');
   w.act('tel-no');
-  assert.match(w.back.innerHTML, /data-act="tel-no" aria-pressed="true"/);
-  assert.doesNotMatch(w.back.innerHTML, /data-act="finish-tel" disabled/);
+  assert.equal(w.back.focused, 'tel-no', 'focus stays on the chosen option');
+  const h2 = w.back.innerHTML;
+  assert.match(btnTag(h2, 'tel-no'), /aria-checked="true"/);
+  assert.equal(styleOf(btnTag(h2, 'tel-yes')), styleOf(yes0), 'the other option is not faded or changed');
+  assert.doesNotMatch(h2, /opacity/);
+  assert.doesNotMatch(h2, /data-act="finish-tel" disabled/);
   w.act('finish-tel');
   await tick();
   assert.deepEqual(w.posts.map((p) => p.name), ['satsource', 'mqttenable', 'remotetelemetry', 'ui_onboarded']);
   assert.deepEqual(w.posts[2], { name: 'remotetelemetry', value: false }, 'No = off');
   assert.ok(w.back.innerHTML.includes(t('sat.setup_done_title')), 'done screen');
+  assert.ok(w.back.innerHTML.includes(t('rtel.step')) && w.back.innerHTML.includes(t('rtel.no')), 'Done shows the choice');
 });
 
-test('wizard: choosing Yes posts remotetelemetry=true', async () => {
+test('wizard: choosing Yes posts remotetelemetry=true; the chosen styles mirror each other', async () => {
   const sd = Object.assign({ satsource: { value: 1 }, mqttenable: B(false) }, settings({ onboarded: false }));
   const w = wizardSandbox(sd);
-  w.act('begin'); w.act('to-mqtt'); w.act('finish'); w.act('tel-yes');
-  assert.match(w.back.innerHTML, /data-act="tel-yes" aria-pressed="true"/);
+  w.act('begin'); w.act('to-mqtt'); w.act('finish'); w.act('tel-no');
+  const noChosen = styleOf(btnTag(w.back.innerHTML, 'tel-no'));
+  w.act('tel-yes');
+  assert.equal(w.back.focused, 'tel-yes');
+  assert.match(btnTag(w.back.innerHTML, 'tel-yes'), /aria-checked="true"/);
+  assert.equal(styleOf(btnTag(w.back.innerHTML, 'tel-yes')), noChosen, 'chosen Yes looks like chosen No');
   w.act('finish-tel');
   await tick();
   assert.deepEqual(w.posts.slice(-2), [{ name: 'remotetelemetry', value: true }, { name: 'ui_onboarded', value: true }]);
+});
+
+test('wizard: a failed save is shown on the Done screen', async () => {
+  const sd = Object.assign({ satsource: { value: 1 }, mqttenable: B(false) }, settings({ onboarded: false }));
+  const w = wizardSandbox(sd, 'remotetelemetry');
+  w.act('begin'); w.act('to-mqtt'); w.act('finish'); w.act('tel-yes'); w.act('finish-tel');
+  await tick();
+  assert.deepEqual(w.posts.map((p) => p.name), ['satsource', 'mqttenable', 'remotetelemetry', 'ui_onboarded'], 'every key still posted');
+  assert.match(w.back.innerHTML, /role="alert"[^>]*>[^<]*/);
+  assert.ok(w.back.innerHTML.includes(t('settings.save_failed')));
 });
 
 test('wizard without PSRAM (or without the feature) has no telemetry step and posts no remotetelemetry', async () => {

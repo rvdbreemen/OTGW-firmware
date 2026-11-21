@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-20T00:33:00Z'
-updated_date: '2026-11-21T07:48:00Z'
+updated_date: '2026-11-21T08:03:00Z'
 labels:
   - telemetry
   - privacy
@@ -47,4 +47,8 @@ Robert 2026-11-20: build remote telemetry into the firmware for real, after the 
 2026-11-21 Robert chose A (opt-in stays, the question gets more weight; not opt-out, because a preselected yes is no valid consent, Planet49 2019). lane-5e-trim: the onboarding telemetry step has two equal-width choice buttons instead of a toggle: 'Yes, help out' in the accent style and 'No, keep it off' as a bordered button; nothing preselected for a user never asked (st.tel null), Finish disabled and saving nothing until a choice is made; a user who answered before sees the answer. The header question's Yes button gets class primary. Label change: rtel.yes 'Turn on' -> 'Yes, help out' (nl 'Ja, help mee', de 'Ja, mithelfen', el 'Ναι, θα βοηθήσω'; el wording not reviewed by a native speaker). tests/webui/remote-telemetry-optin.test.mjs: old v2.js 2 failures (no choice buttons), change 10/10 pass; i18n-followups 4, i18n-lang 6, i18n-no-hardcoded 3, v2-nested-helper-scope 2, v2-undefined-names 2 pass; tests/test_webui_pages.py OK. Not yet on a device: a screenshot of the step on .63 with the trim image.
 
 KNOWN LIMIT (2026-11-21): the Greek onboarding label rtel.yes 'Ναι, θα βοηθήσω' is not reviewed by a native speaker; review with the next Greek pack pass (translate_webui_otgw-firmware skill, el refresh) or by a Greek tester before the 2.0.0 stable. The onboarding step also gets a UX review by otgw-ux-designer (impeccable); findings come back to this task.
+
+2026-11-21 Robert's decision (DM 1573608896529047634, via the coordinator): Yes and No look THE SAME in the telemetry step; this REPLACES the 'Yes highlighted' version of 0b59ae8c6. Built: telCard() copies choiceCard() of the appliance step (same card, same radio mark on the chosen one, nothing faded), order No then Yes in the wizard and in the header question, the header question's Yes no longer class primary. UX follow-ups (otgw-ux-designer, impeccable) done in the same commit: role=radiogroup/radio/aria-checked, the check mark is decoration (aria-hidden), focus returns to the chosen option after render(), Finish disabled with aria-describedby to a visible hint (new key rtel.choose_hint, en/nl/de/el), commit() reports a failed POST (every key still posted in order) and the Done screen shows the telemetry choice and 'Save failed', the header question shows a failed save (bleToast) instead of swallowing it.
+
+Evidence: tests/webui/remote-telemetry-optin.test.mjs against 0b59ae8c6's v2.js (OTGW_V2_JS): 5 failures (equal style + order in wizard and header question, mirrored chosen style, failed save in wizard and header question); on the change 13/13 pass. i18n-followups, i18n-lang, i18n-no-hardcoded, v2-nested-helper-scope, v2-undefined-names: 0 fail; tests/test_webui_pages.py OK. OPEN (to Robert, approved copy): rtel.what says 'recognisable by a device ID, not by your name' but the stream carries the gateway name (settings.sHostname, free text, RemoteTelemetryDevice.h:923) and the weather location rounded to 0.1 degree (~11 km, diagRedactSetting); wording proposal pending. Known limit: the Greek strings rtel.yes and rtel.choose_hint are not native-reviewed. #04222c-on-accent inline colours: otgw-webui fixes them on dev, this lane rebases onto that.
 <!-- SECTION:NOTES:END -->

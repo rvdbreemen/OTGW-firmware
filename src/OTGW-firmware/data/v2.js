@@ -129,6 +129,7 @@
       "purpose": "What for: only for improving and validating the firmware.",
       "footer": "You can always turn this off under Settings > General.",
       "toggle": "Send remote telemetry",
+      "choose_hint": "Choose Yes or No to finish.",
       "step": "Remote telemetry",
       "no": "No, keep it off",
       "yes": "Yes, help out",
@@ -8158,7 +8159,7 @@
       user: (setData.mqttuser && setData.mqttuser.value) || '', pass: '',
       topic: (setData.mqtttoptopic && setData.mqtttoptopic.value) || 'otgw',
       // TASK-2937: the remote telemetry step, last, only on a board that can upload; off unless the user turns it on.
-      // Robert 2026-11-21 (A): an active choice between two buttons; nothing chosen yet (null) when never asked.
+      // Robert 2026-11-21: an active choice between two equal options; nothing chosen yet (null) when never asked.
       telOn: telOffered(setData), tel: telFlag(setData, 'remotetelemetryasked') ? telFlag(setData, 'remotetelemetry') : null
     };
     var back = document.createElement('div'); back.id = 'onbBack';
@@ -8189,7 +8190,12 @@
       kv.push(['ui_onboarded', true]);   // onboarding flag last
       // One POST at a time (never a concurrent burst) so the REST backpressure
       // gate (restAPI.ino, TASK-884) is never tripped by the settings write.
-      kv.reduce(function (c, p) { return c.then(function () { return post(p[0], p[1]); }); }, Promise.resolve()).then(then, then);
+      // TASK-2937: every key is still posted in this order; then(ok) learns whether any POST failed.
+      var failed = false;
+      kv.reduce(function (c, p) {
+        return c.then(function () { return post(p[0], p[1]); }).then(function (r) { if (r && r.ok === false) failed = true; },
+                                                                     function () { failed = true; });
+      }, Promise.resolve()).then(function () { then(!failed); });
     }
     function testConn() {
       if (st.test === 'testing') return; syncInputs(); st.test = 'testing'; render();
@@ -8214,6 +8220,14 @@
         '<div style="display:flex;align-items:center;gap:9px"><span style="width:16px;height:16px;border-radius:50%;box-sizing:border-box;flex:0 0 auto;' +
         (sel ? 'border:5px solid var(--accent)' : 'border:1.5px solid var(--muted)') + '"></span><span style="font-weight:700;font-size:15px;color:var(--text)">' + title + '</span></div>' +
         '<p style="font:400 11.5px/1.5 inherit;color:var(--muted);margin:9px 0 0">' + desc + '</p></button>';
+    }
+    // TASK-2937 (Robert 2026-11-21, DM 1573608896529047634): Yes and No look the same: the card of choiceCard(), the same
+    // radio mark on the chosen one, nothing faded, No first as in the header question.
+    function telCard(act, sel, label) {
+      return '<button data-act="' + act + '" role="radio" aria-checked="' + sel + '" style="flex:1 1 140px;text-align:left;border-radius:12px;padding:14px 16px;cursor:pointer;font-family:inherit;' +
+        (sel ? 'background:color-mix(in srgb,var(--accent) 12%,var(--panel));border:2px solid var(--accent)' : 'background:var(--bg);border:1.5px solid var(--border)') + '">' +
+        '<span style="display:flex;align-items:center;gap:9px"><span aria-hidden="true" style="width:16px;height:16px;border-radius:50%;box-sizing:border-box;flex:0 0 auto;' +
+        (sel ? 'border:5px solid var(--accent)' : 'border:1.5px solid var(--muted)') + '"></span><span style="font-weight:700;font-size:14px;color:var(--text)">' + label + '</span></span></button>';
     }
     function toggle(on, act) {
       return '<button data-act="' + act + '" aria-label="' + satH('sat.setup_toggle') + '" style="width:44px;height:24px;border-radius:12px;position:relative;flex:0 0 auto;cursor:pointer;border:0;padding:0;background:' + (on ? 'var(--accent)' : 'var(--border)') + '">' +
@@ -8266,18 +8280,18 @@
         }
         h += '<div style="display:flex;align-items:center;gap:12px;margin-top:22px"><button data-act="back-appliance" style="' + GHOST + '">' + satH('sat.back') + '</button>' +
           '<button data-act="finish" style="margin-left:auto;' + PRIM + '">' + (st.telOn ? satH('sat.continue') : st.mqtt ? satH('sat.setup_finish') : satH('sat.setup_skip_finish')) + '</button></div></div>';
-      } else if (st.screen === 'telemetry') {   // TASK-2937: the approved text; Yes is highlighted, No as visible, none preselected
+      } else if (st.screen === 'telemetry') {   // TASK-2937: the approved text; No and Yes look the same, none preselected
         h += '<div style="' + CARD + '"><div style="display:flex;align-items:flex-start;gap:12px"><div style="flex:1">' +
           '<h1 style="font-weight:700;font-size:21px;color:var(--text);margin:0 0 5px">' + esc(t('rtel.title')) + '</h1>' +
           '<p style="font:400 12.5px/1.55 inherit;color:var(--muted);margin:0">' + esc(t('rtel.body')) + '</p></div></div>' +
           '<ul style="font:400 12.5px/1.55 inherit;color:var(--muted);margin:12px 0 0;padding-left:18px">' +
           ['rtel.what', 'rtel.how', 'rtel.retention', 'rtel.purpose'].map(function (k) { return '<li style="margin:0 0 6px">' + esc(t(k)) + '</li>'; }).join('') + '</ul>' +
           '<p style="font:400 12.5px/1.55 inherit;color:var(--muted);margin:8px 0 0">' + esc(t('rtel.footer')) + '</p>' +
-          '<div role="group" aria-label="' + esc(t('rtel.toggle')) + '" style="display:flex;flex-wrap:wrap;gap:10px;margin-top:16px">' +
-          '<button data-act="tel-yes" aria-pressed="' + (st.tel === true) + '" style="flex:1 1 140px;' + PRIM + (st.tel === false ? ';opacity:.55' : '') + '">' + (st.tel === true ? '✓ ' : '') + esc(t('rtel.yes')) + '</button>' +
-          '<button data-act="tel-no" aria-pressed="' + (st.tel === false) + '" style="flex:1 1 140px;' + GHOST + (st.tel === false ? ';border-color:var(--text)' : '') + '">' + (st.tel === false ? '✓ ' : '') + esc(t('rtel.no')) + '</button></div>' +
+          '<div role="radiogroup" aria-label="' + esc(t('rtel.toggle')) + '" style="display:flex;flex-wrap:wrap;gap:10px;margin-top:16px">' +
+          telCard('tel-no', st.tel === false, esc(t('rtel.no'))) + telCard('tel-yes', st.tel === true, esc(t('rtel.yes'))) + '</div>' +
+          (st.tel === null ? '<p id="telChooseHint" style="font:400 12px/1.5 inherit;color:var(--muted);margin:8px 0 0">' + esc(t('rtel.choose_hint')) + '</p>' : '') +
           '<div style="display:flex;align-items:center;gap:12px;margin-top:22px"><button data-act="back-mqtt" style="' + GHOST + '">' + satH('sat.back') + '</button>' +
-          '<button data-act="finish-tel"' + (st.tel === null ? ' disabled' : '') + ' style="margin-left:auto;' + PRIM + (st.tel === null ? ';opacity:.45;cursor:not-allowed' : '') + '">' + satH('sat.setup_finish') + '</button></div></div>';
+          '<button data-act="finish-tel"' + (st.tel === null ? ' disabled aria-describedby="telChooseHint"' : '') + ' style="margin-left:auto;' + PRIM + (st.tel === null ? ';opacity:.45;cursor:not-allowed' : '') + '">' + satH('sat.setup_finish') + '</button></div></div>';
       } else if (st.screen === 'done') {
         h += '<div style="' + CARD + ';text-align:center">' +
           '<div style="width:54px;height:54px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;margin:0 auto 18px;font-weight:700;font-size:24px;color:#04222c">✓</div>' +
@@ -8285,7 +8299,9 @@
           '<p style="font:400 13px/1.6 inherit;color:var(--muted);margin:0 auto 20px;max-width:400px">' + satH('sat.setup_done_body') + '</p>' +
           '<div style="text-align:left;background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:6px 16px;margin:0 0 20px">' +
           '<div style="display:flex;align-items:center;padding:11px 0;border-bottom:1px solid var(--border)"><span style="font:500 12.5px inherit;color:var(--muted)">' + satH('sat.setup_appliance') + '</span><span style="margin-left:auto;font-weight:600;font-size:12.5px;color:var(--text)">' + (st.appliance === 'hp' ? satH('sat.heat_pump') : satH('sat.setup_gas_title')) + '</span></div>' +
-          '<div style="display:flex;align-items:center;padding:11px 0"><span style="font:500 12.5px inherit;color:var(--muted)">' + satH('sat.setup_integration') + '</span><span style="margin-left:auto;font-weight:600;font-size:12.5px;color:var(--text)">' + (st.mqtt ? satH('sat.setup_integration_ha', { broker: st.broker }) : satH('sat.setup_standalone')) + '</span></div></div>' +
+          '<div style="display:flex;align-items:center;padding:11px 0' + (st.telOn ? ';border-bottom:1px solid var(--border)' : '') + '"><span style="font:500 12.5px inherit;color:var(--muted)">' + satH('sat.setup_integration') + '</span><span style="margin-left:auto;font-weight:600;font-size:12.5px;color:var(--text)">' + (st.mqtt ? satH('sat.setup_integration_ha', { broker: st.broker }) : satH('sat.setup_standalone')) + '</span></div>' +
+          (st.telOn ? '<div style="display:flex;align-items:center;padding:11px 0"><span style="font:500 12.5px inherit;color:var(--muted)">' + esc(t('rtel.step')) + '</span><span style="margin-left:auto;font-weight:600;font-size:12.5px;color:var(--text)">' + esc(t(st.tel ? 'rtel.yes' : 'rtel.no')) + '</span></div>' : '') + '</div>' +
+          (st.saveFailed ? '<p role="alert" style="font:600 12.5px/1.5 inherit;color:var(--zone-alert);margin:0 0 14px">' + esc(t('settings.save_failed')) + '</p>' : '') +
           '<button data-act="go" style="' + PRIM + ';font-size:15px;padding:13px 30px">' + satH('sat.setup_go_dashboard') + '</button></div>';
       }
       h += '</div></div>';
@@ -8303,10 +8319,12 @@
       else if (a === 'toggle-mqtt') { syncInputs(); st.mqtt = !st.mqtt; st.test = 'idle'; render(); }
       else if (a === 'test') { testConn(); }
       else if (a === 'finish') { syncInputs(); if (st.telOn) { st.screen = 'telemetry'; render(); } else commit(function () { st.screen = 'done'; render(); }); }
-      else if (a === 'tel-yes') { st.tel = true; render(); }    // TASK-2937: an active choice (Robert 2026-11-21, A)
-      else if (a === 'tel-no') { st.tel = false; render(); }
+      else if (a === 'tel-yes' || a === 'tel-no') {           // TASK-2937: an active choice (Robert 2026-11-21)
+        st.tel = a === 'tel-yes'; render();
+        var f = back.querySelector('[data-act="' + a + '"]'); if (f && f.focus) f.focus();   // innerHTML dropped the focus
+      }
       else if (a === 'back-mqtt') { st.screen = 'mqtt'; render(); }
-      else if (a === 'finish-tel') { if (st.tel === null) return; commit(function () { st.screen = 'done'; render(); }); }
+      else if (a === 'finish-tel') { if (st.tel === null) return; commit(function (ok) { st.saveFailed = !ok; st.screen = 'done'; render(); }); }
       // TASK-1318: the keys this wizard just saved win over older unsaved edits of them.
       else if (a === 'go') { ['satsource', 'mqttenable', 'mqttbroker', 'mqttbrokerport', 'mqttuser', 'mqtttoptopic', 'mqttpasswd', 'remotetelemetry', 'ui_onboarded'].forEach(function (k) { delete setDirty[k]; }); close(); fetchSettings(); showPage('home'); }
     });
@@ -8851,7 +8869,7 @@
     pop.setAttribute('style', POP_STYLE + 'display:none');
     var acts = document.createElement('div'); acts.className = 'acts';
     var no = document.createElement('button'); no.type = 'button'; no.textContent = t('rtel.no');
-    var yes = document.createElement('button'); yes.type = 'button'; yes.textContent = t('rtel.yes'); yes.className = 'primary';   // Robert 2026-11-21 (A)
+    var yes = document.createElement('button'); yes.type = 'button'; yes.textContent = t('rtel.yes');   // same style as No (Robert 2026-11-21)
     var open = false;
     function show(on) {
       open = on;
@@ -8866,7 +8884,7 @@
       if (on && no.focus) no.focus();
     }
     function close() { if (box.parentNode) box.parentNode.removeChild(box); }
-    function answer(on) { close(); telPost(on).catch(function () { }); }
+    function answer(on) { close(); telPost(on).catch(function () { bleToast(t('settings.save_failed'), true, 3000); }); }
     no.addEventListener('click', function () { answer(false); });
     yes.addEventListener('click', function () { answer(true); });
     q.addEventListener('click', function () { show(!open); });

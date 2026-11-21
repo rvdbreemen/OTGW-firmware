@@ -1714,6 +1714,7 @@
     "purpose": "Waarvoor: alleen voor het verbeteren en valideren van de firmware.",
     "footer": "Je kunt dit altijd uitzetten onder Instellingen > Algemeen.",
     "toggle": "Remote telemetry versturen",
+    "choose_hint": "Kies Ja of Nee om af te ronden.",
     "step": "Remote telemetry",
     "no": "Nee, uit laten",
     "yes": "Ja, help mee",
