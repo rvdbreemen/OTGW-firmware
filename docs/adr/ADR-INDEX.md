@@ -218,8 +218,8 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-210 | Accepted | - | Route. |
 | ADR-211 | Accepted | - | A WiFi supervisor restart marks the next boot. |
 | ADR-212 | Accepted | - | Native loading. |
-| ADR-213 | Accepted | - | Opt-in, local, RAM (random-access memory) only. |
-| ADR-214 | Accepted | - | Ids are a hash, not a table. |
+| ADR-213 | Superseded | - | Opt-in, local, RAM (random-access memory) only. |
+| ADR-214 | Superseded | - | Ids are a hash, not a table. |
 | ADR-215 | Accepted | - | One file per page. |
 | ADR-216 | Accepted | - | webBeginRequest() (src/OTGW-firmware/webServerCompat.h) calls platformTcpCapSendBuffer(pcb, WEBTCPSENDCAP) for every... |
 | ADR-217 | Accepted | `src/OTGW-firmware/OTGW-Core.ino` | While SAT is enabled, the Classic port 25238 inbound bridge buffers each line up to CR, forwards an allowed text line... |
@@ -271,5 +271,5 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-264 | Accepted | - | espMqttClient comes from our fork. |
 | ADR-265 | Proposed | - | Every deferrable MQTT bulk publisher asks one shared pacer, mqttPaceAllows() in MQTTstuff.ino, before it publishes. |
 | ADR-266 | Proposed | - | The decision has two parts. |
-| ADR-268 | Proposed | - | The firmware keeps one local diagnostic recorder: the local ring of the remote telemetry recorder. |
+| ADR-268 | Accepted | - | The firmware keeps one local diagnostic recorder: the local ring of the remote telemetry recorder. |
 | ADR-290 | Superseded | - | Outbound TLS client only, for this one upload. |
