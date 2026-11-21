@@ -79,10 +79,12 @@ class TelemetryId(unittest.TestCase):
     def test_c_pocketbase_accepts_only_the_id(self):
         m = (REPO / "tools" / "remote-telemetry" / "pocketbase" / "pb_migrations" / "1763100002_device_telemetry_id.js"
              ).read_text(encoding="utf-8")
-        self.assertIn('uid.pattern = "^[a-z2-7]{10}$";', m)
         pat = re.search(r'uid\.pattern = "([^"]+)";', m).group(1)
-        self.assertIsNone(re.match(pat, "otgw-ac276ece45d8"), "the old MAC form is refused")
-        self.assertIsNotNone(re.match(pat, reference(*CASES[0])))
+        self.assertIsNotNone(re.match(pat, reference(*CASES[0])), "the new telemetry ID is accepted")
+        # transition (coordinator 2026-11-21): the old form stays accepted until a later migration drops it
+        self.assertIsNotNone(re.match(pat, "otgw-ac276ece45d8"))
+        for bad in ("otgw-xyz", "ABCDEFGHIJ", "abcdefghi1", "abcdefghijk"):
+            self.assertIsNone(re.match(pat, bad), bad)
 
 
 if __name__ == "__main__":

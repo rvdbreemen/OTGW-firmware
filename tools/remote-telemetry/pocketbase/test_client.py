@@ -8,7 +8,7 @@ Checks, each printed as PASS or FAIL:
    2. a second enrollment of the same uid is refused (unique index)
    3. an enrollment that sends "blocked" is refused (create rule)
    4. a uid that is not a telemetry ID (10 lowercase base32 characters, TASK-3010) is refused (field pattern),
-      also the old otgw-<MAC> form
+      (the old otgw-<MAC> form stays accepted during the transition)
    5. a gateway updates its own label/fw, but cannot set "blocked" or change its uid
    6. it posts a batch; a resend of the same stream and seq is refused (unique index)
    7. a batch claimed for another device is refused (create rule)
@@ -93,8 +93,6 @@ def main():
     check("3 enrollment that sends blocked refused", st == 400, str(st))
     st, _ = enroll(base, "otgw-xyz", pw)
     check("4 uid with the wrong pattern refused", st == 400, str(st))
-    st, _ = enroll(base, "otgw-" + secrets.token_hex(6), pw)
-    check("4b the old otgw-<MAC> uid refused", st == 400, str(st))
 
     url = f"{base}/api/collections/devices/records/{rec.get('id')}"
     st_ok, _ = call("PATCH", url, {"label": "renamed", "fw": "2.0.0-poc.3"}, tok)
