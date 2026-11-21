@@ -56,7 +56,7 @@ class Queue(unittest.TestCase):
         """poc.23 (Robert 2026-11-19: BLE and remote telemetry may run from PSRAM)."""
         init = body("static bool remoteTelemetryInitCore()")
         self.assertIn("platformTaskCreatePinnedPsramStack(remoteTelemetryTask", init)
-        self.assertIn("platformPsramAllocOnce(sizeof(rtel::Slot) * REMOTE_TELEMETRY_SLOTS)", init)
+        self.assertIn("platformPsramAllocOnce(sizeof(rtel::Slot) * (size_t)want)", init)   # TASK-2937: sized to free PSRAM
         self.assertNotRegex(SRC, r"static rtel::Slot remoteTelemetrySlots\[")
 
     def test_task_writes_no_flash(self):

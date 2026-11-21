@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.0-beta.418
+**  Version  : v2.0.0-beta.419
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -3669,6 +3669,9 @@ void sendHealth()
       je.field(F("fail_heap"), rt.failHeap);
       je.field(F("fail_block"), rt.failBlock);
       je.field(F("evicted"), rt.evicted);
+      je.field(F("dropped"), rt.dropped);                  // TASK-2937
+      je.field(F("queue_slots_planned"), (uint32_t)rt.slotsPlanned);
+      je.field(F("queue_slots"), (uint32_t)rt.slots);
       je.field(F("optin"), (uint32_t)rt.optin);        // TASK-2937: 0 off, 1 on, 2 never asked
       je.field(F("psram"), rt.psram);
       je.field(F("maxblock"), platformMaxFreeBlock());

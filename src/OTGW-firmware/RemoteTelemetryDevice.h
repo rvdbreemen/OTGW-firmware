@@ -256,6 +256,13 @@ static const int REMOTE_TELEMETRY_SLOTS = 128;
 static rtel::Slot remoteTelemetrySlot0 = {};
 static rtel::Slot *remoteTelemetrySlots = &remoteTelemetrySlot0;
 static int remoteTelemetrySlotCount = 1;
+// TASK-2937: the queue takes what PSRAM has left (the largest free block minus REMOTE_TELEMETRY_PSRAM_SPARE, at most
+// REMOTE_TELEMETRY_SLOTS). Bench .63 (2 MB PSRAM, beta.418): the 1.5 MB local ring came first, the 526 KB queue did
+// not fit and the queue silently stayed at one slot, so every burst (the 214-entry settings snapshot) lost all but
+// the newest record. Planned and actual slots are in the health JSON and in a log line.
+static const uint32_t REMOTE_TELEMETRY_PSRAM_SPARE = 64u * 1024u;
+static const int REMOTE_TELEMETRY_MIN_SLOTS = 8;
+static int remoteTelemetrySlotsPlanned = 1;
 // TASK-2901: the seq of the record the upload is sending (0 = none). Set and cleared under remoteTelemetryLock, so a
 // full queue never gives up the slot that is on the wire (rtel::slotForNew).
 static volatile uint64_t remoteTelemetrySendingSeq = 0;
@@ -366,9 +373,18 @@ struct RemoteTelemetryVaSrc {
   const char *str() { return va_arg(*ap, const char *); }
 };
 
+// TASK-2937: what never enters the stream as text: IPv4 and MAC/BSSID addresses, the joined SSID and the fallback
+// AP's default password (networkStuff.ino). The SSID is cached by remoteTelemetryLoop() under remoteTelemetryLock.
+static char remoteTelemetrySsid[33] = "";
+static const char REMOTE_TELEMETRY_AP_PASS[] = "otgw1234";   // == WiFi.softAP() in networkStuff.ino
+static size_t remoteTelemetryScrub(char *buf, size_t len, bool mask) {
+  return diagScrubAddrs(buf, len, mask) + diagScrubWord(buf, len, remoteTelemetrySsid, mask) +
+         diagScrubWord(buf, len, REMOTE_TELEMETRY_AP_PASS, mask);
+}
+
 static void remoteTelemetryTeeFlushLocked() {
   if (!recTeeLen) return;
-  diagScrubAddrs(recTee, recTeeLen, true);   // TASK-2937: no IPv4 or MAC address in a recorded debug line
+  remoteTelemetryScrub(recTee, recTeeLen, true);   // TASK-2937: no address, SSID or AP password in a debug line
   if (recBolPending) {
     rtel::DbgState before = remoteTelemetry.dbgSt;
     size_t mark = remoteTelemetry.dbgMark();
@@ -455,9 +471,9 @@ void remoteTelemetryPrintf(const char *fmt, va_list ap, const char *printed, siz
       return;
     }
   }
-  // TASK-2937: a line that prints an IPv4 or MAC address goes the raw path below, where it is masked; the token path
-  // would store the argument as it is.
-  const bool hasAddr = diagScrubAddrs((char *)printed, printedLen, false) > 0;
+  // TASK-2937: a line that prints an address, the SSID or the AP password goes the raw path below, where it is
+  // masked; the token path would store the argument as it is.
+  const bool hasAddr = remoteTelemetryScrub((char *)printed, printedLen, false) > 0;
   if (!hasAddr && recBolPending && remoteTelemetryInFlash(fmt) && remoteTelemetryInFlash(recBolFn)) {
     for (int attempt = 0; attempt < 2; attempt++) {
       size_t mark = remoteTelemetry.dbgMark();
@@ -559,7 +575,9 @@ void remoteTelemetryEvMqttPub(const char *topic, const char *value) {
   size_t k = n < REMOTE_TELEMETRY_EV_TEXT_MAX ? n : REMOTE_TELEMETRY_EV_TEXT_MAX;
   if (k) memcpy(tmp, value, k);
   tmp[k] = 0;
-  diagScrubAddrs(tmp, k, true);                  // TASK-2937: e.g. an IP in a status publish
+  if (!platformMutexLock(remoteTelemetryLock, REMOTE_TELEMETRY_LOCK_WAIT_MS)) { remoteTelemetryLoseItem(); return; }
+  remoteTelemetryScrub(tmp, k, true);            // TASK-2937: e.g. an IP or the SSID in a status publish
+  platformMutexUnlock(remoteTelemetryLock);
   if (n > k) remoteTelemetryLoseItem();
   RemoteTelemetryEv e;
   e.textz(topic);
@@ -1176,15 +1194,31 @@ static bool remoteTelemetryInitCore() {
     remoteTelemetryLock = platformMutexCreate();
     // TASK-2901 poc.22/23: the PSRAM queue (one block for slots 1..N-1) and its slot table, both in PSRAM; without
     // PSRAM slot 0 only. Before the task starts, so nothing else touches the table while it is swapped.
-    uint8_t *q = (uint8_t *)platformPsramAllocOnce((size_t)(REMOTE_TELEMETRY_SLOTS - 1) * rtel::REC_MAX_BYTES);
-    rtel::Slot *t = q ? (rtel::Slot *)platformPsramAllocOnce(sizeof(rtel::Slot) * REMOTE_TELEMETRY_SLOTS) : nullptr;
-    if (t) {
-      memset(t, 0, sizeof(rtel::Slot) * REMOTE_TELEMETRY_SLOTS);
-      t[0] = remoteTelemetrySlot0;
-      for (int i = 1; i < REMOTE_TELEMETRY_SLOTS; i++) t[i].buf = q + (size_t)(i - 1) * rtel::REC_MAX_BYTES;
-      remoteTelemetrySlots = t;
-      remoteTelemetrySlotCount = REMOTE_TELEMETRY_SLOTS;
+    int want = REMOTE_TELEMETRY_SLOTS;
+    if (platformHasPsram()) {
+      const size_t big = heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM);
+      const size_t tbl = sizeof(rtel::Slot) * REMOTE_TELEMETRY_SLOTS;
+      const size_t room = big > REMOTE_TELEMETRY_PSRAM_SPARE + tbl ? big - REMOTE_TELEMETRY_PSRAM_SPARE - tbl : 0;
+      const int fit = (int)(room / rtel::REC_MAX_BYTES) + 1;          // + slot 0 (static, not in the block)
+      if (fit < want) want = fit;
+      if (want < REMOTE_TELEMETRY_MIN_SLOTS) want = 1;
+    } else {
+      want = 1;
     }
+    remoteTelemetrySlotsPlanned = want;
+    uint8_t *q = want > 1 ? (uint8_t *)platformPsramAllocOnce((size_t)(want - 1) * rtel::REC_MAX_BYTES) : nullptr;
+    rtel::Slot *t = q ? (rtel::Slot *)platformPsramAllocOnce(sizeof(rtel::Slot) * (size_t)want) : nullptr;
+    if (t) {
+      memset(t, 0, sizeof(rtel::Slot) * (size_t)want);
+      t[0] = remoteTelemetrySlot0;
+      for (int i = 1; i < want; i++) t[i].buf = q + (size_t)(i - 1) * rtel::REC_MAX_BYTES;
+      remoteTelemetrySlots = t;
+      remoteTelemetrySlotCount = want;
+    }
+    if (remoteTelemetrySlotCount < REMOTE_TELEMETRY_SLOTS)
+      DebugTf(PSTR("telemetry: WARNING send queue %d of %d slots (planned %d, PSRAM largest block %u): a burst or an "
+                   "upload pause loses records sooner\r\n"), remoteTelemetrySlotCount, REMOTE_TELEMETRY_SLOTS,
+              remoteTelemetrySlotsPlanned, (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM));
     remoteTelemetry.begin(remoteTelemetryNowUs() / 1000);
     remoteTelemetryIdentity();
   }
@@ -1326,6 +1360,9 @@ void remoteTelemetryHealthRead(RemoteTelemetryHealth &h) {   // TASK-2901 poc.21
   h.failHeap = remoteTelemetryFailHeap;
   h.failBlock = remoteTelemetryFailBlock;
   h.evicted = remoteTelemetryEvictedRecords;
+  h.dropped = remoteTelemetryDroppedRecords;
+  h.slotsPlanned = (uint16_t)remoteTelemetrySlotsPlanned;
+  h.slots = (uint16_t)remoteTelemetrySlotCount;
   h.optin = remoteTelemetryOptIn();                         // TASK-2937: 0 off, 1 on, 2 never asked
   h.psram = platformHasPsram();
 }
@@ -1544,6 +1581,16 @@ static void remoteTelemetryApplyOptIn(bool on) {
 }
 
 void remoteTelemetryLoop() {
+  static uint32_t ssidAt = 0;
+  if (remoteTelemetryLock && (!ssidAt || millis() - ssidAt >= 10000u)) {   // TASK-2937: the SSID to mask
+    ssidAt = millis() | 1u;
+    char s[sizeof(remoteTelemetrySsid)] = "";
+    if (isNetworkUp()) strlcpy(s, WiFi.SSID().c_str(), sizeof(s));
+    if (s[0] && strcmp(s, remoteTelemetrySsid) && platformMutexLock(remoteTelemetryLock, 50)) {
+      strlcpy(remoteTelemetrySsid, s, sizeof(remoteTelemetrySsid));
+      platformMutexUnlock(remoteTelemetryLock);
+    }
+  }
   const int8_t want = remoteTelemetryOptInPending;
   if (want >= 0) { remoteTelemetryOptInPending = -1; remoteTelemetryApplyOptIn(want == 1); }
   if (remoteTelemetrySnapshotPending && remoteTelemetryActive) {
@@ -1594,8 +1641,11 @@ static void remoteTelemetryTask(void *) {
         } else {
           q->busy = false;                        // stored, or a resend of a stored seq
         }
-      } else if (remoteTelemetryLocalOn || remoteTelemetrySvc == SVC_OFF) {
-        q->busy = false;                          // local only, or no upload at all
+      } else if (remoteTelemetrySvc == SVC_OFF) {
+        q->busy = false;                          // no upload at all: stored locally (or not recorded) and done
+        // TASK-2937: with the upload on, a record stays queued until it is sent, also when it is stored locally
+        // (it was released here before, so the upload missed every record of a burst or an upload pause). A full
+        // queue gives up its oldest record and counts it (evicted), never silently.
       }
       // Off the wire again: while the upload backs off, the oldest record is the first to make room.
       if (platformMutexLock(remoteTelemetryLock, 200)) {

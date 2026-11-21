@@ -16,6 +16,9 @@
 //   B1-B3   bodies: a JSON secret and form secrets are blanked, a plain command is kept
 //   A1-A6   addresses (TASK-2937, Robert 2026-11-21: no IP addresses in the stream): IPv4 and MAC/BSSID are masked
 //           in debug text and in setting values; versions, times and a 5-part number stay as they are
+//   W1-W3   known values (TASK-2937: no SSID): the SSID and the AP default password are masked, a value shorter
+//           than 3 characters is left alone
+//   L1-L2   location survives (TASK-2937, Robert C): a lat/lon setting keeps 0.1 degree, "52.1,5.1" text is kept
 //=======================================================================
 
 #include <cstdio>
@@ -85,6 +88,21 @@ int main() {
   char a6[] = "ble aa-bb-cc-dd-ee-ff";
   diagScrubAddrs(a6, std::strlen(a6), true);
   caseResult("A6", std::strcmp(a6, "ble *****************") == 0, a6);
+
+  char w1[] = "   SSID HomeNet-5G   RSSI -61 dBm (78% good)   IP 10.0.0.2";
+  diagScrubWord(w1, std::strlen(w1), "HomeNet-5G", true);
+  caseResult("W1", std::strcmp(w1, "   SSID **********   RSSI -61 dBm (78% good)   IP 10.0.0.2") == 0, w1);
+  char w2[] = "on air on";
+  const size_t f2 = diagScrubWord(w2, std::strlen(w2), "on", true);
+  caseResult("W2", f2 == 0 && std::strcmp(w2, "on air on") == 0, w2);
+  char w3[] = "WiFi AP: fallback started pass=otgw1234";
+  diagScrubWord(w3, std::strlen(w3), "otgw1234", true);
+  caseResult("W3", std::strcmp(w3, "WiFi AP: fallback started pass=********") == 0, w3);
+  diagRedactSetting("SATweatherlon", "5.1234", o, sizeof o);
+  caseResult("L1", std::strcmp(o, "5.1") == 0, o);
+  char l2[] = "weather at 52.1,5.1 ok";
+  const size_t fl2 = diagScrubAddrs(l2, std::strlen(l2), true);
+  caseResult("L2", fl2 == 0 && std::strcmp(l2, "weather at 52.1,5.1 ok") == 0, l2);
 
   std::printf("%s (%d failure(s))\n", g_fail ? "FAIL" : "PASS", g_fail);
   return g_fail ? 1 : 0;

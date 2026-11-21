@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : localRecording.h
-**  Version  : v2.0.0-beta.418
+**  Version  : v2.0.0-beta.419
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -147,6 +147,25 @@ static inline size_t diagScrubAddrs(char* buf, size_t len, bool mask) {
       found++;
       if (mask) memset(buf + i, '*', end - i);
       i = end;
+    } else {
+      i++;
+    }
+  }
+  return found;
+}
+
+// TASK-2937 (AC: no WiFi SSID in the stream): overwrite every exact occurrence of a known value (the SSID the unit
+// is joined to, the fallback AP's default password) with '*' of the same length. A value shorter than 3 characters
+// is left alone: masking it would wipe ordinary words. Returns how many were found.
+static inline size_t diagScrubWord(char* buf, size_t len, const char* word, bool mask) {
+  const size_t wl = word ? strlen(word) : 0;
+  if (wl < 3 || len < wl) return 0;
+  size_t found = 0;
+  for (size_t i = 0; i + wl <= len;) {
+    if (memcmp(buf + i, word, wl) == 0) {
+      found++;
+      if (mask) memset(buf + i, '*', wl);
+      i += wl;
     } else {
       i++;
     }

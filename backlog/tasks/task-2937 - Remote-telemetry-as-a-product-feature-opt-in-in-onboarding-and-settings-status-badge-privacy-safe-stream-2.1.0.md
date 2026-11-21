@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-20T00:33:00Z'
-updated_date: '2026-11-21T11:23:00Z'
+updated_date: '2026-11-21T12:08:00Z'
 labels:
   - telemetry
   - privacy
@@ -59,4 +59,6 @@ POINT OF CONCERN (coordinator 2026-11-21, for Robert): the esp32-combo app parti
 2026-11-21 Robert 'Akkoord' (in the otgw-poc-dev session): AC 'no personal data (weather location, hostname, IP, SSID redacted)' replaced to match his decision C. The old AC #5 is removed; the new wording is now the LAST AC (#9). Renumbering: old #6 retention -> #5, old #7 off/PSRAM -> #6, old #8 ADRs -> #7, old #9 evidence/screenshots -> #8, new privacy AC -> #9.
 
 2026-11-21 AC #9 check on a real download (bench .63 beta.408+810fac8, step4/step5 decoded): NO WiFi SSID; but IP addresses (settings ETHipaddress/ETHgateway/ETHsubnet/ETHdns, debug 'MQTT server is [IP], IP[IP]', 'WiFi: gateway IP answers ping') and the AP BSSID ('WiFi: joined AP xx:xx:xx:xx:xx:xx') were in the stream -> AC #9 failed. Fix (lane-5e-trim): localRecording.h diagScrubAddrs() masks dotted IPv4 and MAC/BSSID with '*' (same length), called at the end of diagRedactBody (so setting values, MQTT in, REST bodies) and in the recorder for raw debug lines, for MQTT publishes, and a printf whose output holds an address takes the masked raw path instead of the token path. Evidence: test/host/test_local_recording_redaction.py 25/25 with mutants (no-addr-scrub fails exactly A1,A2,A4,A6; no-addr-in-body fails A4); tests/test_remote_telemetry_no_addresses.py old FAILED (3F+1E), new OK; affected groups 22 passed 0 failed. Needs: build + a download from .63 checked for IPs/MAC again.
+
+2026-11-21 13:xx bench c70c678 (09, OTGW-field-data/bench-63/2026-11-21_privacy-c70c678): IPv4 0, MAC 0, ETH* masked = PASS; but (a) SSID in plain text in the status banner, (b) only 33 of 214 snapshot settings (hostname, lat/lon missing). Root cause (b): the surviving fields are exactly the last 33 (and the last 98 in the 810fac8 step4 download) keys of settings.ini, so whole records were lost; .63 psram_size 2,097,152, the 1.5 MB ring is allocated first, the 127-slot queue (526,288 B) did not fit and silently stayed at 1 slot; a 214-entry snapshot fills ~5 records in < 1 s. Also found by reading the task loop: with local recording on, a record was released before upload when the 2 s gap had not passed or the service was in probe/backoff. Fix (lane-5e-trim): queue sized to the PSRAM largest block minus 64 KB (max 127, min 8 else 1), WARNING log + health queue_slots_planned/queue_slots/dropped; record kept until uploaded while the upload is on (full queue evicts oldest, counted: tests/test_remote_telemetry_queue_evict.py); SSID (cached every 10 s) and the AP default password masked by known value on debug lines, printf token fallback and MQTT publishes (localRecording.h diagScrubWord). Evidence: host test 30/30 with mutants (no-word-scrub fails W1,W3; no-location now also L1), test_remote_telemetry_no_addresses old 6 failures / new OK, groups 35 passed 0 failed, evaluate --quick 103 checks 0 FAIL. Needs build + 09 check.
 <!-- SECTION:NOTES:END -->

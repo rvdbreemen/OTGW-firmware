@@ -33,23 +33,57 @@ class NoAddresses(unittest.TestCase):
 
     def test_a_raw_debug_line_masked(self):
         f = body(self.dev, "static void remoteTelemetryTeeFlushLocked() {")
-        i = f.index("diagScrubAddrs(recTee, recTeeLen, true);")
+        i = f.index("remoteTelemetryScrub(recTee, recTeeLen, true);")
         self.assertLess(i, f.index("dbgLineRaw("), "masked before it is stored")
         self.assertLess(i, f.index("dbgRaw("))
 
     def test_b_printf_with_address_takes_the_raw_path(self):
         f = body(self.dev, "void remoteTelemetryPrintf(const char *fmt, va_list ap, const char *printed, size_t printedLen, bool truncated) {")
-        self.assertIn("const bool hasAddr = diagScrubAddrs((char *)printed, printedLen, false) > 0;", f)
+        self.assertIn("const bool hasAddr = remoteTelemetryScrub((char *)printed, printedLen, false) > 0;", f)
         self.assertRegex(f, r"if \(!hasAddr && recBolPending && remoteTelemetryInFlash\(fmt\)")
         self.assertIn("remoteTelemetryTeeFlushLocked();", f)
 
     def test_c_mqtt_publish_masked(self):
         f = body(self.dev, "void remoteTelemetryEvMqttPub(const char *topic, const char *value) {")
-        self.assertIn("diagScrubAddrs(tmp, k, true);", f)
+        self.assertIn("remoteTelemetryScrub(tmp, k, true);", f)
         self.assertIn("e.text(tmp, k);", f)
         self.assertNotIn("e.textz(value);", f)
         for start in ("void remoteTelemetryEvMqttIn(", "void remoteTelemetryEvRestIn("):
             self.assertIn("diagRedactBody(tmp, k);", body(self.dev, start), start)
+
+    def test_e_ssid_and_ap_password_masked_on_every_path(self):
+        # Bench c70c678 (09, 2026-11-21): the status banner put the SSID into the stream in plain text.
+        s = body(self.dev, "static size_t remoteTelemetryScrub(char *buf, size_t len, bool mask) {")
+        for need in ("diagScrubAddrs(buf, len, mask)", "diagScrubWord(buf, len, remoteTelemetrySsid, mask)",
+                     "diagScrubWord(buf, len, REMOTE_TELEMETRY_AP_PASS, mask)"):
+            self.assertIn(need, s)
+        self.assertIn("remoteTelemetryScrub(recTee, recTeeLen, true);", self.dev)
+        self.assertIn("const bool hasAddr = remoteTelemetryScrub((char *)printed, printedLen, false) > 0;", self.dev)
+        self.assertIn("remoteTelemetryScrub(tmp, k, true);", body(self.dev, "void remoteTelemetryEvMqttPub("))
+        loop = body(self.dev, "void remoteTelemetryLoop() {")
+        self.assertIn("strlcpy(s, WiFi.SSID().c_str(), sizeof(s));", loop)
+        self.assertIn("strlcpy(remoteTelemetrySsid, s, sizeof(remoteTelemetrySsid));", loop)
+        net = (FW / "networkStuff.ino").read_text(encoding="utf-8")
+        ap = re.search(r'WiFi\.softAP\(apSSID, "([^"]+)"\)', net).group(1)
+        self.assertIn('REMOTE_TELEMETRY_AP_PASS[] = "%s";' % ap, self.dev, "the masked AP password matches softAP()")
+
+    def test_f_queue_sized_to_free_psram_and_reported(self):
+        # Bench c70c678: 2 MB PSRAM, the 1.5 MB ring first, the 526 KB queue did not fit -> one slot, silently.
+        init = body(self.dev, "static bool remoteTelemetryInitCore() {")
+        self.assertIn("heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM)", init)
+        self.assertIn("remoteTelemetrySlotsPlanned = want;", init)
+        self.assertIn("platformPsramAllocOnce((size_t)(want - 1) * rtel::REC_MAX_BYTES)", init)
+        self.assertIn("telemetry: WARNING send queue %d of %d slots", init)
+        self.assertNotIn("(REMOTE_TELEMETRY_SLOTS - 1) * rtel::REC_MAX_BYTES", init)
+        rest = (FW / "restAPI.ino").read_text(encoding="utf-8")
+        for f in ('F("queue_slots_planned")', 'F("queue_slots")', 'F("dropped")'):
+            self.assertIn(f, rest)
+
+    def test_g_record_kept_until_uploaded_while_upload_on(self):
+        # Code read 2026-11-21: with local recording on, a record was released before it was uploaded.
+        t = body(self.dev, "static void remoteTelemetryTask(void *) {")
+        self.assertIn("} else if (remoteTelemetrySvc == SVC_OFF) {", t)
+        self.assertNotIn("remoteTelemetryLocalOn || remoteTelemetrySvc == SVC_OFF", t)
 
     def test_d_settings_and_bodies_masked(self):
         b = body(self.h, "static inline void diagRedactBody(char* buf, size_t len) {")
