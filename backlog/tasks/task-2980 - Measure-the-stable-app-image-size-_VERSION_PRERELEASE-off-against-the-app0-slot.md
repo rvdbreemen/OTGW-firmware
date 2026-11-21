@@ -9,7 +9,7 @@ assignee:
   - '@otgw-poc-dev'
   - '@otgw-dev'
 created_date: '2026-11-20T17:04:00Z'
-updated_date: '2026-11-21T10:51:00Z'
+updated_date: '2026-11-21T12:16:00Z'
 labels:
   - build
   - flash-size
@@ -46,4 +46,12 @@ POINT OF CONCERN (coordinator 2026-11-21, for Robert): the esp32-combo app parti
 2026-11-21 trim TLS bench .63 (otgw-bench-tester, beta.413+c106c63, OTGW-field-data/bench-63/2026-11-21_trim-c106c63): upload via the DER bundle HTTP 200, 47 uploads in 10 min, failed 0; NEGATIVE host www.digicert.com (chain DigiCert Global Root G2) refused, no upload, but the log said only 'connect failed', which cannot tell a certificate rejection from TCP. Fix (lane-5e-trim): the connect failure line now carries the esp-tls/mbedTLS code and the certificate verify flags, read with esp_tls_get_error_handle + esp_tls_get_and_clear_last_error before the destroy, and names MBEDTLS_X509_BADCERT_NOT_TRUSTED (0x08). tests/test_remote_telemetry_roots_der.py test_e: old code FAILED, change OK; remote telemetry tests 16 passed. Needs a rebuild + a short negative re-bench to show flags 0x8. Heap: max free block 18,420 B on c106c63 vs 24,564 B on 810fac8, already before opt-in ON (so not TLS); attribution to the 45 newer dev commits vs this lane is open (needs a dev-image baseline).
 
 2026-11-21 re-bench .63 beta.416+4bc2262 (otgw-bench-tester, OTGW-field-data/bench-63/2026-11-21_trim-4bc2262): idle max block 23,540 B with opt-in OFF (c106c63: 18,420; dev d61678e/810fac8: 24,564; ea0f5ea: 26,612), so removing the 408 B static chain recovered ~5 KB of max block: hypothesis H1 (the static chain shrank the max block) CONFIRMED for most of the gap; ~1-3 KB below dev remains, transient dips to 14,836 B, open. Opt-in ON: HTTP 200, failed 0. NEGATIVE (www.digicert.com): refused with mbedTLS 0x2700 = MBEDTLS_ERR_X509_CERT_VERIFY_FAILED, i.e. the certificate verification rejected the server (proof that verification is on); the log printed it as -0xffffd900 (esp-tls hands the code over positive) and 'cert flags 0x0' (esp-tls reports no flags on the crt_bundle_attach path). Fix: absolute code in the log, and a verify callback (mbedtls_ssl_conf_verify) that collects the flags without touching the verdict. test_e: old FAILED, new OK; telemetry tests 16/0.
+
+2026-11-21 trim plan, measured on f1f9bf5 (beta.419, app 2,263,104 B, 98.7 %; the 98 % gate is 2,247,884 B, so 15,220 B must go). Method: xtensa-esp32s3-elf-nm -S --size-sort on .pio/build/esp32-combo/firmware.elf (14,805 text/data symbols). Totals: remote telemetry own code (remoteTelemetry*, rtel::, RecRing) 28,561 B; mbedTLS 80,420 B (precompiled Arduino lib, no custom_sdkconfig in platformio.ini today).
+
+Candidates A (code only, no build change): A1 update.html (UpdateServerIndex 16,132 B gzipped): its 43,571 B JS is not minified; rjsmin gives gzip 13,447 -> 10,949 B = -2.5 KB measured (+ CSS ~0.3 KB estimate). A2 FAVICON_ICO 3,627 B: a smaller icon (one 32x32 PNG in the .ico) is an estimate of -2.5 KB, not measured. A3 telemetry PoC leftovers (rtel::parseRemote 883 B, mode/flags policy paths, the slot-0 single-slot paths): estimate -2 to -4 KB, to be measured per removal. Sum A: ~7 to 9 KB, so A alone does NOT reach 15.2 KB.
+
+Candidates B (mbedTLS config, needs custom_sdkconfig = hybrid compile of the IDF libs, a build-tooling change and an ADR): linked code of features the client never uses, measured symbol sums: TLS server handshake/parse 5,958 B; Camellia 2,556 B; ARIA 1,687 B; CCM 1,326 B; PKCS5/PKCS12 2,295 B; sum 13,822 B. Real saving after a rebuild is an estimate (some code stays referenced). Risk: the hybrid compile path (pioarduino) copies the libs only after a successful link and was unreliable on the tlsdyn PoC (memory: tlsdyn libs survive a stop); a different libmbedtls in every build. Not measured: HTTPClient total 23.9 KB is pre-existing (weather, webhook), not telemetry.
+
+Assessment: 15 KB by Monday is realistic only with B (or A + part of B). Recommendation: A1 now-ish (cheap, measured), and put B to Robert as a decision: B = adopt custom_sdkconfig for esp32-combo (ADR, longer first build, ~14 KB) versus keeping the temporary 99.5 % limit past 29 Nov. Nothing implemented yet (coordinator: plan first, soak image first).
 <!-- SECTION:NOTES:END -->
