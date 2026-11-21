@@ -260,7 +260,10 @@ static int remoteTelemetrySlotCount = 1;
 // REMOTE_TELEMETRY_SLOTS). Bench .63 (2 MB PSRAM, beta.418): the 1.5 MB local ring came first, the 526 KB queue did
 // not fit and the queue silently stayed at one slot, so every burst (the 214-entry settings snapshot) lost all but
 // the newest record. Planned and actual slots are in the health JSON and in a log line.
-static const uint32_t REMOTE_TELEMETRY_PSRAM_SPARE = 64u * 1024u;
+// The spare: bench f1f9bf5 with 64 KB spare (69 slots) left ~68 KB, one TLS connection took ~65 KB of it
+// (conn_psram 3396 B) and the rest spilled into internal RAM (min free 2664 B, below ADR-030's 3072). 160 KB keeps
+// the connection and ~95 KB for everything else in PSRAM (~45 slots on .63).
+static const uint32_t REMOTE_TELEMETRY_PSRAM_SPARE = 160u * 1024u;
 static const int REMOTE_TELEMETRY_MIN_SLOTS = 8;
 static int remoteTelemetrySlotsPlanned = 1;
 // TASK-2901: the seq of the record the upload is sending (0 = none). Set and cleared under remoteTelemetryLock, so a

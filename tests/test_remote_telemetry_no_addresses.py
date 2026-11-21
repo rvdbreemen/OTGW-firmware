@@ -75,6 +75,11 @@ class NoAddresses(unittest.TestCase):
         self.assertIn("platformPsramAllocOnce((size_t)(want - 1) * rtel::REC_MAX_BYTES)", init)
         self.assertIn("telemetry: WARNING send queue %d of %d slots", init)
         self.assertNotIn("(REMOTE_TELEMETRY_SLOTS - 1) * rtel::REC_MAX_BYTES", init)
+        # Bench f1f9bf5: a 64 KB spare left too little for one TLS connection (~65 KB PSRAM) and internal RAM fell to
+        # 2664 B free. The spare must hold the connection plus the other PSRAM users.
+        m = re.search(r"REMOTE_TELEMETRY_PSRAM_SPARE = (\d+)u \* 1024u;", self.dev)
+        self.assertIsNotNone(m)
+        self.assertGreaterEqual(int(m.group(1)), 160, "spare in KB")
         rest = (FW / "restAPI.ino").read_text(encoding="utf-8")
         for f in ('F("queue_slots_planned")', 'F("queue_slots")', 'F("dropped")'):
             self.assertIn(f, rest)
