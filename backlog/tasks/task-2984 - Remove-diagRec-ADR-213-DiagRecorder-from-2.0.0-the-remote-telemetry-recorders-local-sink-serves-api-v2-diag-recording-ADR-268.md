@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@otgw-poc-dev'
 created_date: '2026-11-20T17:23:00Z'
-updated_date: '2026-11-21T00:46:00Z'
+updated_date: '2026-11-21T02:42:00Z'
 labels:
   - telemetry
   - diagnostics
@@ -41,4 +41,6 @@ Robert 2026-11-20: 'Laten we diagRec verwijderen, als we nu toch Remote Telemetr
 Capture points, each removed diagRec call has a remote telemetry twin within 8 lines (no capture coverage lost): | MQTTstuff.ino MQTT in | remoteTelemetryEvMqttIn | MQTTstuff.ino value publish | remoteTelemetryEvMqttPub | MQTTstuff.ino publish (topicBuf) | remoteTelemetryEvMqttPub | OTDirect.ino OTD command | remoteTelemetryEvOtdCmd | OTGW-Core.ino PIC command | remoteTelemetryEvPicCmd | OTGW-Core.ino OT frame | remoteTelemetryOtFrame | OTGW-Core.ino response line | remoteTelemetryEvResponse | SATble.ino BLE | remoteTelemetryEvBle | SATweather.ino weather | remoteTelemetryEvWeather | networkStuff.ino time sync | remoteTelemetryEvTimeSync | restAPI.ino REST in | remoteTelemetryEvRestIn | settingStuff.ino setting | remoteTelemetryEvSetting |
 
 Evidence 2026-11-21: AC2 fresh reviewer on the SAT* diff only (SATble.ino, SATweather.ino): 'SAT behaviour: unchanged' (removed calls had pure arguments diagX100, recBle/recWeather wrote only the diag ring; no reorder, #if pairs intact); SAT harness tests after the change: test_sat_loop_integration 'Ran 21 tests OK' (before: errors=9, C1083 diagRecorderStuff.h), test_sat_pwm_first_start 'Ran 14 OK', test_sat_thermal_learning_gate 'Ran 2 OK'. AC4 tests/test_diag_decode_formats.py: old diag_decode.py 'FAILED (failures=1, errors=1)', fix 'Ran 3 OK' (OTGWMIX1 -> decode_all.py --file, without --image exit 3 + hint, unknown file exit 2 no traceback); tests/test_capture_device_data.py: old otgw_capture.py 'FAILED (failures=2)', fix 'Ran 23 OK' (OTGWMIX1 text seq, ?since=newest+1, 404 = skipped). tests/test_local_recording_one_recorder.py: HEAD 'FAILED (failures=2, errors=1)', fix 'Ran 4 OK'. test/host/test_local_recording_redaction.py (real localRecording.h, 19 cases, 3 mutants each red on exactly their cases): RESULT: PASS. evaluate --quick: 102 checks, 0 failed. Open: AC1 nm check (needs the build), AC3/AC6 bench, AC5 full suite (heavy slot). Gaps named by the test adapter: route wiring only source-gated, end-to-end redaction into the ring and the OTGWMIX1 download body not host-tested here (tests/test_remote_telemetry_local_file.py skips without g++) -> bench.
+
+2026-11-21 03:20-03:39 full suite (heavy slot, coordinator) on 6a9014cba: files 374, passed 371, failed 1, timeout 0, skipped 2 (1100.6 s, -j 4). The one failure: tests/test_capture_tool.py j2 pinned the old 404 wording 'Diag recording (stop): status HTTP 404'; the tool now says 'not on this firmware (404), skipped' on purpose (ADR-268). Assertion updated; tests/test_capture_tool.py alone: Ran 63 tests OK (skipped=2).
 <!-- SECTION:NOTES:END -->
