@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-20T00:33:00Z'
-updated_date: '2026-11-20T00:51:00Z'
+updated_date: '2026-11-21T00:48:00Z'
 labels:
   - telemetry
   - privacy
@@ -41,4 +41,6 @@ Robert 2026-11-20: build remote telemetry into the firmware for real, after the 
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-11-20 Robert's decisions: (1) B = the stream stays as it is and the onboarding text becomes honest about it (pseudonymous device id, heating and indoor data, settings incl. weather location and hostname; no passwords or tokens), instead of cleaning the stream; AC #5 changes accordingly. (2) The opt-in choice lives in NVS (survives reboot, settings reset and a filesystem flash; only a full flash erase clears it, then the question is asked again). (3) 'Accepteer ADR-218 en ADR-053': ADR-218 prepared for acceptance (open question answered, PoC evidence added); ADR-053 is already Accepted, so the PSRAM rule became ADR-263 (Proposed, partly supersedes ADR-053) for Robert to accept. Commit d6cdbe3e2 on lane-5e-adr (dev). Fact for the text: TLS ends at Cloudflare's edge (certificate CN=vandenbreemen.net from Google Trust Services WE1, checked 2026-11-20), Cloudflare sees the plaintext before the tunnel carries it to the NAS; the text must say 'via Cloudflare'.
+
+2026-11-21 OFF log line: an off by the user logged 'capture paused (upload off); the send queue is kept' and then 'off by the user; queue dropped' (bench .63, 2026-11-20). remoteTelemetryUpdateActive() now adds '; the send queue is kept' only while the service is not SVC_OFF. tests/test_remote_telemetry_optin.py test_off_log_does_not_claim_the_queue_is_kept: old code FAILED (failures=1), fix OK.
 <!-- SECTION:NOTES:END -->

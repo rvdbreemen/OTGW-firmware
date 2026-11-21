@@ -1177,8 +1177,10 @@ static void remoteTelemetryUpdateActive() {
       remoteTelemetryCloseLocked(remoteTelemetryNowUs() / 1000);
       platformMutexUnlock(remoteTelemetryLock);
     }
-    DebugTf(PSTR("telemetry: capture paused (%s); the send queue is kept\r\n"),
-            remoteTelemetryPauseWhy ? remoteTelemetryPauseWhy : why[remoteTelemetrySvc < 5 ? remoteTelemetrySvc : 4]);
+    // TASK-2937: only a pause keeps the send queue; an off by the user dropped it (remoteTelemetryStop() says so next).
+    DebugTf(PSTR("telemetry: capture paused (%s)%s\r\n"),
+            remoteTelemetryPauseWhy ? remoteTelemetryPauseWhy : why[remoteTelemetrySvc < 5 ? remoteTelemetrySvc : 4],
+            remoteTelemetrySvc == SVC_OFF ? "" : "; the send queue is kept");
     remoteTelemetryPauseWhy = nullptr;
     remoteTelemetryActive = false;
   }

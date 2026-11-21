@@ -57,6 +57,17 @@ class OptIn(unittest.TestCase):
         apply_ = body(DEV, "static void remoteTelemetryApplyOptIn(bool on) {")
         self.assertIn('prefs.putUChar("optin", on ? 1 : 0)', apply_)
 
+    def test_off_log_does_not_claim_the_queue_is_kept(self):
+        # TASK-2937 bench 2026-11-20: an off logged "capture paused (upload off); the send queue is kept" and then
+        # "off by the user; queue dropped". The pause line says "kept" only while the service is not off.
+        upd = body(DEV, "static void remoteTelemetryUpdateActive() {")
+        self.assertNotIn('PSTR("telemetry: capture paused (%s); the send queue is kept', upd)
+        self.assertIn('remoteTelemetrySvc == SVC_OFF ? "" : "; the send queue is kept"', upd)
+        stop = body(DEV, "static void remoteTelemetryStop() {")
+        self.assertLess(stop.index("remoteTelemetrySvc = SVC_OFF;"), stop.index("remoteTelemetryUpdateActive();"),
+                        "the service is off before the pause line is written")
+        self.assertIn("queue dropped, nothing is sent", stop)
+
     def test_rest_settings_path(self):
         rest = text(SRC / "restAPI.ino")
         for k in ("remotetelemetry", "remotetelemetryasked", "remotetelemetrypsram"):
