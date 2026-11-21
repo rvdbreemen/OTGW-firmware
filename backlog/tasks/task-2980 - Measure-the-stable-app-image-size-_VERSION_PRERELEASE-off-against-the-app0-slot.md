@@ -9,7 +9,7 @@ assignee:
   - '@otgw-poc-dev'
   - '@otgw-dev'
 created_date: '2026-11-20T17:04:00Z'
-updated_date: '2026-11-21T16:05:00Z'
+updated_date: '2026-11-21T17:58:00Z'
 labels:
   - build
   - flash-size
@@ -58,4 +58,6 @@ Assessment: 15 KB by Monday is realistic only with B (or A + part of B). Recomme
 2026-11-21 A1 implemented on lane-5e-trim: scripts/webui_pages.py minify_inline() runs rjsmin/rcssmin (already pinned in requirements-build.txt, TASK-1224) over the inline <script>/<style> bodies of the PROGMEM update pages before gzip, outside HTML comments (the first version also matched '<script>' mentioned in a comment; caught by the new test). Measured: UpdateServerIndex 16,132 -> 13,543 B, UpdateServerSuccess 1,332 -> 1,160 B: -2,761 B flash. tests/test_webui_pages.py TestUpdatePagesMinified: every minified script of the real pages passes node --check, pages shrink, external script tags untouched; errors on the old code (no minify_inline). Real-device check needed: OTA upload through the minified update page (bench).
 
 2026-11-21: deferred to 2026-11-25 (token budget, Robert via coordinator). Commits stay as they are, no builds, no new work until then. The .63 25 h soak of 464a188 runs unattended; 09 reads only the end result.
+
+2026-11-21 Robert (interactive): flash trim via option B = mbedTLS trim through custom_sdkconfig (TLS server, Camellia, ARIA, CCM, PKCS5/12; ~13.8 KB measured code), after the soak, as its own change with an ADR; not an extension of the 99.5 % limit. Resume 2026-11-25.
 <!-- SECTION:NOTES:END -->

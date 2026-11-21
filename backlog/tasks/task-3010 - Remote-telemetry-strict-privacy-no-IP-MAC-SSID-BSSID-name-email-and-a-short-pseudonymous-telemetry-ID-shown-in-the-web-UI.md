@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-11-21T15:28:00Z'
-updated_date: '2026-11-21T17:49:00Z'
+updated_date: '2026-11-21T17:58:00Z'
 labels:
   - remote-telemetry
 dependencies:
@@ -40,4 +40,6 @@ Robert 2026-11-21 (chat, replaces the hostname part of his decision C): 'Ik wil 
 2026-11-21: deferred to 2026-11-25 (token budget, Robert via coordinator). Commits stay as they are, no builds, no new work until then. The .63 25 h soak of 464a188 runs unattended; 09 reads only the end result.
 
 2026-11-21 Robert (interactive, in this lane): telemetry ID = option B: ID = base32(SHA-256(MAC || 16-byte random secret from esp_random, stored once in NVS))[:10]; not reversible to the MAC even with the source; stable over reboot, OTA and filesystem flash; a full flash erase / factory reset gives a new ID (as with the opt-in). Timing: continue on 2026-11-25 as decided (token budget): build the ID then, one build, 09 tests on .61, then push via the coordinator.
+
+2026-11-21 Robert (interactive): location stays rounded to 0.1 degree (~11 x 7 km in NL); settings stay strict (only numbers and booleans, no allowlist of text values; add a tested exception per case if diagnosis needs one).
 <!-- SECTION:NOTES:END -->
