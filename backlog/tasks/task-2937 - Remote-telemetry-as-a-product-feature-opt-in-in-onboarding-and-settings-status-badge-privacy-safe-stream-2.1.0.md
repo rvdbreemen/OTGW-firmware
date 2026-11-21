@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-20T00:33:00Z'
-updated_date: '2026-11-21T08:03:00Z'
+updated_date: '2026-11-21T08:06:00Z'
 labels:
   - telemetry
   - privacy
@@ -51,4 +51,6 @@ KNOWN LIMIT (2026-11-21): the Greek onboarding label rtel.yes 'Ναι, θα βο
 2026-11-21 Robert's decision (DM 1573608896529047634, via the coordinator): Yes and No look THE SAME in the telemetry step; this REPLACES the 'Yes highlighted' version of 0b59ae8c6. Built: telCard() copies choiceCard() of the appliance step (same card, same radio mark on the chosen one, nothing faded), order No then Yes in the wizard and in the header question, the header question's Yes no longer class primary. UX follow-ups (otgw-ux-designer, impeccable) done in the same commit: role=radiogroup/radio/aria-checked, the check mark is decoration (aria-hidden), focus returns to the chosen option after render(), Finish disabled with aria-describedby to a visible hint (new key rtel.choose_hint, en/nl/de/el), commit() reports a failed POST (every key still posted in order) and the Done screen shows the telemetry choice and 'Save failed', the header question shows a failed save (bleToast) instead of swallowing it.
 
 Evidence: tests/webui/remote-telemetry-optin.test.mjs against 0b59ae8c6's v2.js (OTGW_V2_JS): 5 failures (equal style + order in wizard and header question, mirrored chosen style, failed save in wizard and header question); on the change 13/13 pass. i18n-followups, i18n-lang, i18n-no-hardcoded, v2-nested-helper-scope, v2-undefined-names: 0 fail; tests/test_webui_pages.py OK. OPEN (to Robert, approved copy): rtel.what says 'recognisable by a device ID, not by your name' but the stream carries the gateway name (settings.sHostname, free text, RemoteTelemetryDevice.h:923) and the weather location rounded to 0.1 degree (~11 km, diagRedactSetting); wording proposal pending. Known limit: the Greek strings rtel.yes and rtel.choose_hint are not native-reviewed. #04222c-on-accent inline colours: otgw-webui fixes them on dev, this lane rebases onto that.
+
+DECIDED (Robert C, 2026-11-21, DM 1573610205730836605): the privacy text rtel.what is deliberately unchanged, and the stream stays as it is. Known fact for later reviewers: the stream carries the gateway name (settings.sHostname as the 'label' of the device register, RemoteTelemetryDevice.h:923, as the hostname setting, in the retained MQTT topic otgw-firmware/hostname and in debug lines) and the weather location rounded to 0.1 degree (diagRedactSetting). Options A (honest text) and B (scrub the name) were offered and not chosen; do not raise this again without a new decision.
 <!-- SECTION:NOTES:END -->
