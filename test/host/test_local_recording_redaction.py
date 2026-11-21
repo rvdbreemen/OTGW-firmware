@@ -23,13 +23,14 @@ from test_ot_reserved_range import GEN, HERE, REPO, find_vcvars
 
 HEADER = REPO / "src" / "OTGW-firmware" / "localRecording.h"
 MUTANTS = [
-    ("no-pass-word", '{ "pass", "key", "token"', '{ "key", "token"', ["S1", "S2", "B1", "B2"]),
-    ("no-body-in-value", "  diagRedactBody(out, n);", "  (void)n;", ["P1", "P2", "A4"]),
+    ("no-pass-word", '{ "pass", "key", "token"', '{ "key", "token"', ["B1", "B2"]),   # TASK-3010: S1/S2 are text, so set/empty anyway
+    ("no-strict-values", "  if (!diagIsPlainValue(value)) {", "  if (false) {", ["S14", "S17", "P1", "P2", "A4"]),
     ("no-location", "if (diagNameIsLocation(field, fl) && value) {", "if (false && value) {",
-     ["S8", "S9", "S10", "S11", "S12", "L1"]),
-    ("no-addr-scrub", "      if (mask) memset(buf + i, '*', end - i);", "      (void)mask;", ["A1", "A2", "A4", "A6"]),
-    ("no-addr-in-body", "  diagScrubAddrs(buf, len, true);   // TASK-2937", "  (void)0;   // TASK-2937", ["A4"]),
+     ["S8", "S9", "S10", "S11", "L1"]),   # TASK-3010: S12 (text) is "set" by the strict rule too
+    ("no-addr-scrub", "      if (mask) memset(buf + i, '*', end - i);", "      (void)mask;", ["A1", "A2", "A6", "B4"]),
+    ("no-addr-in-body", "  diagScrubAddrs(buf, len, true);   // TASK-2937", "  (void)0;   // TASK-2937", ["B4"]),
     ("no-word-scrub", "      if (mask) memset(buf + i, '*', wl);", "      (void)mask;", ["W1", "W3"]),
+    ("no-email-scrub", "    if (mask) memset(buf + s, '*', e - s);", "    (void)mask;", ["B4", "E1"]),
 ]
 
 
@@ -59,7 +60,7 @@ def build_and_run(label, inc_dir, out_dir):
 def main():
     base = GEN / "local_recording_redaction"
     rc, cases = build_and_run("REAL header (working tree)", HEADER.parent, base / "real")
-    checks = [("REAL passes every case (30)", rc == 0 and len(cases) == 30 and all(v == "pass" for v in cases.values()))]
+    checks = [("REAL passes every case (36)", rc == 0 and len(cases) == 36 and all(v == "pass" for v in cases.values()))]
     text = HEADER.read_text(encoding="utf-8")
     for name, old, new, red in MUTANTS:
         if text.count(old) != 1:
@@ -71,7 +72,7 @@ def main():
         mrc, mcases = build_and_run(f"MUTANT {name}", inc, base / ("mutant_" + name))
         failed = sorted(k for k, v in mcases.items() if v == "FAIL")
         checks.append((f"MUTANT {name} fails exactly {','.join(red)} (failed: {','.join(failed) or 'none'})",
-                       mrc == 1 and failed == sorted(red) and len(mcases) == 30))
+                       mrc == 1 and failed == sorted(red) and len(mcases) == 36))
     print("== real-vs-mutant verdict ==")
     for what, ok in checks:
         print(f"  {what}: {'yes' if ok else 'NO'}")

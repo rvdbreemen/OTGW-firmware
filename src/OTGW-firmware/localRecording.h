@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : localRecording.h
-**  Version  : v2.0.0-beta.421
+**  Version  : v2.0.0-beta.422
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -173,7 +173,44 @@ static inline size_t diagScrubWord(char* buf, size_t len, const char* word, bool
   return found;
 }
 
-// The value a Setting record may carry. Secrets become "set" or "empty"; location becomes 0.1 degree.
+// TASK-3010 (Robert 2026-11-21: no e-mail address in the stream): an e-mail address (local@domain.tld) is
+// overwritten with '*' of the same length. Returns how many were found.
+static inline bool diagIsMailChar(char c) {
+  return diagIsHex(c) || (c >= 'g' && c <= 'z') || (c >= 'G' && c <= 'Z') || c == '.' || c == '_' || c == '-' || c == '+';
+}
+static inline size_t diagScrubEmail(char* buf, size_t len, bool mask) {
+  size_t found = 0;
+  for (size_t at = 0; at < len; at++) {
+    if (buf[at] != '@') continue;
+    size_t s = at;
+    while (s > 0 && diagIsMailChar(buf[s - 1])) s--;
+    size_t e = at + 1, dot = 0;
+    while (e < len && diagIsMailChar(buf[e])) { if (buf[e] == '.') dot = e; e++; }
+    if (s == at || !dot || dot + 1 >= e || dot == at + 1) continue;   // needs local part, domain and a dotted tld
+    found++;
+    if (mask) memset(buf + s, '*', e - s);
+    at = e;
+  }
+  return found;
+}
+
+// TASK-3010: a plain number ("21", "-0.5", "1e3" excluded) or a boolean. Only these setting values are sent as they
+// are; any other text becomes "set" or "empty" (Robert 2026-11-21: "Ik wil echt strak aan geen persoonlijke data").
+static inline bool diagIsPlainValue(const char* v) {
+  if (!v || !v[0]) return false;
+  if (!strcmp(v, "true") || !strcmp(v, "false")) return true;
+  size_t i = (v[0] == '-' || v[0] == '+') ? 1 : 0;
+  bool digit = false, dot = false;
+  for (; v[i]; i++) {
+    if (diagIsDigit(v[i])) digit = true;
+    else if (v[i] == '.' && !dot) dot = true;
+    else return false;
+  }
+  return digit;
+}
+
+// The value a Setting record may carry. Secrets become "set" or "empty"; location becomes 0.1 degree; TASK-3010:
+// any other value is sent only when it is a plain number or a boolean, else "set" or "empty".
 static inline void diagRedactSetting(const char* field, const char* value, char* out, size_t cap) {
   if (cap == 0) return;
   const size_t fl = strlen(field);
@@ -190,12 +227,16 @@ static inline void diagRedactSetting(const char* field, const char* value, char*
     memcpy(out, r, n); out[n] = '\0';
     return;
   }
-  size_t n = value ? strlen(value) : 0;
+  if (!diagIsPlainValue(value)) {                 // TASK-3010: free text (names, hosts, topics, addresses) stays home
+    const char* r = (value && value[0]) ? "set" : "empty";
+    size_t n = strlen(r); if (n + 1 > cap) n = cap - 1;
+    memcpy(out, r, n); out[n] = '\0';
+    return;
+  }
+  size_t n = strlen(value);
   if (n + 1 > cap) n = cap - 1;
-  if (n) memcpy(out, value, n);
+  memcpy(out, value, n);
   out[n] = '\0';
-  // A free-text value (a webhook payload template) can itself hold "token":"..." or key=...
-  diagRedactBody(out, n);
 }
 
 // Blank the value that follows a secret-looking key in a JSON or form body, in place.
@@ -226,4 +267,5 @@ static inline void diagRedactBody(char* buf, size_t len) {
     i = j;
   }
   diagScrubAddrs(buf, len, true);   // TASK-2937: no IPv4 or MAC address leaves through a body or a setting value
+  diagScrubEmail(buf, len, true);   // TASK-3010: no e-mail address either
 }

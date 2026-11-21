@@ -45,7 +45,7 @@ class NoAddresses(unittest.TestCase):
 
     def test_c_mqtt_publish_masked(self):
         f = body(self.dev, "void remoteTelemetryEvMqttPub(const char *topic, const char *value) {")
-        self.assertIn("remoteTelemetryScrub(tmp, k, true);", f)
+        self.assertIn("remoteTelemetryScrubText(tmp, k)", f)
         self.assertIn("e.text(tmp, k);", f)
         self.assertNotIn("e.textz(value);", f)
         for start in ("void remoteTelemetryEvMqttIn(", "void remoteTelemetryEvRestIn("):
@@ -59,7 +59,7 @@ class NoAddresses(unittest.TestCase):
             self.assertIn(need, s)
         self.assertIn("remoteTelemetryScrub(recTee, recTeeLen, true);", self.dev)
         self.assertIn("const bool hasAddr = remoteTelemetryScrub((char *)printed, printedLen, false) > 0;", self.dev)
-        self.assertIn("remoteTelemetryScrub(tmp, k, true);", body(self.dev, "void remoteTelemetryEvMqttPub("))
+        self.assertIn("remoteTelemetryScrubText(tmp, k)", body(self.dev, "void remoteTelemetryEvMqttPub("))
         loop = body(self.dev, "void remoteTelemetryLoop() {")
         self.assertIn("esp_wifi_sta_get_ap_info(&ap) == ESP_OK", loop)
         self.assertNotIn("WiFi.SSID()", loop, "no String allocation every 10 s")
@@ -91,11 +91,29 @@ class NoAddresses(unittest.TestCase):
         self.assertIn("} else if (remoteTelemetrySvc == SVC_OFF) {", t)
         self.assertNotIn("remoteTelemetryLocalOn || remoteTelemetrySvc == SVC_OFF", t)
 
+    def test_h_no_mac_hostname_or_email_on_any_path(self):
+        # TASK-3010 (Robert 2026-11-21): no MAC, no name, no e-mail in PocketBase
+        s = body(self.dev, "static size_t remoteTelemetryScrub(char *buf, size_t len, bool mask) {")
+        for need in ("diagScrubEmail(buf, len, mask)", "diagScrubWord(buf, len, remoteTelemetryMacLo, mask)",
+                     "diagScrubWord(buf, len, remoteTelemetryMacUp, mask)", "diagScrubWord(buf, len, remoteTelemetryHost, mask)"):
+            self.assertIn(need, s)
+        for start in ("void remoteTelemetryEvMqttPub(", "void remoteTelemetryEvMqttIn("):
+            f = body(self.dev, start)
+            self.assertIn("remoteTelemetryScrubText(top, strlen(top))", f, start)
+            self.assertIn("e.textz(top);", f, start)
+            self.assertNotIn("e.textz(topic);", f, start)
+        self.assertIn("remoteTelemetryScrubText(tmp, k)", body(self.dev, "void remoteTelemetryEvRestIn("))
+        self.assertIn('PSTR("{\\"label\\":\\"\\",', self.dev, "the device label carries no hostname")
+        self.assertNotIn("settings.sHostname, _VERSION", self.dev)
+        loop = body(self.dev, "void remoteTelemetryLoop() {")
+        self.assertIn("strlcpy(remoteTelemetryHost, settings.sHostname, sizeof(remoteTelemetryHost));", loop)
+        self.assertIn("diagScrubEmail(buf, len, true);", body(self.h, "static inline void diagRedactBody(char* buf, size_t len) {"))
+
     def test_d_settings_and_bodies_masked(self):
         b = body(self.h, "static inline void diagRedactBody(char* buf, size_t len) {")
         self.assertIn("diagScrubAddrs(buf, len, true);", b)
         s = body(self.h, "static inline void diagRedactSetting(const char* field, const char* value, char* out, size_t cap) {")
-        self.assertIn("diagRedactBody(out, n);", s)
+        self.assertIn("if (!diagIsPlainValue(value)) {", s)   # TASK-3010: free text never leaves
         self.assertIn("diagRedactSetting(field, value ? value : \"\", red, sizeof(red));", self.dev)
 
 

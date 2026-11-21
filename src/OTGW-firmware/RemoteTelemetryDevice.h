@@ -380,9 +380,22 @@ struct RemoteTelemetryVaSrc {
 // AP's default password (networkStuff.ino). The SSID is cached by remoteTelemetryLoop() under remoteTelemetryLock.
 static char remoteTelemetrySsid[33] = "";
 static const char REMOTE_TELEMETRY_AP_PASS[] = "otgw1234";   // == WiFi.softAP() in networkStuff.ino
+// TASK-3010 (Robert 2026-11-21: no MAC, no name): the gateway's own MAC as bare hex (MQTT unique ids and topics
+// carry it without separators) and its hostname, cached by remoteTelemetryLoop() / remoteTelemetryIdentity().
+static char remoteTelemetryMacLo[13] = "", remoteTelemetryMacUp[13] = "";
+static char remoteTelemetryHost[41] = "";
 static size_t remoteTelemetryScrub(char *buf, size_t len, bool mask) {
-  return diagScrubAddrs(buf, len, mask) + diagScrubWord(buf, len, remoteTelemetrySsid, mask) +
-         diagScrubWord(buf, len, REMOTE_TELEMETRY_AP_PASS, mask);
+  return diagScrubAddrs(buf, len, mask) + diagScrubEmail(buf, len, mask) +
+         diagScrubWord(buf, len, remoteTelemetrySsid, mask) + diagScrubWord(buf, len, REMOTE_TELEMETRY_AP_PASS, mask) +
+         diagScrubWord(buf, len, remoteTelemetryMacLo, mask) + diagScrubWord(buf, len, remoteTelemetryMacUp, mask) +
+         diagScrubWord(buf, len, remoteTelemetryHost, mask);
+}
+// The same on a copy that the caller owns, from any task (takes remoteTelemetryLock for the cached values).
+static bool remoteTelemetryScrubText(char *buf, size_t len) {
+  if (!platformMutexLock(remoteTelemetryLock, REMOTE_TELEMETRY_LOCK_WAIT_MS)) return false;
+  remoteTelemetryScrub(buf, len, true);
+  platformMutexUnlock(remoteTelemetryLock);
+  return true;
 }
 
 static void remoteTelemetryTeeFlushLocked() {
@@ -578,12 +591,13 @@ void remoteTelemetryEvMqttPub(const char *topic, const char *value) {
   size_t k = n < REMOTE_TELEMETRY_EV_TEXT_MAX ? n : REMOTE_TELEMETRY_EV_TEXT_MAX;
   if (k) memcpy(tmp, value, k);
   tmp[k] = 0;
-  if (!platformMutexLock(remoteTelemetryLock, REMOTE_TELEMETRY_LOCK_WAIT_MS)) { remoteTelemetryLoseItem(); return; }
-  remoteTelemetryScrub(tmp, k, true);            // TASK-2937: e.g. an IP or the SSID in a status publish
-  platformMutexUnlock(remoteTelemetryLock);
+  char top[REMOTE_TELEMETRY_EV_TEXT_MAX + 1];
+  strlcpy(top, topic ? topic : "", sizeof(top));
+  // TASK-2937/3010: an IP or the SSID in a value, the MAC or the hostname in a topic
+  if (!remoteTelemetryScrubText(tmp, k) || !remoteTelemetryScrubText(top, strlen(top))) { remoteTelemetryLoseItem(); return; }
   if (n > k) remoteTelemetryLoseItem();
   RemoteTelemetryEv e;
-  e.textz(topic);
+  e.textz(top);
   e.text(tmp, k);
   e.send(rtel::EV_MQTT_PUB);
 }
@@ -595,9 +609,12 @@ void remoteTelemetryEvMqttIn(const char *topic, const char *value, size_t n) {
   if (k) memcpy(tmp, value, k);
   tmp[k] = 0;
   diagRedactBody(tmp, k);                         // localRecording.h: ADR-213's redaction, kept by ADR-268
+  char top[REMOTE_TELEMETRY_EV_TEXT_MAX + 1];
+  strlcpy(top, topic ? topic : "", sizeof(top));
+  if (!remoteTelemetryScrubText(tmp, k) || !remoteTelemetryScrubText(top, strlen(top))) { remoteTelemetryLoseItem(); return; }
   if (n > k) remoteTelemetryLoseItem();
   RemoteTelemetryEv e;
-  e.textz(topic);
+  e.textz(top);
   e.text(tmp, k);
   e.send(rtel::EV_MQTT_IN);
 }
@@ -610,6 +627,7 @@ void remoteTelemetryEvRestIn(uint8_t route, uint8_t method, const char *body, si
   if (k) memcpy(tmp, body, k);
   tmp[k] = 0;
   diagRedactBody(tmp, k);
+  if (!remoteTelemetryScrubText(tmp, k)) { remoteTelemetryLoseItem(); return; }   // TASK-3010: SSID, MAC, hostname
   if (body && n > k) remoteTelemetryLoseItem();
   RemoteTelemetryEv e;
   e.u8(route);
@@ -972,8 +990,9 @@ static int remoteTelemetryLogin(RemoteTelemetryTls &c, bool &blocked) {
   if (!remoteTelemetryFwSynced) {            // keep the register current: label, firmware, board
     char path[64];
     snprintf_P(path, sizeof(path), PSTR("/api/collections/devices/records/%s?fields=id"), remoteTelemetryDevId);
-    snprintf_P(body, sizeof(body), PSTR("{\"label\":\"%s\",\"fw\":\"%s\",\"board\":\"%s\"}"),
-               settings.sHostname, _VERSION, (const char *)hardwareTypeName());
+    // TASK-3010 (Robert 2026-11-21: no name in PocketBase): the label stays empty; fw and board only.
+    snprintf_P(body, sizeof(body), PSTR("{\"label\":\"\",\"fw\":\"%s\",\"board\":\"%s\"}"),
+               _VERSION, (const char *)hardwareTypeName());
     remoteTelemetryWriteJson(c, "PATCH", path, body, true);
     remoteTelemetryFwSynced = remoteTelemetryReadStatus(c, nullptr, 0) == 200;
   }
@@ -1594,6 +1613,10 @@ void remoteTelemetryLoop() {
       strlcpy(remoteTelemetrySsid, s, sizeof(remoteTelemetrySsid));
       platformMutexUnlock(remoteTelemetryLock);
     }
+    if (strcmp(settings.sHostname, remoteTelemetryHost) && platformMutexLock(remoteTelemetryLock, 50)) {   // TASK-3010
+      strlcpy(remoteTelemetryHost, settings.sHostname, sizeof(remoteTelemetryHost));
+      platformMutexUnlock(remoteTelemetryLock);
+    }
   }
   const int8_t want = remoteTelemetryOptInPending;
   if (want >= 0) { remoteTelemetryOptInPending = -1; remoteTelemetryApplyOptIn(want == 1); }
@@ -1716,6 +1739,8 @@ static void remoteTelemetryIdentity() {
   uint8_t mac[6];
   platformGetMacAddress(mac);
   snprintf_P(remoteTelemetryUid, sizeof(remoteTelemetryUid), PSTR("otgw-%02x%02x%02x%02x%02x%02x"), mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
+  snprintf_P(remoteTelemetryMacLo, sizeof(remoteTelemetryMacLo), PSTR("%02x%02x%02x%02x%02x%02x"), mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
+  snprintf_P(remoteTelemetryMacUp, sizeof(remoteTelemetryMacUp), PSTR("%02X%02X%02X%02X%02X%02X"), mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
   Preferences prefs;
   if (!prefs.begin("telemetry", false)) return;
   // TASK-2901: getString() returns nvs_get_str's length, which counts the NUL (33 for the 32-character secret).

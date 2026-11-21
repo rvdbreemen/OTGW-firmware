@@ -53,13 +53,17 @@ int main() {
   setting("S11", "SATweatherlat",    "-0.04",                            "0.0");
   setting("S12", "SATweatherlon",    "abc",                              "set");
   setting("S13", "SATtargettemp",    "20.5",                             "20.5");
-  setting("S14", "hostname",         "OTGW",                             "OTGW");
+  // TASK-3010 (Robert 2026-11-21: no name, nothing personal): only numbers and booleans pass as they are
+  setting("S14", "hostname",         "OTGW",                             "set");
+  setting("S15", "MQTTbrokerPort",   "1883",                             "1883");
+  setting("S16", "MQTTenable",       "true",                             "true");
+  setting("S17", "DeviceModel",      "Living room",                      "set");
 
   char o[64];
   diagRedactSetting("WebhookPayload", "{\"state\":\"on\",\"token\":\"abc123\"}", o, sizeof o);
-  caseResult("P1", !std::strstr(o, "abc123") && std::strstr(o, "\"state\":\"on\""), o);
+  caseResult("P1", std::strcmp(o, "set") == 0, o);   // TASK-3010: free text never leaves, not even redacted
   diagRedactSetting("WebhookPayload", "msg=on&key=s3cr3t", o, sizeof o);
-  caseResult("P2", !std::strstr(o, "s3cr3t") && std::strstr(o, "msg=on"), o);
+  caseResult("P2", std::strcmp(o, "set") == 0, o);
 
   char b1[] = "{\"mqttpasswd\":\"hunter2\",\"x\":1}";
   diagRedactBody(b1, std::strlen(b1));
@@ -81,7 +85,7 @@ int main() {
   const size_t f3 = diagScrubAddrs(a3, std::strlen(a3), true);
   caseResult("A3", f3 == 0 && std::strcmp(a3, "fw 2.0.0-beta.417 at 08:55:38, PS=1") == 0, a3);
   diagRedactSetting("ETHipaddress", "192.168.1.10", o, sizeof o);
-  caseResult("A4", std::strpbrk(o, "0123456789") == nullptr && std::strlen(o) == 12, o);
+  caseResult("A4", std::strcmp(o, "set") == 0, o);
   char a5[] = "id 1.2.3.4.5 kept";
   diagScrubAddrs(a5, std::strlen(a5), true);
   caseResult("A5", std::strcmp(a5, "id 1.2.3.4.5 kept") == 0, a5);
@@ -103,6 +107,17 @@ int main() {
   char l2[] = "weather at 52.1,5.1 ok";
   const size_t fl2 = diagScrubAddrs(l2, std::strlen(l2), true);
   caseResult("L2", fl2 == 0 && std::strcmp(l2, "weather at 52.1,5.1 ok") == 0, l2);
+
+  char e1[] = "notify robert.x+otgw@example.co.uk now";
+  diagScrubEmail(e1, std::strlen(e1), true);
+  caseResult("E1", std::strcmp(e1, "notify *************************** now") == 0, e1);
+  // B4: an address in a REST or MQTT body is masked by diagRedactBody (settings no longer go through it)
+  char b4[] = "{\"broker\":\"10.1.2.3\",\"to\":\"x@y.org\"}";
+  diagRedactBody(b4, std::strlen(b4));
+  caseResult("B4", !std::strstr(b4, "10.1.2.3") && !std::strstr(b4, "x@y.org"), b4);
+  char e2[] = "a@b and @home and v1@2";
+  const size_t fe2 = diagScrubEmail(e2, std::strlen(e2), true);
+  caseResult("E2", fe2 == 0 && std::strcmp(e2, "a@b and @home and v1@2") == 0, e2);
 
   std::printf("%s (%d failure(s))\n", g_fail ? "FAIL" : "PASS", g_fail);
   return g_fail ? 1 : 0;
