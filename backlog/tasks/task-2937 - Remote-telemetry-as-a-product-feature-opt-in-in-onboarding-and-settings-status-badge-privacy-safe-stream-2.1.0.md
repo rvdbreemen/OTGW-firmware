@@ -6,14 +6,15 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-20T00:33:00Z'
-updated_date: '2026-11-21T12:26:00Z'
+updated_date: '2026-11-21T12:50:00Z'
 labels:
   - telemetry
   - privacy
   - webui
   - needs-maintainer-ok
 milestone: 2.1.0
-dependencies: []
+dependencies:
+  - TASK-3001
 priority: medium
 ordinal: 1061000
 ---
@@ -63,4 +64,12 @@ POINT OF CONCERN (coordinator 2026-11-21, for Robert): the esp32-combo app parti
 2026-11-21 13:xx bench c70c678 (09, OTGW-field-data/bench-63/2026-11-21_privacy-c70c678): IPv4 0, MAC 0, ETH* masked = PASS; but (a) SSID in plain text in the status banner, (b) only 33 of 214 snapshot settings (hostname, lat/lon missing). Root cause (b): the surviving fields are exactly the last 33 (and the last 98 in the 810fac8 step4 download) keys of settings.ini, so whole records were lost; .63 psram_size 2,097,152, the 1.5 MB ring is allocated first, the 127-slot queue (526,288 B) did not fit and silently stayed at 1 slot; a 214-entry snapshot fills ~5 records in < 1 s. Also found by reading the task loop: with local recording on, a record was released before upload when the 2 s gap had not passed or the service was in probe/backoff. Fix (lane-5e-trim): queue sized to the PSRAM largest block minus 64 KB (max 127, min 8 else 1), WARNING log + health queue_slots_planned/queue_slots/dropped; record kept until uploaded while the upload is on (full queue evicts oldest, counted: tests/test_remote_telemetry_queue_evict.py); SSID (cached every 10 s) and the AP default password masked by known value on debug lines, printf token fallback and MQTT publishes (localRecording.h diagScrubWord). Evidence: host test 30/30 with mutants (no-word-scrub fails W1,W3; no-location now also L1), test_remote_telemetry_no_addresses old 6 failures / new OK, groups 35 passed 0 failed, evaluate --quick 103 checks 0 FAIL. Needs build + 09 check.
 
 2026-11-21 bench f1f9bf5 (09, OTGW-field-data/bench-63/2026-11-21_privacy-f1f9bf5): privacy PASS (snapshot 214/214 incl. hostname + lat/lon at 0.1 degree, IPv4/MAC/SSID/otgw1234 0, 69 send slots, evicted 0, dropped 0, 0 records lost, uploads 200) but heap FAIL: psram_free 24 B, internal min free 2664 B (< ADR-030 3072), maxblk 16372. The 64 KB PSRAM spare left ~68 KB; one TLS connection takes ~65 KB PSRAM (conn_psram 3396 B), the rest spilled into internal RAM. Fix: spare 160 KB (~45 slots). Source test asserts spare >= 160 KB: fails on f1f9bf5, passes now; groups 19 passed 0 failed.
+
+2026-11-21 why a fixed 160 KB spare (coordinator Q1). Measured on .63 (OTGW-field-data/bench-63): without the queue (5b2d64b, 4bc2262, c106c63) steady psram_free 329,528-339,904 B; with the 282 KB queue (f1f9bf5) psram_free max 40,576 B and min 24 B; conn_psram (PSRAM free right after a connect) 3,140-3,396 B, so one TLS connection takes about 37 KB of PSRAM (correction: I wrote ~65 KB to the coordinator earlier, that was wrong); internal_free fell from 32,504 to 24,452 B, so at least 8 KB spilled into internal. Peak PSRAM demand after the queue is therefore at least ~48 KB (lower bound, the spill peak is not measured). 160 KB leaves at least ~112 KB margin over that bound. A fixed constant with the measurement written next to it is simpler to review than a runtime estimate of a peak that only shows on the bench; the b68fddcfe bench (conn_psram, internal min_free during uploads) checks it.
+
+2026-11-21 coordinator: TASK-3001 (TLS allocator floor) is a precondition before remote telemetry goes into a PUBLIC beta, not only before stable. Dependency set.
+
+2026-11-21 f1f9bf5 step (4) (09): upload lossless with local recording on: sent == ring_blocks at every 2-min sample (47/47, 55/55, 63/63, 71/71), evicted 0, dropped 0, last 200 (proves the keep-until-uploaded fix). Heap worse over time: min_free 2664 -> 772 B at 13:28:33 (psram_free 408, internal_free 24748); no crash, bootcount 355 stable. Confirms the PSRAM-spare fix in b68fddc is required.
+
+2026-11-21 b68fddc on .63 (09, OTGW-field-data/bench-63/2026-11-21_privacy-b68fddc): privacy PASS (snapshot 214/214 with hostname and lat/lon at 0.1 degree, ETH* masked, IPv4/MAC/known SSID/otgw1234 0 in debug/events/otframes); PSRAM PASS (45 send slots planned = allocated, psram_free 143,716, conn_psram 105,204, hd_min_free_heap 20,676 flat, evicted 0, dropped 0, 65 records 0 gaps, 0 lost; sent 63 = connects 64 - 1, failed 0, last 200). NOT verified on the bench: the bounded eviction during an upload outage (step 5): /telemetry.cfg is read at boot only and a reboot empties the RAM queue, so only a router firewall rule could test it (needs Robert); covered only by the host test tests/test_remote_telemetry_queue_evict.py. OPEN, blocker for Monday's push (coordinator), not for the soak: internal maxblk 14,324 flat (dev ea0f5ea idle 26,612; 5b2d64b sample 21,492, but a different sequence without reboot): below 16,000 restEffectiveInflightCap() (restAPI.ino:81) gives REST cap 1, so the web UI with 2 calls in flight gets 503s. A/B on 5b2d64b with the same boot sequence requested from 09. Meanwhile: WiFi.SSID() (String, internal heap, every 10 s) replaced by esp_wifi_sta_get_ap_info() in the working tree, not yet committed.
 <!-- SECTION:NOTES:END -->

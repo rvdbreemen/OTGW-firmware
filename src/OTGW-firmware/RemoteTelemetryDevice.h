@@ -1588,7 +1588,8 @@ void remoteTelemetryLoop() {
   if (remoteTelemetryLock && (!ssidAt || millis() - ssidAt >= 10000u)) {   // TASK-2937: the SSID to mask
     ssidAt = millis() | 1u;
     char s[sizeof(remoteTelemetrySsid)] = "";
-    if (isNetworkUp()) strlcpy(s, WiFi.SSID().c_str(), sizeof(s));
+    wifi_ap_record_t ap;                          // no Arduino String: nothing on the internal heap every 10 s
+    if (isNetworkUp() && esp_wifi_sta_get_ap_info(&ap) == ESP_OK) strlcpy(s, (const char *)ap.ssid, sizeof(s));
     if (s[0] && strcmp(s, remoteTelemetrySsid) && platformMutexLock(remoteTelemetryLock, 50)) {
       strlcpy(remoteTelemetrySsid, s, sizeof(remoteTelemetrySsid));
       platformMutexUnlock(remoteTelemetryLock);
