@@ -131,7 +131,7 @@
       "toggle": "Send remote telemetry",
       "step": "Remote telemetry",
       "no": "No, keep it off",
-      "yes": "Turn on",
+      "yes": "Yes, help out",
       "needs_psram": "Needs a board with PSRAM",
       "badge_on": "Telemetry online",
       "badge_paused": "Telemetry paused",
@@ -8157,8 +8157,9 @@
       port: (setData.mqttbrokerport && setData.mqttbrokerport.value) || '1883',
       user: (setData.mqttuser && setData.mqttuser.value) || '', pass: '',
       topic: (setData.mqtttoptopic && setData.mqtttoptopic.value) || 'otgw',
-      // TASK-2937: the remote telemetry step, last, only on a board that can upload; off unless the user turns it on
-      telOn: telOffered(setData), tel: telFlag(setData, 'remotetelemetry')
+      // TASK-2937: the remote telemetry step, last, only on a board that can upload; off unless the user turns it on.
+      // Robert 2026-11-21 (A): an active choice between two buttons; nothing chosen yet (null) when never asked.
+      telOn: telOffered(setData), tel: telFlag(setData, 'remotetelemetryasked') ? telFlag(setData, 'remotetelemetry') : null
     };
     var back = document.createElement('div'); back.id = 'onbBack';
     back.setAttribute('style', 'position:fixed;inset:0;z-index:200;background:var(--bg);display:flex;flex-direction:column;overflow:auto');
@@ -8265,17 +8266,18 @@
         }
         h += '<div style="display:flex;align-items:center;gap:12px;margin-top:22px"><button data-act="back-appliance" style="' + GHOST + '">' + satH('sat.back') + '</button>' +
           '<button data-act="finish" style="margin-left:auto;' + PRIM + '">' + (st.telOn ? satH('sat.continue') : st.mqtt ? satH('sat.setup_finish') : satH('sat.setup_skip_finish')) + '</button></div></div>';
-      } else if (st.screen === 'telemetry') {   // TASK-2937: the approved text; the toggle starts off
+      } else if (st.screen === 'telemetry') {   // TASK-2937: the approved text; Yes is highlighted, No as visible, none preselected
         h += '<div style="' + CARD + '"><div style="display:flex;align-items:flex-start;gap:12px"><div style="flex:1">' +
           '<h1 style="font-weight:700;font-size:21px;color:var(--text);margin:0 0 5px">' + esc(t('rtel.title')) + '</h1>' +
           '<p style="font:400 12.5px/1.55 inherit;color:var(--muted);margin:0">' + esc(t('rtel.body')) + '</p></div></div>' +
           '<ul style="font:400 12.5px/1.55 inherit;color:var(--muted);margin:12px 0 0;padding-left:18px">' +
           ['rtel.what', 'rtel.how', 'rtel.retention', 'rtel.purpose'].map(function (k) { return '<li style="margin:0 0 6px">' + esc(t(k)) + '</li>'; }).join('') + '</ul>' +
           '<p style="font:400 12.5px/1.55 inherit;color:var(--muted);margin:8px 0 0">' + esc(t('rtel.footer')) + '</p>' +
-          '<div style="display:flex;align-items:center;gap:12px;margin-top:16px"><span style="flex:1;font-weight:600;font-size:13.5px;color:var(--text)">' + esc(t('rtel.toggle')) + '</span>' +
-          toggle(st.tel, 'toggle-tel') + '</div>' +
+          '<div role="group" aria-label="' + esc(t('rtel.toggle')) + '" style="display:flex;flex-wrap:wrap;gap:10px;margin-top:16px">' +
+          '<button data-act="tel-yes" aria-pressed="' + (st.tel === true) + '" style="flex:1 1 140px;' + PRIM + (st.tel === false ? ';opacity:.55' : '') + '">' + (st.tel === true ? '✓ ' : '') + esc(t('rtel.yes')) + '</button>' +
+          '<button data-act="tel-no" aria-pressed="' + (st.tel === false) + '" style="flex:1 1 140px;' + GHOST + (st.tel === false ? ';border-color:var(--text)' : '') + '">' + (st.tel === false ? '✓ ' : '') + esc(t('rtel.no')) + '</button></div>' +
           '<div style="display:flex;align-items:center;gap:12px;margin-top:22px"><button data-act="back-mqtt" style="' + GHOST + '">' + satH('sat.back') + '</button>' +
-          '<button data-act="finish-tel" style="margin-left:auto;' + PRIM + '">' + satH('sat.setup_finish') + '</button></div></div>';
+          '<button data-act="finish-tel"' + (st.tel === null ? ' disabled' : '') + ' style="margin-left:auto;' + PRIM + (st.tel === null ? ';opacity:.45;cursor:not-allowed' : '') + '">' + satH('sat.setup_finish') + '</button></div></div>';
       } else if (st.screen === 'done') {
         h += '<div style="' + CARD + ';text-align:center">' +
           '<div style="width:54px;height:54px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;margin:0 auto 18px;font-weight:700;font-size:24px;color:#04222c">✓</div>' +
@@ -8301,9 +8303,10 @@
       else if (a === 'toggle-mqtt') { syncInputs(); st.mqtt = !st.mqtt; st.test = 'idle'; render(); }
       else if (a === 'test') { testConn(); }
       else if (a === 'finish') { syncInputs(); if (st.telOn) { st.screen = 'telemetry'; render(); } else commit(function () { st.screen = 'done'; render(); }); }
-      else if (a === 'toggle-tel') { st.tel = !st.tel; render(); }   // TASK-2937
+      else if (a === 'tel-yes') { st.tel = true; render(); }    // TASK-2937: an active choice (Robert 2026-11-21, A)
+      else if (a === 'tel-no') { st.tel = false; render(); }
       else if (a === 'back-mqtt') { st.screen = 'mqtt'; render(); }
-      else if (a === 'finish-tel') { commit(function () { st.screen = 'done'; render(); }); }
+      else if (a === 'finish-tel') { if (st.tel === null) return; commit(function () { st.screen = 'done'; render(); }); }
       // TASK-1318: the keys this wizard just saved win over older unsaved edits of them.
       else if (a === 'go') { ['satsource', 'mqttenable', 'mqttbroker', 'mqttbrokerport', 'mqttuser', 'mqtttoptopic', 'mqttpasswd', 'remotetelemetry', 'ui_onboarded'].forEach(function (k) { delete setDirty[k]; }); close(); fetchSettings(); showPage('home'); }
     });
@@ -8848,7 +8851,7 @@
     pop.setAttribute('style', POP_STYLE + 'display:none');
     var acts = document.createElement('div'); acts.className = 'acts';
     var no = document.createElement('button'); no.type = 'button'; no.textContent = t('rtel.no');
-    var yes = document.createElement('button'); yes.type = 'button'; yes.textContent = t('rtel.yes');
+    var yes = document.createElement('button'); yes.type = 'button'; yes.textContent = t('rtel.yes'); yes.className = 'primary';   // Robert 2026-11-21 (A)
     var open = false;
     function show(on) {
       open = on;

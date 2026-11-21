@@ -1716,7 +1716,7 @@
     "toggle": "Remote-Telemetrie senden",
     "step": "Remote-Telemetrie",
     "no": "Nein, aus lassen",
-    "yes": "Einschalten",
+    "yes": "Ja, mithelfen",
     "needs_psram": "Erfordert ein Board mit PSRAM",
     "badge_on": "Telemetrie online",
     "badge_paused": "Telemetrie pausiert",

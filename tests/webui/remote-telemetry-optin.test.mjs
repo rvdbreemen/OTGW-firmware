@@ -260,7 +260,7 @@ function wizardSandbox(setData) {
 }
 const tick = async () => { for (let i = 0; i < 10; i++) await flush(); };
 
-test('wizard: remote telemetry is the last step, default off, posted before ui_onboarded', async () => {
+test('wizard: remote telemetry is the last step, nothing preselected, No posts false before ui_onboarded', async () => {
   const sd = Object.assign({ satsource: { value: 1 }, mqttenable: B(false) }, settings({ onboarded: false }));
   const w = wizardSandbox(sd);
   w.act('begin'); w.act('to-mqtt');
@@ -270,19 +270,28 @@ test('wizard: remote telemetry is the last step, default off, posted before ui_o
   assert.ok(w.back.innerHTML.includes(t('rtel.title')), 'telemetry step shown');
   assert.match(w.back.innerHTML, /Step 3 of 3/);
   assert.ok(w.back.innerHTML.includes(t('rtel.footer')));
-  assert.match(w.back.innerHTML, /data-act="toggle-tel"[^>]*background:var\(--border\)/, 'toggle starts off');
+  // Robert 2026-11-21 (A): an active choice; Yes highlighted, No as visible, neither preselected, Finish waits for it
+  assert.match(w.back.innerHTML, /data-act="tel-yes" aria-pressed="false" style="[^"]*background:var\(--accent\)/, 'Yes is highlighted');
+  assert.match(w.back.innerHTML, /data-act="tel-no" aria-pressed="false" style="[^"]*border:1px solid var\(--border\)/, 'No is a visible button');
+  assert.match(w.back.innerHTML, /data-act="finish-tel" disabled/, 'Finish disabled until a choice is made');
+  w.act('finish-tel');
+  await tick();
+  assert.deepEqual(w.posts, [], 'no choice: nothing is saved, nothing is opted in');
+  w.act('tel-no');
+  assert.match(w.back.innerHTML, /data-act="tel-no" aria-pressed="true"/);
+  assert.doesNotMatch(w.back.innerHTML, /data-act="finish-tel" disabled/);
   w.act('finish-tel');
   await tick();
   assert.deepEqual(w.posts.map((p) => p.name), ['satsource', 'mqttenable', 'remotetelemetry', 'ui_onboarded']);
-  assert.deepEqual(w.posts[2], { name: 'remotetelemetry', value: false }, 'default off');
+  assert.deepEqual(w.posts[2], { name: 'remotetelemetry', value: false }, 'No = off');
   assert.ok(w.back.innerHTML.includes(t('sat.setup_done_title')), 'done screen');
 });
 
-test('wizard: turning the toggle on posts remotetelemetry=true', async () => {
+test('wizard: choosing Yes posts remotetelemetry=true', async () => {
   const sd = Object.assign({ satsource: { value: 1 }, mqttenable: B(false) }, settings({ onboarded: false }));
   const w = wizardSandbox(sd);
-  w.act('begin'); w.act('to-mqtt'); w.act('finish'); w.act('toggle-tel');
-  assert.match(w.back.innerHTML, /data-act="toggle-tel"[^>]*background:var\(--accent\)/);
+  w.act('begin'); w.act('to-mqtt'); w.act('finish'); w.act('tel-yes');
+  assert.match(w.back.innerHTML, /data-act="tel-yes" aria-pressed="true"/);
   w.act('finish-tel');
   await tick();
   assert.deepEqual(w.posts.slice(-2), [{ name: 'remotetelemetry', value: true }, { name: 'ui_onboarded', value: true }]);
