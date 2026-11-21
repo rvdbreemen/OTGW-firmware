@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-20T00:33:00Z'
-updated_date: '2026-11-21T07:46:00Z'
+updated_date: '2026-11-21T07:48:00Z'
 labels:
   - telemetry
   - privacy
@@ -45,4 +45,6 @@ Robert 2026-11-20: build remote telemetry into the firmware for real, after the 
 2026-11-21 OFF log line: an off by the user logged 'capture paused (upload off); the send queue is kept' and then 'off by the user; queue dropped' (bench .63, 2026-11-20). remoteTelemetryUpdateActive() now adds '; the send queue is kept' only while the service is not SVC_OFF. tests/test_remote_telemetry_optin.py test_off_log_does_not_claim_the_queue_is_kept: old code FAILED (failures=1), fix OK.
 
 2026-11-21 Robert chose A (opt-in stays, the question gets more weight; not opt-out, because a preselected yes is no valid consent, Planet49 2019). lane-5e-trim: the onboarding telemetry step has two equal-width choice buttons instead of a toggle: 'Yes, help out' in the accent style and 'No, keep it off' as a bordered button; nothing preselected for a user never asked (st.tel null), Finish disabled and saving nothing until a choice is made; a user who answered before sees the answer. The header question's Yes button gets class primary. Label change: rtel.yes 'Turn on' -> 'Yes, help out' (nl 'Ja, help mee', de 'Ja, mithelfen', el 'Ναι, θα βοηθήσω'; el wording not reviewed by a native speaker). tests/webui/remote-telemetry-optin.test.mjs: old v2.js 2 failures (no choice buttons), change 10/10 pass; i18n-followups 4, i18n-lang 6, i18n-no-hardcoded 3, v2-nested-helper-scope 2, v2-undefined-names 2 pass; tests/test_webui_pages.py OK. Not yet on a device: a screenshot of the step on .63 with the trim image.
+
+KNOWN LIMIT (2026-11-21): the Greek onboarding label rtel.yes 'Ναι, θα βοηθήσω' is not reviewed by a native speaker; review with the next Greek pack pass (translate_webui_otgw-firmware skill, el refresh) or by a Greek tester before the 2.0.0 stable. The onboarding step also gets a UX review by otgw-ux-designer (impeccable); findings come back to this task.
 <!-- SECTION:NOTES:END -->
