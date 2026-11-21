@@ -3,25 +3,23 @@
 **  Program  : RemoteTelemetryDevice.h
 **  (Implementation in a header: the Arduino builder generates prototypes for every .ino function before the
 **  includes, which breaks on the RemoteTelemetryTls and rtel types. RemoteTelemetry.ino only includes this file.)
-**  TASK-2901 proof of concept (branch research/cloud-recording only, never published): the remote telemetry recorder.
+**  The remote telemetry recorder (TASK-2901, product feature TASK-2937, ADR-218, ADR-263).
 **
 **  Records the OT frames, the SATTICK lines and the debug output into one mix record (RemoteTelemetryCodec.h, 4 KB),
 **  closes it every 60 s or when a section is full, and sends it from its own task as an HTTPS POST to the
 **  PocketBase collection point (tools/remote-telemetry/pocketbase). Certificate verification against four
-**  pinned roots. Off unless /telemetry.cfg on LittleFS says enabled=1 (the opt-in):
-**
-**      enabled=1
-**      host=rec.example.nl
-**      port=443
+**  pinned roots (RemoteTelemetryRoots.h, DER). Off unless the user opted in (TASK-2937): NVS namespace "telemetry",
+**  key "optin" = 1, set from the onboarding question or Settings > General. /telemetry.cfg on LittleFS only
+**  overrides the collection point for the bench (host=..., port=...).
+**  The same recorder's local ring serves /api/v2/diag/recording (ADR-268), with or without the opt-in.
 **
 **  TASK-2903: the gateway enrolls itself with its unique id (otgw-<MAC hex>) and a random secret that it keeps
-**  in NVS (survives a filesystem flash), then logs in with those. Capture runs only while the service answers:
-**  it starts paused, resumes after a successful login, and pauses again when the service is unreachable, with
-**  the backoff of RemoteTelemetryPolicy.h before each new attempt. TASK-2904: when the maintainer blocks the gateway,
-**  every request gets 403 "otgw-blocked"; the gateway then writes enabled=0 to /telemetry.cfg at once and makes
-**  no further connection: the opt-in is off until the user turns it on again.
+**  in NVS (survives a filesystem flash), then logs in with those. While the upload is paused (service unreachable,
+**  or the maintainer blocked the gateway: 403 "otgw-blocked", TASK-2904) capture goes on into the send queue, a full
+**  queue gives up its oldest record, and the next attempt waits the backoff of RemoteTelemetryPolicy.h (up to
+**  15 min unreachable, 60 min blocked).
 **
-**  Built only in the esp32-combo-tlsdyn env (HAS_REMOTE_TELEMETRY): the stock Arduino libraries (esp-tls on mbedTLS, as
+**  Built in the esp32-combo env (HAS_REMOTE_TELEMETRY): the stock Arduino libraries (esp-tls on mbedTLS, as
 **  ESPHome uses it), with remoteTelemetryInstallTlsAllocator() putting mbedTLS blocks above 4 KB in PSRAM.
 **  The remote telemetry upload runs only on a board with PSRAM (Robert, 2026-11-18: no PSRAM, no TLS).
 **  A capture point waits at most 10 ms for the recorder; an item or record that is still lost is counted and
@@ -50,6 +48,29 @@
 //   ISRG Root X1 96:BC:EC:06:26:49:76:F3:74:60:77:9A:CF:28:C5:A7:CF:E8:A3:C0:AA:E1:1A:8F:FC:EE:05:C0:BD:DF:08:C6
 //   ISRG Root X2 69:72:9B:8E:15:A8:6E:FC:17:7A:57:AF:B7:17:1D:FC:64:AD:D2:8C:2F:CA:8C:F1:50:7E:34:45:3C:CB:14:70
 #include "RemoteTelemetryRoots.h"
+#include "mbedtls/ssl.h"
+#include "mbedtls/x509_crt.h"
+
+// TASK-2980: the roots are DER, and esp-tls's cacert_buf takes one DER certificate only, so esp-tls hands us its
+// mbedTLS config through crt_bundle_attach instead. The four roots are parsed once into one chain (through the TLS
+// allocator above, so in PSRAM) and kept for every later connection; a root that does not parse is skipped, no root
+// at all fails the connection. The server certificate must verify against this chain (VERIFY_REQUIRED).
+static mbedtls_x509_crt remoteTelemetryCaChain;
+static bool remoteTelemetryCaParsed = false;
+static esp_err_t remoteTelemetryAttachRoots(void *conf) {
+  if (!remoteTelemetryCaParsed) {
+    mbedtls_x509_crt_init(&remoteTelemetryCaChain);
+    int ok = 0;
+    for (size_t i = 0; i < REMOTE_TELEMETRY_ROOT_COUNT; i++)
+      if (mbedtls_x509_crt_parse_der(&remoteTelemetryCaChain, REMOTE_TELEMETRY_ROOTS_DER[i].der, REMOTE_TELEMETRY_ROOTS_DER[i].len) == 0) ok++;
+    if (!ok) { mbedtls_x509_crt_free(&remoteTelemetryCaChain); return ESP_FAIL; }
+    remoteTelemetryCaParsed = true;
+  }
+  mbedtls_ssl_config *c = (mbedtls_ssl_config *)conf;
+  mbedtls_ssl_conf_authmode(c, MBEDTLS_SSL_VERIFY_REQUIRED);
+  mbedtls_ssl_conf_ca_chain(c, &remoteTelemetryCaChain, nullptr);
+  return ESP_OK;
+}
 
 // TASK-2901: mbedTLS allocates through this pair from the first line of setup(), for every user (esp-tls here,
 // also the WiFi supplicant's crypto). On a board with PSRAM every block comes from PSRAM first (what ESP-IDF calls
@@ -87,8 +108,7 @@ class RemoteTelemetryTls : public Stream {
   bool connect(const char *host, uint16_t port) {
     for (int attempt = 0; attempt < 2; attempt++) {
       esp_tls_cfg_t cfg = {};
-      cfg.cacert_buf = (const unsigned char *)REMOTE_TELEMETRY_ROOTS;
-      cfg.cacert_bytes = strlen(REMOTE_TELEMETRY_ROOTS) + 1;
+      cfg.crt_bundle_attach = remoteTelemetryAttachRoots;   // TASK-2980: the DER roots (above)
       cfg.timeout_ms = 10000;
 #ifdef CONFIG_ESP_TLS_CLIENT_SESSION_TICKETS
       cfg.client_session = remoteTelemetrySession;
