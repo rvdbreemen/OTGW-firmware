@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@otgw-poc-dev'
 created_date: '2026-11-20T17:23:00Z'
-updated_date: '2026-11-21T05:11:00Z'
+updated_date: '2026-11-21T09:23:00Z'
 labels:
   - telemetry
   - diagnostics
@@ -47,4 +47,6 @@ Evidence 2026-11-21: AC2 fresh reviewer on the SAT* diff only (SATble.ino, SATwe
 2026-11-21 03:43-03:55 build (heavy slot) esp32-combo via build.bat on 810fac810 (beta.408): 'Successfully created ESP32S3 image'; app 2,262,624 B of 2,293,760 B = 98.6 % (free 31,136 B; beta.404 with the recorder was 2,266,576 B = 98.8 %), passes the TASK-2983 99.5 % gate; safeboot 931,648 of 983,040 B. Artifact build/OTGW-firmware-esp32-combo-2.0.0-beta.408+810fac8-flash.zip sha256 ba9c95ec080b03fb5954c47dad4e5f94d9799ed9ebae40df0e3da47b6a9d33b3, .ino.bin sha256 3d7f576993393b9375bbe0a9b69fa538df06b5710fa7ff63f56378e4be295033. AC1: xtensa-esp32s3-elf-nm -C .pio/build/esp32-combo/firmware.elf: 35,513 symbols, 0 matching DiagRecorder|diagRecorder|diagRec|diagRecMutex|diagEnv; the recorder's sendRemoteTelemetryDownload and remoteTelemetryLocalStart are present; the C++ grep over src/**/*.{ino,h,cpp} is empty (tests/test_local_recording_one_recorder.py). ADR-268 refs on dev fixed separately by the docs-only push 97a243b7a (ADR-263 + ADR-290).
 
 2026-11-21 05:50-06:11 confirming full suite (heavy slot) on 094120bf4 after the capture-tool test fix: files 374, passed 373, failed 0, timeout 0, skipped 1, total 1264.7 s (-j 4). AC5 holds: diagRec's own tests removed with reason, its redaction checks moved, by-catch tests adapted, full suite green.
+
+POINT OF CONCERN (coordinator 2026-11-21, for Robert): the esp32-combo app partition is 98.6 % full with remote telemetry (beta.413+c106c63: 2,261,248 of 2,293,760 B, 32,512 B free; below the temporary 99.5 % gate of TASK-2983, above the 98 % it returns to on 2026-11-30). Not a blocker, but every further 2.0.0 feature competes for these 32 KB, and TASK-2980 must bring the image to <= 98 % (2,247,884 B, i.e. ~13.4 KB more off) before 2026-11-29; DER roots gave -1.4 KB.
 <!-- SECTION:NOTES:END -->
