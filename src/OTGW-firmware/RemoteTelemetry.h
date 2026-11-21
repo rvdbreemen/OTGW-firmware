@@ -49,6 +49,7 @@ struct RemoteTelemetryHealth {
   uint32_t failHeap, failBlock;                // at the last failed connect
   uint32_t evicted;                            // TASK-2901 poc.34: queued records given up for room, oldest first
   uint32_t dropped;                            // TASK-2937: records lost because the only free slot was on the wire
+  uint32_t tlsRefused;                         // TASK-3001: large TLS blocks refused from internal RAM (below the floor)
   uint16_t slotsPlanned, slots;                // TASK-2937: send queue size planned from free PSRAM, and allocated
   uint8_t optin;                               // TASK-2937: 0 off, 1 on, 2 never asked (NVS telemetry/optin)
   bool psram;                                  // TASK-2937: the upload needs PSRAM (ADR-218)

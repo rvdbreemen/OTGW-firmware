@@ -93,12 +93,18 @@ static esp_err_t remoteTelemetryAttachRoots(void *conf) {
 // context, ECDH/ECDSA bignums); with the 10 KB task stack that starved .63 with BLE on (09, 2026-11-19 20:18-20:29).
 // Replaces poc.10's dynamic mbedTLS buffers, whose RX-buffer free panicked on .63 (core dump 2026-11-19).
 static const size_t REMOTE_TELEMETRY_TLS_PSRAM_MIN = 0;
+static volatile uint32_t remoteTelemetryTlsRefused = 0;   // TASK-3001: large internal fallbacks refused (health)
 static void *remoteTelemetryTlsCalloc(size_t n, size_t size) {
   size_t total;
   if (__builtin_mul_overflow(n, size, &total)) return nullptr;
   if (total > REMOTE_TELEMETRY_TLS_PSRAM_MIN) {
     void *p = heap_caps_calloc(1, total, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
     if (p) return p;
+  }
+  // TASK-3001: a large block never pushes internal RAM below rtel::TLS_INTERNAL_FLOOR (that connection fails instead)
+  if (!rtel::tlsInternalOk(total, heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT))) {
+    remoteTelemetryTlsRefused++;
+    return nullptr;
   }
   return heap_caps_calloc(1, total, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
 }
@@ -1383,6 +1389,7 @@ void remoteTelemetryHealthRead(RemoteTelemetryHealth &h) {   // TASK-2901 poc.21
   h.failBlock = remoteTelemetryFailBlock;
   h.evicted = remoteTelemetryEvictedRecords;
   h.dropped = remoteTelemetryDroppedRecords;
+  h.tlsRefused = remoteTelemetryTlsRefused;
   h.slotsPlanned = (uint16_t)remoteTelemetrySlotsPlanned;
   h.slots = (uint16_t)remoteTelemetrySlotCount;
   h.optin = remoteTelemetryOptIn();                         // TASK-2937: 0 off, 1 on, 2 never asked

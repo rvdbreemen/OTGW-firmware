@@ -3,10 +3,11 @@ id: TASK-3001
 title: >-
   Remote telemetry TLS allocator: refuse a large internal-RAM fallback below a
   floor instead of spilling
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-11-21T12:27:00Z'
-updated_date: '2026-11-21T12:32:00Z'
+updated_date: '2026-11-21T15:50:00Z'
 labels:
   - remote-telemetry
 dependencies: []
@@ -22,8 +23,8 @@ Follow-up of TASK-2937 (bench f1f9bf5, 2026-11-21): remoteTelemetryTlsCalloc (Re
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A block of 4 KB or more is refused when the internal free heap after it would drop below the floor; smaller blocks keep the fallback
-- [ ] #2 A host test drives the real allocator with PSRAM exhausted and shows the refusal, red on the code before
+- [x] #1 A block of 4 KB or more is refused when the internal free heap after it would drop below the floor; smaller blocks keep the fallback
+- [x] #2 A host test drives the real allocator with PSRAM exhausted and shows the refusal, red on the code before
 - [ ] #3 Bench on .63: with PSRAM forced short the upload fails and retries, WiFi stays connected, internal min_free stays above 3072
 <!-- AC:END -->
 
@@ -31,4 +32,6 @@ Follow-up of TASK-2937 (bench f1f9bf5, 2026-11-21): remoteTelemetryTlsCalloc (Re
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-11-21 coordinator: precondition for remote telemetry (TASK-2937) in any PUBLIC beta.
+
+2026-11-21 implemented on lane-5e-trim: rtel::tlsInternalOk(want, internalFree) in RemoteTelemetryPolicy.h (blocks < 4096 B always allowed, larger ones only while internal RAM keeps >= 8192 B free after them); remoteTelemetryTlsCalloc() asks it before the internal fallback, counts refusals (health tls_refused). Evidence: tests/test_remote_telemetry_tls_floor.py compiles the REAL allocator + policy against stubs (PSRAM exhausted, internal free chosen): a small 512 B block at 6000 B free allowed, 16 KB at 20000 B free refused + counted, 16 KB at 40000 B allowed, PSRAM path unchanged; on the old code it fails (no rtel::tlsInternalOk). Single files no_addresses, queue, queue_evict, roots_der OK. AC #3 (bench with PSRAM forced short: upload fails and retries, WiFi stays up, internal min_free > 3072) still open; needs a build + 09.
 <!-- SECTION:NOTES:END -->

@@ -58,6 +58,17 @@ inline Outcome classifyReply(int status, const char *body) {
   return classify(status);
 }
 
+// TASK-3001: may a TLS block that PSRAM could not take come from internal RAM? A small block (the WiFi supplicant's
+// crypto, bignums) always may; a large one (record buffers, the parsed chain) only while internal RAM keeps
+// TLS_INTERNAL_FLOOR free after it. Bench f1f9bf5 (2026-11-21): with PSRAM full the TLS buffers spilled into internal
+// RAM and its minimum free fell to 772 B, far below ADR-030's 3072 B critical level. A refusal fails that one
+// connection; the upload backs off and retries, the gateway keeps running.
+static const size_t TLS_INTERNAL_BIG = 4096;
+static const size_t TLS_INTERNAL_FLOOR = 8192;
+inline bool tlsInternalOk(size_t want, size_t internalFree) {
+  return want < TLS_INTERNAL_BIG || (internalFree > want && internalFree - want >= TLS_INTERNAL_FLOOR);
+}
+
 // The send queue (TASK-2905): one slot on every board, a second one in PSRAM where there is PSRAM. A closed record
 // takes a free slot; the upload task always sends the oldest (lowest seq) first, so records arrive in order.
 struct Slot {
