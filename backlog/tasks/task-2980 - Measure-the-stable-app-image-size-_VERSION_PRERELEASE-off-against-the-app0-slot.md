@@ -9,7 +9,7 @@ assignee:
   - '@otgw-poc-dev'
   - '@otgw-dev'
 created_date: '2026-11-20T17:04:00Z'
-updated_date: '2026-11-21T05:27:00Z'
+updated_date: '2026-11-21T09:23:00Z'
 labels:
   - build
   - flash-size
@@ -38,4 +38,6 @@ Robert, 2026-11-20 (DM 'A1', relayed by the coordinator): the TASK-1993 size gat
 otgw-dev input (2026-11-20, relayed by otgw-poc-dev): the BOL+printf merge per debug call site is already on the telemetry lane (-5.5 KB measured), and the debug gate stays inline, so the compile-time debug level item has less left than first estimated; measure before choosing it. The build.py comment for the temporary 99.5 % gate references this task; the gate change itself is TASK-2983.
 
 2026-11-21 otgw-poc-dev, DER roots (lane-5e-trim, from lane-5e-adr a20fd83ed, NOT on the .63 bench lane): RemoteTelemetryRoots.h now holds GTS Root R1, GTS Root R4, ISRG Root X1, ISRG Root X2 as DER byte arrays (3,830 B instead of 5,405 B of PEM text, expected flash saving ~1.6 KB, to be measured). esp-tls's cacert_buf takes one DER certificate only, so RemoteTelemetryDevice.h now passes cfg.crt_bundle_attach = remoteTelemetryAttachRoots: parses the four with mbedtls_x509_crt_parse_der once into a static chain (TLS allocator, PSRAM), sets MBEDTLS_SSL_VERIFY_REQUIRED + mbedtls_ssl_conf_ca_chain; no root parsed = ESP_FAIL. CONFIG_MBEDTLS_CERTIFICATE_BUNDLE is 1 in the esp32s3 libs, crt_bundle_attach is in esp_tls_cfg_t. tests/test_remote_telemetry_roots_der.py (SHA-256 of each array = the fingerprint in RemoteTelemetryDevice.h, DER well-formed, attach path with VERIFY_REQUIRED): old code FAILED (failures=4), change Ran 4 OK; remote telemetry tests 19 passed, 0 failed, 1 skipped. Also fixed the stale file header (opt-in is NVS, built in esp32-combo, blocked = backoff with capture on). OPEN: build for the byte count (heavy slot), bench on .63: (1) upload still works (TLS handshake to the collection point), (2) negative: an override host with a certificate outside these roots must be refused (proves verification is on, not only the chain loaded). Assumption to verify on the bench: esp-tls calls crt_bundle_attach when cacert_buf is not set (from reading the IDF API, not its source here).
+
+2026-11-21 DER roots measured (AC2 item 1), nm -S on firmware ELFs: beta.408+810fac8 (PEM) REMOTE_TELEMETRY_ROOTS 5,406 B; beta.413+c106c63 (DER) REMOTE_TELEMETRY_ROOT0..3 = 1,371+525+1,391+543 = 3,830 B + REMOTE_TELEMETRY_ROOTS_DER 32 B + remoteTelemetryAttachRoots 97 B = 3,959 B -> net flash -1,447 B (estimate was ~1.6 KB). mbedTLS PEM/base64 code (mbedtls_pem_read_buffer 748, mbedtls_base64_decode 306, pem_aes_decrypt 310, mbedtls_x509_crt_parse 232) stays linked in both (other users), so no extra code saving. RAM: +408 B static internal RAM (remoteTelemetryCaChain in .bss); the parsed certificates go through the TLS allocator (PSRAM). Whole image c106c63: 2,261,248 B = 98.6 % (includes 45 newer dev commits, so not a clean before/after). Bench on .63 (handshake works, refused outside the roots, heap before/after) pending with otgw-bench-tester.
 <!-- SECTION:NOTES:END -->
