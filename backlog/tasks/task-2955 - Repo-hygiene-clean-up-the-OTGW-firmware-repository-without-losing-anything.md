@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-11-20T14:05:00Z'
-updated_date: '2026-11-20T15:27:00Z'
+updated_date: '2026-11-21T00:26:00Z'
 labels:
   - repo-hygiene
 milestone: 2.0.0
@@ -36,4 +36,22 @@ Phase 1 done 2026-11-20 (otgw-architect): plan docs/plans/2026-11-20-repo-cleanu
 Robert, 2026-11-20, DM 1573349163083505787 (reply to the coordinator's D1-D7 question): "A" = all recommendations as listed. D1 per-branch archive tags only to the NAS backup remote; D2 delete GitHub branch task1757-staged-connect after an archive tag; D3 SAT sim output stays for 2.0.0; D4 remove the 17 generic Copilot skills, keep .github/skills/adr and fix docs/adr/README.md:1071; D5 untrack .claude/*_last_checked.txt; D6 leave docs/opentherm specification; D7 per-file 1.x docs check after the 2.0.0 stable. F2 split off as TASK-2962 (owner otgw-dev). Phase 2 starts after the 20:00 beta: coordinator tags archive/pre-cleanup-2026-11-20 on the dev tip, then C1 (coordinator), docs (otgw-docs), C3/C5 (otgw-dev, build slot).
 
 Plan corrections from otgw-docs' dry run (2026-11-20): C6.7 keeps a stub (ADR-097 and two src comments cite the audit); ADR-020 note under C6.2; the F4 PINOUT link is not dangling; F6 goes to otgw-bench-tester through the coordinator.
+
+2026-11-21 phase 2 C4 (otgw-docs): remove the duplicate .full-review-archive-20260421-085044 (3 files blob-identical to .full-review/archive/, state.json moved there)
+
+2026-11-21 phase 2 C6.1 (otgw-docs): one plans folder: docs/plan/*, plan/ and the ps1 translator plan move to docs/plans/
+
+2026-11-21 phase 2 C6.2 (otgw-docs): F1: remove the committed merge-conflict markers from docs/archive/mqttha.cfg (keep the v2.0.0-beta snapshot side)
+
+2026-11-21 phase 2 C6.3 (otgw-docs): 1.x UI screenshots: docs/images/ moves to docs/archive/1.x/images/
+
+2026-11-21 phase 2 C6.4 (otgw-docs): 1.x fix write-ups: docs/fixes/ moves to docs/archive/1.x/fixes/ (stub kept for the CHANGELOG link)
+
+2026-11-21 phase 2 C6.5 (otgw-docs): classic-UI feature pages: docs/features/TEMPERATURE_SENSOR_* move to docs/archive/1.x/features/
+
+2026-11-21 phase 2 C6.6 (otgw-docs): v0/v1 API examples: example-api/ moves to docs/archive/1.x/example-api/ (stub README for ADR-019)
+
+2026-11-21 phase 2 C6.7 (otgw-docs): one audit: the MQTT MsgID echo audit moves to docs/audits/ (stub kept for ADR-097)
+
+2026-11-21 phase 2 C7 (otgw-docs): dangling paths (F4) in copilot-instructions, AGENTS.md, WEBSOCKET_FLOW and manual ch08/h08; docs/adr/README.md on the Copilot ADR skill (F5, D4)
 <!-- SECTION:NOTES:END -->
