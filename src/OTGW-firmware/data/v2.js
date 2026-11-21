@@ -137,7 +137,8 @@
       "badge_on": "Telemetry online",
       "badge_paused": "Telemetry paused",
       "badge_off": "Telemetry offline",
-      "badge_title": "Remote telemetry is on. You can turn it off under Settings > General."
+      "badge_title": "Remote telemetry is on. You can turn it off under Settings > General.",
+      "id_hint": "Your telemetry ID: {{id}}. Share it in the community if you want your own charts."
     },
     "adv": {
       "pic_none": "No PIC detected: PIC firmware flashing is unavailable in OT-Direct mode.",
@@ -4954,6 +4955,9 @@
     if (k === 'remotetelemetry' && !telOffered(setData)) {   // TASK-2937: no PSRAM, the board cannot upload
       input.disabled = true; row.style.opacity = '0.55'; row.title = t('rtel.needs_psram');
       var nps = document.createElement('span'); nps.className = 'shint'; nps.textContent = t('rtel.needs_psram'); lbl.appendChild(nps);
+    } else if (k === 'remotetelemetry') {   // TASK-3010: the telemetry ID, filled by the health poll
+      var tid = document.createElement('span'); tid.className = 'shint hidden'; tid.id = 'telIdHint'; lbl.appendChild(tid);
+      showTelId();
     }
     row.appendChild(input);
     return row;
@@ -8830,7 +8834,16 @@
   }
   var TEL_BADGE = { ok: ['tel-ok', 'rtel.badge_on'], warn: ['tel-warn', 'rtel.badge_paused'], alert: ['tel-alert', 'rtel.badge_off'] };
   // Fed by fetchConn (the existing 15 s health poll); a failed or busy poll does not get here, so the badge keeps its state.
+  // TASK-3010: the telemetry ID (10 characters, not the MAC) from the health poll, shown under the setting
+  var telId = '';
+  function showTelId() {
+    var e = document.getElementById('telIdHint'); if (!e) return;
+    e.textContent = telId ? t('rtel.id_hint', { id: telId }) : '';
+    e.classList.toggle('hidden', !telId);
+  }
   function applyTelBadge(h) {
+    var rt0 = h && h.remote_telemetry;
+    if (rt0 && typeof rt0.id === 'string' && rt0.id !== telId) { telId = rt0.id; showTelId(); }
     var el = document.getElementById('hdrTel'); if (!el) return;
     var st = telBadgeState(h && h.remote_telemetry);
     el.classList.remove('tel-ok', 'tel-warn', 'tel-alert');

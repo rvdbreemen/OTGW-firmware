@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-11-21T15:28:00Z'
-updated_date: '2026-11-21T17:58:00Z'
+updated_date: '2026-11-21T21:36:00Z'
 labels:
   - remote-telemetry
 dependencies:
@@ -42,4 +42,6 @@ Robert 2026-11-21 (chat, replaces the hostname part of his decision C): 'Ik wil 
 2026-11-21 Robert (interactive, in this lane): telemetry ID = option B: ID = base32(SHA-256(MAC || 16-byte random secret from esp_random, stored once in NVS))[:10]; not reversible to the MAC even with the source; stable over reboot, OTA and filesystem flash; a full flash erase / factory reset gives a new ID (as with the opt-in). Timing: continue on 2026-11-25 as decided (token budget): build the ID then, one build, 09 tests on .61, then push via the coordinator.
 
 2026-11-21 Robert (interactive): location stays rounded to 0.1 degree (~11 x 7 km in NL); settings stay strict (only numbers and booleans, no allowlist of text values; add a tested exception per case if diagnosis needs one).
+
+2026-11-21 23:xx Robert in chat: 'Voer A+ B uit' (continue now, overriding the 25 Nov deferral). Part 2, telemetry ID option B: RemoteTelemetryPolicy.h rtel::telemetryIdFromDigest() (first 50 bits of a SHA-256 digest, lowercase base32, 10 chars); remoteTelemetryIdentity() keeps a 16-byte random secret in NVS telemetry/idsalt and sets the identity to telemetryIdFromDigest(SHA-256(MAC || secret)) instead of otgw-<MAC>; health JSON remote_telemetry.id; web UI shows 'Your telemetry ID: ...' under the remote telemetry setting (only where the upload is offered, i.e. PSRAM) with NL/DE/EL strings (EL not native-reviewed). PocketBase: new migration 1763100002 sets the devices.uid rule to ^[a-z2-7]{10}$ (the old rule ^otgw-[0-9a-f]{12}$ would refuse every new ID): must be deployed on the NAS PocketBase BEFORE a gateway with this firmware enrolls (server change, coordinator/Robert). test_client.py uses the new form and checks the old MAC form is refused. Evidence: tests/test_remote_telemetry_id.py (real encoder vs hashlib/base32 reference for 4 MAC/secret pairs, device and migration source checks): OK, old code 2 failures; no_addresses, tls_floor OK; web UI remote-telemetry-optin 13/13, i18n-lang 6/6, i18n-followups 4/4, i18n-no-hardcoded 3/3 (single files).
 <!-- SECTION:NOTES:END -->

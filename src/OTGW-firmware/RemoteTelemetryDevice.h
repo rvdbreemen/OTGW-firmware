@@ -34,6 +34,7 @@
 #include "esp_tls.h"
 #include "esp_heap_caps.h"
 #include "mbedtls/platform.h"
+#include "mbedtls/sha256.h"   // TASK-3010: the telemetry ID
 #include "esp_app_desc.h"
 #include <sys/time.h>
 #include <new>                        // placement new for RemoteTelemetryBufs (TASK-2901 poc.19)
@@ -231,7 +232,7 @@ enum RemoteTelemetrySvc : uint8_t { SVC_PROBE, SVC_UP, SVC_BACKOFF, SVC_UID_TAKE
 static volatile RemoteTelemetrySvc remoteTelemetrySvc = SVC_OFF;   // SVC_PROBE once remoteTelemetrySetup() finds the opt-in on
 static uint8_t  remoteTelemetryBackoffStep = 0;
 static uint32_t remoteTelemetryNextProbe = 0;            // millis() of the next attempt in SVC_PROBE/BACKOFF/UID_TAKEN
-static char remoteTelemetryUid[18] = "";                 // otgw-<12 hex>
+static char remoteTelemetryUid[18] = "";                 // TASK-3010: the telemetry ID (10 base32 chars), not the MAC
 static char remoteTelemetrySecret[33] = "";              // 128 bits, hex, from NVS
 static bool remoteTelemetryFwSynced = false;             // label/fw/board sent this boot
 
@@ -1390,6 +1391,7 @@ void remoteTelemetryHealthRead(RemoteTelemetryHealth &h) {   // TASK-2901 poc.21
   h.evicted = remoteTelemetryEvictedRecords;
   h.dropped = remoteTelemetryDroppedRecords;
   h.tlsRefused = remoteTelemetryTlsRefused;
+  strlcpy(h.id, remoteTelemetryUid, sizeof(h.id));   // TASK-3010: empty until the recorder or upload started once
   h.slotsPlanned = (uint16_t)remoteTelemetrySlotsPlanned;
   h.slots = (uint16_t)remoteTelemetrySlotCount;
   h.optin = remoteTelemetryOptIn();                         // TASK-2937: 0 off, 1 on, 2 never asked
@@ -1745,11 +1747,25 @@ static void remoteTelemetryReadConfig() {
 static void remoteTelemetryIdentity() {
   uint8_t mac[6];
   platformGetMacAddress(mac);
-  snprintf_P(remoteTelemetryUid, sizeof(remoteTelemetryUid), PSTR("otgw-%02x%02x%02x%02x%02x%02x"), mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
   snprintf_P(remoteTelemetryMacLo, sizeof(remoteTelemetryMacLo), PSTR("%02x%02x%02x%02x%02x%02x"), mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
   snprintf_P(remoteTelemetryMacUp, sizeof(remoteTelemetryMacUp), PSTR("%02X%02X%02X%02X%02X%02X"), mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
   Preferences prefs;
   if (!prefs.begin("telemetry", false)) return;
+  // TASK-3010 (option B): the identity is not the MAC but SHA-256(MAC || a random 16-byte secret kept in NVS), first
+  // 50 bits in base32 (rtel::telemetryIdFromDigest). A full flash erase drops the secret and so gives a new ID.
+  uint8_t salt[16];
+  if (prefs.getBytes("idsalt", salt, sizeof(salt)) != sizeof(salt)) {
+    for (size_t i = 0; i < sizeof(salt); i += 4) {
+      const uint32_t r = platformHardwareRandom();
+      memcpy(salt + i, &r, 4);
+    }
+    prefs.putBytes("idsalt", salt, sizeof(salt));
+  }
+  uint8_t in[sizeof(mac) + sizeof(salt)], digest[32];
+  memcpy(in, mac, sizeof(mac));
+  memcpy(in + sizeof(mac), salt, sizeof(salt));
+  mbedtls_sha256(in, sizeof(in), digest, 0);
+  rtel::telemetryIdFromDigest(digest, remoteTelemetryUid);
   // TASK-2901: getString() returns nvs_get_str's length, which counts the NUL (33 for the 32-character secret).
   // The old check against 32 failed on every boot, so each boot replaced the enrolled secret (409 on .63).
   size_t got = prefs.getString("secret", remoteTelemetrySecret, sizeof(remoteTelemetrySecret));

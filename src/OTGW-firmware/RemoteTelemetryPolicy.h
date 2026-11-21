@@ -58,6 +58,21 @@ inline Outcome classifyReply(int status, const char *body) {
   return classify(status);
 }
 
+// TASK-3010 (Robert 2026-11-21, option B): the telemetry ID. The gateway hashes its MAC together with a 16-byte
+// random secret it keeps in NVS (SHA-256), and the first 50 bits of that digest, in lowercase RFC 4648 base32, are the
+// ID: 10 characters, the only identity in PocketBase and shown in the web UI. It cannot be traced back to the MAC
+// without the secret; it stays the same over reboots, OTA and a filesystem flash; a full flash erase gives a new one.
+static const size_t TELEMETRY_ID_LEN = 10;
+inline void telemetryIdFromDigest(const uint8_t digest[32], char out[TELEMETRY_ID_LEN + 1]) {
+  static const char A[] = "abcdefghijklmnopqrstuvwxyz234567";
+  for (size_t i = 0; i < TELEMETRY_ID_LEN; i++) {
+    const size_t bit = i * 5, byte = bit / 8, shift = bit % 8;
+    const unsigned two = ((unsigned)digest[byte] << 8) | digest[byte + 1];
+    out[i] = A[(two >> (11 - shift)) & 31];
+  }
+  out[TELEMETRY_ID_LEN] = 0;
+}
+
 // TASK-3001: may a TLS block that PSRAM could not take come from internal RAM? A small block (the WiFi supplicant's
 // crypto, bignums) always may; a large one (record buffers, the parsed chain) only while internal RAM keeps
 // TLS_INTERNAL_FLOOR free after it. Bench f1f9bf5 (2026-11-21): with PSRAM full the TLS buffers spilled into internal

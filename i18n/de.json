@@ -1722,6 +1722,7 @@
     "badge_on": "Telemetrie online",
     "badge_paused": "Telemetrie pausiert",
     "badge_off": "Telemetrie offline",
-    "badge_title": "Remote-Telemetrie ist eingeschaltet. Ausschalten unter Einstellungen > Allgemein."
+    "badge_title": "Remote-Telemetrie ist eingeschaltet. Ausschalten unter Einstellungen > Allgemein.",
+    "id_hint": "Ihre Telemetrie-ID: {{id}}. Teilen Sie sie in der Community, wenn Sie Ihre eigenen Grafiken möchten."
   }
 }
