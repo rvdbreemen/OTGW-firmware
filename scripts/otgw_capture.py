@@ -2738,12 +2738,19 @@ class DeviceDataCapture(threading.Thread):
 
 
 def fetch_diag_recording(cap, http_base, label, since=None, timeout=60):
-    """When the device holds a diagnostic recording (ADR-213: status active or has_data), download it as
+    """When the device holds a diagnostic recording (status active or has_data), download it as
     diag-recording-<label>-<time>.bin. Only GETs: the recording is never started or stopped (a stop frees a
-    heap ring; a stopped PSRAM ring stays readable, TASK-1960). since= asks only for the blocks after that block number.
+    heap ring; a stopped PSRAM ring stays readable, TASK-1960). since= asks only for what came after that sequence number.
+    Two formats (TASK-2984, ADR-268): status "format":"otgwmix1" is the remote telemetry recorder's ring (seq per
+    record, sent as text because it is 64 bit; ?since= starts AT that seq), without "format" it is the ADR-213 recorder
+    of older firmware (seq per block, ?since= starts AFTER it). A 404 (a build without a recorder) is skipped.
     Returns (summary line, newest_seq or None)."""
     with HTTP_SLOT:
         status, body, _err, _ctype = http_get(http_base + DIAG_STATUS_PATH, 10, 65536)
+    if status == 404:
+        line = f"Diag recording ({label}): not on this firmware (404), skipped"
+        cap.summary(line, echo=False)
+        return line, None
     if status != 200:
         line = f"Diag recording ({label}): status HTTP {status}" if status is not None else f"Diag recording ({label}): status request failed"
         cap.summary(line, echo=False)
@@ -2752,7 +2759,14 @@ def fetch_diag_recording(cap, http_base, label, since=None, timeout=60):
         rec = json.loads(body.decode("utf-8")).get("recording", {})
     except Exception:
         rec = {}
-    newest = rec.get("newest_seq") if isinstance(rec.get("newest_seq"), int) else None
+    mix = rec.get("format") == "otgwmix1"
+    raw_newest = rec.get("newest_seq")
+    if isinstance(raw_newest, int):
+        newest = raw_newest
+    elif isinstance(raw_newest, str) and raw_newest.isdigit():
+        newest = int(raw_newest)
+    else:
+        newest = None
     if not (rec.get("active") or rec.get("has_data")):
         line = f"Diag recording ({label}): none on the device (state {rec.get('state', '?')}), nothing fetched"
         cap.summary(line, echo=False)
@@ -2761,7 +2775,7 @@ def fetch_diag_recording(cap, http_base, label, since=None, timeout=60):
         line = f"Diag recording ({label}): no new blocks since {since}"
         cap.summary(line, echo=False)
         return line, newest
-    query = f"?since={since}" if since is not None else ""
+    query = f"?since={since + 1 if mix else since}" if since is not None else ""
     with HTTP_SLOT:
         status, data, err, _ctype = http_get(http_base + DIAG_DOWNLOAD_PATH + query, timeout, DIAG_BODY_CAP + 1)
     if status != 200 or not data or len(data) > DIAG_BODY_CAP:
@@ -2773,7 +2787,7 @@ def fetch_diag_recording(cap, http_base, label, since=None, timeout=60):
     cap.path(name).write_bytes(data)
     line = (f"Diag recording ({label}): {len(data)} bytes (state {rec.get('state', '?')}, blocks "
             f"{rec.get('oldest_seq', '?')}-{newest}{', since ' + str(since) if since is not None else ''}) -> {name}; "
-            f"decode with scripts/diag_decode.py")
+            f"decode with {'tools/remote-telemetry/decode_all.py --file' if mix else 'scripts/diag_decode.py'}")
     cap.summary(line, echo=False)
     return line, newest
 

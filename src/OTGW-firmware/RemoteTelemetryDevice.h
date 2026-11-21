@@ -521,7 +521,7 @@ void remoteTelemetryEvMqttIn(const char *topic, const char *value, size_t n) {
   size_t k = n < REMOTE_TELEMETRY_EV_TEXT_MAX ? n : REMOTE_TELEMETRY_EV_TEXT_MAX;
   if (k) memcpy(tmp, value, k);
   tmp[k] = 0;
-  diagRedactBody(tmp, k);                         // the same redaction as the local recorder (ADR-213)
+  diagRedactBody(tmp, k);                         // localRecording.h: ADR-213's redaction, kept by ADR-268
   if (n > k) remoteTelemetryLoseItem();
   RemoteTelemetryEv e;
   e.textz(topic);
@@ -1087,8 +1087,8 @@ static int remoteTelemetryProbe(bool &blocked) {
 // ---------------------------------------------------------------- TASK-2907: the local sink (one recorder, two sinks)
 //
 // The same closed records go to a local ring (RecRing.h) while local recording is on, and to the collection point
-// while the collection point logs. Local recording is the ADR-213 switch (settings.diag.bRecordingOn, the /api/v2/diag/recording
-// routes); in this env it drives this ring instead of diagRec. PSRAM boards: a 1.5 MB ring, allocated once.
+// while the collection point logs. Local recording (settings.diag.bRecordingOn, the /api/v2/diag/recording routes) drives
+// this ring; it is the only local recorder (ADR-268). PSRAM boards: a 1.5 MB ring, allocated once.
 // Boards without PSRAM: 8 KB of heap, refused when less than 5,120 B (ADR-030) would stay free.
 
 static const uint32_t REMOTE_TELEMETRY_RING_PSRAM = 1536u * 1024u;

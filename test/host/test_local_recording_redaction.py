@@ -1,0 +1,81 @@
+#!/usr/bin/env python3
+"""TASK-2984 host harness: the redaction of the local recording (ADR-268), compiled from the REAL header.
+
+    python test/host/test_local_recording_redaction.py
+
+src/OTGW-firmware/localRecording.h is included as is (no copy of its logic). The remote telemetry recorder
+calls diagRedactSetting() and diagRedactBody() before a setting or a body enters its ring; ADR-268 keeps that
+redaction as a Must because the download is open. The cases are the redaction checks of the retired ADR-213
+harness (test_diag_recorder.cpp F10).
+
+Each run also builds three broken copies of the header (in the generated include directory only); each must
+fail exactly its cases and pass the rest, so the cases can go red:
+  no-pass-word      "pass" removed from the secret words   -> S1, S2, B1, B2
+  no-body-in-value  a setting value is not body-redacted    -> P1, P2
+  no-location       the 0.1 degree location rounding is off -> S8-S12
+Compiler: MSVC through vswhere. Exit: 0 PASS, 1 FAIL, 2 error.
+"""
+import re
+import subprocess
+import sys
+
+from test_ot_reserved_range import GEN, HERE, REPO, find_vcvars
+
+HEADER = REPO / "src" / "OTGW-firmware" / "localRecording.h"
+MUTANTS = [
+    ("no-pass-word", '{ "pass", "key", "token"', '{ "key", "token"', ["S1", "S2", "B1", "B2"]),
+    ("no-body-in-value", "  diagRedactBody(out, n);", "  (void)n;", ["P1", "P2"]),
+    ("no-location", "if (diagNameIsLocation(field, fl) && value) {", "if (false && value) {",
+     ["S8", "S9", "S10", "S11", "S12"]),
+]
+
+
+def build_and_run(label, inc_dir, out_dir):
+    out_dir.mkdir(parents=True, exist_ok=True)
+    exe = out_dir / "test_local_recording_redaction.exe"
+    if exe.exists():
+        exe.unlink()
+    bat = out_dir / "_compile.bat"
+    fwd = str(out_dir).replace("\\", "/")
+    bat.write_text("@echo off\r\n"
+                   f"call \"{find_vcvars()}\" >nul 2>nul\r\n"
+                   f"cl /nologo /EHsc /W3 /std:c++17 /utf-8 /D_CRT_SECURE_NO_WARNINGS "
+                   f"/Fo:\"{fwd}/\" /Fe:\"{exe}\" \"{HERE / 'test_local_recording_redaction.cpp'}\" /I\"{inc_dir}\"\r\n",
+                   encoding="ascii")
+    c = subprocess.run(["cmd.exe", "/c", str(bat)], capture_output=True, text=True, errors="replace")
+    if c.returncode != 0 or not exe.exists():
+        print(c.stdout[-4000:], c.stderr[-2000:])
+        print(f"COMPILATION FAILED ({label})")
+        sys.exit(2)
+    r = subprocess.run([str(exe)], capture_output=True, text=True, errors="replace")
+    print(f"== {label} ==")
+    print(r.stdout, end="")
+    return r.returncode, dict(re.findall(r"^CASE (\S+) (pass|FAIL)\b", r.stdout, re.M))
+
+
+def main():
+    base = GEN / "local_recording_redaction"
+    rc, cases = build_and_run("REAL header (working tree)", HEADER.parent, base / "real")
+    checks = [("REAL passes every case (19)", rc == 0 and len(cases) == 19 and all(v == "pass" for v in cases.values()))]
+    text = HEADER.read_text(encoding="utf-8")
+    for name, old, new, red in MUTANTS:
+        if text.count(old) != 1:
+            print(f"MUTANT {name}: pattern must match exactly once, got {text.count(old)}: {old}")
+            return 2
+        inc = base / ("mutant_inc_" + name)
+        inc.mkdir(parents=True, exist_ok=True)
+        (inc / HEADER.name).write_text(text.replace(old, new), encoding="utf-8", newline="")
+        mrc, mcases = build_and_run(f"MUTANT {name}", inc, base / ("mutant_" + name))
+        failed = sorted(k for k, v in mcases.items() if v == "FAIL")
+        checks.append((f"MUTANT {name} fails exactly {','.join(red)} (failed: {','.join(failed) or 'none'})",
+                       mrc == 1 and failed == sorted(red) and len(mcases) == 19))
+    print("== real-vs-mutant verdict ==")
+    for what, ok in checks:
+        print(f"  {what}: {'yes' if ok else 'NO'}")
+    ok = all(ok for _, ok in checks)
+    print("RESULT:", "PASS" if ok else "FAIL")
+    return 0 if ok else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

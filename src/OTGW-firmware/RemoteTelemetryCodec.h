@@ -417,7 +417,7 @@ static const size_t REC_MAX_BYTES = REC_OT_BYTES + REC_SAT_BYTES + REC_DBG_BYTES
 // OTDirect, PIC responses, MQTT in and out, REST, sensors outside the bus, network, firmware events, health. One
 // item: type u8, dt LEB128 (ms since the previous event of this record; the first from t0), payload. In a payload
 // a text is LEB128 length + bytes, z = zigzag LEB128, f = float32 little endian (exact), u = LEB128. Secrets are
-// redacted by the device before an item is built (diagRedactBody / diagRedactSetting, as ADR-213).
+// redacted by the device before an item is built (diagRedactBody / diagRedactSetting, localRecording.h).
 enum EventType : uint8_t {
   EV_PIC_CMD = 11,     // text
   EV_OTD_CMD = 12,     // text

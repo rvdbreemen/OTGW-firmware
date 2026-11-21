@@ -2,8 +2,15 @@
 """Decode an OTGW diagnostic recording (ADR-213, ids per ADR-214; TASK-1667).
 
 A recording is what GET /api/v2/diag/recording[?since=<block_seq>] downloads: a file header, then
-4096-byte blocks. Each block decodes on its own. The encoder is src/OTGW-firmware/diagRecorderStuff.h;
-this decoder follows it byte for byte and is checked against that header by tests/test_diag_decode.py.
+4096-byte blocks. Each block decodes on its own. Firmware up to 2.0.0-beta.405 wrote this format (the
+encoder was src/OTGW-firmware/diagRecorderStuff.h, retired by ADR-268 in TASK-2984); tests/test_diag_decode.py
+checks this decoder against a fixture that encoder wrote, so recordings in the field archive stay readable.
+
+Newer firmware serves the remote telemetry recorder's ring from the same route: an "OTGWMIX1" file. This
+script recognises it and hands it to tools/remote-telemetry/decode_all.py --file, which needs the firmware
+image of that build for the debug texts:
+
+    python scripts/diag_decode.py rec.bin --image firmware.bin --out decoded/   # an OTGWMIX1 recording
 
     python scripts/diag_decode.py rec.bin                       # summary
     python scripts/diag_decode.py rec.bin --lines               # one line per record
@@ -24,6 +31,8 @@ import sys
 from pathlib import Path
 
 MAGIC = b"OTGWREC\0"
+MIX_MAGIC = b"OTGWMIX1"                 # the remote telemetry recorder's download (RecRing.h, ADR-268)
+DECODE_ALL = Path(__file__).resolve().parent.parent / "tools" / "remote-telemetry" / "decode_all.py"
 FORMAT_VERSION = 1
 BLOCK_HDR = 16
 LOST_SEQ = 0xFFFFFFFF
@@ -324,6 +333,19 @@ def diff(a_recs, b_recs, names):
     return out, len(a), len(b)
 
 
+def decode_mix(paths, image, out):
+    """An OTGWMIX1 recording goes to decode_all.py --file (one file at a time). Without --image/--out this only says
+    how; exit 3 so a calling script can tell it apart from a broken file (2)."""
+    if len(paths) != 1 or not image or not out:
+        for p in paths:
+            print(f"diag_decode: {p} is an OTGWMIX1 recording (remote telemetry recorder, ADR-268); decode it with "
+                  f"python {DECODE_ALL} --file {p} <out-dir> --image <firmware.bin>, or give this script one file "
+                  f"with --image and --out", file=sys.stderr)
+        return 3
+    import subprocess
+    return subprocess.run([sys.executable, str(DECODE_ALL), "--file", paths[0], out, "--image", image]).returncode
+
+
 def main(argv=None):
     argv = list(sys.argv[1:] if argv is None else argv)
     if argv and argv[0] == "diff":
@@ -342,7 +364,12 @@ def main(argv=None):
     ap.add_argument("--json", help="write the records as JSON")
     ap.add_argument("--otframes", help="write the OT frames for the replay (ADR-209)")
     ap.add_argument("--names", help="file with topic suffixes / setting fields to label the ids")
+    ap.add_argument("--image", help="OTGWMIX1 recording only: the firmware .bin of the build that recorded it")
+    ap.add_argument("--out", help="OTGWMIX1 recording only: the output folder for decode_all.py")
     a = ap.parse_args(argv)
+    mix = [f for f in a.files if Path(f).is_file() and Path(f).read_bytes()[:8] == MIX_MAGIC]
+    if mix:
+        return decode_mix(mix, a.image, a.out)
     try:
         header, blocks, records = decode(a.files)
     except FormatError as e:

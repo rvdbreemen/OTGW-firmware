@@ -270,6 +270,33 @@ class FetchCase(DeviceTestBase):
         self.assertIn("no new blocks", line)
         self.assertEqual(len(d.seen), 1)
 
+    def test_otgwmix1_recording_uses_the_text_seq_and_starts_after_it(self):
+        # TASK-2984 (ADR-268): the remote telemetry recorder's ring. seq is 64 bit and comes as text; ?since= starts AT
+        # the given seq on this ring, so the next pull asks for newest + 1 (no record twice).
+        big = (12 << 20) + 7                      # boot epoch << 20 + record number: beyond a JS-safe double
+        st = {"recording": {"state": "recording", "active": True, "has_data": True, "format": "otgwmix1",
+                            "oldest_seq": str(big - 5), "newest_seq": str(big)}}
+        st2 = dict(st, recording=dict(st["recording"], newest_seq=str(big + 3)))
+        d = self.device({"/api/v2/diag/recording/status": (200, json.dumps(st).encode()),
+                         "/api/v2/diag/recording": (200, b"OTGWMIX1" + bytes(60)),
+                         f"/api/v2/diag/recording?since={big + 1}": (200, b"OTGWMIX1" + bytes(20))})
+        line, newest = oc.fetch_diag_recording(self.cap, d.base, "start")
+        self.assertEqual(newest, big)
+        self.assertIn("decode_all.py --file", line)
+        d.routes["/api/v2/diag/recording/status"] = (200, json.dumps(st2).encode())
+        line, newest = oc.fetch_diag_recording(self.cap, d.base, "hourly", since=big)
+        self.assertEqual(newest, big + 3)
+        self.assertIn(("GET", f"/api/v2/diag/recording?since={big + 1}"), d.seen)
+        self.assertEqual(len(self.files("diag-recording-*.bin")), 2)
+
+    def test_a_build_without_a_recorder_is_skipped(self):
+        # TASK-2984 (ADR-268): without the recorder the routes answer 404; the capture skips the recording, one line.
+        d = self.device({})
+        line, newest = oc.fetch_diag_recording(self.cap, d.base, "start")
+        self.assertIn("not on this firmware (404), skipped", line)
+        self.assertIsNone(newest)
+        self.assertEqual(d.seen, [("GET", "/api/v2/diag/recording/status")])
+
     def test_upload_zip_holds_the_files(self):
         for name in ("graph-history-24h-stop-1.csv", "graph-history-24h-stop-1.json", "diag-recording-stop-1.bin"):
             self.cap.path(name).write_bytes(b"x")
