@@ -55,20 +55,23 @@
 // mbedTLS config through crt_bundle_attach instead. The four roots are parsed once into one chain (through the TLS
 // allocator above, so in PSRAM) and kept for every later connection; a root that does not parse is skipped, no root
 // at all fails the connection. The server certificate must verify against this chain (VERIFY_REQUIRED).
-static mbedtls_x509_crt remoteTelemetryCaChain;
-static bool remoteTelemetryCaParsed = false;
+// The chain head itself is allocated at the first connect through the same allocator, not as a static: a 408 B
+// static took internal RAM on every board, also with remote telemetry off (bench .63 2026-11-21).
+static mbedtls_x509_crt *remoteTelemetryCaChain = nullptr;
 static esp_err_t remoteTelemetryAttachRoots(void *conf) {
-  if (!remoteTelemetryCaParsed) {
-    mbedtls_x509_crt_init(&remoteTelemetryCaChain);
+  if (!remoteTelemetryCaChain) {
+    mbedtls_x509_crt *chain = (mbedtls_x509_crt *)mbedtls_calloc(1, sizeof(mbedtls_x509_crt));
+    if (!chain) return ESP_FAIL;
+    mbedtls_x509_crt_init(chain);
     int ok = 0;
     for (size_t i = 0; i < REMOTE_TELEMETRY_ROOT_COUNT; i++)
-      if (mbedtls_x509_crt_parse_der(&remoteTelemetryCaChain, REMOTE_TELEMETRY_ROOTS_DER[i].der, REMOTE_TELEMETRY_ROOTS_DER[i].len) == 0) ok++;
-    if (!ok) { mbedtls_x509_crt_free(&remoteTelemetryCaChain); return ESP_FAIL; }
-    remoteTelemetryCaParsed = true;
+      if (mbedtls_x509_crt_parse_der(chain, REMOTE_TELEMETRY_ROOTS_DER[i].der, REMOTE_TELEMETRY_ROOTS_DER[i].len) == 0) ok++;
+    if (!ok) { mbedtls_x509_crt_free(chain); mbedtls_free(chain); return ESP_FAIL; }
+    remoteTelemetryCaChain = chain;
   }
   mbedtls_ssl_config *c = (mbedtls_ssl_config *)conf;
   mbedtls_ssl_conf_authmode(c, MBEDTLS_SSL_VERIFY_REQUIRED);
-  mbedtls_ssl_conf_ca_chain(c, &remoteTelemetryCaChain, nullptr);
+  mbedtls_ssl_conf_ca_chain(c, remoteTelemetryCaChain, nullptr);
   return ESP_OK;
 }
 
