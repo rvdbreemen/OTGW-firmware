@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-11-21T15:28:00Z'
-updated_date: '2026-11-21T16:04:00Z'
+updated_date: '2026-11-21T17:49:00Z'
 labels:
   - remote-telemetry
 dependencies:
@@ -38,4 +38,6 @@ Robert 2026-11-21 (chat, replaces the hostname part of his decision C): 'Ik wil 
 2026-11-21 part 1 (strict values, no MAC/hostname/e-mail), independent of the ID choice A/B (asked to Robert): diagRedactSetting sends a value only when it is a plain number or a boolean (else set/empty), location rounded to 0.1 degree, secrets set/empty; diagScrubEmail masks local@domain.tld; the recorder masks the own MAC as bare hex (lower and upper), the hostname, the SSID, IPv4, MAC/BSSID, e-mail and the AP password on debug lines, MQTT values AND topics (pub + in) and REST bodies; the PocketBase device label is sent empty (no hostname). Evidence: test/host/test_local_recording_redaction.py 36/36, each mutant fails exactly its cases (no-strict-values S14,S17,P1,P2,A4; no-email-scrub B4,E1; ...); tests/test_remote_telemetry_no_addresses.py old code 4 failures, now OK; single files build_id, one_recorder, diag_decode OK. Full suite: via 09 on the NAS before the push. Open: the telemetry ID (A or B), web UI display, a real download check, PocketBase test data removal at release.
 
 2026-11-21: deferred to 2026-11-25 (token budget, Robert via coordinator). Commits stay as they are, no builds, no new work until then. The .63 25 h soak of 464a188 runs unattended; 09 reads only the end result.
+
+2026-11-21 Robert (interactive, in this lane): telemetry ID = option B: ID = base32(SHA-256(MAC || 16-byte random secret from esp_random, stored once in NVS))[:10]; not reversible to the MAC even with the source; stable over reboot, OTA and filesystem flash; a full flash erase / factory reset gives a new ID (as with the opt-in). Timing: continue on 2026-11-25 as decided (token budget): build the ID then, one build, 09 tests on .61, then push via the coordinator.
 <!-- SECTION:NOTES:END -->
