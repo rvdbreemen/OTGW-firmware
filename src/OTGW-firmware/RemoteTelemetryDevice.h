@@ -101,6 +101,9 @@ void remoteTelemetryInstallTlsAllocator() { mbedtls_platform_set_calloc_free(rem
 static esp_tls_client_session_t *remoteTelemetrySession = nullptr;
 #endif
 static uint32_t remoteTelemetryResumes = 0, remoteTelemetryFullHandshakes = 0;
+// TASK-2980: why the last connect failed: the esp-tls / mbedTLS code and the certificate verify flags
+// (MBEDTLS_X509_BADCERT_NOT_TRUSTED = 0x08: the chain does not end in one of the pinned roots). 0 = no detail.
+static int remoteTelemetryTlsErr = 0, remoteTelemetryTlsFlags = 0;
 
 class RemoteTelemetryTls : public Stream {
  public:
@@ -122,6 +125,10 @@ class RemoteTelemetryTls : public Stream {
         remoteTelemetryFullHandshakes++;
         return true;
       }
+      esp_tls_error_handle_t eh = nullptr;
+      remoteTelemetryTlsErr = remoteTelemetryTlsFlags = 0;
+      if (esp_tls_get_error_handle(t_, &eh) == ESP_OK && eh)
+        esp_tls_get_and_clear_last_error(eh, &remoteTelemetryTlsErr, &remoteTelemetryTlsFlags);
       esp_tls_conn_destroy(t_);
       t_ = nullptr;
 #ifdef CONFIG_ESP_TLS_CLIENT_SESSION_TICKETS
@@ -1006,8 +1013,10 @@ static bool remoteTelemetryConnect(RemoteTelemetryTls &c) {
     remoteTelemetryConnectFails++;
     remoteTelemetryFailHeap = platformFreeHeap();
     remoteTelemetryFailBlock = platformMaxFreeBlock();
-    DebugTf(PSTR("telemetry: connect to %s:%u failed (heap %u, block %u)\r\n"), remoteTelemetryCfg.host,
-            (unsigned)remoteTelemetryCfg.port, (unsigned)remoteTelemetryFailHeap, (unsigned)remoteTelemetryFailBlock);
+    DebugTf(PSTR("telemetry: connect to %s:%u failed (heap %u, block %u, tls -0x%04x, cert flags 0x%x%s)\r\n"), remoteTelemetryCfg.host,
+            (unsigned)remoteTelemetryCfg.port, (unsigned)remoteTelemetryFailHeap, (unsigned)remoteTelemetryFailBlock,
+            (unsigned)(-remoteTelemetryTlsErr), (unsigned)remoteTelemetryTlsFlags,
+            (remoteTelemetryTlsFlags & MBEDTLS_X509_BADCERT_NOT_TRUSTED) ? ": certificate not trusted" : "");
     return false;
   }
   uint32_t heapTls = platformFreeHeap(), blockTls = platformMaxFreeBlock();

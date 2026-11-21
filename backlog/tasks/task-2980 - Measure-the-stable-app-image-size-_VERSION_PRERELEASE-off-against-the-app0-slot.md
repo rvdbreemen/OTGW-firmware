@@ -9,7 +9,7 @@ assignee:
   - '@otgw-poc-dev'
   - '@otgw-dev'
 created_date: '2026-11-20T17:04:00Z'
-updated_date: '2026-11-21T09:23:00Z'
+updated_date: '2026-11-21T10:20:00Z'
 labels:
   - build
   - flash-size
@@ -42,4 +42,6 @@ otgw-dev input (2026-11-20, relayed by otgw-poc-dev): the BOL+printf merge per d
 2026-11-21 DER roots measured (AC2 item 1), nm -S on firmware ELFs: beta.408+810fac8 (PEM) REMOTE_TELEMETRY_ROOTS 5,406 B; beta.413+c106c63 (DER) REMOTE_TELEMETRY_ROOT0..3 = 1,371+525+1,391+543 = 3,830 B + REMOTE_TELEMETRY_ROOTS_DER 32 B + remoteTelemetryAttachRoots 97 B = 3,959 B -> net flash -1,447 B (estimate was ~1.6 KB). mbedTLS PEM/base64 code (mbedtls_pem_read_buffer 748, mbedtls_base64_decode 306, pem_aes_decrypt 310, mbedtls_x509_crt_parse 232) stays linked in both (other users), so no extra code saving. RAM: +408 B static internal RAM (remoteTelemetryCaChain in .bss); the parsed certificates go through the TLS allocator (PSRAM). Whole image c106c63: 2,261,248 B = 98.6 % (includes 45 newer dev commits, so not a clean before/after). Bench on .63 (handshake works, refused outside the roots, heap before/after) pending with otgw-bench-tester.
 
 POINT OF CONCERN (coordinator 2026-11-21, for Robert): the esp32-combo app partition is 98.6 % full with remote telemetry (beta.413+c106c63: 2,261,248 of 2,293,760 B, 32,512 B free; below the temporary 99.5 % gate of TASK-2983, above the 98 % it returns to on 2026-11-30). Not a blocker, but every further 2.0.0 feature competes for these 32 KB, and TASK-2980 must bring the image to <= 98 % (2,247,884 B, i.e. ~13.4 KB more off) before 2026-11-29; DER roots gave -1.4 KB.
+
+2026-11-21 trim TLS bench .63 (otgw-bench-tester, beta.413+c106c63, OTGW-field-data/bench-63/2026-11-21_trim-c106c63): upload via the DER bundle HTTP 200, 47 uploads in 10 min, failed 0; NEGATIVE host www.digicert.com (chain DigiCert Global Root G2) refused, no upload, but the log said only 'connect failed', which cannot tell a certificate rejection from TCP. Fix (lane-5e-trim): the connect failure line now carries the esp-tls/mbedTLS code and the certificate verify flags, read with esp_tls_get_error_handle + esp_tls_get_and_clear_last_error before the destroy, and names MBEDTLS_X509_BADCERT_NOT_TRUSTED (0x08). tests/test_remote_telemetry_roots_der.py test_e: old code FAILED, change OK; remote telemetry tests 16 passed. Needs a rebuild + a short negative re-bench to show flags 0x8. Heap: max free block 18,420 B on c106c63 vs 24,564 B on 810fac8, already before opt-in ON (so not TLS); attribution to the 45 newer dev commits vs this lane is open (needs a dev-image baseline).
 <!-- SECTION:NOTES:END -->

@@ -70,6 +70,19 @@ class RootsDer(unittest.TestCase):
                      "mbedtls_ssl_conf_ca_chain(", "return ESP_FAIL;"):
             self.assertIn(need, fn)
 
+    def test_e_a_refused_handshake_says_why(self):
+        # Bench 2026-11-21: "connect failed" alone cannot tell a refused certificate from a TCP error; the failure line
+        # carries the mbedTLS code and the verify flags, and names MBEDTLS_X509_BADCERT_NOT_TRUSTED.
+        d = (FW / "RemoteTelemetryDevice.h").read_text(encoding="utf-8")
+        i = d.index("bool connect(const char *host, uint16_t port) {")
+        c = d[i:d.index("\n  }\n", i)]
+        self.assertIn("esp_tls_get_error_handle(t_, &eh)", c)
+        self.assertIn("esp_tls_get_and_clear_last_error(eh, &remoteTelemetryTlsErr, &remoteTelemetryTlsFlags)", c)
+        self.assertLess(c.index("esp_tls_get_and_clear_last_error"), c.index("esp_tls_conn_destroy(t_)"),
+                        "the error is read before the connection is destroyed")
+        self.assertRegex(d, r'connect to %s:%u failed \(heap %u, block %u, tls -0x%04x, cert flags 0x%x%s\)')
+        self.assertIn('MBEDTLS_X509_BADCERT_NOT_TRUSTED) ? ": certificate not trusted"', d)
+
 
 if __name__ == "__main__":
     unittest.main()
