@@ -1,0 +1,37 @@
+---
+id: TASK-3030
+title: >-
+  Remote telemetry: no own MAC or hostname in any record (uploaded and local),
+  proven by behaviour, also before the first telemetry loop
+status: In Progress
+assignee:
+  - '@claude'
+created_date: '2026-11-22T07:10:00Z'
+updated_date: '2026-11-22T07:15:00Z'
+labels:
+  - remote-telemetry
+  - privacy
+  - lane-blocker
+dependencies: []
+priority: high
+ordinal: 1129000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+otgw-bench-tester, .63 soak end of 464a188 (OTGW-field-data/bench-63/2026-11-22_464a188-soak-end/privacy-counts.txt): the decoded recording holds the own MAC as 12 hex twice (header device uid otgw-<MAC12>, setting MQTTuniqueid) and the custom hostname 122 times (121 mqtt_pub of otgw-firmware/hostname, 1 setting). Upload and local download carry the same records (ADR-268), so this reached PocketBase. Robert 2026-11-21: no IP, MAC, SSID, BSSID, name or e-mail in PocketBase. The lane since 464a188 (1505fb83d, bbb803c5d) changed the uid to the telemetry ID, redacts settings strictly and scrubs MAC hex + hostname, but (a) remoteTelemetryHost is only filled in the first remoteTelemetryLoop(), so records made before it are not scrubbed for the hostname, and (b) tests/test_remote_telemetry_no_addresses.py test_h checks code text only.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [x] #1 A host test runs the REAL remoteTelemetryScrub/diagRedactSetting (RemoteTelemetryDevice.h, localRecording.h) on an MQTT publish of otgw-firmware/hostname, a setting MQTTuniqueid=otgw-<MAC12>, a setting hostname, and a debug line with the MAC lower/upper and the hostname: none of MAC12 (either case) or the hostname remains; red on 464a188
+- [x] #2 The MAC and hostname scrub words are set in the recorder init before the first record can be made (not only in the loop); a test shows a record made right after init is scrubbed
+- [ ] #3 Part 2 on .63: the decoded recording of the fixed image has 0 hits for the own MAC12 (both cases), the hostname, IPv4, SSID and e-mail (09's privacy-counts)
+<!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-11-22 fix: remoteTelemetryScrubWordsInit() sets the own MAC bare hex (lower + upper) and the hostname; remoteTelemetryIdentity() calls it first, inside the recorder init before the task starts and before any record (the loop still follows a hostname change). Test tests/test_remote_telemetry_no_mac_hostname.py compiles the REAL words, init and remoteTelemetryScrub() with the REAL localRecording.h and runs only the init (no telemetry loop): fix OK (Ran 3): topic 'OTGW/value/otgw-************/otgw-firmware/hostname', payload '***********', debug line MAC with colons both cases + bare both cases + IPv4 + hostname all masked, settings MQTTuniqueid and hostname -> 'set'. Red: on dc2cd78 the init does not exist (compile error); a mutant of the fix without the hostname line (= the old state before the first loop) FAILED (failures=2): payload 'kelder-otgw' and the debug line keep the hostname. evaluate.py --quick Passed 96 Failed 0; 8 related telemetry/recording tests green. AC3 waits for part 2 on .63 (decoded recording privacy counts).
+<!-- SECTION:NOTES:END -->

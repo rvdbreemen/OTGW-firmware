@@ -1752,11 +1752,21 @@ static void remoteTelemetryReadConfig() {
 
 // The gateway's identity: uid from the factory MAC, and a secret that is made once and kept in NVS, so a
 // filesystem flash does not cost the gateway its enrollment.
-static void remoteTelemetryIdentity() {
+// TASK-3030: the own MAC (bare hex, both cases) and the hostname that remoteTelemetryScrub() masks, set by the recorder
+// init before its first record. Before, the hostname was only set by the first telemetry loop, so a record made
+// earlier kept it (.63, 464a188: the hostname 122 times in the recording). remoteTelemetryLoop() follows a change.
+static void remoteTelemetryScrubWordsInit() {
   uint8_t mac[6];
   platformGetMacAddress(mac);
   snprintf_P(remoteTelemetryMacLo, sizeof(remoteTelemetryMacLo), PSTR("%02x%02x%02x%02x%02x%02x"), mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
   snprintf_P(remoteTelemetryMacUp, sizeof(remoteTelemetryMacUp), PSTR("%02X%02X%02X%02X%02X%02X"), mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
+  strlcpy(remoteTelemetryHost, settings.sHostname, sizeof(remoteTelemetryHost));
+}
+
+static void remoteTelemetryIdentity() {
+  remoteTelemetryScrubWordsInit();
+  uint8_t mac[6];
+  platformGetMacAddress(mac);
   Preferences prefs;
   if (!prefs.begin("telemetry", false)) return;
   // TASK-3010 (option B): the identity is not the MAC but SHA-256(MAC || a random 16-byte secret kept in NVS), first
