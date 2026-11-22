@@ -1332,6 +1332,9 @@ static void remoteTelemetryStoreLocal(rtel::Slot &q) {
 uint8_t remoteTelemetryLocalStart() {
   if (remoteTelemetryLocalOn) return DIAG_START_ALREADY;
   if (!remoteTelemetryRingLock) remoteTelemetryRingLock = platformMutexCreate();
+  // TASK-3026: the recorder first, the ring after it: a refused start then holds no ring (before, a failed init on a
+  // no-PSRAM unit kept the 8 KB heap ring and the next start overwrote its pointer).
+  if (!remoteTelemetryInitCore()) return remoteTelemetryLocalLastStart = DIAG_REFUSED_ALLOC;
   uint8_t *mem = nullptr;
   uint32_t cap = 0;
   if (platformHasPsram()) {
@@ -1354,7 +1357,6 @@ uint8_t remoteTelemetryLocalStart() {
   remoteTelemetryRing.init(mem, cap);
   remoteTelemetryLocalLost = 0;
   platformMutexUnlock(remoteTelemetryRingLock);
-  if (!remoteTelemetryInitCore()) return remoteTelemetryLocalLastStart = DIAG_REFUSED_ALLOC;
   remoteTelemetryLocalOn = true;
   DebugTf(PSTR("telemetry: local recording on, %u KB ring in %s\r\n"), (unsigned)(cap / 1024),
           remoteTelemetryRingPsram && mem == remoteTelemetryRingPsram ? "PSRAM" : "heap");

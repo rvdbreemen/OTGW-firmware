@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : localRecording.h
-**  Version  : v2.0.0-beta.425
+**  Version  : v2.0.0-beta.426
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -198,7 +198,8 @@ static inline size_t diagScrubEmail(char* buf, size_t len, bool mask) {
 // are; any other text becomes "set" or "empty" (Robert 2026-11-21: "Ik wil echt strak aan geen persoonlijke data").
 static inline bool diagIsPlainValue(const char* v) {
   if (!v || !v[0]) return false;
-  if (!strcmp(v, "true") || !strcmp(v, "false")) return true;
+  static const char kTrue[] = "true", kFalse[] = "false";   // .rodata; no _P helpers in this host-compiled header
+  if (!strcmp(v, kTrue) || !strcmp(v, kFalse)) return true;
   size_t i = (v[0] == '-' || v[0] == '+') ? 1 : 0;
   bool digit = false, dot = false;
   for (; v[i]; i++) {
