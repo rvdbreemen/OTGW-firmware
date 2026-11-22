@@ -3,11 +3,11 @@ id: TASK-3030
 title: >-
   Remote telemetry: no own MAC or hostname in any record (uploaded and local),
   proven by behaviour, also before the first telemetry loop
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-22T07:10:00Z'
-updated_date: '2026-11-22T08:16:00Z'
+updated_date: '2026-11-22T09:15:00Z'
 labels:
   - remote-telemetry
   - privacy
@@ -27,7 +27,7 @@ otgw-bench-tester, .63 soak end of 464a188 (OTGW-field-data/bench-63/2026-11-22_
 <!-- AC:BEGIN -->
 - [x] #1 A host test runs the REAL remoteTelemetryScrub/diagRedactSetting (RemoteTelemetryDevice.h, localRecording.h) on an MQTT publish of otgw-firmware/hostname, a setting MQTTuniqueid=otgw-<MAC12>, a setting hostname, and a debug line with the MAC lower/upper and the hostname: none of MAC12 (either case) or the hostname remains; red on 464a188
 - [x] #2 The MAC and hostname scrub words are set in the recorder init before the first record can be made (not only in the loop); a test shows a record made right after init is scrubbed
-- [ ] #3 Part 2 on .63: the decoded recording of the fixed image has 0 hits for the own MAC12 (both cases), the hostname, IPv4, SSID and e-mail (09's privacy-counts)
+- [x] #3 Part 2 on .63: the decoded recording of the fixed image has 0 hits for the own MAC12 (both cases), the hostname, IPv4, SSID and e-mail (09's privacy-counts)
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -39,3 +39,9 @@ otgw-bench-tester, .63 soak end of 464a188 (OTGW-field-data/bench-63/2026-11-22_
 
 2026-11-22 Robert 'A' (DM 1573975272397733991, coordinator's reading of an un-referenced answer to the only open question): the hostname stays out of the stream. tests/test_remote_telemetry_no_mac_hostname.py is the guard for that decision (a mutant that keeps the hostname fails); TASK-2937's corrected AC names it.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+AC1: tests/test_remote_telemetry_no_mac_hostname.py runs the REAL scrub words, remoteTelemetryScrubWordsInit(), remoteTelemetryScrub() and diagRedactSetting with the real localRecording.h, no telemetry loop: OK (topic MAC12 masked, payload hostname masked, debug line MAC in 4 forms + IPv4 + hostname masked, MQTTuniqueid/hostname 'set'); red: on dc2cd78 the init does not exist, and a mutant without the hostname line FAILED (hostname kept in payload and debug line). AC2: the words are set in remoteTelemetryIdentity() inside the recorder init (f74dba3b4), shown by the same test calling only the init. AC3: bench .63 on 2.0.0-beta.429+b28e005 (OTGW-field-data/bench-63/2026-11-22_b28e005-part2a/, privacy-counts.txt): decoded recording (136 records, 1777 OT frames, 1215 events, 749429 debug bytes, 0 gaps), counts 0 for IPv4, MAC with colons lower/upper, MAC12 lower/upper, otgw-<MAC12>, hostname, SSID, e-mail; header uid = the telemetry ID; 6x mqtt_pub otgw-firmware/hostname with the value masked; settings MQTTuniqueid/NTPhostname/hostname 'set'. Decided by Robert: hostname out (A); the 464a188 records stay until the pre-release wipe (B, AC of TASK-2937).
+<!-- SECTION:FINAL_SUMMARY:END -->

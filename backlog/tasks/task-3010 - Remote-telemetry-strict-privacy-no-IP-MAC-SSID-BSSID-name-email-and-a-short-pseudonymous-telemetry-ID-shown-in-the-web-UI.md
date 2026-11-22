@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-11-21T15:28:00Z'
-updated_date: '2026-11-22T08:14:00Z'
+updated_date: '2026-11-22T09:15:00Z'
 labels:
   - remote-telemetry
 dependencies:
@@ -54,4 +54,6 @@ DEPLOY INSTRUCTION for Robert (PocketBase migration 1763100002, Sunday right bef
 2026-11-22 (coordinator): the remote-telemetry soak of 464a188 on .63 ended early after ~16 h for the public beta's 1 h soak on .63: bootcount 366, no restart in that time; 09 saves the end state (counters, heap). That covers the uploading PoC base (PSRAM queue, keep-until-uploaded), not the later lane commits (privacy, TLS floor, A1 trim, ID, TASK-3026). Part 2 on .63 runs on 2.0.0-beta.427+dc2cd78 after the beta soak and Robert's PocketBase migration deploy.
 
 2026-11-22 decision Robert 'B' (DM 1573973554545037363): the .63/464a188 records with MAC and hostname stay in PocketBase until the planned pre-release wipe of the PoC data; the wipe plus a MAC12/hostname check afterwards is now an AC of TASK-2937. See TASK-3030.
+
+2026-11-22 PROOF PART 2a on .63 (PSRAM), 2.0.0-beta.429+b28e005, opt-in off, nothing uploaded (otgw-bench-tester, OTGW-field-data/bench-63/2026-11-22_b28e005-part2a/ and 2026-11-22_f74dba3-part2a/): telemetry ID ^[a-z2-7]{10}$ in health, byte-identical after a reboot; local recording works (1.5 MB PSRAM ring, 43 queue slots, 30 min, 0 dropped); decoded download: 0 hits for IPv4, MAC (all forms), otgw-<MAC12>, hostname, SSID, e-mail, header uid = telemetry ID; heap min_free min 19396 B, maxblock min 15860 B, tls_refused 0 over 32 samples. Open: (1) the Settings row does not show the ID (span #telIdHint exists but empty and hidden while health has the ID; cause being checked by 09); (2) part 2b, the upload with the new ID, waits for Robert's PocketBase migration path.
 <!-- SECTION:NOTES:END -->
