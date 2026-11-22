@@ -44,14 +44,21 @@ enum { DIAG_START_OK = 0, DIAG_START_ALREADY = 1, DIAG_REFUSED_HEAP = 2, DIAG_RE
 static const uint32_t DIAG_REC_MIN_FREE_AFTER = 5120u;
 static const uint32_t REMOTE_TELEMETRY_TASK_STACK = 10240;
 static const uint32_t REMOTE_TELEMETRY_RING_HEAP = 8192u;
-static const uint32_t REMOTE_TELEMETRY_RING_PSRAM = 1u << 20;
+static const uint32_t REMOTE_TELEMETRY_RING_PSRAM = 1536u * 1024u;
+static const uint32_t REMOTE_TELEMETRY_PSRAM_SPARE = 160u * 1024u;
 typedef void *PlatformMutex;
 static int g_mutex;
 PlatformMutex platformMutexCreate() { return &g_mutex; }
 bool platformMutexLock(PlatformMutex, uint32_t) { return true; }
 void platformMutexUnlock(PlatformMutex) {}
-bool platformHasPsram() { return false; }
-void *platformPsramAllocOnce(size_t) { return nullptr; }
+static bool g_has_psram = false;
+static uint32_t g_psram_free = 0, g_queue_bytes = 0;
+bool platformHasPsram() { return g_has_psram; }
+void *platformPsramAllocOnce(size_t n) {            // one PSRAM block, never freed
+  if (n > g_psram_free) return nullptr;
+  g_psram_free -= (uint32_t)n;
+  return std::malloc(n);
+}
 static uint32_t g_free = 120000, g_maxblock = 120000;
 uint32_t platformFreeHeap() { return g_free; }
 uint32_t platformMaxFreeBlock() { return g_maxblock; }
@@ -90,6 +97,12 @@ static bool g_init_ok = false;
 static bool remoteTelemetryInitCore() {
   if (!g_init_ok) return false;
   if (!remoteTelemetryBufs) remoteTelemetryBufs = (RemoteTelemetryBufs *)test_malloc(sizeof(RemoteTelemetryBufs));
+  // On PSRAM the real init sizes the send queue to the free PSRAM minus the spare (up to 127 slots of ~4.1 KB).
+  if (g_has_psram && !g_queue_bytes) {
+    uint32_t room = g_psram_free > REMOTE_TELEMETRY_PSRAM_SPARE ? g_psram_free - REMOTE_TELEMETRY_PSRAM_SPARE : 0;
+    if (room > 127u * 4144u) room = 127u * 4144u;
+    if (room && platformPsramAllocOnce(room)) g_queue_bytes = room;
+  }
   if (!remoteTelemetryTaskStarted) { test_malloc(REMOTE_TELEMETRY_TASK_STACK); remoteTelemetryTaskStarted = true; }
   return true;
 }
@@ -103,6 +116,10 @@ int main(int argc, char **argv) {
     uint8_t r1 = remoteTelemetryLocalStart();
     uint8_t r2 = remoteTelemetryLocalStart();
     printf("r1=%u r2=%u live=%d ringcap=%u on=%d\n", r1, r2, g_live, remoteTelemetryRing.cap, (int)remoteTelemetryLocalOn);
+  } else if (c[0] == 'e') {
+    g_has_psram = true; g_init_ok = true; g_psram_free = 1930000;   // .63: ~1.93 MB PSRAM free before the start
+    uint8_t r = remoteTelemetryLocalStart();
+    printf("r=%u ringcap=%u queue=%u on=%d\n", r, remoteTelemetryRing.cap, g_queue_bytes, (int)remoteTelemetryLocalOn);
   } else if (c[0] == 'd') {
     g_init_ok = true; g_free = 60000; g_maxblock = 31732;   // .61 before the start (8ea73a3 run, 04:51:49)
     uint8_t r1 = remoteTelemetryLocalStart();
@@ -173,6 +190,14 @@ class LocalStartLeak(unittest.TestCase):
         self.assertEqual(r["r2"], "2")
         self.assertEqual(r["live"], "0", "a refused start kept the recorder (buffers + task stack)")
         self.assertEqual(r["ringcap"], "0")
+
+    def test_e_psram_board_gets_its_ring_before_the_queue(self):
+        # TASK-3031: bench .63, f74dba3: the init sized the queue to the free PSRAM first, the 1.5 MB ring then failed
+        r = self.run_case("e")
+        self.assertEqual(r["r"], "0", "the start on a PSRAM board is refused")
+        self.assertEqual(r["ringcap"], str(1536 * 1024), "the ring is in PSRAM")
+        self.assertEqual(r["on"], "1")
+        self.assertGreater(int(r["queue"]), 0, "the send queue is sized on what is left")
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

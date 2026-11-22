@@ -1341,16 +1341,19 @@ uint8_t remoteTelemetryLocalStart() {
     if (platformMaxFreeBlock() < need || platformFreeHeap() < need + DIAG_REC_MIN_FREE_AFTER)
       return remoteTelemetryLocalLastStart = DIAG_REFUSED_HEAP;
   }
-  // The recorder first, the ring after it: a refused start then holds no ring.
-  if (!remoteTelemetryInitCore()) return remoteTelemetryLocalLastStart = DIAG_REFUSED_ALLOC;
   uint8_t *mem = nullptr;
   uint32_t cap = 0;
   if (platformHasPsram()) {
+    // TASK-3031: on PSRAM the ring first: the recorder init sizes its send queue to the PSRAM that is still free, so
+    // with the init first the 1.5 MB ring no longer fit (.63, f74dba3). The PSRAM ring is allocated once and reused.
     if (!remoteTelemetryRingPsram) remoteTelemetryRingPsram = (uint8_t *)platformPsramAllocOnce(REMOTE_TELEMETRY_RING_PSRAM);
     mem = remoteTelemetryRingPsram;
     cap = REMOTE_TELEMETRY_RING_PSRAM;
     if (!mem) return remoteTelemetryLocalLastStart = DIAG_REFUSED_ALLOC;
+    if (!remoteTelemetryInitCore()) return remoteTelemetryLocalLastStart = DIAG_REFUSED_ALLOC;
   } else {
+    // Without PSRAM the recorder first, the ring after it: a refused start then holds no ring.
+    if (!remoteTelemetryInitCore()) return remoteTelemetryLocalLastStart = DIAG_REFUSED_ALLOC;
     mem = (uint8_t *)malloc(REMOTE_TELEMETRY_RING_HEAP);
     cap = REMOTE_TELEMETRY_RING_HEAP;
     if (!mem) return remoteTelemetryLocalLastStart = DIAG_REFUSED_ALLOC;
