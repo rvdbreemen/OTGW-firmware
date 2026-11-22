@@ -10,8 +10,12 @@ This test compiles the REAL remoteTelemetryLocalStart() and remoteTelemetryLocal
 against stubs on a board without PSRAM, with malloc/free counted:
   a  a start whose recorder init fails, tried twice: no heap block stays allocated
   b  that refused start leaves no ring (the ring is never set to a block)
-  c  a start whose init works still gets its 8 KB ring, and the stop frees it
-Fails on the code before TASK-3026 (a: 2 blocks stay allocated). Point RTEL_SRC at an old tree to see it go red.
+  c  a start whose init works still gets its 8 KB ring, and the stop frees it (the recorder itself stays, by design)
+  d  bench .61, 2.0.0-beta.426+8ea73a3, 04:52: no single free block holds the recorder (buffers + 10 KB task stack)
+     AND the ring, so the start is refused before anything is allocated: maxblock 31732 fell to 7668 because the
+     recorder was made and kept while the ring then did not fit
+Fails on the code before TASK-3026 (a: 2 blocks stay allocated) and on 8ea73a3 (d: the recorder stays). Point RTEL_SRC
+at an old tree to see it go red.
 Run: python tests/test_remote_telemetry_local_start_leak.py
 """
 import os
@@ -48,10 +52,26 @@ bool platformMutexLock(PlatformMutex, uint32_t) { return true; }
 void platformMutexUnlock(PlatformMutex) {}
 bool platformHasPsram() { return false; }
 void *platformPsramAllocOnce(size_t) { return nullptr; }
-uint32_t platformFreeHeap() { return 120000; }
+static uint32_t g_free = 120000, g_maxblock = 120000;
+uint32_t platformFreeHeap() { return g_free; }
+uint32_t platformMaxFreeBlock() { return g_maxblock; }
 static int g_live = 0;                       // heap blocks allocated and not yet freed
-void *test_malloc(size_t n) { g_live++; return std::malloc(n); }
-void test_free(void *p) { if (p) { g_live--; std::free(p); } }
+// A heap with one large free block: every allocation is cut from it and must fit (as on .61, where the recorder and
+// the ring together do not fit in the 31732 B block). A free gives the bytes back.
+struct Blk { void *p; size_t n; };
+static Blk g_blk[16];
+void *test_malloc(size_t n) {
+  if (n > g_maxblock) return nullptr;
+  void *p = std::malloc(n);
+  for (Blk &b : g_blk) if (!b.p) { b.p = p; b.n = n; break; }
+  g_maxblock -= (uint32_t)n; g_free -= (uint32_t)n; g_live++;
+  return p;
+}
+void test_free(void *p) {
+  if (!p) return;
+  for (Blk &b : g_blk) if (b.p == p) { g_maxblock += (uint32_t)b.n; g_free += (uint32_t)b.n; b.p = nullptr; }
+  g_live--; std::free(p);
+}
 #define malloc test_malloc
 #define free test_free
 struct Ring { uint8_t *mem = nullptr; uint32_t cap = 0; void init(uint8_t *m, uint32_t c) { mem = m; cap = c; } };
@@ -63,8 +83,16 @@ static uint8_t *remoteTelemetryRingPsram = nullptr;
 static uint8_t *remoteTelemetryRingHeap = nullptr;
 static uint32_t remoteTelemetryLocalLost = 0;
 static bool remoteTelemetryTaskStarted = false;
+struct RemoteTelemetryBufs { uint8_t b[14096]; };       // the real one is ~14 KB (Recorder + send buffer + LZ + reply)
+static RemoteTelemetryBufs *remoteTelemetryBufs = nullptr;
 static bool g_init_ok = false;
-static bool remoteTelemetryInitCore() { if (g_init_ok) remoteTelemetryTaskStarted = true; return g_init_ok; }
+// The real init keeps what it made: the buffers and the task (with its 10 KB stack) live for the rest of the boot.
+static bool remoteTelemetryInitCore() {
+  if (!g_init_ok) return false;
+  if (!remoteTelemetryBufs) remoteTelemetryBufs = (RemoteTelemetryBufs *)test_malloc(sizeof(RemoteTelemetryBufs));
+  if (!remoteTelemetryTaskStarted) { test_malloc(REMOTE_TELEMETRY_TASK_STACK); remoteTelemetryTaskStarted = true; }
+  return true;
+}
 """
 
 MAIN = r"""
@@ -72,6 +100,11 @@ int main(int argc, char **argv) {
   const char *c = argc > 1 ? argv[1] : "";
   if (c[0] == 'a' || c[0] == 'b') {
     g_init_ok = false;
+    uint8_t r1 = remoteTelemetryLocalStart();
+    uint8_t r2 = remoteTelemetryLocalStart();
+    printf("r1=%u r2=%u live=%d ringcap=%u on=%d\n", r1, r2, g_live, remoteTelemetryRing.cap, (int)remoteTelemetryLocalOn);
+  } else if (c[0] == 'd') {
+    g_init_ok = true; g_free = 60000; g_maxblock = 31732;   // .61 before the start (8ea73a3 run, 04:51:49)
     uint8_t r1 = remoteTelemetryLocalStart();
     uint8_t r2 = remoteTelemetryLocalStart();
     printf("r1=%u r2=%u live=%d ringcap=%u on=%d\n", r1, r2, g_live, remoteTelemetryRing.cap, (int)remoteTelemetryLocalOn);
@@ -128,11 +161,18 @@ class LocalStartLeak(unittest.TestCase):
     def test_c_working_start_gets_its_ring_and_stop_frees_it(self):
         r = self.run_case("c")
         self.assertEqual(r["r"], "0")
-        self.assertEqual(r["liveOn"], "1")
+        self.assertEqual(r["liveOn"], "3", "buffers, task stack and ring")
         self.assertEqual(r["cap"], "8192")
-        self.assertEqual(r["liveOff"], "0")
+        self.assertEqual(r["liveOff"], "2", "the stop frees the ring; the recorder stays for the rest of the boot")
         self.assertEqual(r["on"], "0")
 
+
+    def test_d_no_room_for_recorder_and_ring_allocates_nothing(self):
+        r = self.run_case("d")
+        self.assertEqual(r["r1"], "2", "refused for heap before anything is allocated")
+        self.assertEqual(r["r2"], "2")
+        self.assertEqual(r["live"], "0", "a refused start kept the recorder (buffers + task stack)")
+        self.assertEqual(r["ringcap"], "0")
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)
