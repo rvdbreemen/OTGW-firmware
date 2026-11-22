@@ -4,7 +4,8 @@
 .63 soak end of 464a188 (otgw-bench-tester, OTGW-field-data/bench-63/2026-11-22_464a188-soak-end/privacy-counts.txt):
 the decoded recording held the own MAC as 12 hex (device uid otgw-<MAC12>, setting MQTTuniqueid) and the hostname 122
 times (121 mqtt_pub of otgw-firmware/hostname, 1 setting). Upload and local download carry the same records (ADR-268).
-Robert 2026-11-21: no IP, MAC, SSID, BSSID, name or e-mail in PocketBase.
+Robert 2026-11-21: no IP, MAC, SSID, BSSID, name or e-mail in PocketBase; Robert 'A' 2026-11-22 (DM
+1573975272397733991): the hostname stays out. This test is the guard for that decision (TASK-2937).
 
 This test compiles the REAL scrub words, remoteTelemetryScrubWordsInit() and remoteTelemetryScrub()
 (RemoteTelemetryDevice.h) with the REAL localRecording.h, runs the init the recorder runs before its first record (no

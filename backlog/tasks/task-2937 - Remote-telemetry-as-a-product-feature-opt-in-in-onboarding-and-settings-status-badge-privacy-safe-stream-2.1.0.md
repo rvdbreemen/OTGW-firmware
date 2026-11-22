@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-20T00:33:00Z'
-updated_date: '2026-11-22T08:14:00Z'
+updated_date: '2026-11-22T08:16:00Z'
 labels:
   - telemetry
   - privacy
@@ -35,8 +35,8 @@ Robert 2026-11-20: build remote telemetry into the firmware for real, after the 
 - [ ] #6 Telemetry off = no connection, no enrollment, no capture cost; PSRAM-only (no PSRAM: the switch is shown disabled with a reason)
 - [ ] #7 ADRs: ADR-218 accepted or superseded for the product, a superseding ADR for ADR-053 (PSRAM buffers), the consent/retention contract written down
 - [ ] #8 Evidence: web UI screenshots of the onboarding question, the settings switch and the three badge states; bench run on a PSRAM unit
-- [ ] #9 The stream carries no passwords, tokens, IP addresses or WiFi SSID; the gateway name (hostname) and the weather location rounded to 0.1 degree go along on purpose (Robert C, 2026-11-21); checked on a real download from a unit
-- [ ] #10 Release prep: the PoC and bench data in PocketBase is wiped before the release (Robert 2026-11-21: only real data at release; Robert 'B' 2026-11-22, DM 1573973554545037363: the .63/464a188 records with MAC and hostname stay until this wipe): every batch and device record from before the release cutoff, incl. the .63 bench device, deleted by Robert (admin); afterwards a check over all remaining records (device uid, label and decoded batch payloads) shows 0 hits for any MAC12 (both cases, with and without colons), the old otgw-<MAC12> uid form and any known bench hostname
+- [ ] #9 Release prep: the PoC and bench data in PocketBase is wiped before the release (Robert 2026-11-21: only real data at release; Robert 'B' 2026-11-22, DM 1573973554545037363: the .63/464a188 records with MAC and hostname stay until this wipe): every batch and device record from before the release cutoff, incl. the .63 bench device, deleted by Robert (admin); afterwards a check over all remaining records (device uid, label and decoded batch payloads) shows 0 hits for any MAC12 (both cases, with and without colons), the old otgw-<MAC12> uid form and any known bench hostname
+- [ ] #10 The stream carries no passwords, tokens, IP addresses, MAC (any form), WiFi SSID/BSSID, e-mail and no gateway name (hostname); only the weather location goes along, rounded to 0.1 degree; checked on a real decoded download from a unit, and guarded by tests/test_remote_telemetry_no_mac_hostname.py (TASK-3030). Replaces the former AC #9 (hostname on purpose)
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -85,4 +85,6 @@ POINT OF CONCERN (coordinator 2026-11-21, for Robert): the esp32-combo app parti
 2026-11-21: deferred to 2026-11-25 (token budget, Robert via coordinator). Commits stay as they are, no builds, no new work until then. The .63 25 h soak of 464a188 runs unattended; 09 reads only the end result.
 
 2026-11-22 (otgw-poc-dev): CONFLICT to settle by Robert, not changed here: AC #9 says the hostname goes along on purpose (Robert C, 2026-11-21), but Robert's later message of 2026-11-21 asks for no personal data at all: 'geen persoonlijke data in pocketbase, dus IP, Mac, SSID, BSSID, Name, Email. Niks van dat alles. Alleen locatie'. The PoC lane (TASK-3010, TASK-3030) reads 'Name' as the gateway hostname and scrubs it from every record. AC #9 needs Robert's confirmation of which reading holds.
+
+2026-11-22 hostname decision. Former AC #9 read: 'the gateway name (hostname) and the weather location rounded to 0.1 degree go along on purpose (Robert C, 2026-11-21)' (Robert's C note quoted as recorded in that AC; its own text is not in this task). Robert's later note, 2026-11-21: 'Ik wil echt strak aan geen persoonlijke data in pocketbase, dus IP, Mac, SSID, BSSID, Name, Email. Niks van dat alles. Alleen locatie zou ik graag wel krijgen. Anoniemiseer dit genoeg dat het geen precieze locatie is, zeg binnen 10km ofzo.' Question (coordinator, 2026-11-22): A) hostname stays out, B) hostname goes along. Robert's answer: 'A' (DM 1573975272397733991, 3.5 min after the question). That 'A' carries no reference; it is the coordinator's reading that it answers this question, the only open one at that time. Result: the hostname stays out; AC #9 removed and replaced by the AC above (the numbers after it shifted by one).
 <!-- SECTION:NOTES:END -->
