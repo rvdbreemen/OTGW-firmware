@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-11-21T15:28:00Z'
-updated_date: '2026-11-22T07:06:00Z'
+updated_date: '2026-11-22T08:14:00Z'
 labels:
   - remote-telemetry
 dependencies:
@@ -52,4 +52,6 @@ DEPLOY INSTRUCTION for Robert (PocketBase migration 1763100002, Sunday right bef
 2026-11-22 PROOF PART 1 on .61 (no PSRAM), 2.0.0-beta.425+bbb803c, otgw-bench-tester, OTGW-field-data/bench-otgw32/2026-11-22_telemetry-part1-bbb803c/: (1) OTA through the minified update page (A1 trim, 7b8989243) in NAS Chromium with app+fs: PASS, all five steps, bootcount 1184->1185, back on the v2 UI with beta.425 after ~60 s; only 3 ERR_CONNECTION_REFUSED during the restart (expected). Caveat: bbb803c -> bbb803c, the first install was by script. (2) Remote telemetry off without PSRAM: PASS, enabled false, connects/sent 0, telnet 'remote telemetry upload needs a board with PSRAM; off'; settings row disabled with the PSRAM hint. Finding -> TASK-3027 (disabled switch shows checked). (3) Real reboot (/ReBoot) -> bootcount 1186, still off. (4) Local recording start refused 'allocation failed' with the 8 KB ring kept: leak -> TASK-3026, fixed in e9a4c799a (beta.426). (5) id '' on .61 is by design: the identity is made in the recorder init, which a no-PSRAM unit never reaches; the ID format, its stability over a reboot and the recording-download privacy counts move to .63 (part 2). Heap low watermark 1540 B on bbb803c vs 172 / 304 B on today's .61 dev baselines (56dd422, 4846f20): no regression.
 
 2026-11-22 (coordinator): the remote-telemetry soak of 464a188 on .63 ended early after ~16 h for the public beta's 1 h soak on .63: bootcount 366, no restart in that time; 09 saves the end state (counters, heap). That covers the uploading PoC base (PSRAM queue, keep-until-uploaded), not the later lane commits (privacy, TLS floor, A1 trim, ID, TASK-3026). Part 2 on .63 runs on 2.0.0-beta.427+dc2cd78 after the beta soak and Robert's PocketBase migration deploy.
+
+2026-11-22 decision Robert 'B' (DM 1573973554545037363): the .63/464a188 records with MAC and hostname stay in PocketBase until the planned pre-release wipe of the PoC data; the wipe plus a MAC12/hostname check afterwards is now an AC of TASK-2937. See TASK-3030.
 <!-- SECTION:NOTES:END -->

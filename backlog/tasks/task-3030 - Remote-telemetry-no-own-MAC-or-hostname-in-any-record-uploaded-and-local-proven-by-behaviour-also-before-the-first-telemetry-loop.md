@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-11-22T07:10:00Z'
-updated_date: '2026-11-22T07:15:00Z'
+updated_date: '2026-11-22T08:14:00Z'
 labels:
   - remote-telemetry
   - privacy
@@ -34,4 +34,6 @@ otgw-bench-tester, .63 soak end of 464a188 (OTGW-field-data/bench-63/2026-11-22_
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-11-22 fix: remoteTelemetryScrubWordsInit() sets the own MAC bare hex (lower + upper) and the hostname; remoteTelemetryIdentity() calls it first, inside the recorder init before the task starts and before any record (the loop still follows a hostname change). Test tests/test_remote_telemetry_no_mac_hostname.py compiles the REAL words, init and remoteTelemetryScrub() with the REAL localRecording.h and runs only the init (no telemetry loop): fix OK (Ran 3): topic 'OTGW/value/otgw-************/otgw-firmware/hostname', payload '***********', debug line MAC with colons both cases + bare both cases + IPv4 + hostname all masked, settings MQTTuniqueid and hostname -> 'set'. Red: on dc2cd78 the init does not exist (compile error); a mutant of the fix without the hostname line (= the old state before the first loop) FAILED (failures=2): payload 'kelder-otgw' and the debug line keep the hostname. evaluate.py --quick Passed 96 Failed 0; 8 related telemetry/recording tests green. AC3 waits for part 2 on .63 (decoded recording privacy counts).
+
+2026-11-22 decision Robert 'B' (coordinator, DM 1573973554545037363): the .63/464a188 PocketBase records that hold the MAC and the hostname are NOT deleted now; they stay until the planned PoC data wipe before the release. That wipe is now an explicit AC of TASK-2937 (release prep), including a check afterwards that no record holds a MAC12, the otgw-<MAC12> uid or a bench hostname. Until then no uploads from a unit on a build without TASK-3030 (coordinator).
 <!-- SECTION:NOTES:END -->

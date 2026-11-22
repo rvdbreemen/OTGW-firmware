@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-20T00:33:00Z'
-updated_date: '2026-11-21T16:04:00Z'
+updated_date: '2026-11-22T08:14:00Z'
 labels:
   - telemetry
   - privacy
@@ -36,6 +36,7 @@ Robert 2026-11-20: build remote telemetry into the firmware for real, after the 
 - [ ] #7 ADRs: ADR-218 accepted or superseded for the product, a superseding ADR for ADR-053 (PSRAM buffers), the consent/retention contract written down
 - [ ] #8 Evidence: web UI screenshots of the onboarding question, the settings switch and the three badge states; bench run on a PSRAM unit
 - [ ] #9 The stream carries no passwords, tokens, IP addresses or WiFi SSID; the gateway name (hostname) and the weather location rounded to 0.1 degree go along on purpose (Robert C, 2026-11-21); checked on a real download from a unit
+- [ ] #10 Release prep: the PoC and bench data in PocketBase is wiped before the release (Robert 2026-11-21: only real data at release; Robert 'B' 2026-11-22, DM 1573973554545037363: the .63/464a188 records with MAC and hostname stay until this wipe): every batch and device record from before the release cutoff, incl. the .63 bench device, deleted by Robert (admin); afterwards a check over all remaining records (device uid, label and decoded batch payloads) shows 0 hits for any MAC12 (both cases, with and without colons), the old otgw-<MAC12> uid form and any known bench hostname
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -82,4 +83,6 @@ POINT OF CONCERN (coordinator 2026-11-21, for Robert): the esp32-combo app parti
 2026-11-21 PocketBase cleanup B done (Robert in chat: 'Token staat er', 'mag je verder opruimen naar eigen inzicht', 'als we de release doen dan wil ik dat er geen testdata in staat, maar alleen echte data'). Device otgw-ac276ece45d8 (.63, the only device record). Exported first: OTGW-field-data/pocketbase-cleanup-2026-11-21/batches-to-delete.json (1,711 records, all with payload, created 2026-11-19 19:58:05Z .. 2026-11-21 13:04:07Z, sha256 in SHA256SUMS.txt), script OTGW-field-data/_pocketbase_tools/pb_cleanup.py. Deleted exactly those 1,711: device batches 1,957 -> 253; filter (created < 2026-11-21 14:26:46 UTC) now matches 0. Left: 253 soak batches of 464a188 (+ growing); TODO before the release: delete the soak batches and the test device record too, so only real data remains.
 
 2026-11-21: deferred to 2026-11-25 (token budget, Robert via coordinator). Commits stay as they are, no builds, no new work until then. The .63 25 h soak of 464a188 runs unattended; 09 reads only the end result.
+
+2026-11-22 (otgw-poc-dev): CONFLICT to settle by Robert, not changed here: AC #9 says the hostname goes along on purpose (Robert C, 2026-11-21), but Robert's later message of 2026-11-21 asks for no personal data at all: 'geen persoonlijke data in pocketbase, dus IP, Mac, SSID, BSSID, Name, Email. Niks van dat alles. Alleen locatie'. The PoC lane (TASK-3010, TASK-3030) reads 'Name' as the gateway hostname and scrubs it from every record. AC #9 needs Robert's confirmation of which reading holds.
 <!-- SECTION:NOTES:END -->
