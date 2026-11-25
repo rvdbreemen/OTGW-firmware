@@ -142,6 +142,16 @@ TARGETS[TLS_POC_TARGET] = {
     "slug": "esp32-combo-tlsdyn",
 }
 
+# TASK-2980 (Robert 2026-11-21, option B): the mbedTLS trim through custom_sdkconfig (hybrid IDF compile), an EXPERIMENT
+# target to measure the size and run the WiFi bench matrix before anything changes in esp32-combo. Never published;
+# it keeps the default limit of 98 %: getting under it is the point of the experiment.
+TRIM_TARGET = "esp32-combo-trim"
+TARGETS[TRIM_TARGET] = {
+    **TARGETS["esp32-combo"],
+    "name": "ESP32-S3 Combo mbedTLS-trim experiment",
+    "slug": "esp32-combo-trim",
+}
+
 # TASK-2983 (Robert 2026-11-20, option A1): esp32-combo carries the remote telemetry recorder and fails above 99.5 %
 # of the app slot, TEMPORARILY, up to and including the 2.0.0 stable date. From 2026-11-30 it falls back to the 98 %
 # of every other target without a code change. The trim back below 98 % is TASK-2980.
@@ -2506,6 +2516,7 @@ PIO_ENV_MAP = {
     "esp32-classic": "esp32-classic",
     "esp32-combo": "esp32-combo",
     "esp32-combo-tlsdyn": "esp32-combo-tlsdyn",
+    "esp32-combo-trim": "esp32-combo-trim",
 }
 
 
@@ -3110,7 +3121,7 @@ Examples:
     )
     parser.add_argument(
         "--target",
-        choices=["esp32", "esp32-classic", "esp32-combo", "esp32-combo-tlsdyn", "all"],
+        choices=["esp32", "esp32-classic", "esp32-combo", "esp32-combo-tlsdyn", "esp32-combo-trim", "all"],
         default="esp32-combo",
         help="Target platform: esp32, esp32-classic, esp32-combo, or all (default = esp32-combo)"
     )
@@ -3407,13 +3418,13 @@ def main():
 
     # Resolve target list
     if args.target == "all":
-        target_names = [target for target in TARGETS if target != TLS_POC_TARGET]
+        target_names = [target for target in TARGETS if target not in (TLS_POC_TARGET, TRIM_TARGET)]
     else:
         target_names = [args.target]
 
-    if args.target == TLS_POC_TARGET:
+    if args.target in (TLS_POC_TARGET, TRIM_TARGET):
         if not use_pio:
-            print_error(f"{TLS_POC_TARGET} requires the PlatformIO backend")
+            print_error(f"{args.target} requires the PlatformIO backend")
             sys.exit(2)
 
     print_info(f"Target(s): {', '.join(TARGETS[t]['name'] for t in target_names)}")
