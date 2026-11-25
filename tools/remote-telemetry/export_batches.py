@@ -57,6 +57,28 @@ def fetch_batches(base, token, device_id, stream, since=None, until=None):
         page += 1
 
 
+def fetch_batches_db(db_path, device_uid, stream, since=None, until=None):
+    """The same records as fetch_batches(), read from a (copy of the) PocketBase data.db, read-only: no API, no superuser.
+    The batches table holds seq, t0, fmt, payload (base64 text), build_id and the id of the device record."""
+    import sqlite3
+    conn = sqlite3.connect("file:" + str(db_path).replace("\\", "/") + "?mode=ro", uri=True)
+    try:
+        row = conn.execute("select id from devices where uid = ?", (device_uid,)).fetchone()
+        if row is None:
+            raise SystemExit(f"device {device_uid} not found in {db_path}")
+        sql, args = "select seq, t0, fmt, payload, build_id from batches where device = ? and stream = ?", [row[0], stream]
+        if since:
+            sql += " and t0 >= ?"
+            args.append(int(datetime.datetime.fromisoformat(since).astimezone().timestamp() * 1000))
+        if until:
+            sql += " and t0 < ?"
+            args.append(int(datetime.datetime.fromisoformat(until).astimezone().timestamp() * 1000))
+        rows = conn.execute(sql + " order by seq", args).fetchall()
+    finally:
+        conn.close()
+    return [{"seq": r[0], "t0": r[1], "fmt": r[2], "payload": r[3], "build_id": r[4]} for r in rows]
+
+
 def write_otframes(batches, path, tz):
     frames_out = gaps = 0
     with open(path, "w", newline="\n") as f:
