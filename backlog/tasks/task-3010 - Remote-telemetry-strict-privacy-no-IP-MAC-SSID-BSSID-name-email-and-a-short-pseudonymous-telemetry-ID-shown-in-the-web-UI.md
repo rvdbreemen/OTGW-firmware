@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-11-21T15:28:00Z'
-updated_date: '2026-11-22T09:15:00Z'
+updated_date: '2026-11-25T05:22:00Z'
 labels:
   - remote-telemetry
 dependencies:
@@ -56,4 +56,6 @@ DEPLOY INSTRUCTION for Robert (PocketBase migration 1763100002, Sunday right bef
 2026-11-22 decision Robert 'B' (DM 1573973554545037363): the .63/464a188 records with MAC and hostname stay in PocketBase until the planned pre-release wipe of the PoC data; the wipe plus a MAC12/hostname check afterwards is now an AC of TASK-2937. See TASK-3030.
 
 2026-11-22 PROOF PART 2a on .63 (PSRAM), 2.0.0-beta.429+b28e005, opt-in off, nothing uploaded (otgw-bench-tester, OTGW-field-data/bench-63/2026-11-22_b28e005-part2a/ and 2026-11-22_f74dba3-part2a/): telemetry ID ^[a-z2-7]{10}$ in health, byte-identical after a reboot; local recording works (1.5 MB PSRAM ring, 43 queue slots, 30 min, 0 dropped); decoded download: 0 hits for IPv4, MAC (all forms), otgw-<MAC12>, hostname, SSID, e-mail, header uid = telemetry ID; heap min_free min 19396 B, maxblock min 15860 B, tls_refused 0 over 32 samples. Open: (1) the Settings row does not show the ID (span #telIdHint exists but empty and hidden while health has the ID; cause being checked by 09); (2) part 2b, the upload with the new ID, waits for Robert's PocketBase migration path.
+
+2026-11-25 #telIdHint fix (coordinator go): bench .63 (beta.429) showed health with the ID but the Settings span empty and hidden. Cause (code reading, bench confirmation pending): the ID reached the UI only through the 15 s health poll (fetchConn -> applyTelBadge), which does not run in a hidden tab and starts 400 ms after load; a row built before that never got it. remote_telemetry sits inside health (restAPI.ino 3606-3684), so the JSON shape is not the cause. Fix in v2.js: showTelId() asks /api/v2/health once itself when it has no ID (an empty ID on a no-PSRAM board is final for the page load; a failed or 503 answer allows a retry). Test tests/webui/remote-telemetry-id-hint.test.mjs runs the REAL showTelId/applyTelBadge from v2.js against stubs: OLD v2.js (HEAD): a, b, c FAIL on behaviour (no request, no text), d passes (poll path); FIX: 4 of 4 pass. Related green: remote-telemetry-optin 13, health-chain-one-in-flight 2, health-carries-simulation 2, v2-nested-helper-scope 2, harness-stall 1, test_webui_pages OK, evaluate --quick Passed 96 Failed 0. Not verified: a real browser tab; needs a build (heavy slot not yet given) and a bench check on .63: Settings row shows the ID with opt-in off, also from a hidden/background tab.
 <!-- SECTION:NOTES:END -->

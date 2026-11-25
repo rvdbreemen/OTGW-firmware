@@ -8836,8 +8836,20 @@
   // Fed by fetchConn (the existing 15 s health poll); a failed or busy poll does not get here, so the badge keeps its state.
   // TASK-3010: the telemetry ID (10 characters, not the MAC) from the health poll, shown under the setting
   var telId = '';
+  var telIdAsked = false;
+  // TASK-3010: the settings row can be built before any health poll has reached this page (a tab that is hidden does not
+  // poll, and the first poll comes 400 ms after load): ask /api/v2/health once for the ID instead of waiting for the poll.
+  // A board without PSRAM has no ID (empty string): that answer is final for this page load.
   function showTelId() {
     var e = document.getElementById('telIdHint'); if (!e) return;
+    if (!telId && !telIdAsked) {
+      telIdAsked = true;
+      fetch(APIGW + 'v2/health').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+        var rt = j && j.health && j.health.remote_telemetry;
+        if (!rt) { telIdAsked = false; return; }   // a 503 (low heap) or an old firmware: the next call may ask again
+        if (typeof rt.id === 'string' && rt.id && rt.id !== telId) { telId = rt.id; showTelId(); }
+      }).catch(function () { telIdAsked = false; });
+    }
     e.textContent = telId ? t('rtel.id_hint', { id: telId }) : '';
     e.classList.toggle('hidden', !telId);
   }
