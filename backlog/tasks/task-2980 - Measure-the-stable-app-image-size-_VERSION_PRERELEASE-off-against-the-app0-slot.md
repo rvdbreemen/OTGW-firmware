@@ -9,7 +9,7 @@ assignee:
   - '@otgw-poc-dev'
   - '@otgw-dev'
 created_date: '2026-11-20T17:04:00Z'
-updated_date: '2026-11-25T06:45:00Z'
+updated_date: '2026-11-25T06:46:00Z'
 labels:
   - build
   - flash-size
@@ -82,4 +82,6 @@ SUPPLICANT CHECK, consequences for the 5 items: (a) PKCS5/PKCS12 are not on the 
 2026-11-25 MEASURED (AC 1): stable image = lane HEAD 73a369b93 with _VERSION_PRERELEASE commented out (uncommitted, restored afterwards; stable-measure.ps1, esp32-combo, build.bat rc 0): app 2,259,744 B = 98.517 % of 2,293,760. The same commit with the prerelease on (beta.430, and beta.429 before it) is 2,261,856 B = 98.609 %. DIFFERENCE 2,112 B. Distance to the 98 % target 2,247,884 B: 11,860 B (not 13,972 B, which was the prerelease image). Artifacts OTGW-build-artifacts\stable-measure-73a369b93\ (elf, log, README: measurement only, not flashable). Single measurement, one build. NEW ARITHMETIC for the mbedTLS option (measured linked bytes): switches only (TLS server 5,793 + Camellia 2,556 + CCM 1,326 = 9,675 B) + DTLS 869 B + unused curves >= 968 B = 11,512 B, which is 348 B SHORT of 11,860 B; the unswitchable ARIA + PKCS5/12 (3,982 B) would close it but have no Kconfig switch in IDF 5.5.1. So even for the stable image a second lever of at least ~350 B is still needed, with some margin: favicon from LittleFS (3.6 KB) covers it comfortably; the two unused RSA roots (2.8 KB) also would. This assumes the size gate is judged on the stable image (the release build); on the prerelease image the gap stays 13,972 B.
 
 2026-11-25 LEVER 1 DONE (second lever, measured, replaces 'favicon from LittleFS'): the favicon was a 3,627 B PNG (40x52 RGBA, 996 colours) named favicon.ico, kept in app flash on purpose (TASK-1696: no LittleFS open, no web file-gate slot), so moving it to LittleFS as TASK-2981 proposed would REVERSE that fix. Instead the same PNG as a 32-colour palette PNG: 885 B (16 colours 617 B, 64 colours 1,145 B), the same blue flame at 40x52 (viewed side by side), same route, same content type, same ETag rule. Saves 2,742 B in the app. Files: data/favicon.ico (885 B) and faviconData.h regenerated with scripts/gen_favicon_header.py; tests/test_favicon_flash.py (byte for byte header = file) 3 tests OK, tests/test_webui_pages.py 16 OK, evaluate.py --quick Passed 88 Failed 0 (lane). NEW ARITHMETIC against the stable gap of 11,860 B: favicon 2,742 B leaves 9,118 B; mbedTLS switches only (server 5,793 + Camellia 2,556 + CCM 1,326 = 9,675 B) would cover it with 557 B margin, with DTLS 869 B + unused curves >= 968 B the margin is about 2.4 KB. Not built yet (no slot): the size effect of the favicon is a computed saving of the array, to be confirmed by the next build.
+
+CORRECTION to the note above: evaluate.py --quick on THIS lane (lane-5e-trim at the favicon commit) is Passed 96, Failed 0; '88' was the figure of the capture lane. Favicon commit 9f7dedc24 (beta.431).
 <!-- SECTION:NOTES:END -->
