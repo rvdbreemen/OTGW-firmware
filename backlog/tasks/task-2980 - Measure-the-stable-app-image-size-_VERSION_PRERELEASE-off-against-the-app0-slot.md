@@ -9,7 +9,7 @@ assignee:
   - '@otgw-poc-dev'
   - '@otgw-dev'
 created_date: '2026-11-20T17:04:00Z'
-updated_date: '2026-11-21T17:58:00Z'
+updated_date: '2026-11-25T05:29:00Z'
 labels:
   - build
   - flash-size
@@ -60,4 +60,18 @@ Assessment: 15 KB by Monday is realistic only with B (or A + part of B). Recomme
 2026-11-21: deferred to 2026-11-25 (token budget, Robert via coordinator). Commits stay as they are, no builds, no new work until then. The .63 25 h soak of 464a188 runs unattended; 09 reads only the end result.
 
 2026-11-21 Robert (interactive): flash trim via option B = mbedTLS trim through custom_sdkconfig (TLS server, Camellia, ARIA, CCM, PKCS5/12; ~13.8 KB measured code), after the soak, as its own change with an ADR; not an extension of the 99.5 % limit. Resume 2026-11-25.
+
+2026-11-25 MEASUREMENT PLAN (otgw-poc-dev, coordinator go; no build; basis = ELF of 2.0.0-beta.429+b28e005, app 2,261,856 B). GAP: target 98 % = 2,247,884 B, so at least 13,972 B must go (the v2.js change of beta.430 is LittleFS, 0 B in the app slot). ALREADY DONE and therefore NOT available: (a) DER roots: the 4 roots are DER since the lane (RemoteTelemetryRoots.h): 3,830 B instead of 5,405 B PEM, the item of this task is realised; (b) diagRec removal (ADR-268, TASK-2984) is in the lane; (c) BOL+printf merge per debug call site (-5.5 KB, otgw-dev).
+
+ITEM 1, mbedTLS trim (Robert's choice B, 2026-11-21). Measured as linked bytes in the beta.429 ELF (nm sizes, gc-sections already applied): TLS server step 5,793 B; Camellia 2,556 B; ARIA 1,687 B; CCM 1,326 B; PKCS5/PKCS12 2,295 B; sum 13,657 B, consistent with the ~13.8 KB measured earlier (two sources). The pinned libs' sdkconfig.h (framework-arduinoespressif32-libs/esp32s3) has CONFIG switches for TLS_SERVER, CAMELLIA, CCM (together 9,675 B) but NO CONFIG_ line for ARIA, PKCS5 or PKCS12 (3,982 B): those need another mechanism (user mbedTLS config header or patch) that I have not verified. Optional extras that do have switches: DTLS 869 B (CONFIG_MBEDTLS_SSL_PROTO_DTLS), unused curves at least 968 B (symbols named secp192/224/521, k1, brainpool; keep P-256, P-384 and X25519), session tickets/ALPN (not measured). CRL/CSR parse, ChaCha20/Poly1305 and DHM are already 0 B (not linked). Switches only: about 9.7 KB + 1.8 KB extras = about 11.5 KB, SHORT of 13,972 B by about 2.5 KB; everything incl. the unverified 4.0 KB: about 15.5 KB, clears the gap by about 1.5 KB.
+
+ITEM 1 risks: custom_sdkconfig turns the release env into a hybrid IDF build (precedent: env esp32-combo-tlsdyn, long build, libs are copied only after a successful link); otgw-dev's condition (TASK-2981 notes): WPA2/WPA3-SAE supplicant and OTA sha256 use mbedTLS (CONFIG_WPA_MBEDTLS_CRYPTO is on), so it needs an ADR, bytes before/after, and a bench WiFi matrix (WPA2/WPA3/mixed) on .61 and .63 plus an OTA; PKCS5 is PBKDF2, which the WPA2 passphrase hashing may use: check the supplicant source before dropping it. User effect if it works: none (no TLS server, ciphers not negotiated by our one outbound host). Time: stable target 2026-11-29, so one hybrid build + matrix in 4 days.
+
+ITEM 2, DER roots: done, 0 B left (see above). Possible extra: keep only the roots the production host chain needs (ROOT0 GTS R1 1,371 B, ROOT1 GTS R4 525 B, ROOT2 ISRG X1 1,391 B, ROOT3 ISRG X2 543 B): dropping the two RSA roots would save 2,762 B; risk: a CA rotation at the edge would lock units out until an OTA; needs the real chain of the production hostname (openssl s_client from the NAS), not guessable here; Robert's call.
+
+ITEM 3, debug port as its own feature: handleDebug.ino carries 7,301 B of literals (text + NUL; menu and dump texts) plus code that LTO has inlined into loop()/doBackgroundTasks (only 8 helper functions, 939 B, are separate symbols), so the code share is NOT separable without a trial build; guess 2-4 KB (unmeasured). What it removes for users: the interactive telnet debug menu and dump, which Discord support uses to collect logs; a variant that keeps the log output but compiles out the menu text is possible. This is a feature removal: Robert's call.
+
+ITEM 4, compile-time debug level: 906 Debug* calls carry 36,272 B of literals (text + NUL; biggest: handleDebug 7.3 KB, settingStuff 5.3 KB, OTGW-Core 4.4 KB, networkStuff 3.7 KB, MQTTstuff 3.1 KB), an upper bound: a level removes only the verbose part, and the BOL+printf merge already took 5.5 KB; share not measurable without a build; not recommended as a first choice. ITEM 0, stable image (_VERSION_PRERELEASE off): unmeasured (guess 1-5 KB from the task text); it needs ONE heavy-slot build of the lane HEAD with the prerelease off and is the cheapest first step: if the gate is judged on the stable image, part of the gap may already be gone.
+
+OTHER LEVERS (2.1.0 list, TASK-2981, estimates by the architect, not mine): updateSetting() strcasecmp chain to a dispatch table 5-8 KB (symbol is 13.4 KB, medium risk); mqttHaSensors packing 5-8 KB (HA contract, medium); favicon from LittleFS 3.6 KB (low-medium); async portal instead of WiFiManager 30-40 KB (high onboarding risk). RECOMMENDED ORDER for Robert/coordinator: (0) prerelease-off build, (1) mbedTLS switches + extras (about 11.5 KB, no user effect), (2) close the remaining 2.5 KB with the lowest-risk lever: favicon 3.6 KB, else the two unused-RSA roots 2.8 KB; ARIA/PKCS5/12 (4.0 KB) only after the supplicant check. A feature removal (debug port) or a big refactor (updateSetting table, WiFiManager) only if (0)-(2) fall short. Nothing started; no build.
 <!-- SECTION:NOTES:END -->
