@@ -7,7 +7,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-26T00:29:00Z'
-updated_date: '2026-11-26T05:06:00Z'
+updated_date: '2026-11-26T05:23:00Z'
 labels:
   - remote-telemetry
 milestone: 2.0.0
@@ -49,4 +49,6 @@ Not started: no code before the proof passes and Robert's push yes.
 2026-11-26 02:3x otgw-poc-dev: state at the dream pause. Nothing started on this task (no code before the proof). Full state: OTGW-field-data/_comms/telemetry_state_0226.md. Merge branch lane-poc-merge 61607df14 local only; build slot 05:30; proof 09:50 on .63.
 
 2026-11-26 otgw-poc-dev: Robert answered Q4 'B' (DM 1575376983641301104): ask again after a manual switch-off in Settings only after a new release. Plan change: NVS u32 offat is replaced by string offrel (max 23 chars) = _SEMVER_CORE + '-' + _VERSION_PRERELEASE (e.g. 2.0.0-beta.433; stable: 2.0.0), never the githash or build counter. ask when optin==0 && offsrc==settings && strcmp(offrel, current) != 0. Helpers rtel::releaseId() and rtel::askNow() in RemoteTelemetryPolicy.h; mutants: compare removed, githash used. Caveats: a downgrade also asks; unpublished intermediate dev builds each count as a new release because every src commit bumps beta.N (users only flash published builds).
+
+2026-11-26 otgw-poc-dev (agreed with otgw-webui): (a) source marker key is "source" ("prompt"|"settings", missing/other = settings, only meaningful for value false), in the POST /api/v2/settings body; remote_telemetry.ask stays inside the health object. (b) NEW requirement: on a board without PSRAM an ON write is ignored by the firmware (optin stays as it was), so REST cannot create 'on but not running'; host test for it; the web UI also disables the row when remotetelemetrypsram is false. (c) Opt-in text path is Settings > System (not General).
 <!-- SECTION:NOTES:END -->
