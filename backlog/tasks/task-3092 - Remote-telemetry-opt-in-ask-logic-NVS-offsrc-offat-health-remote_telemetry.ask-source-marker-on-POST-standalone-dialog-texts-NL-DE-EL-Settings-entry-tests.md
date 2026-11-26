@@ -7,7 +7,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-26T00:29:00Z'
-updated_date: '2026-11-26T09:23:00Z'
+updated_date: '2026-11-26T09:55:00Z'
 labels:
   - remote-telemetry
 milestone: 2.0.0
@@ -55,4 +55,6 @@ Not started: no code before the proof passes and Robert's push yes.
 2026-11-26 otgw-poc-dev (ADR-299 review with otgw-architect): (a) fix the outdated comment at RemoteTelemetryPolicy.h:42 ('turn the opt-in off, stop' for OUT_BLOCKED): the code only pauses and backs off (RemoteTelemetryDevice.h:1511-1520) and the rule since 2026-11-19 is that the collection point can never turn remote telemetry off; do it in the TASK-3092 code commit. (b) Legacy row optin==off with offsrc absent: asks once after the next release if Robert answers B on ADR-299 open question 1 (architect recommends B), never if A; keep askNow() as planned until he answers, then add the row to the host table test. (c) ADR-299 is the decision record for this task; ADR-218 is dev's version.
 
 2026-11-26 otgw-poc-dev: step 1 of the plan done on lane-poc-merge: rtel::askNow(), rtel::releaseId() (+ OptInState/OffSource) in RemoteTelemetryPolicy.h, the outdated OUT_BLOCKED comment fixed (the collection point never turns the opt-in off). tests/test_remote_telemetry_ask.py: decision table A1-A8 and releaseId R1 from the REAL header block, 5 mutants (psram check, offsrc, release compare removed, never-set rule, compare cut to the first character) all killed; red on the header as committed before (8 of 8 fail: no askNow block), green after (8 OK, 38 s). Not done yet: NVS offsrc/offrel writes, health remote_telemetry.ask, POST source, no-PSRAM ON write ignored, per-path lost-item counters (coordinator follow-up: 2 of 8267 items lost in the proof run, cause unknown), and the compile check of the .ino parts, which needs a build slot.
+
+2026-11-26 otgw-poc-dev: step 2 of the plan (lane-poc-merge): NVS offsrc/offrel written by remoteTelemetryApplyOptIn(on, source), health remote_telemetry.ask (rtel::askNow on the stored state), POST /api/v2/settings remotetelemetry takes the optional "source":"prompt"|"settings" (anything else = settings), an ON write on a board without PSRAM is ignored, a write that changes nothing does nothing (a final No of the dialog stays final when Settings posts remotetelemetry=false again). tests/test_remote_telemetry_optin_state.py: 12 tests play reboots and a new release against a file-backed NVS stub from the REAL code blocks; red on Device.h before (12 of 12), green after; 6 mutants killed. It found a real bug in my first version: remoteTelemetryAsk() read optin inside the argument list, argument order is undefined in C++, so the first ask after a reboot could see offsrc/offrel before the NVS load and answer 'no'; fixed with optin read first, and a mutant keeps the test honest. tests/test_remote_telemetry_optin.py (source scan) follows the new signatures. NOT compile-checked yet (restAPI.ino, settingStuff.ino, RemoteTelemetry.h, the device blocks as part of the firmware): build slot 11:20-11:35. Still open: per-path lost-item counters, the web UI dialog (otgw-webui), bench on .63, ADR-299 acceptance.
 <!-- SECTION:NOTES:END -->

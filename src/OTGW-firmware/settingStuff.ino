@@ -1,7 +1,7 @@
 /*
 ***************************************************************************  
 **  Program  : settingsStuff
-**  Version  : v2.0.0-beta.434
+**  Version  : v2.0.0-beta.435
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -1044,7 +1044,7 @@ void updateSetting(const char *field, const char *newValue)
   else if (strcasecmp_P(field, PSTR("updatecheckasked"))==0)  settings.ui.bUpdateCheckAsked = EVALBOOLEAN(newValue);  // TASK-2023
   else if (strcasecmp_P(field, PSTR("updatecheckbeta"))==0)   settings.ui.bUpdateCheckBeta = EVALBOOLEAN(newValue);   // TASK-2023
 #if HAS_REMOTE_TELEMETRY
-  else if (strcasecmp_P(field, PSTR("remotetelemetry"))==0)   remoteTelemetryRequestOptIn(EVALBOOLEAN(newValue));     // TASK-2937: NVS, not settings.ini
+  else if (strcasecmp_P(field, PSTR("remotetelemetry"))==0)   remoteTelemetryRequestOptIn(EVALBOOLEAN(newValue), g_remoteTelemetryPostSource);     // TASK-2937: NVS, not settings.ini
 #endif
   else if (strcasecmp_P(field, PSTR("sat_onboarded"))==0)     settings.ui.bSatOnboarded = EVALBOOLEAN(newValue);  // TASK-1012: no g_sawKey migration — defaults false so existing SAT users are prompted once (client gates on satenabled)
 

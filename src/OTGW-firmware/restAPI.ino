@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.0-beta.434
+**  Version  : v2.0.0-beta.435
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -3695,6 +3695,7 @@ void sendHealth()
       je.field(F("queue_slots_planned"), (uint32_t)rt.slotsPlanned);
       je.field(F("queue_slots"), (uint32_t)rt.slots);
       je.field(F("optin"), (uint32_t)rt.optin);        // TASK-2937: 0 off, 1 on, 2 never asked
+      je.field(F("ask"), rt.ask);                      // TASK-3092 (ADR-299): the web UI shows the consent dialog
       je.field(F("psram"), rt.psram);
       je.field(F("maxblock"), platformMaxFreeBlock());
       je.field(F("min_free"), platformMinFreeHeap());
@@ -4695,6 +4696,14 @@ void postSettings()
     webSend(409, F("application/json"), F("{\"error\":\"BLE needs PSRAM: not available on this board\"}"));
     return;
   }
+#if HAS_REMOTE_TELEMETRY
+  g_remoteTelemetryPostSource = 2;   // ADR-299: 2 = Settings; a missing or any other "source" counts as Settings
+  if (strcasecmp_P(field, PSTR("remotetelemetry")) == 0) {
+    char src[12];
+    if (extractJsonField(body, F("source"), src, sizeof(src)) && strcasecmp_P(src, PSTR("prompt")) == 0)
+      g_remoteTelemetryPostSource = 1;   // 1 = the consent dialog
+  }
+#endif
   updateSetting(field, newValue);
   // TASK-564: do NOT call flushSettings() synchronously here. The earlier
   // implementation flushed on every POST so the 200 OK was "truthful", but

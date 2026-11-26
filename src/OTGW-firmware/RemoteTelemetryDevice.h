@@ -1406,6 +1406,7 @@ void remoteTelemetryHealthRead(RemoteTelemetryHealth &h) {   // TASK-2901 poc.21
   h.slotsPlanned = (uint16_t)remoteTelemetrySlotsPlanned;
   h.slots = (uint16_t)remoteTelemetrySlotCount;
   h.optin = remoteTelemetryOptIn();                         // TASK-2937: 0 off, 1 on, 2 never asked
+  h.ask = remoteTelemetryAsk();                             // TASK-3092 (ADR-299)
   h.psram = platformHasPsram();
 }
 
@@ -1570,8 +1571,24 @@ static void remoteTelemetrySettingsSnapshot() {
 // connection stops (at most the one upload already on the wire completes), the send queue and the open record are
 // dropped, so a later "on" never sends data from before the "off". /telemetry.cfg only overrides the host (bench).
 static const char REMOTE_TELEMETRY_DEFAULT_HOST[] = "telemetry.vandenbreemen.net";
+// ---- optin state begin (TASK-3092, ADR-299) ----
 static int8_t remoteTelemetryOptInCache = -1;              // -1 not read yet; else 0 off, 1 on, 2 never asked
+static uint8_t remoteTelemetryOffSrc = rtel::OFFSRC_NONE;  // who switched it off: 0 nobody/older firmware, 1 the dialog, 2 Settings (NVS telemetry/offsrc)
+static char remoteTelemetryOffRel[rtel::RELEASE_ID_MAX] = "";   // the release that ran when it was switched off in Settings (NVS telemetry/offrel)
 static volatile int8_t remoteTelemetryOptInPending = -1;   // set by the REST handler, applied on the loop task
+static volatile uint8_t remoteTelemetryOptInPendingSrc = rtel::OFFSRC_SETTINGS;
+uint8_t g_remoteTelemetryPostSource = rtel::OFFSRC_SETTINGS;
+
+#define RTEL_STR2(x) #x
+#define RTEL_STR(x) RTEL_STR2(x)
+// The release is the version without the build suffix: "2.0.0-beta.433", a stable build "2.0.0" (ADR-299).
+static void remoteTelemetryReleaseId(char out[rtel::RELEASE_ID_MAX]) {
+#ifdef _VERSION_PRERELEASE
+  rtel::releaseId(out, _SEMVER_CORE, RTEL_STR(_VERSION_PRERELEASE));
+#else
+  rtel::releaseId(out, _SEMVER_CORE, "");
+#endif
+}
 
 uint8_t remoteTelemetryOptIn() {
   if (remoteTelemetryOptInCache < 0) {
@@ -1579,6 +1596,8 @@ uint8_t remoteTelemetryOptIn() {
     int8_t v = 2;
     if (prefs.begin("telemetry", true)) {
       if (prefs.isKey("optin")) v = prefs.getUChar("optin", 0) ? 1 : 0;
+      if (prefs.isKey("offsrc")) remoteTelemetryOffSrc = prefs.getUChar("offsrc", 0);
+      if (prefs.isKey("offrel")) prefs.getString("offrel", remoteTelemetryOffRel, sizeof(remoteTelemetryOffRel));
       prefs.end();
     }
     remoteTelemetryOptInCache = v;
@@ -1586,7 +1605,21 @@ uint8_t remoteTelemetryOptIn() {
   return (uint8_t)remoteTelemetryOptInCache;
 }
 
-void remoteTelemetryRequestOptIn(bool on) { remoteTelemetryOptInPending = on ? 1 : 0; }
+bool remoteTelemetryAsk() {
+  char cur[rtel::RELEASE_ID_MAX];
+  remoteTelemetryReleaseId(cur);
+  // optin first, on its own line: remoteTelemetryOptIn() loads offsrc and offrel from NVS the first time, and the order in which
+  // the arguments of one call are evaluated is not defined (GCC often goes right to left).
+  const uint8_t optin = remoteTelemetryOptIn();
+  return rtel::askNow(platformHasPsram(), optin, remoteTelemetryOffSrc, remoteTelemetryOffRel, cur);
+}
+
+void remoteTelemetryRequestOptIn(bool on, uint8_t source) {
+  if (on && !platformHasPsram()) return;                    // ADR-299: REST cannot create "on but not running"
+  remoteTelemetryOptInPendingSrc = source;
+  remoteTelemetryOptInPending = on ? 1 : 0;
+}
+// ---- optin state end ----
 
 static void remoteTelemetryStart() {
   if (!platformHasPsram()) { DebugTln(F("telemetry: remote telemetry upload needs a board with PSRAM; off")); return; }
@@ -1615,12 +1648,36 @@ static void remoteTelemetryStop() {
   DebugTln(F("telemetry: off by the user; queue dropped, nothing is sent"));
 }
 
-static void remoteTelemetryApplyOptIn(bool on) {
+// ---- optin apply begin (TASK-3092, ADR-299) ----
+static void remoteTelemetryApplyOptIn(bool on, uint8_t source) {
+  // A write that does not change the state does nothing: a Save in Settings that sends remotetelemetry=false again must not
+  // turn a final No of the dialog (offsrc 1) into a Settings switch-off that is asked again after the next release.
+  if (remoteTelemetryOptIn() == (on ? 1 : 0)) return;
+  uint8_t offsrc = rtel::OFFSRC_NONE;
+  char offrel[rtel::RELEASE_ID_MAX] = "";
+  if (!on) {
+    offsrc = (source == rtel::OFFSRC_PROMPT) ? rtel::OFFSRC_PROMPT : rtel::OFFSRC_SETTINGS;
+    if (offsrc == rtel::OFFSRC_SETTINGS) remoteTelemetryReleaseId(offrel);
+  }
   Preferences prefs;
-  if (prefs.begin("telemetry", false)) { prefs.putUChar("optin", on ? 1 : 0); prefs.end(); }
+  if (prefs.begin("telemetry", false)) {
+    prefs.putUChar("offsrc", offsrc);
+    prefs.putString("offrel", offrel);
+    prefs.putUChar("optin", on ? 1 : 0);
+    prefs.end();
+  }
+  strlcpy(remoteTelemetryOffRel, offrel, sizeof(remoteTelemetryOffRel));   // before optin: ask() never sees a half state
+  remoteTelemetryOffSrc = offsrc;
   remoteTelemetryOptInCache = on ? 1 : 0;
   if (on) remoteTelemetryStart(); else remoteTelemetryStop();
 }
+
+// The loop task applies what the REST handler asked for (remoteTelemetryRequestOptIn).
+static void remoteTelemetryApplyPendingOptIn() {
+  const int8_t want = remoteTelemetryOptInPending;
+  if (want >= 0) { remoteTelemetryOptInPending = -1; remoteTelemetryApplyOptIn(want == 1, remoteTelemetryOptInPendingSrc); }
+}
+// ---- optin apply end ----
 
 void remoteTelemetryLoop() {
   static uint32_t ssidAt = 0;
@@ -1638,8 +1695,7 @@ void remoteTelemetryLoop() {
       platformMutexUnlock(remoteTelemetryLock);
     }
   }
-  const int8_t want = remoteTelemetryOptInPending;
-  if (want >= 0) { remoteTelemetryOptInPending = -1; remoteTelemetryApplyOptIn(want == 1); }
+  remoteTelemetryApplyPendingOptIn();
   if (remoteTelemetrySnapshotPending && remoteTelemetryActive) {
     remoteTelemetrySnapshotPending = false;
     remoteTelemetrySettingsSnapshot();

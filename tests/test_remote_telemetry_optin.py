@@ -54,7 +54,7 @@ class OptIn(unittest.TestCase):
             self.assertIn("if (!remoteTelemetryWanted) return;", body(DEV, fn), fn)
         task = body(DEV, "static void remoteTelemetryTask(void *) {")
         self.assertIn("if (!remoteTelemetryWanted && remoteTelemetrySvc != SVC_OFF) remoteTelemetrySvc = SVC_OFF;", task)
-        apply_ = body(DEV, "static void remoteTelemetryApplyOptIn(bool on) {")
+        apply_ = body(DEV, "static void remoteTelemetryApplyOptIn(bool on, uint8_t source) {")
         self.assertIn('prefs.putUChar("optin", on ? 1 : 0)', apply_)
 
     def test_off_log_does_not_claim_the_queue_is_kept(self):
@@ -74,10 +74,11 @@ class OptIn(unittest.TestCase):
             self.assertIn('addBool(F("%s")' % k, rest)
         self.assertIn('"remotetelemetry",', rest)            # POST whitelist
         st = text(SRC / "settingStuff.ino")
-        self.assertIn('PSTR("remotetelemetry"))==0)   remoteTelemetryRequestOptIn(EVALBOOLEAN(newValue));', st)
+        self.assertIn('PSTR("remotetelemetry"))==0)   remoteTelemetryRequestOptIn(EVALBOOLEAN(newValue), g_remoteTelemetryPostSource);', st)
         self.assertNotRegex(st, r'writeJson\w*\(file, F\("remotetelemetry"\)', "the choice belongs in NVS, not settings.ini")
-        self.assertIn("if (want >= 0) { remoteTelemetryOptInPending = -1; remoteTelemetryApplyOptIn(want == 1); }",
-                      body(DEV, "void remoteTelemetryLoop() {"))
+        self.assertIn("remoteTelemetryApplyPendingOptIn();", body(DEV, "void remoteTelemetryLoop() {"))
+        self.assertIn("remoteTelemetryApplyOptIn(want == 1, remoteTelemetryOptInPendingSrc);",
+                      body(DEV, "static void remoteTelemetryApplyPendingOptIn() {"))   # TASK-3092 (ADR-299): the source travels with the write
 
     def test_combo_build_carries_the_recorder(self):
         ini = text(ROOT / "platformio.ini")
