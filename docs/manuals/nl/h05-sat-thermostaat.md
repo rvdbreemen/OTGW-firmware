@@ -279,6 +279,8 @@ SAT implementeert zes onafhankelijke verdedigingslagen. Bij elke activering van 
 
 De overdracht reset de PID. Die nullen worden ook op flash opgeslagen, behalve als het verlies komt vóór de eerste kamertemperatuur sinds de boot, of voordat de klok via NTP is gezet. Dan blijft de opgeslagen PID-toestand op flash staan, zodat een ketel die vlak na een boot traag antwoordt de warmstart-toestand niet wist (d06005d7d).
 
+**Vorstbeveiliging (SAT uit, geen thermostaat) (TASK-3021).** Als SAT is uitgeschakeld en de gateway geen thermostaat op de OpenTherm-bus ziet, houdt verder niets het huis meer vorstvrij. Daarvoor heeft de gateway een vaste vorstbeveiliging: is de kamertemperatuur 6 C of lager, dan vraagt de gateway de ketel om warmte met een aanvoersetpoint van 30 C, en dat stopt zodra de kamer weer 7 C is. Die twee temperaturen zijn vast; er is geen instelling. Het werkt hetzelfde op de OTGW Classic (via de PIC) als op het directe OpenTherm-board. De beveiliging heeft een kamertemperatuur nodig van de Bluetooth-sensor die je voor SAT hebt gekozen of van de externe kamertemperatuur; een kamertemperatuur die alleen uit Home Assistant-ruimten komt telt niet mee, dus een unit die alleen die heeft, heeft geen vorstdekking. Zonder kamertemperatuur doet de beveiliging niets, en met een verbonden thermostaat verandert er niets. Een `CS=`-waarde die je zelf instelt, gaat voor. Je ziet het in de telnetregels `SAT: frost guard on` en `SAT: frost guard off` en in het REST-veld `frost_guard_active` van de SAT-status.
+
 ---
 
 ### 5.7 Simulatiemodus
@@ -495,7 +497,7 @@ Elke area-waarde vervalt na 5 minuten zonder update. Verlopen zones worden uitge
 Voor woningen met meerdere onafhankelijk geregelde verwarmingszones (bijv. aparte radiatorcircuits of zoneafsluiters) ondersteunt SAT tot 4 PID-zones. Elke zone voert zijn eigen PID-berekening uit. SAT combineert de zones met de PID van de hoofdruimte tot een enkel ketel-setpoint, volgens dezelfde methode als de thermo-nova-referentie-implementatie:
 
 - **Welke zones tellen mee**: een zone telt mee als er recente, geldige temperatuur- en doelwaarden zijn (niet uit, niet verlopen, binnen bereik) en de eigen PID-uitvoer boven het koude setpoint ligt (28,2 C bij radiatoren, 21,0 C bij vloerverwarming). Een zone zonder gegevens telt niet mee.
-- **Vraag van de zones**: uit de meetellende zones neemt SAT de PID-uitvoer op het 75e percentiel, nooit hoger dan de hoogste zone-uitvoer. Bij maximaal 4 zones is dat de hoogste uitvoer, dus de zones vragen wat de meest veeleisende zone nodig heeft. De instelling `satzoneheadroom` (standaard 5,0 C) is het meeste dat de zones boven die P75-uitvoer mogen vragen. Bij 4 zones of minder heeft ze geen merkbaar effect.
+- **Vraag van de zones**: uit de meetellende zones neemt SAT de PID-uitvoer op het 75e percentiel, nooit hoger dan de hoogste zone-uitvoer. Bij maximaal 4 zones is dat de hoogste uitvoer, dus de zones vragen wat de meest veeleisende zone nodig heeft. De zones mogen hooguit 5,0 C boven die P75-uitvoer vragen (een vaste waarde, zoals in thermo-nova); bij 4 zones of minder heeft dat geen merkbaar effect en er is geen instelling voor.
 - **Hoofdruimte**: het ketel-setpoint is de hoogste van de eigen PID-uitvoer van de hoofdruimte en de vraag van de zones. De zones kunnen de vraag van de hoofdruimte alleen verhogen, nooit verlagen.
 - **Overshoot-cap**: als een meetellende zone meer dan 0,3 C boven zijn doel zit, wordt het setpoint begrensd op het koude setpoint plus 10 C, min 4 C per graad dat de zone te warm is. De cap komt nooit onder het koude setpoint en de laagste cap van alle zones geldt. De cap kan het setpoint onder de vraag van de hoofdruimte brengen. Voorbeeld bij radiatoren: een zone die 1 C te warm is, begrenst het setpoint op 34,2 C; een zone die 4 C te warm is, begrenst het op 28,2 C, het koude setpoint (op of onder die waarde zet SAT de centrale verwarming uit).
 - **ECO-verwarmingsmodus**: in ECO worden de zones genegeerd en telt alleen de PID van de hoofdruimte.
@@ -507,7 +509,6 @@ Zones ontvangen hun temperatuur en doel via MQTT. Elke zone, ook zone 1, is een 
 |---|---|---|---|
 | `satzonecount` | `1` | 1-4 | Aantal actieve verwarmingszones |
 | `satzonetimeout` | `300` | 60-3600 s | Seconden zonder update voordat een zone inactief wordt |
-| `satzoneheadroom` | `5.0` | 0-15 C | Meeste dat de zones boven hun P75-uitvoer mogen vragen (geen effect bij 4 zones of minder) |
 
 Wanneer `satzonecount` 1 is (standaard), gebruikt SAT een zone alleen als er ruimte- en doelwaarden voor worden gepusht. Een zone zonder gegevens telt niet mee, dus een opstelling zonder zonegegevens gedraagt zich zoals voorheen. De MQTT-diagnosewaarden per zone (`sat/zone/<n>/...`) worden alleen gepubliceerd bij meer dan een geconfigureerde zone.
 

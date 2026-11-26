@@ -2949,6 +2949,144 @@ static float satGetRoomTemp()
   return otRoom;
 }
 
+// TASK-3021 (entries 460, 461): the frost guard. While SAT is off and no thermostat is seen on the bus, a room at or below
+// 6.0 C makes the gateway ask the boiler for heat itself, CS=30 with CH=1, until the room is back at 7.0 C. Without a known
+// room temperature it does nothing. One output for both boards: the CS=/CH= commands through addCommandToQueue(), which the
+// PIC (gateway.asm 6.6 readstatus :2712-2742, CH enable only while a CS= is in force) and OT-Direct (otdEffectiveMasterFlags,
+// the MsgID 1 override) both turn into CH enable on with a 30 C flow setpoint. Reference only (ADR-292): Alex's develop
+// ba515c8 demand_control.py:610-622 (on at <= threshold, off at >= threshold + 1, no room -> off) and :815-828 (30 C).
+// Decided by Sergeant D / Robert (register entries 460, 461, 485): SAT off, no thermostat seen, room <= 6 C, a 30 C flow
+// (CS=30 + CH=1) until the room is back at 7 C, both boards, fixed values without a setting.
+// Implementation choices (NOT in the register; ours, TASK-3021): monitor mode does nothing; a 60 s grace after boot for a
+// thermostat to show itself; a user CS= of 8 C or more wins for 130 s (below 8 C until a CS=0); no action while a hand-back
+// is pending or while flashing; evaluation every 5 s; CS=30 repeated about every 30 s; the room temperature comes from
+// the chosen BLE sensor or the external MQTT sensor only (entries 457/458), see satFrostRoomTemp().
+static const float    SAT_FROST_ON_C          = 6.0f;
+static const float    SAT_FROST_OFF_C         = 7.0f;
+static const uint32_t SAT_FROST_BOOT_GRACE_MS = 60000UL;   // a thermostat that is there gets 60 s to show itself after boot
+static const uint32_t SAT_FROST_USER_CS_MS    = 130000UL;  // a user CS= of 8 C or more counts this long (PIC expiry is up to ~126 s)
+static const uint32_t SAT_FROST_EVAL_MS       = 5000UL;
+
+// --- satFrostGuard begin
+// The hysteresis: on at room <= 6.0, off at room >= 7.0, in between it keeps its state; no room temperature means off.
+static bool satFrostGuardStep(bool active, float room)
+{
+  if (isnan(room)) return false;
+  if (room <= SAT_FROST_ON_C) return true;
+  if (room >= SAT_FROST_OFF_C) return false;
+  return active;
+}
+
+// Whether a CS= from someone else (REST, MQTT, telnet) is in force now: a value of 8 C or more for SAT_FROST_USER_CS_MS after
+// it was sent (it expires on both boards unless it is repeated), a value below 8 until a CS=0 (it never expires: PIC
+// gateway.asm CommandExpiry, OT-Direct otdCsc2ExpiryStamp).
+static bool satFrostUserCsInForce(bool seen, float value, uint32_t ageMs)
+{
+  if (!seen || !(value > 0.0f)) return false;
+  if (value < 8.0f) return true;
+  return ageMs < SAT_FROST_USER_CS_MS;
+}
+
+// One decision per evaluation. Someone else owning the setpoint (SAT, a user CS=) ends the guard without a CS=0, so their
+// setpoint stays; a thermostat that appears, a room back at 7 C or a lost room temperature end it with CS=0.
+static SatFrostAction satFrostGuardDecide(const SatFrostIn& in)
+{
+  if (in.otherOwner) return in.active ? SAT_FROST_DROP : SAT_FROST_NONE;
+  const bool want = in.mayAct && !in.thermostat && satFrostGuardStep(in.active, in.room);
+  if (!in.active) return want ? SAT_FROST_ENTER : SAT_FROST_NONE;
+  if (!want) return SAT_FROST_RELEASE;
+  return (in.sinceSendMs >= SAT_CS_REPEAT_MS) ? SAT_FROST_REPEAT : SAT_FROST_NONE;
+}
+// --- satFrostGuard end
+
+static volatile bool     _sat_frostUserCsSeen  = false;
+static volatile float    _sat_frostUserCsValue = 0.0f;
+static volatile uint32_t _sat_frostUserCsMs    = 0;
+
+// Called by addCommandToQueue() for every CS= that is not SAT's own (any task; three single-word stores).
+void satNoteExternalCS(const char* value)
+{
+  _sat_frostUserCsValue = (value != nullptr) ? strtof(value, nullptr) : 0.0f;
+  _sat_frostUserCsMs    = millis();
+  _sat_frostUserCsSeen  = true;
+}
+
+// The room temperature the guard uses (implementation choice, entries 457/458): only a chosen BLE sensor or the external MQTT
+// sensor, a measured value without simulation, fallback estimate or Summer Simmer, and without changing _sat_roomSrc
+// (sat/room_temp_source reports SAT's own choice). An explicit primary of BLE or external goes first. No averaged areas and
+// no thermostat MsgID 24: the guard only acts with no thermostat on the bus, and an average over areas can hide a cold room.
+// No room temperature means NAN and the guard does nothing.
+static float satFrostRoomTemp()
+{
+  const char keepSrc = _sat_roomSrc;
+  float v = NAN;
+  bool found = false;
+  const uint8_t primary = settings.sat.iRoomSource;
+  if (primary == SAT_ROOMSRC_BLE || primary == SAT_ROOMSRC_EXTERNAL) found = satTryRoomSource(primary, &v);
+  static const uint8_t kOrder[2] = { SAT_ROOMSRC_BLE, SAT_ROOMSRC_EXTERNAL };
+  for (uint8_t k = 0; k < 2 && !found; k++) {
+    if (kOrder[k] != primary) found = satTryRoomSource(kOrder[k], &v);
+  }
+  _sat_roomSrc = keepSrc;
+  return (found && satRoomTempValid(v)) ? v : NAN;
+}
+
+static bool     _sat_frostActive  = false;
+static uint32_t _sat_frostSendMs  = 0;
+static uint32_t _sat_frostEvalMs  = 0;
+
+static bool satFrostSend(const char* cmd)
+{
+  return addCommandToQueue(cmd, strlen(cmd), false, 0, true) != CmdQueueResult::Dropped;
+}
+
+// Loop task, every satControlLoop() pass; evaluates every 5 s.
+static void satFrostGuardService()
+{
+  const uint32_t now = millis();
+  if (_sat_frostEvalMs != 0 && (uint32_t)(now - _sat_frostEvalMs) < SAT_FROST_EVAL_MS) return;
+  _sat_frostEvalMs = (now == 0) ? 1 : now;
+
+  SatFrostIn in;
+  in.active      = _sat_frostActive;
+  in.room        = satFrostRoomTemp();
+  const bool monitorMode = state.otBus.bGatewayModeKnown && !state.otBus.bGatewayMode;
+  in.mayAct      = !_sat_releasePending && now >= SAT_FROST_BOOT_GRACE_MS && !monitorMode && !isFlashing();
+  in.thermostat  = state.otBus.bThermostatState;
+  in.otherOwner  = satOwnsControlSetpoint() ||
+                   satFrostUserCsInForce(_sat_frostUserCsSeen, _sat_frostUserCsValue, now - _sat_frostUserCsMs);
+  in.sinceSendMs = now - _sat_frostSendMs;
+
+  switch (satFrostGuardDecide(in)) {
+    case SAT_FROST_ENTER:
+      if (satFrostSend("CS=30.0") && satFrostSend("CH=1")) {
+        _sat_frostActive = true;
+        _sat_frostSendMs = now;
+        SATDebugTf(PSTR("SAT: frost guard on: room %.1f C <= %.1f C, no thermostat, SAT off: CS=30 CH=1\r\n"),
+                   in.room, SAT_FROST_ON_C);
+      }
+      break;
+    case SAT_FROST_REPEAT:
+      if (satFrostSend("CS=30.0")) _sat_frostSendMs = now;   // CS= expires on both boards unless repeated
+      break;
+    case SAT_FROST_RELEASE:
+      if (satFrostSend("CS=0")) {
+        _sat_frostActive = false;
+        if (isnan(in.room)) SATDebugTln(F("SAT: frost guard off: no room temperature, CS=0"));
+        else if (in.thermostat) SATDebugTln(F("SAT: frost guard off: a thermostat is connected, CS=0"));
+        else SATDebugTf(PSTR("SAT: frost guard off: room %.1f C, CS=0\r\n"), in.room);
+      }
+      break;
+    case SAT_FROST_DROP:
+      _sat_frostActive = false;
+      SATDebugTln(F("SAT: frost guard off: SAT or a user CS= controls the setpoint (no CS=0)"));
+      break;
+    default:
+      break;
+  }
+  state.sat.bFrostGuardActive = _sat_frostActive;
+}
+
 // TASK-3011: SATroomsource as a name (MQTT state sat/room_source, REST) and back. A number 0..4 or a name is accepted;
 // anything else keeps the current value.
 const char* satPrimaryRoomSourceName(uint8_t src)
@@ -3847,9 +3985,9 @@ static float satZonePidOutput(uint8_t idx, float outsideTemp)
 // - A zone counts when it is usable and its output is above the cold setpoint (requires_heat,
 //   area.py:166-175; the firmware has no per-zone valve position, so only the output test applies).
 // - Zones output (area.py:286-301): the counted outputs sorted, baseline = outputs[int(N * 0.75)],
-//   chosen = min(highest, baseline + headroom), rounded to 1 decimal; no counted zone gives
+//   chosen = min(highest, baseline + 5.0), rounded to 1 decimal; no counted zone gives
 //   SAT_MIN_SETPOINT (area.py:291-292). With at most SAT_MAX_ZONES (4) zones the baseline is always the
-//   highest output, so the headroom only binds with more zones than the firmware has.
+//   highest output, so the 5.0 headroom only binds with more zones than the firmware has.
 // - setpoint = max(primary, zones output): the zones only raise the primary (climate.py:385-386).
 // - Overshoot cap (area.py:303-333): a counted zone more than 0.3 above its target gives
 //   cold + 10 - 4 * degrees over; the lowest wins, floored at cold, rounded to 1 decimal, applied as
@@ -3858,13 +3996,14 @@ static float satZonePidOutput(uint8_t idx, float outsideTemp)
 // COLD_SETPOINT 22: ADR-199, Robert's decision of 2026-10-24 for area.py:175, :322 and :331.
 static float satAggregateZoneSetpoint(float primary, float *zoneOut, const float *zoneErr,
                                       const bool *zoneUsable, uint8_t zoneCount,
-                                      float coldSp, float headroom, bool eco)
+                                      float coldSp, bool eco)
 {
   if (eco) return primary;
 
   const float overshootMargin = 0.3f;    // area.py:33 OVERSHOOT_MARGIN
   const float coolingHeadroom = 10.0f;   // area.py:34 COOLING_HEADROOM
   const float coolingSlope    = 4.0f;    // area.py:32 COOLING_SLOPE
+  const float zoneHeadroom    = 5.0f;    // area.py:267 _PIDs headroom: a constant, no user setting (TASK-3089)
 
   uint8_t n = 0;
   bool  haveCap = false;
@@ -3889,7 +4028,7 @@ static float satAggregateZoneSetpoint(float primary, float *zoneOut, const float
     }
     uint8_t idx = (uint8_t)((float)n * 0.75f);               // area.py:295 int(len * percentile)
     if (idx > n - 1) idx = n - 1;
-    float allowed = zoneOut[idx] + headroom;                  // area.py:298
+    float allowed = zoneOut[idx] + zoneHeadroom;                  // area.py:298
     float chosen  = (zoneOut[n - 1] < allowed) ? zoneOut[n - 1] : allowed;   // area.py:299
     zonesOut = roundf(chosen * 10.0f) / 10.0f;                // area.py:301
   }
@@ -5092,6 +5231,7 @@ void satSendStatusJSON()
     je.field(F("no_ignition_events"),   snap->st.sat.iNoIgnitionEvents);
     je.field(F("heating_failure"),      snap->st.sat.bHeatingFailure);     // TASK-1882, diagnostic only
     je.field(F("heating_failure_events"), snap->st.sat.iHfEvents);
+    je.field(F("frost_guard_active"),   snap->st.sat.bFrostGuardActive);   // TASK-3021: SAT off, no thermostat, room <= 6 C
     je.field(F("heating_failure_room_start"), snap->st.sat.fHfRoomStart);  // the last 15 min window
     je.field(F("heating_failure_room_end"),   snap->st.sat.fHfRoomEnd);
     je.field(F("outside_temp_missing"), snap->st.sat.bOutsideTempMissing);   // TASK-1390
@@ -7933,6 +8073,7 @@ void satControlLoop()
   _thermal_lastPassControlled = _sat_tuneGatesPassed;   // TASK-2010: the previous pass's gate result, read by this pass's thermal learning
   _sat_tuneGatesPassed = false;
   satControlLoopRun();
+  satFrostGuardService();          // TASK-3021: also while SAT is off
 #ifdef OTGW_CONN_PROBE
   OTGW_CONN_PROBE(CPROBE_SAT_RUN);   // TASK-1757 AC3 diagnostics (MQTTstuff.h); absent in host test harnesses
 #endif
@@ -8467,7 +8608,7 @@ static void satControlLoopRun()
       zoneErr[z] = satPidError(satZones[z].fSetpoint, satZones[z].fRoomTemp);   // area temperature_state.error
     }
     pidOutput = satAggregateZoneSetpoint(pidOutput, zoneOut, zoneErr, zoneUse, zoneCount,
-                                         satGetColdSetpoint(), settings.sat.fZoneAggregationHeadroom,
+                                         satGetColdSetpoint(),
                                          settings.sat.iHeatingMode == 1);   // 1 = ECO
     // TASK-1887 (entry 378): the band input from the PID's own room (filtered) and target; in COMFORT every usable zone counts too,
     // in ECO (iHeatingMode 1) only the main room.
@@ -8569,14 +8710,14 @@ static void satControlLoopRun()
   // --- Sustained overshoot: continuous -> PWM (Tasks #42/#43) ---
   // Before the mode is applied, as thermo-nova (heating_control.py:206-215, Sergeant D entry 88, Q47 A): on the
   // switch tick satApplyPWM() below sends the first PWM CS. Delegated to satCycleCheckOvershootSwitch() in
-  // SATcycles.ino: flow >= requested + settings.sat.fOvershootMargin (default 2.0C), 60 s from the first
+  // SATcycles.ino: flow >= requested + settings.sat.fPwmSwitchMargin (default 2.0C), 60 s from the first
   // qualifying tick on the tick time (entries 41, 86, 109), 300 s DHW guard; beside it the flame-out fail-safe,
-  // flow - requested >= 3.5 C for 30 s (TASK-1762, entries 288/289, no thermo-nova counterpart). Heat pumps enter PWM through
+  // flow - requested >= 3.0 C for 30 s (SAT_OVERSHOOT_FAILSAFE_DELTA_C, TASK-1762, entries 288/289, no thermo-nova counterpart). Heat pumps enter PWM through
   // this switch like every other source: thermo-nova's _maybe_enable_pwm_on_sustained_overshoot
   // (heating_control.py:262-305) has no heat-pump case (entry 87, Q45 A).
   // Entry 410 (Q-1887c B): the switch only runs while heating is allowed, as thermo-nova skips it when the heater is not ON
   // (heating_control.py:276-278). A tolerance-band pause (CH off, _sat_tolBandOff set above in this tick) is heating not allowed:
-  // both rules (the margin rule and the 3.5 C fail-safe) are skipped and their starts cleared, so residual heat in a pause
+  // both rules (the margin rule and the 3.0 C fail-safe) are skipped and their starts cleared, so residual heat in a pause
   // (indigo 2026-11-16 16:00:58, flow 67.3 with flame and CH off) cannot switch to PWM. That the fail-safe (no thermo-nova
   // counterpart) is covered too: Sergeant D, entry 417 (Q-410a A, 2026-11-18).
   if (pidOutput > satColdThreshold() && !_sat_tolBandOff) {
