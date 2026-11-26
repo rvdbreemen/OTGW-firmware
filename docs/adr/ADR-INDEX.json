@@ -8269,8 +8269,8 @@
       "title": "Allow outbound TLS client requests on boards with PSRAM, inbound stays plain HTTP (amends ADR-003)",
       "path": "ADR-218-allow-outbound-tls-client-requests-on-boards-with-psram-inbound-stays-plain-http-amends-adr-003.md",
       "format": "canonical",
-      "status": "Proposed",
-      "date": "2026-11-08",
+      "status": "Accepted",
+      "date": "2026-11-26",
       "decision_summary": "User Decision (Robert, 2026-11-07), parked 2026-11-08: when a firmware feature needs an HTTPS request, the gateway ma...",
       "topics": [
         "ca-bundle",
@@ -11825,6 +11825,135 @@
           "at the clamped maximum the at-max exit fires after the 60 s start gate, before the flame gate would allow the underheat exit (entry 463);",
           "the cases fail on the code before TASK-3008.",
           "Bench: a cold start shows the underheat exit no earlier than about 6 min after ignition."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-298",
+      "title": "Grow the 4MB app slot to 2304K and shrink LittleFS to 704K, with a one-time USB migration (amends ADR-191)",
+      "path": "ADR-298-grow-the-4mb-app-slot-to-2304k-and-shrink-littlefs-to-704k-with-a-one-time-usb-migration-amends-adr-191.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-11-26",
+      "decision_summary": "All three 4MB targets (esp32, esp32-classic, esp32-combo) move to one new table.",
+      "topics": [
+        "app-size",
+        "flash-layout",
+        "migration",
+        "partition-table"
+      ],
+      "aliases": [
+        "repartition",
+        "safeboot2"
+      ],
+      "components": [
+        "4MB partition layout",
+        "USB layout detection"
+      ],
+      "symbols": [],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Change the layout in one place, partitionsotgwesp32.csv, and keep every mirror equal to it in the same commit: build.py:92-98 and its migrate images, flashotgw.bat:74-79, flashotgw.sh:104-106, flashesp.py:52-53, scripts/checkappsize.py,...",
+          "Detect the layout of a connected unit by the app0 size in its table (0x230000 = safeboot, 0x240000 = safeboot2) in flashotgw.bat, flashotgw.sh and flashesp.py. Refuse --update when the unit's layout differs from the images' layout and po...",
+          "Make the main firmware's file-system update refuse, before it erases anything, an image whose size differs from the partition (a mklittlefs image spans the whole partition; the superblock block count is not read), and an upload without s...",
+          "Report the layout: partitionlayout (legacy, safeboot, safeboot2, unknown) and partitionlayoutexpected in /api/v2/device/info, and a boot warning on telnet when the two differ.",
+          "Mark every app image with the table it is built for, as the string otgw-layout= in the image. The /update page and scripts/otaflash.py read the marker from the IMAGE before they send it and refuse an image whose marker differs from the u...",
+          "The /update page blocks the one-action update while partitionlayout differs from partitionlayoutexpected, and points to --migrate.",
+          "flashesp.py writes a partition table only together with both the firmware and the file-system image, so a new table never points at a file system that was not written.",
+          "Build the migrate image pair for the new table and let --migrate accept a safeboot unit as its source.",
+          "Release order (Robert, Open Question 3): first a bridge release on the OLD table that carries the guards (layout report, image marker check, file-system size and size= checks) and marks its own image otgw-layout=safeboot; only a later re...",
+          "Fallback for a unit that skips the bridge (case A of question 9, accepted by Robert): its older firmware and the safeboot updater cannot check the marker, so the new app can land on the old table. The unit then runs the new firmware on i...",
+          "Announce the change in #beta-testing with the first public beta that carries the new table, prepared by BlueFlame or otgw-docs: it must be flashed over USB once and it is a breaking change. Robert, same source as Open Question 1, verbati...",
+          "Say in the release notes of the first release with this table: every existing 4MB unit needs one --migrate over USB; an over-the-air update alone is not enough; a migrated unit is rolled back only with the old release's full merged image..."
+        ],
+        "must_not": [
+          "Rewrite the partition table from the running firmware or from safeboot. read (otgw-dev, in the hybrid-build tree wt-d3-trim, sdkconfig.defaults:3151; the shipped libs sdkconfig.h:1438 alike) sets CONFIGSPIFLASHDANGEROUSWRITEABORTS=y, and...",
+          "Change the safeboot, nvs, otadata or coredump partitions.",
+          "Ship a release with the new table while any tool still detects the layout by the \"safeboot\" string only."
+        ],
+        "exceptions": [
+          "None. There is no 8MB target in the tree today (read, otgw-dev: platformio.ini:117-120, one CSV); the ADR-191 exception for 8MB boards stays as it is."
+        ],
+        "verification": [
+          "Host tests (to be written with the code, red on the old code): every mirror equals the CSV; the three USB tools refuse --update on a layout mismatch; the file-system update refuses an image whose size differs and an upload without size=;...",
+          "Review status (otgw-architect, 2026-11-26): findings F1 (the image marker), F2 (no upload without size=), F3 (flashesp.py full set) and F4 (mirror test) were raised on b86614dec..bd58685cb and fixed in 76ad1afaf and f384db4cb. Read again...",
+          "Build log: app image against the new app0 under the 98 % gate; LittleFS budget against 704K.",
+          "Bench, by otgw-bench-tester, on one unit still on the safeboot table and on .63, with capture transcripts. not verified until it has run:",
+          "an over-the-air update with the new zip through the browser and through scripts/otaflash.py: the file-system step is refused and nothing changes;",
+          "--update with new images on the old table: refused;",
+          "--migrate: settings.ini and dallaslabels.ini with 0 differences, WiFi kept, duration measured;",
+          "rollback with the old release's full merged image: the old layout comes back and boots.",
+          "Whether the ADR-233 RTC (real-time clock) snapshot restores settings after a failed mount: not verified, to be checked on the same bench run."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-299",
+      "title": "Remote telemetry is opt-in and asked: off by default, a No in the dialog is final, a switch-off in Settings is asked again only after a new release",
+      "path": "ADR-299-remote-telemetry-is-opt-in-and-asked-off-by-default-a-no-in-the-dialog-is-final-a-switch-off-in-settings-is-asked-again-only-after-a-new-release.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-11-26",
+      "decision_summary": "Remote telemetry is off until the user says yes, and the gateway asks the user in a dialog, at most at these moments.",
+      "topics": [
+        "consent",
+        "opt-in",
+        "privacy",
+        "remote-telemetry"
+      ],
+      "aliases": [
+        "ask logic",
+        "telemetry opt-in"
+      ],
+      "components": [
+        "remote telemetry consent rule"
+      ],
+      "symbols": [],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Keep remote telemetry off unless the user turned it on, in the dialog or in Settings.",
+          "Compute ask on the device from the stored state with the one function above, and expose it as remotetelemetry.ask in /api/v2/health.",
+          "Treat a \"No\" in the dialog as final: no dialog after it, through any release, until the user turns it on.",
+          "Ask again after a switch-off in Settings only once a new release runs, compared by the release string, not the build.",
+          "Never ask, and ignore an \"on\" write, on a board without PSRAM.",
+          "Show the dialog standalone in the web UI, also on existing installs, not only in the setup wizard, with the text Robert approved (decision 4) and its NL, DE and EL translations."
+        ],
+        "must_not": [
+          "Turn remote telemetry on by default, by an update, or by a restore of settings that never held a yes from this user.",
+          "Ask again because of a developer build, a githash change or a reboot.",
+          "Change what is sent in the same change as the consent rule (decision 1)."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "A host table test that compiles the real rtel::askNow() (never set, on, off by prompt, off in Settings with the same release, off in Settings after a new release, no PSRAM), red on code without it, with mutants (offsrc ignored, release c...",
+          "A REST round-trip test: health has ask, the settings POST reads source, the \"on\" write is ignored without PSRAM (planned).",
+          "Bench on .63 by otgw-bench-tester, with a flash between two releases: the dialog appears after a switch-off in Settings and a new release, and not after a \"No\" in the dialog (TASK-3092 AC5, not verified)."
         ]
       },
       "scope": {
@@ -19602,6 +19731,72 @@
     {
       "source": "ADR-297",
       "target": "ADR-296",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-298",
+      "target": "ADR-077",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-298",
+      "target": "ADR-191",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-298",
+      "target": "ADR-194",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-298",
+      "target": "ADR-210",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-298",
+      "target": "ADR-218",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-298",
+      "target": "ADR-233",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-299",
+      "target": "ADR-080",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-299",
+      "target": "ADR-218",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-299",
+      "target": "ADR-263",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-299",
+      "target": "ADR-268",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-299",
+      "target": "ADR-290",
       "type": "related",
       "resolved": true
     }
