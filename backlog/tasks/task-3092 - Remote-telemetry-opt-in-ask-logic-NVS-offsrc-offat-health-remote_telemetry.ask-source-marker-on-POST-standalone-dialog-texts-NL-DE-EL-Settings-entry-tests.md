@@ -7,6 +7,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-26T00:29:00Z'
+updated_date: '2026-11-26T01:31:00Z'
 labels:
   - remote-telemetry
 milestone: 2.0.0
@@ -29,3 +30,9 @@ Robert (26 Nov 2026, via the coordinator): remote telemetry ships in dev/2.0.0 a
 - [ ] #4 Standalone dialog in the web UI (otgw-webui) with the approved text in EN, NL, DE and EL, shown from health.ask, and the Settings > General entry stays
 - [ ] #5 Bench on .63 with a flash between two builds: the dialog appears after a manual switch-off and a flash, not after a No in the dialog (otgw-bench-tester)
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-11-26 02:3x otgw-poc-dev: state at the dream pause. Nothing started on this task (no code before the proof). Full state: OTGW-field-data/_comms/telemetry_state_0226.md. Merge branch lane-poc-merge 61607df14 local only; build slot 05:30; proof 09:50 on .63.
+<!-- SECTION:NOTES:END -->
