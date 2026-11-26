@@ -7,7 +7,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-26T00:29:00Z'
-updated_date: '2026-11-26T07:00:00Z'
+updated_date: '2026-11-26T09:23:00Z'
 labels:
   - remote-telemetry
 milestone: 2.0.0
@@ -53,4 +53,6 @@ Not started: no code before the proof passes and Robert's push yes.
 2026-11-26 otgw-poc-dev (agreed with otgw-webui): (a) source marker key is "source" ("prompt"|"settings", missing/other = settings, only meaningful for value false), in the POST /api/v2/settings body; remote_telemetry.ask stays inside the health object. (b) NEW requirement: on a board without PSRAM an ON write is ignored by the firmware (optin stays as it was), so REST cannot create 'on but not running'; host test for it; the web UI also disables the row when remotetelemetrypsram is false. (c) Opt-in text path is Settings > System (not General).
 
 2026-11-26 otgw-poc-dev (ADR-299 review with otgw-architect): (a) fix the outdated comment at RemoteTelemetryPolicy.h:42 ('turn the opt-in off, stop' for OUT_BLOCKED): the code only pauses and backs off (RemoteTelemetryDevice.h:1511-1520) and the rule since 2026-11-19 is that the collection point can never turn remote telemetry off; do it in the TASK-3092 code commit. (b) Legacy row optin==off with offsrc absent: asks once after the next release if Robert answers B on ADR-299 open question 1 (architect recommends B), never if A; keep askNow() as planned until he answers, then add the row to the host table test. (c) ADR-299 is the decision record for this task; ADR-218 is dev's version.
+
+2026-11-26 otgw-poc-dev: step 1 of the plan done on lane-poc-merge: rtel::askNow(), rtel::releaseId() (+ OptInState/OffSource) in RemoteTelemetryPolicy.h, the outdated OUT_BLOCKED comment fixed (the collection point never turns the opt-in off). tests/test_remote_telemetry_ask.py: decision table A1-A8 and releaseId R1 from the REAL header block, 5 mutants (psram check, offsrc, release compare removed, never-set rule, compare cut to the first character) all killed; red on the header as committed before (8 of 8 fail: no askNow block), green after (8 OK, 38 s). Not done yet: NVS offsrc/offrel writes, health remote_telemetry.ask, POST source, no-PSRAM ON write ignored, per-path lost-item counters (coordinator follow-up: 2 of 8267 items lost in the proof run, cause unknown), and the compile check of the .ino parts, which needs a build slot.
 <!-- SECTION:NOTES:END -->

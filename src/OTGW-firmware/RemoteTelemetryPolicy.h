@@ -39,7 +39,7 @@ enum Outcome : uint8_t {
   OUT_REFUSED,   // 400: refused by a rule or the unique index (a resend of a stored seq)
   OUT_AUTH,      // 401/403: the token is no longer valid; log in again
   OUT_DOWN,      // no answer, a timeout, 404 from the tunnel, 429, 5xx: the service counts as unreachable
-  OUT_BLOCKED    // 403 whose body holds "otgw-blocked" (pb_hooks/blocked.pb.js): turn the opt-in off, stop
+  OUT_BLOCKED    // 403 whose body holds "otgw-blocked" (pb_hooks/blocked.pb.js): pause and back off; the collection point never turns the opt-in off
 };
 
 inline Outcome classify(int status) {
@@ -233,5 +233,39 @@ inline uint16_t remoteEffective(const RemoteCfg &c, int64_t nowEpoch) {
   if (c.mode == RM_CUSTOM) return (uint16_t)(c.flags & REMOTE_ALL);
   return REMOTE_ALL;
 }
+
+// ---- askNow begin (TASK-3092, ADR-299) ----
+// When the gateway asks the user about remote telemetry. A pure function of the stored state; the device computes it
+// and the web UI only shows the dialog. "Release" is the version without the build suffix, so a developer build or a
+// githash change never asks again.
+static const size_t RELEASE_ID_MAX = 24;                   // 23 characters and the NUL
+enum OptInState : uint8_t { OPTIN_OFF = 0, OPTIN_ON = 1, OPTIN_NEVER = 2 };
+enum OffSource : uint8_t { OFFSRC_NONE = 0, OFFSRC_PROMPT = 1, OFFSRC_SETTINGS = 2 };
+
+// "2.0.0-beta.433" from the core and the prerelease tag ("beta.433"); a stable build (empty tag) is just "2.0.0".
+inline void releaseId(char out[RELEASE_ID_MAX], const char *core, const char *pre) {
+  size_t n = 0;
+  for (const char *p = core; p && *p && n < RELEASE_ID_MAX - 1; p++) out[n++] = *p;
+  if (pre && *pre) {
+    if (n < RELEASE_ID_MAX - 1) out[n++] = '-';
+    for (const char *p = pre; *p && n < RELEASE_ID_MAX - 1; p++) out[n++] = *p;
+  }
+  out[n] = 0;
+}
+
+inline bool releaseEq(const char *a, const char *b) {
+  while (*a && *a == *b) { a++; b++; }
+  return *a == *b;
+}
+
+// never set: ask; off by a No in the dialog: never again; off in Settings: ask once when the release differs;
+// on: no; a board without PSRAM: never.
+inline bool askNow(bool psram, uint8_t optin, uint8_t offsrc, const char *offrel, const char *current) {
+  if (!psram) return false;
+  if (optin == OPTIN_NEVER) return true;
+  if (optin != OPTIN_OFF || offsrc != OFFSRC_SETTINGS) return false;
+  return !releaseEq(offrel ? offrel : "", current ? current : "");
+}
+// ---- askNow end ----
 
 }  // namespace rtel
