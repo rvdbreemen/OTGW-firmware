@@ -67,8 +67,16 @@ struct DebugSection {          // state.debug — Runtime diagnostic output flag
 
 /*---- start macros -------------------------------------------------------*/
 
+#if HAS_REMOTE_TELEMETRY
+// TASK-2901 PoC: the same output, through the remote telemetry recorder's tee (RemoteTelemetry.h), which writes every byte on to
+// debugTelnet and keeps a copy of the line. Each argument is still evaluated once.
+#include "RemoteTelemetry.h"
+#define Debug(...)      ({ remoteTelemetryTee.print(__VA_ARGS__);    })
+#define Debugln(...)    ({ remoteTelemetryTee.println(__VA_ARGS__);  })
+#else
 #define Debug(...)      ({ debugTelnet.print(__VA_ARGS__);    })
 #define Debugln(...)    ({ debugTelnet.println(__VA_ARGS__);  })
+#endif
 #define Debugf(...)     ({ _debugPrintf_P(__VA_ARGS__);       })
 
 #define DebugFlush()    ({ debugTelnet.flush(); })
@@ -76,12 +84,42 @@ struct DebugSection {          // state.debug — Runtime diagnostic output flag
 #define DebugT(...)     ({ _debugBOL(__FUNCTION__, __LINE__);  \
                            Debug(__VA_ARGS__);                 \
                         })
-#define DebugTln(...)   ({ _debugBOL(__FUNCTION__, __LINE__);  \
-                           Debugln(__VA_ARGS__);               \
-                        })
-#define DebugTf(...)    ({ _debugBOL(__FUNCTION__, __LINE__);  \
-                           Debugf(__VA_ARGS__);                \
-                        })
+// TASK-2937 (flash): one call per site for the common F() and char* lines (~360 sites); other types keep two calls.
+#define DebugTln(...)   ({ _debugTln(__FUNCTION__, __LINE__, ##__VA_ARGS__); })
+// TASK-2937 (flash): prefix and printf in one call per site, the biggest share of the debug code (~560 sites)
+#define DebugTf(...)    ({ _debugTfX(true, __FUNCTION__, __LINE__, __VA_ARGS__); })
+
+// TASK-2901 (Robert 2026-11-20, full mode "alleen opnemen"): the X sinks take `telnet` first. With telnet false the
+// line goes to the remote telemetry recorder only. DEBUG_GATED() is the gate of a debug category: the user's flag
+// decides what telnet shows; the line is formatted once, also when only the recorder wants it (DEBUG_REC).
+// Bits = the order of rtel::REMOTE_FLAGS (RemoteTelemetryPolicy.h) and of kDebugFlags (debugFlags.h).
+#define DBGREC_OTMSG     (1u << 0)
+#define DBGREC_RESTAPI   (1u << 1)
+#define DBGREC_MQTT      (1u << 2)
+#define DBGREC_SENSORS   (1u << 3)
+#define DBGREC_SAT       (1u << 4)
+#define DBGREC_OTDIRECT  (1u << 5)
+#define DBGREC_SATBLE    (1u << 6)
+#define DBGREC_SATTRACE  (1u << 7)
+#define DBGREC_MQTTGATE  (1u << 8)
+#define DBGREC_NTP       (1u << 9)
+#if HAS_REMOTE_TELEMETRY
+#define DEBUG_REC(bit)        remoteTelemetryRecords(bit)
+// One print call per site: the sink is picked first (both are a Print), so the call is not inlined twice.
+#define DebugSinkX(t)         ((t) ? static_cast<Print &>(remoteTelemetryTee) : static_cast<Print &>(remoteTelemetryRecOnly))
+#define DebugX(t, ...)        ({ DebugSinkX(t).print(__VA_ARGS__); })
+#define DebuglnX(t, ...)      ({ DebugSinkX(t).println(__VA_ARGS__); })
+#else
+#define DEBUG_REC(bit)        false
+#define DebugX(t, ...)        Debug(__VA_ARGS__)
+#define DebuglnX(t, ...)      Debugln(__VA_ARGS__)
+#endif
+#define DebugfX(t, ...)       ({ _debugPrintfX_P((t), __VA_ARGS__); })
+#define DebugTX(t, ...)       ({ _debugBOLX(__FUNCTION__, __LINE__, (t)); DebugX((t), __VA_ARGS__); })
+#define DebugTlnX(t, ...)     ({ _debugBOLX(__FUNCTION__, __LINE__, (t)); DebuglnX((t), ##__VA_ARGS__); })
+#define DebugTfX(t, ...)      ({ _debugTfX((t), __FUNCTION__, __LINE__, __VA_ARGS__); })
+#define DEBUG_GATED(member, bit, sink, ...) \
+  ({ const bool _dbgT = state.debug.member; if (_dbgT || DEBUG_REC(bit)) sink(_dbgT, ##__VA_ARGS__); })
 
 /*---- end macros ---------------------------------------------------------*/
 
@@ -90,5 +128,12 @@ struct DebugSection {          // state.debug — Runtime diagnostic output flag
 // the multi-definition linker-error class when any future standalone .cpp
 // picks up this header.
 void _debugPrintf_P(PGM_P fmt, ...);
+void _debugPrintfX_P(bool telnet, PGM_P fmt, ...);
 void _debugBOL(const char *fn, int line);
+void _debugBOLX(const char *fn, int line, bool telnet);
+void _debugTfX(bool telnet, const char *fn, int line, PGM_P fmt, ...);
+void _debugTln(const char *fn, int line, const __FlashStringHelper *s);
+void _debugTln(const char *fn, int line, const char *s);
+void _debugTln(const char *fn, int line);
+template <typename T> inline void _debugTln(const char *fn, int line, const T &v) { _debugBOL(fn, line); Debugln(v); }
 void enableDebugForPrerelease();

@@ -511,7 +511,7 @@ class ToolCase(unittest.TestCase):
             self.assertIn("### GET /api/v2/health -> 200", z.read(start[0]).decode("utf-8"))
         transcript = next(out.glob("*/transcript-*.txt")).read_text(encoding="utf-8")
         self.assertIn("Graph history 24h (stop): HTTP 404", transcript)
-        self.assertIn("Diag recording (stop): status HTTP 404", transcript)
+        self.assertIn("Diag recording (stop): not on this firmware (404), skipped", transcript)   # TASK-2984 (ADR-268)
 
     # ---- TASK-1453 ------------------------------------------------------
     def test_k_no_broker_skips_mqtt_and_keeps_telnet(self):

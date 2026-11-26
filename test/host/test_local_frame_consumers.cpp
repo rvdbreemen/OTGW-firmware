@@ -156,8 +156,6 @@ static bool platformQueueReceive(PlatformQueue, void* item, uint32_t = 0) {
 // state / settings: only the fields the slices touch.
 #include "SATboilerFeed.h"                         // the real header: SatBoilerFeed, SatFeedEvent, SatShVerdict (no firmware state in it)
 #include "SATpm25Poll.h"                           // the real header: SatPm25Bus, satPm25NoteFrame (TASK-1653, no firmware state in it)
-#include "diagRecorderStuff.h"                     // the real header (TASK-1665); the recorder is never started here, so its capture points are the idle no-op
-static DiagRecorder diagRec;
 #include "otbus.inc"                              // the real OTBusState
 static struct {
   OTBusState otBus;
@@ -268,7 +266,11 @@ static void emit(const Step& s) {
   char line[16];
   snprintf(line, sizeof(line), "%c%08lX", s.prefix, s.frame);     // the PIC's line format
   if (s.src == 'p') enqueueOTFrame(line, 9, false, OTFRAME_SRC_PIC);   // as the PIC task does
+#ifdef OTGW_DISPATCH_HAS_IDEAL_MS
+  else dispatchOTGWInputLine(line, 9, 0);                            // as the replay pump does (TASK-2901: no ideal time)
+#else
   else dispatchOTGWInputLine(line, 9);                               // as the replay pump does
+#endif
 }
 
 static void flushFrame() { enqueueOTFrame("T00000000", 9, false, OTFRAME_SRC_PIC); }

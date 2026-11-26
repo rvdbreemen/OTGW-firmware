@@ -57,6 +57,15 @@ def slice_between(text, start, end_marker, include_end=True):
     return text[a:b + (len(end_marker) if include_end else 0)]
 
 
+def _debug_stuff_host() -> str:
+    """debugStuff.h inline, with the one template body that calls Debugln() (a GNU statement expression, which MSVC cannot
+    parse) replaced. STUB: that template prints nothing; sat_loop_stubs.h stubs every Debug* macro anyway."""
+    h = rd(FW / "debugStuff.h").replace("#pragma once", "", 1)
+    old = "{ _debugBOL(fn, line); Debugln(v); }"
+    assert h.count(old) == 1, "debugStuff.h: the _debugTln template body changed; update _debug_stuff_host()"
+    return h.replace(old, "{ (void)fn; (void)line; (void)v; }")
+
+
 def real_types() -> str:
     """The real struct layout of OTGWState / OTGWSettings: the component type headers and the two aggregate structs sliced from OTGW-firmware.h."""
     hdr = rd(FW / "OTGW-firmware.h")
@@ -67,9 +76,10 @@ def real_types() -> str:
     state = slice_between(hdr, "struct OTGWState {", "\n};\n")
     sett = slice_between(hdr, "struct OTGWSettings {", "\n};\n")
     incs = "\n".join(f'#include "{h}"' for h in (
-        "SATtypes.h", "boards.h", "OTDirecttypes.h", "diagRecorderStuff.h", "Devicetypes.h", "Hardwaretypes.h", "Networktypes.h", "PICtypes.h",
+        "SATtypes.h", "boards.h", "OTDirecttypes.h", "localRecording.h", "Devicetypes.h", "Hardwaretypes.h", "Networktypes.h", "PICtypes.h",
         "OTBustypes.h", "MQTTstuff.h", "Flashtypes.h", "debugStuff.h", "Uptimetypes.h", "NTPtypes.h", "Sensorstypes.h", "S0types.h", "Outputstypes.h",
         "Webhooktypes.h", "UItypes.h"))
+    incs = incs.replace('#include "debugStuff.h"', _debug_stuff_host())
     return defs + "\n" + incs + "\n" + enums + "\n" + mid + "\n" + state + "\nstatic OTGWState state;\n" + sett + "\nstatic OTGWSettings settings;\n"
 
 
@@ -263,9 +273,6 @@ static void otdCmdTextDrain() {}
 static void otdMasterStatus() {}
 static bool otdCmdTextPush(const char*, int, bool) { return false; }
 static bool otdCmdTextMustWait() { return false; }
-struct DiagRecStub { bool active = false; void recOtFrame(char, uint32_t) {} void recPicCommand(const char*, size_t) {}
-                     void recOtdCommand(const char*, size_t) {} void recResponse(const char*, size_t) {} };   // STUB: diagnostic recorder never runs
-static DiagRecStub diagRec;
 static void triggerPICsettingsReadout() {}   // STUB: the PIC settings readout (PR=) cycle is not run
 static char cMsg[128];   // scratch buffer the queue code formats a log message into; the message is never shown
 #define CCONOFF(b) ((b) ? "ON" : "OFF")   // text helper of the queue's log lines

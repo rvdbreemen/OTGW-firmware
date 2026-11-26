@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.h
-**  Version  : v2.0.0-beta.432
+**  Version  : v2.0.0-beta.433
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -37,13 +37,12 @@ extern AsyncSimpleTelnet<1> debugTelnet;   // defined in networkStuff.ino
 // OTDirecttypes.h must follow boards.h because its contents are gated on HAS_DIRECT_OT (ADR-079).
 #include "OTDirecttypes.h"
 #include "OTGWLogMacros.h"
-#include "diagRecorderStuff.h"  // TASK-1665 (ADR-213): diagnostic recorder format, ring and redaction; the glue is diagRecorderStuff.ino
-extern DiagRecorder diagRec;
-void diagRecorderInit();                    // once, from setup(): lock + environment
-DiagStartResult diagRecorderStart();        // manual start (REST, TASK-1666); sets the flag on success
-bool diagRecorderStop();                    // manual stop; clears the flag
-void diagRecorderBootResume();              // from setup(): resume a recording that was on at the last reboot
-void diagRecordRestIn(uint8_t routeIdx, const char* segment, const char* method, const char* body);
+#include "localRecording.h"     // TASK-2984 (ADR-268): start result, DiagRecordingOn setting, redaction; glue in localRecording.ino
+#if HAS_REMOTE_TELEMETRY
+DiagStartResult recordingStart();           // manual start (REST, TASK-1666); sets the flag on success
+bool recordingStop();                       // manual stop; clears the flag
+void recordingBootResume();                 // from setup(): resume a recording that was on at the last reboot
+#endif
 #if HAS_PIC
 #include <OTGWSerial.h>         // Schelte Bron's Serial class - it upgrades and more
 #endif
@@ -888,7 +887,7 @@ struct OTGWSettings {
 #if defined(HAS_ETH_CAPABLE) && HAS_ETH_CAPABLE
   EthernetSection     eth;
 #endif
-  DiagSettingsSection diag;   // TASK-1665 (ADR-213): diagnostic recording flag
+  DiagSettingsSection diag;   // TASK-1665: local recording flag (DiagRecordingOn), ADR-268
 };
 
 OTGWSettings settings;
@@ -1262,6 +1261,7 @@ void maybeWarnFlashMismatch();                     // one-shot flash-config sani
 //Now load Debug & network library
 #include "debugStuff.h"
 #include "debugFlags.h"          // TASK-1561: debug log flags by name (telnet keys + REST /api/v2/debug/flags)
+#include "RemoteTelemetryEvents.h"      // TASK-1473: remote telemetry recorder event capture points (empty inline without HAS_REMOTE_TELEMETRY)
 #include "networkStuff.h"
 #include "helperStuff.h"
 #include "graphHistoryStuff.h"   // TASK-1296: device-side Monitor graph history (ADR-081 stuff.h)

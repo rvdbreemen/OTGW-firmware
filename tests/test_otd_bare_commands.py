@@ -34,7 +34,6 @@ SRC = pf.SRC
 
 EXTRA = r"""
 static bool otdWriteRefused = false;
-static struct DiagRec { bool active = false; void recOtdCommand(const char*, size_t) {} } diagRec;
 static bool satOwnsControlSetpoint() { return false; }
 static bool satBlocksExternalCommand(const char*, int) { return false; }
 static void satNoteExternalRefused(const char*, int) {}

@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-Core.ino
-**  Version  : v2.0.0-beta.432
+**  Version  : v2.0.0-beta.433
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **  Borrowed from OpenTherm library from: 
@@ -44,12 +44,12 @@
 #include "PICreturnSensor.h"
 #include "picSettingValue.h"
 
-#define OTDebugTln(...) ({ if (state.debug.bOTmsg) DebugTln(__VA_ARGS__);    })
-#define OTDebugln(...)  ({ if (state.debug.bOTmsg) Debugln(__VA_ARGS__);    })
-#define OTDebugTf(...)  ({ if (state.debug.bOTmsg) DebugTf(__VA_ARGS__);    })
-#define OTDebugf(...)   ({ if (state.debug.bOTmsg) Debugf(__VA_ARGS__);    })
-#define OTDebugT(...)   ({ if (state.debug.bOTmsg) DebugT(__VA_ARGS__);    })
-#define OTDebug(...)    ({ if (state.debug.bOTmsg) Debug(__VA_ARGS__);    })
+#define OTDebugTln(...) DEBUG_GATED(bOTmsg, DBGREC_OTMSG, DebugTlnX, __VA_ARGS__)
+#define OTDebugln(...)  DEBUG_GATED(bOTmsg, DBGREC_OTMSG, DebuglnX, __VA_ARGS__)
+#define OTDebugTf(...)  DEBUG_GATED(bOTmsg, DBGREC_OTMSG, DebugTfX, __VA_ARGS__)
+#define OTDebugf(...)   DEBUG_GATED(bOTmsg, DBGREC_OTMSG, DebugfX, __VA_ARGS__)
+#define OTDebugT(...)   DEBUG_GATED(bOTmsg, DBGREC_OTMSG, DebugTX, __VA_ARGS__)
+#define OTDebug(...)    DEBUG_GATED(bOTmsg, DBGREC_OTMSG, DebugX, __VA_ARGS__)
 #define OTDebugFlush()  ({ if (state.debug.bOTmsg) DebugFlush();    })
 
 // Pin aliases — sourced from boards.h (included via OTGW-firmware.h)
@@ -478,9 +478,16 @@ void setupOTConcurrency() {
 // enqueueOTFrame — producer-side. Copy the line (null-terminated), enqueue by
 // value. The ONLY two callers are the frame producers (dispatchOTGWInputLine,
 // bridgeFrameToParser). Returns false on a full queue (diagnostic drop).
+uint32_t otFrameIdealMs = 0;
+
+// TASK-2901: the replay's enqueue with the line's ideal dispatch time; the remote telemetry recorder stamps a replayed
+// frame with it, so the recorded gaps are the file's gaps to the ms (the processing time lags by up to ~100 ms).
+static bool enqueueOTFrameAt(const char *buf, size_t len, uint8_t source, uint32_t idealMs);
+
 bool enqueueOTFrame(const char *buf, size_t len, bool suppressOutput, uint8_t source) {
   if (otFrameQueue == nullptr || buf == nullptr || len == 0) return false;
   OTFrameMsg msg;
+  msg.idealMs = 0;
   if (len > sizeof(msg.line) - 1) len = sizeof(msg.line) - 1;  // clamp (defensive)
   memcpy(msg.line, buf, len);
   msg.line[len] = '\0';                       // processOT's non-OT branches need a terminator
@@ -588,8 +595,10 @@ void drainOTFrameQueue() {
     // processOT() acquires OTStateLock internally (writer side), covering all
     // five processOT call sites uniformly — not just this consumer. Do NOT wrap
     // here too: the lock is non-recursive and would self-deadlock.
+    otFrameIdealMs = msg.idealMs;              // TASK-2901: read by the remote telemetry recorder in processOT()
     processOT(msg.line, msg.len, msg.suppressOutput, msg.source == OTFRAME_SRC_OTDIRECT_LOCAL,
               msg.source == OTFRAME_SRC_REPLAY);
+    otFrameIdealMs = 0;
     feedWatchDog();                            // bound worst-case drain time
   }
 }
@@ -2069,7 +2078,7 @@ static bool is_msgid_valid_for_master_topic_in_ps_summary(const OTlookup_t &look
 }
 
 // =====================[ MQTT throttle helpers ]==================
-#define CoreMQTTDebugTf(...) ({ if (state.debug.bMQTTGate) DebugTf(__VA_ARGS__); })
+#define CoreMQTTDebugTf(...) DEBUG_GATED(bMQTTGate, DBGREC_MQTTGATE, DebugTfX, __VA_ARGS__)
 
 static char mqttPublishSourceTag(byte masterslave)
 {
@@ -4292,11 +4301,17 @@ void checkCommandResponse(const char *buf, unsigned int len){
     return; //not a valid command response
   }
 
+#if HAS_REMOTE_TELEMETRY
+  remoteTelemetryMute(true);    // TASK-2901: telnet only, the EV_RESPONSE event records the response
+#endif
   OTDebugT(F("CmdQueue: Checking if command is in queue ["));
   for (unsigned int i = 0; i < len; i++) {
     OTDebug((char)buf[i]);
   }
   OTDebugf(PSTR("] (len=%d)\r\n"), len);
+#if HAS_REMOTE_TELEMETRY
+  remoteTelemetryMute(false);
+#endif
 
   char cmd[3]; memset( cmd, 0, sizeof(cmd));
   char value[16]; memset( value, 0, sizeof(value));   // room for the longest TP= echo, "108:255=255"
@@ -4584,13 +4599,22 @@ bool sendPICSerial(const char* buf, int len)
     memcpy(txbuf, buf, n);
     txbuf[n]   = '\r';
     txbuf[n+1] = '\n';
+#if HAS_REMOTE_TELEMETRY
+    remoteTelemetryMute(true);    // TASK-2901: telnet only, the EV_PIC_CMD event below records the command
+#endif
     OTDebugT(F("Sending to Serial ["));
     for (int i = 0; i < len; i++) {
       OTDebug((char)buf[i]);
     }
     OTDebug(F("] (")); OTDebug(len); OTDebug(F(")")); OTDebugln();
+#if HAS_REMOTE_TELEMETRY
+    remoteTelemetryMute(false);
+#endif
 
-    if (diagRec.active) diagRec.recPicCommand(buf, (size_t)n);   // TASK-1665: the command as sent (ADR-213)
+
+#if HAS_REMOTE_TELEMETRY
+    remoteTelemetryEvPicCmd(buf, (size_t)n);   // TASK-1473
+#endif
     if (enqueuePICTx(txbuf, n + 2)) {
       sendEventToWebSocket('>', buf, len);
     } else {
@@ -4606,10 +4630,28 @@ bool sendPICSerial(const char* buf, int len)
 // source=REPLAY: the consumer (drainOTFrameQueue) blinks the LED as for a live PIC
 // line and processOT() decodes and publishes the line as usual, but a replayed
 // line is no boiler evidence (TASK-1185).
-static void dispatchOTGWInputLine(const char* buf, size_t len)
+static void dispatchOTGWInputLine(const char* buf, size_t len, uint32_t idealMs)
 {
   if (len == 0) return;
-  enqueueOTFrame(buf, len, false, OTFRAME_SRC_REPLAY);
+  enqueueOTFrameAt(buf, len, OTFRAME_SRC_REPLAY, idealMs);
+}
+
+static bool enqueueOTFrameAt(const char *buf, size_t len, uint8_t source, uint32_t idealMs)
+{
+  if (otFrameQueue == nullptr || buf == nullptr || len == 0) return false;
+  OTFrameMsg msg;
+  if (len > sizeof(msg.line) - 1) len = sizeof(msg.line) - 1;
+  memcpy(msg.line, buf, len);
+  msg.line[len] = '\0';
+  msg.len = (uint16_t)len;
+  msg.suppressOutput = false;
+  msg.source = source;
+  msg.idealMs = idealMs ? idealMs : 1;       // 0 means "no ideal time"
+  if (!platformQueueSend(otFrameQueue, &msg)) {
+    otFrameQueueDrops++;
+    return false;
+  }
+  return true;
 }
 
 // TASK-1294: where the replay reads its lines from. An /otgw_simulation.log on LittleFS
@@ -4777,6 +4819,7 @@ static uint32_t otgwReplayPrevDevMs  = 0;       // device time of the previous t
 static bool     otgwReplayHeld       = false;   // the line buffer holds a line that waits for its time
 static size_t   otgwReplayHeldLen    = 0;
 static uint32_t otgwReplayAnchorMs   = 0;       // ideal dispatch time of the previous line (millis())
+static uint32_t otgwReplayHeldIdealMs = 0;      // TASK-2901: the held line's ideal dispatch time
 
 // "HH:MM:SS" or "HH:MM:SS.f" up to 6 fraction digits -> ms of day. False for any other shape.
 static bool parseReplayDeviceTime(const char* s, size_t n, uint32_t& ms)
@@ -4842,7 +4885,7 @@ static bool otgwReplayDue()
 // "timed" while the replay follows recorded gaps, "fixed" for the fixed interval.
 const char* otgwReplayTimingMode() { return otgwReplayTimed ? "timed" : "fixed"; }
 
-static void emitReplayLine(const char* line, size_t len)
+static void emitReplayLine(const char* line, size_t len, uint32_t idealMs)
 {
   // TASK-1111: the replay synthesises lines and never passes the PIC UART, so
   // it has no raw byte stream to ride on (drainOTRawQueue). Write to the
@@ -4853,7 +4896,7 @@ static void emitReplayLine(const char* line, size_t len)
     OTGWstream.write('\r');
     OTGWstream.write('\n');
   }
-  dispatchOTGWInputLine(line, len);
+  dispatchOTGWInputLine(line, len, idealMs);
 }
 
 // The anchor follows the ideal time, so one late pass does not shift every later line;
@@ -4882,7 +4925,7 @@ static bool replayNextOTGWSimulationLine(File& otgwSimulationFile, char* sReplay
 
   if (otgwReplayHeld) {                   // its time has come (the pump calls us when it is due)
     otgwReplayHeld = false;
-    emitReplayLine(sReplay, otgwReplayHeldLen);
+    emitReplayLine(sReplay, otgwReplayHeldLen, otgwReplayHeldIdealMs);
     replaySetAnchor(state.debug.iOTGWSimulationNextDueMs, now);
     state.debug.iOTGWSimulationNextDueMs = replayStamp(now);   // read the next line on the next pass
     return true;
@@ -4923,13 +4966,17 @@ static bool replayNextOTGWSimulationLine(File& otgwSimulationFile, char* sReplay
     otgwReplayPrevValid = true;
     otgwReplayPrevDevMs = devMs;
     const uint32_t due = otgwReplayAnchorMs + gapMs;
-    if (static_cast<int32_t>(now - due) >= 0) {                  // already due (gap 0 or a late pass)
-      emitReplayLine(sReplay, replayLen);
+    // TASK-2901: the ideal time follows the anchor (as replaySetAnchor does): due, or now when more than 1 s behind
+    const int32_t lagMs = static_cast<int32_t>(now - due);
+    const uint32_t idealMs = (lagMs >= 0 && lagMs >= 1000) ? now : due;
+    if (lagMs >= 0) {                                            // already due (gap 0 or a late pass)
+      emitReplayLine(sReplay, replayLen, idealMs);
       replaySetAnchor(due, now);
       state.debug.iOTGWSimulationNextDueMs = replayStamp(now);
     } else {                                                     // wait; the line stays in the buffer
       otgwReplayHeld = true;
       otgwReplayHeldLen = replayLen;
+      otgwReplayHeldIdealMs = due;
       state.debug.iOTGWSimulationNextDueMs = replayStamp(due);
     }
     return true;
@@ -4937,7 +4984,7 @@ static bool replayNextOTGWSimulationLine(File& otgwSimulationFile, char* sReplay
 
   otgwReplayTimed = false;
   otgwReplayPrevValid = false;
-  emitReplayLine(sReplay, replayLen);
+  emitReplayLine(sReplay, replayLen, now);
   otgwReplayAnchorMs = now;
   state.debug.iOTGWSimulationNextDueMs = now + state.debug.iOTGWSimulationIntervalMs;
   return true;
@@ -6127,7 +6174,9 @@ void processOT(const char *buf, int len, bool suppressOutput, bool localAnswer, 
     OTdata.len = len;                                 // set the length of the message  
     if (siscanf(bufval, "%8x", &value) != 1) return;    // extract the value, abort on parse failure
     OTdata.value = value;                             // store the value
-    if (diagRec.active) diagRec.recOtFrame(buf[0], value);   // TASK-1665: every decoded frame, arrival order (ADR-213)
+#if HAS_REMOTE_TELEMETRY
+    remoteTelemetryOtFrame(buf[0], value);   // TASK-2901 PoC: the same frames for the remote telemetry recorder
+#endif
     OTdata.type = (value >> 28) & 0x7;               // byte 1 = take 3 bits that define msg msgType
     OTdata.masterslave = (OTdata.type >> 2) & 0x1;    // MSB from type --> 0 = master and 1 = slave
     OTdata.id = (value >> 16) & 0xFF;                 // byte 2 = message id 8 bits 
@@ -6452,7 +6501,13 @@ void processOT(const char *buf, int len, bool suppressOutput, bool localAnswer, 
         }
       }
       AddLogln();
+#if HAS_REMOTE_TELEMETRY
+      remoteTelemetryMute(true);    // TASK-2901: telnet only, the recorder already has this frame in its OT section
+#endif
       OTDebugT(skipOTLogTimestamp(ot_log_buffer));
+#if HAS_REMOTE_TELEMETRY
+      remoteTelemetryMute(false);
+#endif
 
       // Send log buffer directly to WebSocket (no JSON, no queue)
       sendLogToWebSocket(ot_log_buffer);
@@ -6470,7 +6525,9 @@ void processOT(const char *buf, int len, bool suppressOutput, bool localAnswer, 
       ClrLog();
     } 
   } else if (buf[2]==':') { //seems to be a response to a command, so check to verify if it was
-    if (diagRec.active) diagRec.recResponse(buf, (size_t)len);   // TASK-1665: PIC and OT-Direct response lines (ADR-213)
+#if HAS_REMOTE_TELEMETRY
+    remoteTelemetryEvResponse(buf, (size_t)len);   // TASK-1473
+#endif
     checkCommandResponse(buf, len);
     if (buf[0] == 'P' && buf[1] == 'R') {
       handlePRresponse(buf, len);  // process PR: responses (PIC settings, gateway mode; PR=A's register A is ignored)
@@ -6778,12 +6835,18 @@ void handlePICSerial()
             dropReason = PSTR("tx queue full");
           }
           if (dropReason != nullptr) {   // dropped whole: no echo, no ADR-059 override, no readout trigger, no GW=R or PS= handling
+#if HAS_REMOTE_TELEMETRY
+            remoteTelemetryEvBridge(sWrite, bytes_write, true);   // TASK-1473: a refused bridge command
+#endif
             bytes_write = 0; rawLen = 0; lineOverflow = false; lineStart = true;
             continue;
           }
         } else {
           sWrite[bytes_write] = 0;
         }
+#if HAS_REMOTE_TELEMETRY
+        if (bytes_write > 0) remoteTelemetryEvBridge(sWrite, bytes_write, false);   // TASK-1473: a bridge command line
+#endif
         if (state.debug.bOTGWSimulation) {
           OTDebugTf(PSTR("Net2Ser blocked by simulation mode: [%s] (%d)\r\n"), sWrite, bytes_write);
           if (bytes_write > 0) {
@@ -7054,6 +7117,9 @@ static void jsonEscape(const char *in, char *out, size_t outSize) {
 
 #if HAS_PIC
 void fwupgradedone(OTGWError result, short errors = 0, short retries = 0) {
+#if HAS_REMOTE_TELEMETRY
+  remoteTelemetryEvFw(rtel_FW_PIC_DONE, (int)result, "");   // TASK-1473
+#endif
   DebugTln(F(""));
   DebugTln(F("=== PIC Upgrade Complete ==="));
   DebugTf(PSTR("Result code: %d\r\n"), (int)result);
@@ -7206,6 +7272,9 @@ static void picProgressLedWrite(int pin, bool on) {
 }
 
 void fwupgradestart(const char *hexfile) {
+#if HAS_REMOTE_TELEMETRY
+  remoteTelemetryEvFw(rtel_FW_PIC_START, 0, hexfile);   // TASK-1473
+#endif
   DebugTln(F("--- fwupgradestart() ---"));
 #ifdef OTGWSERIAL_DEBUG
   OTGWSerial.registerDebugFunc(picUpgradeDebug);

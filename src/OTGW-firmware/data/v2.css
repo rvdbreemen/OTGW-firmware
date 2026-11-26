@@ -104,6 +104,10 @@ html[data-theme="dark"]{--accent:var(--brand-cyan);--nav:#383838;--tile-off:#545
     line-height:1;display:inline-flex;align-items:center;letter-spacing:.03em;
     background:color-mix(in srgb,var(--zone-warn) 60%,#000);color:#fff}   /* TASK-2997: white on it >= 4.5:1 */
   .hdr-sim.hidden{display:none}
+  /* TASK-2937: remote telemetry badge, same shape as the SIMULATION badge; colour per state */
+  .hdr-tel.tel-ok{background:color-mix(in srgb,var(--zone-ok) 82%,#000)}
+  .hdr-tel.tel-warn{background:color-mix(in srgb,var(--zone-warn) 82%,#000)}
+  .hdr-tel.tel-alert{background:color-mix(in srgb,var(--zone-alert) 82%,#000)}
   .fs-banner{margin:6px 12px;padding:8px 12px;border-radius:10px;font-size:.8rem;border:1px solid var(--zone-warn);
     background:color-mix(in srgb,var(--zone-warn) 16%,var(--panel));color:var(--text)}
   .fs-banner[hidden]{display:none} .fs-banner a{color:var(--accent);font-weight:600}

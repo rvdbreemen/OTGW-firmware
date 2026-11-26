@@ -944,6 +944,10 @@
       "webhook": {
         "desc": "HTTP-aanroepen bij een OT-toestand.",
         "title": "Webhook"
+      },
+      "general": {
+        "title": "Algemeen",
+        "desc": "Keuzes voor de hele gateway."
       }
     },
     "confirm_boardmode": "De bordmodus gaat in na een herstart. Kies je de verkeerde modus, dan werkt de gateway niet meer tot je hem terugzet (of op Automatisch herkennen zet). Doorgaan?",
@@ -1014,6 +1018,7 @@
       "seconds": "Seconden",
       "tcp_port_23_no_login": "TCP-poort 23, zonder inloggen",
       "wifinoportal": "Blijft opnieuw proberen; drie keer resetten opent het portaal",
+      "remotetelemetry": "Stuurt diagnostische gegevens naar de maker van de firmware; standaard uit",
       "see_i_for_details": "Zie (i) voor details."
     },
     "ip_err_format": "moet bestaan uit vier getallen gescheiden door punten",
@@ -1194,7 +1199,8 @@
       "wifigateway": "Gateway",
       "wifinoportal": "Geen instelportaal als Wi-Fi wegvalt",
       "wifistaticip": "Vast IP-adres",
-      "wifisubnet": "Subnetmasker"
+      "wifisubnet": "Subnetmasker",
+      "remotetelemetry": "Remote telemetry"
     },
     "ovr_injected": "{{n}} geïnjecteerd",
     "ovr_kind_answer": "antwoord",
@@ -1780,5 +1786,25 @@
     "age_ago": "{{age}} geleden",
     "age_ago_atleast": "≥ {{age}} geleden",
     "updated_ago": "{{age}} geleden bijgewerkt"
+  },
+  "rtel": {
+    "title": "Remote telemetry (optioneel, standaard uit)",
+    "body": "Help de firmware beter te maken. Als je dit aanzet, stuurt je gateway diagnostische gegevens naar de maker van de firmware, voor het opsporen van fouten en het testen van nieuwe versies.",
+    "what": "Wat: OpenTherm-berichten, de beslissingen van de SAT-regeling, foutmeldingen van de firmware en je instellingen. Daarin staan ook de weerlocatie, de naam van je gateway en de kamertemperatuur. Wachtwoorden en tokens worden nooit verstuurd. Je gateway is herkenbaar aan een apparaat-ID, niet aan je naam.",
+    "how": "Hoe: versleuteld via Cloudflare naar de NAS van de maker, in Nederland.",
+    "retention": "Hoe lang: na 30 dagen automatisch verwijderd.",
+    "purpose": "Waarvoor: alleen voor het verbeteren en valideren van de firmware.",
+    "footer": "Je kunt dit altijd uitzetten onder Instellingen > Algemeen.",
+    "toggle": "Remote telemetry versturen",
+    "choose_hint": "Kies Ja of Nee om af te ronden.",
+    "step": "Remote telemetry",
+    "no": "Nee, uit laten",
+    "yes": "Ja, help mee",
+    "needs_psram": "Vereist een board met PSRAM",
+    "badge_on": "Telemetry online",
+    "badge_paused": "Telemetry gepauzeerd",
+    "badge_off": "Telemetry offline",
+    "badge_title": "Remote telemetry staat aan. Je kunt het uitzetten onder Instellingen > Algemeen.",
+    "id_hint": "Je telemetrie-ID: {{id}}. Deel die in de community als je je eigen grafieken wilt."
   }
 }

@@ -60,7 +60,6 @@ RELEASE_N = 4             # before acceptance the 4th mismatch releases (gateway
 STUBS = r"""
 #include <cctype>
 static int g_other = 0;
-static struct DiagRec { bool active = false; void recOtdCommand(const char*, size_t) {} } diagRec;
 static bool satBlocksExternalCommand(const char*, int) { return false; }
 static void satNoteExternalRefused(const char*, int) {}
 static std::vector<std::string> g_ng, g_synthLog;

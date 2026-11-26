@@ -944,6 +944,10 @@
       "webhook": {
         "desc": "HTTP-Aufrufe bei OT-Statusänderungen.",
         "title": "Webhook"
+      },
+      "general": {
+        "title": "Allgemein",
+        "desc": "Einstellungen für das ganze Gateway."
       }
     },
     "confirm_boardmode": "Der Board-Modus gilt erst nach einem Neustart. Ein falsch erzwungener Modus legt das Gateway lahm, bis er zurückgestellt oder auf „Automatisch erkennen“ gesetzt wird. Fortfahren?",
@@ -1014,6 +1018,7 @@
       "seconds": "Sekunden",
       "tcp_port_23_no_login": "TCP-Port 23, ohne Anmeldung",
       "wifinoportal": "Versucht es immer wieder; dreimal schnell Reset drücken öffnet das Einrichtungsportal",
+      "remotetelemetry": "Sendet Diagnosedaten an den Entwickler der Firmware; standardmäßig aus",
       "see_i_for_details": "Details unter (i)."
     },
     "ip_err_format": "braucht vier durch Punkte getrennte Zahlen",
@@ -1194,7 +1199,8 @@
       "wifigateway": "Gateway",
       "wifinoportal": "Kein Einrichtungsportal bei WLAN-Ausfall",
       "wifistaticip": "Statische IP",
-      "wifisubnet": "Subnetzmaske"
+      "wifisubnet": "Subnetzmaske",
+      "remotetelemetry": "Remote-Telemetrie"
     },
     "ovr_injected": "{{n}} eingespeist",
     "ovr_kind_answer": "Antwort",
@@ -1780,5 +1786,25 @@
     "age_ago": "vor {{age}}",
     "age_ago_atleast": "vor mind. {{age}}",
     "updated_ago": "Vor {{age}} aktualisiert"
+  },
+  "rtel": {
+    "title": "Remote-Telemetrie (optional, standardmäßig aus)",
+    "body": "Helfen Sie, die Firmware besser zu machen. Wenn Sie dies einschalten, sendet Ihr Gateway Diagnosedaten an den Entwickler der Firmware, um Fehler aufzuspüren und neue Versionen zu testen.",
+    "what": "Was: OpenTherm-Nachrichten, die Entscheidungen der SAT-Regelung, Fehlermeldungen der Firmware und Ihre Einstellungen. Darin stehen auch der Wetterstandort, der Name Ihres Gateways und die Raumtemperatur. Passwörter und Tokens werden nie gesendet. Ihr Gateway ist an einer Geräte-ID erkennbar, nicht an Ihrem Namen.",
+    "how": "Wie: verschlüsselt über Cloudflare zum NAS des Entwicklers, in den Niederlanden.",
+    "retention": "Wie lange: nach 30 Tagen automatisch gelöscht.",
+    "purpose": "Wofür: nur zur Verbesserung und Validierung der Firmware.",
+    "footer": "Sie können dies jederzeit unter Einstellungen > Allgemein ausschalten.",
+    "toggle": "Remote-Telemetrie senden",
+    "choose_hint": "Wählen Sie Ja oder Nein, um abzuschließen.",
+    "step": "Remote-Telemetrie",
+    "no": "Nein, aus lassen",
+    "yes": "Ja, mithelfen",
+    "needs_psram": "Erfordert ein Board mit PSRAM",
+    "badge_on": "Telemetrie online",
+    "badge_paused": "Telemetrie pausiert",
+    "badge_off": "Telemetrie offline",
+    "badge_title": "Remote-Telemetrie ist eingeschaltet. Ausschalten unter Einstellungen > Allgemein.",
+    "id_hint": "Ihre Telemetrie-ID: {{id}}. Teilen Sie sie in der Community, wenn Sie Ihre eigenen Grafiken möchten."
   }
 }
