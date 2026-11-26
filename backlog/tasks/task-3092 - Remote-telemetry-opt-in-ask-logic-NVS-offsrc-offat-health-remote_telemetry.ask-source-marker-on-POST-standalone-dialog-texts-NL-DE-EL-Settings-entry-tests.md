@@ -7,7 +7,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-26T00:29:00Z'
-updated_date: '2026-11-26T01:31:00Z'
+updated_date: '2026-11-26T05:04:00Z'
 labels:
   - remote-telemetry
 milestone: 2.0.0
@@ -30,6 +30,18 @@ Robert (26 Nov 2026, via the coordinator): remote telemetry ships in dev/2.0.0 a
 - [ ] #4 Standalone dialog in the web UI (otgw-webui) with the approved text in EN, NL, DE and EL, shown from health.ask, and the Settings > General entry stays
 - [ ] #5 Bench on .63 with a flash between two builds: the dialog appears after a manual switch-off and a flash, not after a No in the dialog (otgw-bench-tester)
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Pure decision in RemoteTelemetryPolicy.h (host-compilable, no Arduino deps): rtel::askNow(bool psram, uint8_t optin /*0 off,1 on,2 never asked*/, uint8_t offsrc /*0 none,1 prompt,2 settings*/, uint32_t offat, uint32_t build). True when psram && (optin==2 || (optin==0 && offsrc==2 && offat != build)). One constant REMOTE_TELEMETRY_ASK_AGAIN_KEY decides what 'build' is (_VERSION_BUILD today; the semver core if Robert chooses per release).
+2. NVS namespace telemetry: new u8 offsrc, u32 offat next to optin. remoteTelemetryRequestOptIn(on, src): on -> optin=1, offsrc=0, offat=0; off from the prompt -> optin=0, offsrc=1; off from Settings -> optin=0, offsrc=2, offat=_VERSION_BUILD. Written on the loop task like optin today.
+3. REST: GET /api/v2/health remote_telemetry.ask (bool, from askNow with the cached NVS values); POST /api/v2/settings remotetelemetry keeps its key and gets an optional "source":"prompt|settings" (default settings); the settings GET/whitelist/dispatch stay as they are (three places already exist). No new setting key.
+4. Tests (host, red on the code without the feature): table test of askNow (never set, on, off by prompt, off in Settings same build, off in Settings after a flash, no PSRAM) compiled from the real header + mutants (offsrc ignored, build compare removed, psram ignored); REST source test that health has ask and the POST reads source; NVS write test with the existing Preferences stub pattern (tests/test_remote_telemetry_identity_secret.py).
+5. Bench (otgw-bench-tester, after the proof and a build slot): .63 flash A -> B: dialog flag appears after a manual switch-off in Settings and a flash, not after a No in the prompt; counters and the proof upload unaffected.
+6. otgw-webui: dialog, texts (approved EN text: Robert, DM 1575376575451504731) and NL/DE/EL packs, reading health remote_telemetry.ask; the facts were sent to otgw-webui 2026-11-26.
+Not started: no code before the proof passes and Robert's push yes.
+<!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
 
