@@ -55,6 +55,7 @@ struct RemoteTelemetryHealth {
   uint8_t optin;                               // TASK-2937: 0 off, 1 on, 2 never asked (NVS telemetry/optin)
   bool psram;                                  // TASK-2937: the upload needs PSRAM (ADR-218)
   bool ask;                                    // TASK-3092 (ADR-299): the web UI shows the consent dialog
+  uint32_t lostLock, lostFull, lostCut;        // TASK-3092: items lost since boot by reason (lock wait, buffer full, text cut)
 };
 void remoteTelemetryHealthRead(RemoteTelemetryHealth &h);
 uint8_t remoteTelemetryOptIn();               // TASK-2937: 0 off, 1 on, 2 never asked

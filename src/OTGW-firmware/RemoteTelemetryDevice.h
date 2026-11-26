@@ -327,10 +327,18 @@ static inline bool remoteTelemetryInFlash(const void *p) {
 
 // Items lost while the recorder was not available; moved into the next record's SEC_LOST under the lock.
 static uint32_t remoteTelemetryLostPending = 0;
-static inline void remoteTelemetryLoseItem() {
+// ---- lose item begin (TASK-3092) ----
+// Why an item was lost (counted per reason since boot, shown in /api/v2/health remote_telemetry.lost_*):
+// LOSE_LOCK = the recorder lock was not free within REMOTE_TELEMETRY_LOCK_WAIT_MS, LOSE_FULL = no room in the buffer,
+// LOSE_CUT = the text was longer than the buffer and was cut.
+enum { LOSE_LOCK = 0, LOSE_FULL = 1, LOSE_CUT = 2, LOSE_REASONS = 3 };
+static uint32_t remoteTelemetryLostBy[LOSE_REASONS] = {0, 0, 0};
+static inline void remoteTelemetryLoseItem(uint8_t why) {
   __atomic_fetch_add(&remoteTelemetryLostPending, 1u, __ATOMIC_RELAXED);
+  __atomic_fetch_add(&remoteTelemetryLostBy[why < LOSE_REASONS ? why : LOSE_CUT], 1u, __ATOMIC_RELAXED);
   remoteTelemetryDroppedItems++;
 }
+// ---- lose item end ----
 
 // ---------------------------------------------------------------- record queue (caller holds remoteTelemetryLock)
 
@@ -361,10 +369,10 @@ static void remoteTelemetryCloseLocked(int64_t reopenMs) {
 
 template <typename F> static void remoteTelemetryAppend(int64_t tMs, F f) {
   if (!remoteTelemetryActive) return;
-  if (!platformMutexLock(remoteTelemetryLock, REMOTE_TELEMETRY_LOCK_WAIT_MS)) { remoteTelemetryLoseItem(); return; }
+  if (!platformMutexLock(remoteTelemetryLock, REMOTE_TELEMETRY_LOCK_WAIT_MS)) { remoteTelemetryLoseItem(LOSE_LOCK); return; }
   if (!f()) {
     remoteTelemetryCloseLocked(tMs);
-    if (!f()) remoteTelemetryLoseItem();
+    if (!f()) remoteTelemetryLoseItem(LOSE_FULL);
   }
   platformMutexUnlock(remoteTelemetryLock);
 }
@@ -417,7 +425,7 @@ static void remoteTelemetryTeeFlushLocked() {
       remoteTelemetryCloseLocked(recBolUs / 1000);
       rtel::dbgHeap(remoteTelemetry.dbg, remoteTelemetry.dbgSt, recHeap, recBlock);
       rtel::dbgLineRaw(remoteTelemetry.dbg, remoteTelemetry.dbgSt, recBolUs, (uint32_t)(uintptr_t)recBolFn, recBolLine, recTee, recTeeLen);
-      if (remoteTelemetry.dbg.full) { remoteTelemetry.dbg.full = false; remoteTelemetryLoseItem(); }
+      if (remoteTelemetry.dbg.full) { remoteTelemetry.dbg.full = false; remoteTelemetryLoseItem(LOSE_FULL); }
     }
     recBolPending = false;
   } else {
@@ -427,7 +435,7 @@ static void remoteTelemetryTeeFlushLocked() {
       remoteTelemetry.dbg.n = mark; remoteTelemetry.dbg.full = false;
       remoteTelemetryCloseLocked(remoteTelemetryNowUs() / 1000);
       rtel::dbgRaw(remoteTelemetry.dbg, recTee, recTeeLen);
-      if (remoteTelemetry.dbg.full) { remoteTelemetry.dbg.full = false; remoteTelemetryLoseItem(); }
+      if (remoteTelemetry.dbg.full) { remoteTelemetry.dbg.full = false; remoteTelemetryLoseItem(LOSE_FULL); }
     }
   }
   recTeeLen = 0;
@@ -435,7 +443,7 @@ static void remoteTelemetryTeeFlushLocked() {
 
 void remoteTelemetryTeeFlush() {
   if (!remoteTelemetryActive || !recTeeLen) return;
-  if (!platformMutexLock(remoteTelemetryLock, REMOTE_TELEMETRY_LOCK_WAIT_MS)) { recTeeLen = 0; remoteTelemetryLoseItem(); return; }
+  if (!platformMutexLock(remoteTelemetryLock, REMOTE_TELEMETRY_LOCK_WAIT_MS)) { recTeeLen = 0; remoteTelemetryLoseItem(LOSE_LOCK); return; }
   remoteTelemetryTeeFlushLocked();
   platformMutexUnlock(remoteTelemetryLock);
 }
@@ -479,14 +487,14 @@ void remoteTelemetryBol(const char *fn, int line, int64_t tUs, uint32_t heap, ui
 void remoteTelemetryPrintf(const char *fmt, va_list ap, const char *printed, size_t printedLen, bool truncated) {
   if (!remoteTelemetryActive || remoteTelemetryMuted()) return;
   remoteTelemetryTeeFlush();                               // text printed after the prefix and before this printf
-  if (!platformMutexLock(remoteTelemetryLock, REMOTE_TELEMETRY_LOCK_WAIT_MS)) { remoteTelemetryLoseItem(); recBolPending = false; return; }
+  if (!platformMutexLock(remoteTelemetryLock, REMOTE_TELEMETRY_LOCK_WAIT_MS)) { remoteTelemetryLoseItem(LOSE_LOCK); recBolPending = false; return; }
   int64_t tUs = recBolPending ? recBolUs : remoteTelemetryNowUs();
   if (!strncmp(printed, "SATTICK ", 8)) {
     for (int fi = 0; fi < 2; fi++) {
       if (strcmp(fmt, rtel::SAT_FORMATS[fi])) continue;
       if (!remoteTelemetry.satTick(tUs / 1000, fi, printed)) {
         remoteTelemetryCloseLocked(tUs / 1000);
-        if (!remoteTelemetry.satTick(tUs / 1000, fi, printed)) remoteTelemetryLoseItem();
+        if (!remoteTelemetry.satTick(tUs / 1000, fi, printed)) remoteTelemetryLoseItem(LOSE_FULL);
       }
       // TASK-2901: the tick is in the SAT section (or counted lost): not a second time as a debug line.
       recBolPending = false;
@@ -515,7 +523,7 @@ void remoteTelemetryPrintf(const char *fmt, va_list ap, const char *printed, siz
         remoteTelemetry.dbg.n = mark; remoteTelemetry.dbgSt = before;
       }
       if (tr == rtel::TOK_OK) break;
-      if (attempt == 0) remoteTelemetryCloseLocked(tUs / 1000); else remoteTelemetryLoseItem();
+      if (attempt == 0) remoteTelemetryCloseLocked(tUs / 1000); else remoteTelemetryLoseItem(LOSE_FULL);
     }
     recBolPending = false;
   } else {
@@ -542,7 +550,7 @@ void remoteTelemetrySatTickf(const char *fmt, ...) {
   va_start(ap, fmt);
   int n = vsnprintf(text, sizeof(text), fmt, ap);
   va_end(ap);
-  if (n < 0 || n >= (int)sizeof(text)) { remoteTelemetryLoseItem(); return; }
+  if (n < 0 || n >= (int)sizeof(text)) { remoteTelemetryLoseItem(LOSE_CUT); return; }
   int64_t tMs = remoteTelemetryNowUs() / 1000;
   remoteTelemetryAppend(tMs, [&] { return remoteTelemetry.satTick(tMs, fi, text); });
 }
@@ -561,7 +569,7 @@ template <size_t N = REMOTE_TELEMETRY_EV_BIG> struct RemoteTelemetryEvN {
   RemoteTelemetryEvN() { b.init(m, sizeof(m)); }
   void text(const char *s, size_t n) {
     if (!s) n = 0;
-    if (n > REMOTE_TELEMETRY_EV_TEXT_MAX) { n = REMOTE_TELEMETRY_EV_TEXT_MAX; remoteTelemetryLoseItem(); }
+    if (n > REMOTE_TELEMETRY_EV_TEXT_MAX) { n = REMOTE_TELEMETRY_EV_TEXT_MAX; remoteTelemetryLoseItem(LOSE_CUT); }
     b.leb(n);
     b.bytes(s, n);
   }
@@ -573,7 +581,7 @@ template <size_t N = REMOTE_TELEMETRY_EV_BIG> struct RemoteTelemetryEvN {
   void u32le(uint32_t v) { for (int k = 0; k < 4; k++) b.put((uint8_t)(v >> (8 * k))); }
   void send(uint8_t type) {
     if (!remoteTelemetryActive) return;
-    if (b.full) { remoteTelemetryLoseItem(); return; }
+    if (b.full) { remoteTelemetryLoseItem(LOSE_FULL); return; }
     int64_t tMs = remoteTelemetryNowUs() / 1000;
     remoteTelemetryAppend(tMs, [&] { return remoteTelemetry.event(tMs, type, m, b.n); });
   }
@@ -601,8 +609,8 @@ void remoteTelemetryEvMqttPub(const char *topic, const char *value) {
   char top[REMOTE_TELEMETRY_EV_TEXT_MAX + 1];
   strlcpy(top, topic ? topic : "", sizeof(top));
   // TASK-2937/3010: an IP or the SSID in a value, the MAC or the hostname in a topic
-  if (!remoteTelemetryScrubText(tmp, k) || !remoteTelemetryScrubText(top, strlen(top))) { remoteTelemetryLoseItem(); return; }
-  if (n > k) remoteTelemetryLoseItem();
+  if (!remoteTelemetryScrubText(tmp, k) || !remoteTelemetryScrubText(top, strlen(top))) { remoteTelemetryLoseItem(LOSE_LOCK); return; }
+  if (n > k) remoteTelemetryLoseItem(LOSE_CUT);
   RemoteTelemetryEv e;
   e.textz(top);
   e.text(tmp, k);
@@ -618,8 +626,8 @@ void remoteTelemetryEvMqttIn(const char *topic, const char *value, size_t n) {
   diagRedactBody(tmp, k);                         // localRecording.h: ADR-213's redaction, kept by ADR-268
   char top[REMOTE_TELEMETRY_EV_TEXT_MAX + 1];
   strlcpy(top, topic ? topic : "", sizeof(top));
-  if (!remoteTelemetryScrubText(tmp, k) || !remoteTelemetryScrubText(top, strlen(top))) { remoteTelemetryLoseItem(); return; }
-  if (n > k) remoteTelemetryLoseItem();
+  if (!remoteTelemetryScrubText(tmp, k) || !remoteTelemetryScrubText(top, strlen(top))) { remoteTelemetryLoseItem(LOSE_LOCK); return; }
+  if (n > k) remoteTelemetryLoseItem(LOSE_CUT);
   RemoteTelemetryEv e;
   e.textz(top);
   e.text(tmp, k);
@@ -634,8 +642,8 @@ void remoteTelemetryEvRestIn(uint8_t route, uint8_t method, const char *body, si
   if (k) memcpy(tmp, body, k);
   tmp[k] = 0;
   diagRedactBody(tmp, k);
-  if (!remoteTelemetryScrubText(tmp, k)) { remoteTelemetryLoseItem(); return; }   // TASK-3010: SSID, MAC, hostname
-  if (body && n > k) remoteTelemetryLoseItem();
+  if (!remoteTelemetryScrubText(tmp, k)) { remoteTelemetryLoseItem(LOSE_LOCK); return; }   // TASK-3010: SSID, MAC, hostname
+  if (body && n > k) remoteTelemetryLoseItem(LOSE_CUT);
   RemoteTelemetryEv e;
   e.u8(route);
   e.u8(method);
@@ -1407,6 +1415,9 @@ void remoteTelemetryHealthRead(RemoteTelemetryHealth &h) {   // TASK-2901 poc.21
   h.slots = (uint16_t)remoteTelemetrySlotCount;
   h.optin = remoteTelemetryOptIn();                         // TASK-2937: 0 off, 1 on, 2 never asked
   h.ask = remoteTelemetryAsk();                             // TASK-3092 (ADR-299)
+  h.lostLock = __atomic_load_n(&remoteTelemetryLostBy[LOSE_LOCK], __ATOMIC_RELAXED);   // TASK-3092: lost items by reason
+  h.lostFull = __atomic_load_n(&remoteTelemetryLostBy[LOSE_FULL], __ATOMIC_RELAXED);
+  h.lostCut = __atomic_load_n(&remoteTelemetryLostBy[LOSE_CUT], __ATOMIC_RELAXED);
   h.psram = platformHasPsram();
 }
 

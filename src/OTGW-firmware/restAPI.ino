@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.0-beta.439
+**  Version  : v2.0.0-beta.440
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -3696,6 +3696,9 @@ void sendHealth()
       je.field(F("queue_slots"), (uint32_t)rt.slots);
       je.field(F("optin"), (uint32_t)rt.optin);        // TASK-2937: 0 off, 1 on, 2 never asked
       je.field(F("ask"), rt.ask);                      // TASK-3092 (ADR-299): the web UI shows the consent dialog
+      je.field(F("lost_lock"), rt.lostLock);          // TASK-3092: lost items by reason since boot
+      je.field(F("lost_full"), rt.lostFull);
+      je.field(F("lost_cut"), rt.lostCut);
       je.field(F("psram"), rt.psram);
       je.field(F("maxblock"), platformMaxFreeBlock());
       je.field(F("min_free"), platformMinFreeHeap());
