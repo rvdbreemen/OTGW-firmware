@@ -114,13 +114,13 @@ class DoubleClickPauseTest(unittest.TestCase):
             rc, out = run(form(stub), self.tmp)
             self.assertNotIn(PROMPT, out, form.__name__)
             self.assertEqual(rc, 3, form.__name__)
-        # flash_otgw.bat: no wait. Its exit code is not checked here: started with cmd /c (not call)
-        # it already returned 0 on this error path before TASK-2965 (exit /b inside an if block).
+        # flash_otgw.bat: no wait, and its error exit code survives cmd /c (TASK-2996).
         flash = self.flash_copy()
         for form in (like_powershell, like_cmd):
             rc, out = run(form(flash), self.tmp)
             self.assertIn("[ERROR]", out, form.__name__)
             self.assertNotIn(PROMPT, out, form.__name__)
+            self.assertEqual(rc, 1, form.__name__)
 
 
 if __name__ == "__main__":

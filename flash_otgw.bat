@@ -124,7 +124,7 @@ if "%ARG_MIGRATE%"=="1" (
     if "%ARG_HOST%"=="" if "%ARG_NOBACKUP%"=="0" (
         echo [ERROR] --migrate needs --host ^<device ip or name^> to save and restore settings.ini,
         echo         or --no-backup to migrate without keeping the settings.
-        exit /b 2
+        goto :otgw_fail2
     )
 )
 
@@ -152,7 +152,7 @@ if exist "%ESPTOOL_EXE%" (
         "catch { Write-Host '[ERROR] Download failed:' $_.Exception.Message; exit 1 }"
     if errorlevel 1 (
         echo [ERROR] Could not download esptool. Check internet connection.
-        exit /b 1
+        goto :otgw_fail1
     )
 
     echo [INFO] Extracting esptool...
@@ -166,7 +166,7 @@ if exist "%ESPTOOL_EXE%" (
         "catch { Write-Host '[ERROR] Extract failed:' $_.Exception.Message; exit 1 }"
     if errorlevel 1 (
         echo [ERROR] Could not extract esptool zip.
-        exit /b 1
+        goto :otgw_fail1
     )
 
     for /f "delims=" %%F in ('dir /b /s "%TOOLS_DIR%\esptool.exe" 2^>nul') do (
@@ -174,7 +174,7 @@ if exist "%ESPTOOL_EXE%" (
         goto esptool_copied
     )
     echo [ERROR] Extracted archive did not contain esptool.exe
-    exit /b 1
+    goto :otgw_fail1
     :esptool_copied
     del "!ZIP_FILE!" >nul 2>&1
     echo [OK] esptool installed: %ESPTOOL_EXE%
@@ -183,14 +183,14 @@ if exist "%ESPTOOL_EXE%" (
 REM ---- Step 2: locate image(s) ----------------------------------------------
 if "%ARG_MIGRATE%"=="1" (
     call :select_migrate_images
-    if errorlevel 1 exit /b 1
+    if errorlevel 1 goto :otgw_fail1
     set "ARG_BOARD=esp32"
 ) else if "%ARG_UPDATE%"=="1" (
     call :select_update_images
-    if errorlevel 1 exit /b 1
+    if errorlevel 1 goto :otgw_fail1
 ) else (
     call :select_bin
-    if errorlevel 1 exit /b 1
+    if errorlevel 1 goto :otgw_fail1
     REM !BIN_FILE! (delayed) — select_bin set it INSIDE this block, so %BIN_FILE% would be stale.
     for %%F in ("!BIN_FILE!") do set "BIN_NAME=%%~nxF"
 )
@@ -248,7 +248,7 @@ echo.
 REM ---- Step 5b: update needs the unit on this release's layout --------------
 if "%ARG_UPDATE%"=="1" (
     call :check_device_layout
-    if errorlevel 1 exit /b 1
+    if errorlevel 1 goto :otgw_fail1
 )
 
 REM ---- Step 5c: migrate saves settings.ini first ----------------------------
@@ -257,7 +257,7 @@ if "%ARG_MIGRATE%"=="1" if "%ARG_NOBACKUP%"=="0" (
     REM restores them over HTTP too. tests/test_migrate_keep_list.py fails when this list and KEEP_LIST differ.
     set "MIGRATE_KEEP_FILES=/sat/sat_preset.json /sat_pid_state.json /sat_energy.json /sat_energy_estimate.json /sat/sat_hcr.json /sat_tune.json /sat_advice7d.json /dallas_labels.ini /sat_markers.json /reboot_count.txt /reboot_log.txt"
     call :migrate_backup
-    if errorlevel 1 exit /b 1
+    if errorlevel 1 goto :otgw_fail1
 )
 
 REM ---- Step 5d: factory mode needs the typed word ERASE (TASK-2968) ---------
@@ -281,12 +281,12 @@ if "%ARG_MIGRATE%"=="1" (
 )
 if errorlevel 1 (
     echo [ERROR] write_flash failed.
-    exit /b 1
+    goto :otgw_fail1
 )
 
 if "%ARG_MIGRATE%"=="1" if "%ARG_NOBACKUP%"=="0" (
     call :migrate_restore
-    if errorlevel 1 exit /b 1
+    if errorlevel 1 goto :otgw_fail1
 )
 
 echo.
@@ -295,6 +295,15 @@ echo  Flash complete.
 if "%ARG_MIGRATE%"=="1" ( call :done_migrate ) else if "%ARG_UPDATE%"=="1" ( call :done_update ) else ( call :done_factory )
 echo ============================================================
 exit /b 0
+
+REM TASK-2996: the main flow ends an error with "goto" to a top-level label. An "exit /b 1" inside a
+REM parenthesised if/else block returned 0 to "cmd /c flash_otgw.bat" (PowerShell, CI), so a script
+REM could not see a failed flash. Here the exit is outside every block.
+:otgw_fail1
+exit /b 1
+
+:otgw_fail2
+exit /b 2
 
 :summary_update
 echo    Mode:     UPDATE  no-erase, WiFi credentials preserved
