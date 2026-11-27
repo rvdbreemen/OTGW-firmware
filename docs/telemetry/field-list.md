@@ -1,0 +1,96 @@
+# Remote telemetry: the field list (what is collected, what never is)
+
+Status: draft for the otgw-architect review (TASK-3135, ADR-302 decision 2). Written by otgw-poc-dev on lane-poc-priv
+(9616bfc57 and later) from the code, not from a running unit. Every item below says how it is redacted before it enters the
+record, which sentence of the approved English consent text covers it, and what changed in the privacy fixes of 2026-11-27.
+A field that is not in this file is not sent. A new category raises `consent_ver` (ADR-302 decision 1).
+
+Consent text: `OTGW-field-data/_comms/telemetry_optin_text.md`, draft 2, approved by Robert (relayed, 2026-11-26 ~23:30).
+Sentences are quoted by their lead words: "What is sent", "Not removed today", "Removed or masked", "Where and how long".
+
+## 1. Sections of a record
+
+| Section | Content | Redaction | Consent sentence |
+|---|---|---|---|
+| OT frames | every OpenTherm frame as received (time, direction, message id, data, counters) | none needed: numbers | "What is sent: ... OpenTherm messages between thermostat and boiler (temperatures including the room temperature, setpoints, flame on or off)" |
+| SAT state | SATTICK values, setpoints, PID terms, mode changes | none needed: numbers | "the decisions of the SAT control" |
+| Debug text | tee of the firmware debug output, line by line | `remoteTelemetryScrub`: IPv4 and MAC/BSSID patterns, e-mail addresses, hostnames (known top-level domains and local suffixes), the joined SSID, the fallback AP password, the unit's own MAC (both cases) and host name | "firmware error and debug lines"; "Removed or masked" |
+| Events | the typed items of section 2 | per type, section 2 | "gateway events such as setting changes, MQTT and REST traffic, and weather and sensor readings" |
+| Lost counts | items and records lost by reason (lock wait, buffer full, text cut) | numbers | not named; counts only, no content |
+| Frame sequence | first and last OT frame sequence number of the record | numbers | not named; counters only |
+
+## 2. Event types
+
+Status words: SENT (as described), CHANGED (changed by the privacy fixes of 2026-11-27, wording below), NEVER WRITTEN (the
+event type exists in the encoder but the firmware does not write it in the first beta).
+
+| Type | Fields | How it is redacted | Status | Consent sentence |
+|---|---|---|---|---|
+| EV_PIC_CMD 11, EV_OTD_CMD 12 | command text sent to the PIC / OT-Direct | the shared scrub (address, e-mail, hostname, SSID, own MAC and host), cut at the text limit | CHANGED (scrub added) | "gateway events" |
+| EV_RESPONSE 13 | PIC response text | same scrub | CHANGED (scrub added) | "gateway events" |
+| EV_MQTT_PUB 14 | topic text, value text | same scrub on both; a value whose topic ends in lat or lon (the weather location) is rounded to 0.1 degree | CHANGED (location rounding, hostname scrub) | "MQTT and REST traffic"; "Not removed today: ... topic names" |
+| EV_MQTT_IN 16 | topic text, command text | `diagRedactBody` (values after secret-like keys blanked, lat/lon values rounded to 0.1 degree), same scrub | CHANGED (location rounding, hostname scrub) | "MQTT and REST traffic" |
+| EV_REST_IN 17 | route number, method, body of a non-GET request | body dropped for `/settings`, the BLE bind key and roster routes and routes with a secret-like name; otherwise `diagRedactBody` and the scrub | CHANGED (lat/lon rounding in bodies, hostname scrub) | "MQTT and REST traffic" |
+| EV_REST 34 | route number, method, status (every request except a GET answered 200) | numbers only | SENT | "REST traffic" |
+| EV_REST_GETS 35 | per route number the count of GETs answered 200 since the last item | numbers only | SENT | "REST traffic" |
+| EV_SETTING 20 | field name, value | `diagRedactSetting`: secret-named fields "set" or "empty"; fields ending in lat or lon rounded to 0.1 degree; every other value only when a plain number or a boolean, else "set" or "empty" | SENT (strict rule since TASK-3010) | "setting changes" |
+| EV_WEATHER 18 | temperature, humidity, wind of the weather lookup | numbers; no coordinates | SENT | "weather ... readings" |
+| EV_BLE 19 | roster slot number, temperature, humidity, battery, signal strength | no MAC address, only the slot number | SENT | "sensor readings" |
+| EV_DALLAS 30 | sensor index, temperature | the 1-wire ROM address is NOT sent (was sent before 2026-11-27) | CHANGED (address removed) | "sensor readings" |
+| EV_S0 31 | pulses, total, last pulse duration | numbers | SENT | "sensor readings" (energy meter pulses show when heat or hot water runs) |
+| EV_NET 32 | kind (WiFi up or down), signal strength, u32 | kind 0 (up): the u32 is 0, the IP address is NOT sent (was sent before 2026-11-27); kind 1 (down): the disconnect reason | CHANGED (IP removed) | "gateway events" |
+| EV_MQTT_CONN 33 | up or down, reason code | numbers | SENT | "MQTT ... traffic" |
+| EV_WEBHOOK 37 | state, HTTP status | numbers; no URL | SENT | "gateway events" |
+| EV_FW 38 | kind (PIC flash start or done, OTA start or end, file upload or delete), result, text (file path or hex file name) | the shared scrub | CHANGED (scrub added) | "gateway events" |
+| EV_REBOOT 21 | boot count, reset reason text (platform string), crash text (empty) | none needed | SENT | "gateway events" |
+| EV_TIME_SYNC 23 | unix time | number | SENT | not named; time stamp |
+| EV_HEALTH 39 | free heap, largest block, minimum free heap, signal strength, uptime | numbers | SENT | "diagnostic recording" |
+| EV_MODE 40 | kind, value (simulation flags, central telemetry mode) | numbers | SENT | "gateway events" |
+| EV_SESSION 42 | start time, next frame number, firmware version, telemetry ID | the ID is SHA-256(MAC and a random NVS salt), first 50 bits (TASK-3010) | SENT | "Your gateway is recognised by an ID that cannot be traced back to its MAC address" |
+| EV_DATE 43 | local midnight time, date text | the offset to UTC shows the time zone | SENT | not named; see open items |
+| EV_PAUSE 44 | reason text (fixed strings) | none needed | SENT | not named; capture pause |
+| EV_TELNET_KEY 36 | one key byte | NEVER WRITTEN: the telnet console is unauthenticated and its keys are raw user input (privacy review flag 5) | NEVER WRITTEN | not applicable |
+| EV_BRIDGE_IN 41 | port 25238 bridge command text | NEVER WRITTEN: bridge traffic is out of the first beta in both directions (ADR-302 decision 8) | NEVER WRITTEN | not applicable |
+
+## 3. Never collected (ADR-302 decision 3) and where the code enforces it
+
+| Never collected | Enforced by |
+|---|---|
+| IP addresses | `diagScrubAddrs` on every text path; `diagNetField` sends 0 for the IP of EV_NET; tests: `test/host/test_local_recording_redaction.py` (cases A, N), `tests/test_remote_telemetry_no_addresses.py`, `tests/test_remote_telemetry_privacy_wiring.py` |
+| MAC and BSSID addresses | `diagScrubAddrs` (six hex pairs with ':' or '-'), the unit's own MAC as bare hex by `diagScrubWord` (both cases); BLE roster by slot number only |
+| WiFi name (SSID), AP password | `diagScrubWord` with the cached SSID and the AP default password (case W) |
+| Host and gateway names | `diagScrubHostnames` (known top-level domains and local suffixes, cases H) and the unit's own host name by `diagScrubWord`; the 1-wire ROM address is not sent |
+| E-mail addresses | `diagScrubEmail` (cases E) |
+| Passwords, tokens, keys, MQTT credentials | `diagNameIsSecret` word list (pass, key, token, secret, user, mac, url, psk, auth) in settings and bodies (cases S, B) |
+| Free-text setting values | `diagRedactSetting`: only plain numbers and booleans pass (cases S14-S17, P) |
+| A precise location | lat and lon rounded to 0.1 degree in settings, MQTT values, bodies (cases S8-S12, M, B5, B6) |
+| Port 25238 bridge traffic and telnet key presses | the two events are never written (`tests/test_remote_telemetry_privacy_wiring.py` checks 5 and 7) |
+
+## 4. What the approved consent text says that is no longer true, and what it must not promise
+
+otgw-docs checks the approved text against this list (coordinator decision 2026-11-27: any change beyond this waits for Robert).
+
+1. "Not removed today ... the local IP address of the gateway (sent when it connects to Wi-Fi)": no longer true, the IP is not sent.
+2. "... the serial numbers of connected temperature sensors": no longer true, the 1-wire ROM address is not sent.
+3. "... the MQTT broker name ... and NTP server name when they appear in diagnostic lines": now masked when the name ends in a
+   known top-level domain or local suffix (for example `pool.ntp.org`, `homeassistant.local`, `mqtt.example.com`). A host name
+   with another ending is not masked. Say "can appear" as today, or "mostly masked".
+4. "MQTT user name" and "topic names" are unchanged: a user name inside a debug line is not recognised by the scrub; the
+   topic text is sent (with the MAC and host name masked).
+5. The text says what is sent includes "MQTT and REST traffic": port 25238 bridge traffic and telnet key presses are NOT
+   sent. The text does not promise more than that, no change needed.
+6. The weather location leaves rounded to 0.1 degree: already in the text (changes from draft 1, point 1); now true on every
+   path, also in MQTT values and bodies.
+
+## 5. Open items for the review
+
+- A recorded sample from the real encoder with the zero-hit check of ADR-302 Verification (IPv4, MAC in any form, SSID, host
+  name, e-mail) and a leaking mutant: today the pieces are tested one by one (the real `localRecording.h` harness, the
+  wiring checks); a sample-level test is not written yet.
+- EV_DATE (the offset to UTC shows the time zone) and EV_S0 (shows when heat or hot water runs) are not named in the consent
+  text. Decide: name them in a text v2, or drop them for the beta.
+- A user name or a host name with an unknown ending inside a debug line is not recognised.
+- ADR-302 point 3 says the telemetry ID is "derived from the MAC by a fixed one-way function"; it is SHA-256 of the MAC and a
+  random 16-byte salt in NVS (TASK-3010 option B). Clearing NVS or the new reset action gives a new ID; deletion of old data then
+  needs the old ID (otgw-architect, 2026-11-27).
+- Nothing in this list was checked on a unit or on the server.
