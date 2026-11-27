@@ -32,6 +32,9 @@ PRELUDE = r"""
 #define F(x) x
 #define DebugTln(x) std::printf("%s\n", x)
 #define DebugTf(...) std::printf(__VA_ARGS__)
+#define DBGREC_SENSORS 8u
+#define DebugTfX(t, ...) std::printf(__VA_ARGS__)
+#define DEBUG_GATED(member, bit, sink, ...) do { if (state.debug.member) { std::printf(__VA_ARGS__); } } while (0)   // the recordable debug gate (debugStuff.h:126), bit and sink unused here
 #define INPUT_PULLUP 2
 #define FALLING 2
 struct S0S { bool bEnabled; int8_t iPin; } ;
