@@ -238,6 +238,9 @@ if "%ARG_UPDATE%"=="1" (
 
 REM ---- Step 5c: migrate saves settings.ini first ----------------------------
 if "%ARG_MIGRATE%"=="1" if "%ARG_NOBACKUP%"=="0" (
+    REM TASK-2980: the files the firmware keeps across a filesystem OTA (OTGW-ModUpdateServer-esp32.h KEEP_LIST); --migrate saves and
+    REM restores them over HTTP too. tests/test_migrate_keep_list.py fails when this list and KEEP_LIST differ.
+    set "MIGRATE_KEEP_FILES=/sat/sat_preset.json /sat_pid_state.json /sat_energy.json /sat_energy_estimate.json /sat/sat_hcr.json /sat_tune.json /dallas_labels.ini /sat_markers.json /reboot_count.txt /reboot_log.txt"
     call :migrate_backup
     if errorlevel 1 exit /b 1
 )
@@ -489,7 +492,7 @@ exit /b 1
 
 
 :migrate_backup
-REM Save settings.ini (and dallas_labels.ini when present) over HTTP before the
+REM Save settings.ini and the runtime files of MIGRATE_KEEP_FILES over HTTP before the
 REM filesystem is replaced. Stops the migration when settings.ini cannot be saved.
 set "CURL_AUTH="
 if not "%ARG_PASSWORD%"=="" set "CURL_AUTH=-u admin:%ARG_PASSWORD%"
@@ -507,9 +510,22 @@ if "!BACKUP_SIZE!"=="0" (
     echo [ERROR] settings.ini downloaded empty. Migration stopped, nothing written.
     exit /b 1
 )
-curl.exe -s -f --max-time 20 !CURL_AUTH! -o "!BACKUP_DIR!\dallas_labels.ini" "http://%ARG_HOST%/dallas_labels.ini"
-if errorlevel 1 del "!BACKUP_DIR!\dallas_labels.ini" >nul 2>&1
 echo [OK] Saved settings.ini (!BACKUP_SIZE! bytes)
+set "KEPT=0"
+set "KEPT_ALL=0"
+for %%F in (%MIGRATE_KEEP_FILES%) do (
+    set /a KEPT_ALL+=1
+    set "LP=%%F"
+    set "LP=!LP:/=\!"
+    for %%D in ("!BACKUP_DIR!\keep!LP!") do mkdir "%%~dpD" >nul 2>&1
+    curl.exe -s -f --max-time 20 !CURL_AUTH! -o "!BACKUP_DIR!\keep!LP!" "http://%ARG_HOST%%%F"
+    if errorlevel 1 (
+        del "!BACKUP_DIR!\keep!LP!" >nul 2>&1
+    ) else (
+        for %%S in ("!BACKUP_DIR!\keep!LP!") do if %%~zS EQU 0 (del "!BACKUP_DIR!\keep!LP!" >nul 2>&1) else (set /a KEPT+=1)
+    )
+)
+echo [OK] Saved !KEPT! of !KEPT_ALL! runtime files ^(SAT state, labels, reboot log^); a missing file is skipped
 exit /b 0
 
 
@@ -524,7 +540,16 @@ if errorlevel 1 (
     echo [ERROR] Upload of settings.ini failed. Restore it by hand from !BACKUP_DIR! via the File Explorer.
     exit /b 1
 )
-if exist "!BACKUP_DIR!\dallas_labels.ini" curl.exe -s -f --max-time 30 !CURL_AUTH! -o nul -F "upload=@!BACKUP_DIR!\dallas_labels.ini;filename=dallas_labels.ini" "http://%ARG_HOST%/upload?path=/"
+for %%F in (%MIGRATE_KEEP_FILES%) do (
+    set "LP=%%F"
+    set "LP=!LP:/=\!"
+    if exist "!BACKUP_DIR!\keep!LP!" (
+        set "UP=%%~pF"
+        set "UP=!UP:\=/!"
+        curl.exe -s -f --max-time 30 !CURL_AUTH! -o nul -F "upload=@!BACKUP_DIR!\keep!LP!;filename=%%~nxF" "http://%ARG_HOST%/upload?path=!UP!"
+        if errorlevel 1 echo [WARN] Upload of %%F failed ^(the unit starts with its default for that file^).
+    )
+)
 curl.exe -s --max-time 10 !CURL_AUTH! -o nul "http://%ARG_HOST%/ReBoot"
 REM Give the unit time to go down before polling it again.
 ping -n 11 127.0.0.1 >nul

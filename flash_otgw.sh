@@ -352,6 +352,9 @@ migrate_flow() {
     else port_args="--port-filter vid=0x303A --port-filter pid=0x1001 --port-filter pid=0x4001"; fi
     [ -n "$ARG_PASSWORD" ] && auth=(-u "admin:$ARG_PASSWORD")
 
+# TASK-2980: the files the firmware keeps across a filesystem OTA (OTGW-ModUpdateServer-esp32.h KEEP_LIST), saved and
+# restored over HTTP by --migrate as well; tests/test_migrate_keep_list.py fails when this list and KEEP_LIST differ.
+MIGRATE_KEEP_FILES=("/sat/sat_preset.json" "/sat_pid_state.json" "/sat_energy.json" "/sat_energy_estimate.json" "/sat/sat_hcr.json" "/sat_tune.json" "/dallas_labels.ini" "/sat_markers.json" "/reboot_count.txt" "/reboot_log.txt")
     if [ "$ARG_NOBACKUP" != "1" ]; then
         backup="$SCRIPT_DIR/backup/${ARG_HOST}-$(date +%Y%m%d-%H%M%S)"
         mkdir -p "$backup"
@@ -359,9 +362,17 @@ migrate_flow() {
         curl -sf --max-time 20 ${auth[@]+"${auth[@]}"} -o "$backup/settings.ini" "http://$ARG_HOST/settings.ini" \
             || { err "Could not download settings.ini. Migration stopped, nothing written."; exit 1; }
         [ -s "$backup/settings.ini" ] || { err "settings.ini downloaded empty. Migration stopped, nothing written."; exit 1; }
-        curl -sf --max-time 20 ${auth[@]+"${auth[@]}"} -o "$backup/dallas_labels.ini" "http://$ARG_HOST/dallas_labels.ini" \
-            || rm -f "$backup/dallas_labels.ini"
         ok "Saved settings.ini ($(wc -c < "$backup/settings.ini") bytes)"
+        kept=0
+        for kf in "${MIGRATE_KEEP_FILES[@]}"; do
+            mkdir -p "$backup/keep$(dirname "$kf")"
+            if curl -sf --max-time 20 ${auth[@]+"${auth[@]}"} -o "$backup/keep$kf" "http://$ARG_HOST$kf" && [ -s "$backup/keep$kf" ]; then
+                kept=$((kept + 1))
+            else
+                rm -f "$backup/keep$kf"
+            fi
+        done
+        ok "Saved $kept of ${#MIGRATE_KEEP_FILES[@]} runtime files (SAT state, labels, reboot log); a missing file is skipped"
     fi
 
     step "Writing $(basename "$first") @0x0 and $(basename "$rest") @$MIGRATE_REST_OFFSET (NVS kept)"
@@ -387,10 +398,12 @@ migrate_flow() {
     curl -sf --max-time 30 ${auth[@]+"${auth[@]}"} -o /dev/null -F "upload=@$backup/settings.ini;filename=settings.ini" \
         "http://$ARG_HOST/upload?path=/" \
         || { err "Upload of settings.ini failed. Restore it by hand from $backup."; exit 1; }
-    if [ -f "$backup/dallas_labels.ini" ]; then
-        curl -sf --max-time 30 ${auth[@]+"${auth[@]}"} -o /dev/null -F "upload=@$backup/dallas_labels.ini;filename=dallas_labels.ini" \
-            "http://$ARG_HOST/upload?path=/" || warn "Upload of dallas_labels.ini failed."
-    fi
+    for kf in "${MIGRATE_KEEP_FILES[@]}"; do
+        [ -f "$backup/keep$kf" ] || continue
+        kdir="$(dirname "$kf")/"
+        curl -sf --max-time 30 ${auth[@]+"${auth[@]}"} -o /dev/null -F "upload=@$backup/keep$kf;filename=$(basename "$kf")" \
+            "http://$ARG_HOST/upload?path=$kdir" || warn "Upload of $kf failed (the unit starts with its default for that file)."
+    done
     curl -s --max-time 10 ${auth[@]+"${auth[@]}"} -o /dev/null "http://$ARG_HOST/ReBoot" || true
     sleep 10
     wait_for_host
