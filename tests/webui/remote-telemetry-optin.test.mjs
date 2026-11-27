@@ -87,6 +87,7 @@ class El {
   getAttribute(k) { return this.attrs[k]; }
   addEventListener(e, f) { this.listeners[e] = f; }
   querySelector() { return null; }
+  contains(n) { for (let x = n; x; x = x.parentNode) if (x === this) return true; return false; }
   focus() { this.focused = true; }
   click() { this.listeners.click && this.listeners.click({ target: this }); }
 }
@@ -96,6 +97,9 @@ function makeDoc() {
     body,
     createElement: (tag) => new El(tag),
     createDocumentFragment: () => { const f = new El('#frag'); f.isFragment = true; return f; },
+    _l: {},
+    addEventListener(e, f) { (doc._l[e] = doc._l[e] || []).push(f); },
+    removeEventListener(e, f) { doc._l[e] = (doc._l[e] || []).filter((x) => x !== f); },
     getElementById(id) {
       const walk = (n) => { if (n.id === id) return n; for (const c of n.children) { const r = walk(c); if (r) return r; } return null; };
       return walk(body);
@@ -393,4 +397,35 @@ test('the consent body: draft-2 text, no promise the approved text does not make
   assert.match(all, /Data is deleted from the server after 30 days\./);
   assert.doesNotMatch(all, /in the Netherlands/);
   assert.doesNotMatch(all, /never sent/i);
+});
+
+test('question popover: dialog semantics, focus without scrolling, Esc and a click outside close it as not now', async () => {
+  const sb = telSandbox(settings());
+  sb.api.maybeTelAsk();
+  const chip = sb.doc.getElementById('telAsk');
+  const q = find(chip, (n) => n.tagName === 'button' && n.textContent === t('rtel.step'));
+  const pop = sb.doc.getElementById('telAskPop');
+  assert.equal(pop.attrs.role, 'dialog'); assert.equal(pop.attrs['aria-labelledby'], 'telAskTitle');
+  const title = find(pop, (n) => n.id === 'telAskTitle');
+  assert.equal(title.tagName, 'h3'); assert.equal(title.textContent, t('rtel.title'));
+  assert.equal(q.attrs['aria-haspopup'], 'dialog'); assert.equal(q.attrs['aria-controls'], 'telAskPop');
+  let focusArg = null;
+  const no = find(chip, (n) => n.tagName === 'button' && n.textContent === t('rtel.no'));
+  no.focus = (o) => { focusArg = o; no.focused = true; };
+  pop.scrollTop = 99;
+  q.click();
+  assert.deepEqual(focusArg, { preventScroll: true }, 'No takes the focus without dragging the scroll position');
+  assert.equal(pop.scrollTop, 0, 'the question starts at the top');
+  assert.equal(q.attrs['aria-expanded'], 'true');
+  const keys = sb.doc._l.keydown || [], clicks = sb.doc._l.click || [];
+  assert.equal(keys.length, 1); assert.equal(clicks.length, 1);
+  clicks[0]({ target: pop.children[0] });   // a click inside does nothing
+  assert.equal(q.attrs['aria-expanded'], 'true');
+  keys[0]({ key: 'Escape' });                // Esc from anywhere closes
+  assert.equal(q.attrs['aria-expanded'], 'false'); assert.ok(sb.doc.getElementById('telAsk'), 'not now: the chip stays');
+  assert.equal((sb.doc._l.keydown || []).length, 0, 'listeners removed again');
+  q.click();
+  (sb.doc._l.click || [])[0]({ target: new El('div') });   // a click outside closes
+  assert.equal(q.attrs['aria-expanded'], 'false');
+  assert.deepEqual(sb.posts, [], 'closing sends nothing');
 });

@@ -164,6 +164,8 @@
       "id_label": "Gateway ID",
       "id_none": "not assigned yet (it appears after the first time you turn this on)",
       "id_copy": "Copy",
+      "id_copy_aria": "Copy gateway ID",
+      "experimental": "Experimental",
       "id_copied": "Copied",
       "id_copy_failed": "Select the ID and copy it by hand",
       "consent_label": "Consent",
@@ -9359,9 +9361,10 @@
     var box = document.createElement('span'); box.className = 'hdr-id'; box.id = 'telAsk';
     box.setAttribute('style', 'position:relative;z-index:61;opacity:1');
     var q = document.createElement('button'); q.type = 'button'; q.textContent = t('rtel.step');   // short: fits a 390 px header; full title in the popover
-    q.setAttribute('aria-expanded', 'false');
+    q.setAttribute('aria-expanded', 'false'); q.setAttribute('aria-haspopup', 'dialog'); q.setAttribute('aria-controls', 'telAskPop'); q.className = 'tel-q';
     q.setAttribute('style', 'background:none;border:0;color:inherit;cursor:pointer;padding:0;font:inherit');
     var pop = document.createElement('div'); pop.id = 'telAskPop'; pop.className = 'sim-modal';
+    pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-labelledby', 'telAskTitle');   // not modal: the page behind stays usable
     pop.setAttribute('style', POP_STYLE + 'display:none');
     var acts = document.createElement('div'); acts.className = 'acts';
     var no = document.createElement('button'); no.type = 'button'; no.textContent = t('rtel.no');
@@ -9377,16 +9380,20 @@
         var left = vw ? Math.round(Math.max(8, Math.min(bl, vw - 8 - pw)) - bl) : 0;
         if (left) pop.setAttribute('style', POP_STYLE.replace('left:0;', 'left:' + left + 'px;') + 'display:block');
       }
-      if (on && no.focus) no.focus();
+      if (on) { pop.scrollTop = 0; if (no.focus) no.focus({ preventScroll: true }); pop.scrollTop = 0; document.addEventListener('keydown', onDocKey); document.addEventListener('click', onDocClick, true); }
+      else { document.removeEventListener('keydown', onDocKey); document.removeEventListener('click', onDocClick, true); }
     }
-    function close() { if (box.parentNode) box.parentNode.removeChild(box); }
+    // closing without an answer is "not now": nothing is sent, the chip stays
+    function onDocKey(e) { if (e && e.key === 'Escape' && open) { show(false); q.focus(); } }
+    function onDocClick(e) { if (open && e && e.target && !box.contains(e.target)) show(false); }
+    function close() { show(false); if (box.parentNode) box.parentNode.removeChild(box); }
     function answer(on) { close(); telPost(on).catch(function () { bleToast(t('settings.save_failed'), true, 3000); }); }
     no.addEventListener('click', function () { answer(false); });
     yes.addEventListener('click', function () { answer(true); });
     q.addEventListener('click', function () { show(!open); });
     pop.addEventListener('keydown', function (e) { if (e && e.key === 'Escape') { show(false); q.focus(); } });
     acts.appendChild(no); acts.appendChild(yes);
-    var h = document.createElement('strong'); h.textContent = t('rtel.title');
+    var h = document.createElement('h3'); h.id = 'telAskTitle'; h.textContent = t('rtel.title');
     pop.appendChild(h); pop.appendChild(telInfoNodes()); pop.appendChild(acts);
     box.appendChild(q); box.appendChild(pop);
     grp.parentNode.insertBefore(box, grp.nextSibling);
@@ -9452,9 +9459,14 @@
     var h = document.createElement('h3'); h.id = 'rtelTitle'; h.textContent = t('rtel.title');
     var body = document.createElement('div'); body.className = 'rtel-body'; body.appendChild(telInfoNodes());
     var acts = document.createElement('div'); acts.className = 'acts';
-    function closeDlg() { if (bd.parentNode) bd.parentNode.removeChild(bd); }
+    function closeDlg() { if (bd.parentNode) bd.parentNode.removeChild(bd); var back = document.getElementById('rtelMore'); if (back && back.focus) back.focus(); }
     var cl = document.createElement('button'); cl.className = 'primary'; cl.textContent = t('rtel.close');
-    cl.addEventListener('click', closeDlg); m.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeDlg(); });
+    cl.addEventListener('click', closeDlg);
+    // Esc closes; Tab stays inside (the one button and the dialog itself); focus returns to the link that opened it
+    m.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') closeDlg();
+      else if (e.key === 'Tab') { e.preventDefault(); if (document.activeElement === cl) m.focus(); else cl.focus(); }
+    });
     bd.addEventListener('click', function (e) { if (e.target === bd) closeDlg(); });
     acts.appendChild(cl); m.appendChild(h); m.appendChild(body); m.appendChild(acts); bd.appendChild(m); document.body.appendChild(bd); cl.focus();
   }
@@ -9478,7 +9490,8 @@
   function rtelCard() {
     var r = rtel || {};
     var card = document.createElement('section'); card.className = 'set-group'; card.id = 'setcard-rtel';
-    var h = document.createElement('h3'); h.textContent = t('rtel.card_title'); card.appendChild(h);
+    var h = document.createElement('h3'); h.textContent = t('rtel.card_title');
+    var xb = document.createElement('span'); xb.className = 'rtel-badge'; xb.id = 'rtelExperimental'; xb.textContent = t('rtel.experimental'); h.appendChild(document.createTextNode(' ')); h.appendChild(xb); card.appendChild(h);
     var noPsram = r.psram === false;
     var on = r.optin === 1;
     function row(label, node) {
@@ -9491,6 +9504,7 @@
     }
     var lab = document.createElement('label'); lab.className = 'rtel-switch';
     var cb = document.createElement('input'); cb.type = 'checkbox'; cb.id = 'rtelSwitch'; cb.checked = on && !noPsram; cb.disabled = noPsram || rtelBusy;
+    if (noPsram) cb.setAttribute('aria-describedby', 'rtelNoPsram');
     var lt = document.createElement('span'); lt.textContent = t('rtel.toggle');
     lab.appendChild(cb); lab.appendChild(lt); card.appendChild(lab);
     cb.addEventListener('change', function () {
@@ -9517,19 +9531,21 @@
       var code = document.createElement('code'); code.className = 'shint hidden'; code.id = 'telIdHint'; idv.appendChild(code);
       var none = document.createElement('span'); none.id = 'rtelIdNone'; none.textContent = t('rtel.id_none'); idv.appendChild(none);
       var cp = document.createElement('button'); cp.type = 'button'; cp.className = 'tbtn'; cp.id = 'rtelCopy'; cp.textContent = t('rtel.id_copy'); cp.style.marginLeft = '8px'; cp.hidden = true;
+      cp.setAttribute('aria-label', t('rtel.id_copy_aria'));
+      var cs = document.createElement('span'); cs.id = 'rtelCopyStatus'; cs.className = 'rtel-copystatus'; cs.setAttribute('role', 'status'); cs.setAttribute('aria-live', 'polite');
       cp.addEventListener('click', function () {
         rtelCopy(telId, function (ok) {
-          cp.textContent = ok ? t('rtel.id_copied') : t('rtel.id_copy_failed');
-          setTimeout(function () { if (cp.isConnected) cp.textContent = t('rtel.id_copy'); }, 2500);
+          cs.textContent = ok ? t('rtel.id_copied') : t('rtel.id_copy_failed');
+          setTimeout(function () { if (cs.isConnected) cs.textContent = ''; }, 3000);
         });
       });
-      idv.appendChild(cp);
+      idv.appendChild(cp); idv.appendChild(cs);
       row(t('rtel.id_label'), idv);
       if (telId) { none.hidden = true; cp.hidden = false; }
       var hasAt = typeof r.consent_at === 'number' && r.consent_at > 0, hasVer = typeof r.consent_ver === 'number' && r.consent_ver > 0;   // consent_ver: integer text version, 0 = never consented
-      if (hasAt || hasVer) {
+      if (on && (hasAt || hasVer)) {   // not shown after a switch-off: it would read as consent still on record
         var cv = document.createElement('span'); cv.id = 'rtelConsent'; cv.className = 'rtel-v';
-        var ds = hasAt ? new Date(r.consent_at * 1000).toLocaleDateString(i18nLang) : '';
+        var ds = hasAt ? new Date(r.consent_at * 1000).toISOString().slice(0, 10) : '';   // YYYY-MM-DD, unambiguous
         cv.textContent = ds && hasVer ? t('rtel.consent_value', { date: ds, ver: r.consent_ver }) : (ds ? t('rtel.consent_value_date', { date: ds }) : t('rtel.consent_value_ver', { ver: r.consent_ver }));
         row(t('rtel.consent_label'), cv);
       }
