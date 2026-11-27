@@ -98,6 +98,8 @@ test('Settings > System card: switch off posts source settings; ID, copy button,
     assert.equal(card.last, false, 'no last-upload rows: the firmware has no such fields');
     assert.match(card.consent, /^\d{4}-\d{2}-\d{2}, text version 1$/, 'ISO date: ' + card.consent);
     assert.equal(card.more, true); assert.equal(card.del, true);
+    assert.match(card.text, /does not delete data already sent/, 'ADR-302: switching off does not delete what was sent');
+    assert.match(card.text, /quote the ID shown on this page\. The maintainer deletes all data under that ID within 7 days/, 'ADR-302: deletion on request');
     assert.equal(card.raw, false, 'no generic row for the raw key');
     if (process.env.OTGW_SHOT) await h.shot(process.env.OTGW_SHOT + '-card-on.png');
     await h.evalJs(`document.getElementById('rtelCopy').click()`);
