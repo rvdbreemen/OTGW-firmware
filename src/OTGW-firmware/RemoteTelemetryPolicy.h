@@ -268,4 +268,24 @@ inline bool askNow(bool psram, uint8_t optin, uint8_t offsrc, const char *offrel
 }
 // ---- askNow end ----
 
+// ---- consent begin (TASK-3133, ADR-302 decision 1) ----
+// The consent text has a version, an integer from 1. A Yes counts only for the version the user saw: when the text changes
+// (a new category in the field list) every user who said Yes is asked again, once, and until they answer no record leaves.
+// The current version is a firmware constant; the stored version lives in NVS (telemetry/consent_ver, 0 = never agreed).
+static const uint8_t CONSENT_VER_CURRENT = 1;
+inline bool consentCurrent(uint8_t stored) { return stored == CONSENT_VER_CURRENT; }
+// Records may leave only on a board with PSRAM, while opted in AND under the current consent text.
+inline bool mayUpload(bool psram, uint8_t optin, uint8_t storedConsent) {
+  return psram && optin == OPTIN_ON && consentCurrent(storedConsent);
+}
+// Opted in under an older text (or under none, as a unit that said Yes before the version existed): the dialog opens again.
+inline bool askAgainForConsent(bool psram, uint8_t optin, uint8_t storedConsent) {
+  return psram && optin == OPTIN_ON && !consentCurrent(storedConsent);
+}
+// POST remotetelemetry=1 must carry the version of the text the user saw; an Off needs none. A missing version is -1.
+inline bool consentPostOk(bool on, int32_t postedVersion) {
+  return !on || postedVersion == (int32_t)CONSENT_VER_CURRENT;
+}
+// ---- consent end ----
+
 }  // namespace rtel

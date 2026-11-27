@@ -400,7 +400,7 @@ static const char REMOTE_TELEMETRY_AP_PASS[] = "otgw1234";   // == WiFi.softAP()
 static char remoteTelemetryMacLo[13] = "", remoteTelemetryMacUp[13] = "";
 static char remoteTelemetryHost[41] = "";
 static size_t remoteTelemetryScrub(char *buf, size_t len, bool mask) {
-  return diagScrubAddrs(buf, len, mask) + diagScrubEmail(buf, len, mask) +
+  return diagScrubAddrs(buf, len, mask) + diagScrubEmail(buf, len, mask) + diagScrubHostnames(buf, len, mask) +
          diagScrubWord(buf, len, remoteTelemetrySsid, mask) + diagScrubWord(buf, len, REMOTE_TELEMETRY_AP_PASS, mask) +
          diagScrubWord(buf, len, remoteTelemetryMacLo, mask) + diagScrubWord(buf, len, remoteTelemetryMacUp, mask) +
          diagScrubWord(buf, len, remoteTelemetryHost, mask);
@@ -591,8 +591,15 @@ typedef RemoteTelemetryEvN<REMOTE_TELEMETRY_EV_SMALL> RemoteTelemetryEvS;
 
 static void remoteTelemetryEvText(uint8_t type, const char *text, size_t n) {
   if (!remoteTelemetryActive) return;
+  char tmp[REMOTE_TELEMETRY_EV_TEXT_MAX + 1];
+  size_t k = (text && n) ? (n < REMOTE_TELEMETRY_EV_TEXT_MAX ? n : REMOTE_TELEMETRY_EV_TEXT_MAX) : 0;
+  if (k) memcpy(tmp, text, k);
+  tmp[k] = 0;
+  // privacy review 2026-11-27 (flag 6): the same scrub as an MQTT value (address, e-mail, hostname, SSID, own MAC and host)
+  if (!remoteTelemetryScrubText(tmp, k)) { remoteTelemetryLoseItem(LOSE_LOCK); return; }
+  if (text && n > k) remoteTelemetryLoseItem(LOSE_CUT);
   RemoteTelemetryEv e;
-  e.text(text, n);
+  e.text(tmp, k);
   e.send(type);
 }
 void remoteTelemetryEvPicCmd(const char *text, size_t n) { remoteTelemetryEvText(rtel::EV_PIC_CMD, text, n); }
@@ -608,6 +615,7 @@ void remoteTelemetryEvMqttPub(const char *topic, const char *value) {
   tmp[k] = 0;
   char top[REMOTE_TELEMETRY_EV_TEXT_MAX + 1];
   strlcpy(top, topic ? topic : "", sizeof(top));
+  diagRedactTopicValue(top, tmp, k);              // privacy review 2026-11-27 (flag 2): weather_lat/weather_lon at 0.1 degree
   // TASK-2937/3010: an IP or the SSID in a value, the MAC or the hostname in a topic
   if (!remoteTelemetryScrubText(tmp, k) || !remoteTelemetryScrubText(top, strlen(top))) { remoteTelemetryLoseItem(LOSE_LOCK); return; }
   if (n > k) remoteTelemetryLoseItem(LOSE_CUT);
@@ -626,6 +634,7 @@ void remoteTelemetryEvMqttIn(const char *topic, const char *value, size_t n) {
   diagRedactBody(tmp, k);                         // localRecording.h: ADR-213's redaction, kept by ADR-268
   char top[REMOTE_TELEMETRY_EV_TEXT_MAX + 1];
   strlcpy(top, topic ? topic : "", sizeof(top));
+  diagRedactTopicValue(top, tmp, k);              // privacy review 2026-11-27 (flag 2): a location command at 0.1 degree
   if (!remoteTelemetryScrubText(tmp, k) || !remoteTelemetryScrubText(top, strlen(top))) { remoteTelemetryLoseItem(LOSE_LOCK); return; }
   if (n > k) remoteTelemetryLoseItem(LOSE_CUT);
   RemoteTelemetryEv e;
@@ -719,8 +728,9 @@ void remoteTelemetryEvTimeSync(uint32_t epoch) {
 void remoteTelemetryEvDallas(uint8_t index, const char *address, float tempC) {
   if (!remoteTelemetryActive) return;
   RemoteTelemetryEv e;
+  (void)address;                                  // privacy review 2026-11-27 (flag 4): the 1-wire ROM address is a hardware id; the index is enough
   e.u8(index);
-  e.textz(address);
+  e.textz("");
   float x = tempC * 128.0f;                       // the DS18B20 steps are 1/128 degC: exact as an integer
   e.z((int64_t)(x < 0 ? x - 0.5f : x + 0.5f));
   e.send(rtel::EV_DALLAS);
@@ -736,7 +746,7 @@ void remoteTelemetryEvS0(uint32_t pulses, uint32_t total, uint32_t durationMs) {
 void remoteTelemetryEvNet(uint8_t kind, int8_t rssi, uint32_t ip) {
   if (!remoteTelemetryActive) return;
   RemoteTelemetryEvS e;
-  e.u8(kind); e.z(rssi); e.u32le(ip);
+  e.u8(kind); e.z(rssi); e.u32le(diagNetField(kind, ip));   // privacy review 2026-11-27 (flag 1): kind 0 (WiFi up) never carries the IP
   e.send(rtel::EV_NET);
 }
 
@@ -748,10 +758,9 @@ void remoteTelemetryEvMqttConn(bool up, uint8_t reason) {
 }
 
 void remoteTelemetryEvTelnetKey(char key) {
-  if (!remoteTelemetryActive) return;
-  RemoteTelemetryEvS e;
-  e.u8((uint8_t)key);
-  e.send(rtel::EV_TELNET_KEY);
+  // privacy review 2026-11-27 (flag 5, coordinator decision): the telnet console is unauthenticated and its keys are raw user
+  // input, so no key press is recorded. The call sites stay; EV_TELNET_KEY is never written.
+  (void)key;
 }
 
 void remoteTelemetryEvWebhook(bool on, int status) {
@@ -763,8 +772,12 @@ void remoteTelemetryEvWebhook(bool on, int status) {
 
 void remoteTelemetryEvFw(uint8_t kind, int result, const char *text) {
   if (!remoteTelemetryActive) return;
+  char tmp[REMOTE_TELEMETRY_EV_TEXT_MAX + 1];
+  strlcpy(tmp, text ? text : "", sizeof(tmp));
+  // privacy review 2026-11-27 (flag 6): a file name or hex file name is user-chosen text; the same scrub as every other text
+  if (!remoteTelemetryScrubText(tmp, strlen(tmp))) { remoteTelemetryLoseItem(LOSE_LOCK); return; }
   RemoteTelemetryEv e;
-  e.u8(kind); e.z(result); e.textz(text);
+  e.u8(kind); e.z(result); e.textz(tmp);
   e.send(rtel::EV_FW);
 }
 
@@ -778,11 +791,9 @@ void remoteTelemetryEvMode(uint8_t kind, uint32_t value) {
 // A command line from the port 25238 bridge (ADR decision 1 A, TASK-2901): recorded only while the collection pointd
 // recorder logs; refused = dropped by the ADR-217 SAT filter (or another drop reason).
 void remoteTelemetryEvBridge(const char *text, size_t n, bool refused) {
-  if (!remoteTelemetryActive) return;
-  RemoteTelemetryEv e;
-  e.u8(refused ? 1 : 0);
-  e.text(text, n);
-  e.send(rtel::EV_BRIDGE_IN);
+  // ADR-302 decision 8 (coordinator interim, reversible): port 25238 bridge traffic is out of the first beta in both
+  // directions. The call sites stay; EV_BRIDGE_IN is never written.
+  (void)text; (void)n; (void)refused;
 }
 
 // Once a minute from the upload task: health, and the GET counts.
@@ -1415,6 +1426,8 @@ void remoteTelemetryHealthRead(RemoteTelemetryHealth &h) {   // TASK-2901 poc.21
   h.slots = (uint16_t)remoteTelemetrySlotCount;
   h.optin = remoteTelemetryOptIn();                         // TASK-2937: 0 off, 1 on, 2 never asked
   h.ask = remoteTelemetryAsk();                             // TASK-3092 (ADR-299)
+  h.consentVer = remoteTelemetryConsentVersion();           // ADR-302 decision 1: 0 = never agreed
+  h.consentAt = remoteTelemetryConsentEpoch();              // unix seconds of that Yes, 0 = unknown
   h.lostLock = __atomic_load_n(&remoteTelemetryLostBy[LOSE_LOCK], __ATOMIC_RELAXED);   // TASK-3092: lost items by reason
   h.lostFull = __atomic_load_n(&remoteTelemetryLostBy[LOSE_FULL], __ATOMIC_RELAXED);
   h.lostCut = __atomic_load_n(&remoteTelemetryLostBy[LOSE_CUT], __ATOMIC_RELAXED);
@@ -1582,10 +1595,17 @@ static void remoteTelemetrySettingsSnapshot() {
 // connection stops (at most the one upload already on the wire completes), the send queue and the open record are
 // dropped, so a later "on" never sends data from before the "off". /telemetry.cfg only overrides the host (bench).
 static const char REMOTE_TELEMETRY_DEFAULT_HOST[] = "telemetry.vandenbreemen.net";
+// Unix seconds, or 0 while the clock is not set (before NTP).
+static uint32_t remoteTelemetryEpochNow() {
+  const time_t t = time(nullptr);
+  return t > 1700000000 ? (uint32_t)t : 0u;
+}
 // ---- optin state begin (TASK-3092, ADR-299) ----
 static int8_t remoteTelemetryOptInCache = -1;              // -1 not read yet; else 0 off, 1 on, 2 never asked
 static uint8_t remoteTelemetryOffSrc = rtel::OFFSRC_NONE;  // who switched it off: 0 nobody/older firmware, 1 the dialog, 2 Settings (NVS telemetry/offsrc)
 static char remoteTelemetryOffRel[rtel::RELEASE_ID_MAX] = "";   // the release that ran when it was switched off in Settings (NVS telemetry/offrel)
+static uint8_t remoteTelemetryConsentVer = 0;              // the consent text version the user agreed to; 0 = never (NVS telemetry/consent_ver)
+static uint32_t remoteTelemetryConsentAt = 0;              // unix seconds of that Yes; 0 = unknown (NVS telemetry/consent_at)
 static volatile int8_t remoteTelemetryOptInPending = -1;   // set by the REST handler, applied on the loop task
 static volatile uint8_t remoteTelemetryOptInPendingSrc = rtel::OFFSRC_SETTINGS;
 uint8_t g_remoteTelemetryPostSource = rtel::OFFSRC_SETTINGS;
@@ -1609,6 +1629,8 @@ uint8_t remoteTelemetryOptIn() {
       if (prefs.isKey("optin")) v = prefs.getUChar("optin", 0) ? 1 : 0;
       if (prefs.isKey("offsrc")) remoteTelemetryOffSrc = prefs.getUChar("offsrc", 0);
       if (prefs.isKey("offrel")) prefs.getString("offrel", remoteTelemetryOffRel, sizeof(remoteTelemetryOffRel));
+      if (prefs.isKey("consent_ver")) remoteTelemetryConsentVer = prefs.getUChar("consent_ver", 0);   // ADR-302 decision 1
+      if (prefs.isKey("consent_at")) remoteTelemetryConsentAt = prefs.getULong("consent_at", 0);
       prefs.end();
     }
     remoteTelemetryOptInCache = v;
@@ -1621,8 +1643,27 @@ bool remoteTelemetryAsk() {
   remoteTelemetryReleaseId(cur);
   // optin first, on its own line: remoteTelemetryOptIn() loads offsrc and offrel from NVS the first time, and the order in which
   // the arguments of one call are evaluated is not defined (GCC often goes right to left).
+  // ADR-302 decision 1: opted in under an older consent text (or none): ask again, once; until then nothing is sent.
   const uint8_t optin = remoteTelemetryOptIn();
-  return rtel::askNow(platformHasPsram(), optin, remoteTelemetryOffSrc, remoteTelemetryOffRel, cur);
+  return rtel::askNow(platformHasPsram(), optin, remoteTelemetryOffSrc, remoteTelemetryOffRel, cur) ||
+         rtel::askAgainForConsent(platformHasPsram(), optin, remoteTelemetryConsentVer);
+}
+
+uint8_t remoteTelemetryConsentVersion() { (void)remoteTelemetryOptIn(); return remoteTelemetryConsentVer; }
+uint32_t remoteTelemetryConsentEpoch() { (void)remoteTelemetryOptIn(); return remoteTelemetryConsentAt; }
+bool remoteTelemetryConsentPostOk(bool on, int32_t postedVersion) { return rtel::consentPostOk(on, postedVersion); }
+
+// A Yes is stored with the version of the consent text and the time (ADR-302 decision 1). Switching off keeps both.
+static void remoteTelemetryStoreConsent() {
+  Preferences prefs;
+  const uint32_t at = remoteTelemetryEpochNow();
+  if (prefs.begin("telemetry", false)) {
+    prefs.putUChar("consent_ver", rtel::CONSENT_VER_CURRENT);
+    prefs.putULong("consent_at", at);
+    prefs.end();
+  }
+  remoteTelemetryConsentVer = rtel::CONSENT_VER_CURRENT;
+  remoteTelemetryConsentAt = at;
 }
 
 void remoteTelemetryRequestOptIn(bool on, uint8_t source) {
@@ -1635,6 +1676,7 @@ void remoteTelemetryRequestOptIn(bool on, uint8_t source) {
 static void remoteTelemetryStart() {
   if (!platformHasPsram()) { DebugTln(F("telemetry: remote telemetry upload needs a board with PSRAM; off")); return; }
   if (remoteTelemetrySvc != SVC_OFF) return;
+  if (!rtel::consentCurrent(remoteTelemetryConsentVer)) { DebugTln(F("telemetry: no consent for the current text version; nothing is sent")); return; }   // ADR-302 decision 1
   if (!remoteTelemetryInitCore()) return;
   remoteTelemetryWanted = true;
   remoteTelemetryBackoffStep = 0;
@@ -1663,7 +1705,14 @@ static void remoteTelemetryStop() {
 static void remoteTelemetryApplyOptIn(bool on, uint8_t source) {
   // A write that does not change the state does nothing: a Save in Settings that sends remotetelemetry=false again must not
   // turn a final No of the dialog (offsrc 1) into a Settings switch-off that is asked again after the next release.
+  // ADR-302 decision 1: opted in under an older consent text, the user answers Yes again: the consent is renewed, the state stays.
+  if (on && remoteTelemetryOptIn() == 1 && !rtel::consentCurrent(remoteTelemetryConsentVer)) {
+    remoteTelemetryStoreConsent();
+    remoteTelemetryStart();
+    return;
+  }
   if (remoteTelemetryOptIn() == (on ? 1 : 0)) return;
+  if (on) remoteTelemetryStoreConsent();                    // the Yes and the text version it was given for, before the upload may start
   uint8_t offsrc = rtel::OFFSRC_NONE;
   char offrel[rtel::RELEASE_ID_MAX] = "";
   if (!on) {
@@ -1690,6 +1739,31 @@ static void remoteTelemetryApplyPendingOptIn() {
 }
 // ---- optin apply end ----
 
+// ---- reset id begin (ADR-302, otgw-dev 2026-11-27) ----
+// The user asks for a new telemetry ID: the NVS salt and the login secret are dropped and made again, so the ID changes. Only while
+// telemetry is off (a running upload would go on sending under the old ID). The old device record on the collection point is
+// orphaned; its records and the device record go with the 30-day retention. Applied on the loop task, like the opt-in.
+static volatile bool remoteTelemetryResetIdPending = false;
+bool remoteTelemetryRequestResetId() {
+  if (remoteTelemetryOptIn() == 1) return false;
+  remoteTelemetryResetIdPending = true;
+  return true;
+}
+static void remoteTelemetryApplyResetId() {
+  if (!remoteTelemetryResetIdPending) return;
+  remoteTelemetryResetIdPending = false;
+  if (remoteTelemetryOptIn() == 1) return;
+  Preferences prefs;
+  if (prefs.begin("telemetry", false)) {
+    prefs.remove("idsalt");
+    prefs.remove("secret");
+    prefs.end();
+  }
+  remoteTelemetryIdentity();
+  DebugTln(F("telemetry: id reset by the user; the old device record stays on the server until the retention deletes it"));
+}
+// ---- reset id end ----
+
 void remoteTelemetryLoop() {
   static uint32_t ssidAt = 0;
   if (remoteTelemetryLock && (!ssidAt || millis() - ssidAt >= 10000u)) {   // TASK-2937: the SSID to mask
@@ -1707,6 +1781,7 @@ void remoteTelemetryLoop() {
     }
   }
   remoteTelemetryApplyPendingOptIn();
+  remoteTelemetryApplyResetId();
   if (remoteTelemetrySnapshotPending && remoteTelemetryActive) {
     remoteTelemetrySnapshotPending = false;
     remoteTelemetrySettingsSnapshot();

@@ -119,6 +119,43 @@ int main() {
   const size_t fe2 = diagScrubEmail(e2, std::strlen(e2), true);
   caseResult("E2", fe2 == 0 && std::strcmp(e2, "a@b and @home and v1@2") == 0, e2);
 
+  // Telemetry privacy review 2026-11-27: hostnames, location in topics and bodies, no IP in the network event
+  char h1[] = "NTP server pool.ntp.org ok";
+  diagScrubHostnames(h1, std::strlen(h1), true);
+  caseResult("H1", std::strcmp(h1, "NTP server ************ ok") == 0, h1);
+  char h2[] = "mDNS homeassistant.local up";
+  diagScrubHostnames(h2, std::strlen(h2), true);
+  caseResult("H2", std::strcmp(h2, "mDNS ******************* up") == 0, h2);
+  char h3[] = "read settings.ini and index.html fw 2.0.0 v2.js";
+  const size_t fh3 = diagScrubHostnames(h3, std::strlen(h3), true);
+  caseResult("H3", fh3 == 0 && std::strcmp(h3, "read settings.ini and index.html fw 2.0.0 v2.js") == 0, h3);
+  char h4[] = "broker mqtt.example.com:1883 up";
+  diagScrubHostnames(h4, std::strlen(h4), true);
+  caseResult("H4", std::strcmp(h4, "broker ****************:1883 up") == 0, h4);
+
+  char m1[] = "52.3702";
+  diagRedactTopicValue("OTGW/value/x/sat/weather_lat", m1, std::strlen(m1));
+  caseResult("M1", std::strcmp(m1, "52.4000") == 0, m1);
+  char m2[] = "5.1234";
+  diagRedactTopicValue("OTGW/sat/weather_lon", m2, std::strlen(m2));
+  caseResult("M2", std::strcmp(m2, "5.1000") == 0, m2);
+  char m3[] = "21.37";
+  diagRedactTopicValue("OTGW/sat/room_temp", m3, std::strlen(m3));
+  caseResult("M3", std::strcmp(m3, "21.37") == 0, m3);
+  char m4[] = "abc";
+  diagRedactTopicValue("OTGW/sat/weather_lat", m4, std::strlen(m4));
+  caseResult("M4", std::strcmp(m4, "***") == 0, m4);
+
+  char b5[] = "{\"weather_lat\":52.3702,\"x\":1}";
+  diagRedactBody(b5, std::strlen(b5));
+  caseResult("B5", std::strcmp(b5, "{\"weather_lat\":52.4000,\"x\":1}") == 0, b5);
+  char b6[] = "lat=52.3702&lon=4.9&mode=1";
+  diagRedactBody(b6, std::strlen(b6));
+  caseResult("B6", std::strcmp(b6, "lat=52.4000&lon=4.9&mode=1") == 0, b6);
+
+  caseResult("N1", diagNetField(0, 0xC0A80105u) == 0u, "kind 0 must send 0");
+  caseResult("N2", diagNetField(1, 8u) == 8u, "kind 1 keeps the reason");
+
   std::printf("%s (%d failure(s))\n", g_fail ? "FAIL" : "PASS", g_fail);
   return g_fail ? 1 : 0;
 }

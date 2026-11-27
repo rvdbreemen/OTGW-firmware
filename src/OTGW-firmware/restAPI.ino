@@ -3737,6 +3737,9 @@ void sendHealth()
       je.field(F("queue_slots"), (uint32_t)rt.slots);
       je.field(F("optin"), (uint32_t)rt.optin);        // TASK-2937: 0 off, 1 on, 2 never asked
       je.field(F("ask"), rt.ask);                      // TASK-3092 (ADR-299): the web UI shows the consent dialog
+      je.field(F("consent_ver"), (uint32_t)rt.consentVer);   // ADR-302 decision 1: the consent text version agreed to, 0 = never
+      je.field(F("consent_at"), rt.consentAt);               // unix seconds of that Yes, 0 = unknown
+      je.field(F("state"), !rt.enabled ? "off" : rt.svc == 1 ? "connected" : (rt.svc == 2 || rt.svc == 3) ? "error" : "connecting");
       je.field(F("lost_lock"), rt.lostLock);          // TASK-3092: lost items by reason since boot
       je.field(F("lost_full"), rt.lostFull);
       je.field(F("lost_cut"), rt.lostCut);
@@ -4741,10 +4744,25 @@ void postSettings()
   }
 #if HAS_REMOTE_TELEMETRY
   g_remoteTelemetryPostSource = 2;   // ADR-299: 2 = Settings; a missing or any other "source" counts as Settings
+  if (strcasecmp_P(field, PSTR("remotetelemetryresetid")) == 0) {   // ADR-302: a new telemetry ID, only while telemetry is off
+    if (!remoteTelemetryRequestResetId()) {
+      webSend(409, F("application/json"), F("{\"error\":\"switch remote telemetry off first\"}"));
+      return;
+    }
+    webSend(200, F("application/json"), F("{\"ok\":true,\"note\":\"a new telemetry ID is made; the old device record stays on the server until the 30-day retention deletes it\"}"));
+    return;
+  }
   if (strcasecmp_P(field, PSTR("remotetelemetry")) == 0) {
     char src[12];
     if (extractJsonField(body, F("source"), src, sizeof(src)) && strcasecmp_P(src, PSTR("prompt")) == 0)
       g_remoteTelemetryPostSource = 1;   // 1 = the consent dialog
+    // ADR-302 decision 1: an On must carry the version of the consent text the user saw; a missing or other version is refused.
+    char cv[8];
+    const int32_t posted = extractJsonField(body, F("consentVersion"), cv, sizeof(cv)) ? (int32_t)atoi(cv) : -1;
+    if (!remoteTelemetryConsentPostOk(EVALBOOLEAN(newValue), posted)) {
+      webSend(400, F("application/json"), F("{\"error\":\"consentVersion must be the current consent text version\"}"));
+      return;
+    }
   }
 #endif
   updateSetting(field, newValue);

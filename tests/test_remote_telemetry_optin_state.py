@@ -49,6 +49,8 @@ PRELUDE = r"""
 #define _VERSION_PRERELEASE @PRE@
 static size_t strlcpy(char *d, const char *s, size_t n) { size_t l = strlen(s); if (n) { size_t c = l < n - 1 ? l : n - 1; memcpy(d, s, c); d[c] = 0; } return l; }
 static bool g_psram = true, g_started = false, g_stopped = false;
+static uint32_t g_now = 0;
+static uint32_t remoteTelemetryEpochNow() { return g_now; }
 static bool platformHasPsram() { return g_psram; }
 static void remoteTelemetryStart() { g_started = true; }
 static void remoteTelemetryStop() { g_stopped = true; }
@@ -62,6 +64,8 @@ struct Preferences {
   bool isKey(const char *k) { return g_nvs.count(k) > 0; }
   uint8_t getUChar(const char *k, uint8_t d) { auto it = g_nvs.find(k); return it == g_nvs.end() ? d : (uint8_t)atoi(it->second.c_str()); }
   size_t putUChar(const char *k, uint8_t v) { g_nvs[k] = std::to_string((int)v); nvsSave(); return 1; }
+  uint32_t getULong(const char *k, uint32_t d) { auto it = g_nvs.find(k); return it == g_nvs.end() ? d : (uint32_t)strtoul(it->second.c_str(), nullptr, 10); }
+  size_t putULong(const char *k, uint32_t v) { g_nvs[k] = std::to_string((unsigned long)v); nvsSave(); return 4; }
   size_t getString(const char *k, char *buf, size_t max) { auto it = g_nvs.find(k); if (it == g_nvs.end() || it->second.size() + 1 > max) return 0; memcpy(buf, it->second.c_str(), it->second.size() + 1); return it->second.size() + 1; }
   size_t putString(const char *k, const char *v) { g_nvs[k] = v; nvsSave(); return strlen(v); }
 };
@@ -76,8 +80,12 @@ int main(int argc, char **argv) {
   std::string cmd;
   while (std::getline(std::cin, cmd)) {
     std::istringstream is(cmd); std::string w, a, b; is >> w >> a >> b;
-    if (w == "boot") { remoteTelemetryOptInCache = -1; remoteTelemetryOffSrc = 0; remoteTelemetryOffRel[0] = 0; remoteTelemetryOptInPending = -1; nvsLoad(); g_started = g_stopped = false; }
+    if (w == "boot") { remoteTelemetryConsentVer = 0; remoteTelemetryConsentAt = 0; remoteTelemetryOptInCache = -1; remoteTelemetryOffSrc = 0; remoteTelemetryOffRel[0] = 0; remoteTelemetryOptInPending = -1; nvsLoad(); g_started = g_stopped = false; }
     else if (w == "psram") g_psram = (a == "1");
+    else if (w == "now") g_now = (uint32_t)strtoul(a.c_str(), nullptr, 10);
+    else if (w == "nvs") { g_nvs[a] = b; nvsSave(); }
+    else if (w == "consent") { unsigned o = remoteTelemetryOptIn(); (void)o; printf("consent ver %u at %lu askagain %d\n", (unsigned)remoteTelemetryConsentVer, (unsigned long)remoteTelemetryConsentAt, (int)rtel::askAgainForConsent(g_psram, remoteTelemetryOptIn(), remoteTelemetryConsentVer)); }
+    else if (w == "pure") printf("pure post(on,-1)=%d post(on,1)=%d post(on,2)=%d post(off,-1)=%d upload(psram,on,1)=%d upload(psram,on,0)=%d upload(psram,off,1)=%d upload(nopsram,on,1)=%d\n", (int)rtel::consentPostOk(true, -1), (int)rtel::consentPostOk(true, 1), (int)rtel::consentPostOk(true, 2), (int)rtel::consentPostOk(false, -1), (int)rtel::mayUpload(true, 1, 1), (int)rtel::mayUpload(true, 1, 0), (int)rtel::mayUpload(true, 0, 1), (int)rtel::mayUpload(false, 1, 1));
     else if (w == "post") remoteTelemetryRequestOptIn(a == "on", b == "prompt" ? 1 : 2);
     else if (w == "loop") remoteTelemetryApplyPendingOptIn();
     else if (w == "ask") printf("ask %d\n", (int)remoteTelemetryAsk());
@@ -98,6 +106,8 @@ def blocks():
     state = cut(DEVICE_H, "// ---- optin state begin", "// ---- optin state end")
     apply_ = cut(DEVICE_H, "// ---- optin apply begin", "// ---- optin apply end")
     pol = cut(POLICY_H, "// ---- askNow begin", "// ---- askNow end ----")
+    con = cut(POLICY_H, "// ---- consent begin", "// ---- consent end ----")   # TASK-3133 (ADR-302)
+    pol = pol + con if pol and con else None
     return (state, apply_, pol) if state and apply_ and pol else None
 
 
@@ -173,6 +183,81 @@ class OptInState(unittest.TestCase):
         o = play(self.exe, [(A, ["boot", "psram 0", "post on settings", "loop", "state"])])
         self.assertEqual(o, ["state optin 2 offsrc 0 offrel '' started 0 stopped 0"])
 
+
+    # ---- ADR-302 decision 1: the consent text version (TASK-3133) ----
+    def test_c1_a_yes_stores_the_consent_version_and_time(self):
+        self.need()
+        o = play(self.exe, [(A, ["boot", "now 1800000000", "post on prompt", "loop", "consent", "ask"])])
+        self.assertEqual(o, ["consent ver 1 at 1800000000 askagain 0", "ask 0"])
+
+    def test_c2_a_yes_under_no_or_an_older_text_asks_again_until_answered(self):
+        self.need()
+        # a unit that said Yes before the version existed (optin 1, no consent_ver), and one holding a different version
+        o = play(self.exe, [(A, ["nvs optin 1", "boot", "consent", "ask",
+                                  "now 1800000500", "post on prompt", "loop", "consent", "ask", "state",
+                                  "nvs consent_ver 7", "boot", "consent", "ask"])])
+        self.assertEqual(o, ["consent ver 0 at 0 askagain 1", "ask 1",
+                             "consent ver 1 at 1800000500 askagain 0", "ask 0",
+                             "state optin 1 offsrc 0 offrel '' started 1 stopped 0",
+                             "consent ver 7 at 1800000500 askagain 1", "ask 1"])
+
+    def test_c3_switching_off_keeps_the_consent(self):
+        self.need()
+        o = play(self.exe, [(A, ["boot", "now 1800000000", "post on prompt", "loop", "post off settings", "loop", "consent", "boot", "consent"])])
+        self.assertEqual(o, ["consent ver 1 at 1800000000 askagain 0", "consent ver 1 at 1800000000 askagain 0"])
+
+    def test_c4_a_no_stays_final_also_under_an_older_text(self):
+        self.need()
+        o = play(self.exe, [(A, ["nvs optin 1", "boot", "ask", "post off prompt", "loop", "boot", "ask", "state"])])
+        self.assertEqual(o, ["ask 1", "ask 0", "state optin 0 offsrc 1 offrel '' started 0 stopped 0"])
+
+    def test_c5_pure_policy(self):
+        self.need()
+        o = play(self.exe, [(A, ["pure"])])
+        self.assertEqual(o, ["pure post(on,-1)=0 post(on,1)=1 post(on,2)=0 post(off,-1)=1 upload(psram,on,1)=1 upload(psram,on,0)=0 "
+                             "upload(psram,off,1)=0 upload(nopsram,on,1)=0"])
+
+    def test_mutant_consent_not_stored_on_a_yes(self):
+        self.mutantC("store", "  if (on) remoteTelemetryStoreConsent();", "", "apply")
+
+    def test_mutant_no_ask_again_for_an_old_text(self):
+        self.mutantC("askagain", "rtel::askAgainForConsent(platformHasPsram(), optin, remoteTelemetryConsentVer)", "false", "state")
+
+    def test_mutant_renew_path_removed(self):
+        self.mutantC("renew", "if (on && remoteTelemetryOptIn() == 1 && !rtel::consentCurrent(remoteTelemetryConsentVer)) {",
+                     "if (false) {", "apply")
+
+    def test_mutant_any_version_counts(self):
+        self.mutantC("anyver", "inline bool consentCurrent(uint8_t stored) { return stored == CONSENT_VER_CURRENT; }",
+                     "inline bool consentCurrent(uint8_t stored) { (void)stored; return true; }", "policy")
+
+    def test_mutant_post_without_version_accepted(self):
+        self.mutantC("postver", "return !on || postedVersion == (int32_t)CONSENT_VER_CURRENT;", "return true;", "policy")
+
+    def mutantC(self, name, old, new, which):
+        self.need()
+        st, ap, pol = self.bl
+        target = {"state": st, "apply": ap, "policy": pol}[which]
+        self.assertIn(old, target, f"mutant {name}: pattern not found")
+        mutated = target.replace(old, new, 1)
+        args = {"state": (mutated, ap, pol), "apply": (st, mutated, pol), "policy": (st, ap, mutated)}[which]
+        ea = build(*args, A, f"c{name}A")
+        exe = {A: ea, B: ea}
+        red = False
+        for test in (self.test_c1_a_yes_stores_the_consent_version_and_time,
+                     self.test_c2_a_yes_under_no_or_an_older_text_asks_again_until_answered,
+                     self.test_c3_switching_off_keeps_the_consent, self.test_c4_a_no_stays_final_also_under_an_older_text,
+                     self.test_c5_pure_policy):
+            saved = self.exe
+            type(self).exe = exe
+            try:
+                test()
+            except AssertionError:
+                red = True
+            finally:
+                type(self).exe = saved
+        self.assertTrue(red, f"consent mutant {name} still passes every scenario")
+
     def mutant(self, name, old, new, which):
         self.need()
         st, ap, pol = self.bl
@@ -216,7 +301,7 @@ class OptInState(unittest.TestCase):
     def test_mutant_optin_read_inside_the_call(self):
         # the original form: optin read in the argument list; the first call after a boot may see offsrc/offrel before the NVS load
         self.mutant("order", "const uint8_t optin = remoteTelemetryOptIn();\n  return rtel::askNow(platformHasPsram(), optin,",
-                    "return rtel::askNow(platformHasPsram(), remoteTelemetryOptIn(),", "state")
+                    "const uint8_t optin = 0;\n  return rtel::askNow(platformHasPsram(), remoteTelemetryOptIn(),", "state")
 
 
 if __name__ == "__main__":
