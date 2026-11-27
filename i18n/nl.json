@@ -1833,6 +1833,8 @@
     "id_label": "Gateway ID",
     "id_none": "not assigned yet (it appears after the first time you turn this on)",
     "id_copy": "Copy",
+    "id_copy_aria": "Copy gateway ID",
+    "experimental": "Experimenteel",
     "id_copied": "Copied",
     "id_copy_failed": "Select the ID and copy it by hand",
     "consent_label": "Consent",
