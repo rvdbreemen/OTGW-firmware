@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : OTDirect.ino
-**  Version  : v2.0.0-poc.31
+**  Version  : v2.0.0-beta.441
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -56,6 +56,9 @@ static void IRAM_ATTR slaveISR()  { otSlave.handleInterrupt(); }
 // ctags does not evaluate #if guards, so it may not generate these
 // declarations when scanning a single-TU build (PlatformIO Arduino builder).
 static unsigned long buildOTResponse(uint8_t type, uint8_t msgId, uint16_t data);
+// TASK-1665/TASK-2984: true while a port 25238 bridge line is handed to sendPICSerial(), so the recorder logs it once,
+// as EV_BRIDGE_IN, and not again as an OT-Direct command.
+static volatile bool otdBridgeLine = false;
 static unsigned long otdRelayedStatusFrame(unsigned long frame);
 static uint16_t otdStatusReplyData(uint16_t thermostatData, uint16_t boilerData);
 static unsigned long applyResponseModifiers(unsigned long response);
@@ -1110,9 +1113,9 @@ void handleOTDirectBridgeStream() {
 #if HAS_REMOTE_TELEMETRY
           remoteTelemetryEvBridge(sWrite, bytes_write, false);   // TASK-1473: a bridge command line
 #endif
-          diagRec.bridgeLine = true;    // TASK-1665: ADR-213 does not record port 25238 bridge traffic
+          otdBridgeLine = true;
           sendPICSerial(sWrite, static_cast<int>(bytes_write));
-          diagRec.bridgeLine = false;
+          otdBridgeLine = false;
         }
       }
 
@@ -3997,9 +4000,8 @@ static void otdRestorePersistedCommands() {
 
 bool handleOTDirectCommand(const char* buf, int len, bool satOwn) {
   otdWriteRefused = false;
-  if (diagRec.active) diagRec.recOtdCommand(buf, (size_t)len);   // TASK-1665 (ADR-213)
 #if HAS_REMOTE_TELEMETRY
-  if (!diagRec.bridgeLine) remoteTelemetryEvOtdCmd(buf, (size_t)len);   // TASK-1473: bridge lines go as EV_BRIDGE_IN
+  if (!otdBridgeLine) remoteTelemetryEvOtdCmd(buf, (size_t)len);   // TASK-1473: bridge lines go as EV_BRIDGE_IN
 #endif
   // TASK-1804 B3b: the PIC's header checks (SerialCmdSub, gateway.asm 6.6 :3686-3695) answer a too short command or one
   // without '=' as its third character with a bare SE, before the "XX: " prefix; OT-Direct stayed silent. The PIC's

@@ -62,7 +62,9 @@ def decode_records(records, image, tz, out_dir, *, images_by_build=None):
             for t, typ, fields in events:            # TASK-2901: session and date markers also in the OT log
                 if typ == 44:
                     ts = datetime.datetime.fromtimestamp(t / 1000, tz)
-                    fo.write(f"# capture paused {ts.isoformat(timespec='milliseconds')}: {fields['reason']}\n")
+                    # TASK-2901 poc.34: paused 2 = the upload paused (capture goes on), 0 = upload resumed, 1 = capture paused
+                    what = {0: "upload resumed", 1: "capture paused", 2: "upload paused"}.get(fields["paused"], "pause")
+                    fo.write(f"# {what} {ts.isoformat(timespec='milliseconds')}: {fields['reason']}\n")
                 if typ in (42, 43):
                     ts = datetime.datetime.fromtimestamp(t / 1000, tz)
                     what = (f"session start {datetime.datetime.fromtimestamp(fields['epoch_ms'] / 1000, tz).isoformat(timespec='milliseconds')}"
@@ -184,6 +186,9 @@ def main():
     ap.add_argument("--days", action="store_true", help="also write days/<YYYY-MM-DD>.otframes.log, one per local day")
     ap.add_argument("--token-file", help="a superuser auth token (e.g. a PocketBase impersonate token) instead of the "
                                          "e-mail and password; then give only base device_uid out_dir")
+    ap.add_argument("--db", help="read the records from a (copy of the) PocketBase data.db, read-only, instead of the API: no "
+                                 "superuser needed; then give only device_uid out_dir. Copy data.db together with data.db-wal "
+                                 "and data.db-shm while the server runs")
     a = ap.parse_args()
     # The password never shares a variable with a value that is printed (CodeQL py/clear-text-logging).
     if a.file:
@@ -196,6 +201,12 @@ def main():
         c = decode_records(records, esp_image.EspImage(a.image[0]), ZoneInfo(a.tz), out)
         print(f"{hdr['uid']} {hdr['firmware']}: {c['records']} records, {c['frames']} OT frames, {c['ticks']} SAT "
               f"ticks, {c.get('events', 0)} events, {c['debug_bytes']} debug bytes, {c['gaps']} gaps -> {out}")
+        return
+    if a.db:
+        if len(a.args) != 2:
+            sys.exit("with --db give device_uid out_dir")
+        device_uid, out_dir = a.args
+        finish(a, ap, eb.fetch_batches_db(a.db, device_uid, "mix"), out_dir)
         return
     if a.token_file:
         if len(a.args) != 3:
@@ -218,6 +229,11 @@ def main():
     if not found:
         sys.exit(f"device {device_uid} not found")
     records = eb.fetch_batches(base, token, found[0]["id"], "mix")
+    finish(a, ap, records, out_dir)
+
+
+def finish(a, ap, records, out_dir):
+    """Decode the fetched records (from the API or from a data.db) and report."""
     images = [esp_image.EspImage(path) for path in a.image]
     images_by_build = {image.build_id: image for image in images if image.build_id}
     build_ids = {r.get("build_id") for r in records if r["fmt"] in (otrec.FMT_MIX_V1, otrec.FMT_MIX_LZ)}

@@ -39,7 +39,7 @@ enum Outcome : uint8_t {
   OUT_REFUSED,   // 400: refused by a rule or the unique index (a resend of a stored seq)
   OUT_AUTH,      // 401/403: the token is no longer valid; log in again
   OUT_DOWN,      // no answer, a timeout, 404 from the tunnel, 429, 5xx: the service counts as unreachable
-  OUT_BLOCKED    // 403 whose body holds "otgw-blocked" (pb_hooks/blocked.pb.js): turn the opt-in off, stop
+  OUT_BLOCKED    // 403 whose body holds "otgw-blocked" (pb_hooks/blocked.pb.js): pause and back off; the collection point never turns the opt-in off
 };
 
 inline Outcome classify(int status) {
@@ -56,6 +56,32 @@ inline Outcome classifyReply(int status, const char *body) {
       if (p[0] == 'o' && !__builtin_strncmp(p, "otgw-blocked", 12)) return OUT_BLOCKED;
   }
   return classify(status);
+}
+
+// TASK-3010 (Robert 2026-11-21, option B): the telemetry ID. The gateway hashes its MAC together with a 16-byte
+// random secret it keeps in NVS (SHA-256), and the first 50 bits of that digest, in lowercase RFC 4648 base32, are the
+// ID: 10 characters, the only identity in PocketBase and shown in the web UI. It cannot be traced back to the MAC
+// without the secret; it stays the same over reboots, OTA and a filesystem flash; a full flash erase gives a new one.
+static const size_t TELEMETRY_ID_LEN = 10;
+inline void telemetryIdFromDigest(const uint8_t digest[32], char out[TELEMETRY_ID_LEN + 1]) {
+  static const char A[] = "abcdefghijklmnopqrstuvwxyz234567";
+  for (size_t i = 0; i < TELEMETRY_ID_LEN; i++) {
+    const size_t bit = i * 5, byte = bit / 8, shift = bit % 8;
+    const unsigned two = ((unsigned)digest[byte] << 8) | digest[byte + 1];
+    out[i] = A[(two >> (11 - shift)) & 31];
+  }
+  out[TELEMETRY_ID_LEN] = 0;
+}
+
+// TASK-3001: may a TLS block that PSRAM could not take come from internal RAM? A small block (the WiFi supplicant's
+// crypto, bignums) always may; a large one (record buffers, the parsed chain) only while internal RAM keeps
+// TLS_INTERNAL_FLOOR free after it. Bench f1f9bf5 (2026-11-21): with PSRAM full the TLS buffers spilled into internal
+// RAM and its minimum free fell to 772 B, far below ADR-030's 3072 B critical level. A refusal fails that one
+// connection; the upload backs off and retries, the gateway keeps running.
+static const size_t TLS_INTERNAL_BIG = 4096;
+static const size_t TLS_INTERNAL_FLOOR = 8192;
+inline bool tlsInternalOk(size_t want, size_t internalFree) {
+  return want < TLS_INTERNAL_BIG || (internalFree > want && internalFree - want >= TLS_INTERNAL_FLOOR);
 }
 
 // The send queue (TASK-2905): one slot on every board, a second one in PSRAM where there is PSRAM. A closed record
@@ -77,6 +103,20 @@ inline Slot *slotFree(Slot *s, int n) {
 inline Slot *slotOldest(Slot *s, int n) {
   Slot *o = nullptr;
   for (int i = 0; i < n; i++) if (s[i].busy && (!o || s[i].seq < o->seq)) o = &s[i];
+  return o;
+}
+
+// TASK-2901 (Robert 2026-11-20: "in pauze mode mag de ring vollopen, als hij vol is gooit hij het oudste record weg"):
+// the slot for a newly closed record. A free slot when there is one; else the oldest queued record makes room
+// (evicted = true, the caller counts it lost), except the one the upload is sending now (sendingSeq, 0 = none).
+// nullptr only when no slot can be given up (one slot, and it is being sent).
+inline Slot *slotForNew(Slot *s, int n, uint64_t sendingSeq, bool &evicted) {
+  evicted = false;
+  if (Slot *f = slotFree(s, n)) return f;
+  Slot *o = nullptr;
+  for (int i = 0; i < n; i++)
+    if (s[i].buf && s[i].busy && s[i].seq != sendingSeq && (!o || s[i].seq < o->seq)) o = &s[i];
+  if (o) { o->busy = false; evicted = true; }
   return o;
 }
 
@@ -193,5 +233,39 @@ inline uint16_t remoteEffective(const RemoteCfg &c, int64_t nowEpoch) {
   if (c.mode == RM_CUSTOM) return (uint16_t)(c.flags & REMOTE_ALL);
   return REMOTE_ALL;
 }
+
+// ---- askNow begin (TASK-3092, ADR-299) ----
+// When the gateway asks the user about remote telemetry. A pure function of the stored state; the device computes it
+// and the web UI only shows the dialog. "Release" is the version without the build suffix, so a developer build or a
+// githash change never asks again.
+static const size_t RELEASE_ID_MAX = 24;                   // 23 characters and the NUL
+enum OptInState : uint8_t { OPTIN_OFF = 0, OPTIN_ON = 1, OPTIN_NEVER = 2 };
+enum OffSource : uint8_t { OFFSRC_NONE = 0, OFFSRC_PROMPT = 1, OFFSRC_SETTINGS = 2 };
+
+// "2.0.0-beta.433" from the core and the prerelease tag ("beta.433"); a stable build (empty tag) is just "2.0.0".
+inline void releaseId(char out[RELEASE_ID_MAX], const char *core, const char *pre) {
+  size_t n = 0;
+  for (const char *p = core; p && *p && n < RELEASE_ID_MAX - 1; p++) out[n++] = *p;
+  if (pre && *pre) {
+    if (n < RELEASE_ID_MAX - 1) out[n++] = '-';
+    for (const char *p = pre; *p && n < RELEASE_ID_MAX - 1; p++) out[n++] = *p;
+  }
+  out[n] = 0;
+}
+
+inline bool releaseEq(const char *a, const char *b) {
+  while (*a && *a == *b) { a++; b++; }
+  return *a == *b;
+}
+
+// never set: ask; off by a No in the dialog: never again; off in Settings: ask once when the release differs;
+// on: no; a board without PSRAM: never.
+inline bool askNow(bool psram, uint8_t optin, uint8_t offsrc, const char *offrel, const char *current) {
+  if (!psram) return false;
+  if (optin == OPTIN_NEVER) return true;
+  if (optin != OPTIN_OFF || offsrc != OFFSRC_SETTINGS) return false;
+  return !releaseEq(offrel ? offrel : "", current ? current : "");
+}
+// ---- askNow end ----
 
 }  // namespace rtel

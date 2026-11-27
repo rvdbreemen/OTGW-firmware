@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.0-poc.31
+**  Version  : v2.0.0-beta.441
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -2087,7 +2087,8 @@ static void handleGraph(const char words[][API_WORD_LEN], uint8_t wc, HTTPMethod
   sendApiError(404, F("Unknown graph resource"));
 }
 
-// TASK-1666 (ADR-213 decision 5): /api/v2/diag/recording[/status|/start|/stop]. The download and the
+// TASK-1666: /api/v2/diag/recording[/status|/start|/stop]; TASK-2984 (ADR-268): served from the remote telemetry
+// recorder's local ring, and 404 on a build without that recorder (the capture tool skips it). The download and the
 // status are open (Robert 2026-11-05); start and stop are POST/PUT, so the central mutating-method
 // auth check above already covers them. The download is not in kApiRateLimitRoutes: it is pulled
 // by a host script every few minutes, one at a time, and holds one REST slot until it ends.
@@ -2096,6 +2097,7 @@ void sendDiagRecordingStatus();
 void sendDiagRecordingControl(bool start);
 static void handleDiag(const char words[][API_WORD_LEN], uint8_t wc, HTTPMethod method, const char* originalURI)
 {
+#if HAS_REMOTE_TELEMETRY
   if (wc > 4 && strcasecmp_P(words[4], PSTR("recording")) == 0) {
     if (wc == 5) {
       if (method != HTTP_GET) { sendApiMethodNotAllowed(F("GET")); return; }
@@ -2113,6 +2115,9 @@ static void handleDiag(const char words[][API_WORD_LEN], uint8_t wc, HTTPMethod 
       return;
     }
   }
+#else
+  (void)words; (void)wc; (void)method;
+#endif
   sendApiNotFound(originalURI);
 }
 
@@ -2788,8 +2793,8 @@ bool restRequestWithin(uint32_t ms)
   return last != 0 && (uint32_t)(millis() - last) < ms;
 }
 
-// TASK-1665 (ADR-213): the diagnostic recorder takes non-GET requests only, one record per request that reached
-// its handler. The body is redacted inside diagRecordRestIn().
+// TASK-1665: the recorder takes non-GET requests only, one record per request that reached its handler; the body
+// is redacted in the codec (diagRedactBody). TASK-2984 (ADR-268): the remote telemetry recorder is the only one.
 static void diagCaptureRest(uint8_t routeIdx, const char words[][API_WORD_LEN], uint8_t wc, HTTPMethod method)
 {
   if (method != HTTP_POST && method != HTTP_PUT && method != HTTP_PATCH && method != HTTP_DELETE) return;
@@ -2804,9 +2809,9 @@ static void diagCaptureRest(uint8_t routeIdx, const char words[][API_WORD_LEN], 
   const char* body = (!skipBody && hasArgCompat(F("plain"))) ? argCompat(F("plain")) : "";
 #if HAS_REMOTE_TELEMETRY
   remoteTelemetryEvRestIn(routeIdx, (uint8_t)method, body, strlen(body));
+#else
+  (void)routeIdx; (void)body;
 #endif
-  if (!diagRec.active) return;
-  diagRecordRestIn(routeIdx, segment, httpMethodToStr(method), body);
 }
 
 void processAPI(AsyncWebServerRequest *request)
@@ -3724,6 +3729,18 @@ void sendHealth()
       je.field(F("conn_psram"), rt.connPsram);
       je.field(F("fail_heap"), rt.failHeap);
       je.field(F("fail_block"), rt.failBlock);
+      je.field(F("evicted"), rt.evicted);
+      je.field(F("dropped"), rt.dropped);                  // TASK-2937
+      je.field(F("tls_refused"), rt.tlsRefused);           // TASK-3001
+      je.field(F("id"), (const char *)rt.id);               // TASK-3010: the telemetry ID
+      je.field(F("queue_slots_planned"), (uint32_t)rt.slotsPlanned);
+      je.field(F("queue_slots"), (uint32_t)rt.slots);
+      je.field(F("optin"), (uint32_t)rt.optin);        // TASK-2937: 0 off, 1 on, 2 never asked
+      je.field(F("ask"), rt.ask);                      // TASK-3092 (ADR-299): the web UI shows the consent dialog
+      je.field(F("lost_lock"), rt.lostLock);          // TASK-3092: lost items by reason since boot
+      je.field(F("lost_full"), rt.lostFull);
+      je.field(F("lost_cut"), rt.lostCut);
+      je.field(F("psram"), rt.psram);
       je.field(F("maxblock"), platformMaxFreeBlock());
       je.field(F("min_free"), platformMinFreeHeap());
       je.endObject();
@@ -3800,63 +3817,37 @@ void sendDeviceCoreDump()
 
 
 //=======================================================================
-// TASK-1666 (ADR-213 decision 5): diagnostic recording routes.
+// TASK-1666: local diagnostic recording routes (TASK-2984, ADR-268: from the remote telemetry recorder's ring).
 //
-// {"recording":{"state":"recording|stopped|refused","enabled":b,"active":b,"reason":"","psram":b,
-//   "block_size":4096,"ring_blocks":n,"ring_bytes":n,"has_data":b,"oldest_seq":n,"newest_seq":n,
-//   "dropped":n,"exact":b,"append_count":n,"append_max_us":n,"append_avg_us":n}}
-// enabled = the persisted DiagRecordingOn flag (resumes at boot); active = a ring is being written;
-// reason is set when the last start was refused; oldest/newest_seq are 0 while has_data is false;
-// exact is false when the recorder lock was busy and the numbers were read without it.
+// {"recording":{"state":"recording|stopped|refused","enabled":b,"active":b,"reason":"","psram":b,"format":"otgwmix1",
+//   "block_size":n,"ring_blocks":n,"ring_bytes":n,"has_data":b,"oldest_seq":"n","newest_seq":"n","dropped":n,"exact":b}}
+// From the remote telemetry recorder's local ring (TASK-2907, ADR-268): block = a record, seq = the record seq (as
+// text: 64 bit). enabled = the persisted DiagRecordingOn flag (resumes at boot); active = the ring is being written;
+// reason is set when the last start was refused; exact is false when the ring's lock was busy.
+#if HAS_REMOTE_TELEMETRY
 static void diagEmitStatus(JsonEmit& je)
 {
-#if HAS_REMOTE_TELEMETRY   // TASK-2907: the same keys, from the one recorder's ring (block = a record, seq = record seq)
-  {
-    RemoteTelemetryLocalStatus c;
-    remoteTelemetryLocalStatusRead(c);
-    const bool refused = !c.active && c.lastStart != DIAG_START_OK && c.lastStart != DIAG_START_ALREADY;
-    je.beginObject(F("recording"));
-    je.field(F("state"),       c.active ? "recording" : (refused ? "refused" : "stopped"));
-    je.field(F("enabled"),     settings.diag.bRecordingOn);
-    je.field(F("active"),      c.active);
-    je.field(F("reason"),      refused ? diagStartReasonText((DiagStartResult)c.lastStart) : "");
-    je.field(F("psram"),       c.psram);
-    je.field(F("format"),      "otgwmix1");
-    je.field(F("block_size"),  (uint32_t)rtel::REC_MAX_BYTES);
-    je.field(F("ring_blocks"), c.entries);
-    je.field(F("ring_bytes"),  c.capBytes);
-    je.field(F("has_data"),    c.hasData);
-    char so[24], sn[24];                          // seq is 64-bit (boot epoch << 20): as text, so no client rounds it
-    snprintf_P(so, sizeof(so), PSTR("%llu"), (unsigned long long)c.oldest);
-    snprintf_P(sn, sizeof(sn), PSTR("%llu"), (unsigned long long)c.newest);
-    je.field(F("oldest_seq"),  (const char*)so);
-    je.field(F("newest_seq"),  (const char*)sn);
-    je.field(F("dropped"),     c.dropped);
-    je.field(F("exact"),       c.exact);
-    je.endObject();
-    return;
-  }
-#endif
-  DiagStatus s;
-  diagStatusSnapshot(diagRec, s);
-  const bool refused = !s.active && s.lastStart != DIAG_START_OK && s.lastStart != DIAG_START_ALREADY;
+  RemoteTelemetryLocalStatus c;
+  remoteTelemetryLocalStatusRead(c);
+  const bool refused = !c.active && c.lastStart != DIAG_START_OK && c.lastStart != DIAG_START_ALREADY;
   je.beginObject(F("recording"));
-  je.field(F("state"),       s.active ? "recording" : (refused ? "refused" : "stopped"));
+  je.field(F("state"),       c.active ? "recording" : (refused ? "refused" : "stopped"));
   je.field(F("enabled"),     settings.diag.bRecordingOn);
-  je.field(F("active"),      s.active);
-  je.field(F("reason"),      refused ? diagStartReasonText(s.lastStart) : "");
-  je.field(F("psram"),       s.psram);
-  je.field(F("block_size"),  (uint32_t)DIAG_REC_BLOCK_SIZE);
-  je.field(F("ring_blocks"), s.ringBlocks);
-  je.field(F("ring_bytes"),  s.ringBytes);
-  je.field(F("has_data"),    s.hasData);
-  je.field(F("oldest_seq"),  s.oldest);
-  je.field(F("newest_seq"),  s.newest);
-  je.field(F("dropped"),     s.dropped);
-  je.field(F("append_count"),  s.appendCount);    // TASK-1665 AC2: records of this recording that were timed
-  je.field(F("append_max_us"), s.appendMaxUs);    // the slowest append, us (lock wait + encode + copy)
-  je.field(F("append_avg_us"), s.appendAvgUs);
-  je.field(F("exact"),       s.exact);
+  je.field(F("active"),      c.active);
+  je.field(F("reason"),      refused ? diagStartReasonText((DiagStartResult)c.lastStart) : "");
+  je.field(F("psram"),       c.psram);
+  je.field(F("format"),      "otgwmix1");
+  je.field(F("block_size"),  (uint32_t)rtel::REC_MAX_BYTES);
+  je.field(F("ring_blocks"), c.entries);
+  je.field(F("ring_bytes"),  c.capBytes);
+  je.field(F("has_data"),    c.hasData);
+  char so[24], sn[24];                          // seq is 64-bit (boot epoch << 20): as text, so no client rounds it
+  snprintf_P(so, sizeof(so), PSTR("%llu"), (unsigned long long)c.oldest);
+  snprintf_P(sn, sizeof(sn), PSTR("%llu"), (unsigned long long)c.newest);
+  je.field(F("oldest_seq"),  (const char*)so);
+  je.field(F("newest_seq"),  (const char*)sn);
+  je.field(F("dropped"),     c.dropped);
+  je.field(F("exact"),       c.exact);
   je.endObject();
 }
 
@@ -3882,12 +3873,12 @@ void sendDiagRecordingControl(bool start)
   const char* result;
   const char* reason = "";
   if (start) {
-    const DiagStartResult r = diagRecorderStart();
+    const DiagStartResult r = recordingStart();
     ok = (r == DIAG_START_OK || r == DIAG_START_ALREADY);
     result = (r == DIAG_START_OK) ? "started" : (r == DIAG_START_ALREADY) ? "already_running" : "refused";
     if (!ok) reason = diagStartReasonText(r);
   } else {
-    ok = diagRecorderStop();
+    ok = recordingStop();
     result = ok ? "stopped" : "lock_busy";
   }
   sendCorsOriginHeader();
@@ -3904,12 +3895,6 @@ void sendDiagRecordingControl(bool start)
   restFinalize();
 }
 
-// GET /api/v2/diag/recording?since=<block_seq>: application/octet-stream, the file header
-// (diagRecorderStuff.h) then every block with block_seq > since (all of them without since).
-// The block range is fixed by diagDownloadRange() before the response starts; the filler copies one
-// chunk per call under the recorder try-lock and asks the server to retry when the lock is busy, so
-// async_tcp never waits. No ring-sized copy exists: only the 640 B header snapshot is on the heap.
-#if HAS_REMOTE_TELEMETRY
 // TASK-2907: GET /api/v2/diag/recording in this env: the "OTGWMIX1" file of RecRing.h, chunked (its length is not
 // known up front while records keep arriving). The header first, then the ring's records oldest first; a fill never
 // waits for the ring's lock. ?since=<seq> starts at the first record at or after seq.
@@ -3962,72 +3947,17 @@ static void sendRemoteTelemetryDownload(uint64_t since)
   currentRequest->send(resp);
   g_responseSent = true;
 }
-#endif
 
-// A recorder that never ran, is empty, or was stopped on a board without PSRAM (heap ring freed) gives a
-// valid file with block count 0. A stopped PSRAM ring keeps its blocks until the next start (TASK-1960).
+// GET /api/v2/diag/recording[?since=<seq>]. A recorder that never ran or is empty gives a valid file without records.
 void sendDiagRecordingDownload()
 {
   if (!currentRequest || g_responseSent) return;
-#if HAS_REMOTE_TELEMETRY
-  {
-    uint64_t since = 0;
-    if (hasArgCompat("since")) since = strtoull(argCompat("since"), nullptr, 10);
-    if (platformMaxFreeBlock() < 8192) { sendApiBusy(F("low heap")); return; }
-    sendRemoteTelemetryDownload(since);
-    return;
-  }
-#endif
-  bool hasSince = false;
-  uint32_t since = 0;
-  if (hasArgCompat("since")) {
-    const char* sv = argCompat("since");
-    char* end = nullptr;
-    const unsigned long v = strtoul(sv, &end, 10);
-    if (sv[0] == '\0' || sv[0] == '-' || *end != '\0' || v > 0xFFFFFFFEul) {
-      sendApiError(400, F("since must be a block sequence number"));
-      return;
-    }
-    hasSince = true;
-    since = (uint32_t)v;
-  }
+  uint64_t since = 0;
+  if (hasArgCompat("since")) since = strtoull(argCompat("since"), nullptr, 10);
   if (platformMaxFreeBlock() < 8192) { sendApiBusy(F("low heap")); return; }
-
-  auto dl = std::make_shared<DiagDownload>();
-  if (!diagDownloadRange(diagRec, *dl, hasSince, since)) { sendApiBusy(F("recorder busy")); return; }
-
-  DiagHdrWriter w(*dl);
-  diagDownloadHeaderBegin(w, *dl, diagRec, (uint32_t)state.uptime.iRebootCount, diagRec.memIsPsram,
-                          _SEMVER_FULL, _VERSION_GITHASH);
-  uint8_t nRoutes = 0;
-  for (;; nRoutes++) {
-    ApiRoute rt;
-    memcpy_P(&rt, &kV2Routes[nRoutes], sizeof(ApiRoute));
-    if (rt.segment == nullptr) break;
-  }
-  w.u8(nRoutes);
-  for (uint8_t i = 0; i < nRoutes; i++) {
-    ApiRoute rt;
-    memcpy_P(&rt, &kV2Routes[i], sizeof(ApiRoute));
-    char nm[API_WORD_LEN];
-    strlcpy_P(nm, rt.segment, sizeof(nm));
-    w.str(nm);
-  }
-  if (!diagDownloadHeaderEnd(w, *dl)) { sendApiError(500, F("recording header too large")); return; }
-
-  sendCorsOriginHeader();
-  webPushHeader(F("Content-Disposition"), F("attachment; filename=\"otgw-recording.bin\""));
-  webPushHeader(F("Cache-Control"), F("no-store"));
-  AsyncWebServerResponse* resp = currentRequest->beginResponse(
-      String(F("application/octet-stream")), dl->totalBytes(),
-      [dl](uint8_t* buf, size_t maxLen, size_t index) -> size_t {
-        return diagDownloadFill(diagRec, *dl, buf, maxLen, index);   // DIAG_FILL_TRY_AGAIN when the lock is busy
-      });
-  if (!resp) { sendApiBusy(F("low heap")); return; }
-  webApplyHeaders(resp);
-  currentRequest->send(resp);
-  g_responseSent = true;
+  sendRemoteTelemetryDownload(since);
 }
+#endif   // HAS_REMOTE_TELEMETRY: the recording routes (TASK-2984, ADR-268)
 
 //=======================================================================
 // GET /api/v2/pic/settings
@@ -4400,6 +4330,13 @@ void sendDeviceSettings()
   addBool(F("updatecheck"), settings.ui.bUpdateCheck, "b");            // TASK-2023: the browser checks GitHub for a newer release
   addBool(F("updatecheckasked"), settings.ui.bUpdateCheckAsked, "b");  // TASK-2023: hidden flag, the one-time question was answered
   addBool(F("updatecheckbeta"), settings.ui.bUpdateCheckBeta, "b");    // TASK-2023: stable builds are also told about betas
+#if HAS_REMOTE_TELEMETRY
+  // TASK-2937: the remote telemetry opt-in lives in NVS (not settings.ini); default off. "asked" = the user chose once,
+  // "psram" = the upload is possible on this board (ADR-218). The web UI shows the question and the switch from these.
+  addBool(F("remotetelemetry"), remoteTelemetryOptIn() == 1, "b");
+  addBool(F("remotetelemetryasked"), remoteTelemetryOptIn() != 2, "b");
+  addBool(F("remotetelemetrypsram"), platformHasPsram(), "b");
+#endif
   addBool(F("gpiosensorsenabled"), settings.sensors.bEnabled, "b");
   addBool(F("gpiosensorslegacyformat"), settings.sensors.bLegacyFormat, "b");
   addInt(F("gpiosensorspin"), settings.sensors.iPin, "i", 0, SETTING_GPIO_MAX);   // TASK-1686
@@ -4736,6 +4673,7 @@ static const char* const PROGMEM knownSettings[] = {
   "satmaxmodulation", "satsensormaxage", "satsolarfreezeint", "satvalveoffset",
   "ui_onboarded",
   "updatecheck", "updatecheckasked", "updatecheckbeta",   // TASK-2023
+  "remotetelemetry",   // TASK-2937: NVS, applied by remoteTelemetryRequestOptIn()
   "webhookcontenttype", "webhookenable", "webhookenabled",
   "webhookpayload", "webhooktriggerbit", "webhookurloff", "webhookurlon",
   "wifidns1", "wifidns2", "wifigateway", "wifinoportal", "wifistaticip", "wifisubnet",
@@ -4801,6 +4739,14 @@ void postSettings()
     webSend(409, F("application/json"), F("{\"error\":\"BLE needs PSRAM: not available on this board\"}"));
     return;
   }
+#if HAS_REMOTE_TELEMETRY
+  g_remoteTelemetryPostSource = 2;   // ADR-299: 2 = Settings; a missing or any other "source" counts as Settings
+  if (strcasecmp_P(field, PSTR("remotetelemetry")) == 0) {
+    char src[12];
+    if (extractJsonField(body, F("source"), src, sizeof(src)) && strcasecmp_P(src, PSTR("prompt")) == 0)
+      g_remoteTelemetryPostSource = 1;   // 1 = the consent dialog
+  }
+#endif
   updateSetting(field, newValue);
   // TASK-564: do NOT call flushSettings() synchronously here. The earlier
   // implementation flushed on every POST so the 200 OK was "truthful", but

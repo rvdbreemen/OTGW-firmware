@@ -7,7 +7,8 @@ Checks, each printed as PASS or FAIL:
    1. a new gateway enrolls itself with its uid and a secret, and logs in with them (blocked = false)
    2. a second enrollment of the same uid is refused (unique index)
    3. an enrollment that sends "blocked" is refused (create rule)
-   4. a uid that is not otgw-<12 hex> is refused (field pattern)
+   4. a uid that is not a telemetry ID (10 lowercase base32 characters, TASK-3010) is refused (field pattern),
+      (the old otgw-<MAC> form stays accepted during the transition)
    5. a gateway updates its own label/fw, but cannot set "blocked" or change its uid
    6. it posts a batch; a resend of the same stream and seq is refused (unique index)
    7. a batch claimed for another device is refused (create rule)
@@ -76,8 +77,8 @@ def main():
     if len(args) != 3:
         sys.exit(__doc__)
     base, admin_email, admin_pw = args[0].rstrip("/"), args[1], args[2]
-    uid = "otgw-" + secrets.token_hex(6)
-    uid2 = "otgw-" + secrets.token_hex(6)
+    uid = "".join(secrets.choice("abcdefghijklmnopqrstuvwxyz234567") for _ in range(10))   # TASK-3010 telemetry ID
+    uid2 = "".join(secrets.choice("abcdefghijklmnopqrstuvwxyz234567") for _ in range(10))
     pw = secrets.token_urlsafe(18)
 
     st, _ = enroll(base, uid, pw, label="test gateway", fw="2.0.0-poc.2", board="OTGW32")

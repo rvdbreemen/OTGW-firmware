@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : networkStuff.ino
-**  Version  : v2.0.0-poc.31
+**  Version  : v2.0.0-beta.441
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -1439,7 +1439,6 @@ void loopNTP()
                   myTime.isError() ? "Y" : "N");
           if (!myTime.isError()) {
             NtpStatus = TIME_SYNC;
-            if (diagRec.active) diagRec.recTimeSync((uint32_t)now);   // TASK-1665 (ADR-213)
 #if HAS_REMOTE_TELEMETRY
             remoteTelemetryEvTimeSync((uint32_t)now);   // TASK-1473
 #endif

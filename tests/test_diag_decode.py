@@ -1,17 +1,13 @@
 #!/usr/bin/env python3
-"""TASK-1667: scripts/diag_decode.py against the REAL encoder (ADR-213 / ADR-214).
+"""TASK-1667: scripts/diag_decode.py against a recording from the REAL ADR-213 encoder (ADR-213 / ADR-214).
 
-test/host/diag_fixture_gen.cpp includes src/OTGW-firmware/diagRecorderStuff.h as is, records a known
-event sequence over several blocks and writes the download plus the expected decoded lines. This test
-compiles it with MSVC (as the other test/host harnesses), decodes the recording and compares every
-record and its uptime. A copy of the generated fixture is checked in under tests/fixtures/diag/, so the
-decoder checks also run without a compiler; with a compiler the fresh output must match that copy byte
-for byte (an encoder change then shows up here and the fixture is regenerated on purpose:
-python tests/test_diag_decode.py --regen).
+TASK-2984 (ADR-268) removed that encoder from the firmware, but the decoder keeps reading the ADR-213 files in
+the field archive. tests/fixtures/diag/recording-v1.bin and recording-v1.expected.txt were written by the
+generator test/host/diag_fixture_gen.cpp (removed with TASK-2984) compiled against
+src/OTGW-firmware/diagRecorderStuff.h at commit f591a1ee4bc00d48d49785ff728be401e781c74f; regenerating them there
+gave the same bytes (TASK-2984). This test decodes that fixture and compares every record and its uptime.
 """
-import os
 import re
-import subprocess
 import sys
 import tempfile
 import unittest
@@ -19,37 +15,10 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO / "scripts"))
-sys.path.insert(0, str(REPO / "test" / "host"))
 import diag_decode as dd  # noqa: E402
 
 FIX = REPO / "tests" / "fixtures" / "diag"
 FIX_BIN, FIX_TXT = FIX / "recording-v1.bin", FIX / "recording-v1.expected.txt"
-GEN_SRC = REPO / "test" / "host" / "diag_fixture_gen.cpp"
-HEADER_DIR = REPO / "src" / "OTGW-firmware"
-
-
-def build_generator(out_dir):
-    """Compile the generator with MSVC (Windows) or g++/clang++ (TASK-3020); None when no compiler is installed."""
-    from test_ot_reserved_range import host_cxx_build
-    exe = out_dir / "diag_fixture_gen.exe"
-    try:
-        ok, out = host_cxx_build([GEN_SRC], exe, includes=[HEADER_DIR], workdir=out_dir)
-    except SystemExit:          # no compiler at all (find_vcvars / host_cxx_build raise SystemExit)
-        return None
-    if not ok:
-        raise AssertionError("generator did not compile:\n" + out[-4000:])
-    return exe
-
-
-def generate(out_dir):
-    exe = build_generator(out_dir)
-    if exe is None:
-        return None
-    rec, txt = out_dir / "rec.bin", out_dir / "expected.txt"
-    r = subprocess.run([str(exe), str(rec), str(txt)], capture_output=True, text=True)
-    if r.returncode != 0:
-        raise AssertionError("generator failed: " + r.stdout + r.stderr)
-    return rec, txt
 
 
 def expected(txt):
@@ -68,16 +37,6 @@ def decoded(rec):
 class DecodeRoundTrip(unittest.TestCase):
     def test_checked_in_fixture_round_trips(self):
         self.assertEqual(decoded(FIX_BIN), expected(FIX_TXT))
-
-    def test_fresh_fixture_from_the_real_encoder_round_trips(self):
-        with tempfile.TemporaryDirectory() as d:
-            out = generate(Path(d))
-            if out is None:
-                self.skipTest("no MSVC: the checked-in fixture covers the decoder")
-            rec, txt = out
-            self.assertEqual(decoded(rec), expected(txt))
-            self.assertEqual(rec.read_bytes(), FIX_BIN.read_bytes(),
-                             "the encoder output changed: regenerate with python tests/test_diag_decode.py --regen")
 
     def test_header_and_blocks(self):
         header, blocks, records = dd.decode([FIX_BIN])
@@ -168,19 +127,5 @@ class Diff(unittest.TestCase):
         self.assertTrue(any(l.startswith("+MQ") and "99.9" in l for l in out))
 
 
-def regen():
-    with tempfile.TemporaryDirectory() as d:
-        out = generate(Path(d))
-        if out is None:
-            sys.exit("no MSVC found: cannot regenerate the fixture")
-        FIX.mkdir(parents=True, exist_ok=True)
-        FIX_BIN.write_bytes(out[0].read_bytes())
-        FIX_TXT.write_bytes(out[1].read_bytes())
-        print(f"wrote {FIX_BIN} ({FIX_BIN.stat().st_size} bytes) and {FIX_TXT}")
-
-
 if __name__ == "__main__":
-    if "--regen" in sys.argv:
-        regen()
-    else:
-        unittest.main(verbosity=2)
+    unittest.main(verbosity=2)

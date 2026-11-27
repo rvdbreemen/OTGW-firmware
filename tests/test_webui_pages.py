@@ -129,6 +129,41 @@ class TestRealPages(unittest.TestCase):
         self.assertNotIn("favicon.ico", self.used)
 
 
+class TestUpdatePagesMinified(unittest.TestCase):
+    """TASK-2980: the update pages live in app flash, so their inline JS/CSS is minified before gzip. The update
+    page is the OTA route: a minifier that breaks its script would break flashing from the browser, so every
+    minified script of the real pages must still parse (node --check), and the gzipped page must get smaller."""
+
+    def test_minified_scripts_parse_and_pages_shrink(self):
+        import shutil
+        import subprocess
+        node = shutil.which("node")
+        fw = Path(__file__).resolve().parent.parent / "src" / "OTGW-firmware"
+        for rel in webui_pages.UPDATE_PAGES.values():
+            html = (fw / rel).read_text(encoding="utf-8").replace("\r\n", "\n")
+            mini = webui_pages.minify_inline(html)
+            self.assertLess(len(webui_pages.gzip_bytes(mini.encode())), len(webui_pages.gzip_bytes(html.encode())) + 1, rel)
+            scripts = webui_pages.inline_scripts(mini)
+            self.assertEqual(len(scripts), len(webui_pages.inline_scripts(html)), rel)
+            self.assertGreater(len(scripts), 0, rel)
+            if node is None:
+                self.skipTest("node not found: parse check skipped")
+            with tempfile.TemporaryDirectory() as tmp:
+                for i, js in enumerate(scripts):
+                    f = Path(tmp) / f"s{i}.js"
+                    f.write_text(js, encoding="utf-8")
+                    r = subprocess.run([node, "--check", str(f)], capture_output=True, text=True)
+                    self.assertEqual(r.returncode, 0, f"{rel} script {i}: {r.stderr[:400]}")
+
+    def test_comment_is_gone_and_code_kept(self):
+        out = webui_pages.minify_inline("<script>// note\nvar a = 1;  /* x */ var b = a + 1;</script>"
+                                        "<script src='x.js'></script><style> a { color : red ; } </style>")
+        self.assertNotIn("note", out)
+        self.assertIn("var a=1", out)
+        self.assertIn("<script src='x.js'></script>", out, "an external script tag is left alone")
+        self.assertIn("a{color:red}", out)
+
+
 class TestProgmemHeader(unittest.TestCase):
     def test_round_trip(self):
         with tempfile.TemporaryDirectory() as tmp:

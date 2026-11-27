@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : MQTTstuff
-**  Version  : v2.0.0-poc.31
+**  Version  : v2.0.0-beta.441
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **      Modified version from (c) 2020 Willem Aandewiel
@@ -861,7 +861,6 @@ static void handleMQTTcallback(char* topic, byte* payload, unsigned int length, 
     return;
   }
 
-  if (diagRec.active) diagRec.recMqttIn(topic, msgPayload, strlen(msgPayload));   // TASK-1665: inbound command or status (ADR-213); the topic as received
 
 #if HAS_REMOTE_TELEMETRY
   remoteTelemetryEvMqttIn(topic, msgPayload, strlen(msgPayload));   // TASK-1473
@@ -2169,9 +2168,14 @@ bool sendMQTTData(const char* topic, const char *json, const bool retain)
   char full_topic[MQTT_TOPIC_MAX_LEN];
   snprintf_P(full_topic, sizeof(full_topic), PSTR("%s/"), MQTTPubNamespace);
   strlcat(full_topic, topic, sizeof(full_topic));
+#if HAS_REMOTE_TELEMETRY
+  remoteTelemetryMute(true);    // TASK-2901: telnet only, the EV_MQTT_PUB event below records the publish
+#endif
   MQTTDebugTf(PSTR("Sending MQTT: server %s:%d => TopicId [%s] --> Message [%s]\r\n"), settings.mqtt.sBroker, settings.mqtt.iBrokerPort, full_topic, json);
+#if HAS_REMOTE_TELEMETRY
+  remoteTelemetryMute(false);
+#endif
   const size_t payloadLen = strlen(json);
-  if (diagRec.active) diagRec.recMqttPublish(topic, json);   // TASK-1665: value publishes only (ADR-213); discovery uses mqttPublishRaw()
 #if HAS_REMOTE_TELEMETRY
   remoteTelemetryEvMqttPub(topic, json);   // TASK-1473
 #endif
@@ -2217,12 +2221,18 @@ bool sendMQTTData(const __FlashStringHelper *topic, const __FlashStringHelper *j
   snprintf_P(full_topic, sizeof(full_topic), PSTR("%s/"), MQTTPubNamespace);
   strlcat(full_topic, topicBuf, sizeof(full_topic));
 
+#if HAS_REMOTE_TELEMETRY
+  remoteTelemetryMute(true);    // TASK-2901: telnet only, the EV_MQTT_PUB event below records the publish
+#endif
   MQTTDebugTf(PSTR("Sending MQTT: server %s:%d => TopicId [%s] --> Message ["),
               settings.mqtt.sBroker,
               settings.mqtt.iBrokerPort,
               full_topic);
   MQTTDebug(json);
   MQTTDebugln(F("]"));
+#if HAS_REMOTE_TELEMETRY
+  remoteTelemetryMute(false);
+#endif
 
   // espMqttClient::publish memcpys the payload from RAM, so stage the PROGMEM
   // value into a stack buffer first. These F()-literal payloads are short
@@ -2231,7 +2241,6 @@ bool sendMQTTData(const __FlashStringHelper *topic, const __FlashStringHelper *j
   char payloadBuf[MQTT_TOPIC_MAX_LEN];
   strlcpy_P(payloadBuf, payload, sizeof(payloadBuf));
   const size_t payloadLen = strlen(payloadBuf);
-  if (diagRec.active) diagRec.recMqttPublish(topicBuf, payloadBuf);   // TASK-1665 (ADR-213)
 #if HAS_REMOTE_TELEMETRY
   remoteTelemetryEvMqttPub(topicBuf, payloadBuf);   // TASK-1473
 #endif

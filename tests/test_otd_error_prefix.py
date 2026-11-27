@@ -65,8 +65,6 @@ PRE = r"""
 #define pgm_read_byte(p) (*(const uint8_t*)(p))
 #define OTDDebugTf(...) ((void)0)
 static bool otdWriteRefused = false;
-struct DiagRec { bool active = false; void recOtdCommand(const char*, size_t) {} };
-static DiagRec diagRec;
 static char g_lines[512] = "";
 static void addLine(const char* tag, const char* s, size_t n) {
   size_t l = strlen(g_lines);

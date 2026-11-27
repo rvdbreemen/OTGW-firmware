@@ -2,7 +2,7 @@
 ***************************************************************************
 **  Program  : RemoteTelemetryEvents.h
 **  TASK-1473 (branch research/cloud-recording only): the capture points of the remote telemetry recorder's events section
-**  (RemoteTelemetryCodec.h, SEC_EVT). Each sits next to the matching diagRec capture point (ADR-213), or where the
+**  (RemoteTelemetryCodec.h, SEC_EVT). Each sits at the capture point where ADR-213's recorder had one (ADR-268 retired it), or where the
 **  firmware had none: sensors, network, MQTT connection, REST results, telnet keys, webhook, firmware events,
 **  the port 25238 bridge. In a build without the remote telemetry recorder they are empty inline functions, so the call
 **  sites need no #if. The functions return at once when the recorder is not logging, and never block for more

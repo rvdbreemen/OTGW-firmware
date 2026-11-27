@@ -11,6 +11,7 @@ Structural check on RemoteTelemetryDevice.h (the behaviour is proven on the benc
 poc.23: the task stack and the slot table in PSRAM, and no flash write from the task; red on 0c588f91e (poc.22).
 poc.24: 'blocked' never turns the opt-in off; a full queue pauses capture (EV_PAUSE); red on c2623c057.
 poc.27: a pause keeps the queue, 'blocked' and a uid clash keep capturing until the queue is full; red on b832b77df.
+poc.34: a full queue drops its oldest record (never the one on the wire) and capture goes on; red on 18a955cbf.
 Run: python tests/test_remote_telemetry_queue.py
 """
 import re
@@ -36,7 +37,7 @@ class Queue(unittest.TestCase):
         n = const("REMOTE_TELEMETRY_SLOTS")
         self.assertIsNotNone(n, "no REMOTE_TELEMETRY_SLOTS: the send queue is still 2 slots")
         self.assertGreaterEqual(n, 64)
-        self.assertIn("rtel::slotFree(remoteTelemetrySlots, remoteTelemetrySlotCount)", SRC)
+        self.assertIn("rtel::slotForNew(remoteTelemetrySlots, remoteTelemetrySlotCount, remoteTelemetrySendingSeq, evicted)", SRC)
         self.assertIn("rtel::slotOldest(remoteTelemetrySlots, remoteTelemetrySlotCount)", SRC)
 
     def test_capture_goes_on_while_backing_off(self):
@@ -55,7 +56,7 @@ class Queue(unittest.TestCase):
         """poc.23 (Robert 2026-11-19: BLE and remote telemetry may run from PSRAM)."""
         init = body("static bool remoteTelemetryInitCore()")
         self.assertIn("platformTaskCreatePinnedPsramStack(remoteTelemetryTask", init)
-        self.assertIn("platformPsramAllocOnce(sizeof(rtel::Slot) * REMOTE_TELEMETRY_SLOTS)", init)
+        self.assertIn("platformPsramAllocOnce(sizeof(rtel::Slot) * (size_t)want)", init)   # TASK-2937: sized to free PSRAM
         self.assertNotRegex(SRC, r"static rtel::Slot remoteTelemetrySlots\[")
 
     def test_task_writes_no_flash(self):
@@ -78,16 +79,22 @@ class Queue(unittest.TestCase):
         self.assertNotIn("SVC_UID_TAKEN", b)
         self.assertIn("rtel::BACKOFF_PAUSE_MAX_MS", b)   # paused: spread, up to 60 min, resumes once the block is lifted
 
-    def test_full_queue_pauses_capture_with_a_marker(self):
-        """poc.24: when the backend stays unreachable the capture pauses (EV_PAUSE) instead of losing records."""
+    def test_full_queue_drops_the_oldest_and_capture_goes_on(self):
+        """poc.34 (Robert 2026-11-20): "in pauze mode mag de ring vollopen, als hij vol is gooit hij het oudste record
+        weg"; "als het unblocked gaat de ringbuffer leeglopen". Capture never stops for a full queue."""
         b = body("static void remoteTelemetryUpdateActive()")
-        self.assertIn("freeSlots >= 2", b)
-        self.assertIn("send queue full", b)
-        self.assertIn("EV_PAUSE", b)
-        # poc.27 (Robert): a pause keeps the queue; it is delivered once the backend takes data again
-        pause = b[b.index("} else if (!want && remoteTelemetryActive) {"):]
-        self.assertNotIn(".busy = false", pause, "the pause throws the send queue away")
-        self.assertNotIn("lostRecords +=", pause)
+        self.assertNotIn("freeSlots >= 2", b)
+        self.assertNotIn("send queue full", b)
+        close = body("static void remoteTelemetryCloseLocked(int64_t reopenMs)")
+        self.assertIn("if (evicted) {", close)
+        self.assertIn("remoteTelemetry.lostRecords++;", close)
+        task = body("static void remoteTelemetryTask(void *) {")
+        self.assertIn("remoteTelemetrySendingSeq = q ? q->seq : 0;", task)   # the record on the wire is never given up
+        self.assertIn("remoteTelemetrySendingSeq = 0;", task)                # and only while it is on the wire
+        # the upload state is signalled: paused (2) on a backoff, a block or a lost network, resumed (0) on a login
+        self.assertIn('remoteTelemetryEvUploadPause(false, "upload resumed");', body("static void remoteTelemetryResume()"))
+        self.assertIn("remoteTelemetryEvUploadPause(true, (const char *)why);", body("static void remoteTelemetryBackoff("))
+        self.assertIn('remoteTelemetryEvUploadPause(true, "blocked by the collection point");', body("static void remoteTelemetryBlocked()"))
 
     def test_at_most_30_uploads_a_minute(self):
         """poc.27 (Robert): never more than 30 uploads a minute; a queue filled during a pause drips out."""

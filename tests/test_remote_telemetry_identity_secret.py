@@ -46,23 +46,45 @@ struct Preferences {
     return len;
   }
   size_t putString(const char *key, const char *value) { g_nvs[key] = value; g_puts++; return strlen(value); }
+  // nvs_get_blob semantics: the stored length, 0 on a missing key or a wrong size.
+  size_t getBytes(const char *key, void *buf, size_t maxLen) {
+    auto it = g_nvs.find(key);
+    if (it == g_nvs.end() || it->second.size() != maxLen) return 0;
+    memcpy(buf, it->second.data(), maxLen);
+    return maxLen;
+  }
+  size_t putBytes(const char *key, const void *buf, size_t len) { g_nvs[key] = std::string((const char *)buf, len); g_puts++; return len; }
 };
+// Not SHA-256: a stand-in with the same shape. This test is about the stored secret; the ID maths has its own test.
+static void mbedtls_sha256(const uint8_t *in, size_t n, uint8_t *out, int) {
+  uint32_t h = 2166136261u;
+  for (size_t i = 0; i < n; i++) h = (h ^ in[i]) * 16777619u;
+  for (int i = 0; i < 32; i++) { h = h * 1664525u + 1013904223u; out[i] = (uint8_t)(h >> 24); }
+}
+static void remoteTelemetryScrubWordsInit() {}
 static void platformGetMacAddress(uint8_t *mac) { const uint8_t m[6] = {0xac, 0x27, 0x6e, 0xce, 0x45, 0xd8}; memcpy(mac, m, 6); }
 static uint32_t platformHardwareRandom() { g_rand = g_rand * 1664525u + 1013904223u; return g_rand; }
-static char remoteTelemetryUid[18] = "";
+static char remoteTelemetryUid[18] = "";   // holds the 10-character telemetry ID
 static char remoteTelemetrySecret[33] = "";
 """
 
 MAIN = r"""
 int main() {
   remoteTelemetryIdentity();                                   // first boot: no secret yet, one is made and stored
-  std::string first = remoteTelemetrySecret;
+  std::string first = remoteTelemetrySecret, firstUid = remoteTelemetryUid;
   memset(remoteTelemetrySecret, 0, sizeof(remoteTelemetrySecret));    // reboot: RAM is gone, NVS stays
   remoteTelemetryIdentity();
-  printf("len %zu same %d puts %d uid %s\n", first.size(), first == remoteTelemetrySecret ? 1 : 0, g_puts, remoteTelemetryUid);
+  printf("len %zu same %d puts %d uid %s uidsame %d\n", first.size(), first == remoteTelemetrySecret ? 1 : 0, g_puts, remoteTelemetryUid, firstUid == remoteTelemetryUid ? 1 : 0);
   return 0;
 }
 """
+
+
+def policy_source():
+    """The REAL rtel::telemetryIdFromDigest() (RemoteTelemetryPolicy.h), in its namespace, for the identity under test."""
+    pol = (DEVICE_H.parent / "RemoteTelemetryPolicy.h").read_text(encoding="utf-8").replace("\r\n", "\n")
+    i = pol.index("static const size_t TELEMETRY_ID_LEN")
+    return "namespace rtel {\n" + pol[i:pol.index("\n}\n", i) + 3] + "}\n"
 
 
 def identity_source(text):
@@ -79,7 +101,7 @@ def run(device_text):
         return None
     work = Path(tempfile.mkdtemp(prefix="crid_"))
     try:
-        (work / "main.cpp").write_text(PRELUDE + identity_source(device_text) + MAIN, encoding="utf-8")
+        (work / "main.cpp").write_text(PRELUDE + policy_source() + identity_source(device_text) + MAIN, encoding="utf-8")
         exe = work / "t.exe"
         if bat:
             cmd = f'call "{bat}" >nul && cl /nologo /std:c++20 /EHsc /Fe:"{exe}" /Fo:"{work}\\\\" "{work / "main.cpp"}"'
@@ -101,9 +123,10 @@ class SecretSurvivesReboot(unittest.TestCase):
         if r is None:
             self.skipTest("no host C++ compiler")
         self.assertEqual(r["len"], "32")
-        self.assertEqual(r["uid"], "otgw-ac276ece45d8")
+        self.assertRegex(r["uid"], r"^[a-z2-7]{10}$")     # the telemetry ID, never otgw-<MAC>
+        self.assertEqual(r["uidsame"], "1", r)            # and the same ID on the second boot
         self.assertEqual(r["same"], "1", r)
-        self.assertEqual(r["puts"], "1", r)      # made and stored once, never again
+        self.assertEqual(r["puts"], "2", r)      # salt and secret, each made and stored once, never again
 
 
 if __name__ == "__main__":

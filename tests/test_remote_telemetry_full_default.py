@@ -103,7 +103,7 @@ class NothingTwice(unittest.TestCase):
     def test_sattick_not_also_a_debug_line(self):
         dev = text("RemoteTelemetryDevice.h")
         a = dev.index("void remoteTelemetryPrintf(")
-        b = dev.index("if (recBolPending && remoteTelemetryInFlash", a)
+        b = dev.index("recBolPending && remoteTelemetryInFlash(fmt)", a)   # TASK-2937 added "!hasAddr && " in front
         tick = dev[dev.index('"SATTICK "', a):b]
         self.assertIn("return;", tick, "a recorded SATTICK must not fall through to the debug-token path")
 

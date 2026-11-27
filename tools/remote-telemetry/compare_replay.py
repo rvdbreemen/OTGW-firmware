@@ -65,6 +65,18 @@ def extract(replay_path, src, got, out_path):
         f.write("\n".join(out) + "\n")
 
 
+_EPOCH = {}
+
+
+def _epoch(path, index):
+    """Local epoch seconds of data line `index` of a 4-column download (column 1 is the ISO time)."""
+    if path not in _EPOCH:
+        _EPOCH[path] = [datetime.fromisoformat(l.split("	")[0]).timestamp()
+                        for l in open(path, encoding="utf-8", errors="replace")
+                        if l.strip() and not l.startswith("#") and len(l.split("	")) >= 4]
+    return _EPOCH[path][index]
+
+
 def gaps(seq):
     return [b[0] - a[0] for a, b in zip(seq, seq[1:]) if a[0] is not None and b[0] is not None]
 
@@ -76,6 +88,8 @@ def main(argv):
     ap.add_argument("--report")
     ap.add_argument("--max-gap-ms", type=float, default=3.0, help="largest allowed gap deviation (default 3 ms)")
     ap.add_argument("--extract", help="write the judged pass in the input's format to this file")
+    ap.add_argument("--all-since", help="judge every pass that starts at or after this local time (YYYY-MM-DDTHH:MM, "
+                                         "the run's start): all must match and be within --max-gap-ms (the 1-day test)")
     ap.add_argument("--pass", dest="which", type=int, default=0,
                     help="the pass to judge and extract, 1-based; default 0 = the last one (the newest run)")
     a = ap.parse_args(argv)
@@ -89,6 +103,10 @@ def main(argv):
     # every start of the input's first frame in the download is a candidate pass
     starts = [i for i in range(len(key_got) - n + 1) if key_got[i] == key_src[0] and key_got[i:i + n] == key_src]
     ok = bool(starts)
+    since = None
+    if a.all_since:
+        since = datetime.fromisoformat(a.all_since).timestamp()
+    judged = []
     if ok:
         for k, i in enumerate(starts, 1):
             g_src, g_got = gaps(src), gaps(got[i:i + n])
@@ -99,7 +117,10 @@ def main(argv):
             lines.append(f"- pass {k}: download frames {i}..{i + n - 1}: all {n} frames equal and in order; "
                          f"gap deviation max {worst * 1000:.1f} ms ({'within' if within else 'OVER'} {a.max_gap_ms:g} ms), "
                          f"{late} gaps off by more than 1 s")
-            if k == (a.which or len(starts)):
+            if since is not None:
+                if got[i][0] is not None and _epoch(a.download, i) >= since:
+                    judged.append(within)
+            elif k == (a.which or len(starts)):
                 ok = within
                 lines.append(f"- judged: pass {k}")
                 if a.extract:
@@ -120,6 +141,9 @@ def main(argv):
             exp = key_src[best]
             seen = key_got[at + best] if at + best < len(key_got) else None
             lines.append(f"- first difference at input frame {best}: expected {exp}, got {seen}")
+    if since is not None:
+        ok = bool(judged) and all(judged)
+        lines.append(f"- judged every pass since {a.all_since}: {sum(judged)} of {len(judged)} within {a.max_gap_ms:g} ms")
     text = "\n".join(lines) + "\n"
     print(text)
     if a.report:

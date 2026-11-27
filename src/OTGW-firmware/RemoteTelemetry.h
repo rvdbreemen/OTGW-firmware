@@ -47,8 +47,21 @@ struct RemoteTelemetryHealth {
   uint32_t connects, connectFails, heapSkips, sent, failed, lastStatus;
   uint32_t connHeap, connBlock, connPsram;     // right after the last successful connect
   uint32_t failHeap, failBlock;                // at the last failed connect
+  uint32_t evicted;                            // TASK-2901 poc.34: queued records given up for room, oldest first
+  uint32_t dropped;                            // TASK-2937: records lost because the only free slot was on the wire
+  uint32_t tlsRefused;                         // TASK-3001: large TLS blocks refused from internal RAM (below the floor)
+  char id[16];                                 // TASK-3010: the telemetry ID shown in the web UI
+  uint16_t slotsPlanned, slots;                // TASK-2937: send queue size planned from free PSRAM, and allocated
+  uint8_t optin;                               // TASK-2937: 0 off, 1 on, 2 never asked (NVS telemetry/optin)
+  bool psram;                                  // TASK-2937: the upload needs PSRAM (ADR-218)
+  bool ask;                                    // TASK-3092 (ADR-299): the web UI shows the consent dialog
+  uint32_t lostLock, lostFull, lostCut;        // TASK-3092: items lost since boot by reason (lock wait, buffer full, text cut)
 };
 void remoteTelemetryHealthRead(RemoteTelemetryHealth &h);
+uint8_t remoteTelemetryOptIn();               // TASK-2937: 0 off, 1 on, 2 never asked
+void remoteTelemetryRequestOptIn(bool on, uint8_t source = 2);   // from REST; applied on the loop task. source: 1 prompt, 2 settings (ADR-299)
+bool remoteTelemetryAsk();                    // TASK-3092 (ADR-299): rtel::askNow() on the stored state
+extern uint8_t g_remoteTelemetryPostSource;   // set by postSettings() from the optional "source" key of POST remotetelemetry
 
 // Print that writes through to the telnet debug sink and keeps a copy of the current line.
 class RemoteTelemetryTee : public Print {

@@ -77,11 +77,16 @@ CORE_SLICES = [
     (CORE, r"^OpenthermData_t OTdata, delayedOTdata, tmpOTdata;", None),
     (CORE, r"^float OpenthermData_t::f88\(\) \{", None),
     (CORE, r"^PlatformQueue otFrameQueue = nullptr;", r"^static uint32_t otFrameQueueDrops\b"),
+    # TASK-2901: the ideal time of the frame being decoded (drainOTFrameQueue() sets it); optional, newer than OLD.
+    (CORE, r"^uint32_t otFrameIdealMs = 0;", r"^uint32_t otFrameIdealMs = 0;", True),
     (CORE, r"^bool enqueueOTFrame\(const char \*buf, size_t len, bool suppressOutput, uint8_t source\)", None),
+    # TASK-2901: the replay's enqueue with the line's ideal time, called by dispatchOTGWInputLine(); optional, newer than OLD.
+    (CORE, r"^static bool enqueueOTFrameAt\(const char \*buf, size_t len, uint8_t source, uint32_t idealMs\)\s*$", None, True),
     (CORE, r"^void drainOTFrameQueue\(\)", None),
 ] + [(CORE, a, None) for a in RESERVED_ID_ANCHORS] + [
     (CORE, r"^bool is_value_valid\(OpenthermData_t OT, OTlookup_t OTlookup\)", None),
-    (CORE, r"^static void dispatchOTGWInputLine\(const char\* buf, size_t len\)", None),
+    # TASK-2901 added the idealMs argument; the anchor takes both signatures (an OLD revision has two arguments).
+    (CORE, r"^static void dispatchOTGWInputLine\(const char\* buf, size_t len(, uint32_t idealMs)?\)", None),
     (CORE, r"^bool isvalidotmsg\(const char \*buf, int len\)", None),
     (CORE, r"^static char mqttPublishSourceTag\(byte masterslave\)", None),
     (CORE, r"^static uint8_t boilerLastMasterWasWrite\[32\]", r"^void clearBoilerUnsupportedDirty\(\)"),

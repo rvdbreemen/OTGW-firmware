@@ -123,6 +123,31 @@ again after the next build.
 
 Add `/docker/otgw-recorder/pb_data` to Hyper Backup. PocketBase keeps everything in that folder (SQLite).
 
+## Applying a migration without admin credentials (drop folder, TASK-3010)
+
+For a new `pb_migrations/*.js` the bench tester does not need the superuser login or a docker socket. The maintainer
+sets this up once; after that the tester only copies one approved file into a share and reads a result file.
+
+1. File Station: create a shared folder of its own, e.g. `otgw-migration-drop` (`/volume1/otgw-migration-drop`).
+2. Control Panel > User: a non-admin user `otgw-bench` with SMB access to that share only (no access to the `docker` share).
+3. Copy `apply-migration.sh` to `/volume1/docker/otgw-recorder/` (owner root, mode 700).
+4. Create `/volume1/docker/otgw-recorder/approved-migrations.sha256` (owner root, mode 600) with one line per migration you
+   have read and approve, in `sha256sum` format, for example
+   `bb31d280bb227821a5065500089466f0cf8930ac3f4a8cff7eb75a5fb0471b64  1763100002_device_telemetry_id.js`
+5. Control Panel > Task Scheduler > Create > Scheduled Task > User-defined script, user `root`, every minute:
+   `DROP=/volume1/otgw-migration-drop /bin/sh /volume1/docker/otgw-recorder/apply-migration.sh`
+6. First check once with `DRY=1` in front of the command; `result.txt` in the share then says `DRY RUN`.
+
+What the script does for each `*.js` in the drop folder: refuses it unless the name is a plain migration name AND name +
+SHA-256 are in the approved list; skips it when it is already in `pb_migrations`; otherwise stops `pocketbase`, copies
+`pb_data` to `pb_data-backup-<time>`, copies the file, starts `pocketbase`, waits for `/api/health`, and writes
+`APPLIED` (or `ROLLED BACK`, file removed again, backup kept) to `result.txt`. Rollback by hand: stop `pocketbase`,
+restore the backup folder as `pb_data`, delete the migration file, start.
+
+Tested: the decision logic (`tests/test_pb_migration_watcher.py`, real script, fake compose and health check; mutants
+without the hash check and without the name check fail it). NOT verified: `docker compose` on Container Manager, the real
+health endpoint and DSM Task Scheduler; do the `DRY=1` run first.
+
 ## Pitfalls found on the first Synology run (2026-11-18)
 
 - **Container Manager keeps its own copy of the YAML.** Editing `compose.yaml` on disk after the project exists is

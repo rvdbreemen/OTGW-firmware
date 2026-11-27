@@ -71,12 +71,21 @@ class Harness:
     @classmethod
     def build(cls):
         cxx = shutil.which("g++") or shutil.which("c++") or shutil.which("clang++")
-        if not cxx:
-            return None
         d = tempfile.mkdtemp(prefix="telemetry-")
+        src = os.path.join(ROOT, "tests", "remote_telemetry_harness.cpp")
+        if not cxx:
+            # Windows without MinGW: the shared host build helper (MSVC cl via vcvars, TASK-3020)
+            sys.path.insert(0, os.path.join(ROOT, "test", "host"))
+            try:
+                from test_ot_reserved_range import host_cxx_build
+                ok, out = host_cxx_build([src], os.path.join(d, "harness.exe"), workdir=d)
+            except (ImportError, SystemExit):      # no helper or no compiler at all
+                return None
+            if not ok:
+                raise AssertionError("harness did not compile:\n" + out[-3000:])
+            return os.path.join(d, "harness.exe")
         exe = os.path.join(d, "harness")
-        subprocess.run([cxx, "-std=c++17", "-O1", "-Wall", "-Wextra", "-o", exe,
-                        os.path.join(ROOT, "tests", "remote_telemetry_harness.cpp")], check=True)
+        subprocess.run([cxx, "-std=c++17", "-O1", "-Wall", "-Wextra", "-o", exe, src], check=True)
         return exe
 
     @classmethod

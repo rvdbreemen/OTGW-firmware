@@ -71,6 +71,20 @@ static Stream OTGWstream;
 struct Rec { uint32_t t; std::string line; };
 static std::vector<Rec> g_rec;
 static void enqueueOTFrame(const char* b, size_t n, bool, int) { g_rec.push_back({g_ms, std::string(b, n)}); }
+// TASK-2901: the replay enqueues through the real enqueueOTFrameAt() (in the cut-out body). STUB: the frame queue is a
+// recorder: platformQueueSend() records (dispatch time, line); the FreeRTOS queue and its consumer are not modelled.
+// OTFrameMsg mirrors the field layout of OTGW-Core.h (line size here 512, MAX_BUFFER_READ is not in this program).
+struct OTFrameMsg { char line[512]; uint16_t len; bool suppressOutput; uint8_t source; uint32_t idealMs; };
+typedef void* PlatformQueue;
+static int g_queueTag = 0;
+static PlatformQueue otFrameQueue = &g_queueTag;
+static uint32_t otFrameQueueDrops = 0;
+static bool platformQueueSend(PlatformQueue, const void* item) {
+  const OTFrameMsg* m = static_cast<const OTFrameMsg*>(item);
+  g_rec.push_back({g_ms, std::string(m->line, m->len)});
+  return true;
+}
+static bool enqueueOTFrameAt(const char* buf, size_t len, uint8_t source, uint32_t idealMs);
 @BODY@
 int main(int argc, char** argv) {
   // argv[1]: data file ("-" = none, built-in fixture), argv[2]: number of lines to collect

@@ -61,6 +61,11 @@ PRELUDE = r"""
 typedef uint8_t DeviceAddress[8];
 static void DebugTf(const char*, ...) {}
 static void DebugFlush() {}
+// TASK-2901 debug gate (debugStuff.h). STUB: the X sink prints nothing and the remote telemetry recorder is absent.
+#define DBGREC_SENSORS (1u << 3)
+#define DEBUG_REC(bit) false
+static void DebugTfX(bool, const char*, ...) {}
+#define DEBUG_GATED(member, bit, sink, ...) do { if (state.debug.member || DEBUG_REC(bit)) sink(state.debug.member, __VA_ARGS__); } while (0)
 static long random(long a, long b) { return a; }
 static const float SIM_SENSOR_MIN = 20.0f, SIM_SENSOR_MAX = 60.0f;
 static const uint32_t SIM_SENSOR_UPDATE_INTERVAL_SECONDS = 10;

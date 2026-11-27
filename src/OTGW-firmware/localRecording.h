@@ -1,0 +1,272 @@
+/*
+***************************************************************************
+**  Program  : localRecording.h
+**  Version  : v2.0.0-beta.441
+**
+**  Copyright (c) 2021-2026 Robert van den Breemen
+**
+**  What the local diagnostic recording shares with the REST routes and the
+**  remote telemetry codec (TASK-2984, ADR-268): the start result and its text,
+**  the persisted "DiagRecordingOn" setting, two limits and the redaction of
+**  secrets. The recorder itself is the remote telemetry recorder's local ring
+**  (RemoteTelemetryDevice.h, RecRing.h); ADR-268 retired the ADR-213 recorder.
+**  Pure C++ with no Arduino or platform include, so host tests compile it.
+**
+**  TERMS OF USE: GNU GPLv3. See OTGW-firmware.h for the full notice.
+***************************************************************************
+*/
+
+#pragma once
+
+#include <stdint.h>
+#include <stddef.h>
+#include <string.h>
+
+#define DIAG_REC_MIN_FREE_AFTER   5120u                   // ADR-030 rung: refuse a ring that would leave less heap
+#define DIAG_FILL_TRY_AGAIN       ((size_t)0xFFFFFFFFu)   // == RESPONSE_TRY_AGAIN of the async web server
+
+// ---- why a start was refused (reported by /api/v2/diag/recording/status) -----
+enum DiagStartResult : uint8_t {
+  DIAG_START_OK          = 0,
+  DIAG_START_ALREADY     = 1,    // a recording runs: not an error
+  DIAG_REFUSED_HEAP      = 2,    // free heap after the allocation would be below 5120 B
+  DIAG_REFUSED_ALLOC     = 3     // the allocation failed
+};
+
+inline const char* diagStartReasonText(DiagStartResult r) {
+  switch (r) {
+    case DIAG_START_OK:      return "";
+    case DIAG_START_ALREADY: return "already running";
+    case DIAG_REFUSED_HEAP:  return "free heap would drop below 5120 B";
+    case DIAG_REFUSED_ALLOC: return "allocation failed";
+  }
+  return "";
+}
+
+// settings.diag (ADR-051): persisted as "DiagRecordingOn" in settings.ini.
+struct DiagSettingsSection {
+  bool bRecordingOn = false;      // a recording runs, or ran when the unit rebooted; resume at boot
+};
+
+// ---- redaction (ADR-213 decision 6, kept by ADR-268: the download is open, so this is mandatory) --
+static inline char diagLower(char c) { return (c >= 'A' && c <= 'Z') ? (char)(c + 32) : c; }
+
+static inline bool diagContainsNoCase(const char* hay, size_t hayLen, const char* needle) {
+  size_t nl = strlen(needle);
+  if (nl == 0 || hayLen < nl) return false;
+  for (size_t i = 0; i + nl <= hayLen; i++) {
+    size_t j = 0;
+    while (j < nl && diagLower(hay[i + j]) == needle[j]) j++;
+    if (j == nl) return true;
+  }
+  return false;
+}
+
+// A setting or key name whose value must never enter the ring: passwords, keys, tokens, MQTT
+// credentials, webhook URLs (they carry tokens) and BLE MAC addresses.
+static inline bool diagNameIsSecret(const char* name, size_t len) {
+  static const char* const kWords[] = { "pass", "key", "token", "secret", "user", "mac", "url", "psk", "auth" };
+  for (size_t i = 0; i < sizeof(kWords) / sizeof(kWords[0]); i++)
+    if (diagContainsNoCase(name, len, kWords[i])) return true;
+  return false;
+}
+
+// Location settings end in "lat" or "lon" (SATweatherlat, SATweatherlon).
+static inline bool diagNameIsLocation(const char* name, size_t len) {
+  if (len < 3) return false;
+  const char* e = name + len - 3;
+  return (diagLower(e[0]) == 'l' && diagLower(e[1]) == 'a' && diagLower(e[2]) == 't') ||
+         (diagLower(e[0]) == 'l' && diagLower(e[1]) == 'o' && diagLower(e[2]) == 'n');
+}
+
+// Round a decimal string to 0.1 (half away from zero) without floating point. Writes "-12.3".
+// Returns false when the text is not a plain decimal number.
+static inline bool diagRoundTenth(const char* s, char* out, size_t cap) {
+  size_t i = 0;
+  bool neg = false;
+  if (s[i] == '-') { neg = true; i++; } else if (s[i] == '+') { i++; }
+  if (s[i] < '0' || s[i] > '9') return false;
+  uint32_t ip = 0;
+  while (s[i] >= '0' && s[i] <= '9') { if (ip < 100000u) ip = ip * 10u + (uint32_t)(s[i] - '0'); i++; }
+  uint32_t d1 = 0, d2 = 0;
+  if (s[i] == '.') {
+    i++;
+    if (s[i] >= '0' && s[i] <= '9') { d1 = (uint32_t)(s[i] - '0'); i++; }
+    if (s[i] >= '0' && s[i] <= '9') { d2 = (uint32_t)(s[i] - '0'); i++; }
+    while (s[i] >= '0' && s[i] <= '9') i++;
+  }
+  if (s[i] != '\0') return false;
+  uint32_t tenths = ip * 10u + d1 + (d2 >= 5u ? 1u : 0u);
+  char tmp[16];
+  int n = 0;
+  uint32_t whole = tenths / 10u, frac = tenths % 10u;
+  char w[12]; int wn = 0;
+  do { w[wn++] = (char)('0' + whole % 10u); whole /= 10u; } while (whole && wn < 11);
+  if (neg && tenths != 0) tmp[n++] = '-';
+  while (wn) tmp[n++] = w[--wn];
+  tmp[n++] = '.'; tmp[n++] = (char)('0' + frac); tmp[n] = '\0';
+  if ((size_t)n + 1 > cap) return false;
+  memcpy(out, tmp, (size_t)n + 1);
+  return true;
+}
+
+static inline void diagRedactBody(char* buf, size_t len);
+
+// TASK-2937 (AC: no IP addresses in the stream, Robert 2026-11-21): find dotted IPv4 addresses (a.b.c.d, 1-3 digits
+// each) and MAC/BSSID addresses (six hex pairs with ':' or '-'); with mask, each one is overwritten with '*' in
+// place (the text never changes length). Returns how many were found. A version like 2.0.0 or a time like 08:55:38
+// does not match (too few groups).
+static inline bool diagIsDigit(char c) { return c >= '0' && c <= '9'; }
+static inline bool diagIsHex(char c) { return diagIsDigit(c) || (c >= 'a' && c <= 'f') || (c >= 'A' && c <= 'F'); }
+static inline size_t diagScrubAddrs(char* buf, size_t len, bool mask) {
+  size_t found = 0;
+  size_t i = 0;
+  while (i < len) {
+    const bool startOk = i == 0 || !(diagIsHex(buf[i - 1]) || buf[i - 1] == '.' || buf[i - 1] == ':' || buf[i - 1] == '-');
+    size_t end = 0;
+    if (startOk && diagIsDigit(buf[i])) {                 // IPv4: 4 groups of 1-3 digits
+      size_t j = i, g = 0;
+      while (g < 4) {
+        size_t d = 0;
+        while (j < len && diagIsDigit(buf[j]) && d < 3) { j++; d++; }
+        if (d == 0) break;
+        g++;
+        if (g < 4) { if (j < len && buf[j] == '.') j++; else break; }
+      }
+      if (g == 4 && !(j < len && (diagIsDigit(buf[j]) || (buf[j] == '.' && j + 1 < len && diagIsDigit(buf[j + 1]))))) end = j;
+    }
+    if (!end && startOk && diagIsHex(buf[i])) {           // MAC: 6 hex pairs, ':' or '-'
+      size_t j = i, g = 0;
+      while (g < 6 && j + 1 < len && diagIsHex(buf[j]) && diagIsHex(buf[j + 1])) {
+        j += 2; g++;
+        if (g < 6) { if (j < len && (buf[j] == ':' || buf[j] == '-')) j++; else break; }
+      }
+      if (g == 6 && !(j < len && diagIsHex(buf[j]))) end = j;
+    }
+    if (end) {
+      found++;
+      if (mask) memset(buf + i, '*', end - i);
+      i = end;
+    } else {
+      i++;
+    }
+  }
+  return found;
+}
+
+// TASK-2937 (AC: no WiFi SSID in the stream): overwrite every exact occurrence of a known value (the SSID the unit
+// is joined to, the fallback AP's default password) with '*' of the same length. A value shorter than 3 characters
+// is left alone: masking it would wipe ordinary words. Returns how many were found.
+static inline size_t diagScrubWord(char* buf, size_t len, const char* word, bool mask) {
+  const size_t wl = word ? strlen(word) : 0;
+  if (wl < 3 || len < wl) return 0;
+  size_t found = 0;
+  for (size_t i = 0; i + wl <= len;) {
+    if (memcmp(buf + i, word, wl) == 0) {
+      found++;
+      if (mask) memset(buf + i, '*', wl);
+      i += wl;
+    } else {
+      i++;
+    }
+  }
+  return found;
+}
+
+// TASK-3010 (Robert 2026-11-21: no e-mail address in the stream): an e-mail address (local@domain.tld) is
+// overwritten with '*' of the same length. Returns how many were found.
+static inline bool diagIsMailChar(char c) {
+  return diagIsHex(c) || (c >= 'g' && c <= 'z') || (c >= 'G' && c <= 'Z') || c == '.' || c == '_' || c == '-' || c == '+';
+}
+static inline size_t diagScrubEmail(char* buf, size_t len, bool mask) {
+  size_t found = 0;
+  for (size_t at = 0; at < len; at++) {
+    if (buf[at] != '@') continue;
+    size_t s = at;
+    while (s > 0 && diagIsMailChar(buf[s - 1])) s--;
+    size_t e = at + 1, dot = 0;
+    while (e < len && diagIsMailChar(buf[e])) { if (buf[e] == '.') dot = e; e++; }
+    if (s == at || !dot || dot + 1 >= e || dot == at + 1) continue;   // needs local part, domain and a dotted tld
+    found++;
+    if (mask) memset(buf + s, '*', e - s);
+    at = e;
+  }
+  return found;
+}
+
+// TASK-3010: a plain number ("21", "-0.5", "1e3" excluded) or a boolean. Only these setting values are sent as they
+// are; any other text becomes "set" or "empty" (Robert 2026-11-21: "Ik wil echt strak aan geen persoonlijke data").
+static inline bool diagIsPlainValue(const char* v) {
+  if (!v || !v[0]) return false;
+  static const char kTrue[] = "true", kFalse[] = "false";   // .rodata; no _P helpers in this host-compiled header
+  if (!strcmp(v, kTrue) || !strcmp(v, kFalse)) return true;
+  size_t i = (v[0] == '-' || v[0] == '+') ? 1 : 0;
+  bool digit = false, dot = false;
+  for (; v[i]; i++) {
+    if (diagIsDigit(v[i])) digit = true;
+    else if (v[i] == '.' && !dot) dot = true;
+    else return false;
+  }
+  return digit;
+}
+
+// The value a Setting record may carry. Secrets become "set" or "empty"; location becomes 0.1 degree; TASK-3010:
+// any other value is sent only when it is a plain number or a boolean, else "set" or "empty".
+static inline void diagRedactSetting(const char* field, const char* value, char* out, size_t cap) {
+  if (cap == 0) return;
+  const size_t fl = strlen(field);
+  if (diagNameIsSecret(field, fl)) {
+    const char* r = (value && value[0]) ? "set" : "empty";
+    size_t n = strlen(r); if (n + 1 > cap) n = cap - 1;
+    memcpy(out, r, n); out[n] = '\0';
+    return;
+  }
+  if (diagNameIsLocation(field, fl) && value) {
+    if (diagRoundTenth(value, out, cap)) return;
+    const char* r = "set";                      // not a plain number: do not copy it
+    size_t n = strlen(r); if (n + 1 > cap) n = cap - 1;
+    memcpy(out, r, n); out[n] = '\0';
+    return;
+  }
+  if (!diagIsPlainValue(value)) {                 // TASK-3010: free text (names, hosts, topics, addresses) stays home
+    const char* r = (value && value[0]) ? "set" : "empty";
+    size_t n = strlen(r); if (n + 1 > cap) n = cap - 1;
+    memcpy(out, r, n); out[n] = '\0';
+    return;
+  }
+  size_t n = strlen(value);
+  if (n + 1 > cap) n = cap - 1;
+  memcpy(out, value, n);
+  out[n] = '\0';
+}
+
+// Blank the value that follows a secret-looking key in a JSON or form body, in place.
+// Handles  "key":"value"  "key": value  key=value&...  Best effort on the shapes the REST and MQTT
+// command paths accept; it never lengthens the text.
+static inline void diagRedactBody(char* buf, size_t len) {
+  size_t i = 0;
+  while (i < len) {
+    // a key token: letters, digits, '_' or '-'
+    size_t ks = i;
+    while (i < len && ((buf[i] >= 'a' && buf[i] <= 'z') || (buf[i] >= 'A' && buf[i] <= 'Z') ||
+                       (buf[i] >= '0' && buf[i] <= '9') || buf[i] == '_' || buf[i] == '-')) i++;
+    size_t ke = i;
+    if (ke == ks) { i++; continue; }
+    if (!diagNameIsSecret(buf + ks, ke - ks)) continue;
+    size_t j = ke;
+    if (j < len && buf[j] == '"') j++;                       // closing quote of a JSON key
+    while (j < len && buf[j] == ' ') j++;
+    if (j >= len || (buf[j] != ':' && buf[j] != '=')) continue;
+    j++;
+    while (j < len && buf[j] == ' ') j++;
+    if (j < len && buf[j] == '"') {                          // quoted value
+      j++;
+      while (j < len && buf[j] != '"') { buf[j] = '*'; j++; }
+    } else {                                                 // bare value
+      while (j < len && buf[j] != ',' && buf[j] != '}' && buf[j] != '&' && buf[j] != ' ') { buf[j] = '*'; j++; }
+    }
+    i = j;
+  }
+  diagScrubAddrs(buf, len, true);   // TASK-2937: no IPv4 or MAC address leaves through a body or a setting value
+  diagScrubEmail(buf, len, true);   // TASK-3010: no e-mail address either
+}

@@ -1,0 +1,121 @@
+#!/usr/bin/env python3
+"""TASK-2937 AC #9 (Robert 2026-11-21): the remote telemetry stream carries no IP addresses and no MAC/BSSID.
+
+The masking itself (diagScrubAddrs in localRecording.h) is tested on the real header by
+test/host/test_local_recording_redaction.py (cases A1-A6, with mutants). This test checks that the recorder applies it
+on every text path into the stream (RemoteTelemetryDevice.h):
+  a  a raw debug line is masked before it is stored (remoteTelemetryTeeFlushLocked)
+  b  a printf whose output holds an address skips the token path (which stores the arguments as they are) and goes
+     the masked raw path
+  c  MQTT publishes are masked (MQTT in and REST bodies go through diagRedactBody, which masks too)
+  d  setting values go through diagRedactSetting -> diagRedactBody -> diagScrubAddrs
+Bench 2026-11-21 (beta.408): the decoded download held ETHipaddress/ETHgateway/ETHsubnet/ETHdns, the MQTT broker IP,
+the gateway IP and the AP's BSSID; before this change a, b, c and d fail.
+Run: python tests/test_remote_telemetry_no_addresses.py
+"""
+import re
+import unittest
+from pathlib import Path
+
+FW = Path(__file__).resolve().parent.parent / "src" / "OTGW-firmware"
+
+
+def body(src, start):
+    i = src.index(start)
+    return src[i:src.index("\n}\n", i)]
+
+
+class NoAddresses(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.dev = (FW / "RemoteTelemetryDevice.h").read_text(encoding="utf-8")
+        cls.h = (FW / "localRecording.h").read_text(encoding="utf-8")
+
+    def test_a_raw_debug_line_masked(self):
+        f = body(self.dev, "static void remoteTelemetryTeeFlushLocked() {")
+        i = f.index("remoteTelemetryScrub(recTee, recTeeLen, true);")
+        self.assertLess(i, f.index("dbgLineRaw("), "masked before it is stored")
+        self.assertLess(i, f.index("dbgRaw("))
+
+    def test_b_printf_with_address_takes_the_raw_path(self):
+        f = body(self.dev, "void remoteTelemetryPrintf(const char *fmt, va_list ap, const char *printed, size_t printedLen, bool truncated) {")
+        self.assertIn("const bool hasAddr = remoteTelemetryScrub((char *)printed, printedLen, false) > 0;", f)
+        self.assertRegex(f, r"if \(!hasAddr && recBolPending && remoteTelemetryInFlash\(fmt\)")
+        self.assertIn("remoteTelemetryTeeFlushLocked();", f)
+
+    def test_c_mqtt_publish_masked(self):
+        f = body(self.dev, "void remoteTelemetryEvMqttPub(const char *topic, const char *value) {")
+        self.assertIn("remoteTelemetryScrubText(tmp, k)", f)
+        self.assertIn("e.text(tmp, k);", f)
+        self.assertNotIn("e.textz(value);", f)
+        for start in ("void remoteTelemetryEvMqttIn(", "void remoteTelemetryEvRestIn("):
+            self.assertIn("diagRedactBody(tmp, k);", body(self.dev, start), start)
+
+    def test_e_ssid_and_ap_password_masked_on_every_path(self):
+        # Bench c70c678 (09, 2026-11-21): the status banner put the SSID into the stream in plain text.
+        s = body(self.dev, "static size_t remoteTelemetryScrub(char *buf, size_t len, bool mask) {")
+        for need in ("diagScrubAddrs(buf, len, mask)", "diagScrubWord(buf, len, remoteTelemetrySsid, mask)",
+                     "diagScrubWord(buf, len, REMOTE_TELEMETRY_AP_PASS, mask)"):
+            self.assertIn(need, s)
+        self.assertIn("remoteTelemetryScrub(recTee, recTeeLen, true);", self.dev)
+        self.assertIn("const bool hasAddr = remoteTelemetryScrub((char *)printed, printedLen, false) > 0;", self.dev)
+        self.assertIn("remoteTelemetryScrubText(tmp, k)", body(self.dev, "void remoteTelemetryEvMqttPub("))
+        loop = body(self.dev, "void remoteTelemetryLoop() {")
+        self.assertIn("esp_wifi_sta_get_ap_info(&ap) == ESP_OK", loop)
+        self.assertNotIn("WiFi.SSID()", loop, "no String allocation every 10 s")
+        self.assertIn("strlcpy(remoteTelemetrySsid, s, sizeof(remoteTelemetrySsid));", loop)
+        net = (FW / "networkStuff.ino").read_text(encoding="utf-8")
+        ap = re.search(r'WiFi\.softAP\(apSSID, "([^"]+)"\)', net).group(1)
+        self.assertIn('REMOTE_TELEMETRY_AP_PASS[] = "%s";' % ap, self.dev, "the masked AP password matches softAP()")
+
+    def test_f_queue_sized_to_free_psram_and_reported(self):
+        # Bench c70c678: 2 MB PSRAM, the 1.5 MB ring first, the 526 KB queue did not fit -> one slot, silently.
+        init = body(self.dev, "static bool remoteTelemetryInitCore() {")
+        self.assertIn("heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM)", init)
+        self.assertIn("remoteTelemetrySlotsPlanned = want;", init)
+        self.assertIn("platformPsramAllocOnce((size_t)(want - 1) * rtel::REC_MAX_BYTES)", init)
+        self.assertIn("telemetry: WARNING send queue %d of %d slots", init)
+        self.assertNotIn("(REMOTE_TELEMETRY_SLOTS - 1) * rtel::REC_MAX_BYTES", init)
+        # Bench f1f9bf5: a 64 KB spare left too little for one TLS connection (~65 KB PSRAM) and internal RAM fell to
+        # 2664 B free. The spare must hold the connection plus the other PSRAM users.
+        m = re.search(r"REMOTE_TELEMETRY_PSRAM_SPARE = (\d+)u \* 1024u;", self.dev)
+        self.assertIsNotNone(m)
+        self.assertGreaterEqual(int(m.group(1)), 160, "spare in KB")
+        rest = (FW / "restAPI.ino").read_text(encoding="utf-8")
+        for f in ('F("queue_slots_planned")', 'F("queue_slots")', 'F("dropped")'):
+            self.assertIn(f, rest)
+
+    def test_g_record_kept_until_uploaded_while_upload_on(self):
+        # Code read 2026-11-21: with local recording on, a record was released before it was uploaded.
+        t = body(self.dev, "static void remoteTelemetryTask(void *) {")
+        self.assertIn("} else if (remoteTelemetrySvc == SVC_OFF) {", t)
+        self.assertNotIn("remoteTelemetryLocalOn || remoteTelemetrySvc == SVC_OFF", t)
+
+    def test_h_no_mac_hostname_or_email_on_any_path(self):
+        # TASK-3010 (Robert 2026-11-21): no MAC, no name, no e-mail in PocketBase
+        s = body(self.dev, "static size_t remoteTelemetryScrub(char *buf, size_t len, bool mask) {")
+        for need in ("diagScrubEmail(buf, len, mask)", "diagScrubWord(buf, len, remoteTelemetryMacLo, mask)",
+                     "diagScrubWord(buf, len, remoteTelemetryMacUp, mask)", "diagScrubWord(buf, len, remoteTelemetryHost, mask)"):
+            self.assertIn(need, s)
+        for start in ("void remoteTelemetryEvMqttPub(", "void remoteTelemetryEvMqttIn("):
+            f = body(self.dev, start)
+            self.assertIn("remoteTelemetryScrubText(top, strlen(top))", f, start)
+            self.assertIn("e.textz(top);", f, start)
+            self.assertNotIn("e.textz(topic);", f, start)
+        self.assertIn("remoteTelemetryScrubText(tmp, k)", body(self.dev, "void remoteTelemetryEvRestIn("))
+        self.assertIn('PSTR("{\\"label\\":\\"\\",', self.dev, "the device label carries no hostname")
+        self.assertNotIn("settings.sHostname, _VERSION", self.dev)
+        loop = body(self.dev, "void remoteTelemetryLoop() {")
+        self.assertIn("strlcpy(remoteTelemetryHost, settings.sHostname, sizeof(remoteTelemetryHost));", loop)
+        self.assertIn("diagScrubEmail(buf, len, true);", body(self.h, "static inline void diagRedactBody(char* buf, size_t len) {"))
+
+    def test_d_settings_and_bodies_masked(self):
+        b = body(self.h, "static inline void diagRedactBody(char* buf, size_t len) {")
+        self.assertIn("diagScrubAddrs(buf, len, true);", b)
+        s = body(self.h, "static inline void diagRedactSetting(const char* field, const char* value, char* out, size_t cap) {")
+        self.assertIn("if (!diagIsPlainValue(value)) {", s)   # TASK-3010: free text never leaves
+        self.assertIn("diagRedactSetting(field, value ? value : \"\", red, sizeof(red));", self.dev)
+
+
+if __name__ == "__main__":
+    unittest.main()

@@ -65,6 +65,20 @@ void _debugPrintfX_P(bool telnet, PGM_P fmt, ...) {
 
 void _debugBOL(const char *fn, int line) { _debugBOLX(fn, line, true); }
 
+// TASK-2937: DebugTln in one call for F() and char* lines.
+void _debugTln(const char *fn, int line, const __FlashStringHelper *s) { _debugBOL(fn, line); Debugln(s); }
+void _debugTln(const char *fn, int line, const char *s) { _debugBOL(fn, line); Debugln(s); }
+void _debugTln(const char *fn, int line) { _debugBOL(fn, line); Debugln(); }
+
+// TASK-2937: DebugTf/DebugTfX in one call (prefix, then the printf), so each call site costs one call, not two.
+void _debugTfX(bool telnet, const char *fn, int line, PGM_P fmt, ...) {
+    _debugBOLX(fn, line, telnet);
+    va_list args;
+    va_start(args, fmt);
+    _debugVPrintf(telnet, fmt, args);
+    va_end(args);
+}
+
 void _debugBOLX(const char *fn, int line, bool telnet)
 {
    static char _bol[160];  // Increased size + static for stack reduction

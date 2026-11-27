@@ -3,25 +3,23 @@
 **  Program  : RemoteTelemetryDevice.h
 **  (Implementation in a header: the Arduino builder generates prototypes for every .ino function before the
 **  includes, which breaks on the RemoteTelemetryTls and rtel types. RemoteTelemetry.ino only includes this file.)
-**  TASK-2901 proof of concept (branch research/cloud-recording only, never published): the remote telemetry recorder.
+**  The remote telemetry recorder (TASK-2901, product feature TASK-2937, ADR-218, ADR-263).
 **
 **  Records the OT frames, the SATTICK lines and the debug output into one mix record (RemoteTelemetryCodec.h, 4 KB),
 **  closes it every 60 s or when a section is full, and sends it from its own task as an HTTPS POST to the
 **  PocketBase collection point (tools/remote-telemetry/pocketbase). Certificate verification against four
-**  pinned roots. Off unless /telemetry.cfg on LittleFS says enabled=1 (the opt-in):
-**
-**      enabled=1
-**      host=rec.example.nl
-**      port=443
+**  pinned roots (RemoteTelemetryRoots.h, DER). Off unless the user opted in (TASK-2937): NVS namespace "telemetry",
+**  key "optin" = 1, set from the onboarding question or Settings > General. /telemetry.cfg on LittleFS only
+**  overrides the collection point for the bench (host=..., port=...).
+**  The same recorder's local ring serves /api/v2/diag/recording (ADR-268), with or without the opt-in.
 **
 **  TASK-2903: the gateway enrolls itself with its unique id (otgw-<MAC hex>) and a random secret that it keeps
-**  in NVS (survives a filesystem flash), then logs in with those. Capture runs only while the service answers:
-**  it starts paused, resumes after a successful login, and pauses again when the service is unreachable, with
-**  the backoff of RemoteTelemetryPolicy.h before each new attempt. TASK-2904: when the maintainer blocks the gateway,
-**  every request gets 403 "otgw-blocked"; the gateway then writes enabled=0 to /telemetry.cfg at once and makes
-**  no further connection: the opt-in is off until the user turns it on again.
+**  in NVS (survives a filesystem flash), then logs in with those. While the upload is paused (service unreachable,
+**  or the maintainer blocked the gateway: 403 "otgw-blocked", TASK-2904) capture goes on into the send queue, a full
+**  queue gives up its oldest record, and the next attempt waits the backoff of RemoteTelemetryPolicy.h (up to
+**  15 min unreachable, 60 min blocked).
 **
-**  Built only in the esp32-combo-tlsdyn env (HAS_REMOTE_TELEMETRY): the stock Arduino libraries (esp-tls on mbedTLS, as
+**  Built in the esp32-combo env (HAS_REMOTE_TELEMETRY): the stock Arduino libraries (esp-tls on mbedTLS, as
 **  ESPHome uses it), with remoteTelemetryInstallTlsAllocator() putting mbedTLS blocks above 4 KB in PSRAM.
 **  The remote telemetry upload runs only on a board with PSRAM (Robert, 2026-11-18: no PSRAM, no TLS).
 **  A capture point waits at most 10 ms for the recorder; an item or record that is still lost is counted and
@@ -36,6 +34,7 @@
 #include "esp_tls.h"
 #include "esp_heap_caps.h"
 #include "mbedtls/platform.h"
+#include "mbedtls/sha256.h"   // TASK-3010: the telemetry ID
 #include "esp_app_desc.h"
 #include <sys/time.h>
 #include <new>                        // placement new for RemoteTelemetryBufs (TASK-2901 poc.19)
@@ -50,6 +49,41 @@
 //   ISRG Root X1 96:BC:EC:06:26:49:76:F3:74:60:77:9A:CF:28:C5:A7:CF:E8:A3:C0:AA:E1:1A:8F:FC:EE:05:C0:BD:DF:08:C6
 //   ISRG Root X2 69:72:9B:8E:15:A8:6E:FC:17:7A:57:AF:B7:17:1D:FC:64:AD:D2:8C:2F:CA:8C:F1:50:7E:34:45:3C:CB:14:70
 #include "RemoteTelemetryRoots.h"
+#include "mbedtls/ssl.h"
+#include "mbedtls/x509_crt.h"
+
+// TASK-2980: the roots are DER, and esp-tls's cacert_buf takes one DER certificate only, so esp-tls hands us its
+// mbedTLS config through crt_bundle_attach instead. The four roots are parsed once into one chain (through the TLS
+// allocator above, so in PSRAM) and kept for every later connection; a root that does not parse is skipped, no root
+// at all fails the connection. The server certificate must verify against this chain (VERIFY_REQUIRED).
+// The chain head itself is allocated at the first connect through the same allocator, not as a static: a 408 B
+// static took internal RAM on every board, also with remote telemetry off (bench .63 2026-11-21).
+static mbedtls_x509_crt *remoteTelemetryCaChain = nullptr;
+// The verify flags of the last handshake, collected here because esp-tls reports none on the crt_bundle_attach path
+// (bench .63 2026-11-21: "cert flags 0x0" next to MBEDTLS_ERR_X509_CERT_VERIFY_FAILED). The callback only reads the
+// flags; mbedTLS still fails the handshake on any flag (VERIFY_REQUIRED).
+static uint32_t remoteTelemetryVerifyFlags = 0;
+static int remoteTelemetryVerifyCb(void *, mbedtls_x509_crt *, int, uint32_t *flags) {
+  if (flags) remoteTelemetryVerifyFlags |= *flags;
+  return 0;
+}
+static esp_err_t remoteTelemetryAttachRoots(void *conf) {
+  if (!remoteTelemetryCaChain) {
+    mbedtls_x509_crt *chain = (mbedtls_x509_crt *)mbedtls_calloc(1, sizeof(mbedtls_x509_crt));
+    if (!chain) return ESP_FAIL;
+    mbedtls_x509_crt_init(chain);
+    int ok = 0;
+    for (size_t i = 0; i < REMOTE_TELEMETRY_ROOT_COUNT; i++)
+      if (mbedtls_x509_crt_parse_der(chain, REMOTE_TELEMETRY_ROOTS_DER[i].der, REMOTE_TELEMETRY_ROOTS_DER[i].len) == 0) ok++;
+    if (!ok) { mbedtls_x509_crt_free(chain); mbedtls_free(chain); return ESP_FAIL; }
+    remoteTelemetryCaChain = chain;
+  }
+  mbedtls_ssl_config *c = (mbedtls_ssl_config *)conf;
+  mbedtls_ssl_conf_authmode(c, MBEDTLS_SSL_VERIFY_REQUIRED);
+  mbedtls_ssl_conf_ca_chain(c, remoteTelemetryCaChain, nullptr);
+  mbedtls_ssl_conf_verify(c, remoteTelemetryVerifyCb, nullptr);
+  return ESP_OK;
+}
 
 // TASK-2901: mbedTLS allocates through this pair from the first line of setup(), for every user (esp-tls here,
 // also the WiFi supplicant's crypto). On a board with PSRAM every block comes from PSRAM first (what ESP-IDF calls
@@ -60,12 +94,18 @@
 // context, ECDH/ECDSA bignums); with the 10 KB task stack that starved .63 with BLE on (09, 2026-11-19 20:18-20:29).
 // Replaces poc.10's dynamic mbedTLS buffers, whose RX-buffer free panicked on .63 (core dump 2026-11-19).
 static const size_t REMOTE_TELEMETRY_TLS_PSRAM_MIN = 0;
+static volatile uint32_t remoteTelemetryTlsRefused = 0;   // TASK-3001: large internal fallbacks refused (health)
 static void *remoteTelemetryTlsCalloc(size_t n, size_t size) {
   size_t total;
   if (__builtin_mul_overflow(n, size, &total)) return nullptr;
   if (total > REMOTE_TELEMETRY_TLS_PSRAM_MIN) {
     void *p = heap_caps_calloc(1, total, MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
     if (p) return p;
+  }
+  // TASK-3001: a large block never pushes internal RAM below rtel::TLS_INTERNAL_FLOOR (that connection fails instead)
+  if (!rtel::tlsInternalOk(total, heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT))) {
+    remoteTelemetryTlsRefused++;
+    return nullptr;
   }
   return heap_caps_calloc(1, total, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);
 }
@@ -80,6 +120,9 @@ void remoteTelemetryInstallTlsAllocator() { mbedtls_platform_set_calloc_free(rem
 static esp_tls_client_session_t *remoteTelemetrySession = nullptr;
 #endif
 static uint32_t remoteTelemetryResumes = 0, remoteTelemetryFullHandshakes = 0;
+// TASK-2980: why the last connect failed: the esp-tls / mbedTLS code and the certificate verify flags
+// (MBEDTLS_X509_BADCERT_NOT_TRUSTED = 0x08: the chain does not end in one of the pinned roots). 0 = no detail.
+static int remoteTelemetryTlsErr = 0, remoteTelemetryTlsFlags = 0;
 
 class RemoteTelemetryTls : public Stream {
  public:
@@ -87,14 +130,14 @@ class RemoteTelemetryTls : public Stream {
   bool connect(const char *host, uint16_t port) {
     for (int attempt = 0; attempt < 2; attempt++) {
       esp_tls_cfg_t cfg = {};
-      cfg.cacert_buf = (const unsigned char *)REMOTE_TELEMETRY_ROOTS;
-      cfg.cacert_bytes = strlen(REMOTE_TELEMETRY_ROOTS) + 1;
+      cfg.crt_bundle_attach = remoteTelemetryAttachRoots;   // TASK-2980: the DER roots (above)
       cfg.timeout_ms = 10000;
 #ifdef CONFIG_ESP_TLS_CLIENT_SESSION_TICKETS
       cfg.client_session = remoteTelemetrySession;
 #endif
       t_ = esp_tls_init();
       if (!t_) return false;
+      remoteTelemetryVerifyFlags = 0;
       if (esp_tls_conn_new_sync(host, (int)strlen(host), port, &cfg, t_) == 1) {
 #ifdef CONFIG_ESP_TLS_CLIENT_SESSION_TICKETS
         if (remoteTelemetrySession) { remoteTelemetryResumes++; return true; }
@@ -102,6 +145,11 @@ class RemoteTelemetryTls : public Stream {
         remoteTelemetryFullHandshakes++;
         return true;
       }
+      esp_tls_error_handle_t eh = nullptr;
+      remoteTelemetryTlsErr = remoteTelemetryTlsFlags = 0;
+      if (esp_tls_get_error_handle(t_, &eh) == ESP_OK && eh)
+        esp_tls_get_and_clear_last_error(eh, &remoteTelemetryTlsErr, &remoteTelemetryTlsFlags);
+      if (!remoteTelemetryTlsFlags) remoteTelemetryTlsFlags = (int)remoteTelemetryVerifyFlags;   // esp-tls left them 0
       esp_tls_conn_destroy(t_);
       t_ = nullptr;
 #ifdef CONFIG_ESP_TLS_CLIENT_SESSION_TICKETS
@@ -184,7 +232,7 @@ enum RemoteTelemetrySvc : uint8_t { SVC_PROBE, SVC_UP, SVC_BACKOFF, SVC_UID_TAKE
 static volatile RemoteTelemetrySvc remoteTelemetrySvc = SVC_OFF;   // SVC_PROBE once remoteTelemetrySetup() finds the opt-in on
 static uint8_t  remoteTelemetryBackoffStep = 0;
 static uint32_t remoteTelemetryNextProbe = 0;            // millis() of the next attempt in SVC_PROBE/BACKOFF/UID_TAKEN
-static char remoteTelemetryUid[18] = "";                 // otgw-<12 hex>
+static char remoteTelemetryUid[18] = "";                 // TASK-3010: the telemetry ID (10 base32 chars), not the MAC
 static char remoteTelemetrySecret[33] = "";              // 128 bits, hex, from NVS
 static bool remoteTelemetryFwSynced = false;             // label/fw/board sent this boot
 
@@ -215,6 +263,20 @@ static const int REMOTE_TELEMETRY_SLOTS = 128;
 static rtel::Slot remoteTelemetrySlot0 = {};
 static rtel::Slot *remoteTelemetrySlots = &remoteTelemetrySlot0;
 static int remoteTelemetrySlotCount = 1;
+// TASK-2937: the queue takes what PSRAM has left (the largest free block minus REMOTE_TELEMETRY_PSRAM_SPARE, at most
+// REMOTE_TELEMETRY_SLOTS). Bench .63 (2 MB PSRAM, beta.418): the 1.5 MB local ring came first, the 526 KB queue did
+// not fit and the queue silently stayed at one slot, so every burst (the 214-entry settings snapshot) lost all but
+// the newest record. Planned and actual slots are in the health JSON and in a log line.
+// The spare: bench f1f9bf5 with 64 KB spare (69 slots) left ~68 KB, one TLS connection took ~65 KB of it
+// (conn_psram 3396 B) and the rest spilled into internal RAM (min free 2664 B, below ADR-030's 3072). 160 KB keeps
+// the connection and ~95 KB for everything else in PSRAM (~45 slots on .63).
+static const uint32_t REMOTE_TELEMETRY_PSRAM_SPARE = 160u * 1024u;
+static const int REMOTE_TELEMETRY_MIN_SLOTS = 8;
+static int remoteTelemetrySlotsPlanned = 1;
+// TASK-2901: the seq of the record the upload is sending (0 = none). Set and cleared under remoteTelemetryLock, so a
+// full queue never gives up the slot that is on the wire (rtel::slotForNew).
+static volatile uint64_t remoteTelemetrySendingSeq = 0;
+static uint32_t remoteTelemetryEvictedRecords = 0;          // queued records given up to make room (oldest first)
 static uint64_t remoteTelemetrySeqNext = 0;
 static PlatformMutex remoteTelemetryLock = nullptr;
 static volatile bool remoteTelemetryActive = false;
@@ -265,10 +327,18 @@ static inline bool remoteTelemetryInFlash(const void *p) {
 
 // Items lost while the recorder was not available; moved into the next record's SEC_LOST under the lock.
 static uint32_t remoteTelemetryLostPending = 0;
-static inline void remoteTelemetryLoseItem() {
+// ---- lose item begin (TASK-3092) ----
+// Why an item was lost (counted per reason since boot, shown in /api/v2/health remote_telemetry.lost_*):
+// LOSE_LOCK = the recorder lock was not free within REMOTE_TELEMETRY_LOCK_WAIT_MS, LOSE_FULL = no room in the buffer,
+// LOSE_CUT = the text was longer than the buffer and was cut.
+enum { LOSE_LOCK = 0, LOSE_FULL = 1, LOSE_CUT = 2, LOSE_REASONS = 3 };
+static uint32_t remoteTelemetryLostBy[LOSE_REASONS] = {0, 0, 0};
+static inline void remoteTelemetryLoseItem(uint8_t why) {
   __atomic_fetch_add(&remoteTelemetryLostPending, 1u, __ATOMIC_RELAXED);
+  __atomic_fetch_add(&remoteTelemetryLostBy[why < LOSE_REASONS ? why : LOSE_CUT], 1u, __ATOMIC_RELAXED);
   remoteTelemetryDroppedItems++;
 }
+// ---- lose item end ----
 
 // ---------------------------------------------------------------- record queue (caller holds remoteTelemetryLock)
 
@@ -276,9 +346,15 @@ static void remoteTelemetryCloseLocked(int64_t reopenMs) {
   remoteTelemetry.lostItems += __atomic_exchange_n(&remoteTelemetryLostPending, 0u, __ATOMIC_RELAXED);
   if (remoteTelemetry.open && !remoteTelemetry.empty()) {
     uint64_t seq = remoteTelemetrySeqNext++;
-    rtel::Slot *f = rtel::slotFree(remoteTelemetrySlots, remoteTelemetrySlotCount);
+    // Robert 2026-11-20: a full queue gives up its oldest record (never the one being sent) and capture goes on.
+    bool evicted = false;
+    rtel::Slot *f = rtel::slotForNew(remoteTelemetrySlots, remoteTelemetrySlotCount, remoteTelemetrySendingSeq, evicted);
+    if (evicted) {
+      remoteTelemetryEvictedRecords++;
+      remoteTelemetry.lostRecords++;                       // this record's SEC_LOST says one record went
+    }
     if (!f) {
-      remoteTelemetryDroppedRecords++;                     // every slot still waits to be sent: this record is lost,
+      remoteTelemetryDroppedRecords++;                     // one slot and it is on the wire: this record is lost,
       remoteTelemetry.lostRecords++;                       // and the next record says so
     } else {
       f->t0 = remoteTelemetry.t0Ms;
@@ -293,10 +369,10 @@ static void remoteTelemetryCloseLocked(int64_t reopenMs) {
 
 template <typename F> static void remoteTelemetryAppend(int64_t tMs, F f) {
   if (!remoteTelemetryActive) return;
-  if (!platformMutexLock(remoteTelemetryLock, REMOTE_TELEMETRY_LOCK_WAIT_MS)) { remoteTelemetryLoseItem(); return; }
+  if (!platformMutexLock(remoteTelemetryLock, REMOTE_TELEMETRY_LOCK_WAIT_MS)) { remoteTelemetryLoseItem(LOSE_LOCK); return; }
   if (!f()) {
     remoteTelemetryCloseLocked(tMs);
-    if (!f()) remoteTelemetryLoseItem();
+    if (!f()) remoteTelemetryLoseItem(LOSE_FULL);
   }
   platformMutexUnlock(remoteTelemetryLock);
 }
@@ -315,8 +391,31 @@ struct RemoteTelemetryVaSrc {
   const char *str() { return va_arg(*ap, const char *); }
 };
 
+// TASK-2937: what never enters the stream as text: IPv4 and MAC/BSSID addresses, the joined SSID and the fallback
+// AP's default password (networkStuff.ino). The SSID is cached by remoteTelemetryLoop() under remoteTelemetryLock.
+static char remoteTelemetrySsid[33] = "";
+static const char REMOTE_TELEMETRY_AP_PASS[] = "otgw1234";   // == WiFi.softAP() in networkStuff.ino
+// TASK-3010 (Robert 2026-11-21: no MAC, no name): the gateway's own MAC as bare hex (MQTT unique ids and topics
+// carry it without separators) and its hostname, cached by remoteTelemetryLoop() / remoteTelemetryIdentity().
+static char remoteTelemetryMacLo[13] = "", remoteTelemetryMacUp[13] = "";
+static char remoteTelemetryHost[41] = "";
+static size_t remoteTelemetryScrub(char *buf, size_t len, bool mask) {
+  return diagScrubAddrs(buf, len, mask) + diagScrubEmail(buf, len, mask) +
+         diagScrubWord(buf, len, remoteTelemetrySsid, mask) + diagScrubWord(buf, len, REMOTE_TELEMETRY_AP_PASS, mask) +
+         diagScrubWord(buf, len, remoteTelemetryMacLo, mask) + diagScrubWord(buf, len, remoteTelemetryMacUp, mask) +
+         diagScrubWord(buf, len, remoteTelemetryHost, mask);
+}
+// The same on a copy that the caller owns, from any task (takes remoteTelemetryLock for the cached values).
+static bool remoteTelemetryScrubText(char *buf, size_t len) {
+  if (!platformMutexLock(remoteTelemetryLock, REMOTE_TELEMETRY_LOCK_WAIT_MS)) return false;
+  remoteTelemetryScrub(buf, len, true);
+  platformMutexUnlock(remoteTelemetryLock);
+  return true;
+}
+
 static void remoteTelemetryTeeFlushLocked() {
   if (!recTeeLen) return;
+  remoteTelemetryScrub(recTee, recTeeLen, true);   // TASK-2937: no address, SSID or AP password in a debug line
   if (recBolPending) {
     rtel::DbgState before = remoteTelemetry.dbgSt;
     size_t mark = remoteTelemetry.dbgMark();
@@ -326,7 +425,7 @@ static void remoteTelemetryTeeFlushLocked() {
       remoteTelemetryCloseLocked(recBolUs / 1000);
       rtel::dbgHeap(remoteTelemetry.dbg, remoteTelemetry.dbgSt, recHeap, recBlock);
       rtel::dbgLineRaw(remoteTelemetry.dbg, remoteTelemetry.dbgSt, recBolUs, (uint32_t)(uintptr_t)recBolFn, recBolLine, recTee, recTeeLen);
-      if (remoteTelemetry.dbg.full) { remoteTelemetry.dbg.full = false; remoteTelemetryLoseItem(); }
+      if (remoteTelemetry.dbg.full) { remoteTelemetry.dbg.full = false; remoteTelemetryLoseItem(LOSE_FULL); }
     }
     recBolPending = false;
   } else {
@@ -336,7 +435,7 @@ static void remoteTelemetryTeeFlushLocked() {
       remoteTelemetry.dbg.n = mark; remoteTelemetry.dbg.full = false;
       remoteTelemetryCloseLocked(remoteTelemetryNowUs() / 1000);
       rtel::dbgRaw(remoteTelemetry.dbg, recTee, recTeeLen);
-      if (remoteTelemetry.dbg.full) { remoteTelemetry.dbg.full = false; remoteTelemetryLoseItem(); }
+      if (remoteTelemetry.dbg.full) { remoteTelemetry.dbg.full = false; remoteTelemetryLoseItem(LOSE_FULL); }
     }
   }
   recTeeLen = 0;
@@ -344,7 +443,7 @@ static void remoteTelemetryTeeFlushLocked() {
 
 void remoteTelemetryTeeFlush() {
   if (!remoteTelemetryActive || !recTeeLen) return;
-  if (!platformMutexLock(remoteTelemetryLock, REMOTE_TELEMETRY_LOCK_WAIT_MS)) { recTeeLen = 0; remoteTelemetryLoseItem(); return; }
+  if (!platformMutexLock(remoteTelemetryLock, REMOTE_TELEMETRY_LOCK_WAIT_MS)) { recTeeLen = 0; remoteTelemetryLoseItem(LOSE_LOCK); return; }
   remoteTelemetryTeeFlushLocked();
   platformMutexUnlock(remoteTelemetryLock);
 }
@@ -388,14 +487,14 @@ void remoteTelemetryBol(const char *fn, int line, int64_t tUs, uint32_t heap, ui
 void remoteTelemetryPrintf(const char *fmt, va_list ap, const char *printed, size_t printedLen, bool truncated) {
   if (!remoteTelemetryActive || remoteTelemetryMuted()) return;
   remoteTelemetryTeeFlush();                               // text printed after the prefix and before this printf
-  if (!platformMutexLock(remoteTelemetryLock, REMOTE_TELEMETRY_LOCK_WAIT_MS)) { remoteTelemetryLoseItem(); recBolPending = false; return; }
+  if (!platformMutexLock(remoteTelemetryLock, REMOTE_TELEMETRY_LOCK_WAIT_MS)) { remoteTelemetryLoseItem(LOSE_LOCK); recBolPending = false; return; }
   int64_t tUs = recBolPending ? recBolUs : remoteTelemetryNowUs();
   if (!strncmp(printed, "SATTICK ", 8)) {
     for (int fi = 0; fi < 2; fi++) {
       if (strcmp(fmt, rtel::SAT_FORMATS[fi])) continue;
       if (!remoteTelemetry.satTick(tUs / 1000, fi, printed)) {
         remoteTelemetryCloseLocked(tUs / 1000);
-        if (!remoteTelemetry.satTick(tUs / 1000, fi, printed)) remoteTelemetryLoseItem();
+        if (!remoteTelemetry.satTick(tUs / 1000, fi, printed)) remoteTelemetryLoseItem(LOSE_FULL);
       }
       // TASK-2901: the tick is in the SAT section (or counted lost): not a second time as a debug line.
       recBolPending = false;
@@ -403,7 +502,10 @@ void remoteTelemetryPrintf(const char *fmt, va_list ap, const char *printed, siz
       return;
     }
   }
-  if (recBolPending && remoteTelemetryInFlash(fmt) && remoteTelemetryInFlash(recBolFn)) {
+  // TASK-2937: a line that prints an address, the SSID or the AP password goes the raw path below, where it is
+  // masked; the token path would store the argument as it is.
+  const bool hasAddr = remoteTelemetryScrub((char *)printed, printedLen, false) > 0;
+  if (!hasAddr && recBolPending && remoteTelemetryInFlash(fmt) && remoteTelemetryInFlash(recBolFn)) {
     for (int attempt = 0; attempt < 2; attempt++) {
       size_t mark = remoteTelemetry.dbgMark();
       rtel::DbgState before = remoteTelemetry.dbgSt;
@@ -421,7 +523,7 @@ void remoteTelemetryPrintf(const char *fmt, va_list ap, const char *printed, siz
         remoteTelemetry.dbg.n = mark; remoteTelemetry.dbgSt = before;
       }
       if (tr == rtel::TOK_OK) break;
-      if (attempt == 0) remoteTelemetryCloseLocked(tUs / 1000); else remoteTelemetryLoseItem();
+      if (attempt == 0) remoteTelemetryCloseLocked(tUs / 1000); else remoteTelemetryLoseItem(LOSE_FULL);
     }
     recBolPending = false;
   } else {
@@ -448,7 +550,7 @@ void remoteTelemetrySatTickf(const char *fmt, ...) {
   va_start(ap, fmt);
   int n = vsnprintf(text, sizeof(text), fmt, ap);
   va_end(ap);
-  if (n < 0 || n >= (int)sizeof(text)) { remoteTelemetryLoseItem(); return; }
+  if (n < 0 || n >= (int)sizeof(text)) { remoteTelemetryLoseItem(LOSE_CUT); return; }
   int64_t tMs = remoteTelemetryNowUs() / 1000;
   remoteTelemetryAppend(tMs, [&] { return remoteTelemetry.satTick(tMs, fi, text); });
 }
@@ -467,7 +569,7 @@ template <size_t N = REMOTE_TELEMETRY_EV_BIG> struct RemoteTelemetryEvN {
   RemoteTelemetryEvN() { b.init(m, sizeof(m)); }
   void text(const char *s, size_t n) {
     if (!s) n = 0;
-    if (n > REMOTE_TELEMETRY_EV_TEXT_MAX) { n = REMOTE_TELEMETRY_EV_TEXT_MAX; remoteTelemetryLoseItem(); }
+    if (n > REMOTE_TELEMETRY_EV_TEXT_MAX) { n = REMOTE_TELEMETRY_EV_TEXT_MAX; remoteTelemetryLoseItem(LOSE_CUT); }
     b.leb(n);
     b.bytes(s, n);
   }
@@ -479,7 +581,7 @@ template <size_t N = REMOTE_TELEMETRY_EV_BIG> struct RemoteTelemetryEvN {
   void u32le(uint32_t v) { for (int k = 0; k < 4; k++) b.put((uint8_t)(v >> (8 * k))); }
   void send(uint8_t type) {
     if (!remoteTelemetryActive) return;
-    if (b.full) { remoteTelemetryLoseItem(); return; }
+    if (b.full) { remoteTelemetryLoseItem(LOSE_FULL); return; }
     int64_t tMs = remoteTelemetryNowUs() / 1000;
     remoteTelemetryAppend(tMs, [&] { return remoteTelemetry.event(tMs, type, m, b.n); });
   }
@@ -499,9 +601,19 @@ void remoteTelemetryEvResponse(const char *text, size_t n) { remoteTelemetryEvTe
 
 void remoteTelemetryEvMqttPub(const char *topic, const char *value) {
   if (!remoteTelemetryActive) return;
+  char tmp[REMOTE_TELEMETRY_EV_TEXT_MAX + 1];
+  size_t n = value ? strlen(value) : 0;
+  size_t k = n < REMOTE_TELEMETRY_EV_TEXT_MAX ? n : REMOTE_TELEMETRY_EV_TEXT_MAX;
+  if (k) memcpy(tmp, value, k);
+  tmp[k] = 0;
+  char top[REMOTE_TELEMETRY_EV_TEXT_MAX + 1];
+  strlcpy(top, topic ? topic : "", sizeof(top));
+  // TASK-2937/3010: an IP or the SSID in a value, the MAC or the hostname in a topic
+  if (!remoteTelemetryScrubText(tmp, k) || !remoteTelemetryScrubText(top, strlen(top))) { remoteTelemetryLoseItem(LOSE_LOCK); return; }
+  if (n > k) remoteTelemetryLoseItem(LOSE_CUT);
   RemoteTelemetryEv e;
-  e.textz(topic);
-  e.textz(value);
+  e.textz(top);
+  e.text(tmp, k);
   e.send(rtel::EV_MQTT_PUB);
 }
 
@@ -511,10 +623,13 @@ void remoteTelemetryEvMqttIn(const char *topic, const char *value, size_t n) {
   size_t k = n < REMOTE_TELEMETRY_EV_TEXT_MAX ? n : REMOTE_TELEMETRY_EV_TEXT_MAX;
   if (k) memcpy(tmp, value, k);
   tmp[k] = 0;
-  diagRedactBody(tmp, k);                         // the same redaction as the local recorder (ADR-213)
-  if (n > k) remoteTelemetryLoseItem();
+  diagRedactBody(tmp, k);                         // localRecording.h: ADR-213's redaction, kept by ADR-268
+  char top[REMOTE_TELEMETRY_EV_TEXT_MAX + 1];
+  strlcpy(top, topic ? topic : "", sizeof(top));
+  if (!remoteTelemetryScrubText(tmp, k) || !remoteTelemetryScrubText(top, strlen(top))) { remoteTelemetryLoseItem(LOSE_LOCK); return; }
+  if (n > k) remoteTelemetryLoseItem(LOSE_CUT);
   RemoteTelemetryEv e;
-  e.textz(topic);
+  e.textz(top);
   e.text(tmp, k);
   e.send(rtel::EV_MQTT_IN);
 }
@@ -527,7 +642,8 @@ void remoteTelemetryEvRestIn(uint8_t route, uint8_t method, const char *body, si
   if (k) memcpy(tmp, body, k);
   tmp[k] = 0;
   diagRedactBody(tmp, k);
-  if (body && n > k) remoteTelemetryLoseItem();
+  if (!remoteTelemetryScrubText(tmp, k)) { remoteTelemetryLoseItem(LOSE_LOCK); return; }   // TASK-3010: SSID, MAC, hostname
+  if (body && n > k) remoteTelemetryLoseItem(LOSE_CUT);
   RemoteTelemetryEv e;
   e.u8(route);
   e.u8(method);
@@ -701,22 +817,29 @@ static uint32_t remoteTelemetryFrameSeq = 0;
 // TASK-2901 (Robert 2026-11-19): a capture session starts with a marker in real time, and every local midnight (and
 // every session start) gets a date marker, so the decoder can cut exact day files that run 00:00:00-24:00:00.
 static volatile bool remoteTelemetrySnapshotPending = false;   // TASK-2901: set by the date marker, served by remoteTelemetryLoop()
-static int remoteTelemetryDateYday = -1, remoteTelemetryDateYear = -1;
+// The local day comes from AceTime with the gateway's timezone setting, as the debug prefix does (_debugBOL):
+// localtime_r() knows no timezone on this firmware and gave UTC (poc.31 on .63: 00:22 CET on 20 Nov was marked
+// 2026-11-19).
+static int32_t remoteTelemetryDateKey = -1;                    // year * 10000 + month * 100 + day of the last marker
 static void remoteTelemetryEvDateIfNew(bool force) {
   if (!remoteTelemetryActive) return;
-  time_t now = time(nullptr);
-  struct tm lt;
-  localtime_r(&now, &lt);
-  if (!force && lt.tm_yday == remoteTelemetryDateYday && lt.tm_year == remoteTelemetryDateYear) return;
-  remoteTelemetryDateYday = lt.tm_yday;
-  remoteTelemetryDateYear = lt.tm_year;
-  struct tm mid = lt;
-  mid.tm_hour = mid.tm_min = mid.tm_sec = 0;
-  mid.tm_isdst = -1;
+  const time_t now = time(nullptr);
+  static TimeZone tz;
+  static time_t tzAt = 0;
+  if (!tzAt || now - tzAt > 300) {                           // the setting can change; refresh every 5 min
+    TimeZone t = timezoneManager.createForZoneName(CSTR(settings.ntp.sTimezone));
+    if (!t.isError()) tz = t;
+    tzAt = now;
+  }
+  const ZonedDateTime lt = ZonedDateTime::forUnixSeconds64((int64_t)now, tz);
+  const int32_t key = (int32_t)lt.year() * 10000 + lt.month() * 100 + lt.day();
+  if (!force && key == remoteTelemetryDateKey) return;
+  remoteTelemetryDateKey = key;
+  const ZonedDateTime mid = ZonedDateTime::forComponents(lt.year(), lt.month(), lt.day(), 0, 0, 0, tz);
   char date[11];
-  snprintf_P(date, sizeof(date), PSTR("%04d-%02d-%02d"), lt.tm_year + 1900, lt.tm_mon + 1, lt.tm_mday);
+  snprintf_P(date, sizeof(date), PSTR("%04d-%02d-%02d"), (int)lt.year(), (int)lt.month(), (int)lt.day());
   RemoteTelemetryEv e;
-  e.u((uint64_t)mktime(&mid) * 1000ULL);
+  e.u((uint64_t)mid.toUnixSeconds64() * 1000ULL);
   e.textz(date);
   e.send(rtel::EV_DATE);
   remoteTelemetrySnapshotPending = true;                   // a settings snapshot with every date marker
@@ -882,8 +1005,9 @@ static int remoteTelemetryLogin(RemoteTelemetryTls &c, bool &blocked) {
   if (!remoteTelemetryFwSynced) {            // keep the register current: label, firmware, board
     char path[64];
     snprintf_P(path, sizeof(path), PSTR("/api/collections/devices/records/%s?fields=id"), remoteTelemetryDevId);
-    snprintf_P(body, sizeof(body), PSTR("{\"label\":\"%s\",\"fw\":\"%s\",\"board\":\"%s\"}"),
-               settings.sHostname, _VERSION, (const char *)hardwareTypeName());
+    // TASK-3010 (Robert 2026-11-21: no name in PocketBase): the label stays empty; fw and board only.
+    snprintf_P(body, sizeof(body), PSTR("{\"label\":\"\",\"fw\":\"%s\",\"board\":\"%s\"}"),
+               _VERSION, (const char *)hardwareTypeName());
     remoteTelemetryWriteJson(c, "PATCH", path, body, true);
     remoteTelemetryFwSynced = remoteTelemetryReadStatus(c, nullptr, 0) == 200;
   }
@@ -969,8 +1093,11 @@ static bool remoteTelemetryConnect(RemoteTelemetryTls &c) {
     remoteTelemetryConnectFails++;
     remoteTelemetryFailHeap = platformFreeHeap();
     remoteTelemetryFailBlock = platformMaxFreeBlock();
-    DebugTf(PSTR("telemetry: connect to %s:%u failed (heap %u, block %u)\r\n"), remoteTelemetryCfg.host,
-            (unsigned)remoteTelemetryCfg.port, (unsigned)remoteTelemetryFailHeap, (unsigned)remoteTelemetryFailBlock);
+    DebugTf(PSTR("telemetry: connect to %s:%u failed (heap %u, block %u, tls -0x%04x, cert flags 0x%x%s)\r\n"), remoteTelemetryCfg.host,
+            (unsigned)remoteTelemetryCfg.port, (unsigned)remoteTelemetryFailHeap, (unsigned)remoteTelemetryFailBlock,
+            // esp-tls hands the mbedTLS code over as a positive number (bench: 0x2700 printed as -0xffffd900)
+            (unsigned)(remoteTelemetryTlsErr < 0 ? -remoteTelemetryTlsErr : remoteTelemetryTlsErr), (unsigned)remoteTelemetryTlsFlags,
+            (remoteTelemetryTlsFlags & MBEDTLS_X509_BADCERT_NOT_TRUSTED) ? ": certificate not trusted" : "");
     return false;
   }
   uint32_t heapTls = platformFreeHeap(), blockTls = platformMaxFreeBlock();
@@ -1070,8 +1197,8 @@ static int remoteTelemetryProbe(bool &blocked) {
 // ---------------------------------------------------------------- TASK-2907: the local sink (one recorder, two sinks)
 //
 // The same closed records go to a local ring (RecRing.h) while local recording is on, and to the collection point
-// while the collection point logs. Local recording is the ADR-213 switch (settings.diag.bRecordingOn, the /api/v2/diag/recording
-// routes); in this env it drives this ring instead of diagRec. PSRAM boards: a 1.5 MB ring, allocated once.
+// while the collection point logs. Local recording (settings.diag.bRecordingOn, the /api/v2/diag/recording routes) drives
+// this ring; it is the only local recorder (ADR-268). PSRAM boards: a 1.5 MB ring, allocated once.
 // Boards without PSRAM: 8 KB of heap, refused when less than 5,120 B (ADR-030) would stay free.
 
 static const uint32_t REMOTE_TELEMETRY_RING_PSRAM = 1536u * 1024u;
@@ -1104,15 +1231,31 @@ static bool remoteTelemetryInitCore() {
     remoteTelemetryLock = platformMutexCreate();
     // TASK-2901 poc.22/23: the PSRAM queue (one block for slots 1..N-1) and its slot table, both in PSRAM; without
     // PSRAM slot 0 only. Before the task starts, so nothing else touches the table while it is swapped.
-    uint8_t *q = (uint8_t *)platformPsramAllocOnce((size_t)(REMOTE_TELEMETRY_SLOTS - 1) * rtel::REC_MAX_BYTES);
-    rtel::Slot *t = q ? (rtel::Slot *)platformPsramAllocOnce(sizeof(rtel::Slot) * REMOTE_TELEMETRY_SLOTS) : nullptr;
-    if (t) {
-      memset(t, 0, sizeof(rtel::Slot) * REMOTE_TELEMETRY_SLOTS);
-      t[0] = remoteTelemetrySlot0;
-      for (int i = 1; i < REMOTE_TELEMETRY_SLOTS; i++) t[i].buf = q + (size_t)(i - 1) * rtel::REC_MAX_BYTES;
-      remoteTelemetrySlots = t;
-      remoteTelemetrySlotCount = REMOTE_TELEMETRY_SLOTS;
+    int want = REMOTE_TELEMETRY_SLOTS;
+    if (platformHasPsram()) {
+      const size_t big = heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM);
+      const size_t tbl = sizeof(rtel::Slot) * REMOTE_TELEMETRY_SLOTS;
+      const size_t room = big > REMOTE_TELEMETRY_PSRAM_SPARE + tbl ? big - REMOTE_TELEMETRY_PSRAM_SPARE - tbl : 0;
+      const int fit = (int)(room / rtel::REC_MAX_BYTES) + 1;          // + slot 0 (static, not in the block)
+      if (fit < want) want = fit;
+      if (want < REMOTE_TELEMETRY_MIN_SLOTS) want = 1;
+    } else {
+      want = 1;
     }
+    remoteTelemetrySlotsPlanned = want;
+    uint8_t *q = want > 1 ? (uint8_t *)platformPsramAllocOnce((size_t)(want - 1) * rtel::REC_MAX_BYTES) : nullptr;
+    rtel::Slot *t = q ? (rtel::Slot *)platformPsramAllocOnce(sizeof(rtel::Slot) * (size_t)want) : nullptr;
+    if (t) {
+      memset(t, 0, sizeof(rtel::Slot) * (size_t)want);
+      t[0] = remoteTelemetrySlot0;
+      for (int i = 1; i < want; i++) t[i].buf = q + (size_t)(i - 1) * rtel::REC_MAX_BYTES;
+      remoteTelemetrySlots = t;
+      remoteTelemetrySlotCount = want;
+    }
+    if (remoteTelemetrySlotCount < REMOTE_TELEMETRY_SLOTS)
+      DebugTf(PSTR("telemetry: WARNING send queue %d of %d slots (planned %d, PSRAM largest block %u): a burst or an "
+                   "upload pause loses records sooner\r\n"), remoteTelemetrySlotCount, REMOTE_TELEMETRY_SLOTS,
+              remoteTelemetrySlotsPlanned, (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM));
     remoteTelemetry.begin(remoteTelemetryNowUs() / 1000);
     remoteTelemetryIdentity();
   }
@@ -1131,13 +1274,10 @@ static const char *remoteTelemetryPauseWhy = nullptr;     // set just before a s
 // TASK-2901 poc.22: with the PSRAM queue it also runs before the first login and while the upload backs off, so a
 // transient failure or a skipped attempt costs no data; a full queue still counts its losses (SEC_LOST in the next record).
 static void remoteTelemetryUpdateActive() {
-  // poc.24: ... and only while the queue has room for two more records; when the backend stays unreachable that long,
-  // capture pauses (EV_PAUSE "send queue full") instead of losing records, and resumes with a session marker.
-  int freeSlots = 0;
-  for (int i = 0; i < remoteTelemetrySlotCount; i++) if (remoteTelemetrySlots[i].buf && !remoteTelemetrySlots[i].busy) freeSlots++;
-  const bool roomy = freeSlots >= 2;
-  if (!roomy && remoteTelemetrySvc != SVC_UP && !remoteTelemetryPauseWhy) remoteTelemetryPauseWhy = "send queue full, backend not reachable";
-  const bool queued = remoteTelemetrySlotCount > 1 && roomy && (remoteTelemetrySvc == SVC_PROBE || remoteTelemetrySvc == SVC_BACKOFF);
+  // Robert 2026-11-20: while the upload is paused (backend unreachable, blocked, uid clash) capture goes on into the
+  // queue; a full queue gives up its oldest record (rtel::slotForNew in remoteTelemetryCloseLocked), it never stops
+  // capture. Once the upload is back the queue drains oldest first, at most 30 a minute.
+  const bool queued = remoteTelemetrySlotCount > 1 && (remoteTelemetrySvc == SVC_PROBE || remoteTelemetrySvc == SVC_BACKOFF);
   bool want = (remoteTelemetryLocalOn || remoteTelemetrySvc == SVC_UP || queued) && time(nullptr) >= 1700000000;
   if (want && !remoteTelemetryActive) {
     if (platformMutexLock(remoteTelemetryLock, 200)) {
@@ -1163,8 +1303,10 @@ static void remoteTelemetryUpdateActive() {
       remoteTelemetryCloseLocked(remoteTelemetryNowUs() / 1000);
       platformMutexUnlock(remoteTelemetryLock);
     }
-    DebugTf(PSTR("telemetry: capture paused (%s); the send queue is kept\r\n"),
-            remoteTelemetryPauseWhy ? remoteTelemetryPauseWhy : why[remoteTelemetrySvc < 5 ? remoteTelemetrySvc : 4]);
+    // TASK-2937: only a pause keeps the send queue; an off by the user dropped it (remoteTelemetryStop() says so next).
+    DebugTf(PSTR("telemetry: capture paused (%s)%s\r\n"),
+            remoteTelemetryPauseWhy ? remoteTelemetryPauseWhy : why[remoteTelemetrySvc < 5 ? remoteTelemetrySvc : 4],
+            remoteTelemetrySvc == SVC_OFF ? "" : "; the send queue is kept");
     remoteTelemetryPauseWhy = nullptr;
     remoteTelemetryActive = false;
   }
@@ -1198,16 +1340,28 @@ static void remoteTelemetryStoreLocal(rtel::Slot &q) {
 uint8_t remoteTelemetryLocalStart() {
   if (remoteTelemetryLocalOn) return DIAG_START_ALREADY;
   if (!remoteTelemetryRingLock) remoteTelemetryRingLock = platformMutexCreate();
+  // TASK-3026: without PSRAM the recorder (its buffers and its task stack, kept for the rest of the boot) and the ring
+  // all come from internal RAM. Refuse before anything is allocated unless one free block holds all of them and the
+  // ADR-030 margin stays free: bench .61 kept a recorder it could not use (maxblock 31732 -> 7668, device/info 503).
+  if (!platformHasPsram()) {
+    const uint32_t need = REMOTE_TELEMETRY_RING_HEAP + (remoteTelemetryBufs ? 0 : (uint32_t)sizeof(RemoteTelemetryBufs)) +
+                          (remoteTelemetryTaskStarted ? 0 : REMOTE_TELEMETRY_TASK_STACK);
+    if (platformMaxFreeBlock() < need || platformFreeHeap() < need + DIAG_REC_MIN_FREE_AFTER)
+      return remoteTelemetryLocalLastStart = DIAG_REFUSED_HEAP;
+  }
   uint8_t *mem = nullptr;
   uint32_t cap = 0;
   if (platformHasPsram()) {
+    // TASK-3031: on PSRAM the ring first: the recorder init sizes its send queue to the PSRAM that is still free, so
+    // with the init first the 1.5 MB ring no longer fit (.63, f74dba3). The PSRAM ring is allocated once and reused.
     if (!remoteTelemetryRingPsram) remoteTelemetryRingPsram = (uint8_t *)platformPsramAllocOnce(REMOTE_TELEMETRY_RING_PSRAM);
     mem = remoteTelemetryRingPsram;
     cap = REMOTE_TELEMETRY_RING_PSRAM;
     if (!mem) return remoteTelemetryLocalLastStart = DIAG_REFUSED_ALLOC;
+    if (!remoteTelemetryInitCore()) return remoteTelemetryLocalLastStart = DIAG_REFUSED_ALLOC;
   } else {
-    const uint32_t need = REMOTE_TELEMETRY_RING_HEAP + (remoteTelemetryTaskStarted ? 0 : REMOTE_TELEMETRY_TASK_STACK);
-    if (platformFreeHeap() < need + DIAG_REC_MIN_FREE_AFTER) return remoteTelemetryLocalLastStart = DIAG_REFUSED_HEAP;
+    // Without PSRAM the recorder first, the ring after it: a refused start then holds no ring.
+    if (!remoteTelemetryInitCore()) return remoteTelemetryLocalLastStart = DIAG_REFUSED_ALLOC;
     mem = (uint8_t *)malloc(REMOTE_TELEMETRY_RING_HEAP);
     cap = REMOTE_TELEMETRY_RING_HEAP;
     if (!mem) return remoteTelemetryLocalLastStart = DIAG_REFUSED_ALLOC;
@@ -1220,7 +1374,6 @@ uint8_t remoteTelemetryLocalStart() {
   remoteTelemetryRing.init(mem, cap);
   remoteTelemetryLocalLost = 0;
   platformMutexUnlock(remoteTelemetryRingLock);
-  if (!remoteTelemetryInitCore()) return remoteTelemetryLocalLastStart = DIAG_REFUSED_ALLOC;
   remoteTelemetryLocalOn = true;
   DebugTf(PSTR("telemetry: local recording on, %u KB ring in %s\r\n"), (unsigned)(cap / 1024),
           remoteTelemetryRingPsram && mem == remoteTelemetryRingPsram ? "PSRAM" : "heap");
@@ -1254,6 +1407,18 @@ void remoteTelemetryHealthRead(RemoteTelemetryHealth &h) {   // TASK-2901 poc.21
   h.connPsram = remoteTelemetryConnPsram;
   h.failHeap = remoteTelemetryFailHeap;
   h.failBlock = remoteTelemetryFailBlock;
+  h.evicted = remoteTelemetryEvictedRecords;
+  h.dropped = remoteTelemetryDroppedRecords;
+  h.tlsRefused = remoteTelemetryTlsRefused;
+  strlcpy(h.id, remoteTelemetryUid, sizeof(h.id));   // TASK-3010: empty until the recorder or upload started once
+  h.slotsPlanned = (uint16_t)remoteTelemetrySlotsPlanned;
+  h.slots = (uint16_t)remoteTelemetrySlotCount;
+  h.optin = remoteTelemetryOptIn();                         // TASK-2937: 0 off, 1 on, 2 never asked
+  h.ask = remoteTelemetryAsk();                             // TASK-3092 (ADR-299)
+  h.lostLock = __atomic_load_n(&remoteTelemetryLostBy[LOSE_LOCK], __ATOMIC_RELAXED);   // TASK-3092: lost items by reason
+  h.lostFull = __atomic_load_n(&remoteTelemetryLostBy[LOSE_FULL], __ATOMIC_RELAXED);
+  h.lostCut = __atomic_load_n(&remoteTelemetryLostBy[LOSE_CUT], __ATOMIC_RELAXED);
+  h.psram = platformHasPsram();
 }
 
 void remoteTelemetryLocalStatusRead(RemoteTelemetryLocalStatus &st) {
@@ -1299,26 +1464,45 @@ static void remoteTelemetryPause(bool keep) {
   }
 }
 
+// TASK-2901 (Robert 2026-11-19: "signal back that the recording is paused"): capture no longer stops while the upload
+// waits, so the stream marks the upload state itself: EV_PAUSE 2 = upload paused (with the reason), 0 = resumed.
+// Once per change.
+static bool remoteTelemetryUploadPaused = false;
+static void remoteTelemetryEvUploadPause(bool paused, const char *why) {
+  if (paused == remoteTelemetryUploadPaused) return;
+  remoteTelemetryUploadPaused = paused;
+  RemoteTelemetryEv e;
+  e.u8(paused ? 2 : 0);
+  e.textz(why);
+  e.send(rtel::EV_PAUSE);
+}
+
+static volatile bool remoteTelemetryWanted = false;   // TASK-2937: the user's opt-in, as applied (remoteTelemetryApplyOptIn)
+
 static void remoteTelemetryResume() {
+  if (!remoteTelemetryWanted) return;                  // TASK-2937: switched off while a login was on the wire
   remoteTelemetryBackoffStep = 0;
   remoteTelemetrySvc = SVC_UP;
   remoteTelemetryUpdateActive();
+  remoteTelemetryEvUploadPause(false, "upload resumed");
   DebugTf(PSTR("telemetry: logging as %s\r\n"), remoteTelemetryUid);
 }
 
 static void remoteTelemetryBackoff(const __FlashStringHelper *why, bool maxWait) {
+  if (!remoteTelemetryWanted) return;                  // TASK-2937: switched off meanwhile: no backoff, no capture
   remoteTelemetryPause(true);
   const bool skipped = remoteTelemetryLastSkipped && !maxWait;   // poc.22: low local heap, not a server failure
   remoteTelemetryLastSkipped = false;
-  // while capture is paused (a full send queue) the waits may grow to 60 min, else to 15 min (Robert)
-  const uint32_t cap = remoteTelemetryActive ? rtel::BACKOFF_MAX_MS : rtel::BACKOFF_PAUSE_MAX_MS;
+  // an unreachable backend: up to 15 min between attempts (Robert); a block waits up to 60 min (remoteTelemetryBlocked)
+  const uint32_t cap = rtel::BACKOFF_MAX_MS;
   uint32_t wait = maxWait ? rtel::backoffMs(remoteTelemetryBackoffStep, platformHardwareRandom(), cap)
                 : skipped ? REMOTE_TELEMETRY_SKIP_RETRY_MS
                           : rtel::backoffMs(remoteTelemetryBackoffStep, platformHardwareRandom(), cap);
   if (!skipped && remoteTelemetryBackoffStep < 255) remoteTelemetryBackoffStep++;
   remoteTelemetryNextProbe = millis() + wait;
-  remoteTelemetrySvc = SVC_BACKOFF;                       // also a uid clash: capture goes on into the queue until it is full
+  remoteTelemetrySvc = SVC_BACKOFF;                       // also a uid clash: capture goes on into the queue
   remoteTelemetryUpdateActive();
+  if (!skipped) remoteTelemetryEvUploadPause(true, (const char *)why);
   DebugTf(PSTR("telemetry: %s; %s, next attempt in %u s\r\n"), skipped ? "heap low" : (const char *)why,
           remoteTelemetryActive ? "capture goes on (queued)" : "capture paused", (unsigned)(wait / 1000));
 }
@@ -1337,14 +1521,16 @@ static void remoteTelemetryWriteConfig() {
 // paused capture), nothing is thrown away, and /telemetry.cfg stays as the user set it on the device. Once the block is
 // lifted the next attempt logs in, the queue goes out oldest first and capture resumes.
 static void remoteTelemetryBlocked() {
+  if (!remoteTelemetryWanted) return;                  // TASK-2937: switched off meanwhile: no backoff, no capture
   remoteTelemetryRemote = {rtel::RM_DEFAULT, 0, 0};       // any central telemetry mode ends with it
   remoteTelemetryApplyRemote();
   remoteTelemetryPause(true);                              // the open record joins the queue
-  const uint32_t cap = remoteTelemetryActive ? rtel::BACKOFF_MAX_MS : rtel::BACKOFF_PAUSE_MAX_MS;
-  remoteTelemetryNextProbe = millis() + rtel::backoffMs(remoteTelemetryBackoffStep, platformHardwareRandom(), cap);
+  // Robert: a pause (the block) may back off to 60 min, spread at random
+  remoteTelemetryNextProbe = millis() + rtel::backoffMs(remoteTelemetryBackoffStep, platformHardwareRandom(), rtel::BACKOFF_PAUSE_MAX_MS);
   if (remoteTelemetryBackoffStep < 255) remoteTelemetryBackoffStep++;
-  remoteTelemetrySvc = SVC_BACKOFF;                       // capture goes on into the queue until it is full
+  remoteTelemetrySvc = SVC_BACKOFF;                       // capture goes on into the queue; full = oldest out
   remoteTelemetryUpdateActive();
+  remoteTelemetryEvUploadPause(true, "blocked by the collection point");
   DebugTf(PSTR("telemetry: %s is blocked by the collection point; next attempt in %u min, capture %s\r\n"), remoteTelemetryUid,
           (unsigned)((remoteTelemetryNextProbe - millis()) / 60000), remoteTelemetryActive ? "goes on (queued)" : "paused");
 }
@@ -1388,7 +1574,139 @@ static void remoteTelemetrySettingsSnapshot() {
   remoteTelemetryEvSetting("_snapshot", end);
 }
 
+// ---------------------------------------------------------------- TASK-2937: the user's opt-in (Robert 2026-11-20)
+//
+// One NVS key, namespace "telemetry", key "optin" (u8): absent = never asked, 0 = off, 1 = on. NVS, not settings.ini,
+// so the choice survives a settings reset and a filesystem flash; only a full flash erase clears it (then the
+// onboarding asks again). Default off: without the key nothing connects, enrolls or captures. Off after on: every
+// connection stops (at most the one upload already on the wire completes), the send queue and the open record are
+// dropped, so a later "on" never sends data from before the "off". /telemetry.cfg only overrides the host (bench).
+static const char REMOTE_TELEMETRY_DEFAULT_HOST[] = "telemetry.vandenbreemen.net";
+// ---- optin state begin (TASK-3092, ADR-299) ----
+static int8_t remoteTelemetryOptInCache = -1;              // -1 not read yet; else 0 off, 1 on, 2 never asked
+static uint8_t remoteTelemetryOffSrc = rtel::OFFSRC_NONE;  // who switched it off: 0 nobody/older firmware, 1 the dialog, 2 Settings (NVS telemetry/offsrc)
+static char remoteTelemetryOffRel[rtel::RELEASE_ID_MAX] = "";   // the release that ran when it was switched off in Settings (NVS telemetry/offrel)
+static volatile int8_t remoteTelemetryOptInPending = -1;   // set by the REST handler, applied on the loop task
+static volatile uint8_t remoteTelemetryOptInPendingSrc = rtel::OFFSRC_SETTINGS;
+uint8_t g_remoteTelemetryPostSource = rtel::OFFSRC_SETTINGS;
+
+#define RTEL_STR2(x) #x
+#define RTEL_STR(x) RTEL_STR2(x)
+// The release is the version without the build suffix: "2.0.0-beta.433", a stable build "2.0.0" (ADR-299).
+static void remoteTelemetryReleaseId(char out[rtel::RELEASE_ID_MAX]) {
+#ifdef _VERSION_PRERELEASE
+  rtel::releaseId(out, _SEMVER_CORE, RTEL_STR(_VERSION_PRERELEASE));
+#else
+  rtel::releaseId(out, _SEMVER_CORE, "");
+#endif
+}
+
+uint8_t remoteTelemetryOptIn() {
+  if (remoteTelemetryOptInCache < 0) {
+    Preferences prefs;
+    int8_t v = 2;
+    if (prefs.begin("telemetry", true)) {
+      if (prefs.isKey("optin")) v = prefs.getUChar("optin", 0) ? 1 : 0;
+      if (prefs.isKey("offsrc")) remoteTelemetryOffSrc = prefs.getUChar("offsrc", 0);
+      if (prefs.isKey("offrel")) prefs.getString("offrel", remoteTelemetryOffRel, sizeof(remoteTelemetryOffRel));
+      prefs.end();
+    }
+    remoteTelemetryOptInCache = v;
+  }
+  return (uint8_t)remoteTelemetryOptInCache;
+}
+
+bool remoteTelemetryAsk() {
+  char cur[rtel::RELEASE_ID_MAX];
+  remoteTelemetryReleaseId(cur);
+  // optin first, on its own line: remoteTelemetryOptIn() loads offsrc and offrel from NVS the first time, and the order in which
+  // the arguments of one call are evaluated is not defined (GCC often goes right to left).
+  const uint8_t optin = remoteTelemetryOptIn();
+  return rtel::askNow(platformHasPsram(), optin, remoteTelemetryOffSrc, remoteTelemetryOffRel, cur);
+}
+
+void remoteTelemetryRequestOptIn(bool on, uint8_t source) {
+  if (on && !platformHasPsram()) return;                    // ADR-299: REST cannot create "on but not running"
+  remoteTelemetryOptInPendingSrc = source;
+  remoteTelemetryOptInPending = on ? 1 : 0;
+}
+// ---- optin state end ----
+
+static void remoteTelemetryStart() {
+  if (!platformHasPsram()) { DebugTln(F("telemetry: remote telemetry upload needs a board with PSRAM; off")); return; }
+  if (remoteTelemetrySvc != SVC_OFF) return;
+  if (!remoteTelemetryInitCore()) return;
+  remoteTelemetryWanted = true;
+  remoteTelemetryBackoffStep = 0;
+  remoteTelemetrySvc = SVC_PROBE;                          // the upload starts after the first login says it may
+  remoteTelemetryNextProbe = millis();
+  DebugTf(PSTR("telemetry: on, %s:%u as %s, %d send slot(s), heap %u, block %u\r\n"), remoteTelemetryCfg.host,
+          (unsigned)remoteTelemetryCfg.port, remoteTelemetryUid, remoteTelemetrySlotCount, (unsigned)platformFreeHeap(),
+          (unsigned)platformMaxFreeBlock());
+}
+
+static void remoteTelemetryStop() {
+  remoteTelemetryWanted = false;
+  remoteTelemetrySvc = SVC_OFF;
+  if (remoteTelemetryLock && platformMutexLock(remoteTelemetryLock, 500)) {
+    for (int i = 0; i < remoteTelemetrySlotCount; i++) remoteTelemetrySlots[i].busy = false;   // nothing from before the off
+    if (remoteTelemetryBufs) remoteTelemetry.begin(remoteTelemetryNowUs() / 1000);
+    platformMutexUnlock(remoteTelemetryLock);
+  }
+  remoteTelemetryToken[0] = 0;
+  remoteTelemetryUploadPaused = false;
+  remoteTelemetryUpdateActive();
+  DebugTln(F("telemetry: off by the user; queue dropped, nothing is sent"));
+}
+
+// ---- optin apply begin (TASK-3092, ADR-299) ----
+static void remoteTelemetryApplyOptIn(bool on, uint8_t source) {
+  // A write that does not change the state does nothing: a Save in Settings that sends remotetelemetry=false again must not
+  // turn a final No of the dialog (offsrc 1) into a Settings switch-off that is asked again after the next release.
+  if (remoteTelemetryOptIn() == (on ? 1 : 0)) return;
+  uint8_t offsrc = rtel::OFFSRC_NONE;
+  char offrel[rtel::RELEASE_ID_MAX] = "";
+  if (!on) {
+    offsrc = (source == rtel::OFFSRC_PROMPT) ? rtel::OFFSRC_PROMPT : rtel::OFFSRC_SETTINGS;
+    if (offsrc == rtel::OFFSRC_SETTINGS) remoteTelemetryReleaseId(offrel);
+  }
+  Preferences prefs;
+  if (prefs.begin("telemetry", false)) {
+    prefs.putUChar("offsrc", offsrc);
+    prefs.putString("offrel", offrel);
+    prefs.putUChar("optin", on ? 1 : 0);
+    prefs.end();
+  }
+  strlcpy(remoteTelemetryOffRel, offrel, sizeof(remoteTelemetryOffRel));   // before optin: ask() never sees a half state
+  remoteTelemetryOffSrc = offsrc;
+  remoteTelemetryOptInCache = on ? 1 : 0;
+  if (on) remoteTelemetryStart(); else remoteTelemetryStop();
+}
+
+// The loop task applies what the REST handler asked for (remoteTelemetryRequestOptIn).
+static void remoteTelemetryApplyPendingOptIn() {
+  const int8_t want = remoteTelemetryOptInPending;
+  if (want >= 0) { remoteTelemetryOptInPending = -1; remoteTelemetryApplyOptIn(want == 1, remoteTelemetryOptInPendingSrc); }
+}
+// ---- optin apply end ----
+
 void remoteTelemetryLoop() {
+  static uint32_t ssidAt = 0;
+  if (remoteTelemetryLock && (!ssidAt || millis() - ssidAt >= 10000u)) {   // TASK-2937: the SSID to mask
+    ssidAt = millis() | 1u;
+    char s[sizeof(remoteTelemetrySsid)] = "";
+    wifi_ap_record_t ap;                          // no Arduino String: nothing on the internal heap every 10 s
+    if (isNetworkUp() && esp_wifi_sta_get_ap_info(&ap) == ESP_OK) strlcpy(s, (const char *)ap.ssid, sizeof(s));
+    if (s[0] && strcmp(s, remoteTelemetrySsid) && platformMutexLock(remoteTelemetryLock, 50)) {
+      strlcpy(remoteTelemetrySsid, s, sizeof(remoteTelemetrySsid));
+      platformMutexUnlock(remoteTelemetryLock);
+    }
+    if (strcmp(settings.sHostname, remoteTelemetryHost) && platformMutexLock(remoteTelemetryLock, 50)) {   // TASK-3010
+      strlcpy(remoteTelemetryHost, settings.sHostname, sizeof(remoteTelemetryHost));
+      platformMutexUnlock(remoteTelemetryLock);
+    }
+  }
+  remoteTelemetryApplyPendingOptIn();
   if (remoteTelemetrySnapshotPending && remoteTelemetryActive) {
     remoteTelemetrySnapshotPending = false;
     remoteTelemetrySettingsSnapshot();
@@ -1416,7 +1734,13 @@ static void remoteTelemetryTask(void *) {
       }
     }
     // Every closed record: first the local ring, then the collection point.
-    rtel::Slot *q = rtel::slotOldest(remoteTelemetrySlots, remoteTelemetrySlotCount);
+    // The oldest record, taken and marked "on the wire" under the lock, so a full queue cannot give it up meanwhile.
+    rtel::Slot *q = nullptr;
+    if (platformMutexLock(remoteTelemetryLock, 200)) {
+      q = rtel::slotOldest(remoteTelemetrySlots, remoteTelemetrySlotCount);
+      remoteTelemetrySendingSeq = q ? q->seq : 0;
+      platformMutexUnlock(remoteTelemetryLock);
+    }
     if (q) {
       if (remoteTelemetryLocalOn && !q->stored) { remoteTelemetryStoreLocal(*q); q->stored = true; }
       // TASK-2901 (Robert 2026-11-19): never more than 30 uploads a minute, so a queue that filled during a pause
@@ -1431,13 +1755,25 @@ static void remoteTelemetryTask(void *) {
         } else {
           q->busy = false;                        // stored, or a resend of a stored seq
         }
-      } else if (remoteTelemetryLocalOn || remoteTelemetrySvc == SVC_OFF) {
-        q->busy = false;                          // local only, or no upload at all
+      } else if (remoteTelemetrySvc == SVC_OFF) {
+        q->busy = false;                          // no upload at all: stored locally (or not recorded) and done
+        // TASK-2937: with the upload on, a record stays queued until it is sent, also when it is stored locally
+        // (it was released here before, so the upload missed every record of a burst or an upload pause). A full
+        // queue gives up its oldest record and counts it (evicted), never silently.
+      }
+      // Off the wire again: while the upload backs off, the oldest record is the first to make room.
+      if (platformMutexLock(remoteTelemetryLock, 200)) {
+        remoteTelemetrySendingSeq = 0;
+        platformMutexUnlock(remoteTelemetryLock);
       }
     }
+    if (!remoteTelemetryWanted && remoteTelemetrySvc != SVC_OFF) remoteTelemetrySvc = SVC_OFF;   // TASK-2937
     if (remoteTelemetrySvc == SVC_OFF) continue;         // no upload: nothing to connect
     if (!isNetworkUp()) {                         // own network down: pause, no backoff step
-      if (remoteTelemetrySvc == SVC_UP) { remoteTelemetryPause(true); remoteTelemetrySvc = SVC_PROBE; remoteTelemetryNextProbe = millis(); remoteTelemetryUpdateActive(); }
+      if (remoteTelemetrySvc == SVC_UP) {
+        remoteTelemetryPause(true); remoteTelemetrySvc = SVC_PROBE; remoteTelemetryNextProbe = millis(); remoteTelemetryUpdateActive();
+        remoteTelemetryEvUploadPause(true, "own network down");
+      }
       continue;
     }
     if (remoteTelemetrySvc != SVC_UP) {
@@ -1486,12 +1822,38 @@ static void remoteTelemetryReadConfig() {
 
 // The gateway's identity: uid from the factory MAC, and a secret that is made once and kept in NVS, so a
 // filesystem flash does not cost the gateway its enrollment.
-static void remoteTelemetryIdentity() {
+// TASK-3030: the own MAC (bare hex, both cases) and the hostname that remoteTelemetryScrub() masks, set by the recorder
+// init before its first record. Before, the hostname was only set by the first telemetry loop, so a record made
+// earlier kept it (.63, 464a188: the hostname 122 times in the recording). remoteTelemetryLoop() follows a change.
+static void remoteTelemetryScrubWordsInit() {
   uint8_t mac[6];
   platformGetMacAddress(mac);
-  snprintf_P(remoteTelemetryUid, sizeof(remoteTelemetryUid), PSTR("otgw-%02x%02x%02x%02x%02x%02x"), mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
+  snprintf_P(remoteTelemetryMacLo, sizeof(remoteTelemetryMacLo), PSTR("%02x%02x%02x%02x%02x%02x"), mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
+  snprintf_P(remoteTelemetryMacUp, sizeof(remoteTelemetryMacUp), PSTR("%02X%02X%02X%02X%02X%02X"), mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
+  strlcpy(remoteTelemetryHost, settings.sHostname, sizeof(remoteTelemetryHost));
+}
+
+static void remoteTelemetryIdentity() {
+  remoteTelemetryScrubWordsInit();
+  uint8_t mac[6];
+  platformGetMacAddress(mac);
   Preferences prefs;
   if (!prefs.begin("telemetry", false)) return;
+  // TASK-3010 (option B): the identity is not the MAC but SHA-256(MAC || a random 16-byte secret kept in NVS), first
+  // 50 bits in base32 (rtel::telemetryIdFromDigest). A full flash erase drops the secret and so gives a new ID.
+  uint8_t salt[16];
+  if (prefs.getBytes("idsalt", salt, sizeof(salt)) != sizeof(salt)) {
+    for (size_t i = 0; i < sizeof(salt); i += 4) {
+      const uint32_t r = platformHardwareRandom();
+      memcpy(salt + i, &r, 4);
+    }
+    prefs.putBytes("idsalt", salt, sizeof(salt));
+  }
+  uint8_t in[sizeof(mac) + sizeof(salt)], digest[32];
+  memcpy(in, mac, sizeof(mac));
+  memcpy(in + sizeof(mac), salt, sizeof(salt));
+  mbedtls_sha256(in, sizeof(in), digest, 0);
+  rtel::telemetryIdFromDigest(digest, remoteTelemetryUid);
   // TASK-2901: getString() returns nvs_get_str's length, which counts the NUL (33 for the 32-character secret).
   // The old check against 32 failed on every boot, so each boot replaced the enrolled secret (409 on .63).
   size_t got = prefs.getString("secret", remoteTelemetrySecret, sizeof(remoteTelemetrySecret));
@@ -1504,19 +1866,12 @@ static void remoteTelemetryIdentity() {
 }
 
 void remoteTelemetrySetup() {
-  remoteTelemetryReadConfig();
-  if (!remoteTelemetryCfg.enabled || !remoteTelemetryCfg.host[0]) {
-    DebugTln(F("telemetry: remote telemetry upload off (no /telemetry.cfg with enabled=1); local recording works as before"));
+  remoteTelemetryReadConfig();                             // TASK-2937: only a host override for the bench
+  if (!remoteTelemetryCfg.host[0]) strlcpy(remoteTelemetryCfg.host, REMOTE_TELEMETRY_DEFAULT_HOST, sizeof(remoteTelemetryCfg.host));
+  const uint8_t o = remoteTelemetryOptIn();
+  if (o != 1) {
+    DebugTf(PSTR("telemetry: remote telemetry off (%s); nothing is sent\r\n"), o == 2 ? "not chosen yet" : "switched off by the user");
     return;
   }
-  if (!platformHasPsram()) {
-    DebugTln(F("telemetry: remote telemetry upload needs a board with PSRAM; off"));
-    return;
-  }
-  if (!remoteTelemetryInitCore()) return;
-  remoteTelemetrySvc = SVC_PROBE;                          // the upload starts after the first login says it may
-  remoteTelemetryNextProbe = millis();
-  DebugTf(PSTR("telemetry: on, %s:%u as %s, %d send slot(s), heap %u, block %u\r\n"), remoteTelemetryCfg.host,
-          (unsigned)remoteTelemetryCfg.port, remoteTelemetryUid, remoteTelemetrySlotCount, (unsigned)platformFreeHeap(),
-          (unsigned)platformMaxFreeBlock());
+  remoteTelemetryStart();
 }

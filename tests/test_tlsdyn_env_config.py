@@ -61,9 +61,12 @@ def check(ini, main_ino, device):
     guard = re.search(r"REMOTE_TELEMETRY_MIN_FREE[\s\S]*?REMOTE_TELEMETRY_MIN_BLOCK[\s\S]*?return false;", conn)
     if not guard or conn.find("c.connect(") < guard.end():
         errors.append("remoteTelemetryConnect() connects without the low-heap check first")
-    setup_rec = body(device, "void remoteTelemetrySetup()")
+    # TASK-2937: the upload starts in remoteTelemetryStart() (at boot and when the user opts in); it checks PSRAM first.
+    setup_rec = body(device, "static void remoteTelemetryStart()")
     if setup_rec.find("platformHasPsram()") < 0 or setup_rec.find("platformHasPsram()") > setup_rec.find("remoteTelemetryInitCore()"):
-        errors.append("remoteTelemetrySetup() starts the upload without checking platformHasPsram() first")
+        errors.append("remoteTelemetryStart() starts the upload without checking platformHasPsram() first")
+    if "remoteTelemetryStart();" not in body(device, "void remoteTelemetrySetup()"):
+        errors.append("remoteTelemetrySetup() must start the upload only through remoteTelemetryStart()")
     return errors
 
 

@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.ino
-**  Version  : v2.0.0-poc.31
+**  Version  : v2.0.0-beta.441
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -331,7 +331,6 @@ void setup() {
   // queue/mutex must exist so the very first drain in loop() has its handles.
   setupOTConcurrency();
   graphHistoryInit();   // TASK-1296: Monitor graph history ring + mutex
-  diagRecorderInit();   // TASK-1665: diagnostic recorder lock + environment (no ring until a recording starts)
 
   //setup the status LED
   setLed(LED1, ON);
@@ -582,7 +581,9 @@ void setup() {
 #endif
 
   { char wdReason[64]; initWatchDog(wdReason, sizeof(wdReason)); }  // setup the WatchDog
-  diagRecorderBootResume();   // TASK-1665: a recording that was on at the last reboot resumes with the Reboot record first
+#if HAS_REMOTE_TELEMETRY
+  recordingBootResume();   // TASK-1665/TASK-2984: a recording that was on at the last reboot starts again
+#endif
 
   // One-line boot signature for field diagnostics (TASK-394 Phase 2).
   // Captured AFTER full init so heap/fragmentation reflect steady-state setup.
