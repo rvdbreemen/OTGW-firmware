@@ -18,7 +18,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 SCRIPT = REPO / "scripts" / "check_app_size.py"
-SLOT = 2293760   # app0 in partitions_otgw_esp32.csv (0x230000)
+SLOT = 2359296   # app0 in partitions_otgw_esp32.csv (0x240000)
 
 
 def load_build():
@@ -61,7 +61,7 @@ class ComboTempLimit(unittest.TestCase):
         self.assertEqual(self.limit("esp32-combo-tlsdyn", day), ["99"])
 
     def test_measured_combo_image_passes_before_and_fails_after(self):
-        size = 2266576   # beta.404 with the recorder, 98.8 %
+        size = int(SLOT * 0.988)   # 98.8 % of the slot (beta.404 with the recorder was 2,266,576 B of the old 2240K slot)
         self.assertEqual(check(size, self.limit("esp32-combo", datetime.date(2026, 11, 29))), 0)
         self.assertNotEqual(check(size, self.limit("esp32-combo", datetime.date(2026, 11, 30))), 0)
 

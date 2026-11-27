@@ -6,7 +6,7 @@
 fail_percent defaults to 98. build.py passes 99 only for the esp32-combo-tlsdyn PoC env (research branch, never
 published; Robert 2026-11-19, TASK-2901): its flash shortfall is a recorded risk for a merge into dev, not a waiver.
 
-The esp32-combo app runs from the single app slot app0 (ota_0, 0x230000 B in partitions_otgw_esp32.csv, ADR-191);
+The esp32-combo app runs from the single app slot app0 (ota_0, 0x240000 B in partitions_otgw_esp32.csv, ADR-191, ADR-298);
 the safeboot updater writes it from the factory partition, so the limit is that slot, not twice the image.
 PlatformIO's upload.maximum_size only fails at 100 %; this check makes the headroom visible on every build and
 stops the build while there is still room to plan a size reduction (candidates in TASK-1955 / TASK-1639).

@@ -55,8 +55,8 @@ class TestPartitionTable(unittest.TestCase):
         if "safeboot" not in self.table:
             self.skipTest("layout before ADR-191")
         self.assertEqual(self.table["safeboot"], (0x10000, 0xF0000))
-        self.assertEqual(self.table["app0"], (0x100000, 0x230000))
-        self.assertEqual(self.table["spiffs"], (0x330000, 0xC0000))
+        self.assertEqual(self.table["app0"], (0x100000, 0x240000))
+        self.assertEqual(self.table["spiffs"], (0x340000, 0xB0000))
 
 
 class TestOffsetsMatchCsv(unittest.TestCase):

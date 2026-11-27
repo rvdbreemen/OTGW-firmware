@@ -50,7 +50,7 @@ BOARD_CONFIGS = {
         "chip": "esp32s3",
         "default_baud": 921600,
         "firmware_address": "0x100000",    # app0/ota_0 in partitions_otgw_esp32.csv (ADR-191 safeboot layout; safeboot factory app at 0x10000)
-        "filesystem_address": "0x330000",  # spiffs offset from partitions_otgw_esp32.csv (ADR-191: 768K LittleFS). A stale offset caused a boot loop once (TASK-890).
+        "filesystem_address": "0x340000",  # spiffs offset from partitions_otgw_esp32.csv (ADR-298: 704K LittleFS). A stale offset caused a boot loop once (TASK-890).
         "bootloader_address": "0x0",       # ESP32-S3 bootloader is at 0x0, not 0x1000
         "partitions_address": "0x8000",
         # ESP32-S3 built-in USB-Serial/JTAG (same VID/PID as OT-Thing)
@@ -563,7 +563,7 @@ def erase_flash(port, chip):
         return False
 
 
-def _read_fs_offset_from_csv(default="0x330000"):
+def _read_fs_offset_from_csv(default="0x340000"):
     """Read the LittleFS ('spiffs') offset from the ESP32 partition CSV so the flash
     offset can never drift from the firmware build (TASK-890 AC#1: never hardcoded)."""
     csv = os.path.join(os.path.dirname(os.path.abspath(__file__)), "partitions_otgw_esp32.csv")
@@ -579,6 +579,28 @@ def _read_fs_offset_from_csv(default="0x330000"):
     except OSError:
         pass
     return default
+
+
+def components_without_table_problem(artifacts):
+    """Error text when ESP32 component images would be written without the partition table that places them, else None.
+
+    The app and the LittleFS image go to the offsets of partitions_otgw_esp32.csv. Written alone they land wherever the
+    unit's own table puts things: the table of one release differs from another's in the app0 size and the LittleFS
+    offset (the +64K repartition), so a filesystem image written at the new offset onto a unit with the old table
+    corrupts that unit. This tool cannot read the unit's table, so it writes the table together with the images
+    (a merged image, or the components with the partition table) and refuses everything else; flash_otgw.bat /
+    flash_otgw.sh --update read the unit's table first and are the tools for an update that keeps the table."""
+    if "partitions" in artifacts and not ("firmware" in artifacts and "filesystem" in artifacts):
+        return ("Refusing to write a partition table without both the firmware and the filesystem image: a new table "
+                "moves the filesystem, and the old one would be left at an offset the unit no longer uses (settings "
+                "lost). Give the full set (firmware, filesystem, partition table), use the merged-full image, or use "
+                "flash_otgw --migrate.")
+    if ("firmware" in artifacts or "filesystem" in artifacts) and "partitions" not in artifacts:
+        return ("Refusing to write the firmware or filesystem image without a partition table: this tool cannot check "
+                "which table the unit has, and a write at the wrong offsets damages it. Use the merged image, add the "
+                "partition table (esp32-partitions.bin), or use flash_otgw.bat / flash_otgw.sh --update, which read the "
+                "unit's table first.")
+    return None
 
 
 def flash_device(board, port, artifacts, baud=None, do_erase=False):
@@ -637,6 +659,10 @@ def flash_device(board, port, artifacts, baud=None, do_erase=False):
         print_header(f"Flashing {cfg['name']}")
 
         if board == "esp32":
+            problem = components_without_table_problem(artifacts)
+            if problem:
+                print_error(problem)
+                return False
             # Individual components
             if "bootloader" in artifacts:
                 cmd.extend([cfg["bootloader_address"], str(artifacts["bootloader"])])

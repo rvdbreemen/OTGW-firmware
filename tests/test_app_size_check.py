@@ -18,7 +18,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 SCRIPT = REPO / "scripts" / "check_app_size.py"
 BUILD_PY = REPO / "build.py"
-SLOT = 2293760   # ota_0 in partitions_otgw_esp32.csv (0x230000)
+SLOT = 2359296   # ota_0 in partitions_otgw_esp32.csv (0x240000)
 
 
 class AppSizeCheck(unittest.TestCase):

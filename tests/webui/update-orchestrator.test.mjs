@@ -70,6 +70,33 @@ test('the header comment names a test file that exists', () => {
   assert.ok(fs.existsSync(path.join(ROOT, m[1])), m[1] + ' does not exist');
 });
 
+// ---------- ADR-298: the image says which partition table it is built for ----------
+function fakeApp(extra) {
+  const text = Buffer.from('OTGW-firmware 2.0.0-beta.435+abc1234 ' + extra + '\0');
+  const b = new Uint8Array(0x100 + text.length);
+  b[0] = 0xE9; b[12] = 9; b[0x20] = 0x32; b[0x21] = 0x54; b[0x22] = 0xCD; b[0x23] = 0xAB;   // MAGIC 0xABCD5432
+  b.set(text, 0x100);
+  return b;
+}
+test('classify: an app image reports the layout of its otgw-layout marker, none without one', () => {
+  assert.equal(U.classify(fakeApp('otgw-layout=safeboot2')).layout, 'safeboot2');
+  assert.equal(U.classify(fakeApp('')).layout, '');
+  assert.equal(U.classify(fakeApp('otgw-layout=safeboot2')).kind, 'app');
+});
+test('the page text itself carries no otgw-layout marker (a main image holds this page)', () => {
+  assert.ok(!/otgw-layout=/.test(header), 'the literal marker must not appear in update.html');
+});
+test('planFor: an image for another table than the unit has is not startable and carries the reason', () => {
+  const r = { E: '2.0.0-beta.435+abc1234', G: 'abc1234', slug: 'esp32-combo', warns: [], layout: 'safeboot2',
+              app: { u8: { length: 2023168 } }, fs: { u8: { length: 720896 } } };
+  const s = { ok: true, ver: '2.0.0-beta.430+0000000', fsMatch: true, fsHash: '0000000', sb: true, appOta: false, hw: 'otgw32', layout: 'safeboot' };
+  const p = U.planFor(s, r, '192.168.1.5');
+  assert.equal(p.start, false);
+  assert.match(p.block, /safeboot2.*safeboot.*USB/);
+  assert.equal(U.planFor(Object.assign({}, s, { layout: 'safeboot2' }), r, '192.168.1.5').block, '');
+  assert.equal(U.planFor(Object.assign({}, s, { layout: '' }), r, '192.168.1.5').block, '', 'a unit that reports no layout is not blocked');
+});
+
 test('the logic script does not touch the DOM', () => {
   assert.ok(!/\bdocument\b|\bwindow\b|\blocalStorage\b/.test(LOGIC));
 });
@@ -146,7 +173,7 @@ test('classify: a filesystem image of the wrong size, and an app with a bad magi
   const e = bytes(A.app).slice();
   e[0] = 0x00;
   assert.notEqual(U.classify(e).kind, 'app');
-  const big = new Uint8Array(0x230000 + 1);
+  const big = new Uint8Array(0x240000 + 1);
   big.set(bytes(A.app).subarray(0, 64));
   assert.notEqual(U.classify(big).kind, 'app');
 });
@@ -263,7 +290,7 @@ test('zip reader: an entry that inflates past its declared size is cut off, not 
   e.usize = 1000;                                            // the zip claims 1000 bytes
   await assert.rejects(U.entryBytes(z, e), /larger than declared/);
   const e2 = U.parseZip(z)[0];
-  e2.usize = 0x230000 + 1;
+  e2.usize = 0x240000 + 1;
   await assert.rejects(U.entryBytes(z, e2), /larger than any firmware file/);
 });
 
@@ -335,7 +362,7 @@ function makeUnit(o = {}) {
         d.fsUploadAt = d.clock;
         assert.equal(opt.form.field, 'filesystem');
         assert.ok(d.mode === 'new', 'filesystem goes to the main firmware');
-        assert.match(q, /size=786432/);
+        assert.match(q, /size=720896/);
         if (o.fsError && !d.fsErrorServed) { d.fsErrorServed = true; return { status: 200, text: 'Flash error: incomplete filesystem image (version.hash missing)' }; }
         d.fsWritten = true; d.fsUploads++;
         const bad = o.badWrite && d.fsUploads === 1;   // the write silently did not take
@@ -388,7 +415,7 @@ function makeUnit(o = {}) {
   return d;
 }
 const ctx = (extra = {}) => Object.assign({
-  app: { blob: { size: 2023168 }, name: 'app.ino.bin' }, fs: { blob: { size: 786432 }, name: 'fs.littlefs.bin', size: 786432 },
+  app: { blob: { size: 2023168 }, name: 'app.ino.bin' }, fs: { blob: { size: 720896 }, name: 'fs.littlefs.bin', size: 720896 },
   E, G, host: 'OTGW', ip: '192.168.1.5'
 }, extra);
 
@@ -402,7 +429,7 @@ async function happyPath(L) {
   assert.deepEqual(d.ui.steps.filter((s, i, a) => a.indexOf(s) === i), ['handover', 'upload', 'boot', 'settle', 'fs', 'verify']);
   // request order: handover, safeboot poll, firmware upload, main poll, (silence while settling), filesystem upload, verify
   const seq = d.log.filter((r) => r.m === 'POST').map((r) => r.u + (r.q ? '?' + r.q : ''));
-  assert.deepEqual(seq, ['/safeboot', '/update', '/update?cmd=100&size=786432']);
+  assert.deepEqual(seq, ['/safeboot', '/update', '/update?cmd=100&size=720896']);
   assert.equal(d.log.find((r) => r.m === 'POST' && r.u === '/update' && !r.q).mode, 'safeboot');
   assert.ok(d.fsUploadAt - d.firstNewAnswer >= 35000, 'filesystem step waits >= 35 s after the new firmware answered: ' + (d.fsUploadAt - d.firstNewAnswer));
   const settling = d.log.filter((r) => r.t > d.firstNewAnswer + 100 && r.t < d.firstNewAnswer + 34900);
@@ -538,7 +565,7 @@ async function finalReadFlaky(L) {
   assert.equal(res.ok, true, 'two failed version reads after a good filesystem check must not fail the update: ' + JSON.stringify(res));
 }
 async function staleSnapshotPlans(L) {
-  const r = { E, G, slug: 'esp32-combo', warns: [], app: { u8: { length: 2023168 } }, fs: { u8: { length: 786432 } } };
+  const r = { E, G, slug: 'esp32-combo', warns: [], app: { u8: { length: 2023168 } }, fs: { u8: { length: 720896 } } };
   const old = { ok: true, ver: OLD, fsMatch: true, fsHash: OLDG, sb: true, appOta: false, hw: 'otgw32' };
   const fresh = { ok: true, ver: E, fsMatch: false, fsHash: OLDG, sb: true, appOta: false, hw: 'otgw32' };
   assert.equal(L.planFor(old, r, '192.168.1.5').from, 'handover');

@@ -3,21 +3,25 @@
 # updater project (safeboot/platformio.ini).
 #
 #   safeboot  app/factory  960K   updater (safeboot/), firmware OTA over WiFi
-#   app0      app/ota_0    2240K  main firmware
-#   spiffs    LittleFS     768K   v2 web UI + runtime files (label "spiffs" for begin() compat)
+#   app0      app/ota_0    2304K  main firmware (ADR-298: +64K over ADR-191)
+#   spiffs    LittleFS     704K   v2 web UI + runtime files (label "spiffs" for begin() compat)
 #   coredump               64K
 #
 # The bootloader boots "safeboot" when otadata is blank (main firmware erased it
 # to hand over) or when app0 fails validation or was rolled back. App offsets
-# must be 64K-aligned. The offsets are mirrored in build.py, flash_otgw.bat and
-# flash_esp.py; change them together. Migrating a unit from the old table
-# (app0 @0x10000, spiffs @0x270000) needs one full USB flash (TASK-1223.8).
+# must be 64K-aligned. The offsets are mirrored in build.py, flash_otgw.bat,
+# flash_otgw.sh, flash_esp.py, scripts/otgw-test.py, scripts/device-verify.sh and
+# src/OTGW-firmware/webui/update.html; tests/test_partition_mirrors.py fails when one
+# of them differs. Migrating a unit from an older table (ADR-191: app0 2240K, spiffs
+# @0x330000 768K; before that app0 @0x10000, spiffs @0x270000) needs one full USB
+# flash: flash_otgw --migrate (TASK-1223.8, ADR-298). The partition table is not
+# rewritten by an OTA.
 #
 # Bootloader: 0x0 (ESP32-S3). Partition table: 0x8000.
 # Name,   Type, SubType, Offset,   Size,     Flags
 nvs,      data, nvs,     0x9000,   0x5000,
 otadata,  data, ota,     0xE000,   0x2000,
 safeboot, app,  factory, 0x10000,  0xF0000,
-app0,     app,  ota_0,   0x100000, 0x230000,
-spiffs,   data, spiffs,  0x330000, 0xC0000,
+app0,     app,  ota_0,   0x100000, 0x240000,
+spiffs,   data, spiffs,  0x340000, 0xB0000,
 coredump, data, coredump,0x3F0000, 0x10000,
