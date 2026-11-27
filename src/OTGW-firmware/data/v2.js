@@ -147,7 +147,7 @@
       "badge_title": "Remote telemetry is on. You can turn it off under Settings > System > Remote telemetry.",
       "id_hint": "{{id}}",
       "card_title": "Remote telemetry",
-      "switch_hint": "Experimental. Off unless you say yes. Turning it off stops sending at once.",
+      "switch_hint": "Experimental. Off unless you say yes. Turning it off stops sending at once, but does not delete data already sent.",
       "no_psram": "Not available on this board: remote telemetry needs a board with PSRAM (extra memory). Nothing is ever sent.",
       "what_is_sent": "What is sent",
       "close": "Close",
@@ -168,7 +168,7 @@
       "consent_value": "{{date}}, text version {{ver}}",
       "consent_value_date": "{{date}}",
       "consent_value_ver": "text version {{ver}}",
-      "delete_hint": "To have your data deleted, open a GitHub issue or ask on the Discord support channel and quote the ID above; we aim to delete it within 7 days. Data already sent is deleted automatically after 30 days.",
+      "delete_hint": "To have your data deleted, ask through a GitHub issue or on the Discord support channel and quote the ID shown on this page. The maintainer deletes all data under that ID within 7 days. Data already sent is also deleted automatically after 30 days.",
       "save_failed": "Could not save ({{reason}}). Try again.",
       "reason_http": "HTTP {{status}}",
       "reason_net": "no connection to the gateway"
