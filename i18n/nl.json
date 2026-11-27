@@ -1839,7 +1839,7 @@
     "consent_value": "{{date}}, text version {{ver}}",
     "consent_value_date": "{{date}}",
     "consent_value_ver": "text version {{ver}}",
-    "delete_hint": "To have the data of this gateway deleted, quote the ID above when you ask the maintainers. Data already sent is deleted from the server after 30 days.",
+    "delete_hint": "To have your data deleted, open a GitHub issue or ask on the Discord support channel and quote the ID above; we aim to delete it within 7 days. Data already sent is deleted automatically after 30 days.",
     "save_failed": "Could not save ({{reason}}). Try again.",
     "reason_http": "HTTP {{status}}",
     "reason_net": "no connection to the gateway"
