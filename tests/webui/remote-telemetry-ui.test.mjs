@@ -80,7 +80,7 @@ test('ask true: Yes posts value true with the consent text version', { skip }, a
 
 test('Settings > System card: switch off posts source settings; ID, copy button, status, consent, links', { skip }, async () => {
   const posts = [];
-  const rt = { ask: false, optin: 1, psram: true, id: 'a1B2c3D4e5', state: 'connected', last_upload_s: 120, last_error: '', consent_at: 1795800000, consent_ver: 1 };
+  const rt = { ask: false, optin: 1, psram: true, id: 'a1B2c3D4e5', state: 'connected', consent_at: 1795800000, consent_ver: 1 };
   const h = await startPage({ api: fakeDevice(rt, posts) });
   try {
     await openSystem(h);
@@ -88,14 +88,14 @@ test('Settings > System card: switch off posts source settings; ID, copy button,
     const card = await h.evalJs(`(function(){ var c = document.getElementById('setcard-rtel'); if (!c) return null;
       return { text: c.textContent, sw: document.getElementById('rtelSwitch').checked, swDis: document.getElementById('rtelSwitch').disabled,
         id: document.getElementById('telIdHint').textContent, copy: !!document.getElementById('rtelCopy'),
-        status: document.getElementById('rtelStatus').textContent, last: (document.getElementById('rtelLast') || {}).textContent,
+        status: document.getElementById('rtelStatus').textContent, last: !!document.getElementById('rtelLast') || !!document.getElementById('rtelErr'),
         consent: (document.getElementById('rtelConsent') || {}).textContent, more: !!document.getElementById('rtelMore'), del: !!document.getElementById('rtelDelete'),
         raw: !!document.querySelector('.srow[data-key="remotetelemetry"]') }; })()`);
     assert.ok(card, 'the Remote telemetry card exists in Settings > System');
     assert.equal(card.sw, true); assert.equal(card.swDis, false);
     assert.equal(card.id, 'a1B2c3D4e5'); assert.equal(card.copy, true);
     assert.equal(card.status, 'On, connected');
-    assert.match(card.last, /^2 min ago$/);
+    assert.equal(card.last, false, 'no last-upload rows: the firmware has no such fields');
     assert.match(card.consent, /^\d{4}-\d{2}-\d{2}, text version 1$/, 'ISO date: ' + card.consent);
     assert.equal(card.more, true); assert.equal(card.del, true);
     assert.equal(card.raw, false, 'no generic row for the raw key');
@@ -180,7 +180,7 @@ test('the open question: no scroll jump, dialog semantics, 390 px and light mode
 });
 
 test('"What is sent": Tab stays inside, Esc closes and focus returns to the link; card in light mode', { skip }, async () => {
-  const rt = { ask: false, optin: 1, psram: true, id: 'a1B2c3D4e5', state: 'connected', last_upload_s: 30, consent_at: 1795800000, consent_ver: 1 };
+  const rt = { ask: false, optin: 1, psram: true, id: 'a1B2c3D4e5', state: 'connected', consent_at: 1795800000, consent_ver: 1 };
   const h = await startPage({ api: fakeDevice(rt, []) });
   try {
     await openSystem(h);

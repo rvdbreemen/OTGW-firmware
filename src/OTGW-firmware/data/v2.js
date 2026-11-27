@@ -157,10 +157,6 @@
       "state_connected": "On, connected",
       "state_error": "On, last upload failed",
       "status_label": "Status",
-      "last_upload": "Last upload",
-      "last_upload_none": "none yet",
-      "last_upload_ago": "{{age}} ago",
-      "last_error": "Last error",
       "id_label": "Gateway ID",
       "id_none": "not assigned yet (it appears after the first time you turn this on)",
       "id_copy": "Copy",
@@ -9470,13 +9466,6 @@
     bd.addEventListener('click', function (e) { if (e.target === bd) closeDlg(); });
     acts.appendChild(cl); m.appendChild(h); m.appendChild(body); m.appendChild(acts); bd.appendChild(m); document.body.appendChild(bd); cl.focus();
   }
-  function rtelAge(s) {
-    s = Math.max(0, Math.round(s));
-    if (s < 90) return s + ' s';
-    if (s < 5400) return Math.round(s / 60) + ' min';
-    if (s < 172800) return Math.round(s / 3600) + ' h';
-    return Math.round(s / 86400) + ' d';
-  }
   function rtelCopy(text, done) {
     function fallback() {
       var ta = document.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
@@ -9516,16 +9505,10 @@
     var hint = document.createElement('p'); hint.className = 'cat-desc'; hint.textContent = t('rtel.switch_hint'); card.appendChild(hint);
     if (rtelErr) { var er = document.createElement('p'); er.className = 'sim-err'; er.setAttribute('role', 'alert'); er.textContent = rtelErr; card.appendChild(er); }
     if (!noPsram) {
-      // status line: optional device fields (state, last_upload_s, last_error); without them it reads On or Off
+      // status line: the device field state (off, connecting, connected, error); without it the line reads On or Off
       var st = r.state, stKey = on ? 'rtel.state_on' : 'rtel.state_off';
       if (on && st === 'connecting') stKey = 'rtel.state_connecting'; else if (on && st === 'connected') stKey = 'rtel.state_connected'; else if (on && st === 'error') stKey = 'rtel.state_error';
       var sv = document.createElement('span'); sv.id = 'rtelStatus'; sv.className = 'rtel-v'; sv.textContent = t(stKey); row(t('rtel.status_label'), sv);
-      if (on && typeof r.last_upload_s === 'number') {
-        var lu = document.createElement('span'); lu.id = 'rtelLast'; lu.className = 'rtel-v';
-        lu.textContent = r.last_upload_s < 0 ? t('rtel.last_upload_none') : t('rtel.last_upload_ago', { age: rtelAge(r.last_upload_s) });
-        row(t('rtel.last_upload'), lu);
-      }
-      if (on && r.last_error) { var le = document.createElement('span'); le.id = 'rtelErr'; le.className = 'rtel-v'; le.textContent = String(r.last_error); row(t('rtel.last_error'), le); }
       // the gateway ID: #telIdHint is filled by showTelId (health poll, TASK-3010); the copy button needs the raw ID
       var idv = document.createElement('span'); idv.className = 'rtel-v';
       var code = document.createElement('code'); code.className = 'shint hidden'; code.id = 'telIdHint'; idv.appendChild(code);
