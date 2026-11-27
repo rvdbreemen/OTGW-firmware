@@ -1426,6 +1426,8 @@ void remoteTelemetryHealthRead(RemoteTelemetryHealth &h) {   // TASK-2901 poc.21
   h.slots = (uint16_t)remoteTelemetrySlotCount;
   h.optin = remoteTelemetryOptIn();                         // TASK-2937: 0 off, 1 on, 2 never asked
   h.ask = remoteTelemetryAsk();                             // TASK-3092 (ADR-299)
+  h.consentVer = remoteTelemetryConsentVersion();           // ADR-302 decision 1: 0 = never agreed
+  h.consentAt = remoteTelemetryConsentEpoch();              // unix seconds of that Yes, 0 = unknown
   h.lostLock = __atomic_load_n(&remoteTelemetryLostBy[LOSE_LOCK], __ATOMIC_RELAXED);   // TASK-3092: lost items by reason
   h.lostFull = __atomic_load_n(&remoteTelemetryLostBy[LOSE_FULL], __ATOMIC_RELAXED);
   h.lostCut = __atomic_load_n(&remoteTelemetryLostBy[LOSE_CUT], __ATOMIC_RELAXED);
@@ -1593,10 +1595,17 @@ static void remoteTelemetrySettingsSnapshot() {
 // connection stops (at most the one upload already on the wire completes), the send queue and the open record are
 // dropped, so a later "on" never sends data from before the "off". /telemetry.cfg only overrides the host (bench).
 static const char REMOTE_TELEMETRY_DEFAULT_HOST[] = "telemetry.vandenbreemen.net";
+// Unix seconds, or 0 while the clock is not set (before NTP).
+static uint32_t remoteTelemetryEpochNow() {
+  const time_t t = time(nullptr);
+  return t > 1700000000 ? (uint32_t)t : 0u;
+}
 // ---- optin state begin (TASK-3092, ADR-299) ----
 static int8_t remoteTelemetryOptInCache = -1;              // -1 not read yet; else 0 off, 1 on, 2 never asked
 static uint8_t remoteTelemetryOffSrc = rtel::OFFSRC_NONE;  // who switched it off: 0 nobody/older firmware, 1 the dialog, 2 Settings (NVS telemetry/offsrc)
 static char remoteTelemetryOffRel[rtel::RELEASE_ID_MAX] = "";   // the release that ran when it was switched off in Settings (NVS telemetry/offrel)
+static uint8_t remoteTelemetryConsentVer = 0;              // the consent text version the user agreed to; 0 = never (NVS telemetry/consent_ver)
+static uint32_t remoteTelemetryConsentAt = 0;              // unix seconds of that Yes; 0 = unknown (NVS telemetry/consent_at)
 static volatile int8_t remoteTelemetryOptInPending = -1;   // set by the REST handler, applied on the loop task
 static volatile uint8_t remoteTelemetryOptInPendingSrc = rtel::OFFSRC_SETTINGS;
 uint8_t g_remoteTelemetryPostSource = rtel::OFFSRC_SETTINGS;
@@ -1620,6 +1629,8 @@ uint8_t remoteTelemetryOptIn() {
       if (prefs.isKey("optin")) v = prefs.getUChar("optin", 0) ? 1 : 0;
       if (prefs.isKey("offsrc")) remoteTelemetryOffSrc = prefs.getUChar("offsrc", 0);
       if (prefs.isKey("offrel")) prefs.getString("offrel", remoteTelemetryOffRel, sizeof(remoteTelemetryOffRel));
+      if (prefs.isKey("consent_ver")) remoteTelemetryConsentVer = prefs.getUChar("consent_ver", 0);   // ADR-302 decision 1
+      if (prefs.isKey("consent_at")) remoteTelemetryConsentAt = prefs.getULong("consent_at", 0);
       prefs.end();
     }
     remoteTelemetryOptInCache = v;
@@ -1632,8 +1643,27 @@ bool remoteTelemetryAsk() {
   remoteTelemetryReleaseId(cur);
   // optin first, on its own line: remoteTelemetryOptIn() loads offsrc and offrel from NVS the first time, and the order in which
   // the arguments of one call are evaluated is not defined (GCC often goes right to left).
+  // ADR-302 decision 1: opted in under an older consent text (or none): ask again, once; until then nothing is sent.
   const uint8_t optin = remoteTelemetryOptIn();
-  return rtel::askNow(platformHasPsram(), optin, remoteTelemetryOffSrc, remoteTelemetryOffRel, cur);
+  return rtel::askNow(platformHasPsram(), optin, remoteTelemetryOffSrc, remoteTelemetryOffRel, cur) ||
+         rtel::askAgainForConsent(platformHasPsram(), optin, remoteTelemetryConsentVer);
+}
+
+uint8_t remoteTelemetryConsentVersion() { (void)remoteTelemetryOptIn(); return remoteTelemetryConsentVer; }
+uint32_t remoteTelemetryConsentEpoch() { (void)remoteTelemetryOptIn(); return remoteTelemetryConsentAt; }
+bool remoteTelemetryConsentPostOk(bool on, int32_t postedVersion) { return rtel::consentPostOk(on, postedVersion); }
+
+// A Yes is stored with the version of the consent text and the time (ADR-302 decision 1). Switching off keeps both.
+static void remoteTelemetryStoreConsent() {
+  Preferences prefs;
+  const uint32_t at = remoteTelemetryEpochNow();
+  if (prefs.begin("telemetry", false)) {
+    prefs.putUChar("consent_ver", rtel::CONSENT_VER_CURRENT);
+    prefs.putULong("consent_at", at);
+    prefs.end();
+  }
+  remoteTelemetryConsentVer = rtel::CONSENT_VER_CURRENT;
+  remoteTelemetryConsentAt = at;
 }
 
 void remoteTelemetryRequestOptIn(bool on, uint8_t source) {
@@ -1646,6 +1676,7 @@ void remoteTelemetryRequestOptIn(bool on, uint8_t source) {
 static void remoteTelemetryStart() {
   if (!platformHasPsram()) { DebugTln(F("telemetry: remote telemetry upload needs a board with PSRAM; off")); return; }
   if (remoteTelemetrySvc != SVC_OFF) return;
+  if (!rtel::consentCurrent(remoteTelemetryConsentVer)) { DebugTln(F("telemetry: no consent for the current text version; nothing is sent")); return; }   // ADR-302 decision 1
   if (!remoteTelemetryInitCore()) return;
   remoteTelemetryWanted = true;
   remoteTelemetryBackoffStep = 0;
@@ -1674,7 +1705,14 @@ static void remoteTelemetryStop() {
 static void remoteTelemetryApplyOptIn(bool on, uint8_t source) {
   // A write that does not change the state does nothing: a Save in Settings that sends remotetelemetry=false again must not
   // turn a final No of the dialog (offsrc 1) into a Settings switch-off that is asked again after the next release.
+  // ADR-302 decision 1: opted in under an older consent text, the user answers Yes again: the consent is renewed, the state stays.
+  if (on && remoteTelemetryOptIn() == 1 && !rtel::consentCurrent(remoteTelemetryConsentVer)) {
+    remoteTelemetryStoreConsent();
+    remoteTelemetryStart();
+    return;
+  }
   if (remoteTelemetryOptIn() == (on ? 1 : 0)) return;
+  if (on) remoteTelemetryStoreConsent();                    // the Yes and the text version it was given for, before the upload may start
   uint8_t offsrc = rtel::OFFSRC_NONE;
   char offrel[rtel::RELEASE_ID_MAX] = "";
   if (!on) {
