@@ -31,6 +31,13 @@ MUTANTS = [
     ("no-addr-in-body", "  diagScrubAddrs(buf, len, true);   // TASK-2937", "  (void)0;   // TASK-2937", ["B4"]),
     ("no-word-scrub", "      if (mask) memset(buf + i, '*', wl);", "      (void)mask;", ["W1", "W3"]),
     ("no-email-scrub", "    if (mask) memset(buf + s, '*', e - s);", "    (void)mask;", ["B4", "E1"]),
+    # telemetry privacy review 2026-11-27
+    ("no-hostname-scrub", "    if (j == n) return true;", "    if (j == n) return false;", ["H1", "H2", "H4"]),
+    ("no-topic-location", "  if (diagTopicIsLocation(topic)) diagRoundLocationPad(val, len);",
+     "  (void)topic; (void)val; (void)len;", ["M1", "M2", "M4"]),
+    ("no-body-location", "const bool isLocation = !isSecret && diagNameIsLocation(buf + ks, ke - ks);",
+     "const bool isLocation = false;", ["B5", "B6"]),
+    ("net-ip-leaks", "  return kind == 0 ? 0u : value;", "  return value;", ["N1"]),
 ]
 
 
@@ -60,7 +67,7 @@ def build_and_run(label, inc_dir, out_dir):
 def main():
     base = GEN / "local_recording_redaction"
     rc, cases = build_and_run("REAL header (working tree)", HEADER.parent, base / "real")
-    checks = [("REAL passes every case (36)", rc == 0 and len(cases) == 36 and all(v == "pass" for v in cases.values()))]
+    checks = [("REAL passes every case (48)", rc == 0 and len(cases) == 48 and all(v == "pass" for v in cases.values()))]
     text = HEADER.read_text(encoding="utf-8")
     for name, old, new, red in MUTANTS:
         if text.count(old) != 1:
@@ -72,7 +79,7 @@ def main():
         mrc, mcases = build_and_run(f"MUTANT {name}", inc, base / ("mutant_" + name))
         failed = sorted(k for k, v in mcases.items() if v == "FAIL")
         checks.append((f"MUTANT {name} fails exactly {','.join(red)} (failed: {','.join(failed) or 'none'})",
-                       mrc == 1 and failed == sorted(red) and len(mcases) == 36))
+                       mrc == 1 and failed == sorted(red) and len(mcases) == 48))
     print("== real-vs-mutant verdict ==")
     for what, ok in checks:
         print(f"  {what}: {'yes' if ok else 'NO'}")

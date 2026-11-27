@@ -194,6 +194,79 @@ static inline size_t diagScrubEmail(char* buf, size_t len, bool mask) {
   return found;
 }
 
+// Telemetry privacy review 2026-11-27 (flag 3, coordinator decision): no hostname in the stream (MQTT broker, NTP server,
+// the user's own domain, "homeassistant.local"). A token of host characters with at least one dot whose last label is a
+// known top-level domain or a local-network suffix is overwritten with '*' of the same length. A file name (settings.ini,
+// index.html), a version (2.0.0) and an IPv4 address (the last label is a number) are not matched. Returns how many.
+static inline bool diagIsHostChar(char c) {
+  return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-';
+}
+static inline bool diagIsHostTld(const char* t, size_t n) {
+  static const char* const kTld[] = { "local", "lan", "home", "internal", "localdomain", "arpa", "com", "net", "org",
+                                      "nl", "be", "de", "eu", "io", "dev", "uk", "fr", "nu", "info", "app", "cloud",
+                                      "me", "co", "tv", "us" };
+  for (size_t k = 0; k < sizeof(kTld) / sizeof(kTld[0]); k++) {
+    const char* w = kTld[k];
+    if (strlen(w) != n) continue;
+    size_t j = 0;
+    while (j < n && diagLower(t[j]) == w[j]) j++;
+    if (j == n) return true;
+  }
+  return false;
+}
+static inline size_t diagScrubHostnames(char* buf, size_t len, bool mask) {
+  size_t found = 0, i = 0;
+  while (i < len) {
+    if (!diagIsHostChar(buf[i])) { i++; continue; }
+    const size_t s = i;
+    size_t lastDot = 0, dots = 0;
+    while (i < len && (diagIsHostChar(buf[i]) || (buf[i] == '.' && i + 1 < len && diagIsHostChar(buf[i + 1])))) {
+      if (buf[i] == '.') { lastDot = i; dots++; }
+      i++;
+    }
+    if (dots && diagIsHostTld(buf + lastDot + 1, i - lastDot - 1)) {
+      found++;
+      if (mask) memset(buf + s, '*', i - s);
+    }
+  }
+  return found;
+}
+
+// Telemetry privacy review 2026-11-27 (flag 2): the weather location leaves at 0.1 degree, as the setting does. Rounds a decimal
+// text in place and keeps its length (zero padded: "52.3702" -> "52.4000"); text that is not a number, or whose rounded form is
+// longer than the original ("5" -> "5.0"), is overwritten with '*'. Returns true when the text was a number that fitted.
+static inline bool diagRoundLocationPad(char* v, size_t len) {
+  char in[24], out[24];
+  if (len == 0 || len >= sizeof in) { if (len) memset(v, '*', len); return false; }
+  memcpy(in, v, len);
+  in[len] = '\0';
+  if (!diagRoundTenth(in, out, sizeof out)) { memset(v, '*', len); return false; }
+  const size_t n = strlen(out);
+  if (n > len) { memset(v, '*', len); return false; }
+  memcpy(v, out, n);
+  if (n < len) memset(v + n, '0', len - n);
+  return true;
+}
+
+// The value of an MQTT publish or command whose topic ends in a location name (.../weather_lat, .../weather_lon) is rounded to
+// 0.1 degree in place (same length). Any other topic is left alone.
+static inline bool diagTopicIsLocation(const char* topic) {
+  if (!topic) return false;
+  const char* last = topic;
+  for (const char* p = topic; *p; p++) if (*p == '/') last = p + 1;
+  return diagNameIsLocation(last, strlen(last));
+}
+static inline void diagRedactTopicValue(const char* topic, char* val, size_t len) {
+  if (diagTopicIsLocation(topic)) diagRoundLocationPad(val, len);
+}
+
+// Telemetry privacy review 2026-11-27 (flag 1): the u32 of a network event carries the unit's IP address when the event is
+// "WiFi up" (kind 0), which the text scrubbers never see. The address is never sent: kind 0 sends 0. "WiFi down" (kind 1)
+// carries the disconnect reason, which is kept.
+static inline uint32_t diagNetField(uint8_t kind, uint32_t value) {
+  return kind == 0 ? 0u : value;
+}
+
 // TASK-3010: a plain number ("21", "-0.5", "1e3" excluded) or a boolean. Only these setting values are sent as they
 // are; any other text becomes "set" or "empty" (Robert 2026-11-21: "Ik wil echt strak aan geen persoonlijke data").
 static inline bool diagIsPlainValue(const char* v) {
@@ -252,19 +325,26 @@ static inline void diagRedactBody(char* buf, size_t len) {
                        (buf[i] >= '0' && buf[i] <= '9') || buf[i] == '_' || buf[i] == '-')) i++;
     size_t ke = i;
     if (ke == ks) { i++; continue; }
-    if (!diagNameIsSecret(buf + ks, ke - ks)) continue;
+    const bool isSecret = diagNameIsSecret(buf + ks, ke - ks);
+    const bool isLocation = !isSecret && diagNameIsLocation(buf + ks, ke - ks);   // telemetry privacy review 2026-11-27: 0.1 degree
+    if (!isSecret && !isLocation) continue;
     size_t j = ke;
     if (j < len && buf[j] == '"') j++;                       // closing quote of a JSON key
     while (j < len && buf[j] == ' ') j++;
     if (j >= len || (buf[j] != ':' && buf[j] != '=')) continue;
     j++;
     while (j < len && buf[j] == ' ') j++;
+    size_t vs;
     if (j < len && buf[j] == '"') {                          // quoted value
       j++;
-      while (j < len && buf[j] != '"') { buf[j] = '*'; j++; }
+      vs = j;
+      while (j < len && buf[j] != '"') j++;
     } else {                                                 // bare value
-      while (j < len && buf[j] != ',' && buf[j] != '}' && buf[j] != '&' && buf[j] != ' ') { buf[j] = '*'; j++; }
+      vs = j;
+      while (j < len && buf[j] != ',' && buf[j] != '}' && buf[j] != '&' && buf[j] != ' ') j++;
     }
+    if (isLocation) diagRoundLocationPad(buf + vs, j - vs);
+    else memset(buf + vs, '*', j - vs);
     i = j;
   }
   diagScrubAddrs(buf, len, true);   // TASK-2937: no IPv4 or MAC address leaves through a body or a setting value

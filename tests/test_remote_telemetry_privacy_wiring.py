@@ -1,0 +1,73 @@
+#!/usr/bin/env python3
+"""Telemetry privacy review 2026-11-27 (OTGW-field-data/_comms/telemetry_privacy_review_2026-11.md): the wiring of the
+privacy fixes in RemoteTelemetryDevice.h.
+
+The redaction functions themselves (diagScrubHostnames, diagRedactTopicValue, diagRedactBody for lat/lon keys, diagNetField)
+are tested on the REAL localRecording.h, with mutants, by test/host/test_local_recording_redaction.py (cases H, M, B5-B6,
+N). This test checks that the recorder calls them on every path:
+  1  EV_NET never sends the IP (diagNetField)
+  2  MQTT publish and MQTT in round a location topic's value to 0.1 degree (diagRedactTopicValue)
+  3  the shared scrub also masks hostnames
+  4  EV_DALLAS sends no 1-wire ROM address
+  5  EV_TELNET_KEY is never written
+  6  PIC command, OT-Direct command, response and firmware-event text go through the scrub; EV_BRIDGE_IN is never written
+Old-vs-fix: set OTGW_RT_DEVICE to an older copy of RemoteTelemetryDevice.h (git show <rev>:...) and every check fails.
+Run: python tests/test_remote_telemetry_privacy_wiring.py
+"""
+import os
+import unittest
+from pathlib import Path
+
+FW = Path(__file__).resolve().parent.parent / "src" / "OTGW-firmware"
+DEV = Path(os.environ.get("OTGW_RT_DEVICE", str(FW / "RemoteTelemetryDevice.h")))
+
+
+def body(src, start):
+    i = src.index(start)
+    return src[i:src.index("\n}\n", i)]
+
+
+class PrivacyWiring(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.dev = DEV.read_text(encoding="utf-8").replace("\r\n", "\n")
+
+    def test_1_net_never_sends_the_ip(self):
+        f = body(self.dev, "void remoteTelemetryEvNet(")
+        self.assertIn("diagNetField(kind, ip)", f)
+        self.assertNotIn("e.u32le(ip)", f)
+
+    def test_2_location_topic_value_at_a_tenth_of_a_degree(self):
+        for start in ("void remoteTelemetryEvMqttPub(", "void remoteTelemetryEvMqttIn("):
+            f = body(self.dev, start)
+            self.assertIn("diagRedactTopicValue(top, tmp, k);", f, start)
+            # before the scrub that takes the lock, so the rounded text is what is sent
+            self.assertLess(f.index("diagRedactTopicValue("), f.index("e.send("), start)
+
+    def test_3_shared_scrub_masks_hostnames(self):
+        self.assertIn("diagScrubHostnames(buf, len, mask)", body(self.dev, "static size_t remoteTelemetryScrub("))
+
+    def test_4_dallas_sends_no_rom_address(self):
+        f = body(self.dev, "void remoteTelemetryEvDallas(")
+        self.assertNotIn("e.textz(address)", f)
+        self.assertIn('e.textz("")', f)
+
+    def test_5_telnet_key_is_never_written(self):
+        self.assertNotIn(".send(", body(self.dev, "void remoteTelemetryEvTelnetKey("))
+        self.assertNotIn("send(rtel::EV_TELNET_KEY)", self.dev)
+
+    def test_6_command_response_and_firmware_text_are_scrubbed(self):
+        self.assertIn("remoteTelemetryScrubText(tmp, k)", body(self.dev, "static void remoteTelemetryEvText("))
+        self.assertIn("remoteTelemetryScrubText(tmp, strlen(tmp))", body(self.dev, "void remoteTelemetryEvFw("))
+        # the three text events all go through remoteTelemetryEvText
+        for fn in ("EvPicCmd", "EvOtdCmd", "EvResponse"):
+            line = [l for l in self.dev.splitlines() if "void remoteTelemetry" + fn + "(" in l][0]
+            self.assertIn("remoteTelemetryEvText(", line, fn)
+
+    def test_7_bridge_traffic_is_never_written(self):
+        self.assertNotIn(".send(", body(self.dev, "void remoteTelemetryEvBridge("))
+        self.assertNotIn("send(rtel::EV_BRIDGE_IN)", self.dev)
+
+
+if __name__ == "__main__":
+    unittest.main()

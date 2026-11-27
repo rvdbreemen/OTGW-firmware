@@ -400,7 +400,7 @@ static const char REMOTE_TELEMETRY_AP_PASS[] = "otgw1234";   // == WiFi.softAP()
 static char remoteTelemetryMacLo[13] = "", remoteTelemetryMacUp[13] = "";
 static char remoteTelemetryHost[41] = "";
 static size_t remoteTelemetryScrub(char *buf, size_t len, bool mask) {
-  return diagScrubAddrs(buf, len, mask) + diagScrubEmail(buf, len, mask) +
+  return diagScrubAddrs(buf, len, mask) + diagScrubEmail(buf, len, mask) + diagScrubHostnames(buf, len, mask) +
          diagScrubWord(buf, len, remoteTelemetrySsid, mask) + diagScrubWord(buf, len, REMOTE_TELEMETRY_AP_PASS, mask) +
          diagScrubWord(buf, len, remoteTelemetryMacLo, mask) + diagScrubWord(buf, len, remoteTelemetryMacUp, mask) +
          diagScrubWord(buf, len, remoteTelemetryHost, mask);
@@ -591,8 +591,15 @@ typedef RemoteTelemetryEvN<REMOTE_TELEMETRY_EV_SMALL> RemoteTelemetryEvS;
 
 static void remoteTelemetryEvText(uint8_t type, const char *text, size_t n) {
   if (!remoteTelemetryActive) return;
+  char tmp[REMOTE_TELEMETRY_EV_TEXT_MAX + 1];
+  size_t k = (text && n) ? (n < REMOTE_TELEMETRY_EV_TEXT_MAX ? n : REMOTE_TELEMETRY_EV_TEXT_MAX) : 0;
+  if (k) memcpy(tmp, text, k);
+  tmp[k] = 0;
+  // privacy review 2026-11-27 (flag 6): the same scrub as an MQTT value (address, e-mail, hostname, SSID, own MAC and host)
+  if (!remoteTelemetryScrubText(tmp, k)) { remoteTelemetryLoseItem(LOSE_LOCK); return; }
+  if (text && n > k) remoteTelemetryLoseItem(LOSE_CUT);
   RemoteTelemetryEv e;
-  e.text(text, n);
+  e.text(tmp, k);
   e.send(type);
 }
 void remoteTelemetryEvPicCmd(const char *text, size_t n) { remoteTelemetryEvText(rtel::EV_PIC_CMD, text, n); }
@@ -608,6 +615,7 @@ void remoteTelemetryEvMqttPub(const char *topic, const char *value) {
   tmp[k] = 0;
   char top[REMOTE_TELEMETRY_EV_TEXT_MAX + 1];
   strlcpy(top, topic ? topic : "", sizeof(top));
+  diagRedactTopicValue(top, tmp, k);              // privacy review 2026-11-27 (flag 2): weather_lat/weather_lon at 0.1 degree
   // TASK-2937/3010: an IP or the SSID in a value, the MAC or the hostname in a topic
   if (!remoteTelemetryScrubText(tmp, k) || !remoteTelemetryScrubText(top, strlen(top))) { remoteTelemetryLoseItem(LOSE_LOCK); return; }
   if (n > k) remoteTelemetryLoseItem(LOSE_CUT);
@@ -626,6 +634,7 @@ void remoteTelemetryEvMqttIn(const char *topic, const char *value, size_t n) {
   diagRedactBody(tmp, k);                         // localRecording.h: ADR-213's redaction, kept by ADR-268
   char top[REMOTE_TELEMETRY_EV_TEXT_MAX + 1];
   strlcpy(top, topic ? topic : "", sizeof(top));
+  diagRedactTopicValue(top, tmp, k);              // privacy review 2026-11-27 (flag 2): a location command at 0.1 degree
   if (!remoteTelemetryScrubText(tmp, k) || !remoteTelemetryScrubText(top, strlen(top))) { remoteTelemetryLoseItem(LOSE_LOCK); return; }
   if (n > k) remoteTelemetryLoseItem(LOSE_CUT);
   RemoteTelemetryEv e;
@@ -719,8 +728,9 @@ void remoteTelemetryEvTimeSync(uint32_t epoch) {
 void remoteTelemetryEvDallas(uint8_t index, const char *address, float tempC) {
   if (!remoteTelemetryActive) return;
   RemoteTelemetryEv e;
+  (void)address;                                  // privacy review 2026-11-27 (flag 4): the 1-wire ROM address is a hardware id; the index is enough
   e.u8(index);
-  e.textz(address);
+  e.textz("");
   float x = tempC * 128.0f;                       // the DS18B20 steps are 1/128 degC: exact as an integer
   e.z((int64_t)(x < 0 ? x - 0.5f : x + 0.5f));
   e.send(rtel::EV_DALLAS);
@@ -736,7 +746,7 @@ void remoteTelemetryEvS0(uint32_t pulses, uint32_t total, uint32_t durationMs) {
 void remoteTelemetryEvNet(uint8_t kind, int8_t rssi, uint32_t ip) {
   if (!remoteTelemetryActive) return;
   RemoteTelemetryEvS e;
-  e.u8(kind); e.z(rssi); e.u32le(ip);
+  e.u8(kind); e.z(rssi); e.u32le(diagNetField(kind, ip));   // privacy review 2026-11-27 (flag 1): kind 0 (WiFi up) never carries the IP
   e.send(rtel::EV_NET);
 }
 
@@ -748,10 +758,9 @@ void remoteTelemetryEvMqttConn(bool up, uint8_t reason) {
 }
 
 void remoteTelemetryEvTelnetKey(char key) {
-  if (!remoteTelemetryActive) return;
-  RemoteTelemetryEvS e;
-  e.u8((uint8_t)key);
-  e.send(rtel::EV_TELNET_KEY);
+  // privacy review 2026-11-27 (flag 5, coordinator decision): the telnet console is unauthenticated and its keys are raw user
+  // input, so no key press is recorded. The call sites stay; EV_TELNET_KEY is never written.
+  (void)key;
 }
 
 void remoteTelemetryEvWebhook(bool on, int status) {
@@ -763,8 +772,12 @@ void remoteTelemetryEvWebhook(bool on, int status) {
 
 void remoteTelemetryEvFw(uint8_t kind, int result, const char *text) {
   if (!remoteTelemetryActive) return;
+  char tmp[REMOTE_TELEMETRY_EV_TEXT_MAX + 1];
+  strlcpy(tmp, text ? text : "", sizeof(tmp));
+  // privacy review 2026-11-27 (flag 6): a file name or hex file name is user-chosen text; the same scrub as every other text
+  if (!remoteTelemetryScrubText(tmp, strlen(tmp))) { remoteTelemetryLoseItem(LOSE_LOCK); return; }
   RemoteTelemetryEv e;
-  e.u8(kind); e.z(result); e.textz(text);
+  e.u8(kind); e.z(result); e.textz(tmp);
   e.send(rtel::EV_FW);
 }
 
@@ -778,11 +791,9 @@ void remoteTelemetryEvMode(uint8_t kind, uint32_t value) {
 // A command line from the port 25238 bridge (ADR decision 1 A, TASK-2901): recorded only while the collection pointd
 // recorder logs; refused = dropped by the ADR-217 SAT filter (or another drop reason).
 void remoteTelemetryEvBridge(const char *text, size_t n, bool refused) {
-  if (!remoteTelemetryActive) return;
-  RemoteTelemetryEv e;
-  e.u8(refused ? 1 : 0);
-  e.text(text, n);
-  e.send(rtel::EV_BRIDGE_IN);
+  // ADR-302 decision 8 (coordinator interim, reversible): port 25238 bridge traffic is out of the first beta in both
+  // directions. The call sites stay; EV_BRIDGE_IN is never written.
+  (void)text; (void)n; (void)refused;
 }
 
 // Once a minute from the upload task: health, and the GET counts.
