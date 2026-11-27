@@ -38,14 +38,20 @@ class PrivacyWiring(unittest.TestCase):
         self.assertNotIn("e.u32le(ip)", f)
 
     def test_2_location_topic_value_at_a_tenth_of_a_degree(self):
-        for start in ("void remoteTelemetryEvMqttPub(", "void remoteTelemetryEvMqttIn("):
+        # one pipeline for both: diagPrepareMqtt rounds a location topic's value (diagRedactTopicValue) and scrubs topic and value
+        for start, cmd in (("void remoteTelemetryEvMqttPub(", "false"), ("void remoteTelemetryEvMqttIn(", "true")):
             f = body(self.dev, start)
-            self.assertIn("diagRedactTopicValue(top, tmp, k);", f, start)
-            # before the scrub that takes the lock, so the rounded text is what is sent
-            self.assertLess(f.index("diagRedactTopicValue("), f.index("e.send("), start)
+            self.assertIn("remoteTelemetryPrepareMqtt(%s, top, tmp, k)" % cmd, f, start)
+            self.assertLess(f.index("remoteTelemetryPrepareMqtt("), f.index("e.send("), start)   # before it is encoded
+        p = body(self.dev, "static bool remoteTelemetryPrepareMqtt(")
+        self.assertIn("diagPrepareMqtt(isCommand, top, val, valLen, w,", p)
+        self.assertIn("remoteTelemetryPrepareBody(tmp, k)", body(self.dev, "void remoteTelemetryEvRestIn("))
+        self.assertIn("diagPrepareBody(body, len, w,", body(self.dev, "static bool remoteTelemetryPrepareBody("))
 
     def test_3_shared_scrub_masks_hostnames(self):
-        self.assertIn("diagScrubHostnames(buf, len, mask)", body(self.dev, "static size_t remoteTelemetryScrub("))
+        self.assertIn("diagScrubAll(buf, len, mask, w,", body(self.dev, "static size_t remoteTelemetryScrub("))
+        lh = (FW / "localRecording.h").read_text(encoding="utf-8").replace("\r\n", "\n")
+        self.assertIn("diagScrubHostnames(buf, len, mask)", body(lh, "static inline size_t diagScrubAll("))
 
     def test_4_dallas_sends_no_rom_address(self):
         f = body(self.dev, "void remoteTelemetryEvDallas(")
@@ -58,7 +64,8 @@ class PrivacyWiring(unittest.TestCase):
 
     def test_6_command_response_and_firmware_text_are_scrubbed(self):
         self.assertIn("remoteTelemetryScrubText(tmp, k)", body(self.dev, "static void remoteTelemetryEvText("))
-        self.assertIn("remoteTelemetryScrubText(tmp, strlen(tmp))", body(self.dev, "void remoteTelemetryEvFw("))
+        self.assertIn("diagFwClass(text, cls, sizeof(cls));", body(self.dev, "void remoteTelemetryEvFw("))   # the extension only (F2)
+        self.assertNotIn("e.textz(text)", body(self.dev, "void remoteTelemetryEvFw("))
         # the three text events all go through remoteTelemetryEvText
         for fn in ("EvPicCmd", "EvOtdCmd", "EvResponse"):
             line = [l for l in self.dev.splitlines() if "void remoteTelemetry" + fn + "(" in l][0]
@@ -74,6 +81,15 @@ class PrivacyWiring(unittest.TestCase):
         self.assertNotIn("send(rtel::EV_S0)", self.dev)
         self.assertNotIn("send(rtel::EV_DATE)", self.dev)
         self.assertIn("remoteTelemetrySnapshotPending = true;", body(self.dev, "static void remoteTelemetryEvDateIfNew("))
+
+    def test_9_weather_debug_lines_print_the_location_at_a_tenth_of_a_degree(self):
+        # found by the sample test (tests/test_remote_telemetry_privacy_sample.py): the weather status dump and the fetch line printed
+        # the exact coordinates (the URL) into the debug text, which the telemetry stream records
+        w = (FW / "SATweather.ino").read_text(encoding="utf-8").replace("\r\n", "\n")
+        self.assertNotIn('"  Coords        : %.4f', w)
+        self.assertIn("Coords        : %.1f, %.1f (0.1 degree)", w)
+        self.assertNotIn('Weather: fetching %s', w)
+        self.assertIn("Weather: fetching, location %.1f, %.1f (0.1 degree)", w)
 
 
 if __name__ == "__main__":

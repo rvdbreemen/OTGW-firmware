@@ -41,7 +41,7 @@ event type exists in the encoder but the firmware does not write it in the first
 | EV_NET 32 | kind (WiFi up or down), signal strength, u32 | kind 0 (up): the u32 is 0, the IP address is NOT sent (was sent before 2026-11-27); kind 1 (down): the disconnect reason | CHANGED (IP removed) | "gateway events" |
 | EV_MQTT_CONN 33 | up or down, reason code | numbers | SENT | "MQTT ... traffic" |
 | EV_WEBHOOK 37 | state, HTTP status | numbers; no URL | SENT | "gateway events" |
-| EV_FW 38 | kind (PIC flash start or done, OTA start or end, file upload or delete), result, text (file path or hex file name) | the shared scrub | CHANGED (scrub added) | "gateway events" |
+| EV_FW 38 | kind (PIC flash start or done, OTA start or end, file upload or delete), result, text = the file extension only (".hex", ".bin", else empty) | `diagFwClass`: the file name and the directory never leave (F2) | CHANGED (name removed) | "gateway events" |
 | EV_REBOOT 21 | boot count, reset reason text (platform string), crash text (empty) | none needed | SENT | "gateway events" |
 | EV_TIME_SYNC 23 | unix time | number | SENT | not named; time stamp |
 | EV_HEALTH 39 | free heap, largest block, minimum free heap, signal strength, uptime | numbers | SENT | "diagnostic recording" |
@@ -89,13 +89,13 @@ otgw-docs checks the approved text against this list (coordinator decision 2026-
   wiring checks); a sample-level test is not written yet.
 - EV_DATE and EV_S0 are not written in the first beta (decided by the coordinator on the architect's advice). A later text v2
   that names them needs Robert's yes.
-- F1 (architect review): the MQTT user, broker, NTP server and topic prefix are free text that can still appear in a debug line or
-  a topic; the approved text lists them under "Not removed today", so this does not block the beta. Follow-up: scrub the known
-  setting strings at run time (diagScrubWord) with a host test per value.
-- F2 (architect review): the EV_FW text is a file name the user chose. Follow-up: send the extension only.
-- F5 (architect review): the sample test on a real encoder record (MAC bare hex and with ':', IPv4, SSID, host name, MQTT user,
-  e-mail pattern, unique_id topic, lat/lon, zero hits, a leaking mutant red) is required by ADR-302 Verification; until it exists the
-  privacy AC of TASK-3135 cannot close.
+- F1 (architect review) is fixed in the follow-up commit: the MQTT broker, user, topic prefix (when it is not the factory "OTGW"), unique id
+  and NTP server are cached at run time and masked like the SSID (`diagScrubAll` word list); the weather status dump and the weather fetch
+  line no longer print the exact coordinates into the debug text (found by the sample test below).
+- F2 (architect review) is fixed in the same commit: EV_FW sends the extension only.
+- F5 (architect review) is `tests/test_remote_telemetry_privacy_sample.py`: the sample test on a real encoder record (MAC bare hex and with ':', IPv4, SSID, host name, MQTT user,
+  e-mail pattern, unique_id topic, lat/lon, zero hits, 7 leaking mutants red) is required by ADR-302 Verification. It exists now; the
+  privacy AC of TASK-3135 closes after the review. It calls the shared pipeline functions, not the platform-bound Ev functions.
 - A user name or a host name with an unknown ending inside a debug line is not recognised.
 - ADR-302 point 3 says the telemetry ID is "derived from the MAC by a fixed one-way function"; it is SHA-256 of the MAC and a
   random 16-byte salt in NVS (TASK-3010 option B). Clearing NVS or the new reset action gives a new ID; deletion of old data then

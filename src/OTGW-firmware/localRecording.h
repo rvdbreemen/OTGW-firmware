@@ -350,3 +350,53 @@ static inline void diagRedactBody(char* buf, size_t len) {
   diagScrubAddrs(buf, len, true);   // TASK-2937: no IPv4 or MAC address leaves through a body or a setting value
   diagScrubEmail(buf, len, true);   // TASK-3010: no e-mail address either
 }
+
+// ---- scrub pipeline begin (telemetry privacy review 2026-11-27, F1, F2, F5) ----
+// One scrub over a text: addresses, e-mail addresses, hostnames, then every known word: the SSID, the AP default password, the unit's
+// own MAC and host name, and every free-text setting the unit knows at run time (MQTT broker, user, topic prefix and unique id, NTP
+// server). A known word shorter than 3 characters is left alone (diagScrubWord). Returns how many were found.
+static inline size_t diagScrubAll(char* buf, size_t len, bool mask, const char* const* words, size_t nWords) {
+  size_t n = diagScrubAddrs(buf, len, mask) + diagScrubEmail(buf, len, mask) + diagScrubHostnames(buf, len, mask);
+  for (size_t i = 0; i < nWords; i++) n += diagScrubWord(buf, len, words[i], mask);
+  return n;
+}
+
+// An MQTT publish or command as it enters the record: a command value is redacted by key name first, a location topic's value goes
+// to 0.1 degree, then topic and value are scrubbed. `top` is a NUL-terminated copy, `val` a copy of valLen bytes the caller owns.
+static inline void diagPrepareMqtt(bool isCommand, char* top, char* val, size_t valLen, const char* const* words, size_t nWords) {
+  if (isCommand) diagRedactBody(val, valLen);
+  diagRedactTopicValue(top, val, valLen);
+  diagScrubAll(top, strlen(top), true, words, nWords);
+  diagScrubAll(val, valLen, true, words, nWords);
+}
+
+// A REST body as it enters the record.
+static inline void diagPrepareBody(char* body, size_t len, const char* const* words, size_t nWords) {
+  diagRedactBody(body, len);
+  diagScrubAll(body, len, true, words, nWords);
+}
+
+// A firmware event's file name is user-chosen text: only its extension (".hex", ".bin", ".html", at most 5 letters or digits after
+// the dot) is kept, else "". The name and the directory never leave.
+static inline void diagFwClass(const char* path, char* out, size_t cap) {
+  if (cap == 0) return;
+  out[0] = '\0';
+  if (!path) return;
+  const char* dot = nullptr;
+  for (const char* p = path; *p; p++) {
+    if (*p == '/') dot = nullptr;
+    else if (*p == '.') dot = p;
+  }
+  if (!dot) return;
+  size_t n = strlen(dot + 1);
+  if (n == 0 || n > 5 || n + 2 > cap) return;
+  for (size_t i = 0; i < n; i++) {
+    const char c = dot[1 + i];
+    if (!((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9'))) return;
+  }
+  out[0] = '.';
+  memcpy(out + 1, dot + 1, n);
+  out[n + 1] = '\0';
+}
+// ---- scrub pipeline end ----
+

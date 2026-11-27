@@ -399,11 +399,38 @@ static const char REMOTE_TELEMETRY_AP_PASS[] = "otgw1234";   // == WiFi.softAP()
 // carry it without separators) and its hostname, cached by remoteTelemetryLoop() / remoteTelemetryIdentity().
 static char remoteTelemetryMacLo[13] = "", remoteTelemetryMacUp[13] = "";
 static char remoteTelemetryHost[41] = "";
+// Privacy review 2026-11-27 (F1): the free-text settings the unit knows at run time, cached by remoteTelemetryLoop() like the SSID.
+static char remoteTelemetryMqttBroker[65] = "", remoteTelemetryMqttUser[41] = "", remoteTelemetryTopTopic[41] = "";
+static char remoteTelemetryUniqueId[41] = "", remoteTelemetryNtpHost[65] = "";
+// The words the scrub masks, in one list (the recorder lock is held by the caller or the words are read for a detection only).
+static size_t remoteTelemetryScrubWords(const char **w) {
+  size_t n = 0;
+  w[n++] = remoteTelemetrySsid;          w[n++] = REMOTE_TELEMETRY_AP_PASS;
+  w[n++] = remoteTelemetryMacLo;         w[n++] = remoteTelemetryMacUp;      w[n++] = remoteTelemetryHost;
+  w[n++] = remoteTelemetryMqttBroker;    w[n++] = remoteTelemetryMqttUser;   w[n++] = remoteTelemetryTopTopic;
+  w[n++] = remoteTelemetryUniqueId;      w[n++] = remoteTelemetryNtpHost;
+  return n;
+}
+static const size_t REMOTE_TELEMETRY_SCRUB_WORDS = 10;
+static void remoteTelemetryRefreshSettingWords();
 static size_t remoteTelemetryScrub(char *buf, size_t len, bool mask) {
-  return diagScrubAddrs(buf, len, mask) + diagScrubEmail(buf, len, mask) + diagScrubHostnames(buf, len, mask) +
-         diagScrubWord(buf, len, remoteTelemetrySsid, mask) + diagScrubWord(buf, len, REMOTE_TELEMETRY_AP_PASS, mask) +
-         diagScrubWord(buf, len, remoteTelemetryMacLo, mask) + diagScrubWord(buf, len, remoteTelemetryMacUp, mask) +
-         diagScrubWord(buf, len, remoteTelemetryHost, mask);
+  const char *w[REMOTE_TELEMETRY_SCRUB_WORDS];
+  return diagScrubAll(buf, len, mask, w, remoteTelemetryScrubWords(w));
+}
+// An MQTT publish or command / a REST body as it enters the record, under the lock that guards the cached words.
+static bool remoteTelemetryPrepareMqtt(bool isCommand, char *top, char *val, size_t valLen) {
+  if (!platformMutexLock(remoteTelemetryLock, REMOTE_TELEMETRY_LOCK_WAIT_MS)) return false;
+  const char *w[REMOTE_TELEMETRY_SCRUB_WORDS];
+  diagPrepareMqtt(isCommand, top, val, valLen, w, remoteTelemetryScrubWords(w));
+  platformMutexUnlock(remoteTelemetryLock);
+  return true;
+}
+static bool remoteTelemetryPrepareBody(char *body, size_t len) {
+  if (!platformMutexLock(remoteTelemetryLock, REMOTE_TELEMETRY_LOCK_WAIT_MS)) return false;
+  const char *w[REMOTE_TELEMETRY_SCRUB_WORDS];
+  diagPrepareBody(body, len, w, remoteTelemetryScrubWords(w));
+  platformMutexUnlock(remoteTelemetryLock);
+  return true;
 }
 // The same on a copy that the caller owns, from any task (takes remoteTelemetryLock for the cached values).
 static bool remoteTelemetryScrubText(char *buf, size_t len) {
@@ -615,9 +642,9 @@ void remoteTelemetryEvMqttPub(const char *topic, const char *value) {
   tmp[k] = 0;
   char top[REMOTE_TELEMETRY_EV_TEXT_MAX + 1];
   strlcpy(top, topic ? topic : "", sizeof(top));
-  diagRedactTopicValue(top, tmp, k);              // privacy review 2026-11-27 (flag 2): weather_lat/weather_lon at 0.1 degree
-  // TASK-2937/3010: an IP or the SSID in a value, the MAC or the hostname in a topic
-  if (!remoteTelemetryScrubText(tmp, k) || !remoteTelemetryScrubText(top, strlen(top))) { remoteTelemetryLoseItem(LOSE_LOCK); return; }
+  // privacy review 2026-11-27 (F1, flag 2): weather_lat/weather_lon at 0.1 degree, then the scrub of value and topic (address, e-mail,
+  // hostname, SSID, own MAC and host, MQTT broker, user, topic prefix, unique id, NTP server)
+  if (!remoteTelemetryPrepareMqtt(false, top, tmp, k)) { remoteTelemetryLoseItem(LOSE_LOCK); return; }
   if (n > k) remoteTelemetryLoseItem(LOSE_CUT);
   RemoteTelemetryEv e;
   e.textz(top);
@@ -631,11 +658,10 @@ void remoteTelemetryEvMqttIn(const char *topic, const char *value, size_t n) {
   size_t k = n < REMOTE_TELEMETRY_EV_TEXT_MAX ? n : REMOTE_TELEMETRY_EV_TEXT_MAX;
   if (k) memcpy(tmp, value, k);
   tmp[k] = 0;
-  diagRedactBody(tmp, k);                         // localRecording.h: ADR-213's redaction, kept by ADR-268
   char top[REMOTE_TELEMETRY_EV_TEXT_MAX + 1];
   strlcpy(top, topic ? topic : "", sizeof(top));
-  diagRedactTopicValue(top, tmp, k);              // privacy review 2026-11-27 (flag 2): a location command at 0.1 degree
-  if (!remoteTelemetryScrubText(tmp, k) || !remoteTelemetryScrubText(top, strlen(top))) { remoteTelemetryLoseItem(LOSE_LOCK); return; }
+  // the redaction of ADR-213 kept by ADR-268 (secret keys blanked), a location command at 0.1 degree, then the scrub (F1, flag 2)
+  if (!remoteTelemetryPrepareMqtt(true, top, tmp, k)) { remoteTelemetryLoseItem(LOSE_LOCK); return; }
   if (n > k) remoteTelemetryLoseItem(LOSE_CUT);
   RemoteTelemetryEv e;
   e.textz(top);
@@ -650,8 +676,7 @@ void remoteTelemetryEvRestIn(uint8_t route, uint8_t method, const char *body, si
   size_t k = (body && n) ? (n < REMOTE_TELEMETRY_EV_TEXT_MAX ? n : REMOTE_TELEMETRY_EV_TEXT_MAX) : 0;
   if (k) memcpy(tmp, body, k);
   tmp[k] = 0;
-  diagRedactBody(tmp, k);
-  if (!remoteTelemetryScrubText(tmp, k)) { remoteTelemetryLoseItem(LOSE_LOCK); return; }   // TASK-3010: SSID, MAC, hostname
+  if (!remoteTelemetryPrepareBody(tmp, k)) { remoteTelemetryLoseItem(LOSE_LOCK); return; }   // redaction by key, location at 0.1 degree, scrub
   if (body && n > k) remoteTelemetryLoseItem(LOSE_CUT);
   RemoteTelemetryEv e;
   e.u8(route);
@@ -771,12 +796,11 @@ void remoteTelemetryEvWebhook(bool on, int status) {
 
 void remoteTelemetryEvFw(uint8_t kind, int result, const char *text) {
   if (!remoteTelemetryActive) return;
-  char tmp[REMOTE_TELEMETRY_EV_TEXT_MAX + 1];
-  strlcpy(tmp, text ? text : "", sizeof(tmp));
-  // privacy review 2026-11-27 (flag 6): a file name or hex file name is user-chosen text; the same scrub as every other text
-  if (!remoteTelemetryScrubText(tmp, strlen(tmp))) { remoteTelemetryLoseItem(LOSE_LOCK); return; }
+  // privacy review 2026-11-27 (F2): a file name is user-chosen text; only its extension (".hex", ".bin") is sent, never the name or the directory
+  char cls[8];
+  diagFwClass(text, cls, sizeof(cls));
   RemoteTelemetryEv e;
-  e.u8(kind); e.z(result); e.textz(tmp);
+  e.u8(kind); e.z(result); e.textz(cls);
   e.send(rtel::EV_FW);
 }
 
@@ -1773,6 +1797,7 @@ void remoteTelemetryLoop() {
       strlcpy(remoteTelemetryHost, settings.sHostname, sizeof(remoteTelemetryHost));
       platformMutexUnlock(remoteTelemetryLock);
     }
+    remoteTelemetryRefreshSettingWords();                   // F1: MQTT broker, user, topic prefix, unique id, NTP server
   }
   remoteTelemetryApplyPendingOptIn();
   remoteTelemetryApplyResetId();
@@ -1894,12 +1919,26 @@ static void remoteTelemetryReadConfig() {
 // TASK-3030: the own MAC (bare hex, both cases) and the hostname that remoteTelemetryScrub() masks, set by the recorder
 // init before its first record. Before, the hostname was only set by the first telemetry loop, so a record made
 // earlier kept it (.63, 464a188: the hostname 122 times in the recording). remoteTelemetryLoop() follows a change.
+// Privacy review 2026-11-27 (F1): the free-text settings the unit knows at run time are masked like the SSID. The factory topic
+// prefix "OTGW" is the firmware's own name and stays readable; a prefix the user chose is masked.
+static void remoteTelemetryRefreshSettingWords() {
+  const bool locked = remoteTelemetryLock && platformMutexLock(remoteTelemetryLock, 50);
+  if (remoteTelemetryLock && !locked) return;
+  strlcpy(remoteTelemetryMqttBroker, settings.mqtt.sBroker, sizeof(remoteTelemetryMqttBroker));
+  strlcpy(remoteTelemetryMqttUser, settings.mqtt.sUser, sizeof(remoteTelemetryMqttUser));
+  if (strcmp_P(settings.mqtt.sTopTopic, PSTR("OTGW"))) strlcpy(remoteTelemetryTopTopic, settings.mqtt.sTopTopic, sizeof(remoteTelemetryTopTopic));
+  else remoteTelemetryTopTopic[0] = 0;
+  strlcpy(remoteTelemetryUniqueId, settings.mqtt.sUniqueid, sizeof(remoteTelemetryUniqueId));
+  strlcpy(remoteTelemetryNtpHost, settings.ntp.sHostname, sizeof(remoteTelemetryNtpHost));
+  if (locked) platformMutexUnlock(remoteTelemetryLock);
+}
 static void remoteTelemetryScrubWordsInit() {
   uint8_t mac[6];
   platformGetMacAddress(mac);
   snprintf_P(remoteTelemetryMacLo, sizeof(remoteTelemetryMacLo), PSTR("%02x%02x%02x%02x%02x%02x"), mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
   snprintf_P(remoteTelemetryMacUp, sizeof(remoteTelemetryMacUp), PSTR("%02X%02X%02X%02X%02X%02X"), mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
   strlcpy(remoteTelemetryHost, settings.sHostname, sizeof(remoteTelemetryHost));
+  remoteTelemetryRefreshSettingWords();                     // F1: before the first record, like the MAC and the host name
 }
 
 static void remoteTelemetryIdentity() {

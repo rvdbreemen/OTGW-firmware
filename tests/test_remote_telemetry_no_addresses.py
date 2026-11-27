@@ -45,21 +45,29 @@ class NoAddresses(unittest.TestCase):
 
     def test_c_mqtt_publish_masked(self):
         f = body(self.dev, "void remoteTelemetryEvMqttPub(const char *topic, const char *value) {")
-        self.assertIn("remoteTelemetryScrubText(tmp, k)", f)
+        self.assertIn("remoteTelemetryPrepareMqtt(false, top, tmp, k)", f)    # diagPrepareMqtt: scrub of topic and value
         self.assertIn("e.text(tmp, k);", f)
         self.assertNotIn("e.textz(value);", f)
-        for start in ("void remoteTelemetryEvMqttIn(", "void remoteTelemetryEvRestIn("):
-            self.assertIn("diagRedactBody(tmp, k);", body(self.dev, start), start)
+        # MQTT in and REST bodies go through diagRedactBody (which also masks addresses) and the scrub, in one pipeline function each
+        self.assertIn("remoteTelemetryPrepareMqtt(true, top, tmp, k)", body(self.dev, "void remoteTelemetryEvMqttIn("))
+        self.assertIn("remoteTelemetryPrepareBody(tmp, k)", body(self.dev, "void remoteTelemetryEvRestIn("))
+        lh = (FW / "localRecording.h").read_text(encoding="utf-8").replace("\r\n", "\n")
+        self.assertIn("if (isCommand) diagRedactBody(val, valLen);", body(lh, "static inline void diagPrepareMqtt("))
+        self.assertIn("diagRedactBody(body, len);", body(lh, "static inline void diagPrepareBody("))
 
     def test_e_ssid_and_ap_password_masked_on_every_path(self):
         # Bench c70c678 (09, 2026-11-21): the status banner put the SSID into the stream in plain text.
         s = body(self.dev, "static size_t remoteTelemetryScrub(char *buf, size_t len, bool mask) {")
-        for need in ("diagScrubAddrs(buf, len, mask)", "diagScrubWord(buf, len, remoteTelemetrySsid, mask)",
-                     "diagScrubWord(buf, len, REMOTE_TELEMETRY_AP_PASS, mask)"):
-            self.assertIn(need, s)
+        self.assertIn("diagScrubAll(buf, len, mask, w, remoteTelemetryScrubWords(w))", s)
+        lh = (FW / "localRecording.h").read_text(encoding="utf-8").replace("\r\n", "\n")
+        self.assertIn("diagScrubAddrs(buf, len, mask)", body(lh, "static inline size_t diagScrubAll("))
+        self.assertIn("diagScrubWord(buf, len, words[i], mask)", body(lh, "static inline size_t diagScrubAll("))
+        sw = body(self.dev, "static size_t remoteTelemetryScrubWords(")
+        for need in ("remoteTelemetrySsid", "REMOTE_TELEMETRY_AP_PASS"):
+            self.assertIn(need, sw)
         self.assertIn("remoteTelemetryScrub(recTee, recTeeLen, true);", self.dev)
         self.assertIn("const bool hasAddr = remoteTelemetryScrub((char *)printed, printedLen, false) > 0;", self.dev)
-        self.assertIn("remoteTelemetryScrubText(tmp, k)", body(self.dev, "void remoteTelemetryEvMqttPub("))
+        self.assertIn("remoteTelemetryPrepareMqtt(false, top, tmp, k)", body(self.dev, "void remoteTelemetryEvMqttPub("))
         loop = body(self.dev, "void remoteTelemetryLoop() {")
         self.assertIn("esp_wifi_sta_get_ap_info(&ap) == ESP_OK", loop)
         self.assertNotIn("WiFi.SSID()", loop, "no String allocation every 10 s")
@@ -94,15 +102,17 @@ class NoAddresses(unittest.TestCase):
     def test_h_no_mac_hostname_or_email_on_any_path(self):
         # TASK-3010 (Robert 2026-11-21): no MAC, no name, no e-mail in PocketBase
         s = body(self.dev, "static size_t remoteTelemetryScrub(char *buf, size_t len, bool mask) {")
-        for need in ("diagScrubEmail(buf, len, mask)", "diagScrubWord(buf, len, remoteTelemetryMacLo, mask)",
-                     "diagScrubWord(buf, len, remoteTelemetryMacUp, mask)", "diagScrubWord(buf, len, remoteTelemetryHost, mask)"):
-            self.assertIn(need, s)
+        lh = (FW / "localRecording.h").read_text(encoding="utf-8").replace("\r\n", "\n")
+        self.assertIn("diagScrubEmail(buf, len, mask)", body(lh, "static inline size_t diagScrubAll("))
+        sw = body(self.dev, "static size_t remoteTelemetryScrubWords(")
+        for need in ("remoteTelemetryMacLo", "remoteTelemetryMacUp", "remoteTelemetryHost"):
+            self.assertIn(need, sw)
         for start in ("void remoteTelemetryEvMqttPub(", "void remoteTelemetryEvMqttIn("):
             f = body(self.dev, start)
-            self.assertIn("remoteTelemetryScrubText(top, strlen(top))", f, start)
-            self.assertIn("e.textz(top);", f, start)
+            self.assertIn("e.textz(top);", f, start)           # the scrubbed copy (diagPrepareMqtt scrubs the topic), never the original
             self.assertNotIn("e.textz(topic);", f, start)
-        self.assertIn("remoteTelemetryScrubText(tmp, k)", body(self.dev, "void remoteTelemetryEvRestIn("))
+        self.assertIn("diagScrubAll(top, strlen(top), true, words, nWords);", body(lh, "static inline void diagPrepareMqtt("))
+        self.assertIn("remoteTelemetryPrepareBody(tmp, k)", body(self.dev, "void remoteTelemetryEvRestIn("))
         self.assertIn('PSTR("{\\"label\\":\\"\\",', self.dev, "the device label carries no hostname")
         self.assertNotIn("settings.sHostname, _VERSION", self.dev)
         loop = body(self.dev, "void remoteTelemetryLoop() {")

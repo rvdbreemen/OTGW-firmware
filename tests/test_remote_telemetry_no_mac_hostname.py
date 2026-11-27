@@ -43,7 +43,14 @@ PRE = r"""
 static size_t strlcpy(char *d, const char *s, size_t n) { size_t l = strlen(s); if (n) { size_t c = l < n - 1 ? l : n - 1; memcpy(d, s, c); d[c] = 0; } return l; }
 static const uint8_t g_mac[6] = {0x10, 0x20, 0xba, 0x21, 0xb4, 0xf8};
 void platformGetMacAddress(uint8_t *m) { memcpy(m, g_mac, 6); }
-struct { char sHostname[41]; } settings = {"kelder-otgw"};
+#define strcmp_P strcmp
+static int g_lockStub;
+static int *remoteTelemetryLock = &g_lockStub;
+static bool platformMutexLock(int *, int) { return true; }
+static void platformMutexUnlock(int *) {}
+static const size_t REMOTE_TELEMETRY_LOCK_WAIT_MS = 10;
+struct { char sHostname[41]; struct { char sBroker[65], sUser[41], sTopTopic[41], sUniqueid[41]; } mqtt; struct { char sHostname[65]; } ntp; }
+  settings = {"kelder-otgw", {"", "", "OTGW", ""}, {""}};
 """
 
 MAIN = r"""
@@ -73,11 +80,13 @@ class NoMacHostname(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         dev = (SRC / "RemoteTelemetryDevice.h").read_text(encoding="utf-8").replace("\r\n", "\n")
-        words = extract(dev, "static char remoteTelemetrySsid[33]", "\n}\n")      # the words + remoteTelemetryScrub()
+        # the words + remoteTelemetryScrubWords() + remoteTelemetryScrub(), up to the MQTT/REST prepare helpers
+        words = dev[dev.index("static char remoteTelemetrySsid[33]"):dev.index("// An MQTT publish or command / a REST body as it enters the record")]
+        refresh = extract(dev, "static void remoteTelemetryRefreshSettingWords() {")
         init = extract(dev, "static void remoteTelemetryScrubWordsInit() {")
         cls.tmp = tempfile.TemporaryDirectory()
         cpp = Path(cls.tmp.name) / "scrub.cpp"
-        cpp.write_text(PRE.replace("@LOCALREC@", (SRC / "localRecording.h").as_posix()) + words + init + MAIN,
+        cpp.write_text(PRE.replace("@LOCALREC@", (SRC / "localRecording.h").as_posix()) + words + refresh + init + MAIN,
                        encoding="utf-8")
         exe = compile_cpp(cpp, Path(cls.tmp.name) / ("scrub.exe" if os.name == "nt" else "scrub"))
         if exe is None:

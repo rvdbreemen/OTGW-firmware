@@ -333,7 +333,8 @@ static void weatherDumpStateToTelnet()
     Debugln(F("  Last update   : never"));
   }
   Debugf(PSTR("  Fetch errors  : %ld\r\n"), (long)state.sat.weather.iFetchErrors);
-  Debugf(PSTR("  Coords        : %.4f, %.4f\r\n"),
+  // telemetry privacy sample test: the debug text goes into the remote telemetry stream, so the location is shown at 0.1 degree
+  Debugf(PSTR("  Coords        : %.1f, %.1f (0.1 degree)\r\n"),
          settings.sat.fWeatherLat, settings.sat.fWeatherLon);
   if (!state.sat.weather.bValid) {
     Debugln(F("  (no successful fetch yet — check enable flag, coords, network)"));
@@ -390,7 +391,8 @@ static void weatherFetchWork()
   char url[512];
   snprintf_P(url, sizeof(url), kWeatherUrlFmt, _wxWork.fReqLat, _wxWork.fReqLon);
 
-  DebugTf(PSTR("Weather: fetching %s\r\n"), url);
+  // The URL carries the exact location and the debug text goes into the remote telemetry stream: log it at 0.1 degree only.
+  DebugTf(PSTR("Weather: fetching, location %.1f, %.1f (0.1 degree)\r\n"), _wxWork.fReqLat, _wxWork.fReqLon);
 
   WiFiClient client;
   HTTPClient http;
