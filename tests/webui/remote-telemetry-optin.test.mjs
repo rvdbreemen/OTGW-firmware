@@ -87,6 +87,7 @@ class El {
   getAttribute(k) { return this.attrs[k]; }
   addEventListener(e, f) { this.listeners[e] = f; }
   querySelector() { return null; }
+  contains(n) { for (let x = n; x; x = x.parentNode) if (x === this) return true; return false; }
   focus() { this.focused = true; }
   click() { this.listeners.click && this.listeners.click({ target: this }); }
 }
@@ -96,6 +97,9 @@ function makeDoc() {
     body,
     createElement: (tag) => new El(tag),
     createDocumentFragment: () => { const f = new El('#frag'); f.isFragment = true; return f; },
+    _l: {},
+    addEventListener(e, f) { (doc._l[e] = doc._l[e] || []).push(f); },
+    removeEventListener(e, f) { doc._l[e] = (doc._l[e] || []).filter((x) => x !== f); },
     getElementById(id) {
       const walk = (n) => { if (n.id === id) return n; for (const c of n.children) { const r = walk(c); if (r) return r; } return null; };
       return walk(body);
@@ -120,14 +124,16 @@ function makeFetch(posts, failName) {
   };
 }
 const TEL_FUNCS = ['telFlag', 'telOffered', 'telAskNeeded', 'telBadgeState', 'applyTelBadge', 'telInfoNodes', 'telPost', 'telAsk',
-  'maybeTelAsk', 'updHdrGroup', 'updPost'];
-function telSandbox(setData, failName) {
+  'maybeTelAsk', 'updHdrGroup', 'updPost', 'telBody', 'telParas'];
+// TASK-3137: the consent text version and the paragraph list are plain vars next to the functions
+const TEL_VARS = () => [extractLine(SRC, '  var TEL_PARAS = '), extractLine(SRC, '  var RTEL_CONSENT_VERSION = ')];
+function telSandbox(setData, failName, rtelHealth = null) {
   const doc = makeDoc(); const posts = []; const timers = []; const toasts = [];
-  const body = [extractLine(SRC, '  var TEL_BADGE = ')].concat(TEL_FUNCS.map((n) => extractFunction(SRC, n))).join('\n') +
+  const body = [extractLine(SRC, '  var TEL_BADGE = ')].concat(TEL_VARS()).concat(TEL_FUNCS.map((n) => extractFunction(SRC, n))).join('\n') +
     '\nreturn { ' + TEL_FUNCS.map((n) => n + ': ' + n).join(', ') + ' };';
-  const api = new Function('document', 'fetch', 'APIGW', 'setData', 't', 'setTimeout', 'bleToast', body)(
+  const api = new Function('document', 'fetch', 'APIGW', 'setData', 't', 'setTimeout', 'bleToast', 'rtel', body)(
     doc, makeFetch(posts, failName), '/api/', setData, t, (fn, ms) => { timers.push({ fn, ms }); },
-    (msg, err) => { toasts.push({ msg, err }); });
+    (msg, err) => { toasts.push({ msg, err }); }, rtelHealth);
   return { api, doc, posts, timers, toasts };
 }
 const B = (v) => ({ value: v, type: 'b' });
@@ -219,7 +225,7 @@ test('maybeTelAsk shows one chip, not over the update chip; No posts remotetelem
   const chip = sb.doc.getElementById('telAsk');
   assert.ok(chip, 'chip shown');
   const txt = allText(chip);
-  for (const k of ['rtel.title', 'rtel.body', 'rtel.what', 'rtel.how', 'rtel.retention', 'rtel.purpose', 'rtel.footer'])
+  for (const k of ['rtel.title', 'rtel.dlg_intro', 'rtel.dlg_sent', 'rtel.dlg_where', 'rtel.dlg_choice'])
     assert.ok(txt.includes(t(k)), k + ' in the popover');
   const q = find(chip, (n) => n.tagName === 'button' && n.textContent === t('rtel.step'));
   q.click();   // open
@@ -231,7 +237,7 @@ test('maybeTelAsk shows one chip, not over the update chip; No posts remotetelem
   assert.ok(sb.doc.getElementById('telAsk'), 'chip stays');
   q.click(); no.click();
   await flush(); await flush();
-  assert.deepEqual(sb.posts, [{ name: 'remotetelemetry', value: false }]);
+  assert.deepEqual(sb.posts, [{ name: 'remotetelemetry', value: false, source: 'prompt' }], 'a No from the question is final: source prompt');
   assert.equal(sb.doc.getElementById('telAsk'), null, 'answered: chip gone');
   assert.equal(sd.remotetelemetryasked.value, true);
   assert.equal(sd.remotetelemetry.value, false);
@@ -263,15 +269,15 @@ test('Yes in the standalone question posts remotetelemetry=true', async () => {
   const chip = sb.doc.getElementById('telAsk');
   find(chip, (n) => n.tagName === 'button' && n.textContent === t('rtel.yes')).click();
   await flush(); await flush();
-  assert.deepEqual(sb.posts, [{ name: 'remotetelemetry', value: true }]);
+  assert.deepEqual(sb.posts, [{ name: 'remotetelemetry', value: true, consentVersion: 1 }], 'a Yes carries the consent text version');
   assert.equal(sd.remotetelemetry.value, true);
 });
 
 // ---------------- first-time wizard ----------------
 function wizardSandbox(setData, failName) {
   const doc = makeDoc(); const posts = [];
-  const fns = ['telFlag', 'telOffered', 'startOnboarding'];
-  const body = extractToClose(SRC, 'satH') + '\n' + fns.map((n) => extractFunction(SRC, n)).join('\n') +'\nreturn { startOnboarding: startOnboarding };';
+  const fns = ['telFlag', 'telOffered', 'telBody', 'telParas', 'startOnboarding'];
+  const body = extractToClose(SRC, 'satH') + '\n' + TEL_VARS().join('\n') + '\n' + fns.map((n) => extractFunction(SRC, n)).join('\n') +'\nreturn { startOnboarding: startOnboarding };';
   const setDirty = {};
   const api = new Function('document', 'fetch', 'APIGW', 'setData', 'setDirty', 't', 'fetchSettings', 'showPage', 'setTimeout', body)(
     doc, makeFetch(posts, failName), '/api/', setData, setDirty, t, () => {}, () => {}, setTimeout);
@@ -298,7 +304,7 @@ test('wizard: remote telemetry is the last step; No and Yes look the same, No fi
   assert.deepEqual(w.posts, [], 'Continue on the MQTT step does not save yet');
   assert.ok(w.back.innerHTML.includes(t('rtel.title')), 'telemetry step shown');
   assert.match(w.back.innerHTML, /Step 3 of 3/);
-  assert.ok(w.back.innerHTML.includes(t('rtel.footer')));
+  assert.ok(w.back.innerHTML.includes(t('rtel.dlg_choice').replace(/"/g, '&quot;')));
   // Robert 2026-11-21 (DM 1573608896529047634): the same look, the same order as the header question, no fading
   const h = w.back.innerHTML;
   assert.match(h, /role="radiogroup"/);
@@ -321,7 +327,7 @@ test('wizard: remote telemetry is the last step; No and Yes look the same, No fi
   w.act('finish-tel');
   await tick();
   assert.deepEqual(w.posts.map((p) => p.name), ['satsource', 'mqttenable', 'remotetelemetry', 'ui_onboarded']);
-  assert.deepEqual(w.posts[2], { name: 'remotetelemetry', value: false }, 'No = off');
+  assert.deepEqual(w.posts[2], { name: 'remotetelemetry', value: false, source: 'prompt' }, 'No = off, final');
   assert.ok(w.back.innerHTML.includes(t('sat.setup_done_title')), 'done screen');
   assert.ok(w.back.innerHTML.includes(t('rtel.step')) && w.back.innerHTML.includes(t('rtel.no')), 'Done shows the choice');
 });
@@ -337,7 +343,7 @@ test('wizard: choosing Yes posts remotetelemetry=true; the chosen styles mirror 
   assert.equal(styleOf(btnTag(w.back.innerHTML, 'tel-yes')), noChosen, 'chosen Yes looks like chosen No');
   w.act('finish-tel');
   await tick();
-  assert.deepEqual(w.posts.slice(-2), [{ name: 'remotetelemetry', value: true }, { name: 'ui_onboarded', value: true }]);
+  assert.deepEqual(w.posts.slice(-2), [{ name: 'remotetelemetry', value: true, consentVersion: 1 }, { name: 'ui_onboarded', value: true }]);
 });
 
 test('wizard: a failed save is shown on the Done screen', async () => {
@@ -364,14 +370,62 @@ test('wizard without PSRAM (or without the feature) has no telemetry step and po
 });
 
 // ---------------- settings ----------------
-test('settings: remotetelemetry in General, the two flags are hidden rows, PSRAM lock in settingRow', () => {
-  assert.match(SRC, /\{ id: 'general',\s+title: 'General'/);
-  assert.match(SRC, /remotetelemetry: \{ cat: 'general', label: 'Remote telemetry'/);
+test('settings: the switch lives in its own card in System, the flags and the raw key are hidden rows, the board without PSRAM gets a reason', () => {
+  assert.doesNotMatch(SRC, /remotetelemetry: \{ cat: 'general'/);
   const hide = extractLine(SRC, '  var SET_HIDE_ROW = ');
-  assert.match(hide, /remotetelemetryasked: 1/);
-  assert.match(hide, /remotetelemetrypsram: 1/);
-  const row = extractFunction(SRC, 'settingRow');
-  assert.match(row, /k === 'remotetelemetry' && !telOffered\(setData\)[\s\S]{0,80}input\.disabled = true/);
-  assert.match(row, /t\('rtel\.needs_psram'\)/);
+  for (const k of ['remotetelemetry', 'remotetelemetryasked', 'remotetelemetrypsram']) assert.match(hide, new RegExp(k + ': 1'));
+  assert.match(extractFunction(SRC, 'renderSettings'), /id === 'system' && rtel\) wrap\.appendChild\(rtelCard\(\)\)/);
   assert.equal(t('rtel.needs_psram'), 'Needs a board with PSRAM');
+});
+
+// ---------------- ADR-299: the device decides when to ask ----------------
+test('health ask decides: ask true shows the chip, ask false hides it, no PSRAM never asks; without health the old flags decide', () => {
+  const ask = (sd, rt) => telSandbox(sd, null, rt).api.telAskNeeded(sd);
+  assert.equal(ask(settings({ asked: true }), { ask: true, psram: true }), true, 'ask true wins over the answered flag');
+  assert.equal(ask(settings(), { ask: false, psram: true }), false, 'ask false wins over the unanswered flag');
+  assert.equal(ask(settings(), { ask: true, psram: false }), false, 'no PSRAM never asks');
+  assert.equal(ask(settings({ onboarded: false }), { ask: true, psram: true }), false, 'the wizard asks it first');
+  assert.equal(ask(settings(), {}), true, 'a health object without ask falls back to the settings flags');
+});
+
+test('the consent body: draft-2 text, no promise the approved text does not make', () => {
+  const body = [extractLine(SRC, '  var TEL_PARAS = '), extractFunction(SRC, 'telParas'), 'return telParas();'].join('\n');
+  const paras = new Function('t', body)(t);
+  const all = paras.map((p) => p.join(' ')).join(' ');
+  assert.match(all, /a NAS at the maker's home/);
+  assert.match(all, /Cloudflare's network/);
+  assert.match(all, /Data is deleted from the server after 30 days\./);
+  assert.doesNotMatch(all, /in the Netherlands/);
+  assert.doesNotMatch(all, /never sent/i);
+});
+
+test('question popover: dialog semantics, focus without scrolling, Esc and a click outside close it as not now', async () => {
+  const sb = telSandbox(settings());
+  sb.api.maybeTelAsk();
+  const chip = sb.doc.getElementById('telAsk');
+  const q = find(chip, (n) => n.tagName === 'button' && n.textContent === t('rtel.step'));
+  const pop = sb.doc.getElementById('telAskPop');
+  assert.equal(pop.attrs.role, 'dialog'); assert.equal(pop.attrs['aria-labelledby'], 'telAskTitle');
+  const title = find(pop, (n) => n.id === 'telAskTitle');
+  assert.equal(title.tagName, 'h3'); assert.equal(title.textContent, t('rtel.title'));
+  assert.equal(q.attrs['aria-haspopup'], 'dialog'); assert.equal(q.attrs['aria-controls'], 'telAskPop');
+  let focusArg = null;
+  const no = find(chip, (n) => n.tagName === 'button' && n.textContent === t('rtel.no'));
+  no.focus = (o) => { focusArg = o; no.focused = true; };
+  pop.scrollTop = 99;
+  q.click();
+  assert.deepEqual(focusArg, { preventScroll: true }, 'No takes the focus without dragging the scroll position');
+  assert.equal(pop.scrollTop, 0, 'the question starts at the top');
+  assert.equal(q.attrs['aria-expanded'], 'true');
+  const keys = sb.doc._l.keydown || [], clicks = sb.doc._l.click || [];
+  assert.equal(keys.length, 1); assert.equal(clicks.length, 1);
+  clicks[0]({ target: pop.children[0] });   // a click inside does nothing
+  assert.equal(q.attrs['aria-expanded'], 'true');
+  keys[0]({ key: 'Escape' });                // Esc from anywhere closes
+  assert.equal(q.attrs['aria-expanded'], 'false'); assert.ok(sb.doc.getElementById('telAsk'), 'not now: the chip stays');
+  assert.equal((sb.doc._l.keydown || []).length, 0, 'listeners removed again');
+  q.click();
+  (sb.doc._l.click || [])[0]({ target: new El('div') });   // a click outside closes
+  assert.equal(q.attrs['aria-expanded'], 'false');
+  assert.deepEqual(sb.posts, [], 'closing sends nothing');
 });

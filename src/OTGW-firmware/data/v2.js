@@ -121,13 +121,20 @@
   // data-i18n-placeholder; JS-built text calls t().
   var I18N_EN = {
     "rtel": {
-      "title": "Remote telemetry (optional, off by default)",
-      "body": "Help make the firmware better. If you turn this on, your gateway sends diagnostic data to the maker of the firmware, for tracking down bugs and testing new versions.",
-      "what": "What: OpenTherm messages, the decisions of the SAT control, firmware error messages and your settings. These also include the weather location, the name of your gateway and the room temperature. Passwords and tokens are never sent. Your gateway is recognisable by a device ID, not by your name.",
-      "how": "How: encrypted, via Cloudflare to the maker's NAS, in the Netherlands.",
-      "retention": "How long: deleted automatically after 30 days.",
-      "purpose": "What for: only for improving and validating the firmware.",
-      "footer": "You can always turn this off under Settings > General.",
+      "title": "Help improve the firmware? (optional)",
+      "dlg_intro": "OTGW-firmware is built by volunteers, and we only see the systems we test ourselves. If you say yes, your gateway sends a diagnostic recording to a server of the firmware maker. In essence it does what a capture does when you report a problem, but automatically, without you collecting and sending files.",
+      "dlg_why_lead": "Why it matters:",
+      "dlg_why": "real data from real homes shows us problems we cannot reproduce on a test bench: boilers that behave differently, unusual set-ups, rare errors. It makes the SAT control and every new version better for everyone.",
+      "dlg_sent_lead": "What is sent:",
+      "dlg_sent": "the heating measurements and the diagnostic log of the gateway: OpenTherm messages between thermostat and boiler (temperatures including the room temperature, setpoints, flame on or off), the decisions of the SAT control, firmware error and debug lines, and gateway events such as setting changes, MQTT and REST traffic, and weather and sensor readings. This shows when your heating runs, and so roughly when someone is home. Your settings are sent too: numbers and on/off values as they are, text values only as \"set\" or \"empty\". If you entered a location for the weather feature, it is included rounded to about 11 km.",
+      "dlg_kept_lead": "Not removed today, so it can be in the data:",
+      "dlg_kept": "the local IP address of the gateway (sent when it connects to Wi-Fi), the serial numbers of connected temperature sensors, and the MQTT broker name, MQTT user name, topic names and NTP server name when they appear in diagnostic lines.",
+      "dlg_masked_lead": "Removed or masked:",
+      "dlg_masked": "passwords and tokens are masked, and your Wi-Fi name, the gateway's own MAC address and host name, and e-mail addresses are removed from the diagnostic text. Your gateway is recognised by an ID that cannot be traced back to its MAC address, not by your name.",
+      "dlg_where_lead": "Where and how long:",
+      "dlg_where": "the data is stored on a server of the firmware maker (a NAS at the maker's home), not at a telemetry company. The connection is encrypted and passes through Cloudflare's network (a tunnel), which relays it and can technically see it in transit. Data is deleted from the server after 30 days.",
+      "dlg_choice_lead": "Your choice:",
+      "dlg_choice": "it stays off unless you say yes. You can turn it off at any time under Settings > System > Remote telemetry, and it stops at once. If you turn it off there, we may ask again after a firmware update.",
       "toggle": "Send remote telemetry",
       "choose_hint": "Choose Yes or No to finish.",
       "step": "Remote telemetry",
@@ -137,8 +144,34 @@
       "badge_on": "Telemetry online",
       "badge_paused": "Telemetry paused",
       "badge_off": "Telemetry offline",
-      "badge_title": "Remote telemetry is on. You can turn it off under Settings > General.",
-      "id_hint": "Your telemetry ID: {{id}}. Share it in the community if you want your own charts."
+      "badge_title": "Remote telemetry is on. You can turn it off under Settings > System > Remote telemetry.",
+      "id_hint": "{{id}}",
+      "card_title": "Remote telemetry",
+      "switch_hint": "Experimental. Off unless you say yes. Turning it off stops sending at once, but does not delete data already sent.",
+      "no_psram": "Not available on this board: remote telemetry needs a board with PSRAM (extra memory). Nothing is ever sent.",
+      "what_is_sent": "What is sent",
+      "close": "Close",
+      "state_off": "Off",
+      "state_on": "On",
+      "state_connecting": "On, connecting",
+      "state_connected": "On, connected",
+      "state_error": "On, last upload failed",
+      "status_label": "Status",
+      "id_label": "Gateway ID",
+      "id_none": "not assigned yet (it appears after the first time you turn this on)",
+      "id_copy": "Copy",
+      "id_copy_aria": "Copy gateway ID",
+      "experimental": "Experimental",
+      "id_copied": "Copied",
+      "id_copy_failed": "Select the ID and copy it by hand",
+      "consent_label": "Consent",
+      "consent_value": "{{date}}, text version {{ver}}",
+      "consent_value_date": "{{date}}",
+      "consent_value_ver": "text version {{ver}}",
+      "delete_hint": "To have your data deleted, ask through a GitHub issue or on the Discord support channel and quote the ID shown on this page. The maintainer deletes all data under that ID within 7 days. Data already sent is also deleted automatically after 30 days.",
+      "save_failed": "Could not save ({{reason}}). Try again.",
+      "reason_http": "HTTP {{status}}",
+      "reason_net": "no connection to the gateway"
     },
     "adv": {
       "pic_none": "No PIC detected: PIC firmware flashing is unavailable in OT-Direct mode.",
@@ -3985,6 +4018,7 @@
       healthSeen = true;
       applySimBadge(h);
       applyTelBadge(h);   // TASK-2937
+      applyRtel(h.remote_telemetry);   // TASK-3137: ask, card
       connRssi = (typeof h.wifirssi === 'number' && h.wifirssi !== 0) ? h.wifirssi : null;
       var iface = h.otcommandinterface || '';
       var isPic = iface === 'PIC';
@@ -4371,7 +4405,6 @@
   function hintKey(k, h) { return 'settings.hint.' + (h.length <= 30 ? gSlug(h) : k); }
   var SET_CATS = [
     { id: 'system',   title: 'System',                 icon: '🖥', reboot: false, desc: 'Device identity and access.' },
-    { id: 'general',  title: 'General',                icon: '⚙', reboot: false, desc: 'Choices for the whole gateway.' },   // TASK-2937
     { id: 'network',  title: 'Network',                icon: '📶', reboot: true,  desc: 'Wi-Fi / Ethernet addressing. Changes apply after a reboot.' },
     { id: 'mqtt',     title: 'MQTT',                   icon: '📨', reboot: false, desc: 'Broker connection and Home Assistant publishing.' },
     { id: 'ntp',      title: 'Time / NTP',             icon: '🕐', reboot: false, desc: 'Clock synchronisation.' },
@@ -4393,6 +4426,7 @@
     httppasswd:      { cat: 'system', label: 'Admin password', hint: 'Protects Settings / Advanced' },
     boardmode:       { cat: 'system', label: 'Board mode', hint: 'Hardware interface override' },
     telnetenabled:   { cat: 'system', label: 'Telnet debug console', hint: 'TCP port 23, no login' },
+    remotetelemetry: { cat: 'system', label: 'Remote telemetry', hint: 'Opt-in diagnostic recording; shown in its own card (rtelCard)' },   // TASK-2937, TASK-3137: the row is hidden, the help key needs the meta
     wifistaticip:    { cat: 'network', sub: 'Wi-Fi', label: 'Static IP', hint: 'Leave empty for DHCP' },
     wifisubnet:      { cat: 'network', sub: 'Wi-Fi', label: 'Subnet mask' },
     wifigateway:     { cat: 'network', sub: 'Wi-Fi', label: 'Gateway' },
@@ -4448,7 +4482,6 @@
     nightlyrestarthour: { cat: 'behavior', label: 'Restart hour', hint: '0–23' },
     updatecheck:     { cat: 'behavior', label: 'Check GitHub for new versions' },   // TASK-2023
     updatecheckbeta: { cat: 'behavior', label: 'Also tell about beta versions' },    // TASK-2023
-    remotetelemetry: { cat: 'general', label: 'Remote telemetry', hint: 'Sends diagnostic data to the firmware maker; off by default' },   // TASK-2937
     // Most-used SAT fields get curated labels; the long tail falls back to the
     // humanised key under the SAT category (Phase 2: port full SAT metadata).
     satenabled:      { cat: 'sat', label: 'SAT enabled' },
@@ -4644,7 +4677,7 @@
   // and in the settings file.
   // TASK-2023: updatecheckasked is the one-time question's flag, set by the UI itself.
   // TASK-2937: remotetelemetryasked and remotetelemetrypsram are read-only flags of the firmware.
-  var SET_HIDE_ROW = { sat_onboarded: 1, ui_onboarded: 1, darktheme: 1, updatecheckasked: 1, remotetelemetryasked: 1, remotetelemetrypsram: 1 };
+  var SET_HIDE_ROW = { sat_onboarded: 1, ui_onboarded: 1, darktheme: 1, updatecheckasked: 1, remotetelemetry: 1, remotetelemetryasked: 1, remotetelemetrypsram: 1 };   // remote telemetry has its own card (rtelCard)
   function humanizeKey(k) {
     var s = k.replace(/^(sat|otd|gpiosensors|gpiooutputs|s0counter|mqtt|wifi|eth|ntp|webhook|ui_|dallas)/, '');
     if (!s) s = k;
@@ -4996,8 +5029,10 @@
         var whCard = wrap.querySelector('.set-group');
         if (whCard) whCard.appendChild(webhookTestRow());
       }
+      if (id === 'system' && rtel) wrap.appendChild(rtelCard());   // remote telemetry: own card, not a generic row
       cols.appendChild(wrap);
     });
+    if (rtel && document.getElementById('telIdHint')) { showTelId(); rtelIdSync(); }
     if (bleData) renderBleCard();
     renderSatSettings();
     updateSaveBar();
@@ -5154,13 +5189,6 @@
     }
     if (satLockedKey(k)) { input.disabled = true; row.style.opacity = '0.55'; row.title = satOffNote(); }   // TASK-1737
     if (k === 'satbleenable') bleLockSwitch(input, row);   // TASK-2025: no PSRAM, the switch cannot be touched
-    if (k === 'remotetelemetry' && !telOffered(setData)) {   // TASK-2937: no PSRAM, the board cannot upload
-      input.disabled = true; row.style.opacity = '0.55'; row.title = t('rtel.needs_psram');
-      var nps = document.createElement('span'); nps.className = 'shint'; nps.textContent = t('rtel.needs_psram'); lbl.appendChild(nps);
-    } else if (k === 'remotetelemetry') {   // TASK-3010: the telemetry ID, filled by the health poll
-      var tid = document.createElement('span'); tid.className = 'shint hidden'; tid.id = 'telIdHint'; lbl.appendChild(tid);
-      showTelId();
-    }
     row.appendChild(input);
     return row;
   }
@@ -8581,7 +8609,7 @@
     var IN = 'width:100%;border:1px solid var(--border);background:var(--bg);color:var(--text);border-radius:8px;padding:10px 12px;font:400 13.5px inherit';
     var LBL = 'font-weight:600;font-size:11.5px;color:var(--muted);display:block;margin-bottom:5px';
     function esc(s) { return ('' + (s == null ? '' : s)).replace(/"/g, '&quot;').replace(/</g, '&lt;'); }
-    function post(name, value) { return fetch(APIGW + 'v2/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: name, value: value }) }); }
+    function post(name, value) { return fetch(APIGW + 'v2/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(telBody(name, value, 'prompt')) }); }
     function close() { if (back.parentNode) back.parentNode.removeChild(back); }
     function syncInputs() {
       var b = back.querySelector('#onbBroker'); if (b) st.broker = b.value;
@@ -8693,10 +8721,8 @@
       } else if (st.screen === 'telemetry') {   // TASK-2937: the approved text; No and Yes look the same, none preselected
         h += '<div style="' + CARD + '"><div style="display:flex;align-items:flex-start;gap:12px"><div style="flex:1">' +
           '<h1 style="font-weight:700;font-size:21px;color:var(--text);margin:0 0 5px">' + esc(t('rtel.title')) + '</h1>' +
-          '<p style="font:400 12.5px/1.55 inherit;color:var(--muted);margin:0">' + esc(t('rtel.body')) + '</p></div></div>' +
-          '<ul style="font:400 12.5px/1.55 inherit;color:var(--muted);margin:12px 0 0;padding-left:18px">' +
-          ['rtel.what', 'rtel.how', 'rtel.retention', 'rtel.purpose'].map(function (k) { return '<li style="margin:0 0 6px">' + esc(t(k)) + '</li>'; }).join('') + '</ul>' +
-          '<p style="font:400 12.5px/1.55 inherit;color:var(--muted);margin:8px 0 0">' + esc(t('rtel.footer')) + '</p>' +
+          '</div></div>' +
+          telParas().map(function (pp) { return '<p style="font:400 12.5px/1.55 inherit;color:var(--muted);margin:10px 0 0">' + (pp[0] ? '<strong style="color:var(--text)">' + esc(pp[0]) + '</strong> ' : '') + esc(pp[1]) + '</p>'; }).join('') +
           '<div role="radiogroup" aria-label="' + esc(t('rtel.toggle')) + '" style="display:flex;flex-wrap:wrap;gap:10px;margin-top:16px">' +
           telCard('tel-no', st.tel === false, esc(t('rtel.no'))) + telCard('tel-yes', st.tel === true, esc(t('rtel.yes'))) + '</div>' +
           (st.tel === null ? '<p id="telChooseHint" style="font:400 12px/1.5 inherit;color:var(--muted);margin:8px 0 0">' + esc(t('rtel.choose_hint')) + '</p>' : '') +
@@ -9255,8 +9281,10 @@
   function telFlag(sd, k) { return !!(sd && sd[k] && ('' + sd[k].value) === 'true'); }
   function telOffered(sd) { return !!(sd && sd.remotetelemetry && telFlag(sd, 'remotetelemetrypsram')); }
   function telAskNeeded(sd) {
-    return telOffered(sd) && !!sd.remotetelemetryasked && !telFlag(sd, 'remotetelemetryasked') &&
-      (!sd.ui_onboarded || telFlag(sd, 'ui_onboarded'));
+    var onboarded = !sd || !sd.ui_onboarded || telFlag(sd, 'ui_onboarded');
+    // ADR-299: the device computes when to ask and says so in /api/v2/health remote_telemetry.ask; the UI does not recompute it
+    if (rtel && typeof rtel.ask === 'boolean') return rtel.ask && rtel.psram !== false && onboarded;
+    return telOffered(sd) && !!sd.remotetelemetryasked && !telFlag(sd, 'remotetelemetryasked') && onboarded;
   }
   // /api/v2/health remote_telemetry -> badge state. optin 0 off, 1 on, 2 never asked; svc 0 probe, 1 up, 2 backoff,
   // 3 uid taken, 4 off. Hidden unless opted in; ok = uploading; warn = recording while the link probes or backs off;
@@ -9301,20 +9329,18 @@
     el.setAttribute('data-i18n', TEL_BADGE[st][1]);   // a language switch relabels it via applyI18n
     el.textContent = t(TEL_BADGE[st][1]);
   }
-  // The approved text (Robert, 2026-11-20), as DOM nodes with textContent only.
+  // The approved text (draft 2, Robert 2026-11-26), as DOM nodes with textContent only.
   function telInfoNodes() {
     var frag = document.createDocumentFragment();
-    var p = document.createElement('p'); p.textContent = t('rtel.body'); frag.appendChild(p);
-    var ul = document.createElement('ul');
-    ['rtel.what', 'rtel.how', 'rtel.retention', 'rtel.purpose'].forEach(function (k) {
-      var li = document.createElement('li'); li.textContent = t(k); ul.appendChild(li);
+    telParas().forEach(function (pp) {
+      var p = document.createElement('p');
+      if (pp[0]) { var b = document.createElement('strong'); b.textContent = pp[0]; p.appendChild(b); var sp = document.createElement('span'); sp.textContent = ' ' + pp[1]; p.appendChild(sp); } else p.textContent = pp[1];
+      frag.appendChild(p);
     });
-    frag.appendChild(ul);
-    var f = document.createElement('p'); f.textContent = t('rtel.footer'); frag.appendChild(f);
     return frag;
   }
   function telPost(on) {
-    return updPost('remotetelemetry', on).then(function (r) {
+    return fetch(APIGW + 'v2/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(telBody('remotetelemetry', on, 'prompt')) }).then(function (r) {
       if (r && r.ok === false) throw new Error('http ' + r.status);
       if (setData.remotetelemetry) setData.remotetelemetry.value = on;
       if (setData.remotetelemetryasked) setData.remotetelemetryasked.value = true;
@@ -9331,9 +9357,10 @@
     var box = document.createElement('span'); box.className = 'hdr-id'; box.id = 'telAsk';
     box.setAttribute('style', 'position:relative;z-index:61;opacity:1');
     var q = document.createElement('button'); q.type = 'button'; q.textContent = t('rtel.step');   // short: fits a 390 px header; full title in the popover
-    q.setAttribute('aria-expanded', 'false');
+    q.setAttribute('aria-expanded', 'false'); q.setAttribute('aria-haspopup', 'dialog'); q.setAttribute('aria-controls', 'telAskPop'); q.className = 'tel-q';
     q.setAttribute('style', 'background:none;border:0;color:inherit;cursor:pointer;padding:0;font:inherit');
     var pop = document.createElement('div'); pop.id = 'telAskPop'; pop.className = 'sim-modal';
+    pop.setAttribute('role', 'dialog'); pop.setAttribute('aria-labelledby', 'telAskTitle');   // not modal: the page behind stays usable
     pop.setAttribute('style', POP_STYLE + 'display:none');
     var acts = document.createElement('div'); acts.className = 'acts';
     var no = document.createElement('button'); no.type = 'button'; no.textContent = t('rtel.no');
@@ -9349,16 +9376,20 @@
         var left = vw ? Math.round(Math.max(8, Math.min(bl, vw - 8 - pw)) - bl) : 0;
         if (left) pop.setAttribute('style', POP_STYLE.replace('left:0;', 'left:' + left + 'px;') + 'display:block');
       }
-      if (on && no.focus) no.focus();
+      if (on) { pop.scrollTop = 0; if (no.focus) no.focus({ preventScroll: true }); pop.scrollTop = 0; document.addEventListener('keydown', onDocKey); document.addEventListener('click', onDocClick, true); }
+      else { document.removeEventListener('keydown', onDocKey); document.removeEventListener('click', onDocClick, true); }
     }
-    function close() { if (box.parentNode) box.parentNode.removeChild(box); }
+    // closing without an answer is "not now": nothing is sent, the chip stays
+    function onDocKey(e) { if (e && e.key === 'Escape' && open) { show(false); q.focus(); } }
+    function onDocClick(e) { if (open && e && e.target && !box.contains(e.target)) show(false); }
+    function close() { show(false); if (box.parentNode) box.parentNode.removeChild(box); }
     function answer(on) { close(); telPost(on).catch(function () { bleToast(t('settings.save_failed'), true, 3000); }); }
     no.addEventListener('click', function () { answer(false); });
     yes.addEventListener('click', function () { answer(true); });
     q.addEventListener('click', function () { show(!open); });
     pop.addEventListener('keydown', function (e) { if (e && e.key === 'Escape') { show(false); q.focus(); } });
     acts.appendChild(no); acts.appendChild(yes);
-    var h = document.createElement('strong'); h.textContent = t('rtel.title');
+    var h = document.createElement('h3'); h.id = 'telAskTitle'; h.textContent = t('rtel.title');
     pop.appendChild(h); pop.appendChild(telInfoNodes()); pop.appendChild(acts);
     box.appendChild(q); box.appendChild(pop);
     grp.parentNode.insertBefore(box, grp.nextSibling);
@@ -9370,6 +9401,143 @@
       setTimeout(maybeTelAsk, 20000); return;
     }
     telAsk();
+  }
+
+  // ---------- Remote telemetry card in Settings > System (ADR-299; contract: health.remote_telemetry + POST /v2/settings remotetelemetry) ----------
+  // The device decides when to ask (health ask === true, see telAskNeeded); the card is the always-available switch and the facts:
+  // status, the gateway ID with a copy button, consent date and release, the full text behind "What is sent".
+  // Answers carry the consent contract: a No from the question is final (source "prompt"), a switch-off here is source "settings",
+  // a Yes carries the version of the consent text the firmware accepts (RTEL_CONSENT_VERSION, 400 otherwise).
+  var RTEL_CONSENT_VERSION = 1;   // version of the consent text; raise it together with the firmware constant when the text changes
+  var rtel = null, rtelBusy = false, rtelErr = '';
+  function telBody(name, value, source) {
+    var b = { name: name, value: value };
+    if (name === 'remotetelemetry') { if (value === true) b.consentVersion = RTEL_CONSENT_VERSION; else if (source) b.source = source; }
+    return b;
+  }
+  function applyRtel(r) {
+    var had = !!rtel;
+    rtel = (r && typeof r === 'object') ? r : null;
+    if (rtel && typeof rtel.ask === 'boolean') maybeTelAsk();
+    if (!rtelBusy && (had !== !!rtel || document.getElementById('setcard-rtel'))) refreshRtelCard();
+    if (document.getElementById('telIdHint')) { showTelId(); rtelIdSync(); }
+  }
+  // the ID is filled into #telIdHint by showTelId once the card is in the page; this shows the copy button and hides the placeholder
+  function rtelIdSync() {
+    var none = document.getElementById('rtelIdNone'), cp = document.getElementById('rtelCopy');
+    if (none) none.hidden = !!telId;
+    if (cp) cp.hidden = !telId;
+  }
+  function refreshRtelCard() {
+    var old = document.getElementById('setcard-rtel');
+    if (old && rtel) { old.parentNode.replaceChild(rtelCard(), old); return; }
+    if (!old && rtel && setActiveCat === 'system' && document.getElementById('setCols')) renderSettings();
+  }
+  function rtelPost(value, source) {
+    var ctl = (typeof AbortController === 'function') ? new AbortController() : null;
+    var timer = ctl ? setTimeout(function () { ctl.abort(); }, 15000) : 0;
+    return fetch(APIGW + 'v2/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(telBody('remotetelemetry', value, source)), signal: ctl ? ctl.signal : undefined })
+      .then(function (r) { clearTimeout(timer); if (!r.ok) throw { http: r.status }; return r; },
+            function () { clearTimeout(timer); throw { net: true }; });
+  }
+  function rtelReason(e) { return (e && e.http) ? t('rtel.reason_http', { status: e.http }) : t('rtel.reason_net'); }
+  // The write is stored a moment later by the loop task: read health again after a short wait, not in the same breath.
+  function rtelRefreshSoon() { setTimeout(function () { rtelBusy = false; fetchConn(); }, 1500); }
+  var TEL_PARAS = [['dlg_intro'], ['dlg_why_lead', 'dlg_why'], ['dlg_sent_lead', 'dlg_sent'], ['dlg_kept_lead', 'dlg_kept'], ['dlg_masked_lead', 'dlg_masked'], ['dlg_where_lead', 'dlg_where'], ['dlg_choice_lead', 'dlg_choice']];
+  // The approved consent text (draft 2, Robert 2026-11-26) as plain strings: [lead, body] per paragraph, lead empty for the intro.
+  function telParas() { return TEL_PARAS.map(function (k) { return k.length === 2 ? [t('rtel.' + k[0]), t('rtel.' + k[1])] : ['', t('rtel.' + k[0])]; }); }
+  // "What is sent" in Settings: the same text, read only, with a Close button and no answer.
+  function showRtelInfo() {
+    if (document.getElementById('rtelBackdrop')) return;
+    var bd = document.createElement('div'); bd.id = 'rtelBackdrop'; bd.className = 'sim-backdrop';
+    var m = document.createElement('div'); m.className = 'sim-modal rtel-modal';
+    m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-labelledby', 'rtelTitle'); m.tabIndex = -1;
+    var h = document.createElement('h3'); h.id = 'rtelTitle'; h.textContent = t('rtel.title');
+    var body = document.createElement('div'); body.className = 'rtel-body'; body.appendChild(telInfoNodes());
+    var acts = document.createElement('div'); acts.className = 'acts';
+    function closeDlg() { if (bd.parentNode) bd.parentNode.removeChild(bd); var back = document.getElementById('rtelMore'); if (back && back.focus) back.focus(); }
+    var cl = document.createElement('button'); cl.className = 'primary'; cl.textContent = t('rtel.close');
+    cl.addEventListener('click', closeDlg);
+    // Esc closes; Tab stays inside (the one button and the dialog itself); focus returns to the link that opened it
+    m.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') closeDlg();
+      else if (e.key === 'Tab') { e.preventDefault(); if (document.activeElement === cl) m.focus(); else cl.focus(); }
+    });
+    bd.addEventListener('click', function (e) { if (e.target === bd) closeDlg(); });
+    acts.appendChild(cl); m.appendChild(h); m.appendChild(body); m.appendChild(acts); bd.appendChild(m); document.body.appendChild(bd); cl.focus();
+  }
+  function rtelCopy(text, done) {
+    function fallback() {
+      var ta = document.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+      document.body.appendChild(ta); ta.select(); var ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+      document.body.removeChild(ta); done(ok);
+    }
+    // the device serves plain http: navigator.clipboard exists only in a secure context, so the textarea fallback is the normal path
+    if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(function () { done(true); }, fallback); else fallback();
+  }
+  function rtelCard() {
+    var r = rtel || {};
+    var card = document.createElement('section'); card.className = 'set-group'; card.id = 'setcard-rtel';
+    var h = document.createElement('h3'); h.textContent = t('rtel.card_title');
+    var xb = document.createElement('span'); xb.className = 'rtel-badge'; xb.id = 'rtelExperimental'; xb.textContent = t('rtel.experimental'); h.appendChild(document.createTextNode(' ')); h.appendChild(xb); card.appendChild(h);
+    var noPsram = r.psram === false;
+    var on = r.optin === 1;
+    function row(label, node) {
+      var d = document.createElement('div'); d.className = 'rtel-row';
+      var l = document.createElement('span'); l.className = 'rtel-k'; l.textContent = label; d.appendChild(l);
+      d.appendChild(node); card.appendChild(d); return d;
+    }
+    if (noPsram) {
+      var np = document.createElement('p'); np.className = 'cat-desc'; np.id = 'rtelNoPsram'; np.textContent = t('rtel.no_psram'); card.appendChild(np);
+    }
+    var lab = document.createElement('label'); lab.className = 'rtel-switch';
+    var cb = document.createElement('input'); cb.type = 'checkbox'; cb.id = 'rtelSwitch'; cb.checked = on && !noPsram; cb.disabled = noPsram || rtelBusy;
+    if (noPsram) cb.setAttribute('aria-describedby', 'rtelNoPsram');
+    var lt = document.createElement('span'); lt.textContent = t('rtel.toggle');
+    lab.appendChild(cb); lab.appendChild(lt); card.appendChild(lab);
+    cb.addEventListener('change', function () {
+      if (rtelBusy) return;
+      rtelBusy = true; rtelErr = ''; cb.disabled = true;
+      rtelPost(cb.checked, 'settings').then(function () { rtelRefreshSoon(); },
+        function (e) { rtelBusy = false; rtelErr = t('rtel.save_failed', { reason: rtelReason(e) }); cb.checked = !cb.checked; refreshRtelCard(); });
+    });
+    var hint = document.createElement('p'); hint.className = 'cat-desc'; hint.textContent = t('rtel.switch_hint'); card.appendChild(hint);
+    if (rtelErr) { var er = document.createElement('p'); er.className = 'sim-err'; er.setAttribute('role', 'alert'); er.textContent = rtelErr; card.appendChild(er); }
+    if (!noPsram) {
+      // status line: the device field state (off, connecting, connected, error); without it the line reads On or Off
+      var st = r.state, stKey = on ? 'rtel.state_on' : 'rtel.state_off';
+      if (on && st === 'connecting') stKey = 'rtel.state_connecting'; else if (on && st === 'connected') stKey = 'rtel.state_connected'; else if (on && st === 'error') stKey = 'rtel.state_error';
+      var sv = document.createElement('span'); sv.id = 'rtelStatus'; sv.className = 'rtel-v'; sv.textContent = t(stKey); row(t('rtel.status_label'), sv);
+      // the gateway ID: #telIdHint is filled by showTelId (health poll, TASK-3010); the copy button needs the raw ID
+      var idv = document.createElement('span'); idv.className = 'rtel-v';
+      var code = document.createElement('code'); code.className = 'shint hidden'; code.id = 'telIdHint'; idv.appendChild(code);
+      var none = document.createElement('span'); none.id = 'rtelIdNone'; none.textContent = t('rtel.id_none'); idv.appendChild(none);
+      var cp = document.createElement('button'); cp.type = 'button'; cp.className = 'tbtn'; cp.id = 'rtelCopy'; cp.textContent = t('rtel.id_copy'); cp.style.marginLeft = '8px'; cp.hidden = true;
+      cp.setAttribute('aria-label', t('rtel.id_copy_aria'));
+      var cs = document.createElement('span'); cs.id = 'rtelCopyStatus'; cs.className = 'rtel-copystatus'; cs.setAttribute('role', 'status'); cs.setAttribute('aria-live', 'polite');
+      cp.addEventListener('click', function () {
+        rtelCopy(telId, function (ok) {
+          cs.textContent = ok ? t('rtel.id_copied') : t('rtel.id_copy_failed');
+          setTimeout(function () { if (cs.isConnected) cs.textContent = ''; }, 3000);
+        });
+      });
+      idv.appendChild(cp); idv.appendChild(cs);
+      row(t('rtel.id_label'), idv);
+      if (telId) { none.hidden = true; cp.hidden = false; }
+      var hasAt = typeof r.consent_at === 'number' && r.consent_at > 0, hasVer = typeof r.consent_ver === 'number' && r.consent_ver > 0;   // consent_ver: integer text version, 0 = never consented
+      if (on && (hasAt || hasVer)) {   // not shown after a switch-off: it would read as consent still on record
+        var cv = document.createElement('span'); cv.id = 'rtelConsent'; cv.className = 'rtel-v';
+        var ds = hasAt ? new Date(r.consent_at * 1000).toISOString().slice(0, 10) : '';   // YYYY-MM-DD, unambiguous
+        cv.textContent = ds && hasVer ? t('rtel.consent_value', { date: ds, ver: r.consent_ver }) : (ds ? t('rtel.consent_value_date', { date: ds }) : t('rtel.consent_value_ver', { ver: r.consent_ver }));
+        row(t('rtel.consent_label'), cv);
+      }
+    }
+    var more = document.createElement('button'); more.type = 'button'; more.className = 'sat-link'; more.id = 'rtelMore'; more.textContent = t('rtel.what_is_sent');
+    more.addEventListener('click', showRtelInfo);
+    card.appendChild(more);
+    if (!noPsram) { var dh = document.createElement('p'); dh.className = 'cat-desc'; dh.id = 'rtelDelete'; dh.textContent = t('rtel.delete_hint'); card.appendChild(dh); }
+    return card;
   }
 
   // ---------- TASK-992: hide the Advanced > PIC sub-tab when no PIC is present ----------
