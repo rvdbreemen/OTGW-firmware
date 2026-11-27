@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.0-beta.480
+**  Version  : v2.0.0-beta.481
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -4735,7 +4735,11 @@ void postSettings()
       strncasecmp_P(field, PSTR("satblebindkey"), 13) == 0) {
     RESTDebugTf(PSTR("--> field[%s] => newValue[***]\r\n"), field);
   } else {
-    RESTDebugTf(PSTR("--> field[%s] => newValue[%s]\r\n"), field, newValue);
+    // the debug text goes into the remote telemetry stream: a location is shown at 0.1 degree (privacy sample test, coordinator grep)
+    char shownBuf[24];
+    const char *shown = newValue;
+    if (diagNameIsLocation(field, strlen(field))) { diagRedactSetting(field, newValue, shownBuf, sizeof(shownBuf)); shown = shownBuf; }
+    RESTDebugTf(PSTR("--> field[%s] => newValue[%s]\r\n"), field, shown);
   }
   // TASK-2025: without PSRAM BLE cannot be switched on (the setter refuses it too); say so instead of a 200.
   if (strcasecmp_P(field, PSTR("satbleenable")) == 0 && EVALBOOLEAN(newValue) && !psramFound()) {

@@ -1,7 +1,7 @@
 /*
 ***************************************************************************  
 **  Program  : settingsStuff
-**  Version  : v2.0.0-beta.480
+**  Version  : v2.0.0-beta.481
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -912,7 +912,11 @@ void updateSetting(const char *field, const char *newValue)
       strncasecmp_P(field, PSTR("SATblebindkey"), 13) == 0) {
     DebugTf(PSTR("-> field[%s], newValue[***]\r\n"), field);
   } else {
-    DebugTf(PSTR("-> field[%s], newValue[%s]\r\n"), field, newValue);
+    // the debug text goes into the remote telemetry stream: a location is shown at 0.1 degree (privacy sample test, coordinator grep)
+    char shownBuf[24];
+    const char *shown = newValue;
+    if (diagNameIsLocation(field, strlen(field))) { diagRedactSetting(field, newValue, shownBuf, sizeof(shownBuf)); shown = shownBuf; }
+    DebugTf(PSTR("-> field[%s], newValue[%s]\r\n"), field, shown);
   }
 
   // TASK-564: per-field no-op detection. SergeantD's alpha.3 telnet log showed

@@ -40,7 +40,8 @@ CPP = HERE / "remote_telemetry_privacy_sample.cpp"
 MUTANTS = [
     ("no-word-list", "for (size_t i = 0; i < nWords; i++) n += diagScrubWord(buf, len, words[i], mask);",
      "for (size_t i = 0; i < 0; i++) n += diagScrubWord(buf, len, words[i], mask);",
-     {"ssid", "ap-pass", "mac-bare-lower", "mac-bare-upper", "host", "mqtt-user", "broker", "ntp", "topic-prefix"}),
+     # (the own bare MAC is also caught by the bare-hex pattern, so it is not in this set)
+     {"ssid", "ap-pass", "host", "mqtt-user", "broker", "ntp", "topic-prefix"}),
     ("no-hostname", "    if (j == n) return true;", "    if (j == n) return false;", {"host-ntp-org", "host-lan"}),
     ("no-addr", "      if (mask) memset(buf + i, '*', end - i);", "      (void)mask;", {"ipv4", "ipv4-gw", "mac-colon"}),
     ("no-email", "    if (mask) memset(buf + s, '*', e - s);", "    (void)mask;", {"email2"}),
@@ -49,6 +50,7 @@ MUTANTS = [
     ("no-fw-class", "  const char* dot = nullptr;", "  snprintf(out, cap, \"%s\", path ? path : \"\"); return;\n  const char* dot = nullptr;",
      {"fw-name"}),
     ("net-ip-leaks", "  return kind == 0 ? 0u : value;", "  return value;", {"ip-binary"}),
+    ("no-bare-hex", "      if (mask) memset(buf + i, '*', n);", "      (void)mask;", {"ble-mac", "dallas-rom"}),
 ]
 
 

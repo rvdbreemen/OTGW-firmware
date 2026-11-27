@@ -153,6 +153,15 @@ int main() {
   diagRedactBody(b6, std::strlen(b6));
   caseResult("B6", std::strcmp(b6, "lat=52.4000&lon=4.9&mode=1") == 0, b6);
 
+  char bh1[] = "ble C47C8D6A1B2F temp";
+  diagScrubBareHex(bh1, std::strlen(bh1), true);
+  caseResult("X1", std::strcmp(bh1, "ble ************ temp") == 0, bh1);
+  char bh2[] = "rom 28FF64D1841703F1 ok";
+  diagScrubBareHex(bh2, std::strlen(bh2), true);
+  caseResult("X2", std::strcmp(bh2, "rom **************** ok") == 0, bh2);
+  char bh3[] = "n 123456789012 m 1234567890123456 k abcdefabcdef1 v 2.0.0 w xabcdefabcdef";
+  const size_t fbh3 = diagScrubBareHex(bh3, std::strlen(bh3), true);
+  caseResult("X3", fbh3 == 0 && std::strcmp(bh3, "n 123456789012 m 1234567890123456 k abcdefabcdef1 v 2.0.0 w xabcdefabcdef") == 0, bh3);
   caseResult("N1", diagNetField(0, 0xC0A80105u) == 0u, "kind 0 must send 0");
   caseResult("N2", diagNetField(1, 8u) == 8u, "kind 1 keeps the reason");
 
