@@ -194,6 +194,29 @@ static inline size_t diagScrubEmail(char* buf, size_t len, bool mask) {
   return found;
 }
 
+// Telemetry privacy review 2026-11-27 (coordinator, grep of the recorder's paths): a MAC without separators (the BLE sensors' topics
+// sat/ble/<12 hex>/..., MQTT unique ids) and a 1-wire ROM address (16 hex, in the sensor debug lines) are not caught by the ':' / '-'
+// MAC pattern. A token of exactly 12 or 16 hex digits with at least one letter a-f, not part of a longer word, is overwritten with
+// '*'. A plain decimal number of that length (a counter, a time stamp in ms has 13 digits) is left alone. Returns how many.
+static inline bool diagIsAlnumChar(char c) { return diagIsHex(c) || (c >= 'g' && c <= 'z') || (c >= 'G' && c <= 'Z'); }
+static inline size_t diagScrubBareHex(char* buf, size_t len, bool mask) {
+  size_t found = 0, i = 0;
+  while (i < len) {
+    if (!diagIsHex(buf[i]) || (i > 0 && diagIsAlnumChar(buf[i - 1]))) { i++; continue; }
+    size_t j = i;
+    bool letter = false;
+    while (j < len && diagIsHex(buf[j])) { if (!diagIsDigit(buf[j])) letter = true; j++; }
+    const size_t n = j - i;
+    const bool bounded = !(j < len && diagIsAlnumChar(buf[j]));
+    if ((n == 12 || n == 16) && letter && bounded) {
+      found++;
+      if (mask) memset(buf + i, '*', n);
+    }
+    i = j;
+  }
+  return found;
+}
+
 // Telemetry privacy review 2026-11-27 (flag 3, coordinator decision): no hostname in the stream (MQTT broker, NTP server,
 // the user's own domain, "homeassistant.local"). A token of host characters with at least one dot whose last label is a
 // known top-level domain or a local-network suffix is overwritten with '*' of the same length. A file name (settings.ini,
@@ -356,7 +379,8 @@ static inline void diagRedactBody(char* buf, size_t len) {
 // own MAC and host name, and every free-text setting the unit knows at run time (MQTT broker, user, topic prefix and unique id, NTP
 // server). A known word shorter than 3 characters is left alone (diagScrubWord). Returns how many were found.
 static inline size_t diagScrubAll(char* buf, size_t len, bool mask, const char* const* words, size_t nWords) {
-  size_t n = diagScrubAddrs(buf, len, mask) + diagScrubEmail(buf, len, mask) + diagScrubHostnames(buf, len, mask);
+  size_t n = diagScrubAddrs(buf, len, mask) + diagScrubEmail(buf, len, mask) + diagScrubHostnames(buf, len, mask) +
+             diagScrubBareHex(buf, len, mask);
   for (size_t i = 0; i < nWords; i++) n += diagScrubWord(buf, len, words[i], mask);
   return n;
 }

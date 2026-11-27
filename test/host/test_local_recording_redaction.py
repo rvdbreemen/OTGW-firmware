@@ -38,6 +38,7 @@ MUTANTS = [
     ("no-body-location", "const bool isLocation = !isSecret && diagNameIsLocation(buf + ks, ke - ks);",
      "const bool isLocation = false;", ["B5", "B6"]),
     ("net-ip-leaks", "  return kind == 0 ? 0u : value;", "  return value;", ["N1"]),
+    ("no-bare-hex", "      if (mask) memset(buf + i, '*', n);", "      (void)mask;", ["X1", "X2"]),
 ]
 
 
@@ -67,7 +68,7 @@ def build_and_run(label, inc_dir, out_dir):
 def main():
     base = GEN / "local_recording_redaction"
     rc, cases = build_and_run("REAL header (working tree)", HEADER.parent, base / "real")
-    checks = [("REAL passes every case (48)", rc == 0 and len(cases) == 48 and all(v == "pass" for v in cases.values()))]
+    checks = [("REAL passes every case (51)", rc == 0 and len(cases) == 51 and all(v == "pass" for v in cases.values()))]
     text = HEADER.read_text(encoding="utf-8")
     for name, old, new, red in MUTANTS:
         if text.count(old) != 1:
@@ -79,7 +80,7 @@ def main():
         mrc, mcases = build_and_run(f"MUTANT {name}", inc, base / ("mutant_" + name))
         failed = sorted(k for k, v in mcases.items() if v == "FAIL")
         checks.append((f"MUTANT {name} fails exactly {','.join(red)} (failed: {','.join(failed) or 'none'})",
-                       mrc == 1 and failed == sorted(red) and len(mcases) == 48))
+                       mrc == 1 and failed == sorted(red) and len(mcases) == 51))
     print("== real-vs-mutant verdict ==")
     for what, ok in checks:
         print(f"  {what}: {'yes' if ok else 'NO'}")

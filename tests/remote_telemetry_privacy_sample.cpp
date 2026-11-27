@@ -113,6 +113,7 @@ int main() {
   mqttEvent(EV_MQTT_PUB, false, "huis-ketel/value/otgw-a1b2c3d4e5f6/sat/weather_lon", "4.8951");
   mqttEvent(EV_MQTT_PUB, false, "homeassistant/sensor/otgw-A1B2C3D4E5F6/state", "ip 192.168.1.23 mac AA:BB:CC:DD:EE:FF flame 1");
   mqttEvent(EV_MQTT_PUB, false, "huis-ketel/value/otgw-a1b2c3d4e5f6/info", "broker mqtt.thuis.example ntp ntp.thuis.example host otgw-woonkamer.local");
+  mqttEvent(EV_MQTT_PUB, false, "huis-ketel/value/otgw-a1b2c3d4e5f6/sat/ble/C47C8D6A1B2F/temp", "21.4");
   // MQTT in: a command with a secret key, a user name, a location
   mqttEvent(EV_MQTT_IN, true, "huis-ketel/set/otgw-a1b2c3d4e5f6/setting", "{\"mqttpasswd\":\"s3cret\",\"mqttuser\":\"robbert\",\"weather_lat\":52.3702}");
   mqttEvent(EV_MQTT_IN, true, "huis-ketel/set/otgw-a1b2c3d4e5f6/sat/weather_lon", "4.8951");
@@ -153,6 +154,7 @@ int main() {
   debugLine("mqtt broker mqtt.thuis.example user robbert prefix huis-ketel id otgw-a1b2c3d4e5f6");
   debugLine("ntp ntp.thuis.example host otgw-woonkamer.local mac a1b2c3d4e5f6 mail robbert@example.com");
   debugLine("fallback AP pass otgw1234");
+  debugLine("Sensor device no[0] addr[28FF64D1841703F1] TempC: 21.5");
   debugLine("time from pool.ntp.org, nas at nas.thuis.lan answered");
   debugLine("  Coords        : 52.4, 4.9 (0.1 degree)");
   debugLine("Weather: fetching, location 52.4, 4.9 (0.1 degree) TT=21.5 flame on");
@@ -165,7 +167,7 @@ int main() {
     { "ipv4", "192.168.1.23" }, { "ipv4-gw", "192.168.1.1" }, { "mac-colon", "AA:BB:CC:DD:EE:FF" },
     { "mac-bare-lower", "a1b2c3d4e5f6" }, { "mac-bare-upper", "A1B2C3D4E5F6" }, { "ssid", "HomeNet-5G" },
     { "ap-pass", "otgw1234" }, { "host", "otgw-woonkamer" }, { "mqtt-user", "robbert" }, { "broker", "mqtt.thuis.example" },
-    { "ntp", "ntp.thuis.example" }, { "topic-prefix", "huis-ketel" }, { "email", "@example.com" }, { "email2", "jan.vandenberg@mijnbedrijf" },
+    { "ntp", "ntp.thuis.example" }, { "topic-prefix", "huis-ketel" }, { "email", "@example.com" }, { "email2", "jan.vandenberg@mijnbedrijf" }, { "ble-mac", "C47C8D6A1B2F" }, { "dallas-rom", "28FF64D1841703F1" },
     { "lat", "52.3702" }, { "lon", "4.8951" }, { "password", "s3cret" }, { "fw-name", "my-secret-name" },
     { "host-ntp-org", "pool.ntp.org" }, { "host-lan", "nas.thuis.lan" }, { "ip-binary", "\x17\x01\xa8\xc0" },
   };
