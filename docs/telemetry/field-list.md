@@ -37,7 +37,7 @@ event type exists in the encoder but the firmware does not write it in the first
 | EV_WEATHER 18 | temperature, humidity, wind of the weather lookup | numbers; no coordinates | SENT | "weather ... readings" |
 | EV_BLE 19 | roster slot number, temperature, humidity, battery, signal strength | no MAC address, only the slot number | SENT | "sensor readings" |
 | EV_DALLAS 30 | sensor index, temperature | the 1-wire ROM address is NOT sent (was sent before 2026-11-27) | CHANGED (address removed) | "sensor readings" |
-| EV_S0 31 | pulses, total, last pulse duration | numbers | SENT | "sensor readings" (energy meter pulses show when heat or hot water runs) |
+| EV_S0 31 | pulses, total, last pulse duration | NEVER WRITTEN: the energy-meter pulses show when heat or hot water runs and the approved consent text does not name them (otgw-architect, coordinator 2026-11-27, ADR-302 decision 2) | NEVER WRITTEN | not applicable |
 | EV_NET 32 | kind (WiFi up or down), signal strength, u32 | kind 0 (up): the u32 is 0, the IP address is NOT sent (was sent before 2026-11-27); kind 1 (down): the disconnect reason | CHANGED (IP removed) | "gateway events" |
 | EV_MQTT_CONN 33 | up or down, reason code | numbers | SENT | "MQTT ... traffic" |
 | EV_WEBHOOK 37 | state, HTTP status | numbers; no URL | SENT | "gateway events" |
@@ -47,7 +47,7 @@ event type exists in the encoder but the firmware does not write it in the first
 | EV_HEALTH 39 | free heap, largest block, minimum free heap, signal strength, uptime | numbers | SENT | "diagnostic recording" |
 | EV_MODE 40 | kind, value (simulation flags, central telemetry mode) | numbers | SENT | "gateway events" |
 | EV_SESSION 42 | start time, next frame number, firmware version, telemetry ID | the ID is SHA-256(MAC and a random NVS salt), first 50 bits (TASK-3010) | SENT | "Your gateway is recognised by an ID that cannot be traced back to its MAC address" |
-| EV_DATE 43 | local midnight time, date text | the offset to UTC shows the time zone | SENT | not named; see open items |
+| EV_DATE 43 | local midnight time, date text | NEVER WRITTEN: the offset to UTC would show the time zone, which the approved consent text does not name (same decision). The date change still triggers the settings snapshot | NEVER WRITTEN | not applicable |
 | EV_PAUSE 44 | reason text (fixed strings) | none needed | SENT | not named; capture pause |
 | EV_TELNET_KEY 36 | one key byte | NEVER WRITTEN: the telnet console is unauthenticated and its keys are raw user input (privacy review flag 5) | NEVER WRITTEN | not applicable |
 | EV_BRIDGE_IN 41 | port 25238 bridge command text | NEVER WRITTEN: bridge traffic is out of the first beta in both directions (ADR-302 decision 8) | NEVER WRITTEN | not applicable |
@@ -87,8 +87,15 @@ otgw-docs checks the approved text against this list (coordinator decision 2026-
 - A recorded sample from the real encoder with the zero-hit check of ADR-302 Verification (IPv4, MAC in any form, SSID, host
   name, e-mail) and a leaking mutant: today the pieces are tested one by one (the real `localRecording.h` harness, the
   wiring checks); a sample-level test is not written yet.
-- EV_DATE (the offset to UTC shows the time zone) and EV_S0 (shows when heat or hot water runs) are not named in the consent
-  text. Decide: name them in a text v2, or drop them for the beta.
+- EV_DATE and EV_S0 are not written in the first beta (decided by the coordinator on the architect's advice). A later text v2
+  that names them needs Robert's yes.
+- F1 (architect review): the MQTT user, broker, NTP server and topic prefix are free text that can still appear in a debug line or
+  a topic; the approved text lists them under "Not removed today", so this does not block the beta. Follow-up: scrub the known
+  setting strings at run time (diagScrubWord) with a host test per value.
+- F2 (architect review): the EV_FW text is a file name the user chose. Follow-up: send the extension only.
+- F5 (architect review): the sample test on a real encoder record (MAC bare hex and with ':', IPv4, SSID, host name, MQTT user,
+  e-mail pattern, unique_id topic, lat/lon, zero hits, a leaking mutant red) is required by ADR-302 Verification; until it exists the
+  privacy AC of TASK-3135 cannot close.
 - A user name or a host name with an unknown ending inside a debug line is not recognised.
 - ADR-302 point 3 says the telemetry ID is "derived from the MAC by a fixed one-way function"; it is SHA-256 of the MAC and a
   random 16-byte salt in NVS (TASK-3010 option B). Clearing NVS or the new reset action gives a new ID; deletion of old data then

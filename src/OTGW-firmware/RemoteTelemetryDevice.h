@@ -737,10 +737,9 @@ void remoteTelemetryEvDallas(uint8_t index, const char *address, float tempC) {
 }
 
 void remoteTelemetryEvS0(uint32_t pulses, uint32_t total, uint32_t durationMs) {
-  if (!remoteTelemetryActive) return;
-  RemoteTelemetryEvS e;
-  e.u(pulses); e.u(total); e.u(durationMs);
-  e.send(rtel::EV_S0);
+  // otgw-architect 2026-11-27 (ADR-302 decision 2): the approved consent text does not name the energy-meter pulses (they show
+  // when heat or hot water runs), so they are not sent in the first beta. The call site stays; EV_S0 is never written.
+  (void)pulses; (void)total; (void)durationMs;
 }
 
 void remoteTelemetryEvNet(uint8_t kind, int8_t rssi, uint32_t ip) {
@@ -846,13 +845,8 @@ static void remoteTelemetryEvDateIfNew(bool force) {
   const int32_t key = (int32_t)lt.year() * 10000 + lt.month() * 100 + lt.day();
   if (!force && key == remoteTelemetryDateKey) return;
   remoteTelemetryDateKey = key;
-  const ZonedDateTime mid = ZonedDateTime::forComponents(lt.year(), lt.month(), lt.day(), 0, 0, 0, tz);
-  char date[11];
-  snprintf_P(date, sizeof(date), PSTR("%04d-%02d-%02d"), (int)lt.year(), (int)lt.month(), (int)lt.day());
-  RemoteTelemetryEv e;
-  e.u((uint64_t)mid.toUnixSeconds64() * 1000ULL);
-  e.textz(date);
-  e.send(rtel::EV_DATE);
+  // otgw-architect 2026-11-27 (ADR-302 decision 2): the local midnight against UTC would show the time zone, which the approved
+  // consent text does not name, so EV_DATE is not written in the first beta. The date still triggers the settings snapshot.
   remoteTelemetrySnapshotPending = true;                   // a settings snapshot with every date marker
 }
 
