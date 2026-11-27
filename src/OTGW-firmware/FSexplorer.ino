@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program : FSexplorer
-**  Version  : v2.0.0-beta.474
+**  Version  : v2.0.0-poc.31
 **
 **  Mostly stolen from https://www.arduinoforum.de/User-Fips
 **  For more information visit: https://fipsok.de
@@ -344,7 +344,7 @@ void apifirmwarefilelist() {
   // summary line is emitted at the end.
   const unsigned long startMs = millis();
   unsigned int entryCount = 0;
-  if (state.debug.bRestAPI) DebugTf(PSTR("API: apifirmwarefilelist()\r\n"));
+  DEBUG_GATED(bRestAPI, DBGREC_RESTAPI, DebugTfX, PSTR("API: apifirmwarefilelist()\r\n"));
 
   // Heap floor (mirrors processAPI's pre-check at restAPI.ino:2221). This
   // deprecated route is registered directly on the async server, so it bypasses
@@ -361,7 +361,7 @@ void apifirmwarefilelist() {
   File f;
 
   String dirpath = "/" + String(state.pic.sDeviceid);
-  if (state.debug.bRestAPI) DebugTf(PSTR("dirpath=%s\r\n"), dirpath.c_str());
+  DEBUG_GATED(bRestAPI, DBGREC_RESTAPI, DebugTfX, PSTR("dirpath=%s\r\n"), dirpath.c_str());
 
   // ADR-141 revert / TASK-885: streaming JsonEmit replaces the JsonDocument path.
   // Bounded array of hex entries emitted field-by-field directly into the per-
@@ -399,11 +399,11 @@ void apifirmwarefilelist() {
 
           GetVersion(hexfile.c_str(), fwversion, sizeof(fwversion));
 
-          if (state.debug.bRestAPI) DebugTf(PSTR("GetVersion(%s) returned [%s]\r\n"), hexfile.c_str(), fwversion);
+          DEBUG_GATED(bRestAPI, DBGREC_RESTAPI, DebugTfX, PSTR("GetVersion(%s) returned [%s]\r\n"), hexfile.c_str(), fwversion);
           if (fwversion[0] != '\0' && strcmp(fwversion, version) != 0) {
             strlcpy(version, fwversion, sizeof(version));
             if (f = LittleFS.open(verfile, "w")) {
-              if (state.debug.bRestAPI) DebugTf(PSTR("writing %s to %s\r\n"), version, verfile.c_str());
+              DEBUG_GATED(bRestAPI, DBGREC_RESTAPI, DebugTfX, PSTR("writing %s to %s\r\n"), version, verfile.c_str());
               f.print(version);
               f.print('\n');
               f.close();
@@ -468,6 +468,9 @@ void apilistfiles()
     } else if (LittleFS.remove(deletePath)) {
       dallasLabelsFileChanged(deletePath);   // TASK-1912: the labels RAM copy follows the file
       satMarkersFileChanged(deletePath);     // TASK-1911: the markers RAM copy follows the file
+#if HAS_REMOTE_TELEMETRY
+      remoteTelemetryEvFw(rtel_FW_FILE_DELETE, 0, deletePath);   // TASK-1473
+#endif
       webSend(200, F("text/plain"), F("File deleted"));
     } else {
       webSend(500, F("text/plain"), F("Delete failed"));
@@ -739,6 +742,9 @@ void handleFileUpload(AsyncWebServerRequest *request, const String &filename,
     if (request->_tempFile) {
       dallasLabelsFileChanged(request->_tempFile.path());   // TASK-1912: the labels RAM copy follows the file
       satMarkersFileChanged(request->_tempFile.path());     // TASK-1911: the markers RAM copy follows the file
+#if HAS_REMOTE_TELEMETRY
+      remoteTelemetryEvFw(rtel_FW_FILE_UPLOAD, (int)(index + len), request->_tempFile.path());   // TASK-1473
+#endif
       request->_tempFile.close();
       DebugT(F("FileUpload Size: ")); Debugln((String)(index + len));
     }

@@ -1,7 +1,7 @@
 /*
 ***************************************************************************  
 **  Program  : settingsStuff
-**  Version  : v2.0.0-beta.474
+**  Version  : v2.0.0-poc.31
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -852,10 +852,10 @@ void readSettings(bool show)
     Debugf(PSTR("GPIO Out. Pin         : %d\r\n"), settings.outputs.iPin);
     Debugf(PSTR("GPIO Out. Trg. Bit    : %d\r\n"), settings.outputs.iTriggerBit);
     Debugf(PSTR("Webhook enabled       : %s\r\n"), CBOOLEAN(settings.webhook.bEnabled));
-    Debugf(PSTR("Webhook URL ON        : %s\r\n"), CSTR(settings.webhook.sURLon));
-    Debugf(PSTR("Webhook URL OFF       : %s\r\n"), CSTR(settings.webhook.sURLoff));
+    Debugf(PSTR("Webhook URL ON set    : %s\r\n"), CBOOLEAN(settings.webhook.sURLon[0] != '\0'));
+    Debugf(PSTR("Webhook URL OFF set   : %s\r\n"), CBOOLEAN(settings.webhook.sURLoff[0] != '\0'));
     Debugf(PSTR("Webhook Trigger Bit   : %d\r\n"), settings.webhook.iTriggerBit);
-    Debugf(PSTR("Webhook Payload       : %s\r\n"), CSTR(settings.webhook.sPayload));
+    Debugf(PSTR("Webhook Payload set   : %s\r\n"), CBOOLEAN(settings.webhook.sPayload[0] != '\0'));
     Debugf(PSTR("Webhook ContentType   : %s\r\n"), CSTR(settings.webhook.sContentType));
 #if defined(HAS_DIRECT_OT) && HAS_DIRECT_OT
     Debugf(PSTR("OTD Mode              : %d\r\n"), settings.otd.iMode);
@@ -1525,6 +1525,9 @@ void updateSetting(const char *field, const char *newValue)
   // This coalesces multiple field updates into a single flash write and at most
   // one restart per service (Finding #23: reduce flash wear + MQTT churn).
   if (diagRec.active) diagRec.recSetting(field, newValue);   // TASK-1665: a changed value only; secrets are redacted inside
+#if HAS_REMOTE_TELEMETRY
+  remoteTelemetryEvSetting(field, newValue);   // TASK-1473
+#endif
 
   settingsDirty = true;
   RESTART_TIMER(timerFlushSettings);
