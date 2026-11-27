@@ -1739,6 +1739,31 @@ static void remoteTelemetryApplyPendingOptIn() {
 }
 // ---- optin apply end ----
 
+// ---- reset id begin (ADR-302, otgw-dev 2026-11-27) ----
+// The user asks for a new telemetry ID: the NVS salt and the login secret are dropped and made again, so the ID changes. Only while
+// telemetry is off (a running upload would go on sending under the old ID). The old device record on the collection point is
+// orphaned; its records and the device record go with the 30-day retention. Applied on the loop task, like the opt-in.
+static volatile bool remoteTelemetryResetIdPending = false;
+bool remoteTelemetryRequestResetId() {
+  if (remoteTelemetryOptIn() == 1) return false;
+  remoteTelemetryResetIdPending = true;
+  return true;
+}
+static void remoteTelemetryApplyResetId() {
+  if (!remoteTelemetryResetIdPending) return;
+  remoteTelemetryResetIdPending = false;
+  if (remoteTelemetryOptIn() == 1) return;
+  Preferences prefs;
+  if (prefs.begin("telemetry", false)) {
+    prefs.remove("idsalt");
+    prefs.remove("secret");
+    prefs.end();
+  }
+  remoteTelemetryIdentity();
+  DebugTln(F("telemetry: id reset by the user; the old device record stays on the server until the retention deletes it"));
+}
+// ---- reset id end ----
+
 void remoteTelemetryLoop() {
   static uint32_t ssidAt = 0;
   if (remoteTelemetryLock && (!ssidAt || millis() - ssidAt >= 10000u)) {   // TASK-2937: the SSID to mask
@@ -1756,6 +1781,7 @@ void remoteTelemetryLoop() {
     }
   }
   remoteTelemetryApplyPendingOptIn();
+  remoteTelemetryApplyResetId();
   if (remoteTelemetrySnapshotPending && remoteTelemetryActive) {
     remoteTelemetrySnapshotPending = false;
     remoteTelemetrySettingsSnapshot();

@@ -63,6 +63,7 @@ void remoteTelemetryHealthRead(RemoteTelemetryHealth &h);
 uint8_t remoteTelemetryOptIn();               // TASK-2937: 0 off, 1 on, 2 never asked
 void remoteTelemetryRequestOptIn(bool on, uint8_t source = 2);   // from REST; applied on the loop task. source: 1 prompt, 2 settings (ADR-299)
 bool remoteTelemetryAsk();                    // TASK-3092 (ADR-299): rtel::askNow() on the stored state
+bool remoteTelemetryRequestResetId();          // ADR-302: a new telemetry ID; false while telemetry is on
 bool remoteTelemetryConsentPostOk(bool on, int32_t postedVersion);   // ADR-302: POST on must carry the current consent text version
 extern uint8_t g_remoteTelemetryPostSource;   // set by postSettings() from the optional "source" key of POST remotetelemetry
 

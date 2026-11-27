@@ -4744,6 +4744,14 @@ void postSettings()
   }
 #if HAS_REMOTE_TELEMETRY
   g_remoteTelemetryPostSource = 2;   // ADR-299: 2 = Settings; a missing or any other "source" counts as Settings
+  if (strcasecmp_P(field, PSTR("remotetelemetryresetid")) == 0) {   // ADR-302: a new telemetry ID, only while telemetry is off
+    if (!remoteTelemetryRequestResetId()) {
+      webSend(409, F("application/json"), F("{\"error\":\"switch remote telemetry off first\"}"));
+      return;
+    }
+    webSend(200, F("application/json"), F("{\"ok\":true,\"note\":\"a new telemetry ID is made; the old device record stays on the server until the 30-day retention deletes it\"}"));
+    return;
+  }
   if (strcasecmp_P(field, PSTR("remotetelemetry")) == 0) {
     char src[12];
     if (extractJsonField(body, F("source"), src, sizeof(src)) && strcasecmp_P(src, PSTR("prompt")) == 0)
