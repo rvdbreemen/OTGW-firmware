@@ -92,7 +92,8 @@ class RecordOnly(unittest.TestCase):
         b = body(text("RemoteTelemetryDevice.h"), "static void remoteTelemetryEvDateIfNew(bool force)")
         self.assertNotIn("localtime_r", b)
         self.assertIn("timezoneManager.createForZoneName(CSTR(settings.ntp.sTimezone))", b)
-        self.assertIn("ZonedDateTime::forComponents(lt.year(), lt.month(), lt.day(), 0, 0, 0, tz)", b)
+        self.assertNotIn("EV_DATE", b.replace("EV_DATE is not written", ""))   # ADR-302 decision 2: no date marker in the first beta
+        self.assertIn("remoteTelemetrySnapshotPending = true;", b)
 
 
 if __name__ == "__main__":

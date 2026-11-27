@@ -68,6 +68,13 @@ class PrivacyWiring(unittest.TestCase):
         self.assertNotIn(".send(", body(self.dev, "void remoteTelemetryEvBridge("))
         self.assertNotIn("send(rtel::EV_BRIDGE_IN)", self.dev)
 
+    def test_8_energy_pulses_and_date_marker_are_never_written(self):
+        # otgw-architect 2026-11-27 (ADR-302 decision 2): the approved consent text names neither the energy-meter pulses nor the time zone
+        self.assertNotIn(".send(", body(self.dev, "void remoteTelemetryEvS0("))
+        self.assertNotIn("send(rtel::EV_S0)", self.dev)
+        self.assertNotIn("send(rtel::EV_DATE)", self.dev)
+        self.assertIn("remoteTelemetrySnapshotPending = true;", body(self.dev, "static void remoteTelemetryEvDateIfNew("))
+
 
 if __name__ == "__main__":
     unittest.main()
