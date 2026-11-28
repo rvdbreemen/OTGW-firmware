@@ -3111,6 +3111,9 @@ static float satGetReturnTemp()
 static bool satNoReturnTemp()
 {
   if (settings.sat.bSimulation) return false;
+  // TASK-3151.4 point i (Sergeant D entry 532, Q-216a A; Alexwijn/SAT 5.1.0 heating_control.py:605-613): a MsgID 28 reply that reads exactly
+  // 0.0 counts as missing, so the flame-off hold and the start-up use the flow temperature. A board sensor reading (PR=E) still counts.
+  if (satReturnFeedClass() == SatFeedClass::FreshZero && !picBoardTretValid()) return true;
   if (satReturnFresh()) return false;
   if (isBoilerMsgIdUnsupportedRead(28) && boilerMsgId28UnknownConfirmed() && picBoardTretAbsent()) return true;
   return satReturnMissingLong();
