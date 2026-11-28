@@ -91,6 +91,21 @@ class PrivacyWiring(unittest.TestCase):
         self.assertNotIn('Weather: fetching %s', w)
         self.assertIn("Weather: fetching, location %.1f, %.1f (0.1 degree)", w)
 
+    def test_10_the_scrub_word_list_names_every_cached_word_and_the_refresh_copies_every_setting(self):
+        # otgw-architect review of 8e3168ccb: the sample test mirrors the firmware list in its own WORDS[]; this reads the firmware itself
+        words = body(self.dev, "static size_t remoteTelemetryScrubWords(")
+        cached = ("remoteTelemetrySsid", "REMOTE_TELEMETRY_AP_PASS", "remoteTelemetryMacLo", "remoteTelemetryMacUp", "remoteTelemetryHost",
+                  "remoteTelemetryMqttBroker", "remoteTelemetryMqttUser", "remoteTelemetryTopTopic", "remoteTelemetryUniqueId",
+                  "remoteTelemetryNtpHost", "remoteTelemetryHaPrefix", "remoteTelemetryPresetTopic")
+        for w in cached:
+            self.assertIn("w[n++] = " + w + ";", words, w)
+        self.assertEqual(words.count("w[n++] ="), len(cached))                                   # no word outside this list
+        self.assertIn("REMOTE_TELEMETRY_SCRUB_WORDS = %d;" % len(cached), self.dev)              # the stack buffers hold them all
+        refresh = body(self.dev, "static void remoteTelemetryRefreshSettingWords() {")
+        for setting in ("settings.mqtt.sBroker", "settings.mqtt.sUser", "settings.mqtt.sTopTopic", "settings.mqtt.sUniqueid",
+                        "settings.ntp.sHostname", "settings.mqtt.sHaprefix", "settings.sat.sPresetSyncTopic"):
+            self.assertIn(setting, refresh, setting)
+
 
 if __name__ == "__main__":
     unittest.main()
