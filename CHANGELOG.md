@@ -5,6 +5,25 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [2.0.0-beta.503] - 2026-11-28
+
+Build in this beta: beta.503 only (previous public beta: beta.496; beta.497 to beta.502 were internal builds and were never published). The final build ran a 60 minute soak on a test unit: no restart, MQTT connected, no crash log, free memory flat. The 2 hour SAT simulation window ran on an earlier candidate build (beta.502) on a second test unit.
+
+### Changed
+- SAT: PWM waits up to 10 minutes for the flame before it starts the burn timer anyway (it was 3 minutes); the minimum burn after ignition stays 3 minutes (10 for a heat pump) (TASK-3155).
+- SAT: the underheat exit (flow 3.0 C or more under the request for 180 seconds) counts only after the flame has burned for 3 minutes; on a cold start the exit for a PWM without off time (300 seconds) still comes first (TASK-3154).
+- SAT: the switch from continuous to PWM after a held overshoot is ignored while the flame is out (TASK-3156).
+- SAT: a PWM burn shorter than 3 minutes that stayed 3 C or more under the request is classed "uncertain" (class 5) and no longer makes SAT leave PWM (TASK-3160).
+- SAT: a return temperature of exactly 0.0 counts as missing, so the flow-based hold and start-up apply; the wait of 5 minutes after boot with the previous setpoint stays (TASK-3152, TASK-3157).
+- SAT: the heating-curve self-tune counts an hour at very low power when the room is more than 0.1 C below the target (TASK-3106). Host tests only: not run on a unit with real low-power hours.
+- SAT: on purpose different from SAT 5.1.0: the live flow in the duty, the overshoot test against the request of this moment, PWM ends when heating demand stops, a plain restore after a restart, the margin as a setting (default 3.0).
+
+### Known issues
+- Memory dips on a board without extra memory (TASK-3024): 4080 bytes about 7 minutes and 624 bytes about 49 minutes after the start in the soak of beta.496, one critical state, recovered within a minute each time, no restart or crash; the same unit dipped to 2852 bytes in the soak of beta.474; cause not explained. A second unit with the same kind of board reached a lowest free memory of 524 bytes (right after a burst of settings changes; earlier 1548 and 1484 bytes) in the 2 hour simulation window of this beta, one critical state per episode, no restart, back to normal at once; still being investigated.
+- A restart after reading the crash log (TASK-3168): in one 24 hour capture on an earlier beta, a restart (task watchdog) happened while the capture tool asked for the crash log; the code path is found, the same path exists in this beta, it is rare (one restart in 23 hours of polling every minute), and it will be fixed in a later beta.
+- The retained state echo of the SAT settings topics is published only once SAT is not held back by its start gates; setting them over MQTT or REST still works.
+- On a unit without a boiler, a retained margin topic stays stale until SAT is active.
+
 ## [2.0.0-beta.496] - 2026-11-28
 
 Build in this beta: beta.496 only (previous public beta: beta.474; beta.475 to beta.495 were internal builds and were never published). The exact build (2.0.0-beta.496+313c4ba) ran 72 minutes on a board without a PIC and 63 minutes on a Classic with an S3 module and extra memory, without a restart, crash or watchdog and with MQTT connected in every sample; the free space of the filesystem was not measured. The release image is soaked for one hour on a test unit before it is published; the result is in the release post.
@@ -1321,7 +1340,8 @@ Legacy release. See git history for details.
 
 Legacy releases. See git history for details.
 
-[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.496...HEAD
+[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.503...HEAD
+[2.0.0-beta.503]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.496...v2.0.0-beta.503
 [2.0.0-beta.496]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.474...v2.0.0-beta.496
 [2.0.0-beta.474]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.458...v2.0.0-beta.474
 [2.0.0-beta.458]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.452...v2.0.0-beta.458
