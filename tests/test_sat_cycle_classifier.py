@@ -352,6 +352,13 @@ CASES = {
     "P1": Case([seg(300, 50.0, CH, PWM, 1)], "UNCERTAIN", req=0.0, on_time=300, oracle=False),
     # P2 cls:45-54 PWM requested error p90 <= -3, requested >= cold -> UNDERHEAT (firmware UNDERHEAT_PWM)
     "P2": Case([seg(300, 45.0, CH, PWM, 1)], "UNDERHEAT_PWM", on_time=300),
+    # K5.1.0 (point k, Alexwijn/SAT 5.1.0 cycles/classifier.py:47-49, 9c2fad9; the pin 7beaaf5 has no such test, so the oracle is off):
+    # a PWM cycle shorter than HEATER_STARTUP_TIMEFRAME 180 s whose p90 requested error is <= -3.0 is UNCERTAIN, not UNDERHEAT_PWM.
+    # 179 s: UNCERTAIN; 180 s (not < 180): UNDERHEAT_PWM as before; the continuous branch has no duration test (5.1.0 :83-91).
+    "K51_pwm_underheat_179s": Case([seg(179, 45.0, CH, PWM, 1)], "UNCERTAIN", on_time=300, oracle=False),
+    "K51_pwm_underheat_180s": Case([seg(180, 45.0, CH, PWM, 1)], "UNDERHEAT_PWM", on_time=300, oracle=False),
+    "K51_pwm_underheat_60s": Case([seg(60, 45.0, CH, PWM, 1)], "UNCERTAIN", on_time=300, oracle=False),
+    "K51_continuous_underheat_60s_stays_underheat": Case([seg(60, 45.0)], "UNDERHEAT", oracle=False),
     # P2cold cls:50-51 PWM underheat with requested 25 < cold 28.2 -> UNCERTAIN
     "P2cold": Case([seg(300, 20.0, CH, PWM, 1)], "UNCERTAIN", req=25.0, on_time=300),
     # P3 cls:57-61 PWM ON with on-time <= 0 -> SHORT_CYCLING (no 60 s fallback)
@@ -561,6 +568,15 @@ class CycleClassifier(unittest.TestCase):
 
     def test_P2_pwm_underheat(self):
         self.check("P2")
+
+    def test_K51_pwm_underheat_shorter_than_180s_is_uncertain(self):
+        # Prepared case for point (k): red on 313c4ba (no duration test in _cycleClassify), green once the 5.1.0 rule is adopted.
+        self.check("K51_pwm_underheat_179s")
+        self.check("K51_pwm_underheat_60s")
+
+    def test_K51_pwm_underheat_at_180s_and_continuous_are_unchanged(self):
+        self.check("K51_pwm_underheat_180s")
+        self.check("K51_continuous_underheat_60s_stays_underheat")
 
     def test_P2cold_pwm_underheat_below_cold_setpoint_is_uncertain(self):
         self.check("P2cold")
