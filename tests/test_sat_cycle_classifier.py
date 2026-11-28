@@ -445,10 +445,10 @@ CASES = {
     # (the port's fallback; thermo-nova's device_state.setpoint is the refuted Q-PARITY-6). 40 >= cold -> UNDERHEAT, 20 -> UNCERTAIN.
     "RQ5_fallback_control_sp_warm": Case([seg(300, 30.0)], "UNDERHEAT", ctrl=40.0, req=0.0, oracle=False),
     "RQ5_fallback_control_sp_cold": Case([seg(300, 10.0)], "UNCERTAIN", ctrl=20.0, req=0.0, oracle=False),
-    # RQ6: warm-up alignment (TASK-1584 trim): 120 s burn, the first 29 samples (warm-up 30 s) have requested 10 (error +40),
-    # the 91 tail samples requested 50 with flow 46 (error -4). Trimmed tail: p90 = -4 -> UNDERHEAT_PWM; with the warm-up in,
-    # p90 would be +40 -> GOOD.
-    "RQ6_warmup_excluded_from_requested_error": Case([seg(29, 50.0, CH, PWM, 1, 50.0, 10.0), seg(91, 46.0, CH, PWM, 1, 50.0, 50.0)],
+    # RQ6: warm-up alignment (TASK-1584 trim): 200 s burn (point k: a PWM burn under 180 s is UNCERTAIN, 5.1.0 classifier.py:47-49, so the burn was
+    # 120 s before), the first 29 samples (warm-up min(60, 0.25 x 200) = 50 s) have requested 10 (error +40), the 171 later samples requested 50
+    # with flow 46 (error -4). Trimmed tail: p90 = -4 -> UNDERHEAT_PWM; with the warm-up in, 29 of 200 samples (14.5 %) at +40 put p90 at +40 -> GOOD.
+    "RQ6_warmup_excluded_from_requested_error": Case([seg(29, 50.0, CH, PWM, 1, 50.0, 10.0), seg(171, 46.0, CH, PWM, 1, 50.0, 50.0)],
                                                      "UNDERHEAT_PWM", on_time=300, oracle=False),
     # TASK-1586 (entry 248, Q-PARITY-1 A): the tail percentiles interpolate between the two neighbouring sorted values
     # (helpers.py:185-202). Burn 239 s, so the 180-sample ring is exactly the tail (warm-up 59.75 s: t = 60..239).

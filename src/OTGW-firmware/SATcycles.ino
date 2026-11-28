@@ -45,6 +45,9 @@ static const uint32_t SAT_UNDERHEAT_SUSTAIN_MS      = 180000UL; // Flow <= reque
 // TASK-3008 (entry 456, Sergeant D, 2026-11-21) had and ADR-305 removed on 2026-11-28 to follow 7beaaf5; it comes back with 5.1.0.
 static const uint32_t SAT_UNDERHEAT_FLAME_MIN_MS    = 180000UL;
 static const uint32_t SAT_SATURATION_SUSTAIN_MS     = 300000UL; // Sustained saturation before continuous switch
+// TASK-3151.4 point k (Alexwijn/SAT 5.1.0 cycles/classifier.py:47-49, HEATER_STARTUP_TIMEFRAME const.py:17): a PWM cycle shorter than this with an
+// underheat verdict is UNCERTAIN, not UNDERHEAT: the water had no time to warm up, so it is no reason to end PWM. The continuous branch has no such test.
+static const float    SAT_UNDERHEAT_VERDICT_MIN_SEC = 180.0f;
 static const uint32_t SAT_DHW_OVERSHOOT_GUARD_MS    = 300000UL; // 300s guard: no overshoot count and no PWM exit count during/after DHW (heating_control.py:272-274, :313-315)
 
 // --- Per-hour PWM start counter (rolling 60-minute window, Task #203, TASK-1401) ---
@@ -936,6 +939,8 @@ static SATCycleClass _cycleClassify(float durationSec, SATCycleKind kind,
     if (!reqErrKnown) return SAT_CYCLE_UNCERTAIN;
     // cls:45: p90 of the requested-setpoint error <= UNDERSHOOT_MARGIN_CELSIUS (-3.0)
     if (reqErrP90 <= -SAT_UNDERSHOOT_MARGIN_C) {
+      // point k, 5.1.0 classifier.py:47-49: `duration_seconds < HEATER_STARTUP_TIMEFRAME` -> UNCERTAIN (7beaaf5 has no such test)
+      if (durationSec < SAT_UNDERHEAT_VERDICT_MIN_SEC) return SAT_CYCLE_UNCERTAIN;
       // cls:48-49: the effective setpoint is the tail p50 of the requested setpoint (known whenever
       // reqErrKnown is: an error sample needs a requested setpoint)
       if (reqSpP50 < coldSp) return SAT_CYCLE_UNCERTAIN;     // cls:51-52
@@ -1363,6 +1368,8 @@ bool satCycleCheckOvershootSwitch(float requestedSetpoint, uint32_t tickMs)
   }
   // TASK-3151.4 point d1 (Alexwijn/SAT 5.1.0 heating_control.py:380-382): the switch needs a burning flame; a flame that is out clears the start.
   // Residual heat in a pause (flow high, flame out) is not an overshoot of the burner. Thermo-nova 7beaaf5 has no such condition.
+  // Point d2 (5.1.0 :388, :407-415: the flow is compared with the highest request of the last 300 s) is NOT adopted: Sergeant D entry 497
+  // (Q-456e A) keeps the comparison with THIS tick's request, below.
   if (!satIsFlameOn()) {
     _sustain_overshootRunning = false;
     return false;
