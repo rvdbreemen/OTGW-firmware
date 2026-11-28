@@ -1361,6 +1361,12 @@ bool satCycleCheckOvershootSwitch(float requestedSetpoint, uint32_t tickMs)
     _sustain_overshootRunning = false;
     return false;
   }
+  // TASK-3151.4 point d1 (Alexwijn/SAT 5.1.0 heating_control.py:380-382): the switch needs a burning flame; a flame that is out clears the start.
+  // Residual heat in a pause (flow high, flame out) is not an overshoot of the burner. Thermo-nova 7beaaf5 has no such condition.
+  if (!satIsFlameOn()) {
+    _sustain_overshootRunning = false;
+    return false;
+  }
   const float flowTemp = satGetFlowTemp();
   // satGetFlowTemp() is 0.0 for a flow temperature that is missing: never received, Data-Invalid, Unknown-DataID or older than
   // 60 s (SATboilerFeed.h classes; entries 218, 241). Missing clears the start, as thermo-nova (heating_control.py:284-286).

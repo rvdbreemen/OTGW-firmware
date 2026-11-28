@@ -24,6 +24,7 @@ SKIP_MISSED_TICKS the lateness carries into the following ticks, each tick = pre
 then the tick runs:
   o  continuous, flow 53.5 (overshoot: 3.5 over the request)   e  continuous, flow 53 exactly requested + switch margin (3.0)
   h  continuous, flow 52.5 (2.5 over: below the 3.0 margin, no overshoot)
+  Q  continuous, flow 53.5 (overshoot) with the flame OUT (point d1: residual heat, no burner)
   n  continuous, flow 49 (no overshoot)                      p  PWM OFF phase, flow 55
   u  PWM ON phase, flow 40 (underheat: request 50 above flow) U  PWM ON phase, flow 47
   v  PWM ON phase, flow 49.5 (just below the request)        f  PWM ON phase, flow 40, flame OFF (TASK-1933)
@@ -186,7 +187,8 @@ int main(int argc, char** argv) {
     if (k == 'o' || k == 'n' || k == 'e' || k == 'h') { state.sat.eControlMode = SAT_MODE_CONTINUOUS; state.sat.bPwmFlameRequested = false;
                                             g_flow = (k == 'o') ? 53.5f : (k == 'e') ? 53.0f : (k == 'h') ? 52.5f : 49.0f; g_offTime = 1; }
     if (k == 'p') { state.sat.eControlMode = SAT_MODE_PWM; state.sat.bPwmFlameRequested = false; g_flow = 55.0f; g_offTime = 1; }
-    g_flame = (k != 'f');
+    if (k == 'Q') { state.sat.eControlMode = SAT_MODE_CONTINUOUS; state.sat.bPwmFlameRequested = false; g_flow = 53.5f; g_offTime = 1; }   // d1: overshoot flow, flame OUT
+    g_flame = (k != 'f' && k != 'Q');
     if (k == 'I') _cycle_flameOn = false;   // the previous tick had the flame out: this tick is the flame-on edge
     if (g_flame && !_cycle_flameOn) _cycle_flameOnStartMs = g_ms;   // TASK-3008: a flame-on edge at this tick
     _cycle_flameOn = g_flame;
@@ -368,6 +370,16 @@ class SustainedSwitches(unittest.TestCase):
         self.assertEqual(self.switch_at(["30000:o@0", "30000:o@8", "30000:o@3", "30000:o@0"]), 90011)
         # first tick 8 ms late (30008), the rest on time (drift carries): 90008 -> exactly 60000 ms
         self.assertEqual(self.switch_at(["30000:o@8", "30000:o@0", "30000:o@0", "30000:o@0"]), 90008)
+
+    # Point d1 (TASK-3151.4, Alexwijn/SAT 5.1.0 heating_control.py:380-382): the overshoot switch needs a burning flame. Flow 53.5 against a
+    # request of 50 with the flame out (Q) never counts; on 313c4ba it fired at 60 s. Residual heat in a pause is no overshoot.
+    def test_overshoot_never_counts_with_the_flame_out(self):
+        self.assertEqual(self.run_ticks(ticks(30000, "Q" * 8))["t"], "-1")
+
+    # o@30 starts the count, Q@60 (flame out) clears it, o@90 starts again, o@120, o@150 fires (60 s after 90). Without d1 Q@60 counts and the
+    # switch comes at 90.
+    def test_a_flame_out_clears_the_overshoot_count(self):
+        self.assertEqual(self.switch_at(ticks(30000, "oQooo")), 150000)
 
     # --- underheat (PWM ON phase), 180 s, saturation, 300 s ---
 
@@ -751,10 +763,12 @@ class LowLoadEntryCells(unittest.TestCase):
         # place where the controller itself knows the boiler cannot be throttled further. 12 ticks of 30 s after the first.
         self.assertEqual(self.switch_at(ticks(30000, "z" * 14)), 30000 + 300000)
 
-    def test_entry_reads_no_flame_modulation_or_status_signal(self):
+    def test_entry_reads_the_flame_but_no_modulation_or_status_signal(self):
+        # Point d1 (TASK-3151.4, 5.1.0 heating_control.py:380-382): the entry reads satIsFlameOn() and nothing else of the boiler status.
         body = _fn(self.src, "bool satCycleCheckOvershootSwitch(float requestedSetpoint, uint32_t tickMs)")
         self.assertTrue(body, "satCycleCheckOvershootSwitch not found")
-        for token in ("Modulation", "RelMod", "satIsFlameOn", "Statusflags", "MasterStatus", "SlaveStatus", "OTcurrentSystemState"):
+        self.assertIn("satIsFlameOn", body)
+        for token in ("Modulation", "RelMod", "Statusflags", "MasterStatus", "SlaveStatus", "OTcurrentSystemState"):
             self.assertNotIn(token, body, "the entry now reads %s: it is no longer a pure temperature proxy; update LL-012 and the "
                                           "evidence section of docs/sat/sat-low-load-verification-plan-2026-10-28.md" % token)
 
