@@ -1,6 +1,6 @@
 ---
 id: "ADR-310"
-title: "SAT exposes a read-only 7-day curve advice: one weighted daily mean per local day, median over the last 7 days, kept in the self-tune file"
+title: "SAT exposes a read-only 7-day curve advice: one weighted daily mean per local day, median over the last 7 days, in its own small file"
 status: "Proposed"
 date: "2026-11-28"
 binding: false
@@ -30,7 +30,7 @@ context_scope: "selective"
 
 <!-- markdownlint-disable MD025 -->
 
-# ADR-310 SAT exposes a read-only 7-day curve advice: one weighted daily mean per local day, median over the last 7 days, kept in the self-tune file
+# ADR-310 SAT exposes a read-only 7-day curve advice: one weighted daily mean per local day, median over the last 7 days, in its own small file
 
 ## Status
 
@@ -44,6 +44,11 @@ status_history:
     status: Proposed
     changed_by: "Agent: Claude (otgw-architect)"
     reason: "Initial proposal for TASK-3163. Robert: 'Go' (#dev-sat-mqtt 1576323915670757437, register entry 548) and 'When are you building in the 7 day median function. Like SAT 5.1.0? Keep the memory to absolute minimum.' (1576355736194388069, relayed by the coordinator, not read back). Sergeant D entry 552."
+    changed_via: adr-kit
+  - date: 2026-11-28
+    status: Proposed
+    changed_by: "Agent: Claude (otgw-architect)"
+    reason: "Revised to the implementation of otgw-poc-dev (b973c75b0): absolute implied coefficient per hour, own file /sat_advice7d.json, field days_with_data, flat MQTT topics without an HA entity for now. Decided by otgw-architect after review; still Proposed."
     changed_via: adr-kit
 ```
 
@@ -70,18 +75,22 @@ Decisions this rests on:
 
 The self-tune computes, next to its own decision and without feeding it, a read-only "7-day curve advice". It is the coefficient that would absorb the median correction of the last 7 local days. It stores one small block per day.
 
-1. **Per counted hour.** When the tuner closes a counted hour (`satTuneCloseHour`, ADR-234), and the hour's mean shape is at least 4, it adds `w x delta` to the current day, with `delta = 4 x hour mean signal / hour mean shape` and the weight `w` = the hour mean shape. A not-counted hour adds nothing. The shape per tick is kept beside the signal, from the same curve computation.
-2. **Per local day.** One slot: `sum(w x delta)` (float), `sum(w)` (float), `count` (u16). That is 10 B, 12 B aligned. There are 7 slots, about 84 B of RAM. The day is the local date from a valid NTP (network time protocol) time. Without a valid time, the day does not roll over and the advice reports `no_date`.
+1. **Per counted hour.** When the tuner closes a counted hour (`satTuneCloseHour`, ADR-234), and the hour's mean shape is at least 4, it adds `w x implied` to the current day. Here `implied = coefficient + 4 x hour mean signal / hour mean shape` (5.1.0 `heating_curve.py:95-97`), stored as an absolute coefficient, and the weight `w` is the hour mean shape. A not-counted hour adds nothing. The shape per tick is kept beside the signal, from a copy of the curve formula (`satCurveShape`).
+   - Why absolute, not a delta: the tuner may change the coefficient every 12 counted hours. A delta relative to the current coefficient would have to reset the days at each step, so 2 days of data would seldom exist. While the coefficient is constant, both forms are equal.
+2. **Per local day.** One slot: `sum(w x implied)` (float), `sum(w)` (float), `count` (u16). That is 10 B, 12 B aligned. There are 7 slots, about 84 B of RAM. The day is the local date from a valid NTP (network time protocol) time. Without a valid time, the day does not roll over and the advice reports `no_date`.
 3. **Over the days.**
-   - A day with data gives its weighted mean `sum(w x delta) / sum(w)`.
+   - A day with data gives its weighted mean `sum(w x implied) / sum(w)`.
    - The advice is the median of those daily means over the last 7 days, as 5.1.0 does over its days (`heating_curve.py:266-298`).
    - It needs at least 2 days with data; otherwise the state is `insufficient` (5.1.0 `:23`).
-   - Output: `coefficient + median delta`, clamped to 0.1..5.0 (the setting range), plus the number of days used.
+   - Output: the median, clamped to 0.1..5.0 (the setting range), plus the number of days with data.
 4. **Deviation from 5.1.0, on purpose.** Within a day we take the weighted mean, not the weighted median (5.1.0 `:351`). An exact median needs every sample; we keep a fixed 12 B per day. The robustness against one odd day stays, because the median is over the days.
-5. **Persistence.** The 7 slots and the current day's date go into `/sat_tune.json` with the window of ADR-260, with the file version raised by one. The block is written once a day, at the day rollover, next to the existing per-hour write (`SATcontrol.ino:7199`, `:7201`). A file of the older version keeps its window and starts the 7-day block empty.
+5. **Persistence.** The 7 slots and the current day go into their own file, `/sat_advice7d.json` (version 1, about 320 B). It is written when the local day changes, and otherwise at most every 6 hours, so a reboot loses at most 6 hours of the current day.
+   - Why its own file: `/sat_tune.json` is at its 1 KB budget with 12 full blocks, and sits in the filesystem-OTA keep list with that size.
+   - The advice file is not in the keep list. A filesystem OTA loses it, and it rebuilds within days. Adding it would need the keep-list total raised; that is not worth it for a read-only value.
 6. **Exposure, read-only and additive.**
-   - The REST field `sat.curve_advice_7d`: `coeff` (number or null), `days` (0..7), `state` (`ok`, `insufficient`, `no_date`).
-   - One MQTT topic, `sat/curve_advice_7d`, published on change, with one Home Assistant sensor in discovery.
+   - REST: `curve_tune.advice_7d` with `state` (`ok`, `insufficient`, `no_date`), `days_with_data` (0..7) and `coeff` (null unless `ok`). The name `days` is avoided: a test forbids that field name elsewhere.
+   - MQTT: flat topics `sat/curve_tune/advice_7d/state`, `.../days_with_data` and `.../coeff`, published on change, like the other `sat/curve_tune` topics (ADR-101).
+   - No Home Assistant discovery entity in this step, as for the other curve_tune topics. A later entity is an additive change.
    - No new setting. No existing topic, field or setting changes.
 7. **No behaviour change.** The tuner's decision is unchanged: the step, the 12-counted-hour window, the band and the phases (ADR-260, ADR-228, entry 552). The advice is never an input to the tuner.
 
@@ -92,7 +101,7 @@ The self-tune computes, next to its own decision and without feeding it, a read-
 - Add to a day only counted hours with a mean shape of at least 4.
 - Roll the day over only on a valid local date.
 - Take the median over the days with data in the last 7 days, and give no advice below 2 days.
-- Keep the 7-day state within about 100 B of RAM, and write the file at most once a day for this block.
+- Keep the 7-day data within about 100 B of RAM, and its file buffers small. Write the file on a day change and otherwise at most every 6 hours.
 - Keep the tuner's decisions identical. A replay of a recorded run (indigo_light, the replay tools of `OTGW-field-data/_replay_tools`) gives the same decisions with and without the advice.
 
 ### Must Not

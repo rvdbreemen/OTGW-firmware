@@ -12730,8 +12730,8 @@
     },
     {
       "id": "ADR-310",
-      "title": "SAT exposes a read-only 7-day curve advice: one weighted daily mean per local day, median over the last 7 days, kept in the self-tune file",
-      "path": "ADR-310-sat-exposes-a-read-only-7-day-curve-advice-one-weighted-daily-mean-per-local-day-median-over-the-last-7-days-kept-in-the-self-tune-file.md",
+      "title": "SAT exposes a read-only 7-day curve advice: one weighted daily mean per local day, median over the last 7 days, in its own small file",
+      "path": "ADR-310-sat-exposes-a-read-only-7-day-curve-advice-one-weighted-daily-mean-per-local-day-median-over-the-last-7-days-in-its-own-small-file.md",
       "format": "canonical",
       "status": "Proposed",
       "date": "2026-11-28",
@@ -12761,7 +12761,7 @@
           "Add to a day only counted hours with a mean shape of at least 4.",
           "Roll the day over only on a valid local date.",
           "Take the median over the days with data in the last 7 days, and give no advice below 2 days.",
-          "Keep the 7-day state within about 100 B of RAM, and write the file at most once a day for this block.",
+          "Keep the 7-day data within about 100 B of RAM, and its file buffers small. Write the file on a day change and otherwise at most every 6 hours.",
           "Keep the tuner's decisions identical. A replay of a recorded run (indigolight, the replay tools of OTGW-field-data/replaytools) gives the same decisions with and without the advice."
         ],
         "must_not": [
@@ -12782,6 +12782,57 @@
           "the replay test: identical tuner decisions;",
           "otgw-bench-tester: the REST field and the MQTT/HA sensor appear; a reboot keeps the 7-day block."
         ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-311",
+      "title": "SAT underfloor cold setpoint is 22: a request of exactly 22 idles like 5.1.0 (amends ADR-199)",
+      "path": "ADR-311-sat-underfloor-cold-setpoint-is-22-a-request-of-exactly-22-idles-like-5-1-0-amends-adr-199.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-11-28",
+      "decision_summary": "The underfloor cold setpoint is 22.0 C (SATCOLDSETPOINTFLOOR, SATcontrol.ino:136).",
+      "topics": [
+        "ch-enable",
+        "cold-setpoint",
+        "sat"
+      ],
+      "aliases": [
+        "entry 560",
+        "TASK-3167",
+        "underfloor 22"
+      ],
+      "components": [
+        "SAT cold state"
+      ],
+      "symbols": [
+        "SAT_COLD_SETPOINT_FLOOR",
+        "satGetColdSetpoint"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Idle (CS 10, CH 0) for an underfloor request at or below 22.0, and heat above it.",
+          "Keep radiators at 28.2 and the hysteresis at 0.5."
+        ],
+        "must_not": [
+          "Change any other cold-state, PWM or CH rule."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": []
       },
       "scope": {
         "path_globs": []
@@ -21128,6 +21179,12 @@
     {
       "source": "ADR-310",
       "target": "ADR-292",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-311",
+      "target": "ADR-199",
       "type": "related",
       "resolved": true
     }
