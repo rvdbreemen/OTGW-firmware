@@ -293,3 +293,4 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-307 | Proposed | - | SAT takes over five 5.1.0 rules for PWM and mode switching, and keeps its own rule on the other points. |
 | ADR-308 | Proposed | - | The minmod exclusion of the self-tune no longer applies to a tick whose error is above SATCTPHASEBANDC (0.1 C, SATcur... |
 | ADR-309 | Proposed | - | flashesp.py. |
+| ADR-310 | Proposed | - | The self-tune computes, next to its own decision and without feeding it, a read-only "7-day curve advice". |

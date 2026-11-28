@@ -12727,6 +12727,73 @@
         "supersedes": [],
         "superseded_by": null
       }
+    },
+    {
+      "id": "ADR-310",
+      "title": "SAT exposes a read-only 7-day curve advice: one weighted daily mean per local day, median over the last 7 days, kept in the self-tune file",
+      "path": "ADR-310-sat-exposes-a-read-only-7-day-curve-advice-one-weighted-daily-mean-per-local-day-median-over-the-last-7-days-kept-in-the-self-tune-file.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-11-28",
+      "decision_summary": "The self-tune computes, next to its own decision and without feeding it, a read-only \"7-day curve advice\".",
+      "topics": [
+        "curve-advice",
+        "heating-curve-self-tune",
+        "sat"
+      ],
+      "aliases": [
+        "7-day median",
+        "curve advisor",
+        "implied coefficient",
+        "TASK-3163"
+      ],
+      "components": [
+        "SAT heating curve self-tune"
+      ],
+      "symbols": [
+        "satTuneCloseHour",
+        "satTuneFormat",
+        "satTuneParse"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Add to a day only counted hours with a mean shape of at least 4.",
+          "Roll the day over only on a valid local date.",
+          "Take the median over the days with data in the last 7 days, and give no advice below 2 days.",
+          "Keep the 7-day state within about 100 B of RAM, and write the file at most once a day for this block.",
+          "Keep the tuner's decisions identical. A replay of a recorded run (indigolight, the replay tools of OTGW-field-data/replaytools) gives the same decisions with and without the advice."
+        ],
+        "must_not": [
+          "Use the advice as an input to the tuner, or change the coefficient from it.",
+          "Store per-sample data.",
+          "Use the String class in the tuner or its publishers (ADR-180), or ArduinoJson (ADR-146)."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "delta = 4 x mean / shape;",
+          "no contribution at shape < 4;",
+          "the weighted daily mean;",
+          "the median over 7 days, and insufficient below 2 days;",
+          "nodate without a valid time;",
+          "a file round trip at the limits, and an old-version file that keeps its window. Also:",
+          "the replay test: identical tuner decisions;",
+          "otgw-bench-tester: the REST field and the MQTT/HA sensor appear; a reboot keeps the 7-day block."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
     }
   ],
   "relationships": [
@@ -21019,6 +21086,48 @@
     {
       "source": "ADR-309",
       "target": "ADR-302",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-310",
+      "target": "ADR-146",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-310",
+      "target": "ADR-180",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-310",
+      "target": "ADR-205",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-310",
+      "target": "ADR-228",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-310",
+      "target": "ADR-234",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-310",
+      "target": "ADR-260",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-310",
+      "target": "ADR-292",
       "type": "related",
       "resolved": true
     }
