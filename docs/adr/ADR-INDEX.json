@@ -12518,30 +12518,194 @@
       "format": "canonical",
       "status": "Proposed",
       "date": "2026-11-28",
-      "decision_summary": "State one concrete chosen approach and its rationale.",
-      "topics": [],
-      "aliases": [],
-      "components": [],
-      "symbols": [],
+      "decision_summary": "The margin of the continuous-to-PWM rule of ADR-305 is the user setting satpwmswitchmargin, with a default of 3.0.",
+      "topics": [
+        "control-mode",
+        "pwm",
+        "sat",
+        "settings"
+      ],
+      "aliases": [
+        "overshoot margin setting",
+        "satpwmswitchmargin default 3.0"
+      ],
+      "components": [
+        "SAT control mode switching"
+      ],
+      "symbols": [
+        "fPwmSwitchMargin",
+        "satCycleCheckOvershootSwitch"
+      ],
       "context_scope": "selective",
       "decision_contract": {
         "must": [
-          "State required implementation constraints."
+          "Read the continuous-to-PWM margin, the end-of-cycle verdict margin, the classification label margin and the overshoot-seconds margin from settings.sat.fPwmSwitchMargin, with default 3.0.",
+          "Stop writing SATovershootmargin, and ignore an old key on load.",
+          "Keep the key SATpwmswitchmargin, its range 0.5-5.0, the REST field and the MQTT topic.",
+          "Migrate once, under the marker SATpwmmargin3: a stored 1.5 or 2.0 becomes 3.0, and every other value stays."
         ],
         "must_not": [
-          "State prohibited implementation choices."
+          "Use the setting for the underheat exit or the saturation exit.",
+          "Keep a second overshoot margin setting.",
+          "Rewrite a stored value other than 1.5 or 2.0, or run the migration a second time."
         ],
         "exceptions": [
-          "State explicit exceptions, or None."
+          "None."
         ],
         "verification": [
-          "Name the test, command, or source anchor that verifies this decision."
+          "tests/testsatovershootsustain.py, on the real satCycleCheckOvershootSwitch(). The red cases run on the code before this ADR (default 2.0):",
+          "at the default, a flow 2.5 C over the request, held 120 s, does not switch (red: it switches today);",
+          "at the default, a flow 3.0 C over the request switches at 60 s;",
+          "with the setting at 2.0, a flow 2.5 C over the request switches at 60 s (control: green on both).",
+          "Verdict. tests/testsatcycleclassifier.py, with the setting at 3.0: a continuous cycle with p90 = 2.5 does not enable PWM; one with p90 = 3.0 does. With the setting at 2.5, the 2.5 cycle enables PWM.",
+          "Migration. tests/testsatpwmmarginmigration.py. Each case is red on the code before this ADR:",
+          "no SATpwmmargin3 marker, stored 2.0: becomes 3.0;",
+          "no marker, stored 1.5: becomes 3.0;",
+          "no marker, stored 2.4: stays 2.4;",
+          "marker present, stored 2.0: stays 2.0 (a user choice made after the migration);",
+          "a fresh settings.ini gives 3.0."
         ]
       },
       "scope": {
-        "path_globs": [
-          "src/**/*.py"
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-307",
+      "title": "SAT PWM and mode switching follow Alexwijn SAT 5.1.0 for the underheat flame gate, the ignition wait, the flame condition on enable, short-cycle verdicts and a 0.0 return; our rules stay elsewhere (amends ADR-305)",
+      "path": "ADR-307-sat-pwm-and-mode-switching-follow-alexwijn-sat-5-1-0-for-the-underheat-flame-gate-the-ignition-wait-the-flame-condition-on-enable-short-cycle-verdicts-and-a-0-0-return-our-rules-stay-elsewhere-amends-adr-305.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-11-28",
+      "decision_summary": "SAT takes over five 5.1.0 rules for PWM and mode switching, and keeps its own rule on the other points.",
+      "topics": [
+        "alexwijn-sat-5.1.0",
+        "control-mode",
+        "pwm",
+        "sat"
+      ],
+      "aliases": [
+        "decision table 5.1.0",
+        "enable needs flame",
+        "follow SAT 5.1.0",
+        "ignition wait 600 s",
+        "underheat flame gate"
+      ],
+      "components": [
+        "SAT control mode switching"
+      ],
+      "symbols": [
+        "satCycleCheckOvershootSwitch",
+        "satCycleCheckPwmExits"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Start the underheat count only when the flame has burned at least 180 s since the current flame-on edge; reset it on flame-off.",
+          "Ship (a) and (h) together: an ignition wait of 600 s, and a minimum burn and band wait of 180 s.",
+          "Reset the continuous-to-PWM overshoot count on every tick with the flame off.",
+          "Classify a PWM underheat cycle shorter than 180 s as uncertain.",
+          "Treat a return temperature of exactly 0.0 as missing.",
+          "Keep: the 5 min boot wait with the previous setpoint, the hourly-limit choices, leaving PWM on a demand stop, the plain restore, and the live-flow duty."
+        ],
+        "must_not": [
+          "Pause PWM on a demand stop, or restore the PWM phase after a restart, before the coordinator decides on the capture count.",
+          "Change the overshoot reference: (d2) is not adopted, entry 497 stays.",
+          "Raise the 180 s minimum burn or band wait together with the ignition wait.",
+          "Change the margin setting, its default or its migration (ADR-306)."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "Host tests, red on the code before this ADR and green after:",
+          "underheat from ignition does not exit before 360 s, and does exit at 360 s;",
+          "an ON phase that waits 400 s for its flame stays in PWM and then times its burn from the real ignition;",
+          "an overshoot with the flame off does not enable PWM;",
+          "a 120 s PWM underheat cycle is uncertain;",
+          "a 0.0 return gives the flow-based hold.",
+          "Unchanged: the band still waits 180 s (entry 376 test unchanged).",
+          "Replays (open loop, otgw-poc-dev, OTGW-field-data/replaytools/pocdevstep1/out/TABLEcurrentvsnew.md, read by otgw-architect):",
+          "(a): the 180 s flame gate removes 4 of 5 underheat triggers on gruijter (5 to 1) and 2 of 2 on marceld91d (2 to 0); the saturation exit takes over (gruijter 9 to 11, marceld91d 2 to 4), so the entry-492 order (saturation before underheat...",
+          "(d1): no change in these data.",
+          "(d2): the count above.",
+          "Not covered by the replay: (h), (i) and (k).",
+          "Bench run by otgw-bench-tester after the build slot, not before 18:55. Nothing from this ADR is in the 313c4ba beta."
         ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-308",
+      "title": "SAT heating curve self-tune counts a very-low-power hour when the room is more than 0.1 C below target (amends ADR-205)",
+      "path": "ADR-308-sat-heating-curve-self-tune-counts-a-very-low-power-hour-when-the-room-is-more-than-0-1-c-below-target-amends-adr-205.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-11-28",
+      "decision_summary": "The minmod exclusion of the self-tune no longer applies to a tick whose error is above SATCTPHASEBANDC (0.1 C, SATcur...",
+      "topics": [
+        "heating-curve-self-tune",
+        "minimum-modulation",
+        "sat"
+      ],
+      "aliases": [
+        "count low-power hours",
+        "min_mod exclusion",
+        "Q-3106b",
+        "TASK-3106"
+      ],
+      "components": [
+        "SAT heating curve self-tune"
+      ],
+      "symbols": [
+        "SAT_CT_PHASE_BAND_C",
+        "SATT_MIN_MOD",
+        "satTuneTickReason"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Skip minmod only for a tick with a finite error above SATCTPHASEBANDC.",
+          "Keep the order of every other exclusion in satTuneTickReason().",
+          "Have a host test on the pure tuner block (tests/testsatcurveselftune.py) that is red on the code before this ADR and green after:",
+          "a minimum-modulation tick at error 0.2 counts;",
+          "one at error 0.1 and one at error 0.05 are excluded as minmod;",
+          "one with a NaN error is excluded (noroom or minmod, as today)."
+        ],
+        "must_not": [
+          "Change the step, the window, the band, the phase split or the PWM rule.",
+          "Count a minimum-modulation tick when the room is at or above target - 0.1 C.",
+          "Add a new tuner setting for this rule."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "The host test above, red then green (owner otgw-poc-dev).",
+          "The replay of REPORT.md rerun on the built code, with indigolight beta.428 at the 0.1 C threshold: expected 9 counted hours and no decision in 25 h. A different result is a finding.",
+          "The bench run by otgw-bench-tester: the self-tune hour line still logs, and a minimum-modulation hour below target - 0.1 counts (simulation)."
+        ]
+      },
+      "scope": {
+        "path_globs": []
       },
       "metadata": {
         "binding": false,
@@ -20711,6 +20875,96 @@
     {
       "source": "ADR-305",
       "target": "ADR-297",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-306",
+      "target": "ADR-254",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-306",
+      "target": "ADR-305",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-307",
+      "target": "ADR-199",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-307",
+      "target": "ADR-236",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-307",
+      "target": "ADR-250",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-307",
+      "target": "ADR-253",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-307",
+      "target": "ADR-292",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-307",
+      "target": "ADR-297",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-307",
+      "target": "ADR-305",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-307",
+      "target": "ADR-306",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-308",
+      "target": "ADR-205",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-308",
+      "target": "ADR-228",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-308",
+      "target": "ADR-231",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-308",
+      "target": "ADR-234",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-308",
+      "target": "ADR-260",
       "type": "related",
       "resolved": true
     }
