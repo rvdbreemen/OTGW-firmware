@@ -4,8 +4,9 @@
 thermo-nova times every PWM phase from its own switch, not from a flame edge (pwm.py, custom_components/sat):
   OFF  ends when `elapsed >= off_time`, elapsed from _last_update (:134, :155), set only at an ON start (:162),
        at the ignition (:188) and at the ON->OFF switch (:208); no flame-off moves it.
-  ON   started without a flame waits for the ignition (:186-188) up to 180 s; the ON time then counts from the
-       ignition (_last_update = ignition, :188). After 180 s without a flame the timer starts anyway, from the
+  ON   started without a flame waits for the ignition (:186-188) up to 600 s (PWM_IGNITION_TIMEOUT_SECONDS, Alexwijn/SAT 5.1.0
+       const.py:18, pwm.py:262; 7beaaf5 waited 180 s, TASK-3151.4 point h); the ON time then counts from the
+       ignition (_last_update = ignition, :188). After 600 s without a flame the timer starts anyway, from the
        phase start (:197-199). A flame-out and relight inside the phase restarts nothing (:144-146).
   ON   starts only when the mapped on_time is at least 180 s (:155).
 
@@ -17,10 +18,12 @@ HEAD too and only pin behaviour that must not regress.
       ignition), so it ends on its first tick (entry 92, the Q35 path).
   D3  slow ignition: the ON time counts from the ignition.
   D4  no flame at all: no abort at 180 s, the ON time runs from the phase start.
+  H1  (point h) no flame at all and an ON time under 600 s: the phase stays ON until the 600 s wait is over.
+  H2  (point h) first flame at +500 s, inside the 600 s wait: it is the ignition, the ON time counts from it.
   D5  (Q38) duty range 1 without flame (on_time 0) never starts ON.
   D6  relight inside an ON phase does not restart the ON timer (characterization).
-  D7  first flame at +200 s, after the 180 s wait timed out: no resync, but the 180 s flame-on hold applies.
-  D8  late ignition at +240 s: the ON time (264 s) expires first, the 180 s flame-on hold keeps the phase ON.
+  D7  first flame at +620 s, after the 600 s wait timed out: no resync, but the 180 s flame-on hold applies.
+  D8  late ignition at +640 s: the ON time (660 s) expires first, the 180 s flame-on hold keeps the phase ON.
 
 The code under test is NOT re-implemented: the real PWM block of SATcontrol.ino is cut out and compiled exactly as
 tests/test_sat_hp_pwm.py does (shared harness tests/test_sat_pwm_override.py), with this file's own MAIN.
@@ -274,29 +277,48 @@ class SatPwmAnchors(unittest.TestCase):
 
     # D7 / D8 -------------------------------------------------------------------------------------------
     def _late_ignition(self, ignite_at, label):
-        # duty 0.22 -> on 264 s. No flame for the first 180 s: the wait times out and the ON timer runs anyway
-        # (pwm.py:197-199). The first flame then arrives at ignite_at; it anchors the 180 s hold (pwm.py:144-146,
-        # :201-203) but does not resync the phase (pwm.py:188 only fires while waiting).
-        tl = self.sim(3, 0.22, "cold", [(ignite_at, "flame", 1)], 900)
+        # duty 0.55 at 3 cycles/h (period 1200 s) -> on 660 s. No flame for the first 600 s: the wait times out and the ON timer runs
+        # anyway (pwm.py:197-199; 600 s as in 5.1.0 pwm.py:262). The first flame then arrives at ignite_at; it anchors the 180 s hold
+        # (pwm.py:144-146, :201-203) but does not resync the phase (pwm.py:188 only fires while waiting).
+        tl = self.sim(3, 0.55, "cold", [(ignite_at, "flame", 1)], 1500)
         ons, offs = tl.edges()
         self.assertEqual(ons[:1], [0], f"{label}: ON phase did not start at 0")
-        self.assertTrue(offs, f"{label}: ON phase never ended: {tl.dump(600)}")
+        self.assertTrue(offs, f"{label}: ON phase never ended: {tl.dump(1000)}")
         seen = ((ignite_at + TICK - 1) // TICK) * TICK
         hold_end = seen + 180
-        self.assertGreater(hold_end, 264 + TICK, "precondition: the hold, not the ON time, must end the phase")
-        self.assertLess(hold_end, seen + 264 - TICK, "precondition: ending at the hold means no resync")
+        self.assertGreater(hold_end, 660 + TICK, "precondition: the hold, not the ON time, must end the phase")
+        self.assertLess(hold_end, seen + 660 - TICK, "precondition: ending at the hold means no resync")
         for s, q, cs, _, _bt in tl.rows:
             if s < hold_end:
-                self.assertEqual(q, 1, f"{label}: ON ended early at t={s}s (hold until {hold_end}s); {tl.dump(600)}")
+                self.assertEqual(q, 1, f"{label}: ON ended early at t={s}s (hold until {hold_end}s); {tl.dump(1000)}")
                 self.assertNotEqual(cs, 10.0, f"{label}: CS=10 inside the ON phase at t={s}s")
         self.assertLessEqual(abs(offs[0] - hold_end), TICK,
                              f"{label}: ON ended at t={offs[0]} s, expected {hold_end} s (flame-on + 180 s hold)")
 
     def test_d7_first_flame_after_the_wait_timed_out_does_not_resync_but_holds_180_s(self):
-        self._late_ignition(200, "D7 first flame at +200")
+        self._late_ignition(620, "D7 first flame at +620")
 
     def test_d8_late_ignition_keeps_on_until_180_s_after_flame_on(self):
-        self._late_ignition(240, "D8 first flame at +240")
+        self._late_ignition(640, "D8 first flame at +640")
+
+    # H1 / H2 (TASK-3151.4 point h) ---------------------------------------------------------------------
+    def test_h1_no_flame_keeps_the_phase_on_for_the_600_s_ignition_wait(self):
+        # duty 0.22 -> on 264 s, no flame at all: the wait lasts 600 s, then the timer runs anyway and the 264 s are over (7beaaf5: 180 s wait,
+        # ON ended at 270).
+        tl = self.sim(3, 0.22, "cold", [], 900)
+        _ons, offs = tl.edges()
+        self.assertTrue(offs, f"ON never ended: {tl.dump(900)}")
+        self.assertLessEqual(abs(offs[0] - 600), TICK, f"ON ended at {offs[0]} s, expected 600 s; {tl.dump(900)}")
+        self.assertTrue(all(q == 1 for s, q, _c, _f, _b in tl.rows if s < 590), tl.dump(900))
+
+    def test_h2_a_flame_inside_the_600_s_wait_is_the_ignition(self):
+        # First flame at +500 (seen at 510), inside the wait: it syncs the phase, the ON time (264 s) counts from it: ON ends at 774 (tick 780).
+        # 7beaaf5 (180 s wait): the wait had timed out at 180, the flame was no ignition and the phase ended at 270.
+        tl = self.sim(3, 0.22, "cold", [(500, "flame", 1)], 1200)
+        _ons, offs = tl.edges()
+        self.assertTrue(offs, f"ON never ended: {tl.dump(900)}")
+        self.assertLessEqual(abs(offs[0] - 780), TICK, f"ON ended at {offs[0]} s, expected 780 s (510 + 264); {tl.dump(900)}")
+        self.assertTrue(all(q == 1 for s, q, _c, _f, _b in tl.rows if s < 770), tl.dump(900))
 
     # TASK-1421 (entries 59, 89, 90, 95; pwm.py:159-160): a start counts at the ON start, no flame counts ------
     def test_e1_unlit_on_start_counts_once(self):
@@ -451,13 +473,13 @@ class SatPwmAnchors(unittest.TestCase):
         self.assertTrue(all(q == 1 for s, q, _c, _f, _b in tl.rows if s < 320), tl.dump(600))
 
     def test_g2_no_flame_during_a_draw_in_the_ignition_wait_times_out_as_usual(self):
-        # Draw 40..200, no flame at all. The 180 s wait times out at 180 and the timer then counts from the phase start (pwm.py:197-199,
-        # :205): ON ends at 264 (tick 270). The old code restarted the timer 180 s after the draw end (654).
+        # Draw 40..200, no flame at all. The 600 s wait (point h) times out at 600 and the timer then counts from the phase start (pwm.py:197-199,
+        # :205): ON ends at the tick of 600. The old code restarted the timer 180 s after the draw end (654).
         tl = self._cold([(40, "dhw", 1), (200, "dhw", 0)])
         _ons, offs = tl.edges()
         self.assertTrue(offs, f"ON never ended: {tl.dump()}")
-        self.assertLessEqual(abs(offs[0] - 270), TICK, f"ON ended at {offs[0]} s, expected 270 s; {tl.dump(800)}")
-        self.assertTrue(all(q == 1 for s, q, _c, _f, _b in tl.rows if s < 265), tl.dump(800))
+        self.assertLessEqual(abs(offs[0] - 600), TICK, f"ON ended at {offs[0]} s, expected 600 s; {tl.dump(800)}")
+        self.assertTrue(all(q == 1 for s, q, _c, _f, _b in tl.rows if s < 595), tl.dump(800))
 
     def test_m1_the_ignition_inside_a_draw_anchors_the_on_time(self):
         # Draw bit 140..400, flame at 145 (seen at the tick 150), out at 400, CH flame at 430. The ON time counts from the ignition seen at
@@ -496,19 +518,19 @@ class SatPwmAnchors(unittest.TestCase):
         self.assertTrue(all(q == 1 for s, q, _c, _f, _b in tl.rows if s < 380), tl.dump(800))
 
     def test_m4_a_flame_after_the_on_time_is_over_anchors_nothing(self):
-        # Wait times out at 180, draw 190..250, ON time 264 is over at 270 with no flame yet; the CH flame at 280 comes too late: the ON
-        # phase ended at 270 and the flame is no anchor (no hold in a phase that is over). Old: a hold from the CH flame after the draw (480).
-        tl = self._cold([(190, "dhw", 1), (250, "dhw", 0), (280, "flame", 1), (310, "flame", 0), (310, "ratio", 5)], 900)
+        # Wait times out at 600 (point h), draw 190..250, ON time 264 is over at 600 with no flame yet; the CH flame at 640 comes too late: the ON
+        # phase ended at 600 and the flame is no anchor (no hold in a phase that is over). Old: a hold from the CH flame after the draw (480).
+        tl = self._cold([(190, "dhw", 1), (250, "dhw", 0), (640, "flame", 1), (670, "flame", 0), (670, "ratio", 5)], 1100)
         _ons, offs = tl.edges()
         self.assertTrue(offs, f"ON never ended: {tl.dump()}")
-        self.assertLessEqual(abs(offs[0] - 270), TICK, f"ON ended at {offs[0]} s, expected 270 s; {tl.dump(600)}")
+        self.assertLessEqual(abs(offs[0] - 600), TICK, f"ON ended at {offs[0]} s, expected 600 s; {tl.dump(600)}")
 
     def test_m6_a_much_later_flame_after_a_draw_anchors_nothing_either(self):
-        # As m4 with the flame at 460: the ON phase ended at 270 (old: a hold from 480, end 660).
-        tl = self._cold([(190, "dhw", 1), (250, "dhw", 0), (460, "flame", 1), (490, "flame", 0), (490, "ratio", 5)], 1000)
+        # As m4 with the flame at 760: the ON phase ended at 600 (old: a hold from 480, end 660).
+        tl = self._cold([(190, "dhw", 1), (250, "dhw", 0), (760, "flame", 1), (790, "flame", 0), (790, "ratio", 5)], 1100)
         _ons, offs = tl.edges()
         self.assertTrue(offs, f"ON never ended: {tl.dump()}")
-        self.assertLessEqual(abs(offs[0] - 270), TICK, f"ON ended at {offs[0]} s, expected 270 s; {tl.dump(800)}")
+        self.assertLessEqual(abs(offs[0] - 600), TICK, f"ON ended at {offs[0]} s, expected 600 s; {tl.dump(800)}")
 
     def test_m2_no_ch_flame_after_the_draw_changes_nothing(self):
         # As m1 without the later CH flame: ignition seen at 150, ON ends at 420 (old: 180 s after the draw end plus the ON time, 864).
@@ -690,11 +712,11 @@ class SatPwmAnchors(unittest.TestCase):
         self.assertLessEqual(abs(offs[0] - 210), TICK, f"ON ended at {offs[0]} s, expected 210 s; {tl.dump(500)}")
 
     def test_g4_two_draws_without_a_flame_change_nothing(self):
-        # Draws 40..200 and 250..320, no flame: the same 270 as g2. There is no post-draw wait to restart (old: 774).
+        # Draws 40..200 and 250..320, no flame: the same 600 as g2. There is no post-draw wait to restart (old: 774).
         tl = self._cold([(40, "dhw", 1), (200, "dhw", 0), (250, "dhw", 1), (320, "dhw", 0)], 1000)
         _ons, offs = tl.edges()
         self.assertTrue(offs, f"ON never ended: {tl.dump()}")
-        self.assertLessEqual(abs(offs[0] - 270), TICK, f"ON ended at {offs[0]} s, expected 270 s; {tl.dump(900)}")
+        self.assertLessEqual(abs(offs[0] - 600), TICK, f"ON ended at {offs[0]} s, expected 600 s; {tl.dump(900)}")
 
     def test_f6_a_draw_narrates_no_pause_or_resume(self):
         # The pause and resume narration went with the freeze (entries 95, 132). A draw in the ON phase narrates the one ON->OFF edge only.

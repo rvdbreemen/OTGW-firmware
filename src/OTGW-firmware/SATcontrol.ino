@@ -1226,9 +1226,12 @@ static bool        _pwm_onUncounted = false;
 static float    _sat_requestedSetpoint      = 0.0f;  // Requested setpoint of the last control tick: PID output after the multi-zone block and the solar offset, clamped (thermo-nova requested_setpoint, climate.py:370-394). state.sat.fPidOutput stays the raw PID output.
 static float    _sat_lastControlCS          = 0.0f;  // Control setpoint of the last control tick or refresh (the "previous CS": PWM keeps it without an override, satApplyContinuous() clamps against it, entry 112, TASK-1381)
 static bool     _sat_thermalSafeActive      = false; // The thermal safe fallback owns CS: the 3 s PWM refresh stays out
-// Python HEATER_STARTUP_TIMEFRAME 180 s (pwm.py const): the ignition wait at the start of an ON phase before the
-// ON timer runs anyway, the minimum flame-on hold, and the start-up EMA window. Nothing aborts the phase.
-static const uint32_t PWM_IGNITION_TIMEOUT_MS = 180000UL; // 180s ignition timeout
+// Python HEATER_STARTUP_TIMEFRAME 180 s (pwm.py const, const.py:17 at 5.1.0): the minimum flame-on hold and the start-up window.
+static const uint32_t PWM_HEATER_STARTUP_MS = 180000UL;   // 180 s
+// TASK-3151.4, point h (Robert 2026-11-28 "align to 5.1.0"; Alexwijn/SAT 5.1.0 pwm.py:262, PWM_IGNITION_TIMEOUT_SECONDS const.py:18):
+// the ignition wait at the start of an ON phase before the ON timer runs anyway is 600 s, no longer the 180 s of HEATER_STARTUP_TIMEFRAME
+// (entry 496, Q-456d A, asked 180 s: reported to Sergeant D). Nothing aborts the phase.
+static const uint32_t PWM_IGNITION_WAIT_MS = 600000UL;    // 600 s
 // TASK-2993 (Sergeant D entry 437; the 30 s start-up filter per entry 438): the PWM duty uses the live flow temperature, except
 // for the first 30 s after the ignition of an ON phase, where the EMA 0.3/0.7 of the flow smooths the light-off (the flow can fall
 // several degrees within 30 s, indigo_light 19 Nov 21:23). thermo-nova filters for 180 s and then holds the value until the next
@@ -1408,7 +1411,7 @@ static bool satPwmColdCutWaitsForMinBurn()
   if (state.sat.eControlMode != SAT_MODE_PWM || !state.sat.bPwmFlameRequested) return false;
   if (!satIsFlameOn() || state.sat.bDhwActive) return false;
   if (_pwm_flameOnMs == 0) return true;   // no anchor yet: the schedule sets it on this tick (first ignition, or a first flame after the wait timed out)
-  return (millis() - _pwm_flameOnMs) < PWM_IGNITION_TIMEOUT_MS;
+  return (millis() - _pwm_flameOnMs) < PWM_HEATER_STARTUP_MS;
 }
 
 // TASK-1887 (entries 275, 376): a tolerance-band stop waits until the running CH burn has lasted 180 s. In PWM the minimum burn of
@@ -1418,7 +1421,7 @@ static bool satBandWaitsForMinBurn()
 {
   if (state.sat.eControlMode == SAT_MODE_PWM) return satPwmColdCutWaitsForMinBurn();
   if (!satIsFlameOn() || state.sat.bDhwActive) return false;
-  return (uint32_t)(millis() - satCycleGetFlameOnStartMs()) < PWM_IGNITION_TIMEOUT_MS;
+  return (uint32_t)(millis() - satCycleGetFlameOnStartMs()) < PWM_HEATER_STARTUP_MS;
 }
 
 // ON->OFF (pwm.py:205-209): the ignition anchor goes with the phase and the off wait is timed from this edge
@@ -1604,14 +1607,14 @@ static void satPwmSchedule(float pidOutput)
     // ON phase (pwm.py:182-209)
     if (syncedNow) return;                 // synced to the ignition this step (pwm.py:187-193)
     if (_pwm_waitingForFlame) {
-      // Waiting for ignition: the phase stays up to HEATER_STARTUP_TIMEFRAME 180 s from its start, then the
-      // timer runs anyway; no abort (pwm.py:194-199; entry 80, Q35 A).
-      if (elapsedMs < PWM_IGNITION_TIMEOUT_MS) return;
+      // Waiting for ignition: the phase stays up to PWM_IGNITION_WAIT_MS 600 s from its start, then the timer runs anyway; no abort
+      // (7beaaf5 pwm.py:194-199 with 180 s; 5.1.0 pwm.py:262-267 with PWM_IGNITION_TIMEOUT_SECONDS 600; entry 80, Q35 A, entry 496).
+      if (elapsedMs < PWM_IGNITION_WAIT_MS) return;
       _pwm_waitingForFlame = false;
-      SATDebugTln(F("SAT PWM: no flame within 180s, starting the ON timer anyway"));
+      SATDebugTln(F("SAT PWM: no flame within 600s, starting the ON timer anyway"));
     }
     // Minimum flame-on hold from the first flame of the phase: 180 s (pwm.py:201-203), 600 s for a heat pump (entry 197)
-    const uint32_t minBurnMs = (minOnMs > PWM_IGNITION_TIMEOUT_MS) ? minOnMs : PWM_IGNITION_TIMEOUT_MS;
+    const uint32_t minBurnMs = (minOnMs > PWM_HEATER_STARTUP_MS) ? minOnMs : PWM_HEATER_STARTUP_MS;
     if (_pwm_flameOnMs != 0 && (millis() - _pwm_flameOnMs) < minBurnMs) return;
     if (elapsedMs >= onTimeMs) {
       // ON time expired: switch to OFF (pwm.py:205-209)
