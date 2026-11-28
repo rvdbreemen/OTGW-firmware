@@ -39,6 +39,11 @@ static const float    SAT_UNDERSHOOT_MARGIN_C       = 3.0f;    // Below-setpoint
 // SAT_UNDERSHOOT_MARGIN_C under the requested setpoint for 180 s (heating_control.py:330-344, UNDERHEAT_SUSTAIN_SECONDS const.py:22).
 // The same margin feeds the cycle classifier.
 static const uint32_t SAT_UNDERHEAT_SUSTAIN_MS      = 180000UL; // Flow <= request - 3.0 C before the continuous switch
+// TASK-3151.4 point a (Robert 2026-11-28 "align to 5.1.0"; Alexwijn/SAT 5.1.0 heating_control.py:446, :481-486, HEATER_STARTUP_TIMEFRAME
+// const.py:17): the underheat count only runs once the flame has burned this long, so the flow reflects the burner's output and the cool
+// water at the start of every PWM ON phase is not read as underheat. Earliest underheat exit: about 360 s after ignition. This is the gate
+// TASK-3008 (entry 456, Sergeant D, 2026-11-21) had and ADR-305 removed on 2026-11-28 to follow 7beaaf5; it comes back with 5.1.0.
+static const uint32_t SAT_UNDERHEAT_FLAME_MIN_MS    = 180000UL;
 static const uint32_t SAT_SATURATION_SUSTAIN_MS     = 300000UL; // Sustained saturation before continuous switch
 static const uint32_t SAT_DHW_OVERSHOOT_GUARD_MS    = 300000UL; // 300s guard: no overshoot count and no PWM exit count during/after DHW (heating_control.py:272-274, :313-315)
 
@@ -1389,8 +1394,8 @@ bool satCycleCheckOvershootSwitch(float requestedSetpoint, uint32_t tickMs)
 // Both timers reset while PWM is not the mode (:308-311), during hot water and within 300 s after it (:313-315,
 // entry 108), and outside the PWM ON phase (:321-323): in the OFF phase the flow is low by design.
 // Underheat (TASK-3008, entry 448; thermo-nova heating_control.py:330-344) counts while the flow is at most the requested setpoint minus
-// SAT_UNDERSHOOT_MARGIN_C (3.0 C) and resets otherwise; 180 s from the first qualifying tick, with no flame-age gate (TASK-3151.3,
-// ADR-305: entry 456's 180 s flame gate is gone, as in thermo-nova 7beaaf5).
+// SAT_UNDERSHOOT_MARGIN_C (3.0 C) and resets otherwise; 180 s from the first qualifying tick, counted only once the flame has burned 180 s
+// (point a, 5.1.0 heating_control.py:446: entry 456's gate is back; TASK-3151.3 had removed it to follow 7beaaf5, which has none).
 // Saturation counts while the last PWM off time is 0, 300 s from the first such tick
 // (:359-362), and is only looked at when underheat did not fire (:217-220, :325-329).
 // TASK-3151.2 (ADR-305): no start gate; a heating start runs in continuous and both exits count from the first valid tick.
@@ -1408,7 +1413,12 @@ bool satCycleCheckPwmExits(float requestedSetpoint, uint32_t tickMs)
 
   // A missing flow temperature (0.0, see satCycleCheckOvershootSwitch) clears the underheat start instead of counting as a very
   // low flow (heating_control.py:333-335, entry 218). The saturation timer does not look at the flow (:353-367).
-  if (flowTemp <= 0.0f) {
+  // Point a (5.1.0 heating_control.py:446, :481-486 _flame_established): the flame must be lit and have burned 180 s since its flame-on edge
+  // (the flame-on edge is processed earlier in the same satControlLoopRun() pass, satCycleOnFlameChange(), so satCycleGetFlameOnStartMs() is
+  // the start of the burn now; a flame-off ends it); before that the underheat start is cleared. Saturation below has no such gate (entry 492).
+  const bool flameEstablished = satIsFlameOn() &&
+                                (uint32_t)(tickMs - satCycleGetFlameOnStartMs()) >= SAT_UNDERHEAT_FLAME_MIN_MS;
+  if (flowTemp <= 0.0f || !flameEstablished) {
     _sustain_underheatRunning = false;
   } else if (flowTemp <= requestedSetpoint - SAT_UNDERSHOOT_MARGIN_C) {
     // Entry 492: on a cold start the saturation exit below fires first (about 300 s); this exit is reached when the flame

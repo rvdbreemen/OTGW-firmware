@@ -1230,7 +1230,7 @@ static bool     _sat_thermalSafeActive      = false; // The thermal safe fallbac
 static const uint32_t PWM_HEATER_STARTUP_MS = 180000UL;   // 180 s
 // TASK-3151.4, point h (Robert 2026-11-28 "align to 5.1.0"; Alexwijn/SAT 5.1.0 pwm.py:262, PWM_IGNITION_TIMEOUT_SECONDS const.py:18):
 // the ignition wait at the start of an ON phase before the ON timer runs anyway is 600 s, no longer the 180 s of HEATER_STARTUP_TIMEFRAME
-// (entry 496, Q-456d A, asked 180 s: reported to Sergeant D). Nothing aborts the phase.
+// (entry 496, Q-456d A, asked 180 s: Sergeant D is told after the beta, entry 542). Nothing aborts the phase.
 static const uint32_t PWM_IGNITION_WAIT_MS = 600000UL;    // 600 s
 // TASK-2993 (Sergeant D entry 437; the 30 s start-up filter per entry 438): the PWM duty uses the live flow temperature, except
 // for the first 30 s after the ignition of an ON phase, where the EMA 0.3/0.7 of the flow smooths the light-off (the flow can fall

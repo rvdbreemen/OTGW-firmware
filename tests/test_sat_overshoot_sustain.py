@@ -30,7 +30,7 @@ then the tick runs:
   z  PWM ON phase, flow 50, PWM off time 0 (saturation)      b  the tick bypasses the switches (fault, ...)
   w  PWM ON phase, flow 50, PWM off time 1 (neither)
   m  PWM ON phase, flow missing (satGetFlowTemp() = 0.0, TASK-1428)   y  continuous, flow missing (TASK-1428)
-  I  PWM ON phase, flow 40, the flame LIGHTS at this tick (flame-on edge: the flame age is 0 here; ADR-305: the underheat exit has no flame-age gate)
+  I  PWM ON phase, flow 40, the flame LIGHTS at this tick (flame-on edge: the flame age is 0 here; point a: the underheat count starts 180 s later)
   d  a hot-water tick (satCycleNoteDhwTick), the DHW bit is set from here on (satCycleNoteDhwBit(true))
   x  the loop pass at this time sees the DHW bit drop (satCycleNoteDhwBit(false)); no control tick runs
   s  a draw that began 5 s earlier and ends at this time, between two control ticks: no tick sees it, only the
@@ -391,22 +391,24 @@ class SustainedSwitches(unittest.TestCase):
                 self.assertEqual(self.run_ticks(ticks(dt, "v" * 12))["t"], "-1")
                 self.assertEqual(self.run_ticks(ticks(dt, "w" * 12))["t"], "-1")
 
-    # ADR-305 (entry 456 replaced): no flame-age gate before the underheat exit. The exit is thermo-nova's, 3.0 C below the request
-    # for 180 s from the first qualifying tick (heating_control.py:330-344). A flame that lights at the first tick (token I) gives the
-    # exit at 30 + 180 s; before ADR-305 the flame had to burn 180 s first (exit at about 390 s). The tests
-    # test_underheat_waits_for_180s_of_flame, test_underheat_never_counts_with_the_flame_off and test_flame_off_restarts_the_flame_wait
-    # (the old gate) are deleted with it.
-    def test_underheat_counts_from_the_ignition_tick(self):
-        self.assertEqual(self.switch_at(ticks(30000, "I" + "u" * 12)), 30000 + 180000)
+    # Point a (TASK-3151.4, Alexwijn/SAT 5.1.0 heating_control.py:446, :481-486, const.py:17): the underheat count only starts once the flame has
+    # burned 180 s. A flame that lights at the first tick (token I at t=30 s) is established at 30 + 180 = 210 s, the count starts at the first
+    # tick that is both established and qualifying (210) and fires 180 s later: 390 s. Without the gate (ADR-305, 313c4ba) the exit was at 210 s.
+    def test_underheat_waits_for_180s_of_flame_then_180s_of_underheat(self):
+        self.assertEqual(self.switch_at(ticks(30000, "I" + "u" * 16)), 30000 + 180000 + 180000)
 
-    def test_underheat_run_survives_a_flame_out_and_relight(self):
-        # u@30 u@60 (flame burning), f@90 (flame out), I@120 relights: the qualifying run started at 30 is not cleared by the flame.
-        self.assertEqual(self.switch_at(ticks(30000, "uu" + "f" + "I" + "u" * 8)), 30000 + 180000)
+    # A flame that burns 10 min at the start (the harness default) is established at once: the exit is at the first tick + 180 s, as before.
+    def test_underheat_with_an_established_flame_counts_from_the_first_tick(self):
+        self.assertEqual(self.switch_at(ticks(30000, "u" * 12)), 30000 + 180000)
 
-    # Same as thermo-nova (heating_control.py:321-323 and :331-356): the underheat count runs in the PWM ON phase, which includes the
-    # wait for ignition; the flame is not read (otgw-poc-dev, ADR-305). Token f: ON phase, flame out, flow 40 against 50.
-    def test_underheat_counts_in_the_on_phase_with_the_flame_out_as_thermo_nova_does(self):
-        self.assertEqual(self.switch_at(ticks(30000, "f" * 12)), 30000 + 180000)
+    # The gate reads the real flame: with the flame out (token f) the count is cleared and never runs (the old gate's test, 5.1.0 :446).
+    def test_underheat_never_counts_with_the_flame_off(self):
+        self.assertEqual(self.run_ticks(ticks(30000, "f" * 14))["t"], "-1")
+
+    # u@30 u@60 (flame burning), f@90 (flame out clears the count), I@120 relights: the flame must burn 180 s again (established at 120 + 180 = 300),
+    # so the count restarts at 300 and fires 180 s later, at 480.
+    def test_underheat_run_is_cleared_by_a_flame_out_and_waits_for_the_relight(self):
+        self.assertEqual(self.switch_at(ticks(30000, "uu" + "f" + "I" + "u" * 14)), 480000)
 
     # A flow above request - 3 resets the underheat start: u@30 w@60 u@90 ... fires at 90 + 180.
     def test_underheat_dip_restarts_the_timer(self):
@@ -767,9 +769,9 @@ class LowLoadEntryCells(unittest.TestCase):
 
 
 class PwmExitsWithoutGates(unittest.TestCase):
-    """ADR-305 decision 5 (entries 463 and 456 replaced): the PWM exits carry no start gate and no flame-age gate. STRUCTURAL: the
-    loop cannot be sliced on the host, so the branch and the function are read. A request at the clamped maximum ends PWM on that
-    tick, also within 60 s of the first flame; the underheat exit has neither gate."""
+    """ADR-305 decision 5 (entry 463 replaced; entry 456's flame gate is back with point a): the PWM exits carry no start gate. STRUCTURAL:
+    the loop cannot be sliced on the host, so the branch and the function are read. A request at the clamped maximum ends PWM on that
+    tick, also within 60 s of the first flame; the underheat exit has the 180 s flame gate and no start gate."""
 
     def test_the_at_max_branch_has_no_start_gate_and_no_flame_gate(self):
         s = SAT_INO.read_text(encoding="utf-8").replace(chr(13), "")
@@ -779,11 +781,14 @@ class PwmExitsWithoutGates(unittest.TestCase):
         self.assertNotRegex(branch, r"flameEstablished|SAT_UNDERHEAT_FLAME_MIN_MS|satCycleGetFlameOnStartMs")
         self.assertIn("SAT_MODE_CONTINUOUS", branch)
 
-    def test_the_underheat_exit_has_no_flame_gate_and_no_start_gate(self):
+    def test_the_underheat_exit_has_the_180_s_flame_gate_and_no_start_gate(self):
+        # Point a: the gate is back (5.1.0 heating_control.py:446); the start gate (entries 385/387) stays gone.
         c = CYCLES_INO.read_text(encoding="utf-8").replace(chr(13), "")
         a = c.index("bool satCycleCheckPwmExits(")
         body = c[a:c.index(chr(10) + "}" + chr(10), a)]
-        self.assertNotRegex(body, r"flameEstablished|SAT_UNDERHEAT_FLAME_MIN_MS|satCycleGetFlameOnStartMs")
+        self.assertRegex(body, r"flameEstablished")
+        self.assertRegex(body, r"SAT_UNDERHEAT_FLAME_MIN_MS")
+        self.assertRegex(body, r"satCycleGetFlameOnStartMs")
         self.assertNotIn("satStartGateActive", body)
 
 
