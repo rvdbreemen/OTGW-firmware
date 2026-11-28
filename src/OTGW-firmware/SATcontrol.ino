@@ -6739,7 +6739,10 @@ static uint8_t satTuneTickReason(const SatTuneTickIn& in)
   if (in.pwm && !in.pwmGas)                     return SATT_PWM;
   if (!pwmGas && in.chOn && !in.flameOn)        return SATT_FLAME_OFF;
   const float minMod = (in.minMod > 0.0f) ? in.minMod : SAT_CT_DEFAULT_MIN_MOD;
-  if (!pwmGas && !(in.relMod > minMod))         return SATT_MIN_MOD;   // also true when relMod is NaN
+  // TASK-3106 (Sergeant D entry 513 = B, ADR-308; Robert 2026-11-28 "ADD the auto tune counting at very low power now"): a very-low-power tick is not
+  // excluded while the room is MORE than SAT_CT_PHASE_BAND_C (0.1 C) under the target (error = target - room). That per-tick reading of entry 513 is ours.
+  // A NaN error (no room temperature) is not "under the target": the exclusion stays.
+  if (!pwmGas && !(in.relMod > minMod) && !(isfinite(in.error) && in.error > SAT_CT_PHASE_BAND_C)) return SATT_MIN_MOD;   // also true when relMod is NaN
   if (in.roomLost)                              return SATT_NO_ROOM;   // Sergeant D entry 225 (Q-1525a A), TASK-1559
   return SATT_NONE;
 }

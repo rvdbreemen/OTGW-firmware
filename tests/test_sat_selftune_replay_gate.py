@@ -5,9 +5,10 @@ The REAL pure tuner block of SATcontrol.ino (satCurveTune begin/end) and SATcurv
 streams of three captures (indigo_light, marceld91d, will_85903, all beta.428) stored as small anonymised fixtures in
 tests/data/selftune_replay/ (numbers only, built by scripts/sat_selftune_fixture.py). The gate checks:
   1. the baseline reproduces the capture's OWN hourly records: every hour counted or not counted exactly as the device recorded it;
-  2. the golden counts and decisions of the baseline and of the Q4=C variant (min_mod only when the room is not under target), as
+  2. the golden counts and decisions of the baseline (the OLD min_mod rule, which the captures were recorded on), of the Q4=C variant
+     (min_mod only when the room is not under target) and of the firmware's own rule since TASK-3106 (entry 513 B: error > 0.1 C), as
      measured in selftune_replay/REPORT.md: indigo 4 counted hours and no decision, 14 and a raise 2.30 -> 2.35 at hour 16 with
-     the variant; marcel 15/15, will 0/0, no decisions;
+     the variant, 9 and no decision with the firmware rule; marcel 15/15/15, will 0/0/0, no decisions;
   3. fixture hygiene: gzip size bounds, only numbers and reason words, no dotted quads, no '@', no host-like text;
   4. the gate itself is sensitive: two mutants of the tuner (default minimum modulation 5 -> 1, decision band 1.0 -> 0.2) make it fail.
 
@@ -32,10 +33,12 @@ FW = REPO / "src" / "OTGW-firmware"
 FIX = REPO / "tests" / "data" / "selftune_replay"
 NAMES = ("indigo", "marcel", "will")
 # counted hours and decisions (hour, direction, new coefficient) per capture and variant
+# "base" = the OLD rule (the captures were recorded on it); "under" = error > 0; "fw" = the firmware's own rule since TASK-3106 (entry 513 B, ADR-308):
+# error > 0.1, so indigo counts 9 hours and the window never fills (no decision), as measured in REPORT.md for "under_0.1".
 GOLDEN = {
-    "indigo": {"base": (4, []), "under": (14, [(16, 1, 2.35)])},
-    "marcel": {"base": (15, []), "under": (15, [])},
-    "will":   {"base": (0, []), "under": (0, [])},
+    "indigo": {"base": (4, []), "under": (14, [(16, 1, 2.35)]), "fw": (9, [])},
+    "marcel": {"base": (15, []), "under": (15, []), "fw": (15, [])},
+    "will":   {"base": (0, []), "under": (0, []), "fw": (0, [])},
 }
 
 
@@ -46,12 +49,12 @@ def load(name):
     return text, coeff, recorded
 
 
-def gate_failures(exe_base, exe_under):
+def gate_failures(exe_base, exe_under, exe_fw):
     """Everything this gate checks, as a list of failure strings."""
     bad = []
     for name in NAMES:
         text, coeff, recorded = load(name)
-        for variant, exe in (("base", exe_base), ("under", exe_under)):
+        for variant, exe in (("base", exe_base), ("under", exe_under), ("fw", exe_fw)):
             rows = R.run(exe, text, coeff)
             counted = sum(r["counted"] for r in rows)
             decs = [(r["hour"], r["decision"], r["newcoeff"]) for r in rows if r.get("decision")]
@@ -75,6 +78,7 @@ class SelfTuneReplayGate(unittest.TestCase):
         try:
             cls.exe_base = R.compile_driver(str(FW / "SATcontrol.ino"), str(FW / "SATcurveTune.h"), "base", cls.dir)
             cls.exe_under = R.compile_driver(str(FW / "SATcontrol.ino"), str(FW / "SATcurveTune.h"), "under", cls.dir)
+            cls.exe_fw = R.compile_driver(str(FW / "SATcontrol.ino"), str(FW / "SATcurveTune.h"), "fw", cls.dir)
         except SystemExit:
             raise unittest.SkipTest("no host C++ compiler")
 
@@ -98,7 +102,7 @@ class SelfTuneReplayGate(unittest.TestCase):
         self.assertLess(total, 150 * 1024)
 
     def test_baseline_reproduces_the_captures_hourly_records_and_the_golden_numbers(self):
-        self.assertEqual(gate_failures(self.exe_base, self.exe_under), [])
+        self.assertEqual(gate_failures(self.exe_base, self.exe_under, self.exe_fw), [])
 
     def _mutant(self, tag, old, new):
         hdr = (FW / "SATcurveTune.h").read_text(encoding="utf-8").replace("\r\n", "\n")
@@ -107,7 +111,8 @@ class SelfTuneReplayGate(unittest.TestCase):
         p.write_text(hdr.replace(old, new), encoding="utf-8")
         b = R.compile_driver(str(FW / "SATcontrol.ino"), str(p), "base", self.dir)
         u = R.compile_driver(str(FW / "SATcontrol.ino"), str(p), "under", self.dir)
-        return gate_failures(b, u)
+        f = R.compile_driver(str(FW / "SATcontrol.ino"), str(p), "fw", self.dir)
+        return gate_failures(b, u, f)
 
     def test_mutant_default_minimum_modulation_is_caught(self):
         bad = self._mutant("minmod", "#define SAT_CT_DEFAULT_MIN_MOD  5.0f", "#define SAT_CT_DEFAULT_MIN_MOD  1.0f")
