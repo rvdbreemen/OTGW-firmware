@@ -49,8 +49,10 @@ static int *remoteTelemetryLock = &g_lockStub;
 static bool platformMutexLock(int *, int) { return true; }
 static void platformMutexUnlock(int *) {}
 static const size_t REMOTE_TELEMETRY_LOCK_WAIT_MS = 10;
-struct { char sHostname[41]; struct { char sBroker[65], sUser[41], sTopTopic[41], sUniqueid[41]; } mqtt; struct { char sHostname[65]; } ntp; }
-  settings = {"kelder-otgw", {"", "", "OTGW", ""}, {""}};
+#define HOME_ASSISTANT_DISCOVERY_PREFIX "homeassistant"   // TASK-3135 AC4 R1: the recorder reads the factory prefix and masks only a user's own
+struct { char sHostname[41]; struct { char sBroker[65], sUser[41], sTopTopic[41], sUniqueid[41], sHaprefix[41]; } mqtt; struct { char sHostname[65]; } ntp;
+         struct { char sPresetSyncTopic[65]; } sat; }   // R2: the user-chosen preset-sync topic
+  settings = {"kelder-otgw", {"", "", "OTGW", "", "homeassistant"}, {""}, {""}};
 """
 
 MAIN = r"""
