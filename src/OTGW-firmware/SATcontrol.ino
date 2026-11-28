@@ -8416,8 +8416,8 @@ static void satControlLoopRun()
   // Before the mode is applied, as thermo-nova (heating_control.py:206-215, Sergeant D entry 88, Q47 A): on the
   // switch tick satApplyPWM() below sends the first PWM CS. Delegated to satCycleCheckOvershootSwitch() in
   // SATcycles.ino: flow >= requested + settings.sat.fPwmSwitchMargin (default 3.0C), 60 s from the first
-  // qualifying tick on the tick time (entries 41, 86, 109), 300 s DHW guard. It is the only way into PWM during a burn (TASK-3151.1,
-  // entries 517, 519). Heat pumps enter PWM through
+  // qualifying tick on the tick time (entries 41, 86, 109), 300 s DHW guard. It is the only way into PWM while the flame burns (TASK-3151.1,
+  // entries 517, 519); the end-of-cycle verdict at flame off (satCycleApplyEndOfCycle()) and the restored flag at a restart are the others. Heat pumps enter PWM through
   // this switch like every other source: thermo-nova's _maybe_enable_pwm_on_sustained_overshoot
   // (heating_control.py:262-305) has no heat-pump case (entry 87, Q45 A).
   // Entry 410 (Q-1887c B): the switch only runs while heating is allowed, as thermo-nova skips it when the heater is not ON

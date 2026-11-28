@@ -1344,7 +1344,9 @@ void satNoteSlaveConfig(uint8_t hb)
 // least 60 s after the first qualifying tick (ticks are never closer than one interval; entry 109). A tick outside CONTINUOUS (:264-266), or within the hot-water guard (:268-274),
 // clears the start.
 // The margin is settings.sat.fPwmSwitchMargin (thermo-nova's own is 3.0, cycles/const.py:10). TASK-3151.1 (entries 517, 519,
-// ADR-305): this is the only way into PWM during a burn; the flame-out fail-safe (flow - request >= 3.0 C for 30 s) and the
+// ADR-305): this is the only way into PWM while the flame burns. Two other ways exist and both act at another moment: the end-of-cycle
+// verdict at flame off (satCycleApplyEndOfCycle(): a continuous cycle classified OVERSHOOT, per sample control error) and the restored PWM
+// flag at a restart (satRestoreControlMode()). The flame-out fail-safe (flow - request >= 3.0 C for 30 s) and the
 // one-PWM-entry-per-flame rule are gone.
 bool satCycleCheckOvershootSwitch(float requestedSetpoint, uint32_t tickMs)
 {
