@@ -110,7 +110,7 @@ TOOL_APP0_SIZE="0x240000"
 # Layout name for an app0 size read from a partition table (empty size = no app0 entry found).
 layout_name_for_size() {
     case "$1" in
-        0x230000) echo "safeboot" ;;    # ADR-191: app0 2240K, LittleFS 768K at 0x340000
+        0x230000) echo "safeboot" ;;    # ADR-191: app0 2240K, LittleFS 768K at 0x330000
         0x240000) echo "safeboot2" ;;   # app0 2304K, LittleFS 704K at 0x340000
         "")       echo "legacy" ;;
         *)        echo "unknown(app0=$1)" ;;

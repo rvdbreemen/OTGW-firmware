@@ -76,7 +76,7 @@ set "FS_OFFSET=0x340000"
 REM The partition table these images are built for, told by the size of app0 in partitions_otgw_esp32.csv.
 REM The unit's table is recognised by the size of its app0 entry, not by the name "safeboot": two tables share the
 REM names, and a write at the other table's offsets lands inside its filesystem.
-REM   no app0 entry / no safeboot = "legacy"; 0x230000 = "safeboot" (ADR-191, LittleFS 768K at 0x340000);
+REM   no app0 entry / no safeboot = "legacy"; 0x230000 = "safeboot" (ADR-191, LittleFS 768K at 0x330000);
 REM   0x240000 = "safeboot2" (app0 2304K, LittleFS 704K at 0x340000).
 set "TOOL_APP0_SIZE=0x240000"
 if /I "%TOOL_APP0_SIZE%"=="0x240000" ( set "TOOL_LAYOUT=safeboot2" ) else ( set "TOOL_LAYOUT=safeboot" )
