@@ -305,10 +305,12 @@ class NoReturnStartup(unittest.TestCase):
         self.assertEqual([q["nr"] for q in qs], ["1", "0"])
         self.assertEqual(ticks[0][1], 49.0)
 
-    def test_fresh_zero_return_is_a_measurement_not_a_missing_return(self):
-        # LL-018: a measured 0.0 C is not the same as no sensor. satNoReturnTemp() is false; satGetReturnTemp() reads the sample.
+    def test_fresh_zero_return_counts_as_a_missing_return(self):
+        # Point i (TASK-3151.4, Sergeant D entry 532, Q-216a A, issue 216; Alexwijn/SAT 5.1.0 heating_control.py:605-613): a MsgID 28 reply of exactly
+        # 0.0 C counts as missing, so satNoReturnTemp() is true and the flame-off hold uses the flow. The feed class stays fresh (fresh = 1).
+        # Before point i (LL-018, 313c4ba) a measured 0.0 was a measurement: nr = 0.
         cmds, _, qs, ticks = self.sim(["pic 1", "flowper 5000", "flow 40", "ret ack 0", "run 2000", "q"])
-        self.assertEqual(qs[-1]["nr"], "0")
+        self.assertEqual(qs[-1]["nr"], "1")
         self.assertEqual(qs[-1]["fresh"], "1")
 
     def test_board_sensor_return_is_a_return_even_when_the_boiler_says_unknown(self):

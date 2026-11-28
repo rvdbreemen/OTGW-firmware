@@ -228,7 +228,7 @@ DELEGATED = {
     # TASK-1412.12 (LL-018): the same ignition on the REAL measurement validity (tests/test_sat_no_return_startup.py), split by what it proves
     "LL-018c": [("test_sat_no_return_startup", "NoReturnStartup", ["test_unsupported_return_floods_from_the_first_ignition",
                 "test_data_invalid_return_waits_5_minutes_then_counts_as_no_return", "test_stale_return_is_the_same_as_an_invalid_one_and_recovers",
-                "test_fresh_zero_return_is_a_measurement_not_a_missing_return", "test_board_sensor_return_is_a_return_even_when_the_boiler_says_unknown",
+                "test_fresh_zero_return_counts_as_a_missing_return", "test_board_sensor_return_is_a_return_even_when_the_boiler_says_unknown",
                 "test_unsupported_verdict_restored_from_file_is_not_enough_alone", "test_missing_flow_sends_no_flood_and_no_flow_based_hold",
                 "test_start_up_window_keeps_the_previous_cs_until_5_minutes_without_a_return"])],
     # TASK-1412.12 (LL-018b, entries 217, 263): the stale / Data-Invalid return rule and the start-up window that keeps the previous CS

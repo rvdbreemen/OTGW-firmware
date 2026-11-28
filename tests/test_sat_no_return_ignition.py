@@ -117,6 +117,8 @@ static bool picBoardTretValid() { return g_boardTret; }                // only t
 // TASK-1412.5: satNoReturnTemp() now asks the feed validity. The feed itself is tested in tests/test_sat_flow_return_validity.py; here a return
 // temperature is fresh for a boiler that answers MsgID 28 or while the board sensor reads, and the 5 minute "missing" path stays closed.
 static bool satReturnFresh() { return g_boardTret || !g_noReturn; }
+enum class SatFeedClass : uint8_t { Valid, FreshZero, Stale };                  // point i (entry 532): satNoReturnTemp() reads the feed class
+static SatFeedClass satReturnFeedClass() { return SatFeedClass::Valid; }       // this harness has no 0.0 reply: never a fresh zero
 static bool satReturnMissingLong() { return false; }
 static bool pmChainBusy() { return g_pmBusy; }
 static uint8_t satGetManufacturerQuirks() { return g_quirks; }

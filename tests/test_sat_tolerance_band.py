@@ -241,7 +241,8 @@ class BandLoop(unittest.TestCase):
             self.assertEqual(rows[sec]["mode"], "1", (sec, rows[sec]))
 
     def test_switch_runs_again_once_heating_is_allowed(self):   # entry 410: only the pause is gated, not the rule
-        rows = self.run_sc(self.INDIGO_PAUSE + [(640, "err", 0.2)], dur=750)
+        # point d1 (TASK-3151.4): the switch needs a burning flame, so the flame lights with the heating at 640 (in the pause it was out)
+        rows = self.run_sc(self.INDIGO_PAUSE + [(640, "err", 0.2), (640, "flame", 1)], dur=750)
         self.assertEqual(rows[660]["ch"], "1", rows[660])
         self.assertEqual(rows[660]["mode"], "1", rows[660])   # the start counts from the first tick with heating allowed
         self.assertEqual(rows[690]["mode"], "1", rows[690])   # no 30 s fail-safe any more (TASK-3151.1)
