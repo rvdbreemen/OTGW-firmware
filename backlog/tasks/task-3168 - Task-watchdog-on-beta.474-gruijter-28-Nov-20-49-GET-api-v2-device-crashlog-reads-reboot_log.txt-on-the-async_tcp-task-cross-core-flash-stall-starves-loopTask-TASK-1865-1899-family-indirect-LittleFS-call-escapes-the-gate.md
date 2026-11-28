@@ -1,0 +1,41 @@
+---
+id: TASK-3168
+title: >-
+  Task watchdog on beta.474 (gruijter 28 Nov 20:49): GET /api/v2/device/crashlog
+  reads /reboot_log.txt on the async_tcp task, cross-core flash stall starves
+  loopTask (TASK-1865/1899 family, indirect LittleFS call escapes the gate)
+status: To Do
+assignee: []
+created_date: '2026-11-28T21:29:00Z'
+updated_date: '2026-11-28T21:41:00Z'
+labels:
+  - bug
+milestone: 2.0.0
+dependencies: []
+priority: high
+ordinal: 1203000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Core dump from gruijter's 24 h capture on beta.474+7d20639 (elf bd350a4f1d6ef175 verified against the image app_elf_sha256): panic = Task watchdog, loopTask (CPU 1) not resetting; the dumping task async_tcp was in spi_flash_disable_interrupts_caches_and_other_cpu (cache_utils.c:176) <- esp_flash_read <- lfs_stat <- VFSImpl::open /reboot_log.txt <- readLatestCrashLog (helperStuff.ino) <- sendDeviceCrashLog (restAPI.ino) <- GET /api/v2/device/crashlog, a route the capture tool polls; loopTask was in MqttClient::loop, ipc0/ipc1 idle. Same shape as TASK-1865 (health) and TASK-1899 (simulate, device/info) fixed by moving file work off async_tcp, but the TASK-1899 gate tests/test_rest_no_littlefs_on_async_tcp.py only counts LittleFS.* calls written inside restAPI.ino, so the call through readLatestCrashLog (also used by diagRecorderStuff) escapes. Not fixed in beta.496/503 (no change to sendDeviceCrashLog / readLatestCrashLog between 7d20639 and a45fb2112). Note: _comms/gruijter_474_async_tcp_twdt_2026-11-28.md. Candidate fix (not decided): the loop task reads the latest crash-log pair once at boot and after a reboot-log write and caches summary/details in RAM, the handler only serves the cache; extend the gate to follow calls into helper functions that touch LittleFS.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 Reproduction or a host test that fails on the old code: a REST crashlog request does no LittleFS access on async_tcp (red on 7d20639, green on the fix)
+- [ ] #2 The TASK-1899 gate also catches a LittleFS call reached through a helper from a REST handler (red on the old code, green on the fix)
+- [ ] #3 Bench-tester: poll /api/v2/device/crashlog every 5 s for 1 h on .76 and .63: NO REGRESSION check only (no TWDT, bootcount constant). It is not proof of the fix: the field rate was 1 TWDT in about 23 h at a 30 s poll (about 2,880 requests), the proof is the host test and the extended gate, red on 7d20639 and green on the fix
+- [ ] #4 The wording of the fix and the task summary says: exposure REDUCED (a frequently polled async_tcp flash read is removed), not 'TWDT fixed': the stall inside spi_flash_disable_interrupts_caches_and_other_cpu stays and why ipc0/ipc1 did not run is UNKNOWN; match the wording of TASK-1865/1899
+- [ ] #5 Residual named with its own follow-up task: static GET /reboot_log.txt, /crashlog.log and /api/v2/device/coredump are flash reads on async_tcp too (file response via the web-file gate: it limits admission, not the task); capture tool every 30 s, bench-tester probes every 5 min
+- [ ] #6 The gate (tests/test_rest_no_littlefs_on_async_tcp.py) also counts flash WRITES reached from REST handlers through helpers (doRestart/updateRebootLog paths); the cache refresh runs on the loop task, never inside a REST path
+<!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-11-28 otgw-dev PLAN (coordinator decision 22:36: firmware fix AFTER beta.503, no fix in 503; known-issue line by docs). Cause chain verified by core dump decode (elf bd350a4f1d6ef175 = 7d20639): see _comms/gruijter_474_async_tcp_twdt_2026-11-28.md. UNKNOWN and not claimed: why ipc0/ipc1 did not run. FIX: (1) static RAM cache of the latest crash-log pair (summary[160] + details[REBOOT_LOG_LINE_MAX], ADR-053 static buffers, no heap), filled by the LOOP task by one function (refreshCrashLogCache) at boot after the reboot log is written and after every reboot-log write; sendDeviceCrashLog only copies the cache (generation counter or short platform mutex so the async_tcp reader never sees a half-written pair; never a flash op). (2) readLatestCrashLog keeps its flash read for loop-context callers only; check every caller (restAPI.ino sendDeviceCrashLog, diagRecorderStuff.ino:84) and name the task each runs on. (3) GATE: extend tests/test_rest_no_littlefs_on_async_tcp.py to follow calls from restAPI.ino handlers into helper functions defined in other .ino/.h files (name-based call graph, 2 levels) and fail when one reaches LittleFS.* / File ops; allowlist with a follow-up task per entry; red on 7d20639 (sendDeviceCrashLog -> readLatestCrashLog), green after. (4) TEST of the real chain, not a re-implementation: host test that compiles the REAL refreshCrashLogCache + cache-copy handler body with a fake LittleFS that records which fake task (loop vs async_tcp) calls it; assert 0 FS calls from the handler path; red on old code where the handler calls the helper directly. (5) BENCH (bench-tester): poll /api/v2/device/crashlog every 5 s for 1 h on .76 and .63, no TWDT, bootcount constant; plus a reboot test: after a forced restart the cache shows the new reboot record. Not in scope: the static GET /reboot_log.txt (file response, served by the web-file gate). Review: an advisor/second-reader pass on this plan before code. RISKS: stale cache after a filesystem reset or filesystem OTA (refresh after both); first request before the cache is filled returns available=false (same as today when the FS is not mounted).
+
+2026-11-28 second-reader (advisor) pass on the plan, accepted: bench AC reworded to no-regression (field rate vs bench volume), wording 'exposure reduced' not 'fixed', static-file path named as a residual with a follow-up, gate counts writes through helpers, cache cost = 160 B summary + REBOOT_LOG_LINE_MAX 240 B = 400 B static DRAM (tell the coordinator next to the flip's +2,376 B). Still UNKNOWN: why ipc did not run; the 20:44:38 reboot-log time. Beta.503 takes no firmware fix (coordinator 22:36).
+<!-- SECTION:NOTES:END -->

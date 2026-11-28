@@ -287,3 +287,8 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-301 | Accepted | - | At build time, scripts/patchpiolibs.py replaces the std::recursivemutex typedef in the libdeps copy of ESPAsyncWebSer... |
 | ADR-302 | Accepted | - | Remote telemetry ships in the normal esp32-combo build as an experimental, opt-in feature on boards with PSRAM only. |
 | ADR-303 | Proposed | - | BLE child-device entities (temperature, humidity, battery and signal strength of each probe) carry, next to the gatew... |
+| ADR-304 | Rejected | - | The first public beta with remote telemetry also carries the ADR-298 guards and the new partition table, in one relea... |
+| ADR-305 | Accepted | - | SAT decides between continuous and PWM exactly as thermo-nova 7beaaf5 does. |
+| ADR-306 | Proposed | - | The margin of the continuous-to-PWM rule of ADR-305 is the user setting satpwmswitchmargin, with a default of 3.0. |
+| ADR-307 | Proposed | - | SAT takes over five 5.1.0 rules for PWM and mode switching, and keeps its own rule on the other points. |
+| ADR-308 | Proposed | - | The minmod exclusion of the self-tune no longer applies to a tick whose error is above SATCTPHASEBANDC (0.1 C, SATcur... |

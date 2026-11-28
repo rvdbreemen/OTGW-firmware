@@ -45,12 +45,17 @@ function load() {
     'var clock = 1000000, fakeDate = { now: function () { return clock; } };\n' +
     'var location = { protocol: "http:", host: "gw" }, BASE = "/", WS_PATH = "ws";\n' +
     'var ws = null, wsTimer = null, wsOpenMs = 0, wsLastMsgMs = 0, psMode = false, reconnects = 0, seen = [];\n' +
-    'function noteWsMark() {}\nfunction fetchSeed() {}\nfunction scheduleReconnect() { reconnects++; }\n' +
+    'function noteWsMark() {}\nfunction fetchSeed() {}\nfunction renderConnDetail() {}\nfunction scheduleReconnect() { reconnects++; }\n' +
     'function onWsMessage(ev) { seen.push(ev.data); }\n' +
     'function WebSocket(url) { this.url = url; this.readyState = 0; this.closed = 0; }\n' +
     'WebSocket.prototype.close = function () { this.closed++; this.readyState = 3; if (this.onclose) this.onclose({}); };\n' +
     extractVarLine(SRC, 'WS_SILENCE_MS') + '\n' +
-    [extractFunction(SRC, 'connectWs'), extractFunction(SRC, 'wsWatchdogTick')].join('\n').replace(/\bDate\.now\b/g, 'fakeDate.now') + '\n' +
+    // TASK-3124: ws.onclose goes through the real wsHandleClose() (backoff, flap pause) and seedThrottled(); their state and
+    // constants come from v2.js. scheduleReconnect() stays the counting stub above: the test asks whether onclose asked for a
+    // reconnect, not how long the backoff waits (that is tests/webui/ws-reconnect-backoff*.test.mjs territory).
+    extractVarLine(SRC, 'WS_BACKOFF_S') + '\n' + extractVarLine(SRC, 'wsAttempt') + '\n' +
+    [extractFunction(SRC, 'connectWs'), extractFunction(SRC, 'wsWatchdogTick'), extractFunction(SRC, 'wsHandleClose'),
+     extractFunction(SRC, 'seedThrottled')].join('\n').replace(/\bDate\.now\b/g, 'fakeDate.now') + '\n' +
     'return { connect: connectWs, tick: wsWatchdogTick, ws: function () { return ws; }, silenceMs: WS_SILENCE_MS,' +
     ' advance: function (ms) { clock += ms; }, setPs: function (v) { psMode = v; }, reconnects: function () { return reconnects; }, seen: seen };';
   return new Function(body)();

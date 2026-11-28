@@ -203,11 +203,19 @@ def compile_driver(src_ino, hdr, variant, workdir, step=None, adaptive=False):
     a = text.index("// --- satCurveTune begin")
     b = text.index("// --- satCurveTune end (pure)")
     block = text[a:b]
-    if variant.startswith("under"):
-        thr = "0.0f" if variant == "under" else "%sf" % variant.split("_")[1]   # "under" = error > 0, "under_0.1" = error > 0.1 (clearly under target)
-        old = "if (!pwmGas && !(in.relMod > minMod))         return SATT_MIN_MOD;"
-        assert old in block, "min_mod line not found: the tuner changed"
-        block = block.replace(old, "if (!pwmGas && !(in.relMod > minMod) && !(in.error > %s)) return SATT_MIN_MOD;   // VARIANT: only when the room is not under target" % thr + "")
+    # TASK-3106 (entry 513 B, ADR-308): the firmware's own min_mod line now skips the exclusion for error > SAT_CT_PHASE_BAND_C (0.1). The captures were
+    # recorded on the OLD rule, so "base" puts the old line back (it must reproduce each capture's own hourly record); "fw" leaves the firmware's rule
+    # as it is; "under" (error > 0) and "under_0.1" (error > 0.1, the same condition as the firmware) are written out for the comparison.
+    minmod_re = re.compile(r"if \(!pwmGas && !\(in\.relMod > minMod\)[^\n]*?return SATT_MIN_MOD;")
+    if variant != "fw":
+        assert minmod_re.search(block), "min_mod line not found: the tuner changed"
+        if variant == "base":
+            new_line = "if (!pwmGas && !(in.relMod > minMod)) return SATT_MIN_MOD;   // OLD RULE (before TASK-3106)"
+        else:
+            assert variant.startswith("under"), variant
+            thr = "0.0f" if variant == "under" else "%sf" % variant.split("_")[1]   # "under" = error > 0, "under_0.1" = error > 0.1 (clearly under target)
+            new_line = "if (!pwmGas && !(in.relMod > minMod) && !(in.error > %s)) return SATT_MIN_MOD;   // VARIANT: only when the room is not under target" % thr
+        block = minmod_re.sub(lambda m: new_line, block, count=1)
     if adaptive:   # a step of 2 x SAT_CT_STEP when the window mean is more than 3 C outside the band
         o1 = "target = coeff + SAT_CT_STEP;"; o2 = "target = coeff - SAT_CT_STEP;"
         assert o1 in block and o2 in block, "step lines not found: the tuner changed"
@@ -249,7 +257,7 @@ def main():
     stream = build_stream(ticks, hours, frames)
     res = {}
     with tempfile.TemporaryDirectory() as td:
-        for v in ("base", "under", "under_0.1"):
+        for v in ("base", "under", "under_0.1", "fw"):
             res[v] = run(compile_driver(a.src, a.hdr, v, td), stream, a.coeff)
     rec = {h[1]["hour"]: h[1] for h in hours}
     print("\nhour | recorded: counted reason mean | replay base: counted reason mean | variant: counted reason mean decision")
@@ -261,7 +269,7 @@ def main():
             b["hour"], rr.get("counted", "?"), rr.get("reason", "?"), rr.get("mean", "?"),
             b["counted"], b["reason"], fm(b["mean"]), u["counted"], u["reason"], fm(u["mean"]),
             ("dec=%+d win=%d %s" % (u["decision"], u["window"], u["dreason"])) if "decision" in u else ""))
-    for v in ("base", "under", "under_0.1"):
+    for v in ("base", "under", "under_0.1", "fw"):
         decs = [r for r in res[v] if r.get("decision")]
         cnt = sum(r["counted"] for r in res[v])
         print("\n%s: counted hours %d of %d, decisions %s" % (v, cnt, len(res[v]), [(r["hour"], r["decision"], r["newcoeff"]) for r in decs]))

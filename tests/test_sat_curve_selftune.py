@@ -277,7 +277,7 @@ EXCL = {
     "sun":       dict(sun=12.0),               # boundary: 12 degrees and above is excluded
     "pwm":       dict(pwm=1),
     "flame_off": dict(ch=1, flame=0),
-    "min_mod":   dict(rm=4.0, mm=0),           # MsgID 15 never seen: 5 % default, 4 % is below it
+    "min_mod":   dict(rm=4.0, mm=0, err=0.0),  # MsgID 15 never seen: 5 % default, 4 % is below it; TASK-3106: the room is NOT under the target
 }
 ALL_EXCL = list(EXCL)
 # ADR-231: a PWM tick excludes the hour only on a heat pump or a hybrid; the generic exclusion tests run the pwm case on a
@@ -402,10 +402,39 @@ class SatCurveSelfTune(unittest.TestCase):
         self.assertEqual([(h["counted"], h["reason"]) for h in o.hours], [("0", "not_sat"), ("1", "none")])
 
     def test_minimum_modulation_equal_to_the_minimum_is_excluded(self):
-        o = self.run_tokens([tk(rm=20.0, mm=20), f"A:{HOUR}", tk(rm=20.1, mm=20), f"A:{HOUR}",
-                             tk(rm=5.0, mm=0), f"A:{HOUR}", tk(rm=5.1, mm=0), f"A:{HOUR}"])
+        # TASK-3106: the excluded ticks carry err=0.0 (the room is not under the target); under the target the exclusion does not apply
+        o = self.run_tokens([tk(rm=20.0, mm=20, err=0.0), f"A:{HOUR}", tk(rm=20.1, mm=20), f"A:{HOUR}",
+                             tk(rm=5.0, mm=0, err=0.0), f"A:{HOUR}", tk(rm=5.1, mm=0), f"A:{HOUR}"])
         self.assertEqual([h["counted"] for h in o.hours], ["0", "1", "0", "1"])
         self.assertEqual([h["reason"] for h in o.hours], ["min_mod", "none", "min_mod", "none"])
+
+    # TASK-3106 (Sergeant D entry 513 = B; Robert 2026-11-28 "ADD the auto tune counting at very low power now"): the min_mod exclusion does not apply
+    # while the room is MORE than 0.1 C under the target (error = target - room > 0.1). Red on 57c9bf88c, where every very-low-power tick was excluded.
+    def test_very_low_power_counts_while_the_room_is_more_than_0_1_c_under_the_target(self):
+        o = self.run_tokens([tk(rm=4.0, mm=0, err=0.2), f"A:{HOUR}", tk(rm=5.0, mm=0, err=0.5), f"A:{HOUR}"])
+        self.assertEqual([(h["counted"], h["reason"]) for h in o.hours], [("1", "none"), ("1", "none")])
+
+    def test_very_low_power_is_still_excluded_at_0_1_c_and_0_05_c_under_the_target(self):
+        # "more than 0.1": 0.1 itself is inside the deadband of the phase split (SAT_CT_PHASE_BAND_C) and stays excluded, as 0.05 does
+        o = self.run_tokens([tk(rm=4.0, mm=0, err=0.1), f"A:{HOUR}", tk(rm=4.0, mm=0, err=0.05), f"A:{HOUR}"])
+        self.assertEqual([(h["counted"], h["reason"]) for h in o.hours], [("0", "min_mod"), ("0", "min_mod")])
+
+    def test_very_low_power_is_still_excluded_when_the_room_is_at_or_above_the_target(self):
+        o = self.run_tokens([tk(rm=4.0, mm=0, err=0.0), f"A:{HOUR}", tk(rm=4.0, mm=0, err=-0.3), f"A:{HOUR}"])
+        self.assertEqual([(h["counted"], h["reason"]) for h in o.hours], [("0", "min_mod"), ("0", "min_mod")])
+
+    def test_very_low_power_is_still_excluded_without_a_room_temperature(self):
+        # NaN error (no room temperature): not "more than 0.1 under the target", the exclusion stays
+        o = self.run_tokens([tk(rm=4.0, mm=0, err="nan"), f"A:{HOUR}"])
+        self.assertEqual([(h["counted"], h["reason"]) for h in o.hours], [("0", "min_mod")])
+
+    def test_the_other_exclusions_still_apply_to_a_very_low_power_tick_under_the_target(self):
+        # the flame-off, hot-water and no-sun exclusions come before the min_mod rule and are not touched
+        for kw in (dict(dhw=1), dict(sunv=0), dict(sun=12.0), dict(ch=1, flame=0)):
+            with self.subTest(kw=kw):
+                o = self.run_tokens([tk(rm=4.0, mm=0, err=0.5, **kw), f"A:{HOUR}"])
+                self.assertEqual(o.hours[0]["counted"], "0")
+                self.assertNotEqual(o.hours[0]["reason"], "none")
 
     def test_sun_boundary(self):
         o = self.run_tokens([tk(sun=11.9), f"A:{HOUR}", tk(sun=12.0), f"A:{HOUR}"])
@@ -953,7 +982,7 @@ class ExclusionMutation(unittest.TestCase):
         "sun":       r"  if \(in\.sunElevation >= SAT_CT_SUN_MAX_DEG\)\s+return SATT_SUN;",
         "pwm":       r"  if \(in\.pwm && !in\.pwmGas\)\s+return SATT_PWM;",
         "flame_off": r"  if \(!pwmGas && in\.chOn && !in\.flameOn\)\s+return SATT_FLAME_OFF;",
-        "min_mod":   r"  if \(!pwmGas && !\(in\.relMod > minMod\)\)\s+return SATT_MIN_MOD;[^\n]*",
+        "min_mod":   r"  if \(!pwmGas && !\(in\.relMod > minMod\)[^\n]*\)\s+return SATT_MIN_MOD;[^\n]*",
     }
 
     @classmethod
@@ -998,7 +1027,7 @@ class CleanShare(unittest.TestCase):
 
     setUp = SatCurveSelfTune.setUp
     run_tokens = SatCurveSelfTune.run_tokens
-    MINMOD = dict(rm=4.0, mm=0)   # a min_mod tick (5 % default minimum), carries a signal that must not leak into the mean
+    MINMOD = dict(rm=4.0, mm=0, err=0.0)   # a min_mod tick (5 % default minimum; TASK-3106: the room is not under the target), carries a signal that must not leak into the mean
 
     def hour(self, n_clean, n_excl, sig=1.0, excl_sig=50.0, **clean_kw):
         return [tk(sig=sig, **clean_kw)] * n_clean + [tk(sig=excl_sig, **self.MINMOD)] * n_excl + [f"A:{HOUR}"]
@@ -1042,7 +1071,7 @@ class CleanShare(unittest.TestCase):
 
     def test_excluded_ticks_stay_out_of_the_phase_counts(self):
         # 119 clean warm-up ticks, 1 excluded floating tick with a big signal: the counted hour has no floating data
-        o = self.run_tokens(["int:30"] + [tk(sig=1.0, err=0.5)] * 119 + [tk(sig=50.0, err=0.0, **self.MINMOD), f"A:{HOUR}"])
+        o = self.run_tokens(["int:30"] + [tk(sig=1.0, err=0.5)] * 119 + [tk(sig=50.0, **self.MINMOD), f"A:{HOUR}"])
         h = o.hours[0]
         self.assertEqual((h["counted"], h["wticks"], h["wmean"], h["fticks"], h["fmean"]), ("1", "119", "1.00", "0", "na"))
 
@@ -1098,7 +1127,7 @@ class ExclusionCounters(unittest.TestCase):
         self.assertEqual((p["have_last"], p["last_decision"], p["last_reason"]), ("0", "0", "none"))
 
     def test_first_reason_only_one_count_per_hour(self):
-        o = self.run_tokens([tk(sig=0.5, dhw=1), tk(sig=0.5, sun=20), tk(sig=0.5, rm=1, mm=0), f"A:{HOUR}"])
+        o = self.run_tokens([tk(sig=0.5, dhw=1), tk(sig=0.5, sun=20), tk(sig=0.5, rm=1, mm=0, err=0.0), f"A:{HOUR}"])
         self.zero_but(o, dhw=1)
 
     def test_manual_change_empties_the_counters(self):
