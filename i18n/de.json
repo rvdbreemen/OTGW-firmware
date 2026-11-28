@@ -994,6 +994,7 @@
     "help_none": "Kein Hilfetext für diese Einstellung.",
     "help_unavailable": "Hilfe nicht verfügbar.",
     "help": {
+      "remotetelemetry": "Off by default. On: the gateway sends OpenTherm messages, SAT decisions, firmware errors and settings (no passwords or tokens) to the firmware maker, encrypted via Cloudflare to the maker's NAS in the Netherlands. Deleted after 30 days. Needs a board with PSRAM.",
       "satboilerratedkw": "kW Gas-Eingangsleistung. Aktiviert die Gasverbrauchsschätzung und begrenzt sie (0 = aus)",
       "satmanufacturer": "Wird automatisch am Kessel erkannt; Immergas ausdrücklich wählen, um dessen Modulationsbefehl TP=11:12 zu aktivieren",
       "satsource": "Wärmeerzeuger: Auto (Gaskessel), Gaskessel, Wärmepumpe oder Hybrid. Legt das Zyklus-Timing fest; Wärmepumpen bekommen nie Modulation 0. Ein/Aus-Wärmepumpe, 3-h-Takt (experimentell): Experimentell. Nur für Ein/Aus-Wärmepumpen mit großer Speichermasse (Fußbodenheizung oder Pufferspeicher). Lange Laufzeiten von bis zu 3 Stunden.",

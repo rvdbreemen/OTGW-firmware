@@ -994,6 +994,7 @@
     "help_none": "Geen helptekst voor deze instelling.",
     "help_unavailable": "Help niet beschikbaar.",
     "help": {
+      "remotetelemetry": "Off by default. On: the gateway sends OpenTherm messages, SAT decisions, firmware errors and settings (no passwords or tokens) to the firmware maker, encrypted via Cloudflare to the maker's NAS in the Netherlands. Deleted after 30 days. Needs a board with PSRAM.",
       "satboilerratedkw": "kW nominale belasting (gas). Schakelt de gasschatting in en begrenst die (0 = uit)",
       "satmanufacturer": "Wordt automatisch herkend via de ketel; kies Immergas expliciet om het modulatiecommando TP=11:12 in te schakelen",
       "satsource": "Warmtebron: auto (gasketel), gasketel, warmtepomp of hybride. Bepaalt de cyclustiming; een warmtepomp krijgt nooit modulatie 0. Aan/uit-warmtepomp, cyclus van 3 uur (experimenteel). Alleen voor aan/uit-warmtepompen met veel warmteopslag (vloerverwarming of een buffervat). Lange draaitijden tot 3 uur.",

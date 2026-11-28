@@ -994,6 +994,7 @@
     "help_none": "Δεν υπάρχει κείμενο βοήθειας για αυτή τη ρύθμιση.",
     "help_unavailable": "Η βοήθεια δεν είναι διαθέσιμη.",
     "help": {
+      "remotetelemetry": "Off by default. On: the gateway sends OpenTherm messages, SAT decisions, firmware errors and settings (no passwords or tokens) to the firmware maker, encrypted via Cloudflare to the maker's NAS in the Netherlands. Deleted after 30 days. Needs a board with PSRAM.",
       "satboilerratedkw": "kW κατανάλωσης αερίου. Ενεργοποιεί την εκτίμηση αερίου και θέτει το ανώτατο όριό της (0 = ανενεργό)",
       "satmanufacturer": "Ανιχνεύεται αυτόματα από τον λέβητα. Επιλέξτε ρητά Immergas για να ενεργοποιηθεί η εντολή διαμόρφωσης TP=11:12",
       "satsource": "Πηγή θερμότητας: αυτόματο (λέβητας αερίου), λέβητας αερίου, αντλία θερμότητας ή υβριδικό. Ορίζει τον χρονισμό των κύκλων· οι αντλίες θερμότητας δεν παίρνουν ποτέ διαμόρφωση 0. Αντλία θερμότητας on/off, κύκλος 3 h (πειραματικό): Πειραματικό. Μόνο για αντλίες θερμότητας on/off με μεγάλη θερμική μάζα (ενδοδαπέδια θέρμανση ή δοχείο αδράνειας). Μεγάλοι κύκλοι λειτουργίας έως 3 ώρες.",
