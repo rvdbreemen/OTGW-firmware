@@ -12671,6 +12671,62 @@
         "supersedes": [],
         "superseded_by": null
       }
+    },
+    {
+      "id": "ADR-309",
+      "title": "flash_esp.py refuses a partial image set instead of detecting the layout, and the telemetry consent text is English in every language pack for the first telemetry beta (amends ADR-298 and ADR-299)",
+      "path": "ADR-309-flash-esp-py-refuses-a-partial-image-set-instead-of-detecting-the-layout-and-the-telemetry-consent-text-is-english-in-every-language-pack-for-the-first-telemetry-beta-amends-adr-298-and-adr-299.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-11-28",
+      "decision_summary": "flashesp.py.",
+      "topics": [
+        "consent",
+        "flash-tools",
+        "partition-table",
+        "remote-telemetry"
+      ],
+      "aliases": [
+        "ADR-298 Must 2 amendment",
+        "consent text English",
+        "flash_esp full set"
+      ],
+      "components": [
+        "Remote telemetry consent dialog",
+        "USB flash tools"
+      ],
+      "symbols": [
+        "flash_esp.py"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "flashesp.py refuses a partition table without both the firmware and the file-system image.",
+          "The flip release shows the English consent text in every pack."
+        ],
+        "must_not": [
+          "Add layout detection to flashesp.py because of ADR-298 Must 2 alone.",
+          "Ship an NL, DE or EL consent text that Robert did not approve."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "The existing host test of flashesp.py's full-set rule, red on a mutant that allows a table alone. It is otgw-dev's test on the lane, not run by otgw-architect; to be named in the release notes.",
+          "tests/webui/remote-telemetry-ui.test.mjs or a bench screenshot shows the English dialog with the NL UI language. Not run by otgw-architect."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
     }
   ],
   "relationships": [
@@ -20945,6 +21001,24 @@
     {
       "source": "ADR-308",
       "target": "ADR-260",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-309",
+      "target": "ADR-298",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-309",
+      "target": "ADR-299",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-309",
+      "target": "ADR-302",
       "type": "related",
       "resolved": true
     }
