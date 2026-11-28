@@ -4186,7 +4186,7 @@ Add `?detail=full` for extended diagnostics including synchronization health, pr
 }
 ```
 
-The status also holds a `curve_tune` object with the progress of the heating curve self-tune: `running`, `window_hours`, `window_hours_needed`, `last_decision` (`raise`, `lower`, `hold` or `none`), `last_reason` and `excluded_hours` (hours kept out of the window, per reason).
+The status also holds a `curve_tune` object with the progress of the heating curve self-tune: `running`, `window_hours`, `window_hours_needed`, `last_decision` (`raise`, `lower`, `hold` or `none`), `last_reason`, `advice_7d` and `excluded_hours` (hours kept out of the window, per reason). `advice_7d` is a read-only advice that never changes the coefficient (ADR-310): `state` (`ok`, `insufficient` or `no_date`), `days_with_data` (days with data in the last 7) and `coeff` (the median of the daily implied coefficients, or `null` unless `state` is `ok`). It needs at least 2 days and a valid clock; the days are kept over a restart in `/sat_advice7d.json`.
 
 **BREAKING for REST clients (TASK-1889, ADR-260):** the self-tune now decides every counted hour on a window of `window_hours_needed` (12) hours. The fields `days`, `days_needed`, `clean_hours_today`, `clean_hours_needed` and `hours_today` are removed from `curve_tune`; `window_hours` and `window_hours_needed` replace them. A client that reads the removed fields gets nothing. The matching MQTT topics `sat/curve_tune/days` and `sat/curve_tune/clean_hours_today` are replaced by `sat/curve_tune/window_hours`.
 

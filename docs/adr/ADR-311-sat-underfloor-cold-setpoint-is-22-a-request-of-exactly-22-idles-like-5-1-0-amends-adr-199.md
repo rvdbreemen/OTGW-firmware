@@ -87,9 +87,14 @@ Terms:
 
 ## Consequences
 
-**Positive:** underfloor idles exactly like 5.1.0 at a request of 22; our code and the reference agree on this threshold.
+**Positive:** underfloor idles exactly like 5.1.0 at a request of 22; our code and the reference agree on this threshold. Every place that reads `satGetColdSetpoint()` moves to 22 for underfloor with it, each now matching 5.1.0's single 22 (architect review, 2026-11-28):
+- the cold cutoff latch and its threshold (`SATcontrol.ino:480`, `:8590`, the CH decision at `:8555` and `:8718-8720`);
+- the PWM flame-off hold floor (`:1267`);
+- the boiler-status overshoot latch (`:1050`; 5.1.0 `device/status.py:119`);
+- the cycle classifier (`SATcycles.ino:933`; 5.1.0 `classifier.py:54`, `:88`);
+- the CH bit and the cutoff in 5.1.0 `heating_control.py:90`, `:310`, `:613`.
 
-**Negative:** an underfloor house whose request sits between 21 and 22 stops heating where it heated before. Mitigation: that is the decision of entry 560; the overshoot cap and the PWM hold floor move up by 1 C with the constant.
+**Negative:** an underfloor house whose request sits between 21 and 22 stops heating where it heated before. Mitigation: that is the decision of entry 560; the overshoot cap (22 + 10 - 4 x degrees over) and the PWM hold floor move up by 1 C with the constant.
 
 ## Open Questions
 
