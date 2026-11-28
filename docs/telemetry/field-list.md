@@ -14,7 +14,7 @@ Sentences are quoted by their lead words: "What is sent", "Not removed today", "
 |---|---|---|---|
 | OT frames | every OpenTherm frame as received (time, direction, message id, data, counters) | none needed: numbers | "What is sent: ... OpenTherm messages between thermostat and boiler (temperatures including the room temperature, setpoints, flame on or off)" |
 | SAT state | SATTICK values, setpoints, PID terms, mode changes | none needed: numbers | "the decisions of the SAT control" |
-| Debug text | tee of the firmware debug output, line by line | `remoteTelemetryScrub`: IPv4 and MAC/BSSID patterns, e-mail addresses, hostnames (known top-level domains and local suffixes), the joined SSID, the fallback AP password, the unit's own MAC (both cases) and host name | "firmware error and debug lines"; "Removed or masked" |
+| Debug text | tee of the firmware debug output, line by line | `remoteTelemetryScrub`: IPv4 and MAC/BSSID patterns, e-mail addresses, hostnames (known top-level domains and local suffixes), the joined SSID, the fallback AP password, the unit's own MAC (both cases) and host name, and the free-text settings the unit knows at run time: MQTT broker, MQTT user, MQTT topic prefix (factory `OTGW` stays readable), MQTT unique id, NTP server, Home Assistant discovery prefix (factory `homeassistant` stays readable) and the SAT preset-sync topic (12 words in all) | "firmware error and debug lines"; "Removed or masked" |
 | Events | the typed items of section 2 | per type, section 2 | "gateway events such as setting changes, MQTT and REST traffic, and weather and sensor readings" |
 | Lost counts | items and records lost by reason (lock wait, buffer full, text cut) | numbers | not named; counts only, no content |
 | Frame sequence | first and last OT frame sequence number of the record | numbers | not named; counters only |
@@ -101,3 +101,5 @@ otgw-docs checks the approved text against this list (coordinator decision 2026-
   random 16-byte salt in NVS (TASK-3010 option B). Clearing NVS or the new reset action gives a new ID; deletion of old data then
   needs the old ID (otgw-architect, 2026-11-27).
 - Nothing in this list was checked on a unit or on the server.
+
+Known limit (R4): a known word shorter than 3 characters is not masked (`diagScrubWord`), so an MQTT user name of 1 or 2 characters stays readable in debug text and MQTT payloads.

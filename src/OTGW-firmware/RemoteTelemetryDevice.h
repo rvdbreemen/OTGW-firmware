@@ -402,6 +402,9 @@ static char remoteTelemetryHost[41] = "";
 // Privacy review 2026-11-27 (F1): the free-text settings the unit knows at run time, cached by remoteTelemetryLoop() like the SSID.
 static char remoteTelemetryMqttBroker[65] = "", remoteTelemetryMqttUser[41] = "", remoteTelemetryTopTopic[41] = "";
 static char remoteTelemetryUniqueId[41] = "", remoteTelemetryNtpHost[65] = "";
+// TASK-3135 AC4 (otgw-architect re-review O1, R1 and R2; coordinator 2026-11-28 21:20): the Home Assistant discovery prefix (settings.mqtt.sHaprefix, user-editable,
+// factory "homeassistant") and the preset-sync topic (settings.sat.sPresetSyncTopic, a user-chosen topic printed in a SAT debug line).
+static char remoteTelemetryHaPrefix[41] = "", remoteTelemetryPresetTopic[65] = "";
 // The words the scrub masks, in one list (the recorder lock is held by the caller or the words are read for a detection only).
 static size_t remoteTelemetryScrubWords(const char **w) {
   size_t n = 0;
@@ -409,9 +412,10 @@ static size_t remoteTelemetryScrubWords(const char **w) {
   w[n++] = remoteTelemetryMacLo;         w[n++] = remoteTelemetryMacUp;      w[n++] = remoteTelemetryHost;
   w[n++] = remoteTelemetryMqttBroker;    w[n++] = remoteTelemetryMqttUser;   w[n++] = remoteTelemetryTopTopic;
   w[n++] = remoteTelemetryUniqueId;      w[n++] = remoteTelemetryNtpHost;
+  w[n++] = remoteTelemetryHaPrefix;      w[n++] = remoteTelemetryPresetTopic;
   return n;
 }
-static const size_t REMOTE_TELEMETRY_SCRUB_WORDS = 10;
+static const size_t REMOTE_TELEMETRY_SCRUB_WORDS = 12;
 static void remoteTelemetryRefreshSettingWords();
 static size_t remoteTelemetryScrub(char *buf, size_t len, bool mask) {
   const char *w[REMOTE_TELEMETRY_SCRUB_WORDS];
@@ -1930,6 +1934,11 @@ static void remoteTelemetryRefreshSettingWords() {
   else remoteTelemetryTopTopic[0] = 0;
   strlcpy(remoteTelemetryUniqueId, settings.mqtt.sUniqueid, sizeof(remoteTelemetryUniqueId));
   strlcpy(remoteTelemetryNtpHost, settings.ntp.sHostname, sizeof(remoteTelemetryNtpHost));
+  // R1: the factory discovery prefix "homeassistant" is the firmware's own default and stays readable, like the factory topic prefix "OTGW"; a prefix the user chose is masked.
+  if (strcmp_P(settings.mqtt.sHaprefix, PSTR(HOME_ASSISTANT_DISCOVERY_PREFIX))) strlcpy(remoteTelemetryHaPrefix, settings.mqtt.sHaprefix, sizeof(remoteTelemetryHaPrefix));
+  else remoteTelemetryHaPrefix[0] = 0;
+  // R2: the preset-sync topic is user text; empty while the feature is not used (an empty word masks nothing).
+  strlcpy(remoteTelemetryPresetTopic, settings.sat.sPresetSyncTopic, sizeof(remoteTelemetryPresetTopic));
   if (locked) platformMutexUnlock(remoteTelemetryLock);
 }
 static void remoteTelemetryScrubWordsInit() {
