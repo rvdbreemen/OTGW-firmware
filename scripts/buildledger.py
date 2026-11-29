@@ -4,7 +4,7 @@
 A ledger is one Markdown file per build, OTGW-field-data/_builds/<build>.md (for example 2.0.0-beta.504.md): a STATUS block the
 coordinator rewrites and an append-only Log below the line '## Log', one table row per fact:
   | time | who | type | fact | evidence |
-Types: build | bench | soak | test | decision | waiver | publish | note | issue.
+Types: build | bench | soak | test | review | decision | waiver | publish | note | issue.
 
   python scripts/buildledger.py add <build> <who> <type> "<fact>" ["<evidence>"]
   python scripts/buildledger.py open <build>
@@ -22,7 +22,7 @@ import shutil
 import sys
 from pathlib import Path
 
-TYPES = ("build", "bench", "soak", "test", "decision", "waiver", "publish", "note", "issue")
+TYPES = ("build", "bench", "soak", "test", "review", "decision", "waiver", "publish", "note", "issue")
 LOG_HEADER = "## Log (append-only)"
 TEMPLATE = """# Build {build}: the one truth for this build (ledger)
 
@@ -35,6 +35,21 @@ the Log does not count. The STATUS block is rewritten by the coordinator; the Lo
 - Source:
 - Binary:
 - NOT verified:
+
+One example per type (this comment block is never read; the rows go below the Log header):
+<!--
+| time | who | type | fact | evidence |
+| 2026-11-29 09:44 | poc-dev | build | BUILD 2.0.0-beta.504+1d0c5e4: .ino.bin 2169520 B sha256 d62621202604, size 94.58 % | build/ |
+| 2026-11-29 07:18 | bench-tester | bench | OTA on .63 ok, settings diff empty | EVIDENCE.md |
+| 2026-11-29 08:18 | bench-tester | soak | .63 soak 60 min, 58/58 samples, no restart | EVIDENCE.md |
+| 2026-11-29 09:20 | dev | test | run_tests 127 pass 0 fail | output file |
+| 2026-11-29 06:00 | architect | review | second read, read only, 3 Musts met | note file |
+| 2026-11-29 08:42 | coordinator | decision | candidate bench accepted as PASS | |
+| 2026-11-29 09:46 | robert | waiver | no extra soak of the release build | CLI |
+| 2026-11-29 09:55 | docs | publish | PUBLISHED v2.0.0-beta.504 | release URL |
+| 2026-11-29 09:49 | dev | note | any other fact | |
+| 2026-11-29 09:30 | dev | issue | something found that is open | |
+-->
 
 {log_header}
 
@@ -114,22 +129,75 @@ def status_block(path):
     return text[start:end].strip() if start >= 0 and end > start else ""
 
 
-def check_for_publish(build, directory=None):
-    """The list of what is missing for a publish (empty = ready). Only line-type checks; the STATUS block is for the human."""
+HEX = re.compile(r"(?<![0-9a-zA-Z])(?=[0-9]*[a-f])[0-9a-f]{7,64}(?![0-9a-zA-Z])", re.I)
+
+
+def hex_tokens(text):
+    return [t.lower() for t in HEX.findall(text)]
+
+
+HARDWARE = re.compile(r"\bunit\b|\bip\b|(?<![0-9A-Za-z])\.\d{2,3}(?![0-9])|\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b", re.I)
+
+
+def names(text, githash, ino_sha):
+    low = text.lower()
+    return bool((githash and githash.lower()[:7] in low) or (ino_sha and ino_sha.lower()[:12] in low))
+
+
+def check_for_publish(build, directory=None, githash=None, ino_sha=None):
+    """What is missing for a publish (empty = ready), and the STATUS block. Line-type checks, lenient on wording and order:
+      - 'build' lines: a githash AND a sha256 prefix as TWO DIFFERENT hex tokens (7-40 hex with a letter; '<version>+<hash>' counts) and the
+        word .ino.bin (a sha token alone never satisfies the githash);
+      - the hardware leg: a 'bench' line (or a 'soak' line) on a unit (the word unit, or an ip like .63 / 192.168.x.y); a host 'test' or a
+        read-only 'review' never counts; and a 'soak' line or a 'waiver' line for the soak;
+      - with githash/ino_sha (beta_publish passes the githash of the RELEASE commit and the sha256 of the .ino.bin it uploads): the build lines
+        carry both, the bench line and the soak line (or a waiver) name that githash or the sha prefix, so a bench of another binary does not count.
+    'issue' lines never block; they are listed so the human reads them."""
     path = ledger_path(build, directory)
     if not path.exists():
         return [f"no ledger for {build} ({path})"], ""
     rows = read_rows(path)
     missing = []
-    builds = [r for r in rows if r["type"] == "build"]
-    if not any(re.search(r"\b[0-9a-f]{7,40}\b", r["fact"]) and re.search(r"sha256", r["fact"], re.I) and re.search(r"ino\.bin", r["fact"], re.I)
-               for r in builds):
-        missing.append("a 'build' line with the githash and the sha256 prefix of the .ino.bin")
-    if not any(r["type"] in ("soak", "waiver") for r in rows):
-        missing.append("a 'soak' line or a 'waiver' line (a soak that was waived by name)")
-    if not any(r["type"] in ("bench", "test") for r in rows):
-        missing.append("a 'bench' or 'test' line")
-    return missing, status_block(path)
+    bound = bool(githash and ino_sha)
+    build_rows = [r for r in rows if r["type"] == "build"]
+    joined = " ".join(r["fact"] for r in build_rows)
+    toks = set(hex_tokens(joined))
+    githash_tok = [t for t in toks if 7 <= len(t) <= 40]
+    has_ino = re.search(r"ino\.bin", joined, re.I) is not None
+    sha_word = re.search(r"sha256", joined, re.I) is not None
+    two_tokens = len(toks) >= 2 or (len(toks) == 1 and sha_word and re.search(r"\+[0-9a-f]{7,40}", joined, re.I))
+    if not (githash_tok and two_tokens and has_ino):
+        need = []
+        if not githash_tok:
+            need.append("a githash (7-40 hex, or version+hash)")
+        if not two_tokens:
+            need.append("a sha256 prefix as a SECOND, different hex token (12 hex)")
+        if not has_ino:
+            need.append("the word .ino.bin")
+        missing.append("the 'build' lines need " + ", ".join(need) + "; example: build | BUILD 2.0.0-beta.504+1d0c5e4: .ino.bin 2169520 B sha256 d62621202604")
+    if bound:
+        g, sh = githash.lower()[:7], ino_sha.lower()[:12]
+        if not any(g in r["fact"].lower() and sh in r["fact"].lower() for r in build_rows):
+            missing.append(f"a 'build' line that names the release githash {g} AND the .ino.bin sha256 prefix {sh} (the binary that is published)")
+    hw = [r for r in rows if r["type"] in ("bench", "soak") and HARDWARE.search(r["fact"])]
+    benches = [r for r in rows if r["type"] == "bench" and HARDWARE.search(r["fact"])]
+    if not benches:
+        missing.append("a 'bench' line on a unit (the hardware leg; the fact names the unit or its ip like .63; a host 'test' or a read-only 'review' does not count); example: bench | OTA on .63 ok")
+    soaks = [r for r in rows if r["type"] == "soak" and HARDWARE.search(r["fact"])]
+    waivers = [r for r in rows if r["type"] == "waiver"]
+    if not soaks and not waivers:
+        missing.append("a 'soak' line on a unit or a 'waiver' line (a soak that was waived, Robert's words verbatim); example: soak | .63 soak 60 min clean   or   waiver | Robert: no extra soak of 1d0c5e4")
+    if bound:
+        if not any(names(r["fact"], githash, ino_sha) for r in benches):
+            missing.append(f"a 'bench' line on a unit that names the release githash {githash.lower()[:7]} or the sha prefix {ino_sha.lower()[:12]} (the evidence must be of the published binary)")
+        if not any(names(r["fact"], githash, ino_sha) for r in soaks + waivers):
+            missing.append(f"a 'soak' line on a unit, or a 'waiver' line, that names the release githash {githash.lower()[:7]} (soaked or benched a different binary does not count)")
+    issues = [r for r in rows if r["type"] == "issue"]
+    status = status_block(path)
+    if issues:
+        listing = "\n".join("  - %s %s: %s" % (r["time"], r["who"], r["fact"][:140]) for r in issues)
+        status += "\n\nNOTE: %d 'issue' line(s) in the Log (they never block, read them):\n%s" % (len(issues), listing)
+    return missing, status
 
 
 def parse_time(text):
@@ -170,6 +238,8 @@ def main(argv=None):
     o.add_argument("build")
     c = sub.add_parser("check")
     c.add_argument("build"); c.add_argument("--for", dest="purpose", default="publish", choices=("publish",))
+    c.add_argument("--githash", default=None, help="githash of the binary that is published: bench/soak evidence must name it")
+    c.add_argument("--sha", default=None, help="sha256 prefix (12 hex) of the published .ino.bin")
     r = sub.add_parser("archive")
     r.add_argument("--days", type=float, default=7); r.add_argument("--dry-run", action="store_true")
     args = ap.parse_args(argv)
@@ -185,7 +255,7 @@ def main(argv=None):
         print("ok", now_text(args.now))
         return 0
     if args.cmd == "check":
-        missing, status = check_for_publish(args.build, args.dir)
+        missing, status = check_for_publish(args.build, args.dir, args.githash, args.sha)
         if status:
             print(status)
             print()

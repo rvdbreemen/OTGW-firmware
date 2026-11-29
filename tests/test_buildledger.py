@@ -52,21 +52,54 @@ class BuildLedger(unittest.TestCase):
         missing, _ = BL.check_for_publish("1.0.0-b1", self.dir)
         self.assertEqual(len(missing), 3)
         BL.add("1.0.0-b1", "dev", "build", BUILD_FACT, "", self.dir)
-        BL.add("1.0.0-b1", "bench", "soak", "soak 60 min clean", "", self.dir)
-        self.assertEqual(self.run_main("check", "1.0.0-b1", "--for", "publish"), 1)   # still no bench or test line
+        BL.add("1.0.0-b1", "bench", "soak", "soak 60 min clean on .63", "", self.dir)
         BL.add("1.0.0-b1", "dev", "test", "run_tests 127 pass 0 fail", "", self.dir)
+        BL.add("1.0.0-b1", "architect", "review", "second read, read only", "", self.dir)
+        self.assertEqual(self.run_main("check", "1.0.0-b1", "--for", "publish"), 1)   # a host test and a review are not the hardware leg
+        BL.add("1.0.0-b1", "bench", "bench", "OTA of the image on .63 ok", "", self.dir)
         self.assertEqual(self.run_main("check", "1.0.0-b1", "--for", "publish"), 0)
 
-    def test_a_waiver_counts_for_the_soak_and_a_build_line_without_a_hash_does_not(self):
-        BL.open_ledger("1.0.0-b2", self.dir)
-        BL.add("1.0.0-b2", "dev", "build", "built it, looks fine", "", self.dir)
-        BL.add("1.0.0-b2", "robert", "waiver", "no extra soak", "", self.dir)
-        BL.add("1.0.0-b2", "bench", "bench", "OTA ok", "", self.dir)
-        missing, _ = BL.check_for_publish("1.0.0-b2", self.dir)
+    def test_the_sha_prefix_alone_never_satisfies_the_githash(self):
+        # architect's scratch case: a build line with a sha256 prefix and NO githash must not pass
+        BL.open_ledger("1.0.0-b3", self.dir)
+        BL.add("1.0.0-b3", "dev", "build", "candidate build sha256 c20774409452 .ino.bin", "", self.dir)
+        BL.add("1.0.0-b3", "bench", "bench", "OTA on .63 ok", "", self.dir)
+        BL.add("1.0.0-b3", "robert", "waiver", "no extra soak", "", self.dir)
+        missing, _ = BL.check_for_publish("1.0.0-b3", self.dir)
         self.assertEqual(len(missing), 1)
-        self.assertIn("githash", missing[0])
-        BL.add("1.0.0-b2", "dev", "build", BUILD_FACT, "", self.dir)
-        self.assertEqual(BL.check_for_publish("1.0.0-b2", self.dir)[0], [])
+        self.assertIn("build", missing[0])
+        self.assertIn("example:", missing[0])          # the message prints the exact format it wants
+
+    def test_the_gate_is_bound_to_the_published_binary(self):
+        # beta.504 case: soak and bench were on the candidate b4467c7, the published binary is 1d0c5e4; a waiver without the githash does not cover it
+        led = "2.0.0-beta.504"
+        BL.open_ledger(led, self.dir)
+        BL.add(led, "dev", "build", "CANDIDATE b4467c7e8: .ino.bin 2169520 B sha256 c20774409452", "", self.dir)
+        BL.add(led, "dev", "build", "RELEASE BUILD 1d0c5e459: .ino.bin 2169520 B sha256 d62621202604", "", self.dir)
+        BL.add(led, "bench", "bench", "OTA of b4467c7 on .63 ok", "", self.dir)
+        BL.add(led, "bench", "soak", ".63 soak 60 min clean on b4467c7", "", self.dir)
+        BL.add(led, "robert", "waiver", "Er is reeds een soak gedaan voor 504.", "", self.dir)
+        self.assertEqual(BL.check_for_publish(led, self.dir)[0], [])                                   # unbound: passes (old behaviour)
+        bound = BL.check_for_publish(led, self.dir, "1d0c5e459", "d62621202604")[0]
+        self.assertEqual(len(bound), 2)                                                                 # no bench, no soak/waiver naming the release
+        BL.add(led, "bench-tester", "bench", "Release image 1d0c5e4 OTA on .63 ok (sha256 d62621202604 match)", "", self.dir)
+        BL.add(led, "coordinator", "waiver", "no extra soak of 1d0c5e4: Robert 'Er is reeds een soak gedaan voor 504.'", "", self.dir)
+        self.assertEqual(BL.check_for_publish(led, self.dir, "1d0c5e459", "d62621202604")[0], [])
+        # a different release githash is still not covered
+        self.assertEqual(len(BL.check_for_publish(led, self.dir, "9999999a", "ffffffffffff")[0]), 3)   # build line, bench, soak/waiver
+        self.assertEqual(self.run_main("check", led, "--for", "publish", "--githash", "1d0c5e459", "--sha", "d62621202604"), 0)
+        self.assertEqual(self.run_main("check", led, "--for", "publish", "--githash", "9999999a", "--sha", "ffffffffffff"), 1)
+
+    def test_issue_lines_never_block_but_are_listed(self):
+        led = "1.0.0-b4"
+        BL.open_ledger(led, self.dir)
+        BL.add(led, "dev", "build", BUILD_FACT, "", self.dir)
+        BL.add(led, "bench", "bench", "OTA on .63 ok", "", self.dir)
+        BL.add(led, "robert", "waiver", "no extra soak", "", self.dir)
+        BL.add(led, "bench", "issue", "heap dip seen on .76", "", self.dir)
+        missing, status = BL.check_for_publish(led, self.dir)
+        self.assertEqual(missing, [])
+        self.assertIn("heap dip seen on .76", status)
 
     def test_check_on_a_missing_ledger_fails(self):
         self.assertEqual(self.run_main("check", "0.0.0-none", "--for", "publish"), 1)
@@ -137,6 +170,24 @@ class BuildPyHook(unittest.TestCase):
         self.assertEqual(rows[0]["type"], "build")
         for needle in ("abcdef1", ".ino.bin 1000 B sha256", ".littlefs.bin 500 B sha256", "flash zip 700 B sha256", "% of the app slot"):
             self.assertIn(needle, rows[0]["fact"])
+
+    def test_the_hook_line_passes_the_publish_check(self):
+        # the line build.py writes must satisfy check_for_publish (coordinator 10:19): feed the hook output into the check
+        with tempfile.TemporaryDirectory() as tmp:
+            proj, semver = self.make_project(tmp)
+            led = Path(tmp) / "ledgers"
+            led.mkdir()
+            os.environ["OTGW_BUILD_LEDGER_DIR"] = str(led)
+            try:
+                BL.open_ledger("9.9.9-beta.1", led)
+                self.build.append_build_ledger(proj, semver, ["esp32-combo"])
+                BL.add("9.9.9-beta.1", "bench", "bench", "OTA of abcdef1 on .63 ok", "", led)
+                BL.add("9.9.9-beta.1", "robert", "waiver", "no extra soak of abcdef1", "", led)
+                self.assertEqual(BL.check_for_publish("9.9.9-beta.1", led)[0], [])
+                ino_sha = [r for r in BL.read_rows(led / "9.9.9-beta.1.md") if r["type"] == "build"][0]["fact"].split(".ino.bin 1000 B sha256 ")[1][:12]
+                self.assertEqual(BL.check_for_publish("9.9.9-beta.1", led, "abcdef1", ino_sha)[0], [])
+            finally:
+                os.environ.pop("OTGW_BUILD_LEDGER_DIR", None)
 
     def test_no_ledger_is_skipped_silently_and_the_switch_turns_it_off(self):
         self.assertIsNone(self.run_hook({}))                                  # no ledger for the build: nothing is created
