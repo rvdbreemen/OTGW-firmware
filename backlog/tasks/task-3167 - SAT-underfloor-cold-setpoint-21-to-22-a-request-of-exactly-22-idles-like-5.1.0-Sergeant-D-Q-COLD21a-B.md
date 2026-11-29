@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-11-28T21:25:00Z'
-updated_date: '2026-11-29T02:05:00Z'
+updated_date: '2026-11-29T08:19:00Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -28,7 +28,7 @@ Sergeant D answered Q-COLD21a with B (#dev-sat-mqtt 1576346794294775885, 2026-11
 - [ ] #2 A host test is red on the old code (request 22 underfloor heats, CH=1) and green on the fix (idles, CH=0; 22.1 heats); radiator boundary tests unchanged and green
 - [ ] #3 The resume threshold after a cold cutoff is decided and recorded: entry 199 hysteresis 0.5 stays (resume above 22.5) unless Sergeant D says otherwise; tests/test_sat_zone_aggregation.py and every other test naming 21.0 updated
 - [ ] #4 python evaluate.py --quick shows no new FAIL; full SAT sweep -j 1 green on the tip; ADR-199 amendment written as a PROPOSED ADR via adr-kit if the decision rule changes (never self-accepted)
-- [ ] #5 Bench through the bench-tester on an underfloor profile: a request of 22 sends CH=0, 22.2 sends CH=1; githash and capture named
+- [ ] #5 Bench through the bench-tester on an underfloor profile (REWRITTEN 2026-11-29 on Robert's decision A, DM 1576508911689666591): request 14.7 idles ('at or below the cold setpoint 22.0') and requests 22.9-26 pass through while satsimulation is TRUE (bench-tester EVIDENCE_beta504_b4467c7.md, 08:22:39-08:38:12, flag back FALSE); the exact border 22.0/22.1 and the hysteresis 22.2/22.5/22.6 are proven by the host test tests/test_sat_cold_setpoint_underfloor.py (real code, red on the 21.0 source, green on 22.0), NOT on a real boiler
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -45,4 +45,12 @@ PLAN (no code before docs records the new entry and the coordinator says go; bet
 2026-11-28 22:3x coordinator (Sergeant D, #dev-sat-mqtt 1576350572678746364, on Q-MINSP1b): the min-start setting (entry 561) is deferred to 2.1.0 and NOT built now; the earlier note 'cold point first, the min-start setting after' is withdrawn. TASK-3167 (underfloor 22, entry 560) stays as planned for 2.0.0. Still no code until the coordinator says go after the beta.503 publish.
 
 2026-11-29 03:0x STATE (dream pause): code commit lives in cand-3167-3163 (HEAD 750d87b1b), docs commits ad93abc30/2740bef24 already on origin/dev (ADR-311). Review fixes in the working tree are for 3163 and the KEEP_LIST, 3167 untouched since: evaluate 98/0, wide run 358/360 (the 1 red was a stub gap of 3168 fixed by otgw-dev). Bench: _comms/bench_protocol_750d87b_sat.md section 1 (request 22.0 idle, above 22.0 heats, after a cut resume above 22.5). Not pushed, not flashed.
+
+2026-11-29 09:3x (otgw-poc-dev): AC5 rewritten on Robert's decision 'A' (DM 1576508911689666591, reply to the coordinator DM 1576506361661882473, relayed by the coordinator 09:04). ORIGINAL AC5 wording verbatim: 'Bench through the bench-tester on an underfloor profile: a request of 22 sends CH=0, 22.2 sends CH=1; githash and capture named'. REASON for the change: the exact border and the hysteresis are not steerable on the bench (the request value cannot be set to 22.0 / 22.2 on the bench unit). EVIDENCE of the host part: tests/test_sat_cold_setpoint_underfloor.py (5 tests, real SATcontrol.ino constant + real SATchEnable.h compiled on the host): GREEN on the pushed tip a8a598948: Ran 5 tests OK; RED on the pre-3167 source (5b97013ea, SAT_COLD_SETPOINT_FLOOR 21.0): Ran 5 tests, FAILED (failures=3): 'exactly 22: cut' 0 != 1, 'cut state, 22.4: stays off' 1 != 0, constant 21.0 != 22.0. The test covers 22.0 idle (CH=0), 22.1 heats (CH=1), after a cut 22.4 and 22.5 stay off and 22.6 heats again (hysteresis 0.5, our interpretation of entry 199, queued for Sergeant D). Bench part: the bench-tester ticks only the bench part of AC5.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Underfloor cold setpoint 22.0 (entry 560), pushed in a8a598948/03eeeae45 (origin/dev, beta.504). Border (22.0 idles CH=0, 22.1 heats CH=1) and hysteresis (22.4/22.5 stay off, 22.6 heats) are proven ONLY on the host: tests/test_sat_cold_setpoint_underfloor.py calls the real code, 5 tests red on the 21.0 source (3 failures), green on 22.0. No real boiler and no exact-border request on the bench. Bench evidence (satsimulation window 08:22-08:38 on .63): request 14.7 idles, 22.9-26 pass through (EVIDENCE_beta504_b4467c7.md); the bench-tester ticks that part of AC5. Open: AC4 full SAT sweep on the tip; ADR-311 stays Proposed; hysteresis 0.5 is our interpretation, queued for Sergeant D.
+<!-- SECTION:FINAL_SUMMARY:END -->
