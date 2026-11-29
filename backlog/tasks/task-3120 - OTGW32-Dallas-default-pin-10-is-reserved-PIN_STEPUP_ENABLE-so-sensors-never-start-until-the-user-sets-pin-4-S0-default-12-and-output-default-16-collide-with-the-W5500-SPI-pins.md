@@ -8,7 +8,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-27T08:20:00Z'
-updated_date: '2026-11-29T07:12:00Z'
+updated_date: '2026-11-29T07:16:00Z'
 labels:
   - hardware
   - bug
@@ -78,6 +78,10 @@ COMPILE-RISK LIST for the build slot (coordinator 2026-11-27; the int8_t change 
 2026-11-27 otgw-poc-dev, AC3 wording (bench .76 flash of beta.474 showed gpiosensorspin 10 -> 4 and s0counterpin 12 -> 5, nothing else): AC3 reads 'a saved pin is never overwritten unless it equals the 1.x default (sensors 10, S0 12, output 16) and that default is reserved or colliding on that board'. Rule in code (settingStuff.ino applyLegacyPinDefaults, OTGW-firmware.h legacyPinMigrated): value-based, per board map; OTGW32: sensors 10 -> 4, S0 12 -> 5, output not moved (hidden); Classic S3 Mini: S0 12 -> 13, output 16 -> 11; Mini Pro: S0 12 -> 39, output 16 -> 37, sensors stay 10 (TASK-1698 values); a target held by another of the three pins is not used; every other stored value, including -1, stays; a second boot writes nothing. On the OTGW32 pin 10 (PIN_STEPUP_ENABLE) and 12 (W5500 SCK) are reserved, so a stored 10 or 12 was never a working choice. User-visible sentence: On the OTGW32, saved settings that still hold the old default pins (1-wire sensors 10, S0 12) are moved once to the new defaults 4 and 5, because 10 and 12 are used by the board itself; every other saved pin is kept.
 
 otgw-architect verification 2026-11-27 21:xx (D-class triage): kept. Host tests test_board_defaults_3120.py 3 passed, test_legacy_pin_defaults.py 3 passed, test_s0_sensors_pin_collision_3120.py 2 passed. OPEN: AC4: docs/hardware/PINOUT.md:90 still says 'the S0 counter pin starts as not set (-1)', while the code (af250d5b8) and ch11 11.6 en/nl say S0 starts at GPIO 5; AC3 wording vs the code (a stored legacy 10 or 12 is moved, see e1d12d826): reword the AC; AC1 still carries 'PARTLY BLOCKED' text.
+
+2026-11-29 otgw-docs, AC REWORDING RECORD (nothing hidden). ORIGINAL AC1, verbatim: 'Board-specific defaults on the OTGW32 board class: Dallas default 4 (per the owner); S0 and output defaults that do not collide with the W5500 (PARTLY BLOCKED: needs the list of free header pins from the hardware owner)'. ORIGINAL AC2, verbatim: 'Host test on the defaults (boards.h, Sensorstypes.h, S0types.h, Outputstypes.h): red on the old defaults, green on the new; no default may equal a reserved board pin'. ORIGINAL AC3, verbatim: 'Migration: a stored pin in settings.ini is never overwritten; only an install that never saved the setting gets the new default'. ORIGINAL AC4, verbatim: 'docs ch11 section 11.6 (en and nl) and docs/hardware/PINOUT.md updated to the new defaults'.
+
+2026-11-29 otgw-docs, reason per change. AC1 stale: the 'S0 and output defaults' half was decided later: Robert DM 1575796166912778281 (Q32 A, hide the GPIO output on the OTGW32) and DM 1575798102273826878 ('S0 is belofte van mij. Feature van 1.0.'), and the hardware owner confirmed the DI pad on GPIO 5, so the landed design is S0 default 5 and output not available; landed in af250d5b8. AC3 stale: the AC3 wording note of otgw-poc-dev above (bench .76: 10 -> 4, 12 -> 5) and commit e1d12d826 made the rule value-based (a saved pin moves only when it equals the 1.x default and that default is reserved or colliding on that board); a saved value cannot tell 'never saved' from 'saved the default'. AC2 and AC4 keep their meaning: the reserved-pin clause moved into AC1 and the 'new defaults' are now named; the tests and docs were checked against those texts.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

@@ -7,7 +7,7 @@ status: Done
 assignee:
   - '@otgw-dev'
 created_date: '2026-11-22T01:58:00Z'
-updated_date: '2026-11-29T07:12:00Z'
+updated_date: '2026-11-29T07:16:00Z'
 labels:
   - heap
   - websocket
@@ -53,6 +53,8 @@ otgw-architect verification 2026-11-27 21:xx (D-class triage): AC1 holds: the de
 2026-11-27 otgw-bench-tester, AC3 evidence (read by me in this session; OTGW-field-data/_train/20261127-heaprec-K.md section FIX 454+7d73b37, lines 10-13 and 40, run data bench-63/2026-11-27_K, NAS K63fix/K63comb): .63 (PSRAM), heap driven below 3072 B by the telnet K hold (forced CRITICAL), 3 runs all PASS. Run 1: [heap-recovery] before=3044 after=6520 ws_tracked_before=2 ws_aborted=2 ws_tracked_after=0 (09:29:19.558); hd_ws_recovery_abort 2 -> 4; both /ws clients got an RST 14 ms later, tab reconnect after 5.1 s, freeheap 34984 -> 31496; no panic, bootcount 433 unchanged, crashlog unchanged. Counter delta equals the sum of ws_aborted (2) per run; 10 min after the hold the free heap is back (~31.3 KB with 2 tabs, same as before), no reboot.
 
 Caveat for AC3: the tabs are emulated raw /ws clients with a fixed 5 s reconnect (kbench/armtest tools), not a real browser tab; the browser reconnect logic itself (backoff, paused state) was checked separately on 7d20639 with a fake WebSocket in the real v2.js (TASK-3124, bench-61/2026-11-27_B2/ui). Also: HTTP is unreadable during the hold, so ws_clients[] is read after the release; 3 clean runs are evidence, not proof (ADR-301 arms n>=20 follow in the lane A matrix, still running).
+
+2026-11-29 otgw-docs, AC1 NOTE (text left unchanged on purpose): AC1 still says 'the superseding ADR (Proposed)'. That was true when written (ADR-295 Proposed 2026-11-22); ADR-295 was Accepted on 2026-11-27 (status line read in this session: 'Accepted, 2026-11-27'), partly superseding ADR-107 action 1. The only edit to the AC block today was the removal of the three duplicate AC lines (the first block, with AC1 and AC2 ticked and AC3 open, was kept; AC3 ticked afterwards).
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
