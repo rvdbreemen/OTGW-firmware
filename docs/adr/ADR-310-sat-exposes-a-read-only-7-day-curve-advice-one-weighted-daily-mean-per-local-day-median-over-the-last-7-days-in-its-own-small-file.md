@@ -55,6 +55,11 @@ status_history:
     changed_by: "Agent: Claude (otgw-architect)"
     reason: "otgw-dev's review of b973c75b0 (relayed by the coordinator 02:41, not seen by otgw-architect): /sat_advice7d.json was missing from KEEP_LIST, the ring read in satAdviceFillProgress was unguarded, the 448 B buffer had no ADR-090 guard. Decision 5 now puts the file in KEEP_LIST (reverses the first revision); new decision 6 sets loop-task-only access and the buffer guard. Still Proposed."
     changed_via: adr-kit
+  - date: 2026-11-29
+    status: Proposed
+    changed_by: "Agent: Claude (otgw-architect)"
+    reason: "Amendment draft, decision 9 (TASK-3173): Robert 08:24 asks for the 5.1.0 advisor method on MQTT and in the log; Robert chose B2 (DM 1576502415773933589, relayed by the coordinator): samples kept across coefficient changes, 3 h settle after each change, a stated deviation from 5.1.0. Robert 10:15 (relayed): rename coeff/days_with_data to estimated/sample_days without aliases, a breaking change against beta.504. Not built; still Proposed."
+    changed_via: adr-kit
 ```
 
 ## Context
@@ -105,6 +110,38 @@ The self-tune computes, next to its own decision and without feeding it, a read-
    - No Home Assistant discovery entity in this step, as for the other curve_tune topics. A later entity is an additive change.
    - No new setting. No existing topic, field or setting changes.
 8. **No behaviour change.** The tuner's decision is unchanged: the step, the 12-counted-hour window, the band and the phases (ADR-260, ADR-228, entry 552). The advice is never an input to the tuner.
+9. **Amendment draft (TASK-3173, not built; it replaces the method of decisions 1, 3, 4 and 7 when built).**
+   - Order: Robert, 2026-11-29 08:24, relayed by the coordinator: "the same approach as 5.1.0", published on MQTT, with the advice decided the same way and the output in the logging. This changes register entry 548; BlueFlame records the new entry before code.
+   - Reference: Alex's SAT 5.1.0, tag `9c2fad9`.
+   - **Samples.** One sample per minute at most (`heating_curve.py:21`, `:179`), only when the 5.1.0 conditions hold (`demand_control.py:734-767`):
+     - heating on, valves open, no solar gain, no hot water;
+     - a driving room: request above the cold floor, a burn within a PWM period, request within 0.5 of the PID output;
+     - sun below 0 degrees;
+     - room error at most 0.2, steady for 30 minutes with a range of at most 0.4 and a median error of at most 0.2;
+     - target unchanged for 30 minutes;
+     - shape at least 4.
+   - **Correction** = unclamped PID output (curve + P + I + D, rounded to 0.1, `pid.py:152-157`) minus the curve value.
+   - **Per day:** the shape-weighted median of the implied coefficient. A day counts with at least 60 samples.
+   - **Over the days:** the median over the qualifying days; at least 2 days and 180 samples, else `insufficient_samples` (`heating_curve.py:23-26`, `:266-298`).
+   - **Advice:**
+     - recommendation increase, decrease or hold at +-0.2 (`:34`, `:370-378`);
+     - confidence low, medium or high (`:24`, `:33`, `:37`, `:380-388`);
+     - suggested step limited to max(0.5, 0.5 x coefficient) (`:35-36`, `:390-398`);
+     - median correction (`:315-319`).
+   - **Coefficient changes (Robert: B2, DM 1576502415773933589, 2026-11-29, relayed by the coordinator: "B2, het risico is duidelijk dat accepteren").**
+     - Samples store the implied coefficient as an absolute value (as decision 1), so they stay valid across a coefficient change.
+     - After any coefficient change, the self-tune's own or a manual one, no samples are taken for 3 hours (`RECOMMENDATION_COEFFICIENT_SETTLE_SECONDS`, `heating_curve.py:22`, `:189`). Stored samples are kept.
+     - **This deviates from 5.1.0.** There a coefficient change reloads the integration (`__init__.py:64`, `:122-124`), and the new advisor keeps none of the stored samples (`heating_curve.py:160-163`).
+   - **Storage, approximations A1-A9** (`OTGW-field-data/_comms/curve_advisor_5x_port_design_2026-11-29.md`):
+     - today's two histograms in RAM (implied coefficient 0.05 wide, correction 0.2 C wide);
+     - 7 closed-day aggregates;
+     - a 30-minute error ring;
+     - about 536 B of RAM in total. The file stays within the 448 B entry of decision 5.
+   - **Exposure:** MQTT `sat/curve_tune/advice_7d/{state, confidence, estimated, suggested, median_correction, sample_count, sample_days, daily/0..6}` and the same fields in REST. `coeff` and `days_with_data` (decision 7) are renamed to `estimated` and `sample_days`, in MQTT and in REST `curve_tune.advice_7d`, with no aliases. Still no HA entity.
+     - **Breaking change (Robert, CLI 2026-11-29 10:15, relayed by the coordinator: "Direct hernoemen"; the coordinator had advised aliases).** beta.504 was published with `sat/curve_tune/advice_7d/coeff` and `.../days_with_data`. Anyone who uses those topics or REST fields (for example in a Home Assistant automation) loses them. The value also changes meaning: `coeff` was the median of the daily weighted MEANS; `estimated` is the median of the daily shape-weighted MEDIANS (5.1.0 method: per day `weighted_median` at `heating_curve.py:341-356`, then the median over the days at `:276`). Register: entry 568 records the rename as Robert's decision; entry 569 records the meaning change and the BREAKING line as otgw-architect's design detail, not as his decision.
+     - The release notes of the build that ships this carry a BREAKING line in plain words: the old and the new topic and field names, and the change in meaning of the value.
+   - **Logging:** telnet lines SATADVS (sample), SATADVD (day), SATADVE (evaluation) and SATADVX (hourly reject counts), rate-limited, parsed by `scripts/sat_log_to_csv.py`.
+   - **Not changed:** decisions 2 (the slot becomes the day aggregate), 5, 6 and 8.
 
 ## Decision Contract
 
@@ -183,7 +220,8 @@ Also:
 
 ## References
 
-- TASK-3163.
+- TASK-3163; TASK-3173 (decision 9, amendment draft).
+- 5.1.0 `9c2fad9`: `demand_control.py:734-767`, `heating_curve.py:21-37`, `:160-163`, `:189`, `:315-319`, `:370-398`, `pid.py:152-157`, `__init__.py:64`, `:122-124`.
 - 5.1.0 `custom_components/sat/heating_curve.py:20-27`, `:95-97`, `:125`, `:266-298`, `:341-366` at `9c2fad9`.
 - `SATcontrol.ino:984-995`, `:6833-6870`, `:7199`, `:7201` at origin/dev `d20abbbe7`.
 - `OTGW-ModUpdateServer-esp32.h:956-994` at origin/dev `5b97013ea` (keep list and budget).
