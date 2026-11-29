@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-11-27T08:53:00Z'
-updated_date: '2026-11-27T09:23:00Z'
+updated_date: '2026-11-29T07:14:00Z'
 labels:
   - webui
   - hardware
@@ -25,7 +25,7 @@ From otgw-ux-designer's check of the web UI on an OTGW32 (OTGW-field-data/_comms
 <!-- AC:BEGIN -->
 - [ ] #1 Each item (a) to (f) is hidden or labelled 'not available on this board' according to the board flag (otcommandinterface or hardware_type), with the wording agreed with the docs (bypass not available in this release)
 - [ ] #2 A web UI test per item, red on the old files and green on the change
-- [ ] #3 Screenshots of the affected screens for the OTGW32 board type (fake OT-Direct device is enough), and the same screens on a PIC board unchanged
+- [x] #3 Screenshots of the affected screens for the OTGW32 board type (fake OT-Direct device is enough), and the same screens on a PIC board unchanged
 - [ ] #4 NL, DE and EL packs follow the new or changed strings through the translation sync
 <!-- AC:END -->
 
@@ -37,4 +37,8 @@ From otgw-ux-designer's check of the web UI on an OTGW32 (OTGW-field-data/_comms
 2026-11-27 part 4 (local, lane ba-otd): bypass rows hidden (coordinator decision); ledblink label 'Blink status LED' and help (ux section 4: 'Blink the status LED. On a PIC board it blinks with OpenTherm traffic. On an OTGW32 the red LED blinks once a second to show the unit is running; OpenTherm traffic does not make it blink.'), label NL/DE/EL from ux; screenshots OTGW-field-data/webui-screens/3121-otd-hints-2026-11-27/. FOLLOW-UP for TASK-2927: its NL/DE/EL help translations of otdopenbypass, otdautobypass and ledblink describe the OLD English; refresh them from _comms/ux-otgw32-ui-strings.md (sections 1 and 4) when 2927 stacks on this lane. OPEN: S0 group with an unset pin and the real has_output_pin field (otgw-poc-dev, lane-poc-3120).
 
 2026-11-27 part 5 (local, lane ba-otd): S0 pin 'not set' (otgw-poc-dev, TASK-3120 contract, his lane-poc-3120 380665a64): the firmware sends s0counterpin as integer -1 (range -1..48) for not set; the UI shows an EMPTY field with the hint 'not set' (settings.pin_not_set, EN + nl/de/el), a typed number is sent as typed, a cleared field is saved as -1 (NOTSET_PIN_KEYS in v2.js; curVal/markDirty). tests/webui/s0-pin-not-set-3120.test.mjs 3 tests: 2 red before, green after. settings-help.test.mjs harness gets var NOTSET_PIN_KEYS (settingRow reads it): needed in any lane that stacks on this one. has_output_pin (device/info) is tested through the fixture (otd-board-hints-3121); the real field exists on his local lane only. Green: s0-pin 3, otd-board-hints 4, settings-help 29, i18n-lang 6, i18n-no-hardcoded 3, lang-menu 7, hscroll-and-rail 4, otd-hidden-in-pic-mode 2, sat-area-sensor-mapping 1, v2-settings-sat-followups 1. Not verified: against a real device answer; screenshot of the empty S0 field (not taken).
+
+2026-11-29 otgw-docs audit (fresh evidence, tree at origin/dev 0243dfbfc). Landed: 8da404abd (bypass rows hidden), 27af7ee99 (LED label and help), b3f9aa6ba (S0 pin not set, saved as -1), acc5eba05 (merge). Web UI tests run one file at a time: tests/webui/otd-board-hints-3121.test.mjs 4 pass 0 fail; tests/webui/s0-pin-not-set-3120.test.mjs 3 pass 0 fail; tests/webui/settings-help.test.mjs 29 pass 0 fail. AC3 ticked: screenshots before-otd, after-otd, before-pic and after-pic in OTGW-field-data/webui-screens/3121-otd-hints-2026-11-27/ opened in this session: the OT-Direct page shows the not-available line, no PIC temperature sensor and no bypass rows; the PIC board page is unchanged (OpenTherm category with PIC temperature sensor and boot commands). Fixtures only, no real unit.
+
+2026-11-29 STILL OPEN, task stays In Progress: AC1 items (b) and (c) have no change on origin/dev: the Boot commands help still speaks of boot commands without saying they are PIC commands (settingsHelp.h:46 area) and the command bar placeholder 'Command, e.g. PS=1, TT=20.5, GW=1' is still shown on OT-Direct (v2.html:525, v2.js:486); the earlier notes say both wait for an answer from otgw-dev on PS=1 and boot commands. AC2 therefore has no test for those two items. AC4 (NL, DE and EL packs for the new strings, the help texts of otdopenbypass, otdautobypass and ledblink) rides on TASK-2927, which Robert must confirm because of the 19 Nov note that the translated help is for 2.1.0. Owner of the open items: otgw-webui.
 <!-- SECTION:NOTES:END -->
