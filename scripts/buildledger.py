@@ -136,7 +136,7 @@ def hex_tokens(text):
     return [t.lower() for t in HEX.findall(text)]
 
 
-HARDWARE = re.compile(r"\bunit\b|\bip\b|(?<![0-9A-Za-z])\.\d{2,3}(?![0-9])|\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b", re.I)
+HARDWARE = re.compile(r"\bon (?:the )?(?:bench )?unit\b|\bunit [.#]?\d+\b|(?<![0-9A-Za-z])\.\d{2,3}(?![0-9])|\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b", re.I)  # an ip, .NN or "on unit"; not "unit test"
 
 
 def names(text, githash, ino_sha):

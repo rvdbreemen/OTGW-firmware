@@ -90,6 +90,22 @@ class BuildLedger(unittest.TestCase):
         self.assertEqual(self.run_main("check", led, "--for", "publish", "--githash", "1d0c5e459", "--sha", "d62621202604"), 0)
         self.assertEqual(self.run_main("check", led, "--for", "publish", "--githash", "9999999a", "--sha", "ffffffffffff"), 1)
 
+    def test_a_unit_test_line_is_not_the_hardware_leg(self):
+        # architect's NIT: the word unit alone ("unit test suite passed") must not count as a bench on a unit
+        led = "1.0.0-b5"
+        BL.open_ledger(led, self.dir)
+        BL.add(led, "dev", "build", BUILD_FACT, "", self.dir)
+        BL.add(led, "robert", "waiver", "no extra soak", "", self.dir)
+        BL.add(led, "dev", "bench", "unit test suite passed", "", self.dir)
+        self.assertEqual(len(BL.check_for_publish(led, self.dir)[0]), 1)
+        BL.add(led, "bench", "bench", "OTA on unit .63 ok", "", self.dir)
+        self.assertEqual(BL.check_for_publish(led, self.dir)[0], [])
+        BL.open_ledger("1.0.0-b6", self.dir)
+        BL.add("1.0.0-b6", "dev", "build", BUILD_FACT, "", self.dir)
+        BL.add("1.0.0-b6", "robert", "waiver", "no extra soak", "", self.dir)
+        BL.add("1.0.0-b6", "bench", "bench", "flashed on the bench unit, boots", "", self.dir)
+        self.assertEqual(BL.check_for_publish("1.0.0-b6", self.dir)[0], [])
+
     def test_issue_lines_never_block_but_are_listed(self):
         led = "1.0.0-b4"
         BL.open_ledger(led, self.dir)
