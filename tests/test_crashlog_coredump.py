@@ -98,6 +98,14 @@ struct File {
   void close() {}
 };
 struct { File open(const char *, const char *) { File f; f.ok = true; f.data = g_file; return f; } } LittleFS;
+// TASK-3168: helperStuff.ino now holds the crash-log RAM cache (a seqlock on GCC atomic builtins); the host compiler may be MSVC. The
+// harness is single threaded, so plain loads and adds are enough here.
+#define __atomic_load_n(p, o) (*(p))
+#define __atomic_fetch_add(p, v, o) ((*(p)) += (v))
+#define __ATOMIC_SEQ_CST 0
+#ifndef strcmp_P
+#define strcmp_P strcmp
+#endif
 """
 
 MAIN = r"""

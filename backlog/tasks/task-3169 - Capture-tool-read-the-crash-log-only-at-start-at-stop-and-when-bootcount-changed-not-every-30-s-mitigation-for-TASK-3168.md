@@ -3,9 +3,11 @@ id: TASK-3169
 title: >-
   Capture tool: read the crash log only at start, at stop and when bootcount
   changed, not every 30 s (mitigation for TASK-3168)
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-11-28T21:34:00Z'
+updated_date: '2026-11-29T00:05:00Z'
 labels:
   - tools
 milestone: 2.0.0
@@ -22,7 +24,13 @@ scripts/otgw_capture.py CrashlogCapture polls GET /api/v2/device/crashlog AND GE
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Test with a fake device: the new tool issues crashlog and reboot_log requests only at start, at stop and after a bootcount change; red on the old tool (30 s polls), green on the new
-- [ ] #2 Capture of a restarting unit still records the new crash record (bootcount change triggers the read)
+- [x] #1 Test with a fake device: the new tool issues crashlog and reboot_log requests only at start, at stop and after a bootcount change; red on the old tool (30 s polls), green on the new
+- [x] #2 Capture of a restarting unit still records the new crash record (bootcount change triggers the read)
 - [ ] #3 Tester text: this protects only runs started with the updated script
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-11-29 otgw-dev implementation (same lane, scripts only, no firmware change): scripts/otgw_capture.py CrashlogCapture now polls device/info (RAM) every --crashlog-poll-seconds and reads the crash-log route and /reboot_log.txt at the start, when bootcount changed and once at the stop; --crashlog-always restores the old read on every poll. find_bootcount() reads bootcount from the nested device/info answer; an unreadable info (restarting unit) reads nothing until the next answer shows a new bootcount. Evidence: tests/test_capture_crashlog_polling_3169.py runs the REAL CrashlogCapture against a counting fake device: quiet run of 20 polls = 2 crash-log reads (start, stop) instead of 20, a bootcount change adds exactly one more and the new crash record reaches crashlog.log, info flapping with a restart in between reads once after it, --crashlog-always = 20 as before; 5/5 green; red on the beta.474 tool (OTGW_CAPTURE_PY = git show 7d2063993:scripts/otgw_capture.py): 5/5 fail. OPEN: AC3 the tester text must say it protects only runs started with the updated script (ships with the next zip; beta.503 testers are not protected until they update); run the existing tests/test_capture_tool.py once the machine is quiet.
+<!-- SECTION:NOTES:END -->

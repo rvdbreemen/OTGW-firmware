@@ -475,6 +475,67 @@ bool readLatestCrashLog(char* summary, size_t summarySize, char* details, size_t
   return false;
 }
 
+// TASK-3168: the latest crash-log pair in RAM. GET /api/v2/device/crashlog runs on the async_tcp task; a flash read there
+// (readLatestCrashLog opens /reboot_log.txt) is a cross-core flash operation, and one of them stalled the loop task into a task
+// watchdog (gruijter, beta.474, 28 Nov 2026: async_tcp inside spi_flash_disable_interrupts_caches_and_other_cpu, TASK-1865/1899 family).
+// The loop task reads the file (crashLogCacheRefresh) at boot, after updateRebootLog(), and again when the file was changed through the
+// file manager (crashLogCacheFileChanged -> crashLogCacheLoop); the REST handler only copies the RAM pair (crashLogCacheGet).
+// Seqlock: the generation is odd while the loop task writes; a reader that sees it change retries and, when a refresh is still running
+// after three tries, reports "none" instead of waiting (the handler never blocks on a flash read). Static RAM: 160 + REBOOT_LOG_LINE_MAX B.
+static char              s_crashSummary[160];
+static char              s_crashDetails[REBOOT_LOG_LINE_MAX];
+static volatile uint32_t s_crashGen   = 0;       // odd: the loop task is writing the pair
+static volatile bool     s_crashHas   = false;
+static volatile bool     s_crashDirty = false;   // the file changed behind the cache: refresh on the loop task
+
+// Loop task only (it reads flash): replace the cached pair with the newest crash entry of /reboot_log.txt.
+void crashLogCacheRefresh()
+{
+  __atomic_fetch_add(&s_crashGen, 1, __ATOMIC_SEQ_CST);           // odd
+  const bool has = readLatestCrashLog(s_crashSummary, sizeof(s_crashSummary), s_crashDetails, sizeof(s_crashDetails));
+  s_crashHas = has;
+  __atomic_fetch_add(&s_crashGen, 1, __ATOMIC_SEQ_CST);           // even
+}
+
+// Any task, no flash access: copy the cached pair. false = no crash entry (or a refresh is running right now).
+bool crashLogCacheGet(char* summary, size_t summarySize, char* details, size_t detailsSize)
+{
+  if (summary == nullptr || summarySize == 0 || details == nullptr || detailsSize == 0) return false;
+  for (uint8_t attempt = 0; attempt < 3; attempt++) {
+    const uint32_t g1 = __atomic_load_n(&s_crashGen, __ATOMIC_SEQ_CST);
+    if (g1 & 1u) continue;
+    const bool has = s_crashHas;
+    if (has) {
+      strlcpy(summary, s_crashSummary, summarySize);
+      strlcpy(details, s_crashDetails, detailsSize);
+    } else {
+      summary[0] = '\0';
+      details[0] = '\0';
+    }
+    if (__atomic_load_n(&s_crashGen, __ATOMIC_SEQ_CST) == g1) return has;
+  }
+  summary[0] = '\0';
+  details[0] = '\0';
+  return false;
+}
+
+// Any task (the file manager runs on async_tcp): the reboot log was deleted or replaced; the loop task refreshes the cache.
+void crashLogCacheFileChanged(const char* path)
+{
+  if (path == nullptr) return;
+  while (*path == '/') path++;
+  if (strcmp_P(path, PSTR("reboot_log.txt")) != 0) return;   // the literal stays in flash
+  s_crashDirty = true;
+}
+
+// Loop task, once per pass: take a pending file change over.
+void crashLogCacheLoop()
+{
+  if (!s_crashDirty) return;
+  s_crashDirty = false;
+  crashLogCacheRefresh();
+}
+
 // Copy up to maxLines older reboot-log lines from infh to outfh, each ending in "\r\n".
 // A line ends at '\r' or '\n' ("\r\n" counts once), so a file written by older firmware,
 // which dropped the '\n' of every copied line and left them joined by '\r' (TASK-1479),

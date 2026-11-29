@@ -563,6 +563,7 @@ void setup() {
               lastResetRaw, g_extWdResetAtBoot ? "yes" : "no");
   state.uptime.iRebootCount = updateRebootCount();
   updateRebootLog(lastReset);
+  crashLogCacheRefresh();    // TASK-3168: the REST crash-log route serves this RAM copy (no flash read on async_tcp)
   setupFSexplorer();
   startWebserver();
   startWebSocket();          // start the WebSocket server for OT log streaming
@@ -1116,6 +1117,7 @@ void doBackgroundTasks()
   }
   if (!isFlashing()) loopLittleFSStatus();   // TASK-1865: LittleFS mount check / write probe off async_tcp
   connProbe(CPROBE_FS_END);   // TASK-1995: splits the background step at the LittleFS check
+  if (!isFlashing()) crashLogCacheLoop();    // TASK-3168: reboot_log.txt changed through the file manager
 
   if (isNetworkUp()) {
     if (state.flash.bESPactive) {

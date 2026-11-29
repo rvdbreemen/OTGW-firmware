@@ -7421,7 +7421,17 @@ static uint32_t  _sat_advSavedMs = 0;
 static bool      _sat_advDirty = false;
 static const char SAT_ADV_FILE[] PROGMEM = "/sat_advice7d.json";
 static const uint32_t SAT_ADV_SAVE_MS = 6UL * 3600UL * 1000UL;
-static char      _sat_advBuf[SAT_CA_FILE_BUF];   // ONE buffer for the save and the restore (loop task only, never both at once): 448 B of .bss
+static char      _sat_advBuf[SAT_CA_FILE_BUF];   // ONE buffer for the save and the restore: 448 B of .bss
+static bool      _sat_advBufBusy = false;
+// ADR-090 re-entrancy guard (RAII): both callers run on the loop task, so the buffer is never used twice at once; the guard makes a
+// future second caller (or a nested call) skip instead of overwrite.
+struct SatAdviceBufLock {
+  bool locked = false;
+  SatAdviceBufLock() { if (!_sat_advBufBusy) { _sat_advBufBusy = true; locked = true; } }
+  ~SatAdviceBufLock() { if (locked) _sat_advBufBusy = false; }
+  SatAdviceBufLock(const SatAdviceBufLock&) = delete;
+  SatAdviceBufLock& operator=(const SatAdviceBufLock&) = delete;
+};
 
 static bool satAdviceToday(int32_t& day)
 {
@@ -7442,6 +7452,8 @@ static void satAdviceEnsure()
 static void satAdviceSave()
 {
   if (settings.sat.bSimulation) return;
+  SatAdviceBufLock lock;
+  if (!lock.locked) return;   // the buffer is in use: the next call saves
   char* buf = _sat_advBuf;
   satAdviceFormat(_sat_adv, buf, SAT_CA_FILE_BUF);
   File f = LittleFS.open(FPSTR(SAT_ADV_FILE), "w");
@@ -7457,6 +7469,8 @@ static void satAdviceRestore()
 {
   satAdviceEnsure();
   if (!LittleFS.exists(FPSTR(SAT_ADV_FILE))) return;
+  SatAdviceBufLock lock;
+  if (!lock.locked) return;
   char* buf = _sat_advBuf;
   File f = LittleFS.open(FPSTR(SAT_ADV_FILE), "r");
   if (!f) return;
@@ -7480,6 +7494,8 @@ static void satAdviceNoteHour(const SatTuneHourOut& h)
   if (_sat_adv.curDay != before || (millis() - _sat_advSavedMs) >= SAT_ADV_SAVE_MS) satAdviceSave();
 }
 
+// Loop task only: the one caller is satCurveTuneGetProgress(), called from satControlLoop(); the ring is written by satAdviceNoteHour(), also on the loop
+// task (satTuneRollHour), so no guard is needed. tests/test_sat_curve_advice.py pins both facts.
 static void satAdviceFillProgress(SatTuneProgress& p)
 {
   satAdviceEnsure();

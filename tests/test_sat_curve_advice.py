@@ -161,6 +161,23 @@ class CurveAdvice(unittest.TestCase):
         self.assertEqual(self.run_cmds("P %s\n" % text.replace('"v":1', '"v":2'))[0].split()[1], "0")
         self.assertEqual(self.run_cmds("P %s\n" % text.replace('"h":1', '"h":9'))[0].split()[1], "0")
 
+    def test_the_advice_file_cap_follows_the_keep_list_and_the_buffer(self):
+        # TASK-3163 review (d): a filesystem update must keep /sat_advice7d.json; the KEEP_LIST cap is the buffer size
+        src = SAT_INO.read_text(encoding="utf-8")
+        upd = (SAT_INO.with_name("OTGW-ModUpdateServer-esp32.h")).read_text(encoding="utf-8")
+        buf = int(re.search(r"#define SAT_CA_FILE_BUF\s+(\d+)", src).group(1))
+        keep = re.search(r'\{"/sat_advice7d.json",\s*(\d+)\}', upd)
+        self.assertIsNotNone(keep, "/sat_advice7d.json is not in the KEEP_LIST")
+        self.assertEqual(int(keep.group(1)), buf)
+
+    def test_the_progress_read_has_one_caller_on_the_loop_task_and_the_buffer_has_a_guard(self):
+        # TASK-3163 review (c) and (b): the ring is read where it is written (loop task); the shared file buffer sits behind an RAII lock
+        src = SAT_INO.read_text(encoding="utf-8")
+        self.assertEqual(len(re.findall(r"satAdviceFillProgress\(p\);", src)), 1)
+        self.assertEqual(len(re.findall(r"satCurveTuneGetProgress\(state\.sat\.tuneProgress\);", src)), 1)
+        self.assertIn("struct SatAdviceBufLock", src)
+        self.assertEqual(len(re.findall(r"SatAdviceBufLock lock;\s*\n\s*if \(!lock\.locked\) return;", src)), 2)
+
     def test_the_day_number_is_days_since_1970(self):
         r = self.run_cmds("D 1970 1 1\nD 2000 3 1\nD 2026 11 28\n")
         self.assertEqual(r, ["DAY 0", "DAY 11017", "DAY 20785"])

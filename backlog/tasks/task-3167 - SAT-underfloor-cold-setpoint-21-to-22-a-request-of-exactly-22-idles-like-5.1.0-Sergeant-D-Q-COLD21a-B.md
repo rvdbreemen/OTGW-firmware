@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-11-28T21:25:00Z'
-updated_date: '2026-11-28T21:35:00Z'
+updated_date: '2026-11-29T02:05:00Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -43,4 +43,6 @@ PLAN (no code before docs records the new entry and the coordinator says go; bet
 2026-11-28 22:3x coordinator approved the plan. Hysteresis (entry 199, 0.5 C, resume above 22.5 vs 5.1.0 above 22): OUR interpretation, queued, not asked (docs adds it to open-questions.md as queued). Entries for the citation (per coordinator, NOT yet verified in my tree, whose register pointer is e698ecd): 560 = Sergeant D's B answer (underfloor 22), 557 'value 22 is correct', 559 definition of the minimum value, 561 min-start setting A; I cite them only after docs/BlueFlame confirm the pointer (3d49679 or later) is bumped. Timing: no push (push freeze until beta.503 is tagged; the docs commit 489789166 waits), no code until the coordinator says go (after the beta.503 publish). Ordering: the min-start setting (entry 561, Q-MINSP1b pending) touches the same lines (cold point, CS floor): the cold point change goes first, the setting after, so the two do not conflict.
 
 2026-11-28 22:3x coordinator (Sergeant D, #dev-sat-mqtt 1576350572678746364, on Q-MINSP1b): the min-start setting (entry 561) is deferred to 2.1.0 and NOT built now; the earlier note 'cold point first, the min-start setting after' is withdrawn. TASK-3167 (underfloor 22, entry 560) stays as planned for 2.0.0. Still no code until the coordinator says go after the beta.503 publish.
+
+2026-11-29 03:0x STATE (dream pause): code commit lives in cand-3167-3163 (HEAD 750d87b1b), docs commits ad93abc30/2740bef24 already on origin/dev (ADR-311). Review fixes in the working tree are for 3163 and the KEEP_LIST, 3167 untouched since: evaluate 98/0, wide run 358/360 (the 1 red was a stub gap of 3168 fixed by otgw-dev). Bench: _comms/bench_protocol_750d87b_sat.md section 1 (request 22.0 idle, above 22.0 heats, after a cut resume above 22.5). Not pushed, not flashed.
 <!-- SECTION:NOTES:END -->
