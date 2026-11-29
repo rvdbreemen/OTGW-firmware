@@ -44,6 +44,11 @@ status_history:
     changed_by: "Agent: Claude (otgw-architect)"
     reason: "Initial proposal. Coordinator order 2026-11-28 22:59 laptop time, after the flip ADR consistency check (OTGW-field-data/_comms/flip_adr_consistency_2026-11-28.md): record what the code does for flash_esp.py, and record ADR-302 decision 9 over ADR-299's translation Must."
     changed_via: adr-kit
+  - date: 2026-11-29
+    status: Proposed
+    changed_by: "Agent: Claude (otgw-architect)"
+    reason: "Correction by otgw-architect on re-reading flash_esp.py:584-603: the tool also refuses a firmware or file-system image without the table, so the 'firmware alone at 0x100000' risk does not exist; the test file is named. Still Proposed."
+    changed_via: adr-kit
 ```
 
 ## Context
@@ -54,7 +59,7 @@ Two Accepted ADRs say something the release candidate does not do. Both were rea
 
 1. **ADR-298, Must 2.** It says that `flash_otgw.bat`, `flash_otgw.sh` and `flash_esp.py` detect the layout of a connected unit by the app0 size, and refuse `--update` when it differs.
    - *read:* the two `flash_otgw` scripts do this; they contain the `0x240000` / `safeboot2` checks.
-   - *read:* `flash_esp.py` does not read the unit's table. It refuses to write a partition table without both the firmware and the file-system image (`flash_esp.py:585-597`), and its docstring sends an update that keeps the table to `flash_otgw --update`.
+   - *read:* `flash_esp.py` does not read the unit's table. It refuses to write a partition table without both the firmware and the file-system image, and it refuses a firmware or file-system image without the partition table (`components_without_table_problem`, `flash_esp.py:584-603` at origin/dev `fc46064ca`, the same on the flip lane). Its docstring sends an update that keeps the table to `flash_otgw --update`.
    - The coordinator judged the code's behaviour the safe one (2026-11-28 22:59): no detection is added.
 2. **ADR-299, Must.** "Show the dialog ... with the text Robert approved (decision 4) and its NL, DE and EL translations."
    - ADR-302 decision 9 (Accepted) already says: until Robert approves translations, the NL, DE and EL packs show the English consent text.
@@ -64,15 +69,15 @@ Two Accepted ADRs say something the release candidate does not do. Both were rea
 
 ## Decision
 
-1. **flash_esp.py.** It does not detect the unit's layout. It keeps one rule: a partition table is written only together with both the firmware and the file-system image, or as a merged-full image (`flash_esp.py:585-597`). An update that keeps the unit's table goes through `flash_otgw --update`, which does detect the layout (ADR-298 Must 2, unchanged for the two scripts).
-   - Why it is safe: a new table never lands without the images it places, and an old table never gets a file system written at the new offset. The only thing that can still go wrong is a firmware image written alone at `0x100000`. Its size is bounded by the unit's own app0, and the boot warning of ADR-298 (`partition_layout` against `partition_layout_expected`) reports the mismatch once it runs.
+1. **flash_esp.py.** It does not detect the unit's layout. It keeps one rule in two directions: a partition table is written only together with both the firmware and the file-system image, a firmware or file-system image only together with the table, or everything as a merged-full image (`flash_esp.py:584-603`). An update that keeps the unit's table goes through `flash_otgw --update`, which does detect the layout (ADR-298 Must 2, unchanged for the two scripts).
+   - Why it is safe: a new table never lands without the images it places, and no image lands on a unit whose table this tool has not written in the same run. The tool never needs to know the unit's layout.
 2. **Consent text.** For the first telemetry beta, every language pack shows the approved English consent text. NL, DE and EL translations come in a later beta, each after Robert approves it (ADR-302 decision 9). The NL, DE and EL part of ADR-299's Must is met when those translations ship, not before.
 
 ## Decision Contract
 
 ### Must
 
-- `flash_esp.py` refuses a partition table without both the firmware and the file-system image.
+- `flash_esp.py` refuses a partition table without both the firmware and the file-system image, and an image without the table.
 - The flip release shows the English consent text in every pack.
 
 ### Must Not
@@ -86,7 +91,7 @@ Two Accepted ADRs say something the release candidate does not do. Both were rea
 
 ### Verification
 
-- The existing host test of `flash_esp.py`'s full-set rule, red on a mutant that allows a table alone. It is otgw-dev's test on the lane, not run by otgw-architect; to be named in the release notes.
+- `tests/test_flash_esp_table_guard.py` (TASK-2980) on origin/dev covers the rule. Not run by otgw-architect; whether it goes red on a mutant that allows a table alone is to be shown by otgw-dev.
 - `tests/webui/remote-telemetry-ui.test.mjs` or a bench screenshot shows the English dialog with the NL UI language. Not run by otgw-architect.
 
 ## Alternatives Considered
@@ -104,7 +109,7 @@ Two Accepted ADRs say something the release candidate does not do. Both were rea
 **Negative:**
 
 - NL and DE testers see an English consent text in the first telemetry beta. Mitigation: the text is short and was approved in English; the translations follow.
-- A `flash_esp.py` user who writes a firmware image alone gets no layout warning from that tool. Mitigation: the release notes point 4MB users to `flash_otgw --migrate` / `--update`; the device warns at boot and in `/update` (ADR-298 Must).
+- A `flash_esp.py` user cannot update only the firmware over USB and keep the unit's table; the tool refuses. Mitigation: the refusal text names `flash_otgw --update`, which reads the table first, and OTA covers the normal update.
 
 ## Open Questions
 
@@ -119,5 +124,5 @@ Two Accepted ADRs say something the release candidate does not do. Both were rea
 ## References
 
 - `OTGW-field-data/_comms/flip_adr_consistency_2026-11-28.md` (the check).
-- `flash_esp.py:585-597` on `lane/telemetry-flip-real` `530d17be5`.
+- `flash_esp.py:584-603` (`components_without_table_problem`) on origin/dev `fc46064ca` and `lane/telemetry-flip-real`; `tests/test_flash_esp_table_guard.py`.
 - Robert DMs 1576329551020298331, 1576329557559091311, 1576329710512775331 and 1576332776590807173 (2026-11-28).
