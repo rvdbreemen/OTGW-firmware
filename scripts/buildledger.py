@@ -1,0 +1,278 @@
+#!/usr/bin/env python3
+"""Per-build ledger: the single truth for one build (TASK-3176).
+
+A ledger is one Markdown file per build, OTGW-field-data/_builds/<build>.md (for example 2.0.0-beta.504.md): a STATUS block the
+coordinator rewrites and an append-only Log below the line '## Log', one table row per fact:
+  | time | who | type | fact | evidence |
+Types: build | bench | soak | test | review | decision | waiver | publish | note | issue.
+
+  python scripts/buildledger.py add <build> <who> <type> "<fact>" ["<evidence>"]
+  python scripts/buildledger.py open <build>
+  python scripts/buildledger.py check <build> --for publish
+  python scripts/buildledger.py archive --days 7 [--dry-run]
+
+Ledger directory: env OTGW_BUILD_LEDGER_DIR, else <repo>/../OTGW-field-data/_builds (the repo is the one that holds this file; worktrees sit
+next to OTGW-field-data too). Standard library only. The time comes from the machine clock (--now YYYY-MM-DD HH:MM overrides it for tests).
+"""
+import argparse
+import datetime
+import os
+import re
+import shutil
+import sys
+from pathlib import Path
+
+TYPES = ("build", "bench", "soak", "test", "review", "decision", "waiver", "publish", "note", "issue")
+LOG_HEADER = "## Log (append-only)"
+TEMPLATE = """# Build {build}: the one truth for this build (ledger)
+
+Every fact about this build goes in the Log below with a time from the machine clock (scripts/buildledger.py add). A fact that is not in
+the Log does not count. The STATUS block is rewritten by the coordinator; the Log is append-only.
+
+## STATUS (coordinator rewrites this block)
+
+- Stage: not published.
+- Source:
+- Binary:
+- NOT verified:
+
+One example per type (this comment block is never read; the rows go below the Log header):
+<!--
+| time | who | type | fact | evidence |
+| 2026-11-29 09:44 | poc-dev | build | BUILD 2.0.0-beta.504+1d0c5e4: .ino.bin 2169520 B sha256 d62621202604, size 94.58 % | build/ |
+| 2026-11-29 07:18 | bench-tester | bench | OTA on .63 ok, settings diff empty | EVIDENCE.md |
+| 2026-11-29 08:18 | bench-tester | soak | .63 soak 60 min, 58/58 samples, no restart | EVIDENCE.md |
+| 2026-11-29 09:20 | dev | test | run_tests 127 pass 0 fail | output file |
+| 2026-11-29 06:00 | architect | review | second read, read only, 3 Musts met | note file |
+| 2026-11-29 08:42 | coordinator | decision | candidate bench accepted as PASS | |
+| 2026-11-29 09:46 | robert | waiver | no extra soak of the release build | CLI |
+| 2026-11-29 09:55 | docs | publish | PUBLISHED v2.0.0-beta.504 | release URL |
+| 2026-11-29 09:49 | dev | note | any other fact | |
+| 2026-11-29 09:30 | dev | issue | something found that is open | |
+-->
+
+{log_header}
+
+| time | who | type | fact | evidence |
+|---|---|---|---|---|
+"""
+
+
+def repo_root():
+    return Path(__file__).resolve().parent.parent
+
+
+def ledger_dir():
+    env = os.environ.get("OTGW_BUILD_LEDGER_DIR")
+    if env:
+        return Path(env)
+    return repo_root().parent / "OTGW-field-data" / "_builds"
+
+
+def ledger_path(build, directory=None):
+    return Path(directory or ledger_dir()) / f"{build}.md"
+
+
+def clean(text):
+    return str(text).replace("\r", " ").replace("\n", " ").replace("|", "/").strip()
+
+
+def now_text(now=None):
+    if now:
+        return now
+    return datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
+
+
+def open_ledger(build, directory=None):
+    path = ledger_path(build, directory)
+    if path.exists():
+        return path, False
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(TEMPLATE.format(build=build, log_header=LOG_HEADER), encoding="utf-8", newline="\n")
+    return path, True
+
+
+def add(build, who, typ, fact, evidence="", directory=None, now=None):
+    """Append one row. Returns the ledger path, or None when the build has no ledger (never creates one)."""
+    if typ not in TYPES:
+        raise ValueError(f"type must be one of {', '.join(TYPES)}")
+    path = ledger_path(build, directory)
+    if not path.exists():
+        return None
+    row = f"| {now_text(now)} | {clean(who)} | {typ} | {clean(fact)} | {clean(evidence)} |\n"
+    with open(path, "a", encoding="utf-8", newline="\n") as handle:
+        handle.write(row)
+    return path
+
+
+def read_rows(path):
+    """The Log rows as dicts: time, who, type, fact, evidence."""
+    rows, in_log = [], False
+    for line in Path(path).read_text(encoding="utf-8", errors="replace").splitlines():
+        if line.startswith("## Log"):
+            in_log = True
+            continue
+        if not in_log or not line.startswith("|"):
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split(" | ")]
+        if len(cells) < 4 or cells[0] in ("time", "---") or set(cells[0]) <= set("-|: "):
+            continue
+        cells += [""] * (5 - len(cells))
+        rows.append(dict(zip(("time", "who", "type", "fact", "evidence"), cells[:5])))
+    return rows
+
+
+def status_block(path):
+    text = Path(path).read_text(encoding="utf-8", errors="replace")
+    start = text.find("## STATUS")
+    end = text.find("## Log")
+    return text[start:end].strip() if start >= 0 and end > start else ""
+
+
+HEX = re.compile(r"(?<![0-9a-zA-Z])(?=[0-9]*[a-f])[0-9a-f]{7,64}(?![0-9a-zA-Z])", re.I)
+
+
+def hex_tokens(text):
+    return [t.lower() for t in HEX.findall(text)]
+
+
+HARDWARE = re.compile(r"\bon (?:the )?(?:bench )?unit\b|\bunit [.#]?\d+\b|(?<![0-9A-Za-z])\.\d{2,3}(?![0-9])|\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b", re.I)  # an ip, .NN or "on unit"; not "unit test"
+
+
+def names(text, githash, ino_sha):
+    low = text.lower()
+    return bool((githash and githash.lower()[:7] in low) or (ino_sha and ino_sha.lower()[:12] in low))
+
+
+def check_for_publish(build, directory=None, githash=None, ino_sha=None):
+    """What is missing for a publish (empty = ready), and the STATUS block. Line-type checks, lenient on wording and order:
+      - 'build' lines: a githash AND a sha256 prefix as TWO DIFFERENT hex tokens (7-40 hex with a letter; '<version>+<hash>' counts) and the
+        word .ino.bin (a sha token alone never satisfies the githash);
+      - the hardware leg: a 'bench' line (or a 'soak' line) on a unit (the word unit, or an ip like .63 / 192.168.x.y); a host 'test' or a
+        read-only 'review' never counts; and a 'soak' line or a 'waiver' line for the soak;
+      - with githash/ino_sha (beta_publish passes the githash of the RELEASE commit and the sha256 of the .ino.bin it uploads): the build lines
+        carry both, the bench line and the soak line (or a waiver) name that githash or the sha prefix, so a bench of another binary does not count.
+    'issue' lines never block; they are listed so the human reads them."""
+    path = ledger_path(build, directory)
+    if not path.exists():
+        return [f"no ledger for {build} ({path})"], ""
+    rows = read_rows(path)
+    missing = []
+    bound = bool(githash and ino_sha)
+    build_rows = [r for r in rows if r["type"] == "build"]
+    joined = " ".join(r["fact"] for r in build_rows)
+    toks = set(hex_tokens(joined))
+    githash_tok = [t for t in toks if 7 <= len(t) <= 40]
+    has_ino = re.search(r"ino\.bin", joined, re.I) is not None
+    sha_word = re.search(r"sha256", joined, re.I) is not None
+    two_tokens = len(toks) >= 2 or (len(toks) == 1 and sha_word and re.search(r"\+[0-9a-f]{7,40}", joined, re.I))
+    if not (githash_tok and two_tokens and has_ino):
+        need = []
+        if not githash_tok:
+            need.append("a githash (7-40 hex, or version+hash)")
+        if not two_tokens:
+            need.append("a sha256 prefix as a SECOND, different hex token (12 hex)")
+        if not has_ino:
+            need.append("the word .ino.bin")
+        missing.append("the 'build' lines need " + ", ".join(need) + "; example: build | BUILD 2.0.0-beta.504+1d0c5e4: .ino.bin 2169520 B sha256 d62621202604")
+    if bound:
+        g, sh = githash.lower()[:7], ino_sha.lower()[:12]
+        if not any(g in r["fact"].lower() and sh in r["fact"].lower() for r in build_rows):
+            missing.append(f"a 'build' line that names the release githash {g} AND the .ino.bin sha256 prefix {sh} (the binary that is published)")
+    hw = [r for r in rows if r["type"] in ("bench", "soak") and HARDWARE.search(r["fact"])]
+    benches = [r for r in rows if r["type"] == "bench" and HARDWARE.search(r["fact"])]
+    if not benches:
+        missing.append("a 'bench' line on a unit (the hardware leg; the fact names the unit or its ip like .63; a host 'test' or a read-only 'review' does not count); example: bench | OTA on .63 ok")
+    soaks = [r for r in rows if r["type"] == "soak" and HARDWARE.search(r["fact"])]
+    waivers = [r for r in rows if r["type"] == "waiver"]
+    if not soaks and not waivers:
+        missing.append("a 'soak' line on a unit or a 'waiver' line (a soak that was waived, Robert's words verbatim); example: soak | .63 soak 60 min clean   or   waiver | Robert: no extra soak of 1d0c5e4")
+    if bound:
+        if not any(names(r["fact"], githash, ino_sha) for r in benches):
+            missing.append(f"a 'bench' line on a unit that names the release githash {githash.lower()[:7]} or the sha prefix {ino_sha.lower()[:12]} (the evidence must be of the published binary)")
+        if not any(names(r["fact"], githash, ino_sha) for r in soaks + waivers):
+            missing.append(f"a 'soak' line on a unit, or a 'waiver' line, that names the release githash {githash.lower()[:7]} (soaked or benched a different binary does not count)")
+    issues = [r for r in rows if r["type"] == "issue"]
+    status = status_block(path)
+    if issues:
+        listing = "\n".join("  - %s %s: %s" % (r["time"], r["who"], r["fact"][:140]) for r in issues)
+        status += "\n\nNOTE: %d 'issue' line(s) in the Log (they never block, read them):\n%s" % (len(issues), listing)
+    return missing, status
+
+
+def parse_time(text):
+    return datetime.datetime.strptime(text.strip()[:16], "%Y-%m-%d %H:%M")
+
+
+def archive(days, dry_run=False, directory=None, now=None):
+    """Move ledgers whose LAST 'publish' line that says PUBLISHED is older than `days` into archive/<year>/. Returns (moved, kept)."""
+    base = Path(directory or ledger_dir())
+    current = parse_time(now) if now else datetime.datetime.now()
+    moved, kept = [], []
+    for path in sorted(base.glob("*.md")):
+        published = [r for r in read_rows(path) if r["type"] == "publish" and "PUBLISHED" in r["fact"]]
+        if not published:
+            kept.append((path.name, "no PUBLISHED line"))
+            continue
+        when = parse_time(published[-1]["time"])
+        age = (current - when).total_seconds() / 86400.0
+        if age <= days:
+            kept.append((path.name, f"published {age:.1f} days ago"))
+            continue
+        target = base / "archive" / str(when.year) / path.name
+        moved.append((path.name, str(target), f"published {age:.1f} days ago"))
+        if not dry_run:
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.move(str(path), str(target))
+    return moved, kept
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--dir", default=None, help="ledger directory (default: env OTGW_BUILD_LEDGER_DIR or ../OTGW-field-data/_builds)")
+    ap.add_argument("--now", default=None, help="override the clock, 'YYYY-MM-DD HH:MM' (tests)")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    a = sub.add_parser("add")
+    a.add_argument("build"); a.add_argument("who"); a.add_argument("type", choices=TYPES); a.add_argument("fact"); a.add_argument("evidence", nargs="?", default="")
+    o = sub.add_parser("open")
+    o.add_argument("build")
+    c = sub.add_parser("check")
+    c.add_argument("build"); c.add_argument("--for", dest="purpose", default="publish", choices=("publish",))
+    c.add_argument("--githash", default=None, help="githash of the binary that is published: bench/soak evidence must name it")
+    c.add_argument("--sha", default=None, help="sha256 prefix (12 hex) of the published .ino.bin")
+    r = sub.add_parser("archive")
+    r.add_argument("--days", type=float, default=7); r.add_argument("--dry-run", action="store_true")
+    args = ap.parse_args(argv)
+    if args.cmd == "open":
+        path, created = open_ledger(args.build, args.dir)
+        print(("created " if created else "exists ") + str(path))
+        return 0
+    if args.cmd == "add":
+        path = add(args.build, args.who, args.type, args.fact, args.evidence, args.dir, args.now)
+        if path is None:
+            print(f"no ledger for {args.build} (run: buildledger.py open {args.build})")
+            return 3
+        print("ok", now_text(args.now))
+        return 0
+    if args.cmd == "check":
+        missing, status = check_for_publish(args.build, args.dir, args.githash, args.sha)
+        if status:
+            print(status)
+            print()
+        if missing:
+            print(f"NOT READY to publish {args.build}, missing:")
+            for item in missing:
+                print("  - " + item)
+            return 1
+        print(f"ledger {args.build}: the required lines are there")
+        return 0
+    moved, kept = archive(args.days, args.dry_run, args.dir, args.now)
+    for name, target, why in moved:
+        print(("would move " if args.dry_run else "moved ") + f"{name} -> {target} ({why})")
+    for name, why in kept:
+        print(f"kept {name} ({why})")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

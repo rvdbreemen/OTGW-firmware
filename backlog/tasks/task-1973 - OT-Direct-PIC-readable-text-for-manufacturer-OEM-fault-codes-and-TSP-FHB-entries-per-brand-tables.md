@@ -6,6 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-15T13:12:00Z'
+updated_date: '2026-11-29T08:33:00Z'
 labels:
   - github
 milestone: 2.1.0
@@ -25,3 +26,15 @@ Remainder of TASK-1642 / GitHub #10 (STemplar). The generic part is on the 2.x l
 - [ ] #1 Design agreed in #dev-sat-mqtt: brands, source per table, where the text appears, flash budget
 - [ ] #2 First brand table implemented with its source cited and a host test on the real lookup
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Step 1 (2.1.0): publish the raw OEM fault and TSP values (MsgIDs 5, 11, 13, 72, 73, 89, 91, 115) on MQTT, REST and the web UI, without any text per brand. Step 2: a user-fillable lookup file per brand that turns a raw code into text; it needs a Remeha capture first (BlueFlame asks the reporter). Design points stay as in AC1 (brands, source per table, where the text appears, flash budget).
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-11-29 decision (Robert, interactive question in the CLI session at 09:27, relayed by the coordinator at 09:30): GitHub issue #10 is planned for 2.1.0, raw OEM and TSP values first, then a user-fillable lookup file per brand. Source: https://github.com/rvdbreemen/OTGW-firmware/issues/10. Milestone is 2.1.0 (already set); the label needs-maintainer-ok is not on this task (labels: github). Plan: step 1 raw OEM fault and TSP values (IDs 5, 11, 13, 72, 73, 89, 91, 115) on MQTT, REST and UI; step 2 lookup file per brand, which needs a Remeha capture first. Not started.
+<!-- SECTION:NOTES:END -->

@@ -46,6 +46,7 @@ nothing builds or publishes for you. `dev` is the GitHub default branch: without
 
 ### Phase 0: Preconditions and coordination
 
+0. **Open the build ledger** (Robert, 2026-11-29; the rule is in `docs/guides/agent-build-and-bench.md`, "The build ledger"): `python scripts/buildledger.py open <semver>-beta.N`, and link `OTGW-field-data/_builds/<semver>-beta.N.md` in the tracking task. Every phase below appends its facts as ledger lines (`python scripts/buildledger.py add <build> <who> <type> "<fact>" ["<evidence>"]`; types build, bench, soak, test, decision, waiver, publish, note, issue). **A fact that is not in the ledger is not evidence.** A different binary than the soaked one (a new build, a new githash) is a new `build` line with its own `soak` line, or an explicit `waiver` line that quotes Robert's words verbatim.
 1. **CHECKPOINT 1: one public beta per 3 hours, published 07:00 to 22:00** (Robert 2026-11-27: "Je mag publieke beta's
    uitbrengen elke 3 uur gedurende de dag. Dat is tussen 7 en 22 uur."; replaces the hourly slots of 2026-11-25 22:50, the four-slot rule
    of 22:20 and the 12-hour 08:00/20:00 rule of 2026-11-02): a public beta may be published at any time from 07:00 to 22:00, at most one
@@ -196,6 +197,8 @@ from the file at create time.
 
 ### Phase 3: Build and bench check
 
+Build evidence is ledger lines, not chat: the developer adds the `build` line (hashes, sizes), the bench-tester the `bench` and `soak` lines with the evidence file, and the host and evaluator runs a `test` line. An AC or the publish gate that cites a result cites its line.
+
 1. One build at a time (machine lock). esp32-combo only:
    ```bash
    OTGW_BUILD_JOBS=4 ./.build-python/python.exe build.py > "$TMP/build-beta.log" 2>&1
@@ -233,6 +236,7 @@ from the file at create time.
 
 ### Phase 4: Push, tag, draft release
 
+0. Read the ledger and run `python scripts/buildledger.py check <build> --for publish` before the tag; fix what it names (a missing soak, bench or waiver line) first.
 1. `git fetch origin`; `origin/dev` must still be the parent of your commit.
    Then `git push origin HEAD:dev`.
 2. Annotated tag on the bump commit:
@@ -270,6 +274,7 @@ from the file at create time.
 
 ### Phase 5: Publish and verify
 
+0. Read the whole ledger again and run `python scripts/buildledger.py check <build> --for publish`. The coordinator rewrites the STATUS block before each publish. Publish only when the check passes; the publish itself is a `PUBLISHED` line in the ledger (release URL, SHA match). A missing line is a missing proof: ask, do not publish.
 1. A draft's URL is `releases/tag/untagged-<id>`. Publish with:
    `gh release edit untagged-<id> --draft=false --prerelease --latest=false --tag v<semver>-beta.N`
    **Every edit of a draft (body, assets) gives it a NEW `untagged-<id>` URL**, and the API then
@@ -295,6 +300,8 @@ from the file at create time.
    when nothing newer had its hour there).
 
 ### Phase 6: Publish the zip and announce
+
+Every post (the #alpha-testing zip post, the #beta-testing announcement) gets its own `publish` line with the message id.
 
 1. **#alpha-testing: zip post or note** (every tag is published once, TASK-1809).
    First look the key up in the machine-wide post ledger:
@@ -366,6 +373,7 @@ from the file at create time.
    numbers, release URL, SHA match, post IDs). Waived ACs stay unchecked, the waiver
    is named, and the open work moves to a follow-up task. Then Done.
 2. Commit + push the backlog files (docs-only).
+3. The ledger stays 7 days after its `PUBLISHED` line; the nightly cleanup archives it (`python scripts/buildledger.py archive --days 7`).
 
 ## Post-publication corrections
 
@@ -388,6 +396,7 @@ Assets are immutable after publish; the body is not.
 
 ## Important rules
 
+- A fact that is not in the build ledger is not evidence (Robert, 2026-11-29).
 - Never push to `main` or `release/2.x` from this flow. Never force-push.
 - Build and evaluator gates are mandatory; a red gate means no tag.
 - Do not flash the PIC. Clear any test HTTP password before ending.

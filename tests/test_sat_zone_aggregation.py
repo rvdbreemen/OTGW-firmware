@@ -13,7 +13,7 @@ thermo-nova at 7beaaf5 (custom_components/sat):
                       COLD_SETPOINT + 10 - 4 * degrees over (:322, :32, :34); the minimum wins, floored at
                       COLD_SETPOINT (:331), round 1.
 ADR-199 (Robert, 2026-10-24): every COLD_SETPOINT 22 in area.py is the per-system cold setpoint
-(28.2 radiators, 21.0 underfloor), satGetColdSetpoint().
+(28.2 radiators, 22.0 underfloor since entry 560, TASK-3167), satGetColdSetpoint().
 
 The code under test is NOT re-implemented. From src/OTGW-firmware/SATcontrol.ino the test cuts the
 real control-loop segment from "// --- Calculate heating curve ---" up to the deadband restore (the
@@ -44,7 +44,7 @@ SAT_INO = Path(os.environ.get("OTGW_SAT_INO", REPO / "src" / "OTGW-firmware" / "
 PID_INO = REPO / "src" / "OTGW-firmware" / "SATpid.ino"
 
 RAD, FLOOR = 1, 2           # SAT_HSYS_RADIATORS, SAT_HSYS_UNDERFLOOR (SATtypes.h:42-43)
-COLD = {RAD: 28.2, FLOOR: 21.0}
+COLD = {RAD: 28.2, FLOOR: 22.0}
 
 STUBS = r"""
 #include <cstdint>
@@ -272,9 +272,9 @@ class ZoneAggregation(unittest.TestCase):
         self.assertAlmostEqual(self.tick(35.0, [(45, 20.0, 20.31, 1)], count=1), 37.0, places=2)
 
     def test_underfloor_uses_its_cold_setpoint(self):
-        # ADR-199: underfloor cold 21.0; 21 + 10 - 4 * 1.0 = 27.0, and an output of 25 (> 21) counts
+        # ADR-199, entry 560: underfloor cold 22.0; 22 + 10 - 4 * 1.0 = 28.0, and an output of 25 (> 22) counts
         self.assertAlmostEqual(self.tick(20.0, [(25, 20.0, 20.0, 1)], hsys=FLOOR, count=1), 25.0, places=2)
-        self.assertAlmostEqual(self.tick(30.0, [(35, 20.0, 21.0, 1)], hsys=FLOOR, count=1), 27.0, places=2)
+        self.assertAlmostEqual(self.tick(30.0, [(35, 20.0, 21.0, 1)], hsys=FLOOR, count=1), 28.0, places=2)
 
     def test_zone_at_or_below_cold_does_not_count(self):
         # area.py:175: output > COLD_SETPOINT; an overshooting zone at 28.0 (radiators) neither raises nor caps

@@ -38,3 +38,5 @@ release is immutable.
 Why a redirect instead of a copy: two copies drift. On 2026-11-04 Robert asked
 that the 1.x release skills come from the otgw-1.x.x worktree, not from dev
 (same change as `/release`).
+
+**Build ledger (Robert, 2026-11-29).** The same single truth applies to a 1.x build: `OTGW-field-data/_builds/<build>.md`, opened with `python scripts/buildledger.py open <build>`, one line per build, soak, bench result, test, waiver and publish (`python scripts/buildledger.py add <build> <who> <type> "<fact>" ["<evidence>"]`), and `python scripts/buildledger.py check <build> --for publish` before the tag and the publish. A fact that is not in the ledger is not evidence. The process file in the 1.x worktree has its own wording; where it lacks a ledger step, open and append anyway. See "The build ledger" in `docs/guides/agent-build-and-bench.md`.

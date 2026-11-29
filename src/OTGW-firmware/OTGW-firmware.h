@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.h
-**  Version  : v2.0.0-beta.503
+**  Version  : v2.0.0-beta.504
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -249,7 +249,12 @@ bool fsHealthService();      // TASK-1995: one pending write probe or mount chec
 // (OTGW-ModUpdateServer-esp32.h KEEP_LIST) checks its cap against this at compile time.
 #define REBOOT_LOG_LINES 20
 #define REBOOT_LOG_FILE_MAX (REBOOT_LOG_LINES * (REBOOT_LOG_LINE_MAX - 1))
-bool readLatestCrashLog(char* summary, size_t summarySize, char* details, size_t detailsSize);
+bool readLatestCrashLog(char* summary, size_t summarySize, char* details, size_t detailsSize);   // flash read: loop task only
+// TASK-3168: the crash-log pair cached in RAM, for the REST handler on the async_tcp task.
+void crashLogCacheRefresh();                                   // loop task: read /reboot_log.txt into the cache
+bool crashLogCacheGet(char* summary, size_t summarySize, char* details, size_t detailsSize);   // any task, no flash
+void crashLogCacheFileChanged(const char* path);               // FSexplorer deleted or uploaded path
+void crashLogCacheLoop();                                      // loop task: refresh after a file change
 
 //prototype
 // ADR-104 (2.0.0 sibling of dev's ADR-076): return true iff the publish was

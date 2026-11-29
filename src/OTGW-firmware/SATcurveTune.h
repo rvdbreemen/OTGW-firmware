@@ -82,6 +82,7 @@ struct SatTuneTickIn {
   float minMod;        // MsgID 15 low byte, %; 0 = never seen
   float signal;        // curve integral sample, C (ignored for dhw / not-active ticks)
   float error;         // PID error target - room, C (state.sat.fError, held by the 60 s PID step); NaN = no room temperature
+  float shape;         // TASK-3163 (ADR-310): the unscaled curve value of this tick (satCurveShape); 0 = unknown. Read only by the 7-day advice
 };
 
 // The two phases of ADR-228. Index into the per-phase arrays.
@@ -105,6 +106,8 @@ struct SatTune {
   float    cSigSum;
   uint32_t cPhTicks[SATP_COUNT];
   float    cPhSum[SATP_COUNT];
+  uint32_t cShapeTicks;  // TASK-3163 (ADR-310): clean signal ticks that carried a shape (feeds the 7-day advice only, never the decision)
+  float    cShapeSum;
   // current day
   uint8_t  hoursInDay;
   uint8_t  cleanInDay;
@@ -138,6 +141,9 @@ struct SatTuneProgress {
   int8_t   lastDecision;      // +1 raise, -1 lower, 0 hold
   char     lastReason[16];    // longest reason: "day_not_counted", "phases_disagree" (15)
   uint16_t exclHours[SATT_COUNT];
+  uint8_t  advState;          // TASK-3163 (ADR-310): SatAdviceState of the read-only 7-day advice
+  uint8_t  advDays;
+  float    advCoeff;
 };
 
 struct SatTuneHourOut {
@@ -151,7 +157,29 @@ struct SatTuneHourOut {
   uint32_t pwmTicks;    // ticks in SAT PWM (TASK-1551)
   bool     counted;
   uint8_t  reason;
+  bool     haveShape;   // TASK-3163 (ADR-310): a counted hour with a mean shape
+  float    shape;       // mean shape of the clean ticks of a counted hour
   bool     dayComplete; // this hour was the last of the day: call satTuneCloseDay()
+};
+
+// TASK-3163 (ADR-310): the read-only 7-day curve advice. It never feeds the tuner. Per counted hour with a mean shape of at least 4 the
+// implied coefficient is coeff + 4 x mean / shape (Alexwijn SAT 5.1.0 heating_curve.py:95-97); per local day one slot keeps
+// sum(shape x implied) and sum(shape); the advice is the median of the daily weighted means over the last 7 days (:266-298).
+// The implied coefficient is stored as an absolute value, so a coefficient change by the tuner does not reset the slots.
+#define SAT_CA_DAYS        7
+#define SAT_CA_MIN_SHAPE   4.0f
+#define SAT_CA_MIN_DAYS    2
+struct SatAdviceSlot { float sumWD; float sumW; uint16_t count; };
+struct SatAdvice {
+  int32_t       curDay;                 // local day number of slot[head]; -1 = no data yet
+  uint8_t       head;
+  SatAdviceSlot slot[SAT_CA_DAYS];
+};
+enum SatAdviceState : uint8_t { SATA_NO_DATE = 0, SATA_INSUFFICIENT = 1, SATA_OK = 2 };
+struct SatAdviceOut {
+  uint8_t state;   // SatAdviceState
+  uint8_t days;    // days with data in the last 7
+  float   coeff;   // the advice, 0.1..5.0; valid when state == SATA_OK
 };
 
 struct SatTuneDayOut {

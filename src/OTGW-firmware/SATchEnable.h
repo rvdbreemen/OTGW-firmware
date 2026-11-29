@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : SATchEnable.h
-**  Version  : v2.0.0-beta.503
+**  Version  : v2.0.0-beta.504
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -53,7 +53,7 @@ static inline bool satToleranceDemand(bool wasOn, float maxErr)
 }
 
 // Cold cutoff: the requested setpoint (PID output after the solar offset) at or below the per-system
-// cold setpoint (28.2 radiators, 21.0 underfloor) means no heating. thermo-nova uses the same
+// cold setpoint (28.2 radiators, 22.0 underfloor) means no heating. thermo-nova uses the same
 // semantics: the heater state is ON only when requested_setpoint > COLD_SETPOINT
 // (custom_components/sat/heating_control.py:72) and the PWM override returns when
 // requested_setpoint <= COLD_SETPOINT (heating_control.py:385) at 7beaaf5. The per-system cold value

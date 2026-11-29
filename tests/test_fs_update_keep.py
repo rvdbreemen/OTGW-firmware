@@ -89,12 +89,13 @@ EXPECTED_KEEP = {
     "/sat_energy_estimate.json": 48,
     "/sat/sat_hcr.json": 1280,
     "/sat_tune.json": 1024,   # TASK-1889 (ADR-260): SAT_CT_FILE_BUF, 12 one-hour blocks
+    "/sat_advice7d.json": 448,   # TASK-3163 (ADR-310): SAT_CA_FILE_BUF, 7 daily slots
     "/dallas_labels.ini": 2048,
     "/sat_markers.json": 2560,
     "/reboot_count.txt": 16,
     "/reboot_log.txt": 4780,   # TASK-1931: REBOOT_LOG_FILE_MAX, 20 x 239 B
 }
-TOTAL_MAX = 12288   # TASK-1931
+TOTAL_MAX = 12800   # TASK-1931, raised by TASK-3163 for /sat_advice7d.json
 
 
 def function_body(src, signature_regex):
@@ -160,6 +161,7 @@ class TestKeepList(unittest.TestCase):
             "/sat_markers.json": ("satMarkers.ino", "/sat_markers.json"),
             "/reboot_count.txt": ("helperStuff.ino", "/reboot_count.txt"),
             "/reboot_log.txt": ("helperStuff.ino", "/reboot_log.txt"),
+            "/sat_advice7d.json": ("SATcontrol.ino", "/sat_advice7d.json"),
         }
         for path, (fname, needle) in writers.items():
             self.assertIn(needle, code(*FWDIR, fname), "%s: %s no longer names it" % (path, fname))

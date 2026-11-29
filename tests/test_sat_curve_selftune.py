@@ -96,6 +96,11 @@ static bool satTuneFileRead(char* buf, size_t n) {
   FILE* f = fopen(g_tuneFile(), "rb"); if (!f) return false;
   size_t len = fread(buf, 1, n - 1, f); buf[len] = 0; fclose(f); return true;
 }
+// TASK-3163 (ADR-310): the 7-day advice is glue around the pure block (clock, flash); its own test is tests/test_sat_curve_advice.py.
+// Templates, because the types are defined after these stubs.
+template <class T> static void satAdviceNoteHour(const T&) {}
+static void satAdviceRestore() {}
+template <class T> static void satAdviceFillProgress(T&) {}
 static void satTuneFileWrite(const char* json) { FILE* f = fopen(g_tuneFile(), "wb"); if (!f) return; fputs(json, f); fclose(f); g_fileWrites++; }
 static void satTuneFileRemove() { if (remove(g_tuneFile()) == 0) g_fileRemoves++; }
 // Mirrors the SATcoefficient branch of settingStuff.ino updateSetting(): clamp 0.1..5.0; a changed value is one

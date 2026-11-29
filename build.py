@@ -2031,6 +2031,41 @@ def _build_readme_nl(target, tcfg, merged_full_name, upgrade_bin_name, semver):
     )
 
 
+def append_build_ledger(project_dir, semver, target_names):
+    """TASK-3176: append ONE 'build' line per target to the per-build ledger (OTGW-field-data/_builds/<version>.md) after a SUCCESSFUL build.
+    Best effort: any error is swallowed with one warning line, the build never fails or slows down because of it. OTGW_BUILD_LEDGER=0 turns it
+    off; a build without a ledger is skipped silently (the ledger is opened by the coordinator, never here)."""
+    if os.environ.get("OTGW_BUILD_LEDGER", "1") == "0":
+        return
+    try:
+        import hashlib
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("buildledger", Path(project_dir) / "scripts" / "buildledger.py")
+        bl = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(bl)
+        build = str(semver).split("+")[0]
+        if not bl.ledger_path(build).exists():
+            return
+        build_dir = Path(project_dir) / "build"
+        for target in target_names:
+            stem = f"OTGW-firmware-{asset_slug(target)}-{semver}"
+            parts = []
+            for suffix, label in ((".ino.bin", ".ino.bin"), (".littlefs.bin", ".littlefs.bin"), ("-flash.zip", "flash zip")):
+                p = build_dir / (stem + suffix)
+                if not p.is_file():
+                    continue
+                size = p.stat().st_size
+                digest = hashlib.sha256(p.read_bytes()).hexdigest()[:12]
+                extra = ""
+                if suffix == ".ino.bin" and TARGETS.get(target, {}).get("app_size"):
+                    extra = f" ({size * 100.0 / TARGETS[target]['app_size']:.2f} % of the app slot)"
+                parts.append(f"{label} {size} B sha256 {digest}{extra}")
+            if parts:
+                bl.add(build, "build.py", "build", f"BUILD {semver} [{target}]: " + ", ".join(parts), str(build_dir))
+    except Exception as exc:  # never fail or slow the build
+        print_warning(f"build ledger: not written ({exc})")
+
+
 def list_build_artifacts(project_dir):
     """List all build artifacts"""
     print_step("Build artifacts")
@@ -3545,6 +3580,7 @@ def main():
     print("=" * 60)
     print(f"{Colors.ENDC}")
     print_info("Build artifacts are in the 'build' directory")
+    append_build_ledger(project_dir, semver, target_names)
 
 
 if __name__ == "__main__":
