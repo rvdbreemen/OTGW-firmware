@@ -580,8 +580,8 @@ for i, (n, a, b) in enumerate(nums):
     s.text(x, BZ + 101, b, size=13, fill=P['muted'])
 
 s.card(2212, BZ + 12, 308, 94, fill=P['surface'], stroke=P['flame'], sw=1.3, dash='6 4')
-s.text(2228, BZ + 40, '11 new findings', size=17, weight=700, family='d')
-s.text(2228, BZ + 63, '3 decisions open for the maintainer', size=14, fill=P['flame'], weight=600)
+s.text(2228, BZ + 40, '9 new findings · F20-F28', size=17, weight=700, family='d')
+s.text(2228, BZ + 63, '6 questions open for the maintainer', size=14, fill=P['flame'], weight=600)
 s.text(2228, BZ + 88, 'chapters 13 and 14 of agentic-setup.md', size=13, fill=P['muted'])
 s.free()
 
