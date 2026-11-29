@@ -5,6 +5,21 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [2.0.0-beta.504] - 2026-11-29
+
+Build in this beta: beta.504 only (previous public beta: beta.503). The firmware ran a 1 hour soak on a bench unit: restart counter constant in 58 of 58 samples, MQTT connected, no crash log, free memory flat. The bench unit used a real update and a simulation window, no real boiler.
+
+### Changed
+- SAT: for underfloor heating the cold setpoint is 22.0 C (it was 21.0 C): a request of 22 C or lower sends no heating request, as SAT 5.1.0; radiators stay at 28.2 C and the 0.5 C hysteresis is unchanged (TASK-3167). Host tests and a bench simulation window; the exact 22.0 against 22.1 border is covered by the host test only.
+- SAT: new read-only 7-day advice for the heating curve, `curve_tune.advice_7d` in REST (`state`, `days_with_data`, `coeff`) and `sat/curve_tune/advice_7d/state`, `days_with_data` and `coeff` on MQTT; it never feeds the self-tune or the boiler control. A new file `/sat_advice7d.json` (about 320 bytes) is kept across a filesystem update (TASK-3163). Not checked against real days of counted hours.
+- The crash-log route (`/api/v2/device/crashlog`) answers from a copy in memory (about 400 bytes) that the main loop fills at boot and after the log file changes, instead of reading the file system on the web task; this lowers the chance of the restart seen in one 24 hour capture, it does not prove it is gone (TASK-3168).
+- Capture tool: it reads the crash log at the start, when the restart counter changes and at the stop, not every 30 seconds; `--crashlog-always` brings the old polling back (TASK-3169).
+
+### Known issues
+- Memory dips on a board without extra memory (TASK-3024) are still being investigated; details in the release notes.
+- `GET /reboot_log.txt`, `/crashlog.log` and `/api/v2/device/coredump` still read the file system on the web task (TASK-3168 residual).
+- The other known issues of beta.503 still apply.
+
 ## [2.0.0-beta.503] - 2026-11-28
 
 Build in this beta: beta.503 only (previous public beta: beta.496; beta.497 to beta.502 were internal builds and were never published). The final build ran a 60 minute soak on a test unit: no restart, MQTT connected, no crash log, free memory flat. The 2 hour SAT simulation window ran on an earlier candidate build (beta.502) on a second test unit.
@@ -1340,7 +1355,8 @@ Legacy release. See git history for details.
 
 Legacy releases. See git history for details.
 
-[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.503...HEAD
+[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.504...HEAD
+[2.0.0-beta.504]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.503...v2.0.0-beta.504
 [2.0.0-beta.503]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.496...v2.0.0-beta.503
 [2.0.0-beta.496]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.474...v2.0.0-beta.496
 [2.0.0-beta.474]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.458...v2.0.0-beta.474
