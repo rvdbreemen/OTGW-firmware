@@ -511,7 +511,7 @@ else: min = Tboiler - fFlowOffset                            (fFlowOffset defaul
 | Valid room temperature range | -10 to 50 | °C | `SATcontrol.ino:4669` |
 | Outside temperature replacement when outside -40 to 50 | 10 | °C | `SATcontrol.ino:4721-4723` |
 | `SAT_MIN_SETPOINT` | 10.0 | °C | `SATcontrol.ino:54` |
-| Cold setpoint radiators / underfloor | 28.2 / 22.0 | °C | `SATcontrol.ino:55-56` |
+| Cold setpoint radiators / underfloor | 28.2 / 22.0 (underfloor 21.0 before beta.504, entry 560) | °C | `SATcontrol.ino:55-56` |
 | Heating curve base offset underfloor / other | 20.0 / 27.2 | °C | `SATcontrol.ino:49-50` |
 | Heating curve reference temperature | 20.0 | °C | `SATcontrol.ino:51` |
 | `fHeatingCurveCoeff` default | 2.0 (TASK-1347, entry 24) | - | `SATtypes.h:443` |
@@ -767,7 +767,7 @@ Differs from thermo-nova: there the output is recomputed on each read. Here noth
 1. `pidOutput = satPidOutput(curveValue)` (the 60 s `satPidService()` stepped the PID earlier).
 2. Zones, for every configured zone (`iZoneCount` 1 to 4), through `satAggregateZoneSetpoint()` (SATcontrol.ino:5540-5561, SATcontrol.ino:2329-2377). Ported from thermo-nova climate.py:369-394 and area.py:166-175, :264-333 (entry 116, TASK-1440). Each zone step returns its output, or 10.0 when the zone is not usable (OFF, stale, never pushed, out of range: `satZoneUsable()`, SATcontrol.ino:2231). A zone without usable inputs does not count, so a setup without zone data is unchanged.
    1. ECO (`iHeatingMode` 1): `pidOutput` stays the main PID output (climate.py:377-379). The zone outputs are still computed, for the diagnostics.
-   2. A zone counts when it is usable and its output is above the cold setpoint: 28.2 °C radiators, 22.0 °C underfloor (`satGetColdSetpoint()`, ADR-199; thermo-nova uses `COLD_SETPOINT` 22 at area.py:175). The firmware has no per-zone valve position, so only the output test of area.py:166-175 applies.
+   2. A zone counts when it is usable and its output is above the cold setpoint: 28.2 °C radiators, 22.0 °C underfloor (21.0 before beta.504, entry 560; `satGetColdSetpoint()`, ADR-199; thermo-nova uses `COLD_SETPOINT` 22 at area.py:175). The firmware has no per-zone valve position, so only the output test of area.py:166-175 applies.
    3. Zones output (area.py:264-301): the counted outputs sorted ascending, `baseline = outputs[int(N * 0.75)]` (clamped to N - 1), `chosen = min(highest, baseline + 5.0)`, rounded to 1 decimal. No counted zone gives 10.0 (`SAT_MIN_SETPOINT`), which leaves the main PID output alone (area.py:291-292).
    4. `pidOutput = max(main PID output, zones output)` (climate.py:385-386). The zones only raise the demand of the main room, they never lower it.
    5. Overshoot cap (area.py:303-333, climate.py:388-389): every counted zone more than 0.3 °C above its target gives `cold + 10 - 4 * degrees over`. The lowest wins, floored at the cold setpoint and rounded to 1 decimal. Then `pidOutput = min(pidOutput, cap)`. The cap can lower `pidOutput` below the main PID output, as in thermo-nova.
@@ -782,7 +782,7 @@ Differs from thermo-nova: there the output is recomputed on each read. Here noth
 5. `satApplyPWM(pidOutput)` or `satApplyContinuous(pidOutput)` produces `finalSetpoint` (SATcontrol.ino:4927-4933). These belong to the PWM and heating control sections.
 6. `finalSetpoint` is clamped again to [10.0, max] (SATcontrol.ino:4935-4937).
 7. Solar gain active and enabled: `fSolarSetpointOffset` (default 2.0, SATtypes.h:496) is subtracted from the requested setpoint BEFORE the clamp in step 3 and the control mode step, as thermo-nova does (`climate.py:391-392`; TASK-1323). It is no longer subtracted from `finalSetpoint` afterwards, so the PWM hold and the suppression CS carry no solar term.
-8. Cold setpoint cut-off: if `pidOutput <= satGetColdSetpoint()` (28.2 radiators, 22.0 underfloor), `finalSetpoint = 10.0`, modulation `iMaxRelModulation` and PWM left (SATcontrol.ino:5206-5214, SATcontrol.ino:1100-1109, SATcontrol.ino:130-131) (corrected 2026-10-24, TASK-1351).
+8. Cold setpoint cut-off: if `pidOutput <= satGetColdSetpoint()` (28.2 radiators, 22.0 underfloor, 21.0 before beta.504: entry 560), `finalSetpoint = 10.0`, modulation `iMaxRelModulation` and PWM left (SATcontrol.ino:5206-5214, SATcontrol.ino:1100-1109, SATcontrol.ino:130-131) (corrected 2026-10-24, TASK-1351).
 
 The setting `iHeatingMode` (0 comfort, 1 eco; SATtypes.h:524, settingStuff.ino:1104) is read on this path. ECO (`iHeatingMode` 1) changes control in three places: it skips the zone aggregation (`satAggregateZoneSetpoint()`, SATcontrol.ino:8271-8273), it limits the tolerance band to the main room (`satToleranceMaxError()`, SATcontrol.ino:8276-8277; entries 378 and 421) and it takes no solar offset (SATcontrol.ino:8288; entry 118, Q58 A). Entry 421 confirms that the eco/comfort of the band is this heating mode setting, published as `sat/heating_mode`, not the target-temperature presets.
 
@@ -885,7 +885,7 @@ With the firmware default coefficient of 1.5 (SATtypes.h:442) and the same input
 | Room EMA time constant | 45 | s | SATcontrol.ino:4695 |
 | `SAT_MIN_SETPOINT` | 10.0 | degrees | SATcontrol.ino:54 |
 | Cold setpoint, radiators | 28.2 | degrees | SATcontrol.ino:55 |
-| Cold setpoint, underfloor | 22.0 | degrees | SATcontrol.ino:56 |
+| Cold setpoint, underfloor | 22.0 (21.0 before beta.504, entry 560) | degrees | SATcontrol.ino:56 |
 | System maximum, radiators / underfloor / heat pump source | 62 / 45 / 40 | degrees | SATcontrol.ino:231-233 |
 | Default when boiler MaxTSet is below 30 | 75.0 | degrees | SATcontrol.ino:57, SATcontrol.ino:243 |
 | Hard maximum, radiators / underfloor | 80 / 50 | degrees | SATcontrol.ino:62-63 |
@@ -1169,7 +1169,7 @@ Before the timer check, every loop pass handles the fallback enable, the disable
 21. **Solar gain:** no longer applied here. Since TASK-1323 the offset is subtracted from `pidOutput` before the clamp of item 17 (SATcontrol.ino:5137-5143) (corrected 2026-10-24, TASK-1351).
 22. **Auto-switch** between continuous and PWM, for every source (heat pumps too, entry 87); skipped when `pidOutput` ≤ the cold setpoint (SATcontrol.ino:5542-5546).
 23. **Modulation value** (SATcontrol.ino:4960-4967, SATcontrol.ino:304-314).
-24. **Cold cutoff:** if `pidOutput` is at or below the cold setpoint (28.2 °C radiators, 22 °C underfloor), the control setpoint becomes 10 °C, the modulation value `iMaxRelModulation`, and `satPwmDisableOnHeaterOff()` leaves PWM (SATchEnable.h:26-29, SATcontrol.ino:5206-5214, SATcontrol.ino:1100-1109, SATcontrol.ino:339-343) (corrected 2026-10-24, TASK-1351); entries 7, 11, 12.
+24. **Cold cutoff:** if `pidOutput` is at or below the cold setpoint (28.2 °C radiators, 22 °C underfloor, 21 °C before beta.504: entry 560), the control setpoint becomes 10 °C, the modulation value `iMaxRelModulation`, and `satPwmDisableOnHeaterOff()` leaves PWM (SATchEnable.h:26-29, SATcontrol.ino:5206-5214, SATcontrol.ino:1100-1109, SATcontrol.ino:339-343) (corrected 2026-10-24, TASK-1351); entries 7, 11, 12.
 25. **Send to the boiler** (SATcontrol.ino:5216-5236 [lines refreshed 2026-10-24, TASK-1351]): `CS=`, `MM=`, `CH=` from `satChEnableDecide` (SATchEnable.h:46-52, SATcontrol.ino:5223) (corrected 2026-10-24, TASK-1351), `TP=11:12=` for Immergas, `TC=` when push-setpoint is on.
 26. Without a command interface a failure counter counts up; at 5 SAT trips safety (SATcontrol.ino:69, SATcontrol.ino:4996-5004).
 27. PID state is saved every 5 min (SATcontrol.ino:5010-5012), then MQTT is published (SATcontrol.ino:5018).
