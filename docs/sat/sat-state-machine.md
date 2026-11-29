@@ -345,7 +345,7 @@ stateDiagram-v2
 | CutWaitsForMinBurn (`_sat_coldCut` true, `_sat_coldCutDeferred` true) | latched, but a lit PWM ON phase (no hot water) is younger than 180 s since its first ignition: the phase keeps running, CS and CH as in the ON phase; telnet narrates "Heating off waits for the 180 s minimum burn" | `SCT:457`, set `SCT:7239`, cleared `SCT:7294`; wait test `satPwmColdCutWaitsForMinBurn()` `SCT:1247-1253`; narration `SCT:7321` |
 | ColdCut (`satColdCutActive()` true) | heater off: CS = 10, PWM off, CH = 0 | `SCT:454`, `SCT:460-463`, latched `SCT:7223` |
 
-Cold setpoint: radiators 28.2, underfloor 22.0 since beta.504, 21.0 before (entry 560, TASK-3167; `SCT:133-134`, `:447-451`). Threshold (`satColdThreshold()`, `SCT:470-474`): cold + 0.5 while cut, the cold setpoint while heating, and below every requested setpoint while the cut waits for the minimum burn, so every reader (CS override, CH bit, PWM gates and exits) sees `satColdCutActive()`. The 180 s counts from the first ignition of the ON phase (`_pwm_flameOnMs`, `PWM_IGNITION_TIMEOUT_MS` 180000); a relight keeps that anchor. Deviation from thermo-nova 7beaaf5, where the cold cutoff skips `pwm.update()` and its 180 s hold (`heating_control.py:72`, `:229-233`, `:238`; `pwm.py:201-203`): maintainer entry 275, Sergeant D entries 281-283, TASK-1652.
+Cold setpoint: radiators 28.2, underfloor 22.0 since beta.504, 21.0 before (entry 560, TASK-3167; `SCT:135-136`, `:449-452`). Threshold (`satColdThreshold()`, `SCT:478-481`): cold + 0.5 while cut, the cold setpoint while heating, and below every requested setpoint while the cut waits for the minimum burn, so every reader (CS override, CH bit, PWM gates and exits) sees `satColdCutActive()`. The 180 s counts from the first ignition of the ON phase (`_pwm_flameOnMs`, `PWM_IGNITION_TIMEOUT_MS` 180000); a relight keeps that anchor. Deviation from thermo-nova 7beaaf5, where the cold cutoff skips `pwm.update()` and its 180 s hold (`heating_control.py:72`, `:229-233`, `:238`; `pwm.py:201-203`): maintainer entry 275, Sergeant D entries 281-283, TASK-1652.
 
 ### Transitions
 
@@ -421,7 +421,7 @@ Flame source: Statusflags bit 3 (0x08) on a real boiler, `state.sat.bSimFlameOn`
 | `pwmIdle` | `satPwmIsIdle()` | `SC:1136`, `SCT:1747-1750` | TASK-1387 |
 | `pwmOn` | `state.sat.bPwmFlameRequested` | `SC:1137` | |
 | `onTimeSec` | `satPwmLastOnTimeMs()/1000` | `SC:1125`, `SCT:1743-1745` | |
-| `coldSp` | 22.0 underfloor (21.0 before beta.504), else 28.2 | `SC:889`, `SCT:133-134`, `:447-451` | entries 7, 11, 560 |
+| `coldSp` | 22.0 underfloor (21.0 before beta.504), else 28.2 | `SC:889`, `SCT:135-136`, `:449-452` | entries 7, 11, 560 |
 | overshoot margin | `fPwmSwitchMargin` (`SATpwmswitchmargin`), default 3.0, range 0.5 to 5.0; one margin for the switch and the OVERSHOOT class | `SATtypes.h:563`, `settingStuff.ino:1242` (lane tip 88d15d27e) | entries 522, 525; ADR-306 |
 | underheat margin | `SAT_UNDERSHOOT_MARGIN_C` 3.0 | `SC:34` | |
 | `controlSp` | `_cycle_setpointAtStart` | `SC:1139` | Q-PARITY-6 |
@@ -724,7 +724,7 @@ The status is frozen (not re-evaluated) on ticks that return before the evaluato
 | `setpoint` | stored `fFinalSetpoint`: the previous tick's value (new one written at `SCT:7264`), or the 3 s refresh value (`SCT:1648`), or 0.0 after `satDisable()` (`SCT:3837`) | `SCT:936` |
 | `bDhwActive` | simulated draw, else SlaveStatus bit 2 | `SCT:6935-6939` |
 | `bModulationReliable` | false for `SAT_QUIRK_NO_REL_MOD` boilers, else `satUpdateModulationReliability()` | `SCT:7110-7114` |
-| cold setpoint | 22.0 underfloor (21.0 before beta.504, entry 560), 28.2 radiators | `SCT:447-451`, `:133-134` |
+| cold setpoint | 22.0 underfloor (21.0 before beta.504, entry 560), 28.2 radiators | `SCT:449-452`, `:135-136` |
 | last cycle | `satReportedLastCycleClass() != NONE` and `fLastCycleDuration` (`SC:803`) | `SCT:998-999` |
 
 Derived: `hasDemand = setpoint > boilerTemp + 0.7` (`SCT:957`, `:924`). `tempRate = boilerTemp - _bs_prevBoilerTemp`, only when the previous value is > 0.001 and more than 0.5 s since the state entry, else 0 (`SCT:960-967`); per call, not per second (`SCT:965`). Flame edges: OFF->ON stamps `_bs_flameOnMs` and clears the overshoot latch (`SCT:941-943`, `:952-954`); ON->OFF stamps `_bs_flameOffMs` and latches overshoot when `!(prevSetpoint < coldSetpoint) && prevFlow >= prevSetpoint + 3.0` (`SCT:944-951`; entry 259, TASK-1361).
