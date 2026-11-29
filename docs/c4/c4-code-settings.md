@@ -408,7 +408,7 @@ struct PICBootSection {
 
 #### SATSection (sat): Smart Auto Thermostat (~100 fields, `SATtypes.h`)
 Controls autonomous heating/cooling via OpenTherm. Includes:
-- **Core**: enabled, heating system (`iHeatingSystem`: auto/radiators/underfloor), heating source (`iHeatingSource`: auto/gas boiler/heat pump/hybrid, with `iHpCycleSeconds`, the heat-pump PWM cycle length 1800 or 2400 s), target temp, heating curve coefficient, deadband, control interval
+- **Core**: enabled, heating system (`iHeatingSystem`: auto/radiators/underfloor), heating source (`iHeatingSource`: auto/gas boiler/heat pump/hybrid, with `iHpCycleSeconds`, the heat-pump PWM cycle length 1800 or 2400 s), target temp, heating curve coefficient, control interval
 - **Presets**: comfort (21°C), eco (18°C), away (15°C), sleep (16°C), activity (10°C), home (18°C)
 - **Modulation**: PWM auto-switch, max relative modulation, overshoot protection, modulation suppression
 - **PID**: manual/auto gains (Kp, Ki, Kd), auto-tune rate
@@ -477,7 +477,7 @@ struct WifiSection {
 ```
 Persisted as `WifiStaticIP`, `WifiSubnet`, `WifiGateway`, `WifiDns1`, `WifiDns2`; applied by `startWiFi()` in `networkStuff.ino` when `sStaticIp` is set and parses with the subnet and gateway.
 
-`bNoPortal` (file key `WifiNoPortal`, REST key `wifinoportal`, default off, TASK-1645): with saved credentials that cannot reach the router, `startWiFi()` opens neither the config portal nor the prerelease AP fallback and `loopWifi()` keeps retrying. It is a second reason in `wifiSkipPortalDecide()`, next to the one-boot TASK-1455 mark (ADR-211), and holds on every `startWiFi()`. No saved credentials and the triple reset still open the portal. The OLED network page shows "Triple reset to reconfigure WiFi" while offline.
+`bNoPortal` (file key `WifiNoPortal`, REST key `wifinoportal`, default off, TASK-1645): with saved credentials that cannot reach the router, `startWiFi()` opens neither the config portal nor the AP fallback and `loopWifi()` keeps retrying. It is a second reason in `wifiSkipPortalDecide()`, next to the one-boot TASK-1455 mark (ADR-211), and holds on every `startWiFi()`. No saved credentials and the triple reset still open the portal. The OLED network page shows "Triple reset to reconfigure WiFi" while offline.
 
 ## Dependencies
 

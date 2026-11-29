@@ -13,7 +13,9 @@ Tools, located with vswhere like test/host/build_and_run.ps1.
 Exit code: 0 PASS, 1 FAIL (mismatch against OT spec v4.2), 2 harness error.
 """
 import argparse
+import os
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -75,6 +77,31 @@ def find_vcvars():
     return vcvars
 
 
+def host_cxx_build(sources, exe, includes=(), defines=(), workdir=None):
+    """TASK-3020: build a C++17 host test with MSVC cl (Windows, via vcvars) or g++/clang++ elsewhere (the NAS runs
+    the suite in python:3.12-alpine + g++). Returns (ok, output). `defines` are NAME or NAME=VALUE strings."""
+    exe = Path(exe)
+    sources = [str(s) for s in sources]
+    if os.name == "nt":
+        workdir = Path(workdir or exe.parent)
+        fwd = str(workdir).replace("\\", "/")
+        bat = workdir / "_compile_host.bat"
+        bat.write_text("@echo off\r\n"
+                       f'call "{find_vcvars()}" >nul 2>nul\r\n'
+                       "cl /nologo /EHsc /W3 /std:c++17 /utf-8 /D_CRT_SECURE_NO_WARNINGS "
+                       + "".join(f"/D{d} " for d in defines)
+                       + f'/Fo:"{fwd}/" /Fe:"{exe}" ' + " ".join(f'"{s}"' for s in sources) + " "
+                       + " ".join(f'/I"{i}"' for i in includes) + "\r\n", encoding="ascii", newline="")
+        c = subprocess.run(["cmd.exe", "/c", str(bat)], capture_output=True, text=True, errors="replace")
+        return c.returncode == 0 and exe.exists(), c.stdout + c.stderr
+    for cc in ("g++", "clang++"):
+        if shutil.which(cc):
+            c = subprocess.run([cc, "-std=c++17", "-o", str(exe), *sources, *(f"-I{i}" for i in includes),
+                                *(f"-D{d}" for d in defines)], capture_output=True, text=True, errors="replace")
+            return c.returncode == 0 and exe.exists(), c.stdout + c.stderr
+    raise SystemExit("no C++ compiler: MSVC (Windows) or g++/clang++ required")
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--rev", help="git revision to slice from (default: working tree)")
@@ -93,16 +120,9 @@ def main():
     exe = GEN / "test_ot_reserved_range.exe"
     if exe.exists():
         exe.unlink()
-    bat = GEN / "_compile_ot_reserved_range.bat"
-    gen_fwd = str(GEN).replace("\\", "/")
-    bat.write_text("@echo off\r\n"
-                   f"call \"{find_vcvars()}\" >nul 2>nul\r\n"
-                   f"cl /nologo /EHsc /W3 /std:c++17 /D_CRT_SECURE_NO_WARNINGS "
-                   f"/Fo:\"{gen_fwd}/\" /Fe:\"{exe}\" \"{HERE / 'test_ot_reserved_range.cpp'}\" /I\"{HERE}\"\r\n",
-                   encoding="ascii")
-    c = subprocess.run(["cmd.exe", "/c", str(bat)], capture_output=True, text=True, errors="replace")
-    if c.returncode != 0 or not exe.exists():
-        print(c.stdout[-3000:], c.stderr[-2000:])
+    ok, out = host_cxx_build([HERE / "test_ot_reserved_range.cpp"], exe, includes=[HERE], workdir=GEN)
+    if not ok:
+        print(out[-5000:])
         print("COMPILATION FAILED")
         return 2
     r = subprocess.run([str(exe)], capture_output=True, text=True)

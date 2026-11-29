@@ -30,6 +30,7 @@ import socket
 import struct
 import subprocess
 import sys
+import queue
 import threading
 import time
 import urllib.error
@@ -132,6 +133,7 @@ SNAPSHOTS_LOG = "snapshots.log"
 SNAPSHOTS_HEADER = ("# OTGW device snapshots (TASK-1523). Columns, tab separated: host_time (ISO-8601, ms, local time) | "
                     "request path | HTTP status or ERROR | body on one line (secrets redacted) or the error text.\n")
 GAPS_LOG = "gaps.log"
+STREAM_WATCH_CHECK_SECONDS = 30   # TASK-3006: how often the stream watch looks
 INDEX_CSV = "index.csv"
 INDEX_COLUMNS = ("hour", "stream", "lines", "bytes", "first_ts", "last_ts", "gaps")
 MQTT_HOURLY_HEADER = ("# OTGW MQTT stream (TASK-1523). Columns, tab separated: host_time (ISO-8601, ms, local time) | "
@@ -144,6 +146,9 @@ DISK_CHECK_SECONDS = 300
 EST_RAW_MB_PER_DAY = 400
 EST_ZIP_RATIO = 7
 RETRY_PACK_SECONDS = 60
+IO_TIMEOUT_SECONDS = 10      # TASK-3006: a file operation on the run folder that takes longer is treated as a hung share
+IO_COOLDOWN_SECONDS = 30     # ... and the run folder is then left alone for this long (lines go to the memory buffer)
+PENDING_MAX_BYTES = 8 * 1024 * 1024   # TASK-3006: lines a stream could not write are kept in memory up to this size
 UPLOAD_SUFFIX = "-upload.zip"
 PARTIAL_LINE_CAP = 65536     # a telnet chunk without a newline is written anyway beyond this many characters
 OT_MSG_TYPES = ("READ-DATA", "WRITE-DATA", "INVALID-DATA", "RESERVED", "READ-ACK", "WRITE-ACK",
@@ -225,7 +230,9 @@ def convert_otframes_csv(src, dst):
 
 
 def convert_mqtt_csv(src, dst):
-    """mqtt.log (long-run format: host_time TAB retain TAB topic TAB payload) -> mqtt.csv. Returns the row count."""
+    """mqtt.log -> mqtt.csv. Returns the row count. Long-run lines are host_time TAB retain TAB topic TAB payload;
+    short-run lines are "topic payload" (TASK-3006: they gave 0 rows and the csv was dropped from the upload), and
+    become rows with an empty host_time and retain."""
     rows = 0
     with open(src, "r", encoding="utf-8", errors="replace") as f, \
             open(dst, "w", encoding="utf-8", newline="") as out:
@@ -234,11 +241,16 @@ def convert_mqtt_csv(src, dst):
         for line in f:
             if line.startswith("#"):
                 continue
-            parts = line.rstrip("\r\n").split("\t", 3)
-            if len(parts) != 4 or parts[1] not in ("0", "1"):
+            text = line.rstrip("\r\n")
+            parts = text.split("\t", 3)
+            if len(parts) == 4 and parts[1] in ("0", "1"):
+                writer.writerow(parts)
+                rows += 1
                 continue
-            writer.writerow(parts)
-            rows += 1
+            topic, sep, payload = text.partition(" ")
+            if sep and topic and "\t" not in topic:
+                writer.writerow(("", "", topic, payload))
+                rows += 1
     return rows
 
 
@@ -322,6 +334,16 @@ def write_zip_verified(target, items):
 # Segment store: plain files, or one directory per wall-clock hour packed into a zip
 # --------------------------------------------------------------------------- #
 
+def _lines_of(text):
+    """Lines in a chunk of text; a last line without a newline counts as one."""
+    n = text.count("\n")
+    return n + (1 if text and not text.endswith("\n") else 0)
+
+
+class _IoTimeout(TimeoutError):
+    """A file operation did not finish in time; the thread that runs it is abandoned, not killed."""
+
+
 class SegmentStore:
     """Every stream writes through here (TASK-1523).
 
@@ -353,8 +375,26 @@ class SegmentStore:
         self._packers = []
         self._retry_at = None
         self._write_errors = 0
+        self._last_ok = {}     # TASK-3006: stream -> aware datetime of its last successful write
         self._closed = False
         self._packed = set()   # hours whose zip exists: never packed again, only their leftover directory is deleted
+        # TASK-3006: when the run folder cannot be written (a NAS share that is gone) the lines wait here, bounded,
+        # and go out in order on the next write that works; at stop what is left goes to a local fallback folder.
+        self.pending_max_bytes = PENDING_MAX_BYTES
+        # A write to a share that hangs blocks for minutes and, with the store lock held, stops every stream. File
+        # operations on the run folder therefore run in a worker thread with a deadline; after a timeout the folder is
+        # not touched for io_cooldown seconds. io_timeout = 0 or None runs them inline (as before).
+        self.io_timeout = IO_TIMEOUT_SECONDS
+        self.io_cooldown = IO_COOLDOWN_SECONDS
+        self._stuck_until = 0.0     # time.monotonic() until which the run folder is left alone
+        self._io_worker = None      # (thread, queue) of the current worker
+        self.fallback_root = Path(os.environ.get("LOCALAPPDATA") or (Path.home() / ".local" / "share")) / "OTGW-capture" / "fallback"
+        self._pending = {}          # stream -> list of text chunks
+        self._pending_bytes = 0
+        self._outage = set()        # streams in an outage (the one-time message was given)
+        self._overflow = set()      # streams that already dropped their oldest lines
+        self._count = {}            # stream -> received / saved / fallback / lost, in lines
+        self._fallback_paths = {}
 
     # -- configuration ---------------------------------------------------------
     def register(self, stream, header=None, newline=None):
@@ -369,13 +409,152 @@ class SegmentStore:
     def _dir_locked(self):
         return self.live_root / self._key if self.hourly else self.run_path
 
+    @staticmethod
+    def _io_loop(jobs):
+        while True:
+            job = jobs.get()
+            if job is None:
+                return
+            try:
+                job["res"] = job["fn"]()
+            except BaseException as exc:   # handed back to the caller
+                job["exc"] = exc
+            job["done"].set()
+
+    def _timed_io(self, fn):
+        """Run fn() with a deadline. Raises _IoTimeout when it does not finish; the worker that is stuck in it is left
+        to finish (or not) on its own and a fresh worker serves the next call."""
+        if not self.io_timeout:
+            return fn()
+        if self._io_worker is None:
+            jobs = queue.Queue()
+            thread = threading.Thread(target=self._io_loop, args=(jobs,), name="store-io", daemon=True)
+            thread.start()
+            self._io_worker = (thread, jobs)
+        jobs = self._io_worker[1]
+        job = {"fn": fn, "done": threading.Event(), "res": None, "exc": None}
+        jobs.put(job)
+        if not job["done"].wait(self.io_timeout):
+            jobs.put(None)            # the stuck worker stops after the call that hangs finally returns
+            self._io_worker = None
+            raise _IoTimeout(f"no answer from the run folder within {self.io_timeout:g} s")
+        if job["exc"] is not None:
+            raise job["exc"]
+        return job["res"]
+
+    def _write_chunk(self, stream, blob):
+        handle = self._handle_locked(stream)
+        handle.write(blob)
+        handle.flush()
+
     def _close_handles_locked(self):
+        if time.monotonic() < self._stuck_until:
+            self._handles = {}        # the folder hangs: closing would hang the same way; the OS closes them at exit
+            return
         for handle in self._handles.values():
             try:
-                handle.close()
-            except OSError:
+                self._timed_io(handle.close)
+            except (OSError, ValueError):
                 pass
         self._handles = {}
+
+    def _drop_handle_locked(self, stream):
+        handle = self._handles.pop(stream, None)
+        if handle is not None:
+            try:
+                self._timed_io(handle.close)
+            except (OSError, ValueError):
+                pass
+
+    def _count_locked(self, stream):
+        return self._count.setdefault(stream, {"received": 0, "saved": 0, "fallback": 0, "lost": 0})
+
+    def fallback_dir(self):
+        return self.fallback_root / self.run_path.name
+
+    def _buffer_locked(self, stream, text):
+        parts = self._pending.setdefault(stream, [])
+        parts.append(text)
+        self._pending_bytes += len(text.encode("utf-8", "replace"))
+        if stream not in self._outage:
+            self._outage.add(stream)
+            self.on_error(f"segment store: cannot write {stream}; keeping its lines in memory (up to "
+                          f"{self.pending_max_bytes // (1024 * 1024)} MiB) and retrying on every write; if the run folder "
+                          f"stays unwritable they go to {self.fallback_dir()} at stop")
+        while self._pending_bytes > self.pending_max_bytes and parts:
+            dropped = parts.pop(0)
+            self._pending_bytes -= len(dropped.encode("utf-8", "replace"))
+            self._count_locked(stream)["lost"] += _lines_of(dropped)
+            if stream not in self._overflow:
+                self._overflow.add(stream)
+                self.on_error(f"segment store: the memory buffer of {stream} is full, the oldest lines are dropped")
+
+    def _take_pending_locked(self, stream):
+        parts = self._pending.pop(stream, [])
+        blob = "".join(parts)
+        self._pending_bytes -= len(blob.encode("utf-8", "replace"))
+        if not self._pending:
+            self._pending_bytes = 0
+        return blob, _lines_of(blob)
+
+    def _flush_pending_final_locked(self):
+        """At stop: one last try in the run folder, else a local fallback folder, else the lines are lost (counted)."""
+        hung = False
+        for stream in list(self._pending):
+            blob, n = self._take_pending_locked(stream)
+            counts = self._count_locked(stream)
+            if not hung:
+                try:
+                    self._timed_io(lambda s=stream, b=blob: self._write_chunk(s, b))
+                    counts["saved"] += n
+                    self.on_error(f"segment store: {stream} writable again at stop, {n} buffered line(s) written")
+                    continue
+                except _IoTimeout:
+                    hung = True               # one wait is enough: the other streams go straight to the fallback folder
+                    self._handles.pop(stream, None)
+                except (OSError, ValueError):
+                    self._drop_handle_locked(stream)
+            path = self.fallback_dir() / stream
+            try:
+                path.parent.mkdir(parents=True, exist_ok=True)
+                with open(path, "a", encoding="utf-8", errors="replace", newline="") as f:
+                    f.write(blob)
+                counts["fallback"] += n
+                self._fallback_paths[stream] = path
+                self.on_error(f"segment store: the run folder is not writable; {n} line(s) of {stream} are saved only in {path}")
+            except OSError as exc:
+                counts["lost"] += n
+                self.on_error(f"segment store: {n} line(s) of {stream} could not be saved anywhere: {type(exc).__name__}: {exc}")
+
+    def fallback_append(self, name, line):
+        """Append one line to a file in the fallback folder (summary and error lines when the run folder is gone)."""
+        path = self.fallback_dir() / name
+        try:
+            path.parent.mkdir(parents=True, exist_ok=True)
+            with open(path, "a", encoding="utf-8", errors="replace") as f:
+                f.write(line + "\n")
+            return path
+        except OSError:
+            return None
+
+    def integrity_lines(self):
+        """One line per stream: lines received by the store against lines that are in the run folder."""
+        with self._lock:
+            rows = {name: dict(c) for name, c in self._count.items()}
+            waiting = {name: sum(_lines_of(t) for t in parts) for name, parts in self._pending.items()}
+            where = dict(self._fallback_paths)
+        out = []
+        for name in sorted(rows):
+            c = rows[name]
+            mem = waiting.get(name, 0)
+            line = (f"STREAM INTEGRITY {name}: received {c['received']} line(s), saved {c['saved']}, in memory {mem}, "
+                    f"in fallback {c['fallback']}, lost {c['lost']}")
+            if c["received"] != c["saved"]:
+                line += f". WARNING: {c['received'] - c['saved']} line(s) are not in the run folder"
+                if name in where:
+                    line += f"; the fallback copy is {where[name]}"
+            out.append(line)
+        return out
 
     def _roll_locked(self, now):
         if not self.hourly:
@@ -448,24 +627,60 @@ class SegmentStore:
             now = self.now_fn()
             self._roll_locked(now)
             jobs = self._take_jobs_locked()
-            try:
-                stamp = now.astimezone().isoformat(timespec="milliseconds")
-                for stream, text in items:
-                    handle = self._handle_locked(stream)
-                    handle.write(text)
-                    handle.flush()
-                    if self.hourly:
-                        stat = self._stat_locked(stream)
-                        stat["lines"] += text.count("\n")
-                        stat["bytes"] += len(text.encode("utf-8", "replace"))
-                        stat["first"] = stat["first"] or stamp
-                        stat["last"] = stamp
-            except (OSError, ValueError) as exc:
-                ok = False
-                self._write_failed(exc)
+            stamp = now.astimezone().isoformat(timespec="milliseconds")
+            for stream, text in items:
+                # TASK-3006: one item at a time. A failed write closes and drops that stream's handle, so the next
+                # write reopens the file; before, the broken handle stayed cached and every later write of the
+                # stream failed (will_85903, run folder on a NAS share: 10,000+ errors, streams silent for 29 h).
+                lines = _lines_of(text)
+                self._count_locked(stream)["received"] += lines
+                waiting = self._pending.get(stream)
+                blob = ("".join(waiting) + text) if waiting else text
+                if time.monotonic() < self._stuck_until:
+                    ok = False                # the run folder hung a moment ago: do not wait for it again
+                    self._buffer_locked(stream, text)
+                    continue
+                try:
+                    self._timed_io(lambda s=stream, b=blob: self._write_chunk(s, b))
+                except _IoTimeout as exc:
+                    ok = False
+                    self._write_failed(exc)
+                    self._stuck_until = time.monotonic() + self.io_cooldown
+                    self._handles.pop(stream, None)   # abandoned: closing it would hang the same way
+                    self.on_error(f"segment store: writing {stream} did not finish within {self.io_timeout:g} s (a share "
+                                  f"that hangs?); the run folder is left alone for {self.io_cooldown:g} s, lines are kept in memory")
+                    self._buffer_locked(stream, text)
+                    continue
+                except (OSError, ValueError) as exc:
+                    ok = False
+                    self._write_failed(exc)
+                    self._drop_handle_locked(stream)
+                    self._buffer_locked(stream, text)
+                    continue
+                if waiting:
+                    # the buffered lines were part of `blob`: they went out first, in order, ahead of this text
+                    older, n_old = self._take_pending_locked(stream)
+                    self._count_locked(stream)["saved"] += n_old
+                    self._outage.discard(stream)
+                    self._overflow.discard(stream)
+                    self.on_error(f"segment store: {stream} is writable again, {n_old} buffered line(s) written in order")
+                self._count_locked(stream)["saved"] += lines
+                text = blob
+                self._last_ok[stream] = now if now.tzinfo else now.astimezone()   # aware, as StreamWatch compares
+                if self.hourly:
+                    stat = self._stat_locked(stream)
+                    stat["lines"] += text.count("\n")
+                    stat["bytes"] += len(text.encode("utf-8", "replace"))
+                    stat["first"] = stat["first"] or stamp
+                    stat["last"] = stamp
         if jobs:
             self._dispatch(jobs)
         return ok
+
+    def last_ok(self, stream):
+        """When `stream` was last written successfully (None: never)."""
+        with self._lock:
+            return self._last_ok.get(stream)
 
     def note_gap(self, stream):
         if not self.hourly:
@@ -524,6 +739,7 @@ class SegmentStore:
         with self._lock:
             if self._closed:
                 return
+            self._flush_pending_final_locked()
             self._close_handles_locked()
             if self.hourly and self._key is not None:
                 self._closed_stats[self._key] = self._stats
@@ -650,12 +866,78 @@ class StreamWriter:
     def __init__(self, store, stream):
         self.store = store
         self.stream = stream
+        self.failed = 0     # TASK-3006: writes the store could not complete
 
     def write(self, text):
-        self.store.write(self.stream, text)
+        ok = self.store.write(self.stream, text)
+        if not ok:
+            self.failed += 1
+        return ok
 
     def flush(self):
         pass
+
+
+def silent_reconnect_seconds(args):
+    """TASK-3009: a telnet or /ws stream silent for this long while the health probe answers is reconnected.
+    Same N as the StreamWatch report (--stream-silent-minutes); 0 = off."""
+    return args.stream_silent_minutes * 60
+
+
+def describe_silence(seconds):
+    return f"{int(seconds // 60)} min" if seconds >= 60 and seconds % 60 == 0 else f"{int(seconds)} s"
+
+
+class StreamWatch:
+    """TASK-3006: report a stream that has written nothing for `silent_seconds`.
+
+    will_85903's 31 h run: telnet.log and otframes.log stopped at 08:04 on day one while the run went on for 30 more
+    hours and the summary said nothing. A watched stream that wrote at least once and then stays silent (the source
+    sends nothing, or every write fails) is reported once in the TOOL ERRORS when it goes silent; when it writes
+    again, or at stop, the silence goes into gaps.log (long run) and a WARNING line into summary.txt."""
+
+    def __init__(self, cap, streams, silent_seconds, now_fn=None):
+        self.cap = cap
+        self.streams = list(streams)
+        self.silent = silent_seconds
+        self.now_fn = now_fn or (lambda: datetime.now().astimezone())
+        self._since = {}   # stream -> last write before the silence
+
+    def check(self):
+        if self.silent <= 0:
+            return
+        try:
+            self._check()
+        except Exception as exc:   # the watch reports; it never stops the capture
+            self.cap.script_error(f"stream watch: check failed: {type(exc).__name__}: {exc}")
+
+    def _check(self):
+        now = self.now_fn()
+        for stream in self.streams:
+            last = self.cap.store.last_ok(stream)
+            if last is None:
+                continue
+            since = self._since.get(stream)
+            if since is None:
+                if (now - last).total_seconds() >= self.silent:
+                    self._since[stream] = last
+                    self.cap.script_error(f"stream watch: {stream} has written nothing since "
+                                          f"{last.isoformat(timespec='seconds')} ({int(self.silent // 60)} min)")
+            elif last > since:
+                self._report(stream, since, last, "recovered")
+                del self._since[stream]
+
+    def close(self):
+        now = self.now_fn()
+        for stream, since in list(self._since.items()):
+            self._report(stream, since, now, "still silent at stop")
+        self._since = {}
+
+    def _report(self, stream, start, end, how):
+        minutes = int((end - start).total_seconds() // 60)
+        self.cap.gap(stream, start, end, f"silent: nothing written ({how})")
+        self.cap.summary(f"WARNING: {stream} wrote nothing from {start.isoformat(timespec='seconds')} to "
+                         f"{end.isoformat(timespec='seconds')} ({minutes} min, {how}).")
 
 
 class DiskGuard:
@@ -731,7 +1013,9 @@ class Capture:
                 with open(self.path("summary.txt"), "a", encoding="utf-8") as f:
                     f.write(line + "\n")
             except OSError:
-                pass  # the run folder is gone; nothing to write into
+                # TASK-3006: the run folder is gone: keep the line in the fallback folder and show it, never drop it silently
+                saved = self.store.fallback_append("summary.txt", line)
+                print(f"(summary.txt is not writable{'; also saved in ' + str(saved) if saved else ''}) {line}", file=sys.stderr, flush=True)
         if self.echo if echo is None else echo:
             print(line, flush=True)
 
@@ -741,7 +1025,7 @@ class Capture:
                 with open(self.path("script.error.log"), "a", encoding="utf-8") as f:
                     f.write(f"{now_iso()}  {line}\n")
             except OSError:
-                pass
+                self.store.fallback_append("script.error.log", f"{now_iso()}  {line}")   # TASK-3006: not dropped silently
 
     def gap(self, stream, start, end, reason):
         """A stream was down from `start` to `end` (aware datetimes): counted in index.csv and,
@@ -850,6 +1134,7 @@ def apply_keepalive(sock):
 
 class TelnetCapture(threading.Thread):
     include_trace = False   # --sat-trace: also switch on the HIGH_VOLUME_LABELS toggles
+    silent_reconnect = 0    # TASK-3009: seconds of no telnet bytes, with a healthy device, before a reconnect (0 = off)
     def __init__(self, cap, host, port, http_base, base_timeout, reconnect_delay,
                  post_disconnect_delay, idle_check):
         super().__init__(name="telnet", daemon=True)
@@ -1178,6 +1463,8 @@ class TelnetCapture(threading.Thread):
         last_probe_mono = time.monotonic()
         last_uptime_min = None
         last_ok_probe_wall = self.last_byte_wall
+        silent_probe_mono = time.monotonic()
+        silent_done_at = None   # last_byte_mono of the silence already answered with a reconnect
 
         def drop(why, line, start=None):
             state["reason"] = why
@@ -1278,6 +1565,21 @@ class TelnetCapture(threading.Thread):
                     if up is not None:
                         last_uptime_min = up
 
+            # TASK-3009: open socket, healthy device, but no byte for N: the stream is dead on the way (will_85903:
+            # five hours of silence). Reconnect once per silence; the gap starts at the last byte.
+            if (self.silent_reconnect > 0 and self.sock is not None and self.last_byte_mono != silent_done_at
+                    and time.monotonic() - self.last_byte_mono >= self.silent_reconnect
+                    and time.monotonic() - silent_probe_mono >= self.silent_reconnect):
+                ok, _up = self.health_probe()
+                silent_probe_mono = time.monotonic()
+                if ok:
+                    silent_done_at = self.last_byte_mono
+                    quiet = describe_silence(self.silent_reconnect)
+                    drop(f"stream silent {quiet}, health probe OK",
+                         f"Telnet silent for {quiet} while the health probe answers; reconnecting.",
+                         self.last_byte_wall)
+                    continue
+
             self.cap.wait(0.1)
 
 
@@ -1311,6 +1613,7 @@ class MqttCapture:
         self.log = None
         self.err = None
         self.messages = 0
+        self.written = 0            # TASK-3006: messages that reached mqtt.log
         self.connected_once = False
         self.gap_start = None
         self.gap_reason = None
@@ -1378,17 +1681,19 @@ class MqttCapture:
         if self.keep is not None and not self.keep(topic):
             self.dropped += 1
             return
-        self.messages += 1
+        self.messages += 1                          # received
         try:
             payload = payload_bytes.decode("utf-8", "replace")
             if self.cap.store.hourly:
                 payload = payload.replace("\r", "\\r").replace("\n", "\\n")
                 stamp = datetime.now().astimezone().isoformat(timespec="milliseconds")
-                self.log.write(f"{stamp}\t{int(bool(retain))}\t{topic}\t{payload}\n")
+                ok = self.log.write(f"{stamp}\t{int(bool(retain))}\t{topic}\t{payload}\n")
             else:
-                self.log.write(f"{topic} {payload}\n")
+                ok = self.log.write(f"{topic} {payload}\n")
         except Exception:
-            pass
+            ok = False
+        if ok:
+            self.written += 1                        # TASK-3006: only what reached mqtt.log
 
     def stop(self):
         if self.client is not None:
@@ -1407,7 +1712,11 @@ class MqttCapture:
             pass
         if self.gap_start is not None:
             self.cap.summary(f"MQTT gap still open at stop: since {self.gap_start.isoformat(timespec='seconds')} ({self.gap_reason})")
-        self.cap.summary(f"MQTT capture: {self.messages} message(s) written to mqtt.log."
+        # TASK-3006: received and written are reported apart; will_85903's summary said 143483 "written" while the
+        # store had failed on every write for hours.
+        lost = self.messages - self.written
+        self.cap.summary(f"MQTT capture: {self.messages} message(s) received, {self.written} written to mqtt.log."
+                         + (f" WARNING: {lost} message(s) NOT written (write errors, see TOOL ERRORS)." if lost > 0 else "")
                          + (f" {self.dropped} message(s) of other devices on the broker not recorded."
                             if self.keep is not None else ""))
 
@@ -1641,6 +1950,7 @@ class BrowserCapture(threading.Thread):
         stderr_handle = None
         requests = {}
         cdp_id = [0]
+        reconnects = 0
 
         def send(method, params=None):
             cdp_id[0] += 1
@@ -1650,111 +1960,62 @@ class BrowserCapture(threading.Thread):
             ws.send_json(payload)
 
         try:
-            self.log(f"browser executable: {self.browser_path}")
-            self.log(f"device url: {self.device_url}   cdp port: {self.debug_port}")
-            args = [self.browser_path, "--headless=new", "--disable-gpu", "--no-first-run",
-                    "--no-default-browser-check", "--disable-extensions", "--disable-background-networking",
-                    "--mute-audio",
-                    # Quiet Chromium's own stderr sink (task-manager fallback, USB
-                    # device_event_log, SmartScreen DNS timeout); browser.log is unaffected.
-                    "--disable-logging", "--log-level=3", "--disable-features=msSmartScreenProtection",
-                    "--remote-allow-origins=*", f"--remote-debugging-port={self.debug_port}",
-                    f"--user-data-dir={self.profile_dir}", "about:blank"]
             stderr_handle = open(self.cap.path("browser.stderr.log"), "ab")
-            popen_kwargs = {"stdout": subprocess.DEVNULL, "stderr": stderr_handle, "stdin": subprocess.DEVNULL}
-            if sys.platform.startswith("linux"):
-                popen_kwargs["preexec_fn"] = _linux_die_with_parent
-            if os.name == "nt":
-                popen_kwargs["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0)
-            self.proc = subprocess.Popen(args, **popen_kwargs)
-            self.job = windows_kill_on_close_job(self.proc)
-
-            ws_url = None
-            deadline = time.monotonic() + 15
-            while not self.cap.stopping() and time.monotonic() < deadline:
-                try:
-                    with urllib.request.urlopen(f"http://127.0.0.1:{self.debug_port}/json", timeout=1) as response:
-                        targets = json.loads(response.read().decode("utf-8"))
-                    for target in targets:
-                        if target.get("type") == "page" and target.get("webSocketDebuggerUrl"):
-                            ws_url = target["webSocketDebuggerUrl"]
-                            break
-                    if ws_url:
-                        break
-                except Exception:
-                    self.cap.wait(0.3)
-                self.cap.wait(0.2)
-            if not ws_url:
-                if self.cap.stopping():
-                    self.result = "Browser capture: stopped before CDP page target was ready."
-                    self.log("stop requested before cdp page target was ready")
-                    return
-                raise RuntimeError(f"CDP page target not found on port {self.debug_port} within 15s")
-
-            self.log(f"cdp websocket: {ws_url}")
-            ws = WebSocket(ws_url)
-            self.log("cdp connected")
-            for method in ("Network.enable", "Runtime.enable", "Log.enable", "Page.enable"):
-                send(method)
-            send("Page.navigate", {"url": self.device_url})
-            self.log(f"domains enabled; navigating to {self.device_url}")
-
+            attached_once = False
+            failures = 0
             while not self.cap.stopping():
                 try:
-                    text = ws.recv_text()
-                except socket.timeout:
-                    continue
-                if text is None:
-                    break
-                try:
-                    evt = json.loads(text)
-                except Exception:
-                    continue
-                method = evt.get("method")
-                params = evt.get("params", {})
-                if method == "Runtime.consoleAPICalled":
-                    parts = []
-                    for arg in params.get("args", []):
-                        if "value" in arg:
-                            parts.append(str(arg["value"]))
-                        elif arg.get("description"):
-                            parts.append(str(arg["description"]))
-                        elif arg.get("unserializableValue"):
-                            parts.append(str(arg["unserializableValue"]))
-                        else:
-                            parts.append(f"[{arg.get('type', 'unknown')}]")
-                    self.log(f"[console.{params.get('type', 'log')}] " + " ".join(parts))
-                elif method == "Runtime.exceptionThrown":
-                    details = params.get("exceptionDetails", {})
-                    exc = details.get("exception", {})
-                    self.log("[exception] " + str(exc.get("description") or details.get("text") or "unknown exception"))
-                elif method == "Log.entryAdded":
-                    entry = params.get("entry", {})
-                    where = f" ({entry.get('url')})" if entry.get("url") else ""
-                    self.log(f"[log.{entry.get('level')}] {entry.get('text')}{where}")
-                elif method == "Network.requestWillBeSent":
-                    rid = params.get("requestId")
-                    if rid:
-                        requests[rid] = {"url": params.get("request", {}).get("url", ""),
-                                         "start": float(params.get("timestamp", 0)), "status": ""}
-                elif method == "Network.responseReceived":
-                    rid = params.get("requestId")
-                    if rid in requests:
-                        requests[rid]["status"] = str(params.get("response", {}).get("status", ""))
-                elif method == "Network.loadingFinished":
-                    record = requests.pop(params.get("requestId"), None)
-                    if record:
-                        ms = int((float(params.get("timestamp", 0)) - record["start"]) * 1000)
-                        self.log(f"[net] {ms:6d} ms  {record['status']:>3}  {record['url']}")
-                elif method == "Network.loadingFailed":
-                    record = requests.pop(params.get("requestId"), None)
-                    if record:
-                        self.log(f"[net] FAILED      {params.get('errorText')}  {record['url']}")
+                    if self.proc is None or self.proc.poll() is not None:
+                        if attached_once:
+                            self.log("browser process is gone; starting it again")
+                        self.launch_browser(stderr_handle)
+                    ws_url = self.find_page_target()
+                    if ws_url is None:
+                        if attached_once:
+                            break
+                        self.result = "Browser capture: stopped before CDP page target was ready."
+                        self.log("stop requested before cdp page target was ready")
+                        return
+                    self.log(f"cdp websocket: {ws_url}")
+                    ws = WebSocket(ws_url)
+                    self.log("cdp connected")
+                    for method in ("Network.enable", "Runtime.enable", "Log.enable", "Page.enable"):
+                        send(method)
+                    send("Page.navigate", {"url": self.device_url})
+                    self.log(f"domains enabled; navigating to {self.device_url}")
+                    if attached_once:
+                        reconnects += 1
+                        self.log("reconnected")
+                        self.cap.summary(f"Browser capture: reconnected {now_iso()} (re-attached to the page target, "
+                                         f"reconnect #{reconnects})")
+                    attached_once = True
+                    failures = 0
+                    self.pump(ws, requests)
+                    if self.cap.stopping():
+                        break
+                    raise ConnectionError("websocket closed by the browser")
+                except Exception as exc:
+                    # TASK-2979: before the first attach a failure ends the capture as before; once the page was
+                    # attached, a CDP error (websocket closed, browser gone) is retried with a back-off until the
+                    # run stops. The telnet and MQTT recorders reconnect the same way.
+                    if not attached_once:
+                        raise
+                    failures += 1
+                    self.flush_pending(requests)
+                    if ws is not None:
+                        ws.close()
+                        ws = None
+                    delay = min(2 ** min(failures - 1, 5), 30)
+                    if failures == 1 or failures % 10 == 0:
+                        self.cap.script_error(f"browser capture: {type(exc).__name__}: {exc}; re-attaching "
+                                              f"(attempt {failures}, next try in {delay}s)")
+                    self.log(f"[worker-error] {exc}; re-attaching in {delay}s (attempt {failures})")
+                    self.cap.wait(delay)
 
-            for record in requests.values():
-                status = record["status"] or "no-response"
-                self.log(f"[net] PENDING     {status:>3}  {record['url']}  (started, never finished)")
+            self.flush_pending(requests)
             self.log("stop requested; closing capture")
+            if reconnects:
+                self.result = f"Browser capture: completed normally ({reconnects} reconnect(s) after a CDP error)."
         except Exception as exc:
             self.result = f"Browser capture: error - {exc}"
             try:
@@ -1771,6 +2032,108 @@ class BrowserCapture(threading.Thread):
                 except Exception:
                     pass
             self.cap.summary(self.result)
+
+    def launch_browser(self, stderr_handle):
+        self.log(f"browser executable: {self.browser_path}")
+        self.log(f"device url: {self.device_url}   cdp port: {self.debug_port}")
+        args = [self.browser_path, "--headless=new", "--disable-gpu", "--no-first-run",
+                "--no-default-browser-check", "--disable-extensions", "--disable-background-networking",
+                "--mute-audio",
+                # Quiet Chromium's own stderr sink (task-manager fallback, USB
+                # device_event_log, SmartScreen DNS timeout); browser.log is unaffected.
+                "--disable-logging", "--log-level=3", "--disable-features=msSmartScreenProtection",
+                "--remote-allow-origins=*", f"--remote-debugging-port={self.debug_port}",
+                f"--user-data-dir={self.profile_dir}", "about:blank"]
+        popen_kwargs = {"stdout": subprocess.DEVNULL, "stderr": stderr_handle, "stdin": subprocess.DEVNULL}
+        if sys.platform.startswith("linux"):
+            popen_kwargs["preexec_fn"] = _linux_die_with_parent
+        if os.name == "nt":
+            popen_kwargs["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+        self.proc = subprocess.Popen(args, **popen_kwargs)
+        self.job = windows_kill_on_close_job(self.proc)
+
+    def find_page_target(self):
+        """The CDP websocket URL of the page target; None when a stop came first."""
+        ws_url = None
+        deadline = time.monotonic() + 15
+        while not self.cap.stopping() and time.monotonic() < deadline:
+            try:
+                with urllib.request.urlopen(f"http://127.0.0.1:{self.debug_port}/json", timeout=1) as response:
+                    targets = json.loads(response.read().decode("utf-8"))
+                for target in targets:
+                    if target.get("type") == "page" and target.get("webSocketDebuggerUrl"):
+                        ws_url = target["webSocketDebuggerUrl"]
+                        break
+                if ws_url:
+                    break
+            except Exception:
+                self.cap.wait(0.3)
+            self.cap.wait(0.2)
+        if not ws_url:
+            if self.cap.stopping():
+                return None
+            raise RuntimeError(f"CDP page target not found on port {self.debug_port} within 15s")
+        return ws_url
+
+    def flush_pending(self, requests):
+        for record in requests.values():
+            status = record["status"] or "no-response"
+            self.log(f"[net] PENDING     {status:>3}  {record['url']}  (started, never finished)")
+        requests.clear()
+
+    def pump(self, ws, requests):
+        """Read CDP events until a stop request (returns) or the websocket ends (returns or raises)."""
+        while not self.cap.stopping():
+            try:
+                text = ws.recv_text()
+            except socket.timeout:
+                continue
+            if text is None:
+                return
+            try:
+                evt = json.loads(text)
+            except Exception:
+                continue
+            method = evt.get("method")
+            params = evt.get("params", {})
+            if method == "Runtime.consoleAPICalled":
+                parts = []
+                for arg in params.get("args", []):
+                    if "value" in arg:
+                        parts.append(str(arg["value"]))
+                    elif arg.get("description"):
+                        parts.append(str(arg["description"]))
+                    elif arg.get("unserializableValue"):
+                        parts.append(str(arg["unserializableValue"]))
+                    else:
+                        parts.append(f"[{arg.get('type', 'unknown')}]")
+                self.log(f"[console.{params.get('type', 'log')}] " + " ".join(parts))
+            elif method == "Runtime.exceptionThrown":
+                details = params.get("exceptionDetails", {})
+                exc = details.get("exception", {})
+                self.log("[exception] " + str(exc.get("description") or details.get("text") or "unknown exception"))
+            elif method == "Log.entryAdded":
+                entry = params.get("entry", {})
+                where = f" ({entry.get('url')})" if entry.get("url") else ""
+                self.log(f"[log.{entry.get('level')}] {entry.get('text')}{where}")
+            elif method == "Network.requestWillBeSent":
+                rid = params.get("requestId")
+                if rid:
+                    requests[rid] = {"url": params.get("request", {}).get("url", ""),
+                                     "start": float(params.get("timestamp", 0)), "status": ""}
+            elif method == "Network.responseReceived":
+                rid = params.get("requestId")
+                if rid in requests:
+                    requests[rid]["status"] = str(params.get("response", {}).get("status", ""))
+            elif method == "Network.loadingFinished":
+                record = requests.pop(params.get("requestId"), None)
+                if record:
+                    ms = int((float(params.get("timestamp", 0)) - record["start"]) * 1000)
+                    self.log(f"[net] {ms:6d} ms  {record['status']:>3}  {record['url']}")
+            elif method == "Network.loadingFailed":
+                record = requests.pop(params.get("requestId"), None)
+                if record:
+                    self.log(f"[net] FAILED      {params.get('errorText')}  {record['url']}")
 
     def stop_browser(self):
         if self.proc and self.proc.poll() is None:
@@ -2165,7 +2528,8 @@ class FrameLogWriter:
     firmware replay reads). Both are LF-terminated on every platform."""
 
     def __init__(self, frames_path, sim_path, store=None):
-        self.count = 0
+        self.count = 0          # frames written (TASK-3006: a failed write is not counted)
+        self.received = 0       # frames handed to write()
         self._lock = threading.Lock()
         self._store = store
         if store is not None:   # TASK-1523: both files follow the store's hour segments
@@ -2179,13 +2543,16 @@ class FrameLogWriter:
     def write(self, host_time, device_time, letter, frame):
         host = host_time.astimezone().isoformat(timespec="milliseconds")
         with self._lock:
+            self.received += 1
             if self._store is not None:
-                self._store.write_many(((FRAMES_LOG, f"{host}\t{device_time}\t{letter}\t{frame}\n"),
-                                        (SIM_LOG, f"{letter}{frame}\n")))
+                ok = self._store.write_many(((FRAMES_LOG, f"{host}\t{device_time}\t{letter}\t{frame}\n"),
+                                             (SIM_LOG, f"{letter}{frame}\n")))
             else:
                 self._frames.write(f"{host}\t{device_time}\t{letter}\t{frame}\n")
                 self._sim.write(f"{letter}{frame}\n")
-            self.count += 1
+                ok = True
+            if ok:
+                self.count += 1
 
     def comment(self, text):
         with self._lock:
@@ -2209,12 +2576,16 @@ class FrameCapture(threading.Thread):
     """Reads the device's /ws (the web UI's OT log stream) and records every frame.
     One extra WebSocket client; the device allows 3. Reconnects with a growing delay."""
 
+    silent_reconnect = 0    # TASK-3009: seconds without a frame, with a healthy device, before a reconnect (0 = off)
+
     def __init__(self, cap, host, port=80):
         super().__init__(name="otframes", daemon=True)
         self.cap = cap
         self.host = host
         self.port = port
+        self.health_url = f"http://{host}:{port}/api/v2/health"
         self.writer = None
+        self._silence_answered = False   # a reconnect for the current silence is done; a received frame clears it
 
     def run(self):
         result = "Frame recorder: completed normally."
@@ -2247,11 +2618,17 @@ class FrameCapture(threading.Thread):
                     self.writer.comment("connected to /ws")
                     last_error = None
                     delay = WS_RECONNECT_MIN
-                    self._read(ws)
-                    self.writer.comment("disconnected from /ws")
+                    silent_since = self._read(ws)
+                    self.writer.comment("disconnected from /ws" + (" (silent)" if silent_since else ""))
                     if not self.cap.stopping():
-                        gap_start = datetime.now().astimezone()
-                        gap_reason = "/ws closed by the device"
+                        if silent_since:
+                            gap_start = silent_since
+                            gap_reason = f"/ws silent {describe_silence(self.silent_reconnect)}, health probe OK"
+                            self.cap.summary(f"Frame recorder: no frame for {describe_silence(self.silent_reconnect)} while "
+                                             f"the health probe answers; reconnecting /ws ({now_iso()}).")
+                        else:
+                            gap_start = datetime.now().astimezone()
+                            gap_reason = "/ws closed by the device"
                 except Exception as exc:
                     text = f"{type(exc).__name__}: {exc}"
                     if gap_start is None:
@@ -2271,9 +2648,11 @@ class FrameCapture(threading.Thread):
         finally:
             if gap_start is not None:
                 self.writer.comment(f"GAP still open at stop: start={gap_start.isoformat(timespec='seconds')} reason={gap_reason}")
-            count = self.writer.count
+            count, received = self.writer.count, self.writer.received
             self.writer.close()
-            self.cap.summary(f"{result} {count} frame(s) -> {FRAMES_LOG}, {SIM_LOG}")
+            self.cap.summary(f"{result} {count} frame(s) -> {FRAMES_LOG}, {SIM_LOG}"
+                             + (f" WARNING: {received - count} of {received} received frame(s) NOT written "
+                                f"(write errors, see TOOL ERRORS)." if received > count else ""))
 
     def _close_gap(self, start, reason):
         end = datetime.now().astimezone()
@@ -2283,14 +2662,31 @@ class FrameCapture(threading.Thread):
         self.cap.gap(FRAMES_LOG, start, end, reason)
 
     def _read(self, ws):
+        """Record frames until the stream ends (returns None) or goes silent while the device is healthy
+        (returns the time of the last frame, TASK-3009)."""
+        last_data_mono = time.monotonic()
+        last_data_wall = datetime.now().astimezone()
+        last_probe_mono = last_data_mono
         while not self.cap.stopping():
             try:
                 text = ws.recv_text()
             except socket.timeout:
+                now = time.monotonic()
+                if (self.silent_reconnect > 0 and not self._silence_answered
+                        and now - last_data_mono >= self.silent_reconnect
+                        and now - last_probe_mono >= self.silent_reconnect):
+                    status, _body, _err, _ctype = http_get(self.health_url, 5, 4096)
+                    last_probe_mono = time.monotonic()
+                    if status is not None:   # any HTTP answer: the device is alive, the stream is not
+                        self._silence_answered = True
+                        return last_data_wall
                 continue
             if text is None:
-                return
+                return None
             received = datetime.now().astimezone()
+            last_data_mono = time.monotonic()
+            last_data_wall = received
+            self._silence_answered = False
             for line in text.splitlines():
                 parsed = parse_ot_log_line(line)
                 if parsed:
@@ -2346,6 +2742,58 @@ SLEEP_JUMP_SECONDS = 30   # wall clock ahead of the run clock by more than this 
 SLEEP_POLL_SECONDS = 1.0
 
 
+class KeepAwake:
+    """TASK-3006 (will_85903, 20 Nov: the recording stopped, probably when the laptop lid closed): ask the OS not to
+    sleep while the capture runs, and let go at stop. Windows: SetThreadExecutionState(ES_CONTINUOUS |
+    ES_SYSTEM_REQUIRED) on the main thread. macOS: caffeinate -i -w <pid>. Linux: systemd-inhibit around a sleep
+    that ends with this process. Elsewhere, or when that fails, the run says so. A closed laptop lid can still sleep
+    the machine by the power settings; the notice says that too."""
+
+    ES_CONTINUOUS, ES_SYSTEM_REQUIRED = 0x80000000, 0x00000001
+
+    def __init__(self, platform_name=None, popen=None, which=None, kernel32=None):
+        self.platform = platform_name or sys.platform
+        self.popen = popen or subprocess.Popen
+        self.which = which or shutil.which
+        self.kernel32 = kernel32
+        self.proc = None
+        self.held = False
+        self.how = ""
+
+    def acquire(self):
+        try:
+            if self.platform.startswith("win"):
+                k32 = self.kernel32 or ctypes.windll.kernel32
+                self.held = bool(k32.SetThreadExecutionState(self.ES_CONTINUOUS | self.ES_SYSTEM_REQUIRED))
+                self.how = "Windows SetThreadExecutionState"
+            elif self.platform == "darwin" and self.which("caffeinate"):
+                self.proc = self.popen(["caffeinate", "-i", "-w", str(os.getpid())],
+                                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                self.held, self.how = True, "caffeinate"
+            elif self.platform.startswith("linux") and self.which("systemd-inhibit"):
+                self.proc = self.popen(["systemd-inhibit", "--what=sleep:idle", "--who=otgw_capture",
+                                        "--why=recording an OTGW capture", "--mode=block", "sleep", "infinity"],
+                                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+                self.held, self.how = True, "systemd-inhibit"
+        except Exception as exc:
+            self.held, self.how = False, f"failed: {type(exc).__name__}: {exc}"
+        if self.held:
+            return (f"Keep awake: on ({self.how}) while recording. A closed laptop lid can still put the machine "
+                    "to sleep; keep the lid open or set the lid action to 'do nothing' for the run.")
+        return ("Keep awake: NOT available on this machine" + (f" ({self.how})" if self.how else "")
+                + ". Make sure it does not sleep during the run (power settings, lid open).")
+
+    def release(self):
+        try:
+            if self.platform.startswith("win") and self.held:
+                (self.kernel32 or ctypes.windll.kernel32).SetThreadExecutionState(self.ES_CONTINUOUS)
+            if self.proc is not None:
+                self.proc.terminate()
+        except Exception:
+            pass
+        self.held, self.proc = False, None
+
+
 class SleepWatch(threading.Thread):
     """TASK-2922: while the capture machine sleeps no code runs, so no stream can notice the outage itself;
     afterwards the wall clock has moved further than the run clock (time.monotonic; on macOS it stops during
@@ -2366,11 +2814,19 @@ class SleepWatch(threading.Thread):
         self.count = 0
 
     def check(self):
-        """Compare the clocks once; returns the seconds of a recorded gap, else 0."""
+        """Compare the clocks once; returns the seconds of a recorded gap, else 0.
+
+        TASK-3006: two signs of a sleep. On macOS time.monotonic stops, so the wall clock runs ahead of it. Where the
+        run clock keeps counting through a suspend (Windows may), both clocks jump together; then this loop, which
+        should run every `poll` seconds, simply did not run for that long. Either one above `limit` is a sleep."""
         wall, mono = self.wall_fn(), self.mono_fn()
         ran = mono - self.last_mono
-        lost = (wall - self.last_wall).total_seconds() - ran
-        start = self.last_wall + timedelta(seconds=ran)
+        ahead = (wall - self.last_wall).total_seconds() - ran      # run clock stopped (macOS)
+        stalled = ran - self.poll                                  # run clock went on, this loop did not run
+        if ahead >= stalled:
+            lost, start = ahead, self.last_wall + timedelta(seconds=ran)
+        else:
+            lost, start = stalled, self.last_wall + timedelta(seconds=self.poll)
         self.last_wall, self.last_mono = wall, mono
         if lost <= self.limit:
             return 0
@@ -2549,9 +3005,9 @@ GRAPH_TEMP_COLUMNS = ("flow", "ret", "chSet", "roomSet", "room", "outside")
 GRAPH_JSON_COLUMNS = GRAPH_TEMP_COLUMNS + ("mod", "flame", "dhw_on", "ch")   # what /api/v2/graph/history sends
 # The web UI CSV follows v2.js GSER, which also has the live-only DHW temperature (TASK-1776, MsgID 26): the device
 # history has no such column, so its cell is empty in every history row, as in the web UI export.
-# TASK-2018 (ADR-256): satTarget is sent only when the window holds a SAT target; the web UI CSV has it after roomSet.
-GRAPH_OPTIONAL_TEMP_COLUMNS = ("satTarget",)
-GRAPH_CSV_COLUMNS = ("flow", "ret", "chSet", "roomSet", "satTarget", "room", "outside", "dhw", "mod", "flame", "dhw_on", "ch")
+# TASK-2018 (ADR-256), TASK-3007 (ADR-291): satTarget and satRoom are sent only when the window holds a SAT value; the web UI CSV has them after roomSet.
+GRAPH_OPTIONAL_TEMP_COLUMNS = ("satTarget", "satRoom")
+GRAPH_CSV_COLUMNS = ("flow", "ret", "chSet", "roomSet", "satTarget", "satRoom", "room", "outside", "dhw", "mod", "flame", "dhw_on", "ch")
 GRAPH_GSLOT_MS = 5000
 GRAPH_HISTORY_BODY_CAP = 2 * 1024 * 1024
 GRAPH_HISTORY_SECONDS = 3600   # long run: one fetch per hour besides start and stop
@@ -3136,6 +3592,15 @@ def build_upload_zip(cap, transcript, hourly, limit=UPLOAD_LIMIT_BYTES):
                 add(cap.path(name), name)
             for path in convert_logs_to_csv(cap.run_path, csv_dir, cap.script_error):
                 add(path, f"csv/{path.name}")
+            # TASK-3006: say where the MQTT messages are; a short-run upload carries them in the transcript and in
+            # csv/mqtt.csv, not as a separate mqtt.log.
+            if cap.path("mqtt.log").is_file():
+                if any(a == "csv/mqtt.csv" for _, a in items):
+                    say("Upload: MQTT messages are in the transcript (MQTT BROKER STREAM) and in csv/mqtt.csv; "
+                        "mqtt.log itself is not added on a short run.")
+                else:
+                    say("Upload: WARNING: mqtt.log held no MQTT line, so there is no csv/mqtt.csv; see the MQTT "
+                        "capture line above for how many messages were received and written.")
         target = upload_zip_path(cap.run_path)
         write_zip_verified(target, items)
         size = target.stat().st_size
@@ -3452,6 +3917,8 @@ def save_settings(args, persist_password):
             data.pop("Topic", None)   # TASK-1988: the topic filter is never kept; each run derives it from the gateway
         if persist_password and args.password:
             data["MqttPassword"] = args.password
+        if getattr(args, "duration_choice", None):
+            data["DurationChoice"] = args.duration_choice   # TASK-2965: the next run offers the same length first
         path.parent.mkdir(parents=True, exist_ok=True)
         with open(path, "w", encoding="utf-8") as f:
             json.dump(data, f, indent=2)
@@ -3467,6 +3934,37 @@ def interactive():
         return sys.stdin is not None and sys.stdin.isatty()
     except Exception:
         return False
+
+
+# TASK-2965: the interactive run asks how long to capture, so a tester who double-clicks the
+# launcher can start the long run the field-run recipe asks for. Choice -> (long_run, duration).
+DURATION_CHOICES = {"1": (False, None), "2": (True, 86400), "3": (True, 259200)}
+
+
+def ask_duration(args, saved, ask_fn):
+    """Ask the capture length when neither --duration nor --long-run was given. Sets args.long_run,
+    args.duration and args.duration_choice (saved as the next default)."""
+    default = str(saved.get("DurationChoice") or "1")
+    if default not in DURATION_CHOICES:
+        default = "1"
+    print("How long?")
+    print("  1) Until you press Q")
+    print("  2) 24 hours (long run, recommended for SAT field data)")
+    print("  3) 3 days")
+    for _ in range(3):
+        answer = ask_fn("Choice 1, 2 or 3", default).strip()
+        if answer in DURATION_CHOICES:
+            break
+        print(f"Please type 1, 2 or 3 (not '{answer}').")
+    else:
+        answer = default
+        print(f"Using choice {default}.")
+    long_run, duration = DURATION_CHOICES[answer]
+    if long_run:
+        args.long_run = True
+        args.duration = duration
+    args.duration_choice = answer
+    return answer
 
 
 def ask(prompt, default=""):
@@ -3486,6 +3984,7 @@ ALIASES = {
     "-TelnetReconnectDelayMilliseconds": "--telnet-reconnect-delay-ms",
     "-TelnetPostDisconnectDelayMilliseconds": "--telnet-post-disconnect-delay-ms",
     "-TelnetIdleCheckSeconds": "--telnet-idle-check-seconds",
+    "-StreamSilentMinutes": "--stream-silent-minutes",
     "-SkipBrowserCapture": "--skip-browser-capture", "-BrowserUrl": "--browser-url",
     "-BrowserDebugPort": "--browser-debug-port", "-BrowserPath": "--browser-path", "-Browser": "--browser",
     "-SkipDeviceState": "--skip-device-state", "-SkipGraphHistory": "--skip-graph-history", "-SkipDiagRecording": "--skip-diag-recording",
@@ -3572,6 +4071,9 @@ def build_parser():
     p.add_argument("--telnet-post-disconnect-delay-ms", type=ranged(250, 60000), default=1000)
     p.add_argument("--telnet-idle-check-seconds", type=ranged(1, 3600, allow_zero=True), default=60,
                    help="health-probe a silent telnet link after N s (0 = off)")
+    p.add_argument("--stream-silent-minutes", type=ranged(1, 1440, allow_zero=True), default=10,
+                   help="report telnet.log, otframes.log or mqtt.log when it wrote nothing for N min; a silent telnet or /ws "
+                        "stream is also reconnected once while the device answers its health probe (0 = off)")
     p.add_argument("--skip-browser-capture", action="store_true")
     p.add_argument("--browser-url")
     p.add_argument("--browser-debug-port", type=ranged(1, 65535), default=9222)
@@ -3801,6 +4303,8 @@ def resolve_inputs(args, parser):
             args.password = getpass.getpass(f"MQTT password for {args.username}: ")
     if args.password and not args.username:
         parser.error("Username is required when a password is supplied.")
+    if can_prompt and args.duration is None and not args.long_run:
+        ask_duration(args, saved, ask)
 
 
 # --------------------------------------------------------------------------- #
@@ -3986,6 +4490,7 @@ def main(argv=None):
         s("Frame recorder: disabled (--skip-frame-capture).")
     else:
         frames = FrameCapture(cap, args.device, args.http_port)
+        frames.silent_reconnect = silent_reconnect_seconds(args)
         frames.start()
         workers.append((frames, 10))
         s(f"Frame recorder started: ws://{args.device}:{args.http_port}/ws -> {FRAMES_LOG}, {SIM_LOG} (kept next to the transcript).")
@@ -4006,6 +4511,8 @@ def main(argv=None):
         workers.append((snapshots, SNAPSHOT_TIMEOUT + 5))
         s(f"Device snapshots started: every {snapshot_seconds} s, {', '.join(SNAPSHOT_PATHS)} -> {SNAPSHOTS_LOG}")
 
+    keep_awake = KeepAwake()        # TASK-3006
+    s(keep_awake.acquire())
     sleep_watch = SleepWatch(cap)   # TASK-2922
     sleep_watch.start()
     workers.append((sleep_watch, 5))
@@ -4037,14 +4544,18 @@ def main(argv=None):
                            args.telnet_reconnect_delay_ms / 1000.0, args.telnet_post_disconnect_delay_ms / 1000.0,
                            args.telnet_idle_check_seconds)
     telnet.include_trace = args.sat_trace
+    telnet.silent_reconnect = silent_reconnect_seconds(args)
     telnet.start()
     s(f"Capture started: {now_iso()}", echo=False)
     print(f"Capturing into {run_path}")
     print("Press Q to stop cleanly (Ctrl+C also stops).", flush=True)
 
+    watched = ["telnet.log"] + ([] if args.skip_frame_capture else [FRAMES_LOG]) + (["mqtt.log"] if mqtt_capture else [])
+    stream_watch = StreamWatch(cap, watched, args.stream_silent_minutes * 60)
     keys = KeyReader()
     started = time.monotonic()
     next_disk_check = started + DISK_CHECK_SECONDS
+    next_watch = started + STREAM_WATCH_CHECK_SECONDS
     try:
         while not cap.stopping():
             if args.duration and time.monotonic() - started >= args.duration:
@@ -4056,6 +4567,9 @@ def main(argv=None):
                     next_disk_check = time.monotonic() + DISK_CHECK_SECONDS
                     if not disk_guard.check(cap):
                         break
+            if time.monotonic() >= next_watch:
+                next_watch = time.monotonic() + STREAM_WATCH_CHECK_SECONDS
+                stream_watch.check()
             key = keys.key()
             if key in ("q", "Q"):
                 cap.request_stop("Q key")
@@ -4068,6 +4582,9 @@ def main(argv=None):
         cap.request_stop("capture shutdown")
 
     print()
+    keep_awake.release()
+    stream_watch.check()
+    stream_watch.close()
     s(f"Capture stop reason: {cap.stop_reason}")
     s(f"Stopping: {now_iso()}", echo=False)
     if mqtt_capture:
@@ -4130,6 +4647,8 @@ def main(argv=None):
 
     tail = cap.store.tail_text(TAIL_LINES) if long_run else None
     cap.store.close()   # long run: packs the last partial hour into hours/ and finishes index.csv
+    for integrity_line in cap.store.integrity_lines():   # TASK-3006: received against saved, per stream
+        s(integrity_line, echo=("WARNING" in integrity_line))
 
     try:
         build_tool_error_log(cap)

@@ -4,13 +4,60 @@
 [![GitHub release](https://img.shields.io/github/v/release/rvdbreemen/OTGW-firmware?style=flat-square)](https://github.com/rvdbreemen/OTGW-firmware/releases)
 [![License: GPLv3](https://img.shields.io/badge/License-GPLv3-blue.svg?style=flat-square)](LICENSE)
 
-> **Disclaimer: v2.0.0-beta.401 is a beta of the 2.0.0 line.** It is not a stable release. It has had alpha and beta testing on a small group of units, but not yet the long field runs a stable release needs. Expect bugs, save your settings before you flash (a power cut during a filesystem update can still reset them), and read the [beta.401 release notes](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v2.0.0-beta.401) first, including the known issues.
+**Which firmware do you need?**
+
+- Your gateway has a **Wemos D1 mini or NodeMCU (ESP8266)**: use the stable 1.x firmware. Take the [latest stable release](https://github.com/rvdbreemen/OTGW-firmware/releases/latest) (currently v1.7.10) and read the [1.x README](https://github.com/rvdbreemen/OTGW-firmware/tree/otgw-1.x.x).
+- Your gateway is the **OpenTherm Gateway OTGW32**: firmware 2.0 supports it, as one of the two supported hardware configurations. Read the note on this new device under [Hardware Support](#hardware-support) first.
+- Your gateway has a **LOLIN S3 Mini (ESP32-S3)**, or you want to try 2.0.0 (swap the module first, see [Migrating from ESP8266](#migrating-from-esp8266-1x)): read on. 2.0.0 is in beta.
+
+> **Disclaimer: v2.0.0-beta.503 is a beta of the 2.0.0 line.** It is not a stable release. It has had alpha and beta testing on a small group of units, but not yet the long field runs a stable release needs. Expect bugs, save your settings before you flash (a power cut during a filesystem update can still reset them), and read the [release notes of this beta](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v2.0.0-beta.503) first, including the known issues.
 >
 > If you need a gateway that just works, stay on the 1.x line for now: the [`otgw-1.x.x` branch](https://github.com/rvdbreemen/OTGW-firmware/tree/otgw-1.x.x) and the [published releases](https://github.com/rvdbreemen/OTGW-firmware/releases).
 
-OTGW-firmware turns the NodoShop OpenTherm Gateway into a networked smart heating controller. It runs on an ESP32-S3 (LOLIN S3 Mini or S3 Mini Pro) in the traditional NodoShop OTGW with the PIC co-processor, monitors the OpenTherm bus between your thermostat and boiler, and connects your heating system to your home automation platform via MQTT, a browser-based web interface and a REST API. That combination is the supported hardware.
+OTGW-firmware turns the NodoShop OpenTherm Gateway into a networked smart heating controller. It runs on an ESP32-S3 (LOLIN S3 Mini) in the traditional NodoShop OTGW with the PIC co-processor, monitors the OpenTherm bus between your thermostat and boiler, and connects your heating system to your home automation platform via MQTT, a browser-based web interface and a REST API. Firmware 2.0 supports two hardware configurations, described under [Hardware Support](#hardware-support).
 
-A prototype ESP32 board that drives OpenTherm directly, without a PIC, also exists. It is a prototype and nothing more at this time.
+The second supported configuration is the **OpenTherm Gateway OTGW32**, a board with an ESP32-S3 that speaks OpenTherm itself (OT-Direct), without a PIC. It is a new device that still has to prove itself in the field: see [Hardware Support](#hardware-support).
+
+---
+
+## Quick Start
+
+### 0. Check your hardware
+
+2.0.0 runs on an ESP32-S3: a LOLIN S3 Mini in the NodoShop OTGW. The OpenTherm Gateway OTGW32 is supported as well (see [Hardware Support](#hardware-support)). Does your gateway still have the ESP8266 module (Wemos D1 mini or NodeMCU)? Then swap the module first: see [Migrating from ESP8266 (1.x)](#migrating-from-esp8266-1x). Or stay on the 1.x firmware.
+
+### 1. Flash the firmware
+
+Choose the route that fits your unit:
+
+- **New S3 module, or a clean start:** a factory install over USB. It **erases everything on the unit**, so its WiFi login and all its settings are gone. If the unit still runs and you want to keep its settings, save them first: the update page (`http://<device-ip>/update`) has a **Download a settings backup** link. Unpack the release zip (`OTGW-firmware-<board>-<version>-flash.zip`), connect the unit over USB and run the flash tool from it:
+
+  ```bash
+  flash_otgw.bat            # Windows
+  ./flash_otgw.sh           # Linux/macOS
+  ```
+
+  Use the USB port of the S3 module; it has built-in USB and normally needs no extra driver. The tool finds the port by itself. If it does not, or more than one S3 is connected, name the port: `flash_otgw.bat --port COM5` (Windows) or `./flash_otgw.sh --port /dev/ttyACM0` (Linux). More in [Flashing the Firmware](docs/manuals/en/ch02-hardware-setup.md#flashing-the-firmware).
+
+- **Unit already on 2.0.0:** update over WiFi: open `http://<device-ip>/update` and choose the files from the release zip; your settings stay (save them first anyway: a power cut during the update can still reset them). During the update the gateway does nothing for your heating for 1 to 2 minutes, so pick a quiet moment. A unit with the old memory layout (an early 2.0.0 alpha) needs a one-time USB step first, which changes how the unit's flash memory is divided. See [docs/guides/WIFI_FIRMWARE_UPDATE.md](docs/guides/WIFI_FIRMWARE_UPDATE.md).
+
+To build from source, see [docs/guides/BUILD.md](docs/guides/BUILD.md).
+
+### 2. Connect to Wi-Fi
+
+On first boot the device creates its own WiFi network named `<hostname>-<mac>`, for example `OTGW2-A4:CF:12:21:B4:F8`. Connect to it with your phone or PC. A setup page opens where you enter the credentials of your home WiFi. On an ESP32 board with a W5500 and an Ethernet cable plugged in, wired Ethernet is used directly and the WiFi setup is optional.
+
+### 3. Open the Web UI
+
+Find the unit's address in your router's list of connected devices (look for a new device, named OTGW2 by default if your router shows names), then open `http://<that address>/`. If `http://otgw2.local/` opens, you can use that too; not every phone or network resolves `.local` names. **Home** shows the system view with temperatures and boiler status; the live OpenTherm log is under **Monitor > Log**.
+
+### 4. Configure MQTT
+
+MQTT is how the gateway talks to Home Assistant. The "broker" is the add-on in Home Assistant that passes the messages (usually Mosquitto). Go to **Settings > MQTT**, switch on **Enable MQTT** and fill in the broker's address, port, user and password. Step by step: [Setting Up MQTT with Home Assistant](#setting-up-mqtt-with-home-assistant). Home Assistant discovery is always on; the **HA discovery prefix** must match Home Assistant (default `homeassistant`). Click **Save**. Home Assistant discovers the device within seconds.
+
+### 5. Check Home Assistant
+
+Go to **Settings > Devices and Services > MQTT**. The OTGW device appears with its entities already created and ready to use.
 
 ---
 
@@ -20,17 +67,17 @@ Version 2.0.0 is a major platform release. It targets the ESP32-S3 in the tradit
 
 ### Highlights
 
-- **ESP32-S3 platform**: an asynchronous web server and FreeRTOS on a LOLIN S3 Mini (or S3 Mini Pro) in place of the old Wemos D1 mini. One firmware image (`esp32-combo`) detects the board at boot.
+- **ESP32-S3 platform**: an asynchronous web server and FreeRTOS on a LOLIN S3 Mini in place of the old Wemos D1 mini. One firmware image (`esp32-combo`) detects the board at boot.
 - **v2 web UI**: the only web UI in 2.0.0. Live value table, graph with history, help text for every setting, SAT page. The File Explorer stays as the recovery page.
-- **Firmware updates over WiFi**: a small safeboot updater sits next to the firmware. If an update fails or a new firmware crashes in its first 30 seconds, the unit returns to safeboot and stays reachable. Units on an older flash layout need one USB migration first.
+- **Firmware updates over WiFi**: a small recovery updater (called safeboot) sits next to the firmware. If an update fails or a new firmware crashes in its first 30 seconds, the unit returns to the recovery updater and stays reachable. Units with an older flash layout (the way the memory is divided) need one USB migration first.
 - **SAT (Smart Autotune Thermostat), opt-in**: an embedded heating controller, off by default. See [SAT](#sat-smart-autotune-thermostat).
 - **Home Assistant**: MQTT auto-discovery for the OpenTherm values, SAT, sensors and diagnostics, including SAT power, energy and gas estimates for the Energy dashboard.
 - **Works behind a reverse proxy**, including a Home Assistant sidebar panel (ingress). Guide: [docs/guides/REVERSE_PROXY_AND_HA_INGRESS.md](docs/guides/REVERSE_PROXY_AND_HA_INGRESS.md).
-- **BLE room sensors**: Xiaomi LYWSD03MMC sensors (BTHome v2) are read passively over Bluetooth LE and feed SAT and Home Assistant.
+- **BLE room sensors**: Xiaomi LYWSD03MMC sensors (BTHome v2) are read passively over Bluetooth LE and feed Home Assistant, and SAT once you choose your sensor.
 - **Diagnostics**: a capture tool (launchers for Windows and for Linux/macOS) that records telnet, MQTT, the crash log and raw OpenTherm frames in one upload file, and a crash log with core-dump details after a panic.
 - **Relicensed to GNU GPLv3** (was MIT).
 
-**Breaking changes**: 2.0.0 changes MQTT topics, REST fields and settings compared with 1.x. Check your Home Assistant automations, Node-RED flows and scripts against the [breaking changes in the release notes](https://github.com/rvdbreemen/OTGW-firmware/blob/dev/docs/releases/RELEASE_NOTES_2.0.0-beta.401.md#since-the-1x-line) before you upgrade.
+**Breaking changes**: 2.0.0 changes MQTT topics, REST fields and settings compared with 1.x. Check your Home Assistant automations, Node-RED flows and scripts against the [breaking changes in the release notes](https://github.com/rvdbreemen/OTGW-firmware/blob/dev/docs/releases/RELEASE_NOTES_2.0.0-beta.503.md#since-the-1x-line) before you upgrade.
 
 ---
 
@@ -46,7 +93,7 @@ Version 2.0.0 is a major platform release. It targets the ESP32-S3 in the tradit
 - DS18B20 Dallas temperature sensors with custom labels (up to 16)
 - S0 pulse-counting energy meter
 - Optional SSD1306 OLED display (128x64, I2C)
-- Firmware and filesystem updates over WiFi through a safeboot updater
+- Updates over WiFi of the firmware and of the web page files (the filesystem), through the recovery updater (safeboot)
 - TCP serial bridge on port 25238 for OTmonitor and the HA built-in integration (off by default)
 - Telnet debug log on port 23
 - Webhook callbacks on OpenTherm status bit changes
@@ -59,18 +106,32 @@ Version 2.0.0 is a major platform release. It targets the ESP32-S3 in the tradit
 
 ### Platform overview
 
-The supported hardware is the NodoShop OTGW with the PIC co-processor and an ESP32-S3 (LOLIN S3 Mini) in the module socket:
+Firmware 2.0 supports exactly two hardware configurations:
 
-| Feature | ESP32-S3 OTGW with PIC |
-|---|---|
-| OpenTherm via PIC co-processor | Yes (required) |
-| Wi-Fi | Yes |
-| OLED display | Yes |
-| SAT thermostat | Yes |
-| Dallas sensors | Yes |
-| S0 pulse counter | Yes |
+1. **The OTGW Classic with an ESP32-S3 module.** The NodoShop OTGW with the PIC co-processor (a small extra chip that speaks OpenTherm for the module) and a LOLIN S3 Mini in the module socket. The PIC talks OpenTherm; the ESP32-S3 is connected to it by a serial link. **LOLIN S3 Mini Pro:** the firmware still recognises it, but its display does not work (tested by the maintainer), so it is not recommended. Use the LOLIN S3 Mini, which is tested.
+2. **The OpenTherm Gateway OTGW32.** A board with an ESP32-S3 that speaks OpenTherm itself, with its own connections to the boiler and to the thermostat (OT-Direct: the ESP32 does the work that the PIC does on the Classic). There is no PIC on this board. Version 1.0 of the OTGW32 is the first production run. The firmware does not use a bypass relay.
 
-A prototype ESP32 board with onboard OpenTherm also exists. It is a prototype and nothing more at this time.
+Both use the same release zip: download the file whose name contains `esp32-combo`, for example `OTGW-firmware-esp32-combo-<version>-flash.zip`. The firmware finds out by itself which of the two it is on.
+
+**Which one do you have?** After the first flash the unit tells you: the web UI has an Advanced, PIC firmware tab on an OTGW Classic and no such tab on an OTGW32, and `hardware_type` in the device info (`/api/v2/device/info`) is `otgw-classic` or `otgw32`. If you are not sure which board you have, ask in the Discord support channel before you flash: a factory install erases the unit.
+
+| | OTGW Classic with an ESP32-S3 module | OpenTherm Gateway OTGW32 |
+|---|---|---|
+| OpenTherm interface | PIC co-processor, serial link | The ESP32-S3 itself (OT-Direct), no PIC |
+| PIC firmware and PIC updates | Yes | No PIC, so none |
+| Web UI, SAT, MQTT, Home Assistant, REST | Yes | Yes |
+| Port 25238 (lets the PC program OTmonitor connect) | Yes, off by default | Imitated by the firmware, off by default |
+| Field experience | Alpha and beta runs on several units | New device, version 1.0 is the first production run |
+
+**What works on the OTGW32:** everything the gateway is for (OpenTherm, MQTT, Home Assistant, SAT). A few optional extras (Bluetooth sensors, long graph history, bigger buffers) need PSRAM (extra working memory) and are off on this board.
+
+**Warning: the DI pad (GPIO 5, the S0 default) and the 1-wire pad (GPIO 4) of the OTGW32 are 3.3 V inputs and are not 5 V tolerant. Do not connect an S0 meter or sensor that drives them to 5 V or 12 V** (reported by the board's hardware owner).
+
+**Also not on the OTGW32:** the bypass relay (the firmware does not use one), a ready-made terminal block (the 10 way block J4 is not fitted at the factory: you fit it yourself) and PIC firmware updates (there is no PIC).
+
+**The OTGW32 is new, and the firmware for it has not run in a real home yet.** Firmware 2.0 supports it, but so far it has only run on a bench, without a thermostat and without a real boiler on the bus (simulated boiler and master mode). What is not yet field-proven: how it behaves with different boilers and thermostats, long runs, the Ethernet and OLED options on real hardware, and OTmonitor (a PC program for the OpenTherm Gateway) over port 25238. If you run an OTGW32, you are among the first. Please send what you see, with a capture if you can (see [Reporting a problem](docs/manuals/en/ch07-troubleshooting.md)): it is how the gaps in the list above get closed.
+
+More: [OTGW32 hardware configuration](docs/manuals/en/ch11-otgw32-hardware.md) and [Differences between an OTGW Classic with PIC and an OTGW32](docs/manuals/en/ch12-classic-vs-otgw32.md) (Dutch: [OTGW32 hardwareconfiguratie](docs/manuals/nl/h11-otgw32-hardware.md) en [Verschillen](docs/manuals/nl/h12-classic-versus-otgw32.md)).
 
 ### Migrating from ESP8266 (1.x)
 
@@ -123,7 +184,7 @@ SAT combines a **weather-compensated heating curve** with a **PID controller**. 
 5. Set an initial heating curve coefficient (start with 1.0 for radiators, 0.6 for underfloor; the curve recommendation and the self-tune guide further tuning).
 6. Save. SAT takes over the flow setpoint immediately. To report how SAT runs in your house, follow "Reporting SAT field results" in Chapter 5 of the manual.
 
-For detailed setup including OPV calibration and Home Assistant automation examples, see the [SAT integration guide](backlog/docs/doc-3%20-%20sat-integration-guide.md).
+For the full setup, see [Enabling SAT](docs/manuals/en/ch05-sat-thermostat.md#53-enabling-sat) and the [Home Assistant integration](docs/manuals/en/ch05-sat-thermostat.md#521-home-assistant-integration) in chapter 5 of the manual.
 
 ### Home Assistant integration
 
@@ -140,39 +201,8 @@ Commands via MQTT or the REST API (`/api/v2/sat/*`) control all SAT parameters a
 | MQTT topics | [docs/api/MQTT.md](docs/api/MQTT.md) |
 | Full SAT topic list | [docs/api/MQTT.md, section SAT](docs/api/MQTT.md#sat-smart-autotune-thermostat) |
 | REST API | [docs/api/openapi.yaml](docs/api/openapi.yaml) |
-| OPV calibration guide | [backlog/docs/doc-2 - sat-opv-calibration.md](backlog/docs/doc-2%20-%20sat-opv-calibration.md) |
-| Preset configuration | [backlog/docs/doc-4 - sat-preset-configuration.md](backlog/docs/doc-4%20-%20sat-preset-configuration.md) |
-
----
-
-## Quick Start
-
-### 1. Flash the firmware
-
-Unpack the release zip (`OTGW-firmware-<board>-<version>-flash.zip`), connect the unit over USB and run the flash tool from it:
-
-```bash
-flash_otgw.bat            # Windows
-./flash_otgw.sh           # Linux/macOS
-```
-
-Without options this is a factory install: it erases the flash and writes firmware and filesystem. Units that already run 2.0.0 are updated over WiFi; units on an older flash layout need one USB migration first. See [docs/guides/WIFI_FIRMWARE_UPDATE.md](docs/guides/WIFI_FIRMWARE_UPDATE.md). To build from source, see [docs/guides/BUILD.md](docs/guides/BUILD.md).
-
-### 2. Connect to Wi-Fi
-
-On first boot the device creates an access point named `<hostname>-<mac>`. Connect to it. A captive portal opens where you enter your home Wi-Fi credentials. On an ESP32 board with a W5500 and an Ethernet cable plugged in, wired Ethernet is used directly and the Wi-Fi setup is optional.
-
-### 3. Open the Web UI
-
-Navigate to `http://<device-ip>/` or `http://otgw2.local/`. The dashboard shows the live OpenTherm log, temperatures, and boiler status.
-
-### 4. Configure MQTT
-
-Go to **Settings** and fill in your MQTT broker details. Enable **HA Discovery**. Click **Save**. Home Assistant discovers the device within seconds.
-
-### 5. Check Home Assistant
-
-Go to **Settings > Devices and Services > MQTT**. The OTGW device appears with its entities already created and ready to use.
+| Overshoot protection and PWM | [Manual 5.6, Control Modes](docs/manuals/en/ch05-sat-thermostat.md#56-control-modes-continuous-and-pwm) |
+| Preset configuration | [Manual 5.4, Preset temperatures](docs/manuals/en/ch05-sat-thermostat.md#preset-temperatures) |
 
 ---
 
@@ -196,7 +226,7 @@ Open `http://<device-ip>/` and go to **Settings**.
 | MQTT Password | Broker password | (your password) |
 | MQTT Top Topic | Prefix for all published topics | `OTGW` |
 | MQTT Unique ID | Identifier for this device in HA | `otgw` |
-| HA Discovery | Enables auto-discovery payloads | checked |
+| HA discovery prefix | Must match the discovery prefix of the HA MQTT integration (discovery itself is always on) | `homeassistant` |
 
 ### Step 2: Verify in Home Assistant
 
@@ -242,7 +272,7 @@ automation:
           payload: "{{ states('sensor.outdoor_temperature') }}"
 ```
 
-More examples: [Outside Temperature Override](example-api/outside_temperature_override_examples.md) | [Hot Water Control](example-api/hotwater_examples.md)
+More examples: [Outside Temperature Override](docs/archive/1.x/example-api/outside_temperature_override_examples.md) | [Hot Water Control](docs/archive/1.x/example-api/hotwater_examples.md)
 
 ### Alternative: built-in HA OpenTherm Gateway integration
 
@@ -281,7 +311,7 @@ Set an **endpoint password** in Settings (`httppasswd`) to require HTTP Basic Au
 - Reading and changing device settings
 - File upload, download, and delete
 - Reboot and wireless reset
-- OTA firmware and filesystem updates
+- Updates over WiFi (OTA) of the firmware and of the web page files
 - Webhook test
 
 Live monitoring, sensor values, and the WebSocket stream remain open without authentication.
@@ -316,7 +346,7 @@ Live monitoring, sensor values, and the WebSocket stream remain open without aut
 - **Do not flash PIC firmware over Wi-Fi using OTmonitor.** This can brick the PIC microcontroller. Use the built-in PIC firmware upgrade feature in the web UI instead.
 - **Dallas GPIO default changed in v1.0.0 (1.x, ESP8266)**: The default pin moved from GPIO 13 (D7) to GPIO 10 (SD3). If upgrading a 1.x unit from a version before v1.0.0, verify your wiring or change the setting back to 13.
 - **REST API v0/v1 removed in v1.2.0**: Only `/api/v2/` endpoints remain. See the [REST API reference](docs/api/README.md).
-- **MQTT topic corrections in v1.2.0**: A few spelling fixes changed topic names (`eletric_production` to `electric_production`, etc.). Delete orphaned Home Assistant entities and let discovery recreate them. Details: [breaking changes](docs/fixes/opentherm-v42-mqtt-breaking-changes.md).
+- **MQTT topic corrections in v1.2.0**: A few spelling fixes changed topic names (`eletric_production` to `electric_production`, etc.). Delete orphaned Home Assistant entities and let discovery recreate them. Details: [breaking changes](docs/archive/1.x/fixes/opentherm-v42-mqtt-breaking-changes.md).
 - **ESP32 OTDirect note**: When OTDirect is active, the PIC UART is bypassed. Do not attempt PIC firmware upgrades while OTDirect is the active OpenTherm path.
 
 ---

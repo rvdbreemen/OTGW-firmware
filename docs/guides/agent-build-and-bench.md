@@ -4,13 +4,13 @@ Split out of CLAUDE.md by TASK-1631. CLAUDE.md keeps the hard rules in short for
 
 ## Build commands
 
-**Builds on this machine (maintainer directive, 2026-10-29): one build at a time across ALL agents and sessions, never two in parallel, also not in different worktrees; at most 4 compiler jobs (`build.py` caps `pio_jobs()` at 4, TASK-1456); on `dev` build `esp32-combo` only (the plain wrapper), no separate esp32 / esp32-classic builds, also not for `HAS_*`/platform changes.** A session announces its build to the coordinating 2.0.0 session before it starts and when it ends. **Enforced (TASK-1488):** `build.py` takes a machine-wide lock (`%LOCALAPPDATA%/OTGW-build/build.lock`, shared by every worktree and session); a second build waits until the first ends (it prints the holder), a dead holder's lock is taken over, and `OTGW_BUILD_LOCK_WAIT=<minutes>` bounds the wait (0 = refuse, exit 3). A worktree only gets the lock once its `build.py` contains it: rebase onto origin/dev before building. Direct `pio run` bypasses the lock and is not allowed for that reason.
+**Builds on this machine (maintainer directive, 2026-10-29): one build at a time across ALL agents and sessions, never two in parallel, also not in different worktrees; at most 4 compiler jobs (`build.py` caps `pio_jobs()` at 4, TASK-1456); on `dev` build `esp32-combo` only (the plain wrapper), no separate esp32 / esp32-classic builds, also not for `HAS_*`/platform changes.** A session announces its build to the coordinating 2.0.0 session before it starts and when it ends. Right before BUILD START run `scripts/assert-head.sh <the hash you announced>` in the worktree you build from: it exits 1 and prints both full hashes when HEAD moved (a rebase, another commit), so the githash in the image is the one you announced (TASK-3095). **Enforced (TASK-1488):** `build.py` takes a machine-wide lock (`%LOCALAPPDATA%/OTGW-build/build.lock`, shared by every worktree and session); a second build waits until the first ends (it prints the holder), a dead holder's lock is taken over, and `OTGW_BUILD_LOCK_WAIT=<minutes>` bounds the wait (0 = refuse, exit 3). A worktree only gets the lock once its `build.py` contains it: rebase onto origin/dev before building. Direct `pio run` bypasses the lock and is not allowed for that reason.
 
 **Per-task cadence (maintainer directive, 2026-10-30): every finished firmware task is bench-tested before its zip is published.** Per task: host tests red on the old code and green on the fix, `python evaluate.py --quick`, its own prerelease bump (the pre-commit hook enforces one tag per firmware commit, so testers keep their A/B signal) and a commit. Then the developer builds esp32-combo from that HEAD. The bench-tester agent (`otgw-bench-tester`, maintainer directive 2026-11-11) flashes that build on a bench unit, checks that the device reports the githash, bench-tests that task's behaviour with the tests it chooses, records the evidence and ticks the bench ACs. The developer requests the run through the coordinator (githash, absolute artifact path, behaviour to check, and for a bug the old-code reproduction), never flashes itself, and does not rebuild in that worktree until the bench-tester confirms the flash. Only after the bench-tester's passing report: push, `discord-post-build.sh`, the #alpha-testing note and the ledger rows. A failed bench test publishes nothing: fix it, build again and request a new bench run. Tasks that are ready at the same moment may share one build, but each task's behaviour is bench-tested before the zip is posted, and the post's `-m` names every covered tag. At most 3 hours between two builds while work lands. A rebase before the push means a rebuild from the rebased HEAD, because the post script refuses a zip whose githash is not HEAD; the bench-tester then flashes the rebuilt zip and checks its githash and health before it is posted. Docs-only commits may still push at any time, except while a build for a push is running. Independent tasks may be implemented in parallel in their own worktrees (agents edit and test, the lead merges, bumps and commits one at a time).
 
 The alpha-tag publishing protocol lives in `.claude/rules/discord.md` (always loaded).
 
-**ALWAYS use the `.bat`/`.sh` wrappers — they are the only sanctioned CI/agent entrypoints.** On Windows use `build.bat`; on macOS/Linux use `./build.sh`. The wrapper bootstraps a correct Python venv **and downloads the full PlatformIO toolchain** if missing, so it works on any host. **NEVER invoke `python build.py` or `python flash_esp.py` directly** (maintainer directive, 2026-07-05): the host default Python is often 3.14, which the espressif32 platform rejects (needs 3.10–3.13), and `build.py` masks that failure with a lying exit 0 — leaving a stale `littlefs.bin` while claiming success. `build.bat`/`build.sh` are the entrypoints; `flash_otgw.bat` (not `flash_esp.py`) is the flash entrypoint. The `python build.py ...` forms below document what the wrapper runs underneath — invoke them directly only if the wrapper itself is genuinely unavailable, and then verify the output SUCCESS line + `firmware.bin`/`littlefs.bin` freshness by hand.
+**ALWAYS use the `.bat`/`.sh` wrappers: they are the only sanctioned CI/agent entrypoints.** On Windows use `build.bat`; on macOS/Linux use `./build.sh`. The wrapper bootstraps a correct Python venv **and downloads the full PlatformIO toolchain** if missing, so it works on any host. **NEVER invoke `python build.py` or `python flash_esp.py` directly** (maintainer directive, 2026-07-05): the host default Python is often 3.14, which the espressif32 platform rejects (needs 3.10–3.13), and `build.py` masks that failure with a lying exit 0, leaving a stale `littlefs.bin` while claiming success. `build.bat`/`build.sh` are the entrypoints; `flash_otgw.bat` (not `flash_esp.py`) is the flash entrypoint. The `python build.py ...` forms below document what the wrapper runs underneath: invoke them directly only if the wrapper itself is genuinely unavailable, and then verify the output SUCCESS line + `firmware.bin`/`littlefs.bin` freshness by hand.
 
 ```bash
 ./build.sh                   # Preferred — firmware + filesystem (handles venv)
@@ -37,13 +37,13 @@ Build targets on `dev` (`build.py --target` choices; ESP8266 exists only on `otg
 
 | Target | Hardware | Asset name token |
 |---|---|---|
-| `esp32` | OTGW32 / OT-Thing PCB (OTDirect) | `esp32-otgw32` |
+| `esp32` | OTGW32 board (OTDirect) | `esp32-otgw32` |
 | `esp32-classic` | OTGW Classic + LOLIN S3 Mini (PIC) | `esp32-classic` |
 | `esp32-combo` | One image for both boards, PIC or OTDirect picked at boot (ADR-127); the default for S3 builds and what the bench runs | `esp32-combo` |
 
 Asset naming: `OTGW-firmware-<token>-<semver>+<githash>-flash.zip` (plus
 `.ino.bin`, `.littlefs.bin`, merged bins and `.elf`). Never run two builds
-concurrently in one worktree — shared `.pio/build/` corrupts (bug-034 class);
+concurrently in one worktree, shared `.pio/build/` corrupts (bug-034 class);
 wipe the affected `.pio/build/<env>` dir and rebuild solo to recover.
 
 ## Test automation (on-device / soak)
@@ -52,7 +52,7 @@ End-to-end loop for firmware changes that need on-device validation (e.g. the
 heap-frag soak, TASK-934):
 
 - **Build (canonical):** `build.bat` / `./build.sh` (no `--target`: the default is `esp32-combo`, the one image built, benched and posted on `dev`; `--target esp32` builds a separate OTGW32-only image, see `BUILD.md`)
-  (a bare wrapper builds esp32-combo only) — builds firmware + filesystem and
+  (a bare wrapper builds esp32-combo only). Builds firmware + filesystem and
   bootstraps its own venv, so it is immune to the host Python version.
 - **Build (direct pio) gotcha:** `python -m platformio run -e esp32` fails if the
   host Python is 3.14+ (the espressif32 platform requires 3.10–3.13: *"Python
@@ -60,11 +60,11 @@ heap-frag soak, TASK-934):
   `~/.platformio/penv/Scripts/python.exe -m platformio run -e esp32`
   (firmware) and `... -e esp32 -t buildfs` (LittleFS).
 - **Fresh worktree:** run `git submodule update --init --recursive` before the
-  first build — git worktrees do NOT populate submodule working trees, so
+  first build, git worktrees do NOT populate submodule working trees, so
   `SimpleTelnet` (AsyncSimpleTelnet.h) and `OpenTherm` are missing otherwise and
   the sketch fails with *"No such file or directory"*.
 - **Static gates:** `python evaluate.py` (full) / `--quick`. Exit 0 = pass, 1 =
-  FAIL, 2 = WARN>5. NOT run by build.py — run it separately. Gate unit tests:
+  FAIL, 2 = WARN>5. NOT run by build.py, run it separately. Gate unit tests:
   `python tests/test_evaluate.py` (stdlib unittest, no pytest).
 - **Full test sweep:** `python scripts/run_tests.py` runs every `tests/test_*.py` AND every
   `test/host/test_*.py` (the MSVC harnesses that compile sliced firmware sources; Windows only,
@@ -117,6 +117,12 @@ heap-frag soak, TASK-934):
   <ip> -DurationSeconds <N> -Topic "otgw-firmware/stats/#"` → one merged
   transcript (telnet debug + MQTT stream + browser devtools + crashlog + HTTP
   probes).
+- **Soak preflight: a bench-owned MQTT broker** (Robert, DM 1575388089852108851, 2026-11-26, "A"). Before the soak clock starts, the unit under soak reports
+  `mqttconnected=true` against a broker the bench owns: `otgw-bench-mqtt`, started for this run and removed afterwards. The production NAS broker is not a soak
+  dependency. `mqttconnected` is a counted PASS criterion: at least 99 % of the health samples of the soak must show it true. If it is false at the start,
+  switch the unit to the bench broker then: save `/api/v2/settings` first, restore it after the soak, and record the switch in the board file. Evidence: the
+  overnight soak of 2026-11-25/26 had 0 of 247 health samples MQTT-connected (`OTGW-field-data/_retro/2026-11-26.md`, finding 3), so the MQTT paths were not
+  soaked at all.
 - **Heap soak (TASK-934):** watch `otgw-firmware/stats/min_max_block`,
   `/maxblock_lt2k…ge16k`, `/max_loop_gap_ms` and the gating counters
   (`/drip_slowmode`, `/mqtt_drops`, `/ws_drops`, `/enter_*`). Telnet `z` zeroes the
@@ -125,6 +131,92 @@ heap-frag soak, TASK-934):
   if reset mid-pressure, the tier-entry counters (`enter_*`) only resume counting
   after the heap recovers to HEALTHY and re-enters the tier (they share
   `getHeapHealth()`'s internal state, which the reset deliberately does not touch).
+
+## Measurements run on the NAS (Robert, 2026-11-21)
+
+All measurements against a unit run as jobs on the NAS (terradisk, 192.168.88.36, `ssh terradisk`), never on
+the laptop: telnet loggers, REST pollers, MQTT subscriptions, soaks, captures, and A/B reruns. The laptop
+does builds, host tests, USB flashes when OTA cannot work, and coordination. OTA flashing from the laptop is
+fine, but the measurement around it runs on the NAS. The jobs keep running across a laptop reboot.
+
+The tools live in `scripts/nas-bench/` and are deployed to `/volume1/docker/otgw-bench/bin/` on the NAS
+(Python 3.8 there, so stdlib only). Redeploy after a change with
+`ssh terradisk "cat > /volume1/docker/otgw-bench/bin/<file>" < scripts/nas-bench/<file>`.
+
+```sh
+# start: run name, unit IP, duration in minutes, then one or more jobs
+ssh terradisk 'sh /volume1/docker/otgw-bench/bin/bench.sh start t2949-A1-61-r1 192.168.88.61 18 tel info:10'
+ssh terradisk 'sh /volume1/docker/otgw-bench/bin/bench.sh status [run]'   # running / ended per job, file sizes
+ssh terradisk 'sh /volume1/docker/otgw-bench/bin/bench.sh stop <run>'
+ssh terradisk 'sh /volume1/docker/otgw-bench/bin/bench.sh list'
+```
+
+| Job | What it does | Output in `runs/<run>/` |
+|---|---|---|
+| `tel` | telnet logger on port 23, timestamps each line, reconnects on close and after 30 s of silence | `tel.log`, `telnet.raw` |
+| `info:<s>` | polls `/api/v2/device/info` every `<s>` s, keeps uptime, bootcount, MQTT state and every heap and `hd_*` field | `info.jsonl` |
+| `health:<s>` | polls `/api/v2/health` in full | `health.jsonl` |
+| `snap:<s>` | device/info + health + reboot log + crashlog status in one line (long soaks, e.g. every 3600 s) | `snap.jsonl` |
+| `mqtt:<topic>` | `mosquitto_sub` in an eclipse-mosquitto container, `-F '%I %t %p'` timestamps | `mqtt.log` |
+
+Rules:
+
+- **One telnet logger per unit.** The unit serves one telnet client; two loggers kick each other off and
+  contaminate a heap measurement. `bench.sh start` refuses a second live run on the same IP; stop the old
+  run first, and give every run a duration that ends before the next one starts.
+- **Nothing else connected during a heap measurement.** Before each arm check that no browser tab or
+  other client holds the unit: `netstat -ano | grep "<ip>:80 "` on the laptop, the same on the NAS, and
+  `hd_tcp_active_pcbs` in `device/info` (1 = MQTT only). Log the result in the run's notes. A fresh boot per
+  arm resets the `hd_dip_*` snapshot; `hd_min_free_heap` is the allocator watermark since boot and is not
+  resettable.
+- **Soaks and reruns** (beta soak, A/B arms) are `bench.sh` runs on the NAS, with an `info:10` poller at minimum.
+- **Bench broker = the NAS (192.168.88.36:1883), since 2026-11-21 01:27 (TASK-2986).** Container
+  `otgw-bench-mqtt` (eclipse-mosquitto, `--restart unless-stopped`, host network), config and log in
+  `/volume1/docker/otgw-bench/broker/`, anonymous, no persistence, listener on the NAS LAN IP only (the
+  older `mosquitto-mqtt` container on the NAS keeps 127.0.0.1:1883; leave it alone). The bench units (.61,
+  .63) have `mqttbroker` 192.168.88.36. The `mqtt` job subscribes to whatever broker the unit itself uses:
+  `scripts/nas-bench/mqttcfg.py` reads host, port, user and password from the unit's `/settings.ini`
+  (a `.local` name is resolved by one mDNS query, the NAS resolver has no mDNS) and hands them to the
+  container through a temporary `.mqtt.env` (mode 600) that `bench.sh` deletes right after `docker run`,
+  so the password never lands in the run folder or the evidence tar. Robert chose the NAS broker for the bench
+  units (2026-11-21, A): their retained discovery and test topics stay out of his production Home Assistant.
+  For a real HA test, point one unit at `homeassistant.local` for that test only (save `/api/v2/settings`
+  first, put the broker back after it, `settings.ini` diff 0); the job follows the unit. Read the NAS broker log with
+  `ssh terradisk '/usr/local/bin/docker exec otgw-bench-mqtt tail /mosquitto/log/mosquitto.log'`. The `%I`
+  timestamps in `mqtt.log` are UTC. A run before 01:27 on 2026-11-21 used another broker (.61: the laptop
+  broker 192.168.88.32, .63: the Home Assistant broker): name the broker in every A/B comparison across
+  that date, a different broker means different ACK timing.
+
+**Browser checks run on the NAS too** (Robert, 2026-11-21: no headless Chrome against the units on the
+laptop). The image `otgw-bench-chromium:alpine3.21` (pinned: alpine 3.21 by digest, chromium 136.0.7103.113-r0, nodejs 22.23.5-r0; built from
+`scripts/nas-bench/chromium/Dockerfile` in `/volume1/docker/otgw-bench/chromium/`) runs one CDP script per run:
+
+```sh
+ssh terradisk 'sh /volume1/docker/otgw-bench/bin/uicheck.sh <run> <unit-ip> ui/<script>.mjs'
+# output: runs/<run>/facts.json, screenshots, console.log, chromium.log
+```
+
+Scripts live in `scripts/nas-bench/ui/` and deploy to `bin/ui/`; `ui/task2982.mjs` is the pattern (raw CDP
+over Node's built-in WebSocket, no Playwright). On the NAS kernel (4.4) Chromium hangs at start with its
+zygote: keep `--no-zygote --in-process-gpu --no-sandbox`. The start takes about 35 s, so wait up to 90 s for
+the DevTools endpoint. For Enter on a button send a real keypress (`text: "\r"` in `Input.dispatchKeyEvent`);
+a keyDown without text does not activate it. Scrub IP, hostname and MAC from the DOM before each screenshot.
+
+Copy a finished run into the evidence folder with its checksums:
+
+```sh
+ssh terradisk 'cd /volume1/docker/otgw-bench/runs/<run> && sha256sum * > SHA256SUMS'
+ssh terradisk 'cd /volume1/docker/otgw-bench/runs && tar cf - <run>' | tar xf - -C <OTGW-field-data/...>/
+```
+
+`scripts/nas-bench/satcount.py <mqtt.log> <uid> <nth_set>` counts the unique `OTGW/value/<uid>/sat/*` topics in
+an `mqtt.log` after the N-th `set/<uid>/sat/outdoor_temp`.
+
+`scripts/nas-bench/mqttrtt.py <broker> <uid> <out.jsonl> [n] [gap_s]` measures the command round trip on the NAS:
+one MQTT connection publishes `OTGW/set/<uid>/sat/target` (alternating 20.5 / 20.0) and waits for
+`sat/climate_target` to carry that value, both timestamps from the same `time.monotonic()`, plus PINGREQ ->
+PINGRESP to the broker. It prints p50/p95/max. It needs SAT enabled on the unit and changes its target, so put the
+target back afterwards. Do not time a command with `docker run mosquitto_pub`: the container start adds about a minute.
 
 ## SAT simulation: thermal-learning test (TASK-1891)
 

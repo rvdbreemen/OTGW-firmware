@@ -2,14 +2,14 @@
 
 ### Supported Hardware
 
-#### OTGW Classic with LOLIN S3 Mini or S3 Mini Pro (NodoShop)
+#### OTGW Classic with LOLIN S3 Mini (NodoShop)
 
-The 2.x firmware runs on the NodoShop OTGW Classic with a LOLIN S3 Mini or S3 Mini Pro (ESP32-S3) in the Wemos D1 mini socket. The S3 Mini fits the Wemos D1 mini socket: each Classic signal lands on the S3 GPIO at the matching hole. The PIC stays in place. You flash one image, `esp32-combo`, which detects the PIC at boot and runs in PIC gateway mode.
+The 2.x firmware runs on the NodoShop OTGW Classic with a LOLIN S3 Mini (ESP32-S3) in the Wemos D1 mini socket. The S3 Mini fits the Wemos D1 mini socket: each Classic signal lands on the S3 GPIO at the matching hole. The PIC stays in place. You flash one image, `esp32-combo`, which detects the PIC at boot and runs in PIC gateway mode. **LOLIN S3 Mini Pro:** the firmware still recognises it, but its display does not work (tested by the maintainer), so it is not recommended. Use the LOLIN S3 Mini, which is tested.
 
 Characteristics:
 
 - PIC16F88 or PIC16F1847 co-processor for the OpenTherm bus
-- ESP32-S3 (LOLIN S3 Mini or S3 Mini Pro) in the Wemos D1 mini socket
+- ESP32-S3 (LOLIN S3 Mini) in the Wemos D1 mini socket
 - 4 MB SPI flash with a safeboot partition layout: one firmware slot plus an updater for firmware updates over WiFi (see Partition Table below)
 - I2C header for the external watchdog and an optional SSD1306 OLED display
 - 1-Wire GPIO for Dallas DS18B20 temperature sensors
@@ -18,6 +18,10 @@ Characteristics:
 - No Ethernet and no OT-Direct hardware
 
 The 1.x line (maintenance branch `otgw-1.x.x`) runs on the Wemos D1 mini (ESP8266). Going back to 1.x means putting the Wemos D1 mini back in its socket and flashing a 1.x release; a 1.x zip does not run on an S3.
+
+#### The OpenTherm Gateway OTGW32
+
+The second supported configuration is the OpenTherm Gateway OTGW32: an ESP32-S3 board without a PIC that speaks OpenTherm itself (OT-Direct). It is a new device (version 1.0 is the first production run) that still has to prove itself in the field. Its 10 way terminal block (J4) is not fitted at the factory. Chapter 11 describes it and Chapter 12 compares it with the OTGW Classic.
 
 #### Other Boards
 
@@ -98,14 +102,15 @@ The OTGW Classic has no Ethernet. The Ethernet settings in the web UI apply only
 
 #### OLED Display (SSD1306)
 
-A 128x64 SSD1306 I2C OLED display can be connected to the I2C header of the OTGW Classic. The display shows four pages of information cycled by a button press:
+A 128x64 SSD1306 I2C OLED display can be connected to the I2C header of the OTGW Classic. The firmware looks for it at I2C address 0x3C at start-up and skips all display code when none answers. The display shows five pages of information, cycled by a button press (a press on a sleeping display wakes it on page 1; one more press after page 5 turns it off):
 
-1. System status (device name, uptime, firmware version)
-2. Temperatures (room, boiler flow, boiler return, outside)
-3. Network (IP address, SSID or Ethernet status, signal quality)
-4. Boiler status (flame, modulation, CH and DHW setpoints)
+1. Network (WiFi network name or Ethernet, IP address, MQTT broker and status)
+2. OpenTherm status (hardware mode, bus state, flame, temperatures)
+3. Device (firmware version, hostname, uptime, heap). A stable build shows the plain version (`FW 2.0.0`); a prerelease build adds the prerelease tag
+4. Dashboard (key temperatures and flame, CH and DHW state)
+5. Heating (room setpoints and flow temperatures of heating circuit 1 and 2)
 
-The display turns off automatically after a configurable idle timeout. Configure the I2C address, pin assignments, and timeout in Settings under the Hardware section.
+The display turns off after 30 seconds without a button press; this timeout is fixed. While the AP fallback is open (section 6.1.3) the display stays on and shows how to connect.
 
 #### Dallas DS18B20 Temperature Sensors
 
@@ -142,7 +147,7 @@ The S0 pulse counter reads electricity pulses from an energy meter that has an S
 
 #### BLE Temperature Sensors
 
-Up to four Xiaomi LYWSD03MMC Bluetooth LE sensors are supported on the ESP32-S3; the LOLIN S3 Mini and S3 Mini Pro both have the BLE radio. The firmware reads them passively using the BTHome v2 protocol (these sensors broadcast their readings as advertisements; no pairing is required). Room temperature and humidity from these sensors feed into the SAT multi-zone averaging and are published to Home Assistant as individual sensor entities.
+Up to four Xiaomi LYWSD03MMC Bluetooth LE sensors are supported on the ESP32-S3; the LOLIN S3 Mini has the BLE radio. The firmware reads them passively using the BTHome v2 protocol (these sensors broadcast their readings as advertisements; no pairing is required). Room temperature and humidity from these sensors feed into the SAT multi-zone averaging and are published to Home Assistant as individual sensor entities.
 
 ### Flashing the Firmware
 
@@ -178,6 +183,8 @@ flash_otgw.bat --port COM5              # Windows
 ```
 
 4. After flashing completes, the device reboots automatically.
+
+To write only the firmware and/or the filesystem over USB, without an erase, use `--update`: `flash_otgw.bat --update` or `./flash_otgw.sh --update` picks the firmware image (`.ino.bin`) and the filesystem image (`.littlefs.bin`) next to the script. `--app <fw.bin>` or `--fs <littlefs.bin>` writes only that one image. Nothing is erased, so the WiFi credentials are kept. A filesystem image resets `settings.ini` to the defaults; an app-only update keeps it. `--update` reads the partition table of the unit first and refuses when the unit needs `--migrate`.
 
 Later updates go over WiFi (see Upgrading from a Previous Version below). A unit on the old partition layout (an early 2.0.0 alpha) needs one `--migrate` run: `flash_otgw.bat --migrate --host <ip>` or `./flash_otgw.sh --migrate --host <ip>`. It saves `settings.ini` over HTTP, writes the new layout with WiFi kept, and restores the settings. Run the script with `--help` for all options.
 
@@ -231,13 +238,13 @@ Get-FileHash -Algorithm SHA256 OTGW-firmware-esp32-combo-<version>-flash.zip
 
 On the first boot after flashing, the device has no saved Wi-Fi credentials. It broadcasts a temporary Wi-Fi access point so you can configure it.
 
-**AP name format**: `<hostname>-<MAC suffix>`
+**AP name format**: `<hostname>-<MAC address>`: the hostname, a dash, and the full MAC address of the board with colons. The network has no password.
 
 The default hostname on 2.0.0 is `OTGW2`, so the AP will typically be named something like `OTGW2-A4:CF:12:21:B4:F8`.
 
 **Steps:**
 
-1. On your phone or laptop, open the Wi-Fi settings and connect to the `otgw-XXXXXX` network.
+1. On your phone or laptop, open the Wi-Fi settings and connect to the network named after your gateway, like `OTGW2-A4:CF:12:21:B4:F8`.
 
 2. A captive portal opens automatically in your browser. If it does not open automatically, navigate to `http://192.168.4.1/`.
 
@@ -247,7 +254,7 @@ The default hostname on 2.0.0 is `OTGW2`, so the AP will typically be named some
 
 5. Navigate to `http://otgw2.local/` in your browser to open the web interface. On Windows, the device also responds to `http://otgw2/` via LLMNR.
 
-> **AP Fallback Mode (all builds from 2.0.0-beta.401; before that beta builds only)**: If the configured Wi-Fi network becomes unavailable after initial setup, or cannot be reached at boot, the device opens a fallback AP named `OTGW-<MAC>` with password `otgw1234` and IP `192.168.4.1`, keeping the web UI accessible.
+> **AP Fallback Mode (all builds from 2.0.0-beta.401; before that beta builds only)**: If the configured Wi-Fi network becomes unavailable after initial setup, or cannot be reached at boot, the device opens a fallback AP named `OTGW-<last 3 bytes of the MAC>` (for example `OTGW-21B4F8`; a different name from the setup network) with password `otgw1234` and IP `192.168.4.1`, keeping the web UI accessible.
 
 ### Filesystem Upload (LittleFS)
 
@@ -274,7 +281,7 @@ If you have a firmware binary file and want to upload it directly:
 #### Moving from 1.x to 2.0.0, step by step
 
 1. **On the 1.x unit, save your settings.** Open the File Manager (FSexplorer) and download `settings.ini` and, if you have Dallas sensors, `dallas_labels.ini`. The MQTT **Unique id** is in `settings.ini`; keeping it keeps your Home Assistant entities (see the notes below).
-2. **Swap the module.** Power off the OTGW and replace the Wemos D1 mini with a LOLIN S3 Mini or S3 Mini Pro.
+2. **Swap the module.** Power off the OTGW and replace the Wemos D1 mini with a LOLIN S3 Mini.
 3. **Flash the S3 over USB** with `flash_otgw` (see First-Time Flashing with flash_otgw).
 4. **Connect it to your WiFi** through its access point (see First-Time Setup: Connecting to Wi-Fi). WiFi credentials are not stored in `settings.ini`, so this step is needed either way.
 5. **Put your settings back.** Upload the saved `settings.ini` (and `dallas_labels.ini`) in the File Manager and restart the gateway: settings are read at boot. The hostname and the unique id of the 1.x unit come with the file.
@@ -284,7 +291,7 @@ If you have a firmware binary file and want to upload it directly:
 
 #### Notes When Upgrading from v1.x
 
-- Moving from 1.x to 2.x means replacing the Wemos D1 mini with a LOLIN S3 Mini or S3 Mini Pro and flashing it over USB (see Flashing the Firmware). Going back to 1.x means putting the Wemos D1 mini back and flashing a 1.x release; a 1.x zip does not run on an S3.
+- Moving from 1.x to 2.x means replacing the Wemos D1 mini with a LOLIN S3 Mini and flashing it over USB (see Flashing the Firmware). Going back to 1.x means putting the Wemos D1 mini back and flashing a 1.x release; a 1.x zip does not run on an S3.
 - No settings migration is required. Settings files from v1.3.x load without modification in v2.0.0.
 - MQTT topics, the REST API and the web UI changed in places compared with v1.x (for example the v2 web UI replaces the classic web UI, a fresh install gets the default hostname `OTGW2` instead of `OTGW`, and while the new firmware SAT is on the gateway refuses heating commands from MQTT and REST). See the 2.0.0 section of [docs/BREAKING_CHANGES.md](../../BREAKING_CHANGES.md#200).
 - If you are upgrading from before v1.2.0, be aware that REST API v0 and v1 endpoints were removed in v1.2.0. Only `/api/v2/` endpoints are available. See [docs/BREAKING_CHANGES.md](../../BREAKING_CHANGES.md).

@@ -67,6 +67,10 @@ Published at startup, on MQTT (re)connect, and every 5 minutes.
 | `otgw-firmware/network_mode` | `"wifi"` / `"ethernet"` / `"ap"` | Active network mode |
 | `otgw-firmware/error` | `"LittleFS mount failed..."` | Error messages (not retained, only when applicable) |
 | `otgw-firmware/command_dropped` | `"TT=22.0"` | A command the PIC did not confirm after 5 tries, published once per drop (not retained). A command the PIC refuses with an error code is published at once with the code appended, for example `"ZZ=1 (NG)"` or `"PR=Q (BV)"`, and is not retried. Includes the gateway's own `PR=` readouts. Home Assistant sensor "Last Dropped Command". |
+| `otgw-firmware/boiler/unsupported_msgids` | `"14W,24R,26R"` | MsgIDs the boiler answered with Unknown-DataID: `<id>R` for a read, `<id>W` for a write (retained; republished at every connect, also empty) |
+| `otgw-firmware/boiler/supported_msgids` | `"0R,3R,5R,25R,1W,16W"` | MsgIDs the boiler acknowledged (read ack `<id>R`, write ack `<id>W`); the `blAR`/`blAW` columns of `GET /api/v2/otgw/ot-support`. Retained, updated within a minute of a new MsgID and republished at every MQTT connect; published once at least one MsgID is known, never as an empty list |
+| `otgw-firmware/thermostat/sent_msgids` | `"0R,3R,17R,1W,16W,24W"` | MsgIDs the thermostat sent as read (`<id>R`) or write (`<id>W`); the `tsR`/`tsW` columns of `GET /api/v2/otgw/ot-support`. Retained, same update rule as `supported_msgids` |
+| `otgw-firmware/thermostat/override_refused` | `"true"` / `"false"` | Observed behaviour: does the thermostat follow a `TT=`/`TC=` override? `false` = its own MsgID 16 setpoint came within 0.25 C of the value sent; `true` = it still differed 300 s after the command (the PIC drops the override after about 3 minutes). Every `TT=`/`TC=` counts, SAT's own push too, also with SAT off; `TT=0`/`TC=0` cancels and judges nothing; an override equal to the thermostat's own setpoint is not judged. Retained, published only after the first judgement (before that the topic is absent, not `false`). Only a command the gateway accepted counts (queued or sent); one that was dropped is not judged. After a `true`, a thermostat dial turned to the value last sent flips the verdict to `false` (it did follow, this time). Not persisted over a restart. A gateway reset also clears the override and can read as `true` inside the 300 s window; this is what the gateway saw, not what the thermostat supports. Same publish and reconnect path as `sent_msgids` |
 | `otgw-firmware/command_retry_exceeded` | `"ON"` / `"OFF"` | `ON` after a dropped command, `OFF` again after the next confirmed command that is not a `PR=` readout or a SAT `PM=` message (retained; republished as `OFF` after a reboot). Home Assistant binary sensor "Command Dropped". The total count is `cmd_dropped` in `/api/v2/device/info`. A drop while MQTT is disconnected is not published afterwards. |
 
 Commands go through a queue on PIC boards. A new command replaces one with the same two-letter code that is still waiting (so `TT=20` followed by `TT=21` sends only `TT=21`), except `TP=` commands: each `TP=` is queued behind the others. Commands from MQTT and most internal ones are always queued, never replaced. A command the PIC does not confirm after 5 tries is dropped and reported on `otgw-firmware/command_dropped`. A command the PIC refuses (error code `NG`, `SE`, `BV`, `OR`, `NS`, `NF` or `OE`) is removed at once and reported there with the code, for example `ZZ=1 (NG)`; a refusal never sets `command_retry_exceeded` to `OFF`. OT-Direct boards (OTGW32) answer each command on the spot, so nothing is dropped there.
@@ -98,7 +102,7 @@ Note: the OT-bus presence values (`boiler_connected`, `thermostat_connected`, `o
 
 ### PIC Settings
 
-Published at startup, on MQTT (re)connect, every 5 minutes, and when settings are queried. Only fields that have been queried (non-empty) are published.
+Published retained: on change (the PR= answer) and on every MQTT connect. Only fields that have been queried (non-empty) are published. They are no longer republished every 5 minutes; after the PIC is removed the retained values stay on the broker until cleared (for example `mosquitto_pub -r -n -t <topic>`).
 
 | Topic | Value | Description |
 | ----- | ----- | ----------- |
@@ -319,14 +323,14 @@ SAT topics no longer publish on every control cycle. Each topic under `sat/*` us
 
 **Home Assistant restart:** the ADR-174 republish resets the OT trackers and the SAT core-state shadows listed above. The other SAT shadows keep their last-published state, so the other non-retained `sat/*` topics (the BLE values included) wait for their next change or heartbeat, up to 11 minutes.
 
-**Exceptions to on-change + heartbeat:** the multi-zone diagnostics `sat/zone/<n>/*` are published retained on every multi-zone control pass, and when preset `"none"` restores the saved target, `sat/target` is published at once (retained) before the next regular pass.
+**Exceptions to on-change + heartbeat:** the zone diagnostics `sat/zone/<n>/*` are published retained, on change, from one extra room and only for a zone that has received data, and when preset `"none"` restores the saved target, `sat/target` is published at once (retained) before the next regular pass.
 
 **Float tolerance constants** (from `SATmqttPublish.h`):
 
 | Constant | Value | Used for |
 |---|---|---|
 | `SAT_EPS_TEMP` | 0.05 °C | `setpoint`, `target`, `room_temp`, `outside_temp` |
-| `SAT_EPS_TEMP_COARSE` | 0.1 °C | `heating_curve`, `overshoot_margin`, `pwm_switch_margin`, `max_setpoint`, `requested_setpoint` |
+| `SAT_EPS_TEMP_COARSE` | 0.1 °C | `heating_curve`, `pwm_switch_margin`, `max_setpoint`, `requested_setpoint` |
 | `SAT_EPS_PID_OUTPUT` | 0.5 °C | `pid_output` (derivative jitter damping) |
 | `SAT_EPS_PID_TERM` | 0.1 °C | `pid_p`, `pid_i`, `pid_d` |
 | `SAT_EPS_ERROR` | 0.05 °C | `error`, `error_mean` |
@@ -349,13 +353,13 @@ These thresholds are tunable; they are guideline-level under ADR-111 and may be 
 | ----- | ----- | -------- | ----------- |
 | `sat/enabled` | `"true"` / `"false"` | yes | SAT enabled setting, i.e. the user's choice (matches the `sat/enabled` command). Published while SAT is disabled too. It stays `"false"` during an MQTT-loss takeover; `sat/fallback_active` shows that |
 | `sat/mode` | `"off"` / `"continuous"` / `"pwm"` | yes | ACTUAL control mode; always `"off"` while SAT is disabled or tripped. A `sat/control_mode` command in that state only changes `sat/control_mode` |
-| `sat/control_mode` | `"auto"` / `"continuous"` / `"pwm"` | yes | Control mode REQUESTED with the `sat/control_mode` command (`"auto"` after boot until a command arrives). `sat/mode` is the mode in use |
+| `sat/control_mode` | `"auto"` | yes | Always `"auto"`: the `sat/control_mode` command is ignored since this version (SAT chooses between continuous and PWM by itself; the command only writes a log line). `sat/mode` is the mode in use |
 | `sat/preset` | `"none"` / `"away"` / `"eco"` / `"comfort"` / `"sleep"` / `"activity"` / `"home"` | yes | Active preset, same names as the `sat/preset` command (`"none"` = no preset) |
 | `sat/fallback_active` | `"true"` / `"false"` | yes | SAT has taken over because MQTT was lost for more than 5 minutes (opt-in setting `SATmqttfallback`, default off; the takeover lives in state and never changes `sat/enabled` or the saved settings). In practice it reads `"false"` over MQTT: the takeover only runs while MQTT is down and is lifted before the first publish after reconnect. REST `GET /api/v2/sat/status` (`fallback_active`) shows it live |
 | `sat/room_temp_lost` | `"true"` / `"false"` | yes | SAT sees no valid room temperature (no source, stale source, or a value outside -10 to 50 C). SAT keeps heating on the heating curve alone: P, I and D are 0, there is no trip and no time limit. Clears when a valid reading returns, and when SAT is switched off. REST `GET /api/v2/sat/status` (`room_temp_lost`) shows it live |
 | `sat/ot_link_lost` | `"true"` / `"false"` | yes | SAT has seen no boiler reply for 30 s (any B frame counts, Data-Invalid replies included). On entering this state SAT sends once the same hand-back as a switch-off (`CS=0`, `CH=1`, `MM=T`) and then sends nothing to the boiler; SAT stays enabled. Clears, and SAT resumes by itself, on the first boiler reply. Not used in SAT simulation; on a PIC gateway in PS=1 summary mode the state is held as it is (no B lines to judge), on OT-Direct PS=1 is checked normally. Not checked without a command interface (no PIC, not OT-Direct): the interface safety trip applies there. Clears when SAT is switched off, without sending the hand-back again. Decided: the 30 s rule and Data-Invalid counting as a reply (maintainer, Q33 A), the automatic resume (Sergeant D, Q34 A, entry 79). REST `GET /api/v2/sat/status` (`ot_link_lost`) shows it live (TASK-1365) |
 | `sat/no_ignition` | `"true"` / `"false"` | yes | CH asked (PWM ON phase, or CS above the cold cutoff) for 180 s with the flow below CS and no flame. Diagnostic only, no control action (TASK-1882). |
-| `sat/heating_failure` | `"true"` / `"false"` | yes | SAT at the maximum (setpoint clamped or PWM at maximum duty) for 15 min and the room rose < 0.5 C. Diagnostic only, no control action; slow houses can trigger it on a cold morning (TASK-1882). |
+| `sat/heating_failure` | `"true"` / `"false"` | yes | SAT at the maximum (setpoint clamped or PWM at maximum duty) for 15 min and the room rose < 0.5 C. The 15 min restart in a tolerance-band pause (CH held off by the band), so a band pause is silent and its cooling never counts (Q-428a, entry 501); a PWM OFF phase does not restart them. Diagnostic only, no control action; slow houses can trigger it on a cold morning (TASK-1882). |
 | `sat/outside_temp_missing` | `"true"` / `"false"` | yes | SAT has no valid outside temperature: none younger than 1 hour from the external sensor (MQTT/REST), the boiler (MsgID 27, live Read-Ack only, not the PS=1 summary; from beta.381 also the PIC's own Read-Ack to the thermostat with the `OT=` value, TASK-2040), the weather service, or the value saved with the PID state at the last restart. On entering this state SAT sends once the same hand-back as a switch-off (`CS=0`, `CH=1`, `MM=T`) and then sends nothing to the boiler; SAT stays enabled. Clears, and SAT resumes by itself, on the first pass with a valid outside temperature. Clears when SAT is switched off. Decided by Sergeant D (entries 56, 57, 126). REST `GET /api/v2/sat/status` (`outside_temp_missing`) shows it live (TASK-1390) |
 | `sat/simulation_available` | `"true"` / `"false"` | yes | `"false"` while a real boiler answers and simulation is off: enabling simulation is refused then (TASK-795). `"true"` otherwise, also while simulation is on, so it can always be switched off. Same rule as the web UI switch, which is disabled while REST `sim_available` is `false` and simulation is off. Published whether SAT is enabled or not. It is the second availability topic of the HA simulation switch (ADR-255, TASK-2014). Right after boot it reads `"true"` until the first boiler reply is seen |
 | `sat/push_refused` | `"true"` / `"false"` | yes | Push setpoint (`SATpushsetpoint`) is on, a `TC=` was pushed, and the thermostat's own setpoint (MsgID 16) still differs from it by more than 0.25 C five minutes or more later: the thermostat refuses the remote setpoint and keeps its own value. Status only, SAT does not push again. Clears on a new push, push off, SAT off, or when the thermostat setpoint matches. Integrations such as Homey can fall back to their own SAT-to-thermostat sync while it is `"true"`. REST `GET /api/v2/sat/status` (`push_refused`) shows it live |
@@ -368,13 +372,12 @@ These thresholds are tunable; they are guideline-level under ADR-111 and may be 
 | `sat/climate_current` | `"20.8"` | yes | Room temperature on the thermostat card: the temperature SAT regulates on while SAT is enabled, the thermostat room temperature (Tr) while SAT is off (°C). Also published while SAT is off (TASK-1979) |
 | `sat/heating_curve` | `"42.3"` | yes | Heating curve calculated value (°C) |
 | `sat/pid_output` | `"43.1"` | yes | PID output = curve + P + I + D (°C) |
-| `sat/overshoot_margin` | `"2.0"` | yes | Configured overshoot margin (°C), for the cycle classification |
-| `sat/pwm_switch_margin` | `"2.0"` | yes | Continuous to PWM when flow - requested setpoint stays at or above this for 60 s (°C, 0.5-5.0, default 2.0; TASK-1888, TASK-2005, entry 407). A stored old default of 1.5 becomes 2.0 once (Q-407a); a value set by the user stays |
+| `sat/pwm_switch_margin` | `"3.0"` | yes | The one overshoot margin (°C, 0.5-5.0, default 3.0). Continuous to PWM when flow - requested setpoint stays at or above this for 60 s; also the margin of the cycle class OVERSHOOT. A stored old default of 1.5 or 2.0 becomes 3.0 once; a value set by the user stays |
 | `sat/requested_setpoint` | `"43.0"` | no | Requested flow setpoint including the solar offset, clamped to the minimum setpoint and `sat/max_setpoint` (°C) |
 | `sat/max_setpoint` | `"62.0"` | yes | Maximum flow setpoint SAT works with (°C) (TASK-1373): the user's Max flow setpoint (`set/<node>/sat/max_setpoint`) cut into the boiler's MsgID 49 bounds (20 to 80 without them), at most 50 for underfloor, 40 for a heat pump and 65 (the old global ceiling). While the user has not chosen a value: 62 for radiators, 50 for underfloor, 40 for a heat pump. Before TASK-1373 this was the fixed 62 / 45 / 40 table |
 | `sat/modulation_state` | `"OFF"` / `"HOT_WATER"` / `"PWM_OFF"` / `"COLD"` / `"ACTIVE"` | no | Modulation state. `"OFF"` while SAT is not active; `"COLD"` = flow temperature below 22 °C |
 | `sat/pwm_state` | `"IDLE"` / `"ON"` / `"OFF"` | no | PWM phase; `"IDLE"` when the control mode is not PWM |
-| `sat/current_modulation` | `"45"` | no | Modulation SAT sends (%), 100 while the last MM sent is `MM=T` (maximum PWM duty, TASK-1412.15) |
+| `sat/current_modulation` | `"45"` | no | Modulation SAT sends (%): the value of `MM=`, 0 for a gas boiler in PWM, the configured maximum otherwise (since TASK-3143 SAT sends no `MM=T` in PWM) |
 | `sat/sim/last_cmd` | command string | no | Last PIC / OT-Direct command that simulation mode kept off the bus. Published only while simulation is on |
 
 #### PID Components
@@ -387,9 +390,9 @@ These thresholds are tunable; they are guideline-level under ADR-111 and may be 
 | `sat/pid_d` | `"-0.04"` | no | Derivative term (°C) |
 | `sat/pid_attributes` | JSON | no | PID attributes `{"error","proportional","integral","derivative"}` (°C, two decimals); republished when one of the four PID topics changes |
 | `sat/raw_derivative` | `"-0.04"` | no | Raw (unfiltered) derivative term |
-| `sat/kp` | `"5.0"` | no | Current Kp gain |
-| `sat/ki` | `"0.5"` | no | Current Ki gain |
-| `sat/kd` | `"0.05"` | no | Current Kd gain |
+| `sat/kp` | `"29.6700"` | no | Current Kp gain (4 decimals) |
+| `sat/ki` | `"0.003532"` | no | Current Ki gain (6 decimals) |
+| `sat/kd` | `"9969.12"` | no | Current Kd gain (2 decimals): 336 x Kp |
 | `sat/error_mean` | `"0.12"` | no | Mean PID error over the ring buffer (published regardless of the error-monitoring setting) |
 | `sat/error_stddev` | `"0.34"` | no | Std deviation of PID error over ring buffer |
 
@@ -398,6 +401,8 @@ These thresholds are tunable; they are guideline-level under ADR-111 and may be 
 | Topic | Value | Retained | Description |
 | ----- | ----- | -------- | ----------- |
 | `sat/room_temp` | `"20.8"` | no | Room temperature used by PID (°C) |
+| `sat/room_source` | `"auto"` | yes | The primary room temperature source setting `SATroomsource`: `auto`, `thermostat`, `external`, `ble` or `areas` (TASK-3011). On the broker after every boot and reconnect |
+| `sat/room_temp_source` | `"ble"` | yes | The source SAT used for `sat/room_temp` right now: `simulation`, `ble` (the pinned sensor), `areas`, `external`, `thermostat`, `estimate` (thermal fallback) or `none` (TASK-3015, ADR-293). Also a Home Assistant diagnostic sensor |
 | `sat/outside_temp` | `"8.0"` | no | Outside temperature used by heating curve (°C) |
 | `sat/estimated_room` | `"20.5"` | no | Estimated room temp during sensor fallback (°C) |
 | `sat/humidity` | `"58.0"` | no | Indoor humidity % (pushed or BLE room sensor; no weather fallback). `sat/summer_simmer_index` and `sat/summer_simmer_perception` are published only while it is fresh (`humidity_timeout_s`) |
@@ -550,7 +555,7 @@ The coefficient is learned only while SAT controls the boiler, that is while the
 Telemetry of the self-tune (TASK-1881), published only while `curve_self_tune` is on. Values change once an hour at most.
 The counters cover the current window: they start at 0 when the window empties (a manual or a self-tune coefficient
 change, the self-tune switched on, a reboot) and are not stored in `/sat_tune.json`, so after a reboot they restart at 0
-while a restored window keeps its counted days.
+while a restored window keeps its counted hours.
 
 | Topic | Value | Retained | Description |
 | ----- | ----- | -------- | ----------- |
@@ -558,7 +563,7 @@ while a restored window keeps its counted days.
 | `sat/curve_tune/window_hours` | `"5"` | no | Counted hours in the window (12 are needed for a decision; ADR-260 replaced `sat/curve_tune/days` and `sat/curve_tune/clean_hours_today`) |
 | `sat/curve_tune/last_decision` | `"hold"` | no | Last hourly decision: `raise`, `lower`, `hold`, or `none` before the first hour closes |
 | `sat/curve_tune/last_reason` | `"few_days"` | no | Reason of the last hourly record (`day_not_counted` = the hour did not count, `few_days` = fewer than 12 counted hours in the window): `few_days`, `day_not_counted`, `no_phases`, `inside_band`, `phases_disagree`, `phases_agree`, `at_limit` (`none` before the first hour) |
-| `sat/curve_tune/excluded_hours/<reason>` | `"3"` | no | Hours that did not count, per reason (the first reason of each hour), one topic per reason: `not_sat`, `dhw`, `no_sun`, `sun`, `pwm`, `flame_off`, `min_mod`, `coeff_changed`, `no_ticks`, `not_controlling`, `few_ticks`, `no_room`, `diag_event` (a no-ignition or heating-failure event was active, Sergeant D entry 358, TASK-1882) |
+| `sat/curve_tune/excluded_hours/<reason>` | `"3"` | no | Hours that did not count, per reason (the first reason of each hour), one topic per reason: `not_sat`, `dhw`, `no_sun`, `sun`, `pwm`, `flame_off`, `min_mod` (modulation at or below the boiler minimum, not counted while the room is more than 0.1 C under the target, TASK-3106), `coeff_changed`, `no_ticks`, `not_controlling`, `few_ticks`, `no_room`, `diag_event` (a no-ignition or heating-failure event was active, Sergeant D entry 358, TASK-1882) |
 
 #### Solar Gain
 
@@ -614,15 +619,27 @@ Published only while weather is enabled (`SATweatherenable`) and the last poll w
 | `sat/weather/weather_code` | `"3"` | no | WMO weather code. Forecast builds only |
 | `sat/weather/is_day` | `"1"` / `"0"` | no | Daylight (payload `"1"`/`"0"`). Forecast builds only |
 
+#### Weather location (retained)
+
+The location the weather fetch and the sun elevation use (`satweatherlat`, `satweatherlon`, TASK-3016). Published through the on-change helper, 4 decimals, **retained**. `0.0000` for both means no location set.
+
+| Topic | Value | Retained | Description |
+| ----- | ----- | -------- | ----------- |
+| `sat/weather_lat` | `"52.3702"` | yes | Latitude in degrees (-90 to 90) |
+| `sat/weather_lon` | `"4.8952"` | yes | Longitude in degrees (-180 to 180) |
+
+**Privacy:** these are the user's coordinates. A retained topic keeps them on the MQTT broker and hands them to every client, bridge and log that subscribes to `#` or to this device's topics (Home Assistant, Homey, broker backups). Use a location that is accurate enough for the weather (a town centre works) or leave the setting at 0 if the broker is shared. Setting the location from the web UI or REST stays possible. The topics are published by the SAT publish pass, so only while SAT is enabled, and they are published with the value that is set: `0.0000` for a location that was never set (the value 0 is not skipped).
+
 #### Multi-zone Diagnostics
 
-Published retained on every multi-zone control pass, for each configured zone n (1-based). These topics bypass the on-change + heartbeat helpers.
+Published retained through the on-change helpers (ADR-111), for each configured extra room n (1-based) that has received data. With `zone_count` 0, or for a room that never received data, nothing is published.
 
 | Topic | Value | Retained | Description |
 | ----- | ----- | -------- | ----------- |
 | `sat/zone/<n>/active` | `"true"` / `"false"` | yes | Zone has fresh room temperature and setpoint and is not off |
 | `sat/zone/<n>/output` | `"42.5"` | yes | Zone PID output (°C) |
 | `sat/zone/<n>/error` | `"0.50"` | yes | Zone setpoint minus zone room temperature (°C) |
+| `sat/zone_count` | `"0"` | yes | Number of extra rooms (the `zone_count` command, 0 to 4); published with the other settings echoes |
 
 #### SAT Switch State Topics (TASK-284)
 
@@ -705,9 +722,11 @@ a single HA device with `model: "BLE Sensor"`, `manufacturer: "BLE"`, and
 `via_device: <uniqueId>`. The state_topic field references the per-MAC
 topics in the table above.
 
+The four configs carry `avty_t` (the gateway availability topic, so the entities go unavailable when the gateway is offline) and `exp_aft: 1260` (expire_after, 21 minutes: a probe that sends no value for that long turns unavailable instead of keeping its last value) (TASK-2971.1). The SAT summary entities (`sat_ble_*`) are not changed. Topics, unique ids and names are unchanged.
+
 If `bDiscoveryPublished` was set but the publish failed (low heap, MQTT
 not yet connected, broker hiccup), the helper returns `false` and the
-caller retries on the next iBleInterval cycle — discovery is never
+caller retries on the next iBleInterval cycle - discovery is never
 silently dropped (TASK-489 + TASK-493).
 
 #### Value Tables
@@ -815,7 +834,7 @@ When `settings.mqtt.bSeparateSources` is enabled, OpenTherm data is published to
 {TopTopic}/value/{UniqueId}/{label}_boiler      ← when bSeparateSources=true
 ```
 
-All three are sibling leaves. Each is a normal MQTT topic — the canonical no longer has children, which makes topic-browser UX (mosquitto_sub, MQTT Explorer) straightforward and removes the structural ambiguity that the earlier nested shape created.
+All three are sibling leaves. Each is a normal MQTT topic - the canonical no longer has children, which makes topic-browser UX (mosquitto_sub, MQTT Explorer) straightforward and removes the structural ambiguity that the earlier nested shape created.
 
 #### Topic semantics (2.0.0+, ADR-096 worldview model + ADR-097 sibling-suffix shape)
 
@@ -835,7 +854,7 @@ Override behavior is implicit: when the two source topics diverge for the same m
 | `…/value/<id>/TSet_boiler` | `27.37` | What the boiler actually received |
 | `…/value/<id>/TSet` (canonical) | `27.37` | What was actually transmitted (= boiler-side worldview) |
 
-Without override, all three publish the same value. `_thermostat` and `_boiler` always update independently regardless of override state — `_thermostat` keeps showing the thermostat's intent, `_boiler` keeps showing what reaches the boiler.
+Without override, all three publish the same value. `_thermostat` and `_boiler` always update independently regardless of override state - `_thermostat` keeps showing the thermostat's intent, `_boiler` keeps showing what reaches the boiler.
 
 #### Frame-to-topic routing reference
 
@@ -846,7 +865,7 @@ Without override, all three publish the same value. `_thermostat` and `_boiler` 
 | `B` (boiler-response) | S→M | yes (when no A follows) | yes | yes |
 | `A` (gateway-faked answer) | S→M | yes | yes for a proxy A (no B behind it, e.g. MaxTSet/57); no for an answer override, where the genuine B owns it (ADR-103) | same as `_boiler` |
 
-There is no `_gateway` topic — override is visible by comparing `_thermostat` and `_boiler`.
+There is no `_gateway` topic - override is visible by comparing `_thermostat` and `_boiler`.
 
 #### Canonical-topic publish gating (ADR-097, preserved)
 
@@ -854,7 +873,7 @@ The canonical topic `{TopTopic}/value/{UniqueId}/{label}` does not receive Write
 
 For MsgIDs where the slave does store and echo the value (most R/W parameters, Class 5 remote boiler parameters such as `MaxTSet` 57 and `TdhwSet` 56, Class 6 transparent slave parameters, R/W counters), the `_boiler` topic continues to publish the slave's stored value, including clamped or modified variants distinct from the master's request.
 
-See `docs/api/MQTT-message-id-echo-audit.md` for the full per-MsgID classification with spec-citation rationale.
+See `docs/audits/MQTT-message-id-echo-audit.md` for the full per-MsgID classification with spec-citation rationale.
 
 #### Gateway override topics `{TopTopic}/<label>/override` (ADR-118, TASK-1389)
 
@@ -867,7 +886,7 @@ The override store is RAM only, so a reboot forgets every override. After each M
 Two changes shipped in successive 2.0.0 alpha builds. Migration guidance:
 
 1. **Worldview routing (ADR-096, alpha.3).** Earlier builds routed `A` (gateway-faked answer) frames to `/boiler` and dropped `T` frames during gateway override. ADR-096 corrected both: `A` now routes to the thermostat topic (where the value actually arrives), and `T` is preserved on the thermostat topic and canonical even when the gateway substitutes a different value to the boiler.
-2. **Sibling-suffix shape (ADR-097, alpha.4+).** Earlier builds used nested children topics (`{label}/thermostat`, `{label}/boiler`). ADR-097 replaces these with siblings (`{label}_thermostat`, `{label}_boiler`) so the canonical topic is a clean leaf without children. Discovery configs are auto-updated on boot — Home Assistant unsubscribes from the old topic and subscribes to the new one in place (verified against `homeassistant/components/mqtt/subscription.py`). The mutual-exclusion rule from ADR-095 is dropped; the canonical entity now stays advertised alongside the two source variants.
+2. **Sibling-suffix shape (ADR-097, alpha.4+).** Earlier builds used nested children topics (`{label}/thermostat`, `{label}/boiler`). ADR-097 replaces these with siblings (`{label}_thermostat`, `{label}_boiler`) so the canonical topic is a clean leaf without children. Discovery configs are auto-updated on boot - Home Assistant unsubscribes from the old topic and subscribes to the new one in place (verified against `homeassistant/components/mqtt/subscription.py`). The mutual-exclusion rule from ADR-095 is dropped; the canonical entity now stays advertised alongside the two source variants.
 
 **Cleanup of stale retained values:** old retained values at the previous nested topics (`{label}/thermostat`, `{label}/boiler`) linger on the broker as orphans because the firmware no longer publishes there. Home Assistant ignores them after discovery refresh (it has unsubscribed). Users with broker access can clear them with:
 
@@ -933,7 +952,7 @@ The firmware subscribes to `{TopTopic}/set/{UniqueId}/#` and processes commands 
 | Payload | OT Command | Mode | Description |
 |---------|-----------|------|-------------|
 | `"1"` | `GW=1` | Gateway | Full gateway: scheduler + thermostat forwarding + overrides (default) |
-| `"0"` | `GW=0` | Bypass | Thermostat direct to boiler via relay; OT-direct inactive. Requires bypass relay hardware. On boards without relay: no-op (`NG` response). |
+| `"P"` | `GW=P` | Bypass | Thermostat direct to boiler via relay; OT-direct inactive. **Not available in this release:** no relay support in the firmware; the answer is `NG`. (`GW=0` is monitor.) |
 | `"2"` or `"S"` | `GW=2` / `GW=S` | Master/Standalone | OTGW32 is the sole OT master; scheduler only, no thermostat expected. OTGW32 extension. |
 | `"M"` | `GW=M` | Monitor | Transparent pass-through; all frames forwarded unmodified. OTGW32 extension. |
 | `"L"` | `GW=L` | Loopback | Internal loopback test mode with simulated boiler responses; no hardware needed. OTGW32 extension. |
@@ -1028,7 +1047,7 @@ SAT-specific commands are nested under the `sat/` sub-topic. All commands are su
 | `sat/indoor_temp` | `"20.8"` | Push external indoor temperature (expires after sensor max age) |
 | `sat/outdoor_temp` | `"8.0"` | Push external outdoor temperature (expires after sensor max age) |
 | `sat/enabled` | `"true"` / `"false"` | Enable or disable SAT controller |
-| `sat/control_mode` | `"continuous"` / `"pwm"` / `"auto"` or `"0"` / `"1"` / `"2"`, or `"off"` | Set control mode; `"off"` switches SAT off (same as `sat/enabled` 0) |
+| `sat/control_mode` | `"continuous"` / `"pwm"` / `"auto"` or `"0"` / `"1"` / `"2"`, or `"off"` | Ignored since this version, except `"off"`: SAT chooses between continuous and PWM by itself and the command only writes a log line. `"off"` switches SAT off (same as `sat/enabled` 0) |
 | `sat/preset` | `"away"` / `"eco"` / `"comfort"` / `"sleep"` / `"activity"` / `"home"` | Activate a named preset |
 
 **Window and Humidity Commands:**
@@ -1054,7 +1073,7 @@ SAT-specific commands are nested under the `sat/` sub-topic. All commands are su
 | ------------ | ------- | ----------- |
 | `sat/zone/<n>/room_temp` | `"20.5"` | Push room temperature for zone n (1-based index) |
 | `sat/zone/<n>/setpoint` | `"21.0"` | Push setpoint for zone n (1-based index) |
-| `sat/zone_count` | `"2"` | Set number of active zones (1-4) |
+| `sat/zone_count` | `"2"` | Set the number of extra rooms next to the main room (0-4, default 0 = none). State echo: `sat/zone_count` (retained) |
 | `sat/zone_timeout_s` | `"600"` | Set zone inactivity timeout in seconds |
 
 **Solar and Sun Elevation:**
@@ -1063,6 +1082,8 @@ SAT-specific commands are nested under the `sat/` sub-topic. All commands are su
 | ------------ | ------- | ----------- |
 | `sat/sun_elevation` | `"32.5"` | Push sun elevation in degrees (from HA sun entity). Wins over the value computed from the weather latitude/longitude while younger than 1 hour; REST `sat/status` reports `sun_elevation_source` (TASK-2015) |
 | `sat/solar_min_elevation` | `"12.0"` | Set minimum sun elevation for solar gain activation |
+| `sat/weather_lat` | `"52.3702"` | Set the weather latitude (-90 to 90, persisted like the REST setting `satweatherlat`). A payload that is not one number inside the range is ignored, not clamped. State echo: `sat/weather_lat` (retained) |
+| `sat/weather_lon` | `"4.8952"` | Set the weather longitude (-180 to 180, persisted like `satweatherlon`). Out-of-range or non-numeric payloads are ignored. State echo: `sat/weather_lon` (retained) |
 
 **PV-surplus Boost (TASK-640):**
 
@@ -1100,8 +1121,9 @@ Payloads: `"true"` / `"false"`. Each of these corresponds to one of the auto-dis
 | `sat/overshoot_protection` | `SATovershootprotection` | PWM overshoot protection: CS override in the PWM phases (default on) |
 | `sat/push_setpoint` | `SATpushsetpoint` | Enable pushing setpoint changes to boiler |
 | `sat/external_temp` | `SATexternaltemp` | Prefer the MQTT/REST indoor temperature (`sat/indoor_temp`) over the thermostat room temperature. State: `sat/external_temp_enable` |
+| `sat/room_source` | `SATroomsource` | Primary room temperature source: `auto`, `thermostat`, `external`, `ble` or `areas`. State: `sat/room_source` (TASK-3011) |
 | `sat/follow_thermostat` | `SATfollowthermostat` | A room setpoint change on the thermostat (MsgID 16) becomes the SAT target and clears an active preset. Defaults to the push-setpoint value on units with no stored value |
-| `sat/curve_self_tune` | `SATcurveselftune` | Heating curve self-tune on/off (default on): SAT decides once a day from the last 3 counted days of clean heating hours and changes the curve slope by 0.1; a change empties that window, so two steps are at least 3 counted days apart (ADR-205). State: `sat/curve_self_tune_enable` |
+| `sat/curve_self_tune` | `SATcurveselftune` | Heating curve self-tune on/off (default on): SAT decides after every counted hour, once the window holds 12 counted hours of clean heating, and changes the curve slope by 0.05; a change empties that window, so two steps are at least 12 counted hours apart (ADR-205, ADR-260). State: `sat/curve_self_tune_enable` |
 | `sat/fireplace_mode` | `SATfireplace` | Fireplace mode (default off): SAT sends only the heating curve value to the control loop, P/I/D 0, exactly as with a missing room temperature. For a room with a stove or air conditioner. The room temperature stays shown |
 | `sat/preset_sync` | `SATpresetsync` | Enable HA preset-sync subscription |
 | `sat/dhw_enabled` | `SATdhwenabled` | Enable DHW heating |
@@ -1123,8 +1145,7 @@ These topics update the matching SAT setting directly. Payloads are numeric stri
 | ------------ | ----------------- | ----- |
 | `sat/heating_curve_coeff` | `SATcoefficient` | Heating curve coefficient (state echo: `sat/heating_curve_coeff`; the state topic `sat/heating_curve` is the computed curve value). Renamed from `sat/heating_curve` in TASK-1485, no alias: the old command is ignored. The REST setting `POST /api/v2/sat/settings/heating_curve_coeff` uses the same name since TASK-1496 |
 | `sat/interval` | `SATinterval` | Control loop interval (seconds) |
-| `sat/overshoot_margin` | `SATovershootmargin` | Overshoot margin (°C) |
-| `sat/pwm_switch_margin` | `SATpwmswitchmargin` | PWM switch margin (°C) |
+| `sat/pwm_switch_margin` | `SATpwmswitchmargin` | PWM switch margin (°C, default 3.0) |
 | `sat/manufacturer` | `SATmanufacturer` | Boiler manufacturer name |
 | `sat/max_modulation` | `SATmaxmodulation` | Max relative modulation % (0 to 100; 100 = no cap). Caps every `MM=` SAT sends. Home Assistant discovers it as the number entity `SAT Max Relative Modulation` (0 to 100, step 1); the SAT page has a slider for it in the Central Heating Settings card (TASK-1514) |
 | `sat/dhw_setpoint` | `SATdhwsetpoint` | DHW setpoint (°C) |
@@ -1254,14 +1275,14 @@ The firmware emits the following entity categories (`MQTTHaDiscovery.cpp` and th
 
 | Component | Count | Source | Notes |
 |-----------|-------|--------|-------|
-| `sensor` | 400 (`MQTT_HA_SENSOR_COUNT`) | PROGMEM table `mqttHaSensors[]` (indexed via `mqttHaSensorIndex[256]`) | Covers all OT numeric fields, status decoding, RBP, VH, solar, SAT sensor fan-out |
-| `binary_sensor` | 109 (`MQTT_HA_BINSENSOR_COUNT`) | PROGMEM table `mqttHaBinSensors[]` (first 72 rows indexed via `mqttHaBinSensorIndex[256]`) | Master/slave status bits, ASF flags, SAT health binaries. 37 of these rows have HA-core-style alias siblings (ADR-106); the discovery streamer publishes exactly one of the two name sets depending on `settings.mqtt.bUseLegacyOtTopics`. |
+| `sensor` | 405 (`MQTT_HA_SENSOR_COUNT`) | PROGMEM table `mqttHaSensors[]` (indexed via `mqttHaSensorIndex[256]`) | Covers all OT numeric fields, status decoding, RBP, VH, solar, SAT sensor fan-out |
+| `binary_sensor` | 113 (`MQTT_HA_BINSENSOR_COUNT`) | PROGMEM table `mqttHaBinSensors[]` (first 76 rows indexed via `mqttHaBinSensorIndex[256]`) | Master/slave status bits, ASF flags, SAT health binaries. 37 of these rows have HA-core-style alias siblings (ADR-106); the discovery streamer publishes exactly one of the two name sets depending on `settings.mqtt.bUseLegacyOtTopics`. 25 rows carry a `device_class` since TASK-2971.2: `running` (flame, central heating, hot water, cooling), `problem` (fault flags) and `connectivity` (boiler and thermostat connected). The payload values stay `ON`/`OFF`; only the words Home Assistant shows change. |
 | `climate` | 2 | `streamClimateDiscovery(idx=0/1)` | 0 = Thermostat, 1 = DHW Control |
 | `number` | 1 | `streamNumberDiscovery()` | `Toutside_override` slider |
 | `switch` (SAT, TASK-284) | 15 (`SAT_HA_SWITCH_COUNT`) | `streamSatSwitchDiscovery(idx=0..14)` | See list below; idx 10 (`dhw_enable`) only when the boiler reports a storage tank (MsgID 3 HB3) |
 | `select` (SAT, TASK-284) | 2 (`SAT_HA_SELECT_COUNT`) | `streamSatSelectDiscovery(idx=0..1)` | `sat_heating_system` (options `"0"`..`"3"`), `sat_preset` (TASK-1490) |
-| `button` (PIC control) | 1 | `streamButtonDiscovery()` | `resetgateway` — pseudo-ID 244 |
-| `select` (PIC control) | 8 | `streamSelectDiscovery(idx=0..7)` | `gpioa`/`gpiob` + `leda`–`ledf` — pseudo-ID 244 |
+| `button` (PIC control) | 1 | `streamButtonDiscovery()` | `resetgateway` - pseudo-ID 244 |
+| `select` (PIC control) | 8 | `streamSelectDiscovery(idx=0..7)` | `gpioa`/`gpiob` + `leda`–`ledf` - pseudo-ID 244 |
 | `sensor` (Dallas) | runtime | `streamDallasSensorDiscovery()` via `configSensors()` | Published per detected 1-Wire address |
 
 The SAT switch and select entries piggyback on OT pseudo-ID 0 in the discovery bitmap (they are streamed alongside the climate entities and marked done together with ID 0). The number entity is marked done with OT ID 27.
@@ -1299,9 +1320,9 @@ The `loopMQTTDiscovery()` drip publishes one pending ID per tick: every 2 second
 
 When `settings.mqtt.bSeparateSources` is enabled, discovery entries with source-template placeholders are expanded into two source-variant entities matching the worldview routing model (ADR-096) and topic shape (ADR-097), additive to the always-advertised canonical entity:
 
-- `{entity}` — canonical (boiler-side worldview), always advertised regardless of `bSeparateSources`. ADR-097 dropped ADR-095's mutual-exclusion rule because the canonical and source variants now have non-overlapping `state_topic`s.
-- `{entity}_thermostat` — value the thermostat sees (its sent write or its received read response, including any gateway-faked answer). State topic: `{base}/value/{id}/{label}_thermostat`.
-- `{entity}_boiler` — value the boiler sees (its received write, including any gateway override, or its sent read response). State topic: `{base}/value/{id}/{label}_boiler`.
+- `{entity}` - canonical (boiler-side worldview), always advertised regardless of `bSeparateSources`. ADR-097 dropped ADR-095's mutual-exclusion rule because the canonical and source variants now have non-overlapping `state_topic`s.
+- `{entity}_thermostat` - value the thermostat sees (its sent write or its received read response, including any gateway-faked answer). State topic: `{base}/value/{id}/{label}_thermostat`.
+- `{entity}_boiler` - value the boiler sees (its received write, including any gateway override, or its sent read response). State topic: `{base}/value/{id}/{label}_boiler`.
 
 There is no `{entity}_gateway` variant; gateway override is observable via divergence between the two source-variant topics.
 
@@ -1334,7 +1355,6 @@ Not every `sat/*` topic has an entity. The audit in [`docs/sat/sat-ha-entity-aud
 | `sat/duty_ratio` | % | Raw 0-1 value x 100 |
 | `sat/overshoot_fraction` | % | Raw 0-1 value x 100 |
 | `sat/cycle_phase` | - | Cycle phase |
-| `sat/overshoot_margin` | °C | Overshoot margin |
 | `sat/pwm_switch_margin` | °C | PWM switch margin |
 | `sat/cycles_this_hour` | - | `state_class` `measurement` (rolling-hour count, falls as starts leave the hour) |
 | `sat/pwm_last_cmd_on_s`, `sat/pwm_last_ignition_delay_s`, `sat/pwm_last_flame_on_s` | s | Diagnostic; last closed PWM ON phase (TASK-1880) |
@@ -1532,73 +1552,38 @@ Source-separated discovery (when `settings.mqtt.bSeparateSources = true`) is han
 
 ---
 
-## HA Discovery Five-Device Topology (ADR-122, since 2.0.0)
+## HA Discovery: one device per gateway (ADR-140)
 
-Introduced in 2.0.0 per ADR-122 (`docs/adr/ADR-122-ha-discovery-five-device-topology.md`).
+In 2.0.0 the firmware announces **one Home Assistant device per gateway**, plus **one child device per BLE sensor**. The earlier multi-device layouts (five devices, ADR-122; seven devices, ADR-124) are superseded by ADR-140 and no longer exist.
 
-In 2.0.0 the firmware publishes Home Assistant MQTT discovery configs across five separate HA devices instead of the single device card used in 1.x.x. The five-device topology is the default for all users, including 1.x.x upgraders. Two independent settings govern legacy compatibility: `bLegacyMode` (device topology and unique_id scheme) and `bUseLegacyOtTopics` (OT-topic label naming, standalone since ADR-106).
+### The devices
 
-### The five devices
+| Device | Identifier | Name | Source |
+|---|---|---|---|
+| Gateway | `{nodeId}` | `OpenTherm Gateway (<hostname>)`, with manufacturer, model and `sw_version` | `MQTTHaDiscovery.cpp` device block (around :2420-2447): the full block on the first entity of a discovery cycle, the bare `identifiers` on every other entity |
+| BLE sensor (one per paired sensor, ADR-148) | `{nodeId}_ble_<mac>` | per sensor | `MQTTstuff.ino` BLE discovery (around :3750-3830): `via_device` points at the gateway device |
 
-| # | Device | Identifier | Manufacturer | Model | sw / hw | Primary entities |
-|---|---|---|---|---|---|---|
-| 1 | Boiler | `{nodeId}-boiler` | `SLAVE_MEMBERID` | `SLAVE_PRODUCT_TYPE` | sw=`SLAVE_OT_VERSION`, hw=`SLAVE_PRODUCT_VERSION` | Slave fault/capability flags, boiler temps, pressures, counters, slave setpoint limits, OEM diagnostics |
-| 2 | Thermostat | `{nodeId}-thermostat` | `MASTER_MEMBERID` | `MASTER_PRODUCT_TYPE` | sw=`MASTER_OT_VERSION`, hw=`MASTER_PRODUCT_VERSION` | Climate entity, master flags, `cancel_room_setpoint_override` button |
-| 3 | Gateway | `{nodeId}-gateway` | See note below | See note below | See note below | OTGW internals: operating mode, DHW override, LED A-F, GPIO A/B and states, setback temp, setpoint-override mode, smart-power, thermostat-detect, Vref, ignore-transitions, override-HB, PIC reset button, CH1/CH2 override switches |
-| 4 | OTGW-firmware (ESP) | `{nodeId}-esp` | "Espressif" (or board vendor) | Board name (NodeMCU / Wemos D1 / OTGW32) | sw=firmware version, hw=chip | Free heap, min-heap, max-block, WiFi RSSI/SSID, IP, MAC, uptime, reboot reason, OTA, MQTT/WS health, Dallas temps, S0 pulse counter, OLED presence |
-| 5 | SAT | `{nodeId}-sat` | "OTGW-firmware" | "Smart Autotune Thermostat" | sw=firmware version | `sat/*` setpoint, control mode, cycle verdict, autotune score, comfort/window/summer state, simulation |
+`{nodeId}` is `settings.mqtt.sUniqueid` (default `otgw-{MAC}`). There is no setting that splits the gateway into more devices.
 
-`{nodeId}` is `settings.mqtt.sUniqueid` (default `otgw-{MAC}`).
+### Grouping inside the one device
 
-Devices 1-3 are the HA core trio, authoritative per HA core `opentherm_gw` 2024.10 (PR #124869). Devices 4-5 are firmware-native; HA core has no equivalent.
+Every entity's `unique_id` is `{nodeId}-<source prefix><label>`, plus `_thermostat` or `_boiler` for a bilateral OpenTherm value (`MQTTHaDiscovery.cpp` around :2509-2520). The source prefix names the engine that produced the value (`haSourcePrefix()`, around :2409-2417):
 
-**Gateway device identity (PIC xor OTDirect):** a setup uses exactly one bus driver. Both map to the same `{nodeId}-gateway` identifier so toggling hardware does not orphan the device in HA:
-
-- PIC present: manufacturer = "Schelte Bron", model = "OpenTherm Gateway", sw = PIC `PR=A` string from index 18.
-- OTDirect active: manufacturer = "OTGW-firmware", model = "OpenTherm Gateway (OTDirect)", sw = firmware version.
-
-### unique_id scheme
-
-| Mode | unique_id pattern | Example |
-|---|---|---|
-| Modern (default, 2.0.0) | `{nodeId}-{device}-{label}` | `otgw-aabbcc-boiler-TSet` |
-| Legacy (opt-in, `bLegacyMode = true`) | `{nodeId}-{label}` | `otgw-aabbcc-TSet` |
-
-`{device}` is the lowercase short-name: `boiler`, `thermostat`, `gateway`, `esp`, or `sat`.
-
-### Per-entity-category device routing
-
-Routing is determined by a central function `haDeviceForEntity(category, key)` that returns the owning device enum. The table below gives category-level rules:
-
-| Entity category | Routing |
+| Prefix | Source |
 |---|---|
-| **OT msgID-derived sensors and binary_sensors** (`DATA_*` keys) | **Bilateral: replicated on both Boiler AND Thermostat.** Two discovery configs are emitted with distinct device-prefixed unique_ids. This covers all OT numeric values (temperatures, pressures, setpoints, modulation, counters) and all OT status/config/flag bits. See research reference for the full bilateral key list. |
-| Climate entity | Thermostat only (reads all three data sources at runtime but is registered under Thermostat). |
-| `cancel_room_setpoint_override` button | Thermostat. |
-| `OTGW_*` internals (operating mode, LED A-F, GPIO A/B, setback, DHW override, setpoint-override mode, smart-power, thermostat-detect, Vref, ignore-transitions, override-HB), CH1/CH2 override switches, PIC reset button | Gateway. |
-| ESP-node diagnostics and hardware sensors (heap, WiFi, uptime, IP, MAC, OTA, MQTT/WS health, Dallas temps, S0 pulse counter, OLED presence) | OTGW-firmware (ESP). |
-| `sat/*` entities (by topic prefix or SAT emitter) | SAT. |
+| `esp_` | ESP32 firmware and diagnostics (heap, WiFi, uptime, version) |
+| `pic_` | OpenTherm values through the PIC (OTGW Classic) |
+| `otd_` | OpenTherm values from the OT-Direct engine |
+| `sat_` | Smart Autotune Thermostat, including its BLE sensor entities |
+| `sensors_` | on-board sensors (Dallas DS18B20, S0 pulse counter) |
 
-**Bilateral note:** all `DATA_*` sensor keys (46 keys) and all `DATA_*` binary sensor keys (23 keys) are bilateral, including room setpoint/temp (`TrSet`, `Tr`), outside temp, and the remote-override priority flags. This adds approximately 55-70 extra discovery entities versus the 1.x.x single-device layout. Discovery is already streamed (ADR-077) and burst-windowed (ADR-088).
+Exactly one of `pic_` and `otd_` is active on a unit. Home Assistant shows the entities in its three native sections; `entity_category` (`config` for writable settings, `diagnostic` for faults, counters and connectivity) puts them into the Configuration and Diagnostic sections.
 
-### Two independent legacy-mode axes
-
-Two settings govern legacy compatibility. They default differently and are toggled independently.
-
-**`settings.mqtt.bLegacyMode` (device topology and unique_id scheme)**
-
-| `bLegacyMode` | Device topology | unique_id scheme |
-|---|---|---|
-| `false` (default for all users) | Five devices as above | `{nodeId}-{device}-{label}` |
-| `true` (advanced opt-in) | Single device (`{nodeId}`, the 1.x.x behaviour) | `{nodeId}-{label}` |
-
-Default is `false` for everyone, including 1.x.x upgraders. Upgraders see entities re-registered into the five-device scheme on first boot; `bLegacyMode = true` is the escape hatch for users who need zero entity_id churn.
-
-Toggling `bLegacyMode` triggers a republish-and-clean cycle: discovery configs are republished under the new scheme and the old scheme's retained discovery payloads are cleared via the ADR-070 orphan-cleanup path (empty retained payload to every stale discovery topic). The cleanup state is persisted to LittleFS so a power cut mid-drain resumes correctly on next boot.
+### Topic naming (independent of the device layout)
 
 **`settings.mqtt.bUseLegacyOtTopics` (OT-topic label naming, standalone)**
 
-This is the ADR-106 standalone flag, not absorbed into `bLegacyMode`. It controls whether legacy OT-spec-derived topic names or the new self-describing 2.0.0 aliases are used. The default is upgrade-aware:
+This is the ADR-106 standalone flag. It controls whether legacy OT-spec-derived topic names or the new self-describing 2.0.0 aliases are used. The default is upgrade-aware:
 
 | Install context | `bUseLegacyOtTopics` default | Reason |
 |---|---|---|
@@ -1608,32 +1593,13 @@ This is the ADR-106 standalone flag, not absorbed into `bLegacyMode`. It control
 
 Toggling `bUseLegacyOtTopics` triggers cleanup of the retained payloads in the other name set via the persistent bitmap in `/mqtt_topic_cleanup.bin` (ADR-106 design). See also the settings table entry for `mqttuselegacyottopics` and ADR-106.
 
+### Entity defaults for new registrations (2.0.0-beta.439 and later)
+
+In the discovery configs, 44 protocol-internal sensors (the raw byte values ending in `_hb`, `_lb` or `_u8`, plus `status_master` and `status_slave`) have `enabled_by_default` false and `entity_category` diagnostic, and 21 SAT tuning sensors (PID terms and output, Kp, Ki, Kd, raw derivative, error, duty and overshoot values, the 4 hour averages) have `entity_category` diagnostic and stay enabled. Home Assistant uses `enabled_by_default` only when it registers an entity for the first time: a new installation shows the 44 sensors as disabled entities under Diagnostics on the device page, and an existing installation keeps its entities and their state. Topics, `uniq_id`, names, `stat_t` and `cmd_t` do not change (the discovery payload diff test compares 1755 config topics before and after).
+
 ### Value topics and payloads are unchanged
 
-**Only HA discovery grouping and unique_ids change.** MQTT value topics, payloads, and retain flags are identical in both modes. Any MQTT consumer subscribing to `{TopTopic}/value/{UniqueId}/...` topics is unaffected by the topology mode.
-
-### Migration on 2.0.0 upgrade
-
-A 1.x.x upgrader sees two independent migration outcomes on first 2.0.0 boot.
-
-**Device topology (always migrates; `bLegacyMode = false` default for all):**
-
-1. The firmware republishes all discovery configs under the five-device scheme with modern unique_ids.
-2. The ADR-070 orphan-cleanup path clears old single-device retained discovery payloads; HA removes stale single-device entities.
-3. HA re-registers entities under the new device cards with new unique_ids. Automations pinned to old HA entity_ids (derived from old unique_ids) must be repointed.
-4. MQTT value topics and payloads are unchanged; non-HA consumers see no change.
-
-Users who do not want entity_id churn: set `bLegacyMode = true` before or immediately after upgrade.
-
-**OT-topic label naming (preserved by default on upgrade; `bUseLegacyOtTopics = true` default):**
-
-The 1.x.x settings file does not contain `MQTTuseLegacyOtTopics` (predates ADR-106). On upgrade `readSettings` detects the absent key and defaults to `true`, so legacy OT-spec topic names remain in use. Existing MQTT automations and dashboards keep working without changes. To switch to self-describing names, set `bUseLegacyOtTopics = false` in the Web UI or via the REST API.
-
-**Net result:** entities re-register once into the five new device cards (one-time event), but MQTT state topic names stay unchanged for upgraders.
-
-### Research reference
-
-The authoritative per-key device assignment is transcribed from HA core `opentherm_gw` 2024.10 into a PROGMEM routing table during TASK-648 implementation. A detailed per-key table (sensor, binary_sensor, switch, select, button, climate) with firmware MQTT topic labels is in `docs/research/2026-06-03-ha-core-opentherm-device-routing.md`.
+Only HA discovery grouping and unique_ids are described here. MQTT value topics, payloads and retain flags do not depend on it.
 
 ---
 
@@ -1651,7 +1617,7 @@ The firmware publishes heap-pressure and discovery counters as 26 individual ret
 
 | Metric topic suffix | Type | Kind | Meaning |
 | ------------------- | ---- | ---- | ------- |
-| `ws_drops` | uint32 | session counter | WebSocket messages dropped due to heap pressure since boot. |
+| `ws_drops` | uint32 | session counter | WebSocket messages dropped since boot: refused while the heap is CRITICAL, or not queued for every connected client because a client's send queue was full (TASK-3017). A climbing value with clients connected points at a client that stopped reading. |
 | `mqtt_drops` | uint32 | session counter | MQTT messages dropped due to heap pressure since boot. |
 | `enter_low` | uint32 | session counter | Transitions into the `HEAP_LOW` tier (from `HEALTHY`). |
 | `enter_warning` | uint32 | session counter | Transitions into the `HEAP_WARNING` tier. |
@@ -1711,6 +1677,14 @@ Individual status flag bits (master/slave status, Message ID 0) have per-bit pub
 
 The `canPublishMQTT()` function checks heap health before each publish. When free heap drops below critical thresholds, MQTT publishing is throttled or suspended to prevent crashes.
 
+### Shared pacer for MQTT bursts (2.0.0-beta.439 and later)
+
+The SAT topics, the Home Assistant discovery configs, the connect-time steps, the clean-up of old override topics and the hourly statistics ask one shared pacer before they publish. The pacer says "wait" while more than 6 messages sit in the MQTT outbox (`MQTT_PACE_MAX_OUTBOX`) or the largest free memory block is below 17408 bytes (`MQTT_PACE_MIN_BLOCK`, the 16384 bytes the MQTT client needs to write plus 1024 bytes of room). A held step always goes out in the end: after 5000 ms for the connect steps, the override clean-up and the hourly statistics (`MQTT_PACE_MAX_WAIT_MS`, `CONN_STAGE_MAX_WAIT_MS`); for the SAT topics a closed stretch that is 5000 ms old lets one ask per 500 ms through, whoever asks and whatever closed it (the wait is measured in time, not in passes); and after at most 5 discovery ticks for a discovery config (1 s per tick, 10 s per tick while memory is low). The SAT hold after a connect ends after 60 s at the latest. Messages, topics and values do not change; only the moment of sending does.
+
+The limits are not calibrated for a unit without extra RAM yet in this beta; calibration follows. Until then a small unit can see its MQTT messages held up to the bounds above.
+
+Beta builds only: the steps can be switched off at runtime with the telnet keys `x` (SAT topics), `y` (discovery), `c` (connect steps) and `k` (override clean-up and hourly statistics), or with `POST /api/v2/debug/flags` and the names `pacesat`, `pacedrip`, `paceconn` and `pacetail`; a reboot switches them back on. The counters `hd_pace_*` are on the heap telemetry line. A release build has the pacer always on. The MQTT socket also has Nagle on (a few small messages leave in one packet), which can delay a message slightly.
+
 ### Republish on Reconnect and Home Assistant Restart
 
 `requestMQTTRepublishAll()` resets the value-change trackers of every OT message slot, the Status (MsgID 0) and StatusVH (MsgID 70) bit and byte trackers, and the ASF, RBP and Remote Override trackers. It also forces the next Status and StatusVH frames to publish; `hvac_mode` and `hvac_action` follow that forced Status frame. It sends nothing itself: each value goes out as first-seen when its OT frame next arrives.
@@ -1721,7 +1695,7 @@ Three paths trigger it:
 2. **Home Assistant restart**: `homeassistant/status` goes `offline`, then `online` (ADR-174). Only an observed `offline` arms it; a replayed retained `online` cannot arm it. Once armed, the flag survives any reconnect until an `online` consumes it, so an `online` replayed after a reconnect does fire it. Only a reboot clears an armed flag without firing it.
 3. **`POST /api/v2/mqtt/republish`**, with a 60-second cooldown.
 
-SAT topics are not part of this reset; see the SAT publish semantics above.
+The SAT topics are part of this reset (TASK-1284, TASK-1603): `requestMQTTRepublishAll()` also calls `satRepublishCoreState()` (`SATcontrol.ino`). That clears the shadows of the SAT core state topics (`sat/enabled`, `sat/active`, `sat/mode`, `sat/preset`, `sat/room_source` and the other core flags), forces the two HA thermostat card topics, and bumps `g_satShadowEpoch` so every other SAT shadow counts as unseen. Each SAT topic then goes out again on its next publish pass; the core set also while SAT is off, the rest only while SAT publishes. See the SAT publish semantics above.
 
 ### MQTT Gate Debug Flag
 

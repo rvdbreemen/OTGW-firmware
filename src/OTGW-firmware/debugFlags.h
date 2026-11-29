@@ -41,6 +41,16 @@ static const DebugFlagDef kDebugFlags[] = {
   { "satble",    '7', &DebugSection::bSATBLE,         "SAT BLE",                  nullptr },
 #endif
   { "sattrace",  '8', &DebugSection::bSATTrace,       "SAT trace (high volume)",  nullptr },
+#if defined(_VERSION_PRERELEASE)
+  // ADR-265 (TASK-2949.6): bisect aid for the MQTT pacer, a behaviour switch in prerelease builds only, RAM only (a reboot sets it back to true)
+  { "pacesat",   'x', &DebugSection::bPaceSat,        "MQTT pacer SAT gate",      nullptr },
+  { "pacedrip",  'y', &DebugSection::bPaceDrip,       "MQTT pacer discovery drip", nullptr },
+  { "paceconn",  'c', &DebugSection::bPaceConn,       "MQTT pacer connect stages", nullptr },
+  { "pacetail",  'k', &DebugSection::bPaceTail,       "MQTT pacer override sweep and stats", nullptr },
+  // TASK-3119 / TASK-3123 lane A: the two /ws low-memory measures as bench arms of one binary (base / cooldown / abort / both), RAM only (a reboot sets both back to true)
+  { "wscool",    'm', &DebugSection::bWsCooldown,     "WS recovery cooldown",     nullptr },
+  { "wsabort",   't', &DebugSection::bWsAbort,        "WS handshake abort",       nullptr },
+#endif
   { "mqttgate",  'g', &DebugSection::bMQTTGate,       "MQTT Gating",              nullptr },
   { "ntp",       'n', &DebugSection::bNTP,            "NTP",                      nullptr },
   { "sensorsim", 'd', &DebugSection::bSensorSim,      "Dallas sensor simulation", debugFlagSensorSimChanged },
@@ -108,4 +118,21 @@ static inline const DebugFlagDef* debugFlagSet(DebugSection& d, const char* name
   debugFlagWrite(d, f, b == 1);
   if (err) *err = 0;
   return f;
+}
+
+// TASK-3091: the one integer knob next to the bool table, the REST in-flight cap override ("restcap", telnet key 'R'). The table
+// above is bool-typed (value parse, GET listing), so the number is handled beside it. Prerelease builds only (restAPI.ino reads
+// DebugSection::iRestCap); 2 = the shipped cap (ADR-165). A decimal 2..8 is accepted, anything else is refused (0).
+static const uint8_t kRestCapMin = 2;
+static const uint8_t kRestCapMax = 8;
+static inline uint8_t debugRestCapParse(const char* v)
+{
+  if (v == nullptr || v[0] < '0' || v[0] > '9' || v[1] != '\0') return 0;
+  const uint8_t n = (uint8_t)(v[0] - '0');
+  return (n >= kRestCapMin && n <= kRestCapMax) ? n : 0;
+}
+// The next value for the telnet key: 2, 3 ... 8, then back to 2.
+static inline uint8_t debugRestCapNext(uint8_t n)
+{
+  return (n < kRestCapMin || n >= kRestCapMax) ? kRestCapMin : (uint8_t)(n + 1);
 }

@@ -5205,8 +5205,8 @@
       "title": "Optimal request parallelism on ESP32-S3 v2 Web UI/REST: N*=2 confirmed by two-phase load test (TASK-1015)",
       "path": "ADR-165-optimal-request-parallelism-esp32s3-webui-rest.md",
       "format": "canonical",
-      "status": "Accepted",
-      "date": "2026-11-07",
+      "status": "Superseded",
+      "date": "2026-11-26",
       "decision_summary": "Adopt N=2 as the confirmed safe-and-robust parallelism ceiling for RESTMAXINFLIGHT and WEBFILEMAXINFLIGHT on the ESP3...",
       "topics": [],
       "aliases": [],
@@ -5230,7 +5230,7 @@
           "src/OTGW-firmware/restAPI.ino:WEB_FILE_MAX_INFLIGHT"
         ],
         "supersedes": [],
-        "superseded_by": null
+        "superseded_by": "ADR-300"
       }
     },
     {
@@ -6860,8 +6860,8 @@
       "title": "SAT behaviour ground truth: Sergeant D's recorded decisions, then pinned thermo-nova, then specs, then firmware",
       "path": "ADR-196-sat-behaviour-ground-truth-sergeant-d-s-recorded-decisions-then-pinned-thermo-nova-then-specs-then-firmware.md",
       "format": "canonical",
-      "status": "Accepted",
-      "date": "2026-10-24",
+      "status": "Superseded",
+      "date": "2026-11-21",
       "decision_summary": "For every statement or change about SAT behaviour the sources rank in this order, and a higher source wins over a low...",
       "topics": [
         "documentation-process",
@@ -6884,33 +6884,16 @@
         "thermo-nova-spec"
       ],
       "components": [
-        "docs/sat/sergeant-d-corrections.md",
+        "docs/sat/decisions/sergeant-d-corrections.md",
         "SAT source precedence rule"
       ],
       "symbols": [],
       "context_scope": "selective",
       "decision_contract": {
-        "must": [
-          "Read docs/sat/sergeant-d-corrections.md before writing a SAT ADR, plan, review or SAT-control change, and cite the matching entry numbers or state \"no entry covers this topic\".",
-          "Cite thermo-nova as file:line at commit 7beaaf531ee99dc74a19ac74f3c06ce7f2922cfb, opened in the current session.",
-          "Record a new correction or decision by Sergeant D as a new numbered entry (date, verbatim quote, Discord link, thermo-nova and firmware comparison, task, what stays open), marking a short reply that we interpreted as an interpretation.",
-          "Report a conflict between an entry and the thermo-nova code to Sergeant D with both citations.",
-          "Move the pinned commit only in a dedicated commit that re-diffs docs/sat/thermo-nova-spec.md."
-        ],
-        "must_not": [
-          "Treat the firmware, firmware-sat-spec.md or sat-comparison.md as the authority for SAT behaviour.",
-          "Rewrite an existing corrections entry or the spec documents silently.",
-          "Fill a gap with plausible behaviour; write \"not found in the code\" and ask Sergeant D.",
-          "Update the local thermo-nova copy without moving the pin as above."
-        ],
-        "exceptions": [
-          "Firmware-only features with no thermo-nova counterpart, where Sergeant D defers to the maintainer (entry 2, follow-thermostat with push setpoint), are decided by the maintainer and recorded in the same corrections entry."
-        ],
-        "verification": [
-          "python tests/testsatgroundtruthblock.py: keeps the SAT ground-truth block identical in CLAUDE.md and AGENTS.md, pins the commit, and requires the corrections file to exist. It guards the rule's text, not compliance.",
-          "Review: the reviewer reads the corrections file and treats an unmentioned conflict with an entry as a finding (CLAUDE.md block; .claude/skills/implement-next-task/SKILL.md lines 87, 102 and 158).",
-          "/adr-kit:context \"SAT ground truth\" surfaces this ADR."
-        ]
+        "must": [],
+        "must_not": [],
+        "exceptions": [],
+        "verification": []
       },
       "scope": {
         "path_globs": []
@@ -6921,7 +6904,7 @@
         "documents_shipped": false,
         "verified_in": [],
         "supersedes": [],
-        "superseded_by": null
+        "superseded_by": "ADR-292"
       }
     },
     {
@@ -7983,8 +7966,8 @@
       "title": "Record a local diagnostic event stream in a bounded on-device ring and stream it as a binary download",
       "path": "ADR-213-record-a-local-diagnostic-event-stream-in-a-bounded-on-device-ring-and-stream-it-as-a-binary-download.md",
       "format": "canonical",
-      "status": "Accepted",
-      "date": "2026-11-05",
+      "status": "Superseded",
+      "date": "2026-11-25",
       "decision_summary": "Opt-in, local, RAM (random-access memory) only.",
       "topics": [
         "diagnostics",
@@ -8015,34 +7998,10 @@
       ],
       "context_scope": "selective",
       "decision_contract": {
-        "must": [
-          "Keep recording off until the user starts it, and record nothing outbound.",
-          "Allocate the PSRAM ring once, through platformPsramAllocOnce(), on a board with PSRAM.",
-          "On a board without PSRAM, allocate the 4 KB ring only when a recording starts and free it when the recording stops.",
-          "Refuse to start (also on a resume after a reboot) and report a reason in the status when the allocation would drop free heap below the ADR-030 5120 B rung, or fails.",
-          "Resume a running recording after a reboot as a new recording that starts with the Reboot record.",
-          "Append without blocking: on contention or a full ring, drop and count (Gap record), never wait.",
-          "Stream the download block by block with a filler callback; fix the block range when the request starts.",
-          "Write a versioned file header so a decoder can refuse an unknown format.",
-          "Replace every secret setting value before it enters the ring, round latitude and longitude to 0.1 degree and replace BLE MAC addresses by slot numbers, because the download is open."
-        ],
-        "must_not": [
-          "Allocate a download buffer or copy the ring on the asynctcp task.",
-          "Keep a ring allocated on a no-PSRAM board while no recording runs.",
-          "Record the port 25238 bridge bytes in version 1.",
-          "Write the recording to LittleFS, or send it to any host the user did not ask.",
-          "Change the PIC byte stream or what other consumers see (ADR-177)."
-        ],
-        "exceptions": [
-          "None."
-        ],
-        "verification": [
-          "Host test (implementation task): encode a fixture of events, decode them back, and check the block sequence, the gaps after an overwrite and the redaction of secret settings.",
-          "Host test: the PSRAM ring allocation path calls platformPsramAllocOnce(); the no-PSRAM ring is allocated on start and freed on stop; a start is refused with a status reason when the free heap after the allocation would be below 5120 B (r...",
-          "Host test: a recording that was on before a reboot resumes with the Reboot record first.",
-          "Bench: start a recording on a PSRAM unit, download it twice with since=, check the gap after an overwrite and that hdmaxloopgapms and the REST 503 counters do not rise.",
-          "TASK-1470 AC3: a recorded day replays on the host and the diff shows PIC-command and MQTT-publish differences between two builds."
-        ]
+        "must": [],
+        "must_not": [],
+        "exceptions": [],
+        "verification": []
       },
       "scope": {
         "path_globs": []
@@ -8053,7 +8012,7 @@
         "documents_shipped": false,
         "verified_in": [],
         "supersedes": [],
-        "superseded_by": null
+        "superseded_by": "ADR-268"
       }
     },
     {
@@ -8061,8 +8020,8 @@
       "title": "Diagnostic recording identifies topics and settings by a 16-bit FNV-1a hash of the lowercased name (amends ADR-213 decision on the fixed id table)",
       "path": "ADR-214-diagnostic-recording-identifies-topics-and-settings-by-a-16-bit-fnv-1a-hash-of-the-lowercased-name-amends-adr-213-decision-on-the-fixed-id-table.md",
       "format": "canonical",
-      "status": "Accepted",
-      "date": "2026-11-05",
+      "status": "Superseded",
+      "date": "2026-11-25",
       "decision_summary": "Ids are a hash, not a table.",
       "topics": [
         "diagnostics",
@@ -8083,24 +8042,10 @@
       ],
       "context_scope": "selective",
       "decision_contract": {
-        "must": [
-          "Compute record ids with diagNameId() and nothing else.",
-          "Write the names and ids the firmware knows into the download header.",
-          "Fail a host check when two different names of the real topic or settings list share an id.",
-          "Count the repeat caches in the allocation the no-PSRAM start rule checks."
-        ],
-        "must_not": [
-          "Add dictionary records to the ring.",
-          "Share one id between two names on purpose.",
-          "Change diagNameId() or the type numbers without a new format version."
-        ],
-        "exceptions": [
-          "None."
-        ],
-        "verification": [
-          "test/host/testdiagrecorder.py includes the real diagRecorderStuff.h and covers the id function, repeat types, the 255 cut marker and the 9984 B start boundary (cases F1, F7, F9, F11).",
-          "The collision check over the real name lists is owned by TASK-1666 and TASK-1667. Until it exists this ADR is guideline-level per ADR-080."
-        ]
+        "must": [],
+        "must_not": [],
+        "exceptions": [],
+        "verification": []
       },
       "scope": {
         "path_globs": []
@@ -8111,7 +8056,7 @@
         "documents_shipped": false,
         "verified_in": [],
         "supersedes": [],
-        "superseded_by": null
+        "superseded_by": "ADR-268"
       }
     },
     {
@@ -8324,8 +8269,8 @@
       "title": "Allow outbound TLS client requests on boards with PSRAM, inbound stays plain HTTP (amends ADR-003)",
       "path": "ADR-218-allow-outbound-tls-client-requests-on-boards-with-psram-inbound-stays-plain-http-amends-adr-003.md",
       "format": "canonical",
-      "status": "Proposed",
-      "date": "2026-11-08",
+      "status": "Accepted",
+      "date": "2026-11-26",
       "decision_summary": "User Decision (Robert, 2026-11-07), parked 2026-11-08: when a firmware feature needs an HTTPS request, the gateway ma...",
       "topics": [
         "ca-bundle",
@@ -9373,48 +9318,55 @@
     },
     {
       "id": "ADR-236",
-      "title": "SAT leaves PWM for continuous when the flame is on and the request stays above the flow for 60 s (replaces the thermo-nova underheat exit)",
+      "title": "SAT leaves PWM for continuous only when the flow stays at least 3.0 C under the request for 180 s, thermo-nova's underheat exit",
       "path": "ADR-236-sat-leaves-pwm-for-continuous-when-the-flame-is-on-and-the-request-stays-above-the-flow-for-60-s-replaces-the-thermo-nova-underheat-exit.md",
       "format": "canonical",
-      "status": "Proposed",
-      "date": "2026-11-14",
-      "decision_summary": "While SAT is in PWM and the PWM phase is ON, it switches to continuous when the flame is on and the requested setpoin...",
+      "status": "Accepted",
+      "date": "2026-11-25",
+      "decision_summary": "While SAT is in PWM and the PWM phase is ON, and there is heating demand, it switches to continuous only when the flo...",
       "topics": [
         "control-mode",
         "pwm",
         "sat"
       ],
       "aliases": [
-        "entry 342 exit",
+        "entry 448 exit",
         "PWM to continuous",
         "PWM underheat exit",
-        "Q-342a"
+        "Q-342b",
+        "thermo-nova underheat exit"
       ],
       "components": [
         "SAT PWM to continuous exit"
       ],
       "symbols": [
         "SAT_UNDERHEAT_SUSTAIN_MS",
+        "SAT_UNDERSHOOT_MARGIN_C",
         "satCycleCheckPwmExits"
       ],
       "context_scope": "selective",
       "decision_contract": {
         "must": [
-          "Count a tick only with the flame on and the request strictly above the flow (satIsFlameOn() && requestedSetpoint > flowTemp); any other tick clears the timer.",
-          "Fire on the first control tick at least SATUNDERHEATSUSTAINMS (60 000 ms) after the first qualifying tick.",
-          "Keep the PWM ON, hot-water and 300 s guards and the saturation exit as they are."
+          "What counts. A tick counts only in the PWM ON phase, with heating demand (request above the cold setpoint, ADR-199) and flowTemp <= requestedSetpoint - SATUNDERSHOOTMARGINC (3.0 C, SATcycles.ino:43). The flame state is not part of the co...",
+          "When it fires. On the first control tick at least 180 s (SATUNDERHEATSUSTAINMS = 180,000 ms) after the first qualifying tick.",
+          "What stays as it is: the PWM ON, hot-water and 300 s guards, the saturation exit and the ADR-252 start gate."
         ],
         "must_not": [
-          "Count a tick with the flame off, or with the flow equal to or above the request.",
-          "Use the 3.0 C margin for this exit (SATUNDERSHOOTMARGINC stays for the cycle classifier only)."
+          "Count a tick without heating demand, in the PWM OFF phase, or with the flow above request - 3.0 C.",
+          "Add a flame condition that thermo-nova does not have. If one is wanted, it goes to Sergeant D first.",
+          "Bring back the entry-342 60 s rule, or a margin or latch variant of it (Q-342b options B and C, TASK-2987 and TASK-2989 stay 2.1.0 per entry 448)."
         ],
         "exceptions": [
           "None."
         ],
         "verification": [
-          "tests/testsatovershootsustain.py compiles the real satCycleCheckPwmExits(): the exit fires 60 s after the first tick at 30 s and 60 s intervals, a flow 0.5 C below the request counts, a flow equal to the request does not, the flame off n...",
-          "Bench (TASK-1933 AC6, bench-tester): the exit fires as specified in a simulated warm-up, no reboot.",
-          "Field: the testers' captures are watched for PWM re-entries shortly after an ignition (hot water and slow ignition first), as promised to Sergeant D in entry 350."
+          "Host test. tests/testsatovershootsustain.py compiles the real satCycleCheckPwmExits():",
+          "the exit fires 180 s after the first tick at a flow 3.0 C below the request (equality counts, as heatingcontrol.py:338 returns only when flow > threshold);",
+          "a flow 2.9 C below never fires;",
+          "no heating demand (request at or below the cold setpoint) never counts;",
+          "the flame bit does not change the outcome. The cases fail on the entry-342 code; a mutant with a 60 s hold fails the 180 s case.",
+          "Replay. switch5.py on the indigolight and marceld captures gives 0 PWM to continuous exits in the loop windows (replay/REPORT.md, column \"thermo-nova 3 C / 180 s\").",
+          "Field. The next captures from indigolight and marceld are checked for PWM to continuous exits inside one burn."
         ]
       },
       "scope": {
@@ -9434,9 +9386,9 @@
       "title": "Run the PlatformIO buildfs step in its own build directory so firmware objects survive between builds",
       "path": "ADR-237-run-the-platformio-buildfs-step-in-its-own-build-directory-so-firmware-objects-survive-between-builds.md",
       "format": "canonical",
-      "status": "Proposed",
-      "date": "2026-11-14",
-      "decision_summary": "The buildfs step runs with PLATFORMIOBUILDDIR=.pio/build-fs (piofsbuildroot(), build.py:2488), so .pio/build keeps on...",
+      "status": "Accepted",
+      "date": "2026-11-25",
+      "decision_summary": "The buildfs step runs with PLATFORMIOBUILDDIR=.pio/build-fs (piofsbuildroot(), build.py:2614-2621), so .pio/build kee...",
       "topics": [
         "build tooling",
         "incremental build",
@@ -9473,7 +9425,10 @@
         ],
         "verification": [
           "tests/testbuild.py, class TestFilesystemStepKeepsFirmwareObjects: the buildfs step gets its own PLATFORMIOBUILDDIR (fails on the build.py from before TASK-1921), the image is collected from there, and PlatformIO's own computeprojectcheck...",
-          "Two consecutive esp32-combo builds without a source change: the second shows far fewer Compiling lines than the first, with the same filesystem image (TASK-1921 AC3)."
+          "Two consecutive esp32-combo builds without a source change: the second shows far fewer Compiling lines than the first, with the same filesystem image (TASK-1921 AC3). Evidence at acceptance (2026-11-25, otgw-architect, origin/dev a60386c...",
+          "tests/testbuild.py class TestFilesystemStepKeepsFirmwareObjects (run from tests/ with python -m unittest): Ran 3 tests, OK. TASK-1921 recorded the core test failing on the build.py from before the fix.",
+          "TASK-1921 AC3 (2026-11-14, 36fb13763): cold build 609 s with 364 Compiling lines; warm build without a source change 253 s with 1 Compiling line (the sketch, restamped version.h); 364 object files kept; the littlefs files identical.",
+          "Builds of 2026-11-25: the build trees wt-d3-rel (buildfs checksum written 18:35) and wt-d3-fr (17:16) hold .pio/build-fs/project.checksum beside 364 object files in .pio/build/esp32-combo, so the firmware objects survived the filesystem..."
         ]
       },
       "scope": {
@@ -10394,8 +10349,8 @@
       "title": "Every SAT heating start runs in PWM first and no PWM to continuous switch fires within 60 s after the flame lights",
       "path": "ADR-252-every-sat-heating-start-runs-in-pwm-first-and-no-pwm-to-continuous-switch-fires-within-60-s-after-the-flame-lights.md",
       "format": "canonical",
-      "status": "Accepted",
-      "date": "2026-11-17",
+      "status": "Superseded",
+      "date": "2026-11-28",
       "decision_summary": "A heating start enters PWM through satSetControlMode(), and a start gate keeps every PWM to continuous exit quiet unt...",
       "topics": [
         "control mode",
@@ -10423,26 +10378,10 @@
       ],
       "context_scope": "selective",
       "decision_contract": {
-        "must": [
-          "Enter PWM at every heating start through satSetControlMode(), for every requested control mode.",
-          "Enter it only on a tick with a known flow temperature, with the first PWM phase ON in that tick.",
-          "Keep the max-setpoint, underheat, saturation and end-of-cycle underheat exits quiet until 60 s after the first CH flame-on of the start.",
-          "Leave the mode as it is when SAT takes over while a flame burns.",
-          "Leave PWM on a heater off as before (ADR-199)."
-        ],
-        "must_not": [
-          "Put PWM on while the heater is off (no PWM at initSAT()).",
-          "Reset the exit timers when the gate ends.",
-          "Wait for a MsgID 3 reply before the PWM entry or the restore (ADR-251)."
-        ],
-        "exceptions": [
-          "The 60 s boot silence of entry 388 comes first: nothing, mode logic included, runs before it ends."
-        ],
-        "verification": [
-          "tests/testsatpwmfirststart.py (real SAT sources in the loop harness): 14 tests green on the fix, 8 red on origin/dev 2268516db (cases a, a2, b, c, d, e, f, i), with mutant tests for the flame-off guard, the resume reset and the flow check.",
-          "tests/testsatloopintegration.py (21 tests, incl. the no-return flood at a PWM-first start and the boot silence).",
-          "Bench (simulator on the device, not hardware): an OTGW (OpenTherm Gateway) Classic bench unit with SAT's built-in boiler simulation on showed SATMODE from=1 to=2, Control mode: PWM (heating start) with duty 1.00 at the heater off to on e..."
-        ]
+        "must": [],
+        "must_not": [],
+        "exceptions": [],
+        "verification": []
       },
       "scope": {
         "path_globs": []
@@ -10453,7 +10392,7 @@
         "documents_shipped": false,
         "verified_in": [],
         "supersedes": [],
-        "superseded_by": null
+        "superseded_by": "ADR-305"
       }
     },
     {
@@ -10532,8 +10471,8 @@
       "title": "SAT switches from continuous to PWM when the flow stays 2 C above the request for 60 s, and a stored old default of 1.5 C migrates once (partly supersedes ADR-249)",
       "path": "ADR-254-sat-switches-from-continuous-to-pwm-when-the-flow-stays-2-c-above-the-request-for-60-s-and-a-stored-old-default-of-1-5-c-migrates-once-partly-supersedes-adr-249.md",
       "format": "canonical",
-      "status": "Proposed",
-      "date": "2026-11-17",
+      "status": "Accepted",
+      "date": "2026-11-25",
       "decision_summary": "SAT switches from continuous to PWM when flow - requested setpoint >= settings.sat.fPwmSwitchMargin (default 2.0) hol...",
       "topics": [
         "continuous to pwm switch",
@@ -10566,7 +10505,9 @@
           "The continuous to PWM switch fires on the first control tick at least 60 s after the first qualifying tick (flow - requested >= fPwmSwitchMargin).",
           "The default of satpwmswitchmargin is 2.0; its range stays 0.5-5.0.",
           "A settings file without SATpwmmargin2 and with SATpwmswitchmargin 1.5 boots with 2.0 and writes the marker.",
-          "The 3.5 C fail-safe keeps its own 30 s timer."
+          "The fail-safe, 3.0 C (entry 429), keeps its own 30 s timer.",
+          "After a PWM to continuous exit that sets cycleburnLeftPwm, the margin rule does not switch that flame back to PWM (entry 429).",
+          "Both rules run only while heating is allowed (entries 410, 417)."
         ],
         "must_not": [
           "Move a stored margin other than 1.5, or move a 1.5 that is stored together with the marker.",
@@ -10578,7 +10519,7 @@
         "verification": [
           "python tests/testsatovershootsustain.py: 85 cases on the real satCycleCheckOvershootSwitch(); 31 fail on the code before this ADR (OTGWSATCYCLESINO / OTGWSATTYPESH pointing at origin/dev f4373938a), all pass after it.",
           "python tests/testsatpwmmarginmigration.py: the real setter, writer and migration lines of settingStuff.ino; cases a, b and d fail on the code before this ADR, all four pass after it.",
-          "python tests/testsatlowloadcontract.py (LL-004, LL-020b) and tests/testsatslavelowload.py, tests/testsatpwmoverride.py pin the 60 s timing."
+          "python tests/testsatlowloadcontract.py (low-load (LL) cases LL-004, LL-020b) and tests/testsatslavelowload.py, tests/testsatpwmoverride.py pin the 60 s timing."
         ]
       },
       "scope": {
@@ -10978,8 +10919,8 @@
       "title": "The WiFi dead-link streak continues across a re-association while the heap is starved (amends ADR-258)",
       "path": "ADR-261-the-wifi-dead-link-streak-continues-across-a-re-association-while-the-heap-is-starved-amends-adr-258.md",
       "format": "canonical",
-      "status": "Proposed",
-      "date": "2026-11-19",
+      "status": "Accepted",
+      "date": "2026-11-25",
       "decision_summary": "While the heap is starved (platformMaxFreeBlock() < WIFISTARVEDMAXBLOCK), wifiLinkProbeOnReconnect() keeps the dead s...",
       "topics": [
         "dead-link supervisor",
@@ -11013,7 +10954,10 @@
           "None."
         ],
         "verification": [
-          "tests/testwifideadlink.py::WifiDeadLinkStateMachine::teststarvedlinkwithapdropsevery4minstillrecovers runs the real state machine with a starved heap, a dead link and an AP drop every 4 min for 40 min. It fails on the code before this AD..."
+          "tests/testwifideadlink.py::WifiDeadLinkStateMachine::teststarvedlinkwithapdropsevery4minstillrecovers runs the real state machine with a starved heap, a dead link and an AP drop every 4 min for 40 min. It fails on the code before this AD...",
+          "python -m pytest tests/testwifideadlink.py tests/testheapholdhook.py -q: 40 passed in 23.8 s; the starved-flap case alone: 1 passed.",
+          "The same case with OTGWNETWORKINO pointing at networkStuff.ino of b0febe073 (before the fix): 1 failed, tests/testwifideadlink.py:515 \"0 not greater than or equal to 1 : a starved, unreachable unit whose AP keeps re-associating is never...",
+          "Field basis: TASK-2026 run 3 on .63 (2026-11-19, beta.381): 7 outages in 30 min under a starved heap, never recovered by the old code (Context)."
         ]
       },
       "scope": {
@@ -11096,6 +11040,1802 @@
         "path_globs": [
           "src/OTGW-firmware/**/*.ino"
         ]
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-263",
+      "title": "BLE and remote telemetry buffers may be allocated once from PSRAM at init (partly supersedes ADR-053)",
+      "path": "ADR-263-ble-and-remote-telemetry-buffers-may-be-allocated-once-from-psram-at-init-partly-supersedes-adr-053.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-11-20",
+      "decision_summary": "On a board with PSRAM, buffers of BLE and remote telemetry may be allocated from PSRAM once, at init, and are never f...",
+      "topics": [
+        "ble",
+        "memory",
+        "psram",
+        "remote-telemetry",
+        "static-buffers"
+      ],
+      "aliases": [
+        "allocate once from PSRAM",
+        "PSRAM buffers"
+      ],
+      "components": [
+        "PSRAM buffer allocation rule for BLE and remote telemetry"
+      ],
+      "symbols": [],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Allocate once, at init or at the first enable, through one helper (platformPsramAllocOnce() or heapcapsmalloc(..., MALLOCCAPSPIRAM) behind the Platform library), and keep the pointer for the life of the boot.",
+          "Name each buffer and its size in one place (a struct or named constants) so the cost stays readable, as ADR-053 asks of globals.",
+          "Decide PSRAM at run time (platformHasPsram()); without PSRAM either fall back to a bounded internal allocation that leaves the ADR-030 heap reserve free, or keep the feature off with a reason in the log and the UI.",
+          "Let NimBLE allocate its host memory from PSRAM (CONFIGBTNIMBLEMEMALLOCMODEEXTERNAL), set where the project already sets NimBLE options (the sdkconfig.h wrapper of ADR-185); BLE runs only on boards with PSRAM (ADR-257)."
+        ],
+        "must_not": [
+          "Free and re-allocate these buffers during a boot (no allocation churn).",
+          "Put buffers of other features in PSRAM under this ADR.",
+          "Keep a large static array for these two features in internal RAM."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "tests/testremotetelemetrynobigstatics.py (no large statics in the remote telemetry sources) and tests/testremotetelemetryqueue.py (task stack and slot table from PSRAM); on the bench, /api/v2/health heap and PSRAM numbers stay flat over..."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-264",
+      "title": "Take espMqttClient from our fork as a vendored copy of a pinned fork tag (partly supersedes ADR-187, amends ADR-186)",
+      "path": "ADR-264-take-espmqttclient-from-our-fork-as-a-vendored-copy-of-a-pinned-fork-tag-partly-supersedes-adr-187-amends-adr-186.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-11-20",
+      "decision_summary": "espMqttClient comes from our fork.",
+      "topics": [
+        "dependency-source",
+        "espmqttclient",
+        "mqtt",
+        "vendored-library"
+      ],
+      "aliases": [
+        "espMqttClient fork",
+        "rvdbreemen/espMqttClient",
+        "vendored from fork tag"
+      ],
+      "components": [
+        "espMqttClient provenance file (OTGW-PROVENANCE.md)",
+        "vendored espMqttClient from fork tag (src/libraries/espMqttClient)"
+      ],
+      "symbols": [
+        "ClientSync::write",
+        "EMC_CONNECT_TIMEOUT_MS"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "The copy equals the fork tag named in OTGW-PROVENANCE.md (hash test green).",
+          "Each fork change is its own commit, with a code comment naming its ADR or task.",
+          "Every update of the copy repeats the ADR-187 slow-broker bench (TASK-1213, tc netem 500 ms) and an esp32-combo build."
+        ],
+        "must_not": [
+          "Must not edit src/libraries/espMqttClient in place.",
+          "Must not fetch the library over the network at build time.",
+          "Must not change espMqttClient's threading model (ADR-131, ADR-186)."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "tests/testespmqttclientprovenance.py (TASK-2949.4) passes on the synced copy and fails after a one-byte edit of any file under src/libraries/espMqttClient/src.",
+          "diff -r of the v1.7.3-otgw.1 tag's src/ against today's copy shows only comment text (TASK-2949.2)."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-265",
+      "title": "Pace every deferrable MQTT bulk publisher through one shared pacer that limits packets per flush",
+      "path": "ADR-265-pace-every-deferrable-mqtt-bulk-publisher-through-one-shared-pacer-that-limits-packets-per-flush.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-11-26",
+      "decision_summary": "Every deferrable MQTT bulk publisher asks one shared pacer, mqttPaceAllows() in MQTTstuff.ino, before it publishes.",
+      "topics": [
+        "backpressure",
+        "burst-pacing",
+        "heap",
+        "mqtt"
+      ],
+      "aliases": [
+        "MQTT burst pacing",
+        "MQTT pacer",
+        "outbox pacing",
+        "publish admission gate"
+      ],
+      "components": [
+        "MQTT bulk-publisher pacer",
+        "mqttPaceAllows (MQTTstuff.ino)"
+      ],
+      "symbols": [
+        "connStageReady",
+        "dripOutboxWait",
+        "loopMQTTStatsPacer",
+        "mqttConnectPaceHold",
+        "mqttPaceAllows",
+        "satOutboxFull",
+        "staleOverrideClearTick"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [],
+        "must_not": [
+          "Must not hold or drop a per-frame processOT() publish or a status fan-out. Those stay under ADR-088.",
+          "Must not patch the vendored espMqttClient beyond what ADR-186, ADR-264 and ADR-266 allow. The pacer itself needs no library change.",
+          "Must not add a settings key, a persisted value or a stable-build REST control for a cut's switch.",
+          "Must not bring back heap-tier gating. ADR-167 stays: the pacer reads the largest free block as a send condition, not as a tier.",
+          "Before the target: must not add a new outbox-depth threshold outside mqttPaceAllows(); the existing ones of gates not yet converted stay until their cut.",
+          "After the target: must not compare MQTTclient.queueSize() or mqttOutboxDepth() against a threshold outside the pacer."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "A host test compiles the real mqttPaceAllows() and the real SATmqttPublish.cpp, then drives a first-seen SAT set of at least 140 topics. It counts the packets queued per pass. It must go red on the code before this ADR (up to 24 or 25 pe...",
+          "Per cut, a host test runs red on the code before the cut and green on it, with its switch false equal to the old behaviour, and mutants (pacer always yes, liveness removed, liveness publishing the whole set, runtime flag ignored) that tu...",
+          "Until the target, a narrow evaluate.py check: each converted producer calls mqttPaceAllows(), and the MQTTPACE constants are defined once. After cut 4, the full gate: it fails when queueSize() or mqttOutboxDepth() is compared against a n...",
+          "Bench: the TASK-2019 takeover recipe and the TASK-1757 W/C/B boot recipe on .61. No [HEAP] sat-takeover-probe or connect-probe drop of 10 KB or more at at=13 from=12. Old-vs-new numbers go in the task. A/B runs toggle the runtime flag on...",
+          "Per cut on .61, on the cut's build: a 15 min bench with forced events, each once: a broker outage of about 30 s (connect stages only) and one of more than 300 s (MQTTREPUBLISHOFFLINETHRESHOLDMS, the only trigger of the value republish an...",
+          "Cut 3a: a host test compiles the real publishAllPICsettings() and handlePRresponse() with a capturing sendMQTTData(), red on the code before (retain false, the 5-minute call present) and green on the fix; mutants \"retain false at either...",
+          "Per cut, a host test compiles the cut's code with VERSIONPRERELEASE defined and undefined, and shows that the build without the flag behaves as the build with the flag ON."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-266",
+      "title": "Turn Nagle on for the espMqttClient socket, so one MQTT loop hands lwIP 2-3 segments instead of 16",
+      "path": "ADR-266-bound-the-lwip-segments-one-espmqttclient-loop-creates-with-nagle-on-the-mqtt-socket-and-a-per-loop-publish-cap-as-backstop.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-11-25",
+      "decision_summary": "Nagle on for the MQTT socket.",
+      "topics": [
+        "burst-pacing",
+        "espmqttclient",
+        "heap",
+        "lwip",
+        "mqtt"
+      ],
+      "aliases": [
+        "EMC_TCP_NODELAY",
+        "max packets per loop (not adopted)",
+        "MQTT segment cost",
+        "Nagle on MQTT socket"
+      ],
+      "components": [
+        "EMC_TCP_NODELAY (fork Config.h)"
+      ],
+      "symbols": [
+        "ClientSync::connect",
+        "EMC_TCP_NODELAY",
+        "MqttClient::_checkOutbox"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Default. EMCTCPNODELAY defaults to 1 (upstream behaviour), so the fork commit can go upstream unchanged.",
+          "One place. The firmware sets EMCTCPNODELAY=0 in one place (a platformio.ini build flag), with a comment citing this ADR and the TASK-2949.5 numbers.",
+          "ADR-264 process. The fork change is its own fork commit, marked with a comment naming this ADR. It reaches the firmware the ADR-264 way: a new pinned fork tag, then the vendored copy updated to that tag. No hand edit in src/libraries/esp..."
+        ],
+        "must_not": [
+          "Must not drop or reorder packets. The outbox stays first-in-first-out.",
+          "Must not block the loop task: the non-blocking write of ADR-186 stays.",
+          "If Robert chooses option 1(a): must not add the per-loop PUBLISH cap later without a new ADR and a measurement that shows the need."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "Host test. It shows ClientSync::connect() sets TCPNODELAY only when EMCTCPNODELAY is 1: the stub records the socket option. It is red when the firmware build flag is missing.",
+          "Bench. TASK-2949.5 on .61 and .63 (the table under Decision): broker socket send-queue high-water mark 2-3 with the firmware's value, and a command echo under 250 ms at p95."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-267",
+      "title": "Turn Nagle on for the WebSocket socket at connect so a slow reader cannot pin a full-segment buffer per small frame",
+      "path": "ADR-267-turn-nagle-on-for-the-websocket-socket-at-connect-so-a-slow-reader-cannot-pin-a-full-segment-buffer-per-small-frame.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-11-20",
+      "decision_summary": "At WSEVTCONNECT, the firmware turns Nagle on for that WebSocket client's TCP connection with client->client()->setNoD...",
+      "topics": [
+        "heap",
+        "lwip",
+        "nagle",
+        "no-psram",
+        "websocket"
+      ],
+      "aliases": [
+        "Nagle on /ws",
+        "TCP_NODELAY on the live log socket",
+        "WebSocket setNoDelay(false)",
+        "WS MSS pbuf per frame"
+      ],
+      "components": [
+        "WS_EVT_CONNECT handler in webSocketStuff.ino (per-client TCP option)"
+      ],
+      "symbols": [
+        "AsyncClient::setNoDelay",
+        "AsyncWebSocketClient::client",
+        "LWIP_NETIF_TX_SINGLE_PBUF",
+        "onWebSocketEvent",
+        "WS_EVT_CONNECT"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "The WSEVTCONNECT branch in webSocketStuff.ino calls setNoDelay(false) on the accepted client's AsyncClient. It does so after the client-limit and heap checks have accepted the connection.",
+          "The call is made in our firmware, not in a patched library."
+        ],
+        "must_not": [
+          "Must not change the server-wide NoDelay default for port 80. REST and static files keep NoDelay.",
+          "Must not change lwIP options (TCPOVERSIZE, LWIPNETIFTXSINGLEPBUF, TCPMSS) through a custom sdkconfig for this purpose (see the alternatives).",
+          "Must not reintroduce a heap-tier gate for WebSocket sends: ADR-167 retired that model."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "tests/testwsnagleonconnect.py (to be written under TASK-2954). It compiles or scans the real WSEVTCONNECT branch, passes when setNoDelay(false) is called on the accepted client, and fails on the code from before this ADR.",
+          "Bench, TASK-2954 AC3: the no-PSRAM OTGW32 bench unit (192.168.88.76) with a /ws client keeps hdminfreeheap above 10 KB. AC2: log latency on /ws stays below 250 ms.",
+          "The bench runs on a build that already has ADR-266 (beta.451 or later) and ADR-295, so the MQTT segment term and the emergency recovery are the same in both arms. Arms: that build without this change, and with it (the parked commit 7e700..."
+        ]
+      },
+      "scope": {
+        "path_globs": [
+          "src/OTGW-firmware/webSocketStuff.ino"
+        ]
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-268",
+      "title": "Retire diagRec: the remote telemetry recorder's local ring becomes the one local diagnostic recorder",
+      "path": "ADR-268-retire-diagrec-the-remote-telemetry-recorder-s-local-ring-becomes-the-one-local-diagnostic-recorder.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-11-25",
+      "decision_summary": "The firmware keeps one local diagnostic recorder: the local ring of the remote telemetry recorder.",
+      "topics": [
+        "diagnostics",
+        "flash-size",
+        "recorder",
+        "remote-telemetry"
+      ],
+      "aliases": [
+        "DiagRecorder removal",
+        "local recording from the telemetry ring",
+        "one recorder, two sinks",
+        "retire diagRec"
+      ],
+      "components": [
+        "Local diagnostic recording (the recorder's local ring and the /api/v2/diag/recording* routes)"
+      ],
+      "symbols": [
+        "diagRec",
+        "DiagRecorder",
+        "HAS_REMOTE_TELEMETRY",
+        "RecRing",
+        "remoteTelemetryLocalFill",
+        "remoteTelemetryLocalStart"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Remove DiagRecorder / diagRec only in the commit (or in the same pull of commits) that makes the remote telemetry recorder's local sink part of the normal build.",
+          "Keep the /api/v2/diag/recording paths and status keys working on every build that has a recorder.",
+          "Make otgwcapture.py read the new download format, or skip a recording it cannot decode, in the same change.",
+          "Keep ADR-213's redaction of secrets in what the new recorder stores (ADR-290 / lane ADR-218: \"secrets never leave the gateway\")."
+        ],
+        "must_not": [
+          "Must not ship a release in which neither diagRec nor the recorder's local sink is present, unless Robert has explicitly chosen that.",
+          "Must not keep the gate above 98 % after 2026-11-29 because of this change: that end date belongs to Robert's A1 decision (TASK-2980)."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "The host test tests/testrecring.py on the lane compiles RecRing.h as it is.",
+          "A capture-tool test reads a fixture download in the \"OTGWMIX1\" format and skips an unknown one without aborting.",
+          "A build check: DiagRecorder symbols are absent from the normal-build ELF (nm), and the build log shows the freed bytes.",
+          "Bench: a tester capture with otgwcapture.py on .61 (no PSRAM, 8 KB ring) and .63 (PSRAM) contains a decodable recording."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [
+          "ADR-213",
+          "ADR-214"
+        ],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-290",
+      "title": "Opt-in cloud telemetry from the gateway: outbound TLS to a self-hosted collection point, one compressed record a minute, bridge commands included",
+      "path": "ADR-290-opt-in-cloud-telemetry-from-the-gateway.md",
+      "format": "canonical",
+      "status": "Superseded",
+      "date": "2026-11-20",
+      "decision_summary": "Outbound TLS client only, for this one upload.",
+      "topics": [
+        "compression",
+        "diagnostics",
+        "privacy",
+        "recording",
+        "telemetry",
+        "tls"
+      ],
+      "aliases": [
+        "cloud recorder",
+        "cloud telemetry",
+        "TASK-1473"
+      ],
+      "components": [
+        "cloud recorder (CloudRec*.h)",
+        "PocketBase collection point (tools/cloud-recorder/pocketbase)"
+      ],
+      "symbols": [
+        "cloudRecEvBridge",
+        "cloudRecSetup",
+        "crec::lzEncode",
+        "crec::Recorder"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [],
+        "must_not": [],
+        "exceptions": [],
+        "verification": []
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": "ADR-218"
+      }
+    },
+    {
+      "id": "ADR-291",
+      "title": "The Monitor graph history stores the room SAT regulates on in its own column; a slot grows from 16 to 18 bytes (amends ADR-256)",
+      "path": "ADR-291-the-monitor-graph-history-stores-the-room-sat-regulates-on-in-its-own-column-a-slot-grows-from-16-to-18-bytes-amends-adr-256.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-11-21",
+      "decision_summary": "The device history slot gets an eighth int16t temperature column, satRoom, so a slot is 18 bytes.",
+      "topics": [
+        "graph-history",
+        "sat",
+        "web-ui"
+      ],
+      "aliases": [
+        "SAT room in the graph history",
+        "satRoom column",
+        "TASK-3007"
+      ],
+      "components": [
+        "GraphHistSlot satRoom column"
+      ],
+      "symbols": [
+        "GRAPH_HIST_NO_TEMP",
+        "graphHistEmitJson",
+        "GraphHistSlot",
+        "satRoom"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Keep GraphHistSlot at exactly 18 bytes, with satRoom as the eighth int16t temperature.",
+          "Write GRAPHHISTNOTEMP in satRoom while SAT is not enabled, and while SAT's room is lost.",
+          "Omit the satRoom array from a response whose window holds no SAT room value, so that body is unchanged.",
+          "Keep the room column as MsgID 24 only."
+        ],
+        "must_not": [
+          "Write SAT's room into room or any other existing column (option (a) rejected).",
+          "Change the ring capacities, intervals or the writer margin of ADR-193 and ADR-245.",
+          "Add a REST call for SAT's room to the graph's live path."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "tests/testgraphhistory.py compiles tests/testgraphhistory.cpp on the real graphHistoryStuff.h. It checks:",
+          "the slot is 18 bytes;",
+          "a window with SAT room values emits satRoom with the right values and grouping;",
+          "a lost SAT room stores \"no value\";",
+          "a window without values emits a body byte-identical to the code before this ADR.",
+          "A web UI test in tests/webui/ drives the real data/v2.js:",
+          "the SAT room series and legend appear with a device history that has satRoom;",
+          "the CSV export has the column;",
+          "a history without it draws no series.",
+          "Field: a capture from will85903 (or another tester with satexternaltemp=true) shows satRoom matching SAT's room in the SATTICK lines."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-292",
+      "title": "SAT ground truth: our implementation and the recorded decisions are leading, Alex Wijn's SAT is a reference (supersedes ADR-196)",
+      "path": "ADR-292-sat-ground-truth-our-implementation-and-the-recorded-decisions-are-leading-alex-wijn-s-sat-is-a-reference-supersedes-adr-196.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-11-21",
+      "decision_summary": "For every statement or change about SAT behaviour the sources rank in this order, and a higher source wins over a low...",
+      "topics": [
+        "documentation-process",
+        "governance",
+        "ground-truth",
+        "leading implementation",
+        "sat",
+        "thermo-nova"
+      ],
+      "aliases": [
+        "Alex Wijn",
+        "Alexwijn",
+        "George",
+        "leading implementation",
+        "reference implementation",
+        "SAT anti-drift rules",
+        "SAT ground truth",
+        "SAT-develop",
+        "Sergeant D",
+        "Sergeant D corrections",
+        "sergeant-d-corrections",
+        "sergeantd",
+        "source precedence",
+        "thermo-nova",
+        "thermo-nova-spec"
+      ],
+      "components": [
+        "docs/sat/decisions/sergeant-d-corrections.md",
+        "other-projects/SAT-develop/",
+        "SAT source precedence rule"
+      ],
+      "symbols": [],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Read docs/sat/decisions/sergeant-d-corrections.md before writing a SAT ADR, plan, review or SAT-control change. Cite the entry numbers it relies on, or state \"no entry covers this topic\".",
+          "Cite our firmware as file:line and Alex's code as customcomponents/sat/ : at a named commit, opened in the current session.",
+          "Answer a Sergeant D reference to Alex's code with a factual comparison: differences, pros and cons, recommendation, with citations.",
+          "Treat a disagreement between our code and a recorded decision as a bug in the code.",
+          "Check a historical 7beaaf5 citation with git -C ../OTGW-reference/SAT-git show 7beaaf5:customcomponents/sat/ .",
+          "Refresh other-projects/SAT-develop/ only in one commit that records the new upstream commit in its UPSTREAMCOMMIT and in the other-projects README and says what changed."
+        ],
+        "must_not": [
+          "Treat thermo-nova, Alex's develop branch or thermo-nova-spec.md as ground truth for SAT behaviour.",
+          "Adopt a behaviour from Alex's code without a recorded decision.",
+          "Rewrite an existing corrections entry, or an earlier ADR that cites 7beaaf5, to the new ranking.",
+          "Fill a gap with plausible behaviour."
+        ],
+        "exceptions": [
+          "None beyond ADR-196's: firmware-only features where Sergeant D defers to the maintainer are decided by the maintainer and recorded as an entry."
+        ],
+        "verification": [
+          "python tests/testsatgroundtruthblock.py: keeps the block identical in .claude/rules/sat-ground-truth.md and AGENTS.md and checks the new ranking's text (for example \"our implementation is leading\", \"Reference, not leading\", other-project...",
+          "Review: the reviewer reads the corrections file and treats an unmentioned conflict with an entry as a finding.",
+          "/adr-kit:context \"SAT ground truth\" surfaces this ADR."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [
+          "ADR-196"
+        ],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-293",
+      "title": "SAT regulates on one primary room temperature source with a fixed fallback order, and BLE feeds SAT only from the pinned sensor",
+      "path": "ADR-293-sat-regulates-on-one-primary-room-temperature-source-with-a-fixed-fallback-order-and-ble-feeds-sat-only-from-the-pinned-sensor.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-11-21",
+      "decision_summary": "SAT regulates on one primary room temperature source chosen by the setting SATroomsource, with a fixed fallback order...",
+      "topics": [
+        "ble",
+        "mqtt",
+        "room temperature source",
+        "sat"
+      ],
+      "aliases": [
+        "BLE pin only",
+        "room_source",
+        "room_temp_source",
+        "SATroomsource"
+      ],
+      "components": [
+        "satBLEUpdateState",
+        "satGetRoomTemp",
+        "SATroomsource"
+      ],
+      "symbols": [
+        "_sat_roomSrc",
+        "bBlePinNotice",
+        "SAT_ROOMSRC_AUTO",
+        "satRoomSourceParse",
+        "satTryRoomSource"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "SATroomsource default is auto, and auto gives today's order with BLE only when pinned.",
+          "A primary without a fresh value falls back along the auto order, then the thermostat, then heating curve only.",
+          "BLE drives SAT only from the pinned MAC, or with bBleFailover from a sensor assigned to an area.",
+          "Every return of satGetRoomTemp() records its source; sat/roomtempsource and roomtempages use that record."
+        ],
+        "must_not": [
+          "Pin a BLE sensor without a user action (no auto-select).",
+          "Fail over to a roster sensor the user did not assign.",
+          "Clear bBlePinNotice while settings.ini is being loaded."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "tests/testsatblepinonly.py: compiles the real satBLEUpdateState(), the [sat-blepinonly-migrate] block and satGetRoomTemp() with its helpers; BLE cases, migration cases and 7 primary-source cases. Red on origin/dev (10 failures) and on th...",
+          "tests/testsatstatuslive.py (room age follows the recorded source), tests/testsatenergydiscovery.py (sensor table and index)."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-294",
+      "title": "Frost guard: with SAT off and no thermostat on the bus the gateway sends CS=30 with CH=1 while the measured room is at or below 6 C, until 7 C",
+      "path": "ADR-294-frost-guard-with-sat-off-and-no-thermostat-on-the-bus-the-gateway-sends-cs-30-with-ch-1-while-the-measured-room-is-at-or-below-6-c-until-7-c.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-11-26",
+      "decision_summary": "While SAT does not control the setpoint, no thermostat frame was seen on the bus for 30 s (state.otBus.bThermostatSta...",
+      "topics": [
+        "frost protection",
+        "no thermostat",
+        "sat off"
+      ],
+      "aliases": [
+        "frost guard",
+        "vorstbeveiliging"
+      ],
+      "components": [
+        "SAT frost guard"
+      ],
+      "symbols": [
+        "satFrostGuardDecide",
+        "satFrostGuardService",
+        "satNoteExternalCS"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "The rule is the pure function satFrostGuardDecide() between the // --- satFrostGuard markers in SATcontrol.ino; the thresholds 6.0 / 7.0 C are fixed, without a setting, and live only there (Sergeant D, entry 485, Q-460a answered A).",
+          "The room temperature comes only from measured sources: the chosen BLE sensor and the external MQTT sensor (entries 457/458; an explicit primary of one of them goes first). Averaged areas and the thermostat's MsgID 24 are left out: the gu...",
+          "The guard's commands are marked satOwn and stay out of SAT's CS cache (state.sat.fLastSentCS).",
+          "A user CS= (REST, MQTT, telnet through addCommandToQueue()) keeps priority: 8 C or more for 130 s after it was sent, below 8 C until a CS=0. SAT or a user CS= taking over ends the guard without a CS=0.",
+          "The guard waits 60 s after boot, stays off in monitor mode, during a flash and while SAT's hand-back is pending.",
+          "/api/v2/sat/status shows frostguardactive; the enter and exit are one debug line each."
+        ],
+        "must_not": [
+          "No new MQTT topic or Home Assistant entity for this (YAGNI; a request from Robert changes that).",
+          "No CS=0 for a setpoint someone else owns."
+        ],
+        "exceptions": [
+          "On the Classic a CS= that OTmonitor sends through port 25238 does not pass addCommandToQueue() (byte-transparent bridge with SAT off, ADR-217), so the guard cannot see it and overwrites it every 30 s while the room is at or below the thr..."
+        ],
+        "verification": [
+          "tests/testsatfrostguard.py compiles the real marked block (red on the code before TASK-3021: the block does not exist) and checks the wiring in satControlLoop(), the room helper and addCommandToQueue().",
+          "Bench on OT-Direct master mode and on a Classic + S3 (otgw-bench-tester), room fed over MQTT at 5.0 and 7.5 C."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-295",
+      "title": "Emergency heap recovery drops the /ws clients by aborting their TCP connections instead of a WebSocket close (partly supersedes ADR-107 action 1)",
+      "path": "ADR-295-emergency-heap-recovery-drops-the-ws-clients-by-aborting-their-tcp-connections-instead-of-a-websocket-close-partly-supersedes-adr-107-action-1.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-11-27",
+      "decision_summary": "At CRITICAL heap, ADR-107 action 1 aborts every /ws TCP connection in lwIP, with a RST, instead of otLogWs.closeAll().",
+      "topics": [
+        "emergency heap recovery",
+        "tcp abort",
+        "websocket"
+      ],
+      "aliases": [
+        "heap recovery ws abort"
+      ],
+      "components": [
+        "emergencyHeapRecovery"
+      ],
+      "symbols": [
+        "doWebSocketDisconnectAll",
+        "emergencyHeapRecovery"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "The abort runs under LOCKTCPIPCORE() and only on pcbs found in tcpactivepcbs with local port 80 and the remote IP and port of a tracked /ws connection.",
+          "The recovery touches no AsyncWebSocketClient or AsyncClient object and does not walk the library's client list.",
+          "The abort count goes to a counter in device/info, and the recovery line keeps its actions bitmask (bit 0x01 = /ws aborted)."
+        ],
+        "must_not": [
+          "No WebSocket-level closeAll() in the recovery path.",
+          "No library change."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "A host test that compiles the real recovery helper against a stub lwIP pcb list: a tracked /ws pcb is aborted, an HTTP pcb on port 80 and a pcb with another remote port are not; red on the code before (closeAll()).",
+          "Bench (otgw-bench-tester), on the board without PSRAM (.61), because CRITICAL (free heap under 3072 B) rarely happens on a board with PSRAM. CRITICAL is forced with the prerelease-only deep heap hold, telnet key K (target 2560 B free, ne...",
+          "each [heap-recovery] line reports exactly as many aborted connections as /ws clients were connected at that moment (hdwsrecoveryabort rises by the same number). The hold tops up again after a recovery, so a 2 min hold can start more than...",
+          "no crash, reboot or crashlog for 10 min after the hold ends, the web UI tabs reconnect within about 10 s, and the free heap returns once the hold ends;",
+          "a control run with the same K hold on the build before this ADR (the closeAll() path) tells a crash of the hold itself apart from one of the abort path."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-296",
+      "title": "SAT keeps one PWM ON clock per flame: a switch to continuous freezes it, a PWM re-entry resumes it, and the minimum burn counts from the real flame-on",
+      "path": "ADR-296-sat-keeps-one-pwm-on-clock-per-flame-a-switch-to-continuous-freezes-it-a-pwm-re-entry-resumes-it-and-the-minimum-burn-counts-from-the-real-flame-on.md",
+      "format": "canonical",
+      "status": "Superseded",
+      "date": "2026-11-28",
+      "decision_summary": "SAT keeps one PWM ON clock per flame.",
+      "topics": [
+        "control-mode",
+        "minimum-burn",
+        "pwm",
+        "sat"
+      ],
+      "aliases": [
+        "entry 475 freeze",
+        "frozen PWM ON clock",
+        "PWM ON freeze",
+        "TASK-3039"
+      ],
+      "components": [
+        "SAT PWM ON clock across mode switches"
+      ],
+      "symbols": [
+        "_pwm_lastUpdateMs",
+        "_sat_chFlameOnMs",
+        "satPwmBeginOn",
+        "satPwmReset",
+        "satSetControlMode"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [],
+        "must_not": [],
+        "exceptions": [],
+        "verification": []
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": "ADR-305"
+      }
+    },
+    {
+      "id": "ADR-297",
+      "title": "SAT's underheat exit counts only once the flame has burned 180 s; the at-max exit keeps only the 60 s start gate (amends ADR-236)",
+      "path": "ADR-297-sat-s-underheat-exit-counts-only-once-the-flame-has-burned-180-s-the-at-max-exit-keeps-only-the-60-s-start-gate-amends-adr-236.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-11-25",
+      "decision_summary": "This ADR amends ADR-236 in three points.",
+      "topics": [
+        "control-mode",
+        "pwm",
+        "sat"
+      ],
+      "aliases": [
+        "amends ADR-236",
+        "entry 456 flame gate",
+        "TASK-3008",
+        "underheat flame gate"
+      ],
+      "components": [
+        "SAT underheat exit flame gate"
+      ],
+      "symbols": [
+        "SAT_UNDERHEAT_FLAME_MIN_MS",
+        "satCycleCheckPwmExits",
+        "satCycleGetFlameOnStartMs"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Clear the underheat hold on every tick where the flame is off, or has burned less than 180 s since its current flame-on edge.",
+          "Take the flame-on time from the edge of the flame burning now (the cycle tracker's flame-on time), so a flame-off resets the gate.",
+          "Keep the at-max exit, the saturation exit and the end-of-cycle verdict gated by the ADR-252 start gate only.",
+          "Keep the heating-demand condition of ADR-236 in the underheat count."
+        ],
+        "must_not": [
+          "Apply the 180 s flame gate to the at-max exit (entry 463).",
+          "Count the 180 s flame gate from the start of the PWM ON phase or from the heating start instead of the flame-on edge."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "Host test tests/testsatovershootsustain.py (TASK-3008), compiling the real satCycleCheckPwmExits():",
+          "a flow 3.0 C under the request from the moment of ignition gives no exit before about 360 s, and an exit at the first tick at least 180 s after the flame has burned 180 s;",
+          "a flame-off inside the first 180 s resets the gate;",
+          "at the clamped maximum the at-max exit fires after the 60 s start gate, before the flame gate would allow the underheat exit (entry 463);",
+          "the cases fail on the code before TASK-3008.",
+          "Bench: a cold start shows the underheat exit no earlier than about 6 min after ignition."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-298",
+      "title": "Grow the 4MB app slot to 2304K and shrink LittleFS to 704K, with a one-time USB migration (amends ADR-191)",
+      "path": "ADR-298-grow-the-4mb-app-slot-to-2304k-and-shrink-littlefs-to-704k-with-a-one-time-usb-migration-amends-adr-191.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-11-26",
+      "decision_summary": "All three 4MB targets (esp32, esp32-classic, esp32-combo) move to one new table.",
+      "topics": [
+        "app-size",
+        "flash-layout",
+        "migration",
+        "partition-table"
+      ],
+      "aliases": [
+        "repartition",
+        "safeboot2"
+      ],
+      "components": [
+        "4MB partition layout",
+        "USB layout detection"
+      ],
+      "symbols": [],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Change the layout in one place, partitionsotgwesp32.csv, and keep every mirror equal to it in the same commit: build.py:92-98 and its migrate images, flashotgw.bat:74-79, flashotgw.sh:104-106, flashesp.py:52-53, scripts/checkappsize.py,...",
+          "Detect the layout of a connected unit by the app0 size in its table (0x230000 = safeboot, 0x240000 = safeboot2) in flashotgw.bat, flashotgw.sh and flashesp.py. Refuse --update when the unit's layout differs from the images' layout and po...",
+          "Make the main firmware's file-system update refuse, before it erases anything, an image whose size differs from the partition (a mklittlefs image spans the whole partition; the superblock block count is not read), and an upload without s...",
+          "Report the layout: partitionlayout (legacy, safeboot, safeboot2, unknown) and partitionlayoutexpected in /api/v2/device/info, and a boot warning on telnet when the two differ.",
+          "Mark every app image with the table it is built for, as the string otgw-layout= in the image. The /update page and scripts/otaflash.py read the marker from the image before they send it and refuse an image whose marker differs from the u...",
+          "The /update page blocks the one-action update while partitionlayout differs from partitionlayoutexpected, and points to --migrate.",
+          "flashesp.py writes a partition table only together with both the firmware and the file-system image, so a new table never points at a file system that was not written.",
+          "Build the migrate image pair for the new table and let --migrate accept a safeboot unit as its source.",
+          "Release order (Robert, Open Question 3): first a bridge release on the old table that carries the guards (layout report, image marker check, file-system size and size= checks) and marks its own image otgw-layout=safeboot; only a later re...",
+          "Fallback for a unit that skips the bridge (case A of question 9, accepted by Robert): its older firmware and the safeboot updater cannot check the marker, so the new app can land on the old table. The unit then runs the new firmware on i...",
+          "Announce the change in #beta-testing with the first public beta that carries the new table, prepared by BlueFlame or otgw-docs: it must be flashed over USB once and it is a breaking change. Robert, same source as Open Question 1, verbati...",
+          "Say in the release notes of the first release with this table: every existing 4MB unit needs one --migrate over USB; an over-the-air update alone is not enough; a migrated unit is rolled back only with the old release's full merged image..."
+        ],
+        "must_not": [
+          "Rewrite the partition table from the running firmware or from safeboot. read (otgw-dev, in the hybrid-build tree wt-d3-trim, sdkconfig.defaults:3151; the shipped libs sdkconfig.h:1438 alike) sets CONFIGSPIFLASHDANGEROUSWRITEABORTS=y, and...",
+          "Change the safeboot, nvs, otadata or coredump partitions.",
+          "Ship a release with the new table while any tool still detects the layout by the \"safeboot\" string only."
+        ],
+        "exceptions": [
+          "None. There is no 8MB target in the tree today (read, otgw-dev: platformio.ini:117-120, one CSV); the ADR-191 exception for 8MB boards stays as it is."
+        ],
+        "verification": [
+          "Host tests (to be written with the code, red on the old code): every mirror equals the CSV; the three USB tools refuse --update on a layout mismatch; the file-system update refuses an image whose size differs and an upload without size=;...",
+          "Review status (otgw-architect, 2026-11-26): findings F1 (the image marker), F2 (no upload without size=), F3 (flashesp.py full set) and F4 (mirror test) were raised on b86614dec..bd58685cb and fixed in 76ad1afaf and f384db4cb. Read again...",
+          "Build log: app image against the new app0 under the 98 % gate; LittleFS budget against 704K.",
+          "Bench, by otgw-bench-tester, on one unit still on the safeboot table and on .63, with capture transcripts. not verified until it has run:",
+          "an over-the-air update with the new zip through the browser and through scripts/otaflash.py: the file-system step is refused and nothing changes;",
+          "--update with new images on the old table: refused;",
+          "--migrate: settings.ini and dallaslabels.ini with 0 differences, WiFi kept, duration measured;",
+          "rollback with the old release's full merged image: the old layout comes back and boots.",
+          "Whether the ADR-233 RTC (real-time clock) snapshot restores settings after a failed mount: not verified, to be checked on the same bench run."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-299",
+      "title": "Remote telemetry is opt-in and asked: off by default, a No in the dialog is final, a switch-off in Settings is asked again only after a new release",
+      "path": "ADR-299-remote-telemetry-is-opt-in-and-asked-off-by-default-a-no-in-the-dialog-is-final-a-switch-off-in-settings-is-asked-again-only-after-a-new-release.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-11-26",
+      "decision_summary": "Remote telemetry is off until the user says yes, and the gateway asks the user in a dialog, at most at these moments.",
+      "topics": [
+        "consent",
+        "opt-in",
+        "privacy",
+        "remote-telemetry"
+      ],
+      "aliases": [
+        "ask logic",
+        "telemetry opt-in"
+      ],
+      "components": [
+        "remote telemetry consent rule"
+      ],
+      "symbols": [],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Keep remote telemetry off unless the user turned it on, in the dialog or in Settings.",
+          "Compute ask on the device from the stored state with the one function above, and expose it as remotetelemetry.ask in /api/v2/health.",
+          "Treat a \"No\" in the dialog as final: no dialog after it, through any release, until the user turns it on.",
+          "Ask again after a switch-off in Settings only once a new release runs, compared by the release string, not the build.",
+          "Never ask, and ignore an \"on\" write, on a board without PSRAM.",
+          "Show the dialog standalone in the web UI, also on existing installs, not only in the setup wizard, with the text Robert approved (decision 4) and its NL, DE and EL translations."
+        ],
+        "must_not": [
+          "Turn remote telemetry on by default or by an update. The opt-in lives in NVS, not in settings.ini, so a settings.ini restore cannot carry it (read, otgw-poc-dev; no settings import flow found in the v2 web UI). A REST client that posts r...",
+          "Ask again because of a developer build, a githash change or a reboot.",
+          "Let the collection point change the opt-in. A blocked gateway stays opted in: it pauses and backs off (up to 60 min), and ask stays false.",
+          "Source: Robert, interactive in session 5e, no DM id, recorded in the TASK-2901 notes on lane-poc-merge (re-opened by otgw-architect 2026-11-26). 2026-11-19 about 23:40, as summarised there (not verbatim): \"a lifted block resumes by itsel...",
+          "The phrase \"the collection point can never turn remote telemetry off\" is a code comment that attributes the rule to Robert (RemoteTelemetryDevice.h:1505, \"TASK-2901 (Robert 2026-11-19)\"). It is not a quote of Robert.",
+          "As built (read: remoteTelemetryBlocked(), RemoteTelemetryDevice.h:1510-1523 on lane-poc-merge): the only writes of optin are the user paths remoteTelemetryRequestOptIn() :1589 and its apply :1620. The comment \"turn the opt-in off, stop\"...",
+          "Change what is sent in the same change as the consent rule (decision 1)."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "A host table test that compiles the real rtel::askNow() (never set, on, off by prompt, off in Settings with the same release, off in Settings after a new release, off with no source, no PSRAM), red on code without it, with mutants (offsr...",
+          "A REST round-trip test: health has ask, the settings POST reads source, the \"on\" write is ignored without PSRAM (planned).",
+          "Bench on .63 by otgw-bench-tester, with a flash between two releases: the dialog appears after a switch-off in Settings and a new release, and not after a \"No\" in the dialog (TASK-3092 AC5, not verified)."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-300",
+      "title": "Admit REST requests by measured memory need, up to 4 in flight (supersedes ADR-165, amends ADR-184)",
+      "path": "ADR-300-admit-rest-requests-by-measured-memory-need-up-to-4-in-flight-supersedes-adr-165-amends-adr-184.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-11-26",
+      "decision_summary": "Decision maker: Robert van den Breemen (maintainer).",
+      "topics": [
+        "admission control",
+        "backpressure",
+        "concurrency",
+        "heap",
+        "rest-api",
+        "webui"
+      ],
+      "aliases": [
+        "memory rule",
+        "requirement rule",
+        "rest cap 4",
+        "restrule 1",
+        "TASK-3104"
+      ],
+      "components": [
+        "REST admission gate",
+        "rest_max_inflight",
+        "v2 API queue"
+      ],
+      "symbols": [
+        "MAX_IN_FLIGHT",
+        "REST_MAX_INFLIGHT",
+        "REST_RMAX",
+        "REST_RULE_BNEED",
+        "REST_RULE_FNEED_BASE",
+        "restEffectiveInflightCap"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Implement the rule of the Decision in restEffectiveInflightCap() (restAPI.ino) in every build, with RESTMAXINFLIGHT 4, RESTRULEBNEED 8192, RESTRULEFNEEDBASE 8192 and RESTRMAX 14336, each constant citing TASK-3104 and this ADR.",
+          "Read the heap only through the platform shims (platformMaxFreeBlock(), platformFreeHeap()), never through a raw heapcaps call in restAPI.ino.",
+          "Keep the check order: ADR-188 send cap first, then this rule (restAPI.ino:2814-2817).",
+          "Keep the -DRESTMAXINFLIGHT=255 raw-arm sentinel and the TASK-2921 starved-heap bench key.",
+          "Report restmaxinflight (the compile-time RESTMAXINFLIGHT) in GET /api/v2/health, documented in docs/api and the OpenAPI file in the same change.",
+          "In v2.js, take the queue size from restmaxinflight, read once at start; use 2 when the field is missing, not a number, or outside 1 to 8.",
+          "Keep the 503 retry with backoff in the UI: the rule still refuses when memory is short.",
+          "Change the core rule \"The web UI keeps at most 2 API calls in flight\" in CLAUDE.md, AGENTS.md and .github/copilot-instructions.md at once, after Robert accepts this ADR, to \"The web UI keeps at most the number of API calls in flight that...",
+          "Update the comment of the otmonitor/telegraf rate limiter (restAPI.ino:2668), which ties its burst of 2 to \"RESTMAXINFLIGHT 2 (ADR-165)\"; the burst itself stays 2."
+        ],
+        "must_not": [
+          "Bring back a fixed maxblock threshold on the settings-buffer premise.",
+          "Raise WEBMAXTXCONNECTIONS above 4 under this ADR. With BLE on, tx cap 6 lowered the free heap to 9.5 KB (measured, series 3); that needs its own decision.",
+          "Change WEBFILEMAXINFLIGHT.",
+          "Let the UI send more requests at once than the device reports."
+        ],
+        "exceptions": [
+          "Prerelease builds may keep the TASK-3104 switches (restrule, restrmax, txcap, restlog) to A/B against the old rule; a stable build compiles without them.",
+          "In a prerelease build restmaxinflight reports the effective base cap (restCapBase(), the restcap switch), so a bench run with the cap set to 2 also tells the UI 2. A stable build reports RESTMAXINFLIGHT."
+        ],
+        "verification": [
+          "Host test tests/testrestadmissionrule.py (to be written with the firmware change): it slices the real restEffectiveInflightCap() out of restAPI.ino with stub shims and runs a grid over in-flight count (0 to 4), largest block and free hea...",
+          "go red on the code before this ADR for \"maxblock 15860, freeheap 35000, in flight 1\" (old rule: no admission; new rule: admit) and for \"maxblock 19444, freeheap 35004, in flight 2\" (old rule caps at 2);",
+          "pin liveness (in flight 0 always gives at least 1), the block floor (8191 refuses), the free floor (22527 refuses) and the cap (in flight 4 refuses).",
+          "A web UI test in one file: the queue uses restmaxinflight when present and 2 when missing or invalid.",
+          "Bench (otgw-bench-tester): 60 min soak on .63 with the final binary, the v2 UI open in 2 browsers; 0 reboots, 0 crash logs, 0 WebSocket and MQTT disconnects, hdminfreeheap at least 8192, 503 counters and p99 reported.",
+          "Bench, a unit without PSRAM (.61) if it is online: the same soak, 30 min. If it is not online, the result is recorded as \"not tested\" and Open Question 2 decides."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [
+          "ADR-165"
+        ],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-301",
+      "title": "Patch ESPAsyncWebServer 3.11.2 so its mutex is a static FreeRTOS recursive mutex that cannot fail to be created, through patch_pio_libs like ADR-232",
+      "path": "ADR-301-patch-espasyncwebserver-3-11-2-so-its-mutex-is-a-static-freertos-recursive-mutex-that-cannot-fail-to-be-created-through-patch-pio-libs-like-adr-232.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-11-27",
+      "decision_summary": "At build time, scripts/patchpiolibs.py replaces the std::recursivemutex typedef in the libdeps copy of ESPAsyncWebSer...",
+      "topics": [
+        "dependency-patch",
+        "heap",
+        "low-memory",
+        "mutex",
+        "websocket"
+      ],
+      "aliases": [
+        "ESPAsyncWebServer mutex patch",
+        "static recursive mutex",
+        "uninitialised _queue_lock"
+      ],
+      "components": [
+        "asyncsrv::mutex_type in the patched ESPAsyncWebServer.h (patch_pio_libs)"
+      ],
+      "symbols": [
+        "asyncsrv::mutex_type",
+        "AsyncWebSocket::_newClient",
+        "AsyncWebSocketClient::_queue_lock",
+        "xSemaphoreCreateRecursiveMutexStatic"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "The patch applies only to ESPAsyncWebServer 3.11.2 and fails the build loudly on any other content of ESPAsyncWebServer.h (fingerprint, as ADR-232).",
+          "After the patch, asyncsrv::mutextype allocates nothing from the heap when it is constructed.",
+          "The patch is documented in patchpiolibs.py with this ADR, the upstream status and the source lines above."
+        ],
+        "must_not": [
+          "Must not set ASYNCWEBSERVERUSEMUTEX to 0: that turns every lock into a no-op while textAll() runs on the loop task and the clients on asynctcp, a data race instead of a crash.",
+          "Must not change any other line of the library in this patch.",
+          "Must not remove the TASK-3119 handshake gate because of this patch."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "Host test (to be written with the implementation): the patch applies to the pinned file and the fingerprint check fails on a changed file; the patched header has no std::recursivemutex typedef.",
+          "Host test on the real patched class, cut from the patched header, against an RTOS stub whose malloc always fails: the mutex constructs and locks recursively (lock, lock, unlock, unlock, trylock). Red on a model of the unpatched path (a s...",
+          "Bench (otgw-bench-tester), the real proof: otgw-dev's crashrun2 scenario (K deep hold, repeated /ws connects during the hold), n >= 20 connects per arm, old build and patched build, on the bench Classic with PSRAM and on the OTGW32 witho..."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-302",
+      "title": "Remote telemetry in the normal build: what is collected and never collected, consent with a version, 30-day retention, deletion on request, the collection point and the PSRAM gate",
+      "path": "ADR-302-remote-telemetry-in-the-normal-build-what-is-collected-and-never-collected-consent-with-a-version-30-day-retention-deletion-on-request-the-collection-point-and-the-psram-gate.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-11-27",
+      "decision_summary": "Remote telemetry ships in the normal esp32-combo build as an experimental, opt-in feature on boards with PSRAM only.",
+      "topics": [
+        "consent",
+        "data retention",
+        "privacy",
+        "remote telemetry"
+      ],
+      "aliases": [
+        "cloud telemetry",
+        "telemetry data contract"
+      ],
+      "components": [
+        "RemoteTelemetryDevice",
+        "RemoteTelemetryPolicy",
+        "telemetry field list"
+      ],
+      "symbols": [
+        "REMOTE_TELEMETRY_INTERVAL_MS",
+        "REMOTE_TELEMETRY_RING_PSRAM"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Send nothing until the user has turned telemetry on and agreed to the current consentver.",
+          "Send only fields on the reviewed field list, and every free-text value as set or empty.",
+          "Use the pseudonymous telemetry ID as the only central identity.",
+          "Round the location to 0.1 degree.",
+          "Delete every record older than 30 days on the collection point, and a telemetry ID's data within 7 days of a request.",
+          "Gate everything on PSRAM at runtime (ADR-218), and allocate the ring from PSRAM once (ADR-263).",
+          "Keep every capture point under 10 ms, and count a loss instead of waiting.",
+          "Label the feature experimental in the dialog, in the Settings row and in the release notes."
+        ],
+        "must_not": [
+          "Send any item of the never-collected list (decision 3).",
+          "Turn telemetry on by default, by an update or by a settings.ini restore (ADR-299).",
+          "Attempt a TLS handshake or allocate the ring on a board without PSRAM.",
+          "Disable certificate verification.",
+          "Let the collection point change the opt-in."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "A host test on a recorded sample from the real encoder finds zero hits for an IPv4 address, a MAC in any form, the bench SSID, the host name and an @ e-mail pattern. It fails on a mutant that leaks one of them (TASK-3010 AC5).",
+          "A host test of the policy shows:",
+          "no send before consent;",
+          "a new consentver asks again;",
+          "the PSRAM gate refuses an \"on\" write. It is red on code without the version check.",
+          "A server check shows that a record older than 30 days is gone after the retention hook runs, and that a deletion request removes every record of a test ID.",
+          "otgw-bench-tester runs a bench on .63 (PSRAM) and .76 (no PSRAM):",
+          "on .63: off after the update; on through the dialog; records arrive; a switch-off stops at once; a 60 min soak shows a flat heap;",
+          "on .76: no dialog; the row is disabled; an \"on\" write is ignored; no TLS attempt shows in telnet or the counters;",
+          "a decoded download is checked against the never-collected list.",
+          "otgw-architect reviews the field list before the beta, and the review findings are resolved in the list."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-303",
+      "title": "BLE child-device entities in Home Assistant expire when their values stop, after 1260 s (partly supersedes ADR-102 for BLE sensors only)",
+      "path": "ADR-303-ble-child-device-entities-in-home-assistant-expire-when-their-values-stop-after-1260-s-partly-supersedes-adr-102-for-ble-sensors-only.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-11-27",
+      "decision_summary": "BLE child-device entities (temperature, humidity, battery and signal strength of each probe) carry, next to the gatew...",
+      "topics": [
+        "ble sensors",
+        "expire_after",
+        "home assistant availability"
+      ],
+      "aliases": [
+        "ble expire after",
+        "H5 ble availability"
+      ],
+      "components": [
+        "satBLEPublishOneDiscovery"
+      ],
+      "symbols": [
+        "BLE_HA_EXPIRE_AFTER_S"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Set expaft only on the BLE child-device entities, from one constant derived from the heartbeat and the scan interval.",
+          "Keep the gateway availability topic (avtyt) on those entities as well (ADR-102).",
+          "Fail a host test when the heartbeat or the scan interval grows past the constant."
+        ],
+        "must_not": [
+          "Put expireafter on any OpenTherm, SAT, Dallas or gateway entity (ADR-102 Alternative 3 stays rejected there).",
+          "Change topics or uniqid of the BLE entities."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "tests/testblediscoveryavailability.py (the payload carries avtyt and expaft 1260; red on the code before c24417857, per the TASK-2971.1 notes; not re-run by otgw-architect).",
+          "Bench by otgw-bench-tester (TASK-2971.1 AC4): after an HA rediscovery no entity is lost, and a stopped BLE probe turns unavailable within 1260 s."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-304",
+      "title": "One beta carries the ADR-298 guards, the new partition table and remote telemetry together (partly supersedes ADR-298 release order)",
+      "path": "ADR-304-one-beta-carries-the-adr-298-guards-the-new-partition-table-and-remote-telemetry-together-partly-supersedes-adr-298-release-order.md",
+      "format": "canonical",
+      "status": "Rejected",
+      "date": "2026-11-27",
+      "decision_summary": "The first public beta with remote telemetry also carries the ADR-298 guards and the new partition table, in one relea...",
+      "topics": [
+        "beta release",
+        "partition table migration",
+        "release order"
+      ],
+      "aliases": [
+        "combined telemetry and partition beta",
+        "no bridge beta"
+      ],
+      "components": [
+        "partition table release order"
+      ],
+      "symbols": [
+        "otgw-layout",
+        "partition_layout"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Put the migration steps at the top of the notes of that beta, above every other change, and in the #beta-testing announcement (ADR-298's notice Must, Robert's wording requirement): a breaking change; one flashotgw --migrate over USB per...",
+          "Say in the same notes what a tester sees after a browser update without migration: the firmware installs, the web files do not, the unit warns, settings stay, and the remote telemetry rows under Settings > System cannot be switched on (\"...",
+          "Pass the migration bench before the beta is published (bench-tester, unit .63): the fallback path (a published beta, /update with the combined app), then --migrate, then the checks of ADR-298 Verification plus BLE, MQTT and the telemetry...",
+          "Keep the guards in this release, so the next release can rely on them."
+        ],
+        "must_not": [
+          "Publish this beta before the migration bench has passed.",
+          "Describe an OTA migration route in any text for testers."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "Bench on .63 by otgw-bench-tester: fallback, migration, the ADR-298 checks, settings 0 differences, telemetry ID equal before and after.",
+          "otgw-webui's code read (see Consequences) is checked on .63 in the fallback state: three telemetry rows under Settings > System, \"save failed\" when one is switched on, the layout warning on /update.",
+          "The beta notes are checked against the Must list before publishing (otgw-docs)."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-305",
+      "title": "SAT mode switching, exits and the end-of-cycle verdict follow thermo-nova: start in continuous, PWM after 3.0 C over for 60 s, no fail-safe and no start gate",
+      "path": "ADR-305-sat-mode-switching-exits-and-the-end-of-cycle-verdict-follow-thermo-nova-start-in-continuous-pwm-after-3-0-c-over-for-60-s-no-fail-safe-and-no-start-gate.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-11-28",
+      "decision_summary": "SAT decides between continuous and PWM exactly as thermo-nova 7beaaf5 does.",
+      "topics": [
+        "control-mode",
+        "pwm",
+        "sat",
+        "thermo-nova"
+      ],
+      "aliases": [
+        "no flame-out fail-safe",
+        "no start gate",
+        "plain thermo-nova switching",
+        "start in continuous"
+      ],
+      "components": [
+        "SAT control mode switching"
+      ],
+      "symbols": [
+        "satCycleApplyEndOfCycle",
+        "satCycleCheckOvershootSwitch",
+        "satCycleCheckPwmExits",
+        "satPwmFirstStart",
+        "satStartGateActive"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Start every heating start in continuous mode.",
+          "Switch to PWM only in one of two ways:",
+          "flow >= requested + 3.0 C, held 60 s, with thermo-nova's gates;",
+          "a continuous cycle with an OVERSHOOT verdict at a margin of 3.0 C.",
+          "Leave PWM only in one of these ways:",
+          "underheat: flow <= requested - 3.0 C for 180 s, in the PWM ON phase;",
+          "saturation: 300 s without off time;",
+          "a request at or above the maximum setpoint;",
+          "heater off;",
+          "a PWM cycle with an UNDERHEAT verdict.",
+          "Allow a PWM re-entry inside the same flame when rule 2 holds again.",
+          "Count the underheat 180 s from the first qualifying tick in the PWM ON phase, with no wait for the flame's age.",
+          "Reset the PWM ON time on every PWM exit.",
+          "Keep the PWM ON/OFF clock running during a hot-water draw.",
+          "End PWM on the tick the cold cutoff (no heating demand) comes.",
+          "Answer a controlmode write with a log line and no mode change. The OFF state (SAT off, safety trip, lost OpenTherm link; post rule 4b) stays.",
+          "After a restart, restore a saved PWM flag at once, once the boot silence and the entry-121 wait are over. Keep the PWM status IDLE (continuous setpoint) until the first update with the heater on.",
+          "Time the 180 s minimum flame-on hold inside a PWM ON phase exactly as thermo-nova does: from the flame-on that the ON phase sees, also after a timed-out first-flame wait (pwm.py:144-146, :200-202).",
+          "Drop the parts of entries 158 and 211 that are specific to a hot-water draw: the hold is not frozen through a draw, and there is no lapse rule. otgw-poc-dev states per entry, in the step 3d task, which line of the old code maps to which..."
+        ],
+        "must_not": [
+          "Enter PWM at a heating start, at boot or when SAT is switched on. The only exception is the restore of a saved PWM flag.",
+          "Keep any of these: a start gate, a flame-out fail-safe, a per-flame PWM lock, or a flame-age gate on the underheat exit.",
+          "Use the setting satpwmswitchmargin, or a classifier margin of 2.0, for a mode decision.",
+          "Add a minimum dwell or hysteresis that thermo-nova does not have. If one is wanted, plan option C is a new decision for Robert."
+        ],
+        "exceptions": [
+          "The 60 s boot silence of entry 388 still comes first: no mode logic runs before it ends.",
+          "Removing the REST, MQTT and settings field satpwmswitchmargin (plan step 3c) is an API change. It may first ship as an ignored write; that choice is the implementer's, stated in the task."
+        ],
+        "verification": [
+          "Host test tests/testsatovershootsustain.py, written by otgw-poc-dev. It compiles the real satCycleCheckOvershootSwitch() and satCycleCheckPwmExits(). Every case is red on origin/dev before the change and green after: | Case | Expected af...",
+          "Host test tests/testsatpwmfirststart.py, inverted. An OFF to ON heating start stays in continuous for every requested control mode. Red on origin/dev.",
+          "End-of-cycle verdict, tests/testsatcycleclassifier.py. A continuous cycle with p90 = 2.5 C does not enable PWM; one with 3.0 C does.",
+          "Replay before the code (plan phase 1). replaytools on the gruijter run (30.8 h) and the indigo run (25 h): mode switches counted for the current firmware and for option A.",
+          "Cleanup cases. tests/testsatpwmonfreeze.py becomes \"an exit and a re-entry in one flame start a fresh ON time\". tests/testsatpwmanchors.py and tests/testsatpwmfrozenflowdhw.py check that a draw during an ON phase does not stop the ON clo...",
+          "Restart. tests/testsatloopintegration.py (the whole loop): a restart with a saved PWM flag and an unknown flow sends the continuous setpoint and the entry-348 sequence until the first update with the heater on, then enters PWM. On origin...",
+          "Bench. A SAT simulation shows a heating start in continuous, and PWM only after a held 3.0 C overshoot."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [
+          "ADR-252",
+          "ADR-296"
+        ],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-306",
+      "title": "SAT continuous-to-PWM margin is the user setting satpwmswitchmargin with default 3.0 (amends ADR-305)",
+      "path": "ADR-306-sat-continuous-to-pwm-margin-is-the-user-setting-satpwmswitchmargin-with-default-3-0-amends-adr-305.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-11-28",
+      "decision_summary": "The margin of the continuous-to-PWM rule of ADR-305 is the user setting satpwmswitchmargin, with a default of 3.0.",
+      "topics": [
+        "control-mode",
+        "pwm",
+        "sat",
+        "settings"
+      ],
+      "aliases": [
+        "overshoot margin setting",
+        "satpwmswitchmargin default 3.0"
+      ],
+      "components": [
+        "SAT control mode switching"
+      ],
+      "symbols": [
+        "fPwmSwitchMargin",
+        "satCycleCheckOvershootSwitch"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Read the continuous-to-PWM margin, the end-of-cycle verdict margin, the classification label margin and the overshoot-seconds margin from settings.sat.fPwmSwitchMargin, with default 3.0.",
+          "Stop writing SATovershootmargin, and ignore an old key on load.",
+          "Keep the key SATpwmswitchmargin, its range 0.5-5.0, the REST field and the MQTT topic.",
+          "Migrate once, under the marker SATpwmmargin3: a stored 1.5 or 2.0 becomes 3.0, and every other value stays."
+        ],
+        "must_not": [
+          "Use the setting for the underheat exit or the saturation exit.",
+          "Keep a second overshoot margin setting.",
+          "Rewrite a stored value other than 1.5 or 2.0, or run the migration a second time."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "tests/testsatovershootsustain.py, on the real satCycleCheckOvershootSwitch(). The red cases run on the code before this ADR (default 2.0):",
+          "at the default, a flow 2.5 C over the request, held 120 s, does not switch (red: it switches today);",
+          "at the default, a flow 3.0 C over the request switches at 60 s;",
+          "with the setting at 2.0, a flow 2.5 C over the request switches at 60 s (control: green on both).",
+          "Verdict. tests/testsatcycleclassifier.py, with the setting at 3.0: a continuous cycle with p90 = 2.5 does not enable PWM; one with p90 = 3.0 does. With the setting at 2.5, the 2.5 cycle enables PWM.",
+          "Migration. tests/testsatpwmmarginmigration.py. Each case is red on the code before this ADR:",
+          "no SATpwmmargin3 marker, stored 2.0: becomes 3.0;",
+          "no marker, stored 1.5: becomes 3.0;",
+          "no marker, stored 2.4: stays 2.4;",
+          "marker present, stored 2.0: stays 2.0 (a user choice made after the migration);",
+          "a fresh settings.ini gives 3.0."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-307",
+      "title": "SAT PWM and mode switching follow Alexwijn SAT 5.1.0 for the underheat flame gate, the ignition wait, the flame condition on enable, short-cycle verdicts and a 0.0 return; our rules stay elsewhere (amends ADR-305)",
+      "path": "ADR-307-sat-pwm-and-mode-switching-follow-alexwijn-sat-5-1-0-for-the-underheat-flame-gate-the-ignition-wait-the-flame-condition-on-enable-short-cycle-verdicts-and-a-0-0-return-our-rules-stay-elsewhere-amends-adr-305.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-11-28",
+      "decision_summary": "SAT takes over five 5.1.0 rules for PWM and mode switching, and keeps its own rule on the other points.",
+      "topics": [
+        "alexwijn-sat-5.1.0",
+        "control-mode",
+        "pwm",
+        "sat"
+      ],
+      "aliases": [
+        "decision table 5.1.0",
+        "enable needs flame",
+        "follow SAT 5.1.0",
+        "ignition wait 600 s",
+        "underheat flame gate"
+      ],
+      "components": [
+        "SAT control mode switching"
+      ],
+      "symbols": [
+        "satCycleCheckOvershootSwitch",
+        "satCycleCheckPwmExits"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Start the underheat count only when the flame has burned at least 180 s since the current flame-on edge; reset it on flame-off.",
+          "Ship (a) and (h) together: an ignition wait of 600 s, and a minimum burn and band wait of 180 s.",
+          "Reset the continuous-to-PWM overshoot count on every tick with the flame off.",
+          "Classify a PWM underheat cycle shorter than 180 s as uncertain.",
+          "Treat a return temperature of exactly 0.0 as missing.",
+          "Keep: the 5 min boot wait with the previous setpoint, the hourly-limit choices, leaving PWM on a demand stop, the plain restore, and the live-flow duty."
+        ],
+        "must_not": [
+          "Pause PWM on a demand stop, or restore the PWM phase after a restart, before the coordinator decides on the capture count.",
+          "Change the overshoot reference: (d2) is not adopted, entry 497 stays.",
+          "Raise the 180 s minimum burn or band wait together with the ignition wait.",
+          "Change the margin setting, its default or its migration (ADR-306)."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "Host tests, red on the code before this ADR and green after:",
+          "underheat from ignition does not exit before 360 s, and does exit at 360 s;",
+          "an ON phase that waits 400 s for its flame stays in PWM and then times its burn from the real ignition;",
+          "an overshoot with the flame off does not enable PWM;",
+          "a 120 s PWM underheat cycle is uncertain;",
+          "a 0.0 return gives the flow-based hold.",
+          "Unchanged: the band still waits 180 s (entry 376 test unchanged).",
+          "Replays (open loop, otgw-poc-dev, OTGW-field-data/replaytools/pocdevstep1/out/TABLEcurrentvsnew.md, read by otgw-architect):",
+          "(a): the 180 s flame gate removes 4 of 5 underheat triggers on gruijter (5 to 1) and 2 of 2 on marceld91d (2 to 0); the saturation exit takes over (gruijter 9 to 11, marceld91d 2 to 4), so the entry-492 order (saturation before underheat...",
+          "(d1): no change in these data.",
+          "(d2): the count above.",
+          "Not covered by the replay: (h), (i) and (k).",
+          "Bench run by otgw-bench-tester after the build slot, not before 18:55. Nothing from this ADR is in the 313c4ba beta."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-308",
+      "title": "SAT heating curve self-tune counts a very-low-power hour when the room is more than 0.1 C below target (amends ADR-205)",
+      "path": "ADR-308-sat-heating-curve-self-tune-counts-a-very-low-power-hour-when-the-room-is-more-than-0-1-c-below-target-amends-adr-205.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-11-28",
+      "decision_summary": "The minmod exclusion of the self-tune no longer applies to a tick whose error is above SATCTPHASEBANDC (0.1 C, SATcur...",
+      "topics": [
+        "heating-curve-self-tune",
+        "minimum-modulation",
+        "sat"
+      ],
+      "aliases": [
+        "count low-power hours",
+        "min_mod exclusion",
+        "Q-3106b",
+        "TASK-3106"
+      ],
+      "components": [
+        "SAT heating curve self-tune"
+      ],
+      "symbols": [
+        "SAT_CT_PHASE_BAND_C",
+        "SATT_MIN_MOD",
+        "satTuneTickReason"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Skip minmod only for a tick with a finite error above SATCTPHASEBANDC.",
+          "Keep the order of every other exclusion in satTuneTickReason().",
+          "Have a host test on the pure tuner block (tests/testsatcurveselftune.py) that is red on the code before this ADR and green after:",
+          "a minimum-modulation tick at error 0.2 counts;",
+          "one at error 0.1 and one at error 0.05 are excluded as minmod;",
+          "one with a NaN error is excluded (noroom or minmod, as today)."
+        ],
+        "must_not": [
+          "Change the step, the window, the band, the phase split or the PWM rule.",
+          "Count a minimum-modulation tick when the room is at or above target - 0.1 C.",
+          "Add a new tuner setting for this rule."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "The host test above, red then green (owner otgw-poc-dev).",
+          "The replay of REPORT.md rerun on the built code, with indigolight beta.428 at the 0.1 C threshold: expected 9 counted hours and no decision in 25 h. A different result is a finding.",
+          "The bench run by otgw-bench-tester: the self-tune hour line still logs, and a minimum-modulation hour below target - 0.1 counts (simulation)."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-309",
+      "title": "flash_esp.py refuses a partial image set instead of detecting the layout, and the telemetry consent text is English in every language pack for the first telemetry beta (amends ADR-298 and ADR-299)",
+      "path": "ADR-309-flash-esp-py-refuses-a-partial-image-set-instead-of-detecting-the-layout-and-the-telemetry-consent-text-is-english-in-every-language-pack-for-the-first-telemetry-beta-amends-adr-298-and-adr-299.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-11-28",
+      "decision_summary": "flashesp.py.",
+      "topics": [
+        "consent",
+        "flash-tools",
+        "partition-table",
+        "remote-telemetry"
+      ],
+      "aliases": [
+        "ADR-298 Must 2 amendment",
+        "consent text English",
+        "flash_esp full set"
+      ],
+      "components": [
+        "Remote telemetry consent dialog",
+        "USB flash tools"
+      ],
+      "symbols": [
+        "flash_esp.py"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "flashesp.py refuses a partition table without both the firmware and the file-system image.",
+          "The flip release shows the English consent text in every pack."
+        ],
+        "must_not": [
+          "Add layout detection to flashesp.py because of ADR-298 Must 2 alone.",
+          "Ship an NL, DE or EL consent text that Robert did not approve."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "The existing host test of flashesp.py's full-set rule, red on a mutant that allows a table alone. It is otgw-dev's test on the lane, not run by otgw-architect; to be named in the release notes.",
+          "tests/webui/remote-telemetry-ui.test.mjs or a bench screenshot shows the English dialog with the NL UI language. Not run by otgw-architect."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-310",
+      "title": "SAT exposes a read-only 7-day curve advice: one weighted daily mean per local day, median over the last 7 days, in its own small file",
+      "path": "ADR-310-sat-exposes-a-read-only-7-day-curve-advice-one-weighted-daily-mean-per-local-day-median-over-the-last-7-days-in-its-own-small-file.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-11-28",
+      "decision_summary": "The self-tune computes, next to its own decision and without feeding it, a read-only \"7-day curve advice\".",
+      "topics": [
+        "curve-advice",
+        "heating-curve-self-tune",
+        "sat"
+      ],
+      "aliases": [
+        "7-day median",
+        "curve advisor",
+        "implied coefficient",
+        "TASK-3163"
+      ],
+      "components": [
+        "SAT heating curve self-tune"
+      ],
+      "symbols": [
+        "satTuneCloseHour",
+        "satTuneFormat",
+        "satTuneParse"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Add to a day only counted hours with a mean shape of at least 4.",
+          "Roll the day over only on a valid local date.",
+          "Take the median over the days with data in the last 7 days, and give no advice below 2 days.",
+          "Keep the 7-day data within about 100 B of RAM, and its file buffers small. Write the file on a day change and otherwise at most every 6 hours.",
+          "Keep the tuner's decisions identical. A replay of a recorded run (indigolight, the replay tools of OTGW-field-data/replaytools) gives the same decisions with and without the advice."
+        ],
+        "must_not": [
+          "Use the advice as an input to the tuner, or change the coefficient from it.",
+          "Store per-sample data.",
+          "Use the String class in the tuner or its publishers (ADR-180), or ArduinoJson (ADR-146)."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "delta = 4 x mean / shape;",
+          "no contribution at shape < 4;",
+          "the weighted daily mean;",
+          "the median over 7 days, and insufficient below 2 days;",
+          "nodate without a valid time;",
+          "a file round trip at the limits, and an old-version file that keeps its window. Also:",
+          "the replay test: identical tuner decisions;",
+          "otgw-bench-tester: the REST field and the MQTT/HA sensor appear; a reboot keeps the 7-day block."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-311",
+      "title": "SAT underfloor cold setpoint is 22: a request of exactly 22 idles like 5.1.0 (amends ADR-199)",
+      "path": "ADR-311-sat-underfloor-cold-setpoint-is-22-a-request-of-exactly-22-idles-like-5-1-0-amends-adr-199.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-11-28",
+      "decision_summary": "The underfloor cold setpoint is 22.0 C (SATCOLDSETPOINTFLOOR, SATcontrol.ino:136).",
+      "topics": [
+        "ch-enable",
+        "cold-setpoint",
+        "sat"
+      ],
+      "aliases": [
+        "entry 560",
+        "TASK-3167",
+        "underfloor 22"
+      ],
+      "components": [
+        "SAT cold state"
+      ],
+      "symbols": [
+        "SAT_COLD_SETPOINT_FLOOR",
+        "satGetColdSetpoint"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Idle (CS 10, CH 0) for an underfloor request at or below 22.0, and heat above it.",
+          "Keep radiators at 28.2 and the hysteresis at 0.5."
+        ],
+        "must_not": [
+          "Change any other cold-state, PWM or CH rule."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": []
+      },
+      "scope": {
+        "path_globs": []
       },
       "metadata": {
         "binding": false,
@@ -13599,6 +15339,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-107",
+      "target": "ADR-295",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-108",
       "target": "ADR-080",
       "type": "related",
@@ -15891,6 +17637,18 @@
       "resolved": true
     },
     {
+      "source": "ADR-165",
+      "target": "ADR-300",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-165",
+      "target": "ADR-300",
+      "type": "superseded-by",
+      "resolved": true
+    },
+    {
       "source": "ADR-166",
       "target": "ADR-126",
       "type": "related",
@@ -16341,6 +18099,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-184",
+      "target": "ADR-300",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-185",
       "target": "ADR-169",
       "type": "related",
@@ -16353,6 +18117,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-186",
+      "target": "ADR-264",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-187",
       "target": "ADR-131",
       "type": "related",
@@ -16361,6 +18131,12 @@
     {
       "source": "ADR-187",
       "target": "ADR-186",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-187",
+      "target": "ADR-264",
       "type": "related",
       "resolved": true
     },
@@ -16403,6 +18179,12 @@
     {
       "source": "ADR-188",
       "target": "ADR-216",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-188",
+      "target": "ADR-300",
       "type": "related",
       "resolved": true
     },
@@ -16758,6 +18540,12 @@
       "source": "ADR-196",
       "target": "ADR-195",
       "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-196",
+      "target": "ADR-292",
+      "type": "superseded-by",
       "resolved": true
     },
     {
@@ -17433,6 +19221,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-213",
+      "target": "ADR-268",
+      "type": "superseded-by",
+      "resolved": true
+    },
+    {
       "source": "ADR-214",
       "target": "ADR-030",
       "type": "related",
@@ -17448,6 +19242,12 @@
       "source": "ADR-214",
       "target": "ADR-213",
       "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-214",
+      "target": "ADR-268",
+      "type": "superseded-by",
       "resolved": true
     },
     {
@@ -17853,6 +19653,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-232",
+      "target": "ADR-301",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-233",
       "target": "ADR-056",
       "type": "related",
@@ -17896,7 +19702,37 @@
     },
     {
       "source": "ADR-236",
-      "target": "ADR-235",
+      "target": "ADR-196",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-236",
+      "target": "ADR-249",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-236",
+      "target": "ADR-250",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-236",
+      "target": "ADR-252",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-236",
+      "target": "ADR-253",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-236",
+      "target": "ADR-254",
       "type": "related",
       "resolved": true
     },
@@ -18201,6 +20037,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-252",
+      "target": "ADR-305",
+      "type": "superseded-by",
+      "resolved": true
+    },
+    {
       "source": "ADR-253",
       "target": "ADR-199",
       "type": "related",
@@ -18227,6 +20069,12 @@
     {
       "source": "ADR-254",
       "target": "ADR-252",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-254",
+      "target": "ADR-296",
       "type": "related",
       "resolved": true
     },
@@ -18395,6 +20243,948 @@
     {
       "source": "ADR-262",
       "target": "ADR-218",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-263",
+      "target": "ADR-030",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-263",
+      "target": "ADR-053",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-263",
+      "target": "ADR-185",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-263",
+      "target": "ADR-218",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-263",
+      "target": "ADR-257",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-264",
+      "target": "ADR-186",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-264",
+      "target": "ADR-187",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-264",
+      "target": "ADR-232",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-264",
+      "target": "ADR-265",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-264",
+      "target": "ADR-266",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-265",
+      "target": "ADR-051",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-265",
+      "target": "ADR-088",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-265",
+      "target": "ADR-090",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-265",
+      "target": "ADR-131",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-265",
+      "target": "ADR-167",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-265",
+      "target": "ADR-186",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-265",
+      "target": "ADR-187",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-265",
+      "target": "ADR-206",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-265",
+      "target": "ADR-216",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-265",
+      "target": "ADR-264",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-265",
+      "target": "ADR-266",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-266",
+      "target": "ADR-131",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-266",
+      "target": "ADR-186",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-266",
+      "target": "ADR-216",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-266",
+      "target": "ADR-264",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-266",
+      "target": "ADR-265",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-267",
+      "target": "ADR-165",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-267",
+      "target": "ADR-167",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-267",
+      "target": "ADR-188",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-267",
+      "target": "ADR-240",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-267",
+      "target": "ADR-266",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-267",
+      "target": "ADR-295",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-267",
+      "target": "ADR-300",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-268",
+      "target": "ADR-030",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-268",
+      "target": "ADR-191",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-268",
+      "target": "ADR-213",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-268",
+      "target": "ADR-213",
+      "type": "supersedes",
+      "resolved": true
+    },
+    {
+      "source": "ADR-268",
+      "target": "ADR-214",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-268",
+      "target": "ADR-214",
+      "type": "supersedes",
+      "resolved": true
+    },
+    {
+      "source": "ADR-268",
+      "target": "ADR-218",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-268",
+      "target": "ADR-263",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-290",
+      "target": "ADR-003",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-290",
+      "target": "ADR-080",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-290",
+      "target": "ADR-177",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-290",
+      "target": "ADR-213",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-290",
+      "target": "ADR-217",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-290",
+      "target": "ADR-218",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-290",
+      "target": "ADR-218",
+      "type": "superseded-by",
+      "resolved": true
+    },
+    {
+      "source": "ADR-291",
+      "target": "ADR-193",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-291",
+      "target": "ADR-245",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-291",
+      "target": "ADR-248",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-291",
+      "target": "ADR-256",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-292",
+      "target": "ADR-080",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-292",
+      "target": "ADR-085",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-292",
+      "target": "ADR-196",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-292",
+      "target": "ADR-196",
+      "type": "supersedes",
+      "resolved": true
+    },
+    {
+      "source": "ADR-292",
+      "target": "ADR-197",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-292",
+      "target": "ADR-198",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-292",
+      "target": "ADR-199",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-292",
+      "target": "ADR-253",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-293",
+      "target": "ADR-101",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-293",
+      "target": "ADR-199",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-293",
+      "target": "ADR-292",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-294",
+      "target": "ADR-217",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-294",
+      "target": "ADR-235",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-294",
+      "target": "ADR-292",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-294",
+      "target": "ADR-293",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-295",
+      "target": "ADR-107",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-295",
+      "target": "ADR-167",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-295",
+      "target": "ADR-189",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-295",
+      "target": "ADR-301",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-296",
+      "target": "ADR-236",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-296",
+      "target": "ADR-250",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-296",
+      "target": "ADR-252",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-296",
+      "target": "ADR-253",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-296",
+      "target": "ADR-292",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-296",
+      "target": "ADR-305",
+      "type": "superseded-by",
+      "resolved": true
+    },
+    {
+      "source": "ADR-297",
+      "target": "ADR-236",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-297",
+      "target": "ADR-252",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-297",
+      "target": "ADR-292",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-297",
+      "target": "ADR-296",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-298",
+      "target": "ADR-077",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-298",
+      "target": "ADR-191",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-298",
+      "target": "ADR-194",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-298",
+      "target": "ADR-210",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-298",
+      "target": "ADR-218",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-298",
+      "target": "ADR-233",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-299",
+      "target": "ADR-080",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-299",
+      "target": "ADR-218",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-299",
+      "target": "ADR-263",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-299",
+      "target": "ADR-268",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-299",
+      "target": "ADR-290",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-300",
+      "target": "ADR-147",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-300",
+      "target": "ADR-165",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-300",
+      "target": "ADR-165",
+      "type": "supersedes",
+      "resolved": true
+    },
+    {
+      "source": "ADR-300",
+      "target": "ADR-167",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-300",
+      "target": "ADR-184",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-300",
+      "target": "ADR-188",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-300",
+      "target": "ADR-240",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-300",
+      "target": "ADR-298",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-301",
+      "target": "ADR-147",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-301",
+      "target": "ADR-232",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-301",
+      "target": "ADR-295",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-302",
+      "target": "ADR-177",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-302",
+      "target": "ADR-217",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-302",
+      "target": "ADR-218",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-302",
+      "target": "ADR-263",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-302",
+      "target": "ADR-268",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-302",
+      "target": "ADR-290",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-302",
+      "target": "ADR-299",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-303",
+      "target": "ADR-102",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-303",
+      "target": "ADR-142",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-303",
+      "target": "ADR-148",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-303",
+      "target": "ADR-255",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-304",
+      "target": "ADR-191",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-304",
+      "target": "ADR-298",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-304",
+      "target": "ADR-299",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-304",
+      "target": "ADR-302",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-305",
+      "target": "ADR-196",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-305",
+      "target": "ADR-199",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-305",
+      "target": "ADR-236",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-305",
+      "target": "ADR-249",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-305",
+      "target": "ADR-250",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-305",
+      "target": "ADR-251",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-305",
+      "target": "ADR-252",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-305",
+      "target": "ADR-252",
+      "type": "supersedes",
+      "resolved": true
+    },
+    {
+      "source": "ADR-305",
+      "target": "ADR-253",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-305",
+      "target": "ADR-254",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-305",
+      "target": "ADR-296",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-305",
+      "target": "ADR-296",
+      "type": "supersedes",
+      "resolved": true
+    },
+    {
+      "source": "ADR-305",
+      "target": "ADR-297",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-306",
+      "target": "ADR-254",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-306",
+      "target": "ADR-305",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-307",
+      "target": "ADR-199",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-307",
+      "target": "ADR-236",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-307",
+      "target": "ADR-250",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-307",
+      "target": "ADR-253",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-307",
+      "target": "ADR-292",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-307",
+      "target": "ADR-297",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-307",
+      "target": "ADR-305",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-307",
+      "target": "ADR-306",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-308",
+      "target": "ADR-205",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-308",
+      "target": "ADR-228",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-308",
+      "target": "ADR-231",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-308",
+      "target": "ADR-234",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-308",
+      "target": "ADR-260",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-309",
+      "target": "ADR-298",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-309",
+      "target": "ADR-299",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-309",
+      "target": "ADR-302",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-310",
+      "target": "ADR-146",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-310",
+      "target": "ADR-180",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-310",
+      "target": "ADR-205",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-310",
+      "target": "ADR-228",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-310",
+      "target": "ADR-234",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-310",
+      "target": "ADR-260",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-310",
+      "target": "ADR-292",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-311",
+      "target": "ADR-199",
       "type": "related",
       "resolved": true
     }

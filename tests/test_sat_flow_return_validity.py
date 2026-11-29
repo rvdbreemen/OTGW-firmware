@@ -223,6 +223,11 @@ class FlowReturnValidity(unittest.TestCase):
         self.assertEqual((r[0]["fc"], r[0]["rc"]), ("N", "V"))
 
     # ---- return, entry 217 -------------------------------------------------------------------------------------------
+    def test_return_fresh_zero_counts_as_no_return_temperature_unless_the_board_sensor_reads(self):
+        # Point i (entry 532, Q-216a A, issue 216): a MsgID 28 reply of exactly 0.0 is "missing": the hold uses the flow. A board reading still wins.
+        r = self.sim(["t 1000", "f 28 ack 0", "q", "board 1", "q"])
+        self.assertEqual([(x["rc"], x["nr"]) for x in r], [("Z", "1"), ("V", "0")])   # a board reading replaces the 0.0: a real return
+
     def test_return_absent_for_5_minutes_counts_as_no_return_temperature(self):
         r = self.sim(["t 299999", "q", "t 300000", "q"])
         self.assertEqual([(x["rc"], x["nr"]) for x in r], [("N", "0"), ("N", "1")])

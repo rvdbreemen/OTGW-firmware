@@ -43,7 +43,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import test_sat_cycle_classifier as cls_harness  # noqa: E402  (types + cycles cut)
-from test_sat_pwm_override import compile_cpp, extract_cold_cut, start_gate_prelude  # noqa: E402
+from test_sat_pwm_override import compile_cpp, extract_cold_cut  # noqa: E402
 
 FW = cls_harness.FW
 CYCLES_INO = cls_harness.CYCLES_INO
@@ -58,6 +58,7 @@ static Settings settings;
 static State state;
 struct OTSys { uint16_t Statusflags = 0; uint8_t MasterStatus = 0; uint8_t SlaveStatus = 0; float Tr = 20.0f; float Tboiler = 0; float Tret = 30.0f; };
 static OTSys OTcurrentSystemState;
+static uint32_t _sat_chFlameOnMs = 0;   // TASK-3039: read by satPwmBeginOn() (the real one sits above the cut, SATcontrol.ino ~960); the harness never sets a CH flame-on
 static uint32_t g_ms = 1000000UL; static float g_flow = 50.0f; static bool g_flame = false; static uint8_t g_cph = 3;
 static int g_csSent = 0; static float g_csLast = 0;
 static const float SAT_MIN_SETPOINT = 10.0f;   // SATcontrol.ino:129
@@ -453,9 +454,8 @@ def build(wd: Path):
     # order: the PWM block first (it defines _sat_requestedSetpoint, read by satCycleOnFlameChange), then the ring
     # (called by satCycleOnFlameChange on HEAD), then the cycles cut
     pwm = extract_pwm(sat)
-    gate = start_gate_prelude(sat, pwm + extract_tick_gate(sat))   # TASK-1942: the real start gate the PWM block and the cycles cut use
     cpp.write_text(cls_harness.PRELUDE + cls_harness.extract_types(types_src, True) + STUBS.replace("@COLDCUT@", extract_cold_cut(sat)) + FWD
-                   + gate + pwm + ring + cls_harness.extract_cycles(cycles) + tail + MAIN.replace("@@TICK@@", extract_tick_gate(sat)), encoding="utf-8")
+                   + pwm + ring + cls_harness.extract_cycles(cycles) + tail + MAIN.replace("@@TICK@@", extract_tick_gate(sat)), encoding="utf-8")
     return compile_cpp(cpp, wd / "t.exe")
 
 

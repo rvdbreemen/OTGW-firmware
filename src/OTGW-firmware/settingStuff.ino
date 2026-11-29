@@ -1,7 +1,7 @@
 /*
 ***************************************************************************  
 **  Program  : settingsStuff
-**  Version  : v2.0.0-beta.401
+**  Version  : v2.0.0-beta.503
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -133,13 +133,17 @@ bool checkGPIOConflict(int pin, GPIOConflictCaller caller)
 void applyLegacyPinDefaults()
 {
   const ComboPinMap map = comboActivePinMap();
+  // TASK-3120: the Dallas default 10 is the step-up enable pin on the OTGW32 and moves to GPIO 4 there; the Classic maps keep it
+  const int sen = legacyPinMigrated(settings.sensors.iPin, LEGACY_SENSOR_PIN, map, PIN_KEEP, PIN_KEEP,
+                                    OTGW32_DALLAS_PIN, settings.s0.iPin, settings.outputs.iPin);
   const int s0  = legacyPinMigrated(settings.s0.iPin, LEGACY_S0_PIN, map, CLASSIC_S0_PIN,
-                                    CLASSIC_PRO_S0_PIN, settings.sensors.iPin, settings.outputs.iPin);
+                                    CLASSIC_PRO_S0_PIN, OTGW32_S0_DEFAULT_PIN, sen, settings.outputs.iPin);
   const int out = legacyPinMigrated(settings.outputs.iPin, LEGACY_OUTPUT_PIN, map, CLASSIC_OUTPUT_PIN,
-                                    CLASSIC_PRO_OUTPUT_PIN, settings.sensors.iPin, s0);
-  if (s0 == settings.s0.iPin && out == settings.outputs.iPin) return;
-  DebugTf(PSTR("Board pin defaults: S0 pin %d -> %d, output pin %d -> %d\r\n"),
-          settings.s0.iPin, s0, settings.outputs.iPin, out);
+                                    CLASSIC_PRO_OUTPUT_PIN, PIN_KEEP, sen, s0);
+  if (sen == settings.sensors.iPin && s0 == settings.s0.iPin && out == settings.outputs.iPin) return;
+  DebugTf(PSTR("Board pin defaults: Dallas pin %d -> %d, S0 pin %d -> %d, output pin %d -> %d\r\n"),
+          settings.sensors.iPin, sen, settings.s0.iPin, s0, settings.outputs.iPin, out);
+  settings.sensors.iPin = sen;
   settings.s0.iPin = s0;
   settings.outputs.iPin = out;
   if (!writeSettings(false)) settingsMarkDirty();   // TASK-1495: a failed write is retried by the flush
@@ -280,7 +284,8 @@ static void writeJsonIndexedStringKV(File& file, PGM_P keyBase, unsigned index, 
 }
 
 //=======================================================================
-static constexpr bool kSatPwmMarginMarkerValue = true;   // TASK-2005: the SATpwmmargin2 marker; its presence counts, not its value
+static constexpr bool kSatBlePinOnlyMarkerValue = true;   // TASK-3011: the SATblepinonly marker; its presence counts, not its value
+static constexpr bool kSatPwmMarginMarkerValue = true;   // TASK-3151.3: the SATpwmmargin3 marker; its presence counts, not its value
 static constexpr bool kOtdOhMarkerValue = true;   // TASK-1961: the OTDohpicdefault marker; its presence counts, not its value
 
 bool writeSettings(bool show)
@@ -377,9 +382,8 @@ bool writeSettings(bool show)
   writeJsonIntKV(file, F("SATmaxmodulation"), settings.sat.iMaxRelModulation);
   writeJsonIntKV(file, F("SATpresatmaxtset"), settings.sat.iPreSatMaxTSet);   // TASK-1541: internal, not in the settings listing
   writeJsonIntKV(file, F("SATpresatdhwset"), settings.sat.iPreSatDhwSet);
-  writeJsonFloatKV(file, F("SATovershootmargin"), settings.sat.fOvershootMargin);
   writeJsonFloatKV(file, F("SATpwmswitchmargin"), settings.sat.fPwmSwitchMargin);   // TASK-1888
-  writeJsonBoolKV(file, F("SATpwmmargin2"), kSatPwmMarginMarkerValue);   // TASK-2005: marker, the one-time 1.5 -> 2.0 migration is done
+  writeJsonBoolKV(file, F("SATpwmmargin3"), kSatPwmMarginMarkerValue);   // TASK-3151.3: marker, the one-time 1.5/2.0 -> 3.0 migration is done
   writeJsonFloatKV(file, F("SATmodsupdelay"), settings.sat.fModSupDelay);
   writeJsonFloatKV(file, F("SATmodsupoffset"), settings.sat.fModSupOffset);
   writeJsonFloatKV(file, F("SATdhwsetpoint"), settings.sat.fDhwSetpoint);
@@ -442,7 +446,6 @@ bool writeSettings(bool show)
   // Multi-zone PID (Task #233)
   writeJsonIntKV(file, F("SATzonecount"), settings.sat.iZoneCount);
   writeJsonIntKV(file, F("SATzonetimeout"), settings.sat.iZoneTimeoutS);
-  writeJsonFloatKV(file, F("SATzoneheadroom"), settings.sat.fZoneAggregationHeadroom);
   // TASK-587: DS18B20 sensor-to-SAT-area mapping (area 0..3)
   writeJsonStringKV(file, F("SATsensorarea0"), settings.sat.sSensorArea[0]);
   writeJsonStringKV(file, F("SATsensorarea1"), settings.sat.sSensorArea[1]);
@@ -461,6 +464,9 @@ bool writeSettings(bool show)
   writeJsonBoolKV(file, F("SATbleenable"), settings.sat.bBleEnable);
   writeJsonBoolKV(file, F("SATbleriskack"), settings.sat.bBleRiskAck);
   writeJsonBoolKV(file, F("SATblefailover"), settings.sat.bBleFailover);
+  writeJsonBoolKV(file, F("SATblepinonly"), kSatBlePinOnlyMarkerValue);   // TASK-3011: marker, the one-time BLE pin/failover migration is done
+  writeJsonBoolKV(file, F("SATblepinnotice"), settings.sat.bBlePinNotice); // TASK-3011: internal, not in the settings listing
+  writeJsonIntKV(file, F("SATroomsource"), settings.sat.iRoomSource);        // TASK-3011: 0 auto, 1 thermostat, 2 external, 3 ble, 4 areas
   writeJsonStringKV(file, F("SATblemac"), settings.sat.sBleMAC);
   writeJsonIntKV(file, F("SATbleinterval"), settings.sat.iBleInterval);
   // TASK-895: name-prefix filter + ingestion toggle. The prefix is user text;
@@ -559,7 +565,9 @@ static bool g_sawLegacyTopicsKey = false;
 static bool g_satCphOutOfSet = false;    // TASK-1375: set when the file carried a SATcyclesperhour other than 3 or 4; the deferred flush then rewrites the snapped value
 static bool g_sawSatFollowKey = false;   // TASK-1259: set when SATfollowthermostat is parsed; its absence means "default to the push-setpoint value"
 static bool g_sawOtdOhMarkerKey = false;   // TASK-1961: set when OTDohpicdefault is parsed; absent = OH not yet migrated to 1
-static bool g_sawSatPwmMarginMarkerKey = false;   // TASK-2005: set when SATpwmmargin2 is parsed; absent = margin not yet migrated
+static bool g_sawSatBlePinOnlyMarkerKey = false;   // TASK-3011: set when SATblepinonly is parsed; absent = BLE pin/failover not yet migrated
+static bool g_sawSatPwmMarginMarkerKey = false;   // TASK-3151.3: set when SATpwmmargin3 is parsed; absent = margin not yet migrated
+static bool g_sawSatZoneCountKey = false;   // TASK-3102: set when SATzonecount is parsed; absent in an existing file = an install from before the key, which keeps 1
 // TASK-2013: true while readSettings() applies settings.ini. A value loaded from the file is not a user change:
 // SATtargettemp then holds the user's own target (satUserTargetTemp()), so it must not clear a preset that holds the
 // live target. Set and restored by readSettings() only, on every exit path (SettingsLoadScope).
@@ -602,6 +610,8 @@ void readSettings(bool show)
   g_sawSatFollowKey = false;     // TASK-1259: same sentinel pattern for SATfollowthermostat
   g_sawOtdOhMarkerKey = false;   // TASK-1961: same sentinel pattern for the OH=1 migration marker
   g_sawSatPwmMarginMarkerKey = false;   // TASK-2005: same sentinel pattern for the switch margin migration
+  g_sawSatBlePinOnlyMarkerKey = false;  // TASK-3011: same sentinel pattern for the BLE pin/failover migration
+  g_sawSatZoneCountKey = false;         // TASK-3102: same sentinel pattern for the zone count default
   if (!LittleFS.exists(SETTINGS_FILE))
   {  //create settings file if it does not exist yet.
     DebugTln(F(" .. file not found! --> created file!"));
@@ -718,15 +728,39 @@ void readSettings(bool show)
   }
   // [otd-oh-migrate:end]
 #endif
-  // [sat-pwmmargin-migrate:begin] TASK-2005 (entry 407, Q-407a answered by Robert: 2.0 is the new default). Since TASK-1888
-  // every save wrote SATpwmswitchmargin, so a stored 1.5 is the old default: it becomes 2.0 once. Any other value is a user
-  // choice and stays. The deferred flush writes the marker, so a 1.5 set after this boot stays.
+  // [sat-pwmmargin-migrate:begin] TASK-3151.3 (Robert 2026-11-28 08:57 and the coordinator, ADR-306: thermo-nova's 3.0 is the new
+  // default). Since TASK-1888 every save wrote SATpwmswitchmargin, so a stored 1.5 or 2.0 is an old default (TASK-2005 moved 1.5
+  // to 2.0) and cannot be told from a deliberate choice: it becomes 3.0 once. Any other value is a user choice and stays; an
+  // unset value is the default 3.0. The deferred flush writes the marker (SATpwmmargin3), so a 2.0 set after this boot stays.
   if (!g_sawSatPwmMarginMarkerKey) {
-    if (fabsf(settings.sat.fPwmSwitchMargin - 1.5f) < 0.01f) settings.sat.fPwmSwitchMargin = 2.0f;
+    const float m = settings.sat.fPwmSwitchMargin;
+    if (fabsf(m - 1.5f) < 0.01f || fabsf(m - 2.0f) < 0.01f) settings.sat.fPwmSwitchMargin = 3.0f;
     settingsDirty = true;
-    DebugTln(F("[Settings] no SATpwmmargin2 marker: a stored PWM switch margin of 1.5 becomes 2.0 once"));
+    DebugTln(F("[Settings] no SATpwmmargin3 marker: a stored PWM switch margin of 1.5 or 2.0 becomes 3.0 once"));
   }
   // [sat-pwmmargin-migrate:end]
+  // [sat-blepinonly-migrate:begin] TASK-3011 (entry 451, Robert Q2 A and Q3 C). BLE now feeds SAT only from a pinned sensor.
+  // A stored pin may have been set by the removed auto-select (TASK-508) or by the user; the firmware cannot tell them apart,
+  // so every stored pin stays (it keeps driving SAT) and is flagged once for confirmation. A stored bBleFailover=true (the
+  // old default, which could switch to an unchosen sensor) is reset once to off.
+  if (!g_sawSatBlePinOnlyMarkerKey) {
+    settings.sat.bBleFailover = false;
+    settings.sat.bBlePinNotice = (settings.sat.sBleMAC[0] != '\0');
+    settingsDirty = true;
+    DebugTf(PSTR("[Settings] no SATblepinonly marker: BLE failover off; stored BLE pin '%s' %s\r\n"),
+            settings.sat.sBleMAC, settings.sat.bBlePinNotice ? "kept, needs confirmation" : "none");
+  }
+  // [sat-blepinonly-migrate:end]
+  // [sat-zonecount-migrate:begin] TASK-3102 (entry 503, Robert Q12 A; entry 459). The default of SATzonecount is now 0 (no extra
+  // rooms). A settings file that predates the key has no stored value, so the install ran with the old default 1: it keeps 1 and the
+  // key is persisted, so this runs once. A fresh install writes its in-RAM defaults first (readSettings creates the file), so
+  // the key is present and 0 applies. A stored 0..4 is never changed.
+  if (!g_sawSatZoneCountKey) {
+    settings.sat.iZoneCount = 1;
+    settingsDirty = true;
+    DebugTln(F("[Settings] no SATzonecount key: an install from before the key keeps 1 extra room"));
+  }
+  // [sat-zonecount-migrate:end]
   if (!g_sawOnboardedKey) {
     settings.ui.bOnboarded = true;
     settingsDirty = true;              // persist the key so this migration runs once
@@ -1066,7 +1100,8 @@ void updateSetting(const char *field, const char *newValue)
   else if (strcasecmp_P(field, PSTR("S0COUNTERpin")) == 0)
   {
     int newPin = atoi(newValue);
-    if (!settingGpioInRange(newPin)) { DebugTf(PSTR("WARNING: S0COUNTERpin %d is not a GPIO of the ESP32-S3 (0-21, 26-48), ignored\r\n"), newPin); }
+    if (newPin == -1) { settings.s0.iPin = -1; DebugTf(PSTR("S0COUNTERpin: not set (%d)\r\n"), newPin); }   // TASK-3120
+    else if (!settingGpioInRange(newPin)) { DebugTf(PSTR("WARNING: S0COUNTERpin %d is not a GPIO of the ESP32-S3 (0-21, 26-48), ignored\r\n"), newPin); }
     else {
       if (checkGPIOConflict(newPin, GPIOConflictCaller::S0)) {
         DebugTf(PSTR("WARNING: GPIO%d conflicts with another enabled feature!\r\n"), newPin);
@@ -1089,9 +1124,14 @@ void updateSetting(const char *field, const char *newValue)
   else if (strcasecmp_P(field, PSTR("OTGWcommands"))==0)         strlcpy(settings.picBoot.sCommands, newValue, sizeof(settings.picBoot.sCommands));
   else if (strcasecmp_P(field, PSTR("GPIOOUTPUTSenabled")) == 0)
   {
-    settings.outputs.bEnabled = EVALBOOLEAN(newValue);
-    Debugln();
-    DebugTf(PSTR("Need reboot before GPIO OUTPUTS will be enabled on pin GPIO%d!\r\n\n"), settings.outputs.iPin);
+    if (EVALBOOLEAN(newValue) && !boardHasOutputPin()) {   // TASK-3120: no pad for the output on this board
+      settings.outputs.bEnabled = false;
+      DebugTln(F("GPIO OUTPUTS: this board has no output pin, not enabled"));
+    } else {
+      settings.outputs.bEnabled = EVALBOOLEAN(newValue);
+      Debugln();
+      DebugTf(PSTR("Need reboot before GPIO OUTPUTS will be enabled on pin GPIO%d!\r\n\n"), settings.outputs.iPin);
+    }
   }
   else if (strcasecmp_P(field, PSTR("GPIOOUTPUTSpin")) == 0)
   {
@@ -1199,9 +1239,8 @@ void updateSetting(const char *field, const char *newValue)
   else if (strcasecmp_P(field, PSTR("SATmaxmodulation")) == 0)   settings.sat.iMaxRelModulation = constrain(atoi(newValue), 0, 100);
   else if (strcasecmp_P(field, PSTR("SATpresatmaxtset")) == 0)   settings.sat.iPreSatMaxTSet = constrain(atoi(newValue), 0, 100);   // TASK-1541
   else if (strcasecmp_P(field, PSTR("SATpresatdhwset")) == 0)    settings.sat.iPreSatDhwSet = constrain(atoi(newValue), 0, 100);
-  else if (strcasecmp_P(field, PSTR("SATovershootmargin")) == 0) settings.sat.fOvershootMargin = clampSettingFloat(newValue, settings.sat.fOvershootMargin, 0.5f, 5.0f);
   else if (strcasecmp_P(field, PSTR("SATpwmswitchmargin")) == 0) settings.sat.fPwmSwitchMargin = clampSettingFloat(newValue, settings.sat.fPwmSwitchMargin, 0.5f, 5.0f);   // TASK-1888
-  else if (strcasecmp_P(field, PSTR("SATpwmmargin2")) == 0)      g_sawSatPwmMarginMarkerKey = true;   // TASK-2005: key presence = migration done
+  else if (strcasecmp_P(field, PSTR("SATpwmmargin3")) == 0)      g_sawSatPwmMarginMarkerKey = true;   // TASK-3151.3: key presence = migration done; a stale SATpwmmargin2 line matches nothing and is ignored
   else if (strcasecmp_P(field, PSTR("SATmodsupdelay")) == 0)    settings.sat.fModSupDelay = clampSettingFloat(newValue, settings.sat.fModSupDelay, 0.0f, 120.0f);
   else if (strcasecmp_P(field, PSTR("SATmodsupoffset")) == 0)   settings.sat.fModSupOffset = clampSettingFloat(newValue, settings.sat.fModSupOffset, 0.0f, 5.0f);
   else if (strcasecmp_P(field, PSTR("SATdhwsetpoint")) == 0)    settings.sat.fDhwSetpoint = clampSettingFloat(newValue, settings.sat.fDhwSetpoint, 0.0f, (float)SAT_DHW_SETPOINT_MAX);
@@ -1299,9 +1338,11 @@ void updateSetting(const char *field, const char *newValue)
   else if (strcasecmp_P(field, PSTR("SATsolarfreezeint")) == 0) settings.sat.bSolarFreezeIntegral = EVALBOOLEAN(newValue);
   else if (strcasecmp_P(field, PSTR("SATflushtreshold")) == 0)  settings.sat.iSatFlushThresholdH = (uint16_t)constrain(atoi(newValue), 1, 720);
   // Multi-zone PID (Task #233)
-  else if (strcasecmp_P(field, PSTR("SATzonecount")) == 0)    settings.sat.iZoneCount = (uint8_t)constrain(atoi(newValue), 1, 4);
+  else if (strcasecmp_P(field, PSTR("SATzonecount")) == 0) {   // TASK-3102: 0 = no extra rooms (entry 459); key presence = the migration above is done
+    g_sawSatZoneCountKey = true;
+    settings.sat.iZoneCount = (uint8_t)constrain(atoi(newValue), 0, 4);
+  }
   else if (strcasecmp_P(field, PSTR("SATzonetimeout")) == 0)  settings.sat.iZoneTimeoutS = (uint16_t)constrain(atoi(newValue), 30, 3600);
-  else if (strcasecmp_P(field, PSTR("SATzoneheadroom")) == 0) settings.sat.fZoneAggregationHeadroom = clampSettingFloat(newValue, settings.sat.fZoneAggregationHeadroom, 0.0f, 15.0f);
   // TASK-587: DS18B20 sensor-to-SAT-area mapping
   else if (strcasecmp_P(field, PSTR("SATsensorarea0")) == 0) strlcpy(settings.sat.sSensorArea[0], newValue, sizeof(settings.sat.sSensorArea[0]));
   else if (strcasecmp_P(field, PSTR("SATsensorarea1")) == 0) strlcpy(settings.sat.sSensorArea[1], newValue, sizeof(settings.sat.sSensorArea[1]));
@@ -1327,7 +1368,12 @@ void updateSetting(const char *field, const char *newValue)
   else if (strcasecmp_P(field, PSTR("SATbleenable")) == 0)  { g_sawBleEnableKey = true; const bool want = EVALBOOLEAN(newValue); settings.sat.bBleEnable = bleEnableAllowed(psramFound(), want); if (want && !settings.sat.bBleEnable) g_bleRefusedNoPsram = true; }  // TASK-1693 sentinel, TASK-2025 refusal
   else if (strcasecmp_P(field, PSTR("SATbleriskack")) == 0) settings.sat.bBleRiskAck = EVALBOOLEAN(newValue);
   else if (strcasecmp_P(field, PSTR("SATblefailover")) == 0) settings.sat.bBleFailover = EVALBOOLEAN(newValue);
-  else if (strcasecmp_P(field, PSTR("SATblemac")) == 0)      strlcpy(settings.sat.sBleMAC, newValue, sizeof(settings.sat.sBleMAC));
+  else if (strcasecmp_P(field, PSTR("SATblepinonly")) == 0)  g_sawSatBlePinOnlyMarkerKey = true;   // TASK-3011: key presence = migration done
+  else if (strcasecmp_P(field, PSTR("SATblepinnotice")) == 0) settings.sat.bBlePinNotice = EVALBOOLEAN(newValue);   // TASK-3011: internal
+  else if (strcasecmp_P(field, PSTR("SATroomsource")) == 0)  settings.sat.iRoomSource = satRoomSourceParse(newValue, settings.sat.iRoomSource);   // TASK-3011
+  else if (strcasecmp_P(field, PSTR("SATblemac")) == 0) {    strlcpy(settings.sat.sBleMAC, newValue, sizeof(settings.sat.sBleMAC));
+    if (!g_loadingSettingsFile) settings.sat.bBlePinNotice = false;   // TASK-3011: a user write (same or other MAC, or clear) confirms the pin
+  }
   else if (strcasecmp_P(field, PSTR("SATbleinterval")) == 0) settings.sat.iBleInterval = constrain(atoi(newValue), 10, 300);
   // TASK-895: name-prefix filter + ingestion toggle. Exact-match keys placed
   // before the SATblemacN/SATblelabelN prefix branches below; "SATblename..."

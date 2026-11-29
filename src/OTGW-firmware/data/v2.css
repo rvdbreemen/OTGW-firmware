@@ -13,7 +13,10 @@
   --text:var(--fg-2);
   --muted:var(--fg-4);
   --border:var(--border-1);
-  --accent:var(--accent-primary);
+  --accent:#016f83;          /* TASK-2956: darker than --accent-primary #0288a0 so accent text and white on accent pass 4.5:1 */
+  --nav-accent:var(--brand-cyan);   /* TASK-2956: active main-nav item on the #383838 header, both themes */
+  --on-accent:#ffffff;       /* TASK-2956: text on an accent fill */
+  --pill-off:var(--fg-3);    /* TASK-2956: SAT pill idle/off fill behind white text */
   --needle:var(--fg-1);
   --shadow:var(--shadow-panel);
 }
@@ -22,7 +25,7 @@
    to #383838 (mockup dark header — header/seg text is already #e8e8ea, readable on
    grey) and the "off"-state LED dims to #54565a (mockup off-grey) instead of the
    bright --status-neutral. Light theme unchanged. */
-html[data-theme="dark"]{--accent:var(--brand-cyan);--nav:#383838;--tile-off:#54565a}
+html[data-theme="dark"]{--accent:var(--brand-cyan);--nav:#383838;--tile-off:#54565a;--on-accent:#0d2026;--pill-off:#54565a}
 
 *{box-sizing:border-box}
   html,body{font-feature-settings:"tnum" 1;font-variant-numeric:tabular-nums}
@@ -33,14 +36,23 @@ html[data-theme="dark"]{--accent:var(--brand-cyan);--nav:#383838;--tile-off:#545
   .headerrow{display:flex;align-items:center;gap:10px;background:var(--nav);
     color:#fff;padding:10px 14px;font-weight:700;box-shadow:var(--shadow);flex-wrap:wrap}
   html[data-theme="dark"] .headerrow{color:#e8e8ea}
-  .headerrow .big{font-size:1.05rem}
+  .headerrow .big{font-size:1.05rem;margin:0;font-weight:inherit;line-height:inherit}   /* TASK-2958: now an <h1>; keeps the former <span> look */
+  /* TASK-2958 (spec T3): one focus ring for every control, a skip link, visually hidden headings, one disabled look */
+  :focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
+  .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+  .skip-link{position:absolute;left:-9999px;top:0}
+  .skip-link:focus{position:fixed;left:8px;top:8px;z-index:1000;background:var(--panel);color:var(--text);border:1px solid var(--border);
+    border-radius:9px;padding:8px 14px;font-weight:700;text-decoration:none;box-shadow:var(--shadow)}
+  main.wrap:focus{outline:none}
+  .seg:focus-visible{outline-offset:-2px}   /* TASK-2982: .switcher scrolls (overflow-x:auto) and would clip an outside ring */
+  button:disabled{opacity:.5;cursor:not-allowed;box-shadow:none;transform:none}
   .headerrow .sub{font-weight:400;opacity:.9;font-size:.8rem}
   /* TASK-1830: Light/Dark segmented switch, as the OTGW site's .switch */
   .theme-switch{display:inline-flex;align-items:stretch;border:1px solid rgba(255,255,255,.4);border-radius:9px;padding:2px;gap:2px;flex-shrink:0}
   .theme-switch button{display:inline-flex;align-items:center;gap:6px;padding:5px 9px;border-radius:7px;border:0;background:transparent;
     color:inherit;opacity:.8;font-family:inherit;font-size:.85rem;line-height:1.2;cursor:pointer;user-select:none;min-height:34px}
   .theme-switch button:hover{opacity:1;background:rgba(255,255,255,.12)}
-  .theme-switch button[aria-pressed="true"],.theme-switch button[aria-pressed="true"]:hover{background:var(--accent);color:#fff;opacity:1}
+  .theme-switch button[aria-pressed="true"],.theme-switch button[aria-pressed="true"]:hover{background:var(--accent);color:var(--on-accent);opacity:1}
   .theme-switch .lbl{white-space:nowrap}
   @media (max-width:1100px){.theme-switch .lbl{display:none}}
   /* TASK-1764: language dropdown in the header (same shape as the OTGW site's .lang-menu). The flags are
@@ -51,7 +63,6 @@ html[data-theme="dark"]{--accent:var(--brand-cyan);--nav:#383838;--tile-off:#545
     color:inherit;font-weight:700;line-height:1.2;-webkit-tap-highlight-color:transparent}
   .lang-menu summary::-webkit-details-marker{display:none}
   .lang-menu summary:hover,.lang-menu[open] summary{background:rgba(255,255,255,.14)}
-  .lang-menu summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
   .lang-menu .caret{font-size:.75rem;opacity:.8;transition:transform .15s}
   .lang-menu[open] .caret{transform:rotate(180deg)}
   .lang-menu .flag{display:inline-block;width:21px;height:14px;border-radius:2px;flex-shrink:0;
@@ -63,9 +74,8 @@ html[data-theme="dark"]{--accent:var(--brand-cyan);--nav:#383838;--tile-off:#545
   .lang-menu li a{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;min-height:40px;
     color:var(--text);text-decoration:none;font-weight:600;font-size:.95rem}
   .lang-menu li a:hover{background:var(--panel-2)}
-  .lang-menu li a:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
-  .lang-menu li a.active{background:var(--accent);color:#fff}
-  html[data-theme="dark"] .lang-menu li a.active{color:#0d2026}   /* white on the dark-theme cyan is below 4.5:1 */
+  .lang-menu li a:focus-visible{outline-offset:-2px}   /* TASK-2958: colour from the one :focus-visible rule */
+  .lang-menu li a.active{background:var(--accent);color:var(--on-accent)}
   .lang-menu li .code{margin-left:auto;font-size:.78rem;opacity:.7;font-weight:700}
   @media(max-width:420px){.lang-menu summary .code{display:none}}
   /* on a phone the summary sits mid-row: anchor the list to the header row so it stays on screen */
@@ -92,7 +102,7 @@ html[data-theme="dark"]{--accent:var(--brand-cyan);--nav:#383838;--tile-off:#545
   html[data-theme="dark"] .headerrow .hdr-id{background:rgba(255,255,255,.09)}
   .hdr-sim{font-size:.66rem;font-weight:700;border-radius:20px;padding:4px 10px;white-space:nowrap;
     line-height:1;display:inline-flex;align-items:center;letter-spacing:.03em;
-    background:color-mix(in srgb,var(--zone-warn) 82%,#000);color:#fff}
+    background:color-mix(in srgb,var(--zone-warn) 60%,#000);color:#fff}   /* TASK-2997: white on it >= 4.5:1 */
   .hdr-sim.hidden{display:none}
   .fs-banner{margin:6px 12px;padding:8px 12px;border-radius:10px;font-size:.8rem;border:1px solid var(--zone-warn);
     background:color-mix(in srgb,var(--zone-warn) 16%,var(--panel));color:var(--text)}
@@ -112,7 +122,7 @@ html[data-theme="dark"]{--accent:var(--brand-cyan);--nav:#383838;--tile-off:#545
   .seg b{font-size:.9rem;font-weight:600}
   .seg small{display:none}   /* 1a: no subtitle — sub-views are the .subtabs row */
   .seg:hover{color:#fff}
-  .seg.active{border-bottom-color:var(--accent);color:var(--accent)}
+  .seg.active{border-bottom-color:var(--nav-accent);color:var(--nav-accent)}
   .seg.active b{font-weight:700}
   .seg.hidden{display:none}  /* TASK-1128: Diagnose appears only on a diagnose PIC */
 
@@ -174,7 +184,7 @@ html[data-theme="dark"]{--accent:var(--brand-cyan);--nav:#383838;--tile-off:#545
   .mod-tag{fill:var(--muted);font-size:9px;letter-spacing:.14em;text-anchor:middle;font-weight:700}
   /* TASK-1837: appliance type as a label (not a switch) */
   .appl-tags{display:inline-flex;gap:4px;margin-left:auto}
-  .appl-tag{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--accent);background:var(--accent);color:#fff;
+  .appl-tag{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--accent);background:var(--accent);color:var(--on-accent);
     border-radius:8px;padding:6px 10px;font-size:.74rem;font-weight:700;font-family:var(--font-sans)}
   .appl-tag[hidden]{display:none}
   @keyframes flick{
@@ -203,6 +213,8 @@ html[data-theme="dark"]{--accent:var(--brand-cyan);--nav:#383838;--tile-off:#545
   .soft-txt{fill:var(--muted);font-size:14px;text-anchor:middle;font-weight:700}
   .label-big{fill:var(--gauge-text);font-size:20px;font-weight:700}
   .label-sub{fill:var(--muted);font-size:11px}
+  .g-sat-note{font-size:12px;color:var(--muted);margin:0 0 6px}
+  .g-sat-note[hidden]{display:none}
   .label-tag{fill:var(--muted);font-size:9.5px;letter-spacing:.12em;font-weight:700}
   .rad-bar{stroke:var(--border);stroke-width:1.5;transition:fill .8s}
   .rad-mani{fill:var(--gauge-track);stroke:var(--border)}
@@ -220,6 +232,10 @@ html[data-theme="dark"]{--accent:var(--brand-cyan);--nav:#383838;--tile-off:#545
   .press-txt{fill:var(--gauge-text);font-size:12.5px;font-weight:700;text-anchor:middle}
   .cloud{fill:var(--gauge-track);stroke:var(--border)}
   .house{fill:var(--panel-2);stroke:var(--muted);stroke-width:2}
+  /* TASK-2960: edge fade on a strip that scrolls sideways; data-overflow is set by syncHScroll() in v2.js */
+  .hscroll[data-overflow="end"]{-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(to right,#000 calc(100% - 24px),transparent)}
+  .hscroll[data-overflow="start"]{-webkit-mask-image:linear-gradient(to left,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(to left,#000 calc(100% - 24px),transparent)}
+  .hscroll[data-overflow="both"]{-webkit-mask-image:linear-gradient(to right,transparent,#000 24px,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(to right,transparent,#000 24px,#000 calc(100% - 24px),transparent)}
   .mobile-strip{display:none;gap:8px;overflow-x:auto;padding:8px 6px 10px}
   .mobile-strip .mchip{flex:0 0 auto;background:var(--panel-2);border:1px solid var(--border);
     border-radius:10px;padding:6px 12px;font-size:.8rem;white-space:nowrap}
@@ -269,11 +285,12 @@ html[data-theme="dark"]{--accent:var(--brand-cyan);--nav:#383838;--tile-off:#545
   .mc{background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-2xl);padding:14px;color:var(--text)}
   .mc h2{font-family:var(--font-mono);font-size:.95rem;margin:2px 4px 12px;color:var(--muted);
     letter-spacing:.08em}
-  .mc h2 b{color:var(--zone-ok)}
+  .mc h2 b{color:var(--status-ok-text)}
   .stripcard{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius-2xl);padding:8px}
   .stripcard svg{width:100%;height:auto;display:block}
   .axis-txt{fill:var(--muted);font-size:10px;font-family:var(--font-mono)}
   .axis-txt.gtitle{fill:var(--text);font-weight:600}
+  .axis-txt.yl{text-anchor:end}
   .legend{display:flex;gap:14px;font-family:var(--font-mono);font-size:.7rem;color:var(--muted);
     padding:6px 6px 2px;flex-wrap:wrap}
   .legend i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}
@@ -282,7 +299,7 @@ html[data-theme="dark"]{--accent:var(--brand-cyan);--nav:#383838;--tile-off:#545
   .mc-cell .lbl{font-family:var(--font-mono);font-size:.64rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
   .mc-cell .val{font-family:var(--font-mono);font-size:1.3rem;font-weight:700;margin-top:2px}
   .mc-cell .val.hot{color:var(--hot)} .mc-cell .val.cold{color:var(--cold)}
-  .mc-cell .val.ok{color:var(--zone-ok)} .mc-cell .val.warn{color:var(--zone-warn)} .mc-cell .val.alert{color:var(--zone-alert)}
+  .mc-cell .val.ok{color:var(--zone-ok)} .mc-cell .val.warn{color:var(--status-warn-text)} .mc-cell .val.alert{color:var(--zone-alert)}
   .ticker{background:var(--panel);border:1px solid var(--border);border-radius:10px;margin-top:12px;
     height:138px;overflow-y:auto;padding:8px 10px;font-family:var(--font-mono);font-size:.72rem;line-height:1.5}
   .ticker .t{color:var(--accent)} .ticker .b{color:var(--zone-ok)} .ticker .ts{color:var(--muted)}
@@ -347,8 +364,8 @@ html[data-theme="dark"]{--accent:var(--brand-cyan);--nav:#383838;--tile-off:#545
   .cmdbar{display:flex;align-items:center;gap:8px;margin-bottom:8px;background:#0a0e14;border:1px solid var(--border);border-radius:10px;padding:6px 8px 6px 12px}
   .cmdbar-prompt{font-family:var(--font-mono);font-size:.8rem;color:#79f2c0;font-weight:700;flex:0 0 auto}
   .cmdbar-in{flex:1;min-width:0;background:none;border:0;outline:none;color:#e8e8ea;font-family:var(--font-mono);font-size:.8rem;padding:6px 2px}
-  .cmdbar-in::placeholder{color:#566069}
-  .cmdbar-send{flex:0 0 auto;border:0;background:var(--accent);color:#fff;border-radius:8px;padding:8px 16px;font-size:.8rem;font-weight:700;cursor:pointer;font-family:var(--font-sans);min-height:36px}
+  .cmdbar-in::placeholder{color:#8b98a5}   /* TASK-2997: on #0a0e14 >= 4.5:1 */
+  .cmdbar-send{flex:0 0 auto;border:0;background:var(--accent);color:var(--on-accent);border-radius:8px;padding:8px 16px;font-size:.8rem;font-weight:700;cursor:pointer;font-family:var(--font-sans);min-height:36px}
   .cmdbar-send:hover{filter:brightness(1.08)}
   .statfoot{display:flex;gap:16px;font-size:.76rem;color:var(--muted);padding:8px 4px 0;flex-wrap:wrap}
   table.stats{width:100%;border-collapse:collapse;background:var(--panel);border-radius:12px;
@@ -366,7 +383,7 @@ html[data-theme="dark"]{--accent:var(--brand-cyan);--nav:#383838;--tile-off:#545
   .dirbadge{font-size:.7rem;font-weight:700;border-radius:6px;padding:3px 8px;white-space:nowrap}
   .dir-t{background:color-mix(in srgb,var(--accent) 18%,transparent);color:var(--accent)}
   .dir-b{background:color-mix(in srgb,var(--zone-ok) 18%,transparent);color:var(--zone-ok)}
-  .dir-tb{background:color-mix(in srgb,var(--zone-warn) 20%,transparent);color:var(--zone-warn)}
+  .dir-tb{background:color-mix(in srgb,var(--zone-warn) 20%,transparent);color:var(--status-warn-text)}
   .statval{font-family:var(--font-mono);font-weight:700}
   .matrix{display:grid;grid-template-columns:repeat(16,1fr);gap:5px;background:var(--panel);
     border:1px solid var(--border);border-radius:12px;padding:14px;box-shadow:var(--shadow)}
@@ -427,10 +444,15 @@ html[data-theme="dark"]{--accent:var(--brand-cyan);--nav:#383838;--tile-off:#545
   .set-rail{position:sticky;top:12px;background:var(--panel);border:1px solid var(--border);
     border-radius:14px;box-shadow:var(--shadow);padding:8px;display:flex;flex-direction:column;gap:2px}
   .rail-item{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:9px;
-    cursor:pointer;font-size:.86rem;color:var(--text)}
+    cursor:pointer;font-size:.86rem;color:var(--text);
+    width:100%;background:none;border:0;margin:0;font-family:inherit;line-height:inherit;text-align:left}   /* TASK-2958: <button> since T5 2.1 */
   .rail-item:hover{background:var(--panel-2)}
+  .rail-item:focus-visible{outline-offset:-2px}   /* TASK-2997: inside the item, so the ring never overlaps a neighbour's active tint (as .seg) */
   .rail-item.active{background:color-mix(in srgb,var(--accent) 14%,transparent);
     color:var(--accent);font-weight:700}
+  .rail-item .ri-ic{flex:0 0 auto}
+  .rail-item .ri-lbl{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .rail-item .ri-reboot{flex:0 0 auto;width:8px;height:8px;border-radius:50%;background:var(--status-warn-text)}
   .rail-item .cnt{margin-left:auto;font-size:.68rem;color:var(--muted);background:var(--panel-2);
     border-radius:9px;padding:2px 7px}
   .set-cat-title{font-size:1.08rem;font-weight:700;display:flex;align-items:center;gap:8px;margin:2px 2px 4px}
@@ -446,7 +468,7 @@ html[data-theme="dark"]{--accent:var(--brand-cyan);--nav:#383838;--tile-off:#545
     transform:rotate(-45deg);transition:transform .15s}
   .grp[open]>summary::after{transform:rotate(45deg)}
   .grp>summary:hover{background:var(--panel-2)}
-  .grp>summary:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+  .grp>summary:focus-visible{outline-offset:-2px}
   .grp .cnt{font-size:.68rem;font-weight:400;color:var(--muted);background:var(--panel-2);
     border-radius:9px;padding:2px 7px}
   .grp-body{padding:4px 16px 4px}
@@ -455,6 +477,7 @@ html[data-theme="dark"]{--accent:var(--brand-cyan);--nav:#383838;--tile-off:#545
   .cat-desc{font-size:.8rem;color:var(--muted);margin:0 2px 14px;max-width:70ch}
   /* masonry flow: cards pack tightly per column (no grid row-alignment whitespace) */
   .set-cards{columns:300px;column-gap:16px}
+  .set-cards--few{columns:auto;max-width:760px}   /* TASK-2960: one or two cards fill a column, not 300 px of 1000 */
   .sfield{display:inline-flex;align-items:center;gap:6px}
   .sunit{font-size:.74rem;color:var(--muted);min-width:1.5em}
   .set-group{break-inside:avoid;background:var(--panel);border:1px solid var(--border);
@@ -473,9 +496,10 @@ html[data-theme="dark"]{--accent:var(--brand-cyan);--nav:#383838;--tile-off:#545
   .ble-ctrls select{border:1px solid var(--border);background:var(--panel-2);color:var(--text);
     border-radius:7px;padding:5px 7px;font-size:.78rem;font-family:var(--font-sans)}
   .ble-val{font-family:var(--font-mono);font-size:.8rem;color:var(--muted);margin-left:auto}
+  .set-group-desc{margin:0 0 8px;font-size:.78rem;color:var(--muted)}
   .set-group h3{margin:0 0 4px;font-size:.95rem;display:flex;align-items:center;gap:8px}
   .set-group .gdesc{font-size:.76rem;color:var(--muted);margin:0 0 10px}
-  .badge-reboot{font-size:.62rem;font-weight:700;color:var(--zone-warn);
+  .badge-reboot{font-size:.62rem;font-weight:700;color:var(--status-warn-text);
     border:1px solid var(--zone-warn);border-radius:8px;padding:2px 7px;letter-spacing:.04em;
     cursor:default;user-select:none}
   .srow{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--border)}
@@ -488,12 +512,12 @@ html[data-theme="dark"]{--accent:var(--brand-cyan);--nav:#383838;--tile-off:#545
   /* A select grows to its longest option: translated options (nl/de/el) are longer than English (TASK-1768).
      The label keeps at least 38% of the row; the phone layout below gives every field the full width. */
   .srow select{width:auto;min-width:46%;max-width:62%}
-  .srow.dirty .slbl::before{content:'●';color:var(--zone-warn);margin-right:6px;font-size:.7rem}
+  .srow.dirty .slbl::before{content:'●';color:var(--status-warn-text);margin-right:6px;font-size:.7rem}
   /* TASK-1281: info icon after a setting label + the shared help popover (#shelp, built by v2.js) */
   .sinfo{display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;margin:0 0 0 2px;padding:0;border:0;border-radius:50%;background:transparent;color:var(--muted);cursor:pointer;vertical-align:middle}
   .sinfo::before{content:'i';display:flex;align-items:center;justify-content:center;width:15px;height:15px;border:1.5px solid currentColor;border-radius:50%;font:700 .62rem/1 var(--font-sans)}
   .sinfo:hover,.sinfo[aria-expanded=true]{color:var(--accent)}
-  .sinfo:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+  .sinfo:focus-visible{outline-offset:1px}
   @media (pointer:coarse){.sinfo{width:32px;height:32px}}
   #shelp{display:none;position:fixed;z-index:80;box-sizing:border-box;max-width:min(320px,calc(100vw - 16px));padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--panel);color:var(--text);box-shadow:0 4px 16px rgba(0,0,0,.25);font-size:.78rem;line-height:1.4;overflow-wrap:anywhere}
   #shelp.show{display:block}
@@ -516,11 +540,11 @@ html[data-theme="dark"]{--accent:var(--brand-cyan);--nav:#383838;--tile-off:#545
     box-shadow:0 4px 18px rgba(0,0,0,.18);padding:10px 16px;margin-top:8px}
   .savebar.show{display:flex}
   .savebar .msg{font-size:.86rem;flex:1}
-  .savebar .save{background:var(--accent);color:#fff;border:0;border-radius:10px;
+  .savebar .save{background:var(--accent);color:var(--on-accent);border:0;border-radius:10px;
     padding:10px 22px;font-weight:700;cursor:pointer;min-height:44px}
   .savebar .discard{background:none;border:1px solid var(--border);color:var(--muted);
     border-radius:10px;padding:10px 16px;cursor:pointer;min-height:44px}
-  .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--zone-ok);
+  .toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:var(--status-ok-dark);
     color:#fff;font-weight:700;border-radius:12px;padding:11px 22px;opacity:0;transition:opacity .3s;
     pointer-events:none;z-index:9}
   .toast.show{opacity:1}
@@ -580,14 +604,14 @@ html[data-theme="dark"]{--accent:var(--brand-cyan);--nav:#383838;--tile-off:#545
   /* TASK-984: override-injection visibility — Home A badge + on-bus map badge + floating panel.
      Panel is read-only: the ADR-118 store carries {id,kind,value,age} only (no orig value / Clear). */
   .ovr-badge{border:1.5px solid var(--zone-warn);background:color-mix(in srgb,var(--zone-warn) 16%,var(--panel));
-    color:var(--zone-warn);border-radius:20px;padding:5px 12px;font-size:.76rem;font-weight:700;cursor:pointer;
+    color:var(--status-warn-text);border-radius:20px;padding:5px 12px;font-size:.76rem;font-weight:700;cursor:pointer;
     font-family:var(--font-sans);min-height:32px;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
   .ovr-badge.hidden{display:none}
   .ovr-panel{position:fixed;top:128px;right:14px;width:300px;background:var(--panel);
     border:1px solid var(--zone-warn);border-radius:12px;box-shadow:0 10px 28px rgba(0,0,0,.22);
     padding:13px 15px;z-index:40;display:none}
   .ovr-panel.show{display:block}
-  .ovr-panel h4{margin:0 0 4px;font-size:.86rem;display:flex;align-items:center;gap:7px}
+  .ovr-panel h3{margin:0 0 4px;font-size:.86rem;display:flex;align-items:center;gap:7px}
   .ovr-panel .sub{font-size:.72rem;color:var(--muted);margin:0 0 8px}
   .ovr-item{font-size:.82rem;padding:8px 0;border-top:1px solid var(--border)}
   .ovr-item:first-of-type{border-top:0}
@@ -622,7 +646,7 @@ html[data-theme="dark"]{--accent:var(--brand-cyan);--nav:#383838;--tile-off:#545
   .cn-modechip{font-size:11px;font-weight:700;font-family:var(--font-sans);text-anchor:middle}
 
   .conngroup{margin-bottom:16px}
-  .conngroup h4{margin:0 0 8px 2px;font-size:.78rem;color:var(--muted);text-transform:uppercase;
+  .conngroup h3{margin:0 0 8px 2px;font-size:.78rem;color:var(--muted);text-transform:uppercase;
     letter-spacing:.05em;font-weight:700}
   .connrow{display:flex;align-items:flex-start;gap:12px;background:var(--panel);border:1px solid var(--border);
     border-left:4px solid var(--s);border-radius:12px;box-shadow:var(--shadow);padding:11px 14px;margin-bottom:8px}
@@ -632,6 +656,7 @@ html[data-theme="dark"]{--accent:var(--brand-cyan);--nav:#383838;--tile-off:#545
   .connrow .nm{font-weight:700;font-size:.9rem;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
   .connrow .det{font-size:.8rem;color:var(--text);font-family:var(--font-mono);margin-top:2px}
   .connrow .exp{font-size:.78rem;color:var(--muted);margin-top:4px}
+  .connrow .fs-btn{min-height:44px;margin-top:8px;padding:8px 18px;font-weight:700;cursor:pointer}
   .connrow .fix{font-size:.78rem;color:var(--zone-alert);margin-top:4px;font-weight:600}
   .connrow .seen{font-size:.7rem;color:var(--muted);white-space:nowrap}
 
@@ -650,16 +675,17 @@ html[data-theme="dark"]{--accent:var(--brand-cyan);--nav:#383838;--tile-off:#545
   /* Device-status badges (System tab) — firmware-authentic pills synced from the CONN model. */
   .fw-badge{font-size:.66rem;font-weight:700;letter-spacing:.02em;border-radius:20px;
     padding:4px 10px;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;line-height:1}
-  .fw-conn{background:color-mix(in srgb,var(--zone-ok) 34%,transparent);color:#fff}
-  .fw-conn.down{background:color-mix(in srgb,var(--zone-alert) 42%,transparent)}
+  .fw-conn{background:color-mix(in srgb,var(--zone-ok) 24%,var(--panel));color:var(--status-ok-text)}   /* TASK-2997: the badge sits on a light card, white on a tint read 1.8:1 */
+  .fw-conn.down{background:color-mix(in srgb,var(--zone-alert) 20%,var(--panel));color:var(--status-error-text)}
   /* Deviation from mockup: mockup fw-mode is white-on-rgba-white (built for the dark
      header). In v2 these badges sit on a light --panel card, so use a neutral, theme
      readable chip instead of the near-invisible translucent-white original. */
   .fw-mode{background:var(--panel-2);color:var(--text);border:1px solid var(--border)}
-  .fw-sim{background:color-mix(in srgb,var(--zone-warn) 82%,#000);color:#fff}
+  .fw-sim{background:color-mix(in srgb,var(--zone-warn) 60%,#000);color:#fff}
   .fw-badge.hidden{display:none}
   .adv-card{background:var(--panel);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow);padding:16px 18px;margin:0 0 14px}
-  .adv-card h4{margin:0 0 12px;font-size:.95rem}
+  .adv-card h3{margin:0 0 12px;font-size:.95rem}
+  #page-settings .adv-card a{color:var(--accent)}   /* TASK-2948: About/Credits links in the accent, not the browser default */
   .pic-head{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;
     background:var(--panel);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow);padding:14px 16px;margin-bottom:12px}
   .pic-head>div{display:flex;flex-direction:column;gap:3px}
@@ -667,7 +693,7 @@ html[data-theme="dark"]{--accent:var(--brand-cyan);--nav:#383838;--tile-off:#545
   .pic-head b{font-family:var(--font-mono);font-size:1.05rem}
   .pic-banner{border-radius:10px;padding:10px 14px;font-size:.84rem;font-weight:700;margin-bottom:12px}
   .pic-banner.warn{background:color-mix(in srgb,var(--zone-warn) 16%,transparent);
-    border:1px solid color-mix(in srgb,var(--zone-warn) 50%,transparent);color:var(--zone-warn)}
+    border:1px solid color-mix(in srgb,var(--zone-warn) 50%,transparent);color:var(--status-warn-text)}
   .pic-banner.ok{background:color-mix(in srgb,var(--zone-ok) 14%,transparent);
     border:1px solid color-mix(in srgb,var(--zone-ok) 45%,transparent);color:var(--zone-ok)}
   .pictable{background:var(--panel);border:1px solid var(--border);border-radius:12px;overflow:hidden;box-shadow:var(--shadow)}
@@ -677,6 +703,13 @@ html[data-theme="dark"]{--accent:var(--brand-cyan);--nav:#383838;--tile-off:#545
   .picrow.head{background:var(--panel-2);font-size:.68rem;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:700}
   .picrow .fname{font-family:var(--font-mono);font-weight:700;overflow:hidden;text-overflow:ellipsis}
   .picrow .fver,.picrow .fsize{font-family:var(--font-mono);color:var(--muted)}
+  /* TASK-3051: narrow screens stack the row: the name takes its own line (wrapping, never cut), version and size sit
+     under it and the three buttons stay in the same row; the column heading row would no longer line up, so it goes */
+  @media(max-width:719px){
+    .picrow{grid-template-columns:1fr 1fr 40px 40px 40px;row-gap:6px}
+    .picrow.head{display:none}
+    .picrow .fname{grid-column:1/-1;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+  }
   .picrow.newer .fver{color:var(--zone-ok)}
   .picempty{padding:14px;color:var(--muted);font-size:.83rem}
   .picbtn{width:34px;height:34px;border:1px solid var(--border);background:var(--panel-2);border-radius:8px;
@@ -712,7 +745,7 @@ html[data-theme="dark"]{--accent:var(--brand-cyan);--nav:#383838;--tile-off:#545
   .vlbl-edit:hover{color:var(--accent)}
   .vlbl-input{font:inherit;width:12em;max-width:100%;border:1px solid var(--accent);border-radius:6px;background:var(--panel);color:var(--text);padding:2px 6px}
   .devinfo-group{margin:0 0 14px}
-  .devinfo-group h4{margin:0 0 8px 2px;font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;color:var(--accent)}
+  .devinfo-group h3{margin:0 0 8px 2px;font-size:.7rem;text-transform:uppercase;letter-spacing:.08em;color:var(--accent)}
   .devinfo-rows{background:var(--panel);border:1px solid var(--border);border-radius:12px;overflow:hidden;box-shadow:var(--shadow)}
   .devinforow{display:grid;grid-template-columns:1fr auto;gap:12px;padding:9px 14px;border-bottom:1px solid var(--border);font-size:.83rem}
   .devinforow:last-child{border-bottom:0}
@@ -720,7 +753,7 @@ html[data-theme="dark"]{--accent:var(--brand-cyan);--nav:#383838;--tile-off:#545
   .devinfocolumn1{color:var(--muted)}
   .devinfocolumn2{font-family:var(--font-mono);font-weight:700;text-align:right;color:var(--text)}
   .crashlog-ok{display:flex;align-items:center;gap:8px;background:color-mix(in srgb,var(--zone-ok) 12%,transparent);
-    border:1px solid color-mix(in srgb,var(--zone-ok) 40%,transparent);color:var(--zone-ok);
+    border:1px solid color-mix(in srgb,var(--zone-ok) 40%,transparent);color:var(--status-ok-text);
     border-radius:10px;padding:10px 14px;font-size:.84rem;font-weight:700;margin-bottom:14px}
   .fs-title{margin:0 0 10px;font-size:1.05rem}
   .fs-crumb{font-family:var(--font-mono);font-size:.82rem;font-weight:700;margin:0 0 8px;color:var(--text)}
@@ -728,8 +761,9 @@ html[data-theme="dark"]{--accent:var(--brand-cyan);--nav:#383838;--tile-off:#545
     border-radius:12px;overflow:hidden;box-shadow:var(--shadow);font-size:.83rem}
   .fstable td{padding:8px 12px;border-bottom:1px solid var(--border)}
   .fstable tr:last-child td{border-bottom:0}
+  @media (max-width:480px){.fstable td{padding:8px 6px}}
   .fstable tr:hover td{background:color-mix(in srgb,var(--accent) 6%,transparent)}
-  .fstable .fn{font-family:var(--font-mono);font-weight:700}
+  .fstable .fn{font-family:var(--font-mono);font-weight:700;overflow-wrap:anywhere}
   .fstable .fn.dir{color:var(--accent);cursor:pointer}
   .fstable .fsz{font-family:var(--font-mono);color:var(--muted);white-space:nowrap}
   .fstable a.fsact{color:var(--accent);text-decoration:none;font-weight:600;font-size:.78rem;cursor:pointer}
@@ -742,15 +776,15 @@ html[data-theme="dark"]{--accent:var(--brand-cyan);--nav:#383838;--tile-off:#545
   .fs-upload legend{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
   .fs-upload .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
   .fs-actions{border-top:2px solid var(--border);padding-top:14px}
-  .fs-actions h4{margin:0 0 10px;font-size:.95rem}
+  .fs-actions h3{margin:0 0 10px;font-size:.95rem}
   .fs-btnrow{display:flex;gap:10px;flex-wrap:wrap}
   .fs-btn{border:1px solid var(--border);background:var(--panel);color:var(--text);border-radius:8px;
     padding:11px 16px;font-size:.85rem;font-weight:700;cursor:pointer;min-height:44px;
     font-family:var(--font-sans);transition:transform .15s,box-shadow .15s}
   .fs-btn:hover{transform:translateY(-2px);box-shadow:0 4px 10px rgba(0,0,0,.15)}
   .fs-btn:disabled{opacity:.5;cursor:not-allowed;transform:none;box-shadow:none}
-  .fs-btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
-  .fs-btn.danger{border-color:color-mix(in srgb,var(--zone-alert) 55%,var(--border));color:var(--zone-alert)}
+  .fs-btn.primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+  .fs-btn.danger{border-color:color-mix(in srgb,var(--zone-alert) 55%,var(--border));color:var(--status-error-text)}
   .fs-btn.danger:hover{background:color-mix(in srgb,var(--zone-alert) 12%,transparent)}
 
   /* ================= SAT page (TASK-986): thermostat · control · technical ================= */
@@ -760,8 +794,10 @@ html[data-theme="dark"]{--accent:var(--brand-cyan);--nav:#383838;--tile-off:#545
   .sat-switch{display:inline-flex;align-items:center;gap:9px;font-size:.85rem;font-weight:700;color:var(--text);cursor:pointer;user-select:none}
   .sat-head{display:flex;align-items:center;gap:12px;margin:2px 2px 12px;flex-wrap:wrap}
   .sat-title{font-size:1.05rem;font-weight:700;display:flex;align-items:center;gap:10px}
-  .sat-pill{font-size:.7rem;font-weight:700;color:#fff;background:var(--hot);border-radius:10px;padding:3px 10px}
-  .sat-pill.idle{background:var(--tile-off)} .sat-pill.off{background:var(--tile-off)}
+  .sat-pill{font-size:.7rem;font-weight:700;color:var(--on-hot);background:var(--hot-fill);border-radius:10px;padding:3px 10px}
+  .sat-pill.idle,.sat-pill.off{background:var(--pill-off);color:#fff}
+  /* TASK-2957: paused, stopped, takeover and waiting without a boiler link */
+  .sat-pill.warn{background:var(--status-warn-bg);color:var(--status-warn-text)}
   /* TASK-999: SAT depth-level nav (Thermostat/Control/Technical) as 1a underlined
      text tabs — the same second-tier pattern as .subtabs, keeping the small hint. */
   .sat-views{display:flex;gap:2px;margin-bottom:16px;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;
@@ -770,10 +806,10 @@ html[data-theme="dark"]{--accent:var(--brand-cyan);--nav:#383838;--tile-off:#545
     cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:1px;padding:9px 16px 8px;
     margin-bottom:-1px;white-space:nowrap;font-family:var(--font-sans);transition:color .15s,border-color .15s}
   .satview-btn b{font-size:.86rem;font-weight:600}
-  .satview-btn small{font-size:.62rem;color:inherit;opacity:.7;text-transform:uppercase;letter-spacing:.04em}
+  .satview-btn small{font-size:.62rem;color:inherit;text-transform:uppercase;letter-spacing:.04em}
   .satview-btn:hover{color:var(--text)}
   .satview-btn.active{border-bottom-color:var(--accent);color:var(--accent)}
-  .satview-btn.active small{color:var(--accent);opacity:.85}
+  .satview-btn.active small{color:var(--accent)}
   /* cumulative reveal: Thermostat shows L1 only; Control adds L2; Technical adds L3 */
   .sat-l1{display:block}
   .sat-l2,.sat-l3{display:none}
@@ -792,8 +828,23 @@ html[data-theme="dark"]{--accent:var(--brand-cyan);--nav:#383838;--tile-off:#545
   .sat-presets{display:flex;flex-wrap:wrap;gap:7px}
   .sat-preset{border:1px solid var(--border);background:var(--panel-2);color:var(--text);border-radius:20px;
     padding:8px 14px;font-size:.8rem;cursor:pointer;min-height:38px;font-family:var(--font-sans)}
-  .sat-preset.active{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+  .sat-preset.active{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:700}
   .sat-hint{font-size:.78rem;color:var(--muted);margin-top:12px}
+  /* TASK-2957 (spec T2 section 3): the state sub-line and the muted live cards */
+  .sat-state-sub{font-size:.85rem;font-weight:400;color:var(--muted);margin-top:6px}
+  .sat-state-sub[hidden]{display:none}
+  .sat-ble-pin{font-size:.85rem;margin-top:8px;padding:8px 10px;border-radius:10px;background:var(--status-warn-bg);color:var(--status-warn-text)}
+  .sat-ble-pin[hidden]{display:none}
+  .sat-ble-pin .sat-link{color:inherit;font-weight:700}
+  .card.is-stale .kv-v,.card.is-stale .sat-status-big{color:var(--muted)}
+  .sat-card-state{font-weight:400;color:var(--muted)}
+  /* TASK-2959 F13: empty and paused chart notes */
+  .sat-hist-wrap{position:relative}
+  .sat-chart-empty{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;
+    color:var(--muted);font-size:.9rem;padding:12px;pointer-events:none}
+  .sat-chart-empty.corner{inset:auto 0 auto auto;top:0;justify-content:flex-end;background:var(--panel);border-radius:8px;padding:4px 8px}
+  .sat-chart-empty[hidden],.sat-curve-empty[hidden]{display:none}
+  .sat-curve-empty{min-height:120px;display:flex;align-items:center;justify-content:center;text-align:center;color:var(--muted);font-size:.9rem;padding:12px}
   /* TASK-1884: why-line, messages button/panel, room trend arrow */
   .sat-status-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
   .sat-why{font-size:.85rem;color:var(--text);margin-top:6px}
@@ -801,7 +852,7 @@ html[data-theme="dark"]{--accent:var(--brand-cyan);--nav:#383838;--tile-off:#545
     padding:3px 10px;font-size:.78rem;cursor:pointer;min-height:28px;font-family:var(--font-sans);display:inline-flex;align-items:center;gap:4px}
   .sat-msg-btn[hidden]{display:none}
   .sat-msg-ico{display:inline-flex;width:16px;height:16px;border-radius:50%;align-items:center;justify-content:center;
-    font-size:.7rem;font-weight:700;color:#fff;background:var(--accent)}
+    font-size:.7rem;font-weight:700;color:var(--on-accent);background:var(--accent)}
   .sat-msg-btn.warn .sat-msg-ico{background:var(--zone-alert)}
   .sat-msgs{border-left:3px solid var(--border);padding-left:10px;margin-top:8px}
   .sat-msgs .sat-hint{margin-top:6px}
@@ -822,7 +873,7 @@ html[data-theme="dark"]{--accent:var(--brand-cyan);--nav:#383838;--tile-off:#545
   .sat-tile .v{font-size:1.7rem;font-weight:700;margin-top:4px}
   .sat-tile .v.hot{color:var(--hot)}
   .sat-tile .sub{font-size:.7rem;color:var(--muted);margin-top:2px}
-  .sat-tile .tag{font-size:.56rem;background:color-mix(in srgb,var(--hot) 16%,transparent);color:var(--hot);border-radius:6px;padding:1px 6px;letter-spacing:0}
+  .sat-tile .tag{font-size:.56rem;background:color-mix(in srgb,var(--hot) 16%,transparent);color:var(--hot-text);border-radius:6px;padding:1px 6px;letter-spacing:0}
   .sat-row2{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
   .sat-row2.sat-row-2up{grid-template-columns:1fr 1fr}
   .sat-row2.sat-row-1up{grid-template-columns:1fr}
@@ -830,7 +881,7 @@ html[data-theme="dark"]{--accent:var(--brand-cyan);--nav:#383838;--tile-off:#545
   @media(max-width:899px){.sat-row2{grid-template-columns:1fr 1fr}.sat-row2.sat-row-2up{grid-template-columns:1fr}}
   @media(max-width:520px){.sat-row2{grid-template-columns:1fr}}
   .page .card{background:var(--panel);border:1px solid var(--border);border-radius:14px;box-shadow:var(--shadow);padding:14px 16px;margin-bottom:14px}
-  .sat-mini h4,.card h4{margin:0 0 8px;font-size:.82rem;display:flex;align-items:center;gap:8px}
+  .sat-mini h3,.card h3{margin:0 0 8px;font-size:.82rem;display:flex;align-items:center;gap:8px}
   .sat-mini .sub,.card .sub{font-size:.7rem;color:var(--muted);font-weight:400}
   .kv{display:grid;grid-template-columns:1fr 1fr;gap:2px 18px}
   .kv-row{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--border);font-size:.82rem}
@@ -873,11 +924,14 @@ html[data-theme="dark"]{--accent:var(--brand-cyan);--nav:#383838;--tile-off:#545
   .discover-card.dallas .discover-ic{background:var(--hot);box-shadow:0 0 8px var(--hot)}
   .discover-bd{flex:1;min-width:0}
   .discover-bd .t{font-weight:700;font-size:13.5px;color:var(--fg-1)}
-  .discover-bd .s{font-size:11.5px;color:var(--muted);font-family:var(--font-mono);margin-top:2px;line-height:1.5;word-break:break-word}
+  /* TASK-2959 F15 (spec T4): the hint is in the UI font; only a real identifier (MAC, 1-Wire address) is mono */
+  .discover-bd .s{font-size:11.5px;color:var(--muted);margin-top:2px;line-height:1.5;word-break:break-word}
+  .discover-bd .s code{font-family:var(--font-mono);font-size:inherit}
+  @media(max-width:480px){.discover-stack{left:16px;right:16px;max-width:none}}
   .discover-act{margin-top:9px;display:flex;gap:8px;flex-wrap:wrap}
   .discover-act button{font-size:12.5px;border-radius:9px;padding:8px 13px;cursor:pointer;border:1px solid var(--border);
     background:var(--panel-2);color:var(--text);min-height:38px;font-family:inherit}
-  .discover-act .primary{background:var(--accent);color:#fff;border:0;font-weight:700}
+  .discover-act .primary{background:var(--accent);color:var(--on-accent);border:0;font-weight:700}
   .discover-x{cursor:pointer;color:var(--muted);font-size:18px;line-height:1;padding:0 2px;background:none;border:0}
 
   /* TASK-991: bench-mode -> simulation prompt. When the gateway sees no boiler or
@@ -888,5 +942,10 @@ html[data-theme="dark"]{--accent:var(--brand-cyan);--nav:#383838;--tile-off:#545
   .sim-modal h3{margin:0 0 8px;font-size:1.05rem;color:var(--fg-1);display:flex;align-items:center;gap:8px}
   .sim-modal p{margin:0 0 16px;font-size:.9rem;color:var(--muted);line-height:1.5}
   .sim-modal .acts{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+  .sim-modal .sim-err{color:var(--hot-text);margin-top:-6px}
+  .sim-modal .sim-err[hidden]{display:none}
+  .sim-modal .sim-err-link{color:var(--accent);white-space:nowrap}
+  .sim-modal .sim-err-link[hidden]{display:none}
+  .sim-modal button:disabled{opacity:.6;cursor:default}
   .sim-modal button{font-size:.88rem;border-radius:9px;padding:9px 15px;cursor:pointer;border:1px solid var(--border);background:var(--panel-2);color:var(--text);min-height:40px;font-family:inherit}
-  .sim-modal .primary{background:var(--accent);color:#fff;border:0;font-weight:700}
+  .sim-modal .primary{background:var(--accent);color:var(--on-accent);border:0;font-weight:700}

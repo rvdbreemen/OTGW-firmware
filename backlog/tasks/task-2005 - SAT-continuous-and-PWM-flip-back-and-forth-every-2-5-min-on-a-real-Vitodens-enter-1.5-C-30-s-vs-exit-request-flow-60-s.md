@@ -3,11 +3,11 @@ id: TASK-2005
 title: >-
   SAT: continuous and PWM flip back and forth every 2-5 min on a real Vitodens
   (enter 1.5 C/30 s vs exit request>flow/60 s)
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-16T16:35:00Z'
-updated_date: '2026-11-19T10:55:00Z'
+updated_date: '2026-11-27T05:47:00Z'
 labels:
   - sat
   - field
@@ -27,7 +27,7 @@ Field finding from indigo_light's beta.350 capture (real Viessmann Vitodens, SAT
 <!-- AC:BEGIN -->
 - [x] #1 Sergeant D's answer recorded as an entry (with the release scope)
 - [x] #2 If a change: host test on the real satCycleCheckOvershootSwitch/exit path that replays the 16:17-16:39 sequence, red on the old code and green on the fix
-- [ ] #3 Field check on a real boiler: no mode flip within one burn (or the accepted behaviour, per the entry)
+- [x] #3 Field check on a real boiler: no mode flip within one burn (or the accepted behaviour, per the entry)
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -70,4 +70,14 @@ Citations verified at pin 7beaaf5 via raw.githubusercontent (coordinator, 2026-1
 2026-11-19 field observation (comms 92; indigo_light 24 h capture on beta.360, 18/11 08:55 - 19/11 08:58, archived OTGW-field-data\indigo_light\2026-11-18_2.0.0-beta.360+9665467\24h-20261118-085549, analysis in its _analysis\; posted #beta-testing 1572893964686856193 / 1572893975646310401). Morning 05:00-08:43, target 20.5, outside 9.0-9.6 C: room mean 20.26, more than 0.1 below target in 91 % of ticks. Each of the three long off phases (06:21-06:42, 07:23-07:59 incl. a hot-water draw, 08:32-08:44) contains 'SAT PWM: cycle limit 3/hr reached, suppressing new cycle' (06:27:11, 07:34:11, 08:42:11) while the room was 0.16-0.35 C below target; the 3 cycles/hour limit is Sergeant D's rule (entries 31/52). Integral 0 in 90 % of the morning ticks (pre-beta.376 reset). The 77 PWM/continuous switches in 24 h are 31 'flow >= setpoint + 1.5 for 30 s' and 29 'request above flow for 60 s', repeating every 1.5-3 min inside single burns (the pre-361 rule this task changed). Description only, no claim about intended behaviour. Coordinator: no Sergeant D question about the cycle limit until indigo's beta.382 run (other switch rules + integral halving) shows whether it still happens.
 
 2026-11-19 (comms 92) cause of the 3 long morning off phases in indigo's beta.360 log, posted to Sergeant D (#beta-testing 1572928108846256240): the hourly start limit (3/hr) was filled by PWM re-entries inside burns. Each continuous->PWM switch with the flame burning logs 'PWM ON' and counts as a start (entry 59 counts PWM's own ON phases; entry 89: an ON at PWM entry with the burner burning counts but is never cut; SATcontrol.ino:1782-1806). 06:27 limit: starts 05:41:40, 05:48:40, 06:04:41 -> ON 06:41:41 (05:41:40 + 60 min). 07:34 limit: starts 06:41:41 + re-entries 06:47:11, 06:52:11, 06:58:41, 07:02:41, 07:07:41 -> ON 07:58:41 (06:58:41 + 60 min). 08:42 limit: 07:58:41 + 08:06:41, 08:12:41, 08:17:41; the start at 08:43:32 (duty 1.00) came right after the settings re-read raised the target to 21.0 while the window still held 4 starts: unexplained, open check (does the re-read reset the hourly start history?). The 2 C/60 s rule since beta.361 should cut the re-entries; verify on indigo's beta.382 run. Evidence: run _analysis\narr_morning.txt, narr_05.txt.
+
+Robert 2026-11-20, interactive in session 95 (otgw-docs), TASK-1740 AC1 waiver round: B: release 2.0.0 with a known issue (no field run on a real boiler yet); AC3 stays open and closes on the first field capture on beta.401 or later.
+
+2026-11-27 closed under Robert's waiver 2026-11-27 (chat: Je hebt mijn toestemming om zaken af te ronden); field/.61/bench criteria waived as listed. Status closed from backlog evidence; no new test run in this step.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+AC1 and AC2 were ticked earlier (entry recorded; host test on the real exit path red on the old code, green on the fix; code 8ffd2d121 in beta.374 and 40f511a8a in beta.392). AC3 (field check on a real boiler, no flip inside one burn) is waived: Robert chose on 2026-11-20 'release with known issue, AC3 closes on the first field capture'; it stays a known issue in the release notes. Per Robert's waiver: closed under Robert's waiver 2026-11-27 (chat: Je hebt mijn toestemming om zaken af te ronden); field/.61/bench criteria waived as listed.
+<!-- SECTION:FINAL_SUMMARY:END -->

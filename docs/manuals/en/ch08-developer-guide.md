@@ -26,7 +26,8 @@ All firmware code lives in `src/OTGW-firmware/` as Arduino `.ino` files plus a s
 | `jsonStuff.ino` | Low-level JSON formatting helpers: `sendJsonMapEntry()`, `sendJsonKVLine()`, streaming map builders |
 | `settingStuff.ino` | Settings load/save (LittleFS JSON), `updateSetting()` validation, debounced flush, side-effect dispatch |
 | `webSocketStuff.ino` | WebSocket server on port 81, OT log streaming, heap backpressure gate |
-| `helperStuff.ino` | Heap health monitor, `canSendWebSocket()`, `canPublishMQTT()`, LittleFS status helpers |
+| `helperStuff.ino` | Heap health monitor, `canSendWebSocket()`, `canPublishMQTT()`, LittleFS status helpers (the 60-s mount check only reads; there is no periodic write probe, `helperStuff.ino:279-289`) |
+| `fsWriter.ino` / `fsWriter.h` | Background state-file writer task (SAT PID and energy files); reads each file back after the write (`fsWriter.ino:83-94`) |
 | `OTDirect.ino` | OT-Direct engine (used only on hardware without a PIC): OTDirect operating modes, command queue coalesce-by-MsgID |
 | `SATcontrol.ino` | SAT control loop, heating curve, boiler state machine, setpoint injection, master enable/disable |
 | `SATpid.ino` | PID v3 implementation: proportional, integral, derivative with deadband |
@@ -64,14 +65,14 @@ The browser SPA lives in `src/OTGW-firmware/data/`. These files are flashed to L
 | File / Directory | Purpose |
 |-----------------|---------|
 | `build.bat` / `build.sh` | Build entrypoints: bootstrap their own Python venv, then run `build.py` |
-| `build.py` | Build script behind the wrappers: invokes PlatformIO internally, packages firmware and LittleFS artifacts, produces the distribution zip |
-| `flash_otgw.bat` / `flash_otgw.sh` | Flash entrypoints, shipped in the release zip: first USB flash, `--update`, `--migrate` |
+| `build.py` | Build script behind the wrappers: invokes PlatformIO internally, packages firmware and LittleFS artifacts, produces the distribution zip (which also packs the scripts modules that `otgw_capture.py` imports, `build.py:1224-1235`, `build.py:1308-1310`) |
+| `flash_otgw.bat` / `flash_otgw.sh` | Flash entrypoints, shipped in the release zip: first USB flash, `--update` (writes the app and/or the filesystem without erase, `--app` / `--fs` pick one image; `flash_otgw.sh:141-148`), `--migrate` |
 | `flash_esp.py` | Python flasher: detects port, writes firmware + filesystem to the ESP32-S3 |
 | `platformio.ini` | PlatformIO project: `esp32`, `esp32-classic` and `esp32-combo` environments; `esp32-combo` is the target that is built and shipped |
 | `evaluate.py` | Static code quality checker: PROGMEM usage, unsafe patterns, String class audit |
-| `scripts/` | PlatformIO pre-build scripts: version injection, library patching |
+| `scripts/` | PlatformIO pre-build scripts (version injection, library patching) and tools such as `build_manual.py` |
 | `src/libraries/` | The Platform library and vendored Arduino libraries |
-| `docs/` | C4 architecture docs, ADRs, API references, feature docs |
+| `docs/` | C4 architecture docs, ADRs, API references, feature docs. `docs/MANUAL.md` is generated from the English chapters by `scripts/build_manual.py` (`python scripts/build_manual.py`; `--check` exits 1 when it lags); never edit it by hand. `tests/test_manual_generated.py` fails when it is out of date |
 | `other-projects/` | Read-only reference codebases (PIC firmware, OTmonitor, SAT) |
 | `backlog/` | Project task management (Backlog.md) |
 
@@ -140,25 +141,15 @@ Key patterns it flags:
 - `strcpy`/`sprintf` without bounds (should use `strlcpy`/`snprintf_P`)
 - `strncmp_P`/`strstr_P` on binary data (use `memcmp_P`)
 
-#### tools/generate_mqttha_data.py (legacy regenerator)
+#### MQTTHaDiscovery.cpp (no generator)
 
-The MQTT Home Assistant auto-discovery metadata lives in compiled form as `src/OTGW-firmware/MQTTHaDiscovery.cpp`. That file is the **source of truth** and is checked into the repository. It contains structured PROGMEM arrays for sensors, binary sensors, climate, and number entities, keyed by OT message ID.
-
-The text template `mqttha.cfg` that originally generated this file has been archived to `docs/archive/mqttha.cfg` and is no longer part of the build. If you need to regenerate `MQTTHaDiscovery.cpp` from an updated template, restore `mqttha.cfg` to `src/OTGW-firmware/data/mqttha.cfg` and run:
-
-```bash
-python tools/generate_mqttha_data.py
-```
-
-For normal development, edit `MQTTHaDiscovery.cpp` directly and keep it consistent with the streaming discovery consumer in `MQTTstuff.ino`. The legacy generators `tools/generate_mqttha_progmem.py` and `tools/generate_mqttha_readable.py` are retained for reference but are superseded by `generate_mqttha_data.py`.
-
-The generated file is deliberately placed in its own `.cpp` translation unit to avoid the Xtensa single-TU section/relocation explosion that occurs when large PROGMEM data is placed in the main sketch.
+The MQTT Home Assistant auto-discovery metadata lives in `src/OTGW-firmware/MQTTHaDiscovery.cpp`, the hand-written source of truth (ADR-077). Edit it directly and keep it consistent with the streaming discovery consumer in `MQTTstuff.ino`. The old generator scripts (`tools/generate_mqttha_*.py`) were removed in TASK-285; the text template they read is archived as `docs/archive/mqttha.cfg` and the pipeline is described in `docs/archive/mqttha-generator/README.md`.
 
 ---
 
 ### Board Hardware Variants
 
-The supported 2.x hardware is the NodoShop OTGW Classic with a LOLIN S3 Mini or S3 Mini Pro in the Wemos D1 mini socket; the PIC stays in place. Board definitions live in `src/libraries/Platform/src/boards.h`. Each PlatformIO environment sets exactly one `BOARD_*` preprocessor flag in `platformio.ini`, and `boards.h` turns that flag into `HAS_*` capability flags.
+The supported 2.x hardware is the NodoShop OTGW Classic with a LOLIN S3 Mini in the Wemos D1 mini socket; the PIC stays in place. Board definitions live in `src/libraries/Platform/src/boards.h`. Each PlatformIO environment sets exactly one `BOARD_*` preprocessor flag in `platformio.ini`, and `boards.h` turns that flag into `HAS_*` capability flags.
 
 **These flags are board-level, not MCU-level.** The presence of a PIC, Ethernet hardware, or a direct OpenTherm interface is a property of the specific Nodoshop PCB, not of the MCU family. Application code tests only the `HAS_*` flags, never the raw `BOARD_*` macros.
 
@@ -205,7 +196,7 @@ The two fixed single-engine targets do no runtime hardware detection; each links
 |---|---|---|
 | `esp32` | No PIC | OTDirect only |
 | `esp32-classic` | OTGW Classic + LOLIN S3 Mini | PIC (OTGWSerial over UART) |
-| `esp32-combo` | OTGW Classic + LOLIN S3 Mini or S3 Mini Pro, engine picked at boot | Both engines linked in |
+| `esp32-combo` | OTGW Classic + LOLIN S3 Mini, engine picked at boot | Both engines linked in |
 
 `esp32-combo` is the target that is built and shipped, and the only one built on `dev`. Build it with the wrapper, without a target argument:
 
@@ -270,7 +261,7 @@ The OTGW-firmware sits between the OpenTherm heating bus and the home automation
 
 #### Level 2: Container (`c4-container.md`)
 
-The 2.x firmware runs on an ESP32-S3 (LOLIN S3 Mini or S3 Mini Pro) in the NodoShop OTGW Classic. The PIC16F co-processor handles the OpenTherm electrical bus; the ESP32-S3 communicates with it over UART at 9600 baud.
+The 2.x firmware runs on an ESP32-S3 (LOLIN S3 Mini) in the NodoShop OTGW Classic. The PIC16F co-processor handles the OpenTherm electrical bus; the ESP32-S3 communicates with it over UART at 9600 baud.
 
 #### Level 3: Component (`c4-component.md`)
 
@@ -642,7 +633,9 @@ When you connect, a banner is printed listing all available debug toggle keys. P
 | `F` | Force MQTT HA discovery for all message IDs |
 | `q` | Re-read `settings.ini` from LittleFS (`readSettings(true)`). Values from the file are not user changes: an active SAT preset keeps its target (`SettingsLoadScope`, TASK-2013); other setters still run their side effects |
 | `p` | Reset PIC manually |
-| `h` | Print the full debug help menu |
+| `H` | Prerelease builds only: starve the heap on purpose, or release it (bench hook, TASK-2026; `handleDebug.ino:585-589`). The loop task takes free heap under 7168 B and the largest block under 2048 B, never under a 4096 B free floor, and releases by itself after 30 minutes (`handleDebug.ino:316-320`) |
+| `B` | Prerelease builds only: toggle a mode in which the REST gate acts as on a starved heap: in-flight cap 1, and the busy path closes the connection without a response (bench hook, TASK-2921; `handleDebug.ino:590-593`, `restAPI.ino:48-62`, `restAPI.ino:76`, `restAPI.ino:210-214`). Off at every boot |
+| `h` | Print the full debug help menu; in prerelease builds it also lists `H` and `B` (`handleDebug.ino:478-481`) |
 
 #### Debug Macros
 

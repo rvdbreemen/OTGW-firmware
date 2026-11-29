@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : SATmqttPublish.h
-**  Version  : v2.0.0-beta.401
+**  Version  : v2.0.0-beta.503
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -94,6 +94,47 @@ bool     satPublishDeferred();      // true when a helper skipped a publish sinc
 void     satPublishDeferredClear(); // satPublishMQTT() clears it at the start of every pass
 
 // ---------------------------------------------------------------------------
+// MQTT pacer (ADR-265, TASK-2949.6, cut 1: the SAT shadow gate). One gate, always on, for every deferrable
+// bulk publisher: mqttPaceAllows() (MQTTstuff.ino, loop task only) says yes while the outbox holds at most
+// MQTT_PACE_MAX_OUTBOX packets and the largest free block is at least MQTT_PACE_MIN_BLOCK bytes. The three
+// constants are defined here once for all cuts. MQTT_PACE_MAX_OUTBOX is provisional: ADR-265 step 0
+// (TASK-2949.1) sets the final value from the measured cost per written packet.
+// kMqttPaceOn is the cut-1 switch: false makes satOutboxFull() exactly the code before this cut.
+// MQTT_PACE_MAX_WAIT_MS bounds the wait: after it, one SAT ask per 500 ms publishes without a yes, in a pass or outside one (TASK-3103).
+// MQTT_PACE_MIN_BLOCK is 17408 = 16384 + 1024: 16384 is EMC_MIN_FREE_MEMORY (src/libraries/espMqttClient/src/Config.h:32), below it the
+// client refuses to write (Packets/Packet.cpp:315, measure = largest free block, Helpers.h:18); the 1024 B above it is the room for
+// the allocations between the pacer's yes and the client's own check (a margin, not a measurement; calibration is TASK-3103).
+// Loop task only: mqttPaceAllows() and the liveness statics in SATmqttPublish.cpp are not atomic.
+// ---------------------------------------------------------------------------
+static constexpr bool     kMqttPaceOn           = true;
+static constexpr uint32_t MQTT_PACE_MAX_OUTBOX  = 6;
+static constexpr uint32_t MQTT_PACE_MIN_BLOCK   = 17408;   // bytes; 16384 (Config.h:32 EMC_MIN_FREE_MEMORY, refusal Packet.cpp:315) + 1024 margin
+static constexpr uint32_t MQTT_PACE_MAX_WAIT_MS = 5000;
+bool     mqttPaceAllows();          // MQTTstuff.ino: outbox and largest free block both allow a deferrable publish
+bool     mqttPaceSatEnabled();      // MQTTstuff.ino: state.debug.bPaceSat, the prerelease runtime switch of the SAT gate (default true)
+uint32_t satPaceNoCount();          // refusals by the pacer since boot, including those the liveness bound let through (cut 1 counter)
+uint32_t satPaceLiveCount();        // only the publishes the liveness bound let through since boot
+// Cut 2 (TASK-2949.7, the discovery drip in MQTTstuff.ino): kMqttPaceDripOn is its compile-time default, false = the drip
+// waits on dripOutboxWait() as before the cut. The runtime switch is state.debug.bPaceDrip. The drip keeps its own liveness:
+// DRIP_OUTBOX_MAX_WAITS ticks in a row, then it publishes anyway (in ticks, so slow mode waits proportionally longer).
+static constexpr bool kMqttPaceDripOn = true;
+uint32_t dripPaceNoCount();         // drip ticks the pacer made wait since boot (cut 2 counter)
+uint32_t dripPaceLiveCount();       // drip ticks the liveness bound let through since boot
+// Cut 3 (TASK-2949.8, the connect stages in MQTTstuff.ino): kMqttPaceConnOn is its compile-time default, false = connStageReady()
+// decides as before the cut; the runtime switch is state.debug.bPaceConn. The 200 ms gap and the 5 s publish-anyway bound stay.
+static constexpr bool kMqttPaceConnOn = true;
+uint32_t connPaceNoCount();         // connect portions the pacer refused at least once since boot (counted once per portion)
+uint32_t connPaceLiveCount();       // connect portions the 5 s bound let go without a yes since boot
+// Cut 4 (TASK-2949.9, the stale override sweep and the hourly stats in MQTTstuff.ino): kMqttPaceTailOn is its compile-time
+// default, false = the sweep waits on CONN_STAGE_MAX_OUTBOX and the stats have no outbox gate, as before the cut; the runtime
+// switch is state.debug.bPaceTail. One counter pair per producer (a step refused at least once, a step the bound let go).
+static constexpr bool kMqttPaceTailOn = true;
+uint32_t ovrPaceNoCount();
+uint32_t ovrPaceLiveCount();
+uint32_t statsPaceNoCount();
+uint32_t statsPaceLiveCount();
+
+// ---------------------------------------------------------------------------
 // Per-field float tolerances (per ADR-111 sub-rule 4, guideline-level).
 // Tune these from field observation; off-by-one in either direction is not
 // an ADR violation as long as the helper pattern itself is used.
@@ -104,6 +145,7 @@ static constexpr float SAT_EPS_TEMP_COARSE = 0.1f;      // heating_curve, therma
 static constexpr float SAT_EPS_PID_OUTPUT  = 0.5f;      // pid_output (derivative jitter)
 static constexpr float SAT_EPS_PID_TERM    = 0.1f;      // pid_p, pid_i, pid_d
 static constexpr float SAT_EPS_ERROR       = 0.05f;
+static constexpr float SAT_EPS_COORD       = 0.00005f;  // weather latitude/longitude, published with 4 decimals
 static constexpr float SAT_EPS_KP          = 0.01f;
 static constexpr float SAT_EPS_KI          = 0.00001f;
 static constexpr float SAT_EPS_KD          = 0.1f;

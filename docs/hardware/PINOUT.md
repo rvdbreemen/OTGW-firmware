@@ -2,11 +2,11 @@
 
 Canonical GPIO map for every supported OTGW hardware variant. Four configurations:
 
-1. **OTGW Classic (PIC)** — Wemos D1 mini (ESP8266) + PIC microcontroller.
-2. **OTGW32** — OT-Thing OTGW32 PCB, ESP32-S3, native OTDirect (no PIC).
-3. **esp32-classic (S3 in Classic socket)** — LOLIN S3 Mini dropped into the
+1. **OTGW Classic (PIC)**: Wemos D1 mini (ESP8266) + PIC microcontroller.
+2. **OTGW32**: the OpenTherm Gateway OTGW32 board, ESP32-S3, native OTDirect (no PIC).
+3. **esp32-classic (S3 in Classic socket)**: LOLIN S3 Mini dropped into the
    Classic D1-mini socket; fixed compile-time PIC build (ADR-126).
-4. **esp32-combo (ADR-127)** — one ESP32-S3 binary that carries the OTGW32 map
+4. **esp32-combo (ADR-127)**: one ESP32-S3 binary that carries the OTGW32 map
    (table 2) *and* the Classic-on-S3 map (table 3) and boot-detects which board
    it is running on. See section 4.
 
@@ -15,7 +15,7 @@ Canonical GPIO map for every supported OTGW hardware variant. Four configuration
 | Configuration | Authority | File |
 |---|---|---|
 | OTGW Classic (PIC) | **dev branch pin defines** | `dev:src/OTGW-firmware/OTGW-firmware.h` (`#define I2CSCL D1` …) |
-| OTGW32 (OTDirect) | **OT-Thing OTGW32 hwdef** (`#ifdef NODO`) | `boards.h` → `BOARD_NODOSHOP_ESP32` |
+| OTGW32 (OTDirect) | **OTGW32 hardware definition** (`#ifdef NODO`) | `boards.h` → `BOARD_NODOSHOP_ESP32` |
 | esp32-classic | ADR-126 standalone section | `boards.h` → `BOARD_NODOSHOP_ESP32_CLASSIC` |
 | esp32-combo | ADR-127 combo delta | `boards.h` → `BOARD_NODOSHOP_ESP32_COMBO` |
 
@@ -25,7 +25,7 @@ behind each hole changes. That is what makes the esp32-classic build possible.
 
 ---
 
-## 1. OTGW Classic + PIC — Wemos D1 mini (ESP8266)
+## 1. OTGW Classic + PIC: Wemos D1 mini (ESP8266)
 
 Truth = dev branch `OTGW-firmware.h`:
 
@@ -55,10 +55,12 @@ D6=12, D7=13, D8=15, TX=1, RX=3, A0=ADC`.
 
 ---
 
-## 2. OTGW32 — OT-Thing PCB (ESP32-S3, OTDirect)
+## 2. OTGW32 board (ESP32-S3, OTDirect)
 
-Truth = OT-Thing `hwdef.h` (`#ifdef NODO`), mirrored into `boards.h`
+Truth = the reference `hwdef.h` (`#ifdef NODO`), mirrored into `boards.h`
 `BOARD_NODOSHOP_ESP32`. No PIC: OT protocol is driven directly by OTDirect.
+
+The 10 way terminal block (J4) is not fitted at the factory; the user fits it. Terminal 1 is the one nearest the reset button. Terminals 1 and 2 are the OpenTherm boiler lines and terminals 3 and 4 are the OpenTherm thermostat lines. Terminal 5 is labelled DI: it is connected to GPIO 5 through a 330 ohm series resistor, with a 3.3 k pull-up resistor and a 470 pF capacitor to ground (net SWR in the schematic). It is a general purpose digital input, confirmed by the hardware owner; as an S0 input it is untested on the OTGW32. The terminal block has two digital inputs: this one and the 1-wire line (GPIO 4), which is intended for DS18x20 temperature sensors. Terminals 6 to 10 carry power, ground and the 1-wire line (GPIO 4, with a 3.3 k pull-up resistor and a 470 pF capacitor to ground, intended for DS18x20 temperature sensors); their order is not confirmed. Do not connect anything to terminals 6 to 10 until it is documented. **Warning: the DI pad (GPIO 5, the S0 default) and the 1-wire pad (GPIO 4) are 3.3 V inputs and are not 5 V tolerant. Do not connect an S0 meter or sensor that drives them to 5 V or 12 V** (reported by the board's hardware owner). Unused GPIOs of the ESP32-S3 are not brought out on the board (a congested two-layer board), so do not expect spare pins. The pin order of terminals 1 to 5 is hardware information from an OTGW32 owner. The GPIO output has no pad on this board.
 
 | Signal | S3 GPIO | Notes |
 |---|---|---|
@@ -83,9 +85,13 @@ Truth = OT-Thing `hwdef.h` (`#ifdef NODO`), mirrored into `boards.h`
 | Boot button | 0 | active LOW |
 | Config button | 9 | active LOW |
 
+Schematic check (net names of the ESP32-S3 module, from the picture an OTGW32 owner sent, 2026-11-27): the nets agree with the table for GPIO 0 (BOOT), 1 (OTM_TX), 2 (RED), 4 (DQ, the 1-wire line), 6 (OTS_RX), 7 (OTS_TX), 9 (CFG), 11 (MOSI), 12 (SCK), 13 (MISO), 14 (CS), 15 (INT), 16 (RST), 17 (SCL), 18 (SDA) and 21 (OTM_RX). GPIO 47 is named REL in the picture; that it is the bypass relay is likely but not confirmed. Not in the table: the picture shows a net SWR on GPIO 5, which is terminal 5 (DI), confirmed by the hardware owner (the S0 counter starts on GPIO 5 by default, TASK-3120, untested with an S0 meter), and no net on GPIO 3. Unresolved differences: GPIO 10 is named EN24 in the picture while the table says an 18 V step-up; GPIO 8 is named GRN and GPIO 48 RGN while the table calls GPIO 8 the status LED and GPIO 48 the OT green LED. The picture shows no net for an S0 counter or a GPIO output.
+
+Firmware defaults on the OTGW32 (TASK-3120): the Dallas pin starts at GPIO 4 (a stored legacy default 10, the step-up enable pin, is moved to 4 once; any other stored pin stays); the S0 counter pin starts at GPIO 5, the DI pad (net SWR) of the terminal block (a stored legacy default 12, the W5500 SCK, is moved to 5 once; any other stored pin stays), and counting S0 pulses on it is untested; the GPIO output is not available (no pad), `has_output_pin` is false in `GET /api/v2/device/info`.
+
 ---
 
-## 3. esp32-classic — S3 Mini in the Classic D1-mini socket (ADR-126)
+## 3. esp32-classic: S3 Mini in the Classic D1-mini socket (ADR-126)
 
 Fixed compile-time PIC build (`BOARD_NODOSHOP_ESP32_CLASSIC`): the same Classic
 PCB as table 1, with the S3 Mini GPIO behind each D1-mini hole. No OTDirect, no
@@ -93,8 +99,8 @@ runtime detection (ADR-126).
 
 ### 3a. Footprint mapping (D1-mini hole → S3 Mini GPIO)
 
-High-confidence rows are the boot-critical signals, cross-checked against OT-Thing's
-own W5500 wiring (`SCK/MISO/MOSI = 12/13/11`, which lands on the D5/D6/D7 holes —
+High-confidence rows are the boot-critical signals, cross-checked against the reference design's
+own W5500 wiring (`SCK/MISO/MOSI = 12/13/11`, which lands on the D5/D6/D7 holes,
 an independent confirmation of the footprint).
 
 | D1-mini hole | function | ESP8266 GPIO | S3 Mini GPIO | Confidence |
@@ -103,7 +109,7 @@ an independent confirmation of the footprint).
 | RX | UART0 RX | 3 | **44** | high (LOLIN "RX") |
 | D1 | I2C SCL | 5 | **36** | high (LOLIN "SCL") |
 | D2 | I2C SDA | 4 | **35** | high (LOLIN "SDA") |
-| D5 | SPI SCK | 14 | **12** | high (= OT-Thing W5500 SCK) |
+| D5 | SPI SCK | 14 | **12** | high (= reference W5500 SCK) |
 | D6 | SPI MISO | 12 | **13** | high (LOLIN "MISO") |
 | D7 | SPI MOSI | 13 | **11** | high (LOLIN "MOSI") |
 | D8 | SPI SS | 15 | **10** | high (LOLIN "SS", variant `pins_arduino.h`) |
@@ -114,7 +120,7 @@ an independent confirmation of the footprint).
 | RST | reset | RST | EN | high (S3 Mini pin diagram) |
 
 All rows confirmed against the official LOLIN S3 Mini pin diagram
-(`s3_mini_v1.0.0_4_16x9.jpg`, wemos.cc) — the **outer** pin row is the
+(`s3_mini_v1.0.0_4_16x9.jpg`, wemos.cc), the **outer** pin row is the
 D1-mini-compatible footprint; the inner row carries extra S3 GPIOs.
 Cross-checked against the Arduino core variant
 (`variants/lolin_s3_mini/pins_arduino.h`: TX=43, RX=44, SDA=35, SCL=36,
@@ -140,7 +146,7 @@ ESP32 buffer sizing.
 
 ---
 
-## 4. esp32-combo — one binary, boot-detected (ADR-127)
+## 4. esp32-combo: one binary, boot-detected (ADR-127)
 
 `BOARD_NODOSHOP_ESP32_COMBO` derives the full OTGW32 map (table 2) as its base
 and layers the verified Classic-on-S3 pins (table 3b) on top under the
@@ -168,7 +174,7 @@ Capabilities: `HAS_PIC=1`, `HAS_DIRECT_OT=1`, `HAS_PIC_WATCHDOG=1` (0x26 feed
 runtime-gated on PIC mode; ESP32 TWDT always on), `HAS_RUNTIME_HW_DETECT=1`,
 OTGW32 peripheral set (Ethernet/OLED/SAT/BLE/weather).
 
-### 4a. Third combo variant — S3 Mini Pro in the Classic socket (ADR-158)
+### 4a. Third combo variant: S3 Mini Pro in the Classic socket (ADR-158)
 
 The combo also boot-detects a **LOLIN S3 Mini Pro** dropped into the Classic
 socket and selects a third pin map (`PIN_CLASSIC_PRO_*`). The Pro reroutes its
@@ -189,7 +195,7 @@ disarm. An IMU hit ⇒ Classic + PIC + Pro pin map; cached/forced via
 | `PIN_CLASSIC_PRO_LED2` | **41** | D0 | LED2 (active LOW) |
 
 Conflicting GPIO positions vs the OTGW32 base (resolved by the runtime
-accessors, one owner per boot — Ethernet inits only in OTDirect mode):
+accessors, one owner per boot. Ethernet inits only in OTDirect mode):
 
 | GPIO | Classic-Pro | OTGW32 |
 |---|---|---|

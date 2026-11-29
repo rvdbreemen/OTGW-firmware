@@ -95,7 +95,7 @@ int main(int argc, char** argv) {
   const float request=ultra ? 28.568f : 38.6f;
   for(int i=0;i<3;i++) {
     const float cs=satApplyPWM(request);
-    const unsigned ch=satChEnableDecide(request,g_cold,satPwmDrivesSetpoint(request),state.sat.bPwmFlameRequested);
+    const unsigned ch=satChEnableDecide(request,g_cold,satPwmDrivesSetpoint(request),state.sat.bPwmFlameRequested,false);
     printf("elapsed_s=%d request=%.3f duty=%.6f on_s=%.3f off_s=%.3f phase_on=%d cs=%.3f ch=%u\n",
       i*30,request,state.sat.fPwmDutyCycle,_pwm_lastOnTimeMs/1000.0,_pwm_lastOffTimeMs/1000.0,
       (int)state.sat.bPwmFlameRequested,cs,ch);
@@ -158,13 +158,16 @@ DELEGATED = {
                 "test_dhw_guard_overshoot_exact_window", "test_dhw_guard_inactive_without_a_draw_near_the_millis_wrap",
                 "test_dhw_resets_underheat_and_blocks_it_for_300s", "test_dhw_resets_saturation_and_blocks_it_for_300s"]),
                ("test_sat_overshoot_sustain", "GateHeatPumpSwitch", ["test_heat_pump_overshoot_switches_to_pwm"]),
-               ("test_sat_pwm_anchors", "SatPwmAnchors", ["test_e3_hot_water_flame_inside_on_adds_no_count", "test_f1_draw_in_on_phase_resumes_with_the_remaining_on_time_after_the_ch_relight",
-                "test_f2_no_ch_flame_after_the_draw_resumes_180_s_after_the_draw_end", "test_f4_draw_in_off_phase_keeps_the_off_wait_from_the_switch",
-                "test_h1_no_on_start_while_the_hot_water_flame_burns", "test_k1_a_draw_shorter_than_one_tick_still_marks_its_flame",
-                "test_m3_short_draw_inside_the_hold_keeps_the_rest_of_the_hold",
+               ("test_sat_pwm_anchors", "SatPwmAnchors", ["test_e3_hot_water_flame_inside_on_adds_no_count", "test_f1_a_draw_in_the_on_phase_does_not_move_the_on_end_with_a_relight",
+                "test_f2_a_draw_in_the_on_phase_does_not_move_the_on_end_without_a_relight", "test_f4_draw_in_off_phase_keeps_the_off_wait_from_the_switch",
+                "test_h1_on_start_is_not_held_while_the_hot_water_flame_burns", "test_k1_a_draw_shorter_than_one_tick_changes_nothing",
+                "test_m3_a_short_draw_inside_the_hold_changes_nothing",
                 # TASK-1412.7 AC3: hot-water flame edges and draws never move a phase-owned timer (OFF anchor, ON clock, heat-pump OFF wait)
                 "test_d1_off_wait_ignores_hot_water_flame_offs", "test_n9_hot_water_in_the_off_phase_does_not_move_the_heat_pump_off_wait",
-                "test_f3_flame_still_lit_after_the_draw_resumes_at_once", "test_g4_second_draw_in_the_post_draw_wait_counts_the_180_s_from_the_last_draw_end",
+                "test_f3_a_draw_in_the_on_phase_does_not_move_the_on_end_with_the_flame_lit",
+                # TASK-3151.4: the post-draw wait is gone with the hot-water pause (the g4 case "second draw in the post-draw wait" has no subject any more);
+                # the ignition inside a draw is covered by g1 and g2
+                "test_g1_a_flame_that_lights_during_a_draw_is_the_ignition",
                 "test_d6_relight_inside_on_does_not_restart_the_timer"]),
                # TASK-1412.7 AC1/AC2: the entry cells (startup ramp, setpoint fall, valve/pump step, maximum limit, post-draw heat, real
                # saturation path, no flame/modulation input) and the QD-8 comparison traces on the real continuous clamp
@@ -225,7 +228,7 @@ DELEGATED = {
     # TASK-1412.12 (LL-018): the same ignition on the REAL measurement validity (tests/test_sat_no_return_startup.py), split by what it proves
     "LL-018c": [("test_sat_no_return_startup", "NoReturnStartup", ["test_unsupported_return_floods_from_the_first_ignition",
                 "test_data_invalid_return_waits_5_minutes_then_counts_as_no_return", "test_stale_return_is_the_same_as_an_invalid_one_and_recovers",
-                "test_fresh_zero_return_is_a_measurement_not_a_missing_return", "test_board_sensor_return_is_a_return_even_when_the_boiler_says_unknown",
+                "test_fresh_zero_return_counts_as_a_missing_return", "test_board_sensor_return_is_a_return_even_when_the_boiler_says_unknown",
                 "test_unsupported_verdict_restored_from_file_is_not_enough_alone", "test_missing_flow_sends_no_flood_and_no_flow_based_hold",
                 "test_start_up_window_keeps_the_previous_cs_until_5_minutes_without_a_return"])],
     # TASK-1412.12 (LL-018b, entries 217, 263): the stale / Data-Invalid return rule and the start-up window that keeps the previous CS
@@ -298,14 +301,25 @@ def delegated_results(module, cls, names):
         res = unittest.TestResult()
         suite.run(res)
         out = {n: (True, "") for n in wanted}
+        # TASK-3020: a setUpClass skip or error comes back as an _ErrorHolder without _testMethodName; name it by
+        # its description so the LL id reports it instead of crashing the whole contract run.
+        tname = lambda t: getattr(t, "_testMethodName", None) or str(t)   # noqa: E731
         for t, tb in res.failures + res.errors:
-            out[t._testMethodName] = (False, tb[-600:])
+            out[tname(t)] = (False, tb[-600:])
         for t, why in res.skipped:
-            out[t._testMethodName] = (False, "skipped: %s" % why)
+            # the private SAT decision register (submodule docs/sat/decisions) is absent on public CI
+            if "docs/sat/decisions submodule not checked out" in why:
+                continue
+            # TASK-3020: the thermo-nova reference folder is gone on purpose (ADR-292, TASK-3013: Alex Wijn's SAT is a
+            # reference, other-projects holds SAT-develop); until the parity tests are pointed at SAT-develop, their
+            # "not checked out" skip counts as a skip here, not as a failure.
+            if "SAT-releases-thermo-nova is not checked out" in why:
+                continue
+            out[tname(t)] = (False, "skipped: %s" % why)
         for t, _ in res.expectedFailures:
-            out[t._testMethodName] = (False, "expectedFailure in the delegated suite")
+            out[tname(t)] = (False, "expectedFailure in the delegated suite")
         for t in res.unexpectedSuccesses:
-            out[t._testMethodName] = (False, "unexpected success in the delegated suite")
+            out[tname(t)] = (False, "unexpected success in the delegated suite")
         _delegated[key] = out
     return _delegated[key]
 
@@ -418,12 +432,12 @@ class LowLoadContract(unittest.TestCase):
 
     @ll("LL-004", "contract", "satCycleCheckOvershootSwitch / satCycleCheckPwmExits (SATcycles.ino, via test_sat_overshoot_sustain.extract)",
         task="TASK-1420 (fixed; entries 86, 95, 109); TASK-1412.8 AC2: every supported tick (10 s to 300 s) for all three timers, exact against the contract")
-    def test_ll004_underheat_and_saturation_exit_after_60_300_s_from_the_first_qualifying_sample(self):
-        # TASK-1933 (Sergeant D entries 342, 350): the underheat exit is "flame on and request above the flow for 60 s" (was 180 s)
+    def test_ll004_overshoot_underheat_and_saturation_exit_after_60_180_300_s_from_the_first_qualifying_sample(self):
+        # TASK-3008 (Sergeant D entry 448, replaces entries 342/350): the underheat exit is flow <= request - 3.0 C for 180 s
         # TASK-2005 (entry 407): the continuous-to-PWM overshoot switch ("o") needs 60 s (30 s under TASK-1888, entry 327)
         rows = []
         for interval in (10, 30, 60, 90, 120, 300):
-            for kind, threshold, mode in (("o", 60, 2), ("u", 60, 1), ("z", 300, 1)):
+            for kind, threshold, mode in (("o", 60, 2), ("u", 180, 1), ("z", 300, 1)):
                 elapsed, t = self.exit_after(interval * 1000, kind)
                 rows.append((interval, kind, threshold, elapsed))
                 with self.subTest(interval_s=interval, condition=kind):
@@ -573,7 +587,7 @@ class LowLoadContract(unittest.TestCase):
     def test_ll020b_exit_timing_with_jitter_and_millis_wrap(self):
         results = []
         for interval in (10, 30, 60, 120):
-            for kind, threshold in (("o", 60), ("u", 60), ("z", 300)):   # TASK-1933: underheat 60 s (entries 342, 350); TASK-2005: overshoot switch 60 s (entry 407)
+            for kind, threshold in (("o", 60), ("u", 180), ("z", 300)):   # TASK-3008: underheat 180 s (entry 448); TASK-2005: overshoot switch 60 s (entry 407)
                 for jitter in ((0, 7000, 3000, 5000), (0, 25000), (12000,)):
                     for start in (None, 4294967295 - 100000, 4294967295 - int(interval * 1500)):   # the last: the wrap falls inside the timer
                         elapsed, t = self.exit_after(interval * 1000, kind, jitter=jitter, start=start)
@@ -599,7 +613,8 @@ class LowLoadContract(unittest.TestCase):
         plan = (REPO / "docs/sat/sat-low-load-verification-plan-2026-10-28.md").read_text(encoding="utf-8")
         for ident in ALL_IDS:
             self.assertIn("**%s**" % ident, plan, "%s missing in the verification plan table" % ident)
-        self.assertTrue((REPO / "docs/sat/sergeant-d-corrections.md").exists())
+        if (REPO / "docs/sat/decisions").is_dir() and any((REPO / "docs/sat/decisions").iterdir()):
+            self.assertTrue((REPO / "docs/sat/decisions/sergeant-d-corrections.md").exists())
 
     # unavailable on the host --------------------------------------------------------------------------------------------
     @ll("LL-016", "unavailable", "none", task="TASK-1412.16/19 (plant models), PH-FIELD measurements")

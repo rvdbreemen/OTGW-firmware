@@ -6,15 +6,17 @@
 This block is shared word for word by CLAUDE.md, AGENTS.md (Codex) and .github/copilot-instructions.md (Copilot). CLAUDE.md with its `.claude/rules/` files holds the full rule set; where another instruction file disagrees with it, CLAUDE.md wins. Change this block in all three files at once.
 
 - **Lines.** `dev` is the 2.x line: ESP32-S3 only (OTGW32, and the OTGW Classic with an ESP32-S3 module), async and FreeRTOS. `otgw-1.x.x` is the 1.x ESP8266 maintenance line. `main` is the latest public release and is only pushed in the release flow, after Robert's go.
-- **Roles.** Robert (maintainer) decides scope, priority, waivers and releases; put an open decision to him as one question with the options, their consequences and your recommendation, by Discord DM (via the coordinator), never as an interactive CLI question; without a DM channel, write it asynchronously in the session and keep working. A hard stop (release, PIC flash, push to main, force-push, merging someone else's PR) needs his explicit yes for that one action, as a reply to a DM that names the action and its target; a general "go on" is no confirmation. Exception: a 2.x public beta through `/beta-release-2x` in its 08:00/20:00 slot runs on Robert's standing permission (2026-11-14: "Ik wil dat je de release van een beta gewoon uitvoert"), invoked by the coordinator itself; a stable release (`/release-2x`, `/release`) still needs the per-action yes. Sergeant D decides SAT behaviour (see the SAT ground truth block). Testers give input and evidence, never decisions: their requests become tasks labelled `needs-maintainer-ok`.
+- **Roles.** Robert (maintainer) decides scope, priority, waivers and releases; put an open decision to him as one question with the options, their consequences and your recommendation, by Discord DM (via the coordinator), never as an interactive CLI question; without a DM channel, write it asynchronously in the session and keep working. A hard stop (release, PIC flash, push to main, force-push, merging someone else's PR) needs his explicit yes for that one action, as a reply to a DM that names the action and its target; a general "go on" is no confirmation. Exception: a 2.x public beta through `/beta-release-2x` in its publish window (at most one public beta per 3 hours, published between 07:00 and 22:00) runs on Robert's standing permission (2026-11-14: "Ik wil dat je de release van een beta gewoon uitvoert"), invoked by the coordinator itself; a stable release (`/release-2x`, `/release`) still needs the per-action yes. Sergeant D decides SAT behaviour; our own SAT implementation with his and Robert's recorded decisions is leading, and Alex Wijn's SAT is a reference only (2026-11-21, see the SAT ground truth block). Testers give input and evidence, never decisions: their requests become tasks labelled `needs-maintainer-ok`.
+- **DM default.** DM is the default channel for questions to Robert. When Robert asks in the coordinator session to be asked interactively, that applies to that batch only; the coordinator stamps each answer with `date` and records "interactive, HH:MM" next to his quoted words; the default does not change.
 - **Tasks.** Every change starts from a Backlog.md task. Use the `backlog` CLI for every task read and write. Never use the backlog MCP server and never edit `backlog/tasks/*.md` directly.
 - **Done needs evidence.** Tick an acceptance criterion only with evidence from the session that produced it: build output, a test run, a capture, a screenshot. For a bug fix, the same reproduction fails on the old code and passes on the fix.
 - **Flashing and bench tests.** Only the bench-tester agent (`otgw-bench-tester`) flashes a unit, over USB or OTA, and runs bench tests. It manages every hardware unit on the laptop and chooses the tests. Other agents never flash: the developer builds, then asks the coordinator for a bench run with the githash, the absolute artifact path and the behaviour to check. The bench-tester records the evidence and ticks the bench ACs; the developer pushes after its OK.
-- **Firmware rules.** No ArduinoJson (ADR-146). No HTTPS or WSS. Never write to `Serial` after init (it is the PIC link); debug output goes to telnet. PIC commands only through `addCommandToQueue()`. String literals stay in flash (`F()`, `PSTR()`, the `_P` functions). No `String` class in hot paths (ADR-180). No raw `#ifdef ESP32`/`ESP8266` outside the Platform library: use the `platformXxx()` shims and `HAS_*` flags. The web UI keeps at most 2 API calls in flight.
+- **Firmware rules.** No ArduinoJson (ADR-146). No HTTPS or WSS. Never write to `Serial` after init (it is the PIC link); debug output goes to telnet. PIC commands only through `addCommandToQueue()`. String literals stay in flash (`F()`, `PSTR()`, the `_P` functions). No `String` class in hot paths (ADR-180). No raw `#ifdef ESP32`/`ESP8266` outside the Platform library: use the `platformXxx()` shims and `HAS_*` flags. The web UI keeps at most the number of API calls in flight that the device reports (`rest_max_inflight`), 2 when it reports none.
 - **Versions and commits.** A commit that touches `src/OTGW-firmware/**` or `src/libraries/**` bumps `_VERSION_PRERELEASE` with `bin/bump-prerelease.sh`. Every `TASK-NNN` in a commit message needs its task file staged. The git hooks in `.githooks/` enforce both (`git config core.hooksPath .githooks`).
 - **Finish every lane.** Push only after the gates and announced freezes allow it, then `git fetch --prune` and bring your own tree up to date with origin. Once `git cherry origin/dev <branch>` shows your work landed, delete your lane branch locally and on the remote and remove your worktree. Touch only your own branches and worktrees: another session's local commits, dirty tree or branch go to the coordinator. Leftover directories move to `RvdB/OTGW-worktree-leftovers/`, never a blind delete. Checklist: `docs/guides/worktrees.md` (Finish a lane).
 - **Gates.** `python evaluate.py --quick` shows no new FAIL. Build only through `build.bat` / `./build.sh`, never `python build.py` directly. Run the tests with `python scripts/run_tests.py`.
-- **Discord.** Answer in English, answer first, with the real `<@ID>` mention. Never name the OTGW32 board in public. Every SAT correction or decision by Sergeant D goes into `docs/sat/sergeant-d-corrections.md` before it is implemented.
+- **Discord.** Answer in English (in #nederlandse-ondersteuning always in Dutch, Robert 2026-11-21), answer first, with the real `<@ID>` mention. OTGW32 (OpenTherm Gateway OTGW32) may be named in public and is one of the two supported hardware configurations for firmware 2.0 (Robert, 2026-11-22 and 2026-11-27: the sales start); never state a sales date, price or shop that Robert has not given. Every SAT correction or decision by Sergeant D goes into `docs/sat/decisions/sergeant-d-corrections.md` before it is implemented.
+- **Status reports.** A status message that says committed, pushed or build started quotes the output of `git rev-parse --short HEAD` (or the first line of the build log) taken after the command returned, in the same call. Never report from the plan.
 <!-- AGENT-CORE END -->
 
 ---
@@ -331,7 +333,7 @@ When making decisions for refactors, feature additions, or bug fixes, always rev
 - String operations cause heap fragmentation
 - Memory exhaustion leads to crashes and watchdog resets
 
-**Reference**: See `docs/reviews/2026-02-01_memory-management-bug-fix/BUG_FIX_ASSESSMENT.md` for detailed analysis of a real bug caused by violating these rules.
+**Reference**: See `docs/reviews/archive/2026-Q1/2026-02-01_memory-management-bug-fix/BUG_FIX_ASSESSMENT.md` for detailed analysis of a real bug caused by violating these rules.
 
 ### Binary Data Handling (CRITICAL - Prevents Exception Crashes)
 
@@ -586,7 +588,7 @@ Before implementing or modifying frontend features, verify browser support:
 - **Evaluate code quality**: `python evaluate.py`
   - Quick check: `python evaluate.py --quick`
   - Generate report: `python evaluate.py --report`
-  - See [EVALUATION.md](../docs/EVALUATION.md) for evaluation framework details
+  - See [EVALUATION.md](../docs/process/EVALUATION.md) for evaluation framework details
 - **Build artifacts**: Located in `build/` directory with versioned filenames
 - **CI/CD**: Uses GitHub Actions with the same Makefile
 - **Always test on actual hardware when possible** (device behavior can differ from simulation)
@@ -623,8 +625,8 @@ Before implementing or modifying frontend features, verify browser support:
 ## Documentation
 
 - User-facing documentation lives in the wiki: https://github.com/rvdbreemen/OTGW-firmware/wiki
-- Build instructions: `docs/BUILD.md`
-- Flash instructions: `docs/FLASH_GUIDE.md`
+- Build instructions: `docs/guides/BUILD.md`
+- Flash instructions: `docs/guides/FLASH_GUIDE.md`
 - Update README.md for significant feature changes
 - Keep release notes format consistent (see README.md)
 - **OpenTherm Protocol**:
@@ -650,7 +652,7 @@ Store all review and analysis documentation in:
 docs/reviews/YYYY-MM-DD_<review-name>/
 ```
 
-Example: `docs/reviews/2026-01-17_dev-rc4-analysis/`
+Example: `docs/reviews/archive/2026-Q1/2026-01-17_dev-rc4-analysis/`
 
 ### Required Metadata Header
 
@@ -762,7 +764,7 @@ docs/reviews/
 
 ### Tools and References
 
-- Use evaluation framework: `python evaluate.py` (see docs/EVALUATION.md)
+- Use evaluation framework: `python evaluate.py` (see docs/process/EVALUATION.md)
 - Follow coding standards documented in this file
 - Reference previous reviews for consistency
 - Link to related PRs and commits in documentation
@@ -843,7 +845,7 @@ Comprehensive code quality analysis tool:
   - Verifies header guards in .h files
   - Validates build system health
 - **Exit codes**: Non-zero if any FAIL results (CI/CD integration)
-- See [docs/EVALUATION.md](../docs/EVALUATION.md) for detailed documentation
+- See [docs/process/EVALUATION.md](../docs/process/EVALUATION.md) for detailed documentation
 
 <!-- BACKLOG.MD GUIDELINES START -->
 # Instructions for the usage of Backlog.md CLI Tool

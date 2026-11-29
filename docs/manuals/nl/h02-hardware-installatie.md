@@ -2,14 +2,14 @@
 
 ### Ondersteunde hardware
 
-#### NodoShop OTGW Classic met LOLIN S3 Mini of S3 Mini Pro
+#### NodoShop OTGW Classic met LOLIN S3 Mini
 
-De 2.x-firmware draait op de NodoShop OTGW Classic met een LOLIN S3 Mini of S3 Mini Pro (ESP32-S3) in de Wemos D1 mini-voet. De S3 Mini past in de Wemos D1 mini-voet: elk Classic-signaal komt uit op de S3-GPIO achter het bijbehorende gaatje. De PIC blijft zitten. U flasht een enkel image, `esp32-combo`, dat bij het opstarten de PIC detecteert en in PIC-gatewaymodus draait.
+De 2.x-firmware draait op de NodoShop OTGW Classic met een LOLIN S3 Mini (ESP32-S3) in de Wemos D1 mini-voet. De S3 Mini past in de Wemos D1 mini-voet: elk Classic-signaal komt uit op de S3-GPIO achter het bijbehorende gaatje. De PIC blijft zitten. U flasht een enkel image, `esp32-combo`, dat bij het opstarten de PIC detecteert en in PIC-gatewaymodus draait. **LOLIN S3 Mini Pro:** de firmware herkent hem nog wel, maar het display werkt niet (getest door de beheerder), dus hij wordt niet aanbevolen. Gebruik de LOLIN S3 Mini, die is getest.
 
 Kenmerken:
 
 - PIC16F88 of PIC16F1847 co-processor voor de OpenTherm bus
-- ESP32-S3 (LOLIN S3 Mini of S3 Mini Pro) in de Wemos D1 mini-voet
+- ESP32-S3 (LOLIN S3 Mini) in de Wemos D1 mini-voet
 - 4 MB SPI-flash met een safeboot-partitielayout: een firmwareslot plus een updater voor firmware-updates via WiFi (zie Partitietabel hieronder)
 - I2C-header voor de externe watchdog en een optioneel SSD1306 OLED-display
 - 1-Wire GPIO voor Dallas DS18B20 temperatuursensoren
@@ -18,6 +18,10 @@ Kenmerken:
 - Geen Ethernet en geen OT-Direct-hardware
 
 De 1.x-lijn (onderhoudsbranch `otgw-1.x.x`) draait op de Wemos D1 mini (ESP8266). Terug naar 1.x betekent de Wemos D1 mini terug in de voet zetten en een 1.x-release flashen; een 1.x-zip draait niet op een S3.
+
+#### De OpenTherm Gateway OTGW32
+
+De tweede ondersteunde configuratie is de OpenTherm Gateway OTGW32: een ESP32-S3-print zonder PIC die zelf OpenTherm spreekt (OT-Direct). Het is een nieuw apparaat (versie 1.0 is de eerste productierun) dat zich nog in het veld moet bewijzen. Het 10-polige klemmenblok (J4) is in de fabriek niet gemonteerd. Hoofdstuk 11 beschrijft hem en Hoofdstuk 12 vergelijkt hem met de OTGW Classic.
 
 #### Andere boards
 
@@ -118,11 +122,17 @@ De OTGW Classic heeft geen Ethernet. De Ethernet-instellingen in de webinterface
 
 #### SSD1306 OLED-display
 
-Een 128x64 pixels OLED-display via I2C biedt lokale statusweergave zonder browser. Het display toont 4 wisselende pagina's met temperaturen, netwerkinformatie en keteltoestand.
+Een 128x64 pixels OLED-display via I2C biedt lokale statusweergave zonder browser. Het display toont vijf pagina's die u met een druk op de knop doorloopt (een druk op een slapend display maakt het wakker op pagina 1; nog een druk na pagina 5 zet het uit):
+
+1. Netwerk (WiFi-netwerknaam of Ethernet, IP-adres, MQTT-broker en status)
+2. OpenTherm-status (hardwaremodus, busstatus, vlam, temperaturen)
+3. Apparaat (firmwareversie, hostnaam, uptime, heap). Een stabiele build toont de kale versie (`FW 2.0.0`); een prerelease-build voegt de prerelease-tag toe
+4. Dashboard (belangrijkste temperaturen en vlam-, CH- en DHW-status)
+5. Verwarming (kamersetpoints en aanvoertemperaturen van verwarmingscircuit 1 en 2)
 
 Aansluiting via de I2C-header van de OTGW Classic. Het display wordt automatisch herkend op I2C-adres 0x3C.
 
-Het display schakelt automatisch uit na een instelbare idle-timeout. Configureer het I2C-adres, de pintoewijzingen en de timeout via Instellingen onder de sectie Hardware.
+Het display schakelt uit na 30 seconden zonder knopdruk; deze timeout staat vast. Zolang de AP-fallback open staat (paragraaf 6.1.3) blijft het display aan en toont het hoe u verbinding maakt.
 
 #### Dallas DS18B20 temperatuursensoren
 
@@ -161,7 +171,7 @@ De S0-ingang maakt het mogelijk een S0-compatibele energiemeter (bijv. een slimm
 
 #### BLE temperatuursensoren
 
-Op de ESP32-S3 kunnen tot vier Xiaomi LYWSD03MMC Bluetooth LE sensoren worden uitgelezen; de LOLIN S3 Mini en S3 Mini Pro hebben allebei de BLE-radio. De firmware scant passief via het BTHome v2-protocol: de sensoren zenden hun waarden uit als advertisements, er is geen koppeling of verbinding nodig. Ruimtetemperatuur en luchtvochtigheid van deze sensoren worden gebruikt voor de SAT multi-zone middeling en als individuele sensorentiteiten gepubliceerd naar Home Assistant.
+Op de ESP32-S3 kunnen tot vier Xiaomi LYWSD03MMC Bluetooth LE sensoren worden uitgelezen; de LOLIN S3 Mini hebben allebei de BLE-radio. De firmware scant passief via het BTHome v2-protocol: de sensoren zenden hun waarden uit als advertisements, er is geen koppeling of verbinding nodig. Ruimtetemperatuur en luchtvochtigheid van deze sensoren worden gebruikt voor de SAT multi-zone middeling en als individuele sensorentiteiten gepubliceerd naar Home Assistant.
 
 ---
 
@@ -199,6 +209,8 @@ flash_otgw.bat --port COM3              # Windows
 ```
 
 4. Na het flashen herstart het apparaat automatisch.
+
+Wilt u via USB alleen de firmware en/of het filesystem schrijven, zonder wissen, gebruik dan `--update`: `flash_otgw.bat --update` of `./flash_otgw.sh --update` kiest het firmware-image (`.ino.bin`) en het filesystem-image (`.littlefs.bin`) naast het script. `--app <fw.bin>` of `--fs <littlefs.bin>` schrijft alleen dat ene image. Er wordt niets gewist, dus de WiFi-gegevens blijven bewaard. Een filesystem-image zet `settings.ini` terug naar de standaardwaarden; een update van alleen de app laat het staan. `--update` leest eerst de partitietabel van de unit en weigert als de unit eerst `--migrate` nodig heeft.
 
 Latere updates gaan via WiFi (zie Upgraden van een vorige versie hieronder). Een unit met de oude partitielayout (een vroege 2.0.0-alpha) heeft eenmalig een `--migrate` nodig: `flash_otgw.bat --migrate --host <ip>` of `./flash_otgw.sh --migrate --host <ip>`. Dat bewaart `settings.ini` via HTTP, schrijft de nieuwe layout met behoud van WiFi en zet de instellingen terug. Start het script met `--help` voor alle opties.
 
@@ -254,7 +266,7 @@ Get-FileHash -Algorithm SHA256 OTGW-firmware-esp32-combo-<versie>-flash.zip
 
 Bij de allereerste start, of na het wissen van de Wi-Fi-instellingen, opent de OTGW een eigen Wi-Fi-accesspoint (AP).
 
-**AP-naamformaat**: `<hostname>-<MAC suffix>`
+**AP-naamformaat**: `<hostname>-<MAC-adres>`: de hostname, een streepje en het volledige MAC-adres van het board met dubbele punten. Het netwerk heeft geen wachtwoord.
 
 De standaard hostname op 2.0.0 is `OTGW2`, dus het AP heet doorgaans iets als `OTGW2-A4:CF:12:21:B4:F8`.
 
@@ -276,7 +288,7 @@ De standaard hostname op 2.0.0 is `OTGW2`, dus het AP heet doorgaans iets als `O
 
 **mDNS-opmerking:** De hostnaam `otgw2.local` werkt op de meeste thuisnetwerken. Op sommige Windows-systemen werkt mDNS alleen als de Bonjour-service actief is. Gebruik bij twijfel het IP-adres van uw router.
 
-> **AP-fallbackmodus (in alle builds vanaf 2.0.0-beta.401; daarvoor alleen in betabuilds)**: Als het geconfigureerde Wi-Fi-netwerk na de initialisatie onbereikbaar wordt, of bij het opstarten niet bereikbaar is, opent het apparaat een fallback-AP genaamd `OTGW-<MAC>` met wachtwoord `otgw1234` en IP `192.168.4.1`, zodat de webinterface bereikbaar blijft.
+> **AP-fallbackmodus (in alle builds vanaf 2.0.0-beta.401; daarvoor alleen in betabuilds)**: Als het geconfigureerde Wi-Fi-netwerk na de initialisatie onbereikbaar wordt, of bij het opstarten niet bereikbaar is, opent het apparaat een fallback-AP genaamd `OTGW-<laatste 3 bytes van het MAC-adres>` (bijvoorbeeld `OTGW-21B4F8`; een andere naam dan het installatienetwerk) met wachtwoord `otgw1234` en IP `192.168.4.1`, zodat de webinterface bereikbaar blijft.
 
 ---
 
@@ -299,7 +311,7 @@ Als alternatief kunt u een firmwarebinary handmatig uploaden:
 #### Van 1.x naar 2.0.0, stap voor stap
 
 1. **Bewaar op de 1.x-unit uw instellingen.** Open de bestandsbeheerder (FSexplorer) en download `settings.ini` en, als u Dallas-sensoren heeft, `dallas_labels.ini`. De MQTT **Unique id** staat in `settings.ini`; houdt u die, dan houdt u uw Home Assistant-entiteiten (zie de opmerkingen hieronder).
-2. **Wissel de module.** Zet de OTGW uit en vervang de Wemos D1 mini door een LOLIN S3 Mini of S3 Mini Pro.
+2. **Wissel de module.** Zet de OTGW uit en vervang de Wemos D1 mini door een LOLIN S3 Mini.
 3. **Flash de S3 via USB** met `flash_otgw` (zie Eerste installatie via flash_otgw).
 4. **Verbind hem met uw WiFi** via zijn access point (zie de eerste WiFi-installatie). WiFi-gegevens staan niet in `settings.ini`, dus deze stap is altijd nodig.
 5. **Zet uw instellingen terug.** Upload het bewaarde `settings.ini` (en `dallas_labels.ini`) in de bestandsbeheerder en herstart de gateway: instellingen worden bij het opstarten gelezen. De hostnaam en de unique id van de 1.x-unit komen met het bestand mee.
@@ -309,7 +321,7 @@ Als alternatief kunt u een firmwarebinary handmatig uploaden:
 
 #### Opmerkingen bij upgraden van v1.x
 
-- Overstappen van 1.x naar 2.x betekent de Wemos D1 mini vervangen door een LOLIN S3 Mini of S3 Mini Pro en die via USB flashen (zie Firmware flashen). Terug naar 1.x betekent de Wemos D1 mini terugplaatsen en een 1.x-release flashen; een 1.x-zip draait niet op een S3.
+- Overstappen van 1.x naar 2.x betekent de Wemos D1 mini vervangen door een LOLIN S3 Mini en die via USB flashen (zie Firmware flashen). Terug naar 1.x betekent de Wemos D1 mini terugplaatsen en een 1.x-release flashen; een 1.x-zip draait niet op een S3.
 - Geen settings-migratie nodig. Instellingenbestanden van v1.3.x laden zonder wijziging in v2.0.0.
 - MQTT-topics, de REST API en de webinterface zijn op punten veranderd ten opzichte van v1.x (bijvoorbeeld: de v2-webinterface vervangt de klassieke webinterface, een nieuwe installatie krijgt de standaardhostnaam `OTGW2` in plaats van `OTGW`, en terwijl de nieuwe firmware-SAT aan staat weigert de gateway verwarmingscommando's via MQTT en REST). Zie de 2.0.0-sectie van [docs/BREAKING_CHANGES.md](../../BREAKING_CHANGES.md#200).
 - Als u upgradet van een versie voor v1.2.0: REST API v0 en v1 endpoints zijn verwijderd in v1.2.0. Alleen `/api/v2/` endpoints zijn beschikbaar. Zie [docs/BREAKING_CHANGES.md](../../BREAKING_CHANGES.md).

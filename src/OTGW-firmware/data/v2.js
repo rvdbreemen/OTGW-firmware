@@ -319,6 +319,10 @@
       "tip_wifi": "IP {{ip}} ({{mode}}) · Wi-Fi {{ssid}}"
     },
     "core": {
+      "skip_to_content": "Skip to content",
+      "nav_main": "Main",
+      "nav_settings_sections": "Settings sections",
+      "sat_switch_name": "SAT",
       "theme_to_light": "Switch to light theme",
       "theme_to_dark": "Switch to dark theme",
       "theme_light": "Light",
@@ -339,7 +343,10 @@
       "series_ch_set": "control setpoint",
       "series_room_set": "thermostat setpoint",
       "series_sat_target": "SAT target",
+      "series_sat_room": "SAT room",
       "series_room": "room",
+      "series_room_thermostat": "room (thermostat)",
+      "sat_room_note": "SAT uses {{temp}} ({{source}}). The graph shows the thermostat reading.",
       "series_outside": "outside",
       "series_dhw": "DHW temperature",
       "series_mod": "modulation",
@@ -367,6 +374,9 @@
       "conn_time_syncing": "time syncing",
       "conn_ws_streaming": "WebSocket · streaming",
       "conn_ws_reconnecting": "WebSocket · reconnecting…",
+      "conn_ws_paused": "WebSocket · paused after repeated drops",
+      "conn_ws_resume": "Reconnect",
+      "conn_ws_paused_hint": "The page stopped retrying to protect the gateway. Values still update by polling. Press Reconnect to try again.",
       "conn_no_link": "no link",
       "conn_seen_ago": "seen {{s}}s ago",
       "conn_role_recency": "{{role}} · {{recency}}",
@@ -429,6 +439,7 @@
       "nav_monitor_sub": "log · stats · support · graph · connection",
       "nav_settings_sub": "grouped & scannable",
       "nav_advanced_sub": "pic · debug · files · system",
+      "nav_advanced_sub_otd": "debug · files · system",
       "nav_diagnose": "Diagnose",
       "nav_diagnose_sub": "PIC test menu",
       "viewpick_title": "Choose home view",
@@ -640,21 +651,29 @@
     "h_set": {
       "discard": "Discard",
       "save": "Save settings",
-      "about_title": "About",
-      "about_by": "This is an independent open-source project by",
       "about_credits": "Credits",
-      "about_schelte": "designed the",
+      "about_schelte": "Designed the",
       "about_schelte2": "and its PIC firmware.",
-      "about_george": "designed the SAT algorithm.",
-      "about_alex": "developed the original",
+      "about_george": "Designed the SAT algorithm.",
+      "about_alex": "Developed the original",
       "about_alex_link": "SAT component for Home Assistant",
       "about_alex2": ", which the SAT controller in 2.0 is ported from.",
-      "about_kit": "The kit is sold by",
-      "contrib_title": "Contributors",
+      "contrib_title": "Community",
       "contrib_sub": "Thank you to everyone who built, tested and supported this firmware over the years. Most contributions first.",
-      "contrib_code": "Code (GitHub)",
-      "contrib_community": "Community (Discord)",
+      "contrib_code": "Code on GitHub",
+      "contrib_community": "Discord",
       "contrib_more": "And everyone in the community who reports issues, tests betas and helps others.",
+      "about_makers": "Makers",
+      "about_maker_role": "Author and maintainer of this independent open-source firmware.",
+      "about_ai_role": "Built with help from AI coding assistants (GitHub Copilot, Claude Code, OpenAI Codex) under Robert's direction and review.",
+      "about_nodo": "Sells the",
+      "about_nodo_link": "OpenTherm Gateway kit",
+      "about_ihor": "Wrote the OpenTherm library used for OT-Direct.",
+      "about_bert": "Wrote espMqttClient, the MQTT client.",
+      "about_jens": "Wrote FSexplorer, the file explorer.",
+      "about_robr": "Wrote the S0 pulse counter.",
+      "about_libs": "And the authors of the open-source libraries the firmware is built on, among them AsyncTCP, ESPAsyncWebServer, NimBLE-Arduino, WiFiManager, SSD1306Ascii, OneWire, DallasTemperature, AceSorting and EthernetESP32.",
+      "contrib_full": "Full list of contributors",
       "search_ph": "Search settings… (e.g. broker, ntp, pin)",
       "unsaved_suffix_one": "unsaved change",
       "unsaved_suffix_other": "unsaved changes",
@@ -725,8 +744,15 @@
       "status_idle_flame": "Heating idle · pump running, flame off",
       "status_idle_compressor": "Heating idle · pump running, compressor off",
       "status_standby": "Standby · everything quiet",
+      "status_waiting": "Waiting for data from the gateway…",
+      "status_no_boiler": "No boiler connected",
+      "status_check_conn": "Check connection ›",
       "setpoint_set": "set {{temp}}",
       "setpoint_set_thermostat": "set {{target}} (thermostat {{thermostat}})",
+      "room_sat_tip": "Room temperature SAT controls on ({{src}}); the thermostat reports {{thermostat}}",
+      "room_sat_label": "ROOM · SAT",
+      "room_thermostat_sub": "thermostat {{temp}} · via {{source}}",
+      "room_thermostat_none": "thermostat: no reading",
       "tag_compressor": "COMPRESSOR",
       "tag_modulation": "MODULATION",
       "lcd_fault": "FAULT",
@@ -888,6 +914,13 @@
       "sim_body": "This gateway sees no boiler or thermostat on the OpenTherm bus — looks like a bench setup. Run in simulation mode to preview live-like data?",
       "sim_enable": "Enable simulation",
       "sim_enabled": "Simulation enabled",
+      "sim_enabling": "Enabling…",
+      "sim_retry": "Try again",
+      "sim_failed": "Could not enable simulation ({{reason}}).",
+      "sim_open_setting": "Open the simulation setting",
+      "sim_close": "Close",
+      "sim_reason_http": "HTTP {{status}}",
+      "sim_reason_net": "no answer from the gateway",
       "log_resume": "Resume",
       "log_pause": "Pause",
       "stream_title": "Save every frame: downloads the new frames as a file every 5 minutes and when you switch it off"
@@ -1004,11 +1037,12 @@
           "title": "Time / NTP"
         },
         "otd": {
-          "desc": "Direct OpenTherm control (hardware without a PIC).",
+          "desc": "Direct OpenTherm control (hardware without a PIC). Not available on this board: PIC firmware updates and Bluetooth sensors.",
           "title": "OT-Direct"
         },
         "otgw": {
           "desc": "Commands sent to the PIC at boot.",
+          "short": "OpenTherm",
           "title": "OpenTherm Gateway"
         },
         "outputs": {
@@ -1017,10 +1051,12 @@
         },
         "s0": {
           "desc": "Energy pulse counting.",
+          "short": "S0 counter",
           "title": "S0 Pulse Counter"
         },
         "sat": {
           "desc": "Smart Autotune Thermostat.",
+          "short": "SAT",
           "title": "SAT — Smart Thermostat"
         },
         "sensors": {
@@ -1040,9 +1076,14 @@
       "confirm_no_buffer": "Not recommended without a buffer tank: the room may overheat.",
       "enum_current": "{{value}} (current)",
       "enum_service_mode": "{{label}} (service mode)",
+      "group_desc": {
+        "averaged_room_sensors": "SAT uses the weighted average of up to 4 room sensors (DS18B20 or BLE) as the room temperature.",
+        "zones": "Extra rooms with their own control; a zone can only raise the main room's heat demand."
+      },
       "group": {
-        "areas": "Areas",
+        "averaged_room_sensors": "Averaged room sensors",
         "ble_sensors": "BLE sensors",
+        "zones": "Zones",
         "boiler": "Boiler",
         "connection": "Connection",
         "curve": "Curve",
@@ -1050,7 +1091,6 @@
         "ha_publishing": "HA & publishing",
         "hot_water": "Hot water",
         "indoor_temperature": "Indoor temperature",
-        "multi_area": "Multi-area",
         "offsets": "Offsets",
         "other": "Other",
         "presets": "Presets",
@@ -1069,7 +1109,14 @@
       "help_aria": "Help: {{label}}",
       "help_loading": "Loading…",
       "help_none": "No help text for this setting.",
+      "pin_not_set": "not set",
       "help_unavailable": "Help not available.",
+      "help": {
+        "satboilerratedkw": "kW gas input. Enables the gas estimate and caps it (0 = off)",
+        "satmanufacturer": "Auto detects from the boiler; choose Immergas explicitly to enable its TP=11:12 modulation command",
+        "satsource": "Heat source: auto (gas boiler), gas boiler, heat pump or hybrid. Sets cycle timing; heat pumps never get modulation 0. On/off heat pump, 3 h cycle (experimental): Experimental. Only for on/off heat pumps with a large thermal mass (underfloor heating or a buffer tank). Long runs of up to 3 hours."
+      },
+      "room_source_off": "This source is not enabled; SAT uses the next source in the auto order.",
       "hint": {
         "c_below_30_off_30_60": "°C (below 30 = off, 30-60)",
         "connected_ssid_read_only": "Connected SSID (read-only)",
@@ -1087,10 +1134,11 @@
         "optional": "Optional",
         "otgwcommands": "Semicolon separated, e.g. PS=0;GW=1",
         "protects_settings_advanced": "Protects Settings / Advanced",
-        "satboilerratedkw": "kW gas input. Enables the gas estimate and caps it (0 = off)",
-        "satmanufacturer": "Auto detects from the boiler; choose Immergas explicitly to enable its TP=11:12 modulation command",
+        "satboilerratedkw": "kW gas input (0 = off). See (i) for details.",
+        "see_i_for_details": "See (i) for details.",
         "satmaxsetpoint": "°C (0 = not chosen, default 62 / 50 underfloor)",
         "satsource": "On/off heat pump, 3 h cycle (experimental): Experimental. Only for on/off heat pumps with a large thermal mass (underfloor heating or a buffer tank). Long runs of up to 3 hours.",
+        "satsource_short": "The (i) explains each type.",
         "seconds": "Seconds",
         "tcp_port_23_no_login": "TCP port 23, no login",
         "wifinoportal": "Keeps retrying; triple reset opens the portal"
@@ -1119,7 +1167,7 @@
         "gpiosensorspin": "GPIO pin",
         "hostname": "Hostname",
         "httppasswd": "Admin password",
-        "ledblink": "Blink LED on OT traffic",
+        "ledblink": "Blink status LED",
         "updatecheck": "Check GitHub for new versions",
         "updatecheckbeta": "Also tell about beta versions",
         "legacyport25238enabled": "Legacy TCP port 25238",
@@ -1142,7 +1190,7 @@
         "ntphostname": "NTP server",
         "ntpsendtime": "Send time to thermostat",
         "ntptimezone": "Timezone",
-        "otdautobypass": "Auto bypass",
+        "otdautobypass": "Ventilation bypass: automatic",
         "otdautodetect": "Auto-detect OT-Direct mode",
         "otdenableslave": "Enable slave (thermostat) passthrough",
         "otdfailsafe": "Fail-safe on OT bus loss",
@@ -1150,7 +1198,7 @@
         "otdhasbypassrelay": "Bypass relay fitted",
         "otdmode": "OT-Direct mode",
         "otdmsginterval": "Message interval",
-        "otdopenbypass": "Open bypass now",
+        "otdopenbypass": "Open ventilation bypass now",
         "otdsetbacktemp": "Setback temperature",
         "otdsummermode": "Summer mode (CH off)",
         "otdventenable": "Ventilation enabled",
@@ -1163,10 +1211,10 @@
         "s0counterinterval": "Report interval",
         "s0counterpin": "GPIO pin",
         "s0counterpulsekw": "Pulses per kWh",
-        "satareaweight0": "Area 0 weight",
-        "satareaweight1": "Area 1 weight",
-        "satareaweight2": "Area 2 weight",
-        "satareaweight3": "Area 3 weight",
+        "satareaweight0": "Weight sensor 1",
+        "satareaweight1": "Weight sensor 2",
+        "satareaweight2": "Weight sensor 3",
+        "satareaweight3": "Weight sensor 4",
         "satbleenable": "Enable BLE sensors",
         "satblefailover": "BLE failover to OT",
         "satbleinterval": "BLE poll interval",
@@ -1207,9 +1255,8 @@
         "satmodsupdelay": "Modulation suppression delay",
         "satmodsupoffset": "Modulation suppression offset",
         "satmqttfallback": "Take over when MQTT is lost",
-        "satmultiarea": "Enable multi-area",
-        "satmultiareacount": "Area count",
-        "satovershootmargin": "Overshoot margin",
+        "satmultiarea": "Average several room sensors",
+        "satmultiareacount": "Number of sensors",
         "satpwmswitchmargin": "PWM switch margin",
         "satovershootprotection": "PWM overshoot protection",
         "satpresetactivity": "Activity preset",
@@ -1227,10 +1274,11 @@
         "satpvboostmaxdurationmin": "Max duration",
         "satpvboostmaxindoorc": "Max indoor temp",
         "satpvboostthresholdw": "Surplus threshold",
-        "satsensorarea0": "Area 0 sensor",
-        "satsensorarea1": "Area 1 sensor",
-        "satsensorarea2": "Area 2 sensor",
-        "satsensorarea3": "Area 3 sensor",
+        "satsensorarea0": "Sensor 1",
+        "satsensorarea1": "Sensor 2",
+        "satsensorarea2": "Sensor 3",
+        "satsensorarea3": "Sensor 4",
+        "satroomsource": "Room temperature source",
         "satsensormaxage": "Sensor max age",
         "satsimcoolrate": "Cool rate",
         "satsimheatrate": "Heat rate",
@@ -1256,8 +1304,7 @@
         "satweatherlon": "Longitude",
         "satwindowdetect": "Window detection",
         "satwindowminsec": "Window min open time",
-        "satzonecount": "Zone count",
-        "satzoneheadroom": "Zone headroom",
+        "satzonecount": "Number of zones",
         "satzonetimeout": "Zone sensor timeout",
         "ssid": "Wi-Fi network",
         "telnetenabled": "Telnet debug console",
@@ -1458,6 +1505,7 @@
       "sd_hint": "From the OpenTherm spec table, your bus traffic this session and the support history the gateway keeps across reboots."
     },
     "tools": {
+      "sat_dial_off_hint": "SAT is off: switch it on (top right) to change the target.",
       "active": "Active",
       "cmd_enter": "Enter a command",
       "cmd_sent": "Sent: {{cmd}}",
@@ -1512,8 +1560,45 @@
       "sat_why_mod_suppressed": "On/off cycling: modulation is held low during this burner phase.",
       "sat_why_dhw": "Hot water is running: room heating waits.",
       "sat_why_valves_closed": "All radiator valves are closed: SAT does not start heating.",
-      "sat_msgs_aria": "Messages: {{count}}",
+      "sat_msgs_one": "{{count}} message",
+      "sat_msgs_other": "{{count}} messages",
+      "sat_pill_paused": "Paused",
+      "sat_pill_waiting": "Waiting",
+      "sat_pill_stopped": "Stopped",
+      "sat_enable_takeover": "Off · takeover active",
+      "sat_sub_takeover": "Home Assistant has been unreachable over MQTT for more than 5 minutes, so SAT controls the boiler. The switch stays off: SAT stops again when MQTT is back.",
+      "sat_sub_stopped": "SAT lost contact with the OpenTherm interface and stopped itself. Check the connection, then switch SAT off and on again to restart it.",
+      "sat_sub_stopped_takeover": "SAT lost contact with the OpenTherm interface and stopped itself. Check the connection.",
+      "sat_sub_paused_ot": "SAT gets no reply from the boiler, so the boiler runs on its own control. SAT resumes by itself when the boiler answers again.",
+      "sat_sub_paused_outside": "SAT needs an outside temperature less than 1 hour old; until then your thermostat controls the boiler. SAT resumes by itself when one arrives.",
+      "sat_sub_source_link": "Set up a source",
+      "sat_sub_waiting": "SAT waits until it can take over the boiler safely: a boiler reply, the OpenTherm interface and a valid start state.",
+      "sat_sub_waiting_boiler": "SAT waits for a reply from the boiler before it takes over.",
+      "sat_sub_check_conn": "Check connection ›",
+      "sat_card_paused": "(paused)",
+      "sat_card_waiting": "(waiting)",
+      "sat_card_stopped": "(stopped)",
+      "sat_loop_state_paused": "paused",
+      "sat_loop_state_waiting": "waiting",
+      "sat_loop_state_stopped": "stopped",
+      "sat_loop_state_off": "off",
+      "sat_loop_empty_off": "No control data: SAT is off.",
+      "sat_loop_empty_paused": "No new control data: SAT is paused.",
+      "sat_loop_empty_waiting": "No control data yet: SAT is waiting to take over.",
+      "sat_loop_collecting": "Collecting data…",
+      "sat_curve_empty": "The heating curve appears once SAT knows its coefficient and target.",
       "sat_trend_rate": "{{rate}} °C per hour",
+      "sat_room_src": "Source: {{src}}",
+      "sat_room_src_ble": "BLE sensor",
+      "sat_room_src_areas": "averaged room sensors",
+      "sat_room_src_external": "MQTT/REST sensor",
+      "sat_room_src_thermostat": "thermostat",
+      "sat_room_src_simulation": "simulation",
+      "sat_room_src_estimate": "estimate",
+      "sat_room_src_none": "none",
+      "sat_ble_pin": "SAT uses BLE sensor {{name}} for the room temperature. Confirm it, or choose another sensor.",
+      "sat_ble_pin_confirm": "Confirm",
+      "sat_ble_pin_change": "Change",
       "sat_curve_rec_insufficient": "Curve advice: not enough data yet (at least 6 hours of control).",
       "sat_curve_rec_increase": "Curve advice: the room stayed below target on average; a higher curve may help.",
       "sat_curve_rec_decrease": "Curve advice: the room stayed above target on average; a lower curve may help.",
@@ -1533,7 +1618,7 @@
       "kv_last_update": "Last update",
       "kv_manufacturer": "Manufacturer",
       "kv_max_modulation": "Max modulation",
-      "kv_modulation": "Modulation",
+      "kv_modulation": "Modulation sent",
       "kv_ot_bus": "OT bus",
       "kv_ot_bus_weather": "OT bus / weather",
       "kv_outdoor_sensor": "Outdoor sensor",
@@ -1563,6 +1648,8 @@
       "legend_outside": "Outside",
       "legend_pid": "PID",
       "legend_room": "Room",
+      "legend_room_sat": "Room (SAT)",
+      "sat_room_src_other": "external",
       "legend_setpoint": "Setpoint",
       "log_pause": "⏸ Pause",
       "no": "No",
@@ -1573,10 +1660,18 @@
       "sat_age_now": "updated just now",
       "sat_beta_body": "Field data helps us improve it. Please run the capture tool now and then (scripts/capture-mqtt-debug.bat on Windows, scripts/capture-mqtt-debug.sh on Linux or macOS) and share the transcript in the Discord #beta-testing channel (discord.gg/zjW3ju7vGQ) or as a GitHub issue (github.com/rvdbreemen/OTGW-firmware/issues).",
       "sat_beta_head": "SAT controls your boiler. This is a beta firmware.",
-      "sat_big_at_target": "At target · idle",
+      "sat_big_at_target": "Idle · room at target",
+      "sat_big_idle": "Idle",
+      "sat_big_idle_above": "Idle · room above target",
+      "sat_big_idle_status": "Idle · {{status}}",
+      "sat_big_idle_anti_cycling": "Idle · anti-cycling pause",
+      "sat_big_paused_ot": "Paused: no boiler connection",
+      "sat_big_paused_outside": "Paused: no outside temperature",
+      "sat_big_waiting": "Waiting to take over",
+      "sat_big_waiting_boiler": "Waiting: no boiler connection",
       "sat_big_heating_to": "Heating to {{temp}}",
       "sat_big_off": "SAT is off",
-      "sat_big_safety": "Safety tripped!",
+      "sat_big_safety": "SAT stopped: no OpenTherm interface",
       "sat_big_summer": "Summer mode",
       "sat_big_window": "Window open",
       "sat_blocked_cmd_ago": "{{cmd}} ({{seconds}}s ago)",
@@ -1603,7 +1698,7 @@
       "sat_cycle_overshoot": "Overshoot",
       "sat_cycle_short": "Short",
       "sat_cycle_sub_continuous": "PID drives the burner continuously. SAT chooses the mode itself.",
-      "sat_cycle_sub_off": "SAT is not actively controlling. SAT chooses the mode itself.",
+      "sat_cycle_sub_off": "SAT is not actively controlling.",
       "sat_cycle_sub_pwm": "PID modulates the burner in PWM bursts. SAT chooses the mode itself.",
       "sat_cycle_uncertain": "Uncertain",
       "sat_cycle_underheat": "Underheat",
@@ -1617,7 +1712,8 @@
       "sat_geo_denied": "Location denied: the browser blocked access",
       "sat_geo_detecting": "Detecting…",
       "sat_geo_error": "Location error",
-      "sat_geo_hint": "Location detection needs HTTPS. Enter Latitude and Longitude under SAT settings > Weather, or let Home Assistant publish sat/sun_elevation.",
+      "sat_geo_hint": "Enter your Latitude and Longitude under {{link}}, or let Home Assistant publish sat/sun_elevation.",
+      "sat_geo_link": "SAT settings › Weather",
       "sat_geo_needs_https": "Location detection needs HTTPS",
       "sat_sun_from_ha": "Sun position from Home Assistant (sat/sun_elevation): {{deg}}°. No location needed.",
       "sat_sun_ha_weather_loc": "The weather fetch still needs Latitude and Longitude under SAT settings > Weather.",
@@ -1744,6 +1840,10 @@
       "trigger_tstat_dhwblock": "Thermostat: DHW blocking",
       "trigger_tstat_bit7": "Thermostat: bit 7 (reserved)",
       "enum_auto": "Auto",
+      "enum_room_thermostat": "Thermostat",
+      "enum_room_external": "MQTT/REST sensor",
+      "enum_room_ble": "BLE sensor",
+      "enum_room_areas": "Averaged room sensors",
       "enum_gas_boiler": "Gas Boiler",
       "enum_heat_pump": "Heat Pump",
       "enum_hybrid": "Hybrid",
@@ -1844,7 +1944,8 @@
     if (typeof p.count === 'number') {
       var form = p.count === 1 ? 'one' : 'other';
       try { form = new Intl.PluralRules(i18nLang).select(p.count); } catch (e) { }
-      k = (i18nString(key + '_' + form) !== undefined) ? key + '_' + form : key + '_other';
+      // A key without plural forms (for example an aria-label with a count) uses the plain key.
+      k = (i18nString(key + '_' + form) !== undefined) ? key + '_' + form : (i18nString(key + '_other') !== undefined ? key + '_other' : key);
     }
     var s = i18nString(k);
     if (s === undefined) return key;   // a visible hint of a missing key
@@ -1982,9 +2083,12 @@
 
   // ---------- page navigation ----------
   // opts.tab: the caller picks the Monitor tab itself (shown, not stored, no stored-tab restore).
+  // TASK-2958 (spec T3 section 2): the active item of a group carries aria-current; the others have none.
+  function setAriaCurrent(el, on, val) { if (on) el.setAttribute('aria-current', val); else el.removeAttribute('aria-current'); }
   function showPage(p, opts) {
     document.querySelectorAll('.seg').forEach(function (s) {
       s.classList.toggle('active', s.dataset.page === p);
+      setAriaCurrent(s, s.dataset.page === p, 'page');   // TASK-2958
     });
     ['home', 'sat', 'monitor', 'settings', 'advanced', 'diagnose'].forEach(function (k) {
       var el = document.getElementById('page-' + k);
@@ -2003,7 +2107,11 @@
       var mtab = null;
       document.querySelectorAll('#page-monitor .subtab').forEach(function (s) { if ((want || mt) && s.dataset.tab === (want || mt)) mtab = s; });
       if (mtab) showTab(mtab.dataset.tab);
-      else if (isMonitorLogVisible()) renderLog();
+      else {
+        // TASK-2982: no stored tab; the tab marked active in the markup is the current one
+        document.querySelectorAll('#page-monitor .subtab').forEach(function (s) { setAriaCurrent(s, s.classList.contains('active'), 'true'); });
+        if (isMonitorLogVisible()) renderLog();
+      }
     }
     if (p === 'settings') fetchSettings();
     if (p === 'sat') satPageStart();
@@ -2043,6 +2151,7 @@
   function showTab(t, fromUser) {
     document.querySelectorAll('#page-monitor .subtab').forEach(function (s) {
       s.classList.toggle('active', s.dataset.tab === t);
+      setAriaCurrent(s, s.dataset.tab === t, 'true');   // TASK-2958
     });
     // TASK-1312: only a tab the user clicked is remembered; one opened from code is shown, not stored.
     if (fromUser) { try { localStorage.setItem('otgw-v2-montab', t); } catch (e) { } }
@@ -2064,17 +2173,34 @@
   // ---------- Advanced sub-tabs (TASK-982): PIC / Debug / File System / System ----------
   // TASK-1843: without a PIC (OT-Direct) the PIC firmware tab has nothing to offer: hide it, and leave
   // it for Debug Information when it was the open tab. Only a known answer decides (fetchPic/initPicTabGate).
-  function applyPicTabGate(isPic) {
+  // The board's command interface once the device has answered: true = PIC, false = OT-Direct (or another non-PIC), null = not known yet.
+  // Only a known answer hides anything (an unknown one leaves the UI as it was).
+  var boardIsPic = null;
+  // device/info has_output_pin === false: the board has no pad for the GPIO output (TASK-3120), so its group is hidden; absent or true = shown.
+  var boardNoOutputPin = false;
+  function boardHidesKey(k) {
+    if (k === 'pictempsensor' && boardIsPic === false) return true;   // PIC Classic only (settingsHelp.h)
+    // The boot commands are PIC commands: sendPICBootCommands() returns at once without a PIC (OTGW-Core.ino:1559-1561), so on OT-Direct both rows do nothing.
+    if ((k === 'otgwcommandenable' || k === 'otgwcommands') && boardIsPic === false) return true;
+    return boardNoOutputPin && SET_META[k] && SET_META[k].cat === 'outputs';
+  }
+  function applyPicTabGate(isPic, noOutputPin) {
+    var changed = boardIsPic !== isPic; boardIsPic = isPic;
+    if (noOutputPin !== undefined && boardNoOutputPin !== noOutputPin) { boardNoOutputPin = noOutputPin; changed = true; }
+    var sub = document.querySelector('#nav [data-page="advanced"] small, .seg[data-page="advanced"] small');   // no PIC tab, so no 'pic' in the nav subtitle
+    if (sub) { var sk = isPic ? 'h_home.nav_advanced_sub' : 'h_home.nav_advanced_sub_otd'; sub.setAttribute('data-i18n', sk); sub.textContent = t(sk); }
+    if (changed && document.getElementById('setRail') && setData && Object.keys(setData).length) renderSettings();   // the settings rows depend on the board
     var tab = document.querySelector('#advTabs .subtab[data-adv="pic"]'); if (!tab) return;
     tab.hidden = !isPic;
     if (!isPic && tab.classList.contains('active')) showAdvTab('debug');
   }
   function initPicTabGate() {
-    withDeviceInfo(function (d) { if (d && d.otcommandinterface !== undefined) applyPicTabGate((d.otcommandinterface || '') === 'PIC'); });
+    withDeviceInfo(function (d) { if (d && d.otcommandinterface !== undefined) applyPicTabGate((d.otcommandinterface || '') === 'PIC', d.has_output_pin === false); });
   }
   function showAdvTab(k) {
     document.querySelectorAll('#advTabs .subtab').forEach(function (s) {
       s.classList.toggle('active', s.dataset.adv === k);
+      setAriaCurrent(s, s.dataset.adv === k, 'true');   // TASK-2958
     });
     ['pic', 'debug', 'files', 'system'].forEach(function (x) {
       var el = document.getElementById('adv-' + x);
@@ -2192,6 +2318,7 @@
              get exp() { return t('conn.api_exp'); } }
   };
   var connRssi = null;
+  var healthSeen = false;   // TASK-2959 F4: the header says "checking…" until the first /v2/health answer
   var simActive = false;   // TASK-982: device/info otgwsimulation, cached via withDeviceInfo
   // TASK-983: header network chip — static identity from the one-shot device/info
   // snapshot; the Wi-Fi bars + dBm refresh live from connRssi (the /health poll).
@@ -2209,7 +2336,7 @@
     });
     var cls = worst === 'down' ? 'down' : (worst === 'warn' ? 'warn' : '');
     var label = worst === 'down' ? t('conn.issues', { count: issues }) :
-                (worst === 'warn' ? t('conn.degraded', { count: issues }) : t('conn.all_ok'));
+                (worst === 'warn' ? t('conn.degraded', { count: issues }) : (healthSeen ? t('conn.all_ok') : t('graph.conn_checking')));
     strip.textContent = '';   // rebuild with DOM nodes (textContent — no HTML injection)
     var btn = document.createElement('button');
     btn.className = 'connsum' + (cls ? ' ' + cls : '');
@@ -2444,6 +2571,7 @@
     if (d.charAt(0) === '{' || d.charAt(0) === '[') return; // JSON status, not a frame
     var raw = rawFromLine(d);
     if (raw) {
+      if (!wsLastFrameMs) scheduleRender();   // TASK-2959 F4: the first frame ends Home's waiting line
       wsLastFrameMs = Date.now();   // TASK-1223.14: PS=1 detection measures socket silence
       applyFrame(raw);
       pushTicker(d);                // mission-control raw-frame ticker (concept C)
@@ -2910,15 +3038,58 @@
     var url = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host + BASE + WS_PATH;
     try {
       ws = new WebSocket(url);
-      ws.onmessage = onWsMessage;
-      ws.onopen = function () { wsOpenMs = Date.now(); noteWsMark(true); };
-      ws.onclose = function () { ws = null; noteWsMark(false); scheduleReconnect(); fetchSeed(); };
+      // TASK-3017: every message, the 30 s keepalive included, proves the stream is alive (wsWatchdogTick)
+      ws.onmessage = function (ev) { wsLastMsgMs = Date.now(); onWsMessage(ev); };
+      ws.onopen = function () { wsOpenMs = Date.now(); wsLastMsgMs = wsOpenMs; wsSockOpenedMs = wsOpenMs; noteWsMark(true); };
+      ws.onclose = function () { ws = null; noteWsMark(false); wsHandleClose(Date.now()); seedThrottled(); };
       ws.onerror = function () { try { if (ws) ws.close(); } catch (e) { } };
     } catch (e) { scheduleReconnect(); }
   }
+  // TASK-3017: a socket can stay open while the stream stops (seen on .61 after ~14 min); onclose then never fires
+  // and the page would wait forever. The firmware sends {"type":"keepalive"} every 30 s (webSocketStuff.ino
+  // KEEPALIVE_INTERVAL_MS), so 90 s without any message (three keepalives missed) closes the socket and onclose
+  // reconnects. PS=1 keeps its own check (psCheckTick); a socket that is still connecting is left alone.
+  var WS_SILENCE_MS = 90000, wsLastMsgMs = 0;
+  function wsWatchdogTick() {
+    if (!ws || ws.readyState !== 1 || psMode) return;
+    if (Date.now() - Math.max(wsOpenMs, wsLastMsgMs) < WS_SILENCE_MS) return;
+    try { ws.close(); } catch (e) { }
+  }
+  // TASK-3124: reconnect with exponential backoff (5, 10, 20, 40 s, then 60 s, +-20 % jitter) instead of a fixed 5 s.
+  // The attempt counter resets only after a socket stayed open 60 s, so a socket that opens and closes at once keeps
+  // the delay growing. Three sockets that opened and closed within 60 s pause the page (no automatic reconnect, a
+  // Reconnect button in the connection detail). fetchSeed from onclose and the 20 s timer runs at most once per 30 s.
+  var WS_BACKOFF_S = [5, 10, 20, 40, 60], WS_STABLE_MS = 60000, WS_FLAP_MAX = 3, WS_FLAP_WINDOW_MS = 60000, SEED_MIN_GAP_MS = 30000;
+  var wsAttempt = 0, wsPaused = false, wsSockOpenedMs = 0, wsFlapCloses = [], seedLastMs = 0;
+  function wsBackoffMs(attempt, rnd) {
+    var s = WS_BACKOFF_S[Math.min(attempt, WS_BACKOFF_S.length - 1)];
+    return Math.round(s * 1000 * (0.8 + 0.4 * rnd));
+  }
+  function wsHandleClose(now) {
+    var wasOpen = wsSockOpenedMs > 0;
+    if (wasOpen && now - wsSockOpenedMs >= WS_STABLE_MS) { wsAttempt = 0; wsFlapCloses = []; }
+    else if (wasOpen) {
+      wsFlapCloses = wsFlapCloses.filter(function (t0) { return now - t0 < WS_FLAP_WINDOW_MS; });
+      wsFlapCloses.push(now);
+    }
+    wsSockOpenedMs = 0;
+    if (wsFlapCloses.length >= WS_FLAP_MAX) { wsPaused = true; if (wsTimer) { clearTimeout(wsTimer); wsTimer = null; } renderConnDetail(); }
+    else scheduleReconnect();
+  }
+  function wsResume() {
+    wsPaused = false; wsAttempt = 0; wsFlapCloses = [];
+    if (wsTimer) { clearTimeout(wsTimer); wsTimer = null; }
+    if (!ws) connectWs();
+    renderConnDetail();
+  }
+  function seedThrottled() {
+    var now = Date.now();
+    if (now - seedLastMs < SEED_MIN_GAP_MS) return;
+    seedLastMs = now; fetchSeed();
+  }
   function scheduleReconnect() {
-    if (wsTimer) return;
-    wsTimer = setTimeout(function () { wsTimer = null; connectWs(); }, 5000);
+    if (wsTimer || wsPaused) return;
+    wsTimer = setTimeout(function () { wsTimer = null; connectWs(); }, wsBackoffMs(wsAttempt++, Math.random()));
   }
 
   // ---------- render scheduling ----------
@@ -2957,6 +3128,34 @@
     if (on) el.title = t('home.injected_value_tip');
     else el.removeAttribute('title');
   }
+  // TASK-2946: while SAT owns the temperature the room readouts show the room temperature SAT controls on (sat/status
+  // room_temp: BLE, areas, an external push or MsgID 24, satGetRoomTemp()), as the setpoint beside it and the HA climate
+  // entity (ADR-248) already do; the thermostat's own MsgID 24, when there is one, goes in the tooltip. SAT off, or SAT without a valid room
+  // temperature: MsgID 24 as before (TASK-1735).
+  function roomFromSat() { return sat.owns === true && !sat.roomLost && typeof sat.room === 'number' && !isNaN(sat.room); }
+  function roomShown() { return roomFromSat() ? sat.room : model.room; }
+  function showRoom(id) {
+    var el = document.getElementById(id); if (!el) return;
+    el.textContent = fmt(roomShown(), 1, '°');
+    var differs = roomDiffers();
+    if (differs && model.room !== null) el.setAttribute('title', t('home.room_sat_tip', { src: satRoomSrcName(), thermostat: fmt(model.room, 1, '°') }));
+    else el.removeAttribute('title');
+    // TASK-3035 (ux proposal 2026-11-25): ROOM · SAT and a visible thermostat line, only while the two can differ; otherwise the tile is as before
+    var tag = id === 'aRoom' ? document.getElementById('aRoomTag') : null;
+    if (tag) tag.textContent = differs ? t('home.room_sat_label') : t('h_home.svg_room');
+    var sub = document.getElementById(id === 'aRoom' ? 'aRoomSub' : 'bRoomSub');
+    if (sub) {
+      sub.textContent = !differs ? '' : model.room === null ? t('home.room_thermostat_none')
+        : t('home.room_thermostat_sub', { temp: fmt(model.room, 1, '°'), source: satRoomSrcName() });
+      sub.removeAttribute('textLength');
+      var maxW = id === 'aRoom' ? 215 : 220;   // svg units: the schematic edge and the dial width
+      try { if (sub.textContent && sub.getComputedTextLength() > maxW) { sub.setAttribute('textLength', maxW); sub.setAttribute('lengthAdjust', 'spacingAndGlyphs'); } } catch (e) { }
+    }
+  }
+  // TASK-3035: SAT room and thermostat room (MsgID 24) can differ only while SAT controls on a source other than the thermostat.
+  function roomDiffers() { return roomFromSat() && sat.roomSrc !== 'thermostat'; }
+  // The source SAT takes its room temperature from, named as on the SAT page; external when the firmware has not said (never an invented name).
+  function satRoomSrcName() { return t('tools.sat_room_src_' + (sat.roomSrc || 'other')); }
   function fmt(v, dp, suffix) {
     if (v === null || v === undefined || isNaN(v)) return '—';
     return v.toFixed(dp === undefined ? 1 : dp) + (suffix || '');
@@ -2969,8 +3168,17 @@
   }
 
   // Plain-language status line (mockup hero headline): load + action, appliance-aware.
+  // TASK-2959 F4 (spec T4): no healthy words without a healthy bus. Waiting until the first
+  // OpenTherm data, then the boiler link of the connection panel (CONN.boiler from /v2/health).
+  // Data counts from the first otmonitor answer or the first OpenTherm frame on the socket; the boiler
+  // link is only known after the first /v2/health answer, so only "No boiler connected" and "everything quiet" wait for it.
+  function statusWaiting() { return !otmonLastOkMs && !wsLastFrameMs; }
+  function statusNoBoiler() { return !statusWaiting() && healthSeen && !model.fault && CONN.boiler.s === 'st-down'; }
+  function renderStatusLink(id) { var b = document.getElementById(id); if (b) b.hidden = !statusNoBoiler(); }
   function statusSentence(isHP) {
+    if (statusWaiting()) return t('home.status_waiting');
     if (model.fault) return t('home.status_fault');
+    if (statusNoBoiler()) return t('home.status_no_boiler');
     // TASK-1392: a heat pump (or any appliance with a DHW storage tank) sends the flow to the tank
     // through a 3-way valve; "tap open" would be wrong there.
     if (model.dhw_on) return (isHP || sat.tank) ? t('home.status_dhw_charging') : t('home.status_dhw_running');
@@ -2978,7 +3186,8 @@
       ? t(isHP ? 'home.status_heating_compressor_mod' : 'home.status_heating_flame_mod', { pct: Math.round(model.mod) })
       : t(isHP ? 'home.status_heating_compressor' : 'home.status_heating_flame');
     if (model.ch) return t(isHP ? 'home.status_idle_compressor' : 'home.status_idle_flame');
-    return t('home.status_standby');
+    // "everything quiet" only with a known boiler link: before the first health answer it is still the waiting line
+    return healthSeen ? t('home.status_standby') : t('home.status_waiting');
   }
   function renderA() {
     var isHP = effectiveSource() === 2;  // 2 = Heat Pump (electric → bolt + HP labels)
@@ -3002,7 +3211,7 @@
     var ovrOut = ovrRows.some(function (o) { return ovrMark(o.id) === 'aOut'; });
     var ovrSet = ovrRows.some(function (o) { return ovrMark(o.id) === 'aRoomSet'; });
     setMark('aOut', fmt(model.outside, 1, '°'), model.outside !== null && ovrOut);
-    txt('aRoom', fmt(model.room, 1, '°'));
+    showRoom('aRoom');
     // TASK-1342: while SAT controls the boiler its target is the setpoint that counts; the
     // thermostat's own setpoint (MsgID 16) is shown second, as the thermostat may refuse a push.
     var satSet = sat.active && sat.target !== null && !isNaN(sat.target);
@@ -3048,7 +3257,7 @@
       var deg = Math.max(0, Math.min(4, model.pressure)) / 4 * 180;
       needle.setAttribute('transform', 'rotate(' + deg.toFixed(1) + ',150,322)');
     }
-    txt('aStatusTxt', statusSentence(isHP));
+    txt('aStatusTxt', statusSentence(isHP)); renderStatusLink('aStatusLink');
     var aStatus = document.getElementById('aStatus');
     if (aStatus) aStatus.classList.toggle('heating', model.flame);
     // first tile relabels to Compressor in heat-pump mode; tile values uppercase.
@@ -3060,7 +3269,7 @@
     // mobile chip strip (≤719px) — same six values as the schematic
     var strip = document.getElementById('aStrip');
     if (strip) {
-      var chips = [[t('home.chip_flow'), fmt(model.flow, 1, '°'), 'var(--hot)'], [t('home.chip_return'), fmt(model.ret, 1, '°'), 'var(--cold)'], [t('home.chip_dhw'), model.dhw === null ? '—' : Math.round(model.dhw) + '°', ''], [t('home.chip_pressure'), fmt(model.pressure, 2, ' bar'), ''], [t('home.chip_room'), fmt(model.room, 1, '°'), ''], [t('home.chip_outside'), fmt(model.outside, 1, '°'), '']];
+      var chips = [[t('home.chip_flow'), fmt(model.flow, 1, '°'), 'var(--hot)'], [t('home.chip_return'), fmt(model.ret, 1, '°'), 'var(--cold)'], [t('home.chip_dhw'), model.dhw === null ? '—' : Math.round(model.dhw) + '°', ''], [t('home.chip_pressure'), fmt(model.pressure, 2, ' bar'), ''], [t('home.chip_room'), fmt(roomShown(), 1, '°'), ''], [t('home.chip_outside'), fmt(model.outside, 1, '°'), '']];
       strip.textContent = '';
       chips.forEach(function (c) {
         var ch = document.createElement('span'); ch.className = 'mchip';
@@ -3089,17 +3298,17 @@
         arc.setAttribute('d', arcPath(120, 120, 100, B_LO, B_LO + (B_HI - B_LO) * f));
       }
     }
-    var tick = document.getElementById('bTick');
+    var tick = document.getElementById('bTick'), room = roomShown();
     if (tick) {
-      if (model.room === null) { tick.setAttribute('x1', 0); tick.setAttribute('y1', 0); tick.setAttribute('x2', 0); tick.setAttribute('y2', 0); }
+      if (room === null) { tick.setAttribute('x1', 0); tick.setAttribute('y1', 0); tick.setAttribute('x2', 0); tick.setAttribute('y2', 0); }
       else {
-        var sf = Math.max(0, Math.min(1, (model.room - B_MIN) / (B_MAX - B_MIN)));
+        var sf = Math.max(0, Math.min(1, (room - B_MIN) / (B_MAX - B_MIN)));
         var deg = B_LO + (B_HI - B_LO) * sf, p1 = polar(120, 120, 88, deg), p2 = polar(120, 120, 108, deg);
         tick.setAttribute('x1', p1[0].toFixed(1)); tick.setAttribute('y1', p1[1].toFixed(1));
         tick.setAttribute('x2', p2[0].toFixed(1)); tick.setAttribute('y2', p2[1].toFixed(1));
       }
     }
-    txt('bRoom', fmt(model.room, 1, '°'));
+    showRoom('bRoom');
     txt('bSet', t('home.target', { temp: model.roomSet === null ? '—' : fmt(model.roomSet, 1, '°') }));
     txt('bFlow', fmt(model.flow, 1, '°'));
     txt('bRet', fmt(model.ret, 1, '°'));
@@ -3117,7 +3326,7 @@
     var st = document.getElementById('bStatus'); if (st) st.classList.toggle('heating', model.flame);
     // mockup reuses the rich status sentence here (surfaces fault + modulation),
     // not a reduced 4-state string that hides a boiler fault in Concept B.
-    txt('bStatusTxt', statusSentence(effectiveSource() === 2));
+    txt('bStatusTxt', statusSentence(effectiveSource() === 2)); renderStatusLink('bStatusLink');
   }
 
   // Concept C — mission control: live strip chart + metric cells + frame ticker.
@@ -3153,7 +3362,7 @@
       [t('home.cell_flow'), fmt(model.flow, 1, '°'), 'hot'],
       [t('home.cell_return'), fmt(model.ret, 1, '°'), 'cold'],
       ['ΔT', (model.flow !== null && model.ret !== null) ? fmt(model.flow - model.ret, 1, '°') : '—', ''],
-      [t('home.cell_room'), fmt(model.room, 1, '°'), ''],
+      [t('home.cell_room'), fmt(roomShown(), 1, '°'), ''],
       [t('home.cell_room_set'), fmt(model.roomSet, 1, '°'), ''],
       [t('home.cell_outside'), fmt(model.outside, 1, '°'), ''],
       [t('home.cell_modulation'), model.mod === null ? '—' : Math.round(model.mod) + '%', model.flame ? 'ok' : ''],
@@ -3211,7 +3420,7 @@
   }
   // [key, label, colour, kind]: t = temperature line (auto-scaled), m = modulation area, l = on/off lane
   var GSER = [['flow', 'boiler', '#f85149', 't'], ['ret', 'return', '#58a6ff', 't'], ['chSet', 'control setpoint', '#8b949e', 't'],
-    ['roomSet', 'thermostat setpoint', '#d29922', 't'], ['satTarget', 'SAT target', '#e0c341', 't'], ['room', 'room', '#3fb950', 't'], ['outside', 'outside', '#a371f7', 't'], ['dhw', 'DHW temperature', '#f778ba', 't'],
+    ['roomSet', 'thermostat setpoint', '#d29922', 't'], ['satTarget', 'SAT target', '#e0c341', 't'], ['satRoom', 'SAT room', '#2dd4bf', 't'], ['room', 'room', '#3fb950', 't'], ['outside', 'outside', '#a371f7', 't'], ['dhw', 'DHW temperature', '#f778ba', 't'],
     ['mod', 'modulation', '#00bffe', 'm'], ['flame', 'flame', '#ff7b00', 'l'], ['dhw_on', 'DHW mode', '#2f81f7', 'l'], ['ch', 'boiler CH mode', '#e5534b', 'l']];
   // 'ch' is the boiler's own CH-mode status bit (MsgID 0 slave bit 1; pump overrun keeps it on), not SAT's CH enable (Sergeant D entry 219)
   var GDCOL = ['#56d4dd', '#db61a2', '#7ee787', '#f0883e', '#79c0ff', '#bc8cff'];
@@ -3318,6 +3527,8 @@
     ['flow', 'ret', 'chSet', 'roomSet', 'room', 'outside', 'dhw', 'mod'].forEach(function (k) { r[k] = model[k]; });   // dhw: MsgID 26, live only (TASK-1776: not in the device history)
     // TASK-2018 (ADR-256): the SAT target while SAT is enabled, the firmware's rule for the device history column
     r.satTarget = (satEnabledLive === true && typeof sat.target === 'number' && !isNaN(sat.target)) ? sat.target : null;
+    // TASK-3007 (ADR-291): the room SAT regulates on, while SAT is enabled and its room is not lost (the firmware's rule)
+    r.satRoom = (satEnabledLive === true && !sat.roomLost && typeof sat.room === 'number' && !isNaN(sat.room)) ? sat.room : null;
     r.roomX = graphRoomLost(now) ? 1 : 0;   // TASK-1546: a dropout is no reading: the room value is empty (CSV, line break)
     if (r.roomX) r.room = null;
     ['flame', 'dhw_on', 'ch'].forEach(function (k) { if (model[k]) r[k] = 1; });
@@ -3352,6 +3563,7 @@
     // reported a room temperature has no dropout to show.
     var hasRoom = j.room.some(function (v) { return typeof v === 'number'; });
     var satCol = Array.isArray(j.satTarget) && j.satTarget.length === n;   // TASK-2018: optional column
+    var satRoomCol = Array.isArray(j.satRoom) && j.satRoom.length === n;   // TASK-3007 (ADR-291): optional column
     for (var i = 0; i < n; i++) {
       var x = nowMs - age - (n - i) * ivMs, t = x - x % GSLOT;
       while (li < live.length && live[li].t < t) li++;
@@ -3366,6 +3578,9 @@
       var st = satCol ? j.satTarget[i] : null;
       r.satTarget = (typeof st === 'number') ? st / sc : null;
       if (r.satTarget !== null) any = true;
+      var sr = satRoomCol ? j.satRoom[i] : null;
+      r.satRoom = (typeof sr === 'number') ? sr / sc : null;
+      if (r.satRoom !== null) any = true;
       var m = j.mod[i];
       r.mod = (typeof m === 'number') ? m : null;
       r.flame = j.flame[i] ? 1 : 0; r.dhw_on = j.dhw_on[i] ? 1 : 0; r.ch = j.ch[i] ? 1 : 0;
@@ -3424,12 +3639,16 @@
   }
   function gVal(r, k) { return k.charAt(1) === ':' ? (r.d ? r.d[k.substring(2)] : null) : r[k]; }
   function gMeta(k, i) {
-    for (var j = 0; j < GSER.length; j++) if (GSER[j][0] === k) return [GSER[j][0], t(GSER_LABEL_KEY[k]), GSER[j][2], GSER[j][3]];
+    for (var j = 0; j < GSER.length; j++) if (GSER[j][0] === k) {
+      // TASK-3035: the room series is the thermostat MsgID 24: qualified only while SAT controls on another source
+      var lab = (k === 'room' && roomDiffers()) ? t('graph.series_room_thermostat') : t(GSER_LABEL_KEY[k]);
+      return [GSER[j][0], lab, GSER[j][2], GSER[j][3]];
+    }
     var a = k.substring(2);
     return [k, dallasLabelFor(a) || a, GDCOL[i % GDCOL.length], 't'];
   }
   // Series labels are translated at render time (the GSER labels are the English defaults).
-  var GSER_LABEL_KEY = { flow: 'graph.series_flow', ret: 'graph.series_ret', chSet: 'graph.series_ch_set', roomSet: 'graph.series_room_set', satTarget: 'graph.series_sat_target',
+  var GSER_LABEL_KEY = { flow: 'graph.series_flow', ret: 'graph.series_ret', chSet: 'graph.series_ch_set', roomSet: 'graph.series_room_set', satTarget: 'graph.series_sat_target', satRoom: 'graph.series_sat_room',
     room: 'graph.series_room', outside: 'graph.series_outside', dhw: 'graph.series_dhw', mod: 'graph.series_mod', flame: 'graph.series_flame', dhw_on: 'graph.series_dhw_on', ch: 'graph.series_ch' };
   // TASK-1297: values of the visible series at time tMs. arr is ascending by t. Returns null when no
   // record covers tMs (before the first record, or more than GBREAK_MS past the record's data end).
@@ -3499,7 +3718,9 @@
   function drawPanelChart(svg, spec) {
     var n = spec.n, H = { l: 18, m: 56, t: 120 }, y = 18, out = '', lines = '';
     function X(i) { return n > 1 ? C_X0 + i * (C_X1 - C_X0) / (n - 1) : C_X1; }
-    function txtEl(x, yy, s, cls) { return '<text class="axis-txt' + (cls ? ' ' + cls : '') + '" x="' + x + '" y="' + yy + '">' + esc(s) + '</text>'; }
+    function txtEl(x, yy, s, cls) { return '<text class="axis-txt' + (cls ? ' ' + cls : '') + '" x="' + x + '" y="' + yy + '"' + (cls === 'yl' ? ' text-anchor="end"' : '') + '>' + esc(s) + '</text>'; }
+    // TASK-3052: a y label is right-aligned 4 px left of the axis, so a long one (-10 C) never touches the line
+    function ylEl(yy, s) { return txtEl(C_X0 - 4, yy, s, 'yl'); }
     spec.panels.forEach(function (p) {
       var top = y, h = p.h || H[p.kind] || H.t, bot = top + h, lo = 0, hi = 100;
       out += txtEl(38, top - 3, p.title, 'gtitle');
@@ -3509,12 +3730,12 @@
         p.series.forEach(function (s) { s.vals.forEach(function (v) { if (v !== null && v !== undefined && isFinite(v)) { if (v < lo) lo = v; if (v > hi) hi = v; } }); });
         if (lo > hi) { lo = 10; hi = 90; }
         lo = Math.floor(lo / 10) * 10; hi = Math.max(Math.ceil(hi / 10) * 10, lo + 20);
-        out += txtEl(2, top + 6, Math.round(hi) + (p.unit || '')) + txtEl(2, (top + bot) / 2 + 3, Math.round((lo + hi) / 2) + (p.unit || '')) + txtEl(2, bot + 2, Math.round(lo) + (p.unit || ''));
+        out += ylEl(top + 6, Math.round(hi) + (p.unit || '')) + ylEl((top + bot) / 2 + 3, Math.round((lo + hi) / 2) + (p.unit || '')) + ylEl(bot + 2, Math.round(lo) + (p.unit || ''));
         out += '<line x1="' + C_X0 + '" y1="' + ((top + bot) / 2) + '" x2="' + C_X1 + '" y2="' + ((top + bot) / 2) + '" stroke="#8b949e" stroke-opacity=".2"/>';
       } else if (p.kind === 'm') {
-        out += txtEl(2, top + 6, '100%') + txtEl(2, bot + 2, '0%');
+        out += ylEl(top + 6, '100%') + ylEl(bot + 2, '0%');
       } else {
-        out += txtEl(2, top + 7, t('h_mon.graph_lane_on')) + txtEl(2, bot + 2, t('h_mon.graph_lane_off'));
+        out += ylEl(top + 7, t('h_mon.graph_lane_on')) + ylEl(bot + 2, t('h_mon.graph_lane_off'));
       }
       function Y(v) { return p.kind === 'l' ? bot - (v ? 14 : 0) : bot - (Math.max(lo, Math.min(hi, v)) - lo) / (hi - lo) * h; }
       p.series.forEach(function (s) {
@@ -3671,6 +3892,12 @@
   var gLegendSig = '';
   function renderGraphLegend(keys, metas) {
     var lg = document.getElementById('gLegend'); if (!lg) return;
+    var note = document.getElementById('gSatNote');   // TASK-3035: one live line, SAT room is not in the history
+    if (note) {
+      var showNote = roomDiffers();
+      note.hidden = !showNote;
+      note.textContent = showNote ? t('graph.sat_room_note', { temp: fmt(sat.room, 1, '°'), source: satRoomSrcName() }) : '';
+    }
     var sig = keys.join('|') + '#' + Object.keys(gOff).join('|') + '#' + metas.map(function (m) { return m[1]; }).join('|');
     if (sig === gLegendSig) return;
     gLegendSig = sig; lg.textContent = '';
@@ -3753,6 +3980,7 @@
     fetch(APIGW + 'v2/health').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
       if (!j || !j.health) return;
       var h = j.health;
+      healthSeen = true;
       applySimBadge(h);
       connRssi = (typeof h.wifirssi === 'number' && h.wifirssi !== 0) ? h.wifirssi : null;
       var iface = h.otcommandinterface || '';
@@ -3815,9 +4043,10 @@
       // Live link (WS) + REST API — this browser session
       var wsUp = ws && ws.readyState === 1;
       CONN.ws.s = wsUp ? 'st-ok' : 'st-down';
-      CONN.ws.detail = wsUp ? t('graph.conn_ws_streaming') : t('graph.conn_ws_reconnecting');
+      CONN.ws.detail = wsUp ? t('graph.conn_ws_streaming') : (wsPaused ? t('graph.conn_ws_paused') : t('graph.conn_ws_reconnecting'));
       CONN.api.s = 'st-ok';
       renderConnMap(); renderConnStrip(); renderConnDetail();
+      scheduleRender();   // TASK-2959 F4: the Home status line reads the boiler link
       renderHdrNet();   // TASK-983: refresh Wi-Fi bars + dBm tooltip from the live RSSI
       // TASK-984: refresh the injected-override count/list (source by interface); TASK-1223.16:
       // on OT-Direct the status read follows. TASK-1747: one request at a time, so one tab never
@@ -4094,7 +4323,7 @@
   function renderOvrPanel() {
     var p = document.getElementById('ovrPanel'); if (!p) return;
     p.textContent = '';
-    var h = document.createElement('h4'); h.textContent = '⛓ ' + t('settings.ovr_title'); p.appendChild(h);
+    var h = document.createElement('h3'); h.textContent = '⛓ ' + t('settings.ovr_title'); p.appendChild(h);
     var sub = document.createElement('p'); sub.className = 'sub';
     sub.textContent = t('settings.ovr_sub');
     p.appendChild(sub);
@@ -4131,6 +4360,8 @@
   function gSlug(s) { return String(s).toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, ''); }
   function groupT(s) { return s ? setT('settings.group.' + gSlug(s), s) : s; }
   function catTitle(c) { return setT('settings.cat.' + c.id + '.title', c.title); }
+  // TASK-2960 (spec T5 2): the rail uses a shorter title for three long categories; the category header keeps the full one
+  function catShort(c) { return setT('settings.cat.' + c.id + '.short', catTitle(c)); }
   function catDesc(c) { return setT('settings.cat.' + c.id + '.desc', c.desc); }
   // Pure unit hints stay as they are; a longer hint is keyed by its text, or by the setting when long.
   var HINT_UNIT_RE = /^(°C|°|%|W|kW|bar|ms|m³\/h|°C\/min|bar\/hr|0–23)$/;
@@ -4141,7 +4372,7 @@
     { id: 'mqtt',     title: 'MQTT',                   icon: '📨', reboot: false, desc: 'Broker connection and Home Assistant publishing.' },
     { id: 'ntp',      title: 'Time / NTP',             icon: '🕐', reboot: false, desc: 'Clock synchronisation.' },
     { id: 'otgw',     title: 'OpenTherm Gateway',      icon: '🔥', reboot: false, desc: 'Commands sent to the PIC at boot.' },
-    { id: 'otd',      title: 'OT-Direct',              icon: '🎚', reboot: false, desc: 'Direct OpenTherm control (hardware without a PIC).' },
+    { id: 'otd',      title: 'OT-Direct',              icon: '🎚', reboot: false, desc: 'Direct OpenTherm control (hardware without a PIC). Not available on this board: PIC firmware updates and Bluetooth sensors.' },
     { id: 'sensors',  title: 'Sensors',                icon: '🌡', reboot: false, desc: '1-Wire / GPIO temperature sensors and the BLE roster.' },
     { id: 'outputs',  title: 'GPIO Outputs',           icon: '🔌', reboot: false, desc: 'Drive a GPIO from OT state.' },
     { id: 's0',       title: 'S0 Pulse Counter',       icon: '⚡', reboot: false, desc: 'Energy pulse counting.' },
@@ -4208,7 +4439,7 @@
     webhookurloff:   { cat: 'webhook', label: 'URL when OFF' },
     webhookcontenttype: { cat: 'webhook', label: 'Content type' },
     webhookpayload:  { cat: 'webhook', label: 'Payload template' },
-    ledblink:        { cat: 'behavior', label: 'Blink LED on OT traffic' },
+    ledblink:        { cat: 'behavior', label: 'Blink status LED' },
     nightlyrestart:  { cat: 'behavior', label: 'Nightly restart' },
     nightlyrestarthour: { cat: 'behavior', label: 'Restart hour', hint: '0–23' },
     updatecheck:     { cat: 'behavior', label: 'Check GitHub for new versions' },   // TASK-2023
@@ -4217,19 +4448,19 @@
     // humanised key under the SAT category (Phase 2: port full SAT metadata).
     satenabled:      { cat: 'sat', label: 'SAT enabled' },
     satsystem:       { cat: 'sat', label: 'Heating system' },
-    satsource:       { cat: 'sat', label: 'Appliance type', hint: 'On/off heat pump, 3 h cycle (experimental): Experimental. Only for on/off heat pumps with a large thermal mass (underfloor heating or a buffer tank). Long runs of up to 3 hours.' },
+    satsource:       { cat: 'sat', label: 'Appliance type', hint: 'On/off heat pump, 3 h cycle (experimental): Experimental. Only for on/off heat pumps with a large thermal mass (underfloor heating or a buffer tank). Long runs of up to 3 hours.', help: 'Heat source: auto (gas boiler), gas boiler, heat pump or hybrid. Sets cycle timing; heat pumps never get modulation 0. On/off heat pump, 3 h cycle (experimental): Experimental. Only for on/off heat pumps with a large thermal mass (underfloor heating or a buffer tank). Long runs of up to 3 hours.' },
     sattargettemp:   { cat: 'sat', label: 'Target temperature', hint: '°C' },
     sattempstep:     { cat: 'sat', label: 'Setpoint step', hint: '°C' },
     satcoefficient:  { cat: 'sat', label: 'Heating curve slope' },
     satheatingmode:  { cat: 'sat', label: 'Heating mode' },
-    satmanufacturer: { cat: 'sat', label: 'Manufacturer', hint: 'Auto detects from the boiler; choose Immergas explicitly to enable its TP=11:12 modulation command' },
+    satmanufacturer: { cat: 'sat', label: 'Manufacturer', hint: 'See (i) for details.', help: 'Auto detects from the boiler; choose Immergas explicitly to enable its TP=11:12 modulation command' },
     satinterval:     { cat: 'sat', label: 'Update interval', hint: 'Seconds' },
     sathpcycle:      { cat: 'sat', label: 'PWM cycle length', hint: 'Minutes' },   // TASK-1550: one field for every appliance type, see helpFor()
     otdmode:         { cat: 'otd', label: 'OT-Direct mode' },
     // OT-Direct ventilation (TASK-933 Phase 2)
     otdventenable:       { cat: 'otd', label: 'Ventilation enabled' },
-    otdopenbypass:       { cat: 'otd', label: 'Open bypass now' },
-    otdautobypass:       { cat: 'otd', label: 'Auto bypass' },
+    otdopenbypass:       { cat: 'otd', label: 'Open ventilation bypass now' },
+    otdautobypass:       { cat: 'otd', label: 'Ventilation bypass: automatic' },
     otdfreeventenable:   { cat: 'otd', label: 'Free ventilation' },
     otdventsetpoint:     { cat: 'otd', label: 'Ventilation setpoint', hint: '%' },
     otdhasbypassrelay:   { cat: 'otd', label: 'Bypass relay fitted' },
@@ -4254,13 +4485,12 @@
     satflushtreshold:    { cat: 'sat', label: 'Flush threshold', hint: 'Hours' },
     satdhwenabled:       { cat: 'sat', label: 'DHW enabled (standalone)' },
     satdhwenable:        { cat: 'sat', label: 'DHW enable (HW= master)' },
-    satzonecount:        { cat: 'sat', label: 'Zone count' },
+    satzonecount:        { cat: 'sat', label: 'Number of zones' },
     satzonetimeout:      { cat: 'sat', label: 'Zone sensor timeout', hint: 'Seconds' },
-    satzoneheadroom:     { cat: 'sat', label: 'Zone headroom', hint: '°C' },
-    satsensorarea0:      { cat: 'sat', label: 'Area 0 sensor', hint: 'DS18B20 or BLE' },
-    satsensorarea1:      { cat: 'sat', label: 'Area 1 sensor' },
-    satsensorarea2:      { cat: 'sat', label: 'Area 2 sensor' },
-    satsensorarea3:      { cat: 'sat', label: 'Area 3 sensor' },
+    satsensorarea0:      { cat: 'sat', label: 'Sensor 1', hint: 'DS18B20 or BLE' },
+    satsensorarea1:      { cat: 'sat', label: 'Sensor 2' },
+    satsensorarea2:      { cat: 'sat', label: 'Sensor 3' },
+    satsensorarea3:      { cat: 'sat', label: 'Sensor 4' },
     satdhwsetpoint:      { cat: 'sat', label: 'DHW setpoint', hint: '°C (below 30 = off, 30-60)' },
     satmaxsetpoint:      { cat: 'sat', label: 'Max flow setpoint', hint: '°C (0 = not chosen, default 62 / 50 underfloor)' },
     satflameoffset:      { cat: 'sat', label: 'Flame-off offset', hint: '°C' },
@@ -4271,7 +4501,7 @@
     satmaxpressure:      { cat: 'sat', label: 'Max pressure', hint: 'bar' },
     satmaxpressdrop:     { cat: 'sat', label: 'Max pressure drop', hint: 'bar/hr' },
     satsolarminelev:     { cat: 'sat', label: 'Solar min elevation', hint: '°' },
-    satboilerratedkw:    { cat: 'sat', label: 'Boiler rated input', hint: 'kW gas input. Enables the gas estimate and caps it (0 = off)' },
+    satboilerratedkw:    { cat: 'sat', label: 'Boiler rated input', hint: 'kW gas input (0 = off). See (i) for details.', help: 'kW gas input. Enables the gas estimate and caps it (0 = off)' },
     satboilerefficiency: { cat: 'sat', label: 'Boiler efficiency', hint: 'fraction 0.5–1.0' },
     satminconsumption:   { cat: 'sat', label: 'Gas use at min modulation', hint: 'm³/h (0 = off)' },
     satmaxconsumption:   { cat: 'sat', label: 'Gas use at max modulation', hint: 'm³/h (0 = off)' },
@@ -4279,6 +4509,7 @@
     // (now POST-able).
     satcyclesperhour:    { cat: 'sat', label: 'PWM cycle length', hint: 'Minutes' },   // TASK-1550: gas / Auto; stored as cycles per hour
     satvalveoffset:      { cat: 'sat', label: 'Valve offset', hint: '°C' },
+    satroomsource:       { cat: 'sat', label: 'Room temperature source' },   // TASK-3011: 0 auto, 1 thermostat, 2 external, 3 ble, 4 areas
     satsensormaxage:     { cat: 'sat', label: 'Sensor max age', hint: 'Seconds' },
     saterrormon:         { cat: 'sat', label: 'Error monitoring' },
     satsolarfreezeint:   { cat: 'sat', label: 'Solar freeze integral' },
@@ -4289,7 +4520,6 @@
     // back to humanizeKey under a flat SAT card (TASK-933 mockup-alignment). ---
     // TASK-1281: the explanation of this setting (formerly an inline 'help' block) lives in settings-help.json.
     satexternaltemp:     { cat: 'sat', label: 'Use MQTT/REST as indoor temp source' },
-    satovershootmargin:  { cat: 'sat', label: 'Overshoot margin', hint: '°C' },
     satpwmswitchmargin:  { cat: 'sat', label: 'PWM switch margin', hint: '°C' },
     satboilercapacity:   { cat: 'sat', label: 'Boiler capacity', hint: 'kW' },
     satdhwcapacity:      { cat: 'sat', label: 'DHW capacity', hint: 'kW (0 = boiler capacity)' },
@@ -4312,12 +4542,12 @@
     satsummersimmer:     { cat: 'sat', sub: 'Summer simmer', label: 'Enable summer simmer' },
     satsummerthreshold:  { cat: 'sat', sub: 'Summer simmer', label: 'Summer threshold', hint: '°C' },
     satsummerminhours:   { cat: 'sat', sub: 'Summer simmer', label: 'Min summer hours', hint: 'Hours' },
-    satmultiarea:        { cat: 'sat', sub: 'Multi-area', label: 'Enable multi-area' },
-    satmultiareacount:   { cat: 'sat', sub: 'Multi-area', label: 'Area count' },
-    satareaweight0:      { cat: 'sat', sub: 'Multi-area', label: 'Area 0 weight' },
-    satareaweight1:      { cat: 'sat', sub: 'Multi-area', label: 'Area 1 weight' },
-    satareaweight2:      { cat: 'sat', sub: 'Multi-area', label: 'Area 2 weight' },
-    satareaweight3:      { cat: 'sat', sub: 'Multi-area', label: 'Area 3 weight' },
+    satmultiarea:        { cat: 'sat', sub: 'Averaged room sensors', label: 'Average several room sensors' },
+    satmultiareacount:   { cat: 'sat', sub: 'Averaged room sensors', label: 'Number of sensors' },
+    satareaweight0:      { cat: 'sat', sub: 'Averaged room sensors', label: 'Weight sensor 1' },
+    satareaweight1:      { cat: 'sat', sub: 'Averaged room sensors', label: 'Weight sensor 2' },
+    satareaweight2:      { cat: 'sat', sub: 'Averaged room sensors', label: 'Weight sensor 3' },
+    satareaweight3:      { cat: 'sat', sub: 'Averaged room sensors', label: 'Weight sensor 4' },
     satpvboostenabled:   { cat: 'sat', sub: 'PV boost', label: 'Enable PV boost' },
     satpvboostthresholdw:{ cat: 'sat', sub: 'PV boost', label: 'Surplus threshold', hint: 'W' },
     satpvboostholds:     { cat: 'sat', sub: 'PV boost', label: 'Hold time', hint: 'Seconds' },
@@ -4348,14 +4578,17 @@
     ['System', ['satsystem', 'satsource', 'satheatingmode', 'satpushsetpoint', 'satfollowthermostat', 'satfireplace', 'satmqttfallback']],
     ['Presets', ['satpresetcomfort', 'satpreseteco', 'satpresetaway', 'satpresetsleep', 'satpresetactivity',
                  'satpresethome', 'satpresetsync', 'satpresetsynctopic']],
-    ['Indoor temperature', ['satexternaltemp', 'satsensormaxage']],
-    ['Areas', ['satsensorarea0', 'satsensorarea1', 'satsensorarea2', 'satsensorarea3', 'satmultiarea',
-               'satmultiareacount', 'satareaweight0', 'satareaweight1', 'satareaweight2', 'satareaweight3', 'satzonecount']],
+    ['Indoor temperature', ['satroomsource', 'satexternaltemp', 'satsensormaxage']],
+    // TASK-3014: two groups side by side (gruijter, Robert approved); keys unchanged, labels numbered 1-4
+    ['Averaged room sensors', ['satmultiarea', 'satmultiareacount', 'satsensorarea0', 'satareaweight0', 'satsensorarea1', 'satareaweight1',
+                               'satsensorarea2', 'satareaweight2', 'satsensorarea3', 'satareaweight3']],
+    ['Zones', ['satzonecount', 'satzonetimeout']],
     ['Weather', ['satweatherenable', 'satweatherlat', 'satweatherlon', 'satweatherinterval']],
     ['Season', ['satsummersimmer', 'satsummerthreshold', 'satsummerminhours', 'satwindowdetect', 'satwindowminsec']]
   ];
+  var SAT_GROUP_DESC = { 'Averaged room sensors': 'settings.group_desc.averaged_room_sensors', 'Zones': 'settings.group_desc.zones' };
   var SAT_L3 = [
-    ['Curve', ['satcoefficient', 'satcurveselftune', 'sattempstep', 'satovershootmargin', 'satpwmswitchmargin']],
+    ['Curve', ['satcoefficient', 'satcurveselftune', 'sattempstep', 'satpwmswitchmargin']],
     ['PWM', ['satovershootprotection', 'satcyclesperhour',
              'satinterval', 'sathpcycle', 'satsolarfreezeint']],
     ['Offsets', ['satflameoffset', 'satflowoffset', 'satvalveoffset', 'satmodsupdelay', 'satmodsupoffset', 'satflushtreshold']],
@@ -4364,7 +4597,7 @@
                 'satminpressure', 'satmaxpressure', 'satmaxpressdrop']],
     ['Thermal', ['satthermalcomfort', 'sathumiditytimeout',
                  'satthermalcoeff', 'satsolargain', 'satsolarminrise', 'satsolaroffset', 'satsolarminelev']],
-    ['Sensors', ['saterrormon', 'satzonetimeout', 'satzoneheadroom']],
+    ['Sensors', ['saterrormon']],
     ['PV boost', ['satpvboostenabled', 'satpvboostthresholdw', 'satpvboostholds', 'satpvboostdeltac',
                   'satpvboostmaxindoorc', 'satpvboostmaxdurationmin']],
     ['Simulation', ['satsimulation', 'satsimheatrate', 'satsimcoolrate']]
@@ -4404,7 +4637,9 @@
   // browser, else the OS preference, see the v2.html pre-paint script); the key stays in REST
   // and in the settings file.
   // TASK-2023: updatecheckasked is the one-time question's flag, set by the UI itself.
-  var SET_HIDE_ROW = { sat_onboarded: 1, ui_onboarded: 1, darktheme: 1, updatecheckasked: 1 };
+  // TASK-3121: the three bypass settings are stored and shown only, nothing reads them in this release (settingStuff.ino:500-501, restAPI.ino:629-630,
+  // the relay readers sit inside '#if HAS_BYPASS_RELAY'; docs ch11.2: bypass is not supported), so no row promises a function. Labels and help stay in the dictionaries.
+  var SET_HIDE_ROW = { sat_onboarded: 1, ui_onboarded: 1, darktheme: 1, updatecheckasked: 1, otdopenbypass: 1, otdautobypass: 1, otdhasbypassrelay: 1 };
   function humanizeKey(k) {
     var s = k.replace(/^(sat|otd|gpiosensors|gpiooutputs|s0counter|mqtt|wifi|eth|ntp|webhook|ui_|dallas)/, '');
     if (!s) s = k;
@@ -4426,7 +4661,22 @@
     return 'system';
   }
   function labelFor(k) { return (SET_META[k] && SET_META[k].label) ? setT('settings.label.' + k, SET_META[k].label) : humanizeKey(k); }
+  // TASK-3011 (coordinator): the chosen primary room source is not switched on, so the firmware falls through to
+  // the next source in the auto order. 2 external = satexternaltemp, 3 ble = BLE on with a pinned MAC, 4 areas = satmultiarea.
+  function satRoomSourceOff() {
+    function on(k) { return !!setData[k] && (curVal(k) === 'true' || curVal(k) === '1'); }
+    var src = setData.satroomsource ? (curVal('satroomsource') | 0) : 0;
+    if (src === 2) return !on('satexternaltemp');
+    if (src === 3) return !(setData.satbleenable ? on('satbleenable') : true) || !(setData.satblemac && curVal('satblemac'));
+    if (src === 4) return !on('satmultiarea');
+    return false;
+  }
   function hintFor(k) {
+    // TASK-2959 F10 (option B, coordinator 2026-11-21): entry 204 (sergeant-d-corrections.md:5470) says
+    // "the experimental type always shows" its warning, so the warning stays inline while that type is
+    // chosen; for every other appliance type a short line, the full text in the (i).
+    if (k === 'satsource' && !satHpLongCycle()) return setT('settings.hint.satsource_short', 'The (i) explains each type.');
+    if (k === 'satroomsource') return satRoomSourceOff() ? t('settings.room_source_off') : '';   // TASK-3011
     var h = SET_META[k] && SET_META[k].hint;
     return (h && !HINT_UNIT_RE.test(h)) ? setT(hintKey(k, h), h) : h;
   }
@@ -4437,8 +4687,10 @@
   function helpFor(k) {
     var m = SET_META[k];
     if (k === 'sathpcycle' || k === 'satcyclesperhour') return satPwmHelp();   // TASK-1550
-    if (m && m.help) return m.help;
-    return (SETTINGS_HELP && typeof SETTINGS_HELP[k] === 'string') ? SETTINGS_HELP[k] : '';
+    if (m && m.help) return setT('settings.help.' + k, m.help);   // TASK-2959 F10: translated like the hints
+    // TASK-2927 (ADR-219): the language pack's 'settings.help.<key>' wins, the English text of settingsHelp.h is the per-key fallback.
+    var en = (SETTINGS_HELP && typeof SETTINGS_HELP[k] === 'string') ? SETTINGS_HELP[k] : '';
+    return en ? setT('settings.help.' + k, en) : '';
   }
   // One GET for the whole file. The promise is kept after a success; after a failure
   // (for example a 503 from the file-serve gate) it is dropped so the next open retries.
@@ -4470,11 +4722,16 @@
     if (r.bottom < 0 || r.top > vh || r.right < 0 || r.left > vw) { hideHelp(); return; }
     // Measure at left 0: a fixed box with only `left` set shrinks to fit the space right of it,
     // so measuring at the previous left squeezed the popover on a phone (review finding).
+    // TASK-3058: the popover may cover its own card (.set-group) but not the card next to it, so the limits are the
+    // card's edges when the icon sits in one; an icon outside any card keeps the viewport limits.
+    var card = helpBtn.closest ? helpBtn.closest('.set-group') : null, cr = card ? card.getBoundingClientRect() : null;
+    var minL = cr ? Math.max(m, cr.left + 8) : m, maxR = cr ? Math.min(vw - m, cr.right - 8) : vw - m;
+    helpPop.style.maxWidth = cr ? Math.min(320, Math.max(160, maxR - minL)) + 'px' : '';
     helpPop.style.left = '0px';
     var w = helpPop.offsetWidth, h = helpPop.offsetHeight;
     var top = r.bottom + 6;
     if (top + h > vh - m && r.top - 6 - h >= m) top = r.top - 6 - h;   // no room below: open above
-    helpPop.style.left = Math.max(m, Math.min(r.left, vw - w - m)) + 'px';
+    helpPop.style.left = Math.max(minL, Math.min(r.left, maxR - w)) + 'px';
     helpPop.style.top = Math.max(m, top) + 'px';
   }
   function hideHelp() {
@@ -4615,10 +4872,14 @@
   // Password fields: GET returns a masked sentinel ("password=N"), never the real
   // secret. Show an empty field; only POST when the user actually typed something.
   function isPwd(k) { return setData[k] && setData[k].type === 'p'; }
+  // TASK-3120: a pin that can be "not set" travels as the integer -1 (firmware: s0counterpin, range -1..48). The field shows it EMPTY with a hint,
+  // and a cleared field is saved as -1.
+  var NOTSET_PIN_KEYS = { s0counterpin: 1 };
+  function pinShown(k, v) { return (NOTSET_PIN_KEYS[k] && ('' + v) === '-1') ? '' : '' + v; }
   function curVal(k) {
-    if (fieldDirty(k)) return setDirty[k];
+    if (fieldDirty(k)) return pinShown(k, setDirty[k]);
     if (isPwd(k)) return '';
-    return '' + setData[k].value;
+    return pinShown(k, setData[k].value);
   }
   // keys per category, honoring the search filter
   function keysForCat(id, q) {
@@ -4669,21 +4930,27 @@
     if (!rail || !cols) return;
     hideHelp();   // TASK-1281: the rows are rebuilt below, so a popover on an old icon would point at nothing
     var q = setSearch.trim().toLowerCase();
+    // TASK-2991: the rail is rebuilt below; remember the focused rail button so keyboard focus survives the rebuild
+    var ae = document.activeElement, refocusCat = (ae && rail.contains(ae) && ae.dataset) ? ae.dataset.cat : null;
     rail.textContent = ''; cols.textContent = '';
     // Build the rail (one item per category that has at least one field), with
     // per-category counts and a REBOOT badge on reboot-sensitive categories.
     var firstNonEmpty = '';
     function catKeys(id) {   // TASK-1012: never render internal onboarding flags
-      return keysForCat(id, q).filter(function (k) { return !SET_HIDE_ROW[k]; });
+      return keysForCat(id, q).filter(function (k) { return !SET_HIDE_ROW[k] && !boardHidesKey(k); });
     }
     function catShown(id) { return id === 'sat' ? keysForCat(id, q).length : catKeys(id).length; }
     SET_CATS.forEach(function (c) {
       var n = catShown(c.id);
       if (!n) return;
       if (!firstNonEmpty) firstNonEmpty = c.id;
-      var ri = document.createElement('div'); ri.className = 'rail-item';
-      ri.appendChild(document.createTextNode(c.icon + ' ' + catTitle(c) + ' '));
-      if (c.reboot) ri.appendChild(rebootBadge());
+      var ri = document.createElement('button'); ri.type = 'button'; ri.className = 'rail-item';   // TASK-2958: keyboard reachable (WCAG 2.1.1)
+      var ric = document.createElement('span'); ric.className = 'ri-ic'; ric.setAttribute('aria-hidden', 'true'); ric.textContent = c.icon; ri.appendChild(ric);
+      var rlb = document.createElement('span'); rlb.className = 'ri-lbl'; rlb.textContent = catShort(c); rlb.title = catTitle(c); ri.appendChild(rlb);
+      if (c.reboot) {   // TASK-2960: a dot in the rail; the full REBOOT badge stays in the category header and on the rows
+        var rrb = document.createElement('span'); rrb.className = 'ri-reboot'; rrb.setAttribute('role', 'img');
+        rrb.title = t('settings.reboot_title'); rrb.setAttribute('aria-label', t('settings.reboot_aria')); ri.appendChild(rrb);
+      }
       var cnt = document.createElement('span'); cnt.className = 'cnt'; cnt.textContent = n; ri.appendChild(cnt);
       ri.addEventListener('click', function () { setActiveCat = c.id; renderSettings(); });
       ri.dataset.cat = c.id;
@@ -4697,8 +4964,9 @@
       var active = setActiveCat && catShown(setActiveCat) ? setActiveCat : firstNonEmpty;
       setActiveCat = active;
       showCats = active ? [active] : [];
-      var act = rail.querySelector('.rail-item[data-cat="' + active + '"]'); if (act) act.classList.add('active');
+      var act = rail.querySelector('.rail-item[data-cat="' + active + '"]'); if (act) { act.classList.add('active'); act.setAttribute('aria-current', 'true'); }
     }
+    if (refocusCat) { var rf = rail.querySelector('.rail-item[data-cat="' + refocusCat + '"]'); if (rf) rf.focus(); }   // TASK-2991
     showCats.forEach(function (id) {
       var c = catById(id); if (!c) return;
       var keys = catKeys(id);
@@ -4715,6 +4983,7 @@
       if (id === 'sat') { wrap.appendChild(satMovedCard()); cols.appendChild(wrap); return; }   // TASK-1211
       var bySub = {}; var subOrder = [];
       keys.forEach(function (k) { var s = subFor(k); if (!(s in bySub)) { bySub[s] = []; subOrder.push(s); } bySub[s].push(k); });
+      if (!q && subOrder.length <= 2) wrap.classList.add('set-cards--few');   // TASK-2960: at most 2 cards, no search: one column
       subOrder.forEach(function (s) {
         var card = document.createElement('section'); card.className = 'set-group';
         if (s) { var h = document.createElement('h3'); h.textContent = groupT(s); card.appendChild(h); }
@@ -4774,6 +5043,7 @@
     SAT_LOCK_IDS.forEach(function (id) { var e = document.getElementById(id); if (e) e.disabled = off; });
     if (off) SAT_LOCK_RENDERED.forEach(function (id) { var e = document.getElementById(id); if (e) e.disabled = true; });
     document.querySelectorAll('#satPresets .sat-preset').forEach(function (b) { b.disabled = off; });
+    var offHint = document.getElementById('satDialOffHint'); if (offHint) offHint.hidden = !off;   // TASK-2958: why the dial does nothing
     if (satLockShown !== off) { satLockShown = off; if (setData) renderSatSettings(); }
   }
   function renderSatSettings() {
@@ -4792,6 +5062,8 @@
         if (!keys.length) return;
         var card = document.createElement('section'); card.className = 'set-group';
         var h = document.createElement('h3'); h.textContent = groupT(g[0]); card.appendChild(h);
+        var dk = SAT_GROUP_DESC[g[0]];   // TASK-3014: a one-line explanation under the heading
+        if (dk) { var dp = document.createElement('p'); dp.className = 'set-group-desc'; dp.textContent = t(dk); card.appendChild(dp); }
         keys.forEach(function (k) { placed[k] = 1; card.appendChild(settingRow(k)); });
         host.appendChild(card);
       });
@@ -4869,6 +5141,7 @@
       input.type = (type === 'p') ? 'password' : (type === 'i') ? 'number' : 'text';
       input.value = curVal(k);
       if (type === 'p') input.placeholder = '••••••••';
+      if (NOTSET_PIN_KEYS[k]) input.placeholder = t('settings.pin_not_set');   // TASK-3120
       if (meta.maxlen > 0) input.maxLength = meta.maxlen;
       var isIp = IP_KEY_RE.test(k), wasEmpty = input.value.trim() === '';
       input.addEventListener('input', function () {
@@ -4997,12 +5270,13 @@
     }
     // Password fields show empty; an empty value means "leave unchanged", so it is
     // never dirty and never POSTed (the GET-side value is a mask, not the secret).
+    if (NOTSET_PIN_KEYS[k] && ('' + val).trim() === '') val = '-1';   // TASK-3120: cleared = not set
     var same = ('' + setData[k].value) === val && !(k === 'otdmode' && otdRunningDiffers(val));   // TASK-1702
     if ((isPwd(k) && val === '') || same) delete setDirty[k];
     else setDirty[k] = val;
     if (row) row.classList.toggle('dirty', fieldDirty(k));
     updateSaveBar();
-    if (k === 'satsource') renderSatSettings();   // TASK-1529: swap the PWM card's cycle setting at once
+    if (k === 'satsource' || k === 'satroomsource' || k === 'satexternaltemp' || k === 'satmultiarea') renderSatSettings();   // TASK-1529; TASK-3011 room-source hint
   }
   function updateSaveBar() {
     var n = Object.keys(setDirty).length;
@@ -5292,7 +5566,7 @@
   // P9: heat-source control, REST seed, target steppers, conn detail,
   // support hover, graph window/export, settings enum options.
   // ============================================================
-  var sat = { source: 0, detected: 1, target: null, active: false, roomLost: false, tank: false, owns: null };  // owns: SAT enabled or its MQTT-loss fallback (satOwnsControlSetpoint), null until sat/status answered (TASK-1717)  // tank: boiler reports a DHW storage tank (MsgID 3 HB bit 3, TASK-1392); roomLost: SAT is on and has no valid room temperature (TASK-1546); source: 0=auto,1=gas,2=hp,3=hybrid
+  var sat = { source: 0, detected: 1, target: null, room: null, active: false, roomLost: false, tank: false, owns: null };  // owns: SAT enabled or its MQTT-loss fallback (satOwnsControlSetpoint), null until sat/status answered (TASK-1717)  // tank: boiler reports a DHW storage tank (MsgID 3 HB bit 3, TASK-1392); roomLost: SAT is on and has no valid room temperature (TASK-1546); source: 0=auto,1=gas,2=hp,3=hybrid
   function effectiveSource() { return sat.source === 0 ? sat.detected : sat.source; }
   var statsSort = { col: 'id', asc: true };
   function sortStatsCmp(a, b) {
@@ -5362,6 +5636,8 @@
     [12, enumLabel('values.trigger_tstat_ch2')], [13, enumLabel('values.trigger_tstat_summer')], [14, enumLabel('values.trigger_tstat_dhwblock')], [15, enumLabel('values.trigger_tstat_bit7')]];
   var OTD_SERVICE_MODES = { 0: 1, 4: 1 };   // TASK-1716: OT-Direct bypass and loopback, not offered in the selector
   var ENUM_OPTS = {
+    satroomsource: [[0, enumLabel('values.enum_auto')], [1, enumLabel('values.enum_room_thermostat')], [2, enumLabel('values.enum_room_external')],
+      [3, enumLabel('values.enum_room_ble')], [4, enumLabel('values.enum_room_areas')]],   // TASK-3011
     satsource: [[0, enumLabel('values.enum_auto')], [1, enumLabel('values.enum_gas_boiler')], [2, enumLabel('values.enum_heat_pump')], [3, enumLabel('values.enum_hybrid')], [4, enumLabel('values.enum_onoff_hp')]],
     satsystem: [[0, enumLabel('values.enum_auto')], [1, enumLabel('values.enum_radiators')], [2, enumLabel('values.enum_underfloor')]],
     sathpcycle: [[1800, enumLabel('values.enum_min_default', { minutes: 30 })], [2400, enumLabel('values.enum_min', { minutes: 40 })], [3600, enumLabel('values.enum_min_hp_only', { minutes: 60 })]],   // TASK-1550: minutes, stored in seconds
@@ -5392,7 +5668,7 @@
   // evaluate.py::check_poll_window_coupling reads this value: the otmonitor window in
   // restAPI.ino (gApiRateLimitBudgets) must stay at 50-90% of it.
   var OTMON_POLL_MS = 2000;
-  var otmonInflight = false, otmonPauseUntil = 0, otmonData = null, otmonLastOkMs = 0;
+  var otmonInflight = false, otmonPauseUntil = 0, otmonData = null, otmonLastOkMs = 0, otmonSeedRetryAt = 0;
   function retryAfterMs(r, dflt) {
     // 429 body is problem+json with retry_after (s); Retry-After is not CORS-readable.
     return r.json().then(function (j) {
@@ -5409,8 +5685,10 @@
     }).then(function (j) {
       otmonInflight = false;
       var o = j && j.otmonitor; if (!o || typeof o !== 'object') return;
+      var first = !otmonLastOkMs;
       otmonData = o; otmonLastOkMs = Date.now();
       applyOtmonToModel(o);
+      if (first) scheduleRender();   // TASK-2959 F4: the waiting line goes away on the first answer
       if (isMonitorVisible('mvalues')) renderValues();
     }).catch(function () { otmonInflight = false; });
   }
@@ -5438,7 +5716,11 @@
   function otmonTick() {
     if (document.hidden) return;
     var vis = isMonitorVisible('mvalues');
-    if (vis || psMode) fetchOtmonitor();
+    // TASK-2959 F4: a failed first seed is retried every 10 s until the first answer, also while the
+    // socket is open (the 20 s fallback only re-seeds a closed socket), so Home cannot wait forever.
+    var reseed = !otmonLastOkMs && !wsLastFrameMs && Date.now() >= otmonSeedRetryAt;
+    if (reseed) otmonSeedRetryAt = Date.now() + 10000;
+    if (vis || psMode || reseed) fetchOtmonitor();
     if (vis) renderValues();   // keeps the age column and "Updated" chip moving between answers
   }
 
@@ -5452,6 +5734,7 @@
   var DEVTIME_POLL_MS = 10000;
   var psMode = false, wsOpenMs = 0, wsLastFrameMs = 0, devTimeInflight = false, devTimeLastMs = 0;
   function psCheckTick() {
+    wsWatchdogTick();   // TASK-3017: also in a hidden tab, so a stuck socket is replaced before the tab is shown again
     if (document.hidden || devTimeInflight || !ws || ws.readyState !== 1) return;
     var now = Date.now();
     var quietSince = Math.max(wsOpenMs, wsLastFrameMs);
@@ -5718,6 +6001,8 @@
       if (st.heating_source !== undefined) { sat.source = st.heating_source | 0; sat.srcKnown = true; }   // TASK-1837
       if (st.heating_source_detected !== undefined) sat.detected = st.heating_source_detected | 0;
       if (st.target_temp !== undefined) sat.target = parseFloat(st.target_temp);
+      sat.room = (typeof st.room_temp === 'number' && !isNaN(st.room_temp)) ? st.room_temp : null;   // TASK-2946
+      sat.roomSrc = SAT_ROOM_SRC[st.room_temp_source] ? st.room_temp_source : null;   // TASK-3035: named in the labels
       if (st.dhw_config_tank !== undefined) sat.tank = !!st.dhw_config_tank;   // TASK-1392
       sat.active = !!st.active;   // TASK-1342: room tile shows SAT's target while SAT controls
       sat.owns = !!(st.enabled || st.fallback_active);   // the rule of satOwnsControlSetpoint()
@@ -5825,7 +6110,12 @@
     // The exp line describes the healthy state ("… is answering") — showing it
     // while the node is down/degraded contradicts the fix hint, so omit it there.
     if (c.exp && c.s !== 'st-down' && c.s !== 'st-warn') { var ex = document.createElement('div'); ex.className = 'exp'; ex.textContent = c.exp; body.appendChild(ex); }
-    if ((c.s === 'st-down' || c.s === 'st-warn') && c.fix) { var fx = document.createElement('div'); fx.className = 'fix'; fx.textContent = '▸ ' + c.fix; body.appendChild(fx); }
+    if (key === 'ws' && wsPaused) { var ph = document.createElement('div'); ph.className = 'exp'; ph.textContent = t('graph.conn_ws_paused_hint'); body.appendChild(ph); }
+    if ((c.s === 'st-down' || c.s === 'st-warn') && c.fix && !(key === 'ws' && wsPaused)) { var fx = document.createElement('div'); fx.className = 'fix'; fx.textContent = '▸ ' + c.fix; body.appendChild(fx); }
+    if (key === 'ws' && wsPaused) {
+      var rb = document.createElement('button'); rb.type = 'button'; rb.className = 'fs-btn primary'; rb.id = 'wsResumeBtn';
+      rb.textContent = t('graph.conn_ws_resume'); rb.addEventListener('click', wsResume); body.appendChild(rb);
+    }
     row.appendChild(badge); row.appendChild(body);
     return row;
   }
@@ -5836,7 +6126,7 @@
       var keys = Object.keys(CONN).filter(function (k) { return CONN[k].grp === g.id; });
       if (!keys.length) return;
       var grp = document.createElement('div'); grp.className = 'conngroup';
-      var h4 = document.createElement('h4'); h4.textContent = t(g.key); grp.appendChild(h4);
+      var h4 = document.createElement('h3'); h4.textContent = t(g.key); grp.appendChild(h4);
       keys.forEach(function (k) { grp.appendChild(connDetailRow(k)); });
       box.appendChild(grp);
     });
@@ -6192,7 +6482,7 @@
       var rows = g[1].filter(function (r) { return r[1] !== undefined && r[1] !== null && r[1] !== ''; });
       if (!rows.length) return;
       var wrap = document.createElement('div'); wrap.className = 'devinfo-group';
-      var h = document.createElement('h4'); h.textContent = g[0]; wrap.appendChild(h);
+      var h = document.createElement('h3'); h.textContent = g[0]; wrap.appendChild(h);
       var bodyEl = document.createElement('div'); bodyEl.className = 'devinfo-rows';
       rows.forEach(function (r) {
         var row = document.createElement('div'); row.className = 'devinforow';
@@ -6986,6 +7276,91 @@
     if (!d || d.boiler_status === undefined) return !!(d && d.active);
     return !SAT_BOILER_IDLE[d.boiler_status];
   }
+  // TASK-2957 (spec T2 section 2): one display state per status poll; the first match wins.
+  // Display only: it reads fields /api/v2/sat/status already sends and changes nothing SAT does.
+  function satDisplayState(d, boilerLinkDown) {
+    var userEnabled = !!d.enabled, takeover = !userEnabled && !!d.fallback_active;
+    if (!userEnabled && !takeover) return 'off';
+    if (d.safety_tripped) return 'stopped';
+    if (d.ot_link_lost) return 'paused_ot';
+    if (d.outside_temp_missing) return 'paused_outside';
+    if (takeover) return 'takeover';
+    if (!d.active) return boilerLinkDown ? 'waiting_boiler' : 'waiting';
+    if (d.window_open) return 'window';
+    if (d.summer_active) return 'summer';
+    if (satBurnerIsFiring(d)) return 'heating';
+    return 'idle';
+  }
+  // States in which the control loop is not running: the live cards are muted and say why.
+  var SAT_STALE_STATES = { stopped: 'stopped', paused_ot: 'paused', paused_outside: 'paused', waiting: 'waiting', waiting_boiler: 'waiting' };
+  // Spec T2 section 3.1: the IDLE headline uses the tolerance band (stop at target + 0.1,
+  // SATchEnable.h) and a display-only 'above target' step at + 1.0.
+  function satIdleHeadline(d) {
+    var room = satNum(d.room_temp), target = satNum(d.target_temp);
+    if (room === null || target === null) return t('tools.sat_big_idle');
+    var over = Math.round((room - target) * 100) / 100;
+    if (over >= 1.0) return t('tools.sat_big_idle_above');
+    if (over >= 0.1) return t('tools.sat_big_at_target');
+    var bs = d.boiler_status;
+    if (bs === 'anti_cycling') return t('tools.sat_big_idle_anti_cycling');   // TASK-3012: spec T2 3.1 wording
+    if (bs && bs !== 'idle' && bs !== 'off' && SAT_BOILER_LABELS[bs]) return t('tools.sat_big_idle_status', { status: satLbl('sat_boiler', SAT_BOILER_LABELS[bs]) });
+    return t('tools.sat_big_idle');
+  }
+  // The boiler link the connection panel shows (CONN.boiler.s from /v2/health).
+  function satBoilerLinkDown() { return CONN.boiler.s === 'st-down'; }
+  // The SAT settings live on the SAT page (TASK-1211): Control view, group Weather. Latitude gets
+  // the focus; while SAT is off its fields are locked, so the group heading gets it instead.
+  function satOpenWeatherSettings() { satOpenSetting('satweatherlat', 'control'); }
+  // Opens a SAT setting on the SAT page in a view that shows it (control = L2, technical = L2 + L3).
+  function satOpenSetting(key, view) {
+    showPage('sat');
+    var body = document.getElementById('satBody'), cur = body ? body.className.replace('sv-', '') : 'simple';
+    if (cur === 'simple' || (view === 'technical' && cur !== 'technical')) satShowView(view);
+    var row = document.querySelector('#satSetL2 .srow[data-key="' + key + '"], #satSetL3 .srow[data-key="' + key + '"]');
+    var input = row && row.querySelector('input, select');
+    var target = (input && !input.disabled) ? input : null;
+    if (!target) {
+      var grp = row ? row.closest('.set-group') : null;
+      target = grp ? grp.querySelector('h3') : document.getElementById(view === 'technical' ? 'satSetL3' : 'satSetL2');
+      if (target) target.setAttribute('tabindex', '-1');
+    }
+    if (target) { if (target.scrollIntoView) target.scrollIntoView({ block: 'center' }); target.focus(); }
+  }
+  function satOpenConnection() {
+    showPage('monitor', { tab: 'mconn' });   // without a tab Monitor restores its last tab (Log hides the map)
+    var m = document.getElementById('connMap');
+    if (m && m.scrollIntoView) m.scrollIntoView({ block: 'center' });
+  }
+  // Sub-line under the headline: one sentence, plus an optional link button.
+  function satRenderStateSub(state, takeoverStop) {
+    var box = document.getElementById('satStateSub'); if (!box) return;
+    var key = { stopped: takeoverStop ? 'sat_sub_stopped_takeover' : 'sat_sub_stopped', paused_ot: 'sat_sub_paused_ot', paused_outside: 'sat_sub_paused_outside',
+      takeover: 'sat_sub_takeover', waiting: 'sat_sub_waiting', waiting_boiler: 'sat_sub_waiting_boiler' }[state];
+    var link = { paused_outside: ['sat_sub_source_link', satOpenWeatherSettings], waiting_boiler: ['sat_sub_check_conn', satOpenConnection] }[state];
+    var sig = key ? key + '|' + i18nLang : '';   // TASK-3012: the key, not the state: STOPPED has two wordings
+    if (box.getAttribute('data-sig') === sig) return;   // rebuild only on a change, so a focused link keeps its focus
+    box.setAttribute('data-sig', sig);
+    box.textContent = '';
+    box.hidden = !key;
+    if (!key) return;
+    box.appendChild(document.createTextNode(t('tools.' + key)));
+    if (link) {
+      var a = document.createElement('button'); a.type = 'button'; a.className = 'sat-link';
+      a.textContent = t('tools.' + link[0]); a.addEventListener('click', link[1]);
+      box.appendChild(document.createTextNode(' ')); box.appendChild(a);
+    }
+  }
+  // Spec T2 section 3.2: mute the live cards and name the state in their title.
+  function satRenderStale(state) {
+    var why = SAT_STALE_STATES[state] || '';
+    ['satControlStatus', 'satPidKv', 'satPwmKv', 'satCycleMode', 'satHistChart'].forEach(function (id) {
+      var el = document.getElementById(id); var card = el && el.closest('.card'); if (!card) return;
+      card.classList.toggle('is-stale', !!why);
+      var suf = card.querySelector('.sat-card-state'); if (suf) suf.textContent = why ? ' ' + t('tools.sat_card_' + why) : '';
+    });
+    var live = document.getElementById('satLoopState');
+    if (live) live.textContent = why ? t('tools.sat_loop_state_' + why) : (state === 'off' ? t('tools.sat_loop_state_off') : t('h_mon.sat_loop_live'));
+  }
   // Heating-curve constants — JS port of satCalcHeatingCurve() in SATcontrol.ino.
   var SAT_HC_FLOOR = 20.0, SAT_HC_RAD = 27.2, SAT_HC_REF = 20.0;
 
@@ -7276,13 +7651,49 @@
       btn.hidden = !count;
       btn.className = 'sat-msg-btn' + (warns ? ' warn' : '');
       btn.setAttribute('aria-expanded', open ? 'true' : 'false');
-      btn.setAttribute('aria-label', t('tools.sat_msgs_aria', { count: count }));
+      btn.setAttribute('aria-label', t('tools.sat_msgs', { count: count }));   // TASK-3012: the name contains the visible text (WCAG 2.5.3)
       txt('satMsgIco', warns ? '!' : 'i');
-      txt('satMsgCount', String(count));
+      txt('satMsgCount', t('tools.sat_msgs', { count: count }));
     }
   }
   // TASK-1884 U4: room trend from indoor_rise_rate (°C/h, EMA). The firmware computes it only while
   // solar-gain detection is on and sends 0 otherwise, so a small value shows no arrow.
+  // TASK-3011: where SAT's room temperature comes from (room_temp_source, the firmware's resolve).
+  var SAT_ROOM_SRC = { ble: 1, areas: 1, external: 1, thermostat: 1, simulation: 1, estimate: 1, none: 1 };
+  function satRenderRoomSource(d) {
+    var e = document.getElementById('satRoomSrc'); if (!e) return;
+    var s = d.room_temp_source;
+    e.hidden = !SAT_ROOM_SRC[s];
+    e.textContent = SAT_ROOM_SRC[s] ? t('tools.sat_room_src', { src: t('tools.sat_room_src_' + s) }) : '';
+  }
+  // TASK-3011 (Robert Q3 C): the upgrade kept a BLE pin the user never chose; ask once to confirm or change it.
+  // Confirm writes the same MAC (any ble_mac write clears the notice in the firmware); Change opens Settings > Sensors.
+  var satBlePinPending = false;
+  function satBleNameFor(mac) {
+    var list = (bleData && bleData.sensors) || [];
+    for (var i = 0; i < list.length; i++) if (list[i] && list[i].mac === mac && list[i].name) return list[i].name + ' (' + mac + ')';
+    return mac;
+  }
+  function satRenderBlePin(d) {
+    var box = document.getElementById('satBlePin'); if (!box) return;
+    var show = !!(d.ble_pin_notice && d.ble_mac) && !satBlePinPending;
+    box.hidden = !show;
+    if (!show) return;
+    var sig = d.ble_mac + '|' + i18nLang;
+    if (box.getAttribute('data-sig') === sig) return;   // rebuild only on a change, so a focused button keeps its focus
+    box.setAttribute('data-sig', sig);
+    box.textContent = '';
+    var p = document.createElement('span'); p.textContent = t('tools.sat_ble_pin', { name: satBleNameFor(d.ble_mac) });
+    var ok = document.createElement('button'); ok.type = 'button'; ok.className = 'sat-link'; ok.textContent = t('tools.sat_ble_pin_confirm');
+    var ch = document.createElement('button'); ch.type = 'button'; ch.className = 'sat-link'; ch.textContent = t('tools.sat_ble_pin_change');
+    var mac = d.ble_mac;
+    ok.addEventListener('click', function () {
+      satBlePinPending = true; box.hidden = true;
+      satPost('settings/ble_mac', mac).catch(function () { satBlePinPending = false; box.removeAttribute('data-sig'); if (satLastData) satRenderBlePin(satLastData); });
+    });
+    ch.addEventListener('click', function () { goToSensorRoster(); });
+    box.appendChild(p); box.appendChild(document.createTextNode(' ')); box.appendChild(ok); box.appendChild(document.createTextNode(' ')); box.appendChild(ch);
+  }
   function satRenderRoomTrend(d) {
     var e = document.getElementById('satRoomTrend'); if (!e) return;
     var r = satNum(d.indoor_rise_rate), room = satNum(d.room_temp);
@@ -7350,48 +7761,62 @@
     // running. Deriving "heating" from it made the pill read Heating with a cold boiler.
     var userEnabled = !!d.enabled, takeover = !userEnabled && !!d.fallback_active;
     var enabled = userEnabled || takeover, active = !!d.active, heating = enabled && satBurnerIsFiring(d);
+    var state = satDisplayState(d, satBoilerLinkDown());
 
     var pill = document.getElementById('satPill');
     if (pill) {
-      pill.textContent = !enabled ? t('tools.off') : (takeover ? t('tools.sat_takeover') : (heating ? t('tools.heating') : t('tools.idle')));
-      pill.className = 'sat-pill' + (!enabled ? ' off' : (heating ? '' : ' idle'));
+      var pTxt, pCls;
+      if (state === 'off') { pTxt = t('tools.off'); pCls = ' off'; }
+      else if (state === 'stopped') { pTxt = t('tools.sat_pill_stopped'); pCls = ' warn'; }
+      else if (state === 'paused_ot' || state === 'paused_outside') { pTxt = t('tools.sat_pill_paused'); pCls = ' warn'; }
+      else if (state === 'waiting') { pTxt = t('tools.sat_pill_waiting'); pCls = ' idle'; }
+      else if (state === 'waiting_boiler') { pTxt = t('tools.sat_pill_waiting'); pCls = ' warn'; }
+      else if (state === 'takeover') { pTxt = heating ? t('tools.heating') : t('tools.idle'); pCls = ' warn'; }
+      else { pTxt = heating ? t('tools.heating') : t('tools.idle'); pCls = heating ? '' : ' idle'; }
+      pill.textContent = pTxt;
+      pill.className = 'sat-pill' + pCls;
     }
-    txt('satEnableLbl', userEnabled ? t('tools.enabled') : t('tools.disabled'));
+    txt('satEnableLbl', userEnabled ? t('tools.enabled') : (takeover ? t('tools.sat_enable_takeover') : t('tools.disabled')));
     var enCb = document.getElementById('satEnable'); if (enCb && !satEnPending) enCb.checked = userEnabled;
 
     // L1 — dial + status + presets
     satDialDraw(d);
-    var big;
-    if (!enabled) big = t('tools.sat_big_off');
-    else if (d.safety_tripped) big = t('tools.sat_big_safety');
-    else if (takeover) big = t('tools.sat_takeover');
-    else if (d.window_open) big = t('tools.sat_big_window');
-    else if (d.summer_active) big = t('tools.sat_big_summer');
-    else if (heating) big = t('tools.sat_big_heating_to', { temp: satFmt(d.target_temp, 1, '°') });
-    else big = t('tools.sat_big_at_target');
+    var big = {
+      off: 'tools.sat_big_off', stopped: 'tools.sat_big_safety', paused_ot: 'tools.sat_big_paused_ot',
+      paused_outside: 'tools.sat_big_paused_outside', takeover: 'tools.sat_takeover', waiting: 'tools.sat_big_waiting',
+      waiting_boiler: 'tools.sat_big_waiting_boiler', window: 'tools.sat_big_window', summer: 'tools.sat_big_summer'
+    }[state];
+    if (big) big = t(big);
+    else if (state === 'heating') big = t('tools.sat_big_heating_to', { temp: satFmt(d.target_temp, 1, '°') });
+    else big = satIdleHeadline(d);
     txt('satStatusBig', big);
+    satRenderStateSub(state, !d.enabled && !!d.fallback_active);   // TASK-3012
+    satRenderStale(state);
     var pr = document.getElementById('satPushRefused'); if (pr) pr.hidden = !(enabled && d.push_refused);
     var rl = document.getElementById('satRoomLost'); if (rl) rl.hidden = !(enabled && d.room_temp_lost);
     sat.roomLost = !!(userEnabled && d.room_temp_lost);   // TASK-1546: the graph reads it
-    var ol = document.getElementById('satOtLost'); if (ol) ol.hidden = !(enabled && d.ot_link_lost);
-    var om = document.getElementById('satOutsideMissing'); if (om) om.hidden = !(enabled && d.outside_temp_missing);
+    // TASK-3012: in PAUSED_OT / PAUSED_OUTSIDE the headline and sub-line say it; the hint stays for a state that does not cover it (STOPPED, ...)
+    var ol = document.getElementById('satOtLost'); if (ol) ol.hidden = !(enabled && d.ot_link_lost) || state === 'paused_ot';
+    var om = document.getElementById('satOutsideMissing'); if (om) om.hidden = !(enabled && d.outside_temp_missing) || state === 'paused_outside';
     satRenderMessages(d, enabled);
     satRenderPresets(d);
 
     // L2 — history + tiles + dhw + burner cycle + curve + control status
-    satHistPush(d); satDrawHistory();
+    satHistPush(d); satDrawHistory(); satRenderHistEmpty(state);
     txt('satOut', satFmt(d.outside_temp, 1, '°'));
     txt('satFlowSet', satFmt(d.final_setpoint, 1, '°'));
     txt('satRoom', satFmt(d.room_temp, 1, '°'));
     satRenderRoomTrend(d);
     satRenderAge('satOutAge', d.outside_temp_age_s);   // TASK-1885 (U8): how old the reading is, in plain minutes
     satRenderAge('satRoomAge', d.room_temp_age_s);
+    satRenderRoomSource(d);   // TASK-3011
+    satRenderBlePin(d);
     txt('satTargetT', satFmt(d.target_temp, 1, '°'));
     satRenderDhw(d);
     satRenderMaxTSet(d);
     satRenderMaxMod(d);
     satRenderTune(d);   // TASK-1881
-    satRenderCycle(d);
+    satRenderCycle(d, state);
     satDrawCurve(d);
     satRenderCurveRec(d);
     satKv('satControlStatus', [
@@ -7400,9 +7825,9 @@
       [t('tools.kv_active_preset'), satLbl('sat_preset', SAT_PRESET_NAMES[d.active_preset | 0])],
       [t('tools.kv_manufacturer'), d.manufacturer || '—'],
       [t('tools.kv_coefficient'), satFmt(d.coefficient, 2)],
-      [t('tools.kv_pid_output'), satFmt(d.pid_output, 1, ' °C')],
-      [t('tools.kv_error'), satFmt(d.error, 2, ' °C')],
-      [t('tools.kv_modulation'), d.current_modulation != null ? d.current_modulation + ' %' : '—'],
+      [t('tools.kv_pid_output'), active ? satFmt(d.pid_output, 1, ' °C') : '—'],
+      [t('tools.kv_error'), active ? satFmt(d.error, 2, ' °C') : '—'],
+      [t('tools.kv_modulation'), (active && d.current_modulation != null) ? d.current_modulation + ' %' : '—'],
       [t('tools.kv_max_modulation'), d.max_rel_modulation != null ? d.max_rel_modulation + ' %' : '—']
     ]);
 
@@ -7410,7 +7835,7 @@
     satRenderHealth(d);
     satRenderCycles24(d);
     satKv('satPidKv', [
-      [t('tools.kv_p_term'), satFmt(d.pid_p, 2)], [t('tools.kv_i_term'), satFmt(d.pid_i, 2) + (d.pid_curve_only ? ' ' + t('tools.kv_i_not_applied') : '')], [t('tools.kv_d_term'), satFmt(d.pid_d, 2)],
+      [t('tools.kv_p_term'), active ? satFmt(d.pid_p, 2) : '—'], [t('tools.kv_i_term'), active ? satFmt(d.pid_i, 2) + (d.pid_curve_only ? ' ' + t('tools.kv_i_not_applied') : '') : '—'], [t('tools.kv_d_term'), active ? satFmt(d.pid_d, 2) : '—'],
       ['Kp', satFmt(d.kp, 4)], ['Ki', satFmt(d.ki, 4)], ['Kd', satFmt(d.kd, 4)],
       [t('tools.kv_raw_derivative'), satFmt(d.raw_derivative, 4)]
     ]);
@@ -7489,15 +7914,30 @@
     el.textContent = m < 1 ? t('tools.sat_age_now') : t('tools.sat_age_min', { count: m });
   }
 
+  // TASK-2959 F13 (spec T4): the control-loop chart says why it is empty or no longer moving. Points
+  // drawn before a pause stay; the note then sits in the top-left corner instead of the centre.
+  function satRenderHistEmpty(state) {
+    var box = document.getElementById('satHistEmpty'); if (!box) return;
+    var n = satHist.set.length, why = SAT_STALE_STATES[state], key = '';
+    if (state === 'off') key = 'sat_loop_empty_off';
+    else if (why === 'waiting') key = 'sat_loop_empty_waiting';
+    else if (why) key = 'sat_loop_empty_paused';
+    else if (n < 2) key = 'sat_loop_collecting';
+    box.textContent = key ? t('tools.' + key) : '';
+    box.hidden = !key;
+    box.classList.toggle('corner', !!key && n >= 2);
+    var live = document.getElementById('satLoopState'); if (live) live.hidden = (key === 'sat_loop_collecting');
+  }
   function satHistPush(d) {
     satHist.set.push(satNum(d.final_setpoint));
     satHist.flow.push(satNum(d.flow_temp));
     satHist.curve.push(satNum(d.heating_curve));
-    satHist.mod.push(satNum(d.current_modulation));
+    var run = !!d.active;   // TASK-3012: current_modulation / pid_output do not belong to SAT while the loop is inactive (100 % at the MM=T hand-back)
+    satHist.mod.push(run ? satNum(d.current_modulation) : null);
     satHist.flame.push(d.flame_on == null ? null : (d.flame_on ? 1 : 0));
     satHist.room.push(satNum(d.room_temp));
     satHist.out.push(satNum(d.outside_temp));
-    satHist.pid.push(satNum(d.pid_output));
+    satHist.pid.push(run ? satNum(d.pid_output) : null);
     ['set', 'flow', 'curve', 'mod', 'flame', 'room', 'out', 'pid'].forEach(function (k) { if (satHist[k].length > SAT_HIST_MAX) satHist[k].shift(); });
   }
 
@@ -7509,7 +7949,7 @@
     // controls on), the flow it asks (setpoint) against the actual boiler flow with the heating curve dashed
     // (TASK-1885), modulation and flame as in Mission control, and the PID output (no unit shown).
     drawPanelChart(svg, { n: satHist.set.length, panels: [
-      { title: t('tools.legend_room') + ' · ' + t('tools.legend_outside'), kind: 't', unit: '°C', h: 90,
+      { title: t('tools.legend_room_sat') + ' · ' + t('tools.legend_outside'), kind: 't', unit: '°C', h: 90,
         series: [{ vals: satHist.room, color: ok }, { vals: satHist.out, color: cold, dash: '6 4' }] },
       { title: t('tools.legend_setpoint') + ' · ' + t('tools.legend_flow') + ' · ' + t('h_mon.sat_curve_title'), kind: 't', unit: '°C', h: 90,
         series: [{ vals: satHist.set, color: accent }, { vals: satHist.flow, color: hot }, { vals: satHist.curve, color: muted, dash: '5 4' }] },
@@ -7522,7 +7962,7 @@
       '<span><i style="background:' + accent + '"></i>' + esc(t('tools.legend_setpoint')) + '</span><span><i style="background:' + hot + '"></i>' + esc(t('tools.legend_flow')) + '</span>' +
       '<span><i style="background:' + muted + '"></i>' + esc(t('h_mon.sat_curve_title')) + '</span>' +
       '<span><i style="background:#00bffe"></i>' + esc(t('tools.legend_mod')) + '</span><span><i style="background:#ff7b00"></i>' + esc(t('tools.legend_flame')) + '</span>' +
-      '<span><i style="background:' + ok + '"></i>' + esc(t('tools.legend_room')) + '</span><span><i style="background:' + cold + '"></i>' + esc(t('tools.legend_outside')) + '</span>' +
+      '<span><i style="background:' + ok + '"></i>' + esc(t('tools.legend_room_sat')) + '</span><span><i style="background:' + cold + '"></i>' + esc(t('tools.legend_outside')) + '</span>' +
       '<span><i style="background:' + muted + '"></i>' + esc(t('tools.legend_pid')) + '</span>';
   }
 
@@ -7546,8 +7986,11 @@
     if (cb && !satDhwEnPending && d.dhw_enable !== undefined) cb.checked = !!d.dhw_enable;
   }
 
-  function satRenderCycle(d) {
+  function satRenderCycle(d, state) {
     var cm = d.control_mode | 0;
+    // Spec T2 section 3.3: control_mode can read Continuous while the loop is not active, so a
+    // not-active state shows a dash and the Off sub-line whatever the mode says.
+    if (SAT_STALE_STATES[state]) { txt('satCycleMode', '—'); txt('satCycleSub', t('tools.sat_cycle_sub_off')); return; }
     txt('satCycleMode', t(cm === 2 ? 'tools.sat_mode_pwm' : (cm === 1 ? 'tools.sat_mode_continuous' : 'tools.sat_mode_off')));
     txt('satCycleSub', t(cm === 2 ? 'tools.sat_cycle_sub_pwm' : (cm === 1 ? 'tools.sat_cycle_sub_continuous' : 'tools.sat_cycle_sub_off')));
   }
@@ -7620,7 +8063,11 @@
     var svg = document.getElementById('satCurveBig'); if (!svg) return;
     var coeff = satNum(d.coefficient), target = satNum(d.target_temp), system = d.heating_system | 0,
       outside = satNum(d.outside_temp), setp = satNum(d.final_setpoint);
-    if (coeff === null || target === null) { svg.innerHTML = ''; return; }
+    // TASK-2959 F13: one line at 120 px instead of an empty 400 px card.
+    var empty = document.getElementById('satCurveEmpty'), none = (coeff === null || target === null);
+    if (empty) { empty.hidden = !none; empty.textContent = none ? t('tools.sat_curve_empty') : ''; }
+    svg.style.display = none ? 'none' : '';
+    if (none) { svg.innerHTML = ''; return; }
     var xmin = -15, xmax = 25, ymin = 20, ymax = 85;
     function X(o) { return 50 + (o - xmin) / (xmax - xmin) * 530; }
     function Y(f) { return 270 - (Math.max(ymin, Math.min(ymax, f)) - ymin) / (ymax - ymin) * 240; }
@@ -7679,7 +8126,7 @@
 
   function satShowView(v) {
     if (['simple', 'control', 'technical'].indexOf(v) === -1) v = 'simple';
-    document.querySelectorAll('.satview-btn').forEach(function (b) { b.classList.toggle('active', b.dataset.sv === v); });
+    document.querySelectorAll('.satview-btn').forEach(function (b) { b.classList.toggle('active', b.dataset.sv === v); setAriaCurrent(b, b.dataset.sv === v, 'true'); });   // TASK-2958
     var body = document.getElementById('satBody'); var cls = 'sv-' + v; if (body) body.className = cls;
     try { localStorage.setItem('otgw-v2-satview', v); } catch (e) { }
     // Redraw charts: a layer that was display:none has no layout, so its SVG must
@@ -7735,6 +8182,9 @@
       b.addEventListener('click', function () { satShowView(b.dataset.sv); });
     });
     // TASK-1311: the SAT chart shows the loop (target, PID); the boiler history lives on Monitor > Graph.
+    ['aStatusLink', 'bStatusLink'].forEach(function (id) {   // TASK-2959 F4
+      var b = document.getElementById(id); if (b) b.addEventListener('click', function () { showPage('monitor', { tab: 'mconn' }); });
+    });
     var histLink = document.getElementById('satHistMonitorLink');
     if (histLink) histLink.addEventListener('click', function () { showPage('monitor', { tab: 'mgraph' }); });
     var sv = 'simple'; try { sv = localStorage.getItem('otgw-v2-satview') || 'simple'; } catch (e) { }
@@ -7872,8 +8322,21 @@
     if (!lh) return;
     var deg = (typeof d.sun_elevation === 'number') ? d.sun_elevation.toFixed(1) : '—';
     var msg = '';
-    if (kind === 'hint') msg = t('tools.sat_geo_hint');
-    else if (kind === 'ha') msg = t('tools.sat_sun_from_ha', { deg: deg });
+    if (kind === 'hint') {
+      // TASK-2959 F11 (spec T4): no HTTPS dead end; the words "SAT settings › Weather" open that group.
+      var sig = 'hint|' + i18nLang;
+      if (lh.getAttribute('data-sig') !== sig) {
+        lh.setAttribute('data-sig', sig); lh.textContent = '';
+        var parts = t('tools.sat_geo_hint').split('{{link}}');
+        var a = document.createElement('button'); a.type = 'button'; a.className = 'sat-link';
+        a.textContent = t('tools.sat_geo_link'); a.addEventListener('click', satOpenWeatherSettings);
+        lh.appendChild(document.createTextNode(parts[0])); lh.appendChild(a); lh.appendChild(document.createTextNode(parts[1] || ''));
+      }
+      lh.hidden = false;
+      return;
+    }
+    lh.removeAttribute('data-sig');
+    if (kind === 'ha') msg = t('tools.sat_sun_from_ha', { deg: deg });
     else if (kind === 'ha_weather_loc') msg = t('tools.sat_sun_from_ha', { deg: deg }) + ' ' + t('tools.sat_sun_ha_weather_loc');
     lh.textContent = msg;
     lh.hidden = !msg;
@@ -7916,6 +8379,15 @@
   }
   // o = { id, bus:'ble'|'dallas', title, sub }. Bus-agnostic so BLE and 1-Wire
   // (Dallas) both surface through the same card, colour-coded by CSS (.ble/.dallas).
+  // TASK-2959 F15: MAC and 1-Wire addresses inside a discovery hint render as <code>, the rest as text.
+  function discoverSub(el, text) {
+    el.textContent = '';
+    String(text == null ? '' : text).split(/((?:[0-9A-Fa-f]{2}[:-]){5}[0-9A-Fa-f]{2}|28-[0-9A-Fa-f]{12})/).forEach(function (part, i) {
+      if (!part) return;
+      if (i % 2) { var c = document.createElement('code'); c.textContent = part; el.appendChild(c); }
+      else el.appendChild(document.createTextNode(part));
+    });
+  }
   function showDiscoverCard(o) {
     var id = o.id; if (!id) return;
     var stack = getDiscoverStack();
@@ -7927,7 +8399,7 @@
     var ic = document.createElement('span'); ic.className = 'discover-ic';
     var bd = document.createElement('div'); bd.className = 'discover-bd';
     var tt = document.createElement('div'); tt.className = 't'; tt.textContent = o.title;
-    var ss = document.createElement('div'); ss.className = 's'; ss.textContent = o.sub;
+    var ss = document.createElement('div'); ss.className = 's'; discoverSub(ss, o.sub);
     var act = document.createElement('div'); act.className = 'discover-act';
     var assign = document.createElement('button'); assign.className = 'primary'; assign.textContent = t('sat.discover_assign');
     assign.addEventListener('click', function () {
@@ -7985,7 +8457,7 @@
     }
     var tEl = card.querySelector('.t'), sEl = card.querySelector('.s');
     if (tEl) tEl.textContent = t('sat.discover_ble_new', { count: macs.length });
-    if (sEl) sEl.textContent = (macs.length === 1) ? bleDiscoverPending[macs[0]] : t('sat.discover_ble_view_hint');
+    if (sEl) discoverSub(sEl, (macs.length === 1) ? bleDiscoverPending[macs[0]] : t('sat.discover_ble_view_hint'));
     if (bleDiscoverTimer) clearTimeout(bleDiscoverTimer);
     bleDiscoverTimer = setTimeout(bleDiscoverDismiss, 15000);
   }
@@ -8097,7 +8569,7 @@
     back.setAttribute('style', 'position:fixed;inset:0;z-index:200;background:var(--bg);display:flex;flex-direction:column;overflow:auto');
     document.body.appendChild(back);
     var CARD = 'background:var(--panel);border:1px solid var(--border);border-radius:16px;box-shadow:0 8px 26px rgba(0,0,0,.32);padding:28px 26px';
-    var PRIM = 'background:var(--accent);border:0;color:#04222c;font-weight:700;font-size:14px;border-radius:11px;padding:12px 26px;cursor:pointer;min-height:46px';
+    var PRIM = 'background:var(--accent);border:0;color:var(--on-accent);font-weight:700;font-size:14px;border-radius:11px;padding:12px 26px;cursor:pointer;min-height:46px';
     var GHOST = 'background:none;border:1px solid var(--border);color:var(--text);font-weight:600;font-size:13.5px;border-radius:10px;padding:11px 18px;cursor:pointer;min-height:44px';
     var IN = 'width:100%;border:1px solid var(--border);background:var(--bg);color:var(--text);border-radius:8px;padding:10px 12px;font:400 13.5px inherit';
     var LBL = 'font-weight:600;font-size:11.5px;color:var(--muted);display:block;margin-bottom:5px';
@@ -8165,7 +8637,7 @@
       }
       if (st.screen === 'welcome') {
         h += '<div style="' + CARD + ';text-align:center">' +
-          '<div style="width:54px;height:54px;border-radius:50%;background:color-mix(in srgb,var(--ok,#27c469) 18%,transparent);display:flex;align-items:center;justify-content:center;margin:0 auto 18px"><span style="width:16px;height:16px;border-radius:50%;background:var(--ok,#27c469);box-shadow:0 0 10px var(--ok,#27c469)"></span></div>' +
+          '<div style="width:54px;height:54px;border-radius:50%;background:color-mix(in srgb,var(--status-ok) 18%,transparent);display:flex;align-items:center;justify-content:center;margin:0 auto 18px"><span style="width:16px;height:16px;border-radius:50%;background:var(--status-ok);box-shadow:0 0 10px var(--status-ok)"></span></div>' +
           '<h1 style="font-weight:700;font-size:25px;color:var(--text);margin:0 0 8px">' + satH('sat.setup_welcome_title') + '</h1>' +
           '<p style="font:400 13px/1.65 inherit;color:var(--muted);margin:0 auto 24px;max-width:400px">' + satH('sat.setup_welcome_body') + '</p>' +
           '<button data-act="begin" style="' + PRIM + ';font-size:15px;padding:13px 30px">' + satH('sat.get_started') + '</button></div>';
@@ -8190,15 +8662,15 @@
             '<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;min-height:40px">' +
             '<button data-act="test" style="background:none;color:var(--accent);font-weight:600;font-size:12.5px;border-radius:9px;padding:9px 15px;min-height:40px;border:1px solid var(--accent);cursor:pointer">' + (st.test === 'testing' ? satH('sat.setup_testing') : (st.test === 'ok' || st.test === 'fail') ? satH('sat.setup_test_again') : satH('sat.setup_test_conn')) + '</button>' +
             (st.test === 'testing' ? '<span style="font:500 12px inherit;color:var(--muted)">' + satH('sat.setup_testing_conn') + '</span>' : '') +
-            (st.test === 'ok' ? '<span style="font-weight:600;font-size:12px;color:var(--ok,#27c469)">✓ ' + satH('sat.setup_connected') + '</span>' : '') +
-            (st.test === 'fail' ? '<span style="font-weight:600;font-size:12px;color:var(--warn,#e0a300)">' + satH('sat.setup_no_response') + '</span>' : '') +
+            (st.test === 'ok' ? '<span style="font-weight:600;font-size:12px;color:var(--status-ok-text)">✓ ' + satH('sat.setup_connected') + '</span>' : '') +
+            (st.test === 'fail' ? '<span style="font-weight:600;font-size:12px;color:var(--status-warn-text)">' + satH('sat.setup_no_response') + '</span>' : '') +
             '</div></div>';
         }
         h += '<div style="display:flex;align-items:center;gap:12px;margin-top:22px"><button data-act="back-appliance" style="' + GHOST + '">' + satH('sat.back') + '</button>' +
           '<button data-act="finish" style="margin-left:auto;' + PRIM + '">' + (st.mqtt ? satH('sat.setup_finish') : satH('sat.setup_skip_finish')) + '</button></div></div>';
       } else if (st.screen === 'done') {
         h += '<div style="' + CARD + ';text-align:center">' +
-          '<div style="width:54px;height:54px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;margin:0 auto 18px;font-weight:700;font-size:24px;color:#04222c">✓</div>' +
+          '<div style="width:54px;height:54px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;margin:0 auto 18px;font-weight:700;font-size:24px;color:var(--on-accent)">✓</div>' +
           '<h1 style="font-weight:700;font-size:24px;color:var(--text);margin:0 0 6px">' + satH('sat.setup_done_title') + '</h1>' +
           '<p style="font:400 13px/1.6 inherit;color:var(--muted);margin:0 auto 20px;max-width:400px">' + satH('sat.setup_done_body') + '</p>' +
           '<div style="text-align:left;background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:6px 16px;margin:0 0 20px">' +
@@ -8268,7 +8740,7 @@
     document.body.appendChild(back);
 
     var CARD = 'background:var(--panel);border:1px solid var(--border);border-radius:16px;box-shadow:0 8px 26px rgba(0,0,0,.32)';
-    var PRIM = 'margin-left:auto;background:var(--accent);border:0;color:#04222c;font-weight:700;font-size:13.5px;border-radius:10px;padding:11px 24px;cursor:pointer;min-height:44px';
+    var PRIM = 'margin-left:auto;background:var(--accent);border:0;color:var(--on-accent);font-weight:700;font-size:13.5px;border-radius:10px;padding:11px 24px;cursor:pointer;min-height:44px';
     var GHOST = 'background:none;border:1px solid var(--border);color:var(--text);font-weight:600;font-size:13.5px;border-radius:10px;padding:11px 18px;cursor:pointer;min-height:44px';
     var MONO = 'font-family:ui-monospace,SFMono-Regular,Menlo,monospace';
     function esc(s) { return ('' + (s == null ? '' : s)).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;'); }
@@ -8378,7 +8850,7 @@
           '<p style="font:400 13.5px/1.65 inherit;color:var(--muted);margin:0 auto 8px;max-width:440px">' + satH('sat.onb_welcome_body', null, { name: '<b style="color:var(--text)">Smart Autotune Thermostat</b>' }) + '</p>' +
           '<div style="display:inline-flex;align-items:center;gap:8px;margin:6px auto 22px;padding:8px 14px;background:var(--bg);border:1px solid var(--border);border-radius:10px"><span style="width:9px;height:9px;border-radius:50%;background:var(--zone-warn);box-shadow:0 0 7px var(--zone-warn);flex:0 0 auto"></span><span style="font-weight:500;font-size:12px;color:var(--text)">' + satH('sat.onb_welcome_note') + '</span></div>' +
           '<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button data-sa="notnow" style="' + GHOST + '">' + satH('sat.not_now') + '</button>' +
-          '<button data-sa="begin" style="background:var(--accent);border:0;color:#04222c;font-weight:700;font-size:15px;border-radius:11px;padding:13px 30px;cursor:pointer;min-height:48px">' + satH('sat.get_started') + '</button></div></div>';
+          '<button data-sa="begin" style="background:var(--accent);border:0;color:var(--on-accent);font-weight:700;font-size:15px;border-radius:11px;padding:13px 30px;cursor:pointer;min-height:48px">' + satH('sat.get_started') + '</button></div></div>';
       } else if (st.screen === 'system') {
         function sysCard(k, title, desc) {
           return '<button data-sa="sys-' + k + '" style="' + optCard(st.system === k) + '"><span style="' + dot(st.system === k) + '"></span>' +
@@ -8443,7 +8915,7 @@
         var sysL = { radiators: satH('sat.onb_sys_radiators'), underfloor: satH('sat.onb_sys_underfloor'), hp: satH('sat.heat_pump') }[st.system];
         var mfrL = (typeof ENUM_OPTS !== 'undefined' && ENUM_OPTS.satmanufacturer ? (ENUM_OPTS.satmanufacturer.filter(function (o) { return ('' + o[0]) === ('' + st.mfr); })[0] || [0, t('sat.auto')])[1] : t('sat.auto'));
         var tuneL = st.tuning === 'auto' ? satH('sat.onb_tune_auto_label') : satH('sat.onb_tune_manual_label', { slope: st.slope.toFixed(1) });
-        h += '<div style="' + CARD + ';padding:30px 28px;text-align:center"><div style="width:54px;height:54px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;margin:0 auto 18px;font-weight:700;font-size:24px;color:#04222c">✓</div>' +
+        h += '<div style="' + CARD + ';padding:30px 28px;text-align:center"><div style="width:54px;height:54px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;margin:0 auto 18px;font-weight:700;font-size:24px;color:var(--on-accent)">✓</div>' +
           '<h1 style="font-weight:700;font-size:24px;color:var(--text);margin:0 0 6px">' + satH('sat.onb_done_title') + '</h1>' +
           '<p style="font:400 13px/1.6 inherit;color:var(--muted);margin:0 auto 20px;max-width:420px">' + satH('sat.onb_done_body') + '</p>' +
           '<div style="text-align:left;background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:6px 16px;margin:0 0 20px">' +
@@ -8452,7 +8924,7 @@
           '<div style="display:flex;align-items:center;padding:11px 0"><span style="font-weight:500;font-size:12.5px;color:var(--muted)">' + satH('sat.onb_step_tuning') + '</span><span style="margin-left:auto;font-weight:600;font-size:12.5px;color:var(--text)">' + tuneL + '</span></div></div>' +
           '<p style="font:400 11px/1.6 inherit;color:var(--muted);margin:0 0 20px;text-align:left">' + satH('sat.onb_written', null, { keys: '<span style="' + MONO + '">satenabled=on · sat_onboarded=on</span>' }) + '</p>' +
           '<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button data-sa="restart" style="' + GHOST + '">' + satH('sat.onb_run_again') + '</button>' +
-          '<button data-sa="go" style="background:var(--accent);border:0;color:#04222c;font-weight:700;font-size:15px;border-radius:11px;padding:13px 28px;cursor:pointer;min-height:48px">' + satH('sat.onb_open_dashboard') + '</button></div></div>';
+          '<button data-sa="go" style="background:var(--accent);border:0;color:var(--on-accent);font-weight:700;font-size:15px;border-radius:11px;padding:13px 28px;cursor:pointer;min-height:48px">' + satH('sat.onb_open_dashboard') + '</button></div></div>';
       }
       h += '</div></div>';
       back.innerHTML = h;
@@ -8505,23 +8977,60 @@
     if (document.getElementById('simBackdrop')) return;
     var bd = document.createElement('div'); bd.id = 'simBackdrop'; bd.className = 'sim-backdrop';
     var m = document.createElement('div'); m.className = 'sim-modal';
-    var h = document.createElement('h3'); h.textContent = '⚙ ' + t('sat.sim_title');
+    m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-labelledby', 'simTitle'); m.tabIndex = -1;
+    var h = document.createElement('h3'); h.id = 'simTitle'; h.textContent = '⚙ ' + t('sat.sim_title');
     var p = document.createElement('p'); p.textContent = t('sat.sim_body');
+    // TASK-2959 F6 (spec T4): wait for the answer; a failure keeps the modal open and says why.
+    var err = document.createElement('p'); err.className = 'sim-err'; err.setAttribute('role', 'alert'); err.hidden = true;
+    var errMsg = document.createElement('span');
+    var link = document.createElement('button'); link.type = 'button'; link.className = 'sat-link sim-err-link'; link.hidden = true;
+    link.textContent = t('sat.sim_open_setting');
+    err.appendChild(errMsg); err.appendChild(document.createTextNode(' ')); err.appendChild(link);
+    var closeOnYes = false;   // a 409 with a reason cannot succeed on a retry: the primary button closes
     var acts = document.createElement('div'); acts.className = 'acts';
     var no = document.createElement('button'); no.textContent = t('sat.not_now');
     var yes = document.createElement('button'); yes.className = 'primary'; yes.textContent = t('sat.sim_enable');
+    var pending = false;
     function closeSim() { try { localStorage.setItem('otgw-sim-prompted', '1'); } catch (e) { } if (bd.parentNode) bd.parentNode.removeChild(bd); }
-    no.addEventListener('click', closeSim);
+    function setPending(on) {
+      pending = on; yes.disabled = on; no.disabled = on;
+      if (on) { yes.setAttribute('aria-busy', 'true'); yes.textContent = t('sat.sim_enabling'); err.hidden = true; m.focus(); }   // keep focus inside the dialog
+      else yes.removeAttribute('aria-busy');
+    }
+    function fail(reason, final) {
+      setPending(false); closeOnYes = !!final;
+      yes.textContent = final ? t('sat.sim_close') : t('sat.sim_retry');
+      errMsg.textContent = t('sat.sim_failed', { reason: reason }); link.hidden = false; err.hidden = false;
+      yes.focus();
+    }
+    link.addEventListener('click', function () { closeSim(); satOpenSetting('satsimulation', 'technical'); });
+    no.addEventListener('click', function () { if (!pending) closeSim(); });
+    m.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !pending) closeSim(); });
     yes.addEventListener('click', function () {
-      fetch(APIGW + 'v2/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'simulation', value: true }) })
-        .then(function (r) { if (r.ok && typeof bleToast === 'function') bleToast(t('sat.sim_enabled')); })
-        .catch(function () { });
-      closeSim();
+      if (pending) return;
+      if (closeOnYes) { closeSim(); return; }
+      setPending(true);
+      var ctl = (typeof AbortController === 'function') ? new AbortController() : null;
+      var timer = ctl ? setTimeout(function () { ctl.abort(); }, 15000) : 0;
+      fetch(APIGW + 'v2/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'simulation', value: true }), signal: ctl ? ctl.signal : undefined })
+        .then(function (r) {
+          clearTimeout(timer);
+          if (!r.ok) {
+            var st = r.status;
+            r.json().then(function (j) { return j && j.error && j.error.message; }, function () { return ''; })
+              .then(function (msg) { fail(msg || t('sat.sim_reason_http', { status: st }), st === 409 && !!msg); });
+            return;
+          }
+          pending = false; closeSim();
+          if (typeof bleToast === 'function') bleToast(t('sat.sim_enabled'));
+        })
+        .catch(function () { clearTimeout(timer); fail(t('sat.sim_reason_net')); });
     });
-    bd.addEventListener('click', function (e) { if (e.target === bd) closeSim(); });
+    bd.addEventListener('click', function (e) { if (e.target === bd && !pending) closeSim(); });
     acts.appendChild(no); acts.appendChild(yes);
-    m.appendChild(h); m.appendChild(p); m.appendChild(acts); bd.appendChild(m);
+    m.appendChild(h); m.appendChild(p); m.appendChild(err); m.appendChild(acts); bd.appendChild(m);
     document.body.appendChild(bd);
+    yes.focus();
   }
   function maybePromptSimulation() {
     try { if (localStorage.getItem('otgw-sim-prompted') === '1') return; } catch (e) { }
@@ -8714,9 +9223,40 @@
   }
 
   // ---------- init ----------
+  // TASK-2960 (spec T5 1): a strip that scrolls sideways shows an edge fade on the side with hidden content (data-overflow
+  // end, start or both, styled by .hscroll in v2.css) and keeps its active item in view after a page or view change.
+  function syncHScroll(el) {
+    var max = el.scrollWidth - el.clientWidth, x = el.scrollLeft, st = '';
+    if (max > 1) { var more = x < max - 1, before = x > 1; st = more && before ? 'both' : more ? 'end' : before ? 'start' : ''; }
+    if (st) el.setAttribute('data-overflow', st); else el.removeAttribute('data-overflow');
+  }
+  function hscrollActiveIntoView(el) {   // sideways only: the page itself does not scroll
+    var a = el.querySelector('.active, [aria-current="true"]'); if (!a) return;
+    var ar = a.getBoundingClientRect(), er = el.getBoundingClientRect(), dx = 0;
+    if (ar.left < er.left) dx = ar.left - er.left - 8; else if (ar.right > er.right) dx = ar.right - er.right + 8;
+    if (!dx) return;
+    var calm = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (el.scrollTo) el.scrollTo({ left: el.scrollLeft + dx, behavior: calm ? 'auto' : 'smooth' }); else el.scrollLeft += dx;
+  }
+  function hscrollInit() {
+    Array.prototype.forEach.call(document.querySelectorAll('.hscroll'), function (el) {
+      var last = null;
+      function sync() {
+        var a = el.querySelector('.active, [aria-current="true"]');
+        if (a && a !== last) { last = a; hscrollActiveIntoView(el); }
+        syncHScroll(el);
+      }
+      el.addEventListener('scroll', function () { syncHScroll(el); }, { passive: true });
+      window.addEventListener('resize', function () { syncHScroll(el); });
+      if (window.ResizeObserver) new ResizeObserver(function () { syncHScroll(el); }).observe(el);
+      if (window.MutationObserver) new MutationObserver(sync).observe(el, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['class', 'aria-current'] });
+      sync();
+    });
+  }
   function init() {
     initTheme();
     initI18n();   // TASK-1689
+    hscrollInit();   // TASK-2960
     document.querySelectorAll('.seg').forEach(function (s) {
       s.addEventListener('click', function () { showPage(s.dataset.page); });
     });
@@ -8834,7 +9374,7 @@
     // chips and the PIC-tab visibility (withDeviceInfo dedups + caches 8s).
     // TASK-1223.16: the same snapshot seeds the OT-Direct mode chip (otdmode) before the
     // first otdirect/status read.
-    setTimeout(function () { applyPicTabVisibility(); withDeviceInfo(function (d) { if (d) { fillHeaderIdentity(d); if (d.otdmode) setOtdMode(d.otdmode); } }); }, 1200);
+    setTimeout(function () { applyPicTabVisibility(); initPicTabGate(); withDeviceInfo(function (d) { if (d) { fillHeaderIdentity(d); if (d.otdmode) setOtdMode(d.otdmode); } }); }, 1200);
     // TASK-991: on a bench setup (no boiler/thermostat on the bus, PIC board), offer
     // simulation mode once. Delayed past the boot burst so the bus state has settled.
     setTimeout(maybePromptSimulation, 12000);
@@ -8882,7 +9422,7 @@
     // TASK-989: staggered (see the startup-burst note above) — seed/SAT/weather
     // trail the first-paint fetches one at a time instead of bursting together.
     setTimeout(fetchSeed, 2000); setTimeout(fetchSatStatus, 2800); setTimeout(fetchWeather, 3600);
-    setInterval(function () { if (!ws || ws.readyState !== 1) fetchSeed(); }, 20000);
+    setInterval(function () { if (!ws || ws.readyState !== 1) seedThrottled(); }, 20000);
     // TASK-1223.14: Monitor > Values / PS=1 otmonitor poll (no request unless needed),
     // and the PS=1 check (asks device/time only after 15 s of socket silence).
     // TASK-1741: these two get the tab's phase as well, so two tabs on Monitor > Values do not

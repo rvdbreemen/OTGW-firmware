@@ -78,13 +78,15 @@ HTTP status codes follow RFC 7231. Common error codes:
 | 403 | Forbidden: CSRF check failed |
 | 404 | Not Found: unknown endpoint or resource |
 | 405 | Method Not Allowed |
-| 409 | Conflict: action refused due to state (verification already active, marker quota reached) |
+| 409 | Conflict: action refused due to state (verification already active, marker quota reached, SAT simulation while a boiler answers, BLE on a board without PSRAM) |
 | 410 | Gone: deprecated API version (v0, v1) |
 | 413 | Request Entity Too Large: command string too long |
 | 414 | URI Too Long: request URI exceeds the 50-byte parser buffer |
 | 429 | Too Many Requests: cooldown active (e.g. `/api/v2/discovery/republish`) |
 | 500 | Internal Server Error: low heap (< 4 KB), filesystem write failure |
-| 503 | Service Unavailable: MQTT not connected, no OT command interface, PIC flash in progress |
+| 503 | Service Unavailable: MQTT not connected, no OT command interface, PIC flash in progress, or transient pressure (too many concurrent requests, low heap) |
+
+A 503 caused by transient pressure carries `Retry-After: 1`. A 503 for missing hardware, a disconnected MQTT or a running PIC flash does not. When the largest free heap block is below 4096 bytes the gateway cannot even build that answer: it closes the connection without any response, so the client sees a connection reset instead of a 503. Treat a reset like a 503 and retry after a short pause. The v2 web UI does this for its API calls: up to 3 attempts, 400 ms and then 800 ms apart.
 
 ---
 
@@ -98,7 +100,7 @@ The sections below describe the most commonly used endpoints with usage notes an
 
 Returns system health metrics. No authentication required.
 
-**Side effect:** Each call writes a small probe file (`/.health`) to LittleFS to verify the filesystem is writable. Poll at 30-60 second intervals minimum.
+**No filesystem access:** the call only reports state the firmware already holds; it reads and writes nothing on LittleFS (TASK-2020 removed the old `/.health` write probe). Poll at 30-60 second intervals.
 
 **Request:** None
 
@@ -122,7 +124,7 @@ Returns system health metrics. No authentication required.
 
 | Field | Type | Description |
 |-------|------|-------------|
-| `status` | string | `"UP"` or `"DEGRADED"` |
+| `status` | string | `"UP"`, or `"DEGRADED"` when LittleFS is not mounted or the last file written by the file-writer task did not read back as written |
 | `uptime` | string | Human-readable uptime |
 | `heap` | integer | Free heap in bytes |
 | `networkmode` | string | `"wifi"`, `"ethernet"`, or `"ap"` |
@@ -132,7 +134,7 @@ Returns system health metrics. No authentication required.
 | `picavailable` | string | PIC co-processor detected and responding |
 | `simulation_active` | boolean | Simulation mode (OT frame replay) is running |
 | `simulation_source` | string | `file` (`/otgw_simulation.log`) or `builtin`: what the next replay reads |
-| `littlefsMounted` | string | LittleFS filesystem healthy |
+| `littlefsMounted` | string | LittleFS is mounted (read check about every 60 s) |
 
 This endpoint is safe to poll at 30-60 second intervals. Typical use: OTA update completion detection, watchdog integration, Home Assistant availability sensor.
 
@@ -197,7 +199,11 @@ Update one or more settings. Authentication required.
 
 Settings are validated server-side. Invalid values are silently ignored or constrained to safe ranges. Side effects (MQTT reconnect, NTP resync, mDNS restart) are applied within 2 seconds via a deferred-write timer.
 
-**Settings whitelist:** Only known setting names are accepted. The full list includes: `hostname`, `httppasswd`, `ledblink`, `nightlyrestart`, `nightlyrestarthour`, `mqttenable`, `mqttbroker`, `mqttbrokerport`, `mqttuser`, `mqttpasswd`, `mqtttoptopic`, `mqtthaprefix`, `mqttharebootdetection`, `mqttuniqueid`, `mqttotmessage`, `mqttinterval`, `mqttseparatesources`, `ntpenable`, `ntptimezone`, `ntphostname`, `ntpsendtime`, `darktheme`, `gpiosensorsenabled`, `gpiosensorspin`, `gpiosensorsinterval`, `s0counterenabled`, `s0counterpin`, `s0counterpulsekw`, `s0counterinterval`, `gpiooutputsenabled`, `gpiooutputspin`, `gpiooutputstriggerbit`, `otgwcommandenable`, `otgwcommands`, `pictempsensor`, `webhookenable`, `webhookurlon`, `webhookurloff`, `webhooktriggerbit`, `webhookpayload`, `webhookcontenttype`, `satenabled`, `satsystem`, `sattargettemp`, `satcoefficient`, `satinterval`, and many more SAT-related settings.
+**Settings whitelist:** Only known setting names are accepted. The full list includes: `hostname`, `httppasswd`, `ledblink`, `nightlyrestart`, `nightlyrestarthour`, `mqttenable`, `mqttbroker`, `mqttbrokerport`, `mqttuser`, `mqttpasswd`, `mqtttoptopic`, `mqtthaprefix`, `mqttharebootdetection`, `mqttuniqueid`, `mqttotmessage`, `mqttinterval`, `mqttseparatesources`, `ntpenable`, `ntptimezone`, `ntphostname`, `ntpsendtime`, `darktheme`, `gpiosensorsenabled`, `gpiosensorspin`, `gpiosensorsinterval`, `s0counterenabled`, `s0counterpin`, `s0counterpulsekw`, `s0counterinterval`, `gpiooutputsenabled`, `gpiooutputspin`, `gpiooutputstriggerbit`, `otgwcommandenable`, `otgwcommands`, `pictempsensor`, `webhookenable`, `webhookurlon`, `webhookurloff`, `webhooktriggerbit`, `webhookpayload`, `webhookcontenttype`, `satenabled`, `satsystem`, `sattargettemp`, `satcoefficient`, `satinterval`, `updatecheck`, `updatecheckbeta`, `updatecheckasked`, and many more SAT-related settings.
+
+**Update check (TASK-2023):** `updatecheck`, `updatecheckbeta` and `updatecheckasked` are booleans that belong to the web UI's "new version available" notice. With `updatecheck` on, the browser (not the gateway) asks the GitHub releases API at most every 6 hours; the gateway makes no outbound request. `updatecheckbeta` lets a stable firmware also be told about betas. `updatecheckasked` records that the UI's one-time question was answered. The shipped defaults are `updatecheck` off, `updatecheckbeta` off and `updatecheckasked` off, so the web UI asks once.
+
+**BLE needs PSRAM (TASK-2025):** a POST of `SATbleenable` with value `true` on a board without PSRAM is refused with HTTP 409 and the body `{"error":"BLE needs PSRAM: not available on this board"}`. Nothing is stored; a stored `true` on such a board is cleared when the settings load.
 
 ---
 
@@ -524,7 +530,7 @@ All SAT endpoints require authentication.
 
 ##### GET /api/v2/sat
 
-Returns full SAT status. Alias: `GET /api/v2/sat/status`.
+Returns full SAT status. Alias: `GET /api/v2/sat/status`. It includes a `zones` array with one object per extra room (`index` from 1, `room_temp`, `setpoint`, `active`; `room_temp` and `setpoint` are `null` until the room has received data), up to `satzonecount` rooms; the array is empty when `satzonecount` is 0.
 
 Add `?detail=full` for extended diagnostics including synchronization health, pressure metrics, cycle diagnostics, and PID error statistics.
 
@@ -549,6 +555,10 @@ Add `?detail=full` for extended diagnostics including synchronization health, pr
   "pressure_alarm": false
 }
 ```
+
+The status also holds a `curve_tune` object with the progress of the heating curve self-tune: `running`, `window_hours`, `window_hours_needed`, `last_decision` (`raise`, `lower`, `hold` or `none`), `last_reason` and `excluded_hours` (hours kept out of the window, per reason).
+
+**BREAKING for REST clients (TASK-1889, ADR-260):** the self-tune now decides every counted hour on a window of `window_hours_needed` (12) hours. The fields `days`, `days_needed`, `clean_hours_today`, `clean_hours_needed` and `hours_today` are removed from `curve_tune`; `window_hours` and `window_hours_needed` replace them. A client that reads the removed fields gets nothing. The matching MQTT topics `sat/curve_tune/days` and `sat/curve_tune/clean_hours_today` are replaced by `sat/curve_tune/window_hours`.
 
 ##### POST /api/v2/sat/target
 
@@ -622,8 +632,8 @@ Update a named SAT setting. Authentication required.
 
 **Parameters:** `{name}` is the setting name. The handler accepts the full SAT setting vocabulary, including:
 
-`heating_curve`, `boiler_capacity`, `deadband`, `max_modulation`, `dhw_setpoint`, `max_setpoint`, `dhw_enabled`, `dhw_enable`, `interval`, `push_setpoint`, `follow_thermostat`, `curve_self_tune`, `flame_off_offset`, `overshoot_protection`, `flow_offset`, `summer_simmer`, `summer_threshold`, `summer_min_hours`, `simulation`, `ble_enable`, `ble_mac`, `ble_interval`, `preset_sync`, `preset_sync_topic`, `multi_area`, `multi_area_count`, `mod_sup_delay`, `mod_sup_offset`, `target_temp_step`, `min_pressure`, `max_pressure`, `max_pressure_drop`, `preset_comfort`, `preset_eco`, `preset_away`, `preset_sleep`, `preset_activity`, `preset_home`, `solar_gain`, `solar_freeze_integral`, `window_detection`, `sensor_max_age`, `error_monitoring`, `cycles_per_hour`, `valve_offset`, `heating_mode`, `heating_system`, `manufacturer`, `control_mode`, `preset`, `reset_integral`.
-`heating_curve`, `boiler_capacity`, `deadband`, `max_modulation`, `dhw_setpoint`, `max_setpoint`, `dhw_enabled`, `dhw_enable`, `interval`, `push_setpoint`, `follow_thermostat`, `fireplace_mode`, `flame_off_offset`, `overshoot_protection`, `flow_offset`, `summer_simmer`, `summer_threshold`, `summer_min_hours`, `simulation`, `ble_enable`, `ble_mac`, `ble_interval`, `preset_sync`, `preset_sync_topic`, `multi_area`, `multi_area_count`, `mod_sup_delay`, `mod_sup_offset`, `target_temp_step`, `min_pressure`, `max_pressure`, `max_pressure_drop`, `preset_comfort`, `preset_eco`, `preset_away`, `preset_sleep`, `preset_activity`, `preset_home`, `solar_gain`, `solar_freeze_integral`, `window_detection`, `sensor_max_age`, `error_monitoring`, `cycles_per_hour`, `valve_offset`, `heating_mode`, `heating_system`, `manufacturer`, `control_mode`, `preset`, `reset_integral`.
+`heating_curve`, `boiler_capacity`, `max_modulation`, `dhw_setpoint`, `max_setpoint`, `dhw_enabled`, `dhw_enable`, `interval`, `push_setpoint`, `follow_thermostat`, `curve_self_tune`, `flame_off_offset`, `overshoot_protection`, `flow_offset`, `summer_simmer`, `summer_threshold`, `summer_min_hours`, `simulation`, `ble_enable`, `ble_mac`, `ble_interval`, `preset_sync`, `preset_sync_topic`, `multi_area`, `multi_area_count`, `mod_sup_delay`, `mod_sup_offset`, `target_temp_step`, `min_pressure`, `max_pressure`, `max_pressure_drop`, `preset_comfort`, `preset_eco`, `preset_away`, `preset_sleep`, `preset_activity`, `preset_home`, `solar_gain`, `solar_freeze_integral`, `window_detection`, `sensor_max_age`, `error_monitoring`, `cycles_per_hour`, `valve_offset`, `heating_mode`, `heating_system`, `manufacturer`, `control_mode`, `preset`, `reset_integral`.
+`heating_curve`, `boiler_capacity`, `max_modulation`, `dhw_setpoint`, `max_setpoint`, `dhw_enabled`, `dhw_enable`, `interval`, `push_setpoint`, `follow_thermostat`, `fireplace_mode`, `flame_off_offset`, `overshoot_protection`, `flow_offset`, `summer_simmer`, `summer_threshold`, `summer_min_hours`, `simulation`, `ble_enable`, `ble_mac`, `ble_interval`, `preset_sync`, `preset_sync_topic`, `multi_area`, `multi_area_count`, `mod_sup_delay`, `mod_sup_offset`, `target_temp_step`, `min_pressure`, `max_pressure`, `max_pressure_drop`, `preset_comfort`, `preset_eco`, `preset_away`, `preset_sleep`, `preset_activity`, `preset_home`, `solar_gain`, `solar_freeze_integral`, `window_detection`, `sensor_max_age`, `error_monitoring`, `cycles_per_hour`, `valve_offset`, `heating_mode`, `heating_system`, `manufacturer`, `control_mode`, `preset`, `reset_integral`.
 
 **Request body:** New value as plain string or JSON `{"value": "..."}`. The `reset_integral` setting name takes no value (the action is implicit).
 
@@ -633,7 +643,7 @@ Update a named SAT setting. Authentication required.
 {"status": "ok", "setting": "heating_curve", "value": "1.8"}
 ```
 
-Unknown setting names return HTTP 404. This endpoint mirrors the full MQTT `sat/<setting>` command vocabulary, providing parity between REST and MQTT configuration.
+Unknown setting names return HTTP 404. Setting `simulation` to `true` while a real boiler answers on the bus is refused with HTTP 409 and the body `{"error":{"status":409,"message":"simulation unavailable: boiler hardware detected"}}` (TASK-795); the SAT simulation is a bench mode for a unit without a boiler. This endpoint mirrors the full MQTT `sat/<setting>` command vocabulary, providing parity between REST and MQTT configuration.
 
 ##### GET / POST / DELETE /api/v2/sat/markers
 
@@ -718,7 +728,7 @@ Set OTDirect operating mode.
 |------|----------|-------------|
 | `gateway` | `GW=1` | Full gateway: scheduler + thermostat forwarding + overrides (default) |
 | `monitor` | `GW=0` | Transparent pass-through: all frames forwarded unmodified (PIC parity, TASK-438) |
-| `bypass` | `GW=P` | Thermostat wired directly to boiler via relay; OTDirect inactive |
+| `bypass` | `GW=P` | Thermostat wired directly to boiler via relay; OTDirect inactive. **Not available in this release:** no relay support; the mode falls back to gateway and `GW=P` answers `NG`. |
 | `master` | `GW=S` | Standalone OT master: scheduler only, no thermostat expected |
 | `loopback` | `GW=L` | Internal test: simulated boiler responses, no hardware needed |
 
@@ -859,7 +869,7 @@ This is the primary diagnostic snapshot used when filing issues; the field set i
 
 ##### GET /api/v2/graph/history
 
-Returns the device-side history of the Monitor > Graph series (TASK-1296): oldest first, as JSON columns `flow`, `ret`, `chSet`, `roomSet`, `room`, `outside`, `mod`, `flame`, `dhw_on` and `ch`, plus `interval_s`, `newest_age_ms`, `count` and `scale`. A board without PSRAM keeps up to 120 slots of 30 s (1 hour); a board with PSRAM keeps up to 720 slots of 120 s (24 hours), and `interval_s` says which. Temperatures are integers, the value times `scale` (10); `null` means there is no sample for that slot. `newest_age_ms` is the age of the END of the newest slot; slot `i` starts at `now - newest_age_ms - (count - i) * interval_s * 1000`. The web UI loads it when the Graph tab opens (again after 10 minutes) and merges it by time into the samples it collects itself, stamping each slot with its start. Dallas sensors are not recorded. The history is held in RAM (1.8 KB internal RAM without PSRAM, 10 KB PSRAM with PSRAM) and starts empty after a reboot. No authentication is needed. HTTP 503 with `Retry-After: 1` when the heap is low.
+Returns the device-side history of the Monitor > Graph series (TASK-1296): oldest first, as JSON columns `flow`, `ret`, `chSet`, `roomSet`, `room`, `outside`, `mod`, `flame`, `dhw_on` and `ch`, plus `interval_s`, `newest_age_ms`, `count` and `scale`. A board without PSRAM serves up to 120 slots of 30 s (1 hour). A board with PSRAM keeps 7 days (5040 slots of 120 s) and serves 24 hours (720 slots) by default; `?hours=N` (1 to 168; a missing or invalid value means 24) asks for another window, capped at what the ring holds. A response holds at most 1008 slots, so a longer window comes back thinned to longer slots (`?hours=168` gives 1008 slots of 600 s), each with the newest value of its group and the flags of any slot in it (TASK-1963, ADR-245). `interval_s` says the slot length. While SAT is enabled the history also has a `satTarget` column, the SAT target (`target_temp` of the SAT status; TASK-2018, ADR-256); the column is left out when no slot of the window holds a SAT target, so a client must treat it as optional. Temperatures are integers, the value times `scale` (10); `null` means there is no sample for that slot. `newest_age_ms` is the age of the END of the newest slot; slot `i` starts at `now - newest_age_ms - (count - i) * interval_s * 1000`. The web UI loads it when the Graph tab opens (again after 10 minutes) and merges it by time into the samples it collects itself, stamping each slot with its start. Dallas sensors are not recorded. The history is held in RAM (2 KB internal RAM without PSRAM, 79 KB PSRAM with PSRAM) and starts empty after a reboot. No authentication is needed. HTTP 503 with `Retry-After: 1` when the heap is low; below 4096 bytes of largest free block the connection is closed without a response (see the error codes above).
 
 #### Network
 
@@ -1038,6 +1048,9 @@ Published at startup, on reconnect, and every 5 minutes.
 | `otgw-firmware/hardware_type` | `"otgw-classic"` | Hardware-type slug (`otgw-classic` on the OTGW Classic) |
 | `otgw-firmware/hardware_mode` | `"pic"` | Active hardware mode (`pic` or `otdirect`) |
 | `otgw-firmware/network_mode` | `"wifi"` | Network mode (`wifi`, `ethernet`, or `ap`) |
+| `otgw-firmware/boiler/unsupported_msgids` | `"14W,24R,26R"` | MsgIDs the boiler answered with Unknown-DataID: `<id>R` for a read, `<id>W` for a write (retained; republished at every connect, also empty) |
+| `otgw-firmware/boiler/supported_msgids` | `"0R,3R,5R,25R,1W,16W"` | MsgIDs the boiler acknowledged (read ack `<id>R`, write ack `<id>W`); the `blAR`/`blAW` columns of `GET /api/v2/otgw/ot-support`. Retained, updated within a minute of a new MsgID and republished at every MQTT connect; published once at least one MsgID is known, never as an empty list |
+| `otgw-firmware/thermostat/sent_msgids` | `"0R,3R,17R,1W,16W,24W"` | MsgIDs the thermostat sent as read (`<id>R`) or write (`<id>W`); the `tsR`/`tsW` columns of `GET /api/v2/otgw/ot-support`. Retained, same update rule as `supported_msgids` |
 
 ##### PIC Gateway Status
 
@@ -1247,9 +1260,11 @@ Topic: `{TopTopic}/set/{UniqueId}/sat/<command>`. Command names are matched case
 | `sat/outdoor_temp` | `"7.5"` | Push external outdoor temperature (°C) |
 | `sat/pv_surplus_w` | `"1500"` (0 to 50000) | Push PV surplus power (W) for PV boost |
 | `sat/enabled` | `"true"` / `"false"` (also `"on"` / `"off"`, `"1"` / `"0"`) | Enable / disable SAT |
-| `sat/control_mode` | `"continuous"` / `"pwm"` / `"auto"` (or `"1"` / `"2"` / `"0"`) / `"off"` | Set control mode. `"off"` switches SAT off, the same as `sat/enabled` 0. Any other non-numeric value is treated as `"auto"` |
+| `sat/control_mode` | `"continuous"` / `"pwm"` / `"auto"` (or `"1"` / `"2"` / `"0"`) / `"off"` | Ignored since this version: SAT chooses between continuous and PWM by itself and the command only writes a log line (so Home Assistant automations that send it do not break). `"off"` still switches SAT off, the same as `sat/enabled` 0 |
 | `sat/preset` | `"comfort"` / `"eco"` / `"away"` / `"sleep"` / `"activity"` / `"home"` / `"none"` | Apply a preset; `"none"` clears it |
 | `sat/humidity` | `"58"` (0 to 100) | Push indoor humidity (%) |
+| `sat/weather_lat` | `"52.3702"` (-90 to 90) | Set the weather location latitude; anything but one number in range is ignored. State is retained on `sat/weather_lat` |
+| `sat/weather_lon` | `"4.8952"` (-180 to 180) | Set the weather location longitude; same rule. State is retained on `sat/weather_lon` |
 | `sat/heating_mode` | `"comfort"` / `"eco"` | Set heating mode |
 | `sat/sun_elevation` | `"32.5"` (-90 to 90) | Push sun elevation (degrees) |
 | `sat/window` | `"open"` / `"on"` / `"1"` = open, anything else = closed | Set window state (only acted on when window detection is enabled) |
@@ -1264,7 +1279,6 @@ The commands below pass the payload unchanged to the named setting, the same set
 
 | Topic suffix | Setting |
 |-------------|---------|
-| `sat/overshoot_margin` | `SATovershootmargin` |
 | `sat/pwm_switch_margin` | `SATpwmswitchmargin` |
 | `sat/heating_system` | `SATsystem` |
 | `sat/manufacturer` | `SATmanufacturer` |
@@ -1292,6 +1306,7 @@ The commands below pass the payload unchanged to the named setting, the same set
 | `sat/ble_enable` | `SATbleenable` |
 | `sat/ble_failover` | `SATblefailover` |
 | `sat/ble_mac` | `SATblemac` |
+| `sat/room_source` | `SATroomsource` |
 | `sat/ble_interval` | `SATbleinterval` |
 | `sat/preset_sync` | `SATpresetsync` |
 | `sat/preset_sync_topic` | `SATpresetsynctopic` |

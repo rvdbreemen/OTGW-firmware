@@ -91,9 +91,12 @@ COMMON = r"""
 #define strcasecmp_P strcasecmp
 #ifdef _MSC_VER
 #define strcasecmp _stricmp
+#else   // TASK-3020: g++/musl
+#include <strings.h>
 #endif
 #define SATDebugTln(x) ((void)0)
 #define SATDebugTf(...) ((void)0)
+#define strlcpy otgw_test_strlcpy   // TASK-3020: musl declares strlcpy extern
 static size_t strlcpy(char* d, const char* s, size_t n) { size_t l = strlen(s); if (n) { size_t c = l < n - 1 ? l : n - 1; memcpy(d, s, c); d[c] = 0; } return l; }
 static std::vector<std::string> g_out;
 static void feedWatchDog() {}
@@ -187,7 +190,7 @@ struct SatState {
   bool bPressureAlarm = false, bPressureHealthy = true, bDhwActive = false, bModulationReliable = false;
 };
 struct State { SatState sat; }; static State state;
-struct SatSettings { float fOvershootMargin = 3.0f; float fPwmSwitchMargin = 1.5f; }; struct Settings { SatSettings sat; }; static Settings settings;
+struct SatSettings { float fPwmSwitchMargin = 3.0f; }; struct Settings { SatSettings sat; }; static Settings settings;
 struct OTState { float RelModLevel = 0; }; static OTState OTcurrentSystemState;
 static const float SAT_EPS_PRESSURE = 0.01f, SAT_EPS_FRACTION = 0.001f, SAT_EPS_ERROR = 0.01f, SAT_EPS_TEMP_COARSE = 0.1f;
 static uint32_t g_now = 1000; static uint32_t millis() { return g_now; }

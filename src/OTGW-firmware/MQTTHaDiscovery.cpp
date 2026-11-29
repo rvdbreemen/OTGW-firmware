@@ -312,7 +312,6 @@ DECLARE_SAT_DISCOVERY_STRINGS(sat_pwm_duty,               "sat/pwm_duty",       
 DECLARE_SAT_DISCOVERY_STRINGS(sat_duty_ratio,             "sat/duty_ratio",                    "SAT_Duty_Ratio")
 DECLARE_SAT_DISCOVERY_STRINGS(sat_overshoot_fraction,     "sat/overshoot_fraction",            "SAT_Overshoot_Fraction")
 DECLARE_SAT_DISCOVERY_STRINGS(sat_cycle_phase,            "sat/cycle_phase",                   "SAT_Cycle_Phase")
-DECLARE_SAT_DISCOVERY_STRINGS(sat_overshoot_margin,       "sat/overshoot_margin",              "SAT_Overshoot_Margin")
 DECLARE_SAT_DISCOVERY_STRINGS(sat_cycles_this_hour,       "sat/cycles_this_hour",              "SAT_Cycles_This_Hour")
 DECLARE_SAT_DISCOVERY_STRINGS(sat_4h_cycles,             "sat/4h_cycles",                    "SAT_4H_Cycles")
 DECLARE_SAT_DISCOVERY_STRINGS(sat_4h_avg_on_sec,         "sat/4h_avg_on_sec",                "SAT_4H_Avg_On_Sec")
@@ -369,6 +368,7 @@ DECLARE_SAT_DISCOVERY_STRINGS(sat_ch_sync,               "sat/ch_sync",         
 DECLARE_SAT_DISCOVERY_STRINGS(sat_window_open,           "sat/window_open",                  "SAT_Window_Open")
 DECLARE_SAT_DISCOVERY_STRINGS(sat_fallback_active,       "sat/fallback_active",              "SAT_Fallback_Active")
 DECLARE_SAT_DISCOVERY_STRINGS(sat_room_temp_lost,        "sat/room_temp_lost",               "SAT_Room_Temp_Lost")
+DECLARE_SAT_DISCOVERY_STRINGS(sat_room_temp_source,      "sat/room_temp_source",             "SAT_Room_Temp_Source")   // TASK-3015
 DECLARE_SAT_DISCOVERY_STRINGS(sat_ot_link_lost,          "sat/ot_link_lost",                 "SAT_OT_Link_Lost")
 DECLARE_SAT_DISCOVERY_STRINGS(sat_no_ignition,           "sat/no_ignition",                  "SAT_No_Ignition")      // TASK-1882
 DECLARE_SAT_DISCOVERY_STRINGS(sat_heating_failure,       "sat/heating_failure",              "SAT_Heating_Failure")  // TASK-1882
@@ -392,6 +392,8 @@ static const char ha_tpl_sat_kmh_to_ms[]          PROGMEM = "{{ (value | float /
 static const char ha_json_sat_pid_attributes[]    PROGMEM = "sat/pid_attributes";
 static const char ha_json_sat_cycle_attributes[]  PROGMEM = "sat/cycle_attributes";
 static const char ha_bincls_problem[]             PROGMEM = "problem";
+static const char ha_bincls_connectivity[]        PROGMEM = "connectivity";   // TASK-2971 H3 (ADR-140 section 3)
+static const char ha_bincls_running[]             PROGMEM = "running";        // TASK-2971 H3
 static const char ha_bincls_window[]              PROGMEM = "window";
 const char ha_lbl_centralheating[] PROGMEM = "centralheating";
 const char ha_lbl_centralheating2[] PROGMEM = "centralheating2";
@@ -866,13 +868,13 @@ const char ha_name_alias_ventilation_system_type[]                           PRO
 const char ha_name_alias_ventilation_speed_control_type[]                    PROGMEM = "Ventilation_speed_control_type";
 const char ha_name_alias_solar_storage_fault[]                               PROGMEM = "Solar_storage_fault";
 // ========== Sensor array (400 entries) ==========
-const uint16_t MQTT_HA_SENSOR_COUNT = 405;  // +1 PIC temperature_reading (faux id 239, TASK-1940), +5 SAT PWM ON-phase telemetry (id 252, TASK-1880), +4 SAT requested_setpoint/curve recommendation/manufacturer/pressure_drop_rate (id 254, TASK-1490), +2 SAT CH/DHW gas consumption (id 252, TASK-1506), +1 dhw_water_total (faux id 241, TASK-1123), +3 SAT power/energy (id 252, TASK-1276), +1 command_dropped (faux id 240, TASK-1439)
+const uint16_t MQTT_HA_SENSOR_COUNT = 405;  // +1 SAT room_temp_source (id 252, TASK-3015), +1 PIC temperature_reading (faux id 239, TASK-1940), +5 SAT PWM ON-phase telemetry (id 252, TASK-1880), +4 SAT requested_setpoint/curve recommendation/manufacturer/pressure_drop_rate (id 254, TASK-1490), +2 SAT CH/DHW gas consumption (id 252, TASK-1506), +1 dhw_water_total (faux id 241, TASK-1123), +3 SAT power/energy (id 252, TASK-1276), +1 command_dropped (faux id 240, TASK-1439)
 
 const MqttHaSensorCfg PROGMEM mqttHaSensors[] = {
 //  {id, flags, label, friendlyName, deviceClass, unit, stateClass, icon, entityCat, enabledByDefault}
     // --- OT ID 0 ---
-    {  0, 0x00, ha_lbl_status_master, ha_name_status_master, HaDeviceClass::none, HaUnit::none, HaStateClass::none, HaIcon::list_status, HaEntityCat::none, true},
-    {  0, 0x00, ha_lbl_status_slave, ha_name_status_slave, HaDeviceClass::none, HaUnit::none, HaStateClass::none, HaIcon::list_status, HaEntityCat::none, true},
+    {  0, 0x00, ha_lbl_status_master, ha_name_status_master, HaDeviceClass::none, HaUnit::none, HaStateClass::none, HaIcon::list_status, HaEntityCat::diagnostic, false},
+    {  0, 0x00, ha_lbl_status_slave, ha_name_status_slave, HaDeviceClass::none, HaUnit::none, HaStateClass::none, HaIcon::list_status, HaEntityCat::diagnostic, false},
     // --- OT ID 1 ---
     {  1, 0x00, ha_lbl_tset, ha_name_control_setpoint, HaDeviceClass::temperature, HaUnit::degC, HaStateClass::measurement, HaIcon::thermometer, HaEntityCat::none, true},
     {  1, 0x07, ha_lbl_tset, ha_name_control_setpoint, HaDeviceClass::temperature, HaUnit::degC, HaStateClass::measurement, HaIcon::thermometer, HaEntityCat::none, true},
@@ -883,8 +885,8 @@ const MqttHaSensorCfg PROGMEM mqttHaSensors[] = {
     {  3, 0x00, ha_lbl_slave_configuration, ha_name_status_slave_configuration, HaDeviceClass::none, HaUnit::none, HaStateClass::none, HaIcon::cog, HaEntityCat::diagnostic, true},
     {  3, 0x00, ha_lbl_slave_memberid_code, ha_name_status_slave_memberid_code, HaDeviceClass::none, HaUnit::none, HaStateClass::none, HaIcon::card_account_details, HaEntityCat::diagnostic, true},
     // --- OT ID 4 ---
-    {  4, 0x00, ha_lbl_command_hb_u8, ha_name_remote_command_code, HaDeviceClass::none, HaUnit::none, HaStateClass::none, HaIcon::console, HaEntityCat::none, true},
-    {  4, 0x00, ha_lbl_command_lb_u8, ha_name_remote_command_response, HaDeviceClass::none, HaUnit::none, HaStateClass::none, HaIcon::console, HaEntityCat::none, true},
+    {  4, 0x00, ha_lbl_command_hb_u8, ha_name_remote_command_code, HaDeviceClass::none, HaUnit::none, HaStateClass::none, HaIcon::console, HaEntityCat::diagnostic, false},
+    {  4, 0x00, ha_lbl_command_lb_u8, ha_name_remote_command_response, HaDeviceClass::none, HaUnit::none, HaStateClass::none, HaIcon::console, HaEntityCat::diagnostic, false},
     {  4, 0x00, ha_lbl_command_remote_command, ha_name_remote_command, HaDeviceClass::none, HaUnit::none, HaStateClass::none, HaIcon::console, HaEntityCat::none, true},
     // --- OT ID 5 ---
     {  5, 0x00, ha_lbl_asf_flags, ha_name_application_specific_fault, HaDeviceClass::none, HaUnit::none, HaStateClass::none, HaIcon::alert_outline, HaEntityCat::diagnostic, true},
@@ -978,8 +980,8 @@ const MqttHaSensorCfg PROGMEM mqttHaSensors[] = {
     { 34, 0x00, ha_lbl_theatexchanger, ha_name_heat_exchanger_temperature, HaDeviceClass::temperature, HaUnit::degC, HaStateClass::measurement, HaIcon::thermometer, HaEntityCat::none, true},
     { 34, 0x07, ha_lbl_theatexchanger, ha_name_heat_exchanger_temperature, HaDeviceClass::temperature, HaUnit::degC, HaStateClass::measurement, HaIcon::thermometer, HaEntityCat::none, true},
     // --- OT ID 35 ---
-    { 35, 0x00, ha_lbl_fanspeed_hb_u8, ha_name_boiler_fan_speed_setpoint, HaDeviceClass::none, HaUnit::Hz, HaStateClass::measurement, HaIcon::fan, HaEntityCat::none, true},
-    { 35, 0x00, ha_lbl_fanspeed_lb_u8, ha_name_boiler_fan_speed_actual, HaDeviceClass::none, HaUnit::Hz, HaStateClass::measurement, HaIcon::fan, HaEntityCat::none, true},
+    { 35, 0x00, ha_lbl_fanspeed_hb_u8, ha_name_boiler_fan_speed_setpoint, HaDeviceClass::none, HaUnit::Hz, HaStateClass::measurement, HaIcon::fan, HaEntityCat::diagnostic, false},
+    { 35, 0x00, ha_lbl_fanspeed_lb_u8, ha_name_boiler_fan_speed_actual, HaDeviceClass::none, HaUnit::Hz, HaStateClass::measurement, HaIcon::fan, HaEntityCat::diagnostic, false},
     // --- OT ID 36 ---
     { 36, 0x00, ha_lbl_electricalcurrentburnerflame, ha_name_electricalcurrentburnerflame, HaDeviceClass::none, HaUnit::uA, HaStateClass::none, HaIcon::lightning_bolt, HaEntityCat::none, true},
     { 36, 0x07, ha_lbl_electricalcurrentburnerflame, ha_name_electricalcurrentburnerflame, HaDeviceClass::none, HaUnit::uA, HaStateClass::none, HaIcon::lightning_bolt, HaEntityCat::none, true},
@@ -993,43 +995,43 @@ const MqttHaSensorCfg PROGMEM mqttHaSensors[] = {
     { 39, 0x00, ha_lbl_troverride2, ha_name_remote_override_setpoint_ch2, HaDeviceClass::temperature, HaUnit::degC, HaStateClass::measurement, HaIcon::thermometer, HaEntityCat::none, true},
     { 39, 0x07, ha_lbl_troverride2, ha_name_remote_override_setpoint_ch2, HaDeviceClass::temperature, HaUnit::degC, HaStateClass::measurement, HaIcon::thermometer, HaEntityCat::none, true},
     // --- OT ID 48 ---
-    { 48, 0x00, ha_lbl_tdhwsetubtdhwsetlb_value_hb, ha_name_tdhwsetubtdhwsetlb_value_hb, HaDeviceClass::temperature, HaUnit::degC, HaStateClass::none, HaIcon::thermometer, HaEntityCat::none, true},
-    { 48, 0x00, ha_lbl_tdhwsetubtdhwsetlb_value_lb, ha_name_tdhwsetubtdhwsetlb_value_lb, HaDeviceClass::temperature, HaUnit::degC, HaStateClass::none, HaIcon::thermometer, HaEntityCat::none, true},
-    { 48, 0x07, ha_lbl_tdhwsetubtdhwsetlb_value_hb, ha_name_tdhwsetubtdhwsetlb_value_hb, HaDeviceClass::temperature, HaUnit::degC, HaStateClass::none, HaIcon::thermometer, HaEntityCat::none, true},
-    { 48, 0x07, ha_lbl_tdhwsetubtdhwsetlb_value_lb, ha_name_tdhwsetubtdhwsetlb_value_lb, HaDeviceClass::temperature, HaUnit::degC, HaStateClass::none, HaIcon::thermometer, HaEntityCat::none, true},
+    { 48, 0x00, ha_lbl_tdhwsetubtdhwsetlb_value_hb, ha_name_tdhwsetubtdhwsetlb_value_hb, HaDeviceClass::temperature, HaUnit::degC, HaStateClass::none, HaIcon::thermometer, HaEntityCat::diagnostic, false},
+    { 48, 0x00, ha_lbl_tdhwsetubtdhwsetlb_value_lb, ha_name_tdhwsetubtdhwsetlb_value_lb, HaDeviceClass::temperature, HaUnit::degC, HaStateClass::none, HaIcon::thermometer, HaEntityCat::diagnostic, false},
+    { 48, 0x07, ha_lbl_tdhwsetubtdhwsetlb_value_hb, ha_name_tdhwsetubtdhwsetlb_value_hb, HaDeviceClass::temperature, HaUnit::degC, HaStateClass::none, HaIcon::thermometer, HaEntityCat::diagnostic, false},
+    { 48, 0x07, ha_lbl_tdhwsetubtdhwsetlb_value_lb, ha_name_tdhwsetubtdhwsetlb_value_lb, HaDeviceClass::temperature, HaUnit::degC, HaStateClass::none, HaIcon::thermometer, HaEntityCat::diagnostic, false},
     // --- OT ID 49 ---
-    { 49, 0x00, ha_lbl_maxtsetubmaxtsetlb_value_hb, ha_name_maxtsetubmaxtsetlb_value_hb, HaDeviceClass::temperature, HaUnit::degC, HaStateClass::none, HaIcon::thermometer, HaEntityCat::none, true},
-    { 49, 0x00, ha_lbl_maxtsetubmaxtsetlb_value_lb, ha_name_maxtsetubmaxtsetlb_value_lb, HaDeviceClass::temperature, HaUnit::degC, HaStateClass::none, HaIcon::thermometer, HaEntityCat::none, true},
-    { 49, 0x07, ha_lbl_maxtsetubmaxtsetlb_value_hb, ha_name_maxtsetubmaxtsetlb_value_hb, HaDeviceClass::temperature, HaUnit::degC, HaStateClass::none, HaIcon::thermometer, HaEntityCat::none, true},
-    { 49, 0x07, ha_lbl_maxtsetubmaxtsetlb_value_lb, ha_name_maxtsetubmaxtsetlb_value_lb, HaDeviceClass::temperature, HaUnit::degC, HaStateClass::none, HaIcon::thermometer, HaEntityCat::none, true},
+    { 49, 0x00, ha_lbl_maxtsetubmaxtsetlb_value_hb, ha_name_maxtsetubmaxtsetlb_value_hb, HaDeviceClass::temperature, HaUnit::degC, HaStateClass::none, HaIcon::thermometer, HaEntityCat::diagnostic, false},
+    { 49, 0x00, ha_lbl_maxtsetubmaxtsetlb_value_lb, ha_name_maxtsetubmaxtsetlb_value_lb, HaDeviceClass::temperature, HaUnit::degC, HaStateClass::none, HaIcon::thermometer, HaEntityCat::diagnostic, false},
+    { 49, 0x07, ha_lbl_maxtsetubmaxtsetlb_value_hb, ha_name_maxtsetubmaxtsetlb_value_hb, HaDeviceClass::temperature, HaUnit::degC, HaStateClass::none, HaIcon::thermometer, HaEntityCat::diagnostic, false},
+    { 49, 0x07, ha_lbl_maxtsetubmaxtsetlb_value_lb, ha_name_maxtsetubmaxtsetlb_value_lb, HaDeviceClass::temperature, HaUnit::degC, HaStateClass::none, HaIcon::thermometer, HaEntityCat::diagnostic, false},
     // --- OT ID 50 ---
-    { 50, 0x00, ha_lbl_hcratioubhcratiolb_value_hb, ha_name_hcratioubhcratiolb_value_hb, HaDeviceClass::temperature, HaUnit::degC, HaStateClass::none, HaIcon::thermometer, HaEntityCat::none, true},
-    { 50, 0x00, ha_lbl_hcratioubhcratiolb_value_lb, ha_name_hcratioubhcratiolb_value_lb, HaDeviceClass::temperature, HaUnit::degC, HaStateClass::none, HaIcon::thermometer, HaEntityCat::none, true},
+    { 50, 0x00, ha_lbl_hcratioubhcratiolb_value_hb, ha_name_hcratioubhcratiolb_value_hb, HaDeviceClass::temperature, HaUnit::degC, HaStateClass::none, HaIcon::thermometer, HaEntityCat::diagnostic, false},
+    { 50, 0x00, ha_lbl_hcratioubhcratiolb_value_lb, ha_name_hcratioubhcratiolb_value_lb, HaDeviceClass::temperature, HaUnit::degC, HaStateClass::none, HaIcon::thermometer, HaEntityCat::diagnostic, false},
     // --- OT ID 51 ---
-    { 51, 0x00, ha_lbl_remoteparameter4boundaries_value_hb, ha_name_remote_parameter_4_boundary_hb, HaDeviceClass::none, HaUnit::none, HaStateClass::none, HaIcon::arrow_expand_horizontal, HaEntityCat::none, true},
-    { 51, 0x00, ha_lbl_remoteparameter4boundaries_value_lb, ha_name_remote_parameter_4_boundary_lb, HaDeviceClass::none, HaUnit::none, HaStateClass::none, HaIcon::arrow_expand_horizontal, HaEntityCat::none, true},
-    { 51, 0x07, ha_lbl_remoteparameter4boundaries_value_hb, ha_name_remote_parameter_4_boundary_hb, HaDeviceClass::none, HaUnit::none, HaStateClass::none, HaIcon::arrow_expand_horizontal, HaEntityCat::none, true},
-    { 51, 0x07, ha_lbl_remoteparameter4boundaries_value_lb, ha_name_remote_parameter_4_boundary_lb, HaDeviceClass::none, HaUnit::none, HaStateClass::none, HaIcon::arrow_expand_horizontal, HaEntityCat::none, true},
+    { 51, 0x00, ha_lbl_remoteparameter4boundaries_value_hb, ha_name_remote_parameter_4_boundary_hb, HaDeviceClass::none, HaUnit::none, HaStateClass::none, HaIcon::arrow_expand_horizontal, HaEntityCat::diagnostic, false},
+    { 51, 0x00, ha_lbl_remoteparameter4boundaries_value_lb, ha_name_remote_parameter_4_boundary_lb, HaDeviceClass::none, HaUnit::none, HaStateClass::none, HaIcon::arrow_expand_horizontal, HaEntityCat::diagnostic, false},
+    { 51, 0x07, ha_lbl_remoteparameter4boundaries_value_hb, ha_name_remote_parameter_4_boundary_hb, HaDeviceClass::none, HaUnit::none, HaStateClass::none, HaIcon::arrow_expand_horizontal, HaEntityCat::diagnostic, false},
+    { 51, 0x07, ha_lbl_remoteparameter4boundaries_value_lb, ha_name_remote_parameter_4_boundary_lb, HaDeviceClass::none, HaUnit::none, HaStateClass::none, HaIcon::arrow_expand_horizontal, HaEntityCat::diagnostic, false},
     // --- OT ID 52 ---
-    { 52, 0x00, ha_lbl_remoteparameter5boundaries_value_hb, ha_name_remote_parameter_5_boundary_hb, HaDeviceClass::none, HaUnit::none, HaStateClass::none, HaIcon::arrow_expand_horizontal, HaEntityCat::none, true},
-    { 52, 0x00, ha_lbl_remoteparameter5boundaries_value_lb, ha_name_remote_parameter_5_boundary_lb, HaDeviceClass::none, HaUnit::none, HaStateClass::none, HaIcon::arrow_expand_horizontal, HaEntityCat::none, true},
-    { 52, 0x07, ha_lbl_remoteparameter5boundaries_value_hb, ha_name_remote_parameter_5_boundary_hb, HaDeviceClass::none, HaUnit::none, HaStateClass::none, HaIcon::arrow_expand_horizontal, HaEntityCat::none, true},
-    { 52, 0x07, ha_lbl_remoteparameter5boundaries_value_lb, ha_name_remote_parameter_5_boundary_lb, HaDeviceClass::none, HaUnit::none, HaStateClass::none, HaIcon::arrow_expand_horizontal, HaEntityCat::none, true},
+    { 52, 0x00, ha_lbl_remoteparameter5boundaries_value_hb, ha_name_remote_parameter_5_boundary_hb, HaDeviceClass::none, HaUnit::none, HaStateClass::none, HaIcon::arrow_expand_horizontal, HaEntityCat::diagnostic, false},
+    { 52, 0x00, ha_lbl_remoteparameter5boundaries_value_lb, ha_name_remote_parameter_5_boundary_lb, HaDeviceClass::none, HaUnit::none, HaStateClass::none, HaIcon::arrow_expand_horizontal, HaEntityCat::diagnostic, false},
+    { 52, 0x07, ha_lbl_remoteparameter5boundaries_value_hb, ha_name_remote_parameter_5_boundary_hb, HaDeviceClass::none, HaUnit::none, HaStateClass::none, HaIcon::arrow_expand_horizontal, HaEntityCat::diagnostic, false},
+    { 52, 0x07, ha_lbl_remoteparameter5boundaries_value_lb, ha_name_remote_parameter_5_boundary_lb, HaDeviceClass::none, HaUnit::none, HaStateClass::none, HaIcon::arrow_expand_horizontal, HaEntityCat::diagnostic, false},
     // --- OT ID 53 ---
-    { 53, 0x00, ha_lbl_remoteparameter6boundaries_value_hb, ha_name_remote_parameter_6_boundary_hb, HaDeviceClass::none, HaUnit::none, HaStateClass::none, HaIcon::arrow_expand_horizontal, HaEntityCat::none, true},
-    { 53, 0x00, ha_lbl_remoteparameter6boundaries_value_lb, ha_name_remote_parameter_6_boundary_lb, HaDeviceClass::none, HaUnit::none, HaStateClass::none, HaIcon::arrow_expand_horizontal, HaEntityCat::none, true},
-    { 53, 0x07, ha_lbl_remoteparameter6boundaries_value_hb, ha_name_remote_parameter_6_boundary_hb, HaDeviceClass::none, HaUnit::none, HaStateClass::none, HaIcon::arrow_expand_horizontal, HaEntityCat::none, true},
-    { 53, 0x07, ha_lbl_remoteparameter6boundaries_value_lb, ha_name_remote_parameter_6_boundary_lb, HaDeviceClass::none, HaUnit::none, HaStateClass::none, HaIcon::arrow_expand_horizontal, HaEntityCat::none, true},
+    { 53, 0x00, ha_lbl_remoteparameter6boundaries_value_hb, ha_name_remote_parameter_6_boundary_hb, HaDeviceClass::none, HaUnit::none, HaStateClass::none, HaIcon::arrow_expand_horizontal, HaEntityCat::diagnostic, false},
+    { 53, 0x00, ha_lbl_remoteparameter6boundaries_value_lb, ha_name_remote_parameter_6_boundary_lb, HaDeviceClass::none, HaUnit::none, HaStateClass::none, HaIcon::arrow_expand_horizontal, HaEntityCat::diagnostic, false},
+    { 53, 0x07, ha_lbl_remoteparameter6boundaries_value_hb, ha_name_remote_parameter_6_boundary_hb, HaDeviceClass::none, HaUnit::none, HaStateClass::none, HaIcon::arrow_expand_horizontal, HaEntityCat::diagnostic, false},
+    { 53, 0x07, ha_lbl_remoteparameter6boundaries_value_lb, ha_name_remote_parameter_6_boundary_lb, HaDeviceClass::none, HaUnit::none, HaStateClass::none, HaIcon::arrow_expand_horizontal, HaEntityCat::diagnostic, false},
     // --- OT ID 54 ---
-    { 54, 0x00, ha_lbl_remoteparameter7boundaries_value_hb, ha_name_remote_parameter_7_boundary_hb, HaDeviceClass::none, HaUnit::none, HaStateClass::none, HaIcon::arrow_expand_horizontal, HaEntityCat::none, true},
-    { 54, 0x00, ha_lbl_remoteparameter7boundaries_value_lb, ha_name_remote_parameter_7_boundary_lb, HaDeviceClass::none, HaUnit::none, HaStateClass::none, HaIcon::arrow_expand_horizontal, HaEntityCat::none, true},
-    { 54, 0x07, ha_lbl_remoteparameter7boundaries_value_hb, ha_name_remote_parameter_7_boundary_hb, HaDeviceClass::none, HaUnit::none, HaStateClass::none, HaIcon::arrow_expand_horizontal, HaEntityCat::none, true},
-    { 54, 0x07, ha_lbl_remoteparameter7boundaries_value_lb, ha_name_remote_parameter_7_boundary_lb, HaDeviceClass::none, HaUnit::none, HaStateClass::none, HaIcon::arrow_expand_horizontal, HaEntityCat::none, true},
+    { 54, 0x00, ha_lbl_remoteparameter7boundaries_value_hb, ha_name_remote_parameter_7_boundary_hb, HaDeviceClass::none, HaUnit::none, HaStateClass::none, HaIcon::arrow_expand_horizontal, HaEntityCat::diagnostic, false},
+    { 54, 0x00, ha_lbl_remoteparameter7boundaries_value_lb, ha_name_remote_parameter_7_boundary_lb, HaDeviceClass::none, HaUnit::none, HaStateClass::none, HaIcon::arrow_expand_horizontal, HaEntityCat::diagnostic, false},
+    { 54, 0x07, ha_lbl_remoteparameter7boundaries_value_hb, ha_name_remote_parameter_7_boundary_hb, HaDeviceClass::none, HaUnit::none, HaStateClass::none, HaIcon::arrow_expand_horizontal, HaEntityCat::diagnostic, false},
+    { 54, 0x07, ha_lbl_remoteparameter7boundaries_value_lb, ha_name_remote_parameter_7_boundary_lb, HaDeviceClass::none, HaUnit::none, HaStateClass::none, HaIcon::arrow_expand_horizontal, HaEntityCat::diagnostic, false},
     // --- OT ID 55 ---
-    { 55, 0x00, ha_lbl_remoteparameter8boundaries_value_hb, ha_name_remote_parameter_8_boundary_hb, HaDeviceClass::none, HaUnit::none, HaStateClass::none, HaIcon::arrow_expand_horizontal, HaEntityCat::none, true},
-    { 55, 0x00, ha_lbl_remoteparameter8boundaries_value_lb, ha_name_remote_parameter_8_boundary_lb, HaDeviceClass::none, HaUnit::none, HaStateClass::none, HaIcon::arrow_expand_horizontal, HaEntityCat::none, true},
-    { 55, 0x07, ha_lbl_remoteparameter8boundaries_value_hb, ha_name_remote_parameter_8_boundary_hb, HaDeviceClass::none, HaUnit::none, HaStateClass::none, HaIcon::arrow_expand_horizontal, HaEntityCat::none, true},
-    { 55, 0x07, ha_lbl_remoteparameter8boundaries_value_lb, ha_name_remote_parameter_8_boundary_lb, HaDeviceClass::none, HaUnit::none, HaStateClass::none, HaIcon::arrow_expand_horizontal, HaEntityCat::none, true},
+    { 55, 0x00, ha_lbl_remoteparameter8boundaries_value_hb, ha_name_remote_parameter_8_boundary_hb, HaDeviceClass::none, HaUnit::none, HaStateClass::none, HaIcon::arrow_expand_horizontal, HaEntityCat::diagnostic, false},
+    { 55, 0x00, ha_lbl_remoteparameter8boundaries_value_lb, ha_name_remote_parameter_8_boundary_lb, HaDeviceClass::none, HaUnit::none, HaStateClass::none, HaIcon::arrow_expand_horizontal, HaEntityCat::diagnostic, false},
+    { 55, 0x07, ha_lbl_remoteparameter8boundaries_value_hb, ha_name_remote_parameter_8_boundary_hb, HaDeviceClass::none, HaUnit::none, HaStateClass::none, HaIcon::arrow_expand_horizontal, HaEntityCat::diagnostic, false},
+    { 55, 0x07, ha_lbl_remoteparameter8boundaries_value_lb, ha_name_remote_parameter_8_boundary_lb, HaDeviceClass::none, HaUnit::none, HaStateClass::none, HaIcon::arrow_expand_horizontal, HaEntityCat::diagnostic, false},
     // --- OT ID 56 ---
     { 56, 0x00, ha_lbl_tdhwset, ha_name_dhw_setpoint, HaDeviceClass::temperature, HaUnit::degC, HaStateClass::measurement, HaIcon::thermometer, HaEntityCat::none, true},
     { 56, 0x07, ha_lbl_tdhwset, ha_name_dhw_setpoint, HaDeviceClass::temperature, HaUnit::degC, HaStateClass::measurement, HaIcon::thermometer, HaEntityCat::none, true},
@@ -1161,13 +1163,13 @@ const MqttHaSensorCfg PROGMEM mqttHaSensors[] = {
     { 98, 0x00, ha_lbl_rfsensorstatusinformation_sensor_type_code, ha_name_rf_sensor_type_code, HaDeviceClass::none, HaUnit::none, HaStateClass::none, HaIcon::antenna, HaEntityCat::none, true},
     { 98, 0x00, ha_lbl_rfsensorstatusinformation_signal_strength, ha_name_rf_signal_strength, HaDeviceClass::none, HaUnit::none, HaStateClass::none, HaIcon::antenna, HaEntityCat::none, true},
     { 98, 0x00, ha_lbl_rfsensorstatusinformation_signal_strength_code, ha_name_rf_signal_strength_code, HaDeviceClass::none, HaUnit::none, HaStateClass::none, HaIcon::antenna, HaEntityCat::none, true},
-    { 98, 0x00, ha_lbl_rfstrengthbatterylevel_hb_u8, ha_name_rf_signal_battery_hb, HaDeviceClass::none, HaUnit::none, HaStateClass::none, HaIcon::antenna, HaEntityCat::none, true},
-    { 98, 0x00, ha_lbl_rfstrengthbatterylevel_lb_u8, ha_name_rf_signal_battery_lb, HaDeviceClass::none, HaUnit::none, HaStateClass::none, HaIcon::antenna, HaEntityCat::none, true},
-    { 98, 0x07, ha_lbl_rfstrengthbatterylevel_hb_u8, ha_name_rf_signal_battery_hb, HaDeviceClass::none, HaUnit::none, HaStateClass::none, HaIcon::antenna, HaEntityCat::none, true},
-    { 98, 0x07, ha_lbl_rfstrengthbatterylevel_lb_u8, ha_name_rf_signal_battery_lb, HaDeviceClass::none, HaUnit::none, HaStateClass::none, HaIcon::antenna, HaEntityCat::none, true},
+    { 98, 0x00, ha_lbl_rfstrengthbatterylevel_hb_u8, ha_name_rf_signal_battery_hb, HaDeviceClass::none, HaUnit::none, HaStateClass::none, HaIcon::antenna, HaEntityCat::diagnostic, false},
+    { 98, 0x00, ha_lbl_rfstrengthbatterylevel_lb_u8, ha_name_rf_signal_battery_lb, HaDeviceClass::none, HaUnit::none, HaStateClass::none, HaIcon::antenna, HaEntityCat::diagnostic, false},
+    { 98, 0x07, ha_lbl_rfstrengthbatterylevel_hb_u8, ha_name_rf_signal_battery_hb, HaDeviceClass::none, HaUnit::none, HaStateClass::none, HaIcon::antenna, HaEntityCat::diagnostic, false},
+    { 98, 0x07, ha_lbl_rfstrengthbatterylevel_lb_u8, ha_name_rf_signal_battery_lb, HaDeviceClass::none, HaUnit::none, HaStateClass::none, HaIcon::antenna, HaEntityCat::diagnostic, false},
     // --- OT ID 99 ---
-    { 99, 0x00, ha_lbl_operatingmode_hc1_hc2_dhw_hb_u8, ha_name_operatingmode_hc1_hc2_dhw_hb_u8, HaDeviceClass::none, HaUnit::none, HaStateClass::none, HaIcon::thermostat_icon, HaEntityCat::none, true},
-    { 99, 0x00, ha_lbl_operatingmode_hc1_hc2_dhw_lb_u8, ha_name_operatingmode_hc1_hc2_dhw_lb_u8, HaDeviceClass::none, HaUnit::none, HaStateClass::none, HaIcon::thermostat_icon, HaEntityCat::none, true},
+    { 99, 0x00, ha_lbl_operatingmode_hc1_hc2_dhw_hb_u8, ha_name_operatingmode_hc1_hc2_dhw_hb_u8, HaDeviceClass::none, HaUnit::none, HaStateClass::none, HaIcon::thermostat_icon, HaEntityCat::diagnostic, false},
+    { 99, 0x00, ha_lbl_operatingmode_hc1_hc2_dhw_lb_u8, ha_name_operatingmode_hc1_hc2_dhw_lb_u8, HaDeviceClass::none, HaUnit::none, HaStateClass::none, HaIcon::thermostat_icon, HaEntityCat::diagnostic, false},
     { 99, 0x00, ha_lbl_remoteoverrideoperatingmode_dhw_mode, ha_name_remoteoverrideoperatingmode_dhw_mode, HaDeviceClass::none, HaUnit::none, HaStateClass::none, HaIcon::remote, HaEntityCat::none, true},
     { 99, 0x00, ha_lbl_remoteoverrideoperatingmode_dhw_mode_code, ha_name_remoteoverrideoperatingmode_dhw_mode_code, HaDeviceClass::none, HaUnit::none, HaStateClass::none, HaIcon::remote, HaEntityCat::none, true},
     { 99, 0x00, ha_lbl_remoteoverrideoperatingmode_hc1_mode, ha_name_remoteoverrideoperatingmode_hc1_mode, HaDeviceClass::none, HaUnit::none, HaStateClass::none, HaIcon::remote, HaEntityCat::none, true},
@@ -1175,8 +1177,8 @@ const MqttHaSensorCfg PROGMEM mqttHaSensors[] = {
     { 99, 0x00, ha_lbl_remoteoverrideoperatingmode_hc2_mode, ha_name_remoteoverrideoperatingmode_hc2_mode, HaDeviceClass::none, HaUnit::none, HaStateClass::none, HaIcon::remote, HaEntityCat::none, true},
     { 99, 0x00, ha_lbl_remoteoverrideoperatingmode_hc2_mode_code, ha_name_remoteoverrideoperatingmode_hc2_mode_code, HaDeviceClass::none, HaUnit::none, HaStateClass::none, HaIcon::remote, HaEntityCat::none, true},
     { 99, 0x00, ha_lbl_remoteoverrideoperatingmode_manual_dhw_push, ha_name_remoteoverrideoperatingmode_manual_dhw_push, HaDeviceClass::none, HaUnit::none, HaStateClass::none, HaIcon::remote, HaEntityCat::none, true},
-    { 99, 0x07, ha_lbl_operatingmode_hc1_hc2_dhw_hb_u8, ha_name_operatingmode_hc1_hc2_dhw_hb_u8, HaDeviceClass::none, HaUnit::none, HaStateClass::none, HaIcon::thermostat_icon, HaEntityCat::none, true},
-    { 99, 0x07, ha_lbl_operatingmode_hc1_hc2_dhw_lb_u8, ha_name_operatingmode_hc1_hc2_dhw_lb_u8, HaDeviceClass::none, HaUnit::none, HaStateClass::none, HaIcon::thermostat_icon, HaEntityCat::none, true},
+    { 99, 0x07, ha_lbl_operatingmode_hc1_hc2_dhw_hb_u8, ha_name_operatingmode_hc1_hc2_dhw_hb_u8, HaDeviceClass::none, HaUnit::none, HaStateClass::none, HaIcon::thermostat_icon, HaEntityCat::diagnostic, false},
+    { 99, 0x07, ha_lbl_operatingmode_hc1_hc2_dhw_lb_u8, ha_name_operatingmode_hc1_hc2_dhw_lb_u8, HaDeviceClass::none, HaUnit::none, HaStateClass::none, HaIcon::thermostat_icon, HaEntityCat::diagnostic, false},
     // --- OT ID 100 ---
     {100, 0x00, ha_lbl_roomremoteoverridefunction_flag8, ha_name_roomremoteoverridefunction_flag8, HaDeviceClass::none, HaUnit::none, HaStateClass::none, HaIcon::remote, HaEntityCat::none, true},
     // --- OT ID 101 ---
@@ -1353,36 +1355,37 @@ const MqttHaSensorCfg PROGMEM mqttHaSensors[] = {
     {252, 0x00, ha_lbl_sat_mode,                   ha_name_sat_mode,                   HaDeviceClass::none,        HaUnit::none,    HaStateClass::none,             HaIcon::thermostat_icon, HaEntityCat::none, true, nullptr,                 nullptr},
     {252, 0x00, ha_lbl_sat_setpoint,               ha_name_sat_setpoint,               HaDeviceClass::temperature, HaUnit::degC,    HaStateClass::measurement,      HaIcon::thermometer,     HaEntityCat::none, true, nullptr,                 nullptr},
     {252, 0x00, ha_lbl_sat_heating_curve,          ha_name_sat_heating_curve,          HaDeviceClass::temperature, HaUnit::degC,    HaStateClass::measurement,      HaIcon::thermometer,     HaEntityCat::none, true, nullptr,                 nullptr},
-    {252, 0x00, ha_lbl_sat_pid_output,             ha_name_sat_pid_output,             HaDeviceClass::temperature, HaUnit::degC,    HaStateClass::measurement,      HaIcon::thermometer,     HaEntityCat::none, true, nullptr,                 ha_json_sat_pid_attributes},
-    {252, 0x00, ha_lbl_sat_error,                  ha_name_sat_error,                  HaDeviceClass::temperature, HaUnit::degC,    HaStateClass::measurement,      HaIcon::thermometer,     HaEntityCat::none, true, nullptr,                 nullptr},
+    {252, 0x00, ha_lbl_sat_pid_output,             ha_name_sat_pid_output,             HaDeviceClass::temperature, HaUnit::degC,    HaStateClass::measurement,      HaIcon::thermometer,     HaEntityCat::diagnostic, true, nullptr,                 ha_json_sat_pid_attributes},
+    {252, 0x00, ha_lbl_sat_error,                  ha_name_sat_error,                  HaDeviceClass::temperature, HaUnit::degC,    HaStateClass::measurement,      HaIcon::thermometer,     HaEntityCat::diagnostic, true, nullptr,                 nullptr},
     {252, 0x00, ha_lbl_sat_room_temp,              ha_name_sat_room_temp,              HaDeviceClass::temperature, HaUnit::degC,    HaStateClass::measurement,      HaIcon::thermometer,     HaEntityCat::none, true, nullptr,                 nullptr},
     {252, 0x00, ha_lbl_sat_outside_temp,           ha_name_sat_outside_temp,           HaDeviceClass::temperature, HaUnit::degC,    HaStateClass::measurement,      HaIcon::thermometer,     HaEntityCat::none, true, nullptr,                 nullptr},
-    {252, 0x00, ha_lbl_sat_pid_p,                  ha_name_sat_pid_p,                  HaDeviceClass::none,        HaUnit::degC,    HaStateClass::measurement,      HaIcon::thermometer,     HaEntityCat::none, true, nullptr,                 nullptr},
-    {252, 0x00, ha_lbl_sat_pid_i,                  ha_name_sat_pid_i,                  HaDeviceClass::none,        HaUnit::degC,    HaStateClass::measurement,      HaIcon::thermometer,     HaEntityCat::none, true, nullptr,                 nullptr},
-    {252, 0x00, ha_lbl_sat_pid_d,                  ha_name_sat_pid_d,                  HaDeviceClass::none,        HaUnit::degC,    HaStateClass::measurement,      HaIcon::thermometer,     HaEntityCat::none, true, nullptr,                 nullptr},
-    {252, 0x00, ha_lbl_sat_raw_derivative,         ha_name_sat_raw_derivative,         HaDeviceClass::none,        HaUnit::none,    HaStateClass::measurement,      HaIcon::speedometer,     HaEntityCat::none, true, nullptr,                 nullptr},
-    {252, 0x00, ha_lbl_sat_kp,                     ha_name_sat_kp,                     HaDeviceClass::none,        HaUnit::none,    HaStateClass::measurement,      HaIcon::tune_variant,    HaEntityCat::none, true, nullptr,                 nullptr},
-    {252, 0x00, ha_lbl_sat_ki,                     ha_name_sat_ki,                     HaDeviceClass::none,        HaUnit::none,    HaStateClass::measurement,      HaIcon::tune_variant,    HaEntityCat::none, true, nullptr,                 nullptr},
-    {252, 0x00, ha_lbl_sat_kd,                     ha_name_sat_kd,                     HaDeviceClass::none,        HaUnit::none,    HaStateClass::measurement,      HaIcon::tune_variant,    HaEntityCat::none, true, nullptr,                 nullptr},
+    {252, 0x00, ha_lbl_sat_pid_p,                  ha_name_sat_pid_p,                  HaDeviceClass::none,        HaUnit::degC,    HaStateClass::measurement,      HaIcon::thermometer,     HaEntityCat::diagnostic, true, nullptr,                 nullptr},
+    {252, 0x00, ha_lbl_sat_pid_i,                  ha_name_sat_pid_i,                  HaDeviceClass::none,        HaUnit::degC,    HaStateClass::measurement,      HaIcon::thermometer,     HaEntityCat::diagnostic, true, nullptr,                 nullptr},
+    {252, 0x00, ha_lbl_sat_pid_d,                  ha_name_sat_pid_d,                  HaDeviceClass::none,        HaUnit::degC,    HaStateClass::measurement,      HaIcon::thermometer,     HaEntityCat::diagnostic, true, nullptr,                 nullptr},
+    {252, 0x00, ha_lbl_sat_raw_derivative,         ha_name_sat_raw_derivative,         HaDeviceClass::none,        HaUnit::none,    HaStateClass::measurement,      HaIcon::speedometer,     HaEntityCat::diagnostic, true, nullptr,                 nullptr},
+    {252, 0x00, ha_lbl_sat_kp,                     ha_name_sat_kp,                     HaDeviceClass::none,        HaUnit::none,    HaStateClass::measurement,      HaIcon::tune_variant,    HaEntityCat::diagnostic, true, nullptr,                 nullptr},
+    {252, 0x00, ha_lbl_sat_ki,                     ha_name_sat_ki,                     HaDeviceClass::none,        HaUnit::none,    HaStateClass::measurement,      HaIcon::tune_variant,    HaEntityCat::diagnostic, true, nullptr,                 nullptr},
+    {252, 0x00, ha_lbl_sat_kd,                     ha_name_sat_kd,                     HaDeviceClass::none,        HaUnit::none,    HaStateClass::measurement,      HaIcon::tune_variant,    HaEntityCat::diagnostic, true, nullptr,                 nullptr},
     {252, 0x00, ha_lbl_sat_boiler_status,          ha_name_sat_boiler_status,          HaDeviceClass::none,        HaUnit::none,    HaStateClass::none,             HaIcon::water_boiler,    HaEntityCat::none, true, nullptr,                 nullptr},
     {252, 0x00, ha_lbl_sat_cycle_class,            ha_name_sat_cycle_class,            HaDeviceClass::none,        HaUnit::none,    HaStateClass::none,             HaIcon::history,         HaEntityCat::none, true, nullptr,                 ha_json_sat_cycle_attributes},
     {252, 0x00, ha_lbl_sat_pwm_duty,               ha_name_sat_pwm_duty,               HaDeviceClass::none,        HaUnit::percent, HaStateClass::measurement,      HaIcon::pulse,           HaEntityCat::none, true, ha_tpl_sat_pwm_percent,  nullptr},
-    {252, 0x00, ha_lbl_sat_duty_ratio,             ha_name_sat_duty_ratio,             HaDeviceClass::none,        HaUnit::percent, HaStateClass::measurement,      HaIcon::percent_outline, HaEntityCat::none, true, ha_tpl_sat_ratio_percent, nullptr},
-    {252, 0x00, ha_lbl_sat_overshoot_fraction,     ha_name_sat_overshoot_fraction,     HaDeviceClass::none,        HaUnit::percent, HaStateClass::measurement,      HaIcon::percent_outline, HaEntityCat::none, true, ha_tpl_sat_ratio_percent, nullptr},
+    {252, 0x00, ha_lbl_sat_duty_ratio,             ha_name_sat_duty_ratio,             HaDeviceClass::none,        HaUnit::percent, HaStateClass::measurement,      HaIcon::percent_outline, HaEntityCat::diagnostic, true, ha_tpl_sat_ratio_percent, nullptr},
+    {252, 0x00, ha_lbl_sat_overshoot_fraction,     ha_name_sat_overshoot_fraction,     HaDeviceClass::none,        HaUnit::percent, HaStateClass::measurement,      HaIcon::percent_outline, HaEntityCat::diagnostic, true, ha_tpl_sat_ratio_percent, nullptr},
     {252, 0x00, ha_lbl_sat_cycle_phase,            ha_name_sat_cycle_phase,            HaDeviceClass::none,        HaUnit::none,    HaStateClass::none,             HaIcon::history,         HaEntityCat::none, true, nullptr,                 nullptr},
-    {252, 0x00, ha_lbl_sat_overshoot_margin,       ha_name_sat_overshoot_margin,       HaDeviceClass::temperature, HaUnit::degC,    HaStateClass::measurement,      HaIcon::thermometer,     HaEntityCat::none, true, nullptr,                 nullptr},
+    // TASK-3015: which room temperature source SAT uses (ble, areas, external, thermostat, simulation, estimate, none)
+    {252, 0x00, ha_lbl_sat_room_temp_source,       ha_name_sat_room_temp_source,       HaDeviceClass::none,        HaUnit::none,    HaStateClass::none,             HaIcon::thermometer,     HaEntityCat::diagnostic, true, nullptr,                 nullptr},
     // measurement, not total_increasing: the value counts starts in the rolling hour and falls as
     // starts leave it, which HA would read as a meter reset on every drop (TASK-1463).
     {252, 0x00, ha_lbl_sat_cycles_this_hour,       ha_name_sat_cycles_this_hour,       HaDeviceClass::none,        HaUnit::none,    HaStateClass::measurement,      HaIcon::counter,         HaEntityCat::none, true, nullptr,                 nullptr},
-    {252, 0x00, ha_lbl_sat_4h_cycles,              ha_name_sat_4h_cycles,              HaDeviceClass::none,        HaUnit::none,    HaStateClass::measurement,      HaIcon::counter,         HaEntityCat::none, true, nullptr,                 nullptr},
-    {252, 0x00, ha_lbl_sat_4h_avg_on_sec,          ha_name_sat_4h_avg_on_sec,          HaDeviceClass::none,        HaUnit::s,       HaStateClass::measurement,      HaIcon::timer_outline,   HaEntityCat::none, true, nullptr,                 nullptr},
-    {252, 0x00, ha_lbl_sat_4h_avg_off_sec,         ha_name_sat_4h_avg_off_sec,         HaDeviceClass::none,        HaUnit::s,       HaStateClass::measurement,      HaIcon::timer_outline,   HaEntityCat::none, true, nullptr,                 nullptr},
-    {252, 0x00, ha_lbl_sat_4h_avg_flow_temp,       ha_name_sat_4h_avg_flow_temp,       HaDeviceClass::temperature, HaUnit::degC,    HaStateClass::measurement,      HaIcon::thermometer,     HaEntityCat::none, true, nullptr,                 nullptr},
-    {252, 0x00, ha_lbl_sat_4h_duty_ratio,          ha_name_sat_4h_duty_ratio,          HaDeviceClass::none,        HaUnit::percent, HaStateClass::measurement,      HaIcon::percent_outline, HaEntityCat::none, true, ha_tpl_sat_ratio_percent, nullptr},
-    {252, 0x00, ha_lbl_sat_4h_overshoot_fraction,  ha_name_sat_4h_overshoot_fraction,  HaDeviceClass::none,        HaUnit::percent, HaStateClass::measurement,      HaIcon::percent_outline, HaEntityCat::none, true, ha_tpl_sat_ratio_percent, nullptr},
-    {252, 0x00, ha_lbl_sat_4h_underheat_fraction,  ha_name_sat_4h_underheat_fraction,  HaDeviceClass::none,        HaUnit::percent, HaStateClass::measurement,      HaIcon::percent_outline, HaEntityCat::none, true, ha_tpl_sat_ratio_percent, nullptr},
-    {252, 0x00, ha_lbl_sat_4h_flow_ret_delta_p50,  ha_name_sat_4h_flow_ret_delta_p50,  HaDeviceClass::temperature, HaUnit::degC,    HaStateClass::measurement,      HaIcon::thermometer,     HaEntityCat::none, true, nullptr,                 nullptr},
-    {252, 0x00, ha_lbl_sat_4h_flow_ret_delta_p90,  ha_name_sat_4h_flow_ret_delta_p90,  HaDeviceClass::temperature, HaUnit::degC,    HaStateClass::measurement,      HaIcon::thermometer,     HaEntityCat::none, true, nullptr,                 nullptr},
+    {252, 0x00, ha_lbl_sat_4h_cycles,              ha_name_sat_4h_cycles,              HaDeviceClass::none,        HaUnit::none,    HaStateClass::measurement,      HaIcon::counter,         HaEntityCat::diagnostic, true, nullptr,                 nullptr},
+    {252, 0x00, ha_lbl_sat_4h_avg_on_sec,          ha_name_sat_4h_avg_on_sec,          HaDeviceClass::none,        HaUnit::s,       HaStateClass::measurement,      HaIcon::timer_outline,   HaEntityCat::diagnostic, true, nullptr,                 nullptr},
+    {252, 0x00, ha_lbl_sat_4h_avg_off_sec,         ha_name_sat_4h_avg_off_sec,         HaDeviceClass::none,        HaUnit::s,       HaStateClass::measurement,      HaIcon::timer_outline,   HaEntityCat::diagnostic, true, nullptr,                 nullptr},
+    {252, 0x00, ha_lbl_sat_4h_avg_flow_temp,       ha_name_sat_4h_avg_flow_temp,       HaDeviceClass::temperature, HaUnit::degC,    HaStateClass::measurement,      HaIcon::thermometer,     HaEntityCat::diagnostic, true, nullptr,                 nullptr},
+    {252, 0x00, ha_lbl_sat_4h_duty_ratio,          ha_name_sat_4h_duty_ratio,          HaDeviceClass::none,        HaUnit::percent, HaStateClass::measurement,      HaIcon::percent_outline, HaEntityCat::diagnostic, true, ha_tpl_sat_ratio_percent, nullptr},
+    {252, 0x00, ha_lbl_sat_4h_overshoot_fraction,  ha_name_sat_4h_overshoot_fraction,  HaDeviceClass::none,        HaUnit::percent, HaStateClass::measurement,      HaIcon::percent_outline, HaEntityCat::diagnostic, true, ha_tpl_sat_ratio_percent, nullptr},
+    {252, 0x00, ha_lbl_sat_4h_underheat_fraction,  ha_name_sat_4h_underheat_fraction,  HaDeviceClass::none,        HaUnit::percent, HaStateClass::measurement,      HaIcon::percent_outline, HaEntityCat::diagnostic, true, ha_tpl_sat_ratio_percent, nullptr},
+    {252, 0x00, ha_lbl_sat_4h_flow_ret_delta_p50,  ha_name_sat_4h_flow_ret_delta_p50,  HaDeviceClass::temperature, HaUnit::degC,    HaStateClass::measurement,      HaIcon::thermometer,     HaEntityCat::diagnostic, true, nullptr,                 nullptr},
+    {252, 0x00, ha_lbl_sat_4h_flow_ret_delta_p90,  ha_name_sat_4h_flow_ret_delta_p90,  HaDeviceClass::temperature, HaUnit::degC,    HaStateClass::measurement,      HaIcon::thermometer,     HaEntityCat::diagnostic, true, nullptr,                 nullptr},
     // TASK-1880: telemetry of the last PWM ON phase (diagnostic)
     {252, 0x00, ha_lbl_sat_pwm_phases_not_ignited,    ha_name_sat_pwm_phases_not_ignited,    HaDeviceClass::none, HaUnit::none, HaStateClass::total_increasing, HaIcon::counter,       HaEntityCat::diagnostic, true, nullptr, nullptr},
     {252, 0x00, ha_lbl_sat_pwm_last_cmd_on_s,         ha_name_sat_pwm_last_cmd_on_s,         HaDeviceClass::none, HaUnit::s,    HaStateClass::measurement,      HaIcon::timer_outline, HaEntityCat::diagnostic, true, nullptr, nullptr},
@@ -1448,27 +1451,27 @@ const MqttHaBinSensorCfg PROGMEM mqttHaBinSensors[] = {
 #define SAT_BIN(id, key, icon, cat, enabled, devCls, payloadKind) \
     {id, 0x00, ha_lbl_##key, ha_name_##key, icon, cat, enabled, devCls, payloadKind}
     // --- OT ID 0 ---
-    {  0, MQTT_HA_FLAG_LEGACY_REPLACED_BY_ALIAS, ha_lbl_centralheating, ha_name_central_heating, HaIcon::radiator, HaEntityCat::none, true},
-    {  0, MQTT_HA_FLAG_LEGACY_REPLACED_BY_ALIAS, ha_lbl_centralheating2, ha_name_central_heating_2, HaIcon::radiator, HaEntityCat::none, true},
+    {  0, MQTT_HA_FLAG_LEGACY_REPLACED_BY_ALIAS, ha_lbl_centralheating, ha_name_central_heating, HaIcon::radiator, HaEntityCat::none, true, ha_bincls_running, HaBinaryPayload::on_off},
+    {  0, MQTT_HA_FLAG_LEGACY_REPLACED_BY_ALIAS, ha_lbl_centralheating2, ha_name_central_heating_2, HaIcon::radiator, HaEntityCat::none, true, ha_bincls_running, HaBinaryPayload::on_off},
     {  0, 0x00, ha_lbl_ch2_enable, ha_name_central_heating_2_enable, HaIcon::toggle_switch, HaEntityCat::none, false},
     {  0, 0x00, ha_lbl_ch_enable, ha_name_central_heating_enable, HaIcon::radiator, HaEntityCat::none, true},
-    {  0, 0x00, ha_lbl_cooling, ha_name_cooling, HaIcon::snowflake, HaEntityCat::none, true},
+    {  0, 0x00, ha_lbl_cooling, ha_name_cooling, HaIcon::snowflake, HaEntityCat::none, true, ha_bincls_running, HaBinaryPayload::on_off},
     {  0, 0x00, ha_lbl_cooling_enable, ha_name_cooling_enable, HaIcon::snowflake, HaEntityCat::none, true},
     {  0, 0x00, ha_lbl_dhw_blocking, ha_name_dhw_blocking, HaIcon::water_boiler, HaEntityCat::none, true},
     {  0, 0x00, ha_lbl_dhw_enable, ha_name_domestic_hot_water_enable, HaIcon::water_boiler, HaEntityCat::none, true},
     {  0, MQTT_HA_FLAG_LEGACY_REPLACED_BY_ALIAS, ha_lbl_diagnostic_indicator, ha_name_diagnostic_indicator, HaIcon::information, HaEntityCat::none, true},
-    {  0, MQTT_HA_FLAG_LEGACY_REPLACED_BY_ALIAS, ha_lbl_domestichotwater, ha_name_domestic_hot_water, HaIcon::water_boiler, HaEntityCat::none, true},
+    {  0, MQTT_HA_FLAG_LEGACY_REPLACED_BY_ALIAS, ha_lbl_domestichotwater, ha_name_domestic_hot_water, HaIcon::water_boiler, HaEntityCat::none, true, ha_bincls_running, HaBinaryPayload::on_off},
     {  0, 0x00, ha_lbl_electric_production, ha_name_electric_production, HaIcon::checkbox_marked_circle, HaEntityCat::none, true},
-    {  0, MQTT_HA_FLAG_LEGACY_REPLACED_BY_ALIAS, ha_lbl_fault, ha_name_fault, HaIcon::alert_circle, HaEntityCat::none, true},
-    {  0, 0x00, ha_lbl_flame, ha_name_flame, HaIcon::fire, HaEntityCat::none, true},
+    {  0, MQTT_HA_FLAG_LEGACY_REPLACED_BY_ALIAS, ha_lbl_fault, ha_name_fault, HaIcon::alert_circle, HaEntityCat::none, true, ha_bincls_problem, HaBinaryPayload::on_off},
+    {  0, 0x00, ha_lbl_flame, ha_name_flame, HaIcon::fire, HaEntityCat::none, true, ha_bincls_running, HaBinaryPayload::on_off},
     {  0, 0x00, ha_lbl_otc_active, ha_name_otc_enable, HaIcon::information, HaEntityCat::none, true},
     {  0, 0x00, ha_lbl_summerwintertime, ha_name_summerwintertime, HaIcon::checkbox_marked_circle, HaEntityCat::none, true},
     // ADR-084: OT-bus presence entries are generic (no otgw-pic/ prefix) since
     // 2.0.0 -- stat_t now points at OTGW/value/<uid>/{boiler,thermostat}_connected
     // and HA-discovery no longer requires isPICEnabled() to pass. Do not restore
     // MQTT_HA_FLAG_IS_PIC_ENTRY (0x08) on these rows.
-    {  0, 0x00, ha_lbl_boiler_connected, ha_name_boiler_connected, HaIcon::lan_connect, HaEntityCat::none, true},
-    {  0, 0x00, ha_lbl_thermostat_connected, ha_name_thermostat_connected, HaIcon::lan_connect, HaEntityCat::none, true},
+    {  0, 0x00, ha_lbl_boiler_connected, ha_name_boiler_connected, HaIcon::lan_connect, HaEntityCat::none, true, ha_bincls_connectivity, HaBinaryPayload::on_off},
+    {  0, 0x00, ha_lbl_thermostat_connected, ha_name_thermostat_connected, HaIcon::lan_connect, HaEntityCat::none, true, ha_bincls_connectivity, HaBinaryPayload::on_off},
     // --- OT ID 2 ---
     {  2, MQTT_HA_FLAG_LEGACY_REPLACED_BY_ALIAS, ha_lbl_master_configuration_smart_power, ha_name_master_configuration_smart_power, HaIcon::checkbox_marked_circle, HaEntityCat::diagnostic, true},
     // --- OT ID 3 ---
@@ -1481,12 +1484,12 @@ const MqttHaBinSensorCfg PROGMEM mqttHaBinSensors[] = {
     {  3, MQTT_HA_FLAG_LEGACY_REPLACED_BY_ALIAS, ha_lbl_master_low_off_pump_control_function, ha_name_master_low_off_pump_control_function, HaIcon::checkbox_marked_circle, HaEntityCat::diagnostic, true},
     {  3, MQTT_HA_FLAG_LEGACY_REPLACED_BY_ALIAS, ha_lbl_remote_water_filling_function, ha_name_remote_water_filling_function, HaIcon::checkbox_marked_circle, HaEntityCat::diagnostic, true},
     // --- OT ID 5 ---
-    {  5, 0x00, ha_lbl_air_pressure_fault, ha_name_air_press_fault, HaIcon::alert_circle, HaEntityCat::diagnostic, true},
-    {  5, MQTT_HA_FLAG_LEGACY_REPLACED_BY_ALIAS, ha_lbl_gas_flame_fault, ha_name_gas_flame_fault, HaIcon::alert_circle, HaEntityCat::diagnostic, true},
+    {  5, 0x00, ha_lbl_air_pressure_fault, ha_name_air_press_fault, HaIcon::alert_circle, HaEntityCat::diagnostic, true, ha_bincls_problem, HaBinaryPayload::on_off},
+    {  5, MQTT_HA_FLAG_LEGACY_REPLACED_BY_ALIAS, ha_lbl_gas_flame_fault, ha_name_gas_flame_fault, HaIcon::alert_circle, HaEntityCat::diagnostic, true, ha_bincls_problem, HaBinaryPayload::on_off},
     {  5, MQTT_HA_FLAG_LEGACY_REPLACED_BY_ALIAS, ha_lbl_lockout_reset, ha_name_lockout_reset, HaIcon::checkbox_marked_circle, HaEntityCat::diagnostic, true},
-    {  5, 0x00, ha_lbl_low_water_pressure, ha_name_low_water_press, HaIcon::checkbox_marked_circle, HaEntityCat::diagnostic, true},
-    {  5, MQTT_HA_FLAG_LEGACY_REPLACED_BY_ALIAS, ha_lbl_service_request, ha_name_service_request, HaIcon::checkbox_marked_circle, HaEntityCat::diagnostic, true},
-    {  5, MQTT_HA_FLAG_LEGACY_REPLACED_BY_ALIAS, ha_lbl_water_over_temperature, ha_name_water_over_temp, HaIcon::checkbox_marked_circle, HaEntityCat::diagnostic, true},
+    {  5, 0x00, ha_lbl_low_water_pressure, ha_name_low_water_press, HaIcon::checkbox_marked_circle, HaEntityCat::diagnostic, true, ha_bincls_problem, HaBinaryPayload::on_off},
+    {  5, MQTT_HA_FLAG_LEGACY_REPLACED_BY_ALIAS, ha_lbl_service_request, ha_name_service_request, HaIcon::checkbox_marked_circle, HaEntityCat::diagnostic, true, ha_bincls_problem, HaBinaryPayload::on_off},
+    {  5, MQTT_HA_FLAG_LEGACY_REPLACED_BY_ALIAS, ha_lbl_water_over_temperature, ha_name_water_over_temp, HaIcon::checkbox_marked_circle, HaEntityCat::diagnostic, true, ha_bincls_problem, HaBinaryPayload::on_off},
     // --- OT ID 6 ---
     {  6, MQTT_HA_FLAG_LEGACY_REPLACED_BY_ALIAS, ha_lbl_rbp_dhw_setpoint, ha_name_rbp_dhw_setpoint, HaIcon::water_boiler, HaEntityCat::diagnostic, true},
     {  6, MQTT_HA_FLAG_LEGACY_REPLACED_BY_ALIAS, ha_lbl_rbp_max_ch_setpoint, ha_name_rbp_max_ch_setpoint, HaIcon::checkbox_marked_circle, HaEntityCat::diagnostic, true},
@@ -1498,7 +1501,7 @@ const MqttHaBinSensorCfg PROGMEM mqttHaBinSensors[] = {
     { 70, MQTT_HA_FLAG_LEGACY_REPLACED_BY_ALIAS, ha_lbl_vh_bypass_position, ha_name_vh_bypass_position, HaIcon::checkbox_marked_circle, HaEntityCat::none, false},
     { 70, MQTT_HA_FLAG_LEGACY_REPLACED_BY_ALIAS, ha_lbl_vh_bypass_status, ha_name_vh_bypass_status, HaIcon::checkbox_marked_circle, HaEntityCat::none, false},
     { 70, MQTT_HA_FLAG_LEGACY_REPLACED_BY_ALIAS, ha_lbl_vh_diagnostic_indicator, ha_name_vh_diagnostic_indicator, HaIcon::information, HaEntityCat::none, false},
-    { 70, MQTT_HA_FLAG_LEGACY_REPLACED_BY_ALIAS, ha_lbl_vh_fault, ha_name_vh_fault, HaIcon::alert_circle, HaEntityCat::none, false},
+    { 70, MQTT_HA_FLAG_LEGACY_REPLACED_BY_ALIAS, ha_lbl_vh_fault, ha_name_vh_fault, HaIcon::alert_circle, HaEntityCat::none, false, ha_bincls_problem, HaBinaryPayload::on_off},
     { 70, MQTT_HA_FLAG_LEGACY_REPLACED_BY_ALIAS, ha_lbl_vh_free_ventilation_mode, ha_name_vh_free_ventilation_mode, HaIcon::checkbox_marked_circle, HaEntityCat::none, false},
     { 70, MQTT_HA_FLAG_LEGACY_REPLACED_BY_ALIAS, ha_lbl_vh_free_ventliation_status, ha_name_vh_free_ventliation_status, HaIcon::checkbox_marked_circle, HaEntityCat::none, false},
     { 70, MQTT_HA_FLAG_LEGACY_REPLACED_BY_ALIAS, ha_lbl_vh_ventilation_enabled, ha_name_vh_ventilation_enabled, HaIcon::toggle_switch, HaEntityCat::none, false},
@@ -1511,7 +1514,7 @@ const MqttHaBinSensorCfg PROGMEM mqttHaBinSensors[] = {
     {100, MQTT_HA_FLAG_LEGACY_REPLACED_BY_ALIAS, ha_lbl_remote_override_manual_change_priority, ha_name_remote_override_manual_change_priority, HaIcon::checkbox_marked_circle, HaEntityCat::none, true},
     {100, MQTT_HA_FLAG_LEGACY_REPLACED_BY_ALIAS, ha_lbl_remote_override_program_change_priority, ha_name_remote_override_program_change_priority, HaIcon::checkbox_marked_circle, HaEntityCat::none, true},
     // --- OT ID 101 ---
-    {101, MQTT_HA_FLAG_LEGACY_REPLACED_BY_ALIAS, ha_lbl_solar_storage_slave_fault_indicator, ha_name_solar_storage_slave_fault_indicator, HaIcon::alert_circle, HaEntityCat::none, false},
+    {101, MQTT_HA_FLAG_LEGACY_REPLACED_BY_ALIAS, ha_lbl_solar_storage_slave_fault_indicator, ha_name_solar_storage_slave_fault_indicator, HaIcon::alert_circle, HaEntityCat::none, false, ha_bincls_problem, HaBinaryPayload::on_off},
     // --- OT ID 113 ---
     {113, 0x00, ha_lbl_solar_storage_system_type, ha_name_solar_storage_system_type, HaIcon::checkbox_marked_circle, HaEntityCat::none, true},
     // --- Pseudo-ID 253: TASK-543 weather binary ---
@@ -1541,7 +1544,7 @@ const MqttHaBinSensorCfg PROGMEM mqttHaBinSensors[] = {
     // Values publish "ON"/"OFF" via CCONOFF; the on_off payload writes no
     // pl_on/pl_off, so HA's default ON/OFF payloads apply and match.
     {244, 0x08, ha_lbl_gateway_mode,   ha_name_gateway_mode,   HaIcon::lan_connect, HaEntityCat::diagnostic, true},
-    {244, 0x00, ha_lbl_otgw_connected, ha_name_otgw_connected, HaIcon::lan_connect, HaEntityCat::diagnostic, true},
+    {244, 0x00, ha_lbl_otgw_connected, ha_name_otgw_connected, HaIcon::lan_connect, HaEntityCat::diagnostic, true, ha_bincls_connectivity, HaBinaryPayload::on_off},
     // --- Pseudo-ID 240: a command was dropped after 5 unanswered tries (TASK-1439) ---
     // ON on a drop, OFF on the next confirmed command; ON/OFF via CCONOFF.
     {240, 0x00, ha_lbl_cmd_retry_exceeded, ha_name_cmd_retry_exceeded, HaIcon::alert_circle, HaEntityCat::diagnostic, true},
@@ -1570,16 +1573,16 @@ const MqttHaBinSensorCfg PROGMEM mqttHaBinSensors[] = {
     {  6, MQTT_HA_FLAG_IS_HA_CORE_ALIAS, ha_lbl_alias_supports_central_heating_setpoint_writing,  ha_name_alias_supports_central_heating_setpoint_writing,  HaIcon::checkbox_marked_circle, HaEntityCat::diagnostic, true},
     { 74, MQTT_HA_FLAG_IS_HA_CORE_ALIAS, ha_lbl_alias_supports_ventilation_bypass,                ha_name_alias_supports_ventilation_bypass,                HaIcon::checkbox_marked_circle, HaEntityCat::diagnostic, false},
     // --- ADR-105 Category B: plain-name HA-core verbatim (12) ---
-    {  0, MQTT_HA_FLAG_IS_HA_CORE_ALIAS, ha_lbl_alias_fault_indication,             ha_name_alias_fault_indication,             HaIcon::alert_circle,           HaEntityCat::none, true},
-    {  0, MQTT_HA_FLAG_IS_HA_CORE_ALIAS, ha_lbl_alias_central_heating,              ha_name_alias_central_heating,              HaIcon::radiator,               HaEntityCat::none, true},
-    {  0, MQTT_HA_FLAG_IS_HA_CORE_ALIAS, ha_lbl_alias_hot_water,                    ha_name_alias_hot_water,                    HaIcon::water_boiler,           HaEntityCat::none, true},
-    {  0, MQTT_HA_FLAG_IS_HA_CORE_ALIAS, ha_lbl_alias_central_heating_2,            ha_name_alias_central_heating_2,            HaIcon::radiator,               HaEntityCat::none, true},
+    {  0, MQTT_HA_FLAG_IS_HA_CORE_ALIAS, ha_lbl_alias_fault_indication,             ha_name_alias_fault_indication,             HaIcon::alert_circle,           HaEntityCat::none, true, ha_bincls_problem, HaBinaryPayload::on_off},
+    {  0, MQTT_HA_FLAG_IS_HA_CORE_ALIAS, ha_lbl_alias_central_heating,              ha_name_alias_central_heating,              HaIcon::radiator,               HaEntityCat::none, true, ha_bincls_running, HaBinaryPayload::on_off},
+    {  0, MQTT_HA_FLAG_IS_HA_CORE_ALIAS, ha_lbl_alias_hot_water,                    ha_name_alias_hot_water,                    HaIcon::water_boiler,           HaEntityCat::none, true, ha_bincls_running, HaBinaryPayload::on_off},
+    {  0, MQTT_HA_FLAG_IS_HA_CORE_ALIAS, ha_lbl_alias_central_heating_2,            ha_name_alias_central_heating_2,            HaIcon::radiator,               HaEntityCat::none, true, ha_bincls_running, HaBinaryPayload::on_off},
     {  0, MQTT_HA_FLAG_IS_HA_CORE_ALIAS, ha_lbl_alias_diagnostic_indication,        ha_name_alias_diagnostic_indication,        HaIcon::information,            HaEntityCat::none, true},
     {  3, MQTT_HA_FLAG_IS_HA_CORE_ALIAS, ha_lbl_alias_control_type,                 ha_name_alias_control_type,                 HaIcon::checkbox_marked_circle, HaEntityCat::diagnostic, true},
     {  3, MQTT_HA_FLAG_IS_HA_CORE_ALIAS, ha_lbl_alias_hot_water_config,             ha_name_alias_hot_water_config,             HaIcon::water_boiler,           HaEntityCat::diagnostic, true},
-    {  5, MQTT_HA_FLAG_IS_HA_CORE_ALIAS, ha_lbl_alias_service_required,             ha_name_alias_service_required,             HaIcon::checkbox_marked_circle, HaEntityCat::diagnostic, true},
-    {  5, MQTT_HA_FLAG_IS_HA_CORE_ALIAS, ha_lbl_alias_gas_fault,                    ha_name_alias_gas_fault,                    HaIcon::alert_circle,           HaEntityCat::diagnostic, true},
-    {  5, MQTT_HA_FLAG_IS_HA_CORE_ALIAS, ha_lbl_alias_water_overtemperature,        ha_name_alias_water_overtemperature,        HaIcon::checkbox_marked_circle, HaEntityCat::diagnostic, true},
+    {  5, MQTT_HA_FLAG_IS_HA_CORE_ALIAS, ha_lbl_alias_service_required,             ha_name_alias_service_required,             HaIcon::checkbox_marked_circle, HaEntityCat::diagnostic, true, ha_bincls_problem, HaBinaryPayload::on_off},
+    {  5, MQTT_HA_FLAG_IS_HA_CORE_ALIAS, ha_lbl_alias_gas_fault,                    ha_name_alias_gas_fault,                    HaIcon::alert_circle,           HaEntityCat::diagnostic, true, ha_bincls_problem, HaBinaryPayload::on_off},
+    {  5, MQTT_HA_FLAG_IS_HA_CORE_ALIAS, ha_lbl_alias_water_overtemperature,        ha_name_alias_water_overtemperature,        HaIcon::checkbox_marked_circle, HaEntityCat::diagnostic, true, ha_bincls_problem, HaBinaryPayload::on_off},
     {100, MQTT_HA_FLAG_IS_HA_CORE_ALIAS, ha_lbl_alias_override_manual_change_prio,  ha_name_alias_override_manual_change_prio,  HaIcon::checkbox_marked_circle, HaEntityCat::none, true},
     {100, MQTT_HA_FLAG_IS_HA_CORE_ALIAS, ha_lbl_alias_override_program_change_prio, ha_name_alias_override_program_change_prio, HaIcon::checkbox_marked_circle, HaEntityCat::none, true},
     // --- ADR-105 Category C: plain-name firmware-coined (13) ---
@@ -1587,7 +1590,7 @@ const MqttHaBinSensorCfg PROGMEM mqttHaBinSensors[] = {
     { 70, MQTT_HA_FLAG_IS_HA_CORE_ALIAS, ha_lbl_alias_ventilation_bypass_position,  ha_name_alias_ventilation_bypass_position,  HaIcon::checkbox_marked_circle, HaEntityCat::none, false},
     { 70, MQTT_HA_FLAG_IS_HA_CORE_ALIAS, ha_lbl_alias_ventilation_bypass_mode,      ha_name_alias_ventilation_bypass_mode,      HaIcon::checkbox_marked_circle, HaEntityCat::none, false},
     { 70, MQTT_HA_FLAG_IS_HA_CORE_ALIAS, ha_lbl_alias_ventilation_free_mode,        ha_name_alias_ventilation_free_mode,        HaIcon::checkbox_marked_circle, HaEntityCat::none, false},
-    { 70, MQTT_HA_FLAG_IS_HA_CORE_ALIAS, ha_lbl_alias_ventilation_fault,            ha_name_alias_ventilation_fault,            HaIcon::alert_circle,           HaEntityCat::none, false},
+    { 70, MQTT_HA_FLAG_IS_HA_CORE_ALIAS, ha_lbl_alias_ventilation_fault,            ha_name_alias_ventilation_fault,            HaIcon::alert_circle,           HaEntityCat::none, false, ha_bincls_problem, HaBinaryPayload::on_off},
     { 70, MQTT_HA_FLAG_IS_HA_CORE_ALIAS, ha_lbl_alias_ventilation_active,           ha_name_alias_ventilation_active,           HaIcon::checkbox_marked_circle, HaEntityCat::none, false},
     { 70, MQTT_HA_FLAG_IS_HA_CORE_ALIAS, ha_lbl_alias_ventilation_bypass_status,    ha_name_alias_ventilation_bypass_status,    HaIcon::checkbox_marked_circle, HaEntityCat::none, false},
     { 70, MQTT_HA_FLAG_IS_HA_CORE_ALIAS, ha_lbl_alias_ventilation_bypass_automatic, ha_name_alias_ventilation_bypass_automatic, HaIcon::checkbox_marked_circle, HaEntityCat::none, false},
@@ -1595,7 +1598,7 @@ const MqttHaBinSensorCfg PROGMEM mqttHaBinSensors[] = {
     { 70, MQTT_HA_FLAG_IS_HA_CORE_ALIAS, ha_lbl_alias_ventilation_diagnostic,       ha_name_alias_ventilation_diagnostic,       HaIcon::information,            HaEntityCat::none, false},
     { 74, MQTT_HA_FLAG_IS_HA_CORE_ALIAS, ha_lbl_alias_ventilation_system_type,      ha_name_alias_ventilation_system_type,      HaIcon::checkbox_marked_circle, HaEntityCat::diagnostic, false},
     { 74, MQTT_HA_FLAG_IS_HA_CORE_ALIAS, ha_lbl_alias_ventilation_speed_control_type, ha_name_alias_ventilation_speed_control_type, HaIcon::checkbox_marked_circle, HaEntityCat::diagnostic, false},
-    {101, MQTT_HA_FLAG_IS_HA_CORE_ALIAS, ha_lbl_alias_solar_storage_fault,          ha_name_alias_solar_storage_fault,          HaIcon::alert_circle,           HaEntityCat::none, false},
+    {101, MQTT_HA_FLAG_IS_HA_CORE_ALIAS, ha_lbl_alias_solar_storage_fault,          ha_name_alias_solar_storage_fault,          HaIcon::alert_circle,           HaEntityCat::none, false, ha_bincls_problem, HaBinaryPayload::on_off},
 };
 #undef SAT_BIN
 
@@ -1853,7 +1856,7 @@ const uint16_t PROGMEM mqttHaSensorIndex[256] = {
     313, // id 249, 4 entries (TASK-541 PIC info; ADR-113 stage 2 removed picavailable)
     317, // id 250, 15 entries (TASK-541 PIC settings)
     334, // id 251, 4 entries (TASK-541 SAT diagnostics; flame metrics moved to 243 per ADR-124)
-    338, // id 252, 42 entries (TASK-543 SAT control/PID/cycle/stats; TASK-1276 power/energy; TASK-1506 CH/DHW gas consumption; TASK-1880 PWM phase telemetry)
+    338, // id 252, 42 entries (TASK-3015 room_temp_source; TASK-543 SAT control/PID/cycle/stats; TASK-1276 power/energy; TASK-1506 CH/DHW gas consumption; TASK-1880 PWM phase telemetry)
     380, // id 253, 15 entries (TASK-543 SAT BLE/pressure/weather)
     395, // id 254, 5 entries (TASK-543 SAT flame status; TASK-1490 requested_setpoint, curve recommendation, manufacturer, pressure_drop_rate)
     0xFFFF // id 255
@@ -3337,7 +3340,7 @@ bool streamOverrideSensorDiscovery(HaDiscoveryContext &ctx,
       if (!writeJsonComma(w)) return false;
     }
     if (!w.writeProgmem(PSTR("\"name\":\""))) return false;
-    if (!w.writeRam(label)) return false;
+    if (!writeFriendlyName(w, label)) return false;   // TASK-2971.3: same naming rule as the table rows
     if (!w.writeProgmem(PSTR(" Override\""))) return false;
     if (!writeJsonComma(w)) return false;
 
@@ -3951,6 +3954,7 @@ static const RetiredSatEntity kRetiredSatEntities[] PROGMEM = {
   { nullptr, nullptr, "/sat/ovp_value" },   // RETIRED-SAT-ENTITY TASK-1460: retained value topic, no entity
   { nullptr, nullptr, "/sat/auto_gains_value" },   // RETIRED-SAT-ENTITY TASK-1357: retained value topic, no entity
   { nullptr, nullptr, "/sat/ssi" },   // RETIRED-SAT-ENTITY TASK-1485: duplicate of sat/summer_simmer_index, no entity
+  { "sensor", "sat_sat_overshoot_margin", "/sat/overshoot_margin" },   // RETIRED-SAT-ENTITY TASK-3151.3: one overshoot margin, sat/pwm_switch_margin (Robert 2026-11-28)
   { "switch", "sat_auto_tune_enable", "/sat/auto_tune_enable" },   // RETIRED-SAT-ENTITY TASK-1413: hourly coefficient auto-tune removed (entry 72)
   { nullptr, nullptr, "/sat/auto_tune" },   // RETIRED-SAT-ENTITY TASK-1413: retained state topic, no entity
   { nullptr, nullptr, "/sat/auto_tune_rate" },   // RETIRED-SAT-ENTITY TASK-1413: retained value topic, no entity

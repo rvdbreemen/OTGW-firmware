@@ -29,7 +29,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from test_sat_pwm_override import compile_cpp, start_gate_prelude  # noqa: E402
+from test_sat_pwm_override import compile_cpp  # noqa: E402
 import test_sat_no_return_ignition as nri  # noqa: E402
 
 FW = REPO / "src" / "OTGW-firmware"
@@ -207,8 +207,7 @@ def build_source():
     main = main.replace("static uint32_t g_nextFlow = 0, g_flowPer = 0, g_nextRet = 0, g_retPer = 0, g_pmAt = 0, g_pmDelay = 300, g_nextTick = 0;",
                         "static uint32_t g_nextFlow = 0, g_flowPer = 0, g_nextRet = 0, g_retPer = 0, g_nextTick = 0;").replace("static int g_pmDue = 0;\n", "")
     stubs = stubs.replace("static uint32_t g_pmAt, g_pmDelay; static int g_pmDue;", "static uint32_t g_pmAt = 0, g_pmDelay = 300, g_base = 1000000; static int g_pmDue = 0;")
-    gate = start_gate_prelude(src, cmd + pwm + flood)   # TASK-1942: the real start gate the PWM block now uses
-    return feed + "\n" + stubs + "\nstatic void satPwmReset_decl_unused() {}\n" + gate + cmd + "\n" + pwm + "\n" + validity + "\n" + flood + "\n" + main
+    return feed + "\n" + stubs + "\nstatic void satPwmReset_decl_unused() {}\n" + cmd + "\n" + pwm + "\n" + validity + "\n" + flood + "\n" + main
 
 
 class NoReturnStartup(unittest.TestCase):
@@ -306,10 +305,12 @@ class NoReturnStartup(unittest.TestCase):
         self.assertEqual([q["nr"] for q in qs], ["1", "0"])
         self.assertEqual(ticks[0][1], 49.0)
 
-    def test_fresh_zero_return_is_a_measurement_not_a_missing_return(self):
-        # LL-018: a measured 0.0 C is not the same as no sensor. satNoReturnTemp() is false; satGetReturnTemp() reads the sample.
+    def test_fresh_zero_return_counts_as_a_missing_return(self):
+        # Point i (TASK-3151.4, Sergeant D entry 532, Q-216a A, issue 216; Alexwijn/SAT 5.1.0 heating_control.py:605-613): a MsgID 28 reply of exactly
+        # 0.0 C counts as missing, so satNoReturnTemp() is true and the flame-off hold uses the flow. The feed class stays fresh (fresh = 1).
+        # Before point i (LL-018, 313c4ba) a measured 0.0 was a measurement: nr = 0.
         cmds, _, qs, ticks = self.sim(["pic 1", "flowper 5000", "flow 40", "ret ack 0", "run 2000", "q"])
-        self.assertEqual(qs[-1]["nr"], "0")
+        self.assertEqual(qs[-1]["nr"], "1")
         self.assertEqual(qs[-1]["fresh"], "1")
 
     def test_board_sensor_return_is_a_return_even_when_the_boiler_says_unknown(self):

@@ -1,0 +1,46 @@
+---
+id: TASK-3036
+title: >-
+  SAT: hand control back to the thermostat when the boiler answers ID25 (flow)
+  Data-Invalid
+status: To Do
+assignee: []
+created_date: '2026-11-22T16:43:00Z'
+updated_date: '2026-11-25T17:14:00Z'
+labels:
+  - sat
+milestone: 2.0.0
+dependencies: []
+priority: high
+ordinal: 1144000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Source: entry 471 in the private SAT register (Sergeant D, Q-470a answer 1: an ID25 Data-Invalid stops SAT and hands back to the thermostat; 'a flow-sensor fault stops the boiler anyway'; #dev-sat-mqtt message 1574102255043477646); amends entry 470. Cite the entry by number. No code until the token budget hold ends (Wed 25 Nov).
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 Host test on the real code: red with a Data-Invalid ID25 reply on the old code, green on the fix
+- [ ] #2 Bench on .63 with the SAT simulator
+- [x] #3 Blocked until Sergeant D answers Q-471a: entry 471 replaces entries 218/241 (today flow Data-Invalid / 60 s stale = flow missing: PWM idle, continuous setpoint, SAT keeps control; SATcontrol.ino:3045-3052, :3105-3109) and the 60 s timeout is confirmed; the answer is recorded as an entry before coding
+- [ ] #4 An ID25 (flow) Data-Invalid answer, or a flow stale for more than 60 s (entry 241's limit), stops SAT and hands control back to the thermostat (entry 472), with a narrate line and an MQTT status; this replaces the keep-control flow-missing behaviour of entries 218/241 (SATcontrol.ino:3045-3052, :3105-3109)
+- [ ] #5 When a valid flow returns, SAT re-enters through its normal start path (our interpretation, marked as such in the code comment and the ADR; Sergeant D did not decide it)
+- [ ] #6 Entries 471 and 472 are cited in the code comment, the task and the commit; an ADR via adr-kit that supersedes the flow-missing part tied to entries 218/241
+<!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-11-22 (coordinator): BLOCKED on Q-471a. Entry 471 conflicts with entries 218/241: today a flow Data-Invalid or a flow stale for 60 s counts as 'flow missing': PWM idle, continuous setpoint, SAT keeps control (SATcontrol.ino:3045-3052, satGetFlowTemp :3105-3109). So this task changes the flow-missing behaviour; it is not a new rule. Sergeant D must confirm that 471 replaces 218/241, and the 60 s timeout, before any code.
+
+2026-11-22 UNBLOCKED: Sergeant D answered Q-471a 'A' (#dev-sat-mqtt 1574105562562429060), entry 472 (private register): an ID25 Data-Invalid answer or a flow stale for more than 60 s stops SAT and the thermostat takes over; the 60 s limit of entry 241 stays; this replaces the keep-control part of entries 218/241. Release 2.0.0. OPEN, our interpretation (not decided by Sergeant D): when a valid flow returns, SAT re-enters through its normal start path.
+
+2026-11-22 BRANCH RULE (Robert, #dev-sat-mqtt 1574113439813603421: 'this is a separate branch for now'): all code for the ID25/flame principle (TASK-3036, the TASK-3037 per-rule host tests and doc follow-ups, and the Q-466a change once Sergeant D decides) goes on ONE branch off origin/dev, sat/id25-principle, not on dev. Keep it rebased on origin/dev, bumps per the usual rule. Merging it into dev needs Robert's explicit yes (hard stop). Docs-only task notes and docs/sat/sat-msgid-inventory.md stay on dev. Code after Wednesday's reset.
+
+2026-11-25 ID COLLISION WARNING: the id TASK-3038 names two different task files. One is 'docs MQTT.md republish section wrongly says SAT topics are not...' (Done on origin/dev); the other is the id25 solar-gain task 'SAT entry 473 on sat/id25-principle: solar gain on the flame duty instead of ID17 and the no-return path' (referenced by commit 5247c37fc on branch sat/id25-principle and by the uncommitted task-3038 file in wt-d3-id25, with the bench-tester's AC4 note). Check the file title before editing either; renumbering is routed to otgw-docs with the 29 duplicate-id groups. Same lane also carries the ADR-296 number clash (renumber on next touch). Lane backed up as OTGW-worktree-leftovers/d3-bundles/id25.bundle (+ id25.uncommitted-unstaged.patch).
+
+2026-11-25 Robert decided for the id25 lane (sat/id25-principle), option B, relayed by the coordinator: merge into dev only after a real-boiler check (an indigo field run, or a redo of test A2 with the flame off); the lane stays as bundled (OTGW-worktree-leftovers/d3-bundles/id25.bundle) until then. Before that lane's files are ever committed to dev: (1) the lane's task file TASK-3038 (solar gain) gets a new number, because the duplicate-id pre-commit check (scripts/check_backlog_task_ids.py) blocks a commit that stages a file of a duplicate-id group; (2) its ADR-296 (SAT boiler feedback, ID0) is renumbered to ADR-298 (file name, id, heading, README entry; bin/adr-index regenerates the index) because ADR-296 is the PWM ON clock on dev and ADR-297 is taken; its Enforcement block still has the template placeholder: fix it in the same renumber commit. Owner: otgw-dev, at the lane's next touch.
+<!-- SECTION:NOTES:END -->

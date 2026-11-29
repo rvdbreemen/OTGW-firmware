@@ -11,6 +11,7 @@ which is exactly what TASK-297 (TEST-H3) was created to prevent.
 """
 
 import io
+import re
 import sys
 import tempfile
 import unittest
@@ -864,6 +865,49 @@ class TestPicTaskCallbackSeam(unittest.TestCase):
                "void fwupgradestep(int pct) { state.flash.iProgress = pct; }\n")
         r = evaluate.pic_task_callback_violations({"OTGW-Core.ino": src})
         self.assertEqual((r["callbacks"], r["violations"]), ([], []))
+
+
+class TestMqttPacerWiring(unittest.TestCase):
+    """ADR-265 cut 1 (TASK-2949.6): the narrow pacer gate in evaluate.py."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.t = [(REPO_ROOT / rel).read_text(encoding="utf-8") for rel in evaluate.MQTT_PACE_SOURCES]
+
+    def test_holds_on_the_real_sources(self):
+        self.assertEqual(evaluate.mqtt_pacer_findings(*self.t), [])
+
+    def test_fails_when_the_sat_gate_stops_asking_the_pacer(self):
+        cpp = self.t[0].replace("mqttPaceAllows()", "true")
+        self.assertEqual(evaluate.mqtt_pacer_findings(cpp, self.t[1], self.t[2]),
+                         ["satOutboxFull() does not call mqttPaceAllows()"])
+
+    def test_fails_when_a_constant_is_defined_twice(self):
+        h = self.t[1] + "\nstatic constexpr uint32_t MQTT_PACE_MIN_BLOCK = 1;\n"
+        self.assertEqual(evaluate.mqtt_pacer_findings(self.t[0], h, self.t[2]),
+                         ["MQTT_PACE_MIN_BLOCK is defined 2 times (expected once)"])
+
+    def test_fails_when_a_converted_producer_stops_calling_its_helper(self):
+        # cuts 2 to 4: the drip, the connect stages, the override sweep and the stats pacer
+        for producer, helper in evaluate.MQTT_PACE_PRODUCERS:
+            fm = re.search(r"^(?:static )?(?:void|bool) " + producer + r"\([^)]*\)\s*\{", self.t[2], re.M)
+            self.assertIsNotNone(fm, producer)
+            end = self.t[2].index("\n}\n", fm.end())
+            body = self.t[2][fm.end():end]
+            self.assertIn(helper + "(", body, producer)
+            ino = self.t[2][:fm.end()] + body.replace(helper + "(", "unpaced(") + self.t[2][end:]
+            self.assertEqual(evaluate.mqtt_pacer_findings(self.t[0], self.t[1], ino),
+                             [f"{producer}() does not call {helper}()"], producer)
+
+    def test_fails_when_a_pacer_helper_no_longer_asks_the_pacer(self):
+        ino = self.t[2].replace("if (mqttPaceAllows()) { g.since = 0;", "if (true) { g.since = 0;")
+        self.assertNotEqual(ino, self.t[2])
+        self.assertEqual(evaluate.mqtt_pacer_findings(self.t[0], self.t[1], ino), ["paceGateStep() does not ask the pacer"])
+
+    def test_fails_when_the_pacer_is_not_defined(self):
+        ino = self.t[2].replace("bool mqttPaceAllows()", "bool somethingElse()")
+        self.assertEqual(evaluate.mqtt_pacer_findings(self.t[0], self.t[1], ino),
+                         ["mqttPaceAllows() is not defined in MQTTstuff.ino"])
 
 
 if __name__ == "__main__":

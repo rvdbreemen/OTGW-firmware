@@ -84,6 +84,7 @@ static bool otMasterRequestActive = false;   // a master request in flight (loop
 #define PSTR(s) (s)
 struct Ran { std::string text; bool onLoop; bool satOwn; };
 static std::vector<Ran> g_ran; static std::mutex g_ranMux;
+static void otOverrideNoteCommand(const char*, int) {}   // TASK-3033: noted once an OT-Direct command is accepted
 bool handleOTDirectCommand(const char* buf, int len, bool satOwn = false) {
   std::lock_guard<std::mutex> l(g_ranMux); g_ran.push_back({std::string(buf, len), g_loop, satOwn});
   return std::string(buf, len) != "XX=refused";
@@ -223,7 +224,17 @@ class SourceChecks(unittest.TestCase):
                               capture_output=True, text=True, encoding="utf-8", check=True).stdout.replace("\r\n", "\n")
         def pic_part(core):
             fn = add_cmd_fn(core)
-            return fn.replace(otd_branch(core), "")
+            fn = fn.replace(otd_branch(core), "")
+            # TASK-3021: the frost guard's note of an external CS= runs before both board paths and does not touch the
+            # PIC queue; it is left out of this comparison (tests/test_sat_frost_guard.py checks it).
+            h = fn.find("  // TASK-3021: the frost guard yields")
+            if h >= 0:
+                blk = braced(fn, fn.index("if (!satOwn && !satOwnsControlSetpoint()", h))
+                end = fn.index(blk, h) + len(blk) + 1
+                fn = fn[:h] + fn[end:]
+            # TASK-3033: the note of an accepted TT=/TC= override only reads the text; it is left out of this comparison.
+            fn = "".join(l for l in fn.splitlines(True) if "otOverrideNoteCommand(buf, len);" not in l)
+            return fn
         self.assertEqual(pic_part(CORE), pic_part(base))
 
     def test_rest_reports_a_dropped_command(self):

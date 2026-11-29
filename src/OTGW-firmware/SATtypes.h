@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : SATtypes.h
-**  Version  : v2.0.0-beta.401
+**  Version  : v2.0.0-beta.503
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -150,6 +150,7 @@ struct SatDiagIn {
   uint32_t now;          // the tick time
   uint32_t intervalMs;   // the control tick interval
   bool chAsked;          // CH=1 goes out this tick
+  bool bandOff;          // the tolerance band holds CH off (a band pause; not a PWM OFF phase), Q-428a / entry 501
   bool flame;            // flame on
   bool flowAboveCs;      // the boiler flow is at or above the CS of this tick
   bool atMax;            // the requested setpoint is clamped to the maximum, or PWM runs at its maximum duty
@@ -163,6 +164,20 @@ struct SatDiagIn {
 //====================================================================
 //=== state.sat — transient SAT runtime state ===
 //====================================================================
+
+// TASK-3021: the frost guard's decision (satFrostGuardDecide() in SATcontrol.ino). Here so the Arduino prototype pass sees them.
+// --- satFrostTypes begin
+enum SatFrostAction : uint8_t { SAT_FROST_NONE = 0, SAT_FROST_ENTER, SAT_FROST_REPEAT, SAT_FROST_RELEASE, SAT_FROST_DROP };
+
+struct SatFrostIn {
+  bool     active;        // the guard holds CS=30 now
+  float    room;          // a measured room temperature, NaN when none
+  bool     mayAct;        // SAT off, no hand-back pending, past the boot grace, not in monitor mode, not flashing
+  bool     thermostat;    // a thermostat frame within the bus window (state.otBus.bThermostatState)
+  bool     otherOwner;    // SAT controls the setpoint or a user CS= is in force
+  uint32_t sinceSendMs;   // time since the guard's last CS=30
+};
+// --- satFrostTypes end
 
 struct SATRuntimeSection {         // state.sat — SAT thermostat controller state
   bool            bActive        = false;
@@ -232,9 +247,6 @@ struct SATRuntimeSection {         // state.sat — SAT thermostat controller st
   bool     bSlaveCfgValid        = false;  // a valid MsgID 3 reply from the boiler was seen since the restart
   bool     bSlaveLowOffDenied    = false;  // HB bit 4 of the last valid reply
   uint32_t iSlaveCfgChangeMs     = 0;      // millis() when bSlaveCfgValid or bSlaveLowOffDenied last changed
-  uint8_t  iPwmVetoReason        = 0;      // why PWM was last refused: 0 none, 1 no valid reply yet (2 = bit 4 = 1, no longer set since entry 392)
-  uint8_t  iPwmVetoPath          = 0;      // which path asked: 0 other, 1 overshoot switch, 2 restart restore, 3 control_mode command, 4 PWM left while running, 5 end-of-cycle switch
-  uint32_t iPwmVetoMs            = 0;      // millis() of the last refusal
   // Modulation control
   uint8_t iCurrentModulation     = 100;   // Last MM= value sent to boiler (0-100)
   // DHW state
@@ -431,6 +443,7 @@ struct SATRuntimeSection {         // state.sat — SAT thermostat controller st
   bool     bOtLinkLost            = false;  // no boiler reply for 30 s: SAT handed the boiler back once and sends nothing until a reply returns (TASK-1365)
   // TASK-1882: diagnostic events, no control action (satDiagEventsStep in SATcontrol.ino)
   bool     bNoIgnition            = false;  // CH asked (PWM ON phase or CS above the cold cutoff) for 180 s, flow below CS, no flame
+  bool     bFrostGuardActive      = false;  // TASK-3021: the frost guard holds CS=30 (SAT off, no thermostat, room <= 6 C until 7 C)
   bool     bHeatingFailure        = false;  // SAT at the maximum (setpoint or PWM duty) for 15 min while the room rose < 0.5 C
   float    fHfRoomStart           = 0.0f;   // last heating-failure window: room at its start
   float    fHfRoomEnd             = 0.0f;   //   and at its end (the window is 15 min)
@@ -509,6 +522,15 @@ static inline SATCycleClass satReportedLastCycleClass(const SATRuntimeSection& s
 // SATSection sBleMac/sBleLabel below and SATble.ino _bleRuntime[].
 #define SAT_BLE_MAX_ROSTER 8
 
+// TASK-3011 (Robert, follow-up A): the primary room temperature source (SATroomsource). auto = the fixed order
+// pinned BLE > areas > external > thermostat; another value puts that source first, the rest follow in the auto order.
+static const uint8_t SAT_ROOMSRC_AUTO       = 0;
+static const uint8_t SAT_ROOMSRC_THERMOSTAT = 1;
+static const uint8_t SAT_ROOMSRC_EXTERNAL   = 2;
+static const uint8_t SAT_ROOMSRC_BLE        = 3;
+static const uint8_t SAT_ROOMSRC_AREAS      = 4;
+static const uint8_t SAT_ROOMSRC_MAX        = 4;
+
 // TASK-1279: SAT DHW setpoint range. A setpoint below SAT_DHW_SETPOINT_MIN means
 // inactive (SAT sends no SW=); the settings clamp caps it at SAT_DHW_SETPOINT_MAX.
 #define SAT_DHW_SETPOINT_MIN 30
@@ -538,8 +560,7 @@ struct SATSection {
   uint8_t  iMaxRelModulation  = 100;    // Max relative modulation 0-100% (MM= command)
   int16_t  iPreSatMaxTSet     = 0;      // TASK-1541: boiler MsgID 57 value before SAT's first SH=, kept until SAT's switch-off restores it (0 = nothing pending); not a user setting
   int16_t  iPreSatDhwSet      = 0;      // TASK-1541: same for MsgID 56 / SW=
-  float    fOvershootMargin   = 2.0f;   // Overshoot margin °C for the cycle classification (entry 37; TASK-1268 lowered it from Python's 3.0); not the PWM switch since TASK-1888
-  float    fPwmSwitchMargin   = 2.0f;   // TASK-2005, entry 407 + Q-407a (Robert): continuous->PWM when flow - requested >= this for 60 s (was 1.5 C / 30 s, TASK-1888)
+  float    fPwmSwitchMargin   = 3.0f;   // TASK-3151.3, Robert 2026-11-28 + ADR-306: continuous->PWM when flow - requested >= this for 60 s, and the end-of-cycle OVERSHOOT verdict; thermo-nova's 3.0 (cycles/const.py:10)
   float    fModSupDelay       = 20.0f;  // Modulation suppression delay (seconds)
   float    fModSupOffset      = 1.0f;   // Modulation suppression offset (°C below setpoint)
   float    fDhwSetpoint       = 0.0f;   // DHW setpoint (0=inactive, 30-60°C)
@@ -611,11 +632,8 @@ struct SATSection {
   // LittleFS persistence (Task #237)
   uint16_t iSatFlushThresholdH = 24;   // Hours offline before short-lived SAT data is auto-flushed on next enable
   // Multi-zone PID (Task #233)
-  uint8_t  iZoneCount          = 1;    // Number of active heating zones (1-4, default 1 = single-zone)
+  uint8_t  iZoneCount          = 0;    // Number of EXTRA rooms next to the main room (0-4, default 0 = no extra rooms; entry 459, entry 503)
   uint16_t iZoneTimeoutS       = 300;  // Seconds without update before zone is considered inactive (default 5 min)
-  float    fZoneAggregationHeadroom = 5.0f; // Cap above the P75 zone output: min(highest, P75 + headroom), as thermo-nova
-                                            // area.py:298-299 (default 5.0 = its _PIDs headroom, :267). With at most
-                                            // 4 zones P75 is the highest output, so it does not bind (TASK-1440).
   // TASK-587: DS18B20 sensor-to-SAT-area mapping (area 0..3)
   // Area sensor reference: either a Dallas address (16 hex chars) or a BLE MAC
   // ("AA:BB:CC:DD:EE:FF", 17 chars), so the field is sized for the wider of the two.
@@ -636,8 +654,10 @@ struct SATSection {
   // ESP8266 — matches the already-unconditional remainder of SATSection.
   bool     bBleEnable         = true;          // TASK-975: BLE sensors scan by default on boards with PSRAM. Without PSRAM a fresh install starts with BLE off (TASK-1693, applyBleNoPsramDefault()). Existing installs keep their persisted value.
   bool     bBleRiskAck        = false;         // TASK-995: on a NO-PSRAM board, BLE only actually scans once the user has accepted the instability risk (PSRAM boards ignore this — psramFound() gates instead). See bleActive() in SATble.ino.
-  bool     bBleFailover       = true;          // TASK-762: when the pinned sensor (sBleMAC) goes stale, fall back to another fresh roster sensor (roster order)
-  char     sBleMAC[18]        = "";            // Bind to specific sensor MAC (empty = accept all)
+  bool     bBleFailover       = false;         // TASK-762, TASK-3011: when the pinned sensor (sBleMAC) goes stale, fall back to a fresh sensor the user assigned to an area. Default off (Robert, Q2 A)
+  uint8_t  iRoomSource        = 0;             // TASK-3011: SAT_ROOMSRC_* primary room temperature source, default auto (0)
+  bool     bBlePinNotice      = false;         // TASK-3011 (Q3 C): the pin was kept by the upgrade migration and the user has not confirmed it yet: SAT page + log show "SAT uses BLE sensor <name>: confirm or change". Internal, cleared by any SATblemac write.
+  char     sBleMAC[18]        = "";            // The BLE sensor that drives SAT (TASK-3011: empty = no BLE sensor drives SAT)
   uint16_t iBleInterval       = 30;            // Publish/state-update cadence (sec, 10-300). NOT scan rate: TASK-494 made the BLE scan continuous to match OT-Thing.
   // TASK-895: BLE name picker + name-prefix filter. sBleNamePrefix narrows the
   // roster by advertised BLE name (empty = off, admit all = current behaviour).

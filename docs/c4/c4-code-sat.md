@@ -58,7 +58,7 @@ Central control loop, heating curve calculation, setpoint management, SAT-owned 
   - Window open/close events for anti-heating response
 
 - Area and zone inputs: `satSetAreaTemp(area, temp)` (sensor polling path, TASK-587), `satHandleAreaTemp(area, value)` (MQTT/REST push), `satGetWeightedRoomTemp()` (static, weighted average of up to `SAT_MAX_AREAS` = 4 areas, each stale after `SAT_AREA_STALE_MS` of 5 min), `satHandleZoneRoomTemp`, `satHandleZoneSetpoint`, `satZonePidAdvance()` / `satZonePidAdvanceAll()` (per-zone PID integral step on the 60 s PID timer) and `satZonePidOutput()` (static, per-zone output on every control tick), `satPublishZoneDiagnostics()`
-  - Multi-zone (Task #233, ported from thermo-nova area.py in TASK-1440): the zone block runs for every zone count (1 to 4) and `satAggregateZoneSetpoint()` folds the zones into the requested setpoint. A zone counts when it is usable (`satZoneUsable()`) and its PID output is above the cold setpoint (28.2 radiators, 21.0 underfloor, ADR-199). The zones output is `min(highest, outputs[int(N * 0.75)] + fZoneAggregationHeadroom)`, rounded to 1 decimal, or 10 with no counted zone. The requested setpoint is `max(main PID output, zones output)`; every counted zone more than 0.3 C above its target gives a cap `cold + 10 - 4 x degrees over`, floored at the cold setpoint, applied as a minimum. ECO (`iHeatingMode` 1) follows the main PID only. `fZoneAggregationHeadroom` is the most the zones may ask above their P75 output; with at most 4 zones it does not bind. Zone diagnostics on MQTT are published only when `iZoneCount > 1`
+  - Multi-zone (Task #233, ported from thermo-nova area.py in TASK-1440): the zone block runs for every zone count (1 to 4) and `satAggregateZoneSetpoint()` folds the zones into the requested setpoint. A zone counts when it is usable (`satZoneUsable()`) and its PID output is above the cold setpoint (28.2 radiators, 21.0 underfloor, ADR-199). The zones output is `min(highest, outputs[int(N * 0.75)] + 5.0)`, rounded to 1 decimal, or 10 with no counted zone. The requested setpoint is `max(main PID output, zones output)`; every counted zone more than 0.3 C above its target gives a cap `cold + 10 - 4 x degrees over`, floored at the cold setpoint, applied as a minimum. ECO (`iHeatingMode` 1) follows the main PID only. The zones may ask at most 5.0 above their P75 output (a constant, TASK-3089); with at most 4 zones it does not bind. Zone diagnostics on MQTT are published only when `iZoneCount > 1`
 
 - `satUpdatePvBoost(): void` (static, TASK-640, ADR-110)
   - Adds `fPvBoostAppliedC` to the effective target while PV surplus exceeds the threshold for the hold time, bounded by indoor maximum and maximum duration; never mutates `settings.sat.fTargetTemp`
@@ -115,7 +115,7 @@ Cycle tracking, on/off transition detection, cycle classification, rolling stati
 - `satCycleIsHourLimitReached(): bool`, `satCycleGetCyclesThisHour(): uint8_t`
   - Rolling 60-min window for max cycles per hour (Task #203)
 - `satCycleCheckOvershootSwitch(float requestedSetpoint, uint32_t tickMs): bool` (continuous -> PWM, 60 s, before the mode is applied)
-- `satCycleCheckPwmExits(float requestedSetpoint, uint32_t tickMs): bool` (PWM -> continuous: underheat 180 s, saturation 300 s, after `satApplyPWM`)
+- `satCycleCheckPwmExits(float requestedSetpoint, uint32_t tickMs): bool` (PWM -> continuous: underheat 180 s once the flame has burned 180 s, saturation 300 s, after `satApplyPWM`)
 - `satCycleNoteDhwTick(uint32_t tickMs): void` (DHW tick: refreshes the 300 s guard end, clears the sustained starts)
   - Continuous/PWM auto-switch (Tasks #42/#43)
 - `satHCRAddSample()`, `satHCRSaveState()`, `satHCRLoadState()`, `satHCRReset()`, `satHeatingCurveRecommendation()`
@@ -156,7 +156,7 @@ PID controller with automatic gain calculation, deadband mode, temperature-based
   - Auto-calculates Kp/Ki/Kd from heating curve value
 
 - `_pidUpdateIntegral(float error, float curveValue, bool force): void` (static)
-  - Updates integral term only inside deadband
+  - Accumulates the integral only inside the deadband (`SATpid.ino:270-272`). On the inside-to-outside transition the integral is halved once and then held while outside (`SATpid.ino:261-265`, TASK-1890, ADR-259 Proposed); thermo-nova sets it to 0 there (`pid.py:187-189`), a deliberate deviation. The zone PIDs follow the same rule (`SATcontrol.ino:3644-3645`, `SATZoneState::bPidInBand`)
   - Task #23: skips accumulation if `bSolarGainActive` and `bSolarFreezeIntegral`
 
 - `_pidUpdateDerivative(float roomTemp, float error): void` (static)
@@ -169,7 +169,7 @@ PID controller with automatic gain calculation, deadband mode, temperature-based
 - `satPidService(uint32_t nowMs): void` (TASK-1368, entries 42, 28, 111)
   - Called every loop pass of `satControlLoopRun()` while SAT is enabled, not tripped, not flashing and with a live OpenTherm link, before the control tick's early returns
   - Takes one start-up step after `satPidReset()`, then one step per expiry of `timerSATPid` (`DECLARE_TIMER_SEC(timerSATPid, 60, SKIP_MISSED_TICKS)`, thermo-nova `climate.py:712-716`); a loop stall gives one step
-  - Gets its inputs from `satPidGatherInputs()` (SATcontrol.ino: filtered room temperature, effective target, heating curve, thermal deadband widening); no room temperature: `satPidCurveOnly()`; then `satZonePidAdvanceAll()`
+  - Gets its inputs from `satPidGatherInputs()` (SATcontrol.ino: filtered room temperature, effective target, heating curve); no room temperature: `satPidCurveOnly()`; then `satZonePidAdvanceAll()`
 - `satPidStep(float roomTemp, float targetTemp, float heatingCurveValue, uint32_t nowMs): void`
   - Moves the held state once (gains, integral, derivative, error); no time gate and no unchanged-error gate (`pid.py:159-171`)
 - `satPidOutput(float heatingCurveValue): float`
@@ -269,11 +269,11 @@ Up to 4 weighted areas (`fAreaWeight[4]`, `iMultiAreaCount`). Each area is fed b
 
 All SAT settings are stored in `settings.sat` (`SATSection` in SATtypes.h, 100+ fields). Main groups:
 
-- Core: `bEnabled`, `iHeatingSystem` (auto/radiators/underfloor), `iHeatingSource` (auto/gas_boiler/heat_pump/hybrid), `iHpCycleSeconds`, `fTargetTemp`, `fHeatingCurveCoeff`, `fDeadband`, `iControlInterval`, `bUseExternalTemp`, `iSensorMaxAgeS`, `fMaxSetpoint`
+- Core: `bEnabled`, `iHeatingSystem` (auto/radiators/underfloor), `iHeatingSource` (auto/gas_boiler/heat_pump/hybrid), `iHpCycleSeconds`, `fTargetTemp`, `fHeatingCurveCoeff`, `iControlInterval`, `bUseExternalTemp`, `iSensorMaxAgeS`, `fMaxSetpoint`
 - Presets: `fPresetComfort/Eco/Away/Sleep/Activity/Home`, `bPresetSync`, `sPresetSyncTopic`
 - Output: `bOvershootProtection` (default on), `fOvershootMargin` (default 2.0), `iMaxRelModulation`, `fFlameOffOffset`, `fFlowOffset`, `fModSupDelay/Offset`, `bPushSetpoint` (TC=), `bFollowThermostat` (TASK-1259: `satOnThermostatSetpoint()` is called by `processOT()` for each thermostat MsgID 16 Write-Data T frame; `satFollowThermostatDecide()` is the pure edge/echo test; `satAdoptThermostatSetpoint()` sets the target and clears the preset without the none-restore; default = push-setpoint when no stored key), `iCyclesPerHour`, DHW (`bDhwEnabled`, `bDhwEnable`, `fDhwSetpoint`)
 - Environment: weather (`bWeatherEnable`, `fWeatherLat/Lon`, `iWeatherInterval`), solar gain, summer simmer, window detection, pressure limits
-- Inputs: `bMultiArea`, `iMultiAreaCount`, `fAreaWeight[4]`, `sSensorArea[4][18]` (Dallas address or BLE MAC), `iZoneCount`, `iZoneTimeoutS`, `fZoneAggregationHeadroom`, PV boost (`bPvBoostEnabled`, `iPvBoostThresholdW`, `iPvBoostHoldS`, `fPvBoostDeltaC`, `fPvBoostMaxIndoorC`, `iPvBoostMaxDurationMin`)
+- Inputs: `bMultiArea`, `iMultiAreaCount`, `fAreaWeight[4]`, `sSensorArea[4][18]` (Dallas address or BLE MAC), `iZoneCount`, `iZoneTimeoutS`, PV boost (`bPvBoostEnabled`, `iPvBoostThresholdW`, `iPvBoostHoldS`, `fPvBoostDeltaC`, `fPvBoostMaxIndoorC`, `iPvBoostMaxDurationMin`)
 - Simulation: `bSimulation`, `fSimHeatRate`, `fSimCoolRate`
 - BLE: `bBleEnable`, `bBleRiskAck`, `bBleFailover`, `sBleMAC`, `iBleInterval`, `sBleNamePrefix`, `bBleNameFilterIngest`, roster `sBleMac[8]/sBleLabel[8]/sBleBindkey[8]`
 

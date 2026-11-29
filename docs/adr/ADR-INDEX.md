@@ -170,7 +170,7 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-162 | Accepted | - | Add a deliberate, transient, auth-gated test hook: a REST (Representational State Transfer) endpoint POST /api/v2/sat... |
 | ADR-163 | Accepted | - | Serve Web UI static assets with Cache-Control: no-cache (the browser may store but MUST revalidate via If-None-Match... |
 | ADR-164 | Superseded | - | On the combo board, AUTO board detection (iBoardMode == 0) detects once on first boot and persists its verdict once i... |
-| ADR-165 | Accepted | - | Adopt N=2 as the confirmed safe-and-robust parallelism ceiling for RESTMAXINFLIGHT and WEBFILEMAXINFLIGHT on the ESP3... |
+| ADR-165 | Superseded | - | Adopt N=2 as the confirmed safe-and-robust parallelism ceiling for RESTMAXINFLIGHT and WEBFILEMAXINFLIGHT on the ESP3... |
 | ADR-166 | Superseded | - | Firmware/app OTA is rejected outright on any board whose partition table has no spare app slot (single otaX == the ru... |
 | ADR-167 | Accepted | - | On the dev branch, retire the ADR-089 heap tier machine and the ADR-121 per-consumer gating in a separate Phase-3 imp... |
 | ADR-168 | Accepted | `src/libraries/OTGWSerial/OTGWSerial.cpp` | On the PIC path (esp32-classic and combo-with-PIC), the PIC serial link binds the ESP32-S3's native UART0 on GPIO43/4... |
@@ -201,7 +201,7 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-193 | Accepted | - | The firmware keeps a ring of 14-byte slots and serves it through an HTTP (Hypertext Transfer Protocol) GET request on... |
 | ADR-194 | Accepted | - | Static text assets that users never need to upload may be compiled into the firmware image and served or read from PR... |
 | ADR-195 | Superseded | - | While SAT is the active controller, one per-heating-system cold setpoint stands in for thermo-nova's COLDSETPOINT 22... |
-| ADR-196 | Accepted | - | For every statement or change about SAT behaviour the sources rank in this order, and a higher source wins over a low... |
+| ADR-196 | Superseded | - | For every statement or change about SAT behaviour the sources rank in this order, and a higher source wins over a low... |
 | ADR-197 | Accepted | - | The SAT PID follows thermo-nova pid.py at 7beaaf5 term by term (entry 28), implemented in src/OTGW-firmware/SATpid.in... |
 | ADR-198 | Accepted | - | SAT keeps thermo-nova's convex heating curve with one user coefficient, default 2.0, and a base offset chosen by the... |
 | ADR-199 | Accepted | - | While SAT is the active controller, one per-heating-system cold setpoint replaces thermo-nova's COLDSETPOINT 22 at ev... |
@@ -218,12 +218,12 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-210 | Accepted | - | Route. |
 | ADR-211 | Accepted | - | A WiFi supervisor restart marks the next boot. |
 | ADR-212 | Accepted | - | Native loading. |
-| ADR-213 | Accepted | - | Opt-in, local, RAM (random-access memory) only. |
-| ADR-214 | Accepted | - | Ids are a hash, not a table. |
+| ADR-213 | Superseded | - | Opt-in, local, RAM (random-access memory) only. |
+| ADR-214 | Superseded | - | Ids are a hash, not a table. |
 | ADR-215 | Accepted | - | One file per page. |
 | ADR-216 | Accepted | - | webBeginRequest() (src/OTGW-firmware/webServerCompat.h) calls platformTcpCapSendBuffer(pcb, WEBTCPSENDCAP) for every... |
 | ADR-217 | Accepted | `src/OTGW-firmware/OTGW-Core.ino` | While SAT is enabled, the Classic port 25238 inbound bridge buffers each line up to CR, forwards an allowed text line... |
-| ADR-218 | Proposed | - | User Decision (Robert, 2026-11-07), parked 2026-11-08: when a firmware feature needs an HTTPS request, the gateway ma... |
+| ADR-218 | Accepted | - | User Decision (Robert, 2026-11-07), parked 2026-11-08: when a firmware feature needs an HTTPS request, the gateway ma... |
 | ADR-219 | Accepted | - | User Decision (Robert, 2026-11-08): the web UI is translated in the browser by a small t(key, params) helper in v2.js... |
 | ADR-220 | Accepted | - | User Decision (Robert, 2026-11-08): the language pack files follow the i18next v4 JSON format, read by the project's... |
 | ADR-221 | Accepted | - | User Decision (Robert, 2026-11-08): the web UI language packs (i18n/ .json, ADR-219/ADR-220) are stored on LittleFS a... |
@@ -240,8 +240,8 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-233 | Accepted | - | At the start of a filesystem OTA the firmware copies settings.ini, rebootcount.txt and rebootlog.txt, in that order,... |
 | ADR-234 | Accepted | `src/OTGW-firmware/SATcurveTune.h` | A tuner hour stays 60 min and counts when no whole-hour marker was set and its clean ticks are at least 90 % of the t... |
 | ADR-235 | Accepted | - | SAT sends CS= when the value it sends, rounded to 0.1, changes, and repeats an unchanged CS= about every 30 s: the co... |
-| ADR-236 | Proposed | - | While SAT is in PWM and the PWM phase is ON, it switches to continuous when the flame is on and the requested setpoin... |
-| ADR-237 | Proposed | `build.py` | The buildfs step runs with PLATFORMIOBUILDDIR=.pio/build-fs (piofsbuildroot(), build.py:2488), so .pio/build keeps on... |
+| ADR-236 | Accepted | - | While SAT is in PWM and the PWM phase is ON, and there is heating demand, it switches to continuous only when the flo... |
+| ADR-237 | Accepted | `build.py` | The buildfs step runs with PLATFORMIOBUILDDIR=.pio/build-fs (piofsbuildroot(), build.py:2614-2621), so .pio/build kee... |
 | ADR-238 | Accepted | - | On the ESP32-S3 a boot counts towards the triple-reset WiFi recovery when it is a reset-button press or a power-on (E... |
 | ADR-239 | Accepted | - | The first 32 bytes of RTC slow memory (0x50000200-0x5000021F) belong to the safeboot updater: the main firmware holds... |
 | ADR-240 | Accepted | - | A connection on port 80 that is not ESTABLISHED counts towards the ADR-188 cap only while at least one queued segment... |
@@ -256,14 +256,42 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-249 | Accepted | - | SAT switches from continuous to PWM when flow - requested setpoint (the output of the proportional-integral-derivativ... |
 | ADR-250 | Accepted | - | While the tolerance band says stop, the CH-enable bit SAT sends is 0, and nothing else changes: the control setpoint,... |
 | ADR-251 | Accepted | - | MsgID 3 plays no part in SAT PWM: neither HB bit 4 nor the presence of a valid MsgID 3 reply allows, refuses or ends... |
-| ADR-252 | Accepted | - | A heating start enters PWM through satSetControlMode(), and a start gate keeps every PWM to continuous exit quiet unt... |
+| ADR-252 | Superseded | - | A heating start enters PWM through satSetControlMode(), and a start gate keeps every PWM to continuous exit quiet unt... |
 | ADR-253 | Accepted | - | The band stops at target + 0.1 and may restart below target + 0.1, and once CH is off for the band it stays off for a... |
-| ADR-254 | Proposed | - | SAT switches from continuous to PWM when flow - requested setpoint >= settings.sat.fPwmSwitchMargin (default 2.0) hol... |
+| ADR-254 | Accepted | - | SAT switches from continuous to PWM when flow - requested setpoint >= settings.sat.fPwmSwitchMargin (default 2.0) hol... |
 | ADR-255 | Accepted | - | User Decision: the HA "SAT Simulation" switch gets a second availability topic, sat/simulationavailable, combined wit... |
 | ADR-256 | Accepted | - | User Decision: the device history slot gets a seventh int16t temperature column, satTarget, so a slot is 16 bytes; th... |
 | ADR-257 | Accepted | - | User Decision: on a board without PSRAM BLE cannot be switched on: the scanner never starts there, every write of SAT... |
 | ADR-258 | Accepted | - | A probe that cannot run for lack of memory counts as a dead probe, instead of a skip, when the dead-link check is arm... |
 | ADR-259 | Accepted | - | When the error leaves the 0.1 C deadband the integral is multiplied by 0.5 once and then held while the error stays o... |
 | ADR-260 | Accepted | - | The tuner keeps its hour, its exclusions, its two phases and its agreement rule, and changes three constants: a tuner... |
-| ADR-261 | Proposed | - | While the heap is starved (platformMaxFreeBlock() < WIFISTARVEDMAXBLOCK), wifiLinkProbeOnReconnect() keeps the dead s... |
+| ADR-261 | Accepted | - | While the heap is starved (platformMaxFreeBlock() < WIFISTARVEDMAXBLOCK), wifiLinkProbeOnReconnect() keeps the dead s... |
 | ADR-262 | Accepted | `src/OTGW-firmware/**/*.ino` | The web UI (user interface), running in the user's browser, checks the GitHub releases list for a newer firmware and... |
+| ADR-263 | Accepted | - | On a board with PSRAM, buffers of BLE and remote telemetry may be allocated from PSRAM once, at init, and are never f... |
+| ADR-264 | Accepted | - | espMqttClient comes from our fork. |
+| ADR-265 | Accepted | - | Every deferrable MQTT bulk publisher asks one shared pacer, mqttPaceAllows() in MQTTstuff.ino, before it publishes. |
+| ADR-266 | Accepted | - | Nagle on for the MQTT socket. |
+| ADR-267 | Proposed | `src/OTGW-firmware/webSocketStuff.ino` | At WSEVTCONNECT, the firmware turns Nagle on for that WebSocket client's TCP connection with client->client()->setNoD... |
+| ADR-268 | Accepted | - | The firmware keeps one local diagnostic recorder: the local ring of the remote telemetry recorder. |
+| ADR-290 | Superseded | - | Outbound TLS client only, for this one upload. |
+| ADR-291 | Accepted | - | The device history slot gets an eighth int16t temperature column, satRoom, so a slot is 18 bytes. |
+| ADR-292 | Accepted | - | For every statement or change about SAT behaviour the sources rank in this order, and a higher source wins over a low... |
+| ADR-293 | Accepted | - | SAT regulates on one primary room temperature source chosen by the setting SATroomsource, with a fixed fallback order... |
+| ADR-294 | Accepted | - | While SAT does not control the setpoint, no thermostat frame was seen on the bus for 30 s (state.otBus.bThermostatSta... |
+| ADR-295 | Accepted | - | At CRITICAL heap, ADR-107 action 1 aborts every /ws TCP connection in lwIP, with a RST, instead of otLogWs.closeAll(). |
+| ADR-296 | Superseded | - | SAT keeps one PWM ON clock per flame. |
+| ADR-297 | Accepted | - | This ADR amends ADR-236 in three points. |
+| ADR-298 | Accepted | - | All three 4MB targets (esp32, esp32-classic, esp32-combo) move to one new table. |
+| ADR-299 | Accepted | - | Remote telemetry is off until the user says yes, and the gateway asks the user in a dialog, at most at these moments. |
+| ADR-300 | Accepted | - | Decision maker: Robert van den Breemen (maintainer). |
+| ADR-301 | Accepted | - | At build time, scripts/patchpiolibs.py replaces the std::recursivemutex typedef in the libdeps copy of ESPAsyncWebSer... |
+| ADR-302 | Accepted | - | Remote telemetry ships in the normal esp32-combo build as an experimental, opt-in feature on boards with PSRAM only. |
+| ADR-303 | Proposed | - | BLE child-device entities (temperature, humidity, battery and signal strength of each probe) carry, next to the gatew... |
+| ADR-304 | Rejected | - | The first public beta with remote telemetry also carries the ADR-298 guards and the new partition table, in one relea... |
+| ADR-305 | Accepted | - | SAT decides between continuous and PWM exactly as thermo-nova 7beaaf5 does. |
+| ADR-306 | Proposed | - | The margin of the continuous-to-PWM rule of ADR-305 is the user setting satpwmswitchmargin, with a default of 3.0. |
+| ADR-307 | Proposed | - | SAT takes over five 5.1.0 rules for PWM and mode switching, and keeps its own rule on the other points. |
+| ADR-308 | Proposed | - | The minmod exclusion of the self-tune no longer applies to a tick whose error is above SATCTPHASEBANDC (0.1 C, SATcur... |
+| ADR-309 | Proposed | - | flashesp.py. |
+| ADR-310 | Proposed | - | The self-tune computes, next to its own decision and without feeding it, a read-only "7-day curve advice". |
+| ADR-311 | Proposed | - | The underfloor cold setpoint is 22.0 C (SATCOLDSETPOINTFLOOR, SATcontrol.ino:136). |

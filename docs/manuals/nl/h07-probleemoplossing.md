@@ -112,7 +112,7 @@ Staat er op elke regel `pic=0` terwijl `RST`, `RX` en `TX` 12, 44 en 43 tonen? D
 
 1. `/bootdetect.log` (downloaden via de FSexplorer).
 2. De uitvoer van `/api/v2/device/info`.
-3. Een capture met het capture-script uit de flash-zip (`capture-mqtt-debug.bat` op Windows, `capture-mqtt-debug.sh` op Linux, `capture-mqtt-debug-macos.sh` op macOS). Start het, herstart de gateway vanuit de Web UI terwijl het loopt, laat het een paar minuten lopen, stop met `Q` en post de upload-zip. Daarin staan de `PR=A`-regels per minuut en het herstartlog; de detectie bij het opstarten zelf komt uit `/bootdetect.log`.
+3. Een capture met het capture-script uit de flash-zip (`capture-mqtt-debug.bat` op Windows, `capture-mqtt-debug.sh` op Linux, `capture-mqtt-debug-macos.sh` op macOS). Start het, herstart de gateway vanuit de Web UI terwijl het loopt, laat het een paar minuten lopen, stop met `Q` en post de upload-zip. Houd de pc wakker zolang het loopt: slaapt de pc, dan wordt er niets opgenomen, en na het ontwaken schrijft het script één `capture-host`-gap (begin, einde en seconden) naar `gaps.log`. Daarin staan de `PR=A`-regels per minuut en het herstartlog; de detectie bij het opstarten zelf komt uit `/bootdetect.log`.
 4. Foto's van opzij van beide pinrijen van de S3 Mini in de voet.
 5. De firmwareversie en de printversie die op de print staat.
 
@@ -359,7 +359,7 @@ De firmware gebruikt status-LEDs om de apparaatstatus aan te geven. Op de S3 Min
 | Beide LEDs uit (normale werking) | WiFi verbonden, OpenTherm-verkeer actief. LEDs worden alleen kort gebruikt voor verwerkingsindicatie. |
 | Snelle knipperingen tijdens opstarten | Setup-fase. Drie snelle knipperingen signaleren voltooiing van een setup-stap. |
 
-Een OTGW Classic met een LOLIN S3 Mini of S3 Mini Pro toont de WiFi-status ook met de RGB-pixel op de LOLIN. Die knippert één keer per seconde (de instelling `LED blink` heeft er geen invloed op):
+Een OTGW Classic met een LOLIN S3 Mini toont de WiFi-status ook met de RGB-pixel op de LOLIN. Die knippert één keer per seconde (de instelling `LED blink` heeft er geen invloed op):
 
 | Kleur pixel | Betekenis |
 |---|---|
@@ -525,7 +525,7 @@ Loopt de gateway vast of wordt hij onbereikbaar nadat u BLE inschakelde? Zie par
 
 **Symptoom:** enige tijd na het opstarten reageert de webinterface niet meer, MQTT valt stil en de gateway is niet bereikbaar, vaak nadat u een instelling hebt gewijzigd. Op firmware van vóór 2.0.0-beta.375 is de meest waarschijnlijke oorzaak op een board zonder PSRAM BLE-scanning die u hebt ingeschakeld nadat u de stabiliteitswaarschuwing accepteerde: BLE start bij het opstarten (`initSAT()`) en het geheugengebruik ervan kan de webserver laten verhongeren. Vanaf beta.375 kan BLE zonder PSRAM niet worden ingeschakeld, en een opgeslagen "aan" wordt bij het opstarten gewist (paragraaf 5.16).
 
-**Automatisch herstel (vanaf 2.0.0-beta.383).** Een gateway op WiFi waarvan het netwerk niet meer werkt terwijl het geheugen bijna op is, herstelt nu zelf. Eens per minuut pingt hij uw router; een ping die niet verstuurd kan worden door geheugengebrek telt als mislukte controle wanneer het grootste vrije geheugenblok kleiner is dan 4 KB. Na 8 mislukte controles op rij (ongeveer 8 minuten) forceert hij een nieuwe WiFi-verbinding; is de verbinding 8 controles later nog dood, dan herstart hij, dus ongeveer 16 minuten nadat het netwerk wegviel. Een korte nieuwe WiFi-verbinding terwijl het geheugen zo laag blijft, zet de telling niet terug (vanaf beta.385). Er gebeurt niets zolang er in de laatste minuut MQTT-, REST- of poort-25238-verkeer binnenkwam. De controle begint pas nadat uw router sinds de start één keer heeft geantwoord (zie Known issues in de release notes), en niet op een bekabelde verbinding. Na 3 van zulke herstarts forceert de gateway alleen nog een nieuwe verbinding, hooguit eens per 15 minuten; de telling wordt gewist nadat de verbinding een uur heeft gewerkt, en bij inschakelen van de voeding. Zoek in het telnet-log (poort 23) naar `WiFi: gateway probe not possible (...), heap starved (largest block ... B): counted as dead`, `WiFi: connected but no traffic, forcing a reconnect` en, na de herstart, de reden `WiFi: connected but no traffic`. Gebeurt dit vaker dan één keer, verzamel dan het crashlog en het telnet-log en vraag om hulp (paragraaf 7.14).
+**Automatisch herstel (vanaf 2.0.0-beta.383).** Een gateway op WiFi waarvan het netwerk niet meer werkt terwijl het geheugen bijna op is, herstelt nu zelf. Eens per minuut pingt hij uw router; een ping die niet verstuurd kan worden door geheugengebrek telt als mislukte controle wanneer het grootste vrije geheugenblok kleiner is dan 4 KB. Na 8 mislukte controles op rij (ongeveer 8 minuten) forceert hij een nieuwe WiFi-verbinding; is de verbinding 8 controles later nog dood, dan herstart hij, dus ongeveer 16 minuten nadat het netwerk wegviel. Een korte nieuwe WiFi-verbinding terwijl het geheugen zo laag blijft, zet de telling niet terug (vanaf beta.385). Er gebeurt niets zolang er in de laatste minuut MQTT-, REST- of poort-25238-verkeer binnenkwam. De controle begint pas nadat uw router sinds de start één keer heeft geantwoord (zie Known issues in de release notes), en niet op een bekabelde verbinding. Na 3 van zulke herstarts forceert de gateway alleen nog een nieuwe verbinding, hooguit eens per 15 minuten; de telling wordt gewist nadat de verbinding een uur heeft gewerkt, en bij inschakelen van de voeding. Zoek in het telnet-log (poort 23) naar `WiFi: gateway probe not possible (...), heap starved (largest block ... B): counted as dead` (eenmaal gelogd, tot de router weer antwoordt), `WiFi: re-associated while the heap is starved (largest block ... B), dead-link streak kept at ...` (gelogd vanaf beta.388 telkens wanneer de reeks behouden blijft over een nieuwe associatie), `WiFi: connected but no traffic, forcing a reconnect` en, na de herstart, de reden `WiFi: connected but no traffic`. Gebeurt dit vaker dan één keer, verzamel dan het crashlog en het telnet-log en vraag om hulp (paragraaf 7.14).
 
 **Eerst een tip:** bewaar uw instellingen zolang de gateway werkt. Open `http://<ip-van-uw-otgw>/api/v2/settings` in een browser en sla de pagina op als bestand. Dan hebt u een lijst om na de stappen hieronder opnieuw in te voeren.
 
@@ -538,6 +538,20 @@ Werk deze stappen op volgorde af en stop bij de eerste die helpt:
 Loopt de gateway met BLE uit nog steeds vast, of loopt hij vast op een board met PSRAM, verzamel dan de crash log (paragraaf 7.11) en vraag om hulp (paragraaf 7.14).
 
 ---
+
+### 7.12b OpenTherm Gateway OTGW32 (geen PIC): wat te controleren
+
+De OTGW32 is een nieuw apparaat dat zich nog in het veld moet bewijzen (hoofdstuk 11). Ziet u iets vreemds op een OTGW32?
+
+- **Controleer als wat hij draait.** `GET /api/v2/device/info` hoort `hardware_type` `otgw32` en de hardwaremodus `OT-Direct` te tonen. Toont hij iets anders, meld dat dan.
+- **Het tabblad PIC firmware ontbreekt en PIC-commando's doen niets.** Dat is normaal: er zit geen PIC op deze print.
+- **Het apparaat draait na een start in masterstand.** In gatewaystand luistert het apparaat bij het opstarten 5 seconden naar de thermostaat. Was de thermostaat op dat moment niet aan of niet aangesloten, dan draait het apparaat die start als master. Herstart het met de thermostaat aangesloten.
+- **Dallas-sensoren starten niet.** De standaardpin (GPIO 10) wordt door de print zelf gebruikt en wordt geweigerd. Kies een vrije pin in de instellingen. Hetzelfde geldt voor de S0-teller en de GPIO-uitgang, waarvan de standaardpinnen botsen met pinnen die de print gebruikt.
+- **Bluetooth kan niet worden aangezet.** Het heeft PSRAM nodig, en die heeft deze print niet.
+- **De grafiek toont maar het laatste uur.** Zonder PSRAM bewaart het apparaat 1 uur geschiedenis.
+- **Als OTmonitor de USB-poort opent, kan het apparaat herstarten.** USB is op deze print geen OTmonitor-verbinding; of het herstart hangt af van hoe het programma de USB-besturingslijnen zet en is niet met OTmonitor getest. Gebruik TCP-poort 25238 via het netwerk (standaard uit, zie paragraaf 6.7).
+- **Het opstarten duurt een paar seconden langer bij Board mode Auto.** Het apparaat zoekt tot 3 keer naar een PIC. Zet Board mode op OT-Direct om eenmaal te zoeken.
+- **Melden:** stuur een capture mee (zie 7.14) en vermeld welke hardware u heeft.
 
 ### 7.13 Terugzetten naar fabrieksinstellingen
 

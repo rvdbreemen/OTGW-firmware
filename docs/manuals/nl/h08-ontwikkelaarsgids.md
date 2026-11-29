@@ -24,7 +24,8 @@ De broncode bevindt zich in `src/OTGW-firmware/`. Elk `.ino`-bestand vormt een l
 | `jsonStuff.ino` | Low-level JSON formatting helpers: `sendJsonMapEntry()`, `sendJsonKVLine()`, streaming map builders |
 | `settingStuff.ino` | Instellingen laden/opslaan (LittleFS JSON), `updateSetting()` validatie, gedebouncede flush, side-effect dispatch |
 | `webSocketStuff.ino` | WebSocket-server poort 81, OT-logstreaming, heap backpressure gate |
-| `helperStuff.ino` | Heap health monitor, `canSendWebSocket()`, `canPublishMQTT()`, LittleFS-statushelpers |
+| `helperStuff.ino` | Heap health monitor, `canSendWebSocket()`, `canPublishMQTT()`, LittleFS-statushelpers (de mountcontrole van 60 s leest alleen; er is geen periodieke schrijftest meer, `helperStuff.ino:279-289`) |
+| `fsWriter.ino` / `fsWriter.h` | Achtergrondtaak voor statusbestanden (SAT-PID- en energiebestanden); leest elk bestand na het schrijven terug (`fsWriter.ino:83-94`) |
 | `OTDirect.ino` | OT-Direct-engine (alleen gebruikt op hardware zonder PIC): OTDirect operating modes, command queue met coalesce-by-MsgID |
 | `SATcontrol.ino` | SAT-regellus, verwarmingscurve, boiler state machine, setpoint-injectie, master enable/disable |
 | `SATpid.ino` | PID v3 implementatie: proportioneel, integraal, derivaat met deadband |
@@ -62,15 +63,14 @@ De browser-SPA bevindt zich in `src/OTGW-firmware/data/`. Deze bestanden worden 
 | Bestand / Map | Doel |
 |--------------|------|
 | `build.bat` / `build.sh` | Bouw-entrypoints: zetten hun eigen Python-venv op en starten dan `build.py` |
-| `build.py` | Bouwscript achter de wrappers: roept PlatformIO intern aan, verpakt firmware- en LittleFS-artefacten, produceert de distributiezip |
-| `flash_otgw.bat` / `flash_otgw.sh` | Flash-entrypoints, meegeleverd in de releasezip: eerste USB-flash, `--update`, `--migrate` |
+| `build.py` | Bouwscript achter de wrappers: roept PlatformIO intern aan, verpakt firmware- en LittleFS-artefacten, produceert de distributiezip (die ook de scriptmodules meepakt die `otgw_capture.py` importeert, `build.py:1224-1235`, `build.py:1308-1310`) |
+| `flash_otgw.bat` / `flash_otgw.sh` | Flash-entrypoints, meegeleverd in de releasezip: eerste USB-flash, `--update` (schrijft de app en/of het filesystem zonder wissen, `--app` / `--fs` kiezen een enkel image; `flash_otgw.sh:141-148`), `--migrate` |
 | `flash_esp.py` | Python-flasher: detecteert de seriële poort, schrijft firmware + filesystem naar de ESP32-S3 |
 | `platformio.ini` | PlatformIO-project: omgevingen `esp32`, `esp32-classic` en `esp32-combo`; `esp32-combo` is het target dat gebouwd en uitgeleverd wordt |
 | `evaluate.py` | Statische codekwaliteitscontrole: PROGMEM-gebruik, onveilige patronen, String-klasse audit |
-| `tools/generate_mqttha_data.py` | Legacy-regenerator voor `MQTTHaDiscovery.cpp` uit een gearchiveerd `mqttha.cfg`-template |
-| `scripts/` | PlatformIO pre-build scripts: versie-injectie, bibliotheekpatching |
+| `scripts/` | PlatformIO pre-build scripts (versie-injectie, bibliotheekpatching) en hulpmiddelen zoals `build_manual.py` |
 | `src/libraries/` | De Platform-bibliotheek en vendored Arduino-bibliotheken |
-| `docs/` | C4-architectuurdocs, ADRs, API-referenties, functiedocumentatie |
+| `docs/` | C4-architectuurdocs, ADRs, API-referenties, functiedocumentatie. `docs/MANUAL.md` wordt gegenereerd uit de Engelse hoofdstukken door `scripts/build_manual.py` (`python scripts/build_manual.py`; `--check` geeft exit 1 als het achterloopt); pas het nooit met de hand aan. `tests/test_manual_generated.py` faalt als het niet actueel is |
 | `other-projects/` | Read-only referentiecodebases (PIC-firmware, OTmonitor, SAT) |
 | `backlog/` | Projecttaakbeheer (Backlog.md) |
 
@@ -139,25 +139,15 @@ Belangrijkste patronen die worden gemarkeerd:
 - `strcpy`/`sprintf` zonder grenzen (moet `strlcpy`/`snprintf_P` zijn)
 - `strncmp_P`/`strstr_P` op binaire data (gebruik `memcmp_P`)
 
-#### tools/generate_mqttha_data.py (legacy-regenerator)
+#### MQTTHaDiscovery.cpp (geen generator)
 
-De MQTT Home Assistant auto-discovery-metadata bevindt zich in gecompileerde vorm als `src/OTGW-firmware/MQTTHaDiscovery.cpp`. Dat bestand is de **source of truth** en is in de repository opgenomen. Het bevat gestructureerde PROGMEM-arrays voor sensors, binary sensors, climate en number entities, geindexeerd op OT-message-ID.
-
-Het teksttemplate `mqttha.cfg` dat dit bestand oorspronkelijk genereerde is gearchiveerd naar `docs/archive/mqttha.cfg` en maakt geen deel meer uit van de build. Mocht je `MQTTHaDiscovery.cpp` uit een bijgewerkt template willen regenereren, herstel dan `mqttha.cfg` naar `src/OTGW-firmware/data/mqttha.cfg` en voer uit:
-
-```bash
-python tools/generate_mqttha_data.py
-```
-
-Voor normaal ontwikkelwerk pas je `MQTTHaDiscovery.cpp` rechtstreeks aan en houd je het consistent met de streaming-discovery-consumer in `MQTTstuff.ino`. De legacy-generators `tools/generate_mqttha_progmem.py` en `tools/generate_mqttha_readable.py` zijn behouden als referentie maar worden vervangen door `generate_mqttha_data.py`.
-
-Het gegenereerde bestand is bewust in een eigen `.cpp` translation unit geplaatst om de Xtensa single-TU section/relocation-explosie te voorkomen die optreedt wanneer grote PROGMEM-data in de hoofd-sketch wordt geplaatst.
+De MQTT Home Assistant-auto-discoverymetadata staat in `src/OTGW-firmware/MQTTHaDiscovery.cpp`, de met de hand geschreven bron (ADR-077). Pas dat bestand rechtstreeks aan en houd het consistent met de streaming-discovery-consumer in `MQTTstuff.ino`. De oude generatorscripts (`tools/generate_mqttha_*.py`) zijn in TASK-285 verwijderd; het teksttemplate dat ze lazen staat gearchiveerd als `docs/archive/mqttha.cfg`, en de pijplijn staat beschreven in `docs/archive/mqttha-generator/README.md`.
 
 ---
 
 ### 8.3 Boardhardwarevarianten
 
-De ondersteunde 2.x-hardware is de NodoShop OTGW Classic met een LOLIN S3 Mini of S3 Mini Pro in de Wemos D1 mini-socket; de PIC blijft zitten. De boarddefinities staan in `src/libraries/Platform/src/boards.h`. Elke PlatformIO-omgeving zet precies één `BOARD_*`-preprocessorvlag in `platformio.ini`, en `boards.h` vertaalt die vlag naar `HAS_*`-capability-vlaggen.
+De ondersteunde 2.x-hardware is de NodoShop OTGW Classic met een LOLIN S3 Mini in de Wemos D1 mini-socket; de PIC blijft zitten. De boarddefinities staan in `src/libraries/Platform/src/boards.h`. Elke PlatformIO-omgeving zet precies één `BOARD_*`-preprocessorvlag in `platformio.ini`, en `boards.h` vertaalt die vlag naar `HAS_*`-capability-vlaggen.
 
 **Deze vlaggen zijn boardniveau, niet MCU-niveau.** De aanwezigheid van een PIC, Ethernet-hardware of een directe OpenTherm-interface is een eigenschap van het specifieke Nodoshop-printboard, niet van de MCU-familie. Applicatiecode test alleen de `HAS_*`-vlaggen, nooit de ruwe `BOARD_*`-macro's.
 
@@ -204,7 +194,7 @@ De twee vaste single-engine targets doen geen runtime hardwaredetectie; elk link
 |---|---|---|
 | `esp32` | Zonder PIC | Alleen OTDirect |
 | `esp32-classic` | OTGW Classic + LOLIN S3 Mini | PIC (OTGWSerial via UART) |
-| `esp32-combo` | OTGW Classic + LOLIN S3 Mini of S3 Mini Pro, engine gekozen bij boot | Beide engines ingelinkt |
+| `esp32-combo` | OTGW Classic + LOLIN S3 Mini, engine gekozen bij boot | Beide engines ingelinkt |
 
 `esp32-combo` is het target dat gebouwd en uitgeleverd wordt, en het enige dat op `dev` gebouwd wordt. Bouw het met de wrapper, zonder target-argument:
 
@@ -269,7 +259,7 @@ De OTGW-firmware bevindt zich tussen de OpenTherm-verwarmingsbus en het domotica
 
 #### Niveau 2: Container (`c4-container.md`)
 
-De 2.x-firmware draait op een ESP32-S3 (LOLIN S3 Mini of S3 Mini Pro) in de NodoShop OTGW Classic. De PIC16F-co-processor handelt de OpenTherm-bus af; de ESP32-S3 praat ermee via UART op 9600 baud.
+De 2.x-firmware draait op een ESP32-S3 (LOLIN S3 Mini) in de NodoShop OTGW Classic. De PIC16F-co-processor handelt de OpenTherm-bus af; de ESP32-S3 praat ermee via UART op 9600 baud.
 
 #### Niveau 3: Component (`c4-component.md`)
 
@@ -644,7 +634,9 @@ Bij verbinding toont de firmware een banner met de actuele status en alle beschi
 | `F` | Forceer MQTT HA-discovery voor alle bericht-ID's |
 | `q` | Leest `settings.ini` opnieuw uit LittleFS (`readSettings(true)`). Waarden uit het bestand gelden niet als wijziging door de gebruiker: een actieve SAT-preset houdt zijn doeltemperatuur (`SettingsLoadScope`, TASK-2013); andere setters voeren hun bijwerkingen nog wel uit |
 | `p` | Reset PIC handmatig |
-| `h` | Toon het volledige help-menu |
+| `H` | Alleen in prerelease-builds: de heap bewust leegtrekken, of weer vrijgeven (benchhaak, TASK-2026; `handleDebug.ino:585-589`). De loop-taak houdt vrije heap onder 7168 B en het grootste blok onder 2048 B vast, nooit onder een ondergrens van 4096 B vrij, en geeft zelf na 30 minuten vrij (`handleDebug.ino:316-320`) |
+| `B` | Alleen in prerelease-builds: schakelt een modus in waarin de REST-gate zich gedraagt als bij een uitgeputte heap: maximaal 1 request tegelijk, en het busy-pad sluit de verbinding zonder antwoord (benchhaak, TASK-2921; `handleDebug.ino:590-593`, `restAPI.ino:48-62`, `restAPI.ino:76`, `restAPI.ino:210-214`). Bij elke boot uit |
+| `h` | Toon het volledige help-menu; in prerelease-builds staan ook `H` en `B` erin (`handleDebug.ino:478-481`) |
 
 De macro's sturen uitvoer naar de `debugTelnet`-instantie (een `SimpleTelnet<1>` op poort 23). Er wordt nooit naar `Serial` geschreven. Modulespecifieke conditionele macro's volgen een per-modulevlag in `state.debug`:
 

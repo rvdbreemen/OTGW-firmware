@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : MQTTstuff
-**  Version  : v2.0.0-beta.401
+**  Version  : v2.0.0-beta.503
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **      Modified version from (c) 2020 Willem Aandewiel
@@ -658,6 +658,21 @@ static void _satPvSurplusCmd(const char* v)      { satHandlePvSurplus(v); }     
 static void _satHumidityCmd(const char* v)       { satHandleHumidity(v); }
 static void _satSunElevationCmd(const char* v)   { satHandleSunElevation(v); }
 
+// TASK-3016: weather location over MQTT. The whole payload must be one finite number inside the range; anything else is ignored
+// (the REST path clamps instead, settingStuff.ino SATweatherlat/lon). A clamped 95 would store a wrong place.
+static void _satSetCoordinate(const char* v, const char* key, float lo, float hi) {
+  if (!v || !*v) return;
+  char* endp = nullptr;
+  float f = strtof(v, &endp);
+  if (endp == v || *endp != '\0' || !isfinite(f) || f < lo || f > hi) {
+    DebugTf(PSTR("MQTT: %s ignored, [%s] is not a number in %.0f..%.0f\r\n"), key, v, lo, hi);
+    return;
+  }
+  updateSetting(key, v);
+}
+static void _satWeatherLatCmd(const char* v)     { _satSetCoordinate(v, "SATweatherlat", -90.0f, 90.0f); }
+static void _satWeatherLonCmd(const char* v)     { _satSetCoordinate(v, "SATweatherlon", -180.0f, 180.0f); }
+
 static void _satResetIntegralCmd(const char* v)  { (void)v; satResetControlState(); }
 static void _satFlushCmd(const char* v) {
   (void)v;
@@ -717,9 +732,9 @@ static const SatMqttCmdEntry kSatMqttCmds[] PROGMEM = {
   { "flush",                  nullptr,                _satFlushCmd },
 
   // --- Direct setting-key passthrough ---
-  { "overshoot_margin",       "SATovershootmargin",   nullptr },
   { "pwm_switch_margin",      "SATpwmswitchmargin",   nullptr },   // TASK-1888
   { "heating_system",         "SATsystem",            nullptr },
+  { "room_source",            "SATroomsource",        nullptr },   // TASK-3011: set/<node>/sat/room_source auto|thermostat|external|ble|areas
   { "manufacturer",           "SATmanufacturer",      nullptr },
   { "max_modulation",         "SATmaxmodulation",     nullptr },
   { "dhw_setpoint",           "SATdhwsetpoint",       nullptr },
@@ -773,6 +788,8 @@ static const SatMqttCmdEntry kSatMqttCmds[] PROGMEM = {
   { "valve_offset",           "SATvalveoffset",       nullptr },
   { "solar_freeze_integral",  "SATsolarfreezeint",    nullptr },
   { "zone_count",             "SATzonecount",         nullptr },
+  { "weather_lat",            nullptr,                _satWeatherLatCmd },   // TASK-3016
+  { "weather_lon",            nullptr,                _satWeatherLonCmd },   // TASK-3016
   { "zone_timeout_s",         "SATzonetimeout",       nullptr },
   { "solar_min_elevation",    "SATsolarminelev",      nullptr },
   { "flush_threshold_h",      "SATflushtreshold",     nullptr },
@@ -1266,11 +1283,24 @@ static void connProbePrint(PGM_P label) {
 // open and closes only that one, and only when no burst or boot window needs it. Known limit: once another owner closes
 // the shared window (after boot: the drip tick or a burst end), platformHeapWindowMin() reads 0 and no drop is kept;
 // at boot the boot watch keeps the window open. Loop task only.
+// ADR-265 cut 1 (TASK-2949.6): the SAT pacer counters since boot and the runtime switch, one line after the heap summaries
+// that the bench reads (sat-takeover end, boot done, burst end). Same counters as hd_pace_sat_no / hd_pace_sat_live.
+static void heapPaceLine() {
+  DebugTf(PSTR("[HEAP] pace sat no=%lu live=%lu sw=%d drip no=%lu live=%lu sw=%d conn no=%lu live=%lu sw=%d\r\n"),
+          (unsigned long)satPaceNoCount(), (unsigned long)satPaceLiveCount(), (int)state.debug.bPaceSat,
+          (unsigned long)dripPaceNoCount(), (unsigned long)dripPaceLiveCount(), (int)state.debug.bPaceDrip,
+          (unsigned long)connPaceNoCount(), (unsigned long)connPaceLiveCount(), (int)state.debug.bPaceConn);
+  DebugTf(PSTR("[HEAP] pace tail ovr no=%lu live=%lu stats no=%lu live=%lu sw=%d\r\n"),
+          (unsigned long)ovrPaceNoCount(), (unsigned long)ovrPaceLiveCount(),
+          (unsigned long)statsPaceNoCount(), (unsigned long)statsPaceLiveCount(), (int)state.debug.bPaceTail);
+}
+
 static void satTakeoverHeapTraceFinish() {
   sSatTraceOn = false;
   connProbePrint(PSTR("sat-takeover-probe"));
   DebugTf(PSTR("[HEAP] sat-takeover end min=%lu winMin=%lu free=%lu\r\n"), (unsigned long)platformMinFreeHeap(),
           (unsigned long)platformHeapWindowMin(), (unsigned long)platformFreeHeap());
+  heapPaceLine();
   if (sSatTraceOwnWindow && !sHeapBurstOpen && sBootHeapState != BOOTHEAP_RUN) platformHeapWindowStop();
   sSatTraceOwnWindow = false;
 }
@@ -1450,6 +1480,7 @@ static void bootHeapFinish(const char *pstrReason) {
   DebugTf(PSTR("[HEAP] boot done reason=%s phases=%u allWinMin=%lu nativeMin=%lu outside=%d\r\n"),
           pstrReason, (unsigned)sBootHeapPhases, (unsigned long)sBootHeapAllMin, (unsigned long)nativeMin,
           (nativeMin < sBootHeapAllMin) ? 1 : 0);  // 1 = a dip outside every window
+  heapPaceLine();
 }
 
 // Failsafe: a boot that never reaches the end of the discovery drip stops watching after 10 min.
@@ -1466,6 +1497,7 @@ static void heapBurstClose(const char *reason) {
           (unsigned long)(millis() - sHeapBurstStartMs), reason,
           (unsigned long)sHeapBurstMin, (unsigned)sHeapBurstLines,
           (unsigned)platformFreeHeap(), (unsigned)platformMaxFreeBlock());
+  heapPaceLine();
 }
 
 // Called at the top of onMqttConnect, before anything is queued.
@@ -1833,7 +1865,7 @@ void PrintMQTTError(){
 // boot connect trace (beta.171) showed the heap fall 30-50 KB in the 50-150 ms
 // in which they were sent, and with a browser loading the UI at the same time
 // that reached 2.9 KB, below CRITICAL. onMqttConnect now sends only the birth
-// and the two command subscriptions; connStageTick() sends the rest in four
+// and the two command subscriptions; connStageTick() sends the rest in five
 // portions. A portion goes only when the previous one has left the outbox, the
 // largest block is clear of espMqttClient's 16 KB refusal floor, and the
 // previous portion is CONN_STAGE_GAP_MS old; after CONN_STAGE_MAX_WAIT_MS it
@@ -1844,7 +1876,7 @@ constexpr uint32_t CONN_STAGE_MAX_OUTBOX   = 2;        // packets still queued f
 constexpr uint32_t CONN_STAGE_MIN_BLOCK    = 20480U;   // bytes; espMqttClient refuses below 16 KB
 constexpr uint32_t CONN_STAGE_GAP_MS       = 200;      // a send dip lasted 50-150 ms in the trace
 constexpr uint32_t CONN_STAGE_MAX_WAIT_MS  = 5000;     // then send anyway
-static uint8_t  sConnStage   = 0;   // 0 = idle, 1..4 = next portion to send
+static uint8_t  sConnStage   = 0;   // 0 = idle, 1..5 = next portion to send
 static uint32_t sConnStageMs = 0;   // millis() of connect or of the last portion
 
 static bool     sConnPaceOn = false;  // post-connect pace window for the SAT publish gate (below)
@@ -1859,10 +1891,38 @@ static bool connStageReady(uint32_t nowMs, uint32_t outbox, uint32_t maxBlock) {
   return waited >= CONN_STAGE_GAP_MS && outbox <= CONN_STAGE_MAX_OUTBOX && maxBlock >= CONN_STAGE_MIN_BLOCK;
 }
 
+// ADR-265 cut 3 (TASK-2949.8): the connect portions also ask the shared pacer, on top of the old connStageReady() condition
+// (outbox, block, gap and the 5 s bound all stay, as a hard AND: the pacer never lets a portion go earlier than before). A portion
+// is counted once when the pacer holds it back (sConnPaceNo) and once more when the 5 s bound lets it go without a yes
+// (sConnPaceLive). With the switch off (kMqttPaceConnOn or state.debug.bPaceConn false) connStageReady() decides alone, as before.
+static uint32_t sConnPaceNo = 0;
+static uint32_t sConnPaceLive = 0;
+static bool     sConnPaceNoCounted = false;
+uint32_t connPaceNoCount()   { return sConnPaceNo; }
+uint32_t connPaceLiveCount() { return sConnPaceLive; }
+static void connPaceCountNo() { if (!sConnPaceNoCounted) { sConnPaceNoCounted = true; ++sConnPaceNo; } }
+static bool connStagePaceReady(uint32_t nowMs) {
+  // The old condition stays a hard AND (ADR-265 review of cut 3: no gate lets more through than before, the connect window is
+  // where the large dips sit): the pacer can only hold a portion back, and its counters see the portions it held back or let go.
+  if (!connStageReady(nowMs, (uint32_t)MQTTclient.queueSize(), platformMaxFreeBlock())) return false;
+  const uint32_t waited = nowMs - sConnStageMs;
+  if (waited >= CONN_STAGE_MAX_WAIT_MS) {
+    if (!mqttPaceAllows()) { connPaceCountNo(); ++sConnPaceLive; }
+    return true;
+  }
+  if (mqttPaceAllows()) return true;
+  connPaceCountNo();
+  return false;
+}
+
 static void connStageTick() {
   if (sConnStage == 0) return;
   if (!MQTTclient.connected()) { connStageReset(); return; }
-  if (!connStageReady(millis(), (uint32_t)MQTTclient.queueSize(), platformMaxFreeBlock())) return;
+  const bool ready = (kMqttPaceConnOn && state.debug.bPaceConn)
+      ? connStagePaceReady(millis())
+      : connStageReady(millis(), (uint32_t)MQTTclient.queueSize(), platformMaxFreeBlock());
+  if (!ready) return;
+  sConnPaceNoCounted = false;   // the next portion is counted afresh
   switch (sConnStage) {
     case 1:
       // TASK-410 / ADR-084: briefly subscribe to the six deprecated OT-bus topics so
@@ -1876,28 +1936,61 @@ static void connStageTick() {
     case 3:
       publishAllPICsettings();
       break;
-    default:
+    case 4:
       publishCommandDroppedState();      // TASK-1439: replaces a retained ON left from before a reboot
       publishBoilerUnsupportedMsgids();  // TASK-692 port: republish the retained CSV after every reconnect
       clearBoilerUnsupportedDirty();
       break;
+    default: {
+      // TASK-3000: the two support lists (up to a few hundred bytes each) in a portion of their own, after the outbox drained.
+      // A list this portion could not send (heap, a forced portion under the 16 KB floor) is marked for the minute tick.
+      const uint8_t all  = OT_SUPPORT_LIST_BOILER | OT_SUPPORT_LIST_THERMOSTAT | OT_SUPPORT_LIST_OVERRIDE;
+      const uint8_t done = publishOtSupportMsgidLists(all);
+      clearOtSupportListsDirty(done);
+      markOtSupportListsDirty((uint8_t)(all & ~done));
+      break;
+    }
   }
   DebugTf(PSTR("[HEAP] connect stage %u: free=%u max_block=%u\r\n"), (unsigned)sConnStage, platformFreeHeap(), platformMaxFreeBlock());
   connTraceSample();  // TASK-1757
   sConnStageMs = millis();
-  sConnStage = (sConnStage >= 4) ? 0 : (uint8_t)(sConnStage + 1);
+  sConnStage = (sConnStage >= 5) ? 0 : (uint8_t)(sConnStage + 1);
 }
 
-// TASK-1991: the sweep started in connStageStart() runs after the four portions, one empty retained message per
+// TASK-1991: the sweep started in connStageStart() runs after the five portions, one empty retained message per
 // pass at least 100 ms apart and only while the outbox is shallow (TASK-2004: 26 small retained publishes in one go
 // dipped the free heap ~50 KB on a board without PSRAM). About 40 labels, so the sweep ends a few seconds after connect.
 constexpr uint32_t OVR_CLEAR_GAP_MS = 100;
 static uint32_t sOvrClearMs = 0;
+
+// ADR-265 cut 4 (TASK-2949.9): the stale override sweep and the hourly stats ask the shared pacer. One gate state per producer:
+// the first refusal of a step is counted once (no), a step that goes after MQTT_PACE_MAX_WAIT_MS without a yes is counted once
+// more (live) and the wait starts afresh. The sweep keeps its old outbox limit (CONN_STAGE_MAX_OUTBOX) as a hard AND, the pacer
+// comes on top; the stats had no outbox gate before and now get the pacer (stricter). With the switch off (kMqttPaceTailOn or
+// state.debug.bPaceTail false) both behave as before the cut.
+struct PaceGate { uint32_t since = 0; bool counted = false; uint32_t no = 0; uint32_t live = 0; };
+static bool paceGateStep(PaceGate& g, uint32_t now);   // own prototype: the builder's auto-prototype would sit above the struct (tests/test_ino_prototype_hoisting.py)
+static bool paceGateStep(PaceGate& g, uint32_t now) {
+  if (mqttPaceAllows()) { g.since = 0; g.counted = false; return true; }
+  if (!g.counted) { g.counted = true; ++g.no; }
+  if (g.since == 0) g.since = now ? now : 1;
+  if ((uint32_t)(now - g.since) >= MQTT_PACE_MAX_WAIT_MS) { g.since = 0; g.counted = false; ++g.live; return true; }
+  return false;
+}
+static PaceGate sOvrPaceGate;
+static PaceGate sStatsPaceGate;
+uint32_t ovrPaceNoCount()    { return sOvrPaceGate.no; }
+uint32_t ovrPaceLiveCount()  { return sOvrPaceGate.live; }
+uint32_t statsPaceNoCount()  { return sStatsPaceGate.no; }
+uint32_t statsPaceLiveCount(){ return sStatsPaceGate.live; }
+
 static void staleOverrideClearTick() {
   if (sConnStage != 0) return;
   const uint32_t now = millis();
   if ((uint32_t)(now - sOvrClearMs) < OVR_CLEAR_GAP_MS) return;
+  // The old condition stays a hard AND (ADR-265 review of cut 4): the pacer gate comes on top, it never lets more through than before.
   if ((uint32_t)MQTTclient.queueSize() > CONN_STAGE_MAX_OUTBOX) return;
+  if (kMqttPaceTailOn && state.debug.bPaceTail && !paceGateStep(sOvrPaceGate, now)) return;
   if (staleOverrideClearStep()) sOvrClearMs = now;
 }
 // Post-connect pace window (TASK-1757, beta.215 probes): right after CONNACK the SAT
@@ -2033,6 +2126,16 @@ uint32_t mqttSendSuccessCount = 0;
 // TASK-1339: packets queued in the outbox, for the SAT publish gate (SATmqttPublish.cpp,
 // declared in SATmqttPublish.h). O(n) list walk under the client mutex.
 uint32_t mqttOutboxDepth() { return (uint32_t)MQTTclient.queueSize(); }
+
+// ADR-265 (TASK-2949.6): the shared pacer for deferrable bulk publishers. A QoS 0 packet leaves the outbox once it is
+// written, so this bounds what our producers have waiting, not what already sits in lwIP. Loop task only.
+// Constants and the switch: SATmqttPublish.h.
+bool mqttPaceSatEnabled() { return state.debug.bPaceSat; }
+bool mqttPaceAllows() {
+  if ((uint32_t)MQTTclient.queueSize() > MQTT_PACE_MAX_OUTBOX) return false;
+  if (platformMaxFreeBlock() < MQTT_PACE_MIN_BLOCK) return false;
+  return true;
+}
 
 /*
   topic:  <string> , sensor topic, will be automatically prefixed with <mqtt topic>/value/<node_id>
@@ -2374,6 +2477,52 @@ void publishBoilerUnsupportedMsgids() {
   sendMQTTData(F("otgw-firmware/boiler/unsupported_msgids"), csv, true);  // retained
 }
 
+// TASK-3000 (gruijter, Robert released it): the rest of GET /api/v2/otgw/ot-support as retained CSV, same shape as
+// unsupported_msgids: "<id>R" for every read MsgID, then "<id>W" for every write MsgID.
+//   otgw-firmware/boiler/supported_msgids  - the boiler acknowledged it (blAR / blAW)
+//   otgw-firmware/thermostat/sent_msgids   - the thermostat sent it (tsR / tsW)
+// These bitmaps only grow, so an empty list means "not known yet" and is not published: a retained list on the broker
+// is never replaced by "" (TASK-1781 lesson). The buffer is sized from the bit count (at most "255R," per entry), so
+// a long list is never cut; it is freed right after espMqttClient copied it into its outbox.
+static bool publishMsgidCsv(const __FlashStringHelper* topic, bool (*isRead)(uint8_t), bool (*isWrite)(uint8_t)) {
+  size_t n = 0;
+  for (int i = 0; i <= 255; i++) n += (size_t)isRead((uint8_t)i) + (size_t)isWrite((uint8_t)i);
+  if (n == 0) return true;   // nothing known yet: keep what the broker retains
+  const size_t cap = n * 5 + 1;
+  char* csv = (char*)malloc(cap);
+  if (!csv) return false;   // retried at the next minute tick (the dirty bit stays)
+  size_t pos = 0;
+  for (uint8_t pass = 0; pass < 2; pass++) {
+    for (int i = 0; i <= 255; i++) {
+      if (!(pass == 0 ? isRead : isWrite)((uint8_t)i)) continue;
+      const int w = snprintf_P(csv + pos, cap - pos, PSTR("%s%d%c"), pos == 0 ? "" : ",", i, pass == 0 ? 'R' : 'W');
+      if (w > 0) pos += (size_t)w;
+    }
+  }
+  const bool ok = sendMQTTData(topic, csv, true);  // retained
+  free(csv);
+  return ok;
+}
+
+uint8_t publishOtSupportMsgidLists(uint8_t lists) {
+  if (!settings.mqtt.bEnable || !state.mqtt.bConnected) return 0;
+  uint8_t done = 0;
+  if ((lists & OT_SUPPORT_LIST_BOILER) &&
+      publishMsgidCsv(F("otgw-firmware/boiler/supported_msgids"), isBoilerMsgIdAckedRead, isBoilerMsgIdAckedWrite))
+    done |= OT_SUPPORT_LIST_BOILER;
+  if ((lists & OT_SUPPORT_LIST_THERMOSTAT) &&
+      publishMsgidCsv(F("otgw-firmware/thermostat/sent_msgids"), isThermostatMsgIdSentRead, isThermostatMsgIdSentWrite))
+    done |= OT_SUPPORT_LIST_THERMOSTAT;
+  // TASK-3033: retained true/false once a TT=/TC= override has been judged; before that nothing is published (an
+  // unknown verdict must not read as "works").
+  if (lists & OT_SUPPORT_LIST_OVERRIDE) {
+    const uint8_t v = getOtOverrideVerdict();
+    if (v == 0 || sendMQTTData(F("otgw-firmware/thermostat/override_refused"), v == 2 ? "true" : "false", true))
+      done |= OT_SUPPORT_LIST_OVERRIDE;
+  }
+  return done;
+}
+
 // TASK-2004: the 26 hourly stats used to go out back to back from doTaskMinuteChanged(). On a board without PSRAM
 // (bench .61, 2026-11-16) the free heap fell by ~44 KB inside that burst (50,264 -> 6,484 B at 16:00:00, 26/26
 // topics on the broker, no other publish in that second). They now go out one per loop pass, at least
@@ -2433,6 +2582,7 @@ void loopMQTTStatsPacer(){
   const uint32_t now = millis();
   if ((uint32_t)(now - statsPaceLastMs) < STATS_PACE_MS) return;
   if (getHeapHealth() == HEAP_CRITICAL) return;   // wait; canPublishMQTT() would drop it
+  if (kMqttPaceTailOn && state.debug.bPaceTail && !paceGateStep(sStatsPaceGate, now)) return;   // ADR-265 cut 4
   statsPaceLastMs = now;
   if (!publishStatAt(statsPaceIdx) || ++statsPaceIdx >= STATS_COUNT) statsPaceIdx = STATS_IDLE;
 }
@@ -2813,6 +2963,23 @@ static bool dripOutboxWait(uint32_t outbox, uint8_t& waits) {
   return false;
 }
 
+// ADR-265 cut 2 (TASK-2949.7): the drip asks the shared pacer instead of its own outbox threshold. The liveness is the old
+// tick count (DRIP_OUTBOX_MAX_WAITS ticks in a row, then publish anyway). With the switch off (kMqttPaceDripOn or
+// state.debug.bPaceDrip false) it is exactly dripOutboxWait() as before the cut. The counters are per tick.
+static uint32_t sDripPaceNo = 0;
+static uint32_t sDripPaceLive = 0;
+uint32_t dripPaceNoCount()   { return sDripPaceNo; }
+uint32_t dripPaceLiveCount() { return sDripPaceLive; }
+static bool dripPaceWait(uint8_t& waits) {
+  if (!(kMqttPaceDripOn && state.debug.bPaceDrip)) return dripOutboxWait(mqttOutboxDepth(), waits);
+  if (mqttPaceAllows()) { waits = 0; return false; }
+  ++sDripPaceNo;
+  if (waits < DRIP_OUTBOX_MAX_WAITS) { waits++; return true; }
+  waits = 0;
+  ++sDripPaceLive;
+  return false;
+}
+
 void loopMQTTDiscovery()
 {
   DECLARE_TIMER_SEC(timerDiscoveryDrip, DISCOVERY_INTERVAL_NORMAL, SKIP_MISSED_TICKS);
@@ -2869,7 +3036,7 @@ void loopMQTTDiscovery()
   }
   {
     static uint8_t outboxWaits = 0;  // TASK-1757: ticks skipped in a row on a deep outbox
-    if (dripOutboxWait(mqttOutboxDepth(), outboxWaits)) return;
+    if (dripPaceWait(outboxWaits)) return;   // ADR-265 cut 2: the shared pacer (dripOutboxWait with the switch off)
   }
 
   // Scan pending bitmap for the next set bit
@@ -3739,6 +3906,15 @@ static bool satBLEPublishOneDiscovery(const char* macCompact,
                                          const __FlashStringHelper* valueTemplate,
                                          const char* labelOverride)  // TASK-508: optional, NULL = legacy "BLE %s %s" form
 {
+  // TASK-2971 H5 (ADR-148): a BLE entity turns unavailable when the gateway is offline (avty_t = the gateway
+  // availability topic, as every main entity) or when its value stops coming (exp_aft). The state topics are
+  // published on change plus a heartbeat of at most SAT_HEARTBEAT_MAX_MS (11 min, SATmqttPublish.h), and stop
+  // once the sensor is stale (BLE_STALE_MS, SATble.ino). So the longest gap while the sensor is alive is one
+  // heartbeat plus a publish cycle: 1260 s = 660 s (SAT_HEARTBEAT_MAX_MS, SATmqttPublish.h:58) + 2 x 300 s
+  // (the iBleInterval maximum, settingStuff.ino:1331; BLE_STALE_MS is also 300 s, SATble.ino:42). The four kinds
+  // (temp, rh, bat, rssi) share that cadence, so they share the value. A dead probe turns unavailable in HA
+  // after at most ~21 min. tests/test_ble_discovery_availability.py fails when the three sources outgrow it.
+  static const uint32_t BLE_HA_EXPIRE_AFTER_S = 660UL + 2UL * 300UL;
   if (!settings.mqtt.bEnable) return false;
   if (!MQTTclient.connected()) return false;
   if (!isValidIP(MQTTbrokerIP)) return false;
@@ -3780,6 +3956,8 @@ static bool satBLEPublishOneDiscovery(const char* macCompact,
         "\"name\":\"%s %S\","
         "\"uniq_id\":\"%s_ble_%s_%s\","
         "\"stat_t\":\"%s\","
+        "\"avty_t\":\"%s\","
+        "\"exp_aft\":%lu,"
         "\"dev_cla\":\"%S\","
         "\"unit_of_meas\":\"%S\","
         "\"val_tpl\":\"%S\","
@@ -3794,6 +3972,7 @@ static bool satBLEPublishOneDiscovery(const char* macCompact,
       labelEsc, reinterpret_cast<PGM_P>(friendlyName),
       uniqueId, macCompact, kindKey,
       stateTopic,
+      MQTTPubNamespace, (unsigned long)BLE_HA_EXPIRE_AFTER_S,
       reinterpret_cast<PGM_P>(deviceClass),
       reinterpret_cast<PGM_P>(unit),
       reinterpret_cast<PGM_P>(valueTemplate),
@@ -3806,6 +3985,8 @@ static bool satBLEPublishOneDiscovery(const char* macCompact,
         "\"name\":\"BLE %s %s\","
         "\"uniq_id\":\"%s_ble_%s_%s\","
         "\"stat_t\":\"%s\","
+        "\"avty_t\":\"%s\","
+        "\"exp_aft\":%lu,"
         "\"dev_cla\":\"%S\","
         "\"unit_of_meas\":\"%S\","
         "\"val_tpl\":\"%S\","
@@ -3820,6 +4001,7 @@ static bool satBLEPublishOneDiscovery(const char* macCompact,
       macWithColons, reinterpret_cast<PGM_P>(friendlyName),
       uniqueId, macCompact, kindKey,
       stateTopic,
+      MQTTPubNamespace, (unsigned long)BLE_HA_EXPIRE_AFTER_S,
       reinterpret_cast<PGM_P>(deviceClass),
       reinterpret_cast<PGM_P>(unit),
       reinterpret_cast<PGM_P>(valueTemplate),

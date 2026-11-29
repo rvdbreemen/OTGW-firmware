@@ -47,7 +47,7 @@ function load() {
 }
 
 const payload = (i) => ({
-  final_setpoint: 50, flow_temp: 40 + i, heating_curve: null, current_modulation: 20 * i, flame_on: i > 0,
+  active: true, final_setpoint: 50, flow_temp: 40 + i, heating_curve: null, current_modulation: 20 * i, flame_on: i > 0,
   room_temp: 20.5, outside_temp: 8, pid_output: 1.5, room_temp_age_s: 125, outside_temp_age_s: -1,
 });
 
@@ -58,7 +58,7 @@ test('the chart plots actual flow next to the setpoint and labels the heating cu
   const h = els.satHistChart.innerHTML;
   const titles = [...h.matchAll(/class="axis-txt gtitle"[^>]*>([^<]*)</g)].map((m) => m[1]);
   assert.deepEqual(titles, [
-    'tools.legend_room · tools.legend_outside',
+    'tools.legend_room_sat · tools.legend_outside',   // TASK-3035: the SAT chart says Room (SAT)
     'tools.legend_setpoint · tools.legend_flow · h_mon.sat_curve_title',
     'tools.legend_mod', 'tools.legend_flame', 'tools.legend_pid',
   ]);

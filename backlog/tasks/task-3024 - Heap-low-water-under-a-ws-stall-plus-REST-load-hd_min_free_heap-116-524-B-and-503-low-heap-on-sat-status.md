@@ -1,0 +1,45 @@
+---
+id: TASK-3024
+title: >-
+  Heap low-water under a /ws stall plus REST load: hd_min_free_heap 116-524 B
+  and 503 low-heap on sat/status
+status: To Do
+assignee: []
+created_date: '2026-11-21T19:51:00Z'
+updated_date: '2026-11-28T21:46:00Z'
+labels:
+  - heap
+  - websocket
+  - rest
+milestone: 2.0.0
+dependencies: []
+priority: high
+ordinal: 1138000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Seen twice on .61 (OTGW32, no PSRAM): (1) beta.413+da42aca: hd_min_free_heap 144 B / max_block 500 already at uptime 0:55 (before the capture), 116 B later (capture e2e 21 Nov, OTGW-field-data/bench-otgw32/2026-11-21_task3006-capture-1c16a65/). (2) TASK-3017 bench beta.416+0bac665: hd_min_free_heap 740 -> 524 B with a stalled /ws reader, a browser page and a WEB CONN CAP 503 at 20:44:16 ('5 connections hold TX (0 ws, cap 4)'); a sat/status request got 503 'low heap' (OTGW-field-data/bench-otgw32/2026-11-21_task3017-0bac665/). logHeapStats around the 3017 stall showed ~47 KB free, so the dips are short, deep and unexplained; hd_min is a monotone watermark, not a trend. Candidates to measure, not conclusions: the per-client WS queue (32 shared buffers per stalled client), chunked REST responses held by connections at the ADR-188 TX cap, MQTT outbox bursts (ADR-266 work).
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 Reproduction plan executed: 09's load recipe (a stalled /ws reader + a browser page + REST polling at the TX cap) on .61 with a heap capture (hd_min_free_heap, max block, per-event deltas) that reproduces a dip below 2 KB, or shows it does not reproduce
+- [ ] #2 The consumer that takes the heap at the dip is named from the capture (allocation site or subsystem), with evidence
+- [ ] #3 A fix or a bounded limit keeps hd_min_free_heap above an agreed floor under the same load (floor decided with Robert), red/green on the reproduction
+<!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-11-22 timeline from the TASK-3017 AC3 run (.61, beta.417, info poller 30 s): hd_min_free_heap 4788 after boot -> 2264 (21:55:33, CRITICAL 1) -> 1236 -> 1028 (WiFi drop 21:59) -> 548 -> 200 (22:02:33) -> 192 -> 172 (23:59); CRITICAL entered 10x in 3 h while freeheap read 31-46 KB every 30 s (short deep dips). The dip snapshot (hd_dip_*): free 2404, maxblk 788, ws 0, rest 0, files 0, tx 0, mqtt queue 0, mqtt tx 558 B, 5 TIME_WAIT pcbs: the snapshot names no consumer. The first CRITICAL is at 21:55, before the WiFi drop. The dips trigger the /ws stall of TASK-3017.
+
+2026-11-22: child TASK-3025 (ADR-107 action 1 aborts the /ws TCP instead of a WS close). TASK-3017 bench (4846f20): hd_min_free_heap 784 -> 304 during the A/B/C/D runs; ADR-107 recovery ran at 02:13:24 and 02:38:27 (before=2252), the second closed the healthy client D.
+
+2026-11-22 045e1fd bench: ADR-107 heap recovery fired at 03:21 (before=4180) and 04:08 (before=2868, delta 0) with one or two /ws clients: the dips also occur at low load. Next after TASK-3017 lands, with TASK-3025.
+
+2026-11-28 otgw-dev analysis (full text: OTGW-field-data/_comms/task3024_dip_analysis_and_plan_2026-11-28.md). FACT: .76 (OT-Direct, no PSRAM) dips are transients shorter than the telnet log-line spacing: lowest logged heap 30,248 B in 116,599 lines while hd_min_free_heap fell 15,644 -> 1,552 (21:25:06-21:26:07, critical 1, snapshot free 2972, maxblk 9716, active pcbs 6->2), more warning entries until 21:29 and min 1,548 by 21:36; earlier beta.496 dips 4,080 (19:07) and 624 (19:49), beta.474 2,852. No timer with a ~41.7 min period exists in the tree. The only non-routine line at the 21:26 dip is one GET / (217 KB gz page), but the file response is streamed (512 B file buffer, ADR-216 2-segment send queue, ADR-188 gate) and hd_ack_low_hits/min did not move, so the file itself is not the allocator; a browser load also opens /ws and unlogged REST calls. Dips also occur on idle soaks (not only under sim load); n=1 per condition. UNKNOWN: the allocating site; idle vs sim rate. PLAN (coordinator approved 22:25, build AFTER beta.503 is tagged, own task): prerelease dip catcher with attribution = allocator low-water mark before/after web request, MQTT publish, weather fetch and 60 s task, ring under 200 B, additive hd_dipsrc_* in device/info; one build, one ~2 h sim window on .76 with the T-key dump after a dip via the bench-tester. Pace-MQTT-by-max-block and light-first-page-load stay candidates only until the catcher names the site; no speculative fix. Flip release needs the boot-heap comparison flip vs beta.503 on .76 (flip image +2,376 B static RAM).
+
+2026-11-28 22:47 otgw-dev, new data from the bench-tester (reported by the coordinator): .76 free heap fell to 524 B (lowest so far, no restart) at 22:44:06-08, right after his burst of THREE settings POSTs within 1.5 s (satsimulation=false, sattargettemp, satsimheatrate) plus a debug-flag POST; single hand-set POSTs earlier did not do it. REPRODUCIBLE TRIGGER CANDIDATE (not proven; one event). Code facts (read in 5ec6ca284): POST /api/v2/settings -> postSettings (restAPI.ino:4611) -> updateSetting() per field; updateSetting schedules a 2 s debounce timer for the settings.ini flush, so three POSTs in 1.5 s give ONE deferred flush about 2 s after the last POST: the dip at 22:44:06-08 fits that timing (READING). The flush = writeSettings (settingStuff.ino:291: LittleFS temp file + rename, the loop task) and the per-setting side effects (SAT state change, MQTT publish of the changed settings and of SAT state). Candidate allocating sites to instrument in the dip catcher: (1) postSettings/updateSetting on async_tcp, (2) the deferred writeSettings flush on the loop task, (3) the SAT state/MQTT publish burst after satsimulation/sattargettemp/satsimheatrate change. The bench-tester repeats the same 3 POSTs once on idle .76 at the window end and reads hd_min before/after: that is the cheap A/B before any build. Still no speculative fix.
+<!-- SECTION:NOTES:END -->

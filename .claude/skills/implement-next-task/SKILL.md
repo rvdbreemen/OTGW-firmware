@@ -89,8 +89,8 @@ picked up through step 1.
      question on the issue directly.
 5. **Working a GitHub task**:
    - Bug: follow "Bug fixing: reproduce, then prove". When the issue has no captures, ask
-     the reporter for them in an issue comment (English, answer first, never name the
-     OTGW32 board). Reference the issue in the commit body (`Fixes #<N>` / `Refs #<N>`).
+     the reporter for them in an issue comment (English, answer first; the OTGW32 may be named, but
+     the hardware launch is not announced on Discord until Robert says so). Reference the issue in the commit body (`Fixes #<N>` / `Refs #<N>`).
    - PR: check it out in its own worktree (`git worktree add ../wt-pr<N>` then
      `gh pr checkout <N>` there), run the tests, `evaluate.py --quick` and the combo build,
      and bench-test firmware changes. Post the review findings as a PR review comment.
@@ -139,7 +139,7 @@ picked up through step 1.
 1. Read the task, its notes and the code it touches (follow the "what to
    read" table in `.claude/rules/navigation.md` and the C4 docs for the owning component).
 2. Run `/adr-kit:context <topic>` and honour the Accepted ADRs it returns. For anything that
-   touches SAT, also read `docs/sat/sergeant-d-corrections.md` and list in the plan the entries
+   touches SAT, also read `docs/sat/decisions/sergeant-d-corrections.md` and list in the plan the entries
    the change relies on or conflicts with (SAT ground truth block, `.claude/rules/sat-ground-truth.md`).
 3. Non-trivial new functionality: look for an open-source solution first and record
    what was considered (project rule).
@@ -154,7 +154,7 @@ picked up through step 1.
 Review the design as if someone else wrote it: missed callers and readers, other
 platforms and boards (`HAS_*`), old-firmware/new-UI mixes, settings migration, the
 2-concurrent-API rule, PROGMEM/no-String/no-ArduinoJson, MQTT/REST/HA contracts, and for SAT
-every entry in `docs/sat/sergeant-d-corrections.md` (a conflict goes to Sergeant D). Then
+every entry in `docs/sat/decisions/sergeant-d-corrections.md` (a conflict goes to Sergeant D). Then
 call the **advisor** with the plan (no advisor tool in this session: run one `opus`
 review agent on the plan instead). Adapt the plan to findings that hold; if you
 reject one, write down why. An architectural change, a new dependency or an API/MQTT
@@ -169,12 +169,13 @@ short message. It is a notice; do not wait for a reply.
 changes how SAT controls the boiler (setpoint, PWM, PID, cutoffs, modulation, defaults
 of SAT control settings), post the plan to Sergeant D (`<@821036882946424852>`) asking
 for his advice and his OK, name the open points, and do **not** implement until he
-agrees. The plan quotes the thermo-nova code for that area with `file:line` citations at the
-pinned commit, as the "SAT ground truth" block (`.claude/rules/sat-ground-truth.md`) requires; a plan without them is
-not ready to post. Record the wait in the task notes, leave the task `In Progress`, and continue
+agrees. The plan quotes our current implementation of that area and the recorded decisions it
+rests on, with `file:line` citations, and names how Alex Wijn's SAT (`other-projects/SAT-develop/`, a reference,
+not leading) handles it where that helps, as the "SAT ground truth" block (`.claude/rules/sat-ground-truth.md`)
+requires; a plan without them is not ready to post. Record the wait in the task notes, leave the task `In Progress`, and continue
 the cycle with the next task that does not change SAT behaviour. When his answer
 arrives (via `/backlog_discord`), record it as a numbered entry in
-`docs/sat/sergeant-d-corrections.md` (quote, Discord link, thermo-nova and firmware
+`docs/sat/decisions/sergeant-d-corrections.md` (quote, Discord link, firmware and, where relevant, Alex's code
 comparison, task id; SAT ground truth block in `.claude/rules/sat-ground-truth.md`) and in the task notes, then resume
 the task. The same applies to any correction he makes outside a pending question. SAT changes without a
 behaviour choice (logging, UI, graphs, docs) do not wait.
@@ -213,7 +214,7 @@ diff, each with its own lens and told to refute, not to approve:
   (`sonnet`);
 - add a lens when the change needs it (security for auth/OTA, UI for web changes);
 - for SAT changes, one reviewer checks the diff against every entry in
-  `docs/sat/sergeant-d-corrections.md` and reports any conflict that the plan did not name.
+  `docs/sat/decisions/sergeant-d-corrections.md` and reports any conflict that the plan did not name.
 
 Verify every finding yourself against the code. Fix the ones that hold (implementation
 agent), re-run the affected gates and tests, and note why you rejected the others. A
@@ -244,7 +245,7 @@ If an AC cannot be evidenced (tester, hardware, maintainer sign-off): leave the 
 
 Post what was done: task id, the change in plain words, the evidence (old vs new) and
 the build tag (`2.0.0-alpha.N+hash`). Rules for that channel: English, answer first,
-never name the OTGW32 board, do not tag Sergeant D on build announcements, and say
+the OTGW32 may be named (docs and GitHub; no hardware-launch announcement on Discord until Robert says so), do not tag Sergeant D on build announcements, and say
 plainly what is not verified yet.
 
 ## Step 9: leave the build ready

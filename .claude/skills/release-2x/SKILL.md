@@ -38,7 +38,7 @@ never merges back into dev as a whole: its production commit comments out
 ## Writing style rules
 
 - **Never use em dashes.** All release text in English (the NL Discord post in idiomatic Dutch). No emojis.
-- **Never name the OTGW32 board or the `esp32-otgw32` token publicly.**
+- **The OpenTherm Gateway OTGW32 may be named in docs and on GitHub; it is one of the two supported hardware configurations for firmware 2.0 (Robert, 2026-11-27). No Discord announcement of the hardware launch until Robert says so (silent launch, 27 Nov 2026).**
 
 ## Checkpoints (3)
 
@@ -55,8 +55,11 @@ Each push to `release/2.x` happens only inside this flow after checkpoint 1.
 1. The candidate is a dev commit that shipped as a beta (or rc) and passed field
    testing. Name it: `CAND=<commit>` (usually the last beta tag: `git rev-parse "v2.0.0-beta.N^{}"`).
    Everything between that beta and `CAND` must be bench-tested.
-2. Gates on the candidate: the open release blockers in the tracking task, the 24 h
-   soak on a Classic + S3 Mini, capture runs on Windows, Linux and macOS
+2. Gates on the candidate: the open release blockers in the tracking task, the long run of
+   more than 24 h on the final candidate (Robert, 2026-11-25 22:00 correction: 15 min per TASK on the bench, 60 min on a public beta
+   release build, more than 24 h before the FINAL release; the long run may be field data from public betas and testers: how many units
+   at least, no restart, heap flat; the number N of units is an open question for Robert, put it to him by DM before relying on field data;
+   until he answers, the long run is a 24 h soak on a Classic + S3 Mini; the long run is on the exact production binary, and it and the other gates may run on the local production build of Phase 3b before the go), capture runs on Windows, Linux and macOS
    (TASK-1544 for the first stable). Report each as met or not met with evidence.
 3. **CHECKPOINT 1** (by Discord DM via the coordinator, never as an interactive CLI question; one question per
    decision, with a recommendation. A release is a hard stop: only Robert's explicit yes as a reply to a DM that names
@@ -100,6 +103,7 @@ Each push to `release/2.x` happens only inside this flow after checkpoint 1.
 2. CHANGELOG: on release/2.x rename `## [Unreleased]` to `## [<v>] - <date>`, add an
    empty `[Unreleased]` and the link refs. The beta sections stay below it.
 3. README: no beta disclaimer, highlights for `<v>`.
+3b. `CONTRIBUTORS.md`: refresh the counts and add new contributors since the previous public stable release (GitHub merged PRs, commits and issues; Discord activity), names as people use them in public; update the short list on the web UI About screen to match. Robert's decision 2026-11-20: every public stable release (TASK-2947).
 4. `/update-docs-2x --release <v>` in `../wt-release-2x` for the manuals, API docs,
    C4 docs, `BREAKING_CHANGES.md` and the notes draft. It does not commit and skips
    cleanup; its files are part of this checkpoint and of the Phase 7 cherry-pick.
@@ -133,6 +137,14 @@ Each push to `release/2.x` happens only inside this flow after checkpoint 1.
 
    Hook bypass: the bump hook cannot see a commented-out prerelease as a bump."
    ```
+
+### Phase 3b: Dry run before the go (optional, no push)
+
+The production commit may be built and benched locally before Robert's go (Phase 3, Phase 4), in a locally created `wt-release-2x`
+(first stable: `git worktree add -b release/2.x ../wt-release-2x <CAND>`), with no push of `release/2.x` and no tag. The published asset is
+exactly that benched file: after the go, push the same commit fast-forward (no amend, no rebase, no rebuild), tag it, and verify that the
+sha256 of every release asset equals the one recorded at the bench. Any changed commit, even a docs change, means rebuild and bench again.
+Checkpoint 1 still gates every push, the tag and the publish (Robert, via the coordinator, 2026-11-25).
 
 ### Phase 4: Build and bench check
 
@@ -168,8 +180,10 @@ Each push to `release/2.x` happens only inside this flow after checkpoint 1.
    git push origin v<v>
    git rev-parse --short "v<v>^{}"
    ```
-3. SHA256SUMS (scratchpad) over the flash zip, `.ino.bin`, `.littlefs.bin`,
-   `-merged-full.bin`, `.elf`, `OTGW-safeboot-<v>.bin`.
+3. SHA256SUMS (scratchpad) over the flash zip, `-merged-full.bin`, `.elf`,
+   `OTGW-safeboot-<v>.bin`. No loose `.ino.bin` or `.littlefs.bin` asset and no such
+   name in SHA256SUMS (TASK-3116): an old 1.x flash tool would write them to an
+   ESP8266. They stay inside the flash zip.
 4. Draft:
    ```bash
    gh release create v<v> --draft --verify-tag --title "v<v> - <Short Title>" \
@@ -200,6 +214,8 @@ Each push to `release/2.x` happens only inside this flow after checkpoint 1.
    the last announced beta). Record all message ids in the tracking task.
 2. **CHECKPOINT 3**: show the posts; send after approval with
    `mcp__discord-mcp__send_message`; read each channel back.
+3. **Tell the people who asked for it** (Robert, standing order 2026-11-27: "Informeer de gebruikers of testers die ideeen, features of taken aangedragen hebben op het moment dat ze gepubliceerd worden als een beta"). The comms session (BlueFlame) owns this step. Map each TASK that shipped to its source: the task file's links, the Discord message, the GitHub issue or PR, `.claude/discord-people.local.md`. Send one short message per person per release, in the place where they asked (their Discord thread or channel, or the GitHub issue), in English, answer first, with the real `<@ID>` mention: what changed, what is and is not verified, and the release link. Only things that actually shipped in this release. Keep a ledger in `OTGW-field-data/_comms/contributor_notices_<tag>.md` (person, task, place, message id); no notice twice. The notes and the CHANGELOG record the source per TASK while the lines are written (Phase 2), so this mapping is cheap.
+4. **Tell Sergeant D what changed in SAT** (Robert, standing order 2026-11-27: "sergeant vertelt wanneer je SAT aanpassing doorgevoerd hebt wat er aangepast is"). Owner: BlueFlame. One post per beta in `#dev-sat-mqtt` (with his real `<@ID>` mention, English, answer first, no build announcement) that lists: the numbers of HIS entries that are implemented in this beta; what the firmware does now, before and after, in plain words; what was tested and what was not (host tests, simulator bench, a real boiler or not); and the beta that carries it. Source: the Final Summaries of the tasks, the "SAT changes in this beta" block of the release notes, and the entries in `docs/sat/decisions`. Only things that shipped in this beta; a change that is not in the build is not announced. Record the message id in the tracking task.
 
 ### Phase 7: Back to dev
 

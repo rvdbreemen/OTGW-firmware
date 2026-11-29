@@ -22,10 +22,12 @@
 </script>
 </head>
 <body>
+<!-- TASK-2958 (spec T3 section 1): first Tab stop; moves focus into <main id="main"> -->
+<a class="skip-link" href="#main" data-i18n="core.skip_to_content">Skip to content</a>
 
 
 <div class="headerrow">
-  <span class="big">OTGW firmware <span class="sub">· v2</span></span>
+  <h1 class="big">OTGW firmware <span class="sub">· v2</span></h1>
   <!-- TASK-983: firmware-authentic identity chips (hostname·version + IP·Wi-Fi bars).
        Filled once from /api/v2/device/info at startup; the Wi-Fi bars + dBm refresh
        live from the /api/v2/health poll (fetchConn). -->
@@ -59,18 +61,19 @@
   </div>
 </div>
 <div class="fs-banner" id="fsMismatch" role="alert" hidden></div>
-<div class="switcher">
-  <button class="seg active" data-page="home"><b data-i18n="nav.home">Home</b><small data-i18n="h_home.nav_home_sub">opening page</small></button>
+<nav class="switcher hscroll" aria-label="Main" data-i18n-aria-label="core.nav_main">
+  <button class="seg active" data-page="home" aria-current="page"><b data-i18n="nav.home">Home</b><small data-i18n="h_home.nav_home_sub">opening page</small></button>
   <button class="seg" data-page="sat"><b data-i18n="nav.sat">SAT</b><small data-i18n="h_home.nav_sat_sub">thermostat · control · technical</small></button>
   <button class="seg" data-page="monitor"><b data-i18n="nav.monitor">Monitor</b><small data-i18n="h_home.nav_monitor_sub">log · stats · support · graph · connection</small></button>
   <button class="seg" data-page="settings"><b data-i18n="nav.settings">Settings</b><small data-i18n="h_home.nav_settings_sub">grouped &amp; scannable</small></button>
   <button class="seg" data-page="advanced"><b data-i18n="nav.advanced">Advanced</b><small data-i18n="h_home.nav_advanced_sub">pic · debug · files · system</small></button>
   <button class="seg hidden" data-page="diagnose"><b data-i18n="h_home.nav_diagnose">Diagnose</b><small data-i18n="h_home.nav_diagnose_sub">PIC test menu</small></button>
-</div>
-<div class="wrap">
+</nav>
+<main class="wrap" id="main" tabindex="-1">
 
 <!-- ════════════════ PAGE: HOME ════════════════ -->
 <div id="page-home" class="page active">
+  <h2 class="sr-only" data-i18n="nav.home">Home</h2>
 <div class="viewpick" id="viewPick">
   <button type="button" class="viewpick-btn" id="viewPickBtn" aria-haspopup="true" aria-expanded="false" title="Choose home view" data-i18n-title="h_home.viewpick_title">
     <svg width="15" height="15" viewBox="0 0 15 15" fill="none" stroke="currentColor" stroke-width="1.4" aria-hidden="true"><rect x="1" y="1" width="5.5" height="5.5" rx="1"/><rect x="8.5" y="1" width="5.5" height="5.5" rx="1"/><rect x="1" y="8.5" width="5.5" height="5.5" rx="1"/><rect x="8.5" y="8.5" width="5.5" height="5.5" rx="1"/></svg>
@@ -86,7 +89,7 @@
 <!-- ============ DESIGN A — SYSTEM VIEW ============ -->
 <section id="design-a" class="design active">
   <div class="schemcard">
-    <div class="statusline" id="aStatus"><span class="dot"></span><span id="aStatusTxt">—</span>
+    <div class="statusline" id="aStatus"><span class="dot"></span><span id="aStatusTxt">—</span> <button type="button" class="sat-link" id="aStatusLink" hidden data-i18n="home.status_check_conn">Check connection ›</button>
       <!-- TASK-1837: the appliance type as a label (Boiler, Heat pump, both for hybrid); set in Settings, not here -->
       <span class="appl-tags" id="applTags">
         <span class="appl-tag" data-appl="gas" hidden>🔥 <span data-i18n="h_home.appl_boiler">Boiler</span></span>
@@ -234,7 +237,8 @@
         <path class="house" d="M0,10 L13,-3 L26,10 V28 H0 Z"/>
         <text class="label-big" x="36" y="13" id="aRoom">—</text>
         <text class="label-sub" x="100" y="13" id="aRoomSet"></text>
-        <text class="label-tag" x="36" y="28" data-i18n="h_home.svg_room">ROOM</text>
+        <text class="label-tag" x="36" y="28" id="aRoomTag" data-i18n="h_home.svg_room">ROOM</text>
+        <text class="label-sub" x="0" y="46" id="aRoomSub"></text>
       </g>
 
       <!-- emitter label (TASK-1392: neutral, the emitters may be radiators or floor heating); TASK-1893: centred under the
@@ -242,7 +246,7 @@
       <text class="label-tag" x="638" y="332" text-anchor="middle" data-i18n="h_home.svg_space_heating">SPACE HEATING</text>
     </svg>
 
-    <div class="mobile-strip" id="aStrip"></div>
+    <div class="mobile-strip hscroll" id="aStrip"></div>
   </div>
 
   <div class="tiles">
@@ -257,7 +261,7 @@
 <section id="design-b" class="design">
   <div class="glance">
 
-    <div class="g-status" id="bStatus"><span class="dot"></span><span id="bStatusTxt">—</span></div>
+    <div class="g-status" id="bStatus"><span class="dot"></span><span id="bStatusTxt">—</span> <button type="button" class="sat-link" id="bStatusLink" hidden data-i18n="home.status_check_conn">Check connection ›</button></div>
 
     <div class="hero">
       <svg viewBox="0 0 240 240" aria-label="Room temperature dial" data-i18n-aria-label="h_home.dial_aria">
@@ -266,6 +270,7 @@
         <line class="hero-tick" id="bTick" x1="0" y1="0" x2="0" y2="0"/>
         <text class="hero-big" x="120" y="128" id="bRoom">—</text>
         <text class="hero-sub" x="120" y="152" id="bSet">target —</text>
+        <text class="label-sub" x="120" y="172" id="bRoomSub" text-anchor="middle"></text>
       </svg>
       <div>
         <button class="stepbtn" id="bDown" aria-label="Lower target" data-i18n-aria-label="h_home.target_down">−</button>
@@ -336,14 +341,15 @@
      mode,settings/<name>}. History accumulates client-side (no history endpoint,
      by design — as in the former classic SAT page). -->
 <div id="page-sat" class="page">
+  <h2 class="sr-only" data-i18n="nav.sat">SAT</h2>
   <div class="sat-head">
     <div class="sat-title">SAT · Smart Autotune Thermostat <span class="sat-pill off" id="satPill">…</span></div>
     <button id="satRerunSetup" class="fs-btn" style="margin-left:auto" data-i18n="h_mon.sat_rerun_setup">Re-run setup</button>
-    <label class="sat-switch" style="margin-left:12px"><span id="satEnableLbl">Enabled</span><input type="checkbox" class="sw" id="satEnable"></label>
+    <label class="sat-switch" style="margin-left:12px"><span id="satEnableLbl" aria-hidden="true">Enabled</span><input type="checkbox" class="sw" id="satEnable" aria-label="SAT" data-i18n-aria-label="core.sat_switch_name"></label>
   </div>
 
-  <div class="sat-views">
-    <button class="satview-btn active" data-sv="simple"><b>🏠 <span data-i18n="h_mon.sv_thermo">Thermostat</span></b><small data-i18n="h_mon.sv_thermo_sub">simple</small></button>
+  <div class="sat-views hscroll">
+    <button class="satview-btn active" data-sv="simple" aria-current="true"><b>🏠 <span data-i18n="h_mon.sv_thermo">Thermostat</span></b><small data-i18n="h_mon.sv_thermo_sub">simple</small></button>
     <button class="satview-btn" data-sv="control"><b>🎛 <span data-i18n="h_mon.sv_control">Control</span></b><small data-i18n="h_mon.sv_control_sub">operational</small></button>
     <button class="satview-btn" data-sv="technical"><b>🔬 <span data-i18n="h_mon.sv_tech">Technical</span></b><small data-i18n="h_mon.sv_tech_sub">the control loop</small></button>
   </div>
@@ -365,11 +371,14 @@
         <div class="sat-dial-card">
           <svg viewBox="0 0 240 240" id="satDial" aria-label="Room thermostat" data-i18n-aria-label="h_mon.sat_dial_aria"></svg>
           <div class="sat-steps"><button class="stepbtn" id="satDown" aria-label="lower target" data-i18n-aria-label="h_mon.sat_lower">−</button><button class="stepbtn" id="satUp" aria-label="raise target" data-i18n-aria-label="h_mon.sat_raise">+</button></div>
+          <div class="sat-hint" id="satDialOffHint" hidden data-i18n="tools.sat_dial_off_hint">SAT is off: switch it on (top right) to change the target.</div>   <!-- TASK-2958: next to the dial, not in the message panel -->
         </div>
         <div class="sat-side">
           <div class="sat-status-row"><div class="sat-status-big" id="satStatusBig">—</div>
             <button type="button" class="sat-msg-btn" id="satMsgBtn" hidden aria-expanded="false" aria-controls="satMsgs"><span class="sat-msg-ico" id="satMsgIco">i</span> <span id="satMsgCount">0</span></button></div>
+          <div class="sat-state-sub" id="satStateSub" aria-live="polite" hidden></div>
           <div class="sat-why" id="satWhy" hidden></div>
+          <div class="sat-ble-pin" id="satBlePin" role="status" hidden></div>
           <!-- TASK-1884 U3: every active message in one panel; it opens by itself while a warning is active -->
           <div class="sat-msgs" id="satMsgs" hidden>
           <div class="sat-hint" id="satRoomLost" hidden data-i18n="h_mon.sat_room_lost">Room temperature lost: heating on the curve only</div>
@@ -383,8 +392,9 @@
           <div class="sat-hint" data-i18n="h_mon.sat_presets_hint">Pick a preset or set the temperature — SAT works out the boiler.</div>
         </div>
       </div>
-      <div class="card"><h4><span data-i18n="h_mon.sat_loop_title">SAT control loop</span> <span class="sub" data-i18n="h_mon.sat_loop_live">live</span></h4>
-        <svg viewBox="0 0 780 320" id="satHistChart" style="width:100%;height:auto;display:block"></svg><!-- TASK-1841: drawPanelChart -->
+      <div class="card"><h3><span data-i18n="h_mon.sat_loop_title">SAT control loop</span> <span class="sub" id="satLoopState" data-i18n-skip>live</span></h3>
+        <div class="sat-hist-wrap"><svg viewBox="0 0 780 320" id="satHistChart" style="width:100%;height:auto;display:block"></svg><!-- TASK-1841: drawPanelChart -->
+          <div class="sat-chart-empty" id="satHistEmpty" hidden></div></div>
         <div class="legend" id="satHistLegend"></div>
         <div class="sat-hint"><span data-i18n="h_mon.sat_hist_hint">SAT target and PID output since this page was opened. Full boiler history:</span> <button type="button" class="sat-link" id="satHistMonitorLink" data-i18n="h_mon.sat_hist_link">Monitor &rsaquo; Graph</button></div></div>
       <!-- Closed by default; the open state is stored only on a click on the summary (wireSat, concept rule 4) -->
@@ -414,17 +424,18 @@
     <!-- L2 Control: burner cycle mode, live tiles, heating curve, control status, weather -->
     <div class="sat-l2">
       <div class="sat-row2 sat-row-1up">
-        <div class="card sat-mini"><h4 data-i18n="h_mon.sat_cycle_title">Burner cycle mode</h4><div class="sat-status-big" id="satCycleMode">—</div><div class="sub" id="satCycleSub">—</div></div>
+        <div class="card sat-mini"><h3><span data-i18n="h_mon.sat_cycle_title">Burner cycle mode</span><span class="sat-card-state"></span></h3><div class="sat-status-big" id="satCycleMode">—</div><div class="sub" id="satCycleSub">—</div></div>
       </div>
       <div class="sat-tiles4">
         <div class="sat-tile"><div class="l" data-i18n="h_mon.sat_tile_outside">Outside</div><div class="v" id="satOut">—</div><div class="sub" id="satOutAge" hidden></div></div>
         <div class="sat-tile"><div class="l"><span data-i18n="h_mon.sat_tile_setpoint">Boiler setpoint</span> <span class="tag" data-i18n="h_mon.sat_tile_setpoint_tag">SAT → boiler</span></div><div class="v hot" id="satFlowSet">—</div></div>
-        <div class="sat-tile"><div class="l" data-i18n="h_mon.sat_tile_room">Room</div><div class="v"><span id="satRoom">—</span><span class="sat-trend" id="satRoomTrend"></span></div><div class="sub" id="satRoomAge" hidden></div></div>
+        <div class="sat-tile"><div class="l" data-i18n="h_mon.sat_tile_room">Room</div><div class="v"><span id="satRoom">—</span><span class="sat-trend" id="satRoomTrend"></span></div><div class="sub" id="satRoomAge" hidden></div><div class="sub" id="satRoomSrc" hidden></div></div>
         <div class="sat-tile is-target"><div class="l" data-i18n="h_mon.sat_tile_target">Target</div><div class="v" id="satTargetT">—</div></div>
       </div>
-      <div class="card sat-curve-hero"><h4><span data-i18n="h_mon.sat_curve_title">Heating curve</span> <span class="sub" id="satCurveLbl"></span></h4>
+      <div class="card sat-curve-hero"><h3><span data-i18n="h_mon.sat_curve_title">Heating curve</span> <span class="sub" id="satCurveLbl"></span></h3>
         <div class="curve-wrap">
           <svg viewBox="0 0 600 300" id="satCurveBig"></svg>
+          <div class="sat-curve-empty" id="satCurveEmpty" hidden></div>
           <div class="curve-side">
             <div class="curve-legend" id="satCurveLegend"></div>
             <div class="sat-hint" id="satCurveRec"></div>
@@ -435,40 +446,40 @@
         </div>
       </div>
       <div class="sat-row2 sat-row-2up">
-        <div class="card"><h4 data-i18n="h_mon.sat_ctrl_status">Control status</h4><div class="kv" id="satControlStatus"></div></div>
-        <div class="card"><h4><span data-i18n="h_mon.sat_weather">Weather</span> <span class="sub">Open-Meteo</span></h4><div class="kv" id="satWeatherKv"></div>
+        <div class="card"><h3><span data-i18n="h_mon.sat_ctrl_status">Control status</span><span class="sat-card-state"></span></h3><div class="kv" id="satControlStatus"></div></div>
+        <div class="card"><h3><span data-i18n="h_mon.sat_weather">Weather</span> <span class="sub">Open-Meteo</span></h3><div class="kv" id="satWeatherKv"></div>
           <button class="tbtn" id="satDetectLoc" style="margin-top:8px" data-i18n="h_mon.sat_detect_loc">Detect location</button>
           <span class="sub" id="satCoords" style="margin-left:8px"></span>
           <div class="sub" id="satLocHint" style="margin-top:8px" hidden></div></div>
       </div>
       <!-- TASK-1211: the SAT settings a user chooses (system, presets, indoor source, areas, weather, hot water, season) -->
-      <h4 class="sat-set-head" data-i18n="h_mon.sat_settings_head">SAT settings</h4>
+      <h3 class="sat-set-head" data-i18n="h_mon.sat_settings_head">SAT settings</h3>
       <div class="set-cards" id="satSetL2"></div>
     </div>
 
     <!-- L3 Technical — health, PID, PWM/cycle, smart features, external sensors, simulation, raw JSON -->
     <div class="sat-l3">
-      <div class="card"><h4 data-i18n="h_mon.sat_health">Health</h4><div class="health-strip" id="satHealth"></div></div>
+      <div class="card"><h3 data-i18n="h_mon.sat_health">Health</h3><div class="health-strip" id="satHealth"></div></div>
       <div class="sat-row2 sat-row-2up">
-        <div class="card"><h4 data-i18n="h_mon.sat_pid">PID controller</h4><div class="kv" id="satPidKv"></div></div>
-        <div class="card"><h4 data-i18n="h_mon.sat_pwm">PWM &amp; cycle tracking</h4><div class="kv" id="satPwmKv"></div></div>
+        <div class="card"><h3><span data-i18n="h_mon.sat_pid">PID controller</span><span class="sat-card-state"></span></h3><div class="kv" id="satPidKv"></div></div>
+        <div class="card"><h3><span data-i18n="h_mon.sat_pwm">PWM &amp; cycle tracking</span><span class="sat-card-state"></span></h3><div class="kv" id="satPwmKv"></div></div>
       </div>
-      <div class="card"><h4><span data-i18n="h_mon.sat_cycles24">Burner cycles</span> <span class="sub" data-i18n="h_mon.sat_cycles24_sub">last 24 h</span></h4><div class="kv" id="satCycles24Kv"></div></div>
+      <div class="card"><h3><span data-i18n="h_mon.sat_cycles24">Burner cycles</span> <span class="sub" data-i18n="h_mon.sat_cycles24_sub">last 24 h</span></h3><div class="kv" id="satCycles24Kv"></div></div>
       <!-- TASK-1880 (U10): per PWM ON phase, what SAT asked and what the boiler did -->
-      <div class="card"><h4 data-i18n="h_mon.sat_pwm_phases">PWM ON phases: asked vs done</h4><div class="kv" id="satPwmPhaseKv"></div><div id="satPwmPhaseList"></div></div>
+      <div class="card"><h3 data-i18n="h_mon.sat_pwm_phases">PWM ON phases: asked vs done</h3><div class="kv" id="satPwmPhaseKv"></div><div id="satPwmPhaseList"></div></div>
       <div class="sat-row2 sat-row-2up">
-        <div class="card"><h4 data-i18n="h_mon.sat_smart">Smart features</h4><div class="kv" id="satSmartKv"></div></div>
-        <div class="card"><h4 data-i18n="h_mon.sat_ext">External sensors</h4><div class="kv" id="satExtKv"></div></div>
+        <div class="card"><h3 data-i18n="h_mon.sat_smart">Smart features</h3><div class="kv" id="satSmartKv"></div></div>
+        <div class="card"><h3 data-i18n="h_mon.sat_ext">External sensors</h3><div class="kv" id="satExtKv"></div></div>
       </div>
       <div class="sat-row2 sat-row-2up">
-        <div class="card"><h4 data-i18n="h_mon.sat_sim">Simulation &amp; diagnostics</h4><div class="kv" id="satSimKv"></div>
+        <div class="card"><h3 data-i18n="h_mon.sat_sim">Simulation &amp; diagnostics</h3><div class="kv" id="satSimKv"></div>
           <label class="sat-switch" style="margin-top:10px"><span data-i18n="h_mon.sat_bench_sim">Bench simulation</span><input type="checkbox" class="sw" id="satSim"></label>
           <div class="sub" id="satSimHint" style="margin-top:6px"></div></div>
-        <div class="card"><h4><button class="raw-toggle" id="satRawToggle" aria-expanded="false">▸ <span data-i18n="tools.sat_raw_data">Raw data (JSON)</span></button></h4>
+        <div class="card"><h3><button class="raw-toggle" id="satRawToggle" aria-expanded="false">▸ <span data-i18n="tools.sat_raw_data">Raw data (JSON)</span></button></h3>
           <pre class="raw-json" id="satRawJson" style="display:none"></pre></div>
       </div>
       <!-- TASK-1211: the SAT tuning settings (curve, PID/PWM, offsets, boiler, thermal, sensors, PV boost) -->
-      <h4 class="sat-set-head" data-i18n="h_mon.sat_tuning_head">SAT tuning</h4>
+      <h3 class="sat-set-head" data-i18n="h_mon.sat_tuning_head">SAT tuning</h3>
       <div class="set-cards" id="satSetL3"></div>
     </div>
     <div class="savebar" id="satSaveBar">
@@ -481,9 +492,10 @@
 
 <!-- ════════════════ PAGE: MONITOR ════════════════ -->
 <div id="page-monitor" class="page">
+  <h2 class="sr-only" data-i18n="nav.monitor">Monitor</h2>
 
-  <div class="subtabs">
-    <button class="subtab active" data-tab="mlog" data-i18n="h_mon.tab_log">Log</button>
+  <div class="subtabs hscroll">
+    <button class="subtab active" data-tab="mlog" aria-current="true" data-i18n="h_mon.tab_log">Log</button>
     <button class="subtab" data-tab="mvalues" data-i18n="h_mon.tab_values">Values</button>
     <button class="subtab" data-tab="mstats" data-i18n="h_mon.tab_stats">Statistics</button>
     <button class="subtab" data-tab="msupport" data-i18n="h_mon.tab_support">OT Support</button>
@@ -599,6 +611,7 @@
       <span class="tchip on" id="chipMarks" title="Show where the live connection dropped (red) and came back (green)" data-i18n-title="h_mon.graph_marks_title" data-i18n="h_mon.graph_marks">Disconnects</span>
     </div>
     <div class="graphcard">
+      <div class="g-sat-note" id="gSatNote" hidden></div>
       <div class="legend" id="gLegend"></div>
       <div class="legend" id="gMarkLegend" aria-live="off"></div>
       <!-- TASK-1821: five stacked panels on one time axis, as the 1.x OTGraph. The panel bands are GPANEL in v2.js. -->
@@ -718,7 +731,7 @@
         <!-- TASK-984: override signal on the OT bus, beside the Thermostat -> OTGW segment (TASK-1893). Hidden when zero. -->
         <g id="cnOvr" style="cursor:pointer;display:none" role="button" aria-label="Active gateway overrides — click for detail" data-i18n-aria-label="h_mon.conn_ovr_aria">
           <rect x="12" y="92" width="96" height="26" rx="13" fill="color-mix(in srgb,var(--zone-warn) 16%,var(--panel))" stroke="var(--zone-warn)" stroke-width="1.5"/>
-          <text id="cnOvrTxt" x="60" y="109" text-anchor="middle" font-size="12" font-weight="700" fill="var(--zone-warn)" font-family="var(--font-sans)">⛓ 0 injected</text>
+          <text id="cnOvrTxt" x="60" y="109" text-anchor="middle" font-size="12" font-weight="700" fill="var(--status-warn-text)" font-family="var(--font-sans)">⛓ 0 injected</text>
         </g>
       </svg>
     </div>
@@ -759,11 +772,12 @@
 
 <!-- ════════════════ PAGE: SETTINGS ════════════════ -->
 <div id="page-settings" class="page">
+  <h2 class="sr-only" data-i18n="nav.settings">Settings</h2>
 
   <input class="set-search" id="setSearch" placeholder="Search settings… (e.g. broker, ntp, pin)" data-i18n-placeholder="h_set.search_ph">
 
   <div class="set-layout">
-    <nav class="set-rail" id="setRail"></nav>
+    <nav class="set-rail hscroll" id="setRail" aria-label="Settings sections" data-i18n-aria-label="core.nav_settings_sections"></nav>
     <div>
       <div class="set-cols" id="setCols"></div>
       <div class="savebar" id="saveBar">
@@ -773,29 +787,38 @@
       </div>
     </div>
   </div>
-  <!-- TASK-1893 (Robert 2026-11-13): the copyright line left the page footer. Two cards at the end of Settings:
-       About (as on the project site) and Contributors (most contributions first). Names are not translated. -->
+  <!-- TASK-2948 (Robert 2026-11-20): About in three cards, Makers, Credits and Community, built from the settings row
+       classes (srow/slbl/shint) so the text has the same size as every other Settings card (the TASK-1893 cards used bare
+       <p> at the 16 px body size). Names are not translated. Robert's choices: one neutral line on the AI coding
+       assistants naming the products the git history shows; public names only; a short list here and the full list in
+       CONTRIBUTORS.md. Upstream names from TASK-2947 (code headers, library.properties, README credits). -->
   <div class="adv-card" id="setAbout" style="margin-top:14px">
-    <h4 data-i18n="h_set.about_title">About</h4>
-    <p><span data-i18n="h_set.about_by">This is an independent open-source project by</span> <span data-i18n-skip>Robert van den Breemen</span>.</p>
-    <p><b data-i18n="h_set.about_credits">Credits</b></p>
-    <p><b data-i18n-skip>Schelte Bron</b>: <span data-i18n="h_set.about_schelte">designed the</span> <a href="https://otgw.tclcode.com/" target="_blank" rel="noopener" data-i18n-skip>OpenTherm Gateway</a> <span data-i18n="h_set.about_schelte2">and its PIC firmware.</span></p>
-    <p><b data-i18n-skip>George Ntellas</b>: <span data-i18n="h_set.about_george">designed the SAT algorithm.</span></p>
-    <p><b data-i18n-skip>Alex (Alexwijn)</b>: <span data-i18n="h_set.about_alex">developed the original</span> <a href="https://github.com/Alexwijn/SAT" target="_blank" rel="noopener" data-i18n="h_set.about_alex_link">SAT component for Home Assistant</a><span data-i18n="h_set.about_alex2">, which the SAT controller in 2.0 is ported from.</span></p>
-    <p><span data-i18n="h_set.about_kit">The kit is sold by</span> <a href="https://www.nodo-shop.nl/" target="_blank" rel="noopener" data-i18n-skip>Nodo Shop</a>.</p>
-    <p data-i18n-skip>© 2021-2026 Robert van den Breemen · GPL-3.0</p>
+    <h3 data-i18n="h_set.about_makers">Makers</h3>
+    <div class="srow"><span class="slbl"><b data-i18n-skip>Robert van den Breemen</b><span class="shint" data-i18n="h_set.about_maker_role">Author and maintainer of this independent open-source firmware.</span></span></div>
+    <div class="srow"><span class="slbl"><span class="shint" data-i18n="h_set.about_ai_role">Built with help from AI coding assistants (GitHub Copilot, Claude Code, OpenAI Codex) under Robert's direction and review.</span></span></div>
+    <div class="srow"><span class="slbl"><span class="shint" data-i18n-skip>© 2021-2026 Robert van den Breemen · GPL-3.0</span></span></div>
   </div>
-  <!-- Contributors, most contributions first. Code: commits on dev, main and otgw-1.x.x (git shortlog, bots and AI agents
-       left out, aliases merged). Community: Discord messages in the OTGW server since 2021 (all channels the bot can read,
-       bots and deleted accounts left out). Counted 2026-11-13; Robert van den Breemen leads both lists and is named above. -->
+  <div class="adv-card" id="setCredits">
+    <h3 data-i18n="h_set.about_credits">Credits</h3>
+    <div class="srow"><span class="slbl"><b data-i18n-skip>Schelte Bron</b><span class="shint"><span data-i18n="h_set.about_schelte">Designed the</span> <a href="https://otgw.tclcode.com/" target="_blank" rel="noopener" data-i18n-skip>OpenTherm Gateway</a> <span data-i18n="h_set.about_schelte2">and its PIC firmware.</span></span></span></div>
+    <div class="srow"><span class="slbl"><b data-i18n-skip>George Ntellas (Sergeant D)</b><span class="shint" data-i18n="h_set.about_george">Designed the SAT algorithm.</span></span></div>
+    <div class="srow"><span class="slbl"><b data-i18n-skip>Alex (Alexwijn)</b><span class="shint"><span data-i18n="h_set.about_alex">Developed the original</span> <a href="https://github.com/Alexwijn/SAT" target="_blank" rel="noopener" data-i18n="h_set.about_alex_link">SAT component for Home Assistant</a><span data-i18n="h_set.about_alex2">, which the SAT controller in 2.0 is ported from.</span></span></span></div>
+    <div class="srow"><span class="slbl"><b data-i18n-skip>Nodo Shop</b><span class="shint"><span data-i18n="h_set.about_nodo">Sells the</span> <a href="https://www.nodo-shop.nl/" target="_blank" rel="noopener" data-i18n="h_set.about_nodo_link">OpenTherm Gateway kit</a>.</span></span></div>
+    <div class="srow"><span class="slbl"><b data-i18n-skip>Ihor Melnyk</b><span class="shint" data-i18n="h_set.about_ihor">Wrote the OpenTherm library used for OT-Direct.</span></span></div>
+    <div class="srow"><span class="slbl"><b data-i18n-skip>Bert Melis</b><span class="shint" data-i18n="h_set.about_bert">Wrote espMqttClient, the MQTT client.</span></span></div>
+    <div class="srow"><span class="slbl"><b data-i18n-skip>Jens Fleischer</b><span class="shint" data-i18n="h_set.about_jens">Wrote FSexplorer, the file explorer.</span></span></div>
+    <div class="srow"><span class="slbl"><b data-i18n-skip>RobR</b><span class="shint" data-i18n="h_set.about_robr">Wrote the S0 pulse counter.</span></span></div>
+    <div class="srow"><span class="slbl"><span class="shint" data-i18n="h_set.about_libs">And the authors of the open-source libraries the firmware is built on, among them AsyncTCP, ESPAsyncWebServer, NimBLE-Arduino, WiFiManager, SSD1306Ascii, OneWire, DallasTemperature, AceSorting and EthernetESP32.</span></span></div>
+  </div>
+  <!-- Community, most contributions first. Code: commits on dev, main and otgw-1.x.x (git shortlog, bots and AI agents
+       left out, aliases merged). Discord: messages in the OTGW server since 2021 (bots and deleted accounts left out).
+       Short list from CONTRIBUTORS.md (counted 2026-11-20, public names only, one entry per person); the full list is CONTRIBUTORS.md, refreshed at every stable release. -->
   <div class="adv-card" id="setContrib">
-    <h4 data-i18n="h_set.contrib_title">Contributors</h4>
-    <p data-i18n="h_set.contrib_sub">Thank you to everyone who built, tested and supported this firmware over the years. Most contributions first.</p>
-    <p><b data-i18n="h_set.contrib_code">Code (GitHub)</b></p>
-    <p data-i18n-skip>Dave Davenport, sjorsjuhmaniac, Robbert Lagerweij (rlagerweij), tjfsteele, Rob Roos, Nicole Koopmans, Andre Brait, Ben Hählen, GeorgeZ83, Crash-Evans, STemplar, Dirk Zwager, Halim (hgokduman), Martinvdm, Tommy van der Vorst, mcc05, proditaki</p>
-    <p><b data-i18n="h_set.contrib_community">Community (Discord)</b></p>
-    <p data-i18n-skip>Qball, Richard_HA, fuzzyduck, sergeantd, sjorsjuhmaniac, Schelte Bron (.otgw), proditaki, Bas, RobR, TechJunky, Daballiemo, tjfs, Alexw, Dayton, kapryk85, (DSRT) John H., pzzy8127, GeorgeZ83, Simon Templar, gruijter, WitteTonnie, crashevans, NLJ, DeKemp, Tomas Salfischberger</p>
-    <p data-i18n="h_set.contrib_more">And everyone in the community who reports issues, tests betas and helps others.</p>
+    <h3 data-i18n="h_set.contrib_title">Community</h3>
+    <div class="srow"><span class="slbl"><span class="shint" data-i18n="h_set.contrib_sub">Thank you to everyone who built, tested and supported this firmware over the years. Most contributions first.</span></span></div>
+    <div class="srow"><span class="slbl"><b data-i18n="h_set.contrib_code">Code on GitHub</b><span style="display:block;font-weight:400" data-i18n-skip>DaveDavenport, rlagerweij, DutchessNicole, GeorgeZ83, Roos-AID (RobR), Crash-Evans, STemplar, sjorsjuhmaniac, andrebrait, brhahlen, Martinvdm, hgokduman, justink0k, mcc05, pixelspark, proditaki, tjfsteele</span></span></div>
+    <div class="srow"><span class="slbl"><b data-i18n="h_set.contrib_community">Discord</b><span style="display:block;font-weight:400" data-i18n-skip>Qball, Richard_HA, fuzzyduck, Bas, TechJunky, Daballiemo, Dayton, kapryk85, (DSRT) John H., pzzy8127, gruijter, WitteTonnie, NLJ, DeKemp, Tomas Salfischberger, marcelveldt, beEnry, Indigolight, Deebugzz, Pim_85</span></span></div>
+    <div class="srow"><span class="slbl"><span class="shint"><span data-i18n="h_set.contrib_more">And everyone in the community who reports issues, tests betas and helps others.</span> <a href="https://github.com/rvdbreemen/OTGW-firmware/blob/dev/CONTRIBUTORS.md" target="_blank" rel="noopener" data-i18n="h_set.contrib_full">Full list of contributors</a></span></span></div>
   </div>
 </div><!-- /page-settings -->
 
@@ -803,9 +826,10 @@
 <!-- Top-level Advanced page: the power-user screens that used to live under
      Monitor > Debug. Four sub-tabs; data is fetched on tab-open (not page init). -->
 <div id="page-advanced" class="page">
+  <h2 class="sr-only" data-i18n="nav.advanced">Advanced</h2>
 
-  <div class="subtabs" id="advTabs">
-    <button class="subtab active" data-adv="pic" data-i18n="h_set.tab_pic">PIC firmware</button>
+  <div class="subtabs hscroll" id="advTabs">
+    <button class="subtab active" data-adv="pic" aria-current="true" data-i18n="h_set.tab_pic">PIC firmware</button>
     <button class="subtab" data-adv="debug" data-i18n="h_set.tab_debug">Debug Information</button>
     <button class="subtab" data-adv="files" data-i18n="h_set.tab_files">File System</button>
     <button class="subtab" data-adv="system" data-i18n="h_set.tab_system">System</button>
@@ -832,7 +856,7 @@
         <div class="lbl" id="picProgTxt" data-i18n="h_set.pic_ready">Ready to flash</div>
       </div>
       <div class="adv-card" style="margin-top:14px">
-        <h4><span data-i18n="h_set.gw_title">Gateway settings</span> <span style="font-weight:400;color:var(--muted);font-size:.8rem" data-i18n="h_set.gw_sub">· cached PR= values</span></h4>
+        <h3><span data-i18n="h_set.gw_title">Gateway settings</span> <span style="font-weight:400;color:var(--muted);font-size:.8rem" data-i18n="h_set.gw_sub">· cached PR= values</span></h3>
         <div class="prtable" id="picPrTable"></div>
       </div>
     </div>
@@ -844,7 +868,7 @@
     <pre id="dbgCrash" class="console" style="display:none;max-height:320px;white-space:pre-wrap">—</pre>
     <!-- Diagnostic recording (TASK-1700, ADR-213): local only, off by default -->
     <div class="adv-card" id="diagRec" style="margin:12px 0">
-      <h4><span data-i18n="h_set.rec_title">Diagnostic recording</span> <span style="font-weight:400;color:var(--muted);font-size:.8rem" data-i18n="h_set.rec_sub">· stays on this gateway until you download it</span></h4>
+      <h3><span data-i18n="h_set.rec_title">Diagnostic recording</span> <span style="font-weight:400;color:var(--muted);font-size:.8rem" data-i18n="h_set.rec_sub">· stays on this gateway until you download it</span></h3>
       <div id="diagRecStatus" role="status" aria-live="polite" style="font-size:.85rem" data-i18n="h_set.loading">Loading…</div>
       <div class="fs-btnrow" style="margin-top:10px">
         <button type="button" class="fs-btn primary" id="diagRecStart" data-i18n="h_set.rec_start">Start</button>
@@ -882,7 +906,7 @@
   <!-- ---- System (relocated Tools + new device status + actions, TASK-968/982) ---- -->
   <div id="adv-system" class="mpanel">
     <div class="adv-card" style="margin-bottom:14px">
-      <h4 data-i18n="h_set.dev_status">Device status</h4>
+      <h3 data-i18n="h_set.dev_status">Device status</h3>
       <div class="fs-btnrow" style="gap:8px">
         <span class="fw-badge fw-conn" id="sysConn" title="Live WebSocket link to the gateway" data-i18n-title="h_set.conn_title">● …</span>
         <span class="fw-badge fw-mode" id="sysMode" title="Current OpenTherm rewrite mode" data-i18n-title="h_set.mode_title">⇄ …</span>
@@ -891,7 +915,7 @@
       <p style="font-size:.75rem;color:var(--muted);margin:10px 2px 0" data-i18n="h_set.dev_note">Live gateway link, current OT-rewrite mode, and simulation state.</p>
     </div>
     <div class="fs-actions" style="border-top:0;padding-top:0">
-      <h4><span data-i18n="h_set.sys_actions">System Actions</span> <span style="font-weight:400;color:var(--muted);font-size:.8rem" data-i18n="h_set.sys_actions_sub">· device-wide</span></h4>
+      <h3><span data-i18n="h_set.sys_actions">System Actions</span> <span style="font-weight:400;color:var(--muted);font-size:.8rem" data-i18n="h_set.sys_actions_sub">· device-wide</span></h3>
       <div class="fs-btnrow">
         <button class="fs-btn primary" data-act="update" data-i18n="h_set.act_update">Update Firmware</button>
         <button class="fs-btn" data-act="reboot" data-i18n="h_set.act_reboot">ReBoot</button>
@@ -910,8 +934,9 @@
      picfwtype "diagnose". A board without a PIC never sends that field at all,
      so this is a firmware-type test, not a hardware mode. -->
 <div id="page-diagnose" class="page">
+  <h2 class="sr-only" data-i18n="h_home.nav_diagnose">Diagnose</h2>
   <div class="card">
-    <h4><span data-i18n="h_set.diag_title">PIC diagnose</span> <span class="sub" data-i18n="h_set.diag_sub">interactive test menu on the PIC serial line</span></h4>
+    <h3><span data-i18n="h_set.diag_title">PIC diagnose</span> <span class="sub" data-i18n="h_set.diag_sub">interactive test menu on the PIC serial line</span></h3>
 
     <div id="diagBanner" class="pic-banner warn" style="display:none"></div>
 
@@ -944,7 +969,7 @@
   </div>
 </div><!-- /page-diagnose -->
 
-</div>
+</main>
 <div class="toast" id="toast" role="status" aria-live="polite" data-i18n="h_set.toast_saved">Settings saved</div>
 <!-- TASK-984: floating override-detail panel (fixed position). Opened by #aOvrBadge (Home) and #cnOvr (Monitor map). -->
 <div class="ovr-panel" id="ovrPanel"></div>

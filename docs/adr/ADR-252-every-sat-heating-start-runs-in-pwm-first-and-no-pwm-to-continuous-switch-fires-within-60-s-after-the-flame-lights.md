@@ -1,14 +1,14 @@
 ---
 id: "ADR-252"
 title: "Every SAT heating start runs in PWM first and no PWM to continuous switch fires within 60 s after the flame lights"
-status: "Accepted"
-date: "2026-11-17"
+status: "Superseded"
+date: "2026-11-28"
 binding: false
 gate: null
 documents_shipped: false
 verified_in: []
 supersedes: []
-superseded_by: null
+superseded_by: "ADR-305"
 related:
   - "ADR-254"
 topics:
@@ -41,7 +41,7 @@ format: "canonical"
 
 ## Status
 
-Accepted, 2026-11-17.
+Superseded by ADR-305, 2026-11-28.
 
 ## Status History
 
@@ -62,6 +62,11 @@ status_history:
     changed_by: "Robert van den Breemen (decision, in session 2026-11-16 23:03, relayed by the coordinator session), recorded by Agent (d3)"
     reason: "Accepted: decision Robert van den Breemen (2026-11-16 23:03, coordinator session), recorded by Agent (d3) after the four verification gates passed"
     changed_via: adr-kit lifecycle
+  - date: 2026-11-28
+    status: Superseded
+    changed_by: "Agent: Claude (otgw-docs)"
+    reason: ADR-305 (Accepted 2026-11-28) states in its Status section that it replaces ADR-252 in full; the metadata was not set when ADR-305 was accepted (TASK-3164)
+    changed_via: adr-kit lifecycle
 ```
 
 ## Context
@@ -72,7 +77,7 @@ heating start in continuous: after a heater off it disables PWM (`heating_contro
 PWM is off unless a saved state restores it (`pwm.py:63`, `:89`, `:112-114`), and PWM is enabled only on a sustained overshoot
 (`heating_control.py:262-305`). The firmware mirrored that until TASK-1942.
 
-Sergeant D, who decides SAT behaviour, decided otherwise (`docs/sat/sergeant-d-corrections.md`):
+Sergeant D, who decides SAT behaviour, decided otherwise (`docs/sat/decisions/sergeant-d-corrections.md`):
 
 - entry 385: every heating start runs in PWM first; PWM or continuous is chosen after the start sequence;
 - entry 387: the reasons: (1) after a restart SAT continues in PWM, (2) a start gets a short warm-up of the boiler components,
@@ -174,7 +179,7 @@ The firmware differs from thermo-nova here on purpose.
 
 ## References
 
-- TASK-1942; `docs/sat/sergeant-d-corrections.md` entries 348, 385, 387, 389, 391, 394.
+- TASK-1942; `docs/sat/decisions/sergeant-d-corrections.md` entries 348, 385, 387, 389, 391, 394.
 - `src/OTGW-firmware/SATcontrol.ino`: `satPwmFirstStart()`, `satStartGateActive()`, `satStartGateOpen()`, `satRestoreDeferredStep()`;
   `src/OTGW-firmware/SATcycles.ino`: `satCycleCheckPwmExits()`, `satCycleApplyEndOfCycle()`.
 - thermo-nova `custom_components/sat` at 7beaaf531ee99dc74a19ac74f3c06ce7f2922cfb: `heating_control.py:203-204`, `:229-231`,

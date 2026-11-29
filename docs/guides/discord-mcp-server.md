@@ -60,8 +60,8 @@ ground truth blocks of CLAUDE.md. In short:
 - Testers have no admin control: a change they ask for becomes a task labelled
   `needs-maintainer-ok`. Read-only members get one reply: "Changes go through Robert."
 - Every SAT correction or decision by Sergeant D is recorded in
-  `docs/sat/sergeant-d-corrections.md` in the same session, before it is implemented.
-- Never name the OTGW32 board in public.
+  `docs/sat/decisions/sergeant-d-corrections.md` in the same session, before it is implemented.
+- The OTGW32 may be named in docs and on GitHub (Robert, 2026-11-27); it is one of the two supported hardware configurations for 2.0. No Discord announcement of the hardware launch until Robert says so (silent launch).
 
 ## When calls fail
 

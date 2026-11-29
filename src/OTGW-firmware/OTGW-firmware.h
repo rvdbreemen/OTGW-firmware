@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.h
-**  Version  : v2.0.0-beta.401
+**  Version  : v2.0.0-beta.503
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -317,6 +317,16 @@ bool isThermostatMsgIdSentRead(uint8_t id);
 bool isThermostatMsgIdSentWrite(uint8_t id);
 bool getBoilerUnsupportedDirty();
 void clearBoilerUnsupportedDirty();
+// TASK-3000: which of the two support lists changed since its last MQTT publish.
+enum : uint8_t { OT_SUPPORT_LIST_BOILER = 1, OT_SUPPORT_LIST_THERMOSTAT = 2, OT_SUPPORT_LIST_OVERRIDE = 4 };   // 4: TASK-3033 thermostat/override_refused
+// TASK-3033: does the thermostat follow a TT=/TC= override? 0 unknown, 1 followed, 2 refused (see OTGW-Core.ino, otOverride block).
+void otOverrideNoteCommand(const char* buf, int len);
+void otOverrideNoteUndelivered(const char* buf, int len);   // TASK-3033: the PIC queue gave up on a TT=/TC= (retries used up, PIC refused it)
+bool otOverrideOnThermostatSetpoint(float tr);
+uint8_t getOtOverrideVerdict();
+uint8_t getOtSupportListsDirty();
+void clearOtSupportListsDirty(uint8_t bits);
+void markOtSupportListsDirty(uint8_t bits);
 // TASK-1871: last boiler answer per ID this boot (RAM only), for GET /api/v2/otgw/messages/<id>.
 void recordBoilerAnswer(uint8_t id, uint8_t type, uint32_t nowMs);
 int32_t boilerAnswerAgeS(uint8_t id, uint32_t nowMs);   // -1 = not seen this boot
@@ -325,6 +335,7 @@ enum : uint8_t { OT_VALSRC_NONE = 0, OT_VALSRC_BOILER, OT_VALSRC_GATEWAY, OT_VAL
 void recordValueSource(uint8_t id, uint8_t src);           // TASK-1965: which frame wrote the served value
 const char* valueSourceName(uint8_t id);                   // PSTR: none / boiler / gateway / thermostat / summary / replay
 void publishBoilerUnsupportedMsgids();    // MQTT retained CSV ("14W,16W,24R,...")
+uint8_t publishOtSupportMsgidLists(uint8_t lists);   // TASK-3000: boiler/supported_msgids, thermostat/sent_msgids; returns the lists done
 void loadOtSupportFiles();                 // read /ot-thermo.json and /ot-boiler.json at boot
 void saveOtSupportFilesIfDirty();          // 15-min debounced atomic write
 void saveOtSupportFilesForced();           // TASK-1286: write both now (filesystem update write-back)
@@ -457,6 +468,10 @@ void satControlLoop();
 // safety-tripped SAT is still the owner, it just is not commanding, and handing
 // TSet back to the heating curve in that window is how the two used to fight.
 bool satOwnsControlSetpoint();
+// TASK-3017: one /ws client as device/info shows it (webSocketStuff.ino webSocketSnapshotClients, async_tcp only).
+struct WsClientSnap { uint32_t id; const char* status; uint16_t queueLen; uint32_t statusAgeS; uint32_t ageS; };
+uint8_t webSocketSnapshotClients(WsClientSnap* out, uint8_t max, uint32_t now);
+void satNoteExternalCS(const char* value);   // TASK-3021: a CS= that is not SAT's own (addCommandToQueue)
 // TASK-1709: shape of an OTGW command as the REST API accepts it: a letter, then a letter or a digit (C2=, H2=), then '='.
 // The caller checks the length and the PIC checks the value. Digit-first and non-ASCII prefixes fail.
 inline bool otgwCommandFormatOk(const char* s, size_t len) {
@@ -513,6 +528,8 @@ bool satSimulationBlocksBusTx(const char* cmd, const __FlashStringHelper* source
 void satNotifyPicRestart();       // TASK-1570: PIC banner seen -> SAT resends its on-change MM=/CH=
 void satNotifyBoilerFrameSeen();  // TASK-795 plan §4.2: slave-frame edge hook → deferred auto-disable
 bool satIsEnabled();              // SATcontrol.ino; used by OTDirect.ino (TASK-1759 MsgID 28 slot)
+uint8_t satRoomSourceParse(const char* v, uint8_t current);   // SATcontrol.ino; SATroomsource name/number -> SAT_ROOMSRC_* (TASK-3011)
+const char* satPrimaryRoomSourceName(uint8_t src);          // SATcontrol.ino (TASK-3011)
 bool otRealBoilerSeenRecently();  // TASK-1185: a real boiler B (not loopback, not replayed) within 30 s
 bool satBoilerHardwarePresent();  // TASK-795 plan §4.2: real boiler on bus (REST 409 / MQTT reject guard)
 void satSetDebugForceBoilerPresent(bool on);  // TASK-802 F7-A: test-only boiler-present override (trips §4.2 edge, transient)
@@ -587,7 +604,11 @@ struct DiscoverySection {                    // state.discovery — MQTT auto-di
 // NOT automatically surface on MQTT — add a corresponding
 // case to publishStatAt() in MQTTstuff.ino and raise STATS_COUNT.
 struct HeapDiagSection {                 // state.heapdiag — cumulative heap-pressure diagnostics (reset on reboot)
-  uint32_t iWsDropsTotal            = 0; // lifetime WebSocket messages dropped due to heap pressure
+  uint32_t iWsRecoveryAborts        = 0; // TASK-3025: /ws connections aborted by the heap recovery (ADR-295)
+  uint32_t iWsAckAbortCount         = 0; // TASK-3017: /ws connections aborted on the ack timeout (ADR-189 applied to /ws; not in iWebAckAbortCount)
+  uint32_t iWsAllocFail            = 0; // TASK-3119: /ws broadcasts dropped because textAll() threw std::bad_alloc (also counted in iWsDropsTotal)
+  uint32_t iWsDisconnects           = 0; // TASK-3017: /ws disconnects of accepted clients (incl. the AsyncTCP rx timeout close)
+  uint32_t iWsDropsTotal            = 0; // lifetime WebSocket messages dropped: refused at heap CRITICAL, or not queued for every client (a full client queue, TASK-3017)
   uint32_t iMqttDropsTotal          = 0; // lifetime MQTT messages dropped due to heap pressure
   uint32_t iEnteredLowCount         = 0; // transitions into HEAP_LOW tier (from HEALTHY)
   uint32_t iEnteredWarningCount     = 0; // transitions into HEAP_WARNING tier
@@ -1060,6 +1081,21 @@ inline bool boardPinReserved(int pin, ComboPinMap map) {
 // [board-pin-reserved:end]
 inline bool isBoardReservedPin(int pin) { return boardPinReserved(pin, comboActivePinMap()); }
 
+// [board-has-output:begin] TASK-3120 (Robert Q32 A)
+// The OTGW32 has no pad for the GPIO output (no net on the ESP32-S3 module, no terminal on J4), so the output is hidden
+// there: not started, not enabled by a setting, has_output_pin false in device/info. A runtime predicate, not a compile
+// time macro: the combo image picks its board at boot (HAS_RUNTIME_HW_DETECT), like boardPinReserved().
+inline bool boardHasOutputPin(ComboPinMap map) {
+#if HAS_RUNTIME_HW_DETECT
+  return map != COMBO_MAP_OTGW32;
+#else
+  (void)map;
+  return !HAS_DIRECT_OT;   // a fixed OTGW32 build has none, a fixed Classic build has the D1-mini holes
+#endif
+}
+inline bool boardHasOutputPin() { return boardHasOutputPin(comboActivePinMap()); }
+// [board-has-output:end]
+
 // [legacy-pin-defaults:begin] TASK-1698
 // The S0 and output defaults carried over from 1.x (12 and 16) are board pins on both Classic S3
 // modules (see the TASK-1552 block above), so S0 or the output did nothing until the user changed
@@ -1070,21 +1106,27 @@ inline bool isBoardReservedPin(int pin) { return boardPinReserved(pin, comboActi
 // Sources: LOLIN variants lolin_s3_mini / lolin_s3_mini_pro pins_arduino.h (MISO/MOSI/SS =
 // 13/11/10 and 39/38/37; TFT on 33-36, 38, 40) and docs/hardware/combo-esp32-s3-pinout.md.
 // A pin the user chose stays, and so does a legacy default whose new hole another feature holds.
-// The OTGW32 map keeps 12/16: its free header pins are not documented yet.
+// TASK-3120 (Robert Q32 A, 'S0 is belofte van mij'): on the OTGW32 map the Dallas default 10 is the step-up enable pin,
+// so a stored 10 becomes GPIO 4 (the 1-Wire pin of the board); the S0 default 12 is the W5500 SCK, so a stored 12 becomes
+// GPIO 5, the DI pad of the terminal block (net SWR; the hardware owner confirmed 2026-11-27: 330 R series, 3k3 pull-up,
+// 470 pF to ground; not yet tested with an S0 meter). A target another feature holds stays unmoved. The output default 16 is the W5500 RST; the output is hidden on the OTGW32
+// (boardHasOutputPin() below), so it is not moved there. A stored pin that is not the legacy default never moves.
 #define LEGACY_S0_PIN            12
 #define LEGACY_OUTPUT_PIN        16
+#define LEGACY_SENSOR_PIN        10
 #define CLASSIC_S0_PIN           13   // S3 Mini, D6 hole
 #define CLASSIC_PRO_S0_PIN       39   // S3 Mini Pro, D6 hole
 #define CLASSIC_OUTPUT_PIN       11   // S3 Mini, D7 hole
 #define CLASSIC_PRO_OUTPUT_PIN   37   // S3 Mini Pro, D8 hole
-inline int legacyPinMigrated(int stored, int legacy, ComboPinMap map, int classicPin, int proPin,
+#define OTGW32_DALLAS_PIN        4    // PIN_1WIRE, boards.h
+#define OTGW32_S0_DEFAULT_PIN    5    // DI pad of the terminal block (net SWR), untested with an S0 meter
+#define PIN_KEEP                 1000 // "no migration on this map"
+inline int legacyPinMigrated(int stored, int legacy, ComboPinMap map, int classicPin, int proPin, int otgw32Pin,
                              int busyA, int busyB) {
   if (stored != legacy) return stored;
-  int target;
-  if (map == COMBO_MAP_CLASSIC) target = classicPin;
-  else if (map == COMBO_MAP_CLASSIC_PRO) target = proPin;
-  else return stored;
-  if (target == busyA || target == busyB) return stored;
+  const int target = (map == COMBO_MAP_CLASSIC) ? classicPin : (map == COMBO_MAP_CLASSIC_PRO) ? proPin : otgw32Pin;
+  if (target == PIN_KEEP) return stored;
+  if (target >= 0 && (target == busyA || target == busyB)) return stored;   // -1 (not set) is never "busy"
   return target;
 }
 // [legacy-pin-defaults:end]
@@ -1249,6 +1291,7 @@ void maybeWarnFlashMismatch();                     // one-shot flash-config sani
 //Now load Debug & network library
 #include "debugStuff.h"
 #include "debugFlags.h"          // TASK-1561: debug log flags by name (telnet keys + REST /api/v2/debug/flags)
+#include "tcpRingDiag.h"         // TASK-3119: 1 Hz lwIP / heap ring for the stall after a memory emergency, prerelease builds only (empty in a stable build)
 #include "networkStuff.h"
 #include "helperStuff.h"
 #include "graphHistoryStuff.h"   // TASK-1296: device-side Monitor graph history (ADR-081 stuff.h)

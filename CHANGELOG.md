@@ -5,6 +5,181 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [2.0.0-beta.503] - 2026-11-28
+
+Build in this beta: beta.503 only (previous public beta: beta.496; beta.497 to beta.502 were internal builds and were never published). The final build ran a 60 minute soak on a test unit: no restart, MQTT connected, no crash log, free memory flat. The 2 hour SAT simulation window ran on an earlier candidate build (beta.502) on a second test unit.
+
+### Changed
+- SAT: PWM waits up to 10 minutes for the flame before it starts the burn timer anyway (it was 3 minutes); the minimum burn after ignition stays 3 minutes (10 for a heat pump) (TASK-3155).
+- SAT: the underheat exit (flow 3.0 C or more under the request for 180 seconds) counts only after the flame has burned for 3 minutes; on a cold start the exit for a PWM without off time (300 seconds) still comes first (TASK-3154).
+- SAT: the switch from continuous to PWM after a held overshoot is ignored while the flame is out (TASK-3156).
+- SAT: a PWM burn shorter than 3 minutes that stayed 3 C or more under the request is classed "uncertain" (class 5) and no longer makes SAT leave PWM (TASK-3160).
+- SAT: a return temperature of exactly 0.0 counts as missing, so the flow-based hold and start-up apply; the wait of 5 minutes after boot with the previous setpoint stays (TASK-3152, TASK-3157).
+- SAT: the heating-curve self-tune counts an hour at very low power when the room is more than 0.1 C below the target (TASK-3106). Host tests only: not run on a unit with real low-power hours.
+- SAT: on purpose different from SAT 5.1.0: the live flow in the duty, the overshoot test against the request of this moment, PWM ends when heating demand stops, a plain restore after a restart, the margin as a setting (default 3.0).
+
+### Known issues
+- Memory dips on a board without extra memory (TASK-3024): 4080 bytes about 7 minutes and 624 bytes about 49 minutes after the start in the soak of beta.496, one critical state, recovered within a minute each time, no restart or crash; the same unit dipped to 2852 bytes in the soak of beta.474; cause not explained. A second unit with the same kind of board reached a lowest free memory of 524 bytes (right after a burst of settings changes; earlier 1548 and 1484 bytes) in the 2 hour simulation window of this beta, one critical state per episode, no restart, back to normal at once; still being investigated.
+- A restart after reading the crash log (TASK-3168): in one 24 hour capture on an earlier beta, a restart (task watchdog) happened while the capture tool asked for the crash log; the code path is found, the same path exists in this beta, it is rare (one restart in 23 hours of polling every minute), and it will be fixed in a later beta.
+- The retained state echo of the SAT settings topics is published only once SAT is not held back by its start gates; setting them over MQTT or REST still works.
+- On a unit without a boiler, a retained margin topic stays stale until SAT is active.
+
+## [2.0.0-beta.496] - 2026-11-28
+
+Build in this beta: beta.496 only (previous public beta: beta.474; beta.475 to beta.495 were internal builds and were never published). The exact build (2.0.0-beta.496+313c4ba) ran 72 minutes on a board without a PIC and 63 minutes on a Classic with an S3 module and extra memory, without a restart, crash or watchdog and with MQTT connected in every sample; the free space of the filesystem was not measured. The release image is soaked for one hour on a test unit before it is published; the result is in the release post.
+
+### Changed
+- SAT: switching between continuous and PWM follows the original design. Every heating run starts in continuous mode; PWM starts only when the flow stays at least the switch margin above the request for 60 seconds; PWM ends after 180 seconds with the flow 3.0 C below the request (no flame-age wait), after 300 seconds without off time, when the request reaches the maximum setpoint, or when heating ends. The flame-out fail-safe, the limit of one PWM entry per flame, the 60 second start gate and the wait for the boiler's configuration reply are gone (TASK-3151).
+- SAT: the setting "PWM switch margin" (`satpwmswitchmargin`) defaults to 3.0 C (it was 2.0 C) and is the only overshoot margin, also for the cycle class OVERSHOOT; a stored 1.5 or 2.0 is moved once to 3.0, a value you set yourself stays; the setting "Overshoot margin" (`satovershootmargin`), the topic `sat/overshoot_margin` and the Home Assistant entity "SAT Overshoot Margin" are removed (TASK-3151).
+- SAT: hot water no longer pauses the PWM clock, a PWM start is no longer held back by a burning hot-water flame, the PWM ON time starts over when PWM ends, and a request that falls to the cold setpoint switches heating off at once, without waiting for 180 seconds of flame (TASK-3151).
+- SAT, MQTT: the command `sat/control_mode` is ignored and only writes a log line; `off` still switches SAT off (TASK-3151).
+- SAT: no `MM=T` while PWM runs; a gas boiler gets modulation 0 in PWM and the configured maximum in continuous mode; `MM=T` goes out only when SAT is switched off or after a restart (TASK-3143).
+- SAT: the heating-failure 15 minute window restarts in a tolerance-band pause, so the warning stays silent there (TASK-3112).
+- Web UI, graph: the Monitor graph and the CSV show the room temperature SAT controls on as its own series (TASK-3007).
+- Web UI: settings help in Dutch, German and Greek (166 texts per language, TASK-2927); boards without a PIC hide the rows that do not apply, the LED setting says what it does, an S0 pin of -1 shows an empty field with a hint (TASK-3121).
+- Update safety: `GET /api/v2/device/info` shows `partition_layout`; the update page and `ota_flash.py` refuse an image built for another flash layout, `flash_esp` refuses to write the firmware or filesystem image without a partition table, the USB update of `flash_otgw` tells the layout from the size of the first app slot, and a refused filesystem upload leaves the filesystem mounted (TASK-3128, TASK-2980).
+- Capture tool: the browser capture re-attaches after a DevTools connection error, and a silent telnet or WebSocket stream is reconnected (TASK-2979, TASK-3009).
+- Documentation: manual, API reference and SAT specification follow the new mode switching; a 3.3 V warning for the DI and 1-wire pads of boards with a terminal block.
+- Internal: 87 changes in tests, documentation and decisions, task administration and tooling; nothing to do for users.
+
+### Known issues
+- The retained state echo of the SAT settings topics (`sat/weather_lat`, `sat/weather_lon`, `sat/zone_count` and the other static `sat/*` settings) is published only once SAT is not held back by its start gates; setting them over MQTT or REST still works.
+- On a unit without a boiler, a retained margin topic stays stale until SAT is active.
+- On a unit without extra memory, two web pages open at the same time plus other requests can bring the memory low for a moment.
+- **Memory dips on a board without extra memory, seen again in the soak of this build** (TASK-3024). On a board without extra memory the lowest free memory fell to 4080 bytes about 7 minutes after the start and to 624 bytes about 49 minutes after the start, with one critical memory state. The unit recovered within a minute each time, with no restart and no crash; the code is the same as in the benched build. This is similar to the earlier dip described under the known issue of beta.474 (648 bytes in the beta.452 soak). The same unit showed a dip to 2852 bytes with one critical state about 42 minutes after the start in the soak of beta.474, so a later dip is not new either. The cause is not explained yet and the dips vary from start to start.
+
+## [2.0.0-beta.474] - 2026-11-27
+
+Build in this beta: beta.474 only (previous public beta: beta.458; beta.459 to beta.473 were internal builds and were never published). The exact build (2.0.0-beta.474+7d20639) ran 62 minutes on a Classic with an S3 module and extra memory and 60 minutes on an OT-Direct board without extra memory, without a restart or a crash; a first run on the board without extra memory, overlapped by two web page sessions of our tester, reached a critical memory state once and recovered by itself.
+
+### Changed
+- SAT: a thermostat setpoint change that equals one of the SAT presets selects that preset; this changes the thermostat path only, `sat/target` over MQTT works as before (TASK-3032). Host tests, and the MQTT steps ran on a test unit; not run with a real thermostat.
+- SAT, MQTT: the weather location can be set over MQTT with `sat/weather_lat` (-90 to 90) and `sat/weather_lon` (-180 to 180); a value out of range, or not one number, is ignored. The retained state echo on the same topics has a known limit, see Known issues (TASK-3016). Host tests only; the state echo was verified on a test unit with SAT simulation on (not a real boiler): the topics appeared within seconds.
+- MQTT: new retained topic `otgw-firmware/thermostat/override_refused`: "false" when the thermostat's setpoint follows a `TT=` or `TC=` override within 0.25 C, "true" when it still differs 300 seconds after the command (TASK-3033). Host tests only; not run with a real thermostat.
+- SAT: new and reset installations start with 0 extra rooms (the old default 1 counted the main room); an installation that already saved the zone count keeps it, and an older settings file keeps 1. Zone topics `sat/zone/<n>/active|output|error` are published only for an extra room that has received data, `sat/zone_count` is retained (with the limit in Known issues), and `/api/v2/sat/status` has a `zones` array (TASK-3102). Host tests only.
+- OTGW32: Dallas sensors start on GPIO 4 and the S0 counter on GPIO 5, the DI pin of the terminal block; an installation that still holds an old default is moved once, a pin you chose yourself is never changed; the GPIO output has no pad on this board and is hidden and refused; the S0 counter does not start on the pin that enabled 1-wire sensors use (TASK-3120). Counting S0 pulses on the DI pin is untested.
+- Web UI: the page reconnects with a growing wait (5, 10, 20, 40, then 60 seconds, with jitter) and pauses after repeated short-lived connections; a Reconnect button resumes (TASK-3124). Tried in headless Chrome only. Also: help popover stays inside its card (TASK-3058), chart axis label no longer touches the axis (TASK-3052), clearer English settings help (TASK-3118), the File System table fits a 375 px screen (TASK-2926).
+- Release files: the GitHub release has no loose `.ino.bin` or `.littlefs.bin` file and `SHA256SUMS` lists none; the images stay inside the `-flash.zip` (TASK-3116).
+- Manual: rows for the new MQTT topics, the zone changes and the OTGW32 pins.
+- Internal: 28 changes in documentation and decisions, task administration, bench test keys (beta builds only) and tooling; nothing to do for users.
+
+### Known issues
+- The retained state echo of the SAT settings topics (`sat/weather_lat`, `sat/weather_lon`, `sat/zone_count` and the other static `sat/*` settings) is published only once SAT is not held back by its start gates: the first 60 seconds after boot, a lost OpenTherm link, or a missing outside temperature. On a unit where SAT is held back, those topics stay empty; setting them over MQTT or REST still works. Same as in earlier betas.
+- On a unit without extra memory, two web pages open at the same time plus other requests can bring the memory low for a moment; in our test the unit recovered by itself without a restart (one test run; the web UI reconnect backoff in this beta reduces repeated reconnects).
+- The issues of beta.458 are still open: BLE scanning WiFi loss and failing filesystem updates (TASK-3126), the web interface unreachable for up to about 3 minutes after a severe low-memory event (TASK-3025, TASK-3119), repeated reconnecting on a board without extra memory (TASK-3123) and the memory dip after a start (TASK-3024). See the release notes.
+
+## [2.0.0-beta.458] - 2026-11-27
+
+Build in this beta: beta.458 only (previous public beta: beta.452; beta.453 to beta.457 were internal test builds and were never published). The exact build (2.0.0-beta.458+3f91762) ran 61 minutes on a Classic with an S3 module and 71 minutes on a unit without extra memory, without a restart or a crash.
+
+### Changed
+- Web UI live connections: when memory is almost out, the gateway drops the browser connections of the live log at once instead of asking each tab to close; a tab connects again by itself (about 5 seconds in the bench with the fix alone; after a forced severe low-memory event the web interface and telnet were unreachable for 54 seconds up to almost 10 minutes in our tests on internal builds, see Known issues) (TASK-3025, ADR-295). New counter `hd_ws_recovery_abort` in `GET /api/v2/device/info`.
+- Fixed a crash in the live-log sending on boards without extra memory: when memory ran out the unit restarted; now that log line is dropped and counted (`hd_ws_alloc_fail` in `GET /api/v2/device/info`) (TASK-3122). A test build (a9aa6a9, never published) crashed there in a forced low-memory test.
+- Web UI live connections: a new connection is refused at the handshake while memory is almost gone, so the gateway no longer builds a connection it cannot close safely; a bench build panicked in 1 of 2 runs without this (TASK-3119). Checked with scripted stand-ins for browser tabs on a test unit (3 of 3 runs without a panic on beta.455, an internal build); not proven in real browsers.
+- Manual: new chapters 11 and 12 on hardware configurations; README says which release file to download (TASK-3115).
+- Internal: 63 changes in documentation and decisions, task administration, bench test keys (beta builds only) and tooling; nothing to do for users.
+
+### Known issues
+- On a Classic with an S3 module, BLE scanning can cause WiFi packet loss; in our tests (one unit, one run per state) a filesystem update over WiFi failed 5 of 5 times while BLE was on and worked at the first try with BLE off. If an update fails, turn off the SAT BLE setting ("Enable BLE sensors" under Settings, Sensors), reboot the gateway and repeat the update; turn it back on afterwards. Switching it off takes effect after a reboot: in our test the scan kept running until the reboot. (TASK-3126)
+- After a severe low-memory event (free memory under about 3 KB) the web interface (port 80) and telnet can be unreachable for up to about 3 minutes in our tests, once for almost 10 minutes (internal builds: 455 54 seconds to 2.6 minutes on the unit with extra memory; a test image with the early refusal on 130, 160 and 2 minutes 40 seconds; 456 55 seconds and 4 minutes 21 seconds on the unit with extra memory and 9 minutes 55 seconds on the unit without; this beta 92 seconds to 3 minutes in 3 runs, once about 6 minutes); the unit then normally recovers without a restart. The crash in the live-log sending on a board without extra memory is fixed in this beta (TASK-3122; 3 of 3 test holds without a panic on the unit without extra memory, the build without the catch restarted in 2 of 3); closing a live-log connection, or cleaning up connections, under the same low memory can still fail, and other places in the main loop that ask for memory were not checked (the sending of log lines is covered). On a board without extra memory, open web UI tabs can reconnect repeatedly under very low memory and keep the unit unreachable for several minutes; in the bench the unit recovered after the scripted tabs were stopped (bench: 3 low-memory events in 10 minutes with two reconnecting scripted stand-ins for browser tabs, driven by a test tool heavier than the web UI; real browsers not verified). Needs nearly empty memory, forced on the bench with a test key; no user report. MQTT, the OpenTherm link and SAT were not measured during these gaps. What to do: if the web UI stops answering, close other browser tabs that show the gateway and give it up to about 15 minutes to recover (15 minutes is our estimate, not a guarantee); in our tests it came back within 10 minutes. If it is still dark after 15 minutes, power-cycle the gateway and tell us. (TASK-3025, TASK-3119, TASK-3122, TASK-3123).
+- Memory dip in the first minutes after a start on a unit without PSRAM (the OTGW32): in the release soak of beta.452 the lowest free memory dropped to 648 bytes about 5 minutes after the start and the unit reported a critical memory state once. It did not restart or crash and the memory recovered to about 46 KB. The same unit showed a similar dip on beta.418, so it is not new in beta.452. Open (TASK-3024).
+
+## [2.0.0-beta.452] - 2026-11-27
+
+Build in this beta: beta.452 only (previous public beta: beta.451). It is the build that was tested overnight on a test unit.
+
+### Changed
+- SAT: a hot-water tap late in a heating burst no longer makes the next pause longer than needed. SAT now keeps the flow temperature from just before the tap for the rest of that burst. Checked with automatic tests; not seen with a real hot-water tap or a real boiler yet (TASK-3099).
+- Internal: 32 changes in documentation and decisions, the release publishing tool and task administration; nothing to do for users.
+
+## [2.0.0-beta.451] - 2026-11-26
+
+### Added
+- MQTT: Nagle for the broker connection (TASK-2949.3, ADR-266).
+- MQTT: a shared pacer for SAT topics, discovery, connect steps, override clean-up and hourly statistics (TASK-2949.6, TASK-2949.7, TASK-2949.8, TASK-2949.9, ADR-265); its minimum free block is 17408 bytes and its wait for SAT topics ends in time (TASK-3105).
+- MQTT: the PIC settings topics are retained and no longer republished every 5 minutes (TASK-2949.11).
+- Beta builds: runtime switches and `hd_pace_*` counters for the pacer, and the REST in-flight cap override `restcap` (TASK-2949.6, TASK-3091).
+
+### Changed
+- Home Assistant: 44 protocol-internal sensors are disabled and diagnostic, 21 SAT tuning sensors are diagnostic, for new registrations (TASK-2971.3).
+- Internal: evaluate gates for the pacer, tests for the pacer with and without a prerelease build, the discovery payload diff test, release-note fragments in the backlog (TASK-2949.x).
+
+## [2.0.0-beta.438] - 2026-11-26
+
+### Added
+- SAT: a fixed frost guard for a gateway without a thermostat: with SAT off and no thermostat on the OpenTherm bus, a room at or below 6 C (from the chosen BLE sensor or the external room temperature) gets a 30 C flow request with heating on until the room is back at 7 C. No setting; both board types; REST SAT state `frost_guard_active`. A `CS=` value you send yourself wins, the guard is released when the room temperature goes away, it does nothing in the first 60 s after boot, and with SAT on it stays off. Bench-tested on the OTGW Classic only; not tested with a thermostat on the bus, on the direct OpenTherm board or on a real boiler (TASK-3021).
+- Home Assistant: the entities of a paired BLE probe carry the gateway availability and expire after 21 minutes without a value (TASK-2971.1).
+
+### Changed
+- Home Assistant: 25 OpenTherm binary sensors get device classes (running, problem, connectivity), so flame, central heating, hot water, cooling, faults and connected states show readable words; the state values stay on and off (TASK-2971.2).
+- Web UI: the PIC firmware file table stays readable at 390 px (TASK-3051).
+- Docs: frost guard in the SAT chapter, the SAT specification and the REST description (TASK-3021).
+- Internal: comment-only change in the SAT code naming the overshoot switch margin `fPwmSwitchMargin` and the 3.0 C flame-out fail-safe (beta.437).
+- Internal: release and test tooling in scripts/ changed (publishing, load test sweep, replay fixtures); none of it is part of the firmware image.
+
+### Removed
+- SAT: the setting `satzoneheadroom` is removed (TASK-3089). It had no effect: with at most 4 zones the zones ask for the highest zone output whatever its value. SAT behaviour is unchanged. The key is gone from `GET /api/v2/settings` and `POST /api/v2/settings` answers 400 "Unknown setting name" for it; an old `settings.ini` that still has the key loads without error and drops it on the next save.
+
+## [2.0.0-beta.432] - 2026-11-25
+
+### Changed
+- Web UI: contrast of the SIMULATION badges, titles, hints, placeholders, toast and connection badge reaches 4.5:1, a skipped heading level is fixed, the rail focus ring sits inside its item, and the wizard uses defined colour tokens (TASK-2997).
+- Web UI: the help text of the SAT room source setting is 287 characters instead of 304.
+- Docs: README Quick Start steps 1, 3 and 4 for a first-time owner (TASK-3044); SAT chapters of the manual in plain words (TASK-3055); `sat/room_source` in the SAT command tables; how a cold start leaves PWM (TASK-3053).
+- SAT: the one PWM ON clock per flame was bench-tested on the SAT simulator and ADR-296 is Accepted (TASK-3039).
+- SAT: the central heating enable decision has no default for the tolerance band flag, so a caller that omits it does not compile (TASK-3054).
+- Internal: bound on the BLE pin notice text (TASK-3056); duplicate backlog task ids renumbered and a pre-commit check against new ones (TASK-3042).
+
+## [2.0.0-beta.428] - 2026-11-25
+
+### Changed
+- SAT: PID values are rounded like thermo-nova: kp, ki and kd to 6 decimals, the PID output and the Summer Simmer index to 1 decimal, ties like Python (TASK-3050).
+- SAT: the Kd factor is 0.04 instead of 0.05, so Kd = 336 x Kp (TASK-3041).
+- SAT: PWM switches to continuous only when the flow stays 3.0 C under the request for 180 s after 180 s of flame; at the maximum setpoint it still ends after the 60 s start gate (TASK-3008, ADR-236, ADR-297).
+- SAT: one PWM ON clock per flame: a switch to continuous freezes it, a PWM re-entry resumes it, the minimum burn counts from the real flame-on (TASK-3039, ADR-296).
+- Web UI: the room temperature labels and graph series say whose room temperature they show while SAT is on (TASK-3035).
+- Web UI: SAT page and Home polish: no repeated pause message, chart note off the axis, no modulation or PID history while SAT is paused, badge accessible name (TASK-3012).
+- Web UI: edge fades on the scroll strips at 390 px, one-line Settings rail items, Network reboot dot (TASK-2960).
+
+### Fixed
+- SAT: the No-ignition diagnostic no longer counts a tolerance-band pause as heating asked for (TASK-3034).
+- Capture tool: a failing output folder (for example a network share) no longer loses a long capture. A write error reopens the stream, unwritable lines are kept in memory (8 MiB) and saved to a local fallback folder, a write that hangs is given up after 10 s, a stream that stays silent for 10 minutes is reported (`--stream-silent-minutes`), the tool asks the computer not to sleep, short-run MQTT lines are converted to `csv/mqtt.csv`, and `summary.txt` has a STREAM INTEGRITY block with the lines received, saved, in memory, in fallback and lost (TASK-3006).
+
+## [2.0.0-beta.418] - 2026-11-22
+
+### Added
+- MQTT: two retained topics with the OpenTherm support table that `GET /api/v2/otgw/ot-support` shows, in the format of `boiler/unsupported_msgids` (`<id>R` per read MsgID, then `<id>W` per write MsgID): `otgw-firmware/boiler/supported_msgids` (the MsgIDs the boiler acknowledged) and `otgw-firmware/thermostat/sent_msgids` (the MsgIDs the thermostat sent). Published at connect and within a minute of a change; an empty list is not published (TASK-3000, beta.411).
+- SAT: new setting "Primary room source" (`SATroomsource`: auto, thermostat, external, ble, areas; default auto = the previous order: pinned BLE, averaged room sensors, external MQTT sensor, thermostat). An explicit value puts that source first; a stale primary falls back along the auto order, then to the heating curve only. REST, web UI, MQTT `set/<node>/sat/room_source` and retained `sat/room_source` (TASK-3011, ADR-293, beta.416).
+- SAT: retained MQTT topic `sat/room_temp_source` (ble, areas, external, thermostat, simulation, estimate, none), status field `room_temp_source` and Home Assistant diagnostic sensor `SAT_Room_Temp_Source` (TASK-3015, beta.416).
+- Diagnostics: `device/info` lists the live-log (/ws) clients with status, queue length and ages, plus `hd_ws_disconnects`; discarded live-log messages count in `ws_drops` (TASK-3017, beta.417/418).
+
+### Changed
+- SAT: a Bluetooth room sensor feeds SAT only when it is pinned by the user; the no-pin path and the auto-select of the only fresh sensor are removed, and BLE sensor-to-sensor failover is off by default (only to an area-assigned sensor). A one-time migration keeps a stored pin and shows a "confirm or change" notice (TASK-3011, ADR-293, beta.416).
+- Web UI: the SAT page shows one status per state, with paused, waiting and stopped markers and an "Off" burner-cycle text (TASK-2957, beta.412).
+- Web UI: clearer copy and empty/error states: the Home page shows live data before the first health answer, simulation dialog errors, shorter setting hints, chart notes, the weather link without HTTPS (TASK-2959, beta.413/414).
+- Web UI: SAT settings show "Averaged room sensors" and "Zones" as two groups, sensors numbered 1-4; setting keys, MQTT and REST unchanged (TASK-3014, beta.415).
+
+### Fixed
+- Web UI live log: a browser connection that received nothing could stay open for hours. Every /ws connection now gets a 70 s receive timeout and the ADR-189/ADR-216 send cap and ack-timeout abort, and the web UI reconnects after 90 s of silence (about 150 s in a background tab) (TASK-3017, beta.417/418).
+
+## [2.0.0-beta.410] - 2026-11-21
+
+### Changed
+- SAT: the PWM duty cycle, (requested setpoint - base) / (flow - base), uses the live flow temperature during the PWM ON phase instead of a boiler temperature held from 180 s after ignition; only the first 30 s after ignition use the smoothed flow (EMA 0.3/0.7), including the tick 30 s after ignition with 1 s slack for tick jitter. In the PWM OFF phase the flow of the last ON tick is frozen and the duty is recomputed with the current request, so a cooling flow does not shorten the pause. MM=T (full modulation) is sent only when the raw duty is above 1.03, no longer as soon as the duty reaches the top range. Reverses the entry-64 choice to keep thermo-nova's held temperature, with Robert's OK (Sergeant D's entries 436 to 447; TASK-2993, TASK-2992, beta.410).
+- Web UI: contrast tokens per context in light and dark theme (accent, active main-nav item, text on accent fills, warning text, SAT pill, "SAT -> boiler" tag), with a contrast regression test over every visible text (TASK-2956, beta.408); the wizard buttons and the injected-values chip pass contrast again, with a gate on inline accent styles (TASK-2998, beta.409).
+- Capture and flash tools: `capture-mqtt-debug.bat` and `flash_otgw.bat` keep their window open after a double-click ("Press any key to close this window.", exit code kept); the interactive capture asks how long to record (until Q, 24 h, 3 days), saved as the next default (TASK-2965).
+
+### Fixed
+- SAT: the switching between continuous and PWM within one burn that came from the held boiler temperature: during warm-up the duty hit the top range and asked for full modulation while the flow was already above the request (indigo_light, 19 November; TASK-2993, beta.410).
+- Web UI: after Enter or Space on a Settings rail button the keyboard focus stays on that button instead of falling back to the page body (TASK-2991, beta.407).
+
+## [2.0.0-beta.405] - 2026-11-21
+
+### Changed
+- Web UI: with SAT on, the Home room temperature readouts show the room temperature SAT regulates on (sat/status room_temp); the thermostat's MsgID 24 goes in a tooltip, only when the thermostat reports one (TASK-2946, beta.402 and beta.403).
+- Web UI: the About screen at the end of Settings is three cards, Makers, Credits and Community, in the settings row type, with a link to CONTRIBUTORS.md (TASK-2948, beta.403).
+- Web UI: accessibility structure: a skip link, one h1, labelled main and Settings navigation, a hidden heading per page, aria-current on the active page, SAT view, Monitor tab and Advanced tab (also on first load), the SAT switch named "SAT", one disabled look, one focus ring (also inside the scrolling page switcher), Settings rail items as buttons (TASK-2958, beta.404; TASK-2982, beta.405).
+
 ## [2.0.0-beta.401] - 2026-11-20
 
 ### Changed
@@ -733,7 +908,7 @@ Same firmware code as the dev build 2.0.0-beta.6; it collects the dev builds 2.0
 - **The classic web UI is removed; v2 is the only web UI** (ADR-192). The UI switch and the classic-only `ui_*` settings are gone; older settings files still load. The File Explorer has its own small stylesheet and is shown at `/` when the web UI file is missing, so a broken UI can be repaired over WiFi.
 - **Web files are minified at build time** (ADR-190), still as plain text (no gzip). The web UI files now need 620 KiB of filesystem space instead of 1460 KiB.
 
-- **Project relicensed from MIT to GNU GPLv3.** Applies to the project's own code (Robert van den Breemen, sole copyright holder), including the root LICENSE and every source file that previously carried an MIT header/footer. Third-party vendored libraries (`src/libraries/OpenTherm` — (c) Ihor Melnyk, `src/libraries/OTGWSerial` — (c) Schelte Bron) and the LGPL-2.1-licensed portions of `FSexplorer.ino` (c) Jens Fleischer keep their original licenses and copyright notices unchanged.
+- **Project relicensed from MIT to GNU GPLv3.** Applies to the project's own code (Robert van den Breemen, sole copyright holder), including the root LICENSE and every source file that previously carried an MIT header/footer. Third-party vendored libraries (`src/libraries/OpenTherm`: (c) Ihor Melnyk, `src/libraries/OTGWSerial`: (c) Schelte Bron) and the LGPL-2.1-licensed portions of `FSexplorer.ino` (c) Jens Fleischer keep their original licenses and copyright notices unchanged.
 - **MQTT on-change publishing is now the default** (TASK-791, ADR-116). New setting `MQTTonChangePublishing` defaults to `true`, and the publish interval defaults to `60` seconds: changed OpenTherm values publish immediately, unchanged values refresh once per minute. On upgrade, a config that still has `MQTTinterval=0` is migrated once to `60` (persisted via the deferred settings write, no boot-time rewrite). Untick "MQTT Publish On-Change" (or set `MQTTonChangePublishing=false`) to restore legacy publish-every-message behaviour. The TASK-400 status-bit heartbeat is independent and unchanged.
 - **`settings.sat.iBleInterval` semantics** (TASK-494). Repurposed from "BLE scan rate" to "publish/state-update cadence". The BLE radio scans continuously on ESP32 since this release; existing user configs continue to load and round-trip cleanly. WebUI tooltip updated.
 - **MQTT `resetgateway` command** now requires payload `"1"` (matching the HA-discovery `payload_press` value already shipped) and is rate-limited to one PIC reset per 5 seconds. Non-matching payloads are logged and ignored; rapid retries inside the cooldown window are silently dropped with a log line. Closes the unauthenticated-LAN reset-storm path raised by the dev review (TASK-668, port of dev TASK-661).
@@ -823,7 +998,7 @@ These classic web UI features are not in v2 (details in `docs/history/2026-10-15
 - **`flash_otgw.bat` returned exit code 0 on some errors** inside a block.
 
 - **Answers the gateway made itself counted as boiler evidence** (TASK-1185, follow-up of TASK-1086). An OT-Direct answer the gateway built (SR= table, master-mode WRITE-ACK echo or cache replay, loopback mode) no longer marks a message id as acknowledged in `GET /api/v2/otgw/ot-support`, and its type-7 OT log line reads `(gateway answer)` instead of `(boiler does not implement)` or `(boiler rejected write)`. A loopback B frame no longer switches SAT simulation off, and on a combo board running OT-Direct in loopback the SAT availability gate no longer reports a real boiler, so the simulation enable is not refused with HTTP 409 (ADR-117 section 2). PIC frames, the PIC's proxy answers (ADR-103) and genuine boiler frames count as before. Lines the `/otgw_simulation.log` replay injects are no boiler evidence either: they are decoded and published and keep `boiler_connected` up, but set no verdict or acknowledged bit and no longer switch SAT simulation off. `/ot-boiler.json` moves to format 2: the first boot on this version ignores a format-1 file once, so false verdicts and acknowledged bits from older builds disappear, and live OpenTherm traffic relearns the real ones within minutes.
-- **Telnet and ser2net discarded client payload at accept, teardown and slot release** (TASK-1145, SimpleTelnet `260aca5`). The vendored SimpleTelnet submodule moves off the diverged `123106f` (GPLv3 relicense, no fixes) onto upstream `main`, which carries the relicense *and* the fixes. Two are behavioural. `_flushTx(idx)` now runs before `_tx` is cleared on slot release, so bytes that `write()` already reported as accepted get one bounded chance to leave instead of being destroyed along with our own ring buffer ahead of lwIP. The unconditional inbound-discard loop at accept and teardown is gone: it could not tell an IAC sequence from payload, so a client that pipelined a command with `connect()` lost it, and on the raw ser2net/OTmonitor bridge (ADR-143) — where there is no negotiation to strip at all — it could only destroy user data. Telnet negotiation remains handled per byte by `_filterByte()` on the read path. The third change replaces the deprecated `AsyncClient::close(bool)` with `close()` (the parameter is documented "ignored" and the overload forwards to `close()`), removing ~27 deprecation-warning instances per build.
+- **Telnet and ser2net discarded client payload at accept, teardown and slot release** (TASK-1145, SimpleTelnet `260aca5`). The vendored SimpleTelnet submodule moves off the diverged `123106f` (GPLv3 relicense, no fixes) onto upstream `main`, which carries the relicense *and* the fixes. Two are behavioural. `_flushTx(idx)` now runs before `_tx` is cleared on slot release, so bytes that `write()` already reported as accepted get one bounded chance to leave instead of being destroyed along with our own ring buffer ahead of lwIP. The unconditional inbound-discard loop at accept and teardown is gone: it could not tell an IAC sequence from payload, so a client that pipelined a command with `connect()` lost it, and on the raw ser2net/OTmonitor bridge (ADR-143) (where there is no negotiation to strip at all) it could only destroy user data. Telnet negotiation remains handled per byte by `_filterByte()` on the read path. The third change replaces the deprecated `AsyncClient::close(bool)` with `close()` (the parameter is documented "ignored" and the overload forwards to `close()`), removing ~27 deprecation-warning instances per build.
 
 - **HA `DHW Control` / `Thermostat` / SAT / sensor entities flapping `unavailable`** (TASK-608, ADR-102; 2.0.0 port of dev TASK-607/ADR-074, PR #583). HA entity availability (`avty_t` = the base `<toptopic>/value/<nodeid>` topic) now reflects only the ESP↔MQTT link (birth/LWT) instead of OpenTherm-bus liveness: `publishOTGWConnectedState()` no longer overwrites the base topic with the `state.otBus.bOnline` 30 s wall-clock window, which flapped every HA entity when OT traffic was bursty or the clock unstable. OT-bus liveness remains on the dedicated `otgw_connected` sensor (unchanged). ESP32-S3's faster NTP makes the trigger rarer than on ESP8266, but the defect/fix are platform-independent. **Contract change:** consumers that read the base topic as OT-bus liveness must migrate to the `otgw_connected` sensor.
 
@@ -1020,7 +1195,7 @@ These classic web UI features are not in v2 (details in `docs/history/2026-10-15
 
 ### Added
 
-- **Comprehensive Home Assistant auto-discovery**: All OpenTherm message types automatically exposed to Home Assistant — 309 discovery configurations across 80+ message IDs covering heating, cooling, solar thermal, DHW, ventilation/heat recovery, CH2, relative humidity, operational counters, and system status. No manual YAML required.
+- **Comprehensive Home Assistant auto-discovery**: All OpenTherm message types automatically exposed to Home Assistant, 309 discovery configurations across 80+ message IDs covering heating, cooling, solar thermal, DHW, ventilation/heat recovery, CH2, relative humidity, operational counters, and system status. No manual YAML required.
 - **Webhook support**: Configurable outbound HTTP call triggered on any OpenTherm status bit change (e.g. flame on/off). Separate URL, payload, and content type for on/off events. Restricted to local network URLs; disabled by default.
 - **Source-separated MQTT topics**: Optional `mqttseparatesources` setting publishes per-source topics (`<metric>/thermostat`, `<metric>/boiler`, `<metric>/gateway`) alongside the existing unsuffixed topics for backward compatibility.
 - **OpenTherm v4.2 protocol alignment**: Added missing message IDs 39 and 93-97; corrected direction flags, type semantics, and units for several IDs; added legacy ID compatibility profile (`AUTO` / `V4X_STRICT` / `PRE_V42_LEGACY` modes) for IDs 50-55 and 58-63.
@@ -1047,7 +1222,7 @@ These classic web UI features are not in v2 (details in `docs/history/2026-10-15
 
 ### Breaking Changes
 
-- REST API v0 and v1 endpoints removed — migrate to `/api/v2/`.
+- REST API v0 and v1 endpoints removed: migrate to `/api/v2/`.
 - MQTT topic renames (OpenTherm v4.2 alignment): delete orphaned Home Assistant entities after upgrading. See [docs/fixes/opentherm-v42-mqtt-breaking-changes.md](docs/fixes/opentherm-v42-mqtt-breaking-changes.md).
 - `FanSpeed` (rpm) split into `FanSpeed_setpoint_hz` + `FanSpeed_actual_hz` (Hz).
 - Source-specific MQTT topics changed from underscore-separated (`TSet_thermostat`) to path-separated (`TSet/thermostat`).
@@ -1072,7 +1247,7 @@ These classic web UI features are not in v2 (details in `docs/history/2026-10-15
 
 ### Fixed
 
-- **MQTT auth after upgrade from v0.10.x**: MQTT credentials are now automatically whitespace-trimmed on boot and on change — invisible trailing spaces from text editor copy/paste no longer cause authentication failures.
+- **MQTT auth after upgrade from v0.10.x**: MQTT credentials are now automatically whitespace-trimmed on boot and on change. Invisible trailing spaces from text editor copy/paste no longer cause authentication failures.
 - **Slow Web UI** (index.html loaded into RAM): Replaced full-file-to-RAM loading (`readString()`) with streaming chunked transfer encoding. 95% reduction in RAM used for file serving.
 - **Settings reverting to defaults**: Settings now written to flash synchronously before HTTP confirmation. ArduinoJson replaces fragile string-split parsing.
 - **Serial buffer**: `MAX_BUFFER_READ` increased to 512 bytes; overflow now discards the corrupt partial line entirely rather than processing it.
@@ -1165,7 +1340,19 @@ Legacy release. See git history for details.
 
 Legacy releases. See git history for details.
 
-[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.401...HEAD
+[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.503...HEAD
+[2.0.0-beta.503]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.496...v2.0.0-beta.503
+[2.0.0-beta.496]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.474...v2.0.0-beta.496
+[2.0.0-beta.474]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.458...v2.0.0-beta.474
+[2.0.0-beta.458]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.452...v2.0.0-beta.458
+[2.0.0-beta.452]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.451...v2.0.0-beta.452
+[2.0.0-beta.451]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.438...v2.0.0-beta.451
+[2.0.0-beta.438]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.432...v2.0.0-beta.438
+[2.0.0-beta.432]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.428...v2.0.0-beta.432
+[2.0.0-beta.428]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.418...v2.0.0-beta.428
+[2.0.0-beta.418]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.410...v2.0.0-beta.418
+[2.0.0-beta.410]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.405...v2.0.0-beta.410
+[2.0.0-beta.405]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.401...v2.0.0-beta.405
 [2.0.0-beta.401]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.392...v2.0.0-beta.401
 [2.0.0-beta.392]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.382...v2.0.0-beta.392
 [2.0.0-beta.382]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.374...v2.0.0-beta.382

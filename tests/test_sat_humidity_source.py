@@ -37,6 +37,7 @@ from test_sat_pwm_override import compile_cpp  # noqa: E402
 
 SRC = REPO / "src" / "OTGW-firmware"
 SAT_INO = Path(os.environ.get("OTGW_SAT_INO", SRC / "SATcontrol.ino"))
+PID_INO = Path(os.environ.get("OTGW_SATPID_INO", SRC / "SATpid.ino"))
 BLE_INO = SRC / "SATble.ino"
 
 STUBS = r"""
@@ -45,6 +46,7 @@ STUBS = r"""
 #include <cstdlib>
 #include <cstring>
 #include <cmath>
+using std::isnan; using std::isfinite; using std::isinf;
 #define F(x) x
 #define PSTR(x) x
 #define SATTraceTf(...) ((void)0)
@@ -52,7 +54,8 @@ STUBS = r"""
 #define SATDebugTf(...) ((void)0)
 #define SATDebugTln(x) ((void)0)
 struct SatSettings { bool bSimulation=false, bBleEnable=false, bMultiArea=false, bUseExternalTemp=false, bThermalComfort=true;
-                     int iMultiAreaCount=0; uint16_t iHumidityTimeoutS=1800; uint32_t iSensorMaxAgeS=21600; };
+                     int iMultiAreaCount=0; uint16_t iHumidityTimeoutS=1800; uint32_t iSensorMaxAgeS=21600;
+                     uint8_t iRoomSource=0; };   // TASK-3011: primary room source, 0 = auto
 struct Settings { SatSettings sat; };
 struct Weather { bool bValid=false; float fHumidity=0; uint32_t iLastUpdateMs=0; };
 struct SatState { bool bBleTempValid=false, bExternalTempValid=false, bFallbackActive=false, bHumidityValid=false;
@@ -63,6 +66,9 @@ struct State { SatState sat; OtBusState otBus; };
 struct OTSys { float Tr = 24.0f; }; static OTSys OTcurrentSystemState;
 static Settings settings; static State state;
 static const uint32_t SAT_STALE_TEMP_BLE_MS = 300000UL, SAT_STALE_TEMP_MS = 300000UL;
+// TASK-3011: the real satRoomTempValid() (SATcontrol.ino) is above the cut; same rule: not NaN, -10..50 C.
+static bool satRoomTempValid(float v) { return !std::isnan(v) && v >= -10.0f && v <= 50.0f; }
+static const uint8_t SAT_ROOMSRC_AUTO = 0, SAT_ROOMSRC_THERMOSTAT = 1, SAT_ROOMSRC_EXTERNAL = 2, SAT_ROOMSRC_BLE = 3, SAT_ROOMSRC_AREAS = 4, SAT_ROOMSRC_MAX = 4;   // TASK-3011 (SATtypes.h)
 static uint32_t g_ms = 1000;
 static uint32_t millis() { return g_ms; }
 static float satGetWeightedRoomTemp() { return NAN; }
@@ -125,7 +131,9 @@ def build_cpp(src: str) -> str:
     sa = src.index("static float satCalcSimmerIndex")
     sb = src.index("Circulatory Collapse Imminent", sa)
     sb = src.index("\n}\n", sb) + 3
-    room = src[sa:sb] + room
+    pid = PID_INO.read_text(encoding="utf-8").replace(chr(13) + chr(10), chr(10))
+    rounding = pid[pid.index("//=== PID rounding"):pid.index("//=== Restore PID internal state")]   # satRoundHalfEvenDecimals (entry 490)
+    room = rounding + src[sa:sb] + room
     hum = between(src, "bool satHandleHumidity", "// --- Sun elevation handler")
     if "--- Humidity input" in src:
         inp = between(src, "  // --- Humidity input", "  // --- PV-surplus")

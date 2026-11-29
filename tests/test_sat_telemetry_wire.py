@@ -12,7 +12,7 @@ stores and publishes when it is fed the same frames. Nothing of the code under t
 The thin adapter in the cycle harness feeds one status frame per second and calls satCycleOnFlameChange on a flame-bit edge, the
 way SATcontrol.ino:6803-6814 does. OTGW-Core.ino's frame decode and the control loop around that call are NOT run here.
 
-Decisions applied here (docs/sat/sergeant-d-corrections.md): entry 266 (Q-TW-1) an unknown first off gap is excluded from the averages
+Decisions applied here (docs/sat/decisions/sergeant-d-corrections.md): entry 266 (Q-TW-1) an unknown first off gap is excluded from the averages
 and the duty EMA, entry 267 (Q-TW-2) mod_suppressed follows the PWM suppression, entry 268 (Q-TW-3) the 4 h / 24 h duty is flame-on
 seconds / window length, entry 269 (Q-TW-4) current_modulation is 100 while MM=T goes out.
 
@@ -157,7 +157,7 @@ int main(int argc, char** argv) {
   FILE* f = fopen(argv[1], "r");
   if (!f) return 2;
   char op; bool prevFlame = false;   // _sat_prevFlameState starts false (SATcontrol.ino:6803)
-  settings.sat.fOvershootMargin = 2.0f;
+  settings.sat.fPwmSwitchMargin = 3.0f;   // the one margin (TASK-3151.3, ADR-305); fOvershootMargin is gone
   state.sat.fFinalSetpoint = 50.0f; _sat_requestedSetpoint = 50.0f; state.sat.fPidOutput = 50.0f;
   while (fscanf(f, " %c", &op) == 1) {
     unsigned long t;
@@ -213,6 +213,7 @@ def build_cycle_exe(wd: Path):
                  "static int g_dailyCalls = 0;\n", "static void _dailyRecord(uint32_t, uint32_t, uint32_t, SATCycleClass, float) { g_dailyCalls++; }\n"):
         assert line in stubs, "stub not found in the classifier harness: " + line
         stubs = stubs.replace(line, "")
+    stubs += "#define strlcpy otgw_test_strlcpy\n"   # TASK-3020: musl declares strlcpy extern in <string.h>
     stubs += "static size_t strlcpy(char* d, const char* s, size_t n) { snprintf(d, n, \"%s\", s); return strlen(s); }\n"
     cpp = wd / "cyc.cpp"
     cpp.write_text(tcc.PRELUDE + tcc.extract_types(types_src, True) + stubs + body + MAIN2, encoding="utf-8")
@@ -458,27 +459,14 @@ def check_mod_suppressed_follows_the_suppression_state():
 
 
 def check_published_modulation_equals_the_mm_on_the_wire():
-    """O2 / entry 269 (Q-TW-4). At the maximum PWM duty SAT sends MM=T (entries 242, 243, 246); the published current_modulation
-    is 100 then, with the predicate of mmTarget, and satComputeMM()'s value otherwise."""
+    """O2 / entry 269 (Q-TW-4), after TASK-3143 (Sergeant D entry 505): SAT sends no MM=T while PWM runs, so there is no MM=T for
+    current_modulation to report as 100: the published value is the MM the control tick sends, the value satComputeMM() gave."""
     src = SAT_INO.read_text(encoding="utf-8").replace("\r\n", "\n")
-    fn = re.search(r"^static uint8_t satReportedModulation\([^\n]*\}$", src, re.M)
-    assert fn, "no satReportedModulation(): the published current_modulation never shows the MM=T that went out"
-    assert re.search(r"iCurrentModulation\s*=\s*satReportedModulation\(\s*!(?:_sat_coldCut|satColdCutActive\(\)) && satPwmAtMaxDuty\(\)", src), \
-        "the control tick does not publish satReportedModulation() with the mmTarget predicate"
-    assert re.search(r"mmTarget = \(!coldCutoff && satPwmAtMaxDuty\(\)\) \? SAT_MM_T", src)
-    with tempfile.TemporaryDirectory() as d:
-        cpp = Path(d) / "rm.cpp"
-        cpp.write_text("#include <cstdint>\n#include <cstdio>\n#include <cstdlib>\n" + fn.group(0) + r"""
-int main(int, char** a) { printf("%u\n", (unsigned)satReportedModulation(atoi(a[1]) != 0, (uint8_t)atoi(a[2]))); }
-""", encoding="utf-8")
-        exe = compile_cpp(cpp, Path(d) / "rm.exe")
-        if not exe:
-            raise unittest.SkipTest("no host C++ compiler")
-
-        def out(m, v):
-            return int(subprocess.run([str(exe), str(m), str(v)], capture_output=True, text=True).stdout)
-        assert out(1, 0) == 100 and out(1, 37) == 100, "MM=T goes out: 100"
-        assert out(0, 0) == 0 and out(0, 37) == 37 and out(0, 100) == 100, "otherwise the satComputeMM() value"
+    assert re.search(r"const uint8_t mmTarget = state\.sat\.iCurrentModulation;", src), \
+        "the control tick does not send the value satComputeMM() gave (mmTarget)"
+    assert "SAT_MM_T" not in re.search(r"const uint8_t mmTarget[^\n]*", src).group(0), "mmTarget still has an MM=T branch (entry 505)"
+    assert not re.search(r"iCurrentModulation\s*=\s*satReportedModulation\(", src), \
+        "the control tick overrides current_modulation for an MM=T that is no longer sent"
 
 
 class TelemetryDecisions(unittest.TestCase):
@@ -535,7 +523,7 @@ int main(int argc, char** argv) {
   const float request=38.6f;
   for(int i=0;i<200;i++) {
     const float cs=satApplyPWM(request);
-    const unsigned ch=satChEnableDecide(request,g_cold,satPwmDrivesSetpoint(request),state.sat.bPwmFlameRequested);
+    const unsigned ch=satChEnableDecide(request,g_cold,satPwmDrivesSetpoint(request),state.sat.bPwmFlameRequested,false);
     printf("t=%d flame=%d ch=%u cs=%.1f on_ms=%lu off_ms=%lu duty=%.4f sup=%d\n", i*30, (int)g_flame, ch, cs,
            (unsigned long)_pwm_lastOnTimeMs, (unsigned long)_pwm_lastOffTimeMs, state.sat.fPwmDutyCycle, (int)state.sat.bModSuppressed);
     g_ms+=30000UL;

@@ -7,7 +7,7 @@ SAT (Smart Autotune Thermostat) verandert de OpenTherm Gateway van een passieve 
 
 > **SAT is opt-in en staat standaard uit.** SAT neemt het regelsetpoint van je ketel over. Daarom blijft het uit (`satenabled` staat op false) tot je het zelf aanzet, en vraagt de installatiewizard eerst om een bevestiging.
 >
-> **SAT-veldresultaten melden.** Met velddata wordt SAT beter. Gebruik je SAT, stuur dan een capture mee: (1) controleer de versie via `http://<ip>/api/v2/device/info` (`fwversion`); (2) controleer dat `http://<ip>/api/v2/sat/status` `"simulation": false` toont; (3) start de capture-tool uit de release-zip (`capture-mqtt-debug.bat`, `.sh` of `-macos.sh`) met `--long-run`, minstens een nacht en een ochtend; (4) noteer je ketelmodel, radiatoren of vloerverwarming, en elke instelling die je wijzigt, met het tijdstip; (5) stop met `q` en voeg de `-upload.zip` toe aan een GitHub-issue, of zet hem in #nederlandse-ondersteuning of #english-support op Discord (betatesters: #beta-testing). Dezelfde stappen: https://github.com/rvdbreemen/OTGW-firmware/blob/dev/docs/sat/field-run-recipe-2.0.0.md
+> **SAT-veldresultaten melden.** Met velddata wordt SAT beter. Gebruik je SAT, stuur dan een capture mee: (1) controleer de versie via `http://<ip>/api/v2/device/info` (`fwversion`); (2) controleer dat `http://<ip>/api/v2/sat/status` `"simulation": false` toont; (3) start de capture-tool uit de release-zip (`capture-mqtt-debug.bat`, `.sh` of `-macos.sh`) met `--long-run`, minstens een nacht en een ochtend; (4) noteer je ketelmodel, radiatoren of vloerverwarming, en elke instelling die je wijzigt, met het tijdstip; (5) stop met `q` en voeg de `-upload.zip` toe aan een GitHub-issue, of zet hem in #nederlandse-ondersteuning of #english-support op Discord (betatesters: #beta-testing).
 
 **Hoe het verschil eruitziet in de praktijk:**
 
@@ -39,7 +39,7 @@ SAT ondersteunt vier systeemtypes: auto-detect, radiatoren, warmtepomp en vloerv
 **Ruimtetemperatuurmeting**
 SAT heeft een ruimtetemperatuurmeting nodig. SAT gebruikt de eerste bron met een bruikbare waarde, in deze volgorde:
 1. BLE-sensor (Xiaomi LYWSD03MMC of BTHome v2; verouderd na 5 minuten zonder update)
-2. Multi-area gewogen gemiddelde (tot 4 zones; als multi-area aan staat en minstens één zone geldig is)
+2. Gewogen gemiddelde van de kamersensoren (tot 4 sensoren; als "Meerdere kamersensoren middelen" aan staat en minstens één sensor geldig is)
 3. Externe push via MQTT (`sat/indoor_temp`) of de REST API (alleen met `satexternaltemp` aan; verouderd na `satsensormaxage`, standaard 21600 s = 6 uur)
 4. OpenTherm bericht-ID 24 van uw thermostaat (verouderd na 5 minuten zonder verversing)
 
@@ -49,7 +49,7 @@ SAT heeft een ruimtetemperatuurmeting nodig. SAT gebruikt de eerste bron met een
 
 #### Via de webinterface
 
-De v2-webinterface toont SAT als een enkele pagina met drie diepteniveaus, zodat u alleen ziet wat u nodig heeft: een eenvoudige thermostaatweergave (draaiknop, presets, actuele status), een control-weergave (bedrijfsmodus, ketelstatus, coefficient, deadband, PID-uitvoer) en een technische weergave (health, ruwe PID-termen, PWM-/cyclusdetail, simulatie, ruwe JSON). Alle drie delen de UI-schil die in hoofdstuk 3 wordt beschreven.
+De v2-webinterface toont SAT als een enkele pagina met drie diepteniveaus, zodat u alleen ziet wat u nodig heeft: een eenvoudige thermostaatweergave (draaiknop, presets, actuele status), een control-weergave (bedrijfsmodus, ketelstatus, coefficient, PID-uitvoer) en een technische weergave (health, ruwe PID-termen, PWM-/cyclusdetail, simulatie, ruwe JSON). Alle drie delen de UI-schil die in hoofdstuk 3 wordt beschreven.
 
 1. Open de webinterface (`http://otgw2.local/`).
 2. Ga naar het tabblad **SAT** of **Instellingen > SAT**.
@@ -65,7 +65,7 @@ Onderwerp: OTGW/set/otgw-AABBCCDDEEFF/sat/enabled
 Waarde:    true
 ```
 
-Elke configureerbare SAT-parameter heeft een MQTT-commandotopic van de vorm `%mqtt_sub_topic%/sat/<naam>`. De volledige set wordt gedeclareerd in `MQTTstuff.ino` (`handleMQTTcallback`) en omvat onder andere: `enabled`, `target`, `control_mode`, `heating_system`, `manufacturer`, `max_modulation`, `interval`, `preset`, `heating_curve`, `deadband`, `overshoot_margin`, `flow_offset`, `flame_off_offset`, `mod_sup_delay`, `mod_sup_offset`, `cycles_per_hour`, `valve_offset`, `boiler_capacity`, `target_temp_step`, `sensor_max_age`, `error_monitoring`, `heating_mode`, `overshoot_protection`, `push_setpoint`, `follow_thermostat`, `fireplace_mode`, `external_temp`, `reset_integral`, `flush`, `flush_threshold_h`, `simulation`, `solar_gain`, `solar_freeze_integral`, `solar_min_elevation`, `sun_elevation`, `summer_simmer`, `summer_threshold`, `summer_min_hours`, `thermal_comfort`, `humidity`, `humidity_timeout_s`, `window`, `window_detection`, `multi_area`, `multi_area_count`, `area/<0..3>`, `zone_count`, `zone_timeout_s`, `zone/<n>/room_temp`, `zone/<n>/setpoint`, `valves_open`, `preset_sync`, `preset_sync_topic`, `preset_<comfort|eco|away|sleep|activity|home>`, `min_pressure`, `max_pressure`, `max_pressure_drop`, `dhw_enabled`, `dhw_setpoint`, `indoor_temp`, `outdoor_temp`, `ble_enable`, `ble_mac`, `ble_interval`.
+Elke configureerbare SAT-parameter heeft een MQTT-commandotopic van de vorm `%mqtt_sub_topic%/sat/<naam>`. De volledige set wordt gedeclareerd in `MQTTstuff.ino` (`handleMQTTcallback`) en omvat onder andere: `enabled`, `target`, `control_mode` (genegeerd sinds deze versie: SAT wisselt zelf tussen continu en PWM en schrijft alleen een logregel), `heating_system`, `manufacturer`, `max_modulation`, `interval`, `preset`, `heating_curve`, `pwm_switch_margin`, `flow_offset`, `flame_off_offset`, `mod_sup_delay`, `mod_sup_offset`, `cycles_per_hour`, `valve_offset`, `boiler_capacity`, `target_temp_step`, `sensor_max_age`, `error_monitoring`, `heating_mode`, `overshoot_protection`, `push_setpoint`, `follow_thermostat`, `fireplace_mode`, `external_temp`, `reset_integral`, `flush`, `flush_threshold_h`, `simulation`, `solar_gain`, `solar_freeze_integral`, `solar_min_elevation`, `sun_elevation`, `summer_simmer`, `summer_threshold`, `summer_min_hours`, `thermal_comfort`, `humidity`, `humidity_timeout_s`, `window`, `window_detection`, `multi_area`, `multi_area_count`, `area/<0..3>`, `zone_count`, `zone_timeout_s`, `zone/<n>/room_temp`, `zone/<n>/setpoint`, `valves_open`, `preset_sync`, `preset_sync_topic`, `preset_<comfort|eco|away|sleep|activity|home>`, `min_pressure`, `max_pressure`, `max_pressure_drop`, `dhw_enabled`, `dhw_setpoint`, `indoor_temp`, `outdoor_temp`, `ble_enable`, `ble_mac`, `ble_interval`.
 
 Voor booleaanse topics werken `ON` / `OFF` / `true` / `false` / `1` / `0`. Numerieke topics accepteren de gebruikelijke decimale notatie.
 
@@ -91,6 +91,7 @@ curl -X POST -d '{"name":"satenabled","value":"true"}' \
 | `satcoefficient` | `1.5` | 0.1-5.0 | Steilheid van de verwarmingscurve |
 | `satinterval` | `30` | 10-300 s | Regelinterval: hoe vaak SAT het setpoint berekent en verstuurt. De PID-toestand volgt dit niet: die schuift op met een eigen vaste timer van 60 s (zie PID-tuning) |
 | `satexternaltemp` | `false` | bool | Externe ruimtetemperatuurbron gebruiken |
+| `satroomsource` | `auto` | auto, thermostat, external, ble, areas | Primaire bron voor de ruimtetemperatuur (TASK-3011). REST en MQTT accepteren de naam of het nummer 0 tot 4. `auto` probeert eerst de vastgepinde BLE-sensor, dan de gemiddelde kamersensoren, dan de externe sensor, dan de thermostaat. Een andere keuze gaat voor, de overige bronnen volgen in diezelfde volgorde. Een bron telt alleen mee als hij aan staat en een verse waarde heeft. Is er geen enkele geldig, dan regelt SAT alleen op de stooklijn. De ruimtetegel in de webinterface en `sat/room_temp_source` tonen welke bron in gebruik is. De simulatiemodus gaat boven alles |
 | `satovershootprotection` | `true` | bool | PWM-start en modulatie-onderdrukking (zie 5.6). Geldt voor elke warmtebron |
 | `satmaxrelmod` | `100` | 0-100 % | Maximale relatieve modulatie naar ketel (MM= commando) |
 | `satmanufacturer` | `0` | 0-18 | Ketelmerkt (0 = auto-detect) |
@@ -123,24 +124,29 @@ Een **cold cutoff** per systeem (COLD_SETPOINT: 28,2 C voor radiatoren, 21,0 C v
 | Parameter | Standaard | Bereik | Omschrijving |
 |---|---|---|---|
 
-De integraalterm gebruikt een **symmetrische clamp** `[-curveValue, +curveValue]` met een harde veiligheidsgrens van `+/-20 C` (alpha.28 / alpha.30). Negatieve accumulatie is nodig bij mild weer zodat de regelaar het flow-setpoint onder de verwarmingscurve kan trekken wanneer de kamer licht boven het doel zit. De PID-integraal en de ruwe-afgeleide-toestand worden bij elke save gepersisteerd en bij de volgende boot **warm gestart** (alpha.32), dus een power cycle leidt niet tot een cold start. `sat/flush` of een expliciete `satdisable` wist de gepersisteerde state.
+De integraalterm gebruikt een **symmetrische clamp** `[-curveValue, +curveValue]` en geen andere absolute bovengrens (de eerdere grens van `+/-20 C` is verwijderd). Negatieve accumulatie is nodig bij mild weer zodat de regelaar het flow-setpoint onder de verwarmingscurve kan trekken wanneer de kamer licht boven het doel zit. De PID-integraal en de ruwe-afgeleide-toestand worden bij elke save gepersisteerd en bij de volgende boot **warm gestart** (alpha.32), dus een power cycle leidt niet tot een cold start. `sat/flush` of een expliciete `satdisable` wist de gepersisteerde state.
 
-**PID-timing (TASK-1368).** De integraal en de afgeleide schuiven één keer per 60 s op, met een eigen timer, zoals in thermo-nova (Sergeant D entries 42 en 111). Dat staat los van `satinterval`: elke regeltik berekent de uitvoer opnieuw uit de actuele verwarmingscurve, maar alleen de stap van 60 s verandert de PID-toestand. Vóór TASK-1368 deed elke tik van 30 s een PID-stap, waardoor de integraal twee keer zo snel groeide. De afgeleide is 0 bij de eerste uitvoer na een reset of herstel. Zone-PID's stappen op dezelfde timer. Na een boot blijft de herstelde toestand ongewijzigd tot de eerste geldige kamertemperatuur binnenkomt; die meting doet direct een stap (entry 115). De eerste tik na het inschakelen van SAT stuurt een berekend setpoint, niet het SAT-minimum `CS=10`.
+**PID-timing (TASK-1368).** De integraal en de afgeleide schuiven één keer per 60 s op, met een eigen timer, zoals in thermo-nova. Dat staat los van `satinterval`: elke regeltik berekent de uitvoer opnieuw uit de actuele verwarmingscurve, maar alleen de stap van 60 s verandert de PID-toestand. Vóór TASK-1368 deed elke tik van 30 s een PID-stap, waardoor de integraal twee keer zo snel groeide. De afgeleide is 0 bij de eerste uitvoer na een reset of herstel. Zone-PID's stappen op dezelfde timer. Na een boot blijft de herstelde toestand ongewijzigd tot de eerste geldige kamertemperatuur binnenkomt; die meting doet direct een stap. De eerste tik na het inschakelen van SAT stuurt een berekend setpoint, niet het SAT-minimum `CS=10`.
+
+**PID-gains.** SAT berekent de gains opnieuw uit de waarde van de verwarmingscurve: Kp = coefficient x curvewaarde / 3 voor radiatoren (/ 4 voor vloerverwarming), Ki = Kp / 8400, Kd = 0,04 x 8400 x Kp = 336 x Kp, elk afgerond op 6 decimalen zoals thermo-nova (vóór beta.428 3 decimalen, waardoor Ki bij een lage curvewaarde op 0 kon uitkomen); Kd is een 32-bit getal en houdt in de praktijk ongeveer 3 decimalen. De Kd-factor is vanaf beta.428 0,04; hij was 0,05 vanaf beta.386 en daarvoor 0,063. Thermo-nova gebruikt 0,07 (`custom_components/sat/pid.py:93`), dus de lagere factor is een bewuste keuze van Sergeant D. De PID-uitvoer wordt afgerond op 1 decimaal zoals thermo-nova (`pid.py:132`); P, I en D houden 3 decimalen.
+
+**Integraal buiten de deadband (TASK-1890).** De integraal loopt alleen op zolang de kamer binnen 0,1 C van het doel zit. Verlaat de fout die band, dan wordt de integraal één keer gehalveerd en daarna vastgehouden zolang de fout buiten de band blijft; binnen de band bouwt hij weer op vanaf de vastgehouden waarde (ADR-259, Proposed). Dit geldt voor de hoofd-PID en voor elke zone-PID. Een wijziging van het doel zet de integraal nog steeds op 0. Thermo-nova zet de integraal op 0 zodra de fout de band verlaat (`custom_components/sat/pid.py:185-189`); het halveren is een bewuste afwijking.
 
 #### Geavanceerde regeling
 
 | Parameter | Standaard | Bereik | Omschrijving |
 |---|---|---|---|
 | `satmaxsetpoint` | `65.0` | 30-80 C | Maximaal toegestaan setpoint (veiligheidsplafond) |
-| `satflameoffoffset` | `0.0` | 0-5 C | Setpoint-offset bij vlam uit (anti-cycling hysterese) |
-| `satovershootmargin` | `2.0` | 0.5-5 C | Overshoot-marge: automatisch wisselen van continu naar PWM (aanvoer boven het gevraagde PID-setpoint + marge gedurende 60 s) en cyclusclassificatie. Opgeslagen waarden blijven staan |
+| `satflameoffoffset` | 18.0 | 0-30 C | Alleen in de PWM-AAN-fase: zolang de vlam nog niet brandt, is het setpoint de retourtemperatuur + deze offset. Niet in continue modus en niet in de PWM-UIT-fase |
+| `satpwmswitchmargin` | `3.0` | 0.5-5 C | De ene overshoot-marge. Continu naar PWM: de aanvoer blijft 60 s lang op of boven het gevraagde PID-setpoint + marge. Ook de marge van de cyclusklasse OVERSHOOT aan het einde van een cyclus. Een opgeslagen 1,5 of 2,0 (de oude standaardwaarden) wordt eenmalig 3,0; elke andere waarde die je zelf instelde blijft staan |
 | `satmodsupdelay` | `20.0` | 0-60 s | Modulatie-onderdrukkingsvertraging |
 | `satmodsupoffset` | `1.0` | 0-5 C | Modulatie-onderdrukkingsoffset onder setpoint |
 | `satflowoffset` | `2.0` | 0-10 C | Continue modus: maximale setpoint-daling t.o.v. keteltemperatuur |
 | `satcyclesperhour` | `3` | 3-4 | PWM-cyclusduur voor gasketels en Auto, opgeslagen als cycli per uur: 3 = 20 min, 4 = 15 min. De webinterface toont voor elk apparaattype het veld "PWM-cyclusduur" in minuten; warmtepompen en hybrides slaan het op in `sathpcycle` (seconden: 1800 = 30 min, 2400 = 40 min, 3600 = 60 min alleen voor een warmtepomp) |
 | `satpushsetpoint` | `false` | bool | SAT-doel naar thermostaatdisplay sturen (TC= commando). SAT pusht het kamersetpoint naar de thermostaat bij een doelwijziging (zoals thermo-nova); een thermostaat die de override op afstand weigert houdt zijn eigen setpoint en SAT blijft niet opnieuw pushen |
-| `satfollowthermostat` | aan als `satpushsetpoint` aan staat, anders uit | bool | Een setpointwijziging op de thermostaat wordt het SAT-doel (zie 5.21). Een unit zonder opgeslagen waarde krijgt eenmalig de waarde van `satpushsetpoint`; een opgeslagen waarde wint altijd |
-| `satfireplace` | uit | bool | Openhaardmodus: SAT stookt alleen op de stooklijn, zoals zonder kamertemperatuur (zie 5.21). MQTT `sat/fireplace_mode` |
+| `satfollowthermostat` | aan als `satpushsetpoint` aan staat, anders uit | bool | Een setpointwijziging op de thermostaat wordt het SAT-doel (zie 5.20). Een unit zonder opgeslagen waarde krijgt eenmalig de waarde van `satpushsetpoint`; een opgeslagen waarde wint altijd |
+| `satfireplace` | uit | bool | Openhaardmodus: SAT stookt alleen op de stooklijn, zoals zonder kamertemperatuur (zie 5.20). MQTT `sat/fireplace_mode` |
+| `satcurveselftune` | aan | bool | Zelfafstemming van de verwarmingscurve: SAT mag `satcoefficient` per stap met 0,05 wijzigen (zie 5.10). MQTT `sat/curve_self_tune` |
 
 #### Coefficient kiezen
 
@@ -207,19 +213,23 @@ Bij ketels met een hoge minimale modulatie (bijv. 30-40% minimum) kan de continu
 
 **Overshoot-beveiliging** (`satovershootprotection`, standaard aan, elke warmtebron): in PWM-modus stuurt SAT zelf het regelsetpoint (CS). UIT-fase: CS = 10 C en CH uit, zodat de ketel niet opnieuw ontsteekt. AAN-fase, wachten op de vlam: CS = retourtemperatuur + `satflameoffoffset`, vastgehouden tot `satmodsupdelay` seconden na ontsteking. Daarna: CS = aanvoertemperatuur - `satmodsupoffset`, ongeveer elke 3 seconden ververst (niet op de 30 s regeltik), zodat de brander op de laagste stand blijft. Stond de vlam al aan toen de AAN-fase begon, dan houdt CS de vorige waarde tot `satmodsupdelay` is verstreken sinds de echte vlam-aan-tijd. Staat de instelling uit, dan stuurt de UIT-fase toch CS = 10 C en CH uit, zodat de ketel in elke UIT-fase stopt (een bewuste keuze; thermo-nova doet dit alleen met de optie aan). De AAN-fase krijgt dan geen vasthouden en geen onderdrukking: CS houdt de waarde van de eerste AAN-tik (het gevraagde setpoint) voor de rest van die AAN-fase, en MM=0 werkt.
 
-**Modulatie (MM=) in PWM-modus**: MM=0 in beide fasen zolang PWM aan staat. Warmtepompen en hybride systemen krijgen nooit MM=0: zij houden de ingestelde maximale modulatie (`satmaxrelmod`). Geminox-ketels krijgen MM=10 in plaats van 0. De flame-off offset wordt niet meer opgeteld buiten de PWM-AAN-fase, dus de continue modus stuurt het PID-setpoint ook als de vlam uit is.
+**PWM-duty** (TASK-2993): de duty is (gevraagd setpoint - basis) / (aanvoertemperatuur ketel - basis), met basis 27,2 C voor radiatoren en 20 C voor vloerverwarming. In de AAN-fase wordt de actuele aanvoertemperatuur gebruikt; in de eerste 30 seconden na ontsteking wordt de aanvoer afgevlakt (EMA 0,3 nieuw / 0,7 oud), zodat de dip bij het ontsteken niet meetelt. In de UIT-fase ligt de aanvoer van de laatste AAN-meting vast, maar het gevraagde setpoint blijft actueel en kan de UIT-tijd nog veranderen. Vóór 2.0.0-beta.410 werd de aanvoer 180 s afgevlakt en daarna vastgehouden tot de volgende AAN-fase. Dit is een bewuste afwijking van thermo-nova.
+
+**Modulatie (MM=) in PWM-modus**: MM=0 in beide fasen zolang PWM aan staat. Warmtepompen en hybride systemen krijgen nooit MM=0: zij houden de ingestelde maximale modulatie (`satmaxrelmod`). Geminox-ketels krijgen MM=10 in plaats van 0. SAT stuurt geen `MM=T` meer zolang PWM draait, ook niet bij de maximale duty (TASK-3143, entries 505 en 514): in PWM krijgt een gasketel MM=0, in continu krijgt elke bron de ingestelde maximale modulatie. `MM=T` gaat alleen als teruggave wanneer SAT wordt uitgezet of na een herstart. De flame-off offset wordt niet meer opgeteld buiten de PWM-AAN-fase, dus de continue modus stuurt het PID-setpoint ook als de vlam uit is.
 
 #### Automatisch wisselen
 
-SAT bewaakt altijd de ketelprestaties via cyclusclassificatie (zie paragraaf 5.11) en wisselt automatisch:
+SAT bewaakt altijd de ketelprestaties via cyclusclassificatie (zie paragraaf 5.11) en wisselt zelf tussen continu en PWM, met dezelfde regels als thermo-nova:
 
-- **Continu naar PWM:** als de aanvoertemperatuur min het gevraagde (PID-)setpoint 60 seconden lang op of boven de schakelmarge blijft (Sergeant D entry 407; ADR-254, Proposed). De marge is de instelling `satpwmswitchmargin` (0,5 tot 5,0 C), standaard 2,0 C; een opgeslagen oude standaardwaarde van 1,5 C wordt eenmalig 2,0 C, een zelf gekozen waarde blijft staan (Robert, Q-407a). Vanaf beta.391 schakelt deze regel hooguit één keer per brand (één keer vlam aan) naar PWM: is SAT van PWM terug naar continu gegaan terwijl de vlam brandt, dan blijft het continu tot de vlam uitgaat (Sergeant D entries 429 en 430). Alleen het vangnet kan in die brand nog naar PWM schakelen: de aanvoer ligt 30 s lang 3,0 C of meer boven het verzoek (entries 359 en 429; 3,5 C vóór beta.391). Alleen de eerste PWM AAN van een brand telt als start voor de cycluslimiet per uur; een latere PWM AAN in dezelfde brand telt niet (entry 428, die entry 89 wijzigt; TASK-2913). Vanaf beta.377 werkt geen van beide regels, de schakelmarge noch het vangnet, zolang verwarmen niet is toegestaan, bijvoorbeeld tijdens een pauze van de tolerantieband: restwarmte na warm water schakelt SAT dan niet meer naar PWM terwijl de brander uit is (Sergeant D entries 410 en 417; thermo-nova slaat zijn schakeling over als de verwarming niet aan staat, `heating_control.py:276-282`).
-- **PWM naar continu:** in een PWM AAN-fase, als de vlam brandt en het gevraagde setpoint 60 seconden boven de aanvoertemperatuur blijft (entries 339 en 342; ADR-236, Proposed), of na 300 seconden verzadiging (ADR-236: ongewijzigd). Niet in de eerste 60 s van een start (entry 394).
-- Het configuratiebericht van de ketel (MsgID 3, ook "master low-off not allowed") blokkeert PWM niet: PWM mag op elke ketel vanaf de start (entries 392, 393; ADR-251).
+- **Continu naar PWM:** als de aanvoertemperatuur min het gevraagde (PID-)setpoint 60 seconden lang op of boven de schakelmarge blijft. De marge is de instelling `satpwmswitchmargin` (0,5 tot 5,0 C), standaard 3,0 C (thermo-nova heeft 3,0 C vast); een opgeslagen oude standaardwaarde van 1,5 C of 2,0 C wordt eenmalig 3,0 C, een zelf gekozen waarde blijft staan. Elke tick die niet voldoet laat de 60 seconden opnieuw beginnen. De regel werkt niet tijdens warm water en de 300 seconden erna, en niet zolang verwarmen niet mag (bijvoorbeeld een pauze van de tolerantieband met CH uit). Het is de enige weg naar PWM tijdens een brand: er is geen tweede snelle regel (het vangnet bij vlam uit is vervallen) en geen limiet van één wissel per brand, dus SAT kan in dezelfde brand opnieuw naar PWM zodra de regel geldt. Alleen de eerste PWM AAN van een brand telt als start voor de cycluslimiet per uur; een latere PWM AAN in dezelfde brand telt niet.
+- **PWM naar continu:** in een PWM AAN-fase, als de aanvoertemperatuur 180 seconden lang minstens 3,0 C onder het gevraagde setpoint blijft (de underheat-regel van thermo-nova zelf, zonder vlam-poort), of na 300 seconden verzadiging (de PWM-uit-tijd blijft 0). Bij een koude start met een echt tekort eindigt PWM meestal eerder, na ongeveer 5 minuten, via de verzadigingsregel (het log zegt "PWM saturation"): de eindtoestand is dezelfde, continu. Bereikt het verzoek het maximale setpoint, dan verlaat SAT PWM meteen. Ook het einde van de verwarming beëindigt PWM. Tijdens warm water en de 300 seconden erna lopen de uitgangs-timers niet.
 
-**Elke verwarmingsstart begint in PWM.** Bij een start (na een pauze, na het aanzetten van SAT, na een herstart) begint SAT in PWM met de eerste fase AAN, ook als SAT op handmatig continu staat, en kiest pas tussen PWM en continu als de vlam 60 s brandt; in die 60 s schakelt hij niet naar continu (Sergeant D entries 385, 389, 391, 394; ADR-252, Proposed). Een start waarbij de vlam al brandde toen SAT het overnam, blijft zoals hij was.
+De PWM AAN-tijd begint opnieuw elke keer dat SAT PWM ingaat en wanneer PWM eindigt (zoals thermo-nova). Warm water pauzeert de PWM-klok niet: een fasewissel die tijdens een tapbeurt aan de beurt komt, wordt meteen genomen. De tolerantieband houdt zijn eigen wachttijd: heeft de vlam van een AAN-fase minder dan 180 s gebrand sinds het ontsteken, dan wacht een bandstop op die 180 s.
+- Het configuratiebericht van de ketel (MsgID 3, ook "master low-off not allowed") blokkeert PWM niet: PWM mag op elke ketel vanaf de start (ADR-251).
 
-**Tolerantieband** (Sergeant D entries 376, 377, 384, 401, 402, 403; ADR-253, die ADR-250 deels vervangt): komt de kamer op het doel + 0,1 C, dan zet SAT CH uit terwijl PWM zijn AAN/UIT-ritme houdt; een brand in continu-modus loopt eerst nog minstens 180 s. De verwarming gaat weer aan zodra de kamer onder het doel + 0,1 C komt, maar pas als CH minstens 10 minuten uit is geweest, gerekend vanaf het moment dat de band CH uitzette (entries 402, 403). Onze lezingen, nog te bevestigen door Sergeant D: een band-besluit terwijl CH al uit stond (bijvoorbeeld een warme kamer vlak na een herstart) start geen pauze (entry 406), en een weggevallen kamertemperatuur beeindigt de pauze, zodat de stooklijn het overneemt (entry 405, met entries 38 en 46). PWM AAN-fasen die tijdens een bandpauze beginnen, tellen niet mee als start voor de uurlimiet (entry 398; entry 400 voor een fase waarin CH weer mag). Met zones laat eco de hoofdkamer beslissen en blijft comfort verwarmen zolang een kamer meer dan 0,1 C onder zijn eigen doel zit (entry 378).
+**Elke verwarmingsstart begint in continu.** Bij een start (na een pauze, na het aanzetten van SAT, na een herstart) begint SAT in continu, zoals thermo-nova. PWM komt pas na een volgehouden overshoot (zie Automatisch wisselen hierboven). Er is geen startpoort en geen wachttijd voordat een uitgang kan afgaan. Na een herstart waarin PWM actief was, komt SAT terug in PWM: hij stuurt het gewone verzoek tot zijn eerste regeltick met een bekende aanvoertemperatuur, en die tick start de PWM AAN-fase; staat de verwarming uit op die tick, dan eindigt PWM en wordt de bewaarde vlag gewist. In dat venster draait geen opstartreeks.
+
+**Tolerantieband** (ADR-253, die ADR-250 deels vervangt): komt de kamer op het doel + 0,1 C, dan zet SAT CH uit terwijl PWM zijn AAN/UIT-ritme houdt; een brand in continu-modus loopt eerst nog minstens 180 s. De verwarming gaat weer aan zodra de kamer onder het doel + 0,1 C komt, maar pas als CH minstens 10 minuten uit is geweest, gerekend vanaf het moment dat de band CH uitzette. Onze lezingen, nog te bevestigen door Sergeant D: een band-besluit terwijl CH al uit stond (bijvoorbeeld een warme kamer vlak na een herstart) start geen pauze, en een weggevallen kamertemperatuur beeindigt de pauze, zodat de stooklijn het overneemt. PWM AAN-fasen die tijdens een bandpauze beginnen, tellen niet mee als start voor de uurlimiet ; mag CH weer terwijl zo'n fase nog loopt, dan telt de fase op dat moment één keer mee. Met zones laat eco de hoofdkamer beslissen en blijft comfort verwarmen zolang een kamer meer dan 0,1 C onder zijn eigen doel zit.
 
 | Situatie | Aanbevolen modus |
 |---|---|
@@ -240,7 +250,7 @@ SAT implementeert zes onafhankelijke verdedigingslagen. Bij elke activering van 
 - **Geen automatisch herstel na een veiligheidsafsluiting:** SAT blijft uitgeschakeld totdat de gebruiker het expliciet opnieuw inschakelt. Een verloren OpenTherm-verbinding is geen veiligheidsafsluiting; zie "OpenTherm weg" hieronder.
 - **Onafhankelijke lagen:** een bug in een laag raakt de andere lagen niet.
 
-**Laag 1: Opstart.** Na een opstart, herstart of stroomuitval stuurt SAT de eerste 60 s geen stuurcommando (CS, MM, CH); de eigen opstart-uitlezingen van de gateway (MsgID 3, 15 en 48) lopen wel (Sergeant D entries 388 en 395). De vroegere `CS=0` bij het opstarten bestaat niet meer (entry 129); zie "Herstart" hieronder voor wat daarna gebeurt.
+**Laag 1: Opstart.** Na een opstart, herstart of stroomuitval stuurt SAT de eerste 60 s geen stuurcommando (CS, MM, CH); de eigen opstart-uitlezingen van de gateway (MsgID 3, 15 en 48) lopen wel. De vroegere `CS=0` bij het opstarten bestaat niet meer; zie "Herstart" hieronder voor wat daarna gebeurt.
 
 **Laag 2: Uitschakel-veiligheid.** Wanneer SAT wordt uitgeschakeld (via instellingen, MQTT of REST API), wordt onmiddellijk `CS=0` gestuurd, de PID wordt gereset en alle toestandsvariabelen worden gewist.
 
@@ -259,15 +269,17 @@ SAT implementeert zes onafhankelijke verdedigingslagen. Bij elke activering van 
 3. Herstel via webinterface: SAT-schakelaar uit en opnieuw aan.
 4. Herstel via MQTT: publiceer `true` naar `OTGW/set/{UniqueId}/sat/enabled`.
 
-**OpenTherm weg (TASK-1365).** Als SAT 30 s geen antwoord van de ketel heeft gezien, geldt de OpenTherm-verbinding als verloren. Elk ketelantwoord telt, ook een Data-Invalid-antwoord (maintainer, Q33 A). Bij het begin van het verlies stuurt SAT één keer de overdracht, dezelfde als bij uitschakelen: `CS=0`, `CH=1`, `MM=T` (Sergeant D entries 39 en 47). Daarna stuurt SAT niets meer naar de ketel zolang het verlies duurt. SAT blijft ingeschakeld en er wordt geen instelling geschreven. Bij het eerste nieuwe ketelantwoord gaat SAT vanzelf verder en neemt MsgID 1 terug; de PID begint opnieuw bij 0 (entry 79). De toestand is zichtbaar als `sat/ot_link_lost` via MQTT, als `ot_link_lost` in `GET /api/v2/sat/status` en, vanaf beta.382, als de melding "SAT gepauzeerd: geen OpenTherm-verbinding, de ketel regelt weer normaal" op de SAT-pagina.
+**OpenTherm weg (TASK-1365).** Als SAT 30 s geen antwoord van de ketel heeft gezien, geldt de OpenTherm-verbinding als verloren. Elk ketelantwoord telt, ook een Data-Invalid-antwoord (maintainer, Q33 A). Bij het begin van het verlies stuurt SAT één keer de overdracht, dezelfde als bij uitschakelen: `CS=0`, `CH=1`, `MM=T`. Daarna stuurt SAT niets meer naar de ketel zolang het verlies duurt. SAT blijft ingeschakeld en er wordt geen instelling geschreven. Bij het eerste nieuwe ketelantwoord gaat SAT vanzelf verder en neemt MsgID 1 terug; de PID begint opnieuw bij 0. De toestand is zichtbaar als `sat/ot_link_lost` via MQTT, als `ot_link_lost` in `GET /api/v2/sat/status` en, vanaf beta.382, als de melding "SAT gepauzeerd: geen OpenTherm-verbinding, de ketel regelt weer normaal" op de SAT-pagina.
 
 **Geen ontsteking en verwarmingsfout (TASK-1882).** Twee meldingen helpen een ketelprobleem te zien; geen van beide verandert wat SAT stuurt. *Geen ontsteking*: SAT vroeg 3 minuten om warmte (een PWM-aanfase, of een setpoint boven de koude grens), de aanvoer bleef onder het setpoint en er kwam geen vlam. *Verwarmingsfout*: SAT stond 15 minuten op zijn maximum (setpoint of PWM-duty) en de kamer steeg minder dan 0,5 °C. Een traag, zwaar huis kan de tweede op een koude ochtend geven zonder dat er iets mis is; de telnetregel `SATEVENT heating_failure=...` geeft de kamertemperatuur aan het begin en einde van elk venster van 15 minuten. Beide staan op de SAT-pagina (waarschuwing), in REST `sat/status` (`no_ignition`, `heating_failure`, met tellers en het begin en einde van het laatste venster), via MQTT en als probleemsensoren in Home Assistant.
 
-**Buitentemperatuur ontbreekt (TASK-1390).** SAT heeft een buitentemperatuur nodig die jonger is dan 1 uur (Sergeant D entries 56, 57 en 126). SAT neemt de eerste geldige van: de externe sensor (MQTT/REST) in de eerste 10 minuten, de eigen sensor van de ketel (MsgID 27, uit een echt ketelantwoord; vanaf beta.381 ook het eigen antwoord van de PIC aan de thermostaat met de waarde die `OT=` heeft gezet), de weerdienst, de externe sensor tot 1 uur, en de waarde die bij de laatste herstart is bewaard. Is er geen geldige, dan stuurt SAT één keer dezelfde overdracht als bij een verloren OpenTherm-verbinding (`CS=0`, `CH=1`, `MM=T`) en daarna niets meer; zodra er weer een geldige waarde is, gaat SAT vanzelf verder. De toestand is zichtbaar als `sat/outside_temp_missing` via MQTT, als `outside_temp_missing` in `GET /api/v2/sat/status` en als melding op de SAT-pagina (vanaf beta.382: "SAT gepauzeerd: al 1 uur geen buitentemperatuur, je thermostaat regelt de ketel"). Zolang de waarde van de ketel vers is, wordt de weerdienst niet opgehaald; vanaf beta.380 begint het ophalen weer 10 minuten voordat die waarde 1 uur oud wordt, zodat de twee bronnen niet tegelijk verlopen (TASK-2039).
+**Buitentemperatuur ontbreekt (TASK-1390).** SAT heeft een buitentemperatuur nodig die jonger is dan 1 uur. SAT neemt de eerste geldige van: de externe sensor (MQTT/REST) in de eerste 10 minuten, de eigen sensor van de ketel (MsgID 27, uit een echt ketelantwoord; vanaf beta.381 ook het eigen antwoord van de PIC aan de thermostaat met de waarde die `OT=` heeft gezet), de weerdienst, de externe sensor tot 1 uur, en de waarde die bij de laatste herstart is bewaard. Is er geen geldige, dan stuurt SAT één keer dezelfde overdracht als bij een verloren OpenTherm-verbinding (`CS=0`, `CH=1`, `MM=T`) en daarna niets meer; zodra er weer een geldige waarde is, gaat SAT vanzelf verder. De toestand is zichtbaar als `sat/outside_temp_missing` via MQTT, als `outside_temp_missing` in `GET /api/v2/sat/status` en als melding op de SAT-pagina (vanaf beta.382: "SAT gepauzeerd: al 1 uur geen buitentemperatuur, je thermostaat regelt de ketel"). Zolang de waarde van de ketel vers is, wordt de weerdienst niet opgehaald; vanaf beta.380 begint het ophalen weer 10 minuten voordat die waarde 1 uur oud wordt, zodat de twee bronnen niet tegelijk verlopen (TASK-2039).
 
-**Herstart (TASK-1482).** SAT bewaart de laatste geldige buitentemperatuur bij de PID-toestand. Na een herstart binnen het uur, met een PID-toestand van hoogstens 30 minuten oud, zwijgt SAT de eerste 60 s na het opstarten (entry 388) en neemt het daarna bij zijn eerste regelronde weer over zodra de ketel heeft geantwoord (entries 126 en 129); tot de eerste kamertemperatuur binnenkomt, regelt SAT alleen op de stooklijn (entry 388); een PIC houdt de laatste setpoint van SAT ongeveer een minuut vast. Anders draagt SAT de ketel één keer over en blijft het stil tot er een ketelantwoord en een geldige buitentemperatuur zijn (entry 121). Ook of PWM aan stond blijft bewaard: SAT start dan weer in PWM, met een nieuwe cyclus.
+**Herstart (TASK-1482).** SAT bewaart de laatste geldige buitentemperatuur bij de PID-toestand. Na een herstart binnen het uur, met een PID-toestand van hoogstens 30 minuten oud, zwijgt SAT de eerste 60 s na het opstarten en neemt het daarna bij zijn eerste regelronde weer over zodra de ketel heeft geantwoord; tot de eerste kamertemperatuur binnenkomt, regelt SAT alleen op de stooklijn; een PIC houdt de laatste setpoint van SAT ongeveer een minuut vast. Anders draagt SAT de ketel één keer over en blijft het stil tot er een ketelantwoord en een geldige buitentemperatuur zijn. Ook of PWM aan stond blijft bewaard: SAT start dan weer in PWM, met een nieuwe cyclus.
 
-De overdracht reset de PID. Die nullen worden ook op flash opgeslagen, behalve als het verlies komt vóór de eerste kamertemperatuur sinds de boot, of voordat de klok via NTP is gezet. Dan blijft de opgeslagen PID-toestand op flash staan, zodat een ketel die vlak na een boot traag antwoordt de warmstart-toestand niet wist (d06005d7d, entry 115).
+De overdracht reset de PID. Die nullen worden ook op flash opgeslagen, behalve als het verlies komt vóór de eerste kamertemperatuur sinds de boot, of voordat de klok via NTP is gezet. Dan blijft de opgeslagen PID-toestand op flash staan, zodat een ketel die vlak na een boot traag antwoordt de warmstart-toestand niet wist (d06005d7d).
+
+**Vorstbeveiliging (SAT uit, geen thermostaat) (TASK-3021).** Als SAT is uitgeschakeld en de gateway geen thermostaat op de OpenTherm-bus ziet, houdt verder niets het huis meer vorstvrij. Daarvoor heeft de gateway een vaste vorstbeveiliging: is de kamertemperatuur 6 C of lager, dan vraagt de gateway de ketel om warmte met een aanvoersetpoint van 30 C, en dat stopt zodra de kamer weer 7 C is. Die twee temperaturen zijn vast; er is geen instelling. Het werkt hetzelfde op de OTGW Classic (via de PIC) als op het directe OpenTherm-board. De beveiliging heeft een kamertemperatuur nodig van de Bluetooth-sensor die je voor SAT hebt gekozen of van de externe kamertemperatuur; een kamertemperatuur die alleen uit Home Assistant-ruimten komt telt niet mee, dus een unit die alleen die heeft, heeft geen vorstdekking. Zonder kamertemperatuur doet de beveiliging niets, en met een verbonden thermostaat verandert er niets. Een `CS=`-waarde die je zelf instelt, gaat voor. Je ziet het in de telnetregels `SAT: frost guard on` en `SAT: frost guard off` en in het REST-veld `frost_guard_active` van de SAT-status.
 
 ---
 
@@ -310,6 +322,8 @@ antwoordt. Wordt er tijdens simulatie tóch een echte ketel gedetecteerd, dan wo
 simulatie **automatisch uitgeschakeld**, zodat SAT nooit regelt tegen gesimuleerde
 toestand terwijl een echte ketel meeluistert.
 
+Simulatie aanzetten wordt ook geweigerd zolang een echte ketel antwoordt (REST antwoordt `409` met `simulation unavailable: boiler hardware detected`). In Home Assistant staat de simulatieschakelaar op niet beschikbaar zolang een echte ketel antwoordt en simulatie uit staat, zodat hij niet per ongeluk omgezet wordt; hij is weer beschikbaar als er geen ketel antwoordt, en altijd zolang simulatie aan staat, zodat je hem kunt uitzetten (MQTT `sat/simulation_available`, ADR-255; de schakelaar in de webinterface volgt dezelfde regel).
+
 De simulatiemodus is nuttig voor:
 - Testen van Home Assistant-automatiseringen
 - Controleren of de verwarmingscurve logische waarden geeft
@@ -345,7 +359,9 @@ Weerdata levert:
 | `satweatherlon` | `0.0` | -180 tot 180 | Lengtegraad |
 | `satweatherinterval` | `900` | 300-3600 s | Poll-interval (standaard 15 min, minimum 5 min) |
 
-De webinterface kan uw locatie automatisch detecteren via de browser. Weerdata wordt opgehaald via plain HTTP (geen HTTPS). De eerste fetch wordt 5 minuten na opstart vertraagd zodat DHCP, NTP en MQTT eerst tot rust kunnen komen. De streaming JSON-parser is allocatie-vrij (geen malloc in de SAT-loop). Voor debugging accepteert de telnet-console `w` om direct een fetch + dump te forceren (TASK-513).
+De locatie kan ook via MQTT worden gezet: `sat/weather_lat` en `sat/weather_lon` (payload is één getal, bijvoorbeeld `52.3702`; een waarde buiten -90..90 of -180..180, of tekst, wordt genegeerd). Het apparaat publiceert de huidige waarden terug als retained `sat/weather_lat` en `sat/weather_lon` met 4 decimalen. Omdat ze retained zijn, blijven uw coördinaten op de MQTT-broker staan en bereiken ze elke client die daarop leest: gebruik een positie in het stadscentrum, of laat de locatie op 0 bij een gedeelde broker (TASK-3016).
+
+De webinterface kan uw locatie automatisch detecteren via de browser (knop **Locatie bepalen**), maar browsers staan dat alleen toe via HTTPS of op localhost. De knop verschijnt dus alleen in een beveiligde verbinding, bijvoorbeeld achter een HTTPS-ingress van Home Assistant. Via gewoon `http://<device-ip>` ontbreekt de knop en toont de SAT-pagina deze hint: "Vul je breedte- en lengtegraad in onder SAT-instellingen › Weer, of laat Home Assistant sat/sun_elevation publiceren." De woorden "SAT-instellingen › Weer" zijn een link: die opent de SAT-pagina in de Control-weergave bij de groep Weer, met het veld breedtegraad geselecteerd (staat SAT uit, dan zijn de velden vergrendeld en krijgt de groepskop de focus). Een gepubliceerde `sat/sun_elevation` vervangt alleen de zonnestand voor solar gain (paragraaf 5.9); voor het ophalen van het weer zijn de breedte- en lengtegraad nog steeds nodig. Weerdata wordt opgehaald via plain HTTP (geen HTTPS). De eerste fetch wordt 5 minuten na opstart vertraagd zodat DHCP, NTP en MQTT eerst tot rust kunnen komen. De streaming JSON-parser is allocatie-vrij (geen malloc in de SAT-loop). Voor debugging accepteert de telnet-console `w` om direct een fetch + dump te forceren (TASK-513).
 
 ---
 
@@ -386,7 +402,7 @@ SAT volgt vlam aan/uit-overgangen en classificeert elke voltooide verwarmingscyc
 **Cyclusclassificatie:**
 - NORMAL: gezonde cyclus met passende duur en geen langdurige overshoot.
 - SHORT_CYCLING: cyclus korter dan 60 seconden (ketel kan niet laag genoeg moduleren).
-- OVERSHOOT: aanvoertemperatuur overschreed setpoint + overshoot-marge langer dan 60 seconden.
+- OVERSHOOT: aanvoertemperatuur overschreed setpoint + de PWM-schakelmarge (`satpwmswitchmargin`) langer dan 60 seconden.
 - UNDERHEAT: aanvoertemperatuur bleef meer dan 2 C onder het setpoint langer dan 180 seconden.
 
 Sinds alpha.31 gebruikt de classificatie **tail-window percentielen** (de laatste 180 s) in plaats van de full-cycle P90/P10. Een cyclus die begon met overshoot maar zichzelf corrigeerde, wordt niet meer als OVERSHOOT bestempeld op basis van zijn vroege piek; de full-cycle P90 wordt voor diagnostiek wel naast de tail-waarde gelogd.
@@ -406,6 +422,8 @@ SAT verzamelt intra-day foutmonsters (het verschil tussen de ruimtetemperatuur e
 | Anders | HOLD (curve is goed afgestemd) |
 
 De aanbeveling wordt gepubliceerd via MQTT als `sat/curve_recommendation` en getoond in de webinterface. De data overleeft herstarts.
+
+**Zelfafstemming van de verwarmingscurve (TASK-1525, TASK-1889).** Met `satcurveselftune` aan (standaard) kan SAT de coëfficiënt van de verwarmingscurve zelf wijzigen. SAT kijkt hoeveel de PID bovenop de verwarmingscurve moet bijleggen (de PID-uitvoer min de curvewaarde, begrensd op het setpointplafond dat SAT stuurt). Na elk meetellend uur volgt een besluit, op een lopend venster van de laatste 12 meetellende uren (ADR-260, Proposed). Een uur telt mee als minstens 90 % van de verwachte regeltikken schoon is. Tikken met warm water, een zonnehoogte van 12 graden of meer of een onbekende zonnehoogte, een verloren kamertemperatuur of een actieve melding geen ontsteking of verwarmingsfout blijven buiten beschouwing, evenals PWM-tikken bij een warmtepomp of hybride; buiten PWM bij een gasketel vallen ook tikken af met de vlam uit terwijl CH aan staat, of met een modulatie op of onder het ketelminimum; die laatste uitsluiting geldt niet zolang de kamer meer dan 0,1 C onder het doel zit (TASK-3106), dus uren op heel laag vermogen tellen dan wel mee. De afstemming is gesplitst in een opwarmfase (kamer meer dan 0,1 C van het doel) en een drijvende fase (binnen 0,1 C). De coëfficiënt verandert met 0,05 alleen als beide fasen een gemiddelde boven +1,0 C (verhogen) of onder -1,0 C (verlagen) hebben in dezelfde richting; een fase zonder data heeft geen veto, en een drijvende fase met minder dan 1 uur data in het venster stemt niet mee, zodat de opwarmfase alleen beslist. Na een stap wordt het venster leeggemaakt, dus twee stappen liggen minstens 12 meetellende uren uit elkaar. Een handmatige wijziging van de coëfficiënt maakt het venster ook leeg. De afstemming wijzigt alleen `satcoefficient`, nooit de PID-termen. In thermo-nova is de coëfficiënt een vaste configuratie-optie (`custom_components/sat/const.py:97`, `entry_data.py:213`); de zelfafstemming is een toevoeging van de firmware.
 
 ---
 
@@ -450,9 +468,9 @@ Indien ingeschakeld, schakelt SAT automatisch de verwarming uit wanneer de buite
 
 ---
 
-### 5.13 Multi-area temperatuur
+### 5.13 Gemiddelde kamersensoren
 
-SAT ondersteunt tot 4 temperatuurinvoerzones met configureerbare gewichten. De effectieve ruimtetemperatuur die door de PID-controller wordt gebruikt, is het gewogen gemiddelde van alle geldige, niet-verlopen area-temperaturen.
+SAT ondersteunt tot 4 kamersensoren met configureerbare gewichten. De effectieve ruimtetemperatuur die door de PID-controller wordt gebruikt, is het gewogen gemiddelde van alle geldige, niet-verlopen sensortemperaturen. In de webinterface heet dit de groep **Gemiddelde kamersensoren** (Sensor 1 tot 4 met hun gewichten); het aantal zones en de time-out van de zonesensor staan in de aparte groep **Zones** (paragraaf 5.14). Sleutels, MQTT en REST zijn niet veranderd (TASK-3014). Of dit gemiddelde de ruimtetemperatuur is die SAT gebruikt, hangt af van `satroomsource` (paragraaf 5.4).
 
 Area-waarden kunnen uit drie onafhankelijke bronnen komen:
 
@@ -468,7 +486,7 @@ mosquitto_pub -h your-broker -t "OTGW/set/otgw-AABBCCDDEEFF/sat/area/1" -m "20.8
 
 | Parameter | Standaard | Bereik | Omschrijving |
 |---|---|---|---|
-| `satmultiarea` | `false` | bool | Multi-area gewogen temperatuur inschakelen |
+| `satmultiarea` | `false` | bool | Meerdere kamersensoren middelen (gewogen gemiddelde) |
 | `satmultiareacount` | `0` | 0-4 | Aantal geconfigureerde zones |
 | `satareaweight0..3` | `1.0` | 0-10 | Gewicht per zone |
 
@@ -481,27 +499,26 @@ Elke area-waarde vervalt na 5 minuten zonder update. Verlopen zones worden uitge
 Voor woningen met meerdere onafhankelijk geregelde verwarmingszones (bijv. aparte radiatorcircuits of zoneafsluiters) ondersteunt SAT tot 4 PID-zones. Elke zone voert zijn eigen PID-berekening uit. SAT combineert de zones met de PID van de hoofdruimte tot een enkel ketel-setpoint, volgens dezelfde methode als de thermo-nova-referentie-implementatie:
 
 - **Welke zones tellen mee**: een zone telt mee als er recente, geldige temperatuur- en doelwaarden zijn (niet uit, niet verlopen, binnen bereik) en de eigen PID-uitvoer boven het koude setpoint ligt (28,2 C bij radiatoren, 21,0 C bij vloerverwarming). Een zone zonder gegevens telt niet mee.
-- **Vraag van de zones**: uit de meetellende zones neemt SAT de PID-uitvoer op het 75e percentiel, nooit hoger dan de hoogste zone-uitvoer. Bij maximaal 4 zones is dat de hoogste uitvoer, dus de zones vragen wat de meest veeleisende zone nodig heeft. De instelling `satzoneheadroom` (standaard 5,0 C) is het meeste dat de zones boven die P75-uitvoer mogen vragen. Bij 4 zones of minder heeft ze geen merkbaar effect.
+- **Vraag van de zones**: uit de meetellende zones neemt SAT de PID-uitvoer op het 75e percentiel, nooit hoger dan de hoogste zone-uitvoer. Bij maximaal 4 zones is dat de hoogste uitvoer, dus de zones vragen wat de meest veeleisende zone nodig heeft. De zones mogen hooguit 5,0 C boven die P75-uitvoer vragen (een vaste waarde, zoals in thermo-nova); bij 4 zones of minder heeft dat geen merkbaar effect en er is geen instelling voor.
 - **Hoofdruimte**: het ketel-setpoint is de hoogste van de eigen PID-uitvoer van de hoofdruimte en de vraag van de zones. De zones kunnen de vraag van de hoofdruimte alleen verhogen, nooit verlagen.
 - **Overshoot-cap**: als een meetellende zone meer dan 0,3 C boven zijn doel zit, wordt het setpoint begrensd op het koude setpoint plus 10 C, min 4 C per graad dat de zone te warm is. De cap komt nooit onder het koude setpoint en de laagste cap van alle zones geldt. De cap kan het setpoint onder de vraag van de hoofdruimte brengen. Voorbeeld bij radiatoren: een zone die 1 C te warm is, begrenst het setpoint op 34,2 C; een zone die 4 C te warm is, begrenst het op 28,2 C, het koude setpoint (op of onder die waarde zet SAT de centrale verwarming uit).
 - **ECO-verwarmingsmodus**: in ECO worden de zones genegeerd en telt alleen de PID van de hoofdruimte.
-- Elke zone-PID gebruikt een symmetrische integral-clamp `[-curveValue, +curveValue]` zodat een zone die net boven zijn doel zit zijn aandeel van het setpoint onder de verwarmingscurve kan trekken.
+- Elke zone-PID gebruikt een symmetrische integral-clamp `[-curveValue, +curveValue]` zodat een zone die net boven zijn doel zit zijn aandeel van het setpoint onder de verwarmingscurve kan trekken. Buiten zijn deadband van 0,1 C halveert een zone-PID zijn integraal één keer en houdt hem daarna vast, net als de hoofd-PID (zie PID-afstemming).
 
 Zones ontvangen hun temperatuur en doel via MQTT. Elke zone, ook zone 1, is een extra kamer naast de hoofdkamer, met een eigen doel en temperatuurinvoer.
 
 | Parameter | Standaard | Bereik | Omschrijving |
 |---|---|---|---|
-| `satzonecount` | `1` | 1-4 | Aantal actieve verwarmingszones |
+| `satzonecount` | `0` | 0-4 | Aantal extra ruimtes naast de hoofdruimte (0 = geen) |
 | `satzonetimeout` | `300` | 60-3600 s | Seconden zonder update voordat een zone inactief wordt |
-| `satzoneheadroom` | `5.0` | 0-15 C | Meeste dat de zones boven hun P75-uitvoer mogen vragen (geen effect bij 4 zones of minder) |
 
-Wanneer `satzonecount` 1 is (standaard), gebruikt SAT een zone alleen als er ruimte- en doelwaarden voor worden gepusht. Een zone zonder gegevens telt niet mee, dus een opstelling zonder zonegegevens gedraagt zich zoals voorheen. De MQTT-diagnosewaarden per zone (`sat/zone/<n>/...`) worden alleen gepubliceerd bij meer dan een geconfigureerde zone.
+`satzonecount` telt de extra ruimtes naast de hoofdruimte: 0 (standaard) betekent geen extra ruimtes, 1 tot 4 voegen er zoveel toe. SAT gebruikt een extra ruimte alleen als er ruimte- en doelwaarden voor worden gepusht. Een ruimte zonder gegevens telt niet mee, dus een opstelling zonder zonegegevens gedraagt zich zoals voorheen. De MQTT-diagnosewaarden per zone (`sat/zone/<n>/...`) worden gepubliceerd vanaf een extra ruimte, en alleen voor een ruimte die gegevens heeft ontvangen. De retained status `sat/zone_count` geeft de instelling weer en `GET /api/v2/sat/status` toont de ruimtes in een `zones`-array. Een installatie die zijn instellingen opsloeg voordat deze sleutel bestond, houdt 1.
 
 ---
 
 ### 5.15 BLE-temperatuursensor (alleen ESP32)
 
-Op de LOLIN S3 Mini en S3 Mini Pro scant SAT BLE-temperatuursensoren en kan er een als ruimtetemperatuurinvoer gebruiken. BLE-sensoren staan in de webinterface onder hun eigen categorie **Sensors** (niet meer verstopt onder SAT), naast de 1-Wire- en GPIO-sensoren. Scannen is een passieve, continue achtergrondactiviteit die **standaard aan** staat (onder voorbehoud van de PSRAM-poort hieronder), zodat sensoren vanzelf verschijnen. De BLE-stack is **NimBLE-Arduino** (ADR-092), die in 2.0.0 Bluedroid heeft vervangen en zo'n 400 KB flash bespaart. Ondersteunde advertising-formaten:
+Op de LOLIN S3 Mini scant SAT BLE-temperatuursensoren en kan er een als ruimtetemperatuurinvoer gebruiken. BLE-sensoren staan in de webinterface onder hun eigen categorie **Sensors** (niet meer verstopt onder SAT), naast de 1-Wire- en GPIO-sensoren. Scannen is een passieve, continue achtergrondactiviteit die **standaard aan** staat (onder voorbehoud van de PSRAM-poort hieronder), zodat sensoren vanzelf verschijnen. De BLE-stack is **NimBLE-Arduino** (ADR-092), die in 2.0.0 Bluedroid heeft vervangen en zo'n 400 KB flash bespaart. Ondersteunde advertising-formaten:
 
 - **ATC/pvvx custom firmware** (Xiaomi LYWSD03MMC met custom firmware): service data UUID 0x181A. Rapporteert temperatuur, luchtvochtigheid en batterijniveau.
 - **BTHome v2**: service data UUID 0xFCD2. Standaard BTHome-protocol voor temperatuur- en luchtvochtigheidssensoren. Versleutelde advertisements worden geweigerd.
@@ -513,14 +530,14 @@ De radio voert sinds 2.0.0 een **continue scan** uit vanaf boot (TASK-494). Elk 
 
 Er wordt een enkele gecombineerde firmware-image geleverd voor alle ESP32-boards; `psramFound()` bepaalt bij runtime of BLE daadwerkelijk scant:
 
-- **Boards MET PSRAM** (de LOLIN S3 Mini en S3 Mini Pro): BLE draait standaard. Het extra RAM vangt de NimBLE-stack op zonder de rest van de firmware te destabiliseren.
+- **Boards MET PSRAM** (de LOLIN S3 Mini): BLE draait standaard. Het extra RAM vangt de NimBLE-stack op zonder de rest van de firmware te destabiliseren.
 - **Boards ZONDER PSRAM**: BLE kan niet worden ingeschakeld (TASK-2025, ADR-257). Zonder PSRAM gebruikt de scanner het geheugen op dat de gateway nodig heeft: op een testunit was de heap binnen ongeveer 2 minuten op en reageerde de gateway niet meer. De schakelaar **BLE-sensoren inschakelen** blijft zichtbaar maar is uitgeschakeld en grijs, met de reden als tooltip, en de BLE-kaart meldt het. Een REST- of MQTT-verzoek om BLE aan te zetten wordt geweigerd (REST antwoordt `409` met `BLE needs PSRAM: not available on this board`), en een opgeslagen `aan`, bijvoorbeeld uit instellingen van een oudere firmware, wordt bij het opstarten uitgezet en als uit opgeslagen.
 
 Kort gezegd: BLE is actief wanneer het is ingeschakeld EN het board PSRAM heeft. Firmware van vóór 2.0.0-beta.375 liet u een risicowaarschuwing accepteren om BLE zonder PSRAM te draaien; loopt zo'n gateway vast of wordt hij onbereikbaar, dan staat in paragraaf 7.12a hoe u hem herstelt.
 
 #### Zelfontdekkende sensor-roster (TASK-508)
 
-Open de categorie **Sensors** in de webinterface om het ontdekte roster te zien, een lijst van 8 slots. Elke regel toont de laatste temperatuur, RSSI en leeftijd. Geef sensoren herkenbare namen ("Woonkamer", "Slaapkamer") en hernoem ze op elk moment; de actieve sensor wordt vanuit het roster geselecteerd. Auto-select promoveert de enige verse sensor wanneer er maar een in bereik is. Labels worden via de retained discovery-configs doorgegeven aan Home Assistant (per-MAC entiteiten worden automatisch aangemaakt). "Forget" leegt een slot en wist de bijbehorende HA-discovery-topics met zero-byte retained payloads.
+Open de categorie **Sensors** in de webinterface om het ontdekte roster te zien, een lijst van 8 slots. Elke regel toont de laatste temperatuur, RSSI en leeftijd. Geef sensoren herkenbare namen ("Woonkamer", "Slaapkamer") en hernoem ze op elk moment; de actieve sensor wordt vanuit het roster vastgepind. SAT kiest er nooit zelf een: BLE stuurt SAT alleen vanaf de vastgepinde sensor (TASK-3011; de eerdere auto-select is verwijderd). Labels worden via de retained discovery-configs doorgegeven aan Home Assistant (per-MAC entiteiten worden automatisch aangemaakt). "Forget" leegt een slot en wist de bijbehorende HA-discovery-topics met zero-byte retained payloads.
 
 De Sensors-kaart biedt drie bedieningselementen:
 
@@ -528,7 +545,7 @@ De Sensors-kaart biedt drie bedieningselementen:
 - **Clear roster**: wist alle acht slots (een twee-druk-bevestiging voorkomt ongelukken).
 - **Naam-prefix filter**: typ een hoofdletterongevoelige prefix om het roster te beperken op de geadverteerde BLE-naam van de sensor. Standaard filtert dit alleen de weergave. Zet de toggle **restrict roster** aan om het te promoveren tot een ingest-poort: sensoren waarvan de bekende naam niet met de prefix overeenkomt, worden dan volledig uit het roster gehouden. Sensoren met een lege of onbekende naam worden altijd toegelaten.
 
-**Vertrouwen.** BLE-advertisements zijn niet-geauthenticeerde uitzendingen: elke sensor binnen radiobereik die een ondersteund formaat stuurt, komt in het roster terecht, ook die van de buren. SAT gebruikt alleen de geselecteerde sensor. Zolang er geen is geselecteerd en precies één rostersensor in de laatste twee publicatie-intervallen een meting stuurde, wordt die automatisch geselecteerd. Kies in een gebouw met veel BLE-apparaten uw sensor met de hand, of stel een naam-prefix filter in met **restrict roster** aan. De firmware maakt nooit verbinding met een sensor en schrijft er nooit naar.
+**Vertrouwen.** BLE-advertisements zijn niet-geauthenticeerde uitzendingen: elke sensor binnen radiobereik die een ondersteund formaat stuurt, komt in het roster terecht, ook die van de buren. SAT gebruikt alleen de vastgepinde sensor. Zonder vastgepinde sensor worden BLE-metingen getoond en gepubliceerd, maar negeert SAT ze. Na een upgrade vanaf oudere firmware blijft een opgeslagen sensor vastgepind; de SAT-pagina vraagt dan één keer om hem te **bevestigen** of te **wijzigen**, en het SAT-log noemt hem één keer per start. Kies in een gebouw met veel BLE-apparaten uw sensor met de hand, of stel een naam-prefix filter in met **restrict roster** aan. De firmware maakt nooit verbinding met een sensor en schrijft er nooit naar.
 
 REST-endpoints voor het roster:
 
@@ -543,7 +560,8 @@ REST-endpoints voor het roster:
 |---|---|---|---|
 | `satbleenable` | `true` | bool | BLE-sensor scanning inschakelen (passief, continu). No-op op boards zonder BLE-radio. Op een board zonder PSRAM altijd false: aanzetten wordt geweigerd (REST `409`) en een opgeslagen true wordt bij het opstarten gewist (TASK-2025) |
 | `satbleriskack` | `false` | bool | Blijft bestaan voor instellingenbestanden van oudere firmware; opent BLE niet meer op een board zonder PSRAM (TASK-2025, ADR-257) |
-| `satblemac` | `""` | MAC-adres | Actieve sensor-MAC (via roster select gezet; leeg = eerste verse slot wordt automatisch gekozen) |
+| `satblemac` | `""` | MAC-adres | Vastgepinde sensor-MAC (via roster select gezet). Leeg = geen BLE-ruimtebron: SAT gebruikt BLE niet |
+| `satblefailover` | `false` | bool | Wordt de vastgepinde sensor verlopen, gebruik dan de eerste verse BLE-sensor die u aan een area hebt toegewezen (nooit een sensor die alleen in de buurt uitzendt). Standaard uit. SAT keert terug naar de vastgepinde sensor als die weer vers is (TASK-3011) |
 | `satbleinterval` | `30` | 10-300 s | Publish/state-update-cadans (NIET scaninterval; de scan is continu) |
 | `satblenameprefix` | `""` | tot 23 tekens | Naam-prefix filter (hoofdletterongevoelig; leeg = uit) |
 | `satblenamefilteringest` | `false` | bool | false = alleen de weergave filteren; true = ook roster-ingest beperken (restrict roster) |
@@ -569,9 +587,9 @@ BLE-temperatuurwaarden vervallen na 5 minuten zonder nieuw advertisement. SAT va
 
 Met `satthermalcomfort` aan vervangt SAT de kamertemperatuur die de PID ziet door de Summer Simmer Index, die kamertemperatuur en vochtigheid combineert. Het is het enige vochtigheidsgebruik in de setpoint-logica.
 
-De aparte vochtigheidscorrectie op het doel (`satcomfortadjust`, `satcomforthumidity`, `satcomfortmaxoffset`) is verwijderd in TASK-1282 (Sergeant D entry 114). Een oude `settings.ini` met die sleutels laadt zonder fout; de sleutels worden genegeerd.
+De aparte vochtigheidscorrectie op het doel (`satcomfortadjust`, `satcomforthumidity`, `satcomfortmaxoffset`) is verwijderd in TASK-1282. Een oude `settings.ini` met die sleutels laadt zonder fout; de sleutels worden genegeerd.
 
-Thermisch comfort gebruikt alleen binnenvochtigheid: een waarde via MQTT (`sat/humidity`) of REST, of de vochtigheid van de BLE-kamersensor. De meest recente meting wint. Buitenvochtigheid van de weerdienst wordt niet gebruikt. Een meting geldt als verlopen na `sathumiditytimeout` seconden (standaard 1800). Zonder verse binnenvochtigheid gebruikt SAT de kamertemperatuur zelf en worden de Summer Simmer Index-topics (`sat/summer_simmer_index`, `sat/summer_simmer_perception`) niet gepubliceerd (TASK-1441, Sergeant D entry 117).
+Thermisch comfort gebruikt alleen binnenvochtigheid: een waarde via MQTT (`sat/humidity`) of REST, of de vochtigheid van de BLE-kamersensor. De meest recente meting wint. Buitenvochtigheid van de weerdienst wordt niet gebruikt. Een meting geldt als verlopen na `sathumiditytimeout` seconden (standaard 1800). Zonder verse binnenvochtigheid gebruikt SAT de kamertemperatuur zelf en worden de Summer Simmer Index-topics (`sat/summer_simmer_index`, `sat/summer_simmer_perception`) niet gepubliceerd (TASK-1441).
 
 ---
 
@@ -669,7 +687,7 @@ Sinds 2.0.0 worden alle bestuurbare SAT-parameters als aparte HA-entiteiten gepu
 
 | HA-component | Aantal | Voorbeelden |
 |---|---|---|
-| `number` | ~25 | verwarmingscurve-coefficient, deadband, overshoot-marge, regelinterval, max modulatie, flame-off offset, flow offset, mod-sup delay/offset, ketelcapaciteit, zomerdrempel, preset-temperaturen (comfort/eco/away/sleep/activity/home), min/max druk, max drukval, target temp step |
+| `number` | ~25 | verwarmingscurve-coefficient, PWM-schakelmarge, regelinterval, max modulatie, flame-off offset, flow offset, mod-sup delay/offset, ketelcapaciteit, zomerdrempel, preset-temperaturen (comfort/eco/away/sleep/activity/home), min/max druk, max drukval, target temp step |
 | `switch` | 13 | `solar_gain`, `summer_simmer`, `multi_area`, `simulation`, `window_detection`, `overshoot_protection`, `push_setpoint`, `follow_thermostat`, `fireplace_mode`, `external_temp`, `preset_sync`, `dhw_enabled`, `dhw_enable` |
 | `select` | 1 | `sat_heating_system` met opties `0` (auto), `1` (radiatoren), `2` (warmtepomp), `3` (vloerverwarming) |
 
@@ -761,7 +779,7 @@ De externe temperatuurwaarden vervallen automatisch na respectievelijk 5 minuten
 | SAT stuurt geen setpoints | PIC niet bereikbaar | Controleer de seriele verbinding; controleer `otgw-pic/picavailable` via MQTT. |
 | Veiligheidslaag activeert herhaaldelijk | Ruimtetemperatuur ontbreekt | Controleer MQTT-push of OpenTherm ID 24. |
 | SAT schakelt zichzelf uit | Veiligheidslaag 5 of 6 | Controleer sensorgeldigheid en PIC-communicatie; zie `sat/safety_tripped`. |
-| Temperatuur schommelt sterk | Deadband te smal of slechte ketelmodulatie | Vergroot de deadband of gebruik PWM. |
+| Temperatuur schommelt sterk | Slechte ketelmodulatie (de ketel kan niet laag genoeg draaien) | Gebruik PWM. De PID-deadband staat vast op 0,1 C en is niet instelbaar. Bij het doel zet de tolerantieband (paragraaf 5.5) CH uit bij doel + 0,1 C en houdt hem minstens 10 minuten uit. |
 | Setpoint stijgt niet ver genoeg bij vriesweer | Coefficient te laag | Verhoog coefficient; controleer buitentemperatuurmeting. |
 | Home Assistant klimaatentiteit verschijnt niet | Auto-discovery uitgeschakeld of MQTT niet verbonden | Controleer MQTT-verbinding en HA-discovery instelling. |
 | Setpoint altijd op minimum (10 C) | SAT actief maar veiligheidslaag getripped | Herstart SAT via webinterface of MQTT. Controleer `sat/safety_tripped`. |

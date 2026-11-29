@@ -87,7 +87,7 @@ If `pic=0` on every line while `RST`, `RX` and `TX` show 12, 44 and 43, the firm
 
 1. `/bootdetect.log` (download from the FSexplorer).
 2. The output of `/api/v2/device/info`.
-3. A capture with the capture tool from the flash zip (`capture-mqtt-debug.bat` on Windows, `capture-mqtt-debug.sh` on Linux, `capture-mqtt-debug-macos.sh` on macOS). Start it, reboot the gateway from the web UI while it runs, let it run a few minutes, stop with `Q`, and post the upload zip. It shows the per-minute `PR=A` lines and the reboot log; the boot detection itself comes from `/bootdetect.log`.
+3. A capture with the capture tool from the flash zip (`capture-mqtt-debug.bat` on Windows, `capture-mqtt-debug.sh` on Linux, `capture-mqtt-debug-macos.sh` on macOS). Start it, reboot the gateway from the web UI while it runs, let it run a few minutes, stop with `Q`, and post the upload zip. Keep the PC awake while it runs: when the PC sleeps nothing is recorded, and after it wakes the tool writes one `capture-host` gap (start, end and seconds) to `gaps.log`. It shows the per-minute `PR=A` lines and the reboot log; the boot detection itself comes from `/bootdetect.log`.
 4. Side photos of both pin rows of the S3 Mini in the socket.
 5. The firmware version and the board revision printed on the PCB.
 
@@ -229,7 +229,7 @@ The firmware drives status LEDs to indicate the device state. On the S3 Mini the
 | Both LEDs off (normal operation) | WiFi connected, OpenTherm traffic flowing. LEDs are only used for brief blinks during processing. |
 | Rapid blinks during boot | Setup phase. Three quick blinks signal completion of a setup step. |
 
-An OTGW Classic with a LOLIN S3 Mini or S3 Mini Pro also uses the LOLIN's on-board RGB pixel to show the WiFi state. It flashes once per second (the `LED blink` setting does not affect it):
+An OTGW Classic with a LOLIN S3 Mini also uses the LOLIN's on-board RGB pixel to show the WiFi state. It flashes once per second (the `LED blink` setting does not affect it):
 
 | Pixel colour | Meaning |
 |---|---|
@@ -372,7 +372,7 @@ Does the gateway hang or become unreachable after you switched BLE on? See secti
 
 **Symptom:** some time after boot the web UI stops answering, MQTT goes quiet and the gateway cannot be reached, often after you changed a setting. On firmware before 2.0.0-beta.375 the most likely cause on a board without PSRAM is BLE scanning that you switched on after accepting the stability warning: BLE starts at boot (`initSAT()`) and its memory use can starve the web server. From beta.375 BLE cannot be switched on without PSRAM, and a stored "on" is cleared at boot (section 5.16, "PSRAM-aware default").
 
-**Automatic recovery (from 2.0.0-beta.383).** A gateway on WiFi whose network has stopped working while its memory is nearly exhausted now recovers by itself. Once a minute it pings your router; a ping that cannot be sent for lack of memory counts as a failed check when the largest free memory block is under 4 KB. After 8 failed checks in a row (about 8 minutes) it forces a WiFi reconnect; if the link is still dead 8 checks later it restarts, so about 16 minutes after the network stopped. A short WiFi reconnect while memory stays that low does not start the count again (from beta.385). No action is taken while MQTT, REST or port 25238 traffic arrived in the last minute. The check starts only after your router has answered once since the start (see Known issues in the release notes), and not on a wired connection. After 3 such restarts the gateway only forces a reconnect, at most once per 15 minutes; the count clears after the link has worked for an hour, and on a power-on. In the telnet log (port 23) look for `WiFi: gateway probe not possible (...), heap starved (largest block ... B): counted as dead`, `WiFi: connected but no traffic, forcing a reconnect` and, after the restart, the reason `WiFi: connected but no traffic`. If this happens more than once, collect the crash log and the telnet log and ask for help (section 7.14).
+**Automatic recovery (from 2.0.0-beta.383).** A gateway on WiFi whose network has stopped working while its memory is nearly exhausted now recovers by itself. Once a minute it pings your router; a ping that cannot be sent for lack of memory counts as a failed check when the largest free memory block is under 4 KB. After 8 failed checks in a row (about 8 minutes) it forces a WiFi reconnect; if the link is still dead 8 checks later it restarts, so about 16 minutes after the network stopped. A short WiFi reconnect while memory stays that low does not start the count again (from beta.385). No action is taken while MQTT, REST or port 25238 traffic arrived in the last minute. The check starts only after your router has answered once since the start (see Known issues in the release notes), and not on a wired connection. After 3 such restarts the gateway only forces a reconnect, at most once per 15 minutes; the count clears after the link has worked for an hour, and on a power-on. In the telnet log (port 23) look for `WiFi: gateway probe not possible (...), heap starved (largest block ... B): counted as dead` (logged once, until the router answers again), `WiFi: re-associated while the heap is starved (largest block ... B), dead-link streak kept at ...` (logged from beta.388 whenever the streak is kept across a re-association), `WiFi: connected but no traffic, forcing a reconnect` and, after the restart, the reason `WiFi: connected but no traffic`. If this happens more than once, collect the crash log and the telnet log and ask for help (section 7.14).
 
 **Tip first:** save your settings while the gateway works. Open `http://<ip-of-your-otgw>/api/v2/settings` in a browser and save the page as a file. That gives you a list to re-enter after the steps below.
 
@@ -385,6 +385,20 @@ Work through these steps in order and stop at the first one that helps:
 If the gateway still hangs with BLE off, or hangs on a board with PSRAM, collect the crash log (section 7.11), and ask for help (section 7.14).
 
 ---
+
+### 7.12b OpenTherm Gateway OTGW32 (no PIC): what to check
+
+The OTGW32 is a new device that still has to prove itself in the field (chapter 11). If something looks wrong on one:
+
+- **Check what it is running as.** `GET /api/v2/device/info` should show `hardware_type` `otgw32` and the hardware mode `OT-Direct`. If it shows something else, say so in your report.
+- **The PIC firmware tab is missing and PIC commands do nothing.** That is expected: there is no PIC on this board.
+- **The unit runs in master mode after a start.** In gateway mode the unit listens for the thermostat for 5 seconds at start-up. If the thermostat was not powered or connected at that moment, the unit runs as master for that start. Restart it with the thermostat connected.
+- **Dallas sensors do not start.** The default pin (GPIO 10) is used by the board itself and is refused. Choose a free pin in the settings. The same goes for the S0 counter and the GPIO output, whose defaults clash with pins the board uses.
+- **Bluetooth cannot be switched on.** It needs PSRAM, which this board does not have.
+- **The graph shows only the last hour.** Without PSRAM the unit keeps 1 hour of history.
+- **Opening the USB port from OTmonitor can reset the unit.** USB is not an OTmonitor connection on this board; whether it resets depends on how the program sets the USB control lines and was not tested with OTmonitor. Use TCP port 25238 over the network (off by default, see section 6.7).
+- **Start-up takes a few seconds longer in Board mode Auto.** The unit probes for a PIC up to 3 times. Set Board mode to OT-Direct to probe once.
+- **Reporting:** send a capture (see 7.14) and say which hardware you have.
 
 ### 7.13 Factory Reset
 

@@ -454,9 +454,6 @@ static float satGetColdSetpoint()
 
 // Cold cutoff state, latched once per control tick by satColdCutoffLatched (TASK-1547, entry 199).
 static bool _sat_coldCut = false;
-// TASK-1652 (maintainer decision, entry 275): the latched cutoff waits while a lit PWM ON phase burns its first 180 s
-// (satPwmColdCutWaitsForMinBurn()). Set once per tick right after the latch; the latch itself keeps its hysteresis.
-static bool _sat_coldCutDeferred = false;
 // Tolerance band on the heating demand (TASK-1887, ADR-250; entries 326, 328, 361, 376, 378, 384). _sat_tolErr is the band input
 // (target - room of the deciding rooms, NAN without one), set in the zone block of the tick; _sat_tolDemand the latched demand;
 // _sat_tolBandOff the CH-off in force after the 180 s minimum burn. Demand starts on (entry 83: the first tick after boot or SAT
@@ -467,20 +464,19 @@ static bool  _sat_tolBandOff = false;
 static uint32_t _sat_tolOffSinceMs = 0;   // entry 402: when CH last went off for the band (tick clock); read while _sat_tolBandOff holds
 static bool  _sat_tolMinNarrated = false; // the entry-402 minimum line is written once per pause
 
-// The cold cutoff in force: latched and not waiting for the minimum burn of a lit ON phase.
+// The cold cutoff in force: the latch. It acts at once, as thermo-nova (heating_control.py:229-234); the 180 s wait for the
+// minimum burn of a lit PWM ON phase (entry 275) is gone (TASK-3151.4, ADR-305). The tolerance band keeps its own wait.
 static bool satColdCutActive()
 {
-  return _sat_coldCut && !_sat_coldCutDeferred;
+  return _sat_coldCut;
 }
 
 // Threshold every "requested setpoint at or below the cold setpoint" test compares against: the cold
-// setpoint while heating, cold + SAT_COLD_HYSTERESIS_C while cut off, and below every requested setpoint
-// (clamped to at least SAT_MIN_SETPOINT) while the cutoff waits for the minimum burn. After the tick's
+// setpoint while heating and cold + SAT_COLD_HYSTERESIS_C while cut off. After the tick's
 // latch update, "requested <= satColdThreshold()" equals satColdCutActive(), so the CS override, the CH bit,
 // the PWM gates, the overshoot switch, the PWM exits and the 3 s refresh all see the same state between ticks.
 static float satColdThreshold()
 {
-  if (_sat_coldCutDeferred) return SAT_MIN_SETPOINT - 1.0f;
   return satGetColdSetpoint() + (_sat_coldCut ? SAT_COLD_HYSTERESIS_C : 0.0f);
 }
 
@@ -965,26 +961,6 @@ static bool _sat_flameOffSeen = false;
 static float _sat_contFlameOffHold = 0.0f;   // TASK-1942: the flame-off CS of the continuous start (satContinuousSetpoint), 0 = none
 static float satContinuousSetpoint(float pidOutput, float previousCS);   // TASK-1942: used by the no-return flood above its definition
 
-// Entries 385 and 387 (Sergeant D, 2026-11-16): every heating start runs in PWM first; PWM or continuous is chosen only after the start
-// sequence, which ends SAT_START_GATE_MS after the first CH flame-on of the start (the 60 s start-up follow of entries 344 and 347).
-// Thermo-nova starts in continuous and reaches PWM only through the overshoot switch (heating_control.py:229-231, :262-305; pwm.py:63,
-// :89): the firmware differs on purpose. Until the gate ends, the PWM -> continuous exits of the sustained rules stay quiet (max setpoint,
-// underheat, saturation, the underheat verdict at flame off); the boiler's MsgID 3 veto (entry 214) is a safety rule and works throughout.
-static const uint32_t SAT_START_GATE_MS = 60000UL;
-static bool     _sat_heaterOn         = false;   // heater state of the last control tick: false = OFF (cold cutoff, valves closed, summer simmer, SAT off)
-static bool     _sat_startGate        = false;   // a start that entered PWM is inside its start sequence
-static uint32_t _sat_startFlameOnMs   = 0;       // millis() of the first CH flame-on of that start, 0 = no flame yet
-static bool     _sat_startPwmWanted   = false;   // a start wanted PWM but the MsgID 3 permission or the flow temperature was unknown: the deferred restore or the next tick enters it
-
-// True from the PWM entry of a start until SAT_START_GATE_MS after its first CH flame-on (or until the mode leaves PWM, which clears the gate).
-static bool satStartGateActive()
-{
-  if (!_sat_startGate) return false;
-  if (state.sat.eControlMode != SAT_MODE_PWM) { _sat_startGate = false; return false; }
-  if (_sat_startFlameOnMs != 0 && (uint32_t)(millis() - _sat_startFlameOnMs) >= SAT_START_GATE_MS) { _sat_startGate = false; return false; }
-  return true;
-}
-
 // --- Timer for control loop (initial value, updated from settings in initSAT) ---
 DECLARE_TIMER_SEC(timerSATControl, settings.sat.iControlInterval, CATCH_UP_MISSED_TICKS);
 // Scheduled time of the control tick that is running (see satControlLoopRun()); the time base of the sustained
@@ -1227,48 +1203,22 @@ void satGetBoilerStatusName(char* buf, size_t bufLen)
 //=====================================================================
 // PWM state tracking for effective temperature and flame timing
 static float    _pwm_effectiveBoilerTemp    = 0.0f;
+static float    _pwm_lastOnFlowTemp         = 0.0f;  // TASK-2993 (entry 444): the flow the duty used on the last ON-phase tick; 0 = none yet
 static uint32_t _pwm_flameOnMs             = 0;
 static bool     _pwm_waitingForFlame       = false;
 static float    _pwm_flameOffHoldSetpoint  = 0.0f;
 static uint32_t _pwm_lastOffTimeMs         = 1;    // Last PWM off-phase duration (ms); 0 = saturation (duty wants continuous ON). Read by the off_time==0 saturation guard.
-static bool     _pwm_atMaxDuty             = false; // TASK-1581: the last schedule pass was duty range 5 (the maximum duty); read by satPwmAtMaxDuty()
+static bool     _pwm_atMaxDuty             = false; // TASK-1581: the last schedule pass was duty range 5 (the maximum duty); read by satPwmInMaxDutyRange()
+static bool     _pwm_mmRelease             = false; // TASK-2992 (entries 436/440): range 5 with the raw duty above 1.03; read by satPwmAtMaxDuty() (MM=T)
 static bool     _pwm_idle                  = true; // thermo-nova PWMStatus.IDLE: no ON/OFF phase since the last reset (pwm.py:92, :122-128, :179-180). Read by the cycle classifier (classifier.py:28-29, TASK-1387).
-// TASK-1581: PWM mode with the duty in range 5 (the maximum): SAT sends MM=T instead of its own MM= (entries 242, 243).
-static bool satPwmAtMaxDuty() { return state.sat.eControlMode == SAT_MODE_PWM && _pwm_atMaxDuty; }
+// TASK-1581: PWM mode with the duty in range 5 (the maximum): SAT sends MM=T instead of its own MM= (entries 242, 243);
+// TASK-2992 (entries 436/440): only while the raw duty is above SAT_PWM_MM_RELEASE_DUTY (1.03).
+static bool satPwmAtMaxDuty() { return state.sat.eControlMode == SAT_MODE_PWM && _pwm_mmRelease; }
+// PWM mode with the duty in range 5 (continuous ON, off time 0), whatever the MM release: the diagnostics' "at the maximum".
+static bool satPwmInMaxDutyRange() { return state.sat.eControlMode == SAT_MODE_PWM && _pwm_atMaxDuty; }
 static uint32_t _pwm_lastOnTimeMs          = 0;    // Last PWM on-phase duration (ms) = Python pwm_state.on_time_seconds. Read by the cycle classifier's SHORT_CYCLING threshold (TASK-891.4 AC#3).
 static bool     _pwm_entryPending          = false; // PWM was just entered (satSetControlMode): the first schedule step starts ON without the off wait, as thermo-nova from IDLE (pwm.py:154-155; entry 43, TASK-1369)
 static uint32_t _pwm_lastUpdateMs          = 0;    // thermo-nova _last_update: the one anchor of both phases. Set at reset (pwm.py:91), at OFF/IDLE->ON (:162), at the first ignition while waiting (:188) and at ON->OFF (:208); the ON time and the off wait count from it (:155, :205; entries 43, 80, 91, 92)
-// Hot water inside a PWM ON phase (Sergeant D, entries 95 and 103; not in thermo-nova, pwm.py runs on during a draw, heating_control.py:202-215):
-// the ON clock freezes while the boiler DHW-active bit is set (Draw), then stays frozen in a post-draw wait (Wait)
-// until the CH flame is back or 180 s after the draw end have passed. _pwm_dhwUsedMs is the ON time already used.
-enum class PwmDhwPhase : uint8_t { None, Draw, Wait };
-// A flame that was lit while the boiler DHW-active bit was set and still burns (Sergeant D, entries 105, 106). While it burns no
-// ON phase starts; the start comes on the first tick after it goes out. thermo-nova starts at once and counts (pwm.py:155-167).
-static bool        _pwm_dhwFlameLit = false;
-static bool        _pwm_dhwFlameHeldLogged = false;   // the hold is narrated once per hold
-static PwmDhwPhase _pwm_dhwPhase   = PwmDhwPhase::None;
-static uint32_t    _pwm_dhwUsedMs  = 0;   // ON time used when the draw began
-static uint32_t    _pwm_dhwEndMs   = 0;   // millis() of the first control tick after the draw (start of the 180 s wait)
-// Entry 132 (changes entry 104): a draw that began while the ON phase still waited for its first CH flame throws the wait away.
-// The ON time and the 180 s ON hold then start at the first CH flame after the draw, or the ON time 180 s after the draw end
-// without one (ignition sync, pwm.py:186-189, :201-203). No boiler-temperature seed, no start-up EMA.
-static bool        _pwm_dhwWasWaiting = false;
-// Entry 132 case 2: the part of the 180 s hold that had run when the draw began. The hold clock is frozen like the ON clock and
-// continues when the CH flame burns after the draw; without one the hold lapses (entry 158). Valid only while an ignition anchor
-// _pwm_flameOnMs existed.
-static bool        _pwm_dhwHoldValid  = false;
-static uint32_t    _pwm_dhwHoldUsedMs = 0;
-// True from the resume after a draw until this ON phase ends: no new boiler-temperature measurement (entry 103 B). It closes the
-// start-up window (no EMA) and the first-ignition sync, and blocks a new _pwm_flameOnMs anchor (pwm.py:144-146 path), except after the
-// case-1 fallback (_pwm_dhwAnchorLate). The 180 s hold itself applies to a resumed phase through _pwm_flameOnMs (entry 132).
-static bool        _pwm_dhwResumed = false;
-// A resume by the 180 s fallback (no CH flame yet) with no hold anchor before the draw (entry 132 case 1, entry 211): a CH flame that
-// comes later still gets the 180 s hold anchor, as thermo-nova does when the ignition wait timed out (pwm.py:144-146, :201-203).
-// The start-up EMA and the BT seed stay closed.
-static bool        _pwm_dhwAnchorLate = false;
-// Entry 158: the hold of this ON phase lapsed after a draw without a CH flame. _pwm_flameOnMs is then 0 although the phase had its
-// flame, so a later draw must not read it as "no anchor yet" (entry 211) and hand a relit flame a fresh hold (entry 103 B).
-static bool        _pwm_dhwHoldLapsed = false;
 // TASK-1887 (entry 398): this ON phase started during a tolerance-band stop and is not in the hourly start count yet. If the band
 // lets CH on again within the phase it is counted once then (our reading, TASK-1887 notes: entries 59, 90, 95 count every phase in
 // which the burner may start). Cleared when the phase ends or is cut.
@@ -1276,9 +1226,24 @@ static bool        _pwm_onUncounted = false;
 static float    _sat_requestedSetpoint      = 0.0f;  // Requested setpoint of the last control tick: PID output after the multi-zone block and the solar offset, clamped (thermo-nova requested_setpoint, climate.py:370-394). state.sat.fPidOutput stays the raw PID output.
 static float    _sat_lastControlCS          = 0.0f;  // Control setpoint of the last control tick or refresh (the "previous CS": PWM keeps it without an override, satApplyContinuous() clamps against it, entry 112, TASK-1381)
 static bool     _sat_thermalSafeActive      = false; // The thermal safe fallback owns CS: the 3 s PWM refresh stays out
-// Python HEATER_STARTUP_TIMEFRAME 180 s (pwm.py const): the ignition wait at the start of an ON phase before the
-// ON timer runs anyway, the minimum flame-on hold, and the start-up EMA window. Nothing aborts the phase.
-static const uint32_t PWM_IGNITION_TIMEOUT_MS = 180000UL; // 180s ignition timeout
+// Python HEATER_STARTUP_TIMEFRAME 180 s (pwm.py const, const.py:17 at 5.1.0): the minimum flame-on hold and the start-up window.
+static const uint32_t PWM_HEATER_STARTUP_MS = 180000UL;   // 180 s
+// TASK-3151.4, point h (Robert 2026-11-28 "align to 5.1.0"; Alexwijn/SAT 5.1.0 pwm.py:262, PWM_IGNITION_TIMEOUT_SECONDS const.py:18):
+// the ignition wait at the start of an ON phase before the ON timer runs anyway is 600 s, no longer the 180 s of HEATER_STARTUP_TIMEFRAME
+// (entry 496, Q-456d A, asked 180 s: Sergeant D is told after the beta, entry 542). Nothing aborts the phase.
+static const uint32_t PWM_IGNITION_WAIT_MS = 600000UL;    // 600 s
+// TASK-2993 (Sergeant D entry 437; the 30 s start-up filter per entry 438): the PWM duty uses the live flow temperature, except
+// for the first 30 s after the ignition of an ON phase, where the EMA 0.3/0.7 of the flow smooths the light-off (the flow can fall
+// several degrees within 30 s, indigo_light 19 Nov 21:23). thermo-nova filters for 180 s and then holds the value until the next
+// ON phase (pwm.py:144-149, 229-239); that held value pinned the duty at the maximum while the flow rose (indigo 21:27-21:33).
+static const uint32_t SAT_PWM_BT_FILTER_MS = 30000UL;
+// The control ticks run a few ms late or early against the ignition tick (bench .61: +30003 and +30023 ms), so the tick 30 s
+// after the ignition is inside the window only with this slack (TASK-2993, entry 443: the window includes that tick).
+static const uint32_t SAT_PWM_BT_FILTER_SLACK_MS = 1000UL;
+// TASK-2992 (Sergeant D entries 436/440): SAT hands the modulation back (MM=T, entries 242/243) only above this raw duty, not at
+// range 5 (dutyMax, 0.90 at 4 cycles/h). With the live-flow duty the value near 0.90 moves with every 0.3 C of flow; on
+// indigo_light 19 Nov it flipped MM=T on and off per tick at 0.86-0.94 (TASK-2993 replay).
+static const float SAT_PWM_MM_RELEASE_DUTY = 1.03f;
 
 // Flame-off hold setpoint of the PWM ON phase (thermo-nova flame_off_hold_setpoint): return
 // temperature + fFlameOffOffset, clamped to COLD_SETPOINT..max. The only place the flame-off
@@ -1418,13 +1383,10 @@ static void satPwmNarrateEdge(bool on, uint32_t onTimeMs, uint32_t offTimeMs)
 static void satPwmBeginOn(bool flame, float boilerTemp, uint32_t onTimeMs, uint32_t offTimeMs)
 {
   satPwmNarrateEdge(true, onTimeMs, offTimeMs);
-  _pwm_dhwFlameLit = false;   // a new ON phase: a flame burning now is its CH flame
   state.sat.bPwmFlameRequested = true;
   _pwm_lastUpdateMs = millis();
-  satPwmPhaseOpen(onTimeMs, flame && !state.sat.bDhwActive, _pwm_lastUpdateMs);   // TASK-1880 telemetry
-  _pwm_dhwResumed = false;
-  _pwm_dhwAnchorLate = false;
-  _pwm_dhwHoldLapsed = false;
+  satPwmPhaseOpen(onTimeMs, flame && !state.sat.bDhwActive, _pwm_lastUpdateMs);   // TASK-1880 telemetry: per segment, from the real start
+  _pwm_lastOnFlowTemp = 0.0f;   // entries 444, 499: a new ON phase has no stored flow yet; a draw before its first tick leaves the live flow for its OFF phase
   // Entry 398: an ON phase that starts during a band stop (CH held at 0) does not count toward the hourly start limit.
   _pwm_onUncounted = _sat_tolBandOff;
   // Entry 428: with the flame burning, only the first PWM ON start of that flame counts (a re-entry inside a burn does not).
@@ -1439,28 +1401,27 @@ static void satPwmBeginOn(bool flame, float boilerTemp, uint32_t onTimeMs, uint3
   }
 }
 
-// TASK-1652 (maintainer decision 2026-11-05, entry 275; entries 31, 80): once an ON phase has lit, the cold cutoff does not end it
-// before 180 s of flame since its ignition. True while PWM runs an ON phase whose flame burns, without hot water, and the ignition
+// TASK-1887 (entry 376, ADR-250): once an ON phase has lit, a tolerance-band stop does not end it before 180 s of flame since its
+// ignition (the cold cutoff no longer waits: TASK-3151.4). True while PWM runs an ON phase whose flame burns, without hot water, and the ignition
 // anchor _pwm_flameOnMs is younger than 180 s, or is not set yet but the schedule sets it on this tick (first ignition, or a first
-// flame after the ignition wait timed out; satPwmSchedule()). A dark flame, hot water, an unlit phase or a hold that lapsed after a
-// draw give false, so the cutoff acts at once. The other stop paths (fault, DHW, SAT off, safety, valves, summer) never read this.
+// flame after the ignition wait timed out; satPwmSchedule()). A dark flame, hot water or an unlit phase
+// give false, so the band acts at once. The other stop paths (cold cutoff, fault, DHW, SAT off, safety, valves, summer) never read this.
 static bool satPwmColdCutWaitsForMinBurn()
 {
   if (state.sat.eControlMode != SAT_MODE_PWM || !state.sat.bPwmFlameRequested) return false;
-  if (!satIsFlameOn() || state.sat.bDhwActive || _pwm_dhwPhase != PwmDhwPhase::None || _pwm_dhwFlameLit) return false;
-  if (_pwm_flameOnMs == 0) return _pwm_waitingForFlame || !_pwm_dhwResumed || _pwm_dhwAnchorLate;
-  return (millis() - _pwm_flameOnMs) < PWM_IGNITION_TIMEOUT_MS;
+  if (!satIsFlameOn() || state.sat.bDhwActive) return false;
+  if (_pwm_flameOnMs == 0) return true;   // no anchor yet: the schedule sets it on this tick (first ignition, or a first flame after the wait timed out)
+  return (millis() - _pwm_flameOnMs) < PWM_HEATER_STARTUP_MS;
 }
 
-// TASK-1887 (entries 275, 376): a tolerance-band stop waits until the running CH burn has lasted 180 s. In PWM the same rule as
-// the cold cutoff (satPwmColdCutWaitsForMinBurn(), entry 275; applying it to the band is our reading of entry 376's "the same
-// minimum as a PWM ON phase"); in continuous mode a lit CH flame (no hot water) younger than 180 s since its flame-on edge
+// TASK-1887 (entries 275, 376): a tolerance-band stop waits until the running CH burn has lasted 180 s. In PWM the minimum burn of
+// the ON phase (satPwmColdCutWaitsForMinBurn(), entry 376's "the same minimum as a PWM ON phase"); in continuous mode a lit CH flame (no hot water) younger than 180 s since its flame-on edge
 // (entry 376).
 static bool satBandWaitsForMinBurn()
 {
   if (state.sat.eControlMode == SAT_MODE_PWM) return satPwmColdCutWaitsForMinBurn();
   if (!satIsFlameOn() || state.sat.bDhwActive) return false;
-  return (uint32_t)(millis() - satCycleGetFlameOnStartMs()) < PWM_IGNITION_TIMEOUT_MS;
+  return (uint32_t)(millis() - satCycleGetFlameOnStartMs()) < PWM_HEATER_STARTUP_MS;
 }
 
 // ON->OFF (pwm.py:205-209): the ignition anchor goes with the phase and the off wait is timed from this edge
@@ -1481,125 +1442,8 @@ static void satPwmEndOn(uint32_t onTimeMs, uint32_t offTimeMs)
   state.sat.bPwmFlameRequested = false;
   _pwm_flameOffHoldSetpoint = 0.0f;
   _pwm_flameOnMs = 0;
-  _pwm_dhwResumed = false;
-  _pwm_dhwAnchorLate = false;
-  _pwm_dhwHoldLapsed = false;
   _pwm_onUncounted = false;
   _pwm_lastUpdateMs = millis();
-}
-
-// Hot water begins during a PWM ON phase (first control tick with the DHW bit set; entry 95, Q48b): freeze the ON clock.
-// Nothing is sent: the control loop's DHW early return sends no CS=10 or CH=0. In an OFF phase nothing happens: the
-// off wait stays timed from the ON->OFF switch (entry 97).
-static void satPwmOnDhwStart()
-{
-  if (state.sat.eControlMode != SAT_MODE_PWM || !state.sat.bPwmFlameRequested) return;
-  if (_pwm_dhwPhase == PwmDhwPhase::Wait) {   // a second draw inside the post-draw wait: the clock is frozen already
-    _pwm_dhwPhase = PwmDhwPhase::Draw;
-    return;
-  }
-  if (_pwm_dhwPhase != PwmDhwPhase::None) return;
-  _pwm_dhwWasWaiting = _pwm_waitingForFlame;
-  _pwm_dhwUsedMs = _pwm_dhwWasWaiting ? 0 : (millis() - _pwm_lastUpdateMs);   // the wait for the first CH flame is not ON time (entry 132)
-  _pwm_dhwHoldValid = !_pwm_dhwWasWaiting && _pwm_flameOnMs != 0;
-  _pwm_dhwHoldUsedMs = _pwm_dhwHoldValid ? (millis() - _pwm_flameOnMs) : 0;
-  _pwm_dhwPhase = PwmDhwPhase::Draw;
-  satNarratef_P(PSTR("PWM ON paused for hot water (used %lu s of %lu s)"),
-                (unsigned long)((_pwm_dhwUsedMs + 500UL) / 1000UL), (unsigned long)((_pwm_lastOnTimeMs + 500UL) / 1000UL));
-}
-
-// The "N s left" figure uses _pwm_lastOnTimeMs, the ON time of the previous schedule tick (this tick's is computed after the resume).
-static void satPwmDhwResume(bool flame)
-{
-  _pwm_dhwPhase = PwmDhwPhase::None;
-  _pwm_dhwResumed = true;
-  // The minimum burn below is 180 s, 600 s for a heat pump (minBurnMs in satPwmSchedule, entry 197).
-  // No hold anchor before the draw and no lapsed hold in this phase (the first-ignition wait still ran, entry 132 case 1, or had timed
-  // out, entry 211): the CH flame after the draw is the ignition, also when it comes after the fallback (pwm.py:144-146, :201-203).
-  const bool noFlameYet = !_pwm_dhwHoldValid && !_pwm_dhwHoldLapsed;
-  _pwm_dhwAnchorLate = noFlameYet && !flame;
-  // The hold protects a burning flame only (entry 158): no CH flame after the draw, no hold, also when one ran at the draw.
-  if (!flame) {
-    if (_pwm_dhwHoldValid) _pwm_dhwHoldLapsed = true;
-    _pwm_flameOnMs = 0;
-  }
-  // Draw inside a running hold (entry 132 case 2): the rest of the hold still counts, the draw time does not.
-  else if (_pwm_dhwHoldValid) _pwm_flameOnMs = millis() - _pwm_dhwHoldUsedMs;
-  // No anchor before the draw: the hold starts now (entries 132 case 1, 211). After a draw in the first-ignition wait _pwm_lastUpdateMs
-  // is already now (used 0); without a flame the timer starts anyway (pwm.py:197-199). A lapsed hold gives no fresh one (entry 103 B).
-  else if (noFlameYet) _pwm_flameOnMs = millis();
-  _pwm_dhwWasWaiting = false;
-  _pwm_dhwHoldValid = false;
-  _pwm_waitingForFlame = false;   // the wait for the first CH flame ends here: flame or the 180 s fallback (entry 132)
-  _pwm_dhwFlameLit = false;       // a flame still burning after the draw is the CH flame of this ON phase (entry 103 C)
-  const uint32_t left = (_pwm_lastOnTimeMs > _pwm_dhwUsedMs) ? (_pwm_lastOnTimeMs - _pwm_dhwUsedMs) : 0;
-  satNarratef_P(PSTR("PWM ON resumed after hot water (%lu s left)"), (unsigned long)((left + 500UL) / 1000UL));
-}
-
-// Control tick with the DHW bit set (the control loop's DHW branch): a burning flame is a hot-water flame, a dark one clears the mark.
-static void satPwmNoteDhwFlame(bool flame)
-{
-  _pwm_dhwFlameLit = flame;
-}
-
-static bool satPwmDrivesSetpoint(float pidOutput);
-// Flame edge (every loop pass, before the control tick): a flame that lights while the live boiler DHW-active bit is set is a
-// hot-water flame, also when the draw is over before the next control tick (entries 105, 106). Any other edge clears the mark.
-static void satPwmNoteDhwFlameEdge(bool flame, bool dhwBit)
-{
-  _pwm_dhwFlameLit = flame && dhwBit;
-}
-
-// OFF-to-ON start held back by a hot-water flame that still burns (entries 105, 106). Nothing else changes, so the start
-// comes on the first tick after the flame goes out. Only with no hot water and the requested setpoint above the cold setpoint
-// (satPwmDrivesSetpoint), with or without overshoot protection: since entry 230 every OFF phase stops the boiler, so the
-// hot-water flame goes out and the held start follows (Sergeant D entry 234, Q-1412.6a B; changes entry 133).
-static bool satPwmHoldForDhwFlame(bool flame, float pidOutput)
-{
-  if (!(flame && _pwm_dhwFlameLit && satPwmDrivesSetpoint(pidOutput))) {
-    _pwm_dhwFlameHeldLogged = false;
-    return false;
-  }
-  if (!_pwm_dhwFlameHeldLogged) {
-    _pwm_dhwFlameHeldLogged = true;
-    satNarratef_P(PSTR("PWM ON held: hot-water flame still burning"));
-  }
-  return true;
-}
-
-// Hot water ends (first control tick without the DHW bit, before the schedule runs): the draw time does not count, so the
-// anchor moves to now - used. Flame burning: resume at once (entry 103 C). Otherwise the clock stays held (satPwmDhwHold).
-// _pwm_effectiveBoilerTemp stays as it is, and the resume sets _pwm_dhwResumed: no BT reseed, no first-ignition sync, no new EMA
-// window (entries 103 B, 132). The 180 s hold starts at the CH flame after a draw that came before any flame (entries 132, 211),
-// continues with its remaining part after a short draw inside it, and lapses without a CH flame (satPwmDhwResume, entries 132, 158).
-static void satPwmOnDhwEnd(bool flame)
-{
-  if (_pwm_dhwPhase != PwmDhwPhase::Draw) return;
-  if (state.sat.eControlMode != SAT_MODE_PWM || !state.sat.bPwmFlameRequested) {
-    _pwm_dhwPhase = PwmDhwPhase::None;
-    return;
-  }
-  _pwm_lastUpdateMs = millis() - _pwm_dhwUsedMs;
-  _pwm_dhwEndMs = millis();
-  _pwm_dhwPhase = PwmDhwPhase::Wait;
-  if (flame) satPwmDhwResume(flame);
-}
-
-// Post-draw wait (entry 103 A): the ON clock stays frozen until the CH flame burns or 180 s after the draw end have passed,
-// then runs on with the remaining ON time. True while held (flame off); the schedule then skips the ON state machine. What runs
-// meanwhile is satApplyPWM()'s flame-off path (ON requested, flame off: the flame-off hold setpoint). The start-up flood of
-// entry 45 for a boiler without a return temperature (CS/PM=25 for 20 s) runs on the CH relight too: satNoReturnFloodStep().
-static bool satPwmDhwHold(bool flame)
-{
-  if (_pwm_dhwPhase != PwmDhwPhase::Wait) return false;
-  if (!state.sat.bPwmFlameRequested) {
-    _pwm_dhwPhase = PwmDhwPhase::None;
-    return false;
-  }
-  _pwm_lastUpdateMs = millis() - _pwm_dhwUsedMs;
-  if (!flame && (millis() - _pwm_dhwEndMs) < PWM_IGNITION_TIMEOUT_MS) return true;
-  satPwmDhwResume(flame);
-  return false;
 }
 
 // PWM schedule: duty cycle and the ON/OFF phase state machine. It only moves state
@@ -1609,15 +1453,14 @@ static void satPwmSchedule(float pidOutput)
   // --- Duty cycle, thermo-nova pwm.py:229-239: (setpoint - base) / (BT - base) ---
   // BT is the filtered boiler (flow) temperature, seeded from the live flow at the first flame
   // (pwm.py:130-131), at an ON start with the flame already burning (pwm.py:164-167) and at the
-  // first ignition of an ON phase (pwm.py:189-191), filtered for the start-up window after that
-  // flame-on (pwm.py:148-149) and then held until the next ON phase reseeds it. A relight inside
+  // first ignition of an ON phase (pwm.py:189-191) and filtered for the start-up window after that
+  // flame-on (pwm.py:148-149). TASK-2993 (entries 437, 444): after that window an ON-phase tick uses the live flow, an OFF-phase tick the flow of the last ON tick. A relight inside
   // the same ON phase keeps BT and does not reopen the window (pwm.py:145-146, 206). Before any
   // seed the live flow is used (pwm.py:232). The floor base + 1 exists only against a division by
   // zero or a negative value (pwm.py:235; Sergeant D, docs/sat/sergeant-d-corrections.md entry 1).
   // `_pwm_flameOnMs == 0` means "no ignition in this ON phase" (thermo-nova `_flame_on_at is None`).
   float baseOffset = satGetBaseOffset();
   bool flame = satIsFlameOn();
-  if (!flame) _pwm_dhwFlameLit = false;   // the hot-water flame is out (entries 105, 106)
   float boilerTemp = satGetFlowTemp();
   if (boilerTemp <= 0.0f) {
     // No flow temperature (MsgID 25 not seen yet, or never): thermo-nova sets PWM to IDLE and the
@@ -1625,10 +1468,8 @@ static void satPwmSchedule(float pidOutput)
     // idle PWM state, no duty; satApplyPWM() then sends the continuous setpoint. The status stays IDLE
     // (pwm.py:123), so a pending PWM entry still skips the off wait once the flow arrives (entry 43).
     const bool entryKept = _pwm_entryPending;
-    const bool dhwFlameKept = _pwm_dhwFlameLit;
     satPwmReset();
     _pwm_entryPending = entryKept;
-    _pwm_dhwFlameLit = dhwFlameKept;   // the hot-water flame mark is no PWM phase state (entries 105, 106)
     state.sat.fPwmDutyCycle = 0.0f;
     return;
   }
@@ -1637,15 +1478,29 @@ static void satPwmSchedule(float pidOutput)
   const bool wasIdle = _pwm_idle;
   _pwm_idle = false;
   _pwm_atMaxDuty = false;   // TASK-1581: set again in the range 5 branch below
+  _pwm_mmRelease = false;   // TASK-2992: idem
   // First step after PWM was entered (thermo-nova IDLE): it may start ON without the off wait (pwm.py:155).
   // Consumed here; only the hour-limit return below gives it back, as that return keeps IDLE (pwm.py:156-158).
   const bool entry = _pwm_entryPending;
   _pwm_entryPending = false;
   if (_pwm_effectiveBoilerTemp <= 0.0f && flame) _pwm_effectiveBoilerTemp = boilerTemp;
-  float effectiveTemp = (_pwm_effectiveBoilerTemp > 0.0f) ? _pwm_effectiveBoilerTemp : boilerTemp;
+  // TASK-2993 (entry 437): the live flow, or the start-up EMA inside the 30 s window after this ON phase's ignition.
+  const bool btFiltered = flame && !_pwm_waitingForFlame && _pwm_flameOnMs != 0 &&
+                          (uint32_t)(millis() - _pwm_flameOnMs) <= SAT_PWM_BT_FILTER_MS + SAT_PWM_BT_FILTER_SLACK_MS && _pwm_effectiveBoilerTemp > 0.0f;
+  float effectiveTemp = btFiltered ? _pwm_effectiveBoilerTemp : boilerTemp;
+  // Entry 444 (Sergeant D, Q-438b B): the live flow counts only in the ON phase. In the OFF phase the duty uses the flow of the
+  // last ON tick with the current request, so a cooling flow does not shorten the pause. Before any ON tick the live flow is used.
+  // TASK-3151.4 (Robert 2026-11-28, ADR-305): no hot-water exception. Entry 499 (the stored flow stays the one of the last tick
+  // before a draw) is replaced: the OFF phase uses the flow of the last ON tick, whatever a draw did to it.
+  // thermo-nova (7beaaf5) cannot be moved by a late draw: its held temperature changes by EMA only while the flame is younger than the update
+  // window (pwm.py:144-149) and the duty reads that held value (pwm.py:229-239); ours follows the live flow in ON (entries 437, 444).
+  if (state.sat.bPwmFlameRequested) {
+    _pwm_lastOnFlowTemp = effectiveTemp;
+  } else if (_pwm_lastOnFlowTemp > 0.0f) effectiveTemp = _pwm_lastOnFlowTemp;
   if (effectiveTemp < baseOffset + 1.0f) effectiveTemp = baseOffset + 1.0f;
 
   float duty = (pidOutput - baseOffset) / (effectiveTemp - baseOffset);
+  const float dutyRaw = duty;   // TASK-2992 (entries 436/440): before the [0, 1] cap, for the MM=T release below
   if (duty < 0.0f) duty = 0.0f;
   if (duty > 1.0f) duty = 1.0f;
   state.sat.fPwmDutyCycle = duty;
@@ -1655,21 +1510,17 @@ static void satPwmSchedule(float pidOutput)
   uint32_t upperMs   = satGetPwmPeriodSec() * 1000UL;  // period (pwm.py:54): e.g. 900 s at 4 cycles/hr, 1800/2400 s heat pump
   uint32_t maxMs     = upperMs * 2;                      // Max cycle time (pwm.py:55)
 
-  // After a hot-water draw inside an ON phase the clock is held while the flame is off (entries 95, 103); a lit flame resumes the
-  // phase at once, so the flame-dependent steps below only run once the phase is resumed (_pwm_dhwResumed) or never paused.
-  const bool dhwHold = satPwmDhwHold(flame);
-
   // A first flame that appears after the ignition wait timed out still anchors the start-up window
   // (pwm.py:144-146 `_flame_on_at is None`); it does not move _last_update.
-  if (flame && state.sat.bPwmFlameRequested && !_pwm_waitingForFlame && (!_pwm_dhwResumed || _pwm_dhwAnchorLate) && _pwm_flameOnMs == 0) {
+  if (flame && state.sat.bPwmFlameRequested && !_pwm_waitingForFlame && _pwm_flameOnMs == 0) {
     _pwm_flameOnMs = millis();
   }
 
-  // --- Effective temperature: EMA 0.3/0.7 for HEATER_STARTUP_TIMEFRAME (180 s) after flame-on
-  // (pwm.py:148-149; Sergeant D confirmed 180 s on 2026-10-22). After the window the value is held.
-  if (flame && !_pwm_waitingForFlame && !_pwm_dhwResumed && _pwm_flameOnMs != 0) {
+  // --- Effective temperature: EMA 0.3/0.7 for SAT_PWM_BT_FILTER_MS (30 s, entries 437/438; thermo-nova and entry 1 as resolved
+  // on 2026-10-22: 180 s, pwm.py:148-149) after flame-on. After the window the ON phase uses the live flow (above, entry 444).
+  if (flame && !_pwm_waitingForFlame && _pwm_flameOnMs != 0) {
     uint32_t sinceFlamOn = millis() - _pwm_flameOnMs;
-    if (sinceFlamOn < PWM_IGNITION_TIMEOUT_MS) {
+    if (sinceFlamOn <= SAT_PWM_BT_FILTER_MS + SAT_PWM_BT_FILTER_SLACK_MS) {   // <= as thermo-nova pwm.py:148: at the 30 s control tick the tick 30 s after the ignition is inside
       _pwm_effectiveBoilerTemp = 0.3f * boilerTemp + 0.7f * _pwm_effectiveBoilerTemp;
     }
   }
@@ -1696,16 +1547,17 @@ static void satPwmSchedule(float pidOutput)
   uint32_t onTimeMs, offTimeMs;
 
   if (duty >= dutyMax) {
-    _pwm_atMaxDuty = true;   // TASK-1581: MM=T while the duty stays here, whatever the phase (entry 242)
+    // TASK-1581 (entry 242): MM=T while the duty stays here, whatever the phase. TASK-2992 (Sergeant D entries 436/440): only
+    // when the raw duty is above 1.03, i.e. the request is clearly above what the flow delivers; range 5 itself (continuous ON,
+    // off time 0) still starts at dutyMax.
+    _pwm_atMaxDuty = true;
+    _pwm_mmRelease = dutyRaw > SAT_PWM_MM_RELEASE_DUTY;
     // Range 5: Over-max - continuous ON (no CS startup sequence needed). Its OFF->ON start is a normal ON
     // start (pwm.py:160-167 with off_time 0, pwm.py:296-301): counted (entry 59) and anchored, so a later
     // drop into ranges 1-4 times the ON phase from this start, not from an older flame-on. It is not held
     // back by the hourly limit.
     if (!state.sat.bPwmFlameRequested) {
-      if (satPwmHoldForDhwFlame(flame, pidOutput)) {   // held while a hot-water flame burns (entries 105, 106, 107); idle and entry stay as they are
-        _pwm_idle = wasIdle;
-        _pwm_entryPending = entry;
-      } else if (!wasIdle && !entry && (millis() - _pwm_lastUpdateMs) < satGetMinOffTimeSec() * 1000UL) {
+      if (!wasIdle && !entry && (millis() - _pwm_lastUpdateMs) < satGetMinOffTimeSec() * 1000UL) {
         // Heat pump: at least 600 s off after an ON phase ended, also when the duty asks for continuous ON
         // (TASK-1542, entry 198). The OFF anchor _pwm_lastUpdateMs is the ON->OFF switch (satPwmEndOn).
       } else {
@@ -1754,16 +1606,15 @@ static void satPwmSchedule(float pidOutput)
   if (state.sat.bPwmFlameRequested) {
     // ON phase (pwm.py:182-209)
     if (syncedNow) return;                 // synced to the ignition this step (pwm.py:187-193)
-    if (dhwHold) return;                   // clock held after hot water (entries 95, 103)
     if (_pwm_waitingForFlame) {
-      // Waiting for ignition: the phase stays up to HEATER_STARTUP_TIMEFRAME 180 s from its start, then the
-      // timer runs anyway; no abort (pwm.py:194-199; entry 80, Q35 A).
-      if (elapsedMs < PWM_IGNITION_TIMEOUT_MS) return;
+      // Waiting for ignition: the phase stays up to PWM_IGNITION_WAIT_MS 600 s from its start, then the timer runs anyway; no abort
+      // (7beaaf5 pwm.py:194-199 with 180 s; 5.1.0 pwm.py:262-267 with PWM_IGNITION_TIMEOUT_SECONDS 600; entry 80, Q35 A, entry 496).
+      if (elapsedMs < PWM_IGNITION_WAIT_MS) return;
       _pwm_waitingForFlame = false;
-      SATDebugTln(F("SAT PWM: no flame within 180s, starting the ON timer anyway"));
+      SATDebugTln(F("SAT PWM: no flame within 600s, starting the ON timer anyway"));
     }
     // Minimum flame-on hold from the first flame of the phase: 180 s (pwm.py:201-203), 600 s for a heat pump (entry 197)
-    const uint32_t minBurnMs = (minOnMs > PWM_IGNITION_TIMEOUT_MS) ? minOnMs : PWM_IGNITION_TIMEOUT_MS;
+    const uint32_t minBurnMs = (minOnMs > PWM_HEATER_STARTUP_MS) ? minOnMs : PWM_HEATER_STARTUP_MS;
     if (_pwm_flameOnMs != 0 && (millis() - _pwm_flameOnMs) < minBurnMs) return;
     if (elapsedMs >= onTimeMs) {
       // ON time expired: switch to OFF (pwm.py:205-209)
@@ -1794,13 +1645,6 @@ static void satPwmSchedule(float pidOutput)
         }
         _pwm_idle = wasIdle;   // pwm.py:156-158: the max-cycles return leaves the status unchanged
         _pwm_entryPending = entryOn; // still IDLE only when the ON time passed :155; then the start once the limit clears skips the off wait (pwm.py:155-158)
-        return;
-      }
-      // A flame lit during hot water still burns: no start yet; the entry and idle state stay as they are, so the start
-      // comes on the first tick after the flame goes out (Sergeant D, entries 105, 106; thermo-nova starts at once, pwm.py:155-167).
-      if (satPwmHoldForDhwFlame(flame, pidOutput)) {
-        _pwm_idle = wasIdle;
-        _pwm_entryPending = entry;
         return;
       }
       _hourLimitLogged = false;  // reset latch when limit clears
@@ -1915,41 +1759,25 @@ void satPwmReset()
   _pwm_flameOffHoldSetpoint   = 0.0f;
   _pwm_lastOffTimeMs          = 1;
   _pwm_effectiveBoilerTemp    = 0.0f;   // thermo-nova pwm.reset(): _effective_on_temperature = None (pwm.py:100)
+  _pwm_lastOnFlowTemp         = 0.0f;   // TASK-2993 (entry 444)
   _pwm_idle                   = true;   // pwm.reset(): _status = PWMStatus.IDLE (pwm.py:92)
   _pwm_atMaxDuty              = false;  // TASK-1581
+  _pwm_mmRelease              = false;  // TASK-2992
   state.sat.bModSuppressed    = false;  // no PWM stint, no suppression (entry 267)
   state.sat.iModSuppressionSinceMs = 0;
-  _pwm_dhwFlameLit            = false;
-  _pwm_dhwFlameHeldLogged     = false;
-  _pwm_dhwPhase               = PwmDhwPhase::None;   // a hot-water pause belongs to the ON phase it interrupted (entries 95, 103)
-  _pwm_dhwUsedMs              = 0;
-  _pwm_dhwEndMs               = 0;
-  _pwm_dhwWasWaiting          = false;
-  _pwm_dhwHoldValid           = false;
-  _pwm_dhwHoldUsedMs          = 0;
-  _pwm_dhwResumed             = false;
-  _pwm_dhwAnchorLate          = false;
-  _pwm_dhwHoldLapsed          = false;
 }
 
 // Change the control mode; entering or leaving PWM resets the PWM state. Every mode change also clears the
 // sustained-overshoot start, so no path (the control_mode command included) can carry a start from one
 // continuous stint into the next. Firmware choice: thermo-nova has no mode command; it clears the start on
 // the next update while PWM is enabled (heating_control.py:264-266).
-// PWM is entered only with the boiler's MsgID 3 permission (satPwmPermitted(); always true since entries 392/393, MsgID 3 plays no part). The callers check it first
-// to log their own path (satPwmFirstStart() relies on this check and is logged as path 0); this check is the last line, so no entry
-// path can bypass the veto.
+// MsgID 3 plays no part in PWM (entries 392/393, ADR-251): there is no permission check.
 
 static void satSetControlMode(SATControlMode m)
 {
-  if (m == SAT_MODE_PWM && !satPwmPermitted()) {
-    satPwmNoteRefused(0);
-    m = SAT_MODE_CONTINUOUS;
-  }
   if (m != state.sat.eControlMode) {
     // TASK-1521: every mode change in one place; the callers narrate their own reason
     SATDebugTf(PSTR("SATMODE from=%d to=%d\r\n"), (int)state.sat.eControlMode, (int)m);
-    _sat_startGate = false;   // entries 385/387: a start sequence belongs to the PWM stint that satPwmFirstStart() opens after this call
     satPwmReset();
     satCycleSkipAutoSwitch();
     // thermo-nova runs pwm.update() in the same update() pass that enables PWM (heating_control.py:206-215),
@@ -1972,16 +1800,13 @@ static void satSetControlMode(SATControlMode m)
 //   _control_setpoint = MINIMUM_SETPOINT, relative modulation = maximum_relative_modulation (:233-234).
 // thermo-nova's control_mode is CONTINUOUS while PWM is not enabled (heating_control.py:148-152). The firmware
 // mirrors that by always leaving PWM mode here (the Force PWM option was removed, Sergeant D 2026-10-23,
-// entry 13). PWM comes back at the next heating start: satPwmFirstStart() enters it when the heater goes OFF -> ON (entries 385 and
-// 387; a deliberate difference from thermo-nova, which starts in continuous). The overshoot auto-switch still re-enables it during a
-// burn: the sustained-overshoot re-enable (heating_control.py:280-304) is mirrored by satCycleCheckOvershootSwitch(); the second
+// entry 13). PWM comes back only through the overshoot rules, as in thermo-nova: a heating start runs in continuous (TASK-3151.2,
+// ADR-305). The sustained-overshoot re-enable (heating_control.py:280-304) is mirrored by satCycleCheckOvershootSwitch(); the second
 // re-enable, on_cycle_end() after a continuous cycle classified OVERSHOOT (pwm.py:219-223), by satCycleApplyEndOfCycle() at flame off
 // (TASK-1331). The summer simmer path is a firmware feature without a thermo-nova counterpart and calls this too, as its heater state is
 // OFF (TASK-1362). Sergeant D 2026-10-23, docs/sat/sergeant-d-corrections.md entry 12.
 static void satPwmDisableOnHeaterOff()
 {
-  _sat_heaterOn = false;                      // the next tick with heat demand is a heating start (entries 385, 387)
-  _sat_startPwmWanted = false;
   if (state.sat.eControlMode == SAT_MODE_PWM) {
     satSetControlMode(SAT_MODE_CONTINUOUS);
     satNarrate_P(PSTR("Control mode: continuous (heating off, PWM ended)"));   // TASK-1521
@@ -2350,6 +2175,25 @@ static void satResetControlStateIfTargetChanged(float before)
   if (fabsf(settings.sat.fTargetTemp - before) >= SAT_TARGET_CHANGE_MIN_C) satResetControlState();
 }
 
+// The preset whose temperature equals `temp` (strictly within 0.05 C), else SAT_PRESET_NONE. One table for
+// the MQTT/web target path (satHandleTargetTemp) and the thermostat path (satAdoptThermostatSetpoint), so
+// both pick the same preset; when two presets hold the same value the first in this order wins.
+static SATPreset satPresetForValue(float temp)
+{
+  const struct { SATPreset preset; float val; } presets[] = {
+    { SAT_PRESET_COMFORT,  settings.sat.fPresetComfort  },
+    { SAT_PRESET_ECO,      settings.sat.fPresetEco      },
+    { SAT_PRESET_AWAY,     settings.sat.fPresetAway     },
+    { SAT_PRESET_SLEEP,    settings.sat.fPresetSleep    },
+    { SAT_PRESET_ACTIVITY, settings.sat.fPresetActivity },
+    { SAT_PRESET_HOME,     settings.sat.fPresetHome     },
+  };
+  for (uint8_t i = 0; i < sizeof(presets) / sizeof(presets[0]); i++) {
+    if (fabsf(temp - presets[i].val) < 0.05f) return presets[i].preset;
+  }
+  return SAT_PRESET_NONE;
+}
+
 void satHandlePreset(const char* value)
 {
   SATPreset newPreset = SAT_PRESET_NONE;
@@ -2417,21 +2261,38 @@ void satHandlePreset(const char* value)
 // fPreCustomTemp: that restore would put the old pre-preset temperature back over the value the
 // user just chose. fPreCustomTemp is cleared so a later preset-none does not restore a stale value.
 // The target itself goes through updateSetting("SATtargettemp"), the same code a REST/MQTT target
-// change ends in (5-30 C clamp, deferred persist). satHandleTargetTemp() is not used here because
-// it maps a target that equals a preset value back onto that preset, which would undo the clear.
+// change ends in (5-30 C clamp, deferred persist); a real change clears the preset and the window
+// switch there. TASK-3032 (entry 465, amends entry 25 for this case only): when the thermostat value
+// equals a preset value (satPresetForValue, within 0.05 C) that preset becomes active after the
+// clear, with the thermostat value as target and fPreCustomTemp 0, so "preset off" later keeps the
+// thermostat value. The preset topic is published once, with the final state. A value that matches no
+// preset leaves the preset cleared.
 static void satAdoptThermostatSetpoint(float tr)
 {
   char valBuf[12];
   dtostrf(tr, 1, 1, valBuf);
   const bool hadPreset = (state.sat.eActivePreset != SAT_PRESET_NONE);
+  const SATPreset matched = satPresetForValue(tr);
   state.sat.eActivePreset  = SAT_PRESET_NONE;
   state.sat.fPreCustomTemp = 0.0f;
   updateSetting("SATtargettemp", valBuf);
+  if (matched != SAT_PRESET_NONE) {
+    // A window switch that updateSetting() left standing (the value equals the current target) ends
+    // here as it does for a preset chosen over MQTT, unless the thermostat chose the activity preset itself.
+    if (state.sat.fPreWindowTarget > 0.0f && matched != SAT_PRESET_ACTIVITY) {
+      state.sat.fPreWindowTarget   = 0.0f;
+      state.sat.fPreActivityTemp   = 0.0f;
+      state.sat.iPreWindowPreset   = (uint8_t)SAT_PRESET_NONE;
+      state.sat.iWindowOpenSinceMs = 0;
+    }
+    state.sat.eActivePreset = matched;
+  }
   _sat_followNarrPending = true;   // TASK-1521: narrated on the loop task (processOT holds the OT lock here)
   satTCNoteAdopted(settings.sat.fTargetTemp);   // the thermostat already has it: no TC= back (TASK-1272)
   SATDebugTf(PSTR("SAT: follow thermostat: target %.1f from thermostat setpoint%s\r\n"),
-             settings.sat.fTargetTemp, hadPreset ? ", preset cleared" : "");
-  if (hadPreset) satSyncPresetTopic(SAT_PRESET_NONE);
+             settings.sat.fTargetTemp,
+             (matched != SAT_PRESET_NONE) ? ", preset selected" : (hadPreset ? ", preset cleared" : ""));
+  if (matched != SAT_PRESET_NONE || hadPreset) satSyncPresetTopic(matched);
 }
 
 // Edge detector for "SAT target follows the thermostat setpoint" (TASK-1259). Pure: every input is an
@@ -2496,6 +2357,7 @@ static bool satPushRefusedDecide(bool pushOn, bool pushed, uint32_t sincePushMs,
 // either board (ADR-223). The PS=1 summary carries no T frame and is not a source.
 void satOnThermostatSetpoint(float tr)
 {
+  otOverrideOnThermostatSetpoint(tr);   // TASK-3033: also with SAT off (this runs for every thermostat T frame)
   const bool active = satIsEnabled() && settings.sat.bFollowThermostat;
   const bool hadBaseline = state.sat.bThermostatTrSetValid;
   const float baseline   = state.sat.fThermostatTrSet;
@@ -2724,6 +2586,80 @@ static bool satHumidityFresh(uint32_t nowMs)
          (uint32_t)(nowMs - state.sat.iHumidityLastMs) <= ((uint32_t)settings.sat.iHumidityTimeoutS * 1000UL);
 }
 
+// TASK-3015: which source the last satGetRoomTemp() used: S simulation, B BLE (pinned sensor), A areas (weighted average),
+// E external (MQTT/REST), T thermostat (MsgID 24, also its Summer Simmer value), F fallback estimate, N none. Same pattern as
+// _sat_outsideSrc: the loop task and the REST snapshot both call the resolver, the last call wins (one byte, no tearing).
+static char _sat_roomSrc = 'N';
+
+const char* satRoomSourceName()
+{
+  switch (_sat_roomSrc) {
+    case 'S': return "simulation";
+    case 'B': return "ble";
+    case 'A': return "areas";
+    case 'E': return "external";
+    case 'T': return "thermostat";
+    case 'F': return "estimate";
+    default:  return "none";
+  }
+}
+
+// TASK-3011: the thermostat's room temperature (MsgID 24), NaN when it never arrived or went stale.
+// TASK-522: OTcurrentSystemState.Tr is NAN until a MsgID 24 arrives (OTDirect / master configs without a thermostat keep it
+// NAN). TASK-1157: Tr never expires on its own, so once the thermostat has reported it, a reading it has not refreshed within
+// SAT_STALE_TEMP_MS counts as never observed (room lost, curve only, TASK-1364). A Tr that never came from a thermostat
+// (a TR= feed) keeps its previous behaviour.
+static float satThermostatRoomTemp()
+{
+  float tr = OTcurrentSystemState.Tr;
+  if (state.otBus.iTrThermostatMs != 0 &&
+      (millis() - state.otBus.iTrThermostatMs) > SAT_STALE_TEMP_MS) {
+    tr = NAN;
+  }
+  return tr;
+}
+
+// TASK-3011: one non-thermostat room source; true with *out set (and _sat_roomSrc) when it has a valid value now.
+// BLE (Task #20, TASK-742: inert without a BLE radio): only the pinned sensor reaches bBleTempValid (TASK-3011); stale after 5 min.
+// Areas (Task #25): the weighted average, NaN when no area is valid. External (MQTT/REST): stale after iSensorMaxAgeS
+// (default 6 h, Python CONF_SENSOR_MAX_VALUE_AGE).
+static bool satTryRoomSource(uint8_t src, float* out)
+{
+  switch (src) {
+    case SAT_ROOMSRC_BLE:
+      if (!settings.sat.bBleEnable || !state.sat.bBleTempValid) return false;
+      if ((millis() - state.sat.iBleTempLastMs) > SAT_STALE_TEMP_BLE_MS) {
+        state.sat.bBleTempValid = false;
+        SATDebugTln(F("SAT: BLE temp stale, falling back to next source"));
+        return false;
+      }
+      _sat_roomSrc = 'B';
+      *out = state.sat.fBleTemp;  // BLE has 0.01C precision
+      return true;
+    case SAT_ROOMSRC_AREAS: {
+      if (!settings.sat.bMultiArea || settings.sat.iMultiAreaCount == 0) return false;
+      const float weighted = satGetWeightedRoomTemp();
+      if (isnan(weighted)) return false;
+      _sat_roomSrc = 'A';
+      *out = weighted;
+      return true;
+    }
+    case SAT_ROOMSRC_EXTERNAL:
+      if (!settings.sat.bUseExternalTemp || !state.sat.bExternalTempValid) return false;
+      if ((millis() - state.sat.iExternalTempLastMs) > ((uint32_t)settings.sat.iSensorMaxAgeS * 1000UL)) {
+        state.sat.bExternalTempValid = false;
+        SATDebugTln(F("SAT: external indoor temp stale, falling back to the next source"));
+        return false;
+      }
+      _sat_roomSrc = 'E';
+      *out = state.sat.fExternalTemp;
+      return true;
+    default:
+      return false;
+  }
+}
+
+float satRoomForHistory();   // TASK-3007 (ADR-291): the graph history samples the room SAT regulates on
 static float satGetRoomTemp()
 {
   // Simulation mode overrides all other sources
@@ -2732,67 +2668,43 @@ static float satGetRoomTemp()
     // ghost-Tr / fallback path (TASK-521/522) exercises under simulation.
     if (state.sat.iSimDropoutExpiryMs != 0 &&
         (int32_t)(millis() - state.sat.iSimDropoutExpiryMs) < 0) {
+      _sat_roomSrc = 'N';
       return NAN;
     }
+    _sat_roomSrc = 'S';
     return state.sat.fSimRoomTemp;
   }
-  // BLE sensor has highest priority when available (Task #20). TASK-742: no
-  // longer #ifdef'd — on ESP8266 bBleEnable/bBleTempValid stay false (no BLE
-  // radio), so this block is naturally inert.
-  // Temperature source priority: BLE > MQTT external > OT bus MsgID 24
-  if (settings.sat.bBleEnable && state.sat.bBleTempValid) {
-    // Check staleness: if no update for 5 min, fall back to next source
-    if ((millis() - state.sat.iBleTempLastMs) > SAT_STALE_TEMP_BLE_MS) {
-      state.sat.bBleTempValid = false;
-      SATDebugTln(F("SAT: BLE temp stale, falling back to next source"));
-    } else {
-      return state.sat.fBleTemp;  // BLE has 0.01C precision
+  // TASK-3011 (Robert, follow-up A): the primary room source (SATroomsource) goes first; the other sources follow in the
+  // auto order (pinned BLE > areas > external), the thermostat (MsgID 24) last, then the heating curve only (NaN).
+  // auto = that order unchanged. A primary thermostat with a fresh reading skips the other sources.
+  const uint8_t primary = settings.sat.iRoomSource;
+  const bool thermostatFirst = (primary == SAT_ROOMSRC_THERMOSTAT) && satRoomTempValid(satThermostatRoomTemp());
+  if (!thermostatFirst) {
+    float v;
+    if (primary != SAT_ROOMSRC_AUTO && primary != SAT_ROOMSRC_THERMOSTAT && satTryRoomSource(primary, &v)) return v;
+    static const uint8_t kAutoOrder[3] = { SAT_ROOMSRC_BLE, SAT_ROOMSRC_AREAS, SAT_ROOMSRC_EXTERNAL };
+    for (uint8_t k = 0; k < 3; k++) {
+      if (kAutoOrder[k] != primary && satTryRoomSource(kAutoOrder[k], &v)) return v;
     }
   }
-  // Multi-area weighted average (Task #25) — takes priority when enabled and valid
-  if (settings.sat.bMultiArea && settings.sat.iMultiAreaCount > 0) {
-    float weighted = satGetWeightedRoomTemp();
-    if (!isnan(weighted)) return weighted;
-    // No valid areas: fall through to single-sensor logic
-  }
-  if (settings.sat.bUseExternalTemp && state.sat.bExternalTempValid) {
-    // Check staleness — use settings.sat.iSensorMaxAgeS (default 6h, Python CONF_SENSOR_MAX_VALUE_AGE)
-    if ((millis() - state.sat.iExternalTempLastMs) > ((uint32_t)settings.sat.iSensorMaxAgeS * 1000UL)) {
-      state.sat.bExternalTempValid = false;
-      SATDebugTln(F("SAT: external indoor temp stale, falling back to OT bus"));
-    } else {
-      return state.sat.fExternalTemp;
-    }
-  }
-  // TASK-522: ghost-Tr detection now uses the upstream NAN-init contract.
-  // OTcurrentSystemState.Tr is NAN until a MsgID 24 arrives. In OTDirect / master configs
-  // without a thermostat, Tr stays NAN forever — isnan() distinguishes "never observed"
-  // from a real reading without the static-bool bookkeeping that TASK-521 introduced.
-  float otRoom = OTcurrentSystemState.Tr;  // OT message ID 24
-  // TASK-1157: Tr never expires on its own, so a thermostat that went quiet left SAT
-  // regulating on its last reading indefinitely. Once the thermostat has reported Tr,
-  // a reading it has not refreshed within SAT_STALE_TEMP_MS counts as never observed,
-  // which makes the room temperature count as lost (curve only, TASK-1364). A Tr that never
-  // came from a thermostat (e.g. a TR= feed) keeps its previous behaviour.
-  if (state.otBus.iTrThermostatMs != 0 &&
-      (millis() - state.otBus.iTrThermostatMs) > SAT_STALE_TEMP_MS) {
-    otRoom = NAN;
-  }
+  float otRoom = satThermostatRoomTemp();  // OT message ID 24, NaN when never seen or stale
   const bool trGhost = isnan(otRoom);
 
   // Task #21: If in fallback mode and OT room temp is invalid, use thermal estimation
   if (state.sat.bFallbackActive && (otRoom < -10.0f || otRoom > 50.0f)) {
     if (state.sat.iLastKnownRoomMs > 0) {
       float outside = satGetOutsideTemp();
+      _sat_roomSrc = 'F';
       return satEstimateRoomTemp(outside);
     }
     // No last-known data either -- nothing valid to return.
+    _sat_roomSrc = 'N';
     return NAN;
   }
 
   // TASK-204: Thermal comfort mode -- substitute Summer Simmer Index as PID room temp input.
   // Matches Python climate.py thermal_comfort: the PID targets heat-index-adjusted perceived
-  // temperature rather than raw sensor temp, so e.g. 22C at 70% humidity "feels like" 23C.
+  // temperature rather than raw sensor temp, so e.g. 22C at 70% humidity "feels like" 26.9C (the index, 1 decimal).
   // Only active when bThermalComfort is enabled AND humidity data is fresh (< iHumidityTimeoutS).
   // TASK-521: skip SSI when otRoom is a ghost zero -- SSI(0,H) is meaningless and would mask
   // the no-source condition from the control-loop NaN guard.
@@ -2803,6 +2715,7 @@ static float satGetRoomTemp()
       float ssi = satCalcSimmerIndex(otRoom, state.sat.fHumidity);
       SATTraceTf(PSTR("SAT: thermal_comfort: raw=%.1f SSI=%.1f H=%.0f%%\r\n"),
               otRoom, ssi, state.sat.fHumidity);
+      _sat_roomSrc = 'T';
       return ssi;
     }
     SATTraceTln(F("SAT: thermal_comfort: no fresh indoor humidity, using raw room temp"));
@@ -2811,9 +2724,182 @@ static float satGetRoomTemp()
   // TASK-521: ghost-Tr final guard. If no other source returned, and Tr has never been
   // observed as non-zero, return NAN so the control loop treats the room temperature as lost
   // (curve only) instead of driving the PID against a bogus 0.0 reading.
-  if (trGhost) return NAN;
+  if (trGhost) { _sat_roomSrc = 'N'; return NAN; }
 
+  _sat_roomSrc = 'T';
   return otRoom;
+}
+
+// TASK-3007 (ADR-291): the same value /api/v2/sat/status reports as room_temp, NAN when no source has a usable reading.
+float satRoomForHistory()
+{
+  const float v = satGetRoomTemp();
+  return satRoomTempUsable(v) ? v : NAN;
+}
+
+// TASK-3021 (entries 460, 461): the frost guard. While SAT is off and no thermostat is seen on the bus, a room at or below
+// 6.0 C makes the gateway ask the boiler for heat itself, CS=30 with CH=1, until the room is back at 7.0 C. Without a known
+// room temperature it does nothing. One output for both boards: the CS=/CH= commands through addCommandToQueue(), which the
+// PIC (gateway.asm 6.6 readstatus :2712-2742, CH enable only while a CS= is in force) and OT-Direct (otdEffectiveMasterFlags,
+// the MsgID 1 override) both turn into CH enable on with a 30 C flow setpoint. Reference only (ADR-292): Alex's develop
+// ba515c8 demand_control.py:610-622 (on at <= threshold, off at >= threshold + 1, no room -> off) and :815-828 (30 C).
+// Decided by Sergeant D / Robert (register entries 460, 461, 485): SAT off, no thermostat seen, room <= 6 C, a 30 C flow
+// (CS=30 + CH=1) until the room is back at 7 C, both boards, fixed values without a setting.
+// Implementation choices (NOT in the register; ours, TASK-3021): monitor mode does nothing; a 60 s grace after boot for a
+// thermostat to show itself; a user CS= of 8 C or more wins for 130 s (below 8 C until a CS=0); no action while a hand-back
+// is pending or while flashing; evaluation every 5 s; CS=30 repeated about every 30 s; the room temperature comes from
+// the chosen BLE sensor or the external MQTT sensor only (entries 457/458), see satFrostRoomTemp().
+static const float    SAT_FROST_ON_C          = 6.0f;
+static const float    SAT_FROST_OFF_C         = 7.0f;
+static const uint32_t SAT_FROST_BOOT_GRACE_MS = 60000UL;   // a thermostat that is there gets 60 s to show itself after boot
+static const uint32_t SAT_FROST_USER_CS_MS    = 130000UL;  // a user CS= of 8 C or more counts this long (PIC expiry is up to ~126 s)
+static const uint32_t SAT_FROST_EVAL_MS       = 5000UL;
+
+// --- satFrostGuard begin
+// The hysteresis: on at room <= 6.0, off at room >= 7.0, in between it keeps its state; no room temperature means off.
+static bool satFrostGuardStep(bool active, float room)
+{
+  if (isnan(room)) return false;
+  if (room <= SAT_FROST_ON_C) return true;
+  if (room >= SAT_FROST_OFF_C) return false;
+  return active;
+}
+
+// Whether a CS= from someone else (REST, MQTT, telnet) is in force now: a value of 8 C or more for SAT_FROST_USER_CS_MS after
+// it was sent (it expires on both boards unless it is repeated), a value below 8 until a CS=0 (it never expires: PIC
+// gateway.asm CommandExpiry, OT-Direct otdCsc2ExpiryStamp).
+static bool satFrostUserCsInForce(bool seen, float value, uint32_t ageMs)
+{
+  if (!seen || !(value > 0.0f)) return false;
+  if (value < 8.0f) return true;
+  return ageMs < SAT_FROST_USER_CS_MS;
+}
+
+// One decision per evaluation. Someone else owning the setpoint (SAT, a user CS=) ends the guard without a CS=0, so their
+// setpoint stays; a thermostat that appears, a room back at 7 C or a lost room temperature end it with CS=0.
+static SatFrostAction satFrostGuardDecide(const SatFrostIn& in)
+{
+  if (in.otherOwner) return in.active ? SAT_FROST_DROP : SAT_FROST_NONE;
+  const bool want = in.mayAct && !in.thermostat && satFrostGuardStep(in.active, in.room);
+  if (!in.active) return want ? SAT_FROST_ENTER : SAT_FROST_NONE;
+  if (!want) return SAT_FROST_RELEASE;
+  return (in.sinceSendMs >= SAT_CS_REPEAT_MS) ? SAT_FROST_REPEAT : SAT_FROST_NONE;
+}
+// --- satFrostGuard end
+
+static volatile bool     _sat_frostUserCsSeen  = false;
+static volatile float    _sat_frostUserCsValue = 0.0f;
+static volatile uint32_t _sat_frostUserCsMs    = 0;
+
+// Called by addCommandToQueue() for every CS= that is not SAT's own (any task; three single-word stores).
+void satNoteExternalCS(const char* value)
+{
+  _sat_frostUserCsValue = (value != nullptr) ? strtof(value, nullptr) : 0.0f;
+  _sat_frostUserCsMs    = millis();
+  _sat_frostUserCsSeen  = true;
+}
+
+// The room temperature the guard uses (implementation choice, entries 457/458): only a chosen BLE sensor or the external MQTT
+// sensor, a measured value without simulation, fallback estimate or Summer Simmer, and without changing _sat_roomSrc
+// (sat/room_temp_source reports SAT's own choice). An explicit primary of BLE or external goes first. No averaged areas and
+// no thermostat MsgID 24: the guard only acts with no thermostat on the bus, and an average over areas can hide a cold room.
+// No room temperature means NAN and the guard does nothing.
+static float satFrostRoomTemp()
+{
+  const char keepSrc = _sat_roomSrc;
+  float v = NAN;
+  bool found = false;
+  const uint8_t primary = settings.sat.iRoomSource;
+  if (primary == SAT_ROOMSRC_BLE || primary == SAT_ROOMSRC_EXTERNAL) found = satTryRoomSource(primary, &v);
+  static const uint8_t kOrder[2] = { SAT_ROOMSRC_BLE, SAT_ROOMSRC_EXTERNAL };
+  for (uint8_t k = 0; k < 2 && !found; k++) {
+    if (kOrder[k] != primary) found = satTryRoomSource(kOrder[k], &v);
+  }
+  _sat_roomSrc = keepSrc;
+  return (found && satRoomTempValid(v)) ? v : NAN;
+}
+
+static bool     _sat_frostActive  = false;
+static uint32_t _sat_frostSendMs  = 0;
+static uint32_t _sat_frostEvalMs  = 0;
+
+static bool satFrostSend(const char* cmd)
+{
+  return addCommandToQueue(cmd, strlen(cmd), false, 0, true) != CmdQueueResult::Dropped;
+}
+
+// Loop task, every satControlLoop() pass; evaluates every 5 s.
+static void satFrostGuardService()
+{
+  const uint32_t now = millis();
+  if (_sat_frostEvalMs != 0 && (uint32_t)(now - _sat_frostEvalMs) < SAT_FROST_EVAL_MS) return;
+  _sat_frostEvalMs = (now == 0) ? 1 : now;
+
+  SatFrostIn in;
+  in.active      = _sat_frostActive;
+  in.room        = satFrostRoomTemp();
+  const bool monitorMode = state.otBus.bGatewayModeKnown && !state.otBus.bGatewayMode;
+  in.mayAct      = !_sat_releasePending && now >= SAT_FROST_BOOT_GRACE_MS && !monitorMode && !isFlashing();
+  in.thermostat  = state.otBus.bThermostatState;
+  in.otherOwner  = satOwnsControlSetpoint() ||
+                   satFrostUserCsInForce(_sat_frostUserCsSeen, _sat_frostUserCsValue, now - _sat_frostUserCsMs);
+  in.sinceSendMs = now - _sat_frostSendMs;
+
+  switch (satFrostGuardDecide(in)) {
+    case SAT_FROST_ENTER:
+      if (satFrostSend("CS=30.0") && satFrostSend("CH=1")) {
+        _sat_frostActive = true;
+        _sat_frostSendMs = now;
+        SATDebugTf(PSTR("SAT: frost guard on: room %.1f C <= %.1f C, no thermostat, SAT off: CS=30 CH=1\r\n"),
+                   in.room, SAT_FROST_ON_C);
+      }
+      break;
+    case SAT_FROST_REPEAT:
+      if (satFrostSend("CS=30.0")) _sat_frostSendMs = now;   // CS= expires on both boards unless repeated
+      break;
+    case SAT_FROST_RELEASE:
+      if (satFrostSend("CS=0")) {
+        _sat_frostActive = false;
+        if (isnan(in.room)) SATDebugTln(F("SAT: frost guard off: no room temperature, CS=0"));
+        else if (in.thermostat) SATDebugTln(F("SAT: frost guard off: a thermostat is connected, CS=0"));
+        else SATDebugTf(PSTR("SAT: frost guard off: room %.1f C, CS=0\r\n"), in.room);
+      }
+      break;
+    case SAT_FROST_DROP:
+      _sat_frostActive = false;
+      SATDebugTln(F("SAT: frost guard off: SAT or a user CS= controls the setpoint (no CS=0)"));
+      break;
+    default:
+      break;
+  }
+  state.sat.bFrostGuardActive = _sat_frostActive;
+}
+
+// TASK-3011: SATroomsource as a name (MQTT state sat/room_source, REST) and back. A number 0..4 or a name is accepted;
+// anything else keeps the current value.
+const char* satPrimaryRoomSourceName(uint8_t src)
+{
+  switch (src) {
+    case SAT_ROOMSRC_THERMOSTAT: return "thermostat";
+    case SAT_ROOMSRC_EXTERNAL:   return "external";
+    case SAT_ROOMSRC_BLE:        return "ble";
+    case SAT_ROOMSRC_AREAS:      return "areas";
+    default:                     return "auto";
+  }
+}
+
+uint8_t satRoomSourceParse(const char* v, uint8_t current)
+{
+  if (v == nullptr) return current;
+  while (*v == ' ') v++;
+  if (*v >= '0' && *v <= '9') {
+    const int n = atoi(v);
+    return (n >= 0 && n <= SAT_ROOMSRC_MAX) ? (uint8_t)n : current;
+  }
+  for (uint8_t i = 0; i <= SAT_ROOMSRC_MAX; i++) {
+    if (strcasecmp(v, satPrimaryRoomSourceName(i)) == 0) return i;
+  }
+  return current;
 }
 
 // --- satOutside begin
@@ -3025,6 +3111,9 @@ static float satGetReturnTemp()
 static bool satNoReturnTemp()
 {
   if (settings.sat.bSimulation) return false;
+  // TASK-3151.4 point i (Sergeant D entry 532, Q-216a A; Alexwijn/SAT 5.1.0 heating_control.py:605-613): a MsgID 28 reply that reads exactly
+  // 0.0 counts as missing, so the flame-off hold and the start-up use the flow temperature. A board sensor reading (PR=E) still counts.
+  if (satReturnFeedClass() == SatFeedClass::FreshZero && !picBoardTretValid()) return true;
   if (satReturnFresh()) return false;
   if (isBoilerMsgIdUnsupportedRead(28) && boilerMsgId28UnknownConfirmed() && picBoardTretAbsent()) return true;
   return satReturnMissingLong();
@@ -3687,9 +3776,9 @@ static float satZonePidOutput(uint8_t idx, float outsideTemp)
 // - A zone counts when it is usable and its output is above the cold setpoint (requires_heat,
 //   area.py:166-175; the firmware has no per-zone valve position, so only the output test applies).
 // - Zones output (area.py:286-301): the counted outputs sorted, baseline = outputs[int(N * 0.75)],
-//   chosen = min(highest, baseline + headroom), rounded to 1 decimal; no counted zone gives
+//   chosen = min(highest, baseline + 5.0), rounded to 1 decimal; no counted zone gives
 //   SAT_MIN_SETPOINT (area.py:291-292). With at most SAT_MAX_ZONES (4) zones the baseline is always the
-//   highest output, so the headroom only binds with more zones than the firmware has.
+//   highest output, so the 5.0 headroom only binds with more zones than the firmware has.
 // - setpoint = max(primary, zones output): the zones only raise the primary (climate.py:385-386).
 // - Overshoot cap (area.py:303-333): a counted zone more than 0.3 above its target gives
 //   cold + 10 - 4 * degrees over; the lowest wins, floored at cold, rounded to 1 decimal, applied as
@@ -3698,13 +3787,14 @@ static float satZonePidOutput(uint8_t idx, float outsideTemp)
 // COLD_SETPOINT 22: ADR-199, Robert's decision of 2026-10-24 for area.py:175, :322 and :331.
 static float satAggregateZoneSetpoint(float primary, float *zoneOut, const float *zoneErr,
                                       const bool *zoneUsable, uint8_t zoneCount,
-                                      float coldSp, float headroom, bool eco)
+                                      float coldSp, bool eco)
 {
   if (eco) return primary;
 
   const float overshootMargin = 0.3f;    // area.py:33 OVERSHOOT_MARGIN
   const float coolingHeadroom = 10.0f;   // area.py:34 COOLING_HEADROOM
   const float coolingSlope    = 4.0f;    // area.py:32 COOLING_SLOPE
+  const float zoneHeadroom    = 5.0f;    // area.py:267 _PIDs headroom: a constant, no user setting (TASK-3089)
 
   uint8_t n = 0;
   bool  haveCap = false;
@@ -3729,7 +3819,7 @@ static float satAggregateZoneSetpoint(float primary, float *zoneOut, const float
     }
     uint8_t idx = (uint8_t)((float)n * 0.75f);               // area.py:295 int(len * percentile)
     if (idx > n - 1) idx = n - 1;
-    float allowed = zoneOut[idx] + headroom;                  // area.py:298
+    float allowed = zoneOut[idx] + zoneHeadroom;                  // area.py:298
     float chosen  = (zoneOut[n - 1] < allowed) ? zoneOut[n - 1] : allowed;   // area.py:299
     zonesOut = roundf(chosen * 10.0f) / 10.0f;                // area.py:301
   }
@@ -3762,6 +3852,7 @@ static void satPublishZoneDiagnostics()
   for (uint8_t i = 0; i < zoneCount; i++) {
     feedWatchDog();
     SATZoneState& z = satZones[i];
+    if (z.iLastUpdateMs == 0) continue;   // TASK-3102: a zone that never received data publishes nothing (TASK-1440: no retained traffic for a single-room install)
     // TASK-593: an OFF zone (HVACMode.OFF) reports inactive, matching its exclusion
     // from the zone PID and satAggregateZoneSetpoint().
     bool active = !z.bOff && z.bRoomValid && z.bSpValid && ((now - z.iLastUpdateMs) <= timeoutMs);
@@ -3792,20 +3883,11 @@ bool satHandleTargetTemp(const char* value)
     // Auto-map to preset if temperature exactly matches a preset value (Task #218).
     // Mirrors Python climate.py:562-568 behaviour: set_temperature auto-activates the preset
     // so that HA preset display and MQTT preset topic stay in sync.
-    struct { const char* name; float val; } presets[] = {
-      { "comfort",  settings.sat.fPresetComfort  },
-      { "eco",      settings.sat.fPresetEco      },
-      { "away",     settings.sat.fPresetAway     },
-      { "sleep",    settings.sat.fPresetSleep    },
-      { "activity", settings.sat.fPresetActivity },
-      { "home",     settings.sat.fPresetHome     },
-    };
-    for (uint8_t i = 0; i < sizeof(presets) / sizeof(presets[0]); i++) {
-      if (fabsf(temp - presets[i].val) < 0.05f) {
-        SATDebugTf(PSTR("SAT: target %.1f matches preset '%s', activating preset\r\n"), temp, presets[i].name);
-        satHandlePreset(presets[i].name);
-        return true;
-      }
+    const SATPreset matched = satPresetForValue(temp);   // the table the thermostat path uses too (TASK-3032)
+    if (matched != SAT_PRESET_NONE) {
+      SATDebugTf(PSTR("SAT: target %.1f matches preset '%s', activating preset\r\n"), temp, satGetPresetName(matched));
+      satHandlePreset(satGetPresetName(matched));
+      return true;
     }
     // No preset match: go through updateSetting() to persist via deferred flush
     updateSetting("SATtargettemp", value);
@@ -4024,88 +4106,21 @@ static void satSavePwmEnabled(bool enabled)
 }
 // --- satPwmFlag end
 
-// The control mode SAT starts in. Entry 121: PWM enabled before the restart comes back as PWM, from a fresh phase
-// (pwm.py:111-114). Entries 213 and 215: only with the boiler's MsgID 3 permission, which a restart has not seen yet.
-// Our reading of 121 + 213 + 215 together: the restore is deferred. SAT starts in continuous and keeps the saved flag
-// (satPwmSaveStep() does not overwrite it); the FIRST valid MsgID 3 reply after the boot decides: bit 4 clear restores PWM
-// once (with the heater running, entries 385/387: never PWM while the heater is OFF), bit 4 set keeps continuous and the saved flag.
-// Later changes of bit 4 follow the normal entry rules. Entries 385/387: a boot is a heating start like any other, so a start that
-// finds the permission still unknown arms this same restore (satPwmFirstStart()) and PWM comes on the first valid reply.
-// SAT's boot PM chain sends PM=3, so the PIC asks the boiler for MsgID 3 shortly after the boot (in a field capture the
-// thermostat itself read MsgID 3 only once in 46 minutes, so without PM=3 the permission could stay unknown for long).
-// 0 nothing to restore, 1 waiting for the first valid reply, 2 the reply denied it: continuous, saved flag kept
-static uint8_t _sat_pwmRestore = 0;
-
+// The control mode SAT starts in. Entry 121 (TASK-1482): PWM enabled before the restart comes back at once, as thermo-nova
+// pwm.restore() (pwm.py:111-115, climate.py:169-176). Plain restore (TASK-3151.2, ADR-305): no wait for a MsgID 3 reply, a running
+// heater or a known flow temperature. The phase starts fresh (satPwmReset()), so PWM is IDLE and sends the plain request until the
+// first control tick with a flow temperature starts the ON phase (heating_control.py:149-150, pwm.py:154-155); a tick with the heater OFF
+// ends PWM like thermo-nova's pwm.disable() (satPwmDisableOnHeaterOff()), which also clears the saved flag.
 static void satRestoreControlMode()
 {
-  _sat_pwmRestore = 0;
-  const bool saved = satLoadPwmEnabled();
-  // Entries 385/387 (reason 1: after a restart SAT continues in PWM): the saved flag is restored through the deferred step, which
-  // waits for a running heater and a known flow temperature, never at initSAT() while the heater may be OFF (TASK-1942).
-  if (saved) _sat_pwmRestore = 1;
   state.sat.eControlMode = SAT_MODE_CONTINUOUS;
+  if (satLoadPwmEnabled()) satSetControlMode(SAT_MODE_PWM);
 }
 
-// Open the start sequence of a heating start that has just entered PWM (entries 385/387). A flame that already burns (or whose CH
-// flame-on the start already saw in continuous) counts from that moment; otherwise the 60 s count starts with the first CH flame-on.
-static void satStartGateOpen()
-{
-  _sat_startGate = true;
-  _sat_startFlameOnMs = 0;
-  if (satIsFlameOn()) { const uint32_t n = millis(); _sat_startFlameOnMs = (_sat_chFlameOnMs != 0) ? _sat_chFlameOnMs : (n ? n : 1); }
-}
-
-// A heating start (the heater went OFF -> ON in the control tick) enters PWM first (entries 385 and 387; thermo-nova starts in
-// continuous, heating_control.py:229-231). satSetControlMode() applies the MsgID 3 veto: on a refusal the start runs in continuous with the
-// entry 348 start sequence as before. While the permission is still unknown (right after a boot) the start is remembered and the
-// deferred restore enters PWM on the first valid reply. All requested modes (auto, continuous, pwm) start this way: the 'pwm' command
-// itself still acts at once, but a heater OFF ends PWM (ADR-199), so the next start enters it again. Left alone: a mode that is not
-// continuous, and SAT switched on while a flame already burns (no ignition seen: _sat_flameOffSeen is false).
-// Without a flow temperature (right after a boot) PWM would be idle and satApplyPWM() would send the plain request, with no flame-off
-// hold and no start-up flood (heating_control.py:149-150, entry 43): the start then waits in continuous, which runs the entry 348
-// sequence, and the control tick retries until the flow is known (_sat_startPwmWanted). The entry thus always comes on a tick with a flow
-// temperature, so its first schedule step starts the ON phase at once (pwm.py:154-155, entry 43), as the overshoot switch does (entry 88).
-static void satPwmFirstStart()
-{
-  if (state.sat.eControlMode != SAT_MODE_CONTINUOUS || !_sat_flameOffSeen) { _sat_startPwmWanted = false; return; }
-  if (satGetFlowTemp() <= 0.0f) { _sat_startPwmWanted = true; return; }
-  satSetControlMode(SAT_MODE_PWM);
-  if (state.sat.eControlMode == SAT_MODE_PWM) {
-    _sat_startPwmWanted = false;
-    satStartGateOpen();
-    satNarrate_P(PSTR("Control mode: PWM (heating start)"));
-  } else if (!state.sat.bSlaveCfgValid) {
-    _sat_startPwmWanted = true;
-    _sat_pwmRestore = 1;
-  } else {
-    _sat_startPwmWanted = false;   // the boiler denies low-off: the start stays continuous
-  }
-}
-
-// Control loop, once per pass: the deferred restore (see above). It waits in continuous for the first valid MsgID 3 reply and for a
-// running heater (never PWM while the heater is OFF); a start that wanted PWM opens its start sequence on the entry (entries 385/387).
-static void satRestoreDeferredStep()
-{
-  if (_sat_pwmRestore == 0) return;
-  if (state.sat.eControlMode != SAT_MODE_CONTINUOUS) { _sat_pwmRestore = 0; _sat_startPwmWanted = false; return; }   // the mode moved on its own (PWM entered, SAT off)
-  // entries 392/393: MsgID 3 plays no part in PWM, so the restore waits only for a running heater and a known flow (TASK-1942)
-  if (_sat_pwmRestore != 1 || !_sat_heaterOn || satGetFlowTemp() <= 0.0f) return;
-  if (satPwmEntryAllowed(2)) {
-    satSetControlMode(SAT_MODE_PWM);
-    _sat_pwmRestore = 0;
-    if (_sat_startPwmWanted) satStartGateOpen();
-    _sat_startPwmWanted = false;
-    satNarrate_P(PSTR("Control mode: PWM (restored after the restart)"));
-  } else {
-    _sat_pwmRestore = 2;
-    _sat_startPwmWanted = false;
-  }
-}
-
-// Control loop, once per pass: the PWM-enabled flag follows the mode (entry 121), except while a restore is still open.
+// Control loop, once per pass: the PWM-enabled flag follows the mode (entry 121).
 static void satPwmSaveStep()
 {
-  if (state.sat.eControlMode != SAT_MODE_OFF && _sat_pwmRestore == 0) satSavePwmEnabled(state.sat.eControlMode == SAT_MODE_PWM);
+  if (state.sat.eControlMode != SAT_MODE_OFF) satSavePwmEnabled(state.sat.eControlMode == SAT_MODE_PWM);
 }
 
 //=== Energy State Persistence (Task #196) ===
@@ -4279,8 +4294,6 @@ void satDisable(bool persistPid)
   state.sat.bOutsideTempMissing = false;   // the outside-temperature gate sets it again after this call (TASK-1390)
   state.sat.bOtLinkLost = false;       // a switch-off ends the OpenTherm-loss state; the loss path sets it again after this call (TASK-1365)
   satDiagEventsReset();                // TASK-1882: and the no-ignition / heating-failure events (defined in the satDiagEvents block)
-  _sat_heaterOn = false;               // entries 385/387: the first tick after a re-enable with heat demand is a heating start
-  _sat_startPwmWanted = false;
   _sat_flameOffSeen = false;           // a pause (OpenTherm loss, trip, fallback lift) does not track the flame: a boiler burning on resume is no ignition (entries 385/387, TASK-1942)
   satSetControlMode(SAT_MODE_OFF);
   satCycleSkipAutoSwitch();            // no overshoot start survives a switch-off, trip or OT loss (TASK-1367; firmware choice: thermo-nova keeps it, climate.py:544-545 returns before update())
@@ -4573,44 +4586,12 @@ void satHandleControlMode(const char* value)
     satHandleEnabled("0");
     return;
   }
-  // TASK-205: avoid strcmp() with bare string literals -- use atoi() for numeric
-  // forms and strcmp_P(..., PSTR(...)) for named forms. No bare string compares.
-  int prevMode = (int)state.sat.eControlMode;
-  int numericVal = atoi(value);
-  // While SAT is disabled or tripped the actual mode stays off (sat/mode): the command only
-  // records what was requested (sat/control_mode). The control loop starts continuous on enable and enters PWM at the first heating
-  // start (entries 385/387, satPwmFirstStart()).
-  const bool live = satIsEnabled() && !state.sat.bSafetyTripped;
-  if (live) _sat_pwmRestore = 0;   // an explicit mode command ends an open restart restore
-  if (strcasecmp_P(value, PSTR("continuous")) == 0 || numericVal == 1) {
-    state.sat.iRequestedControlMode = 1;
-    if (live) satSetControlMode(SAT_MODE_CONTINUOUS);
-  } else if (strcasecmp_P(value, PSTR("pwm")) == 0 || numericVal == 2) {
-    state.sat.iRequestedControlMode = 2;
-    // Entry 213: the veto covers the manual command too. The request stays 2 (sat/control_mode) while the actual mode
-    // (sat/mode) stays continuous; nothing re-enters PWM later, the command has to be sent again.
-    if (live) satSetControlMode(satPwmEntryAllowed(3) ? SAT_MODE_PWM : SAT_MODE_CONTINUOUS);
-  } else if (strcasecmp_P(value, PSTR("auto")) == 0 || numericVal == 0) {
-    state.sat.iRequestedControlMode = 0;
-    // Entries 385/387: 'auto' and 'continuous' both start in PWM at the next heating start (satPwmFirstStart()); the command itself
-    // leaves a running burn as it is, in continuous, and the auto-switches decide from there.
-    if (live) satSetControlMode(SAT_MODE_CONTINUOUS);
-  }
-  SATDebugTf(PSTR("SAT: control mode %d -> %d (value='%s')\r\n"),
-             prevMode, (int)state.sat.eControlMode, value);
-  if ((int)state.sat.eControlMode != prevMode) {
-    // Transition-only narration: fire on an actual mode change, not every set call.
-    satNarratef_P(PSTR("Control mode: %s"),
-                  (state.sat.eControlMode == SAT_MODE_PWM)        ? "PWM"
-                  : (state.sat.eControlMode == SAT_MODE_CONTINUOUS) ? "Continuous"
-                  :                                                   "Off");
-    const char* modeName = (state.sat.eControlMode == SAT_MODE_PWM) ? "pwm"
-                         : (state.sat.eControlMode == SAT_MODE_CONTINUOUS) ? "continuous"
-                         : "off";
-    static char _wsMsg[64];
-    snprintf_P(_wsMsg, sizeof(_wsMsg), PSTR("{\"type\":\"status\",\"msg\":\"SAT mode: %s\"}"), modeName);
-    sendWebSocketJSON(_wsMsg);
-  }
+  // TASK-3151.4 (ADR-305 decision 8, entry 519): the mode command is ignored. SAT chooses between continuous and PWM by itself,
+  // as thermo-nova, which has no mode command (climate.py: only HEAT and OFF). The endpoint stays so that Home Assistant
+  // automations that send it do not break; it answers with a log line and changes nothing (sat/control_mode stays 0 = auto).
+  // "off" above is not a mode: it is the SAT switch-off and stays. Removal of the endpoint comes in a later release.
+  SATDebugTf(PSTR("SAT: control_mode '%s' ignored, control_mode is no longer used\r\n"), value);
+  satNarratef_P(PSTR("control_mode '%.16s' is no longer used: SAT switches between continuous and PWM by itself"), value);   // the value comes from outside: bounded
 }
 
 //=====================================================================
@@ -4674,35 +4655,38 @@ static float satStatusReturnTemp()
   return satReturnFresh() ? OTcurrentSystemState.Tret : NAN;
 }
 
-// When the room temperature that satGetRoomTemp() just returned was measured. The same sources in the same order as
-// satGetRoomTemp(); this reads only (satGetRoomTemp() already cleared a stale BLE, area or external flag). The age of
-// a multi-area average is that of its oldest area. false: no age known (no reading, the fallback estimate, or a Tr
+// When the room temperature that satGetRoomTemp() just returned was measured. TASK-3011: read from the source that call
+// recorded (_sat_roomSrc), so the age follows the primary room source setting without repeating the source order. The age
+// of a multi-area average is that of its oldest area. false: no age known (no reading, the fallback estimate, or a Tr
 // that did not come from a thermostat frame, e.g. a TR= feed).
 static bool satRoomTempSampleMs(float roomTemp, uint32_t nowMs, uint32_t* sampleMs)
 {
   if (isnan(roomTemp)) return false;
-  if (settings.sat.bSimulation) { *sampleMs = nowMs; return true; }
-  if (settings.sat.bBleEnable && state.sat.bBleTempValid) { *sampleMs = state.sat.iBleTempLastMs; return true; }
-  if (settings.sat.bMultiArea && settings.sat.iMultiAreaCount > 0) {
-    uint8_t count = settings.sat.iMultiAreaCount;
-    if (count > SAT_MAX_AREAS) count = SAT_MAX_AREAS;
-    bool any = false;
-    uint32_t oldestAge = 0;
-    for (uint8_t i = 0; i < count; i++) {
-      if (!state.sat.bAreaValid[i] || settings.sat.fAreaWeight[i] <= 0.0f) continue;
-      const uint32_t age = (uint32_t)(nowMs - state.sat.iAreaLastMs[i]);
-      if (!any || age > oldestAge) oldestAge = age;
-      any = true;
+  switch (_sat_roomSrc) {
+    case 'S': *sampleMs = nowMs; return true;
+    case 'B': *sampleMs = state.sat.iBleTempLastMs; return true;
+    case 'A': {
+      uint8_t count = settings.sat.iMultiAreaCount;
+      if (count > SAT_MAX_AREAS) count = SAT_MAX_AREAS;
+      bool any = false;
+      uint32_t oldestAge = 0;
+      for (uint8_t i = 0; i < count; i++) {
+        if (!state.sat.bAreaValid[i] || settings.sat.fAreaWeight[i] <= 0.0f) continue;
+        const uint32_t age = (uint32_t)(nowMs - state.sat.iAreaLastMs[i]);
+        if (!any || age > oldestAge) oldestAge = age;
+        any = true;
+      }
+      if (!any) return false;
+      *sampleMs = nowMs - oldestAge;
+      return true;
     }
-    if (any) { *sampleMs = nowMs - oldestAge; return true; }
+    case 'E': *sampleMs = state.sat.iExternalTempLastMs; return true;
+    case 'T':
+      if (state.otBus.iTrThermostatMs == 0) return false;
+      *sampleMs = state.otBus.iTrThermostatMs;
+      return true;
+    default:  return false;   // 'F' the thermal estimate, 'N' none
   }
-  if (settings.sat.bUseExternalTemp && state.sat.bExternalTempValid) { *sampleMs = state.sat.iExternalTempLastMs; return true; }
-  float otRoom = OTcurrentSystemState.Tr;
-  if (state.otBus.iTrThermostatMs != 0 && (uint32_t)(nowMs - state.otBus.iTrThermostatMs) > SAT_STALE_TEMP_MS) otRoom = NAN;
-  if (state.sat.bFallbackActive && (otRoom < -10.0f || otRoom > 50.0f)) return false;   // the thermal estimate
-  if (state.otBus.iTrThermostatMs == 0) return false;
-  *sampleMs = state.otBus.iTrThermostatMs;
-  return true;
 }
 
 // Plain parameters, not the struct: the Arduino builder hoists a prototype of every function above the struct.
@@ -4726,11 +4710,36 @@ static void satEmitStatusLive(JsonEmit& je, float flowTemp, float returnTemp, bo
 // failover flag, and the results of the computed/side-effecting helpers
 // (satGetRoomTemp/OutsideTemp/MaxSetpoint, satCycleGet*, satBoilerHardwarePresent,
 // satGet*Name). settings.sat.* stays live (event-driven).
+// begin sat-status-zones record
+// TASK-3102 (entry 459): the extra rooms for /api/v2/sat/status, index 1-based, so the web UI rows of TASK-3019 can read them.
+// Plain parameters, not a struct, for the same reason as satEmitStatusLive(): the Arduino builder hoists prototypes.
+// A zone is active when it has had data, is not OFF, has a valid room temperature and setpoint, and is not older than the timeout.
+static bool satZoneStatusActive(bool hasData, bool off, bool roomValid, bool spValid, uint32_t lastMs, uint32_t nowMs, uint32_t timeoutMs)
+{
+  return hasData && !off && roomValid && spValid && ((uint32_t)(nowMs - lastMs) <= timeoutMs);
+}
+
+static void satEmitStatusZones(JsonEmit& je, uint8_t n, const bool* hasData, const bool* active, const float* roomTemp, const float* setpoint)
+{
+  je.beginArray(F("zones"));
+  for (uint8_t i = 0; i < n; i++) {
+    je.beginObject();
+    je.field(F("index"),     (int32_t)(i + 1));
+    je.field(F("room_temp"), hasData[i] ? roomTemp[i] : NAN);   // null until the zone has received data
+    je.field(F("setpoint"),  hasData[i] ? setpoint[i] : NAN);
+    je.field(F("active"),    active[i]);
+    je.endObject();
+  }
+  je.endArray();
+}
+// end sat-status-zones record
+
 struct SatStatusSnap {
   OTGWState st;                       // frozen copy of every state.* the emit reads
   float    otToutside;                // OTcurrentSystemState.Toutside
   uint16_t otSlaveConfigMemberIDcode; // OTcurrentSystemState.SlaveConfigMemberIDcode
   float    roomTemp;
+  const char* roomSrc;     // TASK-3015: satRoomSourceName() of that same resolve
   float    outsideTemp;
   float    maxSetpoint;
   bool     boilerHwPresent;
@@ -4745,6 +4754,9 @@ struct SatStatusSnap {
   SatPwmPhaseRec      pwmPh[SAT_PWM_PHASE_HIST];   // TASK-1880: oldest first, pwmPhCount valid
   uint8_t             pwmPhCount;
   SatPwmPhaseCounters pwmPhCnt;
+  uint8_t  zoneN;                    // TASK-3102: extra rooms in the zones array
+  bool     zoneHas[SAT_MAX_ZONES], zoneActive[SAT_MAX_ZONES];
+  float    zoneRoom[SAT_MAX_ZONES], zoneSp[SAT_MAX_ZONES];
 };
 
 static const char* satTuneReasonName(uint8_t r);   // TASK-1881: defined in the satCurveTune block below
@@ -4770,6 +4782,7 @@ void satSendStatusJSON()
   snap->st            = state;                          // en-bloc freeze of all state.*
   satGetBoilerStatusName(snap->boilerStatus, sizeof(snap->boilerStatus));
   snap->roomTemp      = satGetRoomTemp();
+  snap->roomSrc       = satRoomSourceName();   // TASK-3015: right after the resolve it describes
   {
     // TASK-1885: the sample times come from the same resolve, right after it (satResolveOutsideTemp() is what
     // satGetOutsideTemp() calls).
@@ -4798,6 +4811,19 @@ void satSendStatusJSON()
     snap->pwmPh[k] = _pwmPhHist[(uint8_t)((_pwmPhHead + SAT_PWM_PHASE_HIST - _pwmPhCount + k) % SAT_PWM_PHASE_HIST)];
   }
   snap->pwmPhCnt      = _pwmPhCnt;
+  {   // TASK-3102: the extra rooms, frozen with the rest
+    uint8_t zc = settings.sat.iZoneCount;
+    if (zc > SAT_MAX_ZONES) zc = SAT_MAX_ZONES;
+    snap->zoneN = zc;
+    const uint32_t zNow = millis(), zTimeoutMs = (uint32_t)settings.sat.iZoneTimeoutS * 1000UL;
+    for (uint8_t i = 0; i < zc; i++) {
+      const SATZoneState& z = satZones[i];
+      snap->zoneHas[i]    = z.iLastUpdateMs != 0;
+      snap->zoneRoom[i]   = z.fRoomTemp;
+      snap->zoneSp[i]     = z.fSetpoint;
+      snap->zoneActive[i] = satZoneStatusActive(snap->zoneHas[i], z.bOff, z.bRoomValid, z.bSpValid, z.iLastUpdateMs, zNow, zTimeoutMs);
+    }
+  }
 
   // DETERMINISM GATE (TASK-883): this closure reads ONLY snap->*, settings.sat.*,
   // and F()/PSTR literals. No live state.*, OTcurrentSystemState.*, millis(), or
@@ -4812,11 +4838,10 @@ void satSendStatusJSON()
     // path 0 other, 1 overshoot switch, 2 restart restore, 3 control_mode command, 4 PWM left while running
     je.field(F("slave_cfg_valid"),      snap->st.sat.bSlaveCfgValid);
     je.field(F("slave_low_off_denied"), snap->st.sat.bSlaveLowOffDenied);
-    je.field(F("pwm_veto_reason"),      (int32_t)snap->st.sat.iPwmVetoReason);
-    je.field(F("pwm_veto_path"),        (int32_t)snap->st.sat.iPwmVetoPath);
     je.field(F("boiler_status"),       snap->boilerStatus);
     je.field(F("target_temp"),          settings.sat.fTargetTemp);
     je.field(F("room_temp"),            snap->roomTemp);
+    je.field(F("room_temp_source"),     snap->roomSrc);     // TASK-3015
     // TASK-886 review M1: distinguish "no reading" from a real 0 °C. room_temp
     // already arrives as NaN->null when no thermostat exists; mirror that for the
     // other two no-source-prone tiles so the UI shows "--" instead of a misleading
@@ -4844,7 +4869,6 @@ void satSendStatusJSON()
     je.field(F("kd"),                   snap->st.sat.fKd, 6);
     je.field(F("raw_derivative"),       snap->st.sat.fRawDerivative);
     je.field(F("coefficient"),          settings.sat.fHeatingCurveCoeff);
-    je.field(F("overshoot_margin"),     settings.sat.fOvershootMargin);
     je.field(F("pwm_switch_margin"),    settings.sat.fPwmSwitchMargin);   // TASK-1888
     je.field(F("cycle_count"),          snap->st.sat.iCycleCount);
     je.field(F("cycles_this_hour"),     (int32_t)snap->cyclesThisHour);
@@ -4871,6 +4895,7 @@ void satSendStatusJSON()
       je.endObject();
     }
     je.endArray();
+    satEmitStatusZones(je, snap->zoneN, snap->zoneHas, snap->zoneActive, snap->zoneRoom, snap->zoneSp);   // TASK-3102
     je.field(F("last_cycle_class"),     (int32_t)satReportedLastCycleClass(snap->st.sat, millis()));
     je.field(F("cycle_max_flow"),       snap->st.sat.fCycleMaxFlow);
     je.field(F("cycle_overshoot_sec"),  snap->st.sat.fCycleOvershootSec);
@@ -4925,6 +4950,7 @@ void satSendStatusJSON()
     je.field(F("no_ignition_events"),   snap->st.sat.iNoIgnitionEvents);
     je.field(F("heating_failure"),      snap->st.sat.bHeatingFailure);     // TASK-1882, diagnostic only
     je.field(F("heating_failure_events"), snap->st.sat.iHfEvents);
+    je.field(F("frost_guard_active"),   snap->st.sat.bFrostGuardActive);   // TASK-3021: SAT off, no thermostat, room <= 6 C
     je.field(F("heating_failure_room_start"), snap->st.sat.fHfRoomStart);  // the last 15 min window
     je.field(F("heating_failure_room_end"),   snap->st.sat.fHfRoomEnd);
     je.field(F("outside_temp_missing"), snap->st.sat.bOutsideTempMissing);   // TASK-1390
@@ -4934,6 +4960,7 @@ void satSendStatusJSON()
     satEmitStatusLive(je, snap->live.flowTemp, snap->live.returnTemp, snap->live.flameOn, snap->live.roomAgeS,
                       snap->live.outsideAgeS);   // TASK-1885: flow_temp, return_temp, flame_on, room/outside_temp_age_s
     je.field(F("heating_system"),      (int32_t)settings.sat.iHeatingSystem);
+    je.field(F("room_source"),         satPrimaryRoomSourceName(settings.sat.iRoomSource));   // TASK-3011
     je.field(F("heating_source"),          (int32_t)settings.sat.iHeatingSource);
     je.field(F("heating_source_detected"), (int32_t)snap->st.sat.iDetectedHeatingSource);
     je.field(F("manufacturer"),         snap->manufacturer);
@@ -5108,13 +5135,16 @@ void satSendStatusJSON()
 //=====================================================================
 //=== Summer Simmer Index (Task #64) ===
 //=====================================================================
-// Matches SAT Python summer_simmer.py formula exactly
+// Matches SAT Python summer_simmer.py formula exactly, including its rounding: one return, rounded to 1 decimal in Celsius
+// (summer_simmer.py:38; entry 490, which settles entry 489). Every path of this function rounds the same way: below 58 F
+// the index is the temperature, and a humidity outside 0..100 (a firmware guard, the Python code has none) gives the
+// temperature. Computed in double with Python's 1.8 conversion, rounded half to even like Python's round().
 static float satCalcSimmerIndex(float tempC, float humidity) {
-  if (humidity < 0 || humidity > 100) return tempC;
-  float F = tempC * 9.0f / 5.0f + 32.0f;
-  if (F < 58.0f) return tempC;  // below threshold, return raw temp
-  float idx = 1.98f * (F - (0.55f - 0.0055f * humidity) * (F - 58.0f)) - 56.83f;
-  return (idx - 32.0f) * 5.0f / 9.0f;  // convert back to Celsius
+  if (humidity < 0 || humidity > 100) return (float)satRoundHalfEvenDecimals((double)tempC, 1);
+  const double F = (double)tempC * 1.8 + 32.0;
+  double idx = F;  // below 58 F (summer_simmer.py:34-35) the index is the temperature
+  if (F >= 58.0) idx = 1.98 * (F - (0.55 - 0.0055 * (double)humidity) * (F - 58.0)) - 56.83;
+  return (float)satRoundHalfEvenDecimals((idx - 32.0) / 1.8, 1);  // convert back to Celsius, 1 decimal
 }
 
 static const char* satSimmerPerception(float indexC) {
@@ -5141,6 +5171,7 @@ static const char* satSimmerPerception(float indexC) {
 // can reset them.
 static SATShadowB s_core_enabled, s_core_active, s_core_safety_tripped, s_core_fallback_active, s_core_push_refused, s_core_sh_rejected, s_core_pm25_no_slot, s_core_room_temp_lost, s_core_ot_link_lost, s_core_no_ignition, s_core_heating_failure, s_core_outside_temp_missing, s_core_external_temp_enable, s_core_simulation_available;
 static SATShadowS s_core_mode, s_core_preset, s_core_control_mode;
+static SATShadowS s_core_room_source;   // TASK-3011: the SATroomsource setting, retained for MQTT clients (entries 452/454)
 
 static void satPublishCoreState()
 {
@@ -5175,6 +5206,9 @@ static void satPublishCoreState()
   uint8_t reqIdx = state.sat.iRequestedControlMode;
   publishIfChangedS(F("sat/control_mode"), reqNames[reqIdx < 3 ? reqIdx : 0], s_core_control_mode, true);
   publishIfChangedS(F("sat/preset"), satGetPresetName(state.sat.eActivePreset), s_core_preset, true);
+  // TASK-3011: the primary room source setting (the state of the MQTT command sat/room_source). In the core set so the
+  // retained value is on the broker after every boot and reconnect, also while SAT is off or not yet controlling.
+  publishIfChangedS(F("sat/room_source"), satPrimaryRoomSourceName(settings.sat.iRoomSource), s_core_room_source, true);
 }
 
 // requestMQTTRepublishAll() (MQTT reconnect after a long outage, Home Assistant back online,
@@ -5192,6 +5226,7 @@ void satRepublishCoreState()
   memset(&s_core_ot_link_lost, 0, sizeof(s_core_ot_link_lost));
   memset(&s_core_no_ignition, 0, sizeof(s_core_no_ignition));
   memset(&s_core_heating_failure, 0, sizeof(s_core_heating_failure));
+  memset(&s_core_room_source, 0, sizeof(s_core_room_source));   // TASK-3011
   memset(&s_core_outside_temp_missing, 0, sizeof(s_core_outside_temp_missing));
   memset(&s_core_external_temp_enable, 0, sizeof(s_core_external_temp_enable));
   memset(&s_core_simulation_available, 0, sizeof(s_core_simulation_available));
@@ -5276,6 +5311,7 @@ void satPublishMQTT()
   // ---------------------------------------------------------------------------
   static SATShadowS s_boiler_status, s_cycle_class, s_cycle_phase;
   static SATShadowS s_flame_status, s_manufacturer, s_heating_curve_rec;
+  static SATShadowS s_room_temp_source;   // TASK-3015
   static SATShadowS s_curve_recommendation, s_modulation_state, s_pwm_state;
   static SATShadowS s_summer_simmer_perception, s_heating_mode;
   static SATShadowF s_setpoint, s_heating_curve, s_pid_output, s_target;
@@ -5283,7 +5319,7 @@ void satPublishMQTT()
   static SATShadowF s_pwm_duty, s_duty_ratio, s_overshoot_fraction;
   static SATShadowF s_4h_avg_on, s_4h_avg_off, s_4h_avg_flow, s_4h_duty_ratio;
   static SATShadowF s_4h_overshoot, s_4h_underheat, s_4h_delta_p50, s_4h_delta_p90;
-  static SATShadowF s_overshoot_margin, s_pwm_switch_margin, s_room_temp, s_outside_temp;
+  static SATShadowF s_pwm_switch_margin, s_room_temp, s_outside_temp;
   static SATShadowF s_kp, s_ki, s_kd;
   static SATShadowF s_pre_custom_temp, s_pre_activity_temp;
   static SATShadowF s_pv_surplus_w, s_pv_boost_applied_c, s_pv_boost_delta_c;
@@ -5303,12 +5339,14 @@ void satPublishMQTT()
   static SATShadowF s_boiler_capacity, s_dhw_capacity, s_boiler_rated_kw, s_boiler_efficiency;
   static SATShadowF s_summer_threshold, s_target_temp_step;
   static SATShadowF s_min_pressure, s_max_pressure, s_max_pressure_drop;
+  static SATShadowF s_weather_lat, s_weather_lon;   // TASK-3016
   static SATShadowF s_preset_comfort, s_preset_eco, s_preset_away;
   static SATShadowF s_preset_sleep, s_preset_activity, s_preset_home;
   static SATShadowI s_cycles_this_hour, s_4h_cycles, s_current_modulation;
   static SATShadowI s_pwm_ph_not_ignited, s_pwm_ph_last_cmd_on, s_pwm_ph_last_ign_delay, s_pwm_ph_last_flame_on, s_pwm_ph_last_ignited;   // TASK-1880
   static SATShadowI s_pv_boost_threshold_w, s_pv_boost_hold_s, s_pv_boost_max_duration_min;
   static SATShadowI s_sensor_max_age, s_cycles_per_hour, s_humidity_timeout_s;
+  static SATShadowI s_zone_count;   // TASK-3102
   static SATShadowI s_control_interval, s_max_modulation;
   static SATShadowI s_heating_system, s_manufacturer_id;
   static SATShadowB s_flame_health, s_valves_open;
@@ -5438,10 +5476,11 @@ void satPublishMQTT()
   // ---------------------------------------------------------------------------
   // Overshoot margin, active, temps, gains, safety, flame
   // ---------------------------------------------------------------------------
-  publishIfChangedF(F("sat/overshoot_margin"), settings.sat.fOvershootMargin, s_overshoot_margin, SAT_EPS_TEMP_COARSE, 1, true);
   publishIfChangedF(F("sat/pwm_switch_margin"), settings.sat.fPwmSwitchMargin, s_pwm_switch_margin, SAT_EPS_TEMP_COARSE, 1, true);   // TASK-1888
 
   publishIfChangedF(F("sat/room_temp"),    satGetRoomTemp(),    s_room_temp,    SAT_EPS_TEMP, 1, false);
+  // TASK-3015: the source of that value (ble, areas, external, thermostat, simulation, estimate, none), retained for MQTT clients.
+  publishIfChangedS(F("sat/room_temp_source"), satRoomSourceName(), s_room_temp_source, true);
   publishIfChangedF(F("sat/outside_temp"), satGetOutsideTemp(), s_outside_temp, SAT_EPS_TEMP, 1, false);
 
   publishIfChangedF(F("sat/kp"), state.sat.fKp, s_kp, SAT_EPS_KP, 4, false);
@@ -5616,6 +5655,7 @@ void satPublishMQTT()
   publishIfChangedB(F("sat/error_monitoring"),     settings.sat.bErrorMonitoring,         s_error_monitoring,     true);
   publishIfChangedS(F("sat/heating_mode"),         settings.sat.iHeatingMode == 1 ? "eco" : "comfort", s_heating_mode, true);
   publishIfChangedI(F("sat/cycles_per_hour"),      (int32_t)settings.sat.iCyclesPerHour,  s_cycles_per_hour,      true);
+  publishIfChangedI(F("sat/zone_count"),           (int32_t)settings.sat.iZoneCount,      s_zone_count,           true);   // TASK-3102: retained state of the zone_count command
   publishIfChangedF(F("sat/valve_offset"),         settings.sat.fValveOffset,             s_valve_offset,         SAT_EPS_FRACTION, 2, true);
   publishIfChangedB(F("sat/solar_freeze_integral"), settings.sat.bSolarFreezeIntegral,    s_solar_freeze_integral, true);
 
@@ -5794,6 +5834,9 @@ void satPublishMQTT()
   publishIfChangedF(F("sat/min_pressure"),        settings.sat.fMinPressure,       s_min_pressure,        SAT_EPS_PRESSURE,    1, true);
   publishIfChangedF(F("sat/max_pressure"),        settings.sat.fMaxPressure,       s_max_pressure,        SAT_EPS_PRESSURE,    1, true);
   publishIfChangedF(F("sat/max_pressure_drop"),   settings.sat.fMaxPressureDrop,   s_max_pressure_drop,   SAT_EPS_PRESSURE,    2, true);
+  // TASK-3016: the weather location as retained state (Robert 2026-11-21). Personal data: the coordinates sit on the broker; docs/api/MQTT.md says so.
+  publishIfChangedF(F("sat/weather_lat"),         settings.sat.fWeatherLat,        s_weather_lat,         SAT_EPS_COORD,       4, true);
+  publishIfChangedF(F("sat/weather_lon"),         settings.sat.fWeatherLon,        s_weather_lon,         SAT_EPS_COORD,       4, true);
   publishIfChangedF(F("sat/preset_comfort"),      settings.sat.fPresetComfort,     s_preset_comfort,      SAT_EPS_TEMP,        1, true);
   publishIfChangedF(F("sat/preset_eco"),          settings.sat.fPresetEco,         s_preset_eco,          SAT_EPS_TEMP,        1, true);
   publishIfChangedF(F("sat/preset_away"),         settings.sat.fPresetAway,        s_preset_away,         SAT_EPS_TEMP,        1, true);
@@ -6696,7 +6739,10 @@ static uint8_t satTuneTickReason(const SatTuneTickIn& in)
   if (in.pwm && !in.pwmGas)                     return SATT_PWM;
   if (!pwmGas && in.chOn && !in.flameOn)        return SATT_FLAME_OFF;
   const float minMod = (in.minMod > 0.0f) ? in.minMod : SAT_CT_DEFAULT_MIN_MOD;
-  if (!pwmGas && !(in.relMod > minMod))         return SATT_MIN_MOD;   // also true when relMod is NaN
+  // TASK-3106 (Sergeant D entry 513 = B, ADR-308; Robert 2026-11-28 "ADD the auto tune counting at very low power now"): a very-low-power tick is not
+  // excluded while the room is MORE than SAT_CT_PHASE_BAND_C (0.1 C) under the target (error = target - room). That per-tick reading of entry 513 is ours.
+  // A NaN error (no room temperature) is not "under the target": the exclusion stays.
+  if (!pwmGas && !(in.relMod > minMod) && !(isfinite(in.error) && in.error > SAT_CT_PHASE_BAND_C)) return SATT_MIN_MOD;   // also true when relMod is NaN
   if (in.roomLost)                              return SATT_NO_ROOM;   // Sergeant D entry 225 (Q-1525a A), TASK-1559
   return SATT_NONE;
 }
@@ -7754,6 +7800,7 @@ void satControlLoop()
   _thermal_lastPassControlled = _sat_tuneGatesPassed;   // TASK-2010: the previous pass's gate result, read by this pass's thermal learning
   _sat_tuneGatesPassed = false;
   satControlLoopRun();
+  satFrostGuardService();          // TASK-3021: also while SAT is off
 #ifdef OTGW_CONN_PROBE
   OTGW_CONN_PROBE(CPROBE_SAT_RUN);   // TASK-1757 AC3 diagnostics (MQTTstuff.h); absent in host test harnesses
 #endif
@@ -7874,6 +7921,10 @@ static void satDiagEventsStep(const SatDiagIn& in)
     }
     return;
   }
+  // Q-428a (maintainer entry 501, option A): the 15 min do not run through a tolerance-band pause (the band holds CH off). It restarts the window, so the room
+  // rise never includes the cooling of a pause and a band pause is silent. A PWM OFF phase is not a band pause: it keeps counting. A flag
+  // already set stays until the next full window gives its result. A failure that starts inside a pause is flagged 15 min after CH is asked again.
+  if (in.bandOff) { _sat_hfSinceMs = 0; return; }
   if (_sat_hfSinceMs == 0) { _sat_hfSinceMs = in.now; _sat_hfRoomStart = in.room; return; }
   if ((in.now - _sat_hfSinceMs) < SAT_HF_WINDOW_MS) return;
   const float rise = in.room - _sat_hfRoomStart;
@@ -7975,7 +8026,6 @@ static void satControlLoopRun()
   satMiStep();            // TASK-1371: MI=500 once, PIC boards only
   satPm25PollStep();      // TASK-1653: PM=25 when the thermostat does not read the flow temperature, PIC boards only
   satPm28PollStep();      // TASK-1759 part C (entry 296): PM=28 when no valid return temperature came for 30 s, PIC boards only
-  satRestoreDeferredStep();   // entries 121, 213, 215: PWM comes back on the first valid MsgID 3 reply with bit 4 clear
   satPwmSaveStep();       // TASK-1482, entry 121
 
   // Live boiler DHW-active bit (the control tick reads it later), read on every pass: a draw shorter than one tick still marks its
@@ -7989,13 +8039,11 @@ static void satControlLoopRun()
   if (currentFlame != _sat_prevFlameState) {
     if (!currentFlame) state.sat.bModSuppressed = false;   // the suppression is a flame-on phase; the next tick sets it again (entry 267)
     satCycleOnFlameChange(currentFlame);
-    satPwmNoteDhwFlameEdge(currentFlame, dhwBitNow);
     satNoReturnFloodOnFlameEdge(currentFlame, dhwBitNow);   // TASK-1371: CH ignition of a boiler without a return temperature
     _sat_prevFlameState = currentFlame;
     if (currentFlame && !dhwBitNow && _sat_flameOffSeen) {   // TASK-1924 Part 2, 1942
       const uint32_t n = millis();
       _sat_chFlameOnMs = n ? n : 1;
-      if (_sat_startGate && _sat_startFlameOnMs == 0) _sat_startFlameOnMs = _sat_chFlameOnMs;   // entries 385/387: the start sequence runs 60 s from here
     }
     else if (!currentFlame)         _sat_chFlameOnMs = 0;
   }
@@ -8070,11 +8118,14 @@ static void satControlLoopRun()
     // The DHW setpoint goes out as SW= on a change, not here (TASK-1376, entry 150).
     _sat_cmdResendArmed = false;                   // nothing is sent on this tick: no resend of pre-draw values (TASK-1370)
     if (!_sat_prevDhwActive) {
-      satPwmOnDhwStart();                          // freeze the ON clock (entry 95)
       SATDebugTln(F("SATDHW start"));              // TASK-1521
       satNarrate_P(PSTR("Hot water: heating control paused"));
     }
-    satPwmNoteDhwFlame(satIsFlameOn());            // a flame burning with the DHW bit set is a hot-water flame (entries 105, 106)
+    // thermo-nova runs pwm.update() on every pass, hot water included (heating_control.py:202-215, pwm.py:117-214): a phase change that
+    // falls due during a draw (the ON time or the off time is over) is taken now. TASK-3151.4, ADR-305 decision 8, D4. The schedule
+    // only moves the PWM phase; nothing is sent from here (no CS, CH or MM). The request is the one of the last control tick, and
+    // only while that tick had heating demand (a restored PWM mode before the first tick has none).
+    if (state.sat.eControlMode == SAT_MODE_PWM && _sat_requestedSetpoint > satColdThreshold()) satPwmSchedule(_sat_requestedSetpoint);
     {   // TASK-1525: a hot-water tick returns early below, so the tuner is told here that this hour had hot water
       SatTuneTickIn ti = {};
       ti.satActive = true; ti.dhw = true; ti.error = NAN;   // no phase: a hot-water tick carries no signal
@@ -8093,11 +8144,10 @@ static void satControlLoopRun()
     satPublishMQTT();   // sat/power carries the DHW-capacity value while DHW runs (TASK-1258)
     return;
   }
-  // The branch above returns before satPwmSchedule(), so the PWM ON clock does not run during hot water. thermo-nova
-  // keeps updating it (heating_control.py:202-215); Sergeant D pauses it instead (entries 95, 103): the end of the draw
-  // shifts the anchor by the draw length before the schedule runs.
+  // The branch above returns after running satPwmSchedule() for a PWM mode: the ON clock is millis()-based and a due phase change
+  // is taken during the draw, as in thermo-nova, whose pwm.update() has no hot-water pause (pwm.py:154-214; heating_control.py:
+  // 202-215). TASK-3151.4, ADR-305 decision 8: entries 95, 103, 132, 158, 211 (freeze, post-draw wait, resume, lapse) are gone.
   if (_sat_prevDhwActive) {
-    satPwmOnDhwEnd(satIsFlameOn());
     SATDebugTln(F("SATDHW end"));                  // TASK-1521
     satNarrate_P(PSTR("Hot water done: heating control resumes"));
   }
@@ -8271,7 +8321,7 @@ static void satControlLoopRun()
   const float pidRaw = pidOutput;   // TASK-1521: before zones, solar offset and clamps (SATTICK praw)
 
   // --- Multi-zone (secondary rooms) on the requested setpoint (thermo-nova climate.py:381-389, entry 116) ---
-  // Every configured zone (zone count 1-4) runs its PID output; satAggregateZoneSetpoint() keeps the
+  // Every configured zone (zone count 0-4, extra rooms next to the main room) runs its PID output; satAggregateZoneSetpoint() keeps the
   // primary output, raises it to the zones output and applies the overshoot cap, or does nothing in ECO.
   // A zone without usable inputs counts as no zone, so a setup that pushes no zone data is unchanged.
   {
@@ -8287,15 +8337,15 @@ static void satControlLoopRun()
       zoneErr[z] = satPidError(satZones[z].fSetpoint, satZones[z].fRoomTemp);   // area temperature_state.error
     }
     pidOutput = satAggregateZoneSetpoint(pidOutput, zoneOut, zoneErr, zoneUse, zoneCount,
-                                         satGetColdSetpoint(), settings.sat.fZoneAggregationHeadroom,
+                                         satGetColdSetpoint(),
                                          settings.sat.iHeatingMode == 1);   // 1 = ECO
     // TASK-1887 (entry 378): the band input from the PID's own room (filtered) and target; in COMFORT every usable zone counts too,
     // in ECO (iHeatingMode 1) only the main room.
     _sat_tolErr = satToleranceMaxError(roomValid, satPidError(effectiveTarget, roomTemp), zoneErr, zoneUse, zoneCount,
                                        settings.sat.iHeatingMode == 1);
-    // Zone diagnostics stay gated at more than one zone: no new retained MQTT traffic for
-    // single-room setups (deliberate, TASK-1440).
-    if (settings.sat.iZoneCount > 1) satPublishZoneDiagnostics();
+    // Zone diagnostics run from one extra room (TASK-3102, entry 459); a zone that never received data publishes nothing
+    // (inside satPublishZoneDiagnostics), so a single-room install with no extra room adds no retained MQTT traffic (TASK-1440).
+    if (settings.sat.iZoneCount > 0) satPublishZoneDiagnostics();
   }
 
   // --- Solar gain compensation on the requested setpoint (thermo-nova climate.py:391-392) ---
@@ -8365,44 +8415,28 @@ static void satControlLoopRun()
 
   // AC#2: the request reaches the maximum it is clamped to (satEffectiveMaxSetpoint(), TASK-1591, entry 256):
   // use continuous mode instead of PWM, as thermo-nova requested_setpoint >= maximum_setpoint (heating_control.py:203-204).
-  // Not inside the start sequence of a heating start (entries 385/387): a cold start at the maximum runs in PWM first.
-  if (pidOutput >= maxSetpoint && state.sat.eControlMode == SAT_MODE_PWM && !satStartGateActive()) {
+  if (pidOutput >= maxSetpoint && state.sat.eControlMode == SAT_MODE_PWM) {
     satSetControlMode(SAT_MODE_CONTINUOUS);
     SATDebugTln(F("SAT: PID at the effective max, switching to continuous mode"));
     satNarrate_P(PSTR("Control mode: continuous (demand at the maximum setpoint)"));   // TASK-1521
   }
 
-  // Entry 214: the boiler withdrew the low-off permission (MsgID 3 HB bit 4 = 1) while PWM runs: PWM ends in this tick and
-  // the continuous setpoint below goes out in it, as with the underheat exit. Before the overshoot check, which refuses too.
-  satCycleCheckLowLoadVeto();
-
-  // TASK-1652 (maintainer decision, entry 275): a lit PWM ON phase burns 180 s before the cold cutoff acts. Decided after the
-  // maximum-setpoint switch and the low-load veto, which end PWM themselves, and before the first reader of satColdThreshold().
-  _sat_coldCutDeferred = _sat_coldCut && satPwmColdCutWaitsForMinBurn();
-
-  // Entries 385/387: the heater going OFF -> ON is a heating start and runs in PWM first (the heater-off branches below clear the flag).
-  if (!satColdCutActive()) {
-    if (!_sat_heaterOn) { _sat_heaterOn = true; satPwmFirstStart(); }
-    else if (_sat_startPwmWanted) satPwmFirstStart();   // a start that waited for the flow temperature or the MsgID 3 reply
-  }
-
   // --- Sustained overshoot: continuous -> PWM (Tasks #42/#43) ---
   // Before the mode is applied, as thermo-nova (heating_control.py:206-215, Sergeant D entry 88, Q47 A): on the
   // switch tick satApplyPWM() below sends the first PWM CS. Delegated to satCycleCheckOvershootSwitch() in
-  // SATcycles.ino: flow >= requested + settings.sat.fOvershootMargin (default 2.0C), 60 s from the first
-  // qualifying tick on the tick time (entries 41, 86, 109), 300 s DHW guard; beside it the flame-out fail-safe,
-  // flow - requested >= 3.5 C for 30 s (TASK-1762, entries 288/289, no thermo-nova counterpart). Heat pumps enter PWM through
+  // SATcycles.ino: flow >= requested + settings.sat.fPwmSwitchMargin (default 3.0C), 60 s from the first
+  // qualifying tick on the tick time (entries 41, 86, 109), 300 s DHW guard. It is the only way into PWM while the flame burns (TASK-3151.1,
+  // entries 517, 519); the end-of-cycle verdict at flame off (satCycleApplyEndOfCycle()) and the restored flag at a restart are the others. Heat pumps enter PWM through
   // this switch like every other source: thermo-nova's _maybe_enable_pwm_on_sustained_overshoot
   // (heating_control.py:262-305) has no heat-pump case (entry 87, Q45 A).
   // Entry 410 (Q-1887c B): the switch only runs while heating is allowed, as thermo-nova skips it when the heater is not ON
   // (heating_control.py:276-278). A tolerance-band pause (CH off, _sat_tolBandOff set above in this tick) is heating not allowed:
-  // both rules (the margin rule and the 3.5 C fail-safe) are skipped and their starts cleared, so residual heat in a pause
-  // (indigo 2026-11-16 16:00:58, flow 67.3 with flame and CH off) cannot switch to PWM. That the fail-safe (no thermo-nova
-  // counterpart) is covered too: Sergeant D, entry 417 (Q-410a A, 2026-11-18).
+  // the switch rule is skipped and its start cleared, so residual heat in a pause
+  // (indigo 2026-11-16 16:00:58, flow 67.3 with flame and CH off) cannot switch to PWM.
   if (pidOutput > satColdThreshold() && !_sat_tolBandOff) {
     satCycleCheckOvershootSwitch(pidOutput, _sat_tickMs);
   } else {
-    satCycleSkipAutoSwitch();   // requested <= cold setpoint (heating_control.py:280-282) or a band pause clears both starts
+    satCycleSkipAutoSwitch();   // requested <= cold setpoint (heating_control.py:280-282) or a band pause clears the start
   }
 
   // --- PWM schedule, then the PWM -> continuous exits, before the control setpoint ---
@@ -8444,8 +8478,6 @@ static void satControlLoopRun()
 
   _sat_lastControlCS = finalSetpoint;   // the "previous CS" a PWM tick without override keeps
   state.sat.fFinalSetpoint = finalSetpoint;
-  // TASK-1652: the schedule or an exit ended the ON phase in this tick (its 180 s are burnt): the cutoff acts in this tick.
-  if (_sat_coldCutDeferred && !satPwmColdCutWaitsForMinBurn()) _sat_coldCutDeferred = false;
 
   // Modulation suppression is the CS sequence of satApplyPWM() (PWM ON phase only): it sets state.sat.bModSuppressed on that path
   // (entry 267, Q-TW-2). Continuous mode never suppresses.
@@ -8459,23 +8491,12 @@ static void satControlLoopRun()
                                                 src == SAT_SRC_HEAT_PUMP || src == SAT_SRC_HYBRID,
                                                 settings.sat.iMaxRelModulation,
                                                 satGetManufacturerQuirks());
-    // Entry 269 (Q-TW-4): while MM=T goes out (below), the published current_modulation is 100 %, not the 0 satComputeMM() gives a
-    // gas boiler in PWM. Same condition as mmTarget below; satPwmAtMaxDuty() and satColdCutActive() do not change in between.
-    state.sat.iCurrentModulation = satReportedModulation(!satColdCutActive() && satPwmAtMaxDuty() && hasOTCommandInterface(),
-                                                         state.sat.iCurrentModulation);
   }
 
   // --- COLD_SETPOINT cutoff (TASK-891.2, George): requested setpoint below the per-heating-system
   // cold setpoint => no heating needed; command the boiler OFF (CS=MINIMUM => CH=0, MM=100 restore).
   // At or below, like thermo-nova (heating_control.py:72, :385) and the satApplyPWM gate.
-  // TASK-1652: while a lit ON phase burns its first 180 s the latched cutoff waits (entry 275); it acts on the first tick after.
   const bool coldCutoff = satColdCutActive();   // latched above; equals satColdCutoff(pidOutput, satColdThreshold())
-  static bool narrColdWait = false;
-  if (_sat_coldCutDeferred && !narrColdWait) {
-    satNarratef_P(PSTR("Heating off waits for the 180 s minimum burn: requested %.1f is at or below the cold setpoint %.1f"),
-                  pidOutput, satGetColdSetpoint());
-  }
-  narrColdWait = _sat_coldCutDeferred;
   if (coldCutoff != _sat_narrCold) {   // TASK-1521: narrate the edge, with the numbers that decided it
     _sat_narrCold = coldCutoff;
     if (coldCutoff) satNarratef_P(PSTR("Heating off: requested %.1f is at or below the cold setpoint %.1f"),
@@ -8497,10 +8518,11 @@ static void satControlLoopRun()
     SatDiagIn d;
     d.now = _sat_tickMs;
     d.intervalMs = (uint32_t)settings.sat.iControlInterval * 1000UL;
-    d.chAsked = !coldCutoff && satChEnableDecide(pidOutput, satColdThreshold(), pwmDrivesSetpoint, pwmOn);
+    d.chAsked = !coldCutoff && satChEnableDecide(pidOutput, satColdThreshold(), pwmDrivesSetpoint, pwmOn, _sat_tolBandOff);   // TASK-3034: the CH decision satSendCH sends, band included
+    d.bandOff = _sat_tolBandOff;
     d.flame = satIsFlameOn();
     d.flowAboveCs = satGetFlowTemp() >= finalSetpoint;
-    d.atMax = atMax || (pwmMode && satPwmAtMaxDuty());
+    d.atMax = atMax || (pwmMode && satPwmInMaxDutyRange());   // TASK-2992: range 5, not the narrower MM=T release
     d.roomValid = roomValid;
     d.room = roomTemp;
     d.cs = finalSetpoint;
@@ -8510,7 +8532,9 @@ static void satControlLoopRun()
   }
 
   // --- Send CS= and MM= commands to boiler when an OT command interface is available ---
-  const uint8_t mmTarget = (!coldCutoff && satPwmAtMaxDuty()) ? SAT_MM_T : state.sat.iCurrentModulation;   // TASK-1581
+  // TASK-3143 (Sergeant D entry 505): no MM=T while PWM runs, also not at the maximum duty. The MM sent is what satComputeMM() gave
+  // (0 for a gas boiler in PWM, the configured maximum in continuous mode, during a hot-water draw and for a heat pump or hybrid).
+  const uint8_t mmTarget = state.sat.iCurrentModulation;
   char mmTxt[4];
   if (mmTarget == SAT_MM_T) strlcpy(mmTxt, "T", sizeof(mmTxt));
   else                      snprintf_P(mmTxt, sizeof(mmTxt), PSTR("%u"), (unsigned)mmTarget);

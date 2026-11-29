@@ -78,6 +78,8 @@
 #include <initializer_list>
 #include <string>
 #include <type_traits>
+#include <cmath>
+using std::isnan; using std::isfinite; using std::isinf; using std::roundf;   // TASK-3020: g++/musl
 
 // ---- platform surface the slices need -------------------------------------------
 typedef uint8_t byte;
@@ -89,7 +91,12 @@ class __FlashStringHelper;                        // incomplete: pointer-only, a
 #define F(s) ((const __FlashStringHelper*)(s))
 #define snprintf_P snprintf
 #define strstr_P strstr
+#ifdef _MSC_VER
 #define strcasecmp_P _stricmp
+#else
+#include <strings.h>
+#define strcasecmp_P strcasecmp
+#endif
 #define memcpy_P memcpy
 #define PROGMEM_readAnything(src, dest) memcpy_P(&(dest), (src), sizeof(dest))   // helperStuff.h
 #define HAS_PIC 0                                  // the PIC task's RX-error report is not modelled

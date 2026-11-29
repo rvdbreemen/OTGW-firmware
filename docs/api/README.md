@@ -83,7 +83,7 @@ Returns the current health status of the device.
 
 **Authentication**: Not required
 
-**Side effect**: Each call writes a small probe file (`/.health`) to LittleFS to verify the filesystem is writable. Poll at 30-60 second intervals minimum.
+**No filesystem access**: the call only reports state the firmware already holds; it reads and writes nothing on LittleFS (TASK-2020 removed the old `/.health` write probe). Poll at 30-60 second intervals.
 
 **Response** `200 OK`:
 ```json
@@ -114,7 +114,7 @@ Returns the current health status of the device.
 | `picavailable` | string | `"true"` / `"false"` |
 | `simulation_active` | boolean | OT frame replay (simulation mode) is running |
 | `simulation_source` | string | `"file"` (`/otgw_simulation.log`) or `"builtin"`: what the next replay reads |
-| `littlefsMounted` | string | `"true"` / `"false"` |
+| `littlefsMounted` | string | `"true"` / `"false"`: LittleFS is mounted (read check about every 60 s) |
 
 ---
 
@@ -329,8 +329,11 @@ Update a single device setting.
 - `400` - Invalid JSON, missing name, unknown setting name, or missing value
 - `401` - Authentication required
 - `403` - CSRF protection: invalid origin
+- `409` - `SATbleenable` set to `true` on a board without PSRAM; body `{"error":"BLE needs PSRAM: not available on this board"}`, nothing is stored (TASK-2025)
 
 **Known setting names**: `hostname`, `mqttenable`, `mqttbroker`, `mqttbrokerport`, `mqttuser`, `mqttpasswd`, `mqtttoptopic`, `mqtthaprefix`, `mqttharebootdetection`, `mqttuniqueid`, `mqttotmessage`, `mqttonchangepublishing`, `mqttinterval`, `mqttseparatesources`, `ntpenable`, `ntptimezone`, `ntphostname`, `ntpsendtime`, `ledblink`, `darktheme`, `nightlyrestart`, `nightlyrestarthour`, `telnetenabled`, `wifinoportal`, `ui_onboarded`, `gpiosensorsenabled`, `gpiosensorslegacyformat`, `gpiosensorspin`, `gpiosensorsinterval`, `s0counterenabled`, `s0counterpin`, `s0counterdebouncetime`, `s0counterpulsekw`, `s0counterinterval`, `gpiooutputsenabled`, `gpiooutputspin`, `gpiooutputstriggerbit`, `otgwcommandenable`, `otgwcommands`, `pictempsensor`, `webhookenable`, `webhookurlon`, `webhookurloff`, `webhooktriggerbit`, `webhookpayload`, `webhookcontenttype`, `httppasswd`, `satenabled`, `satsystem`, `sattargettemp`, `satcoefficient`, `satinterval`, `satexternaltemp`, `satpresetcomfort`, `satpreseteco`, `satpresetaway`, `satbleriskack`
+
+**Update check settings** (TASK-2023): `updatecheck`, `updatecheckbeta` and `updatecheckasked` are booleans of the web UI's "new version available" notice. With `updatecheck` on, the browser (not the gateway) asks the GitHub releases API at most every 6 hours; the gateway makes no outbound request. `updatecheckbeta` lets a stable firmware also be told about betas. `updatecheckasked` records that the UI's one-time question was answered. Defaults: all three `false`, so the web UI asks once.
 
 **Nightly restart settings**:
 
@@ -351,6 +354,7 @@ Update a single device setting.
 | `satcoefficient` | float | 0-5 | `1.5` | Heating curve coefficient |
 | `satinterval` | int | 10-300 | `30` | Control loop interval (seconds) |
 | `satexternaltemp` | bool | - | `false` | Prefer external indoor sensor over OT bus |
+| `satroomsource` | int | 0-4 | `0` | Primary room temperature source: 0 auto, 1 thermostat, 2 external, 3 ble, 4 areas (TASK-3011). `POST /api/v2/sat/settings/room_source` also accepts the name |
 | `satpresetcomfort` | float | 15-28 | `21.0` | Comfort preset temperature (°C) |
 | `satpreseteco` | float | 10-22 | `18.0` | Eco preset temperature (°C) |
 | `satpresetaway` | float | 5-18 | `15.0` | Away preset temperature (°C) |
@@ -524,9 +528,9 @@ Produced entity categories:
 
 Version 1.4.1 adds three endpoints under `/api/v2/discovery/` that complement the existing unconditional publish at `/api/v2/otgw/discovery`. They cover broker-side retained-state loss, which is invisible to the legacy MQTT reconnect and HA-restart recovery paths. See [ADR-062](../adr/ADR-062-retained-discovery-verification.md) for the mechanism rationale.
 
-- `GET /api/v2/discovery` — returns `verification.*` (active flag, last epoch, last missing and orphan counts), `counters.*` (published topics, pending IDs, verify runs, republishes triggered) and `settings.auto_verify`. Read-only; does not publish anything.
-- `POST /api/v2/discovery/verify` — subscribes to `<haprefix>/+/<nodeId>/#` for 15 seconds, counts retained configs that arrive, and calls `markAllMQTTConfigPending()` only when `received < expected`. Returns `202 Accepted` with `{status, expected, window_ms}` on success, `409` when a verify or drip is already in progress, and `503` when MQTT is down, heap is low, or the verification layer refuses to start.
-- `POST /api/v2/discovery/republish` — unconditionally marks every discovery ID pending in the drip pipeline. Use this only when you already know the broker's retained state is bad, for example after a broker reinstall without persistence. Returns `200 OK` with `{status, count}` or `503` when MQTT is down.
+- `GET /api/v2/discovery`: returns `verification.*` (active flag, last epoch, last missing and orphan counts), `counters.*` (published topics, pending IDs, verify runs, republishes triggered) and `settings.auto_verify`. Read-only; does not publish anything.
+- `POST /api/v2/discovery/verify`: subscribes to `<haprefix>/+/<nodeId>/#` for 15 seconds, counts retained configs that arrive, and calls `markAllMQTTConfigPending()` only when `received < expected`. Returns `202 Accepted` with `{status, expected, window_ms}` on success, `409` when a verify or drip is already in progress, and `503` when MQTT is down, heap is low, or the verification layer refuses to start.
+- `POST /api/v2/discovery/republish`: unconditionally marks every discovery ID pending in the drip pipeline. Use this only when you already know the broker's retained state is bad, for example after a broker reinstall without persistence. Returns `200 OK` with `{status, count}` or `503` when MQTT is down.
 
 For normal troubleshooting prefer the verify endpoint: it only re-announces when something is actually missing and avoids a full flood of ~80 retained messages.
 
@@ -929,6 +933,8 @@ Names: `otmsg`, `restapi`, `mqtt`, `sensors`, `sat`, `otdirect`, `satble` (build
 
 **Errors**: `400` for an unknown name or a value that is not one of the above (nothing changes); `405` for other methods.
 
+**Beta builds only** (not in a release build): the names `pacesat`, `pacedrip`, `paceconn` and `pacetail` switch the held MQTT steps (telnet keys `x`, `y`, `c`, `k`; a reboot switches them back on), and the number `restcap` (2 to 8, default 2, telnet key `R`) raises the REST in-flight limit for a test; a value outside 2 to 8 gets `400`. The GET answer then also lists them (`restcap` as a number next to the flags).
+
 #### `GET /api/v2/debug`
 
 Returns a flat JSON map of build identifiers, runtime counters, every persistent setting (sensitive fields masked), and the full transient state struct. Intended for bug reports and field-support triage; the shape is not part of the long-term stable contract and may gain new keys between releases. OT-direct sub-sections appear only on OTGW32 builds; SAT BLE and weather sub-sections only on ESP32 builds.
@@ -954,6 +960,36 @@ Sensitive values (HTTP password, MQTT password) are emitted as `"***"` when pres
 The authoritative key list is `handleDebugDump()` in `src/OTGW-firmware/restAPI.ino`.
 
 ---
+
+### Diagnostic recording
+
+The opt-in on-device diagnostic recording of ADR-213 (TASK-1666). Code: `handleDiag()` and `sendDiagRecording*()` in `src/OTGW-firmware/restAPI.ino`.
+
+#### `GET /api/v2/diag/recording`
+
+Downloads the recording as `application/octet-stream` (`otgw-recording.bin`, `Cache-Control: no-store`): the file header with the route name table, then the recorded blocks. `?since=<block_seq>` returns only the blocks with a higher block sequence number. An empty or never-started recorder gives a valid file with block count 0; on a board with PSRAM a stopped recording stays readable until the next start (TASK-1960). Open, not rate limited.
+
+- `400` `since must be a block sequence number`
+- `503` `low heap` (largest free block under 8192 B) or `recorder busy`, with `Retry-After`; on a starved heap the connection closes without a response
+- `500` `recording header too large`
+
+#### `GET /api/v2/diag/recording/status`
+
+```json
+{"recording":{"state":"recording","enabled":true,"active":true,"reason":"","psram":true,
+  "block_size":4096,"ring_blocks":64,"ring_bytes":262144,"has_data":true,"oldest_seq":1,"newest_seq":42,
+  "dropped":0,"append_count":0,"append_max_us":0,"append_avg_us":0,"exact":true}}
+```
+
+`state` is `recording`, `stopped` or `refused`; `enabled` is the persisted `DiagRecordingOn` setting (the recording resumes at boot); `exact` is false when the recorder lock was busy. The numbers in the example are illustrative. Open.
+
+#### `POST /api/v2/diag/recording/start` | `PUT /api/v2/diag/recording/start`
+
+Starts the recording. Answer: `{"ok":true,"result":"started","reason":"","recording":{...}}`. `result` is `started`, `already_running` or `refused`. A refused start is HTTP 200 with `ok: false` and a `reason`: `free heap would drop below 5120 B` or `allocation failed`.
+
+#### `POST /api/v2/diag/recording/stop` | `PUT /api/v2/diag/recording/stop`
+
+Stops the recording. `result` is `stopped`, or `lock_busy` with `ok: false`. Start and stop are mutating methods and pass the admin authentication check.
 
 ### Network
 
@@ -1013,7 +1049,7 @@ The device-side history of the Monitor > Graph series (TASK-1296): oldest first,
 }
 ```
 
-Temperatures are integers: the value times `scale` (655 is 65.5 C). `null` means there is no sample for that slot (the boiler had not reported the value, or the loop was stalled). For `room` it also means a room dropout (TASK-1578): SAT reports `room_temp_lost`, or MsgID 24 has been silent for more than 270 s; the v2 UI draws such slots as the same interruption as the live graph. `flame`, `dhw_on` and `ch` are 1 when the state was active at any moment of the slot. `newest_age_ms` is the age of the END of the newest slot; slot `i` starts at `now - newest_age_ms - (count - i) * interval_s * 1000` and the web UI stamps it with that start, like its own 5-second records. `interval_s` is 30 or 120 accordingly. `satTarget` (TASK-2018, ADR-256) is the SAT target while SAT was enabled and `null` otherwise; the array is left out when no slot of the window holds a SAT target, so a client must treat it as optional. The history is held in RAM (2 KB internal RAM without PSRAM, 79 KB PSRAM with PSRAM) and starts empty after a reboot. The body is about 4 KB (no PSRAM) or 24 KB (PSRAM, 27 KB with `satTarget`) when full and is sent in chunks; the endpoint answers `503` with `Retry-After: 1` when the heap is low. Firmware without this endpoint answers `404`.
+Temperatures are integers: the value times `scale` (655 is 65.5 C). `null` means there is no sample for that slot (the boiler had not reported the value, or the loop was stalled). For `room` it also means a room dropout (TASK-1578): SAT reports `room_temp_lost`, or MsgID 24 has been silent for more than 270 s; the v2 UI draws such slots as the same interruption as the live graph. `flame`, `dhw_on` and `ch` are 1 when the state was active at any moment of the slot. `newest_age_ms` is the age of the END of the newest slot; slot `i` starts at `now - newest_age_ms - (count - i) * interval_s * 1000` and the web UI stamps it with that start, like its own 5-second records. `interval_s` is 30 or 120 accordingly, and longer for a thinned window (600 for `?hours=168`). `satTarget` (TASK-2018, ADR-256) is the SAT target while SAT was enabled and `null` otherwise; the array is left out when no slot of the window holds a SAT target, so a client must treat it as optional. The history is held in RAM (2 KB internal RAM without PSRAM, 79 KB PSRAM with PSRAM) and starts empty after a reboot. The body is about 4 KB (no PSRAM) or 24 KB (PSRAM, 27 KB with `satTarget`) when full and is sent in chunks; the endpoint answers `503` with `Retry-After: 1` when the heap is low. Firmware without this endpoint answers `404`.
 
 ---
 
@@ -1051,7 +1087,7 @@ Returns the full SAT runtime state including temperatures, PID terms, cycle data
   "pid_d": -0.04,
   "kp": 1.6350,
   "ki": 0.000195,
-  "kd": 960.60,
+  "kd": 549.360000,
   "coefficient": 1.5,
   "cycle_count": 12,
   "last_cycle_class": 1,
@@ -1079,6 +1115,8 @@ Returns the full SAT runtime state including temperatures, PID terms, cycle data
 | `flow_temp` | float or null | Actual boiler flow temperature (°C, OT MsgID 25; the model value in simulation). `null` when SAT has no valid flow temperature (no answer, Data-Invalid, Unknown-DataID or older than 60 s) |
 | `return_temp` | float or null | Actual return temperature (°C, OT MsgID 28 or the PIC board sensor; the model value in simulation). `null` when SAT has none |
 | `flame_on` | boolean | Boiler flame on (MsgID 0 slave status bit 3; the model flame in simulation) |
+| `room_temp_source` | string | The source behind `room_temp` right now: `simulation`, `ble`, `areas`, `external`, `thermostat`, `estimate` or `none` (TASK-3015) |
+| `room_source` | string | The primary room temperature source setting: `auto`, `thermostat`, `external`, `ble` or `areas` (TASK-3011) |
 | `room_temp_age_s` | integer | Age of the `room_temp` reading in seconds; `-1` when no age is known (no reading, the thermal fallback estimate, or a room temperature not stamped by a thermostat frame such as a `TR=` feed). A multi-area average reports its oldest area |
 | `outside_temp_age_s` | integer | Age of the outside temperature SAT uses, in seconds; `-1` when no source is valid |
 | `pid_output` | float | PID output = curve + P + I + D (°C) |
@@ -1092,7 +1130,6 @@ Returns the full SAT runtime state including temperatures, PID terms, cycle data
 | `ki` | float | Current Ki gain |
 | `kd` | float | Current Kd gain |
 | `coefficient` | float | Heating curve coefficient setting |
-| `deadband` | float | PID deadband setting (°C) |
 | `cycle_count` | integer | Total completed flame cycles |
 | `last_cycle_class` | integer | 0=None, 1=Good, 2=Overshoot, 3=Underheat, 4=Short, 5=Uncertain |
 | `cycle_max_flow` | float | Maximum flow temp in last cycle (°C) |
@@ -1103,6 +1140,11 @@ Returns the full SAT runtime state including temperatures, PID terms, cycle data
 | `external_temp_valid` | boolean | Whether an external indoor sensor is active |
 | `external_outdoor_valid` | boolean | Whether an external outdoor sensor is active |
 | `safety_tripped` | boolean | Whether safety shutdown is active |
+| `sun_elevation_source` | string | Where the sun elevation comes from: `"external"` (`sat/sun_elevation` over MQTT, younger than 1 h), `"local"` (computed from the weather latitude and longitude) or `"none"` (TASK-2015) |
+| `sun_elevation` | float | Sun elevation in degrees; present only when `sun_elevation_source` is not `"none"` |
+| `curve_tune` | object | Heating curve self-tune progress: `running`, `window_hours`, `window_hours_needed` (12), `last_decision` (`"raise"`, `"lower"`, `"hold"`, `"none"`), `last_reason`, `excluded_hours` (hours kept out of the window, per reason) |
+
+**BREAKING (TASK-1889, ADR-260):** the self-tune decides every counted hour on a 12-hour window. The `curve_tune` fields `days`, `days_needed`, `clean_hours_today`, `clean_hours_needed` and `hours_today` are removed; `window_hours` and `window_hours_needed` replace them. The MQTT topics `sat/curve_tune/days` and `sat/curve_tune/clean_hours_today` are replaced by `sat/curve_tune/window_hours`.
 
 **Boiler status values**: 0=Off, 1=Idle, 2=Preheating, 3=At Setpoint, 4=Modulating Up, 5=Modulating Down, 6=Ignition Surge, 7=Stalled Ignition, 8=Anti-Cycling, 9=Pump Starting, 10=Waiting Flame, 11=Overshoot Cooling, 12=Post-Cycle, 13=Heating, 14=Cooling
 
@@ -1271,7 +1313,7 @@ Updates one of the four slots (TASK-587). Addresses are validated as 16 hex char
 
 #### `POST /api/v2/sat/force-boiler` | `PUT /api/v2/sat/force-boiler`
 
-**Test/debug hook — not for production use.** Asserts that a boiler is present so the SAT availability gate (edge auto-disable, REST 409, MQTT enable-reject) can be verified on the bench without real hardware (TASK-802). The override is transient: it lives in RAM only and is cleared on reboot.
+**Test/debug hook, not for production use.** Asserts that a boiler is present so the SAT availability gate (edge auto-disable, REST 409, MQTT enable-reject) can be verified on the bench without real hardware (TASK-802). The override is transient: it lives in RAM only and is cleared on reboot.
 
 **Authentication**: Required (when password is configured)
 
@@ -1288,10 +1330,10 @@ Updates one of the four slots (TASK-587). Addresses are validated as 16 hex char
 
 The `/v2/sat/ble/*` family is only mounted on ESP32 builds (TASK-508). On ESP8266 builds these paths return 404.
 
-- `GET /api/v2/sat/ble/discovery` — stream the BLE roster as JSON (slot MAC, label, last temp/humidity, RSSI, selection state).
-- `POST /api/v2/sat/ble/select` — body `{"mac":"AA:BB:CC:DD:EE:FF"}`; promote a roster MAC to the active sensor slot.
-- `POST /api/v2/sat/ble/label` — body `{"mac":"...","label":"Living room"}`; set the persistent label.
-- `POST | PUT | DELETE /api/v2/sat/ble/forget` — body `{"mac":"..."}`; drop the slot and unpublish its HA discovery config.
+- `GET /api/v2/sat/ble/discovery`: stream the BLE roster as JSON (slot MAC, label, last temp/humidity, RSSI, selection state).
+- `POST /api/v2/sat/ble/select`: body `{"mac":"AA:BB:CC:DD:EE:FF"}`; promote a roster MAC to the active sensor slot.
+- `POST /api/v2/sat/ble/label`: body `{"mac":"...","label":"Living room"}`; set the persistent label.
+- `POST | PUT | DELETE /api/v2/sat/ble/forget`: body `{"mac":"..."}`; drop the slot and unpublish its HA discovery config.
 - `POST | PUT /api/v2/sat/ble/bindkey`: body `{"mac":"...","key":"<32 hex>"}`; set the per-sensor encrypted-MiBeacon bindkey. If the MAC is new a roster slot is allocated for it; an empty `key` clears the stored bindkey. The **bindkey is a write-only secret**: validated (empty or exactly 32 hex chars, else `400`), never logged, never echoed back. `507` when the roster is full and no slot can be allocated.
 - `POST | PUT /api/v2/sat/ble/rescan`: no body; trigger an on-demand active-scan burst to refresh advertised names.
 
@@ -1303,7 +1345,7 @@ Structured 8-slot BLE roster CRUD (TASK-935/946), gated on `HAS_SAT_BLE`. On bui
 
 **Authentication**: Required (when password is configured)
 
-- **GET** returns `{"count":int, "name_prefix":string, "name_filter_ingest":bool, "slots":[{"idx":0-7, "mac":string, "label":string, "has_bindkey":bool}, ... 8 entries]}`. The per-slot **bindkey is write-only** — GET emits only `has_bindkey` (bool), never the secret value.
+- **GET** returns `{"count":int, "name_prefix":string, "name_filter_ingest":bool, "slots":[{"idx":0-7, "mac":string, "label":string, "has_bindkey":bool}, ... 8 entries]}`. The per-slot **bindkey is write-only**: GET emits only `has_bindkey` (bool), never the secret value.
 - **PUT** / **POST** write a single slot. Params (query or body): `idx` (required, integer 0-7; non-numeric → `400`), `mac` (optional, empty or 17-char colon-hex `AA:BB:CC:DD:EE:FF` → else `400`), `label` (optional free text), `bindkey` (optional, empty or exactly 32 hex chars, else `400`). At least one of `mac`/`label`/`bindkey` is required (else `400`). Response `200 {"status":"ok","idx":N,"has_bindkey":bool}` (no user text echoed).
 - **DELETE** clears a slot. Param `idx` (required 0-7). Response `200 {"status":"cleared"}`.
 
@@ -1355,7 +1397,7 @@ Switch the OT-direct engine to the requested operating mode. Send `mode` as a fo
 |-------|--------------------|-------------|
 | `gateway` | `GW=1` | Full gateway with scheduler, thermostat forwarding, and overrides (default) |
 | `monitor` | `GW=M` | Transparent pass-through; all frames forwarded unmodified |
-| `bypass` | `GW=0` | Thermostat direct to boiler via hardware relay (requires bypass relay) |
+| `bypass` | `GW=P` | Thermostat direct to boiler via hardware relay. **Not available in this release:** no relay support; the mode falls back to gateway and `GW=P` answers `NG`. (`GW=0` is monitor.) |
 | `master` | `GW=2` | OTGW32 is the sole OT master; scheduler only, no thermostat expected |
 | `loopback` | `GW=L` | Internal loopback test with simulated boiler; no hardware needed |
 
@@ -1608,17 +1650,18 @@ See [OTGW firmware documentation](https://otgw.tclcode.com/firmware.html) for co
 
 ### Recommended Polling Intervals
 
-- **Health checks**: 30-60 seconds minimum -- **each call writes a probe file to LittleFS flash** (see note below)
+- **Health checks**: 30-60 seconds (a call does no LittleFS access)
 - **OpenTherm data**: 5-10 seconds
 - **Flash status (during upgrade)**: 1-2 seconds
 - **Settings**: On-demand only
 - **PIC update check**: On-demand only (makes outbound HTTP request)
 
-> **Health endpoint flash write**: `GET /v2/health` calls `updateLittleFSStatus()` on every
-> request, which writes a small probe file (`/.health`) to LittleFS to verify the filesystem is writable.
-> This is intentional -- it confirms the flash is not just mounted but actively writeable -- but it means
-> each health request incurs a LittleFS write cycle. The designed use-case is post-OTA polling, which stops
-> immediately once `status: UP` is received. Avoid using this endpoint as a high-frequency external monitor.
+> **Health endpoint and the filesystem**: `GET /v2/health` does no LittleFS access (TASK-1865): the
+> handler reports the mount flag that the loop task refreshes with a read-only check about every 60 s.
+> The old `/.health` write probe is gone (TASK-2020), because a flash write stalls the other core too.
+> A filesystem that is mounted but no longer writable shows up as `status: "DEGRADED"` after the next
+> failed write by the file-writer task. The designed use-case is
+> post-OTA polling, which stops immediately once `status: UP` is received.
 
 ### Memory Protection
 
@@ -1628,6 +1671,8 @@ The API enforces a minimum 4KB free heap before processing requests. If heap is 
 ```
 
 This prevents crashes and ensures stable operation.
+
+A `503` for transient pressure (too many concurrent requests, a heap floor) carries `Retry-After: 1`. When the largest free heap block is below 4096 bytes the gateway cannot build even that answer and closes the connection without any response (TASK-2910): the client sees a connection reset instead of a `503`. Treat a reset like a `503` and retry after a short pause. The v2 web UI retries a `503` or a network error up to 3 attempts in total, 400 ms and then 800 ms apart.
 
 ## Examples
 

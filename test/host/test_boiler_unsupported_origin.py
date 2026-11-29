@@ -44,13 +44,14 @@ import subprocess
 import sys
 
 from test_ot_reserved_range import ANCHORS as RESERVED_ID_ANCHORS
-from test_ot_reserved_range import GEN, HERE, REPO, find_vcvars, slice_by_anchor
+from test_ot_reserved_range import GEN, HERE, REPO, host_cxx_build, slice_by_anchor
 from test_pic_banner_dispatch import read, slice_range
 
 CORE_H = "src/OTGW-firmware/OTGW-Core.h"
 CORE = "src/OTGW-firmware/OTGW-Core.ino"
 OTD_TYPES = "src/OTGW-firmware/OTDirecttypes.h"
 OTD = "src/OTGW-firmware/OTDirect.ino"
+FW_H = "src/OTGW-firmware/OTGW-firmware.h"
 
 # (file, start anchor, end anchor or None), in source order per output file.
 # Without an end anchor the slice is the construct that starts on the anchor
@@ -69,6 +70,8 @@ TYPES = [
     (CORE_H, r"^struct OTStateLock \{", None),
     (CORE_H, r"^enum OTGW_response_type\b", None),
     (CORE_H, r"^struct OpenthermData_t \{", None),
+    # TASK-3000: the support-list bits the bitmap block sets; optional, an older revision has none.
+    (FW_H, r"^enum : uint8_t \{ OT_SUPPORT_LIST_BOILER", r"^enum : uint8_t \{ OT_SUPPORT_LIST_BOILER", True),
 ]
 CORE_SLICES = [
     (CORE, r"^OpenthermData_t OTdata, delayedOTdata, tmpOTdata;", None),
@@ -147,16 +150,9 @@ def build_and_run(label, out_dir):
     exe = out_dir / "test_boiler_unsupported_origin.exe"
     if exe.exists():
         exe.unlink()
-    bat = out_dir / "_compile.bat"
-    fwd = str(out_dir).replace("\\", "/")
-    bat.write_text("@echo off\r\n"
-                   f"call \"{find_vcvars()}\" >nul 2>nul\r\n"
-                   f"cl /nologo /EHsc /W3 /std:c++17 /Od /utf-8 /D_CRT_SECURE_NO_WARNINGS "
-                   f"/Fo:\"{fwd}/\" /Fe:\"{exe}\" \"{HERE / 'test_boiler_unsupported_origin.cpp'}\" "
-                   f"/I\"{out_dir}\" /I\"{REPO / 'src' / 'OTGW-firmware'}\"\r\n", encoding="ascii")
-    c = subprocess.run(["cmd.exe", "/c", str(bat)], capture_output=True, text=True, errors="replace")
-    if c.returncode != 0 or not exe.exists():
-        print(c.stdout[-4000:], c.stderr[-2000:])
+    ok, out_ = host_cxx_build([HERE / 'test_boiler_unsupported_origin.cpp'], exe, includes=[out_dir, REPO / 'src' / 'OTGW-firmware'], workdir=out_dir)
+    if not ok:
+        print(out_[-4000:])
         print(f"COMPILATION FAILED ({label})")
         sys.exit(2)
     r = subprocess.run([str(exe), str(out_dir)], capture_output=True, text=True)

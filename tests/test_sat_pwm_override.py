@@ -64,7 +64,7 @@ static void satNarratef_P(const char *fmt, ...) {   // SAT log sink: one "N <tex
 #define SAT_QUIRK_IMMERGAS_TP 0x02
 enum { SAT_MODE_OFF = 0, SAT_MODE_CONTINUOUS = 1, SAT_MODE_PWM = 2 };
 typedef int SATControlMode;
-struct SatSettings { @FORCEFIELD@ @AUTOFIELD@ float fOvershootMargin=2.0f; float fPwmSwitchMargin=1.5f; bool bEnabled=true, bOvershootProtection=true, bSolarGainEnable=false, bSummerSimmer=false, bSimulation=false;
+struct SatSettings { @FORCEFIELD@ @AUTOFIELD@ float fPwmSwitchMargin=3.0f; bool bEnabled=true, bOvershootProtection=true, bSolarGainEnable=false, bSummerSimmer=false, bSimulation=false;
                      int iMaxRelModulation=80; float fModSupDelay=20, fModSupOffset=1, fFlameOffOffset=18, fSolarSetpointOffset=2;
                      int iHeatingMode=0; };   // TASK-1440: ECO gate on the zones and the solar offset
 struct Settings { SatSettings sat; };
@@ -109,11 +109,6 @@ static bool hasOTCommandInterface() { return g_hasOT; }
 static bool satEnqueueIfChangedCS(float cs) { g_csSent++; g_csLast = cs; return true; }
 void satCycleResetSustainGuards();                                    // defined in the cut SATcycles block
 void satCycleSkipAutoSwitch();                                        // idem (TASK-1367; a no-op stub on HEAD)
-// TASK-1412.4: the slave low-load permission is not under test here (tests/test_sat_slave_lowload.py): PWM is permitted
-static bool satPwmPermitted() { return true; }
-static void satPwmNoteRefused(uint8_t) {}
-static bool satPwmEntryAllowed(uint8_t) { return true; }
-static bool satCycleCheckLowLoadVeto() { return false; }
 
 #define DUE(t) (g_due)
 #define timerSATSuppress 0
@@ -182,6 +177,7 @@ int main(int argc, char** argv) {
   }
   if (!strcmp(sc, "idle")) {               // TASK-1387: PWM IDLE flag (pwm.py PWMStatus.IDLE), read by the cycle classifier
 #ifdef HAS_IDLE
+    g_flow = 47.2f;   // TASK-2993 (entry 437): the duty uses the live flow, so the flow (not a seeded BT) sets the legacy duty 0.39
     g_flameOffStart = g_ms - 600000UL; _pwm_lastUpdateMs = g_ms - 600000UL;     // long OFF: the schedule step would start an ON phase
     state.sat.eControlMode = SAT_MODE_PWM;
     _pwm_idle = false; satPwmReset();                         const int a = (int)_pwm_idle;   // reset -> IDLE (pwm.py:92)
@@ -193,7 +189,7 @@ int main(int argc, char** argv) {
     g_flow = 0.0f; satApplyPWM(pid);                          const int d = (int)_pwm_idle;   // no flow temperature -> IDLE (pwm.py:122-128)
     // overshoot switch CONTINUOUS -> PWM through the real satCycleCheckOvershootSwitch(): not IDLE on the switch tick
     state.sat.eControlMode = SAT_MODE_CONTINUOUS; state.sat.bPwmFlameRequested = false; _pwm_idle = true;
-    g_flow = 45.0f; SYNC_SUSTAIN_CLOCK();
+    g_flow = 45.0f; g_flame = true; SYNC_SUSTAIN_CLOCK();   // point d1: the overshoot switch needs a burning flame
     for (int i = 0; i < 400 && state.sat.eControlMode == SAT_MODE_CONTINUOUS; i++) { g_ms += 1000; CALL_AUTOSWITCH(pid); }
     const int e = (int)_pwm_idle; const int emode = state.sat.eControlMode;
     // a switch to PWM without a flow temperature stays IDLE (the first step would idle it too)
@@ -209,9 +205,10 @@ int main(int argc, char** argv) {
 #ifdef HAS_SWITCH_TICK
     state.sat.eControlMode = SAT_MODE_CONTINUOUS; state.sat.bPwmFlameRequested = false;
     satPwmReset(); _pwm_effectiveBoilerTemp = 47.2f; g_flameOffStart = g_ms - 600000UL; _pwm_lastUpdateMs = g_ms - 600000UL;
-    // 37.5 >= 35 + 2: a sustained overshoot below the 3.0 K fail-safe (TASK-1762, entry 429), so the 60 s rule fires. argv[5] (optional): another
-    // flow, e.g. 45 (the pre-TASK-1762 input, 10 K over): the fail-safe fires after 30 s.
-    g_flow = (argc > 5) ? (float)atof(argv[5]) : 37.5f; setPrev(40.0f);
+    g_flame = true;                         // point d1 (TASK-3151.4, 5.1.0 heating_control.py:380-382): the overshoot switch needs a burning flame
+    // 38.5 >= 35 + 3 (the switch margin default): a sustained overshoot, so the 60 s rule fires. argv[5] (optional): another
+    // flow, e.g. 45 (10 K over): the same 60 s rule fires (the 30 s fail-safe is gone, TASK-3151.1).
+    g_flow = (argc > 5) ? (float)atof(argv[5]) : 38.5f; setPrev(40.0f);
     float cs = 0; int ticks = 0; int contBefore = 0;
     for (; ticks < 400; ticks++) {
       g_ms += (argc > 4) ? (uint32_t)strtoul(argv[4], 0, 10) : 1000UL; _sat_tickMs = g_ms;   // argv[4]: tick interval in ms (TASK-1412.8)
@@ -220,7 +217,7 @@ int main(int argc, char** argv) {
       if (before == SAT_MODE_CONTINUOUS && state.sat.eControlMode == SAT_MODE_CONTINUOUS && cs >= 61.9f) contBefore++;
       if (state.sat.eControlMode == SAT_MODE_PWM) break;
     }
-    const int ch = (int)satChEnableDecide(pid, satGetColdSetpoint(), g_swDrives, g_swPwmOn);
+    const int ch = (int)satChEnableDecide(pid, satGetColdSetpoint(), g_swDrives, g_swPwmOn, false);
     printf("mode=%d ticks=%d cs=%.1f final=%.1f cont_marker=%d continuous_ticks=%d req=%d drives=%d ch=%d\n", state.sat.eControlMode, ticks + 1, cs,
            state.sat.fFinalSetpoint, (int)(cs >= 61.9f), contBefore, (int)g_swPwmOn, (int)g_swDrives, ch);
 #else
@@ -245,7 +242,7 @@ int main(int argc, char** argv) {
       cs = tickRunSw(p);
       if (state.sat.eControlMode != SAT_MODE_PWM) break;
     }
-    const int ch = (int)satChEnableDecide(p, satGetColdSetpoint(), g_swDrives, g_swPwmOn);
+    const int ch = (int)satChEnableDecide(p, satGetColdSetpoint(), g_swDrives, g_swPwmOn, false);
     printf("mode=%d ticks=%d cs=%.1f prev=%.1f cont_marker=%d ch=%d\n", state.sat.eControlMode, ticks + 1, cs, prev, (int)(cs >= 61.9f), ch);
 #else
     printf("mode=-1\n");
@@ -280,8 +277,10 @@ int main(int argc, char** argv) {
   }
   if (!strcmp(sc, "timeout")) {            // TASK-1273: flame-out mid-phase, no relight, ignition timeout aborts the ON phase
     state.sat.eControlMode = SAT_MODE_PWM; state.sat.bPwmFlameRequested = true;
-    _pwm_waitingForFlame = true; _pwm_lastUpdateMs = g_ms - 181000UL; _pwm_flameOnMs = 0;
+    // argv[3]: seconds since the phase start (default 601: the 600 s wait of point h is over; 7beaaf5 waited 180 s)
+    _pwm_waitingForFlame = true; _pwm_lastUpdateMs = g_ms - (argc > 3 ? (uint32_t)strtoul(argv[3], 0, 10) : 601UL) * 1000UL; _pwm_flameOnMs = 0;
     _pwm_effectiveBoilerTemp = 46.0f; g_flame = false; g_flameOnStart = g_ms - 10000UL;
+    g_flow = 47.2f;   // TASK-2993 (entry 437): the live flow keeps the scenario's duty at range 3 (flow 33 would give range 5)
     satApplyPWM(pid);
     printf("req=%d wait=%d anchor=%u bt=%.1f\n", (int)state.sat.bPwmFlameRequested, (int)_pwm_waitingForFlame,
            (unsigned)_pwm_flameOnMs, _pwm_effectiveBoilerTemp);
@@ -294,9 +293,9 @@ int main(int argc, char** argv) {
     satApplyPWM(pid);                                                   // window over: BT stays 46
     g_ms += 30000UL; g_flame = false; satApplyPWM(pid);                 // flame out mid-phase: wait re-armed
     int rearmed = (int)_pwm_waitingForFlame;
-    g_ms += 30000UL; g_flame = true; g_flow = 58.0f; satApplyPWM(pid);  // relight at a hotter flow
-    printf("bt=%.1f rearmed=%d wait=%d onago=%u req=%d\n", _pwm_effectiveBoilerTemp, rearmed, (int)_pwm_waitingForFlame,
-           (unsigned)(g_ms - _pwm_flameOnMs), (int)state.sat.bPwmFlameRequested);
+    g_ms += 30000UL; g_flame = true; g_flow = 47.0f; satApplyPWM(pid);  // relight at a hotter flow (TASK-2993: 47, duty 0.39 keeps the phase ON)
+    printf("bt=%.1f rearmed=%d wait=%d onago=%u req=%d duty=%.2f\n", _pwm_effectiveBoilerTemp, rearmed, (int)_pwm_waitingForFlame,
+           (unsigned)(g_ms - _pwm_flameOnMs), (int)state.sat.bPwmFlameRequested, state.sat.fPwmDutyCycle);
     return 0;
   }
   if (!strcmp(sc, "reset")) {              // dirty state -> satPwmReset()/satSetControlMode()
@@ -310,6 +309,7 @@ int main(int argc, char** argv) {
   if (!strcmp(sc, "tick")) {               // tick prot solar pid: first ON tick (ignition) through the real requested-setpoint segment
     state.sat.bSolarGainActive = atoi(argv[3]) != 0; settings.sat.bSolarGainEnable = atoi(argv[3]) != 0;
     state.sat.bPwmFlameRequested = false; g_flameOffStart = g_ms - 600000UL; _pwm_lastUpdateMs = g_ms - 600000UL;
+    if (argc > 5) g_flow = (float)atof(argv[5]);   // TASK-2993 (entry 437): optional live flow, it sets the duty
     const float cs = tickRun((float)atof(argv[4]));
     printf("cs=%.1f req=%d\n", cs, (int)state.sat.bPwmFlameRequested);
     return 0;
@@ -411,6 +411,7 @@ int main(int argc, char** argv) {
   }
   if (!strcmp(sc, "off")) {
     state.sat.bPwmFlameRequested = false; g_flameOffStart = g_ms - 100000UL; _pwm_lastUpdateMs = g_ms - 100000UL;
+    g_flow = 47.2f;   // TASK-2993 (entry 437): the live flow sets the legacy duty 0.39 (range 3), as the seeded BT did before
   } else if (!strcmp(sc, "start")) {
     if (argc > 4) { g_cold = (float)atof(argv[3]); g_ret = (float)atof(argv[4]); }   // cold start: cold setpoint, return temperature
     state.sat.bPwmFlameRequested = false; g_flameOffStart = g_ms - 600000UL; _pwm_lastUpdateMs = g_ms - 600000UL;
@@ -506,24 +507,9 @@ def extract(src: str) -> str:
     tick = extract_tick(src)
     # the tick clock: the TASK-1887 band block and the switch segment read it; declared once here for every user of extract()
     clock = "static uint32_t _sat_tickMs = 0;\n" if "static uint32_t _sat_tickMs" not in block + tick else ""
-    return clock + start_gate_prelude(src, block + tick) + block + "\n" + mm + "\n" + tick
-
-
-def start_gate_prelude(src: str, body: str) -> str:
-    """TASK-1942 (entries 385/387/389/391): the real start gate (its state and satStartGateActive()) sits above the PWM
-    block in SATcontrol.ino; satSetControlMode() and satDisable() clear it, the flame edge anchors it and the PWM exits read
-    it, so a harness that cuts any of those needs it. Returns the gate block when `src` has it and `body` does not, plus a
-    no-op satPwmFirstStart() when `body` calls it without defining it (the heating start has many dependencies;
-    tests/test_sat_pwm_first_start.py runs the real one). Empty on code before TASK-1942."""
-    if "static const uint32_t SAT_START_GATE_MS" not in src or "static const uint32_t SAT_START_GATE_MS" in body:
-        return ""
-    src = src.replace("\r\n", "\n")
-    g0 = src.index("static const uint32_t SAT_START_GATE_MS")
-    g1 = src.index("\n}\n", src.index("static bool satStartGateActive()")) + 3
-    gate = src[g0:g1] + "\n"
-    if "satPwmFirstStart()" in body and "static void satPwmFirstStart()" not in body:
-        gate += "static void satPwmFirstStart() {}\n"
-    return gate
+    # TASK-3039 (entry 479): the resumed ON phase reads the real CH flame-on, which sits above the cut (SATcontrol.ino ~960)
+    clock += "static uint32_t _sat_chFlameOnMs = 0;\n" if "_sat_chFlameOnMs" in block + tick and "static uint32_t _sat_chFlameOnMs" not in block + tick else ""
+    return clock + block + "\n" + mm + "\n" + tick
 
 
 def _vcvars():
@@ -701,7 +687,7 @@ class SatPwmOverride(unittest.TestCase):
     def test_overshoot_switch_with_the_old_setting_on_is_unchanged(self):
         self.assertEqual(self.run_sc("sw", 1, 1, "os")["mode"], "2")
 
-    # --- TASK-1273: duty-cycle BT (Sergeant D 2026-10-22, docs/sat/sergeant-d-corrections.md entry 1) ---
+    # --- TASK-1273: duty-cycle BT (Sergeant D 2026-10-22, docs/sat/decisions/sergeant-d-corrections.md entry 1) ---
     def test_duty_uses_the_live_flow_at_the_first_flame_not_a_placeholder(self):
         # requested 40, boiler at 60, nothing learned yet: (40-27.2)/(60-27.2) = 0.39; the old
         # base+20 placeholder gave (40-27.2)/(47.2-27.2) = 0.64 and burned much longer per cycle
@@ -731,21 +717,34 @@ class SatPwmOverride(unittest.TestCase):
         self.assertEqual((r["bt"], r["wait"], r["onago"]), ("35.0", "0", "0"))
 
     def test_ignition_timeout_does_not_abort_the_on_phase_and_keeps_bt(self):
-        # pwm.py:194-199 (entry 80, Q35 A, TASK-1382): no flame after 180 s stops the wait ("starting timer anyway");
-        # it is no abort. The scenario's ON time (351 s) is not over 181 s after the phase start, so ON continues.
+        # pwm.py:194-199 (entry 80, Q35 A, TASK-1382): no flame after the ignition wait stops the wait ("starting timer anyway"); it is no abort.
+        # Point h (TASK-3151.4, 5.1.0 pwm.py:262, const.py:18): the wait is 600 s. 601 s after the phase start the wait is over and the timer runs
+        # from the phase start: the scenario's ON time (351 s, range 3) is long over, so the phase ends on its own clock (req 0), not by an abort;
+        # the seeded BT stays.
         r = self.run_sc("timeout", 1)
-        self.assertEqual((r["req"], r["wait"], r["anchor"], r["bt"]), ("1", "0", "0", "46.0"))
+        self.assertEqual((r["req"], r["wait"], r["anchor"], r["bt"]), ("0", "0", "0", "46.0"))
+
+    def test_the_ignition_wait_is_600_s_not_180_s(self):
+        # Point h: 190 s after the phase start, no flame: 7beaaf5 stopped waiting at 180 s (and the 351 s ON time was not over, so ON went on with
+        # wait = 0); now the phase still WAITS (wait = 1) and stays requested. Red on 313c4ba (wait = 0).
+        r = self.run_sc("timeout", 1, 190)
+        self.assertEqual((r["req"], r["wait"], r["anchor"], r["bt"]), ("1", "1", "0", "46.0"))
 
     def test_relight_inside_the_on_phase_keeps_bt_and_the_closed_window(self):
         # pwm.py:145-146 and 206: _flame_on_at survives a mid-phase flame-out, so no reseed and no new window
         # TASK-1382 (entry 80): a flame-out mid-phase no longer re-arms the ignition wait (rearmed 0, pwm.py:144-146)
+        # TASK-2993 (entries 437/438): the relight is at flow 47 (was 58): the duty uses the live flow, (35 - 27.2)/(47 - 27.2) =
+        # 0.39, so the phase stays ON and the window/anchor part is still visible; BT stays 46 (no reseed to 47).
         r = self.run_sc("relight", 1)
         self.assertEqual((r["bt"], r["rearmed"], r["wait"], r["onago"], r["req"]), ("46.0", "0", "0", "260000", "1"))
+        self.assertEqual(r["duty"], "0.39")
 
-    def test_learned_bt_is_still_filtered_between_30_and_180_s_after_ignition(self):
-        # seeded 50, flow 60, 100 s after flame-on: EMA 0.3*60+0.7*50 = 53.0 (the old 30 s window froze it at 50)
+    def test_bt_filter_ends_30_s_after_ignition_and_the_duty_uses_the_live_flow(self):
+        # TASK-2993, Sergeant D entries 437 (duty always with the live flow) and 438 (keep a 30 s start-up EMA; was 180 s,
+        # thermo-nova pwm.py:148-149): seeded 50, flow 60, 100 s after flame-on: the EMA no longer runs (BT stays 50) and the duty
+        # is (40 - 27.2)/(60 - 27.2) = 0.39 from the live flow, not (40 - 27.2)/(50 - 27.2) = 0.56 from BT.
         r = self.run_sc("duty", 1, 1, 60.0, 40.0, 1, 100000)
-        self.assertEqual(r["bt"], "53.0")
+        self.assertEqual((r["bt"], r["duty"]), ("50.0", "0.39"))
 
     def test_learned_bt_is_held_after_the_180_s_window(self):
         r = self.run_sc("duty", 1, 1, 60.0, 40.0, 1, 200000)
@@ -842,7 +841,8 @@ class SatPwmOverride(unittest.TestCase):
         # requested setpoint drops to 33 before the PWM step, too low for an ON start: the phase stays OFF, which sends 10 (entry 230).
         if not self.has_reqsp:
             self.skipTest("HEAD has no requested-setpoint segment")
-        no_solar, solar = self.run_sc("tick", 0, 0, 35), self.run_sc("tick", 0, 1, 35)
+        # TASK-2993 (entry 437): live flow 47.2 gives the legacy duty (the seeded BT set it before)
+        no_solar, solar = self.run_sc("tick", 0, 0, 35, 47.2), self.run_sc("tick", 0, 1, 35, 47.2)
         self.assertEqual((float(no_solar["cs"]), no_solar["req"]), (28.0, "1"))
         self.assertEqual((float(solar["cs"]), solar["req"]), (10.0, "0"))
 
@@ -895,7 +895,9 @@ class SatPwmOverride(unittest.TestCase):
         self.assertEqual(r["continuous_ticks"], "60", r)            # every tick before it still sent the continuous setpoint
         self.assertEqual(r["cont_marker"], "0", "the switch tick sent the continuous setpoint: %r" % r)
         self.assertEqual(r["final"], r["cs"], r)
-        self.assertEqual(r["cs"], "48.0", r)                         # PWM ON start: return 30 + flame-off offset 18, not the clamped continuous 62
+        # PWM ON start with the flame lit (point d1: the switch needs a flame): the suppression value, flow 38.5 - 1.0, not the clamped continuous 62
+        # (before d1 the scenario had the flame out and the first PWM tick sent the flame-off hold, return 30 + offset 18 = 48.0)
+        self.assertEqual(r["cs"], "37.5", r)
         self.assertEqual(r["drives"], "1", r)
         self.assertEqual(r["ch"], "1", r)
 
@@ -914,7 +916,7 @@ class SatPwmOverride(unittest.TestCase):
         self.assertEqual(r["ch"], "1", r)
 
     def test_underheat_exit_tick_sends_the_continuous_setpoint(self):
-        self._exit_tick("uh", "3", "19.0")        # TASK-1933: 60 s after the first qualifying tick at 30 s steps (was 180 s: tick 7)
+        self._exit_tick("uh", "7", "19.0")        # TASK-3008 (entry 448): 180 s after the first qualifying tick at 30 s steps
 
     def test_saturation_exit_tick_sends_the_continuous_setpoint(self):
         self._exit_tick("sat", "11", "45.0")      # 300 s; the off time 0 of the tick's own schedule step counts from tick 1
@@ -932,7 +934,7 @@ class SatPwmOverride(unittest.TestCase):
     # ticks needed to span the limit (ceil(limit / interval)); the transition tick itself carries the new mode's CS.
     def test_same_tick_exits_at_10s_60s_and_90s_ticks(self):
         for step_s in (10, 60, 90):
-            for kind, limit_s, prev in (("uh", 60, "19.0"), ("sat", 300, "45.0")):   # TASK-1933: underheat 60 s (entries 342, 350)
+            for kind, limit_s, prev in (("uh", 180, "19.0"), ("sat", 300, "45.0")):   # TASK-3008: underheat 180 s (entry 448)
                 with self.subTest(tick_s=step_s, exit=kind):
                     r = self.run_sc("exittick", 1, kind, step_s * 1000)
                     self.assertEqual(r["mode"], "1", r)
@@ -942,14 +944,15 @@ class SatPwmOverride(unittest.TestCase):
                     self.assertEqual(r["ch"], "1", r)
 
     # TASK-1762: the old input of the case above (flow 45 against request 35, 10 K over) now switches through the flame-out
-    # fail-safe 30 s after the first qualifying tick, and the switch tick still sends the PWM setpoint (Q47 A, entry 88).
-    def test_failsafe_switch_tick_sends_the_pwm_setpoint_after_30s(self):
+    # TASK-3151.1: the flame-out fail-safe is gone (entries 517, 519). A flow 10 K over the request now switches by the one overshoot rule,
+    # 60 s after the first qualifying tick, and the switch tick still sends the PWM setpoint (Q47 A, entry 88).
+    def test_large_overshoot_switch_tick_sends_the_pwm_setpoint_after_60s(self):
         r = self.run_sc("swtick", 1, "x", 1000, 45)
         self.assertEqual(r["mode"], "2", r)
-        self.assertEqual(r["ticks"], "31", r)                       # first qualifying tick starts the timer, 30 s later it fires
-        self.assertEqual(r["continuous_ticks"], "30", r)
-        self.assertEqual(r["cont_marker"], "0", "the fail-safe switch tick sent the continuous setpoint: %r" % r)
-        self.assertEqual(r["cs"], "48.0", r)
+        self.assertEqual(r["ticks"], "61", r)                       # first qualifying tick starts the timer, 60 s later it fires
+        self.assertEqual(r["continuous_ticks"], "60", r)
+        self.assertEqual(r["cont_marker"], "0", "the switch tick sent the continuous setpoint: %r" % r)
+        self.assertEqual(r["cs"], "44.0", r)   # point d1: flame lit, the suppression value flow 45 - 1.0 (was the flame-off hold 48.0)
         self.assertEqual(r["ch"], "1", r)
 
     def test_same_tick_overshoot_switch_at_10s_30s_60s_and_120s_ticks(self):

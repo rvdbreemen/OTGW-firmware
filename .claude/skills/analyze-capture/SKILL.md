@@ -58,7 +58,7 @@ results. Check the firmware version against the newest beta; an old build is wor
   and turn it into a question for the tester.
 - **SAT**: the firmware is never the source of truth for SAT behaviour. Any statement about what
   SAT should do needs a thermo-nova citation and a check against
-  `docs/sat/sergeant-d-corrections.md` (`.claude/rules/sat-ground-truth.md`). Stick to what the
+  `docs/sat/decisions/sergeant-d-corrections.md` (`.claude/rules/sat-ground-truth.md`). Stick to what the
   capture shows.
 - Compare with what we predicted where it applies (for example starts per day from the
   heat-pump simulation) and say whether one capture is enough.
@@ -94,8 +94,8 @@ python -I .claude/skills/analyze-capture/scripts/capture_plot.py <capture> --wor
   comparison with predictions, data-quality findings, questions for the tester). Name what was
   not verified.
 - Post to Discord only when Robert asks. Public posts follow `.claude/rules/discord.md`:
-  English, answer first, the real `<@ID>` mention (memory `feedback_discord_mention_ids`), never
-  name the OTGW32 board, at most 2000 characters per message (split into numbered parts), no
+  English, answer first, the real `<@ID>` mention (memory `feedback_discord_mention_ids`), the OTGW32
+  may be named, with no Discord announcement of the hardware launch until Robert says so, at most 2000 characters per message (split into numbered parts), no
   claim about what SAT should do. Read every post back.
 - Images: the Discord MCP tool cannot attach files. Post them through the alpha webhook the way
   `scripts/discord-post-build.sh` does (multipart `payload_json` plus `files[0]`, `files[1]`,

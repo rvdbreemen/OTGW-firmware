@@ -11,7 +11,7 @@ SAT was inspired by (and ported from) the excellent Home Assistant SAT custom co
 
 > **SAT is opt-in and off by default.** SAT takes over your boiler's control setpoint, so it stays off (`satenabled` is false) until you switch it on, and the setup wizard asks you to confirm first.
 >
-> **Reporting SAT field results.** Field data is what makes SAT better. If you run SAT, please send a capture: (1) check the version at `http://<ip>/api/v2/device/info` (`fwversion`); (2) check that `http://<ip>/api/v2/sat/status` shows `"simulation": false`; (3) start the capture tool from the release zip (`capture-mqtt-debug.bat`, `.sh` or `-macos.sh`) with `--long-run`, for at least a night and a morning; (4) note your boiler model, radiators or floor heating, and any setting you changed with the time; (5) stop with `q` and attach the `-upload.zip` to a GitHub issue, or post it in #english-support or #nederlandse-ondersteuning on Discord (beta testers: #beta-testing). The same steps: https://github.com/rvdbreemen/OTGW-firmware/blob/dev/docs/sat/field-run-recipe-2.0.0.md
+> **Reporting SAT field results.** Field data is what makes SAT better. If you run SAT, please send a capture: (1) check the version at `http://<ip>/api/v2/device/info` (`fwversion`); (2) check that `http://<ip>/api/v2/sat/status` shows `"simulation": false`; (3) start the capture tool from the release zip (`capture-mqtt-debug.bat`, `.sh` or `-macos.sh`) with `--long-run`, for at least a night and a morning; (4) note your boiler model, radiators or floor heating, and any setting you changed with the time; (5) stop with `q` and attach the `-upload.zip` to a GitHub issue, or post it in #english-support or #nederlandse-ondersteuning on Discord (beta testers: #beta-testing).
 
 ---
 
@@ -44,7 +44,7 @@ With SAT, every control loop cycle (default 30 seconds):
 
 #### Via the Web UI
 
-The v2 web UI presents SAT as a single page with three depth levels, so you see only as much as you need: a simple thermostat view (dial, presets, current status), a control view (control mode, boiler status, coefficient, deadband, PID output), and a technical view (health, raw PID terms, PWM/cycle detail, simulation, raw JSON). All three share the same UI shell described in chapter 3.
+The v2 web UI presents SAT as a single page with three depth levels, so you see only as much as you need: a simple thermostat view (dial, presets, current status), a control view (control mode, boiler status, coefficient, PID output), and a technical view (health, raw PID terms, PWM/cycle detail, simulation, raw JSON). All three share the same UI shell described in chapter 3.
 
 1. Open the web interface (`http://otgw2.local/`).
 2. Go to the SAT page.
@@ -60,7 +60,7 @@ mosquitto_pub -h your-broker -t "OTGW/set/otgw-AABBCCDDEEFF/sat/enabled" -m "tru
 mosquitto_pub -h your-broker -t "OTGW/set/otgw-AABBCCDDEEFF/sat/target" -m "21.0"
 ```
 
-Every configurable SAT parameter has a matching MQTT command topic of the form `%mqtt_sub_topic%/sat/<name>`. The full set is declared in `MQTTstuff.ino` (`handleMQTTcallback`) and covers: `enabled`, `target`, `control_mode`, `heating_system`, `manufacturer`, `max_modulation`, `interval`, `preset`, `heating_curve`, `deadband`, `overshoot_margin`, `flow_offset`, `flame_off_offset`, `mod_sup_delay`, `mod_sup_offset`, `cycles_per_hour`, `valve_offset`, `boiler_capacity`, `target_temp_step`, `sensor_max_age`, `error_monitoring`, `heating_mode`, `overshoot_protection`, `push_setpoint`, `follow_thermostat`, `fireplace_mode`, `external_temp`, `reset_integral`, `flush`, `flush_threshold_h`, `simulation`, `solar_gain`, `solar_freeze_integral`, `solar_min_elevation`, `sun_elevation`, `summer_simmer`, `summer_threshold`, `summer_min_hours`, `thermal_comfort`, `humidity`, `humidity_timeout_s`, `window`, `window_detection`, `multi_area`, `multi_area_count`, `area/<0..3>`, `zone_count`, `zone_timeout_s`, `zone/<n>/room_temp`, `zone/<n>/setpoint`, `valves_open`, `preset_sync`, `preset_sync_topic`, `preset_<comfort|eco|away|sleep|activity|home>`, `min_pressure`, `max_pressure`, `max_pressure_drop`, `dhw_enabled`, `dhw_setpoint`, `indoor_temp`, `outdoor_temp`, `ble_enable`, `ble_mac`, `ble_interval`.
+Every configurable SAT parameter has a matching MQTT command topic of the form `%mqtt_sub_topic%/sat/<name>`. The full set is declared in `MQTTstuff.ino` (`handleMQTTcallback`) and covers: `enabled`, `target`, `control_mode` (ignored since this version: SAT switches between continuous and PWM by itself and only writes a log line), `heating_system`, `manufacturer`, `max_modulation`, `interval`, `preset`, `heating_curve`, `pwm_switch_margin`, `flow_offset`, `flame_off_offset`, `mod_sup_delay`, `mod_sup_offset`, `cycles_per_hour`, `valve_offset`, `boiler_capacity`, `target_temp_step`, `sensor_max_age`, `error_monitoring`, `heating_mode`, `overshoot_protection`, `push_setpoint`, `follow_thermostat`, `fireplace_mode`, `external_temp`, `reset_integral`, `flush`, `flush_threshold_h`, `simulation`, `solar_gain`, `solar_freeze_integral`, `solar_min_elevation`, `sun_elevation`, `summer_simmer`, `summer_threshold`, `summer_min_hours`, `thermal_comfort`, `humidity`, `humidity_timeout_s`, `window`, `window_detection`, `multi_area`, `multi_area_count`, `area/<0..3>`, `zone_count`, `zone_timeout_s`, `zone/<n>/room_temp`, `zone/<n>/setpoint`, `valves_open`, `preset_sync`, `preset_sync_topic`, `preset_<comfort|eco|away|sleep|activity|home>`, `min_pressure`, `max_pressure`, `max_pressure_drop`, `dhw_enabled`, `dhw_setpoint`, `indoor_temp`, `outdoor_temp`, `ble_enable`, `ble_mac`, `ble_interval`.
 
 Sending `ON` / `OFF` / `true` / `false` / `1` / `0` works for boolean topics. Numeric topics accept the usual decimal representation.
 
@@ -86,6 +86,7 @@ curl -X POST -d '{"name":"satenabled","value":"true"}' \
 | `satcoefficient` | 1.5 | 0.1-5.0 | Heating curve steepness |
 | `satinterval` | 30 | 10-300 s | Control loop interval: how often SAT computes and sends the setpoint. The PID state does not follow it: it advances on its own fixed 60 s timer (see PID tuning) |
 | `satexternaltemp` | false | bool | Use external indoor sensor via MQTT |
+| `satroomsource` | auto | auto, thermostat, external, ble, areas | Primary room temperature source (TASK-3011). REST and MQTT accept the name or the number 0 to 4. `auto` tries the pinned BLE sensor, then the averaged room sensors, then the external sensor, then the thermostat. Any other choice goes first, and the remaining sources follow in that same order. A source counts only when it is enabled and has a fresh value. With none valid SAT runs on the heating curve alone. The room tile in the web UI and `sat/room_temp_source` show which source is in use. Simulation mode overrides all of them |
 | `satovershootprotection` | true | bool | PWM start-up and modulation suppression (see 5.6). Applies to every heating source |
 | `satmaxrelmod` | 100 | 0-100 % | Maximum relative modulation sent to boiler (MM= command) |
 | `satmanufacturer` | 0 | 0-18 | Boiler manufacturer (0 = auto-detect) |
@@ -118,9 +119,13 @@ A per-system **cold cutoff** (COLD_SETPOINT: 28.2 C for radiators, 21.0 C for un
 | Setting | Default | Range | Description |
 |---|---|---|---|
 
-The integral term uses a **symmetric clamp** `[-curveValue, +curveValue]` with a `+/-20 C` hard safety cap (alpha.28 / alpha.30). Negative accumulation is required in mild weather so the controller can nudge the flow setpoint below the heating curve when the room is slightly above target. The PID integral and raw derivative state are persisted on every save and **warm-started** on the next boot (alpha.32), so a power cycle does not reset to a cold start. `sat/flush` or an explicit `satdisable` clears the persisted state.
+The integral term uses a **symmetric clamp** `[-curveValue, +curveValue]` and no other absolute cap (the earlier `+/-20 C` cap was removed). Negative accumulation is required in mild weather so the controller can nudge the flow setpoint below the heating curve when the room is slightly above target. The PID integral and raw derivative state are persisted on every save and **warm-started** on the next boot (alpha.32), so a power cycle does not reset to a cold start. `sat/flush` or an explicit `satdisable` clears the persisted state.
 
-**PID timing (TASK-1368).** The integral and derivative advance once every 60 s on their own timer, as in thermo-nova (Sergeant D entries 42 and 111). This is independent of `satinterval`: each control tick recomputes the output from the current heating curve, but only the 60 s step moves the PID state. Before TASK-1368 every 30 s tick stepped the PID, so the integral grew twice as fast. The derivative is 0 on the first output after a reset or restore. Zone PIDs step on the same timer. After a boot the restored state is held unchanged until the first valid room temperature arrives; that reading takes a step at once (entry 115). The first tick after enabling SAT sends a computed setpoint, not the SAT minimum `CS=10`.
+**PID timing (TASK-1368).** The integral and derivative advance once every 60 s on their own timer, as in thermo-nova. This is independent of `satinterval`: each control tick recomputes the output from the current heating curve, but only the 60 s step moves the PID state. Before TASK-1368 every 30 s tick stepped the PID, so the integral grew twice as fast. The derivative is 0 on the first output after a reset or restore. Zone PIDs step on the same timer. After a boot the restored state is held unchanged until the first valid room temperature arrives; that reading takes a step at once. The first tick after enabling SAT sends a computed setpoint, not the SAT minimum `CS=10`.
+
+**PID gains.** SAT recomputes the gains from the heating curve value: Kp = coefficient x curve value / 3 for radiators (/ 4 for underfloor heating), Ki = Kp / 8400, Kd = 0.04 x 8400 x Kp = 336 x Kp, each rounded to 6 decimals like thermo-nova (before beta.428 3 decimals, which could round Ki to 0 at a low curve value); Kd is a 32-bit number, so it keeps about 3 decimals in practice. The Kd factor is 0.04 from beta.428 on; it was 0.05 from beta.386 and 0.063 before. Thermo-nova uses 0.07 (`custom_components/sat/pid.py:93`), so the lower factor is a deliberate choice of Sergeant D. The PID output is rounded to 1 decimal like thermo-nova (`pid.py:132`); P, I and D keep 3 decimals.
+
+**Integral outside the deadband (TASK-1890).** The integral only accumulates while the room is within 0.1 C of the target. When the error leaves that band, the integral is halved once and then held while the error stays outside; back inside, it builds up again from the held value (ADR-259, Proposed). This applies to the main PID and to every zone PID. A change of the target still resets the integral to 0. Thermo-nova sets the integral to 0 as soon as the error leaves the band (`custom_components/sat/pid.py:185-189`); the halving is a deliberate deviation.
 
 #### Advanced control
 
@@ -128,7 +133,7 @@ The integral term uses a **symmetric clamp** `[-curveValue, +curveValue]` with a
 |---|---|---|---|
 | `satmaxsetpoint` | 65.0 | 30-80 C | Global safety ceiling for flow setpoint |
 | `satflameoffoffset` | 18.0 | 0-30 C | PWM ON phase only: while waiting for the flame, the setpoint is return temperature + this offset. Not applied in continuous mode or in the PWM OFF phase |
-| `satovershootmargin` | 2.0 | 0.5-5 C | Overshoot margin: continuous-to-PWM auto-switch (flow above the requested PID setpoint + margin for 60 s) and cycle classification. Units that stored another value keep it |
+| `satpwmswitchmargin` | 3.0 | 0.5-5 C | The one overshoot margin. Continuous to PWM: the flow stays at or above the requested PID setpoint + margin for 60 s. It is also the margin of the cycle class OVERSHOOT at the end of a cycle. A stored 1.5 or 2.0 (the old defaults) is moved once to 3.0; any other value you set stays |
 | `satmodsupdelay` | 20.0 | 0-60 s | Modulation suppression delay |
 | `satmodsupoffset` | 1.0 | 0-5 C | Modulation suppression offset below setpoint |
 | `satflowoffset` | 2.0 | 0-10 C | Continuous mode: max setpoint drop from boiler temp |
@@ -136,6 +141,7 @@ The integral term uses a **symmetric clamp** `[-curveValue, +curveValue]` with a
 | `satpushsetpoint` | false | bool | Push SAT target to thermostat display (TC= command). SAT pushes the room setpoint to the thermostat when the target changes (as thermo-nova); a thermostat that rejects the remote override keeps its own setpoint, and SAT does not keep re-pushing |
 | `satfollowthermostat` | on when `satpushsetpoint` is on, else off | bool | A setpoint change on the thermostat becomes the SAT target (see 5.21). A unit with no stored value gets the `satpushsetpoint` value once; a stored value always wins |
 | `satfireplace` | off | bool | Fireplace mode: SAT heats on the heating curve only, as with no room temperature (see 5.21). MQTT `sat/fireplace_mode` |
+| `satcurveselftune` | true | bool | Heating curve self-tune: SAT may change `satcoefficient` by 0.05 per step (see 5.11). MQTT `sat/curve_self_tune` |
 
 #### Choosing the heating curve coefficient
 
@@ -175,7 +181,7 @@ Worked examples for a radiator system, coefficient 1.5:
 
 ### 5.6 Control Modes: Continuous and PWM
 
-**Every heating start runs in PWM first.** When heating starts (after a pause, after SAT is switched on, after a restart), SAT begins in PWM with the first phase ON, also when SAT is set to manual continuous, and decides between PWM and continuous only after the flame has burned for 60 s; during those 60 s no switch to continuous happens (Sergeant D entries 385, 389, 391, 394; ADR-252, Proposed). A start where the flame was already burning when SAT took over is left as it was.
+**Every heating start runs in continuous mode.** When heating starts (after a pause, after SAT is switched on, after a restart), SAT begins in continuous mode, as thermo-nova does. PWM comes only after a held overshoot (see Auto-switch below). There is no start gate and no wait before an exit can fire. After a restart in which PWM was active, SAT comes back in PWM mode: it sends the plain request until its first control tick with a known flow temperature, and that tick starts the PWM ON phase; if the heater is off on that tick, PWM ends and the saved flag is cleared. No start-up sequence runs in that window.
 
 **Continuous mode**: SAT sends the PID output directly as a flow temperature setpoint. The boiler modulates to reach and hold it. Preferred for modern condensing boilers with good modulation range.
 
@@ -185,15 +191,19 @@ Continuous mode includes clamp logic: if the PID setpoint drops rapidly but the 
 
 **Overshoot protection** (`satovershootprotection`, default on, every heating source): in PWM mode SAT drives the control setpoint (CS) itself. OFF phase: CS = 10 C and CH off, so the boiler is not relit. ON phase, waiting for the flame: CS = return temperature + `satflameoffoffset`, held for `satmodsupdelay` seconds after ignition. After that: CS = flow temperature - `satmodsupoffset`, refreshed about every 3 seconds (not on the 30 s control tick) so the burner stays at its lowest level. If the flame was already on when the ON phase began, CS keeps its previous value until `satmodsupdelay` has passed since the real flame-on time. With the setting off, the OFF phase still sends CS = 10 C and CH off, so the boiler stops in every OFF phase (a deliberate choice; thermo-nova only does this with the option on). The ON phase then gets no hold and no suppression: CS keeps the value of the first ON tick (the requested setpoint) for the rest of that ON phase, and MM=0 applies.
 
-**Modulation (MM=) in PWM mode**: MM=0 in both phases while PWM is enabled. Heat pumps and hybrid systems never get MM=0: they keep the configured maximum modulation (`satmaxrelmod`), in PWM as well. Geminox boilers get MM=10 instead of 0. The flame-off offset is no longer added outside the PWM ON hold, so continuous mode sends the PID setpoint while the flame is off.
+**PWM duty cycle** (TASK-2993): the duty is (requested setpoint - base) / (boiler flow temperature - base), with base 27.2 C for radiators and 20 C for underfloor heating. In the ON phase it uses the live flow temperature; during the first 30 seconds after ignition the flow is smoothed (EMA 0.3 new / 0.7 old) so the light-off dip does not count. In the OFF phase the flow of the last ON measurement is frozen, but the requested setpoint stays live and can still change the OFF time. Before 2.0.0-beta.410 the flow was smoothed for 180 s and then held until the next ON phase. This is a deliberate difference from thermo-nova.
 
-**Auto-switch**: SAT always monitors boiler behavior using cycle classification (see section 5.11) and switches modes automatically:
+**Modulation (MM=) in PWM mode**: MM=0 in both phases while PWM is enabled. Heat pumps and hybrid systems never get MM=0: they keep the configured maximum modulation (`satmaxrelmod`), in PWM as well. Geminox boilers get MM=10 instead of 0. SAT no longer sends `MM=T` while PWM runs, also not at the maximum duty (TASK-3143, entries 505 and 514): in PWM a gas boiler gets MM=0, in continuous mode every source gets the configured maximum modulation. `MM=T` is sent only as the hand-back when SAT is switched off or after a restart. The flame-off offset is no longer added outside the PWM ON hold, so continuous mode sends the PID setpoint while the flame is off.
 
-- Continuous to PWM: when the flow temperature minus the requested (PID) setpoint stays at or above the switch margin for 60 seconds (Sergeant D entry 407; ADR-254, Proposed). The margin is the setting `satpwmswitchmargin` (0.5 to 5.0 C), default 2.0 C; a stored old default of 1.5 C moves to 2.0 C once, a value you set yourself stays (Robert, Q-407a). From beta.391 this rule switches to PWM at most once per burn (one flame-on): once SAT has gone from PWM back to continuous while the flame burns, it stays in continuous until the flame goes out (Sergeant D entries 429 and 430). Only the fail-safe can still switch to PWM in that burn: the flow stays 3.0 C or more above the request for 30 s (entries 359 and 429; 3.5 C before beta.391). Only the first PWM ON of a burn counts as a start toward the hourly cycle limit; a later PWM ON in the same burn does not (entry 428, which changes entry 89; TASK-2913). From beta.377 neither rule, the switch margin nor the fail-safe, runs while heating is not allowed, for example during a tolerance-band pause: leftover heat after hot water then no longer switches SAT to PWM with the burner off (Sergeant D entries 410 and 417; thermo-nova skips its switch when the heater is not on, `heating_control.py:276-282`).
-- PWM to continuous: in a PWM ON phase, when the flame is on and the requested setpoint stays above the flow temperature for 60 seconds (entries 339 and 342; ADR-236, Proposed), or after 300 seconds of saturation (ADR-236: unchanged). Not during the first 60 s of a start (entry 394).
-- The boiler's configuration message (MsgID 3, including "master low-off not allowed") does not block PWM: PWM is allowed from the start on every boiler (entries 392, 393; ADR-251).
+**Auto-switch**: SAT always monitors boiler behavior using cycle classification (see section 5.11) and switches between continuous and PWM by itself, with the same rules as thermo-nova:
 
-**Tolerance band** (Sergeant D entries 376, 377, 384, 401, 402, 403; ADR-253, which partly supersedes ADR-250): when the room reaches the target + 0.1 C, SAT sends CH off while PWM keeps its ON/OFF rhythm; a burn in continuous mode still runs at least 180 s first. Heating restarts as soon as the room is below the target + 0.1 C, but only after CH has been off for at least 10 minutes, counted from the moment the band turned CH off (entries 402, 403). Our readings, to be confirmed by Sergeant D: a band decision while CH was already off (for example a warm room right after a restart) starts no pause (entry 406), and a lost room temperature ends the pause so the heating curve takes over (entry 405, with entries 38 and 46). PWM ON phases that start during a band pause do not count as starts toward the hourly limit (entry 398; entry 400 for a phase that sees CH allowed again). With zones, eco lets the main room decide and comfort keeps heating while any room is more than 0.1 C below its own target (entry 378).
+- Continuous to PWM: when the flow temperature minus the requested (PID) setpoint stays at or above the switch margin for 60 seconds. The margin is the setting `satpwmswitchmargin` (0.5 to 5.0 C), default 3.0 C (thermo-nova has it fixed at 3.0 C); a stored 1.5 C or 2.0 C, the old defaults, moves to 3.0 C once, a value you set yourself stays. Every tick that does not qualify starts the 60 seconds again. The rule does not run during hot water and the 300 seconds after it, nor while heating is not allowed (for example a tolerance-band pause with CH off). It is the only way into PWM during a burn: there is no second fast rule (the flame-out fail-safe is gone) and no limit of one switch per burn, so SAT can enter PWM again in the same burn whenever the rule holds. Only the first PWM ON of a burn counts as a start toward the hourly cycle limit; a later PWM ON in the same burn does not.
+- PWM to continuous: in a PWM ON phase, when the flow temperature stays at least 3.0 C under the requested setpoint for 180 seconds (thermo-nova's own underheat rule, with no flame-age gate), or after 300 seconds of saturation (the PWM off time stays 0). On a cold start with a real shortfall PWM usually ends earlier, after about 5 minutes, through the saturation rule (the log says "PWM saturation"); the end state is the same, continuous. When the request reaches the maximum setpoint, SAT leaves PWM at once. Heating ending also ends PWM. During hot water and the 300 seconds after it the exit timers do not run.
+
+The PWM ON time starts over every time SAT enters PWM and whenever PWM ends (as thermo-nova). Hot water does not pause the PWM clock: a phase change that falls due during a hot-water draw is taken at once. The tolerance band keeps its own wait: while an ON phase's flame has burned less than 180 s since ignition, a band stop waits for the 180 s.
+- The boiler's configuration message (MsgID 3, including "master low-off not allowed") does not block PWM: PWM is allowed from the start on every boiler (ADR-251).
+
+**Tolerance band** (ADR-253, which partly supersedes ADR-250): when the room reaches the target + 0.1 C, SAT sends CH off while PWM keeps its ON/OFF rhythm; a burn in continuous mode still runs at least 180 s first. Heating restarts as soon as the room is below the target + 0.1 C, but only after CH has been off for at least 10 minutes, counted from the moment the band turned CH off. Our readings, to be confirmed by Sergeant D: a band decision while CH was already off (for example a warm room right after a restart) starts no pause, and a lost room temperature ends the pause so the heating curve takes over. PWM ON phases that start during a band pause do not count as starts toward the hourly limit ; if CH is allowed again while such a phase still runs, the phase is counted once at that moment. With zones, eco lets the main room decide and comfort keeps heating while any room is more than 0.1 C below its own target.
 
 | Situation | Recommended mode |
 |---|---|
@@ -214,7 +224,7 @@ SAT implements six independent safety layers. Any single layer tripping sends `C
 - No automatic recovery after a safety trip: SAT stays disabled until the user explicitly re-enables it. A lost OpenTherm link is not a safety trip; see "OpenTherm lost" below.
 - Independent layers: a bug in one layer does not affect the others.
 
-**Layer 1: Boot.** After a start-up, restart or power failure SAT sends no control command (CS, MM, CH) for the first 60 s; the gateway's own start-up reads of MsgID 3, 15 and 48 still run (Sergeant D entries 388 and 395). The earlier boot `CS=0` is gone (entry 129); see "Restart" below for what follows.
+**Layer 1: Boot.** After a start-up, restart or power failure SAT sends no control command (CS, MM, CH) for the first 60 s; the gateway's own start-up reads of MsgID 3, 15 and 48 still run. The earlier boot `CS=0` is gone; see "Restart" below for what follows.
 
 **Layer 2: Disable safety.** When SAT is turned off (via settings, MQTT, or REST API), `CS=0` is sent immediately, the PID is reset, and all state variables are cleared.
 
@@ -232,15 +242,17 @@ SAT implements six independent safety layers. Any single layer tripping sends `C
 3. Recovery via web interface: toggle the SAT switch off and back on.
 4. Recovery via MQTT: publish `true` to `OTGW/set/{UniqueId}/sat/enabled`.
 
-**OpenTherm lost (TASK-1365).** When SAT has seen no boiler reply for 30 s, the OpenTherm link counts as lost. Any boiler reply counts, a Data-Invalid reply included (maintainer, Q33 A). On entering the loss SAT sends one hand-back, the same as a switch-off: `CS=0`, `CH=1`, `MM=T` (Sergeant D entries 39 and 47). After that it sends nothing to the boiler while the loss lasts. SAT stays enabled and no setting is written. On the first new boiler reply SAT resumes by itself and takes MsgID 1 back; the PID restarts from 0 (entry 79). The state is visible as `sat/ot_link_lost` over MQTT, as `ot_link_lost` in `GET /api/v2/sat/status` and, from beta.382, as the hint "SAT paused: no OpenTherm connection, the boiler is back under normal control" on the SAT page.
+**OpenTherm lost (TASK-1365).** When SAT has seen no boiler reply for 30 s, the OpenTherm link counts as lost. Any boiler reply counts, a Data-Invalid reply included (maintainer, Q33 A). On entering the loss SAT sends one hand-back, the same as a switch-off: `CS=0`, `CH=1`, `MM=T`. After that it sends nothing to the boiler while the loss lasts. SAT stays enabled and no setting is written. On the first new boiler reply SAT resumes by itself and takes MsgID 1 back; the PID restarts from 0. The state is visible as `sat/ot_link_lost` over MQTT, as `ot_link_lost` in `GET /api/v2/sat/status` and, from beta.382, as the hint "SAT paused: no OpenTherm connection, the boiler is back under normal control" on the SAT page.
 
 **No ignition and heating failure (TASK-1882).** Two messages help you spot a boiler problem; neither changes what SAT sends. *No ignition*: SAT asked for heat (a PWM ON phase, or a setpoint above the cold cutoff) for 3 minutes, the boiler flow stayed below the setpoint and no flame came. *Heating failure*: SAT stood at its maximum (setpoint or PWM duty) for 15 minutes and the room rose less than 0.5 °C. A slow, heavy house can show the second one on a cold morning without anything being wrong; the telnet line `SATEVENT heating_failure=...` gives the room at the start and end of each 15-minute window. Both show on the SAT page (warning), in REST `sat/status` (`no_ignition`, `heating_failure`, with counters and the last window's room start and end), over MQTT and as Home Assistant problem sensors.
 
-**Outside temperature missing (TASK-1390).** SAT needs an outside temperature that is younger than 1 hour (Sergeant D entries 56, 57 and 126). It takes the first valid one of: the external sensor (MQTT/REST) for its first 10 minutes, the boiler's own sensor (MsgID 27, from a live boiler reply; from beta.381 also the PIC's own answer to the thermostat with the value set by `OT=`), the weather service, the external sensor up to 1 hour, and the value saved at the last restart. When none is valid SAT sends the same one-time hand-back as for a lost OpenTherm link (`CS=0`, `CH=1`, `MM=T`) and then sends nothing; it resumes by itself as soon as a valid value arrives. The state is visible as `sat/outside_temp_missing` over MQTT, as `outside_temp_missing` in `GET /api/v2/sat/status` and as a hint on the SAT page (from beta.382: "SAT paused: no outside temperature for 1 hour, your thermostat controls the boiler"). While the boiler's value is fresh the weather service is not fetched; from beta.380 the fetches start again 10 minutes before that value turns 1 hour old, so the two sources do not expire at the same moment (TASK-2039).
+**Outside temperature missing (TASK-1390).** SAT needs an outside temperature that is younger than 1 hour. It takes the first valid one of: the external sensor (MQTT/REST) for its first 10 minutes, the boiler's own sensor (MsgID 27, from a live boiler reply; from beta.381 also the PIC's own answer to the thermostat with the value set by `OT=`), the weather service, the external sensor up to 1 hour, and the value saved at the last restart. When none is valid SAT sends the same one-time hand-back as for a lost OpenTherm link (`CS=0`, `CH=1`, `MM=T`) and then sends nothing; it resumes by itself as soon as a valid value arrives. The state is visible as `sat/outside_temp_missing` over MQTT, as `outside_temp_missing` in `GET /api/v2/sat/status` and as a hint on the SAT page (from beta.382: "SAT paused: no outside temperature for 1 hour, your thermostat controls the boiler"). While the boiler's value is fresh the weather service is not fetched; from beta.380 the fetches start again 10 minutes before that value turns 1 hour old, so the two sources do not expire at the same moment (TASK-2039).
 
-**Restart (TASK-1482).** SAT saves the last valid outside temperature with its PID state. After a restart within the hour, with a PID state that is at most 30 minutes old, SAT stays silent for the first 60 s after the boot (entry 388) and then takes over at its first control pass once the boiler has replied (entries 126 and 129); until the first room temperature arrives it controls on the heating curve only (entry 388); a PIC keeps SAT's last setpoint for about a minute in between. Otherwise SAT hands the boiler back once and stays quiet until it has a boiler reply and a valid outside temperature (entry 121). Whether PWM was on is kept as well: SAT restarts in PWM with a fresh cycle.
+**Restart (TASK-1482).** SAT saves the last valid outside temperature with its PID state. After a restart within the hour, with a PID state that is at most 30 minutes old, SAT stays silent for the first 60 s after the boot and then takes over at its first control pass once the boiler has replied; until the first room temperature arrives it controls on the heating curve only; a PIC keeps SAT's last setpoint for about a minute in between. Otherwise SAT hands the boiler back once and stays quiet until it has a boiler reply and a valid outside temperature. Whether PWM was on is kept as well: SAT restarts in PWM with a fresh cycle.
 
-The hand-back resets the PID. It also saves the zeros to flash, except when the loss comes before the first room temperature reading since boot, or before the clock is set by NTP. In those cases the saved PID state stays on flash, so a boiler that is slow to answer right after a boot does not wipe the warm-start state (d06005d7d, entry 115).
+The hand-back resets the PID. It also saves the zeros to flash, except when the loss comes before the first room temperature reading since boot, or before the clock is set by NTP. In those cases the saved PID state stays on flash, so a boiler that is slow to answer right after a boot does not wipe the warm-start state (d06005d7d).
+
+**Frost guard (SAT off, no thermostat) (TASK-3021).** When SAT is switched off and the gateway sees no thermostat on the OpenTherm bus, nothing else would keep the house from freezing. For that case the gateway has a fixed frost guard: when the room temperature is at or below 6 C, it asks the boiler for heat with a flow setpoint of 30 C, and it stops when the room is back at 7 C. The two temperatures are fixed; there is no setting. It works the same on the OTGW Classic (through the PIC) and on the direct OpenTherm board. The guard needs a room temperature from the Bluetooth sensor you chose for SAT or from the external room temperature; a room temperature that only comes from Home Assistant areas does not count, so a unit that has only that has no frost cover. Without a room temperature the guard does nothing, and with a thermostat connected nothing changes. A `CS=` value you set yourself takes precedence. You see it in the telnet lines `SAT: frost guard on` and `SAT: frost guard off` and in the REST SAT state field `frost_guard_active`.
 
 ---
 
@@ -281,6 +293,8 @@ all run under simulation:
 real boiler is detected while simulation is on, simulation is **automatically disabled**
 so SAT never regulates against synthetic state while a live boiler is listening.
 
+Switching simulation on is also refused while a real boiler answers (REST answers `409` with `simulation unavailable: boiler hardware detected`). In Home Assistant the simulation switch shows as unavailable while a real boiler answers and simulation is off, so it cannot be flipped by mistake; it is available again when no boiler answers, and always while simulation is on, so you can switch it off (MQTT `sat/simulation_available`, ADR-255; the web UI switch follows the same rule).
+
 Useful for testing Home Assistant automations, verifying that the heating curve produces
 logical values, validating the cycle/flame logic, and demonstrations without an active
 heating system. The full contract is documented in
@@ -310,7 +324,9 @@ Weather data provides:
 | `satweatherlon` | 0.0 | -180 to 180 | Longitude |
 | `satweatherinterval` | 900 | 300-3600 s | Poll interval (default 15 min, minimum 5 min) |
 
-Browsers only allow geolocation over HTTPS or on localhost. When you open the web UI over HTTPS (behind a reverse proxy), the SAT page shows a **Detect location** button. On plain `http://<device-ip>` the button is hidden; enter Latitude and Longitude under SAT settings > Weather instead. Weather data is fetched via plain HTTP (no HTTPS). The first fetch is gated 5 minutes after boot so DHCP, NTP, and MQTT have time to settle before the first HTTPS-free Open-Meteo call. The streaming JSON parser is allocation-free (no malloc inside the SAT loop). For debugging, the telnet console accepts `w` to force an immediate fetch + dump (TASK-513).
+The location can also be set over MQTT: `sat/weather_lat` and `sat/weather_lon` (payload one number, for example `52.3702`; a value outside -90..90 or -180..180, or text, is ignored). The device publishes the current values back as retained `sat/weather_lat` and `sat/weather_lon` with 4 decimals. Because they are retained, your coordinates stay on the MQTT broker and reach every client that reads it: use a town-centre position, or keep the location at 0 on a shared broker (TASK-3016).
+
+Browsers only allow geolocation over HTTPS or on localhost. When you open the web UI over HTTPS (behind a reverse proxy), the SAT page shows a **Detect location** button. On plain `http://<device-ip>` the button is hidden and the SAT page shows this hint instead: "Enter your Latitude and Longitude under SAT settings › Weather, or let Home Assistant publish sat/sun_elevation." The words "SAT settings › Weather" are a link: it opens the SAT page in the Control view at the Weather group with the Latitude field focused (while SAT is off the fields are locked and the group heading gets the focus). **Detect location** only appears in a secure context, for example behind an HTTPS Home Assistant ingress. A published `sat/sun_elevation` only replaces the sun elevation for solar gain (section 5.10); fetching the weather itself still needs Latitude and Longitude. Weather data is fetched via plain HTTP (no HTTPS). The first fetch is gated 5 minutes after boot so DHCP, NTP, and MQTT have time to settle before the first HTTPS-free Open-Meteo call. The streaming JSON parser is allocation-free (no malloc inside the SAT loop). For debugging, the telnet console accepts `w` to force an immediate fetch + dump (TASK-513).
 
 ---
 
@@ -351,7 +367,7 @@ SAT tracks flame on/off transitions and classifies each completed heating cycle.
 **Cycle classification:**
 - NORMAL: healthy cycle with appropriate duration and no sustained overshoot.
 - SHORT_CYCLING: cycle shorter than 60 seconds (indicates boiler cannot modulate low enough).
-- OVERSHOOT: flow temperature exceeded setpoint plus overshoot margin for more than 60 seconds.
+- OVERSHOOT: flow temperature exceeded setpoint plus the PWM switch margin (`satpwmswitchmargin`) for more than 60 seconds.
 - UNDERHEAT: flow temperature stayed more than 2 C below setpoint for more than 180 seconds.
 
 Since alpha.31, classification uses **tail-window percentiles** (the last 180 s) rather than the full-cycle P90/P10. A cycle that started with overshoot but corrected itself is no longer flagged OVERSHOOT on the strength of its early peak; the full-cycle P90 is still logged alongside for diagnostics.
@@ -371,6 +387,8 @@ SAT collects intra-day error samples (the difference between the room temperatur
 | Otherwise | HOLD (curve is well tuned) |
 
 The recommendation is published to MQTT as `sat/curve_recommendation` and shown in the web UI. It survives reboots.
+
+**Heating curve self-tune (TASK-1525, TASK-1889).** With `satcurveselftune` on (the default), SAT can change the heating curve coefficient itself. It watches how much the PID has to add on top of the heating curve (the PID output minus the curve value, capped at the setpoint ceiling SAT sends). It decides after every counted hour, on a rolling window of the last 12 counted hours (ADR-260, Proposed). An hour counts when at least 90 % of its expected control ticks are clean. Ticks with hot water, a sun elevation of 12 degrees or more or none known, a lost room temperature, or an active no-ignition or heating-failure message are left out, and so are PWM ticks on a heat pump or hybrid; outside PWM on a gas boiler, ticks with the flame off while CH is on, or with modulation at or below the boiler minimum, are left out too; the last exclusion does not apply while the room is more than 0.1 C under the target (TASK-3106), so hours at very low power count then. The tune is split in a warm-up phase (room more than 0.1 C from the target) and a floating phase (within 0.1 C). The coefficient moves by 0.05 only when both phases have a mean beyond +1.0 C (raise) or beyond -1.0 C (lower) in the same direction; a phase without data does not veto, and a floating phase with less than 1 hour of data in the window does not vote, so the warm-up phase decides alone. After a step the window is emptied, so two steps are at least 12 counted hours apart. A manual change of the coefficient also empties the window. The tune changes only `satcoefficient`, never the PID terms. In thermo-nova the coefficient is a fixed configuration option (`custom_components/sat/const.py:97`, `entry_data.py:213`); the self-tune is an addition of the firmware.
 
 ---
 
@@ -417,7 +435,7 @@ When enabled, SAT automatically disables heating when the outdoor temperature st
 
 ### 5.14 Multi-Area Temperature
 
-SAT supports up to 4 temperature input areas with configurable weights. The effective room temperature used by the PID controller is the weighted average of all valid, non-stale area temperatures.
+SAT supports up to 4 temperature input areas with configurable weights. The effective room temperature used by the PID controller is the weighted average of all valid, non-stale area temperatures. In the web UI this is the group **Averaged room sensors** (Sensor 1 to 4 with their weights); the zone count, timeout and headroom sit in the separate group **Zones** (section 5.15). Keys, MQTT and REST did not change (TASK-3014). Whether the average is the room temperature SAT uses depends on `satroomsource` (section 5.4).
 
 Areas can be fed from three independent sources:
 
@@ -446,27 +464,26 @@ Each area value expires after 5 minutes without an update. Stale areas are exclu
 For homes with multiple independently controlled heating zones (e.g., separate radiator circuits or zone valves), SAT supports up to 4 PID zones. Each zone runs its own PID calculation. SAT combines the zones with the PID of the main room into a single boiler setpoint, using the same method as the thermo-nova reference implementation:
 
 - **Which zones count**: a zone counts when it has recent, valid temperature and target data (not off, not expired, within range) and its own PID output is above the cold setpoint (28.2 C for radiators, 21.0 C for underfloor heating). A zone without data does not count.
-- **Zone demand**: from the counted zones SAT takes the 75th-percentile PID output, never above the highest zone output. With up to 4 zones this is the highest output, so the zones ask for what the most demanding zone needs. The setting `satzoneheadroom` (default 5.0 C) is the most the zones may ask above that 75th-percentile output. With 4 zones or fewer it has no visible effect.
+- **Zone demand**: from the counted zones SAT takes the 75th-percentile PID output, never above the highest zone output. With up to 4 zones this is the highest output, so the zones ask for what the most demanding zone needs. The zones may ask at most 5.0 C above that 75th-percentile output (a fixed value, as in thermo-nova); with 4 zones or fewer it has no visible effect, and there is no setting for it.
 - **Main room**: the boiler setpoint is the higher of the main room's own PID output and the zone demand. The zones can only raise the demand of the main room, never lower it.
 - **Overshoot cap**: when a counted zone is more than 0.3 C above its target, the setpoint is capped at the cold setpoint plus 10 C, minus 4 C for every degree the zone is too warm. The cap never goes below the cold setpoint, and the lowest cap of all zones applies. The cap can pull the setpoint below the demand of the main room. Example for radiators: a zone 1 C too warm limits the setpoint to 34.2 C; a zone 4 C too warm limits it to 28.2 C, which is the cold setpoint (at or below it SAT switches central heating off).
 - **ECO heating mode**: in ECO the zones are ignored and only the PID of the main room counts.
-- Each zone PID uses a symmetric integral clamp `[-curveValue, +curveValue]` so a zone that is slightly above its target can pull its share of the setpoint below the heating curve.
+- Each zone PID uses a symmetric integral clamp `[-curveValue, +curveValue]` so a zone that is slightly above its target can pull its share of the setpoint below the heating curve. Outside its 0.1 C deadband a zone PID halves its integral once and then holds it, like the main PID (see PID tuning).
 
 Zones receive their temperature and target via MQTT. Each zone, zone 1 included, is an extra room next to the main room, with its own target and temperature input.
 
 | Setting | Default | Range | Description |
 |---|---|---|---|
-| `satzonecount` | 1 | 1-4 | Number of active heating zones |
+| `satzonecount` | 0 | 0-4 | Number of extra rooms next to the main room (0 = none) |
 | `satzonetimeout` | 300 | 60-3600 s | Seconds without update before a zone goes inactive |
-| `satzoneheadroom` | 5.0 | 0-15 C | Most the zones may ask above their 75th-percentile output (no effect with 4 zones or fewer) |
 
-When `satzonecount` is 1 (default), SAT only uses a zone if room and target data is pushed for it. A zone without data does not count, so a setup without zone data behaves as before. The per-zone MQTT diagnostics (`sat/zone/<n>/...`) are published only when more than one zone is configured.
+`satzonecount` counts the extra rooms next to the main room: 0 (default) means no extra rooms, 1 to 4 add that many. SAT only uses an extra room if room and target data is pushed for it. A room without data does not count, so a setup without zone data behaves as before. The per-zone MQTT diagnostics (`sat/zone/<n>/...`) are published from one extra room, and only for a room that has received data. The retained state `sat/zone_count` echoes the setting, and `GET /api/v2/sat/status` lists the rooms in a `zones` array. An installation that saved its settings before this key existed keeps 1.
 
 ---
 
 ### 5.16 BLE Temperature Sensor (ESP32 Only)
 
-On the LOLIN S3 Mini and S3 Mini Pro, SAT scans for BLE temperature sensors and can use one as the room temperature input. BLE sensors are surfaced under their own **Sensors** category in the web UI (not buried under SAT), alongside the 1-Wire and GPIO sensors. Scanning is a passive, continuous background activity that is **on by default** (subject to the PSRAM gate below), so sensors appear on their own over time. The BLE stack is **NimBLE-Arduino** (ADR-092), which replaced Bluedroid in 2.0.0 and frees roughly 400 KB of flash. Supported advertising formats:
+On the LOLIN S3 Mini, SAT scans for BLE temperature sensors and can use one as the room temperature input. BLE sensors are surfaced under their own **Sensors** category in the web UI (not buried under SAT), alongside the 1-Wire and GPIO sensors. Scanning is a passive, continuous background activity that is **on by default** (subject to the PSRAM gate below), so sensors appear on their own over time. The BLE stack is **NimBLE-Arduino** (ADR-092), which replaced Bluedroid in 2.0.0 and frees roughly 400 KB of flash. Supported advertising formats:
 
 - **ATC/pvvx custom firmware** (Xiaomi LYWSD03MMC with custom firmware): service data UUID 0x181A. Reports temperature, humidity, and battery level.
 - **BTHome v2**: service data UUID 0xFCD2. Standard BTHome protocol for temperature and humidity sensors. Encrypted advertisements are rejected.
@@ -478,14 +495,14 @@ The radio runs a **continuous scan** from boot (TASK-494). Every format-pass adv
 
 One combined firmware image ships for all ESP32 boards; `psramFound()` decides at runtime whether BLE actually scans:
 
-- **Boards with PSRAM** (the LOLIN S3 Mini and S3 Mini Pro): BLE runs by default. The extra RAM absorbs the NimBLE stack without destabilising the rest of the firmware.
+- **Boards with PSRAM** (the LOLIN S3 Mini): BLE runs by default. The extra RAM absorbs the NimBLE stack without destabilising the rest of the firmware.
 - **Boards without PSRAM**: BLE cannot be switched on (TASK-2025, ADR-257). Without PSRAM the scanner uses up the memory the gateway needs: on a test unit the heap ran out within about 2 minutes and the gateway stopped answering. The **Enable BLE sensors** switch stays visible but is disabled and greyed out, with the reason as its tooltip, and the BLE card says so. A REST or MQTT request to switch it on is refused (REST answers `409` with `BLE needs PSRAM: not available on this board`), and a stored `on`, for example from settings saved on an older firmware, is switched off at boot and saved as off.
 
 In short, BLE is active when it is enabled AND the board has PSRAM. Firmware before 2.0.0-beta.375 let you accept a risk warning to run BLE without PSRAM; if such a gateway hangs or becomes unreachable, section 7.12a shows how to recover it.
 
 #### Self-discovering roster (TASK-508)
 
-Open the **Sensors** category in the web UI to see the discovered roster, an 8-slot list. Each entry shows the last temperature, RSSI, and age. Give entries friendly names ("Living room", "Bedroom") and rename them at any time; the active sensor is selected from the roster. Auto-select promotes the single fresh sensor when only one is in range. Labels propagate to Home Assistant via the retained discovery configs (per-MAC entities are created automatically). "Forget" wipes a slot and clears its HA discovery topics with zero-byte retained payloads.
+Open the **Sensors** category in the web UI to see the discovered roster, an 8-slot list. Each entry shows the last temperature, RSSI, and age. Give entries friendly names ("Living room", "Bedroom") and rename them at any time; the active sensor is pinned from the roster. SAT never picks one for you: BLE drives SAT only from the pinned sensor (TASK-3011; the earlier auto-select was removed). Labels propagate to Home Assistant via the retained discovery configs (per-MAC entities are created automatically). "Forget" wipes a slot and clears its HA discovery topics with zero-byte retained payloads.
 
 The Sensors card offers three controls:
 
@@ -493,7 +510,7 @@ The Sensors card offers three controls:
 - **Clear roster**: wipe all eight slots (a two-press confirm guards against accidents).
 - **Name-prefix filter**: type a case-insensitive prefix to narrow the roster by the sensor's advertised BLE name. By default this only filters the display. Enable the **restrict roster** toggle to promote it to an ingestion gate: sensors whose known name does not match the prefix are then kept out of the roster entirely. Sensors with an empty or unknown name are always admitted.
 
-**Trust.** BLE advertisements are unauthenticated broadcasts: any sensor in radio range that sends a supported format lands in the roster, a neighbour's too. SAT uses only the selected sensor. While none is selected and exactly one roster sensor sent a reading in the last two publish intervals, that one is selected automatically. In a building with many BLE devices, select your sensor by hand, or set a name-prefix filter with **restrict roster** on. The firmware never connects to a sensor and never writes to it.
+**Trust.** BLE advertisements are unauthenticated broadcasts: any sensor in radio range that sends a supported format lands in the roster, a neighbour's too. SAT uses only the pinned sensor. Without a pinned sensor BLE readings are shown and published, but SAT ignores them. After an upgrade from an older firmware a stored sensor stays pinned; the SAT page then asks once to **Confirm** or **Change** it, and the SAT log names it once per boot. In a building with many BLE devices, select your sensor by hand, or set a name-prefix filter with **restrict roster** on. The firmware never connects to a sensor and never writes to it.
 
 The roster is exposed at:
 
@@ -508,7 +525,8 @@ The roster is exposed at:
 |---|---|---|---|
 | `satbleenable` | true | bool | Enable BLE sensor scanning (passive, continuous). No-op on boards without a BLE radio. On a board without PSRAM it is always false: switching it on is refused (REST `409`) and a stored true is cleared at boot (TASK-2025) |
 | `satbleriskack` | false | bool | Kept for settings files from older firmware; it no longer opens BLE on a board without PSRAM (TASK-2025, ADR-257) |
-| `satblemac` | "" | MAC address | Active sensor MAC (set via roster select; empty = auto-select first fresh entry) |
+| `satblemac` | "" | MAC address | Pinned sensor MAC (set via roster select). Empty = no BLE room source: SAT does not use BLE |
+| `satblefailover` | false | bool | When the pinned sensor goes stale, use the first fresh BLE sensor that you assigned to an area (never a sensor that only advertises nearby). Off by default. SAT returns to the pinned sensor when it is fresh again (TASK-3011) |
 | `satbleinterval` | 30 | 10-300 s | Publish / state-update cadence (NOT scan rate; scan is continuous) |
 | `satblenameprefix` | "" | up to 23 chars | Name-prefix filter (case-insensitive; empty = off) |
 | `satblenamefilteringest` | false | bool | false = filter the display only; true = also gate roster ingestion (restrict roster) |
@@ -534,9 +552,9 @@ BLE temperature values expire after 5 minutes without a new advertisement. SAT f
 
 With `satthermalcomfort` on, SAT replaces the room temperature the PID sees with the Summer Simmer Index, which combines room temperature and humidity. It is the only humidity use in the setpoint logic.
 
-The separate humidity-based target adjustment (`satcomfortadjust`, `satcomforthumidity`, `satcomfortmaxoffset`) was removed in TASK-1282 (Sergeant D entry 114). An old `settings.ini` that still holds those keys loads without error; the keys are ignored.
+The separate humidity-based target adjustment (`satcomfortadjust`, `satcomforthumidity`, `satcomfortmaxoffset`) was removed in TASK-1282. An old `settings.ini` that still holds those keys loads without error; the keys are ignored.
 
-Thermal comfort uses indoor humidity only: a value pushed over MQTT (`sat/humidity`) or REST, or the humidity of the BLE room sensor. The most recent reading wins. Outdoor weather humidity is not used. A reading counts as stale after `sathumiditytimeout` seconds (default 1800). Without a fresh indoor humidity SAT uses the raw room temperature, and the Summer Simmer Index topics (`sat/summer_simmer_index`, `sat/summer_simmer_perception`) are not published (TASK-1441, Sergeant D entry 117).
+Thermal comfort uses indoor humidity only: a value pushed over MQTT (`sat/humidity`) or REST, or the humidity of the BLE room sensor. The most recent reading wins. Outdoor weather humidity is not used. A reading counts as stale after `sathumiditytimeout` seconds (default 1800). Without a fresh indoor humidity SAT uses the raw room temperature, and the Summer Simmer Index topics (`sat/summer_simmer_index`, `sat/summer_simmer_perception`) are not published (TASK-1441).
 
 ---
 
@@ -621,7 +639,7 @@ Both end at `TT=0` / `TC=0`, at a replacement `TT=` / `TC=`, or by the release r
 
 | HA component | Count | Examples |
 |---|---|---|
-| `number` | ~25 | heating curve coefficient, deadband, overshoot margin, control interval, max modulation, flame-off offset, flow offset, modulation-suppression delay/offset, boiler capacity, summer threshold, preset temperatures (comfort/eco/away/sleep/activity/home), min/max pressure, max pressure drop, target temp step |
+| `number` | ~25 | heating curve coefficient, PWM switch margin, control interval, max modulation, flame-off offset, flow offset, modulation-suppression delay/offset, boiler capacity, summer threshold, preset temperatures (comfort/eco/away/sleep/activity/home), min/max pressure, max pressure drop, target temp step |
 | `switch` | 13 | `solar_gain`, `summer_simmer`, `multi_area`, `simulation`, `window_detection`, `overshoot_protection`, `push_setpoint`, `follow_thermostat`, `fireplace_mode`, `external_temp`, `preset_sync`, `dhw_enabled`, `dhw_enable` |
 | `select` | 1 | `sat_heating_system` with options `0` (auto), `1` (radiators), `2` (heat pump), `3` (underfloor) |
 
@@ -708,7 +726,7 @@ External temperature values expire automatically (5 minutes for indoor, 10 minut
 | Safety tripped on startup | PIC not ready at SAT init | Normal behavior. Re-enable SAT. |
 | "External temp stale" in logs | MQTT push stopped | Check HA automation and broker connectivity. |
 | SAT sends no setpoints | PIC not reachable | Check serial connection. Check `otgw-pic/picavailable` via MQTT. |
-| Temperature oscillates strongly | Deadband too narrow or poor boiler modulation | Widen deadband, or switch to PWM mode. |
+| Temperature oscillates strongly | Poor boiler modulation (the boiler cannot run low enough) | Switch to PWM mode. The PID deadband is fixed at 0.1 C and cannot be changed. Near the target the tolerance band (section 5.6) switches CH off at target + 0.1 C and keeps it off for at least 10 minutes. |
 | Setpoint always at minimum (10 C) | SAT active but safety tripped | Check `sat/safety_tripped`. Re-enable SAT via web UI or MQTT. |
 | SAT tab not visible in web interface | SAT not yet enabled | Enable SAT in settings. |
 | Home Assistant climate entity missing | Auto-discovery disabled or MQTT not connected | Check MQTT connection and HA discovery setting. |

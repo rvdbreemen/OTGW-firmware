@@ -37,30 +37,45 @@ nothing builds or publishes for you. `dev` is the GitHub default branch: without
 
 - **Never use em dashes.** Colons, periods, commas, parentheses.
 - **All release text in English.** No emojis.
-- **Never name the OTGW32 board or the `esp32-otgw32` token publicly** (release
-  body, Discord, tag message). The public hardware is the OTGW Classic with an S3 Mini.
+- **The OpenTherm Gateway OTGW32 may be named in docs and on GitHub** (Robert, 2026-11-27): it is one
+  of the two supported hardware configurations for firmware 2.0 (the OTGW Classic with an ESP32-S3
+  module, and the OTGW32). No Discord announcement of the hardware launch until Robert says so
+  (silent launch, 27 Nov 2026).
 
 ## Process
 
 ### Phase 0: Preconditions and coordination
 
-1. **CHECKPOINT 1: the 12-hour slots** (Robert 2026-11-02 evening; replaces that day's daily 08:00 rule and its
-   "every beta public" morning rule): at most one public beta per 12 hours, at 08:00 or 20:00 local time. Every firmware task keeps its own
+1. **CHECKPOINT 1: one public beta per 3 hours, published 07:00 to 22:00** (Robert 2026-11-27: "Je mag publieke beta's
+   uitbrengen elke 3 uur gedurende de dag. Dat is tussen 7 en 22 uur."; replaces the hourly slots of 2026-11-25 22:50, the four-slot rule
+   of 22:20 and the 12-hour 08:00/20:00 rule of 2026-11-02): a public beta may be published at any time from 07:00 to 22:00, at most one
+   public beta per 3 hours, and only with a candidate that finished its 60 min soak; a window without a soaked candidate is skipped.
+   T is the publish time. Every firmware task keeps its own
    `2.0.0-beta.N` bump and its #alpha-testing zip (alpha track); only the daily release gets a
    GitHub prerelease and a #beta-testing post. Candidate: origin/dev HEAD at compose time (T-75, see
    below), published as the release build that ran at least 1 h on the bench unit (.63) with MQTT
    connected, without a restart (bootcount = flash + 2, no crashlog, heap not trending down). Robert 2026-11-03: "Soak terugbrengen naar zinvol minimum. Beta
-   testers zijn er ook om problemen te ontdekken." (was 8 h). 1 h covers boot, the safeboot rollback
-   window, WiFi/MQTT connect and the first hourly timers; slow failures are for the field testers.
-   No soak waiver: a slot whose candidate has not finished its 1 h soak waits until it has. Every flash
+   testers zijn er ook om problemen te ontdekken." (was 8 h).
+   **Soak levels (Robert, 2026-11-25; first a tiered version, corrected by him the same evening at 22:00).** Three levels:
+   15 min per TASK on the bench (the developer's per-task bench run); **60 min on the public beta release build** (this skill; the
+   soak end is the publish moment); and for the FINAL release a long run of more than 24 h (see `/release-2x`). There is no shorter
+   sanity soak for a beta release build and no separate "hours on .61" level.
+   - Why 60 min and not less: the run must pass uptime 3600 s, because the hourly block (`OTGW-firmware.ino:949`, uptime above 3600 s plus
+     NTP) runs only then; a leak in such a block killed 1.x units at 82 min. The old reason "1 h covers the safeboot rollback window"
+     is wrong: the health gate confirms the app after 30 s (`OTGW-firmware.ino:1206`).
+   - **Attribution** (Robert 2026-11-25 22:50: bundling is the default; this replaces "one MQTT/TCP/heap cause per build"): one commit per
+     task, behaviour changes behind runtime flags, so a failed soak can be traced to one commit. Every candidate has a
+     halving fallback: drop one commit, rebuild, soak again.
+   No soak waiver: a slot whose candidate has not finished its 60 min soak waits until it has. Every flash
    of the bench unit restarts the soak, so the last flash before a slot is at least 1 h before it. Skip also when nothing user-visible changed or the candidate failed its soak or a bench
    check. Hotfix exception: a public beta that breaks or crashes units may get its fix out at
    once. No per-release question within this rule; still ask (by Discord DM via the coordinator, one question
    each; never an interactive CLI question, TASK-1829) for anything new to weigh: a new waiver, a failed gate, a breaking change. The
    soak/macOS waiver (TASK-1544) carries over and is stated in every notes file.
-   The release is a docs-only commit on top of the candidate (notes bundling every beta.N
-   since the previous public beta, CHANGELOG rollover, README link), tagged and built from
-   that commit (the beta.7 model); Phase 1/2 go into that commit.
+   The release docs (notes bundling every beta.N since the previous public beta, CHANGELOG rollover, README link; Phase 1/2) go INSIDE the
+   candidate commit, before the build (Robert 2026-11-25 22:20), so the soaked binary is the published binary: no docs-only release commit
+   on top of the candidate, no second build and no second soak. The tag goes on that candidate commit. Non-destructive 15 min task checks
+   run during the 60 min soak; destructive ones run first, before the soak starts.
    **Who starts it** (Robert 2026-11-14, standing permission: "Ik wil dat je de release van een beta
    gewoon uitvoert"): the coordinator invokes this skill itself at T-75 (compose + push the release commit), and
    publishes at T once the release build passed its soak; Robert does not have to type it. Stable releases (`/release-2x`, `/release`) keep the
@@ -68,13 +83,14 @@ nothing builds or publishes for you. `dev` is the GitHub default branch: without
    **Compose shortly before, publish at the slot** (Robert 2026-11-15: "de release kort van
    tevoren samenstelt. Zodat elke user de nieuwst mogelijke release krijgt. Geen vertraging na de
    soak van een 1 uur."). The soak runs on the RELEASE BUILD itself, so the soak end is the
-   publish moment. Timeline for slot T (08:00 or 20:00):
+   publish moment. Timeline for publish time T (07:00 to 22:00, at least 3 hours after the previous public beta). When the candidate is not built yet, follow the steps below. When the candidate was
+   built and soaked earlier, with its release docs already inside the commit, publish at the first slot after its 60 min soak passed (tag, draft,
+   verify, publish, posts; no rebuild):
    - all day: the notes draft and the Discord post draft are kept current after every push
      (one owner, the comms session), so composing takes minutes, not an hour;
-   - **T-75: compose** Phase 1 + 2 on top of origin/dev HEAD at that moment (the newest
-     firmware that passed its own bench), commit and **push the release commit to `dev` at
-     once**. No freeze: the release is that commit, not "HEAD at T". Pushes after it simply land
-     in the next release.
+   - **T-75: compose** Phase 1 + 2 together with the newest firmware that passed its own bench, as the candidate commit on top of
+     origin/dev HEAD at that moment, and **push the candidate commit to `dev` at once**. No freeze: the release is that commit, not
+     "HEAD at T". Pushes after it simply land in the next release.
    - **T-70 to T-62: build** that release commit (Phase 3.1, from a worktree at the commit if
      the tree moved on).
    - **T-62: flash** the release build on the bench unit (.63) and run the Phase 3 checks: this
@@ -117,12 +133,25 @@ from the file at create time.
    beta, Before you flash (save settings, USB first flash for a new S3 Mini,
    `/update` with the zip for units on 2.0.0, port 25238 opt-in), BREAKING changes,
    Known issues, How to report.
+   **Structure and language** (TASK-2969 R4; Robert 2026-11-27: always write which builds are in the beta
+   and which functions were added, completely, in plain language without programming terms): a short plain head
+   first (about 15 lines: what this beta is, who it is for, how to update, what is not tested; it names the two supported hardware
+   configurations, the OTGW Classic with an ESP32-S3 module and the OpenTherm Gateway OTGW32, and carries the OTGW32 disclaimer: a new
+   device that still has to prove itself in the field, hardware versions 1.0 and 1.1 are very similar, until Robert says otherwise), then
+   "Which builds are in this beta" (builds since the previous public beta, and which build was tested overnight), then
+   "What is new, in plain words": EVERY user-visible addition, change and fix since the previous public beta, each in 1 to 3 sentences
+   a house owner understands (what you notice, when it matters), TASK numbers only as a trailing "(ref: TASK-NNN)", no function, file,
+   ADR or protocol names. Internal-only items go in ONE plain line with a count. Honest "not verified" lines in plain words. The per-range
+   test provenance of older betas goes into an appendix at the end of the file. Cross-check: every TASK id in
+   `git log <previous tag>..origin/dev` appears in the plain list or the internal line.
 2. Every claim checked against code (`file:line`) or an ADR. No TODOs, no
    placeholders, no em dashes:
    ```bash
    grep -n -E "TODO|TBD|XXX|—" docs/releases/RELEASE_NOTES_<v>.md
    grep -o -E "\]\([^)]+\)" docs/releases/RELEASE_NOTES_<v>.md | grep -v -E "\(https?://|\(#"   # relative links break on the release page
    ```
+   Give the notes a short "SAT changes in this beta" block: one line per SAT change, with the number of Sergeant D's entry that decided it (entry numbers stay out of the public text: keep the block in the tracking task or as an HTML comment in the notes file), so the post to Sergeant D in Phase 6 is a copy.
+   While writing each line, note in the tracking task who raised the TASK (the source: tester, Discord message, GitHub issue or PR). Write "(reported by <handle>)" in the public notes only where that person is already credited there; never add a new name.
 3. CHANGELOG `[Unreleased]` holds every firmware change since the last beta
    (`git log --oneline <prev>..HEAD -- src/`). Fill gaps now.
    **Every update goes into the notes and the CHANGELOG, not only the highlights** (Robert
@@ -152,7 +181,7 @@ from the file at create time.
      backslash on Windows: stage `src/OTGW-firmware/data/FSexplorer.html` by name).
    - beta.N -> beta.N+1: `bin/bump-prerelease.sh` (stages its own files).
    - **Normal slot release (candidate already at beta.N in `version.h`):** no bump. The release
-     commit is docs-only (notes, CHANGELOG rollover, README, task file) and the tag carries the
+     docs (notes, CHANGELOG rollover, README, task file) are part of the candidate commit (since 2026-11-25 22:20) and the tag carries the
      candidate's number (beta.237, beta.250). Commit as `docs(release): v<semver>-beta.N release
      notes, CHANGELOG rollover and README (TASK-NNN)`.
 2. Check: `grep -E "PRERELEASE|SEMVER_FULL" src/OTGW-firmware/version.h`.
@@ -195,6 +224,10 @@ from the file at create time.
 3. Health: `GET /api/v2/device/info` shows the new `fwversion`, PIC detected;
    after at least 5 minutes the bootcount has not moved (the flash itself adds 2:
    safeboot handover + new firmware), no crashlog (`GET /api/v2/device/crashlog`).
+   **MQTT preflight and PASS criterion** (Robert, DM 1575388089852108851, 2026-11-26): before the soak clock starts the unit reports `mqttconnected=true`
+   against a broker the bench owns (`otgw-bench-mqtt`, started per run, removed afterwards); the production NAS broker is not a soak dependency. If it is false
+   at the start, switch to the bench broker then (save `/api/v2/settings` first, restore after, record the switch in the board file). During the soak at least
+   99 % of the health samples must show `mqttconnected` true; a lower share fails the soak. Details: `docs/guides/agent-build-and-bench.md` (Soak preflight).
 4. If possible also run the user route: `/update` with the release zip in a browser.
 5. A failed bench check publishes nothing: fix, new commit, rebuild.
 
@@ -208,15 +241,19 @@ from the file at create time.
    git push origin v<semver>-beta.N
    git rev-parse --short "v<semver>-beta.N^{}"    # must be the bump commit
    ```
-3. SHA256SUMS over the assets (in the scratchpad, not in build/):
-   flash zip, `.ino.bin`, `.littlefs.bin`, `-merged-full.bin`, `.elf`
-   (lets a crash be decoded later), `OTGW-safeboot-<v>.bin`.
+3. SHA256SUMS over the uploaded assets (in the scratchpad, not in build/):
+   flash zip, `-merged-full.bin`, `.elf` (lets a crash be decoded later),
+   `OTGW-safeboot-<v>.bin`. **Never upload the loose `.ino.bin` or `.littlefs.bin`,
+   and never list them in SHA256SUMS** (TASK-3116): an old 1.x flash tool picks
+   them up by name and writes them to an ESP8266 with `--erase-all`. They stay
+   inside the flash zip under their own names. `scripts/beta_publish.py` refuses
+   an asset name a 1.x tool matches (`loose_asset_violations()`).
 4. Draft prerelease:
    ```bash
    gh release create v<semver>-beta.N --draft --prerelease --latest=false --verify-tag \
      --title "v<semver>-beta.N (<short theme>)" \
      --notes-file docs/releases/RELEASE_NOTES_<semver>-beta.N.md \
-     build/OTGW-firmware-esp32-combo-<v>-flash.zip build/...ino.bin build/...littlefs.bin \
+     build/OTGW-firmware-esp32-combo-<v>-flash.zip \
      build/...-merged-full.bin build/....elf build/OTGW-safeboot-<v>.bin "$SCRATCH/SHA256SUMS"
    gh release view v<semver>-beta.N --json isDraft,isPrerelease,assets \
      --jq '{d:.isDraft,p:.isPrerelease,a:[.assets[]|"\(.name) \(.size)"]}'
@@ -235,6 +272,17 @@ from the file at create time.
 
 1. A draft's URL is `releases/tag/untagged-<id>`. Publish with:
    `gh release edit untagged-<id> --draft=false --prerelease --latest=false --tag v<semver>-beta.N`
+   **Every edit of a draft (body, assets) gives it a NEW `untagged-<id>` URL**, and the API then
+   reports `tag_name` as that untagged name; the old URL returns "release not found" (beta.401,
+   2026-11-20). After any edit, publish by release id instead, which also sets tag and target
+   explicitly:
+   ```bash
+   RID=$(gh api repos/rvdbreemen/OTGW-firmware/releases --jq '.[] | select(.draft and .name|startswith("v<semver>-beta.N")) | .id')
+   gh api -X PATCH repos/rvdbreemen/OTGW-firmware/releases/$RID -f tag_name=v<semver>-beta.N \
+     -f target_commitish=<release-commit-sha> -F draft=false -F prerelease=true -f make_latest=false
+   ```
+   When you correct a phrase in the body, check it occurs once: the cumulative notes repeat older
+   disclaimer lines, and a global replace also rewrites the history of earlier betas.
 2. Verify:
    ```bash
    gh release view v<semver>-beta.N --json isDraft,isPrerelease,tagName --jq .
@@ -275,8 +323,9 @@ from the file at create time.
    ```
    Add the row to `.claude/alpha-build-ledger.local.md` (for a note: "zip already
    posted as alpha beta.N" and both message ids).
-2. **#beta-testing announcement** (sent without showing it first under the 12-hour slot rule
-   above; show it first only when it announces something new to weigh).
+2. **#beta-testing announcement** (sent without showing it first under the 3-hour rule
+   above; show it first only when it announces something new to weigh). One post per release; when two betas go out within 3 h, they may be
+   combined in one message, newest release link first.
    Channel `914498730001072149`, via `mcp__discord-mcp__send_message` (the webhook
    only reaches #alpha-testing). If the MCP is down, post through the Discord REST API with the
    bot token from the user environment (`DISCORD_TOKEN`, header `User-Agent: DiscordBot (local, 1.0)`,
@@ -308,6 +357,8 @@ from the file at create time.
    After sending, read the channel back and check the text arrived intact (every part, in order).
    Record the message ids of all parts in the tracking task; the next release starts its
    change list from this post.
+3. **Tell the people who asked for it** (Robert, standing order 2026-11-27: "Informeer de gebruikers of testers die ideeen, features of taken aangedragen hebben op het moment dat ze gepubliceerd worden als een beta"). The comms session (BlueFlame) owns this step. Map each TASK that shipped to its source: the task file's links, the Discord message, the GitHub issue or PR, `.claude/discord-people.local.md`. Send one short message per person per release, in the place where they asked (their Discord thread or channel, or the GitHub issue), in English, answer first, with the real `<@ID>` mention: what changed, what is and is not verified, and the release link. Only things that actually shipped in this release. Keep a ledger in `OTGW-field-data/_comms/contributor_notices_<tag>.md` (person, task, place, message id); no notice twice. The notes and the CHANGELOG record the source per TASK while the lines are written (Phase 1), so this mapping is cheap.
+4. **Tell Sergeant D what changed in SAT** (Robert, standing order 2026-11-27: "sergeant vertelt wanneer je SAT aanpassing doorgevoerd hebt wat er aangepast is"). Owner: BlueFlame. One post per beta in `#dev-sat-mqtt` (with his real `<@ID>` mention, English, answer first, no build announcement) that lists: the numbers of HIS entries that are implemented in this beta; what the firmware does now, before and after, in plain words; what was tested and what was not (host tests, simulator bench, a real boiler or not); and the beta that carries it. Source: the Final Summaries of the tasks, the "SAT changes in this beta" block of the release notes, and the entries in `docs/sat/decisions`. Only things that shipped in this beta; a change that is not in the build is not announced. Record the message id in the tracking task.
 
 ### Phase 7: Close out
 

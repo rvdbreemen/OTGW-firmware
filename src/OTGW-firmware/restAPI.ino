@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.0-beta.401
+**  Version  : v2.0.0-beta.503
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -61,6 +61,18 @@ static inline bool restForceStarved() { return s_restForceStarved.load(std::memo
 static inline bool restForceStarved() { return false; }
 #endif
 
+// TASK-3091: the cap the heap-tier clamp below starts from. Prerelease builds can override it at runtime (debug flag "restcap",
+// telnet key 'R', RAM only, 2..8; state.debug.iRestCap, default 2 = the shipped cap) so one binary can sweep N on the bench; the
+// stable always uses the compile-time REST_MAX_INFLIGHT.
+#if defined(_VERSION_PRERELEASE)
+static inline uint8_t restCapBase() {
+  const uint8_t n = state.debug.iRestCap;
+  return (n < 2) ? 2 : ((n > 8) ? 8 : n);
+}
+#else
+static inline uint8_t restCapBase() { return REST_MAX_INFLIGHT; }
+#endif
+
 // Heap-tier-aware concurrency ceiling. The biggest REST response (~8.6 KB settings) needs a
 // contiguous block to buffer; admitting N of them needs ~N x that block. As maxblock falls
 // toward one response's worth, allowing 4 in flight is what fragments the heap below the
@@ -76,8 +88,8 @@ static inline uint8_t restEffectiveInflightCap() {
   if (restForceStarved()) return 1;   // TASK-2921 bench key: the starved-heap cap
   const uint32_t mb = platformMaxFreeBlock();
   if (mb < 16000) return 1;
-  if (mb < 24000) return (REST_MAX_INFLIGHT < 2) ? REST_MAX_INFLIGHT : 2;
-  return REST_MAX_INFLIGHT;
+  if (mb < 24000) return (restCapBase() < 2) ? restCapBase() : 2;
+  return restCapBase();
 }
 
 // ADR-147 D4.1: backpressure gate for the LittleFS static-file path (webSendFile in
@@ -494,7 +506,7 @@ static void sendSensorStatus() {
     // S0 pulse counter
     je.beginObject(F("s0"));          // "s0":{
     je.field(F("enabled"),  settings.s0.bEnabled);
-    je.field(F("gpio"),     settings.s0.iPin);
+    je.field(F("gpio"),     (int32_t)settings.s0.iPin);   // TASK-3120: -1 = not set
     je.field(F("poll_sec"), settings.s0.iInterval);
     je.field(F("pulses"),   (uint32_t)OTGWs0pulseCount);
     je.field(F("total"),    (uint32_t)OTGWs0pulseCountTot);
@@ -1645,12 +1657,12 @@ static void handleSAT(const char words[][API_WORD_LEN], uint8_t wc, HTTPMethod m
       satHandleHeatingMode(val);
       handled = true;
     // Direct updateSetting() calls
-    } else if (strcasecmp_P(settingName, PSTR("overshoot_margin")) == 0) {
-      updateSetting("SATovershootmargin", val); handled = true;
     } else if (strcasecmp_P(settingName, PSTR("pwm_switch_margin")) == 0) {   // TASK-1888
       updateSetting("SATpwmswitchmargin", val); handled = true;
     } else if (strcasecmp_P(settingName, PSTR("heating_system")) == 0) {
       updateSetting("SATsystem", val); handled = true;
+    } else if (strcasecmp_P(settingName, PSTR("room_source")) == 0) {   // TASK-3011: auto/thermostat/external/ble/areas or 0..4
+      updateSetting("SATroomsource", val); handled = true;
     } else if (strcasecmp_P(settingName, PSTR("manufacturer")) == 0) {
       updateSetting("SATmanufacturer", val); handled = true;
     } else if (strcasecmp_P(settingName, PSTR("max_modulation")) == 0) {
@@ -2148,12 +2160,25 @@ static void handleDebugFlags(const char words[][API_WORD_LEN], uint8_t wc, HTTPM
       }
     }
     int err = 0;
-    if (debugFlagSet(state.debug, name, value, &err) == nullptr) {
-      if (err == 1) sendApiError(400, F("Unknown debug flag name"));
-      else          sendApiError(400, F("Value must be true or false"));
-      return;
+    bool restCapSet = false;
+#if defined(_VERSION_PRERELEASE)
+    // TASK-3091: the one integer knob, the REST in-flight cap override (2..8, RAM only, prerelease builds only)
+    if (debugFlagIEq(name, "restcap")) {
+      const uint8_t n = debugRestCapParse(value);
+      if (n == 0) { sendApiError(400, F("restcap must be a number from 2 to 8")); return; }
+      state.debug.iRestCap = n;
+      restCapSet = true;
+      DebugTf(PSTR("REST: debug restcap = %u\r\n"), (unsigned)n);
     }
-    DebugTf(PSTR("REST: debug flag %s = %s\r\n"), name, CBOOLEAN(debugFlagParseBool(value) == 1));
+#endif
+    if (!restCapSet) {
+      if (debugFlagSet(state.debug, name, value, &err) == nullptr) {
+        if (err == 1) sendApiError(400, F("Unknown debug flag name"));
+        else          sendApiError(400, F("Value must be true or false"));
+        return;
+      }
+      DebugTf(PSTR("REST: debug flag %s = %s\r\n"), name, CBOOLEAN(debugFlagParseBool(value) == 1));
+    }
   } else if (method != HTTP_GET) {
     sendApiMethodNotAllowed(F("GET, POST, PUT"));
     return;
@@ -2165,6 +2190,9 @@ static void handleDebugFlags(const char words[][API_WORD_LEN], uint8_t wc, HTTPM
     je.beginObject(F("flags"));
     for (size_t i = 0; i < kDebugFlagCount; i++) je.field(kDebugFlags[i].name, state.debug.*(kDebugFlags[i].member));
     je.endObject();
+#if defined(_VERSION_PRERELEASE)
+    je.field(F("restcap"), (uint32_t)state.debug.iRestCap);   // TASK-3091: the REST in-flight cap override, next to the bool flags
+#endif
     je.endObject();
   }
   restFinalize();
@@ -2263,7 +2291,7 @@ static void handleDebugDump(const char words[][API_WORD_LEN], uint8_t wc, HTTPMe
     je.field(F("settings.sensors.interval"), (int32_t)settings.sensors.iInterval);
 
     je.field(F("settings.s0.enabled"), settings.s0.bEnabled);
-    je.field(F("settings.s0.pin"), (uint32_t)settings.s0.iPin);
+    je.field(F("settings.s0.pin"), (int32_t)settings.s0.iPin);   // TASK-3120: -1 = not set
     je.field(F("settings.s0.debounce_ms"), (uint32_t)settings.s0.iDebounceTime);
     je.field(F("settings.s0.pulse_kw"), (uint32_t)settings.s0.iPulsekw);
     je.field(F("settings.s0.interval"), (uint32_t)settings.s0.iInterval);
@@ -2281,7 +2309,6 @@ static void handleDebugDump(const char words[][API_WORD_LEN], uint8_t wc, HTTPMe
     je.field(F("settings.sat.control_interval"), (uint32_t)settings.sat.iControlInterval);
     je.field(F("settings.sat.use_external_temp"), settings.sat.bUseExternalTemp);
     je.field(F("settings.sat.max_rel_mod"), (uint32_t)settings.sat.iMaxRelModulation);
-    je.field(F("settings.sat.overshoot_margin"), settings.sat.fOvershootMargin);
     je.field(F("settings.sat.pwm_switch_margin"), settings.sat.fPwmSwitchMargin);   // TASK-1888
     je.field(F("settings.sat.overshoot_protection"), settings.sat.bOvershootProtection);
     je.field(F("settings.sat.follow_thermostat"), settings.sat.bFollowThermostat);
@@ -2787,7 +2814,7 @@ void processAPI(AsyncWebServerRequest *request)
   const uint8_t effectiveCap = restEffectiveInflightCap();
   if (restInFlight >= effectiveCap) {
     RESTDebugTf(PSTR("REST BUSY: %u/%u in-flight (cap %u) => 503 (freeheap=%u maxblock=%u)\r\n"),
-                restInFlight, REST_MAX_INFLIGHT, effectiveCap, platformFreeHeap(), platformMaxFreeBlock());
+                restInFlight, restCapBase(), effectiveCap, platformFreeHeap(), platformMaxFreeBlock());
     state.heapdiag.iRest503Count++;  // TASK-1017: load-test instrumentation
     sendApiBusy(F("Server busy: too many concurrent requests, please retry"));
     return;
@@ -3170,6 +3197,8 @@ struct DeviceInfoSnap {
   char      dns2[16];
   WifiLinkRecord wifiLink;            // TASK-1444: WiFi link record, copied once under its lock
   uint32_t  wifiDropAgoSec;           // now - wifiLink.iDropStartMs, frozen here (no millis() in the closure)
+  WsClientSnap wsClients[4];          // TASK-3017: the /ws clients, frozen here
+  uint8_t   wsClientCount;
   char      wifiApBssid[18];
   char      wifiDropBssid[18];
   const char* wifiDropReasonName;     // rodata names from wifiReasonName(), "" before the first drop
@@ -3195,6 +3224,7 @@ void sendDeviceInfoV2()
   // way the old contiguous cbuf could; the closure owns it via shared_ptr.
   auto snap = std::make_shared<DeviceInfoSnap>();
   snap->st              = state;                         // en-bloc freeze of all state.*
+  snap->wsClientCount   = webSocketSnapshotClients(snap->wsClients, 4, millis());   // TASK-3017
   snap->picEnabled      = isPICEnabled();
   snap->otDirectEnabled = isOTDirectEnabled();
   snap->hasOtCmd        = hasOTCommandInterface();
@@ -3304,6 +3334,7 @@ void sendDeviceInfoV2()
     je.field(F("platform"), F(PLATFORM_NAME));
     je.field(F("board"), snap->boardNm);
     je.field(F("hardware_type"), snap->hwTypeName);  // ADR-113: static board class for codepath selection
+    je.field(F("has_output_pin"), boardHasOutputPin());   // TASK-3120: false on the OTGW32 (no pad), the web UI hides the GPIO outputs
     je.field(F("hardwaremode"), snap->hwModeName);
     je.field(F("networkmode"), snap->netModeName);
     je.field(F("oledpresent"), snap->st.hw.bOLEDPresent);
@@ -3463,6 +3494,16 @@ void sendDeviceInfoV2()
     je.field(F("hd_dip_mqtt_queue"),       (uint32_t)snap->st.heapdiag.iDipMqttQueue);
     je.field(F("hd_dip_mqtt_tx_bytes"),    (uint32_t)snap->st.heapdiag.iDipMqttTxBytes);
     je.field(F("hd_mqtt_queue_hwm"),       (uint32_t)snap->st.heapdiag.iMqttQueueHwm);
+    je.field(F("hd_pace_sat_no"),          satPaceNoCount());     // ADR-265 cut 1 counters since boot: refusals by the pacer (including the forced ones),
+    je.field(F("hd_pace_sat_live"),        satPaceLiveCount());   // and only the publishes the liveness bound let through anyway
+    je.field(F("hd_pace_drip_no"),         dripPaceNoCount());    // ADR-265 cut 2: discovery drip ticks the pacer made wait,
+    je.field(F("hd_pace_drip_live"),       dripPaceLiveCount());  // and ticks the liveness bound let through anyway
+    je.field(F("hd_pace_conn_no"),         connPaceNoCount());    // ADR-265 cut 3: connect portions the pacer refused (once per portion),
+    je.field(F("hd_pace_conn_live"),       connPaceLiveCount());  // and portions the 5 s bound let go without a yes
+    je.field(F("hd_pace_ovr_no"),          ovrPaceNoCount());     // ADR-265 cut 4: override sweep steps and hourly stats the pacer refused
+    je.field(F("hd_pace_ovr_live"),        ovrPaceLiveCount());   // at least once (no), and the ones the 5 s bound let go (live)
+    je.field(F("hd_pace_stats_no"),        statsPaceNoCount());
+    je.field(F("hd_pace_stats_live"),      statsPaceLiveCount());
     je.field(F("hd_ipc0_stack_min"),       snap->ipc0StackMin);   // TASK-1865 / ADR-225: IPC stack headroom
     je.field(F("hd_ipc1_stack_min"),       snap->ipc1StackMin);
     je.field(F("hd_ipc0_stack_min_hwdetect"), snap->st.heapdiag.iIpc0StackMinHwDetect);  // TASK-1870.1: boot phase
@@ -3492,11 +3533,30 @@ void sendDeviceInfoV2()
     // when firmware OTA works through safeboot), safeboot_available = the
     // ADR-191 safeboot updater is installed (firmware OTA via POST /safeboot).
     je.field(F("firmware_ota"),       firmwareOtaPath());
+    je.field(F("partition_layout"),          partitionLayout());           // ADR-298: legacy | safeboot | safeboot2 | unknown
+    je.field(F("partition_layout_expected"), partitionLayoutExpected());
     je.field(F("app_ota_available"),  hasSpareAppOtaSlot());
     je.field(F("safeboot_available"), hasSafeboot());
 
     // --- Reliability drops (heap-pressure side effects) ---
     je.field(F("hd_ws_drops"),         snap->st.heapdiag.iWsDropsTotal);
+    je.field(F("hd_ws_alloc_fail"),   snap->st.heapdiag.iWsAllocFail);   // TASK-3119: broadcasts dropped on std::bad_alloc
+    // TASK-3017: per /ws client (status connected / disconnecting / disconnected, queue length, seconds in that
+    // status, seconds since connect) and the disconnect count; AsyncTCP's rx timeout closes a stuck client.
+    je.field(F("hd_ws_disconnects"),   snap->st.heapdiag.iWsDisconnects);
+    je.field(F("hd_ws_ack_abort"),     snap->st.heapdiag.iWsAckAbortCount);
+    je.field(F("hd_ws_recovery_abort"), snap->st.heapdiag.iWsRecoveryAborts);   // TASK-3025, ADR-295: /ws connections aborted by the heap recovery (the ack-timeout aborts of ADR-189: hd_weback_abort)
+    je.beginArray(F("ws_clients"));
+    for (uint8_t i = 0; i < snap->wsClientCount; i++) {
+      je.beginObject();
+      je.field(F("id"),           snap->wsClients[i].id);
+      je.field(F("status"),       snap->wsClients[i].status);
+      if (snap->wsClients[i].queueLen != 0xFFFF) je.field(F("queue_len"), (uint32_t)snap->wsClients[i].queueLen);
+      je.field(F("status_age_s"), snap->wsClients[i].statusAgeS);
+      je.field(F("age_s"),        snap->wsClients[i].ageS);
+      je.endObject();
+    }
+    je.endArray();
     je.field(F("hd_mqtt_drops"),       snap->st.heapdiag.iMqttDropsTotal);
     // TASK-1439: PIC commands dropped after OTGW_CMD_RETRY tries.
     je.field(F("cmd_dropped"),         snap->st.pic.iCmdDropped);
@@ -4206,7 +4266,7 @@ void sendDeviceSettings()
   addInt(F("gpiosensorspin"), settings.sensors.iPin, "i", 0, SETTING_GPIO_MAX);   // TASK-1686
   addInt(F("gpiosensorsinterval"), settings.sensors.iInterval, "i", 5, 65535);
   addBool(F("s0counterenabled"), settings.s0.bEnabled, "b");
-  addInt(F("s0counterpin"), settings.s0.iPin, "i", 1, SETTING_GPIO_MAX);         // TASK-1686
+  addInt(F("s0counterpin"), settings.s0.iPin, "i", -1, SETTING_GPIO_MAX);        // TASK-1686; TASK-3120: -1 = not set (the OTGW32 default until the DI pad is confirmed)
   addInt(F("s0counterdebouncetime"), settings.s0.iDebounceTime, "i", 0, 1000);
   addInt(F("s0counterpulsekw"), settings.s0.iPulsekw, "i", 1, 5000);
   addInt(F("s0counterinterval"), settings.s0.iInterval, "i", 5, 65535);
@@ -4225,6 +4285,7 @@ void sendDeviceSettings()
   // --- SAT settings ---
   addBool(F("satenabled"), settings.sat.bEnabled, "b");
   addInt(F("satsystem"), settings.sat.iHeatingSystem, "i", 0, 2);  // 0=auto,1=radiators,2=underfloor
+  addInt(F("satroomsource"), settings.sat.iRoomSource, "i", 0, SAT_ROOMSRC_MAX);  // TASK-3011: 0 auto,1 thermostat,2 external,3 ble,4 areas
   addInt(F("satsource"), settings.sat.iHeatingSource, "i", 0, 3);  // 0=auto,1=gas_boiler,2=heat_pump,3=hybrid (TASK-891.8)
   addInt(F("sathpcycle"), settings.sat.iHpCycleSeconds, "i", 1800, 10800);  // heat-pump PWM cycle length: 1800=2/hr, 2400=1.5/hr, 3600=1/hr (TASK-1557) or 10800=3 h (experimental on/off heat pump, TASK-1542); the setter snaps to one of the four
   addInt(F("satmanufacturer"), settings.sat.iManufacturer, "i", 0, SAT_MFR_COUNT - 1);
@@ -4260,8 +4321,6 @@ void sendDeviceSettings()
   addInt(F("satmaxmodulation"), settings.sat.iMaxRelModulation, "i", 0, 100);
   {
     char tmpBuf[8];
-    dtostrf(settings.sat.fOvershootMargin, 1, 1, tmpBuf);
-    addNum(F("satovershootmargin"), tmpBuf, "f", 0.5f, 5.0f);
     dtostrf(settings.sat.fPwmSwitchMargin, 1, 1, tmpBuf);   // TASK-1888
     addNum(F("satpwmswitchmargin"), tmpBuf, "f", 0.5f, 5.0f);
   }
@@ -4377,7 +4436,7 @@ void sendDeviceSettings()
   addBool(F("satdhwenabled"),     settings.sat.bDhwEnabled, "b");
   addBool(F("satdhwenable"),      settings.sat.bDhwEnable, "b");
   // Multi-zone PID (Task #233)
-  addInt (F("satzonecount"),      settings.sat.iZoneCount, "i", 1, 4);
+  addInt (F("satzonecount"),      settings.sat.iZoneCount, "i", 0, 4);
   addInt (F("satzonetimeout"),    settings.sat.iZoneTimeoutS, "i", 30, 3600);
   // DS18B20 sensor-to-area mapping (TASK-587): 16-hex Dallas addresses
   addStr (F("satsensorarea0"),    CSTR(settings.sat.sSensorArea[0]), "s", 17);
@@ -4395,7 +4454,6 @@ void sendDeviceSettings()
     dtostrf(settings.sat.fMinPressure,             1, 2, tmpBuf); addNum(F("satminpressure"),      tmpBuf, "f", 0, 3);
     dtostrf(settings.sat.fMaxPressure,             1, 2, tmpBuf); addNum(F("satmaxpressure"),      tmpBuf, "f", 1, 4);
     dtostrf(settings.sat.fMaxPressureDrop,         1, 2, tmpBuf); addNum(F("satmaxpressdrop"), tmpBuf, "f", 0.05f, 2.0f);
-    dtostrf(settings.sat.fZoneAggregationHeadroom, 1, 1, tmpBuf); addNum(F("satzoneheadroom"),     tmpBuf, "f", 0, 15);
     dtostrf(settings.sat.fSolarMinElevation,       1, 1, tmpBuf); addNum(F("satsolarminelev"),     tmpBuf, "f", -10, 45);
     dtostrf(settings.sat.fBoilerRatedKW,           1, 1, tmpBuf); addNum(F("satboilerratedkw"),    tmpBuf, "f", 0, 200);
     dtostrf(settings.sat.fBoilerEfficiency,        1, 2, tmpBuf); addNum(F("satboilerefficiency"), tmpBuf, "f", 0.5f, 1.0f);
@@ -4516,7 +4574,7 @@ static const char* const PROGMEM knownSettings[] = {
   "satinterval", "satmanufacturer", "satmaxconsumption", "satmaxsetpoint", "satmaxpressdrop", "satmaxpressure",
   "satminconsumption", "satminpressure",
   "satmodsupdelay", "satmodsupoffset", "satmqttfallback", "satmultiarea", "satmultiareacount",
-  "satovershootmargin", "satovershootprotection", "satpresetactivity", "satpresetaway", "satpresetcomfort", "satpreseteco",
+  "satovershootprotection", "satpresetactivity", "satpresetaway", "satpresetcomfort", "satpreseteco",
   "satpresethome", "satpresetsleep",  // TASK-1254: activity/home/sleep had GET + dispatch but were POST-blocked
   "satpresetsync", "satpresetsynctopic", "satpushsetpoint", "satpwmswitchmargin",  // TASK-1888
   // TASK-640: PV-surplus setpoint boost settings
@@ -4526,9 +4584,9 @@ static const char* const PROGMEM knownSettings[] = {
   "satsimcoolrate", "satsimheatrate", "satsimulation",
   "satsolargain", "satsolarminelev", "satsolarminrise", "satsolaroffset", "satsource",
   "satsummerminhours", "satsummersimmer", "satsummerthreshold",
-  "satsystem", "sattargettemp", "sattempstep", "satthermalcoeff", "satthermalcomfort",
+  "satsystem", "satroomsource", "sattargettemp", "sattempstep", "satthermalcoeff", "satthermalcomfort",
   "satweatherenable", "satweatherinterval", "satweatherlat", "satweatherlon",
-  "satwindowdetect", "satwindowminsec", "satzonecount", "satzoneheadroom", "satzonetimeout",
+  "satwindowdetect", "satwindowminsec", "satzonecount", "satzonetimeout",
   // TASK-933 P2: SAT keys that already had GET + dispatch but were missing from the
   // whitelist (POST-blocked). isKnownSetting is a
   // linear scan so position is cosmetic; grouped here for traceability.
