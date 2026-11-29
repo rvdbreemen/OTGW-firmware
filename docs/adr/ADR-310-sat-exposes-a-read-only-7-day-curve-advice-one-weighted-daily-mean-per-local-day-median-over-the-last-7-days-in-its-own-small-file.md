@@ -50,6 +50,11 @@ status_history:
     changed_by: "Agent: Claude (otgw-architect)"
     reason: "Revised to the implementation of otgw-poc-dev (b973c75b0): absolute implied coefficient per hour, own file /sat_advice7d.json, field days_with_data, flat MQTT topics without an HA entity for now. Decided by otgw-architect after review; still Proposed."
     changed_via: adr-kit
+  - date: 2026-11-29
+    status: Proposed
+    changed_by: "Agent: Claude (otgw-architect)"
+    reason: "otgw-dev's review of b973c75b0 (relayed by the coordinator 02:41, not seen by otgw-architect): /sat_advice7d.json was missing from KEEP_LIST, the ring read in satAdviceFillProgress was unguarded, the 448 B buffer had no ADR-090 guard. Decision 5 now puts the file in KEEP_LIST (reverses the first revision); new decision 6 sets loop-task-only access and the buffer guard. Still Proposed."
+    changed_via: adr-kit
 ```
 
 ## Context
@@ -86,13 +91,20 @@ The self-tune computes, next to its own decision and without feeding it, a read-
 4. **Deviation from 5.1.0, on purpose.** Within a day we take the weighted mean, not the weighted median (5.1.0 `:351`). An exact median needs every sample; we keep a fixed 12 B per day. The robustness against one odd day stays, because the median is over the days.
 5. **Persistence.** The 7 slots and the current day go into their own file, `/sat_advice7d.json` (version 1, about 320 B). It is written when the local day changes, and otherwise at most every 6 hours, so a reboot loses at most 6 hours of the current day.
    - Why its own file: `/sat_tune.json` is at its 1 KB budget with 12 full blocks, and sits in the filesystem-OTA keep list with that size.
-   - The advice file is not in the keep list. A filesystem OTA loses it, and it rebuilds within days. Adding it would need the keep-list total raised; that is not worth it for a read-only value.
-6. **Exposure, read-only and additive.**
+   - **The advice file is in the filesystem-OTA keep list** (`KEEP_LIST`, `OTGW-ModUpdateServer-esp32.h:974-985` at origin/dev `5b97013ea`), with its file buffer `SAT_CA_FILE_BUF` (448 B) as its maximum. Like `/sat_tune.json`, nothing writes it back from RAM after the remount, so only the keep-list copy carries it over (`:956-962`, `:973`).
+   - Why: every filesystem update (each beta ships one) would otherwise wipe the 7 days. At least 2 days are needed before an advice exists, so a unit that gets a filesystem update every few days would seldom show one. That is a defect, not a trade-off. otgw-dev found it in the review of `b973c75b0`. This reverses the first revision of this decision.
+   - Budget: the maxima on origin/dev add up to 12172 B against `KEEP_TOTAL_MAX` 12288 B (`:985-989`), so 116 B are left. The 448 B entry needs the total raised to at least 12620 B. The `static_assert` at `:993-994` checks the sum at compile time. The heap cost comes only while a file is copied, and each copy is made only while the largest free block stays above the reserve (`:987-988`).
+6. **Task and buffer rules.**
+   - The 7 slots (`_sat_adv`) and the file buffer are read and written on the loop task only: the tuner hour close, the day roll, the file write and `satAdviceFillProgress`. In `b973c75b0`, the last runs inside `satCurveTuneGetProgress`, which `satControlLoop()` calls (`SATcontrol.ino:8027`).
+   - REST and MQTT never read the slots. They read the copy in `state.sat.tuneProgress` (`SATcurveTune.h:135`; REST `SATcontrol.ino:5000-5001`), as the rest of the tuner state does since TASK-1881.
+   - The shared 448 B file buffer has a re-entrancy guard per ADR-090. A second user never writes into it while it is held.
+   - The keep-list copy is not one of these users. It runs on the AsyncTCP task, but it reads the file from LittleFS into its own heap copy (`OTGW-ModUpdateServer-esp32.h:963-966`, `:1002`), not from `_sat_adv`.
+7. **Exposure, read-only and additive.**
    - REST: `curve_tune.advice_7d` with `state` (`ok`, `insufficient`, `no_date`), `days_with_data` (0..7) and `coeff` (null unless `ok`). The name `days` is avoided: a test forbids that field name elsewhere.
    - MQTT: flat topics `sat/curve_tune/advice_7d/state`, `.../days_with_data` and `.../coeff`, published on change, like the other `sat/curve_tune` topics (ADR-101).
    - No Home Assistant discovery entity in this step, as for the other curve_tune topics. A later entity is an additive change.
    - No new setting. No existing topic, field or setting changes.
-7. **No behaviour change.** The tuner's decision is unchanged: the step, the 12-counted-hour window, the band and the phases (ADR-260, ADR-228, entry 552). The advice is never an input to the tuner.
+8. **No behaviour change.** The tuner's decision is unchanged: the step, the 12-counted-hour window, the band and the phases (ADR-260, ADR-228, entry 552). The advice is never an input to the tuner.
 
 ## Decision Contract
 
@@ -102,6 +114,9 @@ The self-tune computes, next to its own decision and without feeding it, a read-
 - Roll the day over only on a valid local date.
 - Take the median over the days with data in the last 7 days, and give no advice below 2 days.
 - Keep the 7-day data within about 100 B of RAM, and its file buffers small. Write the file on a day change and otherwise at most every 6 hours.
+- Keep `/sat_advice7d.json` in `KEEP_LIST` with a maximum equal to its file buffer, inside `KEEP_TOTAL_MAX`.
+- Touch the 7 slots and the file buffer on the loop task only; REST and MQTT read the `state.sat` copy.
+- Guard the shared file buffer per ADR-090.
 - Keep the tuner's decisions identical. A replay of a recorded run (indigo_light, the replay tools of `OTGW-field-data/_replay_tools`) gives the same decisions with and without the advice.
 
 ### Must Not
@@ -122,11 +137,13 @@ Host tests on the pure tuner block, red on the code without the advice and green
 - the weighted daily mean;
 - the median over 7 days, and `insufficient` below 2 days;
 - `no_date` without a valid time;
-- a file round trip at the limits, and an old-version file that keeps its window.
+- a file round trip at the limits, and an old-version file that keeps its window;
+- the keep list holds `/sat_advice7d.json` with the buffer size, and the sum stays within `KEEP_TOTAL_MAX` (the existing `static_assert` fails the build otherwise);
+- the buffer guard: a second user while it is held is refused, on a mutant without the guard the test goes red.
 
 Also:
 - the replay test: identical tuner decisions;
-- otgw-bench-tester: the REST field and the MQTT/HA sensor appear; a reboot keeps the 7-day block.
+- otgw-bench-tester: the REST field and the MQTT topics appear; a reboot keeps the 7-day block; a filesystem OTA keeps it too (the same `days_with_data` before and after).
 
 ## Alternatives Considered
 
@@ -148,6 +165,8 @@ Also:
 - It needs NTP. A unit without valid time shows `no_date`.
 - The file format version changes. Mitigation: an old file keeps its window, and only the new block starts empty.
 - Two coefficient numbers are on screen: the tuner's and the advice. Mitigation: the advice is labelled read-only.
+- The keep list grows by 448 B, and `KEEP_TOTAL_MAX` rises with it. Mitigation: the copy is heap only during a filesystem update, and only while the largest free block keeps its reserve; otherwise that file alone is skipped (`OTGW-ModUpdateServer-esp32.h:963-966`).
+- A reader on another task cannot read the slots directly. Mitigation: none needed; the `state.sat` copy already serves REST and MQTT.
 
 ## Open Questions
 
@@ -158,6 +177,7 @@ Also:
 
 - **ADR-205, ADR-228, ADR-234, ADR-260:** the tuner. Unchanged; this ADR reads its counted hours.
 - **ADR-180, ADR-146:** coding constraints.
+- **ADR-090:** the re-entrancy guard for the shared file buffer (decision 6).
 - **ADR-292:** Alex's SAT 5.1.0 is the reference (rank 4); the deviation in decision 4 is stated.
 
 ## References
@@ -165,5 +185,7 @@ Also:
 - TASK-3163.
 - 5.1.0 `custom_components/sat/heating_curve.py:20-27`, `:95-97`, `:125`, `:266-298`, `:341-366` at `9c2fad9`.
 - `SATcontrol.ino:984-995`, `:6833-6870`, `:7199`, `:7201` at origin/dev `d20abbbe7`.
+- `OTGW-ModUpdateServer-esp32.h:956-994` at origin/dev `5b97013ea` (keep list and budget).
+- `SATcontrol.ino:5000-5001`, `:7403-7413`, `:7482-7490`, `:8027` and `SATcurveTune.h:135` at `b973c75b0` (who reads the advice, on which task).
 - `OTGW-field-data/_comms/curve_advisor_compare_2026-11-28.md` and `seven_day_store_2026-11-28.md`.
 - Register entries 548 and 552.
