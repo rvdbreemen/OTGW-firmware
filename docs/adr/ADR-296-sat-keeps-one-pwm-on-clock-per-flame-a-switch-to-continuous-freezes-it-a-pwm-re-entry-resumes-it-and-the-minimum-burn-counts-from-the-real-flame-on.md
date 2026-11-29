@@ -1,14 +1,14 @@
 ---
 id: "ADR-296"
 title: "SAT keeps one PWM ON clock per flame: a switch to continuous freezes it, a PWM re-entry resumes it, and the minimum burn counts from the real flame-on"
-status: "Accepted"
-date: "2026-11-25"
+status: "Superseded"
+date: "2026-11-28"
 binding: false
 gate: null
 documents_shipped: false
 verified_in: []
 supersedes: []
-superseded_by: null
+superseded_by: "ADR-305"
 topics:
   - "sat"
   - "pwm"
@@ -37,7 +37,7 @@ format: "canonical"
 
 ## Status
 
-Accepted, 2026-11-25, by Robert van den Breemen (go relayed by the coordinator once the acceptance condition was met). Guideline-level per ADR-080: verified by a host test, no evaluate.py gate. Release 2.0.0 (entries 475-479, 481, 491; point e: entry 493).
+Superseded by ADR-305, 2026-11-28.
 
 **Decision Maker:** Sergeant D, who decides SAT behaviour (ADR-292), in entries 475, 476, 478 and 479 (2026-11-24 and 2026-11-25). The points marked "interpretation (ours)" below are not his words. Robert said yes to points a-d (entry 481) and to point e (entry 493) on 2026-11-25 (Open Questions); Sergeant D may still correct any of them as a new entry.
 
@@ -56,6 +56,11 @@ status_history:
     status: Accepted
     changed_by: "Agent: Claude (otgw-architect)"
     reason: "Accepted by Robert van den Breemen, 2026-11-25: acceptance condition met (F1-F10 green on the real code, bench flip test on .63 PASS), go relayed by the coordinator; point e yes (entry 493)"
+    changed_via: adr-kit lifecycle
+  - date: 2026-11-28
+    status: Superseded
+    changed_by: "Agent: Claude (otgw-docs)"
+    reason: ADR-305 (Accepted 2026-11-28) states in its Status section that it replaces ADR-296 in full; the metadata was not set when ADR-305 was accepted (TASK-3164)
     changed_via: adr-kit lifecycle
 ```
 

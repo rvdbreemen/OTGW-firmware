@@ -3,15 +3,15 @@ id: TASK-2927
 title: >-
   Web UI: the settings help popups stay English in NL, DE and EL (ADR-219 scope
   includes the settings help)
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-19T19:38:00Z'
-updated_date: '2026-11-27T22:39:00Z'
+updated_date: '2026-11-29T08:21:00Z'
 labels:
   - webui
   - i18n
-milestone: 2.1.0
+milestone: 2.0.0
 dependencies: []
 priority: medium
 ordinal: 1062000
@@ -25,9 +25,9 @@ Found in the read-only UI walk of 397 (7e31bc2) on .61, 2026-11-19, German UI at
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 With the UI in NL, DE or EL the settings help popups show the pack's text for every setting the pack covers; a missing key still falls back to English per key
-- [ ] #2 Pack-completeness test covers the help keys; web UI test on the real v2.js red before, green after
-- [ ] #3 LittleFS/pack size impact measured and recorded
+- [x] #1 With the UI in NL, DE or EL the settings help popups show the pack's text for every setting the pack covers; a missing key still falls back to English per key
+- [x] #2 Pack-completeness test covers the help keys; web UI test on the real v2.js red before, green after
+- [x] #3 LittleFS/pack size impact measured and recorded
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -55,3 +55,9 @@ Maintainer decision (Robert, 2026-11-19 19:54 UTC, Discord DM 157306383971555753
 
 2026-11-28 otgw-webui: the six English helps that changed on dev after the first translation (gpiosensorspin, s0counterpin, ledblink, otdopenbypass, otdautobypass, satzonecount) were translated for nl/de/el and then reviewed by two adversarial reviewers (A native tone and heating terms, B clarity/numbers/length). Findings applied: s0counterpin gets the OTGW32 DI terminal and 'on other boards'; the bypass sentence says thermostat bypass relay as a thing, not 'of the thermostat'; satzonecount nl 'tot en met 4', el 'except the main room'; gpiosensorspin de 'Standardpins'; ledblink de/el wording. Both reviewers found no other defect; nits not applied (nl 'Statusled' spelling, nl ledblink word order, 'warmtevraag'). Tests one file at a time: settings-help-pack-keys-2927 6/6, settings-help-translated-2927 4/4, settings-help 29/29, i18n-lang 6/6, i18n-no-hardcoded 3/3, lang-menu 7/7. Not a native-speaker review: 'DI-contact/Klemmleiste/κλέμα' wording is the reviewers' and my choice.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Closed as 2.0.0 work: Robert decided this on 2026-11-29 09:22 in the CLI session (relayed by the coordinator at 09:24); this overrules his 2026-11-19 'A' (milestone 2.1.0, settings help stays English in 2.0.0) and the 2.1.0 milestone, which is now 2.0.0. Landed in 8c967cb70 (an ancestor of origin/dev a8a598948). Fresh runs 2026-11-29 on a tree at origin/dev a8a598948, one file at a time: node --test tests/webui/settings-help-translated-2927.test.mjs gives 4 pass 0 fail (pack text wins, per-key fallback to English, empty string for an unknown key; 2 tests red on the old v2.js, recorded 2026-11-27); node --test tests/webui/settings-help-pack-keys-2927.test.mjs gives 6 pass 0 fail (every English help key has a translation in nl, de and el, no orphans, numbers kept, at most 300 characters; and the gzip size check). AC1: helpFor() shows settings.help.<key> from the pack and falls back to English per key (tests above). AC2: the completeness test covers the help keys and the web UI test runs the real v2.js, red before and green after. AC3: gzip sizes measured by the size test in this session: nl.json.gz 33,821 bytes, de.json.gz 34,774 bytes, el.json.gz 41,596 bytes, each under the 64 KB assert of the test; the earlier note recorded a growth of +6.5, +6.6 and +8.3 KB from the help texts. Not verified: the free space of LittleFS on the OTGW32 unit (768 KB, no PSRAM) with the final image; the hard fit check is the build, and the bench-tester has not flashed a build for this AC. Open from the earlier notes, not part of the ACs: the glossary conflict ruimtesensor versus kamersensor (owner otgw-webui).
+<!-- SECTION:FINAL_SUMMARY:END -->

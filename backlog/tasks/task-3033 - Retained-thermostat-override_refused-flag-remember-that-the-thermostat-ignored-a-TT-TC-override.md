@@ -3,11 +3,11 @@ id: TASK-3033
 title: >-
   Retained thermostat/override_refused flag: remember that the thermostat
   ignored a TT=/TC= override
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-22T10:33:00Z'
-updated_date: '2026-11-27T15:11:00Z'
+updated_date: '2026-11-29T07:09:00Z'
 labels:
   - mqtt
   - feature
@@ -65,3 +65,9 @@ Design as built: topic otgw-firmware/thermostat/override_refused true/false reta
 
 2026-11-27 otgw-poc-dev, review item 1 (otgw-dev): on the PIC path a TT=/TC= is noted at queue insert; one the queue gave up on (retries used up, OTGW-Core.ino reportCommandDropped branch) or the PIC refused (error code, two sites) was never delivered and would read as thermostat refused after 300 s. Fix: otOverrideNoteUndelivered() withdraws the pending override with the same value at those three sites (an older command's failure leaves a newer pending one); the verdict stays as it was. Evidence: tests/test_ot_override_refused_3033.py 11/11 (the case without the failure report still gives the refusal, with it nothing; older failure leaves the newer; wiring: 3 call sites); old block has no such function (compile fails), harness stubs added in sat_loop_build.py, test_pic_pm_chain.py, test_cmd_queue_drop.cpp; 150 test files touching OTGW-Core/the loop harness: 148 + test_cmd_queue_drop fixed and rerun green. Not run: the real PIC retry/refusal path on hardware. Item 2 (ring path: the 300 s window starts at drain, not at push) accepted as is, comment already says the note is made when the handler accepts it.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+AC1 (maintainer decides whether and in which release): Robert released the thermostat flag 2026-11-22 (#alpha-testing 1574014560933781527). Code is on origin/dev (otOverride block and otOverrideNoteUndelivered in OTGW-Core.ino). Fresh run 2026-11-29: python -m pytest tests/test_ot_override_refused_3033.py -q gives 11 passed (red on the old code: block missing; 5 mutants killed, recorded 2026-11-27). Host tests only: this has never run on a unit. Not run: the true/false payload branch of publishOtSupportMsgidLists, the broker, any thermostat, the real PIC retry or refusal path. Field evidence (gruijter's Honeywell should read true after 5 min, will_85903's false) is still to come and is not an AC.
+<!-- SECTION:FINAL_SUMMARY:END -->

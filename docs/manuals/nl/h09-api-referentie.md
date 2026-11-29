@@ -483,7 +483,7 @@ Voeg `?detail=full` toe voor uitgebreide diagnostiek, waaronder synchronisatie-g
 }
 ```
 
-De status bevat ook een object `curve_tune` met de voortgang van de zelfafstelling van de stooklijn: `running`, `window_hours`, `window_hours_needed`, `last_decision` (`raise`, `lower`, `hold` of `none`), `last_reason` en `excluded_hours` (uren die buiten het venster bleven, per reden).
+De status bevat ook een object `curve_tune` met de voortgang van de zelfafstelling van de stooklijn: `running`, `window_hours`, `window_hours_needed`, `last_decision` (`raise`, `lower`, `hold` of `none`), `last_reason`, `advice_7d` en `excluded_hours` (uren die buiten het venster bleven, per reden). `advice_7d` is een alleen-lezen advies dat de coëfficiënt nooit wijzigt (ADR-310): `state` (`ok`, `insufficient` of `no_date`), `days_with_data` (dagen met gegevens in de laatste 7) en `coeff` (de mediaan van de dagelijkse impliciete coëfficiënten, of `null` zolang `state` niet `ok` is). Het advies heeft minstens 2 dagen en een geldige klok nodig; de dagen blijven na een herstart bewaard in `/sat_advice7d.json`.
 
 **BREAKING voor REST-clients (TASK-1889, ADR-260):** de zelfafstelling beslist nu elk geteld uur op een venster van `window_hours_needed` (12) uur. De velden `days`, `days_needed`, `clean_hours_today`, `clean_hours_needed` en `hours_today` zijn uit `curve_tune` verwijderd; `window_hours` en `window_hours_needed` vervangen ze. Een client die de verwijderde velden leest, krijgt niets terug. De bijbehorende MQTT-onderwerpen `sat/curve_tune/days` en `sat/curve_tune/clean_hours_today` zijn vervangen door `sat/curve_tune/window_hours`.
 

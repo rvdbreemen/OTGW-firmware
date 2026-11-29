@@ -256,7 +256,7 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-249 | Accepted | - | SAT switches from continuous to PWM when flow - requested setpoint (the output of the proportional-integral-derivativ... |
 | ADR-250 | Accepted | - | While the tolerance band says stop, the CH-enable bit SAT sends is 0, and nothing else changes: the control setpoint,... |
 | ADR-251 | Accepted | - | MsgID 3 plays no part in SAT PWM: neither HB bit 4 nor the presence of a valid MsgID 3 reply allows, refuses or ends... |
-| ADR-252 | Accepted | - | A heating start enters PWM through satSetControlMode(), and a start gate keeps every PWM to continuous exit quiet unt... |
+| ADR-252 | Superseded | - | A heating start enters PWM through satSetControlMode(), and a start gate keeps every PWM to continuous exit quiet unt... |
 | ADR-253 | Accepted | - | The band stops at target + 0.1 and may restart below target + 0.1, and once CH is off for the band it stays off for a... |
 | ADR-254 | Accepted | - | SAT switches from continuous to PWM when flow - requested setpoint >= settings.sat.fPwmSwitchMargin (default 2.0) hol... |
 | ADR-255 | Accepted | - | User Decision: the HA "SAT Simulation" switch gets a second availability topic, sat/simulationavailable, combined wit... |
@@ -279,7 +279,7 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-293 | Accepted | - | SAT regulates on one primary room temperature source chosen by the setting SATroomsource, with a fixed fallback order... |
 | ADR-294 | Accepted | - | While SAT does not control the setpoint, no thermostat frame was seen on the bus for 30 s (state.otBus.bThermostatSta... |
 | ADR-295 | Accepted | - | At CRITICAL heap, ADR-107 action 1 aborts every /ws TCP connection in lwIP, with a RST, instead of otLogWs.closeAll(). |
-| ADR-296 | Accepted | - | SAT keeps one PWM ON clock per flame. |
+| ADR-296 | Superseded | - | SAT keeps one PWM ON clock per flame. |
 | ADR-297 | Accepted | - | This ADR amends ADR-236 in three points. |
 | ADR-298 | Accepted | - | All three 4MB targets (esp32, esp32-classic, esp32-combo) move to one new table. |
 | ADR-299 | Accepted | - | Remote telemetry is off until the user says yes, and the gateway asks the user in a dialog, at most at these moments. |
@@ -292,3 +292,6 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-306 | Proposed | - | The margin of the continuous-to-PWM rule of ADR-305 is the user setting satpwmswitchmargin, with a default of 3.0. |
 | ADR-307 | Proposed | - | SAT takes over five 5.1.0 rules for PWM and mode switching, and keeps its own rule on the other points. |
 | ADR-308 | Proposed | - | The minmod exclusion of the self-tune no longer applies to a tick whose error is above SATCTPHASEBANDC (0.1 C, SATcur... |
+| ADR-309 | Proposed | - | flashesp.py. |
+| ADR-310 | Proposed | - | The self-tune computes, next to its own decision and without feeding it, a read-only "7-day curve advice". |
+| ADR-311 | Proposed | - | The underfloor cold setpoint is 22.0 C (SATCOLDSETPOINTFLOOR, SATcontrol.ino:136). |

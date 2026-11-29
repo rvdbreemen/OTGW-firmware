@@ -1,11 +1,11 @@
 ---
 id: TASK-3115
 title: 'Docs: OTGW32 sections, two supported hardware configurations for firmware 2.0'
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-27T05:41:00Z'
-updated_date: '2026-11-27T09:56:00Z'
+updated_date: '2026-11-29T07:15:00Z'
 labels:
   - docs
 milestone: 2.0.0
@@ -22,11 +22,11 @@ Robert 2026-11-27 (chat, relayed by the coordinator): the sale of the OTGW32 sta
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Plan with the list of files and sections in the task notes, reported to the coordinator before the large write
-- [ ] #2 README, 2.0.0 release notes intro, manuals en and nl, hardware pinout page, flash/install guide and FAQ/troubleshooting have OTGW32 sections; every fact cites code, ADR or bench note in the task notes
-- [ ] #3 Leftover 'never name the OTGW32 board in public' rules in process docs and skills reworded; findings in the core block of CLAUDE.md, AGENTS.md and copilot-instructions reported to the coordinator
-- [ ] #4 No em dash, plain user text, docs tests green
-- [ ] #5 Open questions for Robert listed (sales date, price, shop, availability)
+- [x] #1 Plan with the list of files and sections in the task notes, reported to the coordinator before the large write
+- [x] #2 README, 2.0.0 release notes intro, manuals en and nl, hardware pinout page, flash/install guide and FAQ/troubleshooting have OTGW32 sections; every fact cites code, ADR or bench note in the task notes
+- [x] #3 Leftover 'never name the OTGW32 board in public' rules in process docs and skills reworded; findings in the core block of CLAUDE.md, AGENTS.md and copilot-instructions reported to the coordinator
+- [x] #4 No em dash, plain user text, docs tests green
+- [x] #5 Open questions for Robert listed (sales date, price, shop, availability)
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -64,3 +64,9 @@ Robert 2026-11-27 (chat, relayed by the coordinator): the sale of the OTGW32 sta
 
 2026-11-27 Robert A, wording (Q34, DM 1575812437926481991): facts kept, worded from the positive side, limits in the manual not the README headline. Pushed with this note.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Audit 2026-11-29 on a tree at origin/dev (0243dfbfc); the work landed in faa749512, 7cd6e760f, fa03564e3 and c54219591 (all ancestors of origin/dev, checked with git merge-base --is-ancestor). AC1: the plan with the list of files and sections is in the task notes (PLAN entry, approved by the coordinator before the large write). AC2: grep -c OTGW32 gives README.md 11, docs/hardware/PINOUT.md 13, docs/manuals/en/ch11-otgw32-hardware.md 16, docs/manuals/nl/h11-otgw32-hardware.md 16, docs/guides/FLASH_GUIDE.md 1, docs/releases/RELEASE_NOTES_2.0.0-beta.next-draft.md 3, troubleshooting ch07 en 2 and h07 nl 2; the 14 consequential claims and the pin comparison are recorded with file:line in the task notes. AC3: grep -i for 'name the OTGW32' in CLAUDE.md, AGENTS.md, .github/copilot-instructions.md, .claude/rules, skills and docs/process finds nothing; CLAUDE.md line 27 now says the OTGW32 may be named in public and is one of the two supported configurations. AC4: python -m pytest tests/test_docs_no_em_dash.py -q gives 2 passed in this session. AC5: the open questions for Robert are in the task notes (version 1.0 reading, sales date, price, shop, availability, maker naming); Q29 was answered A, Q28 and Q30 stayed open and are kept in the notes. Not verified: the hardware facts that come from the hardware owner are his word, not a measurement; the terminal order 6 to 10 is documented as unknown; no reader test of the docs.
+<!-- SECTION:FINAL_SUMMARY:END -->

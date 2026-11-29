@@ -4,6 +4,7 @@ title: 'SAT: read-only implied coefficient from the advisor method'
 status: To Do
 assignee: []
 created_date: '2026-11-28T19:51:00Z'
+updated_date: '2026-11-29T02:05:00Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -24,3 +25,15 @@ Robert 2026-11-28 #dev-sat-mqtt 1576323915670757437 'Go' (register entry 548), a
 - [ ] #2 MQTT topic, REST field and HA discovery contract checked: one new read-only value, no change to any existing topic or setting, no new behaviour of the tuner (tuner decisions identical on the indigo_light replay)
 - [ ] #3 Docs updated: manuals EN and NL, MQTT.md, openapi.yaml, the self-tune section of the SAT docs
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Plan (otgw-architect 2026-11-28 23:1x; coordinator 22:58 after Robert 1576355736194388069 '7 day median like SAT 5.1.0, memory to absolute minimum'; read-only, NOT a tuner input: entry 552 keeps the 12 counted hours). 1 Per counted hour: implied delta = 4 x hour mean signal / shape, only when shape >= 4 (5.1.0 heating_curve.py:95-97, :27); shape = the unscaled curve of satCalcHeatingCurve (SATcontrol.ino:984-995), today a local value, so it has to be kept per tick or derived as (curve - base) x 4 / coeff. 2 Per local day one slot: sum(weight x delta), sum(weight) with weight = shape, count (12 B); 7 slots = 84 B RAM. Day = local date from a valid NTP time only; without a valid time no rollover and state no_date. 3 Over days: median of the daily weighted means exactly as 5.1.0 heating_curve.py:266-298 (at least 2 days with data, else insufficient); output = coefficient + median delta, clamped 0.1..5.0, plus the day count. Within a day a weighted mean, not a weighted median (5.1.0 :341-366): stated as a deviation. 4 Persist: the 7 slots in /sat_tune.json (version field +1, written once a day next to the hourly write SATcontrol.ino:7199/:7201; an older file version drops only the 7-day block). 5 Expose read-only: REST field sat.curve_advice_7d {coeff, days} and one MQTT/HA sensor; no setting, no tuner change (tuner decisions identical on the indigo_light replay). 6 Proposed ADR (persisted field + additive API field) by otgw-architect before the code. 7 Implementation: otgw-poc-dev (otgw-architect does not program: role); host tests red then green on a recorded run; otgw-architect reviews; bench via the coordinator.
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-11-29 03:0x STATE (dream pause): implemented in cand-3167-3163 (one candidate with 3167, 3168, 3169; HEAD 750d87b1b, banner beta.504, built once as 750d87b, that image is SUPERSEDED). Four review fixes by otgw-dev (second reader) are in the WORKING TREE, NOT yet folded: (d) /sat_advice7d.json in the FS-OTA KEEP_LIST (cap 448, KEEP_TOTAL_MAX 12800), (c) the progress read is loop-task only (pinned by test), (b) RAII SatAdviceBufLock around the shared 448 B buffer, (a) firmware-sat-spec.md 21 C underfloor to 22. Evidence: test_sat_curve_advice 13 tests (2 new red on the pre-fix source, green now), test_fs_update_keep 38 OK, evaluate --quick 98 checks 0 failed, run_tests --changed HEAD -j 1: 128 files, 127 passed, 0 failed, 1 skipped. Next: fold into ONE commit (banner unchanged), ONE rebuild after the dream wake (about 05:25), bench after 07:15 (protocol _comms/bench_protocol_750d87b_sat.md). Not pushed, not flashed.
+<!-- SECTION:NOTES:END -->

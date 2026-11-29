@@ -886,7 +886,7 @@ static void _cycleRecord(SATCycleClass cls, float durationSec, float maxFlow, fl
 //=== Classify a completed cycle (TASK-1387, Sergeant D entry 55: match classifier.py exactly) ===
 // Port of thermo-nova cycles/classifier.py (pin 7beaaf5), rules in the same order; "cls:N" below is
 // that file's line. Firmware deviations, each decided or planned:
-//   - cold setpoint satGetColdSetpoint() (28.2 radiators / 21 underfloor, entries 7 and 11), not
+//   - cold setpoint satGetColdSetpoint() (28.2 radiators / 22 underfloor, entries 7, 11 and 560), not
 //     COLD_SETPOINT 22;
 //   - overshoot margin settings.sat.fPwmSwitchMargin (default 3.0 = OVERSHOOT_MARGIN_CELSIUS, cycles/const.py:10, `>=`;
 //     ADR-306 replaces the separate 2.0 of entries 15 and 37 for the verdict);

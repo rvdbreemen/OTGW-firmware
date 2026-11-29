@@ -10349,8 +10349,8 @@
       "title": "Every SAT heating start runs in PWM first and no PWM to continuous switch fires within 60 s after the flame lights",
       "path": "ADR-252-every-sat-heating-start-runs-in-pwm-first-and-no-pwm-to-continuous-switch-fires-within-60-s-after-the-flame-lights.md",
       "format": "canonical",
-      "status": "Accepted",
-      "date": "2026-11-17",
+      "status": "Superseded",
+      "date": "2026-11-28",
       "decision_summary": "A heating start enters PWM through satSetControlMode(), and a start gate keeps every PWM to continuous exit quiet unt...",
       "topics": [
         "control mode",
@@ -10378,26 +10378,10 @@
       ],
       "context_scope": "selective",
       "decision_contract": {
-        "must": [
-          "Enter PWM at every heating start through satSetControlMode(), for every requested control mode.",
-          "Enter it only on a tick with a known flow temperature, with the first PWM phase ON in that tick.",
-          "Keep the max-setpoint, underheat, saturation and end-of-cycle underheat exits quiet until 60 s after the first CH flame-on of the start.",
-          "Leave the mode as it is when SAT takes over while a flame burns.",
-          "Leave PWM on a heater off as before (ADR-199)."
-        ],
-        "must_not": [
-          "Put PWM on while the heater is off (no PWM at initSAT()).",
-          "Reset the exit timers when the gate ends.",
-          "Wait for a MsgID 3 reply before the PWM entry or the restore (ADR-251)."
-        ],
-        "exceptions": [
-          "The 60 s boot silence of entry 388 comes first: nothing, mode logic included, runs before it ends."
-        ],
-        "verification": [
-          "tests/testsatpwmfirststart.py (real SAT sources in the loop harness): 14 tests green on the fix, 8 red on origin/dev 2268516db (cases a, a2, b, c, d, e, f, i), with mutant tests for the flame-off guard, the resume reset and the flow check.",
-          "tests/testsatloopintegration.py (21 tests, incl. the no-return flood at a PWM-first start and the boot silence).",
-          "Bench (simulator on the device, not hardware): an OTGW (OpenTherm Gateway) Classic bench unit with SAT's built-in boiler simulation on showed SATMODE from=1 to=2, Control mode: PWM (heating start) with duty 1.00 at the heater off to on e..."
-        ]
+        "must": [],
+        "must_not": [],
+        "exceptions": [],
+        "verification": []
       },
       "scope": {
         "path_globs": []
@@ -10408,7 +10392,7 @@
         "documents_shipped": false,
         "verified_in": [],
         "supersedes": [],
-        "superseded_by": null
+        "superseded_by": "ADR-305"
       }
     },
     {
@@ -11825,8 +11809,8 @@
       "title": "SAT keeps one PWM ON clock per flame: a switch to continuous freezes it, a PWM re-entry resumes it, and the minimum burn counts from the real flame-on",
       "path": "ADR-296-sat-keeps-one-pwm-on-clock-per-flame-a-switch-to-continuous-freezes-it-a-pwm-re-entry-resumes-it-and-the-minimum-burn-counts-from-the-real-flame-on.md",
       "format": "canonical",
-      "status": "Accepted",
-      "date": "2026-11-25",
+      "status": "Superseded",
+      "date": "2026-11-28",
       "decision_summary": "SAT keeps one PWM ON clock per flame.",
       "topics": [
         "control-mode",
@@ -11852,41 +11836,10 @@
       ],
       "context_scope": "selective",
       "decision_contract": {
-        "must": [
-          "Decide the freeze on the live flame, satIsFlameOn(), at the moment PWM is left, not on the ON-phase state (bPwmFlameRequested, pwmflameOnMs). Reason: at flame-off the end-of-cycle verdict can switch PWM to continuous (SATcycles.ino:1235,...",
-          "Clear the kept time after the mode switch inside the reset paths, not before: satPwmDisableOnHeaterOff() switches mode first (SATcontrol.ino:2018) and resets after (:2020); the same applies to satSetControlMode(SATMODEOFF) in satDisable(...",
-          "Set the minimum-burn anchor explicitly from the real flame-on. Do not inherit it from the set-back clock (today pwmflameOnMs copies pwmlastUpdateMs at :1451).",
-          "Fall back to the segment's own flame-on time when satchFlameOnMs is 0 (a flame lit with the hot-water bit set, or before the first flame-off was seen, :8121-8125). Otherwise the != 0 guard at :1797 would skip the minimum burn altogether...",
-          "Leave unchanged: the start gate (entries 385/387, ADR-252), the exit rules (ADR-236, entries 456 and 463), the per-flame start counting (entry 428) and the hourly start limit."
-        ],
-        "must_not": [
-          "Add continuous time to the ON clock (entry 476, option B not chosen).",
-          "Count the minimum burn per PWM segment (entry 479, option B not chosen).",
-          "Clear the kept time in satPwmReset(): it runs on every mode change, so the freeze would never survive a flip."
-        ],
-        "exceptions": [
-          "None."
-        ],
-        "verification": [
-          "Host test tests/testsatpwmonfreeze.py, compiling the real PWM block of SATcontrol.ino as tests/testsatpwmanchors.py does. Each case runs on the code before this ADR (red where marked) and on the fix (green):",
-          "F1 (red before): one flip in one flame. The ON phase ends once the PWM time of both segments adds up to the ON time, not a full ON time after the re-entry.",
-          "F2: three flips: the sum of the PWM segments equals the ON time.",
-          "F3: flame out between two segments: the clock starts at zero.",
-          "F4: an ON phase ended by its timer: the next starts at zero.",
-          "F5: a hot-water draw during a frozen or running clock: draw time not counted.",
-          "F6: frozen time already at or above the ON time at the resume: the phase ends on the first tick after the minimum burn from the real flame-on.",
-          "F7: PWM left while waiting for ignition: nothing kept.",
-          "F8: a PWM to continuous switch by the end-of-cycle verdict at flame-off: nothing kept for the next flame.",
-          "F9: a flame lit with the hot-water bit set (satchFlameOnMs 0): the minimum burn still applies.",
-          "F10: a first PWM entry with nothing kept: the same ON phase as before this ADR.",
-          "The existing tests of the start gate, the exit rules and the per-flame counting stay green.",
-          "Bench and field. A flame with several flips on the bench (otgw-bench-tester) shows a shorter total PWM ON time per flame than before; Sergeant D's testers confirm it in the field.",
-          "Harness limit. The host test compiles the real PWM block, but not the flame-edge handler of satControlLoopRun(), satDisable() or the end-of-cycle verdict (satCycleApplyEndOfCycle()); its driver replays their calls and source-read pins ch...",
-          "Code: commit e7297ebae on dev (in v2.0.0-beta.428; f57c7e54f is its pre-rebase copy). Freeze in satSetControlMode() at SATcontrol.ino:2027; kept time cleared at :1547 (ON phase ends by its timer), :2065 (heater off), :4442 (SAT disable),...",
-          "Host test on origin/dev a3ad52d08: python -m pytest tests/testsatpwmonfreeze.py -q -p no:cacheprovider gives 25 passed, F1-F10 named (run by otgw-dev and again by otgw-architect on a separate copy). On the code before the fix (826e6a85e,...",
-          "Bench by otgw-bench-tester on a simulated boiler (satsimulation on), unit .63, 2.0.0-beta.432+43ac963 (SAT logic as beta.428). Clean flame W3: PWM segment 1 420.1 s, underheat exit, continuous 510.0 s, fail-safe re-entry, segment 2 30.0...",
-          "Not verified: a real boiler. Field confirmation by Sergeant D's testers follows after acceptance."
-        ]
+        "must": [],
+        "must_not": [],
+        "exceptions": [],
+        "verification": []
       },
       "scope": {
         "path_globs": []
@@ -11897,7 +11850,7 @@
         "documents_shipped": false,
         "verified_in": [],
         "supersedes": [],
-        "superseded_by": null
+        "superseded_by": "ADR-305"
       }
     },
     {
@@ -12507,7 +12460,10 @@
         "gate": null,
         "documents_shipped": false,
         "verified_in": [],
-        "supersedes": [],
+        "supersedes": [
+          "ADR-252",
+          "ADR-296"
+        ],
         "superseded_by": null
       }
     },
@@ -12703,6 +12659,180 @@
           "The replay of REPORT.md rerun on the built code, with indigolight beta.428 at the 0.1 C threshold: expected 9 counted hours and no decision in 25 h. A different result is a finding.",
           "The bench run by otgw-bench-tester: the self-tune hour line still logs, and a minimum-modulation hour below target - 0.1 counts (simulation)."
         ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-309",
+      "title": "flash_esp.py refuses a partial image set instead of detecting the layout, and the telemetry consent text is English in every language pack for the first telemetry beta (amends ADR-298 and ADR-299)",
+      "path": "ADR-309-flash-esp-py-refuses-a-partial-image-set-instead-of-detecting-the-layout-and-the-telemetry-consent-text-is-english-in-every-language-pack-for-the-first-telemetry-beta-amends-adr-298-and-adr-299.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-11-28",
+      "decision_summary": "flashesp.py.",
+      "topics": [
+        "consent",
+        "flash-tools",
+        "partition-table",
+        "remote-telemetry"
+      ],
+      "aliases": [
+        "ADR-298 Must 2 amendment",
+        "consent text English",
+        "flash_esp full set"
+      ],
+      "components": [
+        "Remote telemetry consent dialog",
+        "USB flash tools"
+      ],
+      "symbols": [
+        "flash_esp.py"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "flashesp.py refuses a partition table without both the firmware and the file-system image.",
+          "The flip release shows the English consent text in every pack."
+        ],
+        "must_not": [
+          "Add layout detection to flashesp.py because of ADR-298 Must 2 alone.",
+          "Ship an NL, DE or EL consent text that Robert did not approve."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "The existing host test of flashesp.py's full-set rule, red on a mutant that allows a table alone. It is otgw-dev's test on the lane, not run by otgw-architect; to be named in the release notes.",
+          "tests/webui/remote-telemetry-ui.test.mjs or a bench screenshot shows the English dialog with the NL UI language. Not run by otgw-architect."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-310",
+      "title": "SAT exposes a read-only 7-day curve advice: one weighted daily mean per local day, median over the last 7 days, in its own small file",
+      "path": "ADR-310-sat-exposes-a-read-only-7-day-curve-advice-one-weighted-daily-mean-per-local-day-median-over-the-last-7-days-in-its-own-small-file.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-11-28",
+      "decision_summary": "The self-tune computes, next to its own decision and without feeding it, a read-only \"7-day curve advice\".",
+      "topics": [
+        "curve-advice",
+        "heating-curve-self-tune",
+        "sat"
+      ],
+      "aliases": [
+        "7-day median",
+        "curve advisor",
+        "implied coefficient",
+        "TASK-3163"
+      ],
+      "components": [
+        "SAT heating curve self-tune"
+      ],
+      "symbols": [
+        "satTuneCloseHour",
+        "satTuneFormat",
+        "satTuneParse"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Add to a day only counted hours with a mean shape of at least 4.",
+          "Roll the day over only on a valid local date.",
+          "Take the median over the days with data in the last 7 days, and give no advice below 2 days.",
+          "Keep the 7-day data within about 100 B of RAM, and its file buffers small. Write the file on a day change and otherwise at most every 6 hours.",
+          "Keep the tuner's decisions identical. A replay of a recorded run (indigolight, the replay tools of OTGW-field-data/replaytools) gives the same decisions with and without the advice."
+        ],
+        "must_not": [
+          "Use the advice as an input to the tuner, or change the coefficient from it.",
+          "Store per-sample data.",
+          "Use the String class in the tuner or its publishers (ADR-180), or ArduinoJson (ADR-146)."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "delta = 4 x mean / shape;",
+          "no contribution at shape < 4;",
+          "the weighted daily mean;",
+          "the median over 7 days, and insufficient below 2 days;",
+          "nodate without a valid time;",
+          "a file round trip at the limits, and an old-version file that keeps its window. Also:",
+          "the replay test: identical tuner decisions;",
+          "otgw-bench-tester: the REST field and the MQTT/HA sensor appear; a reboot keeps the 7-day block."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-311",
+      "title": "SAT underfloor cold setpoint is 22: a request of exactly 22 idles like 5.1.0 (amends ADR-199)",
+      "path": "ADR-311-sat-underfloor-cold-setpoint-is-22-a-request-of-exactly-22-idles-like-5-1-0-amends-adr-199.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-11-28",
+      "decision_summary": "The underfloor cold setpoint is 22.0 C (SATCOLDSETPOINTFLOOR, SATcontrol.ino:136).",
+      "topics": [
+        "ch-enable",
+        "cold-setpoint",
+        "sat"
+      ],
+      "aliases": [
+        "entry 560",
+        "TASK-3167",
+        "underfloor 22"
+      ],
+      "components": [
+        "SAT cold state"
+      ],
+      "symbols": [
+        "SAT_COLD_SETPOINT_FLOOR",
+        "satGetColdSetpoint"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Idle (CS 10, CH 0) for an underfloor request at or below 22.0, and heat above it.",
+          "Keep radiators at 28.2 and the hysteresis at 0.5."
+        ],
+        "must_not": [
+          "Change any other cold-state, PWM or CH rule."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": []
       },
       "scope": {
         "path_globs": []
@@ -19907,6 +20037,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-252",
+      "target": "ADR-305",
+      "type": "superseded-by",
+      "resolved": true
+    },
+    {
       "source": "ADR-253",
       "target": "ADR-199",
       "type": "related",
@@ -20567,6 +20703,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-296",
+      "target": "ADR-305",
+      "type": "superseded-by",
+      "resolved": true
+    },
+    {
       "source": "ADR-297",
       "target": "ADR-236",
       "type": "related",
@@ -20856,6 +20998,12 @@
     },
     {
       "source": "ADR-305",
+      "target": "ADR-252",
+      "type": "supersedes",
+      "resolved": true
+    },
+    {
+      "source": "ADR-305",
       "target": "ADR-253",
       "type": "related",
       "resolved": true
@@ -20870,6 +21018,12 @@
       "source": "ADR-305",
       "target": "ADR-296",
       "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-305",
+      "target": "ADR-296",
+      "type": "supersedes",
       "resolved": true
     },
     {
@@ -20965,6 +21119,72 @@
     {
       "source": "ADR-308",
       "target": "ADR-260",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-309",
+      "target": "ADR-298",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-309",
+      "target": "ADR-299",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-309",
+      "target": "ADR-302",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-310",
+      "target": "ADR-146",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-310",
+      "target": "ADR-180",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-310",
+      "target": "ADR-205",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-310",
+      "target": "ADR-228",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-310",
+      "target": "ADR-234",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-310",
+      "target": "ADR-260",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-310",
+      "target": "ADR-292",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-311",
+      "target": "ADR-199",
       "type": "related",
       "resolved": true
     }

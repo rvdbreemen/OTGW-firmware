@@ -4798,6 +4798,20 @@ components:
             last_reason:
               type: string
               description: "Reason of the last decision block, one counted hour since ADR-260 (few_days, day_not_counted, no_phases, inside_band, phases_disagree, phases_agree, at_limit; none before the first hour; the names keep their day wording)"
+            advice_7d:
+              type: object
+              description: "Read-only 7-day curve advice (ADR-310, TASK-3163). It never changes the coefficient. The median over the last 7 local days of the weighted daily implied coefficient (4 x mean / shape per counted hour with shape >= 4); at least 2 days with data and a valid clock are needed."
+              properties:
+                state:
+                  type: string
+                  enum: [ok, insufficient, no_date]
+                days_with_data:
+                  type: integer
+                  description: "Days with data in the last 7"
+                coeff:
+                  type: number
+                  nullable: true
+                  description: "The advice, 0.1 to 5.0; null unless state is ok"
             excluded_hours:
               type: object
               description: "Hours that did not count, per reason (the first reason of each hour)"
@@ -5074,6 +5088,7 @@ components:
           window_hours_needed: 12
           last_decision: hold
           last_reason: few_days
+          advice_7d: { state: insufficient, days_with_data: 1, coeff: null }
           excluded_hours: { not_sat: 0, dhw: 3, no_sun: 0, sun: 11, pwm: 0, flame_off: 0, min_mod: 0, coeff_changed: 0, no_ticks: 0, not_controlling: 0, few_ticks: 0, no_room: 1, diag_event: 0 }
         fireplace_mode: false
         flame_off_offset: 0.0

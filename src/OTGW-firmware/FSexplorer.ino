@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program : FSexplorer
-**  Version  : v2.0.0-beta.504
+**  Version  : v2.0.0-beta.505
 **
 **  Mostly stolen from https://www.arduinoforum.de/User-Fips
 **  For more information visit: https://fipsok.de
@@ -471,6 +471,7 @@ void apilistfiles()
 #if HAS_REMOTE_TELEMETRY
       remoteTelemetryEvFw(rtel_FW_FILE_DELETE, 0, deletePath);   // TASK-1473
 #endif
+      crashLogCacheFileChanged(deletePath);  // TASK-3168: the crash-log RAM pair follows the reboot log
       webSend(200, F("text/plain"), F("File deleted"));
     } else {
       webSend(500, F("text/plain"), F("Delete failed"));
@@ -597,6 +598,7 @@ bool handleFile(String&& rawPath)
     LittleFS.remove(argCompat("delete"));    // Datei löschen
     dallasLabelsFileChanged(argCompat("delete"));   // TASK-1912: the labels RAM copy follows the file
     satMarkersFileChanged(argCompat("delete"));     // TASK-1911: the markers RAM copy follows the file
+    crashLogCacheFileChanged(argCompat("delete"));  // TASK-3168: the crash-log RAM pair follows the reboot log
     sendFSexplorerRedirect();
     return true;
   }
@@ -745,6 +747,7 @@ void handleFileUpload(AsyncWebServerRequest *request, const String &filename,
 #if HAS_REMOTE_TELEMETRY
       remoteTelemetryEvFw(rtel_FW_FILE_UPLOAD, (int)(index + len), request->_tempFile.path());   // TASK-1473
 #endif
+      crashLogCacheFileChanged(request->_tempFile.path());  // TASK-3168: the crash-log RAM pair follows the reboot log
       request->_tempFile.close();
       DebugT(F("FileUpload Size: ")); Debugln((String)(index + len));
     }

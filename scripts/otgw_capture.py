@@ -2441,13 +2441,39 @@ class SafariCapture(threading.Thread):
 # Crash log + reboot_log.txt polling
 # --------------------------------------------------------------------------- #
 
+def find_bootcount(obj):
+    """The device bootcount from a parsed device/info answer (it sits in a nested object), or None."""
+    if isinstance(obj, dict):
+        v = obj.get("bootcount")
+        if isinstance(v, int) and not isinstance(v, bool):
+            return v
+        for child in obj.values():
+            r = find_bootcount(child)
+            if r is not None:
+                return r
+    return None
+
+
 class CrashlogCapture(threading.Thread):
-    def __init__(self, cap, crashlog_url, reboot_log_url, poll_seconds):
+    """TASK-3169 (mitigation for TASK-3168): the crash log and /reboot_log.txt are flash reads on the device. gruijter's beta.474 task
+    watchdog hit the crashlog route while this tool polled it every 30 s (2 x 2,880 flash reads in 24 h). A new crash can only appear
+    after a restart, and a restart moves bootcount (device/info, a RAM answer), so both are read at the start, whenever bootcount
+    changed since the last poll, and once more at the stop; the poll itself only reads device/info. always=True (--crashlog-always)
+    restores the old poll of both on every interval."""
+
+    def __init__(self, cap, crashlog_url, reboot_log_url, poll_seconds, info_url=None, always=False):
         super().__init__(name="crashlog", daemon=True)
         self.cap = cap
         self.crashlog_url = crashlog_url
         self.reboot_log_url = reboot_log_url
         self.poll_seconds = poll_seconds
+        self.always = always
+        if info_url is None and "/device/crashlog" in crashlog_url:
+            info_url = crashlog_url.replace("/device/crashlog", "/device/info")
+        self.info_url = info_url
+        self.last_crash = None
+        self.last_reboot = None
+        self.reads = 0
 
     def log(self, line):
         self.cap.store.write("crashlog.log", f"{clock()}  {line}\n")
@@ -2464,44 +2490,78 @@ class CrashlogCapture(threading.Thread):
                 self.cap.wait(1.5)
         return result
 
+    def read_bootcount(self):
+        """bootcount from device/info (RAM on the device), or None when it cannot be read."""
+        if not self.info_url:
+            return None
+        status, body, _error = self.get(self.info_url)
+        if status != 200 or not body:
+            return None
+        try:
+            return find_bootcount(json.loads(body))
+        except ValueError:
+            return None
+
+    def read_logs(self, tag):
+        """The two flash reads: the crash-log route and /reboot_log.txt. Logs only what changed."""
+        self.reads += 1
+        status, body, error = self.get(self.crashlog_url)
+        if status == 200 and body:
+            trimmed = body.strip()
+            if trimmed != self.last_crash:
+                self.log(f"[crashlog {tag} CHANGED] {trimmed}")
+                self.last_crash = trimmed
+        elif status is not None:
+            marker = f"status-{status}"
+            if marker != self.last_crash:
+                self.log(f"[crashlog {tag}] HTTP {status} (endpoint unavailable on this firmware?)")
+                self.last_crash = marker
+        else:
+            self.log(f"[crashlog {tag}] request failed after retry: {error}")
+
+        status, body, error = self.get(self.reboot_log_url)
+        if status == 200 and body:
+            trimmed = body.strip()
+            if trimmed and trimmed != self.last_reboot:
+                self.log(f"[reboot_log.txt {tag} CHANGED]")
+                for line in trimmed.splitlines():
+                    if line.strip():
+                        self.log(f"  | {line}")
+                self.last_reboot = trimmed
+        elif status is None:
+            self.log(f"[reboot_log.txt {tag}] request failed after retry: {error}")
+
     def run(self):
         result = "Crash-log capture: completed normally."
-        last_crash = None
-        last_reboot = None
         polls = 0
+        last_boot = None
         try:
             self.log(f"crashlog endpoint: {self.crashlog_url}")
             self.log(f"reboot-log file:   {self.reboot_log_url}")
-            self.log(f"poll interval:     {self.poll_seconds}s")
+            if self.always:
+                self.log(f"poll interval:     {self.poll_seconds}s (--crashlog-always: both read on every poll)")
+            else:
+                self.log(f"poll interval:     {self.poll_seconds}s of device/info; the crash log and reboot_log.txt are read at the "
+                         "start, when bootcount changes and at the stop (TASK-3169)")
             while not self.cap.stopping():
                 polls += 1
-                status, body, error = self.get(self.crashlog_url)
-                if status == 200 and body:
-                    trimmed = body.strip()
-                    if trimmed != last_crash:
-                        self.log(f"[crashlog #{polls} CHANGED] {trimmed}")
-                        last_crash = trimmed
-                elif status is not None:
-                    marker = f"status-{status}"
-                    if marker != last_crash:
-                        self.log(f"[crashlog #{polls}] HTTP {status} (endpoint unavailable on this firmware?)")
-                        last_crash = marker
+                if self.always:
+                    self.read_logs(f"#{polls}")
                 else:
-                    self.log(f"[crashlog #{polls}] request failed after retry: {error}")
-
-                status, body, error = self.get(self.reboot_log_url)
-                if status == 200 and body:
-                    trimmed = body.strip()
-                    if trimmed and trimmed != last_reboot:
-                        self.log(f"[reboot_log.txt #{polls} CHANGED]")
-                        for line in trimmed.splitlines():
-                            if line.strip():
-                                self.log(f"  | {line}")
-                        last_reboot = trimmed
-                elif status is None:
-                    self.log(f"[reboot_log.txt #{polls}] request failed after retry: {error}")
+                    boot = self.read_bootcount()
+                    if polls == 1:
+                        self.read_logs("start")
+                        last_boot = boot
+                    elif boot is None:
+                        pass                      # device/info not readable (restarting?): the next answer shows a changed bootcount
+                    elif boot != last_boot:
+                        self.log(f"[bootcount {last_boot} -> {boot}] the unit restarted: reading the crash log")
+                        self.read_logs(f"#{polls}")
+                        last_boot = boot
                 self.cap.wait(self.poll_seconds)
-            self.log(f"stop requested; closing crash-log capture ({polls} polls)")
+            if not self.always:
+                self.read_logs("stop")
+            self.log(f"stop requested; closing crash-log capture ({polls} polls, {self.reads} crash-log reads)")
         except Exception as exc:
             result = f"Crash-log capture: error - {exc}"
             try:
@@ -4115,6 +4175,9 @@ def build_parser():
     p.add_argument("--skip-crashlog-capture", action="store_true")
     p.add_argument("--crashlog-url")
     p.add_argument("--crashlog-poll-seconds", type=ranged(5, 3600), default=30)
+    p.add_argument("--crashlog-always", action="store_true",
+                   help="read the crash log and reboot_log.txt on every poll (the old behaviour); by default they are read at the start, "
+                        "when device/info bootcount changes and at the stop (TASK-3169)")
     # Test and bench hooks; not needed for a normal capture.
     p.add_argument("--telnet-port", type=ranged(1, 65535), default=23, help=argparse.SUPPRESS)
     p.add_argument("--http-port", type=ranged(1, 65535), default=80, help=argparse.SUPPRESS)
@@ -4495,7 +4558,8 @@ def main(argv=None):
         s(f"Crash-log endpoint: {crash_url}", echo=False)
         s(f"Crash-log reboot-log file: {http_base}/reboot_log.txt", echo=False)
         s(f"Crash-log poll interval: {args.crashlog_poll_seconds}s", echo=False)
-        crash = CrashlogCapture(cap, crash_url, f"{http_base}/reboot_log.txt", args.crashlog_poll_seconds)
+        crash = CrashlogCapture(cap, crash_url, f"{http_base}/reboot_log.txt", args.crashlog_poll_seconds,
+                                info_url=f"{http_base}/api/v2/device/info", always=args.crashlog_always)
         crash.start()
         workers.append((crash, 25))
         s("Crash-log capture started (polling, writing crashlog.log).")

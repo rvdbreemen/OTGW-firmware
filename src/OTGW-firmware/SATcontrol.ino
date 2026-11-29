@@ -139,7 +139,7 @@ static const float SAT_HC_REF_TEMP           = 20.0f;   // Reference temperature
 // --- Control Constants ---
 static const float SAT_MIN_SETPOINT          = 10.0f;   // Minimum boiler setpoint °C
 static const float SAT_COLD_SETPOINT_RAD     = 28.2f;   // Radiators: requested setpoint below this => no heating, boiler off (TASK-891.2)
-static const float SAT_COLD_SETPOINT_FLOOR   = 21.0f;   // Underfloor: requested setpoint below this => no heating, boiler off
+static const float SAT_COLD_SETPOINT_FLOOR   = 22.0f;   // Underfloor: requested setpoint at or below this => no heating, boiler off (22 as thermo-nova and 5.1.0: Sergeant D entry 560, TASK-3167)
 static const float SAT_COLD_HYSTERESIS_C     = 0.5f;    // Once cut off, heat again only above cold + 0.5 (TASK-1547, Sergeant D entry 199)
 static const float SAT_MAX_SETPOINT_DEFAULT  = 75.0f;   // Default max boiler setpoint °C
 static const float SAT_FLOW_OFFSET_CONTINUOUS = 5.0f;   // Flow temp offset for continuous mode smoothing
@@ -450,7 +450,7 @@ static float satGetBaseOffset()
                                                                  : SAT_HC_BASE_OFFSET_RAD;    // 27.2
 }
 
-// Per-heating-system cold setpoint (TASK-891.2; George: radiators 28.2, underfloor 21). Below
+// Per-heating-system cold setpoint (TASK-891.2; George: radiators 28.2; underfloor 21 until entry 560, now 22: TASK-3167). Below
 // this requested setpoint the home needs no heating and the boiler is commanded off.
 static float satGetColdSetpoint()
 {
@@ -987,6 +987,17 @@ static bool _sat_publishRetryPending = false;
 //=====================================================================
 //=== Heating Curve Calculation ===
 //=====================================================================
+// The unscaled curve value ("shape"): the same formula as satCalcHeatingCurve() below (thermo-nova heating_curve.py:70-72), kept as a copy
+// because several host tests cut satCalcHeatingCurve() out of this file by name.
+// TASK-3163 (ADR-310): the 7-day curve advice weights an hour by its shape and needs it at least 4.
+static float satCurveShape(float targetTemp, float outsideTemp)
+{
+  float diff = outsideTemp - SAT_HC_REF_TEMP;
+  return 4.0f * (targetTemp - SAT_HC_REF_TEMP)
+       + 0.03f * diff * diff
+       - 0.4f * diff;
+}
+
 static float satCalcHeatingCurve(float targetTemp, float outsideTemp)
 {
   float baseOffset = satGetBaseOffset();
@@ -1259,7 +1270,7 @@ static float satPwmFlameOffHold(float maxSetpoint)
 {
   const float base = satNoReturnTemp() ? satGetFlowTemp() : satGetReturnTemp();
   float cs = base + settings.sat.fFlameOffOffset;
-  if (cs < satGetColdSetpoint()) cs = satGetColdSetpoint();  // floor at the cold setpoint (28.2 rad / 21 floor): a cold start never sends a setpoint below it (TASK-891.2; Sergeant D 2026-10-23)
+  if (cs < satGetColdSetpoint()) cs = satGetColdSetpoint();  // floor at the cold setpoint (28.2 rad / 22 floor): a cold start never sends a setpoint below it (TASK-891.2; Sergeant D 2026-10-23)
   if (cs > maxSetpoint) cs = maxSetpoint;
   return cs;
 }
@@ -3789,7 +3800,7 @@ static float satZonePidOutput(uint8_t idx, float outsideTemp)
 // - Overshoot cap (area.py:303-333): a counted zone more than 0.3 above its target gives
 //   cold + 10 - 4 * degrees over; the lowest wins, floored at cold, rounded to 1 decimal, applied as
 //   min(setpoint, cap) (climate.py:388-389). The cap can lower the primary, as in thermo-nova.
-// The cold setpoint is the per-system one (28.2 radiators, 21.0 underfloor), not thermo-nova's
+// The cold setpoint is the per-system one (28.2 radiators, 22.0 underfloor), not thermo-nova's
 // COLD_SETPOINT 22: ADR-199, Robert's decision of 2026-10-24 for area.py:175, :322 and :331.
 static float satAggregateZoneSetpoint(float primary, float *zoneOut, const float *zoneErr,
                                       const bool *zoneUsable, uint8_t zoneCount,
@@ -5001,6 +5012,11 @@ void satSendStatusJSON()
       je.field(F("window_hours_needed"), (uint32_t)SAT_CT_WINDOW_DAYS);
       je.field(F("last_decision"),     !tp.haveLast ? "none" : (tp.lastDecision > 0 ? "raise" : (tp.lastDecision < 0 ? "lower" : "hold")));
       je.field(F("last_reason"),       (const char*)tp.lastReason);
+      je.beginObject(F("advice_7d"));   // TASK-3163 (ADR-310): read-only, never changes the coefficient
+      je.field(F("state"),             tp.advState == SATA_OK ? "ok" : (tp.advState == SATA_NO_DATE ? "no_date" : "insufficient"));
+      je.field(F("days_with_data"),     (uint32_t)tp.advDays);
+      je.field(F("coeff"),             tp.advState == SATA_OK ? tp.advCoeff : NAN, 2);   // null unless ok
+      je.endObject();
       je.beginObject(F("excluded_hours"));
       for (uint8_t r = SATT_NONE + 1; r < SATT_COUNT; r++) je.field(satTuneReasonName(r), tp.exclHours[r]);
       je.endObject();
@@ -5601,6 +5617,15 @@ void satPublishMQTT()
                       !tp.haveLast ? "none" : (tp.lastDecision > 0 ? "raise" : (tp.lastDecision < 0 ? "lower" : "hold")),
                       s_ct_last_decision, false);
     publishIfChangedS(F("sat/curve_tune/last_reason"),       tp.lastReason,             s_ct_last_reason,  false);
+    {   // TASK-3163 (ADR-310): the read-only 7-day curve advice, flat topics (ADR-101), on change; the coefficient only when state is ok
+      static SATShadowS s_ct_adv_state;
+      static SATShadowI s_ct_adv_days;
+      static SATShadowF s_ct_adv_coeff;
+      publishIfChangedS(F("sat/curve_tune/advice_7d/state"), tp.advState == SATA_OK ? "ok" : (tp.advState == SATA_NO_DATE ? "no_date" : "insufficient"),
+                        s_ct_adv_state, false);
+      publishIfChangedI(F("sat/curve_tune/advice_7d/days_with_data"), (int32_t)tp.advDays, s_ct_adv_days, false);
+      if (tp.advState == SATA_OK) publishIfChangedF(F("sat/curve_tune/advice_7d/coeff"), tp.advCoeff, s_ct_adv_coeff, 0.01f, 2, false);
+    }
     char topic[56];
     for (uint8_t r = SATT_NONE + 1; r < SATT_COUNT; r++) {
       snprintf_P(topic, sizeof(topic), PSTR("sat/curve_tune/excluded_hours/%s"), satTuneReasonName(r));
@@ -6770,7 +6795,7 @@ static void satTuneClearDay(SatTune& t)
 static void satTuneClearHour(SatTune& t)
 {
   t.ticks = 0; t.sigTicks = 0; t.sigSum = 0.0f; t.reason = SATT_NONE; t.coeffChanged = false; t.pwmTicks = 0;
-  t.hourMarked = false; t.exclTicks = 0; t.cSigTicks = 0; t.cSigSum = 0.0f;
+  t.hourMarked = false; t.exclTicks = 0; t.cSigTicks = 0; t.cSigSum = 0.0f; t.cShapeTicks = 0; t.cShapeSum = 0.0f;
   for (uint8_t p = 0; p < SATP_COUNT; p++) { t.phTicks[p] = 0; t.phSum[p] = 0.0f; t.cPhTicks[p] = 0; t.cPhSum[p] = 0.0f; }
 }
 
@@ -6817,7 +6842,10 @@ static void satTuneAddTick(SatTune& t, const SatTuneTickIn& in)
   if (r != SATT_NONE) { satTuneNoteReason(t, r); t.exclTicks++; }
   if (in.satActive && !in.dhw && isfinite(in.signal)) {
     t.sigSum += in.signal; t.sigTicks++;
-    if (r == SATT_NONE) { t.cSigSum += in.signal; t.cSigTicks++; }
+    if (r == SATT_NONE) {
+      t.cSigSum += in.signal; t.cSigTicks++;
+      if (in.shape > 0.0f) { t.cShapeSum += in.shape; t.cShapeTicks++; }   // TASK-3163: the 7-day advice only
+    }
     // inside the signal block: a hot-water tick never reaches a phase. ADR-231 (entry 318): a PWM tick on a gas boiler is
     // a warm-up tick whatever its PID error.
     const uint8_t ph = (in.pwm && in.pwmGas) ? (uint8_t)SATP_WARMUP : satTuneTickPhase(in.error);
@@ -6863,6 +6891,8 @@ static void satTuneCloseHour(SatTune& t, SatTuneHourOut& out, uint32_t minTicks,
   const float    sSum   = out.counted ? t.cSigSum   : t.sigSum;
   out.haveMean = (sTicks > 0);
   out.mean     = out.haveMean ? sSum / (float)sTicks : 0.0f;
+  out.haveShape = out.counted && t.cShapeTicks > 0;   // TASK-3163 (ADR-310)
+  out.shape     = out.haveShape ? t.cShapeSum / (float)t.cShapeTicks : 0.0f;
   // TASK-1881 telemetry: the hour that does not count adds one to its reason (the decision never reads these)
   if (!out.counted && out.reason < SATT_COUNT && t.exclHours[out.reason] < 0xFFFF) t.exclHours[out.reason]++;
   for (uint8_t p = 0; p < SATP_COUNT; p++) {
@@ -7032,7 +7062,113 @@ static uint8_t satTuneParse(const char* json, SatTune& t, float coeff)
   t.winDays = (uint8_t)n;
   return t.winDays;
 }
+
+// --- 7-day curve advice (TASK-3163, ADR-310), pure: no clock, no settings; the glue passes the local day number
+static void satAdviceClear(SatAdvice& a)
+{
+  a.curDay = -1; a.head = 0;
+  for (uint8_t i = 0; i < SAT_CA_DAYS; i++) { a.slot[i].sumWD = 0.0f; a.slot[i].sumW = 0.0f; a.slot[i].count = 0; }
+}
+
+// Local day number (days since 1970-01-01) of a civil date: the host test and the glue use the same function.
+static int32_t satAdviceDayNumber(int y, int m, int d)
+{
+  y -= (m <= 2);
+  const int era = (y >= 0 ? y : y - 399) / 400;
+  const unsigned yoe = (unsigned)(y - era * 400);
+  const unsigned doy = (153u * (unsigned)(m + (m > 2 ? -3 : 9)) + 2u) / 5u + (unsigned)d - 1u;
+  const unsigned doe = yoe * 365u + yoe / 4u - yoe / 100u + doy;
+  return (int32_t)era * 146097 + (int32_t)doe - 719468;
+}
+
+// Move the ring to `day`: the days in between stay empty; a day before the current one (the clock went back) starts over.
+static void satAdviceRollTo(SatAdvice& a, int32_t day)
+{
+  if (a.curDay < 0 || day < a.curDay) { satAdviceClear(a); a.curDay = day; return; }
+  int32_t gap = day - a.curDay;
+  if (gap > SAT_CA_DAYS) gap = SAT_CA_DAYS;
+  for (int32_t g = 0; g < gap; g++) {
+    a.head = (uint8_t)((a.head + 1) % SAT_CA_DAYS);
+    a.slot[a.head].sumWD = 0.0f; a.slot[a.head].sumW = 0.0f; a.slot[a.head].count = 0;
+  }
+  a.curDay = day;
+}
+
+// One counted hour: implied coefficient = coeff + 4 x mean / shape, weight = shape. Only with a valid date and a shape of at least 4.
+// shape x implied = shape x coeff + 4 x mean, so the slot needs no division.
+static bool satAdviceAddHour(SatAdvice& a, float coeff, bool dateValid, int32_t day, bool haveMean, float mean, bool haveShape, float shape)
+{
+  if (!dateValid || !haveMean || !haveShape || !(shape >= SAT_CA_MIN_SHAPE)) return false;
+  satAdviceRollTo(a, day);
+  SatAdviceSlot& s = a.slot[a.head];
+  s.sumWD += shape * coeff + 4.0f * mean;
+  s.sumW  += shape;
+  if (s.count < 65535) s.count++;
+  return true;
+}
+
+// The advice: the median of the daily weighted means of the last 7 days (today included), at least SAT_CA_MIN_DAYS days with data.
+static void satAdviceEvaluate(const SatAdvice& a, bool dateValid, int32_t today, SatAdviceOut& out)
+{
+  out.state = SATA_NO_DATE; out.days = 0; out.coeff = 0.0f;
+  if (!dateValid) return;
+  float v[SAT_CA_DAYS]; uint8_t n = 0;
+  if (a.curDay >= 0) {
+    for (uint8_t k = 0; k < SAT_CA_DAYS; k++) {
+      const int32_t d = a.curDay - (int32_t)k;
+      if (d < today - (SAT_CA_DAYS - 1) || d > today) continue;
+      const SatAdviceSlot& s = a.slot[(uint8_t)((a.head + SAT_CA_DAYS - k) % SAT_CA_DAYS)];
+      if (s.count > 0 && s.sumW > 0.0f) v[n++] = s.sumWD / s.sumW;
+    }
+  }
+  out.days = n;
+  out.state = SATA_INSUFFICIENT;
+  if (n < SAT_CA_MIN_DAYS) return;
+  for (uint8_t i = 1; i < n; i++) { const float x = v[i]; int8_t j = (int8_t)i - 1; while (j >= 0 && v[j] > x) { v[j + 1] = v[j]; j--; } v[j + 1] = x; }
+  const float med = (n & 1) ? v[n / 2] : 0.5f * (v[n / 2 - 1] + v[n / 2]);
+  out.coeff = satTuneClampCoeff(med);
+  out.state = SATA_OK;
+}
+
+// File text: {"v":1,"d":<curDay>,"h":<head>,"n0":<count>,"a0":<sumWD>,"b0":<sumW>, ...} (7 slots, about 320 B).
+#define SAT_CA_FILE_BUF 448
+static void satAdviceFormat(const SatAdvice& a, char* out, size_t n)
+{
+  int pos = snprintf_P(out, n, PSTR("{\"v\":1,\"d\":%ld,\"h\":%u"), (long)a.curDay, (unsigned)a.head);
+  for (uint8_t i = 0; i < SAT_CA_DAYS && pos > 0 && (size_t)pos < n; i++)
+    pos += snprintf_P(out + pos, n - (size_t)pos, PSTR(",\"n%u\":%u,\"a%u\":%.3f,\"b%u\":%.3f"),
+                      (unsigned)i, (unsigned)a.slot[i].count, (unsigned)i, (double)a.slot[i].sumWD, (unsigned)i, (double)a.slot[i].sumW);
+  if (pos > 0 && (size_t)pos < n) snprintf_P(out + pos, n - (size_t)pos, PSTR("}"));
+}
+
+// Restore from the file text; false (and an empty ring) on a wrong version or a value out of range.
+static bool satAdviceParse(const char* json, SatAdvice& a)
+{
+  satAdviceClear(a);
+  double v = 0, d = 0, h = 0;
+  if (!satTuneJsonNum(json, "v", v) || (int)v != 1) return false;
+  if (!satTuneJsonNum(json, "d", d) || !satTuneJsonNum(json, "h", h) || d < 0 || d > 100000 || h < 0 || h >= SAT_CA_DAYS) return false;
+  SatAdvice b; satAdviceClear(b);
+  for (uint8_t i = 0; i < SAT_CA_DAYS; i++) {
+    char kn[4], ka[4], kb[4];
+    snprintf_P(kn, sizeof(kn), PSTR("n%u"), (unsigned)i);
+    snprintf_P(ka, sizeof(ka), PSTR("a%u"), (unsigned)i);
+    snprintf_P(kb, sizeof(kb), PSTR("b%u"), (unsigned)i);
+    double nv = 0, av = 0, bv = 0;
+    if (!satTuneJsonNum(json, kn, nv) || !satTuneJsonNum(json, ka, av) || !satTuneJsonNum(json, kb, bv) ||
+        nv < 0 || nv > 65535 || av < 0 || bv < 0 || av > 1e9 || bv > 1e9) return false;
+    b.slot[i].count = (uint16_t)nv; b.slot[i].sumWD = (float)av; b.slot[i].sumW = (float)bv;
+  }
+  b.curDay = (int32_t)d; b.head = (uint8_t)h;
+  a = b;
+  return true;
+}
 // --- satCurveTune end (pure)
+
+// TASK-3163 (ADR-310): the 7-day advice around the pure block; defined after the glue block (clock, flash), stubbed by the host test.
+static void satAdviceNoteHour(const SatTuneHourOut& h);
+static void satAdviceRestore();
+static void satAdviceFillProgress(SatTuneProgress& p);
 
 // File access for the window (LittleFS). Outside the extracted blocks: the host test stubs these three.
 static const char SAT_CT_FILE[] PROGMEM = "/sat_tune.json";
@@ -7203,6 +7339,7 @@ static void satTuneRollHour()
   if (expected < 1) expected = 1;
   satTuneCloseHour(_sat_tune, h, minTicks, expected);
   satTuneLogHour(h);
+  satAdviceNoteHour(h);   // TASK-3163 (ADR-310): before the decision below changes the coefficient
   if (!h.dayComplete) return;
   const float oldCoeff = settings.sat.fHeatingCurveCoeff;
   SatTuneDayOut d;
@@ -7242,7 +7379,7 @@ static void satCurveTuneService(uint32_t nowMs)
     _sat_tuneRunning = true;
     _sat_tuneSim = settings.sat.bSimulation;
     _sat_tuneHourStartMs = nowMs;
-    if (!_sat_tuneBootRestoreTried && !_sat_tuneSim) { _sat_tuneBootRestoreTried = true; satTuneRestoreWindow(); }
+    if (!_sat_tuneBootRestoreTried && !_sat_tuneSim) { _sat_tuneBootRestoreTried = true; satTuneRestoreWindow(); satAdviceRestore(); }
   }
   if (_sat_tuneManualPending) {                       // a manual coefficient change: this hour does not count, window and day counters empty
     _sat_tuneManualPending = false;
@@ -7278,8 +7415,102 @@ static void satCurveTuneGetProgress(SatTuneProgress& p)
   p.lastDecision = p.haveLast ? _sat_tune.lastDecision : 0;
   strlcpy_P(p.lastReason, p.haveLast && _sat_tune.lastReason ? _sat_tune.lastReason : PSTR("none"), sizeof(p.lastReason));
   for (uint8_t r = 0; r < SATT_COUNT; r++) p.exclHours[r] = _sat_tuneRunning ? _sat_tune.exclHours[r] : 0;
+  satAdviceFillProgress(p);   // TASK-3163 (ADR-310)
 }
 // --- satCurveTune glue end
+
+// TASK-3163 (ADR-310): the read-only 7-day curve advice. RAM ring of 7 daily slots (about 100 B), the file /sat_advice7d.json
+// (about 320 B) is written when the local day changes and at most every 6 hours otherwise. No clock, no advice: state no_date.
+static SatAdvice _sat_adv;
+static bool      _sat_advInit = false;
+static uint32_t  _sat_advSavedMs = 0;
+static bool      _sat_advDirty = false;
+static const char SAT_ADV_FILE[] PROGMEM = "/sat_advice7d.json";
+static const uint32_t SAT_ADV_SAVE_MS = 6UL * 3600UL * 1000UL;
+static char      _sat_advBuf[SAT_CA_FILE_BUF];   // ONE buffer for the save and the restore: 448 B of .bss
+static bool      _sat_advBufBusy = false;
+// ADR-090 re-entrancy guard (RAII): both callers run on the loop task, so the buffer is never used twice at once; the guard makes a
+// future second caller (or a nested call) skip instead of overwrite.
+struct SatAdviceBufLock {
+  bool locked = false;
+  SatAdviceBufLock() { if (!_sat_advBufBusy) { _sat_advBufBusy = true; locked = true; } }
+  ~SatAdviceBufLock() { if (locked) _sat_advBufBusy = false; }
+  SatAdviceBufLock(const SatAdviceBufLock&) = delete;
+  SatAdviceBufLock& operator=(const SatAdviceBufLock&) = delete;
+};
+
+static bool satAdviceToday(int32_t& day)
+{
+  if (!isNTPtimeSet()) return false;
+  const time_t ts = time(nullptr);
+  struct tm lt;
+  localtime_r(&ts, &lt);
+  if (lt.tm_year < 120) return false;   // before 2020: the clock is not set
+  day = satAdviceDayNumber(lt.tm_year + 1900, lt.tm_mon + 1, lt.tm_mday);
+  return true;
+}
+
+static void satAdviceEnsure()
+{
+  if (!_sat_advInit) { satAdviceClear(_sat_adv); _sat_advInit = true; }
+}
+
+static void satAdviceSave()
+{
+  if (settings.sat.bSimulation) return;
+  SatAdviceBufLock lock;
+  if (!lock.locked) return;   // the buffer is in use: the next call saves
+  char* buf = _sat_advBuf;
+  satAdviceFormat(_sat_adv, buf, SAT_CA_FILE_BUF);
+  File f = LittleFS.open(FPSTR(SAT_ADV_FILE), "w");
+  if (!f) return;
+  f.print(buf);
+  f.close();
+  _sat_advDirty = false;
+  _sat_advSavedMs = millis();
+}
+
+// Once per boot, with the window restore: take the ring back from flash; a bad file goes.
+static void satAdviceRestore()
+{
+  satAdviceEnsure();
+  if (!LittleFS.exists(FPSTR(SAT_ADV_FILE))) return;
+  SatAdviceBufLock lock;
+  if (!lock.locked) return;
+  char* buf = _sat_advBuf;
+  File f = LittleFS.open(FPSTR(SAT_ADV_FILE), "r");
+  if (!f) return;
+  const size_t len = f.readBytes(buf, SAT_CA_FILE_BUF - 1);
+  buf[len] = 0;
+  f.close();
+  if (!satAdviceParse(buf, _sat_adv)) { satAdviceClear(_sat_adv); LittleFS.remove(FPSTR(SAT_ADV_FILE)); }
+  _sat_advSavedMs = millis();
+}
+
+// A closed hour: only a counted hour with a shape and a valid date adds to the ring (the pure rules are in satAdviceAddHour()).
+static void satAdviceNoteHour(const SatTuneHourOut& h)
+{
+  if (!h.counted || settings.sat.bSimulation) return;
+  satAdviceEnsure();
+  int32_t day = 0;
+  const bool dv = satAdviceToday(day);
+  const int32_t before = _sat_adv.curDay;
+  if (!satAdviceAddHour(_sat_adv, settings.sat.fHeatingCurveCoeff, dv, day, h.haveMean, h.mean, h.haveShape, h.shape)) return;
+  _sat_advDirty = true;
+  if (_sat_adv.curDay != before || (millis() - _sat_advSavedMs) >= SAT_ADV_SAVE_MS) satAdviceSave();
+}
+
+// Loop task only: the one caller is satCurveTuneGetProgress(), called from satControlLoop(); the ring is written by satAdviceNoteHour(), also on the loop
+// task (satTuneRollHour), so no guard is needed. tests/test_sat_curve_advice.py pins both facts.
+static void satAdviceFillProgress(SatTuneProgress& p)
+{
+  satAdviceEnsure();
+  int32_t day = 0;
+  const bool dv = satAdviceToday(day);
+  SatAdviceOut o;
+  satAdviceEvaluate(_sat_adv, dv, day, o);
+  p.advState = o.state; p.advDays = o.days; p.advCoeff = o.coeff;
+}
 
 // Scenario-event injector (TASK-797 / plan §12 F2). Called from the REST
 // handler. Returns false on unknown event or when simulation is inactive.
@@ -8594,6 +8825,7 @@ static void satControlLoopRun()
     if (sigPid < SAT_MIN_SETPOINT) sigPid = SAT_MIN_SETPOINT;
     if (sigPid > maxSetpoint) sigPid = maxSetpoint;   // entry 317: the effective ceiling, not the SAT max alone
     ti.signal = sigPid - curveValue;
+    ti.shape = satCurveShape(effectiveTarget, outsideTemp);   // TASK-3163 (ADR-310): the 7-day advice only, never the decision
     satCurveTuneNoteTick(ti);
   }
   // TASK-1521: one key=value line per control tick (low volume), parsed by scripts/sat_log_to_csv.py.

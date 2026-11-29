@@ -13,6 +13,12 @@ task that moves it to the loop task and removes the entry.
 
 OTGW_RESTAPI_INO=<copy of an older restAPI.ino> runs the gate against other code (red on the code before TASK-1899).
 
+TASK-3168 (second part): the scan above only sees `LittleFS.` written inside restAPI.ino. gruijter's beta.474 task watchdog came from
+sendDeviceCrashLog() calling readLatestCrashLog() (helperStuff.ino), which opens /reboot_log.txt: a flash read on async_tcp through a
+helper. The second part indexes every function of the firmware sources, marks the ones whose own body calls `LittleFS.<call>`, and fails
+when a function of restAPI.ino calls one of those helpers directly (one level; name based, so it can over-report a name that is also a
+method: the entry then names the reason). ALLOWED_VIA_HELPER lists the known cases, each with the follow-up task that removes it.
+
 Run: python tests/test_rest_no_littlefs_on_async_tcp.py
 """
 import os
@@ -105,6 +111,60 @@ def function_body(src: str, name: str) -> str:
     raise AssertionError("unbalanced braces in " + name)
 
 
+# TASK-3168: REST handlers that reach LittleFS through a helper, still on async_tcp today. handler -> (helpers allowed, follow-up).
+# Filled from the first run of the helper scan on origin/dev 5b97013ea (2026-11-29); each line is work for the follow-up task.
+ALLOWED_VIA_HELPER = {
+    "handleFilesystem":        ({"apilistfiles"},        "TASK-3171"),   # directory listing
+    "handleFirmware":          ({"apifirmwarefilelist"}, "TASK-3171"),   # directory listing + GetVersion reads
+    "handleSAT":               ({"writeSettings"},       "TASK-3171"),   # BLE roster routes: settings.ini WRITE on async_tcp
+    "sendFilesystemHashCheck": ({"getFilesystemHash"},   "TASK-3171"),   # reads the filesystem hash file
+}
+
+SRC_DIR = REPO / "src" / "OTGW-firmware"
+_KEYWORDS = {"if", "for", "while", "switch", "return", "sizeof", "else", "catch", "defined"}
+
+
+def function_index(rest_src: str):
+    """{function: [(file, blanked body)]} over every firmware source file; restAPI.ino is taken from rest_src."""
+    index = {}
+    for f in sorted(list(SRC_DIR.glob("*.ino")) + list(SRC_DIR.glob("*.h")) + list(SRC_DIR.glob("*.cpp"))):
+        text = rest_src if f.name == "restAPI.ino" else f.read_text(encoding="utf-8", errors="replace")
+        s = blank_comments_and_strings(text.replace("\r\n", "\n"))
+        depth, cur, start = 0, None, 0
+        for m in re.finditer(r"[{}]", s):
+            if m.group(0) == "{":
+                if depth == 0:
+                    h = _HEAD.search(s[max(0, m.start() - 300):m.start()].rstrip())
+                    cur, start = (h.group(1) if h else None), m.start()
+                depth += 1
+            else:
+                depth -= 1
+                if depth == 0 and cur:
+                    index.setdefault(cur, []).append((f.name, s[start:m.start() + 1]))
+                    cur = None
+    return index
+
+
+def helper_violations(rest_src: str):
+    """[(handler, helpers)]: functions of restAPI.ino that call a function whose own body touches LittleFS (beyond ALLOWED_VIA_HELPER)."""
+    index = function_index(rest_src)
+    touching = {n for n, lst in index.items() if any(re.search(r"\bLittleFS\.\w+", b) for f, b in lst if f != "restAPI.ino")}
+    found = {}
+    for name, lst in index.items():
+        for f, body in lst:
+            if f != "restAPI.ino":
+                continue
+            for c in set(re.findall(r"\b([A-Za-z_]\w*)\s*\(", body)):
+                if c in touching and c != name and c not in _KEYWORDS:
+                    found.setdefault(name, set()).add(c)
+    bad = []
+    for name, helpers in sorted(found.items()):
+        extra_helpers = helpers - set(ALLOWED_VIA_HELPER.get(name, (set(), None))[0])
+        if extra_helpers:
+            bad.append((name, sorted(extra_helpers)))
+    return bad, found
+
+
 class RestLittleFSGate(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -126,6 +186,24 @@ class RestLittleFSGate(unittest.TestCase):
         mutated = self.src.replace(body, body[:-1] + "  (void)LittleFS.exists(\"/x\");\n}", 1)
         bad, _ = violations(mutated)
         self.assertTrue(any(b.startswith("sendSimulationStatus:") for b in bad), bad)
+
+    def test_no_rest_handler_reaches_littlefs_through_a_helper(self):
+        # TASK-3168: red on 7d20639 (sendDeviceCrashLog -> readLatestCrashLog), green once the handler serves the RAM cache
+        bad, _ = helper_violations(self.src)
+        self.assertEqual(bad, [], "a REST handler reaches LittleFS through a helper on the async_tcp task (move the read to the loop task, "
+                                  "serve RAM):\n  " + "\n  ".join("%s -> %s" % b for b in bad))
+
+    def test_helper_allow_list_is_not_stale(self):
+        _, found = helper_violations(self.src)
+        stale = [h for h, (helpers, _task) in ALLOWED_VIA_HELPER.items() if not set(helpers) & found.get(h, set())]
+        self.assertEqual(stale, [], "remove these ALLOWED_VIA_HELPER entries, the handler no longer calls those helpers")
+
+    def test_helper_gate_fails_on_a_new_call(self):
+        # the gate itself: a handler that starts calling readLatestCrashLog() must be reported
+        body = function_body(self.src, "sendDeviceCrashLog")
+        mutated = self.src.replace(body, body[:-1] + "  char s[8], d[8]; (void)readLatestCrashLog(s, 8, d, 8);\n}", 1)
+        bad, _ = helper_violations(mutated)
+        self.assertTrue(any(h == "sendDeviceCrashLog" and "readLatestCrashLog" in hs for h, hs in bad), bad)
 
     def test_gate_ignores_comments_and_strings(self):
         bad, _ = violations('void f() {\n  // LittleFS.exists("/a")\n  const char* t = "LittleFS.open";\n}\n')

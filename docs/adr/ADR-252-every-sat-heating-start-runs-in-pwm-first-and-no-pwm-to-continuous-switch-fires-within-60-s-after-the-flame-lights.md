@@ -1,14 +1,14 @@
 ---
 id: "ADR-252"
 title: "Every SAT heating start runs in PWM first and no PWM to continuous switch fires within 60 s after the flame lights"
-status: "Accepted"
-date: "2026-11-17"
+status: "Superseded"
+date: "2026-11-28"
 binding: false
 gate: null
 documents_shipped: false
 verified_in: []
 supersedes: []
-superseded_by: null
+superseded_by: "ADR-305"
 related:
   - "ADR-254"
 topics:
@@ -41,7 +41,7 @@ format: "canonical"
 
 ## Status
 
-Accepted, 2026-11-17.
+Superseded by ADR-305, 2026-11-28.
 
 ## Status History
 
@@ -61,6 +61,11 @@ status_history:
     status: Accepted
     changed_by: "Robert van den Breemen (decision, in session 2026-11-16 23:03, relayed by the coordinator session), recorded by Agent (d3)"
     reason: "Accepted: decision Robert van den Breemen (2026-11-16 23:03, coordinator session), recorded by Agent (d3) after the four verification gates passed"
+    changed_via: adr-kit lifecycle
+  - date: 2026-11-28
+    status: Superseded
+    changed_by: "Agent: Claude (otgw-docs)"
+    reason: ADR-305 (Accepted 2026-11-28) states in its Status section that it replaces ADR-252 in full; the metadata was not set when ADR-305 was accepted (TASK-3164)
     changed_via: adr-kit lifecycle
 ```
 

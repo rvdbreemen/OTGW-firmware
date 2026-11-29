@@ -7,7 +7,9 @@ binding: false
 gate: null
 documents_shipped: false
 verified_in: []
-supersedes: []
+supersedes:
+  - "ADR-252"
+  - "ADR-296"
 superseded_by: null
 topics:
   - "sat"
@@ -54,6 +56,16 @@ status_history:
     status: Accepted
     changed_by: "Robert van den Breemen (decision, DM 1576143352036982909), recorded by Agent: Claude (otgw-architect)"
     reason: "Accepted: decision Robert van den Breemen, Discord DM 1576143352036982909 (2026-11-28 07:50:58 UTC), reply to DM 1576142522735132754 which named ADR-305 and commit d302a446f: \"A. Overshoot in cold start is acceptable .\" Recorded by Agent: Claude (otgw-architect); DM read back by otgw-architect."
+    changed_via: adr-kit lifecycle
+  - date: 2026-11-28
+    status: Accepted
+    changed_by: "Agent: Claude (otgw-docs)"
+    reason: ADR-305 (Accepted 2026-11-28) states in its Status section that it replaces ADR-252 in full; the metadata was not set when ADR-305 was accepted (TASK-3164)
+    changed_via: adr-kit lifecycle
+  - date: 2026-11-28
+    status: Accepted
+    changed_by: "Agent: Claude (otgw-docs)"
+    reason: ADR-305 (Accepted 2026-11-28) states in its Status section that it replaces ADR-296 in full; the metadata was not set when ADR-305 was accepted (TASK-3164)
     changed_via: adr-kit lifecycle
 ```
 
