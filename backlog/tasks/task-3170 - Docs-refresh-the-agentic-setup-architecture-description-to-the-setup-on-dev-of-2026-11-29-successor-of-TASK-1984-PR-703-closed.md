@@ -3,11 +3,11 @@ id: TASK-3170
 title: >-
   Docs: refresh the agentic-setup architecture description to the setup on dev
   of 2026-11-29 (successor of TASK-1984, PR 703 closed)
-status: In Progress
+status: In Review
 assignee:
   - '@claude'
 created_date: '2026-11-29T07:41:00Z'
-updated_date: '2026-11-29T10:38:00Z'
+updated_date: '2026-11-29T10:39:00Z'
 labels:
   - docs
   - process
@@ -24,11 +24,11 @@ Robert closed PR 703 (2026-11-29): the description showed the setup of 15 Nov, i
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The branch is merged with current origin/dev and its diff against origin/dev touches no .wolf/ file
-- [ ] #2 Every chapter of agentic-setup.md reflects the setup on dev as of 2026-11-29 with path:line citations, checked by adversarial verifiers
-- [ ] #3 All Mermaid diagrams render in mermaid 11.4.1 (headless check) and are in English
-- [ ] #4 agentic-setup.html, the image brief and the three plates (SVG, PNG, 2x PNG, PDF for the overview) show the refreshed facts and numbers
-- [ ] #5 python evaluate.py --quick shows no new FAIL
+- [x] #1 The branch is merged with current origin/dev and its diff against origin/dev touches no .wolf/ file
+- [x] #2 Every chapter of agentic-setup.md reflects the setup on dev as of 2026-11-29 with path:line citations, checked by adversarial verifiers
+- [x] #3 All Mermaid diagrams render in mermaid 11.4.1 (headless check) and are in English
+- [x] #4 agentic-setup.html, the image brief and the three plates (SVG, PNG, 2x PNG, PDF for the overview) show the refreshed facts and numbers
+- [x] #5 python evaluate.py --quick shows no new FAIL
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -40,3 +40,9 @@ Robert closed PR 703 (2026-11-29): the description showed the setup of 15 Nov, i
 
 2026-11-29: origin/dev (f6065328a, 31 commits na de peildatum 0243dfbfc) zonder conflicten in de branch gemerged; de beschrijving houdt peildatum 0243dfbfc.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Bewijs per AC (sessie van 2026-11-29). AC1: branch gemerged met origin/dev f6065328a (merge d412aff81, geen conflicten); git diff --name-only origin/dev...HEAD bevat geen enkel .wolf/-bestand (alleen docs/process/agentic-setup*, docs/process/images/agentic-setup-*, tools/agentic-plates/* en de taakbestanden TASK-1984 en TASK-3170). AC2: twaalf feitenbladen tegen dev 0243dfbfc actualiseerd en adversarieel geverifieerd (2.207 oude claims getoetst, 206 correcties waarvan 5 weerleggingen); hoofdstukken 3-14 elk door een schrijver en een adversariele reviewer (2.466 citaten heropend, 113 correcties, 63 aanvullingen), hoofdredactie met eindreview (74 citaten, 9 correcties), documentbrede critici (consistentie 39, volledigheid 10, privacy en stijl 35, citatensteekproeven 33) met zes fixers; elke claim met pad:regel of commit. AC3: scratchpad/mmd/check.js (mermaid 11.4.1, headless Chromium) op docs/process/agentic-setup.md: 80 ok, 0 fail, 80 total; diagramteksten Engels (privacy- en stijlcriticus). AC4: agentic-setup.html bijgewerkt en gesynchroniseerd met het definitieve document (shot3.js op 1440 en 400 px: geen fouten, geen horizontale scroll, drie platen geladen; 206 kB); beeldbrief gesynchroniseerd met de plaatscripts en PNG's; platen A, B en overzicht opnieuw gegenereerd: SVG, PNG (2560x1440 en 1920x1080), 2x-PNG 5120x2880 en PDF. AC5: python3 evaluate.py --quick op d412aff81: 97 resultaten, 90 PASS, 0 WARN, 0 FAIL, 7 INFO; governance- en drifttests (test_adr_governance, test_agent_core_block, test_claude_md_core, test_sat_ground_truth_block) OK. Status In Review: Done pas als het document op dev landt (zie S13.1 in het document zelf).
+<!-- SECTION:FINAL_SUMMARY:END -->
