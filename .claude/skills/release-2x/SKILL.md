@@ -52,6 +52,7 @@ Each push to `release/2.x` happens only inside this flow after checkpoint 1.
 
 ### Phase 0: Preconditions and go
 
+0. **Build ledger** (Robert, 2026-11-29; "The build ledger" in `docs/guides/agent-build-and-bench.md`): open `python scripts/buildledger.py open <semver>` and link the file in the tracking task. Every phase adds its facts as lines (`python scripts/buildledger.py add <build> <who> <type> "<fact>" ["<evidence>"]`). A fact that is not in the ledger is not evidence. A different binary than the soaked or benched one needs its own `soak` and `bench` lines or a `waiver` line with Robert's words verbatim.
 1. The candidate is a dev commit that shipped as a beta (or rc) and passed field
    testing. Name it: `CAND=<commit>` (usually the last beta tag: `git rev-parse "v2.0.0-beta.N^{}"`).
    Everything between that beta and `CAND` must be bench-tested.
@@ -148,6 +149,8 @@ Checkpoint 1 still gates every push, the tag and the publish (Robert, via the co
 
 ### Phase 4: Build and bench check
 
+The build hashes, the bench results and the long run are ledger lines written by whoever did them; this phase cites those lines, not chat.
+
 1. Announce the build; one build at a time; esp32-combo only:
    ```bash
    OTGW_BUILD_JOBS=4 ./.build-python/python.exe build.py > "$TMP/build-<v>.log" 2>&1
@@ -173,6 +176,7 @@ Checkpoint 1 still gates every push, the tag and the publish (Robert, via the co
 
 ### Phase 5: Push, tag, draft, publish
 
+0. Before the push, the tag and the publish: read the ledger and run `python scripts/buildledger.py check <build> --for publish`. The publish is a `PUBLISHED` line. The ledger is kept 7 days after it, then archived (`python scripts/buildledger.py archive --days 7`).
 1. `git push origin HEAD:release/2.x` (after checkpoint 1; never force).
 2. Tag and verify:
    ```bash

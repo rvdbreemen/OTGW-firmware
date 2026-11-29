@@ -48,6 +48,17 @@ Asset naming: `OTGW-firmware-<token>-<semver>+<githash>-flash.zip` (plus
 concurrently in one worktree, shared `.pio/build/` corrupts (bug-034 class);
 wipe the affected `.pio/build/<env>` dir and rebuild solo to recover.
 
+## The build ledger
+
+Maintainer decision (Robert, 2026-11-29): per build one file is the single truth about what happened to that build, `OTGW-field-data/_builds/<build>.md` (for example `2.0.0-beta.504.md`). A rebuild with another githash is a new build. **A fact that is not in the ledger is not evidence:** a soak, bench result, test run, waiver or publish that has no line is not counted at the publish step, in a bench report or in a task's final summary.
+
+- **What a line holds:** the time (set by the tool from the laptop clock, never typed), who (the agent role: `docs`, `poc-dev`, `otgw-dev`, `bench-tester`, `coordinator`), the type, the fact (counts, hashes, sizes, the result, and what was NOT verified) and the evidence (a file path, a commit or a message id). Types: `build`, `bench`, `soak`, `test`, `decision`, `waiver`, `publish`, `note`, `issue`.
+- **Append-only:** below the line `## Log` nothing is edited; a wrong line is answered by a new line. The STATUS block above the log is rewritten by the coordinator before each publish.
+- **Who appends:** whoever did the thing, right after doing it. The developer writes `build` and `test`, the bench-tester `bench`, `soak` and `issue`, the coordinator `decision`, `publish` and the STATUS block, docs the checks of the release text and notes. A waiver is a `waiver` line with Robert's words verbatim, with channel and time; no waiver line, no waiver.
+- **A different binary than the soaked one** (a new build, a new githash) is a new `build` line and needs its own `soak` line or an explicit `waiver` line.
+- **Tool:** `python scripts/buildledger.py open <build>` creates the file; `python scripts/buildledger.py add <build> <who> <type> "<fact>" ["<evidence>"]` appends a line; `python scripts/buildledger.py check <build> --for publish` fails while a proof is missing; `python scripts/buildledger.py archive --days 7 [--dry-run]` archives. The older `~/.claude/agent-restart/tools/buildtrack.py <build> <who> <type> "<fact>" ["<evidence>"]` appends to the same file.
+- **Retention:** a ledger is kept for 7 days after its `PUBLISHED` line; then `archive` moves it to `OTGW-field-data/_builds/archive/<year>/`. The nightly cleanup runs `python scripts/buildledger.py archive --days 7` after the cleanup.
+
 ## Test automation (on-device / soak)
 
 End-to-end loop for firmware changes that need on-device validation (e.g. the
