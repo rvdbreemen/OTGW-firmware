@@ -3,11 +3,11 @@ id: TASK-3025
 title: >-
   ADR-107 heap recovery: drop /ws clients by aborting their TCP instead of a WS
   close (likely AC3 entry into the stuck DISCONNECTING state)
-status: In Progress
+status: Done
 assignee:
   - '@otgw-dev'
 created_date: '2026-11-22T01:58:00Z'
-updated_date: '2026-11-27T20:11:00Z'
+updated_date: '2026-11-29T07:12:00Z'
 labels:
   - heap
   - websocket
@@ -28,10 +28,6 @@ Parent: TASK-3024. ADR-107's action 1 (emergencyHeapRecovery, helperStuff.ino:13
 <!-- AC:BEGIN -->
 - [x] #1 Design note: which task does the abort, why it is safe against the async_tcp deletion of the client, and the superseding ADR (Proposed) that replaces ADR-107 action 1
 - [x] #2 Host test: at CRITICAL the recovery aborts every /ws connection (RST) instead of a WS close; red on the code before
-- [ ] #3 Bench: a forced CRITICAL (or a reproduction) shows the /ws client gone at once with its memory back, and a web UI tab reconnecting
-
-- [ ] #1 Design note: which task does the abort, why it is safe against the async_tcp deletion of the client, and the superseding ADR (Proposed) that replaces ADR-107 action 1
-- [ ] #2 Host test: at CRITICAL the recovery aborts every /ws connection (RST) instead of a WS close; red on the code before
 - [x] #3 Bench: a forced CRITICAL (or a reproduction) shows the /ws client gone at once with its memory back, and a web UI tab reconnecting
 <!-- AC:END -->
 
@@ -58,3 +54,9 @@ otgw-architect verification 2026-11-27 21:xx (D-class triage): AC1 holds: the de
 
 Caveat for AC3: the tabs are emulated raw /ws clients with a fixed 5 s reconnect (kbench/armtest tools), not a real browser tab; the browser reconnect logic itself (backoff, paused state) was checked separately on 7d20639 with a fake WebSocket in the real v2.js (TASK-3124, bench-61/2026-11-27_B2/ui). Also: HTTP is unreadable during the hold, so ws_clients[] is read after the release; 3 clean runs are evidence, not proof (ADR-301 arms n>=20 follow in the lane A matrix, still running).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+AC block repaired 2026-11-29 (it held every AC twice with contradicting ticks; the duplicate lines were removed). AC1: ADR-295 (Accepted 2026-11-27, partly supersedes ADR-107 action 1) holds the design: abort of the tracked /ws pcbs under LOCK_TCPIP_CORE() on tcp_active_pcbs, no AsyncClient pointer touched; the AC text says Proposed, the ADR has since been accepted. AC2: fresh run 2026-11-29 on a tree at origin/dev: python -m pytest tests/test_platform_tcp_abort_where.py -q gives 12 passed 1 skipped (the skip is the byte-order source pin, which needs the AsyncTCP sources on the machine); tests/test_ws_rx_timeout_reap.py gives 9 passed; red on the old header recorded in commit 9098f99ec. AC3: bench evidence by the bench-tester, OTGW-field-data/_train/20261127-heaprec-K.md lines 10-13 and 40: unit .63, forced CRITICAL by the telnet K hold, 3 runs PASS, both /ws clients aborted (ws_aborted=2), RST 14 ms later, tab back after 5.1 s, free heap back, no reboot, counter hd_ws_recovery_abort equals the sum of ws_aborted. Not verified: the tabs were emulated raw /ws clients, not a real browser; 3 runs are evidence, not proof (the n>=20 arms of ADR-301 still run); the use-after-free corner against the AsyncTCP error callback has no host test.
+<!-- SECTION:FINAL_SUMMARY:END -->
