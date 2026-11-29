@@ -143,7 +143,8 @@ Host tests on the pure tuner block, red on the code without the advice and green
 
 Also:
 - the replay test: identical tuner decisions;
-- otgw-bench-tester: the REST field and the MQTT topics appear; a reboot keeps the 7-day block; a filesystem OTA keeps it too (the same `days_with_data` before and after).
+- otgw-bench-tester: the REST field and the MQTT topics appear; a reboot keeps the 7-day block; after a filesystem OTA `/sat_advice7d.json` still exists if it existed before.
+- A short bench cannot show `days_with_data` above 0: that needs data across a local day boundary. The proof that a filesystem OTA keeps the 7 days is the host test of the keep list above; the bench only confirms that the file survives.
 
 ## Alternatives Considered
 
