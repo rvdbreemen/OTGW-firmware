@@ -3,11 +3,11 @@ id: TASK-2926
 title: >-
   Web UI: Advanced > File System table runs past a 375 px phone screen (page
   scrolls sideways)
-status: In Progress
+status: Done
 assignee:
   - '@otgw-ux-designer'
 created_date: '2026-11-19T19:18:00Z'
-updated_date: '2026-11-27T05:25:00Z'
+updated_date: '2026-11-29T07:09:00Z'
 labels:
   - webui
   - ui
@@ -38,3 +38,9 @@ Side note (coordinator: no own task): at 375 px the sub-tab strips scroll horizo
 
 2026-11-27 otgw-ux-designer: desktop check added (test case at 1400 px: no sideways scroll, a short name stays on one line, row height under 60 px). Old css (HEAD copy via OTGW_DATA_DIR): 1400 px PASS (layout unchanged), 375 px EN and NL FAIL. Fix: 3 of 3 PASS. Screenshots at 375 and 1400 px before and after in docs/evidence/2026-11-27_ux-polish/2926/. Waits for the web UI commit with the prerelease bump after the release commit, then a push slot.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+AC1 and AC2: fix 13f38dba4 (v2.css .fstable .fn overflow-wrap:anywhere, td padding at max-width 480 px) is on origin/dev (0243dfbfc). Fresh run 2026-11-29 08:15 on a tree at origin/dev: node --test tests/webui/fs-table-375-2926.test.mjs gives 3 pass, 0 fail (375 px EN and NL, 1400 px). Red on the old css was recorded 2026-11-27 (scrollWidth 382 > clientWidth 360, EN and NL). Screenshots: docs/evidence/2026-11-27_ux-polish/2926/. Not verified: a real device; the No boiler detected modal cut-off was not reproduced separately.
+<!-- SECTION:FINAL_SUMMARY:END -->
