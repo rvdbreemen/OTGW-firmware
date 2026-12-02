@@ -77,7 +77,9 @@ class OptIn(unittest.TestCase):
             self.assertIn('addBool(F("%s")' % k, rest)
         self.assertIn('"remotetelemetry",', rest)            # POST whitelist
         st = text(SRC / "settingStuff.ino")
-        self.assertIn('PSTR("remotetelemetry"))==0)   remoteTelemetryRequestOptIn(EVALBOOLEAN(newValue), g_remoteTelemetryPostSource);', st)
+        # TASK-3135 (review M3): the opt-in is applied by postSettings() after the consent check, not by updateSetting() (settings.ini path)
+        self.assertIn('remoteTelemetryRequestOptIn(EVALBOOLEAN(newValue), g_remoteTelemetryPostSource);', rest)
+        self.assertNotIn('remoteTelemetryRequestOptIn(', st)
         self.assertNotRegex(st, r'writeJson\w*\(file, F\("remotetelemetry"\)', "the choice belongs in NVS, not settings.ini")
         self.assertIn("remoteTelemetryApplyPendingOptIn();", body(DEV, "void remoteTelemetryLoop() {"))
         self.assertIn("remoteTelemetryApplyOptIn(on, src);",

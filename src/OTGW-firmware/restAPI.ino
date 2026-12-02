@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.0-beta.507
+**  Version  : v2.0.0-beta.508
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -4675,6 +4675,7 @@ static const char* const PROGMEM knownSettings[] = {
   "ui_onboarded",
   "updatecheck", "updatecheckasked", "updatecheckbeta",   // TASK-2023
   "remotetelemetry",   // TASK-2937: NVS, applied by remoteTelemetryRequestOptIn()
+  "remotetelemetryresetid",   // TASK-3135 (review S1): ADR-302 new telemetry ID; handled in postSettings() before updateSetting(), but isKnownSetting() runs first
   "webhookcontenttype", "webhookenable", "webhookenabled",
   "webhookpayload", "webhooktriggerbit", "webhookurloff", "webhookurlon",
   "wifidns1", "wifidns2", "wifigateway", "wifinoportal", "wifistaticip", "wifisubnet",
@@ -4733,11 +4734,11 @@ void postSettings()
       strncasecmp_P(field, PSTR("satblebindkey"), 13) == 0) {
     RESTDebugTf(PSTR("--> field[%s] => newValue[***]\r\n"), field);
   } else {
-    // the debug text goes into the remote telemetry stream: a location is shown at 0.1 degree (privacy sample test, coordinator grep)
+    // the debug text goes into the remote telemetry stream (ADR-302 dec. 3): every value passes diagRedactSetting, so free text
+    // (webhook URL with its token, host names, topics, addresses) shows as set/empty, a location at 0.1 degree, a plain number or boolean as is
     char shownBuf[24];
-    const char *shown = newValue;
-    if (diagNameIsLocation(field, strlen(field))) { diagRedactSetting(field, newValue, shownBuf, sizeof(shownBuf)); shown = shownBuf; }
-    RESTDebugTf(PSTR("--> field[%s] => newValue[%s]\r\n"), field, shown);
+    diagRedactSetting(field, newValue ? newValue : "", shownBuf, sizeof(shownBuf));
+    RESTDebugTf(PSTR("--> field[%s] => newValue[%s]\r\n"), field, shownBuf);
   }
   // TASK-2025: without PSRAM BLE cannot be switched on (the setter refuses it too); say so instead of a 200.
   if (strcasecmp_P(field, PSTR("satbleenable")) == 0 && EVALBOOLEAN(newValue) && !psramFound()) {
@@ -4765,6 +4766,10 @@ void postSettings()
       webSend(400, F("application/json"), F("{\"error\":\"consentVersion must be the current consent text version\"}"));
       return;
     }
+    // TASK-3135 (review M3): this is the only place that applies the opt-in, after the consent version check above
+    remoteTelemetryRequestOptIn(EVALBOOLEAN(newValue), g_remoteTelemetryPostSource);
+    webSend(200, F("application/json"), body);
+    return;
   }
 #endif
   updateSetting(field, newValue);

@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-Core.ino
-**  Version  : v2.0.0-beta.507
+**  Version  : v2.0.0-beta.508
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **  Borrowed from OpenTherm library from: 
@@ -6929,7 +6929,13 @@ void handlePICSerial()
             }
           }
           if (dropReason == nullptr && satBlocksExternalCommand(sWrite, (int)bytes_write)) {
+#if HAS_REMOTE_TELEMETRY
+            remoteTelemetryMute(true);    // ADR-302 decision 8 (review M4): the refused command text goes to telnet only, never into the stream
+#endif
             satNoteExternalRefused(sWrite, (int)bytes_write);   // counts and logs the refusal
+#if HAS_REMOTE_TELEMETRY
+            remoteTelemetryMute(false);
+#endif
             dropReason = PSTR("blocked command");
           } else if (dropReason != nullptr) {
             satNoteBridgeDropped(dropReason);
@@ -6952,13 +6958,25 @@ void handlePICSerial()
         if (bytes_write > 0) remoteTelemetryEvBridge(sWrite, bytes_write, false);   // TASK-1473: a bridge command line
 #endif
         if (state.debug.bOTGWSimulation) {
+#if HAS_REMOTE_TELEMETRY
+          remoteTelemetryMute(true);    // ADR-302 decision 8 (review M4): bridge command text is not recorded, telnet only
+#endif
           OTDebugTf(PSTR("Net2Ser blocked by simulation mode: [%s] (%d)\r\n"), sWrite, bytes_write);
+#if HAS_REMOTE_TELEMETRY
+          remoteTelemetryMute(false);
+#endif
           if (bytes_write > 0) {
             snprintf_P(cMsg, sizeof(cMsg), PSTR("Simulation blocked cmd [%s]"), sWrite);
             sendEventToWebSocket('!', cMsg);
           }
         } else {
+#if HAS_REMOTE_TELEMETRY
+          remoteTelemetryMute(true);    // ADR-302 decision 8 (review M4): bridge command text is not recorded, telnet only
+#endif
           OTDebugTf(PSTR("Net2Ser: Sending to OTGW: [%s] (%d)\r\n"), sWrite, bytes_write);
+#if HAS_REMOTE_TELEMETRY
+          remoteTelemetryMute(false);
+#endif
           if (bytes_write > 0) sendEventToWebSocket('>', sWrite); // log every ser2net command
           // Track ser2net activity and remove conflicting queue entries
           if (bytes_write >= 3 && sWrite[2] == '=') {

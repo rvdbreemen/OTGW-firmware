@@ -1,7 +1,7 @@
 /*
 ***************************************************************************  
 **  Program  : settingsStuff
-**  Version  : v2.0.0-beta.507
+**  Version  : v2.0.0-beta.508
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -913,11 +913,11 @@ void updateSetting(const char *field, const char *newValue)
       strncasecmp_P(field, PSTR("SATblebindkey"), 13) == 0) {
     DebugTf(PSTR("-> field[%s], newValue[***]\r\n"), field);
   } else {
-    // the debug text goes into the remote telemetry stream: a location is shown at 0.1 degree (privacy sample test, coordinator grep)
+    // the debug text goes into the remote telemetry stream (ADR-302 dec. 3): every value passes diagRedactSetting, so free text
+    // (webhook URL with its token, host names, topics, addresses) shows as set/empty, a location at 0.1 degree, a plain number or boolean as is
     char shownBuf[24];
-    const char *shown = newValue;
-    if (diagNameIsLocation(field, strlen(field))) { diagRedactSetting(field, newValue, shownBuf, sizeof(shownBuf)); shown = shownBuf; }
-    DebugTf(PSTR("-> field[%s], newValue[%s]\r\n"), field, shown);
+    diagRedactSetting(field, newValue ? newValue : "", shownBuf, sizeof(shownBuf));
+    DebugTf(PSTR("-> field[%s], newValue[%s]\r\n"), field, shownBuf);
   }
 
   // TASK-564: per-field no-op detection. SergeantD's alpha.3 telnet log showed
@@ -1064,7 +1064,12 @@ void updateSetting(const char *field, const char *newValue)
   else if (strcasecmp_P(field, PSTR("updatecheckasked"))==0)  settings.ui.bUpdateCheckAsked = EVALBOOLEAN(newValue);  // TASK-2023
   else if (strcasecmp_P(field, PSTR("updatecheckbeta"))==0)   settings.ui.bUpdateCheckBeta = EVALBOOLEAN(newValue);   // TASK-2023
 #if HAS_REMOTE_TELEMETRY
-  else if (strcasecmp_P(field, PSTR("remotetelemetry"))==0)   remoteTelemetryRequestOptIn(EVALBOOLEAN(newValue), g_remoteTelemetryPostSource);     // TASK-2937: NVS, not settings.ini
+  else if (strcasecmp_P(field, PSTR("remotetelemetry"))==0) {
+    // TASK-3135 (review M3, ADR-299 + ADR-302 decision 1): the opt-in lives in NVS and is applied only by postSettings(), after the
+    // consent version check. updateSetting() is also what readSettings() calls for every settings.ini line (a USB --migrate restore, a
+    // hand-edited file), so a "remotetelemetry": true there must not switch the upload on.
+    DebugTln(F("remotetelemetry: not applied from settings.ini; switch it on in the web UI (consent dialog)"));
+  }
 #endif
   else if (strcasecmp_P(field, PSTR("sat_onboarded"))==0)     settings.ui.bSatOnboarded = EVALBOOLEAN(newValue);  // TASK-1012: no g_sawKey migration — defaults false so existing SAT users are prompted once (client gates on satenabled)
 
