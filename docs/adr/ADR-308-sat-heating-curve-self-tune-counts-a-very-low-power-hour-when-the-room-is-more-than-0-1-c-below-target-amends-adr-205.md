@@ -59,6 +59,7 @@ Decisions this rests on:
 - **Entry 502** (Sergeant D, Q4 = C, 2026-11-27): count low-modulation hours when the room is under target. Release 2.1.0 as posted.
 - **Entry 513** (Sergeant D, Q-3106b = B, 2026-11-28): such an hour counts only when the room is more than 0.1 C below target, the same limit the tune uses for its warm-up phase. Release 2.1.0 as posted.
 - **Robert, 2026-11-28 19:42:33 UTC**, #dev-sat-mqtt message 1576322428009975940, read back by otgw-architect: "ADD the auto tune counting at very low power now." This moves the release from 2.1.0 to the next 2.0.0 beta. The release scope is Robert's call. The behaviour is Sergeant D's entry 513 and is unchanged.
+- **Entry 546** records this order. The conflict with entry 513 (posted for release 2.1.0) is about the release scope only, and entry 546 resolves it: Robert's order moves the release, the behaviour stays entry 513. Entry 547 records that 513 limits entry 174 in effect.
 
 Evidence: the replay `OTGW-field-data/_comms/selftune_replay/REPORT.md` (otgw-webui, 2026-11-27, read by otgw-architect). It compiles the real pure tuner block and feeds it the recorded ticks.
 - indigo_light beta.428, 25 h: with "any shortfall" (error > 0), 14 hours count instead of 4. The 12-hour window fills at hour 16 with a mean of +3.06 C, both phases agree, and the coefficient goes 2.30 -> 2.35.
@@ -132,10 +133,11 @@ The `min_mod` exclusion of the self-tune no longer applies to a tick whose error
 
 ## Open Questions
 
-- [ ] A register entry for Robert's order of 2026-11-28 19:42:33 UTC (message 1576322428009975940): it moves entry 513 from 2.1.0 to the next 2.0.0 beta. Owner: otgw-docs via the coordinator. It must exist before the code ships.
-- [ ] Sergeant D is told that entries 502 and 513 now ship in the 2.0.0 beta instead of 2.1.0, with the replay result at his threshold. Owner: BlueFlame after the beta, through the coordinator.
-- [ ] Entry 174 (Robert, 2026-10-31: accept the low-load blind spot) is not named as changed by entries 502 or 513. The register should say that 513 now limits it. Owner: otgw-docs.
+- [x] A register entry for Robert's order of 2026-11-28 19:42:33 UTC (message 1576322428009975940): it moves entry 513 from 2.1.0 to the next 2.0.0 beta. Closed by entry 546 (register origin/main `970f207`, read by otgw-architect 2026-12-02).
+- [x] Sergeant D is told that entries 502 and 513 now ship in the 2.0.0 beta instead of 2.1.0. Closed by a maintainer decision, not by a confirmation from Sergeant D: Robert answered B (Discord DM 1577572267934613565, 2026-12-02 07:28 laptop time, reply to the coordinator's question 1577571316234715289; relayed by the coordinator, not seen by otgw-architect): no extra message to Sergeant D; the post "shipped in beta.503" (1576354651526135989, 2026-11-28 21:50 UTC) counts as told. Background (BlueFlame's message history, relayed): D was never told explicitly that the 2.1.0 scope of entry 513 moved to 2.0.0; earlier posts told him 2.1.0 (1575996168259899555 and others).
+- [x] Entry 174 (Robert, 2026-10-31: accept the low-load blind spot) is not named as changed by entries 502 or 513. Closed by entry 547 (513 limits 174 in effect).
 - [ ] Replay on indigo_light's beta.451 run, or a longer modulating-boiler capture, at 0.1 C. Owner: otgw-poc-dev.
+- [ ] A run of the very-low-power counting on a unit (so far host tests and open-loop replays only; TASK-3182 item 8). Planned after the beta.505 bench.
 
 ## Related Decisions
 

@@ -136,3 +136,21 @@ The combo logs its detection result to the USB/IDF console at boot (ERROR level)
 - `picEnabled=1, eMode=1` → PIC found on these pins (Classic mode). Correct.
 - `picEnabled=0, eMode=2` → PIC not found → either a pin is still wrong or the
   PIC wiring differs; re-check against this table.
+
+
+## 6. Pin defaults and electrical claims
+
+A pin default or an electrical claim stays unconfirmed, and the default stays unset, until the hardware owner states it in his own words with the voltage limits. The commit that sets it cites the link to his message. A pin default ships in a beta only when that beta's notes carry its electrical limits.
+
+The claims about the OTGW32 that the documents carry today, and where each one comes from (read from the notes of TASK-3120 and TASK-3115 on 2026-12-02; the code lines were checked in the same pass). A claim whose message link is not recorded is marked as such: it stays a claim of the hardware owner until the link is added.
+
+| Claim | Source | Link to the owner's message |
+|---|---|---|
+| The W5500 Ethernet chip uses SPI on GPIO 11, 12, 13, 14 and 15 | the hardware owner, #beta-testing, 2026-11-27 | 1575787624054919179 |
+| The 1-wire line (Dallas sensors) is on GPIO 4; the Dallas pin default on an OTGW32 is 4 | the same message ("1-Wire is connected to GPIO 4"); `PIN_1WIRE` in `src/libraries/Platform/src/boards.h` | 1575787624054919179 |
+| Terminal block J4 is not fitted at the factory; terminal 1 is nearest the reset button | the hardware owner, #beta-testing, 2026-11-27 | 1575791889997635705 |
+| Terminals 1 and 2 are the OpenTherm boiler lines, terminals 3 and 4 the thermostat lines | the hardware owner, #beta-testing, 2026-11-27 | 1575792251446108192 |
+| Terminal 5 (DI) is on GPIO 5 through a 330 ohm series resistor, with a 3.3 k pull-up and a 470 pF capacitor to ground; the S0 pin default on an OTGW32 is 5 | the hardware owner's corrected answer, recorded in the notes of TASK-3120 | not recorded in the task notes |
+| The DI pad (GPIO 5) and the 1-wire pad (GPIO 4) are 3.3 V inputs and are not 5 V tolerant | "reported by the board's hardware owner" (the 3.3 V warning in this file and the manual) | not recorded in the task notes |
+
+Open: the three links marked "not recorded" belong with the owner of TASK-3120 and the commit that set the S0 default (`af250d5b8`); counting S0 pulses on the DI pad is untested (the manual says so).

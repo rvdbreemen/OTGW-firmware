@@ -26,6 +26,7 @@ SCRIPT = Path(os.environ.get("BETA_PUBLISH_SCRIPT", HERE.parent / "scripts" / "b
 FAKE_GH = HERE / "fixtures" / "fake_gh.py"
 sys.path.insert(0, str(SCRIPT.parent))
 import importlib.util  # noqa: E402
+from unittest import mock  # noqa: E402
 
 _spec = importlib.util.spec_from_file_location("beta_publish_under_test", SCRIPT)
 bp = importlib.util.module_from_spec(_spec)
@@ -82,6 +83,10 @@ class World:
         self.notes = self.tmp / "notes.md"
         self.notes.write_text(notes_text(), encoding="utf-8")
         self.ledger.write_text("")
+        # TASK-3176: the per-build ledger gate (scripts/buildledger.py) reads the REAL OTGW-field-data/_builds unless told otherwise; the
+        # older tests are about the other gates, so it is OFF by default and the LedgerGate tests below switch it on in a temp dir
+        self.bl_dir = self.tmp / "buildledgers"
+        self.env = {"OTGW_BUILD_LEDGER": "0", "OTGW_BUILD_LEDGER_DIR": str(self.bl_dir)}
 
     # build dir ------------------------------------------------------------------------------------------------
     def make_build(self, githash):
@@ -121,7 +126,7 @@ class World:
                 "--scratch", str(self.scratch), "--ledger", str(self.ledger), *extra]
         out, err = io.StringIO(), io.StringIO()
         os.environ["FAKE_GH_DIR"] = str(self.ghdir)
-        with redirect_stdout(out), redirect_stderr(err):
+        with mock.patch.dict(os.environ, self.env), redirect_stdout(out), redirect_stderr(err):
             rc = bp.main(argv, gh_cmd=[sys.executable, str(FAKE_GH)])
         return rc, out.getvalue(), err.getvalue()
 
@@ -547,6 +552,59 @@ class RealRun(Base):
         rc, out, err = self.real(w)
         self.assertEqual(rc, 0, out + err)                 # shortened body fits: the fake enforces 125000
         self.assertLessEqual(len(w.state()["releases"][0]["body"]), 125000)
+
+
+class LedgerGate(Base):
+    """TASK-3176: the per-build ledger gate of a REAL run (scripts/buildledger.py), on in a temp ledger dir. The gate is checked twice: the
+    line types before the dry-run gate, and after step 3 bound to the published binary (release githash + .ino.bin sha256)."""
+
+    def world(self):
+        w = World(self)
+        w.env = {"OTGW_BUILD_LEDGER": "1", "OTGW_BUILD_LEDGER_DIR": str(w.bl_dir)}
+        return w
+
+    def ledger(self, w, bench_names=None):
+        bl = bp._build_ledger()
+        bl.open_ledger(SEMVER, w.bl_dir)
+        git = w.cand[:7]
+        bl.add(SEMVER, "dev", "build", f"RELEASE BUILD {SEMVER}+{git}: .ino.bin 100 B sha256 {w.soaked[:12]}", "", w.bl_dir)
+        bl.add(SEMVER, "bench-tester", "bench", f"OTA of {bench_names or git} on .63 ok", "", w.bl_dir)
+        bl.add(SEMVER, "robert", "waiver", f"no extra soak of {bench_names or git}", "", w.bl_dir)
+        return bl
+
+    def test_real_run_refused_without_a_build_ledger(self):
+        w = self.world()
+        w.two_dry_runs_on_record()
+        out, err = self.refused(w, "no ledger for " + SEMVER, "--yes-publish")
+        self.assertIn("build ledger", err)
+
+    def test_real_run_refused_with_an_empty_build_ledger(self):
+        w = self.world()
+        w.two_dry_runs_on_record()
+        bp._build_ledger().open_ledger(SEMVER, w.bl_dir)
+        out, err = self.refused(w, "not ready to publish", "--yes-publish")
+        self.assertIn("'build' lines need", err)
+
+    def test_a_complete_ledger_passes_the_first_gate_and_the_next_gate_speaks(self):
+        w = self.world()
+        self.ledger(w)
+        w.ledger.write_text("t\t2.0.0-beta.435\tok\n")          # only one dry run: the dry-run gate refuses, so the ledger gate passed
+        out, err = self.refused(w, "the gate is 2", "--yes-publish")
+        self.assertIn("the required lines are there", out)
+
+    def test_evidence_of_another_binary_is_refused_after_step_3(self):
+        w = self.world()
+        self.ledger(w, bench_names="9999999")                     # bench and waiver name another githash than the published one
+        w.two_dry_runs_on_record()
+        out, err = self.refused(w, "not bound to the published binary", "--yes-publish")
+        self.assertIn(w.cand[:7], err)
+
+    def test_the_switch_off_is_printed(self):
+        w = self.world()
+        w.env["OTGW_BUILD_LEDGER"] = "0"
+        w.ledger.write_text("t\t2.0.0-beta.435\tok\n")
+        out, err = self.refused(w, "the gate is 2", "--yes-publish")
+        self.assertIn("build ledger gate SKIPPED", out)
 
 
 if __name__ == "__main__":

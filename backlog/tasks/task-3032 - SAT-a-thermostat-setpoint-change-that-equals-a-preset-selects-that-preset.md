@@ -1,11 +1,11 @@
 ---
 id: TASK-3032
 title: 'SAT: a thermostat setpoint change that equals a preset selects that preset'
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-22T09:14:00Z'
-updated_date: '2026-11-26T20:55:00Z'
+updated_date: '2026-12-02T05:38:00Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -47,3 +47,9 @@ Register check (coordinator request, 2026-11-26): all 32 private entries 469-500
 
 2026-11-26 premise check for the coordinator (read-only, beta.428 = v2.0.0-beta.428 SATcontrol.ino vs will_85903 capture 2026-11-26_beta.428_capture). (1) The preset at 06:55:53, 11:33:45, 20:50:43 (eco) and 20:50:46 was set by the MQTT path, not by satAdoptThermostatSetpoint: transcript lines 'handleMQTTca: MQTT SAT cmd: target [21]' then 'satHandleTar(3959): SAT: target 21.0 matches preset comfort, activating preset' then 'satHandlePre(2463): SAT: preset comfort -> target 21.0' (SATcontrol.ino:3939-3960 on beta.428). All 14 target changes of the capture arrived as 'MQTT SAT cmd: target [x]' on OTGW/set/otgw-berghem/sat (22:50:47 22.5 ... 20:50:46 21). The thermostat-follow path never adopted anything: 0 lines 'follow thermostat: target', and all 8 SATFOLLOW lines say adopted=0 (the thermostat only echoed SAT's own pushed TC=, push=1). The 'Thermostat setpoint set to X (push setpoint)' narration is SAT pushing TC= after the MQTT target. Who sent the MQTT target (OpenHAB, or a rule that copies the thermostat's dial) is not visible in the log; the tester's guess 'wife turned the Honeywell' is not supported as the path into SAT. (2) satAdoptThermostatSetpoint on beta.428 is identical to origin/dev (SATcontrol.ino:2498-2511): it clears the preset. Host harness, same inputs, push OFF and push ON (last TC= 19.0, non-echo value): beta.428 code preset=0 in both, the fix preset=comfort in both; an echo of SAT's own TC= is not adopted with push ON on both. So push-setpoint on or off changes only WHETHER an edge is adopted, never whether a matching preset is selected. (3) Premise: entry 465 / gruijter's report is a thermostat-originated change (his Homey app shows none because a thermostat change never selects a preset); his settings are not in my data (not checked). 3032 is still needed for: SAT enabled + follow-thermostat on, setpoint arriving as the thermostat's MsgID 16 T frame, push on or off. It changes nothing for a setup like will_85903's where the target arrives over MQTT sat/target (that path already matched presets).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Closed on a waiver by Robert, CLI, 2026-12-02 06:28-06:31 (interactive answer, relayed by the coordinator; not seen by otgw-docs). WAIVER (as relayed): 'thermostat path not run on a unit (no simulator); 48 tests, 15 new red old/green fix (e23c8f35c)'. Evidence re-checked 2026-12-02: e23c8f35c is an ancestor of origin/dev; python -m pytest tests/test_sat_follow_thermostat.py -q gives 48 passed; the 15 new cases failing on the old origin/dev code and the three mutants (window switch not ended, stale pre-custom value, tolerance 0.07) were recorded on 2026-11-26 and not repeated here. AC2, AC3 and AC4 are ticked in the task; AC1 (a thermostat change to a preset value selects that preset, shown in MQTT sat/preset and the HA climate entity) stays unticked on purpose (waived): the host test proves the preset and the single preset-topic publish, not the HA climate entity. Our own choices, from the notes: an equal-valued preset picks the first of comfort, eco, away, sleep, activity, home; the target stays the thermostat value; fPreCustomTemp stays 0 on a thermostat match. The premise check of 2026-11-26 found that in will_85903's beta.428 capture every preset change came from the MQTT path, not from the thermostat-follow path. NOT verified: the thermostat path on a unit (the coordinator decided on 2026-11-26 that there is no thermostat simulator), the HA climate entity, and the three tester steps of task3032_bench_request.md.
+<!-- SECTION:FINAL_SUMMARY:END -->

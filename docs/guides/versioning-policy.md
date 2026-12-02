@@ -39,4 +39,6 @@ The helper requires the current tag to match `^[a-zA-Z]+\.[0-9]+$` (so `alpha.6`
 OTGW_BUMP_HOOK_DISABLE=1 git commit -m "..."
 ```
 
+`OTGW_BUMP_HOOK_DISABLE=1` is also allowed for a lane that already carries its single bump (for example the lane that builds beta.505), only for that one commit, and the commit must be named in the build ledger of that build (Robert, CLI, 2026-12-02 06:47 to 06:50, relayed by the coordinator).
+
 If you find yourself reaching for the bypass routinely, the rule is wrong, not the commit. Open a backlog task to revisit the policy.
