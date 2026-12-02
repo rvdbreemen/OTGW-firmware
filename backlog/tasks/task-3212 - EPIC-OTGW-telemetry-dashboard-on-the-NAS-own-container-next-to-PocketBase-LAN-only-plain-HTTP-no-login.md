@@ -6,6 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-02T22:14:00Z'
+updated_date: '2026-12-02T22:48:00Z'
 labels:
   - telemetry
   - dashboard
@@ -31,3 +32,9 @@ Robert 2026-12-02. Separate project OTGW-dashboard (own folder/repo, own Dockerf
 - [ ] #6 views: overview totals, per-device statistics, day selector, decoded frames, dataset zoom, charts, Europe map; each shown with screenshots on synthetic data in Firefox, Safari (or WebKit) and Chrome
 - [ ] #7 privacy: no external requests from the page (no CDN, no map tiles, no fonts); LAN-only exposure verified from outside the LAN
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-02 23:5x otgw-architect, decisions relayed by the coordinator (Robert DM 1577814542954532865 and CLI 23:42; I did not read the DM text myself): (1) build our own app on decode_all.py with uPlot/Chart.js, d3-geo and a Natural Earth outline cut at build time (Grafana runner-up; Metabase/Superset out). (2) Pause/block per device = PocketBase stops storing; a unit-side stop is a separate task (milestone 2.1.0). (3) Map: dot at the weather lat/lon the unit already sends, rounded to 0.1 degree; units without it show 'location unknown'. The fallback, Cloudflare country header (recommended) or GeoIP, each needs a consent-text raise accepted by Robert first; GeoIP also conflicts with the no-IP decision. (4) No IP stored: PocketBase logs.logIP=false is live on the NAS (bench-tester, OTGW-field-data/_comms/pocketbase_logip_off_2026-12-03/); old rows are purged only on Robert's yes. (5) Retention: same rule as the backend (created < now-30 d, hourly). Still open: the read path (recommend an own dashboard auth collection, least privilege); whether a server-side pause refuses (403) or accepts and drops; and the README-vs-firmware block conflict (README:19-20 says the gateway turns its opt-in off; RemoteTelemetryDevice.h:1574-1588 only pauses). Records: OTGW-dashboard/docs/adr/ADR-001 (Proposed) and OTGW-field-data/_comms/dashboard_architecture_options_2026-12-03.md.
+<!-- SECTION:NOTES:END -->
