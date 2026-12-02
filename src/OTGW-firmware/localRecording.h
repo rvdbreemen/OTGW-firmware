@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : localRecording.h
-**  Version  : v2.0.0-beta.508
+**  Version  : v2.0.0-beta.509
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -150,6 +150,37 @@ static inline size_t diagScrubAddrs(char* buf, size_t len, bool mask) {
     } else {
       i++;
     }
+  }
+  return found;
+}
+
+static inline bool diagIsWordChar(char c) { return diagIsDigit(c) || (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || c == '_'; }
+// M1/M9 (2026-12-02): IPv6 addresses. A token of hex digits and ':' with at least two colons that either has "::" or has all 7 colons (8 groups),
+// standing alone (no letter, digit or '_' right before or after, and no '.' or '-' before it: 2.0.0-beta stays, a MAC is handled by diagScrubAddrs),
+// is overwritten with '*' of the same length. A time (08:55:38: no "::", 2 colons), "std::string" and "Wifi::begin" (a letter touches the token) stay.
+static inline size_t diagScrubIPv6(char* buf, size_t len, bool mask) {
+  size_t found = 0;
+  size_t i = 0;
+  while (i < len) {
+    const bool startOk = i == 0 || !(diagIsWordChar(buf[i - 1]) || buf[i - 1] == '.' || buf[i - 1] == '-' || buf[i - 1] == ':');
+    if (startOk && (diagIsHex(buf[i]) || buf[i] == ':')) {
+      size_t j = i, colons = 0;
+      bool dbl = false;
+      while (j < len && (diagIsHex(buf[j]) || buf[j] == ':')) {
+        if (buf[j] == ':') { colons++; if (j > i && buf[j - 1] == ':') dbl = true; }
+        j++;
+      }
+      const bool endOk = j == len || !(diagIsWordChar(buf[j]) || buf[j] == '.' || buf[j] == '-');
+      if (endOk && colons >= 2 && (dbl || colons == 7) && j - i >= 3) {
+        found++;
+        if (mask) memset(buf + i, '*', j - i);
+        i = j;
+        continue;
+      }
+      i = j > i ? j : i + 1;
+      continue;
+    }
+    i++;
   }
   return found;
 }
@@ -379,7 +410,7 @@ static inline void diagRedactBody(char* buf, size_t len) {
 // own MAC and host name, and every free-text setting the unit knows at run time (MQTT broker, user, topic prefix and unique id, NTP
 // server). A known word shorter than 3 characters is left alone (diagScrubWord). Returns how many were found.
 static inline size_t diagScrubAll(char* buf, size_t len, bool mask, const char* const* words, size_t nWords) {
-  size_t n = diagScrubAddrs(buf, len, mask) + diagScrubEmail(buf, len, mask) + diagScrubHostnames(buf, len, mask) +
+  size_t n = diagScrubAddrs(buf, len, mask) + diagScrubIPv6(buf, len, mask) + diagScrubEmail(buf, len, mask) + diagScrubHostnames(buf, len, mask) +
              diagScrubBareHex(buf, len, mask);
   for (size_t i = 0; i < nWords; i++) n += diagScrubWord(buf, len, words[i], mask);
   return n;
