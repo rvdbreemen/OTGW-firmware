@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-21T19:51:00Z'
-updated_date: '2026-11-29T06:11:00Z'
+updated_date: '2026-12-02T06:21:00Z'
 labels:
   - heap
   - websocket
@@ -49,4 +49,8 @@ Seen twice on .61 (OTGW32, no PSRAM): (1) beta.413+da42aca: hd_min_free_heap 144
 otgw-architect 2026-11-29 07:1x, dip-catcher design (docs only, no code): attribute each heap-watermark step to the wrapped REST/WS/webfile/MQTT handler during which platformMinFreeHeap() dropped (entry vs exit read); ring of 8 latest steps plus the lowest (uptime, path id, task name, step, free, maxblock, in-flight); hook allocation failures (size, task); mark a step shared when 2 wrapped paths overlap. Faster sampling not needed. Note: sampleHeapDip (helperStuff.ino:692) keeps the lowest loop-seen value, not the first. Full note: OTGW-field-data/_comms/task3024_dip_catcher_design_2026-11-29.md
 
 otgw-architect 2026-11-29 07:1x, plan after coordinator 07:14 (relayed by the coordinator; not seen by otgw-architect: the soak facts). Wrapped paths: REST handlers incl. postSettings/updateSetting (async_tcp), /ws send, webfile, MQTT loop and publish bursts, the deferred writeSettings flush and the weather fetch and 60 s task named in the 2026-11-28 plan. Each wrapper reads platformMinFreeHeap() at entry and exit; a drop is recorded with uptime, path id, task name (pcTaskGetName), step, free, maxblock, in-flight count. Ring: 8 latest steps plus the lowest, prerelease builds only (like tcpRing). Alloc-failure hook: size and task. Step flagged shared when 2 wrapped paths overlap. Owner: otgw-dev implements after the beta.504 candidate is on origin/dev (no base move now); otgw-architect second-reads the diff. ADR: not needed while the catcher is prerelease-only diagnostics in the existing heapdiag pattern (TASK-934/1673, tcpRing) with additive hd_ fields; an ADR is needed if it is to ship in release builds.
+
+2026-12-02 07:20 bench-tester, .76 data point (OTGW32 bench unit, 2.0.0-beta.503+a45fb21, no PSRAM; a bench-unit finding, not a field one). Passive read, no REST on the unit: hd_min_free_heap 492 (was 528 on 29 Nov; threshold 524), hd_enter low/warn/crit 6/11/2, bootcount 1265 unchanged, uptime 3d08h, mqttconnected true.
+
+Where it shows: logger witness_76b (NAS /volume1/docker/otgw-bench/runs/witness_76b/info.jsonl). Line 1, 2026-12-02 06:03:53: low/warn/crit 6/10/2, hd_min 492 (the logger was just started, so the minimum was already set). Line 23, 2026-12-02 06:26:16: warn 10 -> 11, hd_min stays 492. Last read 07:19:11 unchanged. The previous logger witness_76 ended 2026-11-29 19:15:58 (hd_min 528 at 08:06 that day), so the new minimum fell in the unobserved gap 29 Nov 19:16 to 2 Dec 06:03; the warn increment at 06:26 is one tier entry inside the observed window. Cause still unproven; hd_dip_* snapshot not read.
 <!-- SECTION:NOTES:END -->
