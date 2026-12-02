@@ -5,6 +5,15 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+No firmware change has landed since beta.504 (checked 2026-12-02 against `origin/dev` f6065328a: no commit since the tag touches `src/`).
+
+### Changed
+- Release tooling: per-build ledger scripts, `scripts/buildledger.py` (open, add, check, archive), a build line from `build.py`, a ledger gate and publish lines in `scripts/beta_publish.py` and `scripts/discord-post-build.sh` (TASK-3176). Nothing for a user to do.
+
+### Documentation
+- The build-ledger rule is in the release skills, `implement-next-task` and the build guide (TASK-3175); the tracking task of beta.504 is TASK-3174.
+- `docs/api/MQTT.md`: the `advice_7d` MQTT topics are published only while SAT is enabled and the self-tune is on; the REST value is also there with SAT off.
+
 ## [2.0.0-beta.504] - 2026-11-29
 
 Build in this beta: beta.504 only (previous public beta: beta.503). The firmware ran a 1 hour soak on a bench unit: restart counter constant in 58 of 58 samples, MQTT connected, no crash log, free memory flat. The bench unit used a real update and a simulation window, no real boiler.
