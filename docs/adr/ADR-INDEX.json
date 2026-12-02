@@ -12853,6 +12853,67 @@
       }
     },
     {
+      "id": "ADR-312",
+      "title": "Accept the blacklist-scrub residual risk for the first remote telemetry beta, with an honest consent text and a whitelist as follow-up (amends ADR-302 decision 3)",
+      "path": "ADR-312-accept-the-blacklist-scrub-residual-risk-for-the-first-remote-telemetry-beta-with-an-honest-consent-text-and-a-whitelist-as-follow-up-amends-adr-302-decision-3.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-12-02",
+      "decision_summary": "Accepting this ADR amends ADR-302 decision 3 (\"never collected\") for two cases, host names with an unknown ending and...",
+      "topics": [
+        "consent text",
+        "debug text",
+        "privacy",
+        "remote telemetry",
+        "scrub"
+      ],
+      "aliases": [
+        "blacklist scrub residual risk",
+        "M9",
+        "telemetry whitelist follow-up"
+      ],
+      "components": [
+        "diagScrubAll",
+        "telemetry consent text"
+      ],
+      "symbols": [
+        "CONSENT_VER_CURRENT",
+        "diagScrubAll",
+        "diagScrubWord"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Keep dlgmasked and dlgkept true to the scrub code; a change to one changes the other in the same commit.",
+          "Create the whitelist follow-up task and finish it before a rollout wider than the first beta.",
+          "Keep the first beta opt-in, off by default, a No final, 30-day retention, deletion on request."
+        ],
+        "must_not": [
+          "Promise in the consent text a masking that diagScrubAll does not do.",
+          "Widen the rollout beyond the first beta while the whitelist is not done."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "python tests/testremotetelemetryconsentscrubdrift.py: four tests, including a mutant that drops diagScrubIPv6 and must report exactly the claim \"IPv6\" as lost.",
+          "python tests/testremotetelemetryscrubvectors.py for the masked vectors and the false positives.",
+          "docs/telemetry/field-list.md lists the known gaps (lines 99 and 106)."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
       "id": "ADR-313",
       "title": "The mbedTLS allocator serves every mbedTLS user from PSRAM first on boards with PSRAM (amends ADR-263)",
       "path": "ADR-313-the-mbedtls-allocator-serves-every-mbedtls-user-from-psram-first-on-boards-with-psram-amends-adr-263.md",
@@ -21776,6 +21837,24 @@
     {
       "source": "ADR-318",
       "target": "ADR-302",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-312",
+      "target": "ADR-299",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-312",
+      "target": "ADR-302",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-312",
+      "target": "ADR-309",
       "type": "related",
       "resolved": true
     }
