@@ -47,6 +47,11 @@ status_history:
     changed_by: otgw-poc-dev (agent)
     reason: Robert decided 2026-12-02 (relayed by the coordinator, 12:23) to accept the M9 residual risk for the first beta with the honest text; draft from OTGW-field-data/_comms/telemetry_M9_proposed_adr_note_2026-12-02.md
     changed_via: adr-kit
+  - date: 2026-12-02
+    status: Proposed
+    changed_by: otgw-poc-dev (agent)
+    reason: Second residual rewritten after reading the flip tip 4bf290c67 (Robert chose option C, relayed by the coordinator 22:02; second reader otgw-architect confirmed the four read points, added the ring-full line). Still Proposed, Robert accepts.
+    changed_via: adr-kit
 ```
 
 ## Context
@@ -67,7 +72,7 @@ The choice is to close the gaps before the beta releases (a whitelist: only know
 
 ## Decision
 
-Accepting this ADR amends ADR-302 decision 3 ("never collected") for two cases, host names with an unknown ending and MQTT user names of one or two characters, and ADR-302 decision 8 (bridge traffic is not recorded) for one case, queued commands from the Classic port 25238 bridge (second accepted residual below). Both are accepted for beta releases only: the decision is valid for beta releases only; the whitelist follow-up task must be Done before the first stable 2.x release (`/release-2x`), and this ADR is revisited at that point.
+Accepting this ADR amends ADR-302 decision 3 ("never collected") for two cases, host names with an unknown ending and MQTT user names of one or two characters, and ADR-302 decision 8 (bridge traffic is not recorded) for three cases, the OT-Direct echo line of a port 25238 command, the OT-Direct ring-full line and the answers to bridge commands (second accepted residual below). Both are accepted for beta releases only: the decision is valid for beta releases only; the whitelist follow-up task must be Done before the first stable 2.x release (`/release-2x`), and this ADR is revisited at that point.
 
 For the beta releases the residual risk of the blacklist scrub is accepted, on four conditions:
 
@@ -79,7 +84,15 @@ For the beta releases the residual risk of the blacklist scrub is accepted, on f
 
 ### Second accepted residual: bridge-origin commands (ADR-302 decision 8)
 
-ADR-302 decision 8 says bridge traffic (port 25238) is not recorded. The event `EV_BRIDGE_IN` is never written, but a command that arrives over the bridge is passed on to the PIC and then reaches `EV_PIC_CMD` and the queue lines of the debug text on the Classic path, scrubbed like any text but recorded. Until the origin-flag follow-up lands, commands sent to the boiler are recorded from every source, including port 25238. otgw-dev closes the OT-Direct ring path before the build; the Classic path stays open and is accepted for the beta releases on the same terms as the first residual.
+ADR-302 decision 8 says bridge traffic (port 25238) is not recorded. The event `EV_BRIDGE_IN` is never written (`remoteTelemetryEvBridge()` is a no-op). The state below was read in the source of the flip tip `4bf290c67` on 2026-12-02 and checked with host tests; nothing was run on a unit. Points 1 and 2 stay "read, not run" until the bench decode named in Verification has been done. An earlier text of this ADR named the Classic bridge command and the ring gap as residuals; the source shows they are closed, and that text is replaced.
+
+1. **OT-Direct, closed (read).** The "OTDirect bridge: Sending" line and the "OTD: cmd" line are muted for a bridge line (`dd78ec58b`, `OTDirect.ino` `handleOTDirectBridgeStream()` and `handleOTDirectCommand()`), `EV_OTD_CMD` is skipped for it, and a bridge line that waits in `otdCmdTextRing` keeps its origin flag until the drain (`c201a5e87`, `tests/test_otd_ring_bridge_flag_3135.py`, which runs the real ring: 3 of 3 OK on the flip tip).
+2. **Classic, closed (read).** The "Net2Ser: Sending to OTGW" lines are muted (TASK-3135, `OTGW-Core.ino:6973-6978`, `tests/test_bridge_debug_not_recorded_3135.py`: 10 of 10 OK on the flip tip). The bridge bytes go to the PIC through `enqueuePICTx()` (`OTGW-Core.ino:6898`, `:6911`, `:6943`), not through `sendPICSerial()`, and `sendPICSerial()` is the only writer of `EV_PIC_CMD` (`OTGW-Core.ino:4630`). A Classic bridge command is therefore not recorded as a command event.
+3. **Open, accepted for the beta releases: the OT-Direct echo line.** `otDirectBridgeEvent()` prints "> PR=A" with `Debug(ot_log_buffer)` (`OTDirect.ino:1024`) and is not muted, so the text of a bridge command reaches the recorder once, scrubbed like any text. It has one caller, the bridge stream. The fix is a mute around that one call.
+4. **Open, accepted for the beta releases: the ring-full line (OT-Direct).** When `otdCmdTextRing` is full (8 slots), `sendPICSerial()` prints the command text, "sendPICSerial: OT-Direct command [..] dropped, text ring full" (`OTGW-Core.ino:4572`, `OTDebugTf`, recorder bit `DBGREC_OTMSG`, default mask `REMOTE_ALL`, `RemoteTelemetryDevice.h:998`). A bridge command reaches it only when the ring is full (rare), and a REST or SAT command reaches the same line. The fix mutes it for a bridge line only (`if (otdBridgeLine)`), so a REST or SAT command that finds the ring full stays visible. Points 3 and 4 are one small patch, about 12 lines in two files, with a source test that is red on the flip tip for both lines and green with the patch (`tests/test_remote_telemetry_bridge_text_not_recorded.py`); it ships in the next beta (task: see References). It was not compiled (the variable `otdBridgeLine` lives in `OTDirect.ino`, `OTGW-Core.ino` uses it; the build of the follow-up lane shows whether that is visible there).
+5. **Open, accepted for the beta releases: the response direction, both boards.** ADR-302 decision 8 says "in either direction", so this point is a deviation from it, named here, not something the decision allows. The boiler's answer to a bridge command is recorded like any answer: `EV_RESPONSE` (`OTGW-Core.ino:6633`) and the debug line `Debugln(buf)` (`:6639`). The unit cannot tell it from an answer to another source, so it is not muted. The mute is one slot per task, not a counter (`RemoteTelemetryDevice.h:302-305`), and `checkCommandResponse()` clears it (`OTGW-Core.ino:4317`, `:4325`); a wider mute scope around the command would therefore end early and hide other commands that run in it. The answers carry values (setpoints, ids, hex), not typed text (command table of `handleOTDirectCommand()`, read 2026-12-02; not proven for every body).
+
+The terms are those of the first residual: valid for the beta releases only; the follow-up task (mute the echo, decide the response direction, bench decode of a port 25238 command on one OT-Direct and one Classic unit) must be Done before the first stable 2.x release. The consent text is unchanged: it already says that commands sent to the boiler are collected, also those typed into the network serial port.
 
 ## Decision Contract
 
@@ -103,6 +116,9 @@ ADR-302 decision 8 says bridge traffic (port 25238) is not recorded. The event `
 - `python tests/test_remote_telemetry_consent_scrub_drift.py`: four tests, including a mutant that drops `diagScrubIPv6` and must report exactly the claim "IPv6" as lost.
 - `python tests/test_remote_telemetry_scrub_vectors.py` for the masked vectors and the false positives.
 - `docs/telemetry/field-list.md` lists the known gaps (lines 99 and 106).
+- On the flip tip: `python tests/test_bridge_debug_not_recorded_3135.py` (10 OK), `python tests/test_otd_ring_bridge_flag_3135.py` (3 OK), `python tests/test_otd_loop_task_commands.py` (8 OK); they pin points 1 and 2 of the second residual in the source (not a bench proof).
+- In the follow-up patch (not in the flip): `python tests/test_remote_telemetry_bridge_text_not_recorded.py`, a source check, red on the flip tip for the echo line and the ring-full line, green with the patch, with mutants; it does not see what a callee does to the one-slot mute.
+- Bench decode (follow-up, bench-tester, one OT-Direct and one Classic unit; not yet run): with the stream on, type a port 25238 command, download the recording and decode it. Expect no "Sending", "OTD: cmd", "Net2Ser" or "> " line with the command text, no `EV_PIC_CMD` and no `EV_OTD_CMD` for it, and the answer line present (point 5). A REST command sent at the same time must still be recorded. This run turns points 1 and 2 from "read" into "run".
 - Bench check (follow-up, for the bench-tester on .76; not yet run): read the unit's NVS `telemetry` keys first (does it hold a Yes?), then on a unit with no stored Yes (or with the `telemetry` namespace erased) run the USB `--migrate`; expect `optin` 2 (never asked), `consent_ver` 0, no upload, and `askNow` true (the dialog opens). A unit that already holds a Yes only proves the survival half, not this one.
 
 ## Alternatives Considered
@@ -130,7 +146,7 @@ None open for the beta releases (until the first stable 2.x). The cost and feasi
 
 ## Related Decisions
 
-- **ADR-302** (remote telemetry in the normal build): amends decision 3 for the beta releases; decision 1 (consent version) is unchanged; decision 8 (bridge traffic not recorded) is amended for the Classic port 25238 bridge commands (second accepted residual).
+- **ADR-302** (remote telemetry in the normal build): amends decision 3 for the beta releases; decision 1 (consent version) is unchanged; decision 8 (bridge traffic not recorded) is amended for the OT-Direct echo line, the ring-full line and the answers to bridge commands (second accepted residual).
 - **ADR-299** (opt-in, off by default, a No is final): the beta releases stay inside it.
 - **ADR-309** (English consent text for the beta releases): the text this ADR relies on is the English text.
 
@@ -139,5 +155,7 @@ None open for the beta releases (until the first stable 2.x). The cost and feasi
 - Flip review `OTGW-field-data/_comms/telemetry_flip_review_2026-12-02.md`, finding M9.
 - `docs/telemetry/field-list.md` lines 99 and 106; `src/OTGW-firmware/localRecording.h:161,191,411-415`; `src/OTGW-firmware/data/v2.js` (keys `dlg_kept`, `dlg_masked`, `dlg_choice`).
 - `tests/test_remote_telemetry_consent_scrub_drift.py`, `tests/test_remote_telemetry_scrub_vectors.py`, `test/host/test_local_recording_redaction.py` (case W2).
+- Follow-up task for the second residual (mute the echo and the ring-full line, decide the response direction, bench decode): TASK-TBD (id pending from the coordinator). Ready patch, source plus test: `OTGW-field-data/_comms/telemetry_bridge_text_mute_patch_4bf290c67_2026-12-02.patch`, sha256 `d035103f1dacc98a492c30146a55c6fb1c6ae24b2119bb90e33ba04185100afa`, made against the flip tip `4bf290c67`.
+- Source read for the second residual (all at `4bf290c67`): `OTDirect.ino:1016-1027`, `:1079-1144`, `:3855-3906`, `:4013-4030`; `OTGW-Core.ino:4562-4580`, `:4617-4632`, `:6633-6639`, `:6885-6978`; commits `dd78ec58b`, `c201a5e87`; tests `tests/test_bridge_debug_not_recorded_3135.py`, `tests/test_otd_ring_bridge_flag_3135.py`.
 - Draft this ADR was made from: `OTGW-field-data/_comms/telemetry_M9_proposed_adr_note_2026-12-02.md`.
 - Decision by Robert, 2026-12-02, relayed by the coordinator (message 12:23); not verified by me against his own words.
