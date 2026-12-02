@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-29T07:32:00Z'
-updated_date: '2026-11-29T09:18:00Z'
+updated_date: '2026-11-29T09:32:00Z'
 labels:
   - sat
   - mqtt
@@ -37,6 +37,8 @@ Robert 2026-11-29 08:24/08:25 (relayed by the coordinator): use the 5.1.0 approa
 - [ ] #11 Breaking rename (Robert 2026-11-29 10:15, relayed by the coordinator: 'Direct hernoemen', no aliases): MQTT sat/curve_tune/advice_7d/coeff and days_with_data and the REST curve_tune.advice_7d fields coeff and days_with_data no longer exist; estimated and sample_days replace them; a host test shows the old names are absent (red on beta.504 source a8a598948, green on the fix); the release notes of the shipping build have a BREAKING line naming old and new names and that the value changes from the median of daily weighted means to the median of daily weighted medians
 - [ ] #12 Defined reset path for the advice store: one command (REST and MQTT, or the existing SAT/settings reset; the implementer names which in the plan and ADR-310 records it) clears the RAM ring/histograms AND /sat_advice7d.json together, after which REST/MQTT show state insufficient with sample_days 0; deleting the file alone is not a reset (bench finding 2026-11-29 10:20, relayed by the coordinator: a file deleted at runtime left advice ok days 2 until reboot, because satAdviceRestore loads the file once per boot)
 - [ ] #13 Host test, red on beta.504 source a8a598948 and green on the fix: (a) the reset clears ring and file in one step, (b) a restore from a missing or empty file leaves an empty ring, so the next save cannot write back stale days and REST shows insufficient; ring and file contents agree after each step
+- [ ] #14 scripts/otgw_capture.py SWEEP_FILES (:3335-3339 at 95ee1fc3c, today without it) includes /sat_advice7d.json; a host test on the list goes red without the entry and green with it
+- [ ] #15 SATADVS/SATADVD/SATADVE/SATADVX are in the KINDS of scripts/sat_log_to_csv.py (:22 at 95ee1fc3c lists only SATTICK..SATTUNE) and a captured telnet log with those lines ends up as csv rows (same round trip as the logging AC)
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -51,4 +53,8 @@ otgw-architect 08:5x: B2 chosen by Robert (DM 1576502415773933589, relayed by th
 2026-11-29 10:2x otgw-architect: Robert chose the rename WITHOUT aliases (CLI 10:15, relayed by the coordinator; the coordinator and I had advised aliases). beta.504 is published with advice_7d/coeff and days_with_data, so this is a breaking change for HA automations that use them. AC5 topic list already uses the new names; new AC covers absence of the old names and the BREAKING release-note line. ADR-310 decision 9 amended to match. The register entry for this choice is written by otgw-docs.
 
 2026-11-29 10:4x otgw-architect: register citations for the rename (register main ef847df, from otgw-docs 10:20; I did not open the entries): entry 568 = Robert's decision 'Direct hernoemen' (coeff to estimated, days_with_data to sample_days, no aliases). Entry 569 = NOTE, otgw-architect's design detail: the value moves to the 5.1.0 meaning, plus the BREAKING release-note line and the rejected aliases. 569's open point is closed here: the 5.1.0 median of daily weighted medians is heating_curve.py:341-356 (per day weighted_median of coefficient_delta, weight = shape) and :276 (the median over the qualifying days), opened in 5.1.0 9c2fad9 in this session. The meaning change follows from Robert 08:24 'the same approach as 5.1.0' (relayed), and not from his 10:15 words.
+
+2026-11-29 10:2x otgw-architect, coordinator 10:28 (Robert asked in #dev-sat-mqtt whether advisor info is in the captures): today it is not. /sat_advice7d.json is missing from SWEEP_FILES (otgw_capture.py:3335-3339) and sat_log_to_csv.py KINDS (:22) has no SATADV* kind; both opened at 95ee1fc3c. The file already exists in beta.504, so the SWEEP_FILES line could also ship ahead of TASK-3173 as a one-line tooling fix, if the coordinator wants it sooner.
+
+2026-11-29 10:3x otgw-architect: TASK-3177 split out (Robert 1576529927514103920: 'Yes add daily log lines in next build for the advice.'). TASK-3177 ships first and owns: the SATADV daily + boot line (method=mean), the sat_log_to_csv.py SATADV kind, and /sat_advice7d.json in SWEEP_FILES. For TASK-3173 this means: the SWEEP_FILES AC is met by TASK-3177 (verify, do not duplicate); TASK-3173 switches the SATADV line to method=median and adds median_correction to it, and its own SATADVD per-day line carries the per-day detail. No second advice summary line per day.
 <!-- SECTION:NOTES:END -->
