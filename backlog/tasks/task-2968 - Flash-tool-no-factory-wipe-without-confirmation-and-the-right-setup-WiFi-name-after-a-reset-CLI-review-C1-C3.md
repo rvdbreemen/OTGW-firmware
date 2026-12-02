@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-11-20T15:35:00Z'
-updated_date: '2026-12-02T14:20:00Z'
+updated_date: '2026-12-02T18:15:00Z'
 labels:
   - tools
   - ux
@@ -46,4 +46,6 @@ Implementation notes: .sh reads answers from /dev/tty on one fd opened once (ove
 Evidence: tests/test_flash_otgw_menu_erase_2968.py 15 tests (.sh, fake esptool, answers via OTGW_FLASH_TTY): RED on origin/dev flash_otgw.sh (17 failures), GREEN now. tests/test_flash_otgw_bat_questions_2968.py 14 tests (.bat under cmd.exe, compiled fake esptool.exe, answers on stdin file): RED on origin/dev flash_otgw.bat (15 failures), GREEN now. Existing tests green: test_flash_otgw_sh_update 10, test_flash_usb_pid_filter 4, test_flash_migrate_settings_compare 9, test_flash_otgw_bat_layout 3, test_flash_zip_modes 5, test_bat_doubleclick_pause 4 (test_c now expects exit 2 for a bare run without a terminal, it waits as before). evaluate.py --quick 90 passed 0 failed. The transcripts of AC4 are these test runs with the fake esptool (no board attached, empty log = nothing flashed).
 
 Follow-up after the architect read (bf083049e): (1) the USB zip README (build.py EN + NL Quick Start) now says: choose 2 (factory reset) for a NEW or blank board, 1 (update) only for a unit that already runs 2.x, factory reset asks to type ERASE; beta-release-2x SKILL.md:361 says 'menu choice 2 = factory reset, then type ERASE'. Places still saying 'run flash_otgw' without the menu (otgw-docs to review, not changed here): README.md:36-37, docs/manuals/en/ch02-hardware-setup.md:154-174 (+ its NL copy, docs/MANUAL.md:380-381 and :5793). (2) --app/--fs without --update now imply update in .sh and .bat. (3) .bat: when powershell cannot answer, stdin counts as redirected (exit 2), not as a console. Evidence: new tests red on bf083049e (sh 2 failures, bat 3, README 2) and green now (menu_erase 17, bat_questions 17, usb_zip_readme_menu 2); sh_update, zip_modes, doubleclick_pause, bat_layout, test_build, build_staging green; evaluate --quick 90/0.
+
+2026-12-02 dry-run on the flip tip (lane/migrate-fix 4bf290c67): once the flip is in, tests/test_flash_otgw_menu_erase_2968.py and tests/test_flash_otgw_bat_questions_2968.py need partition_table('safeboot2') instead of ('safeboot') (the flip's flash tool refuses a safeboot-layout unit for safeboot2 images). Patch, apply as a fixup when 2968 is rebased on the flip: C:/Users/rvdbr/AppData/Local/Temp/claude/d9c572fbc7f8e9ee/ae417378-0843-459e-aa4b-d8351bc49940/scratchpad/2968-tests-safeboot2.patch (git apply --ignore-whitespace). With it: 17/17 + 17/17 OK on stack+flip. Not committed on the lane: without the flip it would fail.
 <!-- SECTION:NOTES:END -->
