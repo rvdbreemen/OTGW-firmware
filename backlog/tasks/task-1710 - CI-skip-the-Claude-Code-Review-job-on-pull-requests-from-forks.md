@@ -1,11 +1,11 @@
 ---
 id: TASK-1710
 title: 'CI: skip the Claude Code Review job on pull requests from forks'
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-07T19:31:00Z'
-updated_date: '2026-11-14T20:53:00Z'
+updated_date: '2026-12-02T05:38:00Z'
 labels:
   - ci
   - github-actions
@@ -37,3 +37,9 @@ claude-code-review.yml runs on pull_request. GitHub gives a fork PR no repositor
 
 2026-11-14 (comms): first fork PR since the guard: #702 (justink0k, base dev, 20:41Z). Its claude-code-review run 43638815774 is completed/action_required: GitHub holds workflows of a first-time contributor until a maintainer approves them, so the job has not run yet and AC3 (skipped, not failed) is still not shown. It shows once Robert approves the workflow run (or for a fork PR from a returning contributor).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Closed on a waiver by Robert, CLI, 2026-12-02 06:28-06:31 (interactive answer, relayed by the coordinator; not seen by otgw-docs). WAIVER (as relayed): AC3 (a fork PR shows the check as skipped, not failed) was never shown: PR #702, the first fork PR after the fix, has its claude-code-review run in action_required (GitHub holds the workflow of a first-time contributor until a maintainer approves it), so it never ran. AC1 and AC2 are ticked: the guard 'if: github.event.pull_request.head.repo.full_name == github.repository' is in .github/workflows/claude-code-review.yml on origin/dev (line 20, read 2026-12-02; commit a3ff23645 is an ancestor of origin/dev); same-repo PRs #700 and #701 still ran the review job, #701 with conclusion success (note of 2026-11-14); the condition replayed against the last 60 runs (2026-11-07): 15 failures all from forks would skip, 45 successes all same-repo would still run. THE GUARD IS MISSING on main and on otgw-1.x.x: read 2026-12-02, line 16 of the workflow on both branches is still the commented '# if: |'. A pull_request run uses the workflow file of the PR's base branch, so a fork PR into main or into otgw-1.x.x still shows a red check; porting the guard is a cross-line decision for Robert and is not part of this closure. NOT verified: actionlint (not on the machine) and a skipped check on a real fork PR.
+<!-- SECTION:FINAL_SUMMARY:END -->
