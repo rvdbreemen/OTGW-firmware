@@ -146,6 +146,24 @@ def _main_alive(host):
         return False
 
 
+def _updater_or_main(host, password, timeout=60):
+    """After a failed upload try: poll until the updater serves its page again ("updater") or the main firmware answers
+    ("main"); None when neither does within `timeout` seconds. The updater restarts into the new app right after its 200,
+    so a cut reply means the app is booting: the page never comes back, and the app needs seconds to answer."""
+    t0 = time.time()
+    while True:
+        if _main_alive(host):
+            return "main"
+        try:
+            if _safeboot_page_up(host, password):
+                return "updater"
+        except Exception:
+            pass
+        if time.time() - t0 >= timeout:
+            return None
+        time.sleep(2)
+
+
 def _upload_command(host, password, app):
     cmd = ["curl", "-sS", "-m", "300", "-H", f"Origin: http://{host}",
            "-F", f"{SAFEBOOT_FIELD}=@{os.path.abspath(app)};filename={os.path.basename(app)}",
@@ -407,14 +425,13 @@ def flash_app(host, password, app):
             raise SystemExit("the safeboot updater refused the upload (%s): check the admin password (--password) and "
                              "that the Origin header names this host. The unit stays in safeboot."
                              % ("HTTP 401" if "HTTP 401" in out else "HTTP 403"))
-        if _main_alive(host):
-            # The updater answers 200 and then restarts at once (safeboot/src/main.cpp); when that restart cuts the
-            # reply ("Empty reply from server") the new app is already booting. Not a failure, and no second flash.
+        # The updater answers 200 and then restarts at once (safeboot/src/main.cpp); when that restart cuts the reply
+        # ("Empty reply from server") the new app is booting: the updater page never comes back and the app answers
+        # after a few seconds. So wait for EITHER, also after the last try. No second flash when the app answers.
+        if _updater_or_main(host, password) == "main":
             print("  the main firmware answers after this try: the upload went through (the updater restarts right "
                   "after its 200)")
             break
-        if attempt < len(UPLOAD_BACKOFF):
-            _wait(lambda: _safeboot_page_up(host, password), "safeboot upload page before the next try", 60)
     else:
         raise SystemExit("app upload to safeboot failed after %d tries; the unit stays in safeboot. Upload by hand: "
                          "curl -F %s=@<app>.ino.bin -H 'Origin: http://%s' http://%s/update (add -u admin:<pw> when a "

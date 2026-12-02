@@ -620,7 +620,7 @@ class OtaFlashUnitInSafeboot(unittest.TestCase):
             f.write(bytes(1024))
         return app
 
-    def _flash_with_curl_results(self, results, password="", up_after=None):
+    def _flash_with_curl_results(self, results, password="", up_after=None, silent_polls=0, polls=None, page_gone=False):
         """Run flash_app() with a fake curl that answers `results` in turn; returns (commands, sleeps, output, error).
 
         The main firmware answers device/info once a try said HTTP 200, or from try `up_after` on (the updater sent its
@@ -639,12 +639,16 @@ class OtaFlashUnitInSafeboot(unittest.TestCase):
         def fake_run(cmd, **kw):
             cmds.append(cmd)
             text = results[min(len(cmds), len(results)) - 1]
+            if page_gone:   # the updater restarted into the new app: its page is gone from now on
+                SafebootOnlyDevice.page_title = "not the updater any more"
             if "HTTP 200" in text or (up_after and len(cmds) >= up_after):
                 state["up"] = True
             return Res(text)
 
         def main_up(host):
-            if not state["up"]:
+            if polls is not None:
+                polls["n"] += 1
+            if not state["up"] or (polls is not None and polls["n"] <= silent_polls):
                 raise OSError("the updater serves no device/info")
             return "2.0.0-alpha.542"
 
@@ -707,6 +711,17 @@ class OtaFlashUnitInSafeboot(unittest.TestCase):
         self.assertEqual(len(cmds), 1, "no second upload (no double flash)")
         self.assertIn("the upload went through", out)
         self.assertIn("app running: 2.0.0-alpha.542", out)
+
+    def test_the_app_that_answers_only_after_some_silence_is_still_a_success(self):
+        # The updater restarted into the new app: its page never comes back and the app needs a few polls to answer.
+        polls = {"n": 0}
+        empty = "curl: (52) Empty reply from server | HTTP 000"
+        cmds, sleeps, out, err = self._flash_with_curl_results([empty], up_after=1, silent_polls=2, polls=polls,
+                                                               page_gone=True)
+        self.assertIsNone(err, out)
+        self.assertEqual(len(cmds), 1, "no second upload")
+        self.assertGreaterEqual(polls["n"], 3, "the first polls found nothing")
+        self.assertIn("the upload went through", out)
 
     def test_a_real_server_error_is_still_retried_and_reported(self):
         cmds, sleeps, out, err = self._flash_with_curl_results([" | HTTP 500"])
