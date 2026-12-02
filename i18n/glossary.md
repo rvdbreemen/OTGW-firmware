@@ -239,3 +239,10 @@ corpus; the notes say where a choice is a judgement call.
 - Final sigma `ς` at word end, also before a hyphen or slash.
 - Greek question mark: plain ASCII `;` only. Greek quotes «…».
 - Abbreviations: μέγ. (max), ελάχ. (min), θερμ. (temperature), ΖΝΧ (DHW).
+
+## Remote telemetry card (TASK-3211)
+- Register in this block: nl je-form, de Sie, el polite plural. The earlier "du" note for de does not apply to the card.
+- nl keeps "Remote telemetry" and "Telemetry" as the English product term (also in toggle and badge_paused); de "Remote-Telemetrie"; el "Απομακρυσμένη τηλεμετρία".
+- Toggle state words for the card use the form that agrees with the noun: el feminine Ενεργή / Ανενεργή (η τηλεμετρία), as the badges do.
+- The consent dialog text (title, dlg_*) stays English in every pack until Robert approves translations (ADR-302 decision 9, ADR-309); a test keeps the dlg_* values equal to the English source.
+- "maintainer" in the deletion hint: nl beheerder, de Projektbetreuer, el συντηρητής του έργου.

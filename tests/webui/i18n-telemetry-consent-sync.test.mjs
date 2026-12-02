@@ -34,3 +34,21 @@ for (const f of packs) {
     assert.deepEqual(stale, []);
   });
 }
+
+// Card and badge keys are translated in every pack. Kept equal to English on purpose:
+// the consent title and dlg_* (above), pure placeholders, and the product name "Remote telemetry" /
+// the word "Status" where the language uses them as they are.
+const SAME_OK = {
+  all: ['title', 'id_hint', 'consent_value_date', 'reason_http'],
+  'nl.json': ['step', 'card_title', 'status_label'],
+  'de.json': ['status_label'],
+  'el.json': [],
+};
+for (const f of packs) {
+  test(f + ': card, badge, status and error keys are translated, not copied from English', () => {
+    const pack = JSON.parse(fs.readFileSync(path.join(ROOT, 'i18n', f), 'utf8')).rtel || {};
+    const ok = new Set([...SAME_OK.all, ...(SAME_OK[f] || [])]);
+    const copied = Object.keys(en).filter(k => !k.startsWith('dlg_') && !ok.has(k) && pack[k] === en[k]);
+    assert.deepEqual(copied, []);
+  });
+}
