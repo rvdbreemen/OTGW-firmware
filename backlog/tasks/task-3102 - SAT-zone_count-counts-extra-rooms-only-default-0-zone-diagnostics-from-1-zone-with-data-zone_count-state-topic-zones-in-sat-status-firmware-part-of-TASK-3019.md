@@ -4,11 +4,11 @@ title: >-
   SAT: zone_count counts extra rooms only (default 0), zone diagnostics from 1
   zone with data, zone_count state topic, zones in sat/status (firmware part of
   TASK-3019)
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-26T10:22:00Z'
-updated_date: '2026-11-27T08:28:00Z'
+updated_date: '2026-12-02T05:38:00Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -70,3 +70,9 @@ PROOF of the reading 'old N does not count the main room' (otgw-webui 2026-11-26
 
 Follow-up, no change now (coordinator 2026-11-27): the simulator gate 'settings.sat.iZoneCount > 1' at SATcontrol.ino:6937 decides when the simulation's own multi-room house runs; with zone_count now counting extra rooms it still reads as 'two or more extra rooms'. Align it only if the coordinator asks.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Closed on a waiver by Robert, CLI, 2026-12-02 06:28-06:31 (interactive answer, relayed by the coordinator; not seen by otgw-docs). WAIVER (as relayed): AC6 (bench run by the bench-tester) was not run. Code dcb94bb85 and b56c4a143 are ancestors of origin/dev (checked 2026-12-02). Fresh runs: python -m pytest tests/test_sat_zone_count_default_3102.py -q gives 6 passed (real parse branch and real migration block; red 6/6 on origin/dev sources was recorded 2026-11-27); python -m pytest tests/test_sat_zone_topics_3102.py -q gives 9 passed (real publisher, the sat-status zones block, real JsonEmit; red recorded: failures 3 plus a class error; four mutants killed, recorded). AC1 to AC5 and AC7 are ticked in the task with the evidence in the notes (default 0 and range 0..4, zone topics from one zone only for zones that received data, retained sat/zone_count, the zones array in /api/v2/sat/status, and the migration sentinel that keeps 1 for installs that never saved SATzonecount). Wording note from the notes: AC4's 'shadow reset' is met in the sense of the existing pattern (a function-local shadow like sat/cycles_per_hour; the setting echoes are not in the republish-all reset), not a new reset. AC6 stays unticked on purpose. NOT verified: pushing zone 1 data and reading the three zone topics and zone_count back on a unit, and the check that no zone topic appears with no zone data, on a unit. Follow-up, no change now (coordinator 2026-11-27): the simulator gate at SATcontrol.ino iZoneCount > 1 is not aligned.
+<!-- SECTION:FINAL_SUMMARY:END -->
