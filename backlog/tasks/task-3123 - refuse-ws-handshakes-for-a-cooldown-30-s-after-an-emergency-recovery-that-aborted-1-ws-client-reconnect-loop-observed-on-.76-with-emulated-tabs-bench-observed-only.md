@@ -4,11 +4,11 @@ title: >-
   refuse /ws handshakes for a cooldown (30 s) after an emergency recovery that
   aborted >= 1 /ws client (reconnect loop observed on .76 with emulated tabs,
   bench-observed only)
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-27T12:37:00Z'
-updated_date: '2026-11-27T13:37:00Z'
+updated_date: '2026-12-02T05:38:00Z'
 labels:
   - webui
   - heap
@@ -26,10 +26,10 @@ After emergencyHeapRecovery() aborts the /ws clients (ADR-295), the browser tabs
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 wsAdmitHandshake() gets the time of the last emergency recovery as an argument (pure, testable) and returns false while now - lastRecoveryMs < 30000, with its current behaviour after that; the millis() wrap is handled with an unsigned difference
-- [ ] #2 The recovery path stores the time only when it aborted at least one /ws client (ws_aborted > 0); a recovery that did not touch /ws does not block the web UI
-- [ ] #3 A refusal for this reason is counted separately (a new burst event or a new reason in the existing counter) and shows in telnet as 'refused at the handshake (recovery cooldown, N s left)'
-- [ ] #4 Host test tests/test_ws_handshake_cooldown.py compiling the real wsAdmitHandshake(): refuses at +0 s and +29.9 s, admits at +30 s, admits when no recovery happened, handles a wrap across 2^32; red on the code before the change; a mutant with the cooldown at 0 ms also fails
+- [x] #1 wsAdmitHandshake() gets the time of the last emergency recovery as an argument (pure, testable) and returns false while now - lastRecoveryMs < 30000, with its current behaviour after that; the millis() wrap is handled with an unsigned difference
+- [x] #2 The recovery path stores the time only when it aborted at least one /ws client (ws_aborted > 0); a recovery that did not touch /ws does not block the web UI
+- [x] #3 A refusal for this reason is counted separately (a new burst event or a new reason in the existing counter) and shows in telnet as 'refused at the handshake (recovery cooldown, N s left)'
+- [x] #4 Host test tests/test_ws_handshake_cooldown.py compiling the real wsAdmitHandshake(): refuses at +0 s and +29.9 s, admits at +30 s, admits when no recovery happened, handles a wrap across 2^32; red on the code before the change; a mutant with the cooldown at 0 ms also fails
 - [ ] #5 Bench (otgw-bench-tester) on the unit without PSRAM, B1 run 2 recipe, n = 3: after each recovery no accepted /ws handshake within 30 s, no second recovery within 120 s of the first, tabs back within 40 s, the control run on the build before shows the loop; the prober load is recorded so the result is not credited to the prober
 <!-- AC:END -->
 
@@ -42,3 +42,9 @@ After emergencyHeapRecovery() aborts the /ws clients (ADR-295), the browser tabs
 
 2026-11-27 otgw-dev (coordinator rule): the release-build default is one compile-time constant per measure in webSocketStuff.ino, WS_RELEASE_COOLDOWN and WS_RELEASE_ABORT, both false (= B1 behaviour). Neither measure ships in a release candidate until the lane A matrix (n >= 5 per arm on .76: base / cooldown / abort / both) shows the arm is no worse than base on stall length and panics; the release default then follows the data with a one-line change (could stay base only). Prerelease builds keep both ON at boot for the bench.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Closed by Robert, CLI, 2026-12-02 06:28-06:31 (interactive answer, relayed by the coordinator; not seen by otgw-docs). AC1 to AC4 ticked on evidence re-checked 2026-12-02: commit 74f7e881e is an ancestor of origin/dev; AC1: webSocketStuff.ino:300 wsAdmitHandshake(freeHeap, connected, nowMs, lastRecoveryMs) refuses while the unsigned difference is below WS_RECOVERY_COOLDOWN_MS (30000, :289; the helper at :298); AC2: helperStuff.ino:1413 calls webSocketNoteRecoveryAbort() only inside the branch where doWebSocketDisconnectAll() aborted at least one /ws client (the function at webSocketStuff.ino:291); AC3: WS_BURST_REJECTED_COOLDOWN (:195, :241, :337) and the telnet text 'refused at the handshake (recovery cooldown, %lu s left)' (:338); AC4: python -m pytest tests/test_ws_handshake_cooldown.py -q gives 7 passed (real function: refuses at +0 and +29.9 s, admits at +30 s, admits with no recovery, wrap across 2^32, mutant with 0 ms red); red before the change (functions absent) was recorded 2026-11-27. The release default is in webSocketStuff.ino:313-314: WS_RELEASE_COOLDOWN true and WS_RELEASE_ABORT false. AC5 REPLACED (as relayed) by the lane A matrix on .76 (no PSRAM, n = 5 per arm, 20 holds, 0 panics; OTGW-field-data/_train/laneA_matrix_2026-11-27.md, read in this pass): dead time median base 159.2 s (123.2 to 272.6), cooldown 120.1 s (116.1 to 152.2), abort alone 120.3 s (one hold of 304.5 s); ws_alloc_fail rose only in base (+580 and +78), 0 in the other arms. ORIGINAL AC5, verbatim: 'Bench (otgw-bench-tester) on the unit without PSRAM, B1 run 2 recipe, n = 3: after each recovery no accepted /ws handshake within 30 s, no second recovery within 120 s of the first, tabs back within 40 s, the control run on the build before shows the loop; the prober load is recorded so the result is not credited to the prober'. PLAINLY: the four specific AC5 checks (no accepted handshake within 30 s, no second recovery within 120 s, tabs back within 40 s, the prober load recorded) are NOT individually proven; the matrix shows a shorter and steadier stall with the cooldown (n = 5, large spread, no statistical test), not those four checks, and AC5 stays unticked.
+<!-- SECTION:FINAL_SUMMARY:END -->
