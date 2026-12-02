@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.h
-**  Version  : v2.0.0-beta.518
+**  Version  : v2.0.0-beta.519
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -136,6 +136,7 @@ void setLed(uint8_t, uint8_t);
 #define MQTT_NAME_DEFAULT "OTGW"  // MQTT top-topic fallback and client-id prefix, independent of the hostname default
 #define SETTINGS_FILE         "/settings.ini"
 #define SETTINGS_TMP_FILE     "/settings.tmp"  // TASK-1913: writeSettings() writes here, then renames it over SETTINGS_FILE; holds the same secrets (ADR-056)
+#define SETTINGS_UPLOAD_FILE  "/settings.upl"  // TASK-3195: an uploaded settings.ini lands here, then fsCommitTempFile() renames it over SETTINGS_FILE
 #define FS_UPDATE_INCOMPLETE_FILE "/.fs_update_incomplete"  // TASK-1495: set by an interrupted filesystem update (the filesystem was formatted and restored), gone after a complete one
 #define NTP_DEFAULT_TIMEZONE "Europe/Amsterdam"
 #define NTP_HOST_DEFAULT "pool.ntp.org"

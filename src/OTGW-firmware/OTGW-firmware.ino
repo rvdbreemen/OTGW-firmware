@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.ino
-**  Version  : v2.0.0-beta.518
+**  Version  : v2.0.0-beta.519
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -354,6 +354,7 @@ void setup() {
     SetupDebugf(PSTR("*** WARNING: partition table is '%s', this firmware is built for '%s': migrate once over USB (flash_otgw --migrate); no filesystem update until then ***\r\n"),
                 partitionLayout(), partitionLayoutExpected());
   if (LittleFSmounted && LittleFS.exists(SETTINGS_TMP_FILE)) LittleFS.remove(SETTINGS_TMP_FILE);   // TASK-1913: a reset mid-save leaves it; it holds secrets, and the web server is not up yet
+  if (LittleFSmounted && LittleFS.exists(SETTINGS_UPLOAD_FILE)) LittleFS.remove(SETTINGS_UPLOAD_FILE);   // TASK-3195: an upload that never finished
   fsOtaRtcRestoreAtBoot(LittleFSmounted);   // TASK-1774: a reset during a filesystem OTA; before readSettings()
   cacheBootFlashInfo();   // A: cache static flash/FS values once; used by /api/v2/device/info
   readSettings(true);

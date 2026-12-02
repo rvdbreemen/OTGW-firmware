@@ -1,7 +1,7 @@
 /*
 ***************************************************************************  
 **  Program  : settingsStuff
-**  Version  : v2.0.0-beta.518
+**  Version  : v2.0.0-beta.519
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -20,18 +20,30 @@
 #define SIDE_EFFECT_MDNS   0x04
 #define SIDE_EFFECT_OTGWSTREAM 0x08
 #define SIDE_EFFECT_TELNET 0x10
+#include <atomic>   // TASK-3195
 static bool    settingsDirty = false;
 static uint8_t pendingSideEffects = 0;
 // [settings-file-guard:begin]
 // TASK-3195: a settings.ini uploaded over HTTP (the flash tool's --migrate restore) replaces the file but not the RAM
 // settings, which keep their boot values. Any later writeSettings() (the 2 s flush, doRestart(), MQTT/SAT/OT-Direct direct
 // writes) would write those RAM values back over the uploaded file. Until the next boot reads the file, writes are skipped.
-static bool settingsFileReplaced = false;
+// Set from the async_tcp task (upload), read on the loop task: atomic.
+static std::atomic<bool> settingsFileReplaced{false};
 void settingsNoteFileReplaced()
 {
   settingsFileReplaced = true;
   settingsDirty = false;
   pendingSideEffects = 0;
+}
+// The upload did not end up as settings.ini after all: writes go on, the RAM settings are still the newest.
+void settingsFileReplacedAbort()
+{
+  settingsFileReplaced = false;
+  settingsDirty = true;
+}
+bool settingsRebootPending()
+{
+  return settingsFileReplaced;
 }
 static bool settingsWriteBlocked()
 {
@@ -557,6 +569,8 @@ bool writeSettings(bool show)
   // TASK-1495: a write that fails later (full or partly written filesystem) leaves a short
   // file. TASK-1913: that is now the temp file; fsCommitTempFile() checks its size and only
   // then renames it over settings.ini, so a short write keeps the old settings.
+  // TASK-3195: an upload of settings.ini can land while this write is running (async_tcp vs loop); that file is newer
+  if (settingsWriteBlocked()) { LittleFS.remove(SETTINGS_TMP_FILE); return true; }
   if (!fsCommitTempFile(SETTINGS_TMP_FILE, SETTINGS_FILE, tailWritten ? intended : 0)) {
     DebugTf(PSTR("[Settings] Error: short write or rename failed (%u bytes intended), %s kept\r\n"),
             static_cast<unsigned>(intended), SETTINGS_FILE);

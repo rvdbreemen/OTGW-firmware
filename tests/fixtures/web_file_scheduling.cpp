@@ -311,6 +311,7 @@ static std::unique_ptr<AsyncWebServerRequest> sendFile(const char* path = "/asse
 #define GZIP_PAGES_TEST 1
 #define SETTINGS_FILE "/settings.ini"
 #define SETTINGS_TMP_FILE "/settings.tmp"   // TASK-1913: handleFile() guards it like SETTINGS_FILE
+#define SETTINGS_UPLOAD_FILE "/settings.upl"   // TASK-3195: handleFile() guards it as well
 #define DebugTf(...) do {} while (0)
 static const char* fsHashValue = "abc1234";
 const char* getFilesystemHash() { return fsHashValue; }

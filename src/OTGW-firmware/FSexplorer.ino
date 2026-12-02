@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program : FSexplorer
-**  Version  : v2.0.0-beta.518
+**  Version  : v2.0.0-beta.519
 **
 **  Mostly stolen from https://www.arduinoforum.de/User-Fips
 **  For more information visit: https://fipsok.de
@@ -614,7 +614,8 @@ bool handleFile(String&& rawPath)
   {
     const char *sp = canon;
     // TASK-1913: the temp file writeSettings() renames over settings.ini holds the same secrets.
-    if ((strcasecmp_P(sp, PSTR(SETTINGS_FILE)) == 0 || strcasecmp_P(sp, PSTR(SETTINGS_TMP_FILE)) == 0)
+    if ((strcasecmp_P(sp, PSTR(SETTINGS_FILE)) == 0 || strcasecmp_P(sp, PSTR(SETTINGS_TMP_FILE)) == 0
+        || strcasecmp_P(sp, PSTR(SETTINGS_UPLOAD_FILE)) == 0)
         && !checkHttpAuth()) {
       // true, not false: checkHttpAuth() already sent the 401/403, and the
       // onNotFound catch-all sends its own 404 when handleFile() returns false.
@@ -712,6 +713,29 @@ static void fsEnsureParentDirs(const char *path)
   }
 }
 // [fs-upload-mkdir:end]
+// [settings-upload-commit:begin]
+// TASK-3195: settings.ini is uploaded to SETTINGS_UPLOAD_FILE and only replaces SETTINGS_FILE when the whole upload
+// arrived (open "w" truncates at once, so writing to the real name would leave a partial file after ENOSPC, a dropped
+// connection or a browser cancel). The path is matched canonically and exactly: /Settings.ini is another file,
+// /x/../settings.ini is the real one.
+static bool fsIsSettingsPath(const char *path)
+{
+  char canon[96];
+  return fsCanonicalPath(path, canon, sizeof(canon)) && strcmp_P(canon, PSTR(SETTINGS_FILE)) == 0;
+}
+// Called at the end of the upload. true: settings.ini is the uploaded file and writeSettings() is blocked until the next boot.
+static bool settingsUploadCommit(bool uploadOk, size_t total)
+{
+  if (!uploadOk) {
+    if (LittleFS.exists(SETTINGS_UPLOAD_FILE)) LittleFS.remove(SETTINGS_UPLOAD_FILE);
+    return false;                          // the old settings.ini is untouched, writes go on
+  }
+  settingsNoteFileReplaced();              // block writeSettings() before the rename, not after
+  if (fsCommitTempFile(SETTINGS_UPLOAD_FILE, SETTINGS_FILE, total)) return true;
+  settingsFileReplacedAbort();
+  return false;
+}
+// [settings-upload-commit:end]
 
 void handleFileUpload(AsyncWebServerRequest *request, const String &filename,
                       size_t index, uint8_t *data, size_t len, bool final)
@@ -746,11 +770,10 @@ void handleFileUpload(AsyncWebServerRequest *request, const String &filename,
     if (fullname.startsWith("//")) fullname = fullname.substring(1);
 
     DebugT(F("FileUpload Name: ")); Debugln(fullname);
+    if (fsIsSettingsPath(fullname.c_str())) fullname = SETTINGS_UPLOAD_FILE;   // TASK-3195: committed at the end
     fsEnsureParentDirs(fullname.c_str());
     request->_tempFile = LittleFS.open(fullname, "w");
     s_uploadOk = (bool)request->_tempFile;
-    // TASK-3195: a replaced settings.ini is the new truth; writeSettings() must not overwrite it from RAM
-    if (s_uploadOk && strcasecmp_P(fullname.c_str(), PSTR(SETTINGS_FILE)) == 0) settingsNoteFileReplaced();
   }
 
   if (len && request->_tempFile)
@@ -764,6 +787,7 @@ void handleFileUpload(AsyncWebServerRequest *request, const String &filename,
   if (final)
   {
     if (request->_tempFile) {
+      const bool settingsUpload = strcmp_P(request->_tempFile.path(), PSTR(SETTINGS_UPLOAD_FILE)) == 0;
       dallasLabelsFileChanged(request->_tempFile.path());   // TASK-1912: the labels RAM copy follows the file
       satMarkersFileChanged(request->_tempFile.path());     // TASK-1911: the markers RAM copy follows the file
       crashLogCacheFileChanged(request->_tempFile.path());  // TASK-3168: the crash-log RAM pair follows the reboot log
@@ -771,6 +795,7 @@ void handleFileUpload(AsyncWebServerRequest *request, const String &filename,
       remoteTelemetryEvFw(rtel_FW_FILE_UPLOAD, (int)(index + len), request->_tempFile.path());   // TASK-1473
 #endif
       request->_tempFile.close();
+      if (settingsUpload) s_uploadOk = settingsUploadCommit(s_uploadOk, index + len);
       DebugT(F("FileUpload Size: ")); Debugln((String)(index + len));
     }
   }

@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.0-beta.518
+**  Version  : v2.0.0-beta.519
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -3563,6 +3563,7 @@ void sendDeviceInfoV2()
     je.field(F("firmware_ota"),       firmwareOtaPath());
     je.field(F("partition_layout"),          partitionLayout());           // ADR-298: legacy | safeboot | safeboot2 | unknown
     je.field(F("partition_layout_expected"), partitionLayoutExpected());
+    je.field(F("settings_reboot_pending"), settingsRebootPending());   // TASK-3195: a settings.ini upload waits for a reboot
     je.field(F("app_ota_available"),  hasSpareAppOtaSlot());
     je.field(F("safeboot_available"), hasSafeboot());
 
@@ -4696,6 +4697,11 @@ void postSettings()
   // json string: {"name":"settings.sHostname","value":"abc"}
   // json string: {"name":"darktheme","value":true}
   //------------------------------------------------------------
+  // TASK-3195: settings.ini was replaced by an upload and RAM still holds the old values; a change now would be dropped.
+  if (settingsRebootPending()) {
+    sendApiError(409, F("settings.ini was replaced by an upload; reboot to apply it"));
+    return;
+  }
   const char* body = bodyCompat();
   if (body[0] == '\0' || body[0] != '{') {
     webSend(400, F("application/json"), F("{\"error\":\"Invalid JSON\"}"));
