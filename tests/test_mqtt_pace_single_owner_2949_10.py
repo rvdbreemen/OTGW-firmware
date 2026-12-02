@@ -84,6 +84,24 @@ class MqttPaceSingleOwner(unittest.TestCase):
         p = evaluate.mqtt_pace_single_owner_findings(src)
         self.assertTrue(any("single owner is gone" in x for x in p), p)
 
+    def test_a_function_with_its_brace_on_the_next_line_is_its_own_function(self):
+        # Placed right after the owner: with the brace-on-the-header-line pattern its comparison was charged to
+        # mqttPaceAllows() and passed silently.
+        src = mutate(real_sources(), MQTT, "  return true;\n}\n\n/*\n  topic:",
+                     "  return true;\n}\n\nvoid nextLineBrace()\n{\n  if (mqttOutboxDepth() > 8) return;\n}\n\n/*\n  topic:")
+        p = evaluate.mqtt_pace_single_owner_findings(src)
+        self.assertEqual(len(p), 1, p)
+        self.assertIn("nextLineBrace()", p[0])
+
+    def test_a_one_line_function_after_the_owner_is_its_own_function(self):
+        # The header pattern used to need the "{" at the end of the header line; a one-line body was not seen as a
+        # function, so its comparison was charged to the function above (here the owner) and passed silently.
+        src = mutate(real_sources(), MQTT, "  return true;\n}\n\n/*\n  topic:",
+                     "  return true;\n}\nbool oneLiner() { return mqttOutboxDepth() > 8; }\n\n/*\n  topic:")
+        p = evaluate.mqtt_pace_single_owner_findings(src)
+        self.assertEqual(len(p), 1, p)
+        self.assertIn("oneLiner()", p[0])
+
     def test_a_comment_that_names_the_call_is_not_a_comparison(self):
         src = dict(real_sources())
         src[MQTT] += "\nvoid quietProducer() {\n  // old: mqttOutboxDepth() > 8 was here\n}\n"

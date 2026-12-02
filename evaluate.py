@@ -642,6 +642,9 @@ MQTT_PACE_PRODUCERS = (("loopMQTTDiscovery", "dripPaceWait"), ("connStageTick", 
 # condition that removes it. A listed site that no longer compares the outbox also FAILs, so the list shrinks with the
 # migration. Direct comparisons only: a value first copied to a local variable is not seen (heapBurstTick() does that
 # for a diagnostic "non-empty" mark, not for pacing).
+# Other limits: a client other than MQTTclient, or a local copy of the client, is not seen; a "//" inside a string literal
+# drops the rest of that line from the scan; /* */ comments are not stripped, so a comparison written inside one is a
+# false FAIL (the safe direction).
 MQTT_PACE_OWNER = ("src/OTGW-firmware/MQTTstuff.ino", "mqttPaceAllows")
 MQTT_PACE_RAW_OUTBOX_SITES = (
     # (file, function, why it is allowed, the condition that removes it)
@@ -659,7 +662,9 @@ MQTT_PACE_DEPTH_CALL = r"(?:MQTTclient\s*\.\s*queueSize|mqttOutboxDepth)\s*\(\s*
 MQTT_PACE_COMPARE_RE = re.compile(
     r"(?:" + MQTT_PACE_DEPTH_CALL + r"\s*(?:>=|<=|==|!=|>|<)\s*[\w(]"
     r"|[\w)]\s*(?:>=|<=|==|!=|>|<)\s*(?:\(\s*\w+\s*\)\s*)?" + MQTT_PACE_DEPTH_CALL + r")")
-MQTT_PACE_FUNC_RE = re.compile(r"^[A-Za-z_][^\n;]*?\b(\w+)\s*\([^;{}]*\)\s*(?:const\s*)?\{[ \t]*(?://[^\n]*)?$", re.M)
+# The brace may sit on the header line or on the next one ("void f()\n{"): a function whose brace is on its own line must
+# not hand its comparisons to the function above it.
+MQTT_PACE_FUNC_RE = re.compile(r"^[A-Za-z_][^\n;]*?\b(\w+)\s*\([^;{}]*\)\s*(?:const\s*)?\{", re.M)
 
 
 def mqtt_pace_single_owner_findings(sources: Dict[str, str]) -> List[str]:
