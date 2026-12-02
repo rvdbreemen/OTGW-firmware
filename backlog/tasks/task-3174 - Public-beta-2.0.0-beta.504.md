@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@otgw-docs'
 created_date: '2026-11-29T08:29:00Z'
-updated_date: '2026-11-29T08:34:00Z'
+updated_date: '2026-11-29T08:55:00Z'
 labels:
   - release
   - docs
@@ -26,6 +26,14 @@ Tracking task for the public beta 2.0.0-beta.504 (slot 11:00, 29 Nov 2026): rele
 - [x] #2 CHANGELOG [Unreleased] rolled over to [2.0.0-beta.504] and the README beta line names beta.504
 - [x] #3 Docs tests green and one push of the release commit
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-11-29 per-image ledger (Robert, CLI 09:48): the one truth for this image is OTGW-field-data/_images/2.0.0-beta.504.md (append-only Log, written with python C:/Users/rvdbr/.claude/agent-restart/tools/imgtrack.py 2.0.0-beta.504 <who> <type> "<fact>" "<evidence>"; the STATUS block is the coordinator's). Facts of this task (release commit 1d0c5e459, notes checks, body size, task-file commit a948212a4) are in that ledger.
+
+2026-11-29 CORRECTION of the note above (coordinator 09:52, Robert: 'Build niet beeld'): the ledger is per BUILD, not per image. The path is OTGW-field-data/_builds/2.0.0-beta.504.md (not _images), the tool is buildtrack.py or scripts/buildledger.py; the facts of this task are in that file. The follow-up for the skills and guides is TASK-3175.
+<!-- SECTION:NOTES:END -->
 
 ## Final Summary
 

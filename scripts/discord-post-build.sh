@@ -143,3 +143,8 @@ mkdir -p "$(dirname "$PUBLISHED")" && echo "$key" >> "$PUBLISHED"   # one tag pe
 POSTLOG="${OTGW_POST_LOG:-$(dirname "$PUBLISHED")/published-posts.tsv}"
 printf '%s\t%s\t%s\t%s\t%s\n' "$(date -u +%Y-%m-%dT%H:%MZ)" "$key" "$version+$hash" "${msg_id:-unknown}" \
   "$(printf '%s' "$extra" | tr '\t\r\n' '   ')" >> "$POSTLOG"
+# Per-build ledger (TASK-3176): one 'publish' line with the Discord message id. Best effort: never fails the post; OTGW_BUILD_LEDGER=0 disables.
+if [ "${OTGW_BUILD_LEDGER:-1}" != "0" ] && [ -f "$(dirname "$0")/buildledger.py" ]; then
+  python -I "$(dirname "$0")/buildledger.py" add "$version" discord-post-build.sh publish \
+    "Discord alpha post of $version+$hash, message ${msg_id:-unknown}" "$POSTLOG" >/dev/null 2>&1 || true
+fi

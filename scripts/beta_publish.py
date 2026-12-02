@@ -79,6 +79,28 @@ def default_ledger_dir():
     return Path(base) / "OTGW-capture"
 
 
+def _build_ledger():
+    """scripts/buildledger.py (TASK-3176) as a module, or None when it is not there."""
+    import importlib.util
+    path = Path(__file__).resolve().parent / "buildledger.py"
+    if not path.is_file():
+        return None
+    spec = importlib.util.spec_from_file_location("buildledger", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def ledger_publish_line(build, fact, evidence=""):
+    """Append a 'publish' line to the per-build ledger; best effort, never fails the publish."""
+    try:
+        bl = _build_ledger()
+        if bl is not None and os.environ.get("OTGW_BUILD_LEDGER", "1") != "0":
+            bl.add(build, "beta_publish.py", "publish", fact, evidence)
+    except Exception as exc:
+        print(f"build ledger: publish line not written ({exc})")
+
+
 class Tools:
     """git and gh through subprocess, so tests can put a fake gh in place."""
 
@@ -364,6 +386,18 @@ def run(args, gh_cmd):
         raise Refuse("a real run needs --yes-publish; use --dry-run first")
     ledger = Path(args.ledger) if args.ledger else default_ledger_dir() / "beta-publish-dryruns.tsv"
     if not args.dry_run:
+        # TASK-3176: the per-build ledger is the single truth; its required lines gate a real publish (before the dry-run gate). A skipped gate says so.
+        if os.environ.get("OTGW_BUILD_LEDGER", "1") == "0":
+            step(0, "build ledger gate SKIPPED: OTGW_BUILD_LEDGER=0")
+        elif _build_ledger() is None:
+            step(0, "build ledger gate SKIPPED: scripts/buildledger.py not found")
+        else:
+            build_name = semver.split("+")[0]
+            missing, status = _build_ledger().check_for_publish(build_name)
+            if missing:
+                raise Refuse(f"build ledger {build_name} is not ready to publish, missing: " + "; ".join(missing))
+            step(0, f"build ledger {build_name}: the required lines are there (bound to the published binary after step 3)")
+    if not args.dry_run:
         done = read_ledger(ledger)
         if len(done) < 2:
             raise Refuse(f"{len(done)} successful dry run(s) on different betas in {ledger}, the gate is 2")
@@ -404,6 +438,12 @@ def run(args, gh_cmd):
                      "this is not the binary that was soaked")
     how = check_githash(tools, commit, githash, args.build_commit)
     n_in_zip = check_zip(local[names["zip"]], names)
+    if not args.dry_run and os.environ.get("OTGW_BUILD_LEDGER", "1") != "0" and _build_ledger() is not None:
+        # TASK-3176: bind the ledger to the binary that is published: bench/soak evidence must name this githash or the .ino.bin sha prefix
+        missing, _status = _build_ledger().check_for_publish(semver.split("+")[0], None, githash, got)
+        if missing:
+            raise Refuse(f"build ledger is not bound to the published binary {githash} ({got[:12]}), missing: " + "; ".join(missing))
+        step(3, f"build ledger bound to the published binary {githash} ({got[:12]})")
     step(3, f"build files ok: {len(uploads)} assets to upload, .ino.bin (stays in the zip) equals the soaked sha256, {how}, flash zip holds {n_in_zip} files")
 
     # 4. body
@@ -465,6 +505,8 @@ def run(args, gh_cmd):
             if not (rel.get("draft") and rel.get("prerelease")):
                 raise Refuse(f"draft flags wrong: draft={rel.get('draft')} prerelease={rel.get('prerelease')}")
             verify_assets(rel, assets_all)
+            if not args.dry_run:
+                ledger_publish_line(semver.split("+")[0], f"DRAFT created for {use_tag} (id {draft_id})", rel.get("html_url", ""))
             step(7, f"draft ok (id {draft_id}): prerelease, not latest, {len(rel['assets'])} assets, sizes equal the local files")
             if args.dry_run:
                 tools.gh("api", "-X", "DELETE", f"repos/{tools.slug}/releases/{draft_id}")
@@ -495,6 +537,7 @@ def run(args, gh_cmd):
         if latest and latest.get("tag_name") == use_tag:
             raise Refuse(f"{use_tag} became the latest release: fix this on GitHub now (edit: Set as latest = off)")
         step(8, f"published as prerelease; latest is still {latest.get('tag_name') if latest else '<none>'}")
+        ledger_publish_line(semver.split("+")[0], f"PUBLISHED {use_tag} as prerelease (not latest)", rel.get("html_url", ""))
 
         # 9. re-download and compare
         dl = scratch / "redownload"

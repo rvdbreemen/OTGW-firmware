@@ -182,6 +182,8 @@ behaviour choice (logging, UI, graphs, docs) do not wait.
 
 ## Step 5: implement, verify, collect evidence
 
+Evidence lives in the build ledger (`OTGW-field-data/_builds/<build>.md`, "The build ledger" in `docs/guides/agent-build-and-bench.md`): after every build, test run and bench result, append a line with `python scripts/buildledger.py add <build> <who> <type> "<fact>" ["<evidence>"]`, one per AC where that is how the evidence arrives. A fact that is not in the ledger is not evidence.
+
 1. Bug: reproduce it first and keep the red result (old code). Feature: write the
    check first where you can.
 2. Implementation agent (`sonnet`): give it the plan, the files and the exact rules
@@ -249,6 +251,8 @@ the OTGW32 may be named (docs and GitHub; no hardware-launch announcement on Dis
 plainly what is not verified yet.
 
 ## Step 9: leave the build ready
+
+The bench request to the coordinator names the ledger file next to the githash and the artifact path; the bench-tester appends its `bench` and `soak` lines there and ticks the bench ACs from those lines. A different binary than the one benched (a rebuild after a rebase) is a new `build` line and a new bench run, or a `waiver` line with Robert's words verbatim.
 
 Every alpha tag that reaches `dev` is published, also one another session built: follow the
 "Every alpha tag on `dev` is published" protocol in `.claude/rules/discord.md` (build from the pushed HEAD, post
