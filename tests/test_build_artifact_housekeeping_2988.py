@@ -13,6 +13,7 @@ Run: python tests/test_build_artifact_housekeeping_2988.py
 """
 import io
 import os
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -130,6 +131,53 @@ class CleanFailureReportsLeftovers(Tmp):
         with mock.patch("sys.stdout", io.StringIO()):
             build.create_build_directory(self.root)
         self.assertEqual(list(self.build.iterdir()), [])
+
+
+class RenameBlockedByAReader(Tmp):
+    def test_a_held_target_stops_the_build_with_a_clear_message_not_a_traceback(self):
+        self.put(f"OTGW-firmware-{SLUG}.ino.bin", "NEW")
+        self.put(f"OTGW-firmware-{SLUG}-{SEMVER}.ino.bin", "OLD")
+        out = io.StringIO()
+
+        def held(path, target):
+            raise PermissionError(32, "The process cannot access the file because it is being used by another process")
+        with mock.patch.object(Path, "replace", held), mock.patch("sys.stdout", out), mock.patch("sys.stderr", out):
+            with self.assertRaises(SystemExit) as cm:
+                build.rename_build_artifacts(self.root, SEMVER, TARGET)
+        self.assertNotEqual(cm.exception.code, 0)
+        self.assertIn(f"OTGW-firmware-{SLUG}-{SEMVER}.ino.bin", out.getvalue())
+        self.assertIn("Close whatever holds it", out.getvalue())
+
+
+@unittest.skipUnless(os.name == "nt", "directory junctions are a Windows thing")
+class CleanDoesNotFollowJunctions(Tmp):
+    def test_a_junction_in_build_is_removed_but_its_target_is_never_entered(self):
+        outside = self.root / "outside"
+        outside.mkdir()
+        keep = outside / "precious.bin"
+        keep.write_text("KEEP", encoding="utf-8")
+        link = self.build / "link"
+        r = subprocess.run(["cmd", "/c", "mklink", "/J", str(link), str(outside)], capture_output=True, text=True)
+        if r.returncode != 0:
+            self.skipTest("cannot create a junction here: " + r.stdout + r.stderr)
+        self.put("a.bin")
+        with mock.patch("sys.stdout", io.StringIO()):
+            build.create_build_directory(self.root)
+        self.assertTrue(keep.exists(), "the clean followed the junction and deleted a file outside build/")
+        self.assertEqual(list(self.build.iterdir()), [])
+
+    def test_a_junction_nested_in_a_subdirectory_is_not_followed_either(self):
+        outside = self.root / "outside2"
+        outside.mkdir()
+        keep = outside / "precious.bin"
+        keep.write_text("KEEP", encoding="utf-8")
+        (self.build / "sub").mkdir()
+        r = subprocess.run(["cmd", "/c", "mklink", "/J", str(self.build / "sub" / "link"), str(outside)], capture_output=True, text=True)
+        if r.returncode != 0:
+            self.skipTest("cannot create a junction here")
+        with mock.patch("sys.stdout", io.StringIO()):
+            build.create_build_directory(self.root)
+        self.assertTrue(keep.exists())
 
 
 if __name__ == "__main__":

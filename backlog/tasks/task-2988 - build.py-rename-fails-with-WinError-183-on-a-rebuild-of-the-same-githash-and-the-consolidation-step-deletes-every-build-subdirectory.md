@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-11-21T01:53:00Z'
-updated_date: '2026-12-02T14:01:00Z'
+updated_date: '2026-12-02T14:05:00Z'
 labels:
   - build
   - tooling
@@ -37,4 +37,6 @@ Found 2026-11-21 during the TASK-2949.5 heap A/B (two builds of 41827f966 that d
 Fix in build.py: clean_build_directory() empties build/ file by file (create_build_directory reports what stayed; a left-over .bin/.elf/.zip stops the build with its name, a locked log does not); consolidate_build_artifacts() removes only subdirectories without files (nested empty ones too), non-empty ones are kept; rename_build_artifacts() uses _rename_artifact() = Path.replace(), so a rebuild of the same githash replaces the old versioned file instead of WinError 183. Lock semantics (machine-wide build lock) untouched.
 
 Evidence: tests/test_build_artifact_housekeeping_2988.py, 8 tests on the real build.py functions (BUILD_DIR/TEMP_DIR patched to a temp dir, no build): RED on origin/dev build.py (3 failures + 1 error, incl. FileExistsError [WinError 183] and the deleted saved artifact), GREEN on the fix (8 OK). Neighbours green: test_build_lock 7, test_build_jobs 7, test_build_staging 18, test_build_log_tee 2, test_build_config_path 1, test_build_safeboot 11, test_build 16. evaluate.py --quick: 90 passed, 0 failed. NOT verified: the build.bat run of AC4 (coordinator order: no build now; wt-migrate build/ untouched); AC4 stays open until the next firmware build shows the SUCCESS lines.
+
+Follow-up after the architect read: (a) consolidate is NOT a keep-store: create_build_directory() still empties ALL of build/ at the start of the next build (every githash); artifacts kept by 'non-empty subdirectory stays' survive only inside one build, the lasting copy is the archive (archive_build_artifacts). Bench consequence: copy artifacts to a stable place before flashing. (b) _rename_artifact catches OSError (a reader holding the target without FILE_SHARE_DELETE) and stops with a 'close whatever holds it' message, exit 1, no traceback. (c) clean_build_directory never follows a symlink or directory junction (st_file_attributes reparse-point check, works before Python 3.12): the link itself is removed, its target untouched. Evidence: tests/test_build_artifact_housekeeping_2988.py 11 tests; RED on da520c37c build.py (2 junction fails: a file OUTSIDE build/ was deleted through a real mklink /J junction, plus the rename traceback), GREEN now; test_build_lock, test_build_staging, test_build green; evaluate --quick 90/0.
 <!-- SECTION:NOTES:END -->

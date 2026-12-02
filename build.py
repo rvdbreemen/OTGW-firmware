@@ -776,15 +776,33 @@ def verify_app_version_string(project_dir, semver, target):
 
 
 BUILD_ARTIFACT_SUFFIXES = (".bin", ".elf", ".zip")
+_REPARSE_POINT = 0x400   # FILE_ATTRIBUTE_REPARSE_POINT: a symlink or a directory junction (is_symlink() misses junctions before Python 3.12)
+
+
+def _is_link(path):
+    try:
+        st = os.lstat(path)
+    except OSError:
+        return False
+    return stat.S_ISLNK(st.st_mode) or bool(getattr(st, "st_file_attributes", 0) & _REPARSE_POINT)
 
 
 def clean_build_directory(build_dir):
     """Empty build_dir (the directory itself stays), file by file. Returns the paths that could not be removed (a locked file, WinError 32)."""
     left = []
 
+    def remove_link(path):
+        # a link or junction is removed itself; its target is never entered (files outside build/ stay)
+        try:
+            os.rmdir(path) if path.is_dir() else path.unlink()
+        except OSError:
+            left.append(path)
+
     def remove_tree(path):
         for child in sorted(path.iterdir()):
-            if child.is_dir() and not child.is_symlink():
+            if _is_link(child):
+                remove_link(child)
+            elif child.is_dir():
                 remove_tree(child)
             else:
                 try:
@@ -797,7 +815,9 @@ def clean_build_directory(build_dir):
             pass   # not empty: its files are in `left`
 
     for entry in sorted(build_dir.iterdir()):
-        if entry.is_dir() and not entry.is_symlink():
+        if _is_link(entry):
+            remove_link(entry)
+        elif entry.is_dir():
             remove_tree(entry)
         else:
             try:
@@ -1206,7 +1226,12 @@ def _rename_artifact(src, dst):
     on Windows (TASK-2988)."""
     if dst.exists():
         print_warning(f"{dst.name} exists from an earlier build of this version: replaced by the new one")
-    src.replace(dst)
+    try:
+        src.replace(dst)
+    except OSError as e:
+        # a reader that holds dst open without FILE_SHARE_DELETE (esptool, a Python open()) makes replace() raise PermissionError
+        print_error(f"Cannot replace {dst.name}: {e}. Close whatever holds it (a flash tool, a file explorer) and build again.")
+        sys.exit(1)
 
 
 def rename_build_artifacts(project_dir, semver, target):
