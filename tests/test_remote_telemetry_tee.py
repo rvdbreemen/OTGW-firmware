@@ -24,7 +24,7 @@ from test_ot_reserved_range import host_cxx_build  # noqa: E402
 FW = HERE.parent / "src" / "OTGW-firmware"
 HEADER = FW / "RemoteTelemetryTee.h"
 CPP = HERE / "remote_telemetry_tee.cpp"
-CASES = ["SPLIT_SSID", "SPLIT_IP", "BYTES_KEPT", "NEWLINE", "NO_DELIMITER", "DELIMITER_LAST", "FLUSH_ALL", "LOST_LINE_NO_HALF", "LOST_LINE_NEXT_OK", "LOST_LINE_RESET"]
+CASES = ["SPLIT_SSID", "SPLIT_IP", "BYTES_KEPT", "NEWLINE", "NO_DELIMITER", "DELIMITER_LAST", "FLUSH_ALL", "LOST_LINE_NO_HALF", "LOST_LINE_NEXT_OK", "LOST_LINE_STAYS_DROPPED"]
 FIRST_VERSION = ("const size_t cut = teeCutPoint(buf, len);", "const size_t cut = len;   // the first version: flush at the last byte")
 
 
@@ -99,8 +99,18 @@ class TeeBuffer(unittest.TestCase):
         (inc / "RemoteTelemetryTee.h").write_text(src.replace(*LOST_WRITE_MUTANT), encoding="utf-8")
         res = build_and_run([inc])
         leaked = {n for n in CASES if res.get(n, ("?",))[0] == "FAIL"}
-        self.assertEqual(leaked, {"LOST_LINE_NO_HALF", "LOST_LINE_NEXT_OK", "LOST_LINE_RESET"} & leaked, res)
+        self.assertEqual(leaked, {"LOST_LINE_NO_HALF", "LOST_LINE_NEXT_OK", "LOST_LINE_STAYS_DROPPED"} & leaked, res)
         self.assertIn("LOST_LINE_NO_HALF", leaked, res)
+
+    def test_a_flushall_that_ends_the_dropped_line_leaks_the_rest_of_it(self):
+        # security review of d0ba28fa2: flushAll() (a new debug call) must not clear `dropping`; only a newline ends the dropped line
+        src = HEADER.read_text(encoding="utf-8")
+        self.assertEqual(src.count("    if (!len) return;"), 1, "the mutation point moved")
+        inc = Path(tempfile.mkdtemp(prefix="rtel_tee_flush_"))
+        (inc / "RemoteTelemetryTee.h").write_text(src.replace("    if (!len) return;", "    dropping = false;\n    if (!len) return;"), encoding="utf-8")
+        res = build_and_run([inc])
+        leaked = {n for n in CASES if res.get(n, ("?",))[0] == "FAIL"}
+        self.assertEqual(leaked, {"LOST_LINE_STAYS_DROPPED"}, res)
 
 
 if __name__ == "__main__":

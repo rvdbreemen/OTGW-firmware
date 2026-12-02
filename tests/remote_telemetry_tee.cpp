@@ -114,7 +114,7 @@ int main() {
     report("LOST_LINE_NO_HALF", !hasAny(recorded, bits, 2), "half of the SSID reached the record after a lost write");
     report("LOST_LINE_NEXT_OK", recorded == "ssid=\nnext line\n", recorded.c_str());
   }
-  // a loss with no whole token before it records nothing of that line, and flushAll() of a dropping line leaves the buffer clean
+  // a loss with no whole token before it records nothing of that line; flushAll() (a new debug call) does NOT end the dropped line, only a newline does
   {
     rtel::TeeLine<256> tee;
     recorded.clear();
@@ -122,8 +122,9 @@ int main() {
     for (char c : std::string("Hom")) tee.put(c, f);
     tee.loseLine();
     tee.flushAll(f);
-    for (char c : std::string("ok\n")) tee.put(c, f);
-    report("LOST_LINE_RESET", recorded == "ok\n" && !tee.dropping, recorded.c_str());
+    for (char c : std::string("Net-5G x\nok\n")) tee.put(c, f);
+    const char *bits[] = {"Hom", "Net-5G"};
+    report("LOST_LINE_STAYS_DROPPED", !hasAny(recorded, bits, 2) && recorded == "\nok\n" && !tee.dropping, recorded.c_str());
   }
   return 0;
 }

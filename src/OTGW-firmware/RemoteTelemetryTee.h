@@ -71,7 +71,8 @@ struct TeeLine {
   // End of a line from the outside (remoteTelemetryTeeFlush()): flush what is there.
   template <class Flush>
   void flushAll(Flush &&flush) {
-    dropping = false;
+    // `dropping` stays set: only a real newline ends a line that lost bytes. Clearing it here would record the rest of that line, and a word
+    // that was cut by the loss would reach the scrub in halves (security review of d0ba28fa2).
     if (!len) return;
     flush(buf, len);
     len = 0;
