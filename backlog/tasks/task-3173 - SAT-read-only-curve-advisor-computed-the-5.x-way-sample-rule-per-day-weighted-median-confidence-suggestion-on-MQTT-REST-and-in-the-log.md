@@ -3,10 +3,11 @@ id: TASK-3173
 title: >-
   SAT: read-only curve advisor computed the 5.x way (sample rule, per-day
   weighted median, confidence, suggestion), on MQTT/REST and in the log
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-11-29T07:32:00Z'
-updated_date: '2026-11-29T09:32:00Z'
+updated_date: '2026-12-02T13:52:00Z'
 labels:
   - sat
   - mqtt
@@ -40,6 +41,24 @@ Robert 2026-11-29 08:24/08:25 (relayed by the coordinator): use the 5.1.0 approa
 - [ ] #14 scripts/otgw_capture.py SWEEP_FILES (:3335-3339 at 95ee1fc3c, today without it) includes /sat_advice7d.json; a host test on the list goes red without the entry and green with it
 - [ ] #15 SATADVS/SATADVD/SATADVE/SATADVX are in the KINDS of scripts/sat_log_to_csv.py (:22 at 95ee1fc3c lists only SATTICK..SATTUNE) and a captured telnet log with those lines ends up as csv rows (same round trip as the logging AC)
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+PLAN 2026-12-02 (otgw-dev; no code yet; for architect + Robert). Reference for every SAT statement: Alexwijn/SAT 5.1.0 (tag 9c2fad9a7, 2026-11-25), checked 2026-12-02: 5.1.0 is the newest tag (gh api repos/Alexwijn/SAT/tags: 5.1.0, 5.0.0, 4.2.1). Citations are custom_components/sat/<file>:<line> at that tag, opened in wt-3177/other-projects/SAT-develop this session: heating_curve.py:20-37 constants (window 7 d, sample interval 60 s, settle 3 h, min days 2, high-confidence days 3, min samples 180, min daily 60, min shape 4, max error 0.2, steady 1800 s range 0.4, tolerance 0.5, sun < 0.0, reliable shape 8, hold 0.2, step limit 0.5/0.5, agreement 2/3), :160-163 coefficient change drops samples (B2 deviates), :179 sample interval, :189 settle, :222 prune, :266-290 _evaluate (daily estimates >= 60, median of daily deltas, >= 2 days and >= 180 samples, agreement, reliable = median shape of ALL samples >= 8), :367-398 estimated/recommendation/confidence/suggested; demand_control.py:734-767 sample gate; pid.py:152-157 output = round(curve+P+I+D, 1) unclamped. Design: OTGW-field-data/_comms/curve_advisor_5x_port_design_2026-11-29.md (otgw-architect, 16 KB; B2 decided by Robert; Direct rename decided; A1-A9 approximations stated there).
+
+FINDING 1 (oracle): OTGW-field-data/_replay_tools/poc_dev_window/advisor_port.py (97 lines) is NOT usable as the AC7/8 oracle as it stands: it is a port of develop ba515c8 / manifest 5.0.1 (its own header says 5.1.0 is not on the machine), it is an open-loop replay of a sattick.csv (no sun column: sun filter off or a clock proxy; no settle; no driving-room), and it has no confidence/median_correction/state/suggested path against 5.1.0. Work item 0: extend it to a pure-Python mirror of 5.1.0 heating_curve.py:_evaluate + the demand_control gate on an explicit sample list (time, error, praw, curve, shape, plus the gate inputs), each rule annotated with its 5.1.0 file:line, and store it in the repo as scripts/sat_advisor_oracle.py (the oracle must live next to the test, not in the field-data repo). It is a hand-port, not 5.1.0 itself (5.1.0 needs Home Assistant); say so in the test header. What it proves: the AGGREGATION on identical samples, not that our PID equals 5.x's (entries 28/556 differ by design).
+FINDING 2 (entry 548): the task says it changes entry 548; 548 is not readable in this tree (private submodule docs/sat/decisions). Coordinator is asking otgw-docs. NO CODE until a register entry that names 548 exists (SAT rule, design doc 'Register check').
+FINDING 3 (overlap with TASK-3177, commit 9b93bb8ce on lane/task-3177-satadv): SATADV already prints ev=boot|day ... daily=v0..v6 method=mean from the 3163 weighted-mean ring. 3173 replaces the store, so (c) changes method=mean to method=median, daily= to the per-day weighted medians, estimated/sample_days/hours to the 3173 definitions, and ADDS SATADVS/SATADVD/SATADVE/SATADVX; the SATADV line and its csv kind/sweep entry stay (AC14/15 of 3173 are partly done by 3177: SWEEP_FILES entry and SATADV kind; 3173 adds the four other kinds). Land 3177 first, then rebase 3173 on it.
+FINDING 4 (TASK-3178 neighbour): 3178 adds {"/sat_pwm_state.json",16} to KEEP_LIST (sum 12636); 3173 AC3 says KEEP_LIST total unchanged: the file /sat_advice7d.json is NOT in KEEP_LIST (ADR-310 decision) and stays out; the 7 closed days (~300 B) fit the 448 B SAT_CA_FILE_BUF. Rebase order 3178 after the flip, then 3177, then 3173.
+
+COMMITS (each: red/green host tests on the REAL code blocks, evaluate --quick, own bump, architect second read; none builds before a slot; bench via the bench-tester; effort in hours of my work, excl. waiting):
+(a) STORE + GATE + EVALUATION, no outputs yet (AC1,2,7,8,9,10, and the DRAM part of 3): new pure block satAdvice5x (histograms of implied coefficient 0.05 bins and correction 0.2 bins, 7 closed days of {count, count shape>=8, median coeff, median correction}, 30-entry 1-minute error ring, timestamps) in SATcurveTune.h/SATcontrol.ino next to the 3163 block; the 11-condition gate in the glue (valves, solar, hot water, driving room incl. cold floor and a burn within a PWM period, sun below 0 only when valid, |error|<=0.2, steady 1800 s range 0.4 with >=3 samples covering 80 %, median error<=0.2, target settled 1800 s, shape>=4, one per 60 s) from existing state (state.sat.bValvesOpen, bSolarGainActive, fSunElevation, fError, _sat_requestedSetpoint, _bs_flameOffMs, satGetColdSetpoint), correction = unclamped round(praw,0.1) (AC1); B2: implied coefficient stored absolute, kept across any coefficient change, 3 h no-sample settle after a self-tune or manual change (AC10: satCurveTuneNoteManualChange + the tuner's own step); evaluation per 5.1.0 :266-398 incl. >=180 samples, confidence, suggested, median_correction; scripts/sat_advisor_oracle.py + tests/test_sat_advisor_5x.py (exact-match fixture AC7, named boundary cases A3/A5/A6/A9 with stated deviation AC8, one test per gate condition AC9 red/green by mutant, correction clamp test AC1, advisor-writes-nothing grep AC2). ~12-16 h.
+(b) OUTPUTS + BREAKING RENAME (AC5, AC11): MQTT sat/curve_tune/advice_7d/{state,confidence,estimated,suggested,median_correction,sample_count,sample_days,daily/0..6} flat on change not retained (ADR-101; ADR-088 burst windowing check); REST curve_tune.advice_7d same fields; coeff and days_with_data removed outright (no alias, Robert 'Direct hernoemen'), host test shows old names absent; docs/api/MQTT.md + REST docs + release-notes BREAKING line; no HA discovery row. ~5-7 h.
+(c) RESET PATH + LOGGING (AC4, AC12-15 remainder, AC13): one reset: I propose the existing SAT state reset path plus an MQTT/REST command 'advice_reset' (decide with architect, record in ADR-310 amendment) that clears RAM and /sat_advice7d.json together; restore from a missing/empty file leaves an empty ring (red on a8a598948 per AC13); SATADV method=median, SATADVS/D/E/X lines (PSTR, no String, telnet only, volume measured), sat_log_to_csv KINDS +4, round trip: csv fed to the oracle gives the same advice (AC4). ~5-7 h.
+Then (d) not code: build size/DRAM delta (AC3 bytes, RAM budget 600 B) after a build slot; bench by bench-tester (AC6 >=2 h steady heating, SATTICK cs/pid unchanged vs the run before). Total ~22-30 h of work in 3 commits. ADR-310 amendment by the architect before (a) is accepted.
+SCOPE NOTE for Robert: breaking MQTT/REST rename after beta.504 is public; 2.0.0 or 2.1.0 is his call. OPEN QUESTIONS (none are mine to decide): (1) entry 548 recorded? (2) 2.0.0 vs 2.1.0; (3) reset command surface (REST+MQTT vs existing reset).
+<!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
 
