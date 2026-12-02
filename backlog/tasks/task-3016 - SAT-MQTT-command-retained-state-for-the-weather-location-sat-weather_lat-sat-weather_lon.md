@@ -3,11 +3,11 @@ id: TASK-3016
 title: >-
   SAT: MQTT command + retained state for the weather location (sat/weather_lat,
   sat/weather_lon)
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-21T16:38:00Z'
-updated_date: '2026-11-27T20:05:00Z'
+updated_date: '2026-12-02T05:38:00Z'
 labels:
   - sat
   - mqtt
@@ -60,3 +60,9 @@ Evidence (host, real handlers, table, dispatch and publish lines compiled): test
 
 otgw-architect verification 2026-11-27 21:xx (D-class triage): kept. tests/test_sat_weather_location_mqtt_3016.py 8 passed (21:xx). AC2 not shown on a device: TASK-3129 (.63 800 s subscribe, zero sat/weather_lat or weather_lon) finds the state is never published while SAT is held back. AC2 closes with 3129 or with a bench read-back on a unit where SAT is active.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Closed on a waiver by Robert, CLI, 2026-12-02 06:28-06:31 (interactive answer, relayed by the coordinator; not seen by otgw-docs). WAIVER (as relayed): 'AC2 device proof not given; host test 8/8 red on old code, green on fix (91ee5fda8, 13ba3977d); TASK-3129 may show it later'. Evidence re-checked 2026-12-02: 91ee5fda8 and 13ba3977d are ancestors of origin/dev; python -m pytest tests/test_sat_weather_location_mqtt_3016.py -q gives 8 passed (compiles the real MQTT handlers, the command table, the dispatch and the publish lines); red 8/8 on origin/dev sources before the change was recorded by otgw-poc-dev on 2026-11-27 and not repeated here. AC1 (Robert decided: MQTT command and retained state, 2026-11-21): ticked in the task. AC3: ticked in the task, evidence above. AC2 stays unticked on purpose (waived). NOT verified: the MQTT wire format, the retained flag on the wire and persistence across a restart, on any unit; TASK-3129 (.63, 800 s subscribe, no sat/weather_lat or weather_lon topic) found that the state is not published while SAT is held back, per the architect's note of 2026-11-27, which is the open device question. The REST path still clamps an out-of-range coordinate while the MQTT command rejects it (unchanged, noted 2026-11-26).
+<!-- SECTION:FINAL_SUMMARY:END -->
