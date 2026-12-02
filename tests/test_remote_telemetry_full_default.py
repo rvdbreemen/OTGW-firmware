@@ -93,10 +93,10 @@ class NothingTwice(unittest.TestCase):
     def test_capture_points_honour_the_mute(self):
         dev = text("RemoteTelemetryDevice.h")
         # the tee and the record-only print share one byte capture (TASK-2901 record-only)
-        self.assertRegex(dev, r"static void remoteTelemetryTeeByte\(uint8_t c\) \{\s*"
-                              r"if \(!remoteTelemetryActive \|\| remoteTelemetryMuted\(\)\) return;")   # M5: then the append under the lock
+        self.assertRegex(dev, r"static void remoteTelemetryTeeBytes\(const uint8_t \*buf, size_t size\) \{\s*"
+                              r"if \(!remoteTelemetryActive \|\| remoteTelemetryMuted\(\) \|\| !size\) return;")   # M5: then one lock per write
         self.assertRegex(dev, r"size_t RemoteTelemetryTee::write\(uint8_t c\) \{\s*debugTelnet\.write\(c\);\s*"
-                              r"remoteTelemetryTeeByte\(c\);")
+                              r"remoteTelemetryTeeBytes\(&c, 1\);")
         self.assertRegex(dev, r"void remoteTelemetryBol\([^)]*\) \{\s*if \(!remoteTelemetryActive \|\| remoteTelemetryMuted\(\)\) return;")
         self.assertRegex(dev, r"void remoteTelemetryPrintf\([^)]*\) \{\s*if \(!remoteTelemetryActive \|\| remoteTelemetryMuted\(\)\) return;")
 
