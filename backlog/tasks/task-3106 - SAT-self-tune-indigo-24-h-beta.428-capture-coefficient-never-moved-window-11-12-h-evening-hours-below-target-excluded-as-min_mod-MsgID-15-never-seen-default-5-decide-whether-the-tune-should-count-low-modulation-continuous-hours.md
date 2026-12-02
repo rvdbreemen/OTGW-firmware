@@ -5,11 +5,11 @@ title: >-
   11/12 h), evening hours below target excluded as min_mod (MsgID 15 never seen,
   default 5 %): decide whether the tune should count low-modulation continuous
   hours
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-26T13:36:00Z'
-updated_date: '2026-11-28T19:45:00Z'
+updated_date: '2026-12-02T05:38:00Z'
 labels:
   - sat
   - research
@@ -29,8 +29,8 @@ Found 2026-11-26 (otgw-webui, read-only analysis for the coordinator) in indigo_
 <!-- AC:BEGIN -->
 - [x] #1 Check will_85903's captures for the same pattern, facts only (the beta.428 run does not exist on disk; beta.410 and beta.418 do): coefficient values, window_hours, excluded_hours per reason, in the facts file
 - [ ] #2 Compare with the beta.451 capture of indigo_light when it arrives (same extraction, same facts file): does the coefficient move, which hours are excluded
-- [ ] #3 Question to Sergeant D (plain words, scope 2.0.0 or 2.1.0, our recommendation) when the two checks above are in; BlueFlame writes the text from the draft
-- [ ] #4 Implement only after his answer is recorded as a register entry before the change (CLAUDE.md SAT rules); host test red on the old code, green on the fix
+- [x] #3 Question to Sergeant D (plain words, scope 2.0.0 or 2.1.0, our recommendation) when the two checks above are in; BlueFlame writes the text from the draft
+- [x] #4 Implement only after his answer is recorded as a register entry before the change (CLAUDE.md SAT rules); host test red on the old code, green on the fix
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -56,3 +56,9 @@ Side fact from the Q-428a draft (queued in the SAT decision register, not asked)
 
 Register entry 546 (Robert, #dev-sat-mqtt 1576322428009975940, 2026-11-28 19:42 UTC: 'ADD the auto tune counting at very low power now.'): the scope changes from release 2.1.0 to the NEXT BETA. Behaviour unchanged: Sergeant D's entry 513 (Q-3106b B) stands: an hour at very low power counts only when the room is more than 0.1 C below the target; on indigo_light's 25 h capture only 9 hours count (replay, not re-run). The code is not part of the beta.496 build; it goes into the next combined candidate (57c9bf88c plus this task), banner to be named by poc-dev. Host tests first; unit soak before the beta notes say more. Also entry 546: 'Look at the curve advisor.' is a comparison order (5.1.0 has a curve advisor that only suggests a coefficient), no task yet.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Closed by Robert, CLI, 2026-12-02 06:28-06:31 (interactive answer, relayed by the coordinator; not seen by otgw-docs). AC2 WAIVED (as relayed): overtaken by the redesign a45fb2112 (an ancestor of origin/dev, 2026-11-28), Sergeant D's entry 513 B and ADR-308; the beta.451 capture comparison is not done. ADR-308 ('SAT heating curve self-tune counts a very-low-power hour when the room is more than 0.1 C below target (amends ADR-205)') is still PROPOSED (status read 2026-12-02); this closure does not change the ADR. AC1 ticked in the task. AC3 ticked on evidence: the question to Sergeant D was asked and answered, Q-3106b answered B (entry 513, 2026-11-28; entry 502 before it), and Robert ordered the change on 2026-11-28 19:42 UTC (entry 546). AC4 ticked on evidence in the commit message of a45fb2112: implemented after entry 513 was recorded; tests/test_sat_curve_selftune.py (red on 57c9bf88c for the counting test, green) and tests/test_sat_selftune_replay_gate.py; fresh runs 2026-12-02: test_sat_curve_selftune 117 passed 1 skipped, test_sat_selftune_replay_gate 4 passed. Replays recorded in that commit: indigo beta.428 4 to 9 counted hours (no decision), gruijter 30.8 h 7 to 10 (no decision). NOT verified: any run on a unit (host tests and open-loop replays only); the benefit (the replays never fill the window of 12 counted hours, so no coefficient change is shown); the per-tick reading of entry 513 is ours. Docs follow-up pushed earlier as 30e559f35.
+<!-- SECTION:FINAL_SUMMARY:END -->
