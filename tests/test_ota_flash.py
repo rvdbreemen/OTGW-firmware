@@ -614,13 +614,14 @@ class OtaFlashUnitInSafeboot(unittest.TestCase):
     # TASK-3141: seen on a BLE unit (beta.479/480), the first upload tries after the handover end in curl (52)
     # "Empty reply from server". The script waits for the updater's upload page, backs off between tries, waits for
     # the page again before every retry and names the form field of the page ("firmware") in the upload and the hint.
-    def _app(self):
-        app = os.path.join(self.tmp.name, "OTGW-firmware-esp32-combo-2.0.0-alpha.542+c00c5f0.ino.bin")
+    def _app(self, name="OTGW-firmware-esp32-combo-2.0.0-alpha.542+c00c5f0.ino.bin"):
+        app = os.path.join(self.tmp.name, name)
         with open(app, "wb") as f:
             f.write(bytes(1024))
         return app
 
-    def _flash_with_curl_results(self, results, password="", up_after=None, silent_polls=0, polls=None, page_gone=False):
+    def _flash_with_curl_results(self, results, password="", up_after=None, silent_polls=0, polls=None, page_gone=False,
+                                 running="2.0.0-alpha.542", app_name=None):
         """Run flash_app() with a fake curl that answers `results` in turn; returns (commands, sleeps, output, error).
 
         The main firmware answers device/info once a try said HTTP 200, or from try `up_after` on (the updater sent its
@@ -650,7 +651,7 @@ class OtaFlashUnitInSafeboot(unittest.TestCase):
                 polls["n"] += 1
             if not state["up"] or (polls is not None and polls["n"] <= silent_polls):
                 raise OSError("the updater serves no device/info")
-            return "2.0.0-alpha.542"
+            return running
 
         self.addCleanup(setattr, self.mod.subprocess, "run", self.mod.subprocess.run)
         self.addCleanup(setattr, self.mod.time, "sleep", self.mod.time.sleep)
@@ -662,7 +663,7 @@ class OtaFlashUnitInSafeboot(unittest.TestCase):
         out, err = io.StringIO(), None
         with redirect_stdout(out):
             try:
-                self.mod.flash_app(self.host, password, self._app())
+                self.mod.flash_app(self.host, password, self._app(app_name) if app_name else self._app())
             except SystemExit as e:
                 err = str(e.code)
         return cmds, sleeps, out.getvalue(), err
@@ -722,6 +723,39 @@ class OtaFlashUnitInSafeboot(unittest.TestCase):
         self.assertEqual(len(cmds), 1, "no second upload")
         self.assertGreaterEqual(polls["n"], 3, "the first polls found nothing")
         self.assertIn("the upload went through", out)
+
+    # Architect/coordinator: "the main firmware answers" proves A firmware runs, not THIS one.
+    def test_success_with_the_old_version_running_fails_with_both_values(self):
+        SafebootOnlyDevice.password = ""
+        cmds, sleeps, out, err = self._flash_with_curl_results([" | HTTP 200"], running="2.0.0-alpha.541+deadbee")
+        self.assertIsNotNone(err, out)
+        self.assertIn("2.0.0-alpha.541+deadbee", err)
+        self.assertIn("2.0.0-alpha.542+c00c5f0", err)
+
+    def test_a_running_version_equal_to_the_image_is_reported_as_a_match(self):
+        cmds, sleeps, out, err = self._flash_with_curl_results([" | HTTP 200"], running="2.0.0-alpha.542+c00c5f0")
+        self.assertIsNone(err, out)
+        self.assertIn("matches the uploaded image", out)
+
+    def test_another_githash_with_the_same_version_fails(self):
+        cmds, sleeps, out, err = self._flash_with_curl_results([" | HTTP 200"], running="2.0.0-alpha.542+0123456")
+        self.assertIsNotNone(err, out)
+        self.assertIn("0123456", err)
+
+    def test_a_file_name_without_a_version_skips_the_compare_with_a_note(self):
+        cmds, sleeps, out, err = self._flash_with_curl_results([" | HTTP 200"], app_name="custom.ino.bin")
+        self.assertIsNone(err, out)
+        self.assertIn("not compared with the image", out)
+
+    def test_the_final_message_does_not_claim_safeboot_when_nothing_answers(self):
+        # every try fails and neither the updater page nor the main firmware answers any more
+        empty = "curl: (52) Empty reply from server | HTTP 000"
+        orig = self.mod._updater_or_main
+        self.mod._updater_or_main = lambda host, password, timeout=60: None
+        self.addCleanup(setattr, self.mod, "_updater_or_main", orig)
+        cmds, sleeps, out, err = self._flash_with_curl_results([empty], page_gone=True)
+        self.assertIn("did not answer", err)
+        self.assertNotIn("stays in safeboot", err)
 
     def test_a_real_server_error_is_still_retried_and_reported(self):
         cmds, sleeps, out, err = self._flash_with_curl_results([" | HTTP 500"])

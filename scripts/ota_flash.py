@@ -286,6 +286,26 @@ def _image_githash(path):
     return m.group(1) if m else None
 
 
+def _app_identity(path):
+    """(version, githash) from an app image name like OTGW-firmware-esp32-combo-2.0.0-beta.504+629c6b9.ino.bin, else None."""
+    m = re.search(r"-(\d+\.\d+\.\d+(?:-[0-9A-Za-z.]+)?)\+([0-9a-f]{7,40})\.ino\.bin$", os.path.basename(path))
+    return (m.group(1), m.group(2)) if m else None
+
+
+def _check_running_image(app, running):
+    """Success must prove THIS image runs: compare the version (and githash when the unit reports one) with the file name."""
+    ident = _app_identity(app)
+    if ident is None:
+        print("  note: the app file name carries no version+githash, so the running version is not compared with the image")
+        return
+    want_ver, want_hash = ident
+    got_ver, _, got_hash = str(running).partition("+")
+    if got_ver != want_ver or (got_hash and not (got_hash.startswith(want_hash) or want_hash.startswith(got_hash))):
+        raise SystemExit("the main firmware answers, but it runs %s and the uploaded image is %s+%s: the new image is not "
+                         "the one running (rolled back, or the upload did not take)" % (running, want_ver, want_hash))
+    print(f"  running version matches the uploaded image ({want_ver}+{want_hash})")
+
+
 def flash_fs(host, password, fs):
     """Filesystem OTA, then wait until /version.hash shows the new image."""
     want = _image_githash(fs)
@@ -413,6 +433,7 @@ def flash_app(host, password, app):
     # The updater can answer /info a moment before its upload handler accepts a body, and a try can end with
     # "Empty reply from server" (TASK-3141, seen on a BLE unit): back off and retry, and before each retry wait
     # until the updater answers its page again.
+    last_seen = None
     for attempt, pause in enumerate(UPLOAD_BACKOFF, start=1):
         time.sleep(pause)
         r = subprocess.run(cmd, capture_output=True, text=True)
@@ -428,17 +449,21 @@ def flash_app(host, password, app):
         # The updater answers 200 and then restarts at once (safeboot/src/main.cpp); when that restart cuts the reply
         # ("Empty reply from server") the new app is booting: the updater page never comes back and the app answers
         # after a few seconds. So wait for EITHER, also after the last try. No second flash when the app answers.
-        if _updater_or_main(host, password) == "main":
+        last_seen = _updater_or_main(host, password)
+        if last_seen == "main":
             print("  the main firmware answers after this try: the upload went through (the updater restarts right "
                   "after its 200)")
             break
     else:
-        raise SystemExit("app upload to safeboot failed after %d tries; the unit stays in safeboot. Upload by hand: "
+        state = ("the updater still answers: the unit stays in safeboot" if last_seen == "updater"
+                 else "the updater and the main firmware did not answer")
+        raise SystemExit("app upload to safeboot failed after %d tries; %s. Upload by hand: "
                          "curl -F %s=@<app>.ino.bin -H 'Origin: http://%s' http://%s/update (add -u admin:<pw> when a "
-                         "password is set)" % (len(UPLOAD_BACKOFF), SAFEBOOT_FIELD, host, host))
+                         "password is set)" % (len(UPLOAD_BACKOFF), state, SAFEBOOT_FIELD, host, host))
     time.sleep(5)
     ver = _wait(lambda: _main_up(host), "main firmware after app update", 180)
     print("  app running:", ver)
+    _check_running_image(app, ver)
     return time.time()
 
 
