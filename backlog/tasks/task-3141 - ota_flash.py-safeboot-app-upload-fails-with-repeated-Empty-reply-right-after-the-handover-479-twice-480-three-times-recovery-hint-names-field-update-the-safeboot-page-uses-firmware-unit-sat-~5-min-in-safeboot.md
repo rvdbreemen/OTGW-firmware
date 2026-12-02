@@ -4,9 +4,11 @@ title: >-
   ota_flash.py: safeboot app upload fails with repeated 'Empty reply' right
   after the handover (479 twice, 480 three times); recovery hint names field
   'update', the safeboot page uses 'firmware'; unit sat ~5 min in safeboot
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-11-27T21:07:00Z'
+updated_date: '2026-12-02T14:45:00Z'
 labels:
   - tooling
 milestone: 2.0.0
@@ -24,6 +26,14 @@ Seen on .63 (Classic + S3, BLE on) on 2026-11-27 (otgw-bench-tester). ota_flash.
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 Reproduce: a host or bench test shows the failing sequence (handover, immediate upload) and the cause, with the safeboot log or a capture of the failing request (what the server does with the first request)
-- [ ] #2 ota_flash.py waits for safeboot to answer (GET / contains 'OTGW safeboot') and retries the upload with backoff; the manual recovery hint uses the field name the safeboot page uses ('firmware') and includes the Origin header
+- [x] #2 ota_flash.py waits for safeboot to answer (GET / contains 'OTGW safeboot') and retries the upload with backoff; the manual recovery hint uses the field name the safeboot page uses ('firmware') and includes the Origin header
 - [ ] #3 Bench (otgw-bench-tester): 5 consecutive OTA flashes of the combo image on a BLE-on unit and a no-PSRAM unit complete without 'Empty reply' fallback or the unit staying in safeboot > 60 s
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-02 otgw-dev, host part. ota_flash.py flash_app(): after the handover it waits for /info AND for the updater's upload page (GET / contains 'OTGW safeboot', _safeboot_page_up), uploads with the form field of the page (SAFEBOOT_FIELD = 'firmware', Origin header, -u admin:<pw> with a password), retries with backoff (UPLOAD_BACKOFF 3, 5, 8, 12, 20 s: five tries instead of three) and waits for the updater page again before every retry; after the last try the error names the manual recovery (curl -F firmware=@<app>.ino.bin -H 'Origin: http://<host>' http://<host>/update). The recovery hint for a unit found in safeboot says 'firmware' too. Evidence AC2: tests/test_ota_flash.py 40 tests OK (6 new, in OtaFlashUnitInSafeboot): backoff after two 'Empty reply' tries then HTTP 200, page asked before the first try and after each failed try, field 'firmware' + Origin + auth in the real curl command, all tries failing names the recovery, page check needs the title, hint field. RED: the same file against scripts/ota_flash.py before the change = 3 failures + 3 errors on the new tests (the other 34 pass). The existing FakeDevice/SafebootOnlyDevice now serve the real updater title (<title>OTGW safeboot</title>, safeboot/src/main.cpp:42) and FakeDevice serves the updater page at / between POST /safeboot and the app upload. evaluate --quick 90/0. Tooling only (scripts/, tests/): no firmware bump.
+
+NOT done, honest: AC1 (reproduce on the bench with a capture of the failing request) and AC3 (5 consecutive OTA flashes on a BLE unit and a no-PSRAM unit) need the bench-tester and the unit; the host test only models the symptom sequence (handover, empty replies, retry), not the cause. Reading safeboot/src/main.cpp:153-172: handleUpload() does not look at the form field name (up.filename, up.buf only), so the field name 'update' vs 'firmware' is NOT shown to be the cause of 'Empty reply'; the field fix follows the AC (align with the page) and cannot be claimed as the fix. The cause stays unknown until a capture shows what the updater does with the first request (candidates to look at, unproven: the synchronous WebServer busy right after the handover, BLE heap pressure, the Origin/auth check at UPLOAD_FILE_START). For the bench-tester: run ota_flash.py (this branch lane/task-3141-ota) with its output kept, and a telnet or USB-CDC log of the updater ([safeboot] upload start/end lines) during the first tries.
+<!-- SECTION:NOTES:END -->

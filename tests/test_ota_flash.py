@@ -52,6 +52,7 @@ class FakeDevice(http.server.BaseHTTPRequestHandler):
     fs_incomplete = None
     dev_extra = {}   # ADR-298: extra device/info fields (partition_layout, LittleFSsize ...)
     events = []  # TASK-1372: order of the OTA steps the device saw
+    in_safeboot = False   # TASK-3141: after POST /safeboot the page at / is the updater's, until the app upload
     # TASK-1640: --webui. Pages the device received through /upload (file name -> bytes);
     # tamper makes it serve something else than it stored.
     uploads = {}
@@ -81,6 +82,8 @@ class FakeDevice(http.server.BaseHTTPRequestHandler):
                 dev["fsupdateincomplete"] = type(self).fs_incomplete
             dev.update(type(self).dev_extra)
             self._send(json.dumps({"device": dev}))
+        elif self.path == "/" and type(self).in_safeboot:
+            self._send("<html><head><title>OTGW safeboot</title></head><body><form></form></body></html>", "text/html")
         elif self.path == "/" and not type(self).uploads:
             mode = type(self).page
             if mode == "busy_once":  # the file-serve gate answers 503 once, then serves it
@@ -128,6 +131,7 @@ class FakeDevice(http.server.BaseHTTPRequestHandler):
             self._send("OK", "text/plain")
             return
         if self.path == "/safeboot":
+            type(self).in_safeboot = True
             type(self).events.append("safeboot")
             self._send("OK", "text/plain")
             return
@@ -149,6 +153,7 @@ class OtaFlashDroppedResponse(unittest.TestCase):
         FakeDevice.fs_incomplete = None
         FakeDevice.dev_extra = {}
         FakeDevice.events = []
+        FakeDevice.in_safeboot = False
         FakeDevice.uploads = {}
         FakeDevice.tamper = False
         self.srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), FakeDevice)
@@ -395,6 +400,7 @@ class OtaFlashDroppedResponse(unittest.TestCase):
 
         def fake_run(cmd, **kw):
             FakeDevice.events.append("app")
+            FakeDevice.in_safeboot = False   # the new app runs after the upload
             return Done()
 
         # mod.subprocess is the global module: restore it, or later test modules get the fake.
@@ -457,6 +463,8 @@ class SafebootOnlyDevice(http.server.BaseHTTPRequestHandler):
     rolled_back = True
     password = ""
     posts = []
+    gets = []   # TASK-3141: the paths asked, in order
+    page_title = "OTGW safeboot"   # the updater page's <title> (safeboot/src/main.cpp)
 
     def log_message(self, *args):
         pass
@@ -483,10 +491,12 @@ class SafebootOnlyDevice(http.server.BaseHTTPRequestHandler):
         self.wfile.write(data)
 
     def do_GET(self):
+        type(self).gets.append(self.path)
         if self.path in ("/", "/update"):
             if self._authorized():
                 note = "The firmware failed to start and was rolled back." if type(self).rolled_back else ""
-                self._send(200, f"<!DOCTYPE html><html><body>{note}<form></form></body></html>", "text/html")
+                self._send(200, f"<!DOCTYPE html><html><head><title>{type(self).page_title}</title></head>"
+                                f"<body>{note}<form></form></body></html>", "text/html")
         elif self.path == "/info":
             if self._authorized():
                 rb = "true" if type(self).rolled_back else "false"
@@ -520,6 +530,8 @@ class OtaFlashUnitInSafeboot(unittest.TestCase):
         SafebootOnlyDevice.rolled_back = True
         SafebootOnlyDevice.password = ""
         SafebootOnlyDevice.posts = []
+        SafebootOnlyDevice.gets = []
+        SafebootOnlyDevice.page_title = "OTGW safeboot"
         self.srv = http.server.ThreadingHTTPServer(("127.0.0.1", 0), SafebootOnlyDevice)
         threading.Thread(target=self.srv.serve_forever, daemon=True).start()
         self.host = f"127.0.0.1:{self.srv.server_address[1]}"
@@ -598,6 +610,94 @@ class OtaFlashUnitInSafeboot(unittest.TestCase):
         self.assertEqual(SafebootOnlyDevice.posts, ["/safeboot"], out.getvalue())
         self.assertEqual(len(uploads), 1, out.getvalue())
         self.assertIn("app running: 2.0.0-alpha.542", out.getvalue())
+
+    # TASK-3141: seen on a BLE unit (beta.479/480), the first upload tries after the handover end in curl (52)
+    # "Empty reply from server". The script waits for the updater's upload page, backs off between tries, waits for
+    # the page again before every retry and names the form field of the page ("firmware") in the upload and the hint.
+    def _app(self):
+        app = os.path.join(self.tmp.name, "OTGW-firmware-esp32-combo-2.0.0-alpha.542+c00c5f0.ino.bin")
+        with open(app, "wb") as f:
+            f.write(bytes(1024))
+        return app
+
+    def _flash_with_curl_results(self, results, password=""):
+        """Run flash_app() with a fake curl that answers `results` in turn; returns (commands, sleeps, output, error)."""
+        SafebootOnlyDevice.password = password
+        cmds, sleeps = [], []
+
+        class Res:
+            returncode = 0
+            stderr = ""
+
+            def __init__(self, text):
+                self.stdout = text
+
+        def fake_run(cmd, **kw):
+            cmds.append(cmd)
+            return Res(results[min(len(cmds), len(results)) - 1])
+
+        self.addCleanup(setattr, self.mod.subprocess, "run", self.mod.subprocess.run)
+        self.addCleanup(setattr, self.mod.time, "sleep", self.mod.time.sleep)
+        self.mod.subprocess.run = fake_run
+        self.mod.time.sleep = lambda s: sleeps.append(s)
+        orig_wait = self.mod._wait
+        self.mod._wait = lambda fn, what, timeout: orig_wait(fn, what, 2)
+        self.mod._main_up = lambda host: "2.0.0-alpha.542"
+        out, err = io.StringIO(), None
+        with redirect_stdout(out):
+            try:
+                self.mod.flash_app(self.host, password, self._app())
+            except SystemExit as e:
+                err = str(e.code)
+        return cmds, sleeps, out.getvalue(), err
+
+    def test_upload_retries_with_backoff_after_empty_replies(self):
+        empty = "curl: (52) Empty reply from server | HTTP 000"
+        cmds, sleeps, out, err = self._flash_with_curl_results([empty, empty, " | HTTP 200"])
+        self.assertIsNone(err, out)
+        self.assertEqual(len(cmds), 3, out)
+        self.assertEqual(sleeps[:3], list(self.mod.UPLOAD_BACKOFF[:3]), "the pause grows with every try")
+        self.assertLess(sleeps[0], sleeps[1])
+        self.assertIn("app running: 2.0.0-alpha.542", out)
+
+    def test_upload_waits_for_the_updater_page_before_every_retry(self):
+        SafebootOnlyDevice.gets = []
+        empty = "curl: (52) Empty reply from server | HTTP 000"
+        cmds, _s, out, err = self._flash_with_curl_results([empty, empty, " | HTTP 200"])
+        self.assertIsNone(err, out)
+        # POST /safeboot is answered with a 302 to / (urllib follows it); after the /info poll the script asks the page
+        # once before the first try and once after each of the two failed tries
+        after = SafebootOnlyDevice.gets[SafebootOnlyDevice.gets.index("/info"):]
+        self.assertEqual(after.count("/"), 3, SafebootOnlyDevice.gets)
+
+    def test_upload_uses_the_form_field_of_the_safeboot_page_and_the_origin_header(self):
+        cmds, _s, out, err = self._flash_with_curl_results([" | HTTP 200"], password="s3cret")
+        self.assertIsNone(err, out)
+        form = cmds[0][cmds[0].index("-F") + 1]
+        self.assertTrue(form.startswith("firmware=@"), form)
+        self.assertIn(f"Origin: http://{self.host}", cmds[0])
+        self.assertIn("admin:s3cret", cmds[0])
+
+    def test_when_every_try_fails_the_message_names_the_manual_recovery_with_the_page_field(self):
+        empty = "curl: (52) Empty reply from server | HTTP 000"
+        cmds, sleeps, out, err = self._flash_with_curl_results([empty])
+        self.assertEqual(len(cmds), len(self.mod.UPLOAD_BACKOFF))
+        self.assertIn("stays in safeboot", err)
+        self.assertIn("-F firmware=@", err)
+        self.assertIn(f"Origin: http://{self.host}", err)
+
+    def test_the_updater_page_check_needs_the_safeboot_title(self):
+        self.assertTrue(self.mod._safeboot_page_up(self.host))
+        SafebootOnlyDevice.page_title = "Something else"
+        self.addCleanup(setattr, SafebootOnlyDevice, "page_title", "OTGW safeboot")
+        self.assertFalse(self.mod._safeboot_page_up(self.host))
+
+    def test_the_recovery_hint_of_a_unit_in_safeboot_uses_the_page_field(self):
+        out = io.StringIO()
+        with redirect_stdout(out), self.assertRaises(SystemExit):
+            self.mod.main(["--host", self.host, "--fs", self.fs])
+        self.assertIn("curl -F firmware=@<app>.ino.bin", out.getvalue())
+        self.assertIn("Origin: http://", out.getvalue())
 
 
 if __name__ == "__main__":

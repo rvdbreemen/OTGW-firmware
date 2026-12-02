@@ -123,6 +123,30 @@ def _safeboot_up(host, password=""):
         return r.status == 200 and b"safeboot" in r.read().lower()
 
 
+# The updater's upload form (safeboot/src/main.cpp) names its file field "firmware" and the page title says
+# "OTGW safeboot". The upload route accepts any field name, the script uses the page's own.
+SAFEBOOT_FIELD = "firmware"
+# TASK-3141: seconds to wait before upload try 1, 2, 3 ...; a try that fails ("Empty reply" on a BLE unit) waits for
+# the updater to answer its page again before the next one.
+UPLOAD_BACKOFF = (3, 5, 8, 12, 20)
+
+
+def _safeboot_page_up(host, password=""):
+    """The upload page (GET /) is served by the updater: the same server that takes the POST to /update."""
+    req = urllib.request.Request(f"http://{host}/", headers=_headers(host, password))
+    with urllib.request.urlopen(req, timeout=4) as r:
+        return r.status == 200 and b"OTGW safeboot" in r.read()
+
+
+def _upload_command(host, password, app):
+    cmd = ["curl", "-sS", "-m", "300", "-H", f"Origin: http://{host}",
+           "-F", f"{SAFEBOOT_FIELD}=@{os.path.abspath(app)};filename={os.path.basename(app)}",
+           "-w", " | HTTP %{http_code}", f"http://{host}/update"]
+    if password:
+        cmd[1:1] = ["-u", f"admin:{password}"]
+    return cmd
+
+
 def _require_main_firmware(host, password):
     """Stop with exit code 3 when only the safeboot updater answers (TASK-1774).
 
@@ -153,7 +177,7 @@ def _require_main_firmware(host, password):
     print(f"unit is in safeboot (updater {info.get('safeboot')}): app_valid="
           f"{str(info.get('app_valid')).lower()} app_rolled_back={str(info.get('app_rolled_back')).lower()}. "
           "The main firmware is not running, so its settings cannot be read or kept by this script.")
-    print("Recovery: upload a working app to the updater (curl -F update=@<app>.ino.bin "
+    print(f"Recovery: upload a working app to the updater (curl -F {SAFEBOOT_FIELD}=@<app>.ino.bin "
           f"http://{host}/update, with -H 'Origin: http://{host}' and -u admin:<pw> if a password is "
           "set), then once the main firmware answers: ota_flash.py --host "
           f"{host} --no-app --fs <image>.littlefs.bin. Check the settings afterwards: a rollback can "
@@ -354,26 +378,28 @@ def flash_app(host, password, app):
     print("handover to safeboot")
     _post(host, "/safeboot", password)
     _wait(lambda: _safeboot_up(host, password), "safeboot updater", 120)
+    _wait(lambda: _safeboot_page_up(host, password), "safeboot upload page", 60)
     # The safeboot updater runs the synchronous WebServer; a urllib upload of the
     # whole body gets the connection closed without a response, curl's -F upload
     # (as a browser form) goes through.
     print(f"app OTA: {os.path.basename(app)} ({os.path.getsize(app)} bytes)")
-    cmd = ["curl", "-sS", "-m", "300", "-H", f"Origin: http://{host}",
-           "-F", f"update=@{os.path.abspath(app)};filename={os.path.basename(app)}",
-           "-w", " | HTTP %{http_code}", f"http://{host}/update"]
-    if password:
-        cmd[1:1] = ["-u", f"admin:{password}"]
-    # The updater can answer /info a moment before its upload handler accepts
-    # a body, so give the upload a few tries before giving up.
-    for attempt in range(1, 4):
-        time.sleep(3)
+    cmd = _upload_command(host, password, app)
+    # The updater can answer /info a moment before its upload handler accepts a body, and a try can end with
+    # "Empty reply from server" (TASK-3141, seen on a BLE unit): back off and retry, and before each retry wait
+    # until the updater answers its page again.
+    for attempt, pause in enumerate(UPLOAD_BACKOFF, start=1):
+        time.sleep(pause)
         r = subprocess.run(cmd, capture_output=True, text=True)
         out = (r.stdout + " " + r.stderr).strip()
         print(f"  -> try {attempt}: {out}")
         if "HTTP 200" in out:
             break
+        if attempt < len(UPLOAD_BACKOFF):
+            _wait(lambda: _safeboot_page_up(host, password), "safeboot upload page before the next try", 60)
     else:
-        raise SystemExit("app upload to safeboot failed; the unit stays in safeboot")
+        raise SystemExit("app upload to safeboot failed after %d tries; the unit stays in safeboot. Upload by hand: "
+                         "curl -F %s=@<app>.ino.bin -H 'Origin: http://%s' http://%s/update (add -u admin:<pw> when a "
+                         "password is set)" % (len(UPLOAD_BACKOFF), SAFEBOOT_FIELD, host, host))
     time.sleep(5)
     ver = _wait(lambda: _main_up(host), "main firmware after app update", 180)
     print("  app running:", ver)
