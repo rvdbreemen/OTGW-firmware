@@ -1,0 +1,38 @@
+---
+id: TASK-3199
+title: >-
+  Telemetry client: tell a unique-index duplicate (400) from a validation
+  refusal, count it apart from sent, and pin the record size to the 65,536 limit
+status: To Do
+assignee: []
+created_date: '2026-12-02T14:46:00Z'
+updated_date: '2026-12-02T14:51:00Z'
+labels:
+  - telemetry
+milestone: 2.1.0
+dependencies: []
+priority: medium
+ordinal: 1221000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Found in the 14:14Z soak on .63 (beta.521): a POST timed out (HTTP 0, 18745 ms), the retry of the same seq got HTTP 400, the collection point holds the seq once. The 400 is the designed duplicate answer (unique index idx_batches_dev_stream_seq, pb_migrations/1763100000_otgw_recorder.js:69), but the client does not read the body: rtel::classify maps every 400 to OUT_REFUSED (RemoteTelemetryPolicy.h:47), RemoteTelemetryDevice.h:1861-1863 releases the slot for it, and :1214 counts it as sent. A real validation refusal would be dropped silently and counted as sent. Record size is bounded today (REC_MAX_BYTES 4,144 B = 5,528 base64 chars against the 65,536 limit), but nothing in a test pins that.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 A host test classifies the collection point reply: a 400 whose body names a unique-index violation on seq is DUPLICATE, any other 400 is REFUSED; red on the code before the change, green after
+- [ ] #2 A duplicate acknowledged frees the slot and increments its own counter (remoteTelemetryDuplicates, shown in the telemetry health output); it is no longer counted as sent; a REFUSED 400 is counted as failed and logged once with the reason
+- [ ] #3 A host test pins REC_MAX_BYTES base64 length (4*ceil(n/3)) below 65,536 and fails when a section budget grows past it
+- [ ] #4 Bench check by otgw-bench-tester with a forced duplicate (resend of a stored seq): server rows unchanged, unit duplicates +1, sent unchanged, no failed
+<!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Size bound read in code 2026-12-02 15:5x (poc-dev): a record is at most REC_MAX_BYTES = 384+512+1792+1408+48 = 4,144 B (RemoteTelemetryCodec.h:411-412); close() is called with that cap (RemoteTelemetryDevice.h:365); LZ is used only when smaller (cnt.n < q.len, :1169-1170), so sendLen <= 4,144 B; base64 = 4*ceil(4144/3) = 5,528 chars against max 65,536 (pb_migrations/1763100000_otgw_recorder.js:65): a factor 11.9 of room. A record cannot exceed the limit today; AC 3 keeps it that way.
+
+Bench protocol line (for the R1-R5 / soak protocol, which is not a file in the repo): the unit counter 'sent' counts a refused 400 as sent (RemoteTelemetryDevice.h:1214), so unit sent versus server rows differs by the number of acknowledged duplicates (a retry after a lost reply). Compare against the collection point by seq (gaps and duplicates), not by the unit counter alone.
+<!-- SECTION:NOTES:END -->
