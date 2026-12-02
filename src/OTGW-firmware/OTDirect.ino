@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : OTDirect.ino
-**  Version  : v2.0.0-beta.512
+**  Version  : v2.0.0-beta.513
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -3852,7 +3852,7 @@ static void otdPicPrintF88(uint16_t f88, char* buf, size_t len) {
 // 8 slots, one kept free to tell full from empty: 7 commands. Several producers: the portMUX guards head and
 // tail; one consumer, the loop task.
 // --- otdCmdTextRing begin
-struct OtdCmdText { uint8_t len; bool satOwn; char text[PIC_CMD_MAX_LEN + 1]; };
+struct OtdCmdText { uint8_t len; bool satOwn; bool bridge; char text[PIC_CMD_MAX_LEN + 1]; };   // bridge: the line came from port 25238 (ADR-302 decision 8)
 static constexpr uint8_t OTD_CMD_TEXT_SLOTS = 8;
 static OtdCmdText otdCmdText[OTD_CMD_TEXT_SLOTS];
 static uint8_t otdCmdTextHead = 0;   // next slot to write
@@ -3871,6 +3871,7 @@ bool otdCmdTextPush(const char* buf, int len, bool satOwn) {
     e.text[len] = '\0';
     e.len = (uint8_t)len;
     e.satOwn = satOwn;
+    e.bridge = otdBridgeLine;   // set by handleOTDirectBridgeStream() around sendPICSerial(); the drain runs later, when the flag is gone
     otdCmdTextHead = next;
     ok = true;
   } else {
@@ -3895,7 +3896,12 @@ void otdCmdTextDrain() {
     }
     portEXIT_CRITICAL(&otdCmdTextMux);
     if (!ok) break;
-    if (handleOTDirectCommand(c.text, c.len, c.satOwn)) otOverrideNoteCommand(c.text, c.len);   // outside the lock: the handler can take its own locks; TASK-3033: only an accepted command is noted
+    // The bridge flag is per entry: a drain called from the bridge path (flag on) must not mark an older REST command as bridge.
+    const bool prevBridge = otdBridgeLine;
+    otdBridgeLine = c.bridge;
+    const bool accepted = handleOTDirectCommand(c.text, c.len, c.satOwn);   // outside the lock: the handler can take its own locks
+    otdBridgeLine = prevBridge;
+    if (accepted) otOverrideNoteCommand(c.text, c.len);   // TASK-3033: only an accepted command is noted
   }
 }
 

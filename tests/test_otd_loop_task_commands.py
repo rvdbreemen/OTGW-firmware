@@ -80,6 +80,7 @@ static thread_local bool g_loop = false;
 static bool platformOnLoopTask() { return g_loop; }
 static bool isOTDirectEnabled() { return true; }
 static bool otMasterRequestActive = false;   // a master request in flight (loopOTDirect owns it)
+static volatile bool otdBridgeLine = false;   // the ring entry copies it (ADR-302 decision 8, TASK-3135)
 #define OTDebugTf(...) do {} while (0)
 #define PSTR(s) (s)
 struct Ran { std::string text; bool onLoop; bool satOwn; };
