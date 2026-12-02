@@ -7,11 +7,11 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-11-29T07:32:00Z'
-updated_date: '2026-12-02T13:52:00Z'
+updated_date: '2026-12-02T14:21:00Z'
 labels:
   - sat
   - mqtt
-milestone: 2.0.0
+milestone: 2.1.0
 dependencies: []
 priority: medium
 ordinal: 1208000
@@ -76,4 +76,10 @@ otgw-architect 08:5x: B2 chosen by Robert (DM 1576502415773933589, relayed by th
 2026-11-29 10:2x otgw-architect, coordinator 10:28 (Robert asked in #dev-sat-mqtt whether advisor info is in the captures): today it is not. /sat_advice7d.json is missing from SWEEP_FILES (otgw_capture.py:3335-3339) and sat_log_to_csv.py KINDS (:22) has no SATADV* kind; both opened at 95ee1fc3c. The file already exists in beta.504, so the SWEEP_FILES line could also ship ahead of TASK-3173 as a one-line tooling fix, if the coordinator wants it sooner.
 
 2026-11-29 10:3x otgw-architect: TASK-3177 split out (Robert 1576529927514103920: 'Yes add daily log lines in next build for the advice.'). TASK-3177 ships first and owns: the SATADV daily + boot line (method=mean), the sat_log_to_csv.py SATADV kind, and /sat_advice7d.json in SWEEP_FILES. For TASK-3173 this means: the SWEEP_FILES AC is met by TASK-3177 (verify, do not duplicate); TASK-3173 switches the SATADV line to method=median and adds median_correction to it, and its own SATADVD per-day line carries the per-day detail. No second advice summary line per day.
+
+SCOPE DECISION 2026-12-02 (Robert, answer A, DM 1577690394823491627, reply to the coordinator's question 1577685026026561707): TASK-3173 moves to milestone 2.1.0. Reasons: the breaking rename (coeff to estimated, days_with_data to sample_days, no aliases, entry 568) lands after the public beta.504, effort is 22-30 h in three commits, and the 5.1.0 port needs a new Python oracle. Plan commit stays local on lane/task-3173-plan (docs-only) for the next docs push.
+
+Register mapping (from otgw-docs, private register 581): entry 548 is the OLD design (Robert 28 Nov 19:48 UTC, 'Go' for the read-only implied coefficient after the beta, no SAT behaviour change, no 1:1 advisor port; its task was TASK-3163). Entry 564 (Robert 29 Nov 08:24) AMENDS 548 to the 5.1.0 approach, so the blocker 'entry 548 first' is replaced by 564-570. AC coverage: AC1, AC7-AC9 (sample rule, per-day weighted median, confidence, 5.1.0 tag 9c2fad9) = 564 + 567 (line corrections); AC10 (B2, samples kept across coefficient changes, conscious deviation) = 566; AC11 (rename, no aliases) = 568; AC4/5/14/15 (logging, topics, capture sweep, csv kinds) = 570 (daily log lines in the build after beta.504) + 569 (architect design detail, not Robert's words); AC2/3/6 (read-only, budgets, bench) = 548 + 564; AC12/13 (reset path) have no entry yet. Also relevant: 546, 550, 551, 552, 565. Caveat: 548 cites entries 165 and 228 for the self-tune band: 165 (coefficient change max +-0.2) fits, 228 does not (heat-pump PWM 60 min; ADR-228 is probably the mixup). Self-tune window rule today: entry 423 (rolling window of the last 12 counted hours, step 0.05, window empties after a step) plus 303-307, 340, 502, 513, 552. Architect nit (3177 read): a SATADV catch-up line carries the date it is PRINTED, not midnight, and ev=boot can come later than the boot itself; the csv parser must not assume otherwise.
+
+Open for 2.1.0 (not decided): (1) the reset command surface (REST and MQTT 'advice_reset' versus the existing SAT reset, AC12; ADR-310 must record it, architect amends ADR-310 before commit (a)); (2) nothing else blocks the start; no code before the architect has amended ADR-310.
 <!-- SECTION:NOTES:END -->
