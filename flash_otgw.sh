@@ -200,8 +200,8 @@ while [ $# -gt 0 ]; do
         --update)   ARG_UPDATE=1; ARG_MODE_SET=1; shift ;;
         --factory)  ARG_UPDATE=0; ARG_MODE_SET=1; shift ;;
         --yes|-y)   ARG_YES=1;      shift ;;
-        --app)      ARG_APP="$2"; ARG_MODE_SET=1; shift 2 ;;
-        --fs)       ARG_FS="$2"; ARG_MODE_SET=1; shift 2 ;;
+        --app)      ARG_APP="$2"; ARG_MODE_SET=1; ARG_UPDATE=1; shift 2 ;;   # --app/--fs imply --update
+        --fs)       ARG_FS="$2"; ARG_MODE_SET=1; ARG_UPDATE=1; shift 2 ;;
         --help|-h)  show_help; exit 0 ;;
         *) err "Unknown argument: $1"; echo "Run './flash_otgw.sh --help' for usage."; exit 2 ;;
     esac

@@ -85,10 +85,12 @@ class FlashBatQuestions(unittest.TestCase):
     def tearDown(self):
         shutil.rmtree(self.tmp, ignore_errors=True)
 
-    def run_bat(self, answers, *args):
+    def run_bat(self, answers, *args, path=None):
         """answers: text typed on stdin, or None for 'stdin is not usable' (no OTGW_FLASH_STDIN, empty stdin)."""
         env = dict(os.environ, FAKE_LOG=str(self.log), FAKE_TABLE=str(self.table))
         env.pop("OTGW_PAUSE_CHILD", None)
+        if path is not None:
+            env["PATH"] = path
         if answers is not None:
             env["OTGW_FLASH_STDIN"] = "1"
         else:
@@ -186,6 +188,31 @@ class FlashBatQuestions(unittest.TestCase):
         self.assertNotIn("Type ERASE", out)
         self.assertNotIn(MENU_TEXT, out)
         self.assertEqual(len(self.writes()), 1)
+
+    def test_app_alone_implies_update_and_asks_nothing(self):
+        app = next(self.tmp.glob("*.ino.bin"))
+        rc, out = self.run_bat(None, "--app", f'"{app}"')
+        self.assertEqual(rc, 0, out)
+        self.assertNotIn("Type ERASE", out)
+        w = self.writes()
+        self.assertEqual(len(w), 1, out)
+        self.assertNotIn(" -e ", w[0] + " ")
+        self.assertNotIn("merged-full", w[0])
+
+    def test_fs_alone_implies_update_and_asks_nothing(self):
+        fs = next(self.tmp.glob("*.littlefs.bin"))
+        rc, out = self.run_bat(None, "--fs", f'"{fs}"')
+        self.assertEqual(rc, 0, out)
+        self.assertNotIn("Type ERASE", out)
+        self.assertNotIn(" -e ", " ".join(self.writes()) + " ")
+
+    def test_when_powershell_cannot_answer_a_bare_run_with_redirected_stdin_exits_2(self):
+        # PATH without WindowsPowerShell: the console check fails; stdin is an empty file, so the old default (False = console) would pick 1
+        sysdir = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32")
+        rc, out = self.run_bat(None, path=sysdir)
+        self.assertEqual(rc, 2, out)
+        self.assertIn("No terminal", out)
+        self.assertEqual(self.writes(), [])
 
     def test_closing_text_names_the_setup_network(self):
         rc, out = self.run_bat(None, "--factory", "--yes")

@@ -339,8 +339,9 @@ REM OTGW_FLASH_STDIN=1 says the redirected stdin carries the answers (used by th
 if defined IN_REDIR exit /b 0
 REM The check itself starts powershell, which swallows a redirected stdin: with OTGW_FLASH_STDIN it is skipped.
 if defined OTGW_FLASH_STDIN ( set "IN_REDIR=Answers" & exit /b 0 )
-set "IN_REDIR=False"
-for /f "delims=" %%R in ('powershell -NoProfile -Command "[Console]::IsInputRedirected"') do set "IN_REDIR=%%R"
+REM Fail safe: when powershell cannot answer, stdin counts as redirected (no terminal), so nothing is guessed.
+set "IN_REDIR=True"
+for /f "delims=" %%R in ('powershell -NoProfile -Command "[Console]::IsInputRedirected" 2^>nul') do set "IN_REDIR=%%R"
 exit /b 0
 
 :choose_mode
@@ -406,8 +407,8 @@ exit /b 0
 if "%~1"=="" exit /b 0
 if /I "%~1"=="--port"     ( set "ARG_PORT=%~2" & shift & shift & goto parse_args )
 if /I "%~1"=="--bin"      ( set "ARG_BIN=%~2" & set "ARG_MODE_SET=1" & shift & shift & goto parse_args )
-if /I "%~1"=="--app"      ( set "ARG_APP=%~2" & set "ARG_MODE_SET=1" & shift & shift & goto parse_args )
-if /I "%~1"=="--fs"       ( set "ARG_FS=%~2" & set "ARG_MODE_SET=1" & shift & shift & goto parse_args )
+if /I "%~1"=="--app"      ( set "ARG_APP=%~2" & set "ARG_MODE_SET=1" & set "ARG_UPDATE=1" & shift & shift & goto parse_args )
+if /I "%~1"=="--fs"       ( set "ARG_FS=%~2" & set "ARG_MODE_SET=1" & set "ARG_UPDATE=1" & shift & shift & goto parse_args )
 if /I "%~1"=="--board"    ( set "ARG_BOARD=%~2"& shift & shift & goto parse_args )
 if /I "%~1"=="--baud"     ( set "ARG_BAUD=%~2" & shift & shift & goto parse_args )
 if /I "%~1"=="--update"   ( set "ARG_UPDATE=1" & set "ARG_MODE_SET=1" & shift & goto parse_args )

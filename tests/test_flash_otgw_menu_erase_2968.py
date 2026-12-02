@@ -154,6 +154,24 @@ class FlashShQuestions(unittest.TestCase):
         self.assertNotIn(MENU_TEXT, out)
         self.assertEqual(len(self.writes()), 1)
 
+    # ---- --app / --fs imply --update (architect nit): they never fall into factory mode
+    def test_app_alone_implies_update_and_asks_nothing(self):
+        app = next(self.tmp.glob("*.ino.bin"))
+        rc, out = self.run_sh(None, "--app", str(app))
+        self.assertEqual(rc, 0, out)
+        self.assertNotIn("Type ERASE", out)
+        w = self.writes()
+        self.assertEqual(len(w), 1, out)
+        self.assertNotIn(" -e ", w[0] + " ")
+        self.assertNotIn("merged-full", w[0])
+
+    def test_fs_alone_implies_update_and_asks_nothing(self):
+        fs = next(self.tmp.glob("*.littlefs.bin"))
+        rc, out = self.run_sh(None, "--fs", str(fs))
+        self.assertEqual(rc, 0, out)
+        self.assertNotIn("Type ERASE", out)
+        self.assertNotIn(" -e ", " ".join(self.writes()) + " ")
+
     # ---- C3: the setup network
     def test_closing_text_names_the_setup_network(self):
         rc, out = self.run_sh(None, "--factory", "--yes")
