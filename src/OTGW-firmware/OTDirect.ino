@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : OTDirect.ino
-**  Version  : v2.0.0-beta.510
+**  Version  : v2.0.0-beta.511
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -1107,7 +1107,13 @@ void handleOTDirectBridgeStream() {
         OTDDebugTf(PSTR("OTDirect bridge line dropped after overflow. Dropped lines total: %lu\r\n"),
                    static_cast<unsigned long>(droppedWriteLines));
       } else {
+#if HAS_REMOTE_TELEMETRY
+        remoteTelemetryMute(true);    // ADR-302 decision 8: the bridge command text stays out of the stream
+#endif
         OTDDebugTf(PSTR("OTDirect bridge: Sending [%s] (%d)\r\n"), sWrite, static_cast<int>(bytes_write));
+#if HAS_REMOTE_TELEMETRY
+        remoteTelemetryMute(false);
+#endif
         if (bytes_write > 0) {
           otDirectBridgeEvent('>', sWrite, bytes_write);
 #if HAS_REMOTE_TELEMETRY
@@ -4009,7 +4015,13 @@ bool handleOTDirectCommand(const char* buf, int len, bool satOwn) {
   OtdCmdPrefixScope prefixScope;   // TASK-1804 B3a: the header SE stays bare, every later error gets "XX: "
   if (len < 3) { otDirectBridgeProcessStatus("SE"); return false; }
 
+#if HAS_REMOTE_TELEMETRY
+  if (otdBridgeLine) remoteTelemetryMute(true);    // ADR-302 decision 8: a bridge line is not recorded
+#endif
   OTDDebugTf(PSTR("OTD: cmd \"%s\" (len=%d)\r\n"), buf, len);
+#if HAS_REMOTE_TELEMETRY
+  if (otdBridgeLine) remoteTelemetryMute(false);
+#endif
 
   char cmd0 = buf[0];
   char cmd1 = buf[1];

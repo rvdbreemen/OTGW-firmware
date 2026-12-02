@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : localRecording.h
-**  Version  : v2.0.0-beta.510
+**  Version  : v2.0.0-beta.511
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
