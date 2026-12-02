@@ -40,6 +40,9 @@
 #include <new>                        // placement new for RemoteTelemetryBufs (TASK-2901 poc.19)
 #include "RemoteTelemetryCodec.h"
 #include "RemoteTelemetryPolicy.h"
+#include "RemoteTelemetryTee.h"
+#include "RemoteTelemetrySnapshot.h"
+#include "RemoteTelemetryClaim.h"
 #include "RecRing.h"
 
 // Roots that sign the certificates Cloudflare serves for a proxied hostname (Google Trust Services, Let's
@@ -309,8 +312,7 @@ static const char *recBolFn = nullptr;
 static int      recBolLine = 0;
 static int64_t  recBolUs = 0;
 static uint32_t recHeap = 0, recBlock = 0;
-static char     recTee[256];
-static size_t   recTeeLen = 0;
+static rtel::TeeLine<256> recTee;          // M5: appended and flushed only under remoteTelemetryLock (RemoteTelemetryTee.h)
 
 RemoteTelemetryTee remoteTelemetryTee;
 
@@ -444,46 +446,47 @@ static bool remoteTelemetryScrubText(char *buf, size_t len) {
   return true;
 }
 
-static void remoteTelemetryTeeFlushLocked() {
-  if (!recTeeLen) return;
-  remoteTelemetryScrub(recTee, recTeeLen, true);   // TASK-2937: no address, SSID or AP password in a debug line
+static void remoteTelemetryTeeChunkLocked(char *chunk, size_t n) {
+  if (!n) return;
+  remoteTelemetryScrub(chunk, n, true);   // TASK-2937: no address, SSID or AP password in a debug line
   if (recBolPending) {
     rtel::DbgState before = remoteTelemetry.dbgSt;
     size_t mark = remoteTelemetry.dbgMark();
     rtel::dbgHeap(remoteTelemetry.dbg, remoteTelemetry.dbgSt, recHeap, recBlock);
-    rtel::dbgLineRaw(remoteTelemetry.dbg, remoteTelemetry.dbgSt, recBolUs, (uint32_t)(uintptr_t)recBolFn, recBolLine, recTee, recTeeLen);
+    rtel::dbgLineRaw(remoteTelemetry.dbg, remoteTelemetry.dbgSt, recBolUs, (uint32_t)(uintptr_t)recBolFn, recBolLine, chunk, n);
     if (!remoteTelemetry.dbgCommit(mark, before)) {
       remoteTelemetryCloseLocked(recBolUs / 1000);
       rtel::dbgHeap(remoteTelemetry.dbg, remoteTelemetry.dbgSt, recHeap, recBlock);
-      rtel::dbgLineRaw(remoteTelemetry.dbg, remoteTelemetry.dbgSt, recBolUs, (uint32_t)(uintptr_t)recBolFn, recBolLine, recTee, recTeeLen);
+      rtel::dbgLineRaw(remoteTelemetry.dbg, remoteTelemetry.dbgSt, recBolUs, (uint32_t)(uintptr_t)recBolFn, recBolLine, chunk, n);
       if (remoteTelemetry.dbg.full) { remoteTelemetry.dbg.full = false; remoteTelemetryLoseItem(LOSE_FULL); }
     }
     recBolPending = false;
   } else {
     size_t mark = remoteTelemetry.dbgMark();
-    rtel::dbgRaw(remoteTelemetry.dbg, recTee, recTeeLen);
+    rtel::dbgRaw(remoteTelemetry.dbg, chunk, n);
     if (remoteTelemetry.dbg.full) {
       remoteTelemetry.dbg.n = mark; remoteTelemetry.dbg.full = false;
       remoteTelemetryCloseLocked(remoteTelemetryNowUs() / 1000);
-      rtel::dbgRaw(remoteTelemetry.dbg, recTee, recTeeLen);
+      rtel::dbgRaw(remoteTelemetry.dbg, chunk, n);
       if (remoteTelemetry.dbg.full) { remoteTelemetry.dbg.full = false; remoteTelemetryLoseItem(LOSE_FULL); }
     }
   }
-  recTeeLen = 0;
 }
 
 void remoteTelemetryTeeFlush() {
-  if (!remoteTelemetryActive || !recTeeLen) return;
-  if (!platformMutexLock(remoteTelemetryLock, REMOTE_TELEMETRY_LOCK_WAIT_MS)) { recTeeLen = 0; remoteTelemetryLoseItem(LOSE_LOCK); return; }
-  remoteTelemetryTeeFlushLocked();
+  if (!remoteTelemetryActive) return;
+  if (!platformMutexLock(remoteTelemetryLock, REMOTE_TELEMETRY_LOCK_WAIT_MS)) { remoteTelemetryLoseItem(LOSE_LOCK); return; }
+  recTee.flushAll([](char *chunk, size_t n) { remoteTelemetryTeeChunkLocked(chunk, n); });
   platformMutexUnlock(remoteTelemetryLock);
 }
 
+// M5: the byte is appended, and a full buffer or a newline is flushed, under remoteTelemetryLock (the buffer is shared by every task that prints
+// a debug line). A busy lock loses the byte and counts it (LOSE_LOCK) instead of racing on the buffer.
 static void remoteTelemetryTeeByte(uint8_t c) {
-  if (remoteTelemetryActive && !remoteTelemetryMuted()) {
-    if (recTeeLen < sizeof(recTee)) recTee[recTeeLen++] = (char)c;
-    if (c == '\n' || recTeeLen == sizeof(recTee)) remoteTelemetryTeeFlush();
-  }
+  if (!remoteTelemetryActive || remoteTelemetryMuted()) return;
+  if (!platformMutexLock(remoteTelemetryLock, REMOTE_TELEMETRY_LOCK_WAIT_MS)) { remoteTelemetryLoseItem(LOSE_LOCK); return; }
+  recTee.put((char)c, [](char *chunk, size_t n) { remoteTelemetryTeeChunkLocked(chunk, n); });
+  platformMutexUnlock(remoteTelemetryLock);
 }
 
 size_t RemoteTelemetryTee::write(uint8_t c) {
@@ -558,15 +561,12 @@ void remoteTelemetryPrintf(const char *fmt, va_list ap, const char *printed, siz
     }
     recBolPending = false;
   } else {
-    if (recBolPending) {                            // a prefix whose function name is not a flash string
-      memcpy(recTee, printed, printedLen < sizeof(recTee) ? printedLen : sizeof(recTee));
-      recTeeLen = printedLen < sizeof(recTee) ? printedLen : sizeof(recTee);
-    } else {
-      size_t n = printedLen < sizeof(recTee) ? printedLen : sizeof(recTee);
-      memcpy(recTee, printed, n);
-      recTeeLen = n;
-    }
-    remoteTelemetryTeeFlushLocked();
+    // A carried part of an unfinished tee line goes out first (in order); then the printed text, on a copy, because the scrub works in place.
+    // (A prefix whose function name is not a flash string takes this path too.)
+    recTee.flushAll([](char *chunk, size_t n) { remoteTelemetryTeeChunkLocked(chunk, n); });
+    const size_t n = printedLen < sizeof(recTee.buf) ? printedLen : sizeof(recTee.buf);
+    memcpy(recTee.buf, printed, n);
+    remoteTelemetryTeeChunkLocked(recTee.buf, n);
   }
   platformMutexUnlock(remoteTelemetryLock);
 }
@@ -1306,7 +1306,10 @@ static const char *remoteTelemetryPauseWhy = nullptr;     // set just before a s
 // Capture runs while local recording is on or the collection point logs, once the clock is set (t0 and seq are epoch based).
 // TASK-2901 poc.22: with the PSRAM queue it also runs before the first login and while the upload backs off, so a
 // transient failure or a skipped attempt costs no data; a full queue still counts its losses (SEC_LOST in the next record).
+static rtel::ClaimFlag remoteTelemetryUpdateClaim;   // M8: one task at a time through the check-then-set below
 static void remoteTelemetryUpdateActive() {
+  rtel::Claim claim(remoteTelemetryUpdateClaim);
+  if (!claim.got()) return;                                // another task is in the transition; the next call re-evaluates
   // Robert 2026-11-20: while the upload is paused (backend unreachable, blocked, uid clash) capture goes on into the
   // queue; a full queue gives up its oldest record (rtel::slotForNew in remoteTelemetryCloseLocked), it never stops
   // capture. Once the upload is back the queue drains oldest first, at most 30 a minute.
@@ -1581,25 +1584,11 @@ static void remoteTelemetrySettingsSnapshot() {
   remoteTelemetryEvSetting("_snapshot", "begin");
   char line[192], key[64], val[REMOTE_TELEMETRY_EV_TEXT_MAX + 1];
   unsigned n = 0;
-  while (f.available()) {
-    size_t len = f.readBytesUntil('\n', line, sizeof(line) - 1);
-    line[len] = 0;
-    char *k = strchr(line, '"');                           // "key": value,
-    if (!k) continue;
-    char *ke = strchr(k + 1, '"');
-    if (!ke) continue;
-    char *colon = strchr(ke, ':');
-    if (!colon) continue;
-    size_t kl = (size_t)(ke - k - 1);
-    if (kl >= sizeof(key)) kl = sizeof(key) - 1;
-    memcpy(key, k + 1, kl); key[kl] = 0;
-    char *v = colon + 1;
-    while (*v == ' ') v++;
-    size_t vl = strlen(v);
-    while (vl && (v[vl - 1] == ',' || v[vl - 1] == '\r' || v[vl - 1] == ' ')) vl--;
-    if (vl >= 2 && v[0] == '"' && v[vl - 1] == '"') { v++; vl -= 2; }
-    if (vl >= sizeof(val)) vl = sizeof(val) - 1;
-    memcpy(val, v, vl); val[vl] = 0;
+  size_t len;
+  bool cut;
+  // M7: a line longer than the buffer is read to its end (rtel::snapshotReadLine); its tail is never parsed as the next key.
+  while (rtel::snapshotReadLine([&f]() { return f.read(); }, line, sizeof(line), len, cut)) {
+    if (!rtel::snapshotParseLine(line, cut, key, sizeof(key), val, sizeof(val))) continue;
     remoteTelemetryEvSetting(key, val);
     n++;
   }
@@ -1695,11 +1684,22 @@ void remoteTelemetryRequestOptIn(bool on, uint8_t source) {
 }
 // ---- optin state end ----
 
+// M6 (flip review 2026-12-02): both the off and the on of the upload forget what was captured so far: the busy send slots are freed and the
+// recorder starts a fresh record. Without it Start() kept up to ~60 s that was captured before the consent and uploaded it after the Yes.
+static void remoteTelemetryDropCaptured() {
+  if (remoteTelemetryLock && platformMutexLock(remoteTelemetryLock, 500)) {
+    for (int i = 0; i < remoteTelemetrySlotCount; i++) remoteTelemetrySlots[i].busy = false;
+    if (remoteTelemetryBufs) remoteTelemetry.begin(remoteTelemetryNowUs() / 1000);
+    platformMutexUnlock(remoteTelemetryLock);
+  }
+}
+
 static void remoteTelemetryStart() {
   if (!platformHasPsram()) { DebugTln(F("telemetry: remote telemetry upload needs a board with PSRAM; off")); return; }
   if (remoteTelemetrySvc != SVC_OFF) return;
   if (!rtel::consentCurrent(remoteTelemetryConsentVer)) { DebugTln(F("telemetry: no consent for the current text version; nothing is sent")); return; }   // ADR-302 decision 1
   if (!remoteTelemetryInitCore()) return;
+  remoteTelemetryDropCaptured();                           // M6: nothing captured before the Yes is uploaded after it (the open record, the send queue)
   remoteTelemetryWanted = true;
   remoteTelemetryBackoffStep = 0;
   remoteTelemetrySvc = SVC_PROBE;                          // the upload starts after the first login says it may
@@ -1712,11 +1712,7 @@ static void remoteTelemetryStart() {
 static void remoteTelemetryStop() {
   remoteTelemetryWanted = false;
   remoteTelemetrySvc = SVC_OFF;
-  if (remoteTelemetryLock && platformMutexLock(remoteTelemetryLock, 500)) {
-    for (int i = 0; i < remoteTelemetrySlotCount; i++) remoteTelemetrySlots[i].busy = false;   // nothing from before the off
-    if (remoteTelemetryBufs) remoteTelemetry.begin(remoteTelemetryNowUs() / 1000);
-    platformMutexUnlock(remoteTelemetryLock);
-  }
+  remoteTelemetryDropCaptured();                           // nothing from before the off
   remoteTelemetryToken[0] = 0;
   remoteTelemetryUploadPaused = false;
   remoteTelemetryUpdateActive();
