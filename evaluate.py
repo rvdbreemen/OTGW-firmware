@@ -624,8 +624,8 @@ def status_burst_cooldown_findings(text: str) -> List[Tuple[int, int, bool]]:
 
 # ===== MQTT PACER WIRING (ADR-265, TASK-2949.6; guideline-level per ADR-080) =====
 # Until the target after cut 4 only the narrow rule holds: each converted producer calls mqttPaceAllows(), and
-# the three MQTT_PACE_* constants are defined once. The full rule (no queueSize()/mqttOutboxDepth() threshold outside
-# the pacer) waits for TASK-2949.10, because the gates not yet converted still compare the outbox.
+# the three MQTT_PACE_* constants are defined once. The single owner rule (no queueSize()/mqttOutboxDepth() threshold
+# outside the pacer, but the named hard-AND sites) is check_mqtt_pace_single_owner() below (TASK-2949.10).
 MQTT_PACE_SOURCES = ("src/OTGW-firmware/SATmqttPublish.cpp", "src/OTGW-firmware/SATmqttPublish.h",
                      "src/OTGW-firmware/MQTTstuff.ino")
 MQTT_PACE_CONSTANTS = ("MQTT_PACE_MAX_OUTBOX", "MQTT_PACE_MIN_BLOCK", "MQTT_PACE_MAX_WAIT_MS")
@@ -633,6 +633,63 @@ MQTT_PACE_CONSTANTS = ("MQTT_PACE_MAX_OUTBOX", "MQTT_PACE_MIN_BLOCK", "MQTT_PACE
 # cut 4 the stale override sweep and the hourly stats
 MQTT_PACE_PRODUCERS = (("loopMQTTDiscovery", "dripPaceWait"), ("connStageTick", "connStagePaceReady"),
                        ("staleOverrideClearTick", "paceGateStep"), ("loopMQTTStatsPacer", "paceGateStep"))
+
+# ===== MQTT PACE SINGLE OWNER (ADR-265 step 5, TASK-2949.10; guideline-level per ADR-080) =====
+# After the migration only mqttPaceAllows() decides on the depth of the MQTT outbox. A comparison of
+# MQTTclient.queueSize() or mqttOutboxDepth() against a number or a constant anywhere else FAILs, except the sites below.
+# Every listed site is an old condition that the ADR-265 reviews of cuts 1 to 4 kept on purpose as a "hard AND" next to
+# the pacer ("the pacer never lets more through than before"). Each entry names where it is, why it is allowed and the
+# condition that removes it. A listed site that no longer compares the outbox also FAILs, so the list shrinks with the
+# migration. Direct comparisons only: a value first copied to a local variable is not seen (heapBurstTick() does that
+# for a diagnostic "non-empty" mark, not for pacing).
+MQTT_PACE_OWNER = ("src/OTGW-firmware/MQTTstuff.ino", "mqttPaceAllows")
+MQTT_PACE_RAW_OUTBOX_SITES = (
+    # (file, function, why it is allowed, the condition that removes it)
+    ("src/OTGW-firmware/MQTTstuff.ino", "staleOverrideClearTick",
+     "ADR-265 cut 4 contract, TASK-2949.9: the old CONN_STAGE_MAX_OUTBOX condition stays a hard AND",
+     "bulk producers are paced only by mqttPaceAllows() (ADR-265 target, TASK-2949.x)"),
+    ("src/OTGW-firmware/MQTTstuff.ino", "mqttConnectPaceHold",
+     "ADR-265 cut 3 contract, TASK-2949.8: the connect window hold keeps its CONN_STAGE_MAX_OUTBOX test",
+     "the connect window asks only mqttPaceAllows() (ADR-265 target, TASK-2949.x)"),
+    ("src/OTGW-firmware/SATmqttPublish.cpp", "satOutboxFull",
+     "ADR-265 cut 1 contract, TASK-2949.6: SAT_MQTT_OUTBOX_LIMIT is the old gate next to the pacer",
+     "SAT_MQTT_OUTBOX_LIMIT is removed (ADR-265 target, TASK-2949.x)"),
+)
+MQTT_PACE_DEPTH_CALL = r"(?:MQTTclient\s*\.\s*queueSize|mqttOutboxDepth)\s*\(\s*\)"
+MQTT_PACE_COMPARE_RE = re.compile(
+    r"(?:" + MQTT_PACE_DEPTH_CALL + r"\s*(?:>=|<=|==|!=|>|<)\s*[\w(]"
+    r"|[\w)]\s*(?:>=|<=|==|!=|>|<)\s*(?:\(\s*\w+\s*\)\s*)?" + MQTT_PACE_DEPTH_CALL + r")")
+MQTT_PACE_FUNC_RE = re.compile(r"^[A-Za-z_][^\n;]*?\b(\w+)\s*\([^;{}]*\)\s*(?:const\s*)?\{[ \t]*(?://[^\n]*)?$", re.M)
+
+
+def mqtt_pace_single_owner_findings(sources: Dict[str, str]) -> List[str]:
+    """Problems with the ADR-265 single owner rule over {repo-relative path: text}, empty when it holds."""
+    problems: List[str] = []
+    allowed = {(f, fn): False for f, fn, _why, _until in MQTT_PACE_RAW_OUTBOX_SITES}
+    owner_seen = False
+    for rel, text in sorted(sources.items()):
+        code = re.sub(r"//[^\n]*", "", text)           # keep offsets of lines: only the comment text goes
+        headers = [(m.start(), m.group(1)) for m in MQTT_PACE_FUNC_RE.finditer(code)]
+        for m in MQTT_PACE_COMPARE_RE.finditer(code):
+            func = "?"
+            for pos, name in headers:
+                if pos <= m.start():
+                    func = name
+            line = code.count("\n", 0, m.start()) + 1
+            if (rel, func) == MQTT_PACE_OWNER:
+                owner_seen = True
+            elif (rel, func) in allowed:
+                allowed[(rel, func)] = True
+            else:
+                problems.append(f"{rel}:{line} {func}() compares the MQTT outbox depth against a limit: ask mqttPaceAllows(), "
+                                "or list the site in MQTT_PACE_RAW_OUTBOX_SITES with its removal condition")
+    if not owner_seen:
+        problems.append(f"{MQTT_PACE_OWNER[1]}() in {MQTT_PACE_OWNER[0]} no longer compares the outbox depth: the single owner is gone")
+    for (rel, func), seen in allowed.items():
+        if not seen:
+            problems.append(f"{func}() in {rel} is listed in MQTT_PACE_RAW_OUTBOX_SITES but no longer compares the outbox: "
+                            "remove it from the list")
+    return problems
 
 
 def mqtt_pacer_findings(publish_cpp: str, publish_h: str, ino: str) -> List[str]:
@@ -1992,6 +2049,23 @@ class WorkspaceEvaluator:
         else:
             self.add_result(EvaluationResult("Tuning", name, "PASS",
                                              "satOutboxFull() asks mqttPaceAllows(); MQTT_PACE_* defined once"))
+
+    def check_mqtt_pace_single_owner(self):
+        """ADR-265 step 5 (TASK-2949.10): only mqttPaceAllows() compares the MQTT outbox depth, apart from the named sites."""
+        print(f"\n{Colors.BOLD}{Colors.OKBLUE}=== MQTT pace single owner (ADR-265) ==={Colors.ENDC}")
+        name = "MQTT pace single owner"
+        sources: Dict[str, str] = {}
+        for pattern in ("*.ino", "*.cpp", "*.h"):
+            for path in sorted(config.FIRMWARE_ROOT.glob(pattern)):
+                sources[path.relative_to(config.PROJECT_DIR).as_posix()] = path.read_text(encoding="utf-8", errors="ignore")
+        problems = mqtt_pace_single_owner_findings(sources)
+        if problems:
+            for p in problems:
+                self.add_result(EvaluationResult("Tuning", name, "FAIL", p))
+        else:
+            self.add_result(EvaluationResult(
+                "Tuning", name, "PASS",
+                f"only mqttPaceAllows() and {len(MQTT_PACE_RAW_OUTBOX_SITES)} named hard-AND sites compare the outbox depth"))
 
     def check_status_publishers_wrap_burst(self):
         """TASK-347/354: every status-publisher function whose name matches
@@ -3886,6 +3960,7 @@ class WorkspaceEvaluator:
         self.check_dispatch_tables_progmem()          # ESP8266 memory audit PR #644 Trim 2 gate
         self.check_status_burst_cooldown_bound()      # TASK-353/368
         self.check_mqtt_pacer_wiring()                # ADR-265, TASK-2949.6
+        self.check_mqtt_pace_single_owner()           # ADR-265 step 5, TASK-2949.10
         self.check_status_publishers_wrap_burst()     # TASK-347/354/368, ADR-088 sub-rule 1
         self.check_drip_consults_deferred()           # TASK-426, ADR-088 sub-rule 3
         self.check_design_system_drift()              # TASK-470, ADR-091 FAIL gate (TASK-480 grace complete)
