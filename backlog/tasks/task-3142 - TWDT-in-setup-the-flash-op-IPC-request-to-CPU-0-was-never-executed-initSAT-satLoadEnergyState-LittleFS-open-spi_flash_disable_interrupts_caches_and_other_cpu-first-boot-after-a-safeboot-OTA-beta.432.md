@@ -5,10 +5,11 @@ title: >-
   -> satLoadEnergyState -> LittleFS open ->
   spi_flash_disable_interrupts_caches_and_other_cpu), first boot after a
   safeboot OTA, beta.432
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-11-27T21:11:00Z'
-updated_date: '2026-11-27T21:17:00Z'
+updated_date: '2026-12-02T16:09:00Z'
 labels:
   - crash
 milestone: 2.0.0
@@ -25,7 +26,7 @@ gruijter's capture holds a core dump of 2026-11-25 20:46:45 'Task watchdog', loo
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 esp_ipc_stack.c is compared with the IPC code of the linked framework build and the difference (or the absence of one) is written in the task notes
+- [x] #1 esp_ipc_stack.c is compared with the IPC code of the linked framework build and the difference (or the absence of one) is written in the task notes
 - [ ] #2 If our copy loses a wake-up the path is fixed with a host test red on the old code; if it is identical the race is reported upstream and a mitigation (a bounded retry or a log of the IPC state) is decided
 - [ ] #3 A second dump, if one appears, is decoded against this one (frames, ipc0 state, can_start flag)
 <!-- AC:END -->
@@ -34,4 +35,10 @@ gruijter's capture holds a core dump of 2026-11-25 20:46:45 'Task watchdog', loo
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-11-27 reconciled with otgw-dev: the timeout is the firmware's own 30 s (initWatchDog, esp_task_wdt timeout_ms = 30000, trigger_panic = true, OTGW-Core.ino:1639 on 43ac963), not the IDF default of 5 s: loopTask sat 30 s inside the flash-cache-disable call (cache_utils.c:176). Evidence for the cause is the gdb decode of all tasks (poc-dev): CPU 0 idle (IDLE0 in wait-for-interrupt), ipc0 and ipc1 idle in ulTaskGenericNotifyTake, s_flash_op_can_start and s_flash_op_complete both false: the IPC request was never executed. The caller of fopen is not in the 16-frame summary; the full gdb stack names it: satLoadEnergyState (SATcontrol.ino:4284) <- initSAT (:6500) <- setup (OTGW-firmware.ino:633). otgw-dev did not run gdb himself and has not verified the task states independently. Decode: OTGW-field-data/_comms/decode_gruijter_twdt_2026-11-25.md
+
+2026-12-02 AC1 evidence: src/OTGW-firmware/esp_ipc_stack.c equals IDF esp_ipc.c (commit 9bb7aa84fe) outside the one OTGW-PATCH block (IPC stack size): tests/test_esp_ipc_override_gate.py 10 OK, incl. test_local_espidf_copy_matches (local framework-espidf 5.5.1.251215 esp_ipc.c sha256 = pinned 1429b684...). So our copy cannot be the difference; the ipc_task loop and esp_ipc_call_nonblocking (:188-190: CAS s_no_block_func[cpu], set ready flag, xTaskNotifyGive) are upstream code.
+
+2026-12-02 what the stall code does (read-only, local framework-espidf components/spi_flash/cache_utils.c:125-180): spi_flash_disable_interrupts_caches_and_other_cpu() suspends the scheduler on the caller core, sets s_flash_op_can_start=false, calls esp_ipc_call_nonblocking(other_cpuid, spi_flash_op_block_func) and retries while it returns non-OK (:162-171), then busy-waits on s_flash_op_can_start (:176). The dump (can_start=false, loopTask in :176, ipc0/ipc1 idle in ulTaskNotifyTake) therefore means: the send returned ESP_OK (else the retry loop, not :176), yet spi_flash_op_block_func did not run on CPU0 within 30 s. Candidate causes, UNPROVEN: notification not delivered while the caller core had the scheduler suspended, ipc0 consumed it with ready==0, or ipc0 ran it and something reset can_start. Version caveat: the prebuilt libs come from IDF 5.5.1-931-g9bb7aa84fe (gdb trace names spi_flash_os_func_app.c), the local framework-espidf is 5.5.1.251215; cache_utils.c was NOT diffed between the two (the libs-build source is not on this machine).
+
+2026-12-02 AC2 stays OPEN, reason: the core cannot answer 'request lost vs never executed' now: the ELF of beta.432 (elf 98094d52, was in OTGW-worktree-leftovers/wt-d3-doc-beta.432-build) is no longer on this machine, and the earlier decode did not print s_no_block_func/ready. Tool added so the NEXT dump answers it in one run: scripts/gdb_ipc_state.gdb (prints s_flash_op_*, s_no_block_func[], ready[], arg[], s_func[], s_ipc_task_handle[], threads). Smoke-tested against a real build ELF (2.0.0-beta.294+bcf067a, no core): script runs, symbols resolve; values not meaningful without a core. Options for AC2 after a second dump: (a) lost wake-up in IDF -> upstream report + bounded mitigation, (b) cause elsewhere. A local upstream-report draft is allowed; nothing is posted without Robert's OK. AC3 waits for a second dump.
 <!-- SECTION:NOTES:END -->
