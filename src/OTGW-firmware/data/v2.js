@@ -130,11 +130,11 @@
       "dlg_kept_lead": "Possibly still in the data:",
       "dlg_kept": "the diagnostic text is cleaned by pattern matching, which is not perfect. A name that the cleaning does not recognise, such as a host name with an unusual ending or a one- or two-letter MQTT user name, can still appear in a diagnostic line.",
       "dlg_masked_lead": "Removed or masked:",
-      "dlg_masked": "passwords and tokens are masked, and your Wi-Fi name, the gateway's own MAC address and host name, IP addresses (IPv4 and IPv6), e-mail addresses, the serial numbers of connected sensors, and the MQTT broker, user name, topic prefix and NTP server name are removed from the diagnostic text. Your gateway is recognised by an ID that cannot be traced back to its MAC address, not by your name.",
+      "dlg_masked": "passwords and tokens are masked, and your Wi-Fi name, the gateway's own MAC address and host name, IP addresses (IPv4 and IPv6), e-mail addresses, the serial numbers of connected sensors, and the MQTT broker, user name, topic prefix and NTP server name are removed from the diagnostic text. Your gateway is recognised by an ID that cannot be traced back to its MAC address. The data is pseudonymous, not anonymous: the ID, the rounded location and the times your heating runs can together point to one household.",
       "dlg_where_lead": "Where and how long:",
       "dlg_where": "the data is stored on a server of the firmware maker (a NAS at the maker's home), not at a telemetry company. The connection is encrypted and passes through Cloudflare's network (a tunnel), which relays it and can technically see it in transit. Data is deleted from the server after 30 days.",
       "dlg_choice_lead": "Your choice:",
-      "dlg_choice": "it stays off unless you say yes. You can turn it off at any time under Settings > System > Remote telemetry, and it stops at once. If you turn it off there, we may ask again after a firmware update.",
+      "dlg_choice": "it stays off unless you say yes. You can turn it off at any time under Settings > System > Remote telemetry, and sending stops at once. Data that was already sent stays on the server until it is deleted after 30 days, or sooner if you ask us to delete it: quote the gateway ID shown under Settings > System > Remote telemetry and the maintainer deletes it within 7 days.",
       "toggle": "Send remote telemetry",
       "choose_hint": "Choose Yes or No to finish.",
       "step": "Remote telemetry",
@@ -9476,7 +9476,7 @@
   function rtelReason(e) { return (e && e.http) ? t('rtel.reason_http', { status: e.http }) : t('rtel.reason_net'); }
   // The write is stored a moment later by the loop task: read health again after a short wait, not in the same breath.
   function rtelRefreshSoon() { setTimeout(function () { rtelBusy = false; fetchConn(); }, 1500); }
-  var TEL_PARAS = [['dlg_intro'], ['dlg_why_lead', 'dlg_why'], ['dlg_sent_lead', 'dlg_sent'], ['dlg_kept_lead', 'dlg_kept'], ['dlg_masked_lead', 'dlg_masked'], ['dlg_where_lead', 'dlg_where'], ['dlg_choice_lead', 'dlg_choice']];
+  var TEL_PARAS = [['dlg_intro'], ['dlg_why_lead', 'dlg_why'], ['dlg_sent_lead', 'dlg_sent'], ['dlg_masked_lead', 'dlg_masked'], ['dlg_kept_lead', 'dlg_kept'], ['dlg_where_lead', 'dlg_where'], ['dlg_choice_lead', 'dlg_choice']];
   // The approved consent text (draft 2, Robert 2026-11-26) as plain strings: [lead, body] per paragraph, lead empty for the intro.
   function telParas() { return TEL_PARAS.map(function (k) { return k.length === 2 ? [t('rtel.' + k[0]), t('rtel.' + k[1])] : ['', t('rtel.' + k[0])]; }); }
   // "What is sent" in Settings: the same text, read only, with a Close button and no answer.
