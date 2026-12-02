@@ -110,7 +110,7 @@ TOOL_APP0_SIZE="0x240000"
 # Layout name for an app0 size read from a partition table (empty size = no app0 entry found).
 layout_name_for_size() {
     case "$1" in
-        0x230000) echo "safeboot" ;;    # ADR-191: app0 2240K, LittleFS 768K at 0x330000
+        0x230000) echo "safeboot" ;;    # ADR-191: app0 2240K, LittleFS 768K right after app0
         0x240000) echo "safeboot2" ;;   # app0 2304K, LittleFS 704K at 0x340000
         "")       echo "legacy" ;;
         *)        echo "unknown(app0=$1)" ;;
@@ -354,7 +354,7 @@ migrate_flow() {
 
 # TASK-2980: the files the firmware keeps across a filesystem OTA (OTGW-ModUpdateServer-esp32.h KEEP_LIST), saved and
 # restored over HTTP by --migrate as well; tests/test_migrate_keep_list.py fails when this list and KEEP_LIST differ.
-MIGRATE_KEEP_FILES=("/sat/sat_preset.json" "/sat_pid_state.json" "/sat_energy.json" "/sat_energy_estimate.json" "/sat/sat_hcr.json" "/sat_tune.json" "/dallas_labels.ini" "/sat_markers.json" "/reboot_count.txt" "/reboot_log.txt")
+MIGRATE_KEEP_FILES=("/sat/sat_preset.json" "/sat_pid_state.json" "/sat_energy.json" "/sat_energy_estimate.json" "/sat/sat_hcr.json" "/sat_tune.json" "/sat_advice7d.json" "/dallas_labels.ini" "/sat_markers.json" "/reboot_count.txt" "/reboot_log.txt")
     if [ "$ARG_NOBACKUP" != "1" ]; then
         backup="$SCRIPT_DIR/backup/${ARG_HOST}-$(date +%Y%m%d-%H%M%S)"
         mkdir -p "$backup"

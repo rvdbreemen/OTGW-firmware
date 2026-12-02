@@ -76,7 +76,7 @@ set "FS_OFFSET=0x340000"
 REM The partition table these images are built for, told by the size of app0 in partitions_otgw_esp32.csv.
 REM The unit's table is recognised by the size of its app0 entry, not by the name "safeboot": two tables share the
 REM names, and a write at the other table's offsets lands inside its filesystem.
-REM   no app0 entry / no safeboot = "legacy"; 0x230000 = "safeboot" (ADR-191, LittleFS 768K at 0x330000);
+REM   no app0 entry / no safeboot = "legacy"; 0x230000 = "safeboot" (ADR-191, LittleFS 768K right after app0);
 REM   0x240000 = "safeboot2" (app0 2304K, LittleFS 704K at 0x340000).
 set "TOOL_APP0_SIZE=0x240000"
 if /I "%TOOL_APP0_SIZE%"=="0x240000" ( set "TOOL_LAYOUT=safeboot2" ) else ( set "TOOL_LAYOUT=safeboot" )
@@ -240,7 +240,7 @@ REM ---- Step 5c: migrate saves settings.ini first ----------------------------
 if "%ARG_MIGRATE%"=="1" if "%ARG_NOBACKUP%"=="0" (
     REM TASK-2980: the files the firmware keeps across a filesystem OTA (OTGW-ModUpdateServer-esp32.h KEEP_LIST); --migrate saves and
     REM restores them over HTTP too. tests/test_migrate_keep_list.py fails when this list and KEEP_LIST differ.
-    set "MIGRATE_KEEP_FILES=/sat/sat_preset.json /sat_pid_state.json /sat_energy.json /sat_energy_estimate.json /sat/sat_hcr.json /sat_tune.json /dallas_labels.ini /sat_markers.json /reboot_count.txt /reboot_log.txt"
+    set "MIGRATE_KEEP_FILES=/sat/sat_preset.json /sat_pid_state.json /sat_energy.json /sat_energy_estimate.json /sat/sat_hcr.json /sat_tune.json /sat_advice7d.json /dallas_labels.ini /sat_markers.json /reboot_count.txt /reboot_log.txt"
     call :migrate_backup
     if errorlevel 1 exit /b 1
 )

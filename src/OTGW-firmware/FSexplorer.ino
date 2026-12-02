@@ -468,10 +468,10 @@ void apilistfiles()
     } else if (LittleFS.remove(deletePath)) {
       dallasLabelsFileChanged(deletePath);   // TASK-1912: the labels RAM copy follows the file
       satMarkersFileChanged(deletePath);     // TASK-1911: the markers RAM copy follows the file
+      crashLogCacheFileChanged(deletePath);  // TASK-3168: the crash-log RAM pair follows the reboot log
 #if HAS_REMOTE_TELEMETRY
       remoteTelemetryEvFw(rtel_FW_FILE_DELETE, 0, deletePath);   // TASK-1473
 #endif
-      crashLogCacheFileChanged(deletePath);  // TASK-3168: the crash-log RAM pair follows the reboot log
       webSend(200, F("text/plain"), F("File deleted"));
     } else {
       webSend(500, F("text/plain"), F("Delete failed"));
@@ -744,10 +744,10 @@ void handleFileUpload(AsyncWebServerRequest *request, const String &filename,
     if (request->_tempFile) {
       dallasLabelsFileChanged(request->_tempFile.path());   // TASK-1912: the labels RAM copy follows the file
       satMarkersFileChanged(request->_tempFile.path());     // TASK-1911: the markers RAM copy follows the file
+      crashLogCacheFileChanged(request->_tempFile.path());  // TASK-3168: the crash-log RAM pair follows the reboot log
 #if HAS_REMOTE_TELEMETRY
       remoteTelemetryEvFw(rtel_FW_FILE_UPLOAD, (int)(index + len), request->_tempFile.path());   // TASK-1473
 #endif
-      crashLogCacheFileChanged(request->_tempFile.path());  // TASK-3168: the crash-log RAM pair follows the reboot log
       request->_tempFile.close();
       DebugT(F("FileUpload Size: ")); Debugln((String)(index + len));
     }
