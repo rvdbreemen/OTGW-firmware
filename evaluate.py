@@ -705,8 +705,12 @@ SAT_REFERENCE_UPSTREAM = "other-projects/SAT-develop/UPSTREAM_COMMIT"
 SAT_REFERENCE_RULE = ".claude/rules/sat-ground-truth.md"
 
 
-def sat_reference_findings(upstream_text: Optional[str], rule_text: str) -> Tuple[str, str]:
-    """(status, message) for the local SAT reference copy: PASS, WARN (copy absent) or FAIL (wrong commit)."""
+def sat_reference_findings(upstream_text: Optional[str], rule_text: str, quick: bool = False) -> Tuple[str, str]:
+    """(status, message) for the local SAT reference copy: PASS, WARN (copy absent), FAIL (wrong commit).
+
+    --quick is the push gate: a worktree whose submodule is merely stale must not block a push that has nothing to do
+    with SAT, so there a wrong commit is a WARN too (maintainer's coordinator, architect read of TASK-3040). The full
+    run FAILs it. A rule that names no commit is a repository defect and FAILs in both."""
     named = re.search(r"release\s+\d+\.\d+\.\d+\s*=\s*([0-9a-f]{7,40})", rule_text)
     if not named:
         return "FAIL", f"{SAT_REFERENCE_RULE} names no 'release X.Y.Z = <commit>' for the SAT reference copy"
@@ -717,8 +721,9 @@ def sat_reference_findings(upstream_text: Optional[str], rule_text: str) -> Tupl
     if not have:
         return "FAIL", f"{SAT_REFERENCE_UPSTREAM} does not start with a 40-character commit"
     if not have.group(1).startswith(named.group(1)):
-        return "FAIL", (f"other-projects/SAT-develop is at {have.group(1)[:7]} but {SAT_REFERENCE_RULE} names "
-                        f"{named.group(1)}; update the submodule (git submodule update --init other-projects) or the rule")
+        return ("WARN" if quick else "FAIL"), (
+            f"other-projects/SAT-develop is at {have.group(1)[:7]} but {SAT_REFERENCE_RULE} names {named.group(1)}; "
+            "update the submodule (git submodule update --init other-projects) or the rule")
     return "PASS", f"other-projects/SAT-develop is at {have.group(1)[:7]}, as the SAT ground-truth rule names"
 
 
@@ -2107,7 +2112,8 @@ class WorkspaceEvaluator:
             return
         up = config.PROJECT_DIR / SAT_REFERENCE_UPSTREAM
         up_text = up.read_text(encoding="utf-8", errors="ignore") if up.exists() else None
-        status, msg = sat_reference_findings(up_text, rule.read_text(encoding="utf-8", errors="ignore"))
+        status, msg = sat_reference_findings(up_text, rule.read_text(encoding="utf-8", errors="ignore"),
+                                             quick=getattr(self, "quick", False))
         self.add_result(EvaluationResult("SAT", name, status, msg))
 
     def check_status_publishers_wrap_burst(self):
@@ -3972,6 +3978,7 @@ class WorkspaceEvaluator:
 
     def evaluate_all(self, quick: bool = False):
         """Run all evaluations"""
+        self.quick = quick
         print(f"\n{Colors.BOLD}{Colors.HEADER}{'='*60}{Colors.ENDC}")
         print(f"{Colors.BOLD}{Colors.HEADER}OTGW-firmware Workspace Evaluation{Colors.ENDC}")
         print(f"{Colors.BOLD}{Colors.HEADER}{'='*60}{Colors.ENDC}")

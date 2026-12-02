@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-11-25T05:09:00Z'
-updated_date: '2026-12-02T14:30:00Z'
+updated_date: '2026-12-02T14:53:00Z'
 labels:
   - sat
   - process
@@ -34,4 +34,6 @@ The SAT ground-truth rules name other-projects/SAT-releases-thermo-nova/ at comm
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-02 otgw-dev. The premise moved: since the SAT ground-truth change of 2026-11-21 and 2026-11-28 the pinned copy 7beaaf5 (SAT-releases-thermo-nova) is history; OTGW-other-projects dropped that folder and the rule now names the reference copy other-projects/SAT-develop/ at the release commit in its UPSTREAM_COMMIT (5.1.0 = 9c2fad9). So AC2 and AC3 are met for SAT-develop, not for 7beaaf5. AC2 evidence: git worktree add of this lane made other-projects/SAT-develop at 9c2fad9a7cdb (UPSTREAM_COMMIT, 5.1.0) by itself through the post-checkout submodule hook (docs/guides/worktrees.md, TASK-1725); the one documented step for an empty folder is now in .claude/rules/navigation.md (git submodule update --init other-projects). AC3 evidence: evaluate.py check_sat_reference_snapshot (sat_reference_findings): PASS when UPSTREAM_COMMIT starts with the commit the rule names, WARN with the init command when the copy is absent, FAIL when it is at another commit or the file is no commit; tests/test_sat_reference_snapshot_3040.py 7 tests green, red on the old evaluate.py (AttributeError no sat_reference_findings); evaluate --quick 91/0. Not done: AC1 is Robert's decision; I took the smallest option (documented step plus check, no snapshot commit). The old thermo-nova parity test (tests/test_sat_classifier_parity.py) still skips with a reason when SAT-releases-thermo-nova is absent; whether that test should follow the new reference is a separate question for the architect. Note: the MAIN dev tree has a stale submodule (+2b01ba65 vs gitlink 206431dc) and is 1168 commits behind origin/dev; new worktrees are fine.
+
+2026-12-02 fixup after the architect read (254d612d9 OK) and the coordinator's decision: in --quick (the push gate) a copy at another commit is a WARN with the 'git submodule update --init other-projects' hint, so a stale submodule in a worktree never blocks an unrelated push; the full run still FAILs it; a missing copy stays WARN; a rule without 'release X.Y.Z = <commit>' stays FAIL in both. evaluate_all() sets self.quick, the check passes it on. Evidence: tests/test_sat_reference_snapshot_3040.py 11 OK; on the committed evaluate.py 4 of the new tests fail (3 errors, 1 failure); evaluate --quick 91/0 (check PASS here); test_evaluate OK.
 <!-- SECTION:NOTES:END -->

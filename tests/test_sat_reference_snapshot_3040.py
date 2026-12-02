@@ -39,6 +39,24 @@ class SatReferenceSnapshot(unittest.TestCase):
         self.assertIn("bbbbbbb", msg)
         self.assertIn(named_commit(), msg)
 
+    def test_a_copy_at_another_commit_is_only_a_warning_in_quick(self):
+        # --quick is the push gate: a stale submodule must not block a push that has nothing to do with SAT
+        status, msg = evaluate.sat_reference_findings("b" * 40 + "  develop\n", RULE, quick=True)
+        self.assertEqual(status, "WARN")
+        self.assertIn("git submodule update --init other-projects", msg)
+
+    def test_the_full_run_still_fails_a_wrong_commit(self):
+        self.assertEqual(evaluate.sat_reference_findings("b" * 40 + "  develop\n", RULE, quick=False)[0], "FAIL")
+
+    def test_a_rule_without_a_release_commit_fails_in_quick_too(self):
+        self.assertEqual(evaluate.sat_reference_findings("a" * 40, "no release named here", quick=True)[0], "FAIL")
+
+    def test_the_evaluator_passes_quick_to_the_check(self):
+        import inspect
+        cls = next(c for c in vars(evaluate).values() if isinstance(c, type) and hasattr(c, "check_sat_reference_snapshot"))
+        self.assertIn("quick=", inspect.getsource(cls.check_sat_reference_snapshot))
+        self.assertIn("self.quick = quick", inspect.getsource(cls.evaluate_all))
+
     def test_a_missing_copy_warns_with_the_one_line_recipe(self):
         status, msg = evaluate.sat_reference_findings(None, RULE)
         self.assertEqual(status, "WARN")
