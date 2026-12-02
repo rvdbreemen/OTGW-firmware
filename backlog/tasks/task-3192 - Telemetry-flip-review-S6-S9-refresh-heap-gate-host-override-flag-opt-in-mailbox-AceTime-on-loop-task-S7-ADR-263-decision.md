@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-02T08:25:00Z'
-updated_date: '2026-12-02T12:55:00Z'
+updated_date: '2026-12-02T13:18:00Z'
 labels:
   - remote-telemetry
 milestone: 2.0.0
@@ -29,6 +29,8 @@ Flip review S6, S8, S9 fixed in 712fdfbfc; S7 is an ADR-263 decision (global mbe
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-02 coordinator 14:08 (otgw-docs finding): the settings help for remotetelemetry (settingsHelp.h, the gzipped /settings-help.json, English copies in i18n nl/de/el) still said 'NAS in the Netherlands, 30 days' while the consent dialog says 'a NAS at the maker's home' and lists more. Reworded to the dialog's facts: NAS at the maker's home, Cloudflare relays and can see it in transit, all data categories, text settings only as set or empty, location rounded to about 11 km, the scrub residual risk (unusual host name ending, 1-2 character MQTT user name), 30 days or within 7 days on request, pointer to Settings > System > Remote telemetry. New tests/test_remote_telemetry_help_matches_dialog.py (7 tests): 5 FAIL on the old text, 7 OK on the new; test_progmem_assets_deflated went red on the stale settingsHelpGz.h, green after webui_pages.write_asset_headers (generator only, no firmware build). Consent drift, wiring and settings-switch tests stay OK. Not verified: rendering of the longer help in a browser; esp32 build (rides the migrate-fix rebuild).
+
+2026-12-02 14:2x help text shortened to 297 chars at the coordinator's decision (A): 605ed1b4e (807 chars) failed settings-help.test.mjs and settings-help-pack-keys-2927.test.mjs (20..300 chars per key, also nl/de/el). New text keeps host (NAS at the maker's home via Cloudflare), off by default + choose in a dialog, text settings only as set or empty, 30 days / 7 days on request, pointer to Settings > System > Remote telemetry. Evidence: test_remote_telemetry_help_matches_dialog.py 6/6 OK on the new text, 3 FAIL on the 807-char text from 605ed1b4e (old-vs-fix); node --test settings-help, settings-help-pack-keys-2927, settings-help-translated-2927: 39 pass 0 fail; test_progmem_assets_deflated 4/4 OK after regenerating settingsHelpGz.h. Not verified: esp32 compile, browser render of the popover.
 <!-- SECTION:NOTES:END -->
 
 2026-12-02 12:4x consent text for the first beta (UX review by otgw-ux-designer, approved by the coordinator 12:33/12:34): TEL_PARAS order swap (masked before kept), dlg_masked last sentence now "pseudonymous, not anonymous", dlg_choice says sent data stays until deleted after 30 days or on request (7 days). The sentence "we may ask again after a firmware update" is removed: the code rule (RemoteTelemetryPolicy.h askNow) is: No in the dialog is final, a switch-off in Settings is asked once more when the release string differs; it is NOT "only when the consent text changes". Checked: retention hook on the NAS runs hourly (last 11:17Z, deleted 0, nothing older than 30 d exists yet, so the deletion itself is not seen live); tests/test_remote_telemetry_consent_scrub_drift.py 4 OK, tests/webui/remote-telemetry-optin.test.mjs 16 pass. CONSENT_VER_CURRENT unchanged. Not verified: rendering in a browser, contrast, 7-day delete in practice.

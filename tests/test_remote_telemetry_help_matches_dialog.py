@@ -7,10 +7,10 @@ Checked on the real files, no re-implementation:
     (ADR-302 decision 9) are one and the same string;
   * where the data goes: the dialog says "a NAS at the maker's home"; the help may not say "in the Netherlands";
   * how long: the retention (30 days) and the deletion on request (7 days) are the numbers of the dialog;
-  * what is sent: every category the dialog lists (room temperature, SAT decisions, firmware lines, MQTT and REST
-    traffic, commands sent to the boiler, weather and sensor readings, the settings with text values only as set or
-    empty, the location rounded to about 11 km) is named in the help;
-  * the residual risk of the pattern-matching scrub (ADR-312) is named, and so is Cloudflare seeing the data in transit;
+  * what is sent: the help is a short popover (20..300 characters per key, settings-help tests), so it points to the
+    dialog for the list instead of repeating it, and it promises nothing the dialog denies (text settings only as set
+    or empty, encrypted);
+  * Cloudflare is named as the route (the dialog says it relays the data);
   * the help points to the full text under Settings > System > Remote telemetry.
 Old-vs-fix: OTGW_HELP_SRC / OTGW_I18N_DIR point at an older copy (git show <rev>:...); every check fails on the text
 from before this change.
@@ -52,7 +52,7 @@ class HelpMatchesDialog(unittest.TestCase):
         self.assertNotIn("Netherlands", self.help)
         self.assertIn("NAS at the maker's home", self.help)
         self.assertIn("Cloudflare", self.help)
-        self.assertIn("in transit", self.help)
+        self.assertIn("Cloudflare", dialog("dlg_where"))
 
     def test_retention_and_deletion_are_the_dialog_numbers(self):
         self.assertIn("30 days", dialog("dlg_where"))
@@ -60,34 +60,24 @@ class HelpMatchesDialog(unittest.TestCase):
         self.assertIn("30 days", self.help)
         self.assertIn("within 7 days", self.help)
 
-    def test_every_category_of_the_dialog_is_named(self):
-        sent = dialog("dlg_sent")
-        for in_dialog, in_help in [
-            ("room temperature", "room temperature"),
-            ("decisions of the SAT control", "SAT decisions"),
-            ("firmware error and debug lines", "firmware"),
-            ("MQTT and REST traffic", "MQTT and REST traffic"),
-            ("commands sent to the boiler", "commands sent to the boiler"),
-            ("weather and sensor readings", "weather and sensor readings"),
-            ("about 11 km", "about 11 km"),
-            ('only as \\"set\\" or \\"empty\\"'.replace("\\", ""), "set or empty"),
-        ]:
-            self.assertIn(in_dialog, sent, in_dialog)
-            self.assertIn(in_help, self.help, in_help)
-        self.assertIn("when someone is home", self.help)
-
-    def test_the_residual_risk_of_the_scrub_is_named(self):
-        self.assertIn("host name with an unusual ending", dialog("dlg_kept"))
-        self.assertIn("unusual ending", self.help)
-        self.assertIn("MQTT user name", self.help)
+    def test_the_help_promises_nothing_the_dialog_denies(self):
+        # The help is a short popover (20..300 characters, settings-help tests); the dialog carries the full list.
+        # So the help need not name every category, but every promise it makes must be one the dialog makes too.
+        self.assertLessEqual(len(self.help), 300)
+        self.assertIn("encrypted", self.low)
+        self.assertIn("encrypted", dialog("dlg_where").lower() + dialog("dlg_choice").lower() + dialog("dlg_sent").lower() + dialog("dlg_kept").lower() + dialog("dlg_masked").lower())
+        self.assertIn("set or empty", self.help)
+        self.assertIn("only as set or empty", dialog("dlg_sent").replace('"', ""))
+        for denied in ("never stored", "nothing is sent", "no data", "anonymous", "no personal", "completely removed", "guaranteed"):
+            self.assertNotIn(denied, self.low, denied)
 
     def test_it_points_to_the_full_text(self):
         self.assertIn("Settings > System > Remote telemetry", dialog("dlg_choice"))
         self.assertIn("Settings > System > Remote telemetry", self.help)
 
-    def test_it_still_says_off_by_default_and_needs_psram(self):
-        self.assertTrue(self.help.startswith("Off by default."))
-        self.assertIn("PSRAM", self.help)
+    def test_it_still_says_off_by_default_and_that_the_user_chooses(self):
+        self.assertTrue(self.help.startswith("Off by default"))
+        self.assertIn("you choose in a dialog", self.help)
 
     def test_the_i18n_copies_are_the_same_string(self):
         for lang in ("nl", "de", "el"):
