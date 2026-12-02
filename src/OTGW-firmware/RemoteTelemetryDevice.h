@@ -109,7 +109,7 @@ static void *remoteTelemetryTlsCalloc(size_t n, size_t size) {
   }
   // TASK-3001: a large block never pushes internal RAM below rtel::TLS_INTERNAL_FLOOR (that connection fails instead)
   if (!rtel::tlsInternalOk(total, heap_caps_get_free_size(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT))) {
-    remoteTelemetryTlsRefused++;
+    remoteTelemetryTlsRefused = remoteTelemetryTlsRefused + 1;   // not "++": ++ on a volatile is deprecated (-Wvolatile); a health counter, a lost increment is harmless
     return nullptr;
   }
   return heap_caps_calloc(1, total, MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT);

@@ -31,3 +31,5 @@ Flip review S6, S8, S9 fixed in 712fdfbfc; S7 is an ADR-263 decision (global mbe
 2026-12-02 12:5x security review of d0ba28fa2: flushAll() cleared the dropping flag, so the rest of a line that lost a write could be recorded after a new debug call (half-word reaches the scrub). Fixed: only a newline ends a dropped line; new harness case LOST_LINE_STAYS_DROPPED and a mutant test (flushAll clearing the flag leaks exactly that case). tee test 7 OK, not skipped.
 
 2026-12-02 12:5x dlg_sent now names "commands sent to the boiler (also those typed into the gateway network serial port)" (coordinator OK 12:52; the Classic bridge residual of ADR-312). Drift test 6 OK, webui optin 16 pass. Grep for any safety-copy promise in v2.js, field-list, ADR-299/302/312: no hit.
+
+2026-12-02 13:1x build beta.516+fd0dd7c: one warning from our code, RemoteTelemetryDevice.h:112 "++" of a volatile deprecated (-Wvolatile). Fixed as x = x + 1 (same load/add/store, no behaviour change; a health counter). Not compiled by me; rides a later build.
