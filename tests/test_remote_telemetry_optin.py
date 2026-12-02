@@ -47,8 +47,11 @@ class OptIn(unittest.TestCase):
     def test_off_drops_everything_and_stays_off(self):
         stop = body(DEV, "static void remoteTelemetryStop() {")
         for need in ("remoteTelemetryWanted = false;", "remoteTelemetrySvc = SVC_OFF;",
-                     "remoteTelemetrySlots[i].busy = false;", "remoteTelemetry.begin(", "remoteTelemetryToken[0] = 0;"):
+                     "remoteTelemetryDropCaptured();", "remoteTelemetryToken[0] = 0;"):
             self.assertIn(need, stop)
+        drop = body(DEV, "static void remoteTelemetryDropCaptured() {")   # M6: one helper shared by Start and Stop
+        for need in ("remoteTelemetrySlots[i].busy = false;", "remoteTelemetry.begin("):
+            self.assertIn(need, drop)
         for fn in ("static void remoteTelemetryResume() {", "static void remoteTelemetryBlocked() {",
                    "static void remoteTelemetryBackoff(const __FlashStringHelper *why, bool maxWait) {"):
             self.assertIn("if (!remoteTelemetryWanted) return;", body(DEV, fn), fn)
@@ -77,7 +80,7 @@ class OptIn(unittest.TestCase):
         self.assertIn('PSTR("remotetelemetry"))==0)   remoteTelemetryRequestOptIn(EVALBOOLEAN(newValue), g_remoteTelemetryPostSource);', st)
         self.assertNotRegex(st, r'writeJson\w*\(file, F\("remotetelemetry"\)', "the choice belongs in NVS, not settings.ini")
         self.assertIn("remoteTelemetryApplyPendingOptIn();", body(DEV, "void remoteTelemetryLoop() {"))
-        self.assertIn("remoteTelemetryApplyOptIn(want == 1, remoteTelemetryOptInPendingSrc);",
+        self.assertIn("remoteTelemetryApplyOptIn(on, src);",
                       body(DEV, "static void remoteTelemetryApplyPendingOptIn() {"))   # TASK-3092 (ADR-299): the source travels with the write
 
     def test_combo_build_carries_the_recorder(self):

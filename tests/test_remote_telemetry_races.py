@@ -11,7 +11,7 @@ from test_ot_reserved_range import host_cxx_build  # noqa: E402
 
 FW = HERE.parent / "src" / "OTGW-firmware"
 CPP = HERE / "remote_telemetry_races.cpp"
-CASES = ["LONG_TAIL_NOT_A_KEY", "NEXT_LINE_KEPT", "LONG_MARKED", "NORMAL", "CLAIM_EXCLUSIVE", "CLAIM_SECOND_REFUSED", "CLAIM_RELEASED"]
+CASES = ["LONG_TAIL_NOT_A_KEY", "NEXT_LINE_KEPT", "LONG_MARKED", "NORMAL", "CLAIM_EXCLUSIVE", "CLAIM_SECOND_REFUSED", "CLAIM_RELEASED", "MAILBOX_NOT_TORN", "MAILBOX_TAKE_ONCE"]
 # first version of the reader: stop reading at the buffer size, the rest of the line becomes the next line
 OLD_READ = ("    else cut = true;", "    else { cut = false; break; }")
 OLD_CLAIM = ("got_(f.v.exchange(1, std::memory_order_acq_rel) == 0)", "got_(true)")
@@ -38,6 +38,8 @@ def run(mut=None):
         if m: res[m.group(1)] = m.group(2)
     return res
 
+OLD_TAKE = ("v.exchange(-1, std::memory_order_acq_rel)", "v.load(std::memory_order_acquire)")
+
 
 class Races(unittest.TestCase):
     def test_real_headers_green(self):
@@ -53,6 +55,10 @@ class Races(unittest.TestCase):
         res = run({"RemoteTelemetryClaim.h": OLD_CLAIM})
         self.assertEqual(res.get("CLAIM_EXCLUSIVE"), "FAIL", res)
         self.assertEqual(res.get("CLAIM_SECOND_REFUSED"), "FAIL", res)
+
+    def test_a_take_that_does_not_clear_applies_a_request_twice(self):
+        res = run({"RemoteTelemetryClaim.h": OLD_TAKE})
+        self.assertEqual(res.get("MAILBOX_TAKE_ONCE"), "FAIL", res)
 
 
 if __name__ == "__main__":

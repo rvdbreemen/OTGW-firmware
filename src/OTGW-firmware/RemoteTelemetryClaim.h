@@ -30,4 +30,18 @@ class Claim {
   bool got_;
 };
 
+// S9: a request from the REST task to the loop task as ONE atomic word (source and on/off together). The first version kept the source and the
+// value in two volatile variables: a second request between the two reads could pair the source of one request with the value of the other.
+struct OptInMailbox {
+  std::atomic<int16_t> v{-1};
+  void post(uint8_t src, bool on) { v.store((int16_t)((src << 1) | (on ? 1 : 0)), std::memory_order_release); }
+  bool take(uint8_t &src, bool &on) {
+    const int16_t x = v.exchange(-1, std::memory_order_acq_rel);
+    if (x < 0) return false;
+    src = (uint8_t)(x >> 1);
+    on = (x & 1) != 0;
+    return true;
+  }
+};
+
 }  // namespace rtel

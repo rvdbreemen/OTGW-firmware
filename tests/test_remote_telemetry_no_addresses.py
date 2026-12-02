@@ -32,8 +32,8 @@ class NoAddresses(unittest.TestCase):
         cls.h = (FW / "localRecording.h").read_text(encoding="utf-8")
 
     def test_a_raw_debug_line_masked(self):
-        f = body(self.dev, "static void remoteTelemetryTeeFlushLocked() {")
-        i = f.index("remoteTelemetryScrub(recTee, recTeeLen, true);")
+        f = body(self.dev, "static void remoteTelemetryTeeChunkLocked(char *chunk, size_t n) {")   # M5: the chunk the TeeLine hands over
+        i = f.index("remoteTelemetryScrub(chunk, n, true);")
         self.assertLess(i, f.index("dbgLineRaw("), "masked before it is stored")
         self.assertLess(i, f.index("dbgRaw("))
 
@@ -41,7 +41,7 @@ class NoAddresses(unittest.TestCase):
         f = body(self.dev, "void remoteTelemetryPrintf(const char *fmt, va_list ap, const char *printed, size_t printedLen, bool truncated) {")
         self.assertIn("const bool hasAddr = remoteTelemetryScrub((char *)printed, printedLen, false) > 0;", f)
         self.assertRegex(f, r"if \(!hasAddr && recBolPending && remoteTelemetryInFlash\(fmt\)")
-        self.assertIn("remoteTelemetryTeeFlushLocked();", f)
+        self.assertIn("remoteTelemetryTeeChunkLocked(recTee.buf, n);", f)
 
     def test_c_mqtt_publish_masked(self):
         f = body(self.dev, "void remoteTelemetryEvMqttPub(const char *topic, const char *value) {")
@@ -65,7 +65,7 @@ class NoAddresses(unittest.TestCase):
         sw = body(self.dev, "static size_t remoteTelemetryScrubWords(")
         for need in ("remoteTelemetrySsid", "REMOTE_TELEMETRY_AP_PASS"):
             self.assertIn(need, sw)
-        self.assertIn("remoteTelemetryScrub(recTee, recTeeLen, true);", self.dev)
+        self.assertIn("remoteTelemetryScrub(chunk, n, true);", self.dev)
         self.assertIn("const bool hasAddr = remoteTelemetryScrub((char *)printed, printedLen, false) > 0;", self.dev)
         self.assertIn("remoteTelemetryPrepareMqtt(false, top, tmp, k)", body(self.dev, "void remoteTelemetryEvMqttPub("))
         loop = body(self.dev, "void remoteTelemetryLoop() {")

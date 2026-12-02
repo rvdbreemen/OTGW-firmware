@@ -20,7 +20,8 @@
 **  15 min unreachable, 60 min blocked).
 **
 **  Built in the esp32-combo env (HAS_REMOTE_TELEMETRY): the stock Arduino libraries (esp-tls on mbedTLS, as
-**  ESPHome uses it), with remoteTelemetryInstallTlsAllocator() putting mbedTLS blocks above 4 KB in PSRAM.
+**  ESPHome uses it), with remoteTelemetryInstallTlsAllocator() putting EVERY mbedTLS block (minimum size 0, for all mbedTLS users incl. the WiFi
+**  supplicant) in PSRAM first (S7: ADR-263 "Must Not: buffers of other features in PSRAM" is open for this, decision with Robert).
 **  The remote telemetry upload runs only on a board with PSRAM (Robert, 2026-11-18: no PSRAM, no TLS).
 **  A capture point waits at most 10 ms for the recorder; an item or record that is still lost is counted and
 **  reported in the next record (SEC_LOST, TASK-2904), so a gap in the data is never silent.
@@ -43,6 +44,7 @@
 #include "RemoteTelemetryTee.h"
 #include "RemoteTelemetrySnapshot.h"
 #include "RemoteTelemetryClaim.h"
+#include "RemoteTelemetryHeapGate.h"
 #include "RecRing.h"
 
 // Roots that sign the certificates Cloudflare serves for a proxied hostname (Google Trust Services, Let's
@@ -858,6 +860,7 @@ static volatile bool remoteTelemetrySnapshotPending = false;   // TASK-2901: set
 // The local day comes from AceTime with the gateway's timezone setting, as the debug prefix does (_debugBOL):
 // localtime_r() knows no timezone on this firmware and gave UTC (poc.31 on .63: 00:22 CET on 20 Nov was marked
 // 2026-11-19).
+static volatile bool remoteTelemetryDateForce = false;        // set by the session marker, served on the loop task
 static int32_t remoteTelemetryDateKey = -1;                    // year * 10000 + month * 100 + day of the last marker
 static void remoteTelemetryEvDateIfNew(bool force) {
   if (!remoteTelemetryActive) return;
@@ -894,7 +897,7 @@ static void remoteTelemetryEvSession() {
   e.textz(_VERSION);
   e.textz(remoteTelemetryUid);
   e.send(rtel::EV_SESSION);
-  remoteTelemetryEvDateIfNew(true);
+  remoteTelemetryDateForce = true;                          // S9: AceTime is not thread safe; remoteTelemetryLoop() (loop task) writes the marker
 }
 
 void remoteTelemetryOtFrame(char letter, uint32_t frame) {
@@ -1049,9 +1052,11 @@ static int remoteTelemetryLogin(RemoteTelemetryTls &c, bool &blocked) {
 
 // Token refresh on a fresh connection (TASK-2906): a new token, and the device record with its current mode.
 // Returns the HTTP status; blocked is set on a 403 otgw-blocked.
+static uint32_t remoteTelemetryHeapSkips = 0;   // connects and token refreshes skipped by the low-heap gate
 static int remoteTelemetryRefresh(bool &blocked) {
   blocked = false;
   RemoteTelemetryTls c;
+  if (!rtel::heapGateOk(platformFreeHeap(), platformMaxFreeBlock())) { remoteTelemetryHeapSkips++; return 0; }   // S6: same gate as remoteTelemetryConnect()
   c.setTimeout(10000);
   if (!c.connect(remoteTelemetryCfg.host, remoteTelemetryCfg.port)) return 0;
   remoteTelemetryWriteJson(c, "POST", "/api/collections/devices/auth-refresh", "{}", true);
@@ -1105,17 +1110,15 @@ static void remoteTelemetryCountPut(void *, uint8_t) {}
 // "starved" line). poc.21 used 16 KB / 8 KB, which blocked every upload on .63 under replay load although an upload had
 // just succeeded at 14.4 KB free / 7.7 KB block (09, 2026-11-19 21:08:31). A skipped attempt is retried in 30 s
 // without a backoff step: it is a local condition, not the server's.
-static const uint32_t REMOTE_TELEMETRY_MIN_FREE  = 12288;
-static const uint32_t REMOTE_TELEMETRY_MIN_BLOCK = 4096;
 static const uint32_t REMOTE_TELEMETRY_SKIP_RETRY_MS = 30000;
 static bool remoteTelemetryLastSkipped = false;
-static uint32_t remoteTelemetryConnects = 0, remoteTelemetryConnectFails = 0, remoteTelemetryHeapSkips = 0;
+static uint32_t remoteTelemetryConnects = 0, remoteTelemetryConnectFails = 0;
 static uint32_t remoteTelemetryFailHeap = 0, remoteTelemetryFailBlock = 0;
 
 static bool remoteTelemetryConnect(RemoteTelemetryTls &c) {
   c.setTimeout(10000);                              // Stream read timeout, ms
   const uint32_t heap0 = platformFreeHeap(), block0 = platformMaxFreeBlock();
-  if (heap0 < REMOTE_TELEMETRY_MIN_FREE || block0 < REMOTE_TELEMETRY_MIN_BLOCK) {
+  if (!rtel::heapGateOk(heap0, block0)) {
     remoteTelemetryHeapSkips++;
     remoteTelemetryLastSkipped = true;
     DebugTf(PSTR("telemetry: heap too low to connect (heap %u, block %u); skipped\r\n"), (unsigned)heap0, (unsigned)block0);
@@ -1617,8 +1620,7 @@ static uint8_t remoteTelemetryOffSrc = rtel::OFFSRC_NONE;  // who switched it of
 static char remoteTelemetryOffRel[rtel::RELEASE_ID_MAX] = "";   // the release that ran when it was switched off in Settings (NVS telemetry/offrel)
 static uint8_t remoteTelemetryConsentVer = 0;              // the consent text version the user agreed to; 0 = never (NVS telemetry/consent_ver)
 static uint32_t remoteTelemetryConsentAt = 0;              // unix seconds of that Yes; 0 = unknown (NVS telemetry/consent_at)
-static volatile int8_t remoteTelemetryOptInPending = -1;   // set by the REST handler, applied on the loop task
-static volatile uint8_t remoteTelemetryOptInPendingSrc = rtel::OFFSRC_SETTINGS;
+static rtel::OptInMailbox remoteTelemetryOptInMail;   // S9: set by the REST handler (source and value as one word), applied on the loop task
 uint8_t g_remoteTelemetryPostSource = rtel::OFFSRC_SETTINGS;
 
 #define RTEL_STR2(x) #x
@@ -1679,8 +1681,7 @@ static void remoteTelemetryStoreConsent() {
 
 void remoteTelemetryRequestOptIn(bool on, uint8_t source) {
   if (on && !platformHasPsram()) return;                    // ADR-299: REST cannot create "on but not running"
-  remoteTelemetryOptInPendingSrc = source;
-  remoteTelemetryOptInPending = on ? 1 : 0;
+  remoteTelemetryOptInMail.post(source, on);
 }
 // ---- optin state end ----
 
@@ -1752,8 +1753,9 @@ static void remoteTelemetryApplyOptIn(bool on, uint8_t source) {
 
 // The loop task applies what the REST handler asked for (remoteTelemetryRequestOptIn).
 static void remoteTelemetryApplyPendingOptIn() {
-  const int8_t want = remoteTelemetryOptInPending;
-  if (want >= 0) { remoteTelemetryOptInPending = -1; remoteTelemetryApplyOptIn(want == 1, remoteTelemetryOptInPendingSrc); }
+  uint8_t src;
+  bool on;
+  if (remoteTelemetryOptInMail.take(src, on)) remoteTelemetryApplyOptIn(on, src);
 }
 // ---- optin apply end ----
 
@@ -1783,6 +1785,7 @@ static void remoteTelemetryApplyResetId() {
 // ---- reset id end ----
 
 void remoteTelemetryLoop() {
+  { const bool force = remoteTelemetryDateForce; remoteTelemetryDateForce = false; remoteTelemetryEvDateIfNew(force); }   // S9: loop task only (AceTime)
   static uint32_t ssidAt = 0;
   if (remoteTelemetryLock && (!ssidAt || millis() - ssidAt >= 10000u)) {   // TASK-2937: the SSID to mask
     ssidAt = millis() | 1u;
@@ -1818,7 +1821,6 @@ static void remoteTelemetryTask(void *) {
   for (;;) {
     platformTaskDelay(500);
     remoteTelemetryUpdateActive();                       // local recording on, or the clock just became valid
-    remoteTelemetryEvDateIfNew(false);                   // TASK-2901: a date marker right after every local midnight
     if (remoteTelemetryActive && millis() - lastClose >= REMOTE_TELEMETRY_INTERVAL_MS) {
       lastClose = millis();
       remoteTelemetryEvMinute();                         // TASK-1473: health and GET counts, then the record closes
@@ -1908,8 +1910,10 @@ static void remoteTelemetryReadConfig() {
     *eq = 0;
     const char *v = eq + 1;
     if (!strcmp_P(line, PSTR("enabled"))) remoteTelemetryCfg.enabled = atoi(v) == 1;
+#ifdef OTGW_TELEMETRY_HOST_OVERRIDE                        // S8 / ADR-302 decision 6: the host is fixed in a normal build; a bench build sets this flag
     else if (!strcmp_P(line, PSTR("host"))) strlcpy(remoteTelemetryCfg.host, v, sizeof(remoteTelemetryCfg.host));
     else if (!strcmp_P(line, PSTR("port"))) remoteTelemetryCfg.port = (uint16_t)atoi(v);
+#endif
   }
   f.close();
 }

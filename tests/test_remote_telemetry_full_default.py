@@ -94,7 +94,7 @@ class NothingTwice(unittest.TestCase):
         dev = text("RemoteTelemetryDevice.h")
         # the tee and the record-only print share one byte capture (TASK-2901 record-only)
         self.assertRegex(dev, r"static void remoteTelemetryTeeByte\(uint8_t c\) \{\s*"
-                              r"if \(remoteTelemetryActive && !remoteTelemetryMuted\(\)\)")
+                              r"if \(!remoteTelemetryActive \|\| remoteTelemetryMuted\(\)\) return;")   # M5: then the append under the lock
         self.assertRegex(dev, r"size_t RemoteTelemetryTee::write\(uint8_t c\) \{\s*debugTelnet\.write\(c\);\s*"
                               r"remoteTelemetryTeeByte\(c\);")
         self.assertRegex(dev, r"void remoteTelemetryBol\([^)]*\) \{\s*if \(!remoteTelemetryActive \|\| remoteTelemetryMuted\(\)\) return;")

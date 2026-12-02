@@ -69,6 +69,8 @@ struct Preferences {
   size_t getString(const char *k, char *buf, size_t max) { auto it = g_nvs.find(k); if (it == g_nvs.end() || it->second.size() + 1 > max) return 0; memcpy(buf, it->second.c_str(), it->second.size() + 1); return it->second.size() + 1; }
   size_t putString(const char *k, const char *v) { g_nvs[k] = v; nvsSave(); return strlen(v); }
 };
+#include <atomic>
+#include "@CLAIM@"   // the REAL OptInMailbox (S9)
 namespace rtel {
 @POLICY@
 }
@@ -80,7 +82,7 @@ int main(int argc, char **argv) {
   std::string cmd;
   while (std::getline(std::cin, cmd)) {
     std::istringstream is(cmd); std::string w, a, b; is >> w >> a >> b;
-    if (w == "boot") { remoteTelemetryConsentVer = 0; remoteTelemetryConsentAt = 0; remoteTelemetryOptInCache = -1; remoteTelemetryOffSrc = 0; remoteTelemetryOffRel[0] = 0; remoteTelemetryOptInPending = -1; nvsLoad(); g_started = g_stopped = false; }
+    if (w == "boot") { remoteTelemetryConsentVer = 0; remoteTelemetryConsentAt = 0; remoteTelemetryOptInCache = -1; remoteTelemetryOffSrc = 0; remoteTelemetryOffRel[0] = 0; { uint8_t s_; bool o_; while (remoteTelemetryOptInMail.take(s_, o_)) {} } nvsLoad(); g_started = g_stopped = false; }
     else if (w == "psram") g_psram = (a == "1");
     else if (w == "now") g_now = (uint32_t)strtoul(a.c_str(), nullptr, 10);
     else if (w == "nvs") { g_nvs[a] = b; nvsSave(); }
@@ -112,7 +114,7 @@ def blocks():
 
 
 def build(code_state, code_apply, pol, pre, tag):
-    src = (PRELUDE.replace("@PRE@", pre).replace("@POLICY@", pol) + code_state + "\n" + code_apply + MAIN)
+    src = (PRELUDE.replace("@PRE@", pre).replace("@POLICY@", pol).replace("@CLAIM@", (SRC / "RemoteTelemetryClaim.h").as_posix()) + code_state + "\n" + code_apply + MAIN)
     tmp = tempfile.mkdtemp(prefix="optin_")
     cpp = Path(tmp) / f"{tag}.cpp"
     cpp.write_text(src, encoding="utf-8")

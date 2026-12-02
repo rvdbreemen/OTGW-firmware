@@ -104,8 +104,9 @@ class Queue(unittest.TestCase):
         self.assertNotIn("if (remoteTelemetryLocalOn) q->busy = false;", task, "a failed upload drops the record")
 
     def test_guard_limits(self):
-        self.assertEqual(const("REMOTE_TELEMETRY_MIN_FREE"), 12288)
-        self.assertEqual(const("REMOTE_TELEMETRY_MIN_BLOCK"), 4096)
+        gate = (Path(__file__).resolve().parent.parent / "src" / "OTGW-firmware" / "RemoteTelemetryHeapGate.h").read_text(encoding="utf-8")   # S6: one shared gate
+        self.assertIn("HEAP_GATE_MIN_FREE = 12288;", gate)
+        self.assertIn("HEAP_GATE_MIN_BLOCK = 4096;", gate)
 
 
 if __name__ == "__main__":

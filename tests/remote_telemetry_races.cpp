@@ -60,5 +60,22 @@ int main() {
   report("CLAIM_EXCLUSIVE", maxInside == 1 && ran > 0, "two tasks were inside the claim at once");
   { rtel::Claim a(fl); rtel::Claim b(fl); report("CLAIM_SECOND_REFUSED", a.got() && !b.got(), "a second claim got in"); }
   { rtel::Claim c(fl); report("CLAIM_RELEASED", c.got(), "the claim was not released"); }
+  // S9: the opt-in request travels as ONE word: source and value of one request always belong together
+  {
+    rtel::OptInMailbox mb;
+    std::atomic<bool> stop{false};
+    std::atomic<int> torn{0}, taken{0};
+    std::thread poster([&]() { for (int i = 0; i < 200000; i++) mb.post((uint8_t)((i & 1) ? 20 : 10), (i & 1) != 0); stop = true; });
+    std::thread taker([&]() {
+      uint8_t src; bool on;
+      while (!stop) if (mb.take(src, on)) { taken++; if (on != (src == 20)) torn++; }   // a request is (20,on) or (10,off): any other pairing is torn
+    });
+    poster.join(); taker.join();
+    report("MAILBOX_NOT_TORN", torn == 0 && taken > 0, "source and value of two requests were mixed");
+    mb.post(5, true);
+    uint8_t s2; bool o2;
+    bool first = mb.take(s2, o2), second = mb.take(s2, o2);
+    report("MAILBOX_TAKE_ONCE", first && !second && s2 == 5 && o2, "a request was applied twice or lost");
+  }
   return 0;
 }
