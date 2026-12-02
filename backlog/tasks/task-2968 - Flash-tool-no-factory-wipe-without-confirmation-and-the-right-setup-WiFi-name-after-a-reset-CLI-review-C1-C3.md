@@ -3,11 +3,11 @@ id: TASK-2968
 title: >-
   Flash tool: no factory wipe without confirmation, and the right setup-WiFi
   name after a reset (CLI review C1 C3)
-status: To Do
+status: In Progress
 assignee:
-  - '@otgw-dev'
+  - '@claude'
 created_date: '2026-11-20T15:35:00Z'
-updated_date: '2026-11-25T05:15:00Z'
+updated_date: '2026-12-02T14:14:00Z'
 labels:
   - tools
   - ux
@@ -25,17 +25,23 @@ From the TASK-2963 CLI review (docs/reviews/2026-11-20_ux-cli-tools/README.md, C
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A run of flash_otgw.bat or flash_otgw.sh without arguments shows a menu (1 update firmware keeping WiFi and settings, 2 factory reset erasing everything, Q quit) and never erases flash without a typed confirmation
-- [ ] #2 Factory mode, from the menu or explicit arguments, asks the user to type ERASE before esptool runs; a new --yes flag skips the question and the bench automation (scripts/test_flash_automation.py or the bench recipe) uses it
-- [ ] #3 Both tools name the setup network after a factory reset as OTGW2-<MAC> with the example OTGW2-A4:CF:12:21:B4:F8; no OTGW-AP or OTGW-<MAC> remains for the setup portal; manual ch02:253 fixed the same way (otgw-docs)
-- [ ] #4 .bat and .sh behave the same; evidence: a transcript of each tool run without a board attached showing the menu and the ERASE prompt (no flash performed)
-- [ ] #5 Interaction follows docs/reviews/2026-11-25_flash-tool-interaction-spec/README.md: a bare interactive run shows the 1/2/Q menu (Enter = update); a bare run without input exits 2 and flashes nothing
-- [ ] #6 Factory mode asks for the case-sensitive word ERASE; anything else prints 'Cancelled: nothing was flashed.' and exits 1; --yes (-y) skips only that question; --update and --migrate ask nothing new
-- [ ] #7 Existing tests (test_flash_otgw_sh_update, test_flash_usb_pid_filter, test_flash_migrate_settings_compare, test_bat_doubleclick_pause) stay green and new tests cover menu, ERASE (right/wrong word, closed stdin) and --yes
+- [x] #1 A run of flash_otgw.bat or flash_otgw.sh without arguments shows a menu (1 update firmware keeping WiFi and settings, 2 factory reset erasing everything, Q quit) and never erases flash without a typed confirmation
+- [x] #2 Factory mode, from the menu or explicit arguments, asks the user to type ERASE before esptool runs; a new --yes flag skips the question and the bench automation (scripts/test_flash_automation.py or the bench recipe) uses it
+- [x] #3 Both tools name the setup network after a factory reset as OTGW2-<MAC> with the example OTGW2-A4:CF:12:21:B4:F8; no OTGW-AP or OTGW-<MAC> remains for the setup portal; manual ch02:253 fixed the same way (otgw-docs)
+- [x] #4 .bat and .sh behave the same; evidence: a transcript of each tool run without a board attached showing the menu and the ERASE prompt (no flash performed)
+- [x] #5 Interaction follows docs/reviews/2026-11-25_flash-tool-interaction-spec/README.md: a bare interactive run shows the 1/2/Q menu (Enter = update); a bare run without input exits 2 and flashes nothing
+- [x] #6 Factory mode asks for the case-sensitive word ERASE; anything else prints 'Cancelled: nothing was flashed.' and exits 1; --yes (-y) skips only that question; --update and --migrate ask nothing new
+- [x] #7 Existing tests (test_flash_otgw_sh_update, test_flash_usb_pid_filter, test_flash_migrate_settings_compare, test_bat_doubleclick_pause) stay green and new tests cover menu, ERASE (right/wrong word, closed stdin) and --yes
 <!-- AC:END -->
 
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-11-25 otgw-ux-designer: interaction spec with exact texts, exit codes, edge cases and parity rules in docs/reviews/2026-11-25_flash-tool-interaction-spec/README.md. Scripts only, no firmware change. Note: --factory already exists in both tools but equals the default, so a bare run cannot be told from an explicit --factory today; the spec adds a 'mode chosen' notion (--update/--factory/--migrate/--bin/--app/--fs). C2 (pause on double-click) is already built; the pause must also run after a cancelled ERASE or quit.
+
+Built per docs/reviews/2026-11-25_flash-tool-interaction-spec. flash_otgw.sh and flash_otgw.bat: a run without a mode flag (--update --factory --migrate --bin --app --fs) shows the 1/2/Q menu (Enter = 1); Q quits 0; closed input or no terminal exits 2; two invalid answers exit 2. Factory mode asks for the case-sensitive word ERASE after the summary and before esptool; anything else prints 'Cancelled: nothing was flashed.' and exits 1; without a terminal and without --yes it refuses (exit 2, spec text). --yes/-y skips only that question. --update and --migrate paths untouched (bench recipes unchanged: they use --update/--migrate, no caller of a bare or --factory run found in the repo). Closing text names OTGW2-<MAC address> (example OTGW2-A4:CF:12:21:B4:F8); OTGW-AP and OTGW-<MAC> are gone from both tools; the manual (docs/manuals/en/ch02-hardware-setup.md:243,247) already says OTGW2-.
+
+Implementation notes: .sh reads answers from /dev/tty on one fd opened once (override OTGW_FLASH_TTY for tests; a path that cannot be opened = no terminal). .bat reads stdin with set /p; console detection uses powershell [Console]::IsInputRedirected, which swallows a redirected stdin, so the knob OTGW_FLASH_STDIN=1 (tests) skips it and treats stdin as the answers. cmd quirks found: set /p on a PIPE reads one chunk (a second question finds nothing), a FILE as stdin works; an exit /b N inside the 'if ARG_MODE_SET==0 ( call ... )' block came out as exit code 0, so the call sits at top level. NOT verified: Enter alone choosing 1 in the .bat on a real console (a redirected empty line cannot be told from end of input; the code path is: empty answer on a console = 1); a real flash on a unit; the interactive double-click window.
+
+Evidence: tests/test_flash_otgw_menu_erase_2968.py 15 tests (.sh, fake esptool, answers via OTGW_FLASH_TTY): RED on origin/dev flash_otgw.sh (17 failures), GREEN now. tests/test_flash_otgw_bat_questions_2968.py 14 tests (.bat under cmd.exe, compiled fake esptool.exe, answers on stdin file): RED on origin/dev flash_otgw.bat (15 failures), GREEN now. Existing tests green: test_flash_otgw_sh_update 10, test_flash_usb_pid_filter 4, test_flash_migrate_settings_compare 9, test_flash_otgw_bat_layout 3, test_flash_zip_modes 5, test_bat_doubleclick_pause 4 (test_c now expects exit 2 for a bare run without a terminal, it waits as before). evaluate.py --quick 90 passed 0 failed. The transcripts of AC4 are these test runs with the fake esptool (no board attached, empty log = nothing flashed).
 <!-- SECTION:NOTES:END -->

@@ -99,7 +99,8 @@ class DoubleClickPauseTest(unittest.TestCase):
         rc, out = run(double_click(self.flash_copy()), self.tmp)
         self.assertIn("[ERROR]", out)
         self.assertIn(PROMPT, out)
-        self.assertEqual(rc, 1)
+        # TASK-2968: a bare run asks what to do; here stdin is not a console, so it refuses with exit 2 (it used to fail on the missing image with 1)
+        self.assertEqual(rc, 2)
 
     def test_d_no_wait_from_powershell_or_cmd(self):
         cases = [(self.capture_copy(), 1)]

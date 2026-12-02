@@ -5,8 +5,9 @@
 #  Distributed alongside merged binary releases. Downloads Espressif's
 #  standalone esptool binary on first run (no Python required).
 #
-#  Default behaviour: factory reset. The script erases flash and writes the
-#  merged-full image containing firmware and filesystem.
+#  A run without a mode flag asks what you want (TASK-2968): 1 update (keeps
+#  WiFi and settings), 2 factory reset, Q quit. Factory mode erases flash and
+#  writes the merged-full image; it asks you to type ERASE first (--yes skips it).
 #
 #  Usage:
 #    ./flash_otgw.sh
@@ -98,6 +99,8 @@ ARG_NOBACKUP=0
 ARG_UPDATE=0
 ARG_APP=""
 ARG_FS=""
+ARG_YES=0          # --yes / -y: skip only the ERASE question of factory mode
+ARG_MODE_SET=0     # 1 when a mode flag was given (--update --factory --migrate --bin --app --fs): no menu
 # Migration images: slice 1 at 0x0, slice 2 right after NVS (0x9000 + 0x5000).
 MIGRATE_REST_OFFSET="0xE000"
 # TASK-2028: --update offsets, as flash_otgw.bat (partitions_otgw_esp32.csv, ADR-191: safeboot layout).
@@ -169,6 +172,11 @@ Update without erase (keeps the WiFi credentials, TASK-2028):
                        --update first reads the unit's partition table and
                        refuses when the unit still needs --migrate.
 
+Questions (TASK-2968):
+  No mode flag         Shows a menu: 1 update (keeps WiFi and settings), 2 factory
+                       reset, Q quit. Enter = 1. Without a terminal it flashes nothing.
+  --yes, -y            Skips only the ERASE question of factory mode.
+
 Other:
   --help, -h           Show this help.
 
@@ -182,17 +190,18 @@ EOF
 while [ $# -gt 0 ]; do
     case "$1" in
         --port)     ARG_PORT="$2";  shift 2 ;;
-        --bin)      ARG_BIN="$2";   shift 2 ;;
+        --bin)      ARG_BIN="$2"; ARG_MODE_SET=1; shift 2 ;;
         --board)    ARG_BOARD="$2"; shift 2 ;;
         --baud)     ARG_BAUD="$2";  shift 2 ;;
-        --migrate)  ARG_MIGRATE=1;  shift ;;
+        --migrate)  ARG_MIGRATE=1; ARG_MODE_SET=1; shift ;;
         --host)     ARG_HOST="$2";  shift 2 ;;
         --password) ARG_PASSWORD="$2"; shift 2 ;;
         --no-backup) ARG_NOBACKUP=1; shift ;;
-        --update)   ARG_UPDATE=1;   shift ;;
-        --factory)  ARG_UPDATE=0;   shift ;;
-        --app)      ARG_APP="$2";   shift 2 ;;
-        --fs)       ARG_FS="$2";    shift 2 ;;
+        --update)   ARG_UPDATE=1; ARG_MODE_SET=1; shift ;;
+        --factory)  ARG_UPDATE=0; ARG_MODE_SET=1; shift ;;
+        --yes|-y)   ARG_YES=1;      shift ;;
+        --app)      ARG_APP="$2"; ARG_MODE_SET=1; shift 2 ;;
+        --fs)       ARG_FS="$2"; ARG_MODE_SET=1; shift 2 ;;
         --help|-h)  show_help; exit 0 ;;
         *) err "Unknown argument: $1"; echo "Run './flash_otgw.sh --help' for usage."; exit 2 ;;
     esac
@@ -228,6 +237,65 @@ maybe_sudo_relaunch() {
     exec sudo -E bash "$0" "${ORIGINAL_ARGS[@]}"
 }
 maybe_sudo_relaunch
+
+# ---- Questions (TASK-2968) --------------------------------------------------
+# Answers are read from the terminal, like the firmware picker: ask_line VAR returns 0 with the line, 1 when the input
+# ended without an answer (EOF), 3 when there is no terminal at all. A missing answer never means yes.
+FLASH_TTY="${OTGW_FLASH_TTY:-/dev/tty}"
+ask_line() {
+    local __v="$1" __l=""
+    if [ -z "${FLASH_TTY_OPEN:-}" ]; then      # opened once: the next question continues where the last answer ended
+        { : < "$FLASH_TTY"; } 2>/dev/null || return 3
+        exec 3< "$FLASH_TTY"
+        FLASH_TTY_OPEN=1
+    fi
+    if IFS= read -r __l <&3; then printf -v "$__v" '%s' "$__l"; return 0; fi
+    printf -v "$__v" '%s' "$__l"
+    return 1
+}
+
+# A run without a mode flag asks what to do. Enter = 1, the safe choice.
+choose_mode() {
+    local c="" rc=0 tries=0
+    echo
+    echo " OTGW Flash Tool"
+    echo " What do you want to do?"
+    echo
+    echo "   1) Update the firmware, keep my WiFi and settings   (recommended)"
+    echo "   2) Factory reset: erase everything and install from scratch"
+    echo "   Q) Quit"
+    echo
+    while :; do
+        printf ' Choose 1, 2 or Q [1]: '
+        ask_line c && rc=0 || rc=$?
+        if [ "$rc" = "3" ]; then echo; err "No terminal to ask on. Nothing was flashed. Use --update, --migrate or --factory --yes."; exit 2; fi
+        if [ "$rc" = "1" ]; then echo; err "No answer received (input closed). Nothing was flashed."; exit 2; fi
+        case "$c" in
+            ''|1) ARG_UPDATE=1; return 0 ;;
+            2)    ARG_UPDATE=0; return 0 ;;
+            q|Q)  echo " Quit. Nothing was flashed."; exit 0 ;;
+        esac
+        tries=$((tries + 1))
+        if [ "$tries" -ge 2 ]; then err "Invalid choice. Nothing was flashed."; exit 2; fi
+        echo " Please type 1, 2 or Q."
+    done
+}
+
+# Factory mode erases the whole flash: the word ERASE must be typed (case-sensitive), unless --yes.
+confirm_erase() {
+    [ "$ARG_YES" = "1" ] && return 0
+    local a="" rc=0
+    echo " This erases the WHOLE flash of the connected unit."
+    echo " Its WiFi login and all its settings will be gone."
+    echo " Settings can only be kept by saving http://<device>/settings.ini first."
+    echo
+    printf ' Type ERASE to continue, or press Enter to stop: '
+    ask_line a && rc=0 || rc=$?
+    if [ "$rc" = "3" ]; then echo; err "No terminal and no --yes: refusing to erase. Add --yes to confirm a factory flash."; exit 2; fi
+    if [ "$a" != "ERASE" ]; then echo; echo " Cancelled: nothing was flashed."; exit 1; fi
+}
+
+if [ "$ARG_MODE_SET" = "0" ]; then choose_mode; fi
 
 echo
 echo "============================================================"
@@ -683,6 +751,9 @@ echo "             WiFi credentials and settings will be removed."
 echo "------------------------------------------------------------"
 echo
 
+# ---- Step 6b: factory mode needs the typed word ERASE (TASK-2968) ----------
+confirm_erase
+
 # ---- Step 7: run esptool ---------------------------------------------------
 step "Running esptool write_flash..."
 "$ESPTOOL_BIN" --chip "$ESPTOOL_CHIP" $PORT_ARGS --baud "$ARG_BAUD" \
@@ -691,6 +762,8 @@ step "Running esptool write_flash..."
 
 echo
 echo "============================================================"
-echo " Flash complete."
-echo " After reset: connect to WiFi AP \"OTGW-AP\" to configure."
+echo " Factory reset done."
+echo " The unit now opens its own WiFi network for setup:  OTGW2-<MAC address>"
+echo " (for example OTGW2-A4:CF:12:21:B4:F8). Connect to it and enter your home"
+echo " WiFi. The MAC address is printed on the unit and shown by esptool above."
 echo "============================================================"

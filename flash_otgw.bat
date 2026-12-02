@@ -28,9 +28,11 @@ REM ----------------------------------------------------------------------------
 REM  Downloads Espressif's standalone esptool binary on first run (no Python
 REM  required). Two flashing modes:
 REM
-REM    FACTORY (default):  erases the whole flash and writes a single
+REM    FACTORY (--factory): erases the whole flash and writes a single
 REM                        *-merged-full.bin. WiFi credentials AND settings are
-REM                        wiped. Use for a clean install / recovery.
+REM                        wiped. Use for a clean install / recovery. It asks you
+REM                        to type ERASE first (--yes skips only that question).
+REM    A run without a mode flag shows a menu (TASK-2968): 1 update, 2 factory, Q quit.
 REM
 REM    UPDATE (--update):  writes the firmware image (app) and/or the filesystem
 REM                        image (LittleFS) at their partition offsets WITHOUT
@@ -92,6 +94,8 @@ set "ARG_BOARD="
 set "ARG_BAUD="
 set "ARG_UPDATE=0"
 set "ARG_MIGRATE=0"
+set "ARG_YES=0"
+set "ARG_MODE_SET=0"
 set "ARG_HOST="
 set "ARG_PASSWORD="
 set "ARG_NOBACKUP=0"
@@ -107,6 +111,11 @@ REM ---- Parse arguments -------------------------------------------------------
 if not "%~1"=="" call :parse_args %*
 if errorlevel 1 exit /b %ERRORLEVEL%
 if "%ARG_HELP%"=="1" goto show_help
+
+REM ---- A run without a mode flag asks what to do (TASK-2968) -----------------
+if "%ARG_MODE_SET%"=="0" call :choose_mode
+if errorlevel 1 exit /b %ERRORLEVEL%
+if defined OTGW_QUIT exit /b 0
 
 if "%ARG_UPDATE%"=="1" ( set "MODE_NAME=update (keep WiFi credentials)" ) else ( set "MODE_NAME=factory reset (erase flash + WiFi credentials)" )
 if "%ARG_MIGRATE%"=="1" (
@@ -251,6 +260,12 @@ if "%ARG_MIGRATE%"=="1" if "%ARG_NOBACKUP%"=="0" (
     if errorlevel 1 exit /b 1
 )
 
+REM ---- Step 5d: factory mode needs the typed word ERASE (TASK-2968) ---------
+if "%ARG_MIGRATE%"=="0" if "%ARG_UPDATE%"=="0" (
+    call :confirm_erase
+    if errorlevel 1 exit /b !ERRORLEVEL!
+)
+
 REM ---- Step 6: run esptool --------------------------------------------------
 echo.
 echo [STEP] Running esptool write_flash...
@@ -312,22 +327,94 @@ if defined FS_FILE echo  The filesystem was replaced: settings are back at defau
 exit /b 0
 
 :done_factory
-echo  Factory reset done. After reset, connect to the open
-echo  "OTGW-^<MAC^>" AP to configure WiFi.
+echo  Factory reset done.
+echo  The unit now opens its own WiFi network for setup:  OTGW2-^<MAC address^>
+echo  (for example OTGW2-A4:CF:12:21:B4:F8). Connect to it and enter your home
+echo  WiFi. The MAC address is printed on the unit and shown by esptool above.
+exit /b 0
+
+:ask_init
+REM Answers are read from stdin with set /p. When stdin is redirected (a script, CI) nobody can answer: that counts as "no".
+REM OTGW_FLASH_STDIN=1 says the redirected stdin carries the answers (used by the tests).
+if defined IN_REDIR exit /b 0
+REM The check itself starts powershell, which swallows a redirected stdin: with OTGW_FLASH_STDIN it is skipped.
+if defined OTGW_FLASH_STDIN ( set "IN_REDIR=Answers" & exit /b 0 )
+set "IN_REDIR=False"
+for /f "delims=" %%R in ('powershell -NoProfile -Command "[Console]::IsInputRedirected"') do set "IN_REDIR=%%R"
+exit /b 0
+
+:choose_mode
+call :ask_init
+set "CM_TRIES=0"
+echo.
+echo  OTGW Flash Tool
+echo  What do you want to do?
+echo.
+echo    1) Update the firmware, keep my WiFi and settings   (recommended)
+echo    2) Factory reset: erase everything and install from scratch
+echo    Q) Quit
+echo.
+:choose_again
+if /I "!IN_REDIR!"=="True" (
+    echo.
+    echo [ERROR] No terminal to ask on. Nothing was flashed. Use --update, --migrate or --factory --yes.
+    exit /b 2
+)
+set "CM_ANS="
+set /p "CM_ANS= Choose 1, 2 or Q [1]: "
+if not defined CM_ANS (
+    if /I "!IN_REDIR!"=="Answers" (
+        echo.
+        echo [ERROR] No answer received ^(input closed^). Nothing was flashed.
+        exit /b 2
+    )
+    set "CM_ANS=1"
+)
+if "!CM_ANS!"=="1" ( set "ARG_UPDATE=1" & exit /b 0 )
+if "!CM_ANS!"=="2" ( set "ARG_UPDATE=0" & exit /b 0 )
+if /I "!CM_ANS!"=="Q" ( echo  Quit. Nothing was flashed. & set "OTGW_QUIT=1" & exit /b 0 )
+set /a CM_TRIES+=1
+if !CM_TRIES! GEQ 2 (
+    echo [ERROR] Invalid choice. Nothing was flashed.
+    exit /b 2
+)
+echo  Please type 1, 2 or Q.
+goto choose_again
+
+:confirm_erase
+if "%ARG_YES%"=="1" exit /b 0
+call :ask_init
+echo  This erases the WHOLE flash of the connected unit.
+echo  Its WiFi login and all its settings will be gone.
+echo  Settings can only be kept by saving http://^<device^>/settings.ini first.
+echo.
+if /I "!IN_REDIR!"=="True" (
+    echo [ERROR] No terminal and no --yes: refusing to erase. Add --yes to confirm a factory flash.
+    exit /b 2
+)
+set "ER_ANS="
+set /p "ER_ANS= Type ERASE to continue, or press Enter to stop: "
+if not "!ER_ANS!"=="ERASE" (
+    echo.
+    echo  Cancelled: nothing was flashed.
+    exit /b 1
+)
 exit /b 0
 
 
 :parse_args
 if "%~1"=="" exit /b 0
 if /I "%~1"=="--port"     ( set "ARG_PORT=%~2" & shift & shift & goto parse_args )
-if /I "%~1"=="--bin"      ( set "ARG_BIN=%~2"  & shift & shift & goto parse_args )
-if /I "%~1"=="--app"      ( set "ARG_APP=%~2"  & shift & shift & goto parse_args )
-if /I "%~1"=="--fs"       ( set "ARG_FS=%~2"   & shift & shift & goto parse_args )
+if /I "%~1"=="--bin"      ( set "ARG_BIN=%~2" & set "ARG_MODE_SET=1" & shift & shift & goto parse_args )
+if /I "%~1"=="--app"      ( set "ARG_APP=%~2" & set "ARG_MODE_SET=1" & shift & shift & goto parse_args )
+if /I "%~1"=="--fs"       ( set "ARG_FS=%~2" & set "ARG_MODE_SET=1" & shift & shift & goto parse_args )
 if /I "%~1"=="--board"    ( set "ARG_BOARD=%~2"& shift & shift & goto parse_args )
 if /I "%~1"=="--baud"     ( set "ARG_BAUD=%~2" & shift & shift & goto parse_args )
-if /I "%~1"=="--update"   ( set "ARG_UPDATE=1" & shift & goto parse_args )
-if /I "%~1"=="--factory"  ( set "ARG_UPDATE=0" & shift & goto parse_args )
-if /I "%~1"=="--migrate"  ( set "ARG_MIGRATE=1" & shift & goto parse_args )
+if /I "%~1"=="--update"   ( set "ARG_UPDATE=1" & set "ARG_MODE_SET=1" & shift & goto parse_args )
+if /I "%~1"=="--factory"  ( set "ARG_UPDATE=0" & set "ARG_MODE_SET=1" & shift & goto parse_args )
+if /I "%~1"=="--yes"      ( set "ARG_YES=1" & shift & goto parse_args )
+if /I "%~1"=="-y"         ( set "ARG_YES=1" & shift & goto parse_args )
+if /I "%~1"=="--migrate"  ( set "ARG_MIGRATE=1" & set "ARG_MODE_SET=1" & shift & goto parse_args )
 if /I "%~1"=="--host"     ( set "ARG_HOST=%~2" & shift & shift & goto parse_args )
 if /I "%~1"=="--password" ( set "ARG_PASSWORD=%~2" & shift & shift & goto parse_args )
 if /I "%~1"=="--no-backup" ( set "ARG_NOBACKUP=1" & shift & goto parse_args )
@@ -706,13 +793,15 @@ exit /b 0
 echo flash_otgw.bat - Self-contained ESP flash tool for OTGW-firmware
 echo.
 echo Two modes:
-echo   FACTORY (default)  Erase flash, write a single *-merged-full.bin.
-echo                      WiFi credentials and settings are REMOVED.
+echo   FACTORY (--factory) Erase flash, write a single *-merged-full.bin.
+echo                      WiFi credentials and settings are REMOVED. Asks for ERASE.
 echo   UPDATE  (--update) Write firmware (app) and/or filesystem (LittleFS)
 echo                      WITHOUT erasing. NVS WiFi credentials are PRESERVED.
 echo.
 echo Usage:
-echo   flash_otgw.bat                          Factory: auto-pick merged-full.
+echo   flash_otgw.bat                          Menu: 1 update (keeps WiFi), 2 factory reset, Q quit.
+echo   flash_otgw.bat --factory                Factory: auto-pick merged-full, asks you to type ERASE.
+echo   flash_otgw.bat --factory --yes          Factory without the ERASE question (scripts).
 echo   flash_otgw.bat --bin ^<merged-full.bin^>   Factory: explicit merged image.
 echo   flash_otgw.bat --update                  Update: auto-pick app + fs, keep WiFi, resets settings.
 echo   flash_otgw.bat --update --app ^<fw.bin^> --fs ^<littlefs.bin^>
@@ -733,7 +822,8 @@ echo                        303A:4001 on a fresh board with factory firmware).
 echo                        Pass explicitly when more than one ESP32-S3 is attached.
 echo   --board esp32        Force board type (all 2.0.0 S3 targets).
 echo   --baud N             Override baud rate (default: 921600).
-echo   --factory / --update Select mode explicitly (default is factory).
+echo   --factory / --update Select mode explicitly (no flag: a menu asks).
+echo   --yes, -y            Skips only the ERASE question of factory mode.
 echo.
 echo Offsets: safeboot=0x10000, app0=0x100000, spiffs/LittleFS=0x350000 (partitions_otgw_esp32.csv).
 echo Downloads esptool %ESPTOOL_VERSION% to .\tools\esptool\ on first run. No Python required.
