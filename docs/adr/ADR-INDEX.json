@@ -12678,7 +12678,7 @@
       "path": "ADR-309-flash-esp-py-refuses-a-partial-image-set-instead-of-detecting-the-layout-and-the-telemetry-consent-text-is-english-in-every-language-pack-for-the-first-telemetry-beta-amends-adr-298-and-adr-299.md",
       "format": "canonical",
       "status": "Proposed",
-      "date": "2026-11-28",
+      "date": "2026-11-29",
       "decision_summary": "flashesp.py.",
       "topics": [
         "consent",
@@ -12701,7 +12701,7 @@
       "context_scope": "selective",
       "decision_contract": {
         "must": [
-          "flashesp.py refuses a partition table without both the firmware and the file-system image.",
+          "flashesp.py refuses a partition table without both the firmware and the file-system image, and an image without the table.",
           "The flip release shows the English consent text in every pack."
         ],
         "must_not": [
@@ -12712,7 +12712,7 @@
           "None."
         ],
         "verification": [
-          "The existing host test of flashesp.py's full-set rule, red on a mutant that allows a table alone. It is otgw-dev's test on the lane, not run by otgw-architect; to be named in the release notes.",
+          "tests/testflashesptableguard.py (TASK-2980) on origin/dev covers the rule. Not run by otgw-architect; whether it goes red on a mutant that allows a table alone is to be shown by otgw-dev.",
           "tests/webui/remote-telemetry-ui.test.mjs or a bench screenshot shows the English dialog with the NL UI language. Not run by otgw-architect."
         ]
       },
@@ -12734,7 +12734,7 @@
       "path": "ADR-310-sat-exposes-a-read-only-7-day-curve-advice-one-weighted-daily-mean-per-local-day-median-over-the-last-7-days-in-its-own-small-file.md",
       "format": "canonical",
       "status": "Proposed",
-      "date": "2026-11-28",
+      "date": "2026-11-29",
       "decision_summary": "The self-tune computes, next to its own decision and without feeding it, a read-only \"7-day curve advice\".",
       "topics": [
         "curve-advice",
@@ -12762,6 +12762,9 @@
           "Roll the day over only on a valid local date.",
           "Take the median over the days with data in the last 7 days, and give no advice below 2 days.",
           "Keep the 7-day data within about 100 B of RAM, and its file buffers small. Write the file on a day change and otherwise at most every 6 hours.",
+          "Keep /satadvice7d.json in KEEPLIST with a maximum equal to its file buffer, inside KEEPTOTALMAX.",
+          "Touch the 7 slots and the file buffer on the loop task only; REST and MQTT read the state.sat copy.",
+          "Guard the shared file buffer per ADR-090.",
           "Keep the tuner's decisions identical. A replay of a recorded run (indigolight, the replay tools of OTGW-field-data/replaytools) gives the same decisions with and without the advice."
         ],
         "must_not": [
@@ -12778,9 +12781,12 @@
           "the weighted daily mean;",
           "the median over 7 days, and insufficient below 2 days;",
           "nodate without a valid time;",
-          "a file round trip at the limits, and an old-version file that keeps its window. Also:",
+          "a file round trip at the limits, and an old-version file that keeps its window;",
+          "the keep list holds /satadvice7d.json with the buffer size, and the sum stays within KEEPTOTALMAX (the existing staticassert fails the build otherwise);",
+          "the buffer guard: a second user while it is held is refused, on a mutant without the guard the test goes red. Also:",
           "the replay test: identical tuner decisions;",
-          "otgw-bench-tester: the REST field and the MQTT/HA sensor appear; a reboot keeps the 7-day block."
+          "otgw-bench-tester: the REST field and the MQTT topics appear; a reboot keeps the 7-day block; after a filesystem OTA /satadvice7d.json still exists if it existed before.",
+          "A short bench cannot show dayswithdata above 0: that needs data across a local day boundary. The proof that a filesystem OTA keeps the 7 days is the host test of the keep list above; the bench only confirms that the file survives."
         ]
       },
       "scope": {
@@ -12836,6 +12842,47 @@
       },
       "scope": {
         "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-313",
+      "title": "The mbedTLS allocator serves every mbedTLS user from PSRAM first on boards with PSRAM (amends ADR-263)",
+      "path": "ADR-313-the-mbedtls-allocator-serves-every-mbedtls-user-from-psram-first-on-boards-with-psram-amends-adr-263.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-12-02",
+      "decision_summary": "State one concrete chosen approach and its rationale.",
+      "topics": [],
+      "aliases": [],
+      "components": [],
+      "symbols": [],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "State required implementation constraints."
+        ],
+        "must_not": [
+          "State prohibited implementation choices."
+        ],
+        "exceptions": [
+          "State explicit exceptions, or None."
+        ],
+        "verification": [
+          "Name the test, command, or source anchor that verifies this decision."
+        ]
+      },
+      "scope": {
+        "path_globs": [
+          "src/**/*.py"
+        ]
       },
       "metadata": {
         "binding": false,
@@ -21137,6 +21184,12 @@
     {
       "source": "ADR-309",
       "target": "ADR-302",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-310",
+      "target": "ADR-090",
       "type": "related",
       "resolved": true
     },
