@@ -1,7 +1,7 @@
 /*
 ***************************************************************************  
 **  Program  : settingsStuff
-**  Version  : v2.0.0-beta.517
+**  Version  : v2.0.0-beta.518
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -22,6 +22,24 @@
 #define SIDE_EFFECT_TELNET 0x10
 static bool    settingsDirty = false;
 static uint8_t pendingSideEffects = 0;
+// [settings-file-guard:begin]
+// TASK-3195: a settings.ini uploaded over HTTP (the flash tool's --migrate restore) replaces the file but not the RAM
+// settings, which keep their boot values. Any later writeSettings() (the 2 s flush, doRestart(), MQTT/SAT/OT-Direct direct
+// writes) would write those RAM values back over the uploaded file. Until the next boot reads the file, writes are skipped.
+static bool settingsFileReplaced = false;
+void settingsNoteFileReplaced()
+{
+  settingsFileReplaced = true;
+  settingsDirty = false;
+  pendingSideEffects = 0;
+}
+static bool settingsWriteBlocked()
+{
+  if (!settingsFileReplaced) return false;
+  DebugTln(F("[Settings] settings.ini was replaced by an upload: not overwritten from RAM until the next boot"));
+  return true;
+}
+// [settings-file-guard:end]
 
 static bool isHttpPasswordPlaceholder(const char* value)
 {
@@ -290,6 +308,7 @@ static constexpr bool kOtdOhMarkerValue = true;   // TASK-1961: the OTDohpicdefa
 
 bool writeSettings(bool show)
 {
+  if (settingsWriteBlocked()) return true;   // TASK-3195: nothing is lost, the file on flash is the newer copy
 
   DebugTf(PSTR("[Settings] State: writeSettings called (show=%s)\r\n"), show ? "true" : "false");
   DebugTf(PSTR("[Settings] Writing to [%s] ..\r\n"), SETTINGS_FILE);
@@ -601,6 +620,7 @@ static void applyBleNoPsramDefault(bool psram)
 void readSettings(bool show)
 {
   SettingsLoadScope loadScope;   // TASK-2013: values from the file are not user changes
+  settingsFileReplaced = false;   // TASK-3195: RAM now follows the file again
   DebugTf(PSTR(" %s ..\r\n"), SETTINGS_FILE);
   g_sawLegacyTopicsKey = false;  // reset per parse; updateSetting() sets it when the key is seen
   g_sawOnboardedKey = false;     // TASK-997: same sentinel pattern for the first-time-setup flag

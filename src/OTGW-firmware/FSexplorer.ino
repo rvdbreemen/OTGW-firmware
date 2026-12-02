@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program : FSexplorer
-**  Version  : v2.0.0-beta.517
+**  Version  : v2.0.0-beta.518
 **
 **  Mostly stolen from https://www.arduinoforum.de/User-Fips
 **  For more information visit: https://fipsok.de
@@ -694,6 +694,25 @@ static bool uploadSameOrigin(AsyncWebServerRequest *request) {
 // aborted upload cleans itself up. No collision with the library's own use of the
 // slot: only AsyncStaticWebHandler touches _tempFile, and its canHandle() requires
 // HTTP_GET (WebHandlers.cpp), so it can never see this POST.
+// [fs-upload-mkdir:begin]
+// TASK-3195: an upload to /dir/file needs /dir first. LittleFS.open(...,"w") fails when the parent directory is
+// missing, and a fresh filesystem (after a USB --migrate) has no /sat/ until SAT first writes there, so the flash
+// tool's restore of /sat/sat_preset.json and /sat/sat_hcr.json failed. Creates every missing parent of a path.
+static void fsEnsureParentDirs(const char *path)
+{
+  char dir[96];
+  size_t n = strlen(path);
+  if (n >= sizeof(dir)) return;
+  memcpy(dir, path, n + 1);
+  for (size_t i = 1; i < n; i++) {
+    if (dir[i] != '/') continue;
+    dir[i] = 0;
+    if (!LittleFS.exists(dir)) LittleFS.mkdir(dir);
+    dir[i] = '/';
+  }
+}
+// [fs-upload-mkdir:end]
+
 void handleFileUpload(AsyncWebServerRequest *request, const String &filename,
                       size_t index, uint8_t *data, size_t len, bool final)
 {
@@ -727,8 +746,11 @@ void handleFileUpload(AsyncWebServerRequest *request, const String &filename,
     if (fullname.startsWith("//")) fullname = fullname.substring(1);
 
     DebugT(F("FileUpload Name: ")); Debugln(fullname);
+    fsEnsureParentDirs(fullname.c_str());
     request->_tempFile = LittleFS.open(fullname, "w");
     s_uploadOk = (bool)request->_tempFile;
+    // TASK-3195: a replaced settings.ini is the new truth; writeSettings() must not overwrite it from RAM
+    if (s_uploadOk && strcasecmp_P(fullname.c_str(), PSTR(SETTINGS_FILE)) == 0) settingsNoteFileReplaced();
   }
 
   if (len && request->_tempFile)
