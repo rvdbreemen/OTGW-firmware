@@ -620,10 +620,14 @@ class OtaFlashUnitInSafeboot(unittest.TestCase):
             f.write(bytes(1024))
         return app
 
-    def _flash_with_curl_results(self, results, password=""):
-        """Run flash_app() with a fake curl that answers `results` in turn; returns (commands, sleeps, output, error)."""
+    def _flash_with_curl_results(self, results, password="", up_after=None):
+        """Run flash_app() with a fake curl that answers `results` in turn; returns (commands, sleeps, output, error).
+
+        The main firmware answers device/info once a try said HTTP 200, or from try `up_after` on (the updater sent its
+        200 and restarted, the reply was cut)."""
         SafebootOnlyDevice.password = password
         cmds, sleeps = [], []
+        state = {"up": False}
 
         class Res:
             returncode = 0
@@ -634,7 +638,15 @@ class OtaFlashUnitInSafeboot(unittest.TestCase):
 
         def fake_run(cmd, **kw):
             cmds.append(cmd)
-            return Res(results[min(len(cmds), len(results)) - 1])
+            text = results[min(len(cmds), len(results)) - 1]
+            if "HTTP 200" in text or (up_after and len(cmds) >= up_after):
+                state["up"] = True
+            return Res(text)
+
+        def main_up(host):
+            if not state["up"]:
+                raise OSError("the updater serves no device/info")
+            return "2.0.0-alpha.542"
 
         self.addCleanup(setattr, self.mod.subprocess, "run", self.mod.subprocess.run)
         self.addCleanup(setattr, self.mod.time, "sleep", self.mod.time.sleep)
@@ -642,7 +654,7 @@ class OtaFlashUnitInSafeboot(unittest.TestCase):
         self.mod.time.sleep = lambda s: sleeps.append(s)
         orig_wait = self.mod._wait
         self.mod._wait = lambda fn, what, timeout: orig_wait(fn, what, 2)
-        self.mod._main_up = lambda host: "2.0.0-alpha.542"
+        self.mod._main_up = main_up
         out, err = io.StringIO(), None
         with redirect_stdout(out):
             try:
@@ -685,6 +697,29 @@ class OtaFlashUnitInSafeboot(unittest.TestCase):
         self.assertIn("stays in safeboot", err)
         self.assertIn("-F firmware=@", err)
         self.assertIn(f"Origin: http://{self.host}", err)
+
+    # Architect read of TASK-3141: the updater answers 200 and restarts at once; when the restart cuts that reply curl says
+    # "Empty reply" but the new app is already booting. That is a success, not a reason to wait for the updater page.
+    def test_an_empty_reply_with_the_main_firmware_answering_is_a_success_not_a_retry(self):
+        empty = "curl: (52) Empty reply from server | HTTP 000"
+        cmds, sleeps, out, err = self._flash_with_curl_results([empty], up_after=1)
+        self.assertIsNone(err, out)
+        self.assertEqual(len(cmds), 1, "no second upload (no double flash)")
+        self.assertIn("the upload went through", out)
+        self.assertIn("app running: 2.0.0-alpha.542", out)
+
+    def test_a_real_server_error_is_still_retried_and_reported(self):
+        cmds, sleeps, out, err = self._flash_with_curl_results([" | HTTP 500"])
+        self.assertEqual(len(cmds), len(self.mod.UPLOAD_BACKOFF))
+        self.assertIn("stays in safeboot", err)
+
+    def test_a_wrong_password_or_origin_stops_at_once_with_that_cause(self):
+        for code in ("401", "403"):
+            cmds, sleeps, out, err = self._flash_with_curl_results([f" | HTTP {code}"])
+            self.assertEqual(len(cmds), 1, f"HTTP {code} is not retried")
+            self.assertIn(f"HTTP {code}", err)
+            self.assertIn("password", err)
+            self.assertIn("Origin", err)
 
     def test_the_updater_page_check_needs_the_safeboot_title(self):
         self.assertTrue(self.mod._safeboot_page_up(self.host))

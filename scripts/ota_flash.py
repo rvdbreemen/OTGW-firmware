@@ -138,6 +138,14 @@ def _safeboot_page_up(host, password=""):
         return r.status == 200 and b"OTGW safeboot" in r.read()
 
 
+def _main_alive(host):
+    """True when the main firmware answers device/info (the updater serves a redirect to its page there)."""
+    try:
+        return bool(_main_up(host))
+    except Exception:
+        return False
+
+
 def _upload_command(host, password, app):
     cmd = ["curl", "-sS", "-m", "300", "-H", f"Origin: http://{host}",
            "-F", f"{SAFEBOOT_FIELD}=@{os.path.abspath(app)};filename={os.path.basename(app)}",
@@ -393,6 +401,17 @@ def flash_app(host, password, app):
         out = (r.stdout + " " + r.stderr).strip()
         print(f"  -> try {attempt}: {out}")
         if "HTTP 200" in out:
+            break
+        if "HTTP 401" in out or "HTTP 403" in out:
+            # A wrong password (401) or a refused Origin (403) does not get better with a retry.
+            raise SystemExit("the safeboot updater refused the upload (%s): check the admin password (--password) and "
+                             "that the Origin header names this host. The unit stays in safeboot."
+                             % ("HTTP 401" if "HTTP 401" in out else "HTTP 403"))
+        if _main_alive(host):
+            # The updater answers 200 and then restarts at once (safeboot/src/main.cpp); when that restart cuts the
+            # reply ("Empty reply from server") the new app is already booting. Not a failure, and no second flash.
+            print("  the main firmware answers after this try: the upload went through (the updater restarts right "
+                  "after its 200)")
             break
         if attempt < len(UPLOAD_BACKOFF):
             _wait(lambda: _safeboot_page_up(host, password), "safeboot upload page before the next try", 60)
