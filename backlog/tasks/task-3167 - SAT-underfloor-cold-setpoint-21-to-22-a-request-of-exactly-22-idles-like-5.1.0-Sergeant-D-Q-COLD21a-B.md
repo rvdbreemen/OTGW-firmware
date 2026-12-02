@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-11-28T21:25:00Z'
-updated_date: '2026-11-29T09:15:00Z'
+updated_date: '2026-12-02T05:25:00Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -24,8 +24,8 @@ Sergeant D answered Q-COLD21a with B (#dev-sat-mqtt 1576346794294775885, 2026-11
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The underfloor cold setpoint is 22 (SAT_COLD_SETPOINT_FLOOR, SATcontrol.ino:136, satGetColdSetpoint :449-453); radiators stay 28.2; the rule stays 'at or below' (entry 98), so exactly 22 idles and CH is off, heating only above 22; 5.1.0 citation heating_control.py:90 and :310, const.py:41 (tag 9c2fad9a7)
-- [ ] #2 A host test is red on the old code (request 22 underfloor heats, CH=1) and green on the fix (idles, CH=0; 22.1 heats); radiator boundary tests unchanged and green
+- [x] #1 The underfloor cold setpoint is 22 (SAT_COLD_SETPOINT_FLOOR, SATcontrol.ino:136, satGetColdSetpoint :449-453); radiators stay 28.2; the rule stays 'at or below' (entry 98), so exactly 22 idles and CH is off, heating only above 22; 5.1.0 citation heating_control.py:90 and :310, const.py:41 (tag 9c2fad9a7)
+- [x] #2 A host test is red on the old code (request 22 underfloor heats, CH=1) and green on the fix (idles, CH=0; 22.1 heats); radiator boundary tests unchanged and green
 - [ ] #3 The resume threshold after a cold cutoff is decided and recorded: entry 199 hysteresis 0.5 stays (resume above 22.5) unless Sergeant D says otherwise; tests/test_sat_zone_aggregation.py and every other test naming 21.0 updated
 - [ ] #4 python evaluate.py --quick shows no new FAIL; full SAT sweep -j 1 green on the tip; ADR-199 amendment written as a PROPOSED ADR via adr-kit if the decision rule changes (never self-accepted)
 - [x] #5 Bench through the bench-tester on an underfloor profile (REWRITTEN 2026-11-29 on Robert's decision A, DM 1576508911689666591): request 14.7 idles ('at or below the cold setpoint 22.0') and requests 22.9-26 pass through while satsimulation is TRUE (bench-tester EVIDENCE_beta504_b4467c7.md, 08:22:39-08:38:12, flag back FALSE); the exact border 22.0/22.1 and the hysteresis 22.2/22.5/22.6 are proven by the host test tests/test_sat_cold_setpoint_underfloor.py (real code, red on the 21.0 source, green on 22.0), NOT on a real boiler
@@ -51,6 +51,8 @@ PLAN (no code before docs records the new entry and the coordinator says go; bet
 Bench-tester 2026-11-29 (beta.504+b4467c7 on .63, satsimulation TRUE 08:22:39 to 08:38:12, FALSE before and after, evidence OTGW-field-data/bench-63/2026-11-29_b4467c7/EVIDENCE_beta504_b4467c7.md): SATsystem 2 (underfloor), outdoor 4.4 C (simulator), coefficient 1.5. Requests 22.9, 24.5, 25.3, 26.0: final_setpoint equals the request (heating). Request 14.7 (08:26:39): narration 'Heating off: requested 14.7 is at or below the cold setpoint 22.0', final_setpoint 10, boiler at_setpoint/cooling. After the room cooled to 18.85 the request rose to 24.6 and 36.1: final_setpoint equals the request again. AC5 NOT ticked as written: a request of exactly 22 and of 22.2 was NOT produced (the request is the PID output and cannot be set exactly; the tolerance band, ADR-250/253, also holds CH off when the room is above target and cannot be separated from the 22.5 resume hysteresis on the bench). The exact 22.0/22.1 border and the hysteresis stay with tests/test_sat_cold_setpoint_underfloor.py (AC2/AC3); needs-maintainer decision whether AC5 is waived or reworded.
 
 Bench-tester 2026-11-29 10:2x: AC5 ticked on the rewritten wording (Robert's decision A): bench part only, evidence OTGW-field-data/bench-63/2026-11-29_b4467c7/EVIDENCE_beta504_b4467c7.md and sim/poll1.log (request 14.7 idles with narration 'at or below the cold setpoint 22.0', requests 22.9-26 pass through, satsimulation TRUE 08:22:39-08:38:12, FALSE before and after, settings diff empty). The exact 22.0/22.1 border and the 22.2/22.5/22.6 hysteresis are NOT bench-evidenced; they stay with tests/test_sat_cold_setpoint_underfloor.py.
+
+2026-12-02 06:4x (otgw-poc-dev, origin/dev 95bf90504, backlog sweep, evidence re-run NOW): AC1 ticked: SAT_COLD_SETPOINT_FLOOR = 22.0f (SATcontrol.ino:136, comment 'at or below'), SAT_COLD_SETPOINT_RAD = 28.2f (:135); tests/test_sat_cold_setpoint_underfloor.py Ran 5 tests OK (constant 22, radiators 28.2, mapping, 22.0 idles with CH=0 and 22.1 heats with CH=1). AC2 ticked: the same test file against the pre-3167 source (5b97013ea, constant 21.0, temp worktree, removed): FAILED (failures=3): 'exactly 22: cut' , 'cut state 22.4: stays off', constant 21.0 != 22.0; green on the tip (5 OK); radiator boundary tests unchanged and green (test_sat_cold_cut_min_burn Ran 12 OK, test_sat_zone_aggregation Ran 16 OK, test_sat_cold_hysteresis_source Ran 4 OK). NOT ticked: AC3 (hysteresis 0.5 / resume above 22.5 is OUR interpretation of entry 199, queued for Sergeant D; the coordinator takes it to Robert as a waiver proposal; the tests for 22.4/22.5 off and 22.6 on are green) and AC4: evaluate --quick Failed 0, health 100 % on this tip, ADR-311 (amends ADR-199) is on dev as PROPOSED (never self-accepted, ADR-199 carries 'Amended by ADR-311 (Proposed)'); the full SAT sweep -j 1 on the tip was NOT run: the machine was over the limits at 06:3x (commit charge 96 %, free RAM 4.3 GB), so no heavy run; the earlier sweep (a45fb2112 era: 128 files, 127 pass, 0 fail) and the candidate sweep (127/128, 0 fail) are not this tip.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

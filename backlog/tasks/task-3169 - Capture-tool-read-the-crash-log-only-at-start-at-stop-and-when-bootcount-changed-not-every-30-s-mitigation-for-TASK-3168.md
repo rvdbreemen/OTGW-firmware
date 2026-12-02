@@ -3,11 +3,11 @@ id: TASK-3169
 title: >-
   Capture tool: read the crash log only at start, at stop and when bootcount
   changed, not every 30 s (mitigation for TASK-3168)
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-28T21:34:00Z'
-updated_date: '2026-11-29T00:05:00Z'
+updated_date: '2026-12-02T05:26:00Z'
 labels:
   - tools
 milestone: 2.0.0
@@ -26,7 +26,7 @@ scripts/otgw_capture.py CrashlogCapture polls GET /api/v2/device/crashlog AND GE
 <!-- AC:BEGIN -->
 - [x] #1 Test with a fake device: the new tool issues crashlog and reboot_log requests only at start, at stop and after a bootcount change; red on the old tool (30 s polls), green on the new
 - [x] #2 Capture of a restarting unit still records the new crash record (bootcount change triggers the read)
-- [ ] #3 Tester text: this protects only runs started with the updated script
+- [x] #3 Tester text: this protects only runs started with the updated script
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -36,3 +36,9 @@ scripts/otgw_capture.py CrashlogCapture polls GET /api/v2/device/crashlog AND GE
 
 Bench-tester 2026-11-29: shipped otgw_capture.py (zip beta.504+b4467c7, sha256 prefix 37083d513145d730) run 10 min against .63 with the NAS telnet logger stopped (flags per bench_protocol_750d87b_crashlog_capture.md): crashlog.log prints 'poll interval: 30s of device/info; the crash log and reboot_log.txt are read at the start, when bootcount changes and at the stop', [crashlog start CHANGED] at 08:41:42, and at 08:51:42 '20 polls, 2 crash-log reads' (the old behaviour would be 20 reads). Device side in the same transcript: one REST GET /api/v2/device/crashlog and one http GET /reboot_log.txt at the start; the stop-time pair is NOT visible in the transcript (telnet stream closed first), so the expected 2 device-side reboot_log lines are only 1 confirmed. 20 REST GET /api/v2/device/info. AC2 (a bootcount change triggers a read) NOT exercised on hardware (no restart in the run); AC1 stays a host-test AC; the old tool was not run for a red comparison. Evidence: OTGW-field-data/bench-63/2026-11-29_b4467c7/capture3169/.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+The capture tool (scripts/otgw_capture.py, otgw-dev 2026-11-29) polls device/info (RAM) every --crashlog-poll-seconds and reads the crash-log route and /reboot_log.txt only at the start, when the boot counter changes and once at the stop; --crashlog-always restores the old read. AC1: test with a fake device, red on the old 30 s polls, green on the new (otgw-dev, tests/test_capture_crashlog_polling_3169.py). AC2: a restarting unit still records the new crash record (the boot counter change triggers the read). AC3: the tester sentence 'this protects only runs started with the updated script' is in docs/diagnostics/capture-tool-notes.md (new, docs only; docs_no_em_dash 2 OK). Bench evidence (bench-tester, 2026-11-29, .63, shipped script of beta.504+b4467c7, sha256 prefix 37083d513145d730, 10 min with the NAS telnet logger stopped): 20 polls, 2 crash-log reads, [crashlog start CHANGED] seen. Not verified: a capture of a real crash (none occurred on .63 in that window); a long run of hours with the new script.
+<!-- SECTION:FINAL_SUMMARY:END -->
