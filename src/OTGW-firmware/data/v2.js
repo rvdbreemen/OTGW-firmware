@@ -134,7 +134,7 @@
       "dlg_where_lead": "Where and how long:",
       "dlg_where": "the data is stored on a server of the firmware maker (a NAS at the maker's home), not at a telemetry company. The connection is encrypted and passes through Cloudflare's network (a tunnel), which relays it and can technically see it in transit. Data is deleted from the server after 30 days.",
       "dlg_choice_lead": "Your choice:",
-      "dlg_choice": "it stays off unless you say yes. You can turn it off at any time under Settings > System > Remote telemetry, and sending stops at once. Data that was already sent stays on the server until it is deleted after 30 days, or sooner if you ask us to delete it: quote the gateway ID shown under Settings > System > Remote telemetry and the maintainer deletes it within 7 days.",
+      "dlg_choice": "it stays off unless you say yes. You can turn it off at any time under Settings > System > Remote telemetry, and sending stops at once. Data that was already sent stays on the server until it is deleted after 30 days, or sooner if you ask us to delete it: quote the gateway ID shown under Settings > System > Remote telemetry and the maintainer deletes it within 7 days. Answering No here is final: we do not ask again. If you turn it off under Settings instead, we may ask once more after a new release.",
       "toggle": "Send remote telemetry",
       "choose_hint": "Choose Yes or No to finish.",
       "step": "Remote telemetry",
@@ -9499,6 +9499,27 @@
     bd.addEventListener('click', function (e) { if (e.target === bd) closeDlg(); });
     acts.appendChild(cl); m.appendChild(h); m.appendChild(body); m.appendChild(acts); bd.appendChild(m); document.body.appendChild(bd); cl.focus();
   }
+  // The consent dialog for the Settings switch: the same text as showRtelInfo (telInfoNodes) with the same two answers as the question chip, No first.
+  function showRtelConsent(onYes) {
+    if (document.getElementById('rtelBackdrop')) return;
+    var bd = document.createElement('div'); bd.id = 'rtelBackdrop'; bd.className = 'sim-backdrop';
+    var m = document.createElement('div'); m.className = 'sim-modal rtel-modal';
+    m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-labelledby', 'rtelTitle'); m.tabIndex = -1;
+    var h = document.createElement('h3'); h.id = 'rtelTitle'; h.textContent = t('rtel.title');
+    var body = document.createElement('div'); body.className = 'rtel-body'; body.appendChild(telInfoNodes());
+    var acts = document.createElement('div'); acts.className = 'acts';
+    function closeDlg() { if (bd.parentNode) bd.parentNode.removeChild(bd); var sw = document.getElementById('rtelSwitch'); if (sw && sw.focus) sw.focus(); }
+    var no = document.createElement('button'); no.type = 'button'; no.id = 'rtelConsentNo'; no.textContent = t('rtel.no');
+    var yes = document.createElement('button'); yes.type = 'button'; yes.id = 'rtelConsentYes'; yes.textContent = t('rtel.yes');   // same style as No
+    no.addEventListener('click', closeDlg);
+    yes.addEventListener('click', function () { closeDlg(); onYes(); });
+    m.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape') closeDlg();
+      else if (e.key === 'Tab') { e.preventDefault(); var order = [no, yes], i = order.indexOf(document.activeElement); order[(i + (e.shiftKey ? order.length - 1 : 1)) % order.length].focus(); }
+    });
+    bd.addEventListener('click', function (e) { if (e.target === bd) closeDlg(); });
+    acts.appendChild(no); acts.appendChild(yes); m.appendChild(h); m.appendChild(body); m.appendChild(acts); bd.appendChild(m); document.body.appendChild(bd); no.focus();
+  }
   function rtelCopy(text, done) {
     function fallback() {
       var ta = document.createElement('textarea'); ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
@@ -9529,11 +9550,17 @@
     if (noPsram) cb.setAttribute('aria-describedby', 'rtelNoPsram');
     var lt = document.createElement('span'); lt.textContent = t('rtel.toggle');
     lab.appendChild(cb); lab.appendChild(lt); card.appendChild(lab);
+    // Off to On never posts by itself: the same consent text as the question and the wizard comes first (flip review S3), so a stored consent always
+    // means the text was shown. A No (or Esc) leaves the switch off and posts nothing. Turning off stays direct.
+    function rtelSwitch(value) {
+      rtelBusy = true; rtelErr = ''; cb.checked = value; cb.disabled = true;
+      rtelPost(value, 'settings').then(function () { rtelRefreshSoon(); },
+        function (e) { rtelBusy = false; rtelErr = t('rtel.save_failed', { reason: rtelReason(e) }); cb.checked = !value; refreshRtelCard(); });
+    }
     cb.addEventListener('change', function () {
       if (rtelBusy) return;
-      rtelBusy = true; rtelErr = ''; cb.disabled = true;
-      rtelPost(cb.checked, 'settings').then(function () { rtelRefreshSoon(); },
-        function (e) { rtelBusy = false; rtelErr = t('rtel.save_failed', { reason: rtelReason(e) }); cb.checked = !cb.checked; refreshRtelCard(); });
+      if (cb.checked) { cb.checked = false; showRtelConsent(function () { rtelSwitch(true); }); return; }
+      rtelSwitch(false);
     });
     var hint = document.createElement('p'); hint.className = 'cat-desc'; hint.textContent = t('rtel.switch_hint'); card.appendChild(hint);
     if (rtelErr) { var er = document.createElement('p'); er.className = 'sim-err'; er.setAttribute('role', 'alert'); er.textContent = rtelErr; card.appendChild(er); }

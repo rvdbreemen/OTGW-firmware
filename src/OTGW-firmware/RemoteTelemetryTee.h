@@ -27,15 +27,28 @@ inline size_t teeCutPoint(const char *buf, size_t len) {
   return len;
 }
 
+// Where to cut a line that lost bytes: after the last delimiter. The unfinished token before the loss (a first half of the SSID, say) is
+// dropped with it, because its other half is gone and the scrub could not match what is left. No delimiter: nothing is kept.
+inline size_t teeKeepPoint(const char *buf, size_t len) {
+  for (size_t i = len; i > 0; i--)
+    if (teeDelimiter(buf[i - 1])) return i;
+  return 0;
+}
+
 template <size_t N>
 struct TeeLine {
   char buf[N];
   size_t len = 0;
+  bool dropping = false;   // M5 (second read): a byte of this line was lost; the rest of the line is not recorded
 
   // Append one byte. flush(char *chunk, size_t n) gets a chunk that it may scrub in place; it is called at a newline (the whole line)
   // and when the buffer is full (up to the last delimiter; the rest stays in the buffer for the next call).
   template <class Flush>
   void put(char c, Flush &&flush) {
+    if (dropping) {
+      if (c != '\n') return;   // the line lost a byte: skip to its end
+      dropping = false;
+    }
     if (len < N) buf[len++] = c;
     if (c == '\n') {
       flush(buf, len);
@@ -48,9 +61,17 @@ struct TeeLine {
     }
   }
 
+  // A write of this line was lost (the recorder lock was busy): keep only the whole tokens before the loss and skip the rest of the line.
+  // Dropping one byte and recording the following ones would split a known word (SSID, broker) so that the scrub misses both halves.
+  void loseLine() {
+    len = teeKeepPoint(buf, len);
+    dropping = true;
+  }
+
   // End of a line from the outside (remoteTelemetryTeeFlush()): flush what is there.
   template <class Flush>
   void flushAll(Flush &&flush) {
+    dropping = false;
     if (!len) return;
     flush(buf, len);
     len = 0;

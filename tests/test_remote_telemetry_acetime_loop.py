@@ -23,6 +23,18 @@ class AceTimeLoopOnly(unittest.TestCase):
         old = SRC.replace("static void remoteTelemetryTask(void *) {\n", "static void remoteTelemetryTask(void *) {\n  remoteTelemetryEvDateIfNew(false);\n", 2)
         self.assertIn("remoteTelemetryEvDateIfNew(", fn(old, "static void remoteTelemetryTask(void *) {"))
 
+    # Second read: the loop calls the marker on every pass; the timezone conversion may run once a second at most (a forced marker still runs at once).
+    def test_the_date_check_is_throttled_before_the_conversion(self):
+        body = fn(SRC, "static void remoteTelemetryEvDateIfNew(bool force) {")
+        self.assertIn("millis() - lastCheckMs < 1000u", body)
+        self.assertLess(body.index("lastCheckMs < 1000u"), body.index("ZonedDateTime::forUnixSeconds64"))
+        self.assertLess(body.index("lastCheckMs < 1000u"), body.index("createForZoneName"))
+        self.assertIn("!force &&", body[body.index("lastCheckMs <") - 60: body.index("lastCheckMs <") + 5])
+
+    def test_old_unthrottled_source_is_caught(self):
+        old = SRC.replace("  if (!force && lastCheckMs && millis() - lastCheckMs < 1000u) return;\n", "")
+        self.assertNotIn("lastCheckMs < 1000u", fn(old, "static void remoteTelemetryEvDateIfNew(bool force) {"))
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -102,5 +102,28 @@ int main() {
     std::string in = "no newline yet";
     report("FLUSH_ALL", run(in, true) == in, "flushAll lost the open line");
   }
+  // a write lost the lock in the middle of "ssid=HomeNet-5G": the first half is dropped with the rest of the line, the next line is whole again
+  {
+    rtel::TeeLine<256> tee;
+    recorded.clear();
+    Chunker f;
+    for (char c : std::string("ssid=Hom")) tee.put(c, f);
+    tee.loseLine();
+    for (char c : std::string("Net-5G x\nnext line\n")) tee.put(c, f);
+    const char *bits[] = {"Hom", "Net-5G"};
+    report("LOST_LINE_NO_HALF", !hasAny(recorded, bits, 2), "half of the SSID reached the record after a lost write");
+    report("LOST_LINE_NEXT_OK", recorded == "ssid=\nnext line\n", recorded.c_str());
+  }
+  // a loss with no whole token before it records nothing of that line, and flushAll() of a dropping line leaves the buffer clean
+  {
+    rtel::TeeLine<256> tee;
+    recorded.clear();
+    Chunker f;
+    for (char c : std::string("Hom")) tee.put(c, f);
+    tee.loseLine();
+    tee.flushAll(f);
+    for (char c : std::string("ok\n")) tee.put(c, f);
+    report("LOST_LINE_RESET", recorded == "ok\n" && !tee.dropping, recorded.c_str());
+  }
   return 0;
 }

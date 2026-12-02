@@ -29,6 +29,21 @@ class HeapGate(unittest.TestCase):
             body = fn(SRC, sig)
             self.assertLess(body.index("rtel::heapGateOk("), body.index(".connect("), sig)
 
+    # Second read: a refresh skipped for low heap is a local dip, not a server failure: it must take the same 30 s retry without a back-off step as
+    # a skipped connect (remoteTelemetryBackoff() reads remoteTelemetryLastSkipped).
+    def test_a_skipped_refresh_is_a_local_skip_like_a_skipped_connect(self):
+        for sig in ("static bool remoteTelemetryConnect(", "static int remoteTelemetryRefresh("):
+            body = fn(SRC, sig)
+            gate = body[body.index("rtel::heapGateOk("):body.index(".connect(")]
+            self.assertIn("remoteTelemetryLastSkipped = true", gate, sig)
+        self.assertIn("static bool remoteTelemetryLastSkipped", SRC[:SRC.index("static int remoteTelemetryRefresh(")])
+        self.assertIn("remoteTelemetryLastSkipped && !maxWait", fn(SRC, "static void remoteTelemetryBackoff("))
+
+    def test_old_refresh_that_looked_like_a_server_failure_is_caught(self):
+        old = SRC.replace("remoteTelemetryHeapSkips++; remoteTelemetryLastSkipped = true; return 0; }", "remoteTelemetryHeapSkips++; return 0; }", 1)
+        body = fn(old, "static int remoteTelemetryRefresh(")
+        self.assertNotIn("remoteTelemetryLastSkipped = true", body[body.index("rtel::heapGateOk("):body.index(".connect(")])
+
     def test_old_refresh_is_caught(self):
         old = re.sub(r"  if \(!rtel::heapGateOk\(platformFreeHeap\(\)[^\n]*\n", "", SRC, count=1)
         self.assertNotIn("heapGateOk", fn(old, "static int remoteTelemetryRefresh("))

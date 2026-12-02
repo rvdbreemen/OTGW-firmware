@@ -475,42 +475,49 @@ static void remoteTelemetryTeeChunkLocked(char *chunk, size_t n) {
   }
 }
 
+static volatile bool recLostPending = false;   // set by a write that lost the lock, served under the lock by the next write
 void remoteTelemetryTeeFlush() {
   if (!remoteTelemetryActive) return;
-  if (!platformMutexLock(remoteTelemetryLock, REMOTE_TELEMETRY_LOCK_WAIT_MS)) { remoteTelemetryLoseItem(LOSE_LOCK); return; }
+  if (!platformMutexLock(remoteTelemetryLock, REMOTE_TELEMETRY_LOCK_WAIT_MS)) { remoteTelemetryLoseItem(LOSE_LOCK); recLostPending = true; return; }
+  if (recLostPending) { recLostPending = false; recTee.loseLine(); }
   recTee.flushAll([](char *chunk, size_t n) { remoteTelemetryTeeChunkLocked(chunk, n); });
   platformMutexUnlock(remoteTelemetryLock);
 }
 
 // M5: the byte is appended, and a full buffer or a newline is flushed, under remoteTelemetryLock (the buffer is shared by every task that prints
 // a debug line). A busy lock loses the byte and counts it (LOSE_LOCK) instead of racing on the buffer.
-static void remoteTelemetryTeeByte(uint8_t c) {
-  if (!remoteTelemetryActive || remoteTelemetryMuted()) return;
-  if (!platformMutexLock(remoteTelemetryLock, REMOTE_TELEMETRY_LOCK_WAIT_MS)) { remoteTelemetryLoseItem(LOSE_LOCK); return; }
-  recTee.put((char)c, [](char *chunk, size_t n) { remoteTelemetryTeeChunkLocked(chunk, n); });
+// Second read of the flip fixes: the lock is taken ONCE per write (10 ms at most per write, ADR-302 decision 7), not once per byte. A write that
+// loses the lock is lost whole and the line it belongs to is dropped from that point (recTee.loseLine() on the next write that gets the lock), because
+// one lost byte inside a known word (SSID, broker) would leave two halves that the scrub cannot match.
+static void remoteTelemetryTeeBytes(const uint8_t *buf, size_t size) {
+  if (!remoteTelemetryActive || remoteTelemetryMuted() || !size) return;
+  if (!platformMutexLock(remoteTelemetryLock, REMOTE_TELEMETRY_LOCK_WAIT_MS)) { remoteTelemetryLoseItem(LOSE_LOCK); recLostPending = true; return; }
+  if (recLostPending) { recLostPending = false; recTee.loseLine(); }
+  for (size_t i = 0; i < size; i++) recTee.put((char)buf[i], [](char *chunk, size_t n) { remoteTelemetryTeeChunkLocked(chunk, n); });
   platformMutexUnlock(remoteTelemetryLock);
 }
 
 size_t RemoteTelemetryTee::write(uint8_t c) {
   debugTelnet.write(c);
-  remoteTelemetryTeeByte(c);
+  remoteTelemetryTeeBytes(&c, 1);
   return 1;
 }
 
 size_t RemoteTelemetryTee::write(const uint8_t *buf, size_t size) {
-  for (size_t i = 0; i < size; i++) write(buf[i]);
+  debugTelnet.write(buf, size);
+  remoteTelemetryTeeBytes(buf, size);
   return size;
 }
 
 RemoteTelemetryRecOnly remoteTelemetryRecOnly;
 
 size_t RemoteTelemetryRecOnly::write(uint8_t c) {
-  remoteTelemetryTeeByte(c);
+  remoteTelemetryTeeBytes(&c, 1);
   return 1;
 }
 
 size_t RemoteTelemetryRecOnly::write(const uint8_t *buf, size_t size) {
-  for (size_t i = 0; i < size; i++) remoteTelemetryTeeByte(buf[i]);
+  remoteTelemetryTeeBytes(buf, size);
   return size;
 }
 
@@ -864,6 +871,9 @@ static volatile bool remoteTelemetryDateForce = false;        // set by the sess
 static int32_t remoteTelemetryDateKey = -1;                    // year * 10000 + month * 100 + day of the last marker
 static void remoteTelemetryEvDateIfNew(bool force) {
   if (!remoteTelemetryActive) return;
+  static uint32_t lastCheckMs = 0;                           // S9 (second read): one ZonedDateTime conversion a second at most, not one per loop pass
+  if (!force && lastCheckMs && millis() - lastCheckMs < 1000u) return;
+  lastCheckMs = millis() | 1u;
   const time_t now = time(nullptr);
   static TimeZone tz;
   static time_t tzAt = 0;
@@ -1053,10 +1063,11 @@ static int remoteTelemetryLogin(RemoteTelemetryTls &c, bool &blocked) {
 // Token refresh on a fresh connection (TASK-2906): a new token, and the device record with its current mode.
 // Returns the HTTP status; blocked is set on a 403 otgw-blocked.
 static uint32_t remoteTelemetryHeapSkips = 0;   // connects and token refreshes skipped by the low-heap gate
+static bool remoteTelemetryLastSkipped = false;   // the last connect or refresh was skipped by the low-heap gate: a local condition, retried in 30 s
 static int remoteTelemetryRefresh(bool &blocked) {
   blocked = false;
   RemoteTelemetryTls c;
-  if (!rtel::heapGateOk(platformFreeHeap(), platformMaxFreeBlock())) { remoteTelemetryHeapSkips++; return 0; }   // S6: same gate as remoteTelemetryConnect()
+  if (!rtel::heapGateOk(platformFreeHeap(), platformMaxFreeBlock())) { remoteTelemetryHeapSkips++; remoteTelemetryLastSkipped = true; return 0; }   // S6: same gate and same retry (30 s, no back-off step) as remoteTelemetryConnect()
   c.setTimeout(10000);
   if (!c.connect(remoteTelemetryCfg.host, remoteTelemetryCfg.port)) return 0;
   remoteTelemetryWriteJson(c, "POST", "/api/collections/devices/auth-refresh", "{}", true);
@@ -1111,7 +1122,6 @@ static void remoteTelemetryCountPut(void *, uint8_t) {}
 // just succeeded at 14.4 KB free / 7.7 KB block (09, 2026-11-19 21:08:31). A skipped attempt is retried in 30 s
 // without a backoff step: it is a local condition, not the server's.
 static const uint32_t REMOTE_TELEMETRY_SKIP_RETRY_MS = 30000;
-static bool remoteTelemetryLastSkipped = false;
 static uint32_t remoteTelemetryConnects = 0, remoteTelemetryConnectFails = 0;
 static uint32_t remoteTelemetryFailHeap = 0, remoteTelemetryFailBlock = 0;
 

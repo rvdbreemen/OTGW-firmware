@@ -24,7 +24,7 @@ from test_ot_reserved_range import host_cxx_build  # noqa: E402
 FW = HERE.parent / "src" / "OTGW-firmware"
 HEADER = FW / "RemoteTelemetryTee.h"
 CPP = HERE / "remote_telemetry_tee.cpp"
-CASES = ["SPLIT_SSID", "SPLIT_IP", "BYTES_KEPT", "NEWLINE", "NO_DELIMITER", "DELIMITER_LAST", "FLUSH_ALL"]
+CASES = ["SPLIT_SSID", "SPLIT_IP", "BYTES_KEPT", "NEWLINE", "NO_DELIMITER", "DELIMITER_LAST", "FLUSH_ALL", "LOST_LINE_NO_HALF", "LOST_LINE_NEXT_OK", "LOST_LINE_RESET"]
 FIRST_VERSION = ("const size_t cut = teeCutPoint(buf, len);", "const size_t cut = len;   // the first version: flush at the last byte")
 
 
@@ -43,6 +43,39 @@ def build_and_run(inc_dirs):
     return res
 
 
+LOST_WRITE_MUTANT = ("    len = teeKeepPoint(buf, len);\n    dropping = true;", "    // mutant: a lost write changes nothing, the bytes after it are recorded")
+
+
+DEVICE = (FW / "RemoteTelemetryDevice.h").read_text(encoding="utf-8")
+
+
+def _body(src, sig):
+    i = src.index(sig)
+    return src[i:src.index("\n}\n", i)]
+
+
+class DeviceWiring(unittest.TestCase):
+    """The device side of the second read (M5): one lock wait per write, and a lost write drops the rest of its line."""
+
+    def test_one_lock_per_write_and_a_lost_write_marks_the_line(self):
+        body = _body(DEVICE, "static void remoteTelemetryTeeBytes(")
+        self.assertEqual(body.count("platformMutexLock("), 1)
+        self.assertIn("recLostPending = true", body)
+        self.assertIn("recTee.loseLine()", body)
+        for sig in ("size_t RemoteTelemetryTee::write(const uint8_t *buf, size_t size) {", "size_t RemoteTelemetryRecOnly::write(const uint8_t *buf, size_t size) {"):
+            w = _body(DEVICE, sig)
+            self.assertIn("remoteTelemetryTeeBytes(buf, size)", w, sig)
+            self.assertNotIn("for (", w, sig)                              # no lock per byte
+
+    def test_the_old_per_byte_lock_is_caught(self):
+        old = DEVICE.replace("remoteTelemetryTeeBytes(buf, size);\n  return size;\n}\n\nRemoteTelemetryRecOnly", "for (size_t i = 0; i < size; i++) remoteTelemetryTeeBytes(buf + i, 1);\n  return size;\n}\n\nRemoteTelemetryRecOnly", 1)
+        self.assertNotEqual(old, DEVICE, "the mutation point moved")
+        self.assertIn("for (", _body(old, "size_t RemoteTelemetryTee::write(const uint8_t *buf, size_t size) {"))
+
+    def test_a_failed_flush_lock_also_marks_the_line(self):
+        self.assertIn("recLostPending = true", _body(DEVICE, "void remoteTelemetryTeeFlush() {"))
+
+
 class TeeBuffer(unittest.TestCase):
     def test_the_real_buffer_keeps_every_token_whole_and_every_byte(self):
         res = build_and_run([])
@@ -58,6 +91,16 @@ class TeeBuffer(unittest.TestCase):
         res = build_and_run([inc])
         leaked = {n for n in CASES if res.get(n, ("?",))[0] == "FAIL"}
         self.assertEqual(leaked, {"SPLIT_SSID", "SPLIT_IP"}, res)
+
+    def test_a_lost_write_that_keeps_recording_the_line_leaks_half_the_ssid(self):
+        src = HEADER.read_text(encoding="utf-8")
+        self.assertIn(LOST_WRITE_MUTANT[0], src, "the mutation point moved: update LOST_WRITE_MUTANT")
+        inc = Path(tempfile.mkdtemp(prefix="rtel_tee_lost_"))
+        (inc / "RemoteTelemetryTee.h").write_text(src.replace(*LOST_WRITE_MUTANT), encoding="utf-8")
+        res = build_and_run([inc])
+        leaked = {n for n in CASES if res.get(n, ("?",))[0] == "FAIL"}
+        self.assertEqual(leaked, {"LOST_LINE_NO_HALF", "LOST_LINE_NEXT_OK", "LOST_LINE_RESET"} & leaked, res)
+        self.assertIn("LOST_LINE_NO_HALF", leaked, res)
 
 
 if __name__ == "__main__":
