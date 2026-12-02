@@ -155,6 +155,42 @@ paths:
                       littlefsMounted:
                         type: boolean
                         description: LittleFS is mounted (a read-only check about every 60 s)
+                      remote_telemetry:
+                        type: object
+                        description: |
+                          Only in builds with remote telemetry (RemoteTelemetryHealth, RemoteTelemetry.h:43-61; sendHealth() in restAPI.ino). Counters count since boot.
+                        properties:
+                          enabled: {type: boolean, description: The upload is configured and started}
+                          state: {type: string, enum: [off, connecting, connected, error]}
+                          svc: {type: integer, description: 'Upload service: 0 probe, 1 up, 2 backoff, 3 telemetry ID already taken, 4 off'}
+                          capturing: {type: boolean, description: The recorder captures now (false = paused)}
+                          optin: {type: integer, enum: [0, 1, 2], description: 0 off, 1 on, 2 never asked}
+                          ask: {type: boolean, description: The web UI should show the consent dialog}
+                          consent_ver: {type: integer, description: Version of the consent text the user agreed to, 0 = never}
+                          consent_at: {type: integer, description: Unix seconds of that Yes, 0 = unknown}
+                          psram: {type: boolean, description: The board has PSRAM; without it nothing is sent}
+                          id: {type: string, description: The telemetry ID shown in the web UI}
+                          connects: {type: integer}
+                          connect_fails: {type: integer}
+                          heap_skips: {type: integer, description: Attempts skipped for lack of free heap}
+                          sent: {type: integer}
+                          failed: {type: integer}
+                          last_status: {type: integer, description: Last HTTP status of an upload}
+                          conn_heap: {type: integer, description: Free heap in bytes right after the last successful connect}
+                          conn_block: {type: integer, description: Largest free block in bytes right after the last successful connect}
+                          conn_psram: {type: integer, description: Free PSRAM in bytes right after the last successful connect}
+                          fail_heap: {type: integer, description: Free heap in bytes at the last failed connect}
+                          fail_block: {type: integer, description: Largest free block in bytes at the last failed connect}
+                          evicted: {type: integer, description: Queued records given up for room, oldest first}
+                          dropped: {type: integer, description: Records lost because the only free slot was on the wire}
+                          tls_refused: {type: integer, description: Large TLS blocks refused from internal RAM below the floor}
+                          queue_slots_planned: {type: integer}
+                          queue_slots: {type: integer}
+                          lost_lock: {type: integer, description: Items lost waiting for the lock}
+                          lost_full: {type: integer, description: Items lost because the buffer was full}
+                          lost_cut: {type: integer, description: Items lost because the text was cut}
+                          maxblock: {type: integer, description: Largest free heap block now (bytes)}
+                          min_free: {type: integer, description: Lowest free heap since boot (bytes)}
         '405':
           $ref: '#/components/responses/MethodNotAllowedJson'
 
@@ -425,6 +461,16 @@ paths:
         firmware also be told about betas. The gateway makes no outbound request.
         The defaults are `updatecheck` false, `updatecheckbeta` false and
         `updatecheckasked` false, so the web UI asks once.
+
+        Remote telemetry (builds with remote telemetry only): `remotetelemetry`
+        (opted in), `remotetelemetryasked` (the question was answered once) and
+        `remotetelemetrypsram` (the board can upload) are booleans. The opt-in lives
+        in NVS, is off by default and is ignored in `settings.ini`. A POST of
+        `remotetelemetry` true must carry `consentVersion` equal to the current
+        consent text version (1), else `400`; an off needs none; the optional
+        `source` "prompt" marks an answer from the consent dialog. A POST of
+        `remotetelemetryresetid` makes a new telemetry ID and answers `409` while
+        remote telemetry is on.
       operationId: getSettings
       responses:
         '200':

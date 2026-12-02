@@ -127,6 +127,30 @@ Systeemgezondheid opvragen. Geen authenticatie vereist.
 | `simulation_source` | string | `file` (`/otgw_simulation.log`) of `builtin`: wat de volgende afspeelronde leest |
 | `littlefsMounted` | string | LittleFS is gemount (leescontrole ongeveer elke 60 s) |
 
+**Object `remote_telemetry`** (alleen in builds met remote telemetry; `sendHealth()` in `restAPI.ino`, velden uit `RemoteTelemetryHealth` in `RemoteTelemetry.h:43-61`). Het zit in deze poll omdat deze poll nog antwoordt als telnet en `device/info` dat niet doen. Alle tellers tellen sinds de start.
+
+| Veld | Type | Beschrijving |
+|------|------|--------------|
+| `enabled` | boolean | De upload is ingesteld en gestart |
+| `state` | string | `off`, `connecting`, `connected` of `error` (afgeleid van `enabled` en `svc`) |
+| `svc` | integer | Uploaddienst: 0 proef, 1 up, 2 wachten na fout, 3 telemetrie-ID al in gebruik, 4 uit |
+| `capturing` | boolean | De recorder legt nu vast (false = gepauzeerd) |
+| `optin` | integer | De keuze op het apparaat: 0 uit, 1 aan, 2 nog nooit gevraagd |
+| `ask` | boolean | De webinterface moet het toestemmingsvenster tonen |
+| `consent_ver` | integer | Versie van de toestemmingstekst waarmee de gebruiker akkoord ging, 0 = nooit |
+| `consent_at` | integer | Unix-seconden van dat Ja, 0 = onbekend |
+| `psram` | boolean | De print heeft PSRAM; zonder wordt er niets verzonden |
+| `id` | string | Het telemetrie-ID zoals de webinterface het toont (hooguit 15 tekens) |
+| `connects`, `connect_fails`, `heap_skips` | integer | Gemaakte verbindingen, mislukte verbindingen, pogingen overgeslagen door te weinig vrije heap |
+| `sent`, `failed`, `last_status` | integer | Geaccepteerde uploads, mislukte uploads, laatste HTTP-status van een upload |
+| `conn_heap`, `conn_block`, `conn_psram` | integer | Vrije heap, grootste vrije blok en vrije PSRAM in bytes direct na de laatste geslaagde verbinding |
+| `fail_heap`, `fail_block` | integer | Vrije heap en grootste vrije blok in bytes bij de laatste mislukte verbinding |
+| `evicted`, `dropped` | integer | Wachtrijrecords opgegeven voor ruimte (oudste eerst), records verloren omdat de enige vrije plek op de lijn zat |
+| `tls_refused` | integer | Grote TLS-blokken geweigerd uit intern RAM omdat het vrije geheugen onder de drempel lag |
+| `queue_slots_planned`, `queue_slots` | integer | Grootte van de verzendwachtrij: gepland uit vrije PSRAM, en toegewezen |
+| `lost_lock`, `lost_full`, `lost_cut` | integer | Verloren items per reden: te lang op het slot gewacht, buffer vol, tekst afgekapt |
+| `maxblock`, `min_free` | integer | Grootste vrije heapblok nu, laagste vrije heap sinds de start (bytes) |
+
 ---
 
 #### GET /api/v2/settings
@@ -178,6 +202,12 @@ De firmware valideert elk veld afzonderlijk en coalesceert flash-schrijfbewerkin
 **Settings whitelist:** Alleen bekende instellingsnamen worden geaccepteerd. De volledige lijst omvat onder andere: `hostname`, `httppasswd`, `ledblink`, `nightlyrestart`, `nightlyrestarthour`, `mqttenable`, `mqttbroker`, `mqttbrokerport`, `mqttuser`, `mqttpasswd`, `mqtttoptopic`, `mqtthaprefix`, `mqttuniqueid`, `mqttotmessage`, `mqttinterval`, `mqttseparatesources`, `ntpenable`, `ntptimezone`, `ntphostname`, `webhookenable`, `webhookurlon`, `webhookurloff`, `webhooktriggerbit`, `webhookpayload`, `webhookcontenttype`, `satenabled`, `satsystem`, `sattargettemp`, `satcoefficient`, `satinterval`, `updatecheck`, `updatecheckbeta`, `updatecheckasked`, en nog veel meer SAT-gerelateerde instellingen.
 
 **Updatecontrole (TASK-2023):** `updatecheck`, `updatecheckbeta` en `updatecheckasked` zijn booleans van de melding "nieuwe versie beschikbaar" in de webinterface. Staat `updatecheck` aan, dan vraagt de browser (niet de gateway) hooguit elke 6 uur de GitHub-releases-API om een nieuwere versie; de gateway doet zelf geen uitgaand verzoek. Met `updatecheckbeta` krijgt een stabiele firmware ook bericht over betas. `updatecheckasked` legt vast dat de eenmalige vraag van de webinterface is beantwoord. De standaardwaarden zijn `updatecheck` uit, `updatecheckbeta` uit en `updatecheckasked` uit, zodat de webinterface één keer vraagt.
+
+**Instellingen voor remote telemetry** (alleen in builds met remote telemetry): de opt-in staat in het NVS van het apparaat, nooit in `settings.ini`, en staat standaard uit. `GET /api/v2/settings` geeft drie booleans: `remotetelemetry` (aangezet), `remotetelemetryasked` (de gebruiker heeft de vraag één keer beantwoord) en `remotetelemetrypsram` (de print kan uploaden; zonder PSRAM niet). Een sleutel `remotetelemetry` in een met de hand bewerkte `settings.ini` wordt genegeerd (`settingStuff.ino`, `updateSetting`).
+
+`POST /api/v2/settings` met `{"name":"remotetelemetry","value":true,"consentVersion":1}` zet het aan. Een Aan moet `consentVersion` meesturen gelijk aan de versie van de toestemmingstekst die het apparaat verwacht (nu `1`, `CONSENT_VER_CURRENT` in `RemoteTelemetryPolicy.h:275`); een ontbrekende of andere versie wordt geweigerd met `400` en `{"error":"consentVersion must be the current consent text version"}`. Een Uit heeft geen versie nodig. De optionele sleutel `"source":"prompt"` markeert een antwoord uit het toestemmingsvenster; zonder telt de wijziging als gedaan in Instellingen. Een `200` geeft de body terug. De afhandeling zit in `postSettings()` in `restAPI.ino`.
+
+`POST /api/v2/settings` met `{"name":"remotetelemetryresetid","value":true}` maakt een nieuw telemetrie-ID. Het werkt alleen als remote telemetry uit staat: anders is het antwoord `409` met `{"error":"switch remote telemetry off first"}`; bij succes `200` met `{"ok":true,"note":"..."}`. De noot zegt dat het oude apparaatrecord op de server blijft staan tot de bewaartermijn van 30 dagen het verwijdert. Die bewaartermijn is een belofte van de serverkant; de firmware dwingt hem niet af.
 
 **BLE heeft PSRAM nodig (TASK-2025):** een POST van `SATbleenable` met waarde `true` op een bord zonder PSRAM wordt geweigerd met HTTP 409 en de body `{"error":"BLE needs PSRAM: not available on this board"}`. Er wordt niets opgeslagen; een opgeslagen `true` op zo'n bord wordt bij het laden van de instellingen gewist.
 

@@ -136,6 +136,30 @@ Returns system health metrics. No authentication required.
 | `simulation_source` | string | `file` (`/otgw_simulation.log`) or `builtin`: what the next replay reads |
 | `littlefsMounted` | string | LittleFS is mounted (read check about every 60 s) |
 
+**`remote_telemetry` object** (only in builds with remote telemetry; `sendHealth()` in `restAPI.ino`, fields read from `RemoteTelemetryHealth` in `RemoteTelemetry.h:43-61`). It rides on this poll because this poll still answers when telnet and `device/info` do not. All counters count since boot.
+
+| Field | Type | Description |
+|-------|------|-------------|
+| `enabled` | boolean | The upload is configured and started |
+| `state` | string | `off`, `connecting`, `connected` or `error` (derived from `enabled` and `svc`) |
+| `svc` | integer | Upload service: 0 probe, 1 up, 2 backoff, 3 telemetry ID already taken, 4 off |
+| `capturing` | boolean | The recorder captures now (false = paused) |
+| `optin` | integer | The choice stored on the unit: 0 off, 1 on, 2 never asked |
+| `ask` | boolean | The web UI should show the consent dialog |
+| `consent_ver` | integer | Version of the consent text the user agreed to, 0 = never |
+| `consent_at` | integer | Unix seconds of that Yes, 0 = unknown |
+| `psram` | boolean | The board has PSRAM; without it nothing is sent |
+| `id` | string | The telemetry ID shown in the web UI (at most 15 characters) |
+| `connects`, `connect_fails`, `heap_skips` | integer | Connections made, connections that failed, attempts skipped for lack of free heap |
+| `sent`, `failed`, `last_status` | integer | Uploads accepted, uploads that failed, the last HTTP status of an upload |
+| `conn_heap`, `conn_block`, `conn_psram` | integer | Free heap, largest free block and free PSRAM in bytes right after the last successful connect |
+| `fail_heap`, `fail_block` | integer | Free heap and largest free block in bytes at the last failed connect |
+| `evicted`, `dropped` | integer | Queued records given up for room (oldest first), records lost because the only free slot was on the wire |
+| `tls_refused` | integer | Large TLS blocks refused from internal RAM because free memory was below the floor |
+| `queue_slots_planned`, `queue_slots` | integer | Send queue size planned from free PSRAM, and allocated |
+| `lost_lock`, `lost_full`, `lost_cut` | integer | Items lost by reason: waited too long for the lock, buffer full, text cut |
+| `maxblock`, `min_free` | integer | Largest free heap block now, lowest free heap since boot (bytes) |
+
 This endpoint is safe to poll at 30-60 second intervals. Typical use: OTA update completion detection, watchdog integration, Home Assistant availability sensor.
 
 ---
@@ -202,6 +226,12 @@ Settings are validated server-side. Invalid values are silently ignored or const
 **Settings whitelist:** Only known setting names are accepted. The full list includes: `hostname`, `httppasswd`, `ledblink`, `nightlyrestart`, `nightlyrestarthour`, `mqttenable`, `mqttbroker`, `mqttbrokerport`, `mqttuser`, `mqttpasswd`, `mqtttoptopic`, `mqtthaprefix`, `mqttharebootdetection`, `mqttuniqueid`, `mqttotmessage`, `mqttinterval`, `mqttseparatesources`, `ntpenable`, `ntptimezone`, `ntphostname`, `ntpsendtime`, `darktheme`, `gpiosensorsenabled`, `gpiosensorspin`, `gpiosensorsinterval`, `s0counterenabled`, `s0counterpin`, `s0counterpulsekw`, `s0counterinterval`, `gpiooutputsenabled`, `gpiooutputspin`, `gpiooutputstriggerbit`, `otgwcommandenable`, `otgwcommands`, `pictempsensor`, `webhookenable`, `webhookurlon`, `webhookurloff`, `webhooktriggerbit`, `webhookpayload`, `webhookcontenttype`, `satenabled`, `satsystem`, `sattargettemp`, `satcoefficient`, `satinterval`, `updatecheck`, `updatecheckbeta`, `updatecheckasked`, and many more SAT-related settings.
 
 **Update check (TASK-2023):** `updatecheck`, `updatecheckbeta` and `updatecheckasked` are booleans that belong to the web UI's "new version available" notice. With `updatecheck` on, the browser (not the gateway) asks the GitHub releases API at most every 6 hours; the gateway makes no outbound request. `updatecheckbeta` lets a stable firmware also be told about betas. `updatecheckasked` records that the UI's one-time question was answered. The shipped defaults are `updatecheck` off, `updatecheckbeta` off and `updatecheckasked` off, so the web UI asks once.
+
+**Remote telemetry settings** (builds with remote telemetry only): the opt-in is stored in the unit's NVS, never in `settings.ini`, and it is off by default. `GET /api/v2/settings` returns three booleans: `remotetelemetry` (opted in), `remotetelemetryasked` (the user has answered the question once) and `remotetelemetrypsram` (the board can upload; without PSRAM it cannot). A `remotetelemetry` key in a hand-edited `settings.ini` is ignored (`settingStuff.ino`, `updateSetting`).
+
+`POST /api/v2/settings` with `{"name":"remotetelemetry","value":true,"consentVersion":1}` switches it on. An On must carry `consentVersion` equal to the version of the consent text the unit expects (now `1`, `CONSENT_VER_CURRENT` in `RemoteTelemetryPolicy.h:275`); a missing or other version is refused with `400` and `{"error":"consentVersion must be the current consent text version"}`. An Off needs no version. The optional key `"source":"prompt"` marks an answer given in the consent dialog; without it the change counts as made in Settings. A `200` echoes the request body. The handler is in `postSettings()` in `restAPI.ino`.
+
+`POST /api/v2/settings` with `{"name":"remotetelemetryresetid","value":true}` makes a new telemetry ID. It works only while remote telemetry is off: otherwise the answer is `409` with `{"error":"switch remote telemetry off first"}`; on success it is `200` with `{"ok":true,"note":"..."}`. The note says the old device record stays on the server until the 30-day retention deletes it. That retention is a promise of the server side; the firmware does not enforce it.
 
 **BLE needs PSRAM (TASK-2025):** a POST of `SATbleenable` with value `true` on a board without PSRAM is refused with HTTP 409 and the body `{"error":"BLE needs PSRAM: not available on this board"}`. Nothing is stored; a stored `true` on such a board is cleared when the settings load.
 
