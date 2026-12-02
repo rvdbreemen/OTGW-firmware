@@ -40,7 +40,7 @@ for (const f of packs) {
 // the word "Status" where the language uses them as they are.
 const SAME_OK = {
   all: ['title', 'id_hint', 'consent_value_date', 'reason_http'],
-  'nl.json': ['step', 'card_title', 'status_label'],
+  'nl.json': ['step', 'card_title', 'status_label', 'badge_on', 'badge_off'],
   'de.json': ['status_label'],
   'el.json': [],
 };
@@ -50,5 +50,15 @@ for (const f of packs) {
     const ok = new Set([...SAME_OK.all, ...(SAME_OK[f] || [])]);
     const copied = Object.keys(en).filter(k => !k.startsWith('dlg_') && !ok.has(k) && pack[k] === en[k]);
     assert.deepEqual(copied, []);
+  });
+}
+
+// The header badge reports the connection of the upload, not the switch: online / offline.
+// A pack that says on/off would tell a user telemetry is off while it is sending.
+for (const f of packs) {
+  test(f + ': badge_on / badge_off keep the online / offline meaning', () => {
+    const pack = JSON.parse(fs.readFileSync(path.join(ROOT, 'i18n', f), 'utf8')).rtel || {};
+    assert.match(pack.badge_on, /online/i);
+    assert.match(pack.badge_off, /offline/i);
   });
 }
