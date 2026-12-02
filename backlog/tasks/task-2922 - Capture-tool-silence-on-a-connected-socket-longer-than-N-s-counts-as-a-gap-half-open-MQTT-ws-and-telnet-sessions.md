@@ -3,11 +3,11 @@ id: TASK-2922
 title: >-
   Capture tool: record a capture-host sleep (wall clock jumps past the run
   clock) as a gap in gaps.log
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-19T16:26:00Z'
-updated_date: '2026-11-19T19:55:00Z'
+updated_date: '2026-12-02T05:38:00Z'
 labels:
   - tools
   - capture
@@ -40,6 +40,8 @@ Found in indigo_light's macOS upload 20261119-091712 (beta.382+224e30c), 2026-11
 2026-11-19 CORRECTION (otgw-dev): the re-scope to 'capture Mac asleep' was WRONG. indigo_light refuted it in #beta-testing (1573025696236961873, relayed by 92; 92's public correction 1573025984549093507): the lid was never closed and the Mac was awake; his script.error.log logs 'No route to host' every 30-70 s from 09:32 to 13:56, and the power cut at ~13:57 also took down the wireless bridge the Mac reaches the network through; 14:07-14:18 and the drop at 14:18:47 are that bridge coming back. So it was a network outage, my first reading. The snapshot argument does not hold: the poller stopped writing (no ERROR line either) from 13:53:36 to 14:19:01 for a reason not yet found; per 92 the error lines in script.error.log also stop at 13:56, which points at the whole capture process going quiet, not one socket (open: macOS App Nap or a blocked HTTP_SLOT holder are guesses, not verified). SleepWatch (166eace70) stays: harmless, and a sleeping capture machine does happen elsewhere, but it did not apply here and its AC evidence only proves the sleep case. script.error.log is not in the upload zip (92 checked the unpacked folder); with it this would have been answered at once.
 
 2026-11-19 AC 'script.error.log is in the upload zip' DROPPED, premise refuted (92 found it, otgw-dev checked): otgw_capture.py merges script.error.log into the transcript (section 'SCRIPT / CAPTURE ERRORS (script.error.log)', otgw_capture.py:58) and removes the file as an intermediate (INTERMEDIATE_FILES :62-64, removal loop :4146). indigo's upload transcript has that section at line 145, with the 'No route to host' lines. Also corrected: the upload does hold the network errors (crashlog.log per hour 09:33:20-13:56:10, snapshots.log up to 13:53:36, transcript 13:55:38); what is missing is that gaps.log does not mark the 'No route to host' period as a capture-side outage, and that every stream (including the snapshot and crashlog pollers) wrote nothing from ~13:56 to 14:18 (open AC: cause).
+
+2026-12-02 closure (otgw-docs): by Robert, CLI, 2026-12-02 06:28-06:31 (interactive answer, relayed by the coordinator): AC5 DROPPED and AC4 WAIVED. AC4 waiver (as relayed): the sleep watcher ships; half-open sessions (a connected stream that delivers nothing for longer than its own limit) stay a known gap and are not detected or reconnected by this tool. AC5 dropped: the cause of the snapshot poller writing nothing from 13:53:36 to 14:19:01 was not found; note that commit 7e24b1525 (an ancestor of origin/dev) dropped the separate AC about script.error.log (premise refuted, it is merged into the transcript), which is not the same AC as AC5. Evidence re-checked 2026-12-02: python -m pytest tests/test_capture_sleep_watch.py -q gives 4 passed (real SleepWatch.check() with injected clocks; AC1 to AC3 are ticked). Not verified: a real sleep on a Mac (the claim that time.monotonic stops during macOS sleep rests on the CPython implementation and on indigo's snapshot timing). The Final Summary above stays as written.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
