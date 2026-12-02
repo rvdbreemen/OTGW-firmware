@@ -63,7 +63,7 @@ A blacklist masks only what it knows. The flip review of 2026-12-02 (finding M9)
 
 A 2-character whole-token mask was tried and reverted because it broke `test/host/test_local_recording_redaction.py` case W2.
 
-The choice is to close the gaps before the first beta (a whitelist: only known format strings and argument types leave the unit) or to accept them for the first beta. The first beta is opt-in, off by default, a No is final (ADR-299), with 30-day retention and deletion on request (ADR-302).
+The choice is to close the gaps before the beta releases (a whitelist: only known format strings and argument types leave the unit) or to accept them for the beta releases (until the first stable 2.x). The beta releases are opt-in, off by default, a No is final (ADR-299), with 30-day retention and deletion on request (ADR-302).
 
 ## Decision
 
@@ -85,13 +85,13 @@ ADR-302 decision 8 says bridge traffic (port 25238) is not recorded. The event `
 ### Must
 
 - Keep `dlg_masked` and `dlg_kept` true to the scrub code; a change to one changes the other in the same commit.
-- Create the whitelist follow-up task and finish it before a rollout wider than the first beta.
-- Keep the first beta opt-in, off by default, a No final, 30-day retention, deletion on request.
+- Create the whitelist follow-up task and finish it before a rollout wider than the beta releases (until the first stable 2.x).
+- Keep the beta releases opt-in, off by default, a No final, 30-day retention, deletion on request.
 
 ### Must Not
 
 - Promise in the consent text a masking that `diagScrubAll` does not do.
-- Widen the rollout beyond the first beta while the whitelist is not done.
+- Widen the rollout beyond the beta releases (until the first stable 2.x) while the whitelist is not done.
 
 ### Exceptions
 
@@ -105,8 +105,8 @@ ADR-302 decision 8 says bridge traffic (port 25238) is not recorded. The event `
 
 ## Alternatives Considered
 
-- **A. Whitelist before the first beta.** Rejected for the first beta: it changes how every debug and MQTT text is recorded, touches many call sites, and is not measured against the flash budget. It would delay the first real field data. It stays as the follow-up before wider rollout.
-- **B. Drop the debug text stream from the first beta.** Rejected: the debug text is what makes a field recording useful for diagnosis, and the opt-in dialog already tells the user what is sent.
+- **A. Whitelist before the beta releases.** Rejected for the beta releases (until the first stable 2.x): it changes how every debug and MQTT text is recorded, touches many call sites, and is not measured against the flash budget. It would delay the first real field data. It stays as the follow-up before wider rollout.
+- **B. Drop the debug text stream from the beta releases.** Rejected: the debug text is what makes a field recording useful for diagnosis, and the opt-in dialog already tells the user what is sent.
 - **C. Mask the configured user name as a whole word at any length.** This is the cheap alternative: one change in `diagScrubWord`, no whitelist. Rejected for the beta: masking a 2-character name wipes ordinary words (W2 "on air on", `test/host/test_local_recording_redaction.cpp:99-101`), so the price is false positives on short names; a 2-character whole-token mask was tried and reverted for that reason. It stays an option if Robert prefers it over accepting the 1-2 character gap.
 - **D. Do nothing and say nothing.** Rejected: it breaks the honesty of the consent text and ADR-302 decision 3 without a record.
 
@@ -114,7 +114,7 @@ ADR-302 decision 8 says bridge traffic (port 25238) is not recorded. The event `
 
 **Positive:**
 
-- The first beta can ship with a promise that matches the code, and a test keeps it that way.
+- The beta releases can ship with a promise that matches the code, and a test keeps it that way.
 - The remaining risk is stated to the user in the dialog, so a Yes is an informed one.
 
 **Negative:**
@@ -124,13 +124,13 @@ ADR-302 decision 8 says bridge traffic (port 25238) is not recorded. The event `
 
 ## Open Questions
 
-None open for the first beta. The cost and feasibility of the whitelist are the content of the follow-up task.
+None open for the beta releases (until the first stable 2.x). The cost and feasibility of the whitelist are the content of the follow-up task.
 
 ## Related Decisions
 
-- **ADR-302** (remote telemetry in the normal build): amends decision 3 for the first beta; decisions 1 (consent version) and 8 (bridge traffic not recorded) are unchanged.
-- **ADR-299** (opt-in, off by default, a No is final): the first beta stays inside it.
-- **ADR-309** (English consent text for the first beta): the text this ADR relies on is the English text.
+- **ADR-302** (remote telemetry in the normal build): amends decision 3 for the beta releases; decision 1 (consent version) is unchanged; decision 8 (bridge traffic not recorded) is amended for the Classic port 25238 bridge commands (second accepted residual).
+- **ADR-299** (opt-in, off by default, a No is final): the beta releases stay inside it.
+- **ADR-309** (English consent text for the beta releases): the text this ADR relies on is the English text.
 
 ## References
 
