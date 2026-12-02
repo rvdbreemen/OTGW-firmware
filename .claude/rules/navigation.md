@@ -25,6 +25,8 @@ paths:
 | Architecture change | `c4-context.md` + `c4-component.md` + all relevant ADRs + create new ADR |
 | New dependency | Relevant ADRs + PROGMEM/RAM budget check + create ADR |
 
+**SAT reference copy** (`other-projects/SAT-develop/`, Alex Wijn's SAT at the release commit the SAT ground-truth rule names): it comes with the `other-projects` submodule. A fresh worktree gets it from the post-checkout hook; when the folder is empty run `git submodule update --init other-projects`. `python evaluate.py --quick` (check "SAT reference snapshot", TASK-3040) warns when the copy is absent and fails when its `UPSTREAM_COMMIT` differs from the rule.
+
 **C4 component files** (all in `docs/c4/`):
 
 | File | Covers |

@@ -696,6 +696,31 @@ def mqtt_pace_single_owner_findings(sources: Dict[str, str]) -> List[str]:
                             "remove it from the list")
     return problems
 
+# ===== SAT REFERENCE SNAPSHOT (TASK-3040) =====
+# The SAT ground-truth rule names Alex Wijn's SAT at a release commit and says the local copy
+# other-projects/SAT-develop/ sits at the commit in its UPSTREAM_COMMIT. A fresh checkout gets that copy through the
+# other-projects submodule (git submodule update --init other-projects); this check reports a copy that is missing or
+# at another commit than the rule names, so nobody cites file:line from the wrong source.
+SAT_REFERENCE_UPSTREAM = "other-projects/SAT-develop/UPSTREAM_COMMIT"
+SAT_REFERENCE_RULE = ".claude/rules/sat-ground-truth.md"
+
+
+def sat_reference_findings(upstream_text: Optional[str], rule_text: str) -> Tuple[str, str]:
+    """(status, message) for the local SAT reference copy: PASS, WARN (copy absent) or FAIL (wrong commit)."""
+    named = re.search(r"release\s+\d+\.\d+\.\d+\s*=\s*([0-9a-f]{7,40})", rule_text)
+    if not named:
+        return "FAIL", f"{SAT_REFERENCE_RULE} names no 'release X.Y.Z = <commit>' for the SAT reference copy"
+    if upstream_text is None:
+        return "WARN", ("other-projects/SAT-develop is not checked out; run: git submodule update --init other-projects "
+                        f"(the rule names {named.group(1)})")
+    have = re.match(r"\s*([0-9a-f]{40})\b", upstream_text)
+    if not have:
+        return "FAIL", f"{SAT_REFERENCE_UPSTREAM} does not start with a 40-character commit"
+    if not have.group(1).startswith(named.group(1)):
+        return "FAIL", (f"other-projects/SAT-develop is at {have.group(1)[:7]} but {SAT_REFERENCE_RULE} names "
+                        f"{named.group(1)}; update the submodule (git submodule update --init other-projects) or the rule")
+    return "PASS", f"other-projects/SAT-develop is at {have.group(1)[:7]}, as the SAT ground-truth rule names"
+
 
 def mqtt_pacer_findings(publish_cpp: str, publish_h: str, ino: str) -> List[str]:
     """Problems with the ADR-265 wiring, empty when it holds (cut 1: the SAT shadow gate)."""
@@ -2071,6 +2096,19 @@ class WorkspaceEvaluator:
             self.add_result(EvaluationResult(
                 "Tuning", name, "PASS",
                 f"only mqttPaceAllows() and {len(MQTT_PACE_RAW_OUTBOX_SITES)} named hard-AND sites compare the outbox depth"))
+
+    def check_sat_reference_snapshot(self):
+        """TASK-3040: the local copy of Alex Wijn's SAT is present and at the commit the SAT ground-truth rule names."""
+        print(f"\n{Colors.BOLD}{Colors.OKBLUE}=== SAT reference snapshot (TASK-3040) ==={Colors.ENDC}")
+        name = "SAT reference snapshot"
+        rule = config.PROJECT_DIR / SAT_REFERENCE_RULE
+        if not rule.exists():
+            self.add_result(EvaluationResult("SAT", name, "FAIL", f"{SAT_REFERENCE_RULE} not found"))
+            return
+        up = config.PROJECT_DIR / SAT_REFERENCE_UPSTREAM
+        up_text = up.read_text(encoding="utf-8", errors="ignore") if up.exists() else None
+        status, msg = sat_reference_findings(up_text, rule.read_text(encoding="utf-8", errors="ignore"))
+        self.add_result(EvaluationResult("SAT", name, status, msg))
 
     def check_status_publishers_wrap_burst(self):
         """TASK-347/354: every status-publisher function whose name matches
@@ -3966,6 +4004,8 @@ class WorkspaceEvaluator:
         self.check_status_burst_cooldown_bound()      # TASK-353/368
         self.check_mqtt_pacer_wiring()                # ADR-265, TASK-2949.6
         self.check_mqtt_pace_single_owner()           # ADR-265 step 5, TASK-2949.10
+
+        self.check_sat_reference_snapshot()           # TASK-3040
         self.check_status_publishers_wrap_burst()     # TASK-347/354/368, ADR-088 sub-rule 1
         self.check_drip_consults_deferred()           # TASK-426, ADR-088 sub-rule 3
         self.check_design_system_drift()              # TASK-470, ADR-091 FAIL gate (TASK-480 grace complete)

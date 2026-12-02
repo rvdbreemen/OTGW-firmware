@@ -3,9 +3,11 @@ id: TASK-3040
 title: >-
   SAT ground truth: the pinned thermo-nova copy (7beaaf5) is missing from fresh
   checkouts and worktrees
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-11-25T05:09:00Z'
+updated_date: '2026-12-02T14:30:00Z'
 labels:
   - sat
   - process
@@ -24,6 +26,12 @@ The SAT ground-truth rules name other-projects/SAT-releases-thermo-nova/ at comm
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 Decision by Robert on how the pinned thermo-nova copy is provided
-- [ ] #2 A fresh checkout can obtain other-projects/SAT-releases-thermo-nova at 7beaaf5 with one documented step, and the agent rule says where to look
-- [ ] #3 A check (evaluate.py or a test) reports a missing or wrong-commit copy
+- [x] #2 A fresh checkout can obtain other-projects/SAT-releases-thermo-nova at 7beaaf5 with one documented step, and the agent rule says where to look
+- [x] #3 A check (evaluate.py or a test) reports a missing or wrong-commit copy
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-02 otgw-dev. The premise moved: since the SAT ground-truth change of 2026-11-21 and 2026-11-28 the pinned copy 7beaaf5 (SAT-releases-thermo-nova) is history; OTGW-other-projects dropped that folder and the rule now names the reference copy other-projects/SAT-develop/ at the release commit in its UPSTREAM_COMMIT (5.1.0 = 9c2fad9). So AC2 and AC3 are met for SAT-develop, not for 7beaaf5. AC2 evidence: git worktree add of this lane made other-projects/SAT-develop at 9c2fad9a7cdb (UPSTREAM_COMMIT, 5.1.0) by itself through the post-checkout submodule hook (docs/guides/worktrees.md, TASK-1725); the one documented step for an empty folder is now in .claude/rules/navigation.md (git submodule update --init other-projects). AC3 evidence: evaluate.py check_sat_reference_snapshot (sat_reference_findings): PASS when UPSTREAM_COMMIT starts with the commit the rule names, WARN with the init command when the copy is absent, FAIL when it is at another commit or the file is no commit; tests/test_sat_reference_snapshot_3040.py 7 tests green, red on the old evaluate.py (AttributeError no sat_reference_findings); evaluate --quick 91/0. Not done: AC1 is Robert's decision; I took the smallest option (documented step plus check, no snapshot commit). The old thermo-nova parity test (tests/test_sat_classifier_parity.py) still skips with a reason when SAT-releases-thermo-nova is absent; whether that test should follow the new reference is a separate question for the architect. Note: the MAIN dev tree has a stale submodule (+2b01ba65 vs gitlink 206431dc) and is 1168 commits behind origin/dev; new worktrees are fine.
+<!-- SECTION:NOTES:END -->
