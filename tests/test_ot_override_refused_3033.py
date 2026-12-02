@@ -217,7 +217,8 @@ class Wiring(unittest.TestCase):
         drain = (SRC / "OTDirect.ino").read_text(encoding="utf-8")
         d = drain[drain.index("void otdCmdTextDrain()"):]
         d = d[:d.index(chr(10) + "}" + chr(10))]
-        self.assertRegex(d, r"if \(handleOTDirectCommand\(c\.text, c\.len, c\.satOwn\)\) otOverrideNoteCommand\(c\.text, c\.len\);")
+        # the drain keeps the handler verdict (c201a5e87 stores it in `accepted`) and notes the command only when it was accepted
+        self.assertRegex(d, r"const bool accepted = handleOTDirectCommand\(c\.text, c\.len, c\.satOwn\);[\s\S]*?if \(accepted\) otOverrideNoteCommand\(c\.text, c\.len\);")
         # S1 (second review): value, time, flag and sequence are written and read under one spinlock
         blk = extract(core)
         self.assertIn("static portMUX_TYPE otOverrideMux", blk)

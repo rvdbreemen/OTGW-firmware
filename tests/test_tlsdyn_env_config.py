@@ -58,7 +58,8 @@ def check(ini, main_ino, device):
             errors.append("the allocator does not check n * size for overflow")
     # poc.21: no connection attempt on a low internal heap, checked before esp-tls is touched
     conn = body(device, "static bool remoteTelemetryConnect(")
-    guard = re.search(r"REMOTE_TELEMETRY_MIN_FREE[\s\S]*?REMOTE_TELEMETRY_MIN_BLOCK[\s\S]*?return false;", conn)
+    # f4ba22024 moved the two limits into rtel::heapGateOk() (RemoteTelemetryHeapGate.h); the connect still has to call it, and bail out, before it connects
+    guard = re.search(r"heapGateOk\([\s\S]*?return false;", conn)
     if not guard or conn.find("c.connect(") < guard.end():
         errors.append("remoteTelemetryConnect() connects without the low-heap check first")
     # TASK-2937: the upload starts in remoteTelemetryStart() (at boot and when the user opts in); it checks PSRAM first.

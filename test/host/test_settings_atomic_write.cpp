@@ -139,6 +139,7 @@ struct { void write(int) {} } debugTelnet;
 struct { struct { bool bFsImageWriting = false; } flash; } state;
 struct { char sHostname[32] = "otgw"; char sHTTPpasswd[32] = ""; } settings;
 static bool settingsJsonFirstEntry = true;
+static bool settingsWriteBlocked() { return false; }   // TASK-3195 guard of settingStuff.ino: no upload is pending in this test; the guard itself is tested by tests/test_migrate_settings_upload_guard.py
 static void safebootSyncNvs(const char *, const char *) {}
 
 #include "defines.inc"
