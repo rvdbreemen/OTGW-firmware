@@ -3,9 +3,11 @@ id: TASK-2988
 title: >-
   build.py: rename fails with WinError 183 on a rebuild of the same githash, and
   the consolidation step deletes every build/ subdirectory
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-11-21T01:53:00Z'
+updated_date: '2026-12-02T14:01:00Z'
 labels:
   - build
   - tooling
@@ -23,8 +25,16 @@ Found 2026-11-21 during the TASK-2949.5 heap A/B (two builds of 41827f966 that d
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A host test reproduces (1): a build/ that already holds the versioned names makes rename_build_artifacts() raise on the old code and pass on the fix (the new artifact replaces the old one, or the old one is moved aside with a clear message)
-- [ ] #2 A host test reproduces (2): a non-empty subdirectory of build/ (e.g. build/keep/x.bin) is deleted by the old consolidation code and kept by the fix; empty subdirectories are still removed
-- [ ] #3 When the initial clean of build/ fails, the build reports which files were left and does not mix them with the new artifacts (no stale versioned file survives as if it were new)
+- [x] #1 A host test reproduces (1): a build/ that already holds the versioned names makes rename_build_artifacts() raise on the old code and pass on the fix (the new artifact replaces the old one, or the old one is moved aside with a clear message)
+- [x] #2 A host test reproduces (2): a non-empty subdirectory of build/ (e.g. build/keep/x.bin) is deleted by the old consolidation code and kept by the fix; empty subdirectories are still removed
+- [x] #3 When the initial clean of build/ fails, the build reports which files were left and does not mix them with the new artifacts (no stale versioned file survives as if it were new)
 - [ ] #4 evaluate.py --quick no new FAIL; one esp32-combo build via build.bat shows the normal SUCCESS lines
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Fix in build.py: clean_build_directory() empties build/ file by file (create_build_directory reports what stayed; a left-over .bin/.elf/.zip stops the build with its name, a locked log does not); consolidate_build_artifacts() removes only subdirectories without files (nested empty ones too), non-empty ones are kept; rename_build_artifacts() uses _rename_artifact() = Path.replace(), so a rebuild of the same githash replaces the old versioned file instead of WinError 183. Lock semantics (machine-wide build lock) untouched.
+
+Evidence: tests/test_build_artifact_housekeeping_2988.py, 8 tests on the real build.py functions (BUILD_DIR/TEMP_DIR patched to a temp dir, no build): RED on origin/dev build.py (3 failures + 1 error, incl. FileExistsError [WinError 183] and the deleted saved artifact), GREEN on the fix (8 OK). Neighbours green: test_build_lock 7, test_build_jobs 7, test_build_staging 18, test_build_log_tee 2, test_build_config_path 1, test_build_safeboot 11, test_build 16. evaluate.py --quick: 90 passed, 0 failed. NOT verified: the build.bat run of AC4 (coordinator order: no build now; wt-migrate build/ untouched); AC4 stays open until the next firmware build shows the SUCCESS lines.
+<!-- SECTION:NOTES:END -->

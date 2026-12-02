@@ -775,20 +775,61 @@ def verify_app_version_string(project_dir, semver, target):
     return True
 
 
+BUILD_ARTIFACT_SUFFIXES = (".bin", ".elf", ".zip")
+
+
+def clean_build_directory(build_dir):
+    """Empty build_dir (the directory itself stays), file by file. Returns the paths that could not be removed (a locked file, WinError 32)."""
+    left = []
+
+    def remove_tree(path):
+        for child in sorted(path.iterdir()):
+            if child.is_dir() and not child.is_symlink():
+                remove_tree(child)
+            else:
+                try:
+                    child.unlink()
+                except OSError:
+                    left.append(child)
+        try:
+            path.rmdir()
+        except OSError:
+            pass   # not empty: its files are in `left`
+
+    for entry in sorted(build_dir.iterdir()):
+        if entry.is_dir() and not entry.is_symlink():
+            remove_tree(entry)
+        else:
+            try:
+                entry.unlink()
+            except OSError:
+                left.append(entry)
+    return left
+
+
 def create_build_directory(project_dir):
     """Create and clean build directory"""
     print_step("Preparing build directory")
     
     build_dir = config.BUILD_DIR
     
-    # Clean existing build directory if it exists
+    # Clean existing build directory if it exists. Removed file by file (TASK-2988): one locked file (WinError 32, e.g. a log) must not
+    # leave the previous build's artifacts behind; whatever stays is reported, and a left-over ARTIFACT stops the build, because it would be
+    # taken for the output of this one.
     if build_dir.exists():
         print_info("Cleaning existing build directory...")
-        try:
-            shutil.rmtree(build_dir)
+        left = clean_build_directory(build_dir)
+        if not left:
             print_success("Build directory cleaned")
-        except Exception as e:
-            print_warning(f"Could not clean build directory: {e}")
+        else:
+            names = ", ".join(p.relative_to(build_dir).as_posix() for p in left)
+            print_warning(f"Could not remove {len(left)} item(s) from the build directory: {names}")
+            stale = [p for p in left if p.suffix.lower() in BUILD_ARTIFACT_SUFFIXES]
+            if stale:
+                print_error("Stale artifact(s) are still in the build directory and would be mistaken for the new output: "
+                            + ", ".join(p.relative_to(build_dir).as_posix() for p in stale)
+                            + ". Close whatever holds them (a flash tool, a file explorer) and build again.")
+                sys.exit(1)
     
     # Create fresh build directory
     build_dir.mkdir(exist_ok=True)
@@ -1144,9 +1185,13 @@ def consolidate_build_artifacts(project_dir, target):
     if moved:
         print_success(f"Consolidated {len(moved)} artifact(s) to build root")
 
-    # Remove empty subdirectories in build/
-    for item in build_dir.iterdir():
+    # Remove empty subdirectories in build/ (TASK-2988: only the empty ones; a directory that holds a file, such as the saved artifacts of an
+    # earlier build, stays)
+    for item in sorted(build_dir.iterdir()):
         if item.is_dir():
+            if any(p.is_file() for p in item.rglob("*")):
+                print_info(f"Kept non-empty directory: {item.name}")
+                continue
             try:
                 shutil.rmtree(item)
                 print_info(f"Removed directory: {item.name}")
@@ -1154,6 +1199,14 @@ def consolidate_build_artifacts(project_dir, target):
                 print_warning(f"Could not remove {item.name}: {e}")
 
     print_success(f"Build directory cleaned [{tcfg['name']}]")
+
+
+def _rename_artifact(src, dst):
+    """Rename src to dst. An existing dst (a rebuild of the same githash) is replaced: Path.rename() raises FileExistsError [WinError 183]
+    on Windows (TASK-2988)."""
+    if dst.exists():
+        print_warning(f"{dst.name} exists from an earlier build of this version: replaced by the new one")
+    src.replace(dst)
 
 
 def rename_build_artifacts(project_dir, semver, target):
@@ -1172,7 +1225,7 @@ def rename_build_artifacts(project_dir, semver, target):
     for file_path in build_dir.glob(f"*-{asset_slug(target)}.ino.bin"):
         new_name = file_path.stem.replace(".ino", "") + f"-{semver}.ino.bin"
         new_path = file_path.parent / new_name
-        file_path.rename(new_path)
+        _rename_artifact(file_path, new_path)
         renamed.append(new_path)
         print_info(f"Renamed: {file_path.name} -> {new_name}")
 
@@ -1181,7 +1234,7 @@ def rename_build_artifacts(project_dir, semver, target):
         base_name = file_path.stem.replace(".littlefs", "")
         new_name = base_name + f"-{semver}.littlefs.bin"
         new_path = file_path.parent / new_name
-        file_path.rename(new_path)
+        _rename_artifact(file_path, new_path)
         renamed.append(new_path)
         print_info(f"Renamed: {file_path.name} -> {new_name}")
 
@@ -1189,7 +1242,7 @@ def rename_build_artifacts(project_dir, semver, target):
     for file_path in build_dir.glob(f"*-{asset_slug(target)}.elf"):
         new_name = file_path.stem + f"-{semver}.elf"
         new_path = file_path.parent / new_name
-        file_path.rename(new_path)
+        _rename_artifact(file_path, new_path)
         renamed.append(new_path)
         print_info(f"Renamed: {file_path.name} -> {new_name}")
 
