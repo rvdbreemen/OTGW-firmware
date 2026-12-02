@@ -73,6 +73,7 @@ For the beta releases the residual risk of the blacklist scrub is accepted, on f
 
 1. The consent text states the gaps in plain words. The approved text (`dlg_kept` in `src/OTGW-firmware/data/v2.js`) says that "a host name with an unusual ending or a one- or two-letter MQTT user name can still appear in a diagnostic line". `tests/test_remote_telemetry_consent_scrub_drift.py` ties every claim in `dlg_masked` to the scrub code and fails when a claimed scrub is dropped or a scrub is added without telling the user.
 2. The text never promises more than the code masks. `CONSENT_VER_CURRENT` (`RemoteTelemetryPolicy.h:275`) is not raised for the IPv6 change, because the text now promises more removal, not less. Consent version 1 is not frozen until the first public beta ships (no Yes outside the bench); after that every text change raises the version.
+   A Yes stored before the first public beta ships is a bench-only consent. The text of consent version 1 is final when the first public beta ships; after that every text change raises the version. The NVS keys `optin`, `consent_ver` and `consent_at` survive `flash_otgw.sh --migrate` and a plain USB flash without erase by design (ADR-299 Must Not: the opt-in lives in NVS, not in settings.ini; the migrate writes around NVS), so a bench unit that said Yes on 2026-11-27 comes up on with `consent_ver` 1 (seen on .63 after the USB `--migrate` to beta.516, 2026-12-02). No migrate or restore path enables telemetry on a unit that never said Yes: the only writer of `optin` is `remoteTelemetryApplyOptIn()`, reached from POST `remotetelemetry` with the current `consentVersion` (`restAPI.ino:4757-4770`).
 3. A whitelist for the debug text stream (only known format strings and argument types leave the unit; free text never) is a follow-up task that must be done before the first stable 2.x release, and so before any rollout wider than the beta releases.
 4. Every Yes path shows the current text first: the wizard step, the question chip and, since TASK-3192 (S3), the Settings switch (`showRtelConsent`, `tests/test_remote_telemetry_settings_switch_consent.py`).
 
@@ -102,6 +103,7 @@ ADR-302 decision 8 says bridge traffic (port 25238) is not recorded. The event `
 - `python tests/test_remote_telemetry_consent_scrub_drift.py`: four tests, including a mutant that drops `diagScrubIPv6` and must report exactly the claim "IPv6" as lost.
 - `python tests/test_remote_telemetry_scrub_vectors.py` for the masked vectors and the false positives.
 - `docs/telemetry/field-list.md` lists the known gaps (lines 99 and 106).
+- Bench check (follow-up, for the bench-tester on .76; not yet run): read the unit's NVS `telemetry` keys first (does it hold a Yes?), then on a unit with no stored Yes (or with the `telemetry` namespace erased) run the USB `--migrate`; expect `optin` 2 (never asked), `consent_ver` 0, no upload, and `askNow` true (the dialog opens). A unit that already holds a Yes only proves the survival half, not this one.
 
 ## Alternatives Considered
 
