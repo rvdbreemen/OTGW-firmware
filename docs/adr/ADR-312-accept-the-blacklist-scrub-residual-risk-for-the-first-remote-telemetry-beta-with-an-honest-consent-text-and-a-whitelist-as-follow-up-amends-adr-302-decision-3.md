@@ -67,11 +67,18 @@ The choice is to close the gaps before the first beta (a whitelist: only known f
 
 ## Decision
 
-For the first remote telemetry beta the residual risk of the blacklist scrub is accepted, on three conditions:
+Accepting this ADR amends ADR-302 decision 3 ("never collected") for two cases, host names with an unknown ending and MQTT user names of one or two characters, and ADR-302 decision 8 (bridge traffic is not recorded) for one case, queued commands from the Classic port 25238 bridge (second accepted residual below). Both are accepted for beta releases only: the decision is valid for beta releases only; the whitelist follow-up task must be Done before the first stable 2.x release (`/release-2x`), and this ADR is revisited at that point.
 
-1. The consent text states the gaps in plain words. The approved text (`dlg_kept` in `src/OTGW-firmware/data/v2.js:131`) says that "a host name with an unusual ending or a one- or two-letter MQTT user name can still appear in a diagnostic line". `tests/test_remote_telemetry_consent_scrub_drift.py` ties every claim in `dlg_masked` (`v2.js:133`) to the scrub code and fails when a claimed scrub is dropped or a scrub is added without telling the user.
-2. The text never promises more than the code masks. `CONSENT_VER_CURRENT` (`RemoteTelemetryDevice.h:1674`) is not raised for the IPv6 change, because the text now promises more removal than before, not less.
-3. A whitelist for the debug text stream (only known format strings and argument types leave the unit; free text never) is a follow-up task that must be done before any rollout wider than the first beta.
+For the beta releases the residual risk of the blacklist scrub is accepted, on four conditions:
+
+1. The consent text states the gaps in plain words. The approved text (`dlg_kept` in `src/OTGW-firmware/data/v2.js`) says that "a host name with an unusual ending or a one- or two-letter MQTT user name can still appear in a diagnostic line". `tests/test_remote_telemetry_consent_scrub_drift.py` ties every claim in `dlg_masked` to the scrub code and fails when a claimed scrub is dropped or a scrub is added without telling the user.
+2. The text never promises more than the code masks. `CONSENT_VER_CURRENT` (`RemoteTelemetryPolicy.h:275`) is not raised for the IPv6 change, because the text now promises more removal, not less. Consent version 1 is not frozen until the first public beta ships (no Yes outside the bench); after that every text change raises the version.
+3. A whitelist for the debug text stream (only known format strings and argument types leave the unit; free text never) is a follow-up task that must be done before the first stable 2.x release, and so before any rollout wider than the beta releases.
+4. Every Yes path shows the current text first: the wizard step, the question chip and, since TASK-3192 (S3), the Settings switch (`showRtelConsent`, `tests/test_remote_telemetry_settings_switch_consent.py`).
+
+### Second accepted residual: bridge-origin commands (ADR-302 decision 8)
+
+ADR-302 decision 8 says bridge traffic (port 25238) is not recorded. The event `EV_BRIDGE_IN` is never written, but a command that arrives over the bridge is passed on to the PIC and then reaches `EV_PIC_CMD` and the queue lines of the debug text on the Classic path, scrubbed like any text but recorded. Until the origin-flag follow-up lands, commands sent to the boiler are recorded from every source, including port 25238. otgw-dev closes the OT-Direct ring path before the build; the Classic path stays open and is accepted for the beta releases on the same terms as the first residual.
 
 ## Decision Contract
 
@@ -100,7 +107,7 @@ For the first remote telemetry beta the residual risk of the blacklist scrub is 
 
 - **A. Whitelist before the first beta.** Rejected for the first beta: it changes how every debug and MQTT text is recorded, touches many call sites, and is not measured against the flash budget. It would delay the first real field data. It stays as the follow-up before wider rollout.
 - **B. Drop the debug text stream from the first beta.** Rejected: the debug text is what makes a field recording useful for diagnosis, and the opt-in dialog already tells the user what is sent.
-- **C. Mask every known word whatever its length.** Rejected: a 2-character whole-token mask hit ordinary text and broke `test_local_recording_redaction.py` case W2.
+- **C. Mask the configured user name as a whole word at any length.** This is the cheap alternative: one change in `diagScrubWord`, no whitelist. Rejected for the beta: masking a 2-character name wipes ordinary words (W2 "on air on", `test/host/test_local_recording_redaction.cpp:99-101`), so the price is false positives on short names; a 2-character whole-token mask was tried and reverted for that reason. It stays an option if Robert prefers it over accepting the 1-2 character gap.
 - **D. Do nothing and say nothing.** Rejected: it breaks the honesty of the consent text and ADR-302 decision 3 without a record.
 
 ## Consequences
@@ -128,7 +135,7 @@ None open for the first beta. The cost and feasibility of the whitelist are the 
 ## References
 
 - Flip review `OTGW-field-data/_comms/telemetry_flip_review_2026-12-02.md`, finding M9.
-- `docs/telemetry/field-list.md` lines 99 and 106; `src/OTGW-firmware/localRecording.h:161,191,411-415`; `src/OTGW-firmware/data/v2.js:130-133`.
+- `docs/telemetry/field-list.md` lines 99 and 106; `src/OTGW-firmware/localRecording.h:161,191,411-415`; `src/OTGW-firmware/data/v2.js` (keys `dlg_kept`, `dlg_masked`, `dlg_choice`).
 - `tests/test_remote_telemetry_consent_scrub_drift.py`, `tests/test_remote_telemetry_scrub_vectors.py`, `test/host/test_local_recording_redaction.py` (case W2).
 - Draft this ADR was made from: `OTGW-field-data/_comms/telemetry_M9_proposed_adr_note_2026-12-02.md`.
 - Decision by Robert, 2026-12-02, relayed by the coordinator (message 12:23); not verified by me against his own words.

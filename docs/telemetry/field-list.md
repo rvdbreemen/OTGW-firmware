@@ -97,6 +97,7 @@ otgw-docs checks the approved text against this list (coordinator decision 2026-
   e-mail pattern, unique_id topic, lat/lon, zero hits, 7 leaking mutants red) is required by ADR-302 Verification. It exists now; the
   privacy AC of TASK-3135 closes after the review. It calls the shared pipeline functions, not the platform-bound Ev functions.
 - A user name or a host name with an unknown ending inside a debug line is not recognised.
+- Commands sent to the boiler are recorded from every source, including port 25238 (the Classic bridge): the event `EV_BRIDGE_IN` is never written, but a bridge command that is passed on to the PIC reaches `EV_PIC_CMD` and the queue lines of the debug text, scrubbed like any text. Accepted for beta releases in ADR-312 (second residual) until the origin-flag follow-up lands.
 - IPv6 addresses (a token of hex and ':' with "::" or 8 groups) are masked like IPv4 since beta.508 (flip review M1, Robert 2026-12-02); `tests/test_remote_telemetry_scrub_vectors.py` has the vectors and the false positives (times, versions, C++ scopes). The consent text (`dlg_masked`, `dlg_kept` in v2.js) is pinned to the scrub by `tests/test_remote_telemetry_consent_scrub_drift.py`.
 - ADR-302 point 3 says the telemetry ID is "derived from the MAC by a fixed one-way function"; it is SHA-256 of the MAC and a
   random 16-byte salt in NVS (TASK-3010 option B). Clearing NVS or the new reset action gives a new ID; deletion of old data then
