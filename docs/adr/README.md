@@ -652,6 +652,7 @@ Counts above are advisory rather than hand-maintained; the canonical set is the 
 
 - **[ADR-302: Remote telemetry in the normal build: what is collected and never collected, consent with a version, 30-day retention, deletion on request, the collection point and the PSRAM gate](ADR-302-remote-telemetry-in-the-normal-build-what-is-collected-and-never-collected-consent-with-a-version-30-day-retention-deletion-on-request-the-collection-point-and-the-psram-gate.md)** 🆕 *(Accepted 2026-11-27, Robert, DM 1575968703076376777)*  
   Carries the ADR-290 data contract into the normal build for the experimental, opt-in, PSRAM-only feature Robert ordered into the next beta: a reviewed field list, a never-collected list (no IP, MAC, SSID, BSSID, names, e-mail, credentials; location rounded to 0.1 degree), a consent text with `consent_ver`, 30-day retention on the self-hosted PocketBase, deletion by telemetry ID within 7 days. Builds on ADR-218, ADR-263, ADR-268 and ADR-299.
+  **Amended by ADR-315** (Proposed): decision 7's "no ring" means the upload buffer; the local heap ring of ADR-268 stays.
 
 - **[ADR-173: Client Poll Pacing, Locally-Ticked Device Clock, and 429 Pause in the v2 Web UI](ADR-173-client-poll-pacing-local-clock-429-rephase.md)** 🆕 *(Accepted)*  
   Rewritten for the v2-only UI (ADR-192). `v2.js` names its poll periods (`OTMON_POLL_MS` 2 s, `DEVTIME_POLL_MS` 10 s) so `check_poll_window_coupling` can pair them with the firmware windows, polls otmonitor only while Monitor > Values is open or the PIC is in PS=1 mode, and routes every caller through one fetcher with an in-flight guard. A 429 pauses all callers for the `retry_after` read from the problem body (3 s fallback). The device clock ticks locally.
@@ -773,6 +774,7 @@ Counts above are advisory rather than hand-maintained; the canonical set is the 
 
 - **[ADR-268: Retire diagRec: the remote telemetry recorder's local ring becomes the one local diagnostic recorder](ADR-268-retire-diagrec-the-remote-telemetry-recorder-s-local-ring-becomes-the-one-local-diagnostic-recorder.md)** 🆕 *(Accepted, supersedes ADR-213 and ADR-214)*  
   Decision maker Robert (2026-11-20): diagRec is removed in full in 2.0.0, in the same change that brings the remote telemetry recorder's local ring (PSRAM 1.5 MB, 8 KB heap without PSRAM) into the normal build. `/api/v2/diag/recording*` keeps its paths and status keys, served from the new ring ("OTGWMIX1" download); the capture tool reads the new format or skips it. On acceptance it supersedes ADR-213 and ADR-214. Guideline-level (ADR-080); verified by the RecRing host test, a capture-tool fixture test and an `nm` check that no DiagRecorder symbol is left.
+  **Amended by ADR-315** (Proposed): the same ring is also the upload's one outage buffer; the route serves only the last local recording's window.
 
 - **[ADR-215: Serve each web page as one gzipped file with an ETag (partly supersedes ADR-139, ADR-190 and ADR-192)](ADR-215-serve-each-web-page-as-one-gzipped-file-with-an-etag.md)** 🆕 *(Proposed)*  
   Guideline-level (ADR-080) with a test gate (`tests/test_webui_pages.py`, `tests/test_build_staging.py`). The build inlines each page's CSS, JavaScript and fonts (`scripts/webui_pages.py`) and gzips it: `v2.html.gz` and `FSexplorer.html.gz` on LittleFS, the update pages as gzipped PROGMEM arrays in the generated `updateServerHtml.h`. Every page is served with `Content-Encoding: gzip`, `no-cache` and an ETag, 304 on a match; FSexplorer stays self-contained; `scripts/ota_flash.py --webui` pushes the pages to a live board. Measured in PR #697: 1.1–1.4 s first load, no file 503s with two tabs (TASK-1640, GitHub #692).
@@ -789,6 +791,8 @@ Counts above are advisory rather than hand-maintained; the canonical set is the 
   BLE and remote telemetry buffers come from PSRAM once at init and are never freed; other features keep ADR-053. Amended for mbedTLS by ADR-313 (Proposed).
 - **[ADR-313: The mbedTLS allocator serves every mbedTLS user from PSRAM first on boards with PSRAM (amends ADR-263)](ADR-313-the-mbedtls-allocator-serves-every-mbedtls-user-from-psram-first-on-boards-with-psram-amends-adr-263.md)** 🆕 *(Proposed)*  
   One run-time hook puts every mbedTLS block (telemetry upload, WiFi supplicant) in PSRAM first, with an internal fallback and the TASK-3001 floor; an exception to ADR-263's "other features" and "no churn" rules. Acceptance waits for a bench run (WiFi joins, OTA, flash writes during a handshake, heap, a board without PSRAM). Flip review S7.
+- **[ADR-315: One PSRAM ring is the only remote telemetry outage buffer: the uploader and the local download read it (amends ADR-268 and ADR-302)](ADR-315-one-psram-ring-is-the-only-remote-telemetry-outage-buffer-the-uploader-and-the-local-download-read-it-amends-adr-268-and-adr-302.md)** 🆕 *(Proposed)*  
+  Robert's single buffer (DM 1578017820548145245): the PSRAM send queue goes, the uploader reads the RecRing through its own cursor and sends a copy, a hand-off staging area of at most 4 records keeps the 10 ms capture rule, the LAN route serves the ring only when local recording ran this boot, and ADR-302's "no ring" means the upload buffer. Gate: tests/test_rec_ring_upload_cursor.py (TASK-3217).
 
 - **[ADR-219: Translate the web UI with a t() helper, English built in, NL and DE packs on LittleFS](ADR-219-translate-the-web-ui-with-a-t-helper-english-built-in-nl-and-de-packs-on-littlefs.md)** 🆕 *(Accepted)*  
   Browser-language detection with a per-browser override (`otgw.lang`), English per-key fallback, NL/DE gzipped on LittleFS, later languages from jsDelivr pinned with SRI; web UI and settings help only, contracts stay English (TASK-1689).
@@ -1200,10 +1204,10 @@ Generated by `bin/adr-index`. Do not edit between the sentinels.
 
 | Metric | Count |
 | --- | ---: |
-| Total ADRs | 290 |
+| Total ADRs | 291 |
 | Accepted | 231 |
 | Amended | 1 |
-| Proposed | 9 |
+| Proposed | 10 |
 | Rejected | 3 |
 | Superseded | 45 |
 | Superseded by adr-124 | 1 |
@@ -1503,4 +1507,5 @@ Generated by `bin/adr-index`. Do not edit between the sentinels.
 | ADR-310 | SAT exposes a read-only 7-day curve advice: one weighted daily mean per local day, median over the last 7 days, in its own small file | Proposed | 2026-11-29 | - | ADR-310-sat-exposes-a-read-only-7-day-curve-advice-one-weighted-daily-mean-per-local-day-median-over-the-last-7-days-in-its-own-small-file.md |
 | ADR-311 | SAT underfloor cold setpoint is 22: a request of exactly 22 idles like 5.1.0 (amends ADR-199) | Proposed | 2026-11-28 | - | ADR-311-sat-underfloor-cold-setpoint-is-22-a-request-of-exactly-22-idles-like-5-1-0-amends-adr-199.md |
 | ADR-313 | The mbedTLS allocator serves every mbedTLS user from PSRAM first on boards with PSRAM (amends ADR-263) | Proposed | 2026-12-02 | - | ADR-313-the-mbedtls-allocator-serves-every-mbedtls-user-from-psram-first-on-boards-with-psram-amends-adr-263.md |
+| ADR-315 | One PSRAM ring is the only remote telemetry outage buffer: the uploader and the local download read it (amends ADR-268 and ADR-302) | Proposed | 2026-12-03 | - | ADR-315-one-psram-ring-is-the-only-remote-telemetry-outage-buffer-the-uploader-and-the-local-download-read-it-amends-adr-268-and-adr-302.md |
 <!-- adr-kit-index:end -->

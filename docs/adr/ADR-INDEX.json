@@ -12859,30 +12859,151 @@
       "format": "canonical",
       "status": "Proposed",
       "date": "2026-12-02",
-      "decision_summary": "State one concrete chosen approach and its rationale.",
-      "topics": [],
-      "aliases": [],
-      "components": [],
-      "symbols": [],
+      "decision_summary": "On a board with PSRAM, every mbedTLS allocation in the image may come from PSRAM first, with internal RAM as the fall...",
+      "topics": [
+        "mbedtls",
+        "memory-allocation",
+        "psram",
+        "remote-telemetry",
+        "tls"
+      ],
+      "aliases": [
+        "flip review S7",
+        "global mbedTLS allocator",
+        "mbedtls_platform_set_calloc_free"
+      ],
+      "components": [
+        "mbedTLS allocator hook"
+      ],
+      "symbols": [
+        "remoteTelemetryInstallTlsAllocator",
+        "remoteTelemetryTlsCalloc",
+        "remoteTelemetryTlsFree",
+        "TLS_INTERNAL_FLOOR"
+      ],
       "context_scope": "selective",
       "decision_contract": {
         "must": [
-          "State required implementation constraints."
+          "Install the mbedTLS allocator once, in setup(), before any mbedTLS user, and only through remoteTelemetryInstallTlsAllocator().",
+          "Try PSRAM first and fall back to internal RAM. Free every block with heapcapsfree(), which frees a block from either heap, also one allocated before the hook was installed.",
+          "Keep the TASK-3001 internal floor for large blocks, and count each refusal (remoteTelemetryTlsRefused, shown in health).",
+          "Say in the hook's header comment that it serves every mbedTLS user, and name this ADR there."
         ],
         "must_not": [
-          "State prohibited implementation choices."
+          "Allocate any non-mbedTLS buffer in PSRAM under this ADR. Those stay under ADR-263 or ADR-053.",
+          "Install a second allocator or call mbedtlsplatformsetcallocfree() anywhere else.",
+          "Change the prebuilt framework libraries' sdkconfig to get this behaviour."
         ],
         "exceptions": [
-          "State explicit exceptions, or None."
+          "None."
         ],
         "verification": [
-          "Name the test, command, or source anchor that verifies this decision."
+          "A unit with PSRAM:",
+          "WPA2 join after boot, and 10 forced reconnects (AP restart or deauth). No failed join, and join times in the same range.",
+          "WPA3 (SAE) join, if a WPA3 network is available on the bench. Otherwise record it as not tested.",
+          "An OTA update while a telemetry TLS session is open. The OTA completes and the unit boots the new image.",
+          "LittleFS writes (a settings save, the 15-minute state file) during a TLS handshake. No crash and no cache-disabled exception in the core dump.",
+          "Internal heap: minimum free and largest block over at least 2 hours, with the hook and without it. The hook must not make them worse.",
+          "A board without PSRAM, which also gets the hook (OTGW-firmware.ino:268 installs it without a PSRAM check): WiFi join, 10 reconnects and an MQTT session behave as without the hook. Every block comes from internal RAM. remoteTelemetryTlsRe...",
+          "remoteTelemetryTlsRefused and lost in /api/v2/health are read at the end of each run."
         ]
       },
       "scope": {
-        "path_globs": [
-          "src/**/*.py"
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-315",
+      "title": "One PSRAM ring is the only remote telemetry outage buffer: the uploader and the local download read it (amends ADR-268 and ADR-302)",
+      "path": "ADR-315-one-psram-ring-is-the-only-remote-telemetry-outage-buffer-the-uploader-and-the-local-download-read-it-amends-adr-268-and-adr-302.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-12-03",
+      "decision_summary": "The recorder keeps one outage buffer: the existing RecRing in PSRAM.",
+      "topics": [
+        "diagnostics",
+        "privacy",
+        "psram",
+        "recorder",
+        "remote-telemetry"
+      ],
+      "aliases": [
+        "one outage buffer",
+        "send queue removal",
+        "single remote telemetry buffer",
+        "TASK-3217",
+        "upload cursor on the ring"
+      ],
+      "components": [
+        "Close hand-off staging area",
+        "Remote telemetry outage buffer (the PSRAM RecRing read by the uploader and the local download)",
+        "Upload cursor and copy-out send buffer"
+      ],
+      "symbols": [
+        "RecRing",
+        "REMOTE_TELEMETRY_RING_PSRAM",
+        "remoteTelemetryCloseLocked",
+        "remoteTelemetryDropCaptured",
+        "remoteTelemetryLocalStart",
+        "remoteTelemetryRing",
+        "remoteTelemetrySendingSeq",
+        "remoteTelemetryStoreLocal",
+        "slotForNew"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Keep exactly one outage buffer on a PSRAM board: the RecRing. A staging area may hold at most 4 records and never across a failed upload.",
+          "Keep the ring lock off the capture path, so a capture point waits at most 10 ms (ADR-302 decision 7).",
+          "Send a copy of the ring entry and keep it until an outcome releases it. Advance upSeq only on 200, 400 or 409.",
+          "Count every unsent record that is evicted or refused, and report it in the next record's SECLOST.",
+          "Set upSeq to the next seq at a consent Yes, and discard the open record.",
+          "Serve /api/v2/diag/recording from the ring only while local recording is on or has been on since boot.",
+          "Keep the routes, status keys and the \"OTGWMIX1\" file of ADR-268.",
+          "Use one seq source for the ring and the upload.",
+          "Allocate the PSRAM ring once, before TLS, as min(1536 KB, largest block minus 160 KB), floor 256 KB."
+        ],
+        "must_not": [
+          "Keep a second structure that holds records across an upload failure. That includes a PSRAM send queue.",
+          "Pin a ring entry for the upload.",
+          "Re-initialise a ring that holds unsent records when a local recording starts.",
+          "Clear the ring at a consent change while local recording has been on since boot.",
+          "Allocate an upload buffer, or run TLS or an upload, on a board without PSRAM.",
+          "Reuse queueslots or queueslotsplanned with a new meaning."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "A copied-out entry equals its source after the ring wraps over it. Mutant: send in place.",
+          "The upload cursor and a download RingCursor move independently. A download pin does not block the copy-out.",
+          "An entry that wraps around the ring end, at payload sizes 1 and 4144 and at the exact-fit edge, is copied out intact.",
+          "Unsent evictions are counted and sent ones are not. Mutant: the floor is ignored.",
+          "A record begun but not committed is invisible to both readers.",
+          "With a pinned oldest entry and a full ring, begin() refuses and the loss is counted. After 10 s it succeeds.",
+          "After a consent Yes, find(upSeq) returns no older entry, and the ring content is untouched.",
+          "200, 400 and 409 advance the cursor; 503 keeps it. A retry sends the held copy.",
+          "Source check: slotForNew, slotOldest and remoteTelemetrySlots are gone from RemoteTelemetry.h. The recording route checks the since-boot flag. queueslots is gone from restAPI.ino. tests/testremotetelemetryqueue.py asserts the queue code...",
+          "a 30-minute outage on .63 with the upload on and local recording off: no loss under the cap, and a contiguous seq at the collection point after the drain;",
+          "an outage longer than the ring;",
+          "a local download during a drain;",
+          "the route with local recording off;",
+          "consent No to Yes with a local recording running;",
+          "the close duration (decides the staging size);",
+          "heap and PSRAM before and after;",
+          "flash size before and after."
         ]
+      },
+      "scope": {
+        "path_globs": []
       },
       "metadata": {
         "binding": false,
@@ -21238,6 +21359,84 @@
     {
       "source": "ADR-311",
       "target": "ADR-199",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-313",
+      "target": "ADR-030",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-313",
+      "target": "ADR-053",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-313",
+      "target": "ADR-218",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-313",
+      "target": "ADR-263",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-313",
+      "target": "ADR-302",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-315",
+      "target": "ADR-030",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-315",
+      "target": "ADR-080",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-315",
+      "target": "ADR-213",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-315",
+      "target": "ADR-218",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-315",
+      "target": "ADR-263",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-315",
+      "target": "ADR-268",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-315",
+      "target": "ADR-299",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-315",
+      "target": "ADR-302",
       "type": "related",
       "resolved": true
     }
