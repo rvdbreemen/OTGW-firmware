@@ -1,11 +1,11 @@
 ---
 id: TASK-3121
 title: 'OTGW32: web UI shows PIC-only or confusing items'
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-27T08:53:00Z'
-updated_date: '2026-12-03T20:17:00Z'
+updated_date: '2026-12-03 20:26'
 labels:
   - webui
   - hardware
@@ -23,8 +23,8 @@ From otgw-ux-designer's check of the web UI on an OTGW32 (OTGW-field-data/_comms
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Each item (a) to (f) is hidden or labelled 'not available on this board' according to the board flag (otcommandinterface or hardware_type), with the wording agreed with the docs (bypass not available in this release)
-- [ ] #2 A web UI test per item, red on the old files and green on the change
+- [x] #1 Each item (a) to (f) is hidden or labelled 'not available on this board' according to the board flag (otcommandinterface or hardware_type), with the wording agreed with the docs (bypass not available in this release)
+- [x] #2 A web UI test per item, red on the old files and green on the change
 - [x] #3 Screenshots of the affected screens for the OTGW32 board type (fake OT-Direct device is enough), and the same screens on a PIC board unchanged
 - [x] #4 NL, DE and EL packs follow the new or changed strings through the translation sync
 <!-- AC:END -->
@@ -45,4 +45,12 @@ From otgw-ux-designer's check of the web UI on an OTGW32 (OTGW-field-data/_comms
 2026-11-29 otgw-docs, AC4 ticked on the landed state (origin/dev a8a598948, tree checked in this session): nl, de and el have the new or changed strings of this task: settings.help.otdopenbypass, otdautobypass and ledblink, h_home.nav_advanced_sub_otd, settings.pin_not_set, and settings.label.ledblink, otdopenbypass, otdautobypass (translated, not English, e.g. nl 'Statusled laten knipperen', de 'Lüftungs-Bypass jetzt öffnen'); the help texts carry the new English meaning (not the thermostat bypass relay; OTGW32 red LED once a second). Run: node --test tests/webui/i18n-lang.test.mjs gives 6 pass 0 fail; the TASK-2927 key tests above are green. TASK-2927 was closed as 2.0.0 work by Robert on 2026-11-29. STILL OPEN, task stays In Progress: AC1 items (b) boot-commands help and (c) command-bar placeholder, and therefore AC2 for those two.
 
 2026-12-03 otgw-ux-designer re-check at origin/dev 220b5796e (docs/design/otgw32-webui-review-3121.md): nothing left to change. Boot commands rows already hidden on a non-PIC board (v2.js:2243, test tests/webui/otd-board-hints-3121.test.mjs:48), so the 2026-11-29 STILL OPEN note for (b) is stale. Command bar placeholder with PS=1 stays: OT-Direct emulates the PS=1 summary (OTDirect.ino TASK-1800). otgw-webui: tick AC1 and AC2 after running the test file. Not verified: screens re-run, a real OTGW32.
+
+2026-12-03 re-check at origin/dev a7798d222 (supersedes the 2026-11-29 STILL OPEN note). (b) PIC temperature sensor row hidden (boardHidesKey pictempsensor) and the boot-commands rows hidden on OT-Direct (otgwcommandenable, otgwcommands; commit 004cbf053): sendPICBootCommands() returns at once without a PIC (OTGW-Core.ino:1568-1569, isPICEnabled() is state.pic.bAvailable, false on OT-Direct), so the rows would do nothing and the help that says PIC commands is never shown there. (c) the command bar placeholder 'Command, e.g. PS=1, TT=20.5, GW=1' is correct on OT-Direct: PS= is implemented there (OTDirect.ino:4754 otHideReports, PS=1 summary TASK-1800 at :2601), so the premise 'PS=1 is a PIC command' does not hold; no change, the question to otgw-dev is withdrawn.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+All six gaps (a)-(f) are resolved on origin/dev: (a) bypass rows hidden 8da404abd, LED label/help 27af7ee99; (b) PIC sensor row and boot-commands rows hidden on OT-Direct (004cbf053); (c) placeholder kept on purpose, PS=1 exists on OT-Direct (OTDirect.ino:4754); (d) Advanced subtitle without pic (h_home.nav_advanced_sub_otd); (e) S0 pin not set b3f9aa6ba, outputs by TASK-3120; (f) not-available line on the OT-Direct category. Evidence 2026-12-03: tests/webui/otd-board-hints-3121.test.mjs 4/4 green on origin/dev; the same file against the data dir from 004cbf053^ (git archive): 3 pass, 1 fail (PIC sensor / boot rows / subtitle / bypass test), red on the old files. AC3 screenshots (OTGW-field-data/webui-screens/3121-otd-hints-2026-11-27) and AC4 packs were ticked 2026-11-29. Not verified: no real OTGW32 unit (fake OT-Direct device), no bench run for this task.
+<!-- SECTION:FINAL_SUMMARY:END -->
