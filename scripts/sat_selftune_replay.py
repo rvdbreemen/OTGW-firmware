@@ -75,7 +75,9 @@ int main(int argc, char** argv) {
                (double)d.phMean3[SATP_WARMUP], (double)d.phMean3[SATP_FLOATING], (double)d.newCoeff, (unsigned)d.counted);
         if (d.decision != 0) { coeff = d.newCoeff; satTuneNoteCoeffChange(t, false); }
       }
+      printf("|P|%u|%u|%.4f|%.4f|%.4f", (unsigned)h.phTicks[0], (unsigned)h.phTicks[1], (double)h.phMean[0], (double)h.phMean[1], (double)(h.haveShape ? h.shape : 0.0f));
       printf("\n");
+      fflush(stdout);
     }
   }
   return 0;
@@ -240,6 +242,9 @@ def run(exe, stream, coeff):
         if len(f) > 8 and f[8] == "D":
             row.update(decision=int(f[9]), window=int(f[10]), dreason=f[11], mean3=float(f[12]), wmean=float(f[13]), fmean=float(f[14]),
                        newcoeff=float(f[15]))
+        if "P" in f:   # |P|warm-up ticks|floating ticks|warm-up mean|floating mean|shape (TASK-3236, additive)
+            i = f.index("P")
+            row.update(pt0=int(f[i + 1]), pt1=int(f[i + 2]), pm0=float(f[i + 3]), pm1=float(f[i + 4]), shape=float(f[i + 5]))
         rows.append(row)
     return rows
 

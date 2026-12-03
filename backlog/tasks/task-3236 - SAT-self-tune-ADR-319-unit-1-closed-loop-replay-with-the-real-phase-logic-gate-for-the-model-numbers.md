@@ -3,8 +3,9 @@ id: TASK-3236
 title: >-
   SAT self-tune ADR-319 unit 1: closed-loop replay with the real phase logic
   (gate for the model numbers)
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-03T22:09:55Z'
 updated_date: '2026-12-03T22:51:19Z'
 labels:
