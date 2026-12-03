@@ -8,7 +8,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-02T21:08:00Z'
-updated_date: '2026-12-03 22:25'
+updated_date: '2026-12-03 23:13'
 labels:
   - telemetry
 milestone: 2.0.0
@@ -53,4 +53,6 @@ Filed through a scratch copy of the backlog directory (id 3210, coordinator deci
 2026-12-03 23:3x otgw-poc-dev, points 1+2 host-side (coordinator order 23:21). Patch telemetry_bridge_text_mute_patch_4bf290c67 (sha256 d035103f..00afa) applied to origin/dev: git apply --check clean. RED on the old code: tests applied first, python tests/test_remote_telemetry_bridge_text_not_recorded.py: FAILED (failures=1, skipped=1), AssertionError {'B > echo': False, 'D ring-full line': False} != {} (the echo line and the ring-full line reach the recorder). GREEN with the src part (OTDirect.ino mute around the '> ' echo in otDirectBridgeEvent; OTGW-Core.ino mute around the ring-full line, only when otdBridgeLine): Ran 6 tests OK (the test's mutants are caught). Neighbour tests green: test_bridge_debug_not_recorded_3135 (10), test_otd_ring_bridge_flag_3135 (3), test_otd_loop_task_commands (8), test_otd_ring_full_no_echo (3), test_bridge_line_never_queued_3194 (6), test_bridge25238_sat_filter (15). evaluate --quick 0 FAIL. Banner bumped with bin/bump-prerelease.sh (beta.527 on this lane; re-bump at rebase). AC#1 ticked on that evidence. NOT verified: that it compiles (otdBridgeLine from OTDirect.ino must be visible inside OTGW-Core.ino in the single translation unit; the esp32-combo build is AC#2 and has not run), and any behaviour on a unit. Point 3 (response direction) stays separate. Local commit, not pushed, not built.
 
 2026-12-03 23:3x otgw-poc-dev: lane rebased on origin/dev (up to date at 714fcd83f+), banner re-bumped to beta.532 (distinct from the telemetry chain 530/531). Build slot requested as its own build (coordinator: second in queue, one cause per build).
+
+2026-12-04 00:1x otgw-poc-dev: local full run_tests stopped at coordinator/Robert order (tests run on the NAS, not here). State at stop: 334 of 451 files finished (log C:/Users/rvdbr/AppData/Local/Temp/rt_3210.log), three FAILED/TIMEOUT: test_build_lock (7 tests), test_beta_publish (601 s timeout), test_manual_generated (4 tests). Check on clean origin/dev (427955ee8, worktree, single files): test_build_lock 7 OK (so the failure was the loaded machine/another session's build lock, not this change); test_beta_publish 57 OK with OTGW_BUILD_LEDGER=0 (452 s; known per TASK-3176); test_manual_generated FAILED (failures=3) on clean origin/dev too = pre-existing, not from 3210. Open: full suite on the exact lane commit dd9cb0a09 on the NAS via otgw-bench-tester; 3210 does not push before that result.
 <!-- SECTION:NOTES:END -->
