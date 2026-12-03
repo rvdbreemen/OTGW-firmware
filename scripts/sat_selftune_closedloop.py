@@ -238,6 +238,8 @@ class Port:
         cfg = self.cfg
         if k < self.blocked:
             return 0, "wait"
+        if cfg.rule == "none":   # reported row, not a candidate: the coefficient stays at its start value (the L1 floor on the fine house, the cost on the needy ones)
+            return self._hold("no_tuning")
         if cfg.rule == "now":
             if len(self.win) >= 12:
                 self.win.pop(0)
@@ -408,6 +410,8 @@ def make_cells(which):
     afters = [("empty", "empty", 0), ("shift", "shift", 0), ("shift_lag", "shift_lag", 0), ("wait24", "wait", 24)]
     def nm(W, an, veto, clock, damp):
         return "W%d %s %s %s d%.1f" % (W, an, "veto" if veto else "noveto", clock, damp)
+    if which == "notune":   # architect's reported row, a separate run so the numbers of the other cells never depend on it
+        return [Cfg("NO TUNING (coefficient fixed at the start value)", rule="none")]
     if which == "baselines":
         return cells
     if which == "after":   # the after-step variants first: damping 0.8, start clock
@@ -584,8 +588,9 @@ def write_report(path, data, cnt, profs, a, plan):
             verdict[(lag, name)] = (v, med)
         for r in rows: lines.append(r[3])
         # paired delta against ADR-319 as accepted
-        refname = [n for n in plan if n.startswith("ADR-319")][0]
-        if lag in plan[refname][1]:
+        refs = [n for n in plan if n.startswith("ADR-319")]
+        refname = refs[0] if refs else None
+        if refname and lag in plan[refname][1]:
             lines += ["", "Paired deltas against `%s` (same draws, needy houses pooled, mean +- se; reach = days, runs where both reached within 28 d):" % refname, "",
                       "| candidate | d overshoot 14d | d flips 14d | d reach days | n |", "|---|---|---|---|---|"]
             rf = np.concatenate([data[(h, refname, lag)] for h in needy])
@@ -777,7 +782,7 @@ def main():
     gr.add_argument("--tag", default="run")
     gr.add_argument("--reps", type=int, default=300)
     gr.add_argument("--lags", default="L66,L2M")
-    gr.add_argument("--cells", choices=["baselines", "after", "full"], default="after")
+    gr.add_argument("--cells", choices=["baselines", "after", "full", "notune"], default="after")
     gr.add_argument("--sd", type=float, default=0.6)
     gr.add_argument("--workers", type=int, default=4)
     gr.add_argument("--normalprio", action="store_true", help="do not lower the priority (default: below normal)")
