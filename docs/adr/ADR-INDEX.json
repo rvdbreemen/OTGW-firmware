@@ -13089,6 +13089,69 @@
         "supersedes": [],
         "superseded_by": null
       }
+    },
+    {
+      "id": "ADR-317",
+      "title": "A paused or blocked remote telemetry gateway backs off to at most 15 minutes; a remote stop by the maintainer is pending Robert (amends ADR-299)",
+      "path": "ADR-317-a-paused-or-blocked-remote-telemetry-gateway-backs-off-to-at-most-15-minutes-a-remote-stop-by-the-maintainer-is-pending-robert-amends-adr-299.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-12-03",
+      "decision_summary": "Part A (decided by this ADR once accepted).",
+      "topics": [
+        "backoff",
+        "blocked-gateway",
+        "consent",
+        "remote-stop",
+        "remote-telemetry"
+      ],
+      "aliases": [
+        "blocked gateway poll interval",
+        "pause backoff cap",
+        "remote stop and resume",
+        "TASK-3213 P4 P5 P6"
+      ],
+      "components": [
+        "Maintainer-side stop and resume of a gateway (pending)",
+        "Remote telemetry retry backoff while paused or blocked"
+      ],
+      "symbols": [
+        "BACKOFF_MAX_MS",
+        "BACKOFF_PAUSE_MAX_MS",
+        "backoffMs",
+        "REMOTE_TELEMETRY_REFRESH_MS",
+        "remoteTelemetryBlocked"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Part A: rtel::BACKOFFPAUSEMAXMS is 15 minutes; a paused unit's probe waits follow backoffMs() with that cap.",
+          "Part A: the collection point never changes the opt-in in NVS (unchanged from ADR-299); ask stays false while paused."
+        ],
+        "must_not": [
+          "Part A: wait longer than 15 minutes between probes while paused (the random spread only shortens a wait).",
+          "Part B, if adopted: change the opt-in, the consent text or consentver because of a remote stop."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "tests/testremotetelemetrybackoff.py at 5d34836cf: the paused waits are capped at 15 minutes (red on the 60 minute cap per the TASK-3213 notes; not re-run by otgw-architect).",
+          "Bench (TASK-3213 AC #3): a block set and lifted on the server is noticed within 15 minutes by a unit in backoff.",
+          "Part B, if adopted: a host test on the real parser and gate (stopped=true captures nothing for the upload), a PB testclient.py check that a gateway can neither create nor update stopped, and the bench stop and resume."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
     }
   ],
   "relationships": [
@@ -21043,6 +21106,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-299",
+      "target": "ADR-317",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-300",
       "target": "ADR-147",
       "type": "related",
@@ -21147,6 +21216,12 @@
     {
       "source": "ADR-302",
       "target": "ADR-299",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-302",
+      "target": "ADR-317",
       "type": "related",
       "resolved": true
     },
@@ -21517,6 +21592,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-315",
+      "target": "ADR-317",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-316",
       "target": "ADR-191",
       "type": "related",
@@ -21543,6 +21624,24 @@
     {
       "source": "ADR-316",
       "target": "ADR-309",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-317",
+      "target": "ADR-299",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-317",
+      "target": "ADR-302",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-317",
+      "target": "ADR-315",
       "type": "related",
       "resolved": true
     }

@@ -9,7 +9,8 @@ documents_shipped: false
 verified_in: []
 supersedes: []
 superseded_by: null
-format: "canonical"
+related:
+  - "ADR-317"
 topics:
   - "remote-telemetry"
   - "recorder"
@@ -37,6 +38,7 @@ symbols:
   - "remoteTelemetrySendingSeq"
   - "REMOTE_TELEMETRY_RING_PSRAM"
 context_scope: "selective"
+format: "canonical"
 ---
 
 <!-- markdownlint-disable MD025 -->
