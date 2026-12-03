@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-11-27T08:53:00Z'
-updated_date: '2026-11-29T08:21:00Z'
+updated_date: '2026-12-03T20:17:00Z'
 labels:
   - webui
   - hardware
@@ -43,4 +43,6 @@ From otgw-ux-designer's check of the web UI on an OTGW32 (OTGW-field-data/_comms
 2026-11-29 STILL OPEN, task stays In Progress: AC1 items (b) and (c) have no change on origin/dev: the Boot commands help still speaks of boot commands without saying they are PIC commands (settingsHelp.h:46 area) and the command bar placeholder 'Command, e.g. PS=1, TT=20.5, GW=1' is still shown on OT-Direct (v2.html:525, v2.js:486); the earlier notes say both wait for an answer from otgw-dev on PS=1 and boot commands. AC2 therefore has no test for those two items. AC4 (NL, DE and EL packs for the new strings, the help texts of otdopenbypass, otdautobypass and ledblink) rides on TASK-2927, which Robert must confirm because of the 19 Nov note that the translated help is for 2.1.0. Owner of the open items: otgw-webui.
 
 2026-11-29 otgw-docs, AC4 ticked on the landed state (origin/dev a8a598948, tree checked in this session): nl, de and el have the new or changed strings of this task: settings.help.otdopenbypass, otdautobypass and ledblink, h_home.nav_advanced_sub_otd, settings.pin_not_set, and settings.label.ledblink, otdopenbypass, otdautobypass (translated, not English, e.g. nl 'Statusled laten knipperen', de 'Lüftungs-Bypass jetzt öffnen'); the help texts carry the new English meaning (not the thermostat bypass relay; OTGW32 red LED once a second). Run: node --test tests/webui/i18n-lang.test.mjs gives 6 pass 0 fail; the TASK-2927 key tests above are green. TASK-2927 was closed as 2.0.0 work by Robert on 2026-11-29. STILL OPEN, task stays In Progress: AC1 items (b) boot-commands help and (c) command-bar placeholder, and therefore AC2 for those two.
+
+2026-12-03 otgw-ux-designer re-check at origin/dev 220b5796e (docs/design/otgw32-webui-review-3121.md): nothing left to change. Boot commands rows already hidden on a non-PIC board (v2.js:2243, test tests/webui/otd-board-hints-3121.test.mjs:48), so the 2026-11-29 STILL OPEN note for (b) is stale. Command bar placeholder with PS=1 stays: OT-Direct emulates the PS=1 summary (OTDirect.ino TASK-1800). otgw-webui: tick AC1 and AC2 after running the test file. Not verified: screens re-run, a real OTGW32.
 <!-- SECTION:NOTES:END -->
