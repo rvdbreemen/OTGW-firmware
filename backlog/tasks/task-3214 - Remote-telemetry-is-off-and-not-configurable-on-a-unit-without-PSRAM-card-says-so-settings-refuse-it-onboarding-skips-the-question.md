@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-02T22:52:00Z'
-updated_date: '2026-12-03T10:36:00Z'
+updated_date: '2026-12-03 23:33'
 labels:
   - telemetry
   - firmware
@@ -39,4 +39,6 @@ Robert 2026-12-02 23:51: remote telemetry must be disabled when the unit has no 
 Web part (otgw-ux-designer, lane wt-ux-3214, 2026-12-03): G3 rtelCard returns early on psram===false with title + the no-PSRAM note only (no Experimental badge, switch, status, ID, consent, link or delete hint; a stored opt-in is not shown). G4 rtel.no_psram translated in nl/de/el. Test remote-telemetry-ui: no-PSRAM test red on origin/dev 5418a7c0f (present: rtelSwitch, rtelMore, rtelExperimental), green on the fix; remote-telemetry-ui 10/10, optin 16/16, id-hint 4/4, i18n-lang 6/6, i18n-no-hardcoded 3/3, i18n-followups 4/4, one file at a time. Screenshots en/nl/de/el, 1400 light and 375 dark, 0 overflow, 0 exceptions: scratchpad shots-3214. Not checked: header chip 'Telemetry offline' still shows on a no-PSRAM unit (not in G3/G4); real unit.
 
 Web part addendum (coordinator + poc-dev, 2026-12-03 11:55): the header chip 'Telemetry offline' is also hidden on psram===false (telBadgeState). Test red first: remote-telemetry-optin badge test (optin 0/1/2 x svc 0-4 with psram:false all hidden) and remote-telemetry-ui no-PSRAM test (hdrTel hidden with optin 1, svc 3); green after the fix; optin 16/16, ui 10/10, id-hint 4/4, i18n-lang 6/6, i18n-no-hardcoded 3/3.
+
+AC2 evidence (otgw-ux-designer, 2026-12-04 00:3x, docs-only). Web UI part is on dev as 38b269b9f: on a board with psram=false the Remote telemetry card shows only its title plus the rtel.no_psram note, no switch and no Learn more, and the header chip is hidden. Screenshots of that card, Settings > System at 390 px, light theme, synthetic fake device (psram:false, hostname otgw), one per language: docs/evidence/task-3214-ac2/nopsram-en-390-light.png, nopsram-nl-390-light.png, nopsram-de-390-light.png, nopsram-el-390-light.png. Each shows the card with the sentence 'Not available on this board: remote telemetry needs a board with PSRAM (extra memory). Nothing is ever sent.' in that language; no overflow at 390 px in any of the four. Script that made them: docs/evidence/task-3214-ac2/shots.mjs (run from repo root, harness tests/webui/lib/page-harness.mjs). Tests run on this tree at origin/dev: node --test tests/webui/remote-telemetry-ui.test.mjs = 10 tests, 10 pass, 0 fail, including 'no PSRAM: the card in light mode (390 px)' and 'the no-PSRAM reason is translated in nl, de and el'. NOT verified: the nl, de and el texts were not read by a native speaker; a real board without PSRAM (this is a fake device on 127.0.0.1); a phone; remote-telemetry-optin.test.mjs was not rerun in this session. AC2 is not ticked by me; the task owner ticks it from this note.
 <!-- SECTION:NOTES:END -->
