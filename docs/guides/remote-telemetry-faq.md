@@ -16,7 +16,7 @@ Source for every answer: [remote-telemetry.md](remote-telemetry.md) (with `file:
 
 **Where does it go, and who can read it?** To a server of the firmware maker, a NAS at the maker's home. The connection is encrypted and passes through Cloudflare's tunnel, which can technically see it in transit. The server does not store your internet address.
 
-**How long is it kept? Can it be deleted?** 30 days, then it is deleted automatically. To have it removed sooner, send the maintainer your gateway ID (Settings > System > Remote telemetry); it is deleted within 7 days.
+**How long is it kept? Can it be deleted?** The recordings are deleted automatically after 30 days; the device record (gateway ID, firmware version, board, last login) stays until you ask for deletion. To have it removed sooner, send the maintainer your gateway ID (Settings > System > Remote telemetry); it is deleted within 7 days.
 
 **Where do I find my gateway ID?** Settings > System > Remote telemetry, or `id` under `health.remote_telemetry` in `GET /api/v2/device/health`.
 

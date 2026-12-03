@@ -56,7 +56,7 @@ The ID is the first 50 bits of SHA-256(MAC + a random 16-byte secret kept in NVS
 
 - First run or after an update: answer the dialog.
 - Later: Settings > System > Remote telemetry, switch "Send remote telemetry" (`src/OTGW-firmware/data/v2.js:138`). Turning it off drops what was captured but not yet sent, on both Off and On (`RemoteTelemetryDevice.h:1698-1706`, `remoteTelemetryDropCaptured`). The dialog says sending stops at once (`src/OTGW-firmware/data/v2.js:137`); an upload that is already in flight was not checked (register, item 13). The same switch is available over REST as `remotetelemetry` (`restAPI.ino:4340`).
-- Data already on the server stays until the 30 days pass, or until you ask for deletion.
+- Data already on the server stays until the 30 days pass, or until you ask for deletion. The 30 days apply to the recordings. The device record (gateway ID, firmware version, board, last login, an empty label) stays on the server until you ask for deletion (register, item 15).
 
 ## Boards without PSRAM
 

@@ -16,3 +16,4 @@ For [remote-telemetry.md](remote-telemetry.md) and the FAQ. Written for 2.0.0-be
 12. **Retention job** is read from `retention.pb.js:2-3`; I did not check that it runs on the live server.
 13. **Switch off while an upload is in flight.** The dialog says sending stops at once (`src/OTGW-firmware/data/v2.js:137`); the code drops captured data on Off and On (`RemoteTelemetryDevice.h:1698-1706`), but an upload already on the wire was not checked.
 14. **Sensor serial numbers removed** (dialog text, `src/OTGW-firmware/data/v2.js:133`): masking of 1-wire addresses is not verified (release notes, Not verified yet), so the FAQ no longer lists it.
+15. **Device record stays.** The 30 day deletion covers the recordings only; the device record (ID, firmware, board, last login, empty label) is not deleted by it. Source: architect second read, 3 December 2026; not checked by me against the server code.
