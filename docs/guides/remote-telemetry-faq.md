@@ -24,7 +24,7 @@ Source for every answer: [remote-telemetry.md](remote-telemetry.md) (with `file:
 
 **My board has no PSRAM. What happens?** Nothing is sent and the question is not asked. The card says "Needs a board with PSRAM". The switch can still look on; that display is a known issue (TASK-3214), not a sign that data is leaving. The local diagnostic recording still works on such a board, with a small 8 KB ring in internal RAM. It is refused only when too little heap is free.
 
-**The server is down. Do I lose data?** The gateway queues records (up to 128 slots, fewer on a board with little free PSRAM), drops the oldest when full, and retries with a growing wait of up to 15 minutes. A short outage costs nothing; a long one loses the oldest records. How long exactly depends on load and is not measured yet.
+**The server is down. Do I lose data?** The gateway queues records (128 slots, measured on one board with 2 MB PSRAM; other sizes are not measured), drops the oldest when full, and retries with a growing wait of up to 15 minutes. A short outage costs nothing; a long one loses the oldest records. At one record per minute 128 slots are about 2 hours, by arithmetic; no outage test has measured it.
 
 **How do I see if it works?** The badge shows "Telemetry online" or "Telemetry paused". `state` in the health JSON reads `connected`, `connecting`, `error` or `off`; `sent` and `failed` count the uploads.
 
