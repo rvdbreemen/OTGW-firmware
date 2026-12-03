@@ -102,22 +102,24 @@ one opt-out flag.
    - Every request is sent with `credentials: 'omit'`, `referrerPolicy: 'no-referrer'` and `cache: 'no-store'`, as in
      ADR-262.
    - Any other location service is a new decision (a new ADR or an amendment of this one).
-   - **Until Open-Meteo answers, the place search is off.** Open-Meteo's terms say "You may only use the free API
-     services for non-commercial purposes" and list "Commercial products or promotional activities" as commercial use
-     (https://open-meteo.com/en/terms, read 2026-12-03 by a web-fetch agent). Whether free open-source firmware on sold
-     boards falls under that is not settled. Robert decided on 2026-12-03 to ask Open-Meteo himself (relayed by the
-     coordinator). Until their written answer:
-     - the location dialog shows stage 1 (GeoJS) and typed latitude and longitude, with a link that opens a map site in
-       a new tab, so the user can read off the coordinates (the site is Robert's choice; OpenStreetMap is proposed). A
-       link the user clicks fetches nothing from our code, so it needs no service decision;
-     - stage 2 (Open-Meteo geocoding) is built and tested, but stays hidden behind one constant in `v2.js` (for
-       example `LOC_PLACE_SEARCH = false`);
-     - switching it on is a one-line change, made only after Open-Meteo has allowed free use in writing, or after a
-       paid plan is in place. The answer is recorded in References with its date;
-     - if Open-Meteo says no and no plan is taken, stage 2 is removed and this ADR is amended to name one service.
+   - **The place search ships on.** Open-Meteo's terms say "You may only use the free API services for
+     non-commercial purposes" and list "Commercial products or promotional activities" as commercial use
+     (https://open-meteo.com/en/terms, read 2026-12-03 by a web-fetch agent). Robert decided that the firmware complies
+     with these terms and that no permission is asked from Open-Meteo. His words (interactive, 22:4x on 2026-12-03,
+     relayed by the coordinator): "We gaan geen goedkeuring afwachten van open meteo. Dus leuk dat je het netjes wilt
+     doen maar ik voldoe aan de ToS." This is the maintainer's own compliance judgement; this ADR states no answer or
+     position from Open-Meteo.
+   - **Attribution is required** wherever Open-Meteo data or search results are shown: the text "Weather data by
+     Open-Meteo.com" with a link to https://open-meteo.com, and "Location data based on GeoNames" next to the place
+     search results. This is the licence's own condition (https://open-meteo.com/en/licence, CC BY 4.0: "You must
+     include a link next to any location Open-Meteo data are displayed"), and Robert's compliance claim rests on it.
+     A screen that shows Open-Meteo weather values or search results without the credit is a bug.
+   - Next to stage 1 and stage 2 the dialog keeps typed latitude and longitude, with a link that opens a map site in a
+     new tab so the user can read off the coordinates (the site is open, see Open Questions). A link the user clicks
+     fetches nothing from our code, so it needs no service decision.
    - This ADR does not govern the gateway's own weather fetch from Open-Meteo (`SATweather.ino:95`, plain HTTP, every
-     15 min by default). The same terms question applies to it and is in the same mail; if the answer is no, that
-     fetch needs its own decision.
+     15 min by default). Robert's compliance statement above covers the same terms; the attribution rule applies to
+     the screens that show its values.
 2. **The gateway makes no call.** ADR-003 stays: the gateway serves plain HTTP and opens no TLS connection for this.
    ADR-218 (outbound TLS from the gateway on boards with PSRAM) does not apply: the browser makes the request, so the
    gateway needs no TLS client, no PSRAM and no flash for it.
@@ -142,7 +144,7 @@ one opt-out flag.
    - The dialog names this in plain words before the search, and next to the automatic result: "your public internet
      address and the address of this page go to geojs.io; what you type goes to open-meteo.com; nothing is sent from
      the gateway itself".
-     Open-Meteo is credited with a link.
+     The Open-Meteo and GeoNames credits are shown with a link (required, Decision 1).
 5. **What is kept.** Only the chosen coordinates, rounded to 2 decimals, in `satweatherlat` and `satweatherlon`. No
    answer of either service is stored or cached, on the gateway or in the browser. A failure (timeout, HTTP 429, a
    content blocker, a malformed answer, a 0,0 result, no search results) falls through to manual entry and never
@@ -172,7 +174,8 @@ one opt-out flag.
   `credentials: 'omit'`, `referrerPolicy: 'no-referrer'` and `cache: 'no-store'`.
 - Start the GeoJS request only while the location is 0,0 and the location step or dialog is open; start an Open-Meteo
   request only on the user's own search.
-- Tell the user in the dialog what goes to which service, and show the Open-Meteo credit with a link.
+- Tell the user in the dialog what goes to which service. Show "Weather data by Open-Meteo.com" with a link, and
+  "Location data based on GeoNames", wherever Open-Meteo data or search results appear (required).
 - Store only the chosen coordinates (2 decimals) and the opt-out flag; store the opt-out on the gateway.
 - Fall through to manual entry on every failure, without overwriting a saved location.
 
@@ -230,20 +233,18 @@ one opt-out flag.
 - **The gateway's LAN address goes along** in the `Origin` header (Decision 4, FACT from the bench capture). It is a
   private address that says little outside the home network, but it is sent. *Mitigation:* the dialog says it; a
   browser cannot drop the `Origin` header of a CORS request.
-- **Third-party terms are not checked.** Open-Meteo's free API is for non-commercial use; whether a free, open-source
-  firmware that is also sold on NodoShop hardware counts as non-commercial is not stated (licence page not readable in
-  the TASK-3227 research). GeoJS's terms of service were not read. *Mitigation:* an Open Question that blocks
-  acceptance; Robert or the coordinator checks both before the release that ships the flow.
+- **Terms compliance is the maintainer's judgement, not a confirmation by Open-Meteo.** Open-Meteo's free API is for
+  non-commercial use; Robert judged that the firmware complies (Decision 1) and asked no permission. *Mitigation:* the
+  required attribution on every screen that shows Open-Meteo data; if Open-Meteo objects, stage 2 is removed or
+  replaced through an amendment of this ADR, and the typed coordinates keep working (Decision 5).
 - **A dependency on two free services.** If either changes or stops, the flow falls back to manual entry
   (Decision 5). No firmware update is needed to survive it.
 - **One more firmware settings key** (Decision 6), with its GET, POST whitelist and hide-row entries.
 
 ## Open Questions
 
-- [ ] Open-Meteo's written answer on free use by open-source firmware on sold hardware (Robert mails them, decision
-  2026-12-03; draft in `OTGW-field-data/_comms/mail_open-meteo_draft_2026-12-03.md`). Owner: Robert. Until then the
-  place search stays off (Decision 1). Attribution is known: "Weather data by Open-Meteo.com" with a link, and
-  "Location data based on GeoNames" (https://open-meteo.com/en/licence, CC BY 4.0).
+- [x] Open-Meteo terms. — **Answered** 2026-12-03 by Robert (interactive, 22:4x, relayed by the coordinator): no
+  permission request; "ik voldoe aan de ToS". The place search ships on, with the required attribution (Decision 1).
 - [x] GeoJS terms of service: read and record what they allow. — **Answered** 2026-12-03 (web-fetch agent, quotes not
   re-opened by otgw-architect): https://www.geojs.io/tos/ has no clause on commercial use; "You must not use an
   excessive amount of API requests and querying", and GeoJS "reserves the right to limit the amount of allowed
