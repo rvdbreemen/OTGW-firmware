@@ -258,6 +258,22 @@ backlog search --modified-file platform.h --plain
 
 ---
 
+## If the CLI hangs
+
+Measured 2026-12-04 in a worktree with many active lanes: `backlog task create` ran into a 100 s timeout and printed nothing, while the process used 0.1 s of CPU. It was waiting, not computing. The cause is in the shared `backlog/config.yml`: `remote_operations: true` and `check_active_branches: true` make every call scan the remotes and every branch that was active in the last 30 days. With both set to `false` in that one worktree, the same `task create` took 13 s.
+
+`check_active_branches` is also what keeps task ids from colliding across lanes. Never change it in the shared config and never commit a change to `backlog/config.yml`.
+
+What to do:
+
+1. Run one CLI call at a time, in the foreground, and call `node <npm-prefix>/node_modules/backlog.md/cli.js ...` directly (on this machine `C:/Users/rvdbr/AppData/Roaming/npm/node_modules/backlog.md/cli.js`). Do not start a second call while one hangs, and do not run it as a background command when memory is short: the harness stops background shells under memory pressure.
+2. If it still times out, set both keys to `false` in your own worktree only (unstaged), run the one command, and restore the file at once with `git checkout backlog/config.yml`. Check `git status --short` before you commit: `backlog/config.yml` must not be listed.
+3. With the check off, the new id is taken from the local files only. The duplicate-id guard of TASK-3042 still runs at commit; rebase onto origin/dev right before you create the task, and if the guard objects, renumber as the guard says.
+
+Installed version: the CLI on this machine is 1.40.0 (`node cli.js --version`). It has no `-m` or `--milestone` option on `task create` or `task edit`, although the tables in this guide show `-m`. Where the option is missing, write the milestone in the task notes and tell the coordinator; do not edit the task file by hand (the guard blocks that).
+
+---
+
 ## Multi-line Input
 
 Shells do not convert `\n` in normal quotes. Use ANSI-C quoting:

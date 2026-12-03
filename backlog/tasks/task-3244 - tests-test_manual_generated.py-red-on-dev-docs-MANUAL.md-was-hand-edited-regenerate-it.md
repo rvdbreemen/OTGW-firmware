@@ -7,7 +7,7 @@ status: Done
 assignee:
   - '@otgw-docs'
 created_date: '2026-12-03 23:31'
-updated_date: '2026-12-03 23:32'
+updated_date: '2026-12-03 23:35'
 labels:
   - docs
 dependencies: []
@@ -32,6 +32,8 @@ Cause: commit 26105ad19 hand-edited the generated docs/MANUAL.md with the chapte
 Lesson: generated docs are regenerated with python scripts/build_manual.py, never hand-edited. Edit the chapter under docs/manuals/en or nl, run the generator, then run tests/test_manual_generated.py.
 
 Backlog CLI note: in a worktree with many active branches the CLI hangs at 100 s because backlog/config.yml has remote_operations true and check_active_branches true. For a one-off task create, set both to false locally (never stage that change), run the command (13 s), and restore the file. The TASK-3042 guard still catches a duplicate id at commit.
+
+Milestone: 2.0.0 (not set in the front matter: the installed backlog CLI is 1.40.0 and has no --milestone or -m option on task create or task edit; docs/guides/backlog-cli.md documents -m from a newer version).
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
