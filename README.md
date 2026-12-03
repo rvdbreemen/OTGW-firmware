@@ -338,6 +338,7 @@ Live monitoring, sensor values, and the WebSocket stream remain open without aut
 | Architecture Decision Records | [docs/adr/README.md](docs/adr/README.md) |
 | C4 architecture context | [docs/c4/c4-context.md](docs/c4/c4-context.md) |
 | Code quality checker | [docs/process/EVALUATION.md](docs/process/EVALUATION.md) |
+| Remote telemetry (optional, off by default): what is sent, privacy, retention | [docs/guides/remote-telemetry.md](docs/guides/remote-telemetry.md) |
 | Upgrading from 0.x | [docs/upgrade-from-0.x.md](docs/upgrade-from-0.x.md) |
 | Release notes | [docs/releases/](docs/releases/) |
 

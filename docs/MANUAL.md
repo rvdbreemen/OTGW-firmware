@@ -568,6 +568,8 @@ The Settings tab contains all device configuration, organized into sections. Aft
 
 Next to each setting label is an **i** button. Hover it, focus it with the keyboard or tap it to read a one- or two-sentence explanation of the setting. A click or tap keeps the text open and **Esc** closes it. The texts come with the firmware (served from `/settings-help.json`), not from the filesystem image.
 
+Remote telemetry (optional, off unless you say yes, ESP32-S3 boards with PSRAM only) is switched under Settings > System. What it sends, what is masked and how long it is kept: [Remote telemetry guide](guides/remote-telemetry.md).
+
 #### Wi-Fi
 
 | Setting | Description |

@@ -1,0 +1,33 @@
+# Remote telemetry: short answers for support
+
+Source for every answer: [remote-telemetry.md](remote-telemetry.md) (with `file:line`). Written for 2.0.0-beta.521.
+
+**Is it on by default?** No. It is off until you answer Yes in the dialog or switch it on under Settings > System > Remote telemetry.
+
+**I answered No. Will it ask again?** No. A No in the dialog is final. If you switch it off in Settings instead, you may be asked once more after a new release.
+
+**What does it send?** OpenTherm messages (temperatures, setpoints, flame on or off), SAT decisions, firmware debug lines, gateway events (setting changes, MQTT and REST traffic, commands to the boiler), weather and sensor readings, and your settings. It shows when your heating runs, so roughly when someone is home.
+
+**Does it send my passwords, Wi-Fi name or IP address?** Passwords and tokens are masked. Wi-Fi name, the gateway MAC and host name, IP addresses, e-mail addresses, sensor serial numbers, MQTT broker, user and topic prefix, and the NTP server name are removed from the diagnostic text. Text settings go only as "set" or "empty". The cleaning is pattern matching and not perfect, so an unusual name can still appear in a debug line.
+
+**Is my location sent?** Only if you entered one for the weather feature, rounded to 0.1 degree (about 11 km).
+
+**Is it anonymous?** Pseudonymous. The gateway ID cannot be traced back to the MAC address, but the ID, the rounded location and the heating times together can point to one household.
+
+**Where does it go, and who can read it?** To a server of the firmware maker, a NAS at the maker's home. The connection is encrypted and passes through Cloudflare's tunnel, which can technically see it in transit. The server does not store your internet address.
+
+**How long is it kept? Can it be deleted?** 30 days, then it is deleted automatically. To have it removed sooner, send the maintainer your gateway ID (Settings > System > Remote telemetry); it is deleted within 7 days.
+
+**Where do I find my gateway ID?** Settings > System > Remote telemetry, or `id` under `health.remote_telemetry` in `GET /api/v2/device/health`.
+
+**Does a firmware update or the USB migration change the ID?** No. A full flash erase does, because it removes the secret the ID is made from. Note the old ID first if you want its data deleted.
+
+**My board has no PSRAM. What happens?** Nothing is sent and the question is not asked. The card says "Needs a board with PSRAM". The switch can still look on; that display is a known issue (TASK-3214), not a sign that data is leaving.
+
+**The server is down. Do I lose data?** The gateway queues records (up to 128 slots, fewer on a board with little free PSRAM), drops the oldest when full, and retries with a growing wait of up to 15 minutes. A short outage costs nothing; a long one loses the oldest records. How long exactly depends on load and is not measured yet.
+
+**How do I see if it works?** The badge shows "Telemetry online" or "Telemetry paused". `state` in the health JSON reads `connected`, `connecting`, `error` or `off`; `sent` and `failed` count the uploads.
+
+**Does it change how SAT controls my boiler?** No. SAT's debug lines and readings feed the recorder, nothing flows back.
+
+**What is not tested yet?** The long run on the exact release build, the planned server outage test, and a full erase giving a new ID on a unit. See the guide, last section.
