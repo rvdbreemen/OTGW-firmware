@@ -7,7 +7,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [2.0.0-beta.521] - 2026-12-03
 
-Build in this beta: beta.521 only (previous public beta: beta.504; beta.505 to beta.520 were internal builds and were never published). Remote telemetry and the new flash layout are the content of this beta; SAT is unchanged.
+Build in this beta: beta.521 only (previous public beta: beta.504; beta.505 to beta.520 were internal builds and were never published). Remote telemetry and the new flash layout are the content of this beta. No change to how SAT controls the boiler; its debug lines and readings now also feed the recorder.
 
 ### BREAKING
 - The flash layout changes: the firmware slot grows from 2240 KB to 2304 KB and the file system shrinks from 768 KB to 704 KB. Every unit set up before this beta needs ONE USB flash with `flash_otgw --migrate --host <ip>`; there is no route over WiFi for this step. Save your settings first. Steps and what is kept: `docs/guides/USB_MIGRATION_PARTITION_LAYOUT.md` (TASK-2980, TASK-3195).
