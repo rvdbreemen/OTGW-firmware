@@ -11,7 +11,7 @@
 
 > **BREAKING: this beta changes the flash layout. Every unit needs ONE USB flash, there is no update over WiFi for this step.** Read "Before you flash" below before you touch the update page.
 >
-> **Update beta.504 or older ONLY with the USB tool (`flash_otgw --migrate`). Do not use the update page of the safeboot updater.** An old unit that is fed this image there stays in the safeboot updater until you flash it over USB, because the old fallback no longer fits the larger firmware.
+> **Update beta.504 or older ONLY with the USB tool (`flash_otgw --migrate`). Do not use the update page of the safeboot updater.** The old and the new layout differ, so an old unit cannot take this step over WiFi.
 
 ## In short
 
@@ -41,7 +41,7 @@ Why: the firmware has grown and no longer fits the old firmware slot. The slot g
 
 What stays: your WiFi login, your settings and the runtime files the tool lists (SAT state, the 7-day advice file, sensor labels, markers, reboot counter and log). What is lost: anything else in the file part, for example files you uploaded by hand. Keep your own copies.
 
-If you update through the browser anyway: do not. A unit on the beta.504 layout that gets this image through the update page of the safeboot updater stays in the safeboot updater and does not start the new firmware, until you flash it over USB with `flash_otgw --migrate`. The unit does not run the new firmware until then. (Source: architect review F1, not tried on a unit.)
+If you update through the browser anyway: do not. The partition table of an old unit does not match this image, and the unit cannot rewrite its own partition table over WiFi. What exactly happens on the update page has not been tried on a unit for this build; only the USB tool is tested.
 
 Going back to beta.504 or older after the migration: plan for a full erase (a full flash of the old release over USB, which also erases your WiFi login and settings). This has not been tried on a unit yet. A full erase also gives your gateway a new telemetry ID (the ID is made from the MAC address and a secret stored on the gateway, and the erase removes the secret): if you want data of the old ID deleted, note the old ID under Settings > System > Remote telemetry first. The USB migration keeps the ID.
 
