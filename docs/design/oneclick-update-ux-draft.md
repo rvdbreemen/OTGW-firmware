@@ -76,6 +76,13 @@ English-only update page strings (new, `upd.*` in update.html): Install {{ver}} 
 7. USB instructions link: which page in the docs is the target (G).
 8. If the page is reached through a reverse proxy or by hostname, the existing refusals apply to the GitHub source too (kept).
 
+## 6b. Question for Robert (ready to send after the architect's plan; one question)
+
+Q: The /update page is English only, and one-click adds about 15 new sentences. Which way?
+- A (recommended): stay English for now. Consequence: no flash cost, no new code on the page; Dutch, German and Greek users see English on the update page only, as today. The v2 surfaces (chip, popover, Advanced line, settings row) are fully translated either way. Why it wins: the page is visited a few times a year, the texts are safety-critical and exact, and a pack loader needs its own bench and native review.
+- B: add a pack loader to the update page (ADR-219 pattern). Consequence: flash and gzip cost on the safeboot-adjacent page, a second place to keep keys in step, and every error text needs a native review in three languages before it is safe to show during a firmware install. Gain: the whole update flow reads in the user's language.
+Main risk of A: a non-English user misreads a failure text. Mitigation: texts are short and say "Nothing was installed" first.
+
 ## 7. Evidence and not verified
 
 Read at origin/dev (23:2x laptop clock): v2.js, v2.html, settingsHelp.h, restAPI.ino, OTGW-ModUpdateServer-esp32.h, webui/update.html. Mockup rendered in headless Chrome at three widths (iframe widths for the phone sheets). Not verified: the real download path (CORS, redirect), any checksum source, the real update page in a browser, Greek and German by native readers, screen reader behaviour, real phone.
