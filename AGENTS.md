@@ -16,7 +16,7 @@ This block is shared word for word by CLAUDE.md, AGENTS.md (Codex) and .github/c
 - **Done needs evidence.** Tick an acceptance criterion only with evidence from the session that produced it: build output, a test run, a capture, a screenshot. For a bug fix, the same reproduction fails on the old code and passes on the fix. A waiver is the maintainer's own words, quoted in the Final Summary, together with the text of the waived AC, the risk that stays and a follow-up task id or "none".
 - **Build ledger.** Per build one ledger, `OTGW-field-data/_builds/<build>.md` (`scripts/buildledger.py`), is the single truth: a soak, bench result, test or waiver that has no line in it is not evidence, and a different binary than the soaked one needs its own soak line or a waiver line with Robert's words verbatim.
 - **Flashing and bench tests.** Only the bench-tester agent (`otgw-bench-tester`) flashes a unit, over USB or OTA, and runs bench tests. It manages every hardware unit on the laptop and chooses the tests. Other agents never flash: the developer builds, then asks the coordinator for a bench run with the githash, the absolute artifact path and the behaviour to check. The bench-tester records the evidence and ticks the bench ACs; the developer pushes after its OK.
-- **Firmware rules.** No ArduinoJson (ADR-146). No inbound HTTPS or WSS, and outbound TLS only on boards with PSRAM (ADR-218). Never write to `Serial` after init (it is the PIC link); debug output goes to telnet. PIC commands only through `addCommandToQueue()`. String literals stay in flash (`F()`, `PSTR()`, the `_P` functions). No `String` class in hot paths (ADR-180). No raw `#ifdef ESP32`/`ESP8266` outside the Platform library: use the `platformXxx()` shims and `HAS_*` flags. The web UI keeps at most the number of API calls in flight that the device reports (`rest_max_inflight`), 2 when it reports none.
+- **Firmware rules.** No ArduinoJson (ADR-146). No inbound HTTPS or WSS, and outbound TLS only on boards with PSRAM (ADR-218). On 2.x `Serial` is the USB CDC port (every env keeps `ARDUINO_USB_CDC_ON_BOOT=1`) and the PIC link is OTGWSerial on UART0: never write to UART0 (`Serial0`) outside OTGWSerial; debug output goes to telnet. PIC commands only through `addCommandToQueue()`. String literals stay in flash (`F()`, `PSTR()`, the `_P` functions). No `String` class in hot paths (ADR-180). No raw `#ifdef ESP32`/`ESP8266` outside the Platform library: use the `platformXxx()` shims and `HAS_*` flags. The web UI keeps at most the number of API calls in flight that the device reports (`rest_max_inflight`), 2 when it reports none.
 - **Versions and commits.** A commit that touches `src/OTGW-firmware/**` or `src/libraries/**` bumps `_VERSION_PRERELEASE` with `bin/bump-prerelease.sh`. Every `TASK-NNN` in a commit message needs its task file staged. The git hooks in `.githooks/` enforce both (`git config core.hooksPath .githooks`).
 - **Finish every lane.** Push only after the gates and announced freezes allow it, then `git fetch --prune` and bring your own tree up to date with origin. Once `git cherry origin/dev <branch>` shows your work landed, delete your lane branch locally and on the remote and remove your worktree. Touch only your own branches and worktrees: another session's local commits, dirty tree or branch go to the coordinator. Leftover directories move to `RvdB/OTGW-worktree-leftovers/`, never a blind delete. Checklist: `docs/guides/worktrees.md` (Finish a lane).
 - **Gates.** `python evaluate.py --quick` shows no new FAIL. Build only through `build.bat` / `./build.sh`, never `python build.py` directly. Run the tests with `python scripts/run_tests.py`.
@@ -61,7 +61,7 @@ This repository contains ESP8266 and ESP32 firmware for the NodoShop OpenTherm G
 
 - Platform: on `dev` (2.x) ESP32-S3 only (OTGW32, and the OTGW Classic with an ESP32-S3 module); the ESP8266 (NodeMCU/Wemos D1 mini, tight RAM budget) is the 1.x line on `otgw-1.x.x`.
 - Language: Arduino C/C++ in `.ino` files, built as a single translation unit.
-- Serial: reserved for the PIC after initialization. Never write to `Serial` after OTGW init.
+- Serial: on 2.x `Serial` is USB CDC (`ARDUINO_USB_CDC_ON_BOOT=1`); the PIC link is OTGWSerial on UART0. Never write to UART0 (`Serial0`) outside OTGWSerial.
 - Debug: use `DebugTln()`, `DebugTf()`, and related debug helpers. They go to Telnet port 23; do not use `Serial.print()`.
 - Branches (model changed 2026-06-20): `dev` is the DEFAULT line and carries the 2.0.0 ESP32-S3-only async + FreeRTOS firmware (epic TASK-865; ESP8266 dropped; former `feature-2.0.0-esp32s3-async`). `otgw-1.x.x` is the 1.5.x/1.6.x maintenance/LTS line (the former `dev`). `main` is ALWAYS the latest public release. Default to the current branch and port fixes between `dev` and `otgw-1.x.x` deliberately.
 
@@ -217,7 +217,7 @@ Run the smallest verification that proves the change, then broaden when the chan
 
 ## Important Constraints
 
-- Never write to `Serial` after OTGW init; it is the PIC serial link.
+- Never write to UART0 (`Serial0`) outside OTGWSerial; on 2.x it is the PIC serial link (`Serial` is USB CDC).
 - Never flash PIC firmware over WiFi using OTmonitor; that can brick the PIC.
 - Never add HTTPS or WSS support.
 - Always use `addCommandToQueue()` for OTGW/PIC commands.
