@@ -49,7 +49,7 @@ The ID is the first 50 bits of SHA-256(MAC + a random 16-byte secret kept in NVS
 - The device checks the server certificate against four pinned roots (`RemoteTelemetryRoots.h`, list in `RemoteTelemetryDevice.h:50-58`).
 - Retention: every hour at minute 17 all batches older than 30 days are deleted. It is fixed, not a setting (`tools/remote-telemetry/pocketbase/pb_hooks/retention.pb.js:2-3`). That makes the longest a stored record lives 30 days plus one hour.
 - Deletion on request: quote the gateway ID and the maintainer deletes it within 7 days (`v2.js:137`).
-- The server does not store your internet address: its request log is set not to record it. This is a statement by the maintainer after a change on 2 December 2026; the older server README still says request logs hold IP addresses for 7 days (`tools/remote-telemetry/pocketbase/README.md:32`). See the unverified register, item 1.
+- The server does not store your internet address: new request-log rows hold no client IP, and the older rows that did were purged (2 and 3 December 2026; evidence in the register, item 1). The server README in the repository may still describe the earlier 7-day IP log (`tools/remote-telemetry/pocketbase/README.md:32`) until the architect's update lands; the running server no longer keeps IPs.
 - Residual, named openly: the response direction of the port 25238 bridge is not filtered, and the maintainer accepted that as a named leftover for the betas (see the beta.521 release notes, Known issues).
 
 ## How to opt in or out
