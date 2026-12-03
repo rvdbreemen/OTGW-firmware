@@ -72,7 +72,8 @@ migrate((app) => {
   });
   app.save(batches);
 
-  // Real client IP behind the tunnel, rate limits per IP, and request logs (they hold IP addresses) for 7 days.
+  // Real client IP behind the tunnel (in memory, for the per-IP rate limits) and request logs for 7 days. The logs no
+  // longer store the IP: logs.logIP is switched off by 1764700000_logs_ip_off.js (2026-12-02).
   const settings = app.settings();
   settings.trustedProxy.headers = ["CF-Connecting-IP"];
   settings.logs.maxDays = 7;

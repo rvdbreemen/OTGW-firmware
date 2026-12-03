@@ -12,12 +12,14 @@ gateway --HTTPS--> Cloudflare edge --tunnel (outbound from the NAS)--> cloudflar
 - **No open port on the router.** `cloudflared` connects outward to Cloudflare. Through the tunnel, only the
   login and batch-upload paths reach PocketBase; everything else, the admin UI included, gets a 404.
 - **The register of gateways:** `devices` holds one record per gateway. A gateway enrolls itself on first
-  contact with its unique id (`uid`, `otgw-` + its MAC in hex) and a secret it generated, and logs in with
+  contact with its telemetry ID (`uid`: 10 base32 characters, the first 50 bits of SHA-256 over its MAC and a secret kept on the gateway, TASK-3010; gateways before that used `otgw-` + the MAC in hex) and a secret it generated, and logs in with
   those; a second enrollment of the same uid is refused. A new gateway may log by default. To stop one, switch
   on **blocked** on its record in the admin UI: from then on every request of that gateway (login, token
   refresh, its own record update, uploads, also with an older token) gets HTTP 403 with
-  `Gateway blocked (otgw-blocked): telemetry opt-in off` (`pb_hooks/blocked.pb.js`). The gateway turns its own
-  telemetry opt-in off at its next request (within about a minute) and makes no further connection. Its `label`, `fw`, `board` and `updated`
+  `Gateway blocked (otgw-blocked): telemetry opt-in off` (`pb_hooks/blocked.pb.js`). The gateway does NOT turn its
+  opt-in off: it pauses the upload, keeps recording into its send queue (oldest record dropped when full) and
+  tries again with a backoff of up to 60 minutes (`remoteTelemetryBlocked()` in `RemoteTelemetryDevice.h`). Once the
+  block is lifted, the queue goes out oldest first. Its `label`, `fw`, `board` and `updated`
   (last login) show which gateways log.
 - **Telemetry mode per gateway (TASK-2906):** a new gateway always starts in the default mode. To log more for a
   while, set on its record: `mode` = `full` (every log flag but `sattrace`), `full+trace` (all ten) or `custom`
@@ -29,7 +31,9 @@ gateway --HTTPS--> Cloudflare edge --tunnel (outbound from the NAS)--> cloudflar
   no changing, no deleting. A resend of the same `stream` + `seq` is refused (unique index), so a gateway can
   safely send a batch again after a lost reply.
 - **Retention:** every hour at minute 17, all batches older than 30 days are deleted, for every gateway. This
-  is fixed, not a setting. Request logs (they hold IP addresses) are kept 7 days.
+  is fixed, not a setting. Request logs are kept 7 days and hold no client IP address: `logs.logIP` is off
+  (migration `1764700000_logs_ip_off.js`, applied 2026-12-02 23:38); the rows with an IP from before were deleted
+  on 2026-12-02. The Cloudflare header `CF-Connecting-IP` stays trusted: the per-IP rate limits use it in memory.
 - **Who can read the data on the way:** TLS ends at the Cloudflare edge, so Cloudflare can read the payload.
   Accepted by the maintainer on 2026-11-15 (no device-side encryption).
 - **Cost:** none beyond the NAS and the domain you already have. Cloudflare Tunnel is available on the free plan.
