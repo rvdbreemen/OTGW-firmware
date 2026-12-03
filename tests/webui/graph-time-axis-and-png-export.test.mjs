@@ -47,7 +47,7 @@ function extractFunction(src, name, optional = false) {
   throw new Error('unbalanced braces in ' + name);
 }
 
-const PLOT = SRC.match(/var C_X0 = \d+, C_X1 = \d+;/)[0];   // the shipped plot bounds
+const PLOT = SRC.match(/var C_X0 = \d+, C_X1 = \d+;/)[0] + ' var GTICK_EDGE = 7;';   // the shipped plot bounds; TASK-3125: the edge a tick label keeps from the plot end (desktop 7)
 const { C_X0, C_X1 } = new Function(PLOT + ' return { C_X0: C_X0, C_X1: C_X1 };')();
 
 const MIN = 60000, HOUR = 3600000;

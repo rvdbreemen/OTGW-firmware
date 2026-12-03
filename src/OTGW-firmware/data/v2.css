@@ -295,6 +295,8 @@ html[data-theme="dark"]{--accent:var(--brand-cyan);--nav:#383838;--tile-off:#545
   .axis-txt{fill:var(--muted);font-size:10px;font-family:var(--font-mono)}
   .axis-txt.gtitle{fill:var(--text);font-weight:600}
   .axis-txt.yl{text-anchor:end}
+  /* TASK-3125: the phone layout of the Monitor graph (v2.js graphPhoneSpec): --gfs is the text size in viewBox units, set from the card width (about 10.5 px on screen) */
+  #gstrip.gphone .axis-txt{font-size:var(--gfs,25px)}
   .legend{display:flex;gap:14px;font-family:var(--font-mono);font-size:.7rem;color:var(--muted);
     padding:6px 6px 2px;flex-wrap:wrap}
   .legend i{display:inline-block;width:14px;height:3px;border-radius:2px;margin-right:5px;vertical-align:middle}

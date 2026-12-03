@@ -3487,8 +3487,91 @@
   // bottom. The static axes, gridlines and titles in v2.html (#gstrip) are drawn for these bands.
   var GPANEL = { flame: { top: 22, h: 18 }, dhw_on: { top: 54, h: 18 }, ch: { top: 86, h: 18 },
     mod: { top: 120, h: 56 }, temp: { top: 192, h: 184 } };
-  var GPLOT_TOP = GPANEL.flame.top, GPLOT_BOT = GPANEL.temp.top + GPANEL.temp.h;
+  var GPANEL_DESK = GPANEL;   // TASK-3125: GPANEL is switched to GPANEL_PHONE on a phone
+  var GPLOT_TOP = GPANEL.flame.top, GPLOT_BOT = GPANEL.temp.top + GPANEL.temp.h, GTIME_DY = 14, GLANE_H = 14, GTICK_EDGE = 7;
   var GLANE_Y = { flame: GPANEL.flame.top + GPANEL.flame.h, dhw_on: GPANEL.dhw_on.top + GPANEL.dhw_on.h, ch: GPANEL.ch.top + GPANEL.ch.h };   // lane baselines
+  // TASK-3125: the phone layout. #gstrip keeps its 780 unit wide viewBox; on a 375 px phone that is a scale of about 0.41,
+  // so the 10 unit axis text came out at about 4 px. With a card under 700 px wide the text is sized from the card width (about 10.5 px on screen, 12..32 units) and the
+  // frame makes room for it (graphPhoneSpec): a left margin for "-10°C", tall lanes, gaps for the panel titles above the
+  // panels. The desktop layout (the static markup in v2.html) is restored from 700 px.
+  var GPHONE = { maxW: 700, px: 10.5, minU: 12, maxU: 32 };
+  var GPANEL_PHONE = null, gPhone = false, gFrameDesk = null, gLayoutKey = '';
+  // The phone layout is for a card narrower than 700 px (the desktop text, 10 units, is about 9 px there): a phone, a phone in landscape.
+  function graphWantsPhone(w) { return w > 0 && w < GPHONE.maxW; }
+  // Text size in viewBox units for a card w px wide: GPHONE.px on screen (10.5 px), within 12..32 units, in steps of half a unit.
+  function graphPhoneUnits(w) { return w > 0 ? Math.max(GPHONE.minU, Math.min(GPHONE.maxU, Math.round(GPHONE.px * 780 / w * 2) / 2)) : 25; }
+  // Every phone dimension is the 25 unit design times s = f / 25, so the chart keeps the same size on screen at any width:
+  // margin 84, lanes 52, gaps 32 (title above the panel), modulation 90, temperatures 230, time labels 38 below the plot.
+  function graphPhoneSpec(f) {
+    var s = f / 25, r = Math.round, lane = r(52 * s), gap = r(32 * s), y = r(30 * s), P = {};
+    ['flame', 'dhw_on', 'ch'].forEach(function (k) { P[k] = { top: y, h: lane }; y += lane + gap; });
+    P.mod = { top: y, h: r(90 * s) }; y += P.mod.h + gap;
+    P.temp = { top: y, h: r(230 * s) };
+    var dy = r(38 * s);
+    return { f: f, s: s, tickEdge: Math.ceil(1.5 * f) + 2, x0: r(84 * s), panels: P, timeDy: dy, laneH: lane - r(8 * s), vbH: P.temp.top + P.temp.h + dy + r(10 * s) };
+  }
+  // The static frame of #gstrip: the axis, grid and band lines (no class) and the titles and labels (axis-txt).
+  function graphFrameNodes(svg) {
+    return [].filter.call(svg.children, function (n) {
+      return (n.tagName === 'line' && !n.getAttribute('class')) || (n.tagName === 'text' && n.classList.contains('axis-txt'));
+    });
+  }
+  // The frame for a phone spec as markup (same elements as v2.html: lines, titles with data-i18n, y labels, #gAxHi/#gAxMid/#gAxLo).
+  function graphPhoneFrame(sp) {
+    var P = sp.panels, x0 = sp.x0, s = sp.s, r = Math.round, o = '';
+    function ln(y, op) { return '<line x1="' + x0 + '" y1="' + y + '" x2="772" y2="' + y + '" stroke="#8b949e"' + (op ? ' stroke-opacity="' + op + '"' : '') + '/>'; }
+    function tx(x, y, cls, text, key, id) {
+      return '<text class="axis-txt' + (cls ? ' ' + cls : '') + '" x="' + x + '" y="' + y + '"' + (id ? ' id="' + id + '"' : '') +
+        (key ? ' data-i18n="' + key + '"' : '') + '>' + esc(text) + '</text>';
+    }
+    var lanes = [['flame', 'h_mon.graph_flame'], ['dhw_on', 'h_mon.graph_dhw'], ['ch', 'h_mon.graph_ch']], top = P.flame.top, bot = P.temp.top + P.temp.h;
+    o += '<line x1="' + x0 + '" y1="' + top + '" x2="' + x0 + '" y2="' + bot + '" stroke="#8b949e"/>';
+    lanes.forEach(function (l) { o += ln(P[l[0]].top + P[l[0]].h); });
+    o += ln(P.mod.top, '.2') + ln(P.mod.top + P.mod.h / 2, '.2') + ln(P.mod.top + P.mod.h);
+    o += ln(P.temp.top, '.2') + ln(P.temp.top + P.temp.h / 2, '.2') + ln(P.temp.top + P.temp.h);
+    lanes.forEach(function (l) {
+      var p = P[l[0]];
+      o += tx(x0 + r(4 * s), p.top - r(8 * s), 'gtitle', t(l[1]), l[1]);
+      o += tx(x0 - r(4 * s), p.top + r(18 * s), 'yl', t('h_mon.graph_lane_on'), 'h_mon.graph_lane_on') + tx(x0 - r(4 * s), p.top + p.h + r(2 * s), 'yl', t('h_mon.graph_lane_off'), 'h_mon.graph_lane_off');
+    });
+    o += tx(x0 + r(4 * s), P.mod.top - r(8 * s), 'gtitle', t('graph.series_mod'), 'graph.series_mod');
+    o += tx(x0 - r(4 * s), P.mod.top + r(8 * s), 'yl', '100%') + tx(x0 - r(4 * s), P.mod.top + P.mod.h / 2 + r(9 * s), 'yl', '50%') + tx(x0 - r(4 * s), P.mod.top + P.mod.h + r(2 * s), 'yl', '0%');
+    o += tx(x0 + r(4 * s), P.temp.top - r(8 * s), 'gtitle', t('h_mon.graph_temps'), 'h_mon.graph_temps');
+    o += tx(x0 - r(4 * s), P.temp.top + r(8 * s), 'yl', '90°', null, 'gAxHi') + tx(x0 - r(4 * s), P.temp.top + P.temp.h / 2 + r(9 * s), 'yl', '50°', null, 'gAxMid') + tx(x0 - r(4 * s), P.temp.top + P.temp.h + r(2 * s), 'yl', '10°', null, 'gAxLo');
+    return o;
+  }
+  // Switch #gstrip between the desktop and the phone layout, and re-fit the phone layout to the card width (no-op when
+  // neither changed).
+  function graphApplyLayout() {
+    var svg = document.getElementById('gstrip'); if (!svg) return;
+    var w = svg.getBoundingClientRect().width, want = graphWantsPhone(w), f = want ? graphPhoneUnits(w) : 0;
+    if (!(w > 0) && gLayoutKey) return;   // a hidden tab has no width: keep the layout it has
+    var key = want ? 'phone' + f : 'desk';
+    if (gFrameDesk === null) gFrameDesk = graphFrameNodes(svg).map(function (n) { return n.outerHTML; }).join('');
+    if (key === gLayoutKey) return;
+    gLayoutKey = key; gPhone = want;
+    var sp = want ? graphPhoneSpec(f) : null;
+    C_X0 = want ? sp.x0 : 34; GPANEL_PHONE = want ? sp.panels : null; GPANEL = want ? sp.panels : GPANEL_DESK;
+    GPLOT_TOP = GPANEL.flame.top; GPLOT_BOT = GPANEL.temp.top + GPANEL.temp.h;
+    GTIME_DY = want ? sp.timeDy : 14; GLANE_H = want ? sp.laneH : 14; GTICK_EDGE = want ? sp.tickEdge : 7;
+    GLANE_Y = { flame: GPANEL.flame.top + GPANEL.flame.h, dhw_on: GPANEL.dhw_on.top + GPANEL.dhw_on.h, ch: GPANEL.ch.top + GPANEL.ch.h };
+    svg.setAttribute('viewBox', '0 0 780 ' + (want ? sp.vbH : 398));
+    svg.classList.toggle('gphone', want);
+    if (svg.style && svg.style.setProperty) { if (want) svg.style.setProperty('--gfs', f + 'px'); else svg.style.removeProperty('--gfs'); }
+    graphFrameNodes(svg).forEach(function (n) { svg.removeChild(n); });
+    svg.insertAdjacentHTML('afterbegin', want ? graphPhoneFrame(sp) : gFrameDesk);
+    applyI18n(svg);
+    gTimeSig = '';   // the time ticks are rebuilt for the new plot bounds
+    if (gCursor) { gCursor.setAttribute('y1', GPLOT_TOP); gCursor.setAttribute('y2', GPLOT_BOT); }
+  }
+  // A rotation or a resize redraws the graph for the new width (the page redraws it on new data too).
+  try {
+    var gRsT = 0;
+    window.addEventListener('resize', function () {
+      if (gRsT) clearTimeout(gRsT);
+      gRsT = setTimeout(function () { gRsT = 0; if (isMonitorVisible('mgraph')) renderGraph(); }, 150);
+    });
+  } catch (e) { }
   // TASK-1821: dashed markers where the live connection (WebSocket) dropped (up 0, red) and came back (up 1,
   // green), since this page was opened. A drop counts only after an open socket; failed reconnects in one
   // outage add nothing. The chip #chipMarks hides them (remembered per browser, default on).
@@ -3741,7 +3824,7 @@
   // does not hold its value over it. kind 't' = temperature line, 'm' = modulation area, 'l' = on/off
   // area 14 high; 'm' and 'l' close each subpath on the baseline `laneY`. `y` maps a value (temperature,
   // or modulation 0-100 %) to a y coordinate.
-  function graphPath(c, kind, y, laneY) {
+  function graphPath(c, kind, y, laneY, laneH) {
     var d = '', seg = [], i;
     function flush() {
       if (!seg.length) return;
@@ -3752,7 +3835,7 @@
         pts.push(seg[seg.length - 1][0] + ',' + laneY);
       } else if (kind === 'l') {
         pts.push(seg[0][0] + ',' + laneY);   // TASK-1821: a closed on/off area, as the 1.x step areas
-        for (q = 0; q < seg.length; q++) { var yy = laneY - (seg[q][1] ? 14 : 0); if (py !== null) pts.push(seg[q][0] + ',' + py); pts.push(seg[q][0] + ',' + yy); py = yy; }
+        for (q = 0; q < seg.length; q++) { var yy = laneY - (seg[q][1] ? (laneH || 14) : 0); if (py !== null) pts.push(seg[q][0] + ',' + py); pts.push(seg[q][0] + ',' + yy); py = yy; }
         pts.push(seg[seg.length - 1][0] + ',' + laneY);
       } else {
         for (q = 0; q < seg.length; q++) pts.push(seg[q][0] + ',' + y(seg[q][1]).toFixed(1));
@@ -3775,6 +3858,7 @@
   // oldest first, null for no reading (the line breaks there). kind 'l' = on/off area (18 high), 'm' =
   // modulation 0-100 % (56 high), 't' = auto-scaled line panel (unit on the axis, 120 high or p.h). Plot x 34..772.
   function drawPanelChart(svg, spec) {
+    var C_X0 = 34;   // TASK-3125: the small charts (Home strip, SAT loop) keep their layout; only the Monitor graph has a phone one
     var n = spec.n, H = { l: 18, m: 56, t: 120 }, y = 18, out = '', lines = '';
     function X(i) { return n > 1 ? C_X0 + i * (C_X1 - C_X0) / (n - 1) : C_X1; }
     function txtEl(x, yy, s, cls) { return '<text class="axis-txt' + (cls ? ' ' + cls : '') + '" x="' + x + '" y="' + yy + '"' + (cls === 'yl' ? ' text-anchor="end"' : '') + '>' + esc(s) + '</text>'; }
@@ -3828,6 +3912,7 @@
   function graphChipWindowMs(ch) { return parseInt(ch.getAttribute('data-win-ms'), 10) || 3600000; }
   function renderGraph() {
     var g = document.getElementById('gSer'); if (!g) return;
+    graphApplyLayout();   // TASK-3125
     gLastRender = Date.now();
     var win = graphWindowMs || 3600000, t0 = gLastRender - win, span = C_X1 - C_X0;
     var arr = windowedSamples(), keys = graphKeys(arr), metas = keys.map(gMeta), cols = {}, lo = Infinity, hi = -Infinity;
@@ -3862,7 +3947,7 @@
         if (graphSeriesDashed(k)) el.setAttribute('stroke-dasharray', '5 4');
         g.appendChild(el);
       }
-      if (!gOff[k] && c.length) d = kind === 'm' ? graphPath(c, kind, ym, MP.top + MP.h) : graphPath(c, kind, y, GLANE_Y[k]);
+      if (!gOff[k] && c.length) d = kind === 'm' ? graphPath(c, kind, ym, MP.top + MP.h) : graphPath(c, kind, y, GLANE_Y[k], GLANE_H);
       el.setAttribute('d', d);
     });
     // TASK-1546: the room dropout is its own line in a different colour along the bottom of the plot; it follows the room legend toggle
@@ -3994,7 +4079,7 @@
         if (dl.getMinutes() !== 0 || dl.getHours() % stepH !== 0) continue;
       }
       var x = C_X0 + (t - t0) / win * (C_X1 - C_X0);
-      if (x < C_X0 + 16 || x > C_X1 - 7) continue;
+      if (x < C_X0 + 16 || x > C_X1 - GTICK_EDGE) continue;
       var d = new Date(t);
       out.push({ t: t, x: x, label: (step >= 10800000 && d.getHours() === 0 && d.getMinutes() === 0)
         ? p2(d.getDate()) + '-' + p2(d.getMonth() + 1) : p2(d.getHours()) + ':' + p2(d.getMinutes()) });
@@ -4012,7 +4097,7 @@
       ticks.forEach(function (k) {
         var ln = document.createElementNS(NS, 'line'), tx = document.createElementNS(NS, 'text');
         ln.setAttribute('y1', GPLOT_TOP); ln.setAttribute('y2', GPLOT_BOT); ln.setAttribute('stroke', '#8b949e'); ln.setAttribute('stroke-opacity', '.15');
-        tx.setAttribute('class', 'axis-txt'); tx.setAttribute('y', GPLOT_BOT + 14); tx.setAttribute('text-anchor', 'middle'); tx.textContent = k.label;
+        tx.setAttribute('class', 'axis-txt'); tx.setAttribute('y', GPLOT_BOT + GTIME_DY); tx.setAttribute('text-anchor', 'middle'); tx.textContent = k.label;
         g.appendChild(ln); g.appendChild(tx);
       });
     }
