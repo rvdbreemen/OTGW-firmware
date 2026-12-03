@@ -64,7 +64,10 @@ Remote telemetry only runs on a board with PSRAM (`RemoteTelemetryDevice.h:25`, 
 
 The local diagnostic recording is a separate feature and stays available on a board without PSRAM. It uses a small ring of 8 KB in internal RAM (`RemoteTelemetryDevice.h:1248`, `:1251`) and is refused only when too little heap is free: it needs one free block for the ring and its buffers, and at least 5,120 bytes must stay free afterwards (`RemoteTelemetryDevice.h:1395-1399`). On a board with PSRAM the ring is 1.5 MB (`RemoteTelemetryDevice.h:1250`).
 
-Current state, stated truthfully: the card shows the label "Needs a board with PSRAM" (`src/OTGW-firmware/data/v2.js:143`), but the switch itself can still display as on on such a board. Making the card read-only and skipping the question in onboarding are open work in TASK-3214; the upload itself is already blocked. The beta.522 release notes list this under Known issues.
+What the web page shows depends on the build:
+
+- **beta.522 and older:** the card shows the label "Needs a board with PSRAM" (`rtel.needs_psram`, `src/OTGW-firmware/data/v2.js:143`), but the switch itself can still display as on on such a board. The upload is blocked anyway. The beta.522 release notes list this under Known issues.
+- **Builds after beta.522 (on `dev`, commit 38b269b9f, TASK-3214):** on a board without PSRAM the Remote telemetry card shows its title and one sentence and nothing else: "Not available on this board: remote telemetry needs a board with PSRAM (extra memory). Nothing is ever sent." (`rtel.no_psram`, `src/OTGW-firmware/data/v2.js:151`; card code `v2.js:9537-9543`). There is no switch, status, gateway ID or consent text, and a stored opt-in is not shown. The header badge stays hidden when the health call reports `psram: false` (`telBadgeState`, `src/OTGW-firmware/data/v2.js:9326`). Whether the onboarding skips the question on such a board is checked by the firmware side (`askNow` returns false), not by this card; TASK-3214 is still In Progress, so a bench check on a board without PSRAM is not done.
 
 ## When the server is not reachable
 
@@ -78,7 +81,7 @@ Current state, stated truthfully: the card shows the label "Needs a board with P
 
 ## Troubleshooting
 
-- **Status badge** (Settings card and header): "Telemetry online", "Telemetry paused", or off (`src/OTGW-firmware/data/v2.js:144-145`, `src/OTGW-firmware/data/v2.js:9332`). The `state` field in `health.remote_telemetry` reads `off`, `connected`, `error` or `connecting` (`restAPI.ino:3742`).
+- **Status badge** (Settings card and header): "Telemetry online", "Telemetry paused", or off (`src/OTGW-firmware/data/v2.js:144-145`, `src/OTGW-firmware/data/v2.js:9332`). On a board without PSRAM, builds after beta.522 hide the badge and show no card controls (see Boards without PSRAM). The `state` field in `health.remote_telemetry` reads `off`, `connected`, `error` or `connecting` (`restAPI.ino:3742`).
 - **Health fields** under `GET /api/v2/device/health` (`restAPI.ino:3715-3750`): `enabled`, `svc`, `capturing`, `connects`, `connect_fails`, `sent`, `failed`, `last_status`, `evicted`, `dropped`, `tls_refused`, `id`, `queue_slots_planned`, `queue_slots`, `optin`, `ask`, `consent_ver`, `consent_at`, `state`, `lost_lock`, `lost_full`, `lost_cut`, `psram`, `maxblock`, `min_free`, plus connection memory counters (`conn_heap`, `conn_block`, `conn_psram`, `fail_heap`, `fail_block`, `heap_skips`).
 - `last_status` is the HTTP status of the last attempt. `connect_fails` rising with `state: error` means the server or the network is unreachable. `tls_refused` rising means certificate verification failed.
 - `optin: 1` and `consent_ver: 0` means "opted in under an older text": nothing is sent until you answer the dialog again (`RemoteTelemetryPolicy.h:272-285`).
@@ -91,7 +94,14 @@ This list mirrors the beta.522 release notes, "Not verified yet" and "Known issu
 - No long run (8 hours) on the exact release build; the evidence is from the build just before it, with identical firmware source.
 - The outage behaviour is only seen on one natural time-out and one short unplanned server restart; the planned outage test (R5) has not been run.
 - A full erase gives a new ID: described from the code, not tested on a unit.
-- No-PSRAM card and onboarding: TASK-3214.
+- No-PSRAM card: changed on `dev` after beta.522 (see Boards without PSRAM); not yet seen on a unit. Onboarding on such a board and the firmware refusal of an old stored opt-in: TASK-3214, In Progress.
 - The unit stops sending when the server pauses or blocks its ID: follow-up TASK-3213.
 - nl, de and el texts of the dialog are not all complete: TASK-3211.
 - The server dashboard: TASK-3212.
+
+## Proposed changes, not in the firmware
+
+Two decisions are written down as Proposed ADRs. Neither is accepted and neither is in the code on `dev`; everything above describes the code as it is. They may change before they are accepted.
+
+- **One buffer for outages** (`docs/adr/ADR-315-*.md`): the PSRAM ring would become the only outage buffer for both the upload and the local download, and the send queue of up to 128 slots would be removed. Today the queue and the local recording ring exclude each other on a 2 MB board (see "When the server is not reachable").
+- **Backoff while paused, and stop/resume of one gateway** (`docs/adr/ADR-317-*.md`): a paused or blocked gateway would back off to at most 15 minutes instead of 60, and the maintainer could stop and resume one gateway from the server. The user's own choice and the consent text would not change. Robert decided the stop and resume behaviour on 2026-12-03 (ADR-317 part B): records kept from before a stop are sent after the resume, a block beats a stop, and records captured during a stop are not sent. This is still Proposed and not in the firmware. Today the cap while paused is 60 minutes and the unit has no stop or resume.

@@ -22,7 +22,7 @@ Source for every answer: [remote-telemetry.md](remote-telemetry.md) (with `file:
 
 **Does a firmware update or the USB migration change the ID?** No. A full flash erase does, because it removes the secret the ID is made from. Note the old ID first if you want its data deleted.
 
-**My board has no PSRAM. What happens?** Nothing is sent and the question is not asked. The card says "Needs a board with PSRAM". The switch can still look on; that display is a known issue (TASK-3214), not a sign that data is leaving. The local diagnostic recording still works on such a board, with a small 8 KB ring in internal RAM. It is refused only when too little heap is free.
+**My board has no PSRAM. What happens?** Nothing is sent and the question is not asked. In beta.522 the card says "Needs a board with PSRAM" and the switch can still look on; that display is a known issue, not a sign that data is leaving. Builds after beta.522 show only the sentence "Not available on this board" with no switch and no header badge (TASK-3214, on `dev`, not yet seen on a unit). The local diagnostic recording still works on such a board, with a small 8 KB ring in internal RAM. It is refused only when too little heap is free.
 
 **The server is down. Do I lose data?** The gateway queues records (up to 128 records, measured on one 2 MB board with local recording off; about 45 when local recording was started first; other PSRAM sizes are not measured; a later change merges both), drops the oldest when full, and retries with a growing wait of up to 15 minutes. A short outage costs nothing; a long one loses the oldest records. At one record per minute 128 records are about 2 hours, by arithmetic; no outage test has measured it.
 

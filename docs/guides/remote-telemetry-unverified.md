@@ -8,7 +8,7 @@ For [remote-telemetry.md](remote-telemetry.md) and the FAQ. Written for 2.0.0-be
 4. **Retry wait spread.** Constants and function say 50 to 100 % of the base (`RemoteTelemetryPolicy.h:31-35`); the stale header says 0 to 20 % extra. Guide follows the function.
 5. **Deletion within 7 days** is a promise in the dialog text (`src/OTGW-firmware/data/v2.js:137`), not something the server enforces. No procedure document found.
 6. **Response-direction residual** (port 25238 bridge). Named in the release notes; the ADR that records the acceptance (ADR-312 item 5) is not on origin/dev. The guide points to the release notes only.
-7. **Switch shows on without PSRAM.** From the Known issues of the release notes and the TASK-3214 gap list (otgw-poc-dev, 2026-12-03); not reproduced by me on a unit.
+7. **Switch shows on without PSRAM (beta.522).** From the Known issues of the release notes and the TASK-3214 gap list (otgw-poc-dev, 2026-12-03); not reproduced by me on a unit. After beta.522 the card shows only the no-PSRAM sentence and hides the header badge (commit 38b269b9f, read in `v2.js:9326`, `v2.js:9537-9543`; the web UI tests of that commit ran in the lane, I did not run them); not seen on a unit without PSRAM.
 8. **A full erase gives a new ID.** From the code comment `RemoteTelemetryPolicy.h:60-63` and `RemoteTelemetryDevice.h:1969-1982`; not tested on a unit.
 9. **nl, de, el dialog texts.** Not read for this guide; completeness is TASK-3211.
 10. **Weather and sensor readings.** The event list names weather, BLE, Dallas and S0 capture points (`RemoteTelemetryEvents.h:28-37`), but the S0 and date events are not written in the first beta (`RemoteTelemetryDevice.h:779`, `:890`). I did not trace which of the others are written on every board.

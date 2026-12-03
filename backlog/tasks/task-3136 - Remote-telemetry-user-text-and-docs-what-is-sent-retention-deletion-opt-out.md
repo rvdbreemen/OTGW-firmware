@@ -3,11 +3,11 @@ id: TASK-3136
 title: >-
   Remote telemetry: user text and docs (what is sent, retention, deletion,
   opt-out)
-status: To Do
+status: In Progress
 assignee:
   - '@otgw-docs'
 created_date: '2026-11-27T19:04:00Z'
-updated_date: '2026-11-27T19:54:00Z'
+updated_date: '2026-12-03T17:26:00Z'
 labels: []
 milestone: 2.0.0
 dependencies: []
@@ -26,3 +26,9 @@ Robert's order (relayed by the coordinator 2026-11-27 19:5x): remote telemetry i
 - [ ] #1 A docs page in plain words: what is collected, what never, where it is stored (EU, self-hosted), 30 days retention, how to delete and opt out, experimental, PSRAM boards only
 - [ ] #2 Release notes line for the beta; consent dialog links to the page; tests/test_docs_no_em_dash.py green
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-03 18:50 otgw-docs: guide, FAQ and register are on origin/dev (beta.522); updated for the post-beta.522 no-PSRAM card (38b269b9f) and a Proposed-ADR section (ADR-315, ADR-317; not in code). AC1 met (guide). AC2 open: release notes line exists in beta.522; the consent dialog does not link to the guide (no reference in v2.js), that is a web UI change for otgw-ux-designer, not docs.
+<!-- SECTION:NOTES:END -->

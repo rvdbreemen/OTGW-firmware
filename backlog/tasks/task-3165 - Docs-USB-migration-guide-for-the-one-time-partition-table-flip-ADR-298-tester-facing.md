@@ -3,10 +3,11 @@ id: TASK-3165
 title: >-
   Docs: USB migration guide for the one-time partition table flip (ADR-298),
   tester-facing
-status: To Do
+status: Done
 assignee:
   - '@otgw-docs'
 created_date: '2026-11-28T21:02:00Z'
+updated_date: '2026-12-03T17:27:00Z'
 labels:
   - docs
 milestone: 2.0.0
@@ -23,7 +24,13 @@ Write the tester-facing guide for the one-time USB layout migration of the flip 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Guide exists in docs/ (Linux/macOS, Windows, macOS-specific notes if any) with the exact commands, what is kept and what is lost, and the recovery steps from the facts above
-- [ ] #2 Every claim about a halfway-stopped flash or a downgrade is either bench-verified by the bench-tester or labelled not verified
-- [ ] #3 BREAKING section text for the flip release notes drafted, in plain words, no stable date
+- [x] #1 Guide exists in docs/ (Linux/macOS, Windows, macOS-specific notes if any) with the exact commands, what is kept and what is lost, and the recovery steps from the facts above
+- [x] #2 Every claim about a halfway-stopped flash or a downgrade is either bench-verified by the bench-tester or labelled not verified
+- [x] #3 BREAKING section text for the flip release notes drafted, in plain words, no stable date
 <!-- AC:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+AC1: docs/guides/USB_MIGRATION_PARTITION_LAYOUT.md on origin/dev (Linux/macOS, Windows, commands, kept/lost, recovery; reworked for safeboot3 2368K/640K in beta.522). AC2: every halfway-stop, downgrade and restore claim is bench-verified or listed under Not verified in the guide and in the beta.522 notes (both 3 Dec restore runs with the old tool did not hold, retest with the new tool passed once on .63). AC3: BREAKING block with the USB-only rule is in docs/releases/RELEASE_NOTES_2.0.0-beta.522.md, no stable date. Tests: tests/test_docs_no_em_dash.py and tests/test_manual_generated.py pass.
+<!-- SECTION:FINAL_SUMMARY:END -->
