@@ -1,0 +1,130 @@
+[
+ {
+  "lang": "en",
+  "state": "connected",
+  "width": 1400,
+  "text": "Remote telemetry\nEXPERIMENTAL\nSend remote telemetry\n\nExperimental. Off unle  you  ay ye . Turning it off  top   ending at once, but doe  not delete data already  ent.\n\nStatu \nOn, connected\nGateway ID\na1B2c3D4e5Copy\nCon ent\n2026-11-27, text ver ion 1\nWhat i   e",
+  "overflowX": false,
+  "docOverflow": false
+ },
+ {
+  "lang": "en",
+  "state": "never",
+  "width": 375,
+  "text": "Remote telemetry\nEXPERIMENTAL\nSend remote telemetry\n\nExperimental. Off unle  you  ay ye . Turning it off  top   ending at once, but doe  not delete data already  ent.\n\nStatu \nOff\nGateway ID\nnot a igned yet (it appear  after the fir t time you turn thi  on)\nWha",
+  "overflowX": false,
+  "docOverflow": false
+ },
+ {
+  "lang": "en",
+  "state": "connected",
+  "width": 375,
+  "text": "Remote telemetry\nEXPERIMENTAL\nSend remote telemetry\n\nExperimental. Off unle  you  ay ye . Turning it off  top   ending at once, but doe  not delete data already  ent.\n\nStatu \nOn, connected\nGateway ID\na1B2c3D4e5Copy\nCon ent\n2026-11-27, text ver ion 1\nWhat i   e",
+  "overflowX": false,
+  "docOverflow": false
+ },
+ {
+  "lang": "en",
+  "state": "nopsram",
+  "width": 375,
+  "text": "Remote telemetry\n\nNot available on thi  board: remote telemetry need  a board with PSRAM (extra memory). Nothing i  ever  ent.",
+  "overflowX": false,
+  "docOverflow": false
+ },
+ {
+  "lang": "nl",
+  "state": "connected",
+  "width": 1400,
+  "text": "Remote telemetry\nEXPERIMENTEEL\nRemote telemetry ver turen\n\nExperimenteel. Uit, tenzij je ja zegt. Uitzetten  topt het ver turen direct, maar verwijdert al ver tuurde gegeven  niet.\n\nStatu \nAan, verbonden\nGateway-ID\na1B2c3D4e5Kopiëren\nToe temming\n2026-11-27, te",
+  "overflowX": false,
+  "docOverflow": false
+ },
+ {
+  "lang": "nl",
+  "state": "never",
+  "width": 375,
+  "text": "Remote telemetry\nEXPERIMENTEEL\nRemote telemetry ver turen\n\nExperimenteel. Uit, tenzij je ja zegt. Uitzetten  topt het ver turen direct, maar verwijdert al ver tuurde gegeven  niet.\n\nStatu \nUit\nGateway-ID\nnog niet toegewezen (ver chijnt nadat je dit voor het ee",
+  "overflowX": false,
+  "docOverflow": false
+ },
+ {
+  "lang": "nl",
+  "state": "connected",
+  "width": 375,
+  "text": "Remote telemetry\nEXPERIMENTEEL\nRemote telemetry ver turen\n\nExperimenteel. Uit, tenzij je ja zegt. Uitzetten  topt het ver turen direct, maar verwijdert al ver tuurde gegeven  niet.\n\nStatu \nAan, verbonden\nGateway-ID\na1B2c3D4e5Kopiëren\nToe temming\n2026-11-27, te",
+  "overflowX": false,
+  "docOverflow": false
+ },
+ {
+  "lang": "nl",
+  "state": "nopsram",
+  "width": 375,
+  "text": "Remote telemetry\n\nNiet be chikbaar op dit board: remote telemetry heeft een board met PSRAM (extra geheugen) nodig. Er wordt nooit iet  ver tuurd.",
+  "overflowX": false,
+  "docOverflow": false
+ },
+ {
+  "lang": "de",
+  "state": "connected",
+  "width": 1400,
+  "text": "Remote-Telemetrie\nEXPERIMENTELL\nRemote-Telemetrie  enden\n\nExperimentell. Au ,  olange Sie nicht zu timmen. Beim Au chalten wird da  Senden  ofort beendet, bereit  ge endete Daten werden jedoch nicht gelö cht.\n\nStatu \nAn, verbunden\nGateway-ID\na1B2c3D4e5Kopieren",
+  "overflowX": false,
+  "docOverflow": false
+ },
+ {
+  "lang": "de",
+  "state": "never",
+  "width": 375,
+  "text": "Remote-Telemetrie\nEXPERIMENTELL\nRemote-Telemetrie  enden\n\nExperimentell. Au ,  olange Sie nicht zu timmen. Beim Au chalten wird da  Senden  ofort beendet, bereit  ge endete Daten werden jedoch nicht gelö cht.\n\nStatu \nAu \nGateway-ID\nnoch nicht vergeben (er chei",
+  "overflowX": false,
+  "docOverflow": false
+ },
+ {
+  "lang": "de",
+  "state": "connected",
+  "width": 375,
+  "text": "Remote-Telemetrie\nEXPERIMENTELL\nRemote-Telemetrie  enden\n\nExperimentell. Au ,  olange Sie nicht zu timmen. Beim Au chalten wird da  Senden  ofort beendet, bereit  ge endete Daten werden jedoch nicht gelö cht.\n\nStatu \nAn, verbunden\nGateway-ID\na1B2c3D4e5Kopieren",
+  "overflowX": false,
+  "docOverflow": false
+ },
+ {
+  "lang": "de",
+  "state": "nopsram",
+  "width": 375,
+  "text": "Remote-Telemetrie\n\nAuf die em Board nicht verfügbar: Remote-Telemetrie benötigt ein Board mit PSRAM (zu ätzlicher Speicher). E  wird nie etwa  ge endet.",
+  "overflowX": false,
+  "docOverflow": false
+ },
+ {
+  "lang": "el",
+  "state": "connected",
+  "width": 1400,
+  "text": "Απομακρυσμένη τηλεμετρία\nΠΕΙΡΑΜΑΤΙΚΟ\nΑποστολή απομακρυσμένης τηλεμετρίας\n\nΠειραματικό. Απενεργοποιημένο, εκτός αν συμφωνήσετε. Η απενεργοποίηση σταματά αμέσως την αποστολή, αλλά δεν διαγράφει δεδομένα που έχουν ήδη σταλεί.\n\nΚατάσταση\nΕνεργή, συνδεδεμένη\nΑναγνω",
+  "overflowX": false,
+  "docOverflow": false
+ },
+ {
+  "lang": "el",
+  "state": "never",
+  "width": 375,
+  "text": "Απομακρυσμένη τηλεμετρία\nΠΕΙΡΑΜΑΤΙΚΟ\nΑποστολή απομακρυσμένης τηλεμετρίας\n\nΠειραματικό. Απενεργοποιημένο, εκτός αν συμφωνήσετε. Η απενεργοποίηση σταματά αμέσως την αποστολή, αλλά δεν διαγράφει δεδομένα που έχουν ήδη σταλεί.\n\nΚατάσταση\nΑνενεργή\nΑναγνωριστικό gat",
+  "overflowX": false,
+  "docOverflow": false
+ },
+ {
+  "lang": "el",
+  "state": "connected",
+  "width": 375,
+  "text": "Απομακρυσμένη τηλεμετρία\nΠΕΙΡΑΜΑΤΙΚΟ\nΑποστολή απομακρυσμένης τηλεμετρίας\n\nΠειραματικό. Απενεργοποιημένο, εκτός αν συμφωνήσετε. Η απενεργοποίηση σταματά αμέσως την αποστολή, αλλά δεν διαγράφει δεδομένα που έχουν ήδη σταλεί.\n\nΚατάσταση\nΕνεργή, συνδεδεμένη\nΑναγνω",
+  "overflowX": false,
+  "docOverflow": false
+ },
+ {
+  "lang": "el",
+  "state": "nopsram",
+  "width": 375,
+  "text": "Απομακρυσμένη τηλεμετρία\n\nΜη διαθέσιμο σε αυτήν την πλακέτα: η απομακρυσμένη τηλεμετρία απαιτεί πλακέτα με PSRAM (επιπλέον μνήμη). Δεν αποστέλλεται ποτέ τίποτα.",
+  "overflowX": false,
+  "docOverflow": false
+ }
+]

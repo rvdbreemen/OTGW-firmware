@@ -3,11 +3,11 @@ id: TASK-3211
 title: >-
   Complete nl/de/el translation of the Remote telemetry card (beta.521 gap) and
   sync stale rtel.dlg_* values
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-02T22:09:00Z'
-updated_date: '2026-12-03T15:57:00Z'
+updated_date: '2026-12-03T20:13:00Z'
 labels:
   - webui
   - telemetry
@@ -25,9 +25,9 @@ Beta 521 shows the Remote telemetry card half Dutch. Card/UI rtel.* keys are sti
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 dlg_sync: the 5 stale rtel.dlg_* values in nl/de/el equal the current English text byte for byte, test red before and green after
-- [ ] #2 card_translated: every rtel.* card/UI key is translated in every shipped pack (nl, de, el), consent dialog stays English
-- [ ] #3 screenshots: card per language on synthetic data, 2 adversarial reviews and editor pass recorded
+- [x] #1 dlg_sync: the 5 stale rtel.dlg_* values in nl/de/el equal the current English text byte for byte, test red before and green after
+- [x] #2 card_translated: every rtel.* card/UI key is translated in every shipped pack (nl, de, el), consent dialog stays English
+- [x] #3 screenshots: card per language on synthetic data, 2 adversarial reviews and editor pass recorded
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -70,3 +70,9 @@ De 30 en 7 dagen zijn beloften van de serverkant; de firmware van de gateway dwi
 4. **Server promises** (30 days, 7 days, who can see the data in transit) are not verifiable from the firmware; the manual says so in one line.
 5. **No stable date, nothing about shop, stock or roadmap, no names**: checked.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Landed earlier on dev: 82219f8f8 (5 stale rtel.dlg_* values in nl/de/el equal the English consent text), becd01028 (26-27 card/UI keys per pack translated; two adversarial reviewers over nl/de/el, editor applied 9 findings, recorded in that commit message), ccb30d672 (badge_on/badge_off back to online/offline meaning), 0b783b6a6 (em dash sweep). Evidence now, 2026-12-03 on origin/dev c0e1c03b0: AC1+AC2 tests/webui/i18n-telemetry-consent-sync.test.mjs 10/10 green; same test against the nl/de/el packs from before 82219f8f8 (git checkout 82219f8f8^ -- i18n/*.json, restored after): 6 of 10 fail. rtel.* gap on dev: 51 keys per pack, none missing; the keys still equal to English are on purpose (consent dialog dlg_* and title by ADR-302 decision 9 / ADR-309, {{placeholders}} id_hint, consent_value_date, reason_http, product-name labels, Status in nl/de). AC3: docs/evidence/2026-12-03_webui-3211 (capture.mjs plus 16 PNG and summary.json): card in en/nl/de/el, connected at 1400 px, never-asked, connected and no-PSRAM at 375 px, synthetic health data, real v2.html/v2.js and the shipped packs; card scrollWidth and document width show 0 overflow in 16 of 16. Not verified: no native-speaker review of the nl/de/el wording (the two reviews were model reviewers), no real device or WebKit, the consent dialog itself stays English by decision.
+<!-- SECTION:FINAL_SUMMARY:END -->
