@@ -317,11 +317,11 @@ The ELF file is included in GitHub release artifacts specifically to support cra
 
 | Environment | Target | Chip | Framework | Flash | Filesystem |
 |-------------|--------|------|-----------|-------|------------|
-| `esp32` | Base environment, no PIC | ESP32-S3 | Arduino-ESP32 v3.3.5 (pioarduino fork) | 4 MB (custom partition) | 768 KB LittleFS |
-| `esp32-classic` | OTGW Classic + LOLIN S3 Mini | ESP32-S3 | Arduino-ESP32 v3.3.5 (pioarduino fork) | 4 MB (custom partition) | 768 KB LittleFS |
-| `esp32-combo` | OTGW Classic + LOLIN S3 Mini, engine picked at boot (built and shipped) | ESP32-S3 | Arduino-ESP32 v3.3.5 (pioarduino fork) | 4 MB (custom partition) | 768 KB LittleFS |
+| `esp32` | Base environment, no PIC | ESP32-S3 | Arduino-ESP32 v3.3.5 (pioarduino fork) | 4 MB (custom partition) | 640 KB LittleFS |
+| `esp32-classic` | OTGW Classic + LOLIN S3 Mini | ESP32-S3 | Arduino-ESP32 v3.3.5 (pioarduino fork) | 4 MB (custom partition) | 640 KB LittleFS |
+| `esp32-combo` | OTGW Classic + LOLIN S3 Mini, engine picked at boot (built and shipped) | ESP32-S3 | Arduino-ESP32 v3.3.5 (pioarduino fork) | 4 MB (custom partition) | 640 KB LittleFS |
 
-ESP32-S3 partition layout (`partitions_otgw_esp32.csv`, ADR-191): a 960 KB safeboot updater (factory), a 2240 KB main firmware slot (`app0`), 768 KB LittleFS and a 64 KB coredump. Firmware OTA over WiFi goes through the safeboot updater, and bootloader rollback returns to safeboot if a new image fails to boot.
+ESP32-S3 partition layout (`partitions_otgw_esp32.csv`, ADR-191): a 960 KB safeboot updater (factory), a 2368 KB main firmware slot (`app0`), 640 KB LittleFS and a 64 KB coredump. Firmware OTA over WiFi goes through the safeboot updater, and bootloader rollback returns to safeboot if a new image fails to boot.
 
 ---
 

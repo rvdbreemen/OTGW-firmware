@@ -44,7 +44,7 @@ The mode is stored in the setting `OTDmode` and kept across restarts. In gateway
 - **Updating over WiFi:** open `http://<device-ip>/update` and give it the release zip. Settings are kept; save them first anyway.
 
 > **Before you update:** for 1 to 2 minutes the thermostat is not connected to the boiler, and the boiler runs on its own settings. Pick a time when nobody needs a warm house in the next few minutes.
-- **Flash layout:** safeboot 960 KB, firmware 2240 KB, web files 768 KB. A unit on an older layout needs the one-time USB migration (`flash_otgw --migrate --host <ip>`).
+- **Flash layout:** safeboot 960 KB, firmware 2368 KB, web files 640 KB. A unit on an older layout needs the one-time USB migration (`flash_otgw --migrate --host <ip>`).
 
 ### 11.4 How the unit finds out it is an OTGW32
 

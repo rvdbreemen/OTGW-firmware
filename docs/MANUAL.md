@@ -254,8 +254,8 @@ The ESP32-S3 firmware uses a custom partition layout for 4 MB flash (ADR-191). T
 | nvs | 0x9000 | 20 KB | Non-volatile storage (WiFi credentials) |
 | otadata | 0xE000 | 8 KB | OTA state |
 | safeboot | 0x10000 | 960 KB | Updater for firmware updates over WiFi |
-| app0 | 0x100000 | 2240 KB | Application firmware |
-| spiffs | 0x330000 | 768 KB | LittleFS filesystem (web UI, settings, PIC firmware) |
+| app0 | 0x100000 | 2368 KB | Application firmware |
+| spiffs | 0x350000 | 640 KB | LittleFS filesystem (web UI, settings, PIC firmware) |
 | coredump | 0x3F0000 | 64 KB | Core dump storage |
 
 > **Note**: Units on the earlier layout (an early 2.0.0 alpha) need one USB migration (`flash_otgw --migrate --host <ip>`); after that, firmware updates work over WiFi. See [WiFi firmware updates](guides/WIFI_FIRMWARE_UPDATE.md).
@@ -3012,7 +3012,7 @@ The async stack replaces the synchronous `WebServer` + `PubSubClient` path (ADR-
 
 #### Partition Layout
 
-The ESP32-S3 partition table `partitions_otgw_esp32.csv` is used by every 4 MB target and is a safeboot layout (ADR-191): a 960 KB safeboot updater (factory) at `0x10000`, a 2240 KB main firmware slot (`app0`, ota_0) at `0x100000`, a 768 KB LittleFS (label `spiffs`) at `0x330000`, plus a 64 KB coredump. Firmware OTA over WiFi goes through the safeboot updater; the main firmware never writes its own app slot.
+The ESP32-S3 partition table `partitions_otgw_esp32.csv` is used by every 4 MB target and is a safeboot layout (ADR-191): a 960 KB safeboot updater (factory) at `0x10000`, a 2368 KB main firmware slot (`app0`, ota_0) at `0x100000`, a 640 KB LittleFS (label `spiffs`) at `0x350000`, plus a 64 KB coredump. Firmware OTA over WiFi goes through the safeboot updater; the main firmware never writes its own app slot.
 
 #### Flashing (flash_esp.py)
 
@@ -5437,11 +5437,11 @@ The ELF file is included in GitHub release artifacts specifically to support cra
 
 | Environment | Target | Chip | Framework | Flash | Filesystem |
 |-------------|--------|------|-----------|-------|------------|
-| `esp32` | Base environment, no PIC | ESP32-S3 | Arduino-ESP32 v3.3.5 (pioarduino fork) | 4 MB (custom partition) | 768 KB LittleFS |
-| `esp32-classic` | OTGW Classic + LOLIN S3 Mini | ESP32-S3 | Arduino-ESP32 v3.3.5 (pioarduino fork) | 4 MB (custom partition) | 768 KB LittleFS |
-| `esp32-combo` | OTGW Classic + LOLIN S3 Mini, engine picked at boot (built and shipped) | ESP32-S3 | Arduino-ESP32 v3.3.5 (pioarduino fork) | 4 MB (custom partition) | 768 KB LittleFS |
+| `esp32` | Base environment, no PIC | ESP32-S3 | Arduino-ESP32 v3.3.5 (pioarduino fork) | 4 MB (custom partition) | 640 KB LittleFS |
+| `esp32-classic` | OTGW Classic + LOLIN S3 Mini | ESP32-S3 | Arduino-ESP32 v3.3.5 (pioarduino fork) | 4 MB (custom partition) | 640 KB LittleFS |
+| `esp32-combo` | OTGW Classic + LOLIN S3 Mini, engine picked at boot (built and shipped) | ESP32-S3 | Arduino-ESP32 v3.3.5 (pioarduino fork) | 4 MB (custom partition) | 640 KB LittleFS |
 
-ESP32-S3 partition layout (`partitions_otgw_esp32.csv`, ADR-191): a 960 KB safeboot updater (factory), a 2240 KB main firmware slot (`app0`), 768 KB LittleFS and a 64 KB coredump. Firmware OTA over WiFi goes through the safeboot updater, and bootloader rollback returns to safeboot if a new image fails to boot.
+ESP32-S3 partition layout (`partitions_otgw_esp32.csv`, ADR-191): a 960 KB safeboot updater (factory), a 2368 KB main firmware slot (`app0`), 640 KB LittleFS and a 64 KB coredump. Firmware OTA over WiFi goes through the safeboot updater, and bootloader rollback returns to safeboot if a new image fails to boot.
 
 ---
 
@@ -5796,7 +5796,7 @@ The mode is stored in the setting `OTDmode` and kept across restarts. In gateway
 - **Updating over WiFi:** open `http://<device-ip>/update` and give it the release zip. Settings are kept; save them first anyway.
 
 > **Before you update:** for 1 to 2 minutes the thermostat is not connected to the boiler, and the boiler runs on its own settings. Pick a time when nobody needs a warm house in the next few minutes.
-- **Flash layout:** safeboot 960 KB, firmware 2240 KB, web files 768 KB. A unit on an older layout needs the one-time USB migration (`flash_otgw --migrate --host <ip>`).
+- **Flash layout:** safeboot 960 KB, firmware 2368 KB, web files 640 KB. A unit on an older layout needs the one-time USB migration (`flash_otgw --migrate --host <ip>`).
 
 ### 11.4 How the unit finds out it is an OTGW32
 

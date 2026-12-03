@@ -232,7 +232,7 @@ The async stack replaces the synchronous `WebServer` + `PubSubClient` path (ADR-
 
 #### Partition Layout
 
-The ESP32-S3 partition table `partitions_otgw_esp32.csv` is used by every 4 MB target and is a safeboot layout (ADR-191): a 960 KB safeboot updater (factory) at `0x10000`, a 2240 KB main firmware slot (`app0`, ota_0) at `0x100000`, a 768 KB LittleFS (label `spiffs`) at `0x330000`, plus a 64 KB coredump. Firmware OTA over WiFi goes through the safeboot updater; the main firmware never writes its own app slot.
+The ESP32-S3 partition table `partitions_otgw_esp32.csv` is used by every 4 MB target and is a safeboot layout (ADR-191): a 960 KB safeboot updater (factory) at `0x10000`, a 2368 KB main firmware slot (`app0`, ota_0) at `0x100000`, a 640 KB LittleFS (label `spiffs`) at `0x350000`, plus a 64 KB coredump. Firmware OTA over WiFi goes through the safeboot updater; the main firmware never writes its own app slot.
 
 #### Flashing (flash_esp.py)
 

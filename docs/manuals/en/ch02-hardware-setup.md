@@ -88,8 +88,8 @@ The ESP32-S3 firmware uses a custom partition layout for 4 MB flash (ADR-191). T
 | nvs | 0x9000 | 20 KB | Non-volatile storage (WiFi credentials) |
 | otadata | 0xE000 | 8 KB | OTA state |
 | safeboot | 0x10000 | 960 KB | Updater for firmware updates over WiFi |
-| app0 | 0x100000 | 2240 KB | Application firmware |
-| spiffs | 0x330000 | 768 KB | LittleFS filesystem (web UI, settings, PIC firmware) |
+| app0 | 0x100000 | 2368 KB | Application firmware |
+| spiffs | 0x350000 | 640 KB | LittleFS filesystem (web UI, settings, PIC firmware) |
 | coredump | 0x3F0000 | 64 KB | Core dump storage |
 
 > **Note**: Units on the earlier layout (an early 2.0.0 alpha) need one USB migration (`flash_otgw --migrate --host <ip>`); after that, firmware updates work over WiFi. See [WiFi firmware updates](../../guides/WIFI_FIRMWARE_UPDATE.md).

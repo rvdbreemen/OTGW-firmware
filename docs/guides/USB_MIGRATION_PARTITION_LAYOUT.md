@@ -71,7 +71,7 @@ With `--no-backup` the tool saves nothing and the unit comes back with default s
 
 ## Troubleshooting: settings or SAT files not back after `--migrate`
 
-On 2 December 2026 the tool was run on two bench units with the beta.521 build: exit code 0, all 215 settings keys equal after the restore, and on one unit the two `/sat` files back with identical checksums. An earlier test build (beta.516) lost the settings on this step; that was fixed before beta.521.
+On 2 December 2026 the tool was run on two bench units with the beta.521 candidate build, which had the old layout 2304 KB / 704 KB (not the final 2368 KB / 640 KB, so these runs do not prove the final layout): exit code 0, all 215 settings keys equal after the restore, and on one unit the two `/sat` files back with identical checksums. An earlier test build (beta.516) lost the settings on this step; that was fixed before beta.521.
 
 What `--migrate` is meant to do with your data: save `settings.ini` and the 11 runtime files over HTTP first (`flash_otgw.sh:358-376`), write the two images, wait for the unit, upload `settings.ini` and the saved files (`:397-406`), restart, and compare `settings.ini` before and after key by key (`:410-414`; the compare is the function at `:30-58`).
 

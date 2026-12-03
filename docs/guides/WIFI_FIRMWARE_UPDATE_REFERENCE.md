@@ -52,7 +52,7 @@ When an admin password is set, the browser asks for it again when the updater st
 
 ### What a filesystem update keeps and loses
 
-The image replaces the whole filesystem partition (768 KB). It is built from the web assets and nothing else; it holds no `settings.ini` (TASK-1920: a first boot writes the firmware defaults). The running firmware puts the runtime files back after the remount (`OTGW-ModUpdateServer-esp32.h`), in two ways.
+The image replaces the whole filesystem partition (640 KB). It is built from the web assets and nothing else; it holds no `settings.ini` (TASK-1920: a first boot writes the firmware defaults). The running firmware puts the runtime files back after the remount (`OTGW-ModUpdateServer-esp32.h`), in two ways.
 
 Kept, written back from RAM (the firmware holds the value, so it is current even when the file was older):
 
@@ -129,5 +129,5 @@ Only a unit flashed with a custom build that has two firmware slots (`ota_0` and
 
 ## Background
 
-- Layout: safeboot updater at 0x10000 (960K), firmware at 0x100000 (2240K), filesystem at 0x330000 (768K). See `partitions_otgw_esp32.csv`.
+- Layout: safeboot updater at 0x10000 (960K), firmware at 0x100000 (2368K), filesystem at 0x350000 (640K). See `partitions_otgw_esp32.csv`.
 - Decision records: ADR-191 (safeboot OTA), ADR-192 (v2-only web UI), ADR-190 (minified filesystem).
