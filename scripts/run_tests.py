@@ -39,6 +39,9 @@ SERIAL_ONLY = {
     # TASK-1723: its local HTTP servers time out under -j 4 (test_busy_page_is_retried,
     # urlopen timed out, seen by otgw-firmware-6b); standalone 20/20.
     "test_ota_flash.py": "local-server timeouts under a loaded pool",
+    # 2026-12-03 full run -j 4 while other sessions built and tested: 520.0 s timeout in the pool (12 tests with real waits and retries);
+    # alone it passes (274 s under load, 147 s in a quiet family run).
+    "test_flash_migrate_restore_retry.py": "real waits and retries starve under a loaded pool",
     # TASK-1723, full run -j 2 on 2026-11-08 (other builds on the machine): these failed or timed out
     # in the pool and pass alone (refresh_storm 39 OK in 120 s vs 596 s and 14 failures pooled; the
     # three headless-Chrome pages 1/1 alone vs 600 s timeouts pooled).
