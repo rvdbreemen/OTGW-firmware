@@ -114,9 +114,12 @@ one opt-out flag.
      search results. This is the licence's own condition (https://open-meteo.com/en/licence, CC BY 4.0: "You must
      include a link next to any location Open-Meteo data are displayed"), and Robert's compliance claim rests on it.
      A screen that shows Open-Meteo weather values or search results without the credit is a bug.
-   - Next to stage 1 and stage 2 the dialog keeps typed latitude and longitude, with a link that opens a map site in a
-     new tab so the user can read off the coordinates (the site is open, see Open Questions). A link the user clicks
-     fetches nothing from our code, so it needs no service decision.
+   - Next to stage 1 and stage 2 the dialog keeps typed latitude and longitude, with a link to OpenStreetMap that opens
+     in a new tab so the user can read off the coordinates:
+     `https://www.openstreetmap.org/?mlat=<lat>&mlon=<lon>#map=<zoom>/<lat>/<lon>`. It is a plain link opened only by
+     the user's click: neither the gateway nor the page makes any request to OpenStreetMap before that click, so it
+     needs no service decision. Robert chose the site (interactive, 22:5x on 2026-12-03, relayed by the coordinator):
+     "Ja doe maar open street map".
    - This ADR does not govern the gateway's own weather fetch from Open-Meteo (`SATweather.ino:95`, plain HTTP, every
      15 min by default). Robert's compliance statement above covers the same terms; the attribution rule applies to
      the screens that show its values.
@@ -251,7 +254,8 @@ one opt-out flag.
   requests". The home page says "No rate limits (yet)"; https://www.geojs.io/privacy/ says "GeoJS does not currently
   store access logs, only error logs". The data come from MaxMind GeoLite; no attribution requirement is stated. One
   call per setup is allowed.
-- [ ] The map site of the link in the dialog. Owner: Robert. OpenStreetMap is proposed.
+- [x] The map site of the link in the dialog. — **Answered** 2026-12-03 by Robert (interactive, 22:5x, relayed by the
+  coordinator): "Ja doe maar open street map". Decision 1 names the OpenStreetMap link.
 - [x] Does the `Origin` header with the gateway's LAN address reach the services? — **Answered** 2026-12-03 by the
   bench-tester's capture (`OTGW-field-data/bench-63/2026-12-03_task3227_geojs_origin/headers.json`): yes, `origin:
   http://192.168.88.63` with `Referer: ""`. Decision 4 and the dialog text say so.
