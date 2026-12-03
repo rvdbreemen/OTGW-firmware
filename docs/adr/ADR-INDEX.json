@@ -12963,14 +12963,14 @@
         "must": [
           "Keep exactly one outage buffer on a PSRAM board: the RecRing. A staging area may hold at most 4 records and never across a failed upload.",
           "Keep the ring lock off the capture path, so a capture point waits at most 10 ms (ADR-302 decision 7).",
-          "Send a copy of the ring entry and keep it until an outcome releases it. Advance upSeq only on 200, 400 or 409.",
+          "Send a copy of the ring entry and keep it until an outcome releases it. Advance upSeq only on 200 or 400; a 409 keeps it.",
           "Count every unsent record that is evicted or refused, and report it in the next record's SECLOST.",
           "Set upSeq to the next seq at a consent Yes. Discard the open record and the held upload copy at a Yes and at the user's Off.",
           "Keep the staging area and the upload copy in separate memory.",
           "Serve /api/v2/diag/recording only for ring entries inside the seq window of the last local recording of this boot.",
           "Keep the routes, status keys and the \"OTGWMIX1\" file of ADR-268.",
           "Use one seq source for the ring and the upload.",
-          "Allocate the PSRAM ring once, before TLS, as min(1536 KB, largest block minus 160 KB), floor 256 KB."
+          "Allocate the PSRAM ring once, before TLS, as min(1536 KB, largest block minus 160 KB minus 64 KB), floor 256 KB."
         ],
         "must_not": [
           "Keep a second structure that holds records across an upload failure. That includes a PSRAM send queue.",
@@ -12991,10 +12991,10 @@
           "A record begun but not committed is invisible to both readers.",
           "With a pinned oldest entry and a full ring, begin() refuses and the loss is counted. After 10 s it succeeds.",
           "After a consent Yes, find(upSeq) returns no older entry, and the ring content is untouched.",
-          "200, 400 and 409 advance the cursor; 503 keeps it. A retry sends the held copy.",
-          "Source check: slotForNew, slotOldest and remoteTelemetrySlots are gone from RemoteTelemetry.h. The recording route filters on the local seq window. queueslots is gone from restAPI.ino.",
+          "200 and 400 advance the cursor; 409 and 503 keep it. A retry sends the held copy.",
+          "Source check: slotForNew, slotOldest and remoteTelemetrySlots are gone from RemoteTelemetry.h. The recording route filters on the local seq window. queueslots is gone from restAPI.ino. The capture path takes no ring lock. This case lives...",
           "Local window: the upload writes entries 1..100, a local recording covers 40..45, and the upload writes on to 100. The download returns exactly 40..45. Mutant: a since-boot flag returns 1..100.",
-          "Held copy and consent: Yes, then a failed send (copy held), then Off, then Yes. The first send after the second Yes has seq >= that Yes. Mutant: the copy is kept at Off. tests/testremotetelemetryqueue.py asserts the queue code (:40, :89)...",
+          "Held copy and consent: Yes, then a failed send (copy held), then Off, then Yes. The first send after the second Yes has seq >= that Yes. Mutant: the copy is kept at Off. tests/testremotetelemetryqueue.py asserted the queue code (:40, :89...",
           "a 30-minute outage on .63 with the upload on and local recording off: no loss under the cap, and a contiguous seq at the collection point after the drain;",
           "an outage longer than the ring;",
           "a local download during a drain;",
@@ -13024,30 +13024,62 @@
       "format": "canonical",
       "status": "Proposed",
       "date": "2026-12-03",
-      "decision_summary": "State one concrete chosen approach and its rationale.",
-      "topics": [],
-      "aliases": [],
-      "components": [],
-      "symbols": [],
+      "decision_summary": "All three 4MB targets (esp32, esp32-classic, esp32-combo) move to one new table, safeboot3.",
+      "topics": [
+        "flash-size",
+        "littlefs",
+        "ota",
+        "partition-table",
+        "usb-migration"
+      ],
+      "aliases": [
+        "app0 2368K",
+        "LittleFS 640K",
+        "safeboot3",
+        "second partition step",
+        "TASK-3218"
+      ],
+      "components": [
+        "4MB partition table safeboot3 (partitions_otgw_esp32.csv and its mirrors)"
+      ],
+      "symbols": [
+        "APP_MAX",
+        "FS_SIZE",
+        "kPartitionLayoutMarker",
+        "OTGW_PARTITION_LAYOUT",
+        "partitionLayout"
+      ],
       "context_scope": "selective",
       "decision_contract": {
         "must": [
-          "State required implementation constraints."
+          "Change the layout in partitionsotgwesp32.csv and in every mirror in the same commit. tests/testpartitionmirrors.py stays green.",
+          "Detect safeboot3 by app0 0x250000. Refuse --update and WiFi images for a unit on legacy, safeboot or safeboot2, and point to --migrate. Let --migrate accept all three as its source.",
+          "Mark every app image otgw-layout=safeboot3, and report safeboot3 in partitionlayout and partitionlayoutexpected.",
+          "Keep the LittleFS budget check (build.py) at 640K. It fails the build when assets plus reserve exceed it.",
+          "Rebuild, before publishing, the beta that first ships this table. Update its release notes to the new numbers: the beta.521 draft says 2304 KB / 704 KB and safeboot2 (docs/releases/RELEASENOTES2.0.0-beta.521.md:34, :38 at origin/dev de76...",
+          "Pass the migration bench before that beta is published, from both source layouts: the public one (safeboot, beta.504) and the bench one (safeboot2). Keep settings, WiFi, the admin password and the telemetry ID and state, and finish with..."
         ],
         "must_not": [
-          "State prohibited implementation choices."
+          "Must not publish a beta with safeboot3 before the migration bench from safeboot (beta.504) has passed.",
+          "Must not describe an OTA migration route in any text for testers.",
+          "Must not move the safeboot partition or drop the coredump partition under this ADR (options 2 and 3, rejected below)."
         ],
         "exceptions": [
-          "State explicit exceptions, or None."
+          "None."
         ],
         "verification": [
-          "Name the test, command, or source anchor that verifies this decision."
+          "tests/testpartitionmirrors.py, plus the host tests TASK-3218 changes (tests/testflashotgwshupdate.py, tests/testflashotgwbatlayout.py, tests/testotaflash.py, tests/testfirmwareotapath.py, tests/webui/update-orchestrator.test.mjs). Each s...",
+          "Build: the combo app under the 98 % gate of 2368K (2,376,335 B), and the LittleFS budget check passing at 640K.",
+          "Bench by otgw-bench-tester:",
+          "--migrate from beta.504 (safeboot) on one unit, and from safeboot2 on .63 or .76;",
+          "settings 0 differences, telemetry ID equal;",
+          "an OTA update after the migration;",
+          "a WiFi upload of a safeboot3 image to an unmigrated beta.504 unit is refused with the --migrate text.",
+          "TASK-3218 AC #5 names only the safeboot2 source. The safeboot (beta.504) source is added there."
         ]
       },
       "scope": {
-        "path_globs": [
-          "src/**/*.py"
-        ]
+        "path_globs": []
       },
       "metadata": {
         "binding": false,
@@ -21481,6 +21513,36 @@
     {
       "source": "ADR-315",
       "target": "ADR-302",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-316",
+      "target": "ADR-191",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-316",
+      "target": "ADR-218",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-316",
+      "target": "ADR-298",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-316",
+      "target": "ADR-304",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-316",
+      "target": "ADR-309",
       "type": "related",
       "resolved": true
     }
