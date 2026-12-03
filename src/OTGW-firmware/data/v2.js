@@ -9323,7 +9323,7 @@
   // 3 uid taken, 4 off. Hidden unless opted in; ok = uploading; warn = recording while the link probes or backs off;
   // alert = everything else (uid taken, or on but not recording).
   function telBadgeState(rt) {
-    if (!rt || +rt.optin !== 1) return 'hidden';
+    if (!rt || rt.psram === false || +rt.optin !== 1) return 'hidden';   // TASK-3214: no PSRAM = no remote telemetry, so no chip that implies a service
     var svc = +rt.svc;
     if (svc === 1) return 'ok';
     if (rt.capturing === true && (svc === 0 || svc === 2)) return 'warn';
@@ -9534,20 +9534,22 @@
     var r = rtel || {};
     var card = document.createElement('section'); card.className = 'set-group'; card.id = 'setcard-rtel';
     var h = document.createElement('h3'); h.textContent = t('rtel.card_title');
-    var xb = document.createElement('span'); xb.className = 'rtel-badge'; xb.id = 'rtelExperimental'; xb.textContent = t('rtel.experimental'); h.appendChild(document.createTextNode(' ')); h.appendChild(xb); card.appendChild(h);
     var noPsram = r.psram === false;
+    if (noPsram) {
+      // TASK-3214 (Robert, 2026-12-02): a board without PSRAM has remote telemetry off and not configurable; the card states only that.
+      card.appendChild(h);
+      var np = document.createElement('p'); np.className = 'cat-desc'; np.id = 'rtelNoPsram'; np.textContent = t('rtel.no_psram'); card.appendChild(np);
+      return card;
+    }
+    var xb = document.createElement('span'); xb.className = 'rtel-badge'; xb.id = 'rtelExperimental'; xb.textContent = t('rtel.experimental'); h.appendChild(document.createTextNode(' ')); h.appendChild(xb); card.appendChild(h);
     var on = r.optin === 1;
     function row(label, node) {
       var d = document.createElement('div'); d.className = 'rtel-row';
       var l = document.createElement('span'); l.className = 'rtel-k'; l.textContent = label; d.appendChild(l);
       d.appendChild(node); card.appendChild(d); return d;
     }
-    if (noPsram) {
-      var np = document.createElement('p'); np.className = 'cat-desc'; np.id = 'rtelNoPsram'; np.textContent = t('rtel.no_psram'); card.appendChild(np);
-    }
     var lab = document.createElement('label'); lab.className = 'rtel-switch';
-    var cb = document.createElement('input'); cb.type = 'checkbox'; cb.id = 'rtelSwitch'; cb.checked = on && !noPsram; cb.disabled = noPsram || rtelBusy;
-    if (noPsram) cb.setAttribute('aria-describedby', 'rtelNoPsram');
+    var cb = document.createElement('input'); cb.type = 'checkbox'; cb.id = 'rtelSwitch'; cb.checked = on; cb.disabled = rtelBusy;
     var lt = document.createElement('span'); lt.textContent = t('rtel.toggle');
     lab.appendChild(cb); lab.appendChild(lt); card.appendChild(lab);
     // Off to On never posts by itself: the same consent text as the question and the wizard comes first (flip review S3), so a stored consent always
@@ -9564,39 +9566,37 @@
     });
     var hint = document.createElement('p'); hint.className = 'cat-desc'; hint.textContent = t('rtel.switch_hint'); card.appendChild(hint);
     if (rtelErr) { var er = document.createElement('p'); er.className = 'sim-err'; er.setAttribute('role', 'alert'); er.textContent = rtelErr; card.appendChild(er); }
-    if (!noPsram) {
-      // status line: the device field state (off, connecting, connected, error); without it the line reads On or Off
-      var st = r.state, stKey = on ? 'rtel.state_on' : 'rtel.state_off';
-      if (on && st === 'connecting') stKey = 'rtel.state_connecting'; else if (on && st === 'connected') stKey = 'rtel.state_connected'; else if (on && st === 'error') stKey = 'rtel.state_error';
-      var sv = document.createElement('span'); sv.id = 'rtelStatus'; sv.className = 'rtel-v'; sv.textContent = t(stKey); row(t('rtel.status_label'), sv);
-      // the gateway ID: #telIdHint is filled by showTelId (health poll, TASK-3010); the copy button needs the raw ID
-      var idv = document.createElement('span'); idv.className = 'rtel-v';
-      var code = document.createElement('code'); code.className = 'shint hidden'; code.id = 'telIdHint'; idv.appendChild(code);
-      var none = document.createElement('span'); none.id = 'rtelIdNone'; none.textContent = t('rtel.id_none'); idv.appendChild(none);
-      var cp = document.createElement('button'); cp.type = 'button'; cp.className = 'tbtn'; cp.id = 'rtelCopy'; cp.textContent = t('rtel.id_copy'); cp.style.marginLeft = '8px'; cp.hidden = true;
-      cp.setAttribute('aria-label', t('rtel.id_copy_aria'));
-      var cs = document.createElement('span'); cs.id = 'rtelCopyStatus'; cs.className = 'rtel-copystatus'; cs.setAttribute('role', 'status'); cs.setAttribute('aria-live', 'polite');
-      cp.addEventListener('click', function () {
-        rtelCopy(telId, function (ok) {
-          cs.textContent = ok ? t('rtel.id_copied') : t('rtel.id_copy_failed');
-          setTimeout(function () { if (cs.isConnected) cs.textContent = ''; }, 3000);
-        });
+    // status line: the device field state (off, connecting, connected, error); without it the line reads On or Off
+    var st = r.state, stKey = on ? 'rtel.state_on' : 'rtel.state_off';
+    if (on && st === 'connecting') stKey = 'rtel.state_connecting'; else if (on && st === 'connected') stKey = 'rtel.state_connected'; else if (on && st === 'error') stKey = 'rtel.state_error';
+    var sv = document.createElement('span'); sv.id = 'rtelStatus'; sv.className = 'rtel-v'; sv.textContent = t(stKey); row(t('rtel.status_label'), sv);
+    // the gateway ID: #telIdHint is filled by showTelId (health poll, TASK-3010); the copy button needs the raw ID
+    var idv = document.createElement('span'); idv.className = 'rtel-v';
+    var code = document.createElement('code'); code.className = 'shint hidden'; code.id = 'telIdHint'; idv.appendChild(code);
+    var none = document.createElement('span'); none.id = 'rtelIdNone'; none.textContent = t('rtel.id_none'); idv.appendChild(none);
+    var cp = document.createElement('button'); cp.type = 'button'; cp.className = 'tbtn'; cp.id = 'rtelCopy'; cp.textContent = t('rtel.id_copy'); cp.style.marginLeft = '8px'; cp.hidden = true;
+    cp.setAttribute('aria-label', t('rtel.id_copy_aria'));
+    var cs = document.createElement('span'); cs.id = 'rtelCopyStatus'; cs.className = 'rtel-copystatus'; cs.setAttribute('role', 'status'); cs.setAttribute('aria-live', 'polite');
+    cp.addEventListener('click', function () {
+      rtelCopy(telId, function (ok) {
+        cs.textContent = ok ? t('rtel.id_copied') : t('rtel.id_copy_failed');
+        setTimeout(function () { if (cs.isConnected) cs.textContent = ''; }, 3000);
       });
-      idv.appendChild(cp); idv.appendChild(cs);
-      row(t('rtel.id_label'), idv);
-      if (telId) { none.hidden = true; cp.hidden = false; }
-      var hasAt = typeof r.consent_at === 'number' && r.consent_at > 0, hasVer = typeof r.consent_ver === 'number' && r.consent_ver > 0;   // consent_ver: integer text version, 0 = never consented
-      if (on && (hasAt || hasVer)) {   // not shown after a switch-off: it would read as consent still on record
-        var cv = document.createElement('span'); cv.id = 'rtelConsent'; cv.className = 'rtel-v';
-        var ds = hasAt ? new Date(r.consent_at * 1000).toISOString().slice(0, 10) : '';   // YYYY-MM-DD, unambiguous
-        cv.textContent = ds && hasVer ? t('rtel.consent_value', { date: ds, ver: r.consent_ver }) : (ds ? t('rtel.consent_value_date', { date: ds }) : t('rtel.consent_value_ver', { ver: r.consent_ver }));
-        row(t('rtel.consent_label'), cv);
-      }
+    });
+    idv.appendChild(cp); idv.appendChild(cs);
+    row(t('rtel.id_label'), idv);
+    if (telId) { none.hidden = true; cp.hidden = false; }
+    var hasAt = typeof r.consent_at === 'number' && r.consent_at > 0, hasVer = typeof r.consent_ver === 'number' && r.consent_ver > 0;   // consent_ver: integer text version, 0 = never consented
+    if (on && (hasAt || hasVer)) {   // not shown after a switch-off: it would read as consent still on record
+      var cv = document.createElement('span'); cv.id = 'rtelConsent'; cv.className = 'rtel-v';
+      var ds = hasAt ? new Date(r.consent_at * 1000).toISOString().slice(0, 10) : '';   // YYYY-MM-DD, unambiguous
+      cv.textContent = ds && hasVer ? t('rtel.consent_value', { date: ds, ver: r.consent_ver }) : (ds ? t('rtel.consent_value_date', { date: ds }) : t('rtel.consent_value_ver', { ver: r.consent_ver }));
+      row(t('rtel.consent_label'), cv);
     }
     var more = document.createElement('button'); more.type = 'button'; more.className = 'sat-link'; more.id = 'rtelMore'; more.textContent = t('rtel.what_is_sent');
     more.addEventListener('click', showRtelInfo);
     card.appendChild(more);
-    if (!noPsram) { var dh = document.createElement('p'); dh.className = 'cat-desc'; dh.id = 'rtelDelete'; dh.textContent = t('rtel.delete_hint'); card.appendChild(dh); }
+    var dh = document.createElement('p'); dh.className = 'cat-desc'; dh.id = 'rtelDelete'; dh.textContent = t('rtel.delete_hint'); card.appendChild(dh);
     return card;
   }
 

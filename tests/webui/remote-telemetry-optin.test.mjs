@@ -148,6 +148,9 @@ test('badge state: hidden unless opted in; green up, yellow recording while prob
   assert.equal(S(undefined), 'hidden', 'firmware without remote_telemetry');
   assert.equal(S({ optin: 0, svc: 1, capturing: true }), 'hidden', 'off');
   assert.equal(S({ optin: 2, svc: 1, capturing: true }), 'hidden', 'never asked');
+  // TASK-3214: a board without PSRAM has no remote telemetry, so no chip that implies a service that could be online
+  for (const optin of [0, 1, 2]) for (const svc of [0, 1, 2, 3, 4]) assert.equal(S({ optin, svc, capturing: true, psram: false }), 'hidden', 'no PSRAM: optin ' + optin + ' svc ' + svc);
+  assert.equal(S({ optin: 1, svc: 1, capturing: true, psram: true }), 'ok', 'PSRAM present: unchanged');
   assert.equal(S({ optin: 1, svc: 1, capturing: true }), 'ok');
   assert.equal(S({ optin: 1, svc: 1, capturing: false }), 'ok', 'svc up is green');
   assert.equal(S({ optin: 1, svc: 0, capturing: true }), 'warn', 'probe + capturing');

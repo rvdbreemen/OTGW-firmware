@@ -3,7 +3,7 @@
 //    recompute it), shows the approved draft-2 text, and a No posts {name, value:false, source:'prompt'}, a Yes {value:true, consentVersion:1};
 //  - Settings > System has a Remote telemetry card: switch (off posts source 'settings'), status, the 10-character ID with a copy button,
 //    consent date and release, a "What is sent" link, a deletion hint;
-//  - a board without PSRAM gets the card with a disabled switch and a one-line reason, and never a dialog;
+//  - a board without PSRAM gets a card with only its title and a one-line reason (TASK-3214), and never a dialog;
 //  - a build without health.remote_telemetry shows no card.
 // Drives the REAL v2.html/v2.js in headless Chrome against a fake device. OTGW_DATA_DIR=<older data dir> shows it red.
 // OTGW_SHOT=<prefix> saves screenshots (synthetic data).
@@ -11,6 +11,7 @@
 // Run: node --test tests/webui/remote-telemetry-ui.test.mjs
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import { startPage, CHROME, sleep } from './lib/page-harness.mjs';
 
 const skip = !CHROME && 'no Chrome';
@@ -124,20 +125,26 @@ test('Settings > System card: switch off posts source settings; ID, copy button,
   } finally { await h.close(); }
 });
 
-test('no PSRAM: card with a disabled switch and a one-line reason, no dialog', { skip }, async () => {
+test('no PSRAM: the card shows its title and the one-line reason only, no switch, rows or links, no dialog', { skip }, async () => {
   const posts = [];
-  const rt = { ask: false, optin: 2, psram: false, id: '' };
-  const h = await startPage({ api: fakeDevice(rt, posts), width: 390 });
-  try {
-    await openSystem(h);
-    const r = await h.evalJs(`({ dlg: !!document.getElementById('rtelBackdrop') || !!document.getElementById('telAsk'), sw: document.getElementById('rtelSwitch') && document.getElementById('rtelSwitch').disabled,
-      why: (document.getElementById('rtelNoPsram') || {}).textContent, id: !!document.getElementById('telIdHint') })`);
-    assert.equal(r.dlg, false); assert.equal(r.sw, true);
-    assert.match(r.why, /needs a board with PSRAM/);
-    assert.equal(r.id, false, 'no ID row on a board that never sends');
-    if (process.env.OTGW_SHOT) await h.shot(process.env.OTGW_SHOT + '-nopsram-390.png');
-    assert.deepEqual(posts, []);
-  } finally { await h.close(); }
+  // optin: 1 models a stored opt-in on a board without PSRAM: the card must still not offer or show anything
+  for (const rt of [{ ask: false, optin: 2, psram: false, id: '' }, { ask: false, optin: 1, svc: 3, capturing: true, psram: false, id: 'a1B2c3D4e5', state: 'connected', consent_at: 1795800000, consent_ver: 1 }]) {
+    const h = await startPage({ api: fakeDevice(rt, posts), width: 390 });
+    try {
+      await openSystem(h);
+      const r = await h.evalJs(`(function () { var c = document.getElementById('setcard-rtel'); var ids = ['rtelSwitch', 'rtelStatus', 'telIdHint', 'rtelCopy', 'rtelConsent', 'rtelMore', 'rtelDelete', 'rtelExperimental'];
+        return { chip: !document.getElementById('hdrTel').classList.contains('hidden'), dlg: !!document.getElementById('rtelBackdrop') || !!document.getElementById('telAsk'), present: ids.filter(function (i) { return !!document.getElementById(i); }),
+          kids: c.children.length, title: c.querySelector('h3').textContent.trim(), why: (document.getElementById('rtelNoPsram') || {}).textContent }; })()`);
+      assert.equal(r.chip, false, 'no header chip (Telemetry offline) on a board without PSRAM, also with a stored opt-in');
+      assert.equal(r.dlg, false);
+      assert.deepEqual(r.present, [], 'no switch, status, ID, consent, link or hint on a board without PSRAM');
+      assert.equal(r.kids, 2, 'only the title and the reason');
+      assert.equal(r.title, 'Remote telemetry');
+      assert.match(r.why, /needs a board with PSRAM/);
+      if (process.env.OTGW_SHOT) await h.shot(process.env.OTGW_SHOT + '-nopsram-390-' + rt.optin + '.png');
+      assert.deepEqual(posts, []);
+    } finally { await h.close(); }
+  }
 });
 
 test('a build without remote telemetry: no card, no dialog', { skip }, async () => {
@@ -202,15 +209,22 @@ test('"What is sent": Tab stays inside, Esc closes and focus returns to the link
   } finally { await h.close(); }
 });
 
-test('no PSRAM: the disabled switch is described by the reason line (light mode, 390 px)', { skip }, async () => {
+test('no PSRAM: the card in light mode (390 px)', { skip }, async () => {
   const h = await startPage({ api: fakeDevice({ ask: false, optin: 2, psram: false, id: '' }, []), width: 390 });
   try {
     await openSystem(h);
-    assert.equal(await h.evalJs(`document.getElementById('rtelSwitch').getAttribute('aria-describedby')`), 'rtelNoPsram');
     await h.evalJs(`document.documentElement.setAttribute('data-theme', 'light')`);
     await sleep(300);
     if (process.env.OTGW_SHOT) await h.shot(process.env.OTGW_SHOT + '-nopsram-390-light.png');
   } finally { await h.close(); }
+});
+
+test('the no-PSRAM reason is translated in nl, de and el', () => {
+  const en = /Not available on this board/;
+  for (const l of ['nl', 'de', 'el']) {
+    const v = JSON.parse(fs.readFileSync(new URL('../../i18n/' + l + '.json', import.meta.url), 'utf8')).rtel.no_psram;
+    assert.ok(v && !en.test(v) && v.includes('PSRAM'), l + ' has its own text that still names PSRAM');
+  }
 });
 
 test('wizard: the telemetry step shows the approved text, No and Yes equal, nothing preselected (390 px)', { skip }, async () => {
