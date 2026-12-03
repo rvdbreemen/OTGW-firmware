@@ -3,11 +3,11 @@ id: TASK-3131
 title: >-
   Docs C3: flash layout for ADR-298 (safeboot2, USB migration, rollback) in the
   same commit as the table change
-status: In Progress
+status: Done
 assignee:
   - '@otgw-docs'
 created_date: '2026-11-27T18:42:00Z'
-updated_date: '2026-12-03T17:49:00Z'
+updated_date: '2026-12-03T17:53:00Z'
 labels: []
 milestone: 2.0.0
 dependencies:
@@ -37,3 +37,9 @@ Rewritten 2026-12-03 (otgw-dev, on the coordinator's order after an otgw-docs re
 
 2026-12-03 18:5x otgw-architect review OK on every number (L1 draft wording of what --migrate keeps, N1 bench-only safeboot2 mention): both applied.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+AC1: every live doc states safeboot3 (app0 2368K at 0x100000, LittleFS 640K at 0x350000), facts from partitions_otgw_esp32.csv at origin/dev aa922e932; commit 23bc360b4 (10 files); the git grep hit list is in the task notes, remaining hits are history, old release notes, the beta.522 notes, README and the USB guide (old-layout context), docs/diagnostics and ADR text; the architect's own grep over docs and README found no missed live doc. AC2: docs/guides/USB_MIGRATION_PARTITION_LAYOUT.md re-checked, no stale offsets; it had passed two architect reads for beta.522. AC3: scripts/build_manual.py gives no change to docs/MANUAL.md (the NL manual is not part of it); tests/test_docs_no_em_dash.py + tests/test_manual_generated.py 6 passed, with tests/test_partition_mirrors.py 14 passed. AC4: otgw-architect review of 275ae09df against ADR-316, all numbers OK, L1 and N1 applied. NOT verified: nothing was rendered or read on a unit; the NL manual is only covered by the em-dash and existence tests, not by a build of the NL manual; the claim that a migration restores files rests on the retest note of beta.522 (one pass on .63), not on a new run.
+<!-- SECTION:FINAL_SUMMARY:END -->
