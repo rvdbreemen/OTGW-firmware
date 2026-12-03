@@ -91,6 +91,19 @@ def _build_ledger():
     return mod
 
 
+def _release_manifest():
+    """scripts/release_manifest.py (TASK-3240) as a module."""
+    import importlib.util
+    if "release_manifest" in sys.modules:
+        return sys.modules["release_manifest"]
+    path = Path(__file__).resolve().parent / "release_manifest.py"
+    spec = importlib.util.spec_from_file_location("release_manifest", path)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules["release_manifest"] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
 def ledger_publish_line(build, fact, evidence=""):
     """Append a 'publish' line to the per-build ledger; best effort, never fails the publish."""
     try:
@@ -446,6 +459,24 @@ def run(args, gh_cmd):
         step(3, f"build ledger bound to the published binary {githash} ({got[:12]})")
     step(3, f"build files ok: {len(uploads)} assets to upload, .ino.bin (stays in the zip) equals the soaked sha256, {how}, flash zip holds {n_in_zip} files")
 
+    # 3b. Pages manifest (TASK-3240, ADR-321): written into a LOCAL directory and re-read; this script never pushes it
+    if args.require_pages and not args.pages_dir:
+        raise Refuse("no Pages manifest: --require-pages is set but there is no --pages-dir (a 2.x release needs its manifest "
+                     "and images on the Pages branch before it is announced)")
+    if args.pages_dir:
+        if not args.partition_layout:
+            raise Refuse("--pages-dir needs --partition-layout (for example safeboot3): the manifest names the layout the images need")
+        rmod = _release_manifest()
+        try:
+            man = rmod.publish(args.pages_dir, version=semver, githash=githash, channel="beta",
+                               release_url=f"https://github.com/{args.slug}/releases/tag/{args.tag}",
+                               partition_layout=args.partition_layout, needs_usb_from=args.needs_usb_from,
+                               app_path=local[names["app"]], fs_path=local[names["fs"]])
+        except rmod.ManifestError as e:
+            raise Refuse(f"Pages manifest refused: {e}") from None
+        step("3b", f"pages manifest ok in {args.pages_dir}: {len(man['files'])} images re-read, sha256 and size equal the manifest "
+                   "(written locally, not pushed)")
+
     # 4. body
     append_text = None
     if args.append_body:
@@ -586,6 +617,14 @@ def main(argv=None, gh_cmd=None):
     ap.add_argument("--append-body", default=None,
                     help="file whose text is appended to the body AFTER the shortening, in front of the footer "
                          "('## How to report'); it is also a required text, so it cannot be dropped")
+    ap.add_argument("--pages-dir", default=None,
+                    help="local checkout of the Pages branch: write releases/<tag>/ (manifest + images) and channels.json there and "
+                         "re-read them (TASK-3240); the script never pushes it")
+    ap.add_argument("--partition-layout", default=None, help="partition table the images need, for example safeboot3 (with --pages-dir)")
+    ap.add_argument("--needs-usb-from", default=None,
+                    help="oldest version that can take this release over WiFi; older units need USB (docs/design/oneclick-manifest-schema.md)")
+    ap.add_argument("--require-pages", action="store_true",
+                    help="refuse the release when there is no --pages-dir (the gate; opt-in until Pages is enabled by the maintainer)")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--yes-publish", action="store_true", help="required for a real (non dry) run")
     ap.add_argument("--latest", action="store_true", help="refused: a beta is never the latest release")

@@ -196,6 +196,10 @@ The build hashes, the bench results and the long run are ledger lines written by
    ```
    Not a prerelease. Sizes equal `build/`; the zip holds the capture tools and the
    flash scripts. Anything off: stop and ask.
+4b. Pages manifest for the one-click upgrade (TASK-3240, ADR-321): write and verify it locally with
+   `python -c "import sys; sys.path.insert(0, 'scripts'); import release_manifest as r; r.publish(<pages-dir>, version=..., githash=..., channel='stable', release_url=..., partition_layout=..., needs_usb_from=None, app_path=..., fs_path=...)"`
+   (it re-reads every file and raises when one does not match the manifest). Pushing the Pages branch is a hard stop: only
+   after Robert's yes by DM naming that action. Format: `docs/design/oneclick-manifest-schema.md`.
 5. Publish (draft URL is `untagged-<id>`):
    ```bash
    gh release edit untagged-<id> --draft=false --tag v<v> --latest=<true|false per checkpoint 1>

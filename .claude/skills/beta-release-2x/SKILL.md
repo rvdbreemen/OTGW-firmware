@@ -272,6 +272,15 @@ Build evidence is ledger lines, not chat: the developer adds the `build` line (h
    then every section from "SAT is experimental and opt-in" to the end. Check its size
    (`wc -c`) and that it has no em dash, and pass it with `--notes-file "$SCRATCH/body.md"`.
 
+#### Pages manifest for the one-click upgrade (TASK-3240, ADR-321)
+
+`scripts/beta_publish.py --pages-dir <local checkout of the Pages branch> --partition-layout <layout> [--needs-usb-from <version>]`
+writes `releases/<tag>/` (manifest and images) and `channels.json` there and re-reads every file against the manifest
+(step 3b); a mismatch refuses the release. `--require-pages` refuses a release without it. The script never pushes the
+directory. Until Robert has said yes by DM to enabling GitHub Pages for rvdbreemen/OTGW-firmware and to pushing its branch
+(a hard stop, one action each), leave `--require-pages` off and do not push the Pages branch. The format is
+`docs/design/oneclick-manifest-schema.md`.
+
 ### Phase 5: Publish and verify
 
 0. Read the whole ledger again and run `python scripts/buildledger.py check <build> --for publish`. The coordinator rewrites the STATUS block before each publish. Publish only when the check passes; the publish itself is a `PUBLISHED` line in the ledger (release URL, SHA match). A missing line is a missing proof: ask, do not publish.
