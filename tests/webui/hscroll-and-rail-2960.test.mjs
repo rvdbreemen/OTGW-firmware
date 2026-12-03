@@ -98,7 +98,7 @@ test('1400 px: rail items keep icon and label on one line, short titles, reboot 
   assert.equal(by.network.dot, true, 'Network shows the reboot dot'); assert.equal(by.network.textBadge, false, 'no text badge in the rail');
   assert.deepEqual([by.otgw.label, by.otgw.title], ['OpenTherm', 'OpenTherm Gateway']);
   assert.deepEqual([by.s0.label, by.s0.title], ['S0 counter', 'S0 Pulse Counter']);
-  assert.deepEqual([by.sat.label, by.sat.title], ['SAT', 'SAT — Smart Thermostat']);
+  assert.deepEqual([by.sat.label, by.sat.title], ['SAT', 'SAT: Smart Thermostat']);
   assert.equal(by.system.title, 'System');
   assert.match(R.few.cls, /set-cards--few/, 'one or two cards: one-column class (' + R.few.cards + ' cards)');
   assert.ok(R.few.width <= 761, 'the cards column is at most 760 px, is ' + R.few.width);

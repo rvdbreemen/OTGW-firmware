@@ -40,9 +40,9 @@
     <span class="hdr-dot"></span><span id="hdrStatMode">…</span>
   </span>
   <!-- TASK-999: connectivity pill moved up onto the header line (was a strip below the nav). -->
-  <div class="connstrip" id="connStrip" title="Connectivity — tap for details" data-i18n-title="h_home.conn_strip_title"></div>
+  <div class="connstrip" id="connStrip" title="Connectivity: tap for details" data-i18n-title="h_home.conn_strip_title"></div>
   <!-- TASK-983: shown only while OT-replay simulation is active (TASK-1915: from simulation_active in /api/v2/health). -->
-  <span class="hdr-sim hidden" id="hdrSim" title="Simulation active — values may be replayed, not live from the boiler" data-i18n-title="h_home.sim_title" data-i18n="h_home.sim_badge">SIMULATION</span>
+  <span class="hdr-sim hidden" id="hdrSim" title="Simulation active: values may be replayed, not live from the boiler" data-i18n-title="h_home.sim_title" data-i18n="h_home.sim_badge">SIMULATION</span>
   <!-- TASK-2937: remote telemetry state, shown only while the user opted in (remote_telemetry in /api/v2/health). -->
   <span class="hdr-sim hdr-tel hidden" id="hdrTel" title="Remote telemetry is on. You can turn it off under Settings > General." data-i18n-title="rtel.badge_title" data-i18n="rtel.badge_off">Telemetry offline</span>
   <span class="sub" id="clock">--:--:--</span>
@@ -98,7 +98,7 @@
         <span class="appl-tag" data-appl="hp" hidden>⚡ <span data-i18n="h_home.appl_hp">Heat pump</span></span>
       </span>
       <!-- TASK-984: injected-value badge. Hidden when zero; opens the override panel. -->
-      <button class="ovr-badge hidden" id="aOvrBadge" style="margin-left:auto" title="The gateway is injecting values onto the OT bus — click for detail" data-i18n-title="h_home.ovr_badge_title">⛓ <span id="aOvrCount">0</span> <span id="aOvrCountSfx" data-i18n-skip>injected</span></button>
+      <button class="ovr-badge hidden" id="aOvrBadge" style="margin-left:auto" title="The gateway is injecting values onto the OT bus. Click for detail" data-i18n-title="h_home.ovr_badge_title">⛓ <span id="aOvrCount">0</span> <span id="aOvrCountSfx" data-i18n-skip>injected</span></button>
     </div>
 
     <svg class="schematic" id="schem" viewBox="0 0 800 470" role="img"
@@ -391,7 +391,7 @@
           </div>
           <div class="sat-side-lbl" data-i18n="h_mon.sat_presets">Presets</div>
           <div class="sat-presets" id="satPresets"></div>
-          <div class="sat-hint" data-i18n="h_mon.sat_presets_hint">Pick a preset or set the temperature — SAT works out the boiler.</div>
+          <div class="sat-hint" data-i18n="h_mon.sat_presets_hint">Pick a preset or set the temperature. SAT works out the boiler.</div>
         </div>
       </div>
       <div class="card"><h3><span data-i18n="h_mon.sat_loop_title">SAT control loop</span> <span class="sub" id="satLoopState" data-i18n-skip>live</span></h3>
@@ -731,7 +731,7 @@
         </g>
         <text class="cn-sub" x="600" y="344" text-anchor="end" data-i18n="h_mon.conn_browser">This browser</text>
         <!-- TASK-984: override signal on the OT bus, beside the Thermostat -> OTGW segment (TASK-1893). Hidden when zero. -->
-        <g id="cnOvr" style="cursor:pointer;display:none" role="button" aria-label="Active gateway overrides — click for detail" data-i18n-aria-label="h_mon.conn_ovr_aria">
+        <g id="cnOvr" style="cursor:pointer;display:none" role="button" aria-label="Active gateway overrides: click for detail" data-i18n-aria-label="h_mon.conn_ovr_aria">
           <rect x="12" y="92" width="96" height="26" rx="13" fill="color-mix(in srgb,var(--zone-warn) 16%,var(--panel))" stroke="var(--zone-warn)" stroke-width="1.5"/>
           <text id="cnOvrTxt" x="60" y="109" text-anchor="middle" font-size="12" font-weight="700" fill="var(--status-warn-text)" font-family="var(--font-sans)">⛓ 0 injected</text>
         </g>
