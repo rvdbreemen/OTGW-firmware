@@ -97,7 +97,7 @@ Rules that bind any change here:
   - 400 releases it as if stored, so a 400 refusal loses it.
   - 503 and other failures keep it and back off.
   - 403 "otgw-blocked" pauses.
-  - PLAN section 0: the upload also maps 409 to released.
+  - PLAN section 0 mapped 409 to released. The code of TASK-3217 (afb929b0a, `RemoteTelemetryPolicy.h:61-68`, `RemoteTelemetryDevice.h:1028`, `:1192-1202`) shows that a 409 on the upload path comes from the login (the uid is enrolled with another secret), so the record was never sent. A 409 therefore keeps the record (decision 4).
 
 The M6 consent rule (FACT, `remoteTelemetryDropCaptured`, `:1696-1705`): at the upload's on and off, every busy send slot is freed and the open record restarts. Nothing captured before a Yes is uploaded after it.
 
@@ -122,7 +122,8 @@ The M6 consent rule (FACT, `remoteTelemetryDropCaptured`, `:1696-1705`): at the 
    - The ring may overwrite the source while the copy is on the wire. What is on the wire never changes. No ring pin is used: a pin makes `RecRing::begin` refuse the new record while a long TLS send runs (PLAN section 1).
    - The copy stays in `sendBuf` until an outcome releases it, and a retry sends the same copy. *This sharpens PLAN section 1, which re-finds the entry each round:* a held copy survives an eviction of its source during a long outage.
 4. **Release rules are unchanged.**
-   - 200 (OUT_OK), 400 and 409 (OUT_REFUSED) set `upSeq = seq + 1` and free the copy.
+   - 200 (OUT_OK) and 400 (OUT_REFUSED) set `upSeq = seq + 1` and free the copy (`rtel::uploadReleases`, `RemoteTelemetryPolicy.h:65-68` at afb929b0a).
+   - 409 keeps the copy and the cursor and backs off ("uid enrolled with another secret", `RemoteTelemetryDevice.h:1938`). On this path a 409 comes from the login, so nothing was stored. *Amended 2026-12-03 after poc-dev's code check: the first draft released on 409.*
    - 401/403 retry the login once. 403 "otgw-blocked" pauses and keeps the cursor and the copy. 503 and any other failure keep them and back off.
 5. **Losses stay visible.**
    - An entry evicted from the ring with seq >= `upSeq` (unsent) counts as a loss, unless it is the held copy. The count enters the next record's SEC_LOST, as `remoteTelemetryEvictedRecords` does today (`:356-358`).
@@ -143,7 +144,8 @@ The M6 consent rule (FACT, `remoteTelemetryDropCaptured`, `:1696-1705`): at the 
    - Today `remoteTelemetryLocalStart` calls `init()` (`:1423`).
    - From now on the ring is initialised only at its first allocation, or when the upload reader is off.
 9. **Size and allocation.**
-   - The PSRAM ring is min(1536 KB, the largest free PSRAM block at allocation minus the 160 KB TLS spare), with a floor of 256 KB.
+   - The PSRAM ring is min(1536 KB, the largest free PSRAM block at allocation minus the 160 KB TLS spare minus 64 KB for the feature's other PSRAM users), with a floor of 256 KB (`REMOTE_TELEMETRY_PSRAM_SPARE`, `REMOTE_TELEMETRY_RING_OTHERS`, `REMOTE_TELEMETRY_RING_MIN`, `RemoteTelemetryDevice.h:274-276` and `remoteTelemetryRingEnsure`, `:1336-1356` at afb929b0a). poc-dev puts the 64 KB at about 22 KB recorder block, 16 KB staging and 10 KB task stack; that split is poc-dev's figure, and the architect has read the constant only.
+   - The staging area is 4 slots in its own PSRAM block. A board without PSRAM has 1 slot, the send buffer, and no upload.
    - Below the floor, the upload and the PSRAM ring are refused, with a reason in the health JSON.
    - It is allocated once (ADR-263), before TLS needs PSRAM (the TASK-3031 order). An 8 MB board gets the same 1536 KB cap.
 10. **Without PSRAM** the same structure exists only as the local 8 KB heap ring.
@@ -152,9 +154,9 @@ The M6 consent rule (FACT, `remoteTelemetryDropCaptured`, `:1696-1705`): at the 
     - **ADR-302 decision 7 and its Must Not, "no ring" and "allocate the ring", mean the upload buffer.** A board without PSRAM gets no upload buffer, no TLS handshake and no upload. The local heap ring of ADR-268 is allowed.
 11. **One seq.**
     - The seq comes from `remoteTelemetrySeqNext` at close. The ring entry and the upload carry the same seq.
-    - The collection point's unique index (device, stream, seq) keeps refusing a resend. That refusal is a 409, released as stored.
+    - The collection point's unique index (device, stream, seq) keeps refusing a resend. That refusal is a 400 (OUT_REFUSED), released as stored. *Amended 2026-12-03: the first draft called it a 409; the dashboard gate also keeps it at 400 (OTGW-dashboard ADR-001, safety notes).*
 12. **The health keys that describe the queue are renamed, not reused.**
-    - In `/api/v2/health` `remote_telemetry`, `queue_slots` and `queue_slots_planned` (`restAPI.ino:3736-3737`) are replaced by ring keys: capacity, entries and unsent.
+    - In `/api/v2/health` `remote_telemetry`, `queue_slots` and `queue_slots_planned` (`restAPI.ino:3736-3737`) are replaced by ring keys: `ring_bytes` (capacity), `ring_entries` and `ring_unsent` (`restAPI.ino:3736-3738` at afb929b0a). The diagnostic recording status keeps its own `ring_bytes` field in another object (`restAPI.ino:3847`, ADR-268); the two keys sit in different JSON objects.
     - `evicted` keeps its name and meaning: unsent records given up to make room. `dropped` keeps its name and means records lost at the hand-off.
     - Why rename: no web UI file reads these keys, but tests and the bench-tester do. Checked 2026-12-03: git grep on origin/dev `ac3de5414` `src/OTGW-firmware/data`, and grep of `src/OTGW-firmware/data` in wt-poc-nopsram, which carries the TASK-3214 card work. PLAN section 5 says the card reads them; neither grep found that. A changed meaning under an old name would pass silently; a missing key fails loudly. `tests/test_remote_telemetry_no_addresses.py:93` moves with the rename.
 13. **Out of scope.** The drain rate (`REMOTE_TELEMETRY_UPLOAD_GAP_MS`, 30 a minute today) and the 15-minute backend poll belong to TASK-3213.
@@ -172,14 +174,14 @@ Checked 2026-12-03 on origin/dev `ac3de5414`:
 
 - Keep exactly one outage buffer on a PSRAM board: the `RecRing`. A staging area may hold at most 4 records and never across a failed upload.
 - Keep the ring lock off the capture path, so a capture point waits at most 10 ms (ADR-302 decision 7).
-- Send a copy of the ring entry and keep it until an outcome releases it. Advance `upSeq` only on 200, 400 or 409.
+- Send a copy of the ring entry and keep it until an outcome releases it. Advance `upSeq` only on 200 or 400; a 409 keeps it.
 - Count every unsent record that is evicted or refused, and report it in the next record's SEC_LOST.
 - Set `upSeq` to the next seq at a consent Yes. Discard the open record and the held upload copy at a Yes and at the user's Off.
 - Keep the staging area and the upload copy in separate memory.
 - Serve `/api/v2/diag/recording*` only for ring entries inside the seq window of the last local recording of this boot.
 - Keep the routes, status keys and the "OTGWMIX1" file of ADR-268.
 - Use one seq source for the ring and the upload.
-- Allocate the PSRAM ring once, before TLS, as min(1536 KB, largest block minus 160 KB), floor 256 KB.
+- Allocate the PSRAM ring once, before TLS, as min(1536 KB, largest block minus 160 KB minus 64 KB), floor 256 KB.
 
 ### Must Not
 
@@ -204,12 +206,14 @@ Gate: `tests/test_rec_ring_upload_cursor.py`. It compiles `RecRing.h` as it is, 
 5. A record begun but not committed is invisible to both readers.
 6. With a pinned oldest entry and a full ring, `begin()` refuses and the loss is counted. After 10 s it succeeds.
 7. After a consent Yes, `find(upSeq)` returns no older entry, and the ring content is untouched.
-8. 200, 400 and 409 advance the cursor; 503 keeps it. A retry sends the held copy.
-9. Source check: `slotForNew`, `slotOldest` and `remoteTelemetrySlots` are gone from `RemoteTelemetry*.h`. The recording route filters on the local seq window. `queue_slots` is gone from `restAPI.ino`.
+8. 200 and 400 advance the cursor; 409 and 503 keep it. A retry sends the held copy.
+9. Source check: `slotForNew`, `slotOldest` and `remoteTelemetrySlots` are gone from `RemoteTelemetry*.h`. The recording route filters on the local seq window. `queue_slots` is gone from `restAPI.ino`. The capture path takes no ring lock. This case lives in `tests/test_remote_telemetry_queue.py` (rewritten); cases 1-8, 10 and 11 live in `tests/test_rec_ring_upload_cursor.py`, each with a mutant (poc-dev, afb929b0a).
 10. Local window: the upload writes entries 1..100, a local recording covers 40..45, and the upload writes on to 100. The download returns exactly 40..45. Mutant: a since-boot flag returns 1..100.
 11. Held copy and consent: Yes, then a failed send (copy held), then Off, then Yes. The first send after the second Yes has seq >= that Yes. Mutant: the copy is kept at Off.
 
-`tests/test_remote_telemetry_queue.py` asserts the queue code (`:40`, `:89`), so it is retired or rewritten in the same change.
+`tests/test_remote_telemetry_queue.py` asserted the queue code (`:40`, `:89`); TASK-3217 rewrites it as the case 9 source check. `tests/test_remote_telemetry_queue_evict.py` is retired.
+
+Lock order (poc-dev, afb929b0a, not yet re-read by the architect): the ring lock, then the recorder lock (for the seq peek). The capture path never takes the ring lock.
 
 Bench, by otgw-bench-tester (PLAN section 6):
 - a 30-minute outage on .63 with the upload on and local recording off: no loss under the cap, and a contiguous seq at the collection point after the drain;
