@@ -98,8 +98,14 @@ the cap is 0.20.
 3. **After a step the window is shifted, not emptied:** every stored hour's offset is moved by the step's expected
    effect, step x shape/4 with that hour's own shape (Sweep v4), and the hours are kept; the next decision comes after
    2 new counted hours. Replaces ADR-260's and ADR-319 Decision 7's emptying. The host test of TASK-3237 pins it.
-4. **ADR-228's phase agreement stays** as in ADR-319. The replay of TASK-3236 measures the decide rate with and without
-   it on the same houses; if the veto kills the decide rate, that goes to Robert as one question.
+4. **ADR-228's phase agreement stays in the code** as in ADR-319. What it does in practice: the floating phase votes only
+   with at least 1 hour of its data in the window (`SATcurveTune.h:51`, `SATcontrol.ino:6975-6976`, entries 313/315);
+   without that it takes the warm-up phase's verdict (`SATcontrol.ino:6979-6980`, Q-1787e B), so the warm-up phase
+   decides alone (entry 305). otgw-dev reports (2026-12-04 00:18, relayed by the coordinator, not re-run by the
+   architect) that in all 10 recorded runs the floating phase has a median of 0 and at most 16 ticks an hour, so a
+   12-hour window never reaches the 120 ticks: the veto is in practice "the warm-up mean is outside the band, with the
+   sign of E". A 6-hour window makes the floating vote rarer still. The replay of TASK-3236 measures the decide rate with
+   and without it; if the veto kills the decide rate, that goes to Robert as one question.
 5. **Step cap 0.20.** Sweep v4 uses 0.40. Robert chose 0.20: his Q2 answer "max 0,2", confirmed by DM on 2026-12-03
    (BlueFlame's question 1578180055014703277, his reply 1578180562768760994, "A", relayed by the coordinator 23:47).
    Agrees with entry 167.

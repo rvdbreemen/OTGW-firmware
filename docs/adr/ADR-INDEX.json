@@ -13352,8 +13352,8 @@
     },
     {
       "id": "ADR-320",
-      "title": "SAT heating curve self-tune follows Robert's validated Sweep v4: 6 counted hours, shifted window, step at most 0.2 for now (amends ADR-319 and ADR-260)",
-      "path": "ADR-320-sat-heating-curve-self-tune-follows-robert-s-validated-sweep-v4-6-counted-hours-shifted-window-step-at-most-0-2-for-now-amends-adr-319-and-adr-260.md",
+      "title": "SAT heating curve self-tune follows Robert's validated Sweep v4: 6 counted hours, shifted window, step at most 0.2 (amends ADR-319 and ADR-260)",
+      "path": "ADR-320-sat-heating-curve-self-tune-follows-robert-s-validated-sweep-v4-6-counted-hours-shifted-window-step-at-most-0-2-amends-adr-319-and-adr-260.md",
       "format": "canonical",
       "status": "Proposed",
       "date": "2026-12-03",
@@ -13372,6 +13372,49 @@
       "symbols": [
         "SAT_CT_WINDOW_DAYS",
         "satTuneCloseDay"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [],
+        "must_not": [],
+        "exceptions": [],
+        "verification": []
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-321",
+      "title": "One-click upgrade from GitHub: the browser fetches a release manifest and binaries from GitHub Pages, verifies SHA-256 and feeds the existing /update flow (amends ADR-262)",
+      "path": "ADR-321-one-click-upgrade-from-github-the-browser-fetches-a-release-manifest-and-binaries-from-github-pages-verifies-sha256-and-feeds-the-existing-update-flow-amends-adr-262.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-03",
+      "decision_summary": "Option A (Robert, DM reply \"A\"): every 2.x release also publishes, on the repository's GitHub Pages site, the app ima...",
+      "topics": [
+        "firmware update",
+        "one-click upgrade"
+      ],
+      "aliases": [
+        "one-click GitHub upgrade",
+        "release manifest"
+      ],
+      "components": [
+        "release flow",
+        "web UI update page"
+      ],
+      "symbols": [
+        "run",
+        "updPickNewer"
       ],
       "context_scope": "selective",
       "decision_contract": {
@@ -20847,6 +20890,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-262",
+      "target": "ADR-321",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-263",
       "target": "ADR-030",
       "type": "related",
@@ -22067,6 +22116,30 @@
     {
       "source": "ADR-320",
       "target": "ADR-319",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-321",
+      "target": "ADR-056",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-321",
+      "target": "ADR-191",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-321",
+      "target": "ADR-233",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-321",
+      "target": "ADR-262",
       "type": "related",
       "resolved": true
     }

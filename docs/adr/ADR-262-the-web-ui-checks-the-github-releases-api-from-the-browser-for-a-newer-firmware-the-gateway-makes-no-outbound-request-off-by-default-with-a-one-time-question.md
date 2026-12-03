@@ -11,6 +11,7 @@ supersedes: []
 superseded_by: null
 related:
   - "ADR-318"
+  - "ADR-321"
 topics:
   - "web-ui"
   - "firmware-update"

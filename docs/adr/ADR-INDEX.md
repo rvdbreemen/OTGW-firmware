@@ -303,3 +303,4 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-318 | Proposed | - | The web UI, running in the user's browser, may call exactly two named third-party HTTPS services to find the location. |
 | ADR-319 | Accepted | - | The self-tune keeps its hour, its counting, its 12-counted-hour window, its +/-1.0 C band, its phase agreement and th... |
 | ADR-320 | Proposed | - | The self-tune follows Sweep v4 on the window, the shift after a step and the minimum; ADR-228's phase agreement stays... |
+| ADR-321 | Accepted | - | Option A (Robert, DM reply "A"): every 2.x release also publishes, on the repository's GitHub Pages site, the app ima... |
