@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TASK-3227 location dialog: all states (static mockup, synthetic data)</title>
+<style>
+:root{--bg:#f1f7f8;--panel:#fff;--text:#4a4d50;--muted:#5e6266;--border:#d8dcde;--accent:#016f83;--on-accent:#fff;--ok:#1b5e20;--warn:#8a4b00;--warnbg:#fff3e0;--alert:#b3261e}
+html[data-theme=dark]{--bg:#1a1a1a;--panel:#2c2c2e;--text:#e0e0e0;--muted:#a0a8b0;--border:#444;--accent:#00bffe;--on-accent:#0d2026;--ok:#81c784;--warn:#f0b35d;--warnbg:#3a2e1c;--alert:#f2b8b5}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 system-ui,Segoe UI,Roboto,sans-serif;padding:12px}
+.cap{font-size:12px;color:var(--muted);margin:18px 0 6px;font-weight:600}
+.dlg{background:var(--panel);border:1px solid var(--border);border-radius:16px;padding:20px 18px;max-width:560px;box-shadow:0 8px 26px rgba(0,0,0,.25)}
+@media(max-width:480px){.dlg{max-width:none;padding:16px 14px}}
+h2{font-size:19px;margin:0 0 6px;color:var(--text)}h3{font-size:13px;margin:14px 0 4px;color:var(--text)}
+p{margin:6px 0}.m{color:var(--muted)}.small{font-size:13px}
+ul{margin:4px 0 4px 18px;padding:0}li{margin:3px 0}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:10px 18px;border-radius:10px;font:600 14px inherit;border:1px solid var(--border);background:none;color:var(--text);cursor:pointer}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:700}
+.btn.link{border:0;background:none;color:var(--accent);text-decoration:underline;min-height:44px;padding:10px 4px}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+@media(max-width:480px){.row{flex-direction:column}.row .btn{width:100%}}
+label{display:block;font-weight:600;font-size:13px;margin:10px 0 4px}
+input,select{width:100%;min-height:44px;border:1px solid var(--border);background:var(--bg);color:var(--text);border-radius:8px;padding:8px 12px;font:14px inherit}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}@media(max-width:480px){.two{grid-template-columns:1fr}}
+.box{border:1px solid var(--border);border-radius:12px;padding:12px 14px;background:var(--bg);margin:10px 0}
+.warn{background:var(--warnbg);color:var(--text);border:1px solid var(--warn)}.warn b{color:var(--warn)}
+.err{color:var(--alert);font-weight:600;font-size:13px;margin:4px 0}
+.ok{color:var(--ok);font-weight:600}
+.res{display:flex;gap:10px;align-items:flex-start;min-height:48px;padding:8px 10px;border:1.5px solid var(--border);border-radius:10px;margin:6px 0;background:var(--bg)}
+.res.sel{border:2px solid var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--panel))}
+.dot{flex:0 0 16px;width:16px;height:16px;border-radius:50%;border:1.5px solid var(--muted);margin-top:3px}.sel .dot{border:5px solid var(--accent)}
+.seg{display:flex;border:1px solid var(--border);border-radius:10px;overflow:hidden;margin:10px 0}
+.seg span{flex:1;text-align:center;padding:10px 6px;min-height:44px;font-weight:600;font-size:13px}.seg .on{background:var(--accent);color:var(--on-accent)}
+.chip{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:2px 10px;border:1px solid var(--warn);color:var(--warn)}
+.srow{display:grid;grid-template-columns:minmax(96px,9rem) 1fr;gap:6px 12px;align-items:center;padding:10px 0;border-top:1px solid var(--border)}
+@media(max-width:560px){.srow{grid-template-columns:1fr}}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;vertical-align:-2px;margin-right:6px}
+a{color:var(--accent)}
+.stepbar{height:5px;border-radius:3px;background:var(--border);overflow:hidden;margin:0 0 4px}.stepbar i{display:block;height:100%;background:var(--accent)}
+.stepl{display:flex;justify-content:space-between;font-size:12px;color:var(--muted);margin-bottom:12px}
+
+.chipbar{display:flex;gap:8px;flex-wrap:wrap;padding:10px 12px;background:var(--panel);border:1px solid var(--border);border-radius:12px;margin:6px 0}
+.hc{display:inline-flex;align-items:center;gap:6px;min-height:28px;padding:2px 10px;border-radius:999px;font-size:12.5px;font-weight:700;color:#fff}
+.hc.ok{background:#1b6b2b}.hc.warn{background:#8a4b00}.hc.off{background:#5e6266}.hc.stop{background:#5e6266}
+html[data-theme=dark] .hc.ok{background:#2e7d32}html[data-theme=dark] .hc.warn{background:#a35c00}html[data-theme=dark] .hc.off,html[data-theme=dark] .hc.stop{background:#6b6f73}
+.hc i{width:8px;height:8px;border-radius:50%;background:#fff;display:inline-block}.hc.stop i{border-radius:1px}.hc.off i{background:transparent;border:2px solid #fff;width:9px;height:9px}
+.rrow{display:grid;grid-template-columns:minmax(96px,9rem) 1fr;gap:4px 12px;margin:6px 0;font-size:14px}
+@media(max-width:560px){.rrow{grid-template-columns:1fr;gap:2px}}
+.note{font-size:13px;color:var(--muted);margin:6px 0 4px}
+.credit{font-size:12px;color:var(--muted);margin:8px 0 0}
+.credit a{padding:4px 0;display:inline-block}
+.wv{display:flex;gap:18px;flex-wrap:wrap;margin:8px 0}.wv b{display:block;font-size:20px;color:var(--text)}.wv span{font-size:12px;color:var(--muted)}
+</style></head><body><div id="app"></div><script>
+var q=new URLSearchParams(location.search);document.documentElement.setAttribute('data-theme',q.get('theme')==='dark'?'dark':'light');
+var OM='<a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer">Open-Meteo.com</a>',GN='<a href="https://www.geonames.org/" target="_blank" rel="noopener noreferrer">GeoNames</a>';
+var S=[];
+S.push('<div class="cap">A  SAT weather card: credit is the last line inside the card (12 px muted, link in accent)</div><div class="dlg" style="box-shadow:none"><h2>Weather</h2><div class="wv"><div><b>6.5 °C</b><span>Outdoor</span></div><div><b>2.1 °C</b><span>Feels like</span></div><div><b>3.2 m/s</b><span>Wind</span></div><div><b>38 °</b><span>Sun elevation</span></div></div><p class="note">Updated 21:45, next in 15 minutes.</p><p class="credit">Weather data by '+OM+'</p></div>');
+S.push('<div class="cap">B  Location dialog, results: credit directly under the list, before the buttons, only after a search ran</div><div class="dlg" style="box-shadow:none"><h2>Set your location</h2><div class="seg"><span class="on">Search</span><span>Type coordinates</span></div><label>Place or postcode</label><input value="Utrecht"><p role="status" class="small ok">3 places found. Choose one.</p><div role="radiogroup" aria-label="Places found"><div class="res sel"><span class="dot"></span><span><b>Utrecht</b><br><span class="small m">Utrecht, Netherlands · 52.09, 5.12</span></span></div><div class="res"><span class="dot"></span><span><b>Utrecht</b><br><span class="small m">Noord-Holland, Netherlands · 52.28, 4.95</span></span></div><div class="res"><span class="dot"></span><span><b>De Meern</b><br><span class="small m">Utrecht, Netherlands · 52.07, 5.03</span></span></div></div><p class="credit">Place search by '+OM+'. Location data based on '+GN+'.</p><div class="row"><button class="btn pri">Use this location</button><button class="btn">Cancel</button></div></div>');
+S.push('<div class="cap">C  Same credit under "no results" (the search still ran)</div><div class="dlg" style="box-shadow:none"><label>Place or postcode</label><input value="Xyzzyville"><p class="err" role="alert">Nothing found for “Xyzzyville”. Try the nearest town, or only the digits of a postcode, or type your coordinates.</p><p class="credit">Place search by '+OM+'. Location data based on '+GN+'.</p></div>');
+S.push('<div class="cap">D  Not shown: GeoJS stage (no credit required), saved confirmation, typed coordinates</div><div class="dlg" style="box-shadow:none"><p class="note">Stage 1 and typed coordinates show no search result, so no GeoNames credit; the weather credit appears wherever weather values do.</p></div>');
+document.getElementById('app').innerHTML=S.join('');</script></body></html>
