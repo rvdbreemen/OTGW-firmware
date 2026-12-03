@@ -102,6 +102,22 @@ one opt-out flag.
    - Every request is sent with `credentials: 'omit'`, `referrerPolicy: 'no-referrer'` and `cache: 'no-store'`, as in
      ADR-262.
    - Any other location service is a new decision (a new ADR or an amendment of this one).
+   - **Until Open-Meteo answers, the place search is off.** Open-Meteo's terms say "You may only use the free API
+     services for non-commercial purposes" and list "Commercial products or promotional activities" as commercial use
+     (https://open-meteo.com/en/terms, read 2026-12-03 by a web-fetch agent). Whether free open-source firmware on sold
+     boards falls under that is not settled. Robert decided on 2026-12-03 to ask Open-Meteo himself (relayed by the
+     coordinator). Until their written answer:
+     - the location dialog shows stage 1 (GeoJS) and typed latitude and longitude, with a link that opens a map site in
+       a new tab, so the user can read off the coordinates (the site is Robert's choice; OpenStreetMap is proposed). A
+       link the user clicks fetches nothing from our code, so it needs no service decision;
+     - stage 2 (Open-Meteo geocoding) is built and tested, but stays hidden behind one constant in `v2.js` (for
+       example `LOC_PLACE_SEARCH = false`);
+     - switching it on is a one-line change, made only after Open-Meteo has allowed free use in writing, or after a
+       paid plan is in place. The answer is recorded in References with its date;
+     - if Open-Meteo says no and no plan is taken, stage 2 is removed and this ADR is amended to name one service.
+   - This ADR does not govern the gateway's own weather fetch from Open-Meteo (`SATweather.ino:95`, plain HTTP, every
+     15 min by default). The same terms question applies to it and is in the same mail; if the answer is no, that
+     fetch needs its own decision.
 2. **The gateway makes no call.** ADR-003 stays: the gateway serves plain HTTP and opens no TLS connection for this.
    ADR-218 (outbound TLS from the gateway on boards with PSRAM) does not apply: the browser makes the request, so the
    gateway needs no TLS client, no PSRAM and no flash for it.
@@ -224,9 +240,17 @@ one opt-out flag.
 
 ## Open Questions
 
-- [ ] Open-Meteo terms: may a free, open-source firmware that also runs on sold hardware use the free geocoding API, and
-  what attribution is required? Owner: Robert or the coordinator. Blocks acceptance.
-- [ ] GeoJS terms of service: read and record what they allow. Owner: Robert or the coordinator. Blocks acceptance.
+- [ ] Open-Meteo's written answer on free use by open-source firmware on sold hardware (Robert mails them, decision
+  2026-12-03; draft in `OTGW-field-data/_comms/mail_open-meteo_draft_2026-12-03.md`). Owner: Robert. Until then the
+  place search stays off (Decision 1). Attribution is known: "Weather data by Open-Meteo.com" with a link, and
+  "Location data based on GeoNames" (https://open-meteo.com/en/licence, CC BY 4.0).
+- [x] GeoJS terms of service: read and record what they allow. — **Answered** 2026-12-03 (web-fetch agent, quotes not
+  re-opened by otgw-architect): https://www.geojs.io/tos/ has no clause on commercial use; "You must not use an
+  excessive amount of API requests and querying", and GeoJS "reserves the right to limit the amount of allowed
+  requests". The home page says "No rate limits (yet)"; https://www.geojs.io/privacy/ says "GeoJS does not currently
+  store access logs, only error logs". The data come from MaxMind GeoLite; no attribution requirement is stated. One
+  call per setup is allowed.
+- [ ] The map site of the link in the dialog. Owner: Robert. OpenStreetMap is proposed.
 - [x] Does the `Origin` header with the gateway's LAN address reach the services? — **Answered** 2026-12-03 by the
   bench-tester's capture (`OTGW-field-data/bench-63/2026-12-03_task3227_geojs_origin/headers.json`): yes, `origin:
   http://192.168.88.63` with `Referer: ""`. Decision 4 and the dialog text say so.
