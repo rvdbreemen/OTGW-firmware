@@ -1,15 +1,14 @@
 ---
 id: "ADR-310"
 title: "SAT exposes a read-only 7-day curve advice: one weighted daily mean per local day, median over the last 7 days, in its own small file"
-status: "Proposed"
-date: "2026-11-28"
+status: "Accepted"
+date: "2026-12-03"
 binding: false
 gate: null
 documents_shipped: false
 verified_in: []
 supersedes: []
 superseded_by: null
-format: "canonical"
 topics:
   - "sat"
   - "heating-curve-self-tune"
@@ -26,6 +25,7 @@ symbols:
   - "satTuneFormat"
   - "satTuneParse"
 context_scope: "selective"
+format: "canonical"
 ---
 
 <!-- markdownlint-disable MD025 -->
@@ -34,7 +34,7 @@ context_scope: "selective"
 
 ## Status
 
-Proposed, 2026-11-28. Guideline-level (ADR-080): checked by host tests of the pure tuner block (to be written with the code, TASK-3163).
+Accepted, 2026-12-03.
 
 ## Status History
 
@@ -60,9 +60,16 @@ status_history:
     changed_by: "Agent: Claude (otgw-architect)"
     reason: "Amendment draft, decision 9 (TASK-3173): Robert 08:24 asks for the 5.1.0 advisor method on MQTT and in the log; Robert chose B2 (DM 1576502415773933589, relayed by the coordinator): samples kept across coefficient changes, 3 h settle after each change, a stated deviation from 5.1.0. Robert 10:15 (relayed): rename coeff/days_with_data to estimated/sample_days without aliases, a breaking change against beta.504. Not built; still Proposed."
     changed_via: adr-kit
+  - date: 2026-12-03
+    status: Accepted
+    changed_by: "Robert van den Breemen (interactive, otgw-architect session 2026-12-03 18:59), recorded by Agent: Claude (otgw-architect)"
+    reason: Accepted by Robert in an interactive question in the otgw-architect session, 2026-12-03 18:59
+    changed_via: adr-kit lifecycle
 ```
 
 ## Context
+
+Terms: SAT (Smart Autotune Thermostat), PID (proportional-integral-derivative controller, the part of SAT that corrects the curve), RAM (random-access memory), MQTT (Message Queuing Telemetry Transport), PWM (pulse-width modulation), OTA (over-the-air update).
 
 Terms:
 - SAT: Smart Autotune Thermostat.
@@ -208,8 +215,8 @@ Also:
 
 ## Open Questions
 
-- [ ] Robert: acceptance of this ADR.
-- [ ] Whether the web UI shows the value, or only REST and MQTT (TASK-3163 AC3 lists the docs only).
+- [x] Robert: acceptance of this ADR. — **Answered 2026-12-03 by Robert van den Breemen (interactive, otgw-architect session 2026-12-03 18:59), recorded by Agent: Claude (otgw-architect):** Accepted (Robert, interactive 2026-12-03)
+- [x] Whether the web UI shows the value, or only REST and MQTT (TASK-3163 AC3 lists the docs only). — **Answered 2026-12-03 by Robert van den Breemen (interactive, otgw-architect session 2026-12-03 18:59), recorded by Agent: Claude (otgw-architect):** REST and MQTT only, as built in beta.504; a web UI view may become its own task later (Robert, interactive 2026-12-03: 'Accepteren, alleen REST+MQTT')
 
 ## Related Decisions
 

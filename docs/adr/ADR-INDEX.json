@@ -12273,8 +12273,8 @@
       "title": "BLE child-device entities in Home Assistant expire when their values stop, after 1260 s (partly supersedes ADR-102 for BLE sensors only)",
       "path": "ADR-303-ble-child-device-entities-in-home-assistant-expire-when-their-values-stop-after-1260-s-partly-supersedes-adr-102-for-ble-sensors-only.md",
       "format": "canonical",
-      "status": "Proposed",
-      "date": "2026-11-27",
+      "status": "Accepted",
+      "date": "2026-12-03",
       "decision_summary": "BLE child-device entities (temperature, humidity, battery and signal strength of each probe) carry, next to the gatew...",
       "topics": [
         "ble sensors",
@@ -12472,8 +12472,8 @@
       "title": "SAT continuous-to-PWM margin is the user setting satpwmswitchmargin with default 3.0 (amends ADR-305)",
       "path": "ADR-306-sat-continuous-to-pwm-margin-is-the-user-setting-satpwmswitchmargin-with-default-3-0-amends-adr-305.md",
       "format": "canonical",
-      "status": "Proposed",
-      "date": "2026-11-28",
+      "status": "Accepted",
+      "date": "2026-12-03",
       "decision_summary": "The margin of the continuous-to-PWM rule of ADR-305 is the user setting satpwmswitchmargin, with a default of 3.0.",
       "topics": [
         "control-mode",
@@ -12677,8 +12677,8 @@
       "title": "flash_esp.py refuses a partial image set instead of detecting the layout, and the telemetry consent text is English in every language pack for the first telemetry beta (amends ADR-298 and ADR-299)",
       "path": "ADR-309-flash-esp-py-refuses-a-partial-image-set-instead-of-detecting-the-layout-and-the-telemetry-consent-text-is-english-in-every-language-pack-for-the-first-telemetry-beta-amends-adr-298-and-adr-299.md",
       "format": "canonical",
-      "status": "Proposed",
-      "date": "2026-11-29",
+      "status": "Accepted",
+      "date": "2026-12-03",
       "decision_summary": "flashesp.py.",
       "topics": [
         "consent",
@@ -12733,8 +12733,8 @@
       "title": "SAT exposes a read-only 7-day curve advice: one weighted daily mean per local day, median over the last 7 days, in its own small file",
       "path": "ADR-310-sat-exposes-a-read-only-7-day-curve-advice-one-weighted-daily-mean-per-local-day-median-over-the-last-7-days-in-its-own-small-file.md",
       "format": "canonical",
-      "status": "Proposed",
-      "date": "2026-11-29",
+      "status": "Accepted",
+      "date": "2026-12-03",
       "decision_summary": "The self-tune computes, next to its own decision and without feeding it, a read-only \"7-day curve advice\".",
       "topics": [
         "curve-advice",

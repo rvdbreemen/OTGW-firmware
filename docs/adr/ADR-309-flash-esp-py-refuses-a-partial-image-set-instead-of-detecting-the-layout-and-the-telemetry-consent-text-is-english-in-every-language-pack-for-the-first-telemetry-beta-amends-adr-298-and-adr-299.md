@@ -1,15 +1,14 @@
 ---
 id: "ADR-309"
 title: "flash_esp.py refuses a partial image set instead of detecting the layout, and the telemetry consent text is English in every language pack for the first telemetry beta (amends ADR-298 and ADR-299)"
-status: "Proposed"
-date: "2026-11-28"
+status: "Accepted"
+date: "2026-12-03"
 binding: false
 gate: null
 documents_shipped: false
 verified_in: []
 supersedes: []
 superseded_by: null
-format: "canonical"
 topics:
   - "partition-table"
   - "flash-tools"
@@ -25,6 +24,7 @@ components:
 symbols:
   - "flash_esp.py"
 context_scope: "selective"
+format: "canonical"
 ---
 
 <!-- markdownlint-disable MD025 -->
@@ -33,7 +33,7 @@ context_scope: "selective"
 
 ## Status
 
-Proposed, 2026-11-28. Guideline-level (ADR-080). It amends one Must of ADR-298 and one Must of ADR-299; their texts are not edited.
+Accepted, 2026-12-03.
 
 ## Status History
 
@@ -49,9 +49,16 @@ status_history:
     changed_by: "Agent: Claude (otgw-architect)"
     reason: "Correction by otgw-architect on re-reading flash_esp.py:584-603: the tool also refuses a firmware or file-system image without the table, so the 'firmware alone at 0x100000' risk does not exist; the test file is named. Still Proposed."
     changed_via: adr-kit
+  - date: 2026-12-03
+    status: Accepted
+    changed_by: "Robert van den Breemen (interactive, otgw-architect session 2026-12-03 18:59), recorded by Agent: Claude (otgw-architect)"
+    reason: Accepted by Robert in an interactive question in the otgw-architect session, 2026-12-03 18:59
+    changed_via: adr-kit lifecycle
 ```
 
 ## Context
+
+Terms: NAS (network-attached storage, the Synology that hosts the collection point), OTA (over-the-air update over WiFi), USB (Universal Serial Bus, the cable flash path).
 
 Terms: the flip release is the first beta with the new partition table of ADR-298 (app0 2304K, LittleFS 704K, layout name `safeboot2`) and with remote telemetry (ADR-299, ADR-302). A partial image set means writing the firmware or the file-system image to a unit without the partition table that places them.
 
@@ -113,7 +120,7 @@ Two Accepted ADRs say something the release candidate does not do. Both were rea
 
 ## Open Questions
 
-- [ ] Robert: acceptance of this amendment.
+- [x] Robert: acceptance of this amendment. — **Answered 2026-12-03 by Robert van den Breemen (interactive, otgw-architect session 2026-12-03 18:59), recorded by Agent: Claude (otgw-architect):** Accepted (Robert, interactive 2026-12-03: 'Accepteren')
 
 ## Related Decisions
 

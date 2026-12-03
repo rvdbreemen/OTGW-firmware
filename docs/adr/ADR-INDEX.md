@@ -286,14 +286,14 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-300 | Accepted | - | Decision maker: Robert van den Breemen (maintainer). |
 | ADR-301 | Accepted | - | At build time, scripts/patchpiolibs.py replaces the std::recursivemutex typedef in the libdeps copy of ESPAsyncWebSer... |
 | ADR-302 | Accepted | - | Remote telemetry ships in the normal esp32-combo build as an experimental, opt-in feature on boards with PSRAM only. |
-| ADR-303 | Proposed | - | BLE child-device entities (temperature, humidity, battery and signal strength of each probe) carry, next to the gatew... |
+| ADR-303 | Accepted | - | BLE child-device entities (temperature, humidity, battery and signal strength of each probe) carry, next to the gatew... |
 | ADR-304 | Rejected | - | The first public beta with remote telemetry also carries the ADR-298 guards and the new partition table, in one relea... |
 | ADR-305 | Accepted | - | SAT decides between continuous and PWM exactly as thermo-nova 7beaaf5 does. |
-| ADR-306 | Proposed | - | The margin of the continuous-to-PWM rule of ADR-305 is the user setting satpwmswitchmargin, with a default of 3.0. |
+| ADR-306 | Accepted | - | The margin of the continuous-to-PWM rule of ADR-305 is the user setting satpwmswitchmargin, with a default of 3.0. |
 | ADR-307 | Proposed | - | SAT takes over five 5.1.0 rules for PWM and mode switching, and keeps its own rule on the other points. |
 | ADR-308 | Proposed | - | The minmod exclusion of the self-tune no longer applies to a tick whose error is above SATCTPHASEBANDC (0.1 C, SATcur... |
-| ADR-309 | Proposed | - | flashesp.py. |
-| ADR-310 | Proposed | - | The self-tune computes, next to its own decision and without feeding it, a read-only "7-day curve advice". |
+| ADR-309 | Accepted | - | flashesp.py. |
+| ADR-310 | Accepted | - | The self-tune computes, next to its own decision and without feeding it, a read-only "7-day curve advice". |
 | ADR-311 | Proposed | - | The underfloor cold setpoint is 22.0 C (SATCOLDSETPOINTFLOOR, SATcontrol.ino:136). |
 | ADR-313 | Proposed | - | On a board with PSRAM, every mbedTLS allocation in the image may come from PSRAM first, with internal RAM as the fall... |
 | ADR-315 | Proposed | - | The recorder keeps one outage buffer: the existing RecRing in PSRAM. |

@@ -1,15 +1,14 @@
 ---
 id: "ADR-306"
 title: "SAT continuous-to-PWM margin is the user setting satpwmswitchmargin with default 3.0 (amends ADR-305)"
-status: "Proposed"
-date: "2026-11-28"
+status: "Accepted"
+date: "2026-12-03"
 binding: false
 gate: null
 documents_shipped: false
 verified_in: []
 supersedes: []
 superseded_by: null
-format: "canonical"
 topics:
   - "sat"
   - "pwm"
@@ -24,6 +23,7 @@ symbols:
   - "fPwmSwitchMargin"
   - "satCycleCheckOvershootSwitch"
 context_scope: "selective"
+format: "canonical"
 ---
 
 <!-- markdownlint-disable MD025 -->
@@ -32,7 +32,7 @@ context_scope: "selective"
 
 ## Status
 
-Proposed, 2026-11-28.
+Accepted, 2026-12-03.
 
 Guideline-level (ADR-080) with a test gate: `tests/test_sat_overshoot_sustain.py` (see Verification). It amends two clauses of ADR-305: the margin of Decision 2 and the verdict margin of Decision 4. ADR-305 stays in force for everything else.
 
@@ -45,9 +45,16 @@ status_history:
     changed_by: "Agent: Claude (otgw-architect)"
     reason: "Initial proposal. Decision makers: Robert van den Breemen for the setting with default 3.0 (coordinator chat 2026-11-28 08:57, register entry 522; relayed, not seen by otgw-architect) and for one margin and one setting (DM 1576146949323751437, read back by otgw-architect); the coordinator for the SATpwmmargin3 migration (09:02, register entry 523, reversible; Robert is told)."
     changed_via: adr-kit
+  - date: 2026-12-03
+    status: Accepted
+    changed_by: "Robert van den Breemen (interactive, otgw-architect session 2026-12-03 18:59), recorded by Agent: Claude (otgw-architect)"
+    reason: Accepted by Robert in an interactive question in the otgw-architect session, 2026-12-03 18:59
+    changed_via: adr-kit lifecycle
 ```
 
 ## Context
+
+Terms: SAT (Smart Autotune Thermostat), PWM (pulse-width modulation), CS (the OpenTherm control setpoint), IDLE (the SAT status name for an idle heater), OFF (the SAT status name for switched off), CONTINUOUS (the thermo-nova mode name for continuous control); PMW (Robert's spelling of PWM in his quoted DM), OTGW (OpenTherm Gateway).
 
 ADR-305 (Accepted 2026-11-28) makes SAT (Smart Autotune Thermostat) switch between continuous and PWM (pulse-width modulation) as thermo-nova does. Its Decision 2 sets the continuous-to-PWM margin to a fixed 3.0 C (thermo-nova `OVERSHOOT_MARGIN_CELSIUS`, `cycles/const.py:10`, opened at 7beaaf5 in this session), and removes the user setting `satpwmswitchmargin`.
 
@@ -152,7 +159,7 @@ The margin of the continuous-to-PWM rule of ADR-305 is the user setting `satpwms
 
 ## Open Questions
 
-- [ ] Robert confirms the coordinator's reading of DM 1576146949323751437 (DM 1576147063882776688): one margin and one setting, `satovershootmargin` goes, the underheat exit stays fixed, the one-time migration stays unless he says no.
+- [x] Robert confirms the coordinator's reading of DM 1576146949323751437 (DM 1576147063882776688): one margin and one setting, `satovershootmargin` goes, the underheat exit stays fixed, the one-time migration stays unless he says no. — **Answered 2026-12-03 by Robert van den Breemen (interactive, otgw-architect session 2026-12-03 18:59), recorded by Agent: Claude (otgw-architect):** Confirmed: one overshoot margin and one setting, satpwmswitchmargin default 3.0; satovershootmargin goes; the underheat exit stays fixed (Robert, interactive 2026-12-03: 'Ja, accepteren')
 
 ## Related Decisions
 

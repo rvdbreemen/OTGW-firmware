@@ -1,15 +1,14 @@
 ---
 id: "ADR-303"
 title: "BLE child-device entities in Home Assistant expire when their values stop, after 1260 s (partly supersedes ADR-102 for BLE sensors only)"
-status: "Proposed"
-date: "2026-11-27"
+status: "Accepted"
+date: "2026-12-03"
 binding: false
 gate: null
 documents_shipped: false
 verified_in: []
 supersedes: []
 superseded_by: null
-format: "canonical"
 topics:
   - "home assistant availability"
   - "ble sensors"
@@ -22,6 +21,7 @@ components:
 symbols:
   - "BLE_HA_EXPIRE_AFTER_S"
 context_scope: "selective"
+format: "canonical"
 ---
 
 <!-- markdownlint-disable MD025 -->
@@ -30,7 +30,7 @@ context_scope: "selective"
 
 ## Status
 
-Proposed, 2026-11-27.
+Accepted, 2026-12-03.
 
 ## Status History
 
@@ -41,9 +41,16 @@ status_history:
     changed_by: "Agent: Claude (otgw-architect)"
     reason: Initial proposal
     changed_via: adr-kit
+  - date: 2026-12-03
+    status: Accepted
+    changed_by: "Robert van den Breemen (interactive, otgw-architect session 2026-12-03 18:59), recorded by Agent: Claude (otgw-architect)"
+    reason: Accepted by Robert in an interactive question in the otgw-architect session, 2026-12-03 18:59
+    changed_via: adr-kit lifecycle
 ```
 
 ## Context
+
+Terms: BLE (Bluetooth Low Energy), ESP (the ESP32 microcontroller of the gateway), MQTT (Message Queuing Telemetry Transport), HA (Home Assistant), MUST (the RFC 2119 requirement keyword, as ADR-102 uses it).
 
 Home Assistant (HA) marks an entity unavailable through an availability topic (`avty_t`) or, when the discovery config sets
 `expire_after` (`exp_aft`), when no new value arrives within that many seconds.
@@ -128,8 +135,9 @@ known maximum interval by the gateway's own heartbeat.
 
 ## Open Questions
 
-- [ ] Robert: accept `expire_after` 1260 s on the BLE entities as a partial supersession of ADR-102, or revert it.
+- [x] Robert: accept `expire_after` 1260 s on the BLE entities as a partial supersession of ADR-102, or revert it.
   Recommendation: accept.
+  — **Answered 2026-12-03 by Robert van den Breemen (interactive, otgw-architect session 2026-12-03 18:59), recorded by Agent: Claude (otgw-architect):** Accept expire_after 1260 s on the BLE entities as a partial supersession of ADR-102 (Robert, interactive 2026-12-03: 'Accepteren')
 
 ## Related Decisions
 
