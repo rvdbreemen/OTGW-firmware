@@ -9,7 +9,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-11-27T21:11:00Z'
-updated_date: '2026-12-02T16:09:00Z'
+updated_date: '2026-12-03T20:02:00Z'
 labels:
   - crash
 milestone: 2.0.0
@@ -41,4 +41,6 @@ gruijter's capture holds a core dump of 2026-11-25 20:46:45 'Task watchdog', loo
 2026-12-02 what the stall code does (read-only, local framework-espidf components/spi_flash/cache_utils.c:125-180): spi_flash_disable_interrupts_caches_and_other_cpu() suspends the scheduler on the caller core, sets s_flash_op_can_start=false, calls esp_ipc_call_nonblocking(other_cpuid, spi_flash_op_block_func) and retries while it returns non-OK (:162-171), then busy-waits on s_flash_op_can_start (:176). The dump (can_start=false, loopTask in :176, ipc0/ipc1 idle in ulTaskNotifyTake) therefore means: the send returned ESP_OK (else the retry loop, not :176), yet spi_flash_op_block_func did not run on CPU0 within 30 s. Candidate causes, UNPROVEN: notification not delivered while the caller core had the scheduler suspended, ipc0 consumed it with ready==0, or ipc0 ran it and something reset can_start. Version caveat: the prebuilt libs come from IDF 5.5.1-931-g9bb7aa84fe (gdb trace names spi_flash_os_func_app.c), the local framework-espidf is 5.5.1.251215; cache_utils.c was NOT diffed between the two (the libs-build source is not on this machine).
 
 2026-12-02 AC2 stays OPEN, reason: the core cannot answer 'request lost vs never executed' now: the ELF of beta.432 (elf 98094d52, was in OTGW-worktree-leftovers/wt-d3-doc-beta.432-build) is no longer on this machine, and the earlier decode did not print s_no_block_func/ready. Tool added so the NEXT dump answers it in one run: scripts/gdb_ipc_state.gdb (prints s_flash_op_*, s_no_block_func[], ready[], arg[], s_func[], s_ipc_task_handle[], threads). Smoke-tested against a real build ELF (2.0.0-beta.294+bcf067a, no core): script runs, symbols resolve; values not meaningful without a core. Options for AC2 after a second dump: (a) lost wake-up in IDF -> upstream report + bounded mitigation, (b) cause elsewhere. A local upstream-report draft is allowed; nothing is posted without Robert's OK. AC3 waits for a second dump.
+
+2026-12-03 21:0x LANDED on origin/dev as 8e9d26b52 (705ebdfa8): scripts/gdb_ipc_state.gdb. Not run against a real core dump by me. AC2 and AC3 stay open (they need the comparison result and a second dump).
 <!-- SECTION:NOTES:END -->

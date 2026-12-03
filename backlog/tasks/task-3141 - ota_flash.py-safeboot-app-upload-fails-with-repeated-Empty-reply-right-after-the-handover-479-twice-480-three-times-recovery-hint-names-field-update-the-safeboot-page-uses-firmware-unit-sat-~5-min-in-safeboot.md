@@ -8,7 +8,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-11-27T21:07:00Z'
-updated_date: '2026-12-02T15:05:00Z'
+updated_date: '2026-12-03T20:02:00Z'
 labels:
   - tooling
 milestone: 2.0.0
@@ -44,4 +44,6 @@ NOT done, honest: AC1 (reproduce on the bench with a capture of the failing requ
 2026-12-02 third fixup (coordinator, architect nit + SHOULD): (1) the final message after the last try no longer says 'the unit stays in safeboot' unless the updater page still answers; when neither the updater nor the main firmware answered it says 'the updater and the main firmware did not answer'. (2) Success now proves THIS image runs: _check_running_image() compares the fwversion the unit reports (version, and the githash when it reports one: real units report e.g. 2.0.0-beta.504+629c6b9) with the version+githash in the app file name (OTGW-firmware-esp32-combo-<ver>+<hash>.ino.bin); a difference stops with both values; a file name without a parseable version+githash prints 'not compared with the image' (never silent). Evidence: tests/test_ota_flash.py 49 OK; against the script before this fixup 5 of the new tests fail (old version running, other githash, match message, no-version note, nothing-answers wording); evaluate --quick 90/0. Not covered by the host test: the real fwversion string of a unit (checked against restAPI.ino:3295 _SEMVER_FULL = '2.0.0-beta.504+629c6b9' form, not on a unit).
 
 AC3 / bench check: version compare on a real flash. _check_running_image() (e4c01d0db) compares the fwversion of the unit (expected form 2.0.0-beta.504+629c6b9, restAPI.ino:3295 _SEMVER_FULL) with version+githash from the app file name; only host-tested with fakes. The bench-tester confirms on the first real OTA flash that the line 'running version matches the uploaded image (<ver>+<hash>)' appears and no mismatch is raised, and notes the real fwversion string.
+
+2026-12-03 21:0x LANDED on origin/dev as 47be52688 (5 commits). tests/test_ota_flash.py 49 PASS; host gates 2026-12-03 evening: python evaluate.py --quick 0 failed. Bench-tester 09 (20:47): real OTA on .76 with this ota_flash.py (beta.525 over beta.525, --no-fs): try 1 HTTP 200, 'running version matches the uploaded image', settings diff empty. The retry and 401/403 paths are host-test only, not proven on a bench. AC1 (reproduce) and AC3 (5 consecutive flashes on a BLE-on and a no-PSRAM unit) stay open.
 <!-- SECTION:NOTES:END -->

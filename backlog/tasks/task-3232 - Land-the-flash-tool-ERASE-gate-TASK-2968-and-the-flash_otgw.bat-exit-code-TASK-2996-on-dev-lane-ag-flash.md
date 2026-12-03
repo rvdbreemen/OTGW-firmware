@@ -3,10 +3,10 @@ id: TASK-3232
 title: >-
   Land the flash tool ERASE gate (TASK-2968, lane/task-2968-flashtool) and the
   flash_otgw.bat exit code (TASK-2996) on dev
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-03T19:15:00Z'
-updated_date: '2026-12-03T19:42:00Z'
+updated_date: '2026-12-03T20:02:00Z'
 labels:
   - tooling
   - flash
@@ -33,4 +33,6 @@ Robert: keep lane. Tool-only, no firmware build. lane/ag-flash (wt-ag-flash) hol
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-03 21:0x Scope changed by Robert (via coordinator): lane/task-2968-flashtool (3 commits bf083049e a21a87c73 8be81bda3, newer re-implementation of the same TASK-2968) lands instead of ag-flash 240de8e9d; from ag-flash only cae169077 (TASK-2996) is taken. Landed on origin/dev as 7be437c07 (5 commits incl. one fixture fix: tests follow the safeboot3 table, bare-run exit code 2). Red on origin/dev scripts: test_flash_otgw_menu_erase_2968, test_flash_otgw_bat_questions_2968, test_flash_bat_exit_code, test_usb_zip_readme_menu_2968 = 4/4 files FAIL; green on the landed tree: python scripts/run_tests.py flash bat_ usb_zip = 17/17 files PASS; evaluate --quick 0 failed. Bench-tester run of the flash tool path (AC3) is still open. lane/ag-flash dirty wip (TASK-2966/2967) is not part of this task.
+
+2026-12-03 21:0x AC1 and AC2 done (see the note above). AC3 (bench-tester runs the flash tool path on a unit) is open.
 <!-- SECTION:NOTES:END -->
