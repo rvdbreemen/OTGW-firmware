@@ -1,0 +1,12 @@
+{
+  "usb": "\"merged.bin\" is a USB image (for flash_otgw), not a WiFi update file. Choose the .ino.bin and .littlefs.bin files, or the release zip.",
+  "foreign": "\"a.ino.bin\" is not an OTGW firmware image.",
+  "unknown": "\"a.ino.bin\" is not a firmware or filesystem image from the release zip.",
+  "zipWithBin": "\"r.zip\" is a zip file. Choose the zip on its own, or the two .bin files inside it.",
+  "fssize": "\"x.littlefs.bin\" is a filesystem image of the wrong size for this unit.",
+  "noversion": "\"a.ino.bin\" has no version in it, so it cannot be checked.",
+  "twoApps": "Choose one firmware file (.ino.bin) and one filesystem file (.littlefs.bin).",
+  "one": "Choose the release .zip, or both the .ino.bin and the .littlefs.bin file.",
+  "notZip": "This is not a valid zip file.",
+  "zip64": "Zip64 archives are not supported. Choose the two .bin files."
+}

@@ -1,0 +1,42 @@
+{
+  "result": {
+    "ok": true
+  },
+  "steps": [
+    "handover",
+    "upload",
+    "boot",
+    "settle",
+    "fs",
+    "verify"
+  ],
+  "posts": [
+    {
+      "path": "/safeboot",
+      "query": "",
+      "field": null,
+      "hasBody": false,
+      "mode": "old"
+    },
+    {
+      "path": "/update",
+      "query": "",
+      "field": "firmware",
+      "hasBody": true,
+      "mode": "safeboot"
+    },
+    {
+      "path": "/update",
+      "query": "cmd=100&size=655360",
+      "field": "filesystem",
+      "hasBody": true,
+      "mode": "new"
+    }
+  ],
+  "polls": [
+    "/api/v2/device/info",
+    "/api/v2/filesystem/hash-check",
+    "/api/v2/health",
+    "/info"
+  ]
+}
