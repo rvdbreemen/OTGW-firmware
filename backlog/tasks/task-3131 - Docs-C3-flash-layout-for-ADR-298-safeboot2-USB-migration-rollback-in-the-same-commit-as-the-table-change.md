@@ -7,7 +7,7 @@ status: To Do
 assignee:
   - '@otgw-dev'
 created_date: '2026-11-27T18:42:00Z'
-updated_date: '2026-11-27T19:53:00Z'
+updated_date: '2026-12-03T17:42:00Z'
 labels: []
 milestone: 2.0.0
 dependencies:
@@ -19,13 +19,13 @@ ordinal: 1182000
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-Documentation part of the ADR-298 table change; lands in the same commit as the table change task (rides beta N+1). Covers the C4/flash-layout docs, the update and recovery guides and the manual chapters that state partition offsets or sizes.
+Rewritten 2026-12-03 (otgw-dev, on the coordinator's order after an otgw-docs report): the task named ADR-298 and safeboot2 (app0 2304K, LittleFS 704K). ADR-316 amends ADR-298: the shipped layout is safeboot3, app0 2368K at 0x100000 (size 0x250000), LittleFS 640K at 0x350000 (size 0xA0000), per partitions_otgw_esp32.csv at origin/dev 6a459c385. docs/guides/USB_MIGRATION_PARTITION_LAYOUT.md, docs/MANUAL.md and the EN manual chapters already say safeboot3 or 2368K/640K. Still stale (grep at 6a459c385): docs/c4/c4-container.md:63,93,240,572 (0x330000, 768 KB), docs/c4/c4-component-network.md:85, docs/c4/c4-code-web-assets.md:322 (768 KB), docs/manuals/nl/h02-hardware-installatie.md:110 (spiffs 0x330000 768 KB), docs/manuals/nl/h08-ontwikkelaarsgids.md:233. Dependencies TASK-3128 and TASK-3130 describe the superseded 2304K plan.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Every doc that states app0 or LittleFS offset/size or the layout name says 2304K/704K and safeboot2; grep for 0x230000, 0x330000, 768K, 2240K lists each hit and its fix or why it stays (old-layout context)
-- [ ] #2 Update/recovery guide: the one-time --migrate step (settings saved first, NVS kept), what an unmigrated unit shows (boot warning, partition_layout mismatch, /update blocked), rollback only with the old release's full merged image
-- [ ] #3 docs/MANUAL.md regenerated if chapters change (test_manual_generated green); tests/test_docs_no_em_dash.py green
-- [ ] #4 Reviewed by otgw-architect against ADR-298 before the table commit is pushed
+- [ ] #1 Every doc that states the app0 or LittleFS offset, size or layout name says safeboot3: app0 2368K (0x100000, 0x250000), LittleFS 640K (0x350000, 0xA0000). git grep -n -E '0x330000|0x230000|768 ?K|2240K|2304K|704K|safeboot2' -- docs README.md lists every hit with its fix or the reason it stays (old-layout context, ADR text, history); the five stale places named in the description are fixed
+- [ ] #2 docs/guides/USB_MIGRATION_PARTITION_LAYOUT.md is checked against ADR-316 and the shipped flash_otgw: one-time --migrate step with settings saved first, what an unmigrated unit shows (boot warning, partition_layout, /update blocked), rollback only with the old release's full merged image; any gap is fixed
+- [ ] #3 docs/MANUAL.md regenerated when a chapter changes; python scripts/run_tests.py shows tests/test_manual_generated.py and tests/test_docs_no_em_dash.py green
+- [ ] #4 Reviewed by otgw-architect against ADR-316 before the push
 <!-- AC:END -->
