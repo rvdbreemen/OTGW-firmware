@@ -532,38 +532,101 @@ exit /b 0
 
 
 :migrate_restore
-REM After the migration flash the unit boots with default settings. Wait for it,
-REM upload the saved files, restart it and check settings.ini came back intact.
+REM TASK-3219 (OTGW_RESTORE_GAP / _STEP / _BACKOFF shorten the waits for the host test): the restore waits for a SETTLED unit (three device/info polls with the same bootcount: the first boot of
+REM a fresh filesystem can reset again after the first answer), retries the upload with backoff, reads settings.ini back
+REM BEFORE the reboot and makes a restore that does not hold after the reboot loud (one more round, then the hand command).
+if not defined OTGW_RESTORE_GAP set "OTGW_RESTORE_GAP=5"
+if not defined OTGW_RESTORE_STEP set "OTGW_RESTORE_STEP=3"
+if not defined OTGW_RESTORE_BACKOFF set "OTGW_RESTORE_BACKOFF=3 6 10 15 0"
+set /a RGAP1=OTGW_RESTORE_GAP+1
+set /a RSTEP1=OTGW_RESTORE_STEP+1
 call :wait_for_host
 if errorlevel 1 exit /b 1
 echo [STEP] Restoring settings.ini
-curl.exe -s -f --max-time 30 !CURL_AUTH! -o nul -F "upload=@!BACKUP_DIR!\settings.ini;filename=settings.ini" "http://%ARG_HOST%/upload?path=/"
+call :restore_cycle
 if errorlevel 1 (
-    echo [ERROR] Upload of settings.ini failed. Restore it by hand from !BACKUP_DIR! via the File Explorer.
-    exit /b 1
+    echo [WARN] The restore did not hold; trying once more
+    call :wait_for_host
+    if errorlevel 1 exit /b 1
+    call :restore_cycle
+    if errorlevel 1 (
+        echo [ERROR] The settings were NOT restored: the unit runs on defaults. Saved settings: !BACKUP_DIR!
+        call :hand_hint
+        exit /b 1
+    )
+)
+exit /b 0
+
+
+:hand_hint
+echo         By hand:  curl.exe -F "upload=@!BACKUP_DIR!\settings.ini;filename=settings.ini" "http://%ARG_HOST%/upload?path=/"
+echo         then open http://%ARG_HOST%/ReBoot and compare http://%ARG_HOST%/settings.ini with !BACKUP_DIR!\settings.ini
+exit /b 0
+
+
+:restore_cycle
+REM 0 = every saved key is back after the reboot, 1 = it did not hold or the upload failed.
+set "RC_TRY=0"
+:restore_upload
+set /a RC_TRY+=1
+set "UP_FILE=!BACKUP_DIR!\settings.ini"
+set "UP_NAME=settings.ini"
+set "UP_DIR=/"
+call :upload_with_retry
+if errorlevel 1 exit /b 1
+if exist "!BACKUP_DIR!\settings-pre.ini" del "!BACKUP_DIR!\settings-pre.ini" >nul 2>&1
+curl.exe -s -f --max-time 20 !CURL_AUTH! -o "!BACKUP_DIR!\settings-pre.ini" "http://%ARG_HOST%/settings.ini"
+call :compare_settings "!BACKUP_DIR!\settings.ini" "!BACKUP_DIR!\settings-pre.ini"
+if errorlevel 1 (
+    echo [WARN] settings.ini read back before the reboot differs from the saved file ^(try !RC_TRY! of 3^)
+    if !RC_TRY! GEQ 3 exit /b 1
+    ping -n !RSTEP1! 127.0.0.1 >nul
+    goto :restore_upload
 )
 for %%F in (%MIGRATE_KEEP_FILES%) do (
     set "LP=%%F"
     set "LP=!LP:/=\!"
     if exist "!BACKUP_DIR!\keep!LP!" (
-        set "UP=%%~pF"
-        set "UP=!UP:\=/!"
-        curl.exe -s -f --max-time 30 !CURL_AUTH! -o nul -F "upload=@!BACKUP_DIR!\keep!LP!;filename=%%~nxF" "http://%ARG_HOST%/upload?path=!UP!"
+        set "UP_DIR=%%~pF"
+        set "UP_DIR=!UP_DIR:\=/!"
+        set "UP_FILE=!BACKUP_DIR!\keep!LP!"
+        set "UP_NAME=%%~nxF"
+        call :upload_with_retry
         if errorlevel 1 echo [WARN] Upload of %%F failed ^(the unit starts with its default for that file^).
     )
 )
 curl.exe -s --max-time 10 !CURL_AUTH! -o nul "http://%ARG_HOST%/ReBoot"
-REM Give the unit time to go down before polling it again.
-ping -n 11 127.0.0.1 >nul
+REM Wait until the unit is really down (up to 30 s), then until it is up and settled again.
+for /l %%W in (1,1,30) do (
+    curl.exe -s -f --max-time 2 -o nul !CURL_AUTH! "http://%ARG_HOST%/api/v2/device/info" || goto :restore_down
+    ping -n 2 127.0.0.1 >nul
+)
+:restore_down
 call :wait_for_host
 if errorlevel 1 exit /b 1
+if exist "!BACKUP_DIR!\settings-after.ini" del "!BACKUP_DIR!\settings-after.ini" >nul 2>&1
 curl.exe -s -f --max-time 20 !CURL_AUTH! -o "!BACKUP_DIR!\settings-after.ini" "http://%ARG_HOST%/settings.ini"
 call :compare_settings "!BACKUP_DIR!\settings.ini" "!BACKUP_DIR!\settings-after.ini"
-if errorlevel 1 (
-    echo         Restore them by hand from !BACKUP_DIR!.
-    exit /b 1
+exit /b %ERRORLEVEL%
+
+
+:upload_with_retry
+REM UP_FILE, UP_NAME, UP_DIR in; 0 = accepted (HTTP 2xx or 3xx), 1 = every attempt failed (5 attempts, backoff 3/6/10/15 s).
+set "UP_N=0"
+for %%D in (%OTGW_RESTORE_BACKOFF%) do (
+    set /a UP_N+=1
+    set "UP_CODE="
+    for /f %%C in ('curl.exe -s --max-time 30 !CURL_AUTH! -o nul -w "%%{http_code}" -F "upload=@!UP_FILE!;filename=!UP_NAME!" "http://%ARG_HOST%/upload?path=!UP_DIR!"') do set "UP_CODE=%%C"
+    if "!UP_CODE:~0,1!"=="2" exit /b 0
+    if "!UP_CODE:~0,1!"=="3" exit /b 0
+    echo [WARN] Upload of !UP_NAME! attempt !UP_N! failed ^(HTTP !UP_CODE!^)
+    if not "%%D"=="0" (
+        set /a DP=%%D+1
+        ping -n !DP! 127.0.0.1 >nul
+        call :wait_for_host
+    )
 )
-exit /b 0
+exit /b 1
 
 
 :compare_settings
@@ -580,13 +643,31 @@ exit /b %ERRORLEVEL%
 
 
 :wait_for_host
-echo [STEP] Waiting for http://%ARG_HOST% (up to 3 minutes)...
+echo [STEP] Waiting for http://%ARG_HOST% to answer and settle (up to 3 minutes)...
 for /l %%I in (1,1,60) do (
-    curl.exe -s -f --max-time 3 -o nul !CURL_AUTH! "http://%ARG_HOST%/api/v2/device/info" && (echo [OK] Unit is back & exit /b 0)
-    ping -n 4 127.0.0.1 >nul
+    curl.exe -s -f --max-time 3 -o nul !CURL_AUTH! "http://%ARG_HOST%/api/v2/device/info" && (
+        call :unit_settled && (echo [OK] Unit is back and settled & exit /b 0)
+    )
+    ping -n !RSTEP1! 127.0.0.1 >nul
 )
 echo [ERROR] The unit did not come back at http://%ARG_HOST%/ . Saved settings: !BACKUP_DIR!
+call :hand_hint
 exit /b 1
+
+
+:unit_settled
+REM Three polls 5 s apart, all answered, the same bootcount: the unit did not reset again after its first answer.
+set "PSModulePath="
+set "BC_PREV="
+for /l %%P in (1,1,3) do (
+    curl.exe -s -f --max-time 5 !CURL_AUTH! -o "%TEMP%\otgw_info.json" "http://%ARG_HOST%/api/v2/device/info" || exit /b 1
+    set "BC_NOW="
+    for /f "delims=" %%B in ('powershell -NoProfile -Command "try { (Get-Content -Raw -LiteralPath $env:TEMP\otgw_info.json | ConvertFrom-Json).bootcount } catch { '' }"') do set "BC_NOW=%%B"
+    if defined BC_PREV if not "!BC_NOW!"=="!BC_PREV!" exit /b 1
+    set "BC_PREV=!BC_NOW!"
+    if %%P LSS 3 ping -n !RGAP1! 127.0.0.1 >nul
+)
+exit /b 0
 
 
 :summary_migrate

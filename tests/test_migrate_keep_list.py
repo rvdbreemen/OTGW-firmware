@@ -57,14 +57,16 @@ class KeepList(unittest.TestCase):
         self.assertIn('for kf in "${MIGRATE_KEEP_FILES[@]}"; do', SH)
         self.assertEqual(SH.count('for kf in "${MIGRATE_KEEP_FILES[@]}"; do'), 2, "one loop to save, one to restore")
         self.assertNotIn("dallas_labels.ini;filename=dallas_labels.ini", SH)
-        self.assertIn('upload?path=$kdir"', SH)          # a file in /sat/ goes back into /sat/
-        self.assertIn('-F "upload=@$backup/keep$kf;filename=$(basename "$kf")"', SH)
+        # a file in /sat/ goes back into /sat/ (TASK-3219: through upload_with_retry <file> <dir> <name>)
+        self.assertIn('upload_with_retry "$backup/keep$kf" "$kdir" "$(basename "$kf")"', SH)
+        self.assertIn('upload?path=$2', SH)
+        self.assertIn('filename=$3', SH)
 
     def test_batch_saves_and_restores_every_file_of_the_list(self):
         self.assertEqual(BAT.count("for %%F in (%MIGRATE_KEEP_FILES%) do ("), 2, "one loop to save, one to restore")
         self.assertNotIn('filename=dallas_labels.ini', BAT)
-        self.assertIn('upload?path=!UP!', BAT)
-        self.assertIn('filename=%%~nxF', BAT)
+        self.assertIn('upload?path=!UP_DIR!', BAT)
+        self.assertIn('set "UP_NAME=%%~nxF"', BAT)
 
     def test_batch_list_is_defined_before_it_is_used_and_reachable(self):
         # the set sits inside the migrate step (before 'call :migrate_backup'), not between two routines behind an 'exit /b'

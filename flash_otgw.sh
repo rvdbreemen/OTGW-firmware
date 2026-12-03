@@ -357,7 +357,7 @@ migrate_flow() {
 # restored over HTTP by --migrate as well; tests/test_migrate_keep_list.py fails when this list and KEEP_LIST differ.
 MIGRATE_KEEP_FILES=("/sat/sat_preset.json" "/sat_pid_state.json" "/sat_energy.json" "/sat_energy_estimate.json" "/sat/sat_hcr.json" "/sat_tune.json" "/sat_advice7d.json" "/dallas_labels.ini" "/sat_markers.json" "/reboot_count.txt" "/reboot_log.txt")
     if [ "$ARG_NOBACKUP" != "1" ]; then
-        backup="$SCRIPT_DIR/backup/${ARG_HOST}-$(date +%Y%m%d-%H%M%S)"
+        backup="$SCRIPT_DIR/backup/${ARG_HOST//:/_}-$(date +%Y%m%d-%H%M%S)"   # no colon in the folder name (host:port, IPv6)
         mkdir -p "$backup"
         step "Saving settings from http://$ARG_HOST to $backup"
         curl -sf --max-time 20 ${auth[@]+"${auth[@]}"} -o "$backup/settings.ini" "http://$ARG_HOST/settings.ini" \
@@ -384,33 +384,102 @@ MIGRATE_KEEP_FILES=("/sat/sat_preset.json" "/sat_pid_state.json" "/sat_energy.js
 
     [ "$ARG_NOBACKUP" = "1" ] && { ok "Migration done. Settings are at defaults."; exit 0; }
 
+    # TASK-3219: the restore waits for a SETTLED unit (three device/info polls, same bootcount: the first boot of a
+    # fresh filesystem can reset again after the first answer), retries the upload with backoff, reads settings.ini back
+    # BEFORE the reboot, and makes a restore that does not hold after the reboot loud instead of silent.
+    RESTORE_POLL_GAP="${OTGW_RESTORE_POLL_GAP:-5}"      # seconds between the three readiness polls
+    RESTORE_BACKOFF="${OTGW_RESTORE_BACKOFF:-3 6 10 15}" # waits between upload attempts (one more attempt than words)
+    RESTORE_DOWN_WAIT="${OTGW_RESTORE_DOWN_WAIT:-30}"   # seconds to wait for the unit to go down after /ReBoot
+    RESTORE_POLL_STEP="${OTGW_RESTORE_POLL_STEP:-3}"    # seconds between polls while waiting for the unit
+    hand_hint() {
+        echo "        By hand:  curl -F \"upload=@$backup/settings.ini;filename=settings.ini\" \"http://$ARG_HOST/upload?path=/\"" >&2
+        echo "        then open http://$ARG_HOST/ReBoot and compare http://$ARG_HOST/settings.ini with $backup/settings.ini" >&2
+    }
+    bootcount_of() { sed -n 's/.*"bootcount"[[:space:]]*:[[:space:]]*\([0-9][0-9]*\).*/\1/p' | head -1; }
+    unit_settled() {
+        local i body bc prev=""
+        for i in 1 2 3; do
+            body="$(curl -sf --max-time 5 ${auth[@]+"${auth[@]}"} "http://$ARG_HOST/api/v2/device/info")" || return 1
+            bc="$(printf '%s' "$body" | bootcount_of)"
+            if [ -n "$prev" ] && [ "$bc" != "$prev" ]; then return 1; fi
+            prev="$bc"
+            [ "$i" -lt 3 ] && sleep "$RESTORE_POLL_GAP"
+        done
+        return 0
+    }
     wait_for_host() {
         local i
-        info "Waiting for http://$ARG_HOST (up to 3 minutes)..."
+        info "Waiting for http://$ARG_HOST to answer and settle (up to 3 minutes)..."
         for i in $(seq 1 60); do
-            curl -sf --max-time 3 -o /dev/null ${auth[@]+"${auth[@]}"} "http://$ARG_HOST/api/v2/device/info" && { ok "Unit is back"; return 0; }
-            sleep 3
+            if curl -sf --max-time 3 -o /dev/null ${auth[@]+"${auth[@]}"} "http://$ARG_HOST/api/v2/device/info" && unit_settled; then
+                ok "Unit is back and settled"; return 0
+            fi
+            sleep "$RESTORE_POLL_STEP"
         done
         err "The unit did not come back at http://$ARG_HOST/. Saved settings: $backup"
+        hand_hint
         exit 1
+    }
+    # $1 file, $2 target directory on the unit, $3 file name. 0 = accepted (2xx/3xx), 1 = every attempt failed.
+    upload_with_retry() {
+        local n=0 d code rc last=""
+        for d in $RESTORE_BACKOFF 0; do
+            n=$((n + 1)); rc=0
+            # A native Windows curl does not translate a path inside -F "upload=@<path>"; cygpath -m gives it a form it reads.
+            local fpath="$1"
+            command -v cygpath >/dev/null 2>&1 && fpath="$(cygpath -m "$1")"
+            code="$(curl -s --max-time 30 ${auth[@]+"${auth[@]}"} -o /dev/null -w '%{http_code}' \
+                    -F "upload=@$fpath;filename=$3" "http://$ARG_HOST/upload?path=$2")" || rc=$?
+            case "$code" in 2*|3*) [ "$rc" = 0 ] && return 0 ;; esac
+            last="curl exit $rc, HTTP ${code:-none}"
+            warn "Upload of $3 attempt $n failed ($last)"
+            if [ "$d" != "0" ]; then sleep "$d"; wait_for_host; fi
+        done
+        RESTORE_LAST_ERROR="$last"
+        return 1
+    }
+    # One restore round. 0 = every saved key is back after the reboot, 1 = it did not hold, 2 = the upload itself failed.
+    restore_cycle() {
+        local tries=0 pre="$backup/settings-pre.ini" out
+        while :; do
+            tries=$((tries + 1))
+            upload_with_retry "$backup/settings.ini" / settings.ini || return 2
+            : > "$pre"
+            curl -sf --max-time 20 ${auth[@]+"${auth[@]}"} -o "$pre" "http://$ARG_HOST/settings.ini" || true
+            if out="$(compare_settings "$backup/settings.ini" "$pre" 2>&1)"; then break; fi
+            warn "settings.ini read back before the reboot differs from the saved file (try $tries of 3)"
+            [ "$tries" -ge 3 ] && { printf '%s\n' "$out" >&2; return 1; }
+            sleep "$RESTORE_POLL_STEP"
+        done
+        for kf in "${MIGRATE_KEEP_FILES[@]}"; do
+            [ -f "$backup/keep$kf" ] || continue
+            kdir="$(dirname "$kf")/"
+            upload_with_retry "$backup/keep$kf" "$kdir" "$(basename "$kf")" || warn "Upload of $kf failed (the unit starts with its default for that file)."
+        done
+        curl -s --max-time 10 ${auth[@]+"${auth[@]}"} -o /dev/null "http://$ARG_HOST/ReBoot" || true
+        local w=0
+        while [ "$w" -lt "$RESTORE_DOWN_WAIT" ]; do      # wait until the unit is really down, then up again
+            curl -sf --max-time 2 -o /dev/null ${auth[@]+"${auth[@]}"} "http://$ARG_HOST/api/v2/device/info" || break
+            sleep 1; w=$((w + 1))
+        done
+        wait_for_host
+        : > "$backup/settings-after.ini"
+        curl -sf --max-time 20 ${auth[@]+"${auth[@]}"} -o "$backup/settings-after.ini" "http://$ARG_HOST/settings.ini" || true
+        compare_settings "$backup/settings.ini" "$backup/settings-after.ini" || return 1
+        return 0
     }
     wait_for_host
     step "Restoring settings.ini"
-    curl -sf --max-time 30 ${auth[@]+"${auth[@]}"} -o /dev/null -F "upload=@$backup/settings.ini;filename=settings.ini" \
-        "http://$ARG_HOST/upload?path=/" \
-        || { err "Upload of settings.ini failed. Restore it by hand from $backup."; exit 1; }
-    for kf in "${MIGRATE_KEEP_FILES[@]}"; do
-        [ -f "$backup/keep$kf" ] || continue
-        kdir="$(dirname "$kf")/"
-        curl -sf --max-time 30 ${auth[@]+"${auth[@]}"} -o /dev/null -F "upload=@$backup/keep$kf;filename=$(basename "$kf")" \
-            "http://$ARG_HOST/upload?path=$kdir" || warn "Upload of $kf failed (the unit starts with its default for that file)."
-    done
-    curl -s --max-time 10 ${auth[@]+"${auth[@]}"} -o /dev/null "http://$ARG_HOST/ReBoot" || true
-    sleep 10
-    wait_for_host
-    curl -sf --max-time 20 ${auth[@]+"${auth[@]}"} -o "$backup/settings-after.ini" "http://$ARG_HOST/settings.ini" || true
-    if ! compare_settings "$backup/settings.ini" "$backup/settings-after.ini"; then
-        err "Restore them by hand from $backup."
+    RESTORE_LAST_ERROR=""
+    rc=0; restore_cycle || rc=$?
+    if [ "$rc" != 0 ]; then
+        warn "The restore did not hold ($([ "$rc" = 2 ] && echo "upload failed: $RESTORE_LAST_ERROR" || echo "settings differ after the reboot")); trying once more"
+        wait_for_host
+        rc=0; restore_cycle || rc=$?
+    fi
+    if [ "$rc" != 0 ]; then
+        err "The settings were NOT restored: the unit runs on defaults. Saved settings: $backup"
+        hand_hint
         exit 1
     fi
     echo
