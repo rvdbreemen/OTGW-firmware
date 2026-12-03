@@ -5,19 +5,21 @@ check_device_layout and run on real 4 KB table dumps (32-byte entries, built lik
 test_flash_otgw_sh_update.py). The names must agree with the shell script; the refusal text and the tool size are pinned
 as source facts.
 """
+import os
 import re
 import shutil
 import subprocess
 import sys
 import tempfile
 import unittest
+import zipfile
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from test_flash_otgw_sh_update import partition_table  # noqa: E402
 
-BAT = (REPO / "flash_otgw.bat").read_text(encoding="utf-8")
+BAT = Path(os.environ.get("OTGW_FLASH_BAT", REPO / "flash_otgw.bat")).read_text(encoding="utf-8")   # OTGW_FLASH_BAT: run the tests on another copy (old-vs-fix)
 POWERSHELL = shutil.which("powershell") or shutil.which("pwsh")
 
 
@@ -57,6 +59,66 @@ class BatLayout(unittest.TestCase):
         self.assertRegex(sh, r'TOOL_APP0_SIZE="(0x230000|0x240000|0x250000)"')
         self.assertEqual(re.search(r'set "TOOL_APP0_SIZE=(0x[0-9A-F]+)"', BAT).group(1),
                          re.search(r'TOOL_APP0_SIZE="(0x[0-9A-F]+)"', sh).group(1))
+
+
+@unittest.skipUnless(os.name == "nt" and shutil.which("powershell") and shutil.which("pwsh"), "needs Windows PowerShell 5.1 and PowerShell 7")
+class BatEsptoolExtract(unittest.TestCase):
+    """TASK-3220: the real extract step of flash_otgw.bat (from 'Extracting esptool' to 'esptool installed') runs in a harness.
+
+    Started from a PowerShell 7 window, the 'powershell' (5.1) call inherits the PowerShell 7 PSModulePath, loads the wrong
+    Microsoft.PowerShell.Archive and Expand-Archive fails with 'Cannot find an overload for ExtractToDirectory'. That error
+    does not set the exit code, so the batch file said 'Extracted archive did not contain esptool.exe'.
+    """
+
+    def run_extract(self, zip_bytes_writer, ps_module_path=None):
+        start = BAT.index("    echo [INFO] Extracting esptool...")
+        end = BAT.index(chr(10), BAT.index("    echo [OK] esptool installed"))
+        region = BAT[start:end]
+        with tempfile.TemporaryDirectory(prefix="esptoolzip-") as d:
+            tools = Path(d) / "tools"
+            tools.mkdir()
+            zpath = tools / "esptool.zip"
+            zip_bytes_writer(zpath)
+            head = ["@echo off", "setlocal enabledelayedexpansion",
+                    'set "TOOLS_DIR=%s"' % tools, 'set "ZIP_FILE=%s"' % zpath, 'set "ESPTOOL_EXE=%s"' % (tools / "esptool_copy.exe")]
+            harness = chr(10).join(head) + chr(10) + region + chr(10) + "exit /b 0" + chr(10)
+            bat = Path(d) / "harness.bat"
+            bat.write_bytes(harness.replace(chr(10), chr(13) + chr(10)).encode("utf-8"))
+            env = dict(os.environ)
+            if ps_module_path:
+                env["PSModulePath"] = ps_module_path
+            r = subprocess.run(["cmd", "/c", str(bat)], capture_output=True, text=True, env=env, timeout=120)
+            return r.returncode, r.stdout + r.stderr, (tools / "esptool_copy.exe").exists()
+
+    @staticmethod
+    def good_zip(path):
+        with zipfile.ZipFile(path, "w") as z:
+            z.writestr("esptool-win64/esptool.exe", b"MZ fake esptool")
+
+    @staticmethod
+    def bad_zip(path):
+        # a name Windows cannot create: Expand-Archive reports it as a non-terminating error and leaves the exit code at 0
+        with zipfile.ZipFile(path, "w") as z:
+            z.writestr("esptool-win64/esptool.exe", b"MZ fake esptool")
+            z.writestr("esptool-win64/bad:name.txt", b"x")
+
+    @staticmethod
+    def pwsh7_module_path():
+        r = subprocess.run(["pwsh", "-NoProfile", "-Command", "$env:PSModulePath"], capture_output=True, text=True, timeout=60)
+        return r.stdout.strip()
+
+    def test_extracts_under_a_powershell7_module_path(self):
+        rc, out, copied = self.run_extract(self.good_zip, self.pwsh7_module_path())
+        self.assertEqual(rc, 0, out)
+        self.assertTrue(copied, out)
+        self.assertNotIn("did not contain", out)
+
+    def test_a_failed_extraction_says_could_not_extract_not_did_not_contain(self):
+        rc, out, copied = self.run_extract(self.bad_zip)
+        self.assertNotEqual(rc, 0, out)
+        self.assertFalse(copied, out)
+        self.assertIn("Could not extract esptool zip", out)
+        self.assertNotIn("did not contain", out)
 
 
 if __name__ == "__main__":

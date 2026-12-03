@@ -147,9 +147,14 @@ if exist "%ESPTOOL_EXE%" (
     )
 
     echo [INFO] Extracting esptool...
+    REM TASK-3220: started from a PowerShell 7 window, Windows PowerShell 5.1 inherits the PowerShell 7 PSModulePath, loads the
+    REM PowerShell 7 Archive module and Expand-Archive fails with "Cannot find an overload for ExtractToDirectory". That error
+    REM leaves the exit code at 0. So: clear PSModulePath (as :compare_settings does), and make every Expand-Archive error fatal.
+    set "PSModulePath="
     powershell -NoProfile -ExecutionPolicy Bypass -Command ^
         "$ProgressPreference='SilentlyContinue';" ^
-        "Expand-Archive -LiteralPath '!ZIP_FILE!' -DestinationPath '%TOOLS_DIR%' -Force"
+        "try { Expand-Archive -LiteralPath '!ZIP_FILE!' -DestinationPath '%TOOLS_DIR%' -Force -ErrorAction Stop }" ^
+        "catch { Write-Host '[ERROR] Extract failed:' $_.Exception.Message; exit 1 }"
     if errorlevel 1 (
         echo [ERROR] Could not extract esptool zip.
         exit /b 1
