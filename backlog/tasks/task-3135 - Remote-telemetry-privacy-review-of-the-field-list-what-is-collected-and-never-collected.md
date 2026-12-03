@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-11-27T19:01:00Z'
-updated_date: '2026-11-28T20:20:00Z'
+updated_date: '2026-12-03T19:16:00Z'
 labels: []
 milestone: 2.0.0
 dependencies: []
@@ -39,4 +39,8 @@ Residual findings of the re-review (none blocks the beta in my view; the coordin
 O2 evidence (this session, otgw-architect, one process, CPU 30 % and 7.2 GB free before the run): GREEN on lane/telemetry-298 3d127095f: python tests/test_remote_telemetry_privacy_sample.py -v -> Ran 2 tests in 48.8s OK (test_the_real_pipeline_leaves_no_hit: 0 hits with at least 5 control values seen; test_each_mutant_leaks_exactly_what_it_breaks: 8 mutants of localRecording.h, each leaks exactly its set). RED on the old code: the same test with localRecording.h from dfed46681^ -> FAILED (failures=9): the REAL build and the mutant builds do not compile (diagScrubAll, diagPrepareMqtt, diagFwClass do not exist there) and 3 mutant patterns do not match. That red is structural, not a leak shown on the old pipeline; the leak-level red is the mutants: no-word-list leaks ssid, ap-pass, host, mqtt-user, broker, ntp, topic-prefix (the F1 regression) and no-fw-class leaks fw-name (the F2 regression). Gap: the test calls the shared pipeline functions, not the platform-bound remoteTelemetryEv* functions; their wiring is checked by tests/test_remote_telemetry_privacy_wiring.py (not run by me) and on the bench (decoded download, ADR-302 Verification).
 
 2026-11-28 21:20 coordinator decision: R1 and R2 are fixed before telemetry ships (AC4, otgw-poc-dev); R3 is a field-list doc fix; R4 is named as a known limit in the privacy text. AC1 stays open until R1/R2 are fixed. AC3 (ID derivation) is re-checked by otgw-architect in the next light slot.
+
+2026-12-02 06:2x (otgw-poc-dev, from git, nothing pushed, nothing built): AC4 commits 8e3168ccb and 98316c325 (local branch lane-poc-tel-ac4, worktree wt-poc-tel) are on NO remote branch and not ancestors of origin/dev f6065328a (origin/dev has none of the remote-telemetry files: RemoteTelemetryDevice.h, field-list.md, the privacy tests). They ARE carried by the flip lane under other hashes: 8335ea1ee (= 8e3168ccb) and 57db83413 (= 98316c325), both ancestors of lane/telemetry-flip-real c42f7af8a; patch-id of the 5 substantive files identical (420e1a9cc15f), blobs of tests/test_remote_telemetry_privacy_wiring.py, RemoteTelemetryDevice.h, tests/remote_telemetry_privacy_sample.cpp, docs/telemetry/field-list.md and tests/test_remote_telemetry_privacy_sample.py identical at both tips. So no AC4 commit has to join the flip. Host tests on the flip tip: test_remote_telemetry_privacy_sample Ran 2 OK, test_remote_telemetry_privacy_wiring Ran 10 OK. A rebase of lane-poc-tel-ac4 onto origin/dev is not a useful prep: the lane is 222 commits ahead / 244 behind with 34 merges, a trial merge has 65 conflicted paths (62 content, 2 modify/delete, 1 submodule). Release criteria R1-R5 + R3b (8 h) in _comms/telemetry_proof_plan_2026-11-28.md; none run on a current build.
+
+2026-12-02 06:2x (otgw-poc-dev): shared stash list checked after my stash mishap in a temp worktree (git stash pop kept its entry on conflict): git stash list = 7 entries now (coord-beta224-wolf, autostash, Teleport auto-stash, WIP c4b4a9a1a, maintree-sync-2026-11-02, wt1479-pre-rebase-backup, TASK-1331 blocked by review); the reflog of the stash ref shows no drop or pop entry; I did not record a count BEFORE the mishap, so the proof of 'unchanged' is the intact reflog, not a before/after number.
 <!-- SECTION:NOTES:END -->
