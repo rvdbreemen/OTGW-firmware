@@ -14,11 +14,11 @@ Legend: **MET** = AC ticked with evidence in the notes, **OPEN** = not proven, *
 | 4 | Robert gives the go; release via /release-2x | **ROBERT** | Hard stop: needs his explicit yes to a DM that names the action and target | Robert / coordinator | DM id in TASK-1740 notes | Everything else first |
 | 5 | TASK-1544 /release-2x gates (24 h soak, capture runs Win/Linux/macOS) | **OPEN** | TASK-1544 is Done 4/4 on beta evidence: 24 h soak on beta.95 (2026-11-06), macOS capture by indigo_light from the beta.382 zip (2026-11-19), /update page with the beta.360 zip (AC4 PASS 2026-11-18) | otgw-bench-tester | TASK-1544 notes (lines on AC1, AC2, AC4) | The AC text asks for the gates on the release candidate; they ran on betas. Repeat on the RC, or Robert accepts the beta runs for stable. The task title says waived for beta.1 only |
 | 6 | TASK-1528 heap low-water fixed or waived | **MET** | TASK-1528 Done 0/3, closed by Robert 2026-11-09, findings moved to TASK-1756; heap work continues in TASK-3024 (open, high) | - | TASK-1740 notes 2026-11-17 correction | TASK-3024 is the live heap risk (section 2) |
-| 7 | TASK-1572 Done and TASK-1455 Done | **MET** | TASK-1572 Done 5/5. TASK-1455 Done 9/10: AC3 (Robert hands-on power-cycle bench) waived by Robert for the 21 Nov stable, DM 1572636126211080274, answer "B" (TASK-1455 notes 2026-11-18); AC3 stays unticked on purpose | - | TASK-1455 notes, 2026-11-18 | Waiver was for the 21 Nov stable; Robert should confirm it carries over to this release |
-| 8 | Beta.150-156 queue landed and benched | **STALE** | All seven tags long superseded (public betas now at beta.522 and later) | Robert (reword) | TASK-1740 notes 2026-11-17 audit, proposed rewording | Reword to: the RC passes the AC3 soak and no open regression since the last public beta |
+| 7 | TASK-1572 Done and TASK-1455 Done | **MET, to confirm with Robert** | TASK-1572 Done 5/5. TASK-1455 Done 9/10: AC3 (Robert hands-on power-cycle bench) is not ticked. It was waived by Robert for the 21 Nov stable, DM 1572636126211080274, answer "B" (TASK-1455 notes 2026-11-18) | Robert (confirm) | TASK-1455 notes, 2026-11-18 | **To confirm with Robert:** the waiver was given for the 21 Nov stable. This AC only counts as MET for 2.0.0 if he says it carries over. Without that, #7 is OPEN until the power-cycle bench is run or waived again (his words quoted in the TASK-1455 Final Summary) |
+| 8 | Beta.150-156 queue landed and benched | **STALE, reformulated** | The seven tags are long superseded. Facts on 2026-12-03: 45 open high 2.0.0 tasks (section 2), 8 ADRs still Proposed (ADR-307, 308, 311, 313, 315, 316, 317, 318), newest build ledger in OTGW-field-data/_builds is 2.0.0-beta.508 and no RC ledger exists | Robert (accept wording) | TASK-1740 notes 2026-11-17 audit; this page | Proposed wording: "The release candidate passes the AC3 soak on both bench units, every ADR that the stable image depends on is Accepted or explicitly left Proposed by Robert, and no open regression exists since the last public beta." Only Robert can change the AC text |
 | 9 | Notes and manual say SAT is opt-in/off by default, and how to report | **MET** | README.md and docs/releases/RELEASE_NOTES_2.0.0-draft.md carry it; maintainer reword 2026-11-18 (SAT declared stable) per the AC text | otgw-docs | docs/releases/RELEASE_NOTES_2.0.0-draft.md; subtasks 1740.1-1740.3 | Draft was last refreshed against beta.361; needs a refresh against current dev at RC compose (see TASK-1740.1) |
 
-Note: the AC numbers above are the numbers in the task file. Ticked there: #2, #6, #7, #8, #9 (5 of 9). Open: #1, #3, #4, #5. Two ticks rest on waivers or old wording: #7 (TASK-1455 AC3 waived by Robert) and #8 (stale beta.150-156 queue).
+Note: the AC numbers above are the numbers in the task file. Ticked there: #2, #6, #7, #8, #9 (5 of 9). Open: #1, #3, #4, #5. Two ticks rest on a waiver or old wording: #7 (TASK-1455 AC3 waived by Robert for the 21 Nov stable; to confirm with Robert) and #8 (stale beta.150-156 queue, reformulated above).
 
 ## 2. Open high-priority 2.0.0 tasks (candidates to block stable)
 
@@ -78,3 +78,15 @@ One row per task. Priority and milestone come from the task file. `Code on dev` 
 - `In Progress` with all ACs ticked (TASK-2968 7/7) needs only the Final Summary and the status move.
 - Medium and low tasks in the 2.0.0 milestone are not listed here; `backlog task list -s 'To Do' --plain` shows them. None was judged a stable blocker without a maintainer ruling.
 - Tasks without a milestone but high priority (TASK-3010, TASK-3178, TASK-3215) are listed because their subject (telemetry privacy, SAT state loss on filesystem OTA, ADR-313 allocator) touches the stable image; Robert may move them to 2.1.0.
+
+## 4. Open items outside the task list (added 2026-12-03 22:3x)
+
+Known after the order of 22:25 and not yet counted in section 2.
+
+| Item | What is open | Owner | Source |
+|---|---|---|---|
+| Open-Meteo permission mail | The SAT weather call uses the free API on a product whose boards are sold. Their terms limit the free API to non-commercial use. Robert sends the mail himself. The draft needs the number of units and his own re-read of the two terms pages. Stable should not ship the weather feature before the answer, or Robert accepts the risk | Robert | OTGW-field-data/_comms/mail_open-meteo_draft_2026-12-03.md |
+| Open-Meteo attribution link | The SAT weather card in the web UI must show "Weather data by Open-Meteo.com" with a link. Web UI task, to be created after TASK-3227 | otgw-webui | same draft, last paragraph |
+| Dashboard Leaflet map deploy | The dashboard map (Leaflet) is not deployed yet. Not a firmware item; listed because it is part of the telemetry story | coordinator | coordinator order 2026-12-03 22:25 |
+
+None of the three is a task with acceptance criteria yet, so none is in section 2. Each needs a task if it is to gate stable.
