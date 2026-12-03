@@ -116,9 +116,12 @@ gateway from the collection point. The user's opt-in, the consent text and `cons
   (Q3, answer A). The cursor never starts from a guessed seq (TASK-3217 R1, `remoteTelemetryUpStartFresh()`).
 - **The gap is logged:** the first record after the resume carries a stop/resume marker that names the skipped seq
   range, so the server and the dashboard do not count it as loss (Q3, answer A).
-- **A block beats a stop** (Q2, answer A): a blocked gateway gets 403 on every request; when both are set the state
-  is paused.
-- **UI:** the health JSON gets `state` = run, paused or stopped.
+- **A block beats a stop** (Q2, answer A): a blocked gateway gets 403 on every request; when both are set the gateway
+  behaves as blocked.
+- **UI:** the existing health `state` field is unchanged (no new values, no pause enum). The health JSON gets three
+  new fields: the bools `stopped` and `blocked`, and `poll_minutes` (the current wait between probes, in minutes).
+  When both are set, blocked beats stopped: the gateway behaves as blocked. Shape decided by the
+  coordinator on 2026-12-03 23:00 as an implementation detail inside the consent contract; Robert was not asked.
 
 Robert's answers (one-letter replies by DM to the coordinator's questions; the messages themselves are *not seen* by
 otgw-architect, the option texts below are the coordinator's relay of 2026-12-03 18:17):
@@ -138,7 +141,7 @@ otgw-architect, the option texts below are the coordinator's relay of 2026-12-03
   user's own Off stops sending at once, and says nothing about the maintainer; a remote stop leaves that promise true.
   So no new version is needed **as long as the consent text and the field list stay unchanged**. If the stop is
   described in the dialog text itself, that is a new text version and asks every user again (decision 1); describe
-  it in `docs/guides/remote-telemetry.md` instead. The local health `state` is not a sent field.
+  it in `docs/guides/remote-telemetry.md` instead. The local health fields (`state`, `stopped`, `blocked`, `poll_minutes`) are not sent fields.
 - **The marker and the field list.** The stop/resume marker is a sent record, so it must fit the field list
   (`docs/telemetry/field-list.md`). The list already has `EV_PAUSE 44` with a fixed reason text (SENT). A marker that
   is an `EV_PAUSE` with a new fixed reason and the skipped seq range is no new category, so no new `consent_ver`
@@ -154,7 +157,8 @@ otgw-architect, the option texts below are the coordinator's relay of 2026-12-03
 - Part B: while stopped the unit captures nothing for the upload and sends nothing; after the resume it sends the
   unsent pre-stop records, skips every record captured during the stop, and sends one stop/resume marker naming the
   skipped seq range.
-- Part B: a block (403 "otgw-blocked") takes precedence over a stop; `state` shows paused when both are set.
+- Part B: a block (403 "otgw-blocked") takes precedence over a stop; with both set the gateway behaves as blocked;
+  `state` keeps its existing values.
 
 ### Must Not
 

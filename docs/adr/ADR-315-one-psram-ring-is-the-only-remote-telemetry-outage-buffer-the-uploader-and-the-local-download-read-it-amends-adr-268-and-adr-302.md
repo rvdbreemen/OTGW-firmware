@@ -290,6 +290,7 @@ This would be the simplest code. Rejected: with only the upload on, up to 1.5 MB
 
 - **ADR-268 (Retire diagRec, the recorder's local ring becomes the one local diagnostic recorder)**: amended. The same ring is now also the upload's outage buffer. Its routes, status keys, file format, no-PSRAM heap ring and redaction are unchanged. The route serves the ring only under decision 6.
 - **ADR-302 (Remote telemetry in the normal build)**: decision 7 and its Must Not are amended in wording only: "ring" there means the upload buffer (decision 10). Consent, the field list and retention are unchanged.
+  A wording note on ADR-302 decision 8 (no decision change): "rounded to 0.1 degree, so it is off by at most about 11 km" (ADR-302:120) describes the 11 km grid; the position error of rounding is at most half a cell, about 5.5 km in latitude and less in longitude (otgw-docs sweep, 2026-12-03).
 - **ADR-263 (PSRAM buffers allocated once at init)**: complied with; not amended. The ring is still allocated once. The queue that ADR-263 lists among those buffers (`:59`) is gone.
 - **ADR-213 (Superseded by ADR-268)**: no change. Decision 6 keeps its LAN-visibility limits.
 - **ADR-299 (Opt-in and asked)** and **ADR-218 (outbound TLS on PSRAM boards)**: unchanged. A blocked gateway pauses and keeps its cursor; no TLS without PSRAM.

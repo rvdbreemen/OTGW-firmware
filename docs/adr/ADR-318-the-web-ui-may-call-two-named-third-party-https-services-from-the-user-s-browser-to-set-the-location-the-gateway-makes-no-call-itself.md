@@ -71,7 +71,7 @@ SAT needs the gateway's location (*read* in the TASK-3227 description, Robert 20
 - the sun position (`satSunElevationStepAt`, `SATcontrol.ino:3525`) drives the solar gain and the heating-curve
   self-tune; with 0,0 every hour is left out as `no_sun` (TASK-3179).
 
-The location is stored in the existing settings `satweatherlat` and `satweatherlon` (2 decimals per TASK-3227; settings row `v2.js:4683`). Many
+The location is stored in the existing settings `satweatherlat` and `satweatherlon` (the web UI rounds to 2 decimals per TASK-3227, settings row `v2.js:4683`; the firmware stores the value it receives unrounded, `settingStuff.ino:1325-1326`, and the weather fetch sends it with 4 decimals, `SATweather.ino:95`). Many
 units still have 0,0. The web UI cannot use the browser's own geolocation: it needs a secure context, and the gateway is
 served over plain `http://` on the LAN (ADR-003; the secure-context test at `v2.js:8299-8303`, TASK-1349 parked).
 
