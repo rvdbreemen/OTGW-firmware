@@ -1,7 +1,7 @@
 ---
 id: "ADR-319"
 title: "SAT heating curve self-tune balances the 12-hour window over four day-parts and sizes its step to the offset, at most 0.2 (amends ADR-260 and ADR-228)"
-status: "Proposed"
+status: "Accepted"
 date: "2026-12-03"
 binding: false
 gate: null
@@ -35,9 +35,25 @@ format: "canonical"
 
 ## Status
 
-Proposed, 2026-12-03. Amends ADR-260 (the fixed 0.05 step and the plain window mean) and ADR-228 (adds a day-part
-agreement next to the phase agreement). Needs Sergeant D's answers to Q1-Q4 (Open Questions) before acceptance;
-scope 2.1.0 unless the maintainer says otherwise.
+Accepted, 2026-12-03. Amends ADR-260 (the fixed 0.05 step and the plain window mean) and ADR-228 (adds a day-part
+agreement next to the phase agreement). Guideline-level (ADR-080): the check is the host test on the real tuner block
+(`tests/test_sat_curve_selftune.py`, TASK-3237) and the closed-loop replay with the real phase logic
+(TASK-3236); no `evaluate.py` gate. Scope 2.0.0.
+
+Decision maker: Robert van den Breemen (maintainer), interactive, relayed by the coordinator on 2026-12-03:
+- 23:04, "Bouw het gewoon. En vraag later aan sergeant of hij het anders wil. Maar wil dat je doorbouwen." The
+  design is built now. Sergeant D is asked afterwards whether he wants it changed (Q1-Q4); an answer that differs
+  leads to an amending ADR.
+- 23:06, "Scope 2.0.0".
+- 23:06, "ADR 319 accepted.", repeated at 23:26, "Accepteer ADR 319".
+
+Implementation: TASK-3236 (unit 1, the closed-loop replay with the real phase logic, the gate for the model numbers),
+TASK-3237 (unit 2, the tuner change with the red/green host test), then unit 3 (REST, MQTT and UI surface) and unit 4
+(bench and a multi-day field check), all milestone 2.0.0.
+
+Robert decided this knowing it departs from Sergeant D's recorded decisions on two points: entry 423 (a fixed step of
+0.05) and the day-part balance, which no entry covers. It keeps entries 552 and 423 on the 12 counted hours and the
+empty window after a step, and entry 167 on the limit of 0.2 per change.
 
 ## Status History
 
@@ -48,12 +64,19 @@ status_history:
     changed_by: "Agent: Claude (otgw-architect)"
     reason: Initial proposal, on the coordinator's order from Robert's self-tune sweep artifact
     changed_via: adr-kit
+  - date: 2026-12-03
+    status: Accepted
+    changed_by: "User: Robert van den Breemen"
+    reason: "Robert van den Breemen (maintainer), interactive, relayed by the coordinator: 23:06 \"ADR 319 accepted.\" and 23:26 \"Accepteer ADR 319\""
+    changed_via: adr-kit lifecycle
 ```
 
 ## Context
 
 Terms: SAT (Smart Autotune Thermostat, the firmware's heating controller); PID (proportional-integral-derivative
-controller); NTP (Network Time Protocol, the clock source); ADR (Architecture Decision Record).
+controller); NTP (Network Time Protocol, the clock source); ADR (Architecture Decision Record);
+REST (Representational State Transfer, the gateway's HTTP API); MQTT (Message Queuing Telemetry Transport); UI (user
+interface); RAM (random-access memory); PWM (pulse-width modulation).
 
 The self-tune changes the heating curve coefficient from the curve integral: how far SAT's requested flow sits above
 or below the plain curve. ADR-260 decides at every counted hour on the last 12 counted hours, with a fixed step of 0.05,
@@ -99,7 +122,7 @@ offset, between 0.05 and 0.20.
 6. **No valid clock** (any part 0xFF): today's rule exactly (plain phase decision, step 0.05), logged as
    `no_clock_legacy`, so an install without internet time still tunes.
 7. **Persistence.** `/sat_tune.json` becomes format v4 with the part and shape per block; a v3 file is dropped at the
-   upgrade (at most 12 counted hours lost). The 1 KB buffer stays; a host test asserts a full window fits.
+   upgrade (at most 12 counted hours lost). The 1024-byte buffer stays; a host test asserts a full window fits.
 8. **ADR-310 is untouched.** The 7-day advice keeps its absolute implied coefficients (entry 566); a tuner step never
    writes an advice slot.
 
@@ -151,7 +174,7 @@ offset, between 0.05 and 0.20.
 
 **Positive:**
 
-- Tuner-level model (14 days, 300 runs per house; FACT, re-run 2026-12-03, details in the design note): +0.67 house
+- Tuner-level model (14 days, 300 runs per house; re-run by the architect on 2026-12-03, details in the design note): +0.67 house
   3.4 days and 99 % reached (today 13.5 days, 18 %); +0.63 house 3.3 days and 99 % (today never); a house that is
   already right moved in 6 % of runs (today 98 % with small drifts, the artifact candidate 12 %).
 - One odd part of the day no longer decides for the whole day.
@@ -171,13 +194,14 @@ offset, between 0.05 and 0.20.
 
 ## Open Questions
 
-- [ ] Q1 (Sergeant D): balance the window over night, morning, afternoon and evening? Recommendation A (yes).
-- [ ] Q2 (Sergeant D): size the change to the offset, between 0.05 and 0.2, instead of a fixed 0.05? Recommendation A.
-- [ ] Q3 (Sergeant D): keep 12 counted hours and empty after each change, or 6 hours? Recommendation A (12).
-- [ ] Q4 (Sergeant D): without a known time of day, tune as today or not at all? Recommendation A (as today).
-- [ ] Closed-loop replay with the real counting and both agreements: decide rate, days, flips. Owner: SAT developer.
-- [ ] Multi-day field capture (at least 5 days) next to the 7-day advice, showing a sized step and the next 12 hours.
+- [x] Q1 (Sergeant D): balance the window over night, morning, afternoon and evening? Recommendation A (yes). — **Answered 2026-12-03 by User: Robert van den Breemen:** Robert van den Breemen (maintainer), interactive 2026-12-03 23:04, relayed by the coordinator: "Bouw het gewoon. En vraag later aan sergeant of hij het anders wil. Maar wil dat je doorbouwen." Built as recommended (option A); Sergeant D is asked afterwards whether he wants it changed, and a different answer leads to an amending ADR.
+- [x] Q2 (Sergeant D): size the change to the offset, between 0.05 and 0.2, instead of a fixed 0.05? Recommendation A. — **Answered 2026-12-03 by User: Robert van den Breemen:** Robert van den Breemen (maintainer), interactive 2026-12-03 23:04, relayed by the coordinator: "Bouw het gewoon. En vraag later aan sergeant of hij het anders wil. Maar wil dat je doorbouwen." Built as recommended (option A); Sergeant D is asked afterwards whether he wants it changed, and a different answer leads to an amending ADR.
+- [x] Q3 (Sergeant D): keep 12 counted hours and empty after each change, or 6 hours? Recommendation A (12). — **Answered 2026-12-03 by User: Robert van den Breemen:** Robert van den Breemen (maintainer), interactive 2026-12-03 23:04, relayed by the coordinator: "Bouw het gewoon. En vraag later aan sergeant of hij het anders wil. Maar wil dat je doorbouwen." Built as recommended (option A); Sergeant D is asked afterwards whether he wants it changed, and a different answer leads to an amending ADR.
+- [x] Q4 (Sergeant D): without a known time of day, tune as today or not at all? Recommendation A (as today). — **Answered 2026-12-03 by User: Robert van den Breemen:** Robert van den Breemen (maintainer), interactive 2026-12-03 23:04, relayed by the coordinator: "Bouw het gewoon. En vraag later aan sergeant of hij het anders wil. Maar wil dat je doorbouwen." Built as recommended (option A); Sergeant D is asked afterwards whether he wants it changed, and a different answer leads to an amending ADR.
+- [x] Closed-loop replay with the real counting and both agreements: decide rate, days, flips. Owner: SAT developer. — **Answered 2026-12-03 by User: Robert van den Breemen:** Moved to TASK-3236 as its acceptance gate. Robert accepted the ADR on the design (23:06, 23:26) before this evidence; the model numbers in Consequences stay labelled as model results until TASK-3236 reports, and a collapse of the decide rate goes back to Sergeant D (entry 303).
+- [x] Multi-day field capture (at least 5 days) next to the 7-day advice, showing a sized step and the next 12 hours.
   Owner: coordinator (tester).
+  — **Answered 2026-12-03 by User: Robert van den Breemen:** Moved to unit 4 of the implementation (bench and field check, milestone 2.0.0), as its acceptance criterion; if it shows double steps, the spacing after a step is lengthened by an amending ADR.
 
 ## Related Decisions
 

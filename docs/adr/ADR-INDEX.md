@@ -301,4 +301,4 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-316 | Proposed | - | All three 4MB targets (esp32, esp32-classic, esp32-combo) move to one new table, safeboot3. |
 | ADR-317 | Proposed | - | Part A (decided by this ADR once accepted). |
 | ADR-318 | Proposed | - | The web UI, running in the user's browser, may call exactly two named third-party HTTPS services to find the location. |
-| ADR-319 | Proposed | - | The self-tune keeps its hour, its counting, its 12-counted-hour window, its +/-1.0 C band, its phase agreement and th... |
+| ADR-319 | Accepted | - | The self-tune keeps its hour, its counting, its 12-counted-hour window, its +/-1.0 C band, its phase agreement and th... |

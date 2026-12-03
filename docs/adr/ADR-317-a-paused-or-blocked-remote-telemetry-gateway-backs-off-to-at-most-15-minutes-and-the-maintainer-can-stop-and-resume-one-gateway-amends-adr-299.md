@@ -118,8 +118,10 @@ gateway from the collection point. The user's opt-in, the consent text and `cons
   range, so the server and the dashboard do not count it as loss (Q3, answer A).
 - **A block beats a stop** (Q2, answer A): a blocked gateway gets 403 on every request; when both are set the gateway
   behaves as blocked.
-- **UI:** the existing health `state` field is unchanged (no new values, no pause enum). The health JSON gets three
-  new fields: the bools `stopped` and `blocked`, and `poll_minutes` (the current wait between probes, in minutes).
+- **UI:** the existing health `state` field is unchanged (off, connected, error or connecting; no new values, no pause
+  enum). The health JSON gets three new fields: the bools `stopped` and `blocked` (`blocked` = the last login or upload
+  answered 403 "otgw-blocked"), and `poll_minutes` (how often a paused, blocked or stopped unit asks again, in
+  minutes; TASK-3213, poc-dev commit 9bf1a38c8 on lane-poc-nopsram).
   When both are set, blocked beats stopped: the gateway behaves as blocked. Shape decided by the
   coordinator on 2026-12-03 23:00 as an implementation detail inside the consent contract; Robert was not asked.
 

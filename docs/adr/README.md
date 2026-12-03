@@ -844,7 +844,7 @@ Counts above are advisory rather than hand-maintained; the canonical set is the 
 
 - **[ADR-228: SAT heating curve self-tune splits the signal into warm-up and floating phases and changes the coefficient only when both agree](ADR-228-sat-heating-curve-self-tune-splits-the-signal-into-warm-up-and-floating-phases-and-changes-the-coefficient-only-when-both-agree.md)** 🆕 *(Accepted)*  
   Each signal tick goes to the warm-up phase (|PID error| > 0.1 C, thermo-nova DEADBAND) or the floating phase; each phase has its own tick-weighted 3-day mean with the +-1.0 C rule, and the coefficient moves 0.1 only when both phases say the same way (Sergeant D entries 302-304). Partly supersedes ADR-205 (decisions 1 and 3); a phase without data decides alone (Q-1787e, entry 305), overshoot ticks count as warm-up (Q-1787f, entry 306). Gate: tests/test_sat_curve_selftune.py (TASK-1796).
-  **Amended by ADR-319** (Proposed): a day-part agreement is added next to the phase agreement; the phase rule stays.
+  **Amended by ADR-319**: a day-part agreement is added next to the phase agreement; the phase rule stays.
 
 - **[ADR-230: SAT heating curve self-tune: the floating phase needs one hour of data to vote (amends ADR-228)](ADR-230-sat-heating-curve-self-tune-the-floating-phase-needs-one-hour-of-data-to-vote-amends-adr-228.md)** 🆕 *(Accepted)*  
   The floating phase votes only with at least 1 hour of data (ticks times the control interval, SAT_CT_FLOAT_MIN_MS) in the window; with less the warm-up phase decides alone (Sergeant D entries 313, 315; TASK-1816). The PWM-hours rule (entry 316) gets its own ADR (TASK-1817). Gate: tests/test_sat_curve_selftune.py.
@@ -911,10 +911,10 @@ Counts above are advisory rather than hand-maintained; the canonical set is the 
   Guideline-level (ADR-080), host test `tests/test_sat_cold_setpoint_underfloor.py`. Sergeant D entry 560 (Q-COLD21a = B): underfloor cold setpoint 22.0 instead of 21.0, rule at or below, radiators 28.2, hysteresis 0.5 kept as our interpretation. Amends ADR-199 decision on the underfloor value.
 - **[ADR-309: flash_esp.py refuses a partial image set instead of detecting the layout, and the telemetry consent text is English in every language pack for the first telemetry beta (amends ADR-298 and ADR-299)](ADR-309-flash-esp-py-refuses-a-partial-image-set-instead-of-detecting-the-layout-and-the-telemetry-consent-text-is-english-in-every-language-pack-for-the-first-telemetry-beta-amends-adr-298-and-adr-299.md)** 🆕 *(Proposed, amends ADR-298 and ADR-299)*  
   Guideline-level (ADR-080). Records what the flip release does: flash_esp.py writes a partition table only with both images (no layout detection); the consent dialog is English in all packs until Robert approves translations (ADR-302 d9; Robert DM 1576329710512775331 "A").
-  **Amended by ADR-319** (Proposed): the step is sized to the offset (0.05 to 0.20) and the window mean is balanced over four day-parts; the 12 hours and the empty window after a step stay.
+  **Amended by ADR-319**: the step is sized to the offset (0.05 to 0.20) and the window mean is balanced over four day-parts; the 12 hours and the empty window after a step stay.
 
 - **[ADR-319: SAT heating curve self-tune balances the 12-hour window over four day-parts and sizes its step to the offset, at most 0.2 (amends ADR-260 and ADR-228)](ADR-319-sat-heating-curve-self-tune-balances-the-12-hour-window-over-four-day-parts-and-sizes-its-step-to-the-offset-at-most-0-2-amends-adr-260-and-adr-228.md)**
-  Proposed, design only. Robert's sweep (29 Nov) and the 2026-12-03 model runs: per-part medians (night, morning, afternoon, evening), all well-filled parts and both phases agree, step clamp(0.8 x E / (shape/4), 0.05, 0.20), window still 12 counted hours and emptied after a step (entries 167, 423, 552); no clock gives today's rule. Questions Q1-Q4 to Sergeant D.
+  Accepted 2026-12-03 by Robert (interactive, 23:06 and 23:26); guideline-level (ADR-080), gate: the host test of TASK-3237 and the replay of TASK-3236; scope 2.0.0, built before Sergeant D's answers (Robert, 23:04). Robert's sweep (29 Nov) and the 2026-12-03 model runs: per-part medians (night, morning, afternoon, evening), all well-filled parts and both phases agree, step clamp(0.8 x E / (shape/4), 0.05, 0.20), window still 12 counted hours and emptied after a step (entries 167, 423, 552); no clock gives today's rule. Q1-Q4 go to Sergeant D afterwards as 'built, do you want it changed'.
 
 - **[ADR-294: Frost guard: with SAT off and no thermostat on the bus the gateway sends CS=30 with CH=1 while the measured room is at or below 6 C, until 7 C](ADR-294-frost-guard-with-sat-off-and-no-thermostat-on-the-bus-the-gateway-sends-cs-30-with-ch-1-while-the-measured-room-is-at-or-below-6-c-until-7-c.md)** 🆕 *(Accepted 2026-11-26)*
 - **[ADR-293: SAT regulates on one primary room temperature source with a fixed fallback order, and BLE feeds SAT only from the pinned sensor](ADR-293-sat-regulates-on-one-primary-room-temperature-source-with-a-fixed-fallback-order-and-ble-feeds-sat-only-from-the-pinned-sensor.md)** 🆕 *(Accepted)*  
@@ -1222,9 +1222,9 @@ Generated by `bin/adr-index`. Do not edit between the sentinels.
 | Metric | Count |
 | --- | ---: |
 | Total ADRs | 296 |
-| Accepted | 235 |
+| Accepted | 236 |
 | Amended | 1 |
-| Proposed | 11 |
+| Proposed | 10 |
 | Rejected | 3 |
 | Superseded | 45 |
 | Superseded by adr-124 | 1 |
@@ -1529,5 +1529,5 @@ Generated by `bin/adr-index`. Do not edit between the sentinels.
 | ADR-316 | Grow the 4MB app slot to 2368K and shrink LittleFS to 640K, layout safeboot3, one USB migration before the 2.0.0 stable (amends ADR-298 and ADR-191) | Proposed | 2026-12-03 | - | ADR-316-grow-the-4mb-app-slot-to-2368k-and-shrink-littlefs-to-640k-layout-safeboot3-one-usb-migration-before-the-2-0-0-stable-amends-adr-298-and-adr-191.md |
 | ADR-317 | A paused or blocked remote telemetry gateway backs off to at most 15 minutes, and the maintainer can stop and resume one gateway (amends ADR-299) | Proposed | 2026-12-03 | - | ADR-317-a-paused-or-blocked-remote-telemetry-gateway-backs-off-to-at-most-15-minutes-and-the-maintainer-can-stop-and-resume-one-gateway-amends-adr-299.md |
 | ADR-318 | The web UI may call two named third-party HTTPS services from the user's browser to set the location; the gateway makes no call itself | Proposed | 2026-12-03 | - | ADR-318-the-web-ui-may-call-two-named-third-party-https-services-from-the-user-s-browser-to-set-the-location-the-gateway-makes-no-call-itself.md |
-| ADR-319 | SAT heating curve self-tune balances the 12-hour window over four day-parts and sizes its step to the offset, at most 0.2 (amends ADR-260 and ADR-228) | Proposed | 2026-12-03 | - | ADR-319-sat-heating-curve-self-tune-balances-the-12-hour-window-over-four-day-parts-and-sizes-its-step-to-the-offset-at-most-0-2-amends-adr-260-and-adr-228.md |
+| ADR-319 | SAT heating curve self-tune balances the 12-hour window over four day-parts and sizes its step to the offset, at most 0.2 (amends ADR-260 and ADR-228) | Accepted | 2026-12-03 | - | ADR-319-sat-heating-curve-self-tune-balances-the-12-hour-window-over-four-day-parts-and-sizes-its-step-to-the-offset-at-most-0-2-amends-adr-260-and-adr-228.md |
 <!-- adr-kit-index:end -->

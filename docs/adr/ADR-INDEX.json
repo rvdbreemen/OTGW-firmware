@@ -13194,7 +13194,7 @@
           "Part A: the collection point never changes the opt-in in NVS (unchanged from ADR-299); ask stays false while paused.",
           "Part B: stopped is protected in both createRule and updateRule of the PB device collection.",
           "Part B: while stopped the unit captures nothing for the upload and sends nothing; after the resume it sends the unsent pre-stop records, skips every record captured during the stop, and sends one stop/resume marker naming the skipped seq...",
-          "Part B: a block (403 \"otgw-blocked\") takes precedence over a stop; state shows paused when both are set."
+          "Part B: a block (403 \"otgw-blocked\") takes precedence over a stop; with both set the gateway behaves as blocked; state keeps its existing values."
         ],
         "must_not": [
           "Part A: wait longer than 15 minutes between probes while paused (the random spread only shortens a wait).",
@@ -13297,7 +13297,7 @@
       "title": "SAT heating curve self-tune balances the 12-hour window over four day-parts and sizes its step to the offset, at most 0.2 (amends ADR-260 and ADR-228)",
       "path": "ADR-319-sat-heating-curve-self-tune-balances-the-12-hour-window-over-four-day-parts-and-sizes-its-step-to-the-offset-at-most-0-2-amends-adr-260-and-adr-228.md",
       "format": "canonical",
-      "status": "Proposed",
+      "status": "Accepted",
       "date": "2026-12-03",
       "decision_summary": "The self-tune keeps its hour, its counting, its 12-counted-hour window, its +/-1.0 C band, its phase agreement and th...",
       "topics": [
