@@ -3,10 +3,11 @@ id: TASK-3240
 title: >-
   One-click upgrade unit 1: publish a release manifest and app/fs images to
   GitHub Pages in the 2.x release flow (ADR-321)
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-03T22:55:09Z'
-updated_date: '2026-12-03T23:19:22Z'
+updated_date: '2026-12-03 23:36'
 labels: []
 milestone: 2.0.0
 dependencies: []
