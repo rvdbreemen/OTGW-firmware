@@ -86,13 +86,14 @@ otgw-docs checks the approved text against this list (coordinator decision 2026-
 
 - A recorded sample from the real encoder with the zero-hit check of ADR-302 Verification (IPv4, MAC in any form, SSID, host
   name, e-mail) and a leaking mutant: today the pieces are tested one by one (the real `localRecording.h` harness, the
-  wiring checks); a sample-level test is not written yet.
+  wiring checks); the sample-level test is `tests/test_remote_telemetry_privacy_sample.py` (see F5 below).
 - EV_DATE and EV_S0 are not written in the first beta (decided by the coordinator on the architect's advice). A later text v2
   that names them needs Robert's yes.
 - F1 (architect review) is fixed in the follow-up commit: the MQTT broker, user, topic prefix (when it is not the factory "OTGW"), unique id
   and NTP server are cached at run time and masked like the SSID (`diagScrubAll` word list); the weather status dump and the weather fetch
   line no longer print the exact coordinates into the debug text (found by the sample test below).
 - F2 (architect review) is fixed in the same commit: EV_FW sends the extension only.
+- Nothing recorded before the Yes is uploaded (M6, TASK-3185; Robert 2026-12-04, DM reply 1578184127818113025 to question 1578183985706827847: option A, "opname van vóór de toestemming wordt weggegooid"): `remoteTelemetryStart()` calls `remoteTelemetryDropCaptured()` (the open record and the send queue) before the first record of the consent, the same as `remoteTelemetryStop()` does on a switch-off. The consent text needs no change: it promises collection from the Yes onwards, and nothing from before it leaves the gateway. Guarded by `tests/test_remote_telemetry_start_drops.py` (wiring, red on the old Start).
 - F5 (architect review) is `tests/test_remote_telemetry_privacy_sample.py`: the sample test on a real encoder record (MAC bare hex and with ':', IPv4, SSID, host name, MQTT user,
   e-mail pattern, unique_id topic, lat/lon, zero hits, 7 leaking mutants red) is required by ADR-302 Verification. It exists now; the
   privacy AC of TASK-3135 closes after the review. It calls the shared pipeline functions, not the platform-bound Ev functions.
