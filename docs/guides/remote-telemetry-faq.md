@@ -8,7 +8,7 @@ Source for every answer: [remote-telemetry.md](remote-telemetry.md) (with `file:
 
 **What does it send?** OpenTherm messages (temperatures, setpoints, flame on or off), SAT decisions, firmware debug lines, gateway events (setting changes, MQTT and REST traffic, commands to the boiler), weather and sensor readings, and your settings. It shows when your heating runs, so roughly when someone is home.
 
-**Does it send my passwords, Wi-Fi name or IP address?** Passwords and tokens are masked. Wi-Fi name, the gateway MAC and host name, IP addresses, e-mail addresses, sensor serial numbers, MQTT broker, user and topic prefix, and the NTP server name are removed from the diagnostic text. Text settings go only as "set" or "empty". The cleaning is pattern matching and not perfect, so an unusual name can still appear in a debug line.
+**Does it send my passwords, Wi-Fi name or IP address?** Passwords and tokens are masked. Wi-Fi name, the gateway MAC and host name, IP addresses, e-mail addresses, MQTT broker, user and topic prefix, and the NTP server name are removed from the diagnostic text. Text settings go only as "set" or "empty". The cleaning is pattern matching and not perfect, so an unusual name can still appear in a debug line.
 
 **Is my location sent?** Only if you entered one for the weather feature, rounded to 0.1 degree (about 11 km).
 
