@@ -9,7 +9,6 @@ documents_shipped: false
 verified_in: []
 supersedes: []
 superseded_by: null
-format: "canonical"
 topics:
   - "remote-telemetry"
   - "psram"
@@ -28,6 +27,7 @@ symbols:
   - "remoteTelemetryTlsFree"
   - "TLS_INTERNAL_FLOOR"
 context_scope: "selective"
+format: "canonical"
 ---
 
 <!-- markdownlint-disable MD025 -->
@@ -147,7 +147,7 @@ Bench run by otgw-bench-tester on the build that carries the hook. Each item is 
 ## Open Questions
 
 - [ ] The bench evidence of Verification items 1 to 6. Owner: otgw-bench-tester, on the first build that carries the hook.
-- [ ] Robert accepts TLS session keys in PSRAM without flash encryption (Negative, second point).
+- [x] Robert accepts TLS session keys in PSRAM without flash encryption (Negative, second point). — **Answered 2026-12-03 by User: Robert van den Breemen:** Answered by Robert van den Breemen, interactive 2026-12-03 23:35, in the otgw-architect session: option A, 'accepteren': TLS session keys in PSRAM without flash encryption are accepted (the WiFi password already sits unencrypted in NVS). The ADR stays Proposed until the bench evidence of Verification items 1 to 6.
 - [ ] Compare the `MBEDTLS_MEM_ALLOC_MODE` choice block of the pinned 5.5.0 (9bb7aa84fe) with the 5.5.1 one read here. Only the Alternatives text depends on it.
 
 ## Related Decisions

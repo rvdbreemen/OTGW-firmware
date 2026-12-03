@@ -12857,8 +12857,8 @@
       "title": "Accept the blacklist-scrub residual risk for the first remote telemetry beta, with an honest consent text and a whitelist as follow-up (amends ADR-302 decision 3)",
       "path": "ADR-312-accept-the-blacklist-scrub-residual-risk-for-the-first-remote-telemetry-beta-with-an-honest-consent-text-and-a-whitelist-as-follow-up-amends-adr-302-decision-3.md",
       "format": "canonical",
-      "status": "Proposed",
-      "date": "2026-12-02",
+      "status": "Accepted",
+      "date": "2026-12-03",
       "decision_summary": "Accepting this ADR amends ADR-302 decision 3 (\"never collected\") for two cases, host names with an unknown ending and...",
       "topics": [
         "consent text",
@@ -13160,7 +13160,7 @@
       "title": "A paused or blocked remote telemetry gateway backs off to at most 15 minutes, and the maintainer can stop and resume one gateway (amends ADR-299)",
       "path": "ADR-317-a-paused-or-blocked-remote-telemetry-gateway-backs-off-to-at-most-15-minutes-and-the-maintainer-can-stop-and-resume-one-gateway-amends-adr-299.md",
       "format": "canonical",
-      "status": "Proposed",
+      "status": "Accepted",
       "date": "2026-12-03",
       "decision_summary": "Part A (decided by this ADR once accepted).",
       "topics": [
@@ -13337,6 +13337,48 @@
           "Closed-loop replay of the field runs with the real counting and both agreements.",
           "A multi-day field capture next to the 7-day advice (Open Questions)."
         ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-320",
+      "title": "SAT heating curve self-tune follows Robert's validated Sweep v4: 6 counted hours, shifted window, step at most 0.2 for now (amends ADR-319 and ADR-260)",
+      "path": "ADR-320-sat-heating-curve-self-tune-follows-robert-s-validated-sweep-v4-6-counted-hours-shifted-window-step-at-most-0-2-for-now-amends-adr-319-and-adr-260.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-12-03",
+      "decision_summary": "The self-tune follows Sweep v4 on the window, the shift after a step and the minimum; ADR-228's phase agreement stays...",
+      "topics": [
+        "heating curve coefficient",
+        "SAT heating curve self-tune"
+      ],
+      "aliases": [
+        "6-hour self-tune window",
+        "Sweep v4 self-tune"
+      ],
+      "components": [
+        "SAT self-tune decision"
+      ],
+      "symbols": [
+        "SAT_CT_WINDOW_DAYS",
+        "satTuneCloseDay"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [],
+        "must_not": [],
+        "exceptions": [],
+        "verification": []
       },
       "scope": {
         "path_globs": []
@@ -20097,6 +20139,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-228",
+      "target": "ADR-320",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-229",
       "target": "ADR-208",
       "type": "related",
@@ -20753,6 +20801,12 @@
     {
       "source": "ADR-260",
       "target": "ADR-319",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-260",
+      "target": "ADR-320",
       "type": "related",
       "resolved": true
     },
@@ -21989,6 +22043,30 @@
     {
       "source": "ADR-319",
       "target": "ADR-310",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-319",
+      "target": "ADR-320",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-320",
+      "target": "ADR-228",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-320",
+      "target": "ADR-260",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-320",
+      "target": "ADR-319",
       "type": "related",
       "resolved": true
     }

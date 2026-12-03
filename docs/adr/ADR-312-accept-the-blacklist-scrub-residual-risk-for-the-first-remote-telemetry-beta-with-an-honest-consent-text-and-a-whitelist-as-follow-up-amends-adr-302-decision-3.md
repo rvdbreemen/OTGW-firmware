@@ -1,15 +1,14 @@
 ---
 id: "ADR-312"
 title: "Accept the blacklist-scrub residual risk for the first remote telemetry beta, with an honest consent text and a whitelist as follow-up (amends ADR-302 decision 3)"
-status: "Proposed"
-date: "2026-12-02"
+status: "Accepted"
+date: "2026-12-03"
 binding: false
 gate: null
 documents_shipped: false
 verified_in: []
 supersedes: []
 superseded_by: null
-format: "canonical"
 topics:
   - "remote telemetry"
   - "privacy"
@@ -28,6 +27,7 @@ symbols:
   - "diagScrubWord"
   - "CONSENT_VER_CURRENT"
 context_scope: "selective"
+format: "canonical"
 ---
 
 <!-- markdownlint-disable MD025 -->
@@ -36,7 +36,7 @@ context_scope: "selective"
 
 ## Status
 
-Proposed, 2026-12-02. Guideline-level per ADR-080: the gate is a drift test between the consent text and the scrub code (see Verification), not a ban on a code pattern.
+Accepted, 2026-12-03. Guideline-level per ADR-080: the gate is a drift test between the consent text and the scrub code (see Verification), not a ban on a code pattern.
 
 ## Status History
 
@@ -52,9 +52,19 @@ status_history:
     changed_by: otgw-poc-dev (agent)
     reason: Second residual rewritten after reading the flip tip 4bf290c67 (Robert chose option C, relayed by the coordinator 22:02; second reader otgw-architect confirmed the four read points, added the ring-full line). Still Proposed, Robert accepts.
     changed_via: adr-kit
+  - date: 2026-12-03
+    status: Accepted
+    changed_by: "User: Robert van den Breemen"
+    reason: "Robert van den Breemen, interactive 2026-12-03 23:35, in the otgw-architect session: 'Accepteren'"
+    changed_via: adr-kit lifecycle
 ```
 
 ## Context
+
+Terms: OTGW (OpenTherm Gateway), OTD (OT-Direct, the gateway talking OpenTherm without a PIC), PIC (the PIC
+microcontroller of the classic gateway), SAT (Smart Autotune Thermostat), MQTT (Message Queuing Telemetry Transport),
+NVS (non-volatile storage), NTP (Network Time Protocol), MAC (media access control address), USB (Universal Serial Bus),
+POST (the HTTP POST method).
 
 ADR-302 decision 3 lists what remote telemetry never collects: IP addresses, MAC addresses, the Wi-Fi name, host names, e-mail addresses, passwords and keys, free-text setting values and a precise location. The numeric streams (OpenTherm frames, SAT state) carry none of these. The debug text stream and the text of MQTT and REST traffic do carry free text, and the firmware masks it with a blacklist: a set of scrub functions that remove what they know.
 

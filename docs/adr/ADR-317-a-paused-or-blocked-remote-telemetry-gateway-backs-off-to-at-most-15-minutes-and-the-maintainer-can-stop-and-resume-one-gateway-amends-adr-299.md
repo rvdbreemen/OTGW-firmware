@@ -1,7 +1,7 @@
 ---
 id: "ADR-317"
 title: "A paused or blocked remote telemetry gateway backs off to at most 15 minutes, and the maintainer can stop and resume one gateway (amends ADR-299)"
-status: "Proposed"
+status: "Accepted"
 date: "2026-12-03"
 binding: false
 gate: null
@@ -43,7 +43,7 @@ format: "canonical"
 
 ## Status
 
-Proposed, 2026-12-03.
+Accepted, 2026-12-03.
 
 Part A (the 15 minute cap) describes code that is committed on a lane (5d34836cf, not on `dev` yet, not benched).
 Part B (remote stop and resume) holds Robert's answers of 2026-12-03 (DM, relayed by the coordinator at 18:17) and
@@ -59,11 +59,16 @@ status_history:
     changed_by: "Agent: Claude (otgw-architect)"
     reason: Initial proposal (coordinator order 2026-12-03 18:02, TASK-3213 P6; P4/P5 pending Robert)
     changed_via: adr-kit
+  - date: 2026-12-03
+    status: Accepted
+    changed_by: "User: Robert van den Breemen"
+    reason: "Robert van den Breemen, interactive 2026-12-03 23:35, in the otgw-architect session: 'Nu accepteren' (chosen before the bench of the rebased build; the bench stays an acceptance criterion of TASK-3213)"
+    changed_via: adr-kit lifecycle
 ```
 
 ## Context
 
-Terms: OTGW (OpenTherm Gateway), PB (PocketBase, the collection point on the NAS), NVS (non-volatile storage),
+Terms: OTGW (OpenTherm Gateway), SAT (Smart Autotune Thermostat), NAS (network-attached storage, the Synology box that runs PocketBase), PB (PocketBase, the collection point on the NAS), NVS (non-volatile storage),
 UI (user interface), HTTP (Hypertext Transfer Protocol), DM (Discord direct message), TASK (a backlog task id).
 
 ADR-299 (Accepted 2026-11-26) says, under Must Not: "Let the collection point change the opt-in. A blocked gateway
@@ -90,7 +95,7 @@ What the code does (*read* at 5d34836cf, lane commit for TASK-3213 P2 and P6, "G
   (`tools/remote-telemetry/pocketbase/pb_migrations/1763100000_otgw_recorder.js:10-22`). The `blocked` reply is a
   hook (`pb_hooks/blocked.pb.js`) that answers 403 "otgw-blocked" on login, refresh, own-record update and batch create.
 
-There is no remote stop today: `mode`, `flags` and `mode_until` only select DEBUG log categories; frames, events and
+There is no remote stop today: `mode`, `flags` and `mode_until` only select debug log categories; frames, events and
 SAT ticks are always recorded (TASK-3213 notes, P4).
 
 ## Decision
@@ -230,7 +235,7 @@ otgw-architect, the option texts below are the coordinator's relay of 2026-12-03
 
 - [x] Robert: is there a remote stop and resume (P4/P5) as proposed in Part B, with a separate `stopped` field? — **Answered 2026-12-03 by Robert van den Breemen (DM, one-letter replies to the coordinator, relayed), recorded by Agent: Claude (otgw-architect):** Yes, by plan approval: Robert answered the design questions Q1-Q3 of the plan, which the coordinator records as approval of the stop for implementation (coordinator 2026-12-03 18:17; interpretation relayed, no separate yes seen by otgw-architect). Also decided: a block beats a stop (Q2 'A', DM ref 1578096470886973493)
 - [x] Robert (Q1 of the plan): on a stop, are unsent records in the ring kept and sent after the resume, or dropped? — **Answered 2026-12-03 by Robert van den Breemen (DM, one-letter replies to the coordinator, relayed), recorded by Agent: Claude (otgw-architect):** A: unsent records captured before the stop are kept in the ring and sent after the resume (Robert, DM ref 1578092574797987842, 'A', relayed by the coordinator 2026-12-03 18:17; message not seen by otgw-architect)
-- [x] Robert: are records captured by a local recording during a stop sent after the resume, or skipped? — **Answered 2026-12-03 by Robert van den Breemen (DM, one-letter replies to the coordinator, relayed), recorded by Agent: Claude (otgw-architect):** A: records captured during a stop (for example by a local recording) are NOT sent after the resume; the upload continues after the last pre-stop record and the gap is logged with a stop/resume marker, so it is not counted as loss (Robert, DM ref 1578097081686429891, 'A', relayed by the coordinator 2026-12-03 18:17; message not seen by otgw-architect)
+- [x] Robert: are records captured by a local recording during a stop sent after the resume, or skipped? — **Answered 2026-12-03 by Robert van den Breemen (DM, one-letter replies to the coordinator, relayed), recorded by Agent: Claude (otgw-architect):** A: records captured during a stop (for example by a local recording) are not sent after the resume; the upload continues after the last pre-stop record and the gap is logged with a stop/resume marker, so it is not counted as loss (Robert, DM ref 1578097081686429891, 'A', relayed by the coordinator 2026-12-03 18:17; message not seen by otgw-architect)
 
 ## Related Decisions
 
