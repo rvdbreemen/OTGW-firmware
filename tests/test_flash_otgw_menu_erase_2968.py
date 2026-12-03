@@ -37,7 +37,7 @@ class FlashShQuestions(unittest.TestCase):
         (tools / "esptool").chmod(0o755)
         self.log = self.tmp / "esptool.log"
         self.table = self.tmp / "table.bin"
-        self.table.write_bytes(partition_table("safeboot"))
+        self.table.write_bytes(partition_table("safeboot3"))
         (self.tmp / "OTGW-firmware-esp32-combo-2.0.0-beta.1+abc1234.ino.bin").write_bytes(b"\xe9app")
         (self.tmp / "OTGW-firmware-esp32-combo-2.0.0-beta.1+abc1234.littlefs.bin").write_bytes(b"fs")
         (self.tmp / "OTGW-firmware-esp32-combo-2.0.0-beta.1+abc1234-merged-full.bin").write_bytes(b"\xe9merged")

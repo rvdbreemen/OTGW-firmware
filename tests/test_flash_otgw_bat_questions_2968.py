@@ -76,7 +76,7 @@ class FlashBatQuestions(unittest.TestCase):
         shutil.copy(_fake, tools / "esptool.exe")
         self.log = self.tmp / "esptool.log"
         self.table = self.tmp / "table.bin"
-        self.table.write_bytes(partition_table("safeboot"))
+        self.table.write_bytes(partition_table("safeboot3"))
         for name, data in (("ino.bin", b"\xe9app"), ("littlefs.bin", b"fs"), ("merged-full.bin", b"\xe9merged")):
             suffix = name if name != "merged-full.bin" else "-merged-full.bin"
             (self.tmp / f"OTGW-firmware-esp32-combo-2.0.0-beta.1+abc1234.{name}" if name != "merged-full.bin"

@@ -120,7 +120,7 @@ class DoubleClickPauseTest(unittest.TestCase):
             rc, out = run(form(flash), self.tmp)
             self.assertIn("[ERROR]", out, form.__name__)
             self.assertNotIn(PROMPT, out, form.__name__)
-            self.assertEqual(rc, 1, form.__name__)
+            self.assertEqual(rc, 2, form.__name__)   # TASK-2968: a bare run asks, stdin is no console: exit 2, not 0 (TASK-2996)
 
 
 if __name__ == "__main__":
