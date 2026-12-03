@@ -62,6 +62,8 @@ The ID is the first 50 bits of SHA-256(MAC + a random 16-byte secret kept in NVS
 
 Remote telemetry only runs on a board with PSRAM (`RemoteTelemetryDevice.h:25`, `RemoteTelemetryDevice.h:1709`, `RemoteTelemetryPolicy.h:263-266`). Without PSRAM the upload never starts, the consent question is not asked (`askNow` returns false) and a REST request to turn it on is ignored (`RemoteTelemetryDevice.h:1693`). `GET /api/v2/settings` reports `remotetelemetrypsram` so a client can tell (`restAPI.ino:4342`).
 
+The local diagnostic recording is a separate feature and stays available on a board without PSRAM. It uses a small ring of 8 KB in internal RAM (`RemoteTelemetryDevice.h:1248`, `:1251`) and is refused only when too little heap is free: it needs one free block for the ring and its buffers, and at least 5,120 bytes must stay free afterwards (`RemoteTelemetryDevice.h:1395-1399`). On a board with PSRAM the ring is 1.5 MB (`RemoteTelemetryDevice.h:1250`).
+
 Current state, stated truthfully: the card shows the label "Needs a board with PSRAM" (`src/OTGW-firmware/data/v2.js:143`), but the switch itself can still display as on on such a board. Making the card read-only and skipping the question in onboarding are open work in TASK-3214; the upload itself is already blocked. The beta.521 release notes list this under Known issues.
 
 ## When the server is not reachable
