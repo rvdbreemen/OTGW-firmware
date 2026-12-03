@@ -10,6 +10,8 @@
 > **SAT (the Smart Autotune Thermostat) is experimental and off by default.** If you do not switch SAT on, the SAT changes below do not touch your gateway.
 
 > **BREAKING: this beta changes the flash layout. Every unit needs ONE USB flash, there is no update over WiFi for this step.** Read "Before you flash" below before you touch the update page.
+>
+> **Update beta.504 or older ONLY with the USB tool (`flash_otgw --migrate`). Do not use the update page of the safeboot updater.** An old unit that is fed this image there stays in the safeboot updater until you flash it over USB, because the old fallback no longer fits the larger firmware.
 
 ## In short
 
@@ -31,15 +33,15 @@ If you run beta.504, the changes below are what you get. If you run beta.503 or 
 **You need a USB cable, once per unit.**
 
 1. **Save your settings.** `curl http://<ip>/api/v2/settings -o settings-backup.json`, and keep a copy of `http://<ip>/settings.ini`.
-2. **Check your unit.** Open `http://<ip>/api/v2/device/info`. If `partition_layout` is missing or reads anything other than `safeboot2` (it can also read `safeboot`, `legacy` or `unknown`), you need the one-time USB step. If it says `safeboot2`, you do not. A new S3 Mini that you flash over USB for the first time already gets the new layout.
-3. **Run the migration over USB.** With the unit connected to your computer, from the unpacked flash zip: Windows `flash_otgw.bat --migrate --host <ip>`, Linux and macOS `./flash_otgw.sh --migrate --host <ip>` (add `--password <pw>` if you set an admin password). The tool saves your settings, writes the new layout around your WiFi login, waits up to 3 minutes for the unit, puts your settings back and compares them key by key. When it prints "Migration done", check that `partition_layout` reads `safeboot2`. The full steps and what to do when something goes wrong are in `docs/guides/USB_MIGRATION_PARTITION_LAYOUT.md`.
+2. **Check your unit.** Open `http://<ip>/api/v2/device/info`. If `partition_layout` is missing or reads anything other than `safeboot3` (it can also read `safeboot`, `safeboot2`, `legacy` or `unknown`), you need the one-time USB step. If it says `safeboot3`, you do not. A unit that reads `safeboot2` is an internal bench unit; it needs the USB tool again and is refused over WiFi. A new S3 Mini that you flash over USB for the first time already gets the new layout.
+3. **Run the migration over USB.** With the unit connected to your computer, from the unpacked flash zip: Windows `flash_otgw.bat --migrate --host <ip>`, Linux and macOS `./flash_otgw.sh --migrate --host <ip>` (add `--password <pw>` if you set an admin password). The tool saves your settings, writes the new layout around your WiFi login, waits up to 3 minutes for the unit, puts your settings back and compares them key by key. When it prints "Migration done", check that `partition_layout` reads `safeboot3`. The full steps and what to do when something goes wrong are in `docs/guides/USB_MIGRATION_PARTITION_LAYOUT.md`.
 4. **Do not use the plain full flash for this.** It erases everything, including your WiFi login.
 
-Why: the firmware has grown and no longer fits the old firmware slot. The slot grows from 2240 KB to 2304 KB and the file system shrinks from 768 KB to 704 KB. A running unit cannot rewrite its own partition table over WiFi, so this one step needs a cable.
+Why: the firmware has grown and no longer fits the old firmware slot. The slot grows from 2240 KB to 2368 KB and the file system shrinks from 768 KB to 640 KB. A running unit cannot rewrite its own partition table over WiFi, so this one step needs a cable.
 
 What stays: your WiFi login, your settings and the runtime files the tool lists (SAT state, the 7-day advice file, sensor labels, markers, reboot counter and log). What is lost: anything else in the file part, for example files you uploaded by hand. Keep your own copies.
 
-If you update through the browser anyway: the update page refuses an image built for the other layout. A unit that skipped the earlier release cannot check that, so the new firmware can land on the old layout; it then runs with its old web files and warns on the update page and at boot until you migrate. Nothing is erased in that case.
+If you update through the browser anyway: do not. A unit on the beta.504 layout that gets this image through the update page of the safeboot updater stays in the safeboot updater and does not start the new firmware, until you flash it over USB with `flash_otgw --migrate`. The unit does not run the new firmware until then. (Source: architect review F1, not tried on a unit.)
 
 Going back to beta.504 or older after the migration: plan for a full erase (a full flash of the old release over USB, which also erases your WiFi login and settings). This has not been tried on a unit yet. A full erase also gives your gateway a new telemetry ID (the ID is made from the MAC address and a secret stored on the gateway, and the erase removes the secret): if you want data of the old ID deleted, note the old ID under Settings > System > Remote telemetry first. The USB migration keeps the ID.
 
