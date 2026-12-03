@@ -132,6 +132,10 @@ paths:
                       heap:
                         type: integer
                         description: Free heap memory in bytes
+                      rest_max_inflight:
+                        type: integer
+                        example: 4
+                        description: How many API calls the device serves at the same time, and so how many a client may keep in flight (ADR-300). A client that does not see the field assumes 2. The device answers 503 with Retry-After while its memory is short.
                       wifirssi:
                         type: integer
                         description: WiFi signal strength in dBm (0 when in AP or Ethernet mode)

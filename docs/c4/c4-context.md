@@ -103,7 +103,7 @@ The firmware is designed for a trusted home network. It is not a cloud service a
 
 ### REST API for Programmatic Access
 
-- **Description**: A versioned REST API (all endpoints under `/api/v2/`) that exposes the same data and control capabilities as MQTT in a request-response model. Clients can query current OpenTherm values by message ID or label, submit gateway commands, read and update device settings, manage sensor labels, and control SAT. Responses are consistent JSON with proper HTTP status codes. The device serves at most 2 API requests at a time and answers a burst with a short 503 or a 429 (ADR-165, ADR-172).
+- **Description**: A versioned REST API (all endpoints under `/api/v2/`) that exposes the same data and control capabilities as MQTT in a request-response model. Clients can query current OpenTherm values by message ID or label, submit gateway commands, read and update device settings, manage sensor labels, and control SAT. Responses are consistent JSON with proper HTTP status codes. The device serves up to 4 API requests at a time while its memory allows, and answers a burst with a short 503 or a 429 (ADR-300, ADR-172).
 - **Users**: Home Automation Enthusiast, Developer, Home Assistant (optional direct polling), MQTT Automation Scripts.
 
 ### Smart Adaptive Thermostat (SAT)

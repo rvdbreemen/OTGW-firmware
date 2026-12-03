@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.0-beta.554
+**  Version  : v2.0.0-beta.555
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -44,7 +44,7 @@ static int16_t restResponseStatus = 0;
 // chunked/pull-based streaming, scoped to TASK-883. restInFlight is async_tcp-task-local
 // (all handlers serialize on the one async_tcp task; no atomic needed).
 #ifndef REST_MAX_INFLIGHT
-#define REST_MAX_INFLIGHT 2   // ADR-165: empirically confirmed hard ceiling (was 4); override with -DREST_MAX_INFLIGHT=255 to disable the gate (A/B "raw" arm)
+#define REST_MAX_INFLIGHT 4   // TASK-3104, ADR-300 (was 2, ADR-165): the ceiling when the memory rule below admits; -DREST_MAX_INFLIGHT=255 disables the gate (A/B "raw" arm)
 #endif
 static uint8_t restInFlight = 0;
 
@@ -65,34 +65,59 @@ static inline bool restForceStarved() { return false; }
 #endif
 
 // TASK-3091: the cap the heap-tier clamp below starts from. Prerelease builds can override it at runtime (debug flag "restcap",
-// telnet key 'R', RAM only, 2..8; state.debug.iRestCap, default 2 = the shipped cap) so one binary can sweep N on the bench; the
-// stable always uses the compile-time REST_MAX_INFLIGHT.
+// telnet key 'R', RAM only, 2..8; state.debug.iRestCap, 0 = no override = the shipped cap REST_MAX_INFLIGHT) so one binary can sweep N on
+// the bench; the stable always uses the compile-time REST_MAX_INFLIGHT.
 #if defined(_VERSION_PRERELEASE)
 static inline uint8_t restCapBase() {
   const uint8_t n = state.debug.iRestCap;
-  return (n < 2) ? 2 : ((n > 8) ? 8 : n);
+  return (n < 2) ? (uint8_t)REST_MAX_INFLIGHT : ((n > 8) ? 8 : n);
 }
 #else
 static inline uint8_t restCapBase() { return REST_MAX_INFLIGHT; }
 #endif
 
-// Heap-tier-aware concurrency ceiling. The biggest REST response (~8.6 KB settings) needs a
-// contiguous block to buffer; admitting N of them needs ~N x that block. As maxblock falls
-// toward one response's worth, allowing 4 in flight is what fragments the heap below the
-// response size and triggers the resize storm. Tighten the ceiling as maxblock shrinks so
-// at most one large response builds at a time when memory is tight — its single alloc then
-// has the whole remaining contiguous block and is far likelier to succeed. Thresholds are
-// generous (settings ~8.6 KB): >=24 KB -> full cap, >=16 KB -> 2, below -> serialize (1).
+#if defined(_VERSION_PRERELEASE)
+// TASK-3104 parts A to C (restGateDiag.h): the requirement rule ("restrule"), the send cap ("txcap"), the statistics and the telnet
+// line ("restlog"). RAM only, off at every boot, prerelease builds only; a stable build compiles to the code without them.
+static RestGateKnobs g_restKnobs;
+static RestGateRow   g_restRows[REST_ROWS];
+static uint32_t      g_restRefused[RGR_COUNT];   // why a request was refused, per reason (index = RestGateReason)
+static uint32_t      g_restGateSeq = 0;
+static bool          g_restAlone = false;        // the request in flight was admitted alone and nothing else was admitted since
+static bool          g_restMonitorOn = false;    // the IDF heap monitor runs for the request admitted alone
+static uint32_t      g_restAdmFree = 0;          // free internal heap at admission
+static uint32_t      g_restAdmMs = 0;
+static int8_t        g_restPendingRow = -1;      // the endpoint row of the request in flight, set when its handler returned
+static uint16_t      g_restRmaxN1Last = 0;
+static void restGateReleaseNote();               // defined below (restSlotRelease() calls it)
+#endif
+
+// TASK-3104, ADR-300 (supersedes ADR-165): REST admission by the measured memory need. Nothing in flight: one request is always admitted
+// (liveness). Otherwise up to REST_MAX_INFLIGHT (4) requests run while the largest free block holds one request's biggest single
+// allocation plus headroom (REST_RULE_BNEED, 8192 B) and the free heap holds REST_RULE_FNEED_BASE (8192 B) plus the measured transient need
+// of one request (REST_RMAX, 14336 B: series 4 of the sweep, one request's free-heap dip). When the memory is short nothing new is
+// admitted (cap = requests in flight) and the cheap 503 follows. The cbuf of the biggest response (settings, about 8.6 KB) no longer shares
+// a buffer with the settings read (TASK-883), so the old 16000/24000 tiers of ADR-165 no longer hold. Prerelease builds keep that rule as
+// an A/B arm (restrule 0) and the starved-heap key of TASK-2921.
 static inline uint8_t restEffectiveInflightCap() {
-  // <=1 = minimal cap; ==255 = the "disable the gate" A/B raw-arm sentinel
-  // (line 35). Both bypass the heap-tier clamp so 255 measures truly unmitigated
-  // behaviour under load, not gated-vs-gated. Shipped default is 2 (ADR-165) -> falls through.
+  // <=1 = minimal cap; ==255 = the "disable the gate" A/B raw-arm sentinel (line 35). Both bypass the memory rule so 255 measures truly
+  // unmitigated behaviour under load, not gated-vs-gated.
   if (REST_MAX_INFLIGHT <= 1 || REST_MAX_INFLIGHT >= 255) return REST_MAX_INFLIGHT;
   if (restForceStarved()) return 1;   // TASK-2921 bench key: the starved-heap cap
   const uint32_t mb = platformMaxFreeBlock();
-  if (mb < 16000) return 1;
-  if (mb < 24000) return (restCapBase() < 2) ? restCapBase() : 2;
-  return restCapBase();
+  const uint32_t fh = platformFreeHeap();
+  uint32_t rmax = REST_RMAX;
+#if defined(_VERSION_PRERELEASE)
+  rmax = g_restKnobs.rmax;
+  if (g_restKnobs.rule == 0) {   // the rule before ADR-300 (A/B arm): 16000 floor, 24000 test, base cap 2
+    if (mb < 16000) return 1;
+    if (mb < 24000) return (restCapBase() < 2) ? restCapBase() : 2;
+    return restCapBase();
+  }
+#endif
+  if (restInFlight == 0) return 1;   // one request is always admitted
+  if (restRuleVerdict(mb, fh, rmax) == RGR_NONE) return restCapBase();
+  return restInFlight;               // memory short: nothing new while these run
 }
 
 // ADR-147 D4.1: backpressure gate for the LittleFS static-file path (webSendFile in
@@ -118,13 +143,21 @@ static bool webConnCapExceeded(bool report = true, bool reserve = false) {
   const uint16_t held = WebQueuedFileResponse::txHolding() + (reserve ? 1 : 0);
   const uint16_t ws   = webSocketClientCount();
   const uint16_t http = (held > ws) ? (uint16_t)(held - ws) : 0;
-  if (http <= WEB_MAX_TX_CONNECTIONS) return false;
+#if defined(_VERSION_PRERELEASE)
+  const uint16_t txCap = g_restKnobs.txcap;   // TASK-3104 part B: "txcap", 4 = WEB_MAX_TX_CONNECTIONS
+#else
+  const uint16_t txCap = WEB_MAX_TX_CONNECTIONS;
+#endif
+  if (http <= txCap) return false;
   if (!report) return true;
+#if defined(_VERSION_PRERELEASE)
+  g_restRefused[RGR_TX]++;
+#endif
   PlatformTcpTxBreakdown why;   // TASK-1947: a second walk, on the refusal path only
   WebQueuedFileResponse::txBreakdown(&why);
   RESTDebugTf(PSTR("WEB CONN CAP: %u connections hold TX (%u ws, cap %u) => 503 "
                    "[est-idle %u est-data %u closing-data %u closing-fin %u syn-rcvd %u other %u, %u B queued]\r\n"),
-              held, ws, (unsigned)WEB_MAX_TX_CONNECTIONS, why.estIdle, why.estData,
+              held, ws, (unsigned)txCap, why.estIdle, why.estData,
               why.closingData, why.closingFin, why.synRcvd, why.otherEmpty,
               (unsigned)why.payloadBytes);
   state.heapdiag.iWebConn503Count++;
@@ -162,7 +195,13 @@ void webAckLowObserve(uint32_t windowMin, uint32_t freeBefore) {
   state.heapdiag.iAckLowFiles      = webFileInFlight;
 }
 uint8_t restInFlightNow()    { return restInFlight; }
-void restSlotRelease()    { if (restInFlight) restInFlight--; }
+void restSlotRelease()
+{
+  if (restInFlight) restInFlight--;
+#if defined(_VERSION_PRERELEASE)
+  restGateReleaseNote();   // TASK-3104 part C
+#endif
+}
 
 // Zero-allocation HTTP method to string (returns PROGMEM pointer).
 // Replaced an older helper that returned String, i.e. a heap allocation per
@@ -2133,6 +2172,173 @@ struct DebugDumpSnap {
   char      manufacturer[12];
 };
 
+#if defined(_VERSION_PRERELEASE)
+#include <esp_heap_caps.h>
+#include <cbuf.h>
+// TASK-3104 parts A to C, prerelease builds only (restGateDiag.h has the pure helpers and the host tests).
+// Called from restSlotRelease() (the disconnect callback): the end of the life of a request. The sample is only taken for a request that
+// ran alone from its admission to here; the IDF heap monitor is global, so it is stopped here in every case.
+static void restGateReleaseNote()
+{
+  if (!g_restMonitorOn) { g_restPendingRow = -1; return; }
+  const uint32_t minFree = platformHeapWindowMin();   // window minimum of OUR window (g_restMonitorOn = we opened it)
+  platformHeapWindowStop();                           // the shim keeps the since-boot minimum for hd_min_free_heap
+  g_restMonitorOn = false;
+  if (g_restAlone && restInFlight == 0 && g_restPendingRow >= 0) {
+    const uint32_t rmax = (g_restAdmFree > minFree) ? (g_restAdmFree - minFree) : 0;
+    restRowRecordSample(g_restRows[(uint8_t)g_restPendingRow], rmax, (uint32_t)(millis() - g_restAdmMs));
+    g_restRmaxN1Last = restClamp16(rmax);
+  }
+  g_restPendingRow = -1;
+  g_restAlone = false;
+}
+
+// Why a request was refused (counted per reason; the telnet line and /api/v2/debug/restgate show them).
+static void restGateCountRefusal()
+{
+  RestGateReason why = RGR_CAP;
+  const uint32_t mb = platformMaxFreeBlock();
+  if (g_restKnobs.rule == 1) {
+    const RestGateReason v = restRuleVerdict(mb, platformFreeHeap(), g_restKnobs.rmax);
+    if (v != RGR_NONE) why = v;
+  } else if (mb < 16000) {
+    why = RGR_FLOOR;
+  }
+  g_restRefused[why]++;
+}
+
+// Called after a request was admitted: it runs "alone" when it is the only REST request in flight and no file stream runs. The free
+// heap at admission is the base of the Rmax sample (admission minus the lowest free heap seen until the handler returned).
+static void restGateAdmitNote()
+{
+  g_restPendingRow = -1;
+  if (restInFlight == 1 && webFileInFlight == 0) {
+    g_restAlone = true;
+    g_restAdmFree = platformFreeHeap();   // ADR-300: the admission free value through the platform shim, as in restEffectiveInflightCap()
+    g_restAdmMs = millis();
+    if (g_restMonitorOn) { platformHeapWindowStop(); g_restMonitorOn = false; }         // a window of ours left open: close it first
+    // Same pattern as MQTTstuff.ino (sSatTraceOwnWindow): open the shared window only when nobody else has one open.
+    g_restMonitorOn = !platformHeapWindowActive() && platformHeapWindowStart();
+    if (!g_restMonitorOn) g_restAlone = false;                                           // no sample for this request
+  } else {
+    g_restAlone = false;
+  }
+}
+
+// Called when the routed handler returned: the handler duration counts; the Rmax and life sample waits for the slot release.
+static void restGateDone(const char words[][API_WORD_LEN], uint8_t wc, uint32_t durMs)
+{
+  const uint8_t idx = restRowFor(g_restRows, (wc > 3) ? words[3] : "", (wc > 4) ? words[4] : "");
+  restRowRecordHandler(g_restRows[idx], durMs);
+  if (g_restAlone) g_restPendingRow = (int8_t)idx;   // the sample is taken at the slot release
+}
+
+static uint32_t restGatePsramFree() { return (uint32_t)heap_caps_get_free_size(MALLOC_CAP_SPIRAM); }
+
+// One telnet line per second while "restlog" = 1 (off at boot). The sweep reads this line, never a REST request: a REST request
+// competes for the cap it measures. The sequence number lets the analysis count lines the telnet link dropped.
+void restGateLogTick()
+{
+  if (g_restKnobs.log != 1) return;
+  static uint32_t lastMs = 0;
+  const uint32_t now = millis();
+  if (lastMs != 0 && (uint32_t)(now - lastMs) < 1000) return;
+  lastMs = now ? now : 1;
+  const uint32_t fh = platformFreeHeap();
+  DebugTf(PSTR("[restgate] seq=%lu cap_eff=%u inflight=%u freeheap=%lu maxblock=%lu psram_free=%lu rest503=%lu webconn503=%lu rule=%u restcap=%u "
+               "txcap=%u rmax_cfg=%u gate_floor=%lu gate_block=%lu gate_free=%lu gate_cap=%lu gate_tx=%lu rmax_n1=%u\r\n"),
+          (unsigned long)(++g_restGateSeq), (unsigned)restEffectiveInflightCap(), (unsigned)restInFlight, (unsigned long)fh,
+          (unsigned long)platformMaxFreeBlock(), (unsigned long)restGatePsramFree(),
+          (unsigned long)state.heapdiag.iRest503Count, (unsigned long)state.heapdiag.iWebConn503Count,
+          (unsigned)g_restKnobs.rule, (unsigned)state.debug.iRestCap, (unsigned)g_restKnobs.txcap, (unsigned)g_restKnobs.rmax,
+          (unsigned long)g_restRefused[RGR_FLOOR], (unsigned long)g_restRefused[RGR_BLOCK], (unsigned long)g_restRefused[RGR_FREE],
+          (unsigned long)g_restRefused[RGR_CAP], (unsigned long)g_restRefused[RGR_TX], (unsigned)g_restRmaxN1Last);
+}
+
+// GET /api/v2/debug/restgate: the same numbers plus the per-endpoint table. For idle checks only, never during a load arm.
+static void handleDebugRestGate(const char words[][API_WORD_LEN], uint8_t wc, HTTPMethod method)
+{
+  (void)words; (void)wc;
+  if (!checkHttpAuth()) return;
+  if (method != HTTP_GET) { sendApiMethodNotAllowed(F("GET")); return; }
+  AsyncResponseStream* strm = restBeginStream("application/json");
+  if (strm) {
+    JsonEmit je(*strm);
+    je.beginObject();
+    je.beginObject(F("restgate"));
+    je.field(F("cap_eff"), (uint32_t)restEffectiveInflightCap());
+    je.field(F("inflight"), (uint32_t)restInFlight);
+    je.field(F("freeheap"), (uint32_t)platformFreeHeap());
+    je.field(F("maxblock"), (uint32_t)platformMaxFreeBlock());
+    je.field(F("psram_free"), restGatePsramFree());
+    je.field(F("rest503"), (uint32_t)state.heapdiag.iRest503Count);
+    je.field(F("webconn503"), (uint32_t)state.heapdiag.iWebConn503Count);
+    je.field(F("restrule"), (uint32_t)g_restKnobs.rule);
+    je.field(F("restcap"), (uint32_t)state.debug.iRestCap);
+    je.field(F("txcap"), (uint32_t)g_restKnobs.txcap);
+    je.field(F("restrmax"), (uint32_t)g_restKnobs.rmax);
+    je.field(F("gate_floor"), g_restRefused[RGR_FLOOR]);
+    je.field(F("gate_block"), g_restRefused[RGR_BLOCK]);
+    je.field(F("gate_free"), g_restRefused[RGR_FREE]);
+    je.field(F("gate_cap"), g_restRefused[RGR_CAP]);
+    je.field(F("gate_tx"), g_restRefused[RGR_TX]);
+    je.field(F("rmax_n1_last"), (uint32_t)g_restRmaxN1Last);
+    je.beginArray(F("rows"));
+    for (uint8_t i = 0; i < REST_ROWS; i++) {
+      const RestGateRow& r = g_restRows[i];
+      if (r.name[0] == '\0') continue;
+      je.beginObject();
+      je.field(F("name"), r.name);
+      je.field(F("n"), (uint32_t)r.n);
+      je.field(F("rmax_n1_samples"), (uint32_t)r.rn);
+      je.field(F("rmax_n1_max"), (uint32_t)r.rmaxMax);
+      je.field(F("rmax_n1_p95"), (uint32_t)restPercentile(r.rring, r.rcount, 95));
+      je.field(F("dur_max_ms"), (uint32_t)r.durMax);
+      je.field(F("dur_p99_ms"), (uint32_t)restPercentile(r.dring, r.dcount, 99));
+      je.field(F("life_max_ms"), (uint32_t)r.lifeMax);
+      je.field(F("life_p99_ms"), (uint32_t)restPercentile(r.lring, r.lcount, 99));
+      je.endObject();
+    }
+    je.endArray();
+    je.endObject();
+    je.endObject();
+  }
+  restFinalize();
+}
+
+// POST /api/v2/debug/cbufprobe: once, no load: where does a 8192 B cbuf come from, the internal heap or PSRAM? Free internal heap and
+// free PSRAM before the allocation, with it held, and after the free.
+static void handleDebugCbufProbe(const char words[][API_WORD_LEN], uint8_t wc, HTTPMethod method)
+{
+  (void)words; (void)wc;
+  if (!checkHttpAuth()) return;
+  if (method != HTTP_POST) { sendApiMethodNotAllowed(F("POST")); return; }
+  const uint32_t i0 = (uint32_t)heap_caps_get_free_size(MALLOC_CAP_INTERNAL), p0 = restGatePsramFree();
+  cbuf* c = new (std::nothrow) cbuf(8192);
+  const bool ok = (c != nullptr) && (c->size() >= 8192);
+  const uint32_t i1 = (uint32_t)heap_caps_get_free_size(MALLOC_CAP_INTERNAL), p1 = restGatePsramFree();
+  delete c;
+  const uint32_t i2 = (uint32_t)heap_caps_get_free_size(MALLOC_CAP_INTERNAL), p2 = restGatePsramFree();
+  AsyncResponseStream* strm = restBeginStream("application/json");
+  if (strm) {
+    JsonEmit je(*strm);
+    je.beginObject();
+    je.beginObject(F("cbufprobe"));
+    je.field(F("size"), (uint32_t)8192);
+    je.field(F("allocated"), ok);
+    je.field(F("internal_before"), i0);
+    je.field(F("internal_held"), i1);
+    je.field(F("internal_after"), i2);
+    je.field(F("psram_before"), p0);
+    je.field(F("psram_held"), p1);
+    je.field(F("psram_after"), p2);
+    je.endObject();
+    je.endObject();
+  }
+  restFinalize();
+}
+#endif  // _VERSION_PRERELEASE (TASK-3104)
+
 // TASK-1561: /api/v2/debug/flags. GET lists the telnet debug log flags by name; POST sets one explicitly (idempotent),
 // body {"name":"sat","value":true} (the POST /api/v2/settings shape) or the path form /api/v2/debug/flags/<name>/<on|off>.
 // The names come from the table the telnet keys use (debugFlags.h). Transient state, not saved. Admin route (ADR-056).
@@ -2164,6 +2370,12 @@ static void handleDebugFlags(const char words[][API_WORD_LEN], uint8_t wc, HTTPM
       restCapSet = true;
       DebugTf(PSTR("REST: debug restcap = %u\r\n"), (unsigned)n);
     }
+    // TASK-3104 parts A and B: restrule, restlog, restrmax, txcap (restGateDiag.h), RAM only
+    if (!restCapSet) {
+      const int k = restKnobSet(g_restKnobs, name, value);
+      if (k < 0) { sendApiError(400, F("Value out of range (restrule 0|1, restlog 0|1, restrmax 4096..20480, txcap 4..10)")); return; }
+      if (k > 0) { restCapSet = true; DebugTf(PSTR("REST: debug %s = %s\r\n"), name, value); }
+    }
 #endif
     if (!restCapSet) {
       if (debugFlagSet(state.debug, name, value, &err) == nullptr) {
@@ -2186,6 +2398,10 @@ static void handleDebugFlags(const char words[][API_WORD_LEN], uint8_t wc, HTTPM
     je.endObject();
 #if defined(_VERSION_PRERELEASE)
     je.field(F("restcap"), (uint32_t)state.debug.iRestCap);   // TASK-3091: the REST in-flight cap override, next to the bool flags
+    je.field(F("restrule"), (uint32_t)g_restKnobs.rule);       // TASK-3104: the requirement rule, 0 = the shipped rule
+    je.field(F("restlog"),  (uint32_t)g_restKnobs.log);        // TASK-3104: the one-line-per-second telnet sampler
+    je.field(F("restrmax"), (uint32_t)g_restKnobs.rmax);       // TASK-3104: Rmax the requirement rule assumes
+    je.field(F("txcap"),    (uint32_t)g_restKnobs.txcap);      // TASK-3104: the ADR-188 send cap
 #endif
     je.endObject();
   }
@@ -2196,6 +2412,10 @@ static void handleDebugDump(const char words[][API_WORD_LEN], uint8_t wc, HTTPMe
 {
   (void)originalURI;
   if (wc > 4 && strcasecmp_P(words[4], PSTR("flags")) == 0) { handleDebugFlags(words, wc, method); return; }
+#if defined(_VERSION_PRERELEASE)
+  if (wc > 4 && strcasecmp_P(words[4], PSTR("restgate")) == 0)  { handleDebugRestGate(words, wc, method); return; }    // TASK-3104
+  if (wc > 4 && strcasecmp_P(words[4], PSTR("cbufprobe")) == 0) { handleDebugCbufProbe(words, wc, method); return; }   // TASK-3104
+#endif
   if (method != HTTP_GET) { sendApiMethodNotAllowed(F("GET")); return; }
   if (!checkHttpAuth()) return;
   // The chunked path allocates only the small fixed snapshot (no whole-response
@@ -2652,8 +2872,9 @@ static const ApiRateLimitRoute kApiRateLimitRoutes[] PROGMEM = {
 //    only by making it unusable has not solved anything.
 //  - it is the server half of the anti-starvation fix: two dashboards at the
 //    shipped interval both get served, so the client phase-lock never arms.
-//  - it matches REST_MAX_INFLIGHT 2 (ADR-165) — "sized for two consumers",
-//    said in the time domain instead of the concurrency domain.
+//  - it is sized for two consumers, said in the time domain: two dashboards at the shipped interval.
+//    It stays 2 when REST_MAX_INFLIGHT is 4 (ADR-300): the in-flight cap bounds memory, the burst
+//    bounds how often one client may ask, and the two are independent.
 // A flat-out attacker still gets only 40 req/min here (vs the 242 that killed
 // the field device), so the sustained protection is unchanged from 1.x.
 struct ApiRateLimitBudget { uint32_t windowMs; uint32_t tat; uint8_t burstTokens; bool primed; };
@@ -2815,14 +3036,27 @@ void processAPI(AsyncWebServerRequest *request)
   }
   const uint8_t effectiveCap = restEffectiveInflightCap();
   if (restInFlight >= effectiveCap) {
-    RESTDebugTf(PSTR("REST BUSY: %u/%u in-flight (cap %u) => 503 (freeheap=%u maxblock=%u)\r\n"),
-                restInFlight, restCapBase(), effectiveCap, platformFreeHeap(), platformMaxFreeBlock());
+    // ADR-300: say why. The rule admits another request while maxblock >= REST_RULE_BNEED and freeheap >= REST_RULE_FNEED_BASE + rmax.
+#if defined(_VERSION_PRERELEASE)
+    const uint32_t needRmax = g_restKnobs.rmax;
+#else
+    const uint32_t needRmax = REST_RMAX;
+#endif
+    RESTDebugTf(PSTR("REST BUSY: %u in flight, cap %u (base %u) => 503 (maxblock=%u need>=%u, freeheap=%u need>=%u)\r\n"),
+                restInFlight, effectiveCap, restCapBase(), platformMaxFreeBlock(), (unsigned)REST_RULE_BNEED,
+                platformFreeHeap(), (unsigned)(REST_RULE_FNEED_BASE + needRmax));
     state.heapdiag.iRest503Count++;  // TASK-1017: load-test instrumentation
+#if defined(_VERSION_PRERELEASE)
+    restGateCountRefusal();
+#endif
     sendApiBusy(F("Server busy: too many concurrent requests, please retry"));
     return;
   }
   restInFlight++;
   if (restInFlight > state.heapdiag.iRestInflightHwm) state.heapdiag.iRestInflightHwm = restInFlight;  // TASK-1017
+#if defined(_VERSION_PRERELEASE)
+  restGateAdmitNote();
+#endif
   g_restSlotHeld = true;
   webArmSlotRelease();
 
@@ -2903,6 +3137,9 @@ void processAPI(AsyncWebServerRequest *request)
             r.handler(words, wc, method, originalURI);
 #if HAS_REMOTE_TELEMETRY
             remoteTelemetryEvRest((uint8_t)i, (uint8_t)method, restResponseStatus);   // TASK-1473: GET 200s are counted
+#endif
+#if defined(_VERSION_PRERELEASE)
+            restGateDone(words, wc, millis() - startMs);
 #endif
             RESTDebugTf(PSTR("REST %s %s => %d v2/%S %lums\r\n"), httpMethodToStr(method), originalURI, restResponseStatus, r.segment, millis() - startMs);
             return;
@@ -3648,6 +3885,7 @@ void sendHealth()
     je.field(F("status"),         (LittleFSmounted && !fsWriterWriteFailed()) ? "UP" : "DEGRADED");   // TASK-2020: a failed write too
     je.field(F("uptime"),         upTime());
     je.field(F("heap"),           platformFreeHeap());
+    je.field(F("rest_max_inflight"), (uint32_t)restCapBase());   // ADR-300: how many API calls the web UI may keep in flight (a prerelease build reports its restcap override)
     je.field(F("networkmode"),    networkModeName());
 #if defined(HAS_ETH_CAPABLE) && HAS_ETH_CAPABLE
     je.field(F("wifirssi"),       (int32_t)((state.net.eMode == NET_ETHERNET) ? 0 : WiFi.RSSI()));

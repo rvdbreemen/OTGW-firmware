@@ -107,7 +107,7 @@ Note: `mqttha.cfg` and the file-based discovery template approach have been reti
 
 `v2.js` is one IIFE. The parts other code or docs depend on:
 
-- **Request queue (ADR-184, TASK-1210)**: the first lines wrap `window.fetch`, so every same-origin `/api/` request waits in one first-in-first-out queue with at most 2 in flight (`REST_MAX_INFLIGHT 2`, ADR-165). Write new calls one at a time anyway; bursts still queue.
+- **Request queue (ADR-184, TASK-1210)**: the first lines wrap `window.fetch`, so every same-origin `/api/` request waits in one first-in-first-out queue with at most the number in flight that `/api/v2/health` reports as `rest_max_inflight` (`REST_MAX_INFLIGHT` 4 on the device, 2 until the first health read, ADR-300). Write new calls one at a time anyway; bursts still queue.
 - **WebSocket** (`connectWs`): opens `/ws`, reconnects 5 s after a close. Text frames feed the log buffer and the live model; JSON frames are dropped.
 - **otmonitor fetcher** (`fetchOtmonitor`, `OTMON_POLL_MS = 2000`): one guarded fetcher for the Home seed, the Monitor > Values table and the PS=1 fallback. A `429` pauses all callers for the `retry_after` the device sends (ADR-172).
 - **PS=1 check** (`psCheckTick`, `DEVTIME_POLL_MS = 10000`): asks `device/time` only after 15 s of socket silence, then at most every 10 s while PS=1 is on. `OTMON_POLL_MS` and `DEVTIME_POLL_MS` are read by `evaluate.py::check_poll_window_coupling` against the rate-limit windows in `restAPI.ino`.
@@ -314,7 +314,7 @@ All v2 widgets are styled in `v2.css`, which consumes the token variables. It to
 ### Cache & Backpressure Policy
 
 - **`Cache-Control: no-cache` + ETag revalidation (ADR-163, amends ADR-139)**: static assets ship with stable URLs (no `?v=` query versioning) and a `Cache-Control: no-cache` header, so the browser may store an asset but must revalidate it every load via `If-None-Match`. The ETag is the filesystem hash combined with the served path, so each asset has its own validator; an unchanged filesystem returns `304`, an OTA/FS upgrade changes the hash and returns `200` with fresh content on the next load.
-- **Client-side request queue (ADR-184)**: the first lines of `v2.js` wrap `window.fetch`. Every same-origin `/api/` request waits in one first-in-first-out queue with at most 2 in flight, which matches the device's REST gate (`REST_MAX_INFLIGHT 2`, ADR-165).
+- **Client-side request queue (ADR-184)**: the first lines of `v2.js` wrap `window.fetch`. Every same-origin `/api/` request waits in one first-in-first-out queue with at most the number in flight that `/api/v2/health` reports as `rest_max_inflight` (2 until the first health read), which matches the device's REST gate (`REST_MAX_INFLIGHT` 4, ADR-300).
 - **503 backpressure gate (ADR-147)**: the LittleFS file-serve path is allocation-bounded and refuses a new file serve under heap pressure or excessive concurrency with a cheap `503`, so abusive concurrency cannot drive the ESP32-S3 out of memory. `v2.html` loads its assets sequentially with retry to survive a transient `503`.
 
 ### File Size Constraints

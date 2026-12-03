@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : webServerCompat.h
-**  Version  : v2.0.0-beta.554
+**  Version  : v2.0.0-beta.555
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -733,7 +733,10 @@ enum RestSizeClass : uint8_t {
   REST_SIZE_WEATHER,      // v2/sat/weather: ~20 fields + 4 x 24 forecast values, ~1-1.3 KB; every 60 s
   REST_SIZE_COUNT
 };
-static const uint16_t kRestPresize[REST_SIZE_COUNT] = { 0, 4096, 3072, 2048 };
+// TASK-3104 part D: otmonitor starts at 2048 B (was 4096): the real body on a unit with a boiler is 1665-1705 B, 24 hourly samples on one
+// unit (indigo, beta.360, device-state-hourly in the 24 h capture of 2026-11-18); a 4096 B block was never used up to its end. ble keeps 3072
+// (no roster size from a unit with several probes yet), weather 2048. A body above the presize still grows (restFinalize logs the overflow).
+static const uint16_t kRestPresize[REST_SIZE_COUNT] = { 0, 2048, 3072, 2048 };
 
 // Initial stream buffer: the endpoint's presize when it is larger than the default
 // and the heap has room for it plus headroom; otherwise the default.

@@ -4,11 +4,11 @@
 Compiles the REAL cap code cut out of restAPI.ino (REST_MAX_INFLIGHT, restCapBase(), restEffectiveInflightCap()) and the REAL
 parse helpers of debugFlags.h, against stubs for the largest free block and state.debug.iRestCap, twice: with
 _VERSION_PRERELEASE defined and without it.
-  P1  prerelease, default iRestCap 2: the effective cap is 2 where the heap allows (no change as shipped)
-  P2  prerelease, iRestCap 6: 6 where the largest block is 24000 or more, 2 between 16000 and 24000, 1 below 16000 (the heap-tier
-      clamp stays)
-  P3  prerelease, out of range values clamp to 2..8 (0 gives 2, 12 gives 8)
-  S1  stable (no _VERSION_PRERELEASE): iRestCap is ignored, the cap stays REST_MAX_INFLIGHT (2)
+  P1  prerelease, default iRestCap 4: the effective cap is 4 where the memory rule admits (no change as shipped, ADR-300)
+  P2  prerelease, iRestCap 6, one request in flight: 6 where the largest block is at least 8192 and the free heap at least 22528
+      (the ADR-300 memory rule; no 16000/24000 tiers any more), the requests in flight (1) when the block is below 8192
+  P3  prerelease, out of range values clamp to 2..8 (0 gives the shipped cap 4, 12 gives 8)
+  S1  stable (no _VERSION_PRERELEASE): iRestCap is ignored, the cap stays REST_MAX_INFLIGHT (4)
   H1  debugRestCapParse(): "2".."8" accepted, everything else (null, "", "1", "9", "10", "abc", " 3") refused with 0
   H2  debugRestCapNext(): 2 3 4 5 6 7 8 then back to 2; an out-of-range value goes to 2
 Red on the base (OTGW_SRC_REV, e.g. origin/dev): no override: P2 sees 2 instead of 6.
@@ -33,17 +33,20 @@ PRELUDE = r"""
 #include <atomic>
 static uint32_t g_mb = 100000;
 static uint32_t platformMaxFreeBlock() { return g_mb; }
-static struct { struct { uint8_t iRestCap = 2; } debug; } state;
+static uint32_t platformFreeHeap() { return 60000; }   // TASK-3104: the requirement rule of a prerelease build reads it
+#include "restGateDiag.h"
+static struct { struct { uint8_t iRestCap = 4; } debug; } state;   // DebugSection default (ADR-300)
 """
 
 MAIN = r"""
 static void line(const char* tag, uint32_t mb, uint8_t cap) {
   state.debug.iRestCap = cap; g_mb = mb;
+  restInFlight = 1;   // the memory rule applies from the second request on (ADR-300); with nothing in flight the cap is 1
   printf("%s mb=%u cap=%u eff=%u\n", tag, (unsigned)mb, (unsigned)cap, (unsigned)restEffectiveInflightCap());
 }
 int main() {
-  line("p1", 30000, 2);
-  line("p2a", 30000, 6); line("p2b", 20000, 6); line("p2c", 15000, 6);
+  line("p1", 30000, 4);
+  line("p2a", 30000, 6); line("p2b", 20000, 6); line("p2c", 15000, 6); line("p2d", 7000, 6);
   line("p3a", 30000, 0); line("p3b", 30000, 12); line("p3c", 30000, 8);
   const char* bad[] = {nullptr, "", "1", "9", "10", "abc", " 3", "2x"};
   int refused = 0;
@@ -80,6 +83,7 @@ def build(prerelease, transform=None, tag="x"):
         text = new
     tmp = tempfile.TemporaryDirectory()
     src = Path(tmp.name) / f"cap_{tag}.cpp"
+    (Path(tmp.name) / "restGateDiag.h").write_text(read("restGateDiag.h"), encoding="utf-8")
     src.write_text(text + "\n" + MAIN, encoding="utf-8")
     exe = compile_cpp(src, Path(tmp.name) / f"cap_{tag}.exe")
     out = {}
@@ -110,20 +114,20 @@ class RestCapOverride(unittest.TestCase):
 
     def test_p1_default_is_the_shipped_cap(self):
         self.need()
-        self.assertEqual(self.pre["p1"]["eff"], "2")
+        self.assertEqual(self.pre["p1"]["eff"], "4")
 
-    def test_p2_override_raises_the_cap_but_the_heap_tier_clamp_stays(self):
+    def test_p2_override_raises_the_cap_but_the_memory_rule_stays(self):
         self.need()
-        self.assertEqual((self.pre["p2a"]["eff"], self.pre["p2b"]["eff"], self.pre["p2c"]["eff"]), ("6", "2", "1"))
+        self.assertEqual((self.pre["p2a"]["eff"], self.pre["p2b"]["eff"], self.pre["p2c"]["eff"], self.pre["p2d"]["eff"]), ("6", "6", "6", "1"))
 
     def test_p3_out_of_range_values_clamp(self):
         self.need()
-        self.assertEqual((self.pre["p3a"]["eff"], self.pre["p3b"]["eff"], self.pre["p3c"]["eff"]), ("2", "8", "8"))
+        self.assertEqual((self.pre["p3a"]["eff"], self.pre["p3b"]["eff"], self.pre["p3c"]["eff"]), ("4", "8", "8"))
 
     def test_s1_the_stable_ignores_the_override(self):
         self.need()
         for k in ("p2a", "p3b", "p3c"):
-            self.assertEqual(self.stable[k]["eff"], "2", k)
+            self.assertEqual(self.stable[k]["eff"], "4", k)
 
     def test_h1_parse(self):
         self.need()

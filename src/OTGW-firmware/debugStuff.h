@@ -65,7 +65,7 @@ struct DebugSection {          // state.debug — Runtime diagnostic output flag
   bool     bWsAbort               = true;   // TASK-3119 lane A: false = a refused /ws handshake gets the library 401 (arm without the abort); prerelease only, RAM only
   uint32_t iOTGWSimulationIntervalMs = 750;
   uint32_t iOTGWSimulationNextDueMs  = 0;
-  uint8_t  iRestCap                  = 2;       // TASK-3091: the REST in-flight cap override (2..8); read only in prerelease builds (restAPI.ino), RAM only; 2 = ADR-165 as shipped
+  uint8_t  iRestCap                  = 4;       // TASK-3091: the REST in-flight cap override (2..8); read only in prerelease builds (restAPI.ino), RAM only; 4 = REST_MAX_INFLIGHT as shipped (ADR-300)
 };
 
 // ============================================================================

@@ -287,6 +287,13 @@ bool g_responseSent = false, g_restSlotHeld = false;
 WebPendingHeaders g_pendingHeaders{};
 WebRequestBody g_requestBody{};
 static uint8_t restInFlight = 0;
+// TASK-3104: the send cap and the refusal counters of the prerelease gate (restAPI.ino), present only when the slice below reads them
+struct RestKnobsStub { uint16_t txcap = 4; };
+[[maybe_unused]] static RestKnobsStub g_restKnobs;
+[[maybe_unused]] static uint32_t g_restRefused[8];
+enum { RGR_TX = 5 };
+// TASK-3104 part C: restSlotRelease() of the slice calls the release note of the prerelease gate (declared above the slice in restAPI.ino)
+static void restGateReleaseNote() {}
 #include "file_gate.inc"
 
 void sampleHeapWatermark() {}

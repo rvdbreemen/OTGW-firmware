@@ -6,6 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-03T19:06:00Z'
+updated_date: '2026-12-03 20:54'
 labels:
   - firmware
   - rest
@@ -28,3 +29,9 @@ ADR-300 (Accepted 2026-11-26, supersedes ADR-165) is not implemented on origin/d
 - [ ] #3 python evaluate.py --quick shows no new FAIL; one prerelease bump via bin/bump-prerelease.sh
 - [ ] #4 esp32-combo build from the pushed HEAD and a bench run by the bench-tester (githash reported, /api/v2/health shows rest_max_inflight, held-request test under the new cap)
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-03 21:2x Rebase done in wt-adr300 (lane/adr300-t1 on origin/dev): rest-presize content (e91a3eef3 2e925c2b0 bda0d48d8 53cad7c09) + web UI part of lane/ba-adr300 (v2.js, tests/webui/api-queue-limit-adr300.test.mjs) applied by 3-way diff; conflicts only in banners (kept dev), the two include blocks (both kept) and restAPI.ino remoteTelemetryEvRest vs restGateDone (both kept, own #if each). Fixture fix: tests/fixtures/web_file_scheduling.cpp gets a restGateReleaseNote() stub (the real restSlotRelease() now calls it). RED on origin/dev code (new tests copied in): test_rest_admission_rule, test_rest_cap_override, test_rest_force_starved_key, test_rest_gate_diag = 4/4 files FAIL; api-queue-limit-adr300.test.mjs 0 pass / 8 fail. GREEN on the merged tree: same 4 files PASS (3, 9, 4, 9 tests), node test 8/8, test_web_file_scheduling PASS, evaluate --quick 0 failed. Full python scripts/run_tests.py: one FAIL, test_flash_migrate_restore_retry at exactly 520.0 s (timeout under CPU load); alone the same test PASSES (12 tests, 274 s), and it PASSES in wt-land (147 s family run). Not verified: no firmware build yet, no bench (needs build slot after poc-dev 3217/3213; bench-tester 09 does the REST sweep N=2..8).
+<!-- SECTION:NOTES:END -->

@@ -92,6 +92,7 @@ Returns the current health status of the device.
     "status": "UP",
     "uptime": "2d 3h 45m",
     "heap": 25600,
+    "rest_max_inflight": 4,
     "networkmode": "wifi",
     "wifirssi": -65,
     "mqttconnected": "true",
@@ -107,6 +108,7 @@ Returns the current health status of the device.
 | `status` | string | `"UP"`, or `"DEGRADED"` when LittleFS is not mounted, or when the last state file written by the file-writer task (SAT state) did not read back as written |
 | `uptime` | string | Human-readable uptime |
 | `heap` | integer | Free heap memory in bytes |
+| `rest_max_inflight` | integer | How many API calls the device serves at the same time, and so how many the web UI keeps in flight (ADR-300). 4 in a stable build; a client that does not see the field assumes 2. The device still answers `503` with `Retry-After` while its memory is short |
 | `networkmode` | string | Active network mode: `"wifi"`, `"ethernet"`, or `"ap"` |
 | `wifirssi` | integer | WiFi signal strength in dBm (0 in AP or Ethernet mode) |
 | `mqttconnected` | string | `"true"` / `"false"` |

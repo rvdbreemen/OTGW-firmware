@@ -3,7 +3,7 @@
 ## Overview
 
 - **Name**: REST API & File Server Module
-- **Description**: ESP32-S3 Arduino module providing the versioned REST API (v2) and LittleFS file serving on the shared `AsyncWebServer`. Handlers run on the AsyncTCP task. JSON is emitted by the streaming `JsonEmit` writer (no ArduinoJson, ADR-146); REST concurrency is capped at 2 in flight (ADR-165); the polled endpoints are rate limited with 429 (ADR-172).
+- **Description**: ESP32-S3 Arduino module providing the versioned REST API (v2) and LittleFS file serving on the shared `AsyncWebServer`. Handlers run on the AsyncTCP task. JSON is emitted by the streaming `JsonEmit` writer (no ArduinoJson, ADR-146); REST concurrency is admitted by measured memory, up to 4 in flight (ADR-300); the polled endpoints are rate limited with 429 (ADR-172).
 - **Location**: `/src/OTGW-firmware/restAPI.ino`, `/src/OTGW-firmware/FSexplorer.ino`, `/src/OTGW-firmware/jsonStuff.ino`, `/src/OTGW-firmware/webServerCompat.h`, `/src/OTGW-firmware/jsonEmit.h`, `/src/OTGW-firmware/jsonChunked.h`
 - **Language**: Arduino C++ (ESP32-S3; ESP8266 dropped, ADR-128)
 - **Purpose**: Gives the web UI and external clients access to OpenTherm Gateway state, settings, sensors and SAT control; serves the v2 web UI assets with ETag validation; orchestrates PIC and firmware update helpers.
@@ -23,13 +23,13 @@ Adding an endpoint takes one handler and one `kV2Routes[]` row.
 
 Current `kV2Routes[]` segments: `health`, `settings`, `sensors`, `device`, `flash`, `pic`, `otdirect` (only `HAS_DIRECT_OT`), `firmware`, `filesystem`, `simulate`, `otgw`, `webhook`, `sat`, `discovery`, `debug`, `graph`, `network`, `mqtt`.
 
-### Concurrency Gates and Backpressure (ADR-165, ADR-147, ADR-188)
+### Concurrency Gates and Backpressure (ADR-300, ADR-147, ADR-188)
 
-- **REST in-flight cap**: `REST_MAX_INFLIGHT` = 2 (`restInFlight`). `restEffectiveInflightCap()` tightens it to 1 when `platformMaxFreeBlock()` is below 16000 and keeps 2 below 24000. Excess requests get a cheap 503 with `Retry-After: 1` from `sendApiBusy()`. `REST_MAX_INFLIGHT` of 255 disables the gate (A/B arm).
+- **REST in-flight cap**: `REST_MAX_INFLIGHT` = 4 (`restInFlight`, ADR-300). `restEffectiveInflightCap()` admits one request when nothing is in flight, and up to the cap while `platformMaxFreeBlock()` is at least `REST_RULE_BNEED` (8192) and `platformFreeHeap()` is at least `REST_RULE_FNEED_BASE` + `REST_RMAX` (8192 + 14336); when memory is short nothing new is admitted. Excess requests get a cheap 503 with `Retry-After: 1` from `sendApiBusy()`. `REST_MAX_INFLIGHT` of 255 disables the gate (A/B arm).
 - **File-serve cap**: `WEB_FILE_MAX_INFLIGHT` = 2, same heap clamp, `webFileGateTryAdmit()` / `webFileGateRelease()`; the REST and file slots are released through `webArmSlotRelease()` on request disconnect.
 - **Connection cap** (ADR-188): `webConnCapExceeded()` refuses a request with 503 while more than `WEB_MAX_TX_CONNECTIONS` (4) port-80 connections hold send data (WebSocket clients are subtracted).
 - Counters in `state.heapdiag`: `iRest503Count`, `iWebfile503Count`, `iWebConn503Count`, `iRestInflightHwm`, `iWebfileInflightHwm`.
-- Frontend side: at most 2 calls in flight; the v2 bundle enforces this with a FIFO queue around `window.fetch` (ADR-184).
+- Frontend side: at most the `rest_max_inflight` that `GET /api/v2/health` reports (2 when the field is missing) calls in flight; the v2 bundle enforces this with a FIFO queue around `window.fetch` (ADR-184).
 
 ### Rate Limiting (ADR-172)
 
@@ -274,5 +274,5 @@ Over budget gives `429` with `application/problem+json` (RFC 9457; `retry_after`
 ## References
 
 - **ADR-035**: API versioning policy; **ADR-050**: route dispatch table; **ADR-056**: admin auth and CSRF (supersedes ADR-054); **ADR-118**: gateway override surface; **ADR-139**: ETag asset caching
-- **ADR-146**: `JsonEmit`, no ArduinoJson; **ADR-147 / ADR-165 / ADR-184 / ADR-188**: concurrency and connection limits; **ADR-172**: poll rate limit; **ADR-176**: DHW water total reset; **ADR-180**: no `String` in hot paths; **ADR-191**: safeboot OTA
+- **ADR-146**: `JsonEmit`, no ArduinoJson; **ADR-147 / ADR-165 (superseded) / ADR-184 / ADR-188 / ADR-300**: concurrency and connection limits; **ADR-172**: poll rate limit; **ADR-176**: DHW water total reset; **ADR-180**: no `String` in hot paths; **ADR-191**: safeboot OTA
 - Related code: `OTGW-firmware.h`, `OTGW-Core.ino`, `SATcontrol.ino`, `MQTTstuff.ino`

@@ -189,7 +189,7 @@ and `docs/research/2026-10-25-ha-ingress-bench-2.0.0/`.
 Related: [ADR-003](../adr/ADR-003-http-only-no-https.md) (HTTP only),
 [ADR-056](../adr/ADR-056-protected-admin-endpoint-security-and-secret-handling-contract.md)
 (admin password and CSRF check),
-[ADR-165](../adr/ADR-165-optimal-request-parallelism-esp32s3-webui-rest.md)
-(at most 2 API calls in flight, kept behind a proxy),
+[ADR-300](../adr/ADR-300-admit-rest-requests-by-measured-memory-need-up-to-4-in-flight-supersedes-adr-165-amends-adr-184.md)
+(at most the number of API calls in flight that the device reports, kept behind a proxy),
 [ADR-191](../adr/ADR-191-update-firmware-over-wifi-on-4mb-boards-through-a-safeboot-factory-partition.md)
 (safeboot updater), [WEBSOCKET_LOGGING.md](WEBSOCKET_LOGGING.md).

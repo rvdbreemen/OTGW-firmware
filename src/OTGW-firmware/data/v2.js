@@ -12,9 +12,10 @@
  */
 
 // ============================================================================
-// ADR-184 for the v2 bundle (TASK-1210): at most 2 /api/ requests in flight from
-// this page. The device refuses a third concurrent request with a 503
-// (REST_MAX_INFLIGHT 2, ADR-165), and a v2 page start fires several panels at
+// ADR-184 for the v2 bundle (TASK-1210), amended by ADR-300: at most N /api/ requests in flight from
+// this page. N starts at 2 and becomes the number the device reports as rest_max_inflight in its first
+// /api/v2/health answer (an integer 1..8, applied by applyRestLimit() below; a firmware that reports none keeps 2, ADR-300 supersedes ADR-165).
+// The device refuses a request beyond its own limit with a 503, and a v2 page start fires several panels at
 // once. This is the same queue the former classic bundle used. Every same-origin /api/ fetch waits
 // in arrival order for a free slot; other URLs go straight to the browser. A
 // slot is freed when the response body has arrived, because the device holds
@@ -49,6 +50,15 @@
     }
   }
 
+  // ADR-300: the limit the device reports. Only an integer 1..8 is taken (a string, 0, 9, null, a fraction are
+  // ignored). Raising it starts waiting requests at once; lowering it takes effect as running slots free.
+  function setLimit(n) {
+    if (typeof n !== 'number' || n % 1 !== 0 || n < 1 || n > 8) return false;
+    MAX_IN_FLIGHT = n;
+    pump();
+    return true;
+  }
+
   function startJob(job) {
     inFlight++;
     var released = false;
@@ -78,7 +88,9 @@
   };
   window.__otgwApiQueue = {
     inFlight: function () { return inFlight; },
-    waiting: function () { return waiting.length; }
+    waiting: function () { return waiting.length; },
+    limit: function () { return MAX_IN_FLIGHT; },
+    setLimit: setLimit
   };
 })();
 
@@ -2456,6 +2468,14 @@
              get exp() { return t('conn.api_exp'); } }
   };
   var connRssi = null;
+  // ADR-300 W2: the number of /api/ requests the device admits in flight. Read once, from the first /v2/health answer that carries a
+  // health object (fetchConn below); a firmware without the field keeps the queue at 2. setLimit() ignores anything but an integer 1..8.
+  var restLimitSettled = false;
+  function applyRestLimit(h) {
+    if (restLimitSettled || !h) return;
+    restLimitSettled = true;
+    if (h.rest_max_inflight !== undefined && window.__otgwApiQueue && window.__otgwApiQueue.setLimit) window.__otgwApiQueue.setLimit(h.rest_max_inflight);
+  }
   var healthSeen = false;   // TASK-2959 F4: the header says "checking…" until the first /v2/health answer
   var simActive = false;   // TASK-982: device/info otgwsimulation, cached via withDeviceInfo
   // TASK-983: header network chip — static identity from the one-shot device/info
@@ -4231,6 +4251,7 @@
       if (!j || !j.health) return;
       var h = j.health;
       healthSeen = true;
+      applyRestLimit(h);
       applySimBadge(h);
       applyTelBadge(h);   // TASK-2937
       applyRtel(h.remote_telemetry);   // TASK-3137: ask, card

@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.h
-**  Version  : v2.0.0-beta.554
+**  Version  : v2.0.0-beta.555
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -1298,6 +1298,10 @@ void maybeWarnFlashMismatch();                     // one-shot flash-config sani
 #include "debugFlags.h"          // TASK-1561: debug log flags by name (telnet keys + REST /api/v2/debug/flags)
 #include "RemoteTelemetryEvents.h"      // TASK-1473: remote telemetry recorder event capture points (empty inline without HAS_REMOTE_TELEMETRY)
 #include "tcpRingDiag.h"         // TASK-3119: 1 Hz lwIP / heap ring for the stall after a memory emergency, prerelease builds only (empty in a stable build)
+#include "restGateDiag.h"        // TASK-3104: REST admission gate switches and statistics, prerelease builds only (empty in a stable build)
+#if defined(_VERSION_PRERELEASE)
+void restGateLogTick();          // TASK-3104: one telnet line per second while restlog = 1 (restAPI.ino)
+#endif
 #include "networkStuff.h"
 #include "helperStuff.h"
 #include "graphHistoryStuff.h"   // TASK-1296: device-side Monitor graph history (ADR-081 stuff.h)
