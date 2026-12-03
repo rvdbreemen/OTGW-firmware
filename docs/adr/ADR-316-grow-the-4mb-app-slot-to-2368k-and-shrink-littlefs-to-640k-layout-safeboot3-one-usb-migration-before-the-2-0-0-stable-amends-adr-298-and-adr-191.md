@@ -120,7 +120,7 @@ LittleFS budget (FACT, ADR-298 and the build log it cites): 484 KiB of assets pl
 - Detect `safeboot3` by app0 0x250000. Refuse `--update` and WiFi images for a unit on `legacy`, `safeboot` or `safeboot2`, and point to `--migrate`. Let `--migrate` accept all three as its source.
 - Mark every app image `otgw-layout=safeboot3`, and report `safeboot3` in `partition_layout` and `partition_layout_expected`.
 - Keep the LittleFS budget check (`build.py`) at 640K. It fails the build when assets plus reserve exceed it.
-- Rebuild, before publishing, the beta that first ships this table. Update its release notes to the new numbers: the beta.521 draft says 2304 KB / 704 KB and `safeboot2` (`docs/releases/RELEASE_NOTES_2.0.0-beta.521.md:34`, `:38`). Update `docs/guides/USB_MIGRATION_PARTITION_LAYOUT.md` too.
+- Rebuild, before publishing, the beta that first ships this table. Update its release notes to the new numbers: the beta.521 draft says 2304 KB / 704 KB and `safeboot2` (`docs/releases/RELEASE_NOTES_2.0.0-beta.521.md:34`, `:38` at origin/dev de766fa02). Update `docs/guides/USB_MIGRATION_PARTITION_LAYOUT.md` too. *Status 2026-12-03:* the beta was rebuilt as beta.522, and the draft was renamed to `RELEASE_NOTES_2.0.0-beta.522.md` with the 2368 KB / 640 KB numbers (docs-95-b522 3abb3ec0f, architect's second read).
 - Pass the migration bench before that beta is published, from both source layouts: the public one (`safeboot`, beta.504) and the bench one (`safeboot2`). Keep settings, WiFi, the admin password and the telemetry ID and state, and finish with an OTA update after the migration.
 
 ### Must Not
@@ -204,4 +204,4 @@ Rejected: every stable unit would then need the USB round (ADR-298, Decision).
 - Flash size report: `OTGW-field-data/_comms/flash_size_report_2026-12-03.md` (otgw-dev), sections 1 and 5.
 - Implementation: TASK-3218, worktree `wt-layout` (not pushed). The architect read its diff of `partitions_otgw_esp32.csv`, `build.py`, `flash_otgw.sh`, `update.html`, `restAPI.ino:3564` and `OTGW-ModUpdateServer-esp32.h:129-148`.
 - Published guards: `git show v2.0.0-beta.504:src/OTGW-firmware/webui/update.html` (`:201`, `:353-355`, `:668-669`), `v2.0.0-beta.504:scripts/ota_flash.py:171`, and the marker present at v2.0.0-beta.496.
-- `docs/releases/RELEASE_NOTES_2.0.0-beta.521.md:34`, `:38`.
+- `docs/releases/RELEASE_NOTES_2.0.0-beta.521.md:34`, `:38` at de766fa02; renamed to `RELEASE_NOTES_2.0.0-beta.522.md` for the release.
