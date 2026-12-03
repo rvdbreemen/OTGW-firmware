@@ -70,6 +70,10 @@ Terms:
 - **Collection point**: the self-hosted PocketBase.
 - **Outage buffer**: the memory that keeps records while the collection point cannot take them.
 - **Hand-off**: a short store between the capture path and the telemetry task.
+- Abbreviations: API (application programming interface), DM (Discord direct message), FAQ (frequently asked
+  questions), JSON (JavaScript Object Notation), LAN (local area network), LZ (the Lempel-Ziv coding of fmt 5),
+  OTA (over-the-air update), RAM (random-access memory), TLS (Transport Layer Security), seq (the record sequence
+  number). FACT, PLAN and INFER are evidence labels, defined below.
 
 Below, FACT = opened at origin/dev `ac3de5414` by otgw-architect. PLAN = poc-dev's TASK-3217 plan, read in wt-poc-nopsram; the architect did not open those line numbers. INFER = not measured.
 
@@ -161,7 +165,7 @@ The M6 consent rule (FACT, `remoteTelemetryDropCaptured`, `:1696-1705`): at the 
     - In `/api/v2/health` `remote_telemetry`, `queue_slots` and `queue_slots_planned` (`restAPI.ino:3736-3737`) are replaced by ring keys: `ring_bytes` (capacity), `ring_entries` and `ring_unsent` (`restAPI.ino:3736-3738` at afb929b0a). The diagnostic recording status keeps its own `ring_bytes` field in another object (`restAPI.ino:3847`, ADR-268); the two keys sit in different JSON objects.
     - `evicted` keeps its name and meaning: unsent records given up to make room. `dropped` keeps its name and means records lost at the hand-off.
     - Why rename: no web UI file reads these keys, but tests and the bench-tester do. Checked 2026-12-03: git grep on origin/dev `ac3de5414` `src/OTGW-firmware/data`, and grep of `src/OTGW-firmware/data` in wt-poc-nopsram, which carries the TASK-3214 card work. PLAN section 5 says the card reads them; neither grep found that. A changed meaning under an old name would pass silently; a missing key fails loudly. `tests/test_remote_telemetry_no_addresses.py:93` moves with the rename.
-13. **Out of scope.** The drain rate (`REMOTE_TELEMETRY_UPLOAD_GAP_MS`, 30 a minute today) and the 15-minute backend poll belong to TASK-3213.
+13. **Out of scope.** The drain rate and the 15-minute backend poll belong to TASK-3213 and ADR-317. The drain rate is `REMOTE_TELEMETRY_UPLOAD_GAP_MS`: 2000 ms (30 a minute) on origin/dev; TASK-3213 P2 (commit 5d34836cf on lane-poc-nopsram, not on dev on 2026-12-03) makes it 3000 ms (20 a minute).
 
 The field list, the never-collected list and the consent text are unchanged: nothing new is collected or sent. `consent_ver` therefore does not change (ADR-302 decision 2).
 
@@ -256,7 +260,10 @@ This would be the simplest code. Rejected: with only the upload on, up to 1.5 MB
 
 **Positive:**
 - **PSRAM freed.** The queue block and its 4 KB slot table go: INFER, about 180 KB on a 2 MB board (45 slots) and up to 526 KB where the queue reached 127 slots. TLS and other PSRAM users get that room. The 45-or-128 question disappears with the queue.
-- **A bigger outage buffer.** The ring has 1536 KB against about 45 x 4144 B. INFER: hours instead of about 45 minutes at one record a minute. The real figure depends on the average entry size, which the bench measures from a 1-hour local download.
+- **A bigger outage buffer.** The ring has 1536 KB against about 45 x 4144 B.
+  - FACT (bench .63, beta.525+3a714d4, 2026-12-03, `OTGW-field-data/bench-63/2026-12-03_bench3217_beta525/`): ring_bytes 1,572,864; the payload of 156 uploaded records (telnet log, one line per seq) was mean 704 B, min 51 B, max 1476 B, LZ-coded (fmt 5) 155 times. With the 20 B entry header that is about 724 B an entry.
+  - INFER from that mean: the ring holds about 2,170 entries. At the bench rate of about 5 entries a minute (ring_unsent 0 to 58 in 11.8 min during a pause) that is about 7 h of outage before the first eviction. The worst case, 4164 B an entry, is 377 entries, about 75 min at that rate. The rate is from one pause of 11.8 min.
+  - During a 10.6 min pause no record was lost: evicted 0, dropped 0, and the collection point holds the boot session's 106 records with 106 distinct seq, no gap and no duplicate (FACT, same bench).
 - **One format.** The upload sends what the ring holds, with no re-encode. One structure and one seq.
 
 **Negative:**
@@ -266,17 +273,18 @@ This would be the simplest code. Rejected: with only the upload on, up to 1.5 MB
   - Nothing more leaves the gateway, so the consent text is unchanged.
 - **A stalled download can block the ring.** A download that stalls while the ring is full blocks new records for up to 10 s (`PIN_MS`). That is existing behaviour, but it now also costs upload data. Mitigation: the loss is counted, and verification case 6 documents it.
 - **A visible API change.** Health keys change (decision 12), so bench scripts and `tests/test_remote_telemetry_no_addresses.py` move with the code.
-- **Flash:** INFER, a net change between -1 KB and +0.5 KB (PLAN section 3). Measure it before and after with the build size report.
+- **Flash:** FACT, `.ino.bin` 2,280,336 B at 3a714d4 against 2,279,776 B for the beta.522 release: +560 B, 94.0 % of the 2,424,832 B app slot (TASK-3217 notes; the +560 B includes the review fixes, not isolated per commit).
+- **PSRAM after the change:** FACT (same bench) `psram_free` 256,392 to 302,560 B, moving by about 47 KB with other allocations; `conn_psram` flat at 263.8 to 265.4 KB over 25 min. The value before the consent Yes was not taken.
 - **Unchanged loss:** an OTA reboot loses unsent records, as today. The ring is RAM and seq continues by wall clock (PLAN section 5).
 
 ## Open Questions
 
 - [ ] Staging size, 1 or 4 records: decided by the bench measurement of close duration (decision 2). Owner: otgw-bench-tester and otgw-poc-dev.
-- [ ] Decision 3's held copy differs from PLAN section 1, which re-finds the entry each round. poc-dev confirms, or the ADR moves back to re-finding with an eviction counted. Owner: otgw-poc-dev.
-- [ ] PLAN section 1 puts staging in "slot 0 plus up to 3 more", and slot 0 is `sendBuf` today. Decision 2 separates them. poc-dev confirms the memory split. Owner: otgw-poc-dev.
-- [ ] Decision 6's seq window tightens the coordinator's option (a). The coordinator confirms that no question to Robert is needed. Owner: coordinator.
-- [ ] The names of the new health keys (decision 12): poc-dev proposes them in TASK-3217, and the bench-tester's scripts follow.
-- [ ] Measure the average ring entry size and the free PSRAM after the change on .63 before acceptance (Evidence gate). Until then, every figure under Consequences is INFER.
+- [x] Decision 3's held copy differs from PLAN section 1, which re-finds the entry each round. poc-dev confirms, or the ADR moves back to re-finding with an eviction counted. Owner: otgw-poc-dev. — **Answered 2026-12-03 by Agent: Claude (otgw-architect):** Confirmed as built: a held copy. RecRing::upLoad returns the held copy when up.held is set and re-finds only after a release (3a714d4); host cases 1 and 11 with mutants; bench C4 (beta.525, .63): the held copy is discarded at Off and the first record after the next Yes has a higher seq, no duplicate. No eviction counting by re-find is needed
+- [x] PLAN section 1 puts staging in "slot 0 plus up to 3 more", and slot 0 is `sendBuf` today. Decision 2 separates them. poc-dev confirms the memory split. Owner: otgw-poc-dev. — **Answered 2026-12-03 by Agent: Claude (otgw-architect):** Confirmed as built: staging has its own PSRAM block, platformPsramAllocOnce(REMOTE_TELEMETRY_STAGE * rtel::REC_MAX_BYTES), separate from remoteTelemetrySendBuf (tests/test_remote_telemetry_queue.py:68 at 3a714d4 asserts it)
+- [x] Decision 6's seq window tightens the coordinator's option (a). The coordinator confirms that no question to Robert is needed. Owner: coordinator. — **Answered 2026-12-03 by Coordinator (2026-12-03 18:58), judged by Agent: Claude (otgw-architect):** No question to Robert. The coordinator confirmed this on the condition that the window adds no field or data category (ADR-302 decision 2). It adds none: the window only narrows which ring entries the existing LAN route serves; the routes, the status keys, the OTGWMIX1 file and every record field are unchanged (decision 6), and nothing new leaves the gateway, so consent_ver stays
+- [x] The names of the new health keys (decision 12): poc-dev proposes them in TASK-3217, and the bench-tester's scripts follow. — **Answered 2026-12-03 by Agent: Claude (otgw-architect):** As built and used by the bench-tester: ring_bytes (capacity), ring_entries, ring_unsent, plus ring_refused (0 none, 1 below the 256 KB floor, 2 allocation failed; decision 9); queue_slots and queue_slots_planned are gone (restAPI.ino:3736-3738 at 3a714d4; .63 and .76 health on beta.525). Note: ring_refused is 0 on a board without PSRAM, where enabled and psram say why there is no ring
+- [x] Measure the average ring entry size and the free PSRAM after the change on .63 before acceptance (Evidence gate). Until then, every figure under Consequences is INFER. — **Answered 2026-12-03 by Agent: Claude (otgw-architect):** Measured on .63, beta.525+3a714d4, 2026-12-03: mean payload 704 B (n=156 uploads, 51 to 1476 B, fmt 5 155 times), so about 724 B an entry with the header; psram_free 256,392 to 302,560 B after the change. The figures and their FACT/INFER labels are under Consequences
 
 ## Related Decisions
 
@@ -287,6 +295,7 @@ This would be the simplest code. Rejected: with only the upload on, up to 1.5 MB
 - **ADR-299 (Opt-in and asked)** and **ADR-218 (outbound TLS on PSRAM boards)**: unchanged. A blocked gateway pauses and keeps its cursor; no TLS without PSRAM.
 - **ADR-030 (heap thresholds)**: the no-PSRAM heap ring keeps its 5120 B refusal.
 - **ADR-080**: guideline-level until the gate test exists.
+- **ADR-317 (paused or blocked gateway backs off to at most 15 minutes; remote stop and resume)**: complements. It decides the poll and the remote stop; its resume reads this ring through the upload cursor of decision 3.
 
 ## References
 
@@ -297,4 +306,5 @@ This would be the simplest code. Rejected: with only the upload on, up to 1.5 MB
   - `src/OTGW-firmware/RecRing.h:1-60`;
   - `src/OTGW-firmware/restAPI.ino:3732-3737`.
 - Tests: `tests/test_rec_ring.py`, `tests/test_remote_telemetry_queue.py:40,89`, `tests/test_remote_telemetry_no_addresses.py:93`.
+- Bench: `OTGW-field-data/bench-63/2026-12-03_bench3217_beta525/results.md` and `logs/telnet.raw`; acceptance pack `OTGW-field-data/_comms/adr315_acceptance_pack_2026-12-03.md`.
 - Tasks: TASK-3217 (implementation), TASK-3213 (drain rate, poll), TASK-3214 (no-PSRAM), TASK-3031 (allocation order), TASK-1955 (size report).
