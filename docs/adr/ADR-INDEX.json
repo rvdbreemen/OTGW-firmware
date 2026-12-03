@@ -13092,8 +13092,8 @@
     },
     {
       "id": "ADR-317",
-      "title": "A paused or blocked remote telemetry gateway backs off to at most 15 minutes; a remote stop by the maintainer is pending Robert (amends ADR-299)",
-      "path": "ADR-317-a-paused-or-blocked-remote-telemetry-gateway-backs-off-to-at-most-15-minutes-a-remote-stop-by-the-maintainer-is-pending-robert-amends-adr-299.md",
+      "title": "A paused or blocked remote telemetry gateway backs off to at most 15 minutes, and the maintainer can stop and resume one gateway (amends ADR-299)",
+      "path": "ADR-317-a-paused-or-blocked-remote-telemetry-gateway-backs-off-to-at-most-15-minutes-and-the-maintainer-can-stop-and-resume-one-gateway-amends-adr-299.md",
       "format": "canonical",
       "status": "Proposed",
       "date": "2026-12-03",
@@ -13126,11 +13126,15 @@
       "decision_contract": {
         "must": [
           "Part A: rtel::BACKOFFPAUSEMAXMS is 15 minutes; a paused unit's probe waits follow backoffMs() with that cap.",
-          "Part A: the collection point never changes the opt-in in NVS (unchanged from ADR-299); ask stays false while paused."
+          "Part A: the collection point never changes the opt-in in NVS (unchanged from ADR-299); ask stays false while paused.",
+          "Part B: stopped is protected in both createRule and updateRule of the PB device collection.",
+          "Part B: while stopped the unit captures nothing for the upload and sends nothing; after the resume it sends the unsent pre-stop records, skips every record captured during the stop, and sends one stop/resume marker naming the skipped seq...",
+          "Part B: a block (403 \"otgw-blocked\") takes precedence over a stop; state shows paused when both are set."
         ],
         "must_not": [
           "Part A: wait longer than 15 minutes between probes while paused (the random spread only shortens a wait).",
-          "Part B, if adopted: change the opt-in, the consent text or consentver because of a remote stop."
+          "Part B: change the opt-in, the consent text or consentver because of a remote stop.",
+          "Part B: send a record captured during a stop, or start the upload cursor from a guessed seq."
         ],
         "exceptions": [
           "None."
@@ -13138,7 +13142,7 @@
         "verification": [
           "tests/testremotetelemetrybackoff.py at 5d34836cf: the paused waits are capped at 15 minutes (red on the 60 minute cap per the TASK-3213 notes; not re-run by otgw-architect).",
           "Bench (TASK-3213 AC #3): a block set and lifted on the server is noticed within 15 minutes by a unit in backoff.",
-          "Part B, if adopted: a host test on the real parser and gate (stopped=true captures nothing for the upload), a PB testclient.py check that a gateway can neither create nor update stopped, and the bench stop and resume."
+          "Part B: a host test on the real parser and gate (stopped=true captures nothing for the upload; red on today's code); a host test on the real ring code that a resume sends the kept pre-stop records and skips records captured during the st..."
         ]
       },
       "scope": {
