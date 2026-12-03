@@ -6,7 +6,7 @@ title: >-
 status: Done
 assignee: []
 created_date: '2026-11-25T05:13:00Z'
-updated_date: '2026-11-25T15:19:00Z'
+updated_date: '2026-12-03T19:21:00Z'
 labels:
   - tooling
 milestone: 2.0.0
@@ -49,6 +49,8 @@ MAPPING (old id, folder, status, title, proposal): see docs/process/task-id-renu
 Renumber applied (Robert B, DM 1575165989010804807; subtasks and pre-commit check also approved interactively 2026-11-25): archive file of each pair got a new id TASK-3059..TASK-3087 in order of the old id (list in OTGW-field-data/_comms/dup_id_dryrun.txt, sha256 beside it); the file in backlog/tasks keeps the old id; 6 archive subtasks (15.x, 22.x) follow their archive parent (TASK-3073.x, TASK-3080.x) incl. parent_task_id; task-19 test-task deleted. One-off exception to never editing backlog files directly: id line, file name, parent_task_id of the 6, one note line, the delete; nothing else. Verified: scan shows 0 duplicate groups, backlog task view works for all 29 old ids and the new ones, no ambiguous, evaluate --quick 0 failed.
 
 Pre-commit check added (Robert, interactive 2026-11-25): .githooks/pre-commit section 1b runs scripts/check_backlog_task_ids.py when backlog/*.md is staged; fails when a staged task file shares its id with another one. Test tests/test_backlog_task_id_check.py: 7 pass; red with the hook disabled (OTGW_TASKID_HOOK_DISABLE=1 fails the real-hook test), a mutant script that ignores the archive folder is caught. No allow-list; TASK-3038 stays with the id25 lane. Optional follow-up: none open.
+
+2026-12-03 otgw-docs: mapping table (old id, new id, title) from the real renames of 78571bc20 is in docs/process/backlog-id-repair-2026-12-03.md, with the cause of the 3 Dec duplicate warning (stale, dirty main tree) and the rule: fresh worktrees only. The earlier promise of docs/process/task-id-renumbering-2026-11.md was not kept under that name; this page replaces it.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
