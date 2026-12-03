@@ -65,6 +65,20 @@ class Pages(Base):
         w = World(self)
         self.refused(w, "--partition-layout", "--dry-run", "--pages-dir", str(self.pages()))
 
+    def test_the_release_assets_and_sha256sums_are_the_same_with_and_without_pages(self):
+        """AC3: the manual path is untouched; --pages-dir only adds a local directory."""
+        w = World(self)
+        rc, out, err = w.run("--dry-run")
+        self.assertEqual(rc, 0, out + err)
+        plain = (w.scratch / "SHA256SUMS").read_text()
+        out_plain = [l for l in out.splitlines() if l.startswith("[ 6]") or l.startswith("[ 7]")]
+        (w.scratch / "SHA256SUMS").unlink()
+        rc, out, err = w.run("--dry-run", "--pages-dir", str(self.pages()), "--partition-layout", "safeboot3")
+        self.assertEqual(rc, 0, out + err)
+        self.assertEqual((w.scratch / "SHA256SUMS").read_text(), plain)
+        self.assertEqual(len(plain.splitlines()), 4)                # zip, merged-full, elf, safeboot: no .ino.bin / .littlefs.bin
+        self.assertEqual([l for l in out.splitlines() if l.startswith("[ 6]") or l.startswith("[ 7]")][:1], out_plain[:1])
+
     def test_without_the_options_nothing_changes(self):
         w = World(self)
         rc, out, err = w.run("--dry-run")
