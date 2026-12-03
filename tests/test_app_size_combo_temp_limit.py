@@ -18,7 +18,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 SCRIPT = REPO / "scripts" / "check_app_size.py"
-SLOT = 2359296   # app0 in partitions_otgw_esp32.csv (0x240000)
+SLOT = 2424832   # app0 in partitions_otgw_esp32.csv (0x250000)
 
 
 def load_build():

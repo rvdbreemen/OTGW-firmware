@@ -91,12 +91,12 @@ TARGETS = {
         "flash_freq": "80m",
         "flash_size": "4MB",
         "firmware_offset": "0x100000",  # app0/ota_0 in partitions_otgw_esp32.csv; safeboot (factory) sits at 0x10000 (ADR-191)
-        "fs_offset": "0x340000",   # "spiffs" label = LittleFS (begin() compat); 704K after the 2304K app slot (ADR-191, ADR-298)
+        "fs_offset": "0x350000",   # "spiffs" label = LittleFS (begin() compat); 640K after the 2368K app slot (ADR-191, ADR-298)
         "fs_tool_path": "esp32/tools/mklittlefs",
         "fs_block": 4096,
         "fs_page": 256,
-        "fs_size": 720896,        # 0xB0000 = 704K, matches partitions_otgw_esp32.csv (ADR-191, ADR-298)
-        "app_size": 2359296,      # 0x240000 = 2304K, the app0/ota_0 slot in partitions_otgw_esp32.csv
+        "fs_size": 655360,        # 0xA0000 = 640K, matches partitions_otgw_esp32.csv (ADR-191, ADR-298)
+        "app_size": 2424832,      # 0x250000 = 2368K, the app0/ota_0 slot in partitions_otgw_esp32.csv
                                   # (ADR-191 safeboot layout; was 2.375 MB before the safeboot partition).
         "bootloader_offset": "0x0",  # ESP32-S3 bootloader is at 0x0 (not 0x1000)
     },
@@ -129,7 +129,7 @@ TARGETS["esp32-combo"] = {
     "name": "ESP32-S3 Combo",
     "slug": "esp32-combo",
     "build_flags": "-DNO_GLOBAL_HTTPUPDATE -DBOARD_NODOSHOP_ESP32_COMBO",
-    # Same shared 4MB safeboot table and offsets as esp32 (ADR-191, ADR-298); the 2304K
+    # Same shared 4MB safeboot table and offsets as esp32 (ADR-191, ADR-298); the 2368K
     # app slot holds both engines.
 }
 

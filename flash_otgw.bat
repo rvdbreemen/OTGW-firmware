@@ -48,7 +48,7 @@ REM                        *-migrate-*.bin images around NVS (WiFi kept), waits
 REM                        for the unit, restores settings.ini and checks it.
 REM
 REM  Partition offsets (all 2.0.0 ESP32-S3 targets share partitions_otgw_esp32.csv, ADR-191):
-REM    safeboot = 0x10000   app0 (firmware) = 0x100000   spiffs (LittleFS) = 0x340000   nvs = 0x9000
+REM    safeboot = 0x10000   app0 (firmware) = 0x100000   spiffs (LittleFS) = 0x350000   nvs = 0x9000
 REM  --update refuses when the unit's partition table is not the TOOL_LAYOUT
 REM  below; such a unit needs --migrate first.
 REM
@@ -70,16 +70,17 @@ set "TOOLS_DIR=%SCRIPT_DIR%tools\esptool"
 set "ESPTOOL_EXE=%TOOLS_DIR%\esptool.exe"
 set "DOWNLOAD_URL=https://github.com/espressif/esptool/releases/download/%ESPTOOL_VERSION%/esptool-%ESPTOOL_VERSION%-win64.zip"
 
-REM Partition offsets (see partitions_otgw_esp32.csv). app0=0x100000, spiffs=0x340000.
+REM Partition offsets (see partitions_otgw_esp32.csv). app0=0x100000, spiffs=0x350000.
 set "APP_OFFSET=0x100000"
-set "FS_OFFSET=0x340000"
+set "FS_OFFSET=0x350000"
 REM The partition table these images are built for, told by the size of app0 in partitions_otgw_esp32.csv.
 REM The unit's table is recognised by the size of its app0 entry, not by the name "safeboot": two tables share the
 REM names, and a write at the other table's offsets lands inside its filesystem.
 REM   no app0 entry / no safeboot = "legacy"; 0x230000 = "safeboot" (ADR-191, LittleFS 768K right after app0);
-REM   0x240000 = "safeboot2" (app0 2304K, LittleFS 704K at 0x340000).
-set "TOOL_APP0_SIZE=0x240000"
-if /I "%TOOL_APP0_SIZE%"=="0x240000" ( set "TOOL_LAYOUT=safeboot2" ) else ( set "TOOL_LAYOUT=safeboot" )
+REM   0x240000 = "safeboot2" (app0 2304K, LittleFS 704K at 0x340000, ADR-298);
+REM   0x250000 = "safeboot3" (app0 2368K, LittleFS 640K at 0x350000).
+set "TOOL_APP0_SIZE=0x250000"
+if /I "%TOOL_APP0_SIZE%"=="0x250000" ( set "TOOL_LAYOUT=safeboot3" ) else ( set "TOOL_LAYOUT=safeboot" )
 REM Migration images: slice 1 at 0x0, slice 2 right after NVS (0x9000 + 0x5000).
 set "MIGRATE_REST_OFFSET=0xE000"
 
@@ -473,14 +474,15 @@ if errorlevel 1 (
     exit /b 1
 )
 set "DEVICE_LAYOUT=legacy"
-REM app0 entry: 32-byte entries, label at +12, size (little endian) at +8; prints legacy / safeboot / safeboot2 / unknown(app0=0x...)
-for /f "delims=" %%L in ('powershell -NoProfile -Command "$b=[IO.File]::ReadAllBytes('%PT_FILE%'); $s=[Text.Encoding]::ASCII.GetString($b); if (-not $s.Contains('safeboot')) { 'legacy' } else { $i=$s.IndexOf('app0'); if ($i -lt 4) { 'legacy' } else { $z=[BitConverter]::ToUInt32($b,$i-4); if ($z -eq 0x230000) { 'safeboot' } elseif ($z -eq 0x240000) { 'safeboot2' } else { 'unknown(app0=0x{0:X})' -f $z } } }"') do set "DEVICE_LAYOUT=%%L"
+REM app0 entry: 32-byte entries, label at +12, size (little endian) at +8; prints legacy / safeboot / safeboot2 / safeboot3 / unknown(app0=0x...)
+for /f "delims=" %%L in ('powershell -NoProfile -Command "$b=[IO.File]::ReadAllBytes('%PT_FILE%'); $s=[Text.Encoding]::ASCII.GetString($b); if (-not $s.Contains('safeboot')) { 'legacy' } else { $i=$s.IndexOf('app0'); if ($i -lt 4) { 'legacy' } else { $z=[BitConverter]::ToUInt32($b,$i-4); if ($z -eq 0x230000) { 'safeboot' } elseif ($z -eq 0x240000) { 'safeboot2' } elseif ($z -eq 0x250000) { 'safeboot3' } else { 'unknown(app0=0x{0:X})' -f $z } } }"') do set "DEVICE_LAYOUT=%%L"
 del "%PT_FILE%" >nul 2>&1
 echo [OK] Unit layout: !DEVICE_LAYOUT!   images: %TOOL_LAYOUT%
 if /I not "!DEVICE_LAYOUT!"=="%TOOL_LAYOUT%" (
     echo [ERROR] This unit uses the !DEVICE_LAYOUT! partition layout; these images are for %TOOL_LAYOUT%.
     if /I "!DEVICE_LAYOUT!"=="legacy" goto :layout_needs_migrate
     if /I "!DEVICE_LAYOUT!"=="safeboot" goto :layout_needs_migrate
+    if /I "!DEVICE_LAYOUT!"=="safeboot2" goto :layout_needs_migrate
     echo         These images do not match that layout; use the flash package of the firmware the unit runs, or a full factory flash.
     exit /b 1
 )
@@ -647,6 +649,6 @@ echo   --board esp32        Force board type (all 2.0.0 S3 targets).
 echo   --baud N             Override baud rate (default: 921600).
 echo   --factory / --update Select mode explicitly (default is factory).
 echo.
-echo Offsets: safeboot=0x10000, app0=0x100000, spiffs/LittleFS=0x340000 (partitions_otgw_esp32.csv).
+echo Offsets: safeboot=0x10000, app0=0x100000, spiffs/LittleFS=0x350000 (partitions_otgw_esp32.csv).
 echo Downloads esptool %ESPTOOL_VERSION% to .\tools\esptool\ on first run. No Python required.
 exit /b 0

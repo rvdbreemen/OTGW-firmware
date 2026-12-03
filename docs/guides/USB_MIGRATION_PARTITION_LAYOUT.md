@@ -1,8 +1,8 @@
 # One-time USB migration to the new partition layout (2.x)
 
-> Applies to 2.0.0-beta.521 and newer. What was run on a unit is marked as such; everything else in "Not verified" below has not been tried.
+> Applies to 2.0.0-beta.522 and newer. What was run on a unit is marked as such; everything else in "Not verified" below has not been tried.
 
-One release of the 2.x line changes how the flash memory of the ESP32-S3 is divided. The firmware part gets 64 KB more room (2304 KB instead of 2240 KB) and the file part gets 64 KB less (704 KB instead of 768 KB). A unit that is already running cannot move its own partition table over WiFi, so this change needs **one USB cable session per unit**. After that session, firmware updates go over WiFi again, as before.
+One release of the 2.x line changes how the flash memory of the ESP32-S3 is divided. The firmware part gets 128 KB more room (2368 KB instead of 2240 KB) and the file part gets 128 KB less (640 KB instead of 768 KB). A unit that is already running cannot move its own partition table over WiFi, so this change needs **one USB cable session per unit**. After that session, firmware updates go over WiFi again, as before.
 
 This guide is for units that run beta.504 or an older 2.x beta. A new unit, or one you flash from scratch over USB anyway, does not need it.
 
@@ -12,20 +12,20 @@ Open `http://<unit ip>/api/v2/device/info` and look at `partition_layout` and `p
 
 | You see | Meaning |
 |---|---|
-| `partition_layout` missing, or `safeboot` | Old layout. Migrate once before you install beta.521 or newer. |
-| `safeboot2` | New layout. Nothing to do. |
+| `partition_layout` missing, `safeboot` or `safeboot2` | Old layout (`safeboot2` is the 2304 KB table that only the two bench units ran). Migrate once before you install beta.522 or newer. |
+| `safeboot3` | New layout. Nothing to do. |
 | `unknown` | The unit reports a table the firmware does not know. Ask for help before you flash anything. |
 
 The two fields exist since beta.496. A unit on beta.474 or older does not show them: treat it as the old layout.
 
-It concerns every unit on a 4 MB ESP32-S3 board that was set up before beta.521: the OT-Direct board and an OTGW Classic with an S3 Mini or S3 Mini Pro.
+It concerns every unit on a 4 MB ESP32-S3 board that was set up before beta.522: the OT-Direct board and an OTGW Classic with an S3 Mini or S3 Mini Pro.
 
 **What the unit does if you update through the browser anyway** (ADR-298, the sections on the fallback, NOT VERIFIED on a unit): the `/update` page and `scripts/ota_flash.py` read a marker (`otgw-layout=...`) from the image and refuse an image built for the other layout. A unit that skipped the earlier release (the one that only reports the layout) cannot check that marker: the new firmware can then land on the old layout, runs with its old 768 KB file system and settings intact but with old web files, warns at boot (telnet) and on the update page that a USB migration is needed, and refuses further images for the other layout. Nothing is erased in that case. Migrate as below.
 
 ## What you need
 
 - The unit's USB cable, plugged into your computer (a data cable, not a charge-only one).
-- The flash zip of beta.521, unpacked into its own folder. It holds `flash_otgw.sh`, `flash_otgw.bat` and two migration images (`*-migrate-0x0.bin` and `*-migrate-rest.bin`).
+- The flash zip of beta.522, unpacked into its own folder. It holds `flash_otgw.sh`, `flash_otgw.bat` and two migration images (`*-migrate-0x0.bin` and `*-migrate-rest.bin`).
 - The unit's IP address (or name) and, if you set one, its admin password.
 
 Do not use a plain full flash (`merged-full`) for this: it erases everything, including the WiFi credentials.
@@ -45,7 +45,7 @@ Do not use a plain full flash (`merged-full`) for this: it erases everything, in
    2. Writes the two migration images over USB (the first at 0x0, the second around the area that holds the WiFi credentials, so they stay).
    3. Waits up to 3 minutes for the unit to answer on its address.
    4. Uploads `settings.ini` and the runtime files back, restarts the unit, and compares the settings key by key.
-5. When the tool prints "Migration done", open `http://<unit ip>/api/v2/device/info`. `partition_layout` should now read `safeboot2`, equal to `partition_layout_expected`. Leave the unit alone for five minutes and check that the boot counter does not move.
+5. When the tool prints "Migration done", open `http://<unit ip>/api/v2/device/info`. `partition_layout` should now read `safeboot3`, equal to `partition_layout_expected`. Leave the unit alone for five minutes and check that the boot counter does not move.
 
 From here on the unit takes firmware updates over WiFi through the `/update` page.
 
@@ -78,7 +78,7 @@ What `--migrate` is meant to do with your data: save `settings.ini` and the 11 r
 - **The exit code is the verdict.** `0` means the migration and the comparison went through. `1` means a failure: settings.ini could not be saved or was empty (nothing written), the unit did not come back (`:393`), the settings.ini upload failed (`:400`), or the comparison found a difference (`:411-413`). `2` means a bad argument or a missing image. A script that wraps the tool must treat anything other than `0` as failed. A failed upload of one runtime file is only a warning (`:405`) and does not change the exit code: read the output for `Upload of ... failed`.
 - **`[ERROR] Settings changed after the restore: <keys>`** (`:55`): after the restore, the unit reports another value, or lacks the key, for the keys listed. The tool then prints "Restore them by hand from <backup folder>" and exits `1`. Keys the firmware has retired on purpose are not counted. What to do: open the backup folder named in the output, compare `settings.ini` with `settings-after.ini` for the listed keys, and upload the saved `settings.ini` again through the web UI file upload. Do not run `--migrate` again just for this: the layout is already new.
 - **SAT files and the `/sat` directory.** Two of the saved files live in `/sat/` (`/sat/sat_preset.json`, `/sat/sat_hcr.json`). The upload creates the `/sat` directory when it is missing (TASK-3195), so they come back even on a unit that has no `/sat` yet. If after a migration those two files are missing, check the output for `Upload of /sat/... failed` and upload them by hand from `<backup folder>/keep/sat/`. The other SAT files sit in the root and are uploaded there.
-- **Check after the run:** `http://<ip>/settings.ini` and your SAT page show your values again, and `partition_layout` reads `safeboot2`. If the exit code was not `0`, assume nothing came back and restore by hand.
+- **Check after the run:** `http://<ip>/settings.ini` and your SAT page show your values again, and `partition_layout` reads `safeboot3`. If the exit code was not `0`, assume nothing came back and restore by hand.
 
 ## Going back to the previous release
 

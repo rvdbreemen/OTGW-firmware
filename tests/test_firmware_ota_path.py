@@ -105,9 +105,11 @@ int main() {
   run("dual_slot", {A0, A1}, 0);               // a table with a spare OTA slot
   // ADR-298: the table is told by the size of app0, not by the partition names
   const esp_partition_t A0old = {0, ESP_PARTITION_SUBTYPE_APP_OTA_0, "app0", true, 0x230000};
-  const esp_partition_t A0new = {0, ESP_PARTITION_SUBTYPE_APP_OTA_0, "app0", true, 0x240000};
-  const esp_partition_t A0odd = {0, ESP_PARTITION_SUBTYPE_APP_OTA_0, "app0", true, 0x250000};
+  const esp_partition_t A0mid = {0, ESP_PARTITION_SUBTYPE_APP_OTA_0, "app0", true, 0x240000};
+  const esp_partition_t A0new = {0, ESP_PARTITION_SUBTYPE_APP_OTA_0, "app0", true, 0x250000};
+  const esp_partition_t A0odd = {0, ESP_PARTITION_SUBTYPE_APP_OTA_0, "app0", true, 0x260000};
   runL("layout_old_safeboot", {SB, A0old}, 1);
+  runL("layout_2304_safeboot", {SB, A0mid}, 1);
   runL("layout_new_safeboot", {SB, A0new}, 1);
   runL("layout_odd", {SB, A0odd}, 1);
   runL("layout_legacy", {A0old}, 0);
@@ -157,7 +159,8 @@ class FirmwareOtaPath(unittest.TestCase):
 
     def test_the_layout_is_told_by_the_app0_size_not_by_the_names(self):
         self.assertEqual(self.rows.get("layout_old_safeboot", {}).get("layout"), "safeboot")
-        self.assertEqual(self.rows.get("layout_new_safeboot", {}).get("layout"), "safeboot2")
+        self.assertEqual(self.rows.get("layout_2304_safeboot", {}).get("layout"), "safeboot2")
+        self.assertEqual(self.rows.get("layout_new_safeboot", {}).get("layout"), "safeboot3")
         self.assertEqual(self.rows.get("layout_odd", {}).get("layout"), "unknown")
         self.assertEqual(self.rows.get("layout_legacy", {}).get("layout"), "legacy")
         self.assertEqual(self.rows.get("layout_empty_factory", {}).get("layout"), "legacy")
@@ -171,7 +174,7 @@ class FirmwareOtaPath(unittest.TestCase):
         csv = (HERE.parent / "partitions_otgw_esp32.csv").read_text(encoding="utf-8")
         row = [l for l in csv.splitlines() if l.startswith("app0")][0]
         size = int(row.split(",")[4].strip(), 16)
-        name = {0x230000: "safeboot", 0x240000: "safeboot2"}[size]
+        name = {0x230000: "safeboot", 0x240000: "safeboot2", 0x250000: "safeboot3"}[size]
         self.assertEqual(self.rows["layout_old_safeboot"]["expected"], name,
                          "partitionLayoutExpected() is not the table partitions_otgw_esp32.csv describes")
 

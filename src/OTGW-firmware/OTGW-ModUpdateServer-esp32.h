@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : OTGW-ModUpdateServer-esp32.h
-**  Version  : v2.0.0-beta.521
+**  Version  : v2.0.0-beta.522
 **
 **  ESP32 OTA update server — functional equivalent of the ESP8266
 **  OTGW-ModUpdateServer with Nodoshop hardware watchdog feeding.
@@ -125,7 +125,8 @@ inline const char *firmwareOtaPath() { return firmwareOtaPathFor(hasSpareAppOtaS
 // names (the +64K table keeps them). device/info "partition_layout":
 //   "legacy"    no safeboot app (the table before ADR-191)
 //   "safeboot"  app0 2240K (0x230000), LittleFS 768K
-//   "safeboot2" app0 2304K (0x240000), LittleFS 704K
+//   "safeboot2" app0 2304K (0x240000), LittleFS 704K (ADR-298)
+//   "safeboot3" app0 2368K (0x250000), LittleFS 640K
 //   "unknown"   any other app0 size
 // "partition_layout_expected" is the table this firmware is built for (partitions_otgw_esp32.csv); a unit on another
 // one needs the one-time USB migration, and the /update page blocks the one-action update until then.
@@ -133,6 +134,7 @@ inline const char *partitionLayoutFor(bool safeboot, uint32_t app0Size) {
   if (!safeboot) return "legacy";
   if (app0Size == 0x230000u) return "safeboot";
   if (app0Size == 0x240000u) return "safeboot2";
+  if (app0Size == 0x250000u) return "safeboot3";
   return "unknown";
 }
 inline const char *partitionLayout() {
@@ -142,7 +144,7 @@ inline const char *partitionLayout() {
 // The table this firmware is built for (partitions_otgw_esp32.csv; tests/test_partition_mirrors.py checks it). The same
 // word is in the app image as "otgw-layout=<word>": the /update page and scripts/ota_flash.py read it from the IMAGE
 // before they send it, so an image for another table is refused while an older running app cannot know about it.
-#define OTGW_PARTITION_LAYOUT "safeboot2"
+#define OTGW_PARTITION_LAYOUT "safeboot3"
 static const char kPartitionLayoutMarker[] __attribute__((used)) = "otgw-layout=" OTGW_PARTITION_LAYOUT;
 // Returns the word behind the marker, so the marker is referenced and survives the linker's section gc.
 inline const char *partitionLayoutExpected() { return kPartitionLayoutMarker + (sizeof("otgw-layout=") - 1); }

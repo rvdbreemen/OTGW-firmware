@@ -18,7 +18,7 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 SCRIPT = REPO / "scripts" / "check_app_size.py"
 BUILD_PY = REPO / "build.py"
-SLOT = 2359296   # ota_0 in partitions_otgw_esp32.csv (0x240000)
+SLOT = 2424832   # ota_0 in partitions_otgw_esp32.csv (0x250000)
 
 
 class AppSizeCheck(unittest.TestCase):
@@ -39,6 +39,16 @@ class AppSizeCheck(unittest.TestCase):
         self.assertIn("free %d B" % (SLOT - size), out)
         self.assertNotIn("WARN", out)
         self.assertNotIn("FAIL", out)
+
+    def test_above_the_old_2240k_slot_warns_about_unmigrated_units(self):
+        # F1 of the ADR-316 review: 94.7 % of 2368K is 2,296,000 B, above the 0x230000 of the ADR-191 table but under 95 %
+        size, rc, out = self.run_check(94.7)
+        self.assertEqual(rc, 0, out)
+        self.assertGreater(size, 0x230000)
+        self.assertIn("2240K slot", out)
+        self.assertIn("flash_otgw --migrate", out)
+        size, rc, out = self.run_check(94)
+        self.assertNotIn("2240K slot", out)
 
     def test_96_percent_warns_and_continues(self):
         _, rc, out = self.run_check(96)

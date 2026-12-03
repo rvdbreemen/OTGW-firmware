@@ -50,7 +50,7 @@ FLASH_MAP = [
     # ADR-191 safeboot layout (partitions_otgw_esp32.csv). The safeboot updater at
     # 0x10000 is not written here; without it firmware updates stay USB-only.
     ("0x100000", "firmware.bin"),
-    ("0x340000", "littlefs.bin"),
+    ("0x350000", "littlefs.bin"),
 ]
 
 

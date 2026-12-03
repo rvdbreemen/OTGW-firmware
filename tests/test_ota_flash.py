@@ -174,8 +174,8 @@ class OtaFlashDroppedResponse(unittest.TestCase):
 
     # ADR-298: the unit's partition table decides whether a filesystem image may go over WiFi.
     def test_a_unit_on_another_table_than_the_firmware_expects_is_refused_before_any_write(self):
-        FakeDevice.dev_extra = {"partition_layout": "safeboot", "partition_layout_expected": "safeboot2"}
-        self.set_fs_size(0xB0000)
+        FakeDevice.dev_extra = {"partition_layout": "safeboot", "partition_layout_expected": "safeboot3"}
+        self.set_fs_size(0xA0000)
         with self.assertRaises(SystemExit) as cm:
             self.run_main()
         self.assertIn("--migrate", str(cm.exception.code))
@@ -183,22 +183,22 @@ class OtaFlashDroppedResponse(unittest.TestCase):
 
     def test_an_image_of_another_size_than_the_partition_of_the_unit_is_refused(self):
         FakeDevice.dev_extra = {"partition_layout": "safeboot", "partition_layout_expected": "safeboot"}
-        self.set_fs_size(0xB0000)
+        self.set_fs_size(0xA0000)
         with self.assertRaises(SystemExit):
             self.run_main()
         self.assertEqual(FakeDevice.events, [])
 
     def test_an_old_firmware_without_the_layout_fields_is_checked_by_its_filesystem_size(self):
         FakeDevice.dev_extra = {"LittleFSsize": 0.75}   # 768K
-        self.set_fs_size(0xB0000)                       # the image of the 704K table
+        self.set_fs_size(0xA0000)                       # the image of the 640K table
         with self.assertRaises(SystemExit) as cm:
             self.run_main()
         self.assertIn("another partition table", str(cm.exception.code))
         self.assertEqual(FakeDevice.events, [])
 
     def test_a_matching_image_goes_through(self):
-        FakeDevice.dev_extra = {"partition_layout": "safeboot2", "partition_layout_expected": "safeboot2"}
-        self.set_fs_size(0xB0000)
+        FakeDevice.dev_extra = {"partition_layout": "safeboot3", "partition_layout_expected": "safeboot3"}
+        self.set_fs_size(0xA0000)
         rc, out = self.run_main()
         self.assertEqual(rc, 0, out)
         self.assertEqual(FakeDevice.events, ["fs"])
@@ -221,15 +221,15 @@ class OtaFlashDroppedResponse(unittest.TestCase):
     # ADR-298 review F1: the image being sent says which table it is built for.
     def test_an_app_image_for_another_table_than_the_unit_has_is_refused(self):
         FakeDevice.dev_extra = {"partition_layout": "safeboot", "partition_layout_expected": "safeboot"}
-        self.set_app(b"otgw-layout=safeboot2")
+        self.set_app(b"otgw-layout=safeboot3")
         with self.assertRaises(SystemExit) as cm:
             self.run_with_app()
-        self.assertIn("built for the 'safeboot2'", str(cm.exception.code))
+        self.assertIn("built for the 'safeboot3'", str(cm.exception.code))
         self.assertEqual(FakeDevice.events, [])
 
     def test_an_app_image_for_the_new_table_on_an_old_firmware_is_refused_by_its_filesystem_size(self):
         FakeDevice.dev_extra = {"LittleFSsize": 0.75}   # an old app: no partition_layout, 768K filesystem
-        self.set_app(b"otgw-layout=safeboot2")
+        self.set_app(b"otgw-layout=safeboot3")
         with self.assertRaises(SystemExit):
             self.run_with_app()
         self.assertEqual(FakeDevice.events, [])

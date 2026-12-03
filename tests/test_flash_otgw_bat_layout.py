@@ -42,6 +42,7 @@ class BatLayout(unittest.TestCase):
         self.assertEqual(self.classify("legacy"), "legacy")
         self.assertEqual(self.classify("safeboot"), "safeboot")
         self.assertEqual(self.classify("safeboot2"), "safeboot2")
+        self.assertEqual(self.classify("safeboot3"), "safeboot3")
 
     def test_the_tool_expects_a_table_by_size_and_a_mismatch_points_to_migrate(self):
         self.assertRegex(BAT, r'set "TOOL_APP0_SIZE=0x[0-9A-F]+"')
@@ -50,10 +51,10 @@ class BatLayout(unittest.TestCase):
 
     def test_batch_and_shell_name_the_layouts_alike(self):
         sh = (REPO / "flash_otgw.sh").read_text(encoding="utf-8")
-        for size, name in (("0x230000", "safeboot"), ("0x240000", "safeboot2")):
+        for size, name in (("0x230000", "safeboot"), ("0x240000", "safeboot2"), ("0x250000", "safeboot3")):
             self.assertIn(size, BAT)
             self.assertRegex(sh, r"%s\)\s+echo \"%s\"" % (size, name))
-        self.assertRegex(sh, r'TOOL_APP0_SIZE="(0x230000|0x240000)"')
+        self.assertRegex(sh, r'TOOL_APP0_SIZE="(0x230000|0x240000|0x250000)"')
         self.assertEqual(re.search(r'set "TOOL_APP0_SIZE=(0x[0-9A-F]+)"', BAT).group(1),
                          re.search(r'TOOL_APP0_SIZE="(0x[0-9A-F]+)"', sh).group(1))
 

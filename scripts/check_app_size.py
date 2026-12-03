@@ -6,7 +6,7 @@
 fail_percent defaults to 98. build.py passes 99 only for the esp32-combo-tlsdyn PoC env (research branch, never
 published; Robert 2026-11-19, TASK-2901): its flash shortfall is a recorded risk for a merge into dev, not a waiver.
 
-The esp32-combo app runs from the single app slot app0 (ota_0, 0x240000 B in partitions_otgw_esp32.csv, ADR-191, ADR-298);
+The esp32-combo app runs from the single app slot app0 (ota_0, 0x250000 B in partitions_otgw_esp32.csv, ADR-191, ADR-298);
 the safeboot updater writes it from the factory partition, so the limit is that slot, not twice the image.
 PlatformIO's upload.maximum_size only fails at 100 %; this check makes the headroom visible on every build and
 stops the build while there is still room to plan a size reduction (candidates in TASK-1955 / TASK-1639).
@@ -16,6 +16,7 @@ from pathlib import Path
 
 WARN_PERCENT = 95.0
 FAIL_PERCENT = 98.0
+OLD_SLOT = 0x230000   # app0 of the ADR-191 table (2240K): above it an image does not fit a unit that is not migrated yet
 
 
 def main(argv):
@@ -40,6 +41,9 @@ def main(argv):
         return 1
     if pct > WARN_PERCENT:
         print("WARN: app image above %.0f %% of its slot; plan a size reduction (TASK-1955 candidates)" % WARN_PERCENT)
+    if size > OLD_SLOT and slot > OLD_SLOT:
+        print("WARN: app image above the 2240K slot of the ADR-191 table (%d B): an unmigrated unit stays stuck in safeboot if this image is "
+              "sent through the safeboot page; migrate over USB first (flash_otgw --migrate, ADR-316)" % OLD_SLOT)
     return 0
 
 

@@ -164,7 +164,7 @@ def _require_main_firmware(host, password):
 # ADR-298: the LittleFS partition of each table (a mklittlefs image spans the whole partition). A unit whose table is not
 # the one these images are built for must be migrated over USB first; an image written over WiFi into a partition of
 # another size does not mount (littlefs checks the block count), and the web files and settings.ini are unreadable.
-FS_PARTITION_BY_LAYOUT = {"safeboot": 0xC0000, "safeboot2": 0xB0000}
+FS_PARTITION_BY_LAYOUT = {"safeboot": 0xC0000, "safeboot2": 0xB0000, "safeboot3": 0xA0000}
 MIB = 1024 * 1024
 
 

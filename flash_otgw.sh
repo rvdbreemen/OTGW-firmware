@@ -102,16 +102,17 @@ ARG_FS=""
 MIGRATE_REST_OFFSET="0xE000"
 # TASK-2028: --update offsets, as flash_otgw.bat (partitions_otgw_esp32.csv, ADR-191: safeboot layout).
 APP_OFFSET="0x100000"
-FS_OFFSET="0x340000"
+FS_OFFSET="0x350000"
 # The table these images are built for, told by the size of app0 in partitions_otgw_esp32.csv (not by the name
 # "safeboot": two tables share the names, and a write at the other table's offsets lands inside its filesystem).
-TOOL_APP0_SIZE="0x240000"
+TOOL_APP0_SIZE="0x250000"
 
 # Layout name for an app0 size read from a partition table (empty size = no app0 entry found).
 layout_name_for_size() {
     case "$1" in
         0x230000) echo "safeboot" ;;    # ADR-191: app0 2240K, LittleFS 768K right after app0
-        0x240000) echo "safeboot2" ;;   # app0 2304K, LittleFS 704K at 0x340000
+        0x240000) echo "safeboot2" ;;   # ADR-298: app0 2304K, LittleFS 704K at 0x340000
+        0x250000) echo "safeboot3" ;;   # app0 2368K, LittleFS 640K at 0x350000
         "")       echo "legacy" ;;
         *)        echo "unknown(app0=$1)" ;;
     esac
@@ -467,7 +468,7 @@ update_flow() {
     ok "Unit layout: $layout   images: $tool_layout"
     if [ "$layout" != "$tool_layout" ]; then
         err "This unit uses the $layout partition layout; these images are for $tool_layout."
-        if [ "$layout" = "legacy" ] || [ "$layout" = "safeboot" ]; then
+        if [ "$layout" = "legacy" ] || [ "$layout" = "safeboot" ] || [ "$layout" = "safeboot2" ]; then
             echo "        Run a one-time migration first:  ./flash_otgw.sh --migrate --host <device ip>" >&2
         else
             echo "        These images do not match that layout; use the flash package of the firmware the unit runs, or a full factory flash." >&2

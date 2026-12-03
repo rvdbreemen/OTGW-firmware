@@ -71,7 +71,7 @@ fi
 FLASH_ARGS=()
 # Offsets from partitions_otgw_esp32.csv (ADR-191 safeboot layout).
 [ "$BUILD_FW" = 1 ] && FLASH_ARGS+=(0x100000 .pio/build/esp32/firmware.bin)
-[ "$FW_ONLY" = 0 ]  && FLASH_ARGS+=(0x340000 "$LOG.fs")
+[ "$FW_ONLY" = 0 ]  && FLASH_ARGS+=(0x350000 "$LOG.fs")
 echo -n "flash ($PORT) : "
 "$PY" -m esptool --chip esp32s3 --port "$PORT" --baud 921600 \
   --before default-reset --after hard-reset write-flash "${FLASH_ARGS[@]}" >"$LOG" 2>&1 || fail

@@ -52,6 +52,7 @@ class Mirrors(unittest.TestCase):
             self.assertRegex(t, r'FS_OFFSET="?0x%X' % FS_OFF, name)
             self.assertRegex(t, r'TOOL_APP0_SIZE="?0x%X"' % APP0_SIZE, name)
             self.assertNotRegex(t, r"0x%X\b" % 0x330000, name + ": the offset of the previous table is left behind")
+            self.assertNotRegex(t, r'FS_OFFSET="?0x340000', name + ": the file-system offset of the 2304K table is left behind")
 
     def test_flash_esp(self):
         t = read("flash_esp.py")
@@ -70,7 +71,7 @@ class Mirrors(unittest.TestCase):
 
     def test_the_firmware_expects_the_layout_the_csv_describes(self):
         h = read("src/OTGW-firmware/OTGW-ModUpdateServer-esp32.h")
-        name = {0x230000: "safeboot", 0x240000: "safeboot2"}[APP0_SIZE]
+        name = {0x230000: "safeboot", 0x240000: "safeboot2", 0x250000: "safeboot3"}[APP0_SIZE]
         self.assertIn('#define OTGW_PARTITION_LAYOUT "%s"' % name, h)
         self.assertIn("app0Size == 0x%Xu) return \"%s\"" % (APP0_SIZE, name), h)
 

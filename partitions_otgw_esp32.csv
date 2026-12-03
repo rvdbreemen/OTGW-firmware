@@ -3,8 +3,8 @@
 # updater project (safeboot/platformio.ini).
 #
 #   safeboot  app/factory  960K   updater (safeboot/), firmware OTA over WiFi
-#   app0      app/ota_0    2304K  main firmware (ADR-298: +64K over ADR-191)
-#   spiffs    LittleFS     704K   v2 web UI + runtime files (label "spiffs" for begin() compat)
+#   app0      app/ota_0    2368K  main firmware (ADR-298: +64K over ADR-191)
+#   spiffs    LittleFS     640K   v2 web UI + runtime files (label "spiffs" for begin() compat)
 #   coredump               64K
 #
 # The bootloader boots "safeboot" when otadata is blank (main firmware erased it
@@ -22,6 +22,6 @@
 nvs,      data, nvs,     0x9000,   0x5000,
 otadata,  data, ota,     0xE000,   0x2000,
 safeboot, app,  factory, 0x10000,  0xF0000,
-app0,     app,  ota_0,   0x100000, 0x240000,
-spiffs,   data, spiffs,  0x340000, 0xB0000,
+app0,     app,  ota_0,   0x100000, 0x250000,
+spiffs,   data, spiffs,  0x350000, 0xA0000,
 coredump, data, coredump,0x3F0000, 0x10000,
