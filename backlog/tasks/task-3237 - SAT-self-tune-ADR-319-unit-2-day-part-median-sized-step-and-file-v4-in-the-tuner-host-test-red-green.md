@@ -6,6 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-03T22:16:57Z'
+updated_date: '2026-12-03T22:51:37Z'
 labels:
   - sat
   - self-tune
@@ -30,4 +31,11 @@ ADR-319 unit 2 of 4, milestone 2.0.0. Implement ADR-319 Decision 1-8 in SATcurve
 - [ ] #3 The ADR-310 advice slot bytes are unchanged across a tuner step (asserted)
 - [ ] #4 The per-decision log line shows E, the per-part medians, the step and the reason
 - [ ] #5 python evaluate.py --quick shows no new FAIL; prerelease bump; esp32-combo build green
+- [ ] #6 Host test on the real tuner block pins the shift (step x shape/4 per stored hour) and the 2-new-hours spacing: red on the ADR-319 emptying code, green on the fix
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-03 23:5x re-cut (otgw-architect): implement ADR-320 (6 counted hours, minimum 6 hours over 2 day-parts, shift by step x shape/4 after a step and keep the hours, next decision after 2 new counted hours, cap 0.20, ADR-228 veto kept), unless the TASK-3236 verdict changes the after-step rule; then ADR-320 is updated first. Starts right behind 3236, not held for Sergeant D (Robert 23:38).
+<!-- SECTION:NOTES:END -->
