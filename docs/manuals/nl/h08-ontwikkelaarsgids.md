@@ -230,7 +230,7 @@ De async-stack vervangt het synchrone `WebServer` + `PubSubClient`-pad (ADR-123)
 
 #### Partitie-layout
 
-De ESP32-S3-partitietabel `partitions_otgw_esp32.csv` geldt voor elk 4 MB-target en is een safeboot-layout (ADR-191): een safeboot-updater (factory) van 960 KB op `0x10000`, een slot van 2240 KB voor de hoofdfirmware (`app0`, ota_0) op `0x100000`, een LittleFS van 768 KB (label `spiffs`) op `0x330000`, plus een coredump van 64 KB. Firmware-OTA via WiFi loopt via de safeboot-updater; de hoofdfirmware schrijft nooit zijn eigen app-slot.
+De ESP32-S3-partitietabel `partitions_otgw_esp32.csv` geldt voor elk 4 MB-target en is een safeboot-layout (ADR-191): een safeboot-updater (factory) van 960 KB op `0x10000`, een slot van 2368 KB voor de hoofdfirmware (`app0`, ota_0) op `0x100000`, een LittleFS van 640 KB (label `spiffs`) op `0x350000`, plus een coredump van 64 KB. Firmware-OTA via WiFi loopt via de safeboot-updater; de hoofdfirmware schrijft nooit zijn eigen app-slot.
 
 #### Flashen (flash_esp.py)
 

@@ -106,8 +106,8 @@ De ESP32-S3-firmware gebruikt een aangepaste partitielayout voor 4 MB flash (ADR
 | nvs | 0x9000 | 20 KB | Non-volatile storage (WiFi-gegevens) |
 | otadata | 0xE000 | 8 KB | OTA state |
 | safeboot | 0x10000 | 960 KB | Updater voor firmware-updates via WiFi |
-| app0 | 0x100000 | 2240 KB | Applicatiefirmware |
-| spiffs | 0x330000 | 768 KB | LittleFS filesystem (webinterface, instellingen, PIC-firmware) |
+| app0 | 0x100000 | 2368 KB | Applicatiefirmware |
+| spiffs | 0x350000 | 640 KB | LittleFS filesystem (webinterface, instellingen, PIC-firmware) |
 | coredump | 0x3F0000 | 64 KB | Core dump opslag |
 
 > **Let op**: Een unit met de eerdere layout (een vroege 2.0.0-alpha) moet eenmalig via USB gemigreerd worden (`flash_otgw --migrate --host <ip>`). Daarna werken firmware-updates via WiFi. Zie [Firmware-updates via WiFi](../../guides/WIFI_FIRMWARE_UPDATE.md) (Engels).

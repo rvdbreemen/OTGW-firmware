@@ -59,11 +59,11 @@ All containers live on a single physical device. There is no Docker, no Kubernet
 | `nvs` | data/nvs | 0x9000 | 20 KB |
 | `otadata` | data/ota | 0xE000 | 8 KB |
 | `safeboot` | app/factory | 0x10000 | 960 KB |
-| `app0` | app/ota_0 | 0x100000 | 2240 KB |
-| `spiffs` (LittleFS) | data/spiffs | 0x330000 | 768 KB |
+| `app0` | app/ota_0 | 0x100000 | 2368 KB |
+| `spiffs` (LittleFS) | data/spiffs | 0x350000 | 640 KB |
 | `coredump` | data/coredump | 0x3F0000 | 64 KB |
 
-- **Migration**: a unit on the old layout (app0 at 0x10000, LittleFS at 0x270000) needs one USB `flash_otgw --migrate`; `flash_otgw --update` reads the unit's partition table and refuses a layout mismatch. The offsets are mirrored in `build.py`, `flash_otgw.bat/.sh` and `flash_esp.py`; `tests/test_build_safeboot.py` fails when they drift.
+- **Migration**: a unit on an older layout (app0 at 0x10000 and LittleFS at 0x270000; or the ADR-191 table with app0 2240 KB and LittleFS at 0x330000; or the bench-only `safeboot2` table with app0 2304 KB and LittleFS at 0x340000; the current layout word is `safeboot3`, ADR-316) needs one USB `flash_otgw --migrate`; `flash_otgw --update` reads the unit's partition table and refuses a layout mismatch. The offsets are mirrored in `build.py`, `flash_otgw.bat/.sh` and `flash_esp.py`; `tests/test_build_safeboot.py` fails when they drift.
 - **Dual-slot boards**: an 8 MB module with a spare OTA slot can still take a direct app upload (`hasSpareAppOtaSlot()`).
 
 ---
@@ -90,7 +90,7 @@ All containers live on a single physical device. There is no Docker, no Kubernet
 
 - **Type**: On-device Flash Storage
 - **Technology**: LittleFS (POSIX-like filesystem in SPI flash)
-- **Platform**: 768 KB `spiffs`-labelled partition at 0x330000 (label kept for `begin()` compatibility)
+- **Platform**: 640 KB `spiffs`-labelled partition at 0x350000 (label kept for `begin()` compatibility)
 - **Description**: The flash partition that stores persistent data and web assets. The image is built by `build.py` (filesystem artifact `*.littlefs.bin`) and flashed separately from the app; writing a filesystem image resets all settings. Provides the POSIX-like file API used for settings persistence, web asset serving and PIC firmware storage.
 - **Contents**:
 
@@ -237,7 +237,7 @@ C4Container
         Container(fw, "ESP32-S3 Firmware", "Arduino C++, AsyncTCP/ESPAsyncWebServer, FreeRTOS", "app0: OT protocol bridge (PIC and/or OTDirect), MQTT, REST API, SAT, sensors, web server. Targets esp32, esp32-classic, esp32-combo")
         Container(safeboot, "Safeboot Updater", "Arduino C++, factory partition", "Firmware upload over WiFi; writes ota_0; rollback target")
         Container(webui, "Web UI", "HTML5/CSS3/JavaScript", "Browser SPA (v2): OT log viewer, SAT dashboard, settings, upload. Served from LittleFS, runs in browser.")
-        ContainerDb(lfs, "LittleFS Filesystem", "LittleFS, 768 KB", "settings.ini, v2 web assets, SAT state, PIC hex, DHW total, reboot log")
+        ContainerDb(lfs, "LittleFS Filesystem", "LittleFS, 640 KB", "settings.ini, v2 web assets, SAT state, PIC hex, DHW total, reboot log")
     }
 
     System_Ext(pic, "PIC OpenTherm Gateway", "PIC16F88 / PIC16F1847 microcontroller on OTGW Classic board")
@@ -569,7 +569,7 @@ Use the wrappers: `build.bat` (Windows) or `./build.sh` (macOS/Linux). They boot
 | Partition table | 0x8000 | same |
 | Safeboot updater | 0x10000 | same |
 | App (`.ino.bin`) | 0x100000 | same (`--update --app <bin>` keeps settings) |
-| LittleFS (`.littlefs.bin`) | 0x330000 | same (`--fs`; resets all settings) |
+| LittleFS (`.littlefs.bin`) | 0x350000 | same (`--fs`; resets all settings) |
 
 Update paths:
 

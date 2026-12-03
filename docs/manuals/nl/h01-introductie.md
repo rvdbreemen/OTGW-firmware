@@ -74,7 +74,7 @@ Releases van 2.0.0 staan op de GitHub Releases-pagina: beta's verschijnen als Gi
 - OT-Direct-modus met de werkingsmodi gateway (standaard), monitor, master en loopback, alleen op hardware zonder PIC, de OpenTherm Gateway OTGW32 (Hoofdstuk 11)
 - Ethernet met runtime-failover van en naar Wi-Fi: alleen met Ethernet-hardware; de OTGW Classic heeft geen Ethernet
 - BLE temperatuursensoren: passieve Bluetooth LE-scan van Xiaomi MiBeacon (plaintext en encrypted v4/v5 via een per-sensor bindkey), ATC/pvvx custom firmware, en BTHome v2
-- Aangepaste 4 MB-partitietabel: een safeboot-updater, één app-slot van 2240 KB en 768 KB LittleFS
+- Aangepaste 4 MB-partitietabel: een safeboot-updater, één app-slot van 2368 KB en 640 KB LittleFS
 
 **SAT (Smart Autotune Thermostat)**
 - Ingebouwde weergecompenseerde PID-verwarmingsregelaar die volledig op het apparaat draait
@@ -120,7 +120,7 @@ De 2.0.0-lijn draait uitsluitend op ESP32-S3. De tabel laat zien wat hij onderst
 | Eigenschap | OTGW Classic + LOLIN S3 Mini |
 |---|---|
 | CPU | 240 MHz, 2 cores |
-| Flash | 4 MB (768 KB voor LittleFS) |
+| Flash | 4 MB (640 KB voor LittleFS) |
 | OpenTherm | Via PIC co-processor (OT-Direct-modus alleen op hardware zonder PIC) |
 | Ethernet | Niet aanwezig |
 | BLE sensoren | Xiaomi LYWSD03MMC via BTHome v2 |
@@ -130,7 +130,7 @@ De 2.0.0-lijn draait uitsluitend op ESP32-S3. De tabel laat zien wat hij onderst
 | S0-pulsteller | Ondersteund |
 | PlatformIO target | `esp32-combo` |
 | Build flag | `BOARD_NODOSHOP_ESP32_COMBO` |
-| OTA-slots | Safeboot-updater + één app-slot van 2240 KB |
+| OTA-slots | Safeboot-updater + één app-slot van 2368 KB |
 | Status | Nieuw in v2.0.0 |
 
 ---

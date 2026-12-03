@@ -44,7 +44,7 @@ De stand staat in de instelling `OTDmode` en blijft na een herstart bewaard. In 
 - **Bijwerken via WiFi:** open `http://<device-ip>/update` en geef de release-zip. De instellingen blijven bewaard; bewaar ze toch eerst.
 
 > **Voor u bijwerkt:** gedurende 1 tot 2 minuten is de thermostaat niet met de ketel verbonden en draait de ketel op zijn eigen instellingen. Kies een moment waarop niemand de komende minuten een warm huis nodig heeft.
-- **Flashindeling:** safeboot 960 KB, firmware 2240 KB, webbestanden 768 KB. Een apparaat met een oudere indeling heeft de eenmalige USB-migratie nodig (`flash_otgw --migrate --host <ip>`).
+- **Flashindeling:** safeboot 960 KB, firmware 2368 KB, webbestanden 640 KB. Een apparaat met een oudere indeling heeft de eenmalige USB-migratie nodig (`flash_otgw --migrate --host <ip>`).
 
 ### 11.4 Hoe het apparaat merkt dat het een OTGW32 is
 
