@@ -1,60 +1,132 @@
-# OTGW-firmware v2.0.0-beta.505 Release Notes (DRAFT, not a release: nothing user-visible has landed since beta.504 yet)
+# OTGW-firmware v2.0.0-beta.521 Release Notes
 
-**Release date:** [DATE-TBD]
+**Release date:** 2026-12-03
 **Branch:** dev
-**Build:** 2.0.0-beta.505 (the githash is in the asset names)
-**Compare:** [v2.0.0-beta.504...v2.0.0-beta.505](https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.504...v2.0.0-beta.505). "What is new in this beta, in plain words" is new for a beta.504 user; a user of beta.503 also reads the section "What changed since beta.503" below it, and a user of an older beta the sections under that.
+**Build:** 2.0.0-beta.521 (the githash is in the asset names)
+**Compare:** [v2.0.0-beta.504...v2.0.0-beta.521](https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.504...v2.0.0-beta.521). "What is new in this beta, in plain words" is new for a beta.504 user; a user of beta.503 also reads the section "What changed since beta.503" below it, and a user of an older beta the sections under that.
 
 > **Disclaimer: this is a beta of 2.0.0.** It is not a stable release and it has had no long field runs. Expect bugs, and keep a way back: save your settings, and keep the flash zip of the 2.0.0 build you run now, so you can flash it back over USB. A 1.x zip is ESP8266 firmware and does not run on an S3 Mini. If you need a gateway that just works, stay on the [1.x releases](https://github.com/rvdbreemen/OTGW-firmware/releases) for now.
 
 > **SAT (the Smart Autotune Thermostat) is experimental and off by default.** If you do not switch SAT on, the SAT changes below do not touch your gateway.
 
+> **BREAKING: this beta changes the flash layout. Every unit needs ONE USB flash, there is no update over WiFi for this step.** Read "Before you flash" below before you touch the update page.
+
 ## In short
 
-- **What this is:** beta.505 of the 2.0.0 line. [WHAT-TBD: one sentence per landed user-visible change, with its TASK number]
-- **Who it is for:** anyone who runs SAT and wants to help test it.
-- **How to update:** first save your settings (`curl http://<ip>/api/v2/settings -o settings-backup.json`). A unit that already runs 2.0.0: open `/update`, give it the flash zip, press **Update** and let it finish. A new S3 Mini or a unit on 1.x: USB first flash with `flash_otgw`, see "Before you flash".
-- **What is not tested:** [BENCH-TBD]
+- **What this is:** the first 2.0.0 beta with the new flash layout and with optional remote telemetry (a diagnostic recording that is only sent if you say yes).
+- **Who it is for:** anyone who runs the 2.0.0 betas and can plug the gateway into a computer once.
+- **How to update:** save your settings first (`curl http://<ip>/api/v2/settings -o settings-backup.json`), then run the migration tool over USB once, see "Before you flash". After that, updates go over WiFi again.
+- **What is not tested:** see "Not verified yet, in plain words". The short version: no 8 hour telemetry run on this exact build before publishing, no outage test of the receiving server, no test of the question on a clean unit, and going back to the old layout.
 
 ## Which builds are in this beta
 
-This beta is **build beta.505**. The previous public beta was beta.504, so this beta carries exactly the changes listed below. [SOAK-TBD: soak of the final build, restarts, restart counter, MQTT, crash log, free memory] [COUNT-TBD]
+This beta is **build beta.521**. The previous public beta was beta.504; builds beta.505 to beta.520 were internal and were never published, so this beta carries everything that landed after beta.504. beta.521 was tested on the bench in a soak of 7 hours 34 minutes on one unit and in USB migrations on two units (see "Not verified yet"). Soak: the release build runs at least 1 hour on a bench unit before this release is published; the result and the 8 hour run follow in the #beta-testing thread.
 
 If you run beta.504, the changes below are what you get. If you run beta.503 or older, read the section "What changed since beta.503" and the sections below it as well.
 
 ---
 
+## Before you flash
+
+**You need a USB cable, once per unit.**
+
+1. **Save your settings.** `curl http://<ip>/api/v2/settings -o settings-backup.json`, and keep a copy of `http://<ip>/settings.ini`.
+2. **Check your unit.** Open `http://<ip>/api/v2/device/info`. If `partition_layout` is missing or says `safeboot`, you need the one-time USB step. If it says `safeboot2`, you do not. A new S3 Mini that you flash over USB for the first time already gets the new layout.
+3. **Run the migration over USB.** With the unit connected to your computer, from the unpacked flash zip: Windows `flash_otgw.bat --migrate --host <ip>`, Linux and macOS `./flash_otgw.sh --migrate --host <ip>` (add `--password <pw>` if you set an admin password). The tool saves your settings, writes the new layout around your WiFi login, waits up to 3 minutes for the unit, puts your settings back and compares them key by key. When it prints "Migration done", check that `partition_layout` reads `safeboot2`. The full steps and what to do when something goes wrong are in `docs/guides/USB_MIGRATION_PARTITION_LAYOUT.md`.
+4. **Do not use the plain full flash for this.** It erases everything, including your WiFi login.
+
+Why: the firmware has grown and no longer fits the old firmware slot. The slot grows from 2240 KB to 2304 KB and the file system shrinks from 768 KB to 704 KB. A running unit cannot rewrite its own partition table over WiFi, so this one step needs a cable.
+
+What stays: your WiFi login, your settings and the runtime files the tool lists (SAT state, the 7-day advice file, sensor labels, markers, reboot counter and log). What is lost: anything else in the file part, for example files you uploaded by hand. Keep your own copies.
+
+If you update through the browser anyway: the update page refuses an image built for the other layout. A unit that skipped the earlier release cannot check that, so the new firmware can land on the old layout; it then runs with its old web files and warns on the update page and at boot until you migrate. Nothing is erased in that case.
+
+Going back to beta.504 or older after the migration: plan for a full erase (a full flash of the old release over USB, which also erases your WiFi login and settings). This has not been tried on a unit yet.
+
+Other things to know before you flash: updates for units already on the new layout go through `/update` with the zip as before; port 25238 stays opt-in.
+
+---
+
 ## What is new in this beta, in plain words
 
-[LANDED-TBD: no user-visible change has landed in `origin/dev` since the tag of beta.504. As of 2026-12-02 06:00 laptop time the commits since the tag change documentation, task administration, the register pointer and the release tooling only (see "Behind the scenes"). Fill this section from `git log v2.0.0-beta.504..origin/dev -- src/ scripts/ build.py platformio.ini` when the firmware tasks land.]
+### Remote telemetry (optional, off unless you say yes)
 
-<!-- PLANNED, NOT LANDED (do not publish until the task is on origin/dev and benched):
-TASK-3173 (advisor port, the 5.1.0 method): the advice values are renamed with no aliases, Robert 2026-11-29 10:15 ("Direct hernoemen", register entry 568). Draft BREAKING line for these notes: "BREAKING for anyone who reads the beta.504 advice values: MQTT `sat/curve_tune/advice_7d/coeff` is now `.../estimated` and `.../days_with_data` is now `.../sample_days`; in REST `curve_tune.advice_7d` the fields `coeff` and `days_with_data` are now `estimated` and `sample_days`. There are no aliases. The value also changes meaning: it is the median of the daily shape-weighted medians (beta.504: the median of the daily weighted means), as in SAT 5.1.0." (the meaning change is the architect's design, register entry 569; confirm against the landed task.)
-Daily log line for the advice in the next build, Robert 2026-11-29 09:27 UTC (register entry 570); the task id and the line name are open (the architect's TASK-3177 as named by the coordinator). Draft line: "SAT writes one log line per local day with the advice values, so a capture holds them (TASK-3177)." -->
+(ref: TASK-2937, TASK-3092, TASK-3133, TASK-3135, TASK-3137, TASK-3192)
 
-### Not verified yet, in plain words
+Remote telemetry sends a diagnostic recording of your gateway to a server of the firmware maker, so that problems that show up only in real homes can be found. It does what a capture does when you report a problem, but automatically. **It is off unless you say yes.** It needs a board with extra memory (PSRAM); on a board without it nothing is ever sent, and Settings says so.
 
-- [NOTVERIFIED-TBD: one line per landed change, plus: SAT with a real boiler; the advice from real data (not yet seen from real counted hours)]
+- **The question:** after the first set-up, the web page asks "Help improve the firmware? (optional)" with two buttons that look the same: "Yes, help out" and "No, keep it off". Answering No is final. If you switch it off later under Settings, the question may come back once after a new release.
+- **What is sent:** the heating measurements and the diagnostic log: OpenTherm messages between thermostat and boiler (temperatures including the room temperature, setpoints, flame on or off), the decisions of SAT, error and debug lines, and gateway events such as setting changes, MQTT and REST traffic, commands sent to the boiler (also those typed into the network serial port), and weather and sensor readings. It shows when your heating runs, so roughly when someone is home. Your settings go along: numbers and on or off values as they are, text values only as "set" or "empty". A location you entered for the weather feature is rounded to about 11 km.
+- **What is removed or masked:** passwords and tokens, your WiFi name, the gateway's MAC address and host name, IP addresses (IPv4 and IPv6), e-mail addresses, the serial numbers of connected sensors, and the MQTT broker, user name, topic prefix and NTP server name. Your gateway is known by an ID that cannot be traced back to its MAC address. The data is pseudonymous, not anonymous: the ID, the rounded location and the heating times together can point to one household. The cleaning works by pattern matching and is not perfect: a name it does not recognise, such as a host name with an unusual ending or a one- or two-letter MQTT user name, can still appear in a diagnostic line.
+- **Where and how long:** on a server of the firmware maker (a NAS at the maker's home), over an encrypted connection that passes through Cloudflare's network, which can technically see it in transit. Data is deleted after 30 days, or within 7 days when you ask: quote the gateway ID shown under Settings > System > Remote telemetry, in a GitHub issue or on the Discord support channel. The firmware cannot enforce or show that deletion; it is a promise of the server side.
+- **Your choice:** Settings > System > Remote telemetry (marked Experimental) has the switch, the status, the gateway ID with a Copy button, the date and version of your consent and a button that shows the full text. Switching it off stops sending at once; data already sent stays until it is deleted. A small badge in the header shows "Telemetry online", "paused" or "offline" while it is on.
+- **If the text changes:** the consent has a version. When a release changes what is sent, the question opens again and nothing is sent under the old Yes.
+- **Language:** the question and the card are in English in every web UI language for now (Dutch, German and Greek packs show the English text). The translation follows in a later build (TASK-3211).
+- **For scripts and Home Assistant:** the opt-in is in the REST API (`remotetelemetry`, with the version of the consent text, and `remotetelemetryresetid`) and in the health call (`remote_telemetry`). There is no `settings.ini` key: a key you add by hand is ignored.
 
-### Known issues
+### One USB flash for the new flash layout
 
-- Memory dips on a board without extra memory (TASK-3024). On a board without extra memory the lowest free memory fell to 4080 bytes about 7 minutes after the start and to 624 bytes about 49 minutes after the start in the soak of beta.496, with one critical memory state; the unit recovered within a minute each time, with no restart and no crash. The same unit showed a dip to 2852 bytes about 42 minutes after the start in the soak of beta.474. The cause is not explained yet and the dips vary from start to start. In the 2 hour simulation window of beta.503, a second unit with the same kind of board, running an earlier candidate build of beta.503, fell to a lowest free memory of 524 bytes, seen right after a burst of settings changes; earlier in the same window it fell to 1548 and 1484 bytes. Each episode entered the critical memory state once, without a restart, and the free memory returned to normal at once. A page load or a burst of settings changes can coincide with it. We are still investigating the cause (TASK-3024).
-- A restart after reading the crash log (TASK-3168). In one 24 hour capture on an earlier beta, a restart (task watchdog) happened while the capture tool asked the unit for its crash log. From beta.504 the crash-log route serves a copy held in memory (see "What is new in this beta"), which lowers the chance. `GET /reboot_log.txt`, `/crashlog.log` and `/api/v2/device/coredump` still read the file system on the web task. Before beta.504 the same path existed in every beta; it is rare (one restart in 23 hours of polling every minute).
-- The retained state echo of the SAT settings topics (`sat/weather_lat`, `sat/weather_lon`, `sat/zone_count` and the other static `sat/*` settings) is published only once SAT is not held back by its start gates: the first 60 seconds after boot, a lost OpenTherm link, or a missing outside temperature. Setting them over MQTT or REST still works.
-- On a unit without a boiler, a retained margin topic stays stale until SAT is active.
-- On a unit without extra memory, two web pages open at the same time plus other requests can bring the memory low for a moment; the unit recovered by itself in our test.
-- WiFi packet loss and failing filesystem updates while BLE scanning is on (TASK-3126); the web interface can be unreachable for up to about 3 minutes after a severe low-memory event (TASK-3025, TASK-3119, TASK-3123).
-- For the 1.x line, not 2.x: the real 1.x `flash_otgw.sh` in an empty folder exits with code 2 before it downloads anything.
-- The older known issues under "Known issues" at the end of these notes still apply.
+(ref: TASK-2980, TASK-3195)
 
+The flash layout changes (see "Before you flash"). The migration tool saves and restores the same runtime files as the update page does, uploads `settings.ini` through a temporary file, and the settings call answers 409 "settings.ini was replaced by an upload; reboot to apply it" while an uploaded file waits for a restart, so a settings change cannot be lost silently.
+
+### The gateway ID, and a smaller update page
+
+(ref: TASK-3010, TASK-2980, TASK-1224, TASK-1696)
+
+Remote telemetry knows your gateway by a new ID (a hash of the MAC address and a secret kept on the gateway, not the old `otgw-<MAC>` name); it shows in Settings without waiting. The update pages are smaller (their script and style are shrunk and the favicon is 885 bytes instead of 3627), which is what makes the larger firmware slot fit.
+
+### Local diagnostic recording now runs on the telemetry recorder
+
+(ref: TASK-2984, TASK-1991)
+
+The routes `/api/v2/diag/recording*` stay, but the old separate recorder is gone: the local recording reads from the same recorder as telemetry. On a board without extra memory a recording starts only when it fits and is refused otherwise, before any memory is taken (TASK-3026).
 
 ### Behind the scenes
 
-- [COUNT-TBD] commits since beta.504, of which [COUNT-TBD] change firmware or tool code. Up to origin/dev f6065328a (2026-12-02): 14 commits since the tag; none changes `src/`; the ones that change scripts are TASK-3176 (the per-build ledger scripts: `scripts/buildledger.py`, `build.py`, `scripts/beta_publish.py`, `scripts/discord-post-build.sh`; release tooling, nothing you need to do). The rest is documentation (TASK-3175 the ledger rule in the skills and the build guide, TASK-3174 the tracking task of beta.504, the MQTT note on the advice topics, the evidence notes of TASK-3167, TASK-3168, TASK-3169 and TASK-3163, TASK-3173 the advisor task and ADR-310), the decisions register pointer, and TASK-1973 (planned for 2.1.0).
+The rest of the changes since beta.504 are the build-up of the telemetry feature and its tooling, with no separate effect you notice: the receiving side and its enrolment, the lossless record format and the queue that keeps data until it is uploaded, the memory handling of the encrypted connection on boards with extra memory, the privacy cleaning and its tests, the build-size checks and the per-build ledger scripts of the release tooling (TASK-1473, TASK-1963, TASK-1971, TASK-1972, TASK-1974, TASK-1979, TASK-2901, TASK-2937, TASK-2983, TASK-3001, TASK-3026, TASK-3030, TASK-3031, TASK-3092, TASK-3133, TASK-3135, TASK-3137, TASK-3139, TASK-3140, TASK-3176). Some task numbers appear only in the text of those commits as background and change nothing by themselves: TASK-1224, TASK-1696 (part of the smaller update page above), TASK-2902 to TASK-2907 (earlier numbers of the recorder steps), TASK-2955, TASK-2981, TASK-2985. 99 code commits since beta.504 change firmware or tool code; nothing in them touches SAT.
+
+### Not verified yet, in plain words
+
+- **The USB migration was run on two bench units** (an OTGW Classic and an OT-Direct board) with the Windows tool: exit code 0, all 215 settings keys equal after the restore, and on one unit the two SAT files came back with identical checksums. An earlier test build (beta.516) lost the settings on the same step (29 keys came back as defaults); that was fixed before beta.521. **Not shown:** a USB write that stops halfway, a unit that skipped the earlier release and updates through the browser, the Linux and macOS tools, and duration on a slow computer.
+- **Going back** to the old layout after the migration.
+- **Remote telemetry was released on a short soak, on purpose.** The maintainer decided on 2 December to publish this beta with telemetry after the normal 1 hour soak of the release build. His own protocol asked for an 8 hour run on the release build before the merge. That run was NOT done: it starts when this beta is published, on exactly this build, and its result will be posted. If you do not want to be part of that, leave telemetry off (it is off unless you say yes).
+- **Remote telemetry, what was shown.** All of it on one unit (an OTGW Classic with extra memory) and on build beta.521 as it was tested on the bench. The program code of this beta is identical to that tested code (a comparison of the two shows no difference in the firmware source; only tests and documents changed).
+  - Delivery: a 7 hour 34 minute soak sent 1818 batches and 1 failed (a time-out after 18.7 seconds; the server stored that batch exactly once, no gaps, no duplicates), with no restart and no memory trouble (lowest free memory 19204 bytes). A later check of 10 minutes found 41 batches sent and 41 stored, no gaps.
+  - Privacy: a scan of 680 stored frames, 3661 debug lines and 1723 events found no IP address, MAC address, WiFi name, host name or e-mail address. The raw log of the same run holds 146 lines with such values, so the empty result means something.
+  - The build hash in the stored batches equals the built program.
+  - A 10 minute replay on an earlier test build (26 November) gave 1559 of 1559 OpenTherm frames identical and in order.
+- **Remote telemetry, what was NOT shown:**
+  - No 8 hour run on the release build (see above).
+  - No outage test: the receiving server was never switched off to see whether the gateway keeps its data and sends the oldest first when it is back. One natural time-out was handled without loss; that is one data point, not the test.
+  - No test on a clean unit: the question dialog, its re-ask after a new release, "No is final" and switching off were checked in code and host tests only, not on a unit that had never been asked. The test unit kept its earlier Yes through the USB migration.
+  - The frame-by-frame comparison of live traffic against the stored data was done on the early test build only, not on this build.
+  - One unit, and only the OTGW Classic with extra memory. A board without extra memory has telemetry off and was not tested for it.
+  - Keeping typed commands out of the recording is not shown on hardware. Known leaks: a command typed into the network serial port (port 25238) can come back in the recording as an echo line, as a "queue full" line, and the boiler's response to it is recorded too. The maintainer accepted the response direction as a named leftover; a fix for the echo and the queue line (TASK-3210) is ready but not in this beta. Do not type passwords or other secrets into port 25238 while telemetry is on.
+  - The masking of a 1-wire sensor address and of an IPv6 address on a unit was not tried.
+  - Deleting data on request within 7 days and the 30 day deletion on live data have not been shown; the 30 day rule was shown on a local test server only.
+  - The Dutch, German and Greek dialog text shows English; no native speaker has read it.
+- SAT with a real boiler, and the 7-day advice from real counted hours, are still not seen.
+
+### Known issues
+
+- **Memory dips, web socket and MQTT keepalive trouble on a board without extra memory (TASK-3024, TASK-3200).** The OT-Direct bench unit shows it most; a fix (TASK-3200) follows in a later build. On this board the lowest free memory fell to a few hundred bytes in some soaks, with one critical memory state each time; the unit recovered within a minute, with no restart and no crash. A web socket stall plus REST load can bring it low. The cause is not explained and the investigation is open (TASK-3200).
+- On a board without extra memory the telemetry switch can show as on although it is disabled and nothing is sent there (TASK-3027, not fixed in this beta).
+- A restart after reading the crash log (TASK-3168), see the notes of beta.504; it is rare.
+- The retained state echo of the SAT settings topics is published only once SAT is not held back by its start gates (the first 60 seconds after boot, a lost OpenTherm link, or a missing outside temperature). Setting them over MQTT or REST still works.
+- On a unit without a boiler, a retained margin topic stays stale until SAT is active.
+- WiFi packet loss and failing filesystem updates while BLE scanning is on (TASK-3126); the web interface can be unreachable for up to about 3 minutes after a severe low-memory event (TASK-3025, TASK-3119, TASK-3123).
+- The older known issues under "Known issues" at the end of these notes still apply.
+
+### How to report
+
+Open a GitHub issue or post on the Discord support channel. Include the firmware version (`/api/v2/device/info`), what you did and what you saw, and a capture when you have one (`capture-mqtt-debug.bat` or `capture-otgw.sh`). Do not paste your `settings.ini`: it holds passwords. To have telemetry data deleted, quote the gateway ID from Settings > System > Remote telemetry.
 
 ### Thanks
 
 To everyone who runs the betas and sends captures: the field data decides what goes in next.
+
+
 
 ---
 
@@ -214,9 +286,9 @@ To everyone who runs the betas and sends captures: the field data decides what g
 - **New retained topic `otgw-firmware/thermostat/override_refused`** (TASK-3033). "false" when the thermostat's own setpoint follows a `TT=` or `TC=` override within 0.25 C, "true" when it still differs 300 seconds after the command (some thermostats ignore the override). A command the PIC refused or never accepted is not counted as a refusal, and nothing is published until a verdict exists. Host tests only. Not verified: a real thermostat, and the PIC retry and refusal path on hardware.
 - **Zone count defaults to 0 extra rooms, zone topics only for rooms with data** (TASK-3102). New and reset installations start with 0 extra rooms (the old default 1 counted the main room). An installation that already saved the zone count keeps its value, and an existing settings file written before this setting existed keeps 1. The zone topics `sat/zone/<n>/active|output|error` are published only for an extra room that has received data, `sat/zone_count` is retained (with the limit described in Known issues), and `/api/v2/sat/status` has a `zones` array. SAT control is not changed. Host tests, red on the old code. The zone count echo (`sat/zone_count`) was verified on a test unit with SAT simulation on, not with a real boiler; see Known issues for when it stays empty.
 
-### OTGW32
+### OT-Direct board
 
-- **Sensible pin defaults on the OTGW32** (TASK-3120). Dallas sensors start on GPIO 4 (the 1-wire pad; the old default GPIO 10 is a board pin and was refused, so sensors never started). The S0 counter starts on GPIO 5, the DI pin of the terminal block (the old default GPIO 12 is the Ethernet clock). An installation that still holds an old default is moved once; a pin you chose yourself is never changed. The GPIO output has no pad on this board: it is hidden and refused (`has_output_pin` is false in `GET /api/v2/device/info`). The S0 counter does not start on the pin the enabled 1-wire sensors use, and says why. Host tests, red on the old code. **Not verified: counting S0 pulses on the DI pin** (it needs an S0 meter or a pulse generator on an OTGW32; untested).
+- **Sensible pin defaults on the OT-Direct board** (TASK-3120). Dallas sensors start on GPIO 4 (the 1-wire pad; the old default GPIO 10 is a board pin and was refused, so sensors never started). The S0 counter starts on GPIO 5, the DI pin of the terminal block (the old default GPIO 12 is the Ethernet clock). An installation that still holds an old default is moved once; a pin you chose yourself is never changed. The GPIO output has no pad on this board: it is hidden and refused (`has_output_pin` is false in `GET /api/v2/device/info`). The S0 counter does not start on the pin the enabled 1-wire sensors use, and says why. Host tests, red on the old code. **Not verified: counting S0 pulses on the DI pin** (it needs an S0 meter or a pulse generator on an OT-Direct board; untested).
 
 ### Web UI
 
@@ -231,12 +303,12 @@ To everyone who runs the betas and sends captures: the field data decides what g
 
 ### Manual
 
-- Manual rows for the new MQTT topics, the zone changes and the OTGW32 pins (TASK-3016, TASK-3102, TASK-3120).
+- Manual rows for the new MQTT topics, the zone changes and the OT-Direct board pins (TASK-3016, TASK-3102, TASK-3120).
 
 ### Not verified yet, in plain words
 
 - The new SAT and MQTT lines (setpoint equal to a preset, weather location, override topic, zone topics) have host tests on the real code that fail on the old code; none of them has run with a real thermostat or boiler. The retained echo of the SAT settings topics was seen on a test unit with SAT simulation on, not with a real boiler (see Known issues). SAT with a real boiler works as in beta.458 except for these lines.
-- OTGW32: no unit ran the new defaults for long, and no S0 pulses were counted on the DI pin (untested).
+- OT-Direct board: no unit ran the new defaults for long, and no S0 pulses were counted on the DI pin (untested).
 - The web page reconnect was tried in headless Chrome, not with several real browsers or a sleeping tab. It is not shown to fix the repeated reconnecting on a board without extra memory (see Known issues).
 - Release files: real 1.x flash tools on Windows and a real ESP8266 were not tried.
 - On two test units the weather location, zone count, S0 pin and SAT preset steps behaved as described, with no settings change left behind. Not benched: an S0 pulse source, the thermostat path of the preset change, a real boiler.
@@ -940,7 +1012,7 @@ The Windows launcher is tested on our bench, also without Python installed. A te
 ### New from beta.458 to beta.474
 
 - **SAT (TASK-3102): new and reset installations start with 0 extra rooms.** The old default of 1 counted the main room. An installation that already saved the zone count keeps its value, and an existing settings file written before this setting existed keeps 1. The zone topics `sat/zone/<n>/active|output|error` appear only for an extra room that has received data.
-- **OTGW32 (TASK-3120): the default pins change.** Dallas sensors start on GPIO 4 and the S0 counter on GPIO 5. An installation that still holds an old default is moved once; a pin you chose yourself is never changed. The GPIO output has no pad on this board and is refused.
+- **OT-Direct board (TASK-3120): the default pins change.** Dallas sensors start on GPIO 4 and the S0 counter on GPIO 5. An installation that still holds an old default is moved once; a pin you chose yourself is never changed. The GPIO output has no pad on this board and is refused.
 
 ### New from beta.432 to beta.438
 
@@ -1315,7 +1387,7 @@ The test details for each range of builds since beta.77, newest first. Each line
 
 - Since beta.496: the one build beta.503 (the builds beta.497 to beta.502 were internal). Each of the SAT points has host tests on the real code that fail on the old code and pass on the change (the SAT test sweep: 128 files, 127 green, 1 skipped). The replays of recorded field runs are open loop. The final build ran a 60 minute soak on one test unit without a restart; the 2 hour simulation window ran on an earlier candidate build on a second test unit. Not tested: a real boiler or thermostat, the flame wait and the underheat exit together on a cold boiler, a boiler that answers a return temperature of 0.0.
 - Since beta.474: the one build beta.496 (the builds beta.475 to beta.495 were internal). Each SAT, web UI and update-safety change has host tests on the real code that fail on the old code and pass on the change; the SAT test sweep and the web UI test set pass except the known exceptions (one old web UI test fails on dev as well); the evaluator shows no failures. The build ran on two test units for 72 and 63 minutes without a restart, crash or watchdog (see above). The SAT switching was run in SAT simulation on two test units, without boiler and thermostat. Not tested: a real boiler or thermostat, the saturation exit in the simulation, a hot-water draw in the OFF phase, the mode after a restart in PWM, the free space of the filesystem.
-- Since beta.458: the one build beta.474 (the builds beta.459 to beta.473 were internal). Each SAT, MQTT and OTGW32 change has host tests on the real code that fail on the old code and pass on the change. The web UI changes have tests on the real web UI files and a layout check in a real browser with synthetic data; the reconnect change was tried in headless Chrome only. The release file change was tested with the real 1.x `flash_esp.py` (tag v1.7.10). Soak of the exact build: 62 minutes on a Classic with an S3 module and extra memory and 60 minutes on an OT-Direct board without extra memory, both without a restart or a crash. The setting steps were run on both units without a restart.
+- Since beta.458: the one build beta.474 (the builds beta.459 to beta.473 were internal). Each SAT, MQTT and OT-Direct board change has host tests on the real code that fail on the old code and pass on the change. The web UI changes have tests on the real web UI files and a layout check in a real browser with synthetic data; the reconnect change was tried in headless Chrome only. The release file change was tested with the real 1.x `flash_esp.py` (tag v1.7.10). Soak of the exact build: 62 minutes on a Classic with an S3 module and extra memory and 60 minutes on an OT-Direct board without extra memory, both without a restart or a crash. The setting steps were run on both units without a restart.
 - Since beta.451: the one build beta.452, which changes one thing in SAT: how long the pause lasts after someone draws hot water late in a heating burst. The changed part has 10 automatic checks; run against the old SAT code, 5 of the 10 fail, and against the change all 10 pass. The build then ran for about 3.5 hours on one test unit (an OTGW Classic with an S3 module, no boiler, no thermostat) with SAT's built-in boiler simulation: the heating bursts and the hot-water pause and resume messages appeared in the log, with no crash text and no new error line. **That run could not show the difference between the old and the new code:** in the simulation a hot-water draw also cools the simulated room, so SAT asks for the maximum heat and the pause disappears with either code. The same code ran 5 hours 43 minutes overnight on a test unit: no restart, no crash report, memory steady, connection to the MQTT broker never lost. The unit was not put under heavy load in this run. Not verified: the change with a real hot-water tap or a real boiler, and with a thermostat attached. Nothing else changed in this build; the Home Assistant, MQTT and web page parts keep the checks listed for beta.451 below. There are no long field runs. macOS runs of the capture tool were not part of this build.
 - From beta.438 to beta.451: the 13 builds beta.439 to beta.451. Each firmware change has host tests on the real code and a build; the Home Assistant change has a test that compares the discovery messages of the old and the new code (the same 1755 topics, entity ids and names). A 13 minute check of the build before the last fix, 2.0.0-beta.450+944e29d, on one OTGW Classic with an S3 module: no restart, no crash log entry, no panic text, MQTT connected in 25 of 25 samples, and the PINGRESP time to the bench broker was 0.9 ms at most. The retained PIC settings topics were published once in a 330 second window and not periodically. That check also showed that SAT topics were held too long, which beta.451 fixes (TASK-3105). The image githash of beta.451 stays 628de05: the tag sits on a later documentation commit, and the sources under src/ are identical to the image. The SAT-on check of 2.0.0-beta.451+628de05 on one OTGW Classic with an S3 module, with SAT on and without a boiler: a set command was echoed on the state topic within 6 seconds in 10 of 10 tries (0.05 to 0.65 s), and 17 SAT messages were published in 300 seconds with nothing changing (beta.438 on the same unit: 10 to 18 per 5 minutes); the longest gap between two messages was 105 seconds. Beta.450 on the same unit published none. Not verified: SAT behaviour with a boiler or a thermostat attached. Not verified: the Home Assistant change on a new installation, a run on a degraded network, and each held MQTT step switched on and off on its own. The one hour run of this exact release build is added to the release description when it is published. Not verified: how long the whole Home Assistant discovery takes after a restart on a unit without extra memory. There are no long field runs. macOS runs of the capture tool were not part of this build.
 - From beta.432 to beta.438: the 6 builds beta.433 to beta.438. Each firmware change has host tests on the real code and a build; the web UI change has a test on the real web UI file. The build ran for 11 h 30 min overnight on a bench OTGW Classic with an S3 module (build 2.0.0-beta.438+bfae2b8, whose sources are identical to the release build the files under src/, build.py and platformio.ini do not differ between the two builds): the unit did not restart, its crash log did not change, no request was rejected and the telnet log shows no panic text. The MQTT broker of the bench was down for the first 9 hours of that run, so the overnight run is not MQTT evidence for that period; after the broker was back, the unit reported an MQTT connection in 330 of 330 health samples and the free heap stayed flat. The frost guard was bench-tested on one OTGW Classic with an S3 module (PIC 6.8) with build 2.0.0-beta.438+bfae2b8, without a boiler: the commands reached the PIC, the reaction of a boiler was not seen. It was not bench-tested on the direct OpenTherm board (host tests only) and has not run in a real house in winter. The expiry of Bluetooth sensor entities per probe (TASK-2971.1) is host-tested only: no such entities appeared in the bench dumps. The Home Assistant discovery changes were checked at payload level, not in a running Home Assistant. There are no long field runs. macOS runs of the capture tool were not part of this build.

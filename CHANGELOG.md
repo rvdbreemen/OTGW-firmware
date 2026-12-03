@@ -5,9 +5,20 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
-No firmware change has landed since beta.504 (checked 2026-12-02 against `origin/dev` f6065328a: no commit since the tag touches `src/`).
+## [2.0.0-beta.521] - 2026-12-03
+
+Build in this beta: beta.521 only (previous public beta: beta.504; beta.505 to beta.520 were internal builds and were never published). Remote telemetry and the new flash layout are the content of this beta; SAT is unchanged.
+
+### BREAKING
+- The flash layout changes: the firmware slot grows from 2240 KB to 2304 KB and the file system shrinks from 768 KB to 704 KB. Every unit set up before this beta needs ONE USB flash with `flash_otgw --migrate --host <ip>`; there is no route over WiFi for this step. Save your settings first. Steps and what is kept: `docs/guides/USB_MIGRATION_PARTITION_LAYOUT.md` (TASK-2980, TASK-3195).
+
+### Added
+- Remote telemetry, optional and off unless the user says yes: a consent question, a card under Settings > System, the REST fields `remotetelemetry` and `remotetelemetryresetid` and `health.remote_telemetry`. No `settings.ini` key. Needs PSRAM. Dialog and card are in English in every language for now (TASK-2937, TASK-3092, TASK-3133, TASK-3135, TASK-3137, TASK-3192, TASK-3010).
 
 ### Changed
+- The local diagnostic recording (`/api/v2/diag/recording*`) runs on the telemetry recorder; on a board without PSRAM a start is refused before any memory is taken unless it fits (TASK-2984, TASK-1991, TASK-3026).
+- The settings call answers 409 "settings.ini was replaced by an upload; reboot to apply it" while an uploaded `settings.ini` waits for a restart; a USB migration keeps the uploaded `settings.ini` and creates `/sat` on upload (TASK-3195).
+- Smaller update pages and favicon (885 bytes instead of 3627) to fit the larger firmware slot (TASK-2980).
 - Release tooling: per-build ledger scripts, `scripts/buildledger.py` (open, add, check, archive), a build line from `build.py`, a ledger gate and publish lines in `scripts/beta_publish.py` and `scripts/discord-post-build.sh` (TASK-3176). Nothing for a user to do.
 
 ### Documentation
@@ -1364,7 +1375,8 @@ Legacy release. See git history for details.
 
 Legacy releases. See git history for details.
 
-[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.504...HEAD
+[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.521...HEAD
+[2.0.0-beta.521]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.504...v2.0.0-beta.521
 [2.0.0-beta.504]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.503...v2.0.0-beta.504
 [2.0.0-beta.503]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.496...v2.0.0-beta.503
 [2.0.0-beta.496]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.474...v2.0.0-beta.496
