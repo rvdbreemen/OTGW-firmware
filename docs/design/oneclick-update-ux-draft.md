@@ -1,6 +1,6 @@
 # One-click upgrade from GitHub releases plus "Show beta releases": UX draft (inventory and states)
 
-Author: otgw-ux-designer, 2026-12-03 23:xx. Status: DRAFT, spec only, no code. The final spec follows the architect's plan (options, integrity, beta channel); every place that depends on it says so. Mockup: `oneclick-update/mockup.html` (`?theme=dark`), sheets at 320 (light), 375 and 1100 (dark). Synthetic data, version numbers are examples.
+Author: otgw-ux-designer, 2026-12-03 23:xx. Status: DRAFT v2, spec only, no code. Decisions since v1 (via the coordinator): files come from the GitHub Pages site of the repo with a sha256 manifest (Robert, DM "A", msg 1578183021792591953, 2026-12-03 23:58); manual upload stays unchanged; the /update page stays English only (Robert, 23:57, verbatim: "De update pagina blijft altijd alleen engels."). Reuse research and test plan: `oneclick-update-research-and-tests.md`. Mockup: `oneclick-update/mockup.html` (`?theme=dark`), sheets at 320 (light), 375 and 1100 (dark). Synthetic data, version numbers are examples.
 
 ## 1. Inventory of today's update UI (read at origin/dev, line numbers of that tree)
 
@@ -27,21 +27,28 @@ Findings that matter for the design:
 
 ## 3. States (mockup letters)
 
-- No update: no chip, no line in Advanced, the source card is not shown. The manual chooser stays. (The page can still show "Check for a new version" only if the architect adds a user-initiated check; not designed here.)
-- A1 Update available, stable. A2 Beta available: only when Show beta releases is on, or when the gateway already runs a beta (today's rule in `updPickNewer`, kept).
-- C1/C2 Source card on the update page: version, tag, size, source, "Install {{ver}} from GitHub", "What is new". Beta card: warning box, a required checkbox ("I understand and want to install this beta"), the button disabled until ticked. A stable card has no checkbox.
-- D Confirm dialog (native `<dialog>`, focus on Cancel, Esc cancels): now and new version, size, one sentence who downloads what (the browser downloads from github.com, checks it, sends it to the gateway), the existing duration and "keep this tab open" sentences, the existing Kept and Starts fresh lists, the optional settings backup link (existing). The admin password prompt is the existing behaviour.
-- E1 Downloading: stepper step 1, progress bar with real bytes ("0.6 of 1.4 MB") only when the server sends a length, else a bar without numbers and the words "Downloading". "Cancel the download" works until the download is finished.
-- E2 Verifying: stepper step 2, one status line.
-- E3 Installing and restarting: the existing steps 3 to 7 with their existing texts and failure texts. No Cancel here: after "Install the firmware" starts there is no safe way back (existing page behaviour).
-- F1 Failed, checksum does not match. F2 Failed, no connection to GitHub. F3 Cancelled. All three say plainly "Nothing was installed and your gateway was not changed" (true only before step 4, so the text is only used for steps 1 to 3). Failures from step 4 on use the existing texts.
-- G Needs USB: the source card is replaced by a plain notice (not red), no button, one reason, one link to the USB instructions. Reuses the existing refusal logic (layout mismatch, no safeboot, direct slots).
-- H Done: all steps ticked, "The gateway runs {{ver}}", "Open web UI". Back in v2 the chip and the Advanced line disappear because the versions are equal.
+Source of the files: the Pages site named by the manifest (decided). The page never reads release files from github.com (blocked by CORS, research section 2).
 
-Rules for every state: status lines use `role="status"`, errors `role="alert"`, buttons at least 44 px, no text below 12 px, steps are text and shape, not colour only, no horizontal scroll at 320 px.
+- A0a Checking: the update page shows "Checking for a newer version..." (`role="status"`) while the ADR-262 check runs or a cached answer is read (6 h cache, as today).
+- A0b Up to date: "You are up to date." with the running version, a "Check again" button (bypasses the cache; counts against the GitHub rate limit, so one click, then disabled for 30 s). No source card.
+- No update known, check switched off: the page shows only the manual chooser, as today. A single line "Automatic check is off. Turn it on in Settings." links to Settings > Behavior. Nothing is fetched from GitHub.
+- A1 Update available, stable. A2 Beta available: only when Show beta releases is on, or when the gateway already runs a beta (today's rule in `updPickNewer`, kept).
+- C1/C2 Source card on the update page: version, tag, size, source, "Install {{ver}} from GitHub", "What is new". Beta card: warning box, a required checkbox, button disabled until ticked. Stable has no checkbox.
+- D Confirm dialog: now and new version, size, who downloads what (the browser downloads from the GitHub Pages site of the project, checks it, sends it to the gateway), duration and "keep this tab open", Kept and Starts fresh lists (existing), and **the settings backup**: a checkbox "Save a copy of my settings to this computer first", checked by default, with the plain line "The file contains your passwords. Keep it private." (the admin password is stored as plain text in settings.ini, OTGW-ModUpdateServer-esp32.h comment at the `safebootSyncNvs` block). Focus on Cancel, Esc cancels.
+- Settings backup step (step 1 of 8 in the stepper): the page fetches `/settings.ini` from the gateway and saves it as a file named `otgw-settings-<version-running>.ini` (no date, no clock claim). If the fetch fails, a warning with two buttons, "Continue without a backup" and "Cancel"; never silent. Unchecked box: the step is skipped and not shown as done.
+- E1 Downloading (step 2): real bytes ("0.6 of 1.4 MB") from the manifest size; the bar only moves with real bytes. "Cancel the download" until the download is complete.
+- E2 Verifying (step 3): SHA-256 of each file against the manifest, and against the API digest when it answered. One status line.
+- E3 Installing and restarting (steps 4 to 8): the existing steps and texts. No Cancel after "Install the firmware" starts.
+- F1 Checksum mismatch. F2 No connection (GitHub unreachable). F3 Cancelled. F1 to F3 say plainly that nothing was installed and the gateway was not changed (true only before step 4).
+- F4 Manifest missing or unreadable (404, bad JSON, wrong layout word): not an error wall. A warning-style notice, "Open the release page" as the primary button, the manual chooser stays. The gateway is untouched.
+- G Needs USB: no button, plain reason, link to the USB instructions (existing refusal logic: layout mismatch, no safeboot, direct slots).
+- H Done: all steps ticked, "The gateway runs {{ver}}", "Open web UI". Back in v2 the chip and the Advanced line disappear.
+
+Rules for every state: status lines `role="status"`, errors `role="alert"`, buttons at least 44 px, no text below 12 px, steps are text and shape not colour only, no horizontal scroll at 320 px. All new strings on the update page are English literals, no `data-i18n`, no keys.
 
 ## 4. Settings row "Show beta releases" (I)
 
+- Placement and key (decided via the coordinator): the existing `updatecheckbeta` row in Settings > Behavior, right under "Check GitHub for new versions". Only the label and help text change. This row lives in the normal settings UI and follows the normal i18n rules (en, nl, de, el).
 - Off by default (the existing default of `updatecheckbeta`).
 - Label and help (warns plainly, no invented claims):
   EN: Show beta releases / Beta versions are test builds. They can contain bugs that affect your heating control. Turn this on only if you want to help test. A gateway that already runs a beta always sees newer betas and stable releases.
@@ -49,7 +56,7 @@ Rules for every state: status lines use `role="status"`, errors `role="alert"`, 
 
 ## 5. Copy
 
-New keys for the translated v2 surfaces (nl, de, el drafts; Greek for native review). The update page strings are English only today and stay English in this draft (open point 4).
+New keys for the translated v2 surfaces (nl, de, el drafts; Greek for native review). The update page strings are English only today and stay English (decided, section 6b); they need no keys.
 
 | key | en | nl | de | el |
 |---|---|---|---|---|
@@ -63,25 +70,22 @@ New keys for the translated v2 surfaces (nl, de, el drafts; Greek for native rev
 | settings.label.updatecheckbeta | Show beta releases | Bètaversies tonen | Beta-Versionen anzeigen | Εμφάνιση εκδόσεων beta |
 | settings.help.updatecheckbeta | Beta versions are test builds. They can contain bugs that affect your heating control. Turn this on only if you want to help test. A gateway that already runs a beta always sees newer betas and stable releases. | Bètaversies zijn testversies. Ze kunnen fouten bevatten die je verwarmingsregeling raken. Zet dit alleen aan als je wilt helpen testen. Een gateway die al een bèta draait, ziet altijd nieuwere bèta's en stabiele versies. | Beta-Versionen sind Testversionen. Sie können Fehler enthalten, die deine Heizungsregelung betreffen. Schalte das nur ein, wenn du beim Testen helfen willst. Ein Gateway, das schon eine Beta nutzt, sieht immer neuere Betas und stabile Versionen. | Οι εκδόσεις beta είναι δοκιμαστικές. Μπορεί να έχουν σφάλματα που επηρεάζουν τον έλεγχο της θέρμανσης. Ενεργοποιήστε το μόνο αν θέλετε να βοηθήσετε στις δοκιμές. Μια πύλη που ήδη τρέχει beta βλέπει πάντα νεότερες beta και σταθερές εκδόσεις. |
 
-English-only update page strings (new, `upd.*` in update.html): Install {{ver}} from GitHub; This is a beta. Beta versions are test builds. They can contain bugs that affect your heating control.; I understand and want to install this beta; Install {{ver}}?; Your browser downloads the release from github.com, checks it, then sends it to the gateway.; Downloading: {{done}} of {{total}} MB; Downloading; Cancel the download; Checking the download against the checksum published with the release.; The download does not match its checksum. Nothing was installed and your gateway was not changed. The file may be damaged. Try again. If it fails again, download the release by hand from the release page and choose the file below.; Could not reach github.com. Nothing was installed and your gateway was not changed. Check the internet connection of this computer, or a content blocker, and try again.; Update cancelled. Nothing was installed and your gateway was not changed.; This gateway cannot update itself over WiFi yet. It needs a one-time update over USB first. After that, updates from GitHub work.; The gateway runs {{ver}}.
+English-only update page strings (new literals in update.html, no keys, no i18n hook): Install {{ver}} from GitHub; This is a beta. Beta versions are test builds. They can contain bugs that affect your heating control.; I understand and want to install this beta; Install {{ver}}?; Your browser downloads the release from github.com, checks it, then sends it to the gateway.; Downloading: {{done}} of {{total}} MB; Downloading; Cancel the download; Checking the download against the checksum published with the release.; The download does not match its checksum. Nothing was installed and your gateway was not changed. The file may be damaged. Try again. If it fails again, download the release by hand from the release page and choose the file below.; Could not reach github.com. Nothing was installed and your gateway was not changed. Check the internet connection of this computer, or a content blocker, and try again.; Update cancelled. Nothing was installed and your gateway was not changed.; This gateway cannot update itself over WiFi yet. It needs a one-time update over USB first. After that, updates from GitHub work.; The gateway runs {{ver}}.
 
-## 6. Open points for the architect (the final spec depends on them)
+## 6. Open points for the architect (updated after the decisions)
 
-1. Can the browser download a release asset at all? Release downloads on github.com redirect to another host; whether that host allows a cross-origin read from the gateway's page is not verified by me. If it does not, "one click" cannot download inside the page, and the UX falls back to: open the release page, download, then choose the file (the manual chooser, unchanged). The states E1 and E2 only exist if the download works.
-2. Integrity: what is checked against what (a checksum published with the release, a signature)? The UI will say only what is really checked; state E2 and F1 use the words "checksum published with the release" and need to match the plan.
-3. Beta setting: reuse `updatecheckbeta` (rename label, no new key, no firmware change) or a new key.
-4. Translate the /update page? It is English only and has no i18n code; the new strings add about 15 sentences. A decision for Robert: stay English (small gzip), or add a pack loader (flash cost, ADR-219 pattern).
-5. "Settings-saved note": today the page keeps settings by design and offers an optional backup link. Is an automatic settings backup before the update planned? If yes the confirm dialog gets a "Your settings are saved to your computer first" line; if not, the optional link stays. I wrote the optional link.
-6. Downgrade: the draft offers only newer versions (as `updPickNewer` does). A beta to stable move is "newer" only when the stable number is higher; going from a beta to the stable of the same number counts as newer by `updCmp`. Settings written by a newer build and read by an older one is not covered by this draft.
-7. USB instructions link: which page in the docs is the target (G).
+1. Resolved: files come from GitHub Pages with a sha256 manifest. Browser fetch from release URLs fails with CORS (research section 2, real Chrome 158). The Pages layout (manifest path, how many versions kept) is the architect's.
+2. Integrity: the manifest sha256, optionally also the API `digest`; two sources that must agree is my recommendation (architect decides whether the API answer is mandatory). JS SHA-256, hand-written (research section 3b).
+3. Beta setting: reuse `updatecheckbeta` (decided via the coordinator).
+4. Resolved: /update stays English only (6b).
+5. Settings backup: designed as a default-on step with a plain password warning; whether it is default on and what the file is called is Robert's, one question, not asked by me.
+6. Downgrade: the picker offers only newer versions (as `updPickNewer` does); what the page does with a manually chosen older file (block, warn, allow) is a decision for Robert, not asked by me.
+7. USB instructions link: which docs page is the target (G).
 8. If the page is reached through a reverse proxy or by hostname, the existing refusals apply to the GitHub source too (kept).
 
-## 6b. Question for Robert (ready to send after the architect's plan; one question)
+## 6b. Decided: the /update page stays English only
 
-Q: The /update page is English only, and one-click adds about 15 new sentences. Which way?
-- A (recommended): stay English for now. Consequence: no flash cost, no new code on the page; Dutch, German and Greek users see English on the update page only, as today. The v2 surfaces (chip, popover, Advanced line, settings row) are fully translated either way. Why it wins: the page is visited a few times a year, the texts are safety-critical and exact, and a pack loader needs its own bench and native review.
-- B: add a pack loader to the update page (ADR-219 pattern). Consequence: flash and gzip cost on the safeboot-adjacent page, a second place to keep keys in step, and every error text needs a native review in three languages before it is safe to show during a firmware install. Gain: the whole update flow reads in the user's language.
-Main risk of A: a non-English user misreads a failure text. Mitigation: texts are short and say "Nothing was installed" first.
+Robert (interactive, 2026-12-03 23:57, via the coordinator), verbatim: "De update pagina blijft altijd alleen engels." Consequence: no pack loader on /update, no i18n keys for the update page strings, the one-click strings on that page are English literals. The v2 surfaces (chip, popover, Advanced line, the Show beta releases setting) are translated as usual. Mitigation for the remaining risk (a non-English user misreading a failure text): every failure text starts with whether anything was installed.
 
 ## 7. Evidence and not verified
 
