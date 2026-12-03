@@ -1,6 +1,6 @@
 # Remote telemetry: short answers for support
 
-Source for every answer: [remote-telemetry.md](remote-telemetry.md) (with `file:line`). Written for 2.0.0-beta.521.
+Source for every answer: [remote-telemetry.md](remote-telemetry.md) (with `file:line`). Written for 2.0.0-beta.522.
 
 **Is it on by default?** No. It is off until you answer Yes in the dialog or switch it on under Settings > System > Remote telemetry.
 

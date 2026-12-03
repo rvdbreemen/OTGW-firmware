@@ -1,6 +1,6 @@
 # Remote telemetry (optional, off unless you say yes)
 
-Status: written for 2.0.0-beta.521. Every claim below names its source as `file:line` in `src/OTGW-firmware/` (firmware) or `tools/remote-telemetry/` (server), checked on origin/dev at the beta.521 tag commit. Facts that could not be verified are listed in [remote-telemetry-unverified.md](remote-telemetry-unverified.md), and short answers for support are in [remote-telemetry-faq.md](remote-telemetry-faq.md).
+Status: written for 2.0.0-beta.522. Every claim below names its source as `file:line` in `src/OTGW-firmware/` (firmware) or `tools/remote-telemetry/` (server), checked on origin/dev at the beta.522 tag commit. Facts that could not be verified are listed in [remote-telemetry-unverified.md](remote-telemetry-unverified.md), and short answers for support are in [remote-telemetry-faq.md](remote-telemetry-faq.md).
 
 ## What it is
 
@@ -50,7 +50,7 @@ The ID is the first 50 bits of SHA-256(MAC + a random 16-byte secret kept in NVS
 - Retention: every hour at minute 17 all batches older than 30 days are deleted. It is fixed, not a setting (`tools/remote-telemetry/pocketbase/pb_hooks/retention.pb.js:2-3`). That makes the longest a stored record lives 30 days plus one hour.
 - Deletion on request: quote the gateway ID and the maintainer deletes it within 7 days (`src/OTGW-firmware/data/v2.js:137`).
 - The server does not store your internet address: new request-log rows hold no client IP, and the older rows that did were purged on 2 December 2026 (evidence in the register, item 1).
-- Residual, named openly: the response direction of the port 25238 bridge is not filtered, and the maintainer accepted that as a named leftover for the betas (see the beta.521 release notes, Known issues).
+- Residual, named openly: the response direction of the port 25238 bridge is not filtered, and the maintainer accepted that as a named leftover for the betas (see the beta.522 release notes, Known issues).
 
 ## How to opt in or out
 
@@ -64,7 +64,7 @@ Remote telemetry only runs on a board with PSRAM (`RemoteTelemetryDevice.h:25`, 
 
 The local diagnostic recording is a separate feature and stays available on a board without PSRAM. It uses a small ring of 8 KB in internal RAM (`RemoteTelemetryDevice.h:1248`, `:1251`) and is refused only when too little heap is free: it needs one free block for the ring and its buffers, and at least 5,120 bytes must stay free afterwards (`RemoteTelemetryDevice.h:1395-1399`). On a board with PSRAM the ring is 1.5 MB (`RemoteTelemetryDevice.h:1250`).
 
-Current state, stated truthfully: the card shows the label "Needs a board with PSRAM" (`src/OTGW-firmware/data/v2.js:143`), but the switch itself can still display as on on such a board. Making the card read-only and skipping the question in onboarding are open work in TASK-3214; the upload itself is already blocked. The beta.521 release notes list this under Known issues.
+Current state, stated truthfully: the card shows the label "Needs a board with PSRAM" (`src/OTGW-firmware/data/v2.js:143`), but the switch itself can still display as on on such a board. Making the card read-only and skipping the question in onboarding are open work in TASK-3214; the upload itself is already blocked. The beta.522 release notes list this under Known issues.
 
 ## When the server is not reachable
 
@@ -86,7 +86,7 @@ Current state, stated truthfully: the card shows the label "Needs a board with P
 
 ## Not yet done or not yet tested
 
-This list mirrors the beta.521 release notes, "Not verified yet" and "Known issues":
+This list mirrors the beta.522 release notes, "Not verified yet" and "Known issues":
 
 - No long run (8 hours) on the exact release build; the evidence is from the build just before it, with identical firmware source.
 - The outage behaviour is only seen on one natural time-out and one short unplanned server restart; the planned outage test (R5) has not been run.

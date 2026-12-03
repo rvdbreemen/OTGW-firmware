@@ -5,9 +5,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
-## [2.0.0-beta.521] - 2026-12-03
+## [2.0.0-beta.522] - 2026-12-03
 
-Build in this beta: beta.521 only (previous public beta: beta.504; beta.505 to beta.520 were internal builds and were never published). Remote telemetry and the new flash layout are the content of this beta. No change to how SAT controls the boiler; its debug lines and readings now also feed the recorder.
+Build in this beta: beta.522 only (previous public beta: beta.504; beta.505 to beta.521 were internal builds and were never published). Remote telemetry and the new flash layout are the content of this beta. No change to how SAT controls the boiler; its debug lines and readings now also feed the recorder.
 
 ### BREAKING
 - The flash layout changes: the firmware slot grows from 2240 KB to 2368 KB and the file system shrinks from 768 KB to 640 KB. Every unit set up before this beta needs ONE USB flash with `flash_otgw --migrate --host <ip>`; there is no route over WiFi for this step. Save your settings first. Steps and what is kept: `docs/guides/USB_MIGRATION_PARTITION_LAYOUT.md` (TASK-2980, TASK-3195).
@@ -18,6 +18,7 @@ Build in this beta: beta.521 only (previous public beta: beta.504; beta.505 to b
 ### Changed
 - The local diagnostic recording (`/api/v2/diag/recording*`) runs on the telemetry recorder; on a board without PSRAM a start is refused before any memory is taken unless it fits (TASK-2984, TASK-1991, TASK-3026).
 - The settings call answers 409 "settings.ini was replaced by an upload; reboot to apply it" while an uploaded `settings.ini` waits for a restart; a USB migration keeps the uploaded `settings.ini` and creates `/sat` on upload (TASK-3195).
+- `flash_otgw --migrate` waits until the unit has settled, retries the upload of `settings.ini` up to 5 times, checks that the settings hold after the restart and otherwise prints the command to restore them by hand (TASK-3219).
 - Smaller update pages and favicon (885 bytes instead of 3627) to fit the larger firmware slot (TASK-2980).
 - Release tooling: per-build ledger scripts, `scripts/buildledger.py` (open, add, check, archive), a build line from `build.py`, a ledger gate and publish lines in `scripts/beta_publish.py` and `scripts/discord-post-build.sh` (TASK-3176). Nothing for a user to do.
 
@@ -1375,8 +1376,8 @@ Legacy release. See git history for details.
 
 Legacy releases. See git history for details.
 
-[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.521...HEAD
-[2.0.0-beta.521]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.504...v2.0.0-beta.521
+[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.522...HEAD
+[2.0.0-beta.522]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.504...v2.0.0-beta.522
 [2.0.0-beta.504]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.503...v2.0.0-beta.504
 [2.0.0-beta.503]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.496...v2.0.0-beta.503
 [2.0.0-beta.496]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.474...v2.0.0-beta.496

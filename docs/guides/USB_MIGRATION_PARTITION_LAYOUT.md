@@ -43,11 +43,13 @@ Do not use a plain full flash (`merged-full`) for this: it erases everything, in
 4. Wait. The tool does these things in this order:
    1. Downloads `settings.ini` and a few runtime files over HTTP into a `backup/<ip>-<date>` folder next to the script. If the download of `settings.ini` fails or is empty, it stops and writes nothing to the unit.
    2. Writes the two migration images over USB (the first at 0x0, the second around the area that holds the WiFi credentials, so they stay).
-   3. Waits up to 3 minutes for the unit to answer on its address.
-   4. Uploads `settings.ini` and the runtime files back, restarts the unit, and compares the settings key by key.
+   3. Waits up to 3 minutes for the unit to answer, and until it has settled: the message is "Unit is back and settled" (three `device/info` checks in a row with the same boot counter).
+   4. Uploads `settings.ini` and the runtime files back (the `settings.ini` upload is retried up to 5 times with a growing pause; each failed try prints the curl exit code and the HTTP code), reads `/settings.ini` back before the restart, restarts the unit and compares again. If the settings do not hold, it makes one more round and then stops with `[ERROR] The settings were NOT restored: the unit runs on defaults`. It then prints the command for the hand restore: `curl -F "upload=@<backup>/settings.ini;filename=settings.ini" "http://<unit ip>/upload?path=/"`, then open `http://<unit ip>/ReBoot` and compare `/settings.ini` with the backup.
 5. When the tool prints "Migration done", open `http://<unit ip>/api/v2/device/info`. `partition_layout` should now read `safeboot3`, equal to `partition_layout_expected`. Leave the unit alone for five minutes and check that the boot counter does not move.
 
 From here on the unit takes firmware updates over WiFi through the `/update` page.
+
+**Update beta.504 or older ONLY with this USB tool (`flash_otgw --migrate`); do not use the update page of the safeboot updater.**
 
 Good to know: a `settings.ini` that you upload by hand is only used after a restart. Until then `device/info` shows `settings_reboot_pending` as `true`, and a settings change through the REST API answers 409 "settings.ini was replaced by an upload; reboot to apply it". The tool uploads through a temporary file, so a cut upload leaves your current `settings.ini` untouched; a partial `settings.upl` file can stay in the root until the next restart.
 
@@ -66,7 +68,7 @@ With `--no-backup` the tool saves nothing and the unit comes back with default s
 
 - **The tool stops before writing** ("Could not download settings.ini. Migration stopped, nothing written."): the unit is untouched. Check the address, the password and that the unit answers in a browser, then run the command again.
 - **"The unit did not come back at http://<ip>/. Saved settings: <folder>"**: the images were written, but the unit does not answer. Give it a few minutes, check your router for its address (it may have changed), and power-cycle it once. When it is reachable, restore `settings.ini` from the folder the tool named, through the web UI file upload or the `/update` page. Running `--migrate` again is the only other step this guide recommends.
-- **"Upload of settings.ini failed"** or a key that differs after the comparison: restore `settings.ini` by hand from the backup folder.
+- **"Upload of settings.ini failed"**, **"The settings were NOT restored: the unit runs on defaults"** or a key that differs after the comparison: the unit runs on default settings (hostname OTGW2, no MQTT, SAT off) until you restore `settings.ini` by hand from the backup folder: `curl -F "upload=@<backup>/settings.ini;filename=settings.ini" "http://<unit ip>/upload?path=/"`, then open `http://<unit ip>/ReBoot`. On the bench (3 December 2026, beta.504 to the new build) a hand upload kept all settings. Your WiFi login stays, because it is kept in the NVS part the tool does not overwrite.
 - **"This unit uses the <layout> partition layout; these images are for <layout>"** when you try a firmware update with `--update` (`flash_otgw.sh:470-473`): the unit is on another layout than the images. For `legacy` or `safeboot` the tool says to run `./flash_otgw.sh --migrate --host <device ip>` first.
 
 ## Troubleshooting: settings or SAT files not back after `--migrate`
@@ -86,7 +88,10 @@ NOT VERIFIED: this has not been tried on a unit; a bench run (the rollback pair)
 
 ## Not verified
 
-The migration itself was run on two bench units with the Windows tool (see above). Nobody has tried the following on a unit yet. Do not rely on them.
+The migration was run on bench units with the Windows tool (see above). Nobody has tried the following on a unit yet. Do not rely on them.
+
+- NOT VERIFIED: the retry and the settings check of the tool on a real unit: [RETEST_RESULT]. The `.bat` was tested with a fake unit only (`tests/test_flash_migrate_restore_retry.py`).
+- NOT VERIFIED: that the update page refuses an image on a beta.504 layout unit; this is covered by host tests only.
 
 - NOT VERIFIED: what a unit shows when the USB write stops halfway (cable pulled, power lost). There is no recovery step in this guide beyond running `--migrate` again.
 - NOT VERIFIED: going back to the old layout (see above) and whether the older tool can do it.
