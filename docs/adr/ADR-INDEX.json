@@ -12885,12 +12885,12 @@
       "decision_contract": {
         "must": [
           "Keep dlgmasked and dlgkept true to the scrub code; a change to one changes the other in the same commit.",
-          "Create the whitelist follow-up task and finish it before a rollout wider than the first beta.",
-          "Keep the first beta opt-in, off by default, a No final, 30-day retention, deletion on request."
+          "Create the whitelist follow-up task and finish it before a rollout wider than the beta releases (until the first stable 2.x).",
+          "Keep the beta releases opt-in, off by default, a No final, 30-day retention, deletion on request."
         ],
         "must_not": [
           "Promise in the consent text a masking that diagScrubAll does not do.",
-          "Widen the rollout beyond the first beta while the whitelist is not done."
+          "Widen the rollout beyond the beta releases (until the first stable 2.x) while the whitelist is not done."
         ],
         "exceptions": [
           "None."
@@ -12898,7 +12898,11 @@
         "verification": [
           "python tests/testremotetelemetryconsentscrubdrift.py: four tests, including a mutant that drops diagScrubIPv6 and must report exactly the claim \"IPv6\" as lost.",
           "python tests/testremotetelemetryscrubvectors.py for the masked vectors and the false positives.",
-          "docs/telemetry/field-list.md lists the known gaps (lines 99 and 106)."
+          "docs/telemetry/field-list.md lists the known gaps (lines 99 and 106).",
+          "On the flip tip: python tests/testbridgedebugnotrecorded3135.py (10 OK), python tests/testotdringbridgeflag3135.py (3 OK), python tests/testotdlooptaskcommands.py (8 OK); they pin points 1 and 2 of the second residual in the source (not...",
+          "In the follow-up patch (not in the flip): python tests/testremotetelemetrybridgetextnotrecorded.py, a source check, red on the flip tip for the echo line and the ring-full line, green with the patch, with mutants; it does not see what a...",
+          "Bench decode (follow-up, bench-tester, one OT-Direct and one Classic unit; not yet run): with the stream on, type a port 25238 command, download the recording and decode it. Expect no \"Sending\", \"OTD: cmd\", \"Net2Ser\" or \"> \" line with th...",
+          "Bench check (follow-up, for the bench-tester on .76; not yet run): read the unit's NVS telemetry keys first (does it hold a Yes?), then on a unit with no stored Yes (or with the telemetry namespace erased) run the USB --migrate; expect o..."
         ]
       },
       "scope": {
@@ -13255,7 +13259,7 @@
         "must": [
           "Call only get.geojs.io/v1/ip/geo.json and geocoding-api.open-meteo.com/v1/search, from the browser, with credentials: 'omit', referrerPolicy: 'no-referrer' and cache: 'no-store'.",
           "Start the GeoJS request only while the location is 0,0 and the location step or dialog is open; start an Open-Meteo request only on the user's own search.",
-          "Tell the user in the dialog what goes to which service, and show the Open-Meteo credit with a link.",
+          "Tell the user in the dialog what goes to which service. Show \"Weather data by Open-Meteo.com\" with a link, and \"Location data based on GeoNames\", wherever Open-Meteo data or search results appear (required).",
           "Store only the chosen coordinates (2 decimals) and the opt-out flag; store the opt-out on the gateway.",
           "Fall through to manual entry on every failure, without overwriting a saved location."
         ],
@@ -13274,6 +13278,64 @@
           "TASK-3227 AC7: a test on the real redaction proves the 0.1 degree rule for this flow.",
           "A manual contract script against the two real services, and a browser capture of the request headers (Origin, Referer, cookies), recorded in TASK-3227.",
           "Source check: no other third-party host in the location code of v2.js."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-319",
+      "title": "SAT heating curve self-tune balances the 12-hour window over four day-parts and sizes its step to the offset, at most 0.2 (amends ADR-260 and ADR-228)",
+      "path": "ADR-319-sat-heating-curve-self-tune-balances-the-12-hour-window-over-four-day-parts-and-sizes-its-step-to-the-offset-at-most-0-2-amends-adr-260-and-adr-228.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-12-03",
+      "decision_summary": "The self-tune keeps its hour, its counting, its 12-counted-hour window, its +/-1.0 C band, its phase agreement and th...",
+      "topics": [
+        "heating curve coefficient",
+        "SAT heating curve self-tune"
+      ],
+      "aliases": [
+        "day-part balanced self-tune",
+        "sized self-tune step"
+      ],
+      "components": [
+        "SAT self-tune decision"
+      ],
+      "symbols": [
+        "SAT_CT_STEP",
+        "satTuneCloseDay"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Keep 12 counted hours, the +/-1.0 C band, the empty window after a step and the ADR-228 phase agreement.",
+          "Clamp every step to 0.05..0.20 before rounding; never change the coefficient by more than 0.20 at once.",
+          "Take the day-part from local time at the hour's midpoint; tuner hours are not clock-aligned.",
+          "Fall back to today's rule when the clock is not valid.",
+          "Log the reason per decision (fewparts, partsdisagree, phasesdisagree, insideband, noclocklegacy, phasesagree) with E, the per-part medians and the step."
+        ],
+        "must_not": [
+          "No heap allocation, String or ArduinoJson in the decision or file path (ADR-146, ADR-180).",
+          "No write to the ADR-310 advice slots from the tuner.",
+          "No step larger than 0.20, and no second step before 12 new counted hours."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "tests/testsatcurveselftune.py (extended): compiles the real satTuneCloseDay(); cases for part balancing, the sized and clamped step, the phase veto, the no-clock fallback, the v4 round-trip and buffer bound, and unchanged advice slots. R...",
+          "Closed-loop replay of the field runs with the real counting and both agreements.",
+          "A multi-day field capture next to the 7-day advice (Open Questions)."
         ]
       },
       "scope": {
@@ -19375,6 +19437,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-205",
+      "target": "ADR-319",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-206",
       "target": "ADR-051",
       "type": "related",
@@ -20019,6 +20087,12 @@
     {
       "source": "ADR-228",
       "target": "ADR-260",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-228",
+      "target": "ADR-319",
       "type": "related",
       "resolved": true
     },
@@ -20673,6 +20747,12 @@
     {
       "source": "ADR-260",
       "target": "ADR-234",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-260",
+      "target": "ADR-319",
       "type": "related",
       "resolved": true
     },
@@ -21673,8 +21753,32 @@
       "resolved": true
     },
     {
+      "source": "ADR-310",
+      "target": "ADR-319",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-311",
       "target": "ADR-199",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-312",
+      "target": "ADR-299",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-312",
+      "target": "ADR-302",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-312",
+      "target": "ADR-309",
       "type": "related",
       "resolved": true
     },
@@ -21841,20 +21945,50 @@
       "resolved": true
     },
     {
-      "source": "ADR-312",
-      "target": "ADR-299",
+      "source": "ADR-319",
+      "target": "ADR-205",
       "type": "related",
       "resolved": true
     },
     {
-      "source": "ADR-312",
-      "target": "ADR-302",
+      "source": "ADR-319",
+      "target": "ADR-228",
       "type": "related",
       "resolved": true
     },
     {
-      "source": "ADR-312",
-      "target": "ADR-309",
+      "source": "ADR-319",
+      "target": "ADR-230",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-319",
+      "target": "ADR-231",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-319",
+      "target": "ADR-234",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-319",
+      "target": "ADR-260",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-319",
+      "target": "ADR-308",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-319",
+      "target": "ADR-310",
       "type": "related",
       "resolved": true
     }

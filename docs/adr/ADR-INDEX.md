@@ -295,9 +295,10 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-309 | Accepted | - | flashesp.py. |
 | ADR-310 | Accepted | - | The self-tune computes, next to its own decision and without feeding it, a read-only "7-day curve advice". |
 | ADR-311 | Proposed | - | The underfloor cold setpoint is 22.0 C (SATCOLDSETPOINTFLOOR, SATcontrol.ino:136). |
-| ADR-312 | Proposed | - | For the first remote telemetry beta the residual risk of the blacklist scrub is accepted, on three conditions: |
+| ADR-312 | Proposed | - | Accepting this ADR amends ADR-302 decision 3 ("never collected") for two cases, host names with an unknown ending and... |
 | ADR-313 | Proposed | - | On a board with PSRAM, every mbedTLS allocation in the image may come from PSRAM first, with internal RAM as the fall... |
 | ADR-315 | Proposed | - | The recorder keeps one outage buffer: the existing RecRing in PSRAM. |
 | ADR-316 | Proposed | - | All three 4MB targets (esp32, esp32-classic, esp32-combo) move to one new table, safeboot3. |
 | ADR-317 | Proposed | - | Part A (decided by this ADR once accepted). |
 | ADR-318 | Proposed | - | The web UI, running in the user's browser, may call exactly two named third-party HTTPS services to find the location. |
+| ADR-319 | Proposed | - | The self-tune keeps its hour, its counting, its 12-counted-hour window, its +/-1.0 C band, its phase agreement and th... |

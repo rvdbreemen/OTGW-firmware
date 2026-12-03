@@ -13,6 +13,7 @@ related:
   - "ADR-205"
   - "ADR-228"
   - "ADR-230"
+  - "ADR-319"
 topics:
   - "sat"
   - "self-tune"

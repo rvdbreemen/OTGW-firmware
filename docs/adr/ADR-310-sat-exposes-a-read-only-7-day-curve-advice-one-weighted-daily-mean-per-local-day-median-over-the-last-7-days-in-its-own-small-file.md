@@ -9,6 +9,8 @@ documents_shipped: false
 verified_in: []
 supersedes: []
 superseded_by: null
+related:
+  - "ADR-319"
 topics:
   - "sat"
   - "heating-curve-self-tune"
