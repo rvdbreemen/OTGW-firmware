@@ -69,6 +69,9 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install platformio
+          # The pio pre-script scripts/platformio_webui.py imports scripts/webui_pages.py, which minifies the update pages with
+          # rjsmin and rcssmin (TASK-2980). build.bat / build.sh install the same pinned file before they build.
+          python -m pip install -r requirements-build.txt
 
       - name: Build
         run: pio run -e ${{ matrix.env }}
