@@ -834,6 +834,7 @@ struct OpenthermData_t {
                             //like a bus frame, but no boiler evidence either: no verdict, no acknowledged bit, no
                             //SAT simulation hook. Rides the 1-frame delay with the frame.
   time_t time;
+  char logts[16];   //"HH:MM:SS.mmmmmm" taken when the frame arrived
   /**
    * @return float representation of data packet value
    */
