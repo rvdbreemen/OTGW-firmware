@@ -74,6 +74,15 @@
    #oneRec { margin: 8px 0; }
    #retryButton, #oneRetry, #oneBack { margin: 10px 8px 0 0; background-color: #d32f2f; color: white; border: none; padding: 10px 20px; cursor: pointer; border-radius: 4px; font-weight: bold; }
    #oneBack { background-color: #607d8b; }
+   #ghBox { margin: 10px 0 14px; padding-bottom: 10px; border-bottom: 1px solid #c7d7ea; }
+   html.dark #ghBox { border-bottom-color: #555; }
+   #ghBox h3 { margin: 0 0 6px 0; font-size: 17px; }
+   #ghCheck, #ghInstall { margin: 8px 8px 0 0; padding: 9px 14px; border: 1px solid #9aa7b5; border-radius: 6px; font-weight: 700; background: #e8eef5; color: inherit; cursor: pointer; }
+   #ghInstall { background: #2e9d57; border-color: #207240; color: #fff; }
+   #ghInstall:disabled, #ghCheck:disabled { background: #d7dde3; color: #6c757d; cursor: not-allowed; border-color: #9aa7b5; }
+   #ghCancel { margin: 8px 8px 0 0; padding: 9px 14px; border: 1px solid #9aa7b5; border-radius: 6px; font-weight: 700; background: #e8eef5; color: inherit; cursor: pointer; }
+   #ghErr { color: #b00020; font-weight: bold; margin: 8px 0; }
+   html.dark #ghErr { color: #ff5555; }
    #oneOpen { display: inline-block; margin-top: 10px; padding: 10px 20px; background: #2e9d57; color: #fff; border-radius: 4px; font-weight: bold; text-decoration: none; }
 </style>
 </head>
@@ -84,7 +93,7 @@
   <div id='oneBox'>
     <h2>Update to a new release</h2>
     <div id='oneIntro'>
-    <p>Choose the release zip and press <b>Update</b>. The update takes 2 to 3 minutes. <b>Keep this tab open until it says Done.</b></p>
+    <p>Install a release from GitHub, or choose the release zip and press <b>Update</b>. The update takes 2 to 3 minutes. <b>Keep this tab open until it says Done.</b></p>
     <p class='note'>The unit does not control heating while the updater runs (1 to 2 minutes); in OT-Direct mode the boiler then runs on its own settings.</p>
     <div id='unitInfo' class='note'>Reading the unit...</div>
     <details id='oneDetails'>
@@ -99,6 +108,21 @@
     </div>
     <div id='oneWarn'></div>
     <div id='oneIntake'>
+      <div id='ghBox'>
+        <h3>Update from GitHub</h3>
+        <p>Your browser fetches the newest release from the project's GitHub Pages site and checks it before anything is sent to the unit. The unit itself needs no internet access. The check finds damaged or incomplete downloads; it cannot tell a tampered site from the real one.</p>
+        <label><input type='checkbox' id='ghBeta'> Show beta releases</label><br>
+        <input id='ghCheck' type='button' value='Look for a newer release'>
+        <div id='ghResult' role='status'></div>
+        <div id='ghAsk' style='display:none;'>
+          <label><input type='checkbox' id='ghBackup' checked> Save a copy of my settings first</label>
+          <p class='note'>The settings file contains your passwords. Keep it private.</p>
+          <input id='ghInstall' type='button' value='Install'>
+        </div>
+        <input id='ghCancel' type='button' value='Cancel download' style='display:none;'>
+        <div id='ghErr' role='alert'></div>
+      </div>
+      <p><b>Or choose the files yourself:</b></p>
       <div id='dropZone'>
         <input type='file' id='oneFiles' multiple accept='.zip,.bin'>
         <div>Release zip (or the <b>.ino.bin</b> and <b>.littlefs.bin</b>). You can drop files here.</div>
@@ -526,7 +550,144 @@ var OTGWUpd = (function () {
       return { ok: false, stage: cur, code: 'internal', msg: String((e && e.message) || e), rec: 'Reload this page and try again.' };
     });
   }
-  return { classify: classify, parseZip: parseZip, pickZip: pickZip, entryBytes: entryBytes, intake: intake, judge: judge, crc32: crc32,
+  // SHA-256 (FIPS 180-4), streaming. The browser's built-in digest API does not exist on http:// off localhost, which is how a gateway is
+  // reached (ADR-321), so the page hashes the downloaded files itself. Checked against NIST vectors and node's crypto in
+  // tests/webui/update-github-source.test.mjs.
+  function Sha256() {
+    var K = new Uint32Array(64), H = new Uint32Array([0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19]),
+        W = new Uint32Array(64), buf = new Uint8Array(64), n = 0, len = 0, i, p, c;
+    for (i = 2, c = 0; c < 64; i++) { for (p = 2; p * p <= i && i % p; p++); if (p * p > i) K[c++] = Math.floor((Math.pow(i, 1 / 3) % 1) * 4294967296); }
+    function block(b) {
+      var a = H[0], bb = H[1], cc = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7], t1, t2, x, y, j;
+      for (j = 0; j < 64; j++) {
+        if (j < 16) W[j] = (b[j*4] << 24) | (b[j*4+1] << 16) | (b[j*4+2] << 8) | b[j*4+3];
+        else { x = W[j-15]; y = W[j-2];
+          W[j] = (W[j-16] + (((x>>>7)|(x<<25)) ^ ((x>>>18)|(x<<14)) ^ (x>>>3)) + W[j-7] + (((y>>>17)|(y<<15)) ^ ((y>>>19)|(y<<13)) ^ (y>>>10))) | 0; }
+        t1 = (h + (((e>>>6)|(e<<26)) ^ ((e>>>11)|(e<<21)) ^ ((e>>>25)|(e<<7))) + ((e & f) ^ (~e & g)) + K[j] + W[j]) | 0;
+        t2 = ((((a>>>2)|(a<<30)) ^ ((a>>>13)|(a<<19)) ^ ((a>>>22)|(a<<10))) + ((a & bb) ^ (a & cc) ^ (bb & cc))) | 0;
+        h = g; g = f; f = e; e = (d + t1) | 0; d = cc; cc = bb; bb = a; a = (t1 + t2) | 0;
+      }
+      H[0] += a; H[1] += bb; H[2] += cc; H[3] += d; H[4] += e; H[5] += f; H[6] += g; H[7] += h;
+    }
+    this.update = function (u8) {
+      var o = 0; len += u8.length;
+      while (o < u8.length) { var k = Math.min(64 - n, u8.length - o);
+        if (n === 0 && k === 64) { block(u8.subarray(o, o + 64)); } else { buf.set(u8.subarray(o, o + k), n); n += k; if (n === 64) { block(buf); n = 0; } }
+        o += k; }
+      return this;
+    };
+    this.hex = function () {
+      var bits = len * 8;
+      var padLen = 64 - ((len + 9) % 64); if (padLen === 64) padLen = 0;
+      var tail = new Uint8Array(1 + padLen + 8); tail[0] = 0x80;
+      var hi = Math.floor(bits / 4294967296), lo = bits >>> 0;
+      tail.set([hi>>>24, hi>>>16, hi>>>8, hi, lo>>>24, lo>>>16, lo>>>8, lo].map(function (v) { return v & 255; }), tail.length - 8);
+      var savedLen = len; this.update(tail); len = savedLen;
+      return Array.prototype.map.call(H, function (v) { return ('0000000' + (v >>> 0).toString(16)).slice(-8); }).join('');
+    };
+  }
+  function sha256Hex(u8) { return new Sha256().update(u8).hex(); }
+  // ---- The GitHub source (ADR-321). The browser reads channels.json and a manifest from the project's Pages site,
+  // downloads the two images, checks size and SHA-256, and only then hands the bytes to the same judge() the manual path
+  // uses. Nothing in this block talks to the unit: GitHub reads go through io.gh, unit calls stay on io.req.
+  var SEMVER = /^(\d+)\.(\d+)\.(\d+)(?:-([a-z]+)\.(\d+))?(?:\+[0-9a-f]+)?$/;
+  // -1, 0, 1, or null when a version is not a release version. A release is above its own prereleases; alpha < beta < rc.
+  function cmpVer(a, b) {
+    var x = SEMVER.exec(String(a)), y = SEMVER.exec(String(b)), i, d;
+    if (!x || !y) return null;
+    for (i = 1; i <= 3; i++) { d = Number(x[i]) - Number(y[i]); if (d) return d < 0 ? -1 : 1; }
+    if (!x[4] && !y[4]) return 0;
+    if (!x[4]) return 1;
+    if (!y[4]) return -1;
+    if (x[4] !== y[4]) return x[4] < y[4] ? -1 : 1;
+    d = Number(x[5]) - Number(y[5]);
+    return d ? (d < 0 ? -1 : 1) : 0;
+  }
+  var REL_PATH = /^[A-Za-z0-9._-]+(\/[A-Za-z0-9._-]+)*$/;
+  function relOk(p) { return typeof p === 'string' && REL_PATH.test(p) && p.split('/').every(function (s) { return s !== '.' && s !== '..'; }); }
+  function chanEntry(e) {
+    if (e === null) return { ok: true, e: null };
+    if (!e || typeof e !== 'object' || typeof e.version !== 'string' || typeof e.tag !== 'string' || !SEMVER.test(e.version) || e.tag !== 'v' + e.version || !relOk(e.manifest)) return { ok: false };
+    return { ok: true, e: { version: e.version, tag: e.tag, manifest: e.manifest } };
+  }
+  function ghChannels(j) {
+    var s, b;
+    if (!j || typeof j !== 'object' || j.schema !== 1) return { ok: false, why: 'The release list has a format this page does not know.' };
+    s = chanEntry(j.stable === undefined ? undefined : j.stable); b = chanEntry(j.beta === undefined ? undefined : j.beta);
+    if (!s.ok || !b.ok) return { ok: false, why: 'The release list is damaged.' };
+    return { ok: true, channels: { stable: s.e, beta: b.e } };
+  }
+  // The newest release that is newer than the running one. Beta only when the user asked for it. Never an older or equal one.
+  function ghChoose(channels, running, beta) {
+    var best = null, list = [channels.stable];
+    if (beta) list.push(channels.beta);
+    list.forEach(function (c) {
+      if (c && cmpVer(c.version, running) === 1 && (!best || cmpVer(c.version, best.version) === 1)) best = c;
+    });
+    return best;
+  }
+  function ghManifest(j) {
+    var why = function (t) { return { ok: false, why: 'The release description is not valid: ' + t + '.' }; }, byRole = {}, i, f;
+    if (!j || typeof j !== 'object') return why('not an object');
+    if (j.schema !== 1) return why('unknown format version');
+    if (typeof j.version !== 'string' || !SEMVER.test(j.version) || j.version.indexOf('+') >= 0) return why('version');
+    if (j.tag !== 'v' + j.version) return why('tag does not match the version');
+    if (typeof j.githash !== 'string' || !/^[0-9a-f]{7,40}$/.test(j.githash)) return why('githash');
+    if (j.channel !== 'stable' && j.channel !== 'beta') return why('channel');
+    if (j.prerelease !== (j.channel === 'beta')) return why('channel and prerelease flag disagree');
+    if (typeof j.target !== 'string' || !j.target) return why('target');
+    if (typeof j.partition_layout !== 'string' || !j.partition_layout) return why('partition layout');
+    if (j.needs_usb_from !== null && (typeof j.needs_usb_from !== 'string' || !SEMVER.test(j.needs_usb_from))) return why('needs_usb_from');
+    if (!Array.isArray(j.files) || j.files.length !== 2) return why('files');
+    for (i = 0; i < 2; i++) {
+      f = j.files[i];
+      if (!f || (f.role !== 'app' && f.role !== 'fs') || byRole[f.role]) return why('file roles');
+      if (typeof f.name !== 'string' || f.name.indexOf('/') >= 0 || !relOk(f.name)) return why('file name');
+      if (typeof f.size !== 'number' || f.size < 1 || Math.floor(f.size) !== f.size) return why('file size');
+      if (typeof f.sha256 !== 'string' || !/^[0-9a-f]{64}$/.test(f.sha256)) return why('file checksum');
+      byRole[f.role] = f;
+    }
+    return { ok: true, m: { version: j.version, tag: j.tag, githash: j.githash, channel: j.channel, prerelease: j.prerelease, target: j.target, layout: j.partition_layout, needsUsbFrom: j.needs_usb_from, releaseUrl: typeof j.release_url === 'string' ? j.release_url : '', files: j.files, app: byRole.app, fs: byRole.fs } };
+  }
+  // The USB rules that need no download: the partition layout of the release against the unit, and needs_usb_from
+  // (a unit running a version LOWER than it needs a USB cable once; equal or higher updates over WiFi).
+  function ghBlock(m, s) {
+    if (!s || !s.ok) return '';
+    if (m.layout && s.layout && m.layout !== s.layout) {
+      return 'This release is built for the "' + m.layout + '" partition layout but this unit has "' + s.layout + '". Migrate it once over USB first (flash_otgw --migrate --host <ip>), see the release notes.';
+    }
+    if (m.needsUsbFrom && cmpVer(s.ver, m.needsUsbFrom) === -1) {
+      return 'This unit runs ' + s.ver.split('+')[0] + '. Updating from a version older than ' + m.needsUsbFrom + ' needs a USB cable once (flash_otgw --migrate --host <ip>), see the release notes.';
+    }
+    return '';
+  }
+  // Download both images, check size and SHA-256 against the manifest, then judge() them like the manual path does.
+  // io.gh(url, onProgress) -> Promise<Uint8Array> (GitHub, never the unit). Resolves {ok:true, r} or {ok:false, code, msg, rec};
+  // never rejects, and never calls io.req: nothing reaches the unit unless every check passed.
+  function ghPrepare(io, dir, m, onProgress) {
+    var got = {}, fail = function (code, msg, rec) { return { ok: false, code: code, msg: msg, rec: rec || 'Nothing was sent to the unit. Try again, or download the release from its page and choose the files by hand.' }; };
+    function one(f) {
+      return Promise.resolve().then(function () { return io.gh(dir + f.name, onProgress); }).then(function (u8) {
+        var sha;
+        if (u8.length !== f.size) throw fail('size', 'The ' + (f.role === 'app' ? 'firmware' : 'web files') + ' file has the wrong size (' + u8.length + ' bytes instead of ' + f.size + ').');
+        sha = sha256Hex(u8);
+        if (sha !== f.sha256) throw fail('hash', 'The ' + (f.role === 'app' ? 'firmware' : 'web files') + ' file does not match its checksum, so it is not used.');
+        got[f.role] = u8;
+      }, function (e) {
+        if (e && e.ok === false) throw e;
+        throw fail('net', 'Could not download the release from GitHub.');
+      });
+    }
+    return one(m.app).then(function () { return one(m.fs); }).then(function () {
+      var hint = m.version + '+' + m.githash.slice(0, 7), r;
+      try {
+        r = judge({ name: 'OTGW-firmware-esp32-combo-' + hint + '.ino.bin', u8: got.app }, { name: 'OTGW-firmware-esp32-combo-' + hint + '.littlefs.bin', u8: got.fs }, 'esp32-combo', hint);
+      } catch (e) { return fail('image', e.message); }
+      if (r.E !== hint) return fail('mismatch', 'The firmware file says ' + r.E + ' but the release description says ' + hint + ', so it is not used.');
+      return { ok: true, r: r };
+    }, function (e) { return e && e.ok === false ? e : fail('internal', String((e && e.message) || e)); });
+  }
+  return { ghBlock: ghBlock, ghPrepare: ghPrepare, cmpVer: cmpVer, ghChannels: ghChannels, ghChoose: ghChoose, ghManifest: ghManifest, Sha256: Sha256, sha256Hex: sha256Hex, classify: classify, parseZip: parseZip, pickZip: pickZip, entryBytes: entryBytes, intake: intake, judge: judge, crc32: crc32,
            snapshot: snapshot, planFor: planFor, run: run, jget: jget, hwOk: hwOk, isIPv4: isIPv4, slugOf: slugOf, has: has };
 })();
 </script>
@@ -577,6 +738,7 @@ var OTGWUpd = (function () {
   }
   var io = {
     req: req,
+    gh: ghGet,
     now: function () { return Date.now(); },
     sleep: function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
   };
@@ -679,7 +841,9 @@ var OTGWUpd = (function () {
       if (s.net === 'Ethernet') note('This unit is connected by Ethernet. The updater only uses WiFi, so it may come up at another address. See the recovery text if this page loses the unit.', 'warn');
       if (s.fsMatch === false) note('The web files on the unit do not match its firmware, so an earlier update was not finished. Choose the files of the release you want and press Update.', 'warn');
       applyManual(s);
+      $('ghBeta').checked = /-[a-z]+\.\d+/.test(s.ver || '');
       refreshStart();
+      if (location.hash === '#github') ghCheck();
     });
   }
 
@@ -767,6 +931,129 @@ var OTGWUpd = (function () {
       e.preventDefault(); dz.className = '';
       if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) setFiles(e.dataTransfer.files);
     });
+  }
+
+  //===== Update from GitHub (ADR-321) =====
+  // The browser reads channels.json and a manifest from the repository's GitHub Pages site, downloads the two images,
+  // checks size and SHA-256 (updLogic: ghPrepare, nothing reaches the unit before that) and then runs the same go() as a
+  // chosen zip. The unit never talks to the internet. Only a page opened on localhost can point ?pages= at another origin
+  // (the local fake origin of the tests); a gateway page always uses the real site.
+  var PAGES = 'https://rvdbreemen.github.io/OTGW-firmware/';
+  (function () {
+    var m = /[?&]pages=([^&]+)/.exec(location.search);
+    if (m && /^(localhost|127\.0\.0\.1)$/.test(location.hostname)) PAGES = decodeURIComponent(m[1]).replace(/\/?$/, '/');
+  })();
+  var RELEASES_URL = 'https://github.com/rvdbreemen/OTGW-firmware/releases';
+  var gh = null, ghCtl = null;
+
+  // GET one file from Pages as bytes. No credentials, no custom headers (a header would force a CORS preflight).
+  function ghGet(url, onProgress) {
+    return fetch(url, { credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer', signal: ghCtl ? ghCtl.signal : undefined }).then(function (r) {
+      var total, rd, chunks, loaded;
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      total = Number(r.headers.get('Content-Length')) || 0;
+      if (!r.body || !r.body.getReader) return r.arrayBuffer().then(function (b) { return new Uint8Array(b); });
+      rd = r.body.getReader(); chunks = []; loaded = 0;
+      function pump() {
+        return rd.read().then(function (x) {
+          var out, o = 0, i;
+          if (x.done) {
+            out = new Uint8Array(loaded);
+            for (i = 0; i < chunks.length; i++) { out.set(chunks[i], o); o += chunks[i].length; }
+            return out;
+          }
+          chunks.push(x.value); loaded += x.value.length;
+          if (onProgress) onProgress(loaded, total || loaded);
+          return pump();
+        });
+      }
+      return pump();
+    });
+  }
+  function ghJson(url) { return ghGet(url).then(function (u8) { return JSON.parse(new TextDecoder().decode(u8)); }); }
+  function ghBusy(on) { $('ghCheck').disabled = on; $('ghInstall').disabled = on; $('ghBeta').disabled = on; $('ghBackup').disabled = on; }
+  function ghFail(msg, rec, noLink) {
+    var e = $('ghErr'), a;
+    e.textContent = msg + (rec ? ' ' + rec : '');
+    if (noLink) return;
+    a = document.createElement('a'); a.href = RELEASES_URL; a.textContent = RELEASES_URL; e.appendChild(document.createTextNode(' ')); e.appendChild(a);
+  }
+  function ghCheck() {
+    if (!snap || !snap.ok || running) return;
+    gh = null; show('ghAsk', false); setText('ghErr', ''); setText('ghResult', 'Looking on GitHub...'); ghBusy(true);
+    ghJson(PAGES + 'channels.json').then(function (j) {
+      var c = U.ghChannels(j), pick;
+      if (!c.ok) throw new Error(c.why);
+      pick = U.ghChoose(c.channels, snap.ver, $('ghBeta').checked);
+      if (!pick) { setText('ghResult', 'The unit runs ' + snap.ver.split('+')[0] + '. There is no newer ' + ($('ghBeta').checked ? '' : 'stable ') + 'release.'); return null; }
+      return ghJson(PAGES + pick.manifest).then(function (mj) {
+        var mf = U.ghManifest(mj);
+        if (!mf.ok) throw new Error(mf.why);
+        if (mf.m.version !== pick.version || mf.m.tag !== pick.tag) throw new Error('The release description does not match the release list.');
+        gh = { m: mf.m, dir: PAGES + pick.manifest.replace(/[^/]*$/, ''), noBackup: false };
+        return gh;
+      });
+    }).then(function (g) {
+      var blk, mb;
+      ghBusy(false);
+      if (!g) return;
+      blk = U.ghBlock(g.m, snap);
+      mb = ((g.m.app.size + g.m.fs.size) / 1048576).toFixed(1);
+      setText('ghResult', 'Release ' + g.m.version + (g.m.prerelease ? ' (beta)' : '') + ' is available, ' + mb + ' MB. The unit runs ' + snap.ver.split('+')[0] + '.');
+      if (blk) { ghFail(blk, '', true); return; }
+      $('ghInstall').value = 'Install ' + g.m.version;
+      show('ghAsk', true);
+    }, function (e) {
+      ghBusy(false);
+      setText('ghResult', '');
+      ghFail('Could not read the release information from GitHub (' + (e && e.message ? e.message : 'unknown error') + ').', 'You can still choose the files below. Release page:');
+    });
+  }
+  // The settings file is saved by the browser as a download and goes nowhere else. It holds the passwords.
+  function ghSaveSettings() {
+    return fetch(PAGE_BASE + 'settings.ini', { cache: 'no-store' }).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.blob();
+    }).then(function (b) {
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(b); a.download = 'otgw-settings-' + ((snap && snap.host) || 'unit') + '.ini';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 10000);
+      return true;
+    }).catch(function () { return false; });
+  }
+  function ghInstall() {
+    if (!gh || !snap || !snap.ok || running) return;
+    var g = gh;
+    setText('ghErr', ''); ghBusy(true);
+    ghCtl = typeof AbortController === 'function' ? new AbortController() : null;
+    show('ghCancel', !!ghCtl);
+    (($('ghBackup').checked && !g.noBackup) ? (setText('ghResult', 'Saving a copy of the settings...'), ghSaveSettings()) : Promise.resolve(true)).then(function (saved) {
+      if (!saved) {
+        g.noBackup = true; ghBusy(false);
+        setText('ghErr', 'Could not save a copy of the settings. Press Install again to continue without it.');
+        return null;
+      }
+      setText('ghResult', 'Downloading and checking the release...');
+      return U.ghPrepare(io, g.dir, g.m, function (l, t) { setText('ghResult', 'Downloading and checking the release... ' + formatBytes(l) + ' / ' + formatBytes(t)); });
+    }).then(function (res) {
+      var p, stopped = ghCtl && ghCtl.signal.aborted;
+      show('ghCancel', false);
+      if (!res) return;
+      ghBusy(false);
+      if (stopped) { setText('ghResult', ''); setText('ghErr', 'Download cancelled. Nothing was sent to the unit.'); return; }
+      if (!res.ok) { setText('ghResult', ''); ghFail(res.msg, res.rec + ' Release page:'); return; }
+      p = U.planFor(snap, res.r, PROXIED && snap.ip ? snap.ip : location.hostname);
+      if (p.block) { ghFail(p.block, '', true); return; }
+      plan = { r: res.r, from: p.from };
+      setText('ghResult', 'Checked: ' + res.r.E + '. Starting the update.');
+      go(plan.from);
+    });
+  }
+  if ($('ghCheck')) {
+    $('ghCheck').addEventListener('click', ghCheck);
+    $('ghInstall').addEventListener('click', ghInstall);
+    $('ghCancel').addEventListener('click', function () { if (ghCtl) ghCtl.abort(); });
   }
 
   //===== Manual forms (advanced) =====

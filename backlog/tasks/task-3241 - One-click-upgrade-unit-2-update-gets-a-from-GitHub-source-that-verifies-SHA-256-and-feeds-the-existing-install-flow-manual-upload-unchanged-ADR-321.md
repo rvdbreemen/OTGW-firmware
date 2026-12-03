@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-03T23:01:04Z'
-updated_date: '2026-12-03 23:41'
+updated_date: '2026-12-03 23:55'
 labels: []
 milestone: 2.0.0
 dependencies:
@@ -25,15 +25,15 @@ ADR-321. update.html fetches the manifest and images from Pages, checks size and
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 Upgrading directly from GitHub works end to end on the bench (Robert 23:31): click, verify, install, version check
-- [ ] #2 Manual binary upload stays exactly as it is (Robert 23:31): a regression test drives the manual zip and loose-bin paths and ota_flash.py's requests against the same endpoints and fields, red on a changed contract, green on the build
-- [ ] #3 Web UI tests on the real update.html: wrong SHA-256 and wrong size stop before any request to the gateway; an older version is never offered; a needs-USB release shows no install button
+- [x] #2 Manual binary upload stays exactly as it is (Robert 23:31): a regression test drives the manual zip and loose-bin paths and ota_flash.py's requests against the same endpoints and fields, red on a changed contract, green on the build
+- [x] #3 Web UI tests on the real update.html: wrong SHA-256 and wrong size stop before any request to the gateway; an older version is never offered; a needs-USB release shows no install button
 - [ ] #4 Browser smoke test (Chrome and Firefox) of the Pages fetch from a gateway page
 - [x] #5 Manual-path tests M1-M4 from docs/design/oneclick-update-research-and-tests.md (otgw-ux-designer, 5f3542106) are written first and are green on the old code (they pin 'manual upload unchanged', Robert 23:31)
 - [ ] #6 New-path tests N1-N12 from the same document, red before the change and green after
 - [ ] #7 C1: real-browser CORS smoke test of fetch() from a gateway page (http LAN IP, not localhost) against the real Pages manifest
 - [ ] #8 Settings backup: before the handover the UI offers the settings as a file download, kept in the browser only, with a line that it contains passwords
-- [ ] #9 Fallback: with the manifest missing or unreadable the UI shows the release-page link and the manual chooser (option C)
-- [ ] #10 /update stays English only (Robert 23:57: 'De update pagina blijft altijd alleen engels.'); no i18n for /update strings
+- [x] #9 Fallback: with the manifest missing or unreadable the UI shows the release-page link and the manual chooser (option C)
+- [x] #10 /update stays English only (Robert 23:57: 'De update pagina blijft altijd alleen engels.'); no i18n for /update strings
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -42,4 +42,10 @@ ADR-321. update.html fetches the manifest and images from Pages, checks size and
 Owner per coordinator 00:19: otgw-ux-designer. ADR-321 Accepted.
 
 M1, M2, M4 written first and green on origin/dev code: tests/webui/update-manual-unchanged.test.mjs (5 tests, runs the real updLogic script; goldens tests/webui/golden/update-manual-wire.json and update-manual-refusals.json; mutants for renamed fields, dropped size= and a changed refusal text go red). M3: tests/test_update_manual_guard.py (2 tests; red when scripts/ota_flash.py is edited on the branch, shown) and the five existing Python tests green unchanged: test_ota_flash 49, test_firmware_ota_path 15, test_fs_ota_refusal_before_unmount 4, test_fs_update_keep 38, test_flash_otgw_sh_update 11. M4 is source pins only; the real 401 and foreign-Origin refusal need the bench (not verified). Manifest schema v1 from poc-dev on origin/dev 52c5de2b8; my N-tests use its array-of-files shape.
+
+Implementation (otgw-ux-designer, 2026-12-04 00:5x), lane lane-ux-3241, banner beta.527, not benched, not pushed. update.html: updLogic gets sha256 (own streaming SHA-256, no crypto.subtle), cmpVer, ghChannels, ghManifest (poc-dev schema v1), ghChoose, ghBlock (partition layout and needs_usb_from), ghPrepare (download via io.gh, size + sha256 check, then the SAME judge() as the manual path, no io.req call before every check passed); DOM script gets the Update from GitHub block (Show beta releases, Look for a newer release, settings copy checkbox default on with the passwords line, Install, Cancel download, fallback with release page link). Base URL constant PAGES = https://rvdbreemen.github.io/OTGW-firmware/, overridable with ?pages= only on localhost/127.0.0.1 (tests). fetch: credentials omit, referrerPolicy no-referrer, no custom headers. English only, no i18n.
+
+Evidence, all in this tree: node --test update-orchestrator 50 pass 0 fail 11 skipped (no build artifacts); update-manual-unchanged 5 pass; update-github-source 18 pass (no Chrome: N1 N2 N2b N3 N4 plus manifest validation); update-github-ui 10 pass in real Chrome against a fake gateway and a local fake Pages origin with ACAO * (C1 local: plain GET, no preflight, no credentials, no referrer; N5 settings copy requested once before the first download and before the first write; N3 flipped byte: no write to the unit; N6 layout mismatch: USB text, no download; N8 cancel; N11 five bad manifests; N7; N9). Chrome count 0 before and after. Red checks: old page (origin/dev update.html) fails C1; a copy without the checksum compare fails N3 UI and the N3 logic mutant; a copy without referrerPolicy fails N7; a copy where cancel does nothing fails N8; logic mutants for N1 N2 N3 size N4 are in update-github-source. evaluate.py --quick: 110 checks, 103 passed, 0 failed, 0 warnings. update.html gz size 16419 -> 22030 bytes (+5.6 KB, flash is tight: coordinator to judge).
+
+NOT verified / still open: AC1 bench end to end (needs a published Pages test release and the bench-tester; the real flash path is untouched but not run with this page); AC4 Firefox and a real-Pages fetch (C1 AC7: only the local fake origin ran, GitHub Pages is not enabled and I did not enable it); AC8 the browser download of the settings file itself is not asserted (only the request and the password line); N10 is poc-dev's publish script; N12 (two-source check with the API digest) is not built because ADR-321 has no API digest: integrity is the manifest sha256 from the same Pages origin, which detects a damaged or truncated file, not a tampered site; the real 401/Origin refusal of /update (M4) is a bench check; no phone check yet (B2). The page was not translated and not reviewed by a native speaker (English only by decision).
 <!-- SECTION:NOTES:END -->
