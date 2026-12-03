@@ -1,0 +1,247 @@
+---
+id: "ADR-318"
+title: "The web UI may call two named third-party HTTPS services from the user's browser to set the location; the gateway makes no call itself"
+status: "Proposed"
+date: "2026-12-03"
+binding: false
+gate: null
+documents_shipped: false
+verified_in: []
+supersedes: []
+superseded_by: null
+related:
+  - "ADR-003"
+  - "ADR-218"
+  - "ADR-219"
+  - "ADR-262"
+  - "ADR-302"
+topics:
+  - "web-ui"
+  - "location"
+  - "privacy"
+  - "third-party-services"
+  - "sat"
+aliases:
+  - "location lookup from the browser"
+  - "GeoJS and Open-Meteo geocoding"
+  - "always ask for the location"
+  - "TASK-3227"
+components:
+  - "Web UI location step and location dialog (browser-side lookup)"
+  - "Location opt-out flag on the device"
+symbols:
+  - "satweatherlat"
+  - "satweatherlon"
+  - "ui_onboarded"
+  - "satGeoSupported"
+  - "remoteTelemetryPrepareMqtt"
+context_scope: "selective"
+format: "canonical"
+---
+
+<!-- markdownlint-disable MD025 -->
+
+# ADR-318 The web UI may call two named third-party HTTPS services from the user's browser to set the location; the gateway makes no call itself
+
+## Status
+
+Proposed, 2026-12-03.
+
+## Status History
+
+```yaml
+status_history:
+  - date: 2026-12-03
+    status: Proposed
+    changed_by: "Agent: Claude (otgw-architect)"
+    reason: Initial proposal (TASK-3227 AC9, coordinator order 2026-12-03 19:08)
+    changed_via: adr-kit
+```
+
+## Context
+
+Terms: SAT (Smart Autotune Thermostat), UI (user interface), REST (Representational State Transfer), MQTT (Message
+Queuing Telemetry Transport), CORS (Cross-Origin Resource Sharing, the browser rule that lets a page read an answer from
+another site), LAN (local area network), NVS (non-volatile storage), DM (Discord direct message), GDPR (the EU General
+Data Protection Regulation), ToS (terms of service).
+
+SAT needs the gateway's location (*read* in the TASK-3227 description, Robert 2026-12-03 CLI, and in the code it names):
+- the outdoor temperature for the heating curve comes from a weather fetch by latitude and longitude
+  (`SATweather.ino`, `fReqLat`/`fReqLon`);
+- the sun position (`satSunElevationStepAt`, `SATcontrol.ino:3525`) drives the solar gain and the heating-curve
+  self-tune; with 0,0 every hour is left out as `no_sun` (TASK-3179).
+
+The location is stored in the existing settings `satweatherlat` and `satweatherlon` (2 decimals per TASK-3227; settings row `v2.js:4683`). Many
+units still have 0,0. The web UI cannot use the browser's own geolocation: it needs a secure context, and the gateway is
+served over plain `http://` on the LAN (ADR-003; the secure-context test at `v2.js:8299-8303`, TASK-1349 parked).
+
+Robert decided on 2026-12-03 (CLI, recorded in TASK-3227; his words *not seen* by otgw-architect, relayed by the
+coordinator at 19:08):
+- every unit must have a location, and the web UI always asks for it; switching it off is a deliberate choice;
+- stage 1 is automatic from the public IP address, **without a click** (his option 1);
+- stage 2 is a search by place or postcode, or typed latitude and longitude; **no street-address search** (option 3);
+- remote telemetry gets the location only coarse, at 0.1 degree (about 11 km).
+
+There is a precedent: ADR-262 (Accepted) lets the web UI call the GitHub releases API from the browser, with
+`credentials: 'omit'` and `referrerPolicy: 'no-referrer'`, off until the user answers a one-time question
+(`v2.js:9378`). This ADR follows the same pattern for the request itself, but not for the "off until asked" part
+(see Decision 3 and Consequences).
+
+## Decision
+
+The web UI, running in the user's browser, may call exactly two named third-party HTTPS services to find the location.
+The gateway itself makes no outbound call for this, stays HTTP-only, and stores only the two existing coordinates and
+one opt-out flag.
+
+1. **The two services, and nothing else.**
+   - Stage 1, GeoJS: `GET https://get.geojs.io/v1/ip/geo.json`. It answers with a place, country, coordinates and an
+     accuracy radius for the public IP address of the browser. No key; CORS allows any origin (TASK-3227 description).
+   - Stage 2, Open-Meteo geocoding: `GET https://geocoding-api.open-meteo.com/v1/search` with `name`, `countryCode`,
+     `count=8` and `language`. No key; CORS allows any origin. A postcode works as its numeric part with the country
+     code (3811 with NL); a full Dutch postcode (3811AB) returned nothing (TASK-3227 description, not re-run here).
+   - Every request is sent with `credentials: 'omit'`, `referrerPolicy: 'no-referrer'` and `cache: 'no-store'`, as in
+     ADR-262.
+   - Any other location service is a new decision (a new ADR or an amendment of this one).
+2. **The gateway makes no call.** ADR-003 stays: the gateway serves plain HTTP and opens no TLS connection for this.
+   ADR-218 (outbound TLS from the gateway on boards with PSRAM) does not apply: the browser makes the request, so the
+   gateway needs no TLS client, no PSRAM and no flash for it.
+3. **When the requests are made.**
+   - GeoJS: automatically, without a click, when the location step of the first-time wizard or the location dialog opens
+     and `satweatherlat` and `satweatherlon` are both 0 (Robert's option 1). This differs on purpose from ADR-262, which
+     asks first; the cost is named under Consequences.
+   - Open-Meteo: only when the user types a search and starts it (the user's initiative).
+   - No street-address search, and no reverse lookup of coordinates.
+4. **What the services receive, and what the user is told.**
+   - GeoJS receives the browser's public IP address, the browser's User-Agent and the time of the request.
+   - Open-Meteo receives the typed text, the country code, the UI language, the public IP address and the User-Agent.
+   - *Origin header (INFER, from the Fetch standard, not captured):* a cross-origin `fetch` in CORS mode carries an
+     `Origin` header with the page's origin, here the gateway's LAN address (for example `http://192.168.1.20`).
+     `referrerPolicy: 'no-referrer'` removes the `Referer` header but, by our reading, not this `Origin`. So both
+     services probably see the gateway's LAN address. ADR-262 says "not the gateway's LAN address" for the same request
+     pattern; that sentence may be wrong in the same way. Verify with a browser capture (Open Questions).
+   - The dialog names this in plain words before the search, and next to the automatic result: "your public internet
+     address goes to geojs.io; what you type goes to open-meteo.com; nothing is sent from the gateway itself".
+     Open-Meteo is credited with a link.
+5. **What is kept.** Only the chosen coordinates, rounded to 2 decimals, in `satweatherlat` and `satweatherlon`. No
+   answer of either service is stored or cached, on the gateway or in the browser. A failure (timeout, HTTP 429, a
+   content blocker, a malformed answer, a 0,0 result, no search results) falls through to manual entry and never
+   overwrites a saved location.
+6. **A deliberate opt-out is stored on the gateway, as a new UI flag.**
+   - The UI flags already live in firmware settings: `settings.ui.bOnboarded` (`UItypes.h:26`), written to
+     `settings.ini` (`settingStuff.ino:371`), read back (`:1096`), served by `GET /api/v2/settings`
+     (`restAPI.ino:4332`), whitelisted for POST (`restAPI.ino:4676`) and hidden from the settings list in the web UI
+     (`v2.js:4790`). `updatecheckasked` (ADR-262) follows the same path (`UItypes.h:29`, `settingStuff.ino:374`,
+     `:1098`, `restAPI.ino:4335`, `:4677`).
+   - So the opt-out needs **one new firmware settings key** on that path, for example `ui_locationoptout` (name for the
+     implementer). It is a boolean, default false, and it is not a SAT setting: SAT keeps reading only the coordinates.
+   - Rejected stores: browser `localStorage` (per browser, so the question comes back on every phone and laptop, against
+     "stored on the device", TASK-3227 AC2), and a sentinel coordinate (SAT reads the coordinates).
+7. **Remote telemetry gets the location only coarse.** When the user has turned remote telemetry on, a latitude or
+   longitude reaches the stream only rounded to 0.1 degree. That is already the rule (`docs/telemetry/field-list.md:31-36`
+   and `:66`; `RemoteTelemetryDevice.h:658`, `:676`). This ADR adds no field and no data category, so `consent_ver`
+   does not change (ADR-302 decision 2). TASK-3227 AC7 proves with a test that no coordinate finer than 0.1 degree
+   from this flow reaches the stream.
+8. **Text.** All new dialog text goes through `t()` with keys in the en, nl, de and el packs (ADR-219).
+
+## Decision Contract
+
+### Must
+
+- Call only `get.geojs.io/v1/ip/geo.json` and `geocoding-api.open-meteo.com/v1/search`, from the browser, with
+  `credentials: 'omit'`, `referrerPolicy: 'no-referrer'` and `cache: 'no-store'`.
+- Start the GeoJS request only while the location is 0,0 and the location step or dialog is open; start an Open-Meteo
+  request only on the user's own search.
+- Tell the user in the dialog what goes to which service, and show the Open-Meteo credit with a link.
+- Store only the chosen coordinates (2 decimals) and the opt-out flag; store the opt-out on the gateway.
+- Fall through to manual entry on every failure, without overwriting a saved location.
+
+### Must Not
+
+- Let the gateway call any location service, or open a TLS connection for it.
+- Search for a street address, or send coordinates to a service (no reverse lookup).
+- Store or cache a service answer, or the public IP address, anywhere.
+- Send a latitude or longitude finer than 0.1 degree into the remote telemetry stream.
+- Store the opt-out only in the browser.
+
+### Exceptions
+
+- None.
+
+### Verification
+
+- TASK-3227 AC8: a web UI test with a mocked `fetch` covers every failure path of Decision 5 and the request options
+  of Decision 1 (red on origin/dev, green on the change).
+- TASK-3227 AC7: a test on the real redaction proves the 0.1 degree rule for this flow.
+- A manual contract script against the two real services, and a browser capture of the request headers (`Origin`,
+  `Referer`, cookies), recorded in TASK-3227.
+- Source check: no other third-party host in the location code of `v2.js`.
+
+## Alternatives Considered
+
+- **Browser geolocation (`navigator.geolocation`).** Precise and needs no third party, but browsers allow it only in a
+  secure context; the gateway is plain HTTP on the LAN (ADR-003). Not usable. Rejected (TASK-1349 parked).
+- **The gateway looks the location up itself.** Needs a TLS client on the gateway (ADR-218: PSRAM boards only, about
+  100 KB of flash), and the service would see the home's public IP address anyway. More flash and more code for the same
+  privacy result. Rejected.
+- **Ask first, then look up (as ADR-262).** One extra click before the IP address leaves the browser. Robert chose the
+  automatic lookup (option 1). Rejected by his decision; the cost is under Consequences.
+- **Manual entry only.** No third party at all, but many users do not know their coordinates, so units stay at 0,0 and
+  SAT runs without weather and sun. Kept as the fallback, rejected as the only path.
+- **Other services (Nominatim, ip-api.com, ipinfo.io).** Not examined in depth for this ADR. Nominatim's usage policy
+  requires an identifying User-Agent and forbids heavy use (not re-read here); several IP services need a key or allow
+  only non-commercial use. The two chosen need no key and allow CORS. Rejected for now; open to revisit with the terms
+  check.
+
+## Consequences
+
+**Positive:**
+
+- Units get a location with one confirmation, so SAT gets outdoor temperature and sun position.
+- The gateway stays HTTP-only and spends no flash on TLS for this.
+- The privacy contract of remote telemetry is unchanged: nothing new is sent, and the location stays at 0.1 degree.
+
+**Negative:**
+
+- **The public IP address goes to GeoJS before the user has clicked anything.** The dialog explains it next to the
+  result, not before. Under GDPR an IP address can be personal data, so this is a disclosure to a third party on the
+  user's behalf. *Mitigation:* only while the location is 0,0 and the dialog is open, no cookies, no referrer, nothing
+  stored, and the opt-out stops it. Robert decided this trade-off (option 1).
+- **The LAN address probably goes along** in the `Origin` header (Decision 4, INFER). *Mitigation:* verify with a
+  capture; if confirmed, say it in the dialog text, and correct the same sentence in ADR-262.
+- **Third-party terms are not checked.** Open-Meteo's free API is for non-commercial use; whether a free, open-source
+  firmware that is also sold on NodoShop hardware counts as non-commercial is not stated (licence page not readable in
+  the TASK-3227 research). GeoJS's terms of service were not read. *Mitigation:* an Open Question that blocks
+  acceptance; Robert or the coordinator checks both before the release that ships the flow.
+- **A dependency on two free services.** If either changes or stops, the flow falls back to manual entry
+  (Decision 5). No firmware update is needed to survive it.
+- **One more firmware settings key** (Decision 6), with its GET, POST whitelist and hide-row entries.
+
+## Open Questions
+
+- [ ] Open-Meteo terms: may a free, open-source firmware that also runs on sold hardware use the free geocoding API, and
+  what attribution is required? Owner: Robert or the coordinator. Blocks acceptance.
+- [ ] GeoJS terms of service: read and record what they allow. Owner: Robert or the coordinator. Blocks acceptance.
+- [ ] Does the `Origin` header with the gateway's LAN address reach the services? A browser capture of both requests
+  (and of the ADR-262 GitHub request) settles it. Owner: the implementer of TASK-3227 or the bench-tester.
+- [ ] The name of the opt-out key (`ui_locationoptout` is a placeholder). Owner: the implementer of TASK-3227.
+
+## Related Decisions
+
+- **ADR-003 (HTTP only, no HTTPS)**: complied with. The gateway serves plain HTTP and makes no TLS call for this.
+- **ADR-218 (outbound TLS on PSRAM boards)**: not used; the browser makes the requests.
+- **ADR-262 (update check from the browser)**: the same request pattern; this ADR differs in starting without a
+  question. Its "not the gateway's LAN address" sentence is under the same Origin check.
+- **ADR-302 (remote telemetry: collected, consent)**: unchanged; the location stays at 0.1 degree and no new field
+  or category is added.
+- **ADR-219 (web UI translation)**: the dialog text goes through `t()` in all packs.
+
+## References
+
+- TASK-3227 (implementation, AC1-AC9), TASK-3179 (self-tune hint), TASK-1349 (HTTPS geolocation, parked).
+- `src/OTGW-firmware/data/v2.js:4683`, `:4790`, `:8299-8303`, `:9378`; `src/OTGW-firmware/UItypes.h:26`, `:29`;
+  `src/OTGW-firmware/settingStuff.ino:371`, `:374`, `:1096`, `:1098`; `src/OTGW-firmware/restAPI.ino:4332`, `:4335`,
+  `:4676-4677`; `src/OTGW-firmware/RemoteTelemetryDevice.h:658`, `:676`; `docs/telemetry/field-list.md:31-36`, `:66`
+  (all at origin/dev 392e367fd).
+- GeoJS: https://www.geojs.io/ (endpoint https://get.geojs.io/v1/ip/geo.json).
+- Open-Meteo geocoding API: https://open-meteo.com/en/docs/geocoding-api; terms: https://open-meteo.com/en/terms.
+- Fetch standard, the Origin header on CORS requests: https://fetch.spec.whatwg.org/#origin-header.

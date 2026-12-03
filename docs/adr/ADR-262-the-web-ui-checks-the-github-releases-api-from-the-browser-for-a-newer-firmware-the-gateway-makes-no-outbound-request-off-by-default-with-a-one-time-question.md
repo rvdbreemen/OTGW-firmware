@@ -9,7 +9,8 @@ documents_shipped: false
 verified_in: []
 supersedes: []
 superseded_by: null
-related: []
+related:
+  - "ADR-318"
 topics:
   - "web-ui"
   - "firmware-update"

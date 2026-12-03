@@ -13156,6 +13156,76 @@
         "supersedes": [],
         "superseded_by": null
       }
+    },
+    {
+      "id": "ADR-318",
+      "title": "The web UI may call two named third-party HTTPS services from the user's browser to set the location; the gateway makes no call itself",
+      "path": "ADR-318-the-web-ui-may-call-two-named-third-party-https-services-from-the-user-s-browser-to-set-the-location-the-gateway-makes-no-call-itself.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-12-03",
+      "decision_summary": "The web UI, running in the user's browser, may call exactly two named third-party HTTPS services to find the location.",
+      "topics": [
+        "location",
+        "privacy",
+        "sat",
+        "third-party-services",
+        "web-ui"
+      ],
+      "aliases": [
+        "always ask for the location",
+        "GeoJS and Open-Meteo geocoding",
+        "location lookup from the browser",
+        "TASK-3227"
+      ],
+      "components": [
+        "Location opt-out flag on the device",
+        "Web UI location step and location dialog (browser-side lookup)"
+      ],
+      "symbols": [
+        "remoteTelemetryPrepareMqtt",
+        "satGeoSupported",
+        "satweatherlat",
+        "satweatherlon",
+        "ui_onboarded"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Call only get.geojs.io/v1/ip/geo.json and geocoding-api.open-meteo.com/v1/search, from the browser, with credentials: 'omit', referrerPolicy: 'no-referrer' and cache: 'no-store'.",
+          "Start the GeoJS request only while the location is 0,0 and the location step or dialog is open; start an Open-Meteo request only on the user's own search.",
+          "Tell the user in the dialog what goes to which service, and show the Open-Meteo credit with a link.",
+          "Store only the chosen coordinates (2 decimals) and the opt-out flag; store the opt-out on the gateway.",
+          "Fall through to manual entry on every failure, without overwriting a saved location."
+        ],
+        "must_not": [
+          "Let the gateway call any location service, or open a TLS connection for it.",
+          "Search for a street address, or send coordinates to a service (no reverse lookup).",
+          "Store or cache a service answer, or the public IP address, anywhere.",
+          "Send a latitude or longitude finer than 0.1 degree into the remote telemetry stream.",
+          "Store the opt-out only in the browser."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "TASK-3227 AC8: a web UI test with a mocked fetch covers every failure path of Decision 5 and the request options of Decision 1 (red on origin/dev, green on the change).",
+          "TASK-3227 AC7: a test on the real redaction proves the 0.1 degree rule for this flow.",
+          "A manual contract script against the two real services, and a browser capture of the request headers (Origin, Referer, cookies), recorded in TASK-3227.",
+          "Source check: no other third-party host in the location code of v2.js."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
     }
   ],
   "relationships": [
@@ -13210,6 +13280,12 @@
     {
       "source": "ADR-003",
       "target": "ADR-004",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-003",
+      "target": "ADR-318",
       "type": "related",
       "resolved": true
     },
@@ -19688,6 +19764,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-218",
+      "target": "ADR-318",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-219",
       "target": "ADR-192",
       "type": "related",
@@ -19708,6 +19790,12 @@
     {
       "source": "ADR-219",
       "target": "ADR-218",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-219",
+      "target": "ADR-318",
       "type": "related",
       "resolved": true
     },
@@ -20558,6 +20646,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-262",
+      "target": "ADR-318",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-263",
       "target": "ADR-030",
       "type": "related",
@@ -21230,6 +21324,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-302",
+      "target": "ADR-318",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-303",
       "target": "ADR-102",
       "type": "related",
@@ -21646,6 +21746,36 @@
     {
       "source": "ADR-317",
       "target": "ADR-315",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-318",
+      "target": "ADR-003",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-318",
+      "target": "ADR-218",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-318",
+      "target": "ADR-219",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-318",
+      "target": "ADR-262",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-318",
+      "target": "ADR-302",
       "type": "related",
       "resolved": true
     }
