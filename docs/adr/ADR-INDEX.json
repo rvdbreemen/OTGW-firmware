@@ -12965,8 +12965,9 @@
           "Keep the ring lock off the capture path, so a capture point waits at most 10 ms (ADR-302 decision 7).",
           "Send a copy of the ring entry and keep it until an outcome releases it. Advance upSeq only on 200, 400 or 409.",
           "Count every unsent record that is evicted or refused, and report it in the next record's SECLOST.",
-          "Set upSeq to the next seq at a consent Yes, and discard the open record.",
-          "Serve /api/v2/diag/recording from the ring only while local recording is on or has been on since boot.",
+          "Set upSeq to the next seq at a consent Yes. Discard the open record and the held upload copy at a Yes and at the user's Off.",
+          "Keep the staging area and the upload copy in separate memory.",
+          "Serve /api/v2/diag/recording only for ring entries inside the seq window of the last local recording of this boot.",
           "Keep the routes, status keys and the \"OTGWMIX1\" file of ADR-268.",
           "Use one seq source for the ring and the upload.",
           "Allocate the PSRAM ring once, before TLS, as min(1536 KB, largest block minus 160 KB), floor 256 KB."
@@ -12975,7 +12976,7 @@
           "Keep a second structure that holds records across an upload failure. That includes a PSRAM send queue.",
           "Pin a ring entry for the upload.",
           "Re-initialise a ring that holds unsent records when a local recording starts.",
-          "Clear the ring at a consent change while local recording has been on since boot.",
+          "Clear the ring at a consent change while a local recording ran this boot.",
           "Allocate an upload buffer, or run TLS or an upload, on a board without PSRAM.",
           "Reuse queueslots or queueslotsplanned with a new meaning."
         ],
@@ -12991,7 +12992,9 @@
           "With a pinned oldest entry and a full ring, begin() refuses and the loss is counted. After 10 s it succeeds.",
           "After a consent Yes, find(upSeq) returns no older entry, and the ring content is untouched.",
           "200, 400 and 409 advance the cursor; 503 keeps it. A retry sends the held copy.",
-          "Source check: slotForNew, slotOldest and remoteTelemetrySlots are gone from RemoteTelemetry.h. The recording route checks the since-boot flag. queueslots is gone from restAPI.ino. tests/testremotetelemetryqueue.py asserts the queue code...",
+          "Source check: slotForNew, slotOldest and remoteTelemetrySlots are gone from RemoteTelemetry.h. The recording route filters on the local seq window. queueslots is gone from restAPI.ino.",
+          "Local window: the upload writes entries 1..100, a local recording covers 40..45, and the upload writes on to 100. The download returns exactly 40..45. Mutant: a since-boot flag returns 1..100.",
+          "Held copy and consent: Yes, then a failed send (copy held), then Off, then Yes. The first send after the second Yes has seq >= that Yes. Mutant: the copy is kept at Off. tests/testremotetelemetryqueue.py asserts the queue code (:40, :89)...",
           "a 30-minute outage on .63 with the upload on and local recording off: no loss under the cap, and a contiguous seq at the collection point after the drain;",
           "an outage longer than the ring;",
           "a local download during a drain;",
@@ -13004,6 +13007,47 @@
       },
       "scope": {
         "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-316",
+      "title": "Grow the 4MB app slot to 2368K and shrink LittleFS to 640K, layout safeboot3, one USB migration before the 2.0.0 stable (amends ADR-298 and ADR-191)",
+      "path": "ADR-316-grow-the-4mb-app-slot-to-2368k-and-shrink-littlefs-to-640k-layout-safeboot3-one-usb-migration-before-the-2-0-0-stable-amends-adr-298-and-adr-191.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-12-03",
+      "decision_summary": "State one concrete chosen approach and its rationale.",
+      "topics": [],
+      "aliases": [],
+      "components": [],
+      "symbols": [],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "State required implementation constraints."
+        ],
+        "must_not": [
+          "State prohibited implementation choices."
+        ],
+        "exceptions": [
+          "State explicit exceptions, or None."
+        ],
+        "verification": [
+          "Name the test, command, or source anchor that verifies this decision."
+        ]
+      },
+      "scope": {
+        "path_globs": [
+          "src/**/*.py"
+        ]
       },
       "metadata": {
         "binding": false,
