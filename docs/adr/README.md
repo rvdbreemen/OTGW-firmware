@@ -567,6 +567,7 @@ Counts above are advisory rather than hand-maintained; the canonical set is the 
 
 - **[ADR-191: Update firmware over WiFi on 4MB boards through a safeboot factory partition](ADR-191-update-firmware-over-wifi-on-4mb-boards-through-a-safeboot-factory-partition.md)** 🆕 *(Accepted)*  
   Supersedes ADR-166. The 4MB layout gets a safeboot updater in the factory partition (0x10000, 960K), one app slot ota_0 (0x100000, 2240K) and LittleFS (0x330000, 768K). The main firmware erases otadata and restarts into safeboot, which writes ota_0 and restarts into it; bootloader rollback returns to safeboot when the new image fails early. Units on the old layout need one USB `flash_otgw --migrate`. ADR-298 (Accepted 2026-11-26) moves the app0/LittleFS border by 64K.
+  **Amended by ADR-316** (Proposed): app0 2368K, LittleFS 640K (after ADR-298's 2304K/704K).
 
 - **[ADR-240: A web connection that is not ESTABLISHED and holds no payload does not count towards the ADR-188 send cap](ADR-240-a-web-connection-that-is-not-established-and-holds-no-payload-does-not-count-towards-the-adr-188-send-cap.md)** 🆕 *(Accepted, amends ADR-188)*  
   A connection that is not ESTABLISHED counts only while a queued segment carries payload: a closing one with only its zero-length FIN and a half-open one with only its zero-length SYN-ACK no longer count, so a fresh page load is not refused with 503 by connections that hold no payload and no request. ESTABLISHED connections and the cap of 4 stay; ADR-188 stays Accepted apart from this rule (TASK-1947).
@@ -652,6 +653,7 @@ Counts above are advisory rather than hand-maintained; the canonical set is the 
 
 - **[ADR-302: Remote telemetry in the normal build: what is collected and never collected, consent with a version, 30-day retention, deletion on request, the collection point and the PSRAM gate](ADR-302-remote-telemetry-in-the-normal-build-what-is-collected-and-never-collected-consent-with-a-version-30-day-retention-deletion-on-request-the-collection-point-and-the-psram-gate.md)** 🆕 *(Accepted 2026-11-27, Robert, DM 1575968703076376777)*  
   Carries the ADR-290 data contract into the normal build for the experimental, opt-in, PSRAM-only feature Robert ordered into the next beta: a reviewed field list, a never-collected list (no IP, MAC, SSID, BSSID, names, e-mail, credentials; location rounded to 0.1 degree), a consent text with `consent_ver`, 30-day retention on the self-hosted PocketBase, deletion by telemetry ID within 7 days. Builds on ADR-218, ADR-263, ADR-268 and ADR-299.
+  **Amended by ADR-315** (Proposed): decision 7's "no ring" means the upload buffer; the local heap ring of ADR-268 stays.
 
 - **[ADR-173: Client Poll Pacing, Locally-Ticked Device Clock, and 429 Pause in the v2 Web UI](ADR-173-client-poll-pacing-local-clock-429-rephase.md)** 🆕 *(Accepted)*  
   Rewritten for the v2-only UI (ADR-192). `v2.js` names its poll periods (`OTMON_POLL_MS` 2 s, `DEVTIME_POLL_MS` 10 s) so `check_poll_window_coupling` can pair them with the firmware windows, polls otmonitor only while Monitor > Values is open or the PIC is in PS=1 mode, and routes every caller through one fetcher with an in-flight guard. A 429 pauses all callers for the `retry_after` read from the problem body (3 s fallback). The device clock ticks locally.
@@ -773,6 +775,7 @@ Counts above are advisory rather than hand-maintained; the canonical set is the 
 
 - **[ADR-268: Retire diagRec: the remote telemetry recorder's local ring becomes the one local diagnostic recorder](ADR-268-retire-diagrec-the-remote-telemetry-recorder-s-local-ring-becomes-the-one-local-diagnostic-recorder.md)** 🆕 *(Accepted, supersedes ADR-213 and ADR-214)*  
   Decision maker Robert (2026-11-20): diagRec is removed in full in 2.0.0, in the same change that brings the remote telemetry recorder's local ring (PSRAM 1.5 MB, 8 KB heap without PSRAM) into the normal build. `/api/v2/diag/recording*` keeps its paths and status keys, served from the new ring ("OTGWMIX1" download); the capture tool reads the new format or skips it. On acceptance it supersedes ADR-213 and ADR-214. Guideline-level (ADR-080); verified by the RecRing host test, a capture-tool fixture test and an `nm` check that no DiagRecorder symbol is left.
+  **Amended by ADR-315** (Proposed): the same ring is also the upload's one outage buffer; the route serves only the last local recording's window.
 
 - **[ADR-215: Serve each web page as one gzipped file with an ETag (partly supersedes ADR-139, ADR-190 and ADR-192)](ADR-215-serve-each-web-page-as-one-gzipped-file-with-an-etag.md)** 🆕 *(Proposed)*  
   Guideline-level (ADR-080) with a test gate (`tests/test_webui_pages.py`, `tests/test_build_staging.py`). The build inlines each page's CSS, JavaScript and fonts (`scripts/webui_pages.py`) and gzips it: `v2.html.gz` and `FSexplorer.html.gz` on LittleFS, the update pages as gzipped PROGMEM arrays in the generated `updateServerHtml.h`. Every page is served with `Content-Encoding: gzip`, `no-cache` and an ETag, 304 on a match; FSexplorer stays self-contained; `scripts/ota_flash.py --webui` pushes the pages to a live board. Measured in PR #697: 1.1–1.4 s first load, no file 503s with two tabs (TASK-1640, GitHub #692).
@@ -789,6 +792,10 @@ Counts above are advisory rather than hand-maintained; the canonical set is the 
   BLE and remote telemetry buffers come from PSRAM once at init and are never freed; other features keep ADR-053. Amended for mbedTLS by ADR-313 (Proposed).
 - **[ADR-313: The mbedTLS allocator serves every mbedTLS user from PSRAM first on boards with PSRAM (amends ADR-263)](ADR-313-the-mbedtls-allocator-serves-every-mbedtls-user-from-psram-first-on-boards-with-psram-amends-adr-263.md)** 🆕 *(Proposed)*  
   One run-time hook puts every mbedTLS block (telemetry upload, WiFi supplicant) in PSRAM first, with an internal fallback and the TASK-3001 floor; an exception to ADR-263's "other features" and "no churn" rules. Acceptance waits for a bench run (WiFi joins, OTA, flash writes during a handshake, heap, a board without PSRAM). Flip review S7.
+- **[ADR-315: One PSRAM ring is the only remote telemetry outage buffer: the uploader and the local download read it (amends ADR-268 and ADR-302)](ADR-315-one-psram-ring-is-the-only-remote-telemetry-outage-buffer-the-uploader-and-the-local-download-read-it-amends-adr-268-and-adr-302.md)** 🆕 *(Proposed)*  
+  Robert's single buffer (DM 1578017820548145245): the PSRAM send queue goes, the uploader reads the RecRing through its own cursor and sends a copy, a hand-off staging area of at most 4 records keeps the 10 ms capture rule, the LAN route serves the ring only when local recording ran this boot, and ADR-302's "no ring" means the upload buffer. Gate: tests/test_rec_ring_upload_cursor.py (TASK-3217).
+- **[ADR-316: Grow the 4MB app slot to 2368K and shrink LittleFS to 640K, layout safeboot3, one USB migration before the 2.0.0 stable (amends ADR-298 and ADR-191)](ADR-316-grow-the-4mb-app-slot-to-2368k-and-shrink-littlefs-to-640k-layout-safeboot3-one-usb-migration-before-the-2-0-0-stable-amends-adr-298-and-adr-191.md)** 🆕 *(Proposed)*  
+  Robert's B (DM 1578018197066481676) and rebuild-before-the-beta (DM 1578018406031032405): one more 64K step from LittleFS to app0. The bridge guards published since beta.496 refuse safeboot3 over WiFi, so there is no new bridge; public units migrate once over USB. Every ADR-298 guard and mirror carries over (TASK-3218).
 
 - **[ADR-219: Translate the web UI with a t() helper, English built in, NL and DE packs on LittleFS](ADR-219-translate-the-web-ui-with-a-t-helper-english-built-in-nl-and-de-packs-on-littlefs.md)** 🆕 *(Accepted)*  
   Browser-language detection with a per-browser override (`otgw.lang`), English per-key fallback, NL/DE gzipped on LittleFS, later languages from jsDelivr pinned with SRI; web UI and settings help only, contracts stay English (TASK-1689).
@@ -851,6 +858,7 @@ Counts above are advisory rather than hand-maintained; the canonical set is the 
   Drafted after Robert's DMs of 2026-11-27 ("Dat MOET mee als je de remote telemetry in dev brengt", "Ik wil dat je meer tegelijk combineert en releaset"): drop the bridge release of ADR-298 and ship the guards, the table and remote telemetry in one beta. Migration stays USB only; a unit that updates through the browser runs the new firmware with old web files until it migrates. Rejected: Robert chose the bridge beta first (DM 1575993338816106708, "B"); ADR-298 stays as written.
 - **[ADR-298: Grow the 4MB app slot to 2304K and shrink LittleFS to 704K, with a one-time USB migration (amends ADR-191)](ADR-298-grow-the-4mb-app-slot-to-2304k-and-shrink-littlefs-to-704k-with-a-one-time-usb-migration-amends-adr-191.md)** 🆕 *(Accepted 2026-11-26, amends ADR-191)*  
   Robert chose route A on 2026-11-26 (DM 1575388418098069604) to fit remote telemetry under the 98 % app gate: app0 0x100000 to 2304K, LittleFS 0x340000 at 704K, layout name `safeboot2`. One USB `--migrate` per existing 4MB unit; the USB tools detect the layout by app0 size and refuse `--update` on a mismatch; the file-system update refuses an image with a different block count. Accepted by Robert 2026-11-26 (interactive answers, relayed by the coordinator); the bench run of the migration is still to come.
+  **Amended by ADR-316** (Proposed): table safeboot3, app0 2368K, LittleFS 640K; guards, marker and mirrors carry over.
   **Amended by ADR-309** (Proposed): flash_esp.py refuses a partial image set instead of detecting the layout.
 - **[ADR-297: SAT's underheat exit counts only once the flame has burned 180 s; the at-max exit keeps only the 60 s start gate (amends ADR-236)](ADR-297-sat-s-underheat-exit-counts-only-once-the-flame-has-burned-180-s-the-at-max-exit-keeps-only-the-60-s-start-gate-amends-adr-236.md)** 🆕 *(Accepted, amends ADR-236)*  
   Guideline-level (ADR-080) with a host test gate (`tests/test_sat_overshoot_sustain.py`, TASK-3008). Sergeant D, entry 456: the 180 s underheat hold of ADR-236 only counts once the flame has burned 180 s since its current flame-on edge (earliest exit about 6 min after ignition); entry 463: the at-max exit keeps only the 60 s start gate (ADR-252). Replaces ADR-236's Must Not on a flame condition; the rest of ADR-236 stands.
@@ -1200,10 +1208,10 @@ Generated by `bin/adr-index`. Do not edit between the sentinels.
 
 | Metric | Count |
 | --- | ---: |
-| Total ADRs | 290 |
+| Total ADRs | 292 |
 | Accepted | 231 |
 | Amended | 1 |
-| Proposed | 9 |
+| Proposed | 11 |
 | Rejected | 3 |
 | Superseded | 45 |
 | Superseded by adr-124 | 1 |
@@ -1503,4 +1511,6 @@ Generated by `bin/adr-index`. Do not edit between the sentinels.
 | ADR-310 | SAT exposes a read-only 7-day curve advice: one weighted daily mean per local day, median over the last 7 days, in its own small file | Proposed | 2026-11-29 | - | ADR-310-sat-exposes-a-read-only-7-day-curve-advice-one-weighted-daily-mean-per-local-day-median-over-the-last-7-days-in-its-own-small-file.md |
 | ADR-311 | SAT underfloor cold setpoint is 22: a request of exactly 22 idles like 5.1.0 (amends ADR-199) | Proposed | 2026-11-28 | - | ADR-311-sat-underfloor-cold-setpoint-is-22-a-request-of-exactly-22-idles-like-5-1-0-amends-adr-199.md |
 | ADR-313 | The mbedTLS allocator serves every mbedTLS user from PSRAM first on boards with PSRAM (amends ADR-263) | Proposed | 2026-12-02 | - | ADR-313-the-mbedtls-allocator-serves-every-mbedtls-user-from-psram-first-on-boards-with-psram-amends-adr-263.md |
+| ADR-315 | One PSRAM ring is the only remote telemetry outage buffer: the uploader and the local download read it (amends ADR-268 and ADR-302) | Proposed | 2026-12-03 | - | ADR-315-one-psram-ring-is-the-only-remote-telemetry-outage-buffer-the-uploader-and-the-local-download-read-it-amends-adr-268-and-adr-302.md |
+| ADR-316 | Grow the 4MB app slot to 2368K and shrink LittleFS to 640K, layout safeboot3, one USB migration before the 2.0.0 stable (amends ADR-298 and ADR-191) | Proposed | 2026-12-03 | - | ADR-316-grow-the-4mb-app-slot-to-2368k-and-shrink-littlefs-to-640k-layout-safeboot3-one-usb-migration-before-the-2-0-0-stable-amends-adr-298-and-adr-191.md |
 <!-- adr-kit-index:end -->

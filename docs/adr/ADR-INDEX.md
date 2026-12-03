@@ -295,4 +295,6 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-309 | Proposed | - | flashesp.py. |
 | ADR-310 | Proposed | - | The self-tune computes, next to its own decision and without feeding it, a read-only "7-day curve advice". |
 | ADR-311 | Proposed | - | The underfloor cold setpoint is 22.0 C (SATCOLDSETPOINTFLOOR, SATcontrol.ino:136). |
-| ADR-313 | Proposed | `src/**/*.py` | State one concrete chosen approach and its rationale. |
+| ADR-313 | Proposed | - | On a board with PSRAM, every mbedTLS allocation in the image may come from PSRAM first, with internal RAM as the fall... |
+| ADR-315 | Proposed | - | The recorder keeps one outage buffer: the existing RecRing in PSRAM. |
+| ADR-316 | Proposed | `src/**/*.py` | State one concrete chosen approach and its rationale. |
