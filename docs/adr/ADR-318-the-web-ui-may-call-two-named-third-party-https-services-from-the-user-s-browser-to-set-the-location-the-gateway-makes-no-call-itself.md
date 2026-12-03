@@ -112,15 +112,20 @@ one opt-out flag.
    - Open-Meteo: only when the user types a search and starts it (the user's initiative).
    - No street-address search, and no reverse lookup of coordinates.
 4. **What the services receive, and what the user is told.**
-   - GeoJS receives the browser's public IP address, the browser's User-Agent and the time of the request.
-   - Open-Meteo receives the typed text, the country code, the UI language, the public IP address and the User-Agent.
-   - *Origin header (INFER, from the Fetch standard, not captured):* a cross-origin `fetch` in CORS mode carries an
-     `Origin` header with the page's origin, here the gateway's LAN address (for example `http://192.168.1.20`).
-     `referrerPolicy: 'no-referrer'` removes the `Referer` header but, by our reading, not this `Origin`. So both
-     services probably see the gateway's LAN address. ADR-262 says "not the gateway's LAN address" for the same request
-     pattern; that sentence may be wrong in the same way. Verify with a browser capture (Open Questions).
+   - GeoJS receives the browser's public IP address, the browser's User-Agent, the time of the request and the
+     address of the gateway's page (the `Origin` header, below).
+   - Open-Meteo receives the typed text, the country code, the UI language, the public IP address, the User-Agent and
+     the `Origin` header.
+   - **Origin header (FACT, bench capture 2026-12-03,
+     `OTGW-field-data/bench-63/2026-12-03_task3227_geojs_origin/headers.json`):** a `fetch` from the unit page
+     (`http://192.168.88.63`) to `get.geojs.io` with `referrerPolicy: 'no-referrer'` sent `Referer: ""` and
+     `origin: http://192.168.88.63`, as the Fetch standard requires for a CORS request. So `no-referrer` removes the
+     `Referer` header but not the `Origin`, and both services see the gateway's LAN address (a private address,
+     usually 192.168.x.x or 10.x.x.x). Measured in headless Chrome 158; other browsers follow the same standard but
+     were not captured. The same holds for the ADR-262 request to GitHub (see Related Decisions).
    - The dialog names this in plain words before the search, and next to the automatic result: "your public internet
-     address goes to geojs.io; what you type goes to open-meteo.com; nothing is sent from the gateway itself".
+     address and the address of this page go to geojs.io; what you type goes to open-meteo.com; nothing is sent from
+     the gateway itself".
      Open-Meteo is credited with a link.
 5. **What is kept.** Only the chosen coordinates, rounded to 2 decimals, in `satweatherlat` and `satweatherlon`. No
    answer of either service is stored or cached, on the gateway or in the browser. A failure (timeout, HTTP 429, a
@@ -206,8 +211,9 @@ one opt-out flag.
   result, not before. Under GDPR an IP address can be personal data, so this is a disclosure to a third party on the
   user's behalf. *Mitigation:* only while the location is 0,0 and the dialog is open, no cookies, no referrer, nothing
   stored, and the opt-out stops it. Robert decided this trade-off (option 1).
-- **The LAN address probably goes along** in the `Origin` header (Decision 4, INFER). *Mitigation:* verify with a
-  capture; if confirmed, say it in the dialog text, and correct the same sentence in ADR-262.
+- **The gateway's LAN address goes along** in the `Origin` header (Decision 4, FACT from the bench capture). It is a
+  private address that says little outside the home network, but it is sent. *Mitigation:* the dialog says it; a
+  browser cannot drop the `Origin` header of a CORS request.
 - **Third-party terms are not checked.** Open-Meteo's free API is for non-commercial use; whether a free, open-source
   firmware that is also sold on NodoShop hardware counts as non-commercial is not stated (licence page not readable in
   the TASK-3227 research). GeoJS's terms of service were not read. *Mitigation:* an Open Question that blocks
@@ -221,8 +227,9 @@ one opt-out flag.
 - [ ] Open-Meteo terms: may a free, open-source firmware that also runs on sold hardware use the free geocoding API, and
   what attribution is required? Owner: Robert or the coordinator. Blocks acceptance.
 - [ ] GeoJS terms of service: read and record what they allow. Owner: Robert or the coordinator. Blocks acceptance.
-- [ ] Does the `Origin` header with the gateway's LAN address reach the services? A browser capture of both requests
-  (and of the ADR-262 GitHub request) settles it. Owner: the implementer of TASK-3227 or the bench-tester.
+- [x] Does the `Origin` header with the gateway's LAN address reach the services? — **Answered** 2026-12-03 by the
+  bench-tester's capture (`OTGW-field-data/bench-63/2026-12-03_task3227_geojs_origin/headers.json`): yes, `origin:
+  http://192.168.88.63` with `Referer: ""`. Decision 4 and the dialog text say so.
 - [ ] The name of the opt-out key (`ui_locationoptout` is a placeholder). Owner: the implementer of TASK-3227.
 
 ## Related Decisions
@@ -230,7 +237,10 @@ one opt-out flag.
 - **ADR-003 (HTTP only, no HTTPS)**: complied with. The gateway serves plain HTTP and makes no TLS call for this.
 - **ADR-218 (outbound TLS on PSRAM boards)**: not used; the browser makes the requests.
 - **ADR-262 (update check from the browser)**: the same request pattern; this ADR differs in starting without a
-  question. Its "not the gateway's LAN address" sentence is under the same Origin check.
+  question. **Amends ADR-262 on one sentence:** its Decision says `referrerPolicy: 'no-referrer'` means "not the
+  gateway's LAN (local area network) address" goes to GitHub. The capture above shows the `Origin` header still carries
+  it. Read ADR-262 as: no cookies and no `Referer` go to GitHub; the `Origin` header with the gateway's LAN address does.
+  The rest of ADR-262 is unchanged.
 - **ADR-302 (remote telemetry: collected, consent)**: unchanged; the location stays at 0.1 degree and no new field
   or category is added.
 - **ADR-219 (web UI translation)**: the dialog text goes through `t()` in all packs.
