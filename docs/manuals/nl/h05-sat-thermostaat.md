@@ -357,9 +357,19 @@ Weerdata levert:
 | `satweatherenable` | `false` | bool | Weerdata ophalen inschakelen |
 | `satweatherlat` | `0.0` | -90 tot 90 | Breedtegraad (via browserlocatie of handmatig) |
 | `satweatherlon` | `0.0` | -180 tot 180 | Lengtegraad |
-| `satweatherinterval` | `900` | 300-3600 s | Poll-interval (standaard 15 min, minimum 5 min) |
+| `satweatherinterval` | `900` | 900-3600 s | Poll-interval (standaard 15 min, minimum 15 min: een lagere waarde wordt naar 900 gezet, `settingStuff.ino:1327-1331`) |
 
 De locatie kan ook via MQTT worden gezet: `sat/weather_lat` en `sat/weather_lon` (payload is één getal, bijvoorbeeld `52.3702`; een waarde buiten -90..90 of -180..180, of tekst, wordt genegeerd). Het apparaat publiceert de huidige waarden terug als retained `sat/weather_lat` en `sat/weather_lon` met 4 decimalen. Omdat ze retained zijn, blijven uw coördinaten op de MQTT-broker staan en bereiken ze elke client die daarop leest: gebruik een positie in het stadscentrum, of laat de locatie op 0 bij een gedeelde broker (TASK-3016).
+
+**Wat wordt waarheen verstuurd.** Drie stromen raken de locatie. Ze staan los van elkaar; geen enkele zet een andere aan.
+
+| Stroom | Van, naar | Wanneer | Wat erin zit |
+|---|---|---|---|
+| Weeropvraag | De gateway naar `api.open-meteo.com`, gewoon HTTP, dus niet versleuteld (`SATweather.ino:94-110`) | Alleen als `satweatherenable` aan staat. Eerste opvraag ongeveer 5 minuten na het opstarten, daarna elke `satweatherinterval` seconden (standaard 900, dus 96 per dag per gateway) | Uw opgeslagen breedte- en lengtegraad met 4 decimalen, precies zoals opgeslagen (`SATweather.ino:392`), plus de lijst weervelden die wordt opgevraagd. Dit wordt **niet** op 0,1 graad afgerond. Open-Meteo ziet ook uw openbare IP-adres, zoals elke webserver |
+| Plaats zoeken | Uw browser (niet de gateway) naar de geocoding- en IP-locatiediensten uit ADR-318 | Gepland met TASK-3227; nog niet in de webinterface. Nu vraagt de knop **Locatie bepalen** alleen de eigen geolocatie van uw browser en slaat het resultaat op met 4 decimalen (`v2.js:8309-8310`) | Wat u in het zoekvak typt en het adres van de webpagina. De gateway stuurt hiervoor niets; alleen de coördinaten die u kiest worden op de gateway opgeslagen |
+| Telemetrie op afstand | De gateway naar de telemetrieserver van de firmwaremaker, HTTPS | Alleen als u Ja antwoordde in de toestemmingsdialoog | De locatie alleen afgerond op 0,1 graad, ongeveer 11 km (`localRecording.h:75-84`). De weermetingen daarin bevatten geen coördinaten. Zie de [gids telemetrie op afstand](../../guides/remote-telemetry.md) |
+
+Publiceert u de locatie via MQTT (`sat/weather_lat`, `sat/weather_lon`), dan publiceert de gateway de opgeslagen waarden ook terug naar uw eigen broker met 4 decimalen, retained (zie hierboven).
 
 De webinterface kan uw locatie automatisch detecteren via de browser (knop **Locatie bepalen**), maar browsers staan dat alleen toe via HTTPS of op localhost. De knop verschijnt dus alleen in een beveiligde verbinding, bijvoorbeeld achter een HTTPS-ingress van Home Assistant. Via gewoon `http://<device-ip>` ontbreekt de knop en toont de SAT-pagina deze hint: "Vul je breedte- en lengtegraad in onder SAT-instellingen › Weer, of laat Home Assistant sat/sun_elevation publiceren." De woorden "SAT-instellingen › Weer" zijn een link: die opent de SAT-pagina in de Control-weergave bij de groep Weer, met het veld breedtegraad geselecteerd (staat SAT uit, dan zijn de velden vergrendeld en krijgt de groepskop de focus). Een gepubliceerde `sat/sun_elevation` vervangt alleen de zonnestand voor solar gain (paragraaf 5.9); voor het ophalen van het weer zijn de breedte- en lengtegraad nog steeds nodig. Weerdata wordt opgehaald via plain HTTP (geen HTTPS). De eerste fetch wordt 5 minuten na opstart vertraagd zodat DHCP, NTP en MQTT eerst tot rust kunnen komen. De streaming JSON-parser is allocatie-vrij (geen malloc in de SAT-loop). Voor debugging accepteert de telnet-console `w` om direct een fetch + dump te forceren (TASK-513).
 

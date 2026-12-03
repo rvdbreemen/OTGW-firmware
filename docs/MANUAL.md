@@ -1720,9 +1720,19 @@ Weather data provides:
 | `satweatherenable` | false | bool | Enable weather data fetching |
 | `satweatherlat` | 0.0 | -90 to 90 | Latitude (manual entry, or browser geolocation over HTTPS) |
 | `satweatherlon` | 0.0 | -180 to 180 | Longitude |
-| `satweatherinterval` | 900 | 300-3600 s | Poll interval (default 15 min, minimum 5 min) |
+| `satweatherinterval` | 900 | 900-3600 s | Poll interval (default 15 min, minimum 15 min: a lower value is raised to 900, `settingStuff.ino:1327-1331`) |
 
 The location can also be set over MQTT: `sat/weather_lat` and `sat/weather_lon` (payload one number, for example `52.3702`; a value outside -90..90 or -180..180, or text, is ignored). The device publishes the current values back as retained `sat/weather_lat` and `sat/weather_lon` with 4 decimals. Because they are retained, your coordinates stay on the MQTT broker and reach every client that reads it: use a town-centre position, or keep the location at 0 on a shared broker (TASK-3016).
+
+**What is sent where.** Three flows touch the location. They are separate; none of them is switched on by another.
+
+| Flow | From, to | When | What it carries |
+|---|---|---|---|
+| Weather request | The gateway to `api.open-meteo.com`, plain HTTP, so not encrypted (`SATweather.ino:94-110`) | Only while `satweatherenable` is on. First fetch about 5 minutes after boot, then every `satweatherinterval` seconds (default 900, so 96 requests a day per gateway) | Your saved latitude and longitude with 4 decimals, exactly as stored (`SATweather.ino:392`), plus the list of weather fields asked for. It is **not** rounded to 0.1 degree. Open-Meteo also sees your public IP address, as any web server does |
+| Place search | Your browser (not the gateway) to the geocoding and IP-location services named in ADR-318 | Planned with TASK-3227; not in the web UI yet. Today the **Detect location** button only asks your browser's own geolocation and saves the result with 4 decimals (`v2.js:8309-8310`) | What you type in the search box, and the address of the web UI page. The gateway sends nothing for this; only the coordinates you pick are saved on the gateway |
+| Remote telemetry | The gateway to the telemetry server of the firmware maker, HTTPS | Only if you answered Yes in the consent dialog | The location only rounded to 0.1 degree, about 11 km (`localRecording.h:75-84`). The weather readings in it carry no coordinates. See the [remote telemetry guide](../../guides/remote-telemetry.md) |
+
+If you publish the location over MQTT (`sat/weather_lat`, `sat/weather_lon`), the gateway also publishes the saved values back to your own broker with 4 decimals, retained (see above).
 
 Browsers only allow geolocation over HTTPS or on localhost. When you open the web UI over HTTPS (behind a reverse proxy), the SAT page shows a **Detect location** button. On plain `http://<device-ip>` the button is hidden and the SAT page shows this hint instead: "Enter your Latitude and Longitude under SAT settings › Weather, or let Home Assistant publish sat/sun_elevation." The words "SAT settings › Weather" are a link: it opens the SAT page in the Control view at the Weather group with the Latitude field focused (while SAT is off the fields are locked and the group heading gets the focus). **Detect location** only appears in a secure context, for example behind an HTTPS Home Assistant ingress. A published `sat/sun_elevation` only replaces the sun elevation for solar gain (section 5.10); fetching the weather itself still needs Latitude and Longitude. Weather data is fetched via plain HTTP (no HTTPS). The first fetch is gated 5 minutes after boot so DHCP, NTP, and MQTT have time to settle before the first HTTPS-free Open-Meteo call. The streaming JSON parser is allocation-free (no malloc inside the SAT loop). For debugging, the telnet console accepts `w` to force an immediate fetch + dump (TASK-513).
 

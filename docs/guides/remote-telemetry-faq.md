@@ -10,7 +10,7 @@ Source for every answer: [remote-telemetry.md](remote-telemetry.md) (with `file:
 
 **Does it send my passwords, Wi-Fi name or IP address?** Passwords and tokens are masked. Wi-Fi name, the gateway MAC and host name, IP addresses, e-mail addresses, MQTT broker, user and topic prefix, and the NTP server name are removed from the diagnostic text. Text settings go only as "set" or "empty". The cleaning is pattern matching and not perfect, so an unusual name can still appear in a debug line.
 
-**Is my location sent?** Only if you entered one for the weather feature, rounded to 0.1 degree (about 11 km).
+**Is my location sent?** To the telemetry server: only if telemetry is on and you entered a location for the weather feature, and then rounded to 0.1 degree (about 11 km). Separately, the weather feature itself sends your saved location (4 decimals, not rounded) to Open-Meteo every 15 minutes or more; see the weather section of the SAT manual ("What is sent where").
 
 **Is it anonymous?** Pseudonymous. The gateway ID cannot be traced back to the MAC address, but the ID, the rounded location and the heating times together can point to one household.
 

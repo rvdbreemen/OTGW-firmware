@@ -32,7 +32,7 @@ From the dialog text (`src/OTGW-firmware/data/v2.js:129`) and the code paths bel
 On the device, before a record is built:
 
 - Setting names that contain `pass`, `key`, `token`, `secret`, `user`, `mac`, `url`, `psk` or `auth`: value becomes `set` or `empty` (`localRecording.h:67-72`, `localRecording.h:345-350`).
-- Location (names ending in `lat` or `lon`): rounded to 0.1 degree, about 11 km (`localRecording.h:75-80`, `localRecording.h:84`, `localRecording.h:352-358`). MQTT topics ending in a location name get the same rounding (`localRecording.h:307-315`).
+- Location (names ending in `lat` or `lon`): rounded to 0.1 degree, about 11 km (`localRecording.h:75-80`, `localRecording.h:84`, `localRecording.h:351-357`). MQTT topics ending in a location name get the same rounding (`localRecording.h:307-315`).
 - In diagnostic text: IPv4 and IPv6 addresses, e-mail addresses, host names, bare hex strings, and the exact values of your Wi-Fi name, the AP password, the gateway MAC and host name, MQTT broker, user and top topic, unique id, NTP host, Home Assistant prefix and preset topic (`localRecording.h:412-418`, `RemoteTelemetryDevice.h:413-421`).
 - The "WiFi up" network event sends 0 instead of the IP address (`localRecording.h:320-322`, `RemoteTelemetryDevice.h:786`).
 - Debug text from the settings upload path goes through the same redaction (`restAPI.ino:4743`).
