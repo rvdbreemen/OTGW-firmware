@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : OTDirect.ino
-**  Version  : v2.0.0-beta.570
+**  Version  : v2.0.0-beta.571
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -1021,7 +1021,13 @@ static void otDirectBridgeEvent(char prefix, const char* msg, size_t len) {
     AddLogf_P(PSTR("%.*s"), static_cast<int>(len), msg);
   }
   AddLogln();
+#if HAS_REMOTE_TELEMETRY
+  remoteTelemetryMute(true);    // ADR-302 decision 8: the bridge command echo stays out of the recorder, telnet unchanged
+#endif
   Debug(ot_log_buffer);
+#if HAS_REMOTE_TELEMETRY
+  remoteTelemetryMute(false);
+#endif
   sendLogToWebSocket(ot_log_buffer);
   ClrLog();
 }

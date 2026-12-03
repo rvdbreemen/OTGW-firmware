@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-Core.ino
-**  Version  : v2.0.0-beta.570
+**  Version  : v2.0.0-beta.571
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **  Borrowed from OpenTherm library from: 
@@ -4569,7 +4569,13 @@ bool sendPICSerial(const char* buf, int len)
     // On OTGW32, route commands through OT-direct command handler (TASK-1761: on the loop task, in order)
     if (!platformOnLoopTask() || otdCmdTextMustWait()) {
       if (!otdCmdTextPush(buf, len, false)) {
+#if HAS_REMOTE_TELEMETRY
+        if (otdBridgeLine) remoteTelemetryMute(true);    // ADR-302 decision 8: a bridge command's text is not recorded; a REST or SAT command stays
+#endif
         OTDebugTf(PSTR("sendPICSerial: OT-Direct command [%.*s] dropped, text ring full\r\n"), len, buf);
+#if HAS_REMOTE_TELEMETRY
+        if (otdBridgeLine) remoteTelemetryMute(false);
+#endif
       }
     } else {
       otdCmdTextDrain();
