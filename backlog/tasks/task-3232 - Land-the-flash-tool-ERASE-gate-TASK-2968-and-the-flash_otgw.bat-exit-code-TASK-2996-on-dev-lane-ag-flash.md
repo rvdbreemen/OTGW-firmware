@@ -1,11 +1,12 @@
 ---
 id: TASK-3232
 title: >-
-  Land the flash tool ERASE gate (TASK-2968) and the flash_otgw.bat exit code
-  (TASK-2996) on dev (lane/ag-flash)
+  Land the flash tool ERASE gate (TASK-2968, lane/task-2968-flashtool) and the
+  flash_otgw.bat exit code (TASK-2996) on dev
 status: To Do
 assignee: []
 created_date: '2026-12-03T19:15:00Z'
+updated_date: '2026-12-03T19:42:00Z'
 labels:
   - tooling
   - flash
@@ -23,7 +24,13 @@ Robert: keep lane. Tool-only, no firmware build. lane/ag-flash (wt-ag-flash) hol
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 240de8e9d and cae169077 rebased on origin/dev, no conflict left in flash_otgw.bat or flash_otgw.sh
-- [ ] #2 tests/test_flash_tool_interaction.py and tests/test_flash_bat_exit_code.py red on origin/dev and green after, plus the existing flash tests (bat layout, restore retry, doubleclick pause) green; python evaluate.py --quick no new FAIL
+- [x] #1 240de8e9d and cae169077 rebased on origin/dev, no conflict left in flash_otgw.bat or flash_otgw.sh
+- [x] #2 tests/test_flash_tool_interaction.py and tests/test_flash_bat_exit_code.py red on origin/dev and green after, plus the existing flash tests (bat layout, restore retry, doubleclick pause) green; python evaluate.py --quick no new FAIL
 - [ ] #3 bench-tester runs the flash tool path on a unit: a factory run asks for a typed ERASE, no answer means no flash (exit 2), --yes skips the question
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-03 21:0x Scope changed by Robert (via coordinator): lane/task-2968-flashtool (3 commits bf083049e a21a87c73 8be81bda3, newer re-implementation of the same TASK-2968) lands instead of ag-flash 240de8e9d; from ag-flash only cae169077 (TASK-2996) is taken. Landed on origin/dev as 7be437c07 (5 commits incl. one fixture fix: tests follow the safeboot3 table, bare-run exit code 2). Red on origin/dev scripts: test_flash_otgw_menu_erase_2968, test_flash_otgw_bat_questions_2968, test_flash_bat_exit_code, test_usb_zip_readme_menu_2968 = 4/4 files FAIL; green on the landed tree: python scripts/run_tests.py flash bat_ usb_zip = 17/17 files PASS; evaluate --quick 0 failed. Bench-tester run of the flash tool path (AC3) is still open. lane/ag-flash dirty wip (TASK-2966/2967) is not part of this task.
+<!-- SECTION:NOTES:END -->
