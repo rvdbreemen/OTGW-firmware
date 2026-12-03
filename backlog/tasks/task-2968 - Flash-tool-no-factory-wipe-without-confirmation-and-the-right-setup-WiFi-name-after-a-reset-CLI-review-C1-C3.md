@@ -3,11 +3,11 @@ id: TASK-2968
 title: >-
   Flash tool: no factory wipe without confirmation, and the right setup-WiFi
   name after a reset (CLI review C1 C3)
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-20T15:35:00Z'
-updated_date: '2026-12-02T18:15:00Z'
+updated_date: '2026-12-03T20:12:00Z'
 labels:
   - tools
   - ux
@@ -49,3 +49,9 @@ Follow-up after the architect read (bf083049e): (1) the USB zip README (build.py
 
 2026-12-02 dry-run on the flip tip (lane/migrate-fix 4bf290c67): once the flip is in, tests/test_flash_otgw_menu_erase_2968.py and tests/test_flash_otgw_bat_questions_2968.py need partition_table('safeboot2') instead of ('safeboot') (the flip's flash tool refuses a safeboot-layout unit for safeboot2 images). Patch, apply as a fixup when 2968 is rebased on the flip: C:/Users/rvdbr/AppData/Local/Temp/claude/d9c572fbc7f8e9ee/ae417378-0843-459e-aa4b-d8351bc49940/scratchpad/2968-tests-safeboot2.patch (git apply --ignore-whitespace). With it: 17/17 + 17/17 OK on stack+flip. Not committed on the lane: without the flip it would fail.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+2026-12-03 otgw-docs (housekeeping, coordinator order 20:58): all 7 ACs were ticked by the owner with the evidence in the notes (tests/test_flash_otgw_menu_erase_2968.py 15 tests red on old flash_otgw.sh with 17 failures, tests/test_flash_otgw_bat_questions_2968.py 14 tests under cmd.exe, architect follow-up bf083049e). Landed: 7be437c07 is an ancestor of origin/dev c0e1c03b0. Fresh run on origin/dev c0e1c03b0, python -m pytest -q --capture=sys on the 2968 menu/ERASE tests, test_flash_bat_exit_code, test_flash_otgw_sh_update, test_flash_usb_pid_filter, test_flash_migrate_settings_compare and test_flash_otgw_bat_layout: 67 passed in 141.59 s. Not verified here: a real flash on a unit (that is TASK-3232 AC3, bench-tester). Status moved from In Progress to Done because every AC and the evidence hold; no code changed in this edit.
+<!-- SECTION:FINAL_SUMMARY:END -->
