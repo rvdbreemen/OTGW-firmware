@@ -56,11 +56,13 @@ static size_t total(const std::vector<size_t>& w) { size_t t = 0; for (size_t x 
 int main() {
   std::printf("== A: sizing rule and table ==\n");
   CHECK_EQ(kRestPresize[REST_SIZE_NONE], 0);
-  CHECK(kRestPresize[REST_SIZE_OTMONITOR]  > DFLT);
-  CHECK(kRestPresize[REST_SIZE_BLE_ROSTER] > DFLT);
-  CHECK(kRestPresize[REST_SIZE_WEATHER]    > DFLT);
+  // TASK-3104 part D: the shipped table. otmonitor 2048 (real body 1665-1705 B on one unit with a boiler, 24 hourly samples), ble 3072
+  // (no roster size measured yet), weather 2048. The mechanism below is modelled with a 4096 B presize on a ~3 KB body, independent of the table.
+  CHECK_EQ(kRestPresize[REST_SIZE_OTMONITOR],  2048);
+  CHECK_EQ(kRestPresize[REST_SIZE_BLE_ROSTER], 3072);
+  CHECK_EQ(kRestPresize[REST_SIZE_WEATHER],    2048);
 
-  const size_t otm = kRestPresize[REST_SIZE_OTMONITOR];
+  const size_t otm = 4096;
   CHECK_EQ(restChooseStreamSize(0,    31732, DFLT), DFLT);   // unclassed
   CHECK_EQ(restChooseStreamSize(1024, 31732, DFLT), DFLT);   // presize below default: default
   CHECK_EQ(restChooseStreamSize(otm,  31732, DFLT), otm);    // healthy heap: presize
