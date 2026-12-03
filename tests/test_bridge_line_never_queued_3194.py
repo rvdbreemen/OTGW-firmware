@@ -45,5 +45,35 @@ class BridgeLineNotQueued(unittest.TestCase):
         self.assertEqual(calls, [])
 
 
+def func_body(name_sig):
+    t = CORE.read_text(encoding="utf-8").replace("\r\n", "\n")
+    a = t.index(name_sig)
+    b = t.index("\n}\n", a)
+    return t[a:b]
+
+
+class BridgeSettingsCommandLeavesOnlyDerivedText(unittest.TestCase):
+    """Architect verdict 2026-12-03 23:03: after a bridge settings command only the firmware's own PR=<letter> read-back appears
+    (it shows that a command happened, not its text or value), and the queue line 'Ser2net: Removing [%s]' prints the QUEUED command."""
+
+    def test_the_readout_trigger_forwards_no_bridge_text(self):
+        body = func_body("static void triggerReadoutForSettingsCmd(")
+        self.assertIn("triggerPICsettingsReadout();", body)
+        # buf is read into a two-letter local and compared; it is never passed on, queued or printed
+        self.assertEqual(re.findall(r"\b(addCommandToQueue|sendPICSerial|OTDebug\w*|Debug\w*|snprintf\w*|strcpy|strncpy|memcpy)\s*\(", body), [])
+
+    def test_the_cycle_text_is_a_pr_literal_plus_a_fixed_letter(self):
+        body = func_body("bool queryNextPICsetting(")
+        self.assertIn('PSTR("PR=%c")', body)
+        self.assertIn("addCommandToQueue(cmd, 4, true);", body)
+        self.assertNotIn("sWrite", body)
+
+    def test_the_removing_line_prints_the_queued_command_not_the_bridge_line(self):
+        body = handle_pic_serial()
+        m = re.search(r'OTDebugTf\(PSTR\("Ser2net: Removing \[%s\] from queue[^"]*"\),\s*([^)]*)\)', body)
+        self.assertIsNotNone(m, "the Removing line moved or changed")
+        self.assertEqual(m.group(1).strip(), "cmdqueue[qi].cmd")
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

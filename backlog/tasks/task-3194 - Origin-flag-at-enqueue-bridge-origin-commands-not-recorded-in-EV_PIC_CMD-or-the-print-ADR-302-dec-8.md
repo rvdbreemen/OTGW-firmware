@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-02T11:42:00Z'
-updated_date: '2026-12-03 21:54'
+updated_date: '2026-12-03 22:13'
 labels:
   - telemetry
 milestone: 2.0.0
@@ -23,7 +23,7 @@ Follow-up of the telemetry flip review (architect second read, 2026-12-02), ADR-
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A host test with a bridge-origin command through the enqueue path is red on the old code and green on the fix: no EV_PIC_CMD event and no recorded debug line carry the command text
+- [x] #1 A host test with a bridge-origin command through the enqueue path is red on the old code and green on the fix: no EV_PIC_CMD event and no recorded debug line carry the command text
 - [ ] #2 Architect confirms in the task notes whether ADR-302 decision 8 covers queued commands and the unmuted checkCommandResponse raw PIC line (OTGW-Core.ino 4306-4312)
 - [ ] #3 Bench check by otgw-bench-tester on a Classic unit and an OT-Direct unit: a command sent over port 25238 does not appear in the remote telemetry stream; after the flip build only
 <!-- AC:END -->
@@ -32,4 +32,6 @@ Follow-up of the telemetry flip review (architect second read, 2026-12-02), ADR-
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-03 22:5x otgw-poc-dev, read at origin/dev d489430fb (nothing run on a unit). FACT: (1) Classic: handlePICSerial() passes the bridge bytes to enqueuePICTx(sRaw, rawLen) only (OTGW-Core.ino ~6942); it calls neither addCommandToQueue() nor sendPICSerial(), so no EV_PIC_CMD and no queue print can carry bridge text. New guard tests/test_bridge_line_never_queued_3194.py (3 tests green; a mutant that queues sWrite fails 2 of them). (2) OT-Direct: the bridge line goes through sendPICSerial() but sets otdBridgeLine (EV_OTD_CMD skipped, debug line muted) and the ring entry carries it (test_otd_ring_bridge_flag_3135.py, TASK-3135). (3) remoteTelemetryEvBridge() writes nothing (RemoteTelemetryDevice.h ~829). So AC#1 has no red case: there is no leak of bridge TEXT to reproduce on the old code; the guard pins the closed state. REMAINING for the architect (AC#2): a) a bridge GW=/SB=/VR=/TS=/IT=/OH=/GA-GB=/LA-LF= makes triggerReadoutForSettingsCmd queue a derived PR=x (EV_PIC_CMD says only that a settings command happened, not its text or value); b) the PIC answer lines (checkCommandResponse raw line, OTGW-Core.ino ~4306) = response direction, same as TASK-3210 point 3; c) the Ser2net 'Removing [%s] from queue' line prints a queued non-bridge command. Decision wanted: does decision 8 cover a) and c)? No code change made. Not built.
+
+2026-12-03 23:1x otgw-poc-dev. Architect verdict (relayed by the coordinator 23:03; he did not open the file:line himself, I re-opened them now at origin/dev 338b286e6+): (a) the derived PR=<letter> read-back and (c) the 'Ser2net: Removing [%s] from queue' print are acceptable under ADR-302 decision 8, which covers bridge TEXT only; both are already collected fields (field-list rows EV_PIC_CMD and Debug text). (b) the PIC answer line stays with TASK-3210 point 3. Facts re-read: triggerReadoutForSettingsCmd (OTGW-Core.ino ~3983) only compares a two-letter local copy and calls triggerPICsettingsReadout(); queryNextPICsetting builds snprintf_P 'PR=%c' with a fixed letter (~1345) and queues it; handlePICSerial prints cmdqueue[qi].cmd, the queued command, in the Removing line (~6993). CORRECTION to the architect's wording: a bridge settings command starts a full PR= read-back cycle (up to 15 letters), not one PR=x. Evidence: tests/test_bridge_line_never_queued_3194.py 6 tests green on real OTGW-Core.ino; 5 mutants red: queue sWrite in the bridge handler (2 tests), trigger forwards buf, cycle queues sWrite, Removing line prints sWrite. Docs: field-list EV_PIC_CMD row gets the derived-read-back note; the stale paragraph 'a bridge command that is passed on to the PIC reaches EV_PIC_CMD' is corrected (it was wrong since decision 8). AC1 ticked: there was no leak of bridge text to reproduce on old code, so no red-then-green run exists; the guard plus mutants is the evidence, stated as such. AC2: architect verdict above. AC3 (bench decode on a Classic and an OT-Direct unit) remains with the bench-tester after the next firmware build; no firmware change in this task.
 <!-- SECTION:NOTES:END -->
