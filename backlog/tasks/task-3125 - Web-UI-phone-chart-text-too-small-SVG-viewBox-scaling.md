@@ -1,11 +1,11 @@
 ---
 id: TASK-3125
 title: 'Web UI: phone chart text too small (SVG viewBox scaling)'
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-27T13:37:00Z'
-updated_date: '2026-12-03T18:11:00Z'
+updated_date: '2026-12-03T18:12:00Z'
 labels:
   - webui
 milestone: 2.1.0
