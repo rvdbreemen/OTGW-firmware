@@ -92,6 +92,7 @@ def make_handler(unit):
                     if unit.flashed and unit.flaps:
                         unit.flaps -= 1
                         unit.bootcount += 1
+                        unit.settings = DEFAULTS   # a settling boot of the fresh filesystem rewrites the defaults
                     return self.send(200, ('{"bootcount": %d}' % unit.bootcount).encode(), "application/json")
                 if self.path == "/settings.ini":
                     return self.send(200, unit.settings.encode(), "application/json")
@@ -232,6 +233,11 @@ class BatMigrateRestore(unittest.TestCase):
         self.assertEqual(rc, 0, out)
         self.assertEqual(unit.settings, SAVED, out)
         self.assertIn("did not hold", out)
+
+    def test_a_unit_that_resets_again_after_its_first_answer_is_waited_for(self):
+        rc, out, unit = self.run_scenario("flapping")
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(unit.settings, SAVED, out)
 
     def test_a_restore_that_cannot_be_done_stops_loudly_with_the_hand_command(self):
         rc, out, unit = self.run_scenario("always_503")

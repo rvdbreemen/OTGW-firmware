@@ -3,10 +3,11 @@ id: TASK-3219
 title: >-
   flash_otgw --migrate: settings restore waits for a settled unit, retries the
   upload and verifies before reboot
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-03T13:18:00Z'
+updated_date: '2026-12-03T18:15:00Z'
 labels:
   - firmware
   - tooling
@@ -23,8 +24,20 @@ Bench .63 2026-12-03 (OTGW-field-data/bench-63/2026-12-03_layout_migration stepA
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Readiness: device/info 200 on 3 polls 5 s apart with non-decreasing uptime before the first upload (sh and bat)
-- [ ] #2 Upload retries with backoff on curl error, 5xx and 409; the error text prints curl exit, HTTP code and the exact hand command
-- [ ] #3 settings.ini is read back and compared before /ReBoot; a mismatch re-uploads
-- [ ] #4 Host tests: a fake unit that resets or answers 503/409 first, and one that drops the file after the first reboot, red on origin/dev scripts and green on the fix
+- [x] #1 Readiness: device/info 200 on 3 polls 5 s apart with non-decreasing uptime before the first upload (sh and bat)
+- [x] #2 Upload retries with backoff on curl error, 5xx and 409; the error text prints curl exit, HTTP code and the exact hand command
+- [x] #3 settings.ini is read back and compared before /ReBoot; a mismatch re-uploads
+- [x] #4 Host tests: a fake unit that resets or answers 503/409 first, and one that drops the file after the first reboot, red on origin/dev scripts and green on the fix
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-03 19:1x otgw-dev, evidence per AC from host tests (tests/test_flash_migrate_restore_retry.py, fake unit over HTTP, real scripts). OLD = flash_otgw.sh/.bat at 917e16107 (before 7a73a2cab). FIX = origin/dev. FIX: 12 of 12 tests OK (sh 7, bat 5), tests/test_migrate_keep_list.py 7 of 7 OK. OLD bat: baseline passes, 4 red (503 retried, defaults after reboot, flapping unit, hand command). OLD sh: cannot run unmodified on this Git-Bash (two environment faults that the fix also removed: ':' of host:port in the backup folder name, native curl needs cygpath -m for upload=@path); with only those two edits applied to the old copy: baseline passes, 6 red (503, 409, cut by reset, loses file after reboot, flapping unit, hand command). Flapping scenario changed in this commit: each extra boot of the unit now rewrites the defaults (before, the old script passed it, so it proved nothing); the test now also exists for the bat. The reason a fresh filesystem needs several boots on the real unit is UNVERIFIED (INFER); the fix does not depend on it.
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+AC1 readiness (3 device/info polls, 5 s apart, same bootcount before the first upload; sh and bat): flapping scenario red on old sh and old bat, green on fix (12/12). Deviation from the AC text: the settled check compares bootcount, not uptime (flash_otgw.sh:387-410). AC2 retry with backoff on curl error, 5xx and 409, error text with curl exit, HTTP code and hand command: scenarios reset, 503, 409, always_503 red on old sh, green on fix; 503 and always_503 red on old bat, green on fix. AC3 read-back before /ReBoot and re-upload on mismatch: loses_file red on old sh and bat, green on fix. AC4 host tests with a fake unit that resets or answers 503/409 and one that drops the file: done, numbers above. Bench (otgw-bench-tester, coordinator report 2026-12-03 19:00): .bat on .63 and .76, restore + read-back first try; the bench did NOT exercise the 3 polls, retries or re-upload, and not the .sh. NOT verified: .sh on Linux or macOS (host tests ran on Git-Bash on Windows only), other Windows set-ups, pwsh7 (TASK-3220), the root cause of the first-boot behaviour on the real unit.
+<!-- SECTION:FINAL_SUMMARY:END -->
