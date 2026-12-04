@@ -116,19 +116,19 @@ Second read (AC4) on 2026-12-05 by a separate read-only agent that opened every 
 - `wind.py` (167), `wind_sensitivity.py` (151), `warm_up.py` (56), `water_heater.py` (126), `presets.py` (51);
 - `contact_sensors.py` (78), `entry_stores.py` (61), `diagnostics.py` (138).
 
-`services.py` is gone (the services are in `services.yaml`). Each module gets a short entry here before anyone uses it in a comparison.
+`services.py` is gone: the services are registered as entity services in `climate.py:70-75`; `services.yaml`, already present at 7beaaf5, only describes them. Each module gets a short entry here before anyone uses it in a comparison.
 
 ## 6. Not verified
 
 - Sections 1 to 5 compare Alex's code with itself (7beaaf5 vs 5.1.0) and with ADR-305/306 as written. Section 7 (added 2026-12-04) compares 5.1.0 with our firmware.
-- Second read (AC4), 2026-12-05, by a separate read-only agent: section 4 (all line numbers held), sections 1-3 (one release claim refuted and corrected, one incomplete, eight qualified; corrections applied and their citations re-opened by otgw-architect). Section 1.3 compares with ADRs and was not second-read; sections 5 and 7 still need their second read.
+- Second read (AC4), 2026-12-05, by a separate read-only agent: section 4 (all line numbers held), sections 1-3 (one release claim refuted and corrected, one incomplete, eight qualified; corrections applied and their citations re-opened by otgw-architect). Section 1.3 compares with ADRs and was not second-read. Sections 5 and 7: see 7.6.
 - `climate.py` and `demand_control.py` outside the lines cited; `outside_temperature.py`.
 
 ## 7. 5.1.0 compared with our firmware
 
 Added 2026-12-04 by Agent: Claude (otgw-architect), TASK-3153, coordinator order 14:56. Every citation in this section was opened on 2026-12-04: ours in `src/OTGW-firmware/SATcontrol.ino` and `SATcycles.ino` at origin/dev `34482bdf3`, 5.1.0 in `other-projects/SAT-develop/custom_components/sat/` (`UPSTREAM_COMMIT` `9c2fad9`). Under ADR-292 our implementation and the register lead: "differs" is a fact about the code, not a defect. Register entries are cited by number only.
 
-**Status: second-read by otgw-docs on 2026-12-04, see 7.5.** 21 rows read: 11 confirmed, 8 confirmed with a correction to the row text (8, 10, 11, 12, 14, 15, 20, 21), 1 corrected because the row is incomplete (18), 1 refuted as worded (4); a corrected row is used publicly only in the corrected form. Rule (`.claude/rules/sat-ground-truth.md`): no row is used publicly (Discord, Q-CMP1a) before its second read.
+**Status: second-read by otgw-docs on 2026-12-04 (7.5) and again on 2026-12-05 (7.6, rows 4, 9, 11, 12, 15 corrected for drift since `c2be8e028`).** 21 rows read: 11 confirmed, 8 confirmed with a correction to the row text (8, 10, 11, 12, 14, 15, 20, 21), 1 corrected because the row is incomplete (18), 1 refuted as worded (4); a corrected row is used publicly only in the corrected form. Rule (`.claude/rules/sat-ground-truth.md`): no row is used publicly (Discord, Q-CMP1a) before its second read.
 
 ### 7.1 PWM and mode switching
 
@@ -142,13 +142,13 @@ Added 2026-12-04 by Agent: Claude (otgw-architect), TASK-3153, coordinator order
 | 6 | Underheat exit | flow at or below request - 3.0 C (`heating_control.py:450`, `cycles/const.py:11`) for 180 s (`const.py:23`), only after 180 s of flame (`heating_control.py:446`, `:481-486`) | flow at or below request - 3.0 C (`SATcycles.ino:37`) for 180 s (`:41`), only after 180 s of flame (`:46`, `:1431-1433`) | Same (ADR-307 item a) |
 | 7 | Saturation exit | off time 0 for 300 s (`const.py:24`), only with a learned boiler floor as evidence (`heating_control.py:495`, `:524-534`); at once when the target changed in the last 300 s (`:499-505`, `const.py:25`) | off time 0 for 300 s (`SATcycles.ino:47`, `:1455-1463`); no floor check and no target-change rule in `satCycleCheckPwmExits()` (`:1415-1466`) | **Differs** |
 | 8 | At-max exit | request at or above the maximum setpoint disables PWM (`heating_control.py:275-276`) | request at or above the effective maximum leaves PWM (`SATcontrol.ino:8810-8814`) | Same rule |
-| 9 | Heater off (cold, valves, summer) | PWM suspended, stays enabled (`heating_control.py:302`, `pwm.py:132-143`) | PWM ended, mode continuous (`satPwmDisableOnHeaterOff()`, `SATcontrol.ino:1825-1835`, called at `:8638`, `:8656`, `:8902`) | **Differs today**; entry 593 chose 5.1.0's way, ADR-323 (Proposed) |
+| 9 | Heater off | PWM suspended, stays enabled (`heating_control.py:302`, `pwm.py:132-143`); the heater-off test has no summer path (`heating_control.py:84-90`) | at `34482bdf3`: PWM ended, mode continuous. **On origin/dev since `c2be8e028`** (TASK-3255, entry 593, ADR-323): PWM paused, mode stays PWM (`satPwmPauseOnHeaterOff()`, `f365fa4bc` `SATcontrol.ino:1829-1856`, called at `:8733`, `:8751`, `:8998` for cold cutoff, valves closed and our own summer path) | **Same since TASK-3255**, except the saved flag (row 15) |
 | 10 | Off wait and hourly limit | ON from IDLE at once, else after the off time; blocked at `cycles_per_hour` (`pwm.py:225-226`) | ON at PWM entry at once, else after the off time; blocked at 3 or 4 per hour, none for a heat pump (`SATcontrol.ino:1645-1668`, `:490-497`; `SATcycles.ino:440-447`) | Same rule; our limit has fixed choices |
-| 11 | Hourly start list on reset | `reset()` empties it (`pwm.py:102-105`); `disable()` keeps it (`:127-130` via `_clear_phase`, `:107-117`) | `satPwmReset()` keeps the per-hour counter (`SATcontrol.ino:1763-1766`) | **Differs** on `reset()` |
-| 12 | Boiler floor (effective ON temperature) | kept by `reset()`, `disable()` and `suspend()` (`pwm.py:102-143`, `_clear_phase` does not touch it); filter 0.3/0.7 (`:292-296`) | set to 0 by `satPwmReset()` (`SATcontrol.ino:1778`), so cleared at every mode change; same 0.3/0.7 filter (`:1541`) | **Differs** (entry 524) |
+| 11 | Hourly start list on reset | `reset()` empties it (`pwm.py:102-105`); `disable()` keeps it (`:127-130` via `_clear_phase`, `:107-117`) | `satPwmReset()` keeps the per-hour counter (`SATcontrol.ino:1763-1766` at `34482bdf3`) | **Same in practice**: 5.1.0 `pwm.reset()` runs at construction (`pwm.py:70`) and from `HeatingControl.reset()` (`heating_control.py:245`), which has no caller (`git grep '\.reset()'` at `9c2fad9`) |
+| 12 | Boiler floor (effective ON temperature) | kept by `reset()`, `disable()` and `suspend()` (`pwm.py:102-143`, `_clear_phase` does not touch it); filter 0.3/0.7 (`:292-296`) | set to 0 by `satPwmReset()` (`f365fa4bc` `SATcontrol.ino:1781`), so cleared at every mode change (`:1801`); since TASK-3255 a heater-off pause in PWM does not call it, so the floor is kept through a pause (`:1829-1856`); same 0.3/0.7 filter | **Differs** on mode changes (entry 524); same through a pause |
 | 13 | Ignition wait and minimum burn | 600 s (`const.py:18`); minimum 180 s (`const.py:17`) | 600 s (`SATcontrol.ino:1251`); minimum 180 s (`:1247`) | Same (ADR-307 item h) |
 | 14 | End-of-cycle verdict | continuous OVERSHOOT enables, PWM UNDERHEAT disables; skipped with `overshoot_protection` off or PWM forced (`heating_control.py:347-351`) | same two actions (`SATcycles.ino:1036-1050`); no option to skip | Same actions; option differs (row 4) |
-| 15 | Restart | resumes PWM in the OFF phase from the saved switch time (`pwm.py:167-185`) | restores the PWM flag only; phase fresh, and the first ON skips the off wait (`SATcontrol.ino:4133-4140`, `:1808`) | **Differs**; Q-PWMBOOT1a open |
+| 15 | Restart | resumes PWM in the OFF phase from the saved switch time (`pwm.py:167-185`) | restores the PWM flag only; phase fresh (`f365fa4bc` `SATcontrol.ino:4179-4186`); since TASK-3255 a pause saves the flag as off, so a restart in a pause comes back continuous (`:4191-4193`, entry 594), where 5.1.0 `suspend()` keeps `_enabled` | **Differs** |
 
 ### 7.2 Cold cutoff
 
@@ -181,7 +181,7 @@ Second reader: Claude (otgw-docs), 2026-12-04 laptop 15:0x to 15:5x, coordinator
 | 1 | confirmed | 5.1.0 `heating_control.py:388-397`, `cycles/const.py:10`, `const.py:21`; ours `SATcycles.ino:36`, `:1386-1388` |
 | 2 | confirmed | 5.1.0 `heating_control.py:388`, `:407-415` (max over `OVERSHOOT_REFERENCE_WINDOW_SECONDS`, `const.py:22`); ours `SATcycles.ino:1369-1372` and the compare at `:1386`; entry 497 (Q-456e A) keeps this tick's request |
 | 3 | confirmed | 5.1.0 `heating_control.py:380-382`; ours `SATcycles.ino:1373-1376` |
-| 4 | **refuted as worded** | Ours has the option: `settings.sat.bOvershootProtection` (`SATtypes.h:578`, default true; read at `SATcontrol.ino:1690`, `:1712`, `:1744`, `:1869`, `:2528`). It gates the PWM ON-phase CS override, not the switch to PWM (`satCycleCheckOvershootSwitch()`, `SATcycles.ino:1361-1402`, never reads it) and not the end-of-cycle verdict (`SATcycles.ino:1036-1049`). 5.1.0 gates the switch (`heating_control.py:357`) and the continuous-cycle verdict (`:347`) with its option. Correct row: "option exists with a different effect; our switch into PWM cannot be turned off". The difference stands. |
+| 4 | **refuted as worded** | Ours has the option: `settings.sat.bOvershootProtection` (`SATtypes.h:578`, default true; read at `SATcontrol.ino:1690`, `:1712`, `:1744`, `:1869`, `:2528`). It gates the PWM ON-phase CS override, and (second read 2026-12-05, at `f365fa4bc` `:1692`, `:1714`, `:1746`, `:1900`, `:2559`) also the no-return flood in PWM and continuous mode and the continuous-mode start rule; not the switch to PWM (`satCycleCheckOvershootSwitch()`, `SATcycles.ino:1361-1402`, never reads it) and not the end-of-cycle verdict (`SATcycles.ino:1036-1049`). 5.1.0 gates the switch (`heating_control.py:357`) and the continuous-cycle verdict (`:347`) with its option. Correct row: "option exists with a different effect; our switch into PWM cannot be turned off". The difference stands. |
 | 5 | confirmed | 5.1.0 `const.py:19`, `heating_control.py:364-370`, `:426`; ours `SATcycles.ino:51`, `:1365`, `:1419` |
 | 6 | confirmed | 5.1.0 `heating_control.py:446`, `:450`, `:458`, `:481-486`, `const.py:17`, `:23`, `cycles/const.py:11`; ours `SATcycles.ino:37`, `:41`, `:46`, `:1431-1439` |
 | 7 | confirmed | 5.1.0 `heating_control.py:488-533`, `const.py:24-25`; ours `SATcycles.ino:47`, `:1455-1463`. No PWM rule on a target change in ours: `satResetControlStateIfTargetChanged()` (`SATcontrol.ino:2190-2193`, `:3622-3628`) resets the PID terms only. |
@@ -199,3 +199,14 @@ Second reader: Claude (otgw-docs), 2026-12-04 laptop 15:0x to 15:5x, coordinator
 | 19 | confirmed | 5.1.0 `inside_temperature.py:56`, `:60-66`, `:68-81`, `const.py:34`, `demand_control.py:953-956`; ours `SATcontrol.ino:8557-8571`; entries 38 and 46 (curve only, P, I and D at 0). The fallback starts only when the sensor was lost 120 s (`inside_temperature.py:56`). |
 | 20 | confirmed, corrected | 5.1.0 `demand_control.py:639-651`, `:1001-1009`, `const.py:35-36`; ours `SATcontrol.ino:2757-2783`, entries 460, 461, 485. Missing: 5.1.0 takes the threshold from a setting (zero or less switches it off) and uses the coldest room in rooms-only mode. |
 | 21 | confirmed (negative), corrected | The negative was grepped over all of `src/OTGW-firmware`: no check that a SAT control pass completed. Hits are `feedWatchDog()` calls and the boiler stalled-ignition status (`SATcontrol.ino:1028`, `:1100-1111`), not a control-loop watchdog. Not SAT-specific but relevant: the ESP32 task watchdog on the loop task and the optional I2C watchdog (`OTGW-Core.ino:1595-1633`, ADR-135) reset the unit when the loop hangs, and `LoopStepWatch.h:8` names the slowest step in a `[loop-stall]` line. So a hung loop ends in a reset, not in a repair issue after 900 s (5.1.0 `watchdog.py:19-24`, `const.py:32`). |
+
+
+### 7.6 Second read of sections 5 and 7, and drift since `c2be8e028` (2026-12-05)
+
+A separate read-only agent re-opened sections 5 and 7 on 2026-12-05; otgw-architect re-opened every corrected citation at origin/dev `f365fa4bc`.
+- Section 5: line counts confirmed; the `services.yaml` sentence was wrong and is corrected.
+- Rows 9, 12 and 15 described origin/dev before `c2be8e028` (TASK-3255, ADR-323): PWM now pauses through a heating-off. The rows now carry both states.
+- Row 11: the "differs on reset()" was not reachable in 5.1.0; corrected to "same in practice". The caller search was by pattern only.
+- Row 4 / 7.5 row 4: the overshoot option gates more than the ON-phase override.
+- Not checked: register entry numbers (the `docs/sat/decisions` submodule is not initialised in this worktree).
+- Rule unchanged: no row is used publicly before its second read; rows 9, 12 and 15 were re-cited against `f365fa4bc` from the second reader's findings.
