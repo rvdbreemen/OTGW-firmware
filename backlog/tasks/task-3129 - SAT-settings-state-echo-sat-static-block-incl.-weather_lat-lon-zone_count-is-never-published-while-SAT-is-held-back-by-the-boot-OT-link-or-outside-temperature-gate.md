@@ -8,7 +8,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-11-27T18:36:00Z'
-updated_date: '2026-12-04 13:43'
+updated_date: '2026-12-04T17:39:00Z'
 labels:
   - bug
   - sat
@@ -27,9 +27,9 @@ Found on the B2 bench 2026-11-27 (TASK-3016/3102 echo check). satPublishMQTT() (
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A host test in the tests/sat_loop_build.py harness (stale outside temperature, SAT on, 120 s of loop) sees at least one sat/zone_count publish; red on the current code (0), green on the fix
+- [x] #1 A host test in the tests/sat_loop_build.py harness (stale outside temperature, SAT on, 120 s of loop) sees at least one sat/zone_count publish; red on the current code (0), green on the fix
 - [x] #2 A unit with SAT enabled but no boiler reply or no outside temperature publishes the static sat/* block within 60 s after the boot silence ends (bench evidence on .63 and .76)
-- [ ] #3 The echo while handed back is decided (publish or document) and docs/api/MQTT.md states when the sat/* state topics appear
+- [x] #3 The echo while handed back is decided (publish or document) and docs/api/MQTT.md states when the sat/* state topics appear
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -53,4 +53,8 @@ Dev 14:4x: held-back one-shot lowers hd_min_max_block on .76 (24564/24564/21492 
 Variants prepared on paper (not built). A stagger: satGatedEchoStep() waits until mqttConnectPaceHold() is false and 30 s after the boot silence; helps only under H1; AC2 (60 s) still holds. B chunk: a per-pass publish budget N (about 8) in SATmqttPublish.cpp satOutboxFull(), set only while the one-shot echo is pending (flag also used by the 500 ms retry in satControlLoopRun, otherwise the retry pass is unbounded); counts only real publishes because satOutboxFull() is called after the change check; helps under H2 by cutting bytes in flight per pass at the price of ~16 passes (8 s) instead of ~11 s. Host test for either: same harness, assert the first-publish times (stagger) or at most N distinct new topics per 500 ms (chunk).
 
 Bench-tester 14:50 H1/H2 read (n=1 per condition, see ledger _builds/2.0.0-beta.538.md): held-back maxBlock dip 24560 at +46 s (before the one-shot at +81 s, tx80 0, active PCB 2); controlling ring min 28656, API min 22516 outside the ring; pace_conn/drip counters 0 both; T dump may cost heap (min_free 2120 in the held-back boot, unverified). No verdict. Evidence ...bench-76/2026-12-04_task3129_538_64492ac/h12/.
+
+2026-12-04 landed: origin/dev 1bcbe5175 (src be89ed82a beta.539, docs 1bcbe5175), one push, git cherry empty. Static-only echo: while SAT is held back only the retained settings echo goes out, once after the boot silence, again after a SAT setting change or a full republish request; no timer. AC1: tests/test_sat_static_echo_3129.py, 4 tests; red on the first version 64492ac (3 of 4 fail: run-time topics leak), green on the fix (4 of 4 OK, also after the rebase). Neighbour tests one file at a time all OK (sat_loop_integration 26, sat_mqtt_state 32, sat_mqtt_contract_1485 15, sat_mqtt_fallback 8, sat_published_curve 5, weather_location_mqtt_3016 8, zone_topics_3102 9, ha_climate_sat_follow 29, ha_sat_sim_availability 6, sat_consumption 10); evaluate.py --quick 111 checks, 0 failed.
+
+Bench (bench-tester, ledger OTGW-field-data/_builds/2.0.0-beta.539.md), .76 only, .63 not flashed (so AC2 as written, .63 and .76, is met for .76 only). Build 1bcbe51: githash PASS, flash_otgw PWM flag PASS, static echo PASS (47 retained sat/* topics on the broker; the 12 more topics the subscriber saw are the empty retained clears of the retired SAT entities, MQTTHaDiscovery.cpp:3950-3961, not the echo; payload length 0 being confirmed), no run-time topic. Reconnect: broker down 141 s, unit republished only the 12 core-state topics (ungated core publisher, SATcontrol.ino:5199-5233), as designed. A/B heap, n=5 per build on .76, held-back min_max_block A (baseline b75b7225d) 25588/28660/23540/26612/25588 vs B 28660/27636/22516/26612/23540: B higher 1, lower 3, equal 1, median diff 1 KB inside the ~6 KB spread: no effect shown beyond noise. Limits: n=5, 1 Hz ring, no controlling A baseline (controlling B n=3 only), pacer refusals pace_sat_no 209-213 on B vs 1-4 on A, the 7-10 KB lower max block seen earlier is not reproduced. Baseline dip min_free_heap 1852 B: TASK-3257. Limit: broker restart without persistence in 5 minutes or less loses the retained echo until the next trigger: TASK-3259. Pending-retry flag across the static pass: TASK-3256.
 <!-- SECTION:NOTES:END -->
