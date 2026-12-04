@@ -1825,17 +1825,20 @@ static void satSetControlMode(SATControlMode m)
 // In continuous mode nothing is paused: the PWM state is reset as before, a heating start runs in continuous (ADR-305). The sustained-overshoot
 // re-enable (heating_control.py:280-304) is mirrored by satCycleCheckOvershootSwitch(); the second re-enable, on_cycle_end() after a
 // continuous cycle classified OVERSHOOT (pwm.py:219-223), by satCycleApplyEndOfCycle() at flame off (TASK-1331).
+static void satSavePwmEnabled(bool enabled);   // defined with the PWM flag below; the pause saves the flag itself (TASK-3260 L1)
 static void satPwmPauseOnHeaterOff()
 {
   if (state.sat.eControlMode == SAT_MODE_PWM) {
     if (!_pwm_paused) {
       _pwm_paused = true;
+      satSavePwmEnabled(false);   // TASK-3260 L1: off in the same pass as the pause, not one pass later in satPwmSaveStep(): a gate between the two (OT link lost) cannot leave the flag at 1
       if (state.sat.bPwmFlameRequested) {
         satPwmPhaseClose(SAT_PWM_PHASE_END_CUT, _pwm_lastOnTimeMs, millis());   // TASK-1880 telemetry: the ON phase ends here
         state.sat.bPwmFlameRequested = false;
         _pwm_lastUpdateMs = millis();   // pwm.py:132-143: an ON phase becomes OFF with the anchor at the suspend time
       }
-      satNarrate_P(PSTR("PWM paused (heating off), resumes after its off time"));
+      satNarrate_P(_pwm_entryPending ? PSTR("PWM paused (heating off), the first ON phase follows when heating is back")   // TASK-3260 L2: entered just before, no off wait yet
+                                     : PSTR("PWM paused (heating off), resumes after its off time"));
     }
     _pwm_onUncounted          = false;
     _pwm_waitingForFlame      = false;
@@ -1858,7 +1861,8 @@ static void satPwmResumeAfterHeaterOff()
 {
   if (!_pwm_paused) return;
   _pwm_paused = false;
-  satNarrate_P(PSTR("PWM resumes (heating on), the next ON phase follows the off time"));
+  satNarrate_P(_pwm_entryPending ? PSTR("PWM resumes (heating on), the first ON phase starts at once")   // TASK-3260 L2: the entry skips the off wait (pwm.py:154-155)
+                                 : PSTR("PWM resumes (heating on), the next ON phase follows the off time"));
 }
 
 // Last PWM off-phase duration in ms (0 = saturation: duty calc wants continuous ON).

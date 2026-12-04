@@ -191,6 +191,8 @@ int main() {
     else if (!strcmp(cmd, "user")) { const char* c = line + strlen("user "); char cc[32]; snprintf(cc, sizeof cc, "%s", c); cc[strcspn(cc, "\r\n")] = 0;
                                       const CmdQueueResult r = addCommandToQueue(cc, (int)strlen(cc), false, 0, false); ev("USER", "%s %s", cc, rname(r)); }
     else if (!strcmp(cmd, "fill")) { char cc[8]; for (int k = 0; k < atoi(a); k++) { snprintf(cc, sizeof cc, "%c%c=1", 'A' + k / 6, 'A' + k % 6); addCommandToQueue(cc, (int)strlen(cc), false, 0, false); } ev("QFILL", "size=%d", cmdQueueSize); }
+    else if (!strcmp(cmd, "verdict")) { const SATCycleClass c = !strcmp(a, "underheat_pwm") ? SAT_CYCLE_UNDERHEAT_PWM : !strcmp(a, "overshoot") ? SAT_CYCLE_OVERSHOOT : SAT_CYCLE_GOOD;
+                                         satCycleApplyEndOfCycle(c, state.sat.eControlMode == SAT_MODE_PWM); ev("VERDICT", "%s", a); }   // TASK-3260 V1: the real end-of-cycle step with an injected class (the classifier itself is not run)
     else if (!strcmp(cmd, "cool")) { bo.flow = (float)v; bo.flame = false; bo.flameChangeMs = g_ms; ev("BOILER", "cooled to %.1f", bo.flow); }   // MODEL action: a cold-water draw or a pause cools the heat exchanger
     else return 2;
   }

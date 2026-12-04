@@ -44,8 +44,13 @@ class PwmExitResets(unittest.TestCase):
         self.assertIn("satPwmReset();", body)
 
     def test_the_heater_off_branch_resets(self):
+        # TASK-3255 / TASK-3260 T2: a full heating-off in PWM pauses (the mode stays PWM); in continuous it still resets the whole PWM state.
         body = func(self.src, "static void satPwmPauseOnHeaterOff()", "\n}\n")
-        self.assertIn("satPwmReset();", body)
+        pwm, cont = body.split("} else {", 1)
+        self.assertIn("satPwmReset();", cont)
+        # the PWM branch clears what the ended ON phase left of the reset state (the anchor _pwm_lastUpdateMs is kept on purpose)
+        for name in ("_pwm_onUncounted", "_pwm_waitingForFlame", "_pwm_flameOnMs", "_pwm_flameOffHoldSetpoint", "_pwm_atMaxDuty", "_pwm_mmRelease"):
+            self.assertRegex(pwm, name + r"\s*=\s*(false|0|0\.0f);", "the pause must clear " + name)
 
     def test_switching_sat_off_resets(self):
         body = func(self.src, "void satDisable(bool persistPid)", "\n}\n")

@@ -94,6 +94,7 @@ static size_t strlcpy_P(char* d, const char* s, size_t n) { snprintf(d, n, "%s",
 #define SATDebugTf(...) ((void)0)
 // TASK-1521 log helpers
 static void satNarrate_P(const char*) {}
+static void satSavePwmEnabled(bool) {}   // TASK-3260: the pause helper saves the flag itself
 static bool _sat_followNarrPending = false;
 static bool _sat_narrAtMax = false;
 static bool _sat_narrCold = false;
