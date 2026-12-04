@@ -111,7 +111,13 @@ Robert approved this split for the next beta ("Akkoord", DM 1576318201535402077,
    - heat pumps have no limit (entry 81);
    - a burn already going at PWM entry is never cut (entry 89);
    - the count is kept over a PWM reset (TASK-1401).
-8. **(b) A stop of the heating demand ends PWM.** 5.1.0 pauses it instead (`heating_control.py:302`, `pwm.py:132-143`).
+8. **(b) A heater-off stop ends PWM.** Three paths end PWM and set continuous: the cold cutoff, all valves closed and summer simmer. All three call `satPwmDisableOnHeaterOff()`, `SATcontrol.ino:1825-1830`, from `:8895`, `:8649` and `:8631` at `7cc3c92bc`. Paths that switch SAT off also end it. Two stops keep PWM:
+   - the tolerance-band pause (ADR-250, ADR-253) sends CH 0 and leaves PWM active (`:8766-8800`);
+   - a hot-water draw keeps PWM and keeps scheduling its phases (`:8505-8540`).
+
+   Not checked: the open-window path.
+
+   5.1.0 suspends PWM instead of ending it. It does so in the heater-not-ON branch (`heating_control.py:302`) and when SAT releases the boiler (`:258`). Its `suspend()` (`pwm.py:132-143`) keeps the OFF-phase timing and has no time limit. At the next heating start, the ON phase only starts once the OFF time since the suspend has passed (`pwm.py:222-225`), and only within the hourly cycle limit. Second reader: otgw-poc-dev, 2026-12-04, confirmed the 5.1.0 side and narrowed ours to these three paths.
    - Reason: pausing would make the first heating after a pause continue in PWM, and would keep the PWM flag over a restart in the pause. That reverses ADR-305's "a heating start runs in continuous", which Robert accepted this morning.
    - It is also the highest-risk change: three code paths.
    - Revisit with a capture count (below).
@@ -184,7 +190,8 @@ Decisions 7 and 8 stay. Nothing in ADR-306 changes.
   - 52 heating restarts after a pause. In 44 of them (85 %) SAT switched from continuous to PWM within 10 min.
   - Time to PWM: 90 s minimum, 330 s median, 450 s maximum. That is about 5.7 events per day.
   - 12 of the pauses include hot water. Without those: 37 of 40.
-  - The mode before the pause was PWM in 50 of 52 restarts. That is the case where 5.1.0 would resume PWM (`heating_control.py:302`, `pwm.py:132-143`) and our firmware ends it (`SATcontrol.ino:1825-1830` at `6759d7d0d`).
+  - The mode before the pause was PWM in 50 of 52 restarts. In 5.1.0, PWM would resume there once its OFF time had passed (`heating_control.py:302`, `pwm.py:132-143`, `:222-225`). Our firmware ends PWM there (`SATcontrol.ino:1825-1830`).
+  - What the count counts: a pause is a run of ticks with CH 0 and mode off or continuous. A tolerance-band pause keeps mode PWM with CH 0, so the count leaves it out (otgw-poc-dev's definition, read in the count file). So the 52 pauses come from the paths that end PWM: the cold cutoff, valves closed, summer simmer, or SAT off. The count does not split them by path.
   - Pauses over 60 min: 9 restarts, 5 events.
   - Limits stated by the count:
     - 3 testers carry 43 of the 44 events;
