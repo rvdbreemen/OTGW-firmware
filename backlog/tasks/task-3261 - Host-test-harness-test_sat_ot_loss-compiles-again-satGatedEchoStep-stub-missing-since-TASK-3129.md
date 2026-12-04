@@ -7,7 +7,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-04T19:34:00Z'
-updated_date: '2026-12-04T19:41:00Z'
+updated_date: '2026-12-04T19:46:00Z'
 labels:
   - tests
 milestone: 2.0.0
@@ -32,4 +32,6 @@ tests/test_sat_ot_loss.py fails to compile on origin/dev: error C3861 'satGatedE
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-04 20:4x otgw-dev: red on origin/dev 1da4c1440: tests/test_sat_ot_loss.py setUpClass error C3861 satGatedEchoStep (0 of 24 tests ran; OTGW-field-data/_comms/red_otloss.txt); green after the stub: 24 tests OK (green_otloss.txt). Harness only (one stub line), no src change, no bump. Other test_sat*.py harnesses: full sweep of 136 files earlier on the TASK-3260 tree, the only others not OK were test_sat_lowload_contract (timeout, see below) and two that the TASK-3260 stub already fixed. test_sat_lowload_contract: not a defect of this task.
+
+Note: tests/test_sat_lowload_contract.py runs about 543 s (full run, rc=0, 2026-12-04); give it a timeout above 600 s, a shorter one looks like a hang.
 <!-- SECTION:NOTES:END -->
