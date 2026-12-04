@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-03T22:16:57Z'
-updated_date: '2026-12-04 06:19'
+updated_date: '2026-12-04 06:44'
 labels:
   - sat
   - self-tune
@@ -59,4 +59,6 @@ ARCHITECT FINDING (review of 20d42d778): worst-case /sat_tune.json was above SAT
 AC EVIDENCE 07:19: AC1 red_before_95c8bc79f.txt (Ran 12, FAILED failures=10 on the unchanged tuner) and green: tests/test_sat_curve_selftune.py Ran 138 OK (1 skipped), cases a-f run on the explicit option A build, the B defaults on the firmware's own constants. AC3 test_advice_slots_are_not_touched_by_a_step (source check: no advice symbol in the tuner block) plus test_sat_curve_advice.py 13 OK. AC4 test_sattunep_line_shows_e_part_medians_step_and_reason prints: SATTUNEP day=11 reason=phases_agree e=+3.00 pn=3.00 pm=3.00 pa=3.00 pe=3.00 hours=12 parts=4 step=+0.20 since=12. AC5 evaluate --quick 111 checks 0 failed; bump beta.537; esp32-combo build exit 0 07:10-07:17 (7 min), 2 x 'Successfully created ESP32S3 image', artifacts beta.537+f3b9e35 fresh at 07:16-07:17 (build.log in OTGW-field-data/_comms/task3237/).
 
 AC2 and AC6 left open on purpose. AC2 says under 1024 B: the 12-slot window is 986 B at the 10 s control interval (the allowed minimum), but the architect's worst case at a 1 s tick interval is 1034 B in my test, so the buffer is now 1280 and the 1024 bound of the AC is superseded by his review (v3 drop is tested, test_e_file_v4_round_trip_and_v3_dropped). AC6 describes option A (shift and 2 pending hours); under Robert's B the default empties the window. The shift is tested on the explicit A build only; red/green against the ADR-319 emptying build was not run as such. Not verified yet: bench (boot, v4 file restore after OTA, advice slot), full run_tests on the NAS (running at the bench-tester, tar f3b9e3534).
+
+NAS FULL SUITE (bench-tester, tar f3b9e3534, 07:13-07:33): 454 files, 425 passed, 27 failed, 24 equal to the 3210b environment baseline, test_capture_tool flaky under load (passes alone), test_beta_publish_pages fails on origin/dev aa533ba71 too. ONE real: tests/test_sat_tuner_convergence.py (I had missed it in my laptop single-file list). Cause: the harness has no clock, so the clockless ADR-260 rule runs and names its step no_clock_legacy (ADR-320 P12); the test asserted the old name phases_agree. Test wrong, code right: the rule itself is unchanged. Fix: the harness pins SAT_CT_LEGACY_REASON to phases_agree like the other tuner harnesses. RED (unfixed test, real tuner block): red_convergence.txt: AssertionError 'no_clock_legacy' != 'phases_agree', failures=1. GREEN: green_convergence.txt: Ran 5 OK. Other files that use the tuner blocks, run single on the laptop: cold_hysteresis_day 1, cold_setpoint_underfloor 5, log_to_csv 8, pwm_phase_telemetry 6, sim_thermal_learning 4, thermal_sim_persist 2, all OK.
 <!-- SECTION:NOTES:END -->

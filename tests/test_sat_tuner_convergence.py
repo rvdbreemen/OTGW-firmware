@@ -153,7 +153,9 @@ def source(mutant=None):
     consts = re.findall(CONST_RX, src, re.M)
     if not curve or len(consts) != 2:
         raise AssertionError("satCalcHeatingCurve() or its SAT_HC_* constants not found in " + str(SAT_INO))
-    return base.STUBS + "\n".join(consts) + "\n" + PLANT + body + "\n" + curve.group(1) + "\n" + MAIN
+    # TASK-3237 (ADR-320 P12): this plant has no clock, so the tuner runs the clockless ADR-260 rule, which now names a step
+    # no_clock_legacy; the assertions below were written for the same rule under its old name phases_agree.
+    return base.STUBS + '#define SAT_CT_LEGACY_REASON PSTR("phases_agree")\n' + "\n".join(consts) + "\n" + PLANT + body + "\n" + curve.group(1) + "\n" + MAIN
 
 
 def build(workdir: Path, mutant=None, name="conv"):
