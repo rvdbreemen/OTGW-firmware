@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-03T22:16:57Z'
-updated_date: '2026-12-04 06:44'
+updated_date: '2026-12-04 10:46'
 labels:
   - sat
   - self-tune
@@ -62,3 +62,9 @@ AC2 and AC6 left open on purpose. AC2 says under 1024 B: the 12-slot window is 9
 
 NAS FULL SUITE (bench-tester, tar f3b9e3534, 07:13-07:33): 454 files, 425 passed, 27 failed, 24 equal to the 3210b environment baseline, test_capture_tool flaky under load (passes alone), test_beta_publish_pages fails on origin/dev aa533ba71 too. ONE real: tests/test_sat_tuner_convergence.py (I had missed it in my laptop single-file list). Cause: the harness has no clock, so the clockless ADR-260 rule runs and names its step no_clock_legacy (ADR-320 P12); the test asserted the old name phases_agree. Test wrong, code right: the rule itself is unchanged. Fix: the harness pins SAT_CT_LEGACY_REASON to phases_agree like the other tuner harnesses. RED (unfixed test, real tuner block): red_convergence.txt: AssertionError 'no_clock_legacy' != 'phases_agree', failures=1. GREEN: green_convergence.txt: Ran 5 OK. Other files that use the tuner blocks, run single on the laptop: cold_hysteresis_day 1, cold_setpoint_underfloor 5, log_to_csv 8, pwm_phase_telemetry 6, sim_thermal_learning 4, thermal_sim_persist 2, all OK.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+TASK-3237 built to ADR-320 option B (Robert DM 1578289785905352789) and public in 2.0.0-beta.537 (tag c5e74c02e, soak PASS). EVIDENCE per AC (ledger OTGW-field-data/_builds/2.0.0-beta.537.md): AC1 red 10 of 12 DayPartTune fail on the unchanged tuner, green 138 OK; AC3 advice slots untouched (source check plus test_sat_curve_advice 13 OK); AC4 SATTUNEP line shows e, part medians, step, reason; AC5 evaluate --quick 0 failed, bump beta.537, esp32-combo build green, push gate 185 tuner tests 0 fail; bench .63 08:11 PASS (OTA, settings identical, fs update keeps /sat_tune.json, tuner restore), 10:41-11:41 release soak PASS on 537+c5e74c0 (bootcount flat, no crashlog, no panic, MQTT up). NOT VERIFIED: the new clock path (day-part from local time; simulation uses the legacy path, host tests on the real tuner block only), a tuner file written by the firmware itself (bench seed was synthetic), SATTUNEP and day-part values on a unit (field check TASK-3239), the 1 h soak does not rule out a slow leak (R3b 8 h). AC2 and AC6 stay UNCHECKED: AC2 says under 1024 B, true at the 10 s interval (986 B) but the architect worst case at 1 s is 1034 B, so the buffer is 1280 (superseded by review); AC6 describes option A (shift and 2 pending hours), Robert chose B (window emptied), shift is tested on the explicit A build only, red/green against the ADR-319 emptying build was not run as such. These two need Robert's own words as waiver or a re-cut of their text; no waiver exists yet.
+<!-- SECTION:FINAL_SUMMARY:END -->
