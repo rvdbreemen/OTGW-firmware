@@ -1,0 +1,38 @@
+---
+id: TASK-3258
+title: >-
+  flash_otgw: refuse to write when the USB board is not the --host unit (MAC
+  check, explicit --port with 2 boards)
+status: In Progress
+assignee:
+  - '@claude'
+created_date: '2026-12-04T17:19:00Z'
+updated_date: '2026-12-04T18:10:00Z'
+labels:
+  - tools
+  - flash
+  - safety
+milestone: 2.0.0
+dependencies: []
+priority: high
+ordinal: 1234000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Incident 2026-12-04 18:04 (bench-tester): flash_otgw --migrate --host 192.168.88.76 with 2 ESP32 boards on USB picked COM8 (= .63) while the settings backup came from .76; the USB write went to the wrong unit and was cut at ~42 percent. Fix: with --host read the MAC of the USB chip and compare it with the host's MAC; mismatch, or more than one candidate port without --port, refuses before any write and lists ports and MACs.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [x] #1 Red host test on the current script (two fake ports, one wrong MAC) writes to the wrong port; green after the fix, refuses before any write
+- [ ] #2 More than one candidate port without --port refuses with a message listing ports and MACs; explicit --port with matching MAC still flashes
+- [x] #3 flash tests (6 files) and run_tests.py green; docs line in WIFI_FIRMWARE_UPDATE.md
+<!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-04 19:10 otgw-dev: flash_otgw.sh and .bat: with --host (migrate) verify_usb_unit_is_host / :verify_usb_host read the host MAC (device/info macaddress) and run esptool read_mac on the port esptool picks; refuse before any write when the host MAC is unknown, esptool prints 'Found N serial ports' with N>1 and no --port, or MACs differ (message names both MACs and the port); on a match the write is pinned to the verified --port. Evidence: tests/test_flash_usb_host_mac_3258.py (6 .sh + 5 .bat tests, real scripts, fake esptool and fake unit): RED on origin/dev scripts 9 of 11 (OTGW-field-data/_comms/red_3258.txt), GREEN on the fix 11 OK. Neighbours: every tests/test_flash_*.py and test_migrate*.py OK (test_flash_migrate_restore_retry.py fake esptool/unit got a read_mac line and a macaddress field; flash_tool_fakes.py fake exe got read_mac and a write_flash callback). evaluate.py --quick: 0 failed. NOT verified: real esptool 4.8.1 output format of read_mac and the 'Found N serial ports' line (read from the 5.1.0 source in .venv, 4.8.1 not run because read_mac resets the bench boards); that the USB chip MAC equals the macaddress the firmware reports (expected: ESP32-S3 base MAC = WiFi STA MAC; .76 reports 10:20:BA:21:B4:F8). Needs a bench-tester check: esptool read_mac on .76 and .63 vs their device/info macaddress, and one run with two boards. Limitation: the message names the one port esptool opened, it cannot list every candidate port with its MAC (esptool 4.8.1 has no port list). .bat harness: the backup folder name contains the host, a fake host:port has a colon, so the bat match test stops at the backup after the check passed.
+<!-- SECTION:NOTES:END -->

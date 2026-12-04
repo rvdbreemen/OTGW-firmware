@@ -267,6 +267,9 @@ if "%ARG_UPDATE%"=="1" (
 
 REM ---- Step 5c: migrate saves settings.ini first ----------------------------
 if "%ARG_MIGRATE%"=="1" if "%ARG_NOBACKUP%"=="0" (
+    REM TASK-3258: the USB board must be the --host unit; stops before anything is written.
+    call :verify_usb_host
+    if errorlevel 1 goto :otgw_fail1
     REM TASK-2980: the files the firmware keeps across a filesystem OTA (OTGW-ModUpdateServer-esp32.h KEEP_LIST); --migrate saves and
     REM restores them over HTTP too. tests/test_migrate_keep_list.py fails when this list and KEEP_LIST differ.
     set "MIGRATE_KEEP_FILES=/sat/sat_preset.json /sat_pid_state.json /sat_energy.json /sat_energy_estimate.json /sat/sat_hcr.json /sat_tune.json /sat_advice7d.json /dallas_labels.ini /sat_markers.json /sat_pwm_state.json /reboot_count.txt /reboot_log.txt"
@@ -616,6 +619,62 @@ echo         Run a one-time migration first:
 echo           flash_otgw.bat --migrate --host ^<device ip^>
 exit /b 1
 
+
+:verify_usb_host
+REM TASK-3258: with --host the USB board must be the host unit. Incident 2026-12-04: two boards on USB, esptool took the first,
+REM the settings came from the other unit, and the write went to the wrong board. Reads the host MAC (device/info "macaddress")
+REM and the MAC of the board esptool opens (read_mac), and stops before any write when the host MAC is unknown, esptool sees more
+REM than one candidate port and no --port was given, or the MACs differ. On a match ESPTOOL_PORT_ARGS is pinned to the verified
+REM port, so the write cannot go to another board. read_mac opens the port and resets the board.
+set "CURL_AUTH="
+if not "%ARG_PASSWORD%"=="" set "CURL_AUTH=-u admin:%ARG_PASSWORD%"
+set "VU_TMP=%TEMP%\otgw-usbcheck-%RANDOM%%RANDOM%"
+set "HOST_MAC="
+set "USB_MAC="
+set "USB_PORT="
+set "NPORTS="
+curl.exe -s -f --max-time 5 !CURL_AUTH! -o "!VU_TMP!.info" "http://%ARG_HOST%/api/v2/device/info"
+REM TASK-2966: PowerShell stays here, a JSON field read; batch has no JSON parser and findstr cannot cut one value out of the one-line device/info answer.
+if exist "!VU_TMP!.info" for /f "delims=" %%M in ('powershell -NoProfile -Command "if ((Get-Content -Raw '!VU_TMP!.info') -match 'macaddress\W+([0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){5})') { $matches[1].ToUpper() }"') do set "HOST_MAC=%%M"
+del "!VU_TMP!.info" >nul 2>&1
+if "!HOST_MAC!"=="" (
+    echo [ERROR] Could not read "macaddress" from http://%ARG_HOST%/api/v2/device/info, so the USB board cannot be checked against the unit. Nothing was written.
+    exit /b 1
+)
+echo [STEP] Checking that the USB board is the unit at %ARG_HOST% ^(MAC !HOST_MAC!^)
+"%ESPTOOL_EXE%" --chip %ESPTOOL_CHIP% %ESPTOOL_PORT_ARGS% --baud %ARG_BAUD% read_mac > "!VU_TMP!.out" 2>&1
+if errorlevel 1 (
+    type "!VU_TMP!.out"
+    del "!VU_TMP!.out" >nul 2>&1
+    echo [ERROR] esptool could not read the MAC of the USB board. Nothing was written.
+    exit /b 1
+)
+for /f "tokens=2" %%N in ('findstr /c:"Found " "!VU_TMP!.out"') do set "NPORTS=%%N"
+for /f "tokens=3" %%P in ('findstr /b /c:"Serial port " "!VU_TMP!.out"') do set "USB_PORT=%%P"
+for /f "tokens=2" %%M in ('findstr /b /c:"MAC: " "!VU_TMP!.out"') do set "USB_MAC=%%M"
+del "!VU_TMP!.out" >nul 2>&1
+if defined USB_PORT set "USB_PORT=!USB_PORT::=!"
+if "%ARG_PORT%"=="" if defined NPORTS if !NPORTS! GTR 1 (
+    echo [ERROR] esptool found !NPORTS! candidate USB ports and --port was not given; it opened !USB_PORT! ^(MAC !USB_MAC!^), the unit at %ARG_HOST% has MAC !HOST_MAC!. Nothing was written.
+    echo         Run again with --port ^<the port of that unit^>. Find it by unplugging the other board^(s^).
+    exit /b 1
+)
+if "!USB_MAC!"=="" (
+    echo [ERROR] Could not read the MAC of the USB board from the esptool output. Nothing was written.
+    exit /b 1
+)
+if "!USB_PORT!"=="" (
+    echo [ERROR] Could not read the port of the USB board from the esptool output. Nothing was written.
+    exit /b 1
+)
+if /I not "!USB_MAC!"=="!HOST_MAC!" (
+    echo [ERROR] The USB board on !USB_PORT! has MAC !USB_MAC!, but the unit at %ARG_HOST% has MAC !HOST_MAC!: that is a different board. Nothing was written.
+    echo         Use --port ^<the port of the unit at %ARG_HOST%^>, or unplug the other board^(s^).
+    exit /b 1
+)
+echo [OK] USB board on !USB_PORT! is the unit at %ARG_HOST% ^(MAC !USB_MAC!^); the write is pinned to this port
+set "ESPTOOL_PORT_ARGS=--port !USB_PORT!"
+exit /b 0
 
 :migrate_backup
 REM Save settings.ini and the runtime files of MIGRATE_KEEP_FILES over HTTP before the

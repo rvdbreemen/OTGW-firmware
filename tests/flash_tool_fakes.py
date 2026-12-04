@@ -20,6 +20,18 @@ using System; using System.IO; using System.Text;
 class P { static int Main(string[] a) {
   string log = Environment.GetEnvironmentVariable("FAKE_LOG");
   if (log != null) File.AppendAllText(log, string.Join(" ", a) + "\n");
+  if (Array.IndexOf(a, "read_mac") >= 0) {
+    string np = Environment.GetEnvironmentVariable("FAKE_NPORTS");
+    if (np != null && np != "0" && Array.IndexOf(a, "--port-filter") >= 0) Console.WriteLine("Found " + np + " serial ports...");
+    Console.WriteLine("Serial port " + (Environment.GetEnvironmentVariable("FAKE_PORT") ?? "COM8"));
+    Console.WriteLine("Connecting....");
+    Console.WriteLine("MAC: " + (Environment.GetEnvironmentVariable("FAKE_MAC") ?? "00:00:00:00:00:00"));
+    return 0;
+  }
+  if (Array.IndexOf(a, "write_flash") >= 0) {
+    string u = Environment.GetEnvironmentVariable("FAKE_UNIT");
+    if (u != null) try { new System.Net.WebClient().DownloadString("http://" + u + "/__flashed"); } catch (Exception) { }
+  }
   bool rf = Array.IndexOf(a, "read_flash") >= 0;
   if (rf) {
     string layout = Environment.GetEnvironmentVariable("FAKE_LAYOUT") ?? "safeboot";

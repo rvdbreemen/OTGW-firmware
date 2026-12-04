@@ -423,6 +423,48 @@ ensure_esptool() {
 
 ensure_esptool
 
+# TASK-3258: with --host the USB board must be the host unit. Incident 2026-12-04: two boards on USB, esptool took the
+# first, the settings came from the other unit, and the write went to the wrong board. Reads the host MAC (device/info
+# "macaddress") and the MAC of the board esptool opens (read_mac), and refuses before any write when the host MAC is unknown,
+# esptool sees more than one candidate port and no --port was given, or the MACs differ. On a match port_args (the caller's
+# local) is pinned to the verified port, so the write cannot go to another board. read_mac opens the port and resets the board.
+verify_usb_unit_is_host() {
+    local hostmac out nports usbmac port
+    hostmac="$(curl -sf --max-time 5 ${auth[@]+"${auth[@]}"} "http://$ARG_HOST/api/v2/device/info" \
+        | sed -n 's/.*"macaddress"[[:space:]]*:[[:space:]]*"\([0-9A-Fa-f:]*\)".*/\1/p' | head -n 1 | tr 'a-f' 'A-F')"
+    if [ -z "$hostmac" ]; then
+        err "Could not read \"macaddress\" from http://$ARG_HOST/api/v2/device/info, so the USB board cannot be checked against the unit. Nothing was written."
+        exit 1
+    fi
+    step "Checking that the USB board is the unit at $ARG_HOST (MAC $hostmac)"
+    # shellcheck disable=SC2086
+    out="$("$ESPTOOL_BIN" --chip esp32s3 $port_args --baud "$baud" read_mac 2>&1)" || {
+        printf '%s\n' "$out" >&2
+        err "esptool could not read the MAC of the USB board. Nothing was written."
+        exit 1
+    }
+    nports="$(printf '%s\n' "$out" | sed -n 's/.*Found \([0-9][0-9]*\) serial port.*/\1/p' | head -n 1)"
+    port="$(printf '%s\n' "$out" | sed -n 's/^Serial port \([^[:space:]:]*\).*/\1/p' | head -n 1)"
+    usbmac="$(printf '%s\n' "$out" | sed -n 's/^MAC:[[:space:]]*\([0-9A-Fa-f:]*\).*/\1/p' | head -n 1 | tr 'a-f' 'A-F')"
+    if [ -z "$ARG_PORT" ] && [ "${nports:-1}" -gt 1 ]; then
+        err "esptool found $nports candidate USB ports and --port was not given; it opened ${port:-?} (MAC ${usbmac:-?}), the unit at $ARG_HOST has MAC $hostmac. Nothing was written."
+        echo "        Run again with --port <the port of that unit>. Find it by unplugging the other board(s)." >&2
+        exit 1
+    fi
+    if [ -z "$usbmac" ] || [ -z "$port" ]; then
+        printf '%s\n' "$out" >&2
+        err "Could not read the port and MAC of the USB board from the esptool output. Nothing was written."
+        exit 1
+    fi
+    if [ "$usbmac" != "$hostmac" ]; then
+        err "The USB board on $port has MAC $usbmac, but the unit at $ARG_HOST has MAC $hostmac: that is a different board. Nothing was written."
+        echo "        Use --port <the port of the unit at $ARG_HOST>, or unplug the other board(s)." >&2
+        exit 1
+    fi
+    ok "USB board on $port is the unit at $ARG_HOST (MAC $usbmac); the write is pinned to this port"
+    port_args="--port $port"
+}
+
 # ---- Migration (TASK-1223.8): its own path, then exit -----------------------
 migrate_flow() {
     local first="" rest dir f
@@ -459,6 +501,7 @@ migrate_flow() {
     if [ -n "$ARG_PORT" ]; then port_args="--port $ARG_PORT"
     else port_args="--port-filter vid=0x303A --port-filter pid=0x1001 --port-filter pid=0x4001"; fi
     [ -n "$ARG_PASSWORD" ] && auth=(-u "admin:$ARG_PASSWORD")
+    [ -n "$ARG_HOST" ] && verify_usb_unit_is_host   # TASK-3258: before the backup and before any write
 
 # TASK-2980: the files the firmware keeps across a filesystem OTA (OTGW-ModUpdateServer-esp32.h KEEP_LIST), saved and
 # restored over HTTP by --migrate as well; tests/test_migrate_keep_list.py fails when this list and KEEP_LIST differ.

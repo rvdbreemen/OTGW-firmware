@@ -39,6 +39,7 @@ DEFAULTS = '{\n  "hostname": "OTGW2",\n  "MQTTbroker": "",\n  "SATcoefficient": 
 
 FAKE_ESPTOOL = r"""#!/usr/bin/env bash
 case " $* " in
+  *" read_mac "*) echo "Serial port /dev/null"; echo "MAC: 10:20:ba:21:b4:f8" ;;
   *" write_flash "*) curl -s -o /dev/null "http://$FAKE_UNIT/__flashed" ;;
 esac
 exit 0
@@ -93,7 +94,7 @@ def make_handler(unit):
                         unit.flaps -= 1
                         unit.bootcount += 1
                         unit.settings = DEFAULTS   # a settling boot of the fresh filesystem rewrites the defaults
-                    return self.send(200, ('{"bootcount": %d}' % unit.bootcount).encode(), "application/json")
+                    return self.send(200, ('{"bootcount": %d, "macaddress": "10:20:BA:21:B4:F8"}' % unit.bootcount).encode(), "application/json")
                 if self.path == "/settings.ini":
                     return self.send(200, unit.settings.encode(), "application/json")
             self.send(404)
