@@ -359,7 +359,8 @@
     "leg_modulation": "Modulation",
     "strip_aria": "Live-Verlauf von Vorlauf, Rücklauf, Sollwert und Modulation",
     "ticker_aria": "Live-OpenTherm-Nachrichten",
-    "nav_advanced_sub_otd": "Debug · Dateien · System"
+    "nav_advanced_sub_otd": "Debug · Dateien · System",
+    "nav_credits_sub": "Macher · Bibliotheken · Community"
   },
   "h_mon": {
     "cmd_aria": "OTGW-Befehl",
@@ -552,7 +553,7 @@
     "about_bert": "Schrieb espMqttClient, den MQTT-Client.",
     "about_jens": "Schrieb FSexplorer, den Datei-Explorer.",
     "about_robr": "Schrieb den S0-Impulszähler.",
-    "about_libs": "Und den Autoren der Open-Source-Bibliotheken, auf denen die Firmware aufbaut, darunter AsyncTCP, ESPAsyncWebServer, NimBLE-Arduino, WiFiManager, SSD1306Ascii, OneWire, DallasTemperature, AceSorting und EthernetESP32.",
+    "about_libs": "Und den Autoren der Open-Source-Bibliotheken, auf denen die Firmware aufbaut, darunter AsyncTCP, ESPAsyncWebServer, NimBLE-Arduino, WiFiManager, SSD1306Ascii, OneWire, DallasTemperature, AceTime, AceSorting, TelnetStream und EthernetESP32.",
     "contrib_full": "Vollständige Liste der Mitwirkenden",
     "search_ph": "Einstellungen durchsuchen… (z. B. Broker, NTP, Pin)",
     "unsaved_suffix_one": "ungespeicherte Änderung",
@@ -610,7 +611,8 @@
     "diag_out_aria": "Ausgabe der PIC-Diagnose",
     "diag_notes": "Was danach passiert, hängt vom Test ab. Die Tests 1, 2 und 3 laufen so lange, bis Enter bei leerem Feld gedrückt wird. Test 1 gibt dabei überhaupt nichts aus, ein stiller Bildschirm ist dort also normal. Test 5 fragt am Ende nach einer Einstellung für die Referenzspannung. Test 4 braucht eine Schleife zwischen den beiden Schnittstellen und ist der einzige Test, der die Kommunikation zwischen Thermostat und Kessel unterbricht. Welche Anschlüsse jeder Test braucht und wie die Ergebnisse zu lesen sind, steht auf",
     "diag_link": "der Seite zur Diagnose-Firmware von Schelte Bron",
-    "toast_saved": "Einstellungen gespeichert"
+    "toast_saved": "Einstellungen gespeichert",
+    "about_george_code": "Der SAT-Code in dieser Firmware wurde von Robert van den Breemen, Claude und George Ntellas geschrieben."
   },
   "home": {
     "injected_value_tip": "Dieser Wert wird vom Gateway in den OT-Bus eingespeist",
@@ -678,7 +680,8 @@
     "sat": "SAT",
     "monitor": "Monitor",
     "settings": "Einstellungen",
-    "advanced": "Erweitert"
+    "advanced": "Erweitert",
+    "credits": "Credits"
   },
   "sat": {
     "back": "Zurück",
@@ -2068,6 +2071,8 @@
   "credits": {
     "weather": "Wetterdaten von {{link}}",
     "search": "Ortssuche durch {{link}}",
-    "geonames": "Standortdaten auf Basis von {{link}}"
+    "geonames": "Standortdaten auf Basis von {{link}}",
+    "data_title": "Datendienste",
+    "geojs": "Ortsbestimmung über deine Internetadresse durch {{link}}"
   }
 }

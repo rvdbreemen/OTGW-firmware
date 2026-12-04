@@ -1,7 +1,7 @@
-// TASK-2948 (Robert 2026-11-20): the About/Credits cards at the end of Settings use the same type as every other
+// TASK-2948 (Robert 2026-11-20): the About/Credits cards (on the Credits page since TASK-3272) use the same type as every other
 // Settings card. The TASK-1893 cards put their text in bare <p> elements, which inherit the 16 px body size, next to a
 // .95rem heading and .84rem settings rows. The redesign builds the cards from the settings row classes (srow, slbl,
-// shint), in three groups: Makers (Robert first), Credits, Community.
+// shint), in three groups: Makers (Robert first), Built on (was Credits), Community.
 //
 // Drives the REAL v2.html/v2.js/v2.css in headless Chrome. Point OTGW_DATA_DIR at an older copy of data/ to see it red.
 // SHOT_DIR=<dir> saves screenshots at 1400 px and 390 px.
@@ -39,8 +39,8 @@ const PROBE = `(function () {
 async function readCards(width) {
   const h = await startPage({ width, api: () => undefined });
   try {
-    assert.ok(await h.until(`!!document.querySelector('.seg[data-page="settings"]')`, 30000), 'page loaded');
-    await h.evalJs(`document.querySelector('.seg[data-page="settings"]').click()`);
+    assert.ok(await h.until(`!!document.querySelector('.seg[data-page="credits"]')`, 30000), 'page loaded');
+    await h.evalJs(`document.querySelector('.seg[data-page="credits"]').click()`);
     assert.ok(await h.until(`!!document.getElementById('setAbout') && document.getElementById('setAbout').getClientRects().length > 0`, 20000), 'About card shown');
     await h.sleep(800);
     const r = await h.evalJs(PROBE);
@@ -65,7 +65,7 @@ for (const width of [1400, 390]) {
     const off = r.texts.filter((x) => !allowed.has(x.size));
     assert.deepEqual(off, [], `every text uses the heading, row label or row hint size (${[...allowed].join(', ')})`);
     assert.deepEqual(r.texts.filter((x) => x.family !== r.ref.family), [], 'one font family, the settings rows\' one');
-    assert.deepEqual(r.cards.map((c) => c.heading), ['Makers', 'Credits', 'Community'], 'three cards in this order');
+    assert.deepEqual(r.cards.map((c) => c.heading), ['Makers', 'Built on', 'Community'], 'three cards in this order');
     const makers = r.texts.filter((x) => x.card === 'setAbout' && x.tag === 'B').map((x) => x.text);
     assert.equal(makers[0], 'Robert van den Breemen', `Robert first (${makers})`);
     const credits = r.texts.filter((x) => x.card === 'setCredits' && (x.tag === 'B' || x.tag === 'A')).map((x) => x.text);

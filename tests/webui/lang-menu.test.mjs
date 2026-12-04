@@ -16,7 +16,7 @@ const ROOT = path.join(HERE, '..', '..');
 const skip = !CHROME && 'no Chrome';
 
 
-const ENGLISH_NAV = 'Home|SAT|Monitor|Settings|Advanced';
+const ENGLISH_NAV = 'Home|SAT|Monitor|Settings|Advanced|Credits';
 
 function flatten(obj, prefix, out) {
   for (const [k, v] of Object.entries(obj)) {
@@ -31,7 +31,7 @@ const EN_SRC = fs.readFileSync(path.join(DATA, 'v2.js'), 'utf8');
 const EN_OBJ = JSON.parse(/var I18N_EN = (\{[\s\S]*?\r?\n  \});/.exec(EN_SRC)[1]);
 const EN_KEYS = Object.keys(flatten(EN_OBJ, '', {}));
 const EL_NAV = JSON.parse(fs.readFileSync(path.join(ROOT, 'i18n', 'el.json'), 'utf8')).nav;
-const GREEK_NAV = [EL_NAV.home, EL_NAV.sat, EL_NAV.monitor, EL_NAV.settings, EL_NAV.advanced].join('|');
+const GREEK_NAV = [EL_NAV.home, EL_NAV.sat, EL_NAV.monitor, EL_NAV.settings, EL_NAV.advanced, EL_NAV.credits].join('|');
 
 // The packs live outside data/: serve i18n/<lang>.json like the device does.
 const asset = (p, q, s) => {

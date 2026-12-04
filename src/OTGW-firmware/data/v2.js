@@ -123,7 +123,9 @@
     "credits": {
       "weather": "Weather data by {{link}}",
       "search": "Place search by {{link}}",
-      "geonames": "Location data based on {{link}}"
+      "geonames": "Location data based on {{link}}",
+      "geojs": "Place lookup from your internet address by {{link}}",
+      "data_title": "Data services"
     },
     "loc": {
       "title": "Set your location",
@@ -553,6 +555,7 @@
       "nav_settings_sub": "grouped & scannable",
       "nav_advanced_sub": "pic · debug · files · system",
       "nav_advanced_sub_otd": "debug · files · system",
+      "nav_credits_sub": "makers · libraries · community",
       "nav_diagnose": "Diagnose",
       "nav_diagnose_sub": "PIC test menu",
       "viewpick_title": "Choose home view",
@@ -764,10 +767,11 @@
     "h_set": {
       "discard": "Discard",
       "save": "Save settings",
-      "about_credits": "Credits",
+      "about_credits": "Built on",
       "about_schelte": "Designed the",
       "about_schelte2": "and its PIC firmware.",
       "about_george": "Designed the SAT algorithm.",
+      "about_george_code": "The SAT code in this firmware was written by Robert van den Breemen, Claude and George Ntellas.",
       "about_alex": "Developed the original",
       "about_alex_link": "SAT component for Home Assistant",
       "about_alex2": ", which the SAT controller in 2.0 is ported from.",
@@ -785,7 +789,7 @@
       "about_bert": "Wrote espMqttClient, the MQTT client.",
       "about_jens": "Wrote FSexplorer, the file explorer.",
       "about_robr": "Wrote the S0 pulse counter.",
-      "about_libs": "And the authors of the open-source libraries the firmware is built on, among them AsyncTCP, ESPAsyncWebServer, NimBLE-Arduino, WiFiManager, SSD1306Ascii, OneWire, DallasTemperature, AceSorting and EthernetESP32.",
+      "about_libs": "And the authors of the open-source libraries the firmware is built on, among them AsyncTCP, ESPAsyncWebServer, NimBLE-Arduino, WiFiManager, SSD1306Ascii, OneWire, DallasTemperature, AceTime, AceSorting, TelnetStream and EthernetESP32.",
       "contrib_full": "Full list of contributors",
       "search_ph": "Search settings… (e.g. broker, ntp, pin)",
       "unsaved_suffix_one": "unsaved change",
@@ -911,7 +915,8 @@
       "sat": "SAT",
       "monitor": "Monitor",
       "settings": "Settings",
-      "advanced": "Advanced"
+      "advanced": "Advanced",
+      "credits": "Credits"
     },
     "sat": {
       "back": "Back",
@@ -2141,7 +2146,7 @@
   function i18nRerender() {
     [function () { applyTheme(document.documentElement.getAttribute('data-theme') === 'dark'); },
      function () { var d = null; try { d = localStorage.getItem('otgw-v2-design'); } catch (e) { } showDesign(d || 'a'); },
-     locRerenderAll, renderConnStrip, renderHdrNet, renderConnMap, renderStats, renderSupport, renderValues,
+     locRerenderAll, renderCreditsPage, scrollActiveSeg, renderConnStrip, renderHdrNet, renderConnMap, renderStats, renderSupport, renderValues,
      renderSettings, renderSatSettings, renderOvrPanel, scheduleRender, updateSaveBar,
      function () { if (isMonitorVisible('mgraph')) renderGraph(); }   // TASK-1821: legend labels, without waiting for data
     ].forEach(function (f) { try { f(); } catch (e) { } });
@@ -2200,19 +2205,35 @@
     });
   }
 
+  // The data services card of the Credits page (ADR-318): the same sentences as the location dialog and the SAT weather card, from the
+  // credits.* pack keys, each with a link to the service. Names are not translated.
+  function renderCreditsPage() {
+    document.querySelectorAll('#creditsData [data-credit]').forEach(function (el) {
+      el.innerHTML = locCreditHtml(el.getAttribute('data-credit'), el.getAttribute('data-credit-url'), el.getAttribute('data-credit-name'));
+    });
+  }
+
   // ---------- page navigation ----------
   // opts.tab: the caller picks the Monitor tab itself (shown, not stored, no stored-tab restore).
   // TASK-2958 (spec T3 section 2): the active item of a group carries aria-current; the others have none.
   function setAriaCurrent(el, on, val) { if (on) el.setAttribute('aria-current', val); else el.removeAttribute('aria-current'); }
+  // The tab row scrolls sideways on a phone; a language pack that arrives later makes the labels wider, so this also runs after it.
+  function scrollActiveSeg() {
+    var a = document.querySelector('.seg.active');
+    if (a && a.scrollIntoView) { try { a.scrollIntoView({ inline: 'nearest', block: 'nearest' }); } catch (e) { } }
+  }
   function showPage(p, opts) {
     document.querySelectorAll('.seg').forEach(function (s) {
       s.classList.toggle('active', s.dataset.page === p);
       setAriaCurrent(s, s.dataset.page === p, 'page');   // TASK-2958
     });
-    ['home', 'sat', 'monitor', 'settings', 'advanced', 'diagnose'].forEach(function (k) {
+    ['home', 'sat', 'monitor', 'settings', 'advanced', 'credits', 'diagnose'].forEach(function (k) {
       var el = document.getElementById('page-' + k);
       if (el) el.classList.toggle('active', k === p);
     });
+    // The tab row scrolls sideways on a phone: keep the active tab in view (load, deep link, tab change).
+    scrollActiveSeg();
+    if (p === 'credits') renderCreditsPage();
     try { localStorage.setItem('otgw-v2-page', p); } catch (e) { }
     // TASK-986: the SAT page polls /api/v2/sat/status only while it is visible.
     // Stop the poll on every navigation, then (re)arm it when entering the page.
@@ -6640,12 +6661,6 @@
         [t('sensors.dbg_pic_fw_version'), d.picfwversion], [t('sensors.dbg_pic_fw_type'), d.picfwtype],
         [t('sensors.dbg_pic_device_id'), d.picdeviceid], [t('sensors.dbg_board_type'), d.board]
       ]],
-      // TASK-1379: static credits, not device data. SAT's concept is George Ntellas's.
-      [t('sensors.dbg_grp_credits'), [
-        [t('sensors.dbg_sat_concept_by'), 'George Ntellas'],
-        [t('sensors.dbg_sat_python_version'), 'Alex Wijnholds - George Ntellas'],
-        [t('sensors.dbg_cpp_version'), 'Robert van den Breemen + Claude + George Ntellas']
-      ]],
       [t('sensors.dbg_grp_network'), [
         [t('sensors.dbg_hostname'), d.hostname], [t('sensors.dbg_ip_address'), d.ipaddress], [t('sensors.dbg_mac_address'), d.macaddress],
         [t('sensors.dbg_wifi_ssid'), d.ssid], [t('sensors.dbg_wifi_rssi'), d.wifirssi], [t('sensors.dbg_wifi_quality'), wifiQ]
@@ -10285,6 +10300,8 @@
     // the user on a dead page. Let the poll re-open it if it is still warranted.
     var sp = localStorage.getItem('otgw-v2-page');
     if (sp === 'diagnose') sp = null;
+    var hp = (window.location.hash || '').replace(/^#/, '');   // a deep link such as #credits opens that page
+    if (['home', 'sat', 'monitor', 'settings', 'advanced', 'credits'].indexOf(hp) >= 0) sp = hp;
     showPage(sp || 'home');
     var sd = localStorage.getItem('otgw-v2-design'); showDesign(sd || 'a');
     renderConnStrip();

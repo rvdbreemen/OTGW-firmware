@@ -359,7 +359,8 @@
     "leg_modulation": "modulatie",
     "strip_aria": "Live grafiek van aanvoer, retour, setpoint en modulatie",
     "ticker_aria": "Live OpenTherm-berichten",
-    "nav_advanced_sub_otd": "debug · bestanden · systeem"
+    "nav_advanced_sub_otd": "debug · bestanden · systeem",
+    "nav_credits_sub": "makers · bibliotheken · community"
   },
   "h_mon": {
     "cmd_aria": "OTGW-commando",
@@ -552,7 +553,7 @@
     "about_bert": "Schreef espMqttClient, de MQTT-client.",
     "about_jens": "Schreef FSexplorer, de bestandsverkenner.",
     "about_robr": "Schreef de S0-pulsteller.",
-    "about_libs": "En de auteurs van de open-source bibliotheken waarop de firmware is gebouwd, waaronder AsyncTCP, ESPAsyncWebServer, NimBLE-Arduino, WiFiManager, SSD1306Ascii, OneWire, DallasTemperature, AceSorting en EthernetESP32.",
+    "about_libs": "En de auteurs van de open-source bibliotheken waarop de firmware is gebouwd, waaronder AsyncTCP, ESPAsyncWebServer, NimBLE-Arduino, WiFiManager, SSD1306Ascii, OneWire, DallasTemperature, AceTime, AceSorting, TelnetStream en EthernetESP32.",
     "contrib_full": "Volledige lijst van bijdragers",
     "search_ph": "Instellingen zoeken… (bijv. broker, ntp, pin)",
     "unsaved_suffix_one": "niet-opgeslagen wijziging",
@@ -610,7 +611,8 @@
     "diag_out_aria": "Uitvoer PIC-diagnose",
     "diag_notes": "Wat er daarna gebeurt, verschilt per test. Test 1, 2 en 3 lopen door tot je op Enter drukt met een leeg vak, en test 1 geeft tijdens het lopen helemaal geen uitvoer, dus een stil scherm is daar normaal. Test 5 vraagt aan het eind om een instelling voor de referentiespanning. Test 4 heeft een doorverbinding tussen de twee interfaces nodig en is de enige test die de communicatie tussen thermostaat en ketel onderbreekt. Welke aansluitingen elke test nodig heeft en hoe je de resultaten leest, staat op",
     "diag_link": "de pagina over de diagnosefirmware van Schelte Bron",
-    "toast_saved": "Instellingen opgeslagen"
+    "toast_saved": "Instellingen opgeslagen",
+    "about_george_code": "De SAT-code in deze firmware is geschreven door Robert van den Breemen, Claude en George Ntellas."
   },
   "home": {
     "injected_value_tip": "Deze waarde zet de gateway zelf op de OT-bus",
@@ -678,7 +680,8 @@
     "sat": "SAT",
     "monitor": "Monitor",
     "settings": "Instellingen",
-    "advanced": "Geavanceerd"
+    "advanced": "Geavanceerd",
+    "credits": "Credits"
   },
   "sat": {
     "back": "Terug",
@@ -2068,6 +2071,8 @@
   "credits": {
     "weather": "Weergegevens van {{link}}",
     "search": "Plaatszoeken door {{link}}",
-    "geonames": "Locatiegegevens gebaseerd op {{link}}"
+    "geonames": "Locatiegegevens gebaseerd op {{link}}",
+    "data_title": "Gegevensdiensten",
+    "geojs": "Plaatsbepaling via je internetadres door {{link}}"
   }
 }

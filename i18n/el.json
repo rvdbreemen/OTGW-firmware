@@ -359,7 +359,8 @@
     "leg_modulation": "διαμόρφωση",
     "strip_aria": "Ζωντανό γράφημα προσαγωγής/επιστροφής/στόχου/διαμόρφωσης",
     "ticker_aria": "Ζωντανά μηνύματα OpenTherm",
-    "nav_advanced_sub_otd": "αποσφαλμάτωση · αρχεία · σύστημα"
+    "nav_advanced_sub_otd": "αποσφαλμάτωση · αρχεία · σύστημα",
+    "nav_credits_sub": "δημιουργοί · βιβλιοθήκες · κοινότητα"
   },
   "h_mon": {
     "cmd_aria": "Εντολή OTGW",
@@ -552,7 +553,7 @@
     "about_bert": "Έγραψε το espMqttClient, τον πελάτη MQTT.",
     "about_jens": "Έγραψε το FSexplorer, την εξερεύνηση αρχείων.",
     "about_robr": "Έγραψε τον μετρητή παλμών S0.",
-    "about_libs": "Και στους δημιουργούς των βιβλιοθηκών ανοιχτού κώδικα πάνω στις οποίες βασίζεται το firmware, μεταξύ αυτών AsyncTCP, ESPAsyncWebServer, NimBLE-Arduino, WiFiManager, SSD1306Ascii, OneWire, DallasTemperature, AceSorting και EthernetESP32.",
+    "about_libs": "Και στους δημιουργούς των βιβλιοθηκών ανοιχτού κώδικα πάνω στις οποίες βασίζεται το firmware, μεταξύ αυτών AsyncTCP, ESPAsyncWebServer, NimBLE-Arduino, WiFiManager, SSD1306Ascii, OneWire, DallasTemperature, AceTime, AceSorting, TelnetStream και EthernetESP32.",
     "contrib_full": "Πλήρης λίστα συνεισφερόντων",
     "search_ph": "Αναζήτηση ρυθμίσεων… (π.χ. broker, ntp, pin)",
     "unsaved_suffix_one": "αλλαγή χωρίς αποθήκευση",
@@ -610,7 +611,8 @@
     "diag_out_aria": "Έξοδος διάγνωσης PIC",
     "diag_notes": "Τι συμβαίνει μετά διαφέρει ανά δοκιμή. Οι δοκιμές 1, 2 και 3 συνεχίζουν μέχρι να πατήσετε Enter με κενό πεδίο, και η δοκιμή 1 δεν δείχνει τίποτα όσο τρέχει, οπότε μια οθόνη χωρίς κείμενο είναι φυσιολογική εκεί. Η δοκιμή 5 τελειώνει ζητώντας σας μια ρύθμιση τάσης αναφοράς. Η δοκιμή 4 χρειάζεται βρόχο ανάμεσα στις δύο διεπαφές και είναι η μόνη δοκιμή που διακόπτει την επικοινωνία θερμοστάτη και λέβητα. Ποιες συνδέσεις χρειάζεται κάθε δοκιμή και πώς διαβάζονται τα αποτελέσματα περιγράφεται στη",
     "diag_link": "σελίδα του Schelte Bron για το firmware διάγνωσης",
-    "toast_saved": "Οι ρυθμίσεις αποθηκεύτηκαν"
+    "toast_saved": "Οι ρυθμίσεις αποθηκεύτηκαν",
+    "about_george_code": "Ο κώδικας SAT αυτού του firmware γράφτηκε από τον Robert van den Breemen, το Claude και τον George Ntellas."
   },
   "home": {
     "injected_value_tip": "Αυτή την τιμή την εισάγει το gateway στον δίαυλο OT",
@@ -678,7 +680,8 @@
     "sat": "SAT",
     "monitor": "Παρακολούθηση",
     "settings": "Ρυθμίσεις",
-    "advanced": "Προηγμένα"
+    "advanced": "Προηγμένα",
+    "credits": "Ευχαριστίες"
   },
   "sat": {
     "back": "Πίσω",
@@ -2068,6 +2071,8 @@
   "credits": {
     "weather": "Δεδομένα καιρού από {{link}}",
     "search": "Αναζήτηση τόπων από {{link}}",
-    "geonames": "Δεδομένα τοποθεσίας βασισμένα στο {{link}}"
+    "geonames": "Δεδομένα τοποθεσίας βασισμένα στο {{link}}",
+    "data_title": "Υπηρεσίες δεδομένων",
+    "geojs": "Εντοπισμός τόπου από τη διεύθυνση διαδικτύου σου από το {{link}}"
   }
 }

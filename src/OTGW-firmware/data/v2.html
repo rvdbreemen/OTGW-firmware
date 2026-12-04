@@ -69,6 +69,7 @@
   <button class="seg" data-page="monitor"><b data-i18n="nav.monitor">Monitor</b><small data-i18n="h_home.nav_monitor_sub">log · stats · support · graph · connection</small></button>
   <button class="seg" data-page="settings"><b data-i18n="nav.settings">Settings</b><small data-i18n="h_home.nav_settings_sub">grouped &amp; scannable</small></button>
   <button class="seg" data-page="advanced"><b data-i18n="nav.advanced">Advanced</b><small data-i18n="h_home.nav_advanced_sub">pic · debug · files · system</small></button>
+  <button class="seg" data-page="credits"><b data-i18n="nav.credits">Credits</b><small data-i18n="h_home.nav_credits_sub">makers · libraries · community</small></button>
   <button class="seg hidden" data-page="diagnose"><b data-i18n="h_home.nav_diagnose">Diagnose</b><small data-i18n="h_home.nav_diagnose_sub">PIC test menu</small></button>
 </nav>
 <main class="wrap" id="main" tabindex="-1">
@@ -790,39 +791,6 @@
       </div>
     </div>
   </div>
-  <!-- TASK-2948 (Robert 2026-11-20): About in three cards, Makers, Credits and Community, built from the settings row
-       classes (srow/slbl/shint) so the text has the same size as every other Settings card (the TASK-1893 cards used bare
-       <p> at the 16 px body size). Names are not translated. Robert's choices: one neutral line on the AI coding
-       assistants naming the products the git history shows; public names only; a short list here and the full list in
-       CONTRIBUTORS.md. Upstream names from TASK-2947 (code headers, library.properties, README credits). -->
-  <div class="adv-card" id="setAbout" style="margin-top:14px">
-    <h3 data-i18n="h_set.about_makers">Makers</h3>
-    <div class="srow"><span class="slbl"><b data-i18n-skip>Robert van den Breemen</b><span class="shint" data-i18n="h_set.about_maker_role">Author and maintainer of this independent open-source firmware.</span></span></div>
-    <div class="srow"><span class="slbl"><span class="shint" data-i18n="h_set.about_ai_role">Built with help from AI coding assistants (GitHub Copilot, Claude Code, OpenAI Codex) under Robert's direction and review.</span></span></div>
-    <div class="srow"><span class="slbl"><span class="shint" data-i18n-skip>© 2021-2026 Robert van den Breemen · GPL-3.0</span></span></div>
-  </div>
-  <div class="adv-card" id="setCredits">
-    <h3 data-i18n="h_set.about_credits">Credits</h3>
-    <div class="srow"><span class="slbl"><b data-i18n-skip>Schelte Bron</b><span class="shint"><span data-i18n="h_set.about_schelte">Designed the</span> <a href="https://otgw.tclcode.com/" target="_blank" rel="noopener" data-i18n-skip>OpenTherm Gateway</a> <span data-i18n="h_set.about_schelte2">and its PIC firmware.</span></span></span></div>
-    <div class="srow"><span class="slbl"><b data-i18n-skip>George Ntellas (Sergeant D)</b><span class="shint" data-i18n="h_set.about_george">Designed the SAT algorithm.</span></span></div>
-    <div class="srow"><span class="slbl"><b data-i18n-skip>Alex (Alexwijn)</b><span class="shint"><span data-i18n="h_set.about_alex">Developed the original</span> <a href="https://github.com/Alexwijn/SAT" target="_blank" rel="noopener" data-i18n="h_set.about_alex_link">SAT component for Home Assistant</a><span data-i18n="h_set.about_alex2">, which the SAT controller in 2.0 is ported from.</span></span></span></div>
-    <div class="srow"><span class="slbl"><b data-i18n-skip>Nodo Shop</b><span class="shint"><span data-i18n="h_set.about_nodo">Sells the</span> <a href="https://www.nodo-shop.nl/" target="_blank" rel="noopener" data-i18n="h_set.about_nodo_link">OpenTherm Gateway kit</a>.</span></span></div>
-    <div class="srow"><span class="slbl"><b data-i18n-skip>Ihor Melnyk</b><span class="shint" data-i18n="h_set.about_ihor">Wrote the OpenTherm library used for OT-Direct.</span></span></div>
-    <div class="srow"><span class="slbl"><b data-i18n-skip>Bert Melis</b><span class="shint" data-i18n="h_set.about_bert">Wrote espMqttClient, the MQTT client.</span></span></div>
-    <div class="srow"><span class="slbl"><b data-i18n-skip>Jens Fleischer</b><span class="shint" data-i18n="h_set.about_jens">Wrote FSexplorer, the file explorer.</span></span></div>
-    <div class="srow"><span class="slbl"><b data-i18n-skip>RobR</b><span class="shint" data-i18n="h_set.about_robr">Wrote the S0 pulse counter.</span></span></div>
-    <div class="srow"><span class="slbl"><span class="shint" data-i18n="h_set.about_libs">And the authors of the open-source libraries the firmware is built on, among them AsyncTCP, ESPAsyncWebServer, NimBLE-Arduino, WiFiManager, SSD1306Ascii, OneWire, DallasTemperature, AceSorting and EthernetESP32.</span></span></div>
-  </div>
-  <!-- Community, most contributions first. Code: commits on dev, main and otgw-1.x.x (git shortlog, bots and AI agents
-       left out, aliases merged). Discord: messages in the OTGW server since 2021 (bots and deleted accounts left out).
-       Short list from CONTRIBUTORS.md (counted 2026-11-20, public names only, one entry per person); the full list is CONTRIBUTORS.md, refreshed at every stable release. -->
-  <div class="adv-card" id="setContrib">
-    <h3 data-i18n="h_set.contrib_title">Community</h3>
-    <div class="srow"><span class="slbl"><span class="shint" data-i18n="h_set.contrib_sub">Thank you to everyone who built, tested and supported this firmware over the years. Most contributions first.</span></span></div>
-    <div class="srow"><span class="slbl"><b data-i18n="h_set.contrib_code">Code on GitHub</b><span style="display:block;font-weight:400" data-i18n-skip>DaveDavenport, rlagerweij, DutchessNicole, GeorgeZ83, Roos-AID (RobR), Crash-Evans, STemplar, sjorsjuhmaniac, andrebrait, brhahlen, Martinvdm, hgokduman, justink0k, mcc05, pixelspark, proditaki, tjfsteele</span></span></div>
-    <div class="srow"><span class="slbl"><b data-i18n="h_set.contrib_community">Discord</b><span style="display:block;font-weight:400" data-i18n-skip>Qball, Richard_HA, fuzzyduck, Bas, TechJunky, Daballiemo, Dayton, kapryk85, (DSRT) John H., pzzy8127, gruijter, WitteTonnie, NLJ, DeKemp, Tomas Salfischberger, marcelveldt, beEnry, Indigolight, Deebugzz, Pim_85</span></span></div>
-    <div class="srow"><span class="slbl"><span class="shint"><span data-i18n="h_set.contrib_more">And everyone in the community who reports issues, tests betas and helps others.</span> <a href="https://github.com/rvdbreemen/OTGW-firmware/blob/dev/CONTRIBUTORS.md" target="_blank" rel="noopener" data-i18n="h_set.contrib_full">Full list of contributors</a></span></span></div>
-  </div>
 </div><!-- /page-settings -->
 
 <!-- ════════════════ PAGE: ADVANCED (TASK-982) ════════════════ -->
@@ -931,6 +899,54 @@
     </div>
   </div>
 </div><!-- /page-advanced -->
+
+<!-- ════════════════ PAGE: CREDITS ════════════════ -->
+<div id="page-credits" class="page">
+  <h2 class="sr-only" data-i18n="nav.credits">Credits</h2>
+  <!-- TASK-2948 (Robert 2026-11-20): About in three cards, Makers, Credits and Community, built from the settings row
+       classes (srow/slbl/shint) so the text has the same size as every other Settings card (the TASK-1893 cards used bare
+       <p> at the 16 px body size). Names are not translated. Robert's choices: one neutral line on the AI coding
+       assistants naming the products the git history shows; public names only; a short list here and the full list in
+       CONTRIBUTORS.md. Upstream names from TASK-2947 (code headers, library.properties, README credits). -->
+  <div class="adv-card" id="setAbout">
+    <h3 data-i18n="h_set.about_makers">Makers</h3>
+    <div class="srow"><span class="slbl"><b data-i18n-skip>Robert van den Breemen</b><span class="shint" data-i18n="h_set.about_maker_role">Author and maintainer of this independent open-source firmware.</span></span></div>
+    <div class="srow"><span class="slbl"><span class="shint" data-i18n="h_set.about_ai_role">Built with help from AI coding assistants (GitHub Copilot, Claude Code, OpenAI Codex) under Robert's direction and review.</span></span></div>
+    <div class="srow"><span class="slbl"><span class="shint" data-i18n-skip>© 2021-2026 Robert van den Breemen · GPL-3.0</span></span></div>
+  </div>
+  <div class="adv-card" id="setCredits">
+    <h3 data-i18n="h_set.about_credits">Built on</h3>
+    <div class="srow"><span class="slbl"><b data-i18n-skip>Schelte Bron</b><span class="shint"><span data-i18n="h_set.about_schelte">Designed the</span> <a href="https://otgw.tclcode.com/" target="_blank" rel="noopener" data-i18n-skip>OpenTherm Gateway</a> <span data-i18n="h_set.about_schelte2">and its PIC firmware.</span></span></span></div>
+    <div class="srow"><span class="slbl"><b data-i18n-skip>George Ntellas (Sergeant D)</b><span class="shint" data-i18n="h_set.about_george">Designed the SAT algorithm.</span><span class="shint" data-i18n="h_set.about_george_code">The SAT code in this firmware was written by Robert van den Breemen, Claude and George Ntellas.</span></span></div>
+    <div class="srow"><span class="slbl"><b data-i18n-skip>Alex (Alexwijn)</b><span class="shint"><span data-i18n="h_set.about_alex">Developed the original</span> <a href="https://github.com/Alexwijn/SAT" target="_blank" rel="noopener" data-i18n="h_set.about_alex_link">SAT component for Home Assistant</a><span data-i18n="h_set.about_alex2">, which the SAT controller in 2.0 is ported from.</span></span></span></div>
+    <div class="srow"><span class="slbl"><b data-i18n-skip>Nodo Shop</b><span class="shint"><span data-i18n="h_set.about_nodo">Sells the</span> <a href="https://www.nodo-shop.nl/" target="_blank" rel="noopener" data-i18n="h_set.about_nodo_link">OpenTherm Gateway kit</a>.</span></span></div>
+    <div class="srow"><span class="slbl"><b data-i18n-skip>Ihor Melnyk</b><span class="shint" data-i18n="h_set.about_ihor">Wrote the OpenTherm library used for OT-Direct.</span></span></div>
+    <div class="srow"><span class="slbl"><b data-i18n-skip>Bert Melis</b><span class="shint" data-i18n="h_set.about_bert">Wrote espMqttClient, the MQTT client.</span></span></div>
+    <div class="srow"><span class="slbl"><b data-i18n-skip>Jens Fleischer</b><span class="shint" data-i18n="h_set.about_jens">Wrote FSexplorer, the file explorer.</span></span></div>
+    <div class="srow"><span class="slbl"><b data-i18n-skip>RobR</b><span class="shint" data-i18n="h_set.about_robr">Wrote the S0 pulse counter.</span></span></div>
+    <div class="srow"><span class="slbl"><span class="shint" data-i18n="h_set.about_libs">And the authors of the open-source libraries the firmware is built on, among them AsyncTCP, ESPAsyncWebServer, NimBLE-Arduino, WiFiManager, SSD1306Ascii, OneWire, DallasTemperature, AceTime, AceSorting, TelnetStream and EthernetESP32.</span></span></div>
+  </div>
+  <!-- Community, most contributions first. Code: commits on dev, main and otgw-1.x.x (git shortlog, bots and AI agents
+       left out, aliases merged). Discord: messages in the OTGW server since 2021 (bots and deleted accounts left out).
+       Short list from CONTRIBUTORS.md (counted 2026-11-20, public names only, one entry per person); the full list is CONTRIBUTORS.md, refreshed at every stable release. -->
+  <div class="adv-card" id="setContrib">
+    <h3 data-i18n="h_set.contrib_title">Community</h3>
+    <div class="srow"><span class="slbl"><span class="shint" data-i18n="h_set.contrib_sub">Thank you to everyone who built, tested and supported this firmware over the years. Most contributions first.</span></span></div>
+    <div class="srow"><span class="slbl"><b data-i18n="h_set.contrib_code">Code on GitHub</b><span style="display:block;font-weight:400" data-i18n-skip>DaveDavenport, rlagerweij, DutchessNicole, GeorgeZ83, Roos-AID (RobR), Crash-Evans, STemplar, sjorsjuhmaniac, andrebrait, brhahlen, Martinvdm, hgokduman, justink0k, mcc05, pixelspark, proditaki, tjfsteele</span></span></div>
+    <div class="srow"><span class="slbl"><b data-i18n="h_set.contrib_community">Discord</b><span style="display:block;font-weight:400" data-i18n-skip>Qball, Richard_HA, fuzzyduck, Bas, TechJunky, Daballiemo, Dayton, kapryk85, (DSRT) John H., pzzy8127, gruijter, WitteTonnie, NLJ, DeKemp, Tomas Salfischberger, marcelveldt, beEnry, Indigolight, Deebugzz, Pim_85</span></span></div>
+    <div class="srow"><span class="slbl"><span class="shint"><span data-i18n="h_set.contrib_more">And everyone in the community who reports issues, tests betas and helps others.</span> <a href="https://github.com/rvdbreemen/OTGW-firmware/blob/dev/CONTRIBUTORS.md" target="_blank" rel="noopener" data-i18n="h_set.contrib_full">Full list of contributors</a></span></span></div>
+  </div>
+  <!-- TASK-3272 (Robert 2026-12-04): all attribution on its own page. The three About cards moved here unchanged from Settings;
+       the data services card names the third-party services the browser calls (ADR-318); the sentences come from the credits.* pack keys and are
+       built by renderCreditsPage(). The same sentences stay on the SAT weather card and in the location dialog, where the data is shown. -->
+  <div class="adv-card" id="creditsData">
+    <h3 data-i18n="credits.data_title">Data services</h3>
+    <div class="srow"><span class="slbl"><span class="shint" data-credit="credits.geojs" data-credit-url="https://www.geojs.io/" data-credit-name="GeoJS"></span></span></div>
+    <div class="srow"><span class="slbl"><span class="shint" data-credit="credits.weather" data-credit-url="https://open-meteo.com/" data-credit-name="Open-Meteo.com"></span></span></div>
+    <div class="srow"><span class="slbl"><span class="shint" data-credit="credits.search" data-credit-url="https://open-meteo.com/" data-credit-name="Open-Meteo.com"></span></span></div>
+    <div class="srow"><span class="slbl"><span class="shint" data-credit="credits.geonames" data-credit-url="https://www.geonames.org/" data-credit-name="GeoNames"></span></span></div>
+  </div>
+</div><!-- /page-credits -->
 
 <!-- ════════════════ PAGE: DIAGNOSE ════════════════ -->
 <!-- TASK-1128: shown only while device/info (and the health poll) report

@@ -17,7 +17,7 @@ const SRC = fs.readFileSync(path.join(DATA, 'v2.js'), 'utf8');
 // Settings (as on the project site), followed by a Contributors card (most contributions first).
 test('no page footer; the copyright line sits in the Settings About card', () => {
   assert.doesNotMatch(HTML, /<div class="foot"(?! id=)[^>]*>[^<]*Robert van den Breemen/, 'page footer gone');
-  const set = HTML.slice(HTML.indexOf('<div id="page-settings"'), HTML.indexOf('</div><!-- /page-settings -->'));
+  const set = HTML.slice(HTML.indexOf('<div id="page-credits"'), HTML.indexOf('</div><!-- /page-credits -->'));
   const about = /<div class="adv-card" id="setAbout"[\s\S]*?id="setContrib"/.exec(set);
   assert.ok(about, 'About card in Settings');
   // TASK-2948: Makers card, Robert first with his role (the 'independent open-source project by' sentence became the role line)
