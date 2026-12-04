@@ -57,6 +57,7 @@ Maintainer decision (Robert, 2026-11-29): per build one file is the single truth
 - **Who appends:** whoever did the thing, right after doing it. The developer writes `build` and `test`, the bench-tester `bench`, `soak` and `issue`, the coordinator `decision`, `publish` and the STATUS block, docs the checks of the release text and notes. A waiver is a `waiver` line with Robert's words verbatim, with channel and time; no waiver line, no waiver.
 - **A different binary than the soaked one** (a new build, a new githash) is a new `build` line and needs its own `soak` line or an explicit `waiver` line.
 - **Tool:** `python scripts/buildledger.py open <build>` creates the file; `python scripts/buildledger.py add <build> <who> <type> "<fact>" ["<evidence>"]` appends a line; `python scripts/buildledger.py check <build> --for publish` fails while a proof is missing; `python scripts/buildledger.py archive --days 7 [--dry-run]` archives. The older `~/.claude/agent-restart/tools/buildtrack.py <build> <who> <type> "<fact>" ["<evidence>"]` appends to the same file.
+- **Evidence behind a number** (retro 2026-12-04, Robert approved 2026-12-04 07:34): a ledger line of type `issue` or `soak` needs a file or `file:line` behind each number; a bare folder is not evidence. Before ordering a bench arm, open the file behind its premise, or write UNVERIFIED in the order and read the raw files first. A count is quoted with the list of what was counted (for example the cycle ids).
 - **Retention:** a ledger is kept for 7 days after its `PUBLISHED` line; then `archive` moves it to `OTGW-field-data/_builds/archive/<year>/`. The nightly cleanup runs `python scripts/buildledger.py archive --days 7` after the cleanup.
 
 ## Test automation (on-device / soak)
@@ -230,6 +231,12 @@ one MQTT connection publishes `OTGW/set/<uid>/sat/target` (alternating 20.5 / 20
 `sat/climate_target` to carry that value, both timestamps from the same `time.monotonic()`, plus PINGREQ ->
 PINGRESP to the broker. It prints p50/p95/max. It needs SAT enabled on the unit and changes its target, so put the
 target back afterwards. Do not time a command with `docker run mosquitto_pub`: the container start adds about a minute.
+
+### NAS runs and bench verdicts (retro 2026-12-04, Robert approved 2026-12-04 07:34)
+
+- **Git Bash rewrites a leading slash.** An argument that starts with a slash (`/volume1/...`) becomes `C:/Program Files/Git/volume1/...` when it goes to a Windows program or through a wrapper to ssh. Put the remote command in a script on the NAS, or prefix the call with `MSYS_NO_PATHCONV=1`.
+- **A NAS run counts as started only when its first data row is read back** (marker file, first health line) and quoted with its own time. A time in a message about a run is copied from the run's own log (`drive.log`, `run.log`), never from memory and never from the order that started it.
+- **Test a verdict pattern before the run.** Every pass or fail pattern of the bench-tester is first run against one known-good boot capture and one known-bad boot capture, and must give GOOD and BAD. A pattern that has not done so is not used for a verdict. No script check or fixture set exists yet.
 
 ## SAT simulation: thermal-learning test (TASK-1891)
 
