@@ -130,12 +130,12 @@ class PreviousCsClamp(unittest.TestCase):
         s = self.src
         self.assertRegex(func_body(s, "void satDisable("), r"_sat_lastControlCS = 0\.0f;",
                          "satDisable (enable/boot/OT loss) resets the previous CS to 0")
-        self.assertRegex(func_body(s, "static void satPwmDisableOnHeaterOff()"),
+        self.assertRegex(func_body(s, "static void satPwmPauseOnHeaterOff()"),
                          r"_sat_lastControlCS = SAT_MIN_SETPOINT;", "heater-off sets the previous CS to 10")
         loop = s[s.index("void satControlLoop("):]
         cold = loop[loop.index("if (coldCutoff) {"):]
         cold = cold[:cold.index("\n  }")]
-        self.assertIn("satPwmDisableOnHeaterOff();", cold, "cold cutoff goes through heater-off (previous CS 10)")
+        self.assertIn("satPwmPauseOnHeaterOff();", cold, "cold cutoff goes through heater-off (previous CS 10)")
         simmer = loop[loop.index("if (state.sat.bSummerActive && settings.sat.bSummerSimmer) {"):]
         simmer = simmer[:simmer.index("return; // Skip rest")]
         self.assertIn("_sat_lastControlCS = SAT_MIN_SETPOINT;", simmer, "summer simmer sends CS=10")
@@ -145,7 +145,7 @@ class PreviousCsClamp(unittest.TestCase):
                       "thermal-safe writes the CS it sends")
         valves = loop[loop.index("if (!state.sat.bValvesOpen) {"):]
         valves = valves[:valves.index("return;")]
-        self.assertIn("satPwmDisableOnHeaterOff();", valves, "valves closed -> heater-off (previous CS 10)")
+        self.assertIn("satPwmPauseOnHeaterOff();", valves, "valves closed -> heater-off (previous CS 10)")
 
     def test_f_continuous_reads_previous_before_the_tick_overwrites_it(self):
         loop = self.src[self.src.index("void satControlLoop("):]

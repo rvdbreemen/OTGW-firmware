@@ -24,7 +24,7 @@ Nothing is re-implemented. The real code is cut out of the sources:
     satCycleSample(), so the real satCycleOnFlameChange()), plus the real rolling-hour ring block
     (_hourCountRecord .. satCycleGetCyclesThisHour, and satCycleRecordPwmStart() when it exists),
     satCycleSkipAutoSwitch() and the flame-on/off accessors;
-  - SATcontrol.ino: the PWM block (_pwm_effectiveBoilerTemp .. satPwmDisableOnHeaterOff()).
+  - SATcontrol.ino: the PWM block (_pwm_effectiveBoilerTemp .. satPwmResumeAfterHeaterOff()).
 Stubbed: the heating-system getters (180 s minimum ON, cycles per hour from the test, period 3600/cph),
 base offset 27.2, cold setpoint 28.2, the CS queue, the continuous setpoint (marker 1000 + requested).
 
@@ -462,7 +462,7 @@ def build(wd: Path):
 def extract_tick_gate(src: str) -> str:
     """The real `if (... SAT_MODE_PWM ...) { satPwmSchedule(pidOutput); }` statement of satControlLoopRun()."""
     src = src.replace("\r\n", "\n")
-    m = re.search(r"^  if \(state\.sat\.eControlMode == SAT_MODE_PWM[^\n]*\) \{\n    satPwmSchedule\(pidOutput\);\n  \}", src, re.M)
+    m = re.search(r"^  if \(state\.sat\.eControlMode == SAT_MODE_PWM[^\n]*\) \{\n(?:    satPwmResumeAfterHeaterOff\(\);[^\n]*\n)?    satPwmSchedule\(pidOutput\);\n  \}", src, re.M)
     assert m, "PWM schedule gate not found in satControlLoopRun()"
     return m.group(0)
 

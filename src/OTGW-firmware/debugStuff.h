@@ -22,9 +22,9 @@
 **  MQTTDebug*, RESTDebug*, SensorDebug*, SATDebug*, OTDDebug*) are defined
 **  locally per .ino file, gated on those flags.
 **
-**  OTGW uses the hardware Serial interface for the PIC link, so debug
-**  output never goes to Serial -- only to the telnet client via
-**  debugTelnet (SimpleTelnet<1>, declared in OTGW-firmware.h, defined in
+**  On 2.x the PIC link is OTGWSerial on UART0 and Serial is the USB CDC
+**  port. Debug output goes only to the telnet client via debugTelnet
+**  (SimpleTelnet<1>, declared in OTGW-firmware.h, defined in
 **  networkStuff.ino).
 **
 **  TERMS OF USE: GNU GPLv3. See OTGW-firmware.h for the full notice.

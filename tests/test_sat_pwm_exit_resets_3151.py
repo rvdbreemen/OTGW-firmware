@@ -44,7 +44,7 @@ class PwmExitResets(unittest.TestCase):
         self.assertIn("satPwmReset();", body)
 
     def test_the_heater_off_branch_resets(self):
-        body = func(self.src, "static void satPwmDisableOnHeaterOff()", "\n}\n")
+        body = func(self.src, "static void satPwmPauseOnHeaterOff()", "\n}\n")
         self.assertIn("satPwmReset();", body)
 
     def test_switching_sat_off_resets(self):

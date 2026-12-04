@@ -3,10 +3,11 @@ id: TASK-3255
 title: >-
   SAT: PWM pauses through a full heating-off and resumes after its off time;
   restart in a pause comes back continuous (entries 593/594, ADR-323)
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-04T15:36:00Z'
-updated_date: '2026-12-04T15:41:00Z'
+updated_date: '2026-12-04T18:19:00Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -33,12 +34,12 @@ Order: otgw-dev picks this up AFTER TASK-3253 and its test-fix follow-up.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Host test on the real SATcontrol code: PWM ON, then a full heating-off (cold cutoff, valves closed, summer simmer: one case each), then heating back. Red on origin/dev (mode continuous after the stop), green after (mode stays PWM; CH 0, minimum CS, maximum modulation while paused)
-- [ ] #2 One pause helper replaces satPwmDisableOnHeaterOff() at the three heater-off call sites (summer, valves, cold); it does not call satSetControlMode() and does not arm _pwm_entryPending; source test checks all three sites
-- [ ] #3 Resume through the normal schedule only: the first ON phase after heating returns starts once the off time since the anchor has passed and the per-hour limit allows it; mutant that skips the off wait goes red
-- [ ] #4 satPwmSaveStep saves mode==PWM and not paused (entry 594): host test pause gives flag 0, pause ending in PWM gives flag 1, restore after a restart inside a pause gives continuous; mutant without the paused check goes red; flash writes per heating-off counted
-- [ ] #5 Unchanged paths stay green: tolerance-band stop and hot water keep PWM as before, a heating-off in continuous stays continuous, switching SAT off still ends PWM; full SAT test sweep with no new failure
-- [ ] #6 evaluate.py --quick no new FAIL; prerelease bump; esp32-combo build
+- [x] #1 Host test on the real SATcontrol code: PWM ON, then a full heating-off (cold cutoff, valves closed, summer simmer: one case each), then heating back. Red on origin/dev (mode continuous after the stop), green after (mode stays PWM; CH 0, minimum CS, maximum modulation while paused)
+- [x] #2 One pause helper replaces satPwmDisableOnHeaterOff() at the three heater-off call sites (summer, valves, cold); it does not call satSetControlMode() and does not arm _pwm_entryPending; source test checks all three sites
+- [x] #3 Resume through the normal schedule only: the first ON phase after heating returns starts once the off time since the anchor has passed and the per-hour limit allows it; mutant that skips the off wait goes red
+- [x] #4 satPwmSaveStep saves mode==PWM and not paused (entry 594): host test pause gives flag 0, pause ending in PWM gives flag 1, restore after a restart inside a pause gives continuous; mutant without the paused check goes red; flash writes per heating-off counted
+- [x] #5 Unchanged paths stay green: tolerance-band stop and hot water keep PWM as before, a heating-off in continuous stays continuous, switching SAT off still ends PWM; full SAT test sweep with no new failure
+- [x] #6 evaluate.py --quick no new FAIL; prerelease bump; esp32-combo build
 - [ ] #7 Bench run by otgw-bench-tester: narration shows PWM paused at a cold cutoff and the next ON phase after the off time; a reboot inside the pause comes back in continuous
 <!-- AC:END -->
 
@@ -55,3 +56,13 @@ Entries relied on: 593 (pause, B), 594 (restart, A: no change), 462 (fresh start
 6. Unchanged paths stay green: tolerance band, hot water, SAT off, heating-off in continuous; full SAT test sweep.
 7. evaluate.py --quick, prerelease bump, esp32-combo build, bench request via coordinator.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-04 18:10 otgw-dev: implemented in SATcontrol.ino: _pwm_paused flag, satPwmPauseOnHeaterOff() (replaces satPwmDisableOnHeaterOff at the 3 sites: summer simmer, valves closed, cold cutoff), satPwmResumeAfterHeaterOff() before satPwmSchedule in the tick, satPwmSchedule returns while paused, satPwmSaveStep saves PWM && !paused. No satSetControlMode, no _pwm_entryPending. debugStuff.h comment fix folded in (coordinator 17:55).
+
+Evidence: tests/test_sat_pwm_pause_3255.py (7 scenario tests on the real compiled loop + 3 mutants + 3 source tests). RED on origin/dev SATcontrol.ino: 4 FAIL + 1 ERROR of 7 (log OTGW-field-data/_comms/red_3255.txt); GREEN on the fix: Ran 10 OK, mutants m1 (pause arms entry-pending) m2 (save ignores pause) m3 (schedule runs while paused) all RED for the right reason. Neighbours: python scripts/run_tests.py sat before = 9 failed, after test updates = files 141 passed 140 failed 0 skipped 1. Existing tests updated for the semantic change (mode 1->2 at cutoff, recovery CS) in test_sat_pwm_override, previous_cs_clamp, exit_resets_3151, fresh_on_time, hp_pwm, start_limit, cold_cut_min_burn, loop_integration r3, restart_quiet stub. evaluate.py --quick: 0 failed (103 passed, 7 info). Bump beta.538 -> beta.539. NOT verified: esp32-combo build, bench (AC6 build part, AC7).
+
+2026-12-04 19:30 otgw-dev: BENCH FINDING (bench-tester on .76, build 1afa098, relayed by the coordinator 19:20; evidence path to be added by the bench-tester in the build ledger): cold cutoff with flame 140 s PASS (pause, mode stays PWM, flag 1 to 0, resume after the off time, reboot inside the pause comes back continuous with flag 0). Valves closed and cold cutoff #2 with flame 200 s: 70 ms after 'PWM paused' the flame-off verdict 'cycle underheat_pwm, 200s on, peak flow 25C' runs satCycleApplyEndOfCycle (SATcycles.ino:1036-1047) and switches to continuous (SATMODE 2 to 1). Architect read: this IS 5.1.0 behaviour (heating_control.py:301-302 suspend, pwm.py:132-143, cycles/tracker.py:121,129, classifier.py:28-57 UNDERHEAT after >=180 s with tail p90 <= -3, pwm.py:298-306 disable); our SATcycles.ino:931-947 and :1036-1047 port it line for line; entry 593 says do as 5.1.0. Skipping the verdict would go beyond 5.1.0 and needs Sergeant D (Q-PWMPAUSE1b), so no guard is added. AC wording, honest: the pause keeps PWM unless the end-of-cycle verdict of the pause's own flame-off is underheat or overshoot (flame >= 180 s and tail 3 C under the request), as in 5.1.0. NOT shown: summer simmer, the off-time wait on the bench, OT-link-lost-after-pause. Host tests did not reach the verdict path (the stub boiler never produced a 3 C underheat tail); a test that documents it goes into TASK-3260. Rebased onto origin/dev cf483c0ca (docs-only commits since 1bcbe5175): git diff 1afa098b8 HEAD -- src is empty (0 lines); the githash of the image changes with the rebase, ledger note needed. evaluate.py --quick on the rebased tree: 0 failed (104 passed of 111).
+<!-- SECTION:NOTES:END -->

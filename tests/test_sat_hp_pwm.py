@@ -138,7 +138,7 @@ def build(workdir: Path):
         ("satSetControlMode", "static void satSetControlMode(int m){ state.sat.eControlMode = m; }"),
         ("_sat_lastControlCS", "static float _sat_lastControlCS = 0;"),
         ("_sat_thermalSafeActive", "static bool _sat_thermalSafeActive = false;"),
-        ("satPwmDisableOnHeaterOff", "static void satPwmDisableOnHeaterOff(){ }"),
+        ("satPwmPauseOnHeaterOff", "static void satPwmPauseOnHeaterOff(){ }"),
     ):
         if name not in body:
             pre += stub + "\n"

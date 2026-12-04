@@ -123,6 +123,8 @@ static void satNoReturnFloodStep() {}
 static void satSetControlMode(SATControlMode m) { state.sat.eControlMode = m; }
 // TASK-1412.4: the slave low-load permission is not under test here (tests/test_sat_slave_lowload.py): PWM is permitted
 static bool satPwmPermitted() { return true; }
+static bool _pwm_paused = false;   // TASK-3255: read by satPwmSaveStep() (saved flag is off while PWM is paused)
+static void satGatedEchoStep() {}   // TASK-3129 added the call to the tick span; the echo is not under test here
 static void satPwmNoteRefused(uint8_t) {}
 static bool satPwmEntryAllowed(uint8_t) { return true; }
 static bool satCycleCheckLowLoadVeto() { return false; }

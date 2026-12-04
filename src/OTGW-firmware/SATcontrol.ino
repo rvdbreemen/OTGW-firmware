@@ -1235,6 +1235,7 @@ static bool satPwmAtMaxDuty() { return state.sat.eControlMode == SAT_MODE_PWM &&
 static bool satPwmInMaxDutyRange() { return state.sat.eControlMode == SAT_MODE_PWM && _pwm_atMaxDuty; }
 static uint32_t _pwm_lastOnTimeMs          = 0;    // Last PWM on-phase duration (ms) = Python pwm_state.on_time_seconds. Read by the cycle classifier's SHORT_CYCLING threshold (TASK-891.4 AC#3).
 static bool     _pwm_entryPending          = false; // PWM was just entered (satSetControlMode): the first schedule step starts ON without the off wait, as thermo-nova from IDLE (pwm.py:154-155; entry 43, TASK-1369)
+static bool     _pwm_paused                = false; // TASK-3255 (entry 593, ADR-323): PWM is suspended through a full heating-off (cold cutoff, valves closed, summer simmer): the mode stays PWM, the schedule does not run, the saved flag is off (entry 594). Cleared by the first heating tick (satPwmResumeAfterHeaterOff()) and by satPwmReset().
 static uint32_t _pwm_lastUpdateMs          = 0;    // thermo-nova _last_update: the one anchor of both phases. Set at reset (pwm.py:91), at OFF/IDLE->ON (:162), at the first ignition while waiting (:188) and at ON->OFF (:208); the ON time and the off wait count from it (:155, :205; entries 43, 80, 91, 92)
 // TASK-1887 (entry 398): this ON phase started during a tolerance-band stop and is not in the hourly start count yet. If the band
 // lets CH on again within the phase it is counted once then (our reading, TASK-1887 notes: entries 59, 90, 95 count every phase in
@@ -1467,6 +1468,7 @@ static void satPwmEndOn(uint32_t onTimeMs, uint32_t offTimeMs)
 // (bPwmFlameRequested, ignition wait, durations); satApplyPWM() derives the control setpoint from it.
 static void satPwmSchedule(float pidOutput)
 {
+  if (_pwm_paused) return;   // TASK-3255: the schedule does not run while PWM is paused
   // --- Duty cycle, thermo-nova pwm.py:229-239: (setpoint - base) / (BT - base) ---
   // BT is the filtered boiler (flow) temperature, seeded from the live flow at the first flame
   // (pwm.py:130-131), at an ON start with the flame already burning (pwm.py:164-167) and at the
@@ -1770,6 +1772,7 @@ void satPwmReset()
   state.sat.bPwmFlameRequested = false;
   _pwm_onUncounted            = false;   // TASK-1887: a cut phase leaves nothing to count later
   _pwm_entryPending           = false;
+  _pwm_paused                 = false;   // TASK-3255: a reset (mode change, SAT off) ends a pause
   _pwm_lastUpdateMs           = millis();   // pwm.reset(): _last_update = timestamp() (pwm.py:91)
   _pwm_waitingForFlame        = false;
   _pwm_flameOnMs              = 0;
@@ -1810,28 +1813,52 @@ static void satSetControlMode(SATControlMode m)
   state.sat.eControlMode = m;
 }
 
-// Heater state OFF (thermo-nova heating_control.py:66-72: requested setpoint <= COLD_SETPOINT, or the valves
-// closed): the else branch of update() switches PWM off and resets the control state (heating_control.py:229-234):
-//   pwm.disable()                    = reset() plus enabled = False (pwm.py:106-109)
-//   _reset_pwm_disable_guards()      clears the overshoot/underheat/saturation timers (:231, :525-528)
-//   _control_setpoint = MINIMUM_SETPOINT, relative modulation = maximum_relative_modulation (:233-234).
-// thermo-nova's control_mode is CONTINUOUS while PWM is not enabled (heating_control.py:148-152). The firmware
-// mirrors that by always leaving PWM mode here (the Force PWM option was removed, Sergeant D 2026-10-23,
-// entry 13). PWM comes back only through the overshoot rules, as in thermo-nova: a heating start runs in continuous (TASK-3151.2,
-// ADR-305). The sustained-overshoot re-enable (heating_control.py:280-304) is mirrored by satCycleCheckOvershootSwitch(); the second
-// re-enable, on_cycle_end() after a continuous cycle classified OVERSHOOT (pwm.py:219-223), by satCycleApplyEndOfCycle() at flame off
-// (TASK-1331). The summer simmer path is a firmware feature without a thermo-nova counterpart and calls this too, as its heater state is
-// OFF (TASK-1362). Sergeant D 2026-10-23, docs/sat/sergeant-d-corrections.md entry 12.
-static void satPwmDisableOnHeaterOff()
+// Heater state OFF (thermo-nova heating_control.py:66-72: requested setpoint <= COLD_SETPOINT, or the valves closed). The summer simmer
+// path is a firmware feature without a thermo-nova counterpart and calls this too, as its heater state is OFF (TASK-1362). Sergeant D
+// 2026-10-23, docs/sat/sergeant-d-corrections.md entry 12 (the guards, MINIMUM_SETPOINT and the maximum modulation of
+// heating_control.py:229-234).
+// TASK-3255 (entry 593 B, ADR-323, amends ADR-305): in PWM the mode STAYS PWM and the PWM is paused, as SAT 5.1.0 pwm.suspend()
+// (heating_control.py:302, pwm.py:132-143): an ON phase becomes OFF with its anchor set to now, an OFF phase keeps its anchor, an idle PWM
+// stays idle, the ignition wait and the flame hold are cleared. No satSetControlMode() and no _pwm_entryPending: when heating returns the
+// normal schedule decides (off time since the anchor, per-hour limit, 180 s minimum ON). Called every tick while heating is off; only the
+// first call changes the phase. While paused satPwmSaveStep() saves the flag as off (entry 594: a restart in a pause comes back continuous).
+// In continuous mode nothing is paused: the PWM state is reset as before, a heating start runs in continuous (ADR-305). The sustained-overshoot
+// re-enable (heating_control.py:280-304) is mirrored by satCycleCheckOvershootSwitch(); the second re-enable, on_cycle_end() after a
+// continuous cycle classified OVERSHOOT (pwm.py:219-223), by satCycleApplyEndOfCycle() at flame off (TASK-1331).
+static void satPwmPauseOnHeaterOff()
 {
   if (state.sat.eControlMode == SAT_MODE_PWM) {
-    satSetControlMode(SAT_MODE_CONTINUOUS);
-    satNarrate_P(PSTR("Control mode: continuous (heating off, PWM ended)"));   // TASK-1521
+    if (!_pwm_paused) {
+      _pwm_paused = true;
+      if (state.sat.bPwmFlameRequested) {
+        satPwmPhaseClose(SAT_PWM_PHASE_END_CUT, _pwm_lastOnTimeMs, millis());   // TASK-1880 telemetry: the ON phase ends here
+        state.sat.bPwmFlameRequested = false;
+        _pwm_lastUpdateMs = millis();   // pwm.py:132-143: an ON phase becomes OFF with the anchor at the suspend time
+      }
+      satNarrate_P(PSTR("PWM paused (heating off), resumes after its off time"));
+    }
+    _pwm_onUncounted          = false;
+    _pwm_waitingForFlame      = false;
+    _pwm_flameOnMs            = 0;
+    _pwm_flameOffHoldSetpoint = 0.0f;
+    _pwm_atMaxDuty            = false;
+    _pwm_mmRelease            = false;
+    state.sat.bModSuppressed  = false;
+    state.sat.iModSuppressionSinceMs = 0;
+  } else {
+    satPwmReset();                            // continuous: phase, ignition wait, hold
   }
-  satPwmReset();                              // phase, ignition wait, hold
   satCycleResetSustainGuards();
   _sat_lastControlCS = SAT_MIN_SETPOINT;      // so a later PWM tick without an override cannot return a stale held CS
   state.sat.iCurrentModulation = settings.sat.iMaxRelModulation;   // heating_control.py:234
+}
+
+// The first control tick with heating on again ends the pause (the heater-off paths above and the valves and summer returns come before it).
+static void satPwmResumeAfterHeaterOff()
+{
+  if (!_pwm_paused) return;
+  _pwm_paused = false;
+  satNarrate_P(PSTR("PWM resumes (heating on), the next ON phase follows the off time"));
 }
 
 // Last PWM off-phase duration in ms (0 = saturation: duty calc wants continuous ON).
@@ -4090,7 +4117,8 @@ uint8_t satLoadPidState()
 // Entry 121 (TASK-1482): whether PWM was enabled survives a restart, as thermo-nova restores
 // pulse_width_modulation_enabled (pwm.py:111-114, via heating_control.py:181-182 from climate.py:169-174).
 // Only the flag: the phase and its timers start fresh (satPwmReset()). Written when the mode changes between
-// continuous and PWM, never for OFF, so a switch-off, trip or hand-back (satDisable()) keeps the flag. Saved from
+// continuous and PWM, never for OFF, so a switch-off, trip or hand-back (satDisable()) keeps the flag. While PWM is paused through a
+// full heating-off the flag is saved as off (TASK-3255, entry 594: a restart in a pause comes back in continuous). Saved from
 // satControlLoopRun() on the loop task (satRestartStep() passed), so a REST mode change never writes the flash itself.
 static const char SAT_PWM_STATE_FILE[] PROGMEM = "/sat_pwm_state.json";
 static int8_t _sat_pwmSavedFlag = -1;   // -1 = not read yet
@@ -4129,7 +4157,7 @@ static void satSavePwmEnabled(bool enabled)
 // pwm.restore() (pwm.py:111-115, climate.py:169-176). Plain restore (TASK-3151.2, ADR-305): no wait for a MsgID 3 reply, a running
 // heater or a known flow temperature. The phase starts fresh (satPwmReset()), so PWM is IDLE and sends the plain request until the
 // first control tick with a flow temperature starts the ON phase (heating_control.py:149-150, pwm.py:154-155); a tick with the heater OFF
-// ends PWM like thermo-nova's pwm.disable() (satPwmDisableOnHeaterOff()), which also clears the saved flag.
+// pauses PWM like thermo-nova's pwm.suspend() (satPwmPauseOnHeaterOff(), TASK-3255, entry 593), which also saves the flag as off.
 static void satRestoreControlMode()
 {
   state.sat.eControlMode = SAT_MODE_CONTINUOUS;
@@ -4144,7 +4172,7 @@ static void satRestoreControlMode()
 // Control loop, once per pass: the PWM-enabled flag follows the mode (entry 121).
 static void satPwmSaveStep()
 {
-  if (state.sat.eControlMode != SAT_MODE_OFF) satSavePwmEnabled(state.sat.eControlMode == SAT_MODE_PWM);
+  if (state.sat.eControlMode != SAT_MODE_OFF) satSavePwmEnabled(state.sat.eControlMode == SAT_MODE_PWM && !_pwm_paused);   // TASK-3255 (entry 594): paused saves as off
 }
 
 //=== Energy State Persistence (Task #196) ===
@@ -8679,7 +8707,7 @@ static void satControlLoopRun()
   satUpdateSummerSimmer();
   if (state.sat.bSummerActive && settings.sat.bSummerSimmer) {
     state.sat.fFinalSetpoint = SAT_MIN_SETPOINT;
-    satPwmDisableOnHeaterOff();   // heater OFF like the cold cutoff and valves-closed paths: PWM off, state reset, MM to max (TASK-1362)
+    satPwmPauseOnHeaterOff();   // heater OFF like the cold cutoff and valves-closed paths: PWM paused, MM to max (TASK-1362, TASK-3255)
     _sat_lastControlCS = SAT_MIN_SETPOINT;   // the CS sent below is the previous CS (entry 112, TASK-1381)
     satCurveTuneNoteNotControlling();   // TASK-1525
     if (hasOTCommandInterface()) {
@@ -8697,7 +8725,7 @@ static void satControlLoopRun()
   if (!state.sat.bValvesOpen) {
     state.sat.fFinalSetpoint = SAT_MIN_SETPOINT;
     satCurveTuneNoteNotControlling();   // TASK-1525
-    satPwmDisableOnHeaterOff();   // heater state OFF in thermo-nova too (heating_control.py:69-70)
+    satPwmPauseOnHeaterOff();   // heater state OFF in thermo-nova too (heating_control.py:69-70); PWM paused (TASK-3255)
     if (hasOTCommandInterface()) {
       // TASK-1370: sent every tick. Valves-closed path.
       satSendCS(10.0f);
@@ -8882,6 +8910,7 @@ static void satControlLoopRun()
   // Not while the cold cutoff holds (TASK-1515, entry 260): thermo-nova's heater-OFF branch skips pwm.update (heating_control.py:202-234),
   // so a cold-cutoff tick begins no ON phase and records no start in the sliding-hour ring (satPwmBeginOn; the ring stays, entry 127).
   if (state.sat.eControlMode == SAT_MODE_PWM && !satColdCutActive()) {
+    satPwmResumeAfterHeaterOff();   // TASK-3255: heating is on again, the schedule below decides the next ON phase
     satPwmSchedule(pidOutput);
   }
 
@@ -8943,7 +8972,7 @@ static void satControlLoopRun()
   if (coldCutoff) {
     finalSetpoint = SAT_MIN_SETPOINT;
     state.sat.fFinalSetpoint = finalSetpoint;
-    satPwmDisableOnHeaterOff();   // thermo-nova pwm.disable(), guards, MINIMUM_SETPOINT, max modulation (Sergeant D 2026-10-23, entry 12)
+    satPwmPauseOnHeaterOff();   // PWM paused (entry 593), guards, MINIMUM_SETPOINT, max modulation (Sergeant D 2026-10-23, entry 12)
     state.sat.bModSuppressed = false;   // the cutoff overrides the CS of the suppression
   }
   if (state.sat.bModSuppressed) { if (state.sat.iModSuppressionSinceMs == 0) state.sat.iModSuppressionSinceMs = millis(); }

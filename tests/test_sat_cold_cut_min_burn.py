@@ -178,12 +178,13 @@ class ColdCutMinBurn(unittest.TestCase):
     # ---- the cold cutoff acts at once (ADR-305 decision 8) ----
     def test_cutoff_of_a_lit_phase_acts_at_once(self):
         # ON starts at tick 0 without a flame, ignition at 40 s (anchor at the 60 s tick), request drops below cold at 85 s. The old rule
-        # waited until 240 (180 s after the anchor); thermo-nova disables PWM on the next tick (heating_control.py:229-234): 90.
+        # waited until 240 (180 s after the anchor); thermo-nova suspends PWM on the next tick (heating_control.py:229-234, pwm.suspend; TASK-3255): 90.
         rows = self.run_sc([(40, "flame", 1), (85, "pid", 20)])
         self.assertEqual(rows[60]["on"], "1", rows[60])
         self.assertEqual(rows[60]["ch"], "1", rows[60])
         self.assertEqual(self.first_cut(rows), 90, rows)
-        self.assertEqual(rows[90]["mode"], "1", rows[90])        # PWM left
+        self.assertEqual(rows[90]["mode"], "2", rows[90])        # PWM paused, not left (TASK-3255, entry 593)
+        self.assertEqual(rows[90]["on"], "0", rows[90])          # the lit ON phase ended by the pause
         self.assertEqual(rows[120]["ch"], "0", rows[120])        # the latched cutoff holds afterwards
         self.assertEqual(rows[240]["ch"], "0", rows[240])
 

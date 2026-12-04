@@ -7,7 +7,7 @@ thermo-nova (pwm.reset() on every pwm.disable(), pwm.py:91), leaving PWM for any
 the next entry opens a full new ON time (cycles per hour 3, duty 0.22: 1200 s period, ON 264 s, the first OFF at the tick after 264 s).
 
 The code under test is NOT re-implemented: the real PWM block of SATcontrol.ino (satPwmBeginOn, satPwmSchedule, satPwmEndOn, satPwmReset,
-satSetControlMode, satPwmDisableOnHeaterOff) is compiled through the shared harness of tests/test_sat_hp_pwm.py with this file's MAIN
+satSetControlMode, satPwmPauseOnHeaterOff) is compiled through the shared harness of tests/test_sat_hp_pwm.py with this file's MAIN
 (an event script: mode flips, heater off). The flame-edge handler and satDisable() sit outside the PWM cut and are not driven here: the
 flame-out and disable cases of the old test cleared the kept time through the driver, so they cannot be red on the old code for the right reason. OTGW_SAT_INO points at another copy: on the parent of c96212949 (kept
 ON time) the cases below go red, on the lane they are green.
@@ -68,7 +68,7 @@ int main() {
       else if (e.kind == "ratio") pid = 27.2f + (float)e.val / 100.0f * (50.0f - 27.2f);
       else if (e.kind == "mode") satSetControlMode(e.val == 2 ? SAT_MODE_PWM : SAT_MODE_CONTINUOUS);   // control_mode command, exits, fail-safe
       else if (e.kind == "eoc") satSetControlMode(SAT_MODE_CONTINUOUS);                                 // satCycleApplyEndOfCycle(): after the flame-off hook
-      else if (e.kind == "heateroff") satPwmDisableOnHeaterOff();
+      else if (e.kind == "heateroff") satPwmPauseOnHeaterOff();
       else if (e.kind == "disable") { satSetControlMode(SAT_MODE_OFF); satPwmReset();  }   // satDisable(): SATcontrol.ino ~4395-4398
       else if (e.kind == "flame" && (e.val != 0) != g_flame) {
         g_flame = e.val != 0;
@@ -81,6 +81,7 @@ int main() {
     if (state.sat.bDhwActive) { if (!prevDhw) {  } prevDhw = true; continue; }
     if (prevDhw) {  }
     prevDhw = false;
+    satPwmResumeAfterHeaterOff();                               // the real tick gate: heating on again ends a pause (TASK-3255)
     const float cs = satApplyPWM(pid);
     _sat_lastControlCS = cs;
     printf("T %d %d %.1f %d %lld %lld %d\n", sec, (int)state.sat.bPwmFlameRequested, cs, (int)g_flame,
@@ -166,12 +167,14 @@ class SatPwmFreshOnTime(unittest.TestCase):
         nxt = next(s for s in tl.ticks() if s > off and tl.rows[s][0])
         self.assertEqual(tl.first_off_after(nxt), nxt + 270, tl.dump())
 
-    # Invariant, not red on the parent: the real satPwmDisableOnHeaterOff() also cleared the kept time there.
-    def test_heater_off_then_back_on_starts_a_full_on_time(self):
-        ev = [(100, "heateroff", 0), (130, "mode", 2)]
-        tl = self.sim(ev, 700)
-        self.assertEqual(tl.first_off_after(150), 420, tl.dump())
-
+    # TASK-3255 (entry 593): a full heating-off pauses PWM (the ON phase becomes OFF, anchor 100) and heating comes back at the next tick.
+    # The next ON phase follows the off time (period 1200 s - 270 s = 930 s after the anchor: tick 1050) and then lasts a full 270 s.
+    def test_heater_off_then_back_on_starts_a_full_on_time_after_the_off_time(self):
+        tl = self.sim([(100, "heateroff", 0)], 1500)
+        self.assertEqual(tl.first_off_after(0), 120, tl.dump())      # the ON phase ended by the pause, at the next tick
+        nxt = next(s for s in tl.ticks() if s > 120 and tl.rows[s][0])
+        self.assertEqual(nxt, 1050, tl.dump())                       # the off time was kept
+        self.assertEqual(tl.first_off_after(nxt), nxt + 270, tl.dump())
 
 if __name__ == "__main__":
     unittest.main()

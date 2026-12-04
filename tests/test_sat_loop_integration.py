@@ -418,12 +418,13 @@ class RestoreSavedPwmFlag(unittest.TestCase):
         w, _ = r.snap("s")
         self.assertEqual(w["mode"], "2", w)
 
-    def test_r3_first_tick_with_the_heater_off_ends_pwm(self):
+    def test_r3_first_tick_with_the_heater_off_pauses_pwm(self):
+        # TASK-3255 (entry 593): the first tick with the heater OFF pauses the restored PWM, the mode stays PWM (before: ended it)
         r = Run(self.exe, ["room 25", "run 130000", "snap s"], env=self.ENV)
-        self.assertEqual(self.modes(r), [(10, 2), (60000, 1)], "PWM must be restored at boot and ended by the first tick with the heater OFF:\n" + r.dump(limit=25))
-        self.assertTrue(r.tx(60000, 61000, "CS=10.0"), "no CS=10.0 (heater off) on the first tick:\n" + r.dump(limit=25))
+        self.assertEqual(self.modes(r), [(10, 2)], "PWM must be restored at boot and paused, not ended, by the first tick with the heater OFF: " + r.dump(limit=25))
+        self.assertTrue(r.tx(60000, 61000, "CS=10.0"), "no CS=10.0 (heater off) on the first tick: " + r.dump(limit=25))
         w, _ = r.snap("s")
-        self.assertEqual(w["mode"], "1", w)
+        self.assertEqual(w["mode"], "2", w)
 
     def test_r4_without_the_flag_the_boot_is_continuous(self):
         r = Run(self.exe, ["run 130000"])

@@ -347,10 +347,10 @@ int main(int argc, char** argv) {
     state.sat.iCurrentModulation = 55;
     float cutoff = 0;
     if (valves) {                          // valves-closed early return of satControlLoopRun()
-      state.sat.bValvesOpen = false; satPwmDisableOnHeaterOff();
+      state.sat.bValvesOpen = false; satPwmPauseOnHeaterOff();
     } else {                               // cold cutoff block
       cutoff = tick(20.0f, true);
-      if (satColdCutoff(20.0f, satGetColdSetpoint())) satPwmDisableOnHeaterOff();
+      if (satColdCutoff(20.0f, satGetColdSetpoint())) satPwmPauseOnHeaterOff();
     }
     const int reqAfter = (int)state.sat.bPwmFlameRequested; const float holdAfter = _pwm_flameOffHoldSetpoint;
     const int modeAfter = state.sat.eControlMode; const float lastAfter = _sat_lastControlCS;
@@ -585,7 +585,7 @@ def build(workdir: Path):
         ("satSetControlMode", "static void satSetControlMode(int m){ state.sat.eControlMode = m; }"),
         ("_sat_lastControlCS", "static float _sat_lastControlCS = 0;"),
         ("_sat_thermalSafeActive", "static bool _sat_thermalSafeActive = false;"),
-        ("satPwmDisableOnHeaterOff", "static void satPwmDisableOnHeaterOff(){ }"),   # HEAD: no cutoff reaction
+        ("satPwmPauseOnHeaterOff", "static void satPwmPauseOnHeaterOff(){ }"),   # HEAD: no cutoff reaction
         ("satCurveTuneNoteNotControlling", "static void satCurveTuneNoteNotControlling(){ }"),   # TASK-1525 tuner hook, not under test here
     ):
         if name not in body:   # HEAD lacks these: keep the harness compiling so the cases fail, not the build
@@ -973,17 +973,17 @@ class SatPwmOverride(unittest.TestCase):
     def test_cutoff_then_recovery_does_not_return_the_stale_held_cs(self):
         r = self.run_sc("cutoff", 0)
         self.assertEqual(float(r["held"]), 45.0)          # sanity: PWM without override keeps prevCS
-        self.assertEqual(r["mode"], "1")                  # TASK-1332: no Force PWM option, the cutoff always leaves PWM
+        self.assertEqual(r["mode"], "2")                  # TASK-3255 (entry 593): the cutoff pauses PWM, the mode stays PWM (before: TASK-1332, always continuous)
 
     def test_cutoff_resets_the_pwm_phase_and_the_held_cs(self):
         r = self.run_sc("cutoff", 0)
         self.assertEqual((r["req"], float(r["hold"]), float(r["last"])), ("0", 0.0, 10.0))
 
-    def test_cutoff_leaves_pwm_mode(self):
+    def test_cutoff_pauses_pwm_and_keeps_the_mode(self):
         r = self.run_sc("cutoff", 0)
-        self.assertEqual(r["mode"], "1")                  # thermo-nova control_mode is CONTINUOUS while PWM is not enabled
+        self.assertEqual(r["mode"], "2")                  # TASK-3255 (entry 593, SAT 5.1.0 pwm.suspend()): PWM stays the mode while paused
         self.assertEqual((r["req"], float(r["hold"]), float(r["last"])), ("0", 0.0, 10.0))
-        self.assertEqual(float(r["recovery"]), 62.0)      # satApplyContinuous marker (1030) after the final clamp, not the stale 45
+        self.assertEqual(float(r["recovery"]), 10.0)      # the recovery tick is in the PWM OFF phase (the pause turned the ON phase into OFF): CS 10, not the stale 45
 
     def test_cutoff_clears_the_sustain_guards(self):
         # heating_control.py:231 -> _reset_pwm_disable_guards (:525-528): overshoot 45 s, underheat 12 s, saturation 7 s -> 0
@@ -998,19 +998,19 @@ class SatPwmOverride(unittest.TestCase):
         r = self.run_sc("cutoff", 0, "valves")
         self.assertEqual(float(r["held"]), 45.0)
         self.assertEqual((r["req"], float(r["hold"]), float(r["last"]), r["mm"], float(r["sustain"])), ("0", 0.0, 10.0, "80", 0.0))
-        self.assertEqual(r["mode"], "1")
-        self.assertEqual(float(r["recovery"]), 62.0)      # continuous marker, not the stale 45, after the valves reopen
+        self.assertEqual(r["mode"], "2")                  # TASK-3255: paused, not ended
+        self.assertEqual(float(r["recovery"]), 10.0)      # PWM OFF phase after the valves reopen: CS 10, not the stale 45
 
     # --- TASK-1362: the summer simmer cutoff resets PWM like the cold cutoff (ADR-199 open question 2, audit 49) ---
     def test_summer_simmer_cutoff_disables_pwm_and_resets_its_state(self):
         r = self.run_sc("summer", 0)
         self.assertEqual((r["req"], float(r["hold"]), r["wait"], float(r["last"])), ("0", 0.0, "0", 10.0))
-        self.assertEqual(r["mode"], "1")                   # PWM off: continuous, as the cold cutoff
+        self.assertEqual(r["mode"], "2")                   # TASK-3255: PWM paused, as the cold cutoff
         self.assertEqual(r["mm"], "80")                    # MM back to the maximum relative modulation
 
     def test_summer_end_starts_a_fresh_decision_not_the_stale_held_cs(self):
         r = self.run_sc("summer", 0)
-        self.assertEqual(float(r["recovery"]), 62.0)       # continuous marker, not the held 45 of the old PWM phase
+        self.assertEqual(float(r["recovery"]), 40.0)       # TASK-3255: a fresh decision after the summer (the request), not the held 45 of the old PWM phase
 
     def test_refresh_idle_while_thermal_safe_fallback_active(self):
         self.assertEqual(self.run_sc("refresh", 1, "thermal")["sent"], "0")
@@ -1119,7 +1119,7 @@ class ColdCutoffSource(unittest.TestCase):
         loop = src[src.index("void satControlLoop"):]
         block = loop[loop.index("if (coldCutoff) {"):]
         block = block[:block.index("\n  }\n")]
-        self.assertIn("satPwmDisableOnHeaterOff();", block)
+        self.assertIn("satPwmPauseOnHeaterOff();", block)
         self.assertNotIn("iCurrentModulation = 100", block)   # the helper sets the max relative modulation
 
     def test_loop_calls_the_pwm_disable_in_the_valves_closed_path(self):
@@ -1127,7 +1127,7 @@ class ColdCutoffSource(unittest.TestCase):
         loop = src[src.index("void satControlLoop"):]
         block = loop[loop.index("if (!state.sat.bValvesOpen) {"):]
         block = block[:block.index("return;")]
-        self.assertIn("satPwmDisableOnHeaterOff();", block)
+        self.assertIn("satPwmPauseOnHeaterOff();", block)
 
 
 class SummerCutoffSource(unittest.TestCase):
@@ -1136,7 +1136,7 @@ class SummerCutoffSource(unittest.TestCase):
         loop = src[src.index("void satControlLoop"):]
         block = loop[loop.index("if (state.sat.bSummerActive && settings.sat.bSummerSimmer) {"):]
         block = block[:block.index("return;")]
-        self.assertIn("satPwmDisableOnHeaterOff();", block)
+        self.assertIn("satPwmPauseOnHeaterOff();", block)
 
 
 class PwmAutoSwitchRemoved(unittest.TestCase):
