@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-03T23:01:04Z'
-updated_date: '2026-12-03 23:55'
+updated_date: '2026-12-04 00:16'
 labels: []
 milestone: 2.0.0
 dependencies:
@@ -48,4 +48,6 @@ Implementation (otgw-ux-designer, 2026-12-04 00:5x), lane lane-ux-3241, banner b
 Evidence, all in this tree: node --test update-orchestrator 50 pass 0 fail 11 skipped (no build artifacts); update-manual-unchanged 5 pass; update-github-source 18 pass (no Chrome: N1 N2 N2b N3 N4 plus manifest validation); update-github-ui 10 pass in real Chrome against a fake gateway and a local fake Pages origin with ACAO * (C1 local: plain GET, no preflight, no credentials, no referrer; N5 settings copy requested once before the first download and before the first write; N3 flipped byte: no write to the unit; N6 layout mismatch: USB text, no download; N8 cancel; N11 five bad manifests; N7; N9). Chrome count 0 before and after. Red checks: old page (origin/dev update.html) fails C1; a copy without the checksum compare fails N3 UI and the N3 logic mutant; a copy without referrerPolicy fails N7; a copy where cancel does nothing fails N8; logic mutants for N1 N2 N3 size N4 are in update-github-source. evaluate.py --quick: 110 checks, 103 passed, 0 failed, 0 warnings. update.html gz size 16419 -> 22030 bytes (+5.6 KB, flash is tight: coordinator to judge).
 
 NOT verified / still open: AC1 bench end to end (needs a published Pages test release and the bench-tester; the real flash path is untouched but not run with this page); AC4 Firefox and a real-Pages fetch (C1 AC7: only the local fake origin ran, GitHub Pages is not enabled and I did not enable it); AC8 the browser download of the settings file itself is not asserted (only the request and the password line); N10 is poc-dev's publish script; N12 (two-source check with the API digest) is not built because ADR-321 has no API digest: integrity is the manifest sha256 from the same Pages origin, which detects a damaged or truncated file, not a tampered site; the real 401/Origin refusal of /update (M4) is a bench check; no phone check yet (B2). The page was not translated and not reviewed by a native speaker (English only by decision).
+
+Build 2026-12-04 01:15 (ux): esp32-combo from 3923405ba, banner 2.0.0-beta.531, build.bat exit 0, 'Build completed successfully'. App slot 2284272 B of 2424832 B (94.2 %), free 140560 B, no size-gate failure. Safeboot 931648 B of 983040 B, 51392 B free. LittleFS image 655360 B (the 640K partition; free space is not printed in the build log, so not stated). Artifacts in D:\Users\Robert\Documents\GitHub\RvdB\wt-ux-3241\build\: OTGW-firmware-esp32-combo-2.0.0-beta.531+3923405.ino.bin, .littlefs.bin, -merged.bin, -flash.zip. Not flashed, not benched.
 <!-- SECTION:NOTES:END -->
