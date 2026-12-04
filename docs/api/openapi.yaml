@@ -4565,6 +4565,10 @@ components:
         outside_temp:
           type: [number, "null"]
           description: "Outside temperature used by the heating curve (C); null when no OT-bus/external/weather source"
+        outside_src:
+          type: string
+          enum: [sensor, weather, none]
+          description: "TASK-3254: the source behind outside_temp right now; sensor = OT MsgID 27, external push or outside simulation; a value restored after a restart reports none"
         heating_curve:
           type: number
           description: "Heating-curve flow temperature (C)"

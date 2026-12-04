@@ -1141,6 +1141,7 @@ Returns the full SAT runtime state including temperatures, PID terms, cycle data
 | `target_temp` | float | Desired room temperature (°C) |
 | `room_temp` | float | Current room temperature (°C, from OT bus or external sensor) |
 | `outside_temp` | float | Current outside temperature (°C, from OT bus or external sensor) |
+| `outside_src` | string | The source behind `outside_temp` right now: `sensor` (OpenTherm MsgID 27, an external push, or the outside simulation), `weather` (the weather service) or `none`; a value restored from flash after a restart reports `none` (TASK-3254) |
 | `heating_curve` | float | Calculated heating curve setpoint (°C) |
 | `flow_temp` | float or null | Actual boiler flow temperature (°C, OT MsgID 25; the model value in simulation). `null` when SAT has no valid flow temperature (no answer, Data-Invalid, Unknown-DataID or older than 60 s) |
 | `return_temp` | float or null | Actual return temperature (°C, OT MsgID 28 or the PIC board sensor; the model value in simulation). `null` when SAT has none |

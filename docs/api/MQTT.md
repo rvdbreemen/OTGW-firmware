@@ -406,6 +406,7 @@ These thresholds are tunable; they are guideline-level under ADR-111 and may be 
 | `sat/room_source` | `"auto"` | yes | The primary room temperature source setting `SATroomsource`: `auto`, `thermostat`, `external`, `ble` or `areas` (TASK-3011). On the broker after every boot and reconnect |
 | `sat/room_temp_source` | `"ble"` | yes | The source SAT used for `sat/room_temp` right now: `simulation`, `ble` (the pinned sensor), `areas`, `external`, `thermostat`, `estimate` (thermal fallback) or `none` (TASK-3015, ADR-293). Also a Home Assistant diagnostic sensor |
 | `sat/outside_temp` | `"8.0"` | no | Outside temperature used by heating curve (°C) |
+| `sat/outside_src` | `"weather"` | yes | Where `sat/outside_temp` came from right now: `sensor` (OpenTherm MsgID 27, an external push over MQTT or REST, or the outside simulation), `weather` (the weather service) or `none`. A value restored from flash after a restart reports `none`. A run-time topic: it is published with the other control values, not with the held-back settings echo, so while SAT is held back it keeps its last value like `sat/outside_temp` (TASK-3254) |
 | `sat/estimated_room` | `"20.5"` | no | Estimated room temp during sensor fallback (°C) |
 | `sat/humidity` | `"58.0"` | no | Indoor humidity % (pushed or BLE room sensor; no weather fallback). `sat/summer_simmer_index` and `sat/summer_simmer_perception` are published only while it is fresh (`humidity_timeout_s`) |
 | `sat/humidity_valid` | `"true"` / `"false"` | no | Whether humidity reading is valid |

@@ -99,7 +99,7 @@ def pubs(exe, script):
 # Topics whose value comes from the control loop (setpoint, PID, flame, room, cycles, pressure, power ...). While SAT is held back they carry
 # zeros and defaults, so the static-only pass must not publish them.
 RUNTIME = ("sat/setpoint", "sat/heating_curve", "sat/pid_output", "sat/target", "sat/error", "sat/pid_p", "sat/boiler_status", "sat/cycle_class",
-           "sat/pwm_duty", "sat/4h_cycles", "sat/room_temp", "sat/outside_temp", "sat/kp", "sat/flame_status", "sat/valves_open", "sat/window_open",
+           "sat/pwm_duty", "sat/4h_cycles", "sat/room_temp", "sat/outside_temp", "sat/outside_src", "sat/kp", "sat/flame_status", "sat/valves_open", "sat/window_open",
            "sat/pressure", "sat/current_modulation", "sat/power", "sat/energy_total", "sat/pwm_state", "sat/modulation_state", "sat/requested_setpoint",
            "sat/max_setpoint", "sat/setpoint_sync", "sat/pid_attributes", "sat/cycle_attributes", "sat/climate_attributes")
 

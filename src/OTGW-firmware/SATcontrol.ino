@@ -3022,6 +3022,19 @@ static bool satOutsideTempFresh()
   return satResolveOutsideTemp(&v, &ms);
 }
 
+// TASK-3254: where the outside temperature of the last resolve came from, for sat/outside_src and /api/v2/sat/status. A value
+// that a person or a sensor supplied (simulation, external push, OpenTherm MsgID 27) is "sensor"; the weather fetch is
+// "weather" (the only source the web UI credits to Open-Meteo); "none" when no source is valid. A value restored from flash
+// after a restart (R) is "none": its original source is not kept, so nothing is credited to the weather service for it.
+static const char* satOutsideSourceName()
+{
+  switch (_sat_outsideSrc) {
+    case 'S': case 'E': case 'O': return "sensor";
+    case 'W': return "weather";
+    default:  return "none";
+  }
+}
+
 static float satGetOutsideTemp()
 {
   float v; uint32_t ms;
@@ -4797,6 +4810,7 @@ struct SatStatusSnap {
   float    roomTemp;
   const char* roomSrc;     // TASK-3015: satRoomSourceName() of that same resolve
   float    outsideTemp;
+  const char* outsideSrc;  // TASK-3254: satOutsideSourceName() of that same resolve
   float    maxSetpoint;
   bool     boilerHwPresent;
   uint8_t  cyclesThisHour;
@@ -4846,6 +4860,7 @@ void satSendStatusJSON()
     uint32_t roomMs = 0, outsideMs = 0;
     const bool roomHave = satRoomTempSampleMs(snap->roomTemp, liveNow, &roomMs);
     const bool outsideHave = satResolveOutsideTemp(&snap->outsideTemp, &outsideMs);
+    snap->outsideSrc = satOutsideSourceName();   // TASK-3254: right after the resolve it describes
     snap->live.roomAgeS    = satSampleAgeS(roomHave, roomMs, liveNow);
     snap->live.outsideAgeS = satSampleAgeS(outsideHave, outsideMs, liveNow);
     snap->live.flowTemp    = satStatusFlowTemp();
@@ -4912,6 +4927,7 @@ void satSendStatusJSON()
       if (!outsideHasSource && outsideDisp == 0.0f) outsideDisp = NAN;
       je.field(F("outside_temp"),       outsideDisp);
     }
+    je.field(F("outside_src"),          snap->outsideSrc);  // TASK-3254: sensor / weather / none
     je.field(F("heating_curve"),        snap->st.sat.fHeatingCurveValue);
     je.field(F("pid_output"),           snap->st.sat.fPidOutput);
     je.field(F("final_setpoint"),       snap->st.sat.bActive ? snap->st.sat.fFinalSetpoint : NAN);
@@ -5379,6 +5395,7 @@ void satPublishMQTT()
   static SATShadowS s_boiler_status, s_cycle_class, s_cycle_phase;
   static SATShadowS s_flame_status, s_manufacturer, s_heating_curve_rec;
   static SATShadowS s_room_temp_source;   // TASK-3015
+  static SATShadowS s_outside_src;        // TASK-3254
   static SATShadowS s_curve_recommendation, s_modulation_state, s_pwm_state;
   static SATShadowS s_summer_simmer_perception, s_heating_mode;
   static SATShadowF s_setpoint, s_heating_curve, s_pid_output, s_target;
@@ -5552,6 +5569,8 @@ void satPublishMQTT()
   // TASK-3015: the source of that value (ble, areas, external, thermostat, simulation, estimate, none), retained for MQTT clients.
   publishIfChangedS(F("sat/room_temp_source"), satRoomSourceName(), s_room_temp_source, true);
   publishIfChangedF(F("sat/outside_temp"), satGetOutsideTemp(), s_outside_temp, SAT_EPS_TEMP, 1, false);
+  // TASK-3254: the source of that value (sensor, weather, none), retained; run-time region, so not part of the held-back echo.
+  publishIfChangedS(F("sat/outside_src"), satOutsideSourceName(), s_outside_src, true);
 
   publishIfChangedF(F("sat/kp"), state.sat.fKp, s_kp, SAT_EPS_KP, 4, false);
   publishIfChangedF(F("sat/ki"), state.sat.fKi, s_ki, SAT_EPS_KI, 6, false);
