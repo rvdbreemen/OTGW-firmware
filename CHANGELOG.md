@@ -5,6 +5,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [2.0.0-beta.537] - 2026-12-04
+
+Builds in this beta: beta.536 (internal, never published) and beta.537 (previous public beta: beta.535). One change, in SAT: the heating curve self-tune. Full notes: `docs/releases/RELEASE_NOTES_2.0.0-beta.537.md`.
+
+### Changed
+- SAT heating curve self-tune: every counted hour is put in night, morning, afternoon or evening (by the middle of the hour); a decision needs 12 counted hours from at least 2 parts of the day and the parts weigh equally; the step is sized to the offset, 0.05 to 0.20 (before: always 0.05); the count starts again after every step. Without a valid clock the old rule stays (TASK-3237).
+- The stored self-tune hours use a new file format (version 4); the tuner counts 12 hours again once after the upgrade (TASK-3237).
+- New log line SATTUNEP per self-tune decision, and the help text of the setting is rewritten (TASK-3237).
+
+### Known issues
+- On a board without PSRAM, repeat tests with 8 web clients at once stopped the unit answering in 11 of 12 bench rounds; it recovered by itself after about 1 to 5 minutes; the cause is not found (TASK-3230).
+
 ## [2.0.0-beta.535] - 2026-12-04
 
 Builds in this beta: beta.524, beta.525, beta.526, beta.531, beta.534 and beta.535 (previous public beta: beta.522). Nothing changes in how SAT controls the boiler. Full notes: `docs/releases/RELEASE_NOTES_2.0.0-beta.535.md`.
@@ -1400,7 +1412,8 @@ Legacy release. See git history for details.
 
 Legacy releases. See git history for details.
 
-[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.535...HEAD
+[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.537...HEAD
+[2.0.0-beta.537]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.535...v2.0.0-beta.537
 [2.0.0-beta.535]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.522...v2.0.0-beta.535
 [2.0.0-beta.522]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.504...v2.0.0-beta.522
 [2.0.0-beta.504]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.503...v2.0.0-beta.504
