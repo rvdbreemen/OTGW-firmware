@@ -36,17 +36,25 @@ format: "canonical"
 
 Proposed, 2026-12-03. Amends ADR-319 (window length, emptying after a step, the minimum before a decision) and
 ADR-260 (12 counted hours, emptied after a step). ADR-228's phase agreement stays. Guideline-level (ADR-080): the check
-is the closed-loop replay of TASK-3236 and the host test of TASK-3237; no `evaluate.py` gate. Scope 2.0.0.
+is the host test of TASK-3237, and the closed-loop replay of TASK-3236 checks it after the build (Decision 8); no
+`evaluate.py` gate. Scope 2.0.0.
 
-Decision maker: Robert van den Breemen (maintainer), interactive, relayed by the coordinator on 2026-12-03:
-- 23:3x, his answers to the four self-tune questions: Q1 A (balance over day-parts), Q2 A ("max 0,2"), Q3 B
-  (6 hours, not 12), Q4 A (no clock: tune as today);
-- 23:38: "Geef prioriteit aan 1-click upgrade en zelftune. Ga uit van mijn antwoorden. En vertel dat aan Sergant, als
+Decision maker: Robert van den Breemen (maintainer), relayed by the coordinator; register entries 585-590:
+- 2026-12-03 23:3x, interactive, his answers to the four self-tune questions: Q1 A "A: dagdelen balanceren" (entry
+  585), Q2 A "A: afgestemde stap, max 0,2" (entry 586), Q3 B "B: 6 uur" (entry 587), Q4 A "A: tunen zoals nu"
+  (entry 588);
+- 2026-12-03 23:38, interactive: "Geef prioriteit aan 1-click upgrade en zelftune. Ga uit van mijn antwoorden. En vertel dat aan Sergant, als
   hij het niet eens is, dan mag hij dat wijzigen, maar we gaan niet op hem wachten.";
-- 23:42: "ja, maar ik heb het self tune ontwerp aangepast en gevalideerd, dus hou dat aan." His artifact
-  "Self-Tune Sweep v4" is the validated design and leads over ADR-319 where they differ.
+- 2026-12-03 23:42, interactive: "ja, maar ik heb het self tune ontwerp aangepast en gevalideerd, dus hou dat aan."
+  His artifact "Self-Tune Sweep v4" is the validated design and leads over ADR-319 where they differ (entry 590);
+- 2026-12-03, DM reply 1578180562768760994 (22:46:07 UTC, 23:46 laptop time): "A" = step cap 0.20, not 0.40 (entry
+  589);
+- 2026-12-04 06:27, interactive: "Geef het implementeren van de nieuwe auto-self-tune prioriteit. We zorgen ervoor dat
+  het zo snel mogelijk in de volgende beta komt." The coordinator reads this as: build now, target the 11:00 beta; the
+  replay (TASK-3236) no longer gates the build but checks it afterwards (Decision 8). That reading is the
+  coordinator's and the architect's, not Robert's words.
 
-Said plainly: emptying the window after a step (ADR-319 Decision 7) was the architect's choice, carried over from
+Said plainly: emptying the window after a step (ADR-319 Decision 5) was the architect's choice, carried over from
 ADR-260 and entry 423, not Robert's. His design shifts the window instead.
 
 ## Status History
@@ -89,29 +97,65 @@ evidence.
 
 ## Decision
 
-The self-tune follows Sweep v4 on the window, the shift after a step and the minimum; ADR-228's phase agreement stays;
-the cap is 0.20.
+The self-tune follows Sweep v4 on the window, the shift after a step, the minimum and the day-part of an hour; ADR-228's
+phase agreement stays; the step cap is 0.20. The table below is the whole rule TASK-3237 builds; where Sweep v4, ADR-319
+or ADR-260 say otherwise, this table wins.
 
-1. **Window: 6 counted hours** (`SAT_CT_WINDOW_DAYS` 12 becomes 6). Replaces ADR-260 and ADR-319 Decision 1.
-2. **Decide only when the window holds at least 6 counted hours that cover at least 2 day-parts.** Otherwise hold
-   (`few_parts`). The day-part balanced offset and the sized step of ADR-319 Decisions 2-5 stay.
-3. **After a step the window is shifted, not emptied:** every stored hour's offset is moved by the step's expected
-   effect, step x shape/4 with that hour's own shape (Sweep v4), and the hours are kept; the next decision comes after
-   2 new counted hours. Replaces ADR-260's and ADR-319 Decision 7's emptying. The host test of TASK-3237 pins it.
-4. **ADR-228's phase agreement stays in the code** as in ADR-319. What it does in practice: the floating phase votes only
-   with at least 1 hour of its data in the window (`SATcurveTune.h:51`, `SATcontrol.ino:6975-6976`, entries 313/315);
-   without that it takes the warm-up phase's verdict (`SATcontrol.ino:6979-6980`, Q-1787e B), so the warm-up phase
-   decides alone (entry 305). otgw-dev reports (2026-12-04 00:18, relayed by the coordinator, not re-run by the
-   architect) that in all 10 recorded runs the floating phase has a median of 0 and at most 16 ticks an hour, so a
-   12-hour window never reaches the 120 ticks: the veto is in practice "the warm-up mean is outside the band, with the
-   sign of E". A 6-hour window makes the floating vote rarer still. The replay of TASK-3236 measures the decide rate with
-   and without it; if the veto kills the decide rate, that goes to Robert as one question.
-5. **Step cap 0.20.** Sweep v4 uses 0.40. Robert chose 0.20: his Q2 answer "max 0,2", confirmed by DM on 2026-12-03
-   (BlueFlame's question 1578180055014703277, his reply 1578180562768760994, "A", relayed by the coordinator 23:47).
-   Agrees with entry 167.
-6. **Day-part of an hour:** the start of the hour on the local clock is the main candidate (Sweep v4), the midpoint
-   (ADR-319) the variant; the replay runs both, and this ADR states which one is built before it is accepted.
-7. No clock: today's rule (ADR-319 Decision 8, Robert's Q4 A). The ADR-310 slots stay untouched.
+Terms used in the table: E is the day-part balanced room offset of the window in C (ADR-319 Decision 2); shape_h is the
+mean heating curve shape of counted hour h, and g_h = shape_h / 4 is how far one coefficient unit moves that hour's
+setpoint in C (`satCurveShape()`, design note line 50); g is the mean of g_h over the window.
+
+| # | Parameter | Built value | Source | Today (ADR-260) |
+|---|---|---|---|---|
+| P1 | Window | 6 counted hours (`SAT_CT_WINDOW_DAYS` 12 becomes 6) | Robert Q3 B, entry 587 | 12 |
+| P2 | Minimum to decide | 6 counted hours covering at least 2 day-parts; otherwise hold, logged `few_parts` | Sweep v4 | full window |
+| P3 | Day-part of an hour | the local clock at the START of the hour: night 22-06, morning 06-12, afternoon 12-18, evening 18-22 | Sweep v4 (ADR-319 used the midpoint) | none |
+| P4 | Offset E | mean over day-parts of the per-part median of the hour means | ADR-319 Decision 2, Robert Q1 A | plain mean |
+| P5 | Band | step only when abs(E) > 1.0 C | ADR-319 Decision 3, unchanged | 1.0 C |
+| P6 | Part agreement | every part with 2 or more hours has a mean with the sign of E, otherwise hold `parts_disagree` | ADR-319 Decision 3 | none |
+| P7 | Phase agreement | ADR-228's verdict must have the sign of E, otherwise hold `phases_disagree`; a verdict of 0 is a hold | ADR-228, ADR-319 Decision 3 | same |
+| P8 | Step size | step = clamp(0.8 x abs(E) / g, 0.05, 0.20) x sign(E), then rounded to 0.01 and the coefficient clamped to 0.1-5.0 | ADR-319 Decision 4, Robert Q2 A | 0.05 |
+| P9 | Step cap | 0.20; never 0.40 | Robert DM "A", entry 589; entry 167 | 0.05 |
+| P10 | After a step | every stored hour is KEPT and its offset becomes offset_h - step x g_h (the change the step is expected to make in that hour); the window is not emptied | Sweep v4 | emptied |
+| P11 | Next decision | only after 2 new counted hours since the last step, and P2 must hold again | Sweep v4 | 12 new hours |
+| P12 | No valid clock | today's rule exactly: plain phase decision, step 0.05, logged `no_clock_legacy` | ADR-319 Decision 6, Robert Q4 A | same |
+| P13 | ADR-310 advice slots | never written by a tuner step | ADR-319 Decision 8 | same |
+| P14 | Log line per decision | the reason (`few_parts`, `parts_disagree`, `phases_disagree`, `inside_band`, `no_clock_legacy`, `pending`, `phases_agree`) with E, the per-part medians and the step | ADR-319 Decision Contract, plus `pending` for P11 | reason only |
+
+Decisions in words:
+
+1. **Window: 6 counted hours** (P1). Replaces ADR-260 and ADR-319 Decision 1.
+2. **Decide only with at least 6 counted hours over at least 2 day-parts** (P2). The balanced offset, the band, the
+   part agreement and the sized step of ADR-319 Decisions 2-4 stay (P4-P8).
+3. **After a step the window is shifted, not emptied** (P10, P11). Replaces ADR-260's emptying and ADR-319 Decision 5.
+   The artifact set a 2-hour pending gate that its own code never read (design note line 176); this ADR makes it a
+   real gate, logged `pending`.
+4. **ADR-228's phase agreement stays in the code** (P7). What it does in practice: the floating phase votes only with at
+   least 1 hour of its data in the window (`SATcurveTune.h:51`, `SATcontrol.ino:6975-6976`, entries 313/315); without
+   that it takes the warm-up phase's verdict (`SATcontrol.ino:6979-6980`, Q-1787e B), so the warm-up phase decides
+   alone (entry 305). otgw-dev reports (2026-12-04 00:18, relayed by the coordinator, not re-run by the architect) that
+   in all 10 recorded runs the floating phase has a median of 0 and at most 16 ticks an hour, so the veto is in practice
+   "the warm-up mean is outside the band, with the sign of E". The first replay (biased plant, 2026-12-04 00:39) shows
+   the veto changes overshoot by about 0.01 and holds 0-4 % of evaluations.
+5. **Step cap 0.20** (P9). Sweep v4 uses 0.40; Robert chose 0.20. Agrees with entry 167.
+6. **Day-part by the start of the hour** (P3), as Sweep v4 does. Robert's 23:42 rule (his design leads where it differs
+   from ADR-319) decides this; the replay reports start against midpoint (Decision 8).
+7. No clock: today's rule (P12, ADR-319 Decision 6, Robert Q4 A). The ADR-310 slots stay untouched (P13, ADR-319
+   Decision 8).
+8. **The replay checks the build; it does not gate it.** Robert's 06:27 line puts the build first. The closed-loop
+   replay of TASK-3236 (criteria file `criteria_fixed_before_run.txt`, sha256 0048add0..., amendment 1 of
+   2026-12-04 00:47) runs the built rule, P1-P11, as its main candidate. A parameter changes only through an amending
+   ADR, and only on one of these results at the base noise (day-offset sd 0.6) on any gating lag (L22, L66, L2M):
+   - the built rule loses on L2 (overshoot above 0.2) or L3 (more than 3 direction changes in 14 days) while a variant
+     that waits 24 hours after a step passes both: then P10-P11 become that wait;
+   - the built rule loses on L2 or L3 while the 12-hour window with the same after-step rule passes both: then P1 goes
+     back to Robert as one question (it is his Q3 answer);
+   - the midpoint variant beats the start by more than 0.5 day median reach, or by more than 5 points on the fine house
+     moved, without losing a criterion the start passes: then P3 becomes the midpoint;
+   - the phase veto halves the decide rate and slows the reach by more than 1 day: then P7 goes to Robert as one
+     question (entry 303 to Sergeant D through BlueFlame);
+   - every rule, including no tuning at all, fails L1: that is reported to Robert as a finding; it changes no parameter.
+   Sensitivity rows (sd 0, 0.3, 1.0, 2.0) are reported and change nothing on their own.
 
 ## Alternatives Considered
 
@@ -128,7 +172,8 @@ the cap is 0.20.
 
 **Trade-offs and risks**
 - *Risk:* a house that is already right is moved in about 12 of 100 runs against 6 (12 hours). *Mitigation:* the
-  replay reports this number with the real phase logic before TASK-3237 ships; if it is too high, Robert decides.
+  replay reports this number with the real phase logic after the build; the triggers of Decision 8 apply, and
+  if it is too high, Robert decides.
 - *Risk:* entry 168 (60-72 h system response): a decision after 2 new hours sees little of a step's effect; the shift
   assumes the effect instead of measuring it. *Mitigation:* the replay measures flips and overshoot; unit 4 runs a
   field check of at least 5 days.
@@ -143,21 +188,20 @@ the cap is 0.20.
 
 By Robert's decision, with Sergeant D told afterwards and free to change it (23:38):
 - **552** (12 counted hours stay; a shorter window needs a replay first): conflict on the window. TASK-3236 is the
-  replay 552 asks for, and it gates TASK-3237.
+  replay 552 asks for; Decision 8 says how it now relates to the build.
 - **423** (12 hours, 0.05 step, empty after a step): conflict on the window and on emptying.
 - **168** (60-72 h system response): tension with deciding after 2 new hours.
 - **167** (0.2 per change): agrees.
-A register entry for Robert's decision goes in through the comms lane before TASK-3237 lands.
+Robert's decisions are register entries 585-590.
 
 ## Open Questions
 
 - [x] Robert: step cap 0.20 or 0.40 (Sweep v4). — **Answered** 2026-12-03 by Robert van den Breemen, DM reply
-  1578180562768760994, "A" = 0.20 (relayed by the coordinator 23:47).
-- [ ] Day-part of an hour: start (Sweep v4) or midpoint (ADR-319), from the replay. Owner: otgw-dev; the architect
-  writes the result here.
-- [ ] Thermal-lag model with ADR-228 in the loop (Robert 23:44: is Sweep v4 optimal?). Owner: otgw-dev runs it (TASK-3236 extension); otgw-architect validates the method and the verdict, then this ADR follows the verdict.
-- [ ] The replay result (TASK-3236): right house moved at 6 h against 12 h, flips, overshoot, how often `few_parts`
-  holds, with and without the phase veto. Owner: otgw-dev.
+  1578180562768760994, "A" = 0.20 (relayed by the coordinator 23:47; entry 589).
+- [x] Day-part of an hour: start (Sweep v4) or midpoint (ADR-319). — **Answered** 2026-12-04 by Robert's 23:42 rule
+  (his validated design leads where it differs): the start (P3). The replay can still move it (Decision 8).
+- [x] Thermal-lag model with ADR-228 in the loop, and the replay result. — **Answered** 2026-12-04 by Robert's 06:27
+  line (build first, into the next beta): the replay checks the build after the fact, with the triggers of Decision 8.
 
 ## Related Decisions
 
