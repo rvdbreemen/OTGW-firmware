@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-04T13:22:00Z'
-updated_date: '2026-12-04T13:27:00Z'
+updated_date: '2026-12-04T15:50:00Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -46,4 +46,6 @@ Implementer: otgw-dev. ADR: ADR-322 (Proposed, amends ADR-311 decision 3, otgw-a
 
 <!-- SECTION:NOTES:BEGIN -->
 Flap sim first run (otgw-poc-dev, 2026-12-04 14:2x, uncommitted: C:/Users/rvdbr/AppData/Local/Temp/coldsim/sim_sat_cold_hysteresis_day_coldarg.cpp, tests/sim_sat_cold_hysteresis_day.cpp plus a cold=<C> argument, real SATchEnable.h): cold 22.0, band 0 (satColdCutoff) vs 0.5 (satColdCutoffLatched), 9 seeds, one day. Median extra starts/day (band0 minus band0.5), range: 8+-3: 0; 11+-3: 0; 14+-3: 2.0 (1..5); 16+-3: 1.0 (0..3); 18+-3: 0 (0..1); 20+-3: 0; 22+-3: 0 (0..1); 16+-6: 2.0 (1..2); 20+-6: 0. Median extra CH on-edges/day: 14+-3: 11; 16+-3: 3; 16+-6: 3; 18+-3: 2; others 0-1. Heat and mean room within 1 %, below_min identical. Highest median 2.0 = on the decision line (more than 2 goes to Sergeant D), not over it. Caveats: radiator-house model (C 1.5e7, UA 150, 28.2-based curve, PI Kp2 Ki2, own boiler on/off), not the firmware PID, not an underfloor house; hover appears at 14-18 C outside here. AC 5 not ticked: the sim file is not committed yet (test dir to be named) and the coordinator decides on the at-the-line result.
+
+otgw-architect second read of 0c866f7c3 (2026-12-04 16:5x): no blocking finding. Re-run from git objects: underfloor 5 OK, source 5 OK; the same new tests on the parent: red (helper missing, 2 source FAILs); min_burn 12 OK, 'MUTANT cutoff-waits RED: first cut at 240 instead of 90'. Nit: the red on old code is structural (no helper), not the behaviour 22.1 stays cut. Ship view: beta yes. Stable only after (1) an underfloor flap count on tester captures: Heating off/on narration pairs per hour and off-to-on gaps, compared with the same testers before the change (pairs a few minutes apart = flapping), because the sim gate passed at exactly 2.0 on a radiator-house model (worst case 12.5 extra CH edges/day); (2) AC7: esp32-combo build and bench, not done per the commit message.
 <!-- SECTION:NOTES:END -->
