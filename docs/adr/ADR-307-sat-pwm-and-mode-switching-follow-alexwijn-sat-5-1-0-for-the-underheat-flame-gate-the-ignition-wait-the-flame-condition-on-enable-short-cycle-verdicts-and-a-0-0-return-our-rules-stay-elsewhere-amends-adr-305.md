@@ -180,6 +180,20 @@ Decisions 7 and 8 stay. Nothing in ADR-306 changes.
   - (d1): no change in these data.
   - (d2): the count above.
   - Not covered by the replay: (h), (i) and (k).
+- **Capture count for (b) and (f)** (otgw-poc-dev, read-only, `OTGW-field-data/_comms/adr307_bf_capture_count_2026-12-04.md`; scripts and `result.json` in `OTGW-field-data/_comms/adr307_bf_scan/`). otgw-architect recomputed the figures below from `result.json`. The data are captures with the ADR-305 continuous start: beta.496 and later, 10 captures, 4 testers, 185.8 h of ticks.
+  - 52 heating restarts after a pause. In 44 of them (85 %) SAT switched from continuous to PWM within 10 min.
+  - Time to PWM: 90 s minimum, 330 s median, 450 s maximum. That is about 5.7 events per day.
+  - 12 of the pauses include hot water. Without those: 37 of 40.
+  - The mode before the pause was PWM in 50 of 52 restarts. That is the case where 5.1.0 would resume PWM (`heating_control.py:302`, `pwm.py:132-143`) and our firmware ends it (`SATcontrol.ino:1825-1830` at `6759d7d0d`).
+  - Pauses over 60 min: 9 restarts, 5 events.
+  - Limits stated by the count:
+    - 3 testers carry 43 of the 44 events;
+    - 17 archives had no ticks;
+    - unit reboots are not counted, so there is no evidence for (f);
+    - no window other than 10 min was run;
+    - the first ADR-305 build between beta.474 and beta.496 was not checked;
+    - each event is the recorded mode switch, not re-derived from the 3.0 C / 60 s rule.
+  - The count does not decide whether (b) is worth its three code paths, or (f) its flash wear. Sergeant D's entry 462 (PWM starts fresh after a restart or a full heating-off) covers both. The questions go to him: Q-PWMPAUSE1a for (b) and Q-PWMBOOT1a for (f), drafted in `OTGW-field-data/_comms/adr307_bf_questions_draft_2026-12-04.md`.
 - **Bench run** by otgw-bench-tester after the build slot, not before 18:55. Nothing from this ADR is in the 313c4ba beta.
 
 ## Alternatives Considered
@@ -213,7 +227,7 @@ Decisions 7 and 8 stay. Nothing in ADR-306 changes.
 ## Open Questions
 
 - [x] (d2) The replay on the indigo and gruijter recordings decides: the 300 s look-back is adopted only if it removes only entries that later end through underheat or saturation. **Answered 2026-11-28 by the coordinator (decision, 19:53 laptop time, on otgw-poc-dev's count), recorded by Agent: Claude (otgw-architect):** not adopted; 2 of the 24 removed entries later ended in an exit. Entry 497 stays. See item 12.
-- [ ] (b) and (f) are revisited after steps 1 and 2. The input is a capture count of heating restarts after a pause that overshoot into PWM within 10 min. Owner: the coordinator.
+- [ ] (b) and (f) are revisited after steps 1 and 2. The input is a capture count of heating restarts after a pause that overshoot into PWM within 10 min. Owner: the coordinator. Count done 2026-12-04: 44 of 52 (see Verification). Still open: Sergeant D's answer to Q-PWMPAUSE1a (b) and Q-PWMBOOT1a (f), both queued and asked one at a time; entry 462 is the decision they revisit.
 - [x] (h) The `no_ignition` alarm threshold is checked, so that a 600 s wait and the alarm do not contradict each other. Owner: otgw-poc-dev. — **Answered 2026-12-04 by Robert van den Breemen (interactive, 11:5x laptop time, relayed by the OTGW coordinator at 11:52), recorded by Agent: Claude (otgw-architect):** "A: alarm blijft 180 s (Recommended)". The alarm keeps its own 180 s threshold (`SATcontrol.ino:8244`), may fire inside the 600 s wait and clears on the flame. Check: `OTGW-field-data/_comms/adr307_item_h_check_2026-12-04.md` (otgw-poc-dev). This answer does not accept the ADR.
 - [x] (c) PWM duty: the held boiler floor as 5.1.0, or the live flow as now. **Answered 2026-11-28 by Robert van den Breemen (decision, DM 1576247783747231919), recorded by Agent: Claude (otgw-architect):** "A" (14:45:56 UTC, to BlueFlame's question 1576215743375351899): "(c) niet overnemen: onze live-aanvoerduty blijft; de rest van 5.1.0 wel." Register entry 541.
 - [x] (e) The saturation exit with a learned floor. **Answered 2026-11-28 by Robert van den Breemen (decision, DM 1576247783747231919), recorded by Agent: Claude (otgw-architect):** not applicable after (c). The plain 300 s exit stays (entry 492).
