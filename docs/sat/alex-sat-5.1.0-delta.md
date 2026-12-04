@@ -28,22 +28,22 @@ Author: Agent: Claude (otgw-architect), 2026-11-28. Directive: Robert, 2026-11-2
 |---|---|
 | Continuous to PWM margin | 3.0 C, `cycles/const.py:10` |
 | Hold before PWM is enabled | 60 s, `const.py:21` |
-| The runtime enable and the end-of-cycle verdict use the same margin | `heating_control.py:30`, `:388`; `cycles/classifier.py:77` |
+| The runtime enable and the end-of-cycle verdict use the same 3.0 C constant, against different references: enable compares the flow with the highest requested setpoint of the last 300 s; the verdict compares the 90th percentile of flow minus control setpoint | `heating_control.py:30`, `:388`; `cycles/classifier.py:77` |
 | Underheat exit | flow at or below request - 3.0 C (`cycles/const.py:11`) for 180 s (`const.py:23`) |
 | Saturation exit | 300 s (`const.py:24`) |
 | Hot-water guard | 300 s after hot water (`const.py:19`), on enable (`heating_control.py:364-370`) and on the exits (`:426`) |
-| At-max exit | request at or above the maximum setpoint disables PWM (`heating_control.py:275-276`) |
+| At-max exit | request at or above the maximum setpoint disables PWM, when PWM is not forced (`heating_control.py:273-276`) |
 | Verdict actions | continuous OVERSHOOT cycle enables PWM, PWM UNDERHEAT cycle disables it (`pwm.py:298-307`) |
 
 ### 1.2 Changed since 7beaaf5
 
 1. **Enable needs a burning flame, and looks back 300 s.** *Fact:* the overshoot count resets while the flame is off (`heating_control.py:380-382`). The reference is the highest requested setpoint of the last 300 s, not the current one (`:388`, `:407-415`, `const.py:22`). Enable is skipped when the option `overshoot_protection` is off (`:357`); its default is now True (`const.py:135`). *Reading:* a falling request no longer makes a still-hot boiler look like an overshoot.
 2. **Underheat exit waits for an established flame.** *Fact:* the underheat count only runs after the flame has burned 180 s (`heating_control.py:446`, `:481-486`, `HEATER_STARTUP_TIMEFRAME` at `const.py:17`). develop `ba515c8` already had this. *Reading:* on a cold start the earliest underheat exit is about 360 s after ignition, not 180 s.
-3. **Saturation exit needs evidence.** *Fact:* a saturated duty cycle only counts when a boiler floor is learned (`heating_control.py:495-497`, `:524-534`). It disables PWM at once when the target temperature changed in the last 300 s (`:499-505`, `const.py:25`).
-4. **Heater off pauses PWM instead of ending it.** *Fact:* with the heater off, `_apply` calls `suspend()` (`heating_control.py:302`). `suspend()` sets the OFF phase and keeps `enabled` and the hourly cycle list (`pwm.py:132-143`). In 7beaaf5 this path called `disable()`. *Reading:* the next heating demand continues in PWM.
-5. **The boiler floor (effective ON temperature) is learned and kept.** *Fact:* it is learned only after 180 s of a heating burn, never during hot water (`pwm.py:201-212`), with a 0.3 / 0.7 filter (`:288-296`). `reset()` and `disable()` keep it (`pwm.py:102-131`), and it is restored after a restart (`:155-165`).
+3. **Saturation exit needs evidence.** *Fact:* a saturated duty cycle only counts when a boiler floor is known; a floor that is only a prior counts only when the request is at least floor + 3.0 C (`heating_control.py:495-497`, `:524-534`). It disables PWM at once when the target temperature changed in the last 300 s (`:499-505`, `const.py:25`).
+4. **Heater off pauses PWM instead of ending it.** *Fact:* with the heater off, `_apply` calls `suspend()` (`heating_control.py:302`); `suspend()` does nothing while PWM is idle (`pwm.py:134-135`). `suspend()` sets the OFF phase and keeps `enabled` and the hourly cycle list (`pwm.py:132-143`). In 7beaaf5 this path called `disable()`. *Reading:* the next heating demand continues in PWM.
+5. **The boiler floor (effective ON temperature) is learned and kept.** *Fact:* it is learned only after 180 s of a heating burn inside a PWM ON phase, never during hot water (`pwm.py:201-208`), with a 0.3 / 0.7 filter (`:296`). `reset()` and `disable()` keep it (`pwm.py:102-131`), and it is restored after a restart (`:155-165`).
 6. **Restore resumes in the OFF phase.** *Fact:* after a restart PWM resumes in the OFF phase, timed from the last switch, "so a restart never fires an extra burn" (docstring, `pwm.py:167-190`).
-7. **Hourly cycle limit.** *Fact:* it compares with the setting `cycles_per_hour` (`pwm.py:226`); 7beaaf5 compared with `duty_cycle_seconds`. It keeps a rolling 3600 s list of cycle starts that survives an exit (`pwm.py:102-112`).
+7. **Hourly cycle limit.** *Fact:* it compares with the setting `cycles_per_hour` (`pwm.py:226`); 7beaaf5 compared with `duty_cycle_seconds`. It keeps a rolling 3600 s list of cycle starts (`pwm.py:219`); `disable()` keeps it (`:127-130` via `_clear_phase`, `:107-111`), `reset()` clears it (`:102-105`).
 8. **Ignition wait.** *Fact:* the ON phase waits up to 600 s for the flame (`pwm.py:262`, `const.py:18`); 7beaaf5 waited 180 s.
 9. **Flame-off hold setpoint.** *Fact:* it is based on the return temperature, or on the flow temperature when there is no return (`heating_control.py:605-613`); in 7beaaf5 a missing return meant no override (upstream issue 216).
 10. **Verdict filters.** *Fact:* the verdict is skipped for continuous cycles while `overshoot_protection` is off, and for PWM cycles while PWM is forced (`heating_control.py:347-351`). An underheat cycle shorter than 180 s is classified UNCERTAIN (`cycles/classifier.py:48-49`).
@@ -54,24 +54,25 @@ Author: Agent: Claude (otgw-architect), 2026-11-28. Directive: Robert, 2026-11-2
 *Reading, not a decision.* Compared with ADR-305 and ADR-306 as written (not with the firmware code):
 - Items 2, 4 and 5 go against ADR-305 (no underheat flame gate; heater off is a PWM exit; the effective ON temperature resets on every exit, register entry 524).
 - Items 1, 3 and 6 differ from it.
-- The ADR-306 premise, one margin for the switch and the verdict, still holds at 5.1.0 (1.1).
+- The ADR-306 premise, one margin for the switch and the verdict, still holds at 5.1.0 as one 3.0 C constant; the two compare against different references (1.1).
 
 Question drafts: `OTGW-field-data/_comms/sat_5_1_0_question_drafts_a_b_c_f_2026-11-28.md`.
 
 ## 2. The control loop moved to demand_control.py (spec sections 1 and 3)
 
 - *Fact:* `climate.py` went from 871 lines (7beaaf5) to 477 lines; most spec citations into `climate.py` (869 in the spec) no longer point at the same code in 5.1.0.
-- *Fact:* the loop now lives in `SatDemandControl` (`demand_control.py:62`). One pass is `async_control_heating_loop` (`:874-887`): it runs `_async_control_heating` and then records completion for the watchdog. The 5 s control timer and the PID timer are set up at `:1074-1086`.
+- *Fact:* the loop now lives in `SatDemandControl` (`demand_control.py:62`). One pass is `async_control_heating_loop` (`:874-887`): it runs `_async_control_heating` and then records completion for the watchdog. The 5 s control timer and the PID timer are set up at `:1073-1083`.
 - *Fact:* one pass, in time order (`demand_control.py:889-911`):
   1. follow the inside temperature source (`:914-940`);
   2. update the fail-safe with the missing signal, if any (`:893`, `:942-956`);
   3. HOLDING: replay the last demand and stop (`:899-901`, `:980-982`);
   4. RELEASED: release the boiler and stop (`:903-905`, `:984-991`);
-  5. otherwise build the demand (`:999-1025`) and hand it to the heating control (`:911`).
+  5. when control comes back after a release, resume first (`:907-908`);
+  6. otherwise build the demand (`:999-1025`) and hand it to the heating control (`:911`).
 - *Fact:* the heater is ON only with HVAC mode HEAT, open valves and a request above the cold setpoint (`heating_control.py:82-90`).
-- *Fact:* with HVAC off, frost protection can still heat. When the room (or the coldest room in rooms-only mode) is at or below `frost_protection_temperature` (default 6.0, `const.py`), the demand is HEAT with at least 30 C (`demand_control.py:1001-1008`, `:639-650`); it stops 1.0 C above the threshold.
+- *Fact:* with HVAC off, frost protection can still heat. When the room (or the coldest room in rooms-only mode) is at or below `frost_protection_temperature` (default 6.0, `const.py:188`), the demand is HEAT with at least 30 C (`demand_control.py:1001-1008`, `:639-650`); it stops 1.0 C above the threshold.
 - *Fact:* `heating_blocked_by` reports why heating is blocked: HVAC off, inputs missing, window, hot water, valves closed (`demand_control.py:252-266`). *Reading:* it is a reported attribute; the heater state does not read it, so the "hot water" value does not by itself turn the heater off.
-- *Fact (7beaaf5 vs 5.1.0):* 7beaaf5 skipped the loop without an outside temperature. 5.1.0 counts a missing outside temperature as a missing signal for the fail-safe (`demand_control.py:950-951`): it holds the last demand and releases after 600 s.
+- *Fact (7beaaf5 vs 5.1.0):* 7beaaf5 skipped the loop without an outside temperature. 5.1.0 counts a missing outside temperature as a missing signal for the fail-safe (`demand_control.py:950-951`): it holds the last demand and releases after 600 s. With HVAC off no signal counts as missing (`:944-945`).
 
 ## 3. Fail-safe, watchdog and fallbacks: what 5.1.0 has that we do not
 
@@ -79,10 +80,9 @@ The 5.1.0 release notes call this "SafeHarbor". It is a different mechanism from
 
 - **Fail-safe (`fail_safe.py`).** *Fact:* three phases: CONTROLLING, HOLDING while a signal is missing, RELEASED after 600 s missing (`fail_safe.py:49-57`, `const.py:33`).
   - The signals, in order: boiler unavailable, outside temperature, room temperatures (rooms-only mode), inside temperature (`demand_control.py:942-956`).
-  - On release the heating control suspends PWM, sends the minimum setpoint and maximum modulation, then calls the coordinator's release (`heating_control.py:254-264`).
-  - *Reading:* according to the release notes, release hands control to the wall thermostat on an OpenTherm Gateway, and switches heating off on gateways without one. Not checked in the coordinator code.
+  - On release the heating control suspends PWM and sets its own setpoint and modulation values, then calls the coordinator's release (`heating_control.py:254-264`). The base coordinator then sends the minimum setpoint, maximum modulation and heater off (`coordinator/__init__.py:389-393`). The OpenTherm Gateway coordinators override this and hand the boiler back: serial sends control setpoint 0 and clears the maximum modulation (`coordinator/serial/__init__.py:259-265`); MQTT sends `CS=0`, then `MM=T` (`coordinator/mqtt/opentherm.py:263-269`).
 - **Watchdog (`watchdog.py`).** *Fact:* it reports a repair issue when no loop pass completed for 900 s (`watchdog.py:20-24`, `const.py:32`; `demand_control.py:839-860`). Commands time out after 30 s (`heating_control.py:248-252`, `const.py:31`).
-- **Inside temperature fallback (`inside_temperature.py`).** *Fact:* after the sensor is missing for 120 s (`inside_temperature.py:56`, `const.py:34`), the mean of the radiator thermostats is used (`:66-77`). A source change resets the PID and its samples (`demand_control.py:914-925`).
+- **Inside temperature fallback (`inside_temperature.py`).** *Fact:* after the sensor is missing for 120 s (`inside_temperature.py:56`, `const.py:34`), the climate thermostat is used, else the mean of the radiators (`inside_temperature.py:58-81`). A source change resets the PID and its samples (`demand_control.py:914-925`).
 - **Outside temperature (`outside_temperature.py`).** New module (49 lines). Not read yet.
 
 *Reading:* our firmware has its own rules for missing inputs (register and firmware spec). Comparing them with this section is a separate step: it is not done here.
@@ -121,7 +121,7 @@ Second read (AC4) on 2026-12-05 by a separate read-only agent that opened every 
 ## 6. Not verified
 
 - Sections 1 to 5 compare Alex's code with itself (7beaaf5 vs 5.1.0) and with ADR-305/306 as written. Section 7 (added 2026-12-04) compares 5.1.0 with our firmware.
-- The release-to-wall-thermostat behaviour per coordinator type (section 3).
+- Second read (AC4), 2026-12-05, by a separate read-only agent: section 4 (all line numbers held), sections 1-3 (one release claim refuted and corrected, one incomplete, eight qualified; corrections applied and their citations re-opened by otgw-architect). Section 1.3 compares with ADRs and was not second-read; sections 5 and 7 still need their second read.
 - `climate.py` and `demand_control.py` outside the lines cited; `outside_temperature.py`.
 
 ## 7. 5.1.0 compared with our firmware

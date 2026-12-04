@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@architect'
 created_date: '2026-11-28T12:05:00Z'
-updated_date: '2026-12-04T23:11:00Z'
+updated_date: '2026-12-04T23:16:00Z'
 labels:
   - sat
   - docs
@@ -39,4 +39,6 @@ Robert's order of 2026-11-28 12:47 (register entry 536, corrected by entry 537):
 2026-12-05 AC2 section 4 (PID): rewritten with line citations at 7beaaf5 and 9c2fad9, opened this session. Corrections: the window scales with the sensor step (sensor_step*12000 s, clamped 900-1800), not with the error; the 7beaaf5 cap 5.0 is C/s (no real cap); the integral is now held outside the deadband instead of reset; the derivative now updates inside the deadband. otgw-architect.
 
 2026-12-05 AC4 for section 4 only: a separate read-only agent opened every citation at 7beaaf5 and 9c2fad9; all line numbers held; 1 row incomplete (old restore also restores the integral, pid.py:154) and 5 wordings qualified; corrections applied, added citations re-opened by otgw-architect. Sections 1-3 and 5-7 still need their second read.
+
+2026-12-05 AC4 for sections 1-3: a separate read-only agent opened every citation (9c2fad9, 7beaaf5, ba515c8). All 7beaaf5 claims held. Refuted: section 3 said the heating control sends min setpoint and max modulation on release; it only sets internal values, the coordinator sends (base: min setpoint, max modulation, heater off; OTGW serial and MQTT: CS=0 and clear MM). Incomplete: the loop step list lacked the resume after release. Eight qualified (same-margin row: one constant, different references; saturation needs a known floor; floor learned only in a PWM ON phase; cycle list kept by disable, cleared by reset; timer lines; frost default line; HVAC off; inside fallback tries the thermostat first). Corrections applied; every new citation re-opened by otgw-architect. Still open for AC4: sections 5 and 7.
 <!-- SECTION:NOTES:END -->
