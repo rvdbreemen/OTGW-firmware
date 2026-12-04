@@ -7,7 +7,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-20T15:31:00Z'
-updated_date: '2026-12-04 12:31'
+updated_date: '2026-12-04T16:22:00Z'
 labels:
   - tools
   - security
@@ -40,6 +40,8 @@ PLAN 13:3x (otgw-dev, coordinator order 13:22; tooling only, no src/ change, no 
 
 <!-- SECTION:NOTES:BEGIN -->
 EVIDENCE 13:5x (otgw-dev). HASH SOURCE: none upstream. gh api repos/espressif/esptool/releases/tags/v4.8.1: asset digest null, release body has no checksum, no .sha256 asset. The pins are TRUST ON FIRST USE: sha256 of the five assets downloaded over HTTPS 2026-12-04 13:22 (sizes equal the API sizes); URLs, tag, sizes and hashes in OTGW-field-data/_comms/esptool_v4.8.1_sha256.txt. A pin catches a later swap or tampering of the asset, not a bad original; this is NOT 'verified against upstream'. RED on the old files: _comms/red_2966.txt (tests/test_flash_esptool_sha256_2966.py, Ran 13, failures 9 errors 4). GREEN: green_2966.txt, 13 tests OK incl. the opt-in runs against the REAL assets (OTGW_ESPTOOL_ASSET_DIR): win64 and the four sh pins equal the real files; CI uses a small fixture zip. Related files green: bat_layout 5 (incl. the 3220 pwsh7 PSModulePath test), bat_questions_2968 17, menu_erase_2968 17, sh_update 11, bat_exit_code 4, migrate_settings_compare 9, usb_pid_filter 4, zip_modes 5, migrate_restore_retry 12, zip_capture_imports 3 (_comms/green_2966_*.txt). 3220 TEST CHANGE: the bad-zip case used a name Windows cannot create (Expand-Archive non-terminating error, exit 0); tar.exe reports errors by exit code, so the case is now a truncated zip, still expecting 'Could not extract esptool zip'. REAL RUN, no device: flash_otgw.bat --update --yes in a temp copy without tools\esptool (stdin closed): downloads win64 zip with curl.exe, '[OK] SHA-256 matches the pinned value', tar.exe extracts, '[OK] esptool installed' (esptool.exe 6760840 B), then stops at '[ERROR] Update mode found neither a firmware nor a filesystem image' (no images, no flashing; _comms/dry_2966_ok.txt). Tampered pin (all zeros) in a second copy: '[ERROR] SHA-256 mismatch ... expected 000...0 got 2483d409...', zip deleted, tools\esptool empty, rc 1 (dry_2966_bad.txt). evaluate --quick 0 failed. NOT verified: flash_otgw.sh against a real download (it only runs on Linux/macOS; the verify function and the pin table are tested in bash, the real assets match the pins); Windows without curl.exe/certutil/tar.exe (older than 1803) only reads the new 'missing tool' message; no flash of any unit.
+
+Docs/tools follow-up 2026-12-04 (coordinator 15:14): (1) CHANGELOG [Unreleased] line and docs/guides/WIFI_FIRMWARE_UPDATE.md note for curl.exe/certutil/tar.exe (Windows 10 1803+, older Windows stops with a message). (2) compare_settings in flash_otgw.bat: -ExecutionPolicy Bypass removed; reason: the policy only governs script files, this is an inline -Command, the other PowerShell calls never had it; test_flash_migrate_settings_compare (9) and test_flash_migrate_restore_retry (12) PASS on the real bat. (3) Final Summary above already names the evidence per AC; still NOT verified: flash_otgw.sh end to end, Windows older than 10 1803, any flash of a unit.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

@@ -5,6 +5,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Changed
+- `flash_otgw.bat` downloads esptool without PowerShell (`curl.exe`, `certutil.exe`, `tar.exe`; Windows 10 1803 or later) and both flash tools check the download against a pinned SHA-256 (trust on first use: the pin is the hash of the archive as first fetched, it does not prove the archive is the one upstream intended). `--migrate` also saves and restores `/sat_pwm_state.json` (TASK-2966, TASK-3178).
+
 ## [2.0.0-beta.537] - 2026-12-04
 
 Builds in this beta: beta.536 (internal, never published) and beta.537 (previous public beta: beta.535). One change, in SAT: the heating curve self-tune. Full notes: `docs/releases/RELEASE_NOTES_2.0.0-beta.537.md`.

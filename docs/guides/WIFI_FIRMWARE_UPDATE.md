@@ -22,6 +22,8 @@ From firmware 2.0.0-alpha.425, a gateway with 4 MB flash takes firmware updates 
    - Add `--password <pw>` if you set an admin password.
 3. Wait until it says it is done. A copy of your settings stays in the `backup` folder.
 
+On Windows, `flash_otgw.bat` downloads the flashing tool (esptool) with `curl.exe` and unpacks it with `tar.exe`, and checks the download against a fixed SHA-256 with `certutil.exe`. All three ship with Windows 10 version 1803 (April 2018) and later; on an older Windows the script stops and tells you to install esptool yourself. It does not use PowerShell for the download.
+
 `flash_otgw --update` refuses to run on a gateway that still has the old layout and tells you to do this step first. If the gateway cannot be reached over the network, add `--no-backup`: it then migrates without saving the settings, and they return to defaults.
 
 ## 2. Every later update (WiFi)
