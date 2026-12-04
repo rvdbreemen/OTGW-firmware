@@ -1,11 +1,11 @@
 ---
 id: TASK-1974
 title: 'Host tests: one shared vcvars environment cache for every MSVC harness'
-status: To Do
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-15T13:38:00Z'
-updated_date: '2026-11-18T20:20:00Z'
+updated_date: '2026-12-04T23:07:00Z'
 labels:
   - tests
   - tooling
@@ -32,4 +32,14 @@ Follow-up of TASK-1956 (coordinator, 2026-11-15). Calling vcvars costs about 8 s
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-11-18 parked (coordinator, lane audit): WIP on lane/ba-vcenv 2e4e44165, timing pending. The task file existed only in that WIP commit; it is put on origin/dev here so the task stays visible. Milestone 2.1.0 (test tooling, not needed for the 2.0.0 stable). Keep lane/ba-vcenv until 1974 is picked up.
+
+2026-12-05 00:1x otgw-dev closed as dropped (coordinator OK 00:17, Robert order 23:59 to settle old lanes). The WIP lane lane/ba-vcenv (2e4e44165, one commit, 2026-11-15) was never finished: no timing measurement, no red/green. The host harness tests now run on the NAS (Linux, no vcvars), so a shared MSVC environment cache no longer pays for itself on the main path.
+
+The lane is bundled in OTGW-field-data/_archive/lane_ba-vcenv-20261205.bundle (git bundle of origin/dev..lane/ba-vcenv) and the branch is deleted. Reopen from the bundle if the Windows laptop path becomes slow again.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Dropped, not implemented. Evidence: git cherry showed the single commit unique (+) and never on dev; no measurement existed; the bundle keeps the work. Nothing verified about the idea itself.
+<!-- SECTION:FINAL_SUMMARY:END -->
