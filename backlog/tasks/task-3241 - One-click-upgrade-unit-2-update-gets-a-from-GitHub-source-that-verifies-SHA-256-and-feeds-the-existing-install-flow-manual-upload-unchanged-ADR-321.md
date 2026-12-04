@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-03T23:01:04Z'
-updated_date: '2026-12-04 00:16'
+updated_date: '2026-12-04 00:58'
 labels: []
 milestone: 2.0.0
 dependencies:
@@ -50,4 +50,8 @@ Evidence, all in this tree: node --test update-orchestrator 50 pass 0 fail 11 sk
 NOT verified / still open: AC1 bench end to end (needs a published Pages test release and the bench-tester; the real flash path is untouched but not run with this page); AC4 Firefox and a real-Pages fetch (C1 AC7: only the local fake origin ran, GitHub Pages is not enabled and I did not enable it); AC8 the browser download of the settings file itself is not asserted (only the request and the password line); N10 is poc-dev's publish script; N12 (two-source check with the API digest) is not built because ADR-321 has no API digest: integrity is the manifest sha256 from the same Pages origin, which detects a damaged or truncated file, not a tampered site; the real 401/Origin refusal of /update (M4) is a bench check; no phone check yet (B2). The page was not translated and not reviewed by a native speaker (English only by decision).
 
 Build 2026-12-04 01:15 (ux): esp32-combo from 3923405ba, banner 2.0.0-beta.531, build.bat exit 0, 'Build completed successfully'. App slot 2284272 B of 2424832 B (94.2 %), free 140560 B, no size-gate failure. Safeboot 931648 B of 983040 B, 51392 B free. LittleFS image 655360 B (the 640K partition; free space is not printed in the build log, so not stated). Artifacts in D:\Users\Robert\Documents\GitHub\RvdB\wt-ux-3241\build\: OTGW-firmware-esp32-combo-2.0.0-beta.531+3923405.ino.bin, .littlefs.bin, -merged.bin, -flash.zip. Not flashed, not benched.
+
+Bench-tester 2026-12-04 01:57, beta.531+3923405 on .76 (OTGW32) and .63 (PSRAM): bench evidence in OTGW-field-data/_builds/2.0.0-beta.531.md. /update shows the English 'Update from GitHub' block with manual chooser and Advanced intact; manual upload through the page's file input end to end OK (25 s, settings 170 keys identical); 'Look for a newer release' without a Pages release gives the HTTP 404 fallback with the releases link, browser sends only GETs (unit log: no POST/PUT/DELETE), exceptions none. Corroborates AC2 and AC9 on real units. AC1, AC4, AC6, AC7, AC8 not ticked: need a Pages test release (hard stop), Firefox, or were not exercised on the bench.
+
+Status 2026-12-04 01:58 (ux): stays In Progress, NOT Done. Benched on .76 and .63 (manual path, release-page fallback PASS, see above). OPEN: AC1 end-to-end install from GitHub, AC4 Firefox + real Pages, AC6, AC7, AC8: all need a published Pages test release; Pages is a hard stop and is not enabled, Robert decides. Pushed githash differs from the benched 3923405 only by the note commits (backlog only, no src change).
 <!-- SECTION:NOTES:END -->
