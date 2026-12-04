@@ -20,6 +20,47 @@ UID = "abcdef2345"
 NOW = 1_796_385_600_000  # 2026-12-04T12:00Z, fixed "now" so the run folder name is stable
 
 
+class NoHostInTheRepo(unittest.TestCase):
+    """dev is public: the script must not carry a real host. URLs come from --dash-url/--pb-url or OTGW_DASH_URL/OTGW_PB_URL."""
+
+    def test_the_script_file_holds_no_host_name_or_address(self):
+        import re
+        text = (SCRIPTS / "dl_telemetry.py").read_text(encoding="utf-8")
+        self.assertNotRegex(text, r"terradisk|\.local|https?://\d", "a host or address is written in dl_telemetry.py")
+        self.assertFalse(re.search(r"DEFAULT_(DASH|PB)_URL\s*=\s*[\"']http", text), "a default URL is a literal again")
+
+    def test_without_an_url_the_run_refuses_with_a_clear_message_and_writes_nothing(self):
+        env = {k: os.environ.pop(k) for k in ("OTGW_DASH_URL", "OTGW_PB_URL") if k in os.environ}
+        try:
+            with tempfile.TemporaryDirectory() as fd:
+                import io, contextlib
+                err = io.StringIO()
+                with contextlib.redirect_stderr(err):
+                    rc = dl.main([UID, "15m", "--source", "dashboard", "--field-data", fd], now_ms=NOW)
+                self.assertEqual(rc, 2)
+                self.assertIn("OTGW_DASH_URL", err.getvalue())
+                self.assertEqual(os.listdir(fd), [], "nothing is written when the URL is missing")
+        finally:
+            os.environ.update(env)
+
+    def test_the_pb_url_is_only_needed_for_tier_b(self):
+        import io, contextlib
+        env = {k: os.environ.pop(k) for k in ("OTGW_DASH_URL", "OTGW_PB_URL") if k in os.environ}
+        try:
+            with tempfile.TemporaryDirectory() as fd, tempfile.TemporaryDirectory() as td:
+                tok = os.path.join(td, "t.tok")
+                with open(tok, "w") as f:
+                    f.write("t")
+                err = io.StringIO()
+                with contextlib.redirect_stderr(err):
+                    rc = dl.main([UID, "15m", "--source", "pb", "--token-file", tok, "--dash-url", "http://127.0.0.1:9", "--field-data", fd], now_ms=NOW)
+                self.assertEqual(rc, 2)
+                self.assertIn("OTGW_PB_URL", err.getvalue())
+                self.assertEqual(os.listdir(fd), [])
+        finally:
+            os.environ.update(env)
+
+
 class Pure(unittest.TestCase):
     def test_id_accepts_new_and_legacy(self):
         self.assertEqual(dl.validate_id(UID), UID)

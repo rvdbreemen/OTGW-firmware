@@ -26,6 +26,18 @@ python -I .claude/skills/dl-remote-telemetry/scripts/dl_telemetry.py abcdef2345 
 Options: `--source auto|pb|dashboard`, `--token-file`, `--step <s>`, `--index` (append one row to
 OTGW-field-data/INDEX.md), `--pb-url`, `--dash-url`, `--dash-app`, `--field-data`.
 
+**Set the URLs first (no host is stored in this repo, dev is public).** The dashboard URL is required for every run, the
+PocketBase URL only for tier B (`--source pb`). Pass `--dash-url` / `--pb-url`, or set them once in your own shell profile
+or a local, untracked env file:
+
+```bash
+export OTGW_DASH_URL=http://<dashboard-host>:<port>      # PowerShell: $env:OTGW_DASH_URL = "..."
+export OTGW_PB_URL=http://<pocketbase-host>:<port>        # tier B only
+```
+
+Without them the script refuses (exit 2) with a message naming the variable and writes nothing. Ask the coordinator
+where the two addresses are kept; never paste them into a commit, a task note, a chat post or a chart.
+
 The script refuses (exit 2, nothing written) when the id is not 10 lowercase `[a-z2-7]` characters or the old
 `otgw-<12 hex>` form, when the window is longer than 8 days, ends in the future, or has an offset instead of UTC,
 when the unit is `blocked`, when the run folder exists already, or when the token file is inside the repo or
@@ -81,11 +93,16 @@ evidence. Without a token the skill falls back to tier A.
 1. **Room temperature vs room setpoint**, flame band for central heating only (the flame lane is hidden while
    the boiler status says hot water, MsgID 0 slave bit 2). Does the room reach and hold the target, stall (his worry:
    around 20.2), overshoot or swing?
-2. **Relative modulation (MsgID 17) vs max relative modulation command (MsgID 14)**, with the raw `pwm` value from
-   the SAT ticks underneath. Does the boiler really modulate low, and what max did SAT command (MM=0 in PWM, MM=T in
-   continuous)? The pwm lane is a raw integer (0 = no PWM); the dashboard does not interpret it.
-3. **Boiler flow temperature vs control setpoint (CS)**, requested setpoint (SAT `out=`) and return temperature, flame
-   band. Is CS sane next to the flow temperature, what did SAT ask for versus what was sent?
+2. **Relative modulation (MsgID 17) vs max relative modulation command (MsgID 14)**, with the SAT tick `pwm=` flag
+   underneath (the lane labelled "SAT mode flag"). Does the boiler really modulate low, and what max did SAT command
+   (MM=0 in PWM, MM=T in continuous)? The flag is 1 only while SAT is in PWM mode and has commanded the ON phase
+   (`SATcontrol.ino:8952-8958`, emitted at `:9091`). A 0 means continuous mode, the PWM OFF phase or SAT off, so it
+   cannot tell the modes apart by itself.
+3. **Boiler flow temperature vs control setpoint (CS)**, outside temperature and return temperature, flame band. Is CS
+   sane next to the flow temperature? The pink low line is the outside temperature, not a requested setpoint: the
+   dashboard series `req` is the SATTICK `out=` field, and the firmware prints `outsideTemp` there
+   (`SATcontrol.ino:9087`, arguments at `:9088`). The requested setpoint after zones and clamps is `pid=` in the same
+   tick, which tier A does not carry.
 
 Lines join real samples only (nothing interpolated; a gap longer than 10 minutes or 12 steps breaks the line).
 Flame and hot-water lanes hold the last boiler status sample for up to 120 s. Open the PNGs and look before you
@@ -102,12 +119,34 @@ report. For a short event rerun with a smaller window (1 h or 2 h windows read b
   (ADR-315). Frames are trimmed to the window by their own time.
 - A gap in `seq` is a record the server never stored; `decode_report.json` counts them (`seq_gaps_missing_records`)
   and the records the gateway itself lost (`gateway_lost_items`).
-- `req`, `cs` and `mode` come from SAT ticks and are the dashboard's reading of the SATTICK format, not confirmed on a
-  real boiler: say so, and prefer frame-level evidence for any SAT claim (and follow `.claude/rules/sat-ground-truth.md`).
+- Field meanings, checked in the firmware source (`SATcontrol.ino:9087-9099`) and the dashboard series builder
+  (`OTGW-dashboard/app/dashboard/stats.py:187-196`): `req` = tick `out=` = outside temperature (osrc names its source);
+  `cs` = tick `cs=` = the control setpoint SAT sent this tick; `mode` = tick `pwm=` = PWM ON phase commanded (1) or not
+  (0), not the control mode (`mode=` in the tick is the control mode, 0 off, 1 continuous, 2 PWM, `SATtypes.h:54`, and
+  tier A does not carry it). A value in `req` or `mode` at a sample means a SAT tick arrived then, so SAT was enabled (`cs` also comes from MsgID 1 frames and proves nothing alone).
+  The dashboard UI still labels `req` "Requested" (`frontend/assets/device.js:70`): that label is wrong for this data.
+  Prefer frame-level evidence for any SAT claim and follow `.claude/rules/sat-ground-truth.md`.
 - Return temperature needs MsgID 28 and the DHW flag needs MsgID 0; boilers that never answer them leave that line or
   band empty.
 - Set `PYTHONIOENCODING=utf-8` on Windows consoles (the decoder prints a degree sign).
 - Fmt 1 (separate OT stream) records are ignored by the dashboard decoder; units send `mix` (fmt 4/5).
+
+## Required in every delivery: SAT analysis and self-tune analysis (Robert, 2026-12-04 23:51)
+
+Every time telemetry is pulled, the report holds both sections, even when the data is thin. Each behaviour statement
+cites firmware `file:line` or a register entry by number only (never quote the private register), and says "not found"
+when it is not found. Nothing from memory.
+
+1. **SAT analysis.** How SAT behaved and how it works in this data: flow against CS, SAT enabled or not (ticks present),
+   continuous or PWM, flame bands and central heating against hot water, short cycles, and what the room did. Explain
+   the notable runs in plain words: the morning warm-up run, and the evening run when everybody is home. State the
+   local time next to the UTC time, and say plainly when a run lies outside the window.
+2. **Self-tune analysis.** State, decisions, step size and the 7-day advice (`advice_7d`). Tier A carries none of these:
+   say so in one line and list what tier B needs (the `SATTUNEH` lines are debug text, whether they reach the batches
+   is not confirmed). Do not invent a self-tune reading from the room line.
+
+Tier A supports only the SAT section, and only the part visible in `room`, `roomSet`, `cs`, `flow`, `ret`, `mod`, `flame`,
+`req` (outside temperature) and the `pwm` flag. Write a short "what we can and cannot say" block for the rest.
 
 ## After the pull
 

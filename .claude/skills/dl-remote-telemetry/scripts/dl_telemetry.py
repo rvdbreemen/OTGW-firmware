@@ -22,8 +22,8 @@ REPO = os.path.dirname(os.path.dirname(os.path.dirname(SKILL_DIR)))
 RVDB = os.path.dirname(REPO)
 DEFAULT_FIELD_DATA = os.path.join(RVDB, "OTGW-field-data")
 DEFAULT_DASH_APP = os.path.join(RVDB, "OTGW-dashboard", "app")
-DEFAULT_DASH_URL = "http://terradisk-next.local:25238"
-DEFAULT_PB_URL = "http://terradisk-next.local:8090"
+# No host or address is written in this file (dev is public). The dashboard and PocketBase URLs come from --dash-url / --pb-url
+# or the environment variables OTGW_DASH_URL / OTGW_PB_URL, set locally (never in git); see SKILL.md.
 
 
 class Refuse(Exception):
@@ -322,11 +322,11 @@ def make_charts(series, dhw, out_dir, title, tier_note):
         ax.xaxis.set_major_formatter(mdates.DateFormatter("%d %H:%M"))
         h, _ = ax.get_legend_handles_labels()
         if h:
-            ax.legend(loc="upper left", ncol=5, frameon=False, fontsize=9) if inside else                 ax.legend(loc="upper left", bbox_to_anchor=(0, -0.22), ncol=5, frameon=False, fontsize=9)
+            ax.legend(loc="upper left", ncol=5, frameon=False, fontsize=9) if inside else ax.legend(loc="upper left", bbox_to_anchor=(0, -0.22), ncol=3, frameon=False, fontsize=9)
         else:
             ax.text(0.5, 0.5, "no data in this window", transform=ax.transAxes, ha="center", color=C["muted"])
         ax.set_title(ttl, loc="left", fontsize=11, color=C["ink"])
-        fig.text(0.01, 0.01, f"{title}  UTC  {tier_note}", fontsize=7, color=C["muted"])
+        ax.set_title(f"{title}  UTC  {tier_note}", loc="right", fontsize=7, color=C["muted"])   # in the title row: the legend below the plot has the space to itself
         fig.autofmt_xdate()
         fig.savefig(os.path.join(out_dir, name), dpi=130, bbox_inches="tight")
         plt.close(fig)
@@ -346,18 +346,18 @@ def make_charts(series, dhw, out_dir, title, tier_note):
     line(ax, "mod", "relative modulation (MsgID 17)", C["blue"])
     line(ax, "maxMod", "max modulation command (MsgID 14)", C["orange"], "steps-post")
     ax.set_ylim(-5, 105)
-    line(ax2, "mode", "pwm", C["magenta"], "steps-post")
-    ax2.set_ylabel("pwm", fontsize=8)
+    line(ax2, "mode", "SAT mode flag", C["magenta"], "steps-post")
+    ax2.set_ylabel("SAT mode flag" + chr(10) + "(raw, meaning" + chr(10) + "not confirmed)", fontsize=7)
     ax2.grid(True, color=C["grid"], lw=0.7)
     for s in ("top", "right"):
         ax2.spines[s].set_visible(False)
-    finish(fig, ax, "02_modulation.png", "percent", "Does the boiler modulate low, and what max did SAT command? (lower lane: raw pwm value from SAT ticks)", inside=True)
+    finish(fig, ax, "02_modulation.png", "percent", "Does the boiler modulate low, and what max did SAT command?", inside=True)
     made.append("02_modulation.png")
-    # 3 flow vs control setpoint, requested setpoint, return, flame shading
+    # 3 flow vs control setpoint, outside temperature (the series called req), return, flame shading
     fig, ax = plt.subplots(figsize=(11, 4.2))
     line(ax, "flow", "boiler flow temperature", C["blue"])
     line(ax, "cs", "control setpoint (CS)", C["ink"], "steps-post")
-    line(ax, "req", "requested setpoint (SAT out)", C["magenta"], "steps-post")
+    line(ax, "req", "outside temperature (SATTICK out=)", C["magenta"], "steps-post")
     line(ax, "ret", "return temperature", C["aqua"])
     band(ax, flame, C["orange"], "flame")
     finish(fig, ax, "03_flow_vs_control_setpoint.png", "deg C", "Is the control setpoint sane next to the flow temperature?")
@@ -400,8 +400,8 @@ def main(argv=None, now_ms=None):
     ap.add_argument("--to", dest="t_to", help="explicit end, UTC")
     ap.add_argument("--source", choices=("auto", "pb", "dashboard"), default="auto")
     ap.add_argument("--token-file", help="file with a PocketBase token (outside the repo and outside OTGW-field-data); or env OTGW_PB_TOKEN_FILE / OTGW_PB_TOKEN")
-    ap.add_argument("--pb-url", default=os.environ.get("OTGW_PB_URL", DEFAULT_PB_URL))
-    ap.add_argument("--dash-url", default=os.environ.get("OTGW_DASH_URL", DEFAULT_DASH_URL))
+    ap.add_argument("--pb-url", default=os.environ.get("OTGW_PB_URL"), help="PocketBase base URL (tier B), or env OTGW_PB_URL")
+    ap.add_argument("--dash-url", default=os.environ.get("OTGW_DASH_URL"), help="dashboard base URL, or env OTGW_DASH_URL")
     ap.add_argument("--dash-app", default=os.environ.get("OTGW_DASHBOARD_APP", DEFAULT_DASH_APP))
     ap.add_argument("--field-data", default=os.environ.get("OTGW_FIELD_DATA", DEFAULT_FIELD_DATA))
     ap.add_argument("--step", type=int, help="seconds per chart point (default: automatic, about 1000 points)")
@@ -426,10 +426,14 @@ def run(a, now_ms):
     rdir = run_dir(field, uid, now_ms, label)
     if os.path.exists(rdir):
         raise Refuse(f"run folder exists already (nothing is overwritten): {rdir}")
+    if not a.dash_url:
+        raise Refuse("no dashboard URL: set the environment variable OTGW_DASH_URL (or pass --dash-url); it is local to this laptop and is not stored in the repo")
     token = read_token(a)
     tier = a.source if a.source != "auto" else ("pb" if token else "dashboard")
     if tier == "pb" and not token:
         raise Refuse("source pb needs a token (--token-file, OTGW_PB_TOKEN_FILE or OTGW_PB_TOKEN)")
+    if tier == "pb" and not a.pb_url:
+        raise Refuse("no PocketBase URL: set the environment variable OTGW_PB_URL (or pass --pb-url); it is local to this laptop and is not stored in the repo")
     plog = []
     log = lambda m: plog.append(f"{iso(int(dt.datetime.now(dt.timezone.utc).timestamp() * 1000))} {m}")
     log(f"window {iso(t_from)} .. {iso(t_to)} source={tier} step={step}s")
