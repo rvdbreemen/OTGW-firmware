@@ -280,7 +280,9 @@ test('Yes in the standalone question posts remotetelemetry=true', async () => {
 function wizardSandbox(setData, failName) {
   const doc = makeDoc(); const posts = [];
   const fns = ['telFlag', 'telOffered', 'telBody', 'telParas', 'startOnboarding'];
-  const body = extractToClose(SRC, 'satH') + '\n' + TEL_VARS().join('\n') + '\n' + fns.map((n) => extractFunction(SRC, n)).join('\n') +'\nreturn { startOnboarding: startOnboarding };';
+  // TASK-3227: this sandbox tests the telemetry step; the wizard's location step has its own test (location-dialog-3227)
+  const locStub = 'var locAskedThisView = false; function locIsUnset() { return false; } function locMount() { return { destroy() {} }; }\n';
+  const body = extractToClose(SRC, 'satH') + '\n' + locStub + TEL_VARS().join('\n') + '\n' + fns.map((n) => extractFunction(SRC, n)).join('\n') +'\nreturn { startOnboarding: startOnboarding };';
   const setDirty = {};
   const api = new Function('document', 'fetch', 'APIGW', 'setData', 'setDirty', 't', 'fetchSettings', 'showPage', 'setTimeout', body)(
     doc, makeFetch(posts, failName), '/api/', setData, setDirty, t, () => {}, () => {}, setTimeout);

@@ -10,7 +10,8 @@ import assert from 'node:assert/strict';
 import { startPage } from './lib/page-harness.mjs';
 
 const S = (value, type) => ({ value, type });
-const SETTINGS = { satweatherenable: S('true', 'b'), satweatherlat: S('0', 'f'), satweatherlon: S('0', 'f'), satweatherinterval: S('900', 'i') };
+const SETTINGS = { satweatherenable: S('true', 'b'), satweatherlat: S('0', 'f'), satweatherlon: S('0', 'f'), satweatherinterval: S('900', 'i'),
+  ui_locationoptout: S('true', 'b') };   // TASK-3227: no page-load location dialog over the SAT page (it would take the focus)
 const SAT = { enabled: true, active: true, boiler_status: 'idle', target_temp: 20, room_temp: 19.5, sun_elevation_source: 'calc' };
 
 test('HTTP page: no Detect location, no HTTPS in the hint, the link focuses Latitude on the SAT page', async () => {

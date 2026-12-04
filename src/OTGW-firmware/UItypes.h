@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : UItypes.h
-**  Version  : v2.0.0-beta.545
+**  Version  : v2.0.0-beta.546
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -28,4 +28,5 @@ struct UISection {
   bool bUpdateCheck      = (UI_UPDATE_CHECK_DEFAULT_MODE == 2);   // TASK-2023: the browser checks GitHub for a newer release
   bool bUpdateCheckAsked = (UI_UPDATE_CHECK_DEFAULT_MODE != 1);   // TASK-2023: the one-time question was answered (or is not asked)
   bool bUpdateCheckBeta  = false;   // TASK-2023: a stable build is also told about newer betas (a beta build always is)
+  bool bLocationOptOut   = false;   // TASK-3227 (ADR-318): the user chose "Do not use a location", the web UI stops asking; a saved location clears it. SAT does not read it.
 };

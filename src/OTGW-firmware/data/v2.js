@@ -120,6 +120,65 @@
   // HTML marks translatable text with data-i18n (text), data-i18n-title and
   // data-i18n-placeholder; JS-built text calls t().
   var I18N_EN = {
+    "credits": {
+      "weather": "Weather data by {{link}}",
+      "search": "Place search by {{link}}",
+      "geonames": "Location data based on {{link}}"
+    },
+    "loc": {
+      "title": "Set your location",
+      "looking": "Looking up your location from your internet address…",
+      "why": "Your heating control needs your location for the <b>outdoor temperature</b> and for the <b>position of the sun</b> (solar gain and the heating-curve self-tune). Without it the self-tune counts no hours.",
+      "near": "We think you are near",
+      "accuracy": "{{lat}}, {{lon}} · accurate to about {{km}} km",
+      "rough": "<b>This is a rough guess.</b> It follows your internet provider, which can be far from home. Check it, or search for your town.",
+      "use_this": "Use this location",
+      "change": "Search or type another place",
+      "manual": "Search or type instead",
+      "later": "Ask me later",
+      "optout": "Do not use a location",
+      "tel_title": "Remote telemetry",
+      "tel": "Off unless you turned it on. If it is on, it gets only a rough location, rounded to 0.1 degree (about 11 km).",
+      "sent_title": "What is sent, and to whom",
+      "sent": "Your browser, not the gateway, asks geojs.io for a place based on your public internet address. If you search, what you type goes to open-meteo.com. Both services also see the address of this page (your gateway on your home network), because your browser sends it with the request. For this search the gateway sends nothing. Once a location is saved and weather compensation is on, the gateway itself asks open-meteo.com for the weather regularly (every 15 minutes by default) and sends it the saved location, over an unencrypted connection. Only the coordinates you pick are saved, on the gateway.",
+      "fail": "<b>Could not look up your location.</b> A content blocker or firewall may have stopped it, or the service did not answer. Search for your town, or type your coordinates.",
+      "tab_search": "Search",
+      "tab_type": "Type coordinates",
+      "place": "Place or postcode",
+      "country": "Country",
+      "any_country": "Any country",
+      "postcode_hint": "For a postcode type the digits only, for example 3811 with the country Netherlands.",
+      "trimmed": "Searched for {{digits}}.",
+      "search_btn": "Search",
+      "results_n": "{{n}} places found. Choose one.",
+      "none": "Nothing found for “{{q}}”. Try the nearest town, or only the digits of a postcode, or type your coordinates.",
+      "lat": "Latitude (north is positive)",
+      "lon": "Longitude (east is positive)",
+      "err_both": "Enter both numbers.",
+      "err_lat": "Latitude must be between -90 and 90.",
+      "err_lon": "Longitude must be between -180 and 180.",
+      "err_zero": "0, 0 is a point in the ocean. Enter your own coordinates, or choose Do not use a location.",
+      "map": "Open a map to read off the coordinates (OpenStreetMap)",
+      "use_coords": "Use these coordinates",
+      "saved": "Location saved: {{lat}}, {{lon}}",
+      "saved_tel": "Remote telemetry, if you turn it on, gets {{lat}}, {{lon}}.",
+      "save_failed": "<b>Could not save the location on the gateway.</b> Your earlier location is unchanged.",
+      "retry": "Try again",
+      "confirm_title": "Do not use a location?",
+      "confirm_body": "Without a location the control has no outdoor temperature from the weather lookup and cannot know where the sun is. Solar gain stays off, and the heating-curve self-tune counts no hours. You can set a location later in Settings, under SAT, Weather.",
+      "go_back": "Go back",
+      "row_label": "Location",
+      "row_not_set": "Not set",
+      "row_not_used": "Not used",
+      "row_change": "Change",
+      "row_set": "Set location",
+      "row_hint_set": "Remote telemetry, when on, gets this rounded to 0.1 degree.",
+      "row_hint_unset": "Heating-curve self-tune and sun position need it.",
+      "row_hint_off": "You chose not to use a location.",
+      "sat_nohours": "<b>No hours counted.</b> The self-tune needs your location to know where the sun is.",
+      "sat_off": "Self-tune is off because you chose not to use a location.",
+      "saving": "Saving the location on the gateway…"
+    },
     "rtel": {
       "title": "Help improve the firmware? (optional)",
       "dlg_intro": "OTGW-firmware is built by volunteers, and we only see the systems we test ourselves. If you say yes, your gateway sends a diagnostic recording to a server of the firmware maker. In essence it does what a capture does when you report a problem, but automatically, without you collecting and sending files.",
@@ -4790,7 +4849,7 @@
   // TASK-2937: remotetelemetryasked and remotetelemetrypsram are read-only flags of the firmware.
   // TASK-3121: the three bypass settings are stored and shown only, nothing reads them in this release (settingStuff.ino:500-501, restAPI.ino:629-630,
   // the relay readers sit inside '#if HAS_BYPASS_RELAY'; docs ch11.2: bypass is not supported), so no row promises a function. Labels and help stay in the dictionaries.
-  var SET_HIDE_ROW = { sat_onboarded: 1, ui_onboarded: 1, darktheme: 1, updatecheckasked: 1, otdopenbypass: 1, otdautobypass: 1, otdhasbypassrelay: 1, remotetelemetry: 1, remotetelemetryasked: 1, remotetelemetrypsram: 1 };
+  var SET_HIDE_ROW = { sat_onboarded: 1, ui_onboarded: 1, darktheme: 1, updatecheckasked: 1, ui_locationoptout: 1, otdopenbypass: 1, otdautobypass: 1, otdhasbypassrelay: 1, remotetelemetry: 1, remotetelemetryasked: 1, remotetelemetrypsram: 1 };
   function humanizeKey(k) {
     var s = k.replace(/^(sat|otd|gpiosensors|gpiooutputs|s0counter|mqtt|wifi|eth|ntp|webhook|ui_|dallas)/, '');
     if (!s) s = k;
@@ -5017,6 +5076,7 @@
       fetchBle();
       populateAreaSensorChoices();  // TASK-1153: turn the four area fields into pickers
       maybeShowOnboarding();   // TASK-997: first-time wizard, once settings (ui_onboarded) are known
+      maybeLocAsk();   // TASK-3227: the location dialog while satweatherlat and satweatherlon are both 0
     }).catch(function () { });
   }
   function fieldDirty(k) { return Object.prototype.hasOwnProperty.call(setDirty, k); }
@@ -5217,6 +5277,7 @@
         var h = document.createElement('h3'); h.textContent = groupT(g[0]); card.appendChild(h);
         var dk = SAT_GROUP_DESC[g[0]];   // TASK-3014: a one-line explanation under the heading
         if (dk) { var dp = document.createElement('p'); dp.className = 'set-group-desc'; dp.textContent = t(dk); card.appendChild(dp); }
+        if (g[0] === 'Weather' && setData.satweatherlat && setData.satweatherlon) card.appendChild(locSettingsRow());   // TASK-3227
         keys.forEach(function (k) { placed[k] = 1; card.appendChild(settingRow(k)); });
         host.appendChild(card);
       });
@@ -8190,6 +8251,8 @@
   function renderSatWeather(w) {
     satLastWeather = w || null;
     satUpdateLocHint();
+    var wc = document.getElementById('satWeatherCredit');
+    if (wc) { wc.hidden = !(w && w.enabled); if (!wc.hidden) wc.innerHTML = locCreditHtml('credits.weather', LOC_URL_OM, 'Open-Meteo.com'); }
     if (!w || !w.enabled) { satKv('satWeatherKv', [[t('tools.kv_weather'), t('tools.disabled')]]); txt('satCoords', ''); return; }
     var valid = !!w.valid;
     var mins = (valid && w.age_seconds >= 0) ? Math.floor(w.age_seconds / 60) : null;
@@ -8310,7 +8373,7 @@
     if (!satGeoUsable()) { txt('satCoords', t('tools.sat_geo_needs_https')); return; }
     txt('satCoords', t('tools.sat_geo_detecting'));
     navigator.geolocation.getCurrentPosition(function (pos) {
-      var lat = pos.coords.latitude.toFixed(4), lon = pos.coords.longitude.toFixed(4);
+      var lat = pos.coords.latitude.toFixed(2), lon = pos.coords.longitude.toFixed(2);   // 2 decimals, about 1 km (ADR-318; the weather fetch sends this to open-meteo.com)
       // Land the two coords one at a time (never both at once) so the REST
       // backpressure gate (restAPI.ino, TASK-884) is never tripped.
       [['SATweatherlat', lat], ['SATweatherlon', lon]].reduce(function (c, kv) {
@@ -8484,6 +8547,10 @@
         var a = document.createElement('button'); a.type = 'button'; a.className = 'sat-link';
         a.textContent = t('tools.sat_geo_link'); a.addEventListener('click', satOpenWeatherSettings);
         lh.appendChild(document.createTextNode(parts[0])); lh.appendChild(a); lh.appendChild(document.createTextNode(parts[1] || ''));
+        // TASK-3227: one button opens the location dialog (automatic from the internet address, or typed)
+        lh.appendChild(document.createTextNode(' '));
+        var sl = document.createElement('button'); sl.type = 'button'; sl.className = 'sat-link'; sl.id = 'satSetLoc';
+        sl.textContent = t('loc.row_set'); sl.addEventListener('click', locOpenDialog); lh.appendChild(sl);
       }
       lh.hidden = false;
       return;
@@ -8695,6 +8762,367 @@
   // (where /api/v2/simulate exists) offer once to enable simulation mode. The
   // firmware itself refuses simulation when a real boiler is present
   // (satBoilerHardwarePresent), so this can never clobber a live rig.
+  // ── TASK-3227 (ADR-318): the location dialog ──
+  // Every unit needs a location for SAT (outdoor temperature, sun position). The UI asks until one is saved or the user
+  // deliberately chooses "Do not use a location" (stored on the gateway as ui_locationoptout). Stage 1 calls GeoJS from
+  // the BROWSER for a place by public IP (no click, only while satweatherlat and satweatherlon are both 0); stage 2 is
+  // Open-Meteo place search (the user's initiative) or typed coordinates. The gateway makes no call (ADR-003). Saved
+  // values are 2 decimals; a failure never overwrites a saved location; no service answer is kept.
+  var LOC_GEO_URL = 'https://get.geojs.io/v1/ip/geo.json';
+  var LOC_SEARCH_URL = 'https://geocoding-api.open-meteo.com/v1/search';
+  var LOC_TIMEOUT_MS = 6000, LOC_ROUGH_KM = 50, LOC_RESULTS = 8;
+  var LOC_REGIONS = 'AD AE AF AG AI AL AM AO AQ AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BV BW BY BZ CA CC CD CF CG CH CI CK CL CM CN CO CR CU CV CW CX CY CZ DE DJ DK DM DO DZ EC EE EG EH ER ES ET FI FJ FK FM FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GS GT GU GW GY HK HM HN HR HT HU ID IE IL IM IN IO IQ IR IS IT JE JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NF NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PM PN PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SH SI SJ SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TF TG TH TJ TK TL TM TN TO TR TT TV TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW'.split(' ');
+  var locAskedThisView = false;
+
+  // a number from a service or a typed field: point or comma, digits only (not a number otherwise)
+  function locNum(v) {
+    if (typeof v === 'number') return isFinite(v) ? v : (0 / 0);   // not a number
+    var s = ('' + (v == null ? '' : v)).replace(/^\s+|\s+$/g, '').replace(',', '.');
+    return /^-?\d+(\.\d+)?$/.test(s) ? Number(s) : (0 / 0);
+  }
+  function locRound2(n) { return Math.round(n * 100) / 100; }
+  // The "open a map" link: OpenStreetMap, opened by the user's click only (nothing is fetched by our code), centred on the typed
+  // coordinates when they are valid. Robert, 2026-12-03 ("Ja doe maar open street map").
+  var LOC_MAP_HOST = 'https://www.openstreetmap.org/';
+  // A credit sentence from a pack key with {{link}}: the sentence is split on the link so no HTML sits in the pack. Used by the
+  // location dialog and the SAT weather card (ADR-318: a screen with Open-Meteo or GeoNames data shows the credit, with a link).
+  var LOC_URL_OM = 'https://open-meteo.com/', LOC_URL_GN = 'https://www.geonames.org/';
+  function locCreditHtml(key, url, name) {
+    var p = t(key, { link: '\u0001' }).split('\u0001');
+    return locEsc(p[0]) + '<a href="' + url + '" target="_blank" rel="noopener noreferrer">' + locEsc(name) + '</a>' + locEsc(p[1] || '');
+  }
+  function locMapUrl(latV, lonV) {
+    var c = locCheck(latV, lonV);
+    return c.err ? LOC_MAP_HOST : LOC_MAP_HOST + '?mlat=' + c.lat + '&mlon=' + c.lon + '#map=12/' + c.lat + '/' + c.lon;
+  }
+  // err: both (missing or not a number), lat, lon, zero (0 and 0 together is the "not set" value)
+  function locCheck(latV, lonV) {
+    var a = locNum(latV), b = locNum(lonV);
+    if (isNaN(a) || isNaN(b)) return { err: 'both' };
+    if (a < -90 || a > 90) return { err: 'lat' };
+    if (b < -180 || b > 180) return { err: 'lon' };
+    a = locRound2(a); b = locRound2(b);
+    if (a === 0 && b === 0) return { err: 'zero' };
+    return { lat: a, lon: b };
+  }
+  function locIsSet() {
+    var a = setData.satweatherlat, b = setData.satweatherlon;
+    return !!(a && b) && !(Number(a.value) === 0 && Number(b.value) === 0);
+  }
+  // unknown (settings not loaded, or a firmware without the keys) is not 0,0
+  function locIsUnset() {
+    var a = setData.satweatherlat, b = setData.satweatherlon;
+    return !!(a && b) && Number(a.value) === 0 && Number(b.value) === 0;
+  }
+  function locOptedOut() { return !!(setData.ui_locationoptout && ('' + setData.ui_locationoptout.value) === 'true'); }
+  function locFmt(n) { return (Math.round(n * 100) / 100).toFixed(2); }
+
+  // One request to one of the two named services: no cookies, no Referer, no cache, 6 s limit. Rejects with { why }.
+  function locFetch(url) {
+    return new Promise(function (resolve, reject) {
+      var ctl = (typeof AbortController === 'function') ? new AbortController() : null, done = false;
+      var timer = setTimeout(function () { if (!done) { done = true; if (ctl) ctl.abort(); reject({ why: 'timeout' }); } }, LOC_TIMEOUT_MS);
+      function fin(ok, v) { if (done) return; done = true; clearTimeout(timer); (ok ? resolve : reject)(v); }
+      fetch(url, { credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-store', signal: ctl ? ctl.signal : undefined })
+        .then(function (r) {
+          if (!r.ok) throw { why: r.status === 429 ? 'rate' : 'http' };
+          return r.json().catch(function () { throw { why: 'json' }; });
+        })
+        .then(function (j) { fin(true, j); }, function (e) { fin(false, (e && e.why) ? e : { why: 'net' }); });
+    });
+  }
+  // GeoJS: the place for the browser's public IP. A 0,0 or malformed answer is a failure.
+  function locGeo() {
+    return locFetch(LOC_GEO_URL).then(function (j) {
+      var c = locCheck(j && j.latitude, j && j.longitude);
+      if (c.err) throw { why: c.err === 'zero' ? 'zero' : 'json' };
+      var km = locNum(j.accuracy), cc = ('' + (j.country_code || '')).toUpperCase();
+      return { lat: c.lat, lon: c.lon, place: ('' + (j.city || j.region || '')).slice(0, 80), country: ('' + (j.country || '')).slice(0, 80),
+               cc: /^[A-Z]{2}$/.test(cc) ? cc : '', km: isNaN(km) ? null : Math.max(1, Math.round(km)) };
+    });
+  }
+  // a full Dutch postcode (3811AB) finds nothing at Open-Meteo, its digits (3811, with the country) do
+  function locQueryText(q) { var s = ('' + q).replace(/^\s+|\s+$/g, ''), m = /^(\d{4})\s?[A-Za-z]{2}$/.exec(s); return m ? m[1] : s; }
+  function locSearch(q, cc) {
+    var url = LOC_SEARCH_URL + '?name=' + encodeURIComponent(q) + '&count=' + LOC_RESULTS + '&language=' + encodeURIComponent(i18nLang || 'en') +
+      '&format=json' + (cc ? '&countryCode=' + encodeURIComponent(cc) : '');
+    return locFetch(url).then(function (j) {
+      var rs = j && j.results;
+      if (rs === undefined || rs === null) return [];   // Open-Meteo leaves "results" out when nothing matches
+      if (!Array.isArray(rs)) throw { why: 'json' };
+      return rs.slice(0, LOC_RESULTS).map(function (r) {
+        var c = locCheck(r && r.latitude, r && r.longitude);
+        return c.err ? null : { lat: c.lat, lon: c.lon, name: ('' + (r.name || '')).slice(0, 80), admin: ('' + (r.admin1 || '')).slice(0, 80), country: ('' + (r.country || '')).slice(0, 80) };
+      }).filter(function (r) { return !!r; });
+    });
+  }
+  function locPost(name, value) {
+    return fetch(APIGW + 'v2/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: name, value: value }) })
+      .then(function (r) { if (!r.ok) throw { http: r.status }; return r; });
+  }
+  function locReadBack() {
+    return fetch(APIGW + 'v2/settings').then(function (r) { if (!r.ok) throw { http: r.status }; return r.json(); }).then(function (j) {
+      var src = j.settings || j;
+      ['satweatherlat', 'satweatherlon', 'ui_locationoptout'].forEach(function (k) { if (src[k] && typeof src[k] === 'object' && 'value' in src[k] && setData[k]) setData[k] = src[k]; });
+      return src;
+    });
+  }
+  // Both coordinates one after the other (REST backpressure, never a burst), the opt-out flag cleared, then a read back.
+  // When the second POST fails the first is put back, so a failure never leaves a half-changed location.
+  function locSave(lat, lon) {
+    var oldLat = setData.satweatherlat ? setData.satweatherlat.value : 0, oldLon = setData.satweatherlon ? setData.satweatherlon.value : 0, wasOut = locOptedOut();
+    function fail(e) { return locReadBack().then(function () { throw e || { net: true }; }, function () { throw e || { net: true }; }); }
+    return locPost('satweatherlat', lat).then(function () {
+      return locPost('satweatherlon', lon).catch(function (e) { return locPost('satweatherlat', oldLat).then(function () { throw e; }, function () { throw e; }); });
+    }).then(function () { return wasOut ? locPost('ui_locationoptout', false) : null; })
+      .then(function () { return locReadBack(); })
+      .then(function (src) {
+        var a = locNum(src.satweatherlat && src.satweatherlat.value), b = locNum(src.satweatherlon && src.satweatherlon.value);
+        if (isNaN(a) || isNaN(b) || Math.abs(a - lat) > 0.005 || Math.abs(b - lon) > 0.005) throw { readback: true };
+        return { lat: a, lon: b };
+      }, fail);
+  }
+  function locOptOut() {
+    return locPost('ui_locationoptout', true).then(function () { if (setData.ui_locationoptout) setData.ui_locationoptout.value = true; });
+  }
+
+  function locEsc(s) { return ('' + (s == null ? '' : s)).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').split('"').join('&quot;'); }
+  function locRegionName(cc) {
+    try { return new Intl.DisplayNames([i18nLang || 'en'], { type: 'region' }).of(cc) || cc; } catch (e) { return cc; }
+  }
+  // The shared body of the dialog and the wizard step. host: the element to fill. o: { embedded, initial, onSaved(lat, lon), onOptOut(), onLater(), onClose() }.
+  // Returns { destroy, focus }. State changes re-render the host; typing does not (values are read into S on input).
+  function locMount(host, o) {
+    var S = { v: 'looking', geo: null, why: '', tab: 'search', q: '', cc: '', results: null, picked: -1, searched: '', busy: false,
+              latS: '', lonS: '', err: '', saved: null, back: 'form', alive: true, focusId: '' };
+    var set = setData.satweatherlat && setData.satweatherlon;
+    if (locIsSet()) { S.v = 'form'; S.latS = locFmt(Number(setData.satweatherlat.value)); S.lonS = locFmt(Number(setData.satweatherlon.value)); }
+    else if (!set) S.v = 'form';   // no location keys known: no lookup (only a known 0,0 starts one)
+    function live(msg) { var el = host.querySelector('[data-loc-live]'); if (el) el.textContent = msg; }
+    function lookup() {
+      S.v = 'looking'; S.geo = null; locRender();
+      locGeo().then(function (g) {
+        if (!S.alive || S.v !== 'looking') return;
+        S.geo = g; S.cc = g.cc || ''; S.v = 'found'; S.focusId = 'locUse'; locRender(); live(t('loc.near') + ' ' + g.place + ' ' + g.country);
+      }, function (e) {
+        if (!S.alive || S.v !== 'looking') return;
+        S.why = e && e.why || 'net'; S.v = 'fail'; S.focusId = ''; locRender();
+      });
+    }
+    function field(id, label, val, extra) {
+      return '<div class="loc-f"><label for="' + id + '">' + locEsc(label) + '</label><input id="' + id + '" value="' + locEsc(val) + '" autocomplete="off" spellcheck="false"' + (extra || '') + '></div>';
+    }
+    function whyHtml() { return '<p class="loc-why">' + t('loc.why') + '</p>'; }
+    function warnHtml(key) { return '<div class="loc-warn" role="alert">' + t(key) + '</div>'; }
+    function coordForm() {
+      var msg =S.err ? t(S.err === 'both' ? 'loc.err_both' : S.err === 'lat' ? 'loc.err_lat' : S.err === 'lon' ? 'loc.err_lon' : 'loc.err_zero') : '';
+      return '<div class="loc-coords">' +
+        field('locLat', t('loc.lat'), S.latS, ' inputmode="decimal"' + (S.err ? ' aria-invalid="true" aria-describedby="locErr"' : '')) +
+        field('locLon', t('loc.lon'), S.lonS, ' inputmode="decimal"' + (S.err ? ' aria-invalid="true" aria-describedby="locErr"' : '')) +
+        '<p class="loc-help loc-map"><a id="locMap" href="' + locEsc(locMapUrl(S.latS, S.lonS)) + '" target="_blank" rel="noopener noreferrer">' + locEsc(t('loc.map')) + '</a></p>' +
+        (msg ? '<p class="loc-err" id="locErr" role="alert">' + locEsc(msg) + '</p>' : '') +
+        '<div class="loc-btns"><button type="button" class="loc-prim" data-loc="use-coords">' + locEsc(t('loc.use_coords')) + '</button></div></div>';
+    }
+    function searchCredit() {
+      return '<p class="loc-credit" id="locCredit">' + locCreditHtml('credits.search', LOC_URL_OM, 'Open-Meteo.com') + '. ' + locCreditHtml('credits.geonames', LOC_URL_GN, 'GeoNames') + '.</p>';
+    }
+    function searchForm() {
+      var opts = '<option value="">' + locEsc(t('loc.any_country')) + '</option>' + LOC_REGIONS.map(function (c) {
+        return { c: c, n: locRegionName(c) };
+      }).sort(function (a, b) { return a.n < b.n ? -1 : a.n > b.n ? 1 : 0; }).map(function (r) {
+        return '<option value="' + r.c + '"' + (r.c === S.cc ? ' selected' : '') + '>' + locEsc(r.n) + '</option>';
+      }).join('');
+      var h = '<form class="loc-search" data-loc-form="search">' + field('locQ', t('loc.place'), S.q, ' enterkeyhint="search"') +
+        '<div class="loc-f"><label for="locCc">' + locEsc(t('loc.country')) + '</label><select id="locCc">' + opts + '</select></div>' +
+        '<p class="loc-help">' + locEsc(t('loc.postcode_hint')) + '</p>' +
+        '<div class="loc-btns"><button type="submit" class="loc-prim"' + (S.busy ? ' disabled' : '') + '>' + locEsc(t('loc.search_btn')) + '</button></div></form>';
+      if (S.searched) h += '<p class="loc-help">' + locEsc(t('loc.trimmed', { digits: S.searched })) + '</p>';
+      if (S.results && S.results.length) {
+        h += '<p class="loc-help">' + locEsc(t('loc.results_n', { n: S.results.length })) + '</p><div role="radiogroup" class="loc-res" aria-label="' + locEsc(t('loc.place')) + '">' +
+          S.results.map(function (r, i) {
+            return '<button type="button" role="radio" aria-checked="' + (S.picked === i) + '" class="loc-r' + (S.picked === i ? ' on' : '') + '" data-loc="pick" data-i="' + i + '" tabindex="' + (S.picked === i || (S.picked < 0 && i === 0) ? 0 : -1) + '">' +
+              '<span class="loc-dot" aria-hidden="true"></span><span><b>' + locEsc(r.name) + '</b> ' + locEsc([r.admin, r.country].filter(function (x) { return !!x; }).join(', ')) + '<br><small>' + locFmt(r.lat) + ', ' + locFmt(r.lon) + '</small></span></button>';
+          }).join('') + '</div>' + searchCredit() + '<div class="loc-btns"><button type="button" class="loc-prim" data-loc="use-pick"' + (S.picked < 0 ? ' disabled' : '') + '>' + locEsc(t('loc.use_this')) + '</button></div>';
+      } else if (S.results && !S.results.length) {
+        h += '<p class="loc-err" role="alert">' + locEsc(t('loc.none', { q: S.q })) + '</p>' + searchCredit();
+      }
+      return h;
+    }
+    function tabs() {
+      return '<div class="loc-tabs" role="group">' + [['search', 'loc.tab_search'], ['type', 'loc.tab_type']].map(function (x) {
+        return '<button type="button" data-loc="tab" data-tab="' + x[0] + '" aria-pressed="' + (S.tab === x[0]) + '">' + locEsc(t(x[1])) + '</button>';
+      }).join('') + '</div>';
+    }
+    function quiet() {
+      return '<div class="loc-quiet">' + (o.onLater ? '<button type="button" class="loc-link" data-loc="later">' + locEsc(t('loc.later')) + '</button>' : '') +
+        '<button type="button" class="loc-link" data-loc="optout">' + locEsc(t('loc.optout')) + '</button></div>';
+    }
+    function body() {
+      if (S.v === 'looking') {
+        return '<p class="loc-looking"><span class="loc-ring" aria-hidden="true"></span>' + locEsc(t('loc.looking')) + '</p>' +
+          '<div class="loc-btns"><button type="button" class="loc-sec" data-loc="manual">' + locEsc(t('loc.manual')) + '</button></div>';
+      }
+      if (S.v === 'found' && S.geo) {
+        var g = S.geo, rough = g.km !== null && g.km > LOC_ROUGH_KM;
+        var card = '<div class="loc-card"><div class="loc-near">' + locEsc(t('loc.near')) + '</div><div class="loc-place">' + locEsc(g.place || '') + (g.place && g.country ? ', ' : '') + locEsc(g.country || '') + '</div>' +
+          '<div class="loc-sub">' + locEsc(t('loc.accuracy', { lat: locFmt(g.lat), lon: locFmt(g.lon), km: g.km === null ? '?' : g.km })) + '</div></div>';
+        var use = '<button type="button" class="loc-prim" id="locUse" data-loc="use-geo">' + locEsc(t('loc.use_this')) + '</button>';
+        var chg = '<button type="button" class="loc-sec" data-loc="manual">' + locEsc(t('loc.change')) + '</button>';
+        return card + (rough ? warnHtml('loc.rough') : '') + '<div class="loc-btns">' + (rough ? chg + use : use + chg) + '</div>' + quiet();
+      }
+      if (S.v === 'saving') return '<p class="loc-looking"><span class="loc-ring" aria-hidden="true"></span>' + locEsc(t('loc.saving')) + '</p>';
+      if (S.v === 'saved' && S.saved) {
+        return '<p class="loc-ok" role="status">' + locEsc(t('loc.saved', { lat: locFmt(S.saved.lat), lon: locFmt(S.saved.lon) })) + '</p><p class="loc-help">' + locEsc(t('loc.saved_tel', { lat: (Math.round(S.saved.lat * 10) / 10).toFixed(1), lon: (Math.round(S.saved.lon * 10) / 10).toFixed(1) })) + '</p>';
+      }
+      if (S.v === 'savefail') {
+        return warnHtml('loc.save_failed') + '<div class="loc-btns"><button type="button" class="loc-prim" data-loc="retry">' + locEsc(t('loc.retry')) + '</button><button type="button" class="loc-sec" data-loc="cancel-fail">' + locEsc(t('loc.go_back')) + '</button></div>';
+      }
+      if (S.v === 'confirm') {
+        return '<div class="loc-card"><h3 id="locConfirmTitle" tabindex="-1">' + locEsc(t('loc.confirm_title')) + '</h3><p>' + locEsc(t('loc.confirm_body')) + '</p>' +
+          '<div class="loc-btns"><button type="button" class="loc-prim" id="locBack" data-loc="back">' + locEsc(t('loc.go_back')) + '</button><button type="button" class="loc-sec" data-loc="optout-yes">' + locEsc(t('loc.optout')) + '</button></div></div>';
+      }
+      // form (and fail): a failed lookup says so in one sentence, then the form follows at once
+      var h = S.v === 'fail' ? warnHtml('loc.fail') : '';
+      return h + tabs() + (S.tab === 'search' ? searchForm() : coordForm()) + quiet();
+    }
+    function footer() {
+      return '<div class="loc-long"><h4>' + locEsc(t('loc.tel_title')) + '</h4><p>' + locEsc(t('loc.tel')) + '</p>' +
+        '<h4>' + locEsc(t('loc.sent_title')) + '</h4><p>' + locEsc(t('loc.sent')) + '</p>' +
+        '</div>';
+    }
+    function locRender() {
+      if (!S.alive) return;
+      host.innerHTML = (o.embedded ? '' : '<h2 id="locTitle" tabindex="-1">' + locEsc(t('loc.title')) + '</h2>') + '<p class="loc-sr" role="status" data-loc-live></p>' +
+        (S.v === 'confirm' ? '' : whyHtml()) + body() + footer();
+      var f = S.focusId && host.querySelector('#' + S.focusId);
+      S.focusId = '';
+      if (f && f.focus) f.focus();
+    }
+    function readInputs() {
+      var a = host.querySelector('#locLat'), b = host.querySelector('#locLon'), q = host.querySelector('#locQ'), c = host.querySelector('#locCc');
+      if (a) S.latS = a.value; if (b) S.lonS = b.value; if (q) S.q = q.value; if (c) S.cc = c.value;
+    }
+    function save(lat, lon) {
+      S.v = 'saving'; S.lastTry = { lat: lat, lon: lon }; locRender();
+      locSave(lat, lon).then(function (r) {
+        if (!S.alive) return;
+        S.saved = r; S.v = 'saved'; locRender();
+        if (o.onSaved) o.onSaved(r.lat, r.lon);
+      }, function () { if (!S.alive) return; S.v = 'savefail'; S.focusId = ''; locRender(); });
+    }
+    function useCoords() {
+      readInputs();
+      var c = locCheck(S.latS, S.lonS);
+      if (c.err) { S.err = c.err; S.focusId = c.err === 'lon' ? 'locLon' : 'locLat'; locRender(); return; }
+      save(c.lat, c.lon);
+    }
+    function toForm() { S.v = 'form'; S.err = ''; S.focusId = S.tab === 'search' ? 'locQ' : 'locLat'; locRender(); }
+    function runSearch() {
+      readInputs();
+      var q = locQueryText(S.q);
+      if (!q) { S.focusId = 'locQ'; locRender(); return; }
+      S.searched = (q !== ('' + S.q).replace(/^\s+|\s+$/g, '')) ? q : '';
+      S.busy = true; S.results = null; S.picked = -1;
+      locSearch(q, S.cc).then(function (rs) { if (!S.alive) return; S.busy = false; S.results = rs; S.focusId = rs.length ? '' : 'locQ'; locRender(); live(rs.length ? t('loc.results_n', { n: rs.length }) : t('loc.none', { q: S.q })); },
+        function () { if (!S.alive) return; S.busy = false; S.results = null; S.v = 'fail'; S.tab = 'type'; locRender(); });
+    }
+    function onClick(ev) {
+      var el = ev.target.closest ? ev.target.closest('[data-loc]') : null;
+      if (!el || !host.contains(el)) return;
+      var a = el.getAttribute('data-loc');
+      readInputs();
+      if (a === 'use-geo' && S.geo) save(S.geo.lat, S.geo.lon);
+      else if (a === 'manual') { S.v = 'form'; S.tab = 'search'; S.err = ''; S.focusId = 'locQ'; locRender(); }
+      else if (a === 'tab') { S.tab = el.getAttribute('data-tab'); S.err = ''; S.focusId = S.tab === 'search' ? 'locQ' : 'locLat'; locRender(); }
+      else if (a === 'use-coords') useCoords();
+      else if (a === 'pick') { S.picked = +el.getAttribute('data-i'); locRender(); var r = host.querySelector('[data-i="' + S.picked + '"]'); if (r && r.focus) r.focus(); }
+      else if (a === 'use-pick') { var p = S.results && S.results[S.picked]; if (p) save(p.lat, p.lon); }
+      else if (a === 'retry' && S.lastTry) save(S.lastTry.lat, S.lastTry.lon);
+      else if (a === 'cancel-fail') {   // the stored values were re-read: show them, not what was typed
+        if (locIsSet()) { S.latS = locFmt(Number(setData.satweatherlat.value)); S.lonS = locFmt(Number(setData.satweatherlon.value)); }
+        toForm();
+      }
+      else if (a === 'optout') { S.back = S.v; S.v = 'confirm'; S.focusId = 'locBack'; locRender(); }
+      else if (a === 'back') { S.v = S.back; S.focusId = ''; locRender(); }
+      else if (a === 'optout-yes') {
+        locOptOut().then(function () { if (!S.alive) return; if (o.onOptOut) o.onOptOut(); }, function () { if (!S.alive) return; S.v = 'savefail'; locRender(); });
+      }
+      else if (a === 'later') { if (o.onLater) o.onLater(); }
+    }
+    function onSubmit(ev) { ev.preventDefault(); if (ev.target && ev.target.getAttribute && ev.target.getAttribute('data-loc-form') === 'search') runSearch(); }
+    function onKey(ev) {
+      if (ev.key !== 'Enter' || !ev.target || (ev.target.id !== 'locLat' && ev.target.id !== 'locLon')) return;
+      ev.preventDefault(); useCoords();
+    }
+    function onInput(ev) {
+      if (!ev.target || (ev.target.id !== 'locLat' && ev.target.id !== 'locLon')) return;
+      readInputs();
+      var m = host.querySelector('#locMap'); if (m) m.setAttribute('href', locMapUrl(S.latS, S.lonS));
+    }
+    host.addEventListener('click', onClick); host.addEventListener('submit', onSubmit); host.addEventListener('keydown', onKey); host.addEventListener('input', onInput);
+    var api = {
+      destroy: function () { S.alive = false; host.removeEventListener('click', onClick); host.removeEventListener('submit', onSubmit); host.removeEventListener('keydown', onKey); host.removeEventListener('input', onInput); },
+      // Esc in the opt-out question goes back (the safe choice); returns true when it handled the key
+      escape: function () { if (S.v === 'confirm') { S.v = S.back; locRender(); return true; } return false; },
+      state: function () { return S.v; }
+    };
+    if (S.v === 'looking') { locRender(); lookup(); } else locRender();
+    return api;
+  }
+
+  // the dialog (Settings row, page load, SAT card); one at a time
+  function locOpenDialog() {
+    if (document.getElementById('locDlg')) return;
+    var dlg = document.createElement('dialog'); dlg.id = 'locDlg'; dlg.className = 'loc-dlg';
+    dlg.setAttribute('aria-labelledby', 'locTitle');
+    var inner = document.createElement('div'); inner.className = 'loc-in'; dlg.appendChild(inner);
+    document.body.appendChild(dlg);
+    var m = null, closed = false;
+    function close() {
+      if (closed) return; closed = true;
+      if (m) m.destroy();
+      try { if (dlg.close) dlg.close(); } catch (e) { }
+      if (dlg.parentNode) dlg.parentNode.removeChild(dlg);
+    }
+    function refresh() {
+      if (typeof renderSettings === 'function' && document.getElementById('setCols')) renderSettings();
+      if (typeof satUpdateLocHint === 'function') satUpdateLocHint();
+    }
+    m = locMount(inner, {
+      onSaved: function () { refresh(); setTimeout(close, 1500); },
+      onOptOut: function () { refresh(); close(); },
+      onLater: function () { close(); }
+    });
+    dlg.addEventListener('cancel', function (ev) { ev.preventDefault(); if (!(m && m.escape())) close(); });   // Esc: back in the opt-out question, else close = ask again next load
+    if (dlg.showModal) { try { dlg.showModal(); } catch (e) { dlg.setAttribute('open', ''); } } else dlg.setAttribute('open', '');
+    var hd = inner.querySelector('#locTitle'); if (hd && hd.focus) hd.focus();
+  }
+  // Page load: the location is always asked while it is 0,0 and not deliberately switched off. Once per page view; never over the
+  // wizard or another dialog, never when the settings are unknown, and not before the first-time wizard has run.
+  function maybeLocAsk() {
+    if (locAskedThisView || !locIsUnset() || locOptedOut()) return;
+    if (setData.ui_onboarded && ('' + setData.ui_onboarded.value) !== 'true') return;   // the wizard has its own step
+    if (document.getElementById('onbBack') || document.getElementById('satOnbBack') || document.getElementById('simBackdrop') || document.getElementById('locDlg')) return;
+    locAskedThisView = true;
+    locOpenDialog();
+  }
+  // Settings > SAT > Weather: the Location row (value, a hint, one button); Latitude and Longitude stay below as direct edit.
+  function locSettingsRow() {
+    var set = locIsSet(), out = !set && locOptedOut();
+    var row = document.createElement('div'); row.className = 'srow loc-row'; row.dataset.key = 'location';
+    var lbl = document.createElement('div'); lbl.className = 'slbl';
+    lbl.appendChild(document.createTextNode(t('loc.row_label')));
+    var hs = document.createElement('span'); hs.className = 'shint'; hs.textContent = t(set ? 'loc.row_hint_set' : out ? 'loc.row_hint_off' : 'loc.row_hint_unset'); lbl.appendChild(hs);
+    row.appendChild(lbl);
+    var val = document.createElement('div'); val.className = 'loc-val';
+    var txt = document.createElement('span'); txt.className = 'loc-val-txt';
+    txt.textContent = set ? locFmt(Number(setData.satweatherlat.value)) + ', ' + locFmt(Number(setData.satweatherlon.value)) : t(out ? 'loc.row_not_used' : 'loc.row_not_set');
+    var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'loc-rowbtn'; btn.textContent = t(set ? 'loc.row_change' : 'loc.row_set');
+    btn.addEventListener('click', locOpenDialog);
+    val.appendChild(txt); val.appendChild(btn); row.appendChild(val);
+    return row;
+  }
+
   // ── TASK-997: first-time-setup onboarding wizard (design OTGW Onboarding.dc.html) ──
   // Shown ONCE on a genuinely fresh device (firmware ui_onboarded=false; existing
   // installs are migrated to onboarded so it never appears again). Welcome ->
@@ -8719,8 +9147,11 @@
       topic: (setData.mqtttoptopic && setData.mqtttoptopic.value) || 'otgw',
       // TASK-2937: the remote telemetry step, last, only on a board that can upload; off unless the user turns it on.
       // Robert 2026-11-21: an active choice between two equal options; nothing chosen yet (null) when never asked.
-      telOn: telOffered(setData), tel: telFlag(setData, 'remotetelemetryasked') ? telFlag(setData, 'remotetelemetry') : null
+      telOn: telOffered(setData), tel: telFlag(setData, 'remotetelemetryasked') ? telFlag(setData, 'remotetelemetry') : null,
+      // TASK-3227: the location step, between Appliance and Home Assistant, only while the location is 0,0 (a known answer)
+      locOn: locIsUnset(), locDone: false, locMount: null
     };
+    if (st.locOn) locAskedThisView = true;   // the page-load dialog does not follow the wizard at once
     var back = document.createElement('div'); back.id = 'onbBack';
     back.setAttribute('style', 'position:fixed;inset:0;z-index:200;background:var(--bg);display:flex;flex-direction:column;overflow:auto');
     document.body.appendChild(back);
@@ -8798,12 +9229,12 @@
         '<span style="font-weight:700;font-size:15px;color:var(--text)">OTGW firmware</span>' +
         '<span style="font-weight:600;font-size:10px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase">' + satH('sat.setup_header') + '</span></div>';
       h += '<div style="flex:1;display:flex;align-items:flex-start;justify-content:center;padding:44px 18px 60px"><div style="width:100%;max-width:560px">';
-      if (st.screen === 'appliance' || st.screen === 'mqtt' || st.screen === 'telemetry') {
-        var isM = st.screen === 'mqtt', isT = st.screen === 'telemetry';
-        var stepN = isT ? 3 : isM ? 2 : 1, stepTot = st.telOn ? 3 : 2;
+      if (st.screen === 'appliance' || st.screen === 'location' || st.screen === 'mqtt' || st.screen === 'telemetry') {
+        var isM = st.screen === 'mqtt', isT = st.screen === 'telemetry', isL = st.screen === 'location', lo = st.locOn ? 1 : 0;
+        var stepN = isT ? 3 + lo : isM ? 2 + lo : isL ? 2 : 1, stepTot = 2 + lo + (st.telOn ? 1 : 0);
         h += '<div style="margin:0 0 20px"><div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px">' +
           '<span style="font-weight:700;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)">' + satH('sat.step_of', { n: stepN, total: stepTot }) + '</span>' +
-          '<span style="font-weight:600;font-size:12px;color:var(--text)">' + (isT ? esc(t('rtel.step')) : isM ? 'Home Assistant' : satH('sat.setup_appliance')) + '</span></div>' +
+          '<span style="font-weight:600;font-size:12px;color:var(--text)">' + (isT ? esc(t('rtel.step')) : isM ? 'Home Assistant' : isL ? esc(t('loc.row_label')) : satH('sat.setup_appliance')) + '</span></div>' +
           '<div style="height:5px;border-radius:3px;background:var(--border);overflow:hidden"><span style="display:block;height:100%;border-radius:3px;background:var(--accent);width:' + Math.round(stepN * 100 / stepTot) + '%"></span></div></div>';
       }
       if (st.screen === 'welcome') {
@@ -8818,6 +9249,11 @@
           '<div style="display:flex;gap:12px;flex-wrap:wrap">' + choiceCard('gas', satH('sat.setup_gas_title'), satH('sat.setup_gas_desc')) + choiceCard('hp', satH('sat.heat_pump'), satH('sat.setup_hp_desc')) + '</div>' +
           '<div style="display:flex;align-items:center;gap:12px;margin-top:24px"><button data-act="back-welcome" style="' + GHOST + '">' + satH('sat.back') + '</button>' +
           '<button data-act="to-mqtt" style="margin-left:auto;' + PRIM + '">' + satH('sat.continue') + '</button></div></div>';
+      } else if (st.screen === 'location') {   // TASK-3227: the shared location body is mounted into #onbLocHost after the page is built
+        h += '<div style="' + CARD + '"><h1 style="font-weight:700;font-size:21px;color:var(--text);margin:0 0 5px">' + esc(t('loc.title')) + '</h1>' +
+          '<div id="onbLocHost" class="loc-in loc-wiz"></div>' +
+          '<div style="display:flex;align-items:center;gap:12px;margin-top:22px"><button data-act="back-appliance" style="' + GHOST + '">' + satH('sat.back') + '</button>' +
+          '<button data-act="loc-next"' + (st.locDone ? '' : ' disabled') + ' style="margin-left:auto;' + PRIM + (st.locDone ? '' : ';opacity:.5;cursor:not-allowed') + '">' + satH('sat.continue') + '</button></div></div>';
       } else if (st.screen === 'mqtt') {
         h += '<div style="' + CARD + '"><div style="display:flex;align-items:flex-start;gap:12px"><div style="flex:1">' +
           '<h1 style="font-weight:700;font-size:21px;color:var(--text);margin:0 0 5px">' + satH('sat.setup_mqtt_title') + '</h1>' +
@@ -8862,7 +9298,15 @@
           '<button data-act="go" style="' + PRIM + ';font-size:15px;padding:13px 30px">' + satH('sat.setup_go_dashboard') + '</button></div>';
       }
       h += '</div></div>';
+      if (st.locMount) { st.locMount.destroy(); st.locMount = null; }
       back.innerHTML = h;
+      var lh = back.querySelector('#onbLocHost');
+      if (lh) st.locMount = locMount(lh, {
+        embedded: true,
+        onSaved: function () { st.locDone = true; var nb = back.querySelector('[data-act="loc-next"]'); if (nb) { nb.disabled = false; nb.style.opacity = ''; nb.style.cursor = ''; } },
+        onOptOut: function () { st.locDone = true; st.screen = 'mqtt'; render(); },
+        onLater: function () { st.screen = 'mqtt'; render(); }
+      });
     }
     back.addEventListener('click', function (ev) {
       var t = ev.target.closest && ev.target.closest('[data-act]'); if (!t) return;
@@ -8871,8 +9315,9 @@
       else if (a === 'pick-gas') { st.appliance = 'gas'; render(); }
       else if (a === 'pick-hp') { st.appliance = 'hp'; render(); }
       else if (a === 'back-welcome') { st.screen = 'welcome'; render(); }
-      else if (a === 'to-mqtt') { st.screen = 'mqtt'; render(); }
-      else if (a === 'back-appliance') { syncInputs(); st.screen = 'appliance'; render(); }
+      else if (a === 'to-mqtt') { st.screen = st.locOn ? 'location' : 'mqtt'; render(); }
+      else if (a === 'loc-next') { if (st.locDone) { st.screen = 'mqtt'; render(); } }
+      else if (a === 'back-appliance') { syncInputs(); st.screen = (st.screen === 'mqtt' && st.locOn) ? 'location' : 'appliance'; render(); }
       else if (a === 'toggle-mqtt') { syncInputs(); st.mqtt = !st.mqtt; st.test = 'idle'; render(); }
       else if (a === 'test') { testConn(); }
       else if (a === 'finish') { syncInputs(); if (st.telOn) { st.screen = 'telemetry'; render(); } else commit(function () { st.screen = 'done'; render(); }); }

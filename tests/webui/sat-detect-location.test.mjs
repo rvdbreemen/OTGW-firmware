@@ -89,6 +89,7 @@ function load({ secure, geo }) {
     extractFunction(src, 'satDetectLocation'),
     optional(extractFunction, src, 'satWireDetectLocation'),
     'var satLastData = null, satLastWeather = null;',   // TASK-2015: no SAT status / weather answer yet
+    'function locOpenDialog() {}',   // TASK-3227: the hint's Set location button opens the location dialog (own test: location-dialog-3227)
     optional(extractFunction, src, 'satLocHintKind'),
     optional(extractFunction, src, 'satUpdateLocHint'),
     'return { satGeoUsable, satDetectLocation, satWireDetectLocation };',
@@ -136,8 +137,8 @@ test('secure context (HTTPS proxy): button stays, click detects and saves lat th
   assert.equal(typeof dom.satDetectLoc.listeners.click, 'function');
   dom.satDetectLoc.listeners.click();
   await drain();
-  assert.deepEqual(posts, [{ name: 'SATweatherlat', value: '52.0907' }, { name: 'SATweatherlon', value: '5.1214' }]);
-  assert.equal(dom.satCoords.textContent, '52.0907, 5.1214');
+  assert.deepEqual(posts, [{ name: 'SATweatherlat', value: '52.09' }, { name: 'SATweatherlon', value: '5.12' }]);
+  assert.equal(dom.satCoords.textContent, '52.09, 5.12');
 });
 
 for (const [code, re] of [[1, /denied/i], [2, /unavailable/i], [3, /timed out/i]]) {

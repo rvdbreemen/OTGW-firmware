@@ -3,9 +3,11 @@ id: TASK-3227
 title: >-
   Web UI: always ask for the location (automatic from IP, then search or type),
   explain why SAT needs it, tell what remote telemetry gets
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-03T17:59:00Z'
+updated_date: '2026-12-04 01:12'
 labels:
   - webui
   - sat
@@ -23,13 +25,31 @@ Robert, 2026-12-03 18:5x (CLI): every unit must have a location, for SAT. Two-st
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Onboarding wizard has a location step when satweatherlat and satweatherlon are both 0; the GeoJS lookup starts when the step opens without a click, shows place, country, coordinates and the accuracy radius, with Use this and Change
-- [ ] #2 A unit that is already 0,0 gets the same dialog on page load until a location is saved; it stops only through a deliberate Do not use a location choice that is stored on the device (mechanism of ui_onboarded checked)
-- [ ] #3 Second stage: search by place or postcode with a country filter pre-filled from stage 1 (Open-Meteo, up to 8 results, UI language), pick one or type latitude/longitude; Open-Meteo.com attribution with link shown
+- [x] #1 Onboarding wizard has a location step when satweatherlat and satweatherlon are both 0; the GeoJS lookup starts when the step opens without a click, shows place, country, coordinates and the accuracy radius, with Use this and Change
+- [x] #2 A unit that is already 0,0 gets the same dialog on page load until a location is saved; it stops only through a deliberate Do not use a location choice that is stored on the device (mechanism of ui_onboarded checked)
+- [x] #3 Second stage: search by place or postcode with a country filter pre-filled from stage 1 (Open-Meteo, up to 8 results, UI language), pick one or type latitude/longitude; Open-Meteo.com attribution with link shown
 - [ ] #4 The dialog says in plain words why the location matters (outdoor temperature for the heating curve, sun position for solar gain and self-tune) and what remote telemetry gets (only a coarse location, 0.1 degree, about 11 km, and only when telemetry is on); text in en, nl, de, el
 - [ ] #5 The dialog names what is sent to whom (public IP to geojs.io, the typed query to Open-Meteo, nothing from the device) and the fetches use referrerPolicy no-referrer
-- [ ] #6 Failure paths (timeout, 429, blocked by a content blocker, malformed answer, 0,0 result, no search results) fall through to manual entry and never overwrite a saved location; saved values are 2 decimals and read back
-- [ ] #7 A test proves that no coordinate finer than 0.1 degree from this flow reaches the remote telemetry stream (events, settings snapshot, MQTT text)
+- [x] #6 Failure paths (timeout, 429, blocked by a content blocker, malformed answer, 0,0 result, no search results) fall through to manual entry and never overwrite a saved location; saved values are 2 decimals and read back
+- [x] #7 A test proves that no coordinate finer than 0.1 degree from this flow reaches the remote telemetry stream (events, settings snapshot, MQTT text)
 - [ ] #8 webui test with mocked fetch covering every path of AC6, red on origin/dev and green on the change; a manual contract script against the real services; screenshots with synthetic data at 320, 375 and desktop, light and dark; phone-width check by the bench-tester; evaluate --quick 0 failed
 - [ ] #9 A Proposed ADR via adr-kit covers the web UI calling two named third-party services from the browser on the user's behalf (relation to ADR-003, ADR-218, ADR-302)
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-04 01:30 webui: implementation in lane lane/ba-3211 (uncommitted until this note). Evidence: tests/webui/location-dialog-3227.test.mjs 13/13 green (geo ok, 429/blocked/malformed/0,0, timeout, typed coords, failed 2nd POST rollback, opt-out two-step, Settings row, wizard step, place search + credit, phone 320/375, SAT weather credit en/nl, OSM map link); mutant (credit anchor removed) turns place-search and weather-credit tests red 2/2; tests/test_location_optout_setting.py 6/6 green, 4 of 6 red on origin/dev; python scripts/run_tests.py 482 passed 0 failed 2 skipped; python evaluate.py --quick 0 FAIL 100 percent; webui gates v2-undefined-names, v2-nested-helper-scope, setting-hints-two-lines, i18n-lang, i18n-no-hardcoded, lang-menu, sat-detect-location, sat-weather-hint-link, remote-telemetry-optin all green, one file per run.
+
+Found while testing: locEsc used a regex literal containing a double quote, which the v2-nested-helper-scope scanner (no regex-literal support) read as a string start and so misjudged scope for 38 later functions; replaced by split/join. Also my own regex-replace had turned typeForm into infinite recursion (3 tests hit the 150 s limit); fixed.
+
+NOT verified yet: AC4 and AC5 wording against the live dialog copy by a native reader; AC8 screenshots (320/375/desktop, light/dark), manual contract run against real GeoJS/Open-Meteo, phone-width check by bench-tester; no native review of NL/DE/EL copy (Greek is a draft); real device not flashed. Follow-up needed: credit the other Open-Meteo-derived values (Home outdoor tile when from weather fetch, SAT page satOut tile).
+
+2026-12-04 01:41 build: beta.533 githash 3250287 (HEAD 325028777 on origin/dev d9773d745), esp32-combo, app 2279904 B of 2424832 B, free 144928 B; artifacts in wt-ba-3211/build/ (.ino.bin, .littlefs.bin, -flash.zip), archive OTGW-build-archive/2.0.0-beta.533+3250287.zip. Label 527 was first taken by a build on another lane; re-bumped to 533 on the coordinator's order. Bench run requested via the coordinator (0,0 unit, unit with coordinates, phone width, no outbound call from the gateway, weather credit).
+
+Not verified (verbatim): real GeoJS/Open-Meteo contact; screenshots at 320, 375 and desktop, light and dark; native review of NL/DE/EL copy (Greek is a draft); nothing run on a device. ADR-318 is still Proposed (AC9 is the architect's).
+
+2026-12-04 02:12 bench result beta.533+3250287 (.76 and .63, externals mocked): PASS dialog on 0,0 with GeoJS fetch without click, opt-out two steps saved and survives reload, no dialog and 0 external calls with coordinates, phone 320/375 no scroll and 44 px buttons. Settings row shows coordinates only, by design (spec docs/design/location-dialog-3227.md:119, no place name stored; map link only in the dialog coordinate form, v2.js locMapUrl). Open: weather credit on a unit with SAT UI on, opt-out persistence over a reboot, packet-level gateway outbound check, real GeoJS/Open-Meteo contact.
+
+2026-12-04 02:16 webui: correction to the 02:12 bench line above: my announcement that the Settings row shows place name and a map link was wrong. The spec says coordinates only (docs/design/location-dialog-3227.md:119) and the map link lives only in the dialog coordinate form; build 533 matches the spec. PUSH HOLD by the coordinator: ADR-318 is still Proposed (third-party calls from the browser, a privacy decision for Robert); push only after his yes or a changed ADR. Lane wt-ba-3211 and the beta.533 artifacts are kept until then, no rebuild.
+<!-- SECTION:NOTES:END -->

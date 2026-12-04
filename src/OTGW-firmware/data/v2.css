@@ -976,3 +976,49 @@ html[data-theme="dark"]{--accent:var(--brand-cyan);--nav:#383838;--tile-off:#545
   #setcard-rtel .sat-link{margin:6px 0;min-height:36px}
   .sim-modal button{font-size:.88rem;border-radius:9px;padding:9px 15px;cursor:pointer;border:1px solid var(--border);background:var(--panel-2);color:var(--text);min-height:40px;font-family:inherit}
   .sim-modal .primary{background:var(--accent);color:var(--on-accent);border:0;font-weight:700}
+  /* TASK-3227: the location dialog and wizard step. Tokens only; every target is 44 px; nothing below 12 px. */
+  dialog.loc-dlg{border:1px solid var(--border);border-radius:16px;background:var(--panel);color:var(--text);padding:0;width:min(560px,calc(100vw - 20px));max-height:calc(100dvh - 20px);box-shadow:0 8px 26px rgba(0,0,0,.32)}
+  dialog.loc-dlg::backdrop{background:rgba(0,0,0,.55)}
+  .loc-in{padding:20px 22px;font-size:.88rem;line-height:1.55;text-align:left}
+  .loc-in.loc-wiz{padding:0;margin-top:14px}
+  .loc-in h2{margin:0 0 8px;font-size:1.15rem;outline:none}
+  .loc-in h3{margin:0 0 6px;font-size:1rem;outline:none}
+  .loc-in h4{margin:12px 0 2px;font-size:.82rem;color:var(--text)}
+  .loc-why{margin:0 0 12px;color:var(--text)}
+  .loc-help,.loc-long p{margin:4px 0;font-size:.82rem;color:var(--muted)}
+  .loc-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+  .loc-looking{display:flex;align-items:center;gap:10px;margin:8px 0 12px;color:var(--muted)}
+  .loc-ring{width:16px;height:16px;border-radius:50%;border:2px solid var(--border);border-top-color:var(--accent);flex:0 0 auto;animation:loc-spin 1s linear infinite}
+  @keyframes loc-spin{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion:reduce){.loc-ring{animation:none;border-top-color:var(--border);border-right-color:var(--accent)}}
+  .loc-card{background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:12px 14px;margin:0 0 10px}
+  .loc-near{font-size:.78rem;color:var(--muted)} .loc-place{font-weight:700;font-size:1rem} .loc-sub{font-size:.82rem;color:var(--muted)}
+  .loc-warn{border:1px solid var(--status-warn-text);color:var(--status-warn-text);border-radius:10px;padding:9px 12px;margin:0 0 10px}
+  .loc-err{margin:4px 0 8px;color:var(--zone-alert);font-weight:600;font-size:.84rem}
+  .loc-ok{margin:6px 0;font-weight:700;color:var(--status-ok-text)}
+  .loc-f{margin:0 0 10px} .loc-f label{display:block;font-weight:600;font-size:.78rem;color:var(--muted);margin-bottom:4px}
+  .loc-f input,.loc-f select{width:100%;box-sizing:border-box;min-height:44px;border:1px solid var(--border);background:var(--bg);color:var(--text);border-radius:8px;padding:9px 12px;font:inherit}
+  .loc-f input[aria-invalid="true"]{border-color:var(--zone-alert)}
+  .loc-btns{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
+  .loc-prim,.loc-sec,.loc-rowbtn{min-height:44px;border-radius:10px;padding:10px 18px;font:inherit;font-weight:700;cursor:pointer}
+  .loc-prim{background:var(--accent);color:var(--on-accent);border:0}
+  .loc-prim[disabled]{opacity:.5;cursor:not-allowed}
+  .loc-sec,.loc-rowbtn{background:none;border:1px solid var(--border);color:var(--text);font-weight:600}
+  .loc-quiet{display:flex;flex-wrap:wrap;gap:4px 18px;margin:6px 0 2px}
+  .loc-link{background:none;border:0;padding:0;min-height:44px;font:inherit;font-size:.84rem;color:var(--accent);text-decoration:underline;cursor:pointer}
+  .loc-tabs{display:flex;gap:6px;margin:0 0 10px} .loc-tabs button{flex:1;min-height:44px;border:1px solid var(--border);background:none;color:var(--text);border-radius:9px;font:inherit;cursor:pointer}
+  .loc-tabs button[aria-pressed="true"]{background:color-mix(in srgb,var(--accent) 14%,var(--panel));border-color:var(--accent);font-weight:700}
+  .loc-res{display:flex;flex-direction:column;gap:6px;margin:6px 0}
+  .loc-r{display:flex;align-items:center;gap:10px;text-align:left;min-height:48px;border:1px solid var(--border);background:var(--bg);color:var(--text);border-radius:10px;padding:8px 12px;font:inherit;cursor:pointer}
+  .loc-r.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--panel))}
+  .loc-dot{width:16px;height:16px;border-radius:50%;box-sizing:border-box;border:1.5px solid var(--muted);flex:0 0 auto} .loc-r.on .loc-dot{border:5px solid var(--accent)}
+  .loc-long{margin-top:14px;padding-top:6px;border-top:1px solid var(--border)} .loc-credit a{color:var(--accent)}
+  .loc-coords{display:grid;grid-template-columns:1fr 1fr;gap:10px} .loc-search{margin:0 0 6px}
+  @media (max-width:380px){.loc-coords{grid-template-columns:1fr}}
+  .loc-credit,.sat-credit{font-size:12px;color:var(--muted);margin:8px 0 0;text-align:left}
+  .loc-credit a,.sat-credit a{color:var(--accent);text-decoration:underline;padding-block:4px}
+  .loc-map a{color:var(--accent);text-decoration:underline;display:inline-block;padding-block:12px}
+  .srow.loc-row .slbl{flex:1 1 260px;min-width:0}
+  .srow.loc-row .loc-val{display:flex;align-items:center;gap:10px;flex:0 1 auto;flex-wrap:wrap;justify-content:flex-end}
+  .srow.loc-row .loc-val-txt{font-weight:600} .loc-rowbtn{padding:6px 14px;min-height:44px}
+  @media (max-width:560px){.srow.loc-row{flex-direction:column;align-items:stretch}.loc-in{padding:16px 14px}.loc-btns{flex-direction:column}.loc-btns button{width:100%}}

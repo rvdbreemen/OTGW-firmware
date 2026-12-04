@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.0-beta.545
+**  Version  : v2.0.0-beta.546
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -4334,6 +4334,7 @@ void sendDeviceSettings()
   addBool(F("updatecheck"), settings.ui.bUpdateCheck, "b");            // TASK-2023: the browser checks GitHub for a newer release
   addBool(F("updatecheckasked"), settings.ui.bUpdateCheckAsked, "b");  // TASK-2023: hidden flag, the one-time question was answered
   addBool(F("updatecheckbeta"), settings.ui.bUpdateCheckBeta, "b");    // TASK-2023: stable builds are also told about betas
+  addBool(F("ui_locationoptout"), settings.ui.bLocationOptOut, "b");   // TASK-3227: hidden flag, the user chose not to use a location
 #if HAS_REMOTE_TELEMETRY
   // TASK-2937: the remote telemetry opt-in lives in NVS (not settings.ini); default off. "asked" = the user chose once,
   // "psram" = the upload is possible on this board (ADR-218). The web UI shows the question and the switch from these.
@@ -4675,6 +4676,7 @@ static const char* const PROGMEM knownSettings[] = {
   "satmaxmodulation", "satsensormaxage", "satsolarfreezeint", "satvalveoffset",
   "ui_onboarded",
   "updatecheck", "updatecheckasked", "updatecheckbeta",   // TASK-2023
+  "ui_locationoptout",   // TASK-3227
   "remotetelemetry",   // TASK-2937: NVS, applied by remoteTelemetryRequestOptIn()
   "remotetelemetryresetid",   // TASK-3135 (review S1): ADR-302 new telemetry ID; handled in postSettings() before updateSetting(), but isKnownSetting() runs first
   "webhookcontenttype", "webhookenable", "webhookenabled",

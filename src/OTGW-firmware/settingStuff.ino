@@ -1,7 +1,7 @@
 /*
 ***************************************************************************  
 **  Program  : settingsStuff
-**  Version  : v2.0.0-beta.545
+**  Version  : v2.0.0-beta.546
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -373,6 +373,7 @@ bool writeSettings(bool show)
   writeJsonBoolKV(file, F("updatecheck"), settings.ui.bUpdateCheck);              // TASK-2023
   writeJsonBoolKV(file, F("updatecheckasked"), settings.ui.bUpdateCheckAsked);    // TASK-2023
   writeJsonBoolKV(file, F("updatecheckbeta"), settings.ui.bUpdateCheckBeta);      // TASK-2023
+  writeJsonBoolKV(file, F("ui_locationoptout"), settings.ui.bLocationOptOut);     // TASK-3227
   writeJsonBoolKV(file, F("GPIOSENSORSenabled"), settings.sensors.bEnabled);
   writeJsonBoolKV(file, F("GPIOSENSORSlegacyformat"), settings.sensors.bLegacyFormat);
   writeJsonIntKV(file, F("GPIOSENSORSpin"), settings.sensors.iPin);
@@ -1097,6 +1098,7 @@ void updateSetting(const char *field, const char *newValue)
   else if (strcasecmp_P(field, PSTR("updatecheck"))==0)       settings.ui.bUpdateCheck = EVALBOOLEAN(newValue);       // TASK-2023
   else if (strcasecmp_P(field, PSTR("updatecheckasked"))==0)  settings.ui.bUpdateCheckAsked = EVALBOOLEAN(newValue);  // TASK-2023
   else if (strcasecmp_P(field, PSTR("updatecheckbeta"))==0)   settings.ui.bUpdateCheckBeta = EVALBOOLEAN(newValue);   // TASK-2023
+  else if (strcasecmp_P(field, PSTR("ui_locationoptout"))==0) settings.ui.bLocationOptOut = EVALBOOLEAN(newValue);    // TASK-3227
 #if HAS_REMOTE_TELEMETRY
   else if (strcasecmp_P(field, PSTR("remotetelemetry"))==0) {
     // TASK-3135 (review M3, ADR-299 + ADR-302 decision 1): the opt-in lives in NVS and is applied only by postSettings(), after the
