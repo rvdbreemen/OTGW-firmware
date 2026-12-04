@@ -4340,10 +4340,259 @@ void evaluateOTBusLiveness(bool firstMessage)
   }
 }
 
+static bool bOTframeDelayed = false;   //delayedOTdata holds a frame that has not been printed yet
+
+static void printAndPublishOTframe();
+
+//Print the frame that is still held back (see processOT).
+static void flushDelayedOTframe(){
+  if (!bOTframeDelayed) return;
+  OTdata = delayedOTdata;
+  OTdata.bGatewaySubstituted = false;
+  bOTframeDelayed = false;
+  printAndPublishOTframe();
+}
+
+//Print, decode and publish the frame in OTdata. Called for the frame that was delayed by one
+//message, and for a frame that is flushed because a line that is no OT frame arrived (flushDelayedOTframe).
+static void printAndPublishOTframe(){
+  ClrLog();
+  AddLog(OTdata.logts);   //arrival time of this frame, not of the frame that triggered the print
+  AddLog(" ");
+  //when parity error in OTGW then skip data to MQTT nor store it local in data object
+  OTdata.skipthis = (OTdata.rsptype == OTGW_PARITY_ERROR);
+
+  //Read information from this OT message ready for use...
+  if (OTdata.id <= OT_MSGID_MAX) {
+    PROGMEM_readAnything (&OTmap[OTdata.id], OTlookupitem);
+  } else {
+    //unknown message id, set safe defaults to prevent OTmap OOB read
+    OTlookupitem.id = OTdata.id;
+    OTlookupitem.msgcmd = OT_UNDEF;
+    OTlookupitem.type = ot_undef;
+    // S1: label/friendlyname/unit are now char[] arrays, so copy instead of assign.
+    strlcpy(OTlookupitem.label, "Unknown", sizeof(OTlookupitem.label));
+    strlcpy(OTlookupitem.friendlyname, "Unknown", sizeof(OTlookupitem.friendlyname));
+    OTlookupitem.unit[0] = '\0';
+  }
+
+  // TASK-685 / TASK-686 / TASK-688: maintain the six per-msgID bitmaps that
+  // describe each side of the OT bus. Dirty flags fire on 0->1 transitions
+  // so the periodic publishers (MQTT every minute, file every 15 min) do
+  // work once per newly-discovered (id, direction).
+  // TASK-1080: the unsupported bitmaps also have a 1->0 transition — a
+  // genuine boiler Ack retracts an earlier "does not implement" verdict —
+  // so they are no longer monotonic. The retraction is gated on a real B
+  // frame, which bounds how often it can fire.
+  {
+    const uint8_t idx  = OTdata.id >> 3;
+    const uint8_t mask = (uint8_t)(1u << (OTdata.id & 7));
+    if (OTdata.masterslave == 0) {
+      // Master frame — track thermostat-side requests.
+      if (OTdata.type == OT_WRITE_DATA) {
+        boilerLastMasterWasWrite[idx] |= mask;
+        if ((thermostatSentWrite[idx] & mask) == 0) {
+          thermostatSentWrite[idx] |= mask;
+          thermostatFileDirty = true;
+        }
+      } else if (OTdata.type == OT_READ_DATA) {
+        boilerLastMasterWasWrite[idx] &= ~mask;
+        if ((thermostatSentRead[idx] & mask) == 0) {
+          thermostatSentRead[idx] |= mask;
+          thermostatFileDirty = true;
+        }
+      }
+    } else if (!(OTdata.rsptype == OTGW_ANSWER_THERMOSTAT && OTdata.bAnswerOverride)) {
+      // Slave frame — track boiler-side response classification.
+      //
+      // The masterslave bit alone is not enough to call a frame boiler
+      // evidence: a gateway-generated override answer to the thermostat is
+      // a type-7 with masterslave==1, and counting it marked msgids the
+      // boiler had just Write-Acked as "not implemented" (GH #677). A
+      // proxy A with no preceding B still counts, per ADR-075 — the same
+      // distinction is_value_valid_for_master_topic() already makes.
+      if (OTdata.type == OT_READ_ACK) {
+        if ((boilerAckedRead[idx] & mask) == 0) {
+          boilerAckedRead[idx] |= mask;
+          boilerFileDirty = true;
+        }
+        // A real answer retracts an earlier "unsupported" verdict. Without
+        // this the bitmap is a one-way latch that is persisted and reloaded
+        // at boot, so one bad observation brands the msgid forever.
+        //
+        // Retraction deliberately demands stricter evidence than the set:
+        // only a genuine B frame from the boiler. bAnswerOverride alone is
+        // not enough, because it is set only when a B preceded the A — a
+        // gateway that answers the thermostat outright (an SR= response
+        // override, or a synthesised answer) emits (T,A) with no B, so the
+        // flag stays false and such a frame would otherwise clear a verdict
+        // the boiler really gave. Setting stays permissive so a proxy A
+        // still counts as boiler evidence (ADR-075).
+        if (OTdata.rsptype == OTGW_BOILER && (boilerUnsupportedRead[idx] & mask) != 0) {
+          boilerUnsupportedRead[idx] &= ~mask;
+          boilerUnsupportedDirty = true;
+          boilerFileDirty        = true;
+        }
+      } else if (OTdata.type == OT_WRITE_ACK) {
+        if ((boilerAckedWrite[idx] & mask) == 0) {
+          boilerAckedWrite[idx] |= mask;
+          boilerFileDirty = true;
+        }
+        // Same stricter rule as the read side above: only a genuine B.
+        if (OTdata.rsptype == OTGW_BOILER && (boilerUnsupportedWrite[idx] & mask) != 0) {
+          boilerUnsupportedWrite[idx] &= ~mask;
+          boilerUnsupportedDirty = true;
+          boilerFileDirty        = true;
+        }
+      } else if (OTdata.type == OT_UNKNOWN_DATA_ID) {
+        // Master direction is read from boilerLastMasterWasWrite (set on
+        // the preceding master frame). The slave's type-7 alone doesn't
+        // carry intent.
+        const bool isWriteCtx = (boilerLastMasterWasWrite[idx] & mask) != 0;
+        uint8_t * const bitmap = isWriteCtx ? boilerUnsupportedWrite : boilerUnsupportedRead;
+        if ((bitmap[idx] & mask) == 0) {
+          bitmap[idx] |= mask;
+          boilerUnsupportedDirty = true;  // MQTT republish (1-min cadence)
+          boilerFileDirty        = true;  // file write     (15-min cadence)
+        }
+      }
+    }
+  }
+
+  //keep track of last update time — only for valid responses
+  if (is_value_valid(OTdata, OTlookupitem)) {
+    setMsgLastUpdated(OTdata.id, currentTrackedSeconds());
+  }
+
+  // Queue MQTT HA discovery for this OT message ID if not yet published.
+  // Non-blocking: just sets the pending bit; loopMQTTDiscovery() drains it.
+  //
+  // hasConfig filter mirrors markAllMQTTConfigPending() (MQTTstuff.ino:1336-1345)
+  // so JIT and F-force paths enqueue the same ID set. Without it, an OT-bus
+  // message for an ID with a valid OTmap msgcmd but no HA sensor/binsensor
+  // entry would set a pending bit doAutoConfigureMsgid() cannot publish;
+  // the drip loop retains the bit on failure (MQTTstuff.ino:1475-1482) and
+  // re-picks the same lowest-numbered ID forever, stalling all subsequent
+  // drip progress until the operator runs F. (ADR-073)
+  // getMQTTConfigDone() (one bit read) is checked before hasConfig (two
+  // PROGMEM word reads): after warm-up most MsgIDs are already "done" and
+  // arrive frequently, so the cheap done-bit short-circuits the hot path.
+  if (is_value_valid(OTdata, OTlookupitem) && settings.mqtt.bEnable
+      && !getMQTTConfigDone(OTdata.id)) {
+    const bool hasConfig = (readSensorIndex(OTdata.id) != MQTT_HA_INDEX_NONE)
+                        || (readBinSensorIndex(OTdata.id) != MQTT_HA_INDEX_NONE)
+                        || (OTdata.id == 0)   // climate (thermostat + DHW)
+                        || (OTdata.id == 27); // number (Toutside override)
+    if (hasConfig) {
+      setMQTTConfigPending(OTdata.id);
+    }
+  }
+
+
+  // Decode and print OpenTherm Gateway Message
+  switch (OTdata.rsptype){
+    case OTGW_BOILER:
+      AddLog("Boiler            ");
+      break;
+    case OTGW_THERMOSTAT:
+      AddLog("Thermostat        ");
+      break;
+    case OTGW_REQUEST_BOILER:
+      AddLog("Request Boiler    ");
+      break;
+    case OTGW_ANSWER_THERMOSTAT:
+      AddLog("Answer Thermostat ");
+      break;
+    case OTGW_PARITY_ERROR:
+      AddLog("Parity Error      ");
+      break;
+    default:
+      AddLog("Unknown           ");
+      break;
+  }
+
+  //print message Type and ID
+  AddLogf(" %s %3d", OTdata.buf, OTdata.id);
+  AddLogf(" %-16s", messageTypeToString(static_cast<OpenThermMessageType>(OTdata.type)));
+  //OTGWDebugf("[%-30s]", messageIDToString(static_cast<OpenThermMessageID>(OTdata.id)));
+  //OTGWDebugf("[M=%d]",OTdata.master);
+
+  //Add indicators for parity error, gateway-substituted frame, or valid value
+  if (OTdata.rsptype == OTGW_PARITY_ERROR) AddLog("P");
+  else if (OTdata.skipthis || OTdata.bGatewaySubstituted) AddLog("-");
+  else if (is_value_valid(OTdata, OTlookupitem)) AddLog(">");
+  else AddLog(" ");  //placeholder for alignment
+  
+  AddLog(" ");  // Space before payload for readability
+
+  // TASK-397 sub-trace: measure heap/time per phase so we can isolate
+  // whether decode+publish or WebSocket send is the heap consumer.
+  uint32_t _otBaselineHeap = ESP.getFreeHeap();
+  uint32_t _otPrev = micros();
+  OTTRACE("pre-decode");
+
+  //next step interpret the OT protocol
+  // OTPublishGate RAII: gate closes for this OT slot's throttle decision and
+  // is guaranteed to reopen (restore true) when the scope exits, even on early
+  // return. Non-OT sends (event_report, etc.) that follow are not affected. (ADR-006)
+  // ADR-076 (extended in TASK-644): scope mqttPendingSlot commit to this OT
+  // frame. shouldPublishMQTTForID installs pending; capture the pre-publish
+  // success count, run decodeAndPublishOTValue, then commit if any
+  // sendMQTTData succeeded — else clear the pending so a later unrelated
+  // publish cannot silently commit it.
+  {
+    const uint32_t preSuccessCount = mqttSendSuccessCount;
+    OTPublishGate gate(shouldPublishMQTTForID(OTdata.id, OTdata.masterslave, OTdata.value));
+    decodeAndPublishOTValue();
+    if (mqttPendingSlot.pending) {
+      if (mqttSendSuccessCount > preSuccessCount) confirmMQTTPublishSlot();
+      else                                        mqttPendingSlot.pending = false;
+    }
+  }
+  OTTRACE("post-decode");
+
+  if (OTdata.skipthis || OTdata.bGatewaySubstituted) AddLog(" <ignored> ");
+  // TASK-685: plain-English direction-aware suffix on slave Unknown-Data-Id.
+  // Emitted on every occurrence so a tester who opens telnet after the first
+  // such frame still sees the diagnostic context. The same suffix reaches the
+  // WebSocket OT Monitor via the shared ot_log_buffer.
+  if (OTdata.masterslave == 1 && OTdata.type == OT_UNKNOWN_DATA_ID) {
+    const uint8_t idx  = OTdata.id >> 3;
+    const uint8_t mask = (uint8_t)(1u << (OTdata.id & 7));
+    const bool isWriteCtx = (boilerLastMasterWasWrite[idx] & mask) != 0;
+    AddLog(isWriteCtx ? " (boiler rejected write)" : " (boiler does not implement)");
+  }
+  AddLogln();
+  OTGWDebugT(skipOTLogTimestamp(ot_log_buffer));
+  OTTRACE("post-debug");
+
+  // Send log buffer directly to WebSocket (no JSON, no queue)
+  sendLogToWebSocket(ot_log_buffer);
+  OTTRACE("post-ws");
+
+  // Throttle TCP flush to once per second instead of per-message (~10/sec).
+  // debugTelnet (SimpleTelnet) buffers output; flushing just forces a TCP push.
+  // At 10 msg/sec the per-message flush was the single largest TCP cost.
+  { static unsigned long lastOTFlushMs = 0;
+    unsigned long now = millis();
+    if ((uint32_t)(now - lastOTFlushMs) >= 1000) {
+      OTGWDebugFlush();
+      lastOTFlushMs = now;
+    }
+  }
+  ClrLog();
+}
+
 void processOT(const char *buf, int len){
   time_t now = time(nullptr);
 
-  if (isvalidotmsg(buf, len)) { 
+  const bool isOTframe = isvalidotmsg(buf, len);
+  //Anything that is not an OT frame (Error line, command response, banner, PS line) is decoded at once,
+  //while the last OT frame is still held back for the R/A override check. Print that frame first, so the
+  //stream keeps the order in which the PIC sent it.
+  if (!isOTframe) flushDelayedOTframe();
+
+  if (isOTframe) { 
     // Raw OT frames indicate normal streaming mode (PS=0).
     if (state.otgw.bPSmode) {
       leavePSMode(PSTR("PS mode auto-detected as OFF (raw OT stream resumed)"),
@@ -4378,12 +4627,6 @@ void processOT(const char *buf, int len){
     // evaluation runs on a periodic tick so that silence is reflected too.
     evaluateOTBusLiveness(cntOTmessagesprocessed == 1);
 
-    //clear ot log buffer
-    ClrLog();
-    // Start log with timestamp
-    AddLog(getOTLogTimestamp());
-    AddLog(" ");
-    
     //process the OTGW message
     const char *bufval = buf + 1; //skip the first char
     uint32_t value = 0;
@@ -4399,11 +4642,14 @@ void processOT(const char *buf, int len){
     OTdata.valueHB = (value >> 8) & 0xFF;             // byte 3 = high byte
     OTdata.valueLB = value & 0xFF;                    // byte 4 = low byte
     OTdata.time = millis();                           // time of reception    
+    // Log timestamp of THIS frame, taken now: the frame is printed one frame later
+    // (the delay below), so the stamp has to travel with it.
+    strlcpy(OTdata.logts, getOTLogTimestamp(), sizeof(OTdata.logts));
     OTdata.skipthis = false;                          // default: do not skip this message
     OTdata.bGatewaySubstituted = false;               // default: not substituted by gateway
     OTdata.bAnswerOverride = false;                   // ADR-075: default proxy A (no preceding B)
 
-    if (cntOTmessagesprocessed == 1) {       //first message needs to be put in the buffer
+    if (!bOTframeDelayed) {                  //first message (or the delayed one was flushed): only store it
       // Boot-time one-shot: the very first OT frame has no prior delayed frame to pair
       // against, so the (B,A) and (T,R) substitution-detection logic below cannot run.
       // We store the raw frame with bAnswerOverride=false / bGatewaySubstituted=false
@@ -4412,6 +4658,7 @@ void processOT(const char *buf, int len){
       // the next (B,A) pair recomputes correctly and behaviour self-corrects. Bounded,
       // intentional, one-shot drift — review TASK-665.
       delayedOTdata = OTdata;       //store current msg
+      bOTframeDelayed = true;
       OTGWDebugln(F("delaying first message!"));
     } else {                              //any other message will be processed
       // ADR-069 worldview semantics: when the gateway substitutes the bus traffic for an OT id
@@ -4440,230 +4687,9 @@ void processOT(const char *buf, int len){
       // it. A proxy A (no preceding B) keeps the init default 0 → reaches _boiler/canonical.
       delayedOTdata.bAnswerOverride = bGatewaySubstituted && (delayedOTdata.rsptype == OTGW_ANSWER_THERMOSTAT);
       OTdata = tmpOTdata;                 //then process delayed msg
-      OTdata.bGatewaySubstituted = bGatewaySubstituted;  //flag substitution if needed (ADR-069)
 
-      //when parity error in OTGW then skip data to MQTT nor store it local in data object
-      OTdata.skipthis = (OTdata.rsptype == OTGW_PARITY_ERROR);
-
-      //Read information from this OT message ready for use...
-      if (OTdata.id <= OT_MSGID_MAX) {
-        PROGMEM_readAnything (&OTmap[OTdata.id], OTlookupitem);
-      } else {
-        //unknown message id, set safe defaults to prevent OTmap OOB read
-        OTlookupitem.id = OTdata.id;
-        OTlookupitem.msgcmd = OT_UNDEF;
-        OTlookupitem.type = ot_undef;
-        // S1: label/friendlyname/unit are now char[] arrays, so copy instead of assign.
-        strlcpy(OTlookupitem.label, "Unknown", sizeof(OTlookupitem.label));
-        strlcpy(OTlookupitem.friendlyname, "Unknown", sizeof(OTlookupitem.friendlyname));
-        OTlookupitem.unit[0] = '\0';
-      }
-
-      // TASK-685 / TASK-686 / TASK-688: maintain the six per-msgID bitmaps that
-      // describe each side of the OT bus. Dirty flags fire on 0->1 transitions
-      // so the periodic publishers (MQTT every minute, file every 15 min) do
-      // work once per newly-discovered (id, direction).
-      // TASK-1080: the unsupported bitmaps also have a 1->0 transition — a
-      // genuine boiler Ack retracts an earlier "does not implement" verdict —
-      // so they are no longer monotonic. The retraction is gated on a real B
-      // frame, which bounds how often it can fire.
-      {
-        const uint8_t idx  = OTdata.id >> 3;
-        const uint8_t mask = (uint8_t)(1u << (OTdata.id & 7));
-        if (OTdata.masterslave == 0) {
-          // Master frame — track thermostat-side requests.
-          if (OTdata.type == OT_WRITE_DATA) {
-            boilerLastMasterWasWrite[idx] |= mask;
-            if ((thermostatSentWrite[idx] & mask) == 0) {
-              thermostatSentWrite[idx] |= mask;
-              thermostatFileDirty = true;
-            }
-          } else if (OTdata.type == OT_READ_DATA) {
-            boilerLastMasterWasWrite[idx] &= ~mask;
-            if ((thermostatSentRead[idx] & mask) == 0) {
-              thermostatSentRead[idx] |= mask;
-              thermostatFileDirty = true;
-            }
-          }
-        } else if (!(OTdata.rsptype == OTGW_ANSWER_THERMOSTAT && OTdata.bAnswerOverride)) {
-          // Slave frame — track boiler-side response classification.
-          //
-          // The masterslave bit alone is not enough to call a frame boiler
-          // evidence: a gateway-generated override answer to the thermostat is
-          // a type-7 with masterslave==1, and counting it marked msgids the
-          // boiler had just Write-Acked as "not implemented" (GH #677). A
-          // proxy A with no preceding B still counts, per ADR-075 — the same
-          // distinction is_value_valid_for_master_topic() already makes.
-          if (OTdata.type == OT_READ_ACK) {
-            if ((boilerAckedRead[idx] & mask) == 0) {
-              boilerAckedRead[idx] |= mask;
-              boilerFileDirty = true;
-            }
-            // A real answer retracts an earlier "unsupported" verdict. Without
-            // this the bitmap is a one-way latch that is persisted and reloaded
-            // at boot, so one bad observation brands the msgid forever.
-            //
-            // Retraction deliberately demands stricter evidence than the set:
-            // only a genuine B frame from the boiler. bAnswerOverride alone is
-            // not enough, because it is set only when a B preceded the A — a
-            // gateway that answers the thermostat outright (an SR= response
-            // override, or a synthesised answer) emits (T,A) with no B, so the
-            // flag stays false and such a frame would otherwise clear a verdict
-            // the boiler really gave. Setting stays permissive so a proxy A
-            // still counts as boiler evidence (ADR-075).
-            if (OTdata.rsptype == OTGW_BOILER && (boilerUnsupportedRead[idx] & mask) != 0) {
-              boilerUnsupportedRead[idx] &= ~mask;
-              boilerUnsupportedDirty = true;
-              boilerFileDirty        = true;
-            }
-          } else if (OTdata.type == OT_WRITE_ACK) {
-            if ((boilerAckedWrite[idx] & mask) == 0) {
-              boilerAckedWrite[idx] |= mask;
-              boilerFileDirty = true;
-            }
-            // Same stricter rule as the read side above: only a genuine B.
-            if (OTdata.rsptype == OTGW_BOILER && (boilerUnsupportedWrite[idx] & mask) != 0) {
-              boilerUnsupportedWrite[idx] &= ~mask;
-              boilerUnsupportedDirty = true;
-              boilerFileDirty        = true;
-            }
-          } else if (OTdata.type == OT_UNKNOWN_DATA_ID) {
-            // Master direction is read from boilerLastMasterWasWrite (set on
-            // the preceding master frame). The slave's type-7 alone doesn't
-            // carry intent.
-            const bool isWriteCtx = (boilerLastMasterWasWrite[idx] & mask) != 0;
-            uint8_t * const bitmap = isWriteCtx ? boilerUnsupportedWrite : boilerUnsupportedRead;
-            if ((bitmap[idx] & mask) == 0) {
-              bitmap[idx] |= mask;
-              boilerUnsupportedDirty = true;  // MQTT republish (1-min cadence)
-              boilerFileDirty        = true;  // file write     (15-min cadence)
-            }
-          }
-        }
-      }
-
-      //keep track of last update time — only for valid responses
-      if (is_value_valid(OTdata, OTlookupitem)) {
-        setMsgLastUpdated(OTdata.id, currentTrackedSeconds());
-      }
-
-      // Queue MQTT HA discovery for this OT message ID if not yet published.
-      // Non-blocking: just sets the pending bit; loopMQTTDiscovery() drains it.
-      //
-      // hasConfig filter mirrors markAllMQTTConfigPending() (MQTTstuff.ino:1336-1345)
-      // so JIT and F-force paths enqueue the same ID set. Without it, an OT-bus
-      // message for an ID with a valid OTmap msgcmd but no HA sensor/binsensor
-      // entry would set a pending bit doAutoConfigureMsgid() cannot publish;
-      // the drip loop retains the bit on failure (MQTTstuff.ino:1475-1482) and
-      // re-picks the same lowest-numbered ID forever, stalling all subsequent
-      // drip progress until the operator runs F. (ADR-073)
-      // getMQTTConfigDone() (one bit read) is checked before hasConfig (two
-      // PROGMEM word reads): after warm-up most MsgIDs are already "done" and
-      // arrive frequently, so the cheap done-bit short-circuits the hot path.
-      if (is_value_valid(OTdata, OTlookupitem) && settings.mqtt.bEnable
-          && !getMQTTConfigDone(OTdata.id)) {
-        const bool hasConfig = (readSensorIndex(OTdata.id) != MQTT_HA_INDEX_NONE)
-                            || (readBinSensorIndex(OTdata.id) != MQTT_HA_INDEX_NONE)
-                            || (OTdata.id == 0)   // climate (thermostat + DHW)
-                            || (OTdata.id == 27); // number (Toutside override)
-        if (hasConfig) {
-          setMQTTConfigPending(OTdata.id);
-        }
-      }
-
-
-      // Decode and print OpenTherm Gateway Message
-      switch (OTdata.rsptype){
-        case OTGW_BOILER:
-          AddLog("Boiler            ");
-          break;
-        case OTGW_THERMOSTAT:
-          AddLog("Thermostat        ");
-          break;
-        case OTGW_REQUEST_BOILER:
-          AddLog("Request Boiler    ");
-          break;
-        case OTGW_ANSWER_THERMOSTAT:
-          AddLog("Answer Thermostat ");
-          break;
-        case OTGW_PARITY_ERROR:
-          AddLog("Parity Error      ");
-          break;
-        default:
-          AddLog("Unknown           ");
-          break;
-      }
-
-      //print message Type and ID
-      AddLogf(" %s %3d", OTdata.buf, OTdata.id);
-      AddLogf(" %-16s", messageTypeToString(static_cast<OpenThermMessageType>(OTdata.type)));
-      //OTGWDebugf("[%-30s]", messageIDToString(static_cast<OpenThermMessageID>(OTdata.id)));
-      //OTGWDebugf("[M=%d]",OTdata.master);
-
-      //Add indicators for parity error, gateway-substituted frame, or valid value
-      if (OTdata.rsptype == OTGW_PARITY_ERROR) AddLog("P");
-      else if (OTdata.skipthis || OTdata.bGatewaySubstituted) AddLog("-");
-      else if (is_value_valid(OTdata, OTlookupitem)) AddLog(">");
-      else AddLog(" ");  //placeholder for alignment
-      
-      AddLog(" ");  // Space before payload for readability
-
-      // TASK-397 sub-trace: measure heap/time per phase so we can isolate
-      // whether decode+publish or WebSocket send is the heap consumer.
-      uint32_t _otBaselineHeap = ESP.getFreeHeap();
-      uint32_t _otPrev = micros();
-      OTTRACE("pre-decode");
-
-      //next step interpret the OT protocol
-      // OTPublishGate RAII: gate closes for this OT slot's throttle decision and
-      // is guaranteed to reopen (restore true) when the scope exits, even on early
-      // return. Non-OT sends (event_report, etc.) that follow are not affected. (ADR-006)
-      // ADR-076 (extended in TASK-644): scope mqttPendingSlot commit to this OT
-      // frame. shouldPublishMQTTForID installs pending; capture the pre-publish
-      // success count, run decodeAndPublishOTValue, then commit if any
-      // sendMQTTData succeeded — else clear the pending so a later unrelated
-      // publish cannot silently commit it.
-      {
-        const uint32_t preSuccessCount = mqttSendSuccessCount;
-        OTPublishGate gate(shouldPublishMQTTForID(OTdata.id, OTdata.masterslave, OTdata.value));
-        decodeAndPublishOTValue();
-        if (mqttPendingSlot.pending) {
-          if (mqttSendSuccessCount > preSuccessCount) confirmMQTTPublishSlot();
-          else                                        mqttPendingSlot.pending = false;
-        }
-      }
-      OTTRACE("post-decode");
-
-      if (OTdata.skipthis || OTdata.bGatewaySubstituted) AddLog(" <ignored> ");
-      // TASK-685: plain-English direction-aware suffix on slave Unknown-Data-Id.
-      // Emitted on every occurrence so a tester who opens telnet after the first
-      // such frame still sees the diagnostic context. The same suffix reaches the
-      // WebSocket OT Monitor via the shared ot_log_buffer.
-      if (OTdata.masterslave == 1 && OTdata.type == OT_UNKNOWN_DATA_ID) {
-        const uint8_t idx  = OTdata.id >> 3;
-        const uint8_t mask = (uint8_t)(1u << (OTdata.id & 7));
-        const bool isWriteCtx = (boilerLastMasterWasWrite[idx] & mask) != 0;
-        AddLog(isWriteCtx ? " (boiler rejected write)" : " (boiler does not implement)");
-      }
-      AddLogln();
-      OTGWDebugT(skipOTLogTimestamp(ot_log_buffer));
-      OTTRACE("post-debug");
-
-      // Send log buffer directly to WebSocket (no JSON, no queue)
-      sendLogToWebSocket(ot_log_buffer);
-      OTTRACE("post-ws");
-
-      // Throttle TCP flush to once per second instead of per-message (~10/sec).
-      // debugTelnet (SimpleTelnet) buffers output; flushing just forces a TCP push.
-      // At 10 msg/sec the per-message flush was the single largest TCP cost.
-      { static unsigned long lastOTFlushMs = 0;
-        unsigned long now = millis();
-        if ((uint32_t)(now - lastOTFlushMs) >= 1000) {
-          OTGWDebugFlush();
-          lastOTFlushMs = now;
-        }
-      }
-      ClrLog();
+      OTdata.bGatewaySubstituted = bGatewaySubstituted;
+      printAndPublishOTframe();
     } 
   } else if (buf[2]==':') { //seems to be a response to a command, so check to verify if it was
     checkOTGWcmdqueue(buf, len);

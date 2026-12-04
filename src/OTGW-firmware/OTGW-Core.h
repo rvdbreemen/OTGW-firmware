@@ -574,6 +574,7 @@ struct OpenthermData_t {
                             //on a proxy A (no preceding B — e.g. MaxTSet/57). Proxy A reaches _thermostat,
                             //_boiler and canonical; answer-override A reaches _thermostat only (ADR-069 invariant).
   time_t time;
+  char logts[16];   //"HH:MM:SS.mmmmmm" taken when the frame arrived
   /**
    * @return float representation of data packet value
    */
