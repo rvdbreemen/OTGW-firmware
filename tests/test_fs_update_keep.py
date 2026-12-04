@@ -88,14 +88,14 @@ EXPECTED_KEEP = {
     "/sat_energy.json": 64,
     "/sat_energy_estimate.json": 48,
     "/sat/sat_hcr.json": 1280,
-    "/sat_tune.json": 1024,   # TASK-1889 (ADR-260): SAT_CT_FILE_BUF, 12 one-hour blocks
+    "/sat_tune.json": 1280,   # TASK-3237 (ADR-320): SAT_CT_FILE_BUF, 12 one-hour blocks at the widest values
     "/sat_advice7d.json": 448,   # TASK-3163 (ADR-310): SAT_CA_FILE_BUF, 7 daily slots
     "/dallas_labels.ini": 2048,
     "/sat_markers.json": 2560,
     "/reboot_count.txt": 16,
     "/reboot_log.txt": 4780,   # TASK-1931: REBOOT_LOG_FILE_MAX, 20 x 239 B
 }
-TOTAL_MAX = 12800   # TASK-1931, raised by TASK-3163 for /sat_advice7d.json
+TOTAL_MAX = 13056   # TASK-1931, raised by TASK-3163 for /sat_advice7d.json and by TASK-3237 for /sat_tune.json 1280
 
 
 def function_body(src, signature_regex):

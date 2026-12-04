@@ -55,29 +55,32 @@
 #endif
 // ADR-320 parameter table (P-numbers; Robert's validated Sweep v4, amends ADR-260 and ADR-319): ONE block, no other copies of these
 // numbers. With a valid local clock the decision reads the newest SAT_CT_KEEP_HOURS counted hours of the ring (SAT_CT_WINDOW_DAYS = the
-// 12 ring slots, P1/P12), groups them by day-part, balances the offset over the parts, sizes the step and shifts the kept hours after a
+// 12 ring slots, P1/P12), groups them by day-part, balances the offset over the parts, sizes the step and with AFTER_SHIFT 1 shifts the kept hours after a
 // step. Without a clock the ADR-260 rule (all ring slots, fixed step 0.05, window emptied) stays unchanged (reason no_clock_legacy, P12).
-// Option B of Robert's open question (ADR-319 as accepted): KEEP 12, MIN_HOURS 12, PART_AT_START 0, AFTER_SHIFT 0, PENDING_HOURS 0.
+// ADR-320 as accepted (option B, register entry 591; P1 keep, P2 minimum hours, P3 day-part at the midpoint, P10 window emptied, P11 no pending):
+// KEEP 12, MIN_HOURS 12, PART_AT_START 0 (midpoint),
+// AFTER_SHIFT 0 (window emptied after a step), PENDING_HOURS 0. Option A (artifact exact: MIN_HOURS 6, PART_AT_START 1, AFTER_SHIFT 1, PENDING_HOURS 2)
+// is the same code with those four constants; the host test builds both.
 #ifndef SAT_CT_KEEP_HOURS
 #define SAT_CT_KEEP_HOURS       12     // counted hours kept for the clock path (P1)
 #endif
 #ifndef SAT_CT_MIN_HOURS
-#define SAT_CT_MIN_HOURS        6      // decide only with at least this many counted hours ... (P2)
+#define SAT_CT_MIN_HOURS        12     // decide only with at least this many counted hours ... (P2)
 #endif
 #define SAT_CT_MIN_PARTS        2      // ... covering at least this many day-parts, else few_parts (P2)
 #define SAT_CT_PARTS            4      // night 22-06, morning 06-12, afternoon 12-18, evening 18-22 (P3)
 #ifndef SAT_CT_PART_AT_START
-#define SAT_CT_PART_AT_START    1      // day-part from the hour's START on the local clock (P3); 0 = its midpoint
+#define SAT_CT_PART_AT_START    0      // day-part from the hour's MIDPOINT on the local clock (P3, option B); 1 = its start
 #endif
 #define SAT_CT_PART_NONE        0xFFu  // no valid clock when the hour closed
 #define SAT_CT_DAMP             0.8f   // step = clamp(DAMP * |E| / g, STEP_MIN, STEP_CAP) (P8)
 #define SAT_CT_STEP_MIN         0.05f  // (P8)
 #define SAT_CT_STEP_CAP         0.20f  // never 0.40 (P9, entry 589)
 #ifndef SAT_CT_AFTER_SHIFT
-#define SAT_CT_AFTER_SHIFT      1      // 1: keep the hours, offset_h -= step * g_h (P10); 0: empty the window
+#define SAT_CT_AFTER_SHIFT      0      // 0: empty the window after a step (option B); 1: keep the hours, offset_h -= step * g_h (P10)
 #endif
 #ifndef SAT_CT_PENDING_HOURS
-#define SAT_CT_PENDING_HOURS    2      // counted hours after a step before the next decision (P11)
+#define SAT_CT_PENDING_HOURS    0      // counted hours after a step before the next decision (P11, only with AFTER_SHIFT 1)
 #endif
 #ifndef SAT_CT_LEGACY_REASON
 #define SAT_CT_LEGACY_REASON    PSTR("no_clock_legacy")   // reason of a step on the clockless path (P12)

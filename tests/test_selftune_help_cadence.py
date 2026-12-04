@@ -29,11 +29,12 @@ class SelfTuneHelpCadence(unittest.TestCase):
         t = help_json()["satcurveselftune"]
         hours = const("SAT_CT_WINDOW_DAYS") * const("SAT_CT_HOURS_PER_DAY")   # ADR-260: one-hour decision blocks
         self.assertEqual(const("SAT_CT_HOURS_PER_DAY"), 1)
-        # ADR-320 (TASK-3237): the help names the clock path (6 hours, 2 parts, 0.05-0.20, 2 new hours) and the clockless rule (12 hours, 0.05)
-        self.assertEqual((const("SAT_CT_MIN_HOURS"), const("SAT_CT_MIN_PARTS"), const("SAT_CT_PENDING_HOURS")), (6, 2, 2))
-        self.assertIn("at least 2 parts of the day are needed (at least 6 counted hours)", t)
+        # ADR-320 (TASK-3237), option B (Robert, DM 1578289785905352789): 12 counted hours, at least 2 day-parts with a clock, step 0.05 to 0.20,
+        # only an offset above 1.0 C moves the curve, the window is emptied after a step
+        self.assertEqual((const("SAT_CT_MIN_HOURS"), const("SAT_CT_MIN_PARTS"), const("SAT_CT_PENDING_HOURS"), const("SAT_CT_AFTER_SHIFT")), (12, 2, 0, 0))
+        self.assertIn("12 counted hours from at least 2 parts of the day", t)
+        self.assertIn("more than 1.0 °C", t)
         self.assertIn("0.05 to 0.20", t)
-        self.assertIn("waits for 2 new counted hours", t)
         self.assertIn(f"at least {hours} counted hours apart", t)
         self.assertIn("Without a clock the step is 0.05", t)
         self.assertNotIn("at most once a day", t)
@@ -49,7 +50,7 @@ class SelfTuneHelpCadence(unittest.TestCase):
     def test_types_comment_matches(self):
         line = next(l for l in (SRC / "SATtypes.h").read_text(encoding="utf-8").splitlines()
                     if "bCurveSelfTune" in l and "=" in l)
-        self.assertIn("without a clock it steps 0.05 and empties the 12-hour window", line)   # ADR-320 (TASK-3237) over TASK-1889 (ADR-260)
+        self.assertIn("at least 12 counted hours apart", line)   # TASK-1889 (ADR-260) holds under option B
         self.assertNotIn("at most once a day", line)
 
 

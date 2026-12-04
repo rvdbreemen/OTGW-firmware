@@ -1382,9 +1382,10 @@ class HourWindow(unittest.TestCase):
     def test_adr320_constant_block_values(self):
         # ADR-320 parameter table: one block in the header; a later change of a value shows in this diff
         hdr = SAT_HDR.read_text(encoding="utf-8")
-        want = {"SAT_CT_KEEP_HOURS": "12", "SAT_CT_MIN_HOURS": "6", "SAT_CT_MIN_PARTS": "2", "SAT_CT_PART_AT_START": "1",
-                "SAT_CT_DAMP": "0.8f", "SAT_CT_STEP_MIN": "0.05f", "SAT_CT_STEP_CAP": "0.20f", "SAT_CT_AFTER_SHIFT": "1",
-                "SAT_CT_PENDING_HOURS": "2", "SAT_CT_BAND_C": "1.0f"}
+        # Robert chose option B on 2026-12-04 (DM 1578289785905352789): the four switches below are the B values
+        want = {"SAT_CT_KEEP_HOURS": "12", "SAT_CT_MIN_HOURS": "12", "SAT_CT_MIN_PARTS": "2", "SAT_CT_PART_AT_START": "0",
+                "SAT_CT_DAMP": "0.8f", "SAT_CT_STEP_MIN": "0.05f", "SAT_CT_STEP_CAP": "0.20f", "SAT_CT_AFTER_SHIFT": "0",
+                "SAT_CT_PENDING_HOURS": "0", "SAT_CT_BAND_C": "1.0f"}
         for name, val in want.items():
             self.assertRegex(hdr, rf"#define {name}\s+{re.escape(val)}\b", name)
 
@@ -1459,6 +1460,8 @@ def part_hour(h, sig, shape=17.4, n=4, minute=0):
     return [f"H:{h}", f"HM:{minute}"] + [tk(sig=sig, shape=shape)] * n + [f"A:{HOUR}"]
 
 
+OPTION_A = ("#define SAT_CT_MIN_HOURS 6\n#define SAT_CT_PART_AT_START 1\n#define SAT_CT_AFTER_SHIFT 1\n#define SAT_CT_PENDING_HOURS 2\n")
+
 NIGHT, MORNING, AFTERNOON, EVENING = (23, 0, 1, 2, 3), (6, 7, 8, 9), (12, 13, 14, 15), (18, 19, 20, 21)
 
 
@@ -1471,11 +1474,13 @@ class DayPartTune(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.tmp = tempfile.TemporaryDirectory()
-        cls.exe = build(Path(cls.tmp.name), name="dp", prefix="")
-        # the two ADR-320 switches Robert's open question can flip (constants in the one block of SATcurveTune.h)
-        cls.exe_mid = build(Path(cls.tmp.name), name="dpmid", prefix="#define SAT_CT_PART_AT_START 0\n")
-        cls.exe_empty = build(Path(cls.tmp.name), name="dpempty", prefix="#define SAT_CT_AFTER_SHIFT 0\n#define SAT_CT_PENDING_HOURS 0\n"
-                                                                         "#define SAT_CT_MIN_HOURS 12\n#define SAT_CT_PART_AT_START 0\n")
+        # Robert chose option B (DM 1578289785905352789): the firmware's own constants (prefix "") are B. Option A, the artifact as
+        # drafted (6 hours, day-part at the hour's start, hours shifted and kept after a step, 2 hours pending), is the same code with
+        # four constants of the one block in SATcurveTune.h; the cases a-f below that describe it run on this explicit A build.
+        cls.exe_b = build(Path(cls.tmp.name), name="dpb", prefix="")
+        cls.exe = build(Path(cls.tmp.name), name="dp", prefix=OPTION_A)
+        cls.exe_mid = build(Path(cls.tmp.name), name="dpmid", prefix=OPTION_A.replace("PART_AT_START 1", "PART_AT_START 0"))
+        cls.exe_empty = cls.exe_b
 
     @classmethod
     def tearDownClass(cls):
@@ -1607,6 +1612,26 @@ class DayPartTune(unittest.TestCase):
         self.assertTrue(text.endswith("}"), text)
         self.assertLess(len(text), 1024)
         self.assertRegex(text, r'"n":12,')
+
+    def test_e_worst_case_v4_file_is_complete_and_restores_all_twelve_hours(self):
+        # Architect review of 20d42d778: 12 blocks, 1 s tick interval (3600 ticks an hour, 1800 per phase), widest signal +-49.5, shape 99.99, every
+        # counter at its largest. With a 1024 byte buffer the writer cuts the closing brace and satTuneParse drops the whole file.
+        f = Path(self.tmp.name) / "dp_worst.json"
+        toks = []
+        for h in (23, 0, 1, 6, 7, 8, 12, 13, 14, 18, 19, 20):
+            toks += [f"H:{h}"] + [tk(sig=-49.5, err=3.0, shape=99.99)] * 1800 + [tk(sig=49.5, err=0.0, shape=99.99)] * 1800 + [f"A:{HOUR}"]
+        self.run_tokens(["int:1"] + toks, file=f)
+        text = f.read_text()
+        print("worst-case v4 file bytes:", len(text))
+        self.assertTrue(text.endswith("}"), "the writer cut the closing brace: " + text[-40:])
+        self.assertLess(len(text), 1280)
+        self.assertEqual(self.sat_ct_file_buf(), 1280)
+        o = self.run_tokens(part_hour(8, 0.5), file=f)
+        self.assertTrue(any(l.startswith("SATTUNER restored=12") for l in o.log), o.log[:3])
+
+    def sat_ct_file_buf(self):
+        text = SAT_INO.read_text(encoding="utf-8")
+        return int(re.search(r"#define SAT_CT_FILE_BUF (\d+)", text).group(1))
 
     # AC6: after a step the stored hours are SHIFTED by step x shape/4 and kept, the next decision needs 2 new counted hours
     def six_hours_at_1_2(self):

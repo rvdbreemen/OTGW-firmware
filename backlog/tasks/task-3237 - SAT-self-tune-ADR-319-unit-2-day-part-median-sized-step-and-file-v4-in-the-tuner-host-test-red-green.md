@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-03T22:16:57Z'
-updated_date: '2026-12-04 05:31'
+updated_date: '2026-12-04 06:09'
 labels:
   - sat
   - self-tune
@@ -45,4 +45,14 @@ PLAN (06:31, otgw-dev; ADR-320 docs/adr/ADR-320-*.md, Decision 1-7 lines 95-114;
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-03 23:5x re-cut (otgw-architect): implement ADR-320 (6 counted hours, minimum 6 hours over 2 day-parts, shift by step x shape/4 after a step and keep the hours, next decision after 2 new counted hours, cap 0.20, ADR-228 veto kept), unless the TASK-3236 verdict changes the after-step rule; then ADR-320 is updated first. Starts right behind 3236, not held for Sergeant D (Robert 23:38).
+
+PROGRESS 06:56 (otgw-dev): committed 20d42d778 on origin/dev f64ff49e6, prerelease beta.536. Built to ADR-320 parameter table P1-P15 (architect rulings 06:34 and 06:39): constant block in SATcurveTune.h (KEEP 12, MIN_HOURS 6, MIN_PARTS 2, PART_AT_START 1, DAMP 0.8, STEP_MIN 0.05, STEP_CAP 0.20, AFTER_SHIFT 1, PENDING 2); ring stays 12 slots; clock path = satTuneDecideClock, no-clock/simulation = satTuneDecideLegacy (ADR-260 rule unchanged, reason no_clock_legacy); after-step rule = satTuneShiftAfterStep (one function, AFTER_SHIFT 0 gives the ADR-319 option B emptying).
+
+EVIDENCE red: OTGW-field-data/_comms/task3237/red_before_95c8bc79f.txt: python tests/test_sat_curve_selftune.py DayPartTune on the unchanged tuner: Ran 12 tests, FAILED (failures=10). EVIDENCE green: green_after.txt (DayPartTune 14 OK at that time); now Ran 18 tests OK. Whole file: Ran 137 tests, OK (skipped=1). Other tuner files OK: test_sat_curve_advice 13, replay_gate 4, tolerance_band 30, cold_cut 12, pwm_override 84, sim_end_restore 6, fs_update_keep 38, cycle_classifier 44, closedloop 5, help_cadence 3, progmem_assets_deflated 4. evaluate.py --quick: 110 checks, 0 failed, 0 warnings (evaluate_quick.txt). File v4 widest case (12 slots, 10 s interval, +-49.5, shape 99.99): 986 bytes < 1024.
+
+NOT VERIFIED yet: esp32-combo build (running), bench (simulation mode uses the legacy path by P15, so the new path is covered by the host tests on the real tuner block only), full run_tests on the NAS. Side effects: help text of satcurveselftune changed (settingsHelp.h, settingsHelpGz.h regenerated); scripts/sat_selftune_replay.py driver pins SAT_CT_LEGACY_REASON to phases_agree because the driver has no clock; manuals docs/manuals/*/ch05 and MANUAL.md still describe the 12 h / 0.05 / emptied rule and need the docs lane.
+
+DECISION 07:09: Robert chose option B (DM 1578289785905352789); ADR-320 Accepted as B on dev (aa533ba71, register entry 591). The plan above (6 hours, day-part at the start, shift and keep, 2 pending hours) is replaced by the four constants of the one block in SATcurveTune.h: MIN_HOURS 12, PART_AT_START 0 (midpoint), AFTER_SHIFT 0 (window emptied after a step), PENDING_HOURS 0. KEEP 12, MIN_PARTS 2, DAMP 0.8, step 0.05-0.20, band 1.0 C, ADR-228 veto and the legacy no-clock path are unchanged. Option A stays tested as an explicit extra build in DayPartTune (OPTION_A prefix). AC wording that names 6 hours, shift or 2 pending hours is read as the A variant; the B values are asserted by test_adr320_constant_block_values.
+
+ARCHITECT FINDING (review of 20d42d778): worst-case /sat_tune.json was above SAT_CT_FILE_BUF 1024, the writer cut the closing brace and satTuneParse dropped the file. RED: _comms/task3237/red_filebuf_1024.txt (DayPartTune.test_e_worst_case_v4_file_is_complete_and_restores_all_twelve_hours, 12 blocks, 1 s interval, 1800 ticks per phase, +-49.5, shape 99.99: 1023 bytes, no closing brace, FAIL). GREEN with SAT_CT_FILE_BUF 1280: 1034 bytes, complete, restored=12. Also raised KEEP_LIST /sat_tune.json to 1280 and KEEP_TOTAL_MAX 12800 to 13056 (the sum of the keep maxima would have broken the static_assert in the build; test_fs_update_keep caught it).
 <!-- SECTION:NOTES:END -->

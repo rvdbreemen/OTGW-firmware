@@ -7117,7 +7117,7 @@ static void satTuneCloseDay(SatTune& t, float coeff, uint32_t tickMs, SatTuneDay
 // per block i: c = counted hours (1), s = sum of their hour means, w/x = warm-up ticks/signal sum, f/y = floating ticks/sum,
 // p = day-part 0..3 (255 = no clock), h = mean curve shape. k = counted hours since the last step.
 // A version-1, -2 or -3 file is dropped on restore. The partial counters of the current day are not kept: at the decision they are zero.
-#define SAT_CT_FILE_BUF 1024  // 12 one-hour blocks fit with room to spare (ADR-260/320; host test: round trip at the limits)
+#define SAT_CT_FILE_BUF 1280  // 12 one-hour blocks at the widest values are 1059 bytes (1 s tick interval, host test: round trip at the limits)
 static void satTuneFormat(const SatTune& t, float coeff, char* out, size_t n)
 {
   int pos = snprintf_P(out, n, PSTR("{\"v\":%u,\"coeff\":%.2f,\"n\":%u,\"k\":%u"), (unsigned)SAT_CT_FILE_VERSION, (double)coeff,
@@ -7355,7 +7355,7 @@ static void satTuneSaveWindow()
 {
   if (settings.sat.bSimulation) return;
   if (_sat_tune.winDays == 0) { satTuneFileRemove(); return; }
-  static char buf[SAT_CT_FILE_BUF];   // ADR-260: 1 KB, off the loop task stack (loop task only, not re-entered)
+  static char buf[SAT_CT_FILE_BUF];   // ADR-260: 1.25 KB, off the loop task stack (loop task only, not re-entered)
   satTuneFormat(_sat_tune, settings.sat.fHeatingCurveCoeff, buf, sizeof(buf));
   satTuneFileWrite(buf);
 }
@@ -7364,7 +7364,7 @@ static void satTuneSaveWindow()
 // current coefficient; otherwise the file is stale and goes.
 static void satTuneRestoreWindow()
 {
-  static char buf[SAT_CT_FILE_BUF];   // ADR-260: 1 KB, off the loop task stack (loop task only, not re-entered)
+  static char buf[SAT_CT_FILE_BUF];   // ADR-260: 1.25 KB, off the loop task stack (loop task only, not re-entered)
   if (!satTuneFileRead(buf, sizeof(buf))) return;
   const uint8_t days = satTuneParse(buf, _sat_tune, settings.sat.fHeatingCurveCoeff);
   SATDebugTf(PSTR("SATTUNER restored=%u coeff=%.2f\r\n"), (unsigned)days, (double)settings.sat.fHeatingCurveCoeff);
