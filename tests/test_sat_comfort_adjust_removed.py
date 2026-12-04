@@ -57,18 +57,19 @@ class ComfortAdjustRemoved(unittest.TestCase):
         sat = read("SATcontrol.ino")
         self.assertNotIn("state.sat.fHumidity = state.sat.weather.fHumidity", sat)
 
-    def test_thermal_comfort_ssi_path_uses_the_one_validity_rule(self):
+    def test_thermal_comfort_is_gone(self):
+        # TASK-3180 (entries 515, 597, 598): the Thermal comfort model and its humidity input are removed;
+        # the full check is tests/test_sat_thermal_comfort_removed_3180.py
         sat = read("SATcontrol.ino")
-        self.assertIn("settings.sat.bThermalComfort", sat)
-        self.assertIn("satHumidityFresh(millis())", sat)
-        self.assertIn("satCalcSimmerIndex(otRoom, state.sat.fHumidity)", sat)
-        self.assertIn("settings.sat.iHumidityTimeoutS", sat)
-        self.assertIn('"SATthermalcomfort"', read("settingStuff.ino"))
+        self.assertNotIn("bThermalComfort", sat)
+        self.assertNotIn("satHumidityFresh", sat)
+        self.assertNotIn("satCalcSimmerIndex", sat)
+        self.assertNotIn("SATthermalcomfort", read("settingStuff.ino"))
 
     def test_command_dispatch_has_no_comfort_adjust(self):
         mq = read("MQTTstuff.ino")
         self.assertNotRegex(mq, r'"comfort_(adjust|humidity|max_offset)"')
-        self.assertIn('"thermal_comfort"', mq)
+        self.assertNotIn('"thermal_comfort"', mq)   # TASK-3180
 
     def test_ha_switch_is_gone_and_old_entity_is_retired(self):
         ha = read("MQTTHaDiscovery.cpp")

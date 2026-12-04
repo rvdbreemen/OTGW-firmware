@@ -557,7 +557,6 @@ Buitentemperatuur aanleveren vanuit een externe bron. Overschrijft de OT MsgID 2
 
 | Methode | Pad | Beschrijving |
 |---------|-----|-------------|
-| POST | `/api/v2/sat/humidity` | Luchtvochtigheid (0-100%) |
 | POST | `/api/v2/sat/preset` | Voorinstelling activeren (`comfort`, `eco`, `away`, `sleep`, `activity`, `home`) |
 | POST | `/api/v2/sat/enable` | SAT in-/uitschakelen (`true`/`false` of `1`/`0`) |
 | POST | `/api/v2/sat/mode` | Bedrijfsmodus instellen (`continuous`, `pwm`, `auto`) |
@@ -1085,7 +1084,6 @@ Onderwerp: `{TopTopic}/set/{UniqueId}/sat/<commando>`. Commandonamen zijn niet h
 | `sat/enabled` | `"true"` / `"false"` (ook `"on"` / `"off"`, `"1"` / `"0"`) | SAT in- of uitschakelen |
 | `sat/control_mode` | `"continuous"` / `"pwm"` / `"auto"` (of `"1"` / `"2"` / `"0"`) / `"off"` | Genegeerd sinds deze versie: SAT kiest zelf tussen continu en PWM en het commando schrijft alleen een logregel (zodat Home Assistant-automatiseringen die het sturen niet breken). `"off"` zet SAT nog steeds uit, net als `sat/enabled` 0 |
 | `sat/preset` | `"comfort"` / `"eco"` / `"away"` / `"sleep"` / `"activity"` / `"home"` / `"none"` | Voorinstelling activeren; `"none"` wist de voorinstelling |
-| `sat/humidity` | `"58"` (0 tot 100) | Luchtvochtigheid binnen (%) doorgeven |
 | `sat/weather_lat` | `"52.3702"` (-90 tot 90) | Breedtegraad van de weerlocatie instellen; alles behalve één getal binnen het bereik wordt genegeerd. De status staat retained op `sat/weather_lat` |
 | `sat/weather_lon` | `"4.8952"` (-180 tot 180) | Lengtegraad van de weerlocatie instellen; zelfde regel. De status staat retained op `sat/weather_lon` |
 | `sat/heating_mode` | `"comfort"` / `"eco"` | Verwarmingsmodus instellen |
@@ -1123,8 +1121,6 @@ De onderstaande commando's geven de payload ongewijzigd door aan de genoemde ins
 | `sat/summer_simmer` | `SATsummersimmer` |
 | `sat/summer_threshold` | `SATsummerthreshold` |
 | `sat/summer_min_hours` | `SATsummerminhours` |
-| `sat/thermal_comfort` | `SATthermalcomfort` |
-| `sat/humidity_timeout_s` | `SAThumiditytimeout` |
 | `sat/simulation` | `SATsimulation` |
 | `sat/ble_enable` | `SATbleenable` |
 | `sat/ble_failover` | `SATblefailover` |

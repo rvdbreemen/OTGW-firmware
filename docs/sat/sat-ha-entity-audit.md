@@ -3,6 +3,8 @@
 Date: 2026-10-29. Source: `dev` at `fc06acb6f` (alpha.535), code read only, no device.
 Origin: TASK-1466 decision 6 (Robert, 2026-10-29). Implementation of the additions is a separate task (draft at the end).
 
+Update (TASK-3180): the Thermal comfort model was removed. The topics `sat/humidity`, `sat/humidity_valid`, `sat/summer_simmer_index`, `sat/summer_simmer_perception`, `sat/thermal_comfort` and `sat/humidity_timeout_s` no longer exist and their rows are dropped below. The counts and line numbers in this audit are as of the audit date. The thermo-nova climate attributes `current_humidity`, `summer_simmer_index` and `summer_simmer_perception` are listed as reference only.
+
 ## Summary
 
 | | Count |
@@ -95,13 +97,11 @@ If Robert accepts every recommendation, the additions grow from 13 to 19 (4 bina
 | Topic | Published at | Duplicates |
 |---|---|---|
 | `sat/pressure` | `:3530` | `sat/ch_pressure` (discovered, `MQTTHaDiscovery.cpp:333`). This one is the smoothed value. |
-| `sat/humidity` | `:3600` | `sat/ble_humidity` (discovered) and the climate attribute `current_humidity` (`climate.py:235`) |
-| `sat/humidity_valid` | `:3601` | Validity flag for the above |
 | `sat/current_modulation` | `:3540` | OT RelModLevel entity |
 | `sat/auto_tune` | `:3612` | `ON`/`OFF` duplicate of `sat/auto_tune_enable` (switch state) |
 | `sat/simulation` | `:3606` | `ON`/`OFF` duplicate of `sat/simulation_enable` (switch state) |
 | `sat/dhw_setpoint` | `:3697` | The DHW setpoint is controllable through the OT `dhw_control` climate entity (`MQTTHaDiscovery.cpp:2960`); `TdhwSet` (`:105`) is its read-only sensor. thermo-nova's number (`number.py:24`) maps to the same boiler value. |
-| `sat/ssi` | `:3663` | Same value as `sat/summer_simmer_index`; **TASK-1485 removes it** |
+| `sat/ssi` | `:3663` | Same value as the former `sat/summer_simmer_index` (itself removed in TASK-3180); **TASK-1485 removes it** |
 | `sat/curve_recommendation` | `:3552` | Same information as `sat/heating_curve_recommendation` (added in §1); TASK-1485 keeps both topics |
 | `sat/curve_recommendation_attributes` | `:3562` | JSON attributes; see the implementation note (attach to the §1 recommendation entity) |
 | `sat/manufacturer_id` | `:3797` | Numeric form of `sat/manufacturer` (added in §1) |
@@ -117,8 +117,6 @@ These are diagnostic values for logs and Grafana. An entity per value would add 
 |---|---|---|---|
 | `sat/pre_custom_temperature` | `:3501` | > 0 | climate attribute |
 | `sat/pre_activity_temperature` | `:3504` | > 0 | climate attribute |
-| `sat/summer_simmer_index` | `:3664` | fresh humidity | climate attribute |
-| `sat/summer_simmer_perception` | `:3665` | fresh humidity | climate attribute |
 | `sat/solar_gain` | `:3591` | none | climate attribute `solar_gain_active` |
 | `sat/solar_gain_sun_elevation` | `:3594` | sun elevation valid | climate attribute |
 | `sat/indoor_rise_rate` | `:3592` | none | climate attribute `solar_gain_rise_per_hour` |
@@ -144,7 +142,7 @@ These are diagnostic values for logs and Grafana. An entity per value would add 
 
 These mirror a persisted setting so MQTT clients can read it. thermo-nova keeps all of them in its config flow, not as entities. Changing them goes through the UI, REST or the MQTT command.
 
-`sat/boiler_capacity` `:3781`, `sat/boiler_efficiency` `:3784`, `sat/boiler_rated_kw` `:3783`, `sat/control_interval` `:3775`, `sat/cycles_per_hour` `:3625`, `sat/deadband` `:3774`, `sat/dhw_capacity` `:3782`, `sat/error_monitoring` `:3623`, `sat/flame_off_offset` `:3777`, `sat/flow_offset` `:3778`, `sat/heating_mode` `:3624`, `sat/humidity_timeout_s` `:3802`, `sat/max_modulation` `:3776`, `sat/max_pressure` `:3788`, `sat/max_pressure_drop` `:3789`, `sat/min_pressure` `:3787`, `sat/mod_sup_delay` `:3779`, `sat/mod_sup_offset` `:3780`, `sat/preset_activity` `:3794`, `sat/preset_away` `:3792`, `sat/preset_comfort` `:3790`, `sat/preset_eco` `:3791`, `sat/preset_home` `:3795`, `sat/preset_sleep` `:3793`, `sat/sensor_max_age` `:3622`, `sat/solar_freeze_integral` `:3627`, `sat/summer_threshold` `:3785`, `sat/target_temp_step` `:3786`, `sat/thermal_coeff` `:3583`, `sat/thermal_comfort` `:3801`, `sat/valve_offset` `:3626`, `sat/auto_tune_rate` `:3615` (gate: auto-tune on).
+`sat/boiler_capacity` `:3781`, `sat/boiler_efficiency` `:3784`, `sat/boiler_rated_kw` `:3783`, `sat/control_interval` `:3775`, `sat/cycles_per_hour` `:3625`, `sat/deadband` `:3774`, `sat/dhw_capacity` `:3782`, `sat/error_monitoring` `:3623`, `sat/flame_off_offset` `:3777`, `sat/flow_offset` `:3778`, `sat/heating_mode` `:3624`, `sat/max_modulation` `:3776`, `sat/max_pressure` `:3788`, `sat/max_pressure_drop` `:3789`, `sat/min_pressure` `:3787`, `sat/mod_sup_delay` `:3779`, `sat/mod_sup_offset` `:3780`, `sat/preset_activity` `:3794`, `sat/preset_away` `:3792`, `sat/preset_comfort` `:3790`, `sat/preset_eco` `:3791`, `sat/preset_home` `:3795`, `sat/preset_sleep` `:3793`, `sat/sensor_max_age` `:3622`, `sat/solar_freeze_integral` `:3627`, `sat/summer_threshold` `:3785`, `sat/target_temp_step` `:3786`, `sat/thermal_coeff` `:3583`, `sat/valve_offset` `:3626`, `sat/auto_tune_rate` `:3615` (gate: auto-tune on).
 
 The PV-boost settings are not in this list: `MQTTstuff.ino` already exposes them as a switch and numbers (see Summary).
 

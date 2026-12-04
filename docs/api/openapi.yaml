@@ -3015,9 +3015,9 @@ paths:
         - SAT
       summary: Get SAT runtime status
       description: |
-        Returns the full SAT runtime state as a flat JSON object with 132 fields
+        Returns the full SAT runtime state as a flat JSON object with 129 fields
         covering control mode, setpoints, PID state, temperature sensors, cycle
-        diagnostics, pressure, power, thermal model, comfort, and BLE inputs
+        diagnostics, pressure, power, thermal model, and BLE inputs
         (schema `SatStatus`).
 
         Add `?detail=full` to get the compact health view instead: a SEPARATE
@@ -3486,36 +3486,6 @@ paths:
       responses:
         '200':
           description: Control mode set
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/StatusOk'
-        '400':
-          $ref: '#/components/responses/BadRequestJson'
-        '405':
-          $ref: '#/components/responses/MethodNotAllowedJson'
-
-  /v2/sat/humidity:
-    post:
-      security:
-        - basicAuth: []
-      tags:
-        - SAT
-      summary: Push indoor humidity
-      description: |
-        Injects an indoor humidity reading (0-100 %). Used when humidity-based comfort
-        adjustment is enabled. Body is a plain numeric string or JSON `{"value":"62.5"}`.
-      operationId: setSatHumidity
-      requestBody:
-        required: true
-        content:
-          text/plain:
-            schema:
-              type: string
-              example: "62.5"
-      responses:
-        '200':
-          description: Humidity accepted
           content:
             application/json:
               schema:
@@ -4538,9 +4508,9 @@ components:
       type: object
       description: |
         SAT runtime status as a flat JSON object (no wrapper). Returned by
-        `GET /v2/sat/status`. Contains 132 fields covering control mode,
+        `GET /v2/sat/status`. Contains 129 fields covering control mode,
         setpoints, PID state, temperature sensors, cycle diagnostics, pressure,
-        power, thermal model, comfort, and BLE inputs. Field set may grow as the
+        power, thermal model, and BLE inputs. Field set may grow as the
         SAT engine evolves; consumers must ignore unknown keys. Add
         `?detail=full` for the compact health view (see `SatHealth`).
       properties:
@@ -4990,12 +4960,6 @@ components:
         summer_min_hours:
           type: integer
           description: "Minimum hours above threshold to enter summer mode"
-        humidity:
-          type: integer
-          description: "Relative humidity (%)"
-        humidity_valid:
-          type: boolean
-          description: "Humidity reading valid"
         simulation:
           type: boolean
           description: "Simulation mode active"
@@ -5015,9 +4979,6 @@ components:
         error_monitoring:
           type: boolean
           description: "Error monitoring enabled"
-        thermal_comfort:
-          type: boolean
-          description: "Thermal-comfort mode active"
         heating_mode:
           type: string
           description: "Heating mode label (comfort/eco/etc.)"
@@ -5174,13 +5135,10 @@ components:
         summer_hours_above: 0.0
         summer_threshold: 18.0
         summer_min_hours: 6
-        humidity: 0
-        humidity_valid: false
         simulation: false
         sim_available: true
         sensor_max_age: 21600
         error_monitoring: false
-        thermal_comfort: false
         heating_mode: "comfort"
         cycles_per_hour: 3
         valve_offset: 0.0

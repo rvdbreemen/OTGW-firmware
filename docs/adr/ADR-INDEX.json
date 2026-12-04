@@ -13534,12 +13534,13 @@
           "Keep the mode PWM through a full heating-off that starts in PWM; send CH 0, minimum CS and maximum modulation while paused.",
           "Resume only through the existing schedule: off time since the anchor, per-hour start limit, 180 s minimum ON time.",
           "Keep the tolerance-band stop and the hot-water path as they are.",
-          "Keep a heating-off that starts in continuous ending in continuous (nothing to pause)."
+          "Keep a heating-off that starts in continuous ending in continuous (nothing to pause).",
+          "Save the PWM flag as off while paused, so a restart during a pause comes back in continuous (entry 594, no change to the restart outcome)."
         ],
         "must_not": [
           "Skip the off wait when heating returns (no pwmentryPending on resume).",
           "Add a time limit on the pause: entry 593 and 5.1.0 have none.",
-          "Change what happens after a gateway restart: that is Q-PWMBOOT1a and the restart part of entry 462."
+          "Change what happens after a gateway restart (entry 594): no saved phase, no resume in the OFF phase as 5.1.0 does."
         ],
         "exceptions": [
           "Switching SAT off (SATcontrol.ino:6414-6416, mode OFF) still ends PWM; it is not a full heating-off in the question that entry 593 answers."
@@ -13548,6 +13549,47 @@
       },
       "scope": {
         "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-324",
+      "title": "SAT removes the Thermal comfort model and its humidity input: setting, REST keys and MQTT topics are retired",
+      "path": "ADR-324-sat-removes-the-thermal-comfort-model-and-its-humidity-input-setting-rest-keys-and-mqtt-topics-are-retired.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-12-04",
+      "decision_summary": "State one concrete chosen approach and its rationale.",
+      "topics": [],
+      "aliases": [],
+      "components": [],
+      "symbols": [],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "State required implementation constraints."
+        ],
+        "must_not": [
+          "State prohibited implementation choices."
+        ],
+        "exceptions": [
+          "State explicit exceptions, or None."
+        ],
+        "verification": [
+          "Name the test, command, or source anchor that verifies this decision."
+        ]
+      },
+      "scope": {
+        "path_globs": [
+          "src/**/*.py"
+        ]
       },
       "metadata": {
         "binding": false,

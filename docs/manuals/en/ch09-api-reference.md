@@ -610,10 +610,6 @@ Push an outdoor temperature reading. Overrides the OT MsgID 27 value and the Ope
 
 **Request body:** Plain numeric string, e.g., `"7.5"`.
 
-##### POST /api/v2/sat/humidity
-
-Push indoor humidity reading (0-100%). Used for Summer Simmer Index calculation.
-
 ##### POST /api/v2/sat/preset
 
 Apply a named comfort preset.
@@ -1292,7 +1288,6 @@ Topic: `{TopTopic}/set/{UniqueId}/sat/<command>`. Command names are matched case
 | `sat/enabled` | `"true"` / `"false"` (also `"on"` / `"off"`, `"1"` / `"0"`) | Enable / disable SAT |
 | `sat/control_mode` | `"continuous"` / `"pwm"` / `"auto"` (or `"1"` / `"2"` / `"0"`) / `"off"` | Ignored since this version: SAT chooses between continuous and PWM by itself and the command only writes a log line (so Home Assistant automations that send it do not break). `"off"` still switches SAT off, the same as `sat/enabled` 0 |
 | `sat/preset` | `"comfort"` / `"eco"` / `"away"` / `"sleep"` / `"activity"` / `"home"` / `"none"` | Apply a preset; `"none"` clears it |
-| `sat/humidity` | `"58"` (0 to 100) | Push indoor humidity (%) |
 | `sat/weather_lat` | `"52.3702"` (-90 to 90) | Set the weather location latitude; anything but one number in range is ignored. State is retained on `sat/weather_lat` |
 | `sat/weather_lon` | `"4.8952"` (-180 to 180) | Set the weather location longitude; same rule. State is retained on `sat/weather_lon` |
 | `sat/heating_mode` | `"comfort"` / `"eco"` | Set heating mode |
@@ -1330,8 +1325,6 @@ The commands below pass the payload unchanged to the named setting, the same set
 | `sat/summer_simmer` | `SATsummersimmer` |
 | `sat/summer_threshold` | `SATsummerthreshold` |
 | `sat/summer_min_hours` | `SATsummerminhours` |
-| `sat/thermal_comfort` | `SATthermalcomfort` |
-| `sat/humidity_timeout_s` | `SAThumiditytimeout` |
 | `sat/simulation` | `SATsimulation` |
 | `sat/ble_enable` | `SATbleenable` |
 | `sat/ble_failover` | `SATblefailover` |

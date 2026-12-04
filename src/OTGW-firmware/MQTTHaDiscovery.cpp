@@ -3953,7 +3953,7 @@ static const RetiredSatEntity kRetiredSatEntities[] PROGMEM = {
   { "switch", "sat_ovp_enabled", "/sat/ovp_enabled" },   // RETIRED-SAT-ENTITY TASK-1460 (removed in TASK-891.6)
   { nullptr, nullptr, "/sat/ovp_value" },   // RETIRED-SAT-ENTITY TASK-1460: retained value topic, no entity
   { nullptr, nullptr, "/sat/auto_gains_value" },   // RETIRED-SAT-ENTITY TASK-1357: retained value topic, no entity
-  { nullptr, nullptr, "/sat/ssi" },   // RETIRED-SAT-ENTITY TASK-1485: duplicate of sat/summer_simmer_index, no entity
+  { nullptr, nullptr, "/sat/ssi" },   // RETIRED-SAT-ENTITY TASK-1485: duplicate of the Summer Simmer index topic, no entity
   { "sensor", "sat_sat_overshoot_margin", "/sat/overshoot_margin" },   // RETIRED-SAT-ENTITY TASK-3151.3: one overshoot margin, sat/pwm_switch_margin (Robert 2026-11-28)
   { "switch", "sat_auto_tune_enable", "/sat/auto_tune_enable" },   // RETIRED-SAT-ENTITY TASK-1413: hourly coefficient auto-tune removed (entry 72)
   { nullptr, nullptr, "/sat/auto_tune" },   // RETIRED-SAT-ENTITY TASK-1413: retained state topic, no entity
@@ -3961,6 +3961,10 @@ static const RetiredSatEntity kRetiredSatEntities[] PROGMEM = {
   { nullptr, nullptr, "/sat/deadband" },   // RETIRED-SAT-ENTITY TASK-1417: retained value topic, no entity (entry 76)
   { nullptr, nullptr, "/otgw32/ch_suspended" },   // RETIRED-SAT-ENTITY TASK-1684: retained OT-Direct state topic of the removed CH hysteresis, no entity
   { "sensor", "sat_sat_ble_temp_valid", nullptr },   // RETIRED-SAT-ENTITY TASK-1462: now a binary_sensor; the state topic sat/ble_temp_valid stays
+  { nullptr, nullptr, "/sat/thermal_comfort" },   // RETIRED-SAT-ENTITY TASK-3180: Thermal comfort removed (entries 515, 597), retained setting topic, no entity
+  { nullptr, nullptr, "/sat/humidity_timeout_s" },   // RETIRED-SAT-ENTITY TASK-3180: humidity input removed (entry 598), retained setting topic, no entity
+  { nullptr, nullptr, "/sat/summer_simmer_index" },   // RETIRED-SAT-ENTITY TASK-3180: Summer Simmer index removed (entry 597), state topic, no entity
+  { nullptr, nullptr, "/sat/summer_simmer_perception" },   // RETIRED-SAT-ENTITY TASK-3180: Summer Simmer perception removed (entry 597), state topic, no entity
 };
 
 size_t retiredSatEntityCount() {

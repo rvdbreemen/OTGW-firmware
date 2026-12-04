@@ -12,6 +12,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - `flash_otgw --migrate --host` checks that the board on USB has the MAC address of the unit at `--host` and refuses before any write when it differs, when esptool sees more than one candidate USB port and no `--port` was given, or when the unit reports no MAC; the write is pinned to the verified port (TASK-3258).
 - `flash_otgw.bat` downloads esptool without PowerShell (`curl.exe`, `certutil.exe`, `tar.exe`; Windows 10 1803 or later) and both flash tools check the download against a pinned SHA-256 (trust on first use: the pin is the hash of the archive as first fetched, it does not prove the archive is the one upstream intended). `--migrate` also saves and restores `/sat_pwm_state.json` (TASK-2966, TASK-3178).
 
+### Removed
+- SAT Thermal comfort model removed (TASK-3180): setting SATthermalcomfort, sat/thermal_comfort, the humidity input (MQTT sat/humidity, REST POST /api/v2/sat/humidity, SAThumiditytimeout, sat/humidity_timeout_s, state.sat.humidity, state.sat.humidity_valid) and the topics sat/summer_simmer_index and sat/summer_simmer_perception. SAT regulates on the measured room temperature in every path. A stored thermal-comfort value in settings.ini is ignored. The summer cutoff and sat/ble_humidity stay.
+
 ## [2.0.0-beta.537] - 2026-12-04
 
 Builds in this beta: beta.536 (internal, never published) and beta.537 (previous public beta: beta.535). One change, in SAT: the heating curve self-tune. Full notes: `docs/releases/RELEASE_NOTES_2.0.0-beta.537.md`.

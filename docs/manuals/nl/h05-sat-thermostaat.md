@@ -65,7 +65,7 @@ Onderwerp: OTGW/set/otgw-AABBCCDDEEFF/sat/enabled
 Waarde:    true
 ```
 
-Elke configureerbare SAT-parameter heeft een MQTT-commandotopic van de vorm `%mqtt_sub_topic%/sat/<naam>`. De volledige set wordt gedeclareerd in `MQTTstuff.ino` (`handleMQTTcallback`) en omvat onder andere: `enabled`, `target`, `control_mode` (genegeerd sinds deze versie: SAT wisselt zelf tussen continu en PWM en schrijft alleen een logregel), `heating_system`, `manufacturer`, `max_modulation`, `interval`, `preset`, `heating_curve`, `pwm_switch_margin`, `flow_offset`, `flame_off_offset`, `mod_sup_delay`, `mod_sup_offset`, `cycles_per_hour`, `valve_offset`, `boiler_capacity`, `target_temp_step`, `sensor_max_age`, `error_monitoring`, `heating_mode`, `overshoot_protection`, `push_setpoint`, `follow_thermostat`, `fireplace_mode`, `external_temp`, `reset_integral`, `flush`, `flush_threshold_h`, `simulation`, `solar_gain`, `solar_freeze_integral`, `solar_min_elevation`, `sun_elevation`, `summer_simmer`, `summer_threshold`, `summer_min_hours`, `thermal_comfort`, `humidity`, `humidity_timeout_s`, `window`, `window_detection`, `multi_area`, `multi_area_count`, `area/<0..3>`, `zone_count`, `zone_timeout_s`, `zone/<n>/room_temp`, `zone/<n>/setpoint`, `valves_open`, `preset_sync`, `preset_sync_topic`, `preset_<comfort|eco|away|sleep|activity|home>`, `min_pressure`, `max_pressure`, `max_pressure_drop`, `dhw_enabled`, `dhw_setpoint`, `indoor_temp`, `outdoor_temp`, `ble_enable`, `ble_mac`, `ble_interval`.
+Elke configureerbare SAT-parameter heeft een MQTT-commandotopic van de vorm `%mqtt_sub_topic%/sat/<naam>`. De volledige set wordt gedeclareerd in `MQTTstuff.ino` (`handleMQTTcallback`) en omvat onder andere: `enabled`, `target`, `control_mode` (genegeerd sinds deze versie: SAT wisselt zelf tussen continu en PWM en schrijft alleen een logregel), `heating_system`, `manufacturer`, `max_modulation`, `interval`, `preset`, `heating_curve`, `pwm_switch_margin`, `flow_offset`, `flame_off_offset`, `mod_sup_delay`, `mod_sup_offset`, `cycles_per_hour`, `valve_offset`, `boiler_capacity`, `target_temp_step`, `sensor_max_age`, `error_monitoring`, `heating_mode`, `overshoot_protection`, `push_setpoint`, `follow_thermostat`, `fireplace_mode`, `external_temp`, `reset_integral`, `flush`, `flush_threshold_h`, `simulation`, `solar_gain`, `solar_freeze_integral`, `solar_min_elevation`, `sun_elevation`, `summer_simmer`, `summer_threshold`, `summer_min_hours`, `window`, `window_detection`, `multi_area`, `multi_area_count`, `area/<0..3>`, `zone_count`, `zone_timeout_s`, `zone/<n>/room_temp`, `zone/<n>/setpoint`, `valves_open`, `preset_sync`, `preset_sync_topic`, `preset_<comfort|eco|away|sleep|activity|home>`, `min_pressure`, `max_pressure`, `max_pressure_drop`, `dhw_enabled`, `dhw_setpoint`, `indoor_temp`, `outdoor_temp`, `ble_enable`, `ble_mac`, `ble_interval`.
 
 Voor booleaanse topics werken `ON` / `OFF` / `true` / `false` / `1` / `0`. Numerieke topics accepteren de gebruikelijke decimale notatie.
 
@@ -350,7 +350,7 @@ Op ESP32 vraagt de firmware de volledige Open-Meteo current-conditions set op: t
 
 Weerdata levert:
 - Buitentemperatuur voor de verwarmingscurve (als terugval of primaire bron).
-- Luchtvochtigheiddata voor thermisch-comfortaanpassing.
+- Luchtvochtigheiddata, alleen ter weergave (ze regelt niets).
 - Zonne-elevatiedata voor solar gain gating.
 - Voorspellingsdata voor proactieve setpoint-planning.
 
@@ -476,7 +476,7 @@ Indien ingeschakeld, schakelt SAT automatisch de verwarming uit wanneer de buite
 | `satsummerthreshold` | `18.0` | 5-35 C | Buitentemperatuur drempel |
 | `satsummerminhours` | `6` | 1-48 uur | Aaneengesloten uren boven drempel om te activeren |
 
-**Summer Simmer Index:** SAT berekent ook een thermisch-comfortindex op basis van de Summer Simmer-formule (binnentemperatuur en luchtvochtigheid). Deze index wordt optioneel als PID-invoer gebruikt in plaats van de ruwe ruimtetemperatuur wanneer `satthermalcomfort` is ingeschakeld, wat vochtigheidsgebaseerde temperatuurregeling biedt.
+**Thermisch comfort verwijderd:** SAT regelt op de gemeten kamertemperatuur, in elk pad. Luchtvochtigheid verandert geen enkele regelwaarde (TASK-3180, zie sectie 5.16).
 
 ---
 
@@ -595,13 +595,13 @@ BLE-temperatuurwaarden vervallen na 5 minuten zonder nieuw advertisement. SAT va
 
 ---
 
-### 5.16 Thermisch comfort (Summer Simmer Index)
+### 5.16 Thermisch comfort (verwijderd)
 
-Met `satthermalcomfort` aan vervangt SAT de kamertemperatuur die de PID ziet door de Summer Simmer Index, die kamertemperatuur en vochtigheid combineert. Het is het enige vochtigheidsgebruik in de setpoint-logica.
+Het thermisch-comfortmodel is verwijderd (TASK-3180). SAT vervangt de kamertemperatuur die de PID ziet niet langer door een Summer Simmer-comfortindex: SAT regelt in elk pad op de gemeten kamertemperatuur en luchtvochtigheid verandert geen enkele regelwaarde.
 
-De aparte vochtigheidscorrectie op het doel (`satcomfortadjust`, `satcomforthumidity`, `satcomfortmaxoffset`) is verwijderd in TASK-1282. Een oude `settings.ini` met die sleutels laadt zonder fout; de sleutels worden genegeerd.
+Samen met het model zijn verwijderd: de instelling `satthermalcomfort`, de vochtigheidsinvoer (MQTT `sat/humidity`, REST `POST /api/v2/sat/humidity`, de instelling `sathumiditytimeout`) en de MQTT-topics `sat/thermal_comfort`, `sat/humidity_timeout_s`, `sat/humidity`, `sat/humidity_valid`, `sat/summer_simmer_index` en `sat/summer_simmer_perception`. Een oude `settings.ini` met `satthermalcomfort` of `sathumiditytimeout` laadt zonder fout; de sleutels worden genegeerd. De firmware leegt de bewaarde (retained) kopieen van de verwijderde topics op de broker.
 
-Thermisch comfort gebruikt alleen binnenvochtigheid: een waarde via MQTT (`sat/humidity`) of REST, of de vochtigheid van de BLE-kamersensor. De meest recente meting wint. Buitenvochtigheid van de weerdienst wordt niet gebruikt. Een meting geldt als verlopen na `sathumiditytimeout` seconden (standaard 1800). Zonder verse binnenvochtigheid gebruikt SAT de kamertemperatuur zelf en worden de Summer Simmer Index-topics (`sat/summer_simmer_index`, `sat/summer_simmer_perception`) niet gepubliceerd (TASK-1441).
+De zomeronderdrukking (sectie 5.12) en de eigen vochtigheidsmeting van de BLE-sensor (`sat/ble_humidity`, alleen ter weergave) blijven. De eerdere vochtigheidscorrectie op het doel (`satcomfortadjust`, `satcomforthumidity`, `satcomfortmaxoffset`) is verwijderd in TASK-1282.
 
 ---
 

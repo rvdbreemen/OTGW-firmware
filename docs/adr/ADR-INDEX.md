@@ -306,3 +306,4 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-321 | Accepted | - | Option A (Robert, DM reply "A"): every 2.x release also publishes, on the repository's GitHub Pages site, the app ima... |
 | ADR-322 | Proposed | - | The cold cutoff hysteresis depends on the heating system: 0.0 C for underfloor, 0.5 C for radiators. |
 | ADR-323 | Proposed | - | On a full heating-off SAT pauses PWM instead of ending it. |
+| ADR-324 | Proposed | `src/**/*.py` | State one concrete chosen approach and its rationale. |

@@ -28,7 +28,7 @@ Central control loop, heating curve calculation, setpoint management, SAT-owned 
   - Base offset 20.0 (underfloor) or 27.2 (radiators) from `satGetBaseOffset()`; stores the result in `state.sat.fHeatingCurveValue`
 
 - `satGetRoomTemp(): float` (static)
-  - Room temperature source priority: simulation, then BLE (`bBleEnable` and fresh), then multi-area weighted average (`satGetWeightedRoomTemp()`), then MQTT/REST external temperature (`iSensorMaxAgeS` staleness), then OT MsgID 24 (`Tr`, stale after `SAT_STALE_TEMP_MS` of 5 min when it came from a thermostat, TASK-1157). Returns NAN when no source is valid; thermal comfort substitutes the Summer Simmer Index when humidity is fresh
+  - Room temperature source priority: simulation, then BLE (`bBleEnable` and fresh), then multi-area weighted average (`satGetWeightedRoomTemp()`), then MQTT/REST external temperature (`iSensorMaxAgeS` staleness), then OT MsgID 24 (`Tr`, stale after `SAT_STALE_TEMP_MS` of 5 min when it came from a thermostat, TASK-1157). Returns NAN when no source is valid; there is no humidity-based substitute (the thermal comfort model was removed in TASK-3180)
 
 - `satOwnsControlSetpoint(): bool` (ADR-179, TASK-1150)
   - True while `settings.sat.bEnabled`; deliberately not keyed on `bActive`, so a safety trip or the boot window does not hand TSet to another MsgID 1 writer. Used by OTDirect.ino (thermostat MsgID 1 writes, CS heartbeat expiry) and by the CS= refusal in both command paths
@@ -48,7 +48,7 @@ Central control loop, heating curve calculation, setpoint management, SAT-owned 
 - `satUpdateSimulation(): void` and `satSimInjectEvent(const char* event, float value, int32_t durationS): bool`
   - Synthetic boiler and room model (diurnal outdoor curve, DHW draw schedule, flame/modulation model); `satSimInjectEvent` backs `POST /api/v2/sat/sim/event` (window_open, solar_gain, sensor_noise, sensor_dropout, dhw_demand)
 
-- `satHandleTargetTemp / ExternalTemp / ExternalOutdoor / Humidity / SunElevation / PvSurplus / PvBoostEnabled(const char*): bool`, `satHandleEnabled`, `satHandleControlMode`, `satHandleHeatingMode`
+- `satHandleTargetTemp / ExternalTemp / ExternalOutdoor / SunElevation / PvSurplus / PvBoostEnabled(const char*): bool`, `satHandleEnabled`, `satHandleControlMode`, `satHandleHeatingMode`
   - MQTT/REST input handlers. `satHandleTargetTemp` auto-activates a preset when the value equals a preset temperature (Task #218). `satClearSafetyTrip()` is the single place a safety trip is cleared (TASK-1159)
 
 - `satHandlePreset(const char* value): void`

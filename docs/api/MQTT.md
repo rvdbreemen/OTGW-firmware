@@ -408,13 +408,13 @@ These thresholds are tunable; they are guideline-level under ADR-111 and may be 
 | `sat/outside_temp` | `"8.0"` | no | Outside temperature used by heating curve (°C) |
 | `sat/outside_src` | `"weather"` | yes | Where `sat/outside_temp` came from right now: `sensor` (OpenTherm MsgID 27, an external push over MQTT or REST, or the outside simulation), `weather` (the weather service) or `none`. A value restored from flash after a restart reports `none`. A run-time topic: it is published with the other control values, not with the held-back settings echo, so while SAT is held back it keeps its last value (TASK-3254). The retained copy on the broker therefore lags in two cases: after a restart it still shows the value of the previous run until SAT passes its start-up gates (boot silence, OpenTherm link, restart step) and publishes for the first time (seen 6+ min on a bench unit, cause not established), and after the source is gone (for example the simulation is switched off) it stays until SAT runs again. `outside_src` in `GET /api/v2/sat/status` is always the live value |
 | `sat/estimated_room` | `"20.5"` | no | Estimated room temp during sensor fallback (°C) |
-| `sat/humidity` | `"58.0"` | no | Indoor humidity % (pushed or BLE room sensor; no weather fallback). `sat/summer_simmer_index` and `sat/summer_simmer_perception` are published only while it is fresh (`humidity_timeout_s`) |
-| `sat/humidity_valid` | `"true"` / `"false"` | no | Whether humidity reading is valid |
 | `sat/pre_custom_temperature` | `"20.5"` | no | Target saved when a preset was activated, restored by preset `"none"` (°C). Also set when window detection switches to the Activity preset from no preset (thermo-nova `climate.py:819`, `:619-620`). Kept over a reboot in `/sat/sat_preset.json` (TASK-1487). Published only when > 0 |
 | `sat/pre_activity_temperature` | `"20.5"` | no | Target saved when window detection switched to the Activity preset (°C), restored when the window closes while Activity is still the preset. Choosing another preset during the switch clears it, and the close then keeps that preset (thermo-nova `climate.py:830-832`). Kept over a reboot (TASK-1487). Published only when > 0 |
 | `sat/area/<n>` | `"21.3"` | no | Area temperature n (0-3) as used by multi-area averaging (°C). Published only while multi-area is on, for the first `SATmultiareacount` areas |
 
-Removed in TASK-1282 (Sergeant D entry 114): the comfort adjust feature is gone, together with the topics `sat/comfort_offset`, `sat/comfort_adjust_enable`, `sat/comfort_humidity` and `sat/comfort_max_offset`, the command topics `sat/comfort_adjust`, `sat/comfort_humidity` and `sat/comfort_max_offset`, and the `sat_comfort_adjust_enable` switch. Home Assistant drops the old switch because the firmware empties its retained discovery config. Humidity is still used by Thermal comfort (`sat/thermal_comfort`, Summer Simmer Index).
+Removed in TASK-1282 (Sergeant D entry 114): the comfort adjust feature is gone, together with the topics `sat/comfort_offset`, `sat/comfort_adjust_enable`, `sat/comfort_humidity` and `sat/comfort_max_offset`, the command topics `sat/comfort_adjust`, `sat/comfort_humidity` and `sat/comfort_max_offset`, and the `sat_comfort_adjust_enable` switch. Home Assistant drops the old switch because the firmware empties its retained discovery config. The Thermal comfort model (`sat/thermal_comfort`, Summer Simmer Index) was removed later in TASK-3180.
+
+Removed in TASK-3180 (Sergeant D entries 515, 597, 598 and 600): the Thermal comfort model is gone. SAT regulates on the measured room temperature in every path, and humidity changes no control value. Removed: the setting topic `sat/thermal_comfort`, the humidity input (command topic `sat/humidity`, the settings topic `sat/humidity_timeout_s`, the state topics `sat/humidity` and `sat/humidity_valid`) and the topics `sat/summer_simmer_index` and `sat/summer_simmer_perception`. A stored thermal-comfort value in `settings.ini` is ignored. The firmware empties the retained copies of `sat/thermal_comfort`, `sat/humidity_timeout_s`, `sat/summer_simmer_index` and `sat/summer_simmer_perception` on every boot. The summer cutoff (`sat/summer_simmer_enable`, `sat/summer_threshold`, `sat/summer_min_hours`) and `sat/ble_humidity` (display only) stay.
 
 #### Boiler and Cycle Status
 
@@ -533,13 +533,11 @@ The following topics echo the current configured values. They are retained and p
 | `sat/manufacturer_id` | `"5"` | Configured manufacturer setting as a number (`SATmanufacturer`) |
 | `sat/simulation` | `"ON"` / `"OFF"` | Simulation mode setting (same value as `sat/simulation_enable`, other payload) |
 | `sat/sensor_max_age` | `"300"` | Max age for external sensor readings (s) |
-| `sat/humidity_timeout_s` | `"600"` | Humidity reading timeout (s) |
 | `sat/error_monitoring` | `"true"` / `"false"` | Error-monitoring setting. It has no other effect today |
 | `sat/heating_mode` | `"comfort"` / `"eco"` | Heating mode. Stored and published; the control loop does not use it today |
 | `sat/cycles_per_hour` | `"3"` | Target PWM cycles per hour |
 | `sat/valve_offset` | `"0.00"` | Valve offset. Stored and published; the control loop does not use it today |
 | `sat/solar_freeze_integral` | `"true"` / `"false"` | Freeze the PID integral during solar gain |
-| `sat/thermal_comfort` | `"true"` / `"false"` | Thermal comfort: use the Summer Simmer comfort index instead of the OpenTherm room temperature |
 
 The example values are illustrative, not the defaults.
 
@@ -585,8 +583,6 @@ while a restored window keeps its counted hours.
 | ----- | ----- | -------- | ----------- |
 | `sat/summer_active` | `"false"` | no | Summer simmer mode currently suppressing heating |
 | `sat/summer_hours_above` | `"4.5"` | no | Hours outdoor temp has been above threshold |
-| `sat/summer_simmer_index` | `"24.3"` | no | Summer Simmer Index from room temperature and humidity (°C, one decimal). Published only with a valid humidity |
-| `sat/summer_simmer_perception` | `"Comfortable"` | no | Perception label: `Cool`, `Slightly Cool`, `Comfortable`, `Slightly Warm`, `Increasing Discomfort`, `Extremely Warm`, `Danger Of Heatstroke`, `Extreme Danger Of Heatstroke`, `Circulatory Collapse Imminent` |
 
 #### PV-surplus Boost (TASK-640)
 
@@ -1061,7 +1057,6 @@ SAT-specific commands are nested under the `sat/` sub-topic. All commands are su
 | Topic Suffix | Payload | Description |
 | ------------ | ------- | ----------- |
 | `sat/window` | `"open"` / `"closed"` / `"1"` / `"0"` / `"ON"` | Window open/closed detection |
-| `sat/humidity` | `"62.5"` | Push indoor humidity (0-100%) |
 | `sat/valves_open` | `"true"` / `"false"` / `"1"` / `"open"` | Report TRV valves open state |
 
 **Multi-Area Temperature:**
@@ -1160,8 +1155,6 @@ These topics update the matching SAT setting directly. Payloads are numeric stri
 | `sat/flow_offset` | `SATflowoffset` | Continuous mode max setpoint drop (°C) |
 | `sat/summer_threshold` | `SATsummerthreshold` | Summer simmer outdoor threshold (°C) |
 | `sat/summer_min_hours` | `SATsummerminhours` | Hours above threshold to activate summer mode |
-| `sat/thermal_comfort` | `SATthermalcomfort` | `"true"` / `"false"`: use the Summer Simmer comfort index instead of the OpenTherm room temperature (not used with a BLE, multi-area or pushed indoor value) |
-| `sat/humidity_timeout_s` | `SAThumiditytimeout` | Humidity reading timeout (s) |
 | `sat/ble_enable` | `SATbleenable` | Enable BLE sensor (ESP32 only) |
 | `sat/ble_mac` | `SATblemac` | BLE sensor MAC address |
 | `sat/ble_failover` | `SATblefailover` | When the chosen BLE sensor goes stale, use another fresh sensor from the roster |
@@ -1436,7 +1429,7 @@ Not every `sat/*` topic has an entity. The audit in [`docs/sat/sat-ha-entity-aud
 
 **BLE per-MAC entities:** see "Home Assistant auto-discovery" under BLE Temperature Sensor.
 
-The topics `sat/estimated_room`, `sat/humidity`, `sat/current_modulation`, `sat/pressure`, `sat/error_mean`, `sat/error_stddev`, `sat/thermal_*`, `sat/indoor_rise_rate`, `sat/curve_recommendation`, `sat/summer_*`, `sat/pressure_alarm`, `sat/modulation_reliable`, `sat/setpoint_mismatch`, `sat/solar_gain`, `sat/humidity_valid` and `sat/curve_tune/*` are published but have no discovery entity. There is no SAT DHW-setpoint number entity.
+The topics `sat/estimated_room`, `sat/current_modulation`, `sat/pressure`, `sat/error_mean`, `sat/error_stddev`, `sat/thermal_*`, `sat/indoor_rise_rate`, `sat/curve_recommendation`, `sat/summer_*`, `sat/pressure_alarm`, `sat/modulation_reliable`, `sat/setpoint_mismatch`, `sat/solar_gain` and `sat/curve_tune/*` are published but have no discovery entity. There is no SAT DHW-setpoint number entity.
 
 **Switch entities (TASK-284):**
 

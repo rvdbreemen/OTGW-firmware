@@ -103,8 +103,6 @@ static const char SETTINGS_HELP_JSON[] PROGMEM = R"json({
 "satmqttfallback":"SAT takes over the boiler when MQTT is lost for over 5 minutes (MQTT must have connected once since boot). Off: the thermostat keeps control.",
 "satwindowdetect":"Use the Activity preset target while a window is reported open (MQTT sat/window).",
 "satwindowminsec":"Seconds a window must stay open before SAT reacts, 10 to 600. Default 60.",
-"satthermalcomfort":"Use the Summer Simmer index instead of the OpenTherm room temperature. Not with a BLE, multi-area or pushed indoor value.",
-"sathumiditytimeout":"Seconds before a pushed humidity value is stale for Thermal comfort, 60 or more. Default 1800.",
 "satflushtreshold":"Hours offline after which short-lived SAT data is cleared on enable. Default 24.",
 "satdhwenabled":"Standalone hot-water control. SAT sends the DHW setpoint only while this is on.",
 "satdhwenable":"Hot-water enable (HW=) sent to the gateway. Only used when the boiler reports a hot-water tank.",

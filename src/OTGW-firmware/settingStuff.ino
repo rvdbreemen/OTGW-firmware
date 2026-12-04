@@ -1,7 +1,7 @@
 /*
 ***************************************************************************  
 **  Program  : settingsStuff
-**  Version  : v2.0.0-beta.552
+**  Version  : v2.0.0-beta.553
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -471,8 +471,6 @@ bool writeSettings(bool show)
   writeJsonIntKV(file, F("SATheatingmode"), settings.sat.iHeatingMode);
   writeJsonIntKV(file, F("SATcyclesperhour"), settings.sat.iCyclesPerHour);
   writeJsonFloatKV(file, F("SATvalveoffset"), settings.sat.fValveOffset);
-  writeJsonBoolKV(file, F("SATthermalcomfort"), settings.sat.bThermalComfort);
-  writeJsonIntKV(file, F("SAThumiditytimeout"), settings.sat.iHumidityTimeoutS);
   writeJsonBoolKV(file, F("SATsolarfreezeint"), settings.sat.bSolarFreezeIntegral);
   writeJsonIntKV(file, F("SATflushtreshold"), settings.sat.iSatFlushThresholdH);
   // Multi-zone PID (Task #233)
@@ -1381,8 +1379,6 @@ void updateSetting(const char *field, const char *newValue)
   else if (strcasecmp_P(field, PSTR("SATheatingmode")) == 0)   settings.sat.iHeatingMode = constrain(atoi(newValue), 0, 1);
   else if (strcasecmp_P(field, PSTR("SATcyclesperhour")) == 0) settings.sat.iCyclesPerHour = (atoi(newValue) >= 4) ? 4 : 3;  // gas boilers and hybrids: 3 or 4 PWM cycles per hour only (entries 30/52); 2 and lower snap to 3, 5 and higher to 4
   else if (strcasecmp_P(field, PSTR("SATvalveoffset")) == 0)   settings.sat.fValveOffset = clampSettingFloat(newValue, settings.sat.fValveOffset, -1.0f, 1.0f);
-  else if (strcasecmp_P(field, PSTR("SATthermalcomfort")) == 0) settings.sat.bThermalComfort = EVALBOOLEAN(newValue);
-  else if (strcasecmp_P(field, PSTR("SAThumiditytimeout")) == 0) settings.sat.iHumidityTimeoutS = (uint16_t)constrain(atoi(newValue), 60, 65535);
   else if (strcasecmp_P(field, PSTR("SATsolarfreezeint")) == 0) settings.sat.bSolarFreezeIntegral = EVALBOOLEAN(newValue);
   else if (strcasecmp_P(field, PSTR("SATflushtreshold")) == 0)  settings.sat.iSatFlushThresholdH = (uint16_t)constrain(atoi(newValue), 1, 720);
   // Multi-zone PID (Task #233)

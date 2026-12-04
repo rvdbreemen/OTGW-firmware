@@ -347,7 +347,7 @@ Switches:
 | Suffix | Purpose |
 |---|---|
 | `SAT_Solar_Gain` | Enable solar gain compensation |
-| `SAT_Summer_Simmer` | Enable summer simmer index auto-disable |
+| `SAT_Summer_Simmer` | Enable summer simmer auto-disable |
 | `SAT_Multi_Area` | Enable multi-area weighted room temperature |
 | `SAT_Simulation` | Run SAT in simulation mode (no real boiler control). Unavailable while a real boiler answers, because simulation is refused then; available again when no boiler answers or while simulation is on (ADR-255, Home Assistant 2021.2 or later) |
 | `SAT_Window_Detection` | Enable window-open detection |

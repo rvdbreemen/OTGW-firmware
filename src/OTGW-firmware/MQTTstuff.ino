@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : MQTTstuff
-**  Version  : v2.0.0-beta.552
+**  Version  : v2.0.0-beta.553
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **      Modified version from (c) 2020 Willem Aandewiel
@@ -655,7 +655,6 @@ static void _satClimateTargetCmd(const char* v) {
 static void _satExtTempCmd(const char* v)        { satHandleExternalTemp(v); }
 static void _satExtOutdoorCmd(const char* v)     { satHandleExternalOutdoor(v); }
 static void _satPvSurplusCmd(const char* v)      { satHandlePvSurplus(v); }                  // TASK-640
-static void _satHumidityCmd(const char* v)       { satHandleHumidity(v); }
 static void _satSunElevationCmd(const char* v)   { satHandleSunElevation(v); }
 
 // TASK-3016: weather location over MQTT. The whole payload must be one finite number inside the range; anything else is ignored
@@ -723,7 +722,6 @@ static const SatMqttCmdEntry kSatMqttCmds[] PROGMEM = {
   { "enabled",                nullptr,                satHandleEnabled },
   { "control_mode",           nullptr,                satHandleControlMode },
   { "preset",                 nullptr,                satHandlePreset },
-  { "humidity",               nullptr,                _satHumidityCmd },
   { "heating_mode",           nullptr,                satHandleHeatingMode },
   { "sun_elevation",          nullptr,                _satSunElevationCmd },
   { "window",                 nullptr,                _satWindowCmd },
@@ -754,8 +752,6 @@ static const SatMqttCmdEntry kSatMqttCmds[] PROGMEM = {
   { "summer_simmer",          "SATsummersimmer",      nullptr },
   { "summer_threshold",       "SATsummerthreshold",   nullptr },
   { "summer_min_hours",       "SATsummerminhours",    nullptr },
-  { "thermal_comfort",        "SATthermalcomfort",    nullptr },
-  { "humidity_timeout_s",     "SAThumiditytimeout",   nullptr },
   { "simulation",             "SATsimulation",        nullptr },
   { "ble_enable",             "SATbleenable",         nullptr },
   { "ble_failover",           "SATblefailover",       nullptr },

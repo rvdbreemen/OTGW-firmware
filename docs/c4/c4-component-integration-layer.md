@@ -74,7 +74,7 @@ Both sub-systems avoid whole-document allocations on a heap-constrained device: 
 - **Subscribed topics**:
   - `{topTopic}/set/{nodeId}/setpoint` (TT), `constant` (TC), `outside_temp` (OT), `hot_water` (HW), `gatewaymode` (GW), `maxchsetpt` (SH), `maxmodulation` (MM), and the other `setcmds[]` entries (see c4-code-mqtt.md)
   - `{topTopic}/set/{nodeId}/resetgateway` - payload `1` only
-  - `{topTopic}/set/{nodeId}/sat/*` - SAT commands (`target`, `indoor_temp`, `outdoor_temp`, `enabled`, `control_mode`, `preset`, `humidity`, `window`, ...)
+  - `{topTopic}/set/{nodeId}/sat/*` - SAT commands (`target`, `indoor_temp`, `outdoor_temp`, `enabled`, `control_mode`, `preset`, `window`, ...)
   - `{topTopic}/set/{nodeId}/otgw/reset_water_total` - live (non-retained) message only
   - `{topTopic}/set/{nodeId}/otgw32/*` - OT-direct room temperature and setpoint
   - `{topTopic}/set/{nodeId}/<setting>` - any `updateSetting()` field name

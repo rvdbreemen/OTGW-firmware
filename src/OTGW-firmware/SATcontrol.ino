@@ -2626,16 +2626,8 @@ static bool satRoomTempUsable(float roomTemp)
   return !settings.sat.bFireplaceMode && satRoomTempValid(roomTemp);
 }
 
-// One validity rule for the indoor humidity (entry 117, TASK-1441): a reading is usable while it is
-// no older than iHumidityTimeoutS. The Thermal comfort input and the published Summer Simmer Index both use it.
-static bool satHumidityFresh(uint32_t nowMs)
-{
-  return state.sat.bHumidityValid &&
-         (uint32_t)(nowMs - state.sat.iHumidityLastMs) <= ((uint32_t)settings.sat.iHumidityTimeoutS * 1000UL);
-}
-
 // TASK-3015: which source the last satGetRoomTemp() used: S simulation, B BLE (pinned sensor), A areas (weighted average),
-// E external (MQTT/REST), T thermostat (MsgID 24, also its Summer Simmer value), F fallback estimate, N none. Same pattern as
+// E external (MQTT/REST), T thermostat (MsgID 24), F fallback estimate, N none. Same pattern as
 // _sat_outsideSrc: the loop task and the REST snapshot both call the resolver, the last call wins (one byte, no tearing).
 static char _sat_roomSrc = 'N';
 
@@ -2750,25 +2742,6 @@ static float satGetRoomTemp()
     return NAN;
   }
 
-  // TASK-204: Thermal comfort mode -- substitute Summer Simmer Index as PID room temp input.
-  // Matches Python climate.py thermal_comfort: the PID targets heat-index-adjusted perceived
-  // temperature rather than raw sensor temp, so e.g. 22C at 70% humidity "feels like" 26.9C (the index, 1 decimal).
-  // Only active when bThermalComfort is enabled AND humidity data is fresh (< iHumidityTimeoutS).
-  // TASK-521: skip SSI when otRoom is a ghost zero -- SSI(0,H) is meaningless and would mask
-  // the no-source condition from the control-loop NaN guard.
-  // Indoor humidity only (entry 117, TASK-1441): pushed over MQTT/REST or read from the BLE room sensor.
-  // Without a fresh indoor value the raw room temperature is used (climate.py:282-287).
-  if (!trGhost && settings.sat.bThermalComfort) {
-    if (satHumidityFresh(millis())) {
-      float ssi = satCalcSimmerIndex(otRoom, state.sat.fHumidity);
-      SATTraceTf(PSTR("SAT: thermal_comfort: raw=%.1f SSI=%.1f H=%.0f%%\r\n"),
-              otRoom, ssi, state.sat.fHumidity);
-      _sat_roomSrc = 'T';
-      return ssi;
-    }
-    SATTraceTln(F("SAT: thermal_comfort: no fresh indoor humidity, using raw room temp"));
-  }
-
   // TASK-521: ghost-Tr final guard. If no other source returned, and Tr has never been
   // observed as non-zero, return NAN so the control loop treats the room temperature as lost
   // (curve only) instead of driving the PID against a bogus 0.0 reading.
@@ -2848,7 +2821,7 @@ void satNoteExternalCS(const char* value)
 }
 
 // The room temperature the guard uses (implementation choice, entries 457/458): only a chosen BLE sensor or the external MQTT
-// sensor, a measured value without simulation, fallback estimate or Summer Simmer, and without changing _sat_roomSrc
+// sensor, a measured value without simulation or fallback estimate, and without changing _sat_roomSrc
 // (sat/room_temp_source reports SAT's own choice). An explicit primary of BLE or external goes first. No averaged areas and
 // no thermostat MsgID 24: the guard only acts with no thermostat on the bus, and an average over areas can hide a cold room.
 // No room temperature means NAN and the guard does nothing.
@@ -3462,35 +3435,6 @@ bool satHandleExternalOutdoor(const char* value)
     return true;
   }
   return false;
-}
-
-// Returns true if the value was valid and applied
-bool satHandleHumidity(const char* value)
-{
-  if (!value || !*value) return false;
-  char* endp = nullptr;
-  float h = strtof(value, &endp);
-  if (endp == value || *endp != '\0') return false;
-  if (h < 0.0f || h > 100.0f) return false;
-  state.sat.fHumidity = h;
-  state.sat.bHumidityValid = true;
-  state.sat.iHumidityLastMs = millis();
-  SATTraceTf(PSTR("SAT: humidity set to %.0f%%\r\n"), h);
-  return true;
-}
-
-// BLE room sensor humidity as an indoor source (entry 117, TASK-1441). `readingMs` is the time the sensor
-// last reported a humidity (0 = it never did). Only a new reading is taken over, so the most recent valid
-// reading from either source wins and a cached value does not refresh the stamp.
-void satNoteBleHumidity(float humidity, uint32_t readingMs)
-{
-  static uint32_t s_lastReadingMs = 0;
-  if (readingMs == 0 || readingMs == s_lastReadingMs) return;
-  if (isnan(humidity) || humidity < 0.0f || humidity > 100.0f) return;
-  s_lastReadingMs = readingMs;
-  state.sat.fHumidity = humidity;
-  state.sat.bHumidityValid = true;
-  state.sat.iHumidityLastMs = readingMs;
 }
 
 // --- Sun elevation handler (Task #68) ---
@@ -5125,9 +5069,6 @@ void satSendStatusJSON()
     je.field(F("summer_hours_above"),   snap->st.sat.fSummerHoursAbove);
     je.field(F("summer_threshold"),     settings.sat.fSummerThreshold);
     je.field(F("summer_min_hours"),     (int32_t)settings.sat.iSummerMinHours);
-    // Humidity input of Thermal comfort (Task #28/#47)
-    je.field(F("humidity"),             snap->st.sat.fHumidity);
-    je.field(F("humidity_valid"),       snap->st.sat.bHumidityValid);
     // Simulation (Task #37 + TASK-795)
     je.field(F("simulation"),           settings.sat.bSimulation);
     // §4.2: mirrors the inverse of the boiler-hardware-present check (frozen above)
@@ -5167,8 +5108,6 @@ void satSendStatusJSON()
     // SAT Python parity settings (Task #82)
     je.field(F("sensor_max_age"),       (int32_t)settings.sat.iSensorMaxAgeS);
     je.field(F("error_monitoring"),     settings.sat.bErrorMonitoring);
-    // TASK-204: thermal comfort mode (SSI as PID room temp)
-    je.field(F("thermal_comfort"),      settings.sat.bThermalComfort);
     je.field(F("heating_mode"),         settings.sat.iHeatingMode == 1 ? "eco" : "comfort");
     je.field(F("cycles_per_hour"),      (int32_t)settings.sat.iCyclesPerHour);
     je.field(F("valve_offset"),         settings.sat.fValveOffset);
@@ -5207,33 +5146,6 @@ void satSendStatusJSON()
             (unsigned long)state.restperf.satStatus.iLastRenderMs,
             (unsigned long)state.restperf.satStatus.iLastChunkCount);
   }
-}
-
-//=====================================================================
-//=== Summer Simmer Index (Task #64) ===
-//=====================================================================
-// Matches SAT Python summer_simmer.py formula exactly, including its rounding: one return, rounded to 1 decimal in Celsius
-// (summer_simmer.py:38; entry 490, which settles entry 489). Every path of this function rounds the same way: below 58 F
-// the index is the temperature, and a humidity outside 0..100 (a firmware guard, the Python code has none) gives the
-// temperature. Computed in double with Python's 1.8 conversion, rounded half to even like Python's round().
-static float satCalcSimmerIndex(float tempC, float humidity) {
-  if (humidity < 0 || humidity > 100) return (float)satRoundHalfEvenDecimals((double)tempC, 1);
-  const double F = (double)tempC * 1.8 + 32.0;
-  double idx = F;  // below 58 F (summer_simmer.py:34-35) the index is the temperature
-  if (F >= 58.0) idx = 1.98 * (F - (0.55 - 0.0055 * (double)humidity) * (F - 58.0)) - 56.83;
-  return (float)satRoundHalfEvenDecimals((idx - 32.0) / 1.8, 1);  // convert back to Celsius, 1 decimal
-}
-
-static const char* satSimmerPerception(float indexC) {
-  if (indexC < 21.1f) return "Cool";
-  if (indexC < 25.0f) return "Slightly Cool";
-  if (indexC < 28.3f) return "Comfortable";
-  if (indexC < 32.8f) return "Slightly Warm";
-  if (indexC < 37.8f) return "Increasing Discomfort";
-  if (indexC < 44.4f) return "Extremely Warm";
-  if (indexC < 51.7f) return "Danger Of Heatstroke";
-  if (indexC < 65.6f) return "Extreme Danger Of Heatstroke";
-  return "Circulatory Collapse Imminent";
 }
 
 //=====================================================================
@@ -5397,7 +5309,7 @@ void satPublishMQTT()
   static SATShadowS s_room_temp_source;   // TASK-3015
   static SATShadowS s_outside_src;        // TASK-3254
   static SATShadowS s_curve_recommendation, s_modulation_state, s_pwm_state;
-  static SATShadowS s_summer_simmer_perception, s_heating_mode;
+  static SATShadowS s_heating_mode;
   static SATShadowF s_setpoint, s_heating_curve, s_pid_output, s_target;
   static SATShadowF s_error, s_pid_p, s_pid_i, s_pid_d, s_raw_derivative;
   static SATShadowF s_pwm_duty, s_duty_ratio, s_overshoot_fraction;
@@ -5413,10 +5325,9 @@ void satPublishMQTT()
   static SATShadowF s_power, s_energy_total, s_energy_estimated_kwh;
   static SATShadowF s_thermal_coeff, s_thermal_drop_rate, s_estimated_room;
   static SATShadowF s_indoor_rise_rate, s_sun_elevation;
-  static SATShadowF s_summer_hours_above, s_humidity;
+  static SATShadowF s_summer_hours_above;
   static SATShadowF s_valve_offset;
   static SATShadowF s_area_0, s_area_1, s_area_2, s_area_3;
-  static SATShadowF s_summer_simmer_index;
   static SATShadowF s_dhw_setpoint, s_max_setpoint, s_requested_setpoint, s_consumption, s_consumption_dhw;
   static SATShadowF s_heating_curve_coeff;
   static SATShadowF s_flame_off_offset, s_flow_offset, s_mod_sup_delay, s_mod_sup_offset;
@@ -5429,7 +5340,7 @@ void satPublishMQTT()
   static SATShadowI s_cycles_this_hour, s_4h_cycles, s_current_modulation;
   static SATShadowI s_pwm_ph_not_ignited, s_pwm_ph_last_cmd_on, s_pwm_ph_last_ign_delay, s_pwm_ph_last_flame_on, s_pwm_ph_last_ignited;   // TASK-1880
   static SATShadowI s_pv_boost_threshold_w, s_pv_boost_hold_s, s_pv_boost_max_duration_min;
-  static SATShadowI s_sensor_max_age, s_cycles_per_hour, s_humidity_timeout_s;
+  static SATShadowI s_sensor_max_age, s_cycles_per_hour;
   static SATShadowI s_zone_count;   // TASK-3102
   static SATShadowI s_control_interval, s_max_modulation;
   static SATShadowI s_heating_system, s_manufacturer_id;
@@ -5440,14 +5351,13 @@ void satPublishMQTT()
   static SATShadowB s_modulation_reliable, s_setpoint_mismatch;
   static SATShadowB s_thermal_model_valid;
   static SATShadowB s_solar_gain_active, s_summer_active;
-  static SATShadowB s_humidity_valid;
   static SATShadowB s_simulation;
   static SATShadowS s_sim_last_cmd;  // TASK-795 §4.3: sat/sim/last_cmd trace
   static SATShadowB s_error_monitoring, s_solar_freeze_integral;
   static SATShadowB s_device_health, s_cycle_health;
   static SATShadowB s_setpoint_sync, s_modulation_sync, s_ch_sync;
   static SATShadowB s_solar_gain_enable, s_summer_simmer_enable;
-  static SATShadowB s_thermal_comfort, s_multi_area_enable;
+  static SATShadowB s_multi_area_enable;
   static SATShadowB s_simulation_enable, s_window_detection_enable, s_overshoot_protection_enable, s_follow_thermostat_enable, s_curve_self_tune_enable, s_fireplace_mode;
   static SATShadowB s_push_setpoint_enable, s_preset_sync_enable;
   static SATShadowB s_dhw_enabled, s_dhw_enable;
@@ -5630,7 +5540,7 @@ void satPublishMQTT()
   publishIfChangedF(F("sat/pv_boost_max_indoor_c"),   settings.sat.fPvBoostMaxIndoorC,             s_pv_boost_max_indoor_c,   SAT_EPS_TEMP, 1, true);
   publishIfChangedI(F("sat/pv_boost_max_duration_min"), (int32_t)settings.sat.iPvBoostMaxDurationMin, s_pv_boost_max_duration_min, true);
 
-  if (rt) {   // TASK-3129 run-time topics (pressure, curve, self-tune, power, thermal, solar, humidity)
+  if (rt) {   // TASK-3129 run-time topics (pressure, curve, self-tune, power, thermal, solar)
   // ---------------------------------------------------------------------------
   // Pressure monitoring + ch_pressure delegate
   // ---------------------------------------------------------------------------
@@ -5724,7 +5634,7 @@ void satPublishMQTT()
   publishIfChangedF(F("sat/estimated_room"),      state.sat.fEstimatedRoom,      s_estimated_room,      SAT_EPS_TEMP,        1, false);
 
   // ---------------------------------------------------------------------------
-  // Solar gain + summer + thermal comfort
+  // Solar gain + summer
   // ---------------------------------------------------------------------------
   publishIfChangedB(F("sat/solar_gain"),      state.sat.bSolarGainActive, s_solar_gain_active, false);
   publishIfChangedF(F("sat/indoor_rise_rate"), state.sat.fIndoorRiseRate, s_indoor_rise_rate,  SAT_EPS_FRACTION, 2, false);
@@ -5735,8 +5645,6 @@ void satPublishMQTT()
   publishIfChangedB(F("sat/summer_active"),       state.sat.bSummerActive,    s_summer_active,       false);
   publishIfChangedF(F("sat/summer_hours_above"),  state.sat.fSummerHoursAbove, s_summer_hours_above,  SAT_EPS_DURATION, 1, false);
 
-  publishIfChangedF(F("sat/humidity"),       state.sat.fHumidity,       s_humidity,        SAT_EPS_TEMP_COARSE, 1, false);
-  publishIfChangedB(F("sat/humidity_valid"), state.sat.bHumidityValid,  s_humidity_valid,  false);
 
   }
   // ---------------------------------------------------------------------------
@@ -5790,15 +5698,6 @@ void satPublishMQTT()
                       lcc == SAT_CYCLE_UNDERHEAT_PWM ||
                       lcc == SAT_CYCLE_SHORT);
     publishIfChangedBStr(F("sat/cycle_health"), cycleProb, s_cycle_health, "ON", "OFF", true);
-  }
-
-  // ---------------------------------------------------------------------------
-  // Summer Simmer Index (Task #64): requires fresh indoor humidity (satHumidityFresh, entry 117).
-  // ---------------------------------------------------------------------------
-  if (satHumidityFresh(millis()) && state.sat.fHumidity > 0) {
-    float simmerIdx = satCalcSimmerIndex(satGetRoomTemp(), state.sat.fHumidity);
-    publishIfChangedF(F("sat/summer_simmer_index"), simmerIdx, s_summer_simmer_index, SAT_EPS_TEMP_COARSE, 1, false);
-    publishIfChangedS(F("sat/summer_simmer_perception"), satSimmerPerception(simmerIdx), s_summer_simmer_perception, false);
   }
 
   // ---------------------------------------------------------------------------
@@ -5953,8 +5852,6 @@ void satPublishMQTT()
 
   publishIfChangedB(F("sat/solar_gain_enable"),       settings.sat.bSolarGainEnable,  s_solar_gain_enable,       true);
   publishIfChangedB(F("sat/summer_simmer_enable"),    settings.sat.bSummerSimmer,     s_summer_simmer_enable,    true);
-  publishIfChangedB(F("sat/thermal_comfort"),         settings.sat.bThermalComfort,   s_thermal_comfort,         true);
-  publishIfChangedI(F("sat/humidity_timeout_s"),      (int32_t)settings.sat.iHumidityTimeoutS, s_humidity_timeout_s, true);
   publishIfChangedB(F("sat/multi_area_enable"),       settings.sat.bMultiArea,        s_multi_area_enable,       true);
   publishIfChangedB(F("sat/simulation_enable"),       settings.sat.bSimulation,       s_simulation_enable,       true);
   publishIfChangedB(F("sat/window_detection_enable"), settings.sat.bWindowDetection,  s_window_detection_enable, true);
@@ -8781,11 +8678,6 @@ static void satControlLoopRun()
 
   // --- Update boiler status ---
   satUpdateBoilerStatus();
-
-  // A stale indoor humidity is no longer valid, so sat/humidity_valid, the REST status and the debug
-  // dump report the same freshness rule as Thermal comfort (entry 117, TASK-1441). A new pushed or BLE
-  // reading sets it valid again.
-  if (state.sat.bHumidityValid && !satHumidityFresh(millis())) state.sat.bHumidityValid = false;
 
   // --- PV-surplus setpoint boost (TASK-640) ---
   // Run before heating-curve calc so the boost is reflected in this cycle.

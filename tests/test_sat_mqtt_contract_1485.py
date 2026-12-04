@@ -2,7 +2,7 @@
 """TASK-1485: the sat/* MQTT contract cleanup (Robert, TASK-1466 decisions 2-5).
 
 (2) sat/heating_curve_recommendation is all lower case: insufficient / increase / decrease / hold.
-(3) sat/ssi is gone (sat/summer_simmer_index stays) and its retained topic is emptied.
+(3) sat/ssi is gone and its retained topic is emptied; the Summer Simmer index topics are gone too (TASK-3180).
 (4) sat/pressure_health is ON on a pressure problem, as thermo-nova binary_sensor.py:239 (device class
     PROBLEM) and :253-295 (is_on = confirmed problem). sat/device_health is ON while the boiler status has
     not been evaluated yet, the firmware's counterpart of thermo-nova BoilerStatus.INSUFFICIENT_DATA
@@ -198,13 +198,9 @@ static bool g_flame = false; static bool satIsFlameOn() { return g_flame; }
 static float satGetFlowTemp() { return 30.0f; }
 static float satGetColdSetpoint() { return 28.2f; }   // read by satUpdateBoilerStatus since TASK-1361
 static float satGetRoomTemp() { return 26.0f; }
-static bool satHumidityFresh(uint32_t) { return true; }
-static float satCalcSimmerIndex(float t, float) { return t; }
-static const char* satSimmerPerception(float) { return "comfortable"; }
 static SATCycleClass satReportedLastCycleClass(const SatState&, uint32_t) { return SAT_CYCLE_NONE; }
-static SATShadowF s_pressure, s_pressure_drop_rate, s_ssi, s_summer_simmer_index;
+static SATShadowF s_pressure, s_pressure_drop_rate, s_ssi;
 static SATShadowB s_pressure_alarm, s_pressure_health, s_device_health, s_cycle_health;
-static SATShadowS s_summer_simmer_perception;
 """
 
 
@@ -251,7 +247,8 @@ int main(int argc, char** argv) {   // scenario: fresh | evaluated | pressure_ok
     def test_no_sat_ssi_publish(self):
         o = self.out("fresh")
         self.assertNotIn("sat/ssi", o)
-        self.assertEqual(o["sat/summer_simmer_index"], "26.00")
+        self.assertNotIn("sat/summer_simmer_index", o)   # TASK-3180: the Simmer index topics are removed
+        self.assertNotIn("sat/summer_simmer_perception", o)
 
     def test_pressure_health_off_when_healthy(self):
         self.assertEqual(self.out("pressure_ok")["sat/pressure_health"], "OFF")

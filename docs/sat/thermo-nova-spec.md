@@ -4,6 +4,8 @@ This document describes SAT (Smart Autotune Thermostat) as implemented in Alexwi
 
 What changed in Alex Wijn's SAT 5.1.0 (`9c2fad9`) since this commit, and how 5.1.0 compares with our firmware: `docs/sat/alex-sat-5.1.0-delta.md` (section 7 for our firmware).
 
+Note on the thermal comfort model: this document describes Alex Wijn's component only. Our firmware removed the thermal comfort model, the Summer Simmer index and the humidity input (TASK-3180, Sergeant D entries 597 and 598); SAT in our firmware regulates on the measured room temperature in every path. The thermal comfort and Summer Simmer descriptions below stay as reference.
+
 How to read the citations:
 
 - `file:line` and `file:line-line` are relative to `custom_components/sat` in that commit. To open one on GitHub use `https://github.com/Alexwijn/SAT/blob/7beaaf531ee99dc74a19ac74f3c06ce7f2922cfb/custom_components/sat/<file>#L<n>`, or `#L<n>-L<m>` for a range. Example: `pwm.py:120-134` is `.../custom_components/sat/pwm.py#L120-L134`.
@@ -2516,7 +2518,7 @@ Source: Alexwijn/SAT, branch `releases/thermo-nova`, commit `7beaaf531ee99dc74a1
 This section covers five separate features:
 
 1. Solar gain compensation (the only feature in this section that changes boiler control directly).
-2. Summer simmer index and the "thermal comfort" option (changes the room temperature that the controller sees, only when enabled).
+2. Summer simmer index and the "thermal comfort" option (changes the room temperature that the controller sees, only when enabled). Our firmware removed this feature (TASK-3180).
 3. Temperature error history and the "Heating Curve Recommendation" sensor (advice only, no control effect).
 4. The "Error Value" sensor (display only).
 5. The health and synchronisation binary sensors (display only, they report problems but do not change control).

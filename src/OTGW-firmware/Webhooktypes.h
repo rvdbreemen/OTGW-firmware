@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : Webhooktypes.h
-**  Version  : v2.0.0-beta.552
+**  Version  : v2.0.0-beta.553
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **

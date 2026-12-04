@@ -170,7 +170,6 @@ SAT combines a **weather-compensated heating curve** with a **PID controller**. 
 - **Multi-zone room temperature**: averages readings from up to four sources (OT, MQTT, BLE, Dallas)
 - **BLE room sensor** (ESP32 only): reads temperature and humidity from a Xiaomi LYWSD03MMC via BTHome v2
 - **Solar gain compensation**: detects solar gain from indoor temperature rise rate and sun elevation angle; reduces setpoint to prevent overheating
-- **Summer Simmer Index**: calculates perceived outdoor heat; suppresses heating when the index stays above a threshold
 - **Summer suppression**: independent outdoor-temperature-based heating cutoff with configurable duration threshold
 - **Pressure monitoring**: tracks system pressure; raises alarm on low pressure or fast pressure drop
 - **OPV calibration**: finds the boiler's Overpressure Valve temperature so SAT stays below it

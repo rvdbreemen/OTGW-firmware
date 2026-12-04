@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.0-beta.552
+**  Version  : v2.0.0-beta.553
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -1140,7 +1140,6 @@ static bool satExtractTwoFields(const char* body,
 // POST /api/v2/sat/externaltemp         — push indoor temp
 // POST /api/v2/sat/externaloutdoor      — push outdoor temp
 // POST /api/v2/sat/pvsurplus            — push PV-surplus power in W (TASK-640)
-// POST /api/v2/sat/humidity             — push indoor humidity (0-100%)
 // POST /api/v2/sat/area/<0-3>           — push area temperature (multi-area)
 // POST /api/v2/sat/sim/event            — inject sim scenario (window_open/solar_gain/sensor_noise/sensor_dropout/dhw_demand); 409 if sim off
 // POST /api/v2/sat/flush                — flush short-lived data (PID integral + cycle window)
@@ -1562,21 +1561,6 @@ static void handleSAT(const char words[][API_WORD_LEN], uint8_t wc, HTTPMethod m
     }
     if (!val) { sendApiError(400, F("Missing mode (continuous/pwm)")); return; }
     satHandleControlMode(val);
-    webSend(200, F("application/json"), F("{\"status\":\"ok\"}"));
-  }
-  else if (strcasecmp_P(sub, PSTR("humidity")) == 0) {
-    if (method != HTTP_POST && method != HTTP_PUT) { sendApiMethodNotAllowed(F("POST, PUT")); return; }
-    char valBuf[16];
-    const char* val = nullptr;
-    if (hasArgCompat(F("plain"))) {
-      val = satExtractPostValue(argCompat(F("plain")), valBuf, sizeof(valBuf));
-    } else if (wc > 5) {
-      val = words[5];
-    }
-    if (!val || !satHandleHumidity(val)) {
-      sendApiError(400, F("Invalid or missing value (0-100)"));
-      return;
-    }
     webSend(200, F("application/json"), F("{\"status\":\"ok\"}"));
   }
   else if (strcasecmp_P(sub, PSTR("weather")) == 0) {
@@ -2340,8 +2324,6 @@ static void handleDebugDump(const char words[][API_WORD_LEN], uint8_t wc, HTTPMe
     je.field(F("settings.sat.max_setpoint"), settings.sat.fMaxSetpoint);
     je.field(F("settings.sat.sensor_max_age"), (uint32_t)settings.sat.iSensorMaxAgeS);
     je.field(F("settings.sat.error_monitoring"), settings.sat.bErrorMonitoring);
-    je.field(F("settings.sat.thermal_comfort"), settings.sat.bThermalComfort);
-    je.field(F("settings.sat.humidity_timeout"), (uint32_t)settings.sat.iHumidityTimeoutS);
     je.field(F("settings.sat.heating_mode"), (uint32_t)settings.sat.iHeatingMode);
     je.field(F("settings.sat.cycles_per_hour"), (uint32_t)settings.sat.iCyclesPerHour);
     je.field(F("settings.sat.valve_offset"), settings.sat.fValveOffset);
@@ -2444,8 +2426,6 @@ static void handleDebugDump(const char words[][API_WORD_LEN], uint8_t wc, HTTPMe
     je.field(F("state.sat.thermal_drop"), snap->st.sat.fThermalDropRate);
     je.field(F("state.sat.solar_gain"), snap->st.sat.bSolarGainActive);
     je.field(F("state.sat.summer_active"), snap->st.sat.bSummerActive);
-    je.field(F("state.sat.humidity"), snap->st.sat.fHumidity);
-    je.field(F("state.sat.humidity_valid"), snap->st.sat.bHumidityValid);
     je.field(F("state.sat.area0_temp"), snap->st.sat.fAreaTemp[0]);
     je.field(F("state.sat.area1_temp"), snap->st.sat.fAreaTemp[1]);
     je.field(F("state.sat.area2_temp"), snap->st.sat.fAreaTemp[2]);
@@ -4509,8 +4489,6 @@ void sendDeviceSettings()
   addBool(F("satmqttfallback"), settings.sat.bMqttFallback, "b");
   addBool(F("satwindowdetect"),   settings.sat.bWindowDetection, "b");
   addInt (F("satwindowminsec"),   settings.sat.iWindowMinOpenSec, "i", 10, 600);
-  addBool(F("satthermalcomfort"), settings.sat.bThermalComfort, "b");
-  addInt (F("sathumiditytimeout"),settings.sat.iHumidityTimeoutS, "i", 60, 65535);
   addInt (F("satflushtreshold"),  settings.sat.iSatFlushThresholdH, "i", 1, 720);
   // DHW: two distinct flags. bDhwEnabled (standalone control) vs bDhwEnable
   // (HW= master; updateSetting 957-970 queues a PIC HW= command on write).
@@ -4651,7 +4629,7 @@ static const char* const PROGMEM knownSettings[] = {
   "satblenamefilteringest", "satblenameprefix",  // TASK-895 filter; TASK-1231 made them settable
   "satboilercapacity", "satboilerefficiency", "satboilerratedkw", "satcoefficient", "satcurveselftune",
   "satdhwcapacity", "satdhwenable", "satdhwenabled", "satdhwsetpoint", "satenabled", "satexternaltemp",
-  "satfireplace", "satflameoffset", "satflowoffset", "satflushtreshold", "satfollowthermostat", "sathumiditytimeout",
+  "satfireplace", "satflameoffset", "satflowoffset", "satflushtreshold", "satfollowthermostat",
   "satinterval", "satmanufacturer", "satmaxconsumption", "satmaxsetpoint", "satmaxpressdrop", "satmaxpressure",
   "satminconsumption", "satminpressure",
   "satmodsupdelay", "satmodsupoffset", "satmqttfallback", "satmultiarea", "satmultiareacount",
@@ -4665,7 +4643,7 @@ static const char* const PROGMEM knownSettings[] = {
   "satsimcoolrate", "satsimheatrate", "satsimulation",
   "satsolargain", "satsolarminelev", "satsolarminrise", "satsolaroffset", "satsource",
   "satsummerminhours", "satsummersimmer", "satsummerthreshold",
-  "satsystem", "satroomsource", "sattargettemp", "sattempstep", "satthermalcoeff", "satthermalcomfort",
+  "satsystem", "satroomsource", "sattargettemp", "sattempstep", "satthermalcoeff",
   "satweatherenable", "satweatherinterval", "satweatherlat", "satweatherlon",
   "satwindowdetect", "satwindowminsec", "satzonecount", "satzonetimeout",
   // TASK-933 P2: SAT keys that already had GET + dispatch but were missing from the

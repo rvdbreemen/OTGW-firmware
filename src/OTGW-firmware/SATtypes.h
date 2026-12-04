@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : SATtypes.h
-**  Version  : v2.0.0-beta.552
+**  Version  : v2.0.0-beta.553
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -420,10 +420,6 @@ struct SATRuntimeSection {         // state.sat — SAT thermostat controller st
   // Summer simmer (Task #24)
   bool     bSummerActive          = false;  // Summer mode currently suppressing heating
   float    fSummerHoursAbove      = 0.0f;   // Hours outdoor temp has been above threshold
-  // Humidity and comfort (Task #28/#47)
-  float    fHumidity              = 0.0f;   // Current indoor humidity %
-  bool     bHumidityValid         = false;  // Humidity reading available
-  uint32_t iHumidityLastMs        = 0;      // Last humidity update timestamp
   // Multi-area room temperature (Task #25)
   float    fAreaTemp[4]           = {0};    // Temperature per area
   bool     bAreaValid[4]          = {false};// Area has valid reading
@@ -623,8 +619,6 @@ struct SATSection {
   float    fMaxSetpoint        = 65.0f; // Global safety ceiling for all heating systems (Python MAXIMUM_SETPOINT)
   uint32_t iSensorMaxAgeS     = 21600; // Max age of sensor reading before considered stale (seconds, 6h default)
   bool     bErrorMonitoring   = false; // Enable detailed error stats tracking
-  bool     bThermalComfort    = false; // true=use SummerSimmer index as PID room temp input
-  uint16_t iHumidityTimeoutS  = 1800; // Seconds before humidity reading is considered stale (default 30 min)
   uint8_t  iHeatingMode       = 0;     // 0=COMFORT, 1=ECO
   uint8_t  iCyclesPerHour     = 3;     // Target cycles per hour (3 or 4)
   float    fValveOffset       = 0.0f;  // Offset for TRV valve position detection (-1 to 1)

@@ -74,7 +74,6 @@ struct { struct { uint8_t iBleSensorCount; float fBleTemp, fBleHumidity; uint8_t
 struct { bool active = false; void recBle(uint8_t, int16_t, int16_t, uint8_t, int8_t) {} } diagRec;
 static int16_t diagX100(float v) { return (int16_t)(v * 100); }
 static void satSetAreaTemp(uint8_t, float) {}
-static void satNoteBleHumidity(float, uint32_t) {}
 static void SATBLEDebugTf(const char*, ...) {}
 static int g_narr = 0;
 static void satNarratef_P(const char*, ...) { g_narr++; }
@@ -219,17 +218,15 @@ static const uint8_t SAT_ROOMSRC_AUTO = 0, SAT_ROOMSRC_THERMOSTAT = 1, SAT_ROOMS
 static const uint32_t SAT_STALE_TEMP_BLE_MS = 300000UL, SAT_STALE_TEMP_MS = 300000UL;
 static uint32_t g_ms = 10000000UL;
 static uint32_t millis() { return g_ms; }
-struct { struct { bool bSimulation = false, bThermalComfort = false, bBleEnable = true, bMultiArea = false, bUseExternalTemp = false;
+struct { struct { bool bSimulation = false, bBleEnable = true, bMultiArea = false, bUseExternalTemp = false;
                   int iMultiAreaCount = 0; uint32_t iSensorMaxAgeS = 21600; uint8_t iRoomSource = 0; } sat; } settings;
 struct { struct { bool bBleTempValid = false, bExternalTempValid = false, bFallbackActive = false; float fBleTemp = 0, fExternalTemp = 0,
-                  fSimRoomTemp = 0, fHumidity = 0; uint32_t iBleTempLastMs = 0, iExternalTempLastMs = 0, iLastKnownRoomMs = 0, iSimDropoutExpiryMs = 0; } sat;
+                  fSimRoomTemp = 0; uint32_t iBleTempLastMs = 0, iExternalTempLastMs = 0, iLastKnownRoomMs = 0, iSimDropoutExpiryMs = 0; } sat;
          struct { uint32_t iTrThermostatMs = 0; } otBus; } state;
 struct { float Tr = NAN; } OTcurrentSystemState;
 static float g_areas = NAN;
 static float satGetWeightedRoomTemp() { return g_areas; }
 static bool satRoomTempValid(float v) { return !std::isnan(v) && v >= -10.0f && v <= 50.0f; }
-static bool satHumidityFresh(uint32_t) { return false; }
-static float satCalcSimmerIndex(float t, float) { return t; }
 static float satEstimateRoomTemp(float) { return NAN; }
 static float satGetOutsideTemp() { return 5.0f; }
 static void SATDebugTln(const char*) {}

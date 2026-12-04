@@ -79,7 +79,7 @@ Releases van 2.0.0 staan op de GitHub Releases-pagina: beta's verschijnen als Gi
 **SAT (Smart Autotune Thermostat)**
 - Ingebouwde weergecompenseerde PID-verwarmingsregelaar die volledig op het apparaat draait
 - Weercompensatie via Open-Meteo: gratis weer-API voor buitentemperatuur en zonnestand wanneer er geen lokale sensor is
-- Summer Simmer Index: onderdrukt verwarming bij hoge buitentemperaturen
+- Zomeronderdrukking (Summer Simmer): onderdrukt verwarming bij hoge buitentemperaturen
 - Zonnewarmtecompensatie: detecteert zonnewinst en verlaagt het setpoint om oververhitting te voorkomen
 - Multi-zone ondersteuning: tot vier temperatuurbronnen (OT, MQTT, BLE, Dallas)
 - Drukbewaking met alarm bij lage druk of snel drukverlies

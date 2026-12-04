@@ -74,7 +74,7 @@ Releases of 2.0.0 are on the GitHub Releases page: betas are published as GitHub
 - **OT-Direct mode**: operating modes gateway (default), monitor, master and loopback, only on hardware without a PIC, the OpenTherm Gateway OTGW32 (Chapter 11).
 - **Ethernet with runtime failover**: only with Ethernet hardware; the OTGW Classic has no Ethernet.
 - **BLE temperature sensors**: On the ESP32-S3, sensors are read passively over Bluetooth LE. Xiaomi MiBeacon (plaintext and encrypted v4/v5 via a per-sensor bindkey), ATC/pvvx custom firmware, and BTHome v2 are supported. Room temperature and humidity feed directly into SAT and Home Assistant.
-- **SAT (Smart Autotune Thermostat)**: A full embedded heating controller with weather-compensated PID control, multi-zone support, Summer Simmer Index, solar gain compensation, pressure monitoring, OPV calibration, and six configurable presets.
+- **SAT (Smart Autotune Thermostat)**: A full embedded heating controller with weather-compensated PID control, multi-zone support, summer cutoff, solar gain compensation, pressure monitoring, OPV calibration, and six configurable presets.
 - **Weather integration (Open-Meteo)**: Free weather API provides outdoor temperature and solar data for SAT when no local sensor is available.
 - **OLED display**: optional 128x64 SSD1306 I2C display on the Classic I2C header. Four information pages cover status, temperatures, network, and boiler. A button cycles pages; the display turns off automatically after a configurable timeout.
 - **250+ Home Assistant entities**: Full climate entity, all SAT entities, pressure monitoring, BLE sensor entities, and OLED status, all via MQTT auto-discovery.
@@ -1137,7 +1137,7 @@ Switches:
 | Suffix | Purpose |
 |---|---|
 | `SAT_Solar_Gain` | Enable solar gain compensation |
-| `SAT_Summer_Simmer` | Enable summer simmer index auto-disable |
+| `SAT_Summer_Simmer` | Enable summer simmer auto-disable |
 | `SAT_Multi_Area` | Enable multi-area weighted room temperature |
 | `SAT_Simulation` | Run SAT in simulation mode (no real boiler control). Unavailable while a real boiler answers, because simulation is refused then; available again when no boiler answers or while simulation is on (ADR-255, Home Assistant 2021.2 or later) |
 | `SAT_Window_Detection` | Enable window-open detection |
@@ -1458,7 +1458,7 @@ mosquitto_pub -h your-broker -t "OTGW/set/otgw-AABBCCDDEEFF/sat/enabled" -m "tru
 mosquitto_pub -h your-broker -t "OTGW/set/otgw-AABBCCDDEEFF/sat/target" -m "21.0"
 ```
 
-Every configurable SAT parameter has a matching MQTT command topic of the form `%mqtt_sub_topic%/sat/<name>`. The full set is declared in `MQTTstuff.ino` (`handleMQTTcallback`) and covers: `enabled`, `target`, `control_mode` (ignored since this version: SAT switches between continuous and PWM by itself and only writes a log line), `heating_system`, `manufacturer`, `max_modulation`, `interval`, `preset`, `heating_curve`, `pwm_switch_margin`, `flow_offset`, `flame_off_offset`, `mod_sup_delay`, `mod_sup_offset`, `cycles_per_hour`, `valve_offset`, `boiler_capacity`, `target_temp_step`, `sensor_max_age`, `error_monitoring`, `heating_mode`, `overshoot_protection`, `push_setpoint`, `follow_thermostat`, `fireplace_mode`, `external_temp`, `reset_integral`, `flush`, `flush_threshold_h`, `simulation`, `solar_gain`, `solar_freeze_integral`, `solar_min_elevation`, `sun_elevation`, `summer_simmer`, `summer_threshold`, `summer_min_hours`, `thermal_comfort`, `humidity`, `humidity_timeout_s`, `window`, `window_detection`, `multi_area`, `multi_area_count`, `area/<0..3>`, `zone_count`, `zone_timeout_s`, `zone/<n>/room_temp`, `zone/<n>/setpoint`, `valves_open`, `preset_sync`, `preset_sync_topic`, `preset_<comfort|eco|away|sleep|activity|home>`, `min_pressure`, `max_pressure`, `max_pressure_drop`, `dhw_enabled`, `dhw_setpoint`, `indoor_temp`, `outdoor_temp`, `ble_enable`, `ble_mac`, `ble_interval`.
+Every configurable SAT parameter has a matching MQTT command topic of the form `%mqtt_sub_topic%/sat/<name>`. The full set is declared in `MQTTstuff.ino` (`handleMQTTcallback`) and covers: `enabled`, `target`, `control_mode` (ignored since this version: SAT switches between continuous and PWM by itself and only writes a log line), `heating_system`, `manufacturer`, `max_modulation`, `interval`, `preset`, `heating_curve`, `pwm_switch_margin`, `flow_offset`, `flame_off_offset`, `mod_sup_delay`, `mod_sup_offset`, `cycles_per_hour`, `valve_offset`, `boiler_capacity`, `target_temp_step`, `sensor_max_age`, `error_monitoring`, `heating_mode`, `overshoot_protection`, `push_setpoint`, `follow_thermostat`, `fireplace_mode`, `external_temp`, `reset_integral`, `flush`, `flush_threshold_h`, `simulation`, `solar_gain`, `solar_freeze_integral`, `solar_min_elevation`, `sun_elevation`, `summer_simmer`, `summer_threshold`, `summer_min_hours`, `window`, `window_detection`, `multi_area`, `multi_area_count`, `area/<0..3>`, `zone_count`, `zone_timeout_s`, `zone/<n>/room_temp`, `zone/<n>/setpoint`, `valves_open`, `preset_sync`, `preset_sync_topic`, `preset_<comfort|eco|away|sleep|activity|home>`, `min_pressure`, `max_pressure`, `max_pressure_drop`, `dhw_enabled`, `dhw_setpoint`, `indoor_temp`, `outdoor_temp`, `ble_enable`, `ble_mac`, `ble_interval`.
 
 Sending `ON` / `OFF` / `true` / `false` / `1` / `0` works for boolean topics. Numeric topics accept the usual decimal representation.
 
@@ -1839,7 +1839,7 @@ When enabled, SAT automatically disables heating when the outdoor temperature st
 | `satsummerthreshold` | 18.0 | 5-35 C | Outdoor temperature threshold |
 | `satsummerminhours` | 6 | 1-48 h | Consecutive hours above threshold to trigger |
 
-**Summer Simmer Index:** SAT also calculates a thermal comfort index based on the Summer Simmer formula (using indoor temperature and humidity). This index is optionally used as PID input instead of raw room temperature when `satthermalcomfort` is enabled, providing humidity-aware temperature control.
+**Thermal comfort removed:** SAT regulates on the measured room temperature in every path. Humidity changes no control value (TASK-3180, see section 5.17).
 
 ---
 
@@ -1958,13 +1958,13 @@ BLE temperature values expire after 5 minutes without a new advertisement. SAT f
 
 ---
 
-### 5.17 Thermal Comfort (Summer Simmer Index)
+### 5.17 Thermal Comfort (removed)
 
-With `satthermalcomfort` on, SAT replaces the room temperature the PID sees with the Summer Simmer Index, which combines room temperature and humidity. It is the only humidity use in the setpoint logic.
+The Thermal comfort model is gone (TASK-3180). SAT no longer replaces the room temperature the PID sees with a Summer Simmer comfort index: it regulates on the measured room temperature in every path, and humidity changes no control value.
 
-The separate humidity-based target adjustment (`satcomfortadjust`, `satcomforthumidity`, `satcomfortmaxoffset`) was removed in TASK-1282. An old `settings.ini` that still holds those keys loads without error; the keys are ignored.
+Removed with it: the setting `satthermalcomfort`, the humidity input (MQTT `sat/humidity`, REST `POST /api/v2/sat/humidity`, the setting `sathumiditytimeout`) and the MQTT topics `sat/thermal_comfort`, `sat/humidity_timeout_s`, `sat/humidity`, `sat/humidity_valid`, `sat/summer_simmer_index` and `sat/summer_simmer_perception`. An old `settings.ini` that still holds `satthermalcomfort` or `sathumiditytimeout` loads without error; the keys are ignored. The firmware empties the retained copies of the removed topics on the broker.
 
-Thermal comfort uses indoor humidity only: a value pushed over MQTT (`sat/humidity`) or REST, or the humidity of the BLE room sensor. The most recent reading wins. Outdoor weather humidity is not used. A reading counts as stale after `sathumiditytimeout` seconds (default 1800). Without a fresh indoor humidity SAT uses the raw room temperature, and the Summer Simmer Index topics (`sat/summer_simmer_index`, `sat/summer_simmer_perception`) are not published (TASK-1441).
+The summer cutoff (section 5.13) and the BLE sensor's own humidity reading (`sat/ble_humidity`, display only) stay. The earlier humidity-based target adjustment (`satcomfortadjust`, `satcomforthumidity`, `satcomfortmaxoffset`) was removed in TASK-1282.
 
 ---
 
@@ -4254,10 +4254,6 @@ Push an outdoor temperature reading. Overrides the OT MsgID 27 value and the Ope
 
 **Request body:** Plain numeric string, e.g., `"7.5"`.
 
-##### POST /api/v2/sat/humidity
-
-Push indoor humidity reading (0-100%). Used for Summer Simmer Index calculation.
-
 ##### POST /api/v2/sat/preset
 
 Apply a named comfort preset.
@@ -4936,7 +4932,6 @@ Topic: `{TopTopic}/set/{UniqueId}/sat/<command>`. Command names are matched case
 | `sat/enabled` | `"true"` / `"false"` (also `"on"` / `"off"`, `"1"` / `"0"`) | Enable / disable SAT |
 | `sat/control_mode` | `"continuous"` / `"pwm"` / `"auto"` (or `"1"` / `"2"` / `"0"`) / `"off"` | Ignored since this version: SAT chooses between continuous and PWM by itself and the command only writes a log line (so Home Assistant automations that send it do not break). `"off"` still switches SAT off, the same as `sat/enabled` 0 |
 | `sat/preset` | `"comfort"` / `"eco"` / `"away"` / `"sleep"` / `"activity"` / `"home"` / `"none"` | Apply a preset; `"none"` clears it |
-| `sat/humidity` | `"58"` (0 to 100) | Push indoor humidity (%) |
 | `sat/weather_lat` | `"52.3702"` (-90 to 90) | Set the weather location latitude; anything but one number in range is ignored. State is retained on `sat/weather_lat` |
 | `sat/weather_lon` | `"4.8952"` (-180 to 180) | Set the weather location longitude; same rule. State is retained on `sat/weather_lon` |
 | `sat/heating_mode` | `"comfort"` / `"eco"` | Set heating mode |
@@ -4974,8 +4969,6 @@ The commands below pass the payload unchanged to the named setting, the same set
 | `sat/summer_simmer` | `SATsummersimmer` |
 | `sat/summer_threshold` | `SATsummerthreshold` |
 | `sat/summer_min_hours` | `SATsummerminhours` |
-| `sat/thermal_comfort` | `SATthermalcomfort` |
-| `sat/humidity_timeout_s` | `SAThumiditytimeout` |
 | `sat/simulation` | `SATsimulation` |
 | `sat/ble_enable` | `SATbleenable` |
 | `sat/ble_failover` | `SATblefailover` |
@@ -5413,7 +5406,7 @@ Version 2.0.0 is a major release. The headline changes are:
 
 **ESP32-S3 line.** Version 2.0.0 runs on the NodoShop OTGW Classic with a LOLIN S3 Mini in the Wemos D1 mini socket; the PIC stays in place. One `esp32-combo` image detects the PIC at boot. A platform abstraction layer (`platform.h`, `boards.h`) isolates hardware differences. The 1.x firmware for the Wemos D1 mini (ESP8266) continues on its own maintenance line.
 
-**SAT (Smart Autotune Thermostat).** The embedded PID thermostat is now a major feature. Version 2.0.0 adds PID v3 with deadband and anti-cycling, a heating curve advisor (INCREASE/DECREASE/HOLD), multi-zone room temperature averaging, Summer Simmer Index, solar gain compensation, DHW setpoint control, boiler gas consumption estimation, and BLE room temperature sensor support.
+**SAT (Smart Autotune Thermostat).** The embedded PID thermostat is now a major feature. Version 2.0.0 adds PID v3 with deadband and anti-cycling, a heating curve advisor (INCREASE/DECREASE/HOLD), multi-zone room temperature averaging, summer cutoff, solar gain compensation, DHW setpoint control, boiler gas consumption estimation, and BLE room temperature sensor support.
 
 **Settings/State architecture (ADR-051).** Over 62 global variables have been replaced by the `OTGWSettings settings` and `OTGWState state` structs. This eliminates naming collisions and makes the persistent-versus-transient boundary explicit.
 

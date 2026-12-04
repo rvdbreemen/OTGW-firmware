@@ -120,7 +120,7 @@ Over budget gives `429` with `application/problem+json` (RFC 9457; `retry_after`
 
 #### `handleSAT` (`checkHttpAuth()` first; all methods authenticated)
 - `GET /sat` and `/sat/status` (`?detail=full` for health diagnostics, `satSendHealthJSON()`)
-- `POST|PUT` setters: `/sat/target`, `/externaltemp`, `/externaloutdoor`, `/humidity`, `/pvsurplus` (TASK-640), `/window`, `/preset`, `/enable`, `/mode` (continuous/pwm), `/area/<0-3>`, `/flush`, `/reset_integral`, `/settings/<name>`
+- `POST|PUT` setters: `/sat/target`, `/externaltemp`, `/externaloutdoor`, `/pvsurplus` (TASK-640), `/window`, `/preset`, `/enable`, `/mode` (continuous/pwm), `/area/<0-3>`, `/flush`, `/reset_integral`, `/settings/<name>`
 - `POST|PUT /sat/force-boiler` (test-only transient override); `POST /sat/sim/event` (bench scenario injection, 409 unless simulation is active)
 - `GET|POST|DELETE /sat/markers[/<id>]` (calibration markers in `/sat_markers.json`, max 20)
 - `GET|PATCH|POST|PUT /sat/sensor-areas` (area to DS18B20 mapping)
@@ -219,7 +219,7 @@ Over budget gives `429` with `application/problem+json` (RFC 9457; `retry_after`
 | POST | `/api/v2/otgw/reset_water_total` | handleOtgw | Yes | Reset DHW water total |
 | POST/PUT | `/api/v2/webhook/test?state=` | handleWebhook | Yes | Test webhook |
 | GET | `/api/v2/sat`, `/sat/status` | handleSAT | Yes | SAT status (`?detail=full`) |
-| POST/PUT | `/api/v2/sat/{target,externaltemp,externaloutdoor,humidity,pvsurplus,window,preset,enable,mode,flush,reset_integral,force-boiler}` | handleSAT | Yes | SAT inputs and control |
+| POST/PUT | `/api/v2/sat/{target,externaltemp,externaloutdoor,pvsurplus,window,preset,enable,mode,flush,reset_integral,force-boiler}` | handleSAT | Yes | SAT inputs and control |
 | POST/PUT | `/api/v2/sat/area/<0-3>`, `/sat/settings/<name>` | handleSAT | Yes | Area temperature, SAT setting |
 | POST | `/api/v2/sat/sim/event` | handleSAT | Yes | Bench event injection |
 | GET/POST/DELETE | `/api/v2/sat/markers[/<id>]` | handleSAT | Yes | Calibration markers |

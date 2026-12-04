@@ -642,7 +642,7 @@ There is one main PID with its own internal state held in file-level static vari
 | Input | Where it comes from | Citation |
 |---|---|---|
 | Room setpoint (`effectiveTarget`) | `settings.sat.fTargetTemp` plus the PV boost when active | SATcontrol.ino:4658, SATcontrol.ino:4831-4833 |
-| Room temperature (`roomTemp`) | `satGetRoomTemp()`: simulation, then BLE, then multi-area average, then MQTT external sensor, then OT MsgID 24 (Tr), with Summer Simmer index on the Tr path when thermal comfort is on | SATcontrol.ino:4656, SATcontrol.ino:1192-1280 |
+| Room temperature (`roomTemp`) | `satGetRoomTemp()`: simulation, then BLE, then multi-area average, then MQTT external sensor, then OT MsgID 24 (Tr). No humidity-based substitute: the thermal comfort model was removed in TASK-3180 | SATcontrol.ino:4656, SATcontrol.ino:1192-1280 |
 | Room temperature filter | Time-based EMA with tau 45 s, applied before the PID; the first valid reading seeds it | SATcontrol.ino:4694-4713 |
 | Sensor change time | Not taken from the sensor. The PID stamps `millis()` when a call sees a room temperature that differs by 0.001 or more from the last one seen | SATpid.ino:256-261, SATpid.ino:46-47 |
 | Heating curve value | `satCalcHeatingCurve(effectiveTarget, outsideTemp)`, recomputed every control tick | SATcontrol.ino:4836, SATcontrol.ino:485-500 |
@@ -653,7 +653,7 @@ There is one main PID with its own internal state held in file-level static vari
 | Freeze flag | `state.sat.bSolarGainActive` and `settings.sat.bSolarFreezeIntegral` (corrected 2026-10-24, TASK-1351) | SATpid.ino:157 |
 | `boilerTemp` argument | gone with `satPidUpdate()` (TASK-1368): `satPidStep()` and `satPidOutput()` do not take the flow temperature | SATpid.ino |
 
-Differs from thermo-nova: the room temperature passes an extra EMA filter before the PID (SATcontrol.ino:4686-4693 states the reason in a comment). Thermal comfort (Summer Simmer index) only applies when the room temperature comes from the OT Tr path, because the BLE, multi-area and external sources return earlier (SATcontrol.ino:1208-1231, SATcontrol.ino:1264-1270).
+Differs from thermo-nova: the room temperature passes an extra EMA filter before the PID (SATcontrol.ino:4686-4693 states the reason in a comment). Our firmware has no thermal comfort substitution (the Summer Simmer index on the room temperature); the model was removed in TASK-3180 (entries 597 and 598), so the PID always sees the measured room temperature.
 
 <a id="s2-behaviour-step-by-step-in-time-order"></a>
 
@@ -999,7 +999,7 @@ Computed from the code: `satCalcHeatingCurve` returns the curve and writes no st
 9. **Stale or missing room temperature.** (TASK-1364) The PID service and the tick call `satPidCurveOnly()` instead of stepping and reading the PID: integral, raw derivative, P, I, D and the published error are 0 and the output is the heating curve. No trip. After recovery the integral restarts from 0; the first D is computed over the whole gap from the last pre-loss temperature (as pid.py:209-232).
 10. **Integral time step is fixed.** The integral always adds `ki * error * 60`, whatever the control interval (10 to 300 s) or the actual time since the last update (SATpid.ino:166, settingStuff.ino:1001).
 11. **Gains.** Automatic only (removed manual branch and `SATautogains`, TASK-1357).
-12. **Thermal comfort on.** The error is computed against the Summer Simmer index only when the room temperature comes from OT Tr and the humidity is fresh (SATcontrol.ino:1264-1270).
+12. **Thermal comfort.** Removed in TASK-3180 (entries 597 and 598). The error is always computed against the measured room temperature; no humidity-based index replaces it.
 13. **SAT disabled.** The PID does not tick (SATcontrol.ino:4568-4573), and `satDisable()` resets it (SATcontrol.ino:2170).
 14. **First tick after boot or reset.** The PID returns the stored 0.0, and the boiler is commanded off for one or two ticks (section B, step 7).
 15. **Deadband during thermal estimation.** The deadband grows by 0.5 per hour of estimation for that tick, which affects both the integral and derivative band tests (SATcontrol.ino:4747-4751, SATpid.ino:151, SATpid.ino:189).
@@ -1058,7 +1058,7 @@ This section covers layers 1 and 2 and the continuous-mode part of layer 3. The 
 |---|---|---|
 | Room target temperature | `settings.sat.fTargetTemp`, default 20 °C, accepted range 5 to 30 °C. Set by the MQTT SAT sub-command `target`, by REST, by a preset, by the window-open timer, or by the "follow thermostat" option. Persisted in the settings file under `SATtargettemp` | SATtypes.h:441, settingStuff.ino:997, MQTTstuff.ino:612, MQTTstuff.ino:657, SATcontrol.ino:1903-1934, restAPI.ino:1289, SATcontrol.ino:976-1024, SATcontrol.ino:1126-1143, SATcontrol.ino:1034-1093, settingStuff.ino:319 |
 | Effective target (what the curve and PID use) | `targetTemp`, plus `fPvBoostAppliedC` while the PV boost is active | SATcontrol.ino:4831-4833 |
-| Room (inside) temperature | `satGetRoomTemp()`, first usable source in this order: simulation, BLE sensor, multi-area weighted average, external MQTT value, OpenTherm MsgID 24 (`Tr`). With thermal comfort on, the Summer Simmer index replaces `Tr` (only on the `Tr` path). The control tick then smooths it with an EMA, tau 45 s | SATcontrol.ino:1192-1280, SATcontrol.ino:1264-1270, SATcontrol.ino:4694-4713 |
+| Room (inside) temperature | `satGetRoomTemp()`, first usable source in this order: simulation, BLE sensor, multi-area weighted average, external MQTT value, OpenTherm MsgID 24 (`Tr`). No humidity-based substitute (thermal comfort removed, TASK-3180). The control tick then smooths it with an EMA, tau 45 s | SATcontrol.ino:1192-1280, SATcontrol.ino:4694-4713 |
 | Outside temperature | `satGetOutsideTemp()`: simulation, external MQTT value (sub-command `outdoor_temp`), weather API when `Toutside` is exactly 0.0, otherwise OpenTherm MsgID 27 `Toutside` | SATcontrol.ino:1283-1303, MQTTstuff.ino:614, MQTTstuff.ino:659 |
 | Heating system | `settings.sat.iHeatingSystem`: 0 auto, 1 radiators, 2 underfloor. Auto is treated as radiators | SATtypes.h:41-43, SATtypes.h:438, settingStuff.ino:994, SATcontrol.ino:194-201 |
 | Heating source | `settings.sat.iHeatingSource`: auto, gas boiler, heat pump, hybrid. Auto is treated as gas boiler. It changes the maximum setpoint, not the curve | SATtypes.h:48-51, SATtypes.h:439, SATcontrol.ino:209-214, SATcontrol.ino:233 |
@@ -1337,7 +1337,6 @@ Derived from the curve formula and the cold setpoints (computed, not stated in t
 | Zone overshoot margin / cooling headroom / cooling slope | 0.3 / 10.0 / 4.0 | °C, °C, °C per °C | SATcontrol.ino:2335-2337 |
 | `fSolarSetpointOffset` default | 2.0 | °C | SATtypes.h:496 |
 | `bSolarGainEnable` default | off | | SATtypes.h:494 |
-| `bThermalComfort` default | off | | SATtypes.h:522 |
 | `bPvBoostEnabled` default, `fPvBoostDeltaC` | off, 1.5 | , °C | SATtypes.h:542, SATtypes.h:545 |
 | `iMaxRelModulation` default | 100 | % | SATtypes.h:453 |
 | Initial curve value | 0.0 | °C | SATtypes.h:154 |
@@ -1427,12 +1426,12 @@ Neither mechanism writes the coefficient. The firmware-only hourly auto-tune tha
 - **Solar gain and the cutoff.** The solar offset lowers the requested setpoint before the clamp and the cold cutoff, so solar switches the heater off when it brings the request to or below the cold setpoint (SATcontrol.ino:5137-5152, SATcontrol.ino:5209) (corrected 2026-10-24, TASK-1351); TASK-1323, entry 11.
 - **No valve information.** `bValvesOpen` stays true (SATtypes.h:243).
 - **Valves reported closed.** `CS=10`, `CH=0`, MM `iMaxRelModulation`, PWM left and reset by `satPwmDisableOnHeaterOff()`, and the PID and curve are not run that tick (SATcontrol.ino:5008-5021, SATcontrol.ino:1100-1109) (corrected 2026-10-24, TASK-1351); TASK-1327.
-- **Thermal comfort on.** The Summer Simmer index replaces the room temperature only when the room temperature comes from OpenTherm `Tr` and humidity is fresh (SATcontrol.ino:1264-1270). BLE, multi-area and external sources return earlier (SATcontrol.ino:1208-1231). The curve uses the effective target and the outside temperature only (SATcontrol.ino:4836).
+- **Thermal comfort.** Removed in TASK-3180 (entries 597 and 598): no Summer Simmer index replaces the room temperature. The curve uses the effective target and the outside temperature only (SATcontrol.ino:4836).
 - **Requested setpoint at or above the effective maximum.** PWM is switched to continuous when `pidOutput >= satEffectiveMaxSetpoint()`, the value the clamp uses (SATcontrol.ino:7095; TASK-1591, Sergeant D entry 256). Before TASK-1591 the check used the system cap, which a lower boiler MaxTSet kept out of reach, so the switch could not trigger.
 - **Continuous mode, boiler hotter than the request, flame on.** The setpoint stays at least `boiler - 2.0` °C by default (SATcontrol.ino:1179-1184). There is no hold on a falling request.
 - **Zones, one counted.** Its output raises the main PID output when it is higher; it never lowers it (SATcontrol.ino:2367). The old replace-the-primary behaviour is gone (TASK-1440).
 - **Zones, several counted.** The main PID output is kept and raised to the zones output, which is the highest counted output with up to 4 zones (SATcontrol.ino:2360-2367). An overshooting zone caps the result (SATcontrol.ino:2368-2372).
-- **Rounding.** The curve is not rounded (SATcontrol.ino:496); the PID gains are rounded to 6 decimals, P, I, D and the raw derivative to 3, the output to 1 (SATpid.ino satRoundHalfEvenDecimals; entries 482 and 490). The Summer Simmer index is rounded to 1 decimal on every return path (summer_simmer.py:38, entry 490). The PID error is rounded to 3 decimals (SATpid.ino:65). The `CS=` command is formatted with one decimal (SATcontrol.ino:390). The thermal safe fallback truncates to a whole degree (SATcontrol.ino:4740).
+- **Rounding.** The curve is not rounded (SATcontrol.ino:496); the PID gains are rounded to 6 decimals, P, I, D and the raw derivative to 3, the output to 1 (SATpid.ino satRoundHalfEvenDecimals; entries 482 and 490). The PID error is rounded to 3 decimals (SATpid.ino:65). The `CS=` command is formatted with one decimal (SATcontrol.ino:390). The thermal safe fallback truncates to a whole degree (SATcontrol.ino:4740).
 - **Heat pump.** Same base offset as radiators (SATcontrol.ino:255-260), default system cap 40 °C while no max flow setpoint is chosen, a chosen value replaces it (entry 155), modulation 100 outside PWM (SATcontrol.ino:307), and it enters PWM through the same 60 s auto-switch as every other source (entry 87; SATcontrol.ino:5542-5546). A heat pump has no hourly PWM start limit (entry 81; SATcycles.ino:320-327).
 - **Heating system auto.** Treated as radiators for base offset, cold setpoint and caps (SATcontrol.ino:198-199).
 - **Room temperature invalid for 10 ticks.** Safety trip, `CS=0` (SATcontrol.ino:4675-4681). With the default 30 s tick that is about 5 minutes (derived from SATtypes.h:444 and SATcontrol.ino:68).
@@ -2563,7 +2562,7 @@ Main room temperature, chosen per control tick by `satGetRoomTemp()` in this ord
 2. BLE sensor, if enabled and valid and updated within 5 min (SATcontrol.ino:1208-1216, SATcontrol.ino:65).
 3. Multi-area weighted average, if `bMultiArea` is on and `iMultiAreaCount > 0` and at least one area is valid (SATcontrol.ino:1217-1222).
 4. External indoor temperature pushed over MQTT or REST, if `bUseExternalTemp` is on and the value is younger than `iSensorMaxAgeS` (default 21600 s) (SATcontrol.ino:1223-1231, SATtypes.h:515).
-5. OpenTherm room temperature `Tr` (MsgID 24). A thermostat-reported `Tr` older than 5 min counts as missing (SATcontrol.ino:1236-1246, SATcontrol.ino:66). With "thermal comfort" on and fresh humidity, the Summer Simmer index replaces the raw `Tr` (SATcontrol.ino:1258-1272). This substitution is only on the `Tr` path; a BLE, multi-area or external value is returned before it (SATcontrol.ino:1208-1231).
+5. OpenTherm room temperature `Tr` (MsgID 24). A thermostat-reported `Tr` older than 5 min counts as missing (SATcontrol.ino:1236-1246, SATcontrol.ino:66). No humidity-based substitute is applied (thermal comfort removed in TASK-3180).
 
 Outside temperature: simulation, then an external outdoor value younger than 1 hour (`SAT_OUTSIDE_VALID_MS`, entry 139), then the boiler MsgID 27, then a weather API value when the OT outside temperature is 0 (SATcontrol.ino:1283-1299). In the control tick, a value outside -40 to 50 °C is replaced by 10 °C (SATcontrol.ino:4721-4723).
 
@@ -2991,12 +2990,12 @@ Home Assistant discovery: one climate entity "Thermostat" whose temperature comm
 
 Source: OTGW-firmware, branch `dev`, commit `51df6b486`, directory `src/OTGW-firmware`. Every statement below cites the firmware lines it was read from. This section describes what the firmware actually does, not what thermo-nova does. Headings and topic order follow `a7-features-thermonova.md` so the two can be compared line by line.
 
-Important naming difference before reading on. In thermo-nova, "summer simmer" is a heat-and-humidity comfort index. In the firmware the setting `bSummerSimmer` is a different feature: an outdoor-temperature "summer mode" that switches heating off ("auto-disable heating when outdoor temp stays warm", SATtypes.h:498-501, SATcontrol.ino:4302-4358). The comfort index itself exists in the firmware too (SATcontrol.ino:2574-2595), but it is used through the separate setting `bThermalComfort` (SATtypes.h:522).
+Naming note before reading on. In thermo-nova, "summer simmer" is a heat-and-humidity comfort index. In the firmware the setting `bSummerSimmer` is a different feature: an outdoor-temperature "summer mode" that switches heating off ("auto-disable heating when outdoor temp stays warm", SATtypes.h:498-501, SATcontrol.ino:4302-4358). Our firmware has no comfort index: the thermal comfort model, the Summer Simmer index and its perception label were removed in TASK-3180 (entries 597 and 598).
 
 This section covers these firmware features:
 
 1. Solar gain compensation (changes boiler control directly).
-2. The Summer Simmer index with the "thermal comfort" option (changes the room temperature the PID sees, only when enabled), plus the firmware-only outdoor-temperature summer mode (`bSummerSimmer`), which also changes control. The humidity comfort offset (`bComfortAdjust`) was removed in TASK-1282.
+2. The firmware-only outdoor-temperature summer mode (`bSummerSimmer`), which changes control. The thermal comfort model (Summer Simmer index as PID input) was removed in TASK-3180, and the humidity comfort offset (`bComfortAdjust`) in TASK-1282.
 3. Temperature error history: two separate recommendation mechanisms (advice only, no control effect).
 4. The "Error Value" output (display only).
 5. Health and synchronisation outputs (display only), and the window detection that thermo-nova lists next to them.
@@ -3007,7 +3006,7 @@ This section covers these firmware features:
 
 **Solar gain compensation.** Detects that the room is warming while the boiler modulates low, and then lowers the requested setpoint by a fixed offset before the clamp, the mode step and the cold cutoff, and, with `bSolarFreezeIntegral` on, skips the PID integral update (corrected 2026-10-24, TASK-1351); TASK-1323. The code comment names it "Solar Gain Compensation (Task #23)" (SATcontrol.ino:4206-4207). It is off by default (SATtypes.h:494).
 
-**Summer Simmer index and thermal comfort.** The index function carries the comment "Matches SAT Python summer_simmer.py formula exactly" (SATcontrol.ino:2576-2577). It is published as MQTT topics whenever a fresh indoor humidity value is present (`satHumidityFresh()`, TASK-1441). When `bThermalComfort` is on, the index replaces the room temperature used by the controller (SATcontrol.ino:1258-1270). That option is off by default (SATtypes.h:522).
+**Summer Simmer index and thermal comfort.** Removed in TASK-3180 (entries 515, 597, 598 and 600). The index function, its perception label, the setting `bThermalComfort`, the humidity input and the topics `sat/summer_simmer_index` and `sat/summer_simmer_perception` are gone. SAT regulates on the measured room temperature in every path; humidity changes no control value. Thermo-nova's index (`summer_simmer.py`) stays in the comparison documents as a reference.
 
 **Summer mode (`bSummerSimmer`, firmware only).** When the outside temperature has stayed at or above a threshold for a number of hours, SAT stops heating: it sends control setpoint 10 °C and CH off and skips the rest of the control tick (SATcontrol.ino:4764-4776). Off by default (SATtypes.h:499).
 
@@ -3030,7 +3029,7 @@ The firmware also has "Rolling 4-hour window statistics" and a "Rolling 24-hour 
 
 | Signal | Source | Citation |
 |---|---|---|
-| Room temperature | `satGetRoomTemp()`, the unfiltered room value (the Summer Simmer index when thermal comfort is active, see below) | SATcontrol.ino:4225, SATcontrol.ino:1192-1280 |
+| Room temperature | `satGetRoomTemp()`, the unfiltered room value | SATcontrol.ino:4225, SATcontrol.ino:1192-1280 |
 | Time | `millis()` of the control tick | SATcontrol.ino:4226 |
 | Valves open | `state.sat.bValvesOpen`, default true, set by MQTT command `valves_open` | SATcontrol.ino:4270, SATtypes.h:243, MQTTstuff.ino:634-639, MQTTstuff.ino:671 |
 | Sun elevation | `state.sat.fSunElevation` with validity flag and timestamp, set only by MQTT `set/<nodeId>/sat/sun_elevation` | SATcontrol.ino:4249-4261, SATcontrol.ino:1650-1662, MQTTstuff.ino:618, MQTTstuff.ino:669, MQTTstuff.ino:868 |
@@ -3042,14 +3041,7 @@ The weather module does not compute a sun elevation: a search of SATweather.ino 
 
 Configuration: `bSolarGainEnable`, `fSolarMinRiseRate`, `fSolarSetpointOffset`, `fSolarMinElevation`, `bSolarFreezeIntegral` (SATtypes.h:493-497, SATtypes.h:527). They are settable through the settings store (settingStuff.ino:1082-1085, settingStuff.ino:1109) and MQTT commands such as `solar_gain`, `solar_freeze_integral`, `solar_min_elevation` (MQTTstuff.ino:726, MQTTstuff.ino:734, MQTTstuff.ino:737). A Home Assistant switch is announced for the enable (MQTTHaDiscovery.cpp:3364-3368).
 
-**Summer Simmer index** inputs: a temperature in °C and a humidity value, which the function treats as percent (it rejects values outside 0 to 100) (SATcontrol.ino:2577-2582). The humidity is `state.sat.fHumidity`, which comes from:
-
-- MQTT `set/<nodeId>/sat/humidity` (MQTTstuff.ino:617, MQTTstuff.ino:667, MQTTstuff.ino:868) or the REST SAT sub-route `humidity` (restAPI.ino:1547-1560), both through `satHandleHumidity`, which accepts 0 to 100 and stamps the time (SATcontrol.ino:1635-1647);
-- the BLE room sensor humidity, through `satNoteBleHumidity` (SATcontrol.ino), once per new reading (SATble.ino `iHumidityMs` is stamped only when an advert carried a humidity). The most recent valid reading from either source wins.
-
-There is no weather fallback since TASK-1441 (Sergeant D entry 117, Q57 A): the Open-Meteo `relative_humidity_2m` is outdoor humidity and is no longer copied into `fHumidity`. Without a fresh indoor humidity Thermal comfort uses the raw room temperature (thermo-nova climate.py:282-287).
-
-The BLE sensor humidity is stored in `state.sat.fBleHumidity` (SATble.ino) and published as `sat/ble_humidity`. Since TASK-1441 a new humidity reading of the selected BLE sensor (the same slot that supplies the BLE room temperature) also feeds `fHumidity`, `bHumidityValid` and `iHumidityLastMs`, so it feeds the index and thermal comfort. One validity rule, `satHumidityFresh()`: `bHumidityValid` and the reading is no older than `iHumidityTimeoutS`. It gates the thermal comfort input and the published index (entry 117, TASK-1441).
+**Humidity.** No humidity value reaches the control loop since TASK-3180 (entries 597 and 598). The MQTT command `sat/humidity` and the REST sub-route `humidity` are removed. The BLE sensor humidity is kept for display only: it is stored in `state.sat.fBleHumidity` (SATble.ino) and published as `sat/ble_humidity`. Weather humidity (`state.sat.weather_humidity`) is display only as well.
 
 **Summer mode** inputs: `satGetOutsideTemp()` (SATcontrol.ino:4326), which returns, in order, the simulated value, a non-stale MQTT external outdoor temperature, the weather temperature when the OT outside temperature is exactly 0.0, else the OT outside temperature (SATcontrol.ino:1283-1302). The OT outside temperature defaults to 0.0 (OTGW-Core.h:82). Settings: `fSummerThreshold`, `iSummerMinHours` (SATtypes.h:500-501).
 
@@ -3071,7 +3063,7 @@ The firmware has one control loop, not a separate 60 s PID tick and 5 s heating 
 
 1. `initSAT()` resets the PID, restores PID, energy and the daily-median recommendation ring from LittleFS, then calls `satCycleInit()` (SATcontrol.ino:3681-3688). `satCycleInit()` empties the intra-day sample buffer of the daily-median recommendation, keeps the restored daily ring and sets the recommendation text to "insufficient" (SATcycles.ino:254-257).
 2. Solar gain state is in static RAM variables that start at zero (SATcontrol.ino:4209-4213). Its state fields start inactive (SATtypes.h:368-373). No save or load code for them was found; `satPersistAllToFs()` saves only PID, energy, estimated energy and the daily-median ring (SATcontrol.ino:2128-2136).
-3. Summer mode starts inactive with 0 hours (SATtypes.h:375-376). Humidity starts invalid (SATtypes.h:378-380). Sun elevation starts invalid (SATtypes.h:371-373).
+3. Summer mode starts inactive with 0 hours (SATtypes.h:375-376). Sun elevation starts invalid (SATtypes.h:371-373).
 4. The hourly error ring (`_cr_*`) starts empty (SATcontrol.ino:3488-3492). The recommendation enum starts at "insufficient" (SATtypes.h:268).
 5. Pressure state starts empty: sample FIFO, timers and the "last active" flag are static zero values (SATcontrol.ino:3940-3960), and the smoothed pressure starts at 0.0 (SATtypes.h:253). Nothing is restored.
 6. On the first `satControlLoop()` calls, before the timer is due, the loop already runs other per-call work (cycle sampling, the 60 s stats timer, the 3 s PWM refresh) (SATcontrol.ino:4591-4611). The features in this section run only inside the timed body (SATcontrol.ino:4614, SATcontrol.ino:4755-4823).
@@ -3195,35 +3187,7 @@ if pidOutput <= coldSetpoint: finalSetpoint = 10, PWM left
 CH = satChEnableDecide(pidOutput, coldSetpoint, pwmDrivesSetpoint, pwmOn)
 ```
 
-**Summer Simmer index** (SATcontrol.ino:2577-2583):
-
-```
-if humidity < 0 or humidity > 100: return tempC
-F = tempC * 9/5 + 32
-if F < 58: return tempC
-idx = 1.98 * (F - (0.55 - 0.0055 * humidity) * (F - 58.0)) - 56.83
-return (idx - 32) * 5/9
-```
-
-No rounding is applied to the result (SATcontrol.ino:2582).
-
-**Summer Simmer perception** (SATcontrol.ino:2585-2595), on the index in °C:
-
-| Index (°C) | Label |
-|---|---|
-| < 21.1 | Cool |
-| < 25.0 | Slightly Cool |
-| < 28.3 | Comfortable |
-| < 32.8 | Slightly Warm |
-| < 37.8 | Increasing Discomfort |
-| < 44.4 | Extremely Warm |
-| < 51.7 | Danger Of Heatstroke |
-| < 65.6 | Extreme Danger Of Heatstroke |
-| otherwise | Circulatory Collapse Imminent |
-
-There is no "Unknown" label; the topics are simply not published without valid humidity (SATcontrol.ino:3014).
-
-**Thermal comfort substitution** (SATcontrol.ino:1264-1272): only in the OT room temperature path, and only when the room value is not a "ghost" and thermal comfort is on and the indoor humidity is fresh (`satHumidityFresh()`: valid and at most `iHumidityTimeoutS` old; pushed or BLE only, no weather fallback, TASK-1441): return the index of (OT room temperature, humidity). Otherwise the raw OT room temperature is used. BLE, multi-area and MQTT external room temperatures return earlier and are never converted (SATcontrol.ino:1208-1231).
+**Summer Simmer index, perception and thermal comfort substitution.** Removed in TASK-3180 (entries 597 and 598); our firmware has no such formula or label table. Thermo-nova's formula (`summer_simmer.py`) is described in `thermo-nova-spec.md`.
 
 **Humidity comfort offset.** Removed in TASK-1282 (Sergeant D entry 114). The formula and `effectiveTarget = fTargetTemp + offset` no longer apply; `effectiveTarget = fTargetTemp (+ PV boost)`.
 
@@ -3321,11 +3285,6 @@ The FIFO holds up to 121 samples taken at least 30 s apart and evicts samples ol
 | Sun elevation stale age | 3600 | s | SATcontrol.ino:4251 |
 | `SAT_MIN_SETPOINT` (lower clamp after offset) | 10.0 | °C | SATcontrol.ino:54 |
 | Cold setpoint radiators / underfloor (compared with `pidOutput`) | 28.2 / 22.0 | °C | SATcontrol.ino:135-136, SATcontrol.ino:449-452 |
-| `bThermalComfort` default | false | bool | SATtypes.h:522 |
-| `iHumidityTimeoutS` default | 1800 | s | SATtypes.h:523 |
-| `iHumidityTimeoutS` range | 60 to 65535 | s | settingStuff.ino:1108 |
-| Simmer index pivot | 58.0 | °F | SATcontrol.ino:2580-2581 |
-| Simmer index coefficients | 1.98, 0.55, 0.0055, 56.83 | constants of a °F formula | SATcontrol.ino:2581 |
 | `bSummerSimmer` (summer mode) default | false | bool | SATtypes.h:499 |
 | `fSummerThreshold` default / range | 18.0 / 5 to 35 | °C | SATtypes.h:500, settingStuff.ino:1087 |
 | `iSummerMinHours` default / range | 6 / 1 to 48 | h | SATtypes.h:501, settingStuff.ino:1088 |
@@ -3373,7 +3332,6 @@ The FIFO holds up to 121 samples taken at least 30 s apart and evicts samples ol
 | Solar gain | `_solar_wasActive`, `bSolarGainActive` | active flag | No | SATcontrol.ino:4213, SATtypes.h:368 |
 | Sun input | `fSunElevation`, `bSunElevationValid`, `iSunElevLastMs` | last MQTT sun elevation | No | SATtypes.h:371-373 |
 | Summer mode | `bSummerActive`, `fSummerHoursAbove`, `_summer_lastCheckMs` | mode and hour counter | No | SATtypes.h:375-376, SATcontrol.ino:4304 |
-| Humidity | `fHumidity`, `bHumidityValid`, `iHumidityLastMs` | last humidity | No | SATtypes.h:378-381 |
 | Hourly ring | `_cr_errorBuffer`, count, index, last sample time | 24 hourly errors | No; not cleared by `satDisable()` | SATcontrol.ino:3488-3492, SATcontrol.ino:2160-2187 |
 | Hourly ring outputs | `eCurveRecommendation`, `fMeanError`, `fErrorStdDev`, `iErrorSampleCount` | result | No | SATtypes.h:268-271 |
 | Daily median | `_hcr_dailyMedian`, head, count | up to 30 daily medians | Yes, `/sat/sat_hcr.json` on each day commit and in `satPersistAllToFs()`; cleared in RAM by `satDisable()` | SATcycles.ino:167-173, SATcycles.ino:1097-1133, SATcycles.ino:1241, SATcontrol.ino:2134, SATcontrol.ino:2174 |
@@ -3397,7 +3355,7 @@ The "No" entries mean that no save code for them was found; the persistence entr
 - Solar gain lowers the requested setpoint (`pidOutput`) by `fSolarSetpointOffset` before the clamp, on every control tick; the 3 s suppression refresh has no solar term (SATcontrol.ino:5137-5152, SATcontrol.ino:1045-1065). The cold-setpoint cutoff, the CH rule and the mode switches see the lowered value, so solar can switch the heater off (SATcontrol.ino:5536-5579) (corrected 2026-10-24, TASK-1351); TASK-1323.
 - With `bSolarFreezeIntegral` on, solar gain skips the whole integral update, the reset to 0 outside the deadband included (SATpid.ino:157) (corrected 2026-10-24, TASK-1351); TASK-1323.
 - Summer mode (`bSummerSimmer`) sends CS=10, MM=`iMaxRelModulation`, CH=0 and skips the PID while active (SATcontrol.ino:4766-4776).
-- Thermal comfort replaces the OT room temperature with the index, which then drives the room filter, the PID, the error and both history mechanisms (SATcontrol.ino:1264-1270, SATcontrol.ino:4656, SATcontrol.ino:4839). It also feeds the solar rise rate (SATcontrol.ino:4225).
+- Thermal comfort was removed in TASK-3180: the room filter, the PID, the error and both history mechanisms always see the measured room temperature (SATcontrol.ino:4656, SATcontrol.ino:4839). It also feeds the solar rise rate (SATcontrol.ino:4225).
 - Window detection changes the target to the Activity preset and resets the integral (SATcontrol.ino:1134-1139).
 - The history mechanisms, the error output and the health outputs send nothing to the boiler. Their code only reads values and writes state or MQTT (SATcontrol.ino:3495-3545, SATcycles.ino:1201-1289, SATcontrol.ino:3083-3118, SATcontrol.ino:3590-3614).
 
@@ -3409,8 +3367,6 @@ The "No" entries mean that no save code for them was found; the persistence entr
 | `sat/indoor_rise_rate` | averaged rise rate, °C/h | SATcontrol.ino:2944 |
 | `sat/solar_gain_sun_elevation` | last sun elevation, only while valid | SATcontrol.ino:2945-2947 |
 | `sat/summer_active`, `sat/summer_hours_above` | summer mode and hour counter | SATcontrol.ino:2949-2950 |
-| `sat/humidity`, `sat/humidity_valid` | humidity input | SATcontrol.ino:2952-2954 |
-| `sat/summer_simmer_index`, `sat/summer_simmer_perception` (`sat/ssi` was removed in TASK-1485 and is emptied as a retired topic) | index of `satGetRoomTemp()` and humidity, and its label; only when the indoor humidity is fresh (`satHumidityFresh()`, TASK-1441) and > 0 | SATcontrol.ino:3012-3019 |
 | `sat/error` | `fError`, °C | SATcontrol.ino:2737 |
 | `sat/curve_recommendation` | hourly ring: insufficient / increase / decrease / hold | SATcontrol.ino:2899-2905 |
 | `sat/curve_recommendation_attributes` | JSON: `error_threshold`, `daily_mean_error` (the hourly ring mean), `daily_sample_count` (the hourly ring count), `recent_mean_error` (the last `fError`) | SATcontrol.ino:2906-2915 |
@@ -3425,7 +3381,7 @@ The "No" entries mean that no save code for them was found; the persistence entr
 | `sat/cycle_health` | "ON" for OVERSHOOT, UNDERHEAT, UNDERHEAT_PWM, SHORT | SATcontrol.ino:3003-3009 |
 | `sat/flame_health` | "ON" for a flame problem state | SATcontrol.ino:2837-2847 |
 | `sat/window_open` | window flag | SATcontrol.ino:2859 |
-| `sat/solar_gain_enable`, `sat/summer_simmer_enable`, `sat/thermal_comfort`, `sat/humidity_timeout_s`, `sat/solar_freeze_integral` | setting echoes | SATcontrol.ino:3154-3158, SATcontrol.ino:2981 |
+| `sat/solar_gain_enable`, `sat/summer_simmer_enable`, `sat/solar_freeze_integral` | setting echoes | SATcontrol.ino:3154-3158, SATcontrol.ino:2981 |
 | Home Assistant switches | solar gain and summer simmer enables | MQTTHaDiscovery.cpp:3364-3380 |
 | REST health JSON (`satSendHealthJSON`) | `sync_setpoint` = `bSetpointMismatch`; `sync_modulation` = NOT `bModulationReliable`; `sync_ch` = undelayed CH comparison; `flame_health`, `device_health`, `cycle_health` true = problem with the MQTT meaning (`flame_health` null while INSUFFICIENT_DATA; TASK-1496); plus pressure, error statistics and the daily-median text | restAPI.ino:991-1075 |
 
@@ -3442,14 +3398,9 @@ The "No" entries mean that no save code for them was found; the persistence entr
 - **Solar setpoint floor.** After the offset the requested setpoint is clamped to at least 10 °C (SATcontrol.ino:5150). CH follows `satChEnableDecide`, not the CS value: a lowered request at or below the cold setpoint gives CH=0 and CS=10 (SATchEnable.h:46-52) (corrected 2026-10-24, TASK-1351).
 - **Continuous mode floor.** The continuous-mode lower limit (boiler temperature minus `fFlowOffset`) is applied after the solar offset, so the offset can no longer take the CS below that limit (SATcontrol.ino:5137-5176) (corrected 2026-10-24, TASK-1351); TASK-1323.
 - **Integral during solar gain.** With `bSolarFreezeIntegral` on (default) the integral is neither accumulated nor reset while solar gain is active; with it off, the normal deadband rules apply (SATpid.ino:157-163) (corrected 2026-10-24, TASK-1351); TASK-1323.
-- **Thermal comfort with a BLE, multi-area or external room sensor.** No index is used, because those sources return before the thermal comfort code (SATcontrol.ino:1208-1231, SATcontrol.ino:1264).
-- **Thermal comfort without fresh humidity.** The PID keeps running on the raw OT room temperature and a debug line is written (SATcontrol.ino:1271). Thermo-nova instead skips the PID tick (a7-features-thermonova.md:349-350).
-- **Thermal comfort with only weather data.** Not used since TASK-1441 (Sergeant D entry 117): outdoor weather humidity is not an indoor source, so the raw room temperature is used.
-- **Weather humidity loop.** Removed in TASK-1282 (Sergeant D entry 114). The 30 min stale check that marked humidity invalid lived in `satUpdateComfort()` and is gone. The weather humidity fallback was removed in TASK-1441 (entry 117).
+- **Weather humidity loop.** Removed in TASK-1282 (Sergeant D entry 114). The 30 min stale check that marked humidity invalid lived in `satUpdateComfort()` and is gone. The weather humidity fallback was removed in TASK-1441 (entry 117), and the whole humidity input in TASK-3180.
 - **Summer mode without any outdoor source.** The OT outside temperature defaults to 0.0 (OTGW-Core.h:82), so the threshold (minimum 5 °C) is never reached (derived from SATcontrol.ino:4331 and settingStuff.ino:1087). Summer mode reads `satGetOutsideTemp()` directly, not the clamped copy used by the heating curve (SATcontrol.ino:4326, SATcontrol.ino:4721-4723).
 - **Summer mode release time.** Any check with outside at or above threshold - 2 °C refills the counter, so release needs `iSummerMinHours` of continuous checks below threshold - 2 °C (derived from SATcontrol.ino:4344-4356).
-- **Simmer index below 58 °F (about 14.4 °C).** The index returns the input temperature unchanged and unrounded (SATcontrol.ino:2580).
-- **Simmer index topic with thermal comfort on.** The published index is computed from `satGetRoomTemp()`, which already returns the index when thermal comfort is active, so the topic shows the index of the index (derived from SATcontrol.ino:3015 and SATcontrol.ino:1264-1270). Thermo-nova has the same effect (a7-features-thermonova.md:337).
 - **History while not heating.** Both mechanisms are skipped on ticks that exit early for DHW, summer mode or closed valves (SATcontrol.ino:4865-4882 [lines refreshed 2026-10-24, TASK-1351], SATcontrol.ino:4766-4799).
 - **History sample is one tick old.** Both history functions run before this tick's PID update and read `fError` from the previous update (SATcontrol.ino:4796-4799, SATcontrol.ino:4839, SATpid.ino:305) (derived).
 - **Daily recommendation after restart.** The text is "insufficient" until the next UTC day boundary recomputes it, even when 3 or more days were restored (SATcycles.ino:254-257, SATcycles.ino:1224-1242) (derived).
@@ -3464,24 +3415,23 @@ The "No" entries mean that no save code for them was found; the persistence entr
 - **Device health is the same boolean in MQTT and REST.** Both read only `bBoilerStatusKnown` (SATcontrol.ino:4258-4260, restAPI.ino:1007). Before TASK-1496 REST also treated STALLED_IGNITION as unhealthy; it no longer does.
 - **Window with several sensors.** There is one input flag; any "closed" message ends the Activity preset (MQTTstuff.ino:627-632, restAPI.ino:1393-1396, SATcontrol.ino:1109-1122).
 - **Setpoint mismatch latch.** `satCheckSetpointSync()` returns early when `fFinalSetpoint` < 1.0 (SATcontrol.ino:3597), and `satDisable()` sets it to 0 (SATcontrol.ino:2169). A `bSetpointMismatch` that was true at disable therefore stays true until SAT controls again (derived).
-- **Humidity validity is never cleared.** `bHumidityValid` stays true once a value has arrived, but since TASK-1441 every use goes through `satHumidityFresh()`, which also checks the age against `iHumidityTimeoutS`: the thermal comfort input and the published index both stop on a stale value.
 - **Simulation scenario `solar_gain`.** In simulation mode an injected event warms the simulated room by a set amount per minute for a set time (SATcontrol.ino:3882-3897, SATcontrol.ino:4032-4041). It only changes the simulated temperature; detection runs through the normal code above (derived).
 
 <a id="s7-not-found-in-the-code-unclear"></a>
 
 ### Not found in the code / unclear
 
-1. **Home Assistant discovery for the health topics, the index and the recommendations.** A tree-wide search of `src/OTGW-firmware` for `pressure_health`, `device_health`, `cycle_health`, `setpoint_sync`, `modulation_sync`, `ch_sync`, `curve_recommendation`, `heating_curve_recommendation`, `summer_simmer_index`, `sat/ssi` (removed in TASK-1485) and `indoor_rise_rate` found no discovery code. The SAT discovery list (MQTTHaDiscovery.cpp:300-357) includes `sat/flame_health` but none of these. This conflicts with a code comment that calls `sat/device_health`, `sat/cycle_health`, the three sync topics and `sat/pressure_health` "HA binary_sensor entities" (SATmqttPublish.h:171-176). The two sources disagree; this section does not pick one. If no discovery exists, the device class and how Home Assistant shows them are not defined in the firmware. For `sat/pressure_health` the polarity is ON = problem since TASK-1485, so a PROBLEM sensor declaration would be correct.
+1. **Home Assistant discovery for the health topics and the recommendations.** A tree-wide search of `src/OTGW-firmware` for `pressure_health`, `device_health`, `cycle_health`, `setpoint_sync`, `modulation_sync`, `ch_sync`, `curve_recommendation`, `heating_curve_recommendation`, `sat/ssi` (removed in TASK-1485) and `indoor_rise_rate` found no discovery code. The SAT discovery list (MQTTHaDiscovery.cpp:300-357) includes `sat/flame_health` but none of these. This conflicts with a code comment that calls `sat/device_health`, `sat/cycle_health`, the three sync topics and `sat/pressure_health` "HA binary_sensor entities" (SATmqttPublish.h:171-176). The two sources disagree; this section does not pick one. If no discovery exists, the device class and how Home Assistant shows them are not defined in the firmware. For `sat/pressure_health` the polarity is ON = problem since TASK-1485, so a PROBLEM sensor declaration would be correct.
 2. **`bSolarFreezeIntegral`.** Resolved: read by the PID since TASK-1323 (SATpid.ino:157; entry 11 answer 3) (corrected 2026-10-24, TASK-1351).
 3. **Boiler modulation with the flame off.** The solar rule uses the reported relative modulation without a flame check (SATcontrol.ino:4267-4269). What a given boiler reports while the flame is off is not in the firmware.
 4. **Exact solar sampling cadence at a 30 s tick.** The "more than 30 s" test (SATcontrol.ino:4235) against a 30 s timer (SATcontrol.ino:476) makes the cadence depend on loop timing, which the code does not fix.
-5. **NaN index publish.** If `satGetRoomTemp()` returns NaN while humidity is valid, the index is computed from NaN and passed to `publishIfChangedF` (SATcontrol.ino:3014-3017). How that helper handles NaN was not read.
+5. **NaN index publish.** No longer applies: the index topics were removed in TASK-3180.
 6. **`satHCRAddSample` comment says "~every 15 min"** (SATcycles.ino:1199), but it is called every control tick (SATcontrol.ino:4799). The comment at SATcycles.ino:175-176 says "ESP32: 1440 samples at 1-min intervals", which also does not match the default 30 s tick.
 7. **Median comment vs code.** "lower-middle for even n" (SATcycles.ino:1092) vs `sorted[n / 2]` (SATcycles.ino:1093).
 8. **Two setpoint sync checks with different tolerances** (0.5 °C at SATcontrol.ino:3088 and 1.0 °C at SATcontrol.ino:3600). No comment explains why both exist.
 9. **Modulation sync compares the configured maximum** (SATcontrol.ino:3098-3099), not the MM value sent (SATcontrol.ino:4981). Whether this is intended is not stated.
 10. **Meaning of boiler status mask 0x02.** The code names it `boilerActive` / `boilerCHActive` (SATcontrol.ino:3110, restAPI.ino:1023) but does not say which OpenTherm status bit it is in a comment there.
-12. **Weather humidity is outdoor humidity** (SATweather.ino:63, SATweather.ino:261). It is no longer used as an indoor humidity fallback (TASK-1441, entry 117).
+12. **Weather humidity is outdoor humidity** (SATweather.ino:63, SATweather.ino:261). It is display only; no humidity value feeds the control loop since TASK-3180.
 13. **No persistence of solar, summer, hourly ring and pressure state.** No save code was found for them (SATcontrol.ino:2128-2136). The documentation does not say whether this is intended.
 14. **REST and MQTT health definitions differ** (restAPI.ino:1020-1031 vs SATcontrol.ino:3000-3009 and SATcontrol.ino:3083-3118). No comment explains the difference.
 15. **Summer simmer formula origin.** The code says it matches the SAT Python formula (SATcontrol.ino:2576) but gives no primary reference.
@@ -3831,7 +3781,6 @@ Variable names are as in the code.
 | presets comfort / eco / away / sleep / activity / home | 21 / 18 / 15 / 16 / 10 / 18 | °C | see citations | `SATtypes.h:446-451` | `settingStuff.ino:1005-1010` | `preset_*` |
 | `bSummerSimmer` (`SATsummersimmer`) | false | - | bool | `SATtypes.h:499` | `settingStuff.ino:1086` | `summer_simmer` |
 | `bSolarGainEnable` / `fSolarSetpointOffset` | false / 2.0 | - / °C | bool / 0.5-10 | `SATtypes.h:494`, `SATtypes.h:496` | `settingStuff.ino:1082`, `settingStuff.ino:1084` | `solar_gain` |
-| `bThermalComfort` (`SATthermalcomfort`) | false | - | bool | `SATtypes.h:522` | `settingStuff.ino:1107` | `thermal_comfort` |
 
 Compare (defaults that differ from thermo-nova): overshoot protection true here, false there; cycles per hour 3 here, 4 there; heating-curve coefficient 1.5 here, 2.0 there; overshoot margin 2.0 here, 3.0 there; maximum setpoint 62/45 here (via caps), 55/50 there; control interval 30 s here, 5 s there; presets comfort 21 / sleep 16 here, 20 / 15 there.
 

@@ -869,7 +869,6 @@ void satBLEUpdateState()
   portEXIT_CRITICAL(&_bleSensorsMux);
   state.sat.fBleTemp       = snap.fTemperature;
   state.sat.fBleHumidity   = snap.fHumidity;
-  satNoteBleHumidity(snap.fHumidity, snap.iHumidityMs);   // entry 117: the BLE room sensor humidity is an indoor source
   state.sat.iBleBattery    = snap.iBattery;
   state.sat.iBleRssi       = snap.iRssi;
   state.sat.bBleTempValid  = true;

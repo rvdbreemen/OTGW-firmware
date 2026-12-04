@@ -5,7 +5,7 @@ SAT logs on two telnet levels and in the SAT narration log.
 | Level | Telnet key | Default | What it prints |
 |---|---|---|---|
 | SAT (low volume) | `5` | on | decisions, one `SATTICK` line per control tick (30 s), boot milestones, event records below |
-| SAT trace (high volume) | `8` | off | per-pass and per-value detail: loop start line, MQTT publish passes, thermal-comfort room value, sensor and MQTT value pushes, zone values, 4 h / 24 h stats, cycle samples and classifier detail, HCR samples, simulation flame edges |
+| SAT trace (high volume) | `8` | off | per-pass and per-value detail: loop start line, MQTT publish passes, sensor and MQTT value pushes, zone values, 4 h / 24 h stats, cycle samples and classifier detail, HCR samples, simulation flame edges |
 | Narration (SAT log in the web UI) | none (always on) | on | plain-language decisions: restart and hand-back, outside temperature missing or back, OT link lost or back, control mode changes, PWM ON / OFF, hot water start / end, room temperature lost or back, safety |
 
 Both telnet keys are toggles. The REST debug dump (`/api/v2/debug`) shows `state.debug.sat` and `state.debug.sat_trace`.

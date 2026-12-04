@@ -110,8 +110,6 @@ static void dumpDebugInfo() {
     Debugf(PSTR("max_setpoint: %.1f\r\n"), settings.sat.fMaxSetpoint);
     Debugf(PSTR("sensor_max_age_s: %lu\r\n"), (unsigned long)settings.sat.iSensorMaxAgeS);
     Debugf(PSTR("error_monitoring: %s\r\n"), settings.sat.bErrorMonitoring ? "true" : "false");
-    Debugf(PSTR("thermal_comfort: %s\r\n"), settings.sat.bThermalComfort ? "true" : "false");
-    Debugf(PSTR("humidity_timeout_s: %u\r\n"), (unsigned)settings.sat.iHumidityTimeoutS);
     Debugf(PSTR("heating_mode: %u\r\n"), (unsigned)settings.sat.iHeatingMode);
     Debugf(PSTR("cycles_per_hour: %u\r\n"), (unsigned)settings.sat.iCyclesPerHour);
     Debugf(PSTR("valve_offset: %.2f\r\n"), settings.sat.fValveOffset);
@@ -249,8 +247,6 @@ static void dumpDebugInfo() {
     Debugf(PSTR("thermal_drop_rate: %.3f\r\n"), state.sat.fThermalDropRate);
     Debugf(PSTR("solar_gain_active: %s\r\n"), state.sat.bSolarGainActive ? "true" : "false");
     Debugf(PSTR("summer_active: %s\r\n"), state.sat.bSummerActive ? "true" : "false");
-    Debugf(PSTR("humidity: %.1f\r\n"), state.sat.fHumidity);
-    Debugf(PSTR("humidity_valid: %s\r\n"), state.sat.bHumidityValid ? "true" : "false");
     Debugf(PSTR("area0_temp: %.1f\r\n"), state.sat.fAreaTemp[0]);
     Debugf(PSTR("area1_temp: %.1f\r\n"), state.sat.fAreaTemp[1]);
     Debugf(PSTR("area2_temp: %.1f\r\n"), state.sat.fAreaTemp[2]);

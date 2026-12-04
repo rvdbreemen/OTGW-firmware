@@ -408,7 +408,7 @@ The firmware exposes a versioned HTTP REST API on port 80. All responses are JSO
 | Method | Path | Description |
 |---|---|---|
 | `GET` | `/api/v2/sat`, `/sat/status[?detail=full]` | SAT state, extended diagnostics |
-| `POST` / `PUT` | `/api/v2/sat/{target,externaltemp,externaloutdoor,humidity,pvsurplus,window,preset,enable,mode,flush,reset_integral}` | SAT inputs and control |
+| `POST` / `PUT` | `/api/v2/sat/{target,externaltemp,externaloutdoor,pvsurplus,window,preset,enable,mode,flush,reset_integral}` | SAT inputs and control |
 | `POST` / `PUT` | `/api/v2/sat/area/<0-3>`, `/sat/settings/<name>` | Zone temperature, SAT setting |
 | `GET` / `POST` / `DELETE` | `/api/v2/sat/markers[/<id>]` | Heating-curve calibration markers |
 | `GET` / `PATCH` | `/api/v2/sat/sensor-areas` | Area to DS18B20 mapping |
@@ -514,7 +514,7 @@ All under `{top topic}/set/{nodeId}/`:
 | `setpoint`, `constant`, `outside_temp`, `maxchsetpt`, `maxdhwsetpt`, ... | Temperature | `TT=`, `TC=`, `OT=`, `SH=`, `SW=` |
 | `hot_water`, `gatewaymode`, `chenable`, ... | Mode / on-off | `HW=`, `GW=`, `CH=` |
 | `resetgateway` | `1` only | Hardware PIC reset (cooldown, TASK-668) |
-| `sat/<cmd>` | Value | SAT commands (`target`, `indoor_temp`, `outdoor_temp`, `enabled`, `control_mode`, `preset`, `humidity`, `window`, ...) |
+| `sat/<cmd>` | Value | SAT commands (`target`, `indoor_temp`, `outdoor_temp`, `enabled`, `control_mode`, `preset`, `window`, ...) |
 | `otgw/reset_water_total` | any (live only) | Reset the DHW total (ignored when retained) |
 | `otgw32/room_temp`, `otgw32/room_setpoint` | Temperature | OT-direct room inputs |
 | `<setting>` | Value | Settings update (any `updateSetting()` field) |

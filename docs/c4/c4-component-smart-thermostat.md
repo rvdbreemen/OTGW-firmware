@@ -54,14 +54,14 @@ External inputs arrive via MQTT set commands (`sat/target`, `sat/indoor_temp`, `
 - **Description**: Receives SAT control commands from home automation systems.
 - **Subscribed topics** (routed by Integration Layer, `set/<nodeId>/sat/<sub-command>`):
   - `sat/target` - room target temperature (5-30 C)
-  - `sat/indoor_temp`, `sat/outdoor_temp`, `sat/humidity`, `sat/sun_elevation` - external sensor pushes
+  - `sat/indoor_temp`, `sat/outdoor_temp`, `sat/sun_elevation` - external sensor pushes
   - `sat/enabled`, `sat/control_mode`, `sat/heating_mode`, `sat/preset`, `sat/window`, `sat/valves_open`
   - `sat/area/<0-3>` - multi-area temperature
   - `sat/zone/<idx>/room_temp`, `sat/zone/<idx>/setpoint` - multi-zone inputs
   - `sat/pv_surplus_w`, `sat/pv_boost_enabled` plus the `pv_boost_*` numeric settings (TASK-640)
   - `sat/reset_integral`, `sat/flush`
-  - About 60 further sub-commands that pass straight to `updateSetting()` (presets, PID/auto-tune, pressure limits, DHW, solar, summer simmer, comfort, simulation, BLE, zones)
-- **Handler functions**: `satHandleTargetTemp()`, `satHandleExternalTemp()`, `satHandleExternalOutdoor()`, `satHandleHumidity()`, `satHandlePreset()`, `satHandleWindow()`, `satHandleAreaTemp()`, `satHandleSunElevation()`, `satHandleEnabled()`, `satHandleControlMode()`, `satHandlePvSurplus()`, `satHandleZoneRoomTemp()`, `satHandleZoneSetpoint()`
+  - About 60 further sub-commands that pass straight to `updateSetting()` (presets, PID/auto-tune, pressure limits, DHW, solar, summer simmer, simulation, BLE, zones)
+- **Handler functions**: `satHandleTargetTemp()`, `satHandleExternalTemp()`, `satHandleExternalOutdoor()`, `satHandlePreset()`, `satHandleWindow()`, `satHandleAreaTemp()`, `satHandleSunElevation()`, `satHandleEnabled()`, `satHandleControlMode()`, `satHandlePvSurplus()`, `satHandleZoneRoomTemp()`, `satHandleZoneSetpoint()`
 
 ### Control Input Interface (REST)
 
@@ -76,7 +76,6 @@ External inputs arrive via MQTT set commands (`sat/target`, `sat/indoor_temp`, `
   - `POST /api/v2/sat/externaltemp` - push indoor temperature
   - `POST /api/v2/sat/externaloutdoor` - push outdoor temperature
   - `POST /api/v2/sat/pvsurplus` - push PV-surplus power in W (TASK-640)
-  - `POST /api/v2/sat/humidity` - push humidity
   - `POST /api/v2/sat/area/<0-3>` - push area temperature
   - `POST /api/v2/sat/flush` - flush transient state (PID integral + cycle window)
   - `POST /api/v2/sat/window` - set window state
