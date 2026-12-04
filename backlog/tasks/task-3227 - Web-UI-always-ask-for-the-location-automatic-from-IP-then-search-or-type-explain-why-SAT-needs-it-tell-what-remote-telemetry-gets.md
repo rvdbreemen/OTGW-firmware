@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-03T17:59:00Z'
-updated_date: '2026-12-04 19:45'
+updated_date: '2026-12-04 21:52'
 labels:
   - webui
   - sat
@@ -56,4 +56,6 @@ Not verified (verbatim): real GeoJS/Open-Meteo contact; screenshots at 320, 375 
 2026-12-04 16:45 webui: ADR-318 is Accepted on origin/dev (c220587d2, Robert answered A, coordinator relay 16:43), so the earlier line 'ADR-318 is still Proposed' is outdated and AC9 is covered by the Accepted ADR. The push hold is lifted. Lane rebuilt as one web bundle with TASK-3225 and TASK-3047: branch lane/ba-3211 HEAD f02c34d28 on origin/dev e7e08a63e, this task re-bumped to beta.539 (the old beta.533 artifacts no longer match). Waits for the 3129 push, then rebase, re-bump, firmware build (key ui_locationoptout), bench read-back and screenshot run.
 
 2026-12-04 20:20 webui: bench read-back of beta.542+e0d2b43 on .76 (headless Chrome via CDP, synthetic data, evidence OTGW-evidence-3227-bench): dialog, opt-out, wizard-after-opt-out and telemetry card pass; finding: dialog and wizard stayed English for NL/DE/EL when the language pack arrived after the first render (4 of 4 runs on the no-PSRAM unit, which answers 503 and the page retries after 3 s). Fix in this bundle: an open dialog and the wizard step are rebuilt when the pack arrives (locRerenderAll, wizard render keeps the location host so the lookup is not repeated). Tests: two new cases in location-dialog-3227.test.mjs, red on e0d2b43 (title stays 'Set your location'), 16/16 green on the fix.
+
+2026-12-04 22:58 webui: PUSHED to origin/dev as e99286e8c (lane rebase, banner beta.549, benched binary 94d07b2 on .76: CDP run 22:35-22:44, dialog NL/DE/EL translated, wizard location step, opt-out and coordinates without dialog and with 0 GeoJS calls, 0 console errors; bench-tester FINAL OK, settings diff empty). Not shown on hardware: the late language pack path (host test only: red on e0d2b43, green on 14c42d81f) and any soak. Flag from the bench-tester after my run: hd_min_free_heap 27136 -> 676 and min_max_block 23540 -> 3188 on .76 (ws 3, timewait 10, files 1, rest_503 20, no crash, no reboot). n=1, no 14c42d8 baseline, a low-water mark and not a trend, in a multi-connection harness window on a no-PSRAM unit (TASK-3024 class). Coordinator decision A (22:58): push as is, follow-up task for a quiet re-measure. The first-try 503 on the NL dialog check: only the last try's failure list was kept; most likely my harness (settings and health rewrites and the i18n pack fetched outside the serialised chain, 3-4 requests in flight against ADR-300's cap), an inference and not measured.
 <!-- SECTION:NOTES:END -->
