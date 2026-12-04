@@ -3,10 +3,10 @@ id: TASK-3178
 title: >-
   SAT: a filesystem OTA loses the saved PWM flag (/sat_pwm_state.json not in
   KEEP_LIST), so a unit in PWM restarts silently in continuous
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-02T05:09:00Z'
-updated_date: '2026-12-04 11:52'
+updated_date: '2026-12-04 11:54'
 labels: []
 dependencies: []
 priority: high
