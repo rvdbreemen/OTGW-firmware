@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@architect'
 created_date: '2026-11-28T12:05:00Z'
-updated_date: '2026-12-04T23:08:00Z'
+updated_date: '2026-12-04T23:11:00Z'
 labels:
   - sat
   - docs
@@ -37,4 +37,6 @@ Robert's order of 2026-11-28 12:47 (register entry 536, corrected by entry 537):
 2026-12-04 (otgw-architect, coordinator 14:56): section 7 added to docs/sat/alex-sat-5.1.0-delta.md: 5.1.0 vs our firmware, 21 rows (PWM and mode switching 15, cold cutoff 2, missing inputs and frost 4), both sides cited and opened 2026-12-04 (ours at origin/dev 34482bdf3, 5.1.0 at 9c2fad9). Differences: 2 (reference of the switch), 4 (overshoot_protection option), 7 (saturation evidence and target-change rule), 9 (heater off, ADR-323), 11 (reset empties the hourly list), 12 (boiler floor reset, entry 524), 15 (restart, Q-PWMBOOT1a), 16-17 (cold setpoint, hysteresis; TASK-3253), 18-19 (missing inputs), 20 (frost scope), 21 (watchdog not found). Cross-reference added at the top of docs/sat/thermo-nova-spec.md (AC3). Status: draft, not second-read; AC4 open until a second reader opens both citations per row. Not covered: tolerance band, PID, curve, self-tune, solar, summer, presets, areas, new modules.
 
 2026-12-05 AC2 section 4 (PID): rewritten with line citations at 7beaaf5 and 9c2fad9, opened this session. Corrections: the window scales with the sensor step (sensor_step*12000 s, clamped 900-1800), not with the error; the 7beaaf5 cap 5.0 is C/s (no real cap); the integral is now held outside the deadband instead of reset; the derivative now updates inside the deadband. otgw-architect.
+
+2026-12-05 AC4 for section 4 only: a separate read-only agent opened every citation at 7beaaf5 and 9c2fad9; all line numbers held; 1 row incomplete (old restore also restores the integral, pid.py:154) and 5 wordings qualified; corrections applied, added citations re-opened by otgw-architect. Sections 1-3 and 5-7 still need their second read.
 <!-- SECTION:NOTES:END -->

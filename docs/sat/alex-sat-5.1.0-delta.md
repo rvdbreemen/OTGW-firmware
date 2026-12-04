@@ -89,25 +89,25 @@ The 5.1.0 release notes call this "SafeHarbor". It is a different mechanism from
 
 ## 4. PID (spec section 2)
 
-Opened by otgw-architect on 2026-12-05 at both commits (`git show <commit>:custom_components/sat/pid.py`). Units: time is in seconds in both versions, so a derivative is in C per second.
+Opened by otgw-architect on 2026-12-05 at both commits (`git show <commit>:custom_components/sat/pid.py`). Units: time is in seconds in both versions (`.timestamp()` on a Home Assistant state time), so a derivative is in C per second. 7beaaf5 takes `last_changed`, 5.1.0 takes `last_reported` (`pid.py:265`).
 
 | Rule | 7beaaf5 | 5.1.0 |
 |---|---|---|
-| Derivative method | Two-point slope since the last update, low-pass filtered with `alpha = dt / (60 + dt)` (`pid.py:199-232`) | Least-squares slope over stored samples (`pid.py:246-262`, `_slope` `:280`) |
-| Derivative window | none | `sensor_step * 12000` s, clamped to 900-1800 s (`pid.py:27-29`, `:142-144`). With the default step 0.1 C (`:26`) the window is 1200 s |
+| Derivative method | Temperature change since the last update over the time since the last derivative update, low-pass filtered with `alpha = dt / (60 + dt)`; the filter is skipped when the cap is hit (`pid.py:199-232`) | Least-squares slope over stored samples (`pid.py:246-262`, `_slope` `:280`) |
+| Derivative window | none | `sensor_step * 12000` s, clamped to 900-1800 s (`pid.py:27-29`, `:142-144`). Until a step is learned the fallback 0.1 C applies (`:26`, `:139`), giving 1200 s |
 | Minimum data | an update older than 60 s (`:215-218`) | at least 3 samples (`:24`) spanning at least half the window (`:25`, `:254`) |
 | Derivative cap | `5.0` C/s (`:19`, `:222-224`): about 18000 C per hour, so in practice no cap | `10.0 / 3600.0` C/s = 10 C per hour (`:21`, `:257`) |
-| Derivative inside the deadband | not updated (`:205-207`) | updated on every pass (`:246-257` has no deadband test) |
+| Derivative inside the deadband | not updated (`:205-207`); the last value is held and still applied (`:114`, `:132`) | no deadband test (`:246-257`); recomputed on each pass that meets the sample gate (`:254`), else held |
 | Integral outside the deadband | reset to 0 (`:187-189`) | held: "a short excursion keeps the learned bias" (docstring `:234`, deadband test `:235-236`) |
-| Sensor step | none | learned as the smallest seen change between samples, rounded to 0.001 (`:270-272`); forgotten with the samples when the inside sensor changes (`forget_samples`, `:166-169`) |
-| Restore after restart | last error, last temperature, raw derivative, last update time (`:150-155`) | last error, sensor step, integral, raw derivative clamped to the cap, and the samples; a malformed sample is skipped (`:171-190`) |
+| Sensor step | none | learned as the smallest seen change between samples, rounded to 0.001 (`:270-272`); forgotten with the samples when the inside sensor changes (`forget_samples`, `:166-169`); that caller also runs `pid.reset()` (`demand_control.py:924-925`) |
+| Restore after restart | last error, last temperature, integral, raw derivative, last update time (`:150-155`) | last error, sensor step, integral, raw derivative clamped to the cap, and the samples; a malformed sample is skipped (`:171-190`) |
 
 *Reading:*
-- The old cap never bit, so 5.1.0 is the first version with a real derivative limit.
+- The old cap could not bite for realistic room temperatures, so 5.1.0 is the first version with a working derivative limit.
 - The integral change matters most for a boiler: a room that leaves the deadband for a while no longer loses the learned offset.
 - The window scales with the sensor resolution, not with the error. An earlier version of this section said it "grows with the error"; that was wrong.
 
-Not compared with our PID here; that is a step for section 7.
+Second read (AC4) on 2026-12-05 by a separate read-only agent that opened every citation: all line numbers held; the corrections above came from it. Not compared with our PID here; that is a step for section 7.
 
 ## 5. Other new modules
 
