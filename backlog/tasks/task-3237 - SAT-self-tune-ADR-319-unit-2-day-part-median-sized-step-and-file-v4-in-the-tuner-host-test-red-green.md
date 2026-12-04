@@ -3,11 +3,11 @@ id: TASK-3237
 title: >-
   SAT self-tune ADR-319 unit 2: day-part median, sized step and file v4 in the
   tuner (host test red/green)
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-03T22:16:57Z'
-updated_date: '2026-12-04 10:47'
+updated_date: '2026-12-04 10:49'
 labels:
   - sat
   - self-tune
@@ -32,7 +32,7 @@ ADR-319 unit 2 of 4, milestone 2.0.0. Implement ADR-319 Decision 1-8 in SATcurve
 - [x] #3 The per-decision log line shows E, the per-part medians, the step and the reason
 - [x] #4 python evaluate.py --quick shows no new FAIL; prerelease bump; esp32-combo build green
 - [x] #5 The /sat_tune.json v4 file of a full 12-hour window stays under SAT_CT_FILE_BUF 1280: 986 B at the 10 s interval and 1034 B in the 1 s worst case, both with a closing brace and restored=12; a v3 file is dropped on restore (host test, red on buffer 1024)
-- [ ] #6 The window is emptied after a tuner step as ADR-320 option B says (AFTER_SHIFT 0), proven by a host test on the real tuner block that is red on the code from before the change and green on the fix
+- [x] #6 Regression guard, not a defect proof: the emptying after a step is unchanged from ADR-260; the existing emptying tests (test_at_most_one_step_a_day_and_the_window_empties_after_a_change) are green on old and new code and the ADR-320 B values are pinned by test_adr320_constant_block_values. No red/green is claimed, because nothing changed there
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -63,10 +63,12 @@ AC2 and AC6 left open on purpose. AC2 says under 1024 B: the 12-slot window is 9
 NAS FULL SUITE (bench-tester, tar f3b9e3534, 07:13-07:33): 454 files, 425 passed, 27 failed, 24 equal to the 3210b environment baseline, test_capture_tool flaky under load (passes alone), test_beta_publish_pages fails on origin/dev aa533ba71 too. ONE real: tests/test_sat_tuner_convergence.py (I had missed it in my laptop single-file list). Cause: the harness has no clock, so the clockless ADR-260 rule runs and names its step no_clock_legacy (ADR-320 P12); the test asserted the old name phases_agree. Test wrong, code right: the rule itself is unchanged. Fix: the harness pins SAT_CT_LEGACY_REASON to phases_agree like the other tuner harnesses. RED (unfixed test, real tuner block): red_convergence.txt: AssertionError 'no_clock_legacy' != 'phases_agree', failures=1. GREEN: green_convergence.txt: Ran 5 OK. Other files that use the tuner blocks, run single on the laptop: cold_hysteresis_day 1, cold_setpoint_underfloor 5, log_to_csv 8, pwm_phase_telemetry 6, sim_thermal_learning 4, thermal_sim_persist 2, all OK.
 
 AC RE-CUT 2026-12-04 by the coordinator (11:58), original text kept verbatim. ORIGINAL AC2: 'A full 12-hour window formats to under 1024 B in v4; a v3 file is dropped on restore'. ORIGINAL AC6: 'Host test on the real tuner block pins the shift (step x shape/4 per stored hour) and the 2-new-hours spacing: red on the ADR-319 emptying code, green on the fix'. REASON: Robert chose option B (DM 1578289785905352789 'B', register entry 591, ADR-320): the window is emptied after a step, so the ADR-319 shift/2-pending-hours of AC6 is not the shipped behaviour; SAT_CT_FILE_BUF 1280 and KEEP_TOTAL_MAX 13056 replace 1024 (architect review of 20d42d778). Both ACs are removed and replaced by the two new ACs at the end of the list.
+
+AC6 RE-CUT AGAIN 2026-12-04 (coordinator 11:59, choice a). Re-cut text before this line: 'The window is emptied after a tuner step as ADR-320 option B says (AFTER_SHIFT 0), proven by a host test on the real tuner block that is red on the code from before the change and green on the fix'. New AC6 is a regression guard: the emptying after a step is unchanged from ADR-260; existing emptying tests are green on old and new code and the ADR-320 B values are pinned by test_adr320_constant_block_values. No red/green is claimed, because nothing changed there.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
-AC2/AC6 re-cut by the coordinator 2026-12-04, original text in notes. TASK-3237 built to ADR-320 option B (Robert DM 1578289785905352789) and public in 2.0.0-beta.537 (tag c5e74c02e, soak PASS). EVIDENCE per AC (ledger OTGW-field-data/_builds/2.0.0-beta.537.md): AC1 red 10 of 12 DayPartTune fail on the unchanged tuner, green 138 OK; AC2 advice slots untouched (source check, test_sat_curve_advice 13 OK); AC3 SATTUNEP line shows e, part medians, step, reason; AC4 evaluate --quick 0 failed, bump beta.537, esp32-combo build green, push gate 185 tuner tests 0 failures; AC5 (re-cut) red_filebuf_1024.txt: 1023 B no closing brace at buffer 1024, green at 1280: 1034 B complete restored=12, 986 B at 10 s, v3 dropped (test_e_file_v4_round_trip_and_v3_dropped). Bench .63 08:11 PASS (OTA, settings identical, fs update keeps /sat_tune.json, tuner restore), release soak 10:41-11:41 PASS on 537+c5e74c0. AC6 (re-cut) stays OPEN: the emptying after a step is unchanged from ADR-260, so the existing emptying tests (test_at_most_one_step_a_day_and_the_window_empties_after_a_change) are green on old and new code and no red run exists; not faked. The B values are pinned by test_adr320_constant_block_values. NOT VERIFIED: the new clock path (simulation uses the legacy path; host tests on the real tuner block only), a tuner file written by the firmware itself (bench seed was synthetic), SATTUNEP and day-part values on a unit (field check TASK-3239), a 1 h soak does not rule out a slow leak (R3b 8 h).
+AC2/AC6 re-cut by the coordinator 2026-12-04, original text in notes. AC6 is a regression guard and not a defect proof (emptying unchanged from ADR-260, green on old and new code, no red claimed); the real-house behaviour of the new tuner (clock path, firmware-written tuner file, SATTUNEP and day-part values) stays tracked by TASK-3239. TASK-3237 built to ADR-320 option B (Robert DM 1578289785905352789) and public in 2.0.0-beta.537 (tag c5e74c02e, soak PASS). EVIDENCE per AC (ledger OTGW-field-data/_builds/2.0.0-beta.537.md): AC1 red 10 of 12 DayPartTune fail on the unchanged tuner, green 138 OK; AC2 advice slots untouched (source check, test_sat_curve_advice 13 OK); AC3 SATTUNEP line shows e, part medians, step, reason; AC4 evaluate --quick 0 failed, bump beta.537, esp32-combo build green, push gate 185 tuner tests 0 failures; AC5 (re-cut) red_filebuf_1024.txt: 1023 B no closing brace at buffer 1024, green at 1280: 1034 B complete restored=12, 986 B at 10 s, v3 dropped (test_e_file_v4_round_trip_and_v3_dropped); AC6 (re-cut) guard as above. Bench .63 08:11 PASS (OTA, settings identical, fs update keeps /sat_tune.json, tuner restore), release soak 10:41-11:41 PASS on 537+c5e74c0. NOT VERIFIED: the new clock path (simulation uses the legacy path; host tests on the real tuner block only), a tuner file written by the firmware itself (bench seed was synthetic), SATTUNEP and day-part values on a unit (TASK-3239), a 1 h soak does not rule out a slow leak (R3b 8 h).
 <!-- SECTION:FINAL_SUMMARY:END -->
