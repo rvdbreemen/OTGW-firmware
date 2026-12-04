@@ -89,12 +89,25 @@ The 5.1.0 release notes call this "SafeHarbor". It is a different mechanism from
 
 ## 4. PID (spec section 2)
 
-*Fact:*
-- The derivative is now taken over a window of stored samples. The window runs from 900 to 1800 s and grows with the error (`DERIVATIVE_WINDOW_*` in `pid.py`).
-- The raw derivative cap changes from 5.0 to 10 C per hour (`DERIVATIVE_RAW_CAP = 10.0 / 3600.0`).
-- The samples and the sensor step are stored. Invalid saved values are ignored.
+Opened by otgw-architect on 2026-12-05 at both commits (`git show <commit>:custom_components/sat/pid.py`). Units: time is in seconds in both versions, so a derivative is in C per second.
 
-The line numbers for these are still to be added. *Reading:* the PID behaviour needs a section pass of its own before any comparison with our PID.
+| Rule | 7beaaf5 | 5.1.0 |
+|---|---|---|
+| Derivative method | Two-point slope since the last update, low-pass filtered with `alpha = dt / (60 + dt)` (`pid.py:199-232`) | Least-squares slope over stored samples (`pid.py:246-262`, `_slope` `:280`) |
+| Derivative window | none | `sensor_step * 12000` s, clamped to 900-1800 s (`pid.py:27-29`, `:142-144`). With the default step 0.1 C (`:26`) the window is 1200 s |
+| Minimum data | an update older than 60 s (`:215-218`) | at least 3 samples (`:24`) spanning at least half the window (`:25`, `:254`) |
+| Derivative cap | `5.0` C/s (`:19`, `:222-224`): about 18000 C per hour, so in practice no cap | `10.0 / 3600.0` C/s = 10 C per hour (`:21`, `:257`) |
+| Derivative inside the deadband | not updated (`:205-207`) | updated on every pass (`:246-257` has no deadband test) |
+| Integral outside the deadband | reset to 0 (`:187-189`) | held: "a short excursion keeps the learned bias" (docstring `:234`, deadband test `:235-236`) |
+| Sensor step | none | learned as the smallest seen change between samples, rounded to 0.001 (`:270-272`); forgotten with the samples when the inside sensor changes (`forget_samples`, `:166-169`) |
+| Restore after restart | last error, last temperature, raw derivative, last update time (`:150-155`) | last error, sensor step, integral, raw derivative clamped to the cap, and the samples; a malformed sample is skipped (`:171-190`) |
+
+*Reading:*
+- The old cap never bit, so 5.1.0 is the first version with a real derivative limit.
+- The integral change matters most for a boiler: a room that leaves the deadband for a while no longer loses the learned offset.
+- The window scales with the sensor resolution, not with the error. An earlier version of this section said it "grows with the error"; that was wrong.
+
+Not compared with our PID here; that is a step for section 7.
 
 ## 5. Other new modules
 
@@ -109,7 +122,7 @@ The line numbers for these are still to be added. *Reading:* the PID behaviour n
 
 - Sections 1 to 5 compare Alex's code with itself (7beaaf5 vs 5.1.0) and with ADR-305/306 as written. Section 7 (added 2026-12-04) compares 5.1.0 with our firmware.
 - The release-to-wall-thermostat behaviour per coordinator type (section 3).
-- `climate.py` and `demand_control.py` outside the lines cited; `outside_temperature.py`; the PID line numbers.
+- `climate.py` and `demand_control.py` outside the lines cited; `outside_temperature.py`.
 
 ## 7. 5.1.0 compared with our firmware
 
