@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-02T22:42:00Z'
-updated_date: '2026-12-04T17:21:00Z'
+updated_date: '2026-12-04T20:45:00Z'
 labels:
   - telemetry
   - firmware
@@ -78,4 +78,8 @@ Robert 2026-12-02 23:43: no postponement to 2.1.0; this ships in a following bui
 otgw-architect read of the unpushed chain lane-poc-nopsram (a520dd41e, 11 ahead, base 5eb63dd5f; origin/dev 7ccb838af), 2026-12-04 17:3x, read-only (git merge-tree, diff -U0 minus banner lines). (1) Rebasable in one pass: since the base origin/dev changed none of the chain's substantive files (RecRing.h, RemoteTelemetry*.h, localRecording.ino, restAPI.ino, tools/remote-telemetry/pocketbase/*). The 59 conflicting files are banner/version only, all from the last commit a520dd41e (beta.532 bump, the only commit touching version.h); the first 10 commits replay clean. Advice: rebase without a520dd41e and make one fresh bump at the end (bin/bump-prerelease.sh), never resolve banners with --ours. (2) No SAT* or Device.h overlap: the chain has no substantive SAT change; RemoteTelemetryDevice.h is chain-only (439 lines). (3) restAPI.ino against lane/ba-3211: different hunks (chain: sendHealth :3736, postSettings :4780; ba-3211: sendDeviceSettings :4337, knownSettings :4679), so banner-only; lane/task-3129 has no substantive overlap. (4) Order: land ba-3211 and 3129 first (each 4 behind dev, smaller), then rebase the chain once on the result, so it is rebased and bumped only once. (5) Gate, not technical: commits 3578e60b4 and b6fbe296b implement ADR-315 (one PSRAM ring as outage buffer, decision 9), which is Proposed and needs Robert's separate yes before acceptance; the chain should not land on dev as if ADR-315 were decided without that. ADR-317 is Accepted. (6) The PocketBase migration 1764800000_devices_stopped.js adds only a bool 'stopped' and refuses it in the create and update rules: no personal data (privacy rule IP/MAC/SSID/BSSID/Name/Email holds).
 
 Robert answered A by DM to the AC1 question (web UI telemetry card shows the stopped/blocked state). Relayed by the coordinator: DM msg 1578448012194095167, stamped 18:28 local by the coordinator (my laptop clock read 18:20 at the relay, clocks differ; time not verified). Robert's message itself not seen by me; the answer is the coordinator's relay of the single letter A to option A: one plain neutral status line in the card when the gateway is stopped or blocked, en/nl/de/el, no consent text change. Plan extended with item 8 (UI line, i18n, UI test, screenshot). UI work waits for the chain, which waits for Robert's ADR-315 answer.
+
+2026-12-04 21:4x poc-dev. Robert answered A by DM to the ADR-315 question (his reply message 1578511948255989963, reply to question 1578448022818398299; relayed by the coordinator 21:48; DM timestamp 20:42 UTC, hook clock 21:42): "Ja nu. De keten landt na TASK-3129, de web-bundel en een bench; die bench beslist ook de laatste open vraag (staging 1 of 4 records), daarna gaat de ADR op Accepted." Order released: 3254+3129 push, web bundle, bench of the single-PSRAM-ring chain (TASK-3217 / ADR-315 with ADR-317 stop/resume on top) which also settles staging 1 vs 4 records, then ADR-315 to Accepted by the four gates (otgw-architect). Chain rebase prep is read-only until the coordinator gives each slot (no push, no build, no bench).
+
+Risk note stays: the figure of about 7 h of buffer is an estimate from one 10 minute pause, not a measurement; say so wherever it is quoted.
 <!-- SECTION:NOTES:END -->
