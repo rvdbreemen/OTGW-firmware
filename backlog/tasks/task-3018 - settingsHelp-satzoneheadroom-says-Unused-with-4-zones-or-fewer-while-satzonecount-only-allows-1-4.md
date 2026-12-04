@@ -3,9 +3,11 @@ id: TASK-3018
 title: >-
   settingsHelp: satzoneheadroom says 'Unused with 4 zones or fewer' while
   satzonecount only allows 1-4
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-11-21T17:04:00Z'
+updated_date: '2026-12-04 13:59'
 labels:
   - sat
   - docs
@@ -26,3 +28,13 @@ Found by otgw-webui while drafting TASK-3014 (2026-11-21). settingsHelp.h descri
 - [ ] #1 The code path that reads the zone headroom is cited (file:line) and the help text states when it applies
 - [ ] #2 settingsHelpGz.h regenerated, test_progmem_assets_deflated green
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-04 15:0x: the setting no longer exists. TASK-3089 (commit fdef714e1, 2026-11-25) removed satzoneheadroom end to end: git grep 'satzoneheadroom' on origin/dev 34482bdf3 finds it only in releases, CHANGELOG, a design mockup and the removal test; settingsHelp.h, restAPI.ino, v2 settings JSON golden and i18n packs have no entry.
+
+Evidence: python -m pytest tests/test_sat_zone_headroom_removed.py gives 8 passed (asserts the key is gone from settingsHelp, restAPI, settingStuff, the golden and nl/de/el). An older local commit 9abc7876b (reword of the help text, 1019 commits behind, never pushed) is superseded by the removal and was dropped with its branch.
+
+AC1 and AC2 as written no longer apply (no help text, no setting to cite). Proposal: close as Done, obsolete by TASK-3089, with the coordinator's OK quoted in the final summary.
+<!-- SECTION:NOTES:END -->
