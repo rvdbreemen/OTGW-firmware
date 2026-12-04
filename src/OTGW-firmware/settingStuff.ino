@@ -1,7 +1,7 @@
 /*
 ***************************************************************************  
 **  Program  : settingsStuff
-**  Version  : v2.0.0-beta.538
+**  Version  : v2.0.0-beta.539
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -1573,6 +1573,8 @@ void updateSetting(const char *field, const char *newValue)
 #if HAS_REMOTE_TELEMETRY
   remoteTelemetryEvSetting(field, newValue);   // TASK-1473
 #endif
+
+  if (strncasecmp_P(field, PSTR("SAT"), 3) == 0) satEchoRearm();   // TASK-3129: a changed SAT setting reaches the broker while SAT is held back too (every SAT-prefixed key counts, also SATble* and the API key: one extra pass that publishes nothing new)
 
   settingsDirty = true;
   RESTART_TIMER(timerFlushSettings);

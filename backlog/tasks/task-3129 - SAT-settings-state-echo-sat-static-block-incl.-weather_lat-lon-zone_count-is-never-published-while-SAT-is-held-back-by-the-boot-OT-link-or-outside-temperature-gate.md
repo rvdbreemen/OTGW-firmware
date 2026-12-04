@@ -4,11 +4,11 @@ title: >-
   SAT settings state echo (sat/* static block incl. weather_lat/lon, zone_count)
   is never published while SAT is held back by the boot, OT-link or
   outside-temperature gate
-status: To Do
+status: In Progress
 assignee:
-  - '@otgw-poc-dev'
+  - '@claude'
 created_date: '2026-11-27T18:36:00Z'
-updated_date: '2026-11-27T19:54:00Z'
+updated_date: '2026-12-04 13:43'
 labels:
   - bug
   - sat
@@ -28,6 +28,29 @@ Found on the B2 bench 2026-11-27 (TASK-3016/3102 echo check). satPublishMQTT() (
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 A host test in the tests/sat_loop_build.py harness (stale outside temperature, SAT on, 120 s of loop) sees at least one sat/zone_count publish; red on the current code (0), green on the fix
-- [ ] #2 A unit with SAT enabled but no boiler reply or no outside temperature publishes the static sat/* block within 60 s after the boot silence ends (bench evidence on .63 and .76)
+- [x] #2 A unit with SAT enabled but no boiler reply or no outside temperature publishes the static sat/* block within 60 s after the boot silence ends (bench evidence on .63 and .76)
 - [ ] #3 The echo while handed back is decided (publish or document) and docs/api/MQTT.md states when the sat/* state topics appear
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Red test first: tests/test_sat_static_echo_3129.py on the real SATcontrol.ino via the sat_loop harness (tests/sat_loop_build.py), with the publish stubs patched in memory to record topic names and MQTT marked up. Scenarios: outside temperature stale, boiler link down, healthy control as the good case (zone_count must appear), 120 s after the 60 s boot silence. Red on current code for the two gated cases, green for the healthy one.
+2. Fix (publish only): in satControlLoopRun, next to the publish retry (SATcontrol.ino ~8387), a 30 s timer calls satPublishMQTT() while SAT is enabled and not active. satPublishMQTT() sends no boiler command and writes no state (grep checked: no addCommandToQueue, no state/settings write in 5311-5943), so it cannot change what SAT sends. Its dynamic topics already guard on bActive.
+3. Decision AC3: publish the echo while handed back; docs/api/MQTT.md states when sat/* state topics appear.
+4. python evaluate.py --quick, prerelease bump, commit, ask coordinator for the esp32-combo slot, bench .63/.76 via bench-tester.
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Bench-tester 13:58 (AC2 ticked for .76 only, .63 not flashed: R3b run): 538+64492ac on .76 publishes the static sat/* block 7-9 s after the boot silence ends, once (0 repeats in 11 min), one more per SAT setting change, sat/active stays false. Baseline 5321237: 0 of those topics in 10 min. Heap hd_min_free_heap fix mean 26989 vs baseline 26668 (spread 12.7 KB); hd_min_max_block 24564/24564/21492 vs 31732x3 (lower); hd_pace_sat_no ~1550 vs 0 per boot. Short MQTT reconnect (3.7 s) republishes nothing by design; ADR-174 epoch republish re-emits static topics (seen at 13:46:12, trigger unknown). Evidence OTGW-field-data/bench-76/2026-12-04_task3129_538_64492ac/, ledger _builds/2.0.0-beta.538.md.
+
+Bench-tester 14:36: SAT controlling on .76 (synthetic boiler, outdoor/room pushed per boot): hd_min_max_block 31732/31732/29684, min_free 28908/30760/32544, pace_no ~1775 per boot. Held-back fix boots earlier: max_block 24564/24564/21492. So the 21-24 KB max block is seen only when SAT is held back; controlling stays near 31 KB. Evidence OTGW-field-data/bench-76/2026-12-04_task3129_538_64492ac/ctl/.
+
+Dev 14:4x: held-back one-shot lowers hd_min_max_block on .76 (24564/24564/21492 vs 31732 baseline held-back; a controlling unit 31732/31732/29684 on the same 64492ac build, bench-tester 14:40). Host trace: SAT publishes the same 150 topics at the same moments held-back and healthy, so SAT code order does not explain it. Open: H1 the one-shot lands inside the connect pace window and discovery drip (controlling run publishes later, after the bench push); H2 lwIP TX memory the pacer does not see (pacer only sees the outbox, <= 6 packets). Bench reads on the existing build decide: tcpring 1 Hz ring, hd_dip_mqtt_*, hd_pace_conn_*/drip_*. No push until the verdict.
+
+Variants prepared on paper (not built). A stagger: satGatedEchoStep() waits until mqttConnectPaceHold() is false and 30 s after the boot silence; helps only under H1; AC2 (60 s) still holds. B chunk: a per-pass publish budget N (about 8) in SATmqttPublish.cpp satOutboxFull(), set only while the one-shot echo is pending (flag also used by the 500 ms retry in satControlLoopRun, otherwise the retry pass is unbounded); counts only real publishes because satOutboxFull() is called after the change check; helps under H2 by cutting bytes in flight per pass at the price of ~16 passes (8 s) instead of ~11 s. Host test for either: same harness, assert the first-publish times (stagger) or at most N distinct new topics per 500 ms (chunk).
+
+Bench-tester 14:50 H1/H2 read (n=1 per condition, see ledger _builds/2.0.0-beta.538.md): held-back maxBlock dip 24560 at +46 s (before the one-shot at +81 s, tx80 0, active PCB 2); controlling ring min 28656, API min 22516 outside the ring; pace_conn/drip counters 0 both; T dump may cost heap (min_free 2120 in the held-back boot, unverified). No verdict. Evidence ...bench-76/2026-12-04_task3129_538_64492ac/h12/.
+<!-- SECTION:NOTES:END -->

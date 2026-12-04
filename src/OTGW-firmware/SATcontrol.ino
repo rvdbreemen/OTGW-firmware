@@ -5315,8 +5315,14 @@ static void satPublishClimateBridge()
   endStatusBurst();
 }
 
+// TASK-3129: while true, satPublishMQTT() publishes only the settings echo and skips every topic whose value comes from the control loop
+// (set around the call by satGatedEchoStep(), which owns the retry of such a pass: _sat_echoRetry).
+static bool _sat_publishStaticOnly = false;
+static bool _sat_echoRetry = false;
+
 void satPublishMQTT()
 {
+  const bool rt = !_sat_publishStaticOnly;   // run-time topics
   // TASK-1339: each pass starts clean; a helper that meets a full outbox sets the flag again,
   // and satControlLoopRun() then repeats this publish every 500 ms. Cleared before the gates
   // below so a disabled SAT or a lost broker ends the retries (the shadows stay unpublished).
@@ -5408,6 +5414,7 @@ void satPublishMQTT()
   // enabled / active / mode / control_mode / preset / safety_tripped / fallback_active /
   // external_temp_enable: published once per satControlLoop() pass by the core-state publisher.
 
+  if (rt) {   // TASK-3129 run-time topics (setpoint, PID, boiler status, cycles, 4h statistics)
   // ---------------------------------------------------------------------------
   // Key temperatures + PID state
   // ---------------------------------------------------------------------------
@@ -5502,11 +5509,13 @@ void satPublishMQTT()
 
   feedWatchDog();
 
+  }
   // ---------------------------------------------------------------------------
   // Overshoot margin, active, temps, gains, safety, flame
   // ---------------------------------------------------------------------------
   publishIfChangedF(F("sat/pwm_switch_margin"), settings.sat.fPwmSwitchMargin, s_pwm_switch_margin, SAT_EPS_TEMP_COARSE, 1, true);   // TASK-1888
 
+  if (rt) {   // TASK-3129 run-time topics (room, outside, gains, flame, valves, window)
   publishIfChangedF(F("sat/room_temp"),    satGetRoomTemp(),    s_room_temp,    SAT_EPS_TEMP, 1, false);
   // TASK-3015: the source of that value (ble, areas, external, thermostat, simulation, estimate, none), retained for MQTT clients.
   publishIfChangedS(F("sat/room_temp_source"), satRoomSourceName(), s_room_temp_source, true);
@@ -5550,11 +5559,12 @@ void satPublishMQTT()
   }
 
   publishIfChangedB(F("sat/window_open"), state.sat.bWindowOpen, s_window_open, false);
+  }
 
   // ---------------------------------------------------------------------------
   // PV-surplus boost (TASK-640). Runtime telemetry only when feature enabled.
   // ---------------------------------------------------------------------------
-  if (settings.sat.bPvBoostEnabled) {
+  if (rt && settings.sat.bPvBoostEnabled) {
     publishIfChangedF(F("sat/pv_surplus_w"),       state.sat.fExternalPvSurplusW,     s_pv_surplus_w,       SAT_EPS_PV_W, 0, true);
     publishIfChangedB(F("sat/pv_surplus_valid"),   state.sat.bExternalPvSurplusValid, s_pv_surplus_valid,   true);
     publishIfChangedB(F("sat/pv_boost_active"),    state.sat.bPvBoostActive,          s_pv_boost_active,    true);
@@ -5569,6 +5579,7 @@ void satPublishMQTT()
   publishIfChangedF(F("sat/pv_boost_max_indoor_c"),   settings.sat.fPvBoostMaxIndoorC,             s_pv_boost_max_indoor_c,   SAT_EPS_TEMP, 1, true);
   publishIfChangedI(F("sat/pv_boost_max_duration_min"), (int32_t)settings.sat.iPvBoostMaxDurationMin, s_pv_boost_max_duration_min, true);
 
+  if (rt) {   // TASK-3129 run-time topics (pressure, curve, self-tune, power, thermal, solar, humidity)
   // ---------------------------------------------------------------------------
   // Pressure monitoring + ch_pressure delegate
   // ---------------------------------------------------------------------------
@@ -5676,13 +5687,14 @@ void satPublishMQTT()
   publishIfChangedF(F("sat/humidity"),       state.sat.fHumidity,       s_humidity,        SAT_EPS_TEMP_COARSE, 1, false);
   publishIfChangedB(F("sat/humidity_valid"), state.sat.bHumidityValid,  s_humidity_valid,  false);
 
+  }
   // ---------------------------------------------------------------------------
   // Simulation. It uses "ON"/"OFF" payloads historically.
   // ---------------------------------------------------------------------------
   publishIfChangedBStr(F("sat/simulation"), settings.sat.bSimulation, s_simulation, "ON", "OFF", true);
   // TASK-795 §4.3: surface the last would-be (blocked) command while simulating.
   // Publish-on-change, NOT retained — its meaning is transient and ends with sim.
-  if (settings.sat.bSimulation) {
+  if (rt && settings.sat.bSimulation) {
     publishIfChangedS(F("sat/sim/last_cmd"), state.sat.sLastBlockedCmd, s_sim_last_cmd, false);
   }
 
@@ -5697,6 +5709,7 @@ void satPublishMQTT()
   publishIfChangedF(F("sat/valve_offset"),         settings.sat.fValveOffset,             s_valve_offset,         SAT_EPS_FRACTION, 2, true);
   publishIfChangedB(F("sat/solar_freeze_integral"), settings.sat.bSolarFreezeIntegral,    s_solar_freeze_integral, true);
 
+  if (rt) {   // TASK-3129 run-time topics (areas, health sensors, simmer, modulation and PWM state)
   // ---------------------------------------------------------------------------
   // Multi-area (Task #25). Hard-coded fan-out for up to 4 areas (SAT_MAX_AREAS
   // is the upper bound; helpers require compile-time F() topics). Each area
@@ -5763,11 +5776,13 @@ void satPublishMQTT()
     publishIfChangedS(F("sat/pwm_state"), pwmState, s_pwm_state, false);
   }
 
+  }
   // ---------------------------------------------------------------------------
   // DHW + max setpoint + requested setpoint + (optional) gas consumption.
   // ---------------------------------------------------------------------------
   publishIfChangedF(F("sat/dhw_setpoint"), settings.sat.fDhwSetpoint, s_dhw_setpoint, SAT_EPS_TEMP, 1, true);
-  publishIfChangedF(F("sat/max_setpoint"), satGetMaxSetpoint(),       s_max_setpoint, SAT_EPS_TEMP_COARSE, 1, true);
+  if (rt) publishIfChangedF(F("sat/max_setpoint"), satGetMaxSetpoint(),       s_max_setpoint, SAT_EPS_TEMP_COARSE, 1, true);
+  if (rt) {   // TASK-3129 run-time topics (requested setpoint, consumption, sync sensors)
 
   {
     float reqSp = _sat_requestedSetpoint;   // includes the solar offset, as thermo-nova requested_setpoint
@@ -5851,6 +5866,7 @@ void satPublishMQTT()
     }
   }
 
+  }
   feedWatchDog();
 
   // ---------------------------------------------------------------------------
@@ -5900,6 +5916,7 @@ void satPublishMQTT()
   publishIfChangedB(F("sat/dhw_enabled"),             settings.sat.bDhwEnabled,       s_dhw_enabled,             true);
   publishIfChangedB(F("sat/dhw_enable"),              settings.sat.bDhwEnable,        s_dhw_enable,              true);
 
+  if (rt) {   // TASK-3129 run-time topics (climate attributes, weather, BLE)
   // ---------------------------------------------------------------------------
   // Climate entity extra_state_attributes JSON blob (Task #72). Aggregates 13
   // fields; we don't try to track individual change — heartbeat-only suffices.
@@ -5946,7 +5963,33 @@ void satPublishMQTT()
   // TASK-742: satBLEPublishMQTT() is a no-op stub on ESP8266.
   satBLEPublishMQTT();
 
+  }
   _sat_publishRetryPending = satPublishDeferred();   // TASK-1339: a topic of this pass was skipped
+  if (_sat_publishStaticOnly) { _sat_echoRetry = _sat_publishRetryPending; _sat_publishRetryPending = false; }   // TASK-3129: the gated echo has its own retry
+}
+
+// TASK-3129: the static sat/* settings echo (sat/zone_count, sat/weather_lat, sat/weather_lon, presets, ...) lives in satPublishMQTT(), which the
+// control tick calls. While a gate holds SAT back (boot silence, OpenTherm link, outside temperature: state.sat.bActive stays false) the tick never
+// gets there, so the retained topics stayed absent. This step publishes that block ONCE while SAT is enabled and not active, and again only when
+// a SAT setting changed (satEchoRearm()) or the broker side asked for a full republish (g_satShadowEpoch, ADR-174). It is never a periodic republish:
+// the shadows inside satPublishMQTT() keep every later call quiet, and an outbox that cut the pass short is finished by this step's own 500 ms retry.
+// The pass is static-only: topics whose value comes from the control loop (setpoint, PID, flame, room, cycles, ...) are skipped, they would carry
+// zeros and defaults. It sends no command to the boiler and writes no SAT state, so what SAT sends is unchanged.
+static volatile bool _sat_echoRearm = true;
+static uint8_t _sat_echoEpoch = 0;
+void satEchoRearm() { _sat_echoRearm = true; }
+static void satGatedEchoStep()
+{
+  if (state.sat.bActive || !satIsEnabled()) { _sat_echoRetry = false; return; }   // the control tick publishes the full block from here on
+  if (!settings.mqtt.bEnable || !state.mqtt.bConnected) return;   // not consumed: it goes out when the broker is there
+  const bool again = _sat_echoRetry && DUE(timerSATPublishRetry);
+  if (!again && !_sat_echoRearm && _sat_echoEpoch == g_satShadowEpoch) return;
+  _sat_echoRearm = false;
+  _sat_echoEpoch = g_satShadowEpoch;
+  _sat_echoRetry = false;
+  _sat_publishStaticOnly = true;
+  satPublishMQTT();
+  _sat_publishStaticOnly = false;
 }
 
 //=====================================================================
@@ -8409,6 +8452,7 @@ static void satControlLoopRun()
     satNarratef_P(PSTR("Target %.1f taken over from the thermostat (follow thermostat)"), settings.sat.fTargetTemp);
   }
   if (satBootSilenceStep()) return;   // entry 388: no SAT command in the first 60 s after a boot (TASK-1866/1874)
+  satGatedEchoStep();                 // TASK-3129: the settings echo does not wait for the gates below (publish only, once)
   if (satOtLinkStep()) return;
 
   // TASK-1482 / TASK-1390: restart and outside-temperature gates (entries 121, 126, 129, 56, 57).
