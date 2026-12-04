@@ -4,9 +4,20 @@
 
 This repository contains the **ESP8266 firmware for the NodoShop OpenTherm Gateway (OTGW)**. It runs on the ESP8266 "devkit" that is part of the NodoShop OTGW and turns the gateway into a standalone network device.
 
-> ⚠️ **This is the 1.x maintenance branch (`otgw-1.x.x`).** The latest stable 1.x release is [v1.7.10](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v1.7.10): a maintenance release with one fix in the web file handler. If your gateway has an admin password set and still runs v1.7.4 or earlier, upgrade: those versions served `settings.ini`, which holds that password in cleartext, without authentication.
+> ⚠️ **This is the 1.x maintenance branch (`otgw-1.x.x`).** The latest stable 1.x release is [v1.7.11](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v1.7.11): a maintenance release with one fix in the OpenTherm log. If you run v1.7.9 or earlier, v1.7.10 and later also carry the file handler fix (file paths are normalised before the access check). If your gateway has an admin password set and still runs v1.7.4 or earlier, upgrade: those versions served `settings.ini`, which holds that password in cleartext, without authentication.
 
-## What's New in v1.7.10
+## What's New in v1.7.11
+
+v1.7.11 is a maintenance release for the 1.x (ESP8266) line. No breaking changes versus v1.7.10.
+
+- **OT log lines carry their own arrival time and stay in PIC order.** Each OT frame used to be stamped with the arrival time of the frame after it, and lines that are no OT frame (errors, command responses, banner) could show up before the frame that preceded them. Each frame now keeps its own time, and a held-back frame is printed before any line that is no frame. Decoding and MQTT are unchanged. (TASK-3233)
+
+Flash **both** firmware and filesystem. Settings are preserved.
+
+Full release notes: [RELEASE_NOTES_1.7.11.md](RELEASE_NOTES_1.7.11.md)
+Breaking changes: [docs/BREAKING_CHANGES.md](docs/BREAKING_CHANGES.md)
+
+## What was new in v1.7.10
 
 v1.7.10 is a maintenance release for the 1.x (ESP8266) line. No breaking changes versus v1.7.9.
 
@@ -219,14 +230,21 @@ v1.5.0 is the first stable release of the `1.5.x` long-term-support line on **Ar
 Full release notes: [RELEASE_NOTES_1.5.0.md](docs/releases/RELEASE_NOTES_1.5.0.md)  
 Breaking changes: [docs/BREAKING_CHANGES.md](docs/BREAKING_CHANGES.md)
 
-## Latest stable release: v1.7.10
+## Latest stable release: v1.7.11
 
-`v1.7.10` is the current stable release on `main`. A maintenance release: file paths are normalised before the access check. No breaking changes.
+`v1.7.11` is the current stable release on `main`. A maintenance release: OT log lines carry their own arrival time and stay in PIC order. No breaking changes.
+
+Full release notes: [RELEASE_NOTES_1.7.11.md](RELEASE_NOTES_1.7.11.md)
+Download: [GitHub Releases](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v1.7.11)
+
+## Previous stable release: v1.7.10
+
+`v1.7.10` is a maintenance release: file paths are normalised before the access check. No breaking changes.
 
 Full release notes: [RELEASE_NOTES_1.7.10.md](RELEASE_NOTES_1.7.10.md)
 Download: [GitHub Releases](https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v1.7.10)
 
-## Previous stable release: v1.7.9
+## Earlier stable release: v1.7.9
 
 `v1.7.9` adds an option to force WiFi 802.11g, for routers where the gateway joins in 802.11n but gets no network. No breaking changes.
 

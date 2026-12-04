@@ -8,7 +8,7 @@ For full release notes per version, see the matching `RELEASE_NOTES_<version>.md
 
 ## [Unreleased]
 
-## [1.7.11] - TBD
+## [1.7.11] - 2026-12-04
 
 ### Fixed
 
