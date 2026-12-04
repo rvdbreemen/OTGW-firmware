@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@architect'
 created_date: '2026-11-28T12:05:00Z'
-updated_date: '2026-12-04T23:22:00Z'
+updated_date: '2026-12-04T23:26:00Z'
 labels:
   - sat
   - docs
@@ -43,4 +43,6 @@ Robert's order of 2026-11-28 12:47 (register entry 536, corrected by entry 537):
 2026-12-05 AC4 for sections 1-3: a separate read-only agent opened every citation (9c2fad9, 7beaaf5, ba515c8). All 7beaaf5 claims held. Refuted: section 3 said the heating control sends min setpoint and max modulation on release; it only sets internal values, the coordinator sends (base: min setpoint, max modulation, heater off; OTGW serial and MQTT: CS=0 and clear MM). Incomplete: the loop step list lacked the resume after release. Eight qualified (same-margin row: one constant, different references; saturation needs a known floor; floor learned only in a PWM ON phase; cycle list kept by disable, cleared by reset; timer lines; frost default line; HVAC off; inside fallback tries the thermostat first). Corrections applied; every new citation re-opened by otgw-architect. Still open for AC4: sections 5 and 7.
 
 2026-12-05 AC4 for sections 5 and 7: separate read-only agent. Section 5: services.yaml sentence refuted, corrected (climate.py:70-75). Section 7: rows 9, 12, 15 had drifted since c2be8e028 (TASK-3255): PWM now pauses through a heating-off, floor kept in a pause, flag saved off; re-cited at f365fa4bc and opened by otgw-architect. Row 11 corrected to same in practice (HeatingControl.reset() has no caller, pattern grep). Row 4 gates widened (:1692, :1714, :1746, :1900, :2559). New 7.6. Every section now has a second read except the 1.3 ADR comparison. Entry numbers not checked (submodule not initialised).
+
+2026-12-05 register check by otgw-docs (register 80e9571, read-only): all 17 cited entry numbers exist, none superseded in the cited part. Applied its four wording fixes: section 1.3 item 5 now cites our code (satPwmReset() SATcontrol.ino:1781 via :1801 at f365fa4bc) and says what entry 524 records; clauses added for 46 amended by 115, 89 with 428 (counting only), 437/438 via 527 and 528 (net: hold). ACs left for the coordinator via otgw-docs.
 <!-- SECTION:NOTES:END -->
