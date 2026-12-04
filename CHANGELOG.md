@@ -5,6 +5,30 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [2.0.0-beta.535] - 2026-12-04
+
+Builds in this beta: beta.524, beta.525, beta.526, beta.531, beta.534 and beta.535 (previous public beta: beta.522). Nothing changes in how SAT controls the boiler. Full notes: `docs/releases/RELEASE_NOTES_2.0.0-beta.535.md`.
+
+### Added
+- Update chip: an "Install" link that opens `/update` (TASK-3242).
+- `/update` has an "Update from GitHub" section; nothing is live behind it in this beta (TASK-3241).
+- Flash tool (`flash_otgw.bat`, `flash_otgw.sh`): a menu on a bare run (update by default, factory reset, quit) and a typed ERASE confirmation before a factory flash (TASK-2968).
+
+### Changed
+- The Monitor graph is readable on a phone: axis text is 10.5 px from 320 to 667 px, and the 4 hour and 24 hour time axes print fewer labels on a narrow card (TASK-3125, TASK-3248).
+- The setting "Also tell about beta versions" reads "Show beta releases" in English, Dutch, German and Greek (TASK-3242).
+- Remote telemetry card on a board without PSRAM shows only the reason it is unavailable; the header chip is hidden there (TASK-3214).
+- Dutch, German and Greek texts for the Remote telemetry card, its header badge, status and error texts (TASK-3211).
+- Em dashes removed from the web page texts in English, Dutch, German and Greek (TASK-3127).
+- The setup network is named `OTGW2-<MAC address>` in the flash tool closing text (TASK-2968).
+
+### Fixed
+- `flash_otgw.bat` unpacks esptool when started from PowerShell 7 and reports a failed unpacking correctly (TASK-3220).
+- `flash_otgw.bat` returns its error code when called through `cmd /c` (TASK-2996).
+
+### Known issues
+- On a board without PSRAM, 8 web clients at once made the unit stop answering web requests in some test runs; the cause is not found (TASK-3230).
+
 ## [2.0.0-beta.522] - 2026-12-03
 
 Build in this beta: beta.522 only (previous public beta: beta.504; beta.505 to beta.521 were internal builds and were never published). Remote telemetry and the new flash layout are the content of this beta. No change to how SAT controls the boiler; its debug lines and readings now also feed the recorder.
@@ -1376,7 +1400,8 @@ Legacy release. See git history for details.
 
 Legacy releases. See git history for details.
 
-[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.522...HEAD
+[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.535...HEAD
+[2.0.0-beta.535]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.522...v2.0.0-beta.535
 [2.0.0-beta.522]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.504...v2.0.0-beta.522
 [2.0.0-beta.504]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.503...v2.0.0-beta.504
 [2.0.0-beta.503]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.496...v2.0.0-beta.503
