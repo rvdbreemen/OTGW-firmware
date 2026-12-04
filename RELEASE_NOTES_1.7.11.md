@@ -7,8 +7,9 @@
 
 ## Overview
 
-v1.7.11 is a maintenance release for the 1.x (ESP8266) line with one fix in the OpenTherm log. Everything else is
-unchanged from v1.7.10.
+v1.7.11 is a maintenance release for the 1.x (ESP8266) line with one fix in the OpenTherm log. It removes a
+long-standing bug: the timestamps in the OT log were off by one frame. With this fix the log timestamps are correct.
+Everything else is unchanged from v1.7.10.
 
 No breaking changes versus v1.7.10.
 
@@ -26,6 +27,11 @@ that came in front of them.
 - Decoding, MQTT and the data objects are unchanged; only the log time and the log order differ.
 
 Recommended for everyone who reads the OT log to follow timing or the order of errors.
+
+## Thanks
+
+Thanks to Schelte Bron (author of the OpenTherm Gateway and its PIC firmware) for reporting the odd timing in the
+log. His report exposed this long-standing bug.
 
 ## Upgrade
 
