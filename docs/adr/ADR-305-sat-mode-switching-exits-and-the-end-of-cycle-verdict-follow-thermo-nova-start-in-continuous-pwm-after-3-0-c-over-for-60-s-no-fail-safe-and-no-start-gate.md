@@ -11,6 +11,8 @@ supersedes:
   - "ADR-252"
   - "ADR-296"
 superseded_by: null
+related:
+  - "ADR-323"
 topics:
   - "sat"
   - "pwm"

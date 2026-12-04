@@ -9,7 +9,8 @@ documents_shipped: false
 verified_in: []
 supersedes: []
 superseded_by: null
-format: "canonical"
+related:
+  - "ADR-323"
 topics:
   - "sat"
   - "pwm"
@@ -27,6 +28,7 @@ symbols:
   - "satCycleCheckPwmExits"
   - "satCycleCheckOvershootSwitch"
 context_scope: "selective"
+format: "canonical"
 ---
 
 <!-- markdownlint-disable MD025 -->
@@ -234,7 +236,7 @@ Decisions 7 and 8 stay. Nothing in ADR-306 changes.
 ## Open Questions
 
 - [x] (d2) The replay on the indigo and gruijter recordings decides: the 300 s look-back is adopted only if it removes only entries that later end through underheat or saturation. **Answered 2026-11-28 by the coordinator (decision, 19:53 laptop time, on otgw-poc-dev's count), recorded by Agent: Claude (otgw-architect):** not adopted; 2 of the 24 removed entries later ended in an exit. Entry 497 stays. See item 12.
-- [ ] (b) and (f) are revisited after steps 1 and 2. The input is a capture count of heating restarts after a pause that overshoot into PWM within 10 min. Owner: the coordinator. Count done 2026-12-04: 44 of 52 (see Verification). Still open: Sergeant D's answer to Q-PWMPAUSE1a (b) and Q-PWMBOOT1a (f), both queued and asked one at a time; entry 462 is the decision they revisit.
+- [ ] (b) and (f) are revisited after steps 1 and 2. The input is a capture count of heating restarts after a pause that overshoot into PWM within 10 min. Owner: the coordinator. Count done 2026-12-04: 44 of 52 (see Verification). Still open: Sergeant D's answer to Q-PWMPAUSE1a (b) and Q-PWMBOOT1a (f), both queued and asked one at a time; entry 462 is the decision they revisit. Update 2026-12-04: (b) answered B by Sergeant D (entry 593, Q-PWMPAUSE1a): PWM pauses through a full heating-off; drafted as ADR-323 (Proposed, amends ADR-305). (f) still open (Q-PWMBOOT1a).
 - [x] (h) The `no_ignition` alarm threshold is checked, so that a 600 s wait and the alarm do not contradict each other. Owner: otgw-poc-dev. — **Answered 2026-12-04 by Robert van den Breemen (interactive, 11:5x laptop time, relayed by the OTGW coordinator at 11:52), recorded by Agent: Claude (otgw-architect):** "A: alarm blijft 180 s (Recommended)". The alarm keeps its own 180 s threshold (`SATcontrol.ino:8244`), may fire inside the 600 s wait and clears on the flame. Check: `OTGW-field-data/_comms/adr307_item_h_check_2026-12-04.md` (otgw-poc-dev). This answer does not accept the ADR.
 - [x] (c) PWM duty: the held boiler floor as 5.1.0, or the live flow as now. **Answered 2026-11-28 by Robert van den Breemen (decision, DM 1576247783747231919), recorded by Agent: Claude (otgw-architect):** "A" (14:45:56 UTC, to BlueFlame's question 1576215743375351899): "(c) niet overnemen: onze live-aanvoerduty blijft; de rest van 5.1.0 wel." Register entry 541.
 - [x] (e) The saturation exit with a learned floor. **Answered 2026-11-28 by Robert van den Breemen (decision, DM 1576247783747231919), recorded by Agent: Claude (otgw-architect):** not applicable after (c). The plain 300 s exit stays (entry 492).

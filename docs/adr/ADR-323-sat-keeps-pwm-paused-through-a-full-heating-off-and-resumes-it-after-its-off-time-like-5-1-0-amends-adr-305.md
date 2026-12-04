@@ -1,0 +1,156 @@
+---
+id: "ADR-323"
+title: "SAT keeps PWM paused through a full heating-off and resumes it after its off time, like 5.1.0 (amends ADR-305)"
+status: "Proposed"
+date: "2026-12-04"
+binding: false
+gate: null
+documents_shipped: false
+verified_in: []
+supersedes: []
+superseded_by: null
+related:
+  - "ADR-305"
+  - "ADR-307"
+topics:
+  - "sat"
+  - "pwm"
+  - "control-mode"
+  - "heating-off"
+aliases:
+  - "entry 593"
+  - "Q-PWMPAUSE1a"
+  - "PWM suspend"
+  - "ADR-307 item b"
+components:
+  - "SAT PWM controller"
+symbols:
+  - "satPwmDisableOnHeaterOff"
+  - "satPwmReset"
+  - "satSetControlMode"
+  - "_pwm_lastUpdateMs"
+  - "_pwm_entryPending"
+context_scope: "selective"
+format: "canonical"
+---
+
+<!-- markdownlint-disable MD025 -->
+
+# ADR-323 SAT keeps PWM paused through a full heating-off and resumes it after its off time, like 5.1.0 (amends ADR-305)
+
+## Status
+
+Proposed, 2026-12-04. Amends ADR-305 (Accepted 2026-11-28) on one point: its rule that a heating start runs in continuous gets an exception for the first heating after a full heating-off that started in PWM. Answers item (b) of ADR-307 (Proposed). Guideline-level (ADR-080): host tests to be named in the implementation task. Not accepted: the ADR-305 exception needs Robert's yes, and the release scope (2.0.0 or 2.1.0) is his call.
+
+## Status History
+
+```yaml
+status_history:
+  - date: 2026-12-04
+    status: Proposed
+    changed_by: "Agent: Claude (otgw-architect)"
+    reason: "Initial proposal after register entry 593 (Q-PWMPAUSE1a answered B); coordinator orders 14:36 and 14:37"
+    changed_via: adr-kit
+```
+
+## Terms
+
+- SAT (Smart Autotune Thermostat): the heating control in the firmware.
+- PWM (pulse width modulation): SAT switches the burner on and off in timed ON and OFF phases instead of modulating continuously.
+- CH (central heating) enable bit and CS (control setpoint): what SAT sends the boiler over OpenTherm.
+- Full heating-off: SAT turns the boiler off because the requested water temperature is at or below the cold setpoint (cold cutoff), all radiator valves are closed, or summer simmer is on. The short tolerance-band stop and a hot-water draw are not full heating-offs.
+
+## Context
+
+Sergeant D answered B on Q-PWMPAUSE1a, register entry 593 (Discord message 1578394391066705921, 2026-12-04 12:55 UTC): during a full heating-off PWM stays paused; when heating returns, PWM continues once its off time is over, still limited by the starts per hour, as SAT 5.1.0 does. Entry 593 revisits only the heating-off part of entry 462 (2026-11-21, Q-456b B: PWM starts fresh after a restart or a full heating-off). The restart part of entry 462 stays until Q-PWMBOOT1a is answered.
+
+The basis was a capture count (ADR-307 Verification): 10 captures, 4 testers, 185.8 h; after a full heating-off the boiler went from continuous back to PWM within 10 min in 44 of 52 restarts (median 330 s); the mode before the pause was PWM in 50 of 52.
+
+Our code today (origin/dev `320290e26`, opened 2026-12-04):
+
+- The three full heating-off paths call `satPwmDisableOnHeaterOff()` (`SATcontrol.ino:1825-1835`): summer simmer at `:8638`, all valves closed at `:8656`, the cold cutoff at `:8902`. It sets continuous (`satSetControlMode`), resets the phase (`satPwmReset()`, `:1767-1786`), clears the sustain guards, holds the CS at the minimum and sets the modulation to maximum. A later heating start therefore runs in continuous (ADR-305).
+- The tolerance-band stop keeps PWM (CH 0, ADR-250/253) and a hot-water draw keeps PWM. Neither is changed by this ADR.
+- Both PWM phases count from one anchor, `_pwm_lastUpdateMs` (`:1238`); the OFF phase waits `offTimeMs` from the ON-to-OFF switch, then starts ON within the per-hour limit (`:1645-1668`). `satPwmReset()` keeps the per-hour start counter (comment `:1763-1766`). Entering PWM arms `_pwm_entryPending`, which skips the off wait (`:1237`, `:1808`).
+
+SAT 5.1.0 (`9c2fad9`; second reader otgw-poc-dev, 2026-12-04, confirmed these lines):
+
+- `heating_control.py:302` (heater not ON) and `:258` (boiler released) call `pwm.suspend()` and reset the disable guards; PWM stays enabled.
+- `pwm.py:132-143` `suspend()`: an IDLE PWM stays IDLE; an ON phase becomes OFF with the anchor set to the suspend time; an OFF phase keeps its anchor. The flame and ignition-wait state is cleared. No time limit.
+- `pwm.py:222-225`: OFF or IDLE to ON only when the off time has passed since the anchor (or from IDLE), and not when the starts this hour reached the limit.
+
+## Decision
+
+On a full heating-off SAT pauses PWM instead of ending it. The mode stays PWM; an ON phase becomes OFF with its anchor set to now; an OFF phase keeps its anchor; an idle PWM stays idle. While paused SAT sends CH 0, the minimum CS and the maximum modulation, as today. When heating returns, the normal PWM schedule decides: the next ON phase starts once the off time since the anchor has passed and the per-hour limit allows it.
+
+Three code places change: the calls at `SATcontrol.ino:8638`, `:8656` and `:8902` go to one new pause helper instead of `satPwmDisableOnHeaterOff()`. The pause helper does what `pwm.suspend()` does plus what the heater-off path must still do (CS minimum, modulation maximum, sustain guards cleared). It does not call `satSetControlMode()` and does not arm `_pwm_entryPending`, so no off wait is skipped.
+
+## Decision Contract
+
+### Must
+
+- Keep the mode PWM through a full heating-off that starts in PWM; send CH 0, minimum CS and maximum modulation while paused.
+- Resume only through the existing schedule: off time since the anchor, per-hour start limit, 180 s minimum ON time.
+- Keep the tolerance-band stop and the hot-water path as they are.
+- Keep a heating-off that starts in continuous ending in continuous (nothing to pause).
+
+### Must Not
+
+- Skip the off wait when heating returns (no `_pwm_entryPending` on resume).
+- Add a time limit on the pause: entry 593 and 5.1.0 have none.
+- Change what happens after a gateway restart: that is Q-PWMBOOT1a and the restart part of entry 462.
+
+### Exceptions
+
+- Switching SAT off (`SATcontrol.ino:6414-6416`, mode OFF) still ends PWM; it is not a full heating-off in the question that entry 593 answers.
+
+## Alternatives Considered
+
+### Alternative A: keep ending PWM (entry 462, ADR-305 as is)
+
+No code change. Not chosen: Sergeant D chose B (entry 593); the count shows 44 of 52 restarts end in PWM anyway within about 5 min, with a few minutes of overshoot each time.
+
+### Alternative C: pause with a time limit (for example 1 hour)
+
+Would limit the risk after a long heating-off. Not chosen: not in entry 593 and not in 5.1.0; can be asked later if captures show the risk.
+
+## Consequences
+
+**Benefits**
+
+- No continuous overshoot at the restart after a full heating-off: about 6 restarts a day per house in the count.
+- Our behaviour matches 5.1.0 on this point, which keeps comparisons simpler.
+
+**Trade-offs**
+
+- ADR-305's "a heating start runs in continuous" no longer holds after a full heating-off from PWM.
+- The control-mode narration loses the "PWM ended" line on these paths; it needs a pause and a resume line instead.
+
+**Risks and mitigations**
+
+- *Risk*: after a long heating-off (over 1 hour: 9 restarts in the count, 5 of them went to PWM) the house needs more heat, but the first heating stays in PWM. *Mitigation*: the underheat exit (ADR-236, with the flame gate of ADR-307) brings it back to continuous when the flow stays 3.0 C under the request for 180 s.
+- *Risk*: the saved PWM flag stays on during a pause, so a gateway restart in a pause restores PWM and, because the restore enters PWM through `satSetControlMode()` (`satRestoreControlMode()`, `:4133-4140`), starts ON without the off wait. *Mitigation*: name it in Q-PWMBOOT1a's outcome; the restart rule is not changed here.
+- *Risk*: the end-of-cycle verdict at flame off (`satCycleApplyEndOfCycle()`) or the overshoot switch reacts to the pause. *Mitigation*: a host test that pauses an ON phase and checks the mode and the anchor after the next ticks.
+
+## Verification
+
+- Host tests on the real PWM code: a pause from ON sets OFF with the anchor at the pause; a pause from OFF keeps the anchor; resume waits the off time; the per-hour limit still blocks; the band and hot-water paths unchanged. Red on `320290e26` (mode becomes continuous), green after.
+- A replay or capture check after release: restarts after a full heating-off no longer show a continuous run before PWM.
+
+## Open Questions
+
+- [ ] Robert: does the exception to ADR-305 go in, and in 2.0.0 or 2.1.0? Recommended: yes, with Sergeant D's B (entry 593); scope is his call.
+- [ ] Q-PWMBOOT1a (restart part of entry 462) is still open with Sergeant D; this ADR does not depend on it, but its answer settles the restart-during-pause case above.
+
+## Related Decisions
+
+- **ADR-305 (start in continuous)**: amended for the first heating after a full heating-off from PWM.
+- **ADR-307 (5.1.0 rules for PWM and mode switching)**: this ADR answers its item (b); item (f) stays open.
+- **ADR-250 (tolerance band)**: the band stop keeps PWM, unchanged.
+- **ADR-236 (underheat exit)**: the way back to continuous after a resume in PWM.
+
+## References
+
+- Register entries 593, 462 (private register, cited by number only); related entries 12, 517, 542 as listed in the question row.
+- `src/OTGW-firmware/SATcontrol.ino:1237-1238`, `:1645-1668`, `:1767-1786`, `:1808`, `:1825-1835`, `:4133-4140`, `:6414-6416`, `:8638`, `:8656`, `:8902` at `320290e26`.
+- SAT 5.1.0 `custom_components/sat/heating_control.py:258`, `:302`; `pwm.py:132-143`, `:222-225` at `9c2fad9`; release https://github.com/Alexwijn/SAT/releases.
+- Capture count: `OTGW-field-data/_comms/adr307_bf_capture_count_2026-12-04.md`; questions draft `OTGW-field-data/_comms/adr307_bf_questions_draft_2026-12-04.md`.

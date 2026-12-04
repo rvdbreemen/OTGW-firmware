@@ -13497,6 +13497,66 @@
         "supersedes": [],
         "superseded_by": null
       }
+    },
+    {
+      "id": "ADR-323",
+      "title": "SAT keeps PWM paused through a full heating-off and resumes it after its off time, like 5.1.0 (amends ADR-305)",
+      "path": "ADR-323-sat-keeps-pwm-paused-through-a-full-heating-off-and-resumes-it-after-its-off-time-like-5-1-0-amends-adr-305.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-12-04",
+      "decision_summary": "On a full heating-off SAT pauses PWM instead of ending it.",
+      "topics": [
+        "control-mode",
+        "heating-off",
+        "pwm",
+        "sat"
+      ],
+      "aliases": [
+        "ADR-307 item b",
+        "entry 593",
+        "PWM suspend",
+        "Q-PWMPAUSE1a"
+      ],
+      "components": [
+        "SAT PWM controller"
+      ],
+      "symbols": [
+        "_pwm_entryPending",
+        "_pwm_lastUpdateMs",
+        "satPwmDisableOnHeaterOff",
+        "satPwmReset",
+        "satSetControlMode"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Keep the mode PWM through a full heating-off that starts in PWM; send CH 0, minimum CS and maximum modulation while paused.",
+          "Resume only through the existing schedule: off time since the anchor, per-hour start limit, 180 s minimum ON time.",
+          "Keep the tolerance-band stop and the hot-water path as they are.",
+          "Keep a heating-off that starts in continuous ending in continuous (nothing to pause)."
+        ],
+        "must_not": [
+          "Skip the off wait when heating returns (no pwmentryPending on resume).",
+          "Add a time limit on the pause: entry 593 and 5.1.0 have none.",
+          "Change what happens after a gateway restart: that is Q-PWMBOOT1a and the restart part of entry 462."
+        ],
+        "exceptions": [
+          "Switching SAT off (SATcontrol.ino:6414-6416, mode OFF) still ends PWM; it is not a full heating-off in the question that entry 593 answers."
+        ],
+        "verification": []
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
     }
   ],
   "relationships": [
@@ -21769,6 +21829,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-305",
+      "target": "ADR-323",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-306",
       "target": "ADR-254",
       "type": "related",
@@ -21825,6 +21891,12 @@
     {
       "source": "ADR-307",
       "target": "ADR-306",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-307",
+      "target": "ADR-323",
       "type": "related",
       "resolved": true
     },
@@ -22245,6 +22317,30 @@
     {
       "source": "ADR-322",
       "target": "ADR-311",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-323",
+      "target": "ADR-236",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-323",
+      "target": "ADR-250",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-323",
+      "target": "ADR-305",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-323",
+      "target": "ADR-307",
       "type": "related",
       "resolved": true
     }
