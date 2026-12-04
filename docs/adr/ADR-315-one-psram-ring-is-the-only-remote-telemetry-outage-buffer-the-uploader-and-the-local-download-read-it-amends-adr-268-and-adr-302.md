@@ -49,6 +49,8 @@ format: "canonical"
 
 Proposed, 2026-12-03. Guideline-level (ADR-080) until its host test exists: the gate is `tests/test_rec_ring_upload_cursor.py` (see Verification), written by the implementation task TASK-3217. Accepting this ADR is Robert's decision.
 
+Robert's answer of 2026-12-04: "A" (DM 1578511948255989963, 2026-12-04T20:42:55Z, 21:42 local), to the BlueFlame question in DM 1578448022818398299. Option A of that question: the decision goes ahead; the code lands after TASK-3129, the web bundle and a bench; that bench decides the last open question (staging 1 or 4 records), and then this ADR goes to Accepted. The ADR stays Proposed until that bench has reported.
+
 **Decision Maker:** User: Robert van den Breemen, direction by DM 1578017820548145245, relayed by the coordinator 2026-12-03 13:05: "After merge in dev of the poc results we should only have a single remote telemetry buffer. Could you plan is that way." The design is otgw-poc-dev's plan (`OTGW-field-data/_comms/single_buffer_plan_task3217_2026-12-03.md`, TASK-3217). The route rule (decision 6) starts from the coordinator's choice of 2026-12-03 13:30 (option (a) of the architect's fit notes), tightened here to the seq window of the last local recording. This ADR was written by Agent: Claude (otgw-architect).
 
 ## Status History
@@ -73,7 +75,8 @@ Terms:
 - Abbreviations: API (application programming interface), DM (Discord direct message), FAQ (frequently asked
   questions), JSON (JavaScript Object Notation), LAN (local area network), LZ (the Lempel-Ziv coding of fmt 5),
   OTA (over-the-air update), RAM (random-access memory), TLS (Transport Layer Security), seq (the record sequence
-  number). FACT, PLAN and INFER are evidence labels, defined below.
+  number), KB and MB (kilobyte, megabyte), OTGW (OpenTherm Gateway), TASK (a Backlog.md task id), UI (user
+  interface). FACT, PLAN and INFER are evidence labels, defined below.
 
 Below, FACT = opened at origin/dev `ac3de5414` by otgw-architect. PLAN = poc-dev's TASK-3217 plan, read in wt-poc-nopsram; the architect did not open those line numbers. INFER = not measured.
 
@@ -279,7 +282,7 @@ This would be the simplest code. Rejected: with only the upload on, up to 1.5 MB
 
 ## Open Questions
 
-- [ ] Staging size, 1 or 4 records: decided by the bench measurement of close duration (decision 2). Owner: otgw-bench-tester and otgw-poc-dev.
+- [ ] Staging size, 1 or 4 records (decision 2). This is the one open item, and the bench decides it: the worst-case close duration (encode plus ring write of a 4 KB record) on the build that lands TASK-3217 after TASK-3129 and the web bundle. At about 2 ms or less, staging is 1 record; above that it stays 4. Robert's answer A (DM 1578511948255989963) puts this bench before acceptance. Owner: otgw-bench-tester (measurement), otgw-poc-dev (the constant).
 - [x] Decision 3's held copy differs from PLAN section 1, which re-finds the entry each round. poc-dev confirms, or the ADR moves back to re-finding with an eviction counted. Owner: otgw-poc-dev. — **Answered 2026-12-03 by Agent: Claude (otgw-architect):** Confirmed as built: a held copy. RecRing::upLoad returns the held copy when up.held is set and re-finds only after a release (3a714d4); host cases 1 and 11 with mutants; bench C4 (beta.525, .63): the held copy is discarded at Off and the first record after the next Yes has a higher seq, no duplicate. No eviction counting by re-find is needed
 - [x] PLAN section 1 puts staging in "slot 0 plus up to 3 more", and slot 0 is `sendBuf` today. Decision 2 separates them. poc-dev confirms the memory split. Owner: otgw-poc-dev. — **Answered 2026-12-03 by Agent: Claude (otgw-architect):** Confirmed as built: staging has its own PSRAM block, platformPsramAllocOnce(REMOTE_TELEMETRY_STAGE * rtel::REC_MAX_BYTES), separate from remoteTelemetrySendBuf (tests/test_remote_telemetry_queue.py:68 at 3a714d4 asserts it)
 - [x] Decision 6's seq window tightens the coordinator's option (a). The coordinator confirms that no question to Robert is needed. Owner: coordinator. — **Answered 2026-12-03 by Coordinator (2026-12-03 18:58), judged by Agent: Claude (otgw-architect):** No question to Robert. The coordinator confirmed this on the condition that the window adds no field or data category (ADR-302 decision 2). It adds none: the window only narrows which ring entries the existing LAN route serves; the routes, the status keys, the OTGWMIX1 file and every record field are unchanged (decision 6), and nothing new leaves the gateway, so consent_ver stays
@@ -300,6 +303,7 @@ This would be the simplest code. Rejected: with only the upload on, up to 1.5 MB
 
 ## References
 
+- Robert, DM 1578511948255989963 ("A", 2026-12-04 21:42 local) to question DM 1578448022818398299: go ahead, staging decided by the bench, then Accepted.
 - Robert, DM 1578017820548145245 (relayed by the coordinator, 2026-12-03 13:05). Robert, DM 1578016241732423691 (A), as quoted in the plan.
 - Plan: `OTGW-field-data/_comms/single_buffer_plan_task3217_2026-12-03.md` (otgw-poc-dev, TASK-3217). Fit notes: `OTGW-field-data/_comms/single_buffer_fit_notes_2026-12-03.md`.
 - Code at origin/dev `ac3de5414`:
@@ -308,4 +312,5 @@ This would be the simplest code. Rejected: with only the upload on, up to 1.5 MB
   - `src/OTGW-firmware/restAPI.ino:3732-3737`.
 - Tests: `tests/test_rec_ring.py`, `tests/test_remote_telemetry_queue.py:40,89`, `tests/test_remote_telemetry_no_addresses.py:93`.
 - Bench: `OTGW-field-data/bench-63/2026-12-03_bench3217_beta525/results.md` and `logs/telnet.raw`; acceptance pack `OTGW-field-data/_comms/adr315_acceptance_pack_2026-12-03.md`.
+- ESP32-S3 external RAM (PSRAM) guide, ESP-IDF: https://docs.espressif.com/projects/esp-idf/en/latest/esp32s3/api-guides/external-ram.html
 - Tasks: TASK-3217 (implementation), TASK-3213 (drain rate, poll), TASK-3214 (no-PSRAM), TASK-3031 (allocation order), TASK-1955 (size report).
