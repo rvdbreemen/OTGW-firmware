@@ -8980,7 +8980,7 @@
           '<div class="loc-btns"><button type="button" class="loc-sec" data-loc="manual">' + locEsc(t('loc.manual')) + '</button></div>';
       }
       if (S.v === 'found' && S.geo) {
-        var g = S.geo, rough = g.km !== null && g.km > LOC_ROUGH_KM;
+        var g = S.geo, rough = g.km === null || g.km >= LOC_ROUGH_KM;   // an IP result is a rough guess unless its radius is known and under 50 km (an unknown radius or exactly 50 km also warns)
         var card = '<div class="loc-card"><div class="loc-near">' + locEsc(t('loc.near')) + '</div><div class="loc-place">' + locEsc(g.place || '') + (g.place && g.country ? ', ' : '') + locEsc(g.country || '') + '</div>' +
           '<div class="loc-sub">' + locEsc(t('loc.accuracy', { lat: locFmt(g.lat), lon: locFmt(g.lon), km: g.km === null ? '?' : g.km })) + '</div></div>';
         var use = '<button type="button" class="loc-prim" id="locUse" data-loc="use-geo">' + locEsc(t('loc.use_this')) + '</button>';

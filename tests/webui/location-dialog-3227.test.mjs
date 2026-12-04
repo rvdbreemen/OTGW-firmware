@@ -405,3 +405,21 @@ T('language pack arrives after the wizard location step: the step turns Dutch, t
   assert.ok(await h.until(`!!document.querySelector('#onbLocHost [data-loc="use-geo"]')`, 3000), 'found state kept');
   assert.equal((await ext(h)).length, 1, 'one GeoJS call, not two');
 });
+
+// TASK-3273 (coordinator, review 2026-12-05_geolocation-helper-page): an IP result is a rough guess unless its radius is known and small.
+// A radius of exactly 50 km and an answer without a radius used to get no warning, while the real risk is a wrong city.
+const FOUND = `!!document.querySelector('#locDlg [data-loc="use-geo"]')`;
+const ROUGH = `(function(){ var d=document.getElementById('locDlg'); var w=/rough guess/.test(d.innerText); var b=[].slice.call(d.querySelectorAll('.loc-btns button')).map(function(x){return x.getAttribute('data-loc');}); return {warn:w, first:b[0]}; })()`;
+for (const [name, acc, warn] of [['radius 50 km (the GeoJS typical answer)', 50, true], ['no radius at all', undefined, true], ['radius 20 km', 20, false], ['radius 49 km', 49, false]]) {
+  T('IP result with ' + name + ': the rough-guess warning is ' + (warn ? 'shown, Change first' : 'not shown, Use first'), async () => {
+    const body = Object.assign({}, GEO_OK); if (acc === undefined) delete body.accuracy; else body.accuracy = acc;
+    const { h } = await open({ plan: { geo: { body } } });
+    try {
+      assert.ok(await h.until(FOUND, 20000), 'found state');
+      const r = await h.evalJs(ROUGH);
+      assert.equal(r.warn, warn, 'warning shown: ' + r.warn);
+      assert.equal(r.first, warn ? 'manual' : 'use-geo', 'first button: ' + r.first);
+      assert.deepEqual(h.exceptions, []);
+    } finally { await h.close(); }
+  });
+}
