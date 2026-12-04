@@ -3,7 +3,7 @@ id: TASK-3242
 title: >-
   One-click upgrade unit 3: update chip gets an Install button and the beta
   setting is labelled 'Show beta releases' (ADR-321)
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-03T23:08:51Z'
@@ -39,3 +39,9 @@ Evidence: tests/webui/update-check-github.test.mjs 18 pass (4 new: Install link 
 
 Bench 2026-12-04 02:37 (bench-tester, ledger OTGW-field-data/_builds/2.0.0-beta.534.md, evidence bench-76/2026-12-04_task3242_beta534/): beta.534+1d2858d on .76 only: chip + Install + /update#github + 404 fallback + labels + no console errors + no 320 px overflow, settings unchanged. NOT verified: nl/de/el only spot-checked, no native review; real GitHub not hit (API stubbed in the page); .63 not flashed (stays on 532 for the NAS heap watch); Install end to end waits for a Pages release (TASK-3241 open ACs).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+AC1: tests/webui/update-check-github.test.mjs 18 pass (new: Install link with no extra request, no notice no Install, stable build with beta off gets no beta / on gets one / a beta build always does), the two new behaviour tests fail on the old v2.js; real-Chrome tests/webui/update-chip-install-phone.test.mjs 2 pass at 390 and 320 px, red on the old data dir; bench .76 beta.534+1d2858d: chip + Install + /update#github + no console errors + no 320 px overflow. AC2: label 'Show beta releases' reuses updatecheckbeta (en built-in in two places; nl, de, el packs), i18n-lang 6, i18n-no-hardcoded 3, lang-menu 7 pass; bench saw the labels; /update stays English. Pushed: origin/dev 22c59860d (code commit 1d2858d19 benched as githash 1d2858d, banner beta.534, plus a docs-only note commit). NOT verified: nl/de/el spot check only, no native review; real GitHub never hit (stubbed); .63 not flashed; Install end to end waits for a Pages release (TASK-3241 open ACs).
+<!-- SECTION:FINAL_SUMMARY:END -->
