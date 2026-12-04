@@ -3497,6 +3497,7 @@
   // panels. The desktop layout (the static markup in v2.html) is restored from 700 px.
   var GPHONE = { maxW: 700, px: 10.5, minU: 12, maxU: 32 };
   var GPANEL_PHONE = null, gPhone = false, gFrameDesk = null, gLayoutKey = '';
+  var GTICK_SP = 0;   // minimum distance between two time labels in viewBox units; 0 on the desktop frame (at most 8 ticks)
   // The phone layout is for a card narrower than 700 px (the desktop text, 10 units, is about 9 px there): a phone, a phone in landscape.
   function graphWantsPhone(w) { return w > 0 && w < GPHONE.maxW; }
   // Text size in viewBox units for a card w px wide: GPHONE.px on screen (10.5 px), within 12..32 units, in steps of half a unit.
@@ -3554,7 +3555,7 @@
     var sp = want ? graphPhoneSpec(f) : null;
     C_X0 = want ? sp.x0 : 34; GPANEL_PHONE = want ? sp.panels : null; GPANEL = want ? sp.panels : GPANEL_DESK;
     GPLOT_TOP = GPANEL.flame.top; GPLOT_BOT = GPANEL.temp.top + GPANEL.temp.h;
-    GTIME_DY = want ? sp.timeDy : 14; GLANE_H = want ? sp.laneH : 14; GTICK_EDGE = want ? sp.tickEdge : 7;
+    GTIME_DY = want ? sp.timeDy : 14; GLANE_H = want ? sp.laneH : 14; GTICK_EDGE = want ? sp.tickEdge : 7; GTICK_SP = want ? Math.ceil(3.8 * f) : 0;
     GLANE_Y = { flame: GPANEL.flame.top + GPANEL.flame.h, dhw_on: GPANEL.dhw_on.top + GPANEL.dhw_on.h, ch: GPANEL.ch.top + GPANEL.ch.h };
     svg.setAttribute('viewBox', '0 0 780 ' + (want ? sp.vbH : 398));
     svg.classList.toggle('gphone', want);
@@ -4071,7 +4072,8 @@
   function graphTimeTicks(t0, win) {
     var steps = [60000, 120000, 300000, 600000, 900000, 1800000, 3600000, 7200000, 10800000, 21600000, 43200000, 86400000];
     var step = steps[steps.length - 1], out = [], i;
-    for (i = 0; i < steps.length; i++) if (win / steps[i] <= 8) { step = steps[i]; break; }
+    var maxN = GTICK_SP ? Math.max(2, Math.min(8, Math.floor((C_X1 - C_X0) / GTICK_SP))) : 8;   // a narrow card gets fewer ticks so the labels never touch
+    for (i = 0; i < steps.length; i++) if (win / steps[i] <= maxN) { step = steps[i]; break; }
     function p2(n) { return (n < 10 ? '0' : '') + n; }
     var grid = Math.min(step, 1800000), stepH = step / 3600000;
     for (var t = Math.ceil(t0 / grid) * grid; t <= t0 + win; t += grid) {

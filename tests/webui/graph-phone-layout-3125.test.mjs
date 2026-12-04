@@ -64,7 +64,7 @@ function layout(width, initial = staticFrame) {
   const body = [
     'var C_X0 = 34, C_X1 = 772, gTimeSig = "x", gCursor = null;',
     lit('GPANEL') + ' var GPANEL_DESK = GPANEL;',
-    'var GPLOT_TOP = GPANEL.flame.top, GPLOT_BOT = GPANEL.temp.top + GPANEL.temp.h, GTIME_DY = 14, GLANE_H = 14, GTICK_EDGE = 7;',
+    'var GPLOT_TOP = GPANEL.flame.top, GPLOT_BOT = GPANEL.temp.top + GPANEL.temp.h, GTIME_DY = 14, GLANE_H = 14, GTICK_EDGE = 7, GTICK_SP = 0;',
     'var GLANE_Y = { flame: GPANEL.flame.top + GPANEL.flame.h, dhw_on: GPANEL.dhw_on.top + GPANEL.dhw_on.h, ch: GPANEL.ch.top + GPANEL.ch.h };',
     lit('GPHONE'),
     'var GPANEL_PHONE = null, gPhone = false, gFrameDesk = null, gLayoutKey = "";',
