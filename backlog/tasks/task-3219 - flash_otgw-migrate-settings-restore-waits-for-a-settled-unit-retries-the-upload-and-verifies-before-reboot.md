@@ -7,7 +7,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-03T13:18:00Z'
-updated_date: '2026-12-03T18:15:00Z'
+updated_date: '2026-12-04T22:26:00Z'
 labels:
   - firmware
   - tooling
@@ -34,6 +34,8 @@ Bench .63 2026-12-03 (OTGW-field-data/bench-63/2026-12-03_layout_migration stepA
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-03 19:1x otgw-dev, evidence per AC from host tests (tests/test_flash_migrate_restore_retry.py, fake unit over HTTP, real scripts). OLD = flash_otgw.sh/.bat at 917e16107 (before 7a73a2cab). FIX = origin/dev. FIX: 12 of 12 tests OK (sh 7, bat 5), tests/test_migrate_keep_list.py 7 of 7 OK. OLD bat: baseline passes, 4 red (503 retried, defaults after reboot, flapping unit, hand command). OLD sh: cannot run unmodified on this Git-Bash (two environment faults that the fix also removed: ':' of host:port in the backup folder name, native curl needs cygpath -m for upload=@path); with only those two edits applied to the old copy: baseline passes, 6 red (503, 409, cut by reset, loses file after reboot, flapping unit, hand command). Flapping scenario changed in this commit: each extra boot of the unit now rewrites the defaults (before, the old script passed it, so it proved nothing); the test now also exists for the bat. The reason a fresh filesystem needs several boots on the real unit is UNVERIFIED (INFER); the fix does not depend on it.
+
+Bench-tester 2026-12-03, bench evidence for the 12779e4 package (flash_otgw.bat only; the .sh refuses Git Bash and was not run). .63 retest (bench-63/2026-12-03_layout_migration/retest): step A on beta.504 and step B restore held, settings diff empty, OTA bootcount 3 to 5, 10 min watch clean. .76 (bench-76/2026-12-03_layout_migration_12779e4/flash.log): migrate from safeboot2 to safeboot3 over USB, 'Unit is back and settled', 'Settings restored and verified (every saved key is back with the same value)' at the first attempt, 215 keys, diff vs before empty. Shown on the bench: the restore and the read-back compare work at the first attempt on two units. NOT shown on the bench: the 3 polls 5 s apart with non-decreasing uptime (the log has no poll lines), the retry on curl error, 5xx and 409 (never needed), the re-upload on a mismatch, and the .sh path. So no AC ticked from the bench side; AC#4 host tests are otgw-dev's.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
