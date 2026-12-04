@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-02T22:52:00Z'
-updated_date: '2026-12-03 23:51'
+updated_date: '2026-12-04 00:08'
 labels:
   - telemetry
   - firmware
@@ -28,7 +28,7 @@ Robert 2026-12-02 23:51: remote telemetry must be disabled when the unit has no 
 - [ ] #1 firmware: with no PSRAM the opt-in cannot be turned on by settings, REST or MQTT/import, and an existing opt-in is ignored (off), host test red on current code then green
 - [x] #2 web UI: the Remote telemetry card shows that the unit has no PSRAM, controls disabled, texts in en/nl/de/el, screenshot per language
 - [ ] #3 onboarding/first-run: the telemetry question/dialog is skipped with no PSRAM, shown with PSRAM; evidence on a no-PSRAM and a PSRAM unit (bench-tester)
-- [ ] #4 docs and consent text consistent
+- [x] #4 docs and consent text consistent
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -43,4 +43,6 @@ Web part addendum (coordinator + poc-dev, 2026-12-03 11:55): the header chip 'Te
 AC2 evidence (otgw-ux-designer, 2026-12-04 00:3x, docs-only). Web UI part is on dev as 38b269b9f: on a board with psram=false the Remote telemetry card shows only its title plus the rtel.no_psram note, no switch and no Learn more, and the header chip is hidden. Screenshots of that card, Settings > System at 390 px, light theme, synthetic fake device (psram:false, hostname otgw), one per language: docs/evidence/task-3214-ac2/nopsram-en-390-light.png, nopsram-nl-390-light.png, nopsram-de-390-light.png, nopsram-el-390-light.png. Each shows the card with the sentence 'Not available on this board: remote telemetry needs a board with PSRAM (extra memory). Nothing is ever sent.' in that language; no overflow at 390 px in any of the four. Script that made them: docs/evidence/task-3214-ac2/shots.mjs (run from repo root, harness tests/webui/lib/page-harness.mjs). Tests run on this tree at origin/dev: node --test tests/webui/remote-telemetry-ui.test.mjs = 10 tests, 10 pass, 0 fail, including 'no PSRAM: the card in light mode (390 px)' and 'the no-PSRAM reason is translated in nl, de and el'. NOT verified: the nl, de and el texts were not read by a native speaker; a real board without PSRAM (this is a fake device on 127.0.0.1); a phone; remote-telemetry-optin.test.mjs was not rerun in this session. AC2 is not ticked by me; the task owner ticks it from this note.
 
 2026-12-04 01:0x otgw-poc-dev (owner): AC1 evidenced by tests/test_remote_telemetry_no_psram_gate.py + test_remote_telemetry_optin*.py (chain commit 24f7517c2 on lane-poc-nopsram, not yet on dev). AC2 ticked on otgw-ux-designer's evidence docs/evidence/task-3214-ac2/ (commit 9644d71a4): I opened nopsram-en, nopsram-de and nopsram-el 390-light.png myself: the Remote telemetry card shows the text 'Not available on this board: remote telemetry needs a board with PSRAM (extra memory). Nothing is ever sent.' (de, el translated, same layout) and shows no switch or buttons at all, so the controls are absent rather than greyed out. nl png present, not opened by me. His not-verified list stays: nl/de/el not read by a native speaker, fake device, no phone, optin test not rerun. AC3 (onboarding on a no-PSRAM and a PSRAM unit) = bench-tester, AC4 (docs and consent text) open. Status stays In Progress.
+
+2026-12-04 01:2x otgw-poc-dev: AC4 checked by reading, docs only. ADR-299 (never ask, ignore an on write on a board without PSRAM; lines 85, 113, 130, 146) and ADR-302 decision 7 (no TLS, no ring, no upload, on write ignored) agree with the card text rtel.no_psram (v2.js:151: 'Not available on this board: remote telemetry needs a board with PSRAM (extra memory). Nothing is ever sent.') and with docs/guides/remote-telemetry.md 'Boards without PSRAM', docs/guides/remote-telemetry-faq.md and docs/api/README.md (psram, remotetelemetrypsram). nl png opened: same sentence, 'Er wordt nooit iets verstuurd'. The consent text is never shown on such a board, so no change needed there. One stale line fixed: guide said the no-PSRAM card was not yet seen anywhere; now says screenshots of a fake device in four languages, not yet a real unit. NOT verified: native-speaker read of nl/de/el, real unit (AC3 bench). AC1 and AC3 stay open; status In Progress.
 <!-- SECTION:NOTES:END -->

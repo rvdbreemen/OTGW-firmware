@@ -94,7 +94,7 @@ This list mirrors the beta.522 release notes, "Not verified yet" and "Known issu
 - No long run (8 hours) on the exact release build; the evidence is from the build just before it, with identical firmware source.
 - The outage behaviour is only seen on one natural time-out and one short unplanned server restart; the planned outage test (R5) has not been run.
 - A full erase gives a new ID: described from the code, not tested on a unit.
-- No-PSRAM card: changed on `dev` after beta.522 (see Boards without PSRAM); not yet seen on a unit. Onboarding on such a board and the firmware refusal of an old stored opt-in: TASK-3214, In Progress.
+- No-PSRAM card: changed on `dev` after beta.522 (see Boards without PSRAM). Seen only in screenshots of a fake device in en, nl, de and el (`docs/evidence/task-3214-ac2/`, TASK-3214 AC2), not yet on a real unit. Onboarding on such a board and the firmware refusal of an old stored opt-in: TASK-3214, In Progress.
 - The unit stops sending when the server pauses or blocks its ID: follow-up TASK-3213.
 - nl, de and el texts of the dialog are not all complete: TASK-3211.
 - The server dashboard: TASK-3212.
