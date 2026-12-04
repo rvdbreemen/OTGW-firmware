@@ -118,7 +118,8 @@ setpoint in C (`satCurveShape()`, design note line 50); g is the mean of g_h ove
 | P9 | Step cap | 0.20; never 0.40 | Robert DM "A", entry 589; entry 167 | 0.05 |
 | P10 | After a step | every stored hour is KEPT and its offset becomes offset_h - step x g_h (the change the step is expected to make in that hour); the window is not emptied | Sweep v4 | emptied |
 | P11 | Next decision | only after 2 new counted hours since the last step, and P2 must hold again | Sweep v4 | 12 new hours |
-| P12 | No valid clock | today's rule exactly: plain phase decision, step 0.05, logged `no_clock_legacy` | ADR-319 Decision 6, Robert Q4 A | same |
+| P12 | No valid clock | today's ADR-260 rule unchanged: its own 12 counted hours (the 12-slot ring), plain phase decision, step 0.05, window emptied after a step; no day-parts, no shift, no pending gate; logged `no_clock_legacy` | entry 588 "A: tunen zoals nu" (Robert Q4 A), ADR-319 Decision 6 | same |
+| P15 | Simulation mode | the legacy path of P12: a simulated hour can be shorter than 3600 s, so a local-clock day-part has no meaning there; the new path is proven by the host test of TASK-3237, not by the simulation bench | architect ruling 2026-12-04 | same |
 | P13 | ADR-310 advice slots | never written by a tuner step | ADR-319 Decision 8 | same |
 | P14 | Log line per decision | the reason (`few_parts`, `parts_disagree`, `phases_disagree`, `inside_band`, `no_clock_legacy`, `pending`, `phases_agree`) with E, the per-part medians and the step | ADR-319 Decision Contract, plus `pending` for P11 | reason only |
 
