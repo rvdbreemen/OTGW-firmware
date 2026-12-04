@@ -3,9 +3,11 @@ id: TASK-3225
 title: >-
   Web UI: Remote telemetry card on a phone: align Status, Gateway ID and Consent
   rows, badge 12 px, fix the not-yet-assigned wrap, link tap target 44 px
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-03T17:07:00Z'
+updated_date: '2026-12-04 14:16'
 labels:
   - webui
 milestone: 2.0.0
@@ -21,9 +23,23 @@ Design review 2026-12-03 of the Remote telemetry settings card on beta.522 plus 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 At 320 and 375 px the Status, Gateway ID and Consent rows use one layout pattern (screenshots before and after, en/de/nl)
-- [ ] #2 The Experimental badge renders at 12 px or more
-- [ ] #3 The Gateway ID empty text does not wrap under a bare label at 375 px
-- [ ] #4 The What is sent link has a tap height of 44 px or more
-- [ ] #5 One-file web UI test asserts row pattern, badge size and link height; red on the old UI, green on the fix
+- [x] #1 At 320 and 375 px the Status, Gateway ID and Consent rows use one layout pattern (screenshots before and after, en/de/nl)
+- [x] #2 The Experimental badge renders at 12 px or more
+- [x] #3 The Gateway ID empty text does not wrap under a bare label at 375 px
+- [x] #4 The What is sent link has a tap height of 44 px or more
+- [x] #5 One-file web UI test asserts row pattern, badge size and link height; red on the old UI, green on the fix
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Fix (v2.css only, no JS): .rtel-row is one two-column grid (label column minmax(6rem,34%), value minmax(0,1fr)) for Status, Gateway ID and Consent; .rtel-badge .75rem (12 px); #setcard-rtel .sat-link min-height 44px. The 'not assigned yet' text now wraps inside the value column beside its label, never under a bare label (5 short lines at 320 px in DE, the longest case).
+
+Evidence: tests/webui/remote-telemetry-card-phone-3225.test.mjs (new, real v2.js and v2.css in headless Chrome, live layout measured): 6 cases (320 en/nl/de, 375 en/de, 320 en with ID assigned). Red 0/6 on the data of origin/dev (OTGW_DATA_DIR): 'Gateway ID: value is to the right of the label (value x 33, label right 129)'. Green 6/6 on the fix. Chrome count 0 after. Screenshots before and after, synthetic data, 320 and 375 px, en/de/nl, dark theme: D:/Users/Robert/Documents/GitHub/RvdB/OTGW-evidence-3225/{before,after}-*.png (not in the repo). Not verified: light theme, EL, a real phone.
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+AC1 rows one pattern: test asserts value right of label and equal value x for all three rows (red/green above) plus before/after screenshots en/de/nl at 320/375. AC2 badge: test asserts computed font-size >= 12 (was 11.2). AC3: the empty ID text sits beside the label at 375 px (test + DE screenshot). AC4 link: test asserts height >= 44 (was 36). AC5: one-file test, red 0/6 on origin/dev data, green 6/6. Not verified: light theme, Greek, a physical phone. Local commit only; web change, so it waits for the combined web build and a bench screenshot run.
+<!-- SECTION:FINAL_SUMMARY:END -->
