@@ -12614,8 +12614,8 @@
       "title": "SAT heating curve self-tune counts a very-low-power hour when the room is more than 0.1 C below target (amends ADR-205)",
       "path": "ADR-308-sat-heating-curve-self-tune-counts-a-very-low-power-hour-when-the-room-is-more-than-0-1-c-below-target-amends-adr-205.md",
       "format": "canonical",
-      "status": "Proposed",
-      "date": "2026-11-28",
+      "status": "Accepted",
+      "date": "2026-12-04",
       "decision_summary": "The minmod exclusion of the self-tune no longer applies to a tick whose error is above SATCTPHASEBANDC (0.1 C, SATcur...",
       "topics": [
         "heating-curve-self-tune",
@@ -12806,9 +12806,9 @@
       "title": "SAT underfloor cold setpoint is 22: a request of exactly 22 idles like 5.1.0 (amends ADR-199)",
       "path": "ADR-311-sat-underfloor-cold-setpoint-is-22-a-request-of-exactly-22-idles-like-5-1-0-amends-adr-199.md",
       "format": "canonical",
-      "status": "Proposed",
-      "date": "2026-11-28",
-      "decision_summary": "The underfloor cold setpoint is 22.0 C (SATCOLDSETPOINTFLOOR, SATcontrol.ino:136).",
+      "status": "Accepted",
+      "date": "2026-12-04",
+      "decision_summary": "The underfloor cold setpoint is 22.0 C (SATCOLDSETPOINTFLOOR, SATcontrol.ino:142 at origin/dev 6759d7d0d, 2026-12-04).",
       "topics": [
         "ch-enable",
         "cold-setpoint",
@@ -19325,6 +19325,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-199",
+      "target": "ADR-311",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-200",
       "target": "ADR-022",
       "type": "related",
@@ -21787,6 +21793,18 @@
     {
       "source": "ADR-308",
       "target": "ADR-260",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-308",
+      "target": "ADR-319",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-308",
+      "target": "ADR-320",
       "type": "related",
       "resolved": true
     },

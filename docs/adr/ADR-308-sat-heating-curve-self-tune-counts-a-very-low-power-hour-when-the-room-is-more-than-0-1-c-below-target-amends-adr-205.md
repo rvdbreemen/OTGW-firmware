@@ -1,15 +1,14 @@
 ---
 id: "ADR-308"
 title: "SAT heating curve self-tune counts a very-low-power hour when the room is more than 0.1 C below target (amends ADR-205)"
-status: "Proposed"
-date: "2026-11-28"
+status: "Accepted"
+date: "2026-12-04"
 binding: false
 gate: null
 documents_shipped: false
 verified_in: []
 supersedes: []
 superseded_by: null
-format: "canonical"
 topics:
   - "sat"
   - "heating-curve-self-tune"
@@ -26,6 +25,7 @@ symbols:
   - "SATT_MIN_MOD"
   - "SAT_CT_PHASE_BAND_C"
 context_scope: "selective"
+format: "canonical"
 ---
 
 <!-- markdownlint-disable MD025 -->
@@ -34,7 +34,7 @@ context_scope: "selective"
 
 ## Status
 
-Proposed, 2026-11-28. Guideline-level (ADR-080): checked by the host test of the pure tuner block, no evaluate.py gate.
+Accepted, 2026-12-04 (Proposed 2026-11-28). Robert van den Breemen, 2026-12-04 (interactive, 11:5x laptop time, relayed by the OTGW coordinator at 11:52): "Ja, beide accepteren (Recommended)" for ADR-308 and ADR-311. Guideline-level (ADR-080): checked by the host test of the pure tuner block, no evaluate.py gate. The replay and the unit run stay follow-ups under Verification.
 
 ## Status History
 
@@ -45,11 +45,16 @@ status_history:
     changed_by: "Agent: Claude (otgw-architect)"
     reason: "Initial proposal. Robert, #dev-sat-mqtt 1576322428009975940 (19:42:33 UTC): 'ADD the auto tune counting at very low power now.' Implements Sergeant D's entry 513 (Q-3106b B) in the next 2.0.0 beta instead of 2.1.0. Coordinator order 2026-11-28 20:43 laptop time."
     changed_via: adr-kit
+  - date: 2026-12-04
+    status: Accepted
+    changed_by: "Robert van den Breemen (interactive, 11:5x laptop time, relayed by the OTGW coordinator 11:52: 'Ja, beide accepteren (Recommended)'); recorded by Agent: Claude (otgw-architect)"
+    reason: Accepted by Robert, interactive answer to the coordinator's acceptance question (ADR-308 and ADR-311 together). Four gates checked by otgw-architect 2026-12-04; open evidence items deferred to Verification.
+    changed_via: adr-kit lifecycle
 ```
 
 ## Context
 
-Terms: SAT (Smart Autotune Thermostat, the thermostat logic in the firmware); the self-tune (the part of SAT that changes the heating curve coefficient by itself); PID (proportional-integral-derivative controller); error (target - room, so positive means the room is below target); minimum modulation (the boiler's lowest power, MsgID 15 low byte, 5 % when MsgID 15 was never seen).
+Terms: SAT (Smart Autotune Thermostat, the thermostat logic in the firmware); the self-tune (the part of SAT that changes the heating curve coefficient by itself); PID (proportional-integral-derivative controller); CH (central heating); DM (Discord direct message); PWM (pulse-width modulation, SAT's on/off burn mode); error (target - room, so positive means the room is below target); minimum modulation (the boiler's lowest power, MsgID 15 low byte, 5 % when MsgID 15 was never seen).
 
 The self-tune leaves a tick out when the boiler runs at or below its minimum modulation, the `min_mod` exclusion (ADR-205 decision 2, entry 174; `SATcontrol.ino:6735-6736` at origin/dev `d20abbbe7`). PWM ticks on a gas boiler are already exempt (ADR-231, entry 322; `:6727`, `:6734-6736`). An hour counts when at least 90 % of its ticks are clean (ADR-234, entry 340; `:6836-6837`).
 
@@ -76,7 +81,7 @@ The `min_mod` exclusion of the self-tune no longer applies to a tick whose error
 2. **Per tick, not per hour.** Entry 513 says "an hour ... counts". The tuner judges ticks, and an hour counts at 90 % clean ticks (ADR-234). We apply the rule per tick, as the replay did. Reading (ours): an hour in which the room is more than 0.1 C below target for at least 90 % of the ticks then counts, which is what entry 513 describes.
 3. **Same limit as the phase split.** The threshold is the existing warm-up band (ADR-228), not a new constant. Such a tick always falls in the warm-up phase.
 4. **Unchanged:**
-   - the 0.05 step and the 12-counted-hour window (ADR-260);
+   - the step and the window: ADR-260 (step 0.05, 12 counted hours) at the time of writing, since 2026-12-04 ADR-319 as kept by ADR-320 (12 counted hours, window emptied after a step, step at most 0.20); this ADR touches neither;
    - the 1.0 C decision band;
    - the two-phase agreement (ADR-228);
    - the PWM rule (ADR-231);
@@ -128,7 +133,7 @@ The `min_mod` exclusion of the self-tune no longer applies to a tick whose error
 **Negative:**
 
 - On the only affected capture, the 0.1 C threshold changes nothing within 25 h. The benefit in the field is not shown yet. Mitigation: the hour and day lines show the counted hours, so a longer capture shows whether the window fills.
-- A room that is below target for another reason (sensor placement, an open window, a cold room on the thermostat) with an oversized boiler at its minimum pushes the curve up. A higher curve raises the flow request and the short-cycling pressure that the `min_mod` exclusion was meant to avoid (entries 174, 322; REPORT.md "Main risk"). Mitigation: only ticks more than 0.1 C below target count, the step stays 0.05 per full 12-hour window, the range stays 0.1 to 5.0, and the user can switch the self-tune off.
+- A room that is below target for another reason (sensor placement, an open window, a cold room on the thermostat) with an oversized boiler at its minimum pushes the curve up. A higher curve raises the flow request and the short-cycling pressure that the `min_mod` exclusion was meant to avoid (entries 174, 322; REPORT.md "Main risk"). Mitigation: only ticks more than 0.1 C below target count, the step stays bounded per full 12-counted-hour window (0.05 under ADR-260; at most 0.20 under ADR-319 as kept by ADR-320, so the bound is looser than when this ADR was written), the range stays 0.1 to 5.0, and the user can switch the self-tune off.
 - Entry 502's reading was "replay first, build only if the curve moves the right way". At the chosen threshold, the replay shows no movement either way. Robert's order brings it in now.
 
 ## Open Questions
@@ -136,8 +141,8 @@ The `min_mod` exclusion of the self-tune no longer applies to a tick whose error
 - [x] A register entry for Robert's order of 2026-11-28 19:42:33 UTC (message 1576322428009975940): it moves entry 513 from 2.1.0 to the next 2.0.0 beta. Closed by entry 546 (register origin/main `970f207`, read by otgw-architect 2026-12-02).
 - [x] Sergeant D is told that entries 502 and 513 now ship in the 2.0.0 beta instead of 2.1.0. Closed by a maintainer decision, not by a confirmation from Sergeant D: Robert answered B (Discord DM 1577572267934613565, 2026-12-02 07:28 laptop time, reply to the coordinator's question 1577571316234715289; relayed by the coordinator, not seen by otgw-architect): no extra message to Sergeant D; the post "shipped in beta.503" (1576354651526135989, 2026-11-28 21:50 UTC) counts as told. Background (BlueFlame's message history, relayed): D was never told explicitly that the 2.1.0 scope of entry 513 moved to 2.0.0; earlier posts told him 2.1.0 (1575996168259899555 and others).
 - [x] Entry 174 (Robert, 2026-10-31: accept the low-load blind spot) is not named as changed by entries 502 or 513. Closed by entry 547 (513 limits 174 in effect).
-- [ ] Replay on indigo_light's beta.451 run, or a longer modulating-boiler capture, at 0.1 C. Owner: otgw-poc-dev.
-- [ ] A run of the very-low-power counting on a unit (so far host tests and open-loop replays only; TASK-3182 item 8). Planned after the beta.505 bench.
+- [x] Replay on indigo_light's beta.451 run, or a longer modulating-boiler capture, at 0.1 C. Owner: otgw-poc-dev. — **Answered 2026-12-04 by Robert van den Breemen (interactive, 11:5x laptop time, relayed by the coordinator at 11:52):** "Ja, beide accepteren (Recommended)" (ADR-308 and ADR-311). Deferred to Verification, not answered: the replay stays a follow-up for otgw-poc-dev.
+- [x] A run of the very-low-power counting on a unit (so far host tests and open-loop replays only; TASK-3182 item 8). Planned after the beta.505 bench. — **Answered 2026-12-04 by Robert van den Breemen (interactive, 11:5x, same answer):** Deferred to Verification, not answered: the unit run stays a follow-up (TASK-3182 item 8).
 
 ## Related Decisions
 
@@ -145,7 +150,8 @@ The `min_mod` exclusion of the self-tune no longer applies to a tick whose error
 - **ADR-228**: unchanged; its warm-up band is the threshold.
 - **ADR-231**: unchanged; PWM ticks on a gas boiler were already exempt.
 - **ADR-234**: unchanged; the 90 % clean share applies to the newly counted ticks.
-- **ADR-260**: unchanged; step 0.05, window 12 counted hours.
+- **ADR-260**: unchanged by this ADR; step 0.05, window 12 counted hours.
+- **ADR-319**, **ADR-320** (Accepted 2026-12-04): replace the step and window rules of ADR-260 (step at most 0.20, window emptied after a step, a `no_sun` exclusion before `sun`); they keep this ADR's `min_mod` rule unchanged (ADR-319 names ADR-308 as unchanged).
 
 Sergeant D entries checked:
 - **Agree:** 502 and 513 (implemented); 161, 171, 205, 228, 234 and 317 (unchanged); 322 (PWM exemption, unchanged); 340 (90 % share, unchanged).
@@ -156,7 +162,8 @@ Sergeant D entries checked:
 
 - TASK-3106 (self-tune low-modulation hours).
 - `src/OTGW-firmware/SATcontrol.ino:6725-6740` (`satTuneTickReason`), `:6797-6817` (`satTuneAddTick`), `:8567-8585` (tick input) at origin/dev `d20abbbe7`.
+- Implemented (TASK-3106, shipped since beta.503): at origin/dev `6759d7d0d` (2026-12-04, opened by otgw-architect) `satTuneTickReason()` is `SATcontrol.ino:6762-6779`, the rule `:6776`; the `no_sun` exclusion at `:6768` came later with ADR-319.
 - `src/OTGW-firmware/SATcurveTune.h:44` (`SAT_CT_PHASE_BAND_C`), `:32` (`SAT_CT_DEFAULT_MIN_MOD`).
 - `OTGW-field-data/_comms/selftune_replay/REPORT.md` (replay, otgw-webui, 2026-11-27).
 - Register entries 174, 322, 340, 502, 513 (`docs/sat/decisions/sergeant-d-corrections.md`).
-- Discord #dev-sat-mqtt 1576322428009975940 (Robert, 2026-11-28 19:42:33 UTC).
+- Discord #dev-sat-mqtt 1576322428009975940 (Robert, 2026-11-28 19:42:33 UTC): https://discord.com/channels/812969634638725140/1105556725714649128/1576322428009975940

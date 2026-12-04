@@ -85,7 +85,11 @@ Robert approved this split for the next beta ("Akkoord", DM 1576318201535402077,
    - The cold-start order of entry 492 holds again: saturation at about 300 s, then underheat at about 360 s.
 2. **(h) Wait up to 600 s for ignition.** The one 180 s constant is split in two:
    - an ignition wait of 600 s (5.1.0 `pwm.py:262`, `const.py:18`);
-   - a minimum burn and band wait of 180 s, unchanged (entry 376; `SATcontrol.ino:1411`, `:1421`, `:1614`).
+   - a minimum burn and band wait of 180 s, unchanged (entry 376).
+
+   In the code at origin/dev `6759d7d0d` (2026-12-04, opened by otgw-architect): `PWM_HEATER_STARTUP_MS` 180 s at `SATcontrol.ino:1247`, used for the minimum burn at `:1634-1635`; `PWM_IGNITION_WAIT_MS` 600 s at `:1251`, used at `:1629`.
+
+   The `no_ignition` alarm keeps its own threshold of 180 s (`SAT_NO_IGNITION_MS`, `SATcontrol.ino:8244`). It is diagnostic only and has no effect on PWM: a slow ignition between 180 s and 600 s raises one alarm, which clears on the flame.
 
    Reason: our 180 s wait starts the ON timer without a flame, so a slow or second ignition gets its burn cut short.
 
@@ -97,7 +101,7 @@ Robert approved this split for the next beta ("Akkoord", DM 1576318201535402077,
    - Reason: an overshoot with the flame off is a cooling boiler, not one that cannot modulate low enough.
 4. **(k) A PWM cycle shorter than 180 s that looked too cold is classified "uncertain".**
    - Source: 5.1.0 `cycles/classifier.py:39-49`, PWM branch only.
-   - Reason: our firmware has no duration test here, so such a cycle ends PWM at flame-off (`SATcycles.ino:933-937`, `:1034-1039`).
+   - Reason: before this ADR our firmware had no duration test here, so such a cycle ended PWM at flame-off (`SATcycles.ino:933-937`, `:1034-1039` at 313c4ba). At `6759d7d0d` the test is `SATcycles.ino:942-943` and the PWM exit on `SAT_CYCLE_UNDERHEAT_PWM` is `:1043-1047`.
 5. **(i) A return temperature of exactly 0.0 counts as missing**, so the flame-off hold uses the flow. This implements entry 532.
 
 **Kept as ours** (evidence or a recorded reason that ours is better or safer):
@@ -170,7 +174,7 @@ Decisions 7 and 8 stay. Nothing in ADR-306 changes.
   - an overshoot with the flame off does not enable PWM;
   - a 120 s PWM underheat cycle is uncertain;
   - a 0.0 return gives the flow-based hold.
-- **Unchanged:** the band still waits 180 s (entry 376 test unchanged).
+- **Unchanged:** the band still waits 180 s (entry 376 test unchanged). The `no_ignition` alarm still fires at 180 s (`tests/test_sat_diag_events.py:162-166`); no test yet runs the alarm and the 600 s wait together.
 - **Replays** (open loop, otgw-poc-dev, `OTGW-field-data/_replay_tools/poc_dev_step1/out/TABLE_current_vs_new.md`, read by otgw-architect):
   - (a): the 180 s flame gate removes 4 of 5 underheat triggers on gruijter (5 to 1) and 2 of 2 on marceld91d (2 to 0); the saturation exit takes over (gruijter 9 to 11, marceld91d 2 to 4), so the entry-492 order (saturation before underheat at a cold start) holds again. Indigo: 0 and 0.
   - (d1): no change in these data.
@@ -201,7 +205,8 @@ Decisions 7 and 8 stay. Nothing in ADR-306 changes.
 **Negative:**
 
 - A boiler that really cannot keep up stays in PWM up to about 3 min longer after ignition. Mitigation: saturation (300 s) still ends it first (entry 492).
-- A boiler that does not ignite is timed out after 600 s instead of 180 s. Mitigation: the `no_ignition` alarm counts on its own and does not use this constant (otgw-poc-dev; its own threshold is not checked).
+- A boiler that does not ignite is timed out after 600 s instead of 180 s. Mitigation: the `no_ignition` alarm keeps its own 180 s threshold (`SATcontrol.ino:8244`) and does not use this constant.
+- A slow but successful ignition between 180 s and 600 s raises one `no_ignition` alarm: the counter goes up, the narration line is logged and the Home Assistant problem sensor turns on until the flame. The hour is also left out of the self-tune (`SATcontrol.ino:8966`, entry 358). The alarm has no effect on PWM (`OTGW-field-data/_comms/adr307_item_h_check_2026-12-04.md`, otgw-poc-dev). Not measured: how often this happens on real boilers.
 - The rules are partly aligned. Mitigation: (b) and (f) have a named measurement and an owner; (d2) was measured and kept.
 - Sergeant D's entries 80, 263 (partly), 456 (revived) and 496 are overridden or revived without asking him first. Mitigation: BlueFlame informs him per step ("what we do and why, tell us if you see a reason"), and a reason he gives goes to the coordinator.
 
@@ -209,7 +214,7 @@ Decisions 7 and 8 stay. Nothing in ADR-306 changes.
 
 - [x] (d2) The replay on the indigo and gruijter recordings decides: the 300 s look-back is adopted only if it removes only entries that later end through underheat or saturation. **Answered 2026-11-28 by the coordinator (decision, 19:53 laptop time, on otgw-poc-dev's count), recorded by Agent: Claude (otgw-architect):** not adopted; 2 of the 24 removed entries later ended in an exit. Entry 497 stays. See item 12.
 - [ ] (b) and (f) are revisited after steps 1 and 2. The input is a capture count of heating restarts after a pause that overshoot into PWM within 10 min. Owner: the coordinator.
-- [ ] (h) The `no_ignition` alarm threshold is checked, so that a 600 s wait and the alarm do not contradict each other. Owner: otgw-poc-dev.
+- [x] (h) The `no_ignition` alarm threshold is checked, so that a 600 s wait and the alarm do not contradict each other. Owner: otgw-poc-dev. — **Answered 2026-12-04 by Robert van den Breemen (interactive, 11:5x laptop time, relayed by the OTGW coordinator at 11:52), recorded by Agent: Claude (otgw-architect):** "A: alarm blijft 180 s (Recommended)". The alarm keeps its own 180 s threshold (`SATcontrol.ino:8244`), may fire inside the 600 s wait and clears on the flame. Check: `OTGW-field-data/_comms/adr307_item_h_check_2026-12-04.md` (otgw-poc-dev). This answer does not accept the ADR.
 - [x] (c) PWM duty: the held boiler floor as 5.1.0, or the live flow as now. **Answered 2026-11-28 by Robert van den Breemen (decision, DM 1576247783747231919), recorded by Agent: Claude (otgw-architect):** "A" (14:45:56 UTC, to BlueFlame's question 1576215743375351899): "(c) niet overnemen: onze live-aanvoerduty blijft; de rest van 5.1.0 wel." Register entry 541.
 - [x] (e) The saturation exit with a learned floor. **Answered 2026-11-28 by Robert van den Breemen (decision, DM 1576247783747231919), recorded by Agent: Claude (otgw-architect):** not applicable after (c). The plain 300 s exit stays (entry 492).
 
@@ -229,5 +234,6 @@ Decisions 7 and 8 stay. Nothing in ADR-306 changes.
   - `heating_control.py:302`, `:380-382`, `:388`, `:407-415`, `:446`, `:481-486`, `:605-613`;
   - `pwm.py:102-112`, `:132-143`, `:167-190`, `:226`, `:262`;
   - `cycles/classifier.py:39-49`; `const.py:18`.
-- Firmware at lane tip 313c4ba (otgw-poc-dev's reading): `SATcontrol.ino:1411`, `:1421`, `:1609`, `:1614`; `SATcycles.ino:933-937`, `:1034-1039`.
+- Firmware at lane tip 313c4ba (otgw-poc-dev's reading, before the change): `SATcontrol.ino:1411`, `:1421`, `:1609`, `:1614`; `SATcycles.ino:933-937`, `:1034-1039`.
+- Firmware at origin/dev `6759d7d0d` (2026-12-04, opened by otgw-architect): `SATcontrol.ino:1247`, `:1251`, `:1629`, `:1634-1635`, `:8244`, `:8290`, `:8966`; `SATcycles.ino:942-943`, `:1043-1047`.
 - `docs/sat/alex-sat-5.1.0-delta.md` (origin/dev 2a337e39f); `OTGW-field-data/_comms/sat_5_1_0_decision_table_2026-11-28.md`.

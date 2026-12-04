@@ -291,10 +291,10 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-305 | Accepted | - | SAT decides between continuous and PWM exactly as thermo-nova 7beaaf5 does. |
 | ADR-306 | Accepted | - | The margin of the continuous-to-PWM rule of ADR-305 is the user setting satpwmswitchmargin, with a default of 3.0. |
 | ADR-307 | Proposed | - | SAT takes over five 5.1.0 rules for PWM and mode switching, and keeps its own rule on the other points. |
-| ADR-308 | Proposed | - | The minmod exclusion of the self-tune no longer applies to a tick whose error is above SATCTPHASEBANDC (0.1 C, SATcur... |
+| ADR-308 | Accepted | - | The minmod exclusion of the self-tune no longer applies to a tick whose error is above SATCTPHASEBANDC (0.1 C, SATcur... |
 | ADR-309 | Accepted | - | flashesp.py. |
 | ADR-310 | Accepted | - | The self-tune computes, next to its own decision and without feeding it, a read-only "7-day curve advice". |
-| ADR-311 | Proposed | - | The underfloor cold setpoint is 22.0 C (SATCOLDSETPOINTFLOOR, SATcontrol.ino:136). |
+| ADR-311 | Accepted | - | The underfloor cold setpoint is 22.0 C (SATCOLDSETPOINTFLOOR, SATcontrol.ino:142 at origin/dev 6759d7d0d, 2026-12-04). |
 | ADR-312 | Accepted | - | Accepting this ADR amends ADR-302 decision 3 ("never collected") for two cases, host names with an unknown ending and... |
 | ADR-313 | Proposed | - | On a board with PSRAM, every mbedTLS allocation in the image may come from PSRAM first, with internal RAM as the fall... |
 | ADR-315 | Proposed | - | The recorder keeps one outage buffer: the existing RecRing in PSRAM. |

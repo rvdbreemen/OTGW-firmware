@@ -13,6 +13,7 @@ superseded_by: null
 related:
   - "ADR-203"
   - "ADR-253"
+  - "ADR-311"
 topics:
   - "sat"
   - "cold-setpoint"
