@@ -9149,7 +9149,7 @@
       // Robert 2026-11-21: an active choice between two equal options; nothing chosen yet (null) when never asked.
       telOn: telOffered(setData), tel: telFlag(setData, 'remotetelemetryasked') ? telFlag(setData, 'remotetelemetry') : null,
       // TASK-3227: the location step, between Appliance and Home Assistant, only while the location is 0,0 (a known answer)
-      locOn: locIsUnset(), locDone: false, locMount: null
+      locOn: locIsUnset() && !locOptedOut(), locDone: false, locMount: null
     };
     if (st.locOn) locAskedThisView = true;   // the page-load dialog does not follow the wizard at once
     var back = document.createElement('div'); back.id = 'onbBack';

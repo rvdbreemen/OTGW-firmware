@@ -263,6 +263,22 @@ T('first-time wizard: a Location step after Appliance, Continue only after a sav
   } finally { await h.close(); }
 });
 
+T('first-time wizard after the opt-out (reload before the wizard ends): no location step, GeoJS is not called', async () => {
+  const { h } = await open({ plan: { geo: { body: GEO_OK } }, dev: { onboarded: false, optout: true } });
+  try {
+    assert.ok(await h.until(`!!document.getElementById('onbBack')`, 20000), 'wizard open');
+    await h.evalJs(`document.querySelector('#onbBack [data-act="begin"]').click()`);
+    await h.evalJs(`document.querySelector('#onbBack [data-act="to-mqtt"]').click()`);
+    assert.ok(await h.until(`/Home Assistant/.test(document.getElementById('onbBack').innerText)`, 5000), 'straight to the MQTT step');
+    assert.equal(await h.evalJs(`!!document.getElementById('onbLocHost')`), false, 'no location step');
+    assert.equal(await h.evalJs(`!!document.getElementById('locDlg')`), false, 'no dialog');
+    await new Promise((r) => setTimeout(r, 1500));
+    assert.deepEqual(await ext(h), [], 'no call to GeoJS or Open-Meteo: the user opted out');
+    assert.deepEqual(locPosts(h), []);
+    assert.deepEqual(h.exceptions, []);
+  } finally { await h.close(); }
+});
+
 T('place search (switched on): up to 8 results, country filter from stage 1, postcode digits, no results, failure; credit link', async () => {
   const { h } = await open({ plan: { geo: { body: GEO_OK }, search: { body: RESULTS } } });
   try {
