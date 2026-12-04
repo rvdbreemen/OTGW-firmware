@@ -335,6 +335,42 @@ detect_platform() {
     esac
 }
 
+# TASK-2966: SHA-256 pins of the esptool v4.8.1 standalone archives. TRUST ON FIRST USE: Espressif publishes no checksum for this
+# release (GitHub API digest null, no .sha256 asset), so these are the hashes of the assets as downloaded over HTTPS on 2026-12-04
+# (sizes equal the GitHub API sizes). A pin catches a later swap or tampering of the asset, not a bad original. Change them together
+# with ESPTOOL_VERSION (and flash_otgw.bat).
+esptool_pinned_sha256() {
+    case "$1" in
+        linux-amd64) echo "84c18a8b46224f53ddf69775945600558eaceb35f61892bfeea65a248e6bd874" ;;
+        linux-arm64) echo "dbbe06ccf2fa4b33e5e6f466db740235b08891d5b1d57ef1b0091915cec60562" ;;
+        linux-arm32) echo "5ea486d974a7cbc0dfcc329ab8674e77b50d06412da1cea9fa1865f68adb18ee" ;;
+        macos)       echo "d25735b1b8939003dae6d1f193668d6c9e565e0f581606f44d7396b0ca623906" ;;
+        *) return 1 ;;
+    esac
+}
+
+file_sha256() {
+    if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1" | cut -d' ' -f1
+    elif command -v shasum >/dev/null 2>&1; then shasum -a 256 "$1" | cut -d' ' -f1
+    elif command -v openssl >/dev/null 2>&1; then openssl dgst -sha256 "$1" | sed 's/.*= *//'
+    else return 1; fi
+}
+
+# verify_esptool_sha256 <zip> <expected>: a mismatch (or no hash tool) deletes the archive and returns 1.
+verify_esptool_sha256() {
+    local got
+    if [ -z "${2:-}" ]; then err "No pinned SHA-256 for this esptool archive; it was deleted and nothing was installed."; rm -f "$1"; return 1; fi
+    got="$(file_sha256 "$1")" || { err "No sha256sum, shasum or openssl found to check the esptool download; it was deleted."; rm -f "$1"; return 1; }
+    if [ "$got" != "$2" ]; then
+        err "SHA-256 mismatch for the esptool download; the file was deleted and nothing was installed."
+        err "  expected: $2"
+        err "  got:      $got"
+        rm -f "$1"
+        return 1
+    fi
+    ok "esptool download SHA-256 matches the pinned value"
+}
+
 # ---- Step 2: ensure esptool is present -------------------------------------
 ensure_esptool() {
     if [ -x "$ESPTOOL_BIN" ]; then
@@ -360,6 +396,9 @@ ensure_esptool() {
         err "Neither curl nor wget is available. Install one and re-run."
         exit 1
     fi
+
+    info "Checking the SHA-256 of the download..."
+    verify_esptool_sha256 "$zip_path" "$(esptool_pinned_sha256 "$platform_tag")" || exit 1
 
     if ! command -v unzip >/dev/null 2>&1; then
         err "'unzip' is required to extract the esptool archive. Install it and re-run."

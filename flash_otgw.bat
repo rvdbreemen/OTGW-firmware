@@ -67,6 +67,11 @@ REM    flash_otgw.bat --help
 REM ============================================================================
 
 set "ESPTOOL_VERSION=v4.8.1"
+REM TASK-2966: SHA-256 of esptool-%ESPTOOL_VERSION%-win64.zip. TRUST ON FIRST USE: Espressif publishes no checksum for this release (GitHub API
+REM digest null, no .sha256 asset), so this is the hash of the asset as downloaded over HTTPS on 2026-12-04. It catches a later swap or
+REM tampering of the asset, not a bad original. Change it together with ESPTOOL_VERSION (and flash_otgw.sh).
+set "ESPTOOL_SHA256=2483d409e241d8826ae0ff023eecf31a7d4de6c10ca5ee855b1420cdfd53aaf6"
+set "SYS=%SystemRoot%\System32"
 set "SCRIPT_DIR=%~dp0"
 set "TOOLS_DIR=%SCRIPT_DIR%tools\esptool"
 set "ESPTOOL_EXE=%TOOLS_DIR%\esptool.exe"
@@ -145,25 +150,34 @@ if exist "%ESPTOOL_EXE%" (
     if not exist "%TOOLS_DIR%" mkdir "%TOOLS_DIR%" >nul 2>&1
     set "ZIP_FILE=%TOOLS_DIR%\esptool.zip"
 
-    powershell -NoProfile -ExecutionPolicy Bypass -Command ^
-        "$ProgressPreference='SilentlyContinue';" ^
-        "try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12;" ^
-        "Invoke-WebRequest -UseBasicParsing -Uri '%DOWNLOAD_URL%' -OutFile '!ZIP_FILE!' -ErrorAction Stop }" ^
-        "catch { Write-Host '[ERROR] Download failed:' $_.Exception.Message; exit 1 }"
+    REM TASK-2966 (CLI review C5): no PowerShell for the download. An inline PowerShell download with -ExecutionPolicy Bypass was quarantined
+    REM by a tester's Defender as a Trojan (TASK-1711, capture-mqtt-debug.bat). curl.exe, certutil and tar.exe ship with Windows 10 1803 and
+    REM later; the System32 paths keep Git's tar (no zip support) out. TASK-3220: without PowerShell there is no PSModulePath to inherit.
+    if not exist "%SYS%\curl.exe" goto :esptool_no_tools
+    if not exist "%SYS%\certutil.exe" goto :esptool_no_tools
+    if not exist "%SYS%\tar.exe" goto :esptool_no_tools
+    "%SYS%\curl.exe" -fsSL --retry 2 -o "!ZIP_FILE!" "%DOWNLOAD_URL%"
     if errorlevel 1 (
+        del "!ZIP_FILE!" >nul 2>&1
         echo [ERROR] Could not download esptool. Check internet connection.
         goto :otgw_fail1
     )
 
+    echo [INFO] Checking the SHA-256 of the download...
+    set "GOT="
+    for /f "skip=1 delims=" %%H in ('""%SYS%\certutil.exe" -hashfile "!ZIP_FILE!" SHA256"') do if not defined GOT set "GOT=%%H"
+    if defined GOT set "GOT=!GOT: =!"
+    if /I not "!GOT!"=="%ESPTOOL_SHA256%" (
+        del "!ZIP_FILE!" >nul 2>&1
+        echo [ERROR] SHA-256 mismatch for the esptool download; the file was deleted and nothing was installed.
+        echo         expected: %ESPTOOL_SHA256%
+        echo         got:      !GOT!
+        echo         Try again; if it keeps failing, download esptool %ESPTOOL_VERSION% by hand and report this mismatch.
+        goto :otgw_fail1
+    )
+    echo [OK] SHA-256 matches the pinned value
     echo [INFO] Extracting esptool...
-    REM TASK-3220: started from a PowerShell 7 window, Windows PowerShell 5.1 inherits the PowerShell 7 PSModulePath, loads the
-    REM PowerShell 7 Archive module and Expand-Archive fails with "Cannot find an overload for ExtractToDirectory". That error
-    REM leaves the exit code at 0. So: clear PSModulePath (as :compare_settings does), and make every Expand-Archive error fatal.
-    set "PSModulePath="
-    powershell -NoProfile -ExecutionPolicy Bypass -Command ^
-        "$ProgressPreference='SilentlyContinue';" ^
-        "try { Expand-Archive -LiteralPath '!ZIP_FILE!' -DestinationPath '%TOOLS_DIR%' -Force -ErrorAction Stop }" ^
-        "catch { Write-Host '[ERROR] Extract failed:' $_.Exception.Message; exit 1 }"
+    "%SYS%\tar.exe" -xf "!ZIP_FILE!" -C "%TOOLS_DIR%"
     if errorlevel 1 (
         echo [ERROR] Could not extract esptool zip.
         goto :otgw_fail1
@@ -302,6 +316,12 @@ REM could not see a failed flash. Here the exit is outside every block.
 :otgw_fail1
 exit /b 1
 
+:esptool_no_tools
+echo [ERROR] curl.exe, certutil.exe or tar.exe is missing from %SYS% (they ship with Windows 10 1803 and later).
+echo         Download %DOWNLOAD_URL%
+echo         unpack it so that %ESPTOOL_EXE% exists, and run this tool again.
+exit /b 1
+
 :otgw_fail2
 exit /b 2
 
@@ -350,6 +370,7 @@ REM The check itself starts powershell, which swallows a redirected stdin: with 
 if defined OTGW_FLASH_STDIN ( set "IN_REDIR=Answers" & exit /b 0 )
 REM Fail safe: when powershell cannot answer, stdin counts as redirected (no terminal), so nothing is guessed.
 set "IN_REDIR=True"
+REM TASK-2966: PowerShell stays here, the only stock way to ask whether stdin is a terminal; failing safe (no answer = redirected) is handled right below.
 for /f "delims=" %%R in ('powershell -NoProfile -Command "[Console]::IsInputRedirected" 2^>nul') do set "IN_REDIR=%%R"
 exit /b 0
 
@@ -577,6 +598,7 @@ if errorlevel 1 (
 )
 set "DEVICE_LAYOUT=legacy"
 REM app0 entry: 32-byte entries, label at +12, size (little endian) at +8; prints legacy / safeboot / safeboot2 / safeboot3 / unknown(app0=0x...)
+REM TASK-2966: PowerShell stays here, reads the partition-table bytes (little-endian sizes next to a label); cmd cannot read binary. Needs only the bundled Windows PowerShell.
 for /f "delims=" %%L in ('powershell -NoProfile -Command "$b=[IO.File]::ReadAllBytes('%PT_FILE%'); $s=[Text.Encoding]::ASCII.GetString($b); if (-not $s.Contains('safeboot')) { 'legacy' } else { $i=$s.IndexOf('app0'); if ($i -lt 4) { 'legacy' } else { $z=[BitConverter]::ToUInt32($b,$i-4); if ($z -eq 0x230000) { 'safeboot' } elseif ($z -eq 0x240000) { 'safeboot2' } elseif ($z -eq 0x250000) { 'safeboot3' } else { 'unknown(app0=0x{0:X})' -f $z } } }"') do set "DEVICE_LAYOUT=%%L"
 del "%PT_FILE%" >nul 2>&1
 echo [OK] Unit layout: !DEVICE_LAYOUT!   images: %TOOL_LAYOUT%
@@ -600,6 +622,7 @@ REM Save settings.ini and the runtime files of MIGRATE_KEEP_FILES over HTTP befo
 REM filesystem is replaced. Stops the migration when settings.ini cannot be saved.
 set "CURL_AUTH="
 if not "%ARG_PASSWORD%"=="" set "CURL_AUTH=-u admin:%ARG_PASSWORD%"
+REM TASK-2966: PowerShell stays here, a locale-independent timestamp; %DATE% depends on the regional settings and wmic is gone on Windows 11 24H2.
 for /f %%T in ('powershell -NoProfile -Command "Get-Date -Format yyyyMMdd-HHmmss"') do set "STAMP=%%T"
 set "BACKUP_DIR=%SCRIPT_DIR%backup\%ARG_HOST%-!STAMP!"
 mkdir "!BACKUP_DIR!" >nul 2>&1
@@ -740,6 +763,7 @@ REM PSModulePath is cleared so Windows PowerShell 5.1 finds its own modules when
 set "CMP_A=%~1"
 set "CMP_B=%~2"
 set "PSModulePath="
+REM TASK-2966: PowerShell stays here, compares two settings.ini JSON files key by key; cmd has no JSON parser. Runs with the PSModulePath cleared (TASK-3220).
 powershell -NoProfile -ExecutionPolicy Bypass -Command "$ErrorActionPreference='Stop'; try { $a = Get-Content -Raw -LiteralPath $env:CMP_A | ConvertFrom-Json; $b = Get-Content -Raw -LiteralPath $env:CMP_B | ConvertFrom-Json } catch { Write-Output ('[ERROR] Cannot read the settings files: ' + $_.Exception.Message); exit 2 }; $bad = @(); $retired = @('OTDchmode', 'OTDflowtemp', 'OTDflowmax', 'OTDroomsetpoint', 'OTDgradient', 'OTDexponent', 'OTDoffset', 'OTDroomcomp', 'OTDkp', 'OTDki', 'OTDkboost', 'OTDhysteresisenable', 'OTDhysteresis'); foreach ($p in $a.PSObject.Properties) { $q = $b.PSObject.Properties[$p.Name]; if ($null -eq $q) { if ($retired -contains $p.Name) { continue }; $bad += ($p.Name + ' (missing)'); continue }; $x = $p.Value; $y = $q.Value; $nx = ($x -is [ValueType]) -and -not ($x -is [bool]); $ny = ($y -is [ValueType]) -and -not ($y -is [bool]); if ($nx -and $ny) { if ([math]::Abs([double]$x - [double]$y) -gt 1e-6 * [math]::Max(1, [math]::Abs([double]$x))) { $bad += $p.Name } } elseif ([string]$x -cne [string]$y) { $bad += $p.Name } }; if ($bad.Count) { Write-Output ('[ERROR] Settings changed after the restore: ' + ($bad -join ', ')); exit 1 }; Write-Output '[OK] Settings restored and verified (every saved key is back with the same value)'; exit 0"
 exit /b %ERRORLEVEL%
 
@@ -764,6 +788,7 @@ set "BC_PREV="
 for /l %%P in (1,1,3) do (
     curl.exe -s -f --max-time 5 !CURL_AUTH! -o "%TEMP%\otgw_info.json" "http://%ARG_HOST%/api/v2/device/info" || exit /b 1
     set "BC_NOW="
+    REM TASK-2966: PowerShell stays here, reads one JSON field (bootcount) of /api/v2/device/info; cmd has no JSON parser.
     for /f "delims=" %%B in ('powershell -NoProfile -Command "try { (Get-Content -Raw -LiteralPath $env:TEMP\otgw_info.json | ConvertFrom-Json).bootcount } catch { '' }"') do set "BC_NOW=%%B"
     if defined BC_PREV if not "!BC_NOW!"=="!BC_PREV!" exit /b 1
     set "BC_PREV=!BC_NOW!"

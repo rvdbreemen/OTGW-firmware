@@ -79,7 +79,7 @@ class BatEsptoolExtract(unittest.TestCase):
             tools.mkdir()
             zpath = tools / "esptool.zip"
             zip_bytes_writer(zpath)
-            head = ["@echo off", "setlocal enabledelayedexpansion",
+            head = ["@echo off", "setlocal enabledelayedexpansion", 'set "SYS=%SystemRoot%\\System32"',
                     'set "TOOLS_DIR=%s"' % tools, 'set "ZIP_FILE=%s"' % zpath, 'set "ESPTOOL_EXE=%s"' % (tools / "esptool_copy.exe")]
             harness = chr(10).join(head) + chr(10) + region + chr(10) + "exit /b 0" + chr(10)
             bat = Path(d) / "harness.bat"
@@ -97,10 +97,10 @@ class BatEsptoolExtract(unittest.TestCase):
 
     @staticmethod
     def bad_zip(path):
-        # a name Windows cannot create: Expand-Archive reports it as a non-terminating error and leaves the exit code at 0
-        with zipfile.ZipFile(path, "w") as z:
-            z.writestr("esptool-win64/esptool.exe", b"MZ fake esptool")
-            z.writestr("esptool-win64/bad:name.txt", b"x")
+        # TASK-2966: the extraction is tar.exe now, which reports every error through its exit code; the old trick (a name Windows cannot
+        # create, which Expand-Archive reported as a non-terminating error with exit code 0) is gone with PowerShell. A truncated zip
+        # is the failure tar.exe has: the step must still say 'Could not extract esptool zip'.
+        path.write_bytes(b"PK\x03\x04 truncated, not a complete zip")
 
     @staticmethod
     def pwsh7_module_path():
