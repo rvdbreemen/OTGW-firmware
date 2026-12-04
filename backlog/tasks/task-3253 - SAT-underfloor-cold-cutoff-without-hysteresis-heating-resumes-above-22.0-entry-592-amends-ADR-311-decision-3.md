@@ -37,7 +37,7 @@ Implementer: otgw-dev. ADR: ADR-322 (Proposed, amends ADR-311 decision 3, otgw-a
 - [ ] #2 Host test: radiators, cut state, request 28.6 stays cut and 28.8 heats; green before and after
 - [ ] #3 Source test: the hysteresis helper returns 0.0 for underfloor and 0.5 for radiators; no direct SAT_COLD_HYSTERESIS_C read left at the threshold, latch and narration call sites
 - [ ] #4 tests/test_sat_cold_cut_min_burn.py mutant (lines 239-240) updated to the new latch line; shown red on the mutant and green on the fix
-- [ ] #5 Gate: flap simulation (sim_sat_cold_hysteresis_day.cpp with cold 22.0, band 0 vs 0.5) run by otgw-poc-dev; starts/day, CH on-edges and room error recorded in this task; more than 2 extra starts/day median goes to Sergeant D before shipping; noted as radiator-house model
+- [ ] #5 Gate: flap simulation (sim_sat_cold_hysteresis_day.cpp with cold 22.0, band 0 vs 0.5) run by otgw-poc-dev; starts/day, CH on-edges and room error recorded in this task, plus the count of PWM paused/resumes pairs (flag writes) next to the underfloor flap count (TASK-3255: 2 flag writes per heating-off, worst case 120 per hour when unbanded); more than 2 extra starts/day median goes to Sergeant D before shipping; noted as radiator-house model
 - [ ] #6 Amending ADR-322 on ADR-311 decision 3 written (Proposed), README note on ADR-311, adr relate both ways; acceptance only after the sim result and Robert's yes
 - [ ] #7 python evaluate.py --quick no new FAIL; esp32-combo build; bench run by otgw-bench-tester in underfloor mode shows the cut at 22.0 and the resume at 22.1 in the narration
 <!-- AC:END -->
