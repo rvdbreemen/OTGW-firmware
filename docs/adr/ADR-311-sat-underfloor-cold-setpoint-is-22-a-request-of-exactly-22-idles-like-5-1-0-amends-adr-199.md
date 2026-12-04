@@ -11,6 +11,7 @@ supersedes: []
 superseded_by: null
 related:
   - "ADR-199"
+  - "ADR-322"
 topics:
   - "sat"
   - "cold-setpoint"

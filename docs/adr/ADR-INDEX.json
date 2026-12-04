@@ -12588,13 +12588,20 @@
           "an overshoot with the flame off does not enable PWM;",
           "a 120 s PWM underheat cycle is uncertain;",
           "a 0.0 return gives the flow-based hold.",
-          "Unchanged: the band still waits 180 s (entry 376 test unchanged).",
+          "Unchanged: the band still waits 180 s (entry 376 test unchanged). The noignition alarm still fires at 180 s (tests/testsatdiagevents.py:162-166); no test yet runs the alarm and the 600 s wait together.",
           "Replays (open loop, otgw-poc-dev, OTGW-field-data/replaytools/pocdevstep1/out/TABLEcurrentvsnew.md, read by otgw-architect):",
           "(a): the 180 s flame gate removes 4 of 5 underheat triggers on gruijter (5 to 1) and 2 of 2 on marceld91d (2 to 0); the saturation exit takes over (gruijter 9 to 11, marceld91d 2 to 4), so the entry-492 order (saturation before underheat...",
           "(d1): no change in these data.",
           "(d2): the count above.",
           "Not covered by the replay: (h), (i) and (k).",
-          "Bench run by otgw-bench-tester after the build slot, not before 18:55. Nothing from this ADR is in the 313c4ba beta."
+          "Capture count for (b) and (f) (otgw-poc-dev, read-only, OTGW-field-data/comms/adr307bfcapturecount2026-12-04.md; scripts and result.json in OTGW-field-data/comms/adr307bfscan/). otgw-architect recomputed the figures below from result.jso...",
+          "52 heating restarts after a pause. In 44 of them (85 %) SAT switched from continuous to PWM within 10 min.",
+          "Time to PWM: 90 s minimum, 330 s median, 450 s maximum. That is about 5.7 events per day.",
+          "12 of the pauses include hot water. Without those: 37 of 40.",
+          "The mode before the pause was PWM in 50 of 52 restarts. In 5.1.0, PWM would resume there once its OFF time had passed (heatingcontrol.py:302, pwm.py:132-143, :222-225). Our firmware ends PWM there (SATcontrol.ino:1825-1830).",
+          "What the count counts: a pause is a run of ticks with CH 0 and mode off or continuous. A tolerance-band pause keeps mode PWM with CH 0, so the count leaves it out (otgw-poc-dev's definition, read in the count file). So the 52 pauses come...",
+          "Pauses over 60 min: 9 restarts, 5 events.",
+          "Limits stated by the count:"
         ]
       },
       "scope": {
@@ -13422,6 +13429,61 @@
         "must": [],
         "must_not": [],
         "exceptions": [],
+        "verification": []
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-322",
+      "title": "SAT underfloor cold cutoff has no hysteresis: heating resumes above 22.0 like 5.1.0, radiators keep 0.5 (amends ADR-311)",
+      "path": "ADR-322-sat-underfloor-cold-cutoff-has-no-hysteresis-heating-resumes-above-22-0-like-5-1-0-radiators-keep-0-5-amends-adr-311.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-12-04",
+      "decision_summary": "The cold cutoff hysteresis depends on the heating system: 0.0 C for underfloor, 0.5 C for radiators.",
+      "topics": [
+        "ch-enable",
+        "cold-setpoint",
+        "hysteresis",
+        "sat"
+      ],
+      "aliases": [
+        "entry 592",
+        "Q-COLD21b",
+        "underfloor hysteresis"
+      ],
+      "components": [
+        "SAT cold state"
+      ],
+      "symbols": [
+        "SAT_COLD_HYSTERESIS_C",
+        "satColdCutoffLatched",
+        "satColdThreshold"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Return 0.0 for underfloor and 0.5 for radiators from one helper; every cold-cutoff call site uses it.",
+          "Keep entry 98: a request of exactly 22.0 idles, 22.1 heats.",
+          "Run the flap simulation (TASK-3253 gate) before this ships in 2.0.0."
+        ],
+        "must_not": [
+          "Change the radiator band or the radiator cold setpoint 28.2.",
+          "Add a minimum burn or another delay to the cold cutoff as a side effect of this change."
+        ],
+        "exceptions": [
+          "None."
+        ],
         "verification": []
       },
       "scope": {
@@ -21887,6 +21949,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-311",
+      "target": "ADR-322",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-312",
       "target": "ADR-299",
       "type": "related",
@@ -22159,6 +22227,24 @@
     {
       "source": "ADR-321",
       "target": "ADR-262",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-322",
+      "target": "ADR-199",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-322",
+      "target": "ADR-292",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-322",
+      "target": "ADR-311",
       "type": "related",
       "resolved": true
     }
