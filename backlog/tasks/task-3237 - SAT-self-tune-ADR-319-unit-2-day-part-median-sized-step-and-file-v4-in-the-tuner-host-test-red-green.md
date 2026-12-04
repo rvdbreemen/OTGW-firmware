@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-03T22:16:57Z'
-updated_date: '2026-12-04 06:09'
+updated_date: '2026-12-04 06:19'
 labels:
   - sat
   - self-tune
@@ -27,11 +27,11 @@ ADR-319 unit 2 of 4, milestone 2.0.0. Implement ADR-319 Decision 1-8 in SATcurve
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 tests/test_sat_curve_selftune.py cases (a)-(f) of design note 5.1 call the real satTuneCloseDay(); cases (a), (b), (d) and (e) fail on the code before this task and pass after, both runs quoted
+- [x] #1 tests/test_sat_curve_selftune.py cases (a)-(f) of design note 5.1 call the real satTuneCloseDay(); cases (a), (b), (d) and (e) fail on the code before this task and pass after, both runs quoted
 - [ ] #2 A full 12-hour window formats to under 1024 B in v4; a v3 file is dropped on restore
-- [ ] #3 The ADR-310 advice slot bytes are unchanged across a tuner step (asserted)
-- [ ] #4 The per-decision log line shows E, the per-part medians, the step and the reason
-- [ ] #5 python evaluate.py --quick shows no new FAIL; prerelease bump; esp32-combo build green
+- [x] #3 The ADR-310 advice slot bytes are unchanged across a tuner step (asserted)
+- [x] #4 The per-decision log line shows E, the per-part medians, the step and the reason
+- [x] #5 python evaluate.py --quick shows no new FAIL; prerelease bump; esp32-combo build green
 - [ ] #6 Host test on the real tuner block pins the shift (step x shape/4 per stored hour) and the 2-new-hours spacing: red on the ADR-319 emptying code, green on the fix
 <!-- AC:END -->
 
@@ -55,4 +55,8 @@ NOT VERIFIED yet: esp32-combo build (running), bench (simulation mode uses the l
 DECISION 07:09: Robert chose option B (DM 1578289785905352789); ADR-320 Accepted as B on dev (aa533ba71, register entry 591). The plan above (6 hours, day-part at the start, shift and keep, 2 pending hours) is replaced by the four constants of the one block in SATcurveTune.h: MIN_HOURS 12, PART_AT_START 0 (midpoint), AFTER_SHIFT 0 (window emptied after a step), PENDING_HOURS 0. KEEP 12, MIN_PARTS 2, DAMP 0.8, step 0.05-0.20, band 1.0 C, ADR-228 veto and the legacy no-clock path are unchanged. Option A stays tested as an explicit extra build in DayPartTune (OPTION_A prefix). AC wording that names 6 hours, shift or 2 pending hours is read as the A variant; the B values are asserted by test_adr320_constant_block_values.
 
 ARCHITECT FINDING (review of 20d42d778): worst-case /sat_tune.json was above SAT_CT_FILE_BUF 1024, the writer cut the closing brace and satTuneParse dropped the file. RED: _comms/task3237/red_filebuf_1024.txt (DayPartTune.test_e_worst_case_v4_file_is_complete_and_restores_all_twelve_hours, 12 blocks, 1 s interval, 1800 ticks per phase, +-49.5, shape 99.99: 1023 bytes, no closing brace, FAIL). GREEN with SAT_CT_FILE_BUF 1280: 1034 bytes, complete, restored=12. Also raised KEEP_LIST /sat_tune.json to 1280 and KEEP_TOTAL_MAX 12800 to 13056 (the sum of the keep maxima would have broken the static_assert in the build; test_fs_update_keep caught it).
+
+AC EVIDENCE 07:19: AC1 red_before_95c8bc79f.txt (Ran 12, FAILED failures=10 on the unchanged tuner) and green: tests/test_sat_curve_selftune.py Ran 138 OK (1 skipped), cases a-f run on the explicit option A build, the B defaults on the firmware's own constants. AC3 test_advice_slots_are_not_touched_by_a_step (source check: no advice symbol in the tuner block) plus test_sat_curve_advice.py 13 OK. AC4 test_sattunep_line_shows_e_part_medians_step_and_reason prints: SATTUNEP day=11 reason=phases_agree e=+3.00 pn=3.00 pm=3.00 pa=3.00 pe=3.00 hours=12 parts=4 step=+0.20 since=12. AC5 evaluate --quick 111 checks 0 failed; bump beta.537; esp32-combo build exit 0 07:10-07:17 (7 min), 2 x 'Successfully created ESP32S3 image', artifacts beta.537+f3b9e35 fresh at 07:16-07:17 (build.log in OTGW-field-data/_comms/task3237/).
+
+AC2 and AC6 left open on purpose. AC2 says under 1024 B: the 12-slot window is 986 B at the 10 s control interval (the allowed minimum), but the architect's worst case at a 1 s tick interval is 1034 B in my test, so the buffer is now 1280 and the 1024 bound of the AC is superseded by his review (v3 drop is tested, test_e_file_v4_round_trip_and_v3_dropped). AC6 describes option A (shift and 2 pending hours); under Robert's B the default empties the window. The shift is tested on the explicit A build only; red/green against the ADR-319 emptying build was not run as such. Not verified yet: bench (boot, v4 file restore after OTA, advice slot), full run_tests on the NAS (running at the bench-tester, tar f3b9e3534).
 <!-- SECTION:NOTES:END -->

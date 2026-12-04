@@ -1686,6 +1686,17 @@ class DayPartTune(unittest.TestCase):
         o = self.run_tokens(toks[:-12 * 7] + ["P"], exe=self.exe_empty)   # 11 hours: not enough
         self.assertEqual(o.coeff, 2.0)
 
+    def test_sattunep_line_shows_e_part_medians_step_and_reason(self):
+        # AC4: a clock-path decision logs one SATTUNEP line (option B, the firmware's own constants)
+        toks = []
+        for h in (23, 0, 1, 6, 7, 8, 12, 13, 14, 18, 19, 20):
+            toks += part_hour(h, 3.0)
+        o = self.run_tokens(toks, exe=self.exe_b)
+        lines = [l for l in o.log if l.startswith("SATTUNEP ")]
+        self.assertTrue(lines, o.log[-3:])
+        print("SATTUNEP last:", lines[-1])
+        self.assertRegex(lines[-1], r"^SATTUNEP day=\d+ reason=phases_agree e=\+3\.00 pn=\S+ pm=\S+ pa=\S+ pe=\S+ hours=12 parts=4 step=\+0\.20 since=\d+")
+
     def test_simulation_has_no_day_part(self):
         # ADR-320 P15: the glue gives no day-part in simulation, so the window decides on the legacy path (12 hours, step 0.05)
         src = SAT_INO.read_text(encoding="utf-8")
