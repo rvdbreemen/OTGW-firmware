@@ -274,5 +274,165 @@ class EndToEnd(unittest.TestCase):
             self.assertEqual(rc, 2)
 
 
+class RouteMock(BaseHTTPRequestHandler):
+    """A local fake of the dashboard's GET /api/units/<id>/batches route (the real one is in the dashboard repo, lane
+    dash-batches). Pages of 6 records, keyset by seq, 429 first when busy_once is set, 403/404 by mode."""
+    records, mode, busy_once, calls = [], "ok", False, []
+
+    def log_message(self, *a):
+        pass
+
+    def _send(self, code, obj):
+        b = json.dumps(obj).encode()
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(b)))
+        self.end_headers()
+        self.wfile.write(b)
+
+    def do_GET(self):
+        u = urllib.parse.urlparse(self.path)
+        q = urllib.parse.parse_qs(u.query)
+        RouteMock.calls.append((u.path, {k: v[0] for k, v in q.items()}, self.headers.get("Authorization")))
+        if not u.path.endswith("/batches"):
+            return self._send(404, {"error": "not_found"})
+        if RouteMock.mode == "blocked":
+            return self._send(403, {"error": "blocked"})
+        if RouteMock.mode == "noroute":
+            return self._send(404, {"error": "not_found"})
+        if RouteMock.busy_once:
+            RouteMock.busy_once = False
+            return self._send(429, {"error": "busy"})
+        after = int(q["after"][0]) if "after" in q else -1
+        rows = [r for r in RouteMock.records if r["seq"] > after and int(q["from"][0]) <= r["t0"] < int(q["to"][0])]
+        page, more = rows[:6], len(rows) > 6
+        self._send(200, {"unit": UID, "count": len(page), "truncated": False, "next_after": page[-1]["seq"] if more else None, "items": page})
+
+
+@unittest.skipUnless((DASH / "dashboard" / "decode.py").is_file(), "OTGW-dashboard checkout not found")
+class TierBPrime(unittest.TestCase):
+    """--source batches: the raw records through the dashboard's read route, no credential, decoded here."""
+
+    @classmethod
+    def setUpClass(cls):
+        try:
+            import matplotlib  # noqa: F401
+        except ImportError:
+            raise unittest.SkipTest("matplotlib missing")
+        fx = _fixtures()
+        t_start = NOW - 15 * 60000
+        recs = []
+        for i in range(15):
+            t0 = t_start + i * 60000
+            fmt, pay = fx.mix(t0, frames=fx.heating_minute(t0, flame=1 if 3 <= i < 9 else 0, room=19.0 + i * 0.05, flow=40 + i, mod=30 + i),
+                              ticks=[(t0 + 1000, fx.tick_text(19.0 + i * 0.05, 5.5, 42.0, 1 if i % 2 else 0, 1 if 3 <= i < 9 else 0, 40 + i, 32.0))])
+            recs.append({"seq": 100 + i, "t0": t0, "fmt": fmt, "payload": pay, "build_id": "abc123"})
+        RouteMock.records = recs
+        cls.srv = HTTPServer(("127.0.0.1", 0), RouteMock)
+        threading.Thread(target=cls.srv.serve_forever, daemon=True).start()
+        cls.url = f"http://127.0.0.1:{cls.srv.server_port}"
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.srv.shutdown()
+
+    def setUp(self):
+        RouteMock.mode, RouteMock.busy_once, RouteMock.calls = "ok", False, []
+        self._sleep, dl.time.sleep = dl.time.sleep, lambda s: None
+
+    def tearDown(self):
+        dl.time.sleep = self._sleep
+
+    def go(self, td, *extra, source="batches", token=None):
+        fd = os.path.join(td, "field")
+        os.makedirs(fd, exist_ok=True)
+        args = [UID, "15m", "--source", source, "--dash-url", self.url, "--dash-app", str(DASH), "--field-data", fd, *extra]
+        if token:
+            args += ["--token-file", token]
+        return dl.main(args, now_ms=NOW), fd
+
+    def run_folder(self, fd):
+        return next(Path(fd, "remote-telemetry", UID).iterdir())
+
+    def test_pulls_every_page_without_a_credential_and_decodes_everything(self):
+        with tempfile.TemporaryDirectory() as td:
+            rc, fd = self.go(td)
+            self.assertEqual(rc, 0)
+            r = self.run_folder(fd)
+            rep = json.loads((r / "decoded" / "decode_report.json").read_text())
+            self.assertEqual((rep["records"], rep["frames"], rep["sat_ticks"], rep["decode_errors"]), (15, 15 * 8, 15, 0))
+            self.assertEqual(sum(1 for c in RouteMock.calls if c[0].endswith("/batches")), 3)        # 6 + 6 + 3 records, three pages
+            self.assertTrue(all(c[2] is None for c in RouteMock.calls), "no Authorization header may be sent to the route")
+            self.assertEqual(len((r / "raw" / "batches.jsonl").read_text().splitlines()), 15)
+
+    def test_sat_behaviour_section_comes_from_the_ticks_and_says_what_is_missing(self):
+        with tempfile.TemporaryDirectory() as td:
+            rc, fd = self.go(td)
+            text = (self.run_folder(fd) / "decoded" / "sat_behaviour.md").read_text()
+            self.assertIn("SAT ticks: 15", text)
+            self.assertIn("pid (SAT requested setpoint) range", text)
+            self.assertIn("cs range: [42.0, 42.0]", text)
+            self.assertIn("not available: debug text is not decoded", text)                           # no --image given
+
+    def test_a_busy_answer_is_retried_and_a_blocked_unit_writes_nothing(self):
+        with tempfile.TemporaryDirectory() as td:
+            RouteMock.busy_once = True
+            self.assertEqual(self.go(td)[0], 0)
+        with tempfile.TemporaryDirectory() as td:
+            RouteMock.mode = "blocked"
+            import io, contextlib
+            err = io.StringIO()
+            with contextlib.redirect_stderr(err):
+                rc, fd = self.go(td)
+            self.assertEqual(rc, 2)
+            self.assertIn("blocked", err.getvalue())                  # refused as blocked, not as a generic HTTP error
+            self.assertEqual(os.listdir(fd), [])
+
+    def test_a_dashboard_without_the_route_is_refused_for_batches_and_falls_back_for_auto(self):
+        RouteMock.mode = "noroute"
+        with tempfile.TemporaryDirectory() as td:
+            rc, fd = self.go(td)
+            self.assertEqual(rc, 2)
+            self.assertEqual(os.listdir(fd), [])
+        with tempfile.TemporaryDirectory() as td:
+            rc, fd = self.go(td, source="auto")                      # falls back to the series, which this fake does not serve: refused, nothing written
+            self.assertEqual(rc, 2)
+            self.assertTrue(any(c[0].endswith("/series") for c in RouteMock.calls), "auto must have tried the dashboard series after the 404")
+
+    def test_the_window_sent_to_the_route_stays_inside_eight_days(self):
+        with tempfile.TemporaryDirectory() as td:
+            fd = os.path.join(td, "f")
+            os.makedirs(fd)
+            dl.main([UID, "8d", "--source", "batches", "--dash-url", self.url, "--dash-app", str(DASH), "--field-data", fd], now_ms=NOW)
+        c = [c for c in RouteMock.calls if c[0].endswith("/batches")][0][1]
+        self.assertLessEqual(int(c["to"]) - int(c["from"]), 8 * 86400000)
+
+
+class SatTuneScan(unittest.TestCase):
+    """The text sections, on synthetic debug text (no firmware image needed)."""
+
+    TUNE = ("12:00:01 SATTUNEH hour=484000 mean=1.25 ticks=118 counted=1 reason=ok wmean=- wticks=0 fmean=1.25 fticks=118\\r\\n"
+            "13:00:01 SATTUNEH hour=484001 mean=- ticks=40 counted=0 reason=short wmean=- wticks=0 fmean=- fticks=0\\r\\n"
+            "13:00:02 SATTUNEH hour=484001 mean=- ticks=40 counted=0 reason=short wmean=- wticks=0 fmean=- fticks=0\\r\\n")
+
+    def test_tune_lines_are_parsed_and_a_repeated_hour_counts_once(self):
+        rows, lines = dl.tune_section(self.TUNE)
+        self.assertEqual([r[0] for r in rows], ["484000", "484001"])
+        self.assertEqual(rows[0][4], "ok")
+        self.assertIn("2 distinct hours", lines[0])
+
+    def test_scan_counts_each_pattern_and_never_returns_the_matched_text(self):
+        text = "connect 192.168.1.20 mac aa:bb:cc:dd:ee:ff and 10.0.0.1 ssid=Home host nas.local user=bob clean line 1.2.3"
+        c = dl.scan_counts(text)
+        self.assertEqual((c["ipv4"], c["mac"], c["ssid_word"], c["hostname_local"], c["mqtt_user_word"]), (2, 1, 1, 1, 1))
+        self.assertTrue(all(isinstance(v, int) for v in c.values()))
+        self.assertEqual(dl.scan_counts("nothing here, version 2.0.0-beta.537 and 4 octets 1.2.3"), {k: 0 for k in c})
+
+    def test_without_an_image_the_debug_text_is_not_decoded_and_says_why(self):
+        text, why = dl.decode_debug([], [], "Europe/Amsterdam")
+        self.assertIsNone(text)
+        self.assertIn("--image", why)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

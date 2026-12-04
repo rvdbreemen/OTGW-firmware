@@ -23,7 +23,8 @@ python -I .claude/skills/dl-remote-telemetry/scripts/dl_telemetry.py abcdef2345 
 python -I .claude/skills/dl-remote-telemetry/scripts/dl_telemetry.py abcdef2345 --from 2026-12-03T21:00 --to 2026-12-04T03:00   # UTC
 ```
 
-Options: `--source auto|pb|dashboard`, `--token-file`, `--step <s>`, `--index` (append one row to
+Options: `--source auto|batches|pb|dashboard` (auto = pb with a token, else batches, else the dashboard series), `--debug keep|strip`,
+`--image <firmware.bin>` (repeatable), `--scan`, `--tz`, `--token-file`, `--step <s>`, `--index` (append one row to
 OTGW-field-data/INDEX.md), `--pb-url`, `--dash-url`, `--dash-app`, `--field-data`.
 
 **Set the URLs first (no host is stored in this repo, dev is public).** The dashboard URL is required for every run, the
@@ -78,6 +79,27 @@ OTGW-field-data/remote-telemetry/<id>/<YYYY-MM-DD_HHMM>_<window>/     (UTC time 
 
 Env `OTGW_FIELD_DATA` or `--field-data` changes the root (default `<parent of this repo>/OTGW-field-data`). The folder
 is not under git and has no `.gitignore`: privacy is by location only. Do not copy the bundle into any repo.
+
+## Tier B': raw batches through the dashboard route (no credential)
+
+`--source batches` (and `auto` without a token) reads `GET /api/units/<id>/batches` on the dashboard, page by page, and decodes
+here with the same decoder as tier B. No PocketBase token, no PocketBase URL. The route exists only in a dashboard that has the
+lane `dash-batches` deployed (route spec: the dashboard repo `docs/api.md`); an older dashboard answers 404, and then `auto`
+falls back to the series (tier A) and `--source batches` refuses. A blocked unit is refused (403). One page at a time on the
+server: a busy answer (429) is retried after 3 s, 6 s and so on.
+
+- `--debug keep` (default) returns the recorded debug text, which is where the self-tune lines live; `--debug strip` leaves it
+  out (frames, SAT ticks and events are the same) and the self-tune section then says it is not available.
+- The debug text is only readable with the firmware image of the build in the window: `--image path/to/firmware.bin`
+  (repeat for several builds; the builds are in `decode_report.json`). Without `--image` the self-tune and scan sections say so.
+- `decoded/sat_behaviour.md` holds the SAT section from the ticks (control mode minutes, PWM ON-phase minutes, pid and cs
+  ranges, starts) and the self-tune hours (`SATTUNEH`, `SATcontrol.ino:7527`). Facts only; the analysis in words is yours.
+- `--scan` counts IP-, MAC-, SSID-, `.local`-host- and user/password-like patterns in the decoded debug text. Counts only:
+  nothing matched is stored or printed. Run it on the first pull of a unit and report the counts to the coordinator before
+  the text is shared anywhere; a non-zero count means the scrubbing on the unit missed something (ADR-312 lists the known gaps).
+
+Tested against a local fake of the route (`tests/test_dl_remote_telemetry.py`, class `TierBPrime`), not yet against a deployed
+dashboard with real stored batches.
 
 ## Credentials
 
@@ -144,6 +166,9 @@ when it is not found. Nothing from memory.
 2. **Self-tune analysis.** State, decisions, step size and the 7-day advice (`advice_7d`). Tier A carries none of these:
    say so in one line and list what tier B needs (the `SATTUNEH` lines are debug text, whether they reach the batches
    is not confirmed). Do not invent a self-tune reading from the room line.
+
+Tier B' (`--source batches` with `--image`) supplies the `SATTUNEH` hours and the tick-based SAT numbers; read `decoded/sat_behaviour.md`
+and say what the lines show, not what you expect. `advice_7d` and the tuner's step and decision are still not in a tick: say so.
 
 Tier A supports only the SAT section, and only the part visible in `room`, `roomSet`, `cs`, `flow`, `ret`, `mod`, `flame`,
 `req` (outside temperature) and the `pwm` flag. Write a short "what we can and cannot say" block for the rest.

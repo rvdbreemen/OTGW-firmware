@@ -9,10 +9,11 @@ Nothing is posted, nothing is deleted, only GET requests are sent.
   charts/   01_room_vs_setpoint.png, 02_modulation.png, 03_flow_vs_control_setpoint.png
   summary.md, run_params.json
 
-Sources: "pb" = PocketBase batches (raw, decoded here with the dashboard's own decoder; needs a credential),
+Sources: "batches" = the raw batches through the dashboard's read route GET /api/units/<id>/batches (no credential needed,
+decoded here; tier B'), "pb" = PocketBase batches (raw, decoded here with the dashboard's own decoder; needs a credential),
 "dashboard" = the dashboard's decoded series (no credential, much less detail). Python standard library plus matplotlib.
 """
-import argparse, base64, csv, datetime as dt, hashlib, importlib, json, math, os, re, sys, urllib.error, urllib.parse, urllib.request
+import argparse, base64, csv, datetime as dt, hashlib, importlib, json, math, os, re, sys, time, urllib.error, urllib.parse, urllib.request
 
 ID_RE = re.compile(r"^(?:[a-z2-7]{10}|otgw-[0-9a-f]{12})$")
 WINDOW_RE = re.compile(r"^(\d+)([mhd])$")
@@ -171,6 +172,34 @@ def pb_download(base, token, uid, from_ms, to_ms, log):
         page += 1
 
 
+def batches_download(base, uid, from_ms, to_ms, log, debug="keep", sleep=time.sleep):
+    """Tier B': the raw records through the dashboard route, page by page (after=<seq>). -> list of {seq,t0,fmt,payload,build_id},
+    None when the route does not exist (older dashboard) or the unit is unknown. 5 minutes of look-back like pb_download, kept
+    inside the route's 8 day window. A busy answer (429) is retried a few times; a blocked unit is refused."""
+    frm = max(from_ms - 300000, to_ms - MAX_WINDOW_MS)
+    out, after, tries = [], None, 0
+    while True:
+        q = f"from={frm}&to={to_ms}&limit=200&debug={debug}" + (f"&after={after}" if after is not None else "")
+        st, body = http_get(f"{base}/api/units/{uid}/batches?{q}", None, timeout=120)
+        log(f"GET batches after={after} -> {st}, {len(body)} bytes")
+        if st == 429 and tries < 6:
+            tries += 1
+            sleep(3 * tries)
+            continue
+        if st == 403:
+            raise Refuse("this unit is blocked (the owner stopped sharing): nothing is pulled")
+        if st == 404:
+            return None
+        if st != 200:
+            raise Refuse(f"the batches route answered HTTP {st}")
+        tries = 0
+        js = json.loads(body)
+        out += [{k: r.get(k) for k in ("seq", "t0", "fmt", "payload", "build_id")} for r in js["items"]]
+        if js.get("next_after") is None:
+            return out
+        after = js["next_after"]
+
+
 def dash_get(base, path):
     # The dashboard decodes the window on the server: a 24 h series took 75 s on 2026-12-04, so allow 5 minutes.
     st, body = http_get(base + path, timeout=300)
@@ -232,6 +261,98 @@ def dhw_lane(dec, decoded, from_ms, to_ms, step_s):
                 v = 1 if val & 0x04 else 0
                 lane[i] = v if lane[i] is None else max(lane[i], v)
     return lane
+
+
+# ---------------------------------------------------------------- SAT, self-tune, scan (tier B and B')
+TICK_KV = re.compile(r"(\w+)=(\S+)")
+MODE_NAMES = {0: "off", 1: "continuous", 2: "PWM"}
+TUNE_RE = re.compile(r"SATTUNEH hour=(\d+) mean=(\S+) ticks=(\d+) counted=(\d) reason=(\S+) wmean=(\S+) wticks=(\d+) fmean=(\S+) fticks=(\d+)")
+# Counts-only patterns: what the scrubbing on the unit might have missed. The matched text is never stored or printed.
+SCAN_PATTERNS = {
+    "ipv4": re.compile(r"(?<![\d.])(?:\d{1,3}\.){3}\d{1,3}(?![\d.])"),
+    "mac": re.compile(r"(?i)\b[0-9a-f]{2}(?:[:-][0-9a-f]{2}){5}\b"),
+    "ssid_word": re.compile(r"(?i)\bssid\b"),
+    "hostname_local": re.compile(r"(?i)\b[\w-]+\.(?:local|lan|home|internal)\b"),
+    "mqtt_user_word": re.compile(r"(?i)\b(?:user(?:name)?|passw(?:or)?d)\s*[=:]"),
+}
+
+
+def sat_section(decoded):
+    """Behaviour of the SAT ticks (SATTICK, SATcontrol.ino:9087): control mode minutes, PWM share, request (pid) and control
+    setpoint ranges, starts. Facts from the ticks only; no judgement. -> (dict, lines)."""
+    modes, pwm_on, n, pid, cs, starts, prev_t = {}, 0, 0, [], [], [], None
+    ticks = sorted((t, x) for d in decoded for t, x in d.ticks)
+    for t, x in ticks:
+        kv = dict(TICK_KV.findall(x))
+        try:
+            m = int(kv["mode"])
+        except (KeyError, ValueError):
+            continue
+        n += 1
+        dtm = min((t - prev_t) / 1000.0, 120.0) if prev_t is not None else 0.0
+        prev_t = t
+        modes[m] = modes.get(m, 0.0) + dtm
+        pwm_on += dtm if kv.get("pwm") == "1" else 0.0
+        for key, lst in (("pid", pid), ("cs", cs)):
+            try:
+                lst.append(float(kv[key]))
+            except (KeyError, ValueError):
+                pass
+        try:
+            starts.append((t, int(kv["starts"])))
+        except (KeyError, ValueError):
+            pass
+    out = {"ticks": n, "mode_minutes": {MODE_NAMES.get(m, str(m)): round(v / 60, 1) for m, v in sorted(modes.items())},
+           "pwm_on_minutes": round(pwm_on / 60, 1), "pid_range": [min(pid), max(pid)] if pid else None,
+           "cs_range": [min(cs), max(cs)] if cs else None, "starts_last_tick": starts[-1][1] if starts else None}
+    lines = [f"- SAT ticks: {n}", f"- minutes per control mode: {out['mode_minutes']} (gaps over 120 s are not counted)",
+             f"- PWM ON-phase minutes (pwm=1): {out['pwm_on_minutes']}", f"- pid (SAT requested setpoint) range: {out['pid_range']}",
+             f"- control setpoint cs range: {out['cs_range']}", f"- starts in the hour counter at the last tick: {out['starts_last_tick']}"]
+    return out, lines
+
+
+def tune_section(debug_text):
+    """Self-tune hourly records (SATTUNEH, SATcontrol.ino:7527) found in decoded debug text. -> (rows, lines)."""
+    rows = [m.groups() for m in TUNE_RE.finditer(debug_text)]
+    seen, uniq = set(), []
+    for r in rows:
+        if r[0] not in seen:
+            seen.add(r[0]); uniq.append(r)
+    lines = [f"- SATTUNEH records: {len(uniq)} distinct hours"] + [
+        f"  - hour {r[0]}: mean={r[1]} ticks={r[2]} counted={r[3]} reason={r[4]} warmup={r[5]}/{r[6]} floating={r[7]}/{r[8]}" for r in uniq[:48]]
+    return uniq, lines
+
+
+def scan_counts(text):
+    """{pattern: hits} over debug text: counts only."""
+    return {k: len(rx.findall(text)) for k, rx in SCAN_PATTERNS.items()}
+
+
+def decode_debug(records, images, tz_name):
+    """Decoded debug text (str) of all records, with the firmware image of each batch's build; (None, why) without images."""
+    if not images:
+        return None, "debug text is not decoded: it needs the matching firmware.bin of each build (--image)"
+    sys.path.insert(0, os.path.join(REPO, "tools", "remote-telemetry"))
+    import otrec, esp_image, zlib
+    from zoneinfo import ZoneInfo
+    imgs = [esp_image.EspImage(pth) for pth in images]
+    tz, out, errs = ZoneInfo(tz_name), [], 0
+    for r in records:
+        d = otrec.record_payload(int(r["fmt"]), base64.b64decode(r["payload"]))
+        sec = otrec.unpack_mix(int(r["t0"]), d)
+        z = sec.get(otrec.SEC_DBG_Z)
+        dbg = zlib.decompress(z) if z is not None else sec.get(otrec.SEC_DBG, b"")
+        if not dbg:
+            continue
+        for im in imgs:
+            try:
+                out.append(otrec.dbg_decode(int(r["t0"]), dbg, im, tz).decode("utf-8", "replace"))
+                break
+            except (OSError, OverflowError, ValueError, IndexError):
+                continue
+        else:
+            errs += 1
+    return "".join(out), f"debug text decoded from {len(out)} records, {errs} records not decodable with the given images"
 
 
 # ---------------------------------------------------------------- write
@@ -398,7 +519,12 @@ def main(argv=None, now_ms=None):
     ap.add_argument("window", nargs="?", help="6h, 24h (default), 7d, 15m")
     ap.add_argument("--from", dest="t_from", help="explicit start, UTC, e.g. 2026-12-04T10:00")
     ap.add_argument("--to", dest="t_to", help="explicit end, UTC")
-    ap.add_argument("--source", choices=("auto", "pb", "dashboard"), default="auto")
+    ap.add_argument("--source", choices=("auto", "batches", "pb", "dashboard"), default="auto",
+                    help="auto = pb with a token, else batches (dashboard read route), else dashboard series")
+    ap.add_argument("--debug", choices=("keep", "strip"), default="keep", help="batches route: keep (default) or strip the debug text")
+    ap.add_argument("--image", action="append", default=[], help="firmware.bin of a build in the window (repeatable): decodes the debug text, enables the self-tune section and --scan")
+    ap.add_argument("--scan", action="store_true", help="count IP/MAC/SSID-like patterns in the decoded debug text (counts only, nothing is stored or printed)")
+    ap.add_argument("--tz", default="Europe/Amsterdam", help="time zone of the debug text stamps")
     ap.add_argument("--token-file", help="file with a PocketBase token (outside the repo and outside OTGW-field-data); or env OTGW_PB_TOKEN_FILE / OTGW_PB_TOKEN")
     ap.add_argument("--pb-url", default=os.environ.get("OTGW_PB_URL"), help="PocketBase base URL (tier B), or env OTGW_PB_URL")
     ap.add_argument("--dash-url", default=os.environ.get("OTGW_DASH_URL"), help="dashboard base URL, or env OTGW_DASH_URL")
@@ -429,7 +555,7 @@ def run(a, now_ms):
     if not a.dash_url:
         raise Refuse("no dashboard URL: set the environment variable OTGW_DASH_URL (or pass --dash-url); it is local to this laptop and is not stored in the repo")
     token = read_token(a)
-    tier = a.source if a.source != "auto" else ("pb" if token else "dashboard")
+    tier = a.source if a.source != "auto" else ("pb" if token else "batches")
     if tier == "pb" and not token:
         raise Refuse("source pb needs a token (--token-file, OTGW_PB_TOKEN_FILE or OTGW_PB_TOKEN)")
     if tier == "pb" and not a.pb_url:
@@ -453,10 +579,18 @@ def run(a, now_ms):
         log(f"dashboard unreachable ({e}); state not checked")
 
     # 2. download
-    if tier == "pb":
+    if tier == "batches":
+        records = batches_download(a.dash_url, uid, t_from, t_to, log, a.debug)
+        if records is None and a.source == "auto":
+            log("batches route not available (HTTP 404): falling back to the dashboard series")
+            tier, records = "dashboard", None
+        elif records is None:
+            raise Refuse("the batches route answered 404: unknown unit, or this dashboard does not have the route yet")
+    elif tier == "pb":
         records = pb_download(a.pb_url, token, uid, t_from, t_to, log)
         if records is None:
             raise Refuse("no such unit in PocketBase (devices.uid not found)")
+    if tier in ("pb", "batches"):
         if not records:
             raise Refuse("the unit exists but has no batches in this window (nothing written)")
         raw_name, raw_bytes = "batches.jsonl", ("\n".join(json.dumps(r, separators=(",", ":")) for r in records) + "\n").encode()
@@ -475,7 +609,7 @@ def run(a, now_ms):
         write_new(safe_join(rdir, "raw", "unit.json"), json.dumps(unit, indent=1))
     write_new(safe_join(rdir, "raw", raw_name), raw_bytes, "wb")
     dec, stats_mod = load_dashboard(a.dash_app)
-    if tier == "pb":
+    if tier in ("pb", "batches"):
         decoded, rep = decode_records(dec, records, t_from, t_to)
         series = stats_mod.build_series(decoded, t_from, t_to, step)
         dhw = hold(dhw_lane(dec, decoded, t_from, t_to, step), step)
@@ -484,7 +618,25 @@ def run(a, now_ms):
         write_new(safe_join(rdir, "decoded", "sat_ticks.log"), "".join(f"{iso(t)} {x}\n" for d in decoded for t, x in d.ticks))
         write_new(safe_join(rdir, "decoded", "events.log"), "".join(f"{iso(t)} {n} {f}\n" for d in decoded for t, n, f in d.events))
         write_new(safe_join(rdir, "decoded", "decode_report.json"), json.dumps(rep, indent=1))
-        notes = ["Debug text is not decoded (needs the matching firmware.bin).", "Flame and hot-water lanes hold the last boiler status sample for up to 120 s; flame minutes and starts are counted at chart-step resolution.", "SAT tick field mapping (req, cs, mode) is the dashboard's reading of the SATTICK format, not confirmed on a real boiler."]
+        sat_out, sat_lines = sat_section(decoded)
+        text, why = decode_debug(records, a.image, a.tz)
+        extra = ["", "## SAT behaviour (from the SAT ticks)", ""] + sat_lines
+        if a.debug == "strip" and tier == "batches":
+            extra += ["", "## Self-tune", "", "- not available: the batches were pulled with debug=strip (the self-tune lines are debug text)"]
+        elif text is None:
+            extra += ["", "## Self-tune", "", f"- not available: {why}"]
+        else:
+            _rows, tl = tune_section(text)
+            extra += ["", "## Self-tune (SATTUNEH, from the debug text)", "", f"- {why}"] + tl
+            if a.scan:
+                cnt = scan_counts(text)
+                rep["debug_scan_counts"] = cnt
+                extra += ["", "## Scan of the debug text (counts only)", ""] + [f"- {k}: {v}" for k, v in cnt.items()]
+        if a.scan and text is None:
+            extra += ["", "## Scan of the debug text", "", "- not run: needs --image (the debug text is not decoded)"]
+        rep["debug_text"] = why
+        write_new(safe_join(rdir, "decoded", "sat_behaviour.md"), chr(10).join(extra) + chr(10))
+        notes = ["Debug text is decoded only with --image (the matching firmware.bin of each build); see decoded/sat_behaviour.md.", "Flame and hot-water lanes hold the last boiler status sample for up to 120 s; flame minutes and starts are counted at chart-step resolution.", "SAT tick field mapping (req, cs, mode) is the dashboard's reading of the SATTICK format, not confirmed on a real boiler."]
     else:
         series, dhw, nf = {k: js.get(k, []) for k in ("t", "room", "roomSet", "req", "cs", "flow", "ret", "mod", "maxMod", "flame", "mode")}, None, 0
         step = int(js.get("step", step))

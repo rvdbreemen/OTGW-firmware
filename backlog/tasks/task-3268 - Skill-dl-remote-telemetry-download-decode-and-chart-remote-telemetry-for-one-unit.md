@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-04T21:33:00Z'
-updated_date: '2026-12-04T22:55:00Z'
+updated_date: '2026-12-04T23:38:00Z'
 labels: []
 milestone: 2.0.0
 dependencies: []
@@ -36,4 +36,6 @@ AC2 live smoke, 2026-12-04 23:13 (laptop clock), a bench unit (fw beta.545), tie
 2026-12-04 23:5x otgw-poc-dev, follow-up commit lane/dl-rt-fix (from origin/dev af8c607fc). (1) dl_telemetry.py no longer holds a host: DEFAULT_DASH_URL/DEFAULT_PB_URL removed; URLs come from --dash-url/--pb-url or env OTGW_DASH_URL/OTGW_PB_URL; unset = exit 2 with a message naming the variable, nothing written (the PB URL only for tier B). Red first: tests.test_dl_remote_telemetry NoHostInTheRepo 3 FAIL on af8c607fc, 3 OK after; whole file 18 OK (python -I tests/test_dl_remote_telemetry.py).
 
 (2) Cosmetics fixed and looked at in the real PNGs of a 24 h and a 6 h dashboard pull (synthetic-free real unit data, kept in a temp folder, deleted): legend of charts 1 and 3 no longer overlaps the footer (footer moved into the title row, legend 3 columns), chart 2 title shortened, lane label says SAT mode flag. (3) Field meaning found wrong: the dashboard series req is the SATTICK out= field and the firmware prints outsideTemp there (SATcontrol.ino:9087-9088), so chart 3 now labels it outside temperature; the dashboard UI label Requested (frontend/assets/device.js:70) is wrong for this data. mode is the tick pwm= flag = PWM ON phase commanded (SATcontrol.ino:8952-8958, :9091), not the control mode (mode= in the tick, SATtypes.h:54, not carried by tier A). SKILL.md: env URL setup, field meanings with file:line, required SAT + self-tune sections in every delivery (Robert 23:51). NOT verified: tier B path against a real PocketBase; the self-tune data path (SATTUNEH is debug text, not confirmed to reach the batches).
+
+2026-12-05 00:5x tier B' (--source batches) built against a LOCAL FAKE of the dashboard route: the real route is in the dashboard repo lane/dash-batches (head 5e83be2, not merged, not deployed). tests/test_dl_remote_telemetry.py now 26 tests OK; the 8 new route/section tests are red on the old script (8 errors) and six mutants (no 429 retry, blocked not refused, ipv4 pattern dropped, no 8-day clamp, repeated hour counted twice, token sent to the route) each turn their own test red. Not verified: any pull against a deployed dashboard with real batches; --image decode of real debug text (tested only with synthetic strings for the tune and scan parts, the esp_image path is untouched code from decode_all.py); scan counts on real data.
 <!-- SECTION:NOTES:END -->
