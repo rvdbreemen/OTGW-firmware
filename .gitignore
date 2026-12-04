@@ -144,3 +144,6 @@ tests/webui/node_modules/
 /managed_components/
 /sdkconfig.defaults
 /sdkconfig.esp32-combo-tlsdyn
+# Discord watcher: local config (ids) and cursor state
+scripts/discord-watch.config.json
+scripts/discord-watch.cursors.json

@@ -1,0 +1,16 @@
+{
+  "bot_user_id": "000000000000000000",
+  "robert_user_id": "000000000000000000",
+  "sergeant_d_user_id": "000000000000000000",
+  "channels": {
+    "000000000000000001": {"name": "beta-testing", "mode": "all"},
+    "000000000000000002": {"name": "dev-sat-mqtt", "mode": "focus"}
+  },
+  "dm_users": {
+    "sergeantd-DM": "000000000000000000"
+  },
+  "dm_channels": {
+    "000000000000000003": "robert-DM",
+    "000000000000000004": "tester-DM"
+  }
+}

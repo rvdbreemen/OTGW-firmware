@@ -48,6 +48,12 @@ Guild `812969634638725140`.
 
 Maintainer (Robert) user ID: `384411356616720384`.
 
+## Watching channels and DMs
+
+- `scripts/discord-watch.py` polls the support, beta and SAT channels and the DM channels over the REST API (read-only: it never posts a message, stdlib only) and prints one line per human message, so a Claude Code Monitor can turn each line into an event. Run it as `python -I scripts/discord-watch.py`; the Monitor limit is 30 minutes, so re-arm it.
+- Setup: copy `scripts/discord-watch.config.example.json` to `scripts/discord-watch.config.json` (gitignored) with your own channel, user and DM ids; the bot token comes from `DISCORD_TOKEN` and is never printed or stored.
+- One reader per cursor file (`scripts/discord-watch.cursors.json`, gitignored): two watchers on one file each swallow half of the events. `--once` does a single pass for tests.
+
 ## Rules for what the bot says and does
 
 The authoritative rules are in `.claude/commands/backlog_discord.md` and the AGENT-CORE and SAT
