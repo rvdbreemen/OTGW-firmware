@@ -913,14 +913,14 @@ Counts above are advisory rather than hand-maintained; the canonical set is the 
 - **[ADR-309: flash_esp.py refuses a partial image set instead of detecting the layout, and the telemetry consent text is English in every language pack for the first telemetry beta (amends ADR-298 and ADR-299)](ADR-309-flash-esp-py-refuses-a-partial-image-set-instead-of-detecting-the-layout-and-the-telemetry-consent-text-is-english-in-every-language-pack-for-the-first-telemetry-beta-amends-adr-298-and-adr-299.md)** 🆕 *(Proposed, amends ADR-298 and ADR-299)*  
   Guideline-level (ADR-080). Records what the flip release does: flash_esp.py writes a partition table only with both images (no layout detection); the consent dialog is English in all packs until Robert approves translations (ADR-302 d9; Robert DM 1576329710512775331 "A").
   **Amended by ADR-319**: the step is sized to the offset (0.05 to 0.20) and the window mean is balanced over four day-parts; the 12 hours and the empty window after a step stay.
-  **Amended by ADR-320** (Proposed): 6 counted hours, shifted instead of emptied after a step.
+  See ADR-320: its rule stays for the no-clock path; Sweep v4's 6-hour minimum and shift were measured and not taken.
 
 - **[ADR-319: SAT heating curve self-tune balances the 12-hour window over four day-parts and sizes its step to the offset, at most 0.2 (amends ADR-260 and ADR-228)](ADR-319-sat-heating-curve-self-tune-balances-the-12-hour-window-over-four-day-parts-and-sizes-its-step-to-the-offset-at-most-0-2-amends-adr-260-and-adr-228.md)**
   Accepted 2026-12-03 by Robert (interactive, 23:06 and 23:26); guideline-level (ADR-080), gate: the host test of TASK-3237 and the replay of TASK-3236; scope 2.0.0, built before Sergeant D's answers (Robert, 23:04). Robert's sweep (29 Nov) and the 2026-12-03 model runs: per-part medians (night, morning, afternoon, evening), all well-filled parts and both phases agree, step clamp(0.8 x E / (shape/4), 0.05, 0.20), window still 12 counted hours and emptied after a step (entries 167, 423, 552); no clock gives today's rule. Q1-Q4 go to Sergeant D afterwards as 'built, do you want it changed'.
-  **Amended by ADR-320** (Proposed): 6 counted hours instead of 12, the window is shifted after a step instead of emptied; the phase veto and the 0.20 cap stay.
+  **Amended by ADR-320**: stays for the 2.0.0 beta (Robert, DM 'B'); simulation uses the no-clock path; Sweep v4's 6-hour minimum and shift measured and not taken.
 
-- **[ADR-320: SAT heating curve self-tune follows Robert's validated Sweep v4: 6 counted hours, shifted window, step at most 0.2 (amends ADR-319 and ADR-260)](ADR-320-sat-heating-curve-self-tune-follows-robert-s-validated-sweep-v4-6-counted-hours-shifted-window-step-at-most-0-2-amends-adr-319-and-adr-260.md)** (Proposed, 2026-12-03)
-  Robert's validated design leads (23:42): 6 counted hours, a decision needs 6 hours over at least 2 day-parts, after a step the stored hours shift by step x shape/4 and the next decision comes after 2 new hours; ADR-228's phase agreement stays; cap 0.20 (Robert, DM 'A'). Reopens entries 552, 423 and 168; the replay of TASK-3236 (with thermal lag and the real phase logic) is the gate, then the ADR follows its verdict. Guideline-level (ADR-080).
+- **[ADR-320: SAT heating curve self-tune stays on ADR-319 (12 counted hours, emptied after a step, step at most 0.2): Sweep v4's 6-hour minimum and shift were measured and not taken](ADR-320-sat-heating-curve-self-tune-stays-on-adr-319-12-counted-hours-emptied-after-a-step-step-at-most-0-2-sweep-v4-s-6-hour-minimum-and-shift-were-measured-and-not-taken.md)** (Accepted, 2026-12-04)
+  Robert's DM 'B' (1578289785905352789, entry 591): ADR-319 as accepted goes into the 2.0.0 beta (12 counted hours over at least 2 day-parts, midpoint, step 0.05-0.20, emptied after a step, ADR-228 veto); simulation uses the no-clock path. The TASK-3236 replay (sd 0.6, lags 22 h/66 h/two masses) measured Sweep v4 exactly (overshoot 0.36 at 66 h, 1.5 days) against ADR-319 (0.07-0.18, 4.3 days); every tuning rule still moves a right house in some runs. Guideline-level; check: host test DayPartTune (TASK-3237).
 
 - **[ADR-321: One-click upgrade from GitHub: the browser fetches a release manifest and binaries from GitHub Pages, verifies SHA-256 and feeds the existing /update flow (amends ADR-262)](ADR-321-one-click-upgrade-from-github-the-browser-fetches-a-release-manifest-and-binaries-from-github-pages-verifies-sha256-and-feeds-the-existing-update-flow-amends-adr-262.md)** (Accepted, 2026-12-03)
   Robert's request (23:19, 23:21, 23:31): one-click from GitHub, beta channel setting, manual upload stays. Release assets cannot be read by a browser (no CORS header, measured); GitHub Pages can. Option A, chosen by Robert (DM 'A'): a per-release manifest with SHA-256 on Pages, the browser verifies and feeds the existing install flow; no firmware or endpoint change. Guideline-level (ADR-080).
@@ -1231,9 +1231,9 @@ Generated by `bin/adr-index`. Do not edit between the sentinels.
 | Metric | Count |
 | --- | ---: |
 | Total ADRs | 298 |
-| Accepted | 239 |
+| Accepted | 240 |
 | Amended | 1 |
-| Proposed | 9 |
+| Proposed | 8 |
 | Rejected | 3 |
 | Superseded | 45 |
 | Superseded by adr-124 | 1 |
@@ -1539,6 +1539,6 @@ Generated by `bin/adr-index`. Do not edit between the sentinels.
 | ADR-317 | A paused or blocked remote telemetry gateway backs off to at most 15 minutes, and the maintainer can stop and resume one gateway (amends ADR-299) | Accepted | 2026-12-03 | - | ADR-317-a-paused-or-blocked-remote-telemetry-gateway-backs-off-to-at-most-15-minutes-and-the-maintainer-can-stop-and-resume-one-gateway-amends-adr-299.md |
 | ADR-318 | The web UI may call two named third-party HTTPS services from the user's browser to set the location; the gateway makes no call itself | Proposed | 2026-12-03 | - | ADR-318-the-web-ui-may-call-two-named-third-party-https-services-from-the-user-s-browser-to-set-the-location-the-gateway-makes-no-call-itself.md |
 | ADR-319 | SAT heating curve self-tune balances the 12-hour window over four day-parts and sizes its step to the offset, at most 0.2 (amends ADR-260 and ADR-228) | Accepted | 2026-12-03 | - | ADR-319-sat-heating-curve-self-tune-balances-the-12-hour-window-over-four-day-parts-and-sizes-its-step-to-the-offset-at-most-0-2-amends-adr-260-and-adr-228.md |
-| ADR-320 | SAT heating curve self-tune follows Robert's validated Sweep v4: 6 counted hours, shifted window, step at most 0.2 (amends ADR-319 and ADR-260) | Proposed | 2026-12-03 | - | ADR-320-sat-heating-curve-self-tune-follows-robert-s-validated-sweep-v4-6-counted-hours-shifted-window-step-at-most-0-2-amends-adr-319-and-adr-260.md |
+| ADR-320 | SAT heating curve self-tune stays on ADR-319 (12 counted hours, emptied after a step, step at most 0.2): Sweep v4's 6-hour minimum and shift were measured and not taken | Accepted | 2026-12-04 | - | ADR-320-sat-heating-curve-self-tune-stays-on-adr-319-12-counted-hours-emptied-after-a-step-step-at-most-0-2-sweep-v4-s-6-hour-minimum-and-shift-were-measured-and-not-taken.md |
 | ADR-321 | One-click upgrade from GitHub: the browser fetches a release manifest and binaries from GitHub Pages, verifies SHA-256 and feeds the existing /update flow (amends ADR-262) | Accepted | 2026-12-03 | - | ADR-321-one-click-upgrade-from-github-the-browser-fetches-a-release-manifest-and-binaries-from-github-pages-verifies-sha256-and-feeds-the-existing-update-flow-amends-adr-262.md |
 <!-- adr-kit-index:end -->

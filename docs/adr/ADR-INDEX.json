@@ -13352,26 +13352,27 @@
     },
     {
       "id": "ADR-320",
-      "title": "SAT heating curve self-tune follows Robert's validated Sweep v4: 6 counted hours, shifted window, step at most 0.2 (amends ADR-319 and ADR-260)",
-      "path": "ADR-320-sat-heating-curve-self-tune-follows-robert-s-validated-sweep-v4-6-counted-hours-shifted-window-step-at-most-0-2-amends-adr-319-and-adr-260.md",
+      "title": "SAT heating curve self-tune stays on ADR-319 (12 counted hours, emptied after a step, step at most 0.2): Sweep v4's 6-hour minimum and shift were measured and not taken",
+      "path": "ADR-320-sat-heating-curve-self-tune-stays-on-adr-319-12-counted-hours-emptied-after-a-step-step-at-most-0-2-sweep-v4-s-6-hour-minimum-and-shift-were-measured-and-not-taken.md",
       "format": "canonical",
-      "status": "Proposed",
-      "date": "2026-12-03",
-      "decision_summary": "The self-tune follows Sweep v4 on the window, the shift after a step and the minimum; ADR-228's phase agreement stays...",
+      "status": "Accepted",
+      "date": "2026-12-04",
+      "decision_summary": "The self-tune of the 2.0.0 beta stays on ADR-319 as accepted; Sweep v4's 6-hour minimum and its shift after a step ar...",
       "topics": [
         "heating curve coefficient",
         "SAT heating curve self-tune"
       ],
       "aliases": [
-        "6-hour self-tune window",
+        "self-tune closed-loop replay verdict",
         "Sweep v4 self-tune"
       ],
       "components": [
         "SAT self-tune decision"
       ],
       "symbols": [
-        "SAT_CT_WINDOW_DAYS",
-        "satTuneCloseDay"
+        "SAT_CT_KEEP_HOURS",
+        "satTuneCloseDay",
+        "satTuneDecideClock"
       ],
       "context_scope": "selective",
       "decision_contract": {
