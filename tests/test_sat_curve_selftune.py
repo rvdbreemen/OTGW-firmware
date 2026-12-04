@@ -101,6 +101,18 @@ static bool satTuneFileRead(char* buf, size_t n) {
 template <class T> static void satAdviceNoteHour(const T&) {}
 static void satAdviceRestore() {}
 template <class T> static void satAdviceFillProgress(T&) {}
+// TASK-3237 (ADR-320): the local clock the day-part comes from. g_clockHour = local hour (0-23) of the START of the hour that
+// closes now; -1 = no valid clock. The real satTuneLocalHourOfStart() (SATcontrol.ino, outside the blocks) reads isNTPtimeSet()/localtime_r.
+// g_clockHour = local hour in which the closing hour STARTED when read at its start; g_clockMin = minutes past the full hour it
+// started at (HM: token), so a midpoint read can fall in the next hour. agoMs = how long ago the read instant was.
+static int g_clockHour = -1, g_clockMin = 0;
+static bool satTuneLocalHourOfStart(uint32_t agoMs, uint8_t& h) {
+  if (g_clockHour < 0) return false;
+  const int64_t day = 24LL * 3600000LL;
+  int64_t nowLocal = ((int64_t)g_clockHour * 3600000LL) + (int64_t)g_clockMin * 60000LL + 3600000LL;   // close instant: start + 1 h
+  int64_t at = ((nowLocal - (int64_t)agoMs) % day + day) % day;
+  h = (uint8_t)(at / 3600000LL); return true;
+}
 static void satTuneFileWrite(const char* json) { FILE* f = fopen(g_tuneFile(), "wb"); if (!f) return; fputs(json, f); fclose(f); g_fileWrites++; }
 static void satTuneFileRemove() { if (remove(g_tuneFile()) == 0) g_fileRemoves++; }
 // Mirrors the SATcoefficient branch of settingStuff.ino updateSetting(): clamp 0.1..5.0; a changed value is one
@@ -137,6 +149,7 @@ static void tick(const char* spec) {
     else if (!strcmp(p, "flame")) t.flameOn = v != 0; else if (!strcmp(p, "rm")) t.relMod = v;
     else if (!strcmp(p, "mm")) t.minMod = v; else if (!strcmp(p, "sig")) t.signal = v;
     else if (!strcmp(p, "room")) t.roomLost = v != 0;
+    else if (!strcmp(p, "shape")) t.shape = v;   // TASK-3237: the unscaled curve value of the tick
     else if (!strcmp(p, "diag")) t.diagEvent = v != 0;   // TASK-1882
 #ifdef SAT_CT_PHASE_SPLIT
     else if (!strcmp(p, "err")) t.error = (float)atof(eq + 1);   // "nan" gives NaN
@@ -174,6 +187,8 @@ int main() {
     else if (!strncmp(tok, "sat:", 4)) g_satEnabled = atoi(tok + 4) != 0;
     else if (!strncmp(tok, "int:", 4)) settings.sat.iControlInterval = (uint32_t)atol(tok + 4);
     else if (!strcmp(tok, "NC")) satCurveTuneNoteNotControlling();
+    else if (!strncmp(tok, "HM:", 3)) g_clockMin = atoi(tok + 3);   // TASK-3237: minutes past the hour the closing hour started at
+    else if (!strncmp(tok, "H:", 2)) g_clockHour = atoi(tok + 2);   // TASK-3237: local hour of the next closing hour's start, -1 = no clock
 #ifdef SAT_CT_EXCL_COUNTERS
     else if (!strcmp(tok, "P")) g_progress();   // TASK-1881: progress record into the log at this point
 #endif
@@ -246,8 +261,14 @@ def compile_cpp(cpp: Path, exe: Path):
 # below were written for the 24-hour day, the 3-day window and the 0.1 step; the window logic itself did not change, only
 # these constants did. build() therefore compiles the real code with the old timing by default (the header's #ifndef
 # guards), and HourWindow at the end compiles it with the firmware's own constants (prefix="") and checks ADR-260.
-LEGACY_TIMING = ("#define SAT_CT_WINDOW_DAYS 3\n#define SAT_CT_MIN_CLEAN_HOURS 6\n#define SAT_CT_HOURS_PER_DAY 24\n"
+LEGACY_TIMING = ('#define SAT_CT_LEGACY_REASON PSTR("phases_agree")\n'   # TASK-3237: clockless step reason; these scenarios test the window logic
+                 "#define SAT_CT_WINDOW_DAYS 3\n#define SAT_CT_MIN_CLEAN_HOURS 6\n#define SAT_CT_HOURS_PER_DAY 24\n"
                  "#define SAT_CT_STEP 0.1f\n#define SAT_CT_FILE_VERSION 2\n")
+
+
+def legacy_text(text):
+    """A window file of the clockless path without the ADR-320 additions (k, p, h), for the pre-ADR-320 text assertions."""
+    return re.sub(r',"k":\d+', "", re.sub(r',"p\d+":255,"h\d+":0\.0', "", text))
 
 
 def build(workdir: Path, body: str = None, name: str = "t", prefix: str = None):
@@ -621,7 +642,7 @@ class SatCurveSelfTune(unittest.TestCase):
         f = Path(self.tmp.name) / "daily.json"
         o = self.run_tokens(day(1.5) + [tk(sig=1.5), f"A:{HOUR}"] * 10, file=f)
         self.assertEqual(o.fw, 1, "ten ordinary hours after the day write nothing")
-        self.assertRegex(f.read_text(), r'^\{"v":2,"coeff":2\.00,"n":1,"c0":24,"s0":36\.000,"w0":48,"x0":72\.000,"f0":48,"y0":72\.000\}$')
+        self.assertRegex(legacy_text(f.read_text()), r'^\{"v":2,"coeff":2\.00,"n":1,"c0":24,"s0":36\.00,"w0":48,"x0":72\.0,"f0":48,"y0":72\.0\}$')
 
     def test_window_is_restored_after_a_reboot(self):
         f = Path(self.tmp.name) / "x.json"
@@ -903,9 +924,9 @@ class PhaseSplit(unittest.TestCase):
             for h in range(24):
                 toks += [tk(sig=-49.5, err=3.0)] * 1800 + [tk(sig=49.5, err=0.0)] * 1800 + [f"A:{HOUR}"]
         self.run_tokens(toks, file=f)
-        text = f.read_text()
+        text = legacy_text(f.read_text())
         self.assertTrue(text.endswith("}"), text)
-        self.assertRegex(text, r'"n":2,.*"w1":43200,"x1":-2138400\.000,"f1":43200,"y1":2138400\.000\}$')
+        self.assertRegex(text, r'"n":2,.*"w1":43200,"x1":-2138400\.0,"f1":43200,"y1":2138400\.0\}$')
         o = self.run_tokens(phase_day(-49.5, 49.5), file=f)   # a reboot, then one more counted day
         self.assertTrue(any(l.startswith("SATTUNER restored=2") for l in o.log))
         self.assertEqual(o.days[0]["days_in_window"], "3")
@@ -1358,10 +1379,19 @@ class HourWindow(unittest.TestCase):
 
     run_tokens = SatCurveSelfTune.run_tokens
 
+    def test_adr320_constant_block_values(self):
+        # ADR-320 parameter table: one block in the header; a later change of a value shows in this diff
+        hdr = SAT_HDR.read_text(encoding="utf-8")
+        want = {"SAT_CT_KEEP_HOURS": "12", "SAT_CT_MIN_HOURS": "6", "SAT_CT_MIN_PARTS": "2", "SAT_CT_PART_AT_START": "1",
+                "SAT_CT_DAMP": "0.8f", "SAT_CT_STEP_MIN": "0.05f", "SAT_CT_STEP_CAP": "0.20f", "SAT_CT_AFTER_SHIFT": "1",
+                "SAT_CT_PENDING_HOURS": "2", "SAT_CT_BAND_C": "1.0f"}
+        for name, val in want.items():
+            self.assertRegex(hdr, rf"#define {name}\s+{re.escape(val)}\b", name)
+
     def test_header_timing_is_one_hour_blocks_twelve_wide_step_005(self):
         hdr = SAT_HDR.read_text(encoding="utf-8")
         want = {"SAT_CT_WINDOW_DAYS": "12", "SAT_CT_MIN_CLEAN_HOURS": "1", "SAT_CT_HOURS_PER_DAY": "1",
-                "SAT_CT_STEP": "0.05f", "SAT_CT_FILE_VERSION": "3"}
+                "SAT_CT_STEP": "0.05f", "SAT_CT_FILE_VERSION": "4"}
         for name, val in want.items():
             self.assertRegex(hdr, rf"#define {name}\s+{re.escape(val)}\b", name)
 
@@ -1371,7 +1401,7 @@ class HourWindow(unittest.TestCase):
         self.assertEqual(o.days[-1]["reason"], "few_days")
         o = self.run_tokens(clean_hour(1.5) * 12)
         self.assertEqual((o.coeff, o.writes), (2.05, 1), "one step of 0.05 at the 12th counted hour")
-        self.assertEqual(o.days[-1]["reason"], "phases_agree")
+        self.assertEqual(o.days[-1]["reason"], "no_clock_legacy", "ADR-320 P12: a step without a clock is the legacy rule")
         o = self.run_tokens(clean_hour(-1.5) * 12)
         self.assertEqual((o.coeff, o.writes), (1.95, 1), "and down")
 
@@ -1394,10 +1424,10 @@ class HourWindow(unittest.TestCase):
         o = self.run_tokens(SHARE + clean_hour(1.5) * 3)
         self.assertEqual(o.fw, 3, "one write per counted hour")
 
-    def test_window_survives_a_reboot_as_version_3(self):
+    def test_window_survives_a_reboot_as_version_4(self):
         f = Path(self.tmp.name) / "hw_reboot.json"
         self.run_tokens(clean_hour(1.5) * 5, file=f)
-        self.assertRegex(f.read_text(), r'^\{"v":3,"coeff":2\.00,"n":5,"c0":1,')
+        self.assertRegex(f.read_text(), r'^\{"v":4,"coeff":2\.00,"n":5,"k":\d+,"c0":1,')
         o = self.run_tokens(clean_hour(1.5) * 7, file=f)
         self.assertTrue(any(l.startswith("SATTUNER restored=5") for l in o.log))
         self.assertEqual(o.coeff, 2.05, "5 restored + 7 new counted hours = 12")
@@ -1422,6 +1452,239 @@ class HourWindow(unittest.TestCase):
             self.assertNotIn(f'F("{k}")', src, k)
         for t in ("days", "clean_hours_today"):
             self.assertNotIn(f'F("sat/curve_tune/{t}")', src, t)
+
+
+def part_hour(h, sig, shape=17.4, n=4, minute=0):
+    """One counted hour whose start is local hour h (ADR-320: the day-part of an hour is the part of its start)."""
+    return [f"H:{h}", f"HM:{minute}"] + [tk(sig=sig, shape=shape)] * n + [f"A:{HOUR}"]
+
+
+NIGHT, MORNING, AFTERNOON, EVENING = (23, 0, 1, 2, 3), (6, 7, 8, 9), (12, 13, 14, 15), (18, 19, 20, 21)
+
+
+class DayPartTune(unittest.TestCase):
+    """TASK-3237 (ADR-320, ADR-319 Decisions 1-4, design note 5.1 cases a-f): the real satTuneCloseDay() with the firmware's own
+    constants (prefix=""), a stub clock (token H:<local hour>) and ticks that carry a curve shape. Red on the code before the task
+    (12-hour window, plain phase decision, fixed 0.05, window emptied after a step, file v3), green after."""
+    runs = 0
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.exe = build(Path(cls.tmp.name), name="dp", prefix="")
+        # the two ADR-320 switches Robert's open question can flip (constants in the one block of SATcurveTune.h)
+        cls.exe_mid = build(Path(cls.tmp.name), name="dpmid", prefix="#define SAT_CT_PART_AT_START 0\n")
+        cls.exe_empty = build(Path(cls.tmp.name), name="dpempty", prefix="#define SAT_CT_AFTER_SHIFT 0\n#define SAT_CT_PENDING_HOURS 0\n"
+                                                                         "#define SAT_CT_MIN_HOURS 12\n#define SAT_CT_PART_AT_START 0\n")
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def setUp(self):
+        if not self.exe:
+            self.skipTest("no host C++ compiler (g++, clang++ or MSVC)")
+
+    run_tokens = SatCurveSelfTune.run_tokens
+
+    # (a) a window dominated by one part of the day: the plain mean says raise, the balanced offset holds
+    def test_a_one_part_does_not_decide_for_the_day(self):
+        toks = []
+        for h in (23, 0, 1, 2, 3):                      # 5 night hours at +2.0
+            toks += part_hour(h, 2.0)
+        toks += part_hour(18, -1.5)                     # 1 evening hour at -1.5: plain mean +1.42, E = mean(2.0, -1.5) = +0.25
+        o = self.run_tokens(toks)
+        self.assertEqual((o.coeff, o.writes), (2.0, 0), "today's rule steps +0.05 on the plain mean; the balanced offset holds")
+        self.assertEqual(o.days[-1]["reason"], "inside_band")
+
+    def test_a_all_parts_far_off_step_by_the_cap(self):
+        toks = []
+        for h in (23, 0, 1, 6, 7, 8):                   # E = +3.0, shape 17.4: 0.8 x 3.0 / 4.35 = 0.55 -> cap 0.20
+            toks += part_hour(h, 3.0)
+        o = self.run_tokens(toks)
+        self.assertEqual((o.coeff, o.writes), (2.2, 1), "one step of 0.20 at the 6th counted hour")
+        self.assertEqual(o.days[-1]["reason"], "phases_agree")
+
+    def test_a_parts_that_disagree_hold(self):
+        toks = []
+        for h in (23, 0, 1):                            # night +2.0 x3, evening -1.5 x3: medians +2.0 / -1.5, E +0.25 inside the band
+            toks += part_hour(h, 2.0)
+        for h in (18, 19, 20):
+            toks += part_hour(h, -1.5)
+        o = self.run_tokens(toks)
+        self.assertEqual(o.coeff, 2.0)
+        toks = []
+        for h in (23, 0, 1):                            # night +3.0 x3, morning -0.5 x3: E = +1.25 outside the band, the morning part is below it
+            toks += part_hour(h, 3.0)
+        for h in (6, 7, 8):
+            toks += part_hour(h, -0.5)
+        o = self.run_tokens(toks)
+        self.assertEqual(o.coeff, 2.0)
+        self.assertEqual(o.days[-1]["reason"], "parts_disagree")
+
+    def test_a_hours_in_one_part_hold_few_parts(self):
+        o = self.run_tokens(sum((part_hour(h, 3.0) for h in (23, 0, 1, 2, 3, 4)), []))
+        self.assertEqual(o.coeff, 2.0)
+        self.assertEqual(o.days[-1]["reason"], "few_parts")
+
+    # (b) the step is sized to the offset
+    def test_b_sizing(self):
+        def step(sig, shape):
+            toks = []
+            for h in (23, 0, 1, 6, 7, 8):
+                toks += part_hour(h, sig, shape=shape)
+            return round(self.run_tokens(toks).coeff - 2.0, 2)
+        self.assertEqual(step(1.5, 17.4), 0.20, "0.8 x 1.5 / 4.35 = 0.276, capped at 0.20")
+        self.assertEqual(step(1.2, 24.0), 0.16, "0.8 x 1.2 / 6 = 0.16")
+        self.assertEqual(step(1.1, 60.0), 0.06, "0.8 x 1.1 / 15 = 0.0587, rounded to 0.01")
+        self.assertEqual(step(1.05, 200.0), 0.05, "0.8 x 1.05 / 50 = 0.017, floored at 0.05")
+        self.assertEqual(step(-1.5, 17.4), -0.20)
+
+    # (c) the ADR-228 phase verdict stays a veto
+    def test_c_phase_veto_holds_when_the_parts_agree(self):
+        toks = []
+        for h in (23, 0, 1, 6, 7, 8):   # every hour +1.75 (parts agree, E outside the band) but warm-up ticks +4.0 and floating ticks -0.5
+            toks += [f"H:{h}"] + [tk(sig=4.0, shape=17.4, err=0.5)] * 2 + [tk(sig=-0.5, shape=17.4, err=0.0)] * 2 + [f"A:{HOUR}"]
+        o = self.run_tokens(toks)
+        self.assertEqual(o.coeff, 2.0)
+        self.assertEqual(o.days[-1]["reason"], "phases_disagree", "warm-up says higher, floating (inside the band) says hold")
+
+    # (d) no valid clock: ADR-320 P12, today's ADR-260 rule: 12 counted hours, plain phase decision, step 0.05, window emptied
+    def no_clock_hours(self, n):
+        toks = []
+        for _ in range(n):
+            toks += ["H:-1"] + [tk(sig=3.0, shape=17.4)] * 4 + [f"A:{HOUR}"]
+        return toks
+
+    def test_d_no_clock_takes_the_legacy_path(self):
+        o = self.run_tokens(self.no_clock_hours(12))
+        self.assertEqual((o.coeff, o.writes), (2.05, 1), "today's step 0.05, not the sized 0.20")
+        self.assertEqual(o.days[-1]["reason"], "no_clock_legacy")
+        self.assertEqual(o.days[-1]["days_in_window"], "12")
+        o = self.run_tokens(self.no_clock_hours(12) + ["P"])
+        self.assertEqual(o.progress[-1]["days"], "0", "the legacy step empties the window")
+
+    def test_d_no_clock_needs_all_twelve_hours(self):
+        o = self.run_tokens(self.no_clock_hours(6))
+        self.assertEqual((o.coeff, o.writes), (2.0, 0), "the clock path would have decided at 6; no clock waits for 12")
+        self.assertEqual(o.days[-1]["reason"], "few_days")
+
+    def test_d_one_clockless_hour_sends_the_window_the_legacy_way(self):
+        toks = []
+        for h in (23, 0, 1, 6, 7):
+            toks += part_hour(h, 3.0)
+        toks += self.no_clock_hours(1)
+        o = self.run_tokens(toks)
+        self.assertEqual((o.coeff, o.writes), (2.0, 0))
+        self.assertEqual(o.days[-1]["reason"], "few_days")
+
+    # (e) file v4
+    def test_e_file_v4_round_trip_and_v3_dropped(self):
+        f = Path(self.tmp.name) / "dp_v4.json"
+        toks = []
+        for h in (23, 0, 1, 6, 7):                      # 5 hours, E = +0.5 inside the band: nothing happens, the window is written
+            toks += part_hour(h, 0.5)
+        self.run_tokens(toks, file=f)
+        text = f.read_text()
+        self.assertRegex(text, r'^\{"v":4,"coeff":2\.00,"n":5,"k":\d+,"c0":1,.*"p0":0,"h0":17\.4,')
+        self.assertRegex(text, r'"p3":1')
+        o = self.run_tokens(part_hour(8, 3.0), file=f)
+        self.assertTrue(any(l.startswith("SATTUNER restored=5") for l in o.log), o.log[:3])
+        f3 = Path(self.tmp.name) / "dp_v3.json"
+        f3.write_text('{"v":3,"coeff":2.00,"n":1,"c0":1,"s0":1.500,"w0":2,"x0":3.000,"f0":2,"y0":3.000}')
+        o = self.run_tokens(part_hour(8, 0.5), file=f3)
+        self.assertTrue(any(l.startswith("SATTUNER restored=0") for l in o.log))
+        self.assertGreaterEqual(o.fr, 1, "a v3 file is dropped and removed")
+
+    def test_e_full_window_file_stays_under_1024_bytes(self):
+        f = Path(self.tmp.name) / "dp_big.json"
+        toks = []
+        for h in (23, 0, 1, 6, 7, 8, 12, 13, 14, 18, 19, 20):   # a full 12-slot ring at the shortest control interval the setting allows (10 s, settingStuff.ino:1275), widest signal values
+            toks += [f"H:{h}"] + [tk(sig=-49.5, err=3.0, shape=99.99)] * 180 + [tk(sig=49.5, err=0.0, shape=99.99)] * 180 + [f"A:{HOUR}"]
+        self.run_tokens(["int:10"] + toks, file=f)
+        text = f.read_text()
+        print("full-window v4 file bytes:", len(text))
+        self.assertTrue(text.endswith("}"), text)
+        self.assertLess(len(text), 1024)
+        self.assertRegex(text, r'"n":12,')
+
+    # AC6: after a step the stored hours are SHIFTED by step x shape/4 and kept, the next decision needs 2 new counted hours
+    def six_hours_at_1_2(self):
+        toks = []
+        for h in (23, 0, 1, 6, 7, 8):   # E +1.2, shape 24: step 0.8 x 1.2 / 6 = 0.16, coefficient 2.16
+            toks += part_hour(h, 1.2, shape=24.0)
+        return toks
+
+    def test_f_shift_keeps_the_hours_and_spaces_the_next_decision(self):
+        first = self.six_hours_at_1_2()
+        o = self.run_tokens(first)
+        self.assertEqual((o.coeff, o.writes), (2.16, 1))
+        self.assertEqual(o.days[-1]["days_in_window"], "6", "the window is kept, not emptied")
+        # one new counted hour is not a decision
+        o = self.run_tokens(first + part_hour(9, 0.24, shape=24.0))
+        self.assertEqual(o.coeff, 2.16)
+        self.assertEqual(o.days[-1]["reason"], "pending")
+        # the stored hours moved by 0.16 x 24 / 4 = 0.96 (1.2 -> 0.24): with two new hours at the shifted level the window sits inside the band.
+        # Emptying the window instead (ADR-319) would still wait for 6 new hours; not shifting would see E above the band and step again.
+        o = self.run_tokens(first + part_hour(9, 0.24, shape=24.0) + part_hour(12, 0.24, shape=24.0))
+        self.assertEqual((o.coeff, o.writes), (2.16, 1))
+        self.assertEqual(o.days[-1]["reason"], "inside_band")
+        # two new hours far above the curve (+5.0) on top of the 6 shifted ones: the 8-hour window is outside the band again
+        o = self.run_tokens(first + part_hour(9, 5.0, shape=24.0) + part_hour(12, 5.0, shape=24.0))
+        self.assertEqual(o.writes, 2)
+        self.assertGreater(o.coeff, 2.16)
+
+    def test_f_the_window_is_not_emptied_by_a_step(self):
+        o = self.run_tokens(self.six_hours_at_1_2() + ["P"])
+        self.assertEqual(o.progress[-1]["days"], "6")
+
+    def test_day_part_by_start_or_by_midpoint(self):
+        # 3 hours that start at 11:45 (morning at the start, afternoon at the midpoint 12:15) and 3 that start at 12:00 (afternoon both)
+        toks = []
+        for _ in range(3):
+            toks += part_hour(11, 3.0, minute=45)
+        for _ in range(3):
+            toks += part_hour(12, 3.0)
+        o = self.run_tokens(toks)
+        self.assertEqual((o.coeff, o.days[-1]["reason"]), (2.2, "phases_agree"), "by START: morning + afternoon = 2 parts")
+        o = self.run_tokens(toks, exe=self.exe_mid)
+        self.assertEqual((o.coeff, o.days[-1]["reason"]), (2.0, "few_parts"), "by MIDPOINT: afternoon only = 1 part")
+
+    def test_after_step_empty_mode_is_the_adr319_variant(self):
+        # option B constants: window emptied after a step, no pending gate, 12 hours to decide
+        toks = []
+        for h in (23, 0, 1, 6, 7, 8, 12, 13, 14, 18, 19, 20):
+            toks += part_hour(h, 3.0)
+        o = self.run_tokens(toks + ["P"], exe=self.exe_empty)
+        self.assertEqual((o.coeff, o.writes), (2.2, 1))
+        self.assertEqual(o.progress[-1]["days"], "0", "emptied after the step")
+        o = self.run_tokens(toks[:-12 * 7] + ["P"], exe=self.exe_empty)   # 11 hours: not enough
+        self.assertEqual(o.coeff, 2.0)
+
+    def test_simulation_has_no_day_part(self):
+        # ADR-320 P15: the glue gives no day-part in simulation, so the window decides on the legacy path (12 hours, step 0.05)
+        src = SAT_INO.read_text(encoding="utf-8")
+        self.assertRegex(src, r"_sat_tune\.curPart = \(!settings\.sat\.bSimulation && satTuneLocalHourOfStart\(partAgoMs, localHour\)\)")
+        self.assertIn("static bool satTuneLocalHourOfStart(uint32_t agoMs, uint8_t& hour)", src)
+        self.assertRegex(src, r"if \(!isNTPtimeSet\(\)\) return false;\s+time_t ts = time\(nullptr\);")
+
+    def test_advice_slots_are_not_touched_by_a_step(self):
+        # ADR-310 / AC3: the tuner block never writes an advice slot; the pure block has no reference to the ring from the decision code
+        src = SAT_INO.read_text(encoding="utf-8")
+        a = src.index("static void satTuneShiftAfterStep")
+        b = src.index("// Window file /sat_tune.json")
+        for word in ("SatAdvice", "satAdvice", "_sat_adv", "slot["):
+            self.assertNotIn(word, src[a:b], word)
+
+    # the day-part boundaries and the start-of-hour rule
+    def test_parts_by_start_of_hour(self):
+        f = Path(self.tmp.name) / "dp_parts.json"
+        toks = []
+        for h in (22, 5, 6, 11, 12, 17, 18, 21):
+            toks += part_hour(h, 0.1)
+        self.run_tokens(toks[: len(toks)], file=f)
+        text = f.read_text()
+        self.assertEqual(re.findall(r'"p\d+":(\d+)', text), ["0", "0", "1", "1", "2", "2", "3", "3"], "22 and 5 are night, 6 and 11 morning")
 
 
 if __name__ == "__main__":

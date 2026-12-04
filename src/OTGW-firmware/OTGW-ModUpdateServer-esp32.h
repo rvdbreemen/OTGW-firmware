@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : OTGW-ModUpdateServer-esp32.h
-**  Version  : v2.0.0-beta.535
+**  Version  : v2.0.0-beta.536
 **
 **  ESP32 OTA update server — functional equivalent of the ESP8266
 **  OTGW-ModUpdateServer with Nodoshop hardware watchdog feeding.
@@ -985,7 +985,7 @@ private:
     {"/sat_energy.json",           64},    // satSaveEnergyState() buf[64]
     {"/sat_energy_estimate.json",  48},    // satSaveEstimatedEnergy() buf[48]
     {"/sat/sat_hcr.json",        1280},    // HCR_DAYS (<= 30) medians + at most 96 samples, about 7 B each
-    {"/sat_tune.json",           1024},    // SAT_CT_FILE_BUF (ADR-260: 12 one-hour blocks)
+    {"/sat_tune.json",           1024},    // SAT_CT_FILE_BUF (ADR-260/320: 12 one-hour blocks with day-part and shape, v4)
     {"/sat_advice7d.json",        448},    // SAT_CA_FILE_BUF (ADR-310, TASK-3163: 7 daily slots): a filesystem update must not wipe 7 days of advice
     {"/dallas_labels.ini", 2048},   // the user's Dallas sensor names
     {"/sat_markers.json",  2560},   // at most 20 heating-curve markers of at most 110 B

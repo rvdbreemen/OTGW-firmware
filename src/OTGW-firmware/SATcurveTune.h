@@ -51,7 +51,36 @@
 #define SAT_CT_FLOAT_MIN_MS     3600000UL
 #define SAT_CT_PHASE_SPLIT      1      // marks the phase-split tuner (the host test sets SatTuneTickIn.error only with it)
 #ifndef SAT_CT_FILE_VERSION
-#define SAT_CT_FILE_VERSION     3      // window file format: 3 = one-hour blocks (ADR-260); files without "v":3 are dropped
+#define SAT_CT_FILE_VERSION     4      // window file format: 4 = one-hour blocks with day-part and shape (ADR-320); other versions are dropped
+#endif
+// ADR-320 parameter table (P-numbers; Robert's validated Sweep v4, amends ADR-260 and ADR-319): ONE block, no other copies of these
+// numbers. With a valid local clock the decision reads the newest SAT_CT_KEEP_HOURS counted hours of the ring (SAT_CT_WINDOW_DAYS = the
+// 12 ring slots, P1/P12), groups them by day-part, balances the offset over the parts, sizes the step and shifts the kept hours after a
+// step. Without a clock the ADR-260 rule (all ring slots, fixed step 0.05, window emptied) stays unchanged (reason no_clock_legacy, P12).
+// Option B of Robert's open question (ADR-319 as accepted): KEEP 12, MIN_HOURS 12, PART_AT_START 0, AFTER_SHIFT 0, PENDING_HOURS 0.
+#ifndef SAT_CT_KEEP_HOURS
+#define SAT_CT_KEEP_HOURS       12     // counted hours kept for the clock path (P1)
+#endif
+#ifndef SAT_CT_MIN_HOURS
+#define SAT_CT_MIN_HOURS        6      // decide only with at least this many counted hours ... (P2)
+#endif
+#define SAT_CT_MIN_PARTS        2      // ... covering at least this many day-parts, else few_parts (P2)
+#define SAT_CT_PARTS            4      // night 22-06, morning 06-12, afternoon 12-18, evening 18-22 (P3)
+#ifndef SAT_CT_PART_AT_START
+#define SAT_CT_PART_AT_START    1      // day-part from the hour's START on the local clock (P3); 0 = its midpoint
+#endif
+#define SAT_CT_PART_NONE        0xFFu  // no valid clock when the hour closed
+#define SAT_CT_DAMP             0.8f   // step = clamp(DAMP * |E| / g, STEP_MIN, STEP_CAP) (P8)
+#define SAT_CT_STEP_MIN         0.05f  // (P8)
+#define SAT_CT_STEP_CAP         0.20f  // never 0.40 (P9, entry 589)
+#ifndef SAT_CT_AFTER_SHIFT
+#define SAT_CT_AFTER_SHIFT      1      // 1: keep the hours, offset_h -= step * g_h (P10); 0: empty the window
+#endif
+#ifndef SAT_CT_PENDING_HOURS
+#define SAT_CT_PENDING_HOURS    2      // counted hours after a step before the next decision (P11)
+#endif
+#ifndef SAT_CT_LEGACY_REASON
+#define SAT_CT_LEGACY_REASON    PSTR("no_clock_legacy")   // reason of a step on the clockless path (P12)
 #endif
 // An hour with a lost room temperature (signal 0, curve only) is not counted: reason no_room (Sergeant D entry 225,
 // Q-1525a A, TASK-1559).
@@ -120,6 +149,12 @@ struct SatTune {
   float    winSum[SAT_CT_WINDOW_DAYS];
   uint32_t winPhTicks[SAT_CT_WINDOW_DAYS][SATP_COUNT];   // per counted day: per-phase ticks and sums (ADR-228)
   float    winPhSum[SAT_CT_WINDOW_DAYS][SATP_COUNT];
+  // ADR-320: per kept hour its day-part (0..3, SAT_CT_PART_NONE = no clock) and mean curve shape; counted hours since the last step
+  uint8_t  winPart[SAT_CT_WINDOW_DAYS];
+  float    winShape[SAT_CT_WINDOW_DAYS];
+  uint8_t  winSince;        // saturating; SAT_CT_PENDING_HOURS or more = the next decision may run
+  uint8_t  curPart;         // day-part of the hour being closed (set by the glue before satTuneCloseDay)
+  float    curShape;        // mean curve shape of the hour being closed (set by satTuneCloseHour)
   // counters for the log
   uint32_t hourNo;
   uint32_t dayNo;
@@ -197,4 +232,13 @@ struct SatTuneDayOut {
   int8_t      decision;     // +1 raise, -1 lower, 0 hold
   const char* reason;       // PSTR: why hold, or what drove the change
   float       newCoeff;     // equals the old coefficient unless decision != 0
+  // ADR-320 clock path (clockPath false = the ADR-260 rule): offset E, per-part medians, hours and parts used, the step taken
+  bool        clockPath;
+  float       offsetE;
+  bool        partHave[SAT_CT_PARTS];
+  float       partMedian[SAT_CT_PARTS];
+  uint8_t     partHours;    // counted hours the decision read
+  uint8_t     partsUsed;    // day-parts those hours cover
+  float       step;         // signed change of the coefficient (0 = none)
+  uint8_t     since;        // counted hours since the last step when the decision ran
 };

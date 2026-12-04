@@ -6789,6 +6789,7 @@ static uint8_t satTuneTickPhase(float error)
 static void satTuneClearDay(SatTune& t)
 {
   t.hoursInDay = 0; t.cleanInDay = 0; t.cleanSumInDay = 0.0f;
+  t.curPart = SAT_CT_PART_NONE; t.curShape = 0.0f;   // ADR-320: the glue sets the part again before the next close
   for (uint8_t p = 0; p < SATP_COUNT; p++) { t.phTicksInDay[p] = 0; t.phSumInDay[p] = 0.0f; }
 }
 
@@ -6804,9 +6805,10 @@ static void satTuneEmptyWindow(SatTune& t)
   t.winDays = 0;
   for (uint8_t r = 0; r < SATT_COUNT; r++) t.exclHours[r] = 0;   // TASK-1881: the counters cover the current window
   for (uint8_t i = 0; i < SAT_CT_WINDOW_DAYS; i++) {
-    t.winClean[i] = 0; t.winSum[i] = 0.0f;
+    t.winClean[i] = 0; t.winSum[i] = 0.0f; t.winPart[i] = SAT_CT_PART_NONE; t.winShape[i] = 0.0f;
     for (uint8_t p = 0; p < SATP_COUNT; p++) { t.winPhTicks[i][p] = 0; t.winPhSum[i][p] = 0.0f; }
   }
+  t.winSince = SAT_CT_PENDING_HOURS;   // an empty window has no step behind it: no pending gate (ADR-320 P11)
 }
 
 static void satTuneReset(SatTune& t)
@@ -6815,6 +6817,7 @@ static void satTuneReset(SatTune& t)
   satTuneClearDay(t);
   satTuneEmptyWindow(t);
   t.hourNo = 0; t.dayNo = 0;
+  t.curPart = SAT_CT_PART_NONE; t.curShape = 0.0f;
   t.haveLast = false; t.lastDay = 0; t.lastDecision = 0; t.lastReason = PSTR("none");   // TASK-1881
 }
 
@@ -6893,6 +6896,7 @@ static void satTuneCloseHour(SatTune& t, SatTuneHourOut& out, uint32_t minTicks,
   out.mean     = out.haveMean ? sSum / (float)sTicks : 0.0f;
   out.haveShape = out.counted && t.cShapeTicks > 0;   // TASK-3163 (ADR-310)
   out.shape     = out.haveShape ? t.cShapeSum / (float)t.cShapeTicks : 0.0f;
+  t.curShape    = out.shape;   // ADR-320: kept with the hour in the window (0 = no shape)
   // TASK-1881 telemetry: the hour that does not count adds one to its reason (the decision never reads these)
   if (!out.counted && out.reason < SATT_COUNT && t.exclHours[out.reason] < 0xFFFF) t.exclHours[out.reason]++;
   for (uint8_t p = 0; p < SATP_COUNT; p++) {
@@ -6928,10 +6932,141 @@ static int8_t satTunePhaseSay(bool haveMean, float mean)
   return 0;
 }
 
-// Close the day and decide. The decision runs once a day, on a counted day, when the window holds SAT_CT_WINDOW_DAYS counted
-// days. ADR-228: each phase has a tick-weighted mean (its signal sum over the counted days divided by its signal ticks) and a
-// verdict; the coefficient moves 0.1 only when both phases say the same direction, otherwise it holds. mean3 is the ADR-205
-// hour-weighted mean of all clean hours, still logged for comparison. A change empties the window (3 new counted days).
+// ADR-320 P3: day-part of a local hour: night 22-06 (0), morning 06-12 (1), afternoon 12-18 (2), evening 18-22 (3).
+static uint8_t satTunePartOfHour(uint8_t localHour)
+{
+  if (localHour >= 22 || localHour < 6) return 0;
+  if (localHour < 12) return 1;
+  if (localHour < 18) return 2;
+  return 3;
+}
+
+// Median of v[0..n-1] (n 1..SAT_CT_KEEP_HOURS), sorted in place on the caller's stack; even n = mean of the two middle values.
+static float satTuneMedian(float* v, uint8_t n)
+{
+  for (uint8_t i = 1; i < n; i++) { const float x = v[i]; int8_t j = (int8_t)i - 1; while (j >= 0 && v[j] > x) { v[j + 1] = v[j]; j--; } v[j + 1] = x; }
+  return (n & 1) ? v[n / 2] : 0.5f * (v[n / 2 - 1] + v[n / 2]);
+}
+
+// Window statistics over the kept hours first..first+count-1: the hour-weighted mean (logged) and, per phase, the tick-weighted
+// mean and the ADR-228 verdict. Entries 313/315: the floating phase votes only with at least SAT_CT_FLOAT_MIN_MS of data;
+// below that it counts as a phase without data, so the warm-up phase decides alone (entry 305). tickMs = one control tick.
+static void satTuneWindowStats(const SatTune& t, uint8_t first, uint8_t count, uint32_t tickMs, SatTuneDayOut& out)
+{
+  float sum = 0.0f; uint32_t n = 0;
+  for (uint8_t i = first; i < first + count; i++) { sum += t.winSum[i]; n += t.winClean[i]; }
+  out.haveMean3 = (n > 0);
+  out.mean3 = (n > 0) ? sum / (float)n : 0.0f;
+  for (uint8_t p = 0; p < SATP_COUNT; p++) {
+    float ps = 0.0f; uint32_t pn = 0;
+    for (uint8_t i = first; i < first + count; i++) { ps += t.winPhSum[i][p]; pn += t.winPhTicks[i][p]; }
+    out.phTicks3[p]    = pn;
+    out.phHaveMean3[p] = (pn > 0);
+    out.phMean3[p]     = (pn > 0) ? ps / (float)pn : 0.0f;
+    out.phSay[p]       = satTunePhaseSay(out.phHaveMean3[p], out.phMean3[p]);
+  }
+  out.floatVotes = out.phHaveMean3[SATP_FLOATING] &&
+                   (uint64_t)out.phTicks3[SATP_FLOATING] * (uint64_t)tickMs >= (uint64_t)SAT_CT_FLOAT_MIN_MS;
+}
+
+// ADR-320 AFTER-STEP RULE (P10), kept as one small block so a change of the rule (TASK-3236) touches only this function:
+// after a step every kept hour stays and its offset becomes offset - step x g, g = that hour's shape / 4 (one coefficient unit
+// moves the flow by shape/4 C, SATcontrol.ino satCurveShape()). Its phase sums move by the same amount per tick. step carries its sign.
+static void satTuneShiftAfterStep(SatTune& t, float step)
+{
+#if SAT_CT_AFTER_SHIFT
+  for (uint8_t i = 0; i < t.winDays; i++) {
+    if (t.winShape[i] <= 0.0f) continue;   // no shape known for this hour: nothing to shift by
+    const float d = step * t.winShape[i] * 0.25f;
+    t.winSum[i] -= d * (float)t.winClean[i];
+    for (uint8_t p = 0; p < SATP_COUNT; p++) t.winPhSum[i][p] -= d * (float)t.winPhTicks[i][p];
+  }
+  t.winSince = 0;
+#else
+  (void)step;
+  satTuneEmptyWindow(t);   // ADR-319 option B: the window starts again; SAT_CT_MIN_HOURS new counted hours are the gate
+#endif
+}
+
+// The decision with a valid clock (ADR-320 P1-P11, P14): the newest SAT_CT_KEEP_HOURS kept hours, grouped by day-part.
+// Order of the holds: few_parts, pending, inside_band, parts_disagree, phases_disagree (the ADR-228 verdict stays a veto).
+static void satTuneDecideClock(SatTune& t, float coeff, uint32_t tickMs, SatTuneDayOut& out)
+{
+  const uint8_t n = (t.winDays < SAT_CT_KEEP_HOURS) ? t.winDays : (uint8_t)SAT_CT_KEEP_HOURS;
+  const uint8_t first = t.winDays - n;
+  float pv[SAT_CT_PARTS][SAT_CT_KEEP_HOURS]; uint8_t pc[SAT_CT_PARTS] = {0, 0, 0, 0};
+  float shapeSum = 0.0f; uint8_t shapeN = 0;
+  for (uint8_t i = first; i < t.winDays; i++) {
+    const uint8_t part = t.winPart[i];
+    pv[part][pc[part]++] = t.winSum[i] / (float)t.winClean[i];
+    if (t.winShape[i] > 0.0f) { shapeSum += t.winShape[i]; shapeN++; }
+  }
+  uint8_t used = 0;
+  for (uint8_t q = 0; q < SAT_CT_PARTS; q++) if (pc[q] > 0) used++;
+  out.clockPath = true; out.partHours = n; out.partsUsed = used; out.since = t.winSince;
+  satTuneWindowStats(t, first, n, tickMs, out);
+  out.daysInWindow = t.winDays;
+  if (n < SAT_CT_MIN_HOURS || used < SAT_CT_MIN_PARTS) { out.reason = PSTR("few_parts"); return; }
+  float eSum = 0.0f; float partMean[SAT_CT_PARTS];
+  for (uint8_t q = 0; q < SAT_CT_PARTS; q++) {
+    if (pc[q] == 0) { partMean[q] = 0.0f; continue; }
+    float m = 0.0f; for (uint8_t k = 0; k < pc[q]; k++) m += pv[q][k];
+    partMean[q] = m / (float)pc[q];
+    out.partHave[q] = true;
+    out.partMedian[q] = satTuneMedian(pv[q], pc[q]);
+    eSum += out.partMedian[q];
+  }
+  const float E = eSum / (float)used;   // P4: mean over the day-parts of the per-part median
+  out.offsetE = E;
+  if (t.winSince < SAT_CT_PENDING_HOURS) { out.reason = PSTR("pending"); return; }   // P11
+  if (fabsf(E) <= SAT_CT_BAND_C)         { out.reason = PSTR("inside_band"); return; }   // P5
+  const int8_t sgn = (E > 0.0f) ? 1 : -1;
+  for (uint8_t q = 0; q < SAT_CT_PARTS; q++)   // P6: every part with 2 or more hours leans the way of E
+    if (pc[q] >= 2 && partMean[q] * (float)sgn <= 0.0f) { out.reason = PSTR("parts_disagree"); return; }
+  const bool haveW = out.phHaveMean3[SATP_WARMUP], haveF = out.floatVotes;
+  if (!haveW && !haveF) { out.reason = PSTR("no_phases"); return; }
+  const int8_t w = haveW ? out.phSay[SATP_WARMUP]   : out.phSay[SATP_FLOATING];   // Q-1787e B, as the legacy path
+  const int8_t f = haveF ? out.phSay[SATP_FLOATING] : out.phSay[SATP_WARMUP];
+  if (w != f || w != sgn) { out.reason = PSTR("phases_disagree"); return; }       // P7: the verdict must have the sign of E; 0 holds
+  const float g = (shapeN > 0) ? (shapeSum / (float)shapeN) * 0.25f : 0.0f;       // P8: one coefficient unit moves the flow g C
+  float mag = (g > 0.0f) ? SAT_CT_DAMP * fabsf(E) / g : SAT_CT_STEP_MIN;
+  if (mag < SAT_CT_STEP_MIN) mag = SAT_CT_STEP_MIN;
+  if (mag > SAT_CT_STEP_CAP) mag = SAT_CT_STEP_CAP;                               // P9
+  const float target = satTuneClampCoeff(floorf((coeff + (float)sgn * mag) * 100.0f + 0.5f) / 100.0f);
+  if (target == coeff) { out.reason = PSTR("at_limit"); return; }                 // clamped: nothing to change, the window stays
+  out.decision = sgn; out.newCoeff = target; out.step = target - coeff; out.reason = PSTR("phases_agree");
+  satTuneShiftAfterStep(t, out.step);                                            // P10
+}
+
+// The decision without a valid clock (ADR-320 P12, entry 588 "tunen zoals nu"): the ADR-260 rule as it was. All SAT_CT_WINDOW_DAYS
+// hours, the plain ADR-228 phase decision, a fixed step, the window emptied after a step.
+static void satTuneDecideLegacy(SatTune& t, float coeff, uint32_t tickMs, SatTuneDayOut& out)
+{
+  out.reason = PSTR("few_days");
+  if (t.winDays < SAT_CT_WINDOW_DAYS) { out.daysInWindow = t.winDays; return; }
+  satTuneWindowStats(t, 0, SAT_CT_WINDOW_DAYS, tickMs, out);
+  const bool haveW = out.phHaveMean3[SATP_WARMUP], haveF = out.floatVotes;
+  // Q-1787e B: a phase without data takes the verdict of the phase with data (SAT_CT_MISSING_PHASE_VETO 0)
+  const int8_t w = haveW ? out.phSay[SATP_WARMUP]   : out.phSay[SATP_FLOATING];
+  const int8_t f = haveF ? out.phSay[SATP_FLOATING] : out.phSay[SATP_WARMUP];
+  float target = coeff;
+  if (!haveW && !haveF)                                 out.reason = PSTR("no_phases");     // no tick with a room temperature
+  else if (SAT_CT_MISSING_PHASE_VETO && !haveW)         out.reason = PSTR("no_warmup");
+  else if (SAT_CT_MISSING_PHASE_VETO && !haveF)         out.reason = PSTR("no_floating");
+  else if (w == 0 && f == 0)                            out.reason = PSTR("inside_band");
+  else if (w != f)                          out.reason = PSTR("phases_disagree");
+  else if (w > 0)                           { target = coeff + SAT_CT_STEP; out.decision = 1; }
+  else                                      { target = coeff - SAT_CT_STEP; out.decision = -1; }
+  out.daysInWindow = t.winDays;
+  if (out.decision != 0) {
+    target = satTuneClampCoeff(floorf(target * 100.0f + 0.5f) / 100.0f);
+    if (target == coeff) { out.decision = 0; out.reason = PSTR("at_limit"); }   // clamped: nothing to change, the window stays
+    else { out.newCoeff = target; out.step = target - coeff; out.reason = SAT_CT_LEGACY_REASON; satTuneEmptyWindow(t); }
+  }
+}
+
+// Close the day (= the counted hour, SAT_CT_HOURS_PER_DAY 1) and decide. A counted hour enters the ring with its day-part and shape. With a
+// valid clock on the newest SAT_CT_KEEP_HOURS hours the decision is satTuneDecideClock() (ADR-320), otherwise satTuneDecideLegacy().
 static void satTuneCloseDay(SatTune& t, float coeff, uint32_t tickMs, SatTuneDayOut& out)
 {
   out.day = t.dayNo;
@@ -6943,56 +7078,31 @@ static void satTuneCloseDay(SatTune& t, float coeff, uint32_t tickMs, SatTuneDay
   out.mean3 = 0.0f;
   for (uint8_t p = 0; p < SATP_COUNT; p++) { out.phTicks3[p] = 0; out.phHaveMean3[p] = false; out.phMean3[p] = 0.0f; out.phSay[p] = 0; }
   out.floatVotes = false;
+  out.clockPath = false; out.offsetE = 0.0f; out.partHours = 0; out.partsUsed = 0; out.step = 0.0f; out.since = 0;
+  for (uint8_t q = 0; q < SAT_CT_PARTS; q++) { out.partHave[q] = false; out.partMedian[q] = 0.0f; }
   out.reason = PSTR("day_not_counted");
   if (out.counted) {
     if (t.winDays >= SAT_CT_WINDOW_DAYS) {   // drop the oldest
       for (uint8_t i = 1; i < SAT_CT_WINDOW_DAYS; i++) {
         t.winClean[i - 1] = t.winClean[i]; t.winSum[i - 1] = t.winSum[i];
+        t.winPart[i - 1] = t.winPart[i]; t.winShape[i - 1] = t.winShape[i];
         for (uint8_t p = 0; p < SATP_COUNT; p++) { t.winPhTicks[i - 1][p] = t.winPhTicks[i][p]; t.winPhSum[i - 1][p] = t.winPhSum[i][p]; }
       }
       t.winDays = SAT_CT_WINDOW_DAYS - 1;
     }
     t.winClean[t.winDays] = t.cleanInDay;
     t.winSum[t.winDays]   = t.cleanSumInDay;
+    t.winPart[t.winDays]  = t.curPart;
+    t.winShape[t.winDays] = t.curShape;
     for (uint8_t p = 0; p < SATP_COUNT; p++) { t.winPhTicks[t.winDays][p] = t.phTicksInDay[p]; t.winPhSum[t.winDays][p] = t.phSumInDay[p]; }
     t.winDays++;
-    out.reason = PSTR("few_days");
-    if (t.winDays >= SAT_CT_WINDOW_DAYS) {
-      float sum = 0.0f; uint32_t n = 0;
-      for (uint8_t i = 0; i < SAT_CT_WINDOW_DAYS; i++) { sum += t.winSum[i]; n += t.winClean[i]; }
-      out.haveMean3 = (n > 0);
-      out.mean3 = (n > 0) ? sum / (float)n : 0.0f;
-      for (uint8_t p = 0; p < SATP_COUNT; p++) {
-        float ps = 0.0f; uint32_t pn = 0;
-        for (uint8_t i = 0; i < SAT_CT_WINDOW_DAYS; i++) { ps += t.winPhSum[i][p]; pn += t.winPhTicks[i][p]; }
-        out.phTicks3[p]    = pn;
-        out.phHaveMean3[p] = (pn > 0);
-        out.phMean3[p]     = (pn > 0) ? ps / (float)pn : 0.0f;
-        out.phSay[p]       = satTunePhaseSay(out.phHaveMean3[p], out.phMean3[p]);
-      }
-      // Entries 313/315: the floating phase votes only with at least SAT_CT_FLOAT_MIN_MS of data in the window; below that it
-      // counts as a phase without data, so the warm-up phase decides alone (entry 305). tickMs = one control tick.
-      out.floatVotes = out.phHaveMean3[SATP_FLOATING] &&
-                       (uint64_t)out.phTicks3[SATP_FLOATING] * (uint64_t)tickMs >= (uint64_t)SAT_CT_FLOAT_MIN_MS;
-      const bool haveW = out.phHaveMean3[SATP_WARMUP], haveF = out.floatVotes;
-      // Q-1787e B: a phase without data takes the verdict of the phase with data (SAT_CT_MISSING_PHASE_VETO 0)
-      const int8_t w = haveW ? out.phSay[SATP_WARMUP]   : out.phSay[SATP_FLOATING];
-      const int8_t f = haveF ? out.phSay[SATP_FLOATING] : out.phSay[SATP_WARMUP];
-      float target = coeff;
-      if (!haveW && !haveF)                                 out.reason = PSTR("no_phases");     // no tick with a room temperature
-      else if (SAT_CT_MISSING_PHASE_VETO && !haveW)         out.reason = PSTR("no_warmup");
-      else if (SAT_CT_MISSING_PHASE_VETO && !haveF)         out.reason = PSTR("no_floating");
-      else if (w == 0 && f == 0)                            out.reason = PSTR("inside_band");
-      else if (w != f)                          out.reason = PSTR("phases_disagree");
-      else if (w > 0)                           { target = coeff + SAT_CT_STEP; out.decision = 1; }
-      else                                      { target = coeff - SAT_CT_STEP; out.decision = -1; }
-      if (out.decision != 0) {
-        target = satTuneClampCoeff(floorf(target * 100.0f + 0.5f) / 100.0f);
-        if (target == coeff) { out.decision = 0; out.reason = PSTR("at_limit"); }   // clamped: nothing to change, the window stays
-        else { out.newCoeff = target; out.reason = PSTR("phases_agree"); out.daysInWindow = t.winDays; satTuneEmptyWindow(t); }
-      }
-    }
-    if (out.decision == 0 || out.newCoeff == coeff) out.daysInWindow = t.winDays;
+    if (t.winSince < 255) t.winSince++;
+    // the clock path needs a valid day-part on each of the newest hours; one hour without a clock sends the window the legacy way
+    bool clock = (t.winDays > 0);
+    const uint8_t n = (t.winDays < SAT_CT_KEEP_HOURS) ? t.winDays : (uint8_t)SAT_CT_KEEP_HOURS;
+    for (uint8_t i = t.winDays - n; i < t.winDays; i++) if (t.winPart[i] >= SAT_CT_PARTS) clock = false;
+    if (clock) satTuneDecideClock(t, coeff, tickMs, out);
+    else       satTuneDecideLegacy(t, coeff, tickMs, out);
   } else {
     out.daysInWindow = t.winDays;
   }
@@ -7000,22 +7110,24 @@ static void satTuneCloseDay(SatTune& t, float coeff, uint32_t tickMs, SatTuneDay
   satTuneClearDay(t);
 }
 
-// Window file /sat_tune.json (item 4 of the TASK-1525 review, Sergeant D log entry 183): the counted days of the window and the
+// Window file /sat_tune.json (item 4 of the TASK-1525 review, Sergeant D log entry 183): the counted hours of the window and the
 // coefficient they belong to, written when a counted hour entered the window or a change emptied it. Hand-written JSON,
-// version 3 (ADR-260; same fields as version 2 of ADR-228, each block is now one hour):
-//   {"v":3,"coeff":2.10,"n":1,"c0":1,"s0":1.500,"w0":100,"x0":150.000,"f0":10,"y0":15.000}
-// per block i: c = counted hours (1), s = sum of their hour means, w/x = warm-up ticks/signal sum, f/y = floating ticks/sum.
-// A version-1 or version-2 file (mixed-phase sums, or 24-hour days) is dropped on restore.
-// The partial counters of the current day are not kept: at the daily decision they are zero.
-#define SAT_CT_FILE_BUF 1024  // 12 one-hour blocks at the widest values fit with room to spare (ADR-260; host test: round trip at the limits)
+// version 4 (ADR-320; version 3 of ADR-260 plus the day-part and shape of each hour and the hours since the last step):
+//   {"v":4,"coeff":2.10,"n":1,"k":2,"c0":1,"s0":1.50,"w0":100,"x0":150.0,"f0":10,"y0":15.0,"p0":1,"h0":17.4}
+// per block i: c = counted hours (1), s = sum of their hour means, w/x = warm-up ticks/signal sum, f/y = floating ticks/sum,
+// p = day-part 0..3 (255 = no clock), h = mean curve shape. k = counted hours since the last step.
+// A version-1, -2 or -3 file is dropped on restore. The partial counters of the current day are not kept: at the decision they are zero.
+#define SAT_CT_FILE_BUF 1024  // 12 one-hour blocks fit with room to spare (ADR-260/320; host test: round trip at the limits)
 static void satTuneFormat(const SatTune& t, float coeff, char* out, size_t n)
 {
-  int pos = snprintf_P(out, n, PSTR("{\"v\":%u,\"coeff\":%.2f,\"n\":%u"), (unsigned)SAT_CT_FILE_VERSION, (double)coeff, (unsigned)t.winDays);
+  int pos = snprintf_P(out, n, PSTR("{\"v\":%u,\"coeff\":%.2f,\"n\":%u,\"k\":%u"), (unsigned)SAT_CT_FILE_VERSION, (double)coeff,
+                       (unsigned)t.winDays, (unsigned)t.winSince);
   for (uint8_t i = 0; i < t.winDays && pos > 0 && (size_t)pos < n; i++)
-    pos += snprintf_P(out + pos, n - (size_t)pos, PSTR(",\"c%u\":%u,\"s%u\":%.3f,\"w%u\":%lu,\"x%u\":%.3f,\"f%u\":%lu,\"y%u\":%.3f"),
+    pos += snprintf_P(out + pos, n - (size_t)pos, PSTR(",\"c%u\":%u,\"s%u\":%.2f,\"w%u\":%lu,\"x%u\":%.1f,\"f%u\":%lu,\"y%u\":%.1f,\"p%u\":%u,\"h%u\":%.1f"),
                       (unsigned)i, (unsigned)t.winClean[i], (unsigned)i, (double)t.winSum[i],
                       (unsigned)i, (unsigned long)t.winPhTicks[i][SATP_WARMUP], (unsigned)i, (double)t.winPhSum[i][SATP_WARMUP],
-                      (unsigned)i, (unsigned long)t.winPhTicks[i][SATP_FLOATING], (unsigned)i, (double)t.winPhSum[i][SATP_FLOATING]);
+                      (unsigned)i, (unsigned long)t.winPhTicks[i][SATP_FLOATING], (unsigned)i, (double)t.winPhSum[i][SATP_FLOATING],
+                      (unsigned)i, (unsigned)t.winPart[i], (unsigned)i, (double)t.winShape[i]);
   if (pos > 0 && (size_t)pos < n) snprintf_P(out + pos, n - (size_t)pos, PSTR("}"));
 }
 
@@ -7040,26 +7152,33 @@ static uint8_t satTuneParse(const char* json, SatTune& t, float coeff)
   if (fabs(c - (double)coeff) > 0.005) return 0;
   if (n < 1 || n > SAT_CT_WINDOW_DAYS) return 0;
   for (uint8_t i = 0; i < (uint8_t)n; i++) {
-    char kc[4], ks[4], kw[4], kx[4], kf[4], ky[4];
+    char kc[4], ks[4], kw[4], kx[4], kf[4], ky[4], kp[4], kh[4];
     snprintf_P(kc, sizeof(kc), PSTR("c%u"), (unsigned)i);
     snprintf_P(ks, sizeof(ks), PSTR("s%u"), (unsigned)i);
     snprintf_P(kw, sizeof(kw), PSTR("w%u"), (unsigned)i);
     snprintf_P(kx, sizeof(kx), PSTR("x%u"), (unsigned)i);
     snprintf_P(kf, sizeof(kf), PSTR("f%u"), (unsigned)i);
     snprintf_P(ky, sizeof(ky), PSTR("y%u"), (unsigned)i);
-    double cv = 0, sv = 0, wv = 0, xv = 0, fv = 0, yv = 0;
+    snprintf_P(kp, sizeof(kp), PSTR("p%u"), (unsigned)i);
+    snprintf_P(kh, sizeof(kh), PSTR("h%u"), (unsigned)i);
+    double cv = 0, sv = 0, wv = 0, xv = 0, fv = 0, yv = 0, pv = SAT_CT_PART_NONE, hv = 0;
     if (!satTuneJsonNum(json, kc, cv) || !satTuneJsonNum(json, ks, sv) || cv < SAT_CT_MIN_CLEAN_HOURS || cv > SAT_CT_HOURS_PER_DAY ||
         !satTuneJsonNum(json, kw, wv) || !satTuneJsonNum(json, kx, xv) || !satTuneJsonNum(json, kf, fv) || !satTuneJsonNum(json, ky, yv) ||
         wv < 0 || fv < 0 || wv > 4294967295.0 || fv > 4294967295.0) {
       satTuneEmptyWindow(t);
       return 0;
     }
+    satTuneJsonNum(json, kp, pv); satTuneJsonNum(json, kh, hv);   // ADR-320: absent in a file of the older timing = no clock, no shape
+    t.winPart[i] = (pv >= 0 && pv < SAT_CT_PARTS) ? (uint8_t)pv : (uint8_t)SAT_CT_PART_NONE;
+    t.winShape[i] = (hv > 0 && hv < 1000) ? (float)hv : 0.0f;
     t.winClean[i] = (uint8_t)cv;
     t.winSum[i] = (float)sv;
     t.winPhTicks[i][SATP_WARMUP]   = (uint32_t)wv; t.winPhSum[i][SATP_WARMUP]   = (float)xv;
     t.winPhTicks[i][SATP_FLOATING] = (uint32_t)fv; t.winPhSum[i][SATP_FLOATING] = (float)yv;
   }
   t.winDays = (uint8_t)n;
+  double kv = SAT_CT_PENDING_HOURS;
+  if (satTuneJsonNum(json, "k", kv) && kv >= 0 && kv < 255) t.winSince = (uint8_t)kv;   // absent = no pending gate
   return t.winDays;
 }
 
@@ -7325,10 +7444,18 @@ static void satTuneLogDay(const SatTuneDayOut& d)
              d.decision > 0 ? PSTR("raise") : (d.decision < 0 ? PSTR("lower") : PSTR("hold")), d.reason,
              wm, (unsigned long)d.phTicks3[SATP_WARMUP], satTuneSayName(d.phSay[SATP_WARMUP]),
              fm, (unsigned long)d.phTicks3[SATP_FLOATING], satTuneSayName(d.phSay[SATP_FLOATING]), (int)d.floatVotes);
+  if (!d.clockPath) return;
+  // ADR-320 P14: the clock path adds E, the median of each day-part (n night, m morning, a afternoon, e evening), the step and the
+  // counted hours since the last step to every decision of its own
+  char pm[SAT_CT_PARTS][12];
+  for (uint8_t q = 0; q < SAT_CT_PARTS; q++) satTuneMeanStr(pm[q], sizeof(pm[q]), d.partHave[q] && d.partHours >= SAT_CT_MIN_HOURS, d.partMedian[q]);
+  SATDebugTf(PSTR("SATTUNEP day=%lu reason=%s e=%+.2f pn=%s pm=%s pa=%s pe=%s hours=%u parts=%u step=%+.2f since=%u\r\n"),
+             (unsigned long)d.day, d.reason, (double)d.offsetE, pm[0], pm[1], pm[2], pm[3], (unsigned)d.partHours, (unsigned)d.partsUsed,
+             (double)d.step, (unsigned)d.since);
 }
 
 // Close one tuner hour: hourly record, and at the end of the day the daily record and, on a decision, the change.
-static void satTuneRollHour()
+static void satTuneRollHour(uint32_t startAgoMs)
 {
   SatTuneHourOut h;
   const uint32_t intervalMs = (settings.sat.iControlInterval > 0 ? (uint32_t)settings.sat.iControlInterval : 1UL) * 1000UL;
@@ -7342,6 +7469,12 @@ static void satTuneRollHour()
   satAdviceNoteHour(h);   // TASK-3163 (ADR-310): before the decision below changes the coefficient
   if (!h.dayComplete) return;
   const float oldCoeff = settings.sat.fHeatingCurveCoeff;
+  // ADR-320 P3/P15: the day-part is the local clock at the START of the hour (SAT_CT_PART_AT_START 0: its midpoint); simulation (hours of another length) and a clock that
+  // is not set give no day-part, and the window decides on the legacy path
+  uint8_t localHour = 0;
+  const uint32_t partAgoMs = SAT_CT_PART_AT_START ? startAgoMs : startAgoMs - satTuneHourMs() / 2;   // age of the instant the day-part is read at
+  _sat_tune.curPart = (!settings.sat.bSimulation && satTuneLocalHourOfStart(partAgoMs, localHour)) ? satTunePartOfHour(localHour)
+                                                                                                    : (uint8_t)SAT_CT_PART_NONE;
   SatTuneDayOut d;
   satTuneCloseDay(_sat_tune, oldCoeff, intervalMs, d);
   satTuneLogDay(d);
@@ -7391,8 +7524,9 @@ static void satCurveTuneService(uint32_t nowMs)
   uint8_t guard = 0;
   while ((uint32_t)(nowMs - _sat_tuneHourStartMs) >= hourMs) {
     if (++guard > 30) { _sat_tuneHourStartMs = nowMs; break; }   // a very long stall: resync, do not replay the hours
+    const uint32_t startAgoMs = nowMs - _sat_tuneHourStartMs;   // age of the hour that closes now, at its start
     _sat_tuneHourStartMs += hourMs;
-    satTuneRollHour();
+    satTuneRollHour(startAgoMs);
   }
 }
 
@@ -7447,6 +7581,20 @@ static bool satAdviceToday(int32_t& day)
   localtime_r(&ts, &lt);
   if (lt.tm_year < 120) return false;   // before 2020: the clock is not set
   day = satAdviceDayNumber(lt.tm_year + 1900, lt.tm_mon + 1, lt.tm_mday);
+  return true;
+}
+
+// ADR-320 P3: local hour (0-23) of the instant agoMs ago (the start, or the midpoint, of the tuner hour that closes now). False while the clock is not set.
+static bool satTuneLocalHourOfStart(uint32_t agoMs, uint8_t& hour)
+{
+  if (!isNTPtimeSet()) return false;
+  time_t ts = time(nullptr);
+  struct tm lt;
+  localtime_r(&ts, &lt);
+  if (lt.tm_year < 120) return false;   // before 2020: the clock is not set
+  ts -= (time_t)(agoMs / 1000UL);
+  localtime_r(&ts, &lt);
+  hour = (uint8_t)lt.tm_hour;
   return true;
 }
 

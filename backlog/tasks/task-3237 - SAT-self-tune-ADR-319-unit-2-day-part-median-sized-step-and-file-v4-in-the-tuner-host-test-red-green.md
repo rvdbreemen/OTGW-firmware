@@ -3,10 +3,11 @@ id: TASK-3237
 title: >-
   SAT self-tune ADR-319 unit 2: day-part median, sized step and file v4 in the
   tuner (host test red/green)
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-03T22:16:57Z'
-updated_date: '2026-12-03T22:51:37Z'
+updated_date: '2026-12-04 05:31'
 labels:
   - sat
   - self-tune
@@ -33,6 +34,12 @@ ADR-319 unit 2 of 4, milestone 2.0.0. Implement ADR-319 Decision 1-8 in SATcurve
 - [ ] #5 python evaluate.py --quick shows no new FAIL; prerelease bump; esp32-combo build green
 - [ ] #6 Host test on the real tuner block pins the shift (step x shape/4 per stored hour) and the 2-new-hours spacing: red on the ADR-319 emptying code, green on the fix
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+PLAN (06:31, otgw-dev; ADR-320 docs/adr/ADR-320-*.md, Decision 1-7 lines 95-114; ADR-319 Decision 1-4,6-8; design note 5.1 cases a-f). Register entries relied on (numbers only): 167 (0.2 per change, agrees), 303-306/313/315 (phase rules kept as the veto), 423 and 552 and 168 (reopened by Robert 23:38/23:42, ADR-320 'Register entries this reopens'), 564/566 (advice slots untouched). Conflicts: 423/552/168 are named in ADR-320 and decided by Robert; none unnamed. UNITS: (1) header SATcurveTune.h: SAT_CT_WINDOW_DAYS 6, SAT_CT_FILE_VERSION 4, SAT_CT_STEP_MAX 0.20, SAT_CT_DAMP 0.8, SAT_CT_MIN_PARTS 2, SAT_CT_NEW_HOURS_AFTER_STEP 2, SAT_CT_PART_NONE 0xFF; SatTune gets winPart[W] (uint8), winShape[W] (float), hourPart/hourShape (the closing hour, set by the glue), sinceStep (uint8); SatTuneDayOut gets E, the 4 part medians and counts, step. (2) SATcontrol.ino pure block: satTuneCloseDay() keeps the push/drop-oldest (now with part and shape), then ONE decision path per window: all parts known = part path (per-part medians of the hour means, E = mean of the medians, >=6 hours over >=2 parts else few_parts, |E| > 1.0 band else inside_band, every part with >=2 hours has the sign of E else parts_disagree, ADR-228 phase verdict has the sign of E else phases_disagree, step = clamp(0.8 x |E| / (mean shape/4), 0.05, 0.20), sinceStep >= 2 else wait_hours), any part 0xFF = today's rule exactly (phase decision, 0.05, window emptied) with the step reason no_clock_legacy. After a part-path step the AFTER-STEP RULE block (one small static function satTuneShiftAfterStep, named so TASK-3236's verdict can change it): every stored hour's mean moves by delta x shape_i/4 (delta = the rounded, clamped coefficient change) and so do its phase sums (ticks x the same), hours kept, sinceStep = 0. (3) glue: satTuneHourPart() outside the blocks (local time of the hour START = now minus the age of the closing hour, through the same isNTPtimeSet/localtime_r path as satAdviceToday(); night 22-06, morning 06-12, afternoon 12-18, evening 18-22; simulation and no clock give 0xFF); SATTUNED log line shows E, part medians, step, reason (AC4). (4) file v4: /sat_tune.json adds p<i> (part), h<i> (shape) and k (sinceStep); a v3 file is dropped (version equality, as v2 was); host test formats a full 6-hour window at the widest values and asserts < 1024 B. ADR-310: the tuner touches no advice slot; a test compares slot bytes across a step. NOT DECIDED BY ME / OPEN in ADR-320: day-part of an hour: I build START (Sweep v4, the ADR's 'main candidate'), as one constant, and the 3236 replay can still flip it; the ADR text must say which one is built before acceptance. Assumption stated: the no-clock path keeps today's rule with the NEW window length 6 (ADR-320 Decision 1 replaces the 12 for all paths) and its emptying. TESTS (red first on the unchanged code): extend tests/test_sat_curve_selftune.py with a stub clock (token H:<local hour>, -1 none) and the design-note cases: (a) 9 night hours +2.0 and 3 evening -1.5 style window of 6 (6 hours here: 4 night +2.0, 2 evening -1.5; plain mean +0.83 vs E = +0.25), (b) sizing (E +1.5 shape 17.4 -> 0.20; E +1.2 shape 24 -> 0.16), (c) phase veto with agreeing parts, (d) no clock = 0.05 legacy, (e) v4 round trip + v3 dropped + <1024 B, (f) advice slots unchanged, plus AC6: shift = step x shape/4 per stored hour and the 2-new-hours spacing, red on the emptying code. Existing 12-hour HourWindow tests are updated to the 6-hour window and v4 (they are the legacy path), legacy-timing tests stay as they are. Gates: python tests/test_sat_curve_selftune.py and the other sat tuner tests single-file on the laptop; full run_tests on the NAS via bench-tester; evaluate --quick; bump; commit; rebase; build via build.bat only in a slot the coordinator grants (commit charge < 82 %). SELF-REVIEW risks: (r1) the phase veto on a 6-hour window may kill the decide rate (ADR-320 Decision 4 names it; replay of 3236 measures it, not me); (r2) hour start vs midpoint (above); (r3) DST/clock jump moves a part boundary one hour, harmless; (r4) the no-clock path mixes with part-known hours after the clock gets set: it stays legacy until the 0xFF hours roll out (6 hours); (r5) sinceStep after a reboot is read from the file, a missing k means 2.
+<!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
 

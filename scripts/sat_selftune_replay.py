@@ -222,7 +222,9 @@ def compile_driver(src_ino, hdr, variant, workdir, step=None, adaptive=False):
         o1 = "target = coeff + SAT_CT_STEP;"; o2 = "target = coeff - SAT_CT_STEP;"
         assert o1 in block and o2 in block, "step lines not found: the tuner changed"
         block = block.replace(o1, "target = coeff + SAT_CT_STEP * (fabsf(out.mean3) > 3.0f ? 2.0f : 1.0f);").replace(o2, "target = coeff - SAT_CT_STEP * (fabsf(out.mean3) > 3.0f ? 2.0f : 1.0f);")
-    defs = ("#define SAT_CT_STEP %sf" % step) if step else ""
+    # TASK-3237 (ADR-320 P12): the driver has no clock, so the compiled block runs the clockless ADR-260 rule; it names a step no_clock_legacy,
+    # the port and the recorded analyses call the same rule phases_agree
+    defs = '#define SAT_CT_LEGACY_REASON PSTR("phases_agree")'+chr(10)+(("#define SAT_CT_STEP %sf" % step) if step else "")
     tag = "%s_%s_%s" % (variant.replace(".", "_"), step or "d", "ad" if adaptive else "fx")
     cpp = Path(workdir) / ("tune_%s.cpp" % tag)
     cpp.write_text(DRIVER.replace("@DEFS@", defs).replace("@HDR@", str(Path(hdr).resolve()).replace("\\", "/")).replace("@BLOCK@", block), encoding="utf-8")

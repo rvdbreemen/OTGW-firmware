@@ -29,20 +29,27 @@ class SelfTuneHelpCadence(unittest.TestCase):
         t = help_json()["satcurveselftune"]
         hours = const("SAT_CT_WINDOW_DAYS") * const("SAT_CT_HOURS_PER_DAY")   # ADR-260: one-hour decision blocks
         self.assertEqual(const("SAT_CT_HOURS_PER_DAY"), 1)
-        self.assertIn(f"the last {hours} counted hours", t)
+        # ADR-320 (TASK-3237): the help names the clock path (6 hours, 2 parts, 0.05-0.20, 2 new hours) and the clockless rule (12 hours, 0.05)
+        self.assertEqual((const("SAT_CT_MIN_HOURS"), const("SAT_CT_MIN_PARTS"), const("SAT_CT_PENDING_HOURS")), (6, 2, 2))
+        self.assertIn("at least 2 parts of the day are needed (at least 6 counted hours)", t)
+        self.assertIn("0.05 to 0.20", t)
+        self.assertIn("waits for 2 new counted hours", t)
         self.assertIn(f"at least {hours} counted hours apart", t)
-        self.assertIn("by 0.05", t)
+        self.assertIn("Without a clock the step is 0.05", t)
         self.assertNotIn("at most once a day", t)
 
     def test_code_empties_the_window_on_a_change(self):
         code = (SRC / "SATcontrol.ino").read_text(encoding="utf-8")
         body = re.search(r"static void satTuneCloseDay\(.*?\n}\n", code, re.S).group(0)
-        self.assertRegex(body, r'out\.reason = PSTR\("phases_agree"\);[^\n]*satTuneEmptyWindow\(t\)')
+        # ADR-320 P12: without a clock the step is the ADR-260 rule and still empties the window (satTuneDecideLegacy)
+        legacy = re.search(r"static void satTuneDecideLegacy\(.*?\n}\n", code, re.S).group(0)
+        self.assertRegex(legacy, r"out\.reason = SAT_CT_LEGACY_REASON;[^\n]*satTuneEmptyWindow\(t\)")
+        self.assertIn("satTuneDecideLegacy(t, coeff, tickMs, out)", body)
 
     def test_types_comment_matches(self):
         line = next(l for l in (SRC / "SATtypes.h").read_text(encoding="utf-8").splitlines()
                     if "bCurveSelfTune" in l and "=" in l)
-        self.assertIn("at least 12 counted hours apart", line)   # TASK-1889 (ADR-260)
+        self.assertIn("without a clock it steps 0.05 and empties the 12-hour window", line)   # ADR-320 (TASK-3237) over TASK-1889 (ADR-260)
         self.assertNotIn("at most once a day", line)
 
 
