@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-03T17:59:00Z'
-updated_date: '2026-12-04 15:37'
+updated_date: '2026-12-04 19:45'
 labels:
   - webui
   - sat
@@ -54,4 +54,6 @@ Not verified (verbatim): real GeoJS/Open-Meteo contact; screenshots at 320, 375 
 2026-12-04 02:16 webui: correction to the 02:12 bench line above: my announcement that the Settings row shows place name and a map link was wrong. The spec says coordinates only (docs/design/location-dialog-3227.md:119) and the map link lives only in the dialog coordinate form; build 533 matches the spec. PUSH HOLD by the coordinator: ADR-318 is still Proposed (third-party calls from the browser, a privacy decision for Robert); push only after his yes or a changed ADR. Lane wt-ba-3211 and the beta.533 artifacts are kept until then, no rebuild.
 
 2026-12-04 16:45 webui: ADR-318 is Accepted on origin/dev (c220587d2, Robert answered A, coordinator relay 16:43), so the earlier line 'ADR-318 is still Proposed' is outdated and AC9 is covered by the Accepted ADR. The push hold is lifted. Lane rebuilt as one web bundle with TASK-3225 and TASK-3047: branch lane/ba-3211 HEAD f02c34d28 on origin/dev e7e08a63e, this task re-bumped to beta.539 (the old beta.533 artifacts no longer match). Waits for the 3129 push, then rebase, re-bump, firmware build (key ui_locationoptout), bench read-back and screenshot run.
+
+2026-12-04 20:20 webui: bench read-back of beta.542+e0d2b43 on .76 (headless Chrome via CDP, synthetic data, evidence OTGW-evidence-3227-bench): dialog, opt-out, wizard-after-opt-out and telemetry card pass; finding: dialog and wizard stayed English for NL/DE/EL when the language pack arrived after the first render (4 of 4 runs on the no-PSRAM unit, which answers 503 and the page retries after 3 s). Fix in this bundle: an open dialog and the wizard step are rebuilt when the pack arrives (locRerenderAll, wizard render keeps the location host so the lookup is not repeated). Tests: two new cases in location-dialog-3227.test.mjs, red on e0d2b43 (title stays 'Set your location'), 16/16 green on the fix.
 <!-- SECTION:NOTES:END -->

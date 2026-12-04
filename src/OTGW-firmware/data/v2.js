@@ -2141,7 +2141,7 @@
   function i18nRerender() {
     [function () { applyTheme(document.documentElement.getAttribute('data-theme') === 'dark'); },
      function () { var d = null; try { d = localStorage.getItem('otgw-v2-design'); } catch (e) { } showDesign(d || 'a'); },
-     renderConnStrip, renderHdrNet, renderConnMap, renderStats, renderSupport, renderValues,
+     locRerenderAll, renderConnStrip, renderHdrNet, renderConnMap, renderStats, renderSupport, renderValues,
      renderSettings, renderSatSettings, renderOvrPanel, scheduleRender, updateSaveBar,
      function () { if (isMonitorVisible('mgraph')) renderGraph(); }   // TASK-1821: legend labels, without waiting for data
     ].forEach(function (f) { try { f(); } catch (e) { } });
@@ -8892,6 +8892,8 @@
   }
   // The shared body of the dialog and the wizard step. host: the element to fill. o: { embedded, initial, onSaved(lat, lon), onOptOut(), onLater(), onClose() }.
   // Returns { destroy, focus }. State changes re-render the host; typing does not (values are read into S on input).
+  var locMounts = [], onbRerenderFn = null;   // open location views and the wizard: rebuilt when the language pack arrives after their first render
+  function locRerenderAll() { locMounts.forEach(function (m) { m.rerender(); }); if (onbRerenderFn) onbRerenderFn(); }
   function locMount(host, o) {
     var S = { v: 'looking', geo: null, why: '', tab: 'search', q: '', cc: '', results: null, picked: -1, searched: '', busy: false,
               latS: '', lonS: '', err: '', saved: null, back: 'form', alive: true, focusId: '' };
@@ -9061,11 +9063,13 @@
     }
     host.addEventListener('click', onClick); host.addEventListener('submit', onSubmit); host.addEventListener('keydown', onKey); host.addEventListener('input', onInput);
     var api = {
-      destroy: function () { S.alive = false; host.removeEventListener('click', onClick); host.removeEventListener('submit', onSubmit); host.removeEventListener('keydown', onKey); host.removeEventListener('input', onInput); },
+      rerender: function () { if (S.alive) locRender(); },
+      destroy: function () { S.alive = false; var i = locMounts.indexOf(api); if (i >= 0) locMounts.splice(i, 1); host.removeEventListener('click', onClick); host.removeEventListener('submit', onSubmit); host.removeEventListener('keydown', onKey); host.removeEventListener('input', onInput); },
       // Esc in the opt-out question goes back (the safe choice); returns true when it handled the key
       escape: function () { if (S.v === 'confirm') { S.v = S.back; locRender(); return true; } return false; },
       state: function () { return S.v; }
     };
+    locMounts.push(api);
     if (S.v === 'looking') { locRender(); lookup(); } else locRender();
     return api;
   }
@@ -9223,7 +9227,7 @@
       return '<button data-act="' + act + '" aria-label="' + satH('sat.setup_toggle') + '" style="width:44px;height:24px;border-radius:12px;position:relative;flex:0 0 auto;cursor:pointer;border:0;padding:0;background:' + (on ? 'var(--accent)' : 'var(--border)') + '">' +
         '<span style="position:absolute;top:2px;width:20px;height:20px;background:#fff;border-radius:50%;left:' + (on ? '22px' : '2px') + '"></span></button>';
     }
-    function render() {
+    function render(keepLoc) {
       var h = '';
       h += '<div style="display:flex;align-items:center;gap:11px;padding:12px 18px;background:var(--panel);border-bottom:1px solid var(--border)">' +
         '<span style="font-weight:700;font-size:15px;color:var(--text)">OTGW firmware</span>' +
@@ -9298,10 +9302,13 @@
           '<button data-act="go" style="' + PRIM + ';font-size:15px;padding:13px 30px">' + satH('sat.setup_go_dashboard') + '</button></div>';
       }
       h += '</div></div>';
-      if (st.locMount) { st.locMount.destroy(); st.locMount = null; }
+      var keepHost = null;   // a language pack that arrives late rebuilds the text around the location view and keeps its state and its lookup
+      if (keepLoc && st.locMount && st.screen === 'location') { keepHost = back.querySelector('#onbLocHost'); if (keepHost && keepHost.parentNode) keepHost.parentNode.removeChild(keepHost); }
+      if (st.locMount && !keepHost) { st.locMount.destroy(); st.locMount = null; }
       back.innerHTML = h;
       var lh = back.querySelector('#onbLocHost');
-      if (lh) st.locMount = locMount(lh, {
+      if (keepHost && lh) { lh.parentNode.replaceChild(keepHost, lh); st.locMount.rerender(); }
+      else if (lh) st.locMount = locMount(lh, {
         embedded: true,
         onSaved: function () { st.locDone = true; var nb = back.querySelector('[data-act="loc-next"]'); if (nb) { nb.disabled = false; nb.style.opacity = ''; nb.style.cursor = ''; } },
         onOptOut: function () { st.locDone = true; st.screen = 'mqtt'; render(); },
@@ -9331,6 +9338,7 @@
       else if (a === 'go') { ['satsource', 'mqttenable', 'mqttbroker', 'mqttbrokerport', 'mqttuser', 'mqtttoptopic', 'mqttpasswd', 'remotetelemetry', 'ui_onboarded'].forEach(function (k) { delete setDirty[k]; }); close(); fetchSettings(); showPage('home'); }
     });
     render();
+    onbRerenderFn = function () { if (!back.parentNode) { onbRerenderFn = null; return; } syncInputs(); render(true); };
   }
 
   // ── TASK-1012: SAT onboarding wizard (design "SAT Onboarding.dc.html") ──

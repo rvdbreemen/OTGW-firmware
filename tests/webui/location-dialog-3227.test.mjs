@@ -79,10 +79,10 @@ function device({ lat = 0, lon = 0, optout = false, onboarded = true, failName =
 }
 
 // the packs are not in data/ in the repo (the build copies them); serve them, and optionally the page with the place search switched on
-function assetFor({ search = true } = {}) {
+function assetFor({ search = true, packDelay = 0 } = {}) {
   return (p, q, s) => {
     const m = p.match(/^\/i18n\/([a-z]+)\.json$/);
-    if (m) { const f = path.join(PACKS, m[1] + '.json'); if (fs.existsSync(f)) { s.writeHead(200, { 'content-type': 'application/json' }); s.end(fs.readFileSync(f)); return true; } return false; }
+    if (m) { const f = path.join(PACKS, m[1] + '.json'); if (fs.existsSync(f)) { const send = () => { s.writeHead(200, { 'content-type': 'application/json' }); s.end(fs.readFileSync(f)); }; if (packDelay) setTimeout(send, packDelay); else send(); return true; } return false; }
     if (!search && p === '/v2.js') {
       const js = fs.readFileSync(path.join(DATA, 'v2.js'), 'utf8').replace('var LOC_SEARCH_ENABLED = true;', 'var LOC_SEARCH_ENABLED = false;');
       s.writeHead(200, { 'content-type': 'application/javascript' }); s.end(js); return true;
@@ -91,10 +91,10 @@ function assetFor({ search = true } = {}) {
   };
 }
 
-async function open({ plan = {}, dev = {}, width = 1400, search = true, lang } = {}) {
+async function open({ plan = {}, dev = {}, width = 1400, search = true, lang, packDelay = 0 } = {}) {
   const d = device(dev);
   const pre = (lang ? `try{localStorage.setItem('otgw.lang','${lang}')}catch(e){}` : '') + mockScript(plan);
-  const h = await startPage({ api: d.api, asset: assetFor({ search }), beforeScript: pre, width, height: width > 800 ? 900 : 700 });
+  const h = await startPage({ api: d.api, asset: assetFor({ search, packDelay }), beforeScript: pre, width, height: width > 800 ? 900 : 700 });
   OPEN.push(h);
   assert.ok(await h.until(`!!document.querySelector('.connsum')`, 60000), 'v2.js started');
   return { h, d };
@@ -376,4 +376,32 @@ T('map link: OpenStreetMap only, opened by click, follows the typed coordinates,
     const net = await h.evalJs(`performance.getEntriesByType('resource').filter(function(r){return r.name.indexOf('openstreetmap')>=0}).length`);
     assert.equal(net, 0, 'no openstreetmap request before a click');
   } finally { await h.close(); }
+});
+
+// The language pack can arrive after the first render (a busy gateway answers 503 and the page retries after 3 s; bench .76, beta.542:
+// 4 of 4 runs showed the dialog in English on a Dutch page). The open dialog and the wizard step are rebuilt when the pack arrives.
+const nlPack = () => JSON.parse(fs.readFileSync(path.join(PACKS, 'nl.json'), 'utf8'));
+const nlTitle = () => { const o = nlPack(); return 'loc' in o && o.loc.title; };
+
+T('language pack arrives after the dialog is shown: the open dialog turns Dutch, one GeoJS call, no extra click', async () => {
+  const { h } = await open({ plan: { geo: { body: GEO_OK } }, dev: {}, lang: 'nl', packDelay: 2500 });
+  assert.ok(await h.until(`!!document.querySelector('#locDlg [data-loc="use-geo"]')`, 20000), 'found state shown');
+  assert.equal(await dlg(h, `d.querySelector('#locTitle').textContent`), 'Set your location', 'English while the pack is on its way');
+  assert.ok(await h.until(`document.documentElement.lang === 'nl'`, 20000), 'pack applied');
+  assert.ok(await h.until(`(document.querySelector('#locDlg #locTitle')||{}).textContent === ${JSON.stringify(nlTitle())}`, 5000), 'dialog title in Dutch after the pack arrived: ' + await dlg(h, `d.querySelector('#locTitle').textContent`));
+  assert.match(await dlg(h, 'd.innerText'), /Teststad/, 'the found place is still shown');
+  assert.equal((await ext(h)).length, 1, 'the re-render did not start a second lookup');
+  assert.equal(locPosts(h).length, 0, 'nothing saved');
+});
+
+T('language pack arrives after the wizard location step: the step turns Dutch, the lookup is not repeated', async () => {
+  const { h } = await open({ plan: { geo: { body: GEO_OK } }, dev: { onboarded: false }, lang: 'nl', packDelay: 2500 });
+  assert.ok(await h.until(`!!document.getElementById('onbBack')`, 30000), 'wizard shown');
+  await h.evalJs(`document.querySelector('[data-act="begin"]').click()`);
+  await h.evalJs(`(function(){var b=document.querySelector('[data-act="to-loc"],[data-act="to-mqtt"]'); if(b) b.click();})()`);
+  assert.ok(await h.until(`!!document.querySelector('#onbLocHost [data-loc="use-geo"]')`, 20000), 'location step with the found place');
+  assert.ok(await h.until(`document.documentElement.lang === 'nl'`, 20000), 'pack applied');
+  assert.ok(await h.until(`(document.querySelector('#onbLocHost #locTitle')||document.querySelector('#onbBack h1')||{}).textContent === ${JSON.stringify(nlTitle())}`, 5000), 'step title in Dutch');
+  assert.ok(await h.until(`!!document.querySelector('#onbLocHost [data-loc="use-geo"]')`, 3000), 'found state kept');
+  assert.equal((await ext(h)).length, 1, 'one GeoJS call, not two');
 });
