@@ -462,7 +462,7 @@ migrate_flow() {
 
 # TASK-2980: the files the firmware keeps across a filesystem OTA (OTGW-ModUpdateServer-esp32.h KEEP_LIST), saved and
 # restored over HTTP by --migrate as well; tests/test_migrate_keep_list.py fails when this list and KEEP_LIST differ.
-MIGRATE_KEEP_FILES=("/sat/sat_preset.json" "/sat_pid_state.json" "/sat_energy.json" "/sat_energy_estimate.json" "/sat/sat_hcr.json" "/sat_tune.json" "/sat_advice7d.json" "/dallas_labels.ini" "/sat_markers.json" "/reboot_count.txt" "/reboot_log.txt")
+MIGRATE_KEEP_FILES=("/sat/sat_preset.json" "/sat_pid_state.json" "/sat_energy.json" "/sat_energy_estimate.json" "/sat/sat_hcr.json" "/sat_tune.json" "/sat_advice7d.json" "/dallas_labels.ini" "/sat_markers.json" "/sat_pwm_state.json" "/reboot_count.txt" "/reboot_log.txt")
     if [ "$ARG_NOBACKUP" != "1" ]; then
         backup="$SCRIPT_DIR/backup/${ARG_HOST//:/_}-$(date +%Y%m%d-%H%M%S)"   # no colon in the folder name (host:port, IPv6)
         mkdir -p "$backup"

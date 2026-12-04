@@ -430,7 +430,7 @@ class RestoreSavedPwmFlag(unittest.TestCase):
         self.assertEqual(self.modes(r)[:1], [(10, 1)], r.dump(limit=25))
 
     def test_r5_mutant_without_the_restore_is_caught(self):
-        exe = build("r5", mutant("SATcontrol.ino", "  if (satLoadPwmEnabled()) satSetControlMode(SAT_MODE_PWM);\n", ""))
+        exe = build("r5", mutant("SATcontrol.ino", "  if (pwm) satSetControlMode(SAT_MODE_PWM);\n", ""))
         r = Run(exe, ["run 59000"], env=self.ENV)
         with self.assertRaises(AssertionError) as cm:
             self.assertEqual(self.modes(r)[:1], [(10, 2)], "the saved flag did not put the mode on PWM at boot")

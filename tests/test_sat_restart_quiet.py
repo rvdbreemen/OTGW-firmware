@@ -479,7 +479,7 @@ class Persistence(unittest.TestCase):
         if not Harness.exe:
             self.skipTest("no host C++ compiler")
         src = SAT_INO.read_text(encoding="utf-8").replace("\r\n", "\n")
-        old = "  if (satLoadPwmEnabled()) satSetControlMode(SAT_MODE_PWM);\n"
+        old = "  if (pwm) satSetControlMode(SAT_MODE_PWM);\n"
         self.assertEqual(src.count(old), 1, "the restore line moved; update this mutant")
         d = Path(tempfile.mkdtemp(dir=Harness.dir.name))
         (d / "m.cpp").write_text(build_cpp(src.replace(old, "")), encoding="utf-8")

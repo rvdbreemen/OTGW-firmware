@@ -6,7 +6,7 @@ title: >-
 status: Done
 assignee: []
 created_date: '2026-12-02T05:09:00Z'
-updated_date: '2026-12-04 11:54'
+updated_date: '2026-12-04T16:17:00Z'
 labels: []
 dependencies: []
 priority: high
@@ -40,6 +40,8 @@ PLAN 12:3x (otgw-dev, coordinator order 12:30, no plan wait): fresh lane from or
 Bench-tester 12:51 (AC5 ticked): .76 OTGW32, synthetic seed {"pwm":1} (unit not in real PWM). RED on 527+6dbfc28: file 200 before, 404 after fs-only OTA. GREEN on 538+5321237: file byte-equal (sha bc00a46d...), telnet '[OTA] Restoring /sat_pwm_state.json (9 bytes): OK', 'SATMODE from=1 to=2', 'Restart: saved PWM flag, PWM resumed'; settings diff none. Side checks: flag off -> 'Restart: saved PWM flag off, continuous'; no file -> 'Restart: no saved PWM flag, continuous'. Not verified: real PWM with a flame, RED build is 527 not the parent commit. Evidence: OTGW-field-data/bench-76/2026-12-04_task3178_538_5321237/, ledger _builds/2.0.0-beta.538.md.
 
 EVIDENCE 12:5x (otgw-dev): AC1/AC2 tests/test_fs_update_keep.py red on the unchanged source (1 failure), green 38 OK; KEEP_LIST sum 12892 <= KEEP_TOTAL_MAX 13056, both static_asserts compiled in the esp32-combo build. AC3 tests/test_sat_pwm_restore_narration_3178.py compiles the real satPwmFlag block and satRestoreControlMode(): red 3 failures on the old SATcontrol.ino (OTGW-field-data/_comms/red_3178_narration.txt), green 3 OK; the three strings are PSTR, satNarrate_P (telnet only). AC4 evaluate --quick 0 failed (_comms/eval_3178.txt); esp32-combo build 12:31-12:40 SUCCESS, 4x ESP32S3 image (_comms/build_3178.log); size delta against the beta.537 release build c5e74c0 (nearest reference, not the parent): DRAM 142108 -> 142116 B (+8, the new bool), flash 2285823 -> 2285775 B (-48, other commits in between).
+
+Follow-up 2026-12-04 (lane/task-3178-fix): the TASK-3178 change left five host tests red on origin/dev e7e08a63e. Fixed, tests and flash tools only, no src/: /sat_pwm_state.json added to MIGRATE_KEEP_FILES in flash_otgw.bat and flash_otgw.sh (test_migrate_keep_list); _sat_pwmFileFound stub in test_sat_slave_lowload (also fixes test_sat_lowload_contract); mutant target now '  if (pwm) satSetControlMode(SAT_MODE_PWM);' in test_sat_restart_quiet and test_sat_loop_integration. Evidence: the five files PASS (7+12+21+26+35 tests); full python scripts/run_tests.py: files 490 passed 488 failed 0 timeout 0 skipped 2. Not verified: flash_otgw.sh end to end.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

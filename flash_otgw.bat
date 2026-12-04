@@ -269,7 +269,7 @@ REM ---- Step 5c: migrate saves settings.ini first ----------------------------
 if "%ARG_MIGRATE%"=="1" if "%ARG_NOBACKUP%"=="0" (
     REM TASK-2980: the files the firmware keeps across a filesystem OTA (OTGW-ModUpdateServer-esp32.h KEEP_LIST); --migrate saves and
     REM restores them over HTTP too. tests/test_migrate_keep_list.py fails when this list and KEEP_LIST differ.
-    set "MIGRATE_KEEP_FILES=/sat/sat_preset.json /sat_pid_state.json /sat_energy.json /sat_energy_estimate.json /sat/sat_hcr.json /sat_tune.json /sat_advice7d.json /dallas_labels.ini /sat_markers.json /reboot_count.txt /reboot_log.txt"
+    set "MIGRATE_KEEP_FILES=/sat/sat_preset.json /sat_pid_state.json /sat_energy.json /sat_energy_estimate.json /sat/sat_hcr.json /sat_tune.json /sat_advice7d.json /dallas_labels.ini /sat_markers.json /sat_pwm_state.json /reboot_count.txt /reboot_log.txt"
     call :migrate_backup
     if errorlevel 1 goto :otgw_fail1
 )

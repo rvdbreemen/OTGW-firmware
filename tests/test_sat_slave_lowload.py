@@ -57,6 +57,7 @@ static bool satIsEnabled() { return g_enabled; }
 static void satHandleEnabled(const char*) {}
 static void sendWebSocketJSON(const char*) {}
 static bool g_savedPwm = false;
+static bool _sat_pwmFileFound = false;   // the real satRestoreControlMode() reads it for the narration
 static bool satLoadPwmEnabled() { return g_savedPwm; }
 static void satSavePwmEnabled(bool enabled) { g_savedPwm = enabled; }
 static int g_pwmResets = 0;
