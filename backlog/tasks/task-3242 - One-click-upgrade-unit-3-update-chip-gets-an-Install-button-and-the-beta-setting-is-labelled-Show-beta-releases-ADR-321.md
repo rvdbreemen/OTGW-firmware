@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-03T23:08:51Z'
-updated_date: '2026-12-04 01:06'
+updated_date: '2026-12-04 01:38'
 labels: []
 milestone: 2.0.0
 dependencies:
@@ -36,4 +36,6 @@ Owner per coordinator 00:19: otgw-ux-designer. ADR-321 Accepted.
 Implementation (otgw-ux-designer, 2026-12-04 02:1x), lane-ux-3242, banner beta.534 (re-bumped from 532 on the coordinator's order), not benched, not pushed. v2.js: the update notice (updShowNotice) gets an Install link (#hdrUpdInstall, href BASE+'update#github', key conn.upd_install; no extra request, no tag); the setting label updatecheckbeta is now 'Show beta releases' in the built-in English (two places) and in nl (Bètaversies tonen), de (Betaversionen anzeigen), el (Εμφάνιση εκδόσεων beta); conn.upd_install added in en, nl (Installeren), de (Installieren), el (Εγκατάσταση). docs/MANUAL.md label updated. /update stays English. otgw-webui confirmed (01:59) he does not touch this block or the row.
 
 Evidence: tests/webui/update-check-github.test.mjs 18 pass (4 new: Install link and no extra request, no notice no Install, beta rules stable/beta/off/on, label + i18n keys); against the OLD v2.js (origin/dev) 2 of the new ones fail (red). tests/webui/update-chip-install-phone.test.mjs (new, real Chrome, mobile emulation) 2 pass at 390 and 320 px, no horizontal scroll, Install on screen; against the OLD data dir both fail (red). i18n-lang 6, i18n-no-hardcoded 3, lang-menu 7, update-ask-chip-phone 1 all pass, run one file at a time. evaluate.py --quick 110 checks, 0 failed. Screenshot (synthetic, 320 px) C:\Users\rvdbr\AppData\Local\Temp\claude\d9c572fbc7f8e9ee\4a09efa0-cc57-45d4-88df-7d894f720356\scratchpad\ghshots\t3242-chip-320.png. NOT verified: real unit, native speakers for nl/de/el, Install end to end (depends on 3241 and a Pages release).
+
+Bench 2026-12-04 02:37 (bench-tester, ledger OTGW-field-data/_builds/2.0.0-beta.534.md, evidence bench-76/2026-12-04_task3242_beta534/): beta.534+1d2858d on .76 only: chip + Install + /update#github + 404 fallback + labels + no console errors + no 320 px overflow, settings unchanged. NOT verified: nl/de/el only spot-checked, no native review; real GitHub not hit (API stubbed in the page); .63 not flashed (stays on 532 for the NAS heap watch); Install end to end waits for a Pages release (TASK-3241 open ACs).
 <!-- SECTION:NOTES:END -->
