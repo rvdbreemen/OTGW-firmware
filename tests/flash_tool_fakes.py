@@ -26,6 +26,7 @@ class P { static int Main(string[] a) {
     Console.WriteLine("Serial port " + (Environment.GetEnvironmentVariable("FAKE_PORT") ?? "COM8"));
     Console.WriteLine("Connecting....");
     Console.WriteLine("MAC: " + (Environment.GetEnvironmentVariable("FAKE_MAC") ?? "00:00:00:00:00:00"));
+    { string u2 = Environment.GetEnvironmentVariable("FAKE_UNIT"); if (u2 != null) try { new System.Net.WebClient().DownloadString("http://" + u2 + "/__reset"); } catch (Exception) { } }   // a real read_mac resets the board
     return 0;
   }
   if (Array.IndexOf(a, "write_flash") >= 0) {

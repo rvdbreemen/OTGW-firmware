@@ -267,13 +267,18 @@ if "%ARG_UPDATE%"=="1" (
 
 REM ---- Step 5c: migrate saves settings.ini first ----------------------------
 if "%ARG_MIGRATE%"=="1" if "%ARG_NOBACKUP%"=="0" (
-    REM TASK-3258: the USB board must be the --host unit; stops before anything is written.
-    call :verify_usb_host
-    if errorlevel 1 goto :otgw_fail1
     REM TASK-2980: the files the firmware keeps across a filesystem OTA (OTGW-ModUpdateServer-esp32.h KEEP_LIST); --migrate saves and
     REM restores them over HTTP too. tests/test_migrate_keep_list.py fails when this list and KEEP_LIST differ.
     set "MIGRATE_KEEP_FILES=/sat/sat_preset.json /sat_pid_state.json /sat_energy.json /sat_energy_estimate.json /sat/sat_hcr.json /sat_tune.json /sat_advice7d.json /dallas_labels.ini /sat_markers.json /sat_pwm_state.json /reboot_count.txt /reboot_log.txt"
     call :migrate_backup
+    if errorlevel 1 goto :otgw_fail1
+)
+
+REM ---- Step 5c2: the USB board must be the --host unit (TASK-3258) ----------
+REM After the backup and before any write: the backup needs no USB and the unit answers now; esptool read_mac resets the board, and a
+REM slow-booting unit would refuse the backup for about 10 s afterwards (bench 2026-12-04).
+if "%ARG_MIGRATE%"=="1" if not "%ARG_HOST%"=="" (
+    call :verify_usb_host
     if errorlevel 1 goto :otgw_fail1
 )
 
@@ -683,7 +688,8 @@ set "CURL_AUTH="
 if not "%ARG_PASSWORD%"=="" set "CURL_AUTH=-u admin:%ARG_PASSWORD%"
 REM TASK-2966: PowerShell stays here, a locale-independent timestamp; %DATE% depends on the regional settings and wmic is gone on Windows 11 24H2.
 for /f %%T in ('powershell -NoProfile -Command "Get-Date -Format yyyyMMdd-HHmmss"') do set "STAMP=%%T"
-set "BACKUP_DIR=%SCRIPT_DIR%backup\%ARG_HOST%-!STAMP!"
+REM no colon in the folder name (host:port), as flash_otgw.sh
+set "BACKUP_DIR=%SCRIPT_DIR%backup\%ARG_HOST::=_%-!STAMP!"
 mkdir "!BACKUP_DIR!" >nul 2>&1
 echo [STEP] Saving settings from http://%ARG_HOST% to !BACKUP_DIR!
 curl.exe -s -f --max-time 20 !CURL_AUTH! -o "!BACKUP_DIR!\settings.ini" "http://%ARG_HOST%/settings.ini"

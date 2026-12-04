@@ -501,7 +501,6 @@ migrate_flow() {
     if [ -n "$ARG_PORT" ]; then port_args="--port $ARG_PORT"
     else port_args="--port-filter vid=0x303A --port-filter pid=0x1001 --port-filter pid=0x4001"; fi
     [ -n "$ARG_PASSWORD" ] && auth=(-u "admin:$ARG_PASSWORD")
-    [ -n "$ARG_HOST" ] && verify_usb_unit_is_host   # TASK-3258: before the backup and before any write
 
 # TASK-2980: the files the firmware keeps across a filesystem OTA (OTGW-ModUpdateServer-esp32.h KEEP_LIST), saved and
 # restored over HTTP by --migrate as well; tests/test_migrate_keep_list.py fails when this list and KEEP_LIST differ.
@@ -525,6 +524,10 @@ MIGRATE_KEEP_FILES=("/sat/sat_preset.json" "/sat_pid_state.json" "/sat_energy.js
         done
         ok "Saved $kept of ${#MIGRATE_KEEP_FILES[@]} runtime files (SAT state, labels, reboot log); a missing file is skipped"
     fi
+
+    # TASK-3258: after the backup and before any write. The backup needs no USB and the unit answers now; esptool read_mac resets the board,
+    # and a slow-booting unit would refuse the backup for ~10 s afterwards (bench 2026-12-04: curl rc 7 at t+0, rc 0 at t+9.8 s).
+    [ -n "$ARG_HOST" ] && verify_usb_unit_is_host
 
     step "Writing $(basename "$first") @0x0 and $(basename "$rest") @$MIGRATE_REST_OFFSET (NVS kept)"
     # shellcheck disable=SC2086

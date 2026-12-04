@@ -22,6 +22,7 @@ import subprocess
 import sys
 import tempfile
 import threading
+import time
 import unittest
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -46,6 +47,7 @@ case " $* " in
     echo "Connecting...."
     echo "Chip is ESP32-S3 (QFN56) (revision v0.2)"
     echo "MAC: ${FAKE_MAC}"
+    [ -n "$FAKE_UNIT" ] && curl -s -o /dev/null "http://$FAKE_UNIT/__reset"   # a real read_mac resets the board
     ;;
   *" write_flash "*) curl -s -o /dev/null "http://$FAKE_UNIT/__flashed" ;;
 esac
@@ -69,6 +71,11 @@ def make_handler(state):
             if self.path == "/__flashed":
                 state["flashed"] = True
                 return self.send(200)
+            if self.path == "/__reset":
+                state["down_until"] = time.monotonic() + state.get("reset_s", 0.0)
+                return self.send(200)
+            if self.path in ("/settings.ini", "/api/v2/device/info") and time.monotonic() < state.get("down_until", 0.0):
+                return self.send(503)   # the unit is rebooting after the reset: it refuses until it is back
             if self.path == "/api/v2/device/info":
                 body = '{"bootcount": 7%s}' % (', "macaddress": "%s"' % state["mac"] if state["mac"] else "")
                 return self.send(200, body.encode(), "application/json")
@@ -88,8 +95,8 @@ def make_handler(state):
 
 @unittest.skipUnless(BASH, "bash not found")
 class UsbBoardIsHost(unittest.TestCase):
-    def run_tool(self, usb_mac, nports=1, port="COM8", host_mac=HOST_MAC, explicit_port=None, script=SCRIPT):
-        state = {"flashed": False, "mac": host_mac}
+    def run_tool(self, usb_mac, nports=1, port="COM8", host_mac=HOST_MAC, explicit_port=None, script=SCRIPT, reset_s=0.0):
+        state = {"flashed": False, "mac": host_mac, "reset_s": reset_s}
         srv = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(state))
         threading.Thread(target=srv.serve_forever, daemon=True).start()
         tmp = Path(tempfile.mkdtemp(prefix="usbmac-"))
@@ -118,6 +125,13 @@ class UsbBoardIsHost(unittest.TestCase):
         finally:
             srv.shutdown()
             shutil.rmtree(tmp, ignore_errors=True)
+
+    def test_the_backup_is_taken_before_read_mac_resets_the_board(self):
+        # bench 2026-12-04: read_mac resets the board and the unit refuses HTTP for ~10 s; the backup right after it stopped the migration
+        rc, out, writes, state = self.run_tool(HOST_MAC, reset_s=0.6)
+        self.assertNotIn("Could not download settings.ini", out, out)
+        self.assertEqual(len(writes), 1, out)
+        self.assertLess(out.index("Saving settings from"), out.index("Checking that the USB board"), "the backup must come before the MAC check: " + out)
 
     def test_a_board_with_another_mac_is_refused_before_any_write(self):
         rc, out, writes, state = self.run_tool(OTHER_MAC)
@@ -174,9 +188,9 @@ class BatUsbBoardIsHost(unittest.TestCase):
         if not fake_esptool_exe(cls.fake):
             raise unittest.SkipTest("csc.exe not found: no fake esptool.exe")
 
-    def run_tool(self, usb_mac, nports=1, port="COM8", host_mac=HOST_MAC, explicit_port=None):
+    def run_tool(self, usb_mac, nports=1, port="COM8", host_mac=HOST_MAC, explicit_port=None, reset_s=0.0):
         from flash_tool_fakes import CMD, run_cmd
-        state = {"flashed": False, "mac": host_mac}
+        state = {"flashed": False, "mac": host_mac, "reset_s": reset_s}
         srv = ThreadingHTTPServer(("127.0.0.1", 0), make_handler(state))
         threading.Thread(target=srv.serve_forever, daemon=True).start()
         tmp = Path(tempfile.mkdtemp(prefix="usbmacbat-"))
@@ -201,6 +215,11 @@ class BatUsbBoardIsHost(unittest.TestCase):
         finally:
             srv.shutdown()
             shutil.rmtree(tmp, ignore_errors=True)
+
+    def test_the_backup_is_taken_before_read_mac_resets_the_board(self):
+        rc, out, writes, state = self.run_tool(HOST_MAC, reset_s=0.6)
+        self.assertNotIn("Could not download settings.ini", out, out)
+        self.assertLess(out.index("Saving settings from"), out.index("Checking that the USB board"), "the backup must come before the MAC check: " + out)
 
     def test_a_board_with_another_mac_is_refused_before_any_write(self):
         rc, out, writes, state = self.run_tool(OTHER_MAC)
