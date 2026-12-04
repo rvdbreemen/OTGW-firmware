@@ -4,6 +4,12 @@ This document is the cumulative log of breaking changes from **v1.0.0** onwards.
 
 ---
 
+## v1.7.11
+
+**No breaking changes versus v1.7.10.** One fix in the OpenTherm log (line timestamps and order); no MQTT topic renames, no REST API removals, no settings-format changes, and no migration on upgrade.
+
+---
+
 ## v1.7.10
 
 **No breaking changes versus v1.7.9.** One fix in the web file handler; no MQTT topic renames, no REST API removals, no settings-format changes, and no migration on upgrade.

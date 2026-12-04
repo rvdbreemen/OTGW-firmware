@@ -8,6 +8,12 @@ For full release notes per version, see the matching `RELEASE_NOTES_<version>.md
 
 ## [Unreleased]
 
+## [1.7.11] - 2026-12-04
+
+### Fixed
+
+- **OT log lines carry their own arrival time and stay in PIC order.** The log used to stamp each OT frame with the arrival time of the frame after it, and lines that are no OT frame (Error 01-04, command responses, banner, PS lines) could appear before the frame that preceded them. Each frame now keeps its own arrival time, and a held-back frame is printed before any line that is no frame. (TASK-3233)
+
 ## [1.7.10] - 2026-11-20
 
 ### Fixed
