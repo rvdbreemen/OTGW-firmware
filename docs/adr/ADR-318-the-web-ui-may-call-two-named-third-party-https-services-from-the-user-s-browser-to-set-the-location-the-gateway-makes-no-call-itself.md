@@ -1,8 +1,8 @@
 ---
 id: "ADR-318"
 title: "The web UI may call two named third-party HTTPS services from the user's browser to set the location; the gateway makes no call itself"
-status: "Proposed"
-date: "2026-12-03"
+status: "Accepted"
+date: "2026-12-04"
 binding: false
 gate: null
 documents_shipped: false
@@ -45,7 +45,14 @@ format: "canonical"
 
 ## Status
 
-Proposed, 2026-12-03.
+Accepted, 2026-12-04 (proposed 2026-12-03).
+
+Decision maker: Robert van den Breemen (maintainer). Quoted verbatim:
+- 2026-12-04, DM 1578297959026790413 (06:32:36 UTC): "A", the reply to question DM 1578297668591947837 (06:31:27 UTC,
+  "mag ADR-318 op Accepted?"), whose option A read "Ja, Accepted (de architect doet de poorten, ik citeer je woorden)";
+- 2026-12-03 22:4x, interactive, relayed by the coordinator, on Open-Meteo: "We gaan geen goedkeuring afwachten van open
+  meteo. Dus leuk dat je het netjes wilt doen maar ik voldoe aan de ToS." (Decision 1);
+- 2026-12-03 22:5x, interactive, relayed by the coordinator, on the map link: "Ja doe maar open street map".
 
 ## Status History
 
@@ -56,6 +63,11 @@ status_history:
     changed_by: "Agent: Claude (otgw-architect)"
     reason: Initial proposal (TASK-3227 AC9, coordinator order 2026-12-03 19:08)
     changed_via: adr-kit
+  - date: 2026-12-04
+    status: Accepted
+    changed_by: Robert van den Breemen (DM 1578297959026790413 'A', 06:32:36 UTC; relayed by the coordinator 07:33)
+    reason: "Robert, DM 1578297959026790413: \"A\" (Ja, Accepted), reply to question DM 1578297668591947837 (06:31:27 UTC) 'mag ADR-318 op Accepted?'"
+    changed_via: adr-kit lifecycle
 ```
 
 ## Context
@@ -158,8 +170,8 @@ one opt-out flag.
      (`restAPI.ino:4332`), whitelisted for POST (`restAPI.ino:4676`) and hidden from the settings list in the web UI
      (`v2.js:4790`). `updatecheckasked` (ADR-262) follows the same path (`UItypes.h:29`, `settingStuff.ino:374`,
      `:1098`, `restAPI.ino:4335`, `:4677`).
-   - So the opt-out needs **one new firmware settings key** on that path, for example `ui_locationoptout` (name for the
-     implementer). It is a boolean, default false, and it is not a SAT setting: SAT keeps reading only the coordinates.
+   - So the opt-out needs **one new firmware settings key** on that path: `ui_locationoptout`, field
+     `settings.ui.bLocationOptOut`, named after `ui_onboarded` / `settings.ui.bOnboarded`. It is a boolean, default false, and it is not a SAT setting: SAT keeps reading only the coordinates.
    - Rejected stores: browser `localStorage` (per browser, so the question comes back on every phone and laptop, against
      "stored on the device", TASK-3227 AC2), and a sentinel coordinate (SAT reads the coordinates).
 7. **Remote telemetry gets the location only coarse.** When the user has turned remote telemetry on, a latitude or
@@ -259,7 +271,9 @@ one opt-out flag.
 - [x] Does the `Origin` header with the gateway's LAN address reach the services? — **Answered** 2026-12-03 by the
   bench-tester's capture (`OTGW-field-data/bench-63/2026-12-03_task3227_geojs_origin/headers.json`): yes, `origin:
   http://192.168.88.63` with `Referer: ""`. Decision 4 and the dialog text say so.
-- [ ] The name of the opt-out key (`ui_locationoptout` is a placeholder). Owner: the implementer of TASK-3227.
+- [x] The name of the opt-out key. — **Answered** 2026-12-04 by the architect: `ui_locationoptout`, field
+  `settings.ui.bLocationOptOut`, after the existing `ui_onboarded` key (`settingStuff.ino:371`, `restAPI.ino:4332`,
+  `UItypes.h:26`); a naming choice within that pattern, not a maintainer decision.
 
 ## Related Decisions
 

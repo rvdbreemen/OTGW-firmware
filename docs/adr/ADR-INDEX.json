@@ -13227,8 +13227,8 @@
       "title": "The web UI may call two named third-party HTTPS services from the user's browser to set the location; the gateway makes no call itself",
       "path": "ADR-318-the-web-ui-may-call-two-named-third-party-https-services-from-the-user-s-browser-to-set-the-location-the-gateway-makes-no-call-itself.md",
       "format": "canonical",
-      "status": "Proposed",
-      "date": "2026-12-03",
+      "status": "Accepted",
+      "date": "2026-12-04",
       "decision_summary": "The web UI, running in the user's browser, may call exactly two named third-party HTTPS services to find the location.",
       "topics": [
         "location",
