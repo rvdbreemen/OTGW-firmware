@@ -4,6 +4,7 @@ title: WiFi supervisor does not act in the state associated, no keys, no IP
 status: To Do
 assignee: []
 created_date: '2026-11-19T13:47:00Z'
+updated_date: '2026-12-04T20:55:00Z'
 labels:
   - wifi
   - needs-maintainer-ok
@@ -24,3 +25,9 @@ Found in TASK-2026 bench (09, .61 OTGW32 no PSRAM, BLE on, beta.391+ebc0cf9, 'H'
 - [ ] #1 Decision recorded (Robert): which state 'associated without keys or IP' should trigger, and the prerelease vs release behaviour
 - [ ] #2 A reproduction (the 'H' hold on a no-PSRAM unit) fails on the old code and recovers on the fix without waiting for the hold release
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-04 otgw-dev (finding while reading TASK-2911, no work): this is a different path from the unarmed dead-link check of TASK-2911. loopWifi() runs wifiLinkProbeTick() only in WIFI_IDLE (networkStuff.ino:971-978); associated without keys or IP never reaches WIFI_IDLE, so neither the dead-link escalation nor the starved-heap counting (:821-834) runs there. Prerelease builds then fall back to the AP and never restart; release builds go to WIFI_FAILED after 10 attempts and restart. TASK-2911 closed with no guard (decision 2026-12-04 22:00); one fix does not cover both.
+<!-- SECTION:NOTES:END -->

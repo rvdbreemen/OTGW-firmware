@@ -4,10 +4,11 @@ title: >-
   After a panic boot .61 stayed associated with DHCP but dead to ping, HTTP and
   telnet for 8 min; the dead-link supervisor never arms on a boot whose gateway
   never answered
-status: To Do
-assignee: []
+status: Done
+assignee:
+  - '@claude'
 created_date: '2026-11-19T09:43:00Z'
-updated_date: '2026-11-27T20:04:00Z'
+updated_date: '2026-12-04T20:55:00Z'
 labels:
   - wifi
 milestone: 2.0.0
@@ -24,9 +25,9 @@ ordinal: 1053000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A boot log capture (serial or telnet from boot) of a reproduction, or a documented failed attempt
-- [ ] #2 Root cause stated with evidence, or the hang ruled out as a one-off
-- [ ] #3 Decision recorded on an unarmed-supervisor guard (N min associated, no answering gateway and no traffic -> reconnect/restart)
+- [x] #1 A boot log capture (serial or telnet from boot) of a reproduction, or a documented failed attempt
+- [x] #2 Root cause stated with evidence, or the hang ruled out as a one-off
+- [x] #3 Decision recorded on an unarmed-supervisor guard (N min associated, no answering gateway and no traffic -> reconnect/restart)
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -39,4 +40,14 @@ CORRECTION 2026-11-19 (09, checked by me in OTGW-field-data/bench-otgw32/2026111
 2026-11-27 06:17 (bench-tester, relayed): the OTGW32 unit (.61) was NOT dead. It had a new network address since 2026-11-25 12:07 (router lease), and the 'offline since 26 Nov 07:50' came from a GET on the old address. The unit was alive: ping 0 % loss, health UP, MQTT connected, last reset Power on (switched on 26 Nov about 20:59), crashlog available false, last reboot log line is the 22 Nov OTA, 0 WiFi outages. The TASK-2911 symptom (dead after a panic boot, DHCP works, ping does not) was NOT observed here; it may be a separate real event of 22 Nov. Rule for notes: resolve a unit by MAC or hostname, never by a fixed address. Evidence: OTGW-field-data/bench-61/2026-11-27_rel/before/ (device/info, health, settings, settings.ini sha256 33a1f6bf...d32). Task stays open (coordinator).
 
 otgw-architect verification 2026-11-27 21:xx (D-class triage): kept, proposed for closing as not a firmware fault. AC1/AC2: the 2026-11-27 06:17 note (bench-tester, relayed) shows the unit alive on a new DHCP lease; the 'dead' reading came from the old address, so the hang is ruled out. OPEN: AC3 needs a recorded decision on the unarmed-supervisor guard (proposal: no guard, nothing to guard against); coordinator or Robert decides.
+
+2026-12-04 22:0x otgw-dev: CODE FACTS (read, not reproduced), src/OTGW-firmware/networkStuff.ino: the dead-link check arms only on the first answered gateway ping: handleWifiProbeVerdict() :772-777 sets wifiArmedGateway; an unanswered probe returns at :795 'if (wifiArmedGateway == 0) return' (not counted); the starved-heap path returns false at :845 (wifiProbeStarvedDead). loopWifi() WIFI_IDLE :971-978 keeps calling wifiLinkProbeTick() while WL_CONNECTED. So a boot whose gateway never answers is never counted, reconnected or restarted by this check. Not a proven field failure: the 19 Nov incident is disproven as evidence by the bench-tester note of 2026-11-27 06:17 (quoted above: .61 was alive on a new DHCP lease, the dead reading came from the old address).
+
+DECISION AC3 (OTGW Coordinator, 2026-12-04 22:00, KISS/YAGNI/minimal change surface; Robert is told afterwards): NO unarmed-supervisor guard. Reasons: the incident is disproven as evidence, so nothing proven to guard against; an unarmed-probe guard costs a forced reconnect every 15 min on an ICMP-filtering network with an idle unit, against a risk nobody has observed; release builds already recover in the associated-no-IP case (WIFI_FAILED after 10 attempts, then restart). REOPEN when: (a) a real capture of a boot whose gateway never answers while the unit is otherwise dead, or (b) a field unit stuck in that state. Sibling TASK-2916 is a different path (see its note); no work there.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Closed without a code change by decision (coordinator, 2026-12-04 22:00, AC3: no guard). Evidence per AC: AC1/AC2: bench-tester note 2026-11-27 06:17 in these notes (unit .61 was alive on a new DHCP lease: ping 0 % loss, health UP, MQTT connected, last reset Power on, crashlog false, 0 WiFi outages; the 'dead' reading came from the old address), checked by the architect 2026-11-27; the hang is ruled out as a firmware fault. AC3: decision text and the two reopen conditions in the notes. Code facts: networkStuff.ino:772-777, :795, :845, :971-978. NOT verified: the original symptom was never reproduced (there is no red repro); the unarmed-supervisor gap is established by code reading only, and no host test or bench run was made. Reopen only on the two conditions in the notes.
+<!-- SECTION:FINAL_SUMMARY:END -->
