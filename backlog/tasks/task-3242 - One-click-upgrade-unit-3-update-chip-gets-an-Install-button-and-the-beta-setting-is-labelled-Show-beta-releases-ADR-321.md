@@ -3,10 +3,11 @@ id: TASK-3242
 title: >-
   One-click upgrade unit 3: update chip gets an Install button and the beta
   setting is labelled 'Show beta releases' (ADR-321)
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-03T23:08:51Z'
-updated_date: '2026-12-03T23:20:43Z'
+updated_date: '2026-12-04 01:06'
 labels: []
 milestone: 2.0.0
 dependencies:
@@ -23,12 +24,16 @@ ADR-321 and ADR-262. v2.js chip (v2.js:9275-9296) gets an Install action that op
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Web UI test: with a newer stable the chip shows Install; with beta off no beta is offered; with a beta running betas are offered
-- [ ] #2 The 'Show beta releases' label reuses updatecheckbeta and stays translatable in the settings UI (ADR-219); /update itself stays English
+- [x] #1 Web UI test: with a newer stable the chip shows Install; with beta off no beta is offered; with a beta running betas are offered
+- [x] #2 The 'Show beta releases' label reuses updatecheckbeta and stays translatable in the settings UI (ADR-219); /update itself stays English
 <!-- AC:END -->
 
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
 Owner per coordinator 00:19: otgw-ux-designer. ADR-321 Accepted.
+
+Implementation (otgw-ux-designer, 2026-12-04 02:1x), lane-ux-3242, banner beta.534 (re-bumped from 532 on the coordinator's order), not benched, not pushed. v2.js: the update notice (updShowNotice) gets an Install link (#hdrUpdInstall, href BASE+'update#github', key conn.upd_install; no extra request, no tag); the setting label updatecheckbeta is now 'Show beta releases' in the built-in English (two places) and in nl (Bètaversies tonen), de (Betaversionen anzeigen), el (Εμφάνιση εκδόσεων beta); conn.upd_install added in en, nl (Installeren), de (Installieren), el (Εγκατάσταση). docs/MANUAL.md label updated. /update stays English. otgw-webui confirmed (01:59) he does not touch this block or the row.
+
+Evidence: tests/webui/update-check-github.test.mjs 18 pass (4 new: Install link and no extra request, no notice no Install, beta rules stable/beta/off/on, label + i18n keys); against the OLD v2.js (origin/dev) 2 of the new ones fail (red). tests/webui/update-chip-install-phone.test.mjs (new, real Chrome, mobile emulation) 2 pass at 390 and 320 px, no horizontal scroll, Install on screen; against the OLD data dir both fail (red). i18n-lang 6, i18n-no-hardcoded 3, lang-menu 7, update-ask-chip-phone 1 all pass, run one file at a time. evaluate.py --quick 110 checks, 0 failed. Screenshot (synthetic, 320 px) C:\Users\rvdbr\AppData\Local\Temp\claude\d9c572fbc7f8e9ee\4a09efa0-cc57-45d4-88df-7d894f720356\scratchpad\ghshots\t3242-chip-320.png. NOT verified: real unit, native speakers for nl/de/el, Install end to end (depends on 3241 and a Pages release).
 <!-- SECTION:NOTES:END -->

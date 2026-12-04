@@ -361,6 +361,7 @@
       "status_title": "{{state}} · {{mode}} mode",
       "hostname_fallback": "device",
       "upd_new": "New version available: {{ver}}",
+      "upd_install": "Install",
       "upd_dismiss": "Hide until a newer version",
       "upd_ask_title": "Check for new versions?",
       "upd_ask_body": "The web UI can show a notice when a newer firmware is on GitHub. For that, your browser asks api.github.com at most every 6 hours; the gateway itself sends nothing. You can change this later in Settings.",
@@ -1228,7 +1229,7 @@
         "httppasswd": "Admin password",
         "ledblink": "Blink status LED",
         "updatecheck": "Check GitHub for new versions",
-        "updatecheckbeta": "Also tell about beta versions",
+        "updatecheckbeta": "Show beta releases",
         "legacyport25238enabled": "Legacy TCP port 25238",
         "mqttbroker": "Broker",
         "mqttbrokerport": "Port",
@@ -4590,7 +4591,7 @@
     nightlyrestart:  { cat: 'behavior', label: 'Nightly restart' },
     nightlyrestarthour: { cat: 'behavior', label: 'Restart hour', hint: '0–23' },
     updatecheck:     { cat: 'behavior', label: 'Check GitHub for new versions' },   // TASK-2023
-    updatecheckbeta: { cat: 'behavior', label: 'Also tell about beta versions' },    // TASK-2023
+    updatecheckbeta: { cat: 'behavior', label: 'Show beta releases' },    // TASK-2023
     // Most-used SAT fields get curated labels; the long tail falls back to the
     // humanised key under the SAT category (Phase 2: port full SAT metadata).
     satenabled:      { cat: 'sat', label: 'SAT enabled' },
@@ -9291,7 +9292,11 @@
       try { localStorage.setItem(UPD_DISMISS_KEY, tag); } catch (e) { }
       if (box.parentNode) box.parentNode.removeChild(box);
     });
-    box.appendChild(a); box.appendChild(x);
+    // TASK-3242: Install opens the update page, which fetches, checks and installs the release (ADR-321). The page does
+    // the work; this link only goes there, so the chip makes no extra request and the link needs no tag.
+    var inst = document.createElement('a'); inst.href = BASE + 'update#github'; inst.textContent = t('conn.upd_install'); inst.id = 'hdrUpdInstall';
+    inst.setAttribute('style', 'margin-left:8px;font-weight:700');
+    box.appendChild(a); box.appendChild(inst); box.appendChild(x);
     grp.parentNode.insertBefore(box, grp.nextSibling);
   }
   function updHdrGroup() {

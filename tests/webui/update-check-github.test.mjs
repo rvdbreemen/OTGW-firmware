@@ -118,8 +118,8 @@ function page({ settings, fw = '2.0.0-beta.382+e562f82', storage = {}, net }) {
       .filter((n) => n !== 'updHdrGroup' || SRC.indexOf('function updHdrGroup(') >= 0)
       .map((n) => extractFunction(SRC, n)).join('\n') +
     '\nreturn { maybeUpdateCheck: maybeUpdateCheck, updPickNewer: updPickNewer };';
-  const api = new Function('document', 'localStorage', 'fetch', 'setData', 'withDeviceInfo', 't', 'APIGW', body)(
-    doc, ls, window.fetch, setData, (cb) => cb({ fwversion: fw }), t, 'http://otgw.local/api/');
+  const api = new Function('document', 'localStorage', 'fetch', 'setData', 'withDeviceInfo', 't', 'APIGW', 'BASE', body)(
+    doc, ls, window.fetch, setData, (cb) => cb({ fwversion: fw }), t, 'http://otgw.local/api/', '/');
   return { api, doc, ls, calls, setData, queue: window.__otgwApiQueue };
 }
 const ok = (json) => Promise.resolve({ ok: true, status: 200, json: () => Promise.resolve(json), clone() { return { arrayBuffer: () => Promise.resolve(new ArrayBuffer(0)) }; } });
@@ -238,7 +238,7 @@ test('setting on: one GitHub request, outside the device queue, privacy-safe; th
 test('dismiss hides this version only', async () => {
   const s = page({ settings: { updatecheck: true, updatecheckasked: true }, net: () => ok(GITHUB_LIST) });
   s.api.maybeUpdateCheck(); await flush();
-  notice(s.doc).children[1].click();
+  notice(s.doc).children.filter((c) => c.tagName === 'BUTTON' || c.textContent === '×')[0].click();
   assert.equal(notice(s.doc), null);
   const s2 = page({ settings: { updatecheck: true, updatecheckasked: true }, storage: Object.fromEntries(s.ls._m), net: () => ok(GITHUB_LIST) });
   s2.api.maybeUpdateCheck(); await flush();
@@ -273,4 +273,52 @@ test('a firmware without the setting: nothing happens', async () => {
   const s = page({ settings: {}, net: () => ok(GITHUB_LIST) });
   s.api.maybeUpdateCheck(); await flush();
   assert.equal(s.calls.length, 0);
+});
+
+test('TASK-3242: the notice has an Install link to the update page; it adds no request and no tag', async () => {
+  const s = page({ settings: { updatecheck: true, updatecheckasked: true }, net: () => ok(GITHUB_LIST) });
+  s.api.maybeUpdateCheck(); await flush();
+  const n = notice(s.doc);
+  const inst = n.children.filter((c) => c.id === 'hdrUpdInstall')[0];
+  assert.ok(inst, 'an Install link is in the notice');
+  assert.equal(inst.textContent, 'Install');
+  assert.equal(inst.href, '/update#github', 'goes to the update page, which fetches and checks the release itself');
+  assert.equal(gh(s.calls).length, 1, 'still one GitHub request: the link adds none');
+  assert.equal(n.children[0].href, 'https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v2.0.0-beta.390', 'the release link stays');
+});
+
+test('TASK-3242: no newer release, no notice and so no Install link; a dismissed tag hides Install too', async () => {
+  const none = page({ settings: { updatecheck: true, updatecheckasked: true }, fw: '2.0.0-beta.390', net: () => ok(GITHUB_LIST) });
+  none.api.maybeUpdateCheck(); await flush();
+  assert.equal(notice(none.doc), null);
+  const dis = page({ settings: { updatecheck: true, updatecheckasked: true }, storage: { 'otgw-upd-dismissed': 'v2.0.0-beta.390' }, net: () => ok(GITHUB_LIST) });
+  dis.api.maybeUpdateCheck(); await flush();
+  assert.equal(dis.doc.getElementById('hdrUpdInstall'), null);
+});
+
+test('TASK-3242: stable build with "Show beta releases" off gets no beta; on, it does; a beta build always does', async () => {
+  const list = [REL('v2.0.0-beta.400'), REL('v2.0.0-beta.390')];
+  const off = page({ settings: { updatecheck: true, updatecheckasked: true, updatecheckbeta: false }, fw: '2.0.0', net: () => ok(list) });
+  off.api.maybeUpdateCheck(); await flush();
+  assert.equal(notice(off.doc), null, 'stable build, beta setting off: no beta offered');
+  const on = page({ settings: { updatecheck: true, updatecheckasked: true, updatecheckbeta: true }, fw: '2.0.0', net: () => ok(list.concat([REL('v2.0.1-beta.1')])) });
+  on.api.maybeUpdateCheck(); await flush();
+  assert.equal(notice(on.doc).children[0].textContent, 'New version available: v2.0.1-beta.1');
+  const run = page({ settings: { updatecheck: true, updatecheckasked: true, updatecheckbeta: false }, fw: '2.0.0-beta.382', net: () => ok(list) });
+  run.api.maybeUpdateCheck(); await flush();
+  assert.equal(notice(run.doc).children[0].textContent, 'New version available: v2.0.0-beta.400', 'a beta build is told about betas without the setting');
+});
+
+test('TASK-3242: the settings row is labelled "Show beta releases" in the built-in English, and nl, de, el have the Install key and a label', () => {
+  assert.match(SRC, /"updatecheckbeta": "Show beta releases"/);
+  assert.match(SRC, /updatecheckbeta: \{ cat: 'behavior', label: 'Show beta releases' \}/);
+  assert.doesNotMatch(SRC, /Also tell about beta versions/);
+  assert.match(SRC, /"upd_install": "Install"/);
+  for (const l of ['nl', 'de', 'el']) {
+    const raw = fs.readFileSync(new URL('../../i18n/' + l + '.json', import.meta.url), 'utf8');
+    const d = JSON.parse(raw);
+    assert.ok(d.conn && d.conn.upd_install && d.conn.upd_install !== 'Install', l + ': conn.upd_install is translated');
+    const lab = raw.match(/"updatecheckbeta": "([^"]*)"/g);
+    assert.equal(lab.length, 2, l + ': hint and label both present');
+  }
 });
