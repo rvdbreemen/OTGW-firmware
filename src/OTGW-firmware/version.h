@@ -4,7 +4,7 @@
 
 #define _VERSION_MAJOR 1
 #define _VERSION_MINOR 7
-#define _VERSION_PATCH 10
+#define _VERSION_PATCH 11
 #define _VERSION_BUILD 3712
 #define _VERSION_GITHASH "cc21784"
 //#define _VERSION_PRERELEASE beta.2
