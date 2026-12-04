@@ -1833,7 +1833,7 @@
     "sat_room_src_simulation": "Simulation",
     "sat_room_src_estimate": "Schätzung",
     "sat_room_src_none": "keine",
-    "sat_room_src_other": "extern",
+    "sat_room_src_other": "externe Quelle",
     "sat_ble_pin": "SAT nutzt den BLE-Sensor {{name}} für die Raumtemperatur. Bestätige ihn oder wähle einen anderen Sensor.",
     "sat_ble_pin_confirm": "Bestätigen",
     "sat_ble_pin_change": "Ändern",

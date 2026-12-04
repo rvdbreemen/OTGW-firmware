@@ -1833,7 +1833,7 @@
     "sat_room_src_simulation": "simulatie",
     "sat_room_src_estimate": "schatting",
     "sat_room_src_none": "geen",
-    "sat_room_src_other": "extern",
+    "sat_room_src_other": "externe bron",
     "sat_ble_pin": "SAT gebruikt BLE-sensor {{name}} voor de kamertemperatuur. Bevestig dit, of kies een andere sensor.",
     "sat_ble_pin_confirm": "Bevestigen",
     "sat_ble_pin_change": "Wijzigen",
