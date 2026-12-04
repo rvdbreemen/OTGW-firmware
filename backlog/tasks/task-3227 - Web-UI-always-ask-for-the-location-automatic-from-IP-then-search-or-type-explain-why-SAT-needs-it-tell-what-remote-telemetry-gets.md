@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-03T17:59:00Z'
-updated_date: '2026-12-04 01:12'
+updated_date: '2026-12-04 15:37'
 labels:
   - webui
   - sat
@@ -52,4 +52,6 @@ Not verified (verbatim): real GeoJS/Open-Meteo contact; screenshots at 320, 375 
 2026-12-04 02:12 bench result beta.533+3250287 (.76 and .63, externals mocked): PASS dialog on 0,0 with GeoJS fetch without click, opt-out two steps saved and survives reload, no dialog and 0 external calls with coordinates, phone 320/375 no scroll and 44 px buttons. Settings row shows coordinates only, by design (spec docs/design/location-dialog-3227.md:119, no place name stored; map link only in the dialog coordinate form, v2.js locMapUrl). Open: weather credit on a unit with SAT UI on, opt-out persistence over a reboot, packet-level gateway outbound check, real GeoJS/Open-Meteo contact.
 
 2026-12-04 02:16 webui: correction to the 02:12 bench line above: my announcement that the Settings row shows place name and a map link was wrong. The spec says coordinates only (docs/design/location-dialog-3227.md:119) and the map link lives only in the dialog coordinate form; build 533 matches the spec. PUSH HOLD by the coordinator: ADR-318 is still Proposed (third-party calls from the browser, a privacy decision for Robert); push only after his yes or a changed ADR. Lane wt-ba-3211 and the beta.533 artifacts are kept until then, no rebuild.
+
+2026-12-04 16:45 webui: ADR-318 is Accepted on origin/dev (c220587d2, Robert answered A, coordinator relay 16:43), so the earlier line 'ADR-318 is still Proposed' is outdated and AC9 is covered by the Accepted ADR. The push hold is lifted. Lane rebuilt as one web bundle with TASK-3225 and TASK-3047: branch lane/ba-3211 HEAD f02c34d28 on origin/dev e7e08a63e, this task re-bumped to beta.539 (the old beta.533 artifacts no longer match). Waits for the 3129 push, then rebase, re-bump, firmware build (key ui_locationoptout), bench read-back and screenshot run.
 <!-- SECTION:NOTES:END -->
