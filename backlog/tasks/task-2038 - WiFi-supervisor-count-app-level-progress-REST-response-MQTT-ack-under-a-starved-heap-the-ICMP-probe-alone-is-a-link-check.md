@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-11-19T00:54:00Z'
-updated_date: '2026-12-04T21:24:00Z'
+updated_date: '2026-12-04T21:28:00Z'
 labels:
   - wifi
   - watchdog
@@ -41,4 +41,6 @@ PLAN (otgw-dev, 2026-12-04 22:3x, plan only, no code, no build). Milestone 2.1.0
 
 <!-- SECTION:NOTES:BEGIN -->
 Line correction of the plan (checked with grep on origin/dev 5628a0804): wifiLanTrafficSeen networkStuff.ino:724; handleWifiProbeVerdict :768 (answered probe resets wifiDeadProbes at :782); wifiProbeStarvedDead :843; wifiLinkProbeOnReconnect resets/keeps the streak near :907-920.
+
+2026-12-04 22:3x DECISIONS on the plan (OTGW Coordinator, maintainer-delegated): progress window 120 s OK; 'MQTT connected' alone does NOT count as progress; counts as progress: a completed REST response, a handled MQTT message/ack, a port 25238 byte. The ADR amending ADR-258/261 is written as PROPOSED via adr-kit when the code exists (signer for relate/accept is Robert, never self-accepted). Milestone 2.1.0: does not compete for the 2.0.0 build/bench slots. Plan only so far: no code, no build.
 <!-- SECTION:NOTES:END -->
