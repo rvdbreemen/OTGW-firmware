@@ -4094,6 +4094,7 @@ uint8_t satLoadPidState()
 // satControlLoopRun() on the loop task (satRestartStep() passed), so a REST mode change never writes the flash itself.
 static const char SAT_PWM_STATE_FILE[] PROGMEM = "/sat_pwm_state.json";
 static int8_t _sat_pwmSavedFlag = -1;   // -1 = not read yet
+static bool   _sat_pwmFileFound = false;   // TASK-3178: the flag file existed at the restart (for the narration)
 
 static bool satLoadPwmEnabled()
 {
@@ -4101,6 +4102,7 @@ static bool satLoadPwmEnabled()
     _sat_pwmSavedFlag = 0;
     File f = LittleFS.open(FPSTR(SAT_PWM_STATE_FILE), "r");
     if (f) {
+      _sat_pwmFileFound = true;
       char buf[24];
       size_t len = f.readBytes(buf, sizeof(buf) - 1);
       buf[len] = 0;
@@ -4131,7 +4133,12 @@ static void satSavePwmEnabled(bool enabled)
 static void satRestoreControlMode()
 {
   state.sat.eControlMode = SAT_MODE_CONTINUOUS;
-  if (satLoadPwmEnabled()) satSetControlMode(SAT_MODE_PWM);
+  const bool pwm = satLoadPwmEnabled();
+  if (pwm) satSetControlMode(SAT_MODE_PWM);
+  // TASK-3178: say once which of the three starts this is; the change used to be silent (a lost flag looked like "SAT chose continuous").
+  satNarrate_P(pwm ? PSTR("Restart: saved PWM flag, PWM resumed")
+                   : _sat_pwmFileFound ? PSTR("Restart: saved PWM flag off, continuous")
+                                       : PSTR("Restart: no saved PWM flag, continuous"));
 }
 
 // Control loop, once per pass: the PWM-enabled flag follows the mode (entry 121).

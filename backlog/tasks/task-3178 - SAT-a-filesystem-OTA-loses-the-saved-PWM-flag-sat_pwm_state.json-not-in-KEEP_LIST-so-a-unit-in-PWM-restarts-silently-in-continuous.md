@@ -6,6 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-02T05:09:00Z'
+updated_date: '2026-12-04 11:26'
 labels: []
 dependencies: []
 priority: high
@@ -26,3 +27,9 @@ Field: gruijter 2026-11-29 (OTGW-field-data/gruijter/2026-11-29_beta.496-504_24h
 - [ ] #4 python evaluate.py --quick shows no new FAIL; esp32-combo build; DRAM/flash delta in the notes
 - [ ] #5 Bench (bench-tester): on a unit in PWM (control_mode pwm or a sustained overshoot), a filesystem-only OTA, then after the reboot the telnet log shows PWM restored (SATMODE from=1 to=2) and /sat_pwm_state.json still present; the same test on the old build shows continuous (red) if a unit and slot allow, else say it was not run
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+PLAN 12:3x (otgw-dev, coordinator order 12:30, no plan wait): fresh lane from origin/dev b75b7225d; the old rescued commit 26f2c6ea9 (lane/task-3178-pwm-keep, 435 behind) is the source, redone without its banner churn. (1) KEEP_LIST gets {/sat_pwm_state.json, 16} before /reboot_count.txt (reboot_log stays last); sum 12892 <= KEEP_TOTAL_MAX 13056, no cap change. (2) satRestoreControlMode narrates the three starts once (telnet only, PSTR). Nothing saved or restored differently: what is saved and when is untouched. READ FIRST: TASK-3195 (upload guard + mkdir in FSexplorer/settingStuff; does not touch KEEP_LIST, no overlap); ADR-305 line 314: entry 121 (flag is restored) and 462 (only the flag returns, phase starts fresh) are not overturned, keeping the file agrees with both. Tests: tests/test_fs_update_keep.py EXPECTED_KEEP (real KEEP_LIST parsed), tests/test_sat_pwm_restore_narration_3178.py (real satPwmFlag block + satRestoreControlMode), red on old source, green on fix. Then evaluate --quick, bump, commit, build esp32-combo (commit charge < 82 %), bench request, no push before bench OK and slot.
+<!-- SECTION:PLAN:END -->

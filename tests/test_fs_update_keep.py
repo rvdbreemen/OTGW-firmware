@@ -92,6 +92,7 @@ EXPECTED_KEEP = {
     "/sat_advice7d.json": 448,   # TASK-3163 (ADR-310): SAT_CA_FILE_BUF, 7 daily slots
     "/dallas_labels.ini": 2048,
     "/sat_markers.json": 2560,
+    "/sat_pwm_state.json": 16,   # TASK-3178: {"pwm":0|1}, 9 B; a filesystem update must not drop a unit out of PWM
     "/reboot_count.txt": 16,
     "/reboot_log.txt": 4780,   # TASK-1931: REBOOT_LOG_FILE_MAX, 20 x 239 B
 }
