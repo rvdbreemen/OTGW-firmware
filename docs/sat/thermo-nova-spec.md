@@ -2,6 +2,8 @@
 
 This document describes SAT (Smart Autotune Thermostat) as implemented in Alexwijn/SAT, branch `releases/thermo-nova`, commit `7beaaf531ee99dc74a19ac74f3c06ce7f2922cfb` (2026-03-18). There is no separate specification document, so this code is the ground truth. The document is meant for Sergeant D to validate and correct.
 
+What changed in Alex Wijn's SAT 5.1.0 (`9c2fad9`) since this commit, and how 5.1.0 compares with our firmware: `docs/sat/alex-sat-5.1.0-delta.md` (section 7 for our firmware).
+
 How to read the citations:
 
 - `file:line` and `file:line-line` are relative to `custom_components/sat` in that commit. To open one on GitHub use `https://github.com/Alexwijn/SAT/blob/7beaaf531ee99dc74a19ac74f3c06ce7f2922cfb/custom_components/sat/<file>#L<n>`, or `#L<n>-L<m>` for a range. Example: `pwm.py:120-134` is `.../custom_components/sat/pwm.py#L120-L134`.

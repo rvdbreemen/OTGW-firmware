@@ -18,6 +18,7 @@ Author: Agent: Claude (otgw-architect), 2026-11-28. Directive: Robert, 2026-11-2
 4. [PID (spec section 2)](#4-pid-spec-section-2)
 5. [Other new modules](#5-other-new-modules)
 6. [Not verified](#6-not-verified)
+7. [5.1.0 compared with our firmware](#7-510-compared-with-our-firmware)
 
 ## 1. PWM and mode switching (spec section 4)
 
@@ -106,6 +107,54 @@ The line numbers for these are still to be added. *Reading:* the PID behaviour n
 
 ## 6. Not verified
 
-- Our firmware. This file compares Alex's code with itself (7beaaf5 vs 5.1.0) and with ADR-305/306 as written, not with `SAT*.ino`.
+- Sections 1 to 5 compare Alex's code with itself (7beaaf5 vs 5.1.0) and with ADR-305/306 as written. Section 7 (added 2026-12-04) compares 5.1.0 with our firmware.
 - The release-to-wall-thermostat behaviour per coordinator type (section 3).
 - `climate.py` and `demand_control.py` outside the lines cited; `outside_temperature.py`; the PID line numbers.
+
+## 7. 5.1.0 compared with our firmware
+
+Added 2026-12-04 by Agent: Claude (otgw-architect), TASK-3153, coordinator order 14:56. Every citation in this section was opened on 2026-12-04: ours in `src/OTGW-firmware/SATcontrol.ino` and `SATcycles.ino` at origin/dev `34482bdf3`, 5.1.0 in `other-projects/SAT-develop/custom_components/sat/` (`UPSTREAM_COMMIT` `9c2fad9`). Under ADR-292 our implementation and the register lead: "differs" is a fact about the code, not a defect. Register entries are cited by number only.
+
+**Status: draft, not yet second-read.** No row is to be used publicly (Discord, Q-CMP1a) until a second reader has opened both citations of that row and tried to refute it (`.claude/rules/sat-ground-truth.md`).
+
+### 7.1 PWM and mode switching
+
+| # | Rule | 5.1.0 (fact) | Ours (fact) | Same? |
+|---|---|---|---|---|
+| 1 | Continuous to PWM: margin and hold | flow at or above the reference + 3.0 C (`cycles/const.py:10`) for 60 s (`const.py:21`), `heating_control.py:388` | flow at or above this tick's request + `fPwmSwitchMargin` (default 3.0, ADR-306) for 60 s (`SATcycles.ino:36`, `:1387-1388`) | Same margin and hold |
+| 2 | Reference of that comparison | highest request of the last 300 s (`heating_control.py:388`, `const.py:22`) | this tick's request (`SATcycles.ino:1369-1372`, entry 497) | **Differs** (ours kept by entry 497) |
+| 3 | Switch needs a burning flame | yes (`heating_control.py:380-382`) | yes (`SATcycles.ino:1373-1376`) | Same |
+| 4 | Switch can be turned off | option `overshoot_protection` (`heating_control.py:357`) | no option found in `satCycleCheckOvershootSwitch()` (`SATcycles.ino:1361-1402`) | **Differs** |
+| 5 | Hot-water guard | 300 s (`const.py:19`), on enable (`heating_control.py:368`) and on the exits (`:426`) | 300 s (`SATcycles.ino:51`), on enable (`:1365`) and on the exits (`:1419`) | Same |
+| 6 | Underheat exit | flow at or below request - 3.0 C (`heating_control.py:450`, `cycles/const.py:11`) for 180 s (`const.py:23`), only after 180 s of flame (`heating_control.py:446`, `:481-486`) | flow at or below request - 3.0 C (`SATcycles.ino:37`) for 180 s (`:41`), only after 180 s of flame (`:46`, `:1431-1433`) | Same (ADR-307 item a) |
+| 7 | Saturation exit | off time 0 for 300 s (`const.py:24`), only with a learned boiler floor as evidence (`heating_control.py:495`, `:524-534`); at once when the target changed in the last 300 s (`:499-505`, `const.py:25`) | off time 0 for 300 s (`SATcycles.ino:47`, `:1455-1463`); no floor check and no target-change rule in `satCycleCheckPwmExits()` (`:1415-1466`) | **Differs** |
+| 8 | At-max exit | request at or above the maximum setpoint disables PWM (`heating_control.py:275-276`) | request at or above the effective maximum leaves PWM (`SATcontrol.ino:8810-8814`) | Same rule |
+| 9 | Heater off (cold, valves, summer) | PWM suspended, stays enabled (`heating_control.py:302`, `pwm.py:132-143`) | PWM ended, mode continuous (`satPwmDisableOnHeaterOff()`, `SATcontrol.ino:1825-1835`, called at `:8638`, `:8656`, `:8902`) | **Differs today**; entry 593 chose 5.1.0's way, ADR-323 (Proposed) |
+| 10 | Off wait and hourly limit | ON from IDLE at once, else after the off time; blocked at `cycles_per_hour` (`pwm.py:225-226`) | ON at PWM entry at once, else after the off time; blocked at 3 or 4 per hour, none for a heat pump (`SATcontrol.ino:1645-1668`, `:490-497`; `SATcycles.ino:440-447`) | Same rule; our limit has fixed choices |
+| 11 | Hourly start list on reset | `reset()` empties it (`pwm.py:102-105`); `disable()` keeps it (`:127-130` via `_clear_phase`, `:107-117`) | `satPwmReset()` keeps the per-hour counter (`SATcontrol.ino:1763-1766`) | **Differs** on `reset()` |
+| 12 | Boiler floor (effective ON temperature) | kept by `reset()`, `disable()` and `suspend()` (`pwm.py:102-143`, `_clear_phase` does not touch it); filter 0.3/0.7 (`:292-296`) | set to 0 by `satPwmReset()` (`SATcontrol.ino:1778`), so cleared at every mode change; same 0.3/0.7 filter (`:1541`) | **Differs** (entry 524) |
+| 13 | Ignition wait and minimum burn | 600 s (`const.py:18`); minimum 180 s (`const.py:17`) | 600 s (`SATcontrol.ino:1251`); minimum 180 s (`:1247`) | Same (ADR-307 item h) |
+| 14 | End-of-cycle verdict | continuous OVERSHOOT enables, PWM UNDERHEAT disables; skipped with `overshoot_protection` off or PWM forced (`heating_control.py:347-351`) | same two actions (`SATcycles.ino:1036-1050`); no option to skip | Same actions; option differs (row 4) |
+| 15 | Restart | resumes PWM in the OFF phase from the saved switch time (`pwm.py:167-185`) | restores the PWM flag only; phase fresh, and the first ON skips the off wait (`SATcontrol.ino:4133-4140`, `:1808`) | **Differs**; Q-PWMBOOT1a open |
+
+### 7.2 Cold cutoff
+
+| # | Rule | 5.1.0 (fact) | Ours (fact) | Same? |
+|---|---|---|---|---|
+| 16 | Heater ON above the cold setpoint | `requested_setpoint > COLD_SETPOINT` (`heating_control.py:90`), 22 for every system (`const.py:41`) | per system: underfloor 22.0, radiators 28.2 (`SATcontrol.ino:455-459`); "at or below" idles (entry 98) | **Differs** for radiators |
+| 17 | Hysteresis after a cutoff | none (`heating_control.py:90`) | 0.5 C for both systems today (`SATcontrol.ino:143`, `:486`, `:8767`); entry 592 removes it for underfloor (TASK-3253, ADR-322 Proposed) | **Differs today**; underfloor follows after TASK-3253 |
+
+### 7.3 Missing inputs and frost
+
+| # | Rule | 5.1.0 (fact) | Ours (fact) | Same? |
+|---|---|---|---|---|
+| 18 | Missing signal handling | boiler, outside, rooms or inside temperature missing: HOLDING, RELEASED after 600 s (`demand_control.py:942-956`, `fail_safe.py:49-57`, `const.py:33`) | outside temperature older than 1 h: SAT hands the boiler back at once, CS=0, CH=1 (`SATcontrol.ino:2937`, `:4531-4540`) | **Differs** (timing and action) |
+| 19 | Room temperature lost | after 120 s the thermostat, then the mean of the radiator thermostats (`inside_temperature.py:56`, `:58-81`, `const.py:34`); if still none, a missing signal (row 18) | heating continues on the heating curve alone, PID terms 0 (`SATcontrol.ino:8555-8571`, entries 38, 46) | **Differs** |
+| 20 | Frost protection | with HVAC off: room at or below the setting, heat at least 30 C until 1.0 C above (`demand_control.py:639-650`, `:999-1008`, `const.py:35-36`) | with SAT off and no thermostat seen: room at or below 6.0, CS=30 and CH=1 until 7.0 (`SATcontrol.ino:2757-2785`, entries 460, 461, 485) | Same idea; ours fixed values and only without a thermostat |
+| 21 | Control-loop watchdog | repair issue after 900 s without a completed pass (`watchdog.py:19-24`, `const.py:32`) | not found: a grep for "watchdog" and "stall" in `SATcontrol.ino` finds only the boiler stalled-ignition check (`:1028`, `:1100-1104`); other files not searched | Not found in our SAT code |
+
+### 7.4 Not covered in this section
+
+- The tolerance band (ADR-250, entries 326 to 384) and its 5.1.0 counterpart, if any: not compared.
+- The PID, the heating curve and its self-tune, solar gain, summer simmer, presets, areas and the new 5.1.0 modules of section 5: not compared.
+- The rows above are the open-and-cite set of 2026-12-04; a row not here is not a claim of sameness.

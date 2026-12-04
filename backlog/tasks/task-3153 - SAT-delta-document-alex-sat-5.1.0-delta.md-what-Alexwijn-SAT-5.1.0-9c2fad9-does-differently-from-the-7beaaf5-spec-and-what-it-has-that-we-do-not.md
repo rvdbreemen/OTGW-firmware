@@ -3,10 +3,11 @@ id: TASK-3153
 title: >-
   SAT: delta document alex-sat-5.1.0-delta.md, what Alexwijn SAT 5.1.0 (9c2fad9)
   does differently from the 7beaaf5 spec and what it has that we do not
-status: To Do
+status: In Progress
 assignee:
   - '@architect'
 created_date: '2026-11-28T12:05:00Z'
+updated_date: '2026-12-04T13:57:00Z'
 labels:
   - sat
   - docs
@@ -24,8 +25,14 @@ Robert's order of 2026-11-28 12:47 (register entry 536, corrected by entry 537):
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 PWM and mode-switching sections of the delta with file:line at 9c2fad9
+- [x] #1 PWM and mode-switching sections of the delta with file:line at 9c2fad9
 - [ ] #2 The other spec sections of the delta, one by one
-- [ ] #3 Cross-reference from docs/sat/thermo-nova-spec.md to the delta
+- [x] #3 Cross-reference from docs/sat/thermo-nova-spec.md to the delta
 - [ ] #4 Facts and readings are marked; a second reader opened the cited lines before the delta is used publicly
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-04 (otgw-architect, coordinator 14:56): section 7 added to docs/sat/alex-sat-5.1.0-delta.md: 5.1.0 vs our firmware, 21 rows (PWM and mode switching 15, cold cutoff 2, missing inputs and frost 4), both sides cited and opened 2026-12-04 (ours at origin/dev 34482bdf3, 5.1.0 at 9c2fad9). Differences: 2 (reference of the switch), 4 (overshoot_protection option), 7 (saturation evidence and target-change rule), 9 (heater off, ADR-323), 11 (reset empties the hourly list), 12 (boiler floor reset, entry 524), 15 (restart, Q-PWMBOOT1a), 16-17 (cold setpoint, hysteresis; TASK-3253), 18-19 (missing inputs), 20 (frost scope), 21 (watchdog not found). Cross-reference added at the top of docs/sat/thermo-nova-spec.md (AC3). Status: draft, not second-read; AC4 open until a second reader opens both citations per row. Not covered: tolerance band, PID, curve, self-tune, solar, summer, presets, areas, new modules.
+<!-- SECTION:NOTES:END -->
