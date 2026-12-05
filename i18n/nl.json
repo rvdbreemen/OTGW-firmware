@@ -1748,6 +1748,8 @@
     "sat_sim_change_failed": "Simulatie kon niet worden gewijzigd (misschien is er een echte ketel aangesloten).",
     "sat_sim_unavailable": "Er is een echte ketel aangesloten. De simulatie voor de testopstelling is niet beschikbaar.",
     "sat_status_retrying": "SAT-status kon niet worden geladen. Opnieuw proberen…",
+    "sat_status_lowheap": "De gateway heeft nu te weinig geheugen. Opnieuw proberen…",
+    "sat_noloc_nostatus": "De locatie is niet ingesteld (0,0), dus zelf inregelen kan de zon niet plaatsen.",
     "sat_status_unavailable": "SAT-status is niet beschikbaar op dit apparaat.",
     "sat_summer_active_hours": "Actief ({{hours}} h)",
     "sat_system_radiator": "radiatoren",

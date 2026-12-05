@@ -362,7 +362,7 @@
   </div>
 
   <!-- no-data banner: shown when /api/v2/sat/status is unreachable (older firmware / build without SAT) -->
-  <div class="card" id="satNoData" style="display:none;text-align:center;color:var(--muted)" data-i18n="h_mon.sat_nodata">SAT status is unavailable on this device.</div>
+  <div class="card" id="satNoData" style="display:none;text-align:center;color:var(--muted)"><div id="satNoDataMsg" data-i18n="h_mon.sat_nodata">SAT status is unavailable on this device.</div><div class="sat-hint" id="satNoDataLoc" hidden></div></div>
 
   <!-- TASK-1507: beta notice, filled and shown by v2.js only on a prerelease firmware; dismissed per browser session -->
   <div id="satBetaNotice" class="pic-banner warn" role="note" style="display:none">

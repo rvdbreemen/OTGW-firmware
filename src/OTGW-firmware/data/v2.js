@@ -1911,6 +1911,8 @@
       "sat_sim_change_failed": "Could not change simulation (a real boiler may be connected).",
       "sat_sim_unavailable": "A real boiler is connected. Bench simulation is unavailable.",
       "sat_status_retrying": "Couldn’t load SAT status. Retrying…",
+      "sat_status_lowheap": "The gateway is short of memory right now. Retrying…",
+      "sat_noloc_nostatus": "Your location is not set (0,0), so the self-tune cannot place the sun.",
       "sat_status_unavailable": "SAT status is unavailable on this device.",
       "sat_summer_active_hours": "Active ({{hours}} h)",
       "sat_system_radiator": "radiator",
@@ -5172,6 +5174,7 @@
       maybeShowOnboarding();   // TASK-997: first-time wizard, once settings (ui_onboarded) are known
       maybeLocAsk();   // TASK-3227: the location dialog while satweatherlat and satweatherlon are both 0
       if (satLastData) satRenderTune(satLastData);   // TASK-3179: the self-tune hint follows the stored location
+      else satRenderNoStatusLoc();
     }).catch(function () { });
   }
   function fieldDirty(k) { return Object.prototype.hasOwnProperty.call(setDirty, k); }
@@ -7736,9 +7739,19 @@
     }).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r; });
   }
 
+  // TASK-3179: while the device answers sat/status 503 "low heap", ask once per poll (not 3 tries) so the page adds no load to a starved device.
+  // A device that is starved further closes the connection without a body (restAPI.ino sendApiBusy): that is a network error here and keeps the generic text.
+  var satLowHeap = false;
   function fetchSatPage() {
-    fetchWithRetry(APIGW + 'v2/sat/status')
-      .then(function (r) { return r.ok ? r.json().catch(function () { return null; }).then(function (j) { return { status: r.status, json: j }; }) : { status: r.status, json: null }; })
+    fetchWithRetry(APIGW + 'v2/sat/status', undefined, satLowHeap ? 1 : undefined)
+      .then(function (r) {
+        if (r.ok) return r.json().catch(function () { return null; }).then(function (j) { satLowHeap = false; return { status: r.status, json: j }; });
+        return r.json().catch(function () { return null; }).then(function (j) {
+          var m = j && j.error && j.error.message;
+          satLowHeap = (r.status === 503 && m === 'low heap');
+          return { status: r.status, json: null, lowHeap: satLowHeap };
+        });
+      })
       .then(function (res) {
         var d = res.json;
         var nd = document.getElementById('satNoData'), body = document.getElementById('satBody');
@@ -7750,16 +7763,19 @@
           // Distinguish "this device has no SAT endpoint" (404) from a transient
           // load-shed 503: the latter self-heals on the 5 s poll, so say so.
           if (nd) {
-            nd.textContent = (res.status === 404)
+            var nm = document.getElementById('satNoDataMsg') || nd;
+            nm.textContent = (res.status === 404)
               ? t('tools.sat_status_unavailable')
-              : t('tools.sat_status_retrying');
+              : t(res.lowHeap ? 'tools.sat_status_lowheap' : 'tools.sat_status_retrying');
             nd.style.display = '';
           }
           if (body) body.style.display = 'none';
+          satRenderNoStatusLoc();
           return;
         }
         if (nd) nd.style.display = 'none'; if (body) body.style.display = '';
         satLastData = d;
+        satRenderNoStatusLoc();   // TASK-3179: status is here, the banner line goes
         if (d.enabled !== undefined) satEnabledLive = !!d.enabled;   // TASK-1737 (renderSatPage applies the lock)
         syncSatBetaNotice();   // TASK-1507: once per page load
         try { renderSatPage(d); } catch (e) { }
@@ -7770,10 +7786,31 @@
         // instead of a wall of dashes. Self-heals on the next poll once reachable.
         if (!satLastData) {
           var nd = document.getElementById('satNoData'), body = document.getElementById('satBody');
+          var nm2 = document.getElementById('satNoDataMsg');
+          if (nm2) nm2.textContent = t('tools.sat_status_retrying');   // the markup text says "unavailable on this device": not true for a device that does not answer now
           if (nd) nd.style.display = ''; if (body) body.style.display = 'none';
+          satRenderNoStatusLoc();
         }
       });
     fetchSatPageWeather();
+  }
+
+  // TASK-3179: no status answer yet (satBody is hidden, so the self-tune card is too): the banner still says what the settings already show,
+  // location 0,0 with SAT and the self-tune on. Status is not needed for that, but it is for a sun elevation from Home Assistant, so the text claims no more.
+  function satRenderNoStatusLoc() {
+    var el = document.getElementById('satNoDataLoc'); if (!el) return;
+    var w = satLastWeather, lat = parseFloat(w && w.latitude), lon = parseFloat(w && w.longitude);
+    var zero = (!isNaN(lat) && !isNaN(lon)) ? (lat === 0 && lon === 0) : locIsUnset();
+    var on = function (k) { return !!(setData[k] && ('' + setData[k].value) === 'true'); };
+    var show = !satLastData && zero && on('satenabled') && on('satcurveselftune') && !locOptedOut();
+    if (!show) { el.hidden = true; el.textContent = ''; el.removeAttribute('data-sig'); return; }
+    var sig = 'noloc|' + i18nLang;
+    if (!el.hidden && el.getAttribute('data-sig') === sig) return;   // keep the button (and its focus) while nothing changed
+    el.setAttribute('data-sig', sig); el.textContent = ''; el.hidden = false;
+    var sp = document.createElement('span'); sp.textContent = t('tools.sat_noloc_nostatus') + ' ';
+    var a = document.createElement('button'); a.type = 'button'; a.className = 'sat-link';
+    a.textContent = t('loc.row_set'); a.addEventListener('click', locOpenDialog);
+    el.appendChild(sp); el.appendChild(a);
   }
 
   function fetchSatPageWeather() {
@@ -7825,7 +7862,7 @@
   window.__satDbg = function () {
     var b = document.getElementById('satTuneProgress');
     return { weather: satLastWeather ? JSON.parse(JSON.stringify(satLastWeather)) : null, needsLoc: satTuneNeedsLoc(satLastData, satLastWeather), source: satLastData && satLastData.sun_elevation_source,
-      selfTune: satLastData && satLastData.curve_self_tune, running: !!(satLastData && satLastData.curve_tune && satLastData.curve_tune.running),
+      vis: document.visibilityState, hidden: document.hidden, lowHeap: satLowHeap, selfTune: satLastData && satLastData.curve_self_tune, running: !!(satLastData && satLastData.curve_tune && satLastData.curve_tune.running),
       unsetInSettings: locIsUnset(), sig: b && b._tuneSig ? String(b._tuneSig).slice(-40) : null, html: b ? b.innerHTML.slice(0, 300) : null };
   };
   function satRenderTune(d) {
@@ -8415,6 +8452,7 @@
     var wc = document.getElementById('satWeatherCredit');
     if (wc) { wc.hidden = !(w && w.enabled); if (!wc.hidden) wc.innerHTML = locCreditHtml('credits.weather', LOC_URL_OM, 'Open-Meteo.com'); }
     if (satLastData) satRenderTune(satLastData);   // TASK-3179: the self-tune hint follows the location
+    else satRenderNoStatusLoc();
     if (!w || !w.enabled) { satKv('satWeatherKv', [[t('tools.kv_weather'), t('tools.disabled')]]); txt('satCoords', ''); return; }
     var valid = !!w.valid;
     var mins = (valid && w.age_seconds >= 0) ? Math.floor(w.age_seconds / 60) : null;

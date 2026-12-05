@@ -1748,6 +1748,8 @@
     "sat_sim_change_failed": "Simulation konnte nicht geändert werden (eventuell ist ein echter Kessel angeschlossen).",
     "sat_sim_unavailable": "Ein echter Kessel ist angeschlossen. Prüfstand-Simulation nicht verfügbar.",
     "sat_status_retrying": "SAT-Status konnte nicht geladen werden. Neuer Versuch…",
+    "sat_status_lowheap": "Dem Gateway fehlt gerade Speicher. Neuer Versuch…",
+    "sat_noloc_nostatus": "Der Standort ist nicht eingestellt (0,0), daher kann die Selbstanpassung den Sonnenstand nicht bestimmen.",
     "sat_status_unavailable": "SAT-Status ist auf diesem Gerät nicht verfügbar.",
     "sat_summer_active_hours": "Aktiv ({{hours}} h)",
     "sat_system_radiator": "Heizkörper",
