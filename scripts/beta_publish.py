@@ -53,6 +53,10 @@ REPO_SLUG = "rvdbreemen/OTGW-firmware"
 MAX_BODY = 125000                      # GitHub refuses a release body over this many characters (HTTP 422)
 MIN_SOAK_MINUTES = 60
 EM_DASH = "—"
+SAT_HEADING = "## SAT is off by default"   # required section: the shortened body is cut here (TASK-3281)
+SAT_EXPERIMENTAL_RE = re.compile(r"\bSAT\b.*\bexperimental\b|\bexperimental\b.*\bSAT\b", re.I)
+# The on/off heat-pump type (3 h cycle) stays experimental (Robert): a line about that type may say so.
+HEAT_PUMP_RE = re.compile(r"heat[ -]?pump|warmtepomp|Wärmepumpe|αντλία θερμότητας", re.I)
 TARGET = "esp32-combo"
 TAG_RE = re.compile(r"^v(\d+\.\d+\.\d+-beta\.\d+)$")
 SEMVER_FULL_RE = re.compile(r'#define\s+_SEMVER_FULL\s+"([^"]+)"')
@@ -322,6 +326,11 @@ def make_body(notes_path, tag, require_text=(), append_text=None):
         i = text.index(EM_DASH)
         raise Refuse(f"release notes contain an em dash (line {text.count(chr(10), 0, i) + 1}); "
                      "the writing rules forbid it")
+    for label, chunk in (("release notes", text), ("--append-body text", append_text or "")):
+        for n, line in enumerate(chunk.splitlines(), 1):
+            if SAT_EXPERIMENTAL_RE.search(line) and not HEAT_PUMP_RE.search(line):
+                raise Refuse(f"the {label} call SAT experimental (line {n}); SAT is described as off by default "
+                             "(Robert, 2026-12-05, TASK-3281)")
     if append_text is not None:
         if EM_DASH in append_text:
             raise Refuse("the --append-body text contains an em dash")
@@ -334,10 +343,10 @@ def make_body(notes_path, tag, require_text=(), append_text=None):
     # "Earlier changes" section linking the full file at the tag, then every section from the 'SAT is ...' heading on.
     heads = [(m.start(), m.group(0)) for m in re.finditer(r"(?m)^## .*$", text)]
     what = next((i for i, (_, h) in enumerate(heads) if h.startswith("## What changed since")), None)
-    sat = next((p for p, h in heads if h.startswith("## SAT is ")), None)
+    sat = next((p for p, h in heads if h.strip() == SAT_HEADING), None)
     if what is None or sat is None:
         raise Refuse(f"notes are {len(text)} characters (limit {MAX_BODY}) and lack the 'What changed since' or "
-                     "'SAT is ...' heading the shortened body is cut at")
+                     f"'{SAT_HEADING}' heading the shortened body is cut at")
     end_what = heads[what + 1][0] if what + 1 < len(heads) else len(text)
     if sat < end_what:
         raise Refuse("the SAT section comes before the end of 'What changed since': cannot cut the body")

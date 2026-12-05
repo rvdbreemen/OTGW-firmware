@@ -48,7 +48,7 @@ def notes_text(extra=0):
              "## What this beta is\n\nA beta.\n",
              "## What changed since beta.439\n\n- TASK-1 a change\n",
              "## Old stuff nobody needs twice\n\n" + ("old line\n" * extra),
-             "## SAT is experimental and opt-in\n\nSAT text.\n",
+             "## SAT is off by default\n\nSAT text.\n",
              "## How to report\n\nHere.\n"]
     return "\n".join(parts)
 
@@ -264,7 +264,7 @@ class Body(Base):
         self.assertIn("## What changed since beta.439", sent)
         self.assertIn("## Earlier changes", sent)
         self.assertIn(f"https://github.com/{bp.REPO_SLUG}/blob/{TAG}/docs/releases/RELEASE_NOTES_{SEMVER}.md", sent)
-        self.assertIn("## SAT is experimental and opt-in", sent)
+        self.assertIn("## SAT is off by default", sent)
         self.assertIn("## How to report", sent)
         self.assertNotIn("old line", sent)
 
@@ -273,9 +273,9 @@ class Body(Base):
         w.notes.write_text("# t\n\n" + "line\n" * 40000)
         self.refused(w, "lack the", "--dry-run")
 
-    def test_real_note_layout_several_what_changed_sections_and_sat_is_opt_in(self):
+    def test_real_note_layout_several_what_changed_sections_and_sat_is_off_by_default(self):
         w = World(self)
-        text = notes_text(extra=20000).replace("## SAT is experimental and opt-in", "## SAT is opt-in").replace(
+        text = notes_text(extra=20000).replace(
             "## Old stuff nobody needs twice",
             "## What changed since beta.430\n\n- older list\n\n## What changed since beta.420\n\n" + "older line\n" * 20000)
         w.notes.write_text(text, encoding="utf-8")
@@ -284,7 +284,26 @@ class Body(Base):
         sent = (w.scratch / "body.md").read_text(encoding="utf-8")
         self.assertIn("- TASK-1 a change", sent)
         self.assertNotIn("older list", sent)
-        self.assertIn("## SAT is opt-in", sent)
+        self.assertIn("## SAT is off by default", sent)
+
+    def test_notes_that_call_sat_experimental_are_refused(self):
+        w = World(self)
+        w.notes.write_text(notes_text().replace("SAT text.", "SAT is still experimental."), encoding="utf-8")
+        self.refused(w, "experimental", "--dry-run")
+
+    def test_heat_pump_type_line_may_stay_experimental(self):
+        for hp in ("heat pump", "heat-pump", "warmtepomp", "Wärmepumpe", "αντλία θερμότητας"):
+            with self.subTest(hp=hp):
+                w = World(self)
+                w.notes.write_text(notes_text().replace("SAT text.", f"SAT with the on/off {hp} type is experimental."),
+                                   encoding="utf-8")
+                rc, out, err = w.run("--dry-run")
+                self.assertEqual(rc, 0, out + err)
+
+    def test_old_sat_heading_is_refused_in_long_notes(self):
+        w = World(self)
+        w.notes.write_text(notes_text(extra=20000).replace("## SAT is off by default", "## SAT is opt-in"), encoding="utf-8")
+        self.refused(w, "SAT is off by default", "--dry-run")
 
     def test_short_notes_go_out_whole(self):
         w = World(self)
