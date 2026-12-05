@@ -1,7 +1,7 @@
 ---
 id: "ADR-326"
 title: "The answer to a port 25238 bridge command stays in the remote telemetry recording as a named residual until the debug-text whitelist (amends ADR-302 decision 8 and ADR-312)"
-status: "Proposed"
+status: "Accepted"
 date: "2026-12-05"
 binding: false
 gate: null
@@ -38,8 +38,7 @@ format: "canonical"
 
 ## Status
 
-Proposed, 2026-12-05. Not accepted: Robert's "a" chose the option; acceptance of this text needs his own word on it
-(Open Question 1).
+Accepted, 2026-12-05.
 
 Guideline-level per ADR-080: it records an accepted residual and changes no code, so it has no gate of its own. The
 mute call sites it names are pinned by the host tests listed under Verification.
@@ -53,6 +52,11 @@ status_history:
     changed_by: "Agent: Claude (otgw-architect)"
     reason: Initial proposal
     changed_via: adr-kit
+  - date: 2026-12-05
+    status: Accepted
+    changed_by: "User: Robert van den Breemen (DM 1578648391938871357)"
+    reason: "Accepted: Robert van den Breemen answered verbatim 'A' in DM 1578648391938871357 (2026-12-05 06:45 local) to question DM 1578647078811205784 (A: accept as written, amends ADR-302 decision 8 and ADR-312, the whitelist covers debug text and EV_RESPONSE); option chosen earlier by 'a' in DM 1578644143171833867 to DM 1578643849155448973; recorded by Agent: Claude (otgw-architect)"
+    changed_via: adr-kit lifecycle
 ```
 
 ## Context
@@ -172,17 +176,19 @@ residual, until the whitelist for the debug text stream (ADR-312 condition 3) is
 
 ## Open Questions
 
-- [ ] 1. Robert: acceptance of this text. His "a" chose option A; the text adds two things the DM did not spell out:
+- [x] 1. Robert: acceptance of this text. His "a" chose option A; the text adds two things the DM did not spell out:
   it also amends ADR-312 (point 5 and its follow-up item), and it says what ends the residual (question 2).
   Options: (A) accept as written; (B) amend only ADR-302 decision 8 and leave ADR-312 unchanged; (C) do not accept.
   Recommendation: A, because ADR-312 already amends ADR-302 decision 8 for this case, and a second amendment that
   ignored it would leave two records that disagree on the end date.
-- [ ] 2. Robert: what ends the residual. ADR-312 condition 3 scopes the whitelist to "the debug text stream". That
+  — **Answered 2026-12-05 by User: Robert van den Breemen (DM 1578648391938871357):** A: accept as written, amending ADR-302 decision 8 and ADR-312. Robert van den Breemen, verbatim 'A', DM 1578648391938871357 (2026-12-05T05:45:06Z, 06:45 local), a Discord reply to the coordinator's question DM 1578647078811205784 (A accept as written: amends ADR-302 decision 8 and ADR-312, the whitelist covers the debug text and EV_RESPONSE / B ADR-302 decision 8 only / C reject); reply reference read by BlueFlame via REST, message read back by otgw-architect
+- [x] 2. Robert: what ends the residual. ADR-312 condition 3 scopes the whitelist to "the debug text stream". That
   covers the `Debugln(buf)` line, but `EV_RESPONSE` is a separate text event, not a debug line. Options: (A) the
   whitelist also covers the `EV_RESPONSE` text, so the residual ends with it; (B) the residual ends with the whitelist
   for the debug line only, and `EV_RESPONSE` stays a recorded answer (values, scrubbed) with no end date; (C) set the
   end at the first stable 2.x, as ADR-312 had it. Recommendation: A, so that one follow-up closes both channels and
   "until the whitelist" means the same for both; it widens the whitelist task.
+  — **Answered 2026-12-05 by User: Robert van den Breemen (DM 1578648391938871357):** A: the whitelist also covers the EV_RESPONSE text, so the residual ends with it. Robert van den Breemen, verbatim 'A', DM 1578648391938871357 (2026-12-05T05:45:06Z, 06:45 local), a Discord reply to the coordinator's question DM 1578647078811205784 (A accept as written: amends ADR-302 decision 8 and ADR-312, the whitelist covers the debug text and EV_RESPONSE / B ADR-302 decision 8 only / C reject); reply reference read by BlueFlame via REST, message read back by otgw-architect
 
 ## Related Decisions
 

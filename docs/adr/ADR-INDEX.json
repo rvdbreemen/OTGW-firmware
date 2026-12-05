@@ -13671,7 +13671,7 @@
       "title": "The answer to a port 25238 bridge command stays in the remote telemetry recording as a named residual until the debug-text whitelist (amends ADR-302 decision 8 and ADR-312)",
       "path": "ADR-326-the-answer-to-a-port-25238-bridge-command-stays-in-the-remote-telemetry-recording-as-a-named-residual-until-the-debug-text-whitelist-amends-adr-302-decision-8-and-adr-312.md",
       "format": "canonical",
-      "status": "Proposed",
+      "status": "Accepted",
       "date": "2026-12-05",
       "decision_summary": "Decision maker: Robert van den Breemen (maintainer).",
       "topics": [

@@ -308,4 +308,4 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-323 | Proposed | - | On a full heating-off SAT pauses PWM instead of ending it. |
 | ADR-324 | Proposed | - | SAT regulates on the measured room temperature in every path. |
 | ADR-325 | Accepted | - | Decision maker: Robert van den Breemen (maintainer). |
-| ADR-326 | Proposed | - | Decision maker: Robert van den Breemen (maintainer). |
+| ADR-326 | Accepted | - | Decision maker: Robert van den Breemen (maintainer). |

@@ -660,7 +660,7 @@ Counts above are advisory rather than hand-maintained; the canonical set is the 
 
 - **[ADR-302: Remote telemetry in the normal build: what is collected and never collected, consent with a version, 30-day retention, deletion on request, the collection point and the PSRAM gate](ADR-302-remote-telemetry-in-the-normal-build-what-is-collected-and-never-collected-consent-with-a-version-30-day-retention-deletion-on-request-the-collection-point-and-the-psram-gate.md)** 🆕 *(Accepted 2026-11-27, Robert, DM 1575968703076376777)*  
   Carries the ADR-290 data contract into the normal build for the experimental, opt-in, PSRAM-only feature Robert ordered into the next beta: a reviewed field list, a never-collected list (no IP, MAC, SSID, BSSID, names, e-mail, credentials; location rounded to 0.1 degree), a consent text with `consent_ver`, 30-day retention on the self-hosted PocketBase, deletion by telemetry ID within 7 days. Builds on ADR-218, ADR-263, ADR-268 and ADR-299.
-  **Amended by ADR-315** (Proposed): decision 7's "no ring" means the upload buffer; the local heap ring of ADR-268 stays.
+  **Amended by ADR-315** (Proposed): decision 7's "no ring" means the upload buffer; the local heap ring of ADR-268 stays. Amended by ADR-326: the answer to a port 25238 bridge command stays recorded as a named residual until the debug-text whitelist (decision 8).
 
 - **[ADR-173: Client Poll Pacing, Locally-Ticked Device Clock, and 429 Pause in the v2 Web UI](ADR-173-client-poll-pacing-local-clock-429-rephase.md)** 🆕 *(Accepted)*  
   Rewritten for the v2-only UI (ADR-192). `v2.js` names its poll periods (`OTMON_POLL_MS` 2 s, `DEVTIME_POLL_MS` 10 s) so `check_poll_window_coupling` can pair them with the firmware windows, polls otmonitor only while Monitor > Values is open or the PIC is in PS=1 mode, and routes every caller through one fetcher with an in-flight guard. A 429 pauses all callers for the `retry_after` read from the problem body (3 s fallback). The device clock ticks locally.
@@ -806,10 +806,10 @@ Counts above are advisory rather than hand-maintained; the canonical set is the 
 - **[ADR-316: Grow the 4MB app slot to 2368K and shrink LittleFS to 640K, layout safeboot3, one USB migration before the 2.0.0 stable (amends ADR-298 and ADR-191)](ADR-316-grow-the-4mb-app-slot-to-2368k-and-shrink-littlefs-to-640k-layout-safeboot3-one-usb-migration-before-the-2-0-0-stable-amends-adr-298-and-adr-191.md)** 🆕 *(Proposed)*  
   Robert's B (DM 1578018197066481676) and rebuild-before-the-beta (DM 1578018406031032405): one more 64K step from LittleFS to app0. The bridge guards published since beta.496 refuse safeboot3 over WiFi, so there is no new bridge; public units migrate once over USB. Every ADR-298 guard and mirror carries over (TASK-3218).
 - **[ADR-317: A paused or blocked remote telemetry gateway backs off to at most 15 minutes, and the maintainer can stop and resume one gateway (amends ADR-299)](ADR-317-a-paused-or-blocked-remote-telemetry-gateway-backs-off-to-at-most-15-minutes-and-the-maintainer-can-stop-and-resume-one-gateway-amends-adr-299.md)** 🆕 *(Proposed)*  
-  Part A: a paused or blocked gateway probes with the normal backoff capped at 15 minutes, so a lifted block is noticed within 15 minutes. Part B (Robert, 2026-12-03): the maintainer can stop and resume one gateway from the collection point; the user's opt-in, the consent text and consent_ver do not change (TASK-3213 P4/P5).
+  Part A: a paused or blocked gateway probes with the normal backoff capped at 15 minutes, so a lifted block is noticed within 15 minutes. Part B (Robert, 2026-12-03): the maintainer can stop and resume one gateway from the collection point; the user's opt-in, the consent text and consent_ver do not change (TASK-3213 P4/P5). Amended by ADR-326: second residual point 5 holds until the whitelist, which also covers `EV_RESPONSE`; the response direction is decided.
 
-- **[ADR-326: The answer to a port 25238 bridge command stays in the remote telemetry recording as a named residual until the debug-text whitelist (amends ADR-302 decision 8 and ADR-312)](ADR-326-the-answer-to-a-port-25238-bridge-command-stays-in-the-remote-telemetry-recording-as-a-named-residual-until-the-debug-text-whitelist-amends-adr-302-decision-8-and-adr-312.md)** 🆕 *(Proposed, amends ADR-302 decision 8 and ADR-312)*  
-  Option chosen by Robert on 2026-12-05 (DM 1578644143171833867, answer a to DM 1578643849155448973); the text is not yet accepted. The boiler's answer to a bridge command (`EV_RESPONSE` and its debug line) stays recorded on both boards, scrubbed, without origin tracking, until the debug-text whitelist of ADR-312; whether that whitelist also covers `EV_RESPONSE` is an open question. No code change.
+- **[ADR-326: The answer to a port 25238 bridge command stays in the remote telemetry recording as a named residual until the debug-text whitelist (amends ADR-302 decision 8 and ADR-312)](ADR-326-the-answer-to-a-port-25238-bridge-command-stays-in-the-remote-telemetry-recording-as-a-named-residual-until-the-debug-text-whitelist-amends-adr-302-decision-8-and-adr-312.md)** 🆕 *(Accepted 2026-12-05, amends ADR-302 decision 8 and ADR-312)*  
+  Option chosen by Robert on 2026-12-05 (DM 1578644143171833867, answer a to DM 1578643849155448973); accepted by Robert, answer A, DM 1578648391938871357. The boiler's answer to a bridge command (`EV_RESPONSE` and its debug line) stays recorded on both boards, scrubbed, without origin tracking, until the debug-text whitelist of ADR-312; the whitelist covers the debug line and `EV_RESPONSE`. No code change.
 
 - **[ADR-219: Translate the web UI with a t() helper, English built in, NL and DE packs on LittleFS](ADR-219-translate-the-web-ui-with-a-t-helper-english-built-in-nl-and-de-packs-on-littlefs.md)** 🆕 *(Accepted)*  
   Browser-language detection with a per-browser override (`otgw.lang`), English per-key fallback, NL/DE gzipped on LittleFS, later languages from jsDelivr pinned with SRI; web UI and settings help only, contracts stay English (TASK-1689).
@@ -1246,9 +1246,9 @@ Generated by `bin/adr-index`. Do not edit between the sentinels.
 | Metric | Count |
 | --- | ---: |
 | Total ADRs | 303 |
-| Accepted | 244 |
+| Accepted | 245 |
 | Amended | 1 |
-| Proposed | 9 |
+| Proposed | 8 |
 | Rejected | 3 |
 | Superseded | 45 |
 | Superseded by adr-124 | 1 |
@@ -1560,5 +1560,5 @@ Generated by `bin/adr-index`. Do not edit between the sentinels.
 | ADR-323 | SAT keeps PWM paused through a full heating-off and resumes it after its off time, like 5.1.0 (amends ADR-305) | Proposed | 2026-12-04 | - | ADR-323-sat-keeps-pwm-paused-through-a-full-heating-off-and-resumes-it-after-its-off-time-like-5-1-0-amends-adr-305.md |
 | ADR-324 | SAT removes the Thermal comfort model and its humidity input: setting, REST keys and MQTT topics are retired | Proposed | 2026-12-04 | - | ADR-324-sat-removes-the-thermal-comfort-model-and-its-humidity-input-setting-rest-keys-and-mqtt-topics-are-retired.md |
 | ADR-325 | rest_max_inflight reports what the memory rule admits now, and the web UI follows every health answer (amends ADR-300) | Accepted | 2026-12-05 | - | ADR-325-rest-max-inflight-reports-what-the-memory-rule-admits-now-and-the-web-ui-follows-every-health-answer-amends-adr-300.md |
-| ADR-326 | The answer to a port 25238 bridge command stays in the remote telemetry recording as a named residual until the debug-text whitelist (amends ADR-302 decision 8 and ADR-312) | Proposed | 2026-12-05 | - | ADR-326-the-answer-to-a-port-25238-bridge-command-stays-in-the-remote-telemetry-recording-as-a-named-residual-until-the-debug-text-whitelist-amends-adr-302-decision-8-and-adr-312.md |
+| ADR-326 | The answer to a port 25238 bridge command stays in the remote telemetry recording as a named residual until the debug-text whitelist (amends ADR-302 decision 8 and ADR-312) | Accepted | 2026-12-05 | - | ADR-326-the-answer-to-a-port-25238-bridge-command-stays-in-the-remote-telemetry-recording-as-a-named-residual-until-the-debug-text-whitelist-amends-adr-302-decision-8-and-adr-312.md |
 <!-- adr-kit-index:end -->
