@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-05T07:56:00Z'
-updated_date: '2026-12-05T11:43:00Z'
+updated_date: '2026-12-05T11:46:00Z'
 labels:
   - webui
   - sat
@@ -67,4 +67,16 @@ Robert, typed 2026-12-05 about 08:55 (interactive, screenshot of the SAT page sh
 2026-12-05 12:4x otgw-docs: manual wording prepared for after the UI lands, in docs/MANUAL.md section 5 and docs/manuals/en/ch05 and nl/h05, as 'Planned (TASK-3284, not in a release yet)' blocks: fourth tab SAT Settings, one simulation switch, one Location & weather card, GPS as third dialog tab, Change location. When the UI ships, turn each 'Planned' block into plain present tense and drop the old Detect location sentences (MANUAL.md 1734-1739 equivalents). Separate finding: the 'Place search' table row still says the dialog is 'Planned with TASK-3227; not in the web UI yet', but the dialog exists in v2.js on dev (loc.* texts, locOpenDialog); that row is stale and is left for the docs slot after the 3284 UI lands (needs a check of which beta first carried the dialog).
 
 2026-12-05 otgw-docs: 'Place search' row of the manual settled with facts. First commit with the dialog services: 00c743b37 (2026-12-04 01:26 +0100, TASK-3227, strings geocoding-api.open-meteo.com and get.geojs.io in v2.js). First public tag containing it: v2.0.0-beta.558 (GitHub prerelease, published 2026-12-05T07:00:30Z; v2.js at the tag holds the string, count 1). The row said 'not in the web UI yet' and '4 decimals': both stale, now 'since v2.0.0-beta.558' and '2 decimals, about 1 km' (v2.js locFmt:8906 and satDetectLocation:8464). Not touched, still to check by the weather-flow row: it says the stored location goes to Open-Meteo with 4 decimals, true only for values typed or saved earlier at 4 decimals.
+
+2026-12-05 12:4x otgw-docs, build report of otgw-ux-designer relayed by the coordinator (clock 12:45), taken over as reported, not re-run by me. Build: lane-ux-satset commits 56a89ff08 (task copy), 7db1bc9ab (code) and the beta.559 bump, all local, no push, no build yet. Decision of the coordinator, 12:41: the gz growth of +1827 B is accepted (it is above his own 1536 B stop line); the real LittleFS delta must come from the build log; stop before any push if the image exceeds 600 of 640 KiB.
+
+Size, per file gz as reported: v2.js +1032, v2.html -37, v2.css +48, nl +241, de +239, el +304, raw total +6392. Paired with TASK-3282 (+1143) this is about +2.9 KiB of the 8 KiB margin.
+
+Cards and keys: 14 cards (4+5+4+1). The proposal text said 17: an arithmetic slip, so the count in the Robert answer 'Akkoord, bouwen (Recommended)' (4 bands, 17 cards) differs from the build. Left out of the tab, REST keys stay: setpoint step, valve offset, error monitoring, flush threshold. Thermal-drop coefficient: read-only on Technical, as Robert chose; where it ended up is NOT verified by me yet, check with otgw-ux-designer before this is written as fact in the manuals.
+
+Finding of the builder: the old Technical 'Simulation' card had a second, unguarded writer (the generic satsimulation row, which has no boiler-present 409). It is removed. The one switch posts only to /v2/sat/settings/simulation; the wizard posts there too (AC 9).
+
+Tests as reported: sat-settings-tab-3284 7/7 green, 0/7 on the old code; i18n-3284 4/4 (old 0/4); sim-modal-states 5/5; 16 updated test files green, run one at a time; the sat-detect-location test is removed because its function is gone. Screenshots, synthetic data: OTGW-field-data/ux-3284-build-2026-12-05/{before,after}-settings-{320,700}.png. The key-to-card map is in tests/webui/sat-settings-tab-3284.test.mjs.
+
+NOT verified (stated by the builder): the bench-tester check on a real unit (AC 5), a real 409 on a unit with a boiler, a native review of the de and el texts, keyboard Enter/Space beyond native buttons. No AC is ticked by this note. Docs follow-up: the planned blocks in the manuals (commit f13f1f334) still say 17-free wording, but they name no card count; turn them to present tense only after the build ships in a public tag.
 <!-- SECTION:NOTES:END -->
