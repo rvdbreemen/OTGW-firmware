@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-03T12:08:00Z'
-updated_date: '2026-12-03T12:21:00Z'
+updated_date: '2026-12-05T06:35:00Z'
 labels:
   - firmware
   - partition
@@ -24,10 +24,10 @@ Robert chose option 1 of the flash-room report (DM 1578018197066481676, B) and r
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Partition CSV and every mirror carry the new numbers (tests/test_partition_mirrors.py green)
-- [ ] #2 A unit on safeboot, safeboot2 or legacy is refused over OTA and by the flash tools with a --migrate hint (host tests red then green)
-- [ ] #3 check_app_size gate and build.py LittleFS budget use 2368K/640K; build passes the 98 percent gate
-- [ ] #4 evaluate.py --quick shows no new FAIL
+- [x] #1 Partition CSV and every mirror carry the new numbers (tests/test_partition_mirrors.py green)
+- [x] #2 A unit on safeboot, safeboot2 or legacy is refused over OTA and by the flash tools with a --migrate hint (host tests red then green)
+- [x] #3 check_app_size gate and build.py LittleFS budget use 2368K/640K; build passes the 98 percent gate
+- [x] #4 evaluate.py --quick shows no new FAIL
 - [ ] #5 Bench: USB --migrate from beta.521 layout on .63 and .76, settings kept, OTA after (bench-tester)
 - [ ] #6 Bench: a unit on the beta.504 release image (v2.0.0-beta.504 assets flashed by USB first, safeboot table) is migrated with flash_otgw --migrate to safeboot3, settings kept, OTA works afterwards (bench-tester; gates the beta publish)
 <!-- AC:END -->
@@ -36,4 +36,12 @@ Robert chose option 1 of the flash-room report (DM 1578018197066481676, B) and r
 
 <!-- SECTION:NOTES:BEGIN -->
 Plan 13:25: new table app0 0x100000/0x250000 (2368K), spiffs 0x350000/0xA0000 (640K), layout word safeboot3; safeboot2 and safeboot stay recognised as old layouts needing --migrate (flash_otgw.sh/.bat, ota_flash.py, update.html). Mirrors per tests/test_partition_mirrors.py. LittleFS budget 580 KiB <= 640K. ADR-316 (Proposed, otgw-architect). Public path is beta.504 safeboot -> safeboot3 in one migration; safeboot2 was never published (2 bench units only).
+
+2026-12-05 07:3x otgw-architect, AC2 red half (coordinator order 07:31): worktree detached at 12939242d^ = ac3de5414, the test files of 12939242d checked in on top (git checkout 12939242d -- tests/test_partition_mirrors.py tests/test_build_safeboot.py tests/test_flash_otgw_bat_layout.py tests/test_flash_otgw_sh_update.py tests/test_ota_flash.py tests/test_firmware_ota_path.py tests/test_app_size_check.py tests/test_app_size_combo_temp_limit.py tests/webui/update-orchestrator.test.mjs), each run with python tests/<t>.py. RED: test_partition_mirrors 'Ran 8 ... FAILED (failures=2)'; test_build_safeboot 'Ran 11 ... FAILED (failures=1)'; test_flash_otgw_bat_layout 'Ran 3 ... FAILED (failures=2)' ('unknown(app0=0x250000)' != 'safeboot3'); test_flash_otgw_sh_update 'Ran 11 ... FAILED (failures=6)', among them test_new_images_on_a_unit_with_the_2304k_table_are_refused_before_any_write: ''--migrate' not found'; test_firmware_ota_path 'Ran 15 ... FAILED (failures=1)' ('unknown' != 'safeboot3'); test_app_size_check 'Ran 8 ... FAILED (failures=1)'; test_ota_flash 'Ran 34 ... OK'; test_app_size_combo_temp_limit 'Ran 6 ... OK'; node --test tests/webui/update-orchestrator.test.mjs: pass 50, fail 0, skipped 11.
+
+2026-12-05 07:3x otgw-architect, GREEN on origin/dev 91531a831 (same commands): test_partition_mirrors 8 OK, test_build_safeboot 11 OK, test_flash_otgw_bat_layout 5 OK, test_flash_otgw_sh_update 11 OK, test_ota_flash 49 OK, test_firmware_ota_path 15 OK, test_app_size_check 8 OK, test_app_size_combo_temp_limit 6 OK; update-orchestrator.test.mjs pass 50, fail 0, skipped 11 (run earlier the same morning on 91531a831). Gap: the OTA side (scripts/ota_flash.py, the update page) does not go red, because the code before the change already refused ANY different otgw-layout word (generic [a-z0-9]+ comparison, ADR-316 Context); its refusal is generic and pre-existing. Red then green is shown for the flash tools (flash_otgw.sh/.bat) and the firmware layout detection (partitionLayoutFor, OTGW-ModUpdateServer-esp32.h:133-139).
+
+2026-12-05 07:3x otgw-architect, AC3 and AC4: no build of my own ran. AC3 from existing build logs (coordinator 07:36 accepts these for 'build passes'): OTGW-field-data/_builds/beta.558+23d7cb5/build_release558.log:240 and _builds/beta.563+81e62f1/build_7.log:240 both say 'LittleFS budget OK: 536 KiB assets + 96 KiB reserve <= 640 KiB partition'; .ino.bin 2,287,280 B (558) and 2,287,952 B (563) = 94.3 % and 94.4 % of the 2368K slot (2,424,832 B), under the 98 % gate; ledgers for beta.535 to beta.539 show 94.20 to 94.29 % of the app slot; the gate code itself is red then green above (test_app_size_check). AC4: python evaluate.py --quick on origin/dev 91531a831, exit 0, 'Total Checks: 111 / Passed: 104 / Warnings: 0 / Failed: 0 / Info: 7 / Health Score: 100.0%'; full output OTGW-field-data/_comms/task3218_evaluate_quick_91531a831_2026-12-05.txt.
+
+2026-12-05 otgw-architect, LittleFS margin: builds 558 and 563 (log line 240 in both) leave 640 - (536 + 96) = 8 KiB, not the 60 KiB ADR-316 states (it counted 484 KiB of assets). A few KiB of web asset growth now fails the build through littlefs_budget_error (build.py:1025-1034). Put to Robert in the stable triage by the coordinator. AC5 and AC6 stay open: the bench runs exist (bench-76/2026-12-03_layout_migration_12779e4, bench-63/2026-12-03_layout_migration/retest) but have no ledger line yet; see OTGW-field-data/_comms/adr316_3218_readiness_2026-12-05.md.
 <!-- SECTION:NOTES:END -->
