@@ -13,7 +13,7 @@
 
 // ============================================================================
 // ADR-184 for the v2 bundle (TASK-1210), amended by ADR-300: at most N /api/ requests in flight from
-// this page. N starts at 2 and becomes the number the device reports as rest_max_inflight in its first
+// this page. N starts at 2 and follows the number the device reports as rest_max_inflight in every
 // /api/v2/health answer (an integer 1..8, applied by applyRestLimit() below; a firmware that reports none keeps 2, ADR-300 supersedes ADR-165).
 // The device refuses a request beyond its own limit with a 503, and a v2 page start fires several panels at
 // once. This is the same queue the former classic bundle used. Every same-origin /api/ fetch waits
@@ -2468,13 +2468,12 @@
              get exp() { return t('conn.api_exp'); } }
   };
   var connRssi = null;
-  // ADR-300 W2: the number of /api/ requests the device admits in flight. Read once, from the first /v2/health answer that carries a
-  // health object (fetchConn below); a firmware without the field keeps the queue at 2. setLimit() ignores anything but an integer 1..8.
-  var restLimitSettled = false;
+  // ADR-300 W2 + B2 (TASK-3230): the number of /api/ requests the device admits in flight right now. Taken from every /v2/health answer
+  // that carries it (fetchConn polls), because the device reports what its memory allows at that moment: the base cap while the free heap
+  // holds, 1 when it does not. A firmware without the field keeps the queue at 2. setLimit() ignores anything but an integer 1..8.
   function applyRestLimit(h) {
-    if (restLimitSettled || !h) return;
-    restLimitSettled = true;
-    if (h.rest_max_inflight !== undefined && window.__otgwApiQueue && window.__otgwApiQueue.setLimit) window.__otgwApiQueue.setLimit(h.rest_max_inflight);
+    if (!h || h.rest_max_inflight === undefined) return;
+    if (window.__otgwApiQueue && window.__otgwApiQueue.setLimit) window.__otgwApiQueue.setLimit(h.rest_max_inflight);
   }
   var healthSeen = false;   // TASK-2959 F4: the header says "checking…" until the first /v2/health answer
   var simActive = false;   // TASK-982: device/info otgwsimulation, cached via withDeviceInfo

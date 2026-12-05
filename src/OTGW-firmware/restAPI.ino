@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.0-beta.555
+**  Version  : v2.0.0-beta.556
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -118,6 +118,28 @@ static inline uint8_t restEffectiveInflightCap() {
   if (restInFlight == 0) return 1;   // one request is always admitted
   if (restRuleVerdict(mb, fh, rmax) == RGR_NONE) return restCapBase();
   return restInFlight;               // memory short: nothing new while these run
+}
+
+// TASK-3230 (ADR-300 B2): the number the web UI is told to keep in flight (rest_max_inflight in /api/v2/health): what the memory rule above
+// admits NOW, not the compile-time ceiling. The same verdict as restEffectiveInflightCap() with one request in flight, so it never exceeds
+// the cap that function returns for any request count of 1 or more: the base cap while the memory holds, otherwise 1. A page that sends
+// what the device admits gets no cheap 503 for the rest. The bypass values (<=1, 255), the starved key and the old-rule A/B arm follow
+// restEffectiveInflightCap() the same way.
+static inline uint8_t restAdvertisedInflight() {
+  if (REST_MAX_INFLIGHT <= 1 || REST_MAX_INFLIGHT >= 255) return REST_MAX_INFLIGHT;
+  if (restForceStarved()) return 1;
+  const uint32_t mb = platformMaxFreeBlock();
+  const uint32_t fh = platformFreeHeap();
+  uint32_t rmax = REST_RMAX;
+#if defined(_VERSION_PRERELEASE)
+  rmax = g_restKnobs.rmax;
+  if (g_restKnobs.rule == 0) {   // the rule before ADR-300 (A/B arm), as in restEffectiveInflightCap()
+    if (mb < 16000) return 1;
+    if (mb < 24000) return (restCapBase() < 2) ? restCapBase() : 2;
+    return restCapBase();
+  }
+#endif
+  return (restRuleVerdict(mb, fh, rmax) == RGR_NONE) ? restCapBase() : 1;
 }
 
 // ADR-147 D4.1: backpressure gate for the LittleFS static-file path (webSendFile in
@@ -3885,7 +3907,7 @@ void sendHealth()
     je.field(F("status"),         (LittleFSmounted && !fsWriterWriteFailed()) ? "UP" : "DEGRADED");   // TASK-2020: a failed write too
     je.field(F("uptime"),         upTime());
     je.field(F("heap"),           platformFreeHeap());
-    je.field(F("rest_max_inflight"), (uint32_t)restCapBase());   // ADR-300: how many API calls the web UI may keep in flight (a prerelease build reports its restcap override)
+    je.field(F("rest_max_inflight"), (uint32_t)restAdvertisedInflight());   // ADR-300 B2 (TASK-3230): how many API calls the web UI may keep in flight right now: the base cap (a prerelease build: its restcap override) while the memory rule admits, else 1
     je.field(F("networkmode"),    networkModeName());
 #if defined(HAS_ETH_CAPABLE) && HAS_ETH_CAPABLE
     je.field(F("wifirssi"),       (int32_t)((state.net.eMode == NET_ETHERNET) ? 0 : WiFi.RSSI()));

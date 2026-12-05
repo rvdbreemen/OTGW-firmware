@@ -26,9 +26,9 @@ function apiQueue(src) {
   return q;
 }
 function applyFn() {
-  const a = SRC.indexOf('var restLimitSettled');
-  assert.ok(a >= 0, 'restLimitSettled/applyRestLimit not found in ' + V2JS);
-  const f = SRC.indexOf('function applyRestLimit(', a);
+  const a = SRC.indexOf('function applyRestLimit(');
+  assert.ok(a >= 0, 'applyRestLimit not found in ' + V2JS);
+  const f = a;
   let i = SRC.indexOf('{', f), depth = 0;
   for (; i < SRC.length; i++) { if (SRC[i] === '{') depth++; else if (SRC[i] === '}' && --depth === 0) break; }
   return SRC.slice(a, i + 1);
@@ -70,18 +70,35 @@ test('a health answer with rest_max_inflight 4 sets the limit: at most 4 in flig
   await p.finishAll();
 });
 
-test('an answer without the field (older firmware) keeps 2, and the look-out has ended: a later answer with the field is ignored', () => {
+test('an answer without the field (older firmware) keeps 2; a later answer with the field is followed', () => {
   const p = page();
   p.applyRestLimit({ status: 'OK' });
   assert.equal(p.q.limit(), 2);
   p.applyRestLimit({ rest_max_inflight: 4 });
-  assert.equal(p.q.limit(), 2);
+  assert.equal(p.q.limit(), 4);
 });
 
-test('the value is taken once: a second answer with another value is ignored', () => {
+test('ADR-300 B2: every answer is followed, the device reports what its memory allows now: 4, then 1, then 4 again', async () => {
+  const p = page();
+  p.applyRestLimit({ rest_max_inflight: 4 });
+  assert.equal(p.q.limit(), 4);
+  fire(p, 6); await flush();
+  assert.equal(p.q.inFlight(), 4);
+  p.applyRestLimit({ rest_max_inflight: 1 });   // lowering takes effect as running slots free
+  assert.equal(p.q.limit(), 1);
+  assert.equal(p.q.inFlight(), 4);
+  await p.finishOne(); await p.finishOne(); await p.finishOne(); await flush();
+  assert.equal(p.q.inFlight(), 1);   // 4 running, 3 done: one still runs, nothing new starts while it fills the limit of 1
+  p.applyRestLimit({ rest_max_inflight: 4 });
+  assert.equal(p.q.limit(), 4);
+  await p.finishAll();
+});
+
+test('an invalid later answer keeps the limit the last valid answer set', () => {
   const p = page();
   p.applyRestLimit({ rest_max_inflight: 3 });
-  p.applyRestLimit({ rest_max_inflight: 6 });
+  p.applyRestLimit({ rest_max_inflight: 9 });
+  p.applyRestLimit({ rest_max_inflight: '4' });
   assert.equal(p.q.limit(), 3);
 });
 
