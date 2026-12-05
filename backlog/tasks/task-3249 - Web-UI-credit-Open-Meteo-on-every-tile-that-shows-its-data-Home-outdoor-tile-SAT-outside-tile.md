@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: 2026-12-04 01:29
-updated_date: '2026-12-05T02:14:00Z'
+updated_date: '2026-12-05T06:28:00Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -27,7 +27,7 @@ TASK-3227 credits Open-Meteo.com only in the SAT weather card and in the place s
 - [x] #1 Home outdoor tile shows the credit link only while model.wxValid is true and hides it when the outside value comes from the boiler sensor; test with both sources, red on old code, green on the fix
 - [x] #2 SAT page outside tile shows the credit link only when its value comes from Open-Meteo; test for both cases, red on old code, green on the fix
 - [x] #3 Credit texts in credits.* for en, nl, de, el; links target _blank rel noopener noreferrer to https://open-meteo.com/; no new CSS class without a selector (evaluate design-drift green)
-- [x] #4 Phone widths 320 and 375: no horizontal scroll, link target at least 44 px or inside a 44 px row; screenshots with synthetic data, light and dark
+- [ ] #4 Phone widths 320 and 375: no horizontal scroll, link target at least 44 px or inside a 44 px row; screenshots with synthetic data, light and dark
 - [x] #5 Gates green: v2-undefined-names, v2-nested-helper-scope, i18n-lang, i18n-no-hardcoded, python evaluate.py --quick
 <!-- AC:END -->
 
@@ -49,4 +49,6 @@ AC5 un-ticked again (02:5x): its text lists i18n-lang and v2-nested-helper-scope
 2026-12-05 02:5x ux: AC5 ticked. On origin/dev bc402cd3c (after otgw-dev's de.json fix): i18n-lang 6/6, v2-nested-helper-scope 2/2 (on 181f180c2), v2-undefined-names 2/2, i18n-no-hardcoded 3/3, evaluate --quick 103 passed 0 failed (run on the 3249 commit). Only AC4 stays open (375 px, light/dark screenshots).
 
 2026-12-05 03:1x ux: AC4 ticked on the bench-tester's second run (OTGW-field-data/bench-63/2026-12-05_553b_0ce9d55/ui/, build beta.553+0ce9d55, ledger _builds/2.0.0-beta.553+0ce9d55.md): 375 px, light AND dark, outside_src=weather, PNGs non-blank. Home credit visible (343x15 px), SAT Outside tile credit visible (136x30 px); 320 px no horizontal scroll EN/NL/DE from the first run. NOTE: the SAT Outside tile sits in .sat-l2, which is display:none in the Thermostat view; the tile and its credit show only in the Control and Technical views. The credit link box is 15 px and 30 px high (not 44): inside the tile row, same as the other 12 px credit lines of docs/design/credits-layout-adr318.md.
+
+2026-12-05 07:4x ux, AC4 measured again (headless Chrome, real v2.html/v2.js of dev 3160e6a5f, synthetic data, 320/375/768 px, light+dark, no horizontal scroll at any width; files OTGW-field-data/ux-3249-ac4-2026-12-05/: res.json, measure.mjs, 20 PNGs). Home credit link box 102x23 px, its row (the credit line) 15 px high at 320, 375 and 768 in all three designs; the surrounding card is 436-1303 px high. SAT Outside tile (Technical view): link 64x38 at 320, 102x23 at 375, 134x38 at 768; credit line 45, 30, 30 px; tile 148, 133, 133 px. So the AC4 text 'link target at least 44 px or inside a 44 px row' is NOT met on Home (23 px link, 15 px row) and not on SAT at 375 and 768 (23 and 38 px link, 30 px row); only the SAT line at 320 is 45 px high because the text wraps to two lines, by accident. The earlier AC4 tick covered widths, no horizontal scroll and screenshots, not the 44 px part: that tick is withdrawn until the maintainer decides. Context: the credit is an inline link in a sentence (WCAG 2.5.8 AA exempts inline links; the 24 px minimum would be met by 23/38 only partly). Options: (1) CSS: .wx-credit a { display:inline-block; padding-block:15px; margin-block:-15px } gives a 53 px hit area without moving the layout; hit areas then overlap the 8 px gaps above and below the line. (2) Reword AC4 (maintainer's text, not changed here), e.g. 'inline link, exempt from the 44 px target'. Not verified: a device or a touch screen.
 <!-- SECTION:NOTES:END -->
