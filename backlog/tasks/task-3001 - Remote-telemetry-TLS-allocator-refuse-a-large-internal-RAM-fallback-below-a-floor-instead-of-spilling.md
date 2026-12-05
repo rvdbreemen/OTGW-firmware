@@ -7,9 +7,10 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-11-21T12:27:00Z'
-updated_date: '2026-11-21T16:04:00Z'
+updated_date: '2026-12-05T07:54:00Z'
 labels:
   - remote-telemetry
+milestone: 2.0.0
 dependencies: []
 priority: medium
 ordinal: 1125000
@@ -36,4 +37,6 @@ Follow-up of TASK-2937 (bench f1f9bf5, 2026-11-21): remoteTelemetryTlsCalloc (Re
 2026-11-21 implemented on lane-5e-trim: rtel::tlsInternalOk(want, internalFree) in RemoteTelemetryPolicy.h (blocks < 4096 B always allowed, larger ones only while internal RAM keeps >= 8192 B free after them); remoteTelemetryTlsCalloc() asks it before the internal fallback, counts refusals (health tls_refused). Evidence: tests/test_remote_telemetry_tls_floor.py compiles the REAL allocator + policy against stubs (PSRAM exhausted, internal free chosen): a small 512 B block at 6000 B free allowed, 16 KB at 20000 B free refused + counted, 16 KB at 40000 B allowed, PSRAM path unchanged; on the old code it fails (no rtel::tlsInternalOk). Single files no_addresses, queue, queue_evict, roots_der OK. AC #3 (bench with PSRAM forced short: upload fails and retries, WiFi stays up, internal min_free > 3072) still open; needs a build + 09.
 
 2026-11-21: deferred to 2026-11-25 (token budget, Robert via coordinator). Commits stay as they are, no builds, no new work until then. The .63 25 h soak of 464a188 runs unattended; 09 reads only the end result.
+
+2026-12-05 08:5x otgw-docs: milestone set to 2.0.0 (was none or 2.1.0). Reason: Robert decided today (interactive, relayed by the coordinator 08:50) that remote telemetry is IN 2.0.0.
 <!-- SECTION:NOTES:END -->

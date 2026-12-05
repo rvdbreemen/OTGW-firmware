@@ -7,9 +7,10 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-11-21T15:28:00Z'
-updated_date: '2026-11-25T06:20:00Z'
+updated_date: '2026-12-05T07:54:00Z'
 labels:
   - remote-telemetry
+milestone: 2.0.0
 dependencies:
   - TASK-2937
 priority: high
@@ -60,4 +61,6 @@ DEPLOY INSTRUCTION for Robert (PocketBase migration 1763100002, Sunday right bef
 2026-11-25 #telIdHint fix (coordinator go): bench .63 (beta.429) showed health with the ID but the Settings span empty and hidden. Cause (code reading, bench confirmation pending): the ID reached the UI only through the 15 s health poll (fetchConn -> applyTelBadge), which does not run in a hidden tab and starts 400 ms after load; a row built before that never got it. remote_telemetry sits inside health (restAPI.ino 3606-3684), so the JSON shape is not the cause. Fix in v2.js: showTelId() asks /api/v2/health once itself when it has no ID (an empty ID on a no-PSRAM board is final for the page load; a failed or 503 answer allows a retry). Test tests/webui/remote-telemetry-id-hint.test.mjs runs the REAL showTelId/applyTelBadge from v2.js against stubs: OLD v2.js (HEAD): a, b, c FAIL on behaviour (no request, no text), d passes (poll path); FIX: 4 of 4 pass. Related green: remote-telemetry-optin 13, health-chain-one-in-flight 2, health-carries-simulation 2, v2-nested-helper-scope 2, harness-stall 1, test_webui_pages OK, evaluate --quick Passed 96 Failed 0. Not verified: a real browser tab; needs a build (heavy slot not yet given) and a bench check on .63: Settings row shows the ID with opt-in off, also from a hidden/background tab.
 
 2026-11-25 Robert chose option B for part 2b (via the coordinator/this session): 09 applies the PocketBase migration 1763100002 through a path Robert sets up; 09 never holds the superuser credential. Built: tools/remote-telemetry/pocketbase/apply-migration.sh (a root script run by DSM Task Scheduler every minute: only files whose plain migration name AND sha256 are in an approved list that only Robert can write are applied: stop pocketbase, back up pb_data, copy, start, wait for /api/health, APPLIED or ROLLED BACK with the file removed again) and a README section with the 6 setup steps (own SMB share for the drop folder, non-admin bench user, approved-migrations.sha256 with bb31d280bb227821a5065500089466f0cf8930ac3f4a8cff7eb75a5fb0471b64  1763100002_device_telemetry_id.js). tests/test_pb_migration_watcher.py: 7 of 7 pass against the real script with a fake compose; mutants: without the hash check test b FAILS, without the name check test c FAILS. NOT verified: docker compose on Container Manager, the real health endpoint, DSM Task Scheduler (needs the NAS: run once with DRY=1). Robert must do the NAS-side setup; then 09 drops the file, reads result.txt, and part 2b on .63 can start.
+
+2026-12-05 08:5x otgw-docs: milestone set to 2.0.0 (was none or 2.1.0). Reason: Robert decided today (interactive, relayed by the coordinator 08:50) that remote telemetry is IN 2.0.0.
 <!-- SECTION:NOTES:END -->

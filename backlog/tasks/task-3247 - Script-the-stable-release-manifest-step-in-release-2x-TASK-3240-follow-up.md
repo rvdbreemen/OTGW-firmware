@@ -3,10 +3,11 @@ id: TASK-3247
 title: Script the stable release manifest step in /release-2x (TASK-3240 follow-up)
 status: To Do
 assignee: []
-created_date: '2026-12-04 00:05'
-updated_date: '2026-12-04 00:06'
+created_date: 2026-12-04 00:05
+updated_date: '2026-12-05T07:54:00Z'
 labels:
   - oneclick
+milestone: 2.0.0
 dependencies: []
 ---
 
@@ -25,4 +26,6 @@ TASK-3240 added the Pages manifest writer and gate for the beta script (scripts/
 
 <!-- SECTION:NOTES:BEGIN -->
 milestone 2.0.0 intended; backlog CLI 1.40.0 has no milestone option on create or edit (coordinator and otgw-docs 2026-12-04), so it is not set in the file. Not to be built now.
+
+2026-12-05 08:5x otgw-docs: milestone set to 2.0.0. Reason: Robert decided today (interactive, relayed by the coordinator 08:50) that one-click upgrade is IN 2.0.0.
 <!-- SECTION:NOTES:END -->

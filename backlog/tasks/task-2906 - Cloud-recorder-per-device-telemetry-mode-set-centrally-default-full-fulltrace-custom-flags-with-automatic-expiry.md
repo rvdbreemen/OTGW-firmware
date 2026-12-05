@@ -7,9 +7,10 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-11-15T15:52:00Z'
-updated_date: '2026-11-15T16:04:00Z'
+updated_date: '2026-12-05T07:54:00Z'
 labels:
   - cloud-recording
+milestone: 2.0.0
 dependencies: []
 priority: low
 ordinal: 1008000
@@ -33,4 +34,6 @@ Robert 2026-11-15: after enrollment a device always has the default telemetry se
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-11-15 evidence. Backend: devices gets mode (select default|full|full+trace|custom; empty = default), flags (multi-select of the ten log flags), mode_until (date), mode_note (text 200); create and update rules refuse all four from a gateway (OTGW_MODE_FIELDS_UNSET). test_client.py check 12 (enroll with mode refused, the four gateway updates refused, admin sets custom/sat+mqtt/2030, login and auth-refresh both return it) PASS, 1-10 PASS; mutant without the rule part: check 12 FAILs (enroll 200, gateway updates 200). Firmware: crec::parseRemote/remoteEffective/remoteParseDate in CloudRecPolicy.h; tests/test_cloudrec_policy.py 7/7 on a real captured login reply (incl. a mode_note that contains the text "mode":"full"), full = all but sattrace, full+trace = all, custom = chosen, simulation names never map, expiry exact to the second; a mutant that ends a day late fails. CloudRecDevice.h: cloudRecApplyRemote() through debugFlagByName (entries with onChange skipped), owned-flag bookkeeping so user-set flags stay; mode read at every login, auth-refresh every 15 min while logging (blocked -> opt-out, auth -> relogin, down -> backoff), expiry checked every loop pass (500 ms); blocked clears the mode. Login reply buffer 1024 -> 1536. Build esp32-combo-tlsdyn 2.0.0-poc.6 exit 0: RAM 156,356 B, app 2,253,003 B (98.2 %); ELF still has the dynamic mbedTLS and session tickets; no CloudRec warnings. evaluate --quick 0 FAIL 0 WARN. Bench check 14 added. AC 3 needs the bench.
+
+2026-12-05 08:5x otgw-docs: milestone set to 2.0.0 (was none or 2.1.0). Reason: Robert decided today (interactive, relayed by the coordinator 08:50) that remote telemetry is IN 2.0.0.
 <!-- SECTION:NOTES:END -->

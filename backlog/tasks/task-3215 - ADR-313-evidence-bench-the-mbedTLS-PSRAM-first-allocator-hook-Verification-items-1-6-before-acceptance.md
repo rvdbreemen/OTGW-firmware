@@ -6,10 +6,12 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-03T09:43:00Z'
+updated_date: '2026-12-05T07:54:00Z'
 labels:
   - adr
   - bench
   - telemetry
+milestone: 2.0.0
 dependencies: []
 priority: high
 ordinal: 1222000
@@ -30,3 +32,9 @@ ADR-313 (Proposed, docs/adr) fails the Evidence gate: Verification items 1-6 hav
 - [ ] #5 Board without PSRAM with the hook: WiFi join, 10 reconnects and an MQTT session as without the hook; remoteTelemetryTlsRefused stays 0
 - [ ] #6 remoteTelemetryTlsRefused and lost_* from /api/v2/health recorded at the end of every run; evidence folder and githash in the notes
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-05 08:5x otgw-docs: milestone set to 2.0.0 (was none or 2.1.0). Reason: Robert decided today (interactive, relayed by the coordinator 08:50) that remote telemetry is IN 2.0.0.
+<!-- SECTION:NOTES:END -->

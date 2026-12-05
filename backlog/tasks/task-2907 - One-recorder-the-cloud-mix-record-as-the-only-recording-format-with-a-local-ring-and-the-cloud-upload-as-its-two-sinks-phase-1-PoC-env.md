@@ -7,9 +7,10 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-11-15T22:27:00Z'
-updated_date: '2026-11-17T22:39:00Z'
+updated_date: '2026-12-05T07:54:00Z'
 labels:
   - cloud-recording
+milestone: 2.0.0
 dependencies: []
 priority: low
 ordinal: 1009000
@@ -38,4 +39,6 @@ Robert 2026-11-15, option A: one way of recording that covers all streams; remot
 AC 2 and 3 unticked again: the code is built and the parts that run on the host are tested, but the behaviour on a device (capture during a cloud outage, the routes, resume at boot) needs bench check 16.
 
 PR #701 review follow-up: suppress webhook and BLE provisioning secrets in recordings, finish empty downloads and admit one reader, isolate the experimental PlatformIO core, and associate cloud batches with exact firmware builds. Targeted host tests and a PocketBase upgrade with retained data passed.
+
+2026-12-05 08:5x otgw-docs: milestone set to 2.0.0 (was none or 2.1.0). Reason: Robert decided today (interactive, relayed by the coordinator 08:50) that remote telemetry is IN 2.0.0.
 <!-- SECTION:NOTES:END -->

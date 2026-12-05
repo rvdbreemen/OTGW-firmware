@@ -6,13 +6,13 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-20T00:33:00Z'
-updated_date: '2026-11-22T08:16:00Z'
+updated_date: '2026-12-05T07:54:00Z'
 labels:
   - telemetry
   - privacy
   - webui
   - needs-maintainer-ok
-milestone: 2.1.0
+milestone: 2.0.0
 dependencies:
   - TASK-3001
 priority: medium
@@ -87,4 +87,6 @@ POINT OF CONCERN (coordinator 2026-11-21, for Robert): the esp32-combo app parti
 2026-11-22 (otgw-poc-dev): CONFLICT to settle by Robert, not changed here: AC #9 says the hostname goes along on purpose (Robert C, 2026-11-21), but Robert's later message of 2026-11-21 asks for no personal data at all: 'geen persoonlijke data in pocketbase, dus IP, Mac, SSID, BSSID, Name, Email. Niks van dat alles. Alleen locatie'. The PoC lane (TASK-3010, TASK-3030) reads 'Name' as the gateway hostname and scrubs it from every record. AC #9 needs Robert's confirmation of which reading holds.
 
 2026-11-22 hostname decision. Former AC #9 read: 'the gateway name (hostname) and the weather location rounded to 0.1 degree go along on purpose (Robert C, 2026-11-21)' (Robert's C note quoted as recorded in that AC; its own text is not in this task). Robert's later note, 2026-11-21: 'Ik wil echt strak aan geen persoonlijke data in pocketbase, dus IP, Mac, SSID, BSSID, Name, Email. Niks van dat alles. Alleen locatie zou ik graag wel krijgen. Anoniemiseer dit genoeg dat het geen precieze locatie is, zeg binnen 10km ofzo.' Question (coordinator, 2026-11-22): A) hostname stays out, B) hostname goes along. Robert's answer: 'A' (DM 1573975272397733991, 3.5 min after the question). That 'A' carries no reference; it is the coordinator's reading that it answers this question, the only open one at that time. Result: the hostname stays out; AC #9 removed and replaced by the AC above (the numbers after it shifted by one).
+
+2026-12-05 08:5x otgw-docs: milestone set to 2.0.0 (was none or 2.1.0). Reason: Robert decided today (interactive, relayed by the coordinator 08:50) that remote telemetry is IN 2.0.0.
 <!-- SECTION:NOTES:END -->

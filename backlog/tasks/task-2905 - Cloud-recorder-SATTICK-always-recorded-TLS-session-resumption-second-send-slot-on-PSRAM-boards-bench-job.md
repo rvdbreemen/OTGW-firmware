@@ -7,9 +7,10 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-11-15T14:48:00Z'
-updated_date: '2026-11-15T15:13:00Z'
+updated_date: '2026-12-05T07:54:00Z'
 labels:
   - cloud-recording
+milestone: 2.0.0
 dependencies: []
 priority: low
 ordinal: 1007000
@@ -34,4 +35,6 @@ Robert 2026-11-15 answers: 1 A (SATTICK always to the recorder while it records,
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-11-15 evidence. (1) SATTICK: SATTickTf in SATcontrol.ino (both SATTICK sites): SAT debug on -> DebugTf as before (recorded from telnet once), off -> cloudRecSatTickf() (recorder only, same vsnprintf text, format matched against crec::SAT_FORMATS); normal builds get a no-op stub, single macro definition (the Arduino prototype pass reads both #if branches and warned on a two-branch define). (2) TLS resumption: CloudRecTls (Stream over esp-tls, cfg.client_session, ticket kept after any HTTP answer, a failed resumed connect retried once in full; counters 'TLS resumed n full m' in the upload line); CONFIG_ESP_TLS_CLIENT_SESSION_TICKETS=y in the env. Found on the way: the pioarduino hybrid compile never copied mbedTLS's nested archives, so poc.1-poc.4 linked the prebuilt Arduino mbedTLS (no dynamic buffers, no tickets) and esp-tls with tickets failed to link (esp_mbedtls_dynamic_set_rx_buf_static). scripts/tlsdyn_mbedtls_libs.py (pre: extra script, checkprogsize post action before pioarduino's copy) copies them; the poc.5 ELF now has esp_mbedtls_free_buf, esp_mbedtls_reset_free_rx_buffer, esp_mbedtls_dynamic_set_rx_buf_static, esp_tls_get_client_session, mbedtls_ssl_get_session. A new custom_sdkconfig line needed sdkconfig.esp32-combo-tlsdyn deleted first. (3) Send queue: crec::Slot/slotFree/slotOldest in CloudRecPolicy.h, slot 1 from platformPsramAllocOnce; tests/test_cloudrec_policy.py queue test (1 slot: 4 lost, oldest 13; 2 slots: 3 lost, oldest 11) passes, a mutant that sends the newest first fails. (4) Bench job: docs/diagnostics/cloudrec-bench-job.md (13 checks, quick tunnel for a Cloudflare certificate). (5) Decision 2 C in cloud-telemetry-completeness.md and the PocketBase README. Build esp32-combo-tlsdyn 2.0.0-poc.5 exit 0: RAM 155,820 B, app 2,250,611 B (98.1 %, 42 KB left: the rebuilt mbedTLS is 21 KB smaller). evaluate --quick 0 FAIL 0 WARN; codec, policy, lz tests OK. AC 1 and 2 need the bench (checks 6, 8, 9).
+
+2026-12-05 08:5x otgw-docs: milestone set to 2.0.0 (was none or 2.1.0). Reason: Robert decided today (interactive, relayed by the coordinator 08:50) that remote telemetry is IN 2.0.0.
 <!-- SECTION:NOTES:END -->
