@@ -3237,7 +3237,32 @@
     renderPending = true;
     requestAnimationFrame(function () { renderPending = false; renderActive(); });
   }
+  // TASK-3249 (ADR-318): the Open-Meteo credit next to a value that came from Open-Meteo. Home shows OUTSIDE from the
+  // weather fetch only while model.wxValid is true (the boiler sensor, MsgID 27, otherwise); the sentence is built from
+  // the credits.* key by splitting on {{link}}, so no HTML sits in the language pack.
+  // The sentence comes from locCreditHtml (TASK-3227, same credits.* keys); rebuilt only when the language changed, so a
+  // focused link survives the polls.
+  function creditFill(el) {
+    if (el.getAttribute('data-lang') === i18nLang && el.firstChild) return;
+    el.innerHTML = locCreditHtml('credits.weather', LOC_URL_OM, 'Open-Meteo.com'); el.setAttribute('data-lang', i18nLang);
+  }
+  // SAT Outside tile: sat/status outside_src (TASK-3254) is 'weather' only when the shown value is the Open-Meteo reading.
+  // Absent (older firmware), 'sensor' or 'none': no credit, no guess.
+  function renderSatOutCredit(d) {
+    var el = document.getElementById('satOutCredit'); if (!el) return;
+    var weather = d && d.outside_src === 'weather';
+    if (weather) creditFill(el);
+    el.hidden = !weather;
+  }
+  function renderWxCredit() {
+    var els = document.querySelectorAll('[data-wx-credit]');
+    for (var i = 0; i < els.length; i++) {
+      if (model.wxValid) creditFill(els[i]);
+      els[i].hidden = !model.wxValid;
+    }
+  }
   function renderActive() {
+    renderWxCredit();
     var d = document.querySelector('.vp-item.active');
     var which = d ? d.dataset.design : 'a';
     if (which === 'a') renderA();
@@ -8031,6 +8056,7 @@
     txt('satFlowSet', satFmt(d.final_setpoint, 1, '°'));
     txt('satRoom', satFmt(d.room_temp, 1, '°'));
     satRenderRoomTrend(d);
+    renderSatOutCredit(d);   // TASK-3249: the Open-Meteo credit only when SAT says the value came from the weather fetch
     satRenderAge('satOutAge', d.outside_temp_age_s);   // TASK-1885 (U8): how old the reading is, in plain minutes
     satRenderAge('satRoomAge', d.room_temp_age_s);
     satRenderRoomSource(d);   // TASK-3011
