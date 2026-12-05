@@ -6,8 +6,8 @@ title: >-
 status: In Progress
 assignee:
   - '@claude'
-created_date: '2026-12-04 01:29'
-updated_date: '2026-12-04 14:18'
+created_date: 2026-12-04 01:29
+updated_date: '2026-12-05T01:43:00Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -25,7 +25,7 @@ TASK-3227 credits Open-Meteo.com only in the SAT weather card and in the place s
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 Home outdoor tile shows the credit link only while model.wxValid is true and hides it when the outside value comes from the boiler sensor; test with both sources, red on old code, green on the fix
-- [ ] #2 SAT page outside tile shows the credit link only when its value comes from Open-Meteo; test for both cases, red on old code, green on the fix
+- [x] #2 SAT page outside tile shows the credit link only when its value comes from Open-Meteo; test for both cases, red on old code, green on the fix
 - [x] #3 Credit texts in credits.* for en, nl, de, el; links target _blank rel noopener noreferrer to https://open-meteo.com/; no new CSS class without a selector (evaluate design-drift green)
 - [ ] #4 Phone widths 320 and 375: no horizontal scroll, link target at least 44 px or inside a 44 px row; screenshots with synthetic data, light and dark
 - [ ] #5 Gates green: v2-undefined-names, v2-nested-helper-scope, i18n-lang, i18n-no-hardcoded, python evaluate.py --quick
@@ -37,4 +37,12 @@ TASK-3227 credits Open-Meteo.com only in the SAT weather card and in the place s
 2026-12-04 02:40 webui: created from the coordinator's order; first created as TASK-3248 in lane wt-ba-3211 and re-created here as 3249 after an ID clash with the ticks task. No code until the TASK-3227 push decision.
 
 2026-12-04 15:3x ux: Home done (data-wx-credit line in each of the three designs, shown only while model.wxValid; tests/webui/home-outside-credit-3249.test.mjs red on origin/dev with 0 credit lines, green 3/3). SAT Outside tile: web side done and tested (satOutCredit, only for outside_src === 'weather'; sat-outside-credit-3249.test.mjs red 0/5 on origin/dev, green 5/5), but it needs the firmware field: TASK-3254 (otgw-poc-dev, coordinator option A, 15:07). Absent field = no credit. Ships together with TASK-3254, not before. Gates: v2-undefined-names, v2-nested-helper-scope, i18n-lang, i18n-no-hardcoded green; evaluate --quick 0 failed (103 passed). Screenshots (synthetic data, light and dark, 320/375/1280, no horizontal scroll): scratchpad shots3249. AC4 note: the credit is an inline link in a sentence (WCAG 2.5.8 exempt) with padding-block 4px, not a 44 px target. Not verified: real device, and AC2 end to end until TASK-3254 exists.
+
+2026-12-05 02:5x ux: landed on dev as 0024b1517 (beta.554). Home credit (3 designs) follows model.wxValid; SAT Outside tile credit follows sat/status outside_src === 'weather' (TASK-3254); text from credits.weather via locCreditHtml, link https://open-meteo.com/ target _blank rel noopener noreferrer.
+
+Evidence: host tests home-outside-credit-3249 (3) and sat-outside-credit-3249 (5), red on origin/dev before the change, green after; v2-undefined-names 2/2, i18n-no-hardcoded 3/3, evaluate --quick 103 passed 0 failed. Bench PASS beta.553+0ce9d55 on .63 (OTGW-field-data/bench-63/2026-12-05_553_0ce9d55/, ledger _builds/2.0.0-beta.553+0ce9d55.md): SAT tile credit shown for weather, hidden for sensor and none; Home credit shown while weather valid, hidden when not; link attributes; no horizontal scroll at 320 px in EN, NL, DE.
+
+AC4 stays OPEN: its text asks widths 320 AND 375 and screenshots light and dark. Bench has 320 px only; its screenshot files were blank (110 B) except sat_320_en.png. Missing: 375 px, light and dark screenshots of the Home credit and the SAT tile (asked of the bench-tester through the coordinator). Not benched: Home credit hidden while the boiler sensor (MsgID 27) supplies OUTSIDE (host test only); Greek wording. Open red on dev not from this task: i18n-lang, de.json settings.label.sathumiditytimeout (TASK-3180 leftover, passed to otgw-dev).
+
+AC5 un-ticked again (02:5x): its text lists i18n-lang and v2-nested-helper-scope. i18n-lang is red on dev through de.json settings.label.sathumiditytimeout (TASK-3180 leftover, not this change) and v2-nested-helper-scope was not run by me. Tick AC5 when the 3180 owner fixes the de key and both gates run green.
 <!-- SECTION:NOTES:END -->
