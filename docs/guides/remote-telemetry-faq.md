@@ -31,3 +31,5 @@ Source for every answer: [remote-telemetry.md](remote-telemetry.md) (with `file:
 **Does it change how SAT controls my boiler?** No. SAT's debug lines and readings feed the recorder, nothing flows back.
 
 **What is not tested yet?** The long run on the exact release build, the planned server outage test, and a full erase giving a new ID on a unit. See the guide, last section.
+
+**I typed a command into port 25238. Can it end up in the recording?** The answer to it can, on both boards, until the whitelist exists (ADR-326, TASK-3280); it is cleaned like other text and normally holds values, not typed text. On an OT-Direct board two rare lines can carry the command text itself (guide, "What can still be in the data"). Nothing is promised about when this changes.

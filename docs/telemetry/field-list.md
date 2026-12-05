@@ -50,7 +50,7 @@ event type exists in the encoder but the firmware does not write it in the first
 | EV_DATE 43 | local midnight time, date text | NEVER WRITTEN: the offset to UTC would show the time zone, which the approved consent text does not name (same decision). The date change still triggers the settings snapshot | NEVER WRITTEN | not applicable |
 | EV_PAUSE 44 | reason text (fixed strings) | none needed | SENT | not named; capture pause |
 | EV_TELNET_KEY 36 | one key byte | NEVER WRITTEN: the telnet console is unauthenticated and its keys are raw user input (privacy review flag 5) | NEVER WRITTEN | not applicable |
-| EV_BRIDGE_IN 41 | port 25238 bridge command text | NEVER WRITTEN: bridge traffic is out of the first beta in both directions (ADR-302 decision 8) | NEVER WRITTEN | not applicable |
+| EV_BRIDGE_IN 41 | port 25238 bridge command text | NEVER WRITTEN: the bridge command text is not recorded as this event (ADR-302 decision 8). The answer direction is not covered: the answer to a bridge command stays in the recording as EV_RESPONSE and a debug line until the whitelist (ADR-326, TASK-3280) | NEVER WRITTEN | not applicable |
 
 ## 3. Never collected (ADR-302 decision 3) and where the code enforces it
 
