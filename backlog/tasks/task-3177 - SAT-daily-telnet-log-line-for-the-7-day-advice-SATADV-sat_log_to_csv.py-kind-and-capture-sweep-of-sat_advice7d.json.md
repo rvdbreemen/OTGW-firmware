@@ -7,6 +7,7 @@ status: To Do
 assignee:
   - '@otgw-poc-dev'
 created_date: '2026-11-29T09:28:00Z'
+updated_date: '2026-12-05T02:13:00Z'
 labels: []
 dependencies: []
 ordinal: 1211000
@@ -27,3 +28,9 @@ Robert, #dev-sat-mqtt 1576529927514103920 (verbatim, relayed by the coordinator 
 - [ ] #5 DRAM and flash delta reported from the esp32-combo build against the previous HEAD; new static state at most 8 B (last logged local day plus a boot flag)
 - [ ] #6 Bench on a unit (bench-tester): after OTA the telnet log shows exactly one SATADV ev=boot line whose state/sample_days/estimated equal REST curve_tune.advice_7d; the ev=day line is checked by the host test (a bench cannot wait for midnight unless the window spans it)
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-05 03:2x otgw-dev: the old lane (lane/task-3177-satadv, worktree wt-3177, 2 commits 9b93bb8ce daily SATADV telnet line and 11f46dd36 mark a SATADV day only when its line was printed, from 2 Dec on a banner of that day) is archived and the worktree and branch are removed. Patches: D:/Users/Robert/Documents/GitHub/RvdB/OTGW-field-data/_archive/task-3177-satadv/0001-SAT-TASK-3177-daily-SATADV-telnet-line-for-the-7-day.patch (56039 B) and 0002-SAT-TASK-3177-mark-a-SATADV-day-only-when-its-line-w.patch (42277 B); git bundle of the same commits: OTGW-field-data/_archive/lane_task-3177-satadv-20261205.bundle. State when archived: 14 host tests red/green per the commit notes; build size (AC5) and the bench boot line (AC6) NOT verified. The task goes back in the normal queue for otgw-dev (coordinator 01:45): rebase (git am --3way the patches), fresh bump, build, bench.
+<!-- SECTION:NOTES:END -->
