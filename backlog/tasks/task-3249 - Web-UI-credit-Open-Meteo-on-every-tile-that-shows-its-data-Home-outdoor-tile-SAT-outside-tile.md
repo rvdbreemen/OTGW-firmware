@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: 2026-12-04 01:29
-updated_date: '2026-12-05T01:43:00Z'
+updated_date: '2026-12-05T01:50:00Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -28,7 +28,7 @@ TASK-3227 credits Open-Meteo.com only in the SAT weather card and in the place s
 - [x] #2 SAT page outside tile shows the credit link only when its value comes from Open-Meteo; test for both cases, red on old code, green on the fix
 - [x] #3 Credit texts in credits.* for en, nl, de, el; links target _blank rel noopener noreferrer to https://open-meteo.com/; no new CSS class without a selector (evaluate design-drift green)
 - [ ] #4 Phone widths 320 and 375: no horizontal scroll, link target at least 44 px or inside a 44 px row; screenshots with synthetic data, light and dark
-- [ ] #5 Gates green: v2-undefined-names, v2-nested-helper-scope, i18n-lang, i18n-no-hardcoded, python evaluate.py --quick
+- [x] #5 Gates green: v2-undefined-names, v2-nested-helper-scope, i18n-lang, i18n-no-hardcoded, python evaluate.py --quick
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -45,4 +45,6 @@ Evidence: host tests home-outside-credit-3249 (3) and sat-outside-credit-3249 (5
 AC4 stays OPEN: its text asks widths 320 AND 375 and screenshots light and dark. Bench has 320 px only; its screenshot files were blank (110 B) except sat_320_en.png. Missing: 375 px, light and dark screenshots of the Home credit and the SAT tile (asked of the bench-tester through the coordinator). Not benched: Home credit hidden while the boiler sensor (MsgID 27) supplies OUTSIDE (host test only); Greek wording. Open red on dev not from this task: i18n-lang, de.json settings.label.sathumiditytimeout (TASK-3180 leftover, passed to otgw-dev).
 
 AC5 un-ticked again (02:5x): its text lists i18n-lang and v2-nested-helper-scope. i18n-lang is red on dev through de.json settings.label.sathumiditytimeout (TASK-3180 leftover, not this change) and v2-nested-helper-scope was not run by me. Tick AC5 when the 3180 owner fixes the de key and both gates run green.
+
+2026-12-05 02:5x ux: AC5 ticked. On origin/dev bc402cd3c (after otgw-dev's de.json fix): i18n-lang 6/6, v2-nested-helper-scope 2/2 (on 181f180c2), v2-undefined-names 2/2, i18n-no-hardcoded 3/3, evaluate --quick 103 passed 0 failed (run on the 3249 commit). Only AC4 stays open (375 px, light/dark screenshots).
 <!-- SECTION:NOTES:END -->
