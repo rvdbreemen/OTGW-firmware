@@ -13147,6 +13147,11 @@
           "settings 0 differences, telemetry ID equal;",
           "an OTA update after the migration;",
           "a WiFi upload of a safeboot3 image to an unmigrated beta.504 unit is refused with the --migrate text.",
+          "Bench evidence (otgw-bench-tester, 2026-12-05, .63, n=1 each), ledger OTGW-field-data/builds/2.0.0-beta.563+81e62f1.md, the two lines of 2026-12-05 09:42, logs in OTGW-field-data/bench-63/2026-12-05adr316/:",
+          "(a) safeboot2 source: beta.521+4bf290c (safeboot2) migrated with the current tool to beta.563+81e62f1 (safeboot3): \"Settings restored and verified\", settings.ini diff 0 lines; OTA afterwards to beta.558+23d7cb5, \"settings: 156 keys, chan...",
+          "(b) refusal: on a not-migrated beta.504+1d0c5e4 unit (safeboot), otaflash.py with the beta.563 images exits rc 1 with \"the app image is built for the 'safeboot3' partition layout but 192.168.88.63 has 'safeboot'. Migrate the unit once ov...",
+          "The safeboot (beta.504) source migration: TASK-3218 AC #6, .63 retest 2026-12-03 (bench-63/2026-12-03layoutmigration/retest).",
+          "Known limits, NOT tested: a raw HTTP upload of a safeboot3 image straight to an old unit's updater (bypassing otaflash.py; an old updater may write before it can refuse, so the bench did not try it), and the refusal through the update.ht...",
           "TASK-3218 AC #5 names only the safeboot2 source. The safeboot (beta.504) source is added there."
         ]
       },
@@ -13734,6 +13739,47 @@
       },
       "scope": {
         "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-327",
+      "title": "Browser geolocation may set the location only on a secure page, rounded to 2 decimals, with no third service and no gateway call (amends ADR-318)",
+      "path": "ADR-327-browser-geolocation-may-set-the-location-only-on-a-secure-page-rounded-to-2-decimals-with-no-third-service-and-no-gateway-call-amends-adr-318.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-12-05",
+      "decision_summary": "State one concrete chosen approach and its rationale.",
+      "topics": [],
+      "aliases": [],
+      "components": [],
+      "symbols": [],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "State required implementation constraints."
+        ],
+        "must_not": [
+          "State prohibited implementation choices."
+        ],
+        "exceptions": [
+          "State explicit exceptions, or None."
+        ],
+        "verification": [
+          "Name the test, command, or source anchor that verifies this decision."
+        ]
+      },
+      "scope": {
+        "path_globs": [
+          "src/**/*.py"
+        ]
       },
       "metadata": {
         "binding": false,

@@ -309,3 +309,4 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-324 | Proposed | - | SAT regulates on the measured room temperature in every path. |
 | ADR-325 | Accepted | - | Decision maker: Robert van den Breemen (maintainer). |
 | ADR-326 | Accepted | - | Decision maker: Robert van den Breemen (maintainer). |
+| ADR-327 | Proposed | `src/**/*.py` | State one concrete chosen approach and its rationale. |
