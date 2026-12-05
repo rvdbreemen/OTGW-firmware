@@ -6,11 +6,11 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-02T22:14:00Z'
-updated_date: '2026-12-03T09:37:00Z'
+updated_date: '2026-12-05T08:10:00Z'
 labels:
   - telemetry
   - dashboard
-milestone: 2.0.0
+milestone: 2.1.0
 dependencies: []
 priority: medium
 ordinal: 1037000
@@ -47,4 +47,6 @@ Robert 2026-12-02. Separate project OTGW-dashboard (own folder/repo, own Dockerf
 2026-12-03 00:1x otgw-architect, coordinator 01:05 and Robert 01:08, recorded in OTGW-dashboard ADR-001 (Proposed). (1) Guard refinements. Request-log rows of refused requests: about 0.3 MB per unit per day, bounded by maxDays 7. A logs.minLevel raise is the mitigation, but whether it drops 5xx request logs is UNVERIFIED on our PocketBase version. Staggered release: 10 groups by hash(uid) mod 10, one more every 3 min (about 30 min to full); the firmware already caps one upload per 2 s per unit. (2) Storage: everything in PocketBase. The collections are dash_unit_stats (per unit per hour), dash_aggregates (per run, generated_at), dash_decode_cache (per unit per day), dash_guard (single row with snapshot), dash_guard_events, dash_job_runs and dash_settings. The job upserts in one transaction; write access is the dashboard service account and the superuser only; 30-day purge except dash_guard and dash_settings. When PocketBase is down the dashboard shows the last in-memory values as stale, with no store of its own. Migrations live in the dashboard repo and go through the approved drop folder of apply-migration.sh (TASK-3010). (3) Deployment, which waits for Robert's UI-design approval: a third service in the otgw-recorder project (PB_URL http://pocketbase:8090, not behind the tunnel). Proposed LAN port 8095; the bench-tester first checks the real port mappings with docker ps, because the Synology tool shows none. pb_data is mounted read-only for statvfs only; mem 256m and 1 CPU (to be measured). The image is a build stage with the pinned decoder, vendored uPlot/Chart.js/d3-geo and the Natural Earth extract, then python:3-alpine. /healthz is 200 only with a fresh PocketBase read and a fresh guard reading; the deploy check also reads the landing page time and the last job run. Images are tagged by commit, and rollback is the previous tag. The implementer builds; the bench-tester runs the NAS steps; Robert approves the design, the migration hashes and the deploy go.
 
 2026-12-03 10:4x otgw-architect, Robert's answers relayed by the coordinator 10:50, recorded in OTGW-dashboard ADR-001 (Proposed). (1) Disk guard fails closed: the hook refuses uploads (503) when dash_guard.checked_at is older than 30 min. (2) Map fallback when the weather location is missing: GeoIP at city level (Robert: 'GeoIP op stadsniveau'). Conflict with 'no IP in PocketBase': satisfied only if the IP is used in memory at receipt and never written (logIP=false is already live). Recommendation: first Cloudflare visitor-location headers (cf-ipcity/cf-iplatitude/cf-iplongitude), so our code never touches the IP; availability on this tunnel is UNVERIFIED and the bench-tester checks the headers once. Fallback: an offline city DB in the hook memory; licence still to check (GeoLite2 EULA, or DB-IP Lite CC BY 4.0). Store only the city, the country and lat/lon rounded to 0.1, refreshed at most daily. This needs English consent text version 2 with a consent-version raise (ADR-299/302); units on v1 stay 'location unknown'.
+
+2026-12-05 otgw-docs: milestone moved to 2.1.0. Robert, interactive, after 09:08 (relayed by the coordinator, no DM id), option chosen verbatim: "Ja, verschuiven (Recommended)" on the proposal that post-stable class tasks go to 2.1.0.
 <!-- SECTION:NOTES:END -->

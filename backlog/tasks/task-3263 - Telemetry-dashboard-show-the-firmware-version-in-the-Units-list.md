@@ -5,8 +5,9 @@ status: To Do
 assignee:
   - '@claude'
 created_date: '2026-12-04T20:56:00Z'
+updated_date: '2026-12-05T08:11:00Z'
 labels: []
-milestone: 2.0.0
+milestone: 2.1.0
 dependencies: []
 priority: medium
 ordinal: 1249000
@@ -25,3 +26,9 @@ Robert 2026-12-04 21:25 (typed, relayed by the coordinator): wants the firmware 
 - [ ] #3 Screenshots from scripts/dev_preview.py with synthetic data, before and after, including the long string; the dashboard unit tests pass (tests.test_unit tests.test_pb_gate tests.test_app) and a frontend check covers the new column
 - [ ] #4 Deployed on the NAS through the runbook in the coordinator slot, and the live Units list shows the firmware (no data other than fw touched)
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-05 otgw-docs: milestone moved to 2.1.0. Robert, interactive, after 09:08 (relayed by the coordinator, no DM id), option chosen verbatim: "Ja, verschuiven (Recommended)" on the proposal that post-stable class tasks go to 2.1.0.
+<!-- SECTION:NOTES:END -->

@@ -7,12 +7,12 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-21T12:55:00Z'
-updated_date: '2026-11-21T12:56:00Z'
+updated_date: '2026-12-05T08:12:00Z'
 labels:
   - mqtt
   - heap
   - sat
-milestone: 2.0.0
+milestone: 2.1.0
 dependencies:
   - TASK-2949.5
 priority: medium
@@ -36,4 +36,6 @@ TASK-2949.5 bench on .61 (2026-11-21, beta.410+eedf081, n=3 per arm, loopback, S
 
 <!-- SECTION:NOTES:BEGIN -->
 Related: TASK-1995 (loop stalls of 180-430 ms during the SAT status MQTT burst, added the CPROBE_SAT_PUB_BEGIN/END probes) - same publish path, check it first. Probe tags from MQTTstuff.h enum: 3 DISCOVERY, 16 SAT_RUN, 17 SAT_CORE, 18 SAT_PUB_BEGIN, 19 SAT_PUB_END, 12/13 MQTT_PRE/POST_LOOP.
+
+2026-12-05 otgw-docs: milestone moved to 2.1.0. Robert, interactive, after 09:08 (relayed by the coordinator, no DM id), option chosen verbatim: "Ja, verschuiven (Recommended)" on the proposal that post-stable class tasks go to 2.1.0. It stays visible in 2.1.0 and returns to 2.0.0 if the .76 A/B gives reason (coordinator note).
 <!-- SECTION:NOTES:END -->

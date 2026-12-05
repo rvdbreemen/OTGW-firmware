@@ -7,8 +7,10 @@ status: To Do
 assignee:
   - '@otgw-poc-dev'
 created_date: '2026-11-29T09:28:00Z'
-updated_date: '2026-12-05T02:13:00Z'
-labels: []
+updated_date: '2026-12-05T08:12:00Z'
+labels:
+  - should-have
+milestone: 2.0.0
 dependencies: []
 ordinal: 1211000
 ---
@@ -33,4 +35,6 @@ Robert, #dev-sat-mqtt 1576529927514103920 (verbatim, relayed by the coordinator 
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-05 03:2x otgw-dev: the old lane (lane/task-3177-satadv, worktree wt-3177, 2 commits 9b93bb8ce daily SATADV telnet line and 11f46dd36 mark a SATADV day only when its line was printed, from 2 Dec on a banner of that day) is archived and the worktree and branch are removed. Patches: D:/Users/Robert/Documents/GitHub/RvdB/OTGW-field-data/_archive/task-3177-satadv/0001-SAT-TASK-3177-daily-SATADV-telnet-line-for-the-7-day.patch (56039 B) and 0002-SAT-TASK-3177-mark-a-SATADV-day-only-when-its-line-w.patch (42277 B); git bundle of the same commits: OTGW-field-data/_archive/lane_task-3177-satadv-20261205.bundle. State when archived: 14 host tests red/green per the commit notes; build size (AC5) and the bench boot line (AC6) NOT verified. The task goes back in the normal queue for otgw-dev (coordinator 01:45): rebase (git am --3way the patches), fresh bump, build, bench.
+
+2026-12-05 otgw-docs: milestone set to 2.0.0 as should-have, NOT a stable blocker. Robert, interactive, after 09:08 (relayed by the coordinator), option chosen verbatim: "Ja, naar 2.0.0 als should-have (Recommended)".
 <!-- SECTION:NOTES:END -->

@@ -7,11 +7,12 @@ status: To Do
 assignee:
   - '@otgw-dev'
 created_date: '2026-11-20T15:55:00Z'
+updated_date: '2026-12-05T08:10:00Z'
 labels:
   - mqtt
   - ha
   - ux
-milestone: 2.0.0
+milestone: 2.1.0
 dependencies: []
 priority: low
 ordinal: 1104000
@@ -28,3 +29,9 @@ From the TASK-2970 HA review (docs/reviews/2026-11-20_ux-ha-entities/README.md, 
 - [ ] #1 otgw-dev records per pair (room temperature x3, CH pressure x2, flame x2) whether the entities can carry different values, with file:line of their sources
 - [ ] #2 The answer is linked back to TASK-2970 and to the 2.1.0 naming task, which uses it for the role-based names
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-05 otgw-docs: milestone moved to 2.1.0. Robert, interactive, after 09:08 (relayed by the coordinator, no DM id), option chosen verbatim: "Ja, verschuiven (Recommended)" on the proposal that post-stable class tasks go to 2.1.0.
+<!-- SECTION:NOTES:END -->

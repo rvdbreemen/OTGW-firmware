@@ -7,9 +7,10 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-28T02:29:00Z'
-updated_date: '2026-11-28T05:56:00Z'
+updated_date: '2026-12-05T08:12:00Z'
 labels:
   - sat
+milestone: 2.1.0
 dependencies: []
 priority: low
 ordinal: 1191000
@@ -32,4 +33,6 @@ Follow-up of TASK-3143 (lane-poc-mm f1839f8dc). After TASK-3143 the control tick
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-11-28 otgw-poc-dev: Sergeant D answered Q-3143a with A (entry 514): continuous keeps the configured maximum, MM=T only at the hand-back, PWM MM=0. Hand-back checked at lane-poc-mm f1839f8dc: satSendRelease() SATcontrol.ino:882-888 queues the literal MM=T (line 885), not through satSendMM. So the MM=T branch of satSendMM (SAT_MM_T at :770, mmTxt T at ~8914) can go; satSendRelease and its tests (test_sat_disable_handback.py) stay. Entry 505 wait is over.
+
+2026-12-05 otgw-docs: milestone moved to 2.1.0. Robert, interactive, after 09:08 (relayed by the coordinator, no DM id), option chosen verbatim: "Ja, verschuiven (Recommended)" on the proposal that post-stable class tasks go to 2.1.0.
 <!-- SECTION:NOTES:END -->

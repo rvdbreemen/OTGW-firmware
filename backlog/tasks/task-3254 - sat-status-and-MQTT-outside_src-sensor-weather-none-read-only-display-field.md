@@ -7,9 +7,10 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: 2026-12-04 14:09
-updated_date: '2026-12-04T23:03:00Z'
+updated_date: '2026-12-05T08:12:00Z'
 labels:
-  - sat
+  - should-have
+milestone: 2.0.0
 dependencies: []
 priority: medium
 ---
@@ -44,4 +45,6 @@ bench-tester .63 543: none/weather/sensor rows PASS; retained sat/outside_src re
 NAMED LIMITATION (n=1, bench-tester finding, accepted by the coordinator 2026-12-04 22:03 as a push-now limitation): after the 21:39 boot of .63 REST /api/v2/sat/status went none -> weather but the retained broker value stayed sensor (from the earlier POST) for 6+ min, no outside_src publish line, SAT active=false. Code reading (SATcontrol.ino at 3cb1f0e): satPublishMQTT() returns without mqtt connected or SAT enabled (5379-5380); the topic is in the rt region (5567-5573) so the held-back echo (satGatedEchoStep 6032-6043, static-only) never carries it; the control loop reaches the rt publish only after boot silence 60 s (8505), OT link (8508), restart step (8511), the timerSATControl tick (8577) and bActive=true (8580); the shadow is BSS so the first rt pass publishes at once (SATmqttPublish.cpp:159-173); the value is fresh at publish time because satGetOutsideTemp() (5568) resolves right before. So a retained copy lags in the start-up window and whenever SAT is held back again (OT link lost, trip, SAT off); a controlling unit publishes a source change on its next tick. Consumer view: display-only field, MQTT consumers only (REST is live), same pattern as retained sat/room_temp_source (TASK-3015, same region; read from code, that topic was not tested). Why SAT stayed inactive for 6+ min on .63 is not established. Not verified: no host test models a retained value from a previous boot. Documented in docs/api/MQTT.md (sat/outside_src row).
 
 2026-12-05 00:08 otgw-bench-tester, OPEN FOLLOW-UP from the 545+3cb1f0e rebench on .63 (n=1, cause NOT established). FACT: after the reboot at 21:39:07 the retained topic OTGW/value/otgw-AC276ECE45D8/sat/outside_src carried the value 'sensor' with retain=1 in every retained snapshot taken (21:40:03, 21:45:59, 21:46:25, 21:48:10, 21:56:21, 21:59:25), and the live message at 21:57:38 was 'sensor' too. Raw files: OTGW-field-data/bench-63/2026-12-04_task3254_3cb1f0e/ retained_6min.log, retained_now_sat.log, retained_final.log, boot2_sat_mqtt.log, follow_src.log, live_after_echo.log, telnet_63.log, pace_series_63.tsv (hd_pace_sat_live/hd_pace_sat_no columns). SOURCE READ: the publisher is src/OTGW-firmware/SATcontrol.ino:5567-5573, publishIfChangedS(F("sat/outside_src"), satOutsideSourceName(), s_outside_src, true), inside the rt region (rt = !_sat_publishStaticOnly, line 5373). Candidates, none tested: shadow s_outside_src initialised to the same value so the changed-only publish never fires; pacer refusals (hd_pace_sat_no); publisher gating by _sat_publishStaticOnly. NOT shown here: which source name the stimulus should have produced (that needs the code path of satOutsideSourceName(), poc-dev's call). Next step per coordinator 00:03: a second run on .76 after the next build settles it; no flash for this alone. Raw data stays local, not committed.
+
+2026-12-05 otgw-docs: milestone set to 2.0.0 as should-have, NOT a stable blocker. Robert, interactive, after 09:08 (relayed by the coordinator), option chosen verbatim: "Ja, naar 2.0.0 als should-have (Recommended)".
 <!-- SECTION:NOTES:END -->

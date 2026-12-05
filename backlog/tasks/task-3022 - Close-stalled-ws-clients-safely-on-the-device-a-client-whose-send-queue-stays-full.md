@@ -6,9 +6,10 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-21T19:03:00Z'
+updated_date: '2026-12-05T08:12:00Z'
 labels:
   - websocket
-milestone: 2.0.0
+milestone: 2.1.0
 dependencies: []
 priority: low
 ordinal: 1136000
@@ -26,3 +27,9 @@ Follow-up of TASK-3017 (part B/C), only if the /ws stall recurs after TASK-3017 
 - [ ] #2 Host test reproduces a non-draining client and shows it closed without touching the client list during iteration
 - [ ] #3 Bench: a paused /ws reader on .61 is closed by the device within the queue limit, no restart, a fresh client keeps receiving
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-05 otgw-docs: milestone moved to 2.1.0. Robert, interactive, after 09:08 (relayed by the coordinator, no DM id), option chosen verbatim: "Ja, verschuiven (Recommended)" on the proposal that post-stable class tasks go to 2.1.0. It stays visible in 2.1.0 and returns to 2.0.0 if the .76 A/B gives reason (coordinator note).
+<!-- SECTION:NOTES:END -->

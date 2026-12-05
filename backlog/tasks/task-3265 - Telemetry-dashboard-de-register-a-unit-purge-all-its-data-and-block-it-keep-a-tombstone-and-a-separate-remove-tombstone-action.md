@@ -7,8 +7,9 @@ status: To Do
 assignee:
   - '@claude'
 created_date: '2026-12-04T21:12:00Z'
+updated_date: '2026-12-05T08:11:00Z'
 labels: []
-milestone: 2.0.0
+milestone: 2.1.0
 dependencies: []
 priority: medium
 ordinal: 1250000
@@ -27,3 +28,9 @@ Robert 2026-12-04 21:37 (typed, relayed by the coordinator): 'For the dashboard,
 - [ ] #3 Remove-tombstone deletes the devices row only after a de-register, with the re-enrolment warning; typed confirm = unit id on both actions; audit rows kept; tombstones shown as de-registered, blocked on Units and Controls; screenshots with synthetic data
 - [ ] #4 Deployed through the runbook in the coordinator slot with the guard disarm rule; docs/api.md and the HANDOFF updated (incl. no pre-delete backup)
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-05 otgw-docs: milestone moved to 2.1.0. Robert, interactive, after 09:08 (relayed by the coordinator, no DM id), option chosen verbatim: "Ja, verschuiven (Recommended)" on the proposal that post-stable class tasks go to 2.1.0.
+<!-- SECTION:NOTES:END -->

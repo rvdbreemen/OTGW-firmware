@@ -6,9 +6,10 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-28T21:09:00Z'
+updated_date: '2026-12-05T08:10:00Z'
 labels:
   - tools
-milestone: 2.0.0
+milestone: 2.1.0
 dependencies: []
 priority: medium
 ordinal: 1202000
@@ -27,3 +28,9 @@ Robert 2026-11-28 'improve the compression on the capture script'. Measured on t
 - [ ] #3 --zip flag still produces the previous zip parts and its test passes
 - [ ] #4 Stop message names the xz step duration; tester text in the README/capture docs names 7-Zip and tar -xf
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-05 otgw-docs: milestone moved to 2.1.0. Robert, interactive, after 09:08 (relayed by the coordinator, no DM id), option chosen verbatim: "Ja, verschuiven (Recommended)" on the proposal that post-stable class tasks go to 2.1.0.
+<!-- SECTION:NOTES:END -->

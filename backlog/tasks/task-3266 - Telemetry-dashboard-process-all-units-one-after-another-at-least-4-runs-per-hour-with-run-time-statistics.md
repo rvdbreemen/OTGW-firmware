@@ -7,8 +7,9 @@ status: To Do
 assignee:
   - '@claude'
 created_date: '2026-12-04T21:17:00Z'
+updated_date: '2026-12-05T08:11:00Z'
 labels: []
-milestone: 2.0.0
+milestone: 2.1.0
 dependencies: []
 priority: medium
 ordinal: 1251000
@@ -27,3 +28,9 @@ Robert 2026-12-04 (relayed by the coordinator, in substance): data processing fo
 - [ ] #3 Each run stores start, end, duration, phase times, units processed, per-unit time, skipped count and errors; /api/jobs and a Statistics-page panel show last run, mean/p95/max over 24 h, runs per hour and a headroom line; screenshots with synthetic data
 - [ ] #4 Migration and code deployed through the runbook in the coordinator slot with the guard disarm rule; first measured phase split replaces the estimate in the task notes
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-05 otgw-docs: milestone moved to 2.1.0. Robert, interactive, after 09:08 (relayed by the coordinator, no DM id), option chosen verbatim: "Ja, verschuiven (Recommended)" on the proposal that post-stable class tasks go to 2.1.0.
+<!-- SECTION:NOTES:END -->

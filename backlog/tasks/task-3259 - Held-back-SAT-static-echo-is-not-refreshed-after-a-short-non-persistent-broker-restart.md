@@ -6,10 +6,11 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-04T17:35:00Z'
+updated_date: '2026-12-05T08:11:00Z'
 labels:
   - sat
   - mqtt
-milestone: 2.0.0
+milestone: 2.1.0
 dependencies: []
 priority: low
 ordinal: 1247000
@@ -26,3 +27,9 @@ Limit found in the TASK-3129 review (2026-12-04). While SAT is held back, the st
 - [ ] #1 Decision recorded: accept and document, or one echo per MQTT reconnect
 - [ ] #2 If the reconnect echo is chosen: a host test red on the current code, green on the fix, and a bench read
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-05 otgw-docs: milestone moved to 2.1.0. Robert, interactive, after 09:08 (relayed by the coordinator, no DM id), option chosen verbatim: "Ja, verschuiven (Recommended)" on the proposal that post-stable class tasks go to 2.1.0.
+<!-- SECTION:NOTES:END -->

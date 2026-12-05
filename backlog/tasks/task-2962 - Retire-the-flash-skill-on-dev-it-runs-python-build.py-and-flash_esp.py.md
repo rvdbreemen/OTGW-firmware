@@ -5,11 +5,11 @@ status: To Do
 assignee:
   - '@otgw-dev'
 created_date: '2026-11-20T14:44:00Z'
-updated_date: '2026-11-20T14:52:00Z'
+updated_date: '2026-12-05T08:10:00Z'
 labels:
   - repo-hygiene
   - hard-rule
-milestone: 2.0.0
+milestone: 2.1.0
 dependencies: []
 priority: low
 ordinal: 1096000
@@ -26,3 +26,9 @@ Finding F2 of the repo cleanup plan (docs/plans/2026-11-20-repo-cleanup-plan.md,
 - [ ] #1 The /flash skill on dev no longer runs a build or a flash: it is a stub that points to the bench-run request flow in docs/guides/agent-build-and-bench.md (or removed, with no reference left: git grep shows no /flash skill reference outside history)
 - [ ] #2 python evaluate.py --quick shows no new FAIL; python scripts/run_tests.py green (tests that read .claude/skills stay green)
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-05 otgw-docs: milestone moved to 2.1.0. Robert, interactive, after 09:08 (relayed by the coordinator, no DM id), option chosen verbatim: "Ja, verschuiven (Recommended)" on the proposal that post-stable class tasks go to 2.1.0.
+<!-- SECTION:NOTES:END -->
