@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-11-26T20:27:00Z'
-updated_date: '2026-12-05T04:54:00Z'
+updated_date: '2026-12-05T05:18:00Z'
 labels:
   - webui
 milestone: 2.0.0
@@ -42,4 +42,6 @@ Evidence 2026-11-26 (host only): tests/webui/api-queue-limit-adr300.test.mjs, 9 
 2026-12-05 05:5x web side IMPLEMENTED BY TASK-3230 (60fafc575, 00f366d9e), not by this lane. On origin/dev 800ddec9a: src/OTGW-firmware/data/v2.js:55 setLimit(n) (integer 1..8 only), :92 limit() on window.__otgwApiQueue, :2475 applyRestLimit(h), called at :4254 in fetchConn on every /api/v2/health answer (ADR-300 B2). Tests on 800ddec9a: tests/webui/api-queue-limit-adr300.test.mjs 9/9, tests/webui/v2-undefined-names.test.mjs 2/2 (host only). ACs 1 to 3 are met by that code. This lane settled the limit once from the first answer; B2 follows every answer (4, then 1, then 4), so pushing the lane would regress B2: not pushed. Superseded local commits, deleted with the lane: ba010e1e6 (web side, beta.552) and fa621d034 (notes).
 
 AC4 stays OPEN for the bench-tester (ticks it only if he judges it met). Already shown by the build #6 bench: health rule 40/40, no request above the page limit in 306, .63 page 503 on 2 to 4 of about 37. NOT shown: 4 in flight without REST BUSY is not met below about 22.5 KB free (the device refuses on maxblock<8192 and the low-heap guards); .76 never reached the low branch; 4 simultaneous tabs untested; no real-browser check by me.
+
+Bench #6 (bench-tester) on build 557+c4461e3: .63 health rest_max_inflight 4 x19 and 1 x1 over 20 samples, .76 4 x20; the page queue limit() read 1 at the end of every .63 run (health said 1 at load time in the runs that read it, 22 of 22 health answers seen by the page) and 4 on .76 (page max in flight 3). 306 of 306 .63 requests sent at or below the page limit. AC4 stays open as ordered (limit under 4 simultaneous tabs not tested). Evidence: OTGW-field-data/bench-{63,76}/2026-12-05_557_c4461e3/.
 <!-- SECTION:NOTES:END -->

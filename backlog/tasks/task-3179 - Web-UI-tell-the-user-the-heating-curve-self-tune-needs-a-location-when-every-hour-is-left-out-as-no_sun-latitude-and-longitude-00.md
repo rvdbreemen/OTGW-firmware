@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@otgw-ux-designer'
 created_date: '2026-12-02T05:16:00Z'
-updated_date: '2026-12-02T12:22:00Z'
+updated_date: '2026-12-05T05:18:00Z'
 labels: []
 dependencies: []
 ordinal: 1213000
@@ -21,10 +21,11 @@ Field: a unit with satweatherlat/satweatherlon 0,0 counts no self-tune hours. Co
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 In the self-tune card, when the hours left out include no_sun AND satweatherlat and satweatherlon are both 0, a short line says the self-tune needs the location and offers the existing location setting (satOpenWeatherSettings) or the existing detect button; text in plain words, in the i18n packs
+- [x] #1 In the self-tune card, when the hours left out include no_sun AND satweatherlat and satweatherlon are both 0, a short line says the self-tune needs the location and offers the existing location setting (satOpenWeatherSettings) or the existing detect button; text in plain words, in the i18n packs
 - [ ] #2 The hint disappears once a location is set or an external sun elevation is fresh (no no_sun hours in the window); no hint on a unit with a location
 - [ ] #3 No firmware, MQTT or REST change (git diff limited to src/OTGW-firmware/data/ web files and their tests); webui test file for the self-tune card covers hint shown / not shown, red before and green after
 - [ ] #4 Screenshots before and after with synthetic data (inputs masked), light and dark
+- [ ] #5 On a unit under normal load the self-tune card with the needs-location line is present at page load (also at 375 px); a refused sat/status at load is a device answer, not a UI state to hide
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -33,4 +34,8 @@ Field: a unit with satweatherlat/satweatherlon 0,0 counts no self-tune hours. Co
 UX 2026-12-02: implemented per docs/design/task-3179-self-tune-needs-location.md (option A) on fd0dd7c24, one local commit, no push. v2.js: satTuneNeedsLoc(), hint block in satRenderTune, reason text no_loc, re-render on the weather answer; keys sat_tune_needs_loc, sat_tune_needs_loc_manual, sat_tune_r_no_loc (EN only; NL text in the spec). Evidence: node --test tests/webui/sat-tune-progress.test.mjs 14 pass; old v2.js: 12 fail (helper missing); mutant without the hint block: 3 fail. Screenshots (AC4) and NL pack pending.
 
 Review fixes 2026-12-02 (architect 13:30, coordinator 13:36): nl.json now has sat_tune_needs_loc, sat_tune_needs_loc_manual, sat_tune_r_no_loc. de.json and el.json are NOT done: they go through the translate_webui_otgw-firmware skill (sync mode, these 3 keys, glossary, two reviews, editor) when the machine is calm; AC1 stays OPEN until then, no waiver. Deviation from AC1: the hint shows at lat/lon 0,0 with no external sun even when the window holds 0 no_sun hours (a fresh window), because the location is missing either way; AC1 asked for no_sun hours AND 0,0. Side effect: while the hint shows, hours already counted as no_sun are shown as 'no location set' in Last hour and Hours not counted. The plain-HTTP variant has its own key (full sentence). A data-sig style guard (box._tuneSig) skips the redraw when the card is unchanged, so keyboard focus stays on the link. Tests: tests/webui/sat-tune-progress.test.mjs 17 pass; mutant without the sig guard: 1 fail; old v2.js: fails by absence of the helper. Screenshots (AC4) and a behavioural old-vs-new proof still pending.
+
+Bench #6 (bench-tester), build 2.0.0-beta.557+c4461e3 (src identical to pushed 407b57ae3), location 0,0 set before load, UI language en, light theme unless noted. AC1 ticked for the desktop point: line 'No hours counted. The self-tune needs your location to know where the sun is.' with the 'Set location' button present in 6 of 6 loads on .63 and 6 of 6 on .76 (diag3179b, 1200 px, incl. loads where sat/weather or sat/status answered 503 at t=0.2-3 s) and 0 of 6 failures at 1200 px in the viewport loop; __satDbg: needsLoc true, source none, running true, unsetInSettings true. Screenshot at 375 px light and dark: OTGW-field-data/bench-63/2026-12-05_557_c4461e3/ui/needsloc_375_{light,dark}.png (the card only, no location text). Not verified on 557: hint button opens the dialog, hint disappears after a location is set (both seen on build 553), before-screenshots.
+
+Failing loads (new AC5 open): 375 px, Technical view, .63: 1 of 14 front-focused loads, 0 of 14 unfocused, 0 of 6 at 1200 px, 0 of 4 default view; .76 0 of 38. Earlier non-timeline scripts: 3 of 18 at 375 px on .63. FACT in the failing load (w375_tech_front_08, 60 s timeline, 128 snapshots over all configs): document.hidden false and visibilityState visible every time (a hidden-tab cause is refuted); sat/status answered 503 {"message":"low heap"} on 41 of 41 requests in 60 s while sat/weather answered 200 on 14 of 14; #satNoData 'Couldn't load SAT status. Retrying...', #satBody none, #satTuneProgress hidden, __satDbg running false, html empty. So the missing card is a device refusal of sat/status (maxblock guard), not a rendering bug. NOT established: why maxblock stays low for 60 s in that load (next bench round logs device/info every 2 s). Design question left to the web UI owner: the needs-location line does not need sat/status. Evidence: ui/loop2/ and ui/fail/ in the .63 folder.
 <!-- SECTION:NOTES:END -->
