@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-05T07:56:00Z'
-updated_date: '2026-12-05T11:11:00Z'
+updated_date: '2026-12-05T11:42:00Z'
 labels:
   - webui
   - sat
@@ -63,4 +63,6 @@ Robert, typed 2026-12-05 about 08:55 (interactive, screenshot of the SAT page sh
 2026-12-05 09:2x otgw-docs, CORRECTIONS from the otgw-webui inventory (OTGW-field-data/_comms/sat_settings_inventory_3284.md, relayed by the coordinator 09:19). (1) My notes of 09:03 to 09:06 say the 'SAT settings' block sits on the Technical tab: wrong. The block 'SAT settings' (40 rows, incl. Location) sits on the CONTROL tab (v2.html:463); only 'SAT tuning' (40 rows) sits on Technical (v2.html:489). The inventory also lists 6 live controls on the Thermostat tab and 7 BLE keys on the firmware Settings page that belong to the same 'all user-settable SAT settings' scope. Read 'Technical' in my earlier notes as 'Control' for the 'SAT settings' block. (2) Omit candidates with no control-path reader (inventory): satflushtreshold, sattempstep, satvalveoffset, saterrormon, satbleriskack; questionable: satthermalcoeff (the learner overwrites it hourly), satdhwenable. The coordinator put this list to Robert himself; nothing is dropped before his answer. My own reader audit of 09:08 found only satflushtreshold: it counted any read in code, the inventory looked at the control path, so the inventory list wins. (3) New finding of otgw-webui, from reading the code only, NOT run on a device: the wizard simulation dialog (v2.js:9745) posts name 'simulation' to /api/v2/settings; I confirmed in the code that the settings route lists only 'satsimulation' (restAPI.ino:4903) and that 'simulation' is handled only on the SAT settings route (restAPI.ino:1758), so it very likely answers 400. Added as AC 9.
 
 2026-12-05 otgw-docs, answers of Robert, interactive, answered before 12:10 laptop clock (relayed by the coordinator, no DM id), chosen option texts verbatim. Layout: "Akkoord, bouwen (Recommended)" (4 bands, 17 cards; proposal at OTGW-field-data/ux-3284-proposal-2026-12-05/proposal.md). Keys with no reader: "Weglaten uit de tab, keys blijven (Recommended)" (setpoint step, valve offset, error monitoring, flush threshold; the REST keys stay). Thermal-drop coefficient: "Alleen-lezen op Technical (Recommended)". No AC ticked by this note.
+
+2026-12-05 12:4x otgw-docs: manual wording prepared for after the UI lands, in docs/MANUAL.md section 5 and docs/manuals/en/ch05 and nl/h05, as 'Planned (TASK-3284, not in a release yet)' blocks: fourth tab SAT Settings, one simulation switch, one Location & weather card, GPS as third dialog tab, Change location. When the UI ships, turn each 'Planned' block into plain present tense and drop the old Detect location sentences (MANUAL.md 1734-1739 equivalents). Separate finding: the 'Place search' table row still says the dialog is 'Planned with TASK-3227; not in the web UI yet', but the dialog exists in v2.js on dev (loc.* texts, locOpenDialog); that row is stale and is left for the docs slot after the 3284 UI lands (needs a check of which beta first carried the dialog).
 <!-- SECTION:NOTES:END -->

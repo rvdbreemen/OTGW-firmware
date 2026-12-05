@@ -44,7 +44,7 @@ With SAT, every control loop cycle (default 30 seconds):
 
 #### Via the Web UI
 
-The v2 web UI presents SAT as a single page with three depth levels, so you see only as much as you need: a simple thermostat view (dial, presets, current status), a control view (control mode, boiler status, coefficient, PID output), and a technical view (health, raw PID terms, PWM/cycle detail, simulation, raw JSON). All three share the same UI shell described in chapter 3.
+The v2 web UI presents SAT as a single page with three depth levels, so you see only as much as you need: a simple thermostat view (dial, presets, current status), a control view (control mode, boiler status, coefficient, PID output), and a technical view (health, raw PID terms, PWM/cycle detail, simulation, raw JSON). All three share the same UI shell described in chapter 3. **Planned (TASK-3284, not in a release yet):** the SAT settings you can change move to a fourth tab, **SAT Settings** (gear icon), after Thermostat, Control and Technical. The Technical view keeps the read-only readings.
 
 1. Open the web interface (`http://otgw2.local/`).
 2. Go to the SAT page.
@@ -297,6 +297,8 @@ so SAT never regulates against synthetic state while a live boiler is listening.
 
 Switching simulation on is also refused while a real boiler answers (REST answers `409` with `simulation unavailable: boiler hardware detected`). In Home Assistant the simulation switch shows as unavailable while a real boiler answers and simulation is off, so it cannot be flipped by mistake; it is available again when no boiler answers, and always while simulation is on, so you can switch it off (MQTT `sat/simulation_available`, ADR-255; the web UI switch follows the same rule).
 
+**Planned (TASK-3284, not in a release yet):** the web UI will have one simulation switch, on the **SAT Settings** tab next to Heat rate and Cool rate. The Technical view will keep the simulated readings (room, flow, return, flame, modulation, fallback state) and link to that switch instead of having a second one. It is the same setting (`satsimulation`), so nothing changes for REST, MQTT or Home Assistant.
+
 Useful for testing Home Assistant automations, verifying that the heating curve produces
 logical values, validating the cycle/flame logic, and demonstrations without an active
 heating system. The full contract is documented in
@@ -339,6 +341,8 @@ The location can also be set over MQTT: `sat/weather_lat` and `sat/weather_lon` 
 If you publish the location over MQTT (`sat/weather_lat`, `sat/weather_lon`), the gateway also publishes the saved values back to your own broker with 4 decimals, retained (see above).
 
 Browsers only allow geolocation over HTTPS or on localhost. When you open the web UI over HTTPS (behind a reverse proxy), the SAT page shows a **Detect location** button. On plain `http://<device-ip>` the button is hidden and the SAT page shows this hint instead: "Enter your Latitude and Longitude under SAT settings › Weather, or let Home Assistant publish sat/sun_elevation." The words "SAT settings › Weather" are a link: it opens the SAT page in the Control view at the Weather group with the Latitude field focused (while SAT is off the fields are locked and the group heading gets the focus). **Detect location** only appears in a secure context, for example behind an HTTPS Home Assistant ingress. A published `sat/sun_elevation` only replaces the sun elevation for solar gain (section 5.10); fetching the weather itself still needs Latitude and Longitude. Weather data is fetched via plain HTTP (no HTTPS). The first fetch is gated 5 minutes after boot so DHCP, NTP, and MQTT have time to settle before the first HTTPS-free Open-Meteo call. The streaming JSON parser is allocation-free (no malloc inside the SAT loop). For debugging, the telnet console accepts `w` to force an immediate fetch + dump (TASK-513).
+
+**Planned (TASK-3284, not in a release yet):** the location moves to one **Location & weather** card on the **SAT Settings** tab (location, Enable weather compensation, Update interval). The raw Latitude and Longitude fields leave the page; the settings `satweatherlat` and `satweatherlon` stay in REST and MQTT. The location dialog gets a third tab, **Use my device location** (the browser geolocation, HTTPS or localhost only, as above), and the **Detect location** button on the Control view becomes **Change location**, which opens the same dialog.
 
 ---
 

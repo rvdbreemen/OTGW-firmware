@@ -49,7 +49,7 @@ SAT heeft een ruimtetemperatuurmeting nodig. SAT gebruikt de eerste bron met een
 
 #### Via de webinterface
 
-De v2-webinterface toont SAT als een enkele pagina met drie diepteniveaus, zodat u alleen ziet wat u nodig heeft: een eenvoudige thermostaatweergave (draaiknop, presets, actuele status), een control-weergave (bedrijfsmodus, ketelstatus, coefficient, PID-uitvoer) en een technische weergave (health, ruwe PID-termen, PWM-/cyclusdetail, simulatie, ruwe JSON). Alle drie delen de UI-schil die in hoofdstuk 3 wordt beschreven.
+De v2-webinterface toont SAT als een enkele pagina met drie diepteniveaus, zodat u alleen ziet wat u nodig heeft: een eenvoudige thermostaatweergave (draaiknop, presets, actuele status), een control-weergave (bedrijfsmodus, ketelstatus, coefficient, PID-uitvoer) en een technische weergave (health, ruwe PID-termen, PWM-/cyclusdetail, simulatie, ruwe JSON). Alle drie delen de UI-schil die in hoofdstuk 3 wordt beschreven. **Gepland (TASK-3284, nog niet in een release):** de SAT-instellingen die u kunt wijzigen verhuizen naar een vierde tab, **SAT Settings** (tandwielicoon), na Thermostat, Control en Technical. De technische weergave houdt de alleen-lezen waarden.
 
 1. Open de webinterface (`http://otgw2.local/`).
 2. Ga naar het tabblad **SAT** of **Instellingen > SAT**.
@@ -326,6 +326,8 @@ toestand terwijl een echte ketel meeluistert.
 
 Simulatie aanzetten wordt ook geweigerd zolang een echte ketel antwoordt (REST antwoordt `409` met `simulation unavailable: boiler hardware detected`). In Home Assistant staat de simulatieschakelaar op niet beschikbaar zolang een echte ketel antwoordt en simulatie uit staat, zodat hij niet per ongeluk omgezet wordt; hij is weer beschikbaar als er geen ketel antwoordt, en altijd zolang simulatie aan staat, zodat je hem kunt uitzetten (MQTT `sat/simulation_available`, ADR-255; de schakelaar in de webinterface volgt dezelfde regel).
 
+**Gepland (TASK-3284, nog niet in een release):** de webinterface krijgt één simulatieschakelaar, op de tab **SAT Settings** naast Heat rate en Cool rate. De technische weergave houdt de gesimuleerde waarden (kamer, aanvoer, retour, vlam, modulatie, fallbackstatus) en verwijst naar die schakelaar in plaats van er zelf een te hebben. Het is dezelfde instelling (`satsimulation`), dus voor REST, MQTT en Home Assistant verandert er niets.
+
 De simulatiemodus is nuttig voor:
 - Testen van Home Assistant-automatiseringen
 - Controleren of de verwarmingscurve logische waarden geeft
@@ -374,6 +376,8 @@ De locatie kan ook via MQTT worden gezet: `sat/weather_lat` en `sat/weather_lon`
 Publiceert u de locatie via MQTT (`sat/weather_lat`, `sat/weather_lon`), dan publiceert de gateway de opgeslagen waarden ook terug naar uw eigen broker met 4 decimalen, retained (zie hierboven).
 
 De webinterface kan uw locatie automatisch detecteren via de browser (knop **Locatie bepalen**), maar browsers staan dat alleen toe via HTTPS of op localhost. De knop verschijnt dus alleen in een beveiligde verbinding, bijvoorbeeld achter een HTTPS-ingress van Home Assistant. Via gewoon `http://<device-ip>` ontbreekt de knop en toont de SAT-pagina deze hint: "Vul je breedte- en lengtegraad in onder SAT-instellingen › Weer, of laat Home Assistant sat/sun_elevation publiceren." De woorden "SAT-instellingen › Weer" zijn een link: die opent de SAT-pagina in de Control-weergave bij de groep Weer, met het veld breedtegraad geselecteerd (staat SAT uit, dan zijn de velden vergrendeld en krijgt de groepskop de focus). Een gepubliceerde `sat/sun_elevation` vervangt alleen de zonnestand voor solar gain (paragraaf 5.9); voor het ophalen van het weer zijn de breedte- en lengtegraad nog steeds nodig. Weerdata wordt opgehaald via plain HTTP (geen HTTPS). De eerste fetch wordt 5 minuten na opstart vertraagd zodat DHCP, NTP en MQTT eerst tot rust kunnen komen. De streaming JSON-parser is allocatie-vrij (geen malloc in de SAT-loop). Voor debugging accepteert de telnet-console `w` om direct een fetch + dump te forceren (TASK-513).
+
+**Gepland (TASK-3284, nog niet in een release):** de locatie verhuist naar één kaart **Location & weather** op de tab **SAT Settings** (locatie, Enable weather compensation, Update interval). De losse velden breedtegraad en lengtegraad verdwijnen van de pagina; de instellingen `satweatherlat` en `satweatherlon` blijven in REST en MQTT. De locatiedialoog krijgt een derde tab, **Use my device location** (de geolocatie van de browser, alleen via HTTPS of localhost, zoals hierboven), en de knop **Locatie bepalen** in de Control-weergave wordt **Change location**, die dezelfde dialoog opent.
 
 ---
 
