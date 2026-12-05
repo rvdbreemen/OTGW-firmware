@@ -9,7 +9,6 @@ documents_shipped: false
 verified_in: []
 supersedes: []
 superseded_by: null
-format: "canonical"
 topics:
   - "partition-table"
   - "flash-size"
@@ -31,6 +30,7 @@ symbols:
   - "APP_MAX"
   - "FS_SIZE"
 context_scope: "selective"
+format: "canonical"
 ---
 
 <!-- markdownlint-disable MD025 -->
@@ -44,7 +44,8 @@ Proposed, 2026-12-03. Guideline-level (ADR-080) with the same CI check as ADR-29
 **Decision Maker:** User: Robert van den Breemen.
 - **Layout:** DM 1578018197066481676, answer B (option 1 of the flash size report).
 - **Timing:** DM 1578018406031032405, answer B: rebuild the beta with the new layout before it is published.
-- Both were relayed by otgw-dev (TASK-3218) and the coordinator on 2026-12-03 13:40. The architect has not read the DMs themselves.
+- Both were relayed by otgw-dev (TASK-3218) and the coordinator on 2026-12-03 13:40. otgw-architect read both DMs back on 2026-12-05 (DM 1578018197066481676 "B" at 2026-12-03T12:00:56Z, DM 1578018406031032405 "B" at 12:01:46Z; BlueFlame's message between them states the choice as "grow the app slot by 64 KB, file system 704K to 640K").
+- **Text before acceptance:** Robert, interactive 2026-12-05 after 09:42 (relayed by the coordinator 09:44): "Tekstfixes, dan accepteren (Recommended)". This covers the text fixes; the acceptance itself is confirmed with him separately.
 
 ## Status History
 
@@ -64,6 +65,7 @@ Terms:
 - **LittleFS**: the file system for the web UI and runtime files; its partition label is "spiffs".
 - **Safeboot**: the WiFi updater in the factory slot (ADR-191). There is no A/B rollback: an image that does not fit app0 leaves the unit in safeboot until a smaller image or a USB flash.
 - **Layout word**: the name the tools and the firmware use for a table (ADR-298).
+- **AC** (acceptance criterion) of a backlog task; **DM** (Discord direct message); **CI** (continuous integration: the host tests and gates); **FACT** and **INFER** label what was opened or run versus what was derived; **FAIL** is a failing check.
 
 Labels below: FACT = opened or measured; INFER = derived.
 
@@ -85,7 +87,9 @@ What is published (FACT, opened by otgw-architect 2026-12-03 13:2x):
 
 Robert's choice B moves the border between app0 and LittleFS by one more 64K step. That is the only partition with slack: the report's options 2 to 5 are below.
 
-LittleFS budget (FACT, ADR-298 and the build log it cites): 484 KiB of assets plus a 96 KiB reserve = 580 KiB. That fits 640K. FACT, opened in wt-layout: `build.py:961-972` (`FS_RUNTIME_RESERVE_KIB = 96`, `littlefs_budget_error`) fails the build when assets plus the reserve exceed the partition. 640K is therefore the lowest 64K step: 576K is below 580 KiB.
+LittleFS budget (FACT, ADR-298 and the build log it cites): 484 KiB of assets plus a 96 KiB reserve = 580 KiB. That fits 640K. FACT, opened in wt-layout as `build.py:961-972`, on `origin/dev` 43db88780 at `build.py:1022-1035` (`FS_RUNTIME_RESERVE_KIB = 96` at `:1022`, `littlefs_budget_error` at `:1025-1035`), fails the build when assets plus the reserve exceed the partition. 640K is therefore the lowest 64K step: 576K is below 580 KiB.
+
+LittleFS budget now (FACT, 2026-12-05): the assets grew since the ADR-298 measurement. The build logs of beta.558 (`OTGW-field-data/_builds/beta.558+23d7cb5/build_release558.log:240`) and beta.563 (`_builds/beta.563+81e62f1/build_7.log:240`) both say "LittleFS budget OK: 536 KiB assets + 96 KiB reserve <= 640 KiB partition": 632 of 640 KiB used, 8 KiB left.
 
 ## Decision
 
@@ -142,6 +146,11 @@ LittleFS budget (FACT, ADR-298 and the build log it cites): 484 KiB of assets pl
   - settings 0 differences, telemetry ID equal;
   - an OTA update after the migration;
   - a WiFi upload of a `safeboot3` image to an unmigrated beta.504 unit is refused with the `--migrate` text.
+- Bench evidence (otgw-bench-tester, 2026-12-05, .63, n=1 each), ledger `OTGW-field-data/_builds/2.0.0-beta.563+81e62f1.md`, the two lines of 2026-12-05 09:42, logs in `OTGW-field-data/bench-63/2026-12-05_adr316/`:
+  - (a) `safeboot2` source: beta.521+4bf290c (`safeboot2`) migrated with the current tool to beta.563+81e62f1 (`safeboot3`): "Settings restored and verified", settings.ini diff 0 lines; OTA afterwards to beta.558+23d7cb5, "settings: 156 keys, changed: none".
+  - (b) refusal: on a not-migrated beta.504+1d0c5e4 unit (`safeboot`), `ota_flash.py` with the beta.563 images exits rc 1 with "the app image is built for the 'safeboot3' partition layout but 192.168.88.63 has 'safeboot'. Migrate the unit once over USB first"; the unit is unchanged.
+  - The `safeboot` (beta.504) source migration: TASK-3218 AC #6, .63 retest 2026-12-03 (`bench-63/2026-12-03_layout_migration/retest`).
+- Known limits, NOT tested: a raw HTTP upload of a `safeboot3` image straight to an old unit's updater (bypassing `ota_flash.py`; an old updater may write before it can refuse, so the bench did not try it), and the refusal through the `update.html` page. Both are covered only by reading code (the published guards listed under References).
 - TASK-3218 AC #5 names only the `safeboot2` source. The `safeboot` (beta.504) source is added there.
 
 ## Alternatives Considered
@@ -179,7 +188,7 @@ Rejected: every stable unit would then need the USB round (ADR-298, Decision).
 - The mechanism, tools and tests of ADR-298 are reused unchanged; only the values move.
 
 **Negative:**
-- **LittleFS shrinks by 64K.** Room for asset growth above the 580 KiB budget drops to 60 KiB. INFER: runtime room as ADR-298 counted it drops from about 124 KiB to about 60 KiB. Mitigation: the build budget check fails before a unit could run out, and web asset growth needs a check against it.
+- **LittleFS shrinks by 64K.** At the ADR-298 measurement (484 KiB of assets) room for asset growth was 60 KiB. FACT on 2026-12-05: 536 KiB of assets plus the 96 KiB reserve leave 8 KiB (build logs of beta.558 and beta.563, line 240). A few KiB of web asset growth now fails the build. Mitigation: the build budget check fails before a unit could run out, and web asset growth needs a check against it.
 - **Two units migrate twice:** the bench units on `safeboot2`. Accepted; bench only.
 - **Fallback for a unit older than beta.496** (no guards): ADR-298's fallback (case A) applies unchanged. The new firmware may land on the old table while it still fits 2240K; it warns and refuses further images. INFER: today's 2,279,744 B still fits 2240K (2,293,760 B), so this path stays open until the app grows past it.
 - **More text to change:** release notes, the migration guide and the 521 draft numbers, before publishing.
@@ -187,8 +196,8 @@ Rejected: every stable unit would then need the USB round (ADR-298, Decision).
 ## Open Questions
 
 - [x] The 640K floor: checked 2026-12-03 by otgw-architect in wt-layout `build.py:961-972`. It is the budget check (assets plus a 96 KiB reserve, compared with the partition), not a fixed 640K constant. The next 64K step (576K) would fail it.
-- [ ] The bench from `safeboot` (beta.504) is not yet in TASK-3218 AC #5. Owner: otgw-dev, to add; otgw-bench-tester, to run.
-- [ ] Which public beta number carries `safeboot3`, and whether beta.521 is rebuilt or replaced by a new number. That is release flow for the coordinator, not this ADR.
+- [x] The bench from `safeboot` (beta.504) is not yet in TASK-3218 AC #5. Owner: otgw-dev, to add; otgw-bench-tester, to run. — **Answered 2026-12-05 by Agent: Claude (otgw-architect):** Yes: it became TASK-3218 AC #6 and passed twice: .63 retest on 2026-12-03 (bench-63/2026-12-03_layout_migration/retest, beta.504 safeboot to beta.522+12779e4, settings 0 diff, OTA after) and ADR-316 item (b) on 2026-12-05 (ledger OTGW-field-data/_builds/2.0.0-beta.563+81e62f1.md, line 2026-12-05 09:42).
+- [x] Which public beta number carries `safeboot3`, and whether beta.521 is rebuilt or replaced by a new number. That is release flow for the coordinator, not this ADR. — **Answered 2026-12-05 by Agent: Claude (otgw-architect):** v2.0.0-beta.522 carries safeboot3 (published 2026-12-03T15:19Z); beta.521 was rebuilt into beta.522 before publication, per Robert's timing answer B.
 
 ## Related Decisions
 
@@ -202,6 +211,8 @@ Rejected: every stable unit would then need the USB round (ADR-298, Decision).
 
 - Robert: DM 1578018197066481676 (B), DM 1578018406031032405 (B), relayed by otgw-dev and the coordinator, 2026-12-03.
 - Flash size report: `OTGW-field-data/_comms/flash_size_report_2026-12-03.md` (otgw-dev), sections 1 and 5.
+- ESP-IDF partition tables (ESP32-S3): https://docs.espressif.com/projects/esp-idf/en/stable/esp32s3/api-guides/partition-tables.html
+- Bench ledger: `OTGW-field-data/_builds/2.0.0-beta.563+81e62f1.md`, lines of 2026-12-05 09:42 (ADR-316 items (a) and (b)).
 - Implementation: TASK-3218, worktree `wt-layout` (not pushed). The architect read its diff of `partitions_otgw_esp32.csv`, `build.py`, `flash_otgw.sh`, `update.html`, `restAPI.ino:3564` and `OTGW-ModUpdateServer-esp32.h:129-148`.
 - Published guards: `git show v2.0.0-beta.504:src/OTGW-firmware/webui/update.html` (`:201`, `:353-355`, `:668-669`), `v2.0.0-beta.504:scripts/ota_flash.py:171`, and the marker present at v2.0.0-beta.496.
 - `docs/releases/RELEASE_NOTES_2.0.0-beta.521.md:34`, `:38` at de766fa02; renamed to `RELEASE_NOTES_2.0.0-beta.522.md` for the release.

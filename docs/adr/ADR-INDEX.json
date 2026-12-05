@@ -13567,10 +13567,30 @@
       "status": "Proposed",
       "date": "2026-12-04",
       "decision_summary": "SAT regulates on the measured room temperature in every path.",
-      "topics": [],
-      "aliases": [],
-      "components": [],
-      "symbols": [],
+      "topics": [
+        "humidity",
+        "mqtt topics",
+        "rest api",
+        "sat",
+        "settings",
+        "summer simmer index",
+        "thermal comfort"
+      ],
+      "aliases": [
+        "sat/humidity",
+        "sat/thermal_comfort",
+        "SAThumiditytimeout",
+        "SATthermalcomfort"
+      ],
+      "components": [
+        "MQTTstuff",
+        "restAPI",
+        "SATcontrol",
+        "settingStuff"
+      ],
+      "symbols": [
+        "satGetRoomTemp"
+      ],
       "context_scope": "selective",
       "decision_contract": {
         "must": [
@@ -22088,6 +22108,12 @@
       "source": "ADR-307",
       "target": "ADR-306",
       "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-307",
+      "target": "ADR-323",
+      "type": "amended-by",
       "resolved": true
     },
     {
