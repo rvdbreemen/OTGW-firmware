@@ -177,9 +177,10 @@ reinstall the normal Arduino ESP32 framework and SDK libraries before using that
   not fit a board without PSRAM). `tests/test_remote_telemetry_lz.py`: same bytes as the reference, lossless.
 - **Enrollment and blocking (TASK-2903):** the gateway's uid is `otgw-` + its factory MAC; its secret (128 bits)
   is made once and kept in NVS, so a filesystem flash keeps the enrollment. The first login of an unknown uid
-  enrolls it. A 403 reply that holds `otgw-blocked` (TASK-2904, any request) makes the gateway write `enabled=0` to
-  `/telemetry.cfg` at once and end its upload task: no further connection, and the opt-in is off until the user
-  turns it on again. A uid that is enrolled with another secret (after a full
+  enrolls it. A 403 reply that holds `otgw-blocked` (TASK-2904, any request) pauses the upload: the gateway keeps recording into
+  its send queue (the oldest record goes when it is full), tries again with a backoff of up to 60 minutes and leaves
+  `/telemetry.cfg` as the user set it (`remoteTelemetryBlocked()` in `RemoteTelemetryDevice.h`). When the block is lifted the
+  queue goes out, oldest first. A uid that is enrolled with another secret (after a full
   flash erase) is retried every 24 h until the maintainer deletes the old record.
 - **Service down (TASK-2903):** capture runs only while the service answers. It starts paused and resumes after a
   login that is not blocked. A failed upload or login pauses capture, drops what was not sent, and waits
