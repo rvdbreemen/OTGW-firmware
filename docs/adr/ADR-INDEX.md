@@ -307,4 +307,4 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-322 | Proposed | - | The cold cutoff hysteresis depends on the heating system: 0.0 C for underfloor, 0.5 C for radiators. |
 | ADR-323 | Proposed | - | On a full heating-off SAT pauses PWM instead of ending it. |
 | ADR-324 | Proposed | - | SAT regulates on the measured room temperature in every path. |
-| ADR-325 | Proposed | - | Decision maker: Robert van den Breemen (maintainer). |
+| ADR-325 | Accepted | - | Decision maker: Robert van den Breemen (maintainer). |

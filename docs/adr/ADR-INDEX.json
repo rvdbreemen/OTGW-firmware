@@ -13608,7 +13608,7 @@
       "title": "rest_max_inflight reports what the memory rule admits now, and the web UI follows every health answer (amends ADR-300)",
       "path": "ADR-325-rest-max-inflight-reports-what-the-memory-rule-admits-now-and-the-web-ui-follows-every-health-answer-amends-adr-300.md",
       "format": "canonical",
-      "status": "Proposed",
+      "status": "Accepted",
       "date": "2026-12-05",
       "decision_summary": "Decision maker: Robert van den Breemen (maintainer).",
       "topics": [
@@ -13638,7 +13638,7 @@
           "Keep restAdvertisedInflight() equal to restEffectiveInflightCap() with one request in flight, for every heap value and every build (stable and prerelease).",
           "In v2.js, call applyRestLimit(h) on every /api/v2/health answer (v2.js:2475-2478, called in fetchConn); setLimit() takes only an integer 1 to 8 (v2.js:55-57), and the queue starts at 2 (v2.js:28).",
           "Keep the 503 retry with backoff in the UI: between two health answers the memory can still drop.",
-          "Update docs/api/README.md:111 and docs/api/openapi.yaml:135-138 in the same change as the acceptance or before it: both still say the field is the fixed number of calls the device serves (\"4 in a stable build\")."
+          "Describe the field as in this Decision in docs/api/README.md (the restmaxinflight row) and docs/api/openapi.yaml (restmaxinflight under the health schema). Done in the docs commit next to this ADR; before it both said the field was the f..."
         ],
         "must_not": [
           "Report the compile-time ceiling when the rule would refuse a second request.",
@@ -13650,7 +13650,7 @@
         ],
         "verification": [
           "Host test tests/testrestadvertisedinflight3230.py (the ADR-080 gate of this ADR). It cuts the real restAdvertisedInflight() and restEffectiveInflightCap() out of restAPI.ino, compiles them as a stable and a prerelease build, and checks:...",
-          "Web UI test tests/webui/api-queue-limit-adr300.test.mjs: measured 2026-12-05 by otgw-architect, 9 of 9 pass; TASK-3230 records 5 failures on the old v2.js.",
+          "Web UI test tests/webui/api-queue-limit-adr300.test.mjs: measured 2026-12-05 by otgw-architect, 9 of 9 pass; TASK-3230 records 5 failures on the old v2.js. It checks that applyRestLimit() follows a later answer and that its one call site...",
           "Bench (done, build 557, ledger line above): 0 mismatches between the health value and the rule in 40 samples."
         ]
       },

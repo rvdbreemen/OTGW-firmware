@@ -1,7 +1,7 @@
 ---
 id: "ADR-325"
 title: "rest_max_inflight reports what the memory rule admits now, and the web UI follows every health answer (amends ADR-300)"
-status: "Proposed"
+status: "Accepted"
 date: "2026-12-05"
 binding: false
 gate: null
@@ -39,7 +39,7 @@ format: "canonical"
 
 ## Status
 
-Proposed, 2026-12-05. Not accepted: acceptance is Robert's, through the four adr-kit gates.
+Accepted, 2026-12-05.
 
 Guideline-level per ADR-080, like ADR-300: the host test named under Verification compiles the real functions and is
 the gate; it is not wired into evaluate.py. On acceptance this ADR amends ADR-300 in the four places listed under
@@ -54,6 +54,11 @@ status_history:
     changed_by: "Agent: Claude (otgw-architect)"
     reason: Initial proposal
     changed_via: adr-kit
+  - date: 2026-12-05
+    status: Accepted
+    changed_by: "User: Robert van den Breemen (DM 1578643907988693096)"
+    reason: "Accepted: Robert van den Breemen answered verbatim 'A' in DM 1578643907988693096 (2026-12-05 06:27 local) to question DM 1578643396682326089 (A: accept ADR-325 as written, all four ADR-300 places; the question stated acceptance with his words and DM id); route chosen earlier by 'A' in DM 1578640062177083413 to DM 1578630923279138818; recorded by Agent: Claude (otgw-architect)"
+    changed_via: adr-kit lifecycle
 ```
 
 ## Context
@@ -215,13 +220,14 @@ this text before he signs; if he wants only the bullet, Open Question 1 records 
 
 ## Open Questions
 
-- [ ] 1. Robert: acceptance of this ADR. It restates four ADR-300 lines (Decision item 5, two Must lines, the last
+- [x] 1. Robert: acceptance of this ADR. It restates four ADR-300 lines (Decision item 5, two Must lines, the last
   Exceptions bullet), while the DM showed one bullet. Options: (A) accept as written, all four; (B) accept with the
   bullet only and leave the other three lines of ADR-300 contradicting the code; (C) do not accept. Recommendation:
   A, because the other three lines say the opposite of the bullet and the code.
   Form, for Robert to see before he signs: the DM offered A ("amendement op ADR-300 via adr-kit") and B ("aparte
   nieuwe ADR die ADR-300 amendeert"). In this repository both mean a new amending ADR (ADR-321 amends ADR-262), so
   this record is what A produces.
+  — **Answered 2026-12-05 by User: Robert van den Breemen (DM 1578643907988693096):** A: accept as written, all four places. Robert van den Breemen, verbatim 'A', DM 1578643907988693096 (2026-12-05T05:27:17Z, 06:27 local), a Discord reply to the coordinator's question DM 1578643396682326089 (A all four places / B bullet only / C reject); reply reference read by BlueFlame via REST, message read back by otgw-architect
 
 ## Related Decisions
 
