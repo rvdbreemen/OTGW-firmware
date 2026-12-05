@@ -3,10 +3,11 @@ id: TASK-3230
 title: >-
   Land ADR-300 REST admission by measured memory need (up to 4 in flight) and
   the web UI rest_max_inflight on dev: rebase /rest-presize and lane/ba-adr300
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-03T19:06:00Z'
-updated_date: '2026-12-04 00:58'
+updated_date: '2026-12-05T01:53:00Z'
 labels:
   - firmware
   - rest
@@ -24,9 +25,9 @@ ADR-300 (Accepted 2026-11-26, supersedes ADR-165) is not implemented on origin/d
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Rebased on origin/dev: the 4 TASK-3104 commits and the 2 TASK-3109 web UI commits land as a clean series; no ADR-165 tier clamp left next to the new gate
-- [ ] #2 Host tests red on origin/dev and green on the rebased code: tests/test_rest_admission_rule.py, test_rest_cap_override.py, test_rest_force_starved_key.py, test_rest_gate_diag.py and tests/webui/api-queue-limit-adr300.test.mjs
-- [ ] #3 python evaluate.py --quick shows no new FAIL; one prerelease bump via bin/bump-prerelease.sh
+- [x] #1 Rebased on origin/dev: the 4 TASK-3104 commits and the 2 TASK-3109 web UI commits land as a clean series; no ADR-165 tier clamp left next to the new gate
+- [x] #2 Host tests red on origin/dev and green on the rebased code: tests/test_rest_admission_rule.py, test_rest_cap_override.py, test_rest_force_starved_key.py, test_rest_gate_diag.py and tests/webui/api-queue-limit-adr300.test.mjs
+- [x] #3 python evaluate.py --quick shows no new FAIL; one prerelease bump via bin/bump-prerelease.sh
 - [ ] #4 esp32-combo build from the pushed HEAD and a bench run by the bench-tester (githash reported, /api/v2/health shows rest_max_inflight, held-request test under the new cap)
 <!-- AC:END -->
 
@@ -36,4 +37,6 @@ ADR-300 (Accepted 2026-11-26, supersedes ADR-165) is not implemented on origin/d
 2026-12-03 21:2x Rebase done in wt-adr300 (lane/adr300-t1 on origin/dev): rest-presize content (e91a3eef3 2e925c2b0 bda0d48d8 53cad7c09) + web UI part of lane/ba-adr300 (v2.js, tests/webui/api-queue-limit-adr300.test.mjs) applied by 3-way diff; conflicts only in banners (kept dev), the two include blocks (both kept) and restAPI.ino remoteTelemetryEvRest vs restGateDone (both kept, own #if each). Fixture fix: tests/fixtures/web_file_scheduling.cpp gets a restGateReleaseNote() stub (the real restSlotRelease() now calls it). RED on origin/dev code (new tests copied in): test_rest_admission_rule, test_rest_cap_override, test_rest_force_starved_key, test_rest_gate_diag = 4/4 files FAIL; api-queue-limit-adr300.test.mjs 0 pass / 8 fail. GREEN on the merged tree: same 4 files PASS (3, 9, 4, 9 tests), node test 8/8, test_web_file_scheduling PASS, evaluate --quick 0 failed. Full python scripts/run_tests.py: one FAIL, test_flash_migrate_restore_retry at exactly 520.0 s (timeout under CPU load); alone the same test PASSES (12 tests, 274 s), and it PASSES in wt-land (147 s family run). Not verified: no firmware build yet, no bench (needs build slot after poc-dev 3217/3213; bench-tester 09 does the REST sweep N=2..8).
 
 01:59 Bench result on .76 (build 527, reported by the coordinator from the bench-tester, source: his message 01:58; I did not see the raw logs): arm X (restrule=0 restcap=2) ran 28.5 min, 285 samples, clean. Arm Y (no knobs) ran 41 min, 504 samples, 0 non-200 answers, no bad_alloc, no panic, minimum free heap seen 5656 B. n=1 per arm. The earlier idle hang did NOT reproduce in either arm, so the gate hypothesis (ADR-300 admission) is neither proven nor refuted. Maintainer-side decision (coordinator): nothing from 3230 is pushed; the task stays In Progress. INFER, not proven: 5656 B lies between the 5120 B and 8192 B levels of ADR-030's heap ladder, so the run did touch the low-heap region without failing. UNVERIFIED: how many earlier runs hung out of how many (the rate decides how many clean runs are evidence); the task file does not say.
+
+2026-12-05 03:0x EVIDENCE (otgw-dev, wt-3230, lane/task-3230 rebased on origin/dev 80da81983, banner beta.554 -> beta.555 via bin/bump-prerelease.sh in the code commit af30a2f50). AC1: the 3 lane commits (ADR-300 REST admission + web UI follows rest_max_inflight, test_stream_size_hint presize fix, liveness host test) cherry-picked as a clean series; TASK-3235's nothrow commit stayed out (own task); no ADR-165 tier clamp left next to the gate (the code commit replaces it). AC2 RED on origin/dev code (OTGW_RESTAPI_INO=OTGW-field-data/_comms/restAPI.dev3230.ino): test_rest_admission_rule FAILED failures=5 skipped=2; test_rest_gate_diag FAILED failures=4 of 9; test_rest_force_starved_key ERROR (the function does not exist on dev). GREEN on the lane: test_rest_admission_rule 3/0, test_rest_force_starved_key 4/0, test_rest_gate_diag 9/0, test_rest_gate_liveness_3230 5/0, test_rest_cap_override OK, test/host/build_and_run_stream_size.ps1 ALL PASSED, tests/webui/api-queue-limit-adr300.test.mjs 8/0 (one file per call). AC3: evaluate --quick 104 passed 0 failed (OTGW-field-data/_comms/eval_3230.txt), one bump. AC4 (combo build + bench) open: build #5 is shared with origin/dev tip, start word from the coordinator.
 <!-- SECTION:NOTES:END -->
