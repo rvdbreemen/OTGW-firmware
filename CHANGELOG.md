@@ -5,12 +5,31 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [2.0.0-beta.558] - 2026-12-05
+
+Build in this beta: beta.558 (previous public beta: beta.537; beta.538 to beta.557 were internal or alpha builds). Full notes: `docs/releases/RELEASE_NOTES_2.0.0-beta.558.md`.
+
+### Added
+- Web page asks for the location (GeoJS from the internet address, place search, typed coordinates; 2 decimals), as a dialog on first load and as a wizard step, a Settings row and a SAT hint button; "Do not use a location" is stored as `ui_locationoptout` on the gateway; Open-Meteo and GeoNames credits (TASK-3227).
+- Separate Credits page with all attribution (TASK-3272); Open-Meteo credit on the Home and SAT Outside tiles (TASK-3249).
+- `sat/outside_src` (sensor, weather, none) in `/api/v2/sat/status` and as a retained MQTT topic (TASK-3254).
+- The self-tune card says it needs a location when latitude and longitude are 0,0, with a Set location button (TASK-3179).
+
 ### Changed
+- An IP-based location is a rough guess unless its radius is known and under 50 km (TASK-3273).
+- REST admission by measured memory need, up to 4 requests in flight; `rest_max_inflight` in `/api/v2/health` reports what the memory rule admits at that moment and the web page follows every health answer (TASK-3230, TASK-3109, ADR-300).
+- OpenTherm log: each frame is stamped with its own arrival time and non-frame lines keep their order (TASK-3234).
+- Settings help of the self-tune shortened to under 300 characters, nl/de/el follow (TASK-3275).
+- Remote telemetry card on a phone: one row pattern, 12 px badge, 44 px link (TASK-3225).
+- SAT keeps the PWM flag file over a filesystem update and logs which of three restart cases it was (TASK-3178).
 - SAT keeps PWM paused through a full heating-off (cold cutoff, all valves closed, summer simmer) and continues it with the next ON phase after the off time, instead of restarting in continuous; a restart of the gateway inside such a pause still comes back in continuous. The end-of-cycle verdict can still end the pause in continuous, as in SAT 5.1.0 (TASK-3255).
 - While SAT is held back (first 60 s after a boot, no boiler reply, no recent outside temperature) the static `sat/*` settings are published once, so Home Assistant sees them too; run-time values stay unpublished until SAT controls (TASK-3129).
 - SAT: the PWM pause of a full heating-off saves the PWM flag as off in the pause pass itself, and its narration says "first ON phase" when PWM was entered just before (TASK-3260).
 - `flash_otgw --migrate --host` checks that the board on USB has the MAC address of the unit at `--host` and refuses before any write when it differs, when esptool sees more than one candidate USB port and no `--port` was given, or when the unit reports no MAC; the write is pinned to the verified port (TASK-3258).
 - `flash_otgw.bat` downloads esptool without PowerShell (`curl.exe`, `certutil.exe`, `tar.exe`; Windows 10 1803 or later) and both flash tools check the download against a pinned SHA-256 (trust on first use: the pin is the hash of the archive as first fetched, it does not prove the archive is the one upstream intended). `--migrate` also saves and restores `/sat_pwm_state.json` (TASK-2966, TASK-3178).
+
+### Known issues
+- A unit with little free memory can fail to load the SAT page for a while: `sat/status` answers 503 "low heap" (TASK-3179, open). Four browser tabs at once are not yet verified (TASK-3109).
 
 ### Removed
 - SAT Thermal comfort model removed (TASK-3180): setting SATthermalcomfort, sat/thermal_comfort, the humidity input (MQTT sat/humidity, REST POST /api/v2/sat/humidity, SAThumiditytimeout, sat/humidity_timeout_s, state.sat.humidity, state.sat.humidity_valid) and the topics sat/summer_simmer_index and sat/summer_simmer_perception. SAT regulates on the measured room temperature in every path. A stored thermal-comfort value in settings.ini is ignored. The summer cutoff and sat/ble_humidity stay.
@@ -1422,7 +1441,8 @@ Legacy release. See git history for details.
 
 Legacy releases. See git history for details.
 
-[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.537...HEAD
+[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.558...HEAD
+[2.0.0-beta.558]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.537...v2.0.0-beta.558
 [2.0.0-beta.537]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.535...v2.0.0-beta.537
 [2.0.0-beta.535]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.522...v2.0.0-beta.535
 [2.0.0-beta.522]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.504...v2.0.0-beta.522
