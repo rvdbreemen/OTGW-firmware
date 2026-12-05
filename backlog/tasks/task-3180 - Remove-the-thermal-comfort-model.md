@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-02T05:39:00Z'
-updated_date: '2026-12-05T01:42:00Z'
+updated_date: '2026-12-05T02:59:00Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -27,7 +27,7 @@ Sergeant D entries 515, 597 (Q-3048c A) and 598 (Q-3048d A): remove the Thermal 
 - [x] #4 Summer cutoff unchanged (entries 190, 597): bSummerSimmer, satUpdateSummerSimmer (SATcontrol.ino:8101-), the gates at :1748, :1901, :2596, :8731 and sat/summer_simmer_enable stay; a source test asserts they are present
 - [x] #5 Existing tests that assert the option are rewritten, not deleted silently: test_sat_comfort_adjust_removed.py:60-71, test_sat_mqtt_contract_1485.py:254, test_sat_humidity_source.py, the settings struct in test_sat_ble_pin_only.py:222; python scripts/run_tests.py green; evaluate.py --quick no new FAIL
 - [x] #6 ADR: a Proposed ADR for the removal of a setting, REST keys and MQTT topics (API contract change; adr-kit context 2026-12-04 found no ADR that governs Thermal comfort); docs: firmware-sat-spec.md (:1340, :2994-3010, :3324, :3413, :3428, :3834), manual en/nl, MQTT.md, REST docs
-- [ ] #7 Bench (otgw-bench-tester): a unit with SATthermalcomfort true in settings.ini before the flash; after: no error, the setting gone from /api/v2/settings, the retained sat/thermal_comfort emptied, a humidity push changes no SAT room temperature or setpoint
+- [x] #7 Bench (otgw-bench-tester): a unit with SATthermalcomfort true in settings.ini before the flash; after: no error, the setting gone from /api/v2/settings, the retained sat/thermal_comfort emptied, a humidity push changes no SAT room temperature or setpoint
 - [x] #8 Humidity input removed (coordinator decision 2026-12-04 23:03): the sat/humidity MQTT/REST command (satHandleHumidity, SATcontrol.ino:3468; MQTTstuff.ino:658, :726), the feed from the BLE sensor into state.sat.fHumidity (satNoteBleHumidity :3485), SAThumiditytimeout (SATtypes.h:627, settingStuff.ino:474, :1383, MQTTstuff.ino:758, SATcontrol.ino:5957) and the sat/humidity and sat/humidity_valid topics (:5738-5739); RETIRED-SAT-ENTITY lines for the retained sat/humidity_timeout_s and sat/thermal_comfort; sat/ble_humidity (the BLE sensor's own reading, SATble.ino:913) stays; a release-notes line names the removed setting and topics
 <!-- AC:END -->
 
@@ -51,4 +51,8 @@ PLAN (otgw-dev 2026-12-04 23:1x). Worktree wt-3180 from origin/dev 2d3b9efe5, la
 2026-12-05 02:4x landed on origin/dev: code db90b1850 (beta.553), tests/notes on top, push 8bf475844..89a7ab0b7. Still In Progress on purpose: AC7 (bench-tester: rendered settings page screenshot) is open. Bench PASS so far for (a), (b), (c weak n=1); served v2.html has no thermal comfort strings per the bench.
 
 2026-12-05 02:5x FOLLOW-UP (ux found dev RED: tests/webui/i18n-lang): the 3180 removal left the keys satthermalcomfort and sathumiditytimeout (settings.help and settings.label, 4 lines per pack) in i18n/de.json, nl.json, el.json; English no longer has them. RED: node --test tests/webui/i18n-lang.test.mjs fails with 'de.json has settings.label.sathumiditytimeout, English does not'. Removed the 4 lines in each of the 3 packs (json.loads valid). GREEN: i18n-lang 6/6, i18n-followups 4/4, i18n-telemetry-consent-sync 10/10, i18n-el-review-3047 4/4, i18n-no-hardcoded 3/3, one file per call. Lesson: my 3180 gate run did not include the i18n web UI tests; they must run for every settings-key removal.
+
+2026-12-05 03:5x BENCH EVIDENCE AC7 (otgw-bench-tester, build 2.0.0-beta.555+9e97897 = dev tip + the TASK-3230 chain; the 3180 content is the same as on dev; ledger OTGW-field-data/_builds/2.0.0-beta.555+9e97897.md, evidence OTGW-field-data/bench-63/2026-12-05_555_9e97897/).
+
+AC7 parts: (1) .63 had SATthermalcomfort=true in settings before the OTA (set via POST, read back true); after the OTA app+littlefs: clean boot, crashlog empty, bootcount 22 -> 24; same on .76 (1437 -> 1439). (2) settings diff before/after on both units: removed only sathumiditytimeout and satthermalcomfort, no value changed, no key added. (3) retained topics sat/thermal_comfort, sat/humidity_timeout_s, sat/summer_simmer_index, sat/summer_simmer_perception: none retained on the bench broker for .63 on 555; the sweep emptying a retained value was shown earlier on 551 (80 s present, gone at about 5.5 min, 99 -> 97 lines). (4) humidity push 95.0 to sat/humidity on 555: room_temp 20.9 before and after, final_setpoint and target null before and after: WEAK (n=1, control_mode 0, no control active on this unit), so no claim beyond 'no visible change'. (5) Rendered SAT page, Technical view, EN: no Thermal comfort model and no Humidity sensor timeout row (only outdoor Humidity in the weather block and Zone sensor timeout); NL and DE scans find no equivalent; screenshots sen_/snl_/sde_sat_technical_*.png in the evidence folder, location masked. Not verified: a control setpoint effect of a humidity push on a unit with SAT control active.
 <!-- SECTION:NOTES:END -->
