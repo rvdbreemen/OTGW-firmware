@@ -4,11 +4,11 @@ title: >-
   Settings help satcurveselftune: the English text is 485 characters (limit 300)
   and nl/de/el still carry the old text (TASK-3237 follow-up, two webui tests
   red on dev)
-status: In Progress
+status: Done
 assignee:
   - '@claude'
-created_date: '2026-12-05 03:30'
-updated_date: '2026-12-05 03:44'
+created_date: 2026-12-05 03:30
+updated_date: '2026-12-05T04:51:00Z'
 labels:
   - i18n
 dependencies: []
@@ -36,3 +36,9 @@ tests/webui/settings-help.test.mjs (help text 20..300 characters: satcurveselftu
 
 2026-12-05 05:05 CHOICE C applied in the working tree (otgw-dev, TASK-3237 owner, 04:4x: keep numbers, add 'after a step the count starts again', drop the no-clock 0.05 and the step-sizing detail; reasons: numbers match SATcurveTune.h:68/:70/:26/:77-78, ADR-320 P2,P5,P8-P12). Texts: EN 296, nl 297, de 290, el 298 characters (asserted <=300, numbers present, no dashes). EN: 'SAT tunes the curve slope when the last counted hours point one way (counted: clean heating hour, low sun, no hot water). Needs 12 counted hours from at least 2 parts of the day and an average offset of more than 1.0 C. Step 0.05 to 0.20, logged. After a step the count starts again. Default on.' Also changed: tests/test_selftune_help_cadence.py (otgw-dev's guard) pinned 'at least 12 counted hours apart' and 'Without a clock the step is 0.05'; replaced by 'After a step the count starts again' per choice C. Also regenerated src/OTGW-firmware/settingsHelpGz.h (tracked, generated from settingsHelp.h via webui_pages.write_asset_headers; test_progmem_assets_deflated failed 2 as stale, now OK). Guards green, same state: settings-help 29/29, settings-help-pack-keys-2927 6/6, i18n-lang 6/6, i18n-followups 4/4, i18n-no-hardcoded 3/3, i18n-el-review-3047 4/4, test_selftune_help_cadence OK, test_progmem_assets_deflated OK, test_sat_curve_selftune 139 OK (1 skipped), evaluate.py --quick 103 passed 0 failed. Not yet committed: working-tree change on top of 592f37f86; at the slot I rebase onto dev after 3230+3179, restore banners, bump once, fold into one commit. Backup patch in the session scratchpad. Not verified: Greek and German wording by native readers, popover on a device.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Landed on origin/dev as ae139b4ca (beta.558). EN help text 296 chars (limit 300); nl 297, de 290, el 298; numbers identical to EN, no dashes. One sentence kept (After a step the count starts again), 0.05 no-clock fallback and step-size explanation dropped (otgw-dev, choice C). test_selftune_help_cadence asserts changed accordingly; settingsHelpGz.h regenerated. Evidence (host, rebased state): settings-help 29/29, settings-help-pack-keys-2927 6/6, i18n-lang 6/6, i18n-followups 4/4, i18n-no-hardcoded 3/3, i18n-el-review-3047 4/4; pytest cadence + progmem_deflated + sat_curve_selftune 145 passed 1 skipped; evaluate --quick 104 passed 0 failed. Red before: settings-help and pack-keys-2927 failed on dev (TASK-3237 text 485 chars). Not verified: host-only evidence, text not benched (no hardware), de/el not read by native speakers, popover width not seen on a device. Build 558 is text-only versus the benched 557; the ledger is covered by the next bench build.
+<!-- SECTION:FINAL_SUMMARY:END -->
