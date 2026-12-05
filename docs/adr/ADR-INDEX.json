@@ -13566,7 +13566,7 @@
       "format": "canonical",
       "status": "Proposed",
       "date": "2026-12-04",
-      "decision_summary": "State one concrete chosen approach and its rationale.",
+      "decision_summary": "SAT regulates on the measured room temperature in every path.",
       "topics": [],
       "aliases": [],
       "components": [],
@@ -13574,22 +13574,88 @@
       "context_scope": "selective",
       "decision_contract": {
         "must": [
-          "State required implementation constraints."
+          "satGetRoomTemp() returns the measured room temperature of its source; no humidity value changes it.",
+          "A removed setting found in settings.ini is ignored without an error.",
+          "Every removed retained MQTT topic has a RETIRED-SAT-ENTITY line so the broker copy is emptied.",
+          "The summer cutoff keeps working unchanged."
         ],
         "must_not": [
-          "State prohibited implementation choices."
+          "No new setting, REST key or MQTT topic that feeds humidity into a SAT control value without a new decision by Sergeant D.",
+          "No silent re-introduction of a Summer Simmer index as a room temperature substitute."
         ],
         "exceptions": [
-          "State explicit exceptions, or None."
+          "None."
         ],
         "verification": [
-          "Name the test, command, or source anchor that verifies this decision."
+          "tests/testsatthermalcomfortremoved3180.py: the real satGetRoomTemp() compiled on the host (22.0 C, 70 %, stored thermal comfort true: old code 26.9, now 22.0), a source check that the removed names are gone from the firmware, REST, MQTT,...",
+          "Bench: a unit with SATthermalcomfort true in settings.ini boots, the key is gone from /api/v2/settings, the retained sat/thermalcomfort is emptied, and a humidity push changes nothing."
         ]
       },
       "scope": {
-        "path_globs": [
-          "src/**/*.py"
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-325",
+      "title": "rest_max_inflight reports what the memory rule admits now, and the web UI follows every health answer (amends ADR-300)",
+      "path": "ADR-325-rest-max-inflight-reports-what-the-memory-rule-admits-now-and-the-web-ui-follows-every-health-answer-amends-adr-300.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-12-05",
+      "decision_summary": "Decision maker: Robert van den Breemen (maintainer).",
+      "topics": [
+        "admission control",
+        "backpressure",
+        "rest-api",
+        "webui"
+      ],
+      "aliases": [
+        "ADR-300 B2",
+        "advertised inflight",
+        "TASK-3230"
+      ],
+      "components": [
+        "rest_max_inflight",
+        "v2 API queue limit"
+      ],
+      "symbols": [
+        "applyRestLimit",
+        "restAdvertisedInflight",
+        "setLimit"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Report restmaxinflight as restAdvertisedInflight() (restAPI.ino:128-143), written at restAPI.ino:3910, with the verdict from restRuleVerdict() (restGateDiag.h:33).",
+          "Keep restAdvertisedInflight() equal to restEffectiveInflightCap() with one request in flight, for every heap value and every build (stable and prerelease).",
+          "In v2.js, call applyRestLimit(h) on every /api/v2/health answer (v2.js:2475-2478, called in fetchConn); setLimit() takes only an integer 1 to 8 (v2.js:55-57), and the queue starts at 2 (v2.js:28).",
+          "Keep the 503 retry with backoff in the UI: between two health answers the memory can still drop.",
+          "Update docs/api/README.md:111 and docs/api/openapi.yaml:135-138 in the same change as the acceptance or before it: both still say the field is the fixed number of calls the device serves (\"4 in a stable build\")."
+        ],
+        "must_not": [
+          "Report the compile-time ceiling when the rule would refuse a second request.",
+          "Report more than restEffectiveInflightCap() admits for any in-flight count of 1 or more.",
+          "Change ADR-300's rule, RESTMAXINFLIGHT, RESTRULEBNEED, RESTRULEFNEEDBASE, RESTRMAX, the ADR-188 send cap or WEBFILEMAXINFLIGHT under this ADR."
+        ],
+        "exceptions": [
+          "A prerelease build reports its restcap override in place of RESTMAXINFLIGHT when the rule admits (item 1), and its restrmax value in place of RESTRMAX; a stable build compiles without those switches (ADR-300)."
+        ],
+        "verification": [
+          "Host test tests/testrestadvertisedinflight3230.py (the ADR-080 gate of this ADR). It cuts the real restAdvertisedInflight() and restEffectiveInflightCap() out of restAPI.ino, compiles them as a stable and a prerelease build, and checks:...",
+          "Web UI test tests/webui/api-queue-limit-adr300.test.mjs: measured 2026-12-05 by otgw-architect, 9 of 9 pass; TASK-3230 records 5 failures on the old v2.js.",
+          "Bench (done, build 557, ledger line above): 0 mismatches between the health value and the rule in 40 samples."
         ]
+      },
+      "scope": {
+        "path_globs": []
       },
       "metadata": {
         "binding": false,
@@ -18409,6 +18475,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-165",
+      "target": "ADR-325",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-166",
       "target": "ADR-126",
       "type": "related",
@@ -18861,6 +18933,12 @@
     {
       "source": "ADR-184",
       "target": "ADR-300",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-184",
+      "target": "ADR-325",
       "type": "related",
       "resolved": true
     },
@@ -21673,6 +21751,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-300",
+      "target": "ADR-325",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-301",
       "target": "ADR-147",
       "type": "related",
@@ -22383,6 +22467,42 @@
     {
       "source": "ADR-323",
       "target": "ADR-307",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-324",
+      "target": "ADR-293",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-325",
+      "target": "ADR-165",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-325",
+      "target": "ADR-184",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-325",
+      "target": "ADR-188",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-325",
+      "target": "ADR-300",
+      "type": "amended-by",
+      "resolved": true
+    },
+    {
+      "source": "ADR-325",
+      "target": "ADR-300",
       "type": "related",
       "resolved": true
     }

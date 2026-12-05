@@ -13,6 +13,7 @@ related:
   - "ADR-165"
   - "ADR-172"
   - "ADR-300"
+  - "ADR-325"
 topics:
   - "webui"
   - "rest-gate"

@@ -14,6 +14,7 @@ related:
   - "ADR-165"
   - "ADR-184"
   - "ADR-188"
+  - "ADR-325"
 topics:
   - "rest-api"
   - "concurrency"
