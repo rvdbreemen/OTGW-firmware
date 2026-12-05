@@ -13665,6 +13665,64 @@
         "supersedes": [],
         "superseded_by": null
       }
+    },
+    {
+      "id": "ADR-326",
+      "title": "The answer to a port 25238 bridge command stays in the remote telemetry recording as a named residual until the debug-text whitelist (amends ADR-302 decision 8 and ADR-312)",
+      "path": "ADR-326-the-answer-to-a-port-25238-bridge-command-stays-in-the-remote-telemetry-recording-as-a-named-residual-until-the-debug-text-whitelist-amends-adr-302-decision-8-and-adr-312.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-12-05",
+      "decision_summary": "Decision maker: Robert van den Breemen (maintainer).",
+      "topics": [
+        "port 25238 bridge",
+        "privacy",
+        "remote telemetry",
+        "residual risk"
+      ],
+      "aliases": [
+        "bridge answer residual",
+        "response direction",
+        "TASK-3210 point 3"
+      ],
+      "components": [
+        "bridge answer in the recording"
+      ],
+      "symbols": [
+        "checkCommandResponse",
+        "remoteTelemetryEvResponse",
+        "remoteTelemetryMute"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Keep the consent text true: it says the data includes \"commands sent to the boiler (also those typed into the gateway's network serial port)\" (dlgsent, src/OTGW-firmware/data/v2.js:202). The answers to those commands are gateway events o...",
+          "Keep the mutes that ADR-302 decision 8 and ADR-312 rely on for the command direction (OTGW-Core.ino:6959, :6988, :7000; OT-Direct per ADR-312 points 1 and 2).",
+          "State the residual in docs/telemetry/field-list.md: the EVBRIDGEIN row (:53) says \"out of the first beta in both directions\", which overstates for the answer direction; line 101 already names it as ADR-312's residual."
+        ],
+        "must_not": [
+          "Mute the answer path with a wider scope around a bridge command (the reason is in Context).",
+          "Present the answer direction as closed in a release note, the field list or a support answer."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "No new gate: the decision keeps code as it is. The command-direction mutes stay pinned by tests/testbridgedebugnotrecorded3135.py, tests/testotdringbridgeflag3135.py and tests/testbridgelineneverqueued3194.py (named by ADR-312 and the fi...",
+          "TASK-3210 AC4 (bench decode, one OT-Direct and one Classic unit) shows the answer line present and the command text absent; it is outside this ADR and not run yet."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
     }
   ],
   "relationships": [
@@ -20215,6 +20273,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-217",
+      "target": "ADR-326",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-218",
       "target": "ADR-003",
       "type": "related",
@@ -21829,6 +21893,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-302",
+      "target": "ADR-326",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-303",
       "target": "ADR-102",
       "type": "related",
@@ -22171,6 +22241,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-312",
+      "target": "ADR-326",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-313",
       "target": "ADR-030",
       "type": "related",
@@ -22503,6 +22579,24 @@
     {
       "source": "ADR-325",
       "target": "ADR-300",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-326",
+      "target": "ADR-217",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-326",
+      "target": "ADR-302",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-326",
+      "target": "ADR-312",
       "type": "related",
       "resolved": true
     }

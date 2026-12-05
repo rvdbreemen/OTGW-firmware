@@ -13,6 +13,7 @@ related:
   - "ADR-177"
   - "ADR-179"
   - "ADR-203"
+  - "ADR-326"
 topics:
   - "port-25238"
   - "ser2net"

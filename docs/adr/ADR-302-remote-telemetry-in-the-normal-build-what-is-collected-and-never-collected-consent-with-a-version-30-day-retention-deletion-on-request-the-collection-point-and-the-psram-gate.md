@@ -12,6 +12,7 @@ superseded_by: null
 related:
   - "ADR-317"
   - "ADR-318"
+  - "ADR-326"
 topics:
   - "remote telemetry"
   - "privacy"
