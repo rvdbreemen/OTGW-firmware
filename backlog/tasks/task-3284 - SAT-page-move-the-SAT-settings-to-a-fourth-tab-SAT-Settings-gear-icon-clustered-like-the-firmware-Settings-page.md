@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-05T07:56:00Z'
-updated_date: '2026-12-05T11:42:00Z'
+updated_date: '2026-12-05T11:43:00Z'
 labels:
   - webui
   - sat
@@ -65,4 +65,6 @@ Robert, typed 2026-12-05 about 08:55 (interactive, screenshot of the SAT page sh
 2026-12-05 otgw-docs, answers of Robert, interactive, answered before 12:10 laptop clock (relayed by the coordinator, no DM id), chosen option texts verbatim. Layout: "Akkoord, bouwen (Recommended)" (4 bands, 17 cards; proposal at OTGW-field-data/ux-3284-proposal-2026-12-05/proposal.md). Keys with no reader: "Weglaten uit de tab, keys blijven (Recommended)" (setpoint step, valve offset, error monitoring, flush threshold; the REST keys stay). Thermal-drop coefficient: "Alleen-lezen op Technical (Recommended)". No AC ticked by this note.
 
 2026-12-05 12:4x otgw-docs: manual wording prepared for after the UI lands, in docs/MANUAL.md section 5 and docs/manuals/en/ch05 and nl/h05, as 'Planned (TASK-3284, not in a release yet)' blocks: fourth tab SAT Settings, one simulation switch, one Location & weather card, GPS as third dialog tab, Change location. When the UI ships, turn each 'Planned' block into plain present tense and drop the old Detect location sentences (MANUAL.md 1734-1739 equivalents). Separate finding: the 'Place search' table row still says the dialog is 'Planned with TASK-3227; not in the web UI yet', but the dialog exists in v2.js on dev (loc.* texts, locOpenDialog); that row is stale and is left for the docs slot after the 3284 UI lands (needs a check of which beta first carried the dialog).
+
+2026-12-05 otgw-docs: 'Place search' row of the manual settled with facts. First commit with the dialog services: 00c743b37 (2026-12-04 01:26 +0100, TASK-3227, strings geocoding-api.open-meteo.com and get.geojs.io in v2.js). First public tag containing it: v2.0.0-beta.558 (GitHub prerelease, published 2026-12-05T07:00:30Z; v2.js at the tag holds the string, count 1). The row said 'not in the web UI yet' and '4 decimals': both stale, now 'since v2.0.0-beta.558' and '2 decimals, about 1 km' (v2.js locFmt:8906 and satDetectLocation:8464). Not touched, still to check by the weather-flow row: it says the stored location goes to Open-Meteo with 4 decimals, true only for values typed or saved earlier at 4 decimals.
 <!-- SECTION:NOTES:END -->
