@@ -25,7 +25,7 @@ const status = (dev) => ({ enabled: dev.enabled, active: dev.enabled || dev.fall
   target_temp: 20, dhw_enabled: false, simulation: false, sim_available: true });
 
 const SAT_KEYS = ['satpushsetpoint', 'satfollowthermostat'];
-const PAGE_IDS = ['satUp', 'satDown', 'satMaxSlider', 'satModSlider', 'satDhwEnabled', 'satDetectLoc'];
+const PAGE_IDS = ['satUp', 'satDown', 'satMaxSlider', 'satModSlider', 'satDhwEnabled', 'satChangeLoc'];
 
 async function open(satOn, onboarded = true, fallback = false) {
   // A small stateful device: the Enable switch (POST sat/enable) changes what sat/status and settings report.
@@ -41,8 +41,8 @@ async function open(satOn, onboarded = true, fallback = false) {
   for (let i = 0; i < 100 && !h.log.some((l) => l.startsWith('GET /api/v2/settings')); i++) await h.sleep(100);
   await h.sleep(500);
   await h.evalJs(`document.querySelector('.seg[data-page="sat"]').click()`);
-  await h.evalJs(`document.querySelector('.satview-btn[data-sv="control"]').click()`);
-  assert.ok(await h.until(`!!document.querySelector('#satSetL2 .srow[data-key="satpushsetpoint"] input')`, 20000), 'SAT form rendered');
+  await h.evalJs(`document.querySelector('.satview-btn[data-sv="settings"]').click()`);
+  assert.ok(await h.until(`!!document.querySelector('#satSetL4 .srow[data-key="satpushsetpoint"] input')`, 20000), 'SAT form rendered');
   for (let i = 0; i < 100 && !h.log.some((l) => l.startsWith('GET /api/v2/sat/status')); i++) await h.sleep(100);
   await h.sleep(800);
   return h;
@@ -52,14 +52,14 @@ const disabledOf = (h, sel) => h.evalJs(`(function(){ var e = document.querySele
 test('with SAT off, SAT settings are locked and cannot be saved; the switch and other settings stay usable', async () => {
   const h = await open(false);
   try {
-    for (const k of SAT_KEYS) assert.equal(await disabledOf(h, `#satSetL2 .srow[data-key="${k}"] input`), true, `${k} is locked`);
+    for (const k of SAT_KEYS) assert.equal(await disabledOf(h, `#satSetL4 .srow[data-key="${k}"] input`), true, `${k} is locked`);
     for (const id of PAGE_IDS) assert.equal(await disabledOf(h, `#${id}`), true, `#${id} is locked`);
     assert.equal(await disabledOf(h, '#satEnable'), false, 'the Enable switch stays usable');
     assert.equal(await disabledOf(h, '#satRerunSetup'), false, 'Re-run setup (the wizard) stays usable');
-    assert.match(await h.evalJs(`(document.getElementById('satSetL2') || {}).textContent || ''`), /SAT is off/, 'the form says why');
+    assert.match(await h.evalJs(`(document.getElementById('satSetL4') || {}).textContent || ''`), /SAT is off/, 'the form says why');
     // A forced change (script) on a locked field must still not be saved.
     const n = h.log.length;
-    await h.evalJs(`(function(){ var i = document.querySelector('#satSetL2 .srow[data-key="satpushsetpoint"] input');
+    await h.evalJs(`(function(){ var i = document.querySelector('#satSetL4 .srow[data-key="satpushsetpoint"] input');
       i.checked = true; i.dispatchEvent(new Event('change')); var b = document.getElementById('satBtnSave'); if (b) b.click(); })()`);
     await h.sleep(1500);
     const posts = h.log.slice(n).filter((l) => l.startsWith('POST /api/v2/settings') && /satpushsetpoint/.test(l));
@@ -77,9 +77,9 @@ test('with SAT on, SAT settings are editable', async () => {
   const h = await open(true);
   try {
     // Under load each CDP round trip can stall: wait for the end state once, then read it in one call.
-    const sels = [...SAT_KEYS.map((k) => `#satSetL2 .srow[data-key="${k}"] input`), ...PAGE_IDS.map((id) => `#${id}`)];
+    const sels = [...SAT_KEYS.map((k) => `#satSetL4 .srow[data-key="${k}"] input`), ...PAGE_IDS.map((id) => `#${id}`)];
     const read = `(function(){ var s = ${JSON.stringify(sels)}; return { dis: s.map(function (q) { var e = document.querySelector(q); return e ? e.disabled : null; }),
-      note: ((document.getElementById('satSetL2') || {}).textContent || '').indexOf('SAT is off') >= 0 }; })()`;
+      note: ((document.getElementById('satSetL4') || {}).textContent || '').indexOf('SAT is off') >= 0 }; })()`;
     await h.until(`(function(){ var r = ${read}; return !r.note && r.dis.every(function (d) { return d === false; }); })()`, 30000);
     const r = await h.evalJs(read);
     sels.forEach((q, i) => assert.equal(r.dis[i], false, `${q} is editable`));
@@ -98,7 +98,7 @@ test('with SAT off and not set up, switching SAT on still starts the setup wizar
   } finally { await h.close(); }
 });
 
-const ROW = (k) => `#satSetL2 .srow[data-key="${k}"] input`;
+const ROW = (k) => `#satSetL4 .srow[data-key="${k}"] input`;
 
 test('during a SAT takeover (fallback active, switch off) the SAT settings stay locked: they follow the switch', async () => {
   const h = await open(false, true, true);
@@ -117,7 +117,7 @@ test('switching SAT on unlocks the SAT settings without a reload', async () => {
     await h.evalJs(`(function(){ var e = document.getElementById('satEnable'); e.checked = true; e.dispatchEvent(new Event('change')); })()`);
     assert.ok(await h.until(`(function(){ var i = document.querySelector(${JSON.stringify(ROW('satpushsetpoint'))}); return !!i && i.disabled === false; })()`, 15000), 'the row unlocks once the switch has saved');
     for (const id of PAGE_IDS) assert.equal(await disabledOf(h, `#${id}`), false, `#${id} is usable again`);
-    assert.doesNotMatch(await h.evalJs(`(document.getElementById('satSetL2') || {}).textContent || ''`), /SAT is off/, 'the note is gone');
+    assert.doesNotMatch(await h.evalJs(`(document.getElementById('satSetL4') || {}).textContent || ''`), /SAT is off/, 'the note is gone');
     assert.ok(h.log.some((l) => l.startsWith('POST /api/v2/sat/enable')), 'the switch saved');
     assert.deepEqual(h.exceptions, []);
   } finally { await h.close(); }

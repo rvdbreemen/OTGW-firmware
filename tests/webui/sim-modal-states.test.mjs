@@ -15,7 +15,7 @@ async function openModal(post) {
   const h = await startPage({
     api: (m, p) => {
       if (p.endsWith('/v2/device/info')) return INFO;
-      if (p.endsWith('/v2/settings') && m === 'POST') return ref.post();
+      if (p.endsWith('/v2/sat/settings/simulation') && m === 'POST') return ref.post();   // TASK-3284 AC9: the SAT route knows the key and refuses with the boiler-present 409
       return undefined;
     },
     beforeScript: "try { localStorage.removeItem('otgw-sim-prompted'); } catch (e) {}",

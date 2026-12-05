@@ -158,6 +158,9 @@
       "fail": "<b>Could not look up your location.</b> A content blocker or firewall may have stopped it, or the service did not answer. Search for your town, or type your coordinates.",
       "tab_search": "Search",
       "tab_type": "Type coordinates",
+      "tab_gps": "Use my device location",
+      "gps_help": "Your browser asks for permission and gives the position of this device. It is rounded to 2 decimals, about 1 km.",
+      "gps_btn": "Use my device location",
       "place": "Place or postcode",
       "country": "Country",
       "any_country": "Any country",
@@ -686,7 +689,7 @@
       "sat_ctrl_status": "Control status",
       "sat_curve_title": "Heating curve",
       "sat_cycle_title": "Burner cycle mode",
-      "sat_detect_loc": "Detect location",
+      "sat_change_loc": "Change location",
       "sat_dhw_enable": "DHW enable (HW=)",
       "sat_dhw_enable_aria": "DHW enable",
       "sat_dhw_hint": "SAT sends this setpoint to the boiler only while standalone DHW control is on.",
@@ -722,7 +725,11 @@
       "sat_rerun_setup": "Re-run setup",
       "sat_room_lost": "Room temperature lost: heating on the curve only",
       "sat_save": "Save settings",
-      "sat_settings_head": "SAT settings",
+      "sat_band_setup": "Set up",
+      "sat_band_room": "Room, weather and season",
+      "sat_band_curve": "Heating curve and burner",
+      "sat_band_extras": "Extras",
+      "sat_sim_link": "Change in SAT Settings",
       "sat_sim": "Simulation & diagnostics",
       "sat_smart": "Smart features",
       "sat_tile_outside": "Outside",
@@ -730,7 +737,6 @@
       "sat_tile_setpoint": "Boiler setpoint",
       "sat_tile_setpoint_tag": "SAT → boiler",
       "sat_tile_target": "Target",
-      "sat_tuning_head": "SAT tuning",
       "sat_unsaved_one": "unsaved change",
       "sat_unsaved_other": "unsaved changes",
       "sat_weather": "Weather",
@@ -756,6 +762,8 @@
       "sv_control_sub": "operational",
       "sv_tech": "Technical",
       "sv_tech_sub": "the control loop",
+      "sv_settings": "SAT Settings",
+      "sv_settings_sub": "all settings",
       "sv_thermo": "Thermostat",
       "sv_thermo_sub": "simple",
       "tab_conn": "Connection",
@@ -1216,6 +1224,14 @@
       },
       "group": {
         "averaged_room_sensors": "Averaged room sensors",
+        "your_system": "Your system",
+        "boiler_data": "Boiler data",
+        "thermostat_behaviour": "Thermostat behaviour",
+        "room_temperature": "Room temperature",
+        "location_weather": "Location & weather",
+        "summer_and_windows": "Summer and windows",
+        "heating_curve": "Heating curve",
+        "burner_cycling_pwm": "Burner cycling (PWM)",
         "ble_sensors": "BLE sensors",
         "zones": "Zones",
         "boiler": "Boiler",
@@ -1770,6 +1786,7 @@
       "kv_sim_return": "Sim return",
       "kv_sim_room": "Sim room",
       "kv_simulation": "Simulation",
+      "kv_thermal_coeff": "Thermal-drop coefficient (learned)",
       "kv_solar_gain": "Solar gain",
       "kv_summer_mode": "Summer mode",
       "kv_thermal_learning": "Thermal learning",
@@ -1846,12 +1863,10 @@
       "sat_geo_denied": "Location denied: the browser blocked access",
       "sat_geo_detecting": "Detecting…",
       "sat_geo_error": "Location error",
-      "sat_geo_hint": "Enter your Latitude and Longitude under {{link}}, or let Home Assistant publish sat/sun_elevation.",
-      "sat_geo_link": "SAT settings › Weather",
-      "sat_geo_needs_https": "Location detection needs HTTPS",
+      "sat_geo_hint": "Set your location under {{link}}, or let Home Assistant publish sat/sun_elevation.",
+      "sat_geo_link": "SAT Settings › Location & weather",
       "sat_sun_from_ha": "Sun position from Home Assistant (sat/sun_elevation): {{deg}}°. No location needed.",
-      "sat_sun_ha_weather_loc": "The weather fetch still needs Latitude and Longitude under SAT settings > Weather.",
-      "sat_geo_save_failed": "Save failed",
+      "sat_sun_ha_weather_loc": "The weather fetch still needs a location, set under SAT Settings > Location & weather.",
       "sat_geo_timeout": "Location timed out",
       "sat_geo_unavailable": "Location unavailable",
       "sat_just_now": "Just now",
@@ -4850,40 +4865,45 @@
   // user: L2 Control holds what a user chooses, L3 Technical holds the tuning.
   // satenabled is the SAT header toggle, so no form shows it. A SAT key that is not
   // listed here lands in L3 "Other", so a new firmware setting is never hidden.
-  var SAT_L2 = [
-    ['System', ['satsystem', 'satsource', 'satheatingmode', 'satpushsetpoint', 'satfollowthermostat', 'satfireplace', 'satmqttfallback']],
-    ['Presets', ['satpresetcomfort', 'satpreseteco', 'satpresetaway', 'satpresetsleep', 'satpresetactivity',
-                 'satpresethome', 'satpresetsync', 'satpresetsynctopic']],
-    ['Indoor temperature', ['satroomsource', 'satexternaltemp', 'satsensormaxage']],
-    // TASK-3014: two groups side by side (gruijter, Robert approved); keys unchanged, labels numbered 1-4
-    ['Averaged room sensors', ['satmultiarea', 'satmultiareacount', 'satsensorarea0', 'satareaweight0', 'satsensorarea1', 'satareaweight1',
-                               'satsensorarea2', 'satareaweight2', 'satsensorarea3', 'satareaweight3']],
-    ['Zones', ['satzonecount', 'satzonetimeout']],
-    ['Weather', ['satweatherenable', 'satweatherlat', 'satweatherlon', 'satweatherinterval']],
-    ['Season', ['satsummersimmer', 'satsummerthreshold', 'satsummerminhours', 'satwindowdetect', 'satwindowminsec']]
+  var SAT_BANDS = [
+    ['h_mon.sat_band_setup', 'Set up', [
+      ['Your system', ['satsystem', 'satsource', 'satmanufacturer', 'satheatingmode']],
+      ['Boiler data', ['satboilerratedkw', 'satboilerefficiency', 'satminconsumption', 'satmaxconsumption',
+                       'satboilercapacity', 'satdhwcapacity', 'satmaxsetpoint', 'satminpressure', 'satmaxpressure', 'satmaxpressdrop']],
+      ['Thermostat behaviour', ['satpushsetpoint', 'satfollowthermostat', 'satfireplace', 'satmqttfallback']],
+      ['Presets', ['satpresetcomfort', 'satpreseteco', 'satpresetaway', 'satpresetsleep', 'satpresetactivity',
+                   'satpresethome', 'satpresetsync', 'satpresetsynctopic']]]],
+    ['h_mon.sat_band_room', 'Room, weather and season', [
+      ['Room temperature', ['satroomsource', 'satexternaltemp', 'satsensormaxage']],
+      // TASK-3014: two groups side by side (gruijter, Robert approved); keys unchanged, labels numbered 1-4
+      ['Averaged room sensors', ['satmultiarea', 'satmultiareacount', 'satsensorarea0', 'satareaweight0', 'satsensorarea1', 'satareaweight1',
+                                 'satsensorarea2', 'satareaweight2', 'satsensorarea3', 'satareaweight3']],
+      ['Zones', ['satzonecount', 'satzonetimeout']],
+      // TASK-3284: one card; the Location row (dialog) replaces the raw Latitude and Longitude rows, the keys stay in REST and MQTT
+      ['Location & weather', ['satweatherenable', 'satweatherinterval']],
+      ['Summer and windows', ['satsummersimmer', 'satsummerthreshold', 'satsummerminhours', 'satwindowdetect', 'satwindowminsec']]]],
+    ['h_mon.sat_band_curve', 'Heating curve and burner', [
+      ['Heating curve', ['satcoefficient', 'satcurveselftune']],
+      ['Burner cycling (PWM)', ['satpwmswitchmargin', 'satovershootprotection', 'satcyclesperhour', 'sathpcycle', 'satinterval',
+                                'satflameoffset', 'satflowoffset', 'satmodsupdelay', 'satmodsupoffset']],
+      ['Solar gain', ['satsolargain', 'satsolarminrise', 'satsolaroffset', 'satsolarminelev', 'satsolarfreezeint']],
+      ['PV boost', ['satpvboostenabled', 'satpvboostthresholdw', 'satpvboostholds', 'satpvboostdeltac',
+                    'satpvboostmaxindoorc', 'satpvboostmaxdurationmin']]]],
+    ['h_mon.sat_band_extras', 'Extras', [
+      ['Simulation', ['satsimulation', 'satsimheatrate', 'satsimcoolrate']]]]
   ];
   var SAT_GROUP_DESC = { 'Averaged room sensors': 'settings.group_desc.averaged_room_sensors', 'Zones': 'settings.group_desc.zones' };
-  var SAT_L3 = [
-    ['Curve', ['satcoefficient', 'satcurveselftune', 'sattempstep', 'satpwmswitchmargin']],
-    ['PWM', ['satovershootprotection', 'satcyclesperhour',
-             'satinterval', 'sathpcycle', 'satsolarfreezeint']],
-    ['Offsets', ['satflameoffset', 'satflowoffset', 'satvalveoffset', 'satmodsupdelay', 'satmodsupoffset', 'satflushtreshold']],
-    ['Boiler', ['satmanufacturer', 'satboilerratedkw', 'satboilerefficiency', 'satminconsumption', 'satmaxconsumption',
-                'satboilercapacity', 'satdhwcapacity', 'satmaxsetpoint',
-                'satminpressure', 'satmaxpressure', 'satmaxpressdrop']],
-    ['Thermal', ['satthermalcoeff', 'satsolargain', 'satsolarminrise', 'satsolaroffset', 'satsolarminelev']],
-    ['Sensors', ['saterrormon']],
-    ['PV boost', ['satpvboostenabled', 'satpvboostthresholdw', 'satpvboostholds', 'satpvboostdeltac',
-                  'satpvboostmaxindoorc', 'satpvboostmaxdurationmin']],
-    ['Simulation', ['satsimulation', 'satsimheatrate', 'satsimcoolrate']]
-  ];
   // TASK-1530: satmaxmodulation is set only by the Max relative modulation slider (Central Heating Settings).
   // TASK-1779 (Robert 2026-11-10, Sergeant D's suggestion): the hot-water settings live only on the
   // SAT Hot water card (satDhwEnabled, satDhwSlider, satDhwEnable), so no form repeats them.
   // TASK-1814 (Robert 2026-11-11, Sergeant D's proposal, entry 311): the room target is set by the Home page dial
   // (POST /api/v2/sat/target) and the SAT climate entity, so the SAT Settings card no longer repeats it.
+  // TASK-3284 (Robert 2026-12-05): satweatherlat/lon are set through the Location row; satsetpointstep (sattempstep), satvalveoffset,
+  // saterrormon and satflushtreshold are read by no production code, so no form shows them (the keys stay in REST); satthermalcoeff is
+  // a learned value, shown read-only on the Technical tab.
   var SAT_NOT_IN_FORMS = { satenabled: 1, satmaxmodulation: 1, satdhwenabled: 1, satdhwenable: 1, satdhwsetpoint: 1,
-                           sattargettemp: 1 };
+                           sattargettemp: 1, satweatherlat: 1, satweatherlon: 1, sattempstep: 1, satvalveoffset: 1, saterrormon: 1,
+                           satflushtreshold: 1, satthermalcoeff: 1 };
   // TASK-1529: the PWM card shows only the cycle setting the firmware uses for the chosen appliance type:
   // heat pump (satsource 2) and hybrid (3, entry 188) -> sathpcycle, otherwise (Auto = gas, gas) -> satcyclesperhour
   // (satGetPwmPeriodSec / satGetEffectiveHeatingSource in SATcontrol.ino).
@@ -5315,7 +5335,7 @@
   function satLockedKey(k) { return k !== 'satenabled' && catFor(k) === 'sat' && !satIsOn(); }
   // The SAT page's own controls that change a SAT setting. satDhwSlider and satSim are enabled by
   // their own render rule, so unlocking leaves them to it.
-  var SAT_LOCK_IDS = ['satUp', 'satDown', 'satDhwEnabled', 'satDhwEnable', 'satMaxSlider', 'satModSlider', 'satDetectLoc'];
+  var SAT_LOCK_IDS = ['satUp', 'satDown', 'satDhwEnabled', 'satDhwEnable', 'satMaxSlider', 'satModSlider', 'satChangeLoc'];
   var SAT_LOCK_RENDERED = ['satDhwSlider', 'satSim'];
   var satLockShown = null;
   function applySatLock() {
@@ -5326,35 +5346,75 @@
     var offHint = document.getElementById('satDialOffHint'); if (offHint) offHint.hidden = !off;   // TASK-2958: why the dial does nothing
     if (satLockShown !== off) { satLockShown = off; if (setData) renderSatSettings(); }
   }
+  // TASK-3284: every SAT setting, in bands of set-group cards on the SAT Settings tab. A SAT key that no card lists
+  // lands in a last 'Other' card, so a new firmware setting is never hidden.
+  function satSimRow() {
+    var row = document.createElement('div'); row.className = 'srow'; row.dataset.key = 'satsimulation';
+    var lbl = document.createElement('div'); lbl.className = 'slbl';
+    lbl.appendChild(document.createTextNode(labelFor('satsimulation')));
+    addHelpIcon(lbl, 'satsimulation');
+    var hs = document.createElement('span'); hs.className = 'shint'; hs.id = 'satSimRowHint';
+    hs.textContent = (satLastData && satLastData.sim_available === false) ? t('tools.sat_sim_unavailable') : '';
+    lbl.appendChild(hs);
+    row.appendChild(lbl);
+    var cb = document.createElement('input'); cb.type = 'checkbox'; cb.className = 'sw'; cb.id = 'satSim';
+    var on = satLastData ? !!satLastData.simulation : (curVal('satsimulation') === 'true' || curVal('satsimulation') === '1');
+    cb.checked = on;
+    var avail = !(satLastData && satLastData.sim_available === false);
+    cb.disabled = !satIsOn() || (!avail && !on);
+    // the one simulation switch: the SAT route refuses it while a boiler is on the bus (restAPI.ino, TASK-795)
+    cb.addEventListener('change', function () {
+      satSimPending = true;
+      satPost('settings/simulation', cb.checked ? '1' : '0')
+        .then(function () { satSimPending = false; setTimeout(fetchSatPage, 300); })
+        .catch(function () { satSimPending = false; cb.checked = !!(satLastData && satLastData.simulation); txt('satSimHint', t('tools.sat_sim_change_failed')); });
+    });
+    row.appendChild(cb);
+    return row;
+  }
+  function satRenderLearned() {
+    var m = setData && setData.satthermalcoeff;
+    satKv('satLearnedKv', m ? [[t('tools.kv_thermal_coeff'), '' + m.value]] : []);
+  }
   function renderSatSettings() {
-    var l2 = document.getElementById('satSetL2'), l3 = document.getElementById('satSetL3');
-    if (!l2 || !l3) return;
+    var host = document.getElementById('satSetL4');
+    if (!host) return;
     hideHelp();   // TASK-1281
-    l2.textContent = ''; l3.textContent = '';
-    if (!satIsOn()) { var note = document.createElement('p'); note.className = 'cat-desc'; note.textContent = satOffNote(); l2.appendChild(note); }
+    host.textContent = '';
+    if (!satIsOn()) { var note = document.createElement('p'); note.className = 'cat-desc'; note.textContent = satOffNote(); host.appendChild(note); }
     var placed = {};
-    function fill(host, groups) {
+    function band(titleKey, titleEn, groups) {
+      var cards = [];
       groups.forEach(function (g) {
         var keys = g[1].filter(function (k) {
+          if (k === 'satsimulation') { placed[k] = 1; return false; }   // its own switch row
           if (setData[k] && !satFieldShown(k)) { placed[k] = 1; return false; }   // TASK-1529, not into 'Other'
           return setData[k] && !SET_HIDE_ROW[k];
         });
-        if (!keys.length) return;
+        var locOn = g[0] === 'Location & weather' && setData.satweatherlat && setData.satweatherlon;   // TASK-3227
+        var simOn = g[0] === 'Simulation' && setData.satsimulation;
+        if (!keys.length && !locOn && !simOn) return;
         var card = document.createElement('section'); card.className = 'set-group';
         var h = document.createElement('h3'); h.textContent = groupT(g[0]); card.appendChild(h);
         var dk = SAT_GROUP_DESC[g[0]];   // TASK-3014: a one-line explanation under the heading
         if (dk) { var dp = document.createElement('p'); dp.className = 'set-group-desc'; dp.textContent = t(dk); card.appendChild(dp); }
-        if (g[0] === 'Weather' && setData.satweatherlat && setData.satweatherlon) card.appendChild(locSettingsRow());   // TASK-3227
+        if (locOn) card.appendChild(locSettingsRow());
+        if (simOn) card.appendChild(satSimRow());
         keys.forEach(function (k) { placed[k] = 1; card.appendChild(settingRow(k)); });
-        host.appendChild(card);
+        cards.push(card);
       });
+      if (!cards.length) return;
+      var bh = document.createElement('h3'); bh.className = 'sat-set-head'; bh.textContent = titleKey ? t(titleKey) : titleEn; host.appendChild(bh);
+      var wrap = document.createElement('div'); wrap.className = 'set-cards';
+      cards.forEach(function (c) { wrap.appendChild(c); });
+      host.appendChild(wrap);
     }
-    fill(l2, SAT_L2);
-    fill(l3, SAT_L3);
+    SAT_BANDS.forEach(function (b) { band(b[0], b[1], b[2]); });
     var rest = Object.keys(setData).filter(function (k) {
       return catFor(k) === 'sat' && !placed[k] && !SAT_NOT_IN_FORMS[k] && !SET_HIDE_ROW[k];
     });
-    if (rest.length) fill(l3, [['Other', rest]]);
+    if (rest.length) band('', groupT('Other'), [['Other', rest]]);
+    satRenderLearned();
   }
   function settingRow(k) {
     var meta = setData[k], type = meta.type || 's';
@@ -7585,18 +7645,19 @@
   function satBoilerLinkDown() { return CONN.boiler.s === 'st-down'; }
   // The SAT settings live on the SAT page (TASK-1211): Control view, group Weather. Latitude gets
   // the focus; while SAT is off its fields are locked, so the group heading gets it instead.
-  function satOpenWeatherSettings() { satOpenSetting('satweatherlat', 'control'); }
-  // Opens a SAT setting on the SAT page in a view that shows it (control = L2, technical = L2 + L3).
-  function satOpenSetting(key, view) {
+  function satOpenWeatherSettings() { satOpenSetting('location', 'settings'); }
+  // Opens a SAT setting on the SAT Settings tab (TASK-3284): the row's control gets the focus; while SAT is off the
+  // fields are locked, so the card heading gets it instead.
+  function satOpenSetting(key) {
     showPage('sat');
-    var body = document.getElementById('satBody'), cur = body ? body.className.replace('sv-', '') : 'simple';
-    if (cur === 'simple' || (view === 'technical' && cur !== 'technical')) satShowView(view);
-    var row = document.querySelector('#satSetL2 .srow[data-key="' + key + '"], #satSetL3 .srow[data-key="' + key + '"]');
-    var input = row && row.querySelector('input, select');
+    var body = document.getElementById('satBody');
+    if (!body || body.className !== 'sv-settings') satShowView('settings');
+    var row = document.querySelector('#satSetL4 .srow[data-key="' + key + '"]');
+    var input = row && (row.querySelector('input, select') || row.querySelector('.loc-rowbtn'));
     var target = (input && !input.disabled) ? input : null;
     if (!target) {
       var grp = row ? row.closest('.set-group') : null;
-      target = grp ? grp.querySelector('h3') : document.getElementById(view === 'technical' ? 'satSetL3' : 'satSetL2');
+      target = grp ? grp.querySelector('h3') : document.getElementById('satSetL4');
       if (target) target.setAttribute('tabindex', '-1');
     }
     if (target) { if (target.scrollIntoView) target.scrollIntoView({ block: 'center' }); target.focus(); }
@@ -8326,6 +8387,7 @@
     if (cb && !satSimPending) cb.checked = on;
     if (cb) cb.disabled = (!avail && !on);
     txt('satSimHint', avail ? '' : t('tools.sat_sim_unavailable'));
+    txt('satSimRowHint', avail ? '' : t('tools.sat_sim_unavailable'));
     satKv('satSimKv', [
       [t('tools.kv_simulation'), on ? t('tools.kv_sim_on_bench') : t('tools.off')],
       [t('tools.kv_sim_room'), on ? satFmt(d.sim_room_temp, 1, ' °C') : '—'],
@@ -8433,7 +8495,7 @@
   }
 
   function satShowView(v) {
-    if (['simple', 'control', 'technical'].indexOf(v) === -1) v = 'simple';
+    if (['simple', 'control', 'technical', 'settings'].indexOf(v) === -1) v = 'simple';
     document.querySelectorAll('.satview-btn').forEach(function (b) { b.classList.toggle('active', b.dataset.sv === v); setAriaCurrent(b, b.dataset.sv === v, 'true'); });   // TASK-2958
     var body = document.getElementById('satBody'); var cls = 'sv-' + v; if (body) body.className = cls;
     try { localStorage.setItem('otgw-v2-satview', v); } catch (e) { }
@@ -8451,33 +8513,12 @@
     }).catch(function () { });
   }
 
-  // Detect location for the weather card. Sets SATweatherlat/lon (string settings —
-  // not the boolean SATweatherenable, which the /api/v2/settings typed-bool path
-  // would silently no-op on a "1" string; enabling weather stays a Settings action).
-  // Browsers only allow geolocation in a secure context (HTTPS or localhost). The
-  // device serves plain HTTP, so there the button cannot work; behind an HTTPS
-  // reverse proxy it can (TASK-1257).
+  // Browsers only allow geolocation in a secure context (HTTPS or localhost). The device serves plain HTTP, so there the
+  // location dialog offers no device-location tab; behind an HTTPS reverse proxy it does (TASK-1257, TASK-3284).
   function satGeoUsable() {
     return window.isSecureContext !== false && !!navigator.geolocation;
   }
   var SAT_GEO_ERR = { 1: 'tools.sat_geo_denied', 2: 'tools.sat_geo_unavailable', 3: 'tools.sat_geo_timeout' };   // geolocation error code -> key
-  function satDetectLocation() {
-    if (!satGeoUsable()) { txt('satCoords', t('tools.sat_geo_needs_https')); return; }
-    txt('satCoords', t('tools.sat_geo_detecting'));
-    navigator.geolocation.getCurrentPosition(function (pos) {
-      var lat = pos.coords.latitude.toFixed(2), lon = pos.coords.longitude.toFixed(2);   // 2 decimals, about 1 km (ADR-318; the weather fetch sends this to open-meteo.com)
-      // Land the two coords one at a time (never both at once) so the REST
-      // backpressure gate (restAPI.ino, TASK-884) is never tripped.
-      [['SATweatherlat', lat], ['SATweatherlon', lon]].reduce(function (c, kv) {
-        return c.then(function () {
-          return fetch(APIGW + 'v2/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: kv[0], value: kv[1] }) })
-            .then(function (r) { if (!r.ok) throw new Error(r.status); return r; });
-        });
-      }, Promise.resolve()).then(function () { txt('satCoords', lat + ', ' + lon); setTimeout(fetchSatPageWeather, 1500); }).catch(function () { txt('satCoords', t('tools.sat_geo_save_failed')); });
-    }, function (err) {
-      txt('satCoords', t((err && SAT_GEO_ERR[err.code]) || 'tools.sat_geo_error'));
-    }, { timeout: 10000 });
-  }
 
   // Wire the SAT page controls once (elements exist at load; the page is just hidden).
   function wireSat() {
@@ -8579,13 +8620,8 @@
         .catch(function () { satDhwEnPending = false; if (satLastData) de.checked = !!satLastData.dhw_enable; });
     });
 
-    var sim = document.getElementById('satSim');
-    if (sim) sim.addEventListener('change', function () {
-      satSimPending = true;
-      satPost('settings/simulation', sim.checked ? '1' : '0')
-        .then(function () { satSimPending = false; setTimeout(fetchSatPage, 300); })
-        .catch(function () { satSimPending = false; if (satLastData) sim.checked = !!satLastData.simulation; txt('satSimHint', t('tools.sat_sim_change_failed')); });
-    });
+    var simLink = document.getElementById('satSimLink');
+    if (simLink) simLink.addEventListener('click', function () { satOpenSetting('satsimulation'); });
 
     var rt = document.getElementById('satRawToggle');
     if (rt) rt.addEventListener('click', function () {
@@ -8604,9 +8640,9 @@
   // to the manual Latitude/Longitude fields instead (TASK-1257). The hint itself follows
   // the polled status and weather (satUpdateLocHint, TASK-2015).
   function satWireDetectLocation() {
-    var dl = document.getElementById('satDetectLoc');
+    var dl = document.getElementById('satChangeLoc');
     if (!dl) return;
-    if (satGeoUsable()) dl.addEventListener('click', satDetectLocation);
+    dl.addEventListener('click', locOpenDialog);   // TASK-3284: the one place to set the location
     satUpdateLocHint();
   }
 
@@ -8624,8 +8660,8 @@
     var lat = parseFloat(w.latitude), lon = parseFloat(w.longitude);
     var hasLoc = !isNaN(lat) && !isNaN(lon) && (lat !== 0 || lon !== 0);
     var kind = satLocHintKind(d.sun_elevation_source, !!w.enabled, hasLoc, satGeoUsable());
-    var dl = document.getElementById('satDetectLoc');
-    if (dl) dl.hidden = !satGeoUsable() || kind === 'ha';
+    var dl = document.getElementById('satChangeLoc');
+    if (dl) dl.hidden = kind === 'ha';
     var lh = document.getElementById('satLocHint');
     if (!lh) return;
     var deg = (typeof d.sun_elevation === 'number') ? d.sun_elevation.toFixed(1) : '—';
@@ -8988,7 +9024,7 @@
   function locRerenderAll() { locMounts.forEach(function (m) { m.rerender(); }); if (onbRerenderFn) onbRerenderFn(); }
   function locMount(host, o) {
     var S = { v: 'looking', geo: null, why: '', tab: 'search', q: '', cc: '', results: null, picked: -1, searched: '', busy: false,
-              latS: '', lonS: '', err: '', saved: null, back: 'form', alive: true, focusId: '' };
+              latS: '', lonS: '', err: '', saved: null, back: 'form', alive: true, focusId: '', gps: '' };
     var set = setData.satweatherlat && setData.satweatherlon;
     if (locIsSet()) { S.v = 'form'; S.latS = locFmt(Number(setData.satweatherlat.value)); S.lonS = locFmt(Number(setData.satweatherlon.value)); }
     else if (!set) S.v = 'form';   // no location keys known: no lookup (only a known 0,0 starts one)
@@ -9042,8 +9078,28 @@
       }
       return h;
     }
+    function gpsForm() {
+      return '<p class="loc-help">' + locEsc(t('loc.gps_help')) + '</p>' +
+        (S.gps ? '<p class="loc-help" role="status" id="locGpsMsg">' + locEsc(S.gps) + '</p>' : '') +
+        '<div class="loc-btns"><button type="button" class="loc-prim" id="locGps" data-loc="gps-go">' + locEsc(t('loc.gps_btn')) + '</button></div>';
+    }
+    function useGps() {
+      if (!satGeoUsable()) { S.gps = t('tools.sat_geo_error'); locRender(); return; }
+      S.gps = t('tools.sat_geo_detecting'); S.focusId = 'locGps'; locRender();
+      navigator.geolocation.getCurrentPosition(function (pos) {
+        if (!S.alive) return;
+        var c = locCheck(pos.coords.latitude, pos.coords.longitude);   // 2 decimals, about 1 km (ADR-318)
+        if (c.err) { S.gps = t('tools.sat_geo_error'); S.focusId = 'locGps'; locRender(); return; }
+        S.gps = ''; save(c.lat, c.lon);
+      }, function (err) {
+        if (!S.alive) return;
+        S.gps = t((err && SAT_GEO_ERR[err.code]) || 'tools.sat_geo_error'); S.focusId = 'locGps'; locRender();
+      }, { timeout: 10000 });
+    }
     function tabs() {
-      return '<div class="loc-tabs" role="group">' + [['search', 'loc.tab_search'], ['type', 'loc.tab_type']].map(function (x) {
+      var list = [['search', 'loc.tab_search'], ['type', 'loc.tab_type']];
+      if (satGeoUsable()) list.push(['gps', 'loc.tab_gps']);
+      return '<div class="loc-tabs" role="group">' + list.map(function (x) {
         return '<button type="button" data-loc="tab" data-tab="' + x[0] + '" aria-pressed="' + (S.tab === x[0]) + '">' + locEsc(t(x[1])) + '</button>';
       }).join('') + '</div>';
     }
@@ -9077,7 +9133,7 @@
       }
       // form (and fail): a failed lookup says so in one sentence, then the form follows at once
       var h = S.v === 'fail' ? warnHtml('loc.fail') : '';
-      return h + tabs() + (S.tab === 'search' ? searchForm() : coordForm()) + quiet();
+      return h + tabs() + (S.tab === 'search' ? searchForm() : S.tab === 'gps' ? gpsForm() : coordForm()) + quiet();
     }
     function footer() {
       return '<div class="loc-long"><h4>' + locEsc(t('loc.tel_title')) + '</h4><p>' + locEsc(t('loc.tel')) + '</p>' +
@@ -9127,7 +9183,8 @@
       readInputs();
       if (a === 'use-geo' && S.geo) save(S.geo.lat, S.geo.lon);
       else if (a === 'manual') { S.v = 'form'; S.tab = 'search'; S.err = ''; S.focusId = 'locQ'; locRender(); }
-      else if (a === 'tab') { S.tab = el.getAttribute('data-tab'); S.err = ''; S.focusId = S.tab === 'search' ? 'locQ' : 'locLat'; locRender(); }
+      else if (a === 'tab') { S.tab = el.getAttribute('data-tab'); S.err = ''; S.gps = ''; S.focusId = S.tab === 'search' ? 'locQ' : S.tab === 'gps' ? 'locGps' : 'locLat'; locRender(); }
+      else if (a === 'gps-go') useGps();
       else if (a === 'use-coords') useCoords();
       else if (a === 'pick') { S.picked = +el.getAttribute('data-i'); locRender(); var r = host.querySelector('[data-i="' + S.picked + '"]'); if (r && r.focus) r.focus(); }
       else if (a === 'use-pick') { var p = S.results && S.results[S.picked]; if (p) save(p.lat, p.lon); }
@@ -9183,6 +9240,7 @@
     function refresh() {
       if (typeof renderSettings === 'function' && document.getElementById('setCols')) renderSettings();
       if (typeof satUpdateLocHint === 'function') satUpdateLocHint();
+      if (typeof fetchSatPageWeather === 'function') setTimeout(fetchSatPageWeather, 1500);
     }
     m = locMount(inner, {
       onSaved: function () { refresh(); setTimeout(close, 1500); },
@@ -9737,7 +9795,7 @@
       errMsg.textContent = t('sat.sim_failed', { reason: reason }); link.hidden = false; err.hidden = false;
       yes.focus();
     }
-    link.addEventListener('click', function () { closeSim(); satOpenSetting('satsimulation', 'technical'); });
+    link.addEventListener('click', function () { closeSim(); satOpenSetting('satsimulation'); });
     no.addEventListener('click', function () { if (!pending) closeSim(); });
     m.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !pending) closeSim(); });
     yes.addEventListener('click', function () {
@@ -9746,7 +9804,7 @@
       setPending(true);
       var ctl = (typeof AbortController === 'function') ? new AbortController() : null;
       var timer = ctl ? setTimeout(function () { ctl.abort(); }, 15000) : 0;
-      fetch(APIGW + 'v2/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'simulation', value: true }), signal: ctl ? ctl.signal : undefined })
+      fetch(APIGW + 'v2/sat/settings/simulation', { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: '1', signal: ctl ? ctl.signal : undefined })   // TASK-3284 AC9: the key the SAT route knows, with its boiler-present refusal
         .then(function (r) {
           clearTimeout(timer);
           if (!r.ok) {

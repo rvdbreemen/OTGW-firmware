@@ -31,18 +31,18 @@ const GROUPS = `(function () {
           return { key: r.dataset.key, label: r.querySelector('.slbl').firstChild.textContent.trim() }; }) };
     });
   }
-  return { l2: groups('satSetL2'), l3: groups('satSetL3') };
+  return { l2: groups('satSetL4'), l3: groups('satSetL4') };
 })()`;
 
-test('Control view: Averaged room sensors and Zones side by side, sensors numbered 1-4, Technical keeps error monitoring', async () => {
+test('Control view: Averaged room sensors and Zones side by side, sensors numbered 1-4, the tab leaves out error monitoring', async () => {
   const h = await startPage({
     width: 1400,
     api: (m, p) => ((p.endsWith('/v2/settings') && m === 'GET') ? SETTINGS : p.endsWith('/v2/sat/status') ? { enabled: true, active: true } : undefined),
-    beforeScript: "try { localStorage.setItem('otgw-v2-satview', 'technical'); } catch (e) {}",
+    beforeScript: "try { localStorage.setItem('otgw-v2-satview', 'settings'); } catch (e) {}",
   });
   try {
     await h.evalJs(`document.querySelector('.seg[data-page="sat"]').click()`);
-    await h.until(`!!document.querySelector('#satSetL2 .srow[data-key="satzonecount"]')`, 12000);
+    await h.until(`!!document.querySelector('#satSetL4 .srow[data-key="satzonecount"]')`, 12000);
     const r = await h.evalJs(GROUPS);
     const avg = r.l2.find((g) => g.title === 'Averaged room sensors');
     const zones = r.l2.find((g) => g.title === 'Zones');
@@ -59,8 +59,8 @@ test('Control view: Averaged room sensors and Zones side by side, sensors number
     assert.deepEqual(zones.rows.map((x) => x.key), ['satzonecount', 'satzonetimeout']);
     assert.equal(zones.rows[0].label, 'Number of zones');
     const l3keys = r.l3.flatMap((g) => g.rows.map((x) => x.key));
-    assert.ok(l3keys.includes('saterrormon'), 'error monitoring stays in Technical');
-    assert.ok(!l3keys.some((k) => /^satzone/.test(k)), 'zone settings left Technical: ' + JSON.stringify(l3keys));
+    assert.ok(!l3keys.includes('saterrormon'), 'error monitoring has no reader and is left out (TASK-3284, Robert 2026-12-05)');
+    assert.equal(l3keys.filter((k) => /^satzone/.test(k)).length, 2, 'each zone setting is on the tab once: ' + JSON.stringify(l3keys));
   } finally { await h.close(); }
 });
 

@@ -439,7 +439,6 @@
     "sat_ctrl_status": "Regelstatus",
     "sat_curve_title": "Stooklijn",
     "sat_cycle_title": "Brandermodus",
-    "sat_detect_loc": "Locatie bepalen",
     "sat_dhw_enable": "Tapwater aan (HW=)",
     "sat_dhw_enable_aria": "Tapwater aan",
     "sat_dhw_hint": "SAT stuurt deze temperatuur alleen naar de ketel als de zelfstandige tapwaterregeling aan staat.",
@@ -473,7 +472,6 @@
     "sat_rerun_setup": "Opnieuw instellen",
     "sat_room_lost": "Kamertemperatuur weggevallen: verwarmen alleen op de stooklijn",
     "sat_save": "Instellingen opslaan",
-    "sat_settings_head": "SAT-instellingen",
     "sat_sim": "Simulatie & diagnose",
     "sat_smart": "Slimme functies",
     "sat_tile_outside": "Buiten",
@@ -481,7 +479,6 @@
     "sat_tile_setpoint": "Ketel-setpoint",
     "sat_tile_setpoint_tag": "SAT → ketel",
     "sat_tile_target": "Doel",
-    "sat_tuning_head": "SAT afstellen",
     "sat_unsaved_one": "niet-opgeslagen wijziging",
     "sat_unsaved_other": "niet-opgeslagen wijzigingen",
     "sat_weather": "Weer",
@@ -527,7 +524,15 @@
     "val_th_unit": "Eenheid",
     "val_th_value": "Waarde",
     "sat_cycles24": "Branderstarts",
-    "sat_cycles24_sub": "laatste 24 uur"
+    "sat_cycles24_sub": "laatste 24 uur",
+    "sat_change_loc": "Locatie wijzigen",
+    "sat_band_setup": "Instellen",
+    "sat_band_room": "Kamer, weer en seizoen",
+    "sat_band_curve": "Stooklijn en brander",
+    "sat_band_extras": "Extra",
+    "sat_sim_link": "Wijzigen in SAT-instellingen",
+    "sv_settings": "SAT-instellingen",
+    "sv_settings_sub": "alle instellingen"
   },
   "h_set": {
     "discard": "Verwerpen",
@@ -991,7 +996,15 @@
       "system": "Systeem",
       "thermal": "Thermisch",
       "weather": "Weer",
-      "wi_fi": "Wi-Fi"
+      "wi_fi": "Wi-Fi",
+      "your_system": "Jouw installatie",
+      "boiler_data": "Ketelgegevens",
+      "thermostat_behaviour": "Gedrag thermostaat",
+      "room_temperature": "Kamertemperatuur",
+      "location_weather": "Locatie en weer",
+      "summer_and_windows": "Zomer en ramen",
+      "heating_curve": "Stooklijn",
+      "burner_cycling_pwm": "Branderbedrijf (PWM)"
     },
     "help_aria": "Help: {{label}}",
     "help_loading": "Laden…",
@@ -1695,12 +1708,10 @@
     "sat_geo_denied": "Locatie geweigerd: de browser blokkeerde de toegang",
     "sat_geo_detecting": "Bepalen…",
     "sat_geo_error": "Locatie bepalen mislukt",
-    "sat_geo_hint": "Vul je breedte- en lengtegraad in onder {{link}}, of laat Home Assistant sat/sun_elevation publiceren.",
-    "sat_geo_link": "SAT-instellingen › Weer",
-    "sat_geo_needs_https": "Locatie bepalen werkt alleen via HTTPS",
+    "sat_geo_hint": "Stel je locatie in onder {{link}}, of laat Home Assistant sat/sun_elevation publiceren.",
+    "sat_geo_link": "SAT-instellingen › Locatie en weer",
     "sat_sun_from_ha": "Zonnestand van Home Assistant (sat/sun_elevation): {{deg}}°. Geen locatie nodig.",
-    "sat_sun_ha_weather_loc": "Het ophalen van het weer heeft nog wel de breedte- en lengtegraad nodig, onder SAT-instellingen > Weer.",
-    "sat_geo_save_failed": "Opslaan mislukt",
+    "sat_sun_ha_weather_loc": "Het ophalen van het weer heeft nog wel een locatie nodig, in te stellen onder SAT-instellingen > Locatie en weer.",
     "sat_geo_timeout": "Locatie bepalen duurde te lang",
     "sat_geo_unavailable": "Locatie niet beschikbaar",
     "sat_just_now": "Zojuist",
@@ -1849,7 +1860,8 @@
     "kv_24h_duty": "Brander aan (inschakelduur)",
     "kv_24h_overshoot": "Cycli met doorschieten",
     "kv_24h_underheat": "Cycli met te weinig warmte",
-    "kv_24h_long": "Lange cycli"
+    "kv_24h_long": "Lange cycli",
+    "kv_thermal_coeff": "Thermische-daalcoëfficiënt (geleerd)"
   },
   "values": {
     "save_failed_http": "Opslaan mislukt (HTTP {{status}})",
@@ -2067,7 +2079,10 @@
     "row_hint_off": "Je koos ervoor geen locatie te gebruiken.",
     "sat_nohours": "<b>Geen uren geteld.</b> De zelfafstelling heeft je locatie nodig om te weten waar de zon staat.",
     "sat_off": "De zelfafstelling staat uit omdat je koos geen locatie te gebruiken.",
-    "saving": "De locatie opslaan op de gateway…"
+    "saving": "De locatie opslaan op de gateway…",
+    "tab_gps": "Mijn apparaatlocatie",
+    "gps_help": "Je browser vraagt toestemming en geeft de positie van dit apparaat. Die wordt afgerond op 2 decimalen, ongeveer 1 km.",
+    "gps_btn": "Mijn apparaatlocatie gebruiken"
   },
   "credits": {
     "weather": "Weergegevens van {{link}}",

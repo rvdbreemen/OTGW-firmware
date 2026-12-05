@@ -293,22 +293,22 @@ check(dhw2 === '30-60', `with MsgID 48 = 0 the slider falls back to 30-60 (got $
 // OTGW_SHOT_DIR=<dir> also saves a PNG of the PWM card per appliance type (evidence, synthetic data).
 async function shotPwm(name) {
   if (!process.env.OTGW_SHOT_DIR) return;
-  const r = await evalJs(`(function(){ var c = null; document.querySelectorAll('#satSetL3 .set-group h3').forEach(function (h) { if (h.textContent === 'PWM') c = h.parentNode; });
+  const r = await evalJs(`(function(){ var c = null; document.querySelectorAll('#satSetL4 .set-group h3').forEach(function (h) { if (h.textContent === 'Burner cycling (PWM)') c = h.parentNode; });
     if (!c) return null; c.scrollIntoView({ block: 'center' }); var b = c.getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width, h: b.height }; })()`);
   if (!r) return;
   await sleep(300);
   const img = await send('Page.captureScreenshot', { format: 'png' });
   fs.writeFileSync(path.join(process.env.OTGW_SHOT_DIR, name), Buffer.from((img.result || img).data, 'base64'));
 }
-const pwmCard = `(function(){ var hs = document.querySelectorAll('#satSetL3 .set-group h3'), c = null, other = null, titles = [];
-  hs.forEach(function (h) { titles.push(h.textContent); if (h.textContent === 'PWM') c = h.parentNode; if (h.textContent === 'Other') other = h.parentNode; });
+const pwmCard = `(function(){ var hs = document.querySelectorAll('#satSetL4 .set-group h3'), c = null, other = null, titles = [];
+  hs.forEach(function (h) { titles.push(h.textContent); if (h.textContent === 'Burner cycling (PWM)') c = h.parentNode; if (h.textContent === 'Other') other = h.parentNode; });
   if (!c) return { titles: titles };
   var has = function (el, k) { return !!(el && el.querySelector('.srow[data-key="' + k + '"]')); };
   return { titles: titles, cph: has(c, 'satcyclesperhour'), hp: has(c, 'sathpcycle'), interval: has(c, 'satinterval'),
            otherCycle: has(other, 'satcyclesperhour') || has(other, 'sathpcycle') }; })()`;
 // TASK-1550: one field "PWM cycle length" in minutes for every appliance type; the tooltip names the range of the type.
 // The stored setting and its values stay as they were (satcyclesperhour 3/4, sathpcycle seconds).
-const pwmField = `(function(){ var c = null; document.querySelectorAll('#satSetL3 .set-group h3').forEach(function (h) { if (h.textContent === 'PWM') c = h.parentNode; });
+const pwmField = `(function(){ var c = null; document.querySelectorAll('#satSetL4 .set-group h3').forEach(function (h) { if (h.textContent === 'Burner cycling (PWM)') c = h.parentNode; });
   if (!c) return null; var rows = c.querySelectorAll('.srow[data-key="satcyclesperhour"], .srow[data-key="sathpcycle"]');
   if (rows.length !== 1) return { rows: rows.length };
   var r = rows[0], s = r.querySelector('select'), i = r.querySelector('.sinfo'), pop = null;
@@ -317,7 +317,7 @@ const pwmField = `(function(){ var c = null; document.querySelectorAll('#satSetL
     vals: s ? Array.prototype.map.call(s.options, function (o) { return o.value; }).join() : null,
     texts: s ? Array.prototype.map.call(s.options, function (o) { return o.textContent; }).join('|') : null, help: pop ? pop.textContent : null }; })()`;
 const gas = await until(`(function(){ var r = ${pwmCard}; return r.cph !== undefined ? r : null; })()`);
-check(!!gas && gas.titles.indexOf('PWM') >= 0 && gas.titles.indexOf('PID / PWM') < 0, `card is titled "PWM", not "PID / PWM" (${gas && gas.titles.join('|')})`);
+check(!!gas && gas.titles.indexOf('Burner cycling (PWM)') >= 0 && gas.titles.indexOf('PID / PWM') < 0, `card is titled "Burner cycling (PWM)", not "PID / PWM" (${gas && gas.titles.join('|')})`);
 await shotPwm('pwm-card-gas.png');
 const gasF = await evalJs(pwmField);
 check(!!gasF && gasF.rows === 1 && gasF.key === 'satcyclesperhour' && gasF.label === 'PWM cycle length' && gasF.vals === '3,4' && gasF.texts === '20 min (default)|15 min',
@@ -325,7 +325,7 @@ check(!!gasF && gasF.rows === 1 && gasF.key === 'satcyclesperhour' && gasF.label
 check(!!gasF && /20 minutes/.test(gasF.help || '') && /15 minutes/.test(gasF.help || '') && /Appliance type/.test(gasF.help || '') && !/minimum on time/i.test(gasF.text + gasF.help) && !/Cycles per hour/.test(gasF.text),
   `gas tooltip names the range and the appliance type, no minimum-on-time hint (${JSON.stringify(gasF && gasF.help)})`);
 check(!!gas && gas.cph && !gas.hp && gas.interval && !gas.otherCycle, `gas boiler: cycles per hour shown, heat-pump cycle hidden, not moved to Other (${JSON.stringify(gas)})`);
-await evalJs(`(function(){ var sel = document.querySelector('#satSetL2 .srow[data-key="satsource"] select'); sel.value = '2'; sel.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+await evalJs(`(function(){ var sel = document.querySelector('#satSetL4 .srow[data-key="satsource"] select'); sel.value = '2'; sel.dispatchEvent(new Event('change', { bubbles: true })); })()`);
 const hp = await until(`(function(){ var r = ${pwmCard}; return r.hp ? r : null; })()`);
 await shotPwm('pwm-card-heatpump.png');
 const hpF = await evalJs(pwmField);
@@ -334,28 +334,28 @@ check(!!hpF && hpF.rows === 1 && hpF.key === 'sathpcycle' && hpF.label === 'PWM 
 check(!!hpF && /30 minutes/.test(hpF.help || '') && /60 minutes/.test(hpF.help || '') && /3 hour/.test(hpF.help || '') && !/minimum on time/i.test(hpF.text + hpF.help),
   `heat pump tooltip names 30/40/60 min and the 3 h type (${JSON.stringify(hpF && hpF.help)})`);
 check(!!hp && hp.hp && !hp.cph && hp.interval && !hp.otherCycle, `heat pump selected: heat-pump cycle shown, cycles per hour hidden at once (${JSON.stringify(hp)})`);
-const dirtySrc = await evalJs(`(function(){ var r = document.querySelector('#satSetL2 .srow[data-key="satsource"]'); return !!r && r.classList.contains('dirty') && r.querySelector('select').value === '2'; })()`);
+const dirtySrc = await evalJs(`(function(){ var r = document.querySelector('#satSetL4 .srow[data-key="satsource"]'); return !!r && r.classList.contains('dirty') && r.querySelector('select').value === '2'; })()`);
 check(dirtySrc === true, 'the re-render keeps the unsaved appliance type (dirty, still Heat Pump)');
 // TASK-1531 (Sergeant D entry 188): a hybrid takes the heat-pump PWM cycle, so the card shows that field
-await evalJs(`(function(){ var sel = document.querySelector('#satSetL2 .srow[data-key="satsource"] select'); sel.value = '3'; sel.dispatchEvent(new Event('change', { bubbles: true })); })()`);
-const hyb = await until(`(function(){ var r = ${pwmCard}; var s = document.querySelector('#satSetL2 .srow[data-key="satsource"] select'); return s && s.value === '3' && r.cph !== undefined ? r : null; })()`);
+await evalJs(`(function(){ var sel = document.querySelector('#satSetL4 .srow[data-key="satsource"] select'); sel.value = '3'; sel.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+const hyb = await until(`(function(){ var r = ${pwmCard}; var s = document.querySelector('#satSetL4 .srow[data-key="satsource"] select'); return s && s.value === '3' && r.cph !== undefined ? r : null; })()`);
 check(!!hyb && hyb.hp && !hyb.cph && !hyb.otherCycle, `hybrid selected: heat-pump cycle shown, cycles per hour hidden (${JSON.stringify(hyb)})`);
 // TASK-1557 (entry 228): 60 min is offered for a heat pump, not for a hybrid (entry 188 names 1800 or 2400 s)
 const hybF = await evalJs(pwmField);
 check(!!hybF && hybF.rows === 1 && hybF.key === 'sathpcycle' && hybF.label === 'PWM cycle length' && hybF.texts === '30 min (default)|40 min' && /Hybrid: 30 minutes/.test(hybF.help || '') && !/60/.test(hybF.help || ''),
   `hybrid: one field with 30 and 40 min only, tooltip says so (${JSON.stringify(hybF)})`);
-const hybOpts = await evalJs(`(function(){ var r = document.querySelector('#satSetL3 .srow[data-key="sathpcycle"]'); var s = r && r.querySelector('select');
+const hybOpts = await evalJs(`(function(){ var r = document.querySelector('#satSetL4 .srow[data-key="sathpcycle"]'); var s = r && r.querySelector('select');
   return s ? Array.prototype.map.call(s.options, function (o) { return o.value; }) : null; })()`);
 check(!!hybOpts && hybOpts.join() === '1800,2400', `hybrid: cycle options are 1800 and 2400 only (${JSON.stringify(hybOpts)})`);
-await evalJs(`(function(){ var sel = document.querySelector('#satSetL2 .srow[data-key="satsource"] select'); sel.value = '2'; sel.dispatchEvent(new Event('change', { bubbles: true })); })()`);
-const hpOpts = await until(`(function(){ var r = document.querySelector('#satSetL3 .srow[data-key="sathpcycle"]'); var s = r && r.querySelector('select');
+await evalJs(`(function(){ var sel = document.querySelector('#satSetL4 .srow[data-key="satsource"] select'); sel.value = '2'; sel.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+const hpOpts = await until(`(function(){ var r = document.querySelector('#satSetL4 .srow[data-key="sathpcycle"]'); var s = r && r.querySelector('select');
   return s ? Array.prototype.map.call(s.options, function (o) { return o.value; }) : null; })()`);
 check(!!hpOpts && hpOpts.join() === '1800,2400,3600', `heat pump: cycle options include 3600 s (${JSON.stringify(hpOpts)})`);
-await evalJs(`(function(){ var sel = document.querySelector('#satSetL2 .srow[data-key="satsource"] select'); sel.value = '3'; sel.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+await evalJs(`(function(){ var sel = document.querySelector('#satSetL4 .srow[data-key="satsource"] select'); sel.value = '3'; sel.dispatchEvent(new Event('change', { bubbles: true })); })()`);
 // TASK-1550: saving the minute choice writes the existing setting with the same values as before
-await evalJs(`(function(){ var sel = document.querySelector('#satSetL2 .srow[data-key="satsource"] select'); sel.value = '2'; sel.dispatchEvent(new Event('change', { bubbles: true })); })()`);
-await until(`(function(){ return document.querySelector('#satSetL3 .srow[data-key="sathpcycle"] select') ? 1 : null; })()`);
-await evalJs(`(function(){ var s = document.querySelector('#satSetL3 .srow[data-key="sathpcycle"] select'); s.value = '3600'; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+await evalJs(`(function(){ var sel = document.querySelector('#satSetL4 .srow[data-key="satsource"] select'); sel.value = '2'; sel.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+await until(`(function(){ return document.querySelector('#satSetL4 .srow[data-key="sathpcycle"] select') ? 1 : null; })()`);
+await evalJs(`(function(){ var s = document.querySelector('#satSetL4 .srow[data-key="sathpcycle"] select'); s.value = '3600'; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
 const nSave1550 = log.length;
 await evalJs(`document.getElementById('satBtnSave').click()`);
 for (let i = 0; i < 40 && !log.slice(nSave1550).some((l) => l.startsWith('POST /api/v2/settings') && /sathpcycle/.test(l)); i++) await sleep(150);
@@ -363,9 +363,9 @@ await sleep(300);
 const p1550 = Object.fromEntries(log.slice(nSave1550).filter((l) => l.startsWith('POST /api/v2/settings'))
   .map((l) => { try { const j = JSON.parse(l.slice(l.indexOf('{'))); return [j.name, '' + j.value]; } catch { return ['', '']; } }));
 check(p1550.sathpcycle === '3600' && p1550.satsource === '2' && !('satcyclesperhour' in p1550), `heat pump 60 min saves sathpcycle 3600 (${JSON.stringify(p1550)})`);
-await evalJs(`(function(){ var sel = document.querySelector('#satSetL2 .srow[data-key="satsource"] select'); sel.value = '1'; sel.dispatchEvent(new Event('change', { bubbles: true })); })()`);
-await until(`(function(){ return document.querySelector('#satSetL3 .srow[data-key="satcyclesperhour"] select') ? 1 : null; })()`);
-await evalJs(`(function(){ var s = document.querySelector('#satSetL3 .srow[data-key="satcyclesperhour"] select'); s.value = '4'; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+await evalJs(`(function(){ var sel = document.querySelector('#satSetL4 .srow[data-key="satsource"] select'); sel.value = '1'; sel.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+await until(`(function(){ return document.querySelector('#satSetL4 .srow[data-key="satcyclesperhour"] select') ? 1 : null; })()`);
+await evalJs(`(function(){ var s = document.querySelector('#satSetL4 .srow[data-key="satcyclesperhour"] select'); s.value = '4'; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
 const nSave1550b = log.length;
 await evalJs(`document.getElementById('satBtnSave').click()`);
 for (let i = 0; i < 40 && !log.slice(nSave1550b).some((l) => l.startsWith('POST /api/v2/settings') && /satcyclesperhour/.test(l)); i++) await sleep(150);
@@ -373,26 +373,26 @@ await sleep(300);
 const p1550b = Object.fromEntries(log.slice(nSave1550b).filter((l) => l.startsWith('POST /api/v2/settings'))
   .map((l) => { try { const j = JSON.parse(l.slice(l.indexOf('{'))); return [j.name, '' + j.value]; } catch { return ['', '']; } }));
 check(p1550b.satcyclesperhour === '4' && !('sathpcycle' in p1550b), `gas 15 min saves satcyclesperhour 4 (${JSON.stringify(p1550b)})`);
-await evalJs(`(function(){ var sel = document.querySelector('#satSetL2 .srow[data-key="satsource"] select'); sel.value = '3'; sel.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+await evalJs(`(function(){ var sel = document.querySelector('#satSetL4 .srow[data-key="satsource"] select'); sel.value = '3'; sel.dispatchEvent(new Event('change', { bubbles: true })); })()`);
 // TASK-1542 (entries 195, 202-204): the experimental on/off heat-pump type in the appliance list, on any heating system,
 // with Robert's warning text; on radiators a second warning must be confirmed; stored as satsource 2 + sathpcycle 10800,
 // the 3-hour cycle is fixed (no cycle field)
-const hint = await evalJs(`(function(){ var r = document.querySelector('#satSetL2 .srow[data-key="satsource"]'); var o = r && r.querySelector('option[value="4"]');
+const hint = await evalJs(`(function(){ var r = document.querySelector('#satSetL4 .srow[data-key="satsource"]'); var o = r && r.querySelector('option[value="4"]');
   return { opt: o ? o.textContent : null, hint: r ? r.textContent : '' }; })()`);
 // TASK-2959 F10 (option B): the entry-204 warning shows inline while the experimental type is chosen (checked below);
 // with another type the row shows the short line.
 check(!!hint && /experimental/i.test(hint.opt || '') && /The \(i\) explains each type/.test(hint.hint),
   `appliance list offers the experimental 3 h type; another type shows the short hint (${JSON.stringify(hint && hint.opt)})`);
 const rad = await evalJs(`(function(){ var asked = []; window.confirm = function (m) { asked.push(m); return false; };
-  var sel = document.querySelector('#satSetL2 .srow[data-key="satsource"] select'); var before = sel.value; sel.value = '4'; sel.dispatchEvent(new Event('change', { bubbles: true }));
+  var sel = document.querySelector('#satSetL4 .srow[data-key="satsource"] select'); var before = sel.value; sel.value = '4'; sel.dispatchEvent(new Event('change', { bubbles: true }));
   return { asked: asked, kept: sel.value === before }; })()`);
 check(!!rad && rad.asked.length === 1 && /buffer tank: the room may overheat/.test(rad.asked[0]) && rad.kept,
   `radiators: choosing the experimental type asks the buffer-tank warning; cancel keeps the old type (${JSON.stringify(rad)})`);
-await evalJs(`(function(){ window.confirm = function () { return true; }; var sel = document.querySelector('#satSetL2 .srow[data-key="satsource"] select'); sel.value = '4'; sel.dispatchEvent(new Event('change', { bubbles: true })); })()`);
-const hpl = await until(`(function(){ var r = ${pwmCard}; var s = document.querySelector('#satSetL2 .srow[data-key="satsource"] select'); return s && s.value === '4' && r.cph !== undefined ? r : null; })()`, 3000);
+await evalJs(`(function(){ window.confirm = function () { return true; }; var sel = document.querySelector('#satSetL4 .srow[data-key="satsource"] select'); sel.value = '4'; sel.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+const hpl = await until(`(function(){ var r = ${pwmCard}; var s = document.querySelector('#satSetL4 .srow[data-key="satsource"] select'); return s && s.value === '4' && r.cph !== undefined ? r : null; })()`, 3000);
 await shotPwm('pwm-card-onoff-heatpump-3h.png');
 check(!!hpl && !hpl.hp && !hpl.cph, `experimental type selected: it stays selected after the re-render and no cycle field is shown (${JSON.stringify(hpl)})`);
-const warn204 = await evalJs(`(document.querySelector('#satSetL2 .srow[data-key="satsource"]') || {}).textContent || ''`);
+const warn204 = await evalJs(`(document.querySelector('#satSetL4 .srow[data-key="satsource"]') || {}).textContent || ''`);
 check(/Only for on\/off heat pumps with a large thermal mass \(underfloor heating or a buffer tank\)\. Long runs of up to 3 hours\./.test(warn204),
   `experimental type selected: the entry-204 warning shows inline (${JSON.stringify(warn204.slice(0, 80))})`);
 const nSave = log.length;
@@ -404,7 +404,7 @@ const hpPosts = Object.fromEntries(log.slice(nSave).filter((l) => l.startsWith('
 check(hpPosts.satsource === '2' && hpPosts.sathpcycle === '10800', `saving the experimental type posts satsource 2 and sathpcycle 10800 (${JSON.stringify(hpPosts)})`);
 
 // ---- 1530 SAT: Max relative modulation only in the Central Heating Settings card ----
-const mmForm = await evalJs(`(function(){ return document.querySelectorAll('#satSetL2 .srow[data-key="satmaxmodulation"], #satSetL3 .srow[data-key="satmaxmodulation"]').length; })()`);
+const mmForm = await evalJs(`(function(){ return document.querySelectorAll('#satSetL4 .srow[data-key="satmaxmodulation"], #satSetL4 .srow[data-key="satmaxmodulation"]').length; })()`);
 check(mmForm === 0, `no settings card (PWM, Other or any other) shows satmaxmodulation (${mmForm} rows)`);
 const mmSl = await until(`(function(){ var s = document.getElementById('satModSlider'), r = document.getElementById('satModR'); return s && r && r.textContent !== '—' ? { v: s.value, r: r.textContent } : null; })()`);
 check(!!mmSl && mmSl.v === '80' && /80 %/.test(mmSl.r), `the Central Heating Settings slider shows the live value 80 % (${JSON.stringify(mmSl)})`);

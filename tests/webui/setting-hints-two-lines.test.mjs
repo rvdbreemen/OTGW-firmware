@@ -34,7 +34,7 @@ test('every setting hint renders in at most 2 lines at 1400 px', async () => {
   const h = await startPage({
     width: 1400, height: 1000,
     api: (m, p) => ((p.endsWith('/v2/settings') && m === 'GET') ? SETTINGS : p.endsWith('/v2/sat/status') ? { enabled: true, active: true } : undefined),
-    beforeScript: "try { localStorage.setItem('otgw-v2-satview', 'technical'); } catch (e) {}",
+    beforeScript: "try { localStorage.setItem('otgw-v2-satview', 'settings'); } catch (e) {}",
   });
   const seen = {};
   try {
@@ -47,7 +47,7 @@ test('every setting hint renders in at most 2 lines at 1400 px', async () => {
       for (const r of await h.evalJs(MEASURE)) seen[r.key] = Math.max(seen[r.key] || 0, r.lines);
     }
     await h.evalJs(`document.querySelector('.seg[data-page="sat"]').click()`);
-    await h.until(`!!document.querySelector('#satSetL3 .srow')`, 10000);
+    await h.until(`!!document.querySelector('#satSetL4 .srow')`, 10000);
     await h.sleep(500);
     for (const r of await h.evalJs(MEASURE)) seen[r.key] = Math.max(seen[r.key] || 0, r.lines);
   } finally { await h.close(); }

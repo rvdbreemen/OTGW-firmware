@@ -14,7 +14,7 @@ const SETTINGS = { satweatherenable: S('true', 'b'), satweatherlat: S('0', 'f'),
   ui_locationoptout: S('true', 'b') };   // TASK-3227: no page-load location dialog over the SAT page (it would take the focus)
 const SAT = { enabled: true, active: true, boiler_status: 'idle', target_temp: 20, room_temp: 19.5, sun_elevation_source: 'calc' };
 
-test('HTTP page: no Detect location, no HTTPS in the hint, the link focuses Latitude on the SAT page', async () => {
+test('HTTP page: Change location stays (the dialog has no device-location tab), no HTTPS in the hint, the link focuses the Location row on the SAT Settings tab', async () => {
   const h = await startPage({
     api: (m, p) => (p.endsWith('/v2/sat/status') ? SAT : (p.endsWith('/v2/settings') && m === 'GET') ? SETTINGS
       : p.endsWith('/v2/sat/weather') ? { enabled: true, latitude: 0, longitude: 0 } : undefined),
@@ -24,14 +24,14 @@ test('HTTP page: no Detect location, no HTTPS in the hint, the link focuses Lati
     await h.evalJs(`document.querySelector('.seg[data-page="sat"]').click()`);
     const shown = await h.until(`(function(){ var e = document.getElementById('satLocHint'); return !!e && !e.hidden && e.textContent.length > 0; })()`, 12000);
     const r = await h.evalJs(`({ hint: document.getElementById('satLocHint').textContent,
-      link: (document.querySelector('#satLocHint button') || {}).textContent || '', dl: document.getElementById('satDetectLoc').hidden })`);
+      link: (document.querySelector('#satLocHint button') || {}).textContent || '', dl: document.getElementById('satChangeLoc').hidden })`);
     assert.ok(shown, 'the location hint shows');
-    assert.equal(r.dl, true, 'Detect location is hidden on HTTP');
+    assert.equal(r.dl, false, 'Change location is shown on HTTP: the dialog still searches and types (TASK-3284)');
     assert.doesNotMatch(r.hint, /HTTPS/);
-    assert.equal(r.link, 'SAT settings › Weather');
-    await h.until(`!!document.querySelector('#satSetL2 .srow[data-key="satweatherlat"]')`, 8000);
+    assert.equal(r.link, 'SAT Settings › Location & weather');
+    await h.until(`!!document.querySelector('#satSetL4 .srow[data-key="location"]')`, 8000);
     await h.evalJs(`document.querySelector('#satLocHint button').click()`);
     const f = await h.evalJs(`(function(){ var a = document.activeElement, row = a && a.closest('.srow'); return row ? row.dataset.key : (a || {}).tagName; })()`);
-    assert.equal(f, 'satweatherlat');
+    assert.equal(f, 'location');
   } finally { await h.close(); }
 });

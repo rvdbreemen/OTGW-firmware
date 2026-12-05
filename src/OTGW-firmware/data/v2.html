@@ -358,6 +358,7 @@
     <button class="satview-btn active" data-sv="simple" aria-current="true"><b>🏠 <span data-i18n="h_mon.sv_thermo">Thermostat</span></b><small data-i18n="h_mon.sv_thermo_sub">simple</small></button>
     <button class="satview-btn" data-sv="control"><b>🎛 <span data-i18n="h_mon.sv_control">Control</span></b><small data-i18n="h_mon.sv_control_sub">operational</small></button>
     <button class="satview-btn" data-sv="technical"><b>🔬 <span data-i18n="h_mon.sv_tech">Technical</span></b><small data-i18n="h_mon.sv_tech_sub">the control loop</small></button>
+    <button class="satview-btn" data-sv="settings"><b>⚙ <span data-i18n="h_mon.sv_settings">SAT Settings</span></b><small data-i18n="h_mon.sv_settings_sub">all settings</small></button>
   </div>
 
   <!-- no-data banner: shown when /api/v2/sat/status is unreachable (older firmware / build without SAT) -->
@@ -454,14 +455,11 @@
       <div class="sat-row2 sat-row-2up">
         <div class="card"><h3><span data-i18n="h_mon.sat_ctrl_status">Control status</span><span class="sat-card-state"></span></h3><div class="kv" id="satControlStatus"></div></div>
         <div class="card"><h3><span data-i18n="h_mon.sat_weather">Weather</span> <span class="sub">Open-Meteo</span></h3><div class="kv" id="satWeatherKv"></div>
-          <button class="tbtn" id="satDetectLoc" style="margin-top:8px" data-i18n="h_mon.sat_detect_loc">Detect location</button>
+          <button class="tbtn" id="satChangeLoc" style="margin-top:8px" data-i18n="h_mon.sat_change_loc">Change location</button>
           <span class="sub" id="satCoords" style="margin-left:8px"></span>
           <div class="sub" id="satLocHint" style="margin-top:8px" hidden></div>
           <p class="g-sat-note sat-credit" id="satWeatherCredit" hidden></p></div>
       </div>
-      <!-- TASK-1211: the SAT settings a user chooses (system, presets, indoor source, areas, weather, hot water, season) -->
-      <h3 class="sat-set-head" data-i18n="h_mon.sat_settings_head">SAT settings</h3>
-      <div class="set-cards" id="satSetL2"></div>
     </div>
 
     <!-- L3 Technical — health, PID, PWM/cycle, smart features, external sensors, simulation, raw JSON -->
@@ -475,20 +473,20 @@
       <!-- TASK-1880 (U10): per PWM ON phase, what SAT asked and what the boiler did -->
       <div class="card"><h3 data-i18n="h_mon.sat_pwm_phases">PWM ON phases: asked vs done</h3><div class="kv" id="satPwmPhaseKv"></div><div id="satPwmPhaseList"></div></div>
       <div class="sat-row2 sat-row-2up">
-        <div class="card"><h3 data-i18n="h_mon.sat_smart">Smart features</h3><div class="kv" id="satSmartKv"></div></div>
+        <div class="card"><h3 data-i18n="h_mon.sat_smart">Smart features</h3><div class="kv" id="satSmartKv"></div><div class="kv" id="satLearnedKv"></div></div>
         <div class="card"><h3 data-i18n="h_mon.sat_ext">External sensors</h3><div class="kv" id="satExtKv"></div></div>
       </div>
       <div class="sat-row2 sat-row-2up">
         <div class="card"><h3 data-i18n="h_mon.sat_sim">Simulation &amp; diagnostics</h3><div class="kv" id="satSimKv"></div>
-          <label class="sat-switch" style="margin-top:10px"><span data-i18n="h_mon.sat_bench_sim">Bench simulation</span><input type="checkbox" class="sw" id="satSim"></label>
-          <div class="sub" id="satSimHint" style="margin-top:6px"></div></div>
+          <div class="sub" id="satSimHint" style="margin-top:6px"></div>
+          <button type="button" class="sat-link" id="satSimLink" style="margin-top:6px" data-i18n="h_mon.sat_sim_link">Change in SAT Settings</button></div>
         <div class="card"><h3><button class="raw-toggle" id="satRawToggle" aria-expanded="false">▸ <span data-i18n="tools.sat_raw_data">Raw data (JSON)</span></button></h3>
           <pre class="raw-json" id="satRawJson" style="display:none"></pre></div>
       </div>
-      <!-- TASK-1211: the SAT tuning settings (curve, PID/PWM, offsets, boiler, thermal, sensors, PV boost) -->
-      <h3 class="sat-set-head" data-i18n="h_mon.sat_tuning_head">SAT tuning</h3>
-      <div class="set-cards" id="satSetL3"></div>
     </div>
+
+    <!-- TASK-3284: every SAT setting, clustered by purpose in set-group cards (bands filled by renderSatSettings) -->
+    <div class="sat-l4"><div id="satSetL4"></div></div>
     <div class="savebar" id="satSaveBar">
       <span class="msg"><b id="satDirtyCount">0</b> <span id="satDirtyCountSfx" data-i18n-skip>unsaved changes</span></span>
       <button class="discard" id="satBtnDiscard" data-i18n="h_mon.sat_discard">Discard</button>

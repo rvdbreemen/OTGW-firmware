@@ -821,10 +821,13 @@ html[data-theme="dark"]{--accent:var(--brand-cyan);--nav:#383838;--tile-off:#545
   .satview-btn.active small{color:var(--accent)}
   /* cumulative reveal: Thermostat shows L1 only; Control adds L2; Technical adds L3 */
   .sat-l1{display:block}
-  .sat-l2,.sat-l3{display:none}
+  .sat-l2,.sat-l3,.sat-l4{display:none}
   #satBody.sv-simple .sat-l2,#satBody.sv-simple .sat-l3{display:none}
   #satBody.sv-control .sat-l2{display:block}
   #satBody.sv-technical .sat-l2,#satBody.sv-technical .sat-l3{display:block}
+  /* TASK-3284: the SAT Settings tab shows the settings only */
+  #satBody.sv-settings .sat-l1,#satBody.sv-settings .sat-l2,#satBody.sv-settings .sat-l3{display:none}
+  #satBody.sv-settings .sat-l4{display:block}
   .sat-thermo-wrap{display:grid;grid-template-columns:300px 1fr;gap:18px;align-items:center;
     background:var(--panel);border:1px solid var(--border);border-radius:16px;box-shadow:var(--shadow);padding:18px;margin-bottom:16px}
   @media(max-width:719px){.sat-thermo-wrap{grid-template-columns:1fr}}

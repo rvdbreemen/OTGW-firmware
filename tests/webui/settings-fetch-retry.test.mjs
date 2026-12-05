@@ -34,9 +34,9 @@ test('a busy 503 on the startup settings fetch is retried, so the SAT page shows
   try {
     assert.ok(await h.until(`!!document.querySelector('.seg[data-page="sat"]')`, 30000), 'page loaded');
     await h.evalJs(`document.querySelector('.seg[data-page="sat"]').click()`);
-    await h.evalJs(`document.querySelector('.satview-btn[data-sv="control"]').click()`);
+    await h.evalJs(`document.querySelector('.satview-btn[data-sv="settings"]').click()`);
     // The user never opens Settings: only the startup fetch (and its retries) can fill the form.
-    const rows = await h.until(`!!document.querySelector('#satSetL2 .srow[data-key="satpushsetpoint"] input')`, 10000);
+    const rows = await h.until(`!!document.querySelector('#satSetL4 .srow[data-key="satpushsetpoint"] input')`, 10000);
     assert.ok(rows, 'SAT settings rows render after a 503 on the first settings GET (GETs: ' + settingsGets(h) + ')');
     assert.ok(settingsGets(h) >= 2, 'the settings GET was retried');
     assert.deepEqual(h.exceptions, []);

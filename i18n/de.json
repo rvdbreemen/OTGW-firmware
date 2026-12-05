@@ -439,7 +439,6 @@
     "sat_ctrl_status": "Regelstatus",
     "sat_curve_title": "Heizkurve",
     "sat_cycle_title": "Brennertakt-Modus",
-    "sat_detect_loc": "Standort ermitteln",
     "sat_dhw_enable": "Warmwasser freigeben (HW=)",
     "sat_dhw_enable_aria": "Warmwasser freigeben",
     "sat_dhw_hint": "SAT sendet diesen Sollwert nur an den Kessel, solange die eigenständige Warmwassersteuerung eingeschaltet ist.",
@@ -473,7 +472,6 @@
     "sat_rerun_setup": "Einrichtung erneut starten",
     "sat_room_lost": "Raumtemperatur verloren: Heizen nur nach Heizkurve",
     "sat_save": "Einstellungen speichern",
-    "sat_settings_head": "SAT-Einstellungen",
     "sat_sim": "Simulation & Diagnose",
     "sat_smart": "Intelligente Funktionen",
     "sat_tile_outside": "Außen",
@@ -481,7 +479,6 @@
     "sat_tile_setpoint": "Kessel-Sollwert",
     "sat_tile_setpoint_tag": "SAT → Kessel",
     "sat_tile_target": "Ziel",
-    "sat_tuning_head": "SAT-Feinabstimmung",
     "sat_unsaved_one": "ungespeicherte Änderung",
     "sat_unsaved_other": "ungespeicherte Änderungen",
     "sat_weather": "Wetter",
@@ -527,7 +524,15 @@
     "val_th_unit": "Einheit",
     "val_th_value": "Wert",
     "sat_cycles24": "Brennertakte",
-    "sat_cycles24_sub": "letzte 24 h"
+    "sat_cycles24_sub": "letzte 24 h",
+    "sat_change_loc": "Standort ändern",
+    "sat_band_setup": "Einrichten",
+    "sat_band_room": "Raum, Wetter und Jahreszeit",
+    "sat_band_curve": "Heizkurve und Brenner",
+    "sat_band_extras": "Extras",
+    "sat_sim_link": "In den SAT-Einstellungen ändern",
+    "sv_settings": "SAT-Einstellungen",
+    "sv_settings_sub": "alle Einstellungen"
   },
   "h_set": {
     "discard": "Verwerfen",
@@ -991,7 +996,15 @@
       "system": "System",
       "thermal": "Wärmeverhalten",
       "weather": "Wetter",
-      "wi_fi": "WLAN"
+      "wi_fi": "WLAN",
+      "your_system": "Anlage",
+      "boiler_data": "Kesseldaten",
+      "thermostat_behaviour": "Thermostatverhalten",
+      "room_temperature": "Raumtemperatur",
+      "location_weather": "Standort und Wetter",
+      "summer_and_windows": "Sommer und Fenster",
+      "heating_curve": "Heizkurve",
+      "burner_cycling_pwm": "Brennertakten (PWM)"
     },
     "help_aria": "Hilfe: {{label}}",
     "help_loading": "Wird geladen…",
@@ -1695,12 +1708,10 @@
     "sat_geo_denied": "Standort abgelehnt: Der Browser hat den Zugriff blockiert",
     "sat_geo_detecting": "Wird ermittelt…",
     "sat_geo_error": "Standortfehler",
-    "sat_geo_hint": "Breitengrad und Längengrad unter {{link}} eintragen oder Home Assistant sat/sun_elevation veröffentlichen lassen.",
-    "sat_geo_link": "SAT-Einstellungen › Wetter",
-    "sat_geo_needs_https": "Die Standortermittlung braucht HTTPS",
+    "sat_geo_hint": "Standort unter {{link}} festlegen oder Home Assistant sat/sun_elevation veröffentlichen lassen.",
+    "sat_geo_link": "SAT-Einstellungen › Standort und Wetter",
     "sat_sun_from_ha": "Sonnenstand von Home Assistant (sat/sun_elevation): {{deg}}°. Kein Standort nötig.",
-    "sat_sun_ha_weather_loc": "Der Wetterabruf braucht trotzdem Breitengrad und Längengrad unter SAT-Einstellungen > Wetter.",
-    "sat_geo_save_failed": "Speichern fehlgeschlagen",
+    "sat_sun_ha_weather_loc": "Der Wetterabruf braucht trotzdem einen Standort, festzulegen unter SAT-Einstellungen > Standort und Wetter.",
     "sat_geo_timeout": "Zeitüberschreitung bei der Standortermittlung",
     "sat_geo_unavailable": "Standort nicht verfügbar",
     "sat_just_now": "Gerade eben",
@@ -1849,7 +1860,8 @@
     "kv_24h_duty": "Brenner an (Einschaltdauer)",
     "kv_24h_overshoot": "Takte mit Überschwingen",
     "kv_24h_underheat": "Takte mit zu wenig Wärme",
-    "kv_24h_long": "Lange Takte"
+    "kv_24h_long": "Lange Takte",
+    "kv_thermal_coeff": "Wärmeverlust-Koeffizient (gelernt)"
   },
   "values": {
     "save_failed_http": "Speichern fehlgeschlagen (HTTP {{status}})",
@@ -2067,7 +2079,10 @@
     "row_hint_off": "Du hast dich gegen einen Standort entschieden.",
     "sat_nohours": "<b>Keine Stunden gezählt.</b> Die Selbstanpassung braucht den Standort, um den Sonnenstand zu kennen.",
     "sat_off": "Die Selbstanpassung ist aus, weil du keinen Standort verwenden wolltest.",
-    "saving": "Standort wird im Gateway gespeichert…"
+    "saving": "Standort wird im Gateway gespeichert…",
+    "tab_gps": "Gerätestandort",
+    "gps_help": "Der Browser fragt um Erlaubnis und liefert die Position dieses Geräts. Sie wird auf 2 Dezimalstellen gerundet, etwa 1 km.",
+    "gps_btn": "Gerätestandort verwenden"
   },
   "credits": {
     "weather": "Wetterdaten von {{link}}",

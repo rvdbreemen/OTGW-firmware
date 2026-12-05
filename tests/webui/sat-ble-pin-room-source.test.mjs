@@ -28,7 +28,7 @@ async function openSat(sat, posts) {
       if (p.endsWith('/v2/settings') && m === 'GET') return SETTINGS;
       return undefined;
     },
-    beforeScript: "try { localStorage.setItem('otgw-v2-satview', 'control'); } catch (e) {}",
+    beforeScript: "try { localStorage.setItem('otgw-v2-satview', 'settings'); } catch (e) {}",
   });
   await h.evalJs(`document.querySelector('.seg[data-page="sat"]').click()`);
   return { h, ref };
@@ -78,16 +78,16 @@ test('the room tile names the active source', async () => {
   } finally { await h.close(); }
 });
 
-test('the primary source is a select in Indoor temperature: Auto, Thermostat, MQTT/REST sensor, BLE sensor, Averaged room sensors', async () => {
+test('the primary source is a select in Room temperature: Auto, Thermostat, MQTT/REST sensor, BLE sensor, Averaged room sensors', async () => {
   const { h } = await openSat(Object.assign({}, BASE, { ble_pin_notice: false }), []);
   try {
-    assert.ok(await h.until(`!!document.querySelector('#satSetL2 .srow[data-key="satroomsource"] select')`, 12000), 'select present');
-    const r = await h.evalJs(`(function () { var row = document.querySelector('#satSetL2 .srow[data-key="satroomsource"]');
+    assert.ok(await h.until(`!!document.querySelector('#satSetL4 .srow[data-key="satroomsource"] select')`, 12000), 'select present');
+    const r = await h.evalJs(`(function () { var row = document.querySelector('#satSetL4 .srow[data-key="satroomsource"]');
       var sel = row.querySelector('select');
       return { label: row.querySelector('.slbl').firstChild.textContent.trim(), group: row.closest('.set-group').querySelector('h3').textContent,
         opts: Array.prototype.map.call(sel.options, function (o) { return o.value + ':' + o.textContent; }), value: sel.value }; })()`);
     assert.equal(r.label, 'Room temperature source');
-    assert.equal(r.group, 'Indoor temperature');
+    assert.equal(r.group, 'Room temperature');   // TASK-3284: renamed card
     assert.deepEqual(r.opts, ['0:Auto', '1:Thermostat', '2:MQTT/REST sensor', '3:BLE sensor', '4:Averaged room sensors']);
     assert.equal(r.value, '0');
   } finally { await h.close(); }
@@ -107,12 +107,12 @@ test('a chosen room source that is not enabled shows a hint; an enabled one does
   for (const [set, want] of cases) {
     const h = await startPage({
       api: (m, p) => (p.endsWith('/v2/sat/status') ? Object.assign({}, BASE, { ble_pin_notice: false }) : (p.endsWith('/v2/settings') && m === 'GET') ? Object.assign({ satsensormaxage: S('300', 'i') }, set) : undefined),
-      beforeScript: "try { localStorage.setItem('otgw-v2-satview', 'control'); } catch (e) {}",
+      beforeScript: "try { localStorage.setItem('otgw-v2-satview', 'settings'); } catch (e) {}",
     });
     try {
       await h.evalJs(`document.querySelector('.seg[data-page="sat"]').click()`);
-      await h.until(`!!document.querySelector('#satSetL2 .srow[data-key="satroomsource"]')`, 12000);
-      const hint = await h.evalJs(`(document.querySelector('#satSetL2 .srow[data-key="satroomsource"] .shint') || {}).textContent || ''`);
+      await h.until(`!!document.querySelector('#satSetL4 .srow[data-key="satroomsource"]')`, 12000);
+      const hint = await h.evalJs(`(document.querySelector('#satSetL4 .srow[data-key="satroomsource"] .shint') || {}).textContent || ''`);
       if (want) assert.match(hint, /This source is not enabled; SAT uses the next source in the auto order\./, JSON.stringify(set));
       else assert.equal(hint, '', JSON.stringify(set));
     } finally { await h.close(); }
