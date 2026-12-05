@@ -5413,7 +5413,7 @@
     var rest = Object.keys(setData).filter(function (k) {
       return catFor(k) === 'sat' && !placed[k] && !SAT_NOT_IN_FORMS[k] && !SET_HIDE_ROW[k];
     });
-    if (rest.length) band('', groupT('Other'), [['Other', rest]]);
+    if (rest.length) band('settings.group.other', '', [['Other', rest]]);
     satRenderLearned();
   }
   function settingRow(k) {

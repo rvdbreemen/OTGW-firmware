@@ -168,3 +168,22 @@ test('Settings tab location row opens the same dialog; the Weather card on Contr
     assert.equal(await h.evalJs(`!!document.querySelector('.srow[data-key="satweatherlat"], .srow[data-key="satweatherlon"]')`), false);
   } finally { await h.close(); }
 });
+
+// the error branch of the device-location tab (the deleted sat-detect-location test covered codes 1, 2 and 3)
+for (const [code, re] of [[1, /denied/i], [2, /unavailable/i], [3, /timed out/i]]) {
+  test('device location, error code ' + code + ': the tab says why and saves nothing', { skip }, async () => {
+    const GEO = `try { Object.defineProperty(window, 'isSecureContext', { value: true }); Object.defineProperty(navigator, 'geolocation', { value: { getCurrentPosition: function (ok, fail) { fail({ code: ${code} }); } } }); } catch (e) {}`;
+    const h = await startPage({ api: device(), beforeScript: GEO });
+    try {
+      await openSat(h, 'control');
+      await h.evalJs(`document.getElementById('satChangeLoc').click()`);
+      assert.ok(await h.until(`!!document.querySelector('#locDlg [data-tab="gps"]')`, 5000));
+      await h.evalJs(`document.querySelector('#locDlg [data-tab="gps"]').click()`);
+      await h.evalJs(`document.getElementById('locGps').click()`);
+      assert.ok(await h.until(`!!document.getElementById('locGpsMsg') && document.getElementById('locGpsMsg').textContent !== 'Detecting…'`, 3000), 'a message shows');
+      const msg = await h.evalJs(`document.getElementById('locGpsMsg').textContent`);
+      assert.match(msg, re); assert.notEqual(msg, 'Location error');
+      assert.equal(h.log.filter((l) => l.startsWith('POST /api/v2/settings')).length, 0, 'nothing saved');
+    } finally { await h.close(); }
+  });
+}
