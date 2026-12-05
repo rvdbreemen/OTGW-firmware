@@ -6,13 +6,13 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-05T07:56:00Z'
-updated_date: '2026-12-05T07:57:00Z'
+updated_date: '2026-12-05T07:59:00Z'
 labels:
   - webui
   - sat
 milestone: 2.0.0
 dependencies: []
-priority: medium
+priority: high
 ordinal: 1260000
 ---
 
@@ -35,4 +35,6 @@ Robert, typed 2026-12-05 about 08:55 (interactive, screenshot of the SAT page sh
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-05 08:57 Robert, typed in the same session, verbatim: "SAT settings are all things that can be set by the user to influence the behaviour of SAT." Reading: scope of the new tab is EVERY user-settable SAT setting that influences SAT behaviour, wherever it sits today (Technical tab, Control tab, setup wizard, firmware Settings page), not only what is on the Technical tab. Read-only status, live values and controls that act now (enable switch, target, preset, mode) stay where they are unless the designer shows a reason. First step of the build: an inventory table of all user-settable SAT keys (REST key, current place, default, unit) from the settings emitter and the SAT page, shown to Robert with the proposed clusters. Replaces my earlier assumption that the settings sit only on the Technical tab.
+
+2026-12-05 08:59 Robert, typed in the same session, verbatim: "Ik wil de verplaatsing van SAT settings mee gaat in 2.0.0 was." Reading (interpretation, the sentence has a slip): he wants the move of the SAT settings to go with 2.0.0, so this task is IN 2.0.0. Priority raised from medium to high; milestone stays 2.0.0. Whether it blocks the stable release is the coordinator's call with Robert; no change of the stable gate by me.
 <!-- SECTION:NOTES:END -->
