@@ -6,6 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-05T07:56:00Z'
+updated_date: '2026-12-05T07:57:00Z'
 labels:
   - webui
   - sat
@@ -29,3 +30,9 @@ Robert, typed 2026-12-05 about 08:55 (interactive, screenshot of the SAT page sh
 - [ ] #4 New text exists in en, nl, de and el; the web UI tests that cover the SAT page and the language packs pass (one test file at a time on the laptop); screenshots before and after at phone and desktop width
 - [ ] #5 Bench-tester checks the page on one unit (settings change and read back); firmware prerelease bump per policy
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-05 08:57 Robert, typed in the same session, verbatim: "SAT settings are all things that can be set by the user to influence the behaviour of SAT." Reading: scope of the new tab is EVERY user-settable SAT setting that influences SAT behaviour, wherever it sits today (Technical tab, Control tab, setup wizard, firmware Settings page), not only what is on the Technical tab. Read-only status, live values and controls that act now (enable switch, target, preset, mode) stay where they are unless the designer shows a reason. First step of the build: an inventory table of all user-settable SAT keys (REST key, current place, default, unit) from the settings emitter and the SAT page, shown to Robert with the proposed clusters. Replaces my earlier assumption that the settings sit only on the Technical tab.
+<!-- SECTION:NOTES:END -->
