@@ -1974,6 +1974,13 @@
     "age_ago_atleast": "πριν από τουλάχιστον {{age}}",
     "updated_ago": "Ενημερώθηκε πριν από {{age}}"
   },
+  "onbsat": {
+    "step": "SAT",
+    "title": "Smart Autotune Thermostat (SAT)",
+    "body": "Το SAT είναι μια προαιρετική λειτουργία ελέγχου που ρυθμίζει αυτόματα τη θερμοκρασία προσαγωγής του λέβητα. Παραμένει απενεργοποιημένο μέχρι να ενεργοποιηθεί. Η ενεργοποίηση ξεκινά πρώτα μια σύντομη ρύθμιση.",
+    "no": "Όχι, να μείνει απενεργοποιημένο",
+    "yes": "Ναι, ρύθμιση SAT"
+  },
   "rtel": {
     "title": "Help improve the firmware? (optional)",
     "dlg_intro": "OTGW-firmware is built by volunteers, and we only see the systems we test ourselves. If you say yes, your gateway sends a diagnostic recording to a server of the firmware maker. In essence it does what a capture does when you report a problem, but automatically, without you collecting and sending files.",

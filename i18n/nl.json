@@ -1974,6 +1974,13 @@
     "age_ago_atleast": "≥ {{age}} geleden",
     "updated_ago": "{{age}} geleden bijgewerkt"
   },
+  "onbsat": {
+    "step": "SAT",
+    "title": "Smart Autotune Thermostat (SAT)",
+    "body": "SAT is een optionele regelmodus die de aanvoertemperatuur van de ketel automatisch instelt. Hij blijft uit totdat hij wordt aangezet. Aanzetten begint eerst met een korte installatie.",
+    "no": "Nee, laat uit",
+    "yes": "Ja, SAT instellen"
+  },
   "rtel": {
     "title": "Help improve the firmware? (optional)",
     "dlg_intro": "OTGW-firmware is built by volunteers, and we only see the systems we test ourselves. If you say yes, your gateway sends a diagnostic recording to a server of the firmware maker. In essence it does what a capture does when you report a problem, but automatically, without you collecting and sending files.",

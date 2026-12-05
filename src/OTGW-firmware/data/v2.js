@@ -196,6 +196,13 @@
       "sat_off": "Self-tune is off because you chose not to use a location.",
       "saving": "Saving the location on the gateway…"
     },
+    "onbsat": {
+      "step": "SAT",
+      "title": "Smart Autotune Thermostat (SAT)",
+      "body": "SAT is an optional control mode that sets the boiler flow temperature automatically. It stays off until it is turned on. Turning it on starts a short setup first.",
+      "no": "No, leave it off",
+      "yes": "Yes, set up SAT"
+    },
     "rtel": {
       "title": "Help improve the firmware? (optional)",
       "dlg_intro": "OTGW-firmware is built by volunteers, and we only see the systems we test ourselves. If you say yes, your gateway sends a diagnostic recording to a server of the firmware maker. In essence it does what a capture does when you report a problem, but automatically, without you collecting and sending files.",
@@ -9303,7 +9310,9 @@
       // Robert 2026-11-21: an active choice between two equal options; nothing chosen yet (null) when never asked.
       telOn: telOffered(setData), tel: telFlag(setData, 'remotetelemetryasked') ? telFlag(setData, 'remotetelemetry') : null,
       // TASK-3227: the location step, between Appliance and Home Assistant, only while the location is 0,0 (a known answer)
-      locOn: locIsUnset() && !locOptedOut(), locDone: false, locMount: null
+      locOn: locIsUnset() && !locOptedOut(), locDone: false, locMount: null,
+      // TASK-3282: the last question, opt-in: asked only while SAT is off and never set up; nothing is chosen for the user
+      satOn: satOffered(setData), committing: false
     };
     if (st.locOn) locAskedThisView = true;   // the page-load dialog does not follow the wizard at once
     var back = document.createElement('div'); back.id = 'onbBack';
@@ -9383,12 +9392,12 @@
         '<span style="font-weight:700;font-size:15px;color:var(--text)">OTGW firmware</span>' +
         '<span style="font-weight:600;font-size:10px;color:var(--muted);letter-spacing:.06em;text-transform:uppercase">' + satH('sat.setup_header') + '</span></div>';
       h += '<div style="flex:1;display:flex;align-items:flex-start;justify-content:center;padding:44px 18px 60px"><div style="width:100%;max-width:560px">';
-      if (st.screen === 'appliance' || st.screen === 'location' || st.screen === 'mqtt' || st.screen === 'telemetry') {
-        var isM = st.screen === 'mqtt', isT = st.screen === 'telemetry', isL = st.screen === 'location', lo = st.locOn ? 1 : 0;
-        var stepN = isT ? 3 + lo : isM ? 2 + lo : isL ? 2 : 1, stepTot = 2 + lo + (st.telOn ? 1 : 0);
+      if (st.screen === 'appliance' || st.screen === 'location' || st.screen === 'mqtt' || st.screen === 'telemetry' || st.screen === 'sat') {
+        var isM = st.screen === 'mqtt', isT = st.screen === 'telemetry', isL = st.screen === 'location', isS = st.screen === 'sat', lo = st.locOn ? 1 : 0;
+        var stepN = isS ? 3 + lo + (st.telOn ? 1 : 0) : isT ? 3 + lo : isM ? 2 + lo : isL ? 2 : 1, stepTot = 2 + lo + (st.telOn ? 1 : 0) + (st.satOn ? 1 : 0);
         h += '<div style="margin:0 0 20px"><div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px">' +
           '<span style="font-weight:700;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)">' + satH('sat.step_of', { n: stepN, total: stepTot }) + '</span>' +
-          '<span style="font-weight:600;font-size:12px;color:var(--text)">' + (isT ? esc(t('rtel.step')) : isM ? 'Home Assistant' : isL ? esc(t('loc.row_label')) : satH('sat.setup_appliance')) + '</span></div>' +
+          '<span style="font-weight:600;font-size:12px;color:var(--text)">' + (isS ? esc(t('onbsat.step')) : isT ? esc(t('rtel.step')) : isM ? 'Home Assistant' : isL ? esc(t('loc.row_label')) : satH('sat.setup_appliance')) + '</span></div>' +
           '<div style="height:5px;border-radius:3px;background:var(--border);overflow:hidden"><span style="display:block;height:100%;border-radius:3px;background:var(--accent);width:' + Math.round(stepN * 100 / stepTot) + '%"></span></div></div>';
       }
       if (st.screen === 'welcome') {
@@ -9428,7 +9437,7 @@
             '</div></div>';
         }
         h += '<div style="display:flex;align-items:center;gap:12px;margin-top:22px"><button data-act="back-appliance" style="' + GHOST + '">' + satH('sat.back') + '</button>' +
-          '<button data-act="finish" style="margin-left:auto;' + PRIM + '">' + (st.telOn ? satH('sat.continue') : st.mqtt ? satH('sat.setup_finish') : satH('sat.setup_skip_finish')) + '</button></div></div>';
+          '<button data-act="finish" style="margin-left:auto;' + PRIM + '">' + (st.telOn || st.satOn ? satH('sat.continue') : st.mqtt ? satH('sat.setup_finish') : satH('sat.setup_skip_finish')) + '</button></div></div>';
       } else if (st.screen === 'telemetry') {   // TASK-2937: the approved text; No and Yes look the same, none preselected
         h += '<div style="' + CARD + '"><div style="display:flex;align-items:flex-start;gap:12px"><div style="flex:1">' +
           '<h1 style="font-weight:700;font-size:21px;color:var(--text);margin:0 0 5px">' + esc(t('rtel.title')) + '</h1>' +
@@ -9438,7 +9447,13 @@
           telCard('tel-no', st.tel === false, esc(t('rtel.no'))) + telCard('tel-yes', st.tel === true, esc(t('rtel.yes'))) + '</div>' +
           (st.tel === null ? '<p id="telChooseHint" style="font:400 12px/1.5 inherit;color:var(--muted);margin:8px 0 0">' + esc(t('rtel.choose_hint')) + '</p>' : '') +
           '<div style="display:flex;align-items:center;gap:12px;margin-top:22px"><button data-act="back-mqtt" style="' + GHOST + '">' + satH('sat.back') + '</button>' +
-          '<button data-act="finish-tel"' + (st.tel === null ? ' disabled aria-describedby="telChooseHint"' : '') + ' style="margin-left:auto;' + PRIM + (st.tel === null ? ';opacity:.45;cursor:not-allowed' : '') + '">' + satH('sat.setup_finish') + '</button></div></div>';
+          '<button data-act="finish-tel"' + (st.tel === null ? ' disabled aria-describedby="telChooseHint"' : '') + ' style="margin-left:auto;' + PRIM + (st.tel === null ? ';opacity:.45;cursor:not-allowed' : '') + '">' + (st.satOn ? satH('sat.continue') : satH('sat.setup_finish')) + '</button></div></div>';
+      } else if (st.screen === 'sat') {   // TASK-3282 (Robert 2026-12-05: SAT is opt-in): neutral text, two equal buttons, focus on No, Escape is No
+        h += '<div role="group" aria-labelledby="onbSatTitle" style="' + CARD + '"><h1 id="onbSatTitle" style="font-weight:700;font-size:21px;color:var(--text);margin:0 0 5px">' + esc(t('onbsat.title')) + '</h1>' +
+          '<p style="font:400 12.5px/1.55 inherit;color:var(--muted);margin:10px 0 0">' + esc(t('onbsat.body')) + '</p>' +
+          '<div style="display:flex;flex-wrap:wrap;gap:10px;margin-top:16px"><button data-act="sat-no" style="' + GHOST + ';flex:1 1 140px">' + esc(t('onbsat.no')) + '</button>' +
+          '<button data-act="sat-yes" style="' + GHOST + ';flex:1 1 140px">' + esc(t('onbsat.yes')) + '</button></div>' +
+          '<div style="display:flex;align-items:center;gap:12px;margin-top:22px"><button data-act="back-sat" style="' + GHOST + '">' + satH('sat.back') + '</button></div></div>';
       } else if (st.screen === 'done') {
         h += '<div style="' + CARD + ';text-align:center">' +
           '<div style="width:54px;height:54px;border-radius:50%;background:var(--accent);display:flex;align-items:center;justify-content:center;margin:0 auto 18px;font-weight:700;font-size:24px;color:var(--on-accent)">✓</div>' +
@@ -9456,6 +9471,7 @@
       if (keepLoc && st.locMount && st.screen === 'location') { keepHost = back.querySelector('#onbLocHost'); if (keepHost && keepHost.parentNode) keepHost.parentNode.removeChild(keepHost); }
       if (st.locMount && !keepHost) { st.locMount.destroy(); st.locMount = null; }
       back.innerHTML = h;
+      if (st.screen === 'sat') { var fb = back.querySelector('[data-act="sat-no"]'); if (fb && fb.focus) fb.focus(); }   // Enter means No
       var lh = back.querySelector('#onbLocHost');
       if (keepHost && lh) { lh.parentNode.replaceChild(keepHost, lh); st.locMount.rerender(); }
       else if (lh) st.locMount = locMount(lh, {
@@ -9477,16 +9493,33 @@
       else if (a === 'back-appliance') { syncInputs(); st.screen = (st.screen === 'mqtt' && st.locOn) ? 'location' : 'appliance'; render(); }
       else if (a === 'toggle-mqtt') { syncInputs(); st.mqtt = !st.mqtt; st.test = 'idle'; render(); }
       else if (a === 'test') { testConn(); }
-      else if (a === 'finish') { syncInputs(); if (st.telOn) { st.screen = 'telemetry'; render(); } else commit(function () { st.screen = 'done'; render(); }); }
+      else if (a === 'finish') { syncInputs(); if (st.telOn) { st.screen = 'telemetry'; render(); } else if (st.satOn) { st.screen = 'sat'; render(); } else commit(function () { st.screen = 'done'; render(); }); }
       else if (a === 'tel-yes' || a === 'tel-no') {           // TASK-2937: an active choice (Robert 2026-11-21)
         st.tel = a === 'tel-yes'; render();
         var f = back.querySelector('[data-act="' + a + '"]'); if (f && f.focus) f.focus();   // innerHTML dropped the focus
       }
       else if (a === 'back-mqtt') { st.screen = 'mqtt'; render(); }
-      else if (a === 'finish-tel') { if (st.tel === null) return; commit(function (ok) { st.saveFailed = !ok; st.screen = 'done'; render(); }); }
+      else if (a === 'finish-tel') { if (st.tel === null) return; if (st.satOn) { st.screen = 'sat'; render(); return; } commit(function (ok) { st.saveFailed = !ok; st.screen = 'done'; render(); }); }
+      else if (a === 'back-sat') { st.screen = st.telOn ? 'telemetry' : 'mqtt'; render(); }
+      else if (a === 'sat-no') { satAnswer(false); }
+      else if (a === 'sat-yes') { satAnswer(true); }
       // TASK-1318: the keys this wizard just saved win over older unsaved edits of them.
       else if (a === 'go') { ['satsource', 'mqttenable', 'mqttbroker', 'mqttbrokerport', 'mqttuser', 'mqtttoptopic', 'mqttpasswd', 'remotetelemetry', 'ui_onboarded'].forEach(function (k) { delete setDirty[k]; }); close(); fetchSettings(); showPage('home'); }
     });
+    // TASK-3282: the answer to the SAT question. No finishes the wizard as before and writes nothing for SAT. Yes saves the first-run answers, closes this wizard and
+    // starts the SAT setup wizard; satenabled is written only by that wizard's own Finish, so cancelling it leaves SAT off.
+    function satAnswer(yes) {
+      if (st.committing) return; st.committing = true;
+      commit(function (ok) {
+        st.committing = false; st.saveFailed = !ok;
+        if (!(yes && ok)) { st.screen = 'done'; render(); return; }
+        ['satsource', 'mqttenable', 'mqttbroker', 'mqttbrokerport', 'mqttuser', 'mqtttoptopic', 'mqttpasswd', 'remotetelemetry', 'ui_onboarded'].forEach(function (k) { delete setDirty[k]; });
+        if (setData.satsource) setData.satsource.value = st.appliance === 'hp' ? 2 : 1;   // the SAT wizard preselects its system from what was just saved
+        if (setData.ui_onboarded) setData.ui_onboarded.value = true;
+        close(); showPage('home'); fetchSettings(); startSatOnboarding('enable');
+      });
+    }
+    back.addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && st.screen === 'sat') { ev.preventDefault(); satAnswer(false); } });
     render();
     onbRerenderFn = function () { if (!back.parentNode) { onbRerenderFn = null; return; } syncInputs(); render(true); };
   }
@@ -10007,6 +10040,8 @@
   // The question is the last step of the first-time wizard; an onboarded device that was never asked gets the same
   // question once as a header chip, like the TASK-2023 one. Without PSRAM it is never asked.
   function telFlag(sd, k) { return !!(sd && sd[k] && ('' + sd[k].value) === 'true'); }
+  // TASK-3282: the first-run wizard offers SAT only while SAT is off and was never set up (both settings known). Never turns anything on by itself.
+  function satOffered(sd) { return !!(sd && sd.satenabled && sd.sat_onboarded && !telFlag(sd, 'satenabled') && !telFlag(sd, 'sat_onboarded')); }
   function telOffered(sd) { return !!(sd && sd.remotetelemetry && telFlag(sd, 'remotetelemetrypsram')); }
   function telAskNeeded(sd) {
     var onboarded = !sd || !sd.ui_onboarded || telFlag(sd, 'ui_onboarded');

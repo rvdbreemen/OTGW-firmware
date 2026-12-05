@@ -1974,6 +1974,13 @@
     "age_ago_atleast": "vor mind. {{age}}",
     "updated_ago": "Vor {{age}} aktualisiert"
   },
+  "onbsat": {
+    "step": "SAT",
+    "title": "Smart Autotune Thermostat (SAT)",
+    "body": "SAT ist ein optionaler Regelmodus, der die Vorlauftemperatur des Kessels automatisch einstellt. Er bleibt ausgeschaltet, bis er eingeschaltet wird. Das Einschalten startet zuerst eine kurze Einrichtung.",
+    "no": "Nein, ausgeschaltet lassen",
+    "yes": "Ja, SAT einrichten"
+  },
   "rtel": {
     "title": "Help improve the firmware? (optional)",
     "dlg_intro": "OTGW-firmware is built by volunteers, and we only see the systems we test ourselves. If you say yes, your gateway sends a diagnostic recording to a server of the firmware maker. In essence it does what a capture does when you report a problem, but automatically, without you collecting and sending files.",
