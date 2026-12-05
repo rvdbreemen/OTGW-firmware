@@ -1,11 +1,11 @@
 ---
 id: TASK-3180
 title: Remove the thermal comfort model
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-02T05:39:00Z'
-updated_date: '2026-12-05T02:59:00Z'
+updated_date: '2026-12-05T06:24:00Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -56,3 +56,9 @@ PLAN (otgw-dev 2026-12-04 23:1x). Worktree wt-3180 from origin/dev 2d3b9efe5, la
 
 AC7 parts: (1) .63 had SATthermalcomfort=true in settings before the OTA (set via POST, read back true); after the OTA app+littlefs: clean boot, crashlog empty, bootcount 22 -> 24; same on .76 (1437 -> 1439). (2) settings diff before/after on both units: removed only sathumiditytimeout and satthermalcomfort, no value changed, no key added. (3) retained topics sat/thermal_comfort, sat/humidity_timeout_s, sat/summer_simmer_index, sat/summer_simmer_perception: none retained on the bench broker for .63 on 555; the sweep emptying a retained value was shown earlier on 551 (80 s present, gone at about 5.5 min, 99 -> 97 lines). (4) humidity push 95.0 to sat/humidity on 555: room_temp 20.9 before and after, final_setpoint and target null before and after: WEAK (n=1, control_mode 0, no control active on this unit), so no claim beyond 'no visible change'. (5) Rendered SAT page, Technical view, EN: no Thermal comfort model and no Humidity sensor timeout row (only outdoor Humidity in the weather block and Zone sensor timeout); NL and DE scans find no equivalent; screenshots sen_/snl_/sde_sat_technical_*.png in the evidence folder, location masked. Not verified: a control setpoint effect of a humidity push on a unit with SAT control active.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+SAT Thermal comfort model and its humidity input removed (entries 597, 598, 600), landed db90b1850 on dev. AC1/AC8 setting, REST keys, MQTT command and topics gone: tests/test_sat_thermal_comfort_removed_3180.py. AC2: real satGetRoomTemp() 26.9 on old code, 22.0 on fix (red_3180.txt 3 of 5 failed, then OK 5/5). AC3: RETIRED-SAT-ENTITY lines in kRetiredSatEntities; retained-topic sweep seen on 551. AC4: tests/test_sat_summer_cutoff_3180.py 4/4 on old and new code, 0 diff hunks in satUpdateSummerSimmer. AC5: affected tests rewritten; i18n leftovers removed from de/nl/el packs (i18n-lang 6/6). AC6: docs/adr/ADR-324 (Proposed, never self-accepted). AC7: bench-tester build 555+9e97897 on .63 and .76, ledger _builds/2.0.0-beta.555+9e97897.md: settings diff removed only the two keys, clean boot, rendered SAT page without the rows. Not verified: a control setpoint effect of a humidity push on a unit with SAT control active (n=1, weak).
+<!-- SECTION:FINAL_SUMMARY:END -->

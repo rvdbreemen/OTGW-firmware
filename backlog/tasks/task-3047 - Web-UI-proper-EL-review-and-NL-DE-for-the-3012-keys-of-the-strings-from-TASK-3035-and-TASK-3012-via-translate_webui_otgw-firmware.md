@@ -3,11 +3,11 @@ id: TASK-3047
 title: >-
   Web UI: proper EL review (and NL/DE for the 3012 keys) of the strings from
   TASK-3035 and TASK-3012 via translate_webui_otgw-firmware
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-25T05:56:00Z'
-updated_date: '2026-12-04 14:01'
+updated_date: '2026-12-05T06:24:00Z'
 labels:
   - webui
   - i18n
@@ -38,6 +38,8 @@ Process (translate_webui_otgw-firmware rules, run by hand: no Workflow, scope is
 EL changes accepted: home.room_thermostat_sub 'μέσω {{source}}' -> 'SAT: {{source}}' (μέσω takes the genitive, sources are nominative: 'μέσω αισθητήρας BLE', 'μέσω καμία'); home.room_sat_tip 'με την οποία' -> 'βάσει της οποίας'; tools.legend_room_sat 'Χώρος (SAT)' -> 'Εσωτερική (SAT)' (pairs with legend_room and legend_outside in the same legend); tools.sat_big_idle_anti_cycling 'Αδράνεια · παύση αντι-κύκλωσης' -> 'Σε αδράνεια · προστασία από συχνές εκκινήσεις' (siblings start 'Σε αδράνεια', glossary row 22, calque dropped); tools.sat_room_src_other 'εξωτερική' -> 'εξωτερική πηγή' (bare feminine adjective reads as the outdoor temperature in strings 2, 4, 6). NL 'extern' -> 'externe bron', DE 'extern' -> 'externe Quelle' (same fragment problem: 'via extern').
 
 Rejected: reviewer B wanted home.room_sat_label 'ΧΩΡΟΣ · SAT'; kept 'ΕΣΩΤΕΡΙΚΗ · SAT' because v2.js:3205 swaps this text with h_home.svg_room ('ΕΣΩΤΕΡΙΚΗ') on the same tag element, so both must use the same word. DE 'Leerlauf · Taktsperre' kept (glossary row 22, sibling sat_boiler_anti_cycling, length). NL/DE tools.sat_sub_stopped_takeover unchanged: word-for-word prefix of sat_sub_stopped, same register. Open and out of scope: DE pack uses du-imperative 'Prüfe' in sat_sub_stopped(_takeover) while the glossary prefers the infinitive; de.json otd_remote_waiting says 'der Thermostat' where the pack otherwise says 'das'; the EN string 'via external' has the same fragment problem as NL/DE had. Native Greek speaker has not read these.
+
+2026-12-05 otgw-docs bookkeeping sweep (coordinator order 07:21): AC1 and AC2 evidence is the note above (two adversarial reads, editor pass, tests/webui/i18n-el-review-3047.test.mjs red 0/4 on old packs, green 4/4); AC3 is the summary line (evaluate --quick 0 failed, i18n tests green). Nothing open; set Done. Not re-run today.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
