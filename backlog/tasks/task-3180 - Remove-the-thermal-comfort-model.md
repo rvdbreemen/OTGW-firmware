@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-02T05:39:00Z'
-updated_date: '2026-12-05T01:37:00Z'
+updated_date: '2026-12-05T01:42:00Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -49,4 +49,6 @@ PLAN (otgw-dev 2026-12-04 23:1x). Worktree wt-3180 from origin/dev 2d3b9efe5, la
 2026-12-05 01:2x otgw-dev EVIDENCE AC4 (summer cutoff unchanged): new tests/test_sat_summer_cutoff_3180.py cuts the real satUpdateSummerSimmer() from SATcontrol.ino and runs it on the host (hot 22 C vs threshold 20 C, 5 min ticks: inactive until tick 72 = 6 h, active at 72; cold and setting-off never activate; cold snap deactivates after 6 h). Same test on the code BEFORE the removal (af8c607fc, OTGW-field-data/_comms/SATcontrol.dev.ino): OK 4/4, on the fix: OK 4/4, so behaviour is identical. Diff check: git diff -U0 af8c607fc HEAD -- SATcontrol.ino has 0 hunks in lines 7998-8050 (the function). The bench could not cover it (6 h activation, no boiler, 3 min). Bench (bench-tester, 551+326a3f0): (a) boot with SATthermalcomfort true, key gone from /api/v2/settings, (b) retained topics emptied, (c) humidity push changes nothing (n=1, weak): PASS per coordinator 01:10. AC1 ticked on the bench result (a). AC7 stays for the bench-tester to tick; (e) settings page screenshot still to come from the bench-tester.
 
 2026-12-05 02:4x landed on origin/dev: code db90b1850 (beta.553), tests/notes on top, push 8bf475844..89a7ab0b7. Still In Progress on purpose: AC7 (bench-tester: rendered settings page screenshot) is open. Bench PASS so far for (a), (b), (c weak n=1); served v2.html has no thermal comfort strings per the bench.
+
+2026-12-05 02:5x FOLLOW-UP (ux found dev RED: tests/webui/i18n-lang): the 3180 removal left the keys satthermalcomfort and sathumiditytimeout (settings.help and settings.label, 4 lines per pack) in i18n/de.json, nl.json, el.json; English no longer has them. RED: node --test tests/webui/i18n-lang.test.mjs fails with 'de.json has settings.label.sathumiditytimeout, English does not'. Removed the 4 lines in each of the 3 packs (json.loads valid). GREEN: i18n-lang 6/6, i18n-followups 4/4, i18n-telemetry-consent-sync 10/10, i18n-el-review-3047 4/4, i18n-no-hardcoded 3/3, one file per call. Lesson: my 3180 gate run did not include the i18n web UI tests; they must run for every settings-key removal.
 <!-- SECTION:NOTES:END -->
