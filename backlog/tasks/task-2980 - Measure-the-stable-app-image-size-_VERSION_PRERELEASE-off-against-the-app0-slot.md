@@ -4,11 +4,11 @@ title: >-
   2.0.0 flash trim before 29 Nov: measure the stable image, DER roots, debug
   port as its own feature, compile-time debug level (linked to the temporary
   99.5 % size gate)
-status: In Progress
+status: Done
 assignee:
   - '@otgw-dev'
 created_date: '2026-11-20T17:04:00Z'
-updated_date: '2026-12-05T07:45:00Z'
+updated_date: '2026-12-05T07:48:00Z'
 labels:
   - build
   - flash-size
@@ -100,5 +100,5 @@ CORRECTION to the note above: evaluate.py --quick on THIS lane (lane-5e-trim at 
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
-Closed on Robert's waiver, interactive 08:42 (CLI AskUserQuestion, relayed by the coordinator at 08:42, not a DM id). Option chosen, verbatim: "AC3 afvoeren, nieuwe grens op de nieuwe slot (Recommended)". Reason: AC3 waived, new limit on the new slot. Waived AC text: AC#3: By 2026-11-29 the esp32-combo image with remote telemetry is at or below 98 % of app0 (2,247,884 B), and build.py's temporary 99.5 % gate is returned to 98 %. Risk that stays: LittleFS margin is only 8 KiB. Follow-up: TASK-3283.
+Closed on two waivers by Robert, both interactive (CLI AskUserQuestion, relayed by the coordinator: AC3 08:42, AC2 08:48; no DM id). AC3 waived text: 'By 2026-11-29 the esp32-combo image with remote telemetry is at or below 98 % of app0 (2,247,884 B), and build.py's temporary 99.5 % gate is returned to 98 %'; option chosen verbatim: 'AC3 afvoeren, nieuwe grens op de nieuwe slot (Recommended)'. AC2 waived text: 'DER roots, debug-port feature and compile-time debug level each landed or explicitly dropped, with before/after .ino.bin bytes per item and run_tests + evaluate --quick green'; option chosen verbatim: 'Afvoeren, trim is niet meer nodig (Recommended)'. Risk that stays: bytes per item were never measured, and new UI text now eats the LittleFS margin of 8 KiB, not the app slot. Follow-up: TASK-3283 (build.py gate to 98 % of the 2368K slot, measured percentage recorded). AC1 was ticked earlier with its own evidence.
 <!-- SECTION:FINAL_SUMMARY:END -->

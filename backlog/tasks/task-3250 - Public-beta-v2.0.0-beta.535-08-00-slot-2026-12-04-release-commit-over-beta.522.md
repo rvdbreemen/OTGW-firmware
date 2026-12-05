@@ -3,11 +3,11 @@ id: TASK-3250
 title: >-
   Public beta v2.0.0-beta.535 (08:00 slot 2026-12-04, release commit over
   beta.522)
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: 2026-12-04 05:40
-updated_date: '2026-12-05T07:47:00Z'
+updated_date: '2026-12-05T07:48:00Z'
 labels:
   - release
 dependencies: []
@@ -34,3 +34,9 @@ Release commit for the 08:00 public beta of 2026-12-04: release notes, CHANGELOG
 
 2026-12-05 08:5x otgw-docs: FACT, not back-filled: OTGW-field-data/_builds/2.0.0-beta.535.md holds no Log line (STATUS says 'not published'), although gh shows v2.0.0-beta.535 published 2026-12-04T06:59:48Z as a prerelease with 7 assets. So AC2 (1 h soak on .63) and AC4 (alpha note, beta-testing announcement, contributor notice) have no ledger evidence; AC3 has the published release but no checked asset sha256. To close, Robert would have to waive AC2 and AC4 (and the sha part of AC3) in his own words, or the owners add dated ledger lines that point to existing evidence.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Closed on Robert's waiver, interactive (CLI AskUserQuestion, relayed by the coordinator 08:48; no DM id). Option chosen verbatim: 'Waiven met jouw woorden, geen achteraf-regels (Recommended)'. Waived AC text: AC#2 'Build of the release commit soaked 1 h on bench unit .63 without restart, crashlog or heap trend'; AC#4 'Alpha note, beta-testing announcement and contributor notice posted'; and the part of AC#3 'asset sha256 verified'. Ticked with evidence: AC#1 (f64ff49e6 on origin/dev); AC#3 release published as prerelease, not Latest (gh release view, 7 assets, 2026-12-04T06:59:48Z). Risk that stays: v2.0.0-beta.535 was published without a provable soak and posts; it is superseded by beta.537 and beta.558, which have ledgers. Follow-up: none. The beta.535 ledger is not back-filled.
+<!-- SECTION:FINAL_SUMMARY:END -->
