@@ -1766,6 +1766,7 @@
     "sat_tune_r_no_room": "χάθηκε η θερμοκρασία χώρου",
     "sat_tune_r_diag_event": "χωρίς ανάφλεξη ή αποτυχία θέρμανσης",
     "sat_tune_r_no_sun": "χωρίς θέση ηλίου",
+    "sat_tune_r_no_loc": "δεν έχει οριστεί τοποθεσία",
     "sat_tune_r_no_ticks": "χωρίς δεδομένα",
     "sat_tune_r_no_warmup": "χωρίς δεδομένα προθέρμανσης",
     "sat_tune_r_not_controlling": "το SAT συγκρατήθηκε",

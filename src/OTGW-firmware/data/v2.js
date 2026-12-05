@@ -1913,6 +1913,7 @@
       "sat_tune_r_inside_band": "curve fits",
       "sat_tune_r_min_mod": "at minimum modulation",
       "sat_tune_r_no_floating": "no data at target",
+      "sat_tune_r_no_loc": "no location set",
       "sat_tune_r_no_phases": "no room temperature data",
       "sat_tune_r_no_room": "room temperature lost",
       "sat_tune_r_diag_event": "no ignition or heating failure",
@@ -5138,6 +5139,7 @@
       populateAreaSensorChoices();  // TASK-1153: turn the four area fields into pickers
       maybeShowOnboarding();   // TASK-997: first-time wizard, once settings (ui_onboarded) are known
       maybeLocAsk();   // TASK-3227: the location dialog while satweatherlat and satweatherlon are both 0
+      if (satLastData) satRenderTune(satLastData);   // TASK-3179: the self-tune hint follows the stored location
     }).catch(function () { });
   }
   function fieldDirty(k) { return Object.prototype.hasOwnProperty.call(setDirty, k); }
@@ -7733,24 +7735,42 @@
 
   // TASK-1881 (U9): heating curve self-tune progress from the status object curve_tune: counted hours in the window
   // (ADR-260), the last hourly decision record and the hours each reason kept out of the window. Hidden on a firmware without curve_tune.
-  function satTuneReasonText(code) {
+  function satTuneReasonText(code, noLoc) {
+    if (noLoc && code === 'no_sun') code = 'no_loc';   // TASK-3179: the cause is the missing location, not the sun
     var k = 'tools.sat_tune_r_' + code, s = t(k);
     return s === k ? String(code) : s;   // a reason this page does not know yet shows its code
   }
+  // TASK-3179: self-tune cannot place the sun while Latitude and Longitude are both 0 and Home Assistant gives no sun elevation.
+  // Unknown (the weather settings were not read) is not missing: no hint then.
+  function satTuneNeedsLoc(d, w) {
+    if (!d || d.sun_elevation_source === 'external') return false;
+    var lat = parseFloat(w && w.latitude), lon = parseFloat(w && w.longitude);
+    if (!isNaN(lat) && !isNaN(lon)) return lat === 0 && lon === 0;
+    return locIsUnset();   // no weather answer yet (a busy device answers 503): the settings the page already holds say it
+  }
+  // TASK-3179 bench diagnosis: read-only snapshot of what the self-tune hint decides on (console: __satDbg()). Remove once the flake is explained.
+  window.__satDbg = function () {
+    var b = document.getElementById('satTuneProgress');
+    return { weather: satLastWeather ? JSON.parse(JSON.stringify(satLastWeather)) : null, needsLoc: satTuneNeedsLoc(satLastData, satLastWeather), source: satLastData && satLastData.sun_elevation_source,
+      selfTune: satLastData && satLastData.curve_self_tune, running: !!(satLastData && satLastData.curve_tune && satLastData.curve_tune.running),
+      unsetInSettings: locIsUnset(), sig: b && b._tuneSig ? String(b._tuneSig).slice(-40) : null, html: b ? b.innerHTML.slice(0, 300) : null };
+  };
   function satRenderTune(d) {
     var box = document.getElementById('satTuneProgress'); if (!box) return;
     var ct = d && d.curve_tune;
-    if (!ct || typeof ct !== 'object') { box.hidden = true; box.innerHTML = ''; return; }
+    if (!ct || typeof ct !== 'object') { box.hidden = true; box.innerHTML = ''; box._tuneSig = null; return; }
     box.hidden = false;
     var h = '<div class="marker-head">' + esc(t('tools.sat_tune_title')) + '</div>';
     if (!d.curve_self_tune || !ct.running) {
-      box.innerHTML = h + '<div>' + esc(t('tools.sat_tune_off')) + '</div>'; return;
+      box.innerHTML = h + '<div>' + esc(t('tools.sat_tune_off')) + '</div>'; box._tuneSig = null; return;
     }
+    var noLoc = satTuneNeedsLoc(d, satLastWeather);
+    if (noLoc) h += '<div class="sat-hint" id="satTuneNeedsLoc"></div>';
     // TASK-1889 (ADR-260): the window counts hours (window_hours / window_hours_needed)
     h += '<div>' + esc(t('tools.sat_tune_days', { days: ct.window_hours | 0, need: ct.window_hours_needed | 0 })) + '</div>';
     var dec = ct.last_decision;
     h += '<div>' + esc(dec === 'raise' || dec === 'lower' || dec === 'hold'
-      ? t('tools.sat_tune_last', { decision: t('tools.sat_tune_dec_' + dec), reason: satTuneReasonText(ct.last_reason) })
+      ? t('tools.sat_tune_last', { decision: t('tools.sat_tune_dec_' + dec), reason: satTuneReasonText(ct.last_reason, noLoc) })
       : t('tools.sat_tune_last_none')) + '</div>';
     var ex = ct.excluded_hours || {}, items = [];
     Object.keys(ex).forEach(function (r) {
@@ -7760,10 +7780,21 @@
     items.sort(function (a, b) { return b.n - a.n; });
     h += '<div>' + esc(items.length
       ? t('tools.sat_tune_excluded', { list: items.map(function (it) {
-          return t('tools.sat_tune_excl_item', { reason: satTuneReasonText(it.r), hours: it.n });
+          return t('tools.sat_tune_excl_item', { reason: satTuneReasonText(it.r, noLoc), hours: it.n });
         }).join(', ') })
       : t('tools.sat_tune_excluded_none')) + '</div>';
+    // The card is redrawn on every poll; a redraw would drop the keyboard focus from the link, so an unchanged card is left alone.
+    var sig = h + (noLoc ? '|' + (locOptedOut() ? 1 : 0) + '|' + i18nLang : '');
+    if (box._tuneSig === sig) return;
+    box._tuneSig = sig;
     box.innerHTML = h;
+    var nlBox = noLoc && box.querySelector ? box.querySelector('#satTuneNeedsLoc') : null;
+    if (nlBox) {   // the consequence (translated loc.* text) and one button that opens the location dialog (TASK-3227 entrance 4)
+      var sp = document.createElement('span'); sp.innerHTML = t(locOptedOut() ? 'loc.sat_off' : 'loc.sat_nohours') + ' ';
+      var a = document.createElement('button'); a.type = 'button'; a.className = 'sat-link';
+      a.textContent = t('loc.row_set'); a.addEventListener('click', locOpenDialog);
+      nlBox.appendChild(sp); nlBox.appendChild(a);
+    }
   }
 
   // TASK-1373: Max flow slider bounds from boiler MsgID 49 (value = UB<<8 | LB, 0 = never reported).
@@ -8309,6 +8340,7 @@
     satUpdateLocHint();
     var wc = document.getElementById('satWeatherCredit');
     if (wc) { wc.hidden = !(w && w.enabled); if (!wc.hidden) wc.innerHTML = locCreditHtml('credits.weather', LOC_URL_OM, 'Open-Meteo.com'); }
+    if (satLastData) satRenderTune(satLastData);   // TASK-3179: the self-tune hint follows the location
     if (!w || !w.enabled) { satKv('satWeatherKv', [[t('tools.kv_weather'), t('tools.disabled')]]); txt('satCoords', ''); return; }
     var valid = !!w.valid;
     var mins = (valid && w.age_seconds >= 0) ? Math.floor(w.age_seconds / 60) : null;

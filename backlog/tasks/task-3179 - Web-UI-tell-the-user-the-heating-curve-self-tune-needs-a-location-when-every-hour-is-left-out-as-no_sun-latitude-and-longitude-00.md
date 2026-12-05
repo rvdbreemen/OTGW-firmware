@@ -3,10 +3,11 @@ id: TASK-3179
 title: >-
   Web UI: tell the user the heating-curve self-tune needs a location when every
   hour is left out as no_sun (latitude and longitude 0,0)
-status: To Do
+status: In Progress
 assignee:
   - '@otgw-ux-designer'
 created_date: '2026-12-02T05:16:00Z'
+updated_date: '2026-12-02T12:22:00Z'
 labels: []
 dependencies: []
 ordinal: 1213000
@@ -25,3 +26,11 @@ Field: a unit with satweatherlat/satweatherlon 0,0 counts no self-tune hours. Co
 - [ ] #3 No firmware, MQTT or REST change (git diff limited to src/OTGW-firmware/data/ web files and their tests); webui test file for the self-tune card covers hint shown / not shown, red before and green after
 - [ ] #4 Screenshots before and after with synthetic data (inputs masked), light and dark
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+UX 2026-12-02: implemented per docs/design/task-3179-self-tune-needs-location.md (option A) on fd0dd7c24, one local commit, no push. v2.js: satTuneNeedsLoc(), hint block in satRenderTune, reason text no_loc, re-render on the weather answer; keys sat_tune_needs_loc, sat_tune_needs_loc_manual, sat_tune_r_no_loc (EN only; NL text in the spec). Evidence: node --test tests/webui/sat-tune-progress.test.mjs 14 pass; old v2.js: 12 fail (helper missing); mutant without the hint block: 3 fail. Screenshots (AC4) and NL pack pending.
+
+Review fixes 2026-12-02 (architect 13:30, coordinator 13:36): nl.json now has sat_tune_needs_loc, sat_tune_needs_loc_manual, sat_tune_r_no_loc. de.json and el.json are NOT done: they go through the translate_webui_otgw-firmware skill (sync mode, these 3 keys, glossary, two reviews, editor) when the machine is calm; AC1 stays OPEN until then, no waiver. Deviation from AC1: the hint shows at lat/lon 0,0 with no external sun even when the window holds 0 no_sun hours (a fresh window), because the location is missing either way; AC1 asked for no_sun hours AND 0,0. Side effect: while the hint shows, hours already counted as no_sun are shown as 'no location set' in Last hour and Hours not counted. The plain-HTTP variant has its own key (full sentence). A data-sig style guard (box._tuneSig) skips the redraw when the card is unchanged, so keyboard focus stays on the link. Tests: tests/webui/sat-tune-progress.test.mjs 17 pass; mutant without the sig guard: 1 fail; old v2.js: fails by absence of the helper. Screenshots (AC4) and a behavioural old-vs-new proof still pending.
+<!-- SECTION:NOTES:END -->

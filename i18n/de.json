@@ -1766,6 +1766,7 @@
     "sat_tune_r_no_room": "Raumtemperatur verloren",
     "sat_tune_r_diag_event": "keine Zündung oder Heizungsausfall",
     "sat_tune_r_no_sun": "kein Sonnenstand",
+    "sat_tune_r_no_loc": "kein Standort festgelegt",
     "sat_tune_r_no_ticks": "keine Daten",
     "sat_tune_r_no_warmup": "keine Aufheizdaten",
     "sat_tune_r_not_controlling": "SAT zurückgehalten",

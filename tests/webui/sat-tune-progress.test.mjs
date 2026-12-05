@@ -47,14 +47,21 @@ function pageEsc(src) {
   if (!m) throw new Error('page-scope esc() not found in ' + V2JS);
   return m[1];
 }
-function render(status) {
-  const box = { hidden: true, innerHTML: 'stale' };
-  const body = 'var document = { getElementById: function (id) { return id === "satTuneProgress" ? box : null; } };\n' +
-    pageEsc(SRC) + '\n' + extractFunction(SRC, 'satTuneReasonText') + '\n' +
+// TASK-3179: opts.weather = the last v2/sat/weather answer (null = not read), opts.optout = the user chose not to use a location.
+function render(status, opts) {
+  opts = opts || {};
+  const box = opts.box || { hidden: true, innerHTML: 'stale', hintParts: null, clicks: 0, onClick: null };
+  box.querySelector = (sel) => (sel === '#satTuneNeedsLoc' && /id="satTuneNeedsLoc"/.test(box.innerHTML))
+    ? { appendChild(n) { (box.hintParts = box.hintParts || []).push(n); } } : null;
+  const body = 'var document = { getElementById: function (id) { return id === "satTuneProgress" ? box : null; },' +
+    ' createElement: function (tag) { var el = { tag: tag, addEventListener: function (e, f) { box.onClick = f; } }; return el; } };\n' +
+    'var i18nLang = "en"; var satLastWeather = weather; function locOptedOut() { return optout; } function locIsUnset() { return false; } function locOpenDialog() { box.clicks++; }\n' +
+    pageEsc(SRC) + '\n' + extractFunction(SRC, 'satTuneReasonText') + '\n' + extractFunction(SRC, 'satTuneNeedsLoc') + '\n' +
     extractFunction(SRC, 'satRenderTune') + '\nsatRenderTune(status);';
-  new Function('box', 't', 'status', body)(box, t, status);
+  new Function('box', 't', 'status', 'weather', 'optout', body)(box, t, status, opts.weather || null, !!opts.optout);
   const lines = [...box.innerHTML.matchAll(/<div[^>]*>([^<]*)<\/div>/g)].map((m) => m[1]);
-  return { hidden: box.hidden, html: box.innerHTML, lines };
+  const hint = box.hintParts ? box.hintParts.map((n) => (n.tag === 'button' ? '[' + n.textContent + ']' : n.innerHTML.replace(/<[^>]*>/g, ''))).join('') : null;
+  return { hidden: box.hidden, html: box.innerHTML, lines, hint, box };
 }
 
 const REASONS = ['not_sat', 'dhw', 'no_sun', 'sun', 'pwm', 'flame_off', 'min_mod', 'coeff_changed', 'no_ticks',
@@ -126,4 +133,88 @@ test('a firmware without curve_tune hides the box', () => {
 test('device text is escaped', () => {
   const f = fixture(); f.curve_tune.last_reason = '<b>x';
   assert.match(render(f).html, /&lt;b>x/);
+});
+
+// TASK-3179: Latitude and Longitude 0,0 and no sun from Home Assistant: say what is missing, next to the symptom.
+const NOLOC = { latitude: 0, longitude: 0 };
+function noSunFixture() {
+  const f = fixture();
+  f.curve_tune.excluded_hours.no_sun = 5; f.curve_tune.last_decision = 'hold'; f.curve_tune.last_reason = 'no_sun';
+  return f;
+}
+
+test('3179: 0,0 and no external sun: the consequence and a Set location button, and the reason reads "no location set"', () => {
+  const r = render(noSunFixture(), { weather: NOLOC });
+  assert.equal(r.lines[0], 'Self-tune');
+  assert.equal(r.lines[1], '');   // the hint block sits directly under the heading
+  assert.equal(r.hint, 'No hours counted. The self-tune needs your location to know where the sun is. [Set location]');
+  assert.equal(r.lines[3], 'Last hour: held (no location set)');
+  assert.equal(r.lines[4], 'Hours not counted: no location set 5 h');
+});
+
+test('3179: the user chose not to use a location: says so, still one button', () => {
+  const r = render(noSunFixture(), { weather: NOLOC, optout: true });
+  assert.equal(r.hint, 'Self-tune is off because you chose not to use a location. [Set location]');
+});
+
+test('3179: the button opens the location dialog (TASK-3227)', () => {
+  const r = render(noSunFixture(), { weather: NOLOC });
+  r.box.onClick();
+  assert.equal(r.box.clicks, 1);
+});
+
+test('3179: no hint with a location, a fresh external sun, unknown weather, or one coordinate 0', () => {
+  for (const [name, o, d] of [
+    ['location set', { weather: { latitude: 52.37, longitude: 4.9 } }, {}],
+    ['external sun', { weather: NOLOC }, { sun_elevation_source: 'external' }],
+    ['weather not read', { weather: null }, {}],
+    ['on the meridian', { weather: { latitude: 51.5, longitude: 0 } }, {}],
+  ]) {
+    const r = render(Object.assign(noSunFixture(), d), o);
+    assert.equal(r.hint, null, name);
+    assert.doesNotMatch(r.html, /satTuneNeedsLoc/, name);
+    assert.match(r.html, /no sun position/, name);   // the old reason text stays
+  }
+});
+
+test('3179: self-tune off: no hint even at 0,0', () => {
+  assert.deepEqual(render(fixture({ curve_self_tune: false }), { weather: NOLOC }).lines, ['Self-tune', 'Self-tune is off']);
+});
+
+test('3179: self-tune on but not running: no hint even at 0,0', () => {
+  const f = noSunFixture(); f.curve_tune.running = false;
+  assert.deepEqual(render(f, { weather: NOLOC }).lines, ['Self-tune', 'Self-tune is off']);
+});
+
+test('3179: a stale external source (none) at 0,0 still shows the hint', () => {
+  const r = render(Object.assign(noSunFixture(), { sun_elevation_source: 'none' }), { weather: NOLOC });
+  assert.match(r.hint, /^No hours counted/);
+});
+
+test('3179: an unchanged card is not redrawn, so the keyboard focus stays on the link; a change redraws it', () => {
+  const box = { hidden: true, innerHTML: 'stale', hintParts: null, clicks: 0, onClick: null };
+  let writes = 0, html = box.innerHTML;
+  Object.defineProperty(box, 'innerHTML', { get: () => html, set: (v) => { writes++; html = v; } });
+  render(noSunFixture(), { weather: NOLOC, box });
+  assert.equal(writes, 1);
+  const parts = box.hintParts.length;
+  render(noSunFixture(), { weather: NOLOC, box });   // the next poll, same data
+  assert.equal(writes, 1);
+  assert.equal(box.hintParts.length, parts);
+  const f = noSunFixture(); f.curve_tune.window_hours = 6;
+  render(f, { weather: NOLOC, box });                  // the counted hours changed
+  assert.equal(writes, 2);
+});
+
+test('3179: the weather answer re-renders the self-tune card with that answer', () => {
+  const calls = [];
+  const body = 'var satLastWeather = null, satLastData = { curve_tune: {} };\n' +
+    'function satUpdateLocHint() {} function satKv() {} function txt() {} function satFmt(v) { return String(v); }\n' +
+    'function satRenderTune(d) { calls.push({ d: d, w: satLastWeather }); }\n' +
+    'var document = { getElementById: function () { return null; } };\n' +
+    extractFunction(SRC, 'renderSatWeather') + '\nrenderSatWeather(w);';
+  const w = { enabled: false, latitude: 0, longitude: 0 };
+  new Function('calls', 't', 'w', body)(calls, t, w);
+  assert.equal(calls.length, 1);
+  assert.equal(calls[0].w, w);   // the card is drawn after the weather answer is stored
 });

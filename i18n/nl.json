@@ -1762,6 +1762,7 @@
     "sat_tune_r_inside_band": "stooklijn past",
     "sat_tune_r_min_mod": "op minimale modulatie",
     "sat_tune_r_no_floating": "geen gegevens op doel",
+    "sat_tune_r_no_loc": "geen locatie ingesteld",
     "sat_tune_r_no_phases": "geen kamertemperatuurgegevens",
     "sat_tune_r_no_room": "kamertemperatuur kwijt",
     "sat_tune_r_diag_event": "geen ontsteking of verwarming faalt",
