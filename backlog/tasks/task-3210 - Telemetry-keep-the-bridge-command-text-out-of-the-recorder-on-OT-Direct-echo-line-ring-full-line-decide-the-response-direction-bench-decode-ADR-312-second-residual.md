@@ -8,7 +8,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-02T21:08:00Z'
-updated_date: '2026-12-03 23:13'
+updated_date: '2026-12-05T00:09:00Z'
 labels:
   - telemetry
 milestone: 2.0.0
@@ -55,4 +55,6 @@ Filed through a scratch copy of the backlog directory (id 3210, coordinator deci
 2026-12-03 23:3x otgw-poc-dev: lane rebased on origin/dev (up to date at 714fcd83f+), banner re-bumped to beta.532 (distinct from the telemetry chain 530/531). Build slot requested as its own build (coordinator: second in queue, one cause per build).
 
 2026-12-04 00:1x otgw-poc-dev: local full run_tests stopped at coordinator/Robert order (tests run on the NAS, not here). State at stop: 334 of 451 files finished (log C:/Users/rvdbr/AppData/Local/Temp/rt_3210.log), three FAILED/TIMEOUT: test_build_lock (7 tests), test_beta_publish (601 s timeout), test_manual_generated (4 tests). Check on clean origin/dev (427955ee8, worktree, single files): test_build_lock 7 OK (so the failure was the loaded machine/another session's build lock, not this change); test_beta_publish 57 OK with OTGW_BUILD_LEDGER=0 (452 s; known per TASK-3176); test_manual_generated FAILED (failures=3) on clean origin/dev too = pre-existing, not from 3210. Open: full suite on the exact lane commit dd9cb0a09 on the NAS via otgw-bench-tester; 3210 does not push before that result.
+
+2026-12-05 01:3x HOST evidence for AC points 1 and 2 (the bench could not show them: .76 has no PSRAM, recording start refused, no OT-Direct PSRAM unit on the bench). tests/test_remote_telemetry_bridge_mute_real.py + tests/remote_telemetry_bridge_mute_real.cpp compile the REAL text of RemoteTelemetryDevice.h (remoteTelemetryMute/Muted/TeeBytes, RemoteTelemetryTee::write x2), OTDirect.ino otDirectBridgeEvent() and the ring-full block of OTGW-Core.ino sendPICSerial(), cut out by the test, with stubs for the task handle, lock, telnet sink, log buffer and chunk sink; the real rtel::TeeLine is the line buffer. Result: echo line and ring-full line of a bridge command reach telnet and NOT the recorder, the mute is released afterwards, a non-bridge command's ring-full line stays recorded, the mute is per task slot. RED on the tree before 5b58c9db8 (OTDirect.ino, OTGW-Core.ino, RemoteTelemetryDevice.h from 5b58c9db8^): 2 failures, 'the echo reached the recorder' and 'the ring-full line reached the recorder' (telnet cases ok both ways); GREEN on the fix: 9 tests OK incl. 4 mutants. NOT run in this evidence: the DEBUG macros and remoteTelemetryPrintf() (GNU statement expressions; the harness prints through the tee bytes path, same remoteTelemetryMuted() gate), real RTOS task switching, a real recording download. This is host evidence, not a bench result; the bench remains open for points 1 and 2 until a PSRAM OT-Direct unit exists.
 <!-- SECTION:NOTES:END -->
