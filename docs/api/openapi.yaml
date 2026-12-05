@@ -135,7 +135,7 @@ paths:
                       rest_max_inflight:
                         type: integer
                         example: 4
-                        description: How many API calls the device serves at the same time, and so how many a client may keep in flight (ADR-300). A client that does not see the field assumes 2. The device answers 503 with Retry-After while its memory is short.
+                        description: How many API calls the device admits at the moment of this answer, and so how many a client may keep in flight (ADR-300, ADR-325). The base cap (4 in a stable build; a prerelease build reports its restcap override) while the largest free internal block is at least 8192 B and the free internal heap at least 22528 B, otherwise 1. The value can change between answers, so a client applies it from every answer. A client that does not see the field assumes 2. The device answers 503 with Retry-After when its memory drops between two answers.
                       wifirssi:
                         type: integer
                         description: WiFi signal strength in dBm (0 when in AP or Ethernet mode)
