@@ -3,11 +3,11 @@ id: TASK-3101
 title: >-
   Replay fixtures and recipe for the TASK-3099 bench: hot-water tap at the end
   of the PWM ON phase (scenarios A, B, C)
-status: To Do
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-26T07:17:00Z'
-updated_date: '2026-11-26T07:21:00Z'
+updated_date: '2026-12-05T07:39:00Z'
 labels: []
 dependencies: []
 ordinal: 1164000
@@ -30,6 +30,8 @@ Coordinator dispatch 08:15. scripts/gen_sat_pwm_tap_replay.py writes three repla
 
 <!-- SECTION:NOTES:BEGIN -->
 Evidence 2026-11-26 (otgw-webui), host only, NOT verified on a unit: OFF pause from tests/test_sat_pwm_tap_replay.py (real PWM block, ON starts at replay second 0): C 936.0 s; with the fix (lane commit 4e3940646) A and B 936.0 s; origin/dev A 1011.9 s, B 966.7 s; MUTATION/old fix commit e7a9f4cc2 (before the post-draw-wait fix F1) A 936.0 s but B 975.4 s, so the flame-out fixture B catches the leak the architect found; the test goes green on both sides (defect tests without 'Entry 499' in SATcontrol.ino, equal-pause tests with it). Fixtures A 0960c39a6bf304519ee2fd097bb096f64c7746c08c444b7b215367aa06ccedf7, B 737a3d56937ae1895fabd99dd6deace9bf58bf82b5124a0df4234acc71aa8cf5, C 7643eebcafa743a8c7f9fb579588705b8fde0f3831aa96ffe65af89a1eca2353 (bench-tester checked sha256sum -c OK). Limits: open-loop replay does not fix the second at which the unit ON phase starts (recipe: shift and restart); settings for 3 cycles/h and duty 0.22 are the bench-tester's to find.
+
+2026-12-05 08:5x otgw-docs sweep, re-verified on origin/dev (wt-p5 = origin/dev + two local docs commits): all ACs were ticked with a final summary; cited commits are ancestors of origin/dev and the host tests re-ran green today (test_assert_head 6 OK, test_backlog_prepush_task_id 6 OK, test_commit_msg_hook_text 2 OK, test_commit_subject_time 8 OK, test_sat_pwm_tap_replay OK). Bookkeeping close only.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

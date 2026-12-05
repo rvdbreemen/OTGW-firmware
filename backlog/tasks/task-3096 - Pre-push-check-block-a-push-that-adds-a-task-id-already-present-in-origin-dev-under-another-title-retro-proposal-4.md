@@ -3,11 +3,11 @@ id: TASK-3096
 title: >-
   Pre-push check: block a push that adds a task id already present in origin/dev
   under another title (retro proposal 4)
-status: To Do
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-26T06:04:00Z'
-updated_date: '2026-11-26T07:07:00Z'
+updated_date: '2026-12-05T07:39:00Z'
 labels: []
 dependencies: []
 ordinal: 1162000
@@ -30,6 +30,8 @@ Robert adopted retro proposal 4 (DM 1575390723199475816 A). scripts/check_backlo
 
 <!-- SECTION:NOTES:BEGIN -->
 Done 2026-11-26 (otgw-webui), pushed e69d8141d: .githooks/pre-push + check_backlog_task_ids.py --pre-push; 6 tests with real git (bare origin, stale clone rebasing onto a colliding id): the collision passes without the pre-push hook and is blocked with it; same name, rename in the range and unfetched origin/dev do not block. CLI race measured twice (two worktrees, simultaneous task create): no collision, a machine-wide lock refuses the second call; the next id is taken over ALL local worktrees; a create can fail with 'Project root or active branch refs kept changing' while committing.
+
+2026-12-05 08:5x otgw-docs sweep, re-verified on origin/dev (wt-p5 = origin/dev + two local docs commits): all ACs were ticked with a final summary; cited commits are ancestors of origin/dev and the host tests re-ran green today (test_assert_head 6 OK, test_backlog_prepush_task_id 6 OK, test_commit_msg_hook_text 2 OK, test_commit_subject_time 8 OK, test_sat_pwm_tap_replay OK). Bookkeeping close only.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

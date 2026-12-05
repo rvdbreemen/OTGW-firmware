@@ -3,11 +3,11 @@ id: TASK-3095
 title: >-
   Build-start head check (scripts/assert-head.sh) and a clearer commit-msg
   rejection text (retro proposal 3, parts b and c)
-status: To Do
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-26T06:00:00Z'
-updated_date: '2026-11-26T07:07:00Z'
+updated_date: '2026-12-05T07:39:00Z'
 labels: []
 dependencies: []
 ordinal: 1161000
@@ -30,6 +30,8 @@ Robert adopted retro proposal 3 (DM 1575390148747857941 A). (b) scripts/assert-h
 
 <!-- SECTION:NOTES:BEGIN -->
 Done 2026-11-26 (otgw-webui), pushed e78ec605c: assert-head.sh 6/6 tests (red on a naive string compare, 3 of 6), one line in agent-build-and-bench.md, commit-msg rejection names both ways out in one line (test on the real hook, red on the hook of origin/dev). No [no-src] tag exists in the repo, so it is not in the text.
+
+2026-12-05 08:5x otgw-docs sweep, re-verified on origin/dev (wt-p5 = origin/dev + two local docs commits): all ACs were ticked with a final summary; cited commits are ancestors of origin/dev and the host tests re-ran green today (test_assert_head 6 OK, test_backlog_prepush_task_id 6 OK, test_commit_msg_hook_text 2 OK, test_commit_subject_time 8 OK, test_sat_pwm_tap_replay OK). Bookkeeping close only.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

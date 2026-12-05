@@ -3,11 +3,11 @@ id: TASK-3098
 title: >-
   commit-msg check: docs(adr)/docs(skill) subject naming Robert or Accepted must
   not carry a time later than the author date (retro proposal 2c)
-status: To Do
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-26T06:14:00Z'
-updated_date: '2026-11-26T07:08:00Z'
+updated_date: '2026-12-05T07:39:00Z'
 labels: []
 dependencies: []
 ordinal: 1163000
@@ -29,6 +29,8 @@ Robert adopted retro proposal 2c (DM 1575388608725000225 A). commit-msg calls sc
 
 <!-- SECTION:NOTES:BEGIN -->
 Done 2026-11-26 (otgw-webui), pushed aaf69458c: check_commit_subject_time.py called by commit-msg; red on the subject of 7e127ff84, green on 62b60aa98 and 9bec44df4; 8 tests incl. the real hook, 5 mutants caught.
+
+2026-12-05 08:5x otgw-docs sweep, re-verified on origin/dev (wt-p5 = origin/dev + two local docs commits): all ACs were ticked with a final summary; cited commits are ancestors of origin/dev and the host tests re-ran green today (test_assert_head 6 OK, test_backlog_prepush_task_id 6 OK, test_commit_msg_hook_text 2 OK, test_commit_subject_time 8 OK, test_sat_pwm_tap_replay OK). Bookkeeping close only.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

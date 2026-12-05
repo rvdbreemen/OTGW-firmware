@@ -6,6 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-03T10:25:00Z'
+updated_date: '2026-12-05T07:40:00Z'
 labels:
   - telemetry
   - docs
@@ -26,3 +27,9 @@ Repo record of the change the bench-tester applied on the NAS on 2026-12-02 (Rob
 - [ ] #2 README and the 1763100000 migration comment no longer say request logs hold IP addresses; README names logIP off and the 2026-12-02 purge
 - [ ] #3 README says a blocked gateway pauses its upload, keeps its queue and retries with a backoff up to 60 min (RemoteTelemetryDevice.h remoteTelemetryBlocked), not that it turns its opt-in off
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-05 08:5x otgw-docs sweep: NOT closable. AC1: sha256sum of tools/remote-telemetry/pocketbase/pb_migrations/1764700000_logs_ip_off.js on origin/dev is 8790a3dbb3683fba225edd82df7bfa82361e454fb4bf776084a878b18960caa4, the AC quotes 18af8dcd...: they differ (either the AC hash or the file is stale; the NAS file is not readable from here). AC2: 1763100000 comment line 76 is fixed; README names neither logIP nor the purge date found by my grep. AC3: README.md:181 still says the opt-in is off until the user re-enables it.
+<!-- SECTION:NOTES:END -->
