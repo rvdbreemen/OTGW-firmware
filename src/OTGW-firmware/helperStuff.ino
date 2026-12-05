@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : helperStuff
-**  Version  : v2.0.0-beta.567
+**  Version  : v2.0.0-beta.568
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -802,6 +802,7 @@ void resetHeapWatermark() {
   state.heapdiag.iWebfileMaxWaitMs         = 0;
   state.heapdiag.iWebfilePendingHwm        = state.heapdiag.iWebfilePending;
   state.heapdiag.iRest503Count             = 0;
+  state.heapdiag.iRestLowHeapCount         = 0;
   state.heapdiag.iWebfile503Count          = 0;
   state.heapdiag.iWebConn503Count          = 0;
   state.heapdiag.iWebAckAbortCount         = 0;

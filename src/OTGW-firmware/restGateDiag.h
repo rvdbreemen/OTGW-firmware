@@ -25,7 +25,7 @@ static const uint32_t REST_RULE_BNEED       = 8192;
 static const uint32_t REST_RULE_FNEED_BASE  = 8192;
 static const uint32_t REST_RMAX             = 14336;
 
-enum RestGateReason : uint8_t { RGR_NONE = 0, RGR_FLOOR, RGR_BLOCK, RGR_FREE, RGR_CAP, RGR_TX, RGR_COUNT };
+enum RestGateReason : uint8_t { RGR_NONE = 0, RGR_FLOOR, RGR_BLOCK, RGR_FREE, RGR_CAP, RGR_TX, RGR_LOWHEAP, RGR_COUNT };
 
 // Why the requirement rule refuses a NEW request while one is in flight, or RGR_NONE when it admits up to the base cap. The 16000 B
 // floor of the shipped rule does NOT apply under the requirement rule (architect, 2026-11-26: it rests on the same old premise);

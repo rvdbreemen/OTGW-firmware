@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.0-beta.567
+**  Version  : v2.0.0-beta.568
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -292,6 +292,17 @@ static void sendApiBusy(const __FlashStringHelper* message) {
   }
   webPushHeader(F("Retry-After"), F("1"));
   sendApiError(503, message);
+}
+
+// TASK-3276: the handlers' own memory floor (a handler needs a block of 8192 B, or its response could not be allocated) refuses with
+// "low heap". That is not the ADR-300 admission rule (maxblock 8192 AND freeheap 22528 B), so restGateCountRefusal() never saw it and the
+// page counted refusals the device did not (bench 2026-12-05: 25 of 27). Every such refusal is counted here, then answered as before.
+static void sendApiBusyLowHeap() {
+  state.heapdiag.iRestLowHeapCount++;
+#if defined(_VERSION_PRERELEASE)
+  g_restRefused[RGR_LOWHEAP]++;
+#endif
+  sendApiBusy(F("low heap"));
 }
 
 // A: Boot-time flash & filesystem values cached once at startup.
@@ -2270,13 +2281,13 @@ void restGateLogTick()
   lastMs = now ? now : 1;
   const uint32_t fh = platformFreeHeap();
   DebugTf(PSTR("[restgate] seq=%lu cap_eff=%u inflight=%u freeheap=%lu maxblock=%lu psram_free=%lu rest503=%lu webconn503=%lu rule=%u restcap=%u "
-               "txcap=%u rmax_cfg=%u gate_floor=%lu gate_block=%lu gate_free=%lu gate_cap=%lu gate_tx=%lu rmax_n1=%u parse_refused=%lu\r\n"),
+               "txcap=%u rmax_cfg=%u gate_floor=%lu gate_block=%lu gate_free=%lu gate_cap=%lu gate_tx=%lu gate_lowheap=%lu rmax_n1=%u parse_refused=%lu\r\n"),
           (unsigned long)(++g_restGateSeq), (unsigned)restEffectiveInflightCap(), (unsigned)restInFlight, (unsigned long)fh,
           (unsigned long)platformMaxFreeBlock(), (unsigned long)restGatePsramFree(),
           (unsigned long)state.heapdiag.iRest503Count, (unsigned long)state.heapdiag.iWebConn503Count,
           (unsigned)g_restKnobs.rule, (unsigned)state.debug.iRestCap, (unsigned)g_restKnobs.txcap, (unsigned)g_restKnobs.rmax,
           (unsigned long)g_restRefused[RGR_FLOOR], (unsigned long)g_restRefused[RGR_BLOCK], (unsigned long)g_restRefused[RGR_FREE],
-          (unsigned long)g_restRefused[RGR_CAP], (unsigned long)g_restRefused[RGR_TX], (unsigned)g_restRmaxN1Last,
+          (unsigned long)g_restRefused[RGR_CAP], (unsigned long)g_restRefused[RGR_TX], (unsigned long)g_restRefused[RGR_LOWHEAP], (unsigned)g_restRmaxN1Last,
           (unsigned long)otgw_asyncws_parse_refused);
 }
 
@@ -2307,6 +2318,7 @@ static void handleDebugRestGate(const char words[][API_WORD_LEN], uint8_t wc, HT
     je.field(F("gate_free"), g_restRefused[RGR_FREE]);
     je.field(F("gate_cap"), g_restRefused[RGR_CAP]);
     je.field(F("gate_tx"), g_restRefused[RGR_TX]);
+    je.field(F("gate_lowheap"), g_restRefused[RGR_LOWHEAP]);
     je.field(F("rmax_n1_last"), (uint32_t)g_restRmaxN1Last);
     je.field(F("parse_refused"), (uint32_t)otgw_asyncws_parse_refused);
     je.beginArray(F("rows"));
@@ -2447,7 +2459,7 @@ static void handleDebugDump(const char words[][API_WORD_LEN], uint8_t wc, HTTPMe
   // The chunked path allocates only the small fixed snapshot (no whole-response
   // cbuf), but guard the snapshot alloc itself against a fragmented heap (mirrors
   // sendDeviceInfoV2's >=8 KB block guard).
-  if (platformMaxFreeBlock() < 8192) { sendApiBusy(F("low heap")); return; }
+  if (platformMaxFreeBlock() < 8192) { sendApiBusyLowHeap(); return; }
 
   // Freeze every volatile input ONCE (see DebugDumpSnap above); the closure owns
   // it via shared_ptr so every window re-run reads identical bytes.
@@ -3484,7 +3496,7 @@ struct DeviceInfoSnap {
 void sendDeviceInfoV2()
 {
   if (platformMaxFreeBlock() < DEVICE_INFO_MIN_HEAP_BLOCK) {
-    sendApiBusy(F("low heap"));
+    sendApiBusyLowHeap();
     return;
   }
   const uint32_t startMs = millis();
@@ -3785,6 +3797,7 @@ void sendDeviceInfoV2()
     je.field(F("hd_ack_low_hits"),         snap->st.heapdiag.iAckLowHits);
     je.field(F("hd_ack_low_files"),        (uint32_t)snap->st.heapdiag.iAckLowFiles);
     je.field(F("hd_rest_503"),             snap->st.heapdiag.iRest503Count);
+    je.field(F("hd_rest_lowheap"),         snap->st.heapdiag.iRestLowHeapCount);
     je.field(F("hd_webfile_503"),          snap->st.heapdiag.iWebfile503Count);
     je.field(F("hd_webconn_503"),          snap->st.heapdiag.iWebConn503Count);
     je.field(F("hd_weback_abort"),         snap->st.heapdiag.iWebAckAbortCount);
@@ -4059,7 +4072,7 @@ void sendDeviceCoreDump()
       [](uint8_t* buf, size_t maxLen, size_t index) -> size_t {
         return platformCoreDumpRead(index, buf, maxLen);   // 0 at the end of the image ends the body
       });
-  if (!resp) { sendApiBusy(F("low heap")); return; }
+  if (!resp) { sendApiBusyLowHeap(); return; }
   webApplyHeaders(resp);
   currentRequest->send(resp);
   g_responseSent = true;
@@ -4192,7 +4205,7 @@ static void sendRemoteTelemetryDownload(uint64_t since)
         }
         return remoteTelemetryLocalFill(dl->cur, buf, maxLen);   // DIAG_FILL_TRY_AGAIN when busy, 0 at the end
       });
-  if (!resp) { sendApiBusy(F("low heap")); return; }
+  if (!resp) { sendApiBusyLowHeap(); return; }
   webApplyHeaders(resp);
   currentRequest->send(resp);
   g_responseSent = true;
@@ -4204,7 +4217,7 @@ void sendDiagRecordingDownload()
   if (!currentRequest || g_responseSent) return;
   uint64_t since = 0;
   if (hasArgCompat("since")) since = strtoull(argCompat("since"), nullptr, 10);
-  if (platformMaxFreeBlock() < 8192) { sendApiBusy(F("low heap")); return; }
+  if (platformMaxFreeBlock() < 8192) { sendApiBusyLowHeap(); return; }
   sendRemoteTelemetryDownload(since);
 }
 #endif   // HAS_REMOTE_TELEMETRY: the recording routes (TASK-2984, ADR-268)

@@ -192,6 +192,7 @@ static void dumpDebugInfo() {
     Debugf(PSTR("webfile_pending_hwm: %u\r\n"), (unsigned)state.heapdiag.iWebfilePendingHwm);
     Debugf(PSTR("tcp_active_pcbs: %u\r\n"), (unsigned)state.heapdiag.iTcpActivePcbs);
     Debugf(PSTR("rest_503: %lu\r\n"), (unsigned long)state.heapdiag.iRest503Count);
+    Debugf(PSTR("rest_lowheap: %lu\r\n"), (unsigned long)state.heapdiag.iRestLowHeapCount);
     Debugf(PSTR("webfile_503: %lu\r\n"), (unsigned long)state.heapdiag.iWebfile503Count);
     Debugf(PSTR("webconn_503: %lu\r\n"), (unsigned long)state.heapdiag.iWebConn503Count);
     Debugf(PSTR("weback_abort: %lu\r\n"), (unsigned long)state.heapdiag.iWebAckAbortCount);

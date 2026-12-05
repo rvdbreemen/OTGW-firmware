@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : graphHistoryStuff.ino
-**  Version  : v2.0.0-beta.567
+**  Version  : v2.0.0-beta.568
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -101,7 +101,7 @@ void graphHistoryTick()
 // fail JSON.parse in the browser, which falls back to 'idle' and retries.
 void sendGraphHistory()
 {
-  if (platformMaxFreeBlock() < 8192) { sendApiBusy(F("low heap")); return; }
+  if (platformMaxFreeBlock() < 8192) { sendApiBusyLowHeap(); return; }
 
   // TASK-1963 (ADR-245): ?hours=N (1..168) asks for a longer window than the default 24 h; a window
   // of more than GRAPH_HIST_MAX_EMIT ring slots comes back thinned (graphHistMakeSnapshot).
