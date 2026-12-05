@@ -3,11 +3,11 @@ id: TASK-2901
 title: >-
   PoC: outbound TLS on a board without PSRAM with dynamic mbedTLS buffers
   (pioarduino custom_sdkconfig)
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-15T09:35:00Z'
-updated_date: '2026-11-19T23:53:00Z'
+updated_date: '2026-12-05T07:45:00Z'
 labels:
   - research
   - tls
@@ -193,3 +193,9 @@ RISK flash (coordinator 2026-11-20): poc.31 app 98.9 % (free 25,072 B of 2,293,7
 
 2026-11-19 ~00:10 test_remote_telemetry_policy.py red on poc.27 in the Linux container (2 failures: test_schedule_without_jitter, test_jitter_bounds expected the old 5 min / 24 h backoff). Hidden on the Windows host because the file skips without g++. poc.25 replaced that schedule and tests/test_remote_telemetry_backoff.py checks the new one on the real backoffMs() (red on c2623c057). Removed the two superseded tests, their B rows and constants, and pointed the docstring to the backoff test: policy OK (with g++), OK skipped=5 (without), backoff OK. Still stale, needs a firmware bump so left to the next firmware commit: RemoteTelemetryPolicy.h header comment line 8 ('5 min after the first failure ...').
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Closed on Robert's waiver, interactive 08:42 (CLI AskUserQuestion, relayed by the coordinator at 08:42, not a DM id). Option chosen, verbatim: "Sluiten als vervangen, met jouw woorden (Recommended)". Reason: superseded. Waived AC text: AC#2: Bench on the no-PSRAM unit (bench-tester): 20 HTTPS POSTs of a 4 KB mix record to the collection point through the Cloudflare Tunnel succeed with certificate verification; peak heap during the handshake, largest free block and low-water recorded, also with the web UI open | AC#3: No regression on that unit in a 1 h soak with uploads every 60 s (no reboot, loop gap within normal, MQTT and web UI working); capture transcript | AC#4: Result and a recommendation (adopt, adopt with limits, or fall back to payload encryption) put to Robert | AC#5: Bench on the PSRAM Classic (.63, Classic + ESP32-S3 with PSRAM), same poc.10 build, collection point https://telemetry.vandenbreemen.net: uploads with HTTP 200 and certificate verification for 30 min, free internal heap / largest block / PSRAM before and during uploads recorded, also with BLE on and the web UI open; decode_all + compare_telnet lossless; no reboot | AC#6: End-to-end proof (Robert 2026-11-19): a known field capture is replayed on .63, streamed via remote telemetry to the collection point, downloaded with decode_all.py into OTGW-field-data/bench-63/<date>_<fw>_remote-telemetry/ with an INDEX.md row, its OT frames match the replayed input (lossless, gaps named), and the analyze-capture skill runs on the downloaded folder. Risk that stays: The 20-POST run and the 1 h TLS soak of this task are not proven; they return in the 24 h soak with telemetry on. Follow-up: none.
+<!-- SECTION:FINAL_SUMMARY:END -->

@@ -3,11 +3,11 @@ id: TASK-3091
 title: >-
   REST in-flight cap: measure the real maximum (N sweep 2..8) and raise
   REST_MAX_INFLIGHT if the evidence allows (Robert, priority)
-status: In Progress
+status: Done
 assignee:
   - '@otgw-poc-dev'
 created_date: '2026-11-25T23:22:00Z'
-updated_date: '2026-11-27T15:17:00Z'
+updated_date: '2026-12-05T07:45:00Z'
 labels:
   - rest
   - heap
@@ -46,3 +46,9 @@ AC3 done 2026-11-26 (otgw-webui): scripts/loadtest_sweep.py --restcap sweeps the
 
 2026-11-27 otgw-poc-dev: tests/test_loadtest_restcap_sweep.py is flaky under host load (failed once in a full -j 2 run next to a 190 s test_beta_publish run, test_a_higher_cap_sheds_fewer_503_and_the_cap_is_restored; 2 of 2 alone 30/30 OK): run it alone.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Closed on Robert's waiver, interactive 08:42 (CLI AskUserQuestion, relayed by the coordinator at 08:42, not a DM id). Option chosen, verbatim: "Sluiten, dekking zit in 3230 (Recommended)". Reason: coverage sits in TASK-3230. Waived AC text: AC#1: A prerelease-only runtime override of the cap exists: debug-flag table entry 'restcap' (REST name and telnet key), default 2 = unchanged, range 2..8, RAM-only, under #if defined(_VERSION_PRERELEASE), one separate commit, host test red/green plus a mutant, the stable keeps the compile-time default 2 | AC#2: The decision rule above is confirmed by the architect and the coordinator and recorded in this task BEFORE the first measurement run | AC#4: Bench report on .63 AND .61 (heap-limited only there) with the numbers per arm, evidence under OTGW-field-data with SHA256SUMS | AC#5: Decision recorded: a new default N (ADR-165 superseded by a new ADR through adr-kit with the data) or 'stay at 2' with the evidence; the web UI queue (ADR-184, 2 in flight) follows the decision and the result states whether it changes. Risk that stays: The restcap override, bench numbers and decision on the default N are not done here; TASK-3230 covers the REST cap item. Follow-up: none.
+<!-- SECTION:FINAL_SUMMARY:END -->

@@ -8,7 +8,7 @@ status: In Progress
 assignee:
   - '@otgw-dev'
 created_date: '2026-11-20T17:04:00Z'
-updated_date: '2026-11-26T06:04:00Z'
+updated_date: '2026-12-05T07:45:00Z'
 labels:
   - build
   - flash-size
@@ -93,4 +93,12 @@ CORRECTION to the note above: evaluate.py --quick on THIS lane (lane-5e-trim at 
 2026-11-25 DECISION NOTE (coordinator order). WHICH GAP THE GATE USES, from the code: scripts/check_app_size.py measures the built firmware.bin of every esp32-combo build and has no notion of prerelease or stable (build.py app_size_fail_limit: 99.5 % until 2026-11-29, default 98 % from 2026-11-30). So both gaps are real: a prerelease (dev beta) build must save 13,972 B (2,261,856 B -> 2,247,884 B), a stable build 11,860 B (2,259,744 B -> 2,247,884 B); the 2,112 B difference is the prerelease-only code. Open question for Robert: is the 98 % gate meant for the beta builds on dev as well? As coded it is. SAVINGS (favicon done, rest computed from the beta.429 ELF, nothing built): favicon 2,742 + mbedTLS switches 9,675 + DTLS 869 + unused curves >= 968 = >= 14,254 B: margin >= 2,394 B on the stable gap but only >= 282 B on the prerelease gap, with the curve figure a lower bound. LOCAL COMMITS (not pushed, lane stays off dev): 9f7dedc24 favicon (beta.431), 050a75bc5 esp32-combo-trim env + build.py target + tests/test_trim_env_config.py. DRAFT ADR TEXT (Proposed, guideline-level; number, frontmatter and gates for adr-kit / otgw-architect): D:\Users\Robert\Documents\GitHub\RvdB\OTGW-build-artifacts\adr-draft-mbedtls-trim-TASK-2980.md. NEXT STEP, needs the coordinator's lock and Robert's go on the risk list: one hybrid build of esp32-combo-trim with its own PLATFORMIO_CORE_DIR (measure only), then the WPA2/WPA3/mixed + OTA + upload matrix on .61 and .63; adoption into esp32-combo is a separate decision after that (coordinator's lean: measure now, adopt after the 2.0.0 stable if the matrix is not done by 27 Nov).
 
 2026-11-26 otgw-dev: RE-SCOPE. Robert (DM 1575388418098069604, A): repartition the combo 4MB table, app0 +64K (0x240000), LittleFS 704K at 0x340000, instead of the mbedTLS trim. Facts, plan and the old-table OTA analysis: OTGW-field-data/_comms/partition_repartition_facts.md. Measure build of esp32-combo-trim stopped at the coordinator's order (attempt 5 of 5): no byte figure; environment findings: hybrid compile needs PlatformIO 6.1.19 (6.2.0 swaps tool-scons to 4.41101 which lacks SCons.Tool.FortranCommon), a separate core copy (D:/DevData/platformio-otgw-trim), and custom_component_remove of the esp_insights family (generated https_server.crt.S not found by the SCons build of platform 55.03.35). Computed, not built: switches 9,675 + DTLS 869 + curves >=968 = >=11,512 B; favicon and update.html minify are already in the merged tree (15,924 B gap).
+
+2026-12-05 08:4x otgw-docs: status back to In Progress. Robert's interactive option waived AC3 only ('AC3 afvoeren, nieuwe grens op de nieuwe slot'); AC2 (DER roots, debug-port feature, compile-time debug level, landed or dropped with before/after bytes) has no waiver and no tick. The AC3 waiver stays recorded in the Final Summary; follow-up TASK-3283.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Closed on Robert's waiver, interactive 08:42 (CLI AskUserQuestion, relayed by the coordinator at 08:42, not a DM id). Option chosen, verbatim: "AC3 afvoeren, nieuwe grens op de nieuwe slot (Recommended)". Reason: AC3 waived, new limit on the new slot. Waived AC text: AC#3: By 2026-11-29 the esp32-combo image with remote telemetry is at or below 98 % of app0 (2,247,884 B), and build.py's temporary 99.5 % gate is returned to 98 %. Risk that stays: LittleFS margin is only 8 KiB. Follow-up: TASK-3283.
+<!-- SECTION:FINAL_SUMMARY:END -->

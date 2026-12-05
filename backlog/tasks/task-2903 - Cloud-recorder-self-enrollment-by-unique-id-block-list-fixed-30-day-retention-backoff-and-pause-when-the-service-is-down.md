@@ -3,11 +3,11 @@ id: TASK-2903
 title: >-
   Cloud recorder: self-enrollment by unique id, block list, fixed 30-day
   retention, backoff and pause when the service is down
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-15T13:17:00Z'
-updated_date: '2026-11-15T13:36:00Z'
+updated_date: '2026-12-05T07:45:00Z'
 labels:
   - cloud-recording
 dependencies: []
@@ -37,3 +37,9 @@ Robert 2026-11-15. Every gateway enrolls itself with a unique id (from the MAC) 
 
 2026-11-15 host scripts moved to uid: decode_all.py and export_batches.py take <device-uid>, simulate_gateway.py enrolls on an unknown uid, batch_size_study.py creates by uid. Round trip simulate -> export on the new schema: 3,920 frames back, 1 gap line. proof_all_streams.py (image = the poc.2 tlsdyn build), 30 min: no-psram 49 records and psram 30 records, OT, SATTICK and debug bytes identical. Two proof-generator fixes: a record split mid-second now carries the current heap item (the firmware does this with dbgHeap after begin), and formats with a * width are skipped (the device sends those as line raw).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Closed on Robert's waiver, interactive 08:42 (CLI AskUserQuestion, relayed by the coordinator at 08:42, not a DM id). Option chosen, verbatim: "Sluiten als vervangen, met jouw woorden (Recommended)". Reason: superseded by TASK-2904 / poc.25. Waived AC text: AC#3: Firmware: enroll/login by uid with a per-device secret in NVS, reads blocked from the auth record and turns telemetry off (persisted) when blocked. Risk that stays: The per-device secret in NVS of AC3 is not built as written; the replacement carries enrollment. Follow-up: none.
+<!-- SECTION:FINAL_SUMMARY:END -->
