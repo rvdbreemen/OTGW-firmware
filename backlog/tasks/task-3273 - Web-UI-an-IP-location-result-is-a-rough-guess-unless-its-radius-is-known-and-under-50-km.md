@@ -3,11 +3,11 @@ id: TASK-3273
 title: >-
   Web UI: an IP location result is a rough guess unless its radius is known and
   under 50 km
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-04 23:14'
-updated_date: '2026-12-04 23:18'
+updated_date: '2026-12-05 01:34'
 labels:
   - 2.x
 milestone: 2.0.0
@@ -32,4 +32,6 @@ The IP-result card of the location dialog warns only when g.km > LOC_ROUGH_KM (v
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-05 00:2x: fix v2.js (rough = km === null || km >= LOC_ROUGH_KM, one line). Tests tests/webui/location-dialog-3227.test.mjs: 4 new cases (radius 50, none, 20, 49). RED on origin/dev 940e33ec0: 20 tests, 18 pass, 2 fail (radius 50 and no radius: no warning, Use first). GREEN on the fix: 20/20. i18n-lang 6/6, i18n-no-hardcoded 3/3, evaluate.py --quick 0 failed. Optional town-search start tab NOT done (not asked as a must; the existing Change button reaches it in one click). No new text, no new key, no new host. Commit c5a545bf6 on lane/ba-georough, banner beta.550 (claimed by other lanes too; whoever pushes first keeps it). Not verified: real GeoJS answer, any build or hardware.
+
+2026-12-05 02:50 LANDED on origin/dev as 8bf475844 (banner beta.551). Bench PASS on .63 (ledger line 2026-12-05 02:26 bench-tester (c)): GeoJS radius 50 and no radius show the rough-guess warning with Change before Use; radius 20 shows none; location 0,0 restored. Host test location-dialog-3227 20/20 on the rebased commit, evaluate.py --quick 104 passed 0 failed.
 <!-- SECTION:NOTES:END -->
