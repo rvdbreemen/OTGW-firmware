@@ -45,6 +45,8 @@ grep -cE "Successfully created ESP32S3 image" build/logs/latest.log   # 2 for fi
 grep -c  "Build completed successfully" build/logs/latest.log         # 1
 ```
 
+After you start a build, within 3 minutes the log must show compile lines: the live log is the `build/logs/build-<YYYYmmdd-HHMMSS>.log` path that `build.py` prints at the start (`latest.log` is copied only when the run ends), or your own log. An exit code or a banner alone proves nothing: a quoting error in `cmd` printed "EXIT 0" and no build ran on 2026-12-05. Report "build started" only with the first compile line and its time.
+
 Build targets on `dev` (`build.py --target` choices; ESP8266 exists only on `otgw-1.x.x`):
 
 | Target | Hardware | Asset name token |
