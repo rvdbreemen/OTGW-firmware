@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-05T05:40:00Z'
-updated_date: '2026-12-05T05:42:00Z'
+updated_date: '2026-12-05T05:50:00Z'
 labels:
   - remote-telemetry
 milestone: 2.0.0
@@ -18,7 +18,7 @@ ordinal: 1257000
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-Follow-up demanded by ADR-312 (Accepted: blacklist-scrub residual risk accepted for the first remote telemetry beta, whitelist as follow-up). The recorder still holds free text: the debug text stream and the EV_RESPONSE text event, which includes the answer to a bridge command on port 25238. TASK-3210 removed the echo line and the ring-full line of a bridge command from the recording; the answer stays in as a named residual risk. Robert, verbatim: 'a' (DM 1578644143171833867, 2026-12-05 05:28:13Z, reply to DM 1578643849155448973): accept the answer to a bridge command in the recording until the whitelist; ADR-302 decision 8 is amended by otgw-architect through ADR-326 (Proposed, not on dev when this task was filed). This task is that whitelist: what the recorder admits as text is a list of known format strings, everything else is dropped. Source today: debug text path RemoteTelemetryTee in RemoteTelemetryDevice.h, EV_RESPONSE in OTGW-Core.ino.
+Follow-up demanded by ADR-312 (Accepted: blacklist-scrub residual risk accepted for the first remote telemetry beta, whitelist as follow-up). The recorder still holds free text: the debug text stream and the EV_RESPONSE text event, which includes the answer to a bridge command on port 25238. TASK-3210 removed the echo line and the ring-full line of a bridge command from the recording; the answer stays in as a named residual risk. Robert, verbatim: 'a' (DM 1578644143171833867, 2026-12-05 05:28:13Z, reply to DM 1578643849155448973): accept the answer to a bridge command in the recording until the whitelist. ADR-326 (Accepted, origin/dev eb5889bac, signer Robert van den Breemen, DM 1578648391938871357, verbatim 'A' to DM 1578647078811205784) amends ADR-302 decision 8 and ADR-312; its whitelist covers both the debug text and the EV_RESPONSE text event. This task is that whitelist: what the recorder admits as text is a list of known format strings, everything else is dropped. Source today: debug text path RemoteTelemetryTee in RemoteTelemetryDevice.h, EV_RESPONSE in OTGW-Core.ino.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria
@@ -33,4 +33,6 @@ Follow-up demanded by ADR-312 (Accepted: blacklist-scrub residual risk accepted 
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-05 06:4x otgw-poc-dev: after creation one phrase in the description (ADR-312 status 'Accepted/Proposed' -> 'Accepted') was fixed with sed on the file instead of the CLI; content otherwise CLI-written. ADR-326 is cited as Proposed and is not on dev at filing.
+
+2026-12-05 06:5x otgw-poc-dev: ADR-326 is Accepted (otgw-architect, eb5889bac); the description no longer says Proposed. Edited through the CLI.
 <!-- SECTION:NOTES:END -->
