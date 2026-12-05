@@ -4775,6 +4775,12 @@ struct SatStatusSnap {
 
 static const char* satTuneReasonName(uint8_t r);   // TASK-1881: defined in the satCurveTune block below
 
+// TASK-3277: the largest free block /api/v2/sat/status needs to start: the per-response snapshot SatStatusSnap (2640 B, DWARF of the
+// beta.550 image; the whole OTGWState copy is 2320 B of it) plus the chunked response object and one ~1.4 KB TCP window. Estimated need
+// about 4.5 KB, not measured on a unit; the floor keeps ~1.5 KB above it and stays above REST_BUSY_MIN_MAXBLOCK (4096), below which the
+// 503 itself cannot be built (sendApiBusy aborts the connection).
+static const uint32_t SAT_STATUS_MIN_BLOCK = 6144;
+
 void satSendStatusJSON()
 {
   const uint32_t startMs = millis();
@@ -4786,8 +4792,9 @@ void satSendStatusJSON()
   // precision is intentionally not reintroduced. satBLESendStatusJSON() appends
   // its ble_* fields into the same open root object before the final endObject().
   // The chunked path allocates only the small fixed snapshot (no whole-response
-  // cbuf); guard the snapshot alloc against a fragmented heap (mirrors device/info).
-  if (platformMaxFreeBlock() < 8192) { sendApiBusyLowHeap(); return; }
+  // cbuf); guard the snapshot alloc against a fragmented heap. TASK-3277: the floor is what this handler needs
+  // (SAT_STATUS_MIN_BLOCK), not the 8192 of device/info: with a largest block of 7-8 KB the SAT page got no status for a minute.
+  if (platformMaxFreeBlock() < SAT_STATUS_MIN_BLOCK) { sendApiBusyLowHeap(); return; }
 
   // Freeze every volatile input ONCE (see SatStatusSnap above). Helpers are called
   // in their original relative order so any side-effects (satGetOutsideTemp resolves
