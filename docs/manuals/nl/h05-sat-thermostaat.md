@@ -296,7 +296,7 @@ verwarmingshardware. In simulatiemodus:
   zichtbaar) in plaats van naar de PIC/ketel gestuurd.
 - Zijn alle MQTT-topics en REST API-waarden beschikbaar met gesimuleerde data.
 
-Anders dan de vroege experimentele versie (die alleen de ruimtetemperatuur modelleerde)
+Anders dan de eerste versie (die alleen de ruimtetemperatuur modelleerde)
 modelleert de simulator nu ook de **ketelzijde**, zodat de cyclusclassificatie, de
 vlam-toestandsmachine, de 4-uurs-statistieken, de dagelijkse verwarmingscurve-aanbeveling
 allemaal onder simulatie draaien:

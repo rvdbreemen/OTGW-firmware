@@ -154,8 +154,7 @@ For each AC in order:
 the firmware port does (`src/OTGW-firmware/SAT*.ino`). Any statement about what SAT
 should do needs a citation to a recorded decision or our firmware; a statement about Alex Wijn's
 SAT (a reference, not leading) cites `other-projects/SAT-develop/custom_components/sat/<file>:<line>`, opened
-in this run; without one, leave it out and list it as a finding. SAT stays described as
-experimental and opt-in unless the release notes say otherwise.
+in this run; without one, leave it out and list it as a finding. SAT stays described asoff by default and opt-in unless the release notes say otherwise.
 
 ### 3B: API documentation subagent
 

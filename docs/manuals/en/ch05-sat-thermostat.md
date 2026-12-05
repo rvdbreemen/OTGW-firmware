@@ -270,7 +270,7 @@ hardware. In simulation mode:
   surfaced) instead of being sent to the PIC/boiler.
 - All MQTT topics and REST API values are available, driven by simulated data.
 
-Unlike the early experimental version (which modelled only room temperature), the
+Unlike the first version (which modelled only room temperature), the
 simulator now models the **boiler side** too, so the cycle classifier, flame-health state
 machine, 4-hour statistics and the daily heating-curve recommendation
 all run under simulation:

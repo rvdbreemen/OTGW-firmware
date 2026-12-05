@@ -130,10 +130,13 @@ from the file at create time.
 
 1. Release notes: `docs/releases/RELEASE_NOTES_<semver>-beta.N.md`. For beta.N+1
    start from the previous beta's file. Required sections: disclaimer (beta, what
-   was NOT tested: soak, OS runs), SAT experimental/opt-in, changes since the last
+   was NOT tested: soak, OS runs), SAT off by default and opt-in, changes since the last
    beta, Before you flash (save settings, USB first flash for a new S3 Mini,
    `/update` with the zip for units on 2.0.0, port 25238 opt-in), BREAKING changes,
    Known issues, How to report.
+   The SAT section is headed `## SAT is off by default` (Robert, 2026-12-05, TASK-3281: SAT is no longer called experimental). It states plain facts: off by default,
+   opt-in, what changed in SAT, what was checked and what was not (for example no real boiler on this build). No "experimental", no "beta feature", no "use at your own
+   risk", no marketing word.
    **Structure and language** (TASK-2969 R4; Robert 2026-11-27: always write which builds are in the beta
    and which functions were added, completely, in plain language without programming terms): a short plain head
    first (about 15 lines: what this beta is, who it is for, how to update, what is not tested; it names the two supported hardware
@@ -269,7 +272,7 @@ Build evidence is ledger lines, not chat: the developer adds the `build` line (h
    the header up to and including "What changed since <previous beta>", a short "Earlier changes"
    section that links the full file at the tag
    (`https://github.com/rvdbreemen/OTGW-firmware/blob/v<semver>-beta.N/docs/releases/RELEASE_NOTES_<semver>-beta.N.md`),
-   then every section from "SAT is experimental and opt-in" to the end. Check its size
+   then every section from "SAT is off by default" to the end. Check its size
    (`wc -c`) and that it has no em dash, and pass it with `--notes-file "$SCRATCH/body.md"`.
 
 #### Pages manifest for the one-click upgrade (TASK-3240, ADR-321)
@@ -362,7 +365,7 @@ Every post (the #alpha-testing zip post, the #beta-testing announcement) gets it
    Content, for testers coming from 1.x:
    - title line with the version, the release link, and "changes since beta.<previous announced>"
    - what 2.x is (ESP32-S3, S3 Mini replaces the Wemos, PIC stays, combo zip)
-   - the full change list as above, SAT experimental and off by default
+   - the full change list as above, SAT off by default
    - BREAKING changes since the previous announced beta, each on its own line
    - the beta disclaimer: what was not tested, stay on 1.x if you need stability,
      going back to 1.x means the Wemos back in

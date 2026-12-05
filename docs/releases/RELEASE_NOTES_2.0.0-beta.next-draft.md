@@ -2,6 +2,8 @@
 
 Not a release yet. Skeleton for the next public beta after beta.474. Order of Robert, 28 Nov 08:37 (relayed by the coordinator): SAT changes go first, the 14:00 beta is dropped, and the next beta is ONE combined image: the Saturday set plus the SAT mode-switching cleanup, at the first slot after the SAT lane is green, benched and soaked. The remote telemetry and flash table beta is on HOLD with no date (see the HOLD blocks). Lines marked [BENCH-TBD] are filled from the bench of that build; [verify] lines may not go out as they stand. One line per user-visible change; every claim is checked again at the release commit. Not pushed to the public. No Sergeant D entry numbers and no names in public text.
 
+> **SAT (the Smart Autotune Thermostat) is off by default.** [one plain sentence: what this beta changes in SAT, or that it changes nothing in how SAT controls the boiler; what was checked and what was not, for example no real boiler on this build]
+
 ## Heads-up
 
 <!-- HOLD since 2026-11-28 08:32 (coordinator, Robert's order): the heads-up "the beta after this one needs a one-time USB flash" is REMOVED from the live notes, because the next beta is the SAT beta without the table. Bring a heads-up back only when the table beta has a date. The migration text stays below, in the HOLD block. -->
