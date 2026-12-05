@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.0-beta.571
+**  Version  : v2.0.0-beta.572
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -299,6 +299,12 @@ static void sendApiBusy(const __FlashStringHelper* message) {
 // page counted refusals the device did not (bench 2026-12-05: 25 of 27). Every such refusal is counted here, then answered as before.
 static void sendApiBusyLowHeap() {
   state.heapdiag.iRestLowHeapCount++;
+  {   // the largest block at the refusal (TASK-3276): which block sizes the floors refuse at
+    const uint32_t mb = platformMaxFreeBlock();
+    const uint16_t b = (mb > 0xFFFFu) ? (uint16_t)0xFFFF : (uint16_t)mb;
+    state.heapdiag.iRestLowHeapLastBlock = b;
+    if (b < state.heapdiag.iRestLowHeapMinBlock) state.heapdiag.iRestLowHeapMinBlock = b;
+  }
 #if defined(_VERSION_PRERELEASE)
   g_restRefused[RGR_LOWHEAP]++;
 #endif
@@ -3798,6 +3804,8 @@ void sendDeviceInfoV2()
     je.field(F("hd_ack_low_files"),        (uint32_t)snap->st.heapdiag.iAckLowFiles);
     je.field(F("hd_rest_503"),             snap->st.heapdiag.iRest503Count);
     je.field(F("hd_rest_lowheap"),         snap->st.heapdiag.iRestLowHeapCount);
+    je.field(F("hd_rest_lowheap_min_block"),  (uint32_t)(snap->st.heapdiag.iRestLowHeapCount ? snap->st.heapdiag.iRestLowHeapMinBlock : 0));
+    je.field(F("hd_rest_lowheap_last_block"), (uint32_t)snap->st.heapdiag.iRestLowHeapLastBlock);
     je.field(F("hd_webfile_503"),          snap->st.heapdiag.iWebfile503Count);
     je.field(F("hd_webconn_503"),          snap->st.heapdiag.iWebConn503Count);
     je.field(F("hd_weback_abort"),         snap->st.heapdiag.iWebAckAbortCount);

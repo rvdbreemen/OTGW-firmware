@@ -32,7 +32,7 @@ STUBS = r"""
 #include <cstring>
 struct __FlashStringHelper;
 #define F(x) ((const __FlashStringHelper*)(x))
-struct { struct { uint32_t iRest503Count = 0, iRestLowHeapCount = 0; } heapdiag; } state;
+struct { struct { uint32_t iRest503Count = 0, iRestLowHeapCount = 0; uint16_t iRestLowHeapMinBlock = 0xFFFF, iRestLowHeapLastBlock = 0; } heapdiag; } state;
 static uint32_t g_maxBlock = 0;
 static uint32_t platformMaxFreeBlock() { return g_maxBlock; }
 static bool restForceStarved() { return false; }
@@ -48,10 +48,12 @@ int main(int argc, char** argv) {
   g_maxBlock = (uint32_t)atol(argv[1]);
   const int n = atoi(argv[2]);
   for (int i = 0; i < n; i++) sendApiBusyLowHeap();
+  if (argc > 3) { g_maxBlock = (uint32_t)atol(argv[3]); sendApiBusyLowHeap(); }   // a second refusal at another block size
   uint32_t lh = 0;
 #if defined(_VERSION_PRERELEASE)
   lh = g_restRefused[RGR_LOWHEAP];
 #endif
+  printf("MINB %u LASTB %u\n", (unsigned)state.heapdiag.iRestLowHeapMinBlock, (unsigned)state.heapdiag.iRestLowHeapLastBlock);
   printf("LOWHEAP %u R503 %u GATELOW %u OTHERGATE %u ABORT %d S503 %d RA %d MSG %s\n", (unsigned)state.heapdiag.iRestLowHeapCount,
          (unsigned)state.heapdiag.iRest503Count, (unsigned)lh,
 #if defined(_VERSION_PRERELEASE)
@@ -91,7 +93,7 @@ class LowHeapCount(unittest.TestCase):
 
     def run_exe(self, name, maxblock, n):
         out = subprocess.run([str(self.exe[name]), str(maxblock), str(n)], capture_output=True, text=True, timeout=20).stdout
-        m = re.match(r"LOWHEAP (\d+) R503 (\d+) GATELOW (\d+) OTHERGATE (\d+) ABORT (-?\d+) S503 (\d+) RA (\d+) MSG ?(.*)", out.strip())
+        m = re.search(r"LOWHEAP (\d+) R503 (\d+) GATELOW (\d+) OTHERGATE (\d+) ABORT (-?\d+) S503 (\d+) RA (\d+) MSG ?(.*)", out.strip())
         self.assertIsNotNone(m, out)
         return dict(zip(("lowheap", "r503", "gatelow", "othergate", "abort", "s503", "ra", "msg"),
                         [int(x) for x in m.groups()[:7]] + [m.group(8)]))
@@ -105,6 +107,19 @@ class LowHeapCount(unittest.TestCase):
                 if name == "pre":
                     self.assertEqual(r["gatelow"], n)
                     self.assertEqual(r["othergate"], 0)
+
+    def test_block_size_at_refusal_is_kept(self):
+        for name in self.exe:
+            out = subprocess.run([str(self.exe[name]), "6000", "1", "5000"], capture_output=True, text=True, timeout=20).stdout
+            m = re.search(r"MINB (\d+) LASTB (\d+)", out)
+            self.assertIsNotNone(m, out)
+            self.assertEqual((int(m.group(1)), int(m.group(2))), (5000, 5000), name)   # min over 6000, 5000; last = 5000
+            out = subprocess.run([str(self.exe[name]), "5000", "1", "7000"], capture_output=True, text=True, timeout=20).stdout
+            m = re.search(r"MINB (\d+) LASTB (\d+)", out)
+            self.assertEqual((int(m.group(1)), int(m.group(2))), (5000, 7000), name)   # min stays 5000, last moves to 7000
+            out = subprocess.run([str(self.exe[name]), "200000", "1"], capture_output=True, text=True, timeout=20).stdout
+            m = re.search(r"MINB (\d+) LASTB (\d+)", out)
+            self.assertEqual((int(m.group(1)), int(m.group(2))), (65535, 65535), name)   # capped at 65535
 
     def test_answer_unchanged(self):
         for name in self.exe:
@@ -125,6 +140,8 @@ class LowHeapCount(unittest.TestCase):
         self.assertIn('F("hd_rest_lowheap")', txt)
         self.assertIn('F("gate_lowheap")', txt)
         self.assertIn("gate_lowheap=%lu", txt)
+        self.assertIn('F("hd_rest_lowheap_min_block")', txt)
+        self.assertIn('F("hd_rest_lowheap_last_block")', txt)
 
 
 if __name__ == "__main__":
