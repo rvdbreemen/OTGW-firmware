@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-05T05:40:00Z'
-updated_date: '2026-12-05T05:50:00Z'
+updated_date: '2026-12-05T06:58:00Z'
 labels:
   - remote-telemetry
 milestone: 2.0.0
@@ -35,4 +35,6 @@ Follow-up demanded by ADR-312 (Accepted: blacklist-scrub residual risk accepted 
 2026-12-05 06:4x otgw-poc-dev: after creation one phrase in the description (ADR-312 status 'Accepted/Proposed' -> 'Accepted') was fixed with sed on the file instead of the CLI; content otherwise CLI-written. ADR-326 is cited as Proposed and is not on dev at filing.
 
 2026-12-05 06:5x otgw-poc-dev: ADR-326 is Accepted (otgw-architect, eb5889bac); the description no longer says Proposed. Edited through the CLI.
+
+2026-12-05 otgw-architect (coordinator 08:00): the description's 'TASK-3210 removed the echo line and the ring-full line' is not true at origin/dev 91531a831: OTDirect.ino:1024 Debug(ot_log_buffer) in otDirectBridgeEvent() is called at :1118 after the mute ends at :1115, and OTGW-Core.ino:4572 (ring-full OTDebugTf printing the command) is reached from the bridge at OTDirect.ino:1123 without a mute; TASK-3210 is To Do. It becomes true with the push of the TASK-3210 commits. ADR-326 decision 2 already says both lines remain TASK-3210 points 1 and 2 under ADR-312, so the ADR needs no change.
 <!-- SECTION:NOTES:END -->

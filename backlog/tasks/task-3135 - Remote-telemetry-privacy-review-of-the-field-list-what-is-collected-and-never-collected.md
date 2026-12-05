@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-11-27T19:01:00Z'
-updated_date: '2026-12-03T19:16:00Z'
+updated_date: '2026-12-05T06:58:00Z'
 labels: []
 milestone: 2.0.0
 dependencies: []
@@ -23,10 +23,10 @@ Robert's order (relayed by the coordinator 2026-11-27 19:5x): remote telemetry i
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 One field list file: every recorded field or event, its source, its redaction; reviewed by otgw-architect with findings resolved
+- [x] #1 One field list file: every recorded field or event, its source, its redaction; reviewed by otgw-architect with findings resolved
 - [x] #2 Never collected: IP, MAC, SSID, BSSID, host names, user names, e-mail, passwords, tokens, API keys, MQTT credentials, location beyond what the ADR allows; a host test greps a recorded sample for each and fails on a mutant that leaks one
 - [ ] #3 The pseudonymous ID cannot be derived back to the MAC by a reader of the stored data
-- [ ] #4 R1/R2 (coordinator 2026-11-28 21:20, owner otgw-poc-dev on the rebased telemetry lane): settings.mqtt.sHaprefix and settings.sat.sPresetSyncTopic are in remoteTelemetryScrubWords() and refreshed with the other setting words; tests/test_remote_telemetry_privacy_sample.py carries both values in the sample and the no-word-list mutant leaks both; R3 field-list row Debug text lists the full word set; R4 (an MQTT user of 1-2 characters is not masked) is named as a known limit in the privacy text
+- [x] #4 R1/R2 (coordinator 2026-11-28 21:20, owner otgw-poc-dev on the rebased telemetry lane): settings.mqtt.sHaprefix and settings.sat.sPresetSyncTopic are in remoteTelemetryScrubWords() and refreshed with the other setting words; tests/test_remote_telemetry_privacy_sample.py carries both values in the sample and the no-word-list mutant leaks both; R3 field-list row Debug text lists the full word set; R4 (an MQTT user of 1-2 characters is not masked) is named as a known limit in the privacy text
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -43,4 +43,12 @@ O2 evidence (this session, otgw-architect, one process, CPU 30 % and 7.2 GB free
 2026-12-02 06:2x (otgw-poc-dev, from git, nothing pushed, nothing built): AC4 commits 8e3168ccb and 98316c325 (local branch lane-poc-tel-ac4, worktree wt-poc-tel) are on NO remote branch and not ancestors of origin/dev f6065328a (origin/dev has none of the remote-telemetry files: RemoteTelemetryDevice.h, field-list.md, the privacy tests). They ARE carried by the flip lane under other hashes: 8335ea1ee (= 8e3168ccb) and 57db83413 (= 98316c325), both ancestors of lane/telemetry-flip-real c42f7af8a; patch-id of the 5 substantive files identical (420e1a9cc15f), blobs of tests/test_remote_telemetry_privacy_wiring.py, RemoteTelemetryDevice.h, tests/remote_telemetry_privacy_sample.cpp, docs/telemetry/field-list.md and tests/test_remote_telemetry_privacy_sample.py identical at both tips. So no AC4 commit has to join the flip. Host tests on the flip tip: test_remote_telemetry_privacy_sample Ran 2 OK, test_remote_telemetry_privacy_wiring Ran 10 OK. A rebase of lane-poc-tel-ac4 onto origin/dev is not a useful prep: the lane is 222 commits ahead / 244 behind with 34 merges, a trial merge has 65 conflicted paths (62 content, 2 modify/delete, 1 submodule). Release criteria R1-R5 + R3b (8 h) in _comms/telemetry_proof_plan_2026-11-28.md; none run on a current build.
 
 2026-12-02 06:2x (otgw-poc-dev): shared stash list checked after my stash mishap in a temp worktree (git stash pop kept its entry on conflict): git stash list = 7 entries now (coord-beta224-wolf, autostash, Teleport auto-stash, WIP c4b4a9a1a, maintree-sync-2026-11-02, wt1479-pre-rebase-backup, TASK-1331 blocked by review); the reflog of the stash ref shows no drop or pop entry; I did not record a count BEFORE the mishap, so the proof of 'unchanged' is the intact reflog, not a before/after number.
+
+2026-12-05 08:0x otgw-architect, review of every recorder and uploader field at origin/dev 91531a831 (coordinator order 07:56), full table in OTGW-field-data/_comms/telemetry_privacy_review_2026-12-05.md. No upload or record field carries IP, MAC, SSID, BSSID, name or e-mail as a field: upload bodies RemoteTelemetryDevice.h:1030, :1034, :1055 (label empty, fw, board), :1190-1191; every event writer :632-911 (EV_NET u32 is 0 when up via diagNetField localRecording.h:320; EV_DALLAS drops the ROM id :769; EV_FW extension only; EV_S0, EV_TELNET_KEY, EV_BRIDGE_IN, EV_DATE never written); EV_SETTING values through diagRedactSetting localRecording.h:342 (numbers and booleans only, else set/empty). Free text (debug text, command and response events, MQTT, REST bodies) passes diagScrubAll localRecording.h:412. Named exception: ADR-326 (bridge answer, EV_RESPONSE and Debugln). Field-list rows match the writers.
+
+2026-12-05 otgw-architect, evidence run on origin/dev 91531a831: python tests/test_remote_telemetry_privacy_sample.py 'Ran 2 tests in 61.781s OK' (the second test runs the mutants, each leaks exactly its set); tests/test_remote_telemetry_scrub_vectors.py 'Ran 2 ... OK'; tests/test_remote_telemetry_privacy_wiring.py 'Ran 10 ... OK'; tests/test_remote_telemetry_no_addresses.py 'Ran 8 ... OK'. AC4: R1/R2 in remoteTelemetryScrubWords() RemoteTelemetryDevice.h:410-421 and refreshed in remoteTelemetryRefreshSettingWords() :1938-1953; the sample test carries both at tests/test_remote_telemetry_privacy_sample.py:44 ('ha-prefix', 'preset-topic'); R3: field-list.md row Debug text names 'discovery prefix' and 'preset-sync'; R4 named as Known limit at the end of docs/telemetry/field-list.md.
+
+2026-12-05 otgw-architect, scrub limits (all inside the residual ADR-312 accepted, not new findings, coordinator 08:00): a hostname with an unknown ending is not masked unless it is a cached word, for example fritz.box ('box' is not in kTld, localRecording.h:259); words shorter than 3 characters (R4); another device's MAC as 12 bare digits without a letter a-f (localRecording.h:242, about 0.4 percent of MACs); a person's name in free text. Live bridge residual ADR-312 points 1 and 2 (TASK-3210 To Do): OTDirect.ino:1024 echo via :1118 after the mute ends at :1115, OTGW-Core.ino:4572 ring-full line via OTDirect.ino:1123. Not checked: server-side logs (source IP), a unit, every caller of remoteTelemetryEvUploadPause at RemoteTelemetryDevice.h:1556.
+
+2026-12-05 otgw-architect, AC3 left open: code reading only, no test. The ID is SHA-256(MAC + 16 random bytes in NVS key idsalt), first 50 bits (RemoteTelemetryDevice.h:1963-1983); idsalt is only read and written at :1972 and :1977 and removed at :1788, never sent, so a reader of the stored data cannot test MAC guesses. A host test that checks the record and the PocketBase bodies never carry the salt or the MAC would make AC3 tickable.
 <!-- SECTION:NOTES:END -->
