@@ -10,10 +10,26 @@ verified_in: []
 supersedes: []
 superseded_by: null
 format: "canonical"
-topics: ["sat", "thermal comfort", "humidity", "summer simmer index", "settings", "rest api", "mqtt topics"]
-aliases: ["SATthermalcomfort", "SAThumiditytimeout", "sat/humidity", "sat/thermal_comfort"]
-components: ["SATcontrol", "settingStuff", "restAPI", "MQTTstuff"]
-symbols: ["satGetRoomTemp"]
+topics:
+  - "sat"
+  - "thermal comfort"
+  - "humidity"
+  - "summer simmer index"
+  - "settings"
+  - "rest api"
+  - "mqtt topics"
+aliases:
+  - "SATthermalcomfort"
+  - "SAThumiditytimeout"
+  - "sat/humidity"
+  - "sat/thermal_comfort"
+components:
+  - "SATcontrol"
+  - "settingStuff"
+  - "restAPI"
+  - "MQTTstuff"
+symbols:
+  - "satGetRoomTemp"
 context_scope: "selective"
 ---
 
