@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-05T07:56:00Z'
-updated_date: '2026-12-05T08:01:00Z'
+updated_date: '2026-12-05T08:02:00Z'
 labels:
   - webui
   - sat
@@ -39,4 +39,6 @@ Robert, typed 2026-12-05 about 08:55 (interactive, screenshot of the SAT page sh
 2026-12-05 08:59 Robert, typed in the same session, verbatim: "Ik wil de verplaatsing van SAT settings mee gaat in 2.0.0 was." Reading (interpretation, the sentence has a slip): he wants the move of the SAT settings to go with 2.0.0, so this task is IN 2.0.0. Priority raised from medium to high; milestone stays 2.0.0. Whether it blocks the stable release is the coordinator's call with Robert; no change of the stable gate by me.
 
 2026-12-05 09:00 Robert, typed in the same session, verbatim: "De verplaatsing van SAT Settings moet mee in de stable release." This answers the open question of 08:59: the task is IN the stable release, so it is a stable blocker (TASK-1740 gate). Milestone 2.0.0, priority high. No stable date follows from this.
+
+2026-12-05 09:01 Robert, typed in the same session, verbatim: "SAT Tuning hoort ook bij de settings." Scope: the block headed 'SAT tuning' (v2.html:488-489, h_mon.sat_tuning_head; its comment lists curve, PID/PWM, offsets, boiler, thermal, sensors, PV boost, TASK-1211) moves into the new SAT Settings tab together with the other user-settable SAT settings. The self-tune settings (v2.js:7763 sat_tune_title, tools section) are to be checked in the inventory: any self-tune setting the user can change belongs on the tab too; live self-tune status and advice stay display.
 <!-- SECTION:NOTES:END -->
