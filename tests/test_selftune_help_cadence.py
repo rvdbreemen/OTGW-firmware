@@ -35,8 +35,7 @@ class SelfTuneHelpCadence(unittest.TestCase):
         self.assertIn("12 counted hours from at least 2 parts of the day", t)
         self.assertIn("more than 1.0 °C", t)
         self.assertIn("0.05 to 0.20", t)
-        self.assertIn(f"at least {hours} counted hours apart", t)
-        self.assertIn("Without a clock the step is 0.05", t)
+        self.assertIn("After a step the count starts again", t)   # window emptied after a step (SAT_CT_AFTER_SHIFT 0); the no-clock 0.05 fallback lives in ADR-260 and ADR-320 P12, not in the popover
         self.assertNotIn("at most once a day", t)
 
     def test_code_empties_the_window_on_a_change(self):

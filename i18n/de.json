@@ -1087,7 +1087,7 @@
       "satovershootprotection": "Im PWM-Betrieb übersteuert SAT den Vorlauf-Sollwert (CS), damit der Brenner auf kleinster Stufe bleibt. Standard an.",
       "satpushsetpoint": "Das SAT-Ziel an die Thermostatanzeige senden (TC=). Die SAT-Seite zeigt es an, wenn das Thermostat ablehnt. Standard aus.",
       "satfollowthermostat": "Eine Sollwertänderung am Wandthermostat wird zum SAT-Ziel. Braucht aktiviertes SAT.",
-      "satcurveselftune": "SAT passt die Kurvensteilheit um 0,05 an, wenn die letzten 12 gezählten Stunden in dieselbe Richtung zeigen (gezählt: saubere Heizstunde, Sonne tief, kein Warmwasser). Danach zählt SAT neu: mindestens 12 gezählte Stunden zwischen zwei Schritten. Jeder Schritt wird geloggt. Standard an.",
+      "satcurveselftune": "SAT passt die Kurvensteilheit an, wenn die letzten Zählstunden gleich ausschlagen (Zählstunde: reine Heizstunde, tiefe Sonne, kein Warmwasser). Nötig: 12 Zählstunden aus mind. 2 Tagesteilen, mittlere Abweichung über 1,0 °C. Schritt 0,05 bis 0,20, geloggt. Danach zählt SAT neu. Standard an.",
       "satfireplace": "Nur nach Heizkurve heizen, wie ohne Raumsensor. Für einen Raum mit Ofen oder Klimaanlage. Standard aus.",
       "satmqttfallback": "SAT übernimmt den Kessel, wenn MQTT länger als 5 Minuten weg ist (MQTT muss seit dem Start einmal verbunden gewesen sein). Aus: Das Thermostat behält die Regelung.",
       "satwindowdetect": "Das Ziel des Profils Aktivität nutzen, solange ein Fenster als offen gemeldet ist (MQTT sat/window).",

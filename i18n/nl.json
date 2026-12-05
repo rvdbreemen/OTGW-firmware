@@ -1087,7 +1087,7 @@
       "satovershootprotection": "In PWM-modus zet SAT een override op de gevraagde aanvoertemperatuur (CS) om de brander op zijn laagste stand te houden. Standaard aan.",
       "satpushsetpoint": "Het SAT-doel naar het display van de thermostaat sturen (TC=). De SAT-pagina meldt het als de thermostaat weigert. Standaard uit.",
       "satfollowthermostat": "Een setpoint-wijziging op de kamerthermostaat wordt het SAT-doel. Vereist dat SAT is ingeschakeld.",
-      "satcurveselftune": "SAT past de stooklijnhelling met 0,05 aan als de laatste 12 getelde uren dezelfde kant op wijzen (geteld: zuiver verwarmingsuur, zon laag, geen tapwater). Na een stap begint de telling opnieuw, dus stappen liggen minstens 12 getelde uren uit elkaar. Elke stap wordt gelogd. Standaard aan.",
+      "satcurveselftune": "SAT past de stooklijnhelling aan als de laatste getelde uren één kant op wijzen (geteld: schoon verwarmingsuur, lage zon, geen tapwater). Nodig: 12 getelde uren uit minstens 2 dagdelen en gemiddeld meer dan 1,0 °C afwijking. Stap 0,05 tot 0,20, gelogd. Na een stap telt SAT opnieuw. Standaard aan.",
       "satfireplace": "Alleen op de stooklijn verwarmen, zoals zonder kamersensor. Voor een kamer met een kachel of airco. Standaard uit.",
       "satmqttfallback": "SAT neemt de ketel over als MQTT langer dan 5 minuten wegvalt (MQTT moet sinds het opstarten één keer verbonden zijn geweest). Uit: de thermostaat houdt de regie.",
       "satwindowdetect": "Het doel van voorinstelling Activiteit gebruiken zolang een raam open wordt gemeld (MQTT sat/window).",
