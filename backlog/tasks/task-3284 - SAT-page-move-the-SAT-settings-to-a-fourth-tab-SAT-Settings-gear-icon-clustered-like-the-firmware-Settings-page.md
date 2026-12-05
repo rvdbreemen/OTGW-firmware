@@ -1,0 +1,31 @@
+---
+id: TASK-3284
+title: >-
+  SAT page: move the SAT settings to a fourth tab 'SAT Settings' (gear icon),
+  clustered like the firmware Settings page
+status: To Do
+assignee: []
+created_date: '2026-12-05T07:56:00Z'
+labels:
+  - webui
+  - sat
+milestone: 2.0.0
+dependencies: []
+priority: medium
+ordinal: 1260000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Robert, typed 2026-12-05 about 08:55 (interactive, screenshot of the SAT page showing the tabs Thermostat, Control, Technical), verbatim: "In the advanced page of SAT there is a bunch of SAT settings. Can you move them to a seperate tab on that page, it will be come: Thermostat, Control, Technical, SAT Settings. Us a 'tandwiel' icon for the settings. On the settings page, can you use the design as we do for the firmware settings, and cluster the settings in a logical way, so the overview of SAT Settings become more understandable." Where: src/OTGW-firmware/data/v2.html:357-361 (the .sat-views tab strip, buttons .satview-btn data-sv=simple|control|technical, icons are emoji) and v2.js around :8433-8494 (view switch, localStorage key otgw-v2-satview) and :7474 (SAT page). New tab data-sv=settings with a gear icon in the same style as the other tab icons, label and sub-label via data-i18n (h_mon.sv_settings, h_mon.sv_settings_sub) in en, nl, de and el. The settings that now sit on the Technical tab move to the new tab; the cards keep their REST keys and behaviour (no firmware change). Use the card and row design of the firmware Settings page (Settings > ...) and group the rows by purpose; the proposed grouping goes to Robert for a look before it is built (screenshot of the layout with synthetic data). Owner: otgw-ux-designer via the coordinator. This task was created by otgw-docs only to record the request; no UI code was changed.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 A fourth tab 'SAT Settings' with a gear icon sits after Technical on the SAT page; the choice survives a reload like the other tabs; all four tabs work by keyboard and keep aria-current
+- [ ] #2 Every SAT setting that was on the Technical tab is on the new tab, none is lost or duplicated (list before and after in the notes), values read and written through the same REST keys
+- [ ] #3 Rows are clustered by purpose in cards that use the firmware Settings page design (design-system classes, no ADR-091 drift); the grouping was shown to Robert as a screenshot with synthetic data before the build
+- [ ] #4 New text exists in en, nl, de and el; the web UI tests that cover the SAT page and the language packs pass (one test file at a time on the laptop); screenshots before and after at phone and desktop width
+- [ ] #5 Bench-tester checks the page on one unit (settings change and read back); firmware prerelease bump per policy
+<!-- AC:END -->
