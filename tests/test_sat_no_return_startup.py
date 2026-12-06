@@ -197,7 +197,7 @@ def build_source():
     mi = src.index("static void satMiStep()")
     flood = src[f0:src.index("\n}\n", mi) + 3]
     hs = core.index("if ((OTdata.id == OT_Tboiler || OTdata.id == OT_Tret)")
-    he = core.index("\n      }\n", hs) + len("\n      }\n")
+    he = core.index("\n  }\n", hs) + len("\n  }\n")   # TASK-3234 moved the hook into printAndPublishOTframe(), two-space indent
     hook = core[hs:he]
     stubs = _stubs()
     assert STUB_QUEUE_OLD in stubs

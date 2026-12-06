@@ -69,12 +69,15 @@ OUTPUTS = [("otbus.inc", OTBUS_SLICES), ("types.inc", TYPES),("hw.inc", HW_SLICE
 MODELS = {"combo": 1, "classic": 2, "otgw32": 3}
 # Defect cases per model, against the pre-TASK-1185 tree, and the dump parts their
 # frames change: A acked bitmaps, U unsupported bitmaps, L log suffix, N SAT edge
-# flag, H SAT gate.
+# flag, H SAT gate. A trailing "o" means the thermostat-side and boiler-state dump ("other") differs too: OLD
+# (de6b13ebe) counts the gateway's own and replayed T/R frames there, which later commits stopped, so the dump
+# cannot be identical any more (TASK-3289). Without "o" the dump must still be identical.
 DEFECT = {
-    "combo": {"A1": "A", "A2": "A", "A3": "ANH", "A4": "ANH", "A5": "A",
-              "L1": "L", "L2": "L", "L3": "LNH", "N1": "LNH", "N2": "ANH", "H1": "ANH", "H2": "H",
-              "R1": "UNH", "R2": "AUNH", "R3": "ANH", "R4": "ANH", "R5": "U", "R6": "UNH", "R7": "ANH"},
-    "classic": {"R8": "ANH"},
+    "combo": {"A1": "A", "A2": "A", "A3": "ANH", "A4": "ANHo", "A5": "A", "AC5": "A", "AC6": "A",   # AC5, AC6: TASK-1391, OLD counts the proxy A
+              
+              "L1": "L", "L2": "L", "L3": "LNH", "N1": "LNH", "N2": "ANHo", "H1": "ANH", "H2": "H",
+              "R1": "UNHo", "R2": "AUNHo", "R3": "ANHo", "R4": "ANHo", "R5": "Uo", "R6": "UNHo", "R7": "ANHo"},
+    "classic": {"R8": "ANHo"},
     "otgw32": {},
 }
 # Control cases per model: their own check holds on both sides. The value lists
@@ -82,8 +85,10 @@ DEFECT = {
 # acknowledged bitmap (A) and the SAT edge flag (N) change there as on the combo,
 # while the gate it checks (H) does not.
 CONTROL = {
-    "combo": {c: "" for c in ["AC1", "AC2", "AC3", "AC4", "AC5", "AC6", "LC1", "LC2", "LC3",
-                              "NC1", "NC2", "NC3", "HC1", "HC2", "HC3", "HC4"]},
+    "combo": {**{c: "" for c in ["AC1", "AC2", "AC3", "AC4", "LC1", "LC2",
+                                 "NC1", "NC2", "NC3", "HC1", "HC2", "HC3", "HC4"]},
+              # TASK-1391 (only a B is boiler evidence): OLD predates it, so LC3 differs in U on OLD
+              "LC3": "U"},
     "classic": {"K1": "", "K2": "", "K3": ""},
     "otgw32": {"O1": "AN", "O2": "", "O3": ""},
 }
@@ -93,10 +98,21 @@ PARTS = ["A", "U", "L", "N", "H", "other", "trace"]
 MUTANTS = [
     ("MA", "acknowledged read counts non-evidence frames again", "core.inc",
      [("if (boilerEvidence && (boilerAckedRead[idx] & mask) == 0) {",
-       "if ((boilerAckedRead[idx] & mask) == 0) {")], ["A1", "A3", "A5", "R3"]),
+       "if ((boilerAckedRead[idx] & mask) == 0) {")], ["A3", "R3"]),
     ("MB", "acknowledged write counts non-evidence frames again", "core.inc",
      [("if (boilerEvidence && (boilerAckedWrite[idx] & mask) == 0) {",
-       "if ((boilerAckedWrite[idx] & mask) == 0) {")], ["A2", "A4", "R4"]),
+       "if ((boilerAckedWrite[idx] & mask) == 0) {")], ["A4", "R4"]),
+    ("MK", "an A frame feeds the support bitmaps again (only a B is boiler evidence, TASK-1391)", "core.inc",
+     [("} else if (OTdata.rsptype == OTGW_BOILER) {",
+       "} else if (OTdata.rsptype == OTGW_BOILER || OTdata.rsptype == OTGW_ANSWER_THERMOSTAT) {")],
+     ["AC5", "AC6"]),
+    # A1, A2, A5 and R5 are A frames the gateway made or a replay made: two guards each keep them out (the B-only branch
+    # and boilerEvidence), so the mutants above fail them only together.
+    ("MKE", "an A frame feeds the support bitmaps and every frame is boiler evidence again", "core.inc",
+     [("} else if (OTdata.rsptype == OTGW_BOILER) {",
+       "} else if (OTdata.rsptype == OTGW_BOILER || OTdata.rsptype == OTGW_ANSWER_THERMOSTAT) {"),
+      ("const bool boilerEvidence = !OTdata.bLocalAnswer && !OTdata.bReplayed;", "const bool boilerEvidence = true;")],
+     ["A1", "A2", "A3", "A4", "A5", "AC5", "AC6", "R1", "R2", "R3", "R4", "R5"]),
     ("ML", "the log gives a local type-7 the boiler suffix again", "core.inc",
      [("if (OTdata.bLocalAnswer) {", "if (false) {")], ["L1", "L2", "L3"]),
     ("MN", "a loopback or replayed B is a real boiler frame again", "core.inc",
@@ -110,10 +126,10 @@ MUTANTS = [
        "if (!isOTDirectEnabled() && state.otBus.bBoilerState) return true;")], ["R7", "R8"]),
     ("MR", "the replay tags its lines as live PIC lines again", "core.inc",
      [("enqueueOTFrameAt(buf, len, OTFRAME_SRC_REPLAY, idealMs);",            # TASK-2901: the replay's enqueue
-       "enqueueOTFrameAt(buf, len, OTFRAME_SRC_PIC, idealMs);")], ["R1", "R2", "R3", "R4", "R5", "R6", "R7", "R8"]),
+       "enqueueOTFrameAt(buf, len, OTFRAME_SRC_PIC, idealMs);")], ["R1", "R2", "R3", "R4", "R6", "R7", "R8"]),
     ("ME", "a replayed frame is boiler evidence for the bitmaps again", "core.inc",
      [("const bool boilerEvidence = !OTdata.bLocalAnswer && !OTdata.bReplayed;",
-       "const bool boilerEvidence = !OTdata.bLocalAnswer;")], ["R1", "R2", "R3", "R4", "R5"]),
+       "const bool boilerEvidence = !OTdata.bLocalAnswer;")], ["R1", "R2", "R3", "R4"]),
 ]
 
 
@@ -205,11 +221,11 @@ def main():
         # The one allowed trace difference: OLD tags a replayed line as a PIC line
         # (source 0), FIX as OTFRAME_SRC_REPLAY (3). Same frames, same order.
         same_trace = o["trace"] == f["trace"].replace(":3", ":0")
-        return "".join(p for p in "AULNH" if o[p] != f[p]), o["other"] == f["other"], same_trace
+        return "".join(p for p in "AULNH" if o[p] != f[p]) + ("" if o["other"] == f["other"] else "o"), same_trace
 
     def matches(model, case, want_old, parts):
         d = diff_parts(model, case)
-        return old[model][1].get(case) == want_old and d is not None and d[0] == parts and d[1] and d[2], d
+        return old[model][1].get(case) == want_old and d is not None and d[0] == parts and d[1], d
 
     bad_defect, bad_control = [], []
     for model, cs in DEFECT.items():
