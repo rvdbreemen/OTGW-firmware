@@ -3,9 +3,11 @@ id: TASK-3288
 title: >-
   ADR-318 text lists browser geolocation as rejected (ADR-318:220) while the
   3284 GPS tab uses it on HTTPS
-status: To Do
-assignee: []
+status: Done
+assignee:
+  - '@claude'
 created_date: '2026-12-05T11:50:00Z'
+updated_date: '2026-12-06T22:18:43Z'
 labels: []
 milestone: 2.1.0
 dependencies: []
@@ -21,5 +23,17 @@ Source: coordinator 12:48 for otgw-architect, an ADR note only. ADR-318 Alternat
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 otgw-architect records the difference between ADR-318 (browser geolocation rejected) and the shipped GPS tab, through a new or amending ADR, or states why none is needed
+- [x] #1 otgw-architect records the difference between ADR-318 (browser geolocation rejected) and the shipped GPS tab, through a new or amending ADR, or states why none is needed
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-06 23:18 otgw-architect: AC1 holds through ADR-327 (Accepted 2026-12-06; Robert, interactive 17:10: 'Ja, accepteren (Recommended)'), which amends ADR-318 on its rejected alternative 'Browser geolocation' (ADR-318:220-221). Browser geolocation is allowed only on a secure page, rounded to 2 decimals through locCheck, with no third service and no call from the gateway. ADR-318 itself is unchanged. Commits 169a3f9b4 (Proposed) and cf8a628a2 (accept). README entry docs/adr/README.md:595-596. The browser vendor's location service is named as INFER under ADR-327 Consequences.
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+AC1: the difference is recorded through the amending ADR-327 (Accepted 2026-12-06 by Robert, interactive 17:10, 'Ja, accepteren (Recommended)'), commits 169a3f9b4 and cf8a628a2, README :595-596. Evidence: the ADR-327 file and git log on origin/dev e4f3ec5d5, read 23:17. Not verified: whether the browser vendor's location service is used (INFER in ADR-327). No new ADR was written.
+<!-- SECTION:FINAL_SUMMARY:END -->
