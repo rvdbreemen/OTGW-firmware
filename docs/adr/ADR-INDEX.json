@@ -12539,8 +12539,8 @@
       "title": "SAT PWM and mode switching follow Alexwijn SAT 5.1.0 for the underheat flame gate, the ignition wait, the flame condition on enable, short-cycle verdicts and a 0.0 return; our rules stay elsewhere (amends ADR-305)",
       "path": "ADR-307-sat-pwm-and-mode-switching-follow-alexwijn-sat-5-1-0-for-the-underheat-flame-gate-the-ignition-wait-the-flame-condition-on-enable-short-cycle-verdicts-and-a-0-0-return-our-rules-stay-elsewhere-amends-adr-305.md",
       "format": "canonical",
-      "status": "Proposed",
-      "date": "2026-11-28",
+      "status": "Accepted",
+      "date": "2026-12-06",
       "decision_summary": "SAT takes over five 5.1.0 rules for PWM and mode switching, and keeps its own rule on the other points.",
       "topics": [
         "alexwijn-sat-5.1.0",
@@ -12598,7 +12598,7 @@
           "52 heating restarts after a pause. In 44 of them (85 %) SAT switched from continuous to PWM within 10 min.",
           "Time to PWM: 90 s minimum, 330 s median, 450 s maximum. That is about 5.7 events per day.",
           "12 of the pauses include hot water. Without those: 37 of 40.",
-          "The mode before the pause was PWM in 50 of 52 restarts. In 5.1.0, PWM would resume there once its OFF time had passed (heatingcontrol.py:302, pwm.py:132-143, :222-225). Our firmware ends PWM there (SATcontrol.ino:1825-1830).",
+          "The mode before the pause was PWM in 50 of 52 restarts. In 5.1.0, PWM would resume there once its off time had passed (heatingcontrol.py:302, pwm.py:132-143, :222-225). Our firmware ends PWM there (SATcontrol.ino:1825-1830).",
           "What the count counts: a pause is a run of ticks with CH 0 and mode off or continuous. A tolerance-band pause keeps mode PWM with CH 0, so the count leaves it out (otgw-poc-dev's definition, read in the count file). So the 52 pauses come...",
           "Pauses over 60 min: 9 restarts, 5 events.",
           "Limits stated by the count:"
@@ -13569,8 +13569,8 @@
       "title": "SAT removes the Thermal comfort model and its humidity input: setting, REST keys and MQTT topics are retired",
       "path": "ADR-324-sat-removes-the-thermal-comfort-model-and-its-humidity-input-setting-rest-keys-and-mqtt-topics-are-retired.md",
       "format": "canonical",
-      "status": "Proposed",
-      "date": "2026-12-04",
+      "status": "Accepted",
+      "date": "2026-12-06",
       "decision_summary": "SAT regulates on the measured room temperature in every path.",
       "topics": [
         "humidity",
@@ -13756,30 +13756,52 @@
       "format": "canonical",
       "status": "Proposed",
       "date": "2026-12-05",
-      "decision_summary": "State one concrete chosen approach and its rationale.",
-      "topics": [],
-      "aliases": [],
-      "components": [],
-      "symbols": [],
+      "decision_summary": "The web UI may use the browser's geolocation API to set the location, only on a secure page, only after the user pick...",
+      "topics": [
+        "geolocation",
+        "location",
+        "privacy",
+        "secure context",
+        "web-ui"
+      ],
+      "aliases": [
+        "device location",
+        "navigator.geolocation",
+        "Use my device location"
+      ],
+      "components": [
+        "v2.js location dialog"
+      ],
+      "symbols": [
+        "locCheck",
+        "satGeoUsable",
+        "useGps"
+      ],
       "context_scope": "selective",
       "decision_contract": {
         "must": [
-          "State required implementation constraints."
+          "Offer device location only when satGeoUsable() is true (secure context and navigator.geolocation present).",
+          "Ask the browser only after an explicit user action (the \"Use my device location\" button); never on page load.",
+          "Pass the position through locCheck() before saving: range check, 2 decimals (about 1 km), 0,0 refused.",
+          "Save through the dialog's save path (satweatherlat, then satweatherlon, over the gateway's REST settings route), like the other sources.",
+          "Show a reason when the browser refuses or fails (permission denied, unavailable, timeout)."
         ],
         "must_not": [
-          "State prohibited implementation choices."
+          "Add a third-party service, or a fetch by the web UI itself, for device location.",
+          "Make the gateway call any location service.",
+          "Save more than 2 decimals, or store or send the unrounded position anywhere.",
+          "Show the device-location tab on a plain HTTP page."
         ],
         "exceptions": [
-          "State explicit exceptions, or None."
+          "None."
         ],
         "verification": [
-          "Name the test, command, or source anchor that verifies this decision."
+          "tests/webui/sat-settings-tab-3284.test.mjs:138 (at 7db1bc9ab): on a secure page the dialog has the device-location tab and saves lat then lon with 2 decimals; on isSecureContext = false it has no such tab. Run 2026-12-05 by otgw-architec...",
+          "Missing: the error branch of useGps() (codes 1, 2, 3) has no test since tests/webui/sat-detect-location.test.mjs was deleted in 7db1bc9ab; routed to the UX lane (review finding C). This ADR should not be accepted before that test exists."
         ]
       },
       "scope": {
-        "path_globs": [
-          "src/**/*.py"
-        ]
+        "path_globs": []
       },
       "metadata": {
         "binding": false,
@@ -22669,6 +22691,18 @@
     {
       "source": "ADR-326",
       "target": "ADR-312",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-327",
+      "target": "ADR-003",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-327",
+      "target": "ADR-318",
       "type": "related",
       "resolved": true
     }

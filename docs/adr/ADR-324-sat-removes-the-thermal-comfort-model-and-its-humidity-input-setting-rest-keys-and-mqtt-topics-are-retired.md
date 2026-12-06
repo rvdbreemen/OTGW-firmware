@@ -1,15 +1,14 @@
 ---
 id: "ADR-324"
 title: "SAT removes the Thermal comfort model and its humidity input: setting, REST keys and MQTT topics are retired"
-status: "Proposed"
-date: "2026-12-04"
+status: "Accepted"
+date: "2026-12-06"
 binding: false
 gate: null
 documents_shipped: false
 verified_in: []
 supersedes: []
 superseded_by: null
-format: "canonical"
 topics:
   - "sat"
   - "thermal comfort"
@@ -31,6 +30,7 @@ components:
 symbols:
   - "satGetRoomTemp"
 context_scope: "selective"
+format: "canonical"
 ---
 
 <!-- markdownlint-disable MD025 -->
@@ -39,7 +39,7 @@ context_scope: "selective"
 
 ## Status
 
-Proposed, 2026-12-04.
+Accepted, 2026-12-06.
 
 ## Status History
 
@@ -50,11 +50,16 @@ status_history:
     changed_by: Robert
     reason: Initial proposal
     changed_via: adr-kit
+  - date: 2026-12-06
+    status: Accepted
+    changed_by: "User: Robert van den Breemen (interactive, after 09:12)"
+    reason: "Robert interactive (coordinator session, 2026-12-05 after 09:08, before 09:20): 'Ja, accepteren (Recommended)'; relayed by the coordinator 09:14 and 13:30. Mechanical fix on origin/dev as 57a734593."
+    changed_via: adr-kit lifecycle
 ```
 
 ## Context
 
-Until TASK-3180 the firmware could replace the room temperature that SAT regulates on with the Summer Simmer index of that temperature and an indoor humidity (`SATthermalcomfort`, default off). The index was computed in `satGetRoomTemp()` for the thermostat room source only (22.0 C at 70 % gave 26.9 C). The humidity came from an MQTT command `sat/humidity`, the REST route `POST /api/v2/sat/humidity` or the pinned BLE room sensor, and a stale reading was dropped after `SAThumiditytimeout` (default 1800 s).
+Until TASK-3180 the firmware could replace the room temperature that SAT regulates on with the Summer Simmer index of that temperature and an indoor humidity (`SATthermalcomfort`, default off). The index was computed in `satGetRoomTemp()` for the thermostat room source only (22.0 C at 70 % gave 26.9 C). The humidity came from an MQTT command `sat/humidity`, the REST route `POST /api/v2/sat/humidity` or the pinned BLE (Bluetooth Low Energy) room sensor, and a stale reading was dropped after `SAThumiditytimeout` (default 1800 s).
 
 Sergeant D decided that SAT regulates on the measured room temperature and that humidity changes no control value (register entries 597 and 598, option A both). Robert set the scope (entry 600): remove the thermal comfort model and the humidity input; the summer cutoff and `sat/ble_humidity` stay. The setting, two REST settings keys, two status keys, an MQTT command and four MQTT topics are part of the public API that Home Assistant users and scripts can use, so removing them is a contract change that needs a record.
 
@@ -106,7 +111,7 @@ Why this and not a smaller cut: the model had one consumer (the room temperature
 
 - One room temperature for SAT control, which is what the field data and the register assume.
 - Less code in the control path and less API surface to document and keep consistent (settings, REST, MQTT, web UI, debug dump).
-- No flash or RAM growth: the change only removes code.
+- No flash or RAM (random-access memory) growth: the change only removes code.
 
 **Negative:**
 

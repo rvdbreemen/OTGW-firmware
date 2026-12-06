@@ -1,8 +1,8 @@
 ---
 id: "ADR-307"
 title: "SAT PWM and mode switching follow Alexwijn SAT 5.1.0 for the underheat flame gate, the ignition wait, the flame condition on enable, short-cycle verdicts and a 0.0 return; our rules stay elsewhere (amends ADR-305)"
-status: "Proposed"
-date: "2026-11-28"
+status: "Accepted"
+date: "2026-12-06"
 binding: false
 gate: null
 documents_shipped: false
@@ -37,7 +37,7 @@ format: "canonical"
 
 ## Status
 
-Proposed, 2026-11-28.
+Accepted, 2026-12-06.
 
 ## Status History
 
@@ -48,6 +48,11 @@ status_history:
     changed_by: "Agent: Claude (otgw-architect)"
     reason: "Initial proposal. Part 1 only (items a, d1, g); the items with a register conflict are Open Questions. Coordinator order 2026-11-28 14:58 after Robert's option B (DM 1576215050258219349, register entry 539)."
     changed_via: adr-kit
+  - date: 2026-12-06
+    status: Accepted
+    changed_by: "User: Robert van den Breemen (interactive, after 09:12)"
+    reason: "Robert interactive (coordinator session, 2026-12-05 after 09:08, before 09:20): 'Ja, accepteren (Recommended)'; relayed by the coordinator 09:14 and 13:30. Item (b) rewrite on origin/dev as 75c2de4ef."
+    changed_via: adr-kit lifecycle
 ```
 
 ## Context
@@ -124,7 +129,7 @@ Robert approved this split for the next beta ("Akkoord", DM 1576318201535402077,
     - the margin setting (entries 522 and 525, ADR-306);
     - the per-system cold setpoint (ADR-199);
     - the tolerance band (ADR-250, ADR-253, entry 402);
-    - the OFF state (entry 519, rule 4b);
+    - the `OFF` state (entry 519, rule 4b);
     - the maximum-modulation rules (entries 505 and 514).
 
 **Decided by a replay (step 2): kept as ours.**
@@ -184,7 +189,7 @@ Decisions 7 and 8 stay. Nothing in ADR-306 changes.
   - 52 heating restarts after a pause. In 44 of them (85 %) SAT switched from continuous to PWM within 10 min.
   - Time to PWM: 90 s minimum, 330 s median, 450 s maximum. That is about 5.7 events per day.
   - 12 of the pauses include hot water. Without those: 37 of 40.
-  - The mode before the pause was PWM in 50 of 52 restarts. In 5.1.0, PWM would resume there once its OFF time had passed (`heating_control.py:302`, `pwm.py:132-143`, `:222-225`). Our firmware ends PWM there (`SATcontrol.ino:1825-1830`).
+  - The mode before the pause was PWM in 50 of 52 restarts. In 5.1.0, PWM would resume there once its off time had passed (`heating_control.py:302`, `pwm.py:132-143`, `:222-225`). Our firmware ends PWM there (`SATcontrol.ino:1825-1830`).
   - What the count counts: a pause is a run of ticks with CH 0 and mode off or continuous. A tolerance-band pause keeps mode PWM with CH 0, so the count leaves it out (otgw-poc-dev's definition, read in the count file). So the 52 pauses come from the paths that end PWM: the cold cutoff, valves closed, summer simmer, or SAT off. The count does not split them by path.
   - Pauses over 60 min: 9 restarts, 5 events.
   - Limits stated by the count:
@@ -229,7 +234,7 @@ Decisions 7 and 8 stay. Nothing in ADR-306 changes.
 
 - [x] (d2) The replay on the indigo and gruijter recordings decides: the 300 s look-back is adopted only if it removes only entries that later end through underheat or saturation. **Answered 2026-11-28 by the coordinator (decision, 19:53 laptop time, on otgw-poc-dev's count), recorded by Agent: Claude (otgw-architect):** not adopted; 2 of the 24 removed entries later ended in an exit. Entry 497 stays. See item 12.
 - [x] (b) and (f) are revisited after steps 1 and 2 — **Answered 2026-12-04 by Sergeant D (entries 593 and 594):** (b) B, see ADR-323; (f) A, no change. The input is a capture count of heating restarts after a pause that overshoot into PWM within 10 min. Owner: the coordinator. Count done 2026-12-04: 44 of 52 (see Verification). Still open: Sergeant D's answer to Q-PWMPAUSE1a (b) and Q-PWMBOOT1a (f), both queued and asked one at a time; entry 462 is the decision they revisit. Update 2026-12-04: (b) answered B by Sergeant D (entry 593, Q-PWMPAUSE1a): PWM pauses through a full heating-off; drafted as ADR-323 (Proposed, amends ADR-305). (f) answered A by Sergeant D (entry 594, Q-PWMBOOT1a, 2026-12-04 13:48 UTC): PWM starts fresh after a restart, the plain restore stays; nothing to build for (f).
-- [x] (h) The `no_ignition` alarm threshold is checked, so that a 600 s wait and the alarm do not contradict each other. Owner: otgw-poc-dev. — **Answered 2026-12-04 by Robert van den Breemen (interactive, 11:5x laptop time, relayed by the OTGW coordinator at 11:52), recorded by Agent: Claude (otgw-architect):** "A: alarm blijft 180 s (Recommended)". The alarm keeps its own 180 s threshold (`SATcontrol.ino:8244`), may fire inside the 600 s wait and clears on the flame. Check: `OTGW-field-data/_comms/adr307_item_h_check_2026-12-04.md` (otgw-poc-dev). This answer does not accept the ADR.
+- [x] (h) The `no_ignition` alarm threshold is checked, so that a 600 s wait and the alarm do not contradict each other. Owner: otgw-poc-dev. — **Answered 2026-12-04 by Robert van den Breemen (interactive, 11:5x laptop time, relayed by the OTGW (OpenTherm Gateway) coordinator at 11:52), recorded by Agent: Claude (otgw-architect):** "A: alarm blijft 180 s (Recommended)". The alarm keeps its own 180 s threshold (`SATcontrol.ino:8244`), may fire inside the 600 s wait and clears on the flame. Check: `OTGW-field-data/_comms/adr307_item_h_check_2026-12-04.md` (otgw-poc-dev). This answer does not accept the ADR.
 - [x] (c) PWM duty: the held boiler floor as 5.1.0, or the live flow as now. **Answered 2026-11-28 by Robert van den Breemen (decision, DM 1576247783747231919), recorded by Agent: Claude (otgw-architect):** "A" (14:45:56 UTC, to BlueFlame's question 1576215743375351899): "(c) niet overnemen: onze live-aanvoerduty blijft; de rest van 5.1.0 wel." Register entry 541.
 - [x] (e) The saturation exit with a learned floor. **Answered 2026-11-28 by Robert van den Breemen (decision, DM 1576247783747231919), recorded by Agent: Claude (otgw-architect):** not applicable after (c). The plain 300 s exit stays (entry 492).
 

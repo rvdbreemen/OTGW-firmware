@@ -290,7 +290,7 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-304 | Rejected | - | The first public beta with remote telemetry also carries the ADR-298 guards and the new partition table, in one relea... |
 | ADR-305 | Accepted | - | SAT decides between continuous and PWM exactly as thermo-nova 7beaaf5 does. |
 | ADR-306 | Accepted | - | The margin of the continuous-to-PWM rule of ADR-305 is the user setting satpwmswitchmargin, with a default of 3.0. |
-| ADR-307 | Proposed | - | SAT takes over five 5.1.0 rules for PWM and mode switching, and keeps its own rule on the other points. |
+| ADR-307 | Accepted | - | SAT takes over five 5.1.0 rules for PWM and mode switching, and keeps its own rule on the other points. |
 | ADR-308 | Accepted | - | The minmod exclusion of the self-tune no longer applies to a tick whose error is above SATCTPHASEBANDC (0.1 C, SATcur... |
 | ADR-309 | Accepted | - | flashesp.py. |
 | ADR-310 | Accepted | - | The self-tune computes, next to its own decision and without feeding it, a read-only "7-day curve advice". |
@@ -306,7 +306,7 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-321 | Accepted | - | Option A (Robert, DM reply "A"): every 2.x release also publishes, on the repository's GitHub Pages site, the app ima... |
 | ADR-322 | Proposed | - | The cold cutoff hysteresis depends on the heating system: 0.0 C for underfloor, 0.5 C for radiators. |
 | ADR-323 | Proposed | - | On a full heating-off SAT pauses PWM instead of ending it. |
-| ADR-324 | Proposed | - | SAT regulates on the measured room temperature in every path. |
+| ADR-324 | Accepted | - | SAT regulates on the measured room temperature in every path. |
 | ADR-325 | Accepted | - | Decision maker: Robert van den Breemen (maintainer). |
 | ADR-326 | Accepted | - | Decision maker: Robert van den Breemen (maintainer). |
-| ADR-327 | Proposed | `src/**/*.py` | State one concrete chosen approach and its rationale. |
+| ADR-327 | Proposed | - | The web UI may use the browser's geolocation API to set the location, only on a secure page, only after the user pick... |
