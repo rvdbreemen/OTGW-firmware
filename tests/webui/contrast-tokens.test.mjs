@@ -7,7 +7,7 @@
 // backgrounds are composited bottom-up over the first opaque ancestor.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { startPage, CHROME } from './lib/page-harness.mjs';
+import { startPage, CHROME, sleep } from './lib/page-harness.mjs';
 
 const skip = !CHROME && 'no Chrome';
 
@@ -178,5 +178,50 @@ for (const theme of ['light', 'dark']) {
     for (const f of r.fails) console.log('  FAIL ' + f);
     assert.ok(r.n > 50, `scan measured ${r.n} elements`);
     assert.deepEqual(r.fails, [], 'texts below their contrast minimum:\n' + r.fails.join('\n'));
+  });
+}
+
+// ---- Layer C (TASK-3049): the contrast gaps the detector does not count, measured on the live elements ----
+// Connection-legend glyphs, the three Home chip values and labels, the language code in the menu and the view-picker caret.
+// 15 rows x light/dark. Design and numbers: otgw-ux-designer, OTGW-field-data/ux-3049-contrast-2026-12-07/SPEC.md.
+// Not measured: the "hidden" check in the view picker (the element is not displayed).
+const PROBE = `(function(){
+function parse(c){var m=c.match(/rgba?[(]([^)]+)[)]/);if(!m)return null;var p=m[1].split(/[ ,/]+/).filter(Boolean).map(Number);return {r:p[0],g:p[1],b:p[2],a:p.length>3?p[3]:1};}
+function over(f,b){return {r:f.r*f.a+b.r*(1-f.a),g:f.g*f.a+b.g*(1-f.a),b:f.b*f.a+b.b*(1-f.a),a:1};}
+function lum(c){function ch(v){v/=255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4);}return 0.2126*ch(c.r)+0.7152*ch(c.g)+0.0722*ch(c.b);}
+function cr(a,b){var x=lum(a),y=lum(b);return Math.max(x,y)/Math.min(x,y)>0?((Math.max(x,y)+0.05)/(Math.min(x,y)+0.05)):0;}
+function bgOf(el){var stack=[];for(var e=el;e&&e.nodeType===1;e=e.parentElement){var c=parse(getComputedStyle(e).backgroundColor);if(c&&c.a>0)stack.push(c);if(c&&c.a>=1)break;}var base={r:255,g:255,b:255,a:1};if(!stack.length||stack[stack.length-1].a<1){var bc=parse(getComputedStyle(document.body).backgroundColor);if(bc&&bc.a>0)base=bc;}for(var i=stack.length-1;i>=0;i--)base=over(stack[i],base);return base;}
+function opac(el){var o=1;for(var e=el;e&&e.nodeType===1;e=e.parentElement)o*=parseFloat(getComputedStyle(e).opacity);return o;}
+var R=[];function row(n,v,min){R.push([n,+v.toFixed(2),min,v>=min]);}
+document.querySelectorAll('.connlegend .lg').forEach(function(lg){var ic=lg.querySelector('.ic');row('legend '+lg.className.replace('lg ',''),cr(parse(getComputedStyle(ic).color),parse(getComputedStyle(ic).backgroundColor)),4.5);});
+['hot','cold','dhw'].forEach(function(k){var sh=document.querySelector('.chip-'+k);var t=sh.parentNode.querySelector('.chip-txt'),s=sh.parentNode.querySelector('.chip-sub');var bg=parse(getComputedStyle(sh).fill);row('chip value on '+k,cr(parse(getComputedStyle(t).fill),bg),4.5);var f=parse(getComputedStyle(s).fill);f.a=parseFloat(getComputedStyle(s).fillOpacity);if(isNaN(f.a))f.a=1;var cs=getComputedStyle(s).fill;row('chip label on '+k,cr(over(f,bg),bg),4.5);});
+var al=document.querySelector('.lang-menu li a.active');
+function eff(el,bg){var f=parse(getComputedStyle(el).color);f.a*=opac(el);return cr(over(f,bg),bg);}
+row('lang active code',eff(al.querySelector('.code'),bgOf(al)),4.5);
+var o=document.querySelector('.lang-menu li a:not(.active) .code');row('lang other code',eff(o,bgOf(o)),4.5);
+var c=document.querySelector('.viewpick-btn .vp-car');row('viewpick caret',eff(c,bgOf(c)),3);
+return JSON.stringify(R);})()`;
+
+for (const theme of ['light', 'dark']) {
+  test(`layer C: legend glyphs, chip texts, language code and caret meet their ratio (${theme})`, { skip, timeout: 120000 }, async () => {
+    const h = await startPage({ width: 375, height: 800, api: () => undefined, beforeScript: `try { localStorage.setItem('otgw-theme', '${theme}'); } catch (e) {}` });
+    let rows;
+    try {
+      assert.ok(await h.until(`document.documentElement.getAttribute('data-theme') === '${theme}'`), `theme ${theme} applied`);
+      await h.evalJs(`document.querySelectorAll('.lang-menu').forEach(function (m) { m.open = true; })`);
+      await sleep(300);
+      // the legend lives on Monitor > Connection; the chips and the lang menu are on every page
+      await h.evalJs(`document.querySelector('.seg[data-page="monitor"]').click()`);
+      await h.evalJs(`var b = document.querySelector('.subtab[data-tab="mconn"]'); if (b) b.click();`);
+      assert.ok(await h.until(`document.querySelectorAll('.connlegend .lg').length >= 6`, 15000), 'legend rendered');
+      await h.evalJs(`document.querySelector('.seg[data-page="home"]').click()`);
+      assert.ok(await h.until(`!!document.querySelector('.chip-hot')`, 15000), 'chips rendered');
+      await sleep(300);
+      rows = JSON.parse(await h.evalJs(PROBE));
+    } finally { await h.close(); }
+    for (const r of rows) console.log(`  ${theme} ${r[3] ? 'ok  ' : 'FAIL'} ${r[0]} ${r[1]} (min ${r[2]})`);
+    assert.equal(rows.length, 15, 'legend 6 + chip value 3 + chip label 3 + lang 2 + caret 1: ' + rows.map((r) => r[0]).join(', '));
+    const bad = rows.filter((r) => !r[3]).map((r) => `${r[0]} ${r[1]} < ${r[2]}`);
+    assert.deepEqual(bad, [], `${theme}: pairs below their minimum:\n` + bad.join('\n'));
   });
 }
