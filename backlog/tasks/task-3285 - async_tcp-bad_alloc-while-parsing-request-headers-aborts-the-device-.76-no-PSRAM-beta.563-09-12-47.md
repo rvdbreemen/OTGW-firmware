@@ -3,10 +3,11 @@ id: TASK-3285
 title: >-
   async_tcp: bad_alloc while parsing request headers aborts the device (.76
   no-PSRAM, beta.563 09:12:47)
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-05T08:31:00Z'
-updated_date: '2026-12-05T08:38:00Z'
+updated_date: '2026-12-06T22:18:38Z'
 labels:
   - should-have
 milestone: 2.0.0
@@ -36,4 +37,6 @@ Analysis 2026-12-05 09:3x (otgw-dev), code read in .pio/libdeps/esp32-combo/ESPA
 Options. (A) Build-time patch of ESPAsyncWebServer through patch_pio_libs, as ADR-301/TASK-3233: wrap the parse in try/catch(const std::bad_alloc&) in the AsyncClient data lambda (or in _onData), on catch abort the client and free the request. + one place covers every list node and every later `new` in the parse path (also responses), small diff; + same mechanism and sha256 pin already reviewed. - needs -fexceptions to be effective: check that the combo build has exceptions enabled (the decode shows __cxa_allocate_exception, so the runtime is there; the throw path is live). - a patch on a moved upstream file breaks the build by design (PatchError). (B) Admit earlier: refuse the connection in the accept lambda (WebServer.cpp, already patched) when the largest free block is below a floor, before any parse. + no exception handling; + cheap, one comparison; + extends ADR-300 admission to the connection level. - the floor is a guess until measured; a connection accepted just above the floor can still fail inside the parse; it lowers the chance, it does not remove the abort. (C) nothrow allocator for the lists: give AsyncWebHeader/Param lists a std::list with a custom allocator that returns NULL and aborts. + local. - does not work with std::list (a failed allocation cannot be reported through emplace_back without an exception), needs a library fork; rejected on cost. RECOMMENDATION: A, and B as a cheap second layer later if the heap log of the failing windows shows the floor is sensible. A is the only option that turns EVERY parse-time OOM into a refused connection instead of a reboot. Open before building: confirm exceptions are enabled in the esp32-combo build (grep the build flags / check sdkconfig CONFIG_COMPILER_CXX_EXCEPTIONS), otherwise A needs a different catch point. Test (AC1): host harness cuts the real parse callback or compiles a stub of AsyncWebServerRequest with an allocator that fails on the Nth list node; red on the unpatched lambda (std::terminate), green with the catch. Labelled should-have, blocker decision is the coordinator's with Robert.
 
 Decision (Robert, interactive, after 09:36, relayed by the coordinator 2026-12-05): "Should-have, geen blocker". Fix in 2.0.0 if it fits, else 2.1.0; stable does not wait. Label should-have stays.
+
+Plan check 2026-12-06 23:2x (otgw-dev), BEFORE any code. Correction to option A. The .76 crash (decode.md) terminates INSIDE __cxa_allocate_exception: the bad_alloc exception object itself could not be allocated, so std::terminate runs before any catch block is reached. A try/catch(std::bad_alloc) around _onData therefore does NOT remove this exact abort; it only helps when the exception object allocation still succeeds (its size is small, so a partial exhaustion, not the one seen). Option A alone is insufficient evidence for AC3. Proposed A-prime: patch WebRequest.cpp (patch_pio_libs, same hunk/sha256 mechanism as ADR-232) so _onData first checks heap_caps_get_largest_free_block(MALLOC_CAP_8BIT) against a floor and aborts the client (counted refusal) BEFORE the parse allocates; no exception needed. Catch stays as optional second layer. Floor must be measured on .76 (heap log around 09:12:47) before it is fixed. Mechanism base: e51179ba7 (TASK-3235, not on dev) is a separate file (WebServer.cpp); this patch is independent.
 <!-- SECTION:NOTES:END -->
