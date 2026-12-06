@@ -5,6 +5,7 @@ status: To Do
 assignee:
   - '@otgw-docs'
 created_date: '2026-12-02T06:03:00Z'
+updated_date: '2026-12-06T22:34:59Z'
 labels:
   - tracking
 milestone: 2.1.0
@@ -35,3 +36,9 @@ Related finding, not a waiver: python -m pytest tests/test_beta_publish.py -q gi
 - [ ] #1 Each waiver listed in the description is either proven by the evidence named there, or dropped by Robert, with the result written in the original task
 - [ ] #2 Open points that came with the waivers are settled: the answer to Q-428a, the review guard on main and otgw-1.x.x, ADR-308 acceptance, the unexplained capture silence of 13:53:36 to 14:19:01
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-06 23:4x otgw-docs, triage check of the nine waivers against origin/dev 5ebc5caa2. Settled since the description was written: ADR-308 is Accepted (2026-12-04, Robert, interactive, relayed 11:52: 'Ja, beide accepteren (Recommended)', ADR-308 front matter); the description still says Proposed, so the ADR-308 part of AC2 and the adr-kit accept part of waiver 8 are done. The rest of waiver 8 (a unit run of the very-low-power counting) stays open. Still open, checked: Q-428a has only Robert's choice A (register entry 501); Sergeant D has not answered, so AC2 point 1 stays open and needs BlueFlame. Owners, per waiver, by what closes it: 1, 2, 4, 5 and 9 need the bench-tester or a tester (units); 3 needs the next capture with a band pause plus Sergeant D (BlueFlame); 6 needs a maintainer approval of a fork PR run and Robert's decision on porting the guard; 7 needs Robert's decision on the stream watchdog plus a Mac capture; 8 needs a unit run. Nothing here can be closed from docs. Not re-run by me: the related finding (8 failed in tests/test_beta_publish.py, OTGW_BUILD_LEDGER=0 passes).
+<!-- SECTION:NOTES:END -->

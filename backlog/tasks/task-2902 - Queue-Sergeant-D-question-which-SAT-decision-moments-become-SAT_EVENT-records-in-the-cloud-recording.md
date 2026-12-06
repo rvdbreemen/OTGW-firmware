@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-15T12:19:00Z'
-updated_date: '2026-11-15T12:21:00Z'
+updated_date: '2026-12-06T22:34:36Z'
 labels:
   - cloud-recording
   - sat
@@ -26,3 +26,9 @@ Follow-up of TASK-2901 decision 3 (Robert, 2026-11-15). The cloud recording is t
 - [ ] #1 SAT_EVENT list with per event the trigger, payload fields and firmware file:line
 - [ ] #2 Byte estimate per event and rate, checked against the no-PSRAM budget
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-06 23:4x otgw-docs, triage. Verdict KEEP, low priority, on hold with TASK-1473 (triage 2026-12-06). Facts: git grep SAT_EVENT on origin/dev 5ebc5caa2 finds no use in src/ or tests/, only in docs/diagnostics/cloud-telemetry-completeness.md and the tasks 2901 and 2902, so the list does not exist yet. The task is a code-reading job in my lane (SATcontrol.ino, SATcycles.ino, SATpid.ino, SATpressure.ino, file:line per event, byte estimate per event against the no-PSRAM budget); it needs no Sergeant D question per its own text. Not started: it sits behind remote-telemetry priorities and the 2.1.0 label would fit. I can take it on the next dispatch if the coordinator wants it earlier.
+<!-- SECTION:NOTES:END -->

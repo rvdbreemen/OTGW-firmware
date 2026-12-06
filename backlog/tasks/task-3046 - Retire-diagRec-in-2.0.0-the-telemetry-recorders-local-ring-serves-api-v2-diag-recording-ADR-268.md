@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-25T05:40:00Z'
-updated_date: '2026-11-27T20:05:00Z'
+updated_date: '2026-12-06T22:34:19Z'
 labels:
   - tooling
   - diag
@@ -36,4 +36,8 @@ ADR-268 (Accepted by Robert 2026-11-25, supersedes ADR-213 and ADR-214): diagRec
 
 <!-- SECTION:NOTES:BEGIN -->
 otgw-architect verification 2026-11-27 21:xx (D-class triage): proposed as a duplicate of TASK-3132 AC4 (diagRec removed in the same change as the telemetry merge, ADR-268). Not closed: the coordinator decides.
+
+2026-12-06 23:4x otgw-docs, triage (coordinator order 23:31, verdict file triage_verdicts_2026-12-06.json). Facts read on origin/dev 5ebc5caa2: the old DiagRecorder class and diagRecorderStuff.ino/.h are gone from src/OTGW-firmware (git ls-files shows no such file); git grep -i diagrec on src/OTGW-firmware still matches, but only the kept names: sendDiagRecording* in restAPI.ino (the /api/v2/diag/recording paths ADR-268 keeps), the DiagRecordingOn setting (settingStuff.ino:561, :1543, localRecording.ino:23, :29) and the DiagSettingsSection struct. So AC1 as written (git grep returns nothing) cannot pass literally; its intent (the old recorder is removed) holds. Same change is tracked in TASK-2984 (same title) and TASK-3132 AC4 (Done, notes say AC4 holds for the recorder, naming remains).
+
+Recommendation (not a decision, the coordinator decides): close as duplicate of TASK-2984 and TASK-3132 AC4, with the AC1 wording corrected to 'no DiagRecorder class or file; the DiagRecording* names are the kept API'. Not evidenced and not checked by me: AC3 (8 KB heap ring window measured on .61), AC4 (flash delta before and after), AC6 (otgw_capture.py and diag_decode.py read the new format). If the duplicate is not closed, those three need the bench-tester or poc-dev. No status change made.
 <!-- SECTION:NOTES:END -->
