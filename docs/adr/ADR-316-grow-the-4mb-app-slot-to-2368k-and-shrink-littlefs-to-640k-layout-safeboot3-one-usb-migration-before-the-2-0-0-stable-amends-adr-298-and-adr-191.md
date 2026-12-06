@@ -1,8 +1,8 @@
 ---
 id: "ADR-316"
 title: "Grow the 4MB app slot to 2368K and shrink LittleFS to 640K, layout safeboot3, one USB migration before the 2.0.0 stable (amends ADR-298 and ADR-191)"
-status: "Proposed"
-date: "2026-12-03"
+status: "Accepted"
+date: "2026-12-06"
 binding: false
 gate: null
 documents_shipped: false
@@ -39,7 +39,7 @@ format: "canonical"
 
 ## Status
 
-Proposed, 2026-12-03. Guideline-level (ADR-080) with the same CI check as ADR-298: `tests/test_partition_mirrors.py` fails when a mirror differs from `partitions_otgw_esp32.csv`. Accepting this ADR is Robert's decision.
+Accepted, 2026-12-06. Guideline-level (ADR-080) with the same CI check as ADR-298: `tests/test_partition_mirrors.py` fails when a mirror differs from `partitions_otgw_esp32.csv`.
 
 **Decision Maker:** User: Robert van den Breemen.
 - **Layout:** DM 1578018197066481676, answer B (option 1 of the flash size report).
@@ -56,6 +56,11 @@ status_history:
     changed_by: "Agent: Claude (otgw-architect)"
     reason: "Initial proposal. otgw-dev request (TASK-3218) and coordinator order 2026-12-03 13:40 after Robert's DMs 1578018197066481676 (B) and 1578018406031032405 (B)."
     changed_via: adr-kit
+  - date: 2026-12-06
+    status: Accepted
+    changed_by: "User: Robert van den Breemen (interactive, 17:03)"
+    reason: "Robert interactive (coordinator session, 2026-12-06 17:03): 'Ja, accepteren (Recommended)'; relayed by the coordinator 17:03. Text fixes on origin/dev as 4422d2a76; bench items (a) and (b) in ledger _builds/2.0.0-beta.563+81e62f1.md, 2026-12-05 09:42."
+    changed_via: adr-kit lifecycle
 ```
 
 ## Context
@@ -65,7 +70,7 @@ Terms:
 - **LittleFS**: the file system for the web UI and runtime files; its partition label is "spiffs".
 - **Safeboot**: the WiFi updater in the factory slot (ADR-191). There is no A/B rollback: an image that does not fit app0 leaves the unit in safeboot until a smaller image or a USB flash.
 - **Layout word**: the name the tools and the firmware use for a table (ADR-298).
-- **AC** (acceptance criterion) of a backlog task; **DM** (Discord direct message); **CI** (continuous integration: the host tests and gates); **FACT** and **INFER** label what was opened or run versus what was derived; **FAIL** is a failing check.
+- **AC** (acceptance criterion) of a backlog task; **DM** (Discord direct message); **CI** (continuous integration: the host tests and gates); the labels FACT (opened or run in a session) and INFER (derived, not opened or run) mark each claim; **FAIL** is a failing check.
 
 Labels below: FACT = opened or measured; INFER = derived.
 
@@ -125,7 +130,7 @@ LittleFS budget now (FACT, 2026-12-05): the assets grew since the ADR-298 measur
 - Mark every app image `otgw-layout=safeboot3`, and report `safeboot3` in `partition_layout` and `partition_layout_expected`.
 - Keep the LittleFS budget check (`build.py`) at 640K. It fails the build when assets plus reserve exceed it.
 - Rebuild, before publishing, the beta that first ships this table. Update its release notes to the new numbers: the beta.521 draft says 2304 KB / 704 KB and `safeboot2` (`docs/releases/RELEASE_NOTES_2.0.0-beta.521.md:34`, `:38` at origin/dev de766fa02). Update `docs/guides/USB_MIGRATION_PARTITION_LAYOUT.md` too. *Status 2026-12-03:* the beta was rebuilt as beta.522, and the draft was renamed to `RELEASE_NOTES_2.0.0-beta.522.md` with the 2368 KB / 640 KB numbers (docs-95-b522 3abb3ec0f, architect's second read).
-- Pass the migration bench before that beta is published, from both source layouts: the public one (`safeboot`, beta.504) and the bench one (`safeboot2`). Keep settings, WiFi, the admin password and the telemetry ID and state, and finish with an OTA update after the migration.
+- Pass the migration bench before that beta is published, from both source layouts: the public one (`safeboot`, beta.504) and the bench one (`safeboot2`). Keep settings, WiFi, the admin password and the telemetry ID and state, and finish with an OTA (over-the-air) update after the migration.
 
 ### Must Not
 
@@ -150,7 +155,7 @@ LittleFS budget now (FACT, 2026-12-05): the assets grew since the ADR-298 measur
   - (a) `safeboot2` source: beta.521+4bf290c (`safeboot2`) migrated with the current tool to beta.563+81e62f1 (`safeboot3`): "Settings restored and verified", settings.ini diff 0 lines; OTA afterwards to beta.558+23d7cb5, "settings: 156 keys, changed: none".
   - (b) refusal: on a not-migrated beta.504+1d0c5e4 unit (`safeboot`), `ota_flash.py` with the beta.563 images exits rc 1 with "the app image is built for the 'safeboot3' partition layout but 192.168.88.63 has 'safeboot'. Migrate the unit once over USB first"; the unit is unchanged.
   - The `safeboot` (beta.504) source migration: TASK-3218 AC #6, .63 retest 2026-12-03 (`bench-63/2026-12-03_layout_migration/retest`).
-- Known limits, NOT tested: a raw HTTP upload of a `safeboot3` image straight to an old unit's updater (bypassing `ota_flash.py`; an old updater may write before it can refuse, so the bench did not try it), and the refusal through the `update.html` page. Both are covered only by reading code (the published guards listed under References).
+- Known limits, not tested: a raw HTTP upload of a `safeboot3` image straight to an old unit's updater (bypassing `ota_flash.py`; an old updater may write before it can refuse, so the bench did not try it), and the refusal through the `update.html` page. Both are covered only by reading code (the published guards listed under References).
 - TASK-3218 AC #5 names only the `safeboot2` source. The `safeboot` (beta.504) source is added there.
 
 ## Alternatives Considered
@@ -174,7 +179,7 @@ It buys 23,593 B of warning margin and no room: the partition limit stays, and s
 
 ### Option 5: code cuts only (the mbedTLS trim)
 
-About 11.5 KB, measured on beta.429 and not verified on beta.521. That is about two betas of room, and needs a large hybrid IDF rebuild and a bench run. It costs users nothing and stays open *next to* this ADR. It does not replace it, because the growth pace outruns it.
+About 11.5 KB, measured on beta.429 and not verified on beta.521. That is about two betas of room, and needs a large hybrid IDF (Espressif IoT Development Framework) rebuild and a bench run. It costs users nothing and stays open *next to* this ADR. It does not replace it, because the growth pace outruns it.
 
 ### Option 1 later, after the stable
 
@@ -205,7 +210,7 @@ Rejected: every stable unit would then need the USB round (ADR-298, Decision).
 - **ADR-191 (Safeboot factory partition)**: amended again: app0 and LittleFS sizes. The updater, its flow and the no-A/B property are unchanged.
 - **ADR-304 (one beta carries guards, table and telemetry)**: Rejected 2026-11-27 (Robert chose the bridge first). It has no effect here, and nothing is superseded.
 - **ADR-309 (flash_esp.py partial image set; English consent text in the first telemetry beta)**: unchanged in substance. Its term "flip release" (the first beta with the new table and telemetry) now means the `safeboot3` beta.
-- **ADR-218 (outbound TLS on PSRAM boards)**: the main cause of the recent growth. The mbedTLS trim (option 5) stays a separate lever.
+- **ADR-218 (outbound TLS on PSRAM (pseudo-static random-access memory) boards)**: the main cause of the recent growth. The mbedTLS trim (option 5) stays a separate lever.
 
 ## References
 

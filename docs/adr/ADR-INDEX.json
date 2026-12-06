@@ -13094,8 +13094,8 @@
       "title": "Grow the 4MB app slot to 2368K and shrink LittleFS to 640K, layout safeboot3, one USB migration before the 2.0.0 stable (amends ADR-298 and ADR-191)",
       "path": "ADR-316-grow-the-4mb-app-slot-to-2368k-and-shrink-littlefs-to-640k-layout-safeboot3-one-usb-migration-before-the-2-0-0-stable-amends-adr-298-and-adr-191.md",
       "format": "canonical",
-      "status": "Proposed",
-      "date": "2026-12-03",
+      "status": "Accepted",
+      "date": "2026-12-06",
       "decision_summary": "All three 4MB targets (esp32, esp32-classic, esp32-combo) move to one new table, safeboot3.",
       "topics": [
         "flash-size",
@@ -13151,7 +13151,7 @@
           "(a) safeboot2 source: beta.521+4bf290c (safeboot2) migrated with the current tool to beta.563+81e62f1 (safeboot3): \"Settings restored and verified\", settings.ini diff 0 lines; OTA afterwards to beta.558+23d7cb5, \"settings: 156 keys, chan...",
           "(b) refusal: on a not-migrated beta.504+1d0c5e4 unit (safeboot), otaflash.py with the beta.563 images exits rc 1 with \"the app image is built for the 'safeboot3' partition layout but 192.168.88.63 has 'safeboot'. Migrate the unit once ov...",
           "The safeboot (beta.504) source migration: TASK-3218 AC #6, .63 retest 2026-12-03 (bench-63/2026-12-03layoutmigration/retest).",
-          "Known limits, NOT tested: a raw HTTP upload of a safeboot3 image straight to an old unit's updater (bypassing otaflash.py; an old updater may write before it can refuse, so the bench did not try it), and the refusal through the update.ht...",
+          "Known limits, not tested: a raw HTTP upload of a safeboot3 image straight to an old unit's updater (bypassing otaflash.py; an old updater may write before it can refuse, so the bench did not try it), and the refusal through the update.ht...",
           "TASK-3218 AC #5 names only the safeboot2 source. The safeboot (beta.504) source is added there."
         ]
       },
