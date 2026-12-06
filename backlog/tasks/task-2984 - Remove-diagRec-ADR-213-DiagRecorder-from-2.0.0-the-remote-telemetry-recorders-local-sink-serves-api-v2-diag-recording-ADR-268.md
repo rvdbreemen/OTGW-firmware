@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@otgw-poc-dev'
 created_date: '2026-11-20T17:23:00Z'
-updated_date: '2026-11-21T09:23:00Z'
+updated_date: '2026-12-06T22:44:30Z'
 labels:
   - telemetry
   - diagnostics
@@ -49,4 +49,6 @@ Evidence 2026-11-21: AC2 fresh reviewer on the SAT* diff only (SATble.ino, SATwe
 2026-11-21 05:50-06:11 confirming full suite (heavy slot) on 094120bf4 after the capture-tool test fix: files 374, passed 373, failed 0, timeout 0, skipped 1, total 1264.7 s (-j 4). AC5 holds: diagRec's own tests removed with reason, its redaction checks moved, by-catch tests adapted, full suite green.
 
 POINT OF CONCERN (coordinator 2026-11-21, for Robert): the esp32-combo app partition is 98.6 % full with remote telemetry (beta.413+c106c63: 2,261,248 of 2,293,760 B, 32,512 B free; below the temporary 99.5 % gate of TASK-2983, above the 98 % it returns to on 2026-11-30). Not a blocker, but every further 2.0.0 feature competes for these 32 KB, and TASK-2980 must bring the image to <= 98 % (2,247,884 B, i.e. ~13.4 KB more off) before 2026-11-29; DER roots gave -1.4 KB.
+
+2026-12-06 23:43 otgw-architect: TASK-3046 closed as WONT DO duplicate of this task. Its bench criterion (8 KB heap ring on the no-PSRAM unit, a useful window of minutes) is the same as AC6 here; open ACs here: #3 and #6.
 <!-- SECTION:NOTES:END -->
