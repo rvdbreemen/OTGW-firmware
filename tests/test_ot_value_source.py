@@ -134,8 +134,10 @@ class ValueSource(unittest.TestCase):
 class Wiring(unittest.TestCase):
     def test_recorded_after_decode_under_the_store_gate(self):
         src = CORE.read_text(encoding="utf-8")
-        i = src.find("        decodeAndPublishOTValue();")
-        self.assertGreater(i, 0)
+        # the call sits inside processOT()'s publish block; indent-agnostic so a re-indent cannot hide it
+        m = re.search(r"\n[ \t]+decodeAndPublishOTValue\(\);", src)
+        self.assertIsNotNone(m)
+        i = m.start()
         window = src[i:i + 600]
         self.assertRegex(window, r"if \(is_value_valid\(OTdata, OTlookupitem\) && is_value_valid_for_master_topic\(OTdata, OTlookupitem\)\)\s*"
                                  r"recordValueSource\(OTdata\.id, otValueSourceOfFrame\(OTdata\.rsptype, OTdata\.bLocalAnswer, OTdata\.bReplayed\)\);")

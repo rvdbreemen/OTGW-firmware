@@ -57,9 +57,11 @@ enum { OT_READ_DATA = 0, OT_WRITE_DATA = 1, OT_READ_ACK = 4, OT_WRITE_ACK = 5, O
 enum { OT_Tboiler = 25, OT_Tret = 28 };
 struct OTframe {
   char buf[16]; int len; uint32_t value; uint8_t type, masterslave, id, valueHB, valueLB; uint32_t time;
-  bool skipthis, bGatewaySubstituted, bAnswerOverride, bLocalAnswer, bReplayed; int rsptype;
+  bool skipthis, bGatewaySubstituted, bAnswerOverride, bLocalAnswer, bReplayed; int rsptype; char logts[16];
 };
 static OTframe OTdata, delayedOTdata, tmpOTdata;
+static bool bOTframeDelayed = false;  // processOT() pairing state (TASK-3234 replaced the first-frame counter test)
+static const char* getOTLogTimestamp() { return "00:00:00.000000"; }
 #define siscanf sscanf
 #define OTDebugln(...)
 static void processFrame(const char* buf, int len, bool localAnswer = false, bool replayed = false) {
@@ -233,11 +235,11 @@ def build_source(core, sat, pm25_h, literal_slot=False):
     head = head.replace("struct State { PicState pic; };", state_new)
     head = head.replace("@QUEUE_TYPES@", types).replace("@PICMAX@", m.group(1) if m else "14")
     parse = _cut(core, "    const char *bufval = buf + 1;", "OTdata.bReplayed = replayed;")
-    pair = _cut(core, "    if (cntOTmessagesprocessed == 1) {",
-                "OTdata.bGatewaySubstituted = bGatewaySubstituted;  //flag substitution if needed (ADR-096)\n")
+    pair = _cut(core, "    if (!bOTframeDelayed) {",
+                "OTdata.bGatewaySubstituted = bGatewaySubstituted;\n")
     pm_line = re.search(r"^.*pmChainOnBoilerResponse\(OTdata\.id\);.*\n", core, re.M).group(0)
-    feed_hook = _cut(core, "      if ((OTdata.id == OT_Tboiler || OTdata.id == OT_Tret) && OTdata.masterslave == 1 && !OTdata.skipthis) {",
-                     "\n      }\n")
+    feed_hook = _cut(core, "  if ((OTdata.id == OT_Tboiler || OTdata.id == OT_Tret) && OTdata.masterslave == 1 && !OTdata.skipthis) {",
+                     "\n  }\n")
     step = ""
     ms = re.search(r"^static uint32_t _sat_pm25SentMs.*?^static void satPm25PollStep\(\)\n\{.*?^\}\n", sat, re.S | re.M)
     if ms and pm25_h is not None:

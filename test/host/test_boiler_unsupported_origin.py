@@ -93,6 +93,12 @@ CORE_SLICES = [
     (CORE, r"^void evaluateOTBusLiveness\(OTBusLivenessTrigger trigger\)", None),
     # TASK-1896: the MsgID 27 stamp rule, called from processOT(); optional, an older revision has it inline.
     (CORE, r"^static bool otFrameIsFreshOutsideTemp\(const OpenthermData_t &f\)", None, True),
+    # TASK-3234 (21fbb8544) moved the publish and unsupported-origin logic out of processOT() into this function;
+    # optional, an older revision has it inline in processOT().
+    (CORE, r"^static bool bOTframeDelayed = false;", r"^static bool bOTframeDelayed = false;", True),
+    (CORE, r"^static void printAndPublishOTframe\(\);", r"^static void printAndPublishOTframe\(\);", True),
+    (CORE, r"^static void flushDelayedOTframe\(\)\s*\{", None, True),
+    (CORE, r"^static void printAndPublishOTframe\(\)\s*\{", None, True),
     (CORE, r"^void processOT\(const char \*buf, int len, bool suppressOutput", None),
 ]
 OTD_SLICES = [

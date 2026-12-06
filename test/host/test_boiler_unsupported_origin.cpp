@@ -214,6 +214,10 @@ static bool handlePICStatusToken(const char*) { return false; }
 static bool isOTGWStartupQuietPeriodActive() { return false; }
 static void processPSSummary(const char*, int) {}
 
+// TASK-3234: processOT() stamps each frame with its arrival time (helperStuff.ino) and copies it with strlcpy.
+static const char* getOTLogTimestamp() { return "00:00:00.000000"; }
+static size_t strlcpy(char* d, const char* s, size_t n) { size_t l = strlen(s); if (n) { size_t k = l >= n ? n - 1 : l; memcpy(d, s, k); d[k] = 0; } return l; }
+
 // ---- code under test: OTGW-Core.ino and OTDirect.ino, sliced ---------------------
 #include "core.inc"
 // TASK-1800: bridgeFrameToParser() feeds the PS=1 store; that store is not under test here.
