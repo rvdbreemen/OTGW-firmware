@@ -7,7 +7,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-26T20:27:00Z'
-updated_date: '2026-12-06T22:22:44Z'
+updated_date: '2026-12-06T23:32:46Z'
 labels:
   - webui
 milestone: 2.0.0
@@ -44,6 +44,8 @@ Evidence 2026-11-26 (host only): tests/webui/api-queue-limit-adr300.test.mjs, 9 
 AC4 stays OPEN for the bench-tester (ticks it only if he judges it met). Already shown by the build #6 bench: health rule 40/40, no request above the page limit in 306, .63 page 503 on 2 to 4 of about 37. NOT shown: 4 in flight without REST BUSY is not met below about 22.5 KB free (the device refuses on maxblock<8192 and the low-heap guards); .76 never reached the low branch; 4 simultaneous tabs untested; no real-browser check by me.
 
 Bench #6 (bench-tester) on build 557+c4461e3: .63 health rest_max_inflight 4 x19 and 1 x1 over 20 samples, .76 4 x20; the page queue limit() read 1 at the end of every .63 run (health said 1 at load time in the runs that read it, 22 of 22 health answers seen by the page) and 4 on .76 (page max in flight 3). 306 of 306 .63 requests sent at or below the page limit. AC4 stays open as ordered (limit under 4 simultaneous tabs not tested). Evidence: OTGW-field-data/bench-{63,76}/2026-12-05_557_c4461e3/.
+
+2026-12-07 00:29 otgw-architect, AC audit of the triage closure (workflow wf_0267552a-6a1, skeptic re-check of each tick; citations re-opened on origin/dev 2026-12-07 00:1x): AC4 NOT ticked here: a bench AC, left to otgw-bench-tester (candidate evidence: Firmware field exists at origin/dev: src/OTGW-firmware/restAPI.ino:3910 je.field(F("rest_max_inflight"), (uint32_t)restAdvertisedInflight()); UI side v2.js:2475-2477 applyRestLimit(h) -> __otgwApiQueue.setLimit(h.rest_max_inflight), called at v2.js:4254. Bench-tester ledger OTGW-field-data/_builds/2.0.0-beta.555+9e97897.md:32 (2026-12-05 03:49, bench-tester, bench): "(1) health rest_max_inflight=4)
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

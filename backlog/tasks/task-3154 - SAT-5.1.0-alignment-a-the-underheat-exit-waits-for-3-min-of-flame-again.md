@@ -4,7 +4,7 @@ title: 'SAT 5.1.0 alignment: a, the underheat exit waits for 3 min of flame agai
 status: Done
 assignee: []
 created_date: '2026-11-28T17:28:00Z'
-updated_date: '2026-12-06T22:23:54Z'
+updated_date: '2026-12-06T23:34:45Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -21,10 +21,16 @@ Decision: ADOPT 5.1.0. The underheat exit (flow 3.0 C below the request for 180 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Host test red on the code before the change, green after (test name in the notes)
+- [x] #1 Host test red on the code before the change, green after (test name in the notes)
 - [ ] #2 Replay count: how often the earliest underheat exit moves from about 3 min to about 6 min on the recorded runs, in the notes
 - [ ] #3 Bench by otgw-bench-tester in an approved SAT simulation window, result in the notes; BlueFlame informs Sergeant D afterwards
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-07 00:29 otgw-architect, AC audit of the triage closure (workflow wf_0267552a-6a1, skeptic re-check of each tick; citations re-opened on origin/dev 2026-12-07 00:1x): AC1 TICKED. Evidence (checked on origin/dev, recorded runs are from the session that produced them): Commit 3f8f70888 (on origin/dev, earliest tag v2.0.0-beta.503) message, verbatim: "Tests (tests/test_sat_overshoot_sustain.py): new test_underheat_waits_for_180s_of_flame_then_180s_of_underheat (exit at 390 s for a flame that lights at the first tick), test_underheat_never_counts_with_the_flame_off, test_underheat_run_is_cleared_by_a_flame_out_and_waits_for_the_relight and the structural test are red on 313c4ba (4 failures) and green here; the whole file: 81 passed." The tests exist at origin/dev:tests/test_sat_overshoot_sustain.py:409, :417, :422; the gate they exercise is at origin/dev:src/OTGW-firmware/SATcycles.ino:1432-1434 (flameEstablished = satIsFlameOn() && burn >= SAT_UNDERHEAT_FLAME_MIN_MS, constant at :46). Test names are recorded in the commit message, not in the task notes (the task file has no notes section). || AC2 OPEN, no waiver recorded (no maintainer words for this AC). Proposal only, for Robert's morning list: what was checked: analyst proposed tick (OTGW-field-data/_replay_tools/poc_dev_step1/out/TABLE_current_vs_new.md (opened this session), open-loop replay of the real satCycleCheckPwmExits, current 8c73b2d66 vs step-1 tip 7f0840d42: underheat rows gruijter_beta451-452_30.8h "| underheat | 5 | 1 | 0 |", marceld91d_beta452_23.8h "| underheat | 2 | 0 | n/a |", indigo_beta410 both runs "| underheat | 0 | 0 | n/a |". Attributed to point a in OTGW-field-data/_comms/step1_user_visible_for_docs_2026-11-28.md, TASK-3154 section: "The flame wait removes 4 of 5 underheat triggers (gruijter 30.8 h) and 2 of 2 (marceld91d); the saturation exit takes over (+2 and +2); indigo 0 and 0." Caveats: the count is in field-data file Risk that stays: see evidence Proposed follow-up: none || AC3 OPEN, no waiver recorded (no maintainer words for this AC). Proposal only, for Robert's morning list: what was checked: Looked for: a bench-tester line on the underheat flame gate in OTGW-field-data/_builds/*.md (grep 'underheat' hits only 2.0.0-beta.504.md:116 (a gruijter log analysis), 2.0.0-beta.540.md:32-33 and 2.0.0-beta.544.md:32 (TASK-3255/3260 pause benches, not this gate)); the beta.504 SAT sim window at 2.0.0-beta.504.md:28 tested the cold setpoint, not this exit. step1_user_visible_for_docs_2026-11-28.md TASK-3154 section says "Not seen on a boiler" and for point h "the simulated flame lights within seconds". No record found of BlueFlame informing Sergeant D for this point. Task file has no notes section. Risk that stays: The flame-age gate is only proven by host tests and an open-loop replay; on a real boiler a flame-on edge that is missed or re-stamped (flame flicker, OT link gaps) could reset satCycleGetFlameOnStartMs() and keep the underheat exit from ever firing, leaving saturation (300 s) as the only PWM exit, or delay the exit beyond about 6 min. Sergeant D may also not know this ADR-305 reversal shipped. Proposed follow-up: none
+<!-- SECTION:NOTES:END -->
 
 ## Final Summary
 

@@ -7,7 +7,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-15T22:27:00Z'
-updated_date: '2026-12-06T22:20:22Z'
+updated_date: '2026-12-06T23:30:02Z'
 labels:
   - cloud-recording
 milestone: 2.0.0
@@ -41,6 +41,8 @@ AC 2 and 3 unticked again: the code is built and the parts that run on the host 
 PR #701 review follow-up: suppress webhook and BLE provisioning secrets in recordings, finish empty downloads and admit one reader, isolate the experimental PlatformIO core, and associate cloud batches with exact firmware builds. Targeted host tests and a PocketBase upgrade with retained data passed.
 
 2026-12-05 08:5x otgw-docs: milestone set to 2.0.0 (was none or 2.1.0). Reason: Robert decided today (interactive, relayed by the coordinator 08:50) that remote telemetry is IN 2.0.0.
+
+2026-12-07 00:29 otgw-architect, AC audit of the triage closure (workflow wf_0267552a-6a1, skeptic re-check of each tick; citations re-opened on origin/dev 2026-12-07 00:1x): AC2 OPEN, no waiver recorded (no maintainer words for this AC). Proposal only, for Robert's morning list: what was checked: Looked for bench check 16 (docs/diagnostics/telemetry-bench-job.md:57 at origin/dev: 'stop the PocketBase container: the local recording goes on (no gap in the download)'). No ledger line or bench folder records check 16 as such. Closest: _builds/2.0.0-beta.530.md:32 (TASK-3217 on .63): 'A2 local recording start OK ... B 30 min outage via dashboard pause (503 path) 23:32:56-00:04:51: ring_unsent 2->165, evicted 0, dropped 0 ... B4 local download during drain: HTTP 200, 1532 B OTGWMIX1, dropped 0'. bench-63/2026-12-03_bench3217_530/b_outage_30s.log shows ring_entries 22 -> 185 while state error / last_status 503, so capture into the ring went on during the outage. But post/local_dl_B4_during_ Risk that stays: A local recording downloaded after a cloud outage may miss the records captured during that outage (the ring holds them for upload, but the local download window may not include them), so a tester's local capture could have a silent gap exactly when the cloud was down. Proposed follow-up: none || AC3 OPEN, no waiver recorded (no maintainer words for this AC). Proposal only, for Robert's morning list: what was checked: Code: origin/dev restAPI.ino:2133 and :4142 serve /api/v2/diag/recording from the remote telemetry ring; localRecording.ino:33-39 has recordingBootResume(). Tests: tests/test_local_recording_one_recorder.py at origin/dev is static only (route table, handleDiag serves recording/status/start/stop, no ADR-213 code left); no test exercises status keys or the boot resume. Bench: start and download recorded (_builds/2.0.0-beta.530.md:32 'A2 local recording start OK', 'B4 local download ... HTTP 200'; bench-63/2026-12-03_bench3217_beta525/results.md:9 'A2.2 local recording starts on .63 | PASS', :14 C2 download 1315 B). Not found: a bench or ledger line for stop, for a status-key comparison with th Risk that stays: A local recording started by a tester may not come back after a reboot or crash (the moment it matters most), or the web UI / capture tool may misread a changed status key, and nobody would notice until a capture is missing. Proposed follow-up: TASK-2984 (In Progress, AC3 'start/stop/status/download keep paths and keys' unticked); it does not cover the boot resume
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

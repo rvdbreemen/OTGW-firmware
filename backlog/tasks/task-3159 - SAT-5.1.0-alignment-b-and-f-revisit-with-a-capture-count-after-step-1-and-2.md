@@ -4,7 +4,7 @@ title: 'SAT 5.1.0 alignment: b and f, revisit with a capture count after step 1 
 status: Done
 assignee: []
 created_date: '2026-11-28T17:51:00Z'
-updated_date: '2026-12-06T22:24:36Z'
+updated_date: '2026-12-06T23:35:41Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -21,9 +21,15 @@ Points b and f: KEEP OURS FOR NOW, revisit with data (low priority). b: when hea
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Capture count for b (overshoot restarts after a pause) in the notes
-- [ ] #2 Decision for b and f with the numbers
+- [x] #1 Capture count for b (overshoot restarts after a pause) in the notes
+- [x] #2 Decision for b and f with the numbers
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-07 00:29 otgw-architect, AC audit of the triage closure (workflow wf_0267552a-6a1, skeptic re-check of each tick; citations re-opened on origin/dev 2026-12-07 00:1x): AC1 TICKED. Evidence (checked on origin/dev, recorded runs are from the session that produced them): OTGW-field-data/_comms/adr307_bf_capture_count_2026-12-04.md:7 "heating restarted 52 times after a pause and the control switched continuous to PWM within 10 min after **44** of them (85 %); the median is 330 s, the shortest 90 s, the longest 450 s"; same file :40 "Restarts 52; events 44; 8 restarts did not overshoot into PWM within 10 min." Recorded at origin/dev in docs/adr/ADR-307-...-amends-adr-305.md:188-198 (Verification, 'Capture count for (b) and (f)': 52 restarts, 44 within 10 min, 90/330/450 s, limits incl. 'unit reboots are not counted, so there is no evidence for (f)'), and ADR-307:236 'Count done 2026-12-04: 44 of 52'. || AC2 TICKED. Evidence (checked on origin/dev, recorded runs are from the session that produced them): docs/adr/ADR-307-...-amends-adr-305.md:236 at origin/dev: "(b) and (f) are revisited after steps 1 and 2 - Answered 2026-12-04 by Sergeant D (entries 593 and 594): (b) B, see ADR-323; (f) A, no change. ... Count done 2026-12-04: 44 of 52"; ADR-307:121 (b) amended by ADR-323, implemented by TASK-3255 (satPwmPauseOnHeaterOff). Register at the pinned submodule commit c4bab33a6, sergeant-d-corrections.md:11460 "## 593. Q-PWMPAUSE1a answered B by Sergeant D ... (Sergeant D, 2026-12-04 12:55 UTC ...)" and :11481 "## 594. Q-PWMBOOT1a: Sergeant D answered A (our reading, no reply link): PWM starts fresh after a restart ... (Sergeant D, 2026-12-04 13:48 UTC ...)".
+<!-- SECTION:NOTES:END -->
 
 ## Final Summary
 

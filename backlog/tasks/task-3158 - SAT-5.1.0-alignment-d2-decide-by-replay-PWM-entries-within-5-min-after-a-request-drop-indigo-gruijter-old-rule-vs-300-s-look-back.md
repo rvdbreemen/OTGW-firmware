@@ -6,7 +6,7 @@ title: >-
 status: Done
 assignee: []
 created_date: '2026-11-28T17:48:00Z'
-updated_date: '2026-12-06T22:24:27Z'
+updated_date: '2026-12-06T23:35:28Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -23,9 +23,15 @@ Point d2: 5.1.0 compares the overshoot with the highest request of the last 300 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Replay count on the indigo and gruijter captures with both rules, in the notes
-- [ ] #2 Decision adopt or keep ours with the numbers, and an implementation task if adopt
+- [x] #1 Replay count on the indigo and gruijter captures with both rules, in the notes
+- [x] #2 Decision adopt or keep ours with the numbers, and an implementation task if adopt
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-07 00:29 otgw-architect, AC audit of the triage closure (workflow wf_0267552a-6a1, skeptic re-check of each tick; citations re-opened on origin/dev 2026-12-07 00:1x): AC1 TICKED. Evidence (checked on origin/dev, recorded runs are from the session that produced them): OTGW-field-data/_replay_tools/poc_dev_step1/out/D2_count.md:1-7 holds the per-capture table (gruijter_30.8h, marceld91d, indigo_2026-11-22, indigo_2026-11-24) with both rules: column 'the old rule fires there (flow >= req + 3.0)' and 'look-back would NOT fire (flow < max300 + 3.0)'; line 7: '| **total** | 88 | 38 | 31 | 24 | 2 | 12 | 10 |', followed by the 24 affected entries listed one by one. Same numbers recorded on origin/dev in docs/adr/ADR-307-...md:139-142 ('88 recorded PWM entries; 38 had a request drop of at least 0.5 C in the 300 s before; the current rule fires on 31 of them', 'The look-back would not fire on 24 of those', 'Of the 24: 2 end in an exit to continuous within 30 min with CH asked, 12 stay in PWM, 10 end with heating off'), commit 4e15ba893 'docs(adr): ADR-307 (d2) decided by the replay count'. Note: the count lives in ADR-307 item 12 and D2_count.md, not in the task's Implementation Notes (the task file has no notes section). || AC2 TICKED. Evidence (checked on origin/dev, recorded runs are from the session that produced them): origin/dev docs/adr/ADR-307-...md:138 criterion set before the replay ('the look-back is adopted only if every entry it removes later ended through underheat or saturation'); :143 '2 of 24 does not meet the criterion. Coordinator decision, 2026-11-28 19:53 laptop time: (d2) is not adopted; entry 497 stays.'; :212 'Adopt (d2). Rejected after the replay: the look-back would have removed 24 PWM entries, and only 2 of them later ended in an exit'; :235 open-question line marked answered. Decision is keep ours, so no implementation task is required. Commit 4e15ba893.
+<!-- SECTION:NOTES:END -->
 
 ## Final Summary
 

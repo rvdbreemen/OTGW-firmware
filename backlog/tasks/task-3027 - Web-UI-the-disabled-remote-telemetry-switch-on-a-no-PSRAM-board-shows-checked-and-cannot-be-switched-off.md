@@ -6,7 +6,7 @@ title: >-
 status: Done
 assignee: []
 created_date: '2026-11-22T02:21:00Z'
-updated_date: '2026-12-06T22:21:57Z'
+updated_date: '2026-12-06T23:31:04Z'
 labels:
   - remote-telemetry
   - webui
@@ -25,6 +25,12 @@ Bench .61 (no PSRAM), 2.0.0-beta.425+bbb803c, 2026-11-22 (otgw-bench-tester, OTG
 <!-- AC:BEGIN -->
 - [ ] #1 On a board without PSRAM a stored remotetelemetry=true can be switched off in the UI (or is shown unchecked and stored false), checked in the browser on .61
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-07 00:29 otgw-architect, AC audit of the triage closure (workflow wf_0267552a-6a1, skeptic re-check of each tick; citations re-opened on origin/dev 2026-12-07 00:1x): AC1 OPEN, no waiver recorded (no maintainer words for this AC). Proposal only, for Robert's morning list: what was checked: Looked for: a browser check on .61 and a code path that clears or shows unchecked a stored true. Found: commit 38b269b9f (TASK-3214 G3/G4) makes rtelCard return title plus rtel.no_psram only on psram===false, and origin/dev src/OTGW-firmware/data/v2.js:4914 puts remotetelemetry in SET_HIDE_ROW, so the switch is hidden, not switched off or stored false. The only screenshots are of a fake device on 127.0.0.1 (docs/evidence/task-3214-ac2/, TASK-3214 notes: 'NOT verified ... a real board without PSRAM'). No .61 browser check found in task notes, commits or OTGW-field-data. OTGW-field-data/_comms/beta_next_2026-12-04/release_body_535.md:68 says verbatim: 'The card now shows only the reason there  Risk that stays: A no-PSRAM unit with a stored opt-in keeps remotetelemetry=true in NVS and may still report optin=1 in /api/v2/health and GET settings (TASK-3214 G2); the user has no UI way to clear it, and if the unit's NVS moves to a PSRAM board it would upload without a fresh choice. The hidden-card UI was never seen on a real no-PSRAM unit such as .61. Proposed follow-up: TASK-3214 (In Progress: AC1 stale opt-in ignored, AC3 bench on a no-PSRAM unit); TASK-3138 (To Do, bench proof on .76 no-PSRAM)
+<!-- SECTION:NOTES:END -->
 
 ## Final Summary
 

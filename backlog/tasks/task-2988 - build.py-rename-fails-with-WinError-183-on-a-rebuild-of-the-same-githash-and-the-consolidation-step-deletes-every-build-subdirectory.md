@@ -7,7 +7,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-21T01:53:00Z'
-updated_date: '2026-12-06T22:21:47Z'
+updated_date: '2026-12-06T23:30:24Z'
 labels:
   - build
   - tooling
@@ -28,7 +28,7 @@ Found 2026-11-21 during the TASK-2949.5 heap A/B (two builds of 41827f966 that d
 - [x] #1 A host test reproduces (1): a build/ that already holds the versioned names makes rename_build_artifacts() raise on the old code and pass on the fix (the new artifact replaces the old one, or the old one is moved aside with a clear message)
 - [x] #2 A host test reproduces (2): a non-empty subdirectory of build/ (e.g. build/keep/x.bin) is deleted by the old consolidation code and kept by the fix; empty subdirectories are still removed
 - [x] #3 When the initial clean of build/ fails, the build reports which files were left and does not mix them with the new artifacts (no stale versioned file survives as if it were new)
-- [ ] #4 evaluate.py --quick no new FAIL; one esp32-combo build via build.bat shows the normal SUCCESS lines
+- [x] #4 evaluate.py --quick no new FAIL; one esp32-combo build via build.bat shows the normal SUCCESS lines
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -41,6 +41,8 @@ Evidence: tests/test_build_artifact_housekeeping_2988.py, 8 tests on the real bu
 Follow-up after the architect read: (a) consolidate is NOT a keep-store: create_build_directory() still empties ALL of build/ at the start of the next build (every githash); artifacts kept by 'non-empty subdirectory stays' survive only inside one build, the lasting copy is the archive (archive_build_artifacts). Bench consequence: copy artifacts to a stable place before flashing. (b) _rename_artifact catches OSError (a reader holding the target without FILE_SHARE_DELETE) and stops with a 'close whatever holds it' message, exit 1, no traceback. (c) clean_build_directory never follows a symlink or directory junction (st_file_attributes reparse-point check, works before Python 3.12): the link itself is removed, its target untouched. Evidence: tests/test_build_artifact_housekeeping_2988.py 11 tests; RED on da520c37c build.py (2 junction fails: a file OUTSIDE build/ was deleted through a real mklink /J junction, plus the rename traceback), GREEN now; test_build_lock, test_build_staging, test_build green; evaluate --quick 90/0.
 
 2026-12-03 21:0x LANDED on origin/dev as 8e9d26b52 (da520c37c, a97cbb2d1). tests/test_build_artifact_housekeeping_2988.py 11 PASS; host gates 2026-12-03 evening: python evaluate.py --quick 0 failed. AC4 (one esp32-combo build via build.bat shows the SUCCESS lines) is open: it is verified on the next real build slot (the TASK-3230 build).
+
+2026-12-07 00:29 otgw-architect, AC audit of the triage closure (workflow wf_0267552a-6a1, skeptic re-check of each tick; citations re-opened on origin/dev 2026-12-07 00:1x): AC4 TICKED. Evidence (checked on origin/dev, recorded runs are from the session that produced them): Build half: ledger OTGW-field-data/_builds/2.0.0-beta.535.md:34 (written by build.py itself) reads verbatim "| 2026-12-04 06:53 | build.py | build | BUILD 2.0.0-beta.535+f64ff49 [esp32-combo]: .ino.bin 2284272 B sha256 d9517b1b3b68 (94.20 % of the app slot), .littlefs.bin 655360 B sha256 620e67abffd0, flash zip 6885051 B sha256 89702700c0de | D:\Users\Robert\Documents\GitHub\RvdB\wt-rel-535\build |". git merge-base --is-ancestor 8e9d26b52 f64ff49 returned ANCESTOR, so that build ran the fixed build.py. In origin/dev:build.py lines 3698-3711 the TASK-337 comment says every per-target failure calls sys.exit() earlier, then the "Build completed successfully!" banner prints and only after it append_build_ledger() runs (line 3711), so the ledger line proves the SUCCESS banner was printed for that esp32-combo build. Later build.py ledger lines (537, 538, 539, 543) show the same. Evaluator half: task notes line 43 on origin/dev, verbatim: "2026-12-03 21:0x LANDED on origin/dev as 8e9d26b52 (da520c37c, a97cbb2d1). tests/test_build_artifact_housekeeping_2988.py 11 PASS; host gates 2026-12-03 evening: python evaluate.py --quick 0 failed."
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

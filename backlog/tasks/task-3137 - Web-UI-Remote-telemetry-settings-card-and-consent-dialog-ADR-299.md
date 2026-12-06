@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-27T19:07:00Z'
-updated_date: '2026-12-06T22:23:12Z'
+updated_date: '2026-12-06T23:33:28Z'
 labels:
   - webui
 milestone: 2.0.0
@@ -35,6 +35,8 @@ lane/ba-rt2 (on lane/telemetry-int 9fd3c6c12): one Settings > System card, wizar
 UX review fixes (otgw-ux-designer 12 findings) done on lane/ba-rt2: no scroll jump, dialog semantics, Esc/outside click/Tab trap/focus return, question chip look, card hierarchy + Experimental badge, ISO consent date hidden when off, Copy aria-label 44 px + status region, offline chip grey, describedby on the disabled checkbox. Evidence: tests/webui/remote-telemetry-ui.test.mjs 9/9, remote-telemetry-optin 17/17 incl. popover test; 390 px question, light mode and wizard screenshots in docs/evidence/2026-11-27_webui-rtel/.
 
 Firmware contract final (poc-dev, lane-poc-priv 9616bfc57): last_upload_s and last_error do not exist, rows removed from the card; state, consent_ver (int), consent_at as used. reset-id is POST remotetelemetryresetid (409 when on): not in the UI, no task asked for it.
+
+2026-12-07 00:29 otgw-architect, AC audit of the triage closure (workflow wf_0267552a-6a1, skeptic re-check of each tick; citations re-opened on origin/dev 2026-12-07 00:1x): AC4 OPEN, no waiver recorded (no maintainer words for this AC). Proposal only, for Robert's morning list: what was checked: Looked for a bench-tester line that checks the web UI card or dialog on a real unit. None found. The task notes (origin/dev task-3137 file) say only: 'Real-device check pending (AC4).' The ledger OTGW-field-data/_builds/2.0.0-beta.508.md has device-side telemetry lines but no UI check. Line 52 (.63, beta.521+4bf290c) records REST values 'optin 1, consent_ver 1, id lbtdp37y37 unchanged, state connected'. Line 56 (.76, beta.521+4bf290c) records 'optin 0 ... state off, enabled false, ask false, consent_ver 0, id empty'. These show that the firmware delivers the state and consent_ver fields, but no one opened the dialog, the Settings > System card or the no-PSRAM disabled switch in a browser aga Risk that stays: On a real unit the UI might not match the firmware fields as delivered. The dialog might not open when health.remote_telemetry.ask is true, the ID or consent date might show empty or wrong, or a no-PSRAM board (OTGW32 .76) might show a live switch instead of a disabled one with a reason. The UI was only tested in tests/webui/remote-telemetry-ui.test.mjs against synthetic data (AC3), not against a running device. Proposed follow-up: TASK-3138
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
