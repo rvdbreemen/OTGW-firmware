@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-03T23:13:59Z'
-updated_date: '2026-12-04 06:38'
+updated_date: '2026-12-06T23:07:51Z'
 labels: []
 milestone: 2.0.0
 dependencies:
@@ -32,4 +32,6 @@ otgw-bench-tester. One-click from a Pages test manifest on zaphod-classic-s3 (.6
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-04 07:37 (architect, recorded on the coordinator's 07:35 relay): Robert, interactive 07:34 (laptop clock), on turning GitHub Pages on for ADR-321: "Pas na de bench van TASK-3243". GitHub Pages stays off. This task's bench (one-click OTA on .63 and .76, wrong-hash refusal, abort mid-download and mid-upload, manual-upload regression, settings unchanged) comes first; the coordinator then puts the Pages question to him again with this bench evidence. ADR-321 Decision 7 already requires his explicit yes for that one action; this answer is that the yes is not given yet.
+
+2026-12-07 00:0x otgw-docs: unblocked. Pages test content is live (TASK-3240 notes): beta channel = v2.0.0-beta.558 only, partition_layout safeboot3, needs_usb_from 2.0.0-beta.522, app 2287280 B, fs 655360 B. Note for the bench: units on beta.522 or newer can take it over WiFi, older units need USB; beta.558 is the same version as the content, so a one-click on a unit already on beta.558 offers nothing newer. Robert's 2026-12-04 07:34 condition ('Pas na de bench van TASK-3243') still gates real stable releases on Pages: stable goes to Pages only after this bench passes.
 <!-- SECTION:NOTES:END -->

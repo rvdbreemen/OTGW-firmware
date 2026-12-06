@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-03T23:01:04Z'
-updated_date: '2026-12-04 00:58'
+updated_date: '2026-12-06T23:07:37Z'
 labels: []
 milestone: 2.0.0
 dependencies:
@@ -54,4 +54,6 @@ Build 2026-12-04 01:15 (ux): esp32-combo from 3923405ba, banner 2.0.0-beta.531, 
 Bench-tester 2026-12-04 01:57, beta.531+3923405 on .76 (OTGW32) and .63 (PSRAM): bench evidence in OTGW-field-data/_builds/2.0.0-beta.531.md. /update shows the English 'Update from GitHub' block with manual chooser and Advanced intact; manual upload through the page's file input end to end OK (25 s, settings 170 keys identical); 'Look for a newer release' without a Pages release gives the HTTP 404 fallback with the releases link, browser sends only GETs (unit log: no POST/PUT/DELETE), exceptions none. Corroborates AC2 and AC9 on real units. AC1, AC4, AC6, AC7, AC8 not ticked: need a Pages test release (hard stop), Firefox, or were not exercised on the bench.
 
 Status 2026-12-04 01:58 (ux): stays In Progress, NOT Done. Benched on .76 and .63 (manual path, release-page fallback PASS, see above). OPEN: AC1 end-to-end install from GitHub, AC4 Firefox + real Pages, AC6, AC7, AC8: all need a published Pages test release; Pages is a hard stop and is not enabled, Robert decides. Pushed githash differs from the benched 3923405 only by the note commits (backlog only, no src change).
+
+2026-12-07 00:0x otgw-docs: Pages is ON (TASK-3240 notes): https://rvdbreemen.github.io/OTGW-firmware/ answers with channels.json and releases/v2.0.0-beta.558/manifest.json, app.bin, fs.bin, all 200 with Access-Control-Allow-Origin: * for Origin http://192.168.1.20. AC1, AC4, AC6, AC7, AC8 (which waited for a Pages test release) can now be run against the real site; the update.html PAGES constant (update.html:941) matches the site root. Not run by me.
 <!-- SECTION:NOTES:END -->
