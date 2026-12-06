@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-04T13:22:00Z'
-updated_date: '2026-12-04T18:19:00Z'
+updated_date: '2026-12-06T23:16:49Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -50,4 +50,6 @@ Flap sim first run (otgw-poc-dev, 2026-12-04 14:2x, uncommitted: C:/Users/rvdbr/
 otgw-architect second read of 0c866f7c3 (2026-12-04 16:5x): no blocking finding. Re-run from git objects: underfloor 5 OK, source 5 OK; the same new tests on the parent: red (helper missing, 2 source FAILs); min_burn 12 OK, 'MUTANT cutoff-waits RED: first cut at 240 instead of 90'. Nit: the red on old code is structural (no helper), not the behaviour 22.1 stays cut. Ship view: beta yes. Stable only after (1) an underfloor flap count on tester captures: Heating off/on narration pairs per hour and off-to-on gaps, compared with the same testers before the change (pairs a few minutes apart = flapping), because the sim gate passed at exactly 2.0 on a radiator-house model (worst case 12.5 extra CH edges/day); (2) AC7: esp32-combo build and bench, not done per the commit message.
 
 otgw-architect 2026-12-04 19:3x: the TASK-3255 field count (pause ended by the end-of-cycle UNDERHEAT_PWM verdict) is defined in the TASK-3255 notes; run it on the same real-boiler captures as this task's underfloor flap count, which also counts the PWM paused/resumes pairs (flash writes of the PWM flag, 2 per heating-off).
+
+2026-12-07 00:15 otgw-architect: Robert, interactive 2026-12-06 23:57 (option label picked in the question dialog, relayed verbatim by the coordinator at 00:03 from its log; no DM id), verbatim: 'A: accepteren na schone simulatie (Aanbevolen)'. Coordinator's reading: the flap simulation runs first; ADR-322 acceptance stays his explicit yes after a clean run at 22.0 C. Nothing accepted yet.
 <!-- SECTION:NOTES:END -->

@@ -18,7 +18,7 @@ paths:
 | New MQTT topic | `docs/api/MQTT.md` + `c4-code-mqtt.md` + relevant ADRs |
 | Settings/config change | `c4-component-configuration-state.md` + ADR-051 + `c4-code-settings.md` |
 | Network/WiFi/OTA change | `c4-component-network.md` + `c4-code-network.md` |
-| SAT/BLE feature | `c4-component-smart-thermostat.md` + `other-projects/SAT-develop/ (reference)` + `docs/sat/thermo-nova-spec.md` (see "SAT ground truth" below) |
+| SAT/BLE feature | `c4-component-smart-thermostat.md` + `other-projects/SAT-develop/ (reference)` + `docs/sat/firmware-sat-spec.md` + `docs/sat/alex-sat-5.1.0-delta.md` (see "SAT ground truth" below) |
 | ESP32 port/feature | `c4-container.md` + `other-projects/OT-Thing-OTGW32/` + relevant ADRs |
 | OpenTherm protocol/message IDs | `docs/opentherm specification/OpenTherm-Protocol-Specification-v4.2.md` |
 | MQTT/REST/WebSocket API change | `docs/api/MQTT.md` + `docs/api/WEBSOCKET_FLOW.md` — breaking silently breaks HA integrations |

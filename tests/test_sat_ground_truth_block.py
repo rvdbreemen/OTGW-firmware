@@ -88,12 +88,15 @@ class SatGroundTruthBlock(unittest.TestCase):
 
     def test_navigation_rows_point_at_the_spec(self):
         # TASK-1631: the navigation table moved from CLAUDE.md to a path-scoped rule.
+        # ADR-329 (TASK-3040): the row points at our spec and the 5.x delta; thermo-nova-spec.md is historical.
         for name in (".claude/rules/navigation.md", "AGENTS.md"):
             with open(os.path.join(REPO, name), encoding="utf-8") as f:
                 text = f.read()
             row = re.search(r"^\| SAT/BLE feature \|.*$", text, re.M)
             self.assertIsNotNone(row, name + ": SAT/BLE navigation row missing")
-            self.assertIn("docs/sat/thermo-nova-spec.md", row.group(0), name)
+            self.assertIn("docs/sat/firmware-sat-spec.md", row.group(0), name)
+            self.assertIn("docs/sat/alex-sat-5.1.0-delta.md", row.group(0), name)
+            self.assertNotIn("docs/sat/thermo-nova-spec.md", row.group(0), name)
 
 
 if __name__ == "__main__":

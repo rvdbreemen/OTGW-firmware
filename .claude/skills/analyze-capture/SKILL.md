@@ -57,7 +57,8 @@ results. Check the firmware version against the newest beta; an old build is wor
   per run, COP remarks) as an estimate with its source. What the log cannot tell, say it cannot,
   and turn it into a question for the tester.
 - **SAT**: the firmware is never the source of truth for SAT behaviour. Any statement about what
-  SAT should do needs a thermo-nova citation and a check against
+  SAT should do needs a citation of our implementation or a recorded decision (ranks 1-2 of
+  `.claude/rules/sat-ground-truth.md`), with Alex Wijn's latest 5.x release only as reference, and a check against
   `docs/sat/decisions/sergeant-d-corrections.md` (`.claude/rules/sat-ground-truth.md`). Stick to what the
   capture shows.
 - Compare with what we predicted where it applies (for example starts per day from the

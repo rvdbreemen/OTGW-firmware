@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-20T14:03:00Z'
-updated_date: '2026-11-20T14:06:00Z'
+updated_date: '2026-12-06T23:16:22Z'
 labels:
   - firmware
 milestone: 2.0.0
@@ -92,4 +92,6 @@ ADR-165 (N*=2 parallelism): untouched; this concerns the long-lived /ws stream, 
 1. Wait for 09's discriminator. If /ws confirmed: a small task "Nagle on the /ws socket" bench-tested in the 2949.5 rig on .61 and .63; ADR (new, or folded into ADR-266 as "Nagle on the long-lived publish sockets") via adr-kit after the numbers.
 2. Do not pursue (b).
 3. Count-based WS backpressure only as a fallback, with the WS_MAX_QUEUED_MESSAGES flag the cheapest form.
+
+2026-12-07 00:15 otgw-architect: Robert, interactive 2026-12-07 00:01 (option label picked in the question dialog, relayed verbatim by the coordinator at 00:03 from its log; no DM id), verbatim: 'A: accepteren na de .61-meting (Aanbevolen)'. Coordinator's reading: ADR-265 and ADR-266 are accepted after the .61 measurement shows hd_min > 10 KB and /ws log latency < 250 ms; the acceptance itself is still his explicit yes once the numbers are in. Nothing accepted yet.
 <!-- SECTION:NOTES:END -->

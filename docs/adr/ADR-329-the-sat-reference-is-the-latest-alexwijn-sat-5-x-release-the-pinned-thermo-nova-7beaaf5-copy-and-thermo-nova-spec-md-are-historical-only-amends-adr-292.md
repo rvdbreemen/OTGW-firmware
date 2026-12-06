@@ -1,15 +1,14 @@
 ---
 id: "ADR-329"
 title: "The SAT reference is the latest Alexwijn SAT 5.x release; the pinned thermo-nova 7beaaf5 copy and thermo-nova-spec.md are historical only (amends ADR-292)"
-status: "Proposed"
-date: "2026-12-06"
+status: "Accepted"
+date: "2026-12-07"
 binding: false
 gate: null
 documents_shipped: false
 verified_in: []
 supersedes: []
 superseded_by: null
-format: "canonical"
 topics:
   - "sat"
   - "ground-truth"
@@ -23,6 +22,7 @@ components:
 symbols:
   - "check_sat_reference_snapshot"
 context_scope: "selective"
+format: "canonical"
 ---
 
 <!-- markdownlint-disable MD025 -->
@@ -31,7 +31,7 @@ context_scope: "selective"
 
 ## Status
 
-Proposed, 2026-12-06. Guideline-level (ADR-080): the reference snapshot is checked by `check_sat_reference_snapshot` in evaluate.py and `tests/test_sat_reference_snapshot_3040.py`; the rest is a rule for authors and reviewers. Amends ADR-292 decision item 4; ADR-292 itself is not edited.
+Accepted, 2026-12-07. Guideline-level (ADR-080): the reference snapshot is checked by `check_sat_reference_snapshot` in evaluate.py and `tests/test_sat_reference_snapshot_3040.py`; the rest is a rule for authors and reviewers. Amends ADR-292 decision item 4; ADR-292 itself is not edited.
 
 Decision maker: Robert van den Breemen (maintainer), interactive 2026-12-06 23:43, relayed by the coordinator, no DM id, verbatim: "Dit is een oude referentie verplaatst de referentie naar de nieuwe versie van het SAT component van Alex wijn". Earlier directive (2026-11-28, `docs/process/directive-changelog.md:18`): "From now on always compare to latest SAT component from Alexwijm 5.x."
 
@@ -44,6 +44,11 @@ status_history:
     changed_by: "Agent: Claude (otgw-architect)"
     reason: "Coordinator order 23:43: TASK-3040, Robert retires the pinned thermo-nova 7beaaf5 copy as the named reference (interactive 23:43)"
     changed_via: adr-kit
+  - date: 2026-12-07
+    status: Accepted
+    changed_by: Robert van den Breemen
+    reason: "Interactive 2026-12-07 00:02, relayed verbatim by the coordinator: 'Ja: ADR-329 accepteren + regels aanpassen (Aanbevolen)'"
+    changed_via: adr-kit lifecycle
 ```
 
 ## Context
@@ -110,8 +115,8 @@ Rank 4 of the SAT ground truth (ADR-292) is the latest released Alexwijn SAT 5.x
 
 ## Open Questions
 
-- [ ] Coordinator/otgw-dev: retire `tests/test_thermo_nova_pin.py`, and retire or repoint the thermo-nova oracle of `tests/test_sat_classifier_parity.py` (and `scripts/inspect_sat_reference.py`), so no test reports green while it checks nothing (ADR-292 Open Question 2).
-- [ ] Robert: accept this ADR.
+- [x] Coordinator/otgw-dev: retire `tests/test_thermo_nova_pin.py`, and retire or repoint the thermo-nova oracle of `tests/test_sat_classifier_parity.py` (and `scripts/inspect_sat_reference.py`), so no test reports green while it checks nothing (ADR-292 Open Question 2). — **Answered 2026-12-07 by Agent: Claude (otgw-architect):** Handed to otgw-dev on 2026-12-07 by the coordinator's order of 00:03 ('tell otgw-dev about the two thermo-nova tests (retire or repoint, task for it)'); the follow-up task id is recorded in the TASK-3040 notes. Until then the tests skip while green, as before this ADR.
+- [x] Robert: accept this ADR. — **Answered 2026-12-07 by Robert van den Breemen:** Robert van den Breemen, interactive 2026-12-07 00:02 (option label picked in the question dialog, relayed verbatim by the coordinator at 00:03): 'Ja: ADR-329 accepteren + regels aanpassen (Aanbevolen)'.
 
 ## Related Decisions
 

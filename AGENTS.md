@@ -241,7 +241,7 @@ Read these before touching specific areas:
 | New MQTT topic | `docs/api/MQTT.md`, `docs/c4/c4-code-mqtt.md`, relevant ADRs |
 | Settings/config change | `docs/c4/c4-component-configuration-state.md`, ADR-051, `docs/c4/c4-code-settings.md` |
 | Network/WiFi/OTA change | `docs/c4/c4-component-network.md`, `docs/c4/c4-code-network.md` |
-| SAT/BLE feature | `docs/c4/c4-component-smart-thermostat.md`, `other-projects/SAT-develop/ (reference)`, `docs/sat/thermo-nova-spec.md` (see "SAT ground truth" below) |
+| SAT/BLE feature | `docs/c4/c4-component-smart-thermostat.md`, `other-projects/SAT-develop/ (reference)`, `docs/sat/firmware-sat-spec.md`, `docs/sat/alex-sat-5.1.0-delta.md` (see "SAT ground truth" below) |
 | ESP32 port/feature | `docs/c4/c4-container.md`, `other-projects/OT-Thing-OTGW32/`, relevant ADRs |
 | OpenTherm protocol/message IDs | `docs/opentherm specification/OpenTherm-Protocol-Specification-v4.2.md` |
 | MQTT/REST/WebSocket API change | `docs/api/MQTT.md`, `docs/api/WEBSOCKET_FLOW.md` |
@@ -285,7 +285,7 @@ SAT (Smart Autotune Thermostat) was designed on paper by Sergeant D (George) and
    The register is private since 2026-11-21 (maintainer directive): it lives in the private repo rvdbreemen/OTGW-sat-decisions, mounted as the submodule `docs/sat/decisions/`; public files, commits, ADRs and Discord posts refer to entries by number and never quote them.
 2. Our SAT implementation: `src/OTGW-firmware/SAT*.ino`, `SATtypes.h`, the SAT ADRs in `docs/adr/` and `docs/sat/firmware-sat-spec.md`. Where the code and a recorded decision disagree, the decision wins and the code is a bug.
 3. The OpenTherm specification and the OpenTherm application notes (`docs/opentherm specification/`, `other-projects/OT-Spec/`), and field data from testers (captures, long-run recordings).
-4. Reference, not leading: Alex Wijn's SAT at its latest 5.x release (maintainer directive 2026-11-28: "From now on always compare to latest SAT component from Alexwijm 5.x."), `https://github.com/Alexwijn/SAT/releases`, local snapshot `other-projects/SAT-develop/` at the commit in its `UPSTREAM_COMMIT` (release 5.1.0 = 9c2fad9, 2026-11-25; the folder name is historical), and `docs/sat/thermo-nova-spec.md` (written from 7beaaf5). Comparisons with Alex's code use that release. Older citations at 7beaaf5 or at develop ba515c8 stay valid; check them with `git -C ../OTGW-reference/SAT-git show <commit>:custom_components/sat/<file>` (full upstream clone next to the repo).
+4. Reference, not leading: Alex Wijn's SAT at its latest 5.x release (maintainer directive 2026-11-28: "From now on always compare to latest SAT component from Alexwijm 5.x."), `https://github.com/Alexwijn/SAT/releases`, local snapshot `other-projects/SAT-develop/` at the commit in its `UPSTREAM_COMMIT` (release 5.1.0 = 9c2fad9, 2026-11-25; the folder name is historical). Comparisons with Alex's code use that release. Older citations at 7beaaf5 or at develop ba515c8 stay valid, and `docs/sat/thermo-nova-spec.md` describes 7beaaf5 and is historical (ADR-329); check them with `git -C ../OTGW-reference/SAT-git show <commit>:custom_components/sat/<file>` (full upstream clone next to the repo).
 
 **Rules for every statement about SAT behaviour** (in a plan, task note, ADR, spec, Discord post or review):
 - Always factual. Cite the source as `file:line` (our firmware, or `custom_components/sat/<file>:<line>` at a named commit of Alex's code) and open that location in the current session before citing it. No citation, no claim.

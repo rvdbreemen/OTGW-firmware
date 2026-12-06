@@ -4,7 +4,7 @@ title: WiFi supervisor does not act in the state associated, no keys, no IP
 status: To Do
 assignee: []
 created_date: '2026-11-19T13:47:00Z'
-updated_date: '2026-12-04T20:55:00Z'
+updated_date: '2026-12-06T23:17:04Z'
 labels:
   - wifi
   - needs-maintainer-ok
@@ -30,4 +30,6 @@ Found in TASK-2026 bench (09, .61 OTGW32 no PSRAM, BLE on, beta.391+ebc0cf9, 'H'
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-04 otgw-dev (finding while reading TASK-2911, no work): this is a different path from the unarmed dead-link check of TASK-2911. loopWifi() runs wifiLinkProbeTick() only in WIFI_IDLE (networkStuff.ino:971-978); associated without keys or IP never reaches WIFI_IDLE, so neither the dead-link escalation nor the starved-heap counting (:821-834) runs there. Prerelease builds then fall back to the AP and never restart; release builds go to WIFI_FAILED after 10 attempts and restart. TASK-2911 closed with no guard (decision 2026-12-04 22:00); one fix does not cover both.
+
+2026-12-07 00:15 otgw-architect: Robert, interactive 2026-12-06 23:37 (option label picked in the question dialog, relayed verbatim by the coordinator at 00:03 from its log; no DM id), verbatim: 'B: alleen in prerelease (Aanbevolen)'. AC1 NOT ticked: the question text and its options were not relayed to me, so I cannot show that this answer also settles 'which state should trigger'; the coordinator holds the question text. TASK-2038 (ADR-330, Proposed) is ordered after this task (same loopWifi path).
 <!-- SECTION:NOTES:END -->

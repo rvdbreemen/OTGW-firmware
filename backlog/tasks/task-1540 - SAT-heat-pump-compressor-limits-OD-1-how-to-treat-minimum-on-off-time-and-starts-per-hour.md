@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-01T08:15:00Z'
-updated_date: '2026-12-06T22:59:35Z'
+updated_date: '2026-12-06T23:16:07Z'
 labels:
   - sat
   - next-release
@@ -37,4 +37,6 @@ Triage 2026-11-02 (beta.5, origin/dev 6c41cc696) in code: decision task, deferre
 2026-11-04 Robert (interactive, asked again): leave for 2.1.0, no decision now. SAT keeps the fixed heat-pump 600 s minimum ON / 600 s minimum OFF (entries 197/198, TASK-1542).
 
 2026-12-06 23:57 otgw-architect: Robert's decision, interactive 2026-12-06 23:49 (relayed by the coordinator at 23:57, no DM id): option A. Record the value in the commissioning record; block the heat-pump claim while it is unknown; no SAT behaviour change; scope decided for 2.1.0 (milestone stays 2.1.0). His exact words were not relayed beyond 'A'.
+
+2026-12-07 00:15 otgw-architect: correction of my 00:0x note: the verbatim answer, interactive 2026-12-06 23:49 (option label picked in the question dialog, relayed verbatim by the coordinator at 00:03 from its log; no DM id), is 'A: alleen vastleggen, 2.1.0 (Aanbevolen)'.
 <!-- SECTION:NOTES:END -->

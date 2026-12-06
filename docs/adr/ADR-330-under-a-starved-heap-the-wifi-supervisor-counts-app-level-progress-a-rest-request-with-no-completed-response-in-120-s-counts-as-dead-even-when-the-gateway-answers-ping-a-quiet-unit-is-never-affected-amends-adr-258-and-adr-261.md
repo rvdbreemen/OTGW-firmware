@@ -46,7 +46,7 @@ status_history:
   - date: 2026-12-07
     status: Proposed
     changed_by: "Agent: Claude (otgw-architect)"
-    reason: "Coordinator order 2026-12-06 23:41: TASK-2038, Robert YES; draft the amending ADR, quiet-unit scenario first in the plan"
+    reason: "Coordinator order 2026-12-06 23:41: TASK-2038, Robert interactive 23:41 'A: ja, met guard tegen rustige units'; draft the amending ADR, quiet-unit scenario first in the plan"
     changed_via: adr-kit
 ```
 

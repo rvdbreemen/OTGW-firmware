@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@otgw-dev'
 created_date: '2026-11-27T08:04:00Z'
-updated_date: '2026-12-06T22:47:33Z'
+updated_date: '2026-12-06T23:15:54Z'
 labels:
   - bug
   - ws
@@ -42,4 +42,6 @@ Found by the K bench control run 2 on .63 (build 453+e0dde12, so also in beta.45
 2026-11-27 otgw-dev: .76 K panic (B1 a9aa6a9 and 456, loopTask, std::bad_alloc from operator new in std::deque<AsyncWebSocketMessage>::emplace_back <- AsyncWebSocketClient::_queueMessage <- AsyncWebSocket::textAll <- sendLogToWebSocket): fix on lane lane/ws-send-guard (wt-d3-ring, local): every textAll goes through wsTextAllNoThrow() (try/catch std::bad_alloc, drops the message, counts it in state.heapdiag.iWsAllocDrops = device/info hd_ws_alloc_drops, logs one rate-limited telnet line per 10 s); the log path (valid and sanitised), sendWebSocketJSON and the 30 s keepalive use it, the last two now also count into ws_drops via wsNoteSendStatus. Exceptions are enabled in this build (cpp_flags -fexceptions). Test tests/test_ws_send_nothrow.py (3 tests, REAL functions vs a stub AsyncWebSocket that throws bad_alloc): all 4 send paths return, count 1 alloc drop and 1 ws drop per message, log once per interval; mutant 'exception escapes the helper' red; test_ws_send_status stubs updated (helper pulled into its slice). NOT reachable on the host: the real library/operator new on the unit and whether the library stays consistent after the throw (read: RAII lock, deque strong guarantee). Bench: K hold on .76 x3.
 
 2026-12-06 23:46 otgw-architect, Robert's decision recorded (interactive 23:44-23:45, relayed by the coordinator at 23:45, no DM id), his words verbatim: 'Uitbrengen met known issue'. 2.0.0 ships with the CHANGELOG known-issue line of AC4 ('CHANGELOG known-issue line until fixed, and the line in the next beta notes') and does not wait for the fix of TASK-3231. The fix ACs (#1 root cause, #2 host test red/green, #3 bench repeat) are not a 2.0.0 gate; they move with TASK-3231. Risk that stays: on a loaded unit at a critical-heap moment, with two browser tabs reconnecting, async_tcp can panic; the unit reboots and recovers. Follow-up: TASK-3231.
+
+2026-12-07 00:15 otgw-architect: correction of the 23:4x note: the verbatim answer, interactive 2026-12-06 23:44 (option label picked in the question dialog, relayed verbatim by the coordinator at 00:03 from its log; no DM id), is 'Uitbrengen met known issue (Aanbevolen)'; the earlier note dropped the suffix. Meaning unchanged.
 <!-- SECTION:NOTES:END -->

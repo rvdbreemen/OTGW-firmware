@@ -7,7 +7,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-25T05:09:00Z'
-updated_date: '2026-12-06T22:56:13Z'
+updated_date: '2026-12-06T23:20:44Z'
 labels:
   - sat
   - process
@@ -40,6 +40,8 @@ The SAT ground-truth rules name other-projects/SAT-releases-thermo-nova/ at comm
 2026-12-03 21:0x LANDED on origin/dev as 8e9d26b52 (254d612d9, e88bf0e98). tests/test_sat_reference_snapshot_3040.py 11 PASS; evaluate.py check_sat_reference_snapshot: WARN in --quick, FAIL in the full run for a wrong-commit copy; host gates 2026-12-03 evening: python evaluate.py --quick 0 failed. AC1 (Robert's decision how the pinned copy is provided) stays open.
 
 2026-12-06 23:55 otgw-architect: AC1 decided by Robert, interactive 2026-12-06 23:43 (relayed by the coordinator, no DM id), verbatim: 'Dit is een oude referentie verplaatst de referentie naar de nieuwe versie van het SAT component van Alex wijn'. The pinned 7beaaf5 copy is not provided; the reference is the latest Alexwijn SAT 5.x release in other-projects/SAT-develop/ at UPSTREAM_COMMIT (5.1.0 = 9c2fad9), already checked by check_sat_reference_snapshot and tests/test_sat_reference_snapshot_3040.py (8e9d26b52). Recorded as ADR-329 (Proposed, amends ADR-292 decision item 4; acceptance is Robert's). Still open in ADR-329: the skipping pin tests (tests/test_thermo_nova_pin.py, thermo-nova oracle of tests/test_sat_classifier_parity.py, scripts/inspect_sat_reference.py) and the rule/skill edits (diff sent to the coordinator).
+
+2026-12-07 00:20 otgw-architect: ADR-329 ACCEPTED via adr-kit (--changed-by 'Robert van den Breemen'), Robert interactive 2026-12-07 00:02 (option label picked in the question dialog, relayed verbatim by the coordinator at 00:03): 'Ja: ADR-329 accepteren + regels aanpassen (Aanbevolen)'. Rule diffs a-c applied: .claude/rules/sat-ground-truth.md:15 and AGENTS.md mirror (thermo-nova-spec.md historical), .claude/rules/navigation.md and AGENTS.md SAT/BLE row (firmware-sat-spec.md + alex-sat-5.1.0-delta.md), .claude/skills/analyze-capture/SKILL.md (citation of our implementation or a recorded decision). No CLAUDE.md edit. tests/test_sat_ground_truth_block.py::test_navigation_rows_point_at_the_spec now requires the new pointers and forbids thermo-nova-spec.md: red on the old rule files (1 failed, 5 passed, 1 skipped), green on the new (34 passed, 1 skipped with the governance/core-block tests). ADR-329 Open Question 1 (retire or repoint tests/test_thermo_nova_pin.py, the thermo-nova oracle of tests/test_sat_classifier_parity.py, scripts/inspect_sat_reference.py) is handed to otgw-dev; its follow-up task id is added here once the backlog create lock (held by another session at 00:12-00:2x) frees.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
