@@ -815,6 +815,8 @@ Counts above are advisory rather than hand-maintained; the canonical set is the 
   Option chosen by Robert on 2026-12-05 (DM 1578644143171833867, answer a to DM 1578643849155448973); accepted by Robert, answer A, DM 1578648391938871357. The boiler's answer to a bridge command (`EV_RESPONSE` and its debug line) stays recorded on both boards, scrubbed, without origin tracking, until the debug-text whitelist of ADR-312; the whitelist covers the debug line and `EV_RESPONSE`. No code change.
 - **[ADR-328: Derived dashboard collections and copies of the PocketBase data fall under the 30-day retention and the 7-day deletion, enforced in PocketBase (amends ADR-302)](ADR-328-derived-dashboard-collections-and-copies-of-the-pocketbase-data-fall-under-the-30-day-retention-and-the-7-day-deletion-enforced-in-pocketbase-amends-adr-302.md)** 🆕 *(Accepted 2026-12-06, Robert, interactive: "Accepteren (Recommended)")*  
   Derived dashboard collections (`dash_hot`, `dash_series`, `dash_decode_cache`, `dash_unit_stats`, `dash_aggregates`) are records under ADR-302: deleted with the batches in one transaction and purged by a PocketBase cron hook, not only by the dashboard job. Full copies of `pb_data` with telemetry are deleted within 7 days (Robert, interactive 2026-12-06: "7 dagen (Recommended)"). De-registration leaves tombstone and audit rows as now, addresses included (Robert: "C: laten zoals nu"); the conflict with the no-IP rule stays as a known residual risk. Tasks: TASK-3291, TASK-3292, TASK-3293, TASK-3294.
+- **[ADR-329: The SAT reference is the latest Alexwijn SAT 5.x release; the pinned thermo-nova 7beaaf5 copy and thermo-nova-spec.md are historical only (amends ADR-292)](ADR-329-the-sat-reference-is-the-latest-alexwijn-sat-5-x-release-the-pinned-thermo-nova-7beaaf5-copy-and-thermo-nova-spec-md-are-historical-only-amends-adr-292.md)** 🆕 *(Proposed 2026-12-06)*  
+  Rank 4 of the SAT ground truth is the latest released Alexwijn SAT 5.x, read from `other-projects/SAT-develop/` at the commit in its `UPSTREAM_COMMIT` (5.1.0 = `9c2fad9`). The pinned thermo-nova copy at 7beaaf5 is not provided any more and `docs/sat/thermo-nova-spec.md` is historical; old 7beaaf5 citations stay valid through `OTGW-reference/SAT-git`. Robert, interactive 2026-12-06 23:43: "Dit is een oude referentie verplaatst de referentie naar de nieuwe versie van het SAT component van Alex wijn". TASK-3040.
 
 - **[ADR-219: Translate the web UI with a t() helper, English built in, NL and DE packs on LittleFS](ADR-219-translate-the-web-ui-with-a-t-helper-english-built-in-nl-and-de-packs-on-littlefs.md)** 🆕 *(Accepted)*  
   Browser-language detection with a per-browser override (`otgw.lang`), English per-key fallback, NL/DE gzipped on LittleFS, later languages from jsDelivr pinned with SRI; web UI and settings help only, contracts stay English (TASK-1689).
@@ -961,6 +963,8 @@ Counts above are advisory rather than hand-maintained; the canonical set is the 
   Maintainer directive 2026-11-21 ("De implementatie die wij hebben van SAT is leidend"). New order: recorded decisions of Sergeant D and Robert, then our implementation (code vs decision: the decision wins), then the OpenTherm spec, application notes and field data, then Alex Wijn's SAT as reference (`other-projects/SAT-develop/` at ba515c8, `thermo-nova-spec.md` from 7beaaf5). Sergeant D stays the designer; his references to Alex's code get a factual comparison with pros, cons and a recommendation. Guideline-level, text drift guard `tests/test_sat_ground_truth_block.py`. Open: the parity tests that read the removed thermo-nova folder now skip (Robert).
 
   **Reference refreshed** (2026-11-28, entries 536 and 537, origin/dev 002b88b75): the reference `other-projects/SAT-develop/` now tracks Alex Wijn's latest 5.x release (5.1.0 = `9c2fad9`), not `develop`; the ranking is unchanged.
+
+  **Amended by ADR-329** (Proposed): decision item 4 names the latest Alexwijn SAT 5.x release (snapshot `other-projects/SAT-develop/`, `UPSTREAM_COMMIT`) as the reference; develop ba515c8, the 7beaaf5 pin and `thermo-nova-spec.md` become historical.
 - **[ADR-248: The Home Assistant climate entity follows SAT while SAT is enabled, with a fixed discovery and routing in the firmware](ADR-248-the-home-assistant-climate-entity-follows-sat-while-sat-is-enabled-with-a-fixed-discovery-and-routing-in-the-firmware.md)** 🆕 *(Accepted)*  
   Contract decision, verified by the TASK-1979 host tests (discovery compose and command handler). The existing climate.Thermostat keeps its uniq_id; its target command goes to `set/<node>/sat/climate_target`, which sets SAT's target while SAT is enabled (ADR-179) and sends `TT=` otherwise; `sat/climate_target` and `sat/climate_current` carry SAT's values while enabled and TrSet/Tr while off; presets use the existing `sat/preset` topics; `min_temp` 5. Decided by Robert after Sergeant D's proposal (corrections entries 351-353). Open: Q-1979a (the `OTGW_Thermostat` naming).
 - **[ADR-255: The HA simulation switch has a second availability topic and is unavailable while a boiler answers (partly supersedes ADR-102)](ADR-255-the-ha-simulation-switch-has-a-second-availability-topic-and-is-unavailable-while-a-boiler-answers-partly-supersedes-adr-102.md)** 🆕 *(Accepted, partly supersedes ADR-102)*  
@@ -1250,10 +1254,10 @@ Generated by `bin/adr-index`. Do not edit between the sentinels.
 
 | Metric | Count |
 | --- | ---: |
-| Total ADRs | 305 |
+| Total ADRs | 306 |
 | Accepted | 250 |
 | Amended | 1 |
-| Proposed | 5 |
+| Proposed | 6 |
 | Rejected | 3 |
 | Superseded | 45 |
 | Superseded by adr-124 | 1 |
@@ -1568,4 +1572,5 @@ Generated by `bin/adr-index`. Do not edit between the sentinels.
 | ADR-326 | The answer to a port 25238 bridge command stays in the remote telemetry recording as a named residual until the debug-text whitelist (amends ADR-302 decision 8 and ADR-312) | Accepted | 2026-12-05 | - | ADR-326-the-answer-to-a-port-25238-bridge-command-stays-in-the-remote-telemetry-recording-as-a-named-residual-until-the-debug-text-whitelist-amends-adr-302-decision-8-and-adr-312.md |
 | ADR-327 | Browser geolocation may set the location only on a secure page, rounded to 2 decimals, with no third service and no gateway call (amends ADR-318) | Accepted | 2026-12-06 | - | ADR-327-browser-geolocation-may-set-the-location-only-on-a-secure-page-rounded-to-2-decimals-with-no-third-service-and-no-gateway-call-amends-adr-318.md |
 | ADR-328 | Derived dashboard collections and copies of the PocketBase data fall under the 30-day retention and the 7-day deletion, enforced in PocketBase (amends ADR-302) | Accepted | 2026-12-06 | - | ADR-328-derived-dashboard-collections-and-copies-of-the-pocketbase-data-fall-under-the-30-day-retention-and-the-7-day-deletion-enforced-in-pocketbase-amends-adr-302.md |
+| ADR-329 | The SAT reference is the latest Alexwijn SAT 5.x release; the pinned thermo-nova 7beaaf5 copy and thermo-nova-spec.md are historical only (amends ADR-292) | Proposed | 2026-12-06 | - | ADR-329-the-sat-reference-is-the-latest-alexwijn-sat-5-x-release-the-pinned-thermo-nova-7beaaf5-copy-and-thermo-nova-spec-md-are-historical-only-amends-adr-292.md |
 <!-- adr-kit-index:end -->

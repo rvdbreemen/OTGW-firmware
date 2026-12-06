@@ -1,10 +1,10 @@
 ---
 id: TASK-1349
 title: 'Epic: prove native ESP32-S3 HTTPS/WSS and accurate browser geolocation'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-10-24T10:55:00Z'
-updated_date: '2026-11-05T17:27:00Z'
+updated_date: '2026-12-06T22:56:27Z'
 labels:
   - parked
 milestone: 2.1.0
@@ -52,3 +52,9 @@ Triage 2026-11-02 (beta.5, origin/dev 6c41cc696) in code: no HTTPS code. Paused 
 
 Robert 2026-11-05 (session, AskUserQuestion): parked; nobody works on it until Robert releases it (HTTPS epic: the no-HTTPS rule, ADR-003, stays).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+WONT DO: superseded by ADR-318 (browser-side location, two named services); conflicts ADR-218 and ADR-003. Robert, interactive 2026-12-06 23:52 (relayed by the coordinator, no DM id), verbatim: 'Sluiten, vervangen door ADR-318'. ADR-327 (Accepted) separately allows browser geolocation on a secure page only; no inbound HTTPS is built.
+<!-- SECTION:FINAL_SUMMARY:END -->

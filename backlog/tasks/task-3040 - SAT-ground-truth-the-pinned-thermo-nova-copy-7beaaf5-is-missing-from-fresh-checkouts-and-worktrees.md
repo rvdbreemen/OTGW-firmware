@@ -3,11 +3,11 @@ id: TASK-3040
 title: >-
   SAT ground truth: the pinned thermo-nova copy (7beaaf5) is missing from fresh
   checkouts and worktrees
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-25T05:09:00Z'
-updated_date: '2026-12-03T20:01:00Z'
+updated_date: '2026-12-06T22:56:13Z'
 labels:
   - sat
   - process
@@ -25,7 +25,7 @@ The SAT ground-truth rules name other-projects/SAT-releases-thermo-nova/ at comm
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Decision by Robert on how the pinned thermo-nova copy is provided
+- [x] #1 Decision by Robert on how the pinned thermo-nova copy is provided
 - [x] #2 A fresh checkout can obtain other-projects/SAT-releases-thermo-nova at 7beaaf5 with one documented step, and the agent rule says where to look
 - [x] #3 A check (evaluate.py or a test) reports a missing or wrong-commit copy
 <!-- AC:END -->
@@ -38,4 +38,12 @@ The SAT ground-truth rules name other-projects/SAT-releases-thermo-nova/ at comm
 2026-12-02 fixup after the architect read (254d612d9 OK) and the coordinator's decision: in --quick (the push gate) a copy at another commit is a WARN with the 'git submodule update --init other-projects' hint, so a stale submodule in a worktree never blocks an unrelated push; the full run still FAILs it; a missing copy stays WARN; a rule without 'release X.Y.Z = <commit>' stays FAIL in both. evaluate_all() sets self.quick, the check passes it on. Evidence: tests/test_sat_reference_snapshot_3040.py 11 OK; on the committed evaluate.py 4 of the new tests fail (3 errors, 1 failure); evaluate --quick 91/0 (check PASS here); test_evaluate OK.
 
 2026-12-03 21:0x LANDED on origin/dev as 8e9d26b52 (254d612d9, e88bf0e98). tests/test_sat_reference_snapshot_3040.py 11 PASS; evaluate.py check_sat_reference_snapshot: WARN in --quick, FAIL in the full run for a wrong-commit copy; host gates 2026-12-03 evening: python evaluate.py --quick 0 failed. AC1 (Robert's decision how the pinned copy is provided) stays open.
+
+2026-12-06 23:55 otgw-architect: AC1 decided by Robert, interactive 2026-12-06 23:43 (relayed by the coordinator, no DM id), verbatim: 'Dit is een oude referentie verplaatst de referentie naar de nieuwe versie van het SAT component van Alex wijn'. The pinned 7beaaf5 copy is not provided; the reference is the latest Alexwijn SAT 5.x release in other-projects/SAT-develop/ at UPSTREAM_COMMIT (5.1.0 = 9c2fad9), already checked by check_sat_reference_snapshot and tests/test_sat_reference_snapshot_3040.py (8e9d26b52). Recorded as ADR-329 (Proposed, amends ADR-292 decision item 4; acceptance is Robert's). Still open in ADR-329: the skipping pin tests (tests/test_thermo_nova_pin.py, thermo-nova oracle of tests/test_sat_classifier_parity.py, scripts/inspect_sat_reference.py) and the rule/skill edits (diff sent to the coordinator).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+AC1: Robert decided (interactive 2026-12-06 23:43, verbatim in the notes) that the pinned 7beaaf5 copy is not provided; the reference is the latest Alexwijn SAT 5.x release, recorded as ADR-329 (Proposed, amends ADR-292 item 4). AC2 and AC3: met for the 5.x snapshot other-projects/SAT-develop/ (8e9d26b52: tests/test_sat_reference_snapshot_3040.py 11 PASS, evaluate.py check_sat_reference_snapshot), as noted 2026-12-02/03. Not done here, tracked in ADR-329 Open Questions: the skipping pin tests (tests/test_thermo_nova_pin.py, thermo-nova oracle of tests/test_sat_classifier_parity.py); the rule and skill wording (diff sent to the coordinator for Robert).
+<!-- SECTION:FINAL_SUMMARY:END -->
