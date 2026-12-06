@@ -13811,6 +13811,47 @@
         "supersedes": [],
         "superseded_by": null
       }
+    },
+    {
+      "id": "ADR-328",
+      "title": "Derived dashboard collections and copies of the PocketBase data fall under the 30-day retention and the 7-day deletion, enforced in PocketBase (amends ADR-302)",
+      "path": "ADR-328-derived-dashboard-collections-and-copies-of-the-pocketbase-data-fall-under-the-30-day-retention-and-the-7-day-deletion-enforced-in-pocketbase-amends-adr-302.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-12-06",
+      "decision_summary": "State one concrete chosen approach and its rationale.",
+      "topics": [],
+      "aliases": [],
+      "components": [],
+      "symbols": [],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "State required implementation constraints."
+        ],
+        "must_not": [
+          "State prohibited implementation choices."
+        ],
+        "exceptions": [
+          "State explicit exceptions, or None."
+        ],
+        "verification": [
+          "Name the test, command, or source anchor that verifies this decision."
+        ]
+      },
+      "scope": {
+        "path_globs": [
+          "src/**/*.py"
+        ]
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
     }
   ],
   "relationships": [
