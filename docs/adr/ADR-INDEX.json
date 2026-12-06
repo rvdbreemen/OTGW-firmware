@@ -13817,7 +13817,7 @@
       "title": "Derived dashboard collections and copies of the PocketBase data fall under the 30-day retention and the 7-day deletion, enforced in PocketBase (amends ADR-302)",
       "path": "ADR-328-derived-dashboard-collections-and-copies-of-the-pocketbase-data-fall-under-the-30-day-retention-and-the-7-day-deletion-enforced-in-pocketbase-amends-adr-302.md",
       "format": "canonical",
-      "status": "Proposed",
+      "status": "Accepted",
       "date": "2026-12-06",
       "decision_summary": "Every row that is built from a gateway's uploads is a record under ADR-302, every copy of the collection point data h...",
       "topics": [

@@ -6,6 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-06T18:55:00Z'
+updated_date: '2026-12-06T19:05:00Z'
 labels:
   - remote-telemetry
   - privacy
@@ -27,3 +28,9 @@ ADR-328 point 2 (Robert, 2026-12-06 interactive: '7 dagen (Recommended)'): a ful
 - [ ] #2 Robert's choice recorded: consent_ver 2 now, or bundled with the next consent text change (named)
 - [ ] #3 If consent_ver 2: a firmware task created for the CONSENT_VER_CURRENT bump and the web UI text
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-06 Robert, interactive (AskUserQuestion), relayed by the coordinator 20:03, verbatim: "Bundelen met de volgende toestemmingswijziging (Recommended)". The sentence stays ready as written in the description; no consent_ver bump now; it ships with the next consent text change. Stays To Do. ADR-328 Accepted the same evening ("Accepteren (Recommended)"). Agent: Claude (otgw-architect)
+<!-- SECTION:NOTES:END -->

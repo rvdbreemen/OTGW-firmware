@@ -310,4 +310,4 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-325 | Accepted | - | Decision maker: Robert van den Breemen (maintainer). |
 | ADR-326 | Accepted | - | Decision maker: Robert van den Breemen (maintainer). |
 | ADR-327 | Accepted | - | The web UI may use the browser's geolocation API to set the location, only on a secure page, only after the user pick... |
-| ADR-328 | Proposed | - | Every row that is built from a gateway's uploads is a record under ADR-302, every copy of the collection point data h... |
+| ADR-328 | Accepted | - | Every row that is built from a gateway's uploads is a record under ADR-302, every copy of the collection point data h... |

@@ -1,7 +1,7 @@
 ---
 id: "ADR-328"
 title: "Derived dashboard collections and copies of the PocketBase data fall under the 30-day retention and the 7-day deletion, enforced in PocketBase (amends ADR-302)"
-status: "Proposed"
+status: "Accepted"
 date: "2026-12-06"
 binding: false
 gate: null
@@ -38,7 +38,9 @@ format: "canonical"
 
 ## Status
 
-Proposed, 2026-12-06. Guideline-level (ADR-080) until the server check named under Verification exists. Amends ADR-302 decisions 4 and 5 once accepted; ADR-302 itself is not edited.
+Accepted, 2026-12-06. Guideline-level (ADR-080) until the server check named under Verification exists. Amends
+ADR-302 decisions 4 and 5; ADR-302 itself is not edited. Known residual risk, accepted with it: the `dash_audit`
+operator addresses (see Consequences).
 
 ## Status History
 
@@ -49,6 +51,11 @@ status_history:
     changed_by: "Agent: Claude (otgw-architect)"
     reason: "Initial proposal, coordinator order 19:32; Robert chose today (interactive 19:3x, relayed by the coordinator) to keep dash_hot and dash_series inside the same PocketBase"
     changed_via: adr-kit
+  - date: 2026-12-06
+    status: Accepted
+    changed_by: "User: Robert van den Breemen (interactive, by 20:03)"
+    reason: "Robert, interactive (AskUserQuestion), relayed by the coordinator 20:03: \"Accepteren (Recommended)\". Asked with the text: derived collections are records deleted in the same transaction, PocketBase-side purge, 7-day pb_data copies, de-registration as now, the audit-address caveat named."
+    changed_via: adr-kit lifecycle
 ```
 
 ## Context
