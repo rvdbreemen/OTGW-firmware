@@ -97,6 +97,13 @@ def capture_offset(root, work):
     return dt.timedelta(0)
 
 
+def parse_band(arg):
+    """"Label=ISO/ISO" (the label may hold "=" itself, as in "HW=0=ISO/ISO") or a bare "ISO/ISO": (label, start, end)."""
+    label, span = arg.rsplit("=", 1) if "=" in arg else ("band", arg)
+    start, end = (dt.datetime.fromisoformat(x) for x in span.split("/"))
+    return label, start, end
+
+
 def main():
     ap = argparse.ArgumentParser(description="Overview and run-zoom charts of an OTGW capture")
     ap.add_argument("capture")
@@ -166,10 +173,7 @@ def main():
                       ha="center", va="bottom", fontsize=8.5, color=C["ink2"])
     band_labels = []
     for b in a.band:
-        label, span = b.split("=", 1) if b.count("=") >= 2 else ("band", b)
-        if b.count("=") >= 2:
-            label, span = b.rsplit("=", 1)
-        ba, bb = (dt.datetime.fromisoformat(x) for x in span.split("/"))
+        label, ba, bb = parse_band(b)
         s_ax.broken_barh([(ba, bb - ba)], (-0.38, 0.76), color=C["orange"], alpha=0.55, lw=0)
         band_labels.append(label)
     s_ax.set_yticks([2, 1, 0])
