@@ -3,11 +3,11 @@ id: TASK-3268
 title: >-
   Skill dl-remote-telemetry: download, decode and chart remote telemetry for one
   unit
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-04T21:33:00Z'
-updated_date: '2026-12-06T20:20:00Z'
+updated_date: '2026-12-06T22:34:37Z'
 labels: []
 milestone: 2.0.0
 dependencies: []
@@ -41,3 +41,9 @@ AC2 live smoke, 2026-12-04 23:13 (laptop clock), a bench unit (fw beta.545), tie
 
 2026-12-06 21:3x otgw-poc-dev: skill dl-remote-telemetry made ready for a 72 h window (coordinator order 21:15). Measured pull of one real unit, 72 h asked: 100 pages x 500, 49,635 records, 65.2 MB, 437 s at 4 s pause, all 200, data span only 53.7 h (first record 18 h after window start, cause not known). Changes: 500 per page, --pause (default 4), --strict (stop on first non-200), commit-charge wait above 98 % on Windows, decode_report first_t0/last_t0/span_hours/asked_hours, seq_breaks replaces the naive seq_gaps_missing_records (seq is composite, max-min is meaningless). Tests: tests/test_dl_remote_telemetry.py RED on old code for the 2 new tests (KeyError/AssertionError first_t0 missing), GREEN 28 of 28 after. NOT verified: a real pull with the new code (the 72 h run used my scratch wrapper with the same page/pause rules).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+AC1: tests/test_dl_remote_telemetry.py 28 of 28 OK (python -I); new tests red on old code (2 failures), green on fix; refuses invalid ids, writes only under OTGW-field-data. AC2: live smoke 15 min window on a bench unit (raw, decoded, 3 PNG, summary, SHA256SUMS); then real 24 h and 72 h pulls through the dashboard batches route (72 h: 49,635 records, 65.2 MB, 437 s, 4 s page pause). Pushed as 64808e5a3 on origin/dev. NOT verified: the new strict/pause skill code against the live route (only host tests and the earlier wrapper pull); the self-tune data path (SATTUNEH is debug text, not confirmed to reach the batches); scan counts on real data beyond the pulls done.
+<!-- SECTION:FINAL_SUMMARY:END -->
