@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-08T09:45:00Z'
-updated_date: '2026-12-05T08:12:00Z'
+updated_date: '2026-12-06T23:50:11Z'
 labels:
   - i18n
   - webui
@@ -37,4 +37,6 @@ Robert 2026-11-08 adopted the TASK-1689 language advice: no third language now. 
 2026-11-16 read-only check by comms 92 (no web UI change before the 20:00 beta). AC3: i18n/el.json has 1613 keys, the same set as nl.json and de.json (0 missing, 0 extra), 0 placeholder mismatches; the gate is tests/webui/i18n-lang.test.mjs:147 (not run now). 34 el values hold no Greek letter (e.g. adv.pic_mode_gateway, conn.mqtt_name, conn.api_name, conn.tip_wifi): names or untranslated text, for George's review. AC2: data/fonts/inter-400.woff2 and inter-700.woff2 are 230-glyph subsets with 0 Greek code points (fontTools); --font-sans is 'Inter', Arial, Helvetica, sans-serif, so Greek falls back per character to Arial or the system sans; not checked on screen. Options: A keep the fallback (0 bytes, Greek in Arial next to Latin in Inter); B add a Greek Inter subset (two extra woff2 on the filesystem). Recommendation A once a screenshot reads well (coordinator: A noted, waits for George). AC1: Robert named George (DM 1571454228763779093); his commitment is not recorded yet.
 
 2026-12-05 otgw-docs: milestone moved to 2.1.0. Robert, interactive, after 09:08 (relayed by the coordinator, no DM id), option chosen verbatim: "Ja, verschuiven (Recommended)" on the proposal that post-stable class tasks go to 2.1.0.
+
+2026-12-07 otgw-ux-designer: prep for George's review, no translation. Facts and font options A (system fallback, recommended) / B (Greek subset of Inter) in OTGW-field-data/ux-1724-greek-review-prep-2026-12-07/README.md; 80 el values without a Greek letter listed there for per-line review; phone screenshots of el at 375 px light and dark (home, sat, settings, monitor, synthetic data) as el-*-375.png in the same folder. Font decision A vs B is on Robert's morning list. Not verified: real phone system-font look.
 <!-- SECTION:NOTES:END -->
