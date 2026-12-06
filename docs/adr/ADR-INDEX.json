@@ -13884,6 +13884,61 @@
       "format": "canonical",
       "status": "Proposed",
       "date": "2026-12-06",
+      "decision_summary": "Rank 4 of the SAT ground truth (ADR-292) is the latest released Alexwijn SAT 5.x, read from the snapshot other-projec...",
+      "topics": [
+        "ground-truth",
+        "reference-implementation",
+        "sat"
+      ],
+      "aliases": [
+        "SAT 5.x reference",
+        "TASK-3040",
+        "thermo-nova pin retired"
+      ],
+      "components": [
+        "SAT reference snapshot other-projects/SAT-develop (UPSTREAM_COMMIT)"
+      ],
+      "symbols": [
+        "check_sat_reference_snapshot"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Cite Alex Wijn's SAT at the commit in other-projects/SAT-develop/UPSTREAMCOMMIT, with the release name.",
+          "Label a 7beaaf5 citation as historical when it is used in a new text."
+        ],
+        "must_not": [
+          "Restore or require other-projects/SAT-releases-thermo-nova/.",
+          "Rewrite an old 7beaaf5 citation, or any decision-register entry.",
+          "Name thermo-nova or thermo-nova-spec.md as the reference in a rule, skill or agent brief."
+        ],
+        "exceptions": [
+          "When Sergeant D refers to thermo-nova, the rule of ADR-292 stays: look at that code (through OTGW-reference/SAT-git), compare and recommend."
+        ],
+        "verification": [
+          "checksatreferencesnapshot in evaluate.py and tests/testsatreferencesnapshot3040.py: the snapshot exists at the release commit the rule names (already on origin/dev, 8e9d26b52).",
+          "Source check: git grep -n -i \"thermo-nova-spec\\|SAT-releases-thermo-nova\\|7beaaf5\" -- .claude/rules .claude/skills AGENTS.md CLAUDE.md .github/copilot-instructions.md finds no line that names them as the reference (history sentences allo..."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-330",
+      "title": "Under a starved heap the WiFi supervisor counts app-level progress: a REST request with no completed response in 120 s counts as dead even when the gateway answers ping; a quiet unit is never affected (amends ADR-258 and ADR-261)",
+      "path": "ADR-330-under-a-starved-heap-the-wifi-supervisor-counts-app-level-progress-a-rest-request-with-no-completed-response-in-120-s-counts-as-dead-even-when-the-gateway-answers-ping-a-quiet-unit-is-never-affected-amends-adr-258-and-adr-261.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-12-07",
       "decision_summary": "State one concrete chosen approach and its rationale.",
       "topics": [],
       "aliases": [],
@@ -22839,6 +22894,18 @@
     {
       "source": "ADR-328",
       "target": "ADR-317",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-329",
+      "target": "ADR-196",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-329",
+      "target": "ADR-292",
       "type": "related",
       "resolved": true
     }

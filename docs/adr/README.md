@@ -773,6 +773,7 @@ Counts above are advisory rather than hand-maintained; the canonical set is the 
 
 - **[ADR-258: A WiFi probe that cannot run for lack of memory counts as dead when the largest free block is under 4 KB](ADR-258-a-wifi-probe-that-cannot-run-for-lack-of-memory-counts-as-dead-when-the-largest-free-block-is-under-4-kb.md)** 🆕 *(Accepted)*  
   Guideline-level (ADR-080) with a test gate (`tests/test_wifi_deadlink.py`). User Decision (Robert, option A). The dead-link supervisor no longer skips a probe that cannot run for lack of memory ('heap not healthy', 'no pcb', 'no echo buffer') when the check is armed and the largest free block is under 4 KB: it counts as dead and the existing path (8 dead, reconnect, 8 more, restart, cap 3, ADR-211 portal skip) recovers a unit whose loop still runs but whose network is starved. ADR-107 unchanged (TASK-2026).
+  **Amended by ADR-330** (Proposed): under a starved heap a REST request without a completed response counts as a dead tick even when the gateway answers ping; a quiet unit keeps the ICMP rule.
 
 - **[ADR-212: Load the Web UI assets natively behind a bounded server-side file queue](ADR-212-load-web-ui-assets-natively-behind-a-bounded-server-side-file-queue.md)** 🆕 *(Proposed)*  
   Guideline-level (ADR-080) with a test gate (`tests/test_web_file_scheduling.py`). Native stylesheet, deferred script and font preloads replace the JavaScript loader; when both file slots are busy, up to four file requests wait in arrival order for up to 10 s instead of getting 503. Queued requests do not count as senders under ADR-188. Open caveat: lower heap minimum when two files stream at once (TASK-1659).
@@ -817,6 +818,8 @@ Counts above are advisory rather than hand-maintained; the canonical set is the 
   Derived dashboard collections (`dash_hot`, `dash_series`, `dash_decode_cache`, `dash_unit_stats`, `dash_aggregates`) are records under ADR-302: deleted with the batches in one transaction and purged by a PocketBase cron hook, not only by the dashboard job. Full copies of `pb_data` with telemetry are deleted within 7 days (Robert, interactive 2026-12-06: "7 dagen (Recommended)"). De-registration leaves tombstone and audit rows as now, addresses included (Robert: "C: laten zoals nu"); the conflict with the no-IP rule stays as a known residual risk. Tasks: TASK-3291, TASK-3292, TASK-3293, TASK-3294.
 - **[ADR-329: The SAT reference is the latest Alexwijn SAT 5.x release; the pinned thermo-nova 7beaaf5 copy and thermo-nova-spec.md are historical only (amends ADR-292)](ADR-329-the-sat-reference-is-the-latest-alexwijn-sat-5-x-release-the-pinned-thermo-nova-7beaaf5-copy-and-thermo-nova-spec-md-are-historical-only-amends-adr-292.md)** 🆕 *(Proposed 2026-12-06)*  
   Rank 4 of the SAT ground truth is the latest released Alexwijn SAT 5.x, read from `other-projects/SAT-develop/` at the commit in its `UPSTREAM_COMMIT` (5.1.0 = `9c2fad9`). The pinned thermo-nova copy at 7beaaf5 is not provided any more and `docs/sat/thermo-nova-spec.md` is historical; old 7beaaf5 citations stay valid through `OTGW-reference/SAT-git`. Robert, interactive 2026-12-06 23:43: "Dit is een oude referentie verplaatst de referentie naar de nieuwe versie van het SAT component van Alex wijn". TASK-3040.
+- **[ADR-330: Under a starved heap the WiFi supervisor counts app-level progress: a REST request with no completed response in 120 s counts as dead even when the gateway answers ping; a quiet unit is never affected (amends ADR-258 and ADR-261)](ADR-330-under-a-starved-heap-the-wifi-supervisor-counts-app-level-progress-a-rest-request-with-no-completed-response-in-120-s-counts-as-dead-even-when-the-gateway-answers-ping-a-quiet-unit-is-never-affected-amends-adr-258-and-adr-261.md)** 🆕 *(Proposed 2026-12-07)*  
+  While the largest free block is under 4096 B, a REST request with no completed response within 120 s makes a probe tick dead even when ICMP answers, and "MQTT connected" or a request that only arrived no longer counts as a witness. A unit with no REST request in the window keeps the ICMP rule of ADR-258/261, so a quiet healthy unit never restarts. Robert, interactive 2026-12-06 23:41: "A: ja, met guard tegen rustige units". TASK-2038.
 
 - **[ADR-219: Translate the web UI with a t() helper, English built in, NL and DE packs on LittleFS](ADR-219-translate-the-web-ui-with-a-t-helper-english-built-in-nl-and-de-packs-on-littlefs.md)** 🆕 *(Accepted)*  
   Browser-language detection with a per-browser override (`otgw.lang`), English per-key fallback, NL/DE gzipped on LittleFS, later languages from jsDelivr pinned with SRI; web UI and settings help only, contracts stay English (TASK-1689).
@@ -956,6 +959,7 @@ Counts above are advisory rather than hand-maintained; the canonical set is the 
 
 - **[ADR-261: The WiFi dead-link streak continues across a re-association while the heap is starved (amends ADR-258)](ADR-261-the-wifi-dead-link-streak-continues-across-a-re-association-while-the-heap-is-starved-amends-adr-258.md)** 🆕 *(Accepted)*  
   Guideline-level (ADR-080) with a test gate (`tests/test_wifi_deadlink.py`, scenario `starved_flap`). Amends ADR-258: while the largest free block is under 4 KB, a WiFi re-association no longer resets the dead-probe streak, so a starved unit whose AP keeps re-associating (TASK-2026 run 3 on .63: 7 outages in 30 min) still reaches the forced reconnect and the restart. Open: Robert's choice between A, C (this ADR) and B.
+  **Amended by ADR-330** (Proposed): under a starved heap a REST request without a completed response counts as a dead tick even when the gateway answers ping; a quiet unit keeps the ICMP rule.
 
 - **[ADR-196: SAT behaviour ground truth: Sergeant D's recorded decisions, then pinned thermo-nova, then specs, then firmware](ADR-196-sat-behaviour-ground-truth-sergeant-d-s-recorded-decisions-then-pinned-thermo-nova-then-specs-then-firmware.md)** *(Superseded by ADR-292)*  
   Source order for every SAT statement or change: `docs/sat/decisions/sergeant-d-corrections.md` entries, then thermo-nova at 7beaaf5 (`file:line`), then `thermo-nova-spec.md`, then the firmware and its docs, which are never the authority. Read the corrections file first, cite the entry or say none covers it, put conflicts to Sergeant D. Guideline-level, no CI gate.
@@ -1254,10 +1258,10 @@ Generated by `bin/adr-index`. Do not edit between the sentinels.
 
 | Metric | Count |
 | --- | ---: |
-| Total ADRs | 306 |
+| Total ADRs | 307 |
 | Accepted | 250 |
 | Amended | 1 |
-| Proposed | 6 |
+| Proposed | 7 |
 | Rejected | 3 |
 | Superseded | 45 |
 | Superseded by adr-124 | 1 |
@@ -1573,4 +1577,5 @@ Generated by `bin/adr-index`. Do not edit between the sentinels.
 | ADR-327 | Browser geolocation may set the location only on a secure page, rounded to 2 decimals, with no third service and no gateway call (amends ADR-318) | Accepted | 2026-12-06 | - | ADR-327-browser-geolocation-may-set-the-location-only-on-a-secure-page-rounded-to-2-decimals-with-no-third-service-and-no-gateway-call-amends-adr-318.md |
 | ADR-328 | Derived dashboard collections and copies of the PocketBase data fall under the 30-day retention and the 7-day deletion, enforced in PocketBase (amends ADR-302) | Accepted | 2026-12-06 | - | ADR-328-derived-dashboard-collections-and-copies-of-the-pocketbase-data-fall-under-the-30-day-retention-and-the-7-day-deletion-enforced-in-pocketbase-amends-adr-302.md |
 | ADR-329 | The SAT reference is the latest Alexwijn SAT 5.x release; the pinned thermo-nova 7beaaf5 copy and thermo-nova-spec.md are historical only (amends ADR-292) | Proposed | 2026-12-06 | - | ADR-329-the-sat-reference-is-the-latest-alexwijn-sat-5-x-release-the-pinned-thermo-nova-7beaaf5-copy-and-thermo-nova-spec-md-are-historical-only-amends-adr-292.md |
+| ADR-330 | Under a starved heap the WiFi supervisor counts app-level progress: a REST request with no completed response in 120 s counts as dead even when the gateway answers ping; a quiet unit is never affected (amends ADR-258 and ADR-261) | Proposed | 2026-12-07 | - | ADR-330-under-a-starved-heap-the-wifi-supervisor-counts-app-level-progress-a-rest-request-with-no-completed-response-in-120-s-counts-as-dead-even-when-the-gateway-answers-ping-a-quiet-unit-is-never-affected-amends-adr-258-and-adr-261.md |
 <!-- adr-kit-index:end -->
