@@ -4,8 +4,8 @@ title: Modbus TCP client for heat pump integration (ESP32-only, experimental)
 status: To Do
 assignee:
   - '@claude'
-created_date: 2026-05-20 18:31
-updated_date: '2026-11-05T17:28:00Z'
+created_date: '2026-05-20T18:31:00Z'
+updated_date: '2026-12-06T22:58:11Z'
 labels:
   - parked
 milestone: 2.1.0
@@ -102,4 +102,6 @@ Triage 2026-11-02 (beta.5, origin/dev 6c41cc696) in code: no Modbus code; deferr
 2026-11-04 Robert (interactive): moved to milestone 2.1.0, out of the 2.0.0 scope.
 
 Robert 2026-11-05 (session, AskUserQuestion): parked; nobody works on it until Robert releases it (HTTPS epic: the no-HTTPS rule, ADR-003, stays).
+
+2026-12-06 23:57 otgw-architect: PARKED for 2.1.0 or later, kept open (not Done). Robert, interactive 2026-12-06 23:56 (relayed by the coordinator at 23:57, no DM id), verbatim: 'Alles parkeren.' Reason: a new subsystem; the app image is at about 94 % of the slot, so it does not fit 2.0.0.
 <!-- SECTION:NOTES:END -->

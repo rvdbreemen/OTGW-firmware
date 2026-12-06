@@ -4,8 +4,8 @@ title: 'S3 Mini Pro: drive the onboard 0.85in TFT-LCD with the OLED status pages
 status: To Do
 assignee:
   - '@claude'
-created_date: 2026-07-09 18:37
-updated_date: '2026-11-05T17:28:00Z'
+created_date: '2026-07-09T18:37:00Z'
+updated_date: '2026-12-06T22:58:25Z'
 labels:
   - parked
 milestone: 2.1.0
@@ -51,4 +51,6 @@ Triage 2026-11-02 (beta.5, origin/dev 6c41cc696) in code: no TFT driver; parked:
 2026-11-04 Robert (interactive): moved to milestone 2.1.0, out of the 2.0.0 scope.
 
 Robert 2026-11-05 (session, AskUserQuestion): parked; nobody works on it until Robert releases it (HTTPS epic: the no-HTTPS rule, ADR-003, stays).
+
+2026-12-06 23:57 otgw-architect: PARKED for 2.1.0 or later, kept open (not Done). Robert, interactive 2026-12-06 23:56 (relayed by the coordinator at 23:57, no DM id), verbatim: 'Alles parkeren.' Reason: the S3 Mini Pro is not a supported public configuration for 2.0.0.
 <!-- SECTION:NOTES:END -->

@@ -6,10 +6,12 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-16T21:03:00Z'
+updated_date: '2026-12-06T22:58:49Z'
 labels:
   - needs-maintainer-ok
   - sat
   - simulation
+  - parked
 milestone: 2.1.0
 dependencies: []
 ordinal: 1029000
@@ -27,3 +29,9 @@ Robert (#dev-sat-mqtt 1571991933646274721, 2026-11-16) asked about a simulated h
 - [ ] #2 Design (rooms, thermal mass, emitters, TRV model, pump and bypass, pressure) agreed with Sergeant D, with the open-source simulators considered (project rule)
 - [ ] #3 The simulated home reproduces at least one field capture (for example indigo_light's Vitodens) closely enough to be useful, shown by a side-by-side chart
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-06 23:57 otgw-architect: PARKED for 2.1.0 or later, kept open (not Done). Robert, interactive 2026-12-06 23:56 (relayed by the coordinator at 23:57, no DM id), verbatim: 'Alles parkeren.' Reason: picked up only if it becomes a gate for a SAT change.
+<!-- SECTION:NOTES:END -->

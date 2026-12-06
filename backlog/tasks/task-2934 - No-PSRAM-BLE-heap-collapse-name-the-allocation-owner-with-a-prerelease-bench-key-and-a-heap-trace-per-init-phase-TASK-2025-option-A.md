@@ -6,9 +6,11 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-19T22:32:00Z'
+updated_date: '2026-12-06T22:59:03Z'
 labels:
   - ble
   - heap
+  - parked
 milestone: 2.1.0
 dependencies: []
 priority: low
@@ -27,3 +29,9 @@ Follow-up of TASK-2025 AC2, waived for 2.0.0 by Robert ('C', DM 1573102947980542
 - [ ] #2 Bench on .61 (otgw-bench-tester): the phase that takes the heap and its allocation owner named with file:line
 - [ ] #3 Fix or decision recorded with the numbers
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-06 23:57 otgw-architect: PARKED for 2.1.0 or later, kept open (not Done). Robert, interactive 2026-12-06 23:56 (relayed by the coordinator at 23:57, no DM id), verbatim: 'Alles parkeren.' Reason: the ADR-222 guard (now ADR-257) keeps BLE off on boards without PSRAM, so the heap case does not arise on 2.0.0.
+<!-- SECTION:NOTES:END -->
