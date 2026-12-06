@@ -1,18 +1,14 @@
 ---
 id: "ADR-327"
 title: "Browser geolocation may set the location only on a secure page, rounded to 2 decimals, with no third service and no gateway call (amends ADR-318)"
-status: "Proposed"
-date: "2026-12-05"
+status: "Accepted"
+date: "2026-12-06"
 binding: false
 gate: null
 documents_shipped: false
 verified_in: []
 supersedes: []
 superseded_by: null
-related:
-  - "ADR-318"
-  - "ADR-003"
-format: "canonical"
 topics:
   - "web-ui"
   - "location"
@@ -30,6 +26,7 @@ symbols:
   - "useGps"
   - "locCheck"
 context_scope: "selective"
+format: "canonical"
 ---
 
 <!-- markdownlint-disable MD025 -->
@@ -38,7 +35,7 @@ context_scope: "selective"
 
 ## Status
 
-Proposed, 2026-12-05. Guideline-level (ADR-080): no CI gate; the web UI test named under Verification covers it. Amends ADR-318 (Accepted, unchanged) on one point: its rejected alternative "Browser geolocation". Accepting this ADR is Robert's decision.
+Accepted, 2026-12-06. Guideline-level (ADR-080): no CI gate; the web UI test named under Verification covers it. Amends ADR-318 (Accepted, unchanged) on one point: its rejected alternative "Browser geolocation".
 
 Origin: otgw-architect's independent review of commit 7db1bc9ab (TASK-3284, lane-ux-satset, not on `origin/dev` at the time of writing), finding B, routed by the coordinator on 2026-12-05 12:48.
 
@@ -51,6 +48,11 @@ status_history:
     changed_by: "Agent: Claude (otgw-architect)"
     reason: "Coordinator order 12:48: finding B of the TASK-3284 review (ADR-318 lists browser geolocation as rejected, the new location dialog offers it on a secure page)"
     changed_via: adr-kit
+  - date: 2026-12-06
+    status: Accepted
+    changed_by: "User: Robert van den Breemen (interactive, 17:10)"
+    reason: "Robert interactive (coordinator session, 2026-12-06 17:10): 'Ja, accepteren (Recommended)'; relayed by the coordinator 17:10."
+    changed_via: adr-kit lifecycle
 ```
 
 ## Context
@@ -117,7 +119,7 @@ This amends ADR-318's Alternatives Considered entry "Browser geolocation (`navig
 
 ## Open Questions
 
-- [ ] Robert: is browser geolocation on a secure page wanted as a third location source (yes = accept this ADR; no = the UX lane removes the tab and ADR-318 stays as it is)?
+- [x] Robert: is browser geolocation on a secure page wanted as a third location source (yes = accept this ADR; no = the UX lane removes the tab and ADR-318 stays as it is)? — **Answered 2026-12-06 by User: Robert van den Breemen (interactive, 17:10):** Yes. Robert, interactive 2026-12-06 17:10, chosen option: "Ja, accepteren (Recommended)" (relayed by the coordinator 17:10).
 
 ## Related Decisions
 

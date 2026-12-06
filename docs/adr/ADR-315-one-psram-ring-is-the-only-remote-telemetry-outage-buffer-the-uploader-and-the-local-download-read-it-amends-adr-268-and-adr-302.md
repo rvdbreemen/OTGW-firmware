@@ -51,6 +51,8 @@ Proposed, 2026-12-03. Guideline-level (ADR-080) until its host test exists: the 
 
 Robert's answer of 2026-12-04: "A" (DM 1578511948255989963, 2026-12-04T20:42:55Z, 21:42 local), to the BlueFlame question in DM 1578448022818398299. Option A of that question: the decision goes ahead; the code lands after TASK-3129, the web bundle and a bench; that bench decides the last open question (staging 1 or 4 records), and then this ADR goes to Accepted. The ADR stays Proposed until that bench has reported.
 
+Release scope: Robert, interactive 2026-12-06 17:10 (relayed by the coordinator 17:10), chosen option: "2.1.0, na de stable (Recommended)". TASK-3217 moves to 2.1.0, after the 2.0.0 stable; this ADR stays Proposed until that chain and its bench have run.
+
 **Decision Maker:** User: Robert van den Breemen, direction by DM 1578017820548145245, relayed by the coordinator 2026-12-03 13:05: "After merge in dev of the poc results we should only have a single remote telemetry buffer. Could you plan is that way." The design is otgw-poc-dev's plan (`OTGW-field-data/_comms/single_buffer_plan_task3217_2026-12-03.md`, TASK-3217). The route rule (decision 6) starts from the coordinator's choice of 2026-12-03 13:30 (option (a) of the architect's fit notes), tightened here to the seq window of the last local recording. This ADR was written by Agent: Claude (otgw-architect).
 
 ## Status History

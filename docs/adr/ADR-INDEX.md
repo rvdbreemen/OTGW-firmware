@@ -309,4 +309,4 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-324 | Accepted | - | SAT regulates on the measured room temperature in every path. |
 | ADR-325 | Accepted | - | Decision maker: Robert van den Breemen (maintainer). |
 | ADR-326 | Accepted | - | Decision maker: Robert van den Breemen (maintainer). |
-| ADR-327 | Proposed | - | The web UI may use the browser's geolocation API to set the location, only on a secure page, only after the user pick... |
+| ADR-327 | Accepted | - | The web UI may use the browser's geolocation API to set the location, only on a secure page, only after the user pick... |

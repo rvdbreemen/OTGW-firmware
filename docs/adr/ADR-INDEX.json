@@ -13754,8 +13754,8 @@
       "title": "Browser geolocation may set the location only on a secure page, rounded to 2 decimals, with no third service and no gateway call (amends ADR-318)",
       "path": "ADR-327-browser-geolocation-may-set-the-location-only-on-a-secure-page-rounded-to-2-decimals-with-no-third-service-and-no-gateway-call-amends-adr-318.md",
       "format": "canonical",
-      "status": "Proposed",
-      "date": "2026-12-05",
+      "status": "Accepted",
+      "date": "2026-12-06",
       "decision_summary": "The web UI may use the browser's geolocation API to set the location, only on a secure page, only after the user pick...",
       "topics": [
         "geolocation",
