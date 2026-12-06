@@ -104,7 +104,8 @@ test('excluded hours: only the non-zero reasons, largest first, in words', () =>
 
 test('every reason the firmware sends has a text', () => {
   for (const code of REASONS.concat(['few_days', 'day_not_counted', 'no_phases', 'no_warmup', 'no_floating',
-    'inside_band', 'phases_disagree', 'phases_agree', 'at_limit'])) {
+    'inside_band', 'phases_disagree', 'phases_agree', 'at_limit',
+    'few_parts', 'parts_disagree', 'pending', 'no_clock_legacy'])) {
     assert.notEqual(t('tools.sat_tune_r_' + code), 'tools.sat_tune_r_' + code, code + ' has no English text');
   }
 });
