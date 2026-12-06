@@ -3,11 +3,11 @@ id: TASK-2988
 title: >-
   build.py: rename fails with WinError 183 on a rebuild of the same githash, and
   the consolidation step deletes every build/ subdirectory
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-21T01:53:00Z'
-updated_date: '2026-12-03T20:01:00Z'
+updated_date: '2026-12-06T22:21:47Z'
 labels:
   - build
   - tooling
@@ -42,3 +42,9 @@ Follow-up after the architect read: (a) consolidate is NOT a keep-store: create_
 
 2026-12-03 21:0x LANDED on origin/dev as 8e9d26b52 (da520c37c, a97cbb2d1). tests/test_build_artifact_housekeeping_2988.py 11 PASS; host gates 2026-12-03 evening: python evaluate.py --quick 0 failed. AC4 (one esp32-combo build via build.bat shows the SUCCESS lines) is open: it is verified on the next real build slot (the TASK-3230 build).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Triage 2026-12-06 (coordinator, read-only analyst then skeptic, both against origin/dev e4f3ec5d5). Evidence: V: a50f1c5d6 and 8e9d26b52 on dev, earliest tag v2.0.0-beta.535; tests/test_build_artifact_housekeeping_2988.py exists; AC1-3 ticked red/green. I: AC4 (normal esp32-combo build) is satisfied by every beta build since. Commits: a50f1c5d6, 8e9d26b52. Earliest beta tag: v2.0.0-beta.535. Reason: Fix is merged and shipped in beta.535; the open AC4 is a routine build that has since happened repeatedly. Closed on the maintainer instruction (Robert, typed 2026-12-06: "Check each task, if they have the code merge or build in a beta. Then move the task to done. Only, and ONLY if you need external validation using fielddata, and you have te be really sure, you should leave the task and move it to review colom.") Not verified in this triage: any AC left unticked in the task was not re-run here; see the task notes.
+<!-- SECTION:FINAL_SUMMARY:END -->

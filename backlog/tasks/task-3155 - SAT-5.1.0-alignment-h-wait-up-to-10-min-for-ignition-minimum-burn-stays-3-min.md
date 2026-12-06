@@ -3,9 +3,10 @@ id: TASK-3155
 title: >-
   SAT 5.1.0 alignment: h, wait up to 10 min for ignition, minimum burn stays 3
   min
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-11-28T17:33:00Z'
+updated_date: '2026-12-06T22:24:02Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -26,3 +27,9 @@ Decision: ADOPT 5.1.0. Split the 180 s constant: PWM_HEATER_STARTUP_MS 180 s sta
 - [ ] #2 The no_ignition alarm threshold is checked and unchanged, result in the notes
 - [ ] #3 Bench by otgw-bench-tester in an approved SAT simulation window, result in the notes; BlueFlame informs Sergeant D afterwards
 <!-- AC:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Triage 2026-12-06 (coordinator, read-only analyst then skeptic, both against origin/dev e4f3ec5d5). Evidence: V: bf9899f84 on origin/dev, tag v2.0.0-beta.503; ADR-307 decision 2 Commits: bf9899f84. Earliest beta tag: v2.0.0-beta.503. Reason: 600 s PWM ignition wait split from the 180 s constant: implemented and shipped. Closed on the maintainer instruction (Robert, typed 2026-12-06: "Check each task, if they have the code merge or build in a beta. Then move the task to done. Only, and ONLY if you need external validation using fielddata, and you have te be really sure, you should leave the task and move it to review colom.") Not verified in this triage: any AC left unticked in the task was not re-run here; see the task notes.
+<!-- SECTION:FINAL_SUMMARY:END -->

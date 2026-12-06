@@ -3,11 +3,11 @@ id: TASK-3260
 title: >-
   SAT PWM pause follow-ups (TASK-3255): save flag off inside the helper,
   narration text, retarget test, publish the paused state
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-04T18:10:00Z'
-updated_date: '2026-12-04T20:18:00Z'
+updated_date: '2026-12-06T22:25:26Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -29,3 +29,9 @@ From the architect read of TASK-3255 at 1afa098b8. L1: call satSavePwmEnabled(fa
 
 2026-12-04 21:2x otgw-dev: BENCH (bench-tester via coordinator, .76, beta.544 sha256 d4ad7f19, ledger _builds/2.0.0-beta.544.md): V1 PASS (240 s flame in PWM, pause, 'Flame off: cycle underheat_pwm, 240s', SATMODE 2->1, continuous, flag 0, reboot -> 'Restart: saved PWM flag off, continuous'). L2 PASS ('PWM paused (heating off), the first ON phase follows when heating is back', flag 0). L1: flag {pwm:0} first seen 20:43:47.760, narration 20:43:47.763, same poll window (~0.15 s); finer timing NOT shown on the bench, old code not run there; the proof of L1 is the host test red on c2be8e028 / green on the fix. Missing 'Restart: saved PWM flag, PWM resumed' line in the L2 capture: the line is emitted by satRestoreControlMode() (SATcontrol.ino:4171) from satInit() (:6515) at boot through satNarrate_P (DebugTf telnet + WS event), before a telnet client is attached; SATTICK mode=2 shows the restore worked. Expected, not a defect. Rebased over tests-only origin/dev ac91f52ec: git diff 780e74c1c HEAD -- src is empty.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Triage 2026-12-06 (coordinator, read-only analyst then skeptic, both against origin/dev e4f3ec5d5). Evidence: V: 9e7e36def and 06c9f393b (bench) in beta.558; task has no AC checkboxes. Commits: 9e7e36def, 06c9f393b. Earliest beta tag: v2.0.0-beta.558. Reason: Follow-up items L1, L2, V1 merged and benched; optional guard is a separate Sergeant D decision. Closed on the maintainer instruction (Robert, typed 2026-12-06: "Check each task, if they have the code merge or build in a beta. Then move the task to done. Only, and ONLY if you need external validation using fielddata, and you have te be really sure, you should leave the task and move it to review colom.") Not verified in this triage: any AC left unticked in the task was not re-run here; see the task notes.
+<!-- SECTION:FINAL_SUMMARY:END -->

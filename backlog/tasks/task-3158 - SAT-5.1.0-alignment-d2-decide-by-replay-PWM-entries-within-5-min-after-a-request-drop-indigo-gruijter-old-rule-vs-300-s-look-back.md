@@ -3,9 +3,10 @@ id: TASK-3158
 title: >-
   SAT 5.1.0 alignment: d2, decide by replay: PWM entries within 5 min after a
   request drop, indigo + gruijter, old rule vs 300 s look-back
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-11-28T17:48:00Z'
+updated_date: '2026-12-06T22:24:27Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -25,3 +26,9 @@ Point d2: 5.1.0 compares the overshoot with the highest request of the last 300 
 - [ ] #1 Replay count on the indigo and gruijter captures with both rules, in the notes
 - [ ] #2 Decision adopt or keep ours with the numbers, and an implementation task if adopt
 <!-- AC:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Triage 2026-12-06 (coordinator, read-only analyst then skeptic, both against origin/dev e4f3ec5d5). Evidence: V: 4e15ba893 on origin/dev, tag v2.0.0-beta.503; ADR-307 d2 Commits: 4e15ba893. Earliest beta tag: v2.0.0-beta.503. Reason: Measure-and-decide task: replay run, look-back not adopted, decision recorded with numbers. Closed on the maintainer instruction (Robert, typed 2026-12-06: "Check each task, if they have the code merge or build in a beta. Then move the task to done. Only, and ONLY if you need external validation using fielddata, and you have te be really sure, you should leave the task and move it to review colom.") Not verified in this triage: any AC left unticked in the task was not re-run here; see the task notes.
+<!-- SECTION:FINAL_SUMMARY:END -->

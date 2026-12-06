@@ -3,11 +3,11 @@ id: TASK-3109
 title: >-
   Web UI: the v2 API queue takes its in-flight limit from the device
   (rest_max_inflight, ADR-300 W1, W2, W4)
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-26T20:27:00Z'
-updated_date: '2026-12-05T05:18:00Z'
+updated_date: '2026-12-06T22:22:44Z'
 labels:
   - webui
 milestone: 2.0.0
@@ -45,3 +45,9 @@ AC4 stays OPEN for the bench-tester (ticks it only if he judges it met). Already
 
 Bench #6 (bench-tester) on build 557+c4461e3: .63 health rest_max_inflight 4 x19 and 1 x1 over 20 samples, .76 4 x20; the page queue limit() read 1 at the end of every .63 run (health said 1 at load time in the runs that read it, 22 of 22 health answers seen by the page) and 4 on .76 (page max in flight 3). 306 of 306 .63 requests sent at or below the page limit. AC4 stays open as ordered (limit under 4 simultaneous tabs not tested). Evidence: OTGW-field-data/bench-{63,76}/2026-12-05_557_c4461e3/.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Triage 2026-12-06 (coordinator, read-only analyst then skeptic, both against origin/dev e4f3ec5d5). Evidence: V: 60fafc575 (TASK-3230) on dev, tag v2.0.0-beta.558; ADR-300/325; v2.js applyRestLimit; bench #6 notes Commits: 60fafc575, 00f366d9e. Earliest beta tag: v2.0.0-beta.558. Reason: Goal implemented and merged via TASK-3230; AC1-3 ticked, AC4 shown by bench #6 except the optional 4-tab test. Note: notes say AC4 left open by order, so confidence is medium. Closed on the maintainer instruction (Robert, typed 2026-12-06: "Check each task, if they have the code merge or build in a beta. Then move the task to done. Only, and ONLY if you need external validation using fielddata, and you have te be really sure, you should leave the task and move it to review colom.") Not verified in this triage: Bench-tester to tick AC4; optional 4-tab test.
+<!-- SECTION:FINAL_SUMMARY:END -->

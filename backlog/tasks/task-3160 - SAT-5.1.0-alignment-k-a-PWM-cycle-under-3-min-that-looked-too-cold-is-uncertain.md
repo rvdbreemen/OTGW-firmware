@@ -3,9 +3,10 @@ id: TASK-3160
 title: >-
   SAT 5.1.0 alignment: k, a PWM cycle under 3 min that looked too cold is
   uncertain
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-11-28T17:55:00Z'
+updated_date: '2026-12-06T22:24:46Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -25,3 +26,9 @@ Decision: ADOPT 5.1.0, PWM branch only. A PWM cycle shorter than 3 minutes has n
 - [ ] #1 Host test red on the code before the change, green after (test name in the notes)
 - [ ] #2 Bench by otgw-bench-tester in an approved SAT simulation window, result in the notes; BlueFlame informs Sergeant D afterwards
 <!-- AC:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Triage 2026-12-06 (coordinator, read-only analyst then skeptic, both against origin/dev e4f3ec5d5). Evidence: V: f06b17530 on origin/dev, tag v2.0.0-beta.503; ADR-307 decision 4 Commits: f06b17530. Earliest beta tag: v2.0.0-beta.503. Reason: Short PWM cycle with underheat is UNCERTAIN: implemented and shipped. Closed on the maintainer instruction (Robert, typed 2026-12-06: "Check each task, if they have the code merge or build in a beta. Then move the task to done. Only, and ONLY if you need external validation using fielddata, and you have te be really sure, you should leave the task and move it to review colom.") Not verified in this triage: any AC left unticked in the task was not re-run here; see the task notes.
+<!-- SECTION:FINAL_SUMMARY:END -->

@@ -3,10 +3,10 @@ id: TASK-3143
 title: >-
   SAT: send MM=T only in continuous mode; in PWM keep MM=0 (Sergeant D entry
   505, scope 2.0.0 or 2.1.0 not decided)
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-11-27T21:27:00Z'
-updated_date: '2026-11-28T15:11:00Z'
+updated_date: '2026-12-06T22:23:20Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -55,3 +55,9 @@ Bench beta.496 2026-11-28: no MM check done (AC5 needs the SAT simulator window)
 
 Bench Robert-written satsimulation window (DMs 1576192645108207669 and 1576192698610618520), laptop 12:30-16:07, .63 and .76 without boiler/thermostat, image 2.0.0-beta.496+313c4ba, evidence OTGW-field-data/bench-61|63/2026-11-28_satsim_win/. PWM ticks show mm=0 on .63 (gas boiler, satsource 1) and mm=100 on .76 (hybrid, satsource 3): both match satComputeMM. AC5 (no MM=T in a PWM ON phase with the sim) NOT judged: no boiler-type run on .63 through a PWM ON phase with the sattick mm column logged to a verdict. No AC ticked.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Triage 2026-12-06 (coordinator, read-only analyst then skeptic, both against origin/dev e4f3ec5d5). Evidence: V: f1839f8dc 'no MM=T while PWM runs' on HEAD, first in v2.0.0-beta.496; it adds tests/test_sat_mm_pwm_zero_3143.py; task notes record entries 507/508/514 settling scope and a satsim bench with mm=0 on PWM ticks. Commits: f1839f8dc. Earliest beta tag: v2.0.0-beta.496. Reason: Behaviour change merged with host test and shipped in beta.496; sattick mm-column verdict is optional follow-up. Closed on the maintainer instruction (Robert, typed 2026-12-06: "Check each task, if they have the code merge or build in a beta. Then move the task to done. Only, and ONLY if you need external validation using fielddata, and you have te be really sure, you should leave the task and move it to review colom.") Not verified in this triage: AC5 formal verdict (optional).
+<!-- SECTION:FINAL_SUMMARY:END -->

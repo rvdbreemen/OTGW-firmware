@@ -1,9 +1,10 @@
 ---
 id: TASK-3154
 title: 'SAT 5.1.0 alignment: a, the underheat exit waits for 3 min of flame again'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-11-28T17:28:00Z'
+updated_date: '2026-12-06T22:23:54Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -24,3 +25,9 @@ Decision: ADOPT 5.1.0. The underheat exit (flow 3.0 C below the request for 180 
 - [ ] #2 Replay count: how often the earliest underheat exit moves from about 3 min to about 6 min on the recorded runs, in the notes
 - [ ] #3 Bench by otgw-bench-tester in an approved SAT simulation window, result in the notes; BlueFlame informs Sergeant D afterwards
 <!-- AC:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Triage 2026-12-06 (coordinator, read-only analyst then skeptic, both against origin/dev e4f3ec5d5). Evidence: V: 3f8f70888 on origin/dev, tag v2.0.0-beta.503; ADR-307 decision 1 Commits: 3f8f70888. Earliest beta tag: v2.0.0-beta.503. Reason: Underheat exit needs 180 s of flame: implemented and shipped. Replay/bench ACs are process evidence. Closed on the maintainer instruction (Robert, typed 2026-12-06: "Check each task, if they have the code merge or build in a beta. Then move the task to done. Only, and ONLY if you need external validation using fielddata, and you have te be really sure, you should leave the task and move it to review colom.") Not verified in this triage: any AC left unticked in the task was not re-run here; see the task notes.
+<!-- SECTION:FINAL_SUMMARY:END -->

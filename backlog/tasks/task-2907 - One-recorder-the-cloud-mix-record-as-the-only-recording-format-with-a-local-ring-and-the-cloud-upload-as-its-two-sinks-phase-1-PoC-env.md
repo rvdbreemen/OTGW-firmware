@@ -3,11 +3,11 @@ id: TASK-2907
 title: >-
   One recorder: the cloud mix record as the only recording format, with a local
   ring and the cloud upload as its two sinks (phase 1, PoC env)
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-15T22:27:00Z'
-updated_date: '2026-12-05T07:54:00Z'
+updated_date: '2026-12-06T22:20:22Z'
 labels:
   - cloud-recording
 milestone: 2.0.0
@@ -42,3 +42,9 @@ PR #701 review follow-up: suppress webhook and BLE provisioning secrets in recor
 
 2026-12-05 08:5x otgw-docs: milestone set to 2.0.0 (was none or 2.1.0). Reason: Robert decided today (interactive, relayed by the coordinator 08:50) that remote telemetry is IN 2.0.0.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Triage 2026-12-06 (coordinator, read-only analyst then skeptic, both against origin/dev e4f3ec5d5). Evidence: V: 846782148 and 76747d8d8 on dev, tag v2.0.0-beta.522; restAPI.ino:2133,4142 serve /api/v2/diag/recording from the RecRing; ADR-268 exists; no DiagRecorder source file left. Commits: 846782148, 76747d8d8. Earliest beta tag: v2.0.0-beta.522. Reason: The one-recorder ring and its diag routes are merged; ADR-268 retired the old recorder; outage bench cited by analyst (I). Closed on the maintainer instruction (Robert, typed 2026-12-06: "Check each task, if they have the code merge or build in a beta. Then move the task to done. Only, and ONLY if you need external validation using fielddata, and you have te be really sure, you should leave the task and move it to review colom.") Not verified in this triage: none.
+<!-- SECTION:FINAL_SUMMARY:END -->

@@ -3,10 +3,10 @@ id: TASK-3058
 title: >-
   Web UI: satroomsource help popover overlaps the neighbouring card text, and
   the help lives under SAT Control, not Settings > SAT
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-11-25T12:27:00Z'
-updated_date: '2026-11-27T05:20:00Z'
+updated_date: '2026-12-06T22:22:17Z'
 labels:
   - webui
   - ux
@@ -34,3 +34,9 @@ Bench screenshot S22 (OTGW-field-data/bench-63/2026-11-25_webui-431/screenshots/
 
 2026-11-27 otgw-ux-designer: released to otgw-webui by coordinator decision (small v2.js change; the exact change above is the spec). I do not touch v2.js. He claims the task.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Triage 2026-12-06 (coordinator, read-only analyst then skeptic, both against origin/dev e4f3ec5d5). Evidence: V: 13f38dba4 first v2.0.0-beta.474; tests/webui/help-popover-card-3058.test.mjs and polish-3058-3052-browser.test.mjs exist; screenshots in commit Commits: 13f38dba4. Earliest beta tag: v2.0.0-beta.474. Reason: Popover fix, browser tests and before/after screenshots merged. Closed on the maintainer instruction (Robert, typed 2026-12-06: "Check each task, if they have the code merge or build in a beta. Then move the task to done. Only, and ONLY if you need external validation using fielddata, and you have te be really sure, you should leave the task and move it to review colom.") Not verified in this triage: any AC left unticked in the task was not re-run here; see the task notes.
+<!-- SECTION:FINAL_SUMMARY:END -->

@@ -5,10 +5,10 @@ title: >-
   satPublishMQTT(), SAT state topics stop publishing when the largest block
   stays under the pacer minimum (beta.450 on .63: 0 SAT publishes, live stuck at
   1)
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-11-26T11:42:00Z'
-updated_date: '2026-11-26T11:58:00Z'
+updated_date: '2026-12-06T22:22:37Z'
 labels:
   - bug
   - mqtt
@@ -35,3 +35,9 @@ Bench-tester on .63, 2.0.0-beta.450+944e29d, SAT on: R1 (beta.438) published 7-1
 <!-- SECTION:NOTES:BEGIN -->
 Follow-up list (coordinator 2026-11-26, all in TASK-3103 unless noted): (1) shadow update only after a successful send, with a host test of the retry path on the real helpers (publishIfChanged* sets the shadow before sendMQTTData returns, SATmqttPublish.cpp:113-117; sendMQTTData also returns false for MQTT off / publish not allowed / canPublishMQTT false); (2) ask mqttPaceAllows() once per loop pass and cache the answer (hd_pace_sat_no ~4000/s on .63 before this fix, heap walk per ask), measured cost before/after; (3) calibrate MQTT_PACE_MIN_BLOCK (now 17408 = 16384 + 1024 margin, not measured) and MQTT_PACE_MAX_OUTBOX against the steady largest block and outbox of .63 and .61; (4) bench check that drip, connect stage, override sweep and hourly stats, which share mqttPaceAllows() with their own 5 s liveness, do not all force together after a long closed gate (counters hd_pace_*_no/_live).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Triage 2026-12-06 (coordinator, read-only analyst then skeptic, both against origin/dev e4f3ec5d5). Evidence: V: 628de05ea on dev, tag v2.0.0-beta.451; commit text reports red on 381797b7c, green on fix Commits: 628de05ea. Earliest beta tag: v2.0.0-beta.451. Reason: Regression fixed and merged with red/green host test. AC3 bench is not tester field data; follow-ups live in TASK-3103. Closed on the maintainer instruction (Robert, typed 2026-12-06: "Check each task, if they have the code merge or build in a beta. Then move the task to done. Only, and ONLY if you need external validation using fielddata, and you have te be really sure, you should leave the task and move it to review colom.") Not verified in this triage: Bookkeeping: tick ACs, bench line for AC3 optional.
+<!-- SECTION:FINAL_SUMMARY:END -->

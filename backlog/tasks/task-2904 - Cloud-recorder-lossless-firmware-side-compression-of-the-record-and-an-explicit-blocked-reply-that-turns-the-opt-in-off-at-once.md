@@ -3,11 +3,11 @@ id: TASK-2904
 title: >-
   Cloud recorder: lossless firmware-side compression of the record, and an
   explicit blocked reply that turns the opt-in off at once
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-15T13:40:00Z'
-updated_date: '2026-12-05T07:54:00Z'
+updated_date: '2026-12-06T22:20:06Z'
 labels:
   - cloud-recording
 milestone: 2.0.0
@@ -40,3 +40,9 @@ Robert 2026-11-15: 'Zorg voor maximale data compressie aan de kant van de firmwa
 
 2026-12-05 08:5x otgw-docs: milestone set to 2.0.0 (was none or 2.1.0). Reason: Robert decided today (interactive, relayed by the coordinator 08:50) that remote telemetry is IN 2.0.0.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Triage 2026-12-06 (coordinator, read-only analyst then skeptic, both against origin/dev e4f3ec5d5). Evidence: V: 76747d8d8 and 157181663 on dev (ancestor of HEAD), earliest tag v2.0.0-beta.522; RemoteTelemetryDevice.h:1569 comment records Robert 2026-11-19 decision (TASK-2901) that a block never turns telemetry off; ADR-317/299 per analyst (I). Commits: 76747d8d8, 157181663. Earliest beta tag: v2.0.0-beta.522. Reason: Compression, CRC and blocked reply are merged in beta.522. AC2 as written is superseded by Robert's 2026-11-19 decision (a block pauses upload with backoff). Closed on the maintainer instruction (Robert, typed 2026-12-06: "Check each task, if they have the code merge or build in a beta. Then move the task to done. Only, and ONLY if you need external validation using fielddata, and you have te be really sure, you should leave the task and move it to review colom.") Not verified in this triage: none.
+<!-- SECTION:FINAL_SUMMARY:END -->

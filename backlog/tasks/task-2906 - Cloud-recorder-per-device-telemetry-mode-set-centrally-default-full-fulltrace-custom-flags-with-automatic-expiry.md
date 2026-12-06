@@ -3,11 +3,11 @@ id: TASK-2906
 title: >-
   Cloud recorder: per-device telemetry mode set centrally (default, full,
   full+trace, custom flags) with automatic expiry
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-15T15:52:00Z'
-updated_date: '2026-12-05T07:54:00Z'
+updated_date: '2026-12-06T22:20:13Z'
 labels:
   - cloud-recording
 milestone: 2.0.0
@@ -37,3 +37,9 @@ Robert 2026-11-15: after enrollment a device always has the default telemetry se
 
 2026-12-05 08:5x otgw-docs: milestone set to 2.0.0 (was none or 2.1.0). Reason: Robert decided today (interactive, relayed by the coordinator 08:50) that remote telemetry is IN 2.0.0.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Triage 2026-12-06 (coordinator, read-only analyst then skeptic, both against origin/dev e4f3ec5d5). Evidence: V: 76747d8d8 on dev, tag v2.0.0-beta.522; RemoteTelemetryDevice.h:994 REFRESH_MS = 15 min, :1897 refresh loop; remoteTelemetryBlocked clears mode. Commits: 76747d8d8. Earliest beta tag: v2.0.0-beta.522. Reason: 15 min refresh and mode expiry are implemented and merged; code-verified, not bench-verified. Closed on the maintainer instruction (Robert, typed 2026-12-06: "Check each task, if they have the code merge or build in a beta. Then move the task to done. Only, and ONLY if you need external validation using fielddata, and you have te be really sure, you should leave the task and move it to review colom.") Not verified in this triage: none.
+<!-- SECTION:FINAL_SUMMARY:END -->

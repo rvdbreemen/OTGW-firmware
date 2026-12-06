@@ -3,11 +3,11 @@ id: TASK-3254
 title: >-
   sat/status and MQTT: outside_src (sensor / weather / none), read-only display
   field
-status: In Progress
+status: Done
 assignee:
   - '@claude'
-created_date: 2026-12-04 14:09
-updated_date: '2026-12-05T08:12:00Z'
+created_date: '2026-12-04T14:09:00Z'
+updated_date: '2026-12-06T22:25:17Z'
 labels:
   - should-have
 milestone: 2.0.0
@@ -48,3 +48,9 @@ NAMED LIMITATION (n=1, bench-tester finding, accepted by the coordinator 2026-12
 
 2026-12-05 otgw-docs: milestone set to 2.0.0 as should-have, NOT a stable blocker. Robert, interactive, after 09:08 (relayed by the coordinator), option chosen verbatim: "Ja, naar 2.0.0 als should-have (Recommended)".
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Triage 2026-12-06 (coordinator, read-only analyst then skeptic, both against origin/dev e4f3ec5d5). Evidence: V: bb411f001 and b369c9d62 on origin/dev, first in v2.0.0-beta.558; all 6 ACs ticked (opened task file). Commits: bb411f001, b369c9d62. Earliest beta tag: v2.0.0-beta.558. Reason: All ACs ticked with evidence and code is merged in a beta; follow-up lives in TASK-3267. Closed on the maintainer instruction (Robert, typed 2026-12-06: "Check each task, if they have the code merge or build in a beta. Then move the task to done. Only, and ONLY if you need external validation using fielddata, and you have te be really sure, you should leave the task and move it to review colom.") Not verified in this triage: any AC left unticked in the task was not re-run here; see the task notes.
+<!-- SECTION:FINAL_SUMMARY:END -->

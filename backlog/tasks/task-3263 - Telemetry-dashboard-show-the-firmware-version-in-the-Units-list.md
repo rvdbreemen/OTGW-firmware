@@ -1,11 +1,11 @@
 ---
 id: TASK-3263
 title: 'Telemetry dashboard: show the firmware version in the Units list'
-status: To Do
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-04T20:56:00Z'
-updated_date: '2026-12-05T08:11:00Z'
+updated_date: '2026-12-06T22:25:35Z'
 labels: []
 milestone: 2.1.0
 dependencies: []
@@ -32,3 +32,9 @@ Robert 2026-12-04 21:25 (typed, relayed by the coordinator): wants the firmware 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-05 otgw-docs: milestone moved to 2.1.0. Robert, interactive, after 09:08 (relayed by the coordinator, no DM id), option chosen verbatim: "Ja, verschuiven (Recommended)" on the proposal that post-stable class tasks go to 2.1.0.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Triage 2026-12-06 (coordinator, read-only analyst then skeptic, both against origin/dev e4f3ec5d5). Evidence: V: git log in OTGW-dashboard, tests/test_frontend_units_fw.py, HANDOFF d37794d deploy (b5dfc37 rollback image contains 38a264c) Commits: 2757e78, cea71ff, 38a264c. Reason: Firmware column on dashboard master (2757e78, cea71ff), merged in 38a264c, which is an ancestor of the deployed b5dfc37/v0.7.0 image; test_frontend_units_fw.py exists. Closed on the maintainer instruction (Robert, typed 2026-12-06: "Check each task, if they have the code merge or build in a beta. Then move the task to done. Only, and ONLY if you need external validation using fielddata, and you have te be really sure, you should leave the task and move it to review colom.") Not verified in this triage: any AC left unticked in the task was not re-run here; see the task notes.
+<!-- SECTION:FINAL_SUMMARY:END -->

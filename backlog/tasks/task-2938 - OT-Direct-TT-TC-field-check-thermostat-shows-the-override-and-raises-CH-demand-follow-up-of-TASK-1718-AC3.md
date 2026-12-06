@@ -3,9 +3,10 @@ id: TASK-2938
 title: >-
   OT-Direct TT=/TC= field check: thermostat shows the override and raises CH
   demand (follow-up of TASK-1718 AC3)
-status: To Do
+status: In Review
 assignee: []
 created_date: '2026-11-20T01:17:00Z'
+updated_date: '2026-12-06T22:20:43Z'
 labels:
   - otdirect
   - field
@@ -25,3 +26,9 @@ Field part of TASK-1718 AC3, waived for 2.0.0 by Robert (2026-11-09, relayed by 
 - [ ] #1 A field or bench capture in OT-Direct gateway mode with TT= active shows the thermostat's MsgID 9 READ answered with the override value
 - [ ] #2 The same capture shows the thermostat taking over the setpoint and raising CH demand (MsgID 0 master status bit 0)
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Triage 2026-12-06 (coordinator, read-only analyst then skeptic, both against origin/dev e4f3ec5d5). Evidence: V: task file ACs need capture with a thermostat reading MsgID 9; fix in beta.142 per task; parent TASK-1718 waiver 8f1e3f4b4. Commits: 8f1e3f4b4, 35cf7ef53. Reason for In Review: Fix merged; remaining ACs need a field capture with such a thermostat. Remaining: Capture of MsgID 9 READ answered, CH demand raised. Per Robert, typed 2026-12-06: "Check each task, if they have the code merge or build in a beta. Then move the task to done. Only, and ONLY if you need external validation using fielddata, and you have te be really sure, you should leave the task and move it to review colom."
+<!-- SECTION:NOTES:END -->

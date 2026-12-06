@@ -1,10 +1,10 @@
 ---
 id: TASK-3163
 title: 'SAT: read-only implied coefficient from the advisor method'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-11-28T19:51:00Z'
-updated_date: '2026-11-29T04:59:00Z'
+updated_date: '2026-12-06T22:24:58Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -43,3 +43,9 @@ otgw-architect state 2026-11-29 03:0x (dream pause): ADR-310 Proposed, pushed or
 
 OPEN (otgw-architect 2026-11-29, second read of b4467c7e8): the buffer-guard test is a regex (struct plus 2 uses); the refusal path is not exercised; the ring has a single caller (:8044), loop task by call site, not by test. Not for beta.504.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Triage 2026-12-06 (coordinator, read-only analyst then skeptic, both against origin/dev e4f3ec5d5). Evidence: V: 03eeeae45 on origin/dev, tag v2.0.0-beta.504; ADR-310 Accepted Commits: 03eeeae45. Earliest beta tag: v2.0.0-beta.504. Reason: Read-only 7-day curve advice implemented, documented, shipped and bench-confirmed. Closed on the maintainer instruction (Robert, typed 2026-12-06: "Check each task, if they have the code merge or build in a beta. Then move the task to done. Only, and ONLY if you need external validation using fielddata, and you have te be really sure, you should leave the task and move it to review colom.") Not verified in this triage: any AC left unticked in the task was not re-run here; see the task notes.
+<!-- SECTION:FINAL_SUMMARY:END -->

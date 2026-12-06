@@ -3,11 +3,11 @@ id: TASK-3218
 title: >-
   Grow the app slot to 2368K and the file system to 640K (second USB migration,
   layout safeboot3)
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-03T12:08:00Z'
-updated_date: '2026-12-05T08:50:00Z'
+updated_date: '2026-12-06T22:25:07Z'
 labels:
   - firmware
   - partition
@@ -49,3 +49,9 @@ Plan 13:25: new table app0 0x100000/0x250000 (2368K), spiffs 0x350000/0xA0000 (6
 
 2026-12-05 09:5x bench-tester: AC6 evidence. .63 on the beta.504+1d0c5e4 release image (partition_layout safeboot, assets flashed by USB first) migrated with flash_otgw --migrate to safeboot3, settings kept, OTA works afterwards: 12-03 retest (522+12779e4) 15:54 504 image, 15:57 --migrate, 'Settings restored and verified', 15:59 OTA ok 'settings: 157 keys, changed: none' (bench-63/2026-12-03_layout_migration/retest/, ledger 522+12779e4 line 09:27); repeated 12-05 09:35-09:41 with the 563-package tool: 504 image (device_info safeboot), --migrate to 563 safeboot3, settings.ini diff 0 vs original, OTA to 558+23d7cb5 rc 0 changed none (ledger 563 line 09:42). The first 12-03 run (1293924) lost the settings restore; fixed in 12779e4. Not tested (known limits, Robert via coordinator 09:44): a raw HTTP upload of a safeboot3 image to an old updater, and update.html. The OTA tool refuses a safeboot3 image on a safeboot unit with the --migrate text (ledger 563 line 09:42).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Triage 2026-12-06 (coordinator, read-only analyst then skeptic, both against origin/dev e4f3ec5d5). Evidence: V: 12939242d is ancestor of HEAD, earliest tag v2.0.0-beta.522; all 6 ACs ticked incl. bench (7bfc43673, d96590cf5) Commits: 12939242d. Earliest beta tag: v2.0.0-beta.522. Reason: Implemented, merged, shipped since beta.522; every AC has evidence. Closed on the maintainer instruction (Robert, typed 2026-12-06: "Check each task, if they have the code merge or build in a beta. Then move the task to done. Only, and ONLY if you need external validation using fielddata, and you have te be really sure, you should leave the task and move it to review colom.") Not verified in this triage: none.
+<!-- SECTION:FINAL_SUMMARY:END -->

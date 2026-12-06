@@ -4,10 +4,10 @@ title: >-
   Remote telemetry opt-in: ask logic (NVS offsrc/offat, health
   remote_telemetry.ask, source marker on POST), standalone dialog, texts
   NL/DE/EL, Settings entry, tests
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-11-26T00:29:00Z'
-updated_date: '2026-11-26T10:02:00Z'
+updated_date: '2026-12-06T22:22:28Z'
 labels:
   - remote-telemetry
 milestone: 2.0.0
@@ -60,3 +60,9 @@ Not started: no code before the proof passes and Robert's push yes.
 
 2026-11-26 otgw-poc-dev: lost-item counters per path (coordinator follow-up after the proof run lost 2 of 8267 items): every remoteTelemetryLoseItem() call now carries a reason, LOSE_LOCK (recorder lock not free within the wait), LOSE_FULL (no room in the buffer), LOSE_CUT (text longer than the buffer), counted since boot and shown in /api/v2/health remote_telemetry as lost_lock, lost_full, lost_cut. tests/test_remote_telemetry_lost_by_path.py: no call without a reason (17 calls), the real function counted on the host, health carries the counters, 2 mutants killed; red on Device.h before (18 bare calls, no block). The next long run answers which path loses items. Not compile-checked yet (build slot 11:20).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Triage 2026-12-06 (coordinator, read-only analyst then skeptic, both against origin/dev e4f3ec5d5). Evidence: V: 3f5a309f6, 72fae4bb7, 6bfe62a88 on dev, earliest tag v2.0.0-beta.522; ADR-299; tests/test_remote_telemetry_ask.py Commits: 3f5a309f6, 72fae4bb7, 6bfe62a88. Earliest beta tag: v2.0.0-beta.522. Reason: Ask logic, NVS offsrc/offrel, health ask, POST source and dialog are merged and in beta.522. AC5 (bench flash A to B) is a bench check without a recorded line, not tester field data. Closed on the maintainer instruction (Robert, typed 2026-12-06: "Check each task, if they have the code merge or build in a beta. Then move the task to done. Only, and ONLY if you need external validation using fielddata, and you have te be really sure, you should leave the task and move it to review colom.") Not verified in this triage: Optional bench-tester confirmation of AC5; tick ACs.
+<!-- SECTION:FINAL_SUMMARY:END -->

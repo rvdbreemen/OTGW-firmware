@@ -3,10 +3,10 @@ id: TASK-3007
 title: >-
   Graph history records the thermostat room, not the room SAT controls on
   (satexternaltemp=true), so captures look like overheating that isn't there
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-11-21T14:21:00Z'
-updated_date: '2026-11-28T15:11:00Z'
+updated_date: '2026-12-06T22:19:38Z'
 labels:
   - graph
   - sat
@@ -39,3 +39,9 @@ Bench beta.496 2026-11-28: no satRoom graph/history check done (needs SAT active
 
 Bench Robert-written satsimulation window (DMs 1576192645108207669 and 1576192698610618520), laptop 12:30-16:07, .63 and .76 without boiler/thermostat, image 2.0.0-beta.496+313c4ba, evidence OTGW-field-data/bench-61|63/2026-11-28_satsim_win/. /api/v2/graph/history on .76 with satsimulation on: column satRoom present (29.7..29.6) equal to sat/status room_temp 29.6, room (thermostat) null (no thermostat); one minute after simulation off satRoom is null while satTarget stays 20.0, so satRoom only exists while SAT is active. NOT verified: AC2 with an external sensor that differs from a thermostat reading, CSV/JSON export, Monitor graph in the browser (no browser available). No AC ticked.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Triage 2026-12-06 (coordinator, read-only analyst then skeptic, both against origin/dev e4f3ec5d5). Evidence: V: 362961922 (firmware satRoom column, 16 to 18 B) and 65431fb72 (Monitor graph/CSV) on dev, earliest tag v2.0.0-beta.496; ADR-291 exists; satRoom present in graphHistoryStuff.ino/.h and v2.js:3606,3798,3833. All 3 ACs map: design recorded (ADR-291, RAM cost), export carries column, test red/green. Commits: 362961922, 65431fb72. Earliest beta tag: v2.0.0-beta.496. Reason: Goal implemented and shipped in beta.496; task status was never updated. Closed on the maintainer instruction (Robert, typed 2026-12-06: "Check each task, if they have the code merge or build in a beta. Then move the task to done. Only, and ONLY if you need external validation using fielddata, and you have te be really sure, you should leave the task and move it to review colom.") Not verified in this triage: any AC left unticked in the task was not re-run here; see the task notes.
+<!-- SECTION:FINAL_SUMMARY:END -->

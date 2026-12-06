@@ -1,9 +1,10 @@
 ---
 id: TASK-3159
 title: 'SAT 5.1.0 alignment: b and f, revisit with a capture count after step 1 and 2'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-11-28T17:51:00Z'
+updated_date: '2026-12-06T22:24:36Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -23,3 +24,9 @@ Points b and f: KEEP OURS FOR NOW, revisit with data (low priority). b: when hea
 - [ ] #1 Capture count for b (overshoot restarts after a pause) in the notes
 - [ ] #2 Decision for b and f with the numbers
 <!-- AC:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Triage 2026-12-06 (coordinator, read-only analyst then skeptic, both against origin/dev e4f3ec5d5). Evidence: V: ADR-307 open questions b and f answered 2026-12-04; TASK-3255 implements b (43db88780 is a different docs commit, I; 7cc3c92bc/75c2de4ef per analyst, not opened) Commits: 7cc3c92bc, 75c2de4ef. Reason: Capture count done and decision for b and f recorded in ADR-307 (accepted). Medium confidence: counts commits not reopened here. Closed on the maintainer instruction (Robert, typed 2026-12-06: "Check each task, if they have the code merge or build in a beta. Then move the task to done. Only, and ONLY if you need external validation using fielddata, and you have te be really sure, you should leave the task and move it to review colom.") Not verified in this triage: any AC left unticked in the task was not re-run here; see the task notes.
+<!-- SECTION:FINAL_SUMMARY:END -->

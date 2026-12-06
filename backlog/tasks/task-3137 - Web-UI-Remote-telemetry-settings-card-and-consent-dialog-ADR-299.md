@@ -1,11 +1,11 @@
 ---
 id: TASK-3137
 title: 'Web UI: Remote telemetry settings card and consent dialog (ADR-299)'
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-27T19:07:00Z'
-updated_date: '2026-11-27T19:54:00Z'
+updated_date: '2026-12-06T22:23:12Z'
 labels:
   - webui
 milestone: 2.0.0
@@ -36,3 +36,9 @@ UX review fixes (otgw-ux-designer 12 findings) done on lane/ba-rt2: no scroll ju
 
 Firmware contract final (poc-dev, lane-poc-priv 9616bfc57): last_upload_s and last_error do not exist, rows removed from the card; state, consent_ver (int), consent_at as used. reset-id is POST remotetelemetryresetid (409 when on): not in the UI, no task asked for it.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Triage 2026-12-06 (coordinator, read-only analyst then skeptic, both against origin/dev e4f3ec5d5). Evidence: V: commits aae28b8f6, 4a7cf06cd, b96e2dd52 ancestors of HEAD, first tag v2.0.0-beta.522; AC1-3 ticked; AC4 real-device check is covered by TASK-3138. Commits: aae28b8f6, 4a7cf06cd, b96e2dd52. Earliest beta tag: v2.0.0-beta.522. Reason: Card and dialog merged and shipped in beta.522; the device check is tracked in TASK-3138. Closed on the maintainer instruction (Robert, typed 2026-12-06: "Check each task, if they have the code merge or build in a beta. Then move the task to done. Only, and ONLY if you need external validation using fielddata, and you have te be really sure, you should leave the task and move it to review colom.") Not verified in this triage: AC4 (tracked in TASK-3138).
+<!-- SECTION:FINAL_SUMMARY:END -->
