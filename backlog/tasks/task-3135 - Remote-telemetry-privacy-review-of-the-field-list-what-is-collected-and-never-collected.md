@@ -7,7 +7,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-27T19:01:00Z'
-updated_date: '2026-12-06T22:24:23Z'
+updated_date: '2026-12-06T22:25:04Z'
 labels: []
 milestone: 2.0.0
 dependencies: []
@@ -53,6 +53,8 @@ O2 evidence (this session, otgw-architect, one process, CPU 30 % and 7.2 GB free
 2026-12-05 otgw-architect, AC3 left open: code reading only, no test. The ID is SHA-256(MAC + 16 random bytes in NVS key idsalt), first 50 bits (RemoteTelemetryDevice.h:1963-1983); idsalt is only read and written at :1972 and :1977 and removed at :1788, never sent, so a reader of the stored data cannot test MAC guesses. A host test that checks the record and the PocketBase bodies never carry the salt or the MAC would make AC3 tickable.
 
 2026-12-06 23:3x otgw-architect, AC3 evidence (coordinator 23:16: test in tests/, no src change): new tests/test_remote_telemetry_id_not_from_mac.py. It compiles the REAL remoteTelemetryIdentity() (RemoteTelemetryDevice.h) and the REAL rtel::telemetryIdFromDigest() (RemoteTelemetryPolicy.h) on the host with a FIPS 180-4 SHA-256 and a Preferences stub. Checks: (a) the ID equals base32(SHA-256(MAC || NVS secret))[:10], cross-checked against Python hashlib; (b) the ID differs from every MAC-only derivation (SHA-256(MAC), SHA-256(MAC || 16 zero bytes), the MAC hex); (c) two units with the same MAC and different random streams get different secrets and IDs; (d) the secret is copied to no global, and "idsalt" occurs in src/OTGW-firmware only at RemoteTelemetryDevice.h:1788, :1972 and :1977. Run on lane-architect (base origin/dev e4f3ec5d5): 'Ran 3 tests in 64.043s OK'. Mutants, each failing exactly its expected checks: no-secret-bytes -> a,b,c; mac-only-digest -> a,b,c; constant-secret -> c; secret-to-global -> d; an extra idsalt reader in another file -> d. There is no older code to run red: before TASK-3010 the uid was otgw-<MAC>, so the mutants are the red half. Not covered: the upload bodies themselves (they carry the ID and the enroll secret, never the salt, by code reading at RemoteTelemetryDevice.h:1030-1055) and a unit on the bench.
+
+Correction 2026-12-06 23:24 otgw-architect: the stamp '23:3x' on the AC3 note above is an estimate; per date the note was written by 23:24.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
