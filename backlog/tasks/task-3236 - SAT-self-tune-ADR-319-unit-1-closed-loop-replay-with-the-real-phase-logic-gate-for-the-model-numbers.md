@@ -3,11 +3,11 @@ id: TASK-3236
 title: >-
   SAT self-tune ADR-319 unit 1: closed-loop replay with the real phase logic
   (gate for the model numbers)
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-03T22:09:55Z'
-updated_date: '2026-12-06T22:55:06Z'
+updated_date: '2026-12-06T23:04:15Z'
 labels:
   - sat
   - self-tune
@@ -50,3 +50,9 @@ AC3: decide rate with the real phase veto against without it (same plant): W12 e
 
 AC4 (2026-12-06 23:5x): script = scripts/sat_selftune_closedloop.py (+ tests/test_sat_selftune_closedloop.py) on origin/dev, commits 8dff10b6c and dc7e5f85a. Command lines of the NAS runs (read this session from the copies in OTGW-field-data/_comms/selftune_closedloop_2026-12-04/nas_reports/, sha256 in MANIFEST_nas_reports.sha256): grid_startA.sh: 'python3 -I scripts/sat_selftune_closedloop.py grid --out /out --tag nas_full_sd0.6 --reps 300 --chunk 25 --lags L66,L2M --cells full --sd 0.6 --workers 3 --normalprio --profiles-in profiles.pkl' (docker otgw-bench-py312-gxx:2026-11-21b, --network none); grid_chain.sh: the same with tags nas_notune (--cells notune, rev2 input), nas_full_L0L22 (--lags L0,L22), nas_sens_sd1.0 / sd0.3 / sd0 (--sd 1.0 / 0.3 / 0), nas_stress_sd2.0 (--sd 2.0); render_chain.sh + render3236.py merge the 'no tuning' row into each report. Outputs (REPORT_*.md, verdict.json, raw npy) are in OTGW-field-data/_comms/selftune_closedloop_2026-12-04/ and nas_reports/ (not in git: OTGW-field-data is not a repository; integrity = MANIFEST sha256) and on the NAS /volume1/docker/otgw-bench/grid3236/. NOT verified by me: a re-run of the grid (I read reports and scripts, I did not run them).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Evidence per AC (all MODEL numbers, plant = model with day-offset noise from one 73 h run; none of it is field data). AC1+AC2: the port in scripts/sat_selftune_closedloop.py is proven equal to the compiled block on today's rule (P1 300 hour rows 0 mismatches, P2 8 cases 672 h 0 mismatches, mutants band/step/float-vote RED, 8dff10b6c, dc7e5f85a); old (ADR-260) against ADR-319 at sd 0.6, L66: needy reach in 14 d 33 % against 92 %, median 18.9 against 4.3 days, overshoot 0.03 against 0.18, right house moved 60 % against 45 % (L2M 54 against 37). AC3: decide rate with against without the ADR-228 veto 0.02 / 0.03 (W12), 0.07 / 0.07 (W6): no collapse. AC4: script on origin/dev, NAS command lines in the notes. AC5/AC6: right house moved at 6 h 76 % (L2M 61) against 12 h 45 % (37), 300 paired runs per house, binomial se about 2.9 points; few_parts holds 0.09-0.13 of evaluations at 6 h, 0.00 at 12 h. AC7: per after-step variant and lag in the notes. Source reports: OTGW-field-data/_comms/selftune_closedloop_2026-12-04/nas_reports/ (6 reports + verdict.json, MANIFEST_nas_reports.sha256, sha256sum -c OK by otgw-docs, copies of /volume1/docker/otgw-bench/grid3236/render/). The result fed ADR-320 (Accepted B, Robert entry 591). NOT verified: a re-run of the grid by me (I read reports and scripts); the noise level (one multi-day run, df 3); any field behaviour (TASK-3239); full tests folder.
+<!-- SECTION:FINAL_SUMMARY:END -->
