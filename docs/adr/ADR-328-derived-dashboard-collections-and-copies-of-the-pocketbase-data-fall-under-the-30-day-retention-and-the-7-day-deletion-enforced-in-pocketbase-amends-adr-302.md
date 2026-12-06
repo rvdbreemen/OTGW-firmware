@@ -9,7 +9,6 @@ documents_shipped: false
 verified_in: []
 supersedes: []
 superseded_by: null
-format: "canonical"
 topics:
   - "remote telemetry"
   - "privacy"
@@ -30,6 +29,7 @@ symbols:
   - "dash_unit_stats"
   - "dash_audit"
 context_scope: "selective"
+format: "canonical"
 ---
 
 <!-- markdownlint-disable MD025 -->
@@ -109,12 +109,13 @@ data has a maximum age, and PocketBase itself enforces both, whether or not the 
    batches: all of it or none of it.
 2. **Copies of the collection point data.** A full copy of `pb_data` (the copy before a migration, a manual copy,
    a NAS backup or snapshot of the share) is deleted within 7 days of being made, unless the telemetry is left out
-   of it (`batches` and the derived collections emptied in the copy). Robert chooses the number (Open Question 1);
-   this ADR proposes 7 days.
-3. **What survives a de-registration.** The tombstone (the `devices` row with `blocked`, the `dereg:<id>` marker)
-   stays as long as the unit must be refused. The audit rows keep the telemetry ID, the action, the counts and the
-   time, and no address: `client_ip`, `forwarded_for` and `user_agent` are no longer written and are cleared in
-   the existing rows. Robert chooses how long the audit rows stay (Open Question 2); this ADR proposes 12 months.
+   of it (`batches` and the derived collections emptied in the copy). Robert's choice (Open Question 1,
+   2026-12-06, interactive, before 19:41, relayed by the coordinator at 19:41): "7 dagen (Recommended)".
+3. **What survives a de-registration.** Everything stays as it is now. Robert's choice (Open Question 2,
+   2026-12-06, interactive, before 19:41, relayed by the coordinator at 19:41): "C: laten zoals nu". The tombstone
+   (the `devices` row with `blocked`, the `dereg:<id>` marker) and the `dash_audit` and `dash_state_events` rows
+   stay, with no purge and no end date; the audit rows keep `client_ip`, `forwarded_for` and `user_agent`. The
+   conflict this leaves is named under Consequences.
 4. **Retention runs in PocketBase.** A PocketBase cron hook, next to `retention.pb.js`, deletes the derived rows by
    the time of the data (not the row's creation time): `dash_hot` after 26 h, the others after 30 days. The
    dashboard job may purge earlier; it is not what keeps the promise.
@@ -127,19 +128,19 @@ data has a maximum age, and PocketBase itself enforces both, whether or not the 
 - Delete the derived rows of a telemetry ID in the same transaction as its batches, in `delete-day`, `delete-all`
   and `deregister`.
 - Purge the derived collections by data time from a PocketBase cron hook, independent of the dashboard.
-- Delete every full copy of `pb_data` that still holds telemetry within the number of days Robert chose (proposed 7),
-  and record its removal in the deploy notes.
-- Keep the consent text true to points 2 and 3.
+- Delete every full copy of `pb_data` that still holds telemetry within 7 days of making it, and record its removal
+  in the deploy notes.
+- Keep the consent text true to point 2.
 
 ### Must Not
 
 - Rely on the dashboard container for any retention or deletion promise.
-- Write an address (`client_ip`, `forwarded_for`) or a user agent into PocketBase.
 - Keep a copy of `pb_data` "until further notice".
 
 ### Exceptions
 
-- The tombstone of a de-registered unit, for as long as the unit must be refused (point 3).
+- The tombstone of a de-registered unit, and the `dash_audit` and `dash_state_events` rows, which stay without a
+  purge (point 3, Robert's "C: laten zoals nu").
 
 ### Verification
 
@@ -147,7 +148,6 @@ data has a maximum age, and PocketBase itself enforces both, whether or not the 
   the cron hook runs. Mutant: a hook that deletes only `batches` fails it.
 - A route test: after `delete-day` and `delete-all`, no derived row of that ID and range remains, and an error
   injected after the batch delete rolls everything back. Mutant: derived deletes moved out of the transaction.
-- A test that `dash_audit` rows hold no address and no user agent.
 - A deploy checklist line per copy: when it was made, when it was deleted (`ls` of the NAS folder quoted).
 
 ## Alternatives Considered
@@ -168,27 +168,37 @@ data has a maximum age, and PocketBase itself enforces both, whether or not the 
 
 - One rule for every row that comes from a gateway, checked in one place, also when the dashboard is down.
 - A deletion request reaches the derived data and, within 7 days, every copy, without searching copies by hand.
-- No address in PocketBase, in line with Robert's rule.
 
 **Negative:**
 
 - With 7-day copies a record can exist in a copy for up to 37 days after its upload. The consent text says so in
-  one sentence. *Mitigation:* the 2-day or no-telemetry option, if Robert prefers.
-- Audit rows no longer show who pressed a button. *Mitigation:* the dashboard sits on the LAN (local area network)
-  behind Robert's own login; the time and the action stay.
+  one sentence.
+- **Residual conflict, left open by point 3 (not resolved by this ADR).** ADR-302 decision 3 and Robert's rule
+  (`geen persoonlijke data in pocketbase, dus IP, Mac, SSID, BSSID, Name, Email`) say no IP addresses in
+  PocketBase. `dash_audit` keeps `client_ip`, `forwarded_for` and `user_agent` of the operator (LAN, local area
+  network, addresses of whoever pressed the button), with no purge and no end date, and the rows are linked to a
+  telemetry ID. A `delete-all` or `deregister` request leaves those rows in place, so "every record" of decision 5
+  does not cover them. Robert chose this on 2026-12-06 with these facts in front of him; it stays a conflict with
+  the written rule until he closes it.
+- *Follow-up that would close it, for Robert to pick up later:* "A new ADR amends ADR-328 point 3: `dash_audit`
+  stops writing `client_ip`, `forwarded_for` and `user_agent`, the existing values are cleared, and audit rows are
+  kept for 12 months with the telemetry ID, the action, the counts and the time; the consent text says so in one
+  sentence." (This is option A of Open Question 2.)
 - One more hook to deploy, with the usual PocketBase restart.
 
 ## Open Questions
 
-- [ ] Robert: how long may a full copy of `pb_data` with telemetry exist? (A) 7 days (proposed: matches the 7-day
+- [x] Robert: how long may a full copy of `pb_data` with telemetry exist? (A) 7 days (proposed: matches the 7-day
   deletion bound; records at most 37 days old in a copy). (B) 2 days (at most 32 days; no rollback after day 2).
   (C) only copies without telemetry (no extension; a rollback loses all uploads). (D) 30 days (keeps a rollback a
   month; breaks the 7-day deletion, not recommended).
-- [ ] Robert: what survives a de-registration? (A) tombstone while needed, audit rows 12 months without addresses
+  — **Answered 2026-12-06 by User: Robert van den Breemen (interactive, before 19:41):** (A) 7 days. Robert's words: "7 dagen (Recommended)" (interactive, before 19:41, relayed by the coordinator at 19:41).
+- [x] Robert: what survives a de-registration? (A) tombstone while needed, audit rows 12 months without addresses
   (proposed; consent text: "After a deletion we keep your telemetry ID, the date and how much was deleted for one
   year, as proof. If you asked us to refuse your gateway, its ID stays on a block list until you ask us to lift
   it."). (B) the same with audit rows 30 days (less proof of a deletion). (C) keep everything as today, addresses
   included (conflicts with "geen persoonlijke data in pocketbase, dus IP"; not recommended).
+  — **Answered 2026-12-06 by User: Robert van den Breemen (interactive, before 19:41):** (C) keep everything as now, addresses included. Robert's words: "C: laten zoals nu" (interactive, before 19:41, relayed by the coordinator at 19:41). The residual conflict is named under Consequences.
 
 ## Related Decisions
 
@@ -207,3 +217,6 @@ data has a maximum age, and PocketBase itself enforces both, whether or not the 
   `pocketbase/pb_hooks/otgw_dash_lib.js:36-53`; `pocketbase/pb_migrations/1764800004_dash_audit.js:6`, `:22-23`;
   `app/dashboard/jobs.py:217-222`; `docs/HANDOFF.md:269-294`, `:331`; `docs/migration-approval-2026-12-04.md:23`.
 - PocketBase hooks and cron jobs: https://pocketbase.io/docs/js-jobs-scheduling/
+- Follow-up tasks (milestone 2.0.0): TASK-3291 (point 1, delete hooks in one transaction), TASK-3292 (point 4,
+  PocketBase cron purge), TASK-3293 (point 2, delete `pb_data.bak-20261204` by 2026-12-11). Under point 3's "C" no
+  task removes the audit addresses.

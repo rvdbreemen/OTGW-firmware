@@ -13819,30 +13819,54 @@
       "format": "canonical",
       "status": "Proposed",
       "date": "2026-12-06",
-      "decision_summary": "State one concrete chosen approach and its rationale.",
-      "topics": [],
-      "aliases": [],
-      "components": [],
-      "symbols": [],
+      "decision_summary": "Every row that is built from a gateway's uploads is a record under ADR-302, every copy of the collection point data h...",
+      "topics": [
+        "data retention",
+        "deletion on request",
+        "privacy",
+        "remote telemetry",
+        "telemetry dashboard"
+      ],
+      "aliases": [
+        "dashboard collections retention",
+        "derived telemetry retention",
+        "pb_data copy retention"
+      ],
+      "components": [
+        "Maximum age of copies of the collection point data",
+        "Retention and deletion rule for derived dashboard collections"
+      ],
+      "symbols": [
+        "dash_audit",
+        "dash_decode_cache",
+        "dash_hot",
+        "dash_series",
+        "dash_unit_stats"
+      ],
       "context_scope": "selective",
       "decision_contract": {
         "must": [
-          "State required implementation constraints."
+          "Treat every collection filled from decoded uploads as a record under the 30-day retention and the 7-day deletion.",
+          "Delete the derived rows of a telemetry ID in the same transaction as its batches, in delete-day, delete-all and deregister.",
+          "Purge the derived collections by data time from a PocketBase cron hook, independent of the dashboard.",
+          "Delete every full copy of pbdata that still holds telemetry within 7 days of making it, and record its removal in the deploy notes.",
+          "Keep the consent text true to point 2."
         ],
         "must_not": [
-          "State prohibited implementation choices."
+          "Rely on the dashboard container for any retention or deletion promise.",
+          "Keep a copy of pbdata \"until further notice\"."
         ],
         "exceptions": [
-          "State explicit exceptions, or None."
+          "The tombstone of a de-registered unit, and the dashaudit and dashstateevents rows, which stay without a purge (point 3, Robert's \"C: laten zoals nu\")."
         ],
         "verification": [
-          "Name the test, command, or source anchor that verifies this decision."
+          "A server test with the dashboard stopped: rows of every derived collection older than their limit are gone after the cron hook runs. Mutant: a hook that deletes only batches fails it.",
+          "A route test: after delete-day and delete-all, no derived row of that ID and range remains, and an error injected after the batch delete rolls everything back. Mutant: derived deletes moved out of the transaction.",
+          "A deploy checklist line per copy: when it was made, when it was deleted (ls of the NAS folder quoted)."
         ]
       },
       "scope": {
-        "path_globs": [
-          "src/**/*.py"
-        ]
+        "path_globs": []
       },
       "metadata": {
         "binding": false,
@@ -22744,6 +22768,36 @@
     {
       "source": "ADR-327",
       "target": "ADR-318",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-328",
+      "target": "ADR-001",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-328",
+      "target": "ADR-268",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-328",
+      "target": "ADR-302",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-328",
+      "target": "ADR-315",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-328",
+      "target": "ADR-317",
       "type": "related",
       "resolved": true
     }
