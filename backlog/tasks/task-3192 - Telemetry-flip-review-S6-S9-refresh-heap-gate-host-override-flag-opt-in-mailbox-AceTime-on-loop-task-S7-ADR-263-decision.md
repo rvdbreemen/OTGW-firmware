@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-02T08:25:00Z'
-updated_date: '2026-12-02T18:26:00Z'
+updated_date: '2026-12-06T23:57:41Z'
 labels:
   - remote-telemetry
 milestone: 2.0.0
@@ -22,7 +22,7 @@ Flip review S6, S8, S9 fixed in 712fdfbfc; S7 is an ADR-263 decision (global mbe
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 heap_gate, host_fixed, acetime_loop, races, optin_state tests OK; S7 decision recorded by Robert or the architect
+- [x] #1 heap_gate, host_fixed, acetime_loop, races, optin_state tests OK; S7 decision recorded by Robert or the architect
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -33,6 +33,8 @@ Flip review S6, S8, S9 fixed in 712fdfbfc; S7 is an ADR-263 decision (global mbe
 2026-12-02 14:2x help text shortened to 297 chars at the coordinator's decision (A): 605ed1b4e (807 chars) failed settings-help.test.mjs and settings-help-pack-keys-2927.test.mjs (20..300 chars per key, also nl/de/el). New text keeps host (NAS at the maker's home via Cloudflare), off by default + choose in a dialog, text settings only as set or empty, 30 days / 7 days on request, pointer to Settings > System > Remote telemetry. Evidence: test_remote_telemetry_help_matches_dialog.py 6/6 OK on the new text, 3 FAIL on the 807-char text from 605ed1b4e (old-vs-fix); node --test settings-help, settings-help-pack-keys-2927, settings-help-translated-2927: 39 pass 0 fail; test_progmem_assets_deflated 4/4 OK after regenerating settingsHelpGz.h. Not verified: esp32 compile, browser render of the popover.
 
 2026-12-02 19:2x lane/test-flip-fixups (off 4bf290c67, tests only, no src change): four host tests expected pre-flip code. test_ot_override_refused_3033 regex follows c201a5e87 (accepted verdict in the drain); test_tlsdyn_env_config follows f4ba22024 (heapGateOk replaces the REMOTE_TELEMETRY_MIN_FREE/BLOCK names, the connect still gates before c.connect); test_fs_ota_rtc_snapshot and test_settings_atomic_write get a settingsWriteBlocked() stub (TASK-3195 3310ae093; the guard is tested by test_migrate_settings_upload_guard.py). Red = C3861 and assertion output of the four runs on 4bf290c67, 3/3 deterministic; green 3x each at -j1; one mutant per regex test fails (drop the accepted check, replace heapGateOk by false).
+
+2026-12-07 00:57 otgw-architect: AC1 TICKED. (a) Tests on origin/dev 76d30fd47 in this session: python -m pytest -q tests/test_remote_telemetry_heap_gate.py tests/test_remote_telemetry_host_fixed.py tests/test_remote_telemetry_acetime_loop.py tests/test_remote_telemetry_races.py tests/test_remote_telemetry_optin_state.py: '38 passed in 413.99s'. (b) S7 decision recorded by the architect as ADR-313 (Proposed, 2026-12-02, amends ADR-263); acceptance stays Robert's. Today ADR-313 Open Question 'compare the MBEDTLS_MEM_ALLOC_MODE choice block 5.5.0 vs 5.5.1' was answered from primary source (identical, Kconfig:3-51 at 9bb7aa84fe and v5.5.1, sha256 321da227a045 both). Remaining before acceptance: the A/B bench run of ADR-313 Verification items 1-6; none exists (indirect evidence only, tls_refused 0 on .63 and .76 in 2026-12-05 runs). Evidence pack and bench request: OTGW-field-data/_comms/adr313_evidence_pack_2026-12-07.md. Status left To Do->In Progress is the coordinator's call: the AC is met, the task title also names the ADR-263 decision which waits for Robert.
 <!-- SECTION:NOTES:END -->
 
 2026-12-02 12:4x consent text for the first beta (UX review by otgw-ux-designer, approved by the coordinator 12:33/12:34): TEL_PARAS order swap (masked before kept), dlg_masked last sentence now "pseudonymous, not anonymous", dlg_choice says sent data stays until deleted after 30 days or on request (7 days). The sentence "we may ask again after a firmware update" is removed: the code rule (RemoteTelemetryPolicy.h askNow) is: No in the dialog is final, a switch-off in Settings is asked once more when the release string differs; it is NOT "only when the consent text changes". Checked: retention hook on the NAS runs hourly (last 11:17Z, deleted 0, nothing older than 30 d exists yet, so the deletion itself is not seen live); tests/test_remote_telemetry_consent_scrub_drift.py 4 OK, tests/webui/remote-telemetry-optin.test.mjs 16 pass. CONSENT_VER_CURRENT unchanged. Not verified: rendering in a browser, contrast, 7-day delete in practice.
