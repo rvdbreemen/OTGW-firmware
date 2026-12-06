@@ -232,7 +232,7 @@ class EndToEnd(unittest.TestCase):
             self.assertEqual(rep["records"], 15)
             self.assertEqual(rep["frames"], 15 * 8)
             self.assertEqual(rep["sat_ticks"], 15)
-            self.assertEqual(rep["seq_gaps_missing_records"], 1)
+            self.assertEqual(rep["seq_breaks"], 1)
             self.assertEqual(rep["decode_errors"], 0)
             self.assertGreater((r / "charts" / "01_room_vs_setpoint.png").stat().st_size, 5000)
             self.assertNotIn(Mock.token, (r / "raw" / "pull.log").read_text())
@@ -398,6 +398,29 @@ class TierBPrime(unittest.TestCase):
             rc, fd = self.go(td, source="auto")                      # falls back to the series, which this fake does not serve: refused, nothing written
             self.assertEqual(rc, 2)
             self.assertTrue(any(c[0].endswith("/series") for c in RouteMock.calls), "auto must have tried the dashboard series after the 404")
+
+    def test_the_report_names_the_real_span_and_counts_seq_breaks_not_a_naive_gap(self):
+        with tempfile.TemporaryDirectory() as td:
+            rc, fd = self.go(td)
+            rep = json.loads((self.run_folder(fd) / "decoded" / "decode_report.json").read_text())
+        self.assertIn("first_t0", rep); self.assertIn("last_t0", rep); self.assertIn("span_hours", rep)
+        self.assertIn("seq_breaks", rep)
+        self.assertNotIn("seq_gaps_missing_records", rep)          # the composite seq makes max-min meaningless
+        self.assertEqual(dl.seq_breaks([5, 6, 7, 9000000000, 9000000001]), 1)
+        self.assertEqual(dl.seq_breaks([5]), 0)
+
+    def test_strict_mode_stops_on_the_first_busy_answer_and_the_limit_is_500(self):
+        with tempfile.TemporaryDirectory() as td:
+            RouteMock.busy_once = True
+            import io, contextlib
+            err = io.StringIO()
+            with contextlib.redirect_stderr(err):
+                rc, fd = self.go(td, "--strict")
+            self.assertEqual(rc, 2)
+            self.assertIn("429", err.getvalue())
+            self.assertEqual(os.listdir(fd), [])
+        c = [c for c in RouteMock.calls if c[0].endswith("/batches")][0][1]
+        self.assertEqual(c["limit"], "500")
 
     def test_the_window_sent_to_the_route_stays_inside_eight_days(self):
         with tempfile.TemporaryDirectory() as td:

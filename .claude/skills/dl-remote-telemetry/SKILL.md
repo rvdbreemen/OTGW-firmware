@@ -19,7 +19,7 @@ into INDEX.md or task notes.
 
 ```bash
 python -I .claude/skills/dl-remote-telemetry/scripts/dl_telemetry.py abcdef2345             # last 24 h
-python -I .claude/skills/dl-remote-telemetry/scripts/dl_telemetry.py abcdef2345 6h          # 15m, 6h, 7d, ... (max 8 days)
+python -I .claude/skills/dl-remote-telemetry/scripts/dl_telemetry.py abcdef2345 6h          # 15m, 6h, 72h, 7d, ... (max 8 days)
 python -I .claude/skills/dl-remote-telemetry/scripts/dl_telemetry.py abcdef2345 --from 2026-12-03T21:00 --to 2026-12-04T03:00   # UTC
 ```
 
@@ -139,8 +139,19 @@ report. For a short event rerun with a smaller window (1 h or 2 h windows read b
   empty unit. The script reports "no such unit" in that case: check the token first.
 - Windows are by `t0`, the unit's own clock; `created` (server time) can differ for units that flushed their ring later
   (ADR-315). Frames are trimmed to the window by their own time.
-- A gap in `seq` is a record the server never stored; `decode_report.json` counts them (`seq_gaps_missing_records`)
-  and the records the gateway itself lost (`gateway_lost_items`).
+- `seq` is composite (a per-session part plus a counter), so max minus min means nothing. Inside one recording session
+  every step is +1; a restart or a build change starts a new session with a jump. `decode_report.json` counts the steps
+  that are not +1 (`seq_breaks`); one jump is a restart OR lost records, the seq alone cannot tell which. It also holds
+  the records the gateway itself lost (`gateway_lost_items`).
+- **A window can hold less than asked.** `decode_report.json` carries `first_t0`, `last_t0`, `span_hours` and `asked_hours`:
+  read them before you quote a window. Measured 2026-12-06 on the batches route: asked 72 h, got 53.7 h (first record 18 h
+  after the window start; the server side reason was not known at the time). Do not write "72 h" from the request.
+- **72 h pull (measured 2026-12-06, one real unit):** 100 pages of 500 records, 49,635 records, 65.2 MB on the wire,
+  437 s at a 4 s pause between pages; the time is the pause (92 %), not the laptop or the server. Estimate for a full
+  72 h of one unit: about 70 000 records, 90 MB, 140 pages, about 10 minutes. The defaults are the polite ones: 500 per page,
+  `--pause 4`, one request at a time, a busy 429 is waited out. `--strict` stops on the first non-200 (use it when someone
+  watches the NAS). On Windows the pull also waits while the commit charge is above 98 %. Nothing from the records goes
+  into a message or a post: counts only.
 - Field meanings, checked in the firmware source (`SATcontrol.ino:9087-9099`) and the dashboard series builder
   (`OTGW-dashboard/app/dashboard/stats.py:187-196`): `req` = tick `out=` = outside temperature (osrc names its source);
   `cs` = tick `cs=` = the control setpoint SAT sent this tick; `mode` = tick `pwm=` = PWM ON phase commanded (1) or not

@@ -172,17 +172,58 @@ def pb_download(base, token, uid, from_ms, to_ms, log):
         page += 1
 
 
-def batches_download(base, uid, from_ms, to_ms, log, debug="keep", sleep=time.sleep):
-    """Tier B': the raw records through the dashboard route, page by page (after=<seq>). -> list of {seq,t0,fmt,payload,build_id},
-    None when the route does not exist (older dashboard) or the unit is unknown. 5 minutes of look-back like pb_download, kept
-    inside the route's 8 day window. A busy answer (429) is retried a few times; a blocked unit is refused."""
+PAGE_LIMIT = 500                       # records per page of the batches route
+PAGE_PAUSE_S = 4.0                     # pause between two pages: the NAS is small, one request at a time
+COMMIT_CHARGE_MAX = 98.0               # Windows only: wait while the laptop's commit charge is above this
+
+
+def commit_charge_pct():
+    """Windows commit charge in percent, None elsewhere or when it cannot be read."""
+    try:
+        import ctypes
+
+        class PI(ctypes.Structure):
+            _fields_ = [("cb", ctypes.c_ulong)] + [(n, ctypes.c_size_t) for n in (
+                "CommitTotal", "CommitLimit", "CommitPeak", "PhysicalTotal", "PhysicalAvailable", "SystemCache",
+                "KernelTotal", "KernelPaged", "KernelNonpaged", "PageSize")] + [("HandleCount", ctypes.c_ulong),
+                                                                              ("ProcessCount", ctypes.c_ulong), ("ThreadCount", ctypes.c_ulong)]
+        p = PI()
+        p.cb = ctypes.sizeof(p)
+        ctypes.windll.psapi.GetPerformanceInfo(ctypes.byref(p), p.cb)
+        return 100.0 * p.CommitTotal / p.CommitLimit
+    except Exception:
+        return None
+
+
+def seq_breaks(seqs):
+    """Steps between neighbouring records that are not +1. The seq is composite (a per-session part and a counter),
+    so max-min says nothing: inside one recording session every step is +1, a new session starts with a jump.
+    A jump can be a restart or lost records; the seq alone cannot tell which."""
+    s = sorted({int(x) for x in seqs if x is not None})
+    return sum(1 for a, b in zip(s, s[1:]) if b - a != 1)
+
+
+def batches_download(base, uid, from_ms, to_ms, log, debug="keep", sleep=time.sleep, pause=PAGE_PAUSE_S, strict=False):
+    """Tier B': the raw records through the dashboard route, page by page (after=<seq>), PAGE_LIMIT records per page,
+    `pause` seconds between pages, one request at a time. -> list of {seq,t0,fmt,payload,build_id}, None when the route
+    does not exist (older dashboard) or the unit is unknown. 5 minutes of look-back like pb_download, kept inside the
+    route's 8 day window. A busy answer (429) is waited out a few times, unless strict (then it stops like any other
+    non-200); a blocked unit is refused. The window can hold less than asked: the caller reports the real first/last t0."""
     frm = max(from_ms - 300000, to_ms - MAX_WINDOW_MS)
-    out, after, tries = [], None, 0
+    out, after, tries, pages, nbytes = [], None, 0, 0, 0
     while True:
-        q = f"from={frm}&to={to_ms}&limit=200&debug={debug}" + (f"&after={after}" if after is not None else "")
+        while True:
+            cc = commit_charge_pct()
+            if cc is None or cc <= COMMIT_CHARGE_MAX:
+                break
+            log(f"commit charge {cc:.1f} %, waiting")
+            sleep(20)
+        q = f"from={frm}&to={to_ms}&limit={PAGE_LIMIT}&debug={debug}" + (f"&after={after}" if after is not None else "")
         st, body = http_get(f"{base}/api/units/{uid}/batches?{q}", None, timeout=120)
-        log(f"GET batches after={after} -> {st}, {len(body)} bytes")
-        if st == 429 and tries < 6:
+        pages += 1
+        nbytes += len(body)
+        log(f"GET batches page {pages} after={after} -> {st}, {len(body)} bytes, total {nbytes} bytes")
+        if st == 429 and tries < 6 and not strict:
             tries += 1
             sleep(3 * tries)
             continue
@@ -191,13 +232,14 @@ def batches_download(base, uid, from_ms, to_ms, log, debug="keep", sleep=time.sl
         if st == 404:
             return None
         if st != 200:
-            raise Refuse(f"the batches route answered HTTP {st}")
+            raise Refuse(f"the batches route answered HTTP {st}" + (" (strict: stopped on the first non-200)" if strict else ""))
         tries = 0
         js = json.loads(body)
         out += [{k: r.get(k) for k in ("seq", "t0", "fmt", "payload", "build_id")} for r in js["items"]]
         if js.get("next_after") is None:
             return out
         after = js["next_after"]
+        sleep(pause)
 
 
 def dash_get(base, path):
@@ -227,8 +269,12 @@ def decode_records(dec, records, from_ms, to_ms):
         lost += d.lost
         decoded.append(d)
     seqs = sorted({int(r["seq"]) for r in records if r.get("seq") is not None})
-    gaps = sum(b - a - 1 for a, b in zip(seqs, seqs[1:]))
-    rep = {"records": len(records), "decode_errors": errors, "gateway_lost_items": lost, "seq_gaps_missing_records": gaps,
+    t0s = [int(r["t0"]) for r in records if r.get("t0") is not None]
+    iso = lambda ms: dt.datetime.fromtimestamp(ms / 1000, dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    rep = {"records": len(records), "decode_errors": errors, "gateway_lost_items": lost, "seq_breaks": seq_breaks(seqs),
+           "first_t0": iso(min(t0s)) if t0s else None, "last_t0": iso(max(t0s)) if t0s else None,
+           "span_hours": round((max(t0s) - min(t0s)) / 3.6e6, 1) if t0s else 0.0,
+           "asked_hours": round((to_ms - from_ms) / 3.6e6, 1),
            "frames": sum(len(d.frames) for d in decoded), "sat_ticks": sum(len(d.ticks) for d in decoded),
            "events": sum(len(d.events) for d in decoded),
            "builds": sorted({str(r.get("build_id")) for r in records if r.get("build_id")}),
@@ -524,6 +570,8 @@ def main(argv=None, now_ms=None):
     ap.add_argument("--debug", choices=("keep", "strip"), default="keep", help="batches route: keep (default) or strip the debug text")
     ap.add_argument("--image", action="append", default=[], help="firmware.bin of a build in the window (repeatable): decodes the debug text, enables the self-tune section and --scan")
     ap.add_argument("--scan", action="store_true", help="count IP/MAC/SSID-like patterns in the decoded debug text (counts only, nothing is stored or printed)")
+    ap.add_argument("--strict", action="store_true", help="batches route: stop on the first non-200, a busy 429 included (default: wait out 429)")
+    ap.add_argument("--pause", type=float, default=PAGE_PAUSE_S, help="batches route: seconds between two pages (default 4)")
     ap.add_argument("--tz", default="Europe/Amsterdam", help="time zone of the debug text stamps")
     ap.add_argument("--token-file", help="file with a PocketBase token (outside the repo and outside OTGW-field-data); or env OTGW_PB_TOKEN_FILE / OTGW_PB_TOKEN")
     ap.add_argument("--pb-url", default=os.environ.get("OTGW_PB_URL"), help="PocketBase base URL (tier B), or env OTGW_PB_URL")
@@ -580,7 +628,7 @@ def run(a, now_ms):
 
     # 2. download
     if tier == "batches":
-        records = batches_download(a.dash_url, uid, t_from, t_to, log, a.debug)
+        records = batches_download(a.dash_url, uid, t_from, t_to, log, a.debug, pause=a.pause, strict=a.strict)
         if records is None and a.source == "auto":
             log("batches route not available (HTTP 404): falling back to the dashboard series")
             tier, records = "dashboard", None

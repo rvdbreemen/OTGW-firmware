@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-04T21:33:00Z'
-updated_date: '2026-12-04T23:38:00Z'
+updated_date: '2026-12-06T20:20:00Z'
 labels: []
 milestone: 2.0.0
 dependencies: []
@@ -38,4 +38,6 @@ AC2 live smoke, 2026-12-04 23:13 (laptop clock), a bench unit (fw beta.545), tie
 (2) Cosmetics fixed and looked at in the real PNGs of a 24 h and a 6 h dashboard pull (synthetic-free real unit data, kept in a temp folder, deleted): legend of charts 1 and 3 no longer overlaps the footer (footer moved into the title row, legend 3 columns), chart 2 title shortened, lane label says SAT mode flag. (3) Field meaning found wrong: the dashboard series req is the SATTICK out= field and the firmware prints outsideTemp there (SATcontrol.ino:9087-9088), so chart 3 now labels it outside temperature; the dashboard UI label Requested (frontend/assets/device.js:70) is wrong for this data. mode is the tick pwm= flag = PWM ON phase commanded (SATcontrol.ino:8952-8958, :9091), not the control mode (mode= in the tick, SATtypes.h:54, not carried by tier A). SKILL.md: env URL setup, field meanings with file:line, required SAT + self-tune sections in every delivery (Robert 23:51). NOT verified: tier B path against a real PocketBase; the self-tune data path (SATTUNEH is debug text, not confirmed to reach the batches).
 
 2026-12-05 00:5x tier B' (--source batches) built against a LOCAL FAKE of the dashboard route: the real route is in the dashboard repo lane/dash-batches (head 5e83be2, not merged, not deployed). tests/test_dl_remote_telemetry.py now 26 tests OK; the 8 new route/section tests are red on the old script (8 errors) and six mutants (no 429 retry, blocked not refused, ipv4 pattern dropped, no 8-day clamp, repeated hour counted twice, token sent to the route) each turn their own test red. Not verified: any pull against a deployed dashboard with real batches; --image decode of real debug text (tested only with synthetic strings for the tune and scan parts, the esp_image path is untouched code from decode_all.py); scan counts on real data.
+
+2026-12-06 21:3x otgw-poc-dev: skill dl-remote-telemetry made ready for a 72 h window (coordinator order 21:15). Measured pull of one real unit, 72 h asked: 100 pages x 500, 49,635 records, 65.2 MB, 437 s at 4 s pause, all 200, data span only 53.7 h (first record 18 h after window start, cause not known). Changes: 500 per page, --pause (default 4), --strict (stop on first non-200), commit-charge wait above 98 % on Windows, decode_report first_t0/last_t0/span_hours/asked_hours, seq_breaks replaces the naive seq_gaps_missing_records (seq is composite, max-min is meaningless). Tests: tests/test_dl_remote_telemetry.py RED on old code for the 2 new tests (KeyError/AssertionError first_t0 missing), GREEN 28 of 28 after. NOT verified: a real pull with the new code (the 72 h run used my scratch wrapper with the same page/pause rules).
 <!-- SECTION:NOTES:END -->
