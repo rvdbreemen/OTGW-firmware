@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-05T07:56:00Z'
-updated_date: '2026-12-05T11:46:00Z'
+updated_date: '2026-12-06T23:56:47Z'
 labels:
   - webui
   - sat
@@ -79,4 +79,6 @@ Finding of the builder: the old Technical 'Simulation' card had a second, unguar
 Tests as reported: sat-settings-tab-3284 7/7 green, 0/7 on the old code; i18n-3284 4/4 (old 0/4); sim-modal-states 5/5; 16 updated test files green, run one at a time; the sat-detect-location test is removed because its function is gone. Screenshots, synthetic data: OTGW-field-data/ux-3284-build-2026-12-05/{before,after}-settings-{320,700}.png. The key-to-card map is in tests/webui/sat-settings-tab-3284.test.mjs.
 
 NOT verified (stated by the builder): the bench-tester check on a real unit (AC 5), a real 409 on a unit with a boiler, a native review of the de and el texts, keyboard Enter/Space beyond native buttons. No AC is ticked by this note. Docs follow-up: the planned blocks in the manuals (commit f13f1f334) still say 17-free wording, but they name no card count; turn them to present tense only after the build ships in a public tag.
+
+2026-12-07 otgw-ux-designer: build #8 (2.0.0-beta.561+c72dc3a, githash c72dc3aa9, bench .63 OTA 23:56, bench-tester ledger line 00:55). GPS tab of the location dialog: verified by tests only (tests/webui/sat-settings-tab-3284.test.mjs: stubbed secure context, geolocation error codes 1/2/3 each show their text and save nothing, red 0/3 on a mutant without the error branch, green 10/10); device check needs https or localhost (the tab is offered only when satGeoUsable() is true, so the http bench units show Search and Type coordinates only); NOT verified on a device. Other bench facts so far: 4 view buttons, gear tab 4 bands and 14 cards incl. Location and weather and Simulation, Technical shows the learned thermal-drop coefficient as a text row without a switch. Real 409 on a unit with boiler hardware, wizard (3282 AC6) and the LittleFS delta against the previous build (AC7, build log says minimum image 540 KiB of 640) still open.
 <!-- SECTION:NOTES:END -->
