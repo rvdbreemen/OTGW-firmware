@@ -1,11 +1,12 @@
 ---
 id: TASK-3293
 title: >-
-  Delete pb_data.bak-20261204 on the NAS by 2026-12-11 (ADR-328 point 2, 7-day
-  copy rule)
+  Delete the pb_data copy of 2026-12-06 on the NAS by 2026-12-13 (ADR-328 point
+  2, 7-day copy rule)
 status: To Do
 assignee: []
 created_date: '2026-12-06T18:49:00Z'
+updated_date: '2026-12-06T19:33:00Z'
 labels:
   - remote-telemetry
   - privacy
@@ -23,7 +24,13 @@ ADR-328 point 2: Robert chose 2026-12-06 (interactive, before 19:41) '7 dagen (R
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 ls of /volume1/docker/otgw-recorder quoted before and after: pb_data.bak-20261204 gone, by 2026-12-11
-- [ ] #2 Any other pb_data copy or _deploy_backup folder holding telemetry listed with its date and deleted within 7 days of that date
+- [ ] #1 ls of /volume1/docker/otgw-recorder quoted before and after: the pb_data copy made by the 2026-12-06 deploy is gone, by 2026-12-13
+- [ ] #2 Any other pb_data copy holding telemetry listed with its date and deleted within 7 days of that date
 - [ ] #3 Removal recorded in the deploy notes (HANDOFF) with the date
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-06 20:3x correction (coordinator 20:32): the builder read the NAS at 20:31 (read-only): pb_data.bak-20261204 and _deploy_backup* do not exist, only pb_data (160 MB). The old title and ACs named that copy on the coordinator's and otgw-architect's wrong assumption (the HANDOFF runbook said to make it; nobody had checked that it existed). Retargeted to the pb_data copy made by today's deploy (Robert said yes after 20:29), deadline 2026-12-13. The description's INFER about the 20261204 copy no longer applies. Agent: Claude (otgw-architect)
+<!-- SECTION:NOTES:END -->
