@@ -98,6 +98,7 @@ static esp_err_t remoteTelemetryAttachRoots(void *conf) {
 // poc.21: poc.20 still put every block up to 4 KB in internal RAM (parsed roots, the kept peer chain, the TLS
 // context, ECDH/ECDSA bignums); with the 10 KB task stack that starved .63 with BLE on (09, 2026-11-19 20:18-20:29).
 // Replaces poc.10's dynamic mbedTLS buffers, whose RX-buffer free panicked on .63 (core dump 2026-11-19).
+// ADR-313: 0 sends every mbedTLS block, of every mbedTLS user, to PSRAM first on a board with PSRAM; internal RAM stays the fallback.
 static const size_t REMOTE_TELEMETRY_TLS_PSRAM_MIN = 0;
 static volatile uint32_t remoteTelemetryTlsRefused = 0;   // TASK-3001: large internal fallbacks refused (health)
 static void *remoteTelemetryTlsCalloc(size_t n, size_t size) {

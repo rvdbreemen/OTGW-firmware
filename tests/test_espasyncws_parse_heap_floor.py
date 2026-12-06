@@ -243,6 +243,20 @@ class SelfCheck(unittest.TestCase):
         self.assertNotEqual(rc, 0, "a floor of 100 B passes, so the test does not check the floor")
 
 
+class CounterWiring(unittest.TestCase):
+    """The counter the patch defines is the one restAPI.ino declares and shows (link contract, source level)."""
+
+    def test_counter_defined_in_patch_and_shown_by_restgate_telnet_and_health(self):
+        text, _ = source_under_test()
+        if text is None:
+            self.skipTest("needs the libdeps copy")
+        self.assertRegex(text, r"(?m)^uint32_t otgw_asyncws_parse_refused = 0;", "the patched file must define the counter, not static")
+        ino = (REPO / "src" / "OTGW-firmware" / "restAPI.ino").read_text(encoding="utf-8")
+        self.assertRegex(ino, r"(?m)^extern uint32_t otgw_asyncws_parse_refused;")
+        for needle in ('F("parse_refused")', 'F("hd_parse_refused")', "parse_refused=%lu"):
+            self.assertIn(needle, ino, f"restAPI.ino does not show the counter: {needle}")
+
+
 class HashGate(unittest.TestCase):
     def setUp(self):
         text, _ = source_under_test() if not ENV_SRC else (None, None)
