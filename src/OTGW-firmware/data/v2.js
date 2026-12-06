@@ -233,6 +233,7 @@
       "switch_hint": "Experimental. Off unless you say yes. Turning it off stops sending at once, but does not delete data already sent.",
       "no_psram": "Not available on this board: remote telemetry needs a board with PSRAM (extra memory). Nothing is ever sent.",
       "what_is_sent": "What is sent",
+      "guide_link": "Read the full explanation (opens GitHub)",
       "close": "Close",
       "state_off": "Off",
       "state_on": "On",
@@ -10102,6 +10103,13 @@
     });
     return frag;
   }
+  // TASK-3136: both dialogs end with a link to the guide, under the approved text and outside it (the consent text itself is unchanged).
+  var TEL_GUIDE_URL = 'https://github.com/rvdbreemen/OTGW-firmware/blob/dev/docs/guides/remote-telemetry.md#what-is-sent';
+  function telGuideLink() {
+    var p = document.createElement('p'); p.className = 'rtel-guide';
+    var a = document.createElement('a'); a.id = 'rtelGuide'; a.href = TEL_GUIDE_URL; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = t('rtel.guide_link');
+    p.appendChild(a); return p;
+  }
   function telPost(on) {
     return fetch(APIGW + 'v2/settings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(telBody('remotetelemetry', on, 'prompt')) }).then(function (r) {
       if (r && r.ok === false) throw new Error('http ' + r.status);
@@ -10216,7 +10224,7 @@
     var m = document.createElement('div'); m.className = 'sim-modal rtel-modal';
     m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-labelledby', 'rtelTitle'); m.tabIndex = -1;
     var h = document.createElement('h3'); h.id = 'rtelTitle'; h.textContent = t('rtel.title');
-    var body = document.createElement('div'); body.className = 'rtel-body'; body.appendChild(telInfoNodes());
+    var body = document.createElement('div'); body.className = 'rtel-body'; body.appendChild(telInfoNodes()); body.appendChild(telGuideLink());
     var acts = document.createElement('div'); acts.className = 'acts';
     function closeDlg() { if (bd.parentNode) bd.parentNode.removeChild(bd); var back = document.getElementById('rtelMore'); if (back && back.focus) back.focus(); }
     var cl = document.createElement('button'); cl.className = 'primary'; cl.textContent = t('rtel.close');
@@ -10236,7 +10244,7 @@
     var m = document.createElement('div'); m.className = 'sim-modal rtel-modal';
     m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-labelledby', 'rtelTitle'); m.tabIndex = -1;
     var h = document.createElement('h3'); h.id = 'rtelTitle'; h.textContent = t('rtel.title');
-    var body = document.createElement('div'); body.className = 'rtel-body'; body.appendChild(telInfoNodes());
+    var body = document.createElement('div'); body.className = 'rtel-body'; body.appendChild(telInfoNodes()); body.appendChild(telGuideLink());
     var acts = document.createElement('div'); acts.className = 'acts';
     function closeDlg() { if (bd.parentNode) bd.parentNode.removeChild(bd); var sw = document.getElementById('rtelSwitch'); if (sw && sw.focus) sw.focus(); }
     var no = document.createElement('button'); no.type = 'button'; no.id = 'rtelConsentNo'; no.textContent = t('rtel.no');

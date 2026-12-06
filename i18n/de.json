@@ -2011,6 +2011,7 @@
     "switch_hint": "Experimentell. Aus, solange Sie nicht zustimmen. Beim Ausschalten wird das Senden sofort beendet, bereits gesendete Daten werden jedoch nicht gelöscht.",
     "no_psram": "Auf diesem Board nicht verfügbar: Remote-Telemetrie benötigt ein Board mit PSRAM (zusätzlicher Speicher). Es wird nie etwas gesendet.",
     "what_is_sent": "Was gesendet wird",
+    "guide_link": "Die ganze Erklärung lesen (öffnet GitHub)",
     "close": "Schließen",
     "state_off": "Aus",
     "state_on": "An",

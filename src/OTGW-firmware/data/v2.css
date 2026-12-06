@@ -962,6 +962,7 @@ html[data-theme="dark"]{--accent:var(--brand-cyan);--nav:#383838;--tile-off:#545
   .sim-modal.rtel-modal{max-width:560px;max-height:calc(100vh - 40px);overflow-y:auto;overscroll-behavior:contain}
   .rtel-modal .rtel-body p{margin:0 0 12px}
   .rtel-modal .rtel-body strong{color:var(--fg-1)}
+  .rtel-modal .rtel-guide a{display:inline-flex;align-items:center;min-height:44px;color:var(--accent);text-decoration:underline}   /* TASK-3136 */
   .rtel-modal .acts{position:sticky;bottom:-20px;background:var(--panel);padding:12px 0 2px;margin-top:4px}
   .rtel-modal .acts button{min-height:44px}
   .rtel-switch{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;font-weight:400;font-size:.95rem}

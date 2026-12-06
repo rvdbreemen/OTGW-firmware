@@ -2011,6 +2011,7 @@
     "switch_hint": "Experimenteel. Uit, tenzij je ja zegt. Uitzetten stopt het versturen direct, maar verwijdert al verstuurde gegevens niet.",
     "no_psram": "Niet beschikbaar op dit board: remote telemetry heeft een board met PSRAM (extra geheugen) nodig. Er wordt nooit iets verstuurd.",
     "what_is_sent": "Wat wordt verstuurd",
+    "guide_link": "Lees de volledige uitleg (opent GitHub)",
     "close": "Sluiten",
     "state_off": "Uit",
     "state_on": "Aan",
