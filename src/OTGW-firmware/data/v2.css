@@ -585,21 +585,21 @@ html[data-theme="dark"]{--accent:var(--brand-cyan);--nav:#383838;--tile-off:#545
   .st-off{--s:var(--tile-off)} .st-unknown{--s:var(--muted)} .st-mode{--s:var(--accent)}
   /* TASK-999 — the connectivity pill now lives inline in the header line (moved up
      from a full-width strip below the nav), so it drops the --nav band + padding. */
-  .connstrip{display:inline-flex;gap:8px;align-items:center}
+  .connstrip{display:inline-flex;gap:8px;align-items:center;min-width:0;max-width:100%}   /* TASK-3262: may be as narrow as the header line */
   .connstrip:empty{display:none}
   /* TASK-999: the moved connStrip is now the single header connectivity pill, so the
      older coarse status chip is redundant — hide it to match the mockup's one pill. */
   .hdr-status{display:none}
   /* single worst-of health-summary pill (the per-node detail lives on Monitor › Connection) */
-  .connsum{flex:0 0 auto;display:inline-flex;align-items:center;gap:8px;border:0;border-radius:20px;
+  .connsum{flex:0 1 auto;min-width:0;max-width:100%;text-align:left;display:inline-flex;align-items:center;gap:8px;border:0;border-radius:20px;
     padding:7px 14px;cursor:pointer;color:#fff;font-size:.78rem;font-weight:700;font-family:var(--font-sans);
-    min-height:36px;white-space:nowrap;background:color-mix(in srgb,var(--zone-ok) 30%,var(--nav))}
+    min-height:36px;white-space:normal;background:color-mix(in srgb,var(--zone-ok) 30%,var(--nav))}   /* TASK-3262: a long label (de "Alle Verbindungen in Ordnung") wraps to two lines at 320 px instead of widening the page */
   html[data-theme="dark"] .connsum{color:#e8e8ea}
   .connsum.warn{background:color-mix(in srgb,var(--zone-warn) 32%,var(--nav))}
   .connsum.down{background:color-mix(in srgb,var(--zone-alert) 34%,var(--nav))}
   .connsum .d{width:9px;height:9px;border-radius:50%;background:var(--zone-ok)}
   .connsum.warn .d{background:var(--zone-warn)} .connsum.down .d{background:var(--zone-alert)}
-  .connsum .go{opacity:.7;font-weight:600}
+  .connsum .go{opacity:.7;font-weight:600;white-space:nowrap}
   .connpill{flex:0 0 auto;display:flex;align-items:center;gap:7px;background:rgba(255,255,255,.16);
     border:0;border-radius:20px;padding:7px 12px;cursor:pointer;color:#fff;font-size:.78rem;
     font-family:var(--font-sans);min-height:36px;white-space:nowrap}
