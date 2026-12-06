@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-05T08:31:00Z'
-updated_date: '2026-12-06T22:18:38Z'
+updated_date: '2026-12-06T22:36:33Z'
 labels:
   - should-have
 milestone: 2.0.0
@@ -24,8 +24,8 @@ Bench .76 (no PSRAM), beta.563+81e62f1, 4-tab load, 2026-12-05 09:12:47: Excepti
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A host or harness test fails on the old code when the allocation of a header-list node (and of the params list node) fails during request parse, and passes on the fix
-- [ ] #2 A fix is chosen with the trade-offs from the task notes and recorded (ADR-301-style patch, earlier admission, or nothrow allocator), without ArduinoJson and without library edits outside patch_pio_libs
+- [x] #1 A host or harness test fails on the old code when the allocation of a header-list node (and of the params list node) fails during request parse, and passes on the fix
+- [x] #2 A fix is chosen with the trade-offs from the task notes and recorded (ADR-301-style patch, earlier admission, or nothrow allocator), without ArduinoJson and without library edits outside patch_pio_libs
 - [ ] #3 On hardware (bench-tester): .76 under the 4-tab load that panicked, N series without an async_tcp panic, or a refused connection counted instead of a reboot
 <!-- AC:END -->
 
@@ -39,4 +39,6 @@ Options. (A) Build-time patch of ESPAsyncWebServer through patch_pio_libs, as AD
 Decision (Robert, interactive, after 09:36, relayed by the coordinator 2026-12-05): "Should-have, geen blocker". Fix in 2.0.0 if it fits, else 2.1.0; stable does not wait. Label should-have stays.
 
 Plan check 2026-12-06 23:2x (otgw-dev), BEFORE any code. Correction to option A. The .76 crash (decode.md) terminates INSIDE __cxa_allocate_exception: the bad_alloc exception object itself could not be allocated, so std::terminate runs before any catch block is reached. A try/catch(std::bad_alloc) around _onData therefore does NOT remove this exact abort; it only helps when the exception object allocation still succeeds (its size is small, so a partial exhaustion, not the one seen). Option A alone is insufficient evidence for AC3. Proposed A-prime: patch WebRequest.cpp (patch_pio_libs, same hunk/sha256 mechanism as ADR-232) so _onData first checks heap_caps_get_largest_free_block(MALLOC_CAP_8BIT) against a floor and aborts the client (counted refusal) BEFORE the parse allocates; no exception needed. Catch stays as optional second layer. Floor must be measured on .76 (heap log around 09:12:47) before it is fixed. Mechanism base: e51179ba7 (TASK-3235, not on dev) is a separate file (WebServer.cpp); this patch is independent.
+
+2026-12-06 23:5x (otgw-dev) A-prime implemented in lane lane/task-3285 (not pushed): scripts/patches/espasyncwebserver-3.11.2-parse-heap-floor.patch + scripts/espasyncws_parse_patch.py (sha256-pinned, same mechanism as ADR-232) + patch_pio_libs Patch 5. _onData(): while parse state < BODY and ESP.getMaxAllocHeap() < OTGW_ASYNCWS_PARSE_MIN_BLOCK (2048 B) -> otgw_asyncws_parse_refused++, abort. A body in progress (upload) is never cut. Evidence AC1: tests/test_espasyncws_parse_heap_floor.py compiles the REAL _onData() slice; 7 tests OK in 48.5 s: Contract green on the patched file, SelfCheck red on plain 3.11.2 (reverse patch, 'no terminate' fails), mutant floor 100 B red, HashGate 4 cases. Evidence file OTGW-field-data/_comms/3285_t1.txt. evaluate --quick Failed 0. FLOOR: 2048 is a GUESS bounded by data: hd_min_max_block on .76 = 1332 B at the lowest survived point (counters_2_after_tabs3.json), so a floor of 2048 will also refuse requests the unit used to survive at its low points; those are now refused connections (browser retries), counted in otgw_asyncws_parse_refused. NOT covered: POST body parameter parsing (_parsePlainPostChar) and response allocations; only line/header/query parse. NOT verified: real heap behaviour; AC3 needs a build and the .76 4-tab load. The counter is not yet wired to restgate/health (needs a src/ change + bump + build); decide at build time.
 <!-- SECTION:NOTES:END -->

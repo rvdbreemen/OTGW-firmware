@@ -1,0 +1,33 @@
+--- a/src/WebRequest.cpp
++++ b/src/WebRequest.cpp
+@@ -12,6 +12,12 @@
+ #include <utility>
+ 
+ #include "./literals.h"
++
++// OTGW-firmware patch (TASK-3285): floor for the request parse, in bytes of the largest free heap block.
++#ifndef OTGW_ASYNCWS_PARSE_MIN_BLOCK
++#define OTGW_ASYNCWS_PARSE_MIN_BLOCK 2048
++#endif
++uint32_t otgw_asyncws_parse_refused = 0;  // connections refused by that floor, read by the firmware
+ 
+ static inline bool isParamChar(char c) {
+   return ((c) && ((c) != '{') && ((c) != '[') && ((c) != '&') && ((c) != '='));
+@@ -134,6 +140,17 @@
+   }
+ #endif
+ 
++  // OTGW-firmware patch (TASK-3285): the line and header parse allocates one list node per header and per parameter with a
++  // plain new. On an exhausted heap that throws std::bad_alloc; the exception object cannot be allocated either, so
++  // std::terminate reboots the unit from async_tcp (.76, beta.563). Refuse the connection while the parse still runs and the
++  // largest free block is under the floor. A body already in progress (an upload) is never cut.
++  if (_parseState < PARSE_REQ_BODY && ESP.getMaxAllocHeap() < OTGW_ASYNCWS_PARSE_MIN_BLOCK) {
++    otgw_asyncws_parse_refused++;
++    _parseState = PARSE_REQ_FAIL;
++    abort();
++    return;
++  }
++
+   size_t i = 0;
+   while (true) {
+ 

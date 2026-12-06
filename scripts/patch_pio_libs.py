@@ -59,3 +59,18 @@ if env.get("PIOENV", "").startswith("esp32"):
     except asynctcp_patch.PatchError as _err:
         print(f"patch_pio_libs: AsyncTCP 7befe25 (ADR-232): FAILED: {_err}")
         env.Exit(1)
+
+# --- Patch 5: ESPAsyncWebServer 3.11.2 request parse refuses on a low heap (TASK-3285) ---
+# The request parse in WebRequest.cpp allocates list nodes with a plain new; on an exhausted heap the bad_alloc exception object
+# cannot be allocated either and std::terminate reboots the unit from async_tcp. scripts/espasyncws_parse_patch.py makes
+# _onData() abort the connection while the largest free block is under a floor, before the parse allocates; hash-checked like
+# Patch 4: the build stops when the file is neither 3.11.2 nor already patched.
+if env.get("PIOENV", "").startswith("esp32"):
+    import espasyncws_parse_patch
+    _pcpp = espasyncws_parse_patch.libdeps_cpp(env["PROJECT_DIR"], env["PIOENV"])
+    try:
+        _pstate = espasyncws_parse_patch.ensure_patched(_pcpp)
+        print(f"patch_pio_libs: ESPAsyncWebServer parse heap floor (TASK-3285): {_pstate}")
+    except espasyncws_parse_patch.PatchError as _perr:
+        print(f"patch_pio_libs: ESPAsyncWebServer parse heap floor (TASK-3285): FAILED: {_perr}")
+        env.Exit(1)
