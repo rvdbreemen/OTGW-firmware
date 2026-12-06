@@ -3,11 +3,11 @@ id: TASK-3135
 title: >-
   Remote telemetry: privacy review of the field list (what is collected and
   never collected)
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-27T19:01:00Z'
-updated_date: '2026-12-05T06:58:00Z'
+updated_date: '2026-12-06T22:24:23Z'
 labels: []
 milestone: 2.0.0
 dependencies: []
@@ -25,7 +25,7 @@ Robert's order (relayed by the coordinator 2026-11-27 19:5x): remote telemetry i
 <!-- AC:BEGIN -->
 - [x] #1 One field list file: every recorded field or event, its source, its redaction; reviewed by otgw-architect with findings resolved
 - [x] #2 Never collected: IP, MAC, SSID, BSSID, host names, user names, e-mail, passwords, tokens, API keys, MQTT credentials, location beyond what the ADR allows; a host test greps a recorded sample for each and fails on a mutant that leaks one
-- [ ] #3 The pseudonymous ID cannot be derived back to the MAC by a reader of the stored data
+- [x] #3 The pseudonymous ID cannot be derived back to the MAC by a reader of the stored data
 - [x] #4 R1/R2 (coordinator 2026-11-28 21:20, owner otgw-poc-dev on the rebased telemetry lane): settings.mqtt.sHaprefix and settings.sat.sPresetSyncTopic are in remoteTelemetryScrubWords() and refreshed with the other setting words; tests/test_remote_telemetry_privacy_sample.py carries both values in the sample and the no-word-list mutant leaks both; R3 field-list row Debug text lists the full word set; R4 (an MQTT user of 1-2 characters is not masked) is named as a known limit in the privacy text
 <!-- AC:END -->
 
@@ -51,4 +51,12 @@ O2 evidence (this session, otgw-architect, one process, CPU 30 % and 7.2 GB free
 2026-12-05 otgw-architect, scrub limits (all inside the residual ADR-312 accepted, not new findings, coordinator 08:00): a hostname with an unknown ending is not masked unless it is a cached word, for example fritz.box ('box' is not in kTld, localRecording.h:259); words shorter than 3 characters (R4); another device's MAC as 12 bare digits without a letter a-f (localRecording.h:242, about 0.4 percent of MACs); a person's name in free text. Live bridge residual ADR-312 points 1 and 2 (TASK-3210 To Do): OTDirect.ino:1024 echo via :1118 after the mute ends at :1115, OTGW-Core.ino:4572 ring-full line via OTDirect.ino:1123. Not checked: server-side logs (source IP), a unit, every caller of remoteTelemetryEvUploadPause at RemoteTelemetryDevice.h:1556.
 
 2026-12-05 otgw-architect, AC3 left open: code reading only, no test. The ID is SHA-256(MAC + 16 random bytes in NVS key idsalt), first 50 bits (RemoteTelemetryDevice.h:1963-1983); idsalt is only read and written at :1972 and :1977 and removed at :1788, never sent, so a reader of the stored data cannot test MAC guesses. A host test that checks the record and the PocketBase bodies never carry the salt or the MAC would make AC3 tickable.
+
+2026-12-06 23:3x otgw-architect, AC3 evidence (coordinator 23:16: test in tests/, no src change): new tests/test_remote_telemetry_id_not_from_mac.py. It compiles the REAL remoteTelemetryIdentity() (RemoteTelemetryDevice.h) and the REAL rtel::telemetryIdFromDigest() (RemoteTelemetryPolicy.h) on the host with a FIPS 180-4 SHA-256 and a Preferences stub. Checks: (a) the ID equals base32(SHA-256(MAC || NVS secret))[:10], cross-checked against Python hashlib; (b) the ID differs from every MAC-only derivation (SHA-256(MAC), SHA-256(MAC || 16 zero bytes), the MAC hex); (c) two units with the same MAC and different random streams get different secrets and IDs; (d) the secret is copied to no global, and "idsalt" occurs in src/OTGW-firmware only at RemoteTelemetryDevice.h:1788, :1972 and :1977. Run on lane-architect (base origin/dev e4f3ec5d5): 'Ran 3 tests in 64.043s OK'. Mutants, each failing exactly its expected checks: no-secret-bytes -> a,b,c; mac-only-digest -> a,b,c; constant-secret -> c; secret-to-global -> d; an extra idsalt reader in another file -> d. There is no older code to run red: before TASK-3010 the uid was otgw-<MAC>, so the mutants are the red half. Not covered: the upload bodies themselves (they carry the ID and the enroll secret, never the salt, by code reading at RemoteTelemetryDevice.h:1030-1055) and a unit on the bench.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+AC1: field list reviewed against every writer at origin/dev 91531a831 (OTGW-field-data/_comms/telemetry_privacy_review_2026-12-05.md); R1-R3 resolved, R4 and the scrub limits (fritz.box ending, words under 3 characters, bare-digit MACs without a-f, names in free text) named as known limits inside the ADR-312 residual. AC2: tests/test_remote_telemetry_privacy_sample.py 'Ran 2 tests in 61.781s OK' on 91531a831, mutants leak exactly their set. AC3: tests/test_remote_telemetry_id_not_from_mac.py 'Ran 3 tests in 64.043s OK' on the real identity code; mutants without the secret, with a constant secret or with a secret copied out each fail. AC4: R1/R2 in remoteTelemetryScrubWords() RemoteTelemetryDevice.h:410-421 and in the sample test :44. Not verified: server-side access logs (source IP), a decoded upload from a running unit, every caller of remoteTelemetryEvUploadPause. Open residuals stay with their own tasks: TASK-3210 (bridge echo and ring-full line, ADR-312) and TASK-3280 (whitelist, ADR-326).
+<!-- SECTION:FINAL_SUMMARY:END -->
