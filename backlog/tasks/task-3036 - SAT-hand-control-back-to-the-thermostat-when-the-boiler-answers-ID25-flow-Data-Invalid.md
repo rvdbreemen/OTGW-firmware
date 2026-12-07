@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-22T16:43:00Z'
-updated_date: '2026-12-07T20:55:37Z'
+updated_date: '2026-12-07T21:18:16Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -50,4 +50,6 @@ Source: entry 471 in the private SAT register (Sergeant D, Q-470a answer 1: an I
 2026-12-07 otgw-architect: ADR-333 written as Proposed via adr-kit (AC6 ADR part). No ADR recorded the entry-218/241 keep-control rule (it lived in code SATcontrol.ino:3055-3070, :1702-1703, :1752 at b33b8f5a4, the spec and the register), so ADR-333 replaces that rule rather than superseding an ADR. Decision: flow not fresh per satFlowFeedClass() (Data-Invalid, Unknown-DataID, >60 s) -> hand-back once via the outside-temperature pause mechanism (satDisable() with SAT still enabled, quiet, flag flow_temp_missing, MQTT sat/flow_temp_missing, narrate on entry and resume); resume through the ADR-305 start = OUR INTERPRETATION (entry 472 open), marked in the ADR. Open: OQ1 resume (Sergeant D), OQ2 board without a thermostat on the bus (ADR-294 frost guard covers only SAT off), OQ3 Robert's acceptance. Related both ways to ADR-305 and ADR-294. AC6 not ticked: code comment and commit citation still with the implementer.
 
 2026-12-07 21:5x otgw-architect: ADR-333 gets OQ4 (never-received ID25 at boot) and OQ5 (PM=25 during a flow hand-back). Finding on the built gate at wt-sat 9e4607ab5: the flow gate returns inside satRestartStep() (SATcontrol.ino:4571, function :4495-4596) and satPm25PollStep() runs only after it (:8479, :8483) and only with bActive (:2020); boot grace is 120 s (:4559-4560) while PM=25 can fire from 300 s (SATpm25Poll.h:29). A PIC board whose thermostat never reads ID25 (entry 276) is therefore handed back and never resumes. Not ready to accept; do not bench or push the gate until OQ4/OQ5 are settled.
+
+2026-12-07 22:2x otgw-architect: second read of dev's fix 93f0a4080: correct (PM=25 is a read only, no CS/CH/MM, bActive only read; PIC uses an alternative slot, no added frame; OT-Direct reads ID25 from its own schedule, SAT-independent). Risk added to ADR-333: hand-back flapping on a PIC board with a sparse ID25 source; advice: count or narrate each hand-back. ADR-333 OQ4 advice now (d) 360 s; Q-HANDBACK1 (OQ5) and Q-HANDBACK2 (OQ4) FINAL at BlueFlame after otgw-docs' second read (docs reproduced: 12 OK on 93f0a4080, 5 red on 9e4607ab5). Note: dev's commit message labels the 360 s grace as OQ5; it is OQ4.
 <!-- SECTION:NOTES:END -->
