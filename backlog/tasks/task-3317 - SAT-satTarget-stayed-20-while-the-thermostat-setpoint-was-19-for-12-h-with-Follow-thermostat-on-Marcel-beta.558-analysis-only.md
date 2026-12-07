@@ -3,11 +3,11 @@ id: TASK-3317
 title: >-
   SAT satTarget stayed 20 while the thermostat setpoint was 19 for 12 h with
   Follow thermostat on (Marcel, beta.558): analysis only
-status: To Do
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-07T08:49:56Z'
-updated_date: '2026-12-07T09:17:49Z'
+updated_date: '2026-12-07T18:54:52Z'
 labels:
   - sat
   - analysis
@@ -30,3 +30,9 @@ Report of Marcel (beta 558, heating mode Eco, Follow thermostat setpoint ON, Pus
 
 2026-12-07 10:3x (otgw-dev), follow-lag answers for the coordinator's questions on the new CSV otgw-graph-20261207-100616.csv (09:06-10:06, ~10 s rows): roomSet 19->20 09:54:45, satTarget ->20 09:57:55 (190 s); roomSet 20->19 09:59:10, satTarget ->19 10:03:35 (265 s); one row with satTarget empty at 09:37:00 (looks like a restart, not proven). There is NO timer in the follow path: OTGW-Core.ino:6335-6338 passes every thermostat T frame MsgID 16 Write-Data to satOnThermostatSetpoint() (SATcontrol.ino:2407); satFollowThermostatDecide() (:2379-2396) makes a new value a candidate on its first frame (:2388) and adopts it on the next frame with the same value within 0.051 C (:2389-2391, push off: return true); a different value in between restarts the candidate, a value within 0.095 C of the baseline cancels it. So lag = time between two consecutive MsgID 16 frames of his thermostat (+ up to 10 s graph sample): 190 s and 265 s fit if his thermostat repeats MsgID 16 about every 3 to 4.5 minutes; the code gives no upper bound (the earlier '1.5 min best, 3 min worst' had no code basis). 12 h stuck 06->07 Dec: the code can explain it (first value after boot or enable only records, :2385-2386; target stays the stored/default 20.0, SATtypes.h:546, while the thermostat does not change) but the data cannot prove it: the 2-min CSV would miss a restart of about a minute (a restart is one empty 10 s row in the new CSV). Debounce restarts with a thermostat flipping 20/19 every 2-4 min (18:42-18:54) are a second possible cause. NOT FOUND in the code: a periodic re-sync of satTarget to the thermostat, adoption of the first value after boot. Evidence needed: SATFOLLOW debug lines (SATcontrol.ino:2423-2425) with timestamps or an otframes capture of T frames MsgID 16 around 06 Dec 18:40-19:10, plus bootcount/uptime. No behaviour proposal.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Analysis delivered, no code changed, no behaviour proposal (needs Sergeant D). Findings in the task notes with file:line opened in wt-lowheap at origin/dev 8b81828cd: the follow path reacts only to a confirmed edge of thermostat MsgID 16 (satOnThermostatSetpoint SATcontrol.ino:2407, satFollowThermostatDecide :2379-2396); the first value after boot or enable is only recorded, so a stored or default target 20.0 (SATtypes.h:546) stays while the thermostat sits at 19; follow lag equals the time between two consecutive MsgID 16 frames (190 s and 265 s fit), there is no timer. NOT established: why the 12 h case stuck (reboot or SAT re-enable vs debounce flip 20/19; the 2-min CSV cannot show a restart of about a minute) and what wrote 19.5 and 19 at 07:28-07:30. Needed to settle it: Marcel's SATFOLLOW debug lines and uptime or bootcount around 06 Dec 18:40-19:10 and 07 Dec 07:25-07:32. Follow-up: none opened; if the capture confirms adopt-at-boot is missing, a new task and a question to Sergeant D follow (entries on follow thermostat, TASK-1259). Robert, 2026-12-07 19:52 (interactive): close it.
+<!-- SECTION:FINAL_SUMMARY:END -->

@@ -3,11 +3,11 @@ id: TASK-3249
 title: >-
   Web UI: credit Open-Meteo on every tile that shows its data (Home outdoor
   tile, SAT outside tile)
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-04T01:29:00Z'
-updated_date: '2026-12-07T04:40:31Z'
+updated_date: '2026-12-07T18:54:35Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -58,3 +58,9 @@ Not measured by the bench-tester: the SAT Outside tile at 320 px (element not fo
 
 Pushed binary vs benched binary: per otgw-ux-designer (diff proof by ux-designer, I did not recheck it) the pushed binary equals the benched one except banner/githash and what dev itself changed. Benched: 564+2ae74ab, ino.bin sha256 e04224b372f078acb3aa37b5a9173ebad0e917dacae010d0a271099fffe621e2; pushed: 469603ef3 (label beta.564).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Open-Meteo credit shows on the Home outside tile (only while model.wxValid) and on the SAT Outside tile (only when outside_src is weather), texts in credits.* for en nl de el, links target _blank rel noopener noreferrer. Evidence per AC: AC1 and AC2 host tests home-outside-credit-3249 (3) and sat-outside-credit-3249 (5), red on origin/dev before, green after; AC3 credits.* in four languages, evaluate design-drift green; AC4 bench-tester on .63 beta.564+2ae74ab, 2026-12-07 05:4x: credit link box 102x47 px at 320 and 375, light and dark, no layout shift old vs new, no horizontal overflow (OTGW-field-data/bench-63/2026-12-07_564_2ae74ab, ledger _builds/2.0.0-beta.564+2ae74ab.md); AC5 gates v2-undefined-names, v2-nested-helper-scope, i18n-lang, i18n-no-hardcoded and evaluate --quick 103 passed 0 failed. Landed on dev as 0024b1517 (beta.554). Not verified: SAT Outside tile at 320 px on the bench (ux-designer measured 25 of 25 headless), Greek wording by a native reader, the Set your location dialog credit (TASK-3295), a real touch screen, benched binary 564+2ae74ab vs pushed 469603ef3 (diff proof by ux-designer, not rechecked).
+<!-- SECTION:FINAL_SUMMARY:END -->
