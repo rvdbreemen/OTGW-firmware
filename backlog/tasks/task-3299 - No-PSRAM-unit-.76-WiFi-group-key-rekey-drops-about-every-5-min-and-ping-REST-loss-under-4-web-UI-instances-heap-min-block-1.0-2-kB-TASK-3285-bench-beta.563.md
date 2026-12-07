@@ -8,7 +8,7 @@ status: To Do
 assignee:
   - '@claude'
 created_date: '2026-12-07T04:40:55Z'
-updated_date: '2026-12-07T04:45:58Z'
+updated_date: '2026-12-07T12:19:36Z'
 labels:
   - bug
   - heap
@@ -38,4 +38,6 @@ Found in the TASK-3285 bench (OTGW-field-data/bench-76/2026-12-07_563_e5ad048/),
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-07 05:4x (otgw-dev). CORRECTION of the first wording (coordinator 06:30, from the bench-tester's re-read): the title/description said 'unreachable for about 19 of 24 min'; that is too firm. Three of the REST failures (04:58:22, 05:03:32, 05:08:42) fall within seconds of the 2 s outages themselves; only the ping loss 05:08-05:13 is not explained by the drops. Wording to use: 'ping loss 05:08-05:13, REST failures partly within 2 s outages'. AC1 DONE (idle baseline, bench-tester, .76 beta.563+e5ad048, n=1, 05:19:32-05:36:27 = 17 min, ledger 05:41): 17 REST reads 200, ping 204 OK / 0 lost, bootcount 1456, wifi_outages stayed 4 (no new drop), RSSI -67/-68, idle free heap 30-36 kB, max block 15-20 kB, rekey points 05:18/23/28/33 clean. Fact: no reason-16 drop at idle. From the load run banners: drops 04:58:47 (reason 6), 05:03:38, 05:08:38, 05:13:38 (reason 16, 2 s down, AP channel 1): a 5-min rhythm from 5 min after load start to 2.5 min after load stop, then 23 min nothing. Inference (NOT established, n=1, one AP): the rekey is lost only under heap starvation from the UI load. Next: AC2, the beta.561 control run with the same 4-UI load, n=1, on the coordinator's word via the bench-tester.
+
+2026-12-07 13:2x (otgw-dev), ORDER OF WORK DECIDED (coordinator 13:19, following my recommendation): AC3 before AC2. AC2 (561 control run, about 60-75 min bench-tester time, two flash cycles, .76 blocked) stays OPEN, no waiver, and is run only if the counters of ONE extra run on the current build (AC3: heap vs pcb/tx buffers vs rekey handling, with bench artefact / telnet flags / WiFi signal ruled out) show something that changed since 561. Reason: the 561 run alone answers 'new or old', not 'why', n=1 each, so only a large difference would count; the counters during the run name the limiter and may make the 561 run unnecessary. Not checked yet: that the beta.561 binary still exists for the bench-tester. If the outcome is 'this load is out of scope for no-PSRAM units', AC4 becomes a recorded decision that is Robert's: it goes on the morning list via the coordinator. Scheduling: through the coordinator when .76 is free (bench-tester is busy ticking 3107).
 <!-- SECTION:NOTES:END -->
