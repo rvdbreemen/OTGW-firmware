@@ -3,11 +3,11 @@ id: TASK-3049
 title: >-
   Web UI: remaining contrast and small-text gaps the TASK-2997 scan showed
   (legend glyphs, Home chip values, language code, dropdown caret, tiny text)
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-25T06:31:00Z'
-updated_date: '2026-12-07T05:47:27Z'
+updated_date: '2026-12-07T06:13:28Z'
 labels:
   - webui
   - a11y
@@ -26,7 +26,7 @@ Left over from TASK-2997 (impeccable detect + in-page scan, light theme, all pag
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 Each listed pair reaches 4.5:1 for text (3:1 for large text and UI components) in light and dark, with rows added to tests/webui/contrast-tokens.test.mjs
-- [ ] #2 impeccable detect on v2.html shows no low-contrast finding and the undersized-ui-text findings are fixed or waived with a reason per item
+- [x] #2 impeccable detect on v2.html shows no low-contrast finding and the undersized-ui-text findings are fixed or waived with a reason per item
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -41,4 +41,12 @@ Left over from TASK-2997 (impeccable detect + in-page scan, light theme, all pag
 2026-12-07 06:2x otgw-webui, bench result build 566+2099a05 on .63 (bench-tester, ledger 06:15), as relayed by the coordinator. DEVICE-MEASURED: contrast probe at 390/375/1400 px light and dark, 15 of 15 rows pass (lowest light: viewpick caret 3.41 vs min 3; lowest dark: legend st-down 5.12 vs 4.5); SAT page scrollWidth = clientWidth at 390/375/320/1400 in all three views, tiles not cut, view buttons 52 px. NOT device-measured: the idle-DHW grey chip in dark, real-history charts, clean device screenshots (the bench dialog, language menu and banner overlay them). The visual evidence in OTGW-field-data/_comms/shots-3049/ and shots-3052-B/ is from my synthetic headless-browser pages, NOT from the device. Tile height: the bench measured +6 px for the tagged SAT tile at phone width, my list said +3. The change is intended (tag font .56rem -> .6875rem, one flex-wrap line); the +6 is most likely the tag wrapping under the label at phone width, which my synthetic page did not do, but I have not proven that cause. Not judged as a defect: no AC bounds the tile height. The build is redone on the rebased tree (beta.566 again, ux .wx-credit line included); a smoke on that image follows before push.
 
 2026-12-07 06:5x otgw-webui, pushed e382ad563 (beta.566, bench 566+2099a05 on .63 ledger 06:15, smoke 566+e382ad5 PASS ledger 06:45: githash, settings-diff empty, Home 390 contrast 15/15, credit box 47 px at 375/320, SAT no sideways scroll at 390/375/320, no reboot). AC1 holds (red on old data, green on fix, device probe 15/15 at 390/375/1400 light and dark). AC2 UNTICKED: I did not run impeccable detect myself in this session (it was run by otgw-ux-designer on a copy); the tick had no evidence from my session. Task stays In Progress until the detect result is named with its run. NOT device-measured (letterlijk): Home strip chart, nl/de/el panel titles, a chart with real history, clean device screenshots, dark credit box, SAT-tile credit. Tile height: bench measured +6 px for the tagged SAT tile at phone width against +3 on my list; the font change is intended, the cause (tag wrapping) is unproven, no AC bounds it. Heap remark of the bench-tester: a new min_free record appeared during his own 3-browser load, a quiet 10-minute repeat runs; not a push blocker. My screenshots are synthetic headless-browser pages, NOT from the device.
+
+2026-12-07 07:1x otgw-webui: follow-up for the unresolved tiny-text findings is TASK-3305 (low, 2.1.0).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Final Summary (otgw-webui, 2026-12-07). AC1: contrast tokens (--on-fill, --on-fill-alt, --on-fill-off) plus seven font sizes to .6875rem, pushed in e382ad563 (beta.566); red on origin/dev data and green on the fix in tests/webui/contrast-tokens.test.mjs (Layer C, light and dark, 5/5); device probe on .63 at 390/375/1400 px light and dark 15 of 15 rows pass (bench-tester, ledger 06:15), smoke on the pushed binary 566+e382ad5 PASS (ledger 06:45). AC2: impeccable detect run by otgw-ux-designer on a git archive of origin/dev 34aee6371 (v2.html + v2.css), full output OTGW-field-data/ux-3049-contrast-2026-12-07/impeccable-detect-34aee6371.txt, which I opened and counted myself: findings with the rule low-contrast 0 (the word appears only in the tool's header line), undersized-ui-text 0 (was 14 before the change, per ux's earlier run, not re-run by me). The detector exits 2 because of other rules outside this task (side-tab 2, dark-glow 2, border-accent-on-rounded 1, wide-tracking 1, overused-font 1, flat-type-hierarchy 1; advisory em-dash 38). The output header says that the css file was scanned by regex only and that findings are an undercount, so the detect result alone is not a clean bill of health; the in-page device contrast probe above is the stronger evidence. NOT RESOLVED: tiny-text 16 findings (the .7rem 11.2 px captions, legend and axis labels): not in AC2, covered by the WAIVED item in OTGW-field-data/ux-3049-contrast-2026-12-07/SPEC.md, which still lacks Robert's waiver words; follow-up task: see below. NOT device-measured: Home strip chart, nl/de/el titles, charts with real history, clean device screenshots, dark credit box, SAT-tile credit; SAT tile +6 px at phone width (bench) against +3 on my list, cause unproven, no AC bounds it.
+<!-- SECTION:FINAL_SUMMARY:END -->
