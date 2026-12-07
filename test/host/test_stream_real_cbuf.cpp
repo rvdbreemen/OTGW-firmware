@@ -98,10 +98,12 @@ static int g_fail = 0;
 static const size_t DFLT = 1460;   // RESPONSE_STREAM_BUFFER_SIZE in ESPAsyncWebServer 3.11.2
 
 // Deterministic otmonitor-like body (the same generator as test_stream_size_hint.cpp):
-// 38 entries of small prints, about 3 KB, as JsonEmit writes them.
+// 21 entries of small prints, about 1.7 KB, as JsonEmit writes them: the real body on a unit with a boiler is 1665-1705 B
+// (kRestPresize note, TASK-3104d), so the presize of 2048 B holds it. (It was 38 entries, about 3 KB, for the 4096 B presize.)
+static const int OTM_FIELDS = 21;
 static std::vector<size_t> otmonitorWrites(unsigned jitter) {
   std::vector<size_t> w; unsigned seed = 12345u;
-  for (int field = 0; field < 38; field++) {
+  for (int field = 0; field < OTM_FIELDS; field++) {
     const size_t parts[] = {1, 1, 14, 2, 1, 1, 7, 2, 5u + ((field + jitter) % 3), 1, 1, 6, 2, 4, 1, 1, 7, 2, 10, 1};
     for (size_t p : parts) { seed = seed * 1103515245u + 12345u; w.push_back(p + ((seed >> 16) % 2)); }
   }
@@ -134,7 +136,7 @@ int main() {
               len, w.size(), oldT.ringCreates, oldT.ringSizes.size(), *oldT.ringSizes.begin(), *oldT.ringSizes.rbegin(),
               oldT.tempMallocs, oldT.peak);
   CHECK(okOld, "body read back intact");
-  CHECK(oldT.ringCreates > 100, "hundreds of ring buffers created for one response (%zu)", oldT.ringCreates);
+  CHECK(oldT.ringCreates > 30, "dozens of ring buffers created for one response of 1.7 KB (%zu; about 400 for the 3 KB body of the 4096 B presize)", oldT.ringCreates);
   CHECK(oldT.peak > 2 * len, "transient peak above twice the body: old ring + new ring + temp copy (%zu > %zu)", oldT.peak, 2 * len);
   CHECK(oldT.live == 0, "everything freed after the response (%zu B left)", oldT.live);
 
@@ -156,8 +158,11 @@ int main() {
   CHECK(sizes.size() == 1, "the same block size every poll (%zu distinct)", sizes.size());
   CHECK(peak <= chosen, "peak live equals the presize (%zu <= %zu)", peak, chosen);
 
-  std::printf("\n== the stuck state: maxblk 7668 keeps the 1460 B start (no upfront allocation that fails) ==\n");
-  CHECK(restChooseStreamSize(otm, 7668, DFLT) == DFLT, "maxblk 7668 -> %zu B", (size_t)restChooseStreamSize(otm, 7668, DFLT));
+  std::printf("\n== the stuck state: maxblk 6000 keeps the 1460 B start (no upfront allocation that fails) ==\n");
+  // The presize is taken only from a block of presize + REST_PRESIZE_HEADROOM (2048 + 4096 = 6144 B). Below that the 1460 B start is
+  // kept; at 7668 B (a block this unit idles at) the 2048 B presize is chosen on purpose (TASK-3104d lowered it from 4096 B).
+  CHECK(restChooseStreamSize(otm, 6000, DFLT) == DFLT, "maxblk 6000 -> %zu B", (size_t)restChooseStreamSize(otm, 6000, DFLT));
+  CHECK(restChooseStreamSize(otm, 7668, DFLT) == otm, "maxblk 7668 -> %zu B (the presize)", (size_t)restChooseStreamSize(otm, 7668, DFLT));
 
   std::printf("\n%s (%d failure(s))\n", g_fail ? "FAILED" : "ALL PASSED", g_fail);
   return g_fail ? 1 : 0;
