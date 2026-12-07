@@ -196,10 +196,11 @@ The build hashes, the bench results and the long run are ledger lines written by
    ```
    Not a prerelease. Sizes equal `build/`; the zip holds the capture tools and the
    flash scripts. Anything off: stop and ask.
-4b. Pages manifest for the one-click upgrade (TASK-3240, ADR-321): write and verify it locally with
-   `python -c "import sys; sys.path.insert(0, 'scripts'); import release_manifest as r; r.publish(<pages-dir>, version=..., githash=..., channel='stable', release_url=..., partition_layout=..., needs_usb_from=None, app_path=..., fs_path=...)"`
-   (it re-reads every file and raises when one does not match the manifest). Pushing the Pages branch is a hard stop: only
-   after Robert's yes by DM naming that action. Format: `docs/design/oneclick-manifest-schema.md`.
+4b. Pages manifest for the one-click upgrade (TASK-3240, TASK-3247, ADR-321): write and verify it locally with
+   `python scripts/release_stable_manifest.py --pages-dir <pages-checkout> --tag vX.Y.Z --githash <hex> --app <app.ino.bin> --fs <littlefs.bin> --partition-layout safeboot3 [--needs-usb-from <version>]`
+   (stable tags only; it re-reads every image, refuses a missing file, a size or sha256 that differs from the manifest, and a channels.json that
+   does not name this release; exit 2 = refused, stop the release). `--verify-only` re-reads an already published tag. The script never pushes:
+   pushing the Pages branch is a hard stop, only after Robert's yes by DM naming that action. Format: `docs/design/oneclick-manifest-schema.md`.
 5. Publish (draft URL is `untagged-<id>`):
    ```bash
    gh release edit untagged-<id> --draft=false --tag v<v> --latest=<true|false per checkpoint 1>
