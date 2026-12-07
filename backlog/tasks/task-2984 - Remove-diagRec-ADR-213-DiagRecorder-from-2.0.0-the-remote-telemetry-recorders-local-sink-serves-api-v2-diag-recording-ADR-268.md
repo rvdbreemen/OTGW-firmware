@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@otgw-poc-dev'
 created_date: '2026-11-20T17:23:00Z'
-updated_date: '2026-12-06T22:44:30Z'
+updated_date: '2026-12-07T20:06:50Z'
 labels:
   - telemetry
   - diagnostics
@@ -51,4 +51,6 @@ Evidence 2026-11-21: AC2 fresh reviewer on the SAT* diff only (SATble.ino, SATwe
 POINT OF CONCERN (coordinator 2026-11-21, for Robert): the esp32-combo app partition is 98.6 % full with remote telemetry (beta.413+c106c63: 2,261,248 of 2,293,760 B, 32,512 B free; below the temporary 99.5 % gate of TASK-2983, above the 98 % it returns to on 2026-11-30). Not a blocker, but every further 2.0.0 feature competes for these 32 KB, and TASK-2980 must bring the image to <= 98 % (2,247,884 B, i.e. ~13.4 KB more off) before 2026-11-29; DER roots gave -1.4 KB.
 
 2026-12-06 23:43 otgw-architect: TASK-3046 closed as WONT DO duplicate of this task. Its bench criterion (8 KB heap ring on the no-PSRAM unit, a useful window of minutes) is the same as AC6 here; open ACs here: #3 and #6.
+
+2026-12-07 21:0x otgw-docs, read-only checks at origin/dev b627262d0, no new measurement. (1) The description says 'ADR-268 (Proposed)'; the ADR front matter now reads status Accepted (date 2026-11-25). (2) ADR-315 (Proposed, amends ADR-268 and ADR-302) keeps the no-PSRAM 8 KB heap ring of the local recording (ADR-315 lines 93 and 159: the board without PSRAM has one send slot and no upload), so the wording of AC6 ('.61 (8 KB heap ring)') still stands; if ADR-315 is accepted and changes that ring, AC6 is read again. (3) Open ACs stay #3 and #6, both bench evidence through the bench-tester; nothing is ticked here. No other AC text changed. The names in this task already use remote telemetry; no cloudRec name occurs in it.
 <!-- SECTION:NOTES:END -->
