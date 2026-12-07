@@ -7,7 +7,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-11T06:41:00Z'
-updated_date: '2026-11-20T01:31:00Z'
+updated_date: '2026-12-07T04:23:33Z'
 labels:
   - otdirect
   - review-2026-11-11
@@ -46,4 +46,6 @@ Landed: Pushed origin/dev 2e4ca9c05..3e29faa63; zip beta.301+2b3d9a2 posted (Dis
 2026-11-20 field archive check (otgw-dev, read-only): tjfs is the only OT-Direct field user. His two beta.161 captures (OTGW-field-data/tjfs/2026-11-09_*) contain no OT=, SW= or SH= command (transcript grep 'cmd "(OT|SW|SH)='). The thermostat does read MsgID 27 (3x) and 57 (2x), none 56, in 20261109-093934. Without a command there is no rewrite to see, so AC1/AC2 have no field evidence; they stay open as field ACs (list for Robert: waiver or 2.1.0).
 
 2026-11-20 field waiver: Robert, Discord DM 1573146152524587149 ('A', reply to the coordinator's question 1573145337458065529, relayed by the coordinator): close with a field waiver and one 2.1.0 follow-up task per field AC. AC1 waived per Robert DM 1573146152524587149, follow-up TASK-2942. AC2 waived per Robert DM 1573146152524587149, follow-up TASK-2943. Ticked as waived, not met in the field: evidence host-only (tests/test_otd_relay_rw.py) plus the .61 regression bench; tjfs's captures have no OT=/SW=/SH= command (note above).
+
+2026-12-07 04:34 (bench-tester): AC2 NOT COVERED on this bench: needs real thermostat + PIC 6.8 unit. Bench evidence only for the SW=/SH= command path: on .76 (OT-Direct LOOPBACK, no real boiler, no thermostat) POST /api/v2/otgw/commands SW=55 gave 'OTD: SW -> MsgID 56 frame 0x90383700' and bus line 'Request Boiler R90383700 56 Write-Data > TdhwSet = 55.00' with a loopback-generated Write-Ack, SH=60 the same for MsgID 57 (frame 0x90393C00, MaxTSet 60.00), repeat writes every ~15 s, SW=0/SH=0 stopped them (2 writes each before the clear, 0 after, 50 s window); id/56 and id/57 kept their values after the clear (55 and 60, observed, no verdict). On .63 (PIC 6.8, no thermostat or boiler on the bus) the PIC echoed 'SW: 55.00', 'SH: 60.00', 'SW: 0.00', 'SH: 0.00'; id/56 and id/57 stayed never_seen. Not shown: a real thermostat READ 56/57 turned into one WRITE, and the PIC MsgID 6 permission gate; the Write-Acks are loopback, not a boiler. Ledgers: OTGW-field-data/_builds/2.0.0-beta.561+c72dc3a.md and 2.0.0-beta.560+d01b544.md, lines 04:34 on 2026-12-07; evidence dirs bench-76/2026-12-07_case4_561 and bench-63/2026-12-07_case4_560. The coordinator puts the open AC on Robert's list; no waiver without his words.
 <!-- SECTION:NOTES:END -->
