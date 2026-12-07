@@ -7,7 +7,7 @@ status: To Do
 assignee:
   - '@otgw-docs'
 created_date: '2026-12-02T05:59:00Z'
-updated_date: '2026-12-07T04:56:54Z'
+updated_date: '2026-12-07T05:01:19Z'
 labels:
   - sat
 milestone: 2.1.0
@@ -52,4 +52,6 @@ Register-vs-code points for a second reader (all ONE READER, not second-read, no
 2026-12-07 otgw-docs, AC3 rule to test map (new section Rule to test map in the inventory): 32 rules, covered 3, partial 26, none 3. 125 test files reached; per test kind: real-code 76, mixed 57, static-grep 35, re-implementation 2; red-if-broken by reading: yes 79, probably 58, no 29, unknown 4. Nothing was run and no mutant applied, so 'red' is a reading, not proof. AC3 stays open: it needs a test per rule that calls the real code and goes red on a mutant. That work goes to otgw-dev as tasks; the coordinator decides the task list.
 
 2026-12-07 otgw-docs, AC1 round 2 (simulation overrides, iZoneCount <= 1 and > 1): traced and confirmed by a new second reader who opened the cited lines (section Simulation overrides in docs/sat/sat-msgid-inventory.md, origin/dev 4d0d989a6). The first table no longer contains the words 'not traced' (grep count 0 before the Residual trace section). Finding, no behaviour decision: SATtypes.h:629 defines iZoneCount as extra rooms (0-4) but the simulation gate SATcontrol.ino:6642 reads iZoneCount > 1, so one extra room gets no simulated zone; settingStuff.ino:788-794 defaults to 1 for a settings file without SATzonecount; the OFF-zone branch :6647 cannot trigger (nothing sets bOff). Nothing was run, code reading only.
+
+2026-12-07 otgw-docs: AC3 stays open until TASK-3301, TASK-3302 and TASK-3303 are done (they add the slice harness and the missing real-code tests with a red-on-mutant AC each). The rule to test map in the inventory is the starting point; Batch C gaps (cycle stats, pressure band alarms, power clamp, DHW range, SH= restore, zone Kp and timeout, base offset, outside clamp, solar ECO, boiler status) wait until those three are done, by coordinator decision.
 <!-- SECTION:NOTES:END -->
