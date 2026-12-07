@@ -1,11 +1,11 @@
 ---
 id: TASK-2978
 title: Formal model of the SAT control-mode state machine with a model checker
-status: In Progress
+status: Done
 assignee:
   - '@otgw-architect'
 created_date: '2026-11-20T16:30:00Z'
-updated_date: '2026-12-07T08:50:16Z'
+updated_date: '2026-12-07T08:56:04Z'
 labels:
   - tests
   - sat
@@ -25,7 +25,7 @@ test-pyramid gap analysis 2026-11-20 (Robert). Goal: check the SAT control-mode 
 <!-- AC:BEGIN -->
 - [x] #1 Tool choice recorded: at least two model checkers compared (licence, maintenance, how the timers are modelled), with the reason
 - [x] #2 Model of the control-mode machine plus properties, each property citing its Sergeant D entry number; committed under docs/sat/ or tools/research/
-- [ ] #3 One model-checker run with its output; every violation or ambiguity is queued as a Sergeant D question, not changed in code
+- [x] #3 One model-checker run with its output; every violation or ambiguity is queued as a Sergeant D question, not changed in code
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -76,3 +76,9 @@ Tool choice (AC1), primary sources from the GitHub API, 2026-12-07:
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-07 09:5x otgw-architect: model docs/sat/model/SatMode.tla plus README.md (tool choice TLC v1.8.0 vs Apalache v0.63.0 vs SPIN, jar sha256 28db9aef...6f1b, transition table R01-R37 at 0758b2330 with second readers, 60 properties with entry numbers, run command, results). Runs: BAND_7, START_4, COLD_2, BAND_3(10), BAND_5 violated; C2P_1, COLD_3, BAND_2, BAND_3(3), BAND_4, DHW_1, P2C_1 no violation up to depth 6-8 (bounded, not a proof). Rerun of BAND_7 on the final file 09:49: rc=14, same Assert. New: TASK-3311 (Q-VERDICT1), TASK-3312 (Q-START1), drafts in OTGW-field-data/_comms/q_verdict1_q_start1_drafts_2026-12-07.md, in BlueFlame's queue after the coordinator's GO. Known: COLD_2 = entry 592/TASK-3253, BAND_3(10) = Q-HPBAND1. BAND_5: candidate Q-BAND5, coordinator 09:48: queued-not-written, to be added to open-questions.md by otgw-docs. No code changed.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+AC1: README docs/sat/model/README.md compares TLC v1.8.0 (MIT, chosen), Apalache v0.63.0 (Apache-2.0) and SPIN (BSD-3-Clause, no releases) on licence, maintenance and how timers are modelled, with the reason. AC2: docs/sat/model/SatMode.tla plus 60 properties by register entry number in the README, transition table R01-R37 with file:line at 0758b2330 (second readers); pushed as dc63e6ab8. AC3: one TLC run per rule, output in the README Results table; rerun of BAND_7 on the final file at 09:49 rc=14. Every violation is queued as a Sergeant D question or already covered: BAND_7 = Q-VERDICT1 (TASK-3311), START_4 = Q-START1 (TASK-3312), both drafts in BlueFlame's queue; COLD_2 = entry 592 / TASK-3253; BAND_3 with 600 s = Q-HPBAND1; BAND_5 = Q-BAND5 queued, not written (register commit aceb508, open-questions.md line 388, verified with git show origin/main). No code changed. Not verified: rules without a violation hold only up to depth 6-8 (bounded search); BAND_7 claims about current dev come from reading code, not a replay or bench.
+<!-- SECTION:FINAL_SUMMARY:END -->
