@@ -7,7 +7,7 @@ status: To Do
 assignee:
   - '@otgw-docs'
 created_date: '2026-12-02T05:59:00Z'
-updated_date: '2026-12-07T03:42:59Z'
+updated_date: '2026-12-07T04:01:47Z'
 labels:
   - sat
 milestone: 2.1.0
@@ -24,9 +24,9 @@ Remainder of TASK-3037 (closed for the inventory by Robert, CLI, 2026-12-02, rel
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 Every row of docs/sat/sat-msgid-inventory.md is traced with file:line on the then current origin/dev (none marked 'not traced')
-- [ ] #2 The inventory is a reference document of how SAT works per rule: inputs, outputs, source entry and file:line, checked against docs/sat/sergeant-d-corrections.md
+- [x] #2 The inventory is a reference document of how SAT works per rule: inputs, outputs, source entry and file:line, checked against docs/sat/sergeant-d-corrections.md
 - [ ] #3 Per rule a host test that calls the real code and goes red when the rule is broken
-- [ ] #4 Findings listed: rules without a register entry and entries without a rule
+- [x] #4 Findings listed: rules without a register entry and entries without a rule
 - [ ] #5 Sergeant D reviews the document and his answers are recorded as register entries
 <!-- AC:END -->
 
@@ -38,4 +38,8 @@ Remainder of TASK-3037 (closed for the inventory by Robert, CLI, 2026-12-02, rel
 2026-12-07 04:5x otgw-docs: AC1 second pass done in docs/sat/sat-msgid-inventory.md (new section 'Traced rows', origin/dev 39d0ee46b): the 13 rows that said 'not traced' were traced by one reader each with file:line, then a second reader opened every cited line and tried to refute it. Second reader result: 7 confirmed with additions, 6 corrected (PWM schedule, boiler fault skip, outside temperature, curve self-tune, thermal learning, zone PIDs); the table is the merged result and the bullets under it list each correction. The old table rows now point to the new section instead of stale lines.
 
 AC1 stays open on purpose: a few sub-points are still written 'not traced' in the new section where neither reader reached them (for example satApplyContinuous, satChEnableDecide and satCycleCheckPwmExits inside the PWM schedule row, stale-ID17 reset elsewhere, what SATcontrol.ino:6353 holds now). Source column lists only entry numbers named in code comments; the check against the register is AC2 and AC4 and not done. Test run: tests/test_docs_no_em_dash.py OK (2 tests), no em or en dash in the file. Not pushed: waiting for a coordinator docs slot.
+
+2026-12-07 05:1x otgw-docs: AC2 and AC4 done in docs/sat/sat-msgid-inventory.md, new section 'Register check' (register HEAD c4bab33, code origin/dev c80a19889). AC2: all 32 rules (30 table rows plus SH= and SW=) checked against the register by one reader each: entries relied on, latest word and supersession, entries the row does not name, agree or conflict with the code. AC4: 166 register entries that no code comment, ADR, test or SAT doc names were classified (126 not a rule, 40 rule; 36 traced to file:line, 4 without code: entries 561, 595, 596 (minimum start value, TASK-3269, 2.0.0 per entry 600) and 570 (daily advice log line), each confirmed by a second reader; the gap claimed for entry 202 was refuted by the second reader). Also listed: 11 rules without a full register entry, 13 conflicts between the register's latest word and the code, stale or incomplete inventory rows.
+
+Caveat kept in the document: the rule-pass findings (A, C, D) are one reader each, not second-read; only the entry-pass gaps had a second reader. The register is cited by entry number only. AC1 (sub-points still 'not traced'), AC3 (per-rule host tests) and AC5 (Sergeant D review through BlueFlame) stay open, so the task stays In Progress. The _pwm_mmRelease line now says confirmed by a second reader (otgw-dev), dead code, TASK-3148.
 <!-- SECTION:NOTES:END -->
