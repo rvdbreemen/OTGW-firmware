@@ -8,6 +8,8 @@ With remote telemetry on, the gateway sends a diagnostic recording to a server o
 
 The recorder collects OpenTherm frames, SAT tick lines and the debug output into records, closes a record every 60 s or when a section is full, and posts it over HTTPS from its own task (`RemoteTelemetryDevice.h:8-10`, interval `RemoteTelemetryDevice.h:225`). It never sends more than 30 uploads a minute (`RemoteTelemetryDevice.h:1826`).
 
+The feature is marked experimental: the Settings card carries an "Experimental" badge (`src/OTGW-firmware/data/v2.js:248`, shown at `src/OTGW-firmware/data/v2.js:10282`).
+
 ## Off by default, and the consent question
 
 - It is off unless you opted in (`RemoteTelemetryDevice.h:11-12`). The choice is stored in NVS, namespace `telemetry`, key `optin`: 0 off, 1 on, 2 never asked (`restAPI.ino:3978`, the `optin` health field).
@@ -55,7 +57,7 @@ The ID is the first 50 bits of SHA-256(MAC + a random 16-byte secret kept in NVS
 
 ## Where it goes and how long it stays
 
-- A PocketBase server run by the maintainer on a NAS at home, reached over HTTPS through a Cloudflare tunnel. Cloudflare terminates TLS and can technically see the data in transit; the maintainer accepted that on 2026-11-15 (`tools/remote-telemetry/pocketbase/README.md:33-34`, `src/OTGW-firmware/data/v2.js:208`).
+- A PocketBase server run by the maintainer on a NAS at home, in the EU and self-hosted (ADR-302 point 6, Accepted; the constraint is in ADR-290), reached over HTTPS through a Cloudflare tunnel. The page states the place from that decision; the live server was not inspected for this page. Cloudflare terminates TLS and can technically see the data in transit; the maintainer accepted that on 2026-11-15 (`tools/remote-telemetry/pocketbase/README.md:33-34`, `src/OTGW-firmware/data/v2.js:208`).
 - The device checks the server certificate against four pinned roots (`RemoteTelemetryRoots.h`, list in `RemoteTelemetryDevice.h:50-58`).
 - Retention: every hour at minute 17 all batches older than 30 days are deleted. It is fixed, not a setting (`tools/remote-telemetry/pocketbase/pb_hooks/retention.pb.js:2-3`). That makes the longest a stored record lives 30 days plus one hour.
 - Deletion on request: quote the gateway ID and the maintainer deletes it within 7 days (`src/OTGW-firmware/data/v2.js:210`).

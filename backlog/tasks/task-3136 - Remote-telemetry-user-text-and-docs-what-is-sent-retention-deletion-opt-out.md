@@ -3,11 +3,11 @@ id: TASK-3136
 title: >-
   Remote telemetry: user text and docs (what is sent, retention, deletion,
   opt-out)
-status: In Progress
+status: Done
 assignee:
   - '@otgw-docs'
 created_date: '2026-11-27T19:04:00Z'
-updated_date: '2026-12-07T00:28:16Z'
+updated_date: '2026-12-07T04:05:36Z'
 labels: []
 milestone: 2.0.0
 dependencies: []
@@ -23,7 +23,7 @@ Robert's order (relayed by the coordinator 2026-11-27 19:5x): remote telemetry i
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A docs page in plain words: what is collected, what never, where it is stored (EU, self-hosted), 30 days retention, how to delete and opt out, experimental, PSRAM boards only
+- [x] #1 A docs page in plain words: what is collected, what never, where it is stored (EU, self-hosted), 30 days retention, how to delete and opt out, experimental, PSRAM boards only
 - [x] #2 Release notes line for the beta; consent dialog links to the page; tests/test_docs_no_em_dash.py green
 <!-- AC:END -->
 
@@ -39,4 +39,12 @@ Robert's order (relayed by the coordinator 2026-11-27 19:5x): remote telemetry i
 2026-12-06 otgw-webui, AC2 dialog link: showRtelConsent (Settings switch) and showRtelInfo (What is sent) end with a link #rtelGuide to https://github.com/rvdbreemen/OTGW-firmware/blob/dev/docs/guides/remote-telemetry.md (target _blank, rel noopener noreferrer, 44 px, i18n key rtel.guide_link in en nl de el; the approved consent text is untouched). Red: tests/webui/remote-telemetry-guide-link-3136.test.mjs fails 2/2 on origin/dev code ('consent dialog has the guide link'), green 2/2 after. Neighbours: remote-telemetry-ui 10/10, optin 16/16, i18n-telemetry-consent-sync 10/10, i18n-lang 6/6, i18n-no-hardcoded 3/3, card-phone-3225 6/6; python tests test_remote_telemetry_help_matches_dialog, consent_scrub_drift, settings_switch_consent, test_docs_no_em_dash 19 passed. Assets: v2.js +688 B raw +209 gz, v2.css +148 raw +23 gz. Link target branch dev is the coordinator's OK (Pages page TASK-3241 does not exist yet). Not verified: the link on a real device, release notes line (docs, beta.522).
 
 2026-12-07 bench evidence for 560+d01b544 (otgw-bench-tester 01:29, same ledger): consent dialog (Settings switch, no write, no Yes/No click, closed with Escape, remotetelemetry true before and after) and the What is sent dialog in en/nl/de/el: last element of the dialog body is link #rtelGuide, text 'Read the full explanation (opens GitHub)' (nl/de/el localised), href .../docs/guides/remote-telemetry.md#what-is-sent, target _blank, rel noopener noreferrer; the doc exists on origin/dev. Link not clicked on device (new-tab behaviour read from target only). NOT covered by bench: the release notes line and test_docs_no_em_dash (mine: pytest em-dash green, see earlier note). Consent modal 4 px over at 320 px was the open transition: settled on device right edge 300 of 320; my headless check settled right edge 285 of 320, identical on old and new data (en/de, 320/375). Rebased as beta.562.
+
+2026-12-07 05:1x otgw-docs, AC1 evidence (docs/guides/remote-telemetry.md on origin/dev 596cde4f5 plus this edit): collected = section 'What is sent' (OpenTherm messages, SAT lines, error and debug lines, gateway events, settings, heating times); never or masked = 'What is removed or masked' and 'What can still be in the data' (the residuals are named, not hidden); stored = 'Where it goes and how long it stays': self-hosted PocketBase on the maintainer's NAS, now with 'in the EU and self-hosted' sourced to ADR-302 point 6 (Accepted) and ADR-290; the live server was not inspected, the page says so; 30 days = same section (retention.pb.js:2-3); delete = same section (quote the gateway ID, 7 days); opt out = 'How to opt in or out'; experimental = new sentence citing the Experimental badge (v2.js:248, :10282); PSRAM only = 'Boards without PSRAM'. Check: tests/test_docs_no_em_dash.py OK (2 tests). Not verified: the physical location of the server (taken from ADR-302 point 6).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+AC1: docs/guides/remote-telemetry.md covers every item of the AC text, each claim with file:line; this session added the EU wording (ADR-302 point 6, ADR-290) and the Experimental badge sentence (v2.js:248, :10282); tests/test_docs_no_em_dash.py OK. AC2: release notes line shipped in beta.522; the consent dialog and the What is sent dialog link to the guide (otgw-webui test tests/webui/remote-telemetry-guide-link-3136.test.mjs red 2/2 on old code, green after; bench-tester 2026-12-07 01:29 checked link #rtelGuide in en nl de el on a device). Not verified: the physical server location (from ADR-302 point 6), the link click on a device. Follow-up outside this task: when TASK-3210 or TASK-3279 change the bridge echo and ring-full lines, update 'What can still be in the data' point 3 and the unverified item in the guide in the same docs slot.
+<!-- SECTION:FINAL_SUMMARY:END -->
