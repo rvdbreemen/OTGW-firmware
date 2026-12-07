@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-02T11:42:00Z'
-updated_date: '2026-12-07T09:17:39Z'
+updated_date: '2026-12-07T10:23:57Z'
 labels:
   - telemetry
 milestone: 2.0.0
@@ -40,4 +40,6 @@ Follow-up of the telemetry flip review (architect second read, 2026-12-02), ADR-
 2026-12-07 10:1x (otgw-dev), AC3 reading (coordinator OK 10:08): the .63 Classic decode (see TASK-3210 notes of the same time) shows a command sent over port 25238 is not in the remote telemetry stream (EV_PIC_CMD 0, answer line present). AC3 asks for a Classic unit AND an OT-Direct unit: the OT-Direct leg is open (.76 has no recorder ring; a PSRAM OT-Direct unit is needed). 'after the flip build only': question to otgw-architect, via the coordinator, what it means for the .63 recording (taken with the 574+831b2ae image, telemetry stream on).
 
 2026-12-07 10:2x (otgw-dev), architect reading relayed by the coordinator 10:13 (task-3194 lines 21/28/34-38, ADR-217:96/98, ADR-302:145): 'after the flip build only' = a build that contains daaaf3c0f (574 qualifies); SAT off on a Classic is the right case; BUT AC3 asks for a typed command on port 25238 such as GW=1 or SB= during the recording (expected: no bridge text in the stream, only the derived PR= read cycle and the answers). The bench-tester typed PR=A (itself a report command), which does not count as the intended command. So AC3 stays OPEN: a GW=/SB= run on .63 after the 1 h soak (coordinator schedules it, about 11:08) plus the OT-Direct half on a unit WITH PSRAM (field tester; .76 has no recorder ring).
+
+2026-12-07 11:3x (otgw-dev), CLASSIC HALF PROVEN on .63 (574+46af8c8, SAT enabled not controlling), as relayed by the coordinator 11:23 from the bench-tester and poc-dev's decode (I did not open the decode myself; ask otgw-poc-dev for his report): a typed GW=1 on port 25238 at 10:19:15.8Z and 10:19:40.9Z (laptop clock UTC), both answered 'GW: 1' by the PIC; remote telemetry window 10:19:00Z-10:20:30Z decoded: 189 events and 439 debug lines: the bridge text 'GW=1' appears 0 times in the events and 0 times in the debug lines; the answer line 'GW: 1' 2 times; the derived PR= read cycle 16 commands + 16 answers; 45 of 45 debug records decode without error. This is the intended command of the architect's reading (GW=/SB=, not PR=A). AC3 text: 'Bench check by otgw-bench-tester on a Classic unit and an OT-Direct unit: a command sent over port 25238 does not appear in the remote telemetry stream; after the flip build only'. The OT-Direct half is NOT done: .76 has no PSRAM, so no recorder ring and no remote telemetry recorder (bench-tester 08:20); an OT-Direct unit WITH PSRAM is needed. The AC text names both units and cannot be split as written: I do NOT tick; question for Robert in the morning list (accept the Classic half as done and split the OT-Direct half into its own task, or wait for a PSRAM OT-Direct unit).
 <!-- SECTION:NOTES:END -->

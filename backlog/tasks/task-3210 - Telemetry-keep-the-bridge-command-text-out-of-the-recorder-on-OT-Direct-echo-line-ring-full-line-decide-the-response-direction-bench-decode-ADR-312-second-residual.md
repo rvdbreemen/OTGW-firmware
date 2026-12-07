@@ -8,7 +8,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-02T21:08:00Z'
-updated_date: '2026-12-07T09:17:44Z'
+updated_date: '2026-12-07T10:24:02Z'
 labels:
   - telemetry
 milestone: 2.0.0
@@ -65,4 +65,6 @@ Filed through a scratch copy of the backlog directory (id 3210, coordinator deci
 2026-12-07 10:1x (otgw-dev), AC4 reading against the AC text (coordinator OK 10:08): Classic leg .63, beta.574+831b2ae, poc-dev decode of 39 raw batches 07:07-07:14Z, window 07:12:00-07:14:00Z: port 25238 PR=A x2: 'OTDirect bridge: Sending' 0, '> PR=A' 0, 'OTD: cmd' 0, 'Net2Ser' 0, ring-full 0, EV_PIC_CMD 0, answer 'A=...6.8' 2/2, REST PR=G 2/2 with its answer. The command itself missing from the recorder is the EXPECTED result. AC4 stays OPEN: (a) OT-Direct leg: .76 has no PSRAM and therefore no recorder ring (bench-tester 08:20), so repeating it on .76 proves nothing; an OT-Direct unit WITH PSRAM is needed (field tester), (b) 'telnet still shows every line' is covered at host level only (tests/test_remote_telemetry_bridge_mute_real.py test_the_bridge_echo_line_is_on_telnet_and_not_in_the_recorder and the ring-full twin; NOT bench evidence), (c) 'port 25238 byte-transparent with SAT off (ADR-217)' is covered at host level by tests/test_bridge25238_sat_filter.py test_1_sat_off_is_byte_transparent (real handlePICSerial slice), not bench evidence.
 
 2026-12-07 10:2x (otgw-dev), same architect reading (via the coordinator 10:13): the 25238 command to type for AC4 is GW=1 or SB= (not PR=A); the .63 run of 07:12Z with PR=A is partial evidence only. AC4 stays OPEN: GW=/SB= run on .63 after the soak, OT-Direct half on a PSRAM unit.
+
+2026-12-07 11:3x (otgw-dev), CLASSIC HALF PROVEN on .63 (574+46af8c8, SAT enabled not controlling), as relayed by the coordinator 11:23 from the bench-tester and poc-dev's decode (I did not open the decode myself; ask otgw-poc-dev for his report): a typed GW=1 on port 25238 at 10:19:15.8Z and 10:19:40.9Z (laptop clock UTC), both answered 'GW: 1' by the PIC; remote telemetry window 10:19:00Z-10:20:30Z decoded: 189 events and 439 debug lines: the bridge text 'GW=1' appears 0 times in the events and 0 times in the debug lines; the answer line 'GW: 1' 2 times; the derived PR= read cycle 16 commands + 16 answers; 45 of 45 debug records decode without error. This is the intended command of the architect's reading (GW=/SB=, not PR=A). AC4 additionally asks for: the REST command still recorded (PR=G 2/2 earlier run), telnet still shows every line (host level only: tests/test_remote_telemetry_bridge_mute_real.py, not bench), port 25238 byte-transparent with SAT off (host level: tests/test_bridge25238_sat_filter.py, not bench), and one OT-Direct unit with a recorder (open, same reason as 3194). AC4 stays open, not ticked.
 <!-- SECTION:NOTES:END -->
