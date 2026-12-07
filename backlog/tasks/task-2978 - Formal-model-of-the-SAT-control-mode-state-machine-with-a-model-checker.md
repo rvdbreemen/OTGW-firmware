@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@otgw-architect'
 created_date: '2026-11-20T16:30:00Z'
-updated_date: '2026-12-07T04:20:52Z'
+updated_date: '2026-12-07T04:24:24Z'
 labels:
   - tests
   - sat
@@ -27,3 +27,46 @@ test-pyramid gap analysis 2026-11-20 (Robert). Goal: check the SAT control-mode 
 - [ ] #2 Model of the control-mode machine plus properties, each property citing its Sergeant D entry number; committed under docs/sat/ or tools/research/
 - [ ] #3 One model-checker run with its output; every violation or ambiguity is queued as a Sergeant D question, not changed in code
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Plan (otgw-architect, 2026-12-07 05:2x), waits for the coordinator's OK before the spec is written.
+
+1. What is modelled and what is checked:
+- The model is the firmware's control-mode machine at the current origin/dev. Every transition cites the SATcontrol.ino/SATcycles.ino file:line it comes from.
+- The properties come from register entries (numbers only, no quotes). A property that fails means the code and the register disagree.
+- docs/sat/sat-state-machine.md (beta.99, 2026-11-05, pre ADR-305/307) is used only as a map of where to look, never as a source.
+
+2. ADR basis, rebuilt because the task text is stale:
+- ADR-252 is superseded by 305. ADR-249 is partly superseded by 305 (305's table line 289). ADR-236 and ADR-297 are partly superseded by 305.
+- The current set: 305, 307 (Accepted 2026-12-06), 297, 236, 250, 253.
+- 322 and 323 are Proposed. They stay out of the property set, or are marked optional.
+- Each entry is checked for later supersession (577 et al.) before it is cited.
+
+3. Scope, kept small:
+- States: OFF, CONTINUOUS, PWM_ON, PWM_OFF, plus the band latch (CH off) and the minimum CH-off.
+- Environment: nondeterministic predicates (flow vs request bands, room vs target band, flame, DHW, fault).
+- Timers: saturating counters in ticks. No PID, no reals.
+
+4. Properties already in today's question queue are parameterised and marked "pending Q-id". A violation there is expected, not new:
+- Q-HPBAND1: band minimum burn 180/600 s.
+- Q-CONTSTART1: the 348 start sequence.
+- Q-FAULTKA1: the fault keepalive.
+- Q-RET0WAIT1: the 0.0 return wait.
+
+5. AC3 "queued as a Sergeant D question" means: a draft to the coordinator, who passes it to BlueFlame for his GO. open-questions.md belongs to otgw-docs. This agent never edits it and never posts.
+
+6. Location: docs/sat/model/ (spec .tla, config .cfg, README with the tool choice and the run output). Docs-only, public repo: entry numbers only.
+
+7. Process:
+- The code-to-transition table gets a refuting second reader (workflow) before it is encoded.
+- Then the spec, one TLC run, and the output in the README.
+- The TLC jar goes into the scratchpad, not the repo.
+
+Tool choice (AC1), primary sources from the GitHub API, 2026-12-07:
+- TLA+ tools / TLC: MIT. Release v1.8.0 on 2026-12-06, pushed 2026-12-06. One jar on Java 17 (installed). Explicit state, so timers must be bounded discrete counters.
+- Apalache: Apache-2.0. v0.63.0 on 2026-11-10. Symbolic (SMT, Z3), handles unbounded integers. Needs type annotations, a bigger install and bounded-length runs.
+- SPIN: BSD-3-Clause (LICENSE read in full; GitHub shows NOASSERTION). Last push 2026-11-03, no GitHub releases. Promela, generates C, so it needs a C compiler. Timers are bounded counters too.
+- Choice: TLC. The state space is tiny with bounded counters, the setup is a single jar with no C toolchain, and it is the most active of the three. Apalache adds nothing for a small finite machine. SPIN needs gcc and has no releases.
+<!-- SECTION:PLAN:END -->
