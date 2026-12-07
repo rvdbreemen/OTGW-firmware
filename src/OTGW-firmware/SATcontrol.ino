@@ -5933,10 +5933,27 @@ void satPublishMQTT()
 static volatile bool _sat_echoRearm = true;
 static uint8_t _sat_echoEpoch = 0;
 void satEchoRearm() { _sat_echoRearm = true; }
+// TASK-3259: a broker that restarts WITHOUT persistence in 5 minutes or less (MQTT_REPUBLISH_OFFLINE_THRESHOLD_MS) loses every retained
+// topic, the echo included, and nothing told SAT: the connect path only requests the full republish after a longer outage. The connect
+// path now notes each real reconnect here (loop task). The echo step answers it with satRepublishCoreState(), which zeroes the core
+// shadows and bumps g_satShadowEpoch (a plain rearm would publish nothing: the shadows keep unchanged values quiet), and then runs its
+// existing static-only pass, paced by the outbox and mqttPaceAllows(). At most one per SAT_RECONNECT_ECHO_MIN_MS; a reconnect inside
+// that spacing is kept as pending and served when the spacing is over, never dropped (a flapping broker makes no storm, the last
+// reconnect still gets its echo). Only while SAT is held back: a controlling unit publishes from its tick.
+static const uint32_t SAT_RECONNECT_ECHO_MIN_MS = 60000UL;
+static volatile bool _sat_reconnectPending = false;
+static uint32_t _sat_reconnectLastMs = 0;
+void satNoteMqttReconnect() { _sat_reconnectPending = true; }
 static void satGatedEchoStep()
 {
-  if (state.sat.bActive || !satIsEnabled()) { _sat_echoRetry = false; return; }   // the control tick publishes the full block from here on
+  if (state.sat.bActive || !satIsEnabled()) { _sat_echoRetry = false; _sat_reconnectPending = false; return; }   // the control tick publishes the full block from here on
   if (!settings.mqtt.bEnable || !state.mqtt.bConnected) return;   // not consumed: it goes out when the broker is there
+  if (_sat_reconnectPending && (_sat_reconnectLastMs == 0 || (uint32_t)(millis() - _sat_reconnectLastMs) >= SAT_RECONNECT_ECHO_MIN_MS)) {
+    _sat_reconnectPending = false;
+    _sat_reconnectLastMs = millis();
+    if (_sat_reconnectLastMs == 0) _sat_reconnectLastMs = 1;   // 0 means "none yet"
+    satRepublishCoreState();   // epoch bump: the echo pass below runs even though no setting changed
+  }
   const bool again = _sat_echoRetry && DUE(timerSATPublishRetry);
   if (!again && !_sat_echoRearm && _sat_echoEpoch == g_satShadowEpoch) return;
   _sat_echoRearm = false;

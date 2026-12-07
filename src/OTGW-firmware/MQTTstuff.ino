@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : MQTTstuff
-**  Version  : v2.0.0-beta.573
+**  Version  : v2.0.0-beta.574
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **      Modified version from (c) 2020 Willem Aandewiel
@@ -2086,6 +2086,9 @@ static void onMqttConnect(bool sessionPresent) {
       publishNonOTDiscoveryConfigs();
     } else {
       DebugTf(PSTR("[MQTT] offline %lums <= threshold, broker retains topics — skipping republish\r\n"), (unsigned long)offlineMs);
+      // TASK-3259: a broker restart WITHOUT persistence inside the threshold lost the retained SAT echo topics all the same. A real reconnect
+      // (not the first connect after boot: the boot echo covers that) lets SAT answer it; SAT spaces and paces it (SATcontrol.ino).
+      if (state.mqtt.iLastConnectedMs > 0) satNoteMqttReconnect();
     }
   }
   DebugTf(PSTR("[HEAP] post-republish: free=%u max_block=%u\r\n"), platformFreeHeap(), platformMaxFreeBlock());

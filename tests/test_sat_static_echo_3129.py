@@ -33,6 +33,11 @@ TOPICS = ("sat/zone_count", "sat/weather_lat", "sat/weather_lon", "sat/valve_off
 def patched_program(overrides=None):
     d = B.rd(HERE / "sat_loop_driver.inc")
     # the outside temperature can stop arriving
+    # TASK-3259: "reconnect" is the MQTT connect path telling SAT that a broker came back after a short outage. On code without
+    # satNoteMqttReconnect() the driver gets a no-op, so the old code fails on behaviour (no extra echo), not on the compile.
+    ino = (HERE.parent / "src" / "OTGW-firmware" / "SATcontrol.ino").read_text(encoding="utf-8", errors="replace")
+    if "void satNoteMqttReconnect()" not in ino:
+        d = d.replace("static void weather() {", "static void satNoteMqttReconnect() {}\nstatic void weather() {", 1)
     old = "static void weather() {"
     assert d.count(old) == 1
     d = d.replace(old, "static bool g_stale = false;\nstatic void weather() {\n  if (g_stale) { state.sat.weather.bValid = false; return; }", 1)
@@ -40,6 +45,7 @@ def patched_program(overrides=None):
     assert d.count(old) == 1
     d = d.replace(old, '    else if (!strcmp(cmd, "stale")) g_stale = atoi(a) != 0;\n'
                        '    else if (!strcmp(cmd, "rearm")) satEchoRearm();\n'
+                       '    else if (!strcmp(cmd, "reconnect")) { satNoteMqttReconnect(); ev("MARK", "reconnect"); }\n'
                        '    else if (!strcmp(cmd, "epoch")) g_satShadowEpoch++;\n' + old)
     old = "  initSAT();\n"
     assert d.count(old) == 1
@@ -138,6 +144,61 @@ class StaticEcho(unittest.TestCase):
         p, out, first = pubs(build(), ["stale 1", "run 100000", "rearm", "run 200000", "epoch", "run 300000", "snap end"])
         self.assertEqual(p.count("sat/zone_count"), 3, "boot echo + one after a setting change + one after the republish request")
         self.assertFalse([t for t in RUNTIME if t in p], "run-time topics published while SAT is held back")
+
+    # TASK-3259: a broker that restarts WITHOUT persistence in 5 minutes or less loses the retained echo topics. The MQTT connect path
+    # (MQTTstuff.ino, offline <= threshold) tells SAT through satNoteMqttReconnect(). While SAT is held back that gives ONE echo
+    # (satRepublishCoreState() bumps the epoch, the existing static-only pass runs), spaced at least 60 s from the previous one; a second
+    # reconnect inside the spacing is not dropped, it is delayed (the architect's B1).
+    def test_reconnect_gives_one_more_echo_when_held_back_3259(self):
+        p, out, first = pubs(build(), ["stale 1", "run 100000", "reconnect", "run 200000", "snap end"])
+        self.assertEqual(p.count("sat/zone_count"), 2, "boot echo + one after the reconnect (old code: only the boot echo)")
+        self.assertFalse([t for t in RUNTIME if t in p], "run-time topics published while SAT is held back")
+
+    def test_no_reconnect_storm_and_the_last_reconnect_is_served_3259(self):
+        # 20 reconnects 5 s apart (a flapping broker), then quiet: bounded by the 60 s spacing, and the LAST one still gets its echo
+        script = ["stale 1", "run 100000"]            # "run" takes an absolute time in ms
+        for i in range(20):
+            script += ["reconnect", "run %d" % (100000 + 5000 * (i + 1))]
+        script += ["run 400000", "snap end"]
+        p, out, first = pubs(build(), script)
+        echoes = p.count("sat/zone_count") - 1                    # minus the boot echo
+        self.assertTrue(1 <= echoes <= 3, "20 reconnects in 100 s: expected 1 to 3 echo passes, got %d" % echoes)
+        rows = [l for l in out.splitlines() if l.startswith("PUB sat/zone_count") or l.endswith(" MARK reconnect")]   # EV <ms> MARK reconnect
+        marks = [i for i, l in enumerate(rows) if l.startswith("EV")]
+        self.assertEqual(len(marks), 20, "the driver recorded the 20 reconnects")
+        self.assertTrue(any(l.startswith("PUB") for l in rows[marks[-1] + 1:]), "no echo after the LAST reconnect: the guard dropped it")
+
+    def test_mutant_that_drops_a_reconnect_inside_the_spacing_is_caught_3259(self):
+        # the test must be able to fail: a guard that DROPS a reconnect inside the 60 s spacing (instead of keeping it pending) loses
+        # the last echo; the storm test's last-reconnect check has to see that
+        src = (HERE.parent / "src" / "OTGW-firmware" / "SATcontrol.ino").read_text(encoding="utf-8", errors="replace")
+        old = "void satNoteMqttReconnect() { _sat_reconnectPending = true; }"
+        self.assertIn(old, src)
+        mutant = src.replace(old, "void satNoteMqttReconnect() { if (_sat_reconnectLastMs == 0 || (uint32_t)(millis() - _sat_reconnectLastMs) >= SAT_RECONNECT_ECHO_MIN_MS) _sat_reconnectPending = true; }")
+        exe = build("mutant_drop", {"SATcontrol.ino": mutant})
+        script = ["stale 1", "run 100000"]
+        for i in range(20):
+            script += ["reconnect", "run %d" % (100000 + 5000 * (i + 1))]
+        script += ["run 400000", "snap end"]
+        p, out, first = pubs(exe, script)
+        rows = [l for l in out.splitlines() if l.startswith("PUB sat/zone_count") or l.endswith(" MARK reconnect")]
+        marks = [i for i, l in enumerate(rows) if l.startswith("EV")]
+        self.assertFalse(any(l.startswith("PUB") for l in rows[marks[-1] + 1:]), "the mutant should lose the echo after the last reconnect")
+
+    def test_a_controlling_unit_gets_no_extra_pass_3259(self):
+        base, _, _ = pubs(build(), ["run 200000", "snap end"])
+        with_rc, out, _ = pubs(build(), ["run 100000", "reconnect", "run 200000", "snap end"])
+        self.assertEqual(with_rc.count("sat/zone_count"), base.count("sat/zone_count"),
+                         "a reconnect while SAT controls must not add a static-only echo pass (the tick covers it)")
+
+
+class SourceGuards3259(unittest.TestCase):
+    def test_mqtt_connect_path_calls_it_only_on_a_real_reconnect(self):
+        m = (HERE.parent / "src" / "OTGW-firmware" / "MQTTstuff.ino").read_text(encoding="utf-8", errors="replace")
+        i = m.index("offline %lums <= threshold")
+        seg = m[i - 300:i + 500]
+        self.assertIn("satNoteMqttReconnect()", seg, "the <= 5 min reconnect branch must tell SAT")
+        self.assertIn("iLastConnectedMs > 0", seg, "not on the first connect after boot (the boot echo covers it)")
 
 
 if __name__ == "__main__":

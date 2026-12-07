@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.h
-**  Version  : v2.0.0-beta.573
+**  Version  : v2.0.0-beta.574
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -513,6 +513,7 @@ void satOnThermostatSetpoint(float tr);  // TASK-1259: thermostat MsgID 16 Write
 void satClearSafetyTrip();  // TASK-1159: the one place a SAT safety trip is cleared
 void satPublishMQTT();
 void satEchoRearm();  // TASK-3129: any task; a SAT setting changed, so the settings echo goes out once more while SAT is held back
+void satNoteMqttReconnect();  // TASK-3259: loop task; the MQTT broker came back within the republish threshold, SAT spaces and serves one echo while held back
 void satClimateBridgeForce();  // TASK-1979 / ADR-248: any task; the HA thermostat card's sat/climate_target and sat/climate_current publish again on the next pass
 void satRepublishCoreState();  // TASK-1284: re-arm the enabled/active/mode/... shadows so the next pass re-publishes (ADR-174)
 bool satHandleExternalTemp(const char* value);
