@@ -88,7 +88,7 @@ This replaces the keep-control consequence of entries 218 and 241 (PWM idle, con
 
 ### Must
 
-- Use the existing classification: `satFlowFeedClass()` with `SAT_FLOW_VALID_MS` 60 s. Do not add a second timer.
+- Use the existing classification: `satFlowFeedClass()` with `SAT_FLOW_VALID_MS` 60 s. Do not add a second timer. The class is already "no valid flow sample for 60 s": a Data-Invalid reply does not refresh the feed, so the class turns DataInvalid or Stale only once the last valid sample is 60 s old (`SATboilerFeed.h`, `satFeedFresh()` and `satFeedClassify()`). A second 60 s counter on top would make the limit 120 s, against entry 472.
 - Hand back once per missing period (CS=0, CH=1, MM=T through `satDisable()`), as a pause with SAT still enabled: no restore of SH=, SW=, TC= (entry 240 applies only to a real stop).
 - While the flag is set, SAT sends nothing of its own (the same gate position as the outside-temperature hand-back in `satRestartStep()`).
 - Publish the state: status JSON field `flow_temp_missing`, retained MQTT `sat/flow_temp_missing`, and one narrate line on entry and one on resume.
@@ -103,6 +103,7 @@ This replaces the keep-control consequence of entries 218 and 241 (PWM idle, con
 
 ### Exceptions
 
+- A boiler whose ID25 is Unknown-DataID (class Unsupported) is not fresh at once and for good, so SAT hands back and never takes over. That follows from entries 470/471 (ID25 is the input SAT relies on); it is listed here so nobody mistakes it for a bug.
 - A boot where ID25 was never received: the 60 s counts from the end of the boot silence (entry 388), so the hand-back does not fire on the first pass after a boot. This is OUR INTERPRETATION: entry 472 does not cover the boot.
 - An OpenTherm loss (`bOtLinkLost`) already hands back through its own path. The flow gate does not send a second hand-back during a loss.
 
