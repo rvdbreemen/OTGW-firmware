@@ -7,7 +7,7 @@ status: To Do
 assignee:
   - '@otgw-docs'
 created_date: '2026-12-02T05:59:00Z'
-updated_date: '2026-12-07T04:01:47Z'
+updated_date: '2026-12-07T04:02:36Z'
 labels:
   - sat
 milestone: 2.1.0
@@ -42,4 +42,6 @@ AC1 stays open on purpose: a few sub-points are still written 'not traced' in th
 2026-12-07 05:1x otgw-docs: AC2 and AC4 done in docs/sat/sat-msgid-inventory.md, new section 'Register check' (register HEAD c4bab33, code origin/dev c80a19889). AC2: all 32 rules (30 table rows plus SH= and SW=) checked against the register by one reader each: entries relied on, latest word and supersession, entries the row does not name, agree or conflict with the code. AC4: 166 register entries that no code comment, ADR, test or SAT doc names were classified (126 not a rule, 40 rule; 36 traced to file:line, 4 without code: entries 561, 595, 596 (minimum start value, TASK-3269, 2.0.0 per entry 600) and 570 (daily advice log line), each confirmed by a second reader; the gap claimed for entry 202 was refuted by the second reader). Also listed: 11 rules without a full register entry, 13 conflicts between the register's latest word and the code, stale or incomplete inventory rows.
 
 Caveat kept in the document: the rule-pass findings (A, C, D) are one reader each, not second-read; only the entry-pass gaps had a second reader. The register is cited by entry number only. AC1 (sub-points still 'not traced'), AC3 (per-rule host tests) and AC5 (Sergeant D review through BlueFlame) stay open, so the task stays In Progress. The _pwm_mmRelease line now says confirmed by a second reader (otgw-dev), dead code, TASK-3148.
+
+Register-vs-code points for a second reader (all ONE READER, not second-read, not published anywhere; a behaviour change goes only through Sergeant D via BlueFlame with a Q-id and release scope; section 'Findings, C' of docs/sat/sat-msgid-inventory.md has the file:line): 1. Entry 472: an invalid or older-than-60-s flow should hand control back; code only idles PWM (SATcontrol.ino:3065-3070, 3115-3119); TASK-3036 is the open task. 2. Entry 592: underfloor cold-cut hysteresis should be none (resume above 22.0, release open); code applies one 0.5 for all systems (SATcontrol.ino:143, 8754; SATchEnable.h:71-74); pending divergence. 3. Entry 532: a fresh 0.0 return should count as missing after the usual 5 minute wait; code treats it as missing at once (SATcontrol.ino:3144-3155). 4. Entry 348 with 518, 577: the continuous start sequence is said to be replaced; code still runs it (SATcontrol.ino:2551-2570). 5. Entries 197, 479 versus 376: heat pump minimum burn 600 s; band stop and cold cut wait a fixed 180 s (SATcontrol.ino:1425-1443, 1248). 6. Entry 510: an already raised heating-failure flag is kept in a band pause; code clears it before the bandOff check (SATcontrol.ino:8299-8305, 8310). 7. Entries 221 and 232: no CS resend in a fault; code keeps the 31 s keepalive in a fault on PIC boards (SATcontrol.ino:722-725, 731-746).
 <!-- SECTION:NOTES:END -->
