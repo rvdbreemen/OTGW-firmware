@@ -80,6 +80,7 @@ static void clearOtSupportListsDirty(uint8_t bits) { listsCleared = bits; }
 static int listsMarked = -1;
 static void markOtSupportListsDirty(uint8_t bits) { listsMarked = bits; }
 static void requestMQTTRepublishAll() {}
+static void satNoteMqttReconnect() {}   // TASK-3259: SAT's note of a short-outage reconnect (SATcontrol.ino), no effect on the staging
 static void clearMQTTConfigDone() {}
 static void clearMQTTConfigPending() {}
 static void publishNonOTDiscoveryConfigs() {}
