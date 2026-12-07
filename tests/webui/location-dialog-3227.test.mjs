@@ -238,7 +238,8 @@ T('Settings row on a unit without a location: Not set, one button, the dialog op
     await h.evalJs(`document.querySelector('#setRail .rail-item[data-cat="sat"]').click()`);
     assert.ok(await h.until(`!!document.querySelector('.srow.loc-row')`, 20000));
     assert.match(await h.evalJs(`document.querySelector('.srow.loc-row').innerText`), /Location[\s\S]*Not used[\s\S]*Set location/);
-    assert.equal(await h.evalJs(`!!document.querySelector('.srow[data-key="satweatherlat"]')`), true, 'Latitude stays as direct edit');
+    // TASK-3284 (Robert 2026-12-05): latitude and longitude are set through the Location row only, no direct edit rows
+    assert.equal(await h.evalJs(`!!document.querySelector('.srow[data-key="satweatherlat"]') || !!document.querySelector('.srow[data-key="satweatherlon"]')`), false, 'Latitude and longitude have no direct edit row (set through the Location row)');
     assert.equal(await h.evalJs(`!!document.querySelector('.srow[data-key="ui_locationoptout"]')`), false, 'the flag is a hidden row');
   } finally { await h.close(); }
 });
@@ -337,6 +338,29 @@ T('phone widths 320 and 375: no horizontal scroll, every target >= 44 px, the pr
     } finally { await h.close(); }
   }
 });
+
+// Evidence screenshots (AC8): only when OTGW_SHOT_DIR is set. Synthetic data (TEST-NET address, a made-up place), the real v2.html + v2.js.
+// The IP result (stage 1) and the search/type form (stage 2), 320, 375 and 1400 px, light and dark.
+if (process.env.OTGW_SHOT_DIR) {
+  T('screenshots: stage 1 and stage 2 at 320, 375 and 1400 px, light and dark', async () => {
+    fs.mkdirSync(process.env.OTGW_SHOT_DIR, { recursive: true });
+    for (const width of [320, 375, 1400]) {
+      for (const theme of ['light', 'dark']) {
+        const { h } = await open({ plan: { geo: { body: GEO_OK }, search: { body: RESULTS } }, width });
+        try {
+          await h.evalJs(`document.documentElement.setAttribute('data-theme','${theme}')`);
+          assert.ok(await h.until(`!!document.querySelector('#locDlg [data-loc="use-geo"]')`, 20000), width + ' ' + theme + ': stage 1');
+          await sleep(400);
+          await h.shot(path.join(process.env.OTGW_SHOT_DIR, `stage1-${width}-${theme}.png`));
+          await h.evalJs(`(function(){var b=document.querySelector('#locDlg [data-loc="manual"]');if(b)b.click();})()`);
+          assert.ok(await h.until(`!!document.querySelector('#locDlg #locQ') || !!document.querySelector('#locDlg #locLat')`, 10000), width + ' ' + theme + ': stage 2');
+          await sleep(400);
+          await h.shot(path.join(process.env.OTGW_SHOT_DIR, `stage2-${width}-${theme}.png`));
+        } finally { await h.close(); }
+      }
+    }
+  });
+}
 
 T('SAT weather card: credit as the last line when it shows weather, in English and Dutch, hidden when weather is off', async () => {
   const WX = { enabled: true, valid: true, temperature: 6.5, humidity: 80, wind_speed: 10, age_seconds: 120, fetch_errors: 0, latitude: 52.09, longitude: 5.12 };
