@@ -93,6 +93,7 @@ static float satGetColdSetpoint() { return g_cold; }
 // TASK-1547: the latched cold cutoff (SATcontrol.ino satColdThreshold/_sat_coldCut sit outside the cut block). The real
 // definitions are cut in (extract_cold_cut(), TASK-1652); the harness ticks never cut off, so the threshold stays g_cold as before.
 static const float SAT_COLD_HYSTERESIS_C = 0.5f;
+static float satGetColdHysteresis() { return SAT_COLD_HYSTERESIS_C; }   // TASK-3253: the real one is per heating system; the harness has radiators
 @COLDCUT@
 static float satGetMaxSetpoint() { return 62.0f; }
 static float satEffectiveMaxSetpoint() { return 62.0f; }
@@ -1104,7 +1105,7 @@ class SolarSource(unittest.TestCase):
     def test_cold_cutoff_is_at_or_below_like_the_pwm_gate(self):
         src = SAT_INO.read_text(encoding="utf-8")
         # TASK-1547: the cutoff is the latch, updated once per tick with satColdCutoffLatched; the PWM gate reads the same threshold
-        self.assertIn("_sat_coldCut = satColdCutoffLatched(pidOutput, satGetColdSetpoint(), _sat_coldCut, SAT_COLD_HYSTERESIS_C)", src)
+        self.assertIn("_sat_coldCut = satColdCutoffLatched(pidOutput, satGetColdSetpoint(), _sat_coldCut, satGetColdHysteresis())", src)
         self.assertIn("const bool coldCutoff = satColdCutActive();", src)   # TASK-1652: the latch, unless a lit ON phase burns its 180 s
         self.assertIn("pidOutput <= satColdThreshold()", src[src.index("static float satApplyPWM"):])
         self.assertNotIn("(pidOutput < satGetColdSetpoint())", src)

@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-04T13:22:00Z'
-updated_date: '2026-12-07T19:46:25Z'
+updated_date: '2026-12-07T20:13:24Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -33,10 +33,10 @@ Implementer: otgw-dev. ADR: ADR-322 (Proposed, amends ADR-311 decision 3, otgw-a
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Host test: underfloor, cut state, request 22.1 gives CH on; red on origin/dev before the change (stays cut, band 0.5), green after
-- [ ] #2 Host test: radiators, cut state, request 28.6 stays cut and 28.8 heats; green before and after
-- [ ] #3 Source test: the hysteresis helper returns 0.0 for underfloor and 0.5 for radiators; no direct SAT_COLD_HYSTERESIS_C read left at the threshold, latch and narration call sites
-- [ ] #4 tests/test_sat_cold_cut_min_burn.py mutant (lines 239-240) updated to the new latch line; shown red on the mutant and green on the fix
+- [x] #1 Host test: underfloor, cut state, request 22.1 gives CH on; red on origin/dev before the change (stays cut, band 0.5), green after
+- [x] #2 Host test: radiators, cut state, request 28.6 stays cut and 28.8 heats; green before and after
+- [x] #3 Source test: the hysteresis helper returns 0.0 for underfloor and 0.5 for radiators; no direct SAT_COLD_HYSTERESIS_C read left at the threshold, latch and narration call sites
+- [x] #4 tests/test_sat_cold_cut_min_burn.py mutant (lines 239-240) updated to the new latch line; shown red on the mutant and green on the fix
 - [x] #5 Gate: flap simulation (sim_sat_cold_hysteresis_day.cpp with cold 22.0, band 0 vs 0.5) run by otgw-poc-dev; starts/day, CH on-edges and room error recorded in this task, plus the count of PWM paused/resumes pairs (flag writes) next to the underfloor flap count (TASK-3255: 2 flag writes per heating-off, worst case 120 per hour when unbanded); more than 2 extra starts/day median goes to Sergeant D before shipping; noted as radiator-house model
 - [x] #6 Amending ADR-322 on ADR-311 decision 3 written (Proposed), README note on ADR-311, adr relate both ways; acceptance only after the sim result and Robert's yes
 - [ ] #7 python evaluate.py --quick no new FAIL; esp32-combo build; bench run by otgw-bench-tester in underfloor mode shows the cut at 22.0 and the resume at 22.1 in the narration
@@ -67,4 +67,6 @@ AC5 ticked by otgw-poc-dev 2026-12-07 14:5x (coordinator 14:56 accepted the gate
 
 2026-12-07 20:5x (otgw-dev), register check: entry 592 (Q-COLD21b = B, Sergeant D 2026-12-04 12:16 UTC, https://discord.com/channels/812969634638725140/1578384539061854299 as in the entry) + entries 560 (underfloor cold 22), 98 (at or below), 199 (radiators keep 0.5). ADR-322 Proposed; AC6 (Robert's yes) open, so NO src change yet (coordinator 20:39). TEST-ONLY DRAFT written, not committed, not in origin: tests/test_sat_cold_hysteresis_per_system_3253.py (5 tests, real SATcontrol.ino constants and helper text + real SATchEnable.h compiled): RED on origin/dev 14ef11e05+: 'Ran 5 tests FAILED (failures=5)' (no satGetColdHysteresis helper, one 0.5 band for both; radiator test fails only because the helper is missing); GREEN with the parked src draft (helper satGetColdHysteresis(), SAT_COLD_HYSTERESIS_FLOOR_C 0.0f, 3 call sites, no '+ 0.0 hysteresis' text): 'Ran 5 tests OK'. The src draft is kept as OTGW-field-data scratch 3253_src_draft.patch (scratchpad of this session), applied only to run the green, then reverted. When the fix is released also update: tests/test_sat_cold_setpoint_underfloor.py test_after_a_cut_heating_resumes_above_22_5_hysteresis_stays (expects 22.5 stays off for underfloor), tests/test_sat_cold_hysteresis_source.py test_band_is_half_degree (still fine for the radiator constant), tests/test_sat_cold_cut_min_burn.py mutant lines 239-240 (latch line text changes to satGetColdHysteresis()), tests/test_sat_zone_aggregation.py (22.5 expectations).
 2026-12-07 20:4x otgw-architect: ADR-322 Accepted via adr-kit (adr answer OQ1 = within the decision line, max median extra starts/day 2.0; adr accept --confirm). Robert, interactive, 20:41, relayed by the coordinator: 'Ja, accepteren (Recommended)'. Strict lint: no FAIL on ADR-322 after expanding OTGW/PID/PWM inline (clarity gate); tests/test_adr_governance.py 17 passed. README: ADR-311 note and ADR-322 entry now Accepted. AC6 ticked (written as Proposed 320290e26, README note, relate both ways, accepted after the sim and Robert's yes).
+
+21:1x TASK-3253 host evidence (wt-sat; SATcontrol.ino: satGetColdHysteresis() 0.0 underfloor / 0.5 radiators, SAT_COLD_HYSTERESIS_FLOOR_C). Red on old code: tests/test_sat_cold_hysteresis_per_system_3253.py failures=5; green with the patch 5/5. Related files, one at a time, all OK: cold_setpoint_underfloor 5, cold_hysteresis_source 4, cold_hysteresis_day 1, cold_cut_min_burn 12 (mutants band-no-wait and cutoff-waits RED, fix green), pwm_override 84, overshoot_sustain 83, slave_lowload 12, tolerance_band 30, mode_guards_3151 12, pwm_anchors 67, hp_pwm 35, no_return_ignition 19, continuous_startup 11, pwm_start_limit 27, dhw_schedule_3151 4, pwm_frozen_flow_dhw 12, pwm_tap_replay 6, ceiling_paths 9, cycle_classifier 44, zone_aggregation 16, max_tset 38, follow_thermostat 48, frost_guard 24, sim_boiler_model 8, loop_integration 26. Evaluator quick gate: 104 pass, 0 warn, 0 fail. NOT verified: build, bench (AC7), ADR-322 acceptance (architect, AC6).
 <!-- SECTION:NOTES:END -->

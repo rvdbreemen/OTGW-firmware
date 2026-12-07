@@ -71,6 +71,7 @@ static bool satIsEnabled() { return true; }
 static float satGetColdSetpoint() { return 28.2f; }
 // TASK-1547: latched cold cutoff (SATcontrol.ino satColdThreshold/_sat_coldCut, outside the cut block); never cut here.
 static const float SAT_COLD_HYSTERESIS_C = 0.5f;
+static float satGetColdHysteresis() { return SAT_COLD_HYSTERESIS_C; }   // TASK-3253: per heating system in the firmware; the harness has radiators
 @COLDCUT@
 static float satGetBaseOffset() { return 27.2f; }
 static float satGetMaxSetpoint() { return 62.0f; }

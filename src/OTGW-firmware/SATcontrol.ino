@@ -140,7 +140,8 @@ static const float SAT_HC_REF_TEMP           = 20.0f;   // Reference temperature
 static const float SAT_MIN_SETPOINT          = 10.0f;   // Minimum boiler setpoint °C
 static const float SAT_COLD_SETPOINT_RAD     = 28.2f;   // Radiators: requested setpoint below this => no heating, boiler off (TASK-891.2)
 static const float SAT_COLD_SETPOINT_FLOOR   = 22.0f;   // Underfloor: requested setpoint at or below this => no heating, boiler off (22 as thermo-nova and 5.1.0: Sergeant D entry 560, TASK-3167)
-static const float SAT_COLD_HYSTERESIS_C     = 0.5f;    // Once cut off, heat again only above cold + 0.5 (TASK-1547, Sergeant D entry 199)
+static const float SAT_COLD_HYSTERESIS_C     = 0.5f;    // Radiators: once cut off, heat again only above cold + 0.5 (TASK-1547, Sergeant D entry 199)
+static const float SAT_COLD_HYSTERESIS_FLOOR_C = 0.0f;  // Underfloor: no hysteresis, heating resumes above the cold setpoint 22.0 as 5.1.0 (Sergeant D entry 592, TASK-3253, ADR-322)
 static const float SAT_MAX_SETPOINT_DEFAULT  = 75.0f;   // Default max boiler setpoint °C
 static const float SAT_FLOW_OFFSET_CONTINUOUS = 5.0f;   // Flow temp offset for continuous mode smoothing
 static const float SAT_PWM_MIN_ON_SEC        = 180.0f;  // Min flame-on time in PWM mode (matches Python HEATER_STARTUP_TIMEFRAME = 180s)
@@ -458,6 +459,14 @@ static float satGetColdSetpoint()
                                                                  : SAT_COLD_SETPOINT_RAD;
 }
 
+// Per-heating-system hysteresis of the cold cutoff: radiators 0.5 C (entry 199), underfloor none (entry 592, TASK-3253).
+// Every read of the hysteresis (threshold, latch, narration) goes through this function.
+static float satGetColdHysteresis()
+{
+  return (satGetEffectiveHeatingSystem() == SAT_HSYS_UNDERFLOOR) ? SAT_COLD_HYSTERESIS_FLOOR_C
+                                                                 : SAT_COLD_HYSTERESIS_C;
+}
+
 // Cold cutoff state, latched once per control tick by satColdCutoffLatched (TASK-1547, entry 199).
 static bool _sat_coldCut = false;
 // Tolerance band on the heating demand (TASK-1887, ADR-250; entries 326, 328, 361, 376, 378, 384). _sat_tolErr is the band input
@@ -478,12 +487,12 @@ static bool satColdCutActive()
 }
 
 // Threshold every "requested setpoint at or below the cold setpoint" test compares against: the cold
-// setpoint while heating and cold + SAT_COLD_HYSTERESIS_C while cut off. After the tick's
+// setpoint while heating and cold + satGetColdHysteresis() while cut off. After the tick's
 // latch update, "requested <= satColdThreshold()" equals satColdCutActive(), so the CS override, the CH bit,
 // the PWM gates, the overshoot switch, the PWM exits and the 3 s refresh all see the same state between ticks.
 static float satColdThreshold()
 {
-  return satGetColdSetpoint() + (_sat_coldCut ? SAT_COLD_HYSTERESIS_C : 0.0f);
+  return satGetColdSetpoint() + (_sat_coldCut ? satGetColdHysteresis() : 0.0f);
 }
 
 // Returns max PWM cycles per hour for the current heating system
@@ -8779,7 +8788,7 @@ static void satControlLoopRun()
   if (pidOutput > maxSetpoint) pidOutput = maxSetpoint;
   _sat_requestedSetpoint = pidOutput;   // thermo-nova requested_setpoint (climate.py:394), read by the 3 s refresh and the MQTT publish
   // Cold cutoff latch, once per tick before any user reads satColdThreshold() (TASK-1547, entry 199).
-  _sat_coldCut = satColdCutoffLatched(pidOutput, satGetColdSetpoint(), _sat_coldCut, SAT_COLD_HYSTERESIS_C);
+  _sat_coldCut = satColdCutoffLatched(pidOutput, satGetColdSetpoint(), _sat_coldCut, satGetColdHysteresis());
   // TASK-1887 tolerance band (ADR-250): the latch from _sat_tolErr (set above), then the 180 s minimum burn (entries 275, 376)
   // before a stop takes effect. The stop only clears the CH bit below; CS, PWM and the PID keep running (entries 361, 384).
   {
@@ -8909,8 +8918,11 @@ static void satControlLoopRun()
     _sat_narrCold = coldCutoff;
     if (coldCutoff) satNarratef_P(PSTR("Heating off: requested %.1f is at or below the cold setpoint %.1f"),
                                   pidOutput, satGetColdSetpoint());
-    else            satNarratef_P(PSTR("Heating on: requested %.1f is above the cold setpoint %.1f + %.1f hysteresis"),
-                                  pidOutput, satGetColdSetpoint(), SAT_COLD_HYSTERESIS_C);
+    else if (satGetColdHysteresis() > 0.0f)
+                    satNarratef_P(PSTR("Heating on: requested %.1f is above the cold setpoint %.1f + %.1f hysteresis"),
+                                  pidOutput, satGetColdSetpoint(), satGetColdHysteresis());
+    else            satNarratef_P(PSTR("Heating on: requested %.1f is above the cold setpoint %.1f"),
+                                  pidOutput, satGetColdSetpoint());
   }
   if (coldCutoff) {
     finalSetpoint = SAT_MIN_SETPOINT;

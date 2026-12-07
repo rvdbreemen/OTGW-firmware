@@ -237,8 +237,8 @@ class ColdCutMinBurn(unittest.TestCase):
     def test_mutant_cutoff_waits_for_the_min_burn_again(self):
         # the TASK-1652 rule: a latched cutoff is deferred while the ON phase's flame is younger than 180 s
         exe = build(Path(self.tmp.name) / "m1", edits=[(
-            "  _sat_coldCut = satColdCutoffLatched(pidOutput, satGetColdSetpoint(), _sat_coldCut, SAT_COLD_HYSTERESIS_C);",
-            "  _sat_coldCut = satColdCutoffLatched(pidOutput, satGetColdSetpoint(), _sat_coldCut, SAT_COLD_HYSTERESIS_C) && !satPwmColdCutWaitsForMinBurn();   // MUTANT")])
+            "  _sat_coldCut = satColdCutoffLatched(pidOutput, satGetColdSetpoint(), _sat_coldCut, satGetColdHysteresis());",
+            "  _sat_coldCut = satColdCutoffLatched(pidOutput, satGetColdSetpoint(), _sat_coldCut, satGetColdHysteresis()) && !satPwmColdCutWaitsForMinBurn();   // MUTANT")])
         rows = self.run_sc([(40, "flame", 1), (85, "pid", 20)], exe=exe)
         self.assertNotEqual(self.first_cut(rows), 90, "the mutant must delay the cutoff, got %r" % self.first_cut(rows))
         print("\nMUTANT cutoff-waits RED: first cut at %r instead of 90" % self.first_cut(rows))

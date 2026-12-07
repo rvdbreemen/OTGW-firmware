@@ -4,7 +4,8 @@
 The cold setpoints are read from the REAL src/OTGW-firmware/SATcontrol.ino (SAT_COLD_SETPOINT_FLOOR and SAT_COLD_SETPOINT_RAD, and the mapping in
 satGetColdSetpoint()); the rule is run through the REAL SATchEnable.h (satColdCutoffLatched, satChEnableDecide) compiled on the host.
 Red on the code before TASK-3167 (underfloor 21.0: a request of 22.0 heats with CH=1); green after (22.0 idles with CH=0, 22.1 heats).
-Entry 98 'at or below' stays, entry 199 hysteresis 0.5 stays (our interpretation: resume above 22.5), radiators stay 28.2.
+Entry 98 'at or below' stays, radiators stay 28.2. The 0.5 hysteresis of entry 199 applies to radiators only since entry 592
+(TASK-3253): underfloor resumes above 22.0 (tests/test_sat_cold_hysteresis_per_system_3253.py).
 Run: python tests/test_sat_cold_setpoint_underfloor.py
 """
 import re
@@ -63,8 +64,8 @@ class UnderfloorColdSetpoint(unittest.TestCase):
     def tearDownClass(cls):
         cls.tmp.cleanup()
 
-    def run_rule(self, cold, *reqs):
-        out = subprocess.run([str(self.exe), str(cold), "0.5"] + [str(r) for r in reqs], capture_output=True, text=True, check=True).stdout
+    def run_rule(self, cold, *reqs, band=0.0):
+        out = subprocess.run([str(self.exe), str(cold), str(band)] + [str(r) for r in reqs], capture_output=True, text=True, check=True).stdout
         return {float(l.split()[0]): tuple(int(x) for x in l.split()[1:]) for l in out.strip().splitlines()}
 
     def test_the_underfloor_constant_is_22_and_the_radiator_constant_stays_28_2(self):
@@ -85,14 +86,14 @@ class UnderfloorColdSetpoint(unittest.TestCase):
         self.assertEqual(r[22.1][cutH], 0, "22.1 from heating: heats")
         self.assertEqual(r[22.1][chH], 1, "22.1 from heating: CH on")
 
-    def test_after_a_cut_heating_resumes_above_22_5_hysteresis_stays(self):
-        r = self.run_rule(constant("SAT_COLD_SETPOINT_FLOOR"), 22.1, 22.4, 22.5, 22.6)
-        self.assertEqual(r[22.4][3], 0, "cut state, 22.4: stays off")
-        self.assertEqual(r[22.5][3], 0, "cut state, 22.5: stays off (at or below cold + 0.5)")
-        self.assertEqual(r[22.6][3], 1, "cut state, 22.6: heats again")
+    def test_after_a_cut_underfloor_heating_resumes_above_22_0_no_hysteresis(self):
+        r = self.run_rule(constant("SAT_COLD_SETPOINT_FLOOR"), 22.0, 22.1, 22.4, 22.6, band=constant("SAT_COLD_HYSTERESIS_FLOOR_C"))
+        self.assertEqual(r[22.0][3], 0, "cut state, exactly 22.0: stays off (entry 98)")
+        self.assertEqual(r[22.1][3], 1, "cut state, 22.1: heats again (entry 592)")
+        self.assertEqual(r[22.4][3], 1, "cut state, 22.4: heats")
 
     def test_radiators_keep_28_2(self):
-        r = self.run_rule(constant("SAT_COLD_SETPOINT_RAD"), 28.2, 28.3)
+        r = self.run_rule(constant("SAT_COLD_SETPOINT_RAD"), 28.2, 28.3, band=constant("SAT_COLD_HYSTERESIS_C"))
         self.assertEqual(r[28.2][1], 0)
         self.assertEqual(r[28.3][1], 1)
 

@@ -85,7 +85,7 @@ enum { SAT_MODE_CONTINUOUS = 0, SAT_MODE_PWM = 1 };
 #define SATDebugTln(x) ((void)0)
 #define satNarrate_P(x) ((void)0)
 #define satNarratef_P(...) ((void)0)
-static const float SAT_MIN_SETPOINT = 10.0f; static const float SAT_COLD_HYSTERESIS_C = 1.0f;
+static const float SAT_MIN_SETPOINT = 10.0f; static const float SAT_COLD_HYSTERESIS_C = 1.0f; static float satGetColdHysteresis() { return SAT_COLD_HYSTERESIS_C; }
 static bool _sat_narrAtMax = false, _sat_coldCut = false; static float _sat_requestedSetpoint = 0.0f;
 static bool satColdCutoffLatched(float, float, bool l, float) { return l; }
 // TASK-1887: the tolerance-band latch sits in this cut too (stubbed: demand stays on, no stop)
