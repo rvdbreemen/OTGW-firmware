@@ -8303,9 +8303,13 @@ static void satDiagEventsStep(const SatDiagIn& in)
   }
 
   // heating failure: back-to-back 15 min windows while SAT stays at the maximum
+  // TASK-3298, entry 510 (Q-3112b A): a flag already raised stays until the next 15 min result through a band pause. In a pause the PID keeps
+  // running and its request can fall below the maximum (atMax false); this clear then sat before the bandOff return below and lifted the flag
+  // and the entry-358 self-tune exclusion (ti.diagEvent, SATcontrol.ino:8965 at TASK-3298). The window restarts either way; only the clear waits for the
+  // pause to end. Outside a pause nothing changes.
   if (!in.atMax || !in.roomValid) {
     _sat_hfSinceMs = 0;
-    if (state.sat.bHeatingFailure) {
+    if (state.sat.bHeatingFailure && !in.bandOff) {
       state.sat.bHeatingFailure = false;
       DebugTf(PSTR("SATEVENT heating_failure=0 reason=%s\r\n"), in.atMax ? "room_invalid" : "below_max");
     }

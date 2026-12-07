@@ -107,8 +107,13 @@ int main(int argc, char** argv) {
     // pause (CH not asked) in which the room cools by 0.6 C, then CH asked again; the asked time itself rises 0.6 C per 15 min.
     // "hf_hold": a real failure is flagged, then a band pause: the flag stays.
     const bool band = (c == "hf_band"), hold = (c == "hf_hold");
+    // TASK-3298 (entry 510): "hf_holddrop": the failure is flagged at tick 30, then a band pause from tick 35 in which the PID request falls
+    // below the maximum (atMax false, the PID keeps running) and stays below after the pause (tick 45): inside the pause the flag stays, after
+    // it the ordinary below-the-maximum clear applies. "hf_dropnb": the same drop with no band pause: cleared at once, as before.
+    const bool holddrop = (c == "hf_holddrop"), dropnb = (c == "hf_dropnb");
     if (band) risePerWindow = 0.6f;
-    const int N = band ? 90 : (hold ? 50 : 70);
+    const int N = band ? 90 : (hold ? 50 : ((holddrop || dropnb) ? 60 : 70));
+    int mid = -1;
     float room = 19.0f;
     for (int i = 0; i < N; i++, t += 30000) {                // 35 min
       SatDiagIn d = in0(t); d.atMax = atMax; d.roomValid = !(invalid && i == 20);
@@ -121,14 +126,19 @@ int main(int argc, char** argv) {
       } else if (hold) {
         d.chAsked = i < 35; d.bandOff = i >= 35;
         d.room = 19.0f + 0.2f * (float)(i < 35 ? i : 35) / 30.0f;
+      } else if (holddrop || dropnb) {
+        const bool pause = holddrop && i >= 35 && i < 45;
+        d.atMax = i < 35; d.chAsked = !pause; d.bandOff = pause;
+        d.room = 19.0f + 0.2f * (float)(i < 35 ? i : 35) / 30.0f;
       } else {
         d.room = 19.0f + risePerWindow * (float)i / 30.0f;    // 30 ticks = 15 min
       }
       satDiagEventsStep(d);
       if (state.sat.bHeatingFailure && firstTick < 0) firstTick = i;
+      if (i == 44) mid = (int)state.sat.bHeatingFailure;
     }
-    printf("first=%d active=%d events=%u start=%.2f end=%.2f\n", firstTick, (int)state.sat.bHeatingFailure,
-           (unsigned)state.sat.iHfEvents, state.sat.fHfRoomStart, state.sat.fHfRoomEnd);
+    printf("first=%d active=%d events=%u start=%.2f end=%.2f mid=%d\n", firstTick, (int)state.sat.bHeatingFailure,
+           (unsigned)state.sat.iHfEvents, state.sat.fHfRoomStart, state.sat.fHfRoomEnd, mid);
   }
   printf("LOG\n%s", g_log.c_str());
   return 0;
@@ -217,6 +227,24 @@ class DiagEvents(unittest.TestCase):
     def test_a_flagged_failure_stays_through_a_band_pause_q428a(self):
         r, _ = self.run_case("hf_hold")
         self.assertEqual((r["first"], r["active"], r["events"]), ("30", "1", "1"))
+
+    def test_a_flagged_failure_survives_the_pid_dropping_below_the_maximum_inside_a_band_pause_3298(self):
+        # TASK-3298, entry 510: "an already raised flag is kept until the next 15 minute result" through a band pause. In a pause the
+        # PID keeps running and its request can fall below the maximum (atMax false): the old code cleared the flag on that tick,
+        # before the band return, and with it the entry-358 self-tune exclusion. Tick 44 is the last tick inside the pause (35-44).
+        r, log = self.run_case("hf_holddrop")
+        self.assertEqual((r["first"], r["events"]), ("30", "1"))
+        self.assertEqual(r["mid"], "1", "the flag is still raised at the end of the pause")
+
+    def test_the_ordinary_clear_outside_a_band_pause_is_unchanged_3298(self):
+        # no behaviour change outside a pause: after the pause (tick 45) with the request still below the maximum, and in the run
+        # without any pause, the flag is cleared with the reason below_max as before
+        r, log = self.run_case("hf_holddrop")
+        self.assertEqual(r["active"], "0", "after the pause the request is still below the maximum: the ordinary clear")
+        self.assertIn("SATEVENT heating_failure=0 reason=below_max", log)
+        r, log = self.run_case("hf_dropnb")
+        self.assertEqual((r["mid"], r["active"]), ("0", "0"), "no band pause: cleared on the first tick below the maximum")
+        self.assertIn("SATEVENT heating_failure=0 reason=below_max", log)
 
     def test_below_the_maximum_or_an_invalid_room_gives_none(self):
         self.assertEqual(self.run_case("hf_below")[0]["events"], "0")
