@@ -3,11 +3,11 @@ id: TASK-3162
 title: >-
   Test: poll-spread-hidden 'one tab ... never dispatch together' is a timing
   flake under machine load
-status: In Progress
+status: Done
 assignee:
   - '@otgw-webui'
 created_date: '2026-11-28T18:05:00Z'
-updated_date: '2026-12-07T20:51:21Z'
+updated_date: '2026-12-07T21:01:24Z'
 labels:
   - test
 milestone: 2.1.0
@@ -38,3 +38,9 @@ tests/webui/poll-spread-hidden.test.mjs, test 'one tab: health, sat/status and w
 
 COVERAGE (scope of the fix, not a defect): only timer-dispatched requests count as periodic polls. An event-driven duplicate (an extra health or sat/status request with the same endpoint that follows an event, a retry or a reconnect, with no timer behind it) is NOT seen by this test; it neither passes nor fails it. Such a duplicate would have to be caught by a separate test of the event paths. Observed in the stalled runs: health and sat/status requests off the 15 s / 30 s grid (about 50 s apart) were event-driven and are now excluded from the gap check, as they have no schedule.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+2026-12-07 otgw-webui. Pushed f1d3f7fae on origin/dev: tests/webui/poll-spread-hidden.test.mjs + task file; no src, no bump, no build. CAUSE: the old test stamped the DELIVERY time of a poll; a page-thread stall delivers due timers back to back, so polls scheduled 7.5 s virtual apart looked ~9 ms real apart. REPRODUCTION (forced stall, 350 ms blocked per second, no machine load): old test logic 3/3 red (475 / 490 / 460 ms apart), same old test without stall 2/2 green. FIX: the instrument wraps the real setTimeout/setInterval calls of v2.js and stamps each fetch with the virtual time its timer was scheduled for; the 2.5 s virtual floor is unchanged; the poll-count wait is bounded instead of one fixed sleep; a second test runs the check under the forced stall. Whole file after rebase on 835e54c03: 6/6 green (3 runs in a row before the rebase, 1 after). MUTANTS (v2.js copy via OTGW_DATA_DIR, both one-tab tests, 8/8 red): sat/status in health's phase (40 / 50 ms apart), weather on the health timer (30 / 45), sat offset constant 7500 -> 1250 (1295 / 1340), health period constant 15000 -> 7500 (40 / 55). Coverage limit: only timer-dispatched requests count as polls; an event-driven duplicate of the same endpoint is not seen by this test (coverage, not a defect). NOT verified: no 10x run under a stress process (the forced stall replaces it), the natural flake of 2026-11-28 was not seen again, other tests/webui files not re-swept, no device.
+<!-- SECTION:FINAL_SUMMARY:END -->
