@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-02T11:42:00Z'
-updated_date: '2026-12-07T09:16:06Z'
+updated_date: '2026-12-07T09:17:39Z'
 labels:
   - telemetry
 milestone: 2.0.0
@@ -38,4 +38,6 @@ Follow-up of the telemetry flip review (architect second read, 2026-12-02), ADR-
 2026-12-03 23:3x otgw-poc-dev: stays In Progress by coordinator order. AC#3 (bench decode on a Classic AND an OT-Direct unit: a command typed on port 25238, for example GW=1 or SB=, leaves no bridge text in the recording; only the derived PR=<letter> cycle and its answers appear) is handed to otgw-bench-tester on the next firmware build that contains a bridge command path. Architect note to match: a bridge settings command starts a full PR= read-back cycle (up to 15 letters), not a single PR=x.
 
 2026-12-07 10:1x (otgw-dev), AC3 reading (coordinator OK 10:08): the .63 Classic decode (see TASK-3210 notes of the same time) shows a command sent over port 25238 is not in the remote telemetry stream (EV_PIC_CMD 0, answer line present). AC3 asks for a Classic unit AND an OT-Direct unit: the OT-Direct leg is open (.76 has no recorder ring; a PSRAM OT-Direct unit is needed). 'after the flip build only': question to otgw-architect, via the coordinator, what it means for the .63 recording (taken with the 574+831b2ae image, telemetry stream on).
+
+2026-12-07 10:2x (otgw-dev), architect reading relayed by the coordinator 10:13 (task-3194 lines 21/28/34-38, ADR-217:96/98, ADR-302:145): 'after the flip build only' = a build that contains daaaf3c0f (574 qualifies); SAT off on a Classic is the right case; BUT AC3 asks for a typed command on port 25238 such as GW=1 or SB= during the recording (expected: no bridge text in the stream, only the derived PR= read cycle and the answers). The bench-tester typed PR=A (itself a report command), which does not count as the intended command. So AC3 stays OPEN: a GW=/SB= run on .63 after the 1 h soak (coordinator schedules it, about 11:08) plus the OT-Direct half on a unit WITH PSRAM (field tester; .76 has no recorder ring).
 <!-- SECTION:NOTES:END -->

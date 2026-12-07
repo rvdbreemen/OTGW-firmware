@@ -8,7 +8,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-02T21:08:00Z'
-updated_date: '2026-12-07T09:16:01Z'
+updated_date: '2026-12-07T09:17:44Z'
 labels:
   - telemetry
 milestone: 2.0.0
@@ -63,4 +63,6 @@ Filed through a scratch copy of the backlog directory (id 3210, coordinator deci
 2026-12-05 06:3x otgw-poc-dev, POINT 3 DECIDED (AC #3). Robert, verbatim: "a" (lowercase), DM 1578644143171833867, 2026-12-05 05:28:13Z (06:28 local), a Discord reply to the coordinator DM 1578643849155448973 that carried my question; relayed by the coordinator, I did not read the DM. Option A: accept the answer to a bridge command (EV_RESPONSE event and debug line, OTGW-Core.ino:6639 Debugln(buf) at dev c544db589) in the recording as a named residual risk until the whitelist; ADR-302 decision 8 is amended through adr-kit by otgw-architect (one ADR author). Reason given in the question: the answer is device output, not user input; option B (origin tracking, mute depth) touches the command/answer chain of OT-Direct and the PIC for a small residual; the mute is one slot per task (RemoteTelemetryDevice.h:302-305) and checkCommandResponse() clears it (OTGW-Core.ino:4317, 4325). Risk named: a bridge command whose answer carries a sensitive value would land in the recording; the scrub is a blacklist (ADR-312). My example of such a value (a user-set label) is a GUESS, not checked. No code change for point 3. AC #5 (ADR update) waits for the architect's ADR.
 
 2026-12-07 10:1x (otgw-dev), AC4 reading against the AC text (coordinator OK 10:08): Classic leg .63, beta.574+831b2ae, poc-dev decode of 39 raw batches 07:07-07:14Z, window 07:12:00-07:14:00Z: port 25238 PR=A x2: 'OTDirect bridge: Sending' 0, '> PR=A' 0, 'OTD: cmd' 0, 'Net2Ser' 0, ring-full 0, EV_PIC_CMD 0, answer 'A=...6.8' 2/2, REST PR=G 2/2 with its answer. The command itself missing from the recorder is the EXPECTED result. AC4 stays OPEN: (a) OT-Direct leg: .76 has no PSRAM and therefore no recorder ring (bench-tester 08:20), so repeating it on .76 proves nothing; an OT-Direct unit WITH PSRAM is needed (field tester), (b) 'telnet still shows every line' is covered at host level only (tests/test_remote_telemetry_bridge_mute_real.py test_the_bridge_echo_line_is_on_telnet_and_not_in_the_recorder and the ring-full twin; NOT bench evidence), (c) 'port 25238 byte-transparent with SAT off (ADR-217)' is covered at host level by tests/test_bridge25238_sat_filter.py test_1_sat_off_is_byte_transparent (real handlePICSerial slice), not bench evidence.
+
+2026-12-07 10:2x (otgw-dev), same architect reading (via the coordinator 10:13): the 25238 command to type for AC4 is GW=1 or SB= (not PR=A); the .63 run of 07:12Z with PR=A is partial evidence only. AC4 stays OPEN: GW=/SB= run on .63 after the soak, OT-Direct half on a PSRAM unit.
 <!-- SECTION:NOTES:END -->
