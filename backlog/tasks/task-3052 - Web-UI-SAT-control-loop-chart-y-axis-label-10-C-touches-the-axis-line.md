@@ -4,7 +4,7 @@ title: 'Web UI SAT control-loop chart: y-axis label -10 C touches the axis line'
 status: Done
 assignee: []
 created_date: '2026-11-25T10:06:00Z'
-updated_date: '2026-12-06T23:31:20Z'
+updated_date: '2026-12-07T00:23:05Z'
 labels:
   - webui
   - ux
@@ -35,6 +35,8 @@ Seen in the bench screenshot S15 (OTGW-field-data/bench-63/2026-11-25_beta-candi
 2026-12-07 00:29 otgw-architect, AC audit of the triage closure (workflow wf_0267552a-6a1, skeptic re-check of each tick; citations re-opened on origin/dev 2026-12-07 00:1x): AC1 OPEN, no waiver recorded (no maintainer words for this AC). Proposal only, for Robert's morning list: what was checked: Code at origin/dev: v2.js:3989 txtEl adds text-anchor="end" for class yl, v2.js:3991 ylEl(yy,s) = txtEl(C_X0 - 4, yy, s, 'yl'); v2.js:3660/3663/3665 lane, percent and temperature labels drawn at x0 - r(4*s) with 'yl'; v2.css:300 .axis-txt.yl{text-anchor:end}. Tests in 13f38dba4: tests/webui/chart-ylabel-axis-3052.test.mjs (real drawPanelChart, asserts 7 labels end at x <= C_X0-3) and tests/webui/polish-3058-3052-browser.test.mjs (headless Chrome getBBox, right <= 31, left >= -0.5, widths 375 and 1400, page data-theme="light"). Screenshots docs/evidence/2026-11-27_webui-3058-3052/before|after/chart-1400.png opened this session: before shows -10 C against the axis, after shows a gap. Gaps: onl Risk that stays: Low: the label position is set by an SVG attribute independent of theme, so dark mode is very likely fine, but neither dark theme nor the real SAT page at 390 px was rendered and checked; a theme-specific font or CSS override could still make a label touch the axis unseen. Proposed follow-up: none || AC2 TICKED. Evidence (checked on origin/dev, recorded runs are from the session that produced them): Commit 13f38dba4 on origin/dev adds tests/webui/polish-3058-3052-browser.test.mjs (headless Chrome, getBBox assertion per y label at 375 and 1400 px) and before/after screenshots docs/evidence/2026-11-27_webui-3058-3052/before/chart-375.png, chart-1400.png and after/chart-375.png, chart-1400.png. Opened after/chart-1400.png and before/chart-1400.png this session: before shows '-10 C' touching the axis, after shows all labels right-aligned with a gap before the axis.
 
 2026-12-06 otgw-webui, evidence re-run on lane ba-3262 (origin/dev e4f3ec5d5 + 3262): chart-ylabel-axis-3052 3/3 pass, polish-3058-3052-browser 4/4 pass (real v2.js in headless Chrome, 375 and 1400 px, light theme; before/after screenshots are in 13f38dba4). Not covered by a measurement: the AC wording 390 px (tested 375, narrower) and the dark theme (the test states that dark changes colour only, not position; no dark screenshot taken now).
+
+2026-12-07 otgw-webui, remaining gap for AC1: my evidence covers 375 and 1400 px in the light theme only (chart-ylabel-axis-3052 3/3, polish-3058-3052-browser 4/4). 390 px and the dark theme are NOT measured; AC1 stays unticked until someone runs them (bench-tester in a Chrome session, or a test extension). No claim beyond that.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
