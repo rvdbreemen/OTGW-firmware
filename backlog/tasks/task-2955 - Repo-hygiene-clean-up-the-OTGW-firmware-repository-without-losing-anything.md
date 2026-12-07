@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-11-20T14:05:00Z'
-updated_date: '2026-12-07T00:07:49Z'
+updated_date: '2026-12-07T00:10:00Z'
 labels:
   - repo-hygiene
 milestone: 2.0.0
@@ -56,4 +56,6 @@ Plan corrections from otgw-docs' dry run (2026-11-20): C6.7 keeps a stub (ADR-09
 2026-11-21 phase 2 C7 (otgw-docs): dangling paths (F4) in copilot-instructions, AGENTS.md, WEBSOCKET_FLOW and manual ch08/h08; docs/adr/README.md on the Copilot ADR skill (F5, D4)
 
 2026-12-07 01:07 otgw-architect, read-only remote-branch inventory (git fetch --prune, origin/dev cdb914e18): 7 remote branches. HARD-keep: dev, main (v1.7.11), otgw-1.x.x, gh-pages (Pages). KEEP: sat/id25-principle (cc8ee3d61, Robert's branch rule for TASK-3036, merge only after a real-boiler check, task notes :41/:45; he confirmed 'A: echte-ketelcheck eerst' on 2026-12-06 23:58). ASK: claude/funny-franklin-ybf9jh (1c2818bdc, 2026-11-29, a cloud session's agentic-setup docs branch, 24 commits not in dev): its owner or the coordinator decides. ACTION READY, NOT DONE: task1757-staged-connect (4d277aaeb, 2 commits not in dev: b7aefce5f the TASK-1757 MQTT staged connect, 4d277aaeb notes; kept off dev by Robert 2026-11-10). The plan's decision D2 (Robert 'A', DM 1573349163083505787, 2026-11-20) says archive tag, then delete. No archive/task1757* tag exists yet (31 archive/* tags, none for it). Steps for the coordinator's slot: git tag archive/task1757-staged-connect origin/task1757-staged-connect; push the tag to the NAS backup remote per D1; check it with ls-remote; then git push origin --delete task1757-staged-connect. I did not do this: a remote branch delete is an outward action the coordinator assigns. Local branches: 85 in this repo (all worktrees share them); the plan's 26 delete and 13 archive rows were not re-audited this session.
+
+2026-12-07 01:09 otgw-architect, coordinator GO 01:09 under Robert's D2 'A' (DM 1573349163083505787): task1757-staged-connect archived and deleted. (1) git tag archive/task1757-staged-connect on origin/task1757-staged-connect: tag commit 4d277aaeb6ef0cf18216c8e34cc09c5b4d17b12b = branch tip 4d277aaeb6ef0cf18216c8e34cc09c5b4d17b12b. (2) git push backup refs/tags/archive/task1757-staged-connect: '[new tag]'. (3) git ls-remote backup: 4d277aaeb6ef0cf18216c8e34cc09c5b4d17b12b refs/tags/archive/task1757-staged-connect. (4) git push origin --delete task1757-staged-connect: '- [deleted]'; ls-remote origin for the branch returns empty. claude/funny-franklin-ybf9jh kept, on Robert's morning list; sat/id25-principle kept. Tag local and on the NAS backup only (D1), not on GitHub.
 <!-- SECTION:NOTES:END -->
