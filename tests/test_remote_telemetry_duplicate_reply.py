@@ -137,10 +137,18 @@ int main() {
 
 
 def count_lines():
+    """The slice between two markers of remoteTelemetryUpload(). A moved or renamed marker, or a slice that lacks one of the three counters, is a hard error: the test fails, it never passes on an empty cut."""
     src = read("RemoteTelemetryDevice.h")
-    i = src.index("rtel::Outcome o = st == 409")
-    j = src.index("// TASK-2901: telnet only", i)
-    return src[i:j]
+    a, b = "rtel::Outcome o = st == 409", "// TASK-2901: telnet only"
+    if src.count(a) != 1 or src.count(b) != 1:
+        raise AssertionError("counting-line markers not found exactly once in RemoteTelemetryDevice.h: " + repr((src.count(a), src.count(b))))
+    i = src.index(a)
+    j = src.index(b, i)
+    cut = src[i:j]
+    for need in ("remoteTelemetrySent++", "remoteTelemetryFailed++", "remoteTelemetryDuplicates++"):
+        if need not in cut:
+            raise AssertionError("the cut counting lines lack " + need)
+    return cut
 
 
 def run_count():
