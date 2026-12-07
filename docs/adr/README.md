@@ -740,6 +740,7 @@ Counts above are advisory rather than hand-maintained; the canonical set is the 
   Supersedes ADR-195. While SAT is the active controller one per-heating-system cold setpoint (28.2 C radiators, 21.0 C underfloor) replaces thermo-nova's `COLD_SETPOINT` 22 at every ported site, with the cutoff at `<=`, and the CH bit is set only in the listed places, each with its reason. Guideline-level, no CI gate. Decision 4 (CH cadence) is replaced by ADR-203.
 
   **Amended by ADR-311** (Accepted 2026-12-04): the underfloor cold setpoint is 22.0 C (Sergeant D entry 560), not 21.0.
+  **Amended by ADR-332** (Proposed): a user setting SATminstartsetpoint (default 22) floors the CS on the pre-flame branches only; combining it with the cold setpoint (max) waits for Sergeant D (entries 561, 595, 596; TASK-3269).
 - **[ADR-203: SAT sends CS MM and CH on every control update (supersedes ADR-199 decision 4)](ADR-203-sat-sends-cs-mm-and-ch-on-every-control-update-supersedes-adr-199-decision-4.md)** 🆕 *(Accepted)*  
   While SAT is the active controller, a 5 s resend timer sends the latest CS=, MM= and CH= again, also when unchanged (Sergeant D entry 44, "Follow thermo-nova"); TC= stays on change only and the 3 s PWM ON refresh stays. Replaces ADR-199 decision 4 only. Guideline-level, no CI gate.
 
@@ -787,6 +788,7 @@ Counts above are advisory rather than hand-maintained; the canonical set is the 
 - **[ADR-268: Retire diagRec: the remote telemetry recorder's local ring becomes the one local diagnostic recorder](ADR-268-retire-diagrec-the-remote-telemetry-recorder-s-local-ring-becomes-the-one-local-diagnostic-recorder.md)** 🆕 *(Accepted, supersedes ADR-213 and ADR-214)*  
   Decision maker Robert (2026-11-20): diagRec is removed in full in 2.0.0, in the same change that brings the remote telemetry recorder's local ring (PSRAM 1.5 MB, 8 KB heap without PSRAM) into the normal build. `/api/v2/diag/recording*` keeps its paths and status keys, served from the new ring ("OTGWMIX1" download); the capture tool reads the new format or skips it. On acceptance it supersedes ADR-213 and ADR-214. Guideline-level (ADR-080); verified by the RecRing host test, a capture-tool fixture test and an `nm` check that no DiagRecorder symbol is left.
   **Amended by ADR-315** (Proposed): the same ring is also the upload's one outage buffer; the route serves only the last local recording's window.
+  **Correction (TASK-3026 bench, 2026-11-22):** without PSRAM the 8 KB heap ring is in practice not available. A local start needs one free block for the recorder buffers, its 10 KB task stack and the 8 KB ring, plus the 5120 B ADR-030 margin; otherwise it is refused before anything is allocated. On the no-PSRAM bench unit every start was refused ('free heap would drop below 5120 B', maxblock 28660). Decision 4 and the bench line of this ADR overstate it; ADR-315 decision 10 carries the correction.
 
 - **[ADR-215: Serve each web page as one gzipped file with an ETag (partly supersedes ADR-139, ADR-190 and ADR-192)](ADR-215-serve-each-web-page-as-one-gzipped-file-with-an-etag.md)** 🆕 *(Proposed)*  
   Guideline-level (ADR-080) with a test gate (`tests/test_webui_pages.py`, `tests/test_build_staging.py`). The build inlines each page's CSS, JavaScript and fonts (`scripts/webui_pages.py`) and gzips it: `v2.html.gz` and `FSexplorer.html.gz` on LittleFS, the update pages as gzipped PROGMEM arrays in the generated `updateServerHtml.h`. Every page is served with `Content-Encoding: gzip`, `no-cache` and an ETag, 304 on a match; FSexplorer stays self-contained; `scripts/ota_flash.py --webui` pushes the pages to a live board. Measured in PR #697: 1.1–1.4 s first load, no file 503s with two tabs (TASK-1640, GitHub #692).
@@ -822,6 +824,9 @@ Counts above are advisory rather than hand-maintained; the canonical set is the 
   While the largest free block is under 4096 B, a REST request with no completed response within 120 s makes a probe tick dead even when ICMP answers, and "MQTT connected" or a request that only arrived no longer counts as a witness. A unit with no REST request in the window keeps the ICMP rule of ADR-258/261, so a quiet healthy unit never restarts. Robert, interactive 2026-12-06 23:41: "A: ja, met guard tegen rustige units". TASK-2038.
 - **[ADR-331: The 7-day curve advice is reset by its own command, sat/advice_reset on MQTT and POST /api/v2/sat/advice_reset, which clears the RAM ring and /sat_advice7d.json together on the loop task (amends ADR-310)](ADR-331-the-7-day-curve-advice-is-reset-by-its-own-command-sat-advice-reset-on-mqtt-and-post-api-v2-sat-advice-reset-which-clears-the-ram-ring-and-sat-advice7d-json-together-on-the-loop-task-amends-adr-310.md)** 🆕 *(Proposed 2026-12-07)*  
   One command on both SAT surfaces clears the advice ring and its file in the same loop pass (REST queues, loop runs, as reset_water_total); a restore from a missing or empty file leaves an empty ring; reset_integral and flush never touch the advice. TASK-3173 AC12, milestone 2.1.0.
+
+- **[ADR-332: SAT minimum start setpoint: a user setting, default 22, floors the CS only until the flame lights; PWM OFF, cold cutoff and hot water keep their values (amends ADR-199)](ADR-332-sat-minimum-start-setpoint-a-user-setting-default-22-floors-the-cs-only-until-the-flame-lights-pwm-off-cold-cutoff-and-hot-water-keep-their-values-amends-adr-199.md)** 🆕 *(Proposed 2026-12-07)*  
+  Entries 561, 595, 596 (2.0.0 by entry 600): one value for all systems, 10 to 80, step 0.1; dropped at satIsFlameOn(); PWM OFF 10, cold cutoff 10, hot water, SAT off and frost guard never lifted; no floor in the entry-263 no-return window. Open: max with the cold setpoint (Sergeant D).
 
 - **[ADR-219: Translate the web UI with a t() helper, English built in, NL and DE packs on LittleFS](ADR-219-translate-the-web-ui-with-a-t-helper-english-built-in-nl-and-de-packs-on-littlefs.md)** 🆕 *(Accepted)*  
   Browser-language detection with a per-browser override (`otgw.lang`), English per-key fallback, NL/DE gzipped on LittleFS, later languages from jsDelivr pinned with SRI; web UI and settings help only, contracts stay English (TASK-1689).
@@ -1261,10 +1266,10 @@ Generated by `bin/adr-index`. Do not edit between the sentinels.
 
 | Metric | Count |
 | --- | ---: |
-| Total ADRs | 308 |
+| Total ADRs | 309 |
 | Accepted | 251 |
 | Amended | 1 |
-| Proposed | 7 |
+| Proposed | 8 |
 | Rejected | 3 |
 | Superseded | 45 |
 | Superseded by adr-124 | 1 |
@@ -1582,4 +1587,5 @@ Generated by `bin/adr-index`. Do not edit between the sentinels.
 | ADR-329 | The SAT reference is the latest Alexwijn SAT 5.x release; the pinned thermo-nova 7beaaf5 copy and thermo-nova-spec.md are historical only (amends ADR-292) | Accepted | 2026-12-07 | - | ADR-329-the-sat-reference-is-the-latest-alexwijn-sat-5-x-release-the-pinned-thermo-nova-7beaaf5-copy-and-thermo-nova-spec-md-are-historical-only-amends-adr-292.md |
 | ADR-330 | Under a starved heap the WiFi supervisor counts app-level progress: a REST request with no completed response in 120 s counts as dead even when the gateway answers ping; a quiet unit is never affected (amends ADR-258 and ADR-261) | Proposed | 2026-12-07 | - | ADR-330-under-a-starved-heap-the-wifi-supervisor-counts-app-level-progress-a-rest-request-with-no-completed-response-in-120-s-counts-as-dead-even-when-the-gateway-answers-ping-a-quiet-unit-is-never-affected-amends-adr-258-and-adr-261.md |
 | ADR-331 | The 7-day curve advice is reset by its own command, sat/advice_reset on MQTT and POST /api/v2/sat/advice_reset, which clears the RAM ring and /sat_advice7d.json together on the loop task (amends ADR-310) | Proposed | 2026-12-07 | - | ADR-331-the-7-day-curve-advice-is-reset-by-its-own-command-sat-advice-reset-on-mqtt-and-post-api-v2-sat-advice-reset-which-clears-the-ram-ring-and-sat-advice7d-json-together-on-the-loop-task-amends-adr-310.md |
+| ADR-332 | SAT minimum start setpoint: a user setting, default 22, floors the CS only until the flame lights; PWM OFF, cold cutoff and hot water keep their values (amends ADR-199) | Proposed | 2026-12-07 | - | ADR-332-sat-minimum-start-setpoint-a-user-setting-default-22-floors-the-cs-only-until-the-flame-lights-pwm-off-cold-cutoff-and-hot-water-keep-their-values-amends-adr-199.md |
 <!-- adr-kit-index:end -->

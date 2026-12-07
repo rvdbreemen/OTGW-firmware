@@ -14006,30 +14006,122 @@
       "format": "canonical",
       "status": "Proposed",
       "date": "2026-12-07",
-      "decision_summary": "State one concrete chosen approach and its rationale.",
-      "topics": [],
-      "aliases": [],
-      "components": [],
-      "symbols": [],
+      "decision_summary": "The advice store gets its own reset command, advicereset, on both SAT surfaces; it clears the RAM ring and /satadvice...",
+      "topics": [
+        "curve-advice",
+        "reset",
+        "sat"
+      ],
+      "aliases": [
+        "advice_reset",
+        "TASK-3173 AC12"
+      ],
+      "components": [
+        "MQTT sat command table",
+        "REST /api/v2/sat",
+        "SAT 7-day curve advice (SATcontrol.ino)"
+      ],
+      "symbols": [
+        "SAT_ADV_FILE",
+        "satAdviceClear",
+        "satAdviceRestore"
+      ],
       "context_scope": "selective",
       "decision_contract": {
         "must": [
-          "State required implementation constraints."
+          "Clear the ring and the file in the same loop pass; never one without the other.",
+          "Run the clear on the loop task; the REST handler queues only.",
+          "Leave an empty ring after a restore from a missing or empty file."
         ],
         "must_not": [
-          "State prohibited implementation choices."
+          "Clear the advice from resetintegral, flush or a settings save.",
+          "Change any setting or control state (ADR-310: the advice is read-only).",
+          "Add a Home Assistant discovery row for the command (TASK-3173 AC5: no HA discovery row)."
         ],
         "exceptions": [
-          "State explicit exceptions, or None."
+          "None."
         ],
         "verification": [
-          "Name the test, command, or source anchor that verifies this decision."
+          "TASK-3173 AC13: a host test on the real SATcontrol.ino advice block, red on beta.504 source a8a598948 and green on the fix: (a) a reset clears ring and file in one step; (b) a restore from a missing or an empty file leaves an empty ring,...",
+          "A source check that resetintegral and flush do not call the advice clear (grep in the same test).",
+          "Bench (otgw-bench-tester, TASK-3173 AC6 run): POST /api/v2/sat/advicereset, then /api/v2/sat/status shows insufficientsamples and sample count 0, and /satadvice7d.json is gone."
         ]
       },
       "scope": {
-        "path_globs": [
-          "src/**/*.py"
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-332",
+      "title": "SAT minimum start setpoint: a user setting, default 22, floors the CS only until the flame lights; PWM OFF, cold cutoff and hot water keep their values (amends ADR-199)",
+      "path": "ADR-332-sat-minimum-start-setpoint-a-user-setting-default-22-floors-the-cs-only-until-the-flame-lights-pwm-off-cold-cutoff-and-hot-water-keep-their-values-amends-adr-199.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-12-07",
+      "decision_summary": "SAT gets one user setting, SATminstartsetpoint: - Default 22.0, range 10 (SATMINSETPOINT, SATcontrol.ino:140) to 80 (...",
+      "topics": [
+        "cold-setpoint",
+        "ignition",
+        "sat",
+        "start-setpoint"
+      ],
+      "aliases": [
+        "entry 561",
+        "entry 595",
+        "entry 596",
+        "minimum start value",
+        "Q-MINSP1a",
+        "Q-MINSP1b",
+        "Q-MINSP1c",
+        "SATminstartsetpoint"
+      ],
+      "components": [
+        "SAT pre-flame control setpoint floor"
+      ],
+      "symbols": [
+        "satContinuousSetpoint",
+        "satIsFlameOn",
+        "SATminstartsetpoint",
+        "satPwmFlameOffHold"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Apply the floor on the pre-flame branches:",
+          "the PWM ON hold before ignition (SATcontrol.ino:1716-1721);",
+          "the PWM ON path without overshoot protection (:1714) while the flame is not lit;",
+          "the continuous start hold (satContinuousSetpoint, :2559-2565);",
+          "continuous without overshoot protection while the flame is not lit.",
+          "Apply it at the branch, not inside satPwmFlameOffHold(). That function is also called after flame-on on the no-return path (:1725, satContinuousSetpoint), where the floor must not apply.",
+          "Drop the floor on the first tick with satIsFlameOn() true.",
+          "Expose the setting with the same name in settings, REST, MQTT (setting command and retained topic), settings help and the web UI."
+        ],
+        "must_not": [
+          "Lift the PWM OFF phase CS 10, the cold cutoff CS 10, the hot-water CS, the CS of SAT off or of the frost guard.",
+          "Floor the no-return start-up window of entry 263 (:1720, :2562) unless Sergeant D says so (TASK-3269 AC7).",
+          "Change any CS for a user who leaves the default 22."
+        ],
+        "exceptions": [
+          "None beyond the Must Not list."
+        ],
+        "verification": [
+          "before flame-on, the CS is at least 35 in PWM ON and in a continuous start;",
+          "after flame-on, SAT's own CS returns, and a mutant that keeps the floor goes red;",
+          "the PWM OFF phase sends 10;",
+          "the cold cutoff sends 10;",
+          "at the default 22, the CS is identical to origin/dev on every path, for radiators and underfloor."
         ]
+      },
+      "scope": {
+        "path_globs": []
       },
       "metadata": {
         "binding": false,
@@ -19947,6 +20039,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-199",
+      "target": "ADR-332",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-200",
       "target": "ADR-022",
       "type": "related",
@@ -22347,6 +22445,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-305",
+      "target": "ADR-332",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-306",
       "target": "ADR-254",
       "type": "related",
@@ -22541,6 +22645,12 @@
     {
       "source": "ADR-311",
       "target": "ADR-322",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-311",
+      "target": "ADR-332",
       "type": "related",
       "resolved": true
     },
@@ -22991,6 +23101,42 @@
     {
       "source": "ADR-330",
       "target": "ADR-264",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-331",
+      "target": "ADR-078",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-331",
+      "target": "ADR-176",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-331",
+      "target": "ADR-310",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-332",
+      "target": "ADR-199",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-332",
+      "target": "ADR-305",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-332",
+      "target": "ADR-311",
       "type": "related",
       "resolved": true
     }

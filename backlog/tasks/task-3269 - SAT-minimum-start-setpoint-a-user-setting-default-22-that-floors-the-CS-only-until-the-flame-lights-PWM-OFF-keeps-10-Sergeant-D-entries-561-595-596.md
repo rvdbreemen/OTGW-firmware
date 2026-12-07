@@ -7,7 +7,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-04T21:48:00Z'
-updated_date: '2026-12-04T21:58:00Z'
+updated_date: '2026-12-07T19:03:26Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -38,4 +38,6 @@ Sergeant D: entry 561 (Q-MINSP1a A: a user setting for the minimum value that st
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-04 23:0x otgw-architect: scope confirmed by register entry 600 at 80e9571 (opened). Coordinator 23:03 decisions written into AC7 (one value, range 10 to 80 from existing limits, step 0.1, trigger satIsFlameOn(), no floor in the entry-263 window) and AC8 (stack as our reading, waits for Sergeant D). Amending ADR of ADR-199 stays Proposed (AC5).
+
+2026-12-07 otgw-architect: ADR-332 written as Proposed via adr-kit (amends ADR-199; adr relate with ADR-199, ADR-305, ADR-311; README note on ADR-199). Encodes AC2/AC3/AC7 and the AC8 stack rule as Open Question 1 (max vs replace, Sergeant D) plus OQ2 (does the floor apply to the entry-348 return+18 hold). Not accepted; acceptance after OQ1 answer, host tests and Robert's yes. AC5 docs part (spec, manual, MQTT, REST) stays with the implementer.
 <!-- SECTION:NOTES:END -->

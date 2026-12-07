@@ -90,7 +90,7 @@ On dev today the recorder keeps every closed record in two structures (FACT, `sr
    - A full queue evicts its oldest record, but never the one on the wire (`rtel::slotForNew`, `:355`; `remoteTelemetrySendingSeq`, `:283`).
 2. **The local ring** (`RecRing.h`, ADR-268).
    - Each entry is `0xA5 | fmt | len | seq u64 | t0 | payload`. It is stored exactly as it would be sent (`remoteTelemetryStoreLocal`, `:1367-1386`).
-   - Size: 1536 KB of PSRAM allocated once (`:1250`, `:1406`). On a board without PSRAM it is 8 KB of heap, allocated only while a local recording runs and refused below the ADR-030 5120 B rung (`:1251`, `:1395-1399`).
+   - Size: 1536 KB of PSRAM allocated once (`:1250`, `:1406`). On a board without PSRAM it is 8 KB of heap, allocated only while a local recording runs. The start is refused before anything is allocated unless one free block holds the recorder buffers, its 10 KB task stack and the ring, with the ADR-030 5120 B margin left (`RemoteTelemetryDevice.h:1403-1411` at origin/dev `14ef11e05`, TASK-3026). In practice the ring is not available without PSRAM: on the no-PSRAM bench unit every start was refused (TASK-3026 bench, 2026-11-22).
    - It is written only while local recording is on. A download pins the entry it is cutting, for at most 10 s (`RecRing.h`, `PIN_MS`).
 
 The two structures compete for PSRAM:
@@ -160,7 +160,8 @@ The M6 consent rule (FACT, `remoteTelemetryDropCaptured`, `:1696-1705`): at the 
    - Below the floor, the upload and the PSRAM ring are refused, with a reason in the health JSON.
    - It is allocated once (ADR-263), before TLS needs PSRAM (the TASK-3031 order). An 8 MB board gets the same 1536 KB cap.
 10. **Without PSRAM** the same structure exists only as the local 8 KB heap ring.
-    - No upload runs there (ADR-218, ADR-299, ADR-302). The ring is allocated at local start and freed at stop, and refused below the ADR-030 5120 B rung, unchanged from ADR-268 decision 4.
+    - No upload runs there (ADR-218, ADR-299, ADR-302). The ring is allocated at local start and freed at stop.
+    - **Correction of ADR-268 decision 4 (TASK-3026):** the start is refused unless one free block holds recorder buffers + 10 KB task stack + 8 KB ring and 5120 B stays free (`RemoteTelemetryDevice.h:1403-1411`). The bench on the no-PSRAM unit (dc2cd78, 2026-11-22) refused all 3 starts ('free heap would drop below 5120 B', maxblock 28660), so local recording without PSRAM is in practice not available. ADR-268 decision 4 says it 'keeps working'; that does not hold on the measured unit.
     - Robert confirmed that this local ring stays: DM 1578016241732423691, answer A, as quoted in PLAN section 1 point 5. The architect has not read that DM.
     - **ADR-302 decision 7 and its Must Not, "no ring" and "allocate the ring", mean the upload buffer.** A board without PSRAM gets no upload buffer, no TLS handshake and no upload. The local heap ring of ADR-268 is allowed.
 11. **One seq.**
