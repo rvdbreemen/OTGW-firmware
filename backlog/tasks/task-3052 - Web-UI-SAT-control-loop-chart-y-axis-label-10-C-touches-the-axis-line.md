@@ -4,7 +4,7 @@ title: 'Web UI SAT control-loop chart: y-axis label -10 C touches the axis line'
 status: Done
 assignee: []
 created_date: '2026-11-25T10:06:00Z'
-updated_date: '2026-12-07T03:42:44Z'
+updated_date: '2026-12-07T04:16:19Z'
 labels:
   - webui
   - ux
@@ -21,7 +21,7 @@ Seen in the bench screenshot S15 (OTGW-field-data/bench-63/2026-11-25_beta-candi
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 No y-axis label touches or crosses the axis line in the SAT control-loop chart, light and dark, at 390 and 1400 px
+- [x] #1 No y-axis label touches or crosses the axis line in the SAT control-loop chart, light and dark, at 390 and 1400 px
 - [x] #2 Browser test or screenshot as evidence
 <!-- AC:END -->
 
@@ -39,6 +39,8 @@ Seen in the bench screenshot S15 (OTGW-field-data/bench-63/2026-11-25_beta-candi
 2026-12-07 otgw-webui, remaining gap for AC1: my evidence covers 375 and 1400 px in the light theme only (chart-ylabel-axis-3052 3/3, polish-3058-3052-browser 4/4). 390 px and the dark theme are NOT measured; AC1 stays unticked until someone runs them (bench-tester in a Chrome session, or a test extension). No claim beyond that.
 
 2026-12-07 otgw-webui, AC1 gap measured: tests/webui/polish-3058-3052-browser.test.mjs now runs the real drawPanelChart at 375, 390 and 1400 px in light and dark (screenshots OTGW-field-data/_comms/shots-3052/). 375 and 1400 px, light and dark: pass (4 rows). 390 px, light and dark: FAIL against our own 3 px bar: '100%' ends at 32.3 viewBox units, the axis line is at 34 (gap 1.7, about 0.8 CSS px; it does not touch or cross the line). Identical in both themes, so the theme is not the cause; the 375 px run ends before 31. Labels are anchored end at C_X0-4 = 30 (v2.js ylEl), the overhang past the anchor comes from glyph metrics at that scale. A wider left margin would clip the -10 C label (its left edge is already at about 0), so the fix is a layout choice for otgw-ux-designer, not a one-value change. The two 390 px rows are marked todo in the test, with the number. AC1 stays unticked.
+
+2026-12-07 otgw-webui, AC1 closed by option B (otgw-ux-designer's choice, relayed by the coordinator 05:06): v2.js drawPanelChart: y labels anchored C_X0-6 (was -4) and bare numbers; the temperature unit moved into the panel title ('<title> (°C)', added by code for every kind t panel that has a unit, so identical in en/nl/de/el; the PID panel has no unit and gets none). Measured on the real drawPanelChart in headless Chrome (polish-3058-3052-browser, getBBox, bar: label ends 3 units before the axis): RED on origin/dev v2.js 6 of 9 fail (375, 390, 1400 px, light and dark; 390 px was the original gap 1.7), GREEN on the fix 9/9. Unit test chart-ylabel-axis-3052 3/3 (1 red on old v2.js via OTGW_V2_JS). Updated expectations: panel-chart-style 2/2, sat-chart-actual-flow 4/4; neighbours graph-panels 7/7, graph-time-axis-and-png-export 11/11, graph-phone-layout-3125 8/8. Screenshots after: OTGW-field-data/_comms/shots-3052-B/ (chart-390-dark viewed, synthetic). NOT verified: the per-language title on a real device (code-driven, not rendered in nl/de/el here), the Monitor graph's own phone layout label (separate code path, unchanged), other charts calling drawPanelChart besides Home strip and SAT loop.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

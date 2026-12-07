@@ -1,7 +1,8 @@
 // TASK-3052 guard: no y-axis label of the stacked-panel chart (SAT control loop, Monitor > Graph, Home) touches the axis line.
 // The value labels were left-aligned at x=2; a 5-character label such as "-10°C" in the 10 px mono font is about 30 px wide,
 // so it ended at x=32 with the axis at C_X0=34 (bench screenshot S15). Now every y label is right-aligned
-// (text-anchor="end", class yl) and ends 4 px left of the axis, whatever its length.
+// (text-anchor="end", class yl) and ends 6 px left of the axis, whatever its length. Option B (ux-designer, 390 px): the temperature
+// unit is in the panel title ("temperatures (°C)"), the y labels are bare numbers.
 //
 // Runs the REAL drawPanelChart() cut out of data/v2.js against a fake SVG. Not covered: real glyph widths (the estimate is
 // 6 px per character for the 10 px mono font) and the dark theme (colour only; the position does not change).
@@ -62,12 +63,14 @@ test('every y label is right-aligned and ends before the axis (temperature, perc
   }
 });
 
-test('the longest label (-10°C) starts inside the viewBox and ends 3 px or more before the axis', () => {
-  const l = labels(render(panels)).find((x) => x.text === '-10°C');
-  assert.ok(l, '-10°C label not drawn');
+test('the longest label (-10) starts inside the viewBox and ends 3 px or more before the axis', () => {
+  const l = labels(render(panels)).find((x) => x.text === '-10');
+  assert.ok(l, '-10 label not drawn (bare number, the unit is in the panel title)');
+  assert.ok(labels(render(panels)).every((x) => x.text.indexOf('°C') < 0), 'no y label repeats the unit');
+  assert.match(render(panels), /class="axis-txt gtitle" x="38" y="[\d.]+">temperatures \(°C\)</, 'the temperature panel title carries the unit');
   const startX = l.x - l.text.length * CHAR_W;
   assert.ok(startX >= 0, 'label would start at x=' + startX + ' (clipped)');
-  assert.ok(l.x <= C_X0 - 3);
+  assert.ok(l.x <= C_X0 - 6, 'anchor is 6 left of the axis, got ' + l.x);
 });
 
 test('panel titles keep their place at x=38 (not a y label)', () => {

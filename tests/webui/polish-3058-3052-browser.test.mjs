@@ -87,7 +87,7 @@ for (const width of [375, 390, 1400]) {
     } finally { await h.close(); }
   });
 
-  for (const theme of ['light', 'dark']) test(`${width} px ${theme}: no y label of the chart touches the axis line (TASK-3052)`, { skip, todo: width === 390 && '"100%" ends 1.7 before the axis at 390 px (bar is 3): TASK-3052 AC1 stays open' }, async () => {
+  for (const theme of ['light', 'dark']) test(`${width} px ${theme}: no y label of the chart touches the axis line (TASK-3052)`, { skip }, async () => {
     const h = await startPage({ width, page: '/polish.html', asset });
     try {
       assert.ok(await h.until(`!!document.querySelector('#chart text')`), 'chart drawn');
@@ -97,6 +97,10 @@ for (const width of [375, 390, 1400]) {
         var b = e.getBBox(); return { text: e.textContent, left: b.x, right: b.x + b.width }; })`);
       if (shotDir) await h.shot(path.join(shotDir, `chart-${width}-${theme}.png`));
       assert.equal(labels.length, 7);
+      // TASK-3052 option B (ux-designer): the unit is carried by the temperature panel title, the y labels are bare numbers
+      const titles = await h.evalJs(`Array.prototype.map.call(document.querySelectorAll('#chart text.gtitle'), function (e) { return e.textContent; })`);
+      assert.ok(titles.some((x) => /temperatures.*°C/.test(x)), 'temperature panel title shows the unit: ' + JSON.stringify(titles));
+      assert.ok(labels.every((l) => l.text.indexOf('°C') < 0), 'no y label repeats the unit: ' + JSON.stringify(labels.map((l) => l.text)));
       for (const l of labels) {
         assert.ok(l.right <= 34 - 3, `"${l.text}" ends at ${l.right.toFixed(1)}, the axis line is at 34`);
         assert.ok(l.left >= -0.5, `"${l.text}" starts at ${l.left.toFixed(1)}: clipped`);

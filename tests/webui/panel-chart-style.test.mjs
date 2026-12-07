@@ -40,9 +40,9 @@ test('stacked panels: titles in order, own axes with units, on/off as areas, vie
   ] });
   const h = svg.innerHTML;
   const titles = [...h.matchAll(/class="axis-txt gtitle"[^>]*>([^<]*)</g)].map((m) => m[1]);
-  assert.deepEqual(titles, ['flame', 'modulation', 'temperatures']);
+  assert.deepEqual(titles, ['flame', 'modulation', 'temperatures (°C)']);   // TASK-3052 option B: the unit is in the panel title
   assert.match(h, />100%</); assert.match(h, />0%</);
-  assert.match(h, />50°C</); assert.match(h, />20°C</);   // 28..50 rounds to a 20..50 axis, as Monitor > Graph
+  assert.match(h, />50</); assert.match(h, />20</); assert.doesNotMatch(h, />\d+°C</, 'y labels are bare numbers');   // 28..50 rounds to a 20..50 axis, as Monitor > Graph
   assert.match(h, /fill-opacity="\.3"/, 'on/off lane drawn as an area');
   assert.match(h, /stroke-dasharray="5 4"/);
   const paths = [...h.matchAll(/<path d="([^"]*)" fill="none" stroke="#f00"/g)];

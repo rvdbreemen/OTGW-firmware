@@ -58,8 +58,8 @@ test('the chart plots actual flow next to the setpoint and labels the heating cu
   const h = els.satHistChart.innerHTML;
   const titles = [...h.matchAll(/class="axis-txt gtitle"[^>]*>([^<]*)</g)].map((m) => m[1]);
   assert.deepEqual(titles, [
-    'tools.legend_room_sat · tools.legend_outside',   // TASK-3035: the SAT chart says Room (SAT)
-    'tools.legend_setpoint · tools.legend_flow · h_mon.sat_curve_title',
+    'tools.legend_room_sat · tools.legend_outside (°C)',   // TASK-3035: the SAT chart says Room (SAT); TASK-3052: the unit is in the title
+    'tools.legend_setpoint · tools.legend_flow · h_mon.sat_curve_title (°C)',
     'tools.legend_mod', 'tools.legend_flame', 'tools.legend_pid',
   ]);
   // the hot line is the actual flow (flow_temp 40..43); the fixture has no heating curve, so on the old code

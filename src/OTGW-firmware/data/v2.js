@@ -4014,18 +4014,18 @@
     var n = spec.n, H = { l: 18, m: 56, t: 120 }, y = 18, out = '', lines = '';
     function X(i) { return n > 1 ? C_X0 + i * (C_X1 - C_X0) / (n - 1) : C_X1; }
     function txtEl(x, yy, s, cls) { return '<text class="axis-txt' + (cls ? ' ' + cls : '') + '" x="' + x + '" y="' + yy + '"' + (cls === 'yl' ? ' text-anchor="end"' : '') + '>' + esc(s) + '</text>'; }
-    // TASK-3052: a y label is right-aligned 4 px left of the axis, so a long one (-10 C) never touches the line
-    function ylEl(yy, s) { return txtEl(C_X0 - 4, yy, s, 'yl'); }
+    // TASK-3052: a y label is right-aligned 6 px left of the axis and is a bare number (the temperature unit is in the panel title), so it never touches the line
+    function ylEl(yy, s) { return txtEl(C_X0 - 6, yy, s, 'yl'); }
     spec.panels.forEach(function (p) {
       var top = y, h = p.h || H[p.kind] || H.t, bot = top + h, lo = 0, hi = 100;
-      out += txtEl(38, top - 3, p.title, 'gtitle');
+      out += txtEl(38, top - 3, p.title + (p.kind === 't' && p.unit ? ' (' + p.unit + ')' : ''), 'gtitle');
       out += '<line x1="' + C_X0 + '" y1="' + bot + '" x2="' + C_X1 + '" y2="' + bot + '" stroke="#8b949e"/>';
       if (p.kind === 't') {
         lo = Infinity; hi = -Infinity;
         p.series.forEach(function (s) { s.vals.forEach(function (v) { if (v !== null && v !== undefined && isFinite(v)) { if (v < lo) lo = v; if (v > hi) hi = v; } }); });
         if (lo > hi) { lo = 10; hi = 90; }
         lo = Math.floor(lo / 10) * 10; hi = Math.max(Math.ceil(hi / 10) * 10, lo + 20);
-        out += ylEl(top + 6, Math.round(hi) + (p.unit || '')) + ylEl((top + bot) / 2 + 3, Math.round((lo + hi) / 2) + (p.unit || '')) + ylEl(bot + 2, Math.round(lo) + (p.unit || ''));
+        out += ylEl(top + 6, Math.round(hi)) + ylEl((top + bot) / 2 + 3, Math.round((lo + hi) / 2)) + ylEl(bot + 2, Math.round(lo));
         out += '<line x1="' + C_X0 + '" y1="' + ((top + bot) / 2) + '" x2="' + C_X1 + '" y2="' + ((top + bot) / 2) + '" stroke="#8b949e" stroke-opacity=".2"/>';
       } else if (p.kind === 'm') {
         out += ylEl(top + 6, '100%') + ylEl(bot + 2, '0%');
