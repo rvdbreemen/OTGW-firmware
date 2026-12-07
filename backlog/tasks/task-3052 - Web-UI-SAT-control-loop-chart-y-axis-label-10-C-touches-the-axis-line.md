@@ -4,7 +4,7 @@ title: 'Web UI SAT control-loop chart: y-axis label -10 C touches the axis line'
 status: Done
 assignee: []
 created_date: '2026-11-25T10:06:00Z'
-updated_date: '2026-12-07T05:18:13Z'
+updated_date: '2026-12-07T05:47:34Z'
 labels:
   - webui
   - ux
@@ -43,6 +43,8 @@ Seen in the bench screenshot S15 (OTGW-field-data/bench-63/2026-11-25_beta-candi
 2026-12-07 otgw-webui, AC1 closed by option B (otgw-ux-designer's choice, relayed by the coordinator 05:06): v2.js drawPanelChart: y labels anchored C_X0-6 (was -4) and bare numbers; the temperature unit moved into the panel title ('<title> (°C)', added by code for every kind t panel that has a unit, so identical in en/nl/de/el; the PID panel has no unit and gets none). Measured on the real drawPanelChart in headless Chrome (polish-3058-3052-browser, getBBox, bar: label ends 3 units before the axis): RED on origin/dev v2.js 6 of 9 fail (375, 390, 1400 px, light and dark; 390 px was the original gap 1.7), GREEN on the fix 9/9. Unit test chart-ylabel-axis-3052 3/3 (1 red on old v2.js via OTGW_V2_JS). Updated expectations: panel-chart-style 2/2, sat-chart-actual-flow 4/4; neighbours graph-panels 7/7, graph-time-axis-and-png-export 11/11, graph-phone-layout-3125 8/8. Screenshots after: OTGW-field-data/_comms/shots-3052-B/ (chart-390-dark viewed, synthetic). NOT verified: the per-language title on a real device (code-driven, not rendered in nl/de/el here), the Monitor graph's own phone layout label (separate code path, unchanged), other charts calling drawPanelChart besides Home strip and SAT loop.
 
 2026-12-07 06:2x otgw-webui, bench result build 566+2099a05 on .63 (bench-tester), as relayed. DEVICE-MEASURED on the SVG DOM of #satHistChart: 13 y labels, all text-anchor end, bare numbers, right edge <= 29.5 (390 px) and 28.5 (1400 px) against the axis at 34; titles 'Room (SAT) · Outside (°C)' and 'Setpoint · Flow · Heating curve (°C)' carry the unit, Modulation, Flame and PID do not. NOT device-measured: the Home strip chart (that Home build only has the schematic svg), Monitor > Graph 'unchanged' (no before measurement; its labels are the '20°C' style without anchor, a separate code path I did not touch), nl/de/el titles, a chart with real history. Synthetic browser screenshots in OTGW-field-data/_comms/shots-3052-B/ are NOT from the device.
+
+2026-12-07 06:5x otgw-webui, pushed e382ad563 (beta.566, with 3049). Bench 566+2099a05 and smoke 566+e382ad5 PASS as in TASK-3049. NOT device-measured (letterlijk): Home strip chart, nl/de/el panel titles, a chart with real history, clean device screenshots, dark credit box, SAT-tile credit. Tile height: bench measured +6 px for the tagged SAT tile at phone width against +3 on my list; the font change is intended, the cause (tag wrapping) is unproven, no AC bounds it. Heap remark of the bench-tester: a new min_free record appeared during his own 3-browser load, a quiet 10-minute repeat runs; not a push blocker. My screenshots are synthetic headless-browser pages, NOT from the device.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
