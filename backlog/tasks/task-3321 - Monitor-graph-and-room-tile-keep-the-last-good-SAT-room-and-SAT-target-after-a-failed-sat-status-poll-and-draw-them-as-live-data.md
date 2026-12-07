@@ -3,11 +3,11 @@ id: TASK-3321
 title: >-
   Monitor graph and room tile keep the last good SAT room and SAT target after a
   failed sat/status poll and draw them as live data
-status: To Do
+status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-07T13:41:09Z'
-updated_date: '2026-12-07T13:44:07Z'
+updated_date: '2026-12-07T13:48:35Z'
 labels:
   - bug
   - webui
@@ -37,4 +37,6 @@ Field capture 2026-12-07 (unit on beta.566, then 577; evidence in OTGW-field-dat
 2026-12-07 14:4x (otgw-dev), CONFIRMED BY A SECOND SOURCE (coordinator 14:41, remote telemetry of the same unit, 2628 batches 09:04:47Z-13:36:54Z): rsrc=BRD (thermostat) in all ticks except 2 ticks right after a restart, no other source; SAT room 18.42 (09:05Z) to 19.49 (13:35Z), not flat; target 19.0 until 09:49Z then 19.5; outside 5.9-6.6 osrc E (R after restart); boots 145 Power on / 146 Power on 13:24:11Z / 147 and 148 Software reset 13:27:28Z and 13:28:24Z (577), crash field empty. No difference with the SATTICK of the capture (the capture's 18.31 at 08:59:50Z lies before telemetry start 09:04Z). The double Software reset looks like the safeboot pattern (a flash = 2 bootcounts): INFER.
 
 2026-12-07 14:4x (otgw-dev): owner is otgw-webui (coordinator 14:39); firmware untouched, no SAT behaviour. I assigned @claude at creation by default: reassign to the webui agent when it picks the task up.
+
+2026-12-07 14:5x otgw-webui, PLAN (no code change yet, gate: no build/bench/push before a coordinator slot). Root cause FACT (v2.js at d22f868a0): fetchSatStatus 6355-6357 returns early on a non-200, so sat.room/sat.target keep the last good value; pushGraphSlot 3831/3833 and roomFromSat 3353 read them with no age check. Red test: tests/webui/sat-stale-3321.test.mjs (extends the harness of graph-sat-room.test.mjs: real fetchSatStatus, pushGraphSlot, roomFromSat, roomShown against a scripted fetch and a fake clock). Run on the current v2.js: 4 tests, 2 pass (baseline 200 and one missed poll), 2 FAIL ('stale SAT room drawn as live (19.4)' after ten minutes of 503; the network-error case). Choice (recorded here): CLEAR, not mark. Add var SAT_STALE_MS = 150000 (five 30 s polls, fetchSatStatus runs every 30 s, v2.js:10628) and sat.okAt = Date.now() on every 200; one helper satFresh() = okAt && now - okAt < SAT_STALE_MS; pushGraphSlot writes satTarget/satRoom null and roomFromSat() returns false when not fresh. Why clear: the firmware's own rule (ADR-256/ADR-291) is null = gap, so a stale browser slot then looks like a firmware gap and needs no new look, legend or CSV change; marking stale would need a new visual state (a question to Robert). A 503 'low heap' answer is not data about the room, so the thermostat room (MsgID 24) is the honest fallback on the tile. Not changed: sat.roomLost (set by the SAT page poll, v2.js:8226), the dial base at 6439 and satSet at 3435 read sat.target as a control default, not as live data: checking them against the same helper is part of AC3, ruled out or fixed with evidence in the Final Summary. Risk: a unit that answers 200 only rarely (low heap for hours) now shows gaps in the SAT lines instead of a flat wrong line; that is the intended outcome.
 <!-- SECTION:NOTES:END -->
