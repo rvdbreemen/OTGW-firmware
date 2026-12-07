@@ -3,11 +3,11 @@ id: TASK-3049
 title: >-
   Web UI: remaining contrast and small-text gaps the TASK-2997 scan showed
   (legend glyphs, Home chip values, language code, dropdown caret, tiny text)
-status: Done
+status: In Review
 assignee:
   - '@claude'
 created_date: '2026-11-25T06:31:00Z'
-updated_date: '2026-12-07T06:13:28Z'
+updated_date: '2026-12-07T08:47:08Z'
 labels:
   - webui
   - a11y
@@ -43,6 +43,8 @@ Left over from TASK-2997 (impeccable detect + in-page scan, light theme, all pag
 2026-12-07 06:5x otgw-webui, pushed e382ad563 (beta.566, bench 566+2099a05 on .63 ledger 06:15, smoke 566+e382ad5 PASS ledger 06:45: githash, settings-diff empty, Home 390 contrast 15/15, credit box 47 px at 375/320, SAT no sideways scroll at 390/375/320, no reboot). AC1 holds (red on old data, green on fix, device probe 15/15 at 390/375/1400 light and dark). AC2 UNTICKED: I did not run impeccable detect myself in this session (it was run by otgw-ux-designer on a copy); the tick had no evidence from my session. Task stays In Progress until the detect result is named with its run. NOT device-measured (letterlijk): Home strip chart, nl/de/el panel titles, a chart with real history, clean device screenshots, dark credit box, SAT-tile credit. Tile height: bench measured +6 px for the tagged SAT tile at phone width against +3 on my list; the font change is intended, the cause (tag wrapping) is unproven, no AC bounds it. Heap remark of the bench-tester: a new min_free record appeared during his own 3-browser load, a quiet 10-minute repeat runs; not a push blocker. My screenshots are synthetic headless-browser pages, NOT from the device.
 
 2026-12-07 07:1x otgw-webui: follow-up for the unresolved tiny-text findings is TASK-3305 (low, 2.1.0).
+
+2026-12-07 otgw-docs: reopened from Done to In Review on Robert's interactive choice 'Heropen naar In Review' (09:3x, relayed by the coordinator 09:42, no DM id). Open point: AC2 evidence is thin: the detect run scanned CSS by regex only (an undercount), 16 tiny-text findings are waived only by the ux designer in SPEC.md, no waiver from Robert (follow-up TASK-3305) (source: OTGW-field-data/_comms/backlog_close_review_2026-12-07.md).
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

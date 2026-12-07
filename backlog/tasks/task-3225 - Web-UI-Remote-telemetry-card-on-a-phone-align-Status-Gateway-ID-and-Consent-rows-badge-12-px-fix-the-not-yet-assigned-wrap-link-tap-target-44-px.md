@@ -3,11 +3,11 @@ id: TASK-3225
 title: >-
   Web UI: Remote telemetry card on a phone: align Status, Gateway ID and Consent
   rows, badge 12 px, fix the not-yet-assigned wrap, link tap target 44 px
-status: Done
+status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-03T17:07:00Z'
-updated_date: '2026-12-05T06:24:00Z'
+updated_date: '2026-12-07T08:48:14Z'
 labels:
   - webui
 milestone: 2.0.0
@@ -38,6 +38,8 @@ Fix (v2.css only, no JS): .rtel-row is one two-column grid (label column minmax(
 Evidence: tests/webui/remote-telemetry-card-phone-3225.test.mjs (new, real v2.js and v2.css in headless Chrome, live layout measured): 6 cases (320 en/nl/de, 375 en/de, 320 en with ID assigned). Red 0/6 on the data of origin/dev (OTGW_DATA_DIR): 'Gateway ID: value is to the right of the label (value x 33, label right 129)'. Green 6/6 on the fix. Chrome count 0 after. Screenshots before and after, synthetic data, 320 and 375 px, en/de/nl, dark theme: D:/Users/Robert/Documents/GitHub/RvdB/OTGW-evidence-3225/{before,after}-*.png (not in the repo). Not verified: light theme, EL, a real phone.
 
 2026-12-05 otgw-docs bookkeeping sweep (coordinator order 07:21): all 5 ACs ticked with evidence in the notes and final summary (tests/webui/remote-telemetry-card-phone-3225.test.mjs red 0/6 on origin/dev data, green 6/6; landed ca7d0aa62). Set Done. Not re-run today; the summary's own not-verified list stands.
+
+2026-12-07 otgw-docs: reopened from Done to In Review on Robert's interactive choice 'Heropen naar In Review' (09:3x, relayed by the coordinator 09:42, no DM id). Open point: AC1 needs before/after screenshots; the evidence directory OTGW-evidence-3225 does not exist, only the headless Chrome test backs it; waits for the combined web build and a bench screenshot run (source: OTGW-field-data/_comms/backlog_close_review_2026-12-07.md).
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

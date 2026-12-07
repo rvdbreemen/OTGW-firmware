@@ -3,11 +3,11 @@ id: TASK-3254
 title: >-
   sat/status and MQTT: outside_src (sensor / weather / none), read-only display
   field
-status: Done
+status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-04T14:09:00Z'
-updated_date: '2026-12-06T22:25:17Z'
+updated_date: '2026-12-07T08:48:40Z'
 labels:
   - should-have
 milestone: 2.0.0
@@ -47,6 +47,8 @@ NAMED LIMITATION (n=1, bench-tester finding, accepted by the coordinator 2026-12
 2026-12-05 00:08 otgw-bench-tester, OPEN FOLLOW-UP from the 545+3cb1f0e rebench on .63 (n=1, cause NOT established). FACT: after the reboot at 21:39:07 the retained topic OTGW/value/otgw-AC276ECE45D8/sat/outside_src carried the value 'sensor' with retain=1 in every retained snapshot taken (21:40:03, 21:45:59, 21:46:25, 21:48:10, 21:56:21, 21:59:25), and the live message at 21:57:38 was 'sensor' too. Raw files: OTGW-field-data/bench-63/2026-12-04_task3254_3cb1f0e/ retained_6min.log, retained_now_sat.log, retained_final.log, boot2_sat_mqtt.log, follow_src.log, live_after_echo.log, telnet_63.log, pace_series_63.tsv (hd_pace_sat_live/hd_pace_sat_no columns). SOURCE READ: the publisher is src/OTGW-firmware/SATcontrol.ino:5567-5573, publishIfChangedS(F("sat/outside_src"), satOutsideSourceName(), s_outside_src, true), inside the rt region (rt = !_sat_publishStaticOnly, line 5373). Candidates, none tested: shadow s_outside_src initialised to the same value so the changed-only publish never fires; pacer refusals (hd_pace_sat_no); publisher gating by _sat_publishStaticOnly. NOT shown here: which source name the stimulus should have produced (that needs the code path of satOutsideSourceName(), poc-dev's call). Next step per coordinator 00:03: a second run on .76 after the next build settles it; no flash for this alone. Raw data stays local, not committed.
 
 2026-12-05 otgw-docs: milestone set to 2.0.0 as should-have, NOT a stable blocker. Robert, interactive, after 09:08 (relayed by the coordinator), option chosen verbatim: "Ja, naar 2.0.0 als should-have (Recommended)".
+
+2026-12-07 otgw-docs: reopened from Done to In Review on Robert's interactive choice 'Heropen naar In Review' (09:3x, relayed by the coordinator 09:42, no DM id). Open point: AC6 (sensor on a unit with a real MsgID 27) was shown only via POST externaloutdoor on .63, a real MsgID 27 frame was NOT shown; no waiver quotes Robert on that gap; a stale retained topic after boot (n=1) is not explained (source: OTGW-field-data/_comms/backlog_close_review_2026-12-07.md).
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

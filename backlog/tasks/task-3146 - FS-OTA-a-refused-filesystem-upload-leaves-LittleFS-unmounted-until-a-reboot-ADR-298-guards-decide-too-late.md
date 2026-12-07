@@ -3,11 +3,11 @@ id: TASK-3146
 title: >-
   FS OTA: a refused filesystem upload leaves LittleFS unmounted until a reboot
   (ADR-298 guards decide too late)
-status: Done
+status: In Review
 assignee:
   - '@claude'
 created_date: '2026-11-27T22:46:00Z'
-updated_date: '2026-12-06T23:34:01Z'
+updated_date: '2026-12-07T08:47:55Z'
 labels:
   - bug
   - ota
@@ -37,6 +37,8 @@ Bench 2026-11-28 12:06 on .76 (beta.496+313c4ba, githash 313c4ba contains 675520
 AC3 status 2026-11-28 12:10, NOT ticked and not waived (a waiver is Robert's decision, on his Monday list). Verified: new-table unit .76 (beta.496+313c4ba), refusal path with three POSTs. Not verified: an old-table unit, a full-size image sized for another table. AC1 and AC2 stay with dev.
 
 2026-12-07 00:29 otgw-architect, AC audit of the triage closure (workflow wf_0267552a-6a1, skeptic re-check of each tick; citations re-opened on origin/dev 2026-12-07 00:1x): AC1 TICKED. Evidence (checked on origin/dev, recorded runs are from the session that produced them): Code at origin/dev (61f95c3f1) src/OTGW-firmware/OTGW-ModUpdateServer-esp32.h:694-710: const char *fsRefusal decided for uploadTotal==0 (:699), > fsSize (:701), < fsSize (:706); if (fsRefusal) only strlcpy + log 'Refused before touching LittleFS' (:709-710); LittleFS.end() sits at :721 in the else branch. Introduced by 675520b10 (TASK-2980). Test tests/test_fs_ota_refusal_before_unmount.py (origin/dev) checks the three refusals precede fsWriterPauseAndFlush(2000), _keepFiles();, fsOtaRtcFill(); and LittleFS.end(); and that the refusal block contains none of them. Run this session on a scratch copy of origin/dev: 'Ran 4 tests ... OK'. Bench record: OTGW-field-data/bench-61/2026-11-28_sat313c4ba/ota3146/telnet_ota_refusals.txt shows for all three POSTs '[OTA] Target: filesystem (786432 bytes)' followed directly by '[OTA] Refused before touching LittleFS: ...' (no size=, too large, partition layout), with no pause/copy/RTC/unmount line between. || AC2 TICKED. Evidence (checked on origin/dev, recorded runs are from the session that produced them): Run this session (scratch copies via git archive, nothing in the worktree touched): tests/test_fs_ota_refusal_before_unmount.py against src of 675520b10^ -> 'Ran 4 tests ... FAILED (failures=2)' ('2554 not less than 1625 : a refusal must be decided before fsWriterPauseAndFlush(2000)', 'refusal block not found'); against origin/dev 61f95c3f1 -> 'Ran 4 tests ... OK'. Harness tests adapted in 675520b10, on origin/dev: tests/test_fs_update_keep.py 'Ran 38 tests ... OK'; tests/test_firmware_ota_path.py 'Ran 15 tests ... OK'; test/host/test_fs_ota_rtc_snapshot.py 'CASE S3 pass ... the refusals before any write leave no snapshot behind ... got : too large decided before the fill, begin failed wipes' and 'RESULT: PASS' (all mutants MB1-MB8 fail as expected). || AC3 OPEN, no waiver recorded (no maintainer words for this AC). Proposal only, for Robert's morning list: what was checked: Looked for an old-table bench repeat of both POSTs. Found task note (2026-11-28 12:06, .76 beta.496+313c4ba): three refused FS uploads (no size=, size=900000, size=4096), after each /version.hash, / and /settings.ini answered 200; files in OTGW-field-data/bench-61/2026-11-28_sat313c4ba/ota3146/ (resp_nosize.txt, resp_toolarge.txt, resp_small.txt, telnet_ota_refusals.txt). The same note says 'NOT ticked and not waived' and 'Not verified: an old-table unit, a full-size image sized for another table'. The size=720896 POST (image for the other table) named in the description was not sent; size=4096 was used. No ledger line in OTGW-field-data/_builds/ references this run. No waiver by Robert reco Risk that stays: The mounted-after-refusal result for the exact other-table image size (720896) is not recorded, and the bench-tester declared the old-table case unverified, so a field unit receiving an FS image for the other table could in principle still behave differently than the bench run showed (low: the same uploadTotal < fsSize branch handled size=4096 and the host test pins the order). Proposed follow-up: none
+
+2026-12-07 otgw-docs: reopened from Done to In Review on Robert's interactive choice 'Heropen naar In Review' (09:3x, relayed by the coordinator 09:42, no DM id). Open point: AC3 (old-table unit repeat) is unticked and unwaived; the bench covered the new-table .76 only (source: OTGW-field-data/_comms/backlog_close_review_2026-12-07.md).
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

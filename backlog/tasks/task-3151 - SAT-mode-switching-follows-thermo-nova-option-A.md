@@ -1,10 +1,10 @@
 ---
 id: TASK-3151
 title: SAT mode switching follows thermo-nova (option A)
-status: Done
+status: In Review
 assignee: []
 created_date: '2026-11-28T07:35:00Z'
-updated_date: '2026-12-06T23:34:18Z'
+updated_date: '2026-12-07T08:48:05Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -30,6 +30,8 @@ Parent of the SAT mode-switching simplification. Sergeant D chose option A (plai
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-07 00:29 otgw-architect, AC audit of the triage closure (workflow wf_0267552a-6a1, skeptic re-check of each tick; citations re-opened on origin/dev 2026-12-07 00:1x): AC1 OPEN, no waiver recorded (no maintainer words for this AC). Proposal only, for Robert's morning list: what was checked: Looked for Done status and ticked ACs on the four step tasks at origin/dev. All four files (task-3151.1 to task-3151.4) read status: To Do, and every AC in them is unticked (task-3151.1 lines 27-28, task-3151.2 lines 25-27, task-3151.3 lines 26-28, task-3151.4 lines 27-29). The step notes do record host-test packets and bench runs on beta.496+313c4ba, for example commit d6beb8153 ('no AC ticked, what is not verified named') and commit 0c1ac3257 (satsim window bench, 'no AC ticked'). But no step task is Done, so the AC as written is not met. Risk that stays: Some step ACs have no ticked evidence and stay open for field units. Examples: 3151.4 #2 (rules 13 to 16 re-tested against the new PWM state handling) and the red-on-old/green-on-new proof for each step, which is recorded only as packet notes. A regression in the tolerance band, the MM rules or the heating-failure warning under the new PWM state could ship unnoticed. Proposed follow-up: TASK-3151.1, TASK-3151.2, TASK-3151.3, TASK-3151.4 (all status To Do on origin/dev) || AC2 OPEN, no waiver recorded (no maintainer words for this AC). Proposal only, for Robert's morning list: what was checked: Looked for a replay on the shipped code (313c4ba92) that reports switch counts. Found three things, none of which settle the AC. (1) OTGW-field-data/_replay_tools/poc_dev_step1/out/TABLE_current_vs_new.md. It ran on the step-1 tip 7f0840d42, not 313c4ba92. Its indigo runs are 29.2 h and 12.7 h, not the 25 h run the AC names. It counts open-loop rule triggers (gruijter total fires 15 current, 13 new), and it says itself: 'How many mode switches a UNIT would make cannot be read from this table'. (2) OTGW-field-data/_comms/post_beta496.py line 25 and _comms/beta_496_announcement_DRAFT.txt line 30 give 'rule triggers on the recorded flows went from 32 to 15 (gruijter), 30 to 0 (indigo_light) and Risk that stays: No measured switch count exists for the shipped code. The claim that switching between continuous and PWM drops from about one every half hour is not quantified for beta.496 behaviour on a real boiler. Open-loop trigger counts cannot show closed-loop flapping, because room and flow do not react to the code's decisions. Proposed follow-up: none || AC3 TICKED. Evidence (checked on origin/dev, recorded runs are from the session that produced them): origin/dev docs/releases/RELEASE_NOTES_2.0.0-beta.496.md holds the filled section. Line 14 names beta.496. Line 29 is '### SAT: switching between continuous and PWM'. Lines 31-34 cover start in continuous, the 3.0 C margin with the one-time move from 1.5 or 2.0, the hot-water PWM clock, and the ignored sat/control_mode. Line 61 gives the simulation results. Those results trace to bench notes on the shipped image. Commit d6beb8153 records 'Bench beta.496+313c4ba (githash 313c4ba) ... .76 OTA from beta.482 with stored 2.0 reads satpwmswitchmargin 3.0 ... satovershootmargin absent'. Commit 0c1ac3257 records 'image 2.0.0-beta.496+313c4ba ... Start in continuous on every heating start (.76 and .63), 0 fail-safe ... first PWM entry only through the overshoot rule'. CHANGELOG.md lines 133-136 carry the same items with TASK-3151.
+
+2026-12-07 otgw-docs: reopened from Done to In Review on Robert's interactive choice 'Heropen naar In Review' (09:3x, relayed by the coordinator 09:42, no DM id). Open point: two ACs unticked; evidence for them is stale or missing (see the review report, TASK-3151 sub-tasks .2 and .3 need bench evidence for the PWM flag restore and the margin setting) (source: OTGW-field-data/_comms/backlog_close_review_2026-12-07.md).
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

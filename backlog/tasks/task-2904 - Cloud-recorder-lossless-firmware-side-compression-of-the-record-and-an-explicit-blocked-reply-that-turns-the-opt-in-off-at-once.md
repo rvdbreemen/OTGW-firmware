@@ -3,11 +3,11 @@ id: TASK-2904
 title: >-
   Cloud recorder: lossless firmware-side compression of the record, and an
   explicit blocked reply that turns the opt-in off at once
-status: Done
+status: In Review
 assignee:
   - '@claude'
 created_date: '2026-11-15T13:40:00Z'
-updated_date: '2026-12-06T23:29:20Z'
+updated_date: '2026-12-07T08:47:01Z'
 labels:
   - cloud-recording
 milestone: 2.0.0
@@ -41,6 +41,8 @@ Robert 2026-11-15: 'Zorg voor maximale data compressie aan de kant van de firmwa
 2026-12-05 08:5x otgw-docs: milestone set to 2.0.0 (was none or 2.1.0). Reason: Robert decided today (interactive, relayed by the coordinator 08:50) that remote telemetry is IN 2.0.0.
 
 2026-12-07 00:29 otgw-architect, AC audit of the triage closure (workflow wf_0267552a-6a1, skeptic re-check of each tick; citations re-opened on origin/dev 2026-12-07 00:1x): AC2 SUPERSEDED, not waived: Accepted ADR-299 Must Not says a blocked gateway stays opted in and pauses with a backoff; Robert accepted ADR-299 with 'Accepteren zoals het staat (Recommended)' (ADR-299 status history :47-49, relayed interactive answer). The AC text no longer describes the intended behaviour. Remaining risk: The AC as written will never hold, because the design changed. A blocked gateway stays opted in, keeps capturing and keeps reconnecting with a backoff, up to every 15 min per ADR-317. That is the opposite of 'stops all further connections', and the server's 403 is the only thing keeping its data out. The pause-and-retry path has not been proven on a real unit with a server-side block. If it misbehaves, the unit could retry too often, fill PSRAM, or never resume after unblock. Follow-up: TASK-3213 (In Progress): the unit stops sending when the server pauses or blocks its gateway ID. Its open ACs #2 (host test red/green on the real code), #3 (bench by the bench-tester) and #4 (docs) cover this behaviour.
+
+2026-12-07 otgw-docs: reopened from Done to In Review on Robert's interactive choice 'Heropen naar In Review' (09:3x, relayed by the coordinator 09:42, no DM id). Open point: AC2 (opt-in off on a 403 block) is unticked and no longer matches ADR-299 (a blocked gateway stays opted in and pauses with a back-off); reword or waive with Robert's words (source: OTGW-field-data/_comms/backlog_close_review_2026-12-07.md).
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
