@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.0-beta.564
+**  Version  : v2.0.0-beta.565
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -3968,6 +3968,7 @@ void sendHealth()
       je.field(F("heap_skips"), rt.heapSkips);
       je.field(F("sent"), rt.sent);
       je.field(F("failed"), rt.failed);
+      je.field(F("duplicates"), rt.duplicates);
       je.field(F("last_status"), rt.lastStatus);
       je.field(F("conn_heap"), rt.connHeap);
       je.field(F("conn_block"), rt.connBlock);

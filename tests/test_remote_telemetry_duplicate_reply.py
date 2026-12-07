@@ -1,0 +1,127 @@
+#!/usr/bin/env python3
+"""TASK-3199: the collection point's reply to a resent batch is a DUPLICATE, not a refusal.
+
+The replies are the real bodies of PocketBase 0.40.6 (OTGW-field-data/_comms/pb_duplicate_400_2026-12-07.md, taken
+from a local server with the repo migrations, same request form as the firmware). The real
+src/OTGW-firmware/RemoteTelemetryPolicy.h is compiled into a small program; nothing is re-implemented here.
+
+  1. 400 with "seq":{"code":"validation_not_unique"} is OUT_DUPLICATE.
+  2. The other real 400 bodies (payload too large, payload missing, empty data) stay OUT_REFUSED.
+  3. A not-unique code on another field only (uid), or no body, stays OUT_REFUSED: the key is seq.
+  4. The same body with another status keeps its old class (403 blocked, 500 down, 200 ok).
+  5. Text pins on the device code, which cannot be compiled on the host: a duplicate is counted in its own
+     counter and not as sent, a refused 400 is counted as failed, and the health output names the counter.
+"""
+import os, re, shutil, subprocess, tempfile, unittest
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+FW = os.path.join(ROOT, "src", "OTGW-firmware")
+
+BODIES = {
+    "dup": '{"data":{"device":{"code":"validation_not_unique","message":"Value must be unique."},'
+           '"seq":{"code":"validation_not_unique","message":"Value must be unique."},'
+           '"stream":{"code":"validation_not_unique","message":"Value must be unique."}},'
+           '"message":"Failed to create record.","status":400}',
+    "toobig": '{"data":{"payload":{"code":"validation_max_text_constraint","message":"Must be no more than 65536 '
+              'character(s).","params":{"max":65536}}},"message":"Failed to create record.","status":400}',
+    "missing": '{"data":{"payload":{"code":"validation_required","message":"Cannot be blank."}},'
+               '"message":"Failed to create record.","status":400}',
+    "empty": '{"data":{},"message":"Failed to create record.","status":400}',
+    "uidonly": '{"data":{"uid":{"code":"validation_not_unique","message":"Value must be unique."}},'
+               '"message":"Failed to create record.","status":400}',
+}
+
+
+BS = chr(92)
+
+
+def cstr(s):
+    return '"' + s.replace("\\", "\\\\").replace('"', '\\"') + '"'
+
+
+SRC = r'''
+#include <cstdio>
+#include "@HDR@"
+int main() {
+@LINES@
+  printf("N dup-null %d\n", (int)(rtel::classifyReply(400, nullptr) == 5));
+  printf("N blocked403 %d\n", (int)rtel::classifyReply(403, "{\"message\":\"Gateway blocked (otgw-blocked)\"}"));
+  return 0;
+}
+'''
+
+
+def build():
+    lines = []
+    for name, body in BODIES.items():
+        for st in (400, 403, 500, 200):
+            lines.append('  printf("B ' + name + ' ' + str(st) + ' dup=%d class=%d' + BS + 'n", (int)(rtel::classifyReply(' + str(st) + ', ' + cstr(body) + ') == 5), (int)rtel::classifyReply(' + str(st) + ', ' + cstr(body) + '));')
+    hdr = os.path.join(FW, "RemoteTelemetryPolicy.h").replace("\\", "/")
+    return SRC.replace("@HDR@", hdr).replace("@LINES@", "\n".join(lines))
+
+
+def run():
+    cxx = shutil.which("g++") or shutil.which("c++") or shutil.which("clang++")
+    if not cxx:
+        return None
+    d = tempfile.mkdtemp(prefix="crdup-")
+    src, exe = os.path.join(d, "p.cpp"), os.path.join(d, "p")
+    open(src, "w").write(build())
+    subprocess.run([cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror", "-o", exe, src], check=True)
+    return subprocess.run([exe], capture_output=True, text=True, check=True).stdout.split("\n")
+
+
+OUT = run()
+REFUSED, AUTH, DOWN, BLOCKED, OK = 1, 2, 3, 4, 0
+
+
+@unittest.skipIf(OUT is None, "no C++ compiler")
+class DuplicateReplyTest(unittest.TestCase):
+    def row(self, name, st):
+        for l in OUT:
+            m = re.match(r"B (\S+) (\d+) dup=(\d) class=(\d+)", l)
+            if m and m.group(1) == name and int(m.group(2)) == st:
+                return int(m.group(3)), int(m.group(4))
+        raise AssertionError((name, st))
+
+    def test_real_duplicate_body(self):
+        self.assertEqual(self.row("dup", 400)[0], 1)
+
+    def test_other_real_400_bodies_stay_refused(self):
+        for name in ("toobig", "missing", "empty", "uidonly"):
+            dup, cls = self.row(name, 400)
+            self.assertEqual((name, dup, cls), (name, 0, REFUSED))
+
+    def test_no_body_is_refused(self):
+        self.assertIn("N dup-null 0", OUT)
+
+    def test_other_status_keeps_class(self):
+        self.assertEqual(self.row("dup", 403), (0, AUTH))
+        self.assertEqual(self.row("dup", 500), (0, DOWN))
+        self.assertEqual(self.row("dup", 200), (0, OK))
+        self.assertIn("N blocked403 %d" % BLOCKED, OUT)
+
+
+def read(name):
+    with open(os.path.join(FW, name), encoding="utf-8", newline="") as f:
+        return f.read()
+
+
+class DeviceWiringTextPin(unittest.TestCase):
+    """Text pins: the device code cannot be compiled on the host (TLS client, FreeRTOS); the bench check is AC 4."""
+
+    def test_duplicate_counted_apart_and_refused_is_failed(self):
+        t = read("RemoteTelemetryDevice.h")
+        self.assertRegex(t, r"remoteTelemetryDuplicates\+\+")
+        self.assertRegex(t, r"classifyReply\(st, remoteTelemetryResp\)")
+        m = re.search(r"if \(o == rtel::OUT_OK[^\n]*\n", t)
+        self.assertTrue(m, "the counting line is gone")
+        self.assertNotIn("OUT_REFUSED", m.group(0))                 # a refused 400 is no longer 'sent'
+
+    def test_health_names_the_counter(self):
+        self.assertIn("duplicates", read("RemoteTelemetry.h"))
+        self.assertIn('F("duplicates")', read("restAPI.ino"))
+
+
+if __name__ == "__main__":
+    unittest.main()

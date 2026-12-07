@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-02T14:46:00Z'
-updated_date: '2026-12-06T23:12:02Z'
+updated_date: '2026-12-07T03:56:32Z'
 labels:
   - telemetry
 milestone: 2.1.0
@@ -38,4 +38,6 @@ Size bound read in code 2026-12-02 15:5x (poc-dev): a record is at most REC_MAX_
 Bench protocol line (for the R1-R5 / soak protocol, which is not a file in the repo): the unit counter 'sent' counts a refused 400 as sent (RemoteTelemetryDevice.h:1214), so unit sent versus server rows differs by the number of acknowledged duplicates (a retry after a lost reply). Compare against the collection point by seq (gaps and duplicates), not by the unit counter alone.
 
 2026-12-07 00:4x otgw-poc-dev. AC3 done: tests/test_remote_telemetry_record_size_pin.py reads REC_*_BYTES from RemoteTelemetryCodec.h (4,144 B) and the payload max from pb_migrations/1763100000_otgw_recorder.js:65 (65,536), asserts base64 5,528 < 65,536; mutants from the real text (REC_DBG_BYTES 1792 -> 49152, limit -> 4096) turn it red (2 tests), 3 of 3 OK. No old-code defect to be red on, this is a new pin. AC1/AC2/AC4 BLOCKED on a fact I do not have: the real body of PocketBase's duplicate 400 (composite unique index idx_batches_dev_stream_seq on device, stream, seq). Nothing in the repo or in my field data holds one (grep validation_not_unique, 'Failed to create record': none), and PocketBase reports a DB unique-index failure differently from the field-level unique validation, so I will not write a classifier against a guessed body. Needed: a captured duplicate reply (status line + body, no token) from the deployed collection point, e.g. the bench-tester resends a stored seq with curl against the NAS PocketBase test instance, or the 2026-12-02 14:14Z soak log if it kept the body. Not built, not benched.
+
+AC1 and AC2 code (lane/poc-3199, beta.563): rtel::OUT_DUPLICATE; classifyReply(400, body) returns it only when the body holds "seq":{"code":"validation_not_unique" (real PocketBase 0.40.6 body, OTGW-field-data/_comms/pb_duplicate_400_2026-12-07.md). Device: duplicate counted in remoteTelemetryDuplicates (health: duplicates), not as sent; a refused 400 is now counted failed (was counted sent) and logged once with the reply text. Test tests/test_remote_telemetry_duplicate_reply.py: RED on HEAD code (3 failures: real duplicate body stays REFUSED, no counter, no health field), GREEN on the fix (6 OK), run in WSL g++ 13.3. AC4 bench check and push still open.
 <!-- SECTION:NOTES:END -->

@@ -45,6 +45,7 @@ struct RemoteTelemetryHealth {
   uint8_t svc;                       // 0 probe, 1 up, 2 backoff, 3 uid taken, 4 off
   bool capturing;                    // TASK-2901: the recorder captures now (false = paused)
   uint32_t connects, connectFails, heapSkips, sent, failed, lastStatus;
+  uint32_t duplicates;               // TASK-3199: batches the collection point already held (a resend after a lost reply)
   uint32_t connHeap, connBlock, connPsram;     // right after the last successful connect
   uint32_t failHeap, failBlock;                // at the last failed connect
   uint32_t evicted;                            // TASK-2901 poc.34: queued records given up for room, oldest first

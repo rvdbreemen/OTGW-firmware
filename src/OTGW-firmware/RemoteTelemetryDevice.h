@@ -291,6 +291,8 @@ static char remoteTelemetryDevId[24] = "";
 
 // Counters for the status line.
 static uint32_t remoteTelemetrySent = 0, remoteTelemetryFailed = 0, remoteTelemetryDroppedItems = 0, remoteTelemetryDroppedRecords = 0;
+static uint32_t remoteTelemetryDuplicates = 0;      // TASK-3199
+static bool remoteTelemetryRefusalLogged = false;   // TASK-3199: a refused 400 is logged once, with the collection point's reason
 static uint32_t remoteTelemetryLastStatus = 0, remoteTelemetryLastMs = 0;
 static uint32_t remoteTelemetryHeapLow = 0xFFFFFFFFu, remoteTelemetryBlockLow = 0xFFFFFFFFu;
 // TASK-2901: internal free, largest internal block and PSRAM free right after the last connect, i.e. with the TLS
@@ -1211,8 +1213,10 @@ static rtel::Outcome remoteTelemetryUpload(rtel::Slot &q, bool &blocked) {
   c.stop(st > 0);                                   // an HTTP answer came back: keep this session's ticket
   remoteTelemetryLastStatus = (uint32_t)st;
   remoteTelemetryLastMs = millis() - t;
-  rtel::Outcome o = st == 409 ? rtel::OUT_REFUSED : rtel::classify(st);
-  if (o == rtel::OUT_OK || (o == rtel::OUT_REFUSED && !blocked && st != 409)) remoteTelemetrySent++; else remoteTelemetryFailed++;
+  rtel::Outcome o = st == 409 ? rtel::OUT_REFUSED : rtel::classifyReply(st, remoteTelemetryResp);
+  if (o == rtel::OUT_OK) remoteTelemetrySent++;
+  else if (o == rtel::OUT_DUPLICATE) remoteTelemetryDuplicates++;   // TASK-3199: stored earlier; the slot is freed, nothing was sent
+  else remoteTelemetryFailed++;
   // TASK-2901: telnet only; the upload's outcome reaches the collection point as the record itself.
   remoteTelemetryMute(true);
   DebugTf(PSTR("telemetry: seq %llu %u B (%u B sent) HTTP %d in %u ms; TLS resumed %u full %u, low %u/%u, min %u; conn heap %u/%u psram %u\r\n"),
@@ -1221,6 +1225,12 @@ static rtel::Outcome remoteTelemetryUpload(rtel::Slot &q, bool &blocked) {
           (unsigned)remoteTelemetryBlockLow, (unsigned)platformMinFreeHeap(), (unsigned)remoteTelemetryConnHeap,
           (unsigned)remoteTelemetryConnBlock, (unsigned)remoteTelemetryConnPsram);
   remoteTelemetryMute(false);
+  if (o == rtel::OUT_REFUSED && !blocked && st != 409 && !remoteTelemetryRefusalLogged) {   // TASK-3199: once, with the reason
+    remoteTelemetryRefusalLogged = true;
+    remoteTelemetryMute(true);
+    DebugTf(PSTR("telemetry: seq %llu refused, HTTP %d: %.120s\r\n"), (unsigned long long)q.seq, st, remoteTelemetryResp);
+    remoteTelemetryMute(false);
+  }
   return st == 409 ? rtel::OUT_DOWN : o;          // 409 only comes from a login; handled by the probe
 }
 
@@ -1451,6 +1461,7 @@ void remoteTelemetryHealthRead(RemoteTelemetryHealth &h) {   // TASK-2901 poc.21
   h.heapSkips = remoteTelemetryHeapSkips;
   h.sent = remoteTelemetrySent;
   h.failed = remoteTelemetryFailed;
+  h.duplicates = remoteTelemetryDuplicates;
   h.lastStatus = remoteTelemetryLastStatus;
   h.connHeap = remoteTelemetryConnHeap;
   h.connBlock = remoteTelemetryConnBlock;

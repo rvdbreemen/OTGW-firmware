@@ -39,7 +39,8 @@ enum Outcome : uint8_t {
   OUT_REFUSED,   // 400: refused by a rule or the unique index (a resend of a stored seq)
   OUT_AUTH,      // 401/403: the token is no longer valid; log in again
   OUT_DOWN,      // no answer, a timeout, 404 from the tunnel, 429, 5xx: the service counts as unreachable
-  OUT_BLOCKED    // 403 whose body holds "otgw-blocked" (pb_hooks/blocked.pb.js): pause and back off; the collection point never turns the opt-in off
+  OUT_BLOCKED,   // 403 whose body holds "otgw-blocked" (pb_hooks/blocked.pb.js): pause and back off; the collection point never turns the opt-in off
+  OUT_DUPLICATE  // 400 whose body names a unique-index violation on seq (TASK-3199): the collection point already holds this batch
 };
 
 inline Outcome classify(int status) {
@@ -50,11 +51,14 @@ inline Outcome classify(int status) {
 }
 
 // classify() plus the reply body: the collection point marks a blocked gateway in its 403 message.
+// A resent batch is a 400 with "seq":{"code":"validation_not_unique" in the body (real PocketBase 0.40.6 reply, the unique index
+// idx_batches_dev_stream_seq); any other 400 stays OUT_REFUSED.
 inline Outcome classifyReply(int status, const char *body) {
   if (status == 403 && body) {
     for (const char *p = body; *p; p++)
       if (p[0] == 'o' && !__builtin_strncmp(p, "otgw-blocked", 12)) return OUT_BLOCKED;
   }
+  if (status == 400 && body && __builtin_strstr(body, "\"seq\":{\"code\":\"validation_not_unique\"")) return OUT_DUPLICATE;
   return classify(status);
 }
 
