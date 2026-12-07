@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-11-21T19:21:00Z'
-updated_date: '2026-12-07T00:11:29Z'
+updated_date: '2026-12-07T00:13:43Z'
 labels:
   - rest
   - sat
@@ -35,3 +35,9 @@ Found on the TASK-3011 bench (otgw-bench-tester, 21 Nov): POST room_source=foo r
 <!-- SECTION:PLAN:BEGIN -->
 Facts: handleSAT() settings branch (restAPI.ino ~1660-1790) calls updateSetting(<field>, val) per name and then always replies {status:ok,setting,value:<posted val>}; updateSetting() (settingStuff.ino:939) has no return value and clamps (clampSettingFloat/constrain, ~96 SAT setters) or ignores (satRoomSourceParse keeps current) silently. Options: A) per-name read-back table (REST name -> pointer+type, about 70 rows, about 1.5 KB flash, a test that every REST name has a row); reply carries the stored value, 200 stays. B) 4xx on rejection: needs a validator per setter, duplicates updateSetting, larger and a contract change for callers. C) read back only the two named cases: inconsistent, rejected. Recommendation A, 200 with the stored value (existing callers keep working, the web UI sees what was kept), choice recorded in the AC. Verification: host test compiling the real handler slice plus table: room_source=foo -> stored thermostat, cycles_per_hour=9 -> 4, red on old code. Web UI callers (otgw-webui) checked by grep before the change. No build until a slot.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-07 01:1x (otgw-dev), architect answer relayed by the coordinator 01:14: bug fix within the existing contract, NO ADR, no amendment (same keys/types/status; ADR-019 forbids breaking, ADR-035 does not fix 'value' as echo; satPost v2.js:7603 reads r.ok only). My adr_context run on 'settings POST reply' found no governing ADR either. Conditions: (1) document POST /api/v2/sat/settings/<name> in docs/api/README.md (none exists: 'value = stored value after clamping, may differ from posted') plus docs/api/openapi.yaml and CHANGELOG. (2) respBuf is 96 B (restAPI.ino ~1833): size it for the longest stored value (preset_sync_topic) or stream via JsonEmit (ADR-146); test the longest row. (3) Prefer reusing the existing settings GET read path (restAPI.ino ~2346 je.field('settings.sat.<name>')) over a second ~70-row table; only if no reusable reader exists, table + every-REST-name-has-a-row test. (4) Clamp stays 200 with the stored value, never 4xx. Still no code before 3285 and 2916 are through.
+<!-- SECTION:NOTES:END -->
