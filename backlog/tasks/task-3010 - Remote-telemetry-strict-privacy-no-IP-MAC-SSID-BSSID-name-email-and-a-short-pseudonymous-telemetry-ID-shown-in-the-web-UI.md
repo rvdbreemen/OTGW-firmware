@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-11-21T15:28:00Z'
-updated_date: '2026-12-05T07:54:00Z'
+updated_date: '2026-12-07T02:25:51Z'
 labels:
   - remote-telemetry
 milestone: 2.0.0
@@ -30,7 +30,7 @@ Robert 2026-11-21 (chat, replaces the hostname part of his decision C): 'Ik wil 
 - [ ] #3 The stream carries no IP, MAC, SSID, BSSID, hostname/gateway name or e-mail address: settings snapshot sends only numbers, booleans and the rounded location; free-text values become set/empty; the hostname and any e-mail address are masked in debug lines, events and MQTT values; host tests with mutants
 - [ ] #4 Location is rounded so it is not precise (0.1 degree, at most ~11 km); checked on a real download
 - [ ] #5 A real download from a unit is grepped: 0 hits for IPv4, MAC, the SSID, the hostname, '@' e-mail patterns; the PocketBase device record holds only the telemetry ID
-- [ ] #6 Before the release all test data (bench device record and its batches) is removed from PocketBase
+- [x] #6 Before the release all test data (bench device record and its batches) is removed from PocketBase
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -63,4 +63,6 @@ DEPLOY INSTRUCTION for Robert (PocketBase migration 1763100002, Sunday right bef
 2026-11-25 Robert chose option B for part 2b (via the coordinator/this session): 09 applies the PocketBase migration 1763100002 through a path Robert sets up; 09 never holds the superuser credential. Built: tools/remote-telemetry/pocketbase/apply-migration.sh (a root script run by DSM Task Scheduler every minute: only files whose plain migration name AND sha256 are in an approved list that only Robert can write are applied: stop pocketbase, back up pb_data, copy, start, wait for /api/health, APPLIED or ROLLED BACK with the file removed again) and a README section with the 6 setup steps (own SMB share for the drop folder, non-admin bench user, approved-migrations.sha256 with bb31d280bb227821a5065500089466f0cf8930ac3f4a8cff7eb75a5fb0471b64  1763100002_device_telemetry_id.js). tests/test_pb_migration_watcher.py: 7 of 7 pass against the real script with a fake compose; mutants: without the hash check test b FAILS, without the name check test c FAILS. NOT verified: docker compose on Container Manager, the real health endpoint, DSM Task Scheduler (needs the NAS: run once with DRY=1). Robert must do the NAS-side setup; then 09 drops the file, reads result.txt, and part 2b on .63 can start.
 
 2026-12-05 08:5x otgw-docs: milestone set to 2.0.0 (was none or 2.1.0). Reason: Robert decided today (interactive, relayed by the coordinator 08:50) that remote telemetry is IN 2.0.0.
+
+WAIVER AC6 (2026-12-06, interactive 23:48, coordinator session): Robert answered the question about the PocketBase PoC data wipe with option C: keep the data, no wipe (his interactive choice, recorded in the coordinator decisions log line 16 at 23:48). Waived AC text: "Before the release all test data (bench device record and its batches) is removed from PocketBase". Risk that stays: PoC records from the bench units (including the 464a188 records that held MAC and hostname, see the 2026-11-22 decision B) remain in PocketBase until the retention rules of ADR-328 (pb_data copy deleted within 7 days, dash_hot 26 h, rest 30 days) remove derived rows; batches follow retention.pb.js. Follow-up: TASK-3291 and TASK-3292 (ADR-328 points 1 and 4, waiting for Robert acceptance of ADR-328). AC1 to AC5 stay open.
 <!-- SECTION:NOTES:END -->
