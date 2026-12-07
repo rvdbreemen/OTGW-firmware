@@ -7,7 +7,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-04T01:29:00Z'
-updated_date: '2026-12-07T18:54:35Z'
+updated_date: '2026-12-07T19:11:59Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -57,6 +57,8 @@ AC5 un-ticked again (02:5x): its text lists i18n-lang and v2-nested-helper-scope
 Not measured by the bench-tester: the SAT Outside tile at 320 px (element not found in that layout in my run; otgw-ux-designer's own measurement covers 320/375/768 light and dark, 25/25, files in OTGW-field-data/ux-3249-ac4-2026-12-06/), and the 'Set your location' dialog credit (belongs to TASK-3295). My Home screenshots are masked real-data views (no location), not synthetic data; the SAT-tile PNGs are partly covered by a 'No boiler detected' modal and a BLE toast, so for the tile only my DOM numbers count. The synthetic-data screenshots in the AC text are ux-designer's.
 
 Pushed binary vs benched binary: per otgw-ux-designer (diff proof by ux-designer, I did not recheck it) the pushed binary equals the benched one except banner/githash and what dev itself changed. Benched: 564+2ae74ab, ino.bin sha256 e04224b372f078acb3aa37b5a9173ebad0e917dacae010d0a271099fffe621e2; pushed: 469603ef3 (label beta.564).
+
+2026-12-07 19:5x (otgw-dev), red/green re-run in this session on request of the coordinator. Red: git archive 0024b1517^ src/OTGW-firmware/data into a scratch dir, then OTGW_DATA_DIR=<that dir>/src/OTGW-firmware/data node tests/webui/home-outside-credit-3249.test.mjs => pass 0 fail 3 (0/3); same for tests/webui/sat-outside-credit-3249.test.mjs => pass 0 fail 5 (0/5). Green on origin/dev 14ef11e05 (no OTGW_DATA_DIR): home-outside-credit-3249 pass 3 fail 0, sat-outside-credit-3249 pass 5 fail 0. python evaluate.py --quick on 14ef11e05: Passed 104, Warnings 0, Failed 0.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
