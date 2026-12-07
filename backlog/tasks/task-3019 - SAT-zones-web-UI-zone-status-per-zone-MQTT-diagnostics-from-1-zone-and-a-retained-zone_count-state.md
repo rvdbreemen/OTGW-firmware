@@ -7,7 +7,7 @@ status: To Do
 assignee:
   - '@claude'
 created_date: '2026-11-21T17:16:00Z'
-updated_date: '2026-11-27T20:05:00Z'
+updated_date: '2026-12-07T09:27:09Z'
 labels:
   - sat
   - mqtt
@@ -52,4 +52,6 @@ Not verified yet: everything above is plan only.
 2026-11-26 otgw-webui: AC1 already decided: Robert 2026-11-21 (msg 1573770202410123305) took all three requests, zone_count meaning confirmed by DM (entry 459). Open for the plan: migration mapping of stored zone_count (1 = main room only under the old meaning) after reading how the code counts the main room; timing after 25 Nov.
 
 otgw-architect verification 2026-11-27 21:xx (D-class triage): kept. Firmware side is in TASK-3102 (b56c4a143: zone topics from one extra room, retained sat/zone_count). OPEN in AC2: web UI zone status rows and the screenshots (owner otgw-webui), and a host test red/green named for this task.
+
+2026-12-07 otgw-webui: web UI part done in lane wt-ba-3019 (from origin/dev 0b5eaddd1; firmware part is TASK-3102 b56c4a143, zones[] in sat/status SATcontrol.ino:4737). Change: SAT page Technical view gets a card 'Extra rooms (zones)' (v2.html satZonesCard, v2.js satRenderZones) with one row per zones[] entry: 'Zone n' = '<room> °C, target <setpoint> °C, active|inactive', 'waiting for data' while room_temp and setpoint are null; the card is hidden when zones[] is empty or missing (older firmware). EN in I18N_EN, nl, de, el added (Greek draft). New tests/webui/sat-zones-status-3019.test.mjs 4/4 green; on origin/dev data (OTGW_DATA_DIR) 1 pass 3 fail (the no-card case passes by design, the three zone cases fail). i18n-lang 6/6, i18n-no-hardcoded 3/3, sat-settings-i18n-3284 4/4, i18n-followups 4/4 (one file at a time); evaluate --quick 104/0. Synthetic screenshots: OTGW-field-data/_comms/shots-3019/zones-1400.png and zones-375-nl.png (viewed 375 nl: card between External sensors and Simulation, no overflow). NOT verified: on a real unit with extra rooms (needs a build + bench run), the 3 requested MQTT items are firmware (TASK-3102).
 <!-- SECTION:NOTES:END -->

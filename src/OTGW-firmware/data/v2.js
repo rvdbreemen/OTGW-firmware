@@ -706,6 +706,7 @@
       "sat_dial_aria": "Room thermostat",
       "sat_discard": "Discard",
       "sat_ext": "External sensors",
+      "sat_zones": "Extra rooms (zones)",
       "sat_health": "Health",
       "sat_hist_hint": "SAT target and PID output since this page was opened. Full boiler history:",
       "sat_hist_link": "Monitor › Graph",
@@ -1705,6 +1706,11 @@
       "kv_duty_cycle": "Duty cycle",
       "kv_error": "Error",
       "kv_external": "External",
+      "kv_zone": "Zone {{n}}",
+      "sat_zone_value": "{{room}}, target {{target}}, {{state}}",
+      "sat_zone_waiting": "waiting for data",
+      "sat_zone_on": "active",
+      "sat_zone_off": "inactive",
       "kv_fallback_active": "Fallback active",
       "kv_fallback_reason": "Fallback reason",
       "sat_fb_reason_none": "None",
@@ -7999,6 +8005,19 @@
   }
 
   // Build a .kv card via DOM (textContent — safe for device-provided strings like manufacturer).
+  // TASK-3019: one row per extra room from sat/status zones[] (index, room_temp, setpoint, active; temperatures are null until the zone has data).
+  // The card is hidden while the array is missing or empty (no extra rooms, or an older firmware).
+  function satRenderZones(d) {
+    var card = document.getElementById('satZonesCard'); if (!card) return;
+    var z = d && Array.isArray(d.zones) ? d.zones : [];
+    card.style.display = z.length ? '' : 'none';
+    satKv('satZonesKv', z.map(function (o) {
+      var room = satNum(o.room_temp), tgt = satNum(o.setpoint);
+      var state = (room === null && tgt === null) ? t('tools.sat_zone_waiting') : (o.active ? t('tools.sat_zone_on') : t('tools.sat_zone_off'));
+      return [t('tools.kv_zone', { n: o.index }), t('tools.sat_zone_value', { room: satFmt(o.room_temp, 1, ' °C'), target: satFmt(o.setpoint, 1, ' °C'), state: state })];
+    }));
+  }
+
   function satKv(id, rows) {
     var box = document.getElementById(id); if (!box) return;
     box.textContent = '';
@@ -8269,6 +8288,7 @@
       [t('tools.kv_pv_boost'), d.pv_boost_active ? t('tools.sat_pv_boost_active', { value: satFmt(d.pv_boost_applied_c, 1, ' °C') }) : t('tools.off')],
       [t('tools.kv_window_detection'), d.window_detection ? t('tools.on') : t('tools.off')]
     ]);
+    satRenderZones(d);
     satKv('satExtKv', [
       [t('tools.kv_indoor_sensor'), d.external_temp_valid ? t('tools.kv_external') : t('tools.kv_ot_bus')],
       [t('tools.kv_outdoor_sensor'), d.external_outdoor_valid ? t('tools.kv_external') : t('tools.kv_ot_bus_weather')]
