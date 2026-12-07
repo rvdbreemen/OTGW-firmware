@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-02T14:46:00Z'
-updated_date: '2026-12-07T04:31:56Z'
+updated_date: '2026-12-07T04:49:06Z'
 labels:
   - telemetry
 milestone: 2.1.0
@@ -44,4 +44,6 @@ AC1 and AC2 code (lane/poc-3199, beta.563): rtel::OUT_DUPLICATE; classifyReply(4
 Build e0346ea (beta.565, esp32-combo): SUCCESS 573 s, app 2287536 B, flash 94.3 %, RAM 44.3 %. AC4 cannot be done on a unit: /telemetry.cfg cannot move the collection point in a normal build (host/port under OTGW_TELEMETRY_HOST_OVERRIDE, RemoteTelemetryDevice.h:1934, ADR-302 decision 6) and TLS is pinned to 4 roots, so a forced duplicate needs a write to production. Coordinator decision 05:58: A + C. A: host test UploadCountingTest cuts the real counting lines out of RemoteTelemetryDevice.h and compiles them with the real policy header: red 5 failures on the old source, green 10/10 on the fix (WSL g++ 13.3). Real TLS reply parsing on a unit was not tried with a duplicate. C: read the duplicates counter in the field when a natural one occurs. AC4 stays open; a waiver is Robert's.
 
 Honesty note: UploadCountingTest cuts the counting lines out of remoteTelemetryUpload() between two markers and compiles them apart; it fails loudly (AssertionError) when a marker is not found exactly once or the cut lacks one of the three counters (mutant with a renamed marker: AssertionError (1, 0), verified). The device path as a whole is not compile-tested outside the firmware build.
+
+AC4 WAIVER (Robert, interactive 05:47, via the coordinator, AskUserQuestion answer): 'Waiver, bewijs via hosttest (Recommended)'. Waived AC4 text: 'Bench check by otgw-bench-tester with a forced duplicate (resend of a stored seq): server rows unchanged, unit duplicates +1, sent unchanged, no failed'. Residual risk: 'real TLS reply parsing on a unit was not tried with a duplicate' (no host override in a normal build, so a forced duplicate would need a write to production). Follow-up: none; field counters are read when a natural duplicate occurs (counts only). Proof instead: UploadCountingTest (red 5 failures on old source, green 10/10 on the fix).
 <!-- SECTION:NOTES:END -->
