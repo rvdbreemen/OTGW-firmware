@@ -1,11 +1,11 @@
 ---
 id: TASK-3301
 title: 'SAT tests: slice harness that compiles the real satControlLoopRun branches'
-status: In Progress
+status: Done
 assignee:
   - '@otgw-poc-dev'
 created_date: '2026-12-07T04:53:10Z'
-updated_date: '2026-12-07T19:30:37Z'
+updated_date: '2026-12-07T20:00:58Z'
 labels: []
 milestone: 2.0.0
 dependencies: []
@@ -46,3 +46,9 @@ Finding on the way, not a defect: during a hot-water draw in PWM mode CS= is sti
 
 Correction of the line numbers in the first note, checked with grep on 1a365aceb: cold override SATcontrol.ino:8915-8918 (not 8923-8927), diag events caller :8929-8939 (not 8929-8942); the others as stated (fault :8609, DHW MM :8555, at-max exit :8825).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Evidence per AC, session of 2026-12-07, pushed as 8c095f274. AC1: tests/test_sat_loop_branches.py compiles the whole SATcontrol.ino via sat_loop_build and drives fault skip, DHW MM, PWM at-max exit, cold override, tolerance input and diag events (line numbers re-checked on origin/dev 1a365aceb, see notes). AC2: one scenario per branch asserts command on the wire, mode event or snapshot field of the real code, no source grep. AC3: 7 mutants (MUTANTS dict) each turn the same check red with the messages quoted in the notes; real code green (RealCode 7 tests, MutantsRed 7 tests). AC4: python scripts/run_tests.py -j 1 test_sat_loop_branches PASS 171.6 s (14 tests) after rebase on b33b8f5a4; python evaluate.py --quick Passed 104 Failed 0. Not verified: no bench or flash (tests only, no src change); mutants were not re-run after the final rebase because SAT sources and harness were unchanged since 1a365aceb.
+<!-- SECTION:FINAL_SUMMARY:END -->
