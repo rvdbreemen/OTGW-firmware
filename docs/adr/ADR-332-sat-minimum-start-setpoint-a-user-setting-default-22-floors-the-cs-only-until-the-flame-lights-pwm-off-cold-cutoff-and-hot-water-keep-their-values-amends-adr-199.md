@@ -97,7 +97,7 @@ Four paths send a fixed low CS:
 - hot water keeps the previous CS (`:1705`);
 - SAT off and the frost guard (entries 460 and 461) also keep their own values.
 
-Because heating runs only with a request above the cold setpoint (entry 98), the pre-flame CS is already at least the cold setpoint. At the default of 22, the new floor changes nothing for radiators (28.2) or underfloor (22.0). It changes behaviour only when a user sets a value above their cold setpoint.
+The start hold is floored at the cold setpoint (`satPwmFlameOffHold`, `:1275`), so on the hold branches the pre-flame CS is already at least the cold setpoint, and at the default of 22 the new floor changes nothing there for radiators (28.2) or underfloor (22.0). The branches that keep the previous CS (overshoot protection off, `:1714`; the entry-263 no-return window, `:1720`, `:2562`) are not clamped today (otgw-docs second read, 2026-12-07); the host test of TASK-3269 AC4 point 5 must show the default changes nothing there either. It changes behaviour only when a user sets a value above their cold setpoint.
 
 Reference only (ADR-292, ADR-329): Alex Wijn's SAT 5.1.0 (`9c2fad9`) has a configurable `minimum_setpoint` (`config_flow.py:303-337`, migration in `__init__.py:137-143`). How 5.1.0 applies it at ignition was not checked for this ADR.
 
