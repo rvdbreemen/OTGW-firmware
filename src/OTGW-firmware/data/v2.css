@@ -1029,7 +1029,8 @@ html[data-theme="dark"]{--accent:var(--brand-cyan);--nav:#383838;--tile-off:#545
   .loc-coords{display:grid;grid-template-columns:1fr 1fr;gap:10px} .loc-search{margin:0 0 6px}
   @media (max-width:380px){.loc-coords{grid-template-columns:1fr}}
   .loc-credit,.sat-credit{font-size:12px;color:var(--muted);margin:8px 0 0;text-align:left}
-  .loc-credit a,.sat-credit a{color:var(--accent);text-decoration:underline;padding-block:4px}
+  .loc-credit a{color:var(--accent);text-decoration:underline;padding-block:4px}
+  .sat-credit{margin-top:16px} .sat-credit a{color:var(--accent);text-decoration:underline;display:inline-block;padding-block:16px;margin-block:-16px}
   .loc-map a{color:var(--accent);text-decoration:underline;display:inline-block;padding-block:12px}
   .srow.loc-row .slbl{flex:1 1 260px;min-width:0}
   .srow.loc-row .loc-val{display:flex;align-items:center;gap:10px;flex:0 1 auto;flex-wrap:wrap;justify-content:flex-end}
