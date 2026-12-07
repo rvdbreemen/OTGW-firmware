@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-04T13:22:00Z'
-updated_date: '2026-12-07T13:56:22Z'
+updated_date: '2026-12-07T13:57:23Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -37,7 +37,7 @@ Implementer: otgw-dev. ADR: ADR-322 (Proposed, amends ADR-311 decision 3, otgw-a
 - [ ] #2 Host test: radiators, cut state, request 28.6 stays cut and 28.8 heats; green before and after
 - [ ] #3 Source test: the hysteresis helper returns 0.0 for underfloor and 0.5 for radiators; no direct SAT_COLD_HYSTERESIS_C read left at the threshold, latch and narration call sites
 - [ ] #4 tests/test_sat_cold_cut_min_burn.py mutant (lines 239-240) updated to the new latch line; shown red on the mutant and green on the fix
-- [ ] #5 Gate: flap simulation (sim_sat_cold_hysteresis_day.cpp with cold 22.0, band 0 vs 0.5) run by otgw-poc-dev; starts/day, CH on-edges and room error recorded in this task, plus the count of PWM paused/resumes pairs (flag writes) next to the underfloor flap count (TASK-3255: 2 flag writes per heating-off, worst case 120 per hour when unbanded); more than 2 extra starts/day median goes to Sergeant D before shipping; noted as radiator-house model
+- [x] #5 Gate: flap simulation (sim_sat_cold_hysteresis_day.cpp with cold 22.0, band 0 vs 0.5) run by otgw-poc-dev; starts/day, CH on-edges and room error recorded in this task, plus the count of PWM paused/resumes pairs (flag writes) next to the underfloor flap count (TASK-3255: 2 flag writes per heating-off, worst case 120 per hour when unbanded); more than 2 extra starts/day median goes to Sergeant D before shipping; noted as radiator-house model
 - [ ] #6 Amending ADR-322 on ADR-311 decision 3 written (Proposed), README note on ADR-311, adr relate both ways; acceptance only after the sim result and Robert's yes
 - [ ] #7 python evaluate.py --quick no new FAIL; esp32-combo build; bench run by otgw-bench-tester in underfloor mode shows the cut at 22.0 and the resume at 22.1 in the narration
 <!-- AC:END -->
@@ -62,4 +62,6 @@ Room error and comfort (band 0 / band 0.5, median over seeds): mean absolute roo
 Explain the number: the difference exists only where the requested setpoint reaches the cold setpoint. At 8+-3 and 11+-3 ch_off_edges=0 in band 0 (counter output, grid.txt): the cutoff never acted, so both bands run the same day. At 14+-3 the request hovers around 22.0 and band 0 toggles CH on every tick that crosses 22.0/22.1, band 0.5 holds the cut until 22.6. Noise floor: seed spread (sensor jitter -0.05/0/+0.05 on a 0.1 C quantised sensor), e.g. extra starts 1..5 at 14+-3; the median 2.0 sits inside that spread, so one more seed set could read 3. PWM flag writes are 2 x CH off-edges by construction (TASK-3255: 2 flag writes per heating-off); the sim has no PWM model, so this is a count of possible writes, not a measured firmware count. Worst per day in this run: 26 extra writes (one seed at 14+-3); the 120 per hour worst case from TASK-3255 is not approached.
 
 NOT verified / limits: radiator-house model (C 1.5e7, UA 150, curve built on 28.2, PI Kp 2 Ki 2, own boiler on/off), only the cold threshold was moved to 22.0, so it shows the rule's sensitivity, not an underfloor house (slow floor, other curve); not the firmware PID, no 180 s minimum burn, no PWM, no tolerance band; hover appears at 14-18 C outside only because of that curve. One day per seed, 9 seeds. The real check is the field count after release (Heating off/on narration pairs per hour and off-to-on gaps on underfloor tester captures, as the architect asked); not done. AC5 not ticked here: the coordinator decides on the at-the-line result and whether Sergeant D hears it (only via BlueFlame). No firmware change, no code pushed; sim source lives in the evidence folder, not in tests/.
+
+AC5 ticked by otgw-poc-dev 2026-12-07 14:5x (coordinator 14:56 accepted the gate result): decision line 'more than 2 extra starts/day median goes to Sergeant D'; outcome median 2.0 (14+-3 and 16+-6) = on the line, not over, so not sent; evidence in the notes above and OTGW-field-data/_comms/task3253_flap_2026-12-07/. To be confirmed by the post-release field count: extra CH on-edges (median 11, max 13 at 14+-3), underfloor off-to-on gaps, PWM flag-write pairs. Other ACs stay open (firmware, otgw-dev after TASK-3231).
 <!-- SECTION:NOTES:END -->
