@@ -27,7 +27,7 @@ python -I .claude/skills/analyze-capture/scripts/capture_summary.py <upload.zip|
        --work <empty work dir> --json <facts.json>
 ```
 
-It unpacks archives and the long-run `hours/*.zip`, decodes every frame of `otframes.log`, and
+It unpacks archives and the long-run hours (`hours/*.zip`, or `hours/<hour>/` folders in a `.tar.xz` upload), decodes every frame of `otframes.log`, and
 prints: span, firmware, PIC, telnet gaps; the MQTT broker typed versus the broker the gateway
 publishes to (**MISMATCH** when they differ: the MQTT stream is then empty); the master's
 constant and varying values; slave Unknown-DataID and fault flags; gateway-inserted R/A frames;

@@ -81,6 +81,12 @@ def unpack(src, work):
             if not dest.exists():
                 with zipfile.ZipFile(z) as zz:
                     zz.extractall(dest)
+    # TASK-3166: a long-run .tar.xz upload holds the hours already unpacked, hours/<hour>/<files>, not hours/<hour>.zip.
+    # Both forms are read (older archives and --zip uploads still carry the zips).
+    for d in sorted(p for p in root.rglob("hours/*") if p.is_dir()):
+        dest = work / "h" / d.name
+        if not dest.exists():
+            shutil.copytree(d, dest)
     return root
 
 

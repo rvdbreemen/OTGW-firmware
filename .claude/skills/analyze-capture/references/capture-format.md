@@ -7,7 +7,7 @@
 | `summary.txt` | Run settings and results: device host, broker typed, LongRun, telnet gaps, MQTT message count, frame count, firmware, PIC, stop reason |
 | `gaps.log` | One line per stream gap: start, end, seconds, stream, reason |
 | `index.csv` | Long-run: per hour and stream the lines, bytes, first/last time, gaps |
-| `hours/YYYYMMDD-HH.zip` | Long-run: one zip per wall-clock hour with the files below |
+| `hours/YYYYMMDD-HH.zip` | Long-run: one zip per wall-clock hour with the files below. In a `.tar.xz` upload (TASK-3166) the hours are unpacked as `hours/YYYYMMDD-HH/<files>` instead; `capture_summary.py` reads both |
 | `otframes.log` | Raw OpenTherm frames: `host_time <TAB> device_time <TAB> source <TAB> 8 hex digits`; `#` lines are notes (connects, disconnects) |
 | `otframes.csv` | Same frames decoded: host_time, device_time, source, frame, msgid, type, value_hb, value_lb, f88, u16 |
 | `otgw_simulation.log` | Replay file for `/api/v2/simulate` |

@@ -3596,20 +3596,61 @@ def upload_zip_path(run_path):
 UPLOAD_LIMIT_BYTES = 24 * 1000 * 1000
 
 
-def write_tar_xz_verified(target, items):
+def _tar_entries(items, expand_hours):
+    """(arcname, size, opener) per file that goes into the tar. With expand_hours every hours/<hour>.zip becomes
+    hours/<hour>/<member> entries, read straight out of the zip (no temporary files): the hour zips are already
+    deflated, so xz can only shrink their text when it is stored raw (TASK-3166)."""
+    for path, arcname in items:
+        if expand_hours and str(arcname).startswith("hours/") and str(arcname).endswith(".zip"):
+            stem = str(arcname)[:-len(".zip")]
+            with zipfile.ZipFile(path) as z:
+                for info in z.infolist():
+                    if not info.is_dir():
+                        yield (f"{stem}/{info.filename}", info.file_size,
+                               (lambda zp=path, n=info.filename: _zip_member(zp, n)))
+        else:
+            yield (str(arcname), Path(path).stat().st_size, (lambda pp=path: open(pp, "rb")))
+
+
+class _zip_member:
+    """A file-like read of one zip member that closes its zip with it."""
+    def __init__(self, zip_path, name):
+        self._z = zipfile.ZipFile(zip_path)
+        self._f = self._z.open(name)
+
+    def read(self, n=-1):
+        return self._f.read(n)
+
+    def close(self):
+        self._f.close()
+        self._z.close()
+
+
+def write_tar_xz_verified(target, items, expand_hours=False):
     """A .tar.xz of (path, arcname) items, read back and flushed before it is moved into place (as write_zip_verified).
-    xz packs a long telnet transcript several times smaller than the zip's deflate."""
+    xz packs a long telnet transcript several times smaller than the zip's deflate. expand_hours (TASK-3166): every
+    hours/<hour>.zip is stored as hours/<hour>/<files> instead, byte for byte, so xz sees the raw text."""
     import tarfile
     target = Path(target)
     tmp = target.with_name(target.name + ".tmp")
+    expected = {}
     try:
         with tarfile.open(tmp, "w:xz", preset=6) as t:
-            for path, arcname in items:
-                t.add(str(path), arcname=arcname, recursive=False)
+            for arcname, size, opener in _tar_entries(items, expand_hours):
+                info = tarfile.TarInfo(arcname)
+                info.size = size
+                info.mtime = int(time.time())
+                info.mode = 0o644
+                f = opener()
+                try:
+                    t.addfile(info, f)
+                finally:
+                    f.close()
+                expected[arcname] = size
         with tarfile.open(tmp, "r:xz") as t:
             sizes = {m.name: m.size for m in t.getmembers()}
-        for path, arcname in items:
-            if sizes.get(arcname) != Path(path).stat().st_size:
+        for arcname, size in expected.items():
+            if sizes.get(arcname) != size:
                 raise RuntimeError(f"tar size mismatch for {arcname}")
         with open(tmp, "r+b") as f:
             os.fsync(f.fileno())
@@ -3626,7 +3667,7 @@ def upload_part2_path(run_path):
     return run_path.parent / (run_path.name + "-upload-part2.tar.xz")
 
 
-def build_upload_zip(cap, transcript, hourly, limit=UPLOAD_LIMIT_BYTES):
+def build_upload_zip(cap, transcript, hourly, limit=UPLOAD_LIMIT_BYTES, zip_only=False):
     """The file a tester uploads, next to the run folder. Long run: the transcript, summary, gaps.log, index.csv and
     every hours/*.zip (these already hold the CSVs). Short run: the transcript, summary, the raw frame files and the
     CSVs converted from the logs. Written with the same verify-and-flush rules as the hour zips.
@@ -3681,18 +3722,24 @@ def build_upload_zip(cap, transcript, hourly, limit=UPLOAD_LIMIT_BYTES):
         if size <= limit:
             return target
         xz = target.with_name(target.name[:-len(".zip")] + ".tar.xz")
-        write_tar_xz_verified(xz, items)
+        # TASK-3166: a long run packs the raw hour files, not the already deflated hour zips, so one tar.xz fits. --zip
+        # (zip_only) keeps the earlier build: the zips go in as they are.
+        expand = bool(hourly) and not zip_only
+        say(f"Upload: the zip is {size / 1e6:.1f} MB, more than one Discord attachment ({limit / 1e6:.0f} MB); "
+            f"packing a .tar.xz now. This xz step takes about 2-3 minutes on a 24 h run: it is not hanging.")
+        print("Packing the upload as .tar.xz: this takes about 2-3 minutes on a 24 h run, please wait.", flush=True)
+        write_tar_xz_verified(xz, items, expand_hours=expand)
         xz_size = xz.stat().st_size
         target.unlink()
         if xz_size <= limit:
-            say(f"Upload: the zip was {size / 1e6:.1f} MB, more than one Discord attachment ({limit / 1e6:.0f} MB); "
-                f"packed as {xz.name} ({xz_size / 1e6:.1f} MB) instead, with every file.")
+            say(f"Upload: one file, packed as {xz.name} ({xz_size / 1e6:.1f} MB), with every file"
+                f"{' (the hour zips unpacked into hours/<hour>/)' if expand else ''}.")
             return xz
         first = [it for it in items if it[1] in must]
         rest = [it for it in items if it[1] not in must]
         write_tar_xz_verified(xz, first)
         part2 = upload_part2_path(cap.run_path)
-        write_tar_xz_verified(part2, rest)
+        write_tar_xz_verified(part2, rest, expand_hours=expand)
         say(f"Upload: one archive would be {xz_size / 1e6:.1f} MB, more than one Discord attachment "
             f"({limit / 1e6:.0f} MB). {xz.name} ({xz.stat().st_size / 1e6:.1f} MB) holds the transcript, summary, "
             f"crash log, core dump and device state; {part2.name} ({part2.stat().st_size / 1e6:.1f} MB) holds "
@@ -4148,6 +4195,9 @@ def build_parser():
     p.add_argument("--stream-silent-minutes", type=ranged(1, 1440, allow_zero=True), default=10,
                    help="report telnet.log, otframes.log or mqtt.log when it wrote nothing for N min; a silent telnet or /ws "
                         "stream is also reconnected once while the device answers its health probe (0 = off)")
+    p.add_argument("--zip", action="store_true", dest="zip_only",
+                   help="long run: keep the earlier upload build (hour zips stored as they are, so a big run needs two "
+                        "parts) instead of one .tar.xz with the hours unpacked (TASK-3166)")
     p.add_argument("--skip-browser-capture", action="store_true")
     p.add_argument("--browser-url")
     p.add_argument("--browser-debug-port", type=ranged(1, 65535), default=9222)
@@ -4737,7 +4787,7 @@ def main(argv=None):
         return 1
     upload = None
     try:
-        upload = build_upload_zip(cap, transcript, long_run)   # before the intermediate files are removed
+        upload = build_upload_zip(cap, transcript, long_run, zip_only=bool(getattr(args, "zip_only", False)))   # before the intermediate files are removed
     except Exception as exc:
         print(f"Could not build the upload zip ({exc}); the transcript and the run folder were kept.", file=sys.stderr)
     for name in INTERMEDIATE_FILES:
