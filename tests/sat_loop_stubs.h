@@ -80,6 +80,7 @@ template <class F> static void restSendChunked(const char*, F) {}
 static void restPerfBegin(RestPerfTarget) {}
 static void restPerfCommit(RestPerfTarget, uint32_t) {}
 static void sendApiBusy(const __FlashStringHelper*) {}
+static void sendApiBusyLowHeap() {}   // STUB (TASK-3277): the REST low-heap 503 reply of restAPI.ino; the harness has no HTTP
 static uint32_t platformMaxFreeBlock() { return 100000; }    // STUB: heap is always plentiful
 static int g_wsEvents = 0;
 static void sendEventToWebSocket(char, const char*) { g_wsEvents++; }   // STUB: the WebSocket ring drains to a counter
