@@ -16,7 +16,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { startPage, CHROME } from './lib/page-harness.mjs';
+import { startPage, CHROME, sleep } from './lib/page-harness.mjs';
 
 const skip = !CHROME && 'no Chrome';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
@@ -67,7 +67,7 @@ const asset = (p, q, s) => {
   s.writeHead(200, { 'content-type': 'text/html; charset=utf-8' }); s.end(PAGE); return true;
 };
 
-for (const width of [375, 1400]) {
+for (const width of [375, 390, 1400]) {
   test(`${width} px: the help popover stays inside its own card (TASK-3058)`, { skip }, async () => {
     const h = await startPage({ width, page: '/polish.html', asset });
     try {
@@ -87,13 +87,15 @@ for (const width of [375, 1400]) {
     } finally { await h.close(); }
   });
 
-  test(`${width} px: no y label of the chart touches the axis line (TASK-3052)`, { skip }, async () => {
+  for (const theme of ['light', 'dark']) test(`${width} px ${theme}: no y label of the chart touches the axis line (TASK-3052)`, { skip, todo: width === 390 && '"100%" ends 1.7 before the axis at 390 px (bar is 3): TASK-3052 AC1 stays open' }, async () => {
     const h = await startPage({ width, page: '/polish.html', asset });
     try {
       assert.ok(await h.until(`!!document.querySelector('#chart text')`), 'chart drawn');
+      await h.evalJs(`document.documentElement.setAttribute('data-theme', '${theme}')`);
+      await sleep(300);
       const labels = await h.evalJs(`Array.prototype.map.call(document.querySelectorAll('#chart text.axis-txt:not(.gtitle)'), function (e) {
         var b = e.getBBox(); return { text: e.textContent, left: b.x, right: b.x + b.width }; })`);
-      if (shotDir) await h.shot(path.join(shotDir, `chart-${width}.png`));
+      if (shotDir) await h.shot(path.join(shotDir, `chart-${width}-${theme}.png`));
       assert.equal(labels.length, 7);
       for (const l of labels) {
         assert.ok(l.right <= 34 - 3, `"${l.text}" ends at ${l.right.toFixed(1)}, the axis line is at 34`);

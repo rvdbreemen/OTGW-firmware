@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-05T07:40:00Z'
-updated_date: '2026-12-07T03:30:27Z'
+updated_date: '2026-12-07T03:42:53Z'
 labels:
   - webui
 milestone: 2.0.0
@@ -44,4 +44,6 @@ Bytes (CRLF normalised, gzip -9, vs HEAD): v2.js raw +3594 gz +794; nl.json +343
 Register: private submodule docs/sat/decisions was NOT readable in my tree. Checked by otgw-architect 08:4x, read-only (register 80e9571, 600 entries): no conflict. Entries relied on, by number only: 34 (assistant should match the Home Assistant config flow; agrees, Yes runs the existing wizard unchanged), 202/203 (heat-pump type offered from the wizard's own answer; agrees while the wizard questions stay), 70/72 (wizard does not write satcoefficient in Automatic; 3282 adds no write). No entry decides SAT default on/off, opt-in wording, the enable confirmation or what first run may ask or write. Robert 2026-11-21 'SAT is designed to work out of the box' concerns settings once SAT is on, not satenabled. I do not claim register agreement myself.
 
 2026-12-07 otgw-ux-designer, evidence for AC6 and AC7 (AC6 and AC7 stay unticked, not self-ticked). AC6: path tests red on old code and green after (tests/webui/onboarding-sat-optin-3282.test.mjs 9/9 and onboarding-sat-i18n-3282.test.mjs 4/4, rerun after the rebase onto origin/dev 169828209, one file per call, Chrome count 13 before and 13 after; covers yes then wizard completed, yes then cancel, no, Enter, Escape, close, already-onboarded, SAT already on). Screenshots with synthetic data from the build #8 tree (c72dc3aa9, pushed as 711c0c13b): en and nl at 320, 700 and 1280 px in OTGW-field-data/ux-3282-2026-12-07-b8/sat-question-{en,nl}-{320,700,1280}.png; measured per shot: focus on No, both buttons 44 px high, no overflow, nl text Dutch, no recommended label. No before shot exists: the question is new and the step before it is unchanged. Keyboard and focus path is in the tests (focus on No). Bench (otgw-bench-tester, .76, build 561+c72dc3a, ledger line 01:02): wizard welcome, Appliance, Home Assistant, step 3 of 3 SAT No or Yes, done; No leaves satenabled false; side effect seen: the wizard rewrote satsource 3 to 1 (appliance default), pre-existing wizard behaviour, not part of this change. AC7: LittleFS minimum image 540 KiB in the build 8 log against 536 KiB in the build 7 log, partition 640 KiB, +4 KiB for TASK-3284 and TASK-3282 together, stop-line 600 KiB respected. Not verified: real phone rendering, de and el screenshots of the question.
+
+2026-12-07 otgw-webui: tests/webui/remote-telemetry-optin.test.mjs failed 4 of 16 on origin/dev 39d0ee46b ('satOffered is not defined' in the wizard sandbox): 711c0c13b added satOffered() to the wizard and the sandbox did not extract it. Red 12/16, green 16/16 after adding 'satOffered' to the sandbox function list (test only, no v2.js change). Rule for the next push touching the wizard or the telemetry card: run tests/webui/remote-telemetry-optin.test.mjs (one file) in the gate; the push of 711c0c13b did not.
 <!-- SECTION:NOTES:END -->

@@ -4,7 +4,7 @@ title: 'Web UI SAT control-loop chart: y-axis label -10 C touches the axis line'
 status: Done
 assignee: []
 created_date: '2026-11-25T10:06:00Z'
-updated_date: '2026-12-07T00:23:05Z'
+updated_date: '2026-12-07T03:42:44Z'
 labels:
   - webui
   - ux
@@ -37,6 +37,8 @@ Seen in the bench screenshot S15 (OTGW-field-data/bench-63/2026-11-25_beta-candi
 2026-12-06 otgw-webui, evidence re-run on lane ba-3262 (origin/dev e4f3ec5d5 + 3262): chart-ylabel-axis-3052 3/3 pass, polish-3058-3052-browser 4/4 pass (real v2.js in headless Chrome, 375 and 1400 px, light theme; before/after screenshots are in 13f38dba4). Not covered by a measurement: the AC wording 390 px (tested 375, narrower) and the dark theme (the test states that dark changes colour only, not position; no dark screenshot taken now).
 
 2026-12-07 otgw-webui, remaining gap for AC1: my evidence covers 375 and 1400 px in the light theme only (chart-ylabel-axis-3052 3/3, polish-3058-3052-browser 4/4). 390 px and the dark theme are NOT measured; AC1 stays unticked until someone runs them (bench-tester in a Chrome session, or a test extension). No claim beyond that.
+
+2026-12-07 otgw-webui, AC1 gap measured: tests/webui/polish-3058-3052-browser.test.mjs now runs the real drawPanelChart at 375, 390 and 1400 px in light and dark (screenshots OTGW-field-data/_comms/shots-3052/). 375 and 1400 px, light and dark: pass (4 rows). 390 px, light and dark: FAIL against our own 3 px bar: '100%' ends at 32.3 viewBox units, the axis line is at 34 (gap 1.7, about 0.8 CSS px; it does not touch or cross the line). Identical in both themes, so the theme is not the cause; the 375 px run ends before 31. Labels are anchored end at C_X0-4 = 30 (v2.js ylEl), the overhang past the anchor comes from glyph metrics at that scale. A wider left margin would clip the -10 C label (its left edge is already at about 0), so the fix is a layout choice for otgw-ux-designer, not a one-value change. The two 390 px rows are marked todo in the test, with the number. AC1 stays unticked.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

@@ -279,7 +279,7 @@ test('Yes in the standalone question posts remotetelemetry=true', async () => {
 // ---------------- first-time wizard ----------------
 function wizardSandbox(setData, failName) {
   const doc = makeDoc(); const posts = [];
-  const fns = ['telFlag', 'telOffered', 'telBody', 'telParas', 'startOnboarding'];
+  const fns = ['telFlag', 'telOffered', 'telBody', 'telParas', 'satOffered', 'startOnboarding'];   // TASK-3282: the wizard's SAT step calls satOffered()
   // TASK-3227: this sandbox tests the telemetry step; the wizard's location step has its own test (location-dialog-3227)
   const locStub = 'var locAskedThisView = false; function locIsUnset() { return false; } function locMount() { return { destroy() {} }; }\n';
   const body = extractToClose(SRC, 'satH') + '\n' + locStub + TEL_VARS().join('\n') + '\n' + fns.map((n) => extractFunction(SRC, n)).join('\n') +'\nreturn { startOnboarding: startOnboarding };';
