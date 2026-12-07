@@ -4,7 +4,7 @@ title: 'Web UI SAT control-loop chart: y-axis label -10 C touches the axis line'
 status: Done
 assignee: []
 created_date: '2026-11-25T10:06:00Z'
-updated_date: '2026-12-07T04:16:19Z'
+updated_date: '2026-12-07T05:18:13Z'
 labels:
   - webui
   - ux
@@ -41,6 +41,8 @@ Seen in the bench screenshot S15 (OTGW-field-data/bench-63/2026-11-25_beta-candi
 2026-12-07 otgw-webui, AC1 gap measured: tests/webui/polish-3058-3052-browser.test.mjs now runs the real drawPanelChart at 375, 390 and 1400 px in light and dark (screenshots OTGW-field-data/_comms/shots-3052/). 375 and 1400 px, light and dark: pass (4 rows). 390 px, light and dark: FAIL against our own 3 px bar: '100%' ends at 32.3 viewBox units, the axis line is at 34 (gap 1.7, about 0.8 CSS px; it does not touch or cross the line). Identical in both themes, so the theme is not the cause; the 375 px run ends before 31. Labels are anchored end at C_X0-4 = 30 (v2.js ylEl), the overhang past the anchor comes from glyph metrics at that scale. A wider left margin would clip the -10 C label (its left edge is already at about 0), so the fix is a layout choice for otgw-ux-designer, not a one-value change. The two 390 px rows are marked todo in the test, with the number. AC1 stays unticked.
 
 2026-12-07 otgw-webui, AC1 closed by option B (otgw-ux-designer's choice, relayed by the coordinator 05:06): v2.js drawPanelChart: y labels anchored C_X0-6 (was -4) and bare numbers; the temperature unit moved into the panel title ('<title> (°C)', added by code for every kind t panel that has a unit, so identical in en/nl/de/el; the PID panel has no unit and gets none). Measured on the real drawPanelChart in headless Chrome (polish-3058-3052-browser, getBBox, bar: label ends 3 units before the axis): RED on origin/dev v2.js 6 of 9 fail (375, 390, 1400 px, light and dark; 390 px was the original gap 1.7), GREEN on the fix 9/9. Unit test chart-ylabel-axis-3052 3/3 (1 red on old v2.js via OTGW_V2_JS). Updated expectations: panel-chart-style 2/2, sat-chart-actual-flow 4/4; neighbours graph-panels 7/7, graph-time-axis-and-png-export 11/11, graph-phone-layout-3125 8/8. Screenshots after: OTGW-field-data/_comms/shots-3052-B/ (chart-390-dark viewed, synthetic). NOT verified: the per-language title on a real device (code-driven, not rendered in nl/de/el here), the Monitor graph's own phone layout label (separate code path, unchanged), other charts calling drawPanelChart besides Home strip and SAT loop.
+
+2026-12-07 06:2x otgw-webui, bench result build 566+2099a05 on .63 (bench-tester), as relayed. DEVICE-MEASURED on the SVG DOM of #satHistChart: 13 y labels, all text-anchor end, bare numbers, right edge <= 29.5 (390 px) and 28.5 (1400 px) against the axis at 34; titles 'Room (SAT) · Outside (°C)' and 'Setpoint · Flow · Heating curve (°C)' carry the unit, Modulation, Flame and PID do not. NOT device-measured: the Home strip chart (that Home build only has the schematic svg), Monitor > Graph 'unchanged' (no before measurement; its labels are the '20°C' style without anchor, a separate code path I did not touch), nl/de/el titles, a chart with real history. Synthetic browser screenshots in OTGW-field-data/_comms/shots-3052-B/ are NOT from the device.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
