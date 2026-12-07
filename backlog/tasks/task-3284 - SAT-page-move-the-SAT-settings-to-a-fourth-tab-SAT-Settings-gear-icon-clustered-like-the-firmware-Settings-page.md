@@ -3,10 +3,11 @@ id: TASK-3284
 title: >-
   SAT page: move the SAT settings to a fourth tab 'SAT Settings' (gear icon),
   clustered like the firmware Settings page
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@otgw-webui'
 created_date: '2026-12-05T07:56:00Z'
-updated_date: '2026-12-07T00:22:14Z'
+updated_date: '2026-12-07T19:05:45Z'
 labels:
   - webui
   - sat
@@ -85,4 +86,6 @@ NOT verified (stated by the builder): the bench-tester check on a real unit (AC 
 2026-12-07 01:2x bench-tester (otgw-bench-tester), evidence in OTGW-field-data/_builds/2.0.0-beta.561+c72dc3a.md lines 00:55, 01:02, 01:11, 01:14. AC5 bench half: .76 (OTGW32, OT-Direct loopback) on 561+c72dc3a, SAT Settings tab, row Update interval (Seconds): UI 900 to 1200 plus Save click, GET /api/v2/settings satweatherinterval 900 to 1200 as the only difference, UI back to 900 plus Save, diff against the copy from before empty, no page exceptions (ac5_run2.json). The firmware prerelease bump half of AC5 is the developer's (pushed 711c0c13b, label 561), not checked by me. AC9: v2.js:9840 at 711c0c13b posts text/plain body 1 to v2/sat/settings/simulation; the same request against .76 returned HTTP 200 {status ok, setting simulation, value 1} at 00:xx and again 01:11:18, then simulation set back to 0. The wizard own Continue was not clicked (the wizard flow itself was walked on .76 with the SAT answer No, SAT stayed off). .76 is in loopback mode, so this proves the route accepts the key, not the 409 gate on a real boiler. AC6 and AC7 stay unticked: AC6 ends with 'switching it on still fails with the boiler-present message', evidenced only through the force-boiler test override (HTTP 409 'simulation unavailable: boiler hardware detected', n=1), no real boiler on the bench; AC7 (third GPS tab) is covered by tests only, the bench units are plain http.
 
 Correction of the note just above (bench-tester, 2026-12-07 01:22): '01:2x' is this note's time and '00:xx' means the first POST sat/settings/simulation=1 on .76 ran between the 00:57:56 OTA and the 01:02 ledger line; the second is 01:11:18 (ledger line 01:11, tel_msgid3.txt window).
+
+2026-12-07 20:0x otgw-webui, read-only check of origin/dev 69bffa948 against AC6/AC7 (no code change). FACT: AC6 simulation: one switch row on SAT Settings (v2.js:5370-5379, id satSim, posts v2/sat/settings/simulation); Technical card keeps read-only values and a link (v2.html:484, sat_sim_link, handler v2.js:8695); wizard modal links via satOpenSetting (v2.js:9895) and posts to the SAT route (v2.js:9904); 409 text shown and button closes (v2.js:9910); test sat-settings-tab-3284 'boiler on the bus' + sim-modal-states 409, both green today (10/10 and 5/5, laptop, one file per run). AC7 location: card 'Location & weather' (v2.js:4900), lat/lon not rows (v2.js:4922), Change location (v2.js:700, 9344), GPS tab only on secure context (v2.js:8587-8592, 9160-9172), hint texts point to SAT Settings > Location & weather (v2.js:1881, 1883). NOT verified: the GPS tab on a real device over https (tests with a stubbed geolocation only), the real 409 on a unit that has a boiler (needs the force-boiler override), de/el native review. Two stale comments name removed UI (v2.js:8710 Detect location, v2.js:9334 Latitude and Longitude stay below); comment-only, can go with the next v2.js change.
 <!-- SECTION:NOTES:END -->
