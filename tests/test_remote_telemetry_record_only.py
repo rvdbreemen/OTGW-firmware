@@ -59,7 +59,11 @@ class RecordOnly(unittest.TestCase):
     def test_sinks(self):
         ino = text("debugStuff.ino")
         bol = body(ino, "void _debugBOLX(const char *fn, int line, bool telnet)")
-        self.assertIn("if (telnet) debugTelnet.print(_bol);", bol)
+        self.assertIn("if (telnet) debugTelnet.print(bol);", bol)   # TASK-3107: the prefix buffer is a local now, not a function static
+        tf = body(ino, "void _debugTfX(bool telnet, const char *fn, int line, PGM_P fmt, ...)")
+        self.assertIn("if (telnet) debugTelnet.print(ln);", tf)   # TASK-3107: prefix and body in one buffer, one print, still gated by telnet
+        self.assertIn("remoteTelemetryBol(", tf)
+        self.assertIn("remoteTelemetryPrintf(", tf)
         self.assertIn("remoteTelemetryBol(", bol)
         vp = body(ino, "static void _debugVPrintf(bool telnet, PGM_P fmt, va_list args)")
         self.assertIn("if (telnet) debugTelnet.print(buf);", vp)
