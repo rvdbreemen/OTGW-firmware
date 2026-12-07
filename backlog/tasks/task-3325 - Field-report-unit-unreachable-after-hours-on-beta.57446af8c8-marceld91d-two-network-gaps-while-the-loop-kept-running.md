@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-07T19:32:30Z'
-updated_date: '2026-12-07T19:55:55Z'
+updated_date: '2026-12-07T20:02:08Z'
 labels:
   - field-report
 milestone: 2.0.0
@@ -70,4 +70,8 @@ What the screenshots show. (1) GET /api/v2/health answered status 503, message '
 Ping after the power cycle, as the screenshot shows (time base: screenshot, relation to the capture gaps NOT established; wired or WiFi connection of the pinging VM not stated): first run 14 sent, 9 received, 35.7143 % loss, time 13196 ms, rtt min/avg/max/mdev 57.040/235.778/558.033/139.486 ms. Second run (stopped by hand): replies for icmp_seq 1 to 8, 10 and 11 (10 replies, seq 9 missing), times 167, 93.0, 129, 30.0, 153, 80.5, 512, 125, 34.7, 157 ms. Note: the coordinator's relay said '11 replies'; the screenshot shows 10 replies up to seq 11.
 
 HYPOTHESES so far, all unmeasured: H1 telemetry connects driven by debug flags (about 8.6 per minute); H2 WebSocket client plus a running TLS handshake pushes heap to 3 to 6 kB and lwIP gets no pbufs (this is the 'Hypothesis A' of otgw-poc-dev); H3 REST gate load (ADR-300) from capture pollers plus web UI; H4 WiFi link quality (RSSI about -70, packet loss also without a web UI open). The numbering H1 to H3 was set by the coordinator's relay, not by a source file; no hypothesis is preferred.
+
+Host simulation (otgw-poc-dev, 2026-12-07, no firmware change): the capture's debug lines fed as raw line items into the real rtel::Recorder (tests/remote_telemetry_harness.cpp) give 28-34 records/min with and without the 60 s timer (difference under 2 percent), so record closes are driven by the full debug section (1792 B), not by the timer. Observed in the capture: 8.6 records/min, median interval 6.8 s, 2 of 1476 intervals at least 55 s.
+
+That is 3.3 to 3.9 times above the observed rate. HYPOTHESIS, not simulated: most lines are stored as tokens (dbgPrintfTokens), which are smaller than raw text. Consequence for bench run B: one record per minute needs a recorded debug stream under about 30 B/s; with all flags on it is about 264 B/s, so run B must show roughly 9 times less recorded debug. Result files are local only (OTGW-field-data/_comms/telemetry_connsim_2026-12-07).
 <!-- SECTION:NOTES:END -->
