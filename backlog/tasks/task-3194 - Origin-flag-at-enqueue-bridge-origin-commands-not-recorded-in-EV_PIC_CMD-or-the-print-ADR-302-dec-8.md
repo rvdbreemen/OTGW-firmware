@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-02T11:42:00Z'
-updated_date: '2026-12-03 22:17'
+updated_date: '2026-12-07T09:16:06Z'
 labels:
   - telemetry
 milestone: 2.0.0
@@ -36,4 +36,6 @@ Follow-up of the telemetry flip review (architect second read, 2026-12-02), ADR-
 2026-12-03 23:1x otgw-poc-dev. Architect verdict (relayed by the coordinator 23:03; he did not open the file:line himself, I re-opened them now at origin/dev 338b286e6+): (a) the derived PR=<letter> read-back and (c) the 'Ser2net: Removing [%s] from queue' print are acceptable under ADR-302 decision 8, which covers bridge TEXT only; both are already collected fields (field-list rows EV_PIC_CMD and Debug text). (b) the PIC answer line stays with TASK-3210 point 3. Facts re-read: triggerReadoutForSettingsCmd (OTGW-Core.ino ~3983) only compares a two-letter local copy and calls triggerPICsettingsReadout(); queryNextPICsetting builds snprintf_P 'PR=%c' with a fixed letter (~1345) and queues it; handlePICSerial prints cmdqueue[qi].cmd, the queued command, in the Removing line (~6993). CORRECTION to the architect's wording: a bridge settings command starts a full PR= read-back cycle (up to 15 letters), not one PR=x. Evidence: tests/test_bridge_line_never_queued_3194.py 6 tests green on real OTGW-Core.ino; 5 mutants red: queue sWrite in the bridge handler (2 tests), trigger forwards buf, cycle queues sWrite, Removing line prints sWrite. Docs: field-list EV_PIC_CMD row gets the derived-read-back note; the stale paragraph 'a bridge command that is passed on to the PIC reaches EV_PIC_CMD' is corrected (it was wrong since decision 8). AC1 ticked: there was no leak of bridge text to reproduce on old code, so no red-then-green run exists; the guard plus mutants is the evidence, stated as such. AC2: architect verdict above. AC3 (bench decode on a Classic and an OT-Direct unit) remains with the bench-tester after the next firmware build; no firmware change in this task.
 
 2026-12-03 23:3x otgw-poc-dev: stays In Progress by coordinator order. AC#3 (bench decode on a Classic AND an OT-Direct unit: a command typed on port 25238, for example GW=1 or SB=, leaves no bridge text in the recording; only the derived PR=<letter> cycle and its answers appear) is handed to otgw-bench-tester on the next firmware build that contains a bridge command path. Architect note to match: a bridge settings command starts a full PR= read-back cycle (up to 15 letters), not a single PR=x.
+
+2026-12-07 10:1x (otgw-dev), AC3 reading (coordinator OK 10:08): the .63 Classic decode (see TASK-3210 notes of the same time) shows a command sent over port 25238 is not in the remote telemetry stream (EV_PIC_CMD 0, answer line present). AC3 asks for a Classic unit AND an OT-Direct unit: the OT-Direct leg is open (.76 has no recorder ring; a PSRAM OT-Direct unit is needed). 'after the flip build only': question to otgw-architect, via the coordinator, what it means for the .63 recording (taken with the 574+831b2ae image, telemetry stream on).
 <!-- SECTION:NOTES:END -->
