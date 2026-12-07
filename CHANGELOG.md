@@ -5,7 +5,7 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
-## [2.0.0-beta.574] - date set at publish
+## [2.0.0-beta.574] - 2026-12-07
 
 Build in this beta: beta.574 (previous public beta: beta.558; beta.559 to beta.573 were internal or alpha builds). Full notes: `docs/releases/RELEASE_NOTES_2.0.0-beta.574.md`.
 
