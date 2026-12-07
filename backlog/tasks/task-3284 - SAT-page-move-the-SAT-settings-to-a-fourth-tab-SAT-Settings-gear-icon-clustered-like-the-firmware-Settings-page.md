@@ -3,11 +3,11 @@ id: TASK-3284
 title: >-
   SAT page: move the SAT settings to a fourth tab 'SAT Settings' (gear icon),
   clustered like the firmware Settings page
-status: In Progress
+status: Done
 assignee:
   - '@otgw-webui'
 created_date: '2026-12-05T07:56:00Z'
-updated_date: '2026-12-07T19:12:00Z'
+updated_date: '2026-12-07T19:18:55Z'
 labels:
   - webui
   - sat
@@ -25,13 +25,13 @@ Robert, typed 2026-12-05 about 08:55 (interactive, screenshot of the SAT page sh
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A fourth tab 'SAT Settings' with a gear icon sits after Technical on the SAT page; the choice survives a reload like the other tabs; all four tabs work by keyboard and keep aria-current
+- [x] #1 A fourth tab 'SAT Settings' with a gear icon sits after Technical on the SAT page; the choice survives a reload like the other tabs; all four tabs work by keyboard and keep aria-current
 - [x] #2 Every SAT setting that was on the Technical tab is on the new tab, none is lost or duplicated (list before and after in the notes), values read and written through the same REST keys
 - [x] #3 Rows are clustered by purpose in cards that use the firmware Settings page design (design-system classes, no ADR-091 drift); the grouping was shown to Robert as a screenshot with synthetic data before the build
-- [ ] #4 New text exists in en, nl, de and el; the web UI tests that cover the SAT page and the language packs pass (one test file at a time on the laptop); screenshots before and after at phone and desktop width
+- [x] #4 New text exists in en, nl, de and el; the web UI tests that cover the SAT page and the language packs pass (one test file at a time on the laptop); screenshots before and after at phone and desktop width
 - [x] #5 Bench-tester checks the page on one unit (settings change and read back); firmware prerelease bump per policy
-- [ ] #6 Simulation: ONE switch, on the SAT Settings tab together with Heat rate and Cool rate; the Technical card 'Simulation & diagnostics' keeps the read-only simulated values and the fallback state and gets a link 'wijzig in SAT Settings' instead of its own switch; the wizard dialog (v2.js:9736, satOpenSetting satsimulation) points to the new place; switching it on still fails with the boiler-present message
-- [ ] #7 Location: ONE card 'Location & weather' on the SAT Settings tab (Location row with Change, Enable weather compensation, Update interval); the raw Latitude and Longitude rows are gone from the page while the keys satweatherlat and satweatherlon stay in REST and MQTT; the location dialog gets a third tab 'Use my device location' (browser geolocation, https only, 2 decimals per ADR-318, the two coordinates written one after the other); the Control-tab button 'Detect location' becomes 'Change location' and opens the dialog; the hint texts v2.js:1849 and :1853 point to the new card
+- [x] #6 Simulation: ONE switch, on the SAT Settings tab together with Heat rate and Cool rate; the Technical card 'Simulation & diagnostics' keeps the read-only simulated values and the fallback state and gets a link 'wijzig in SAT Settings' instead of its own switch; the wizard dialog (v2.js:9736, satOpenSetting satsimulation) points to the new place; switching it on still fails with the boiler-present message
+- [x] #7 Location: ONE card 'Location & weather' on the SAT Settings tab (Location row with Change, Enable weather compensation, Update interval); the raw Latitude and Longitude rows are gone from the page while the keys satweatherlat and satweatherlon stay in REST and MQTT; the location dialog gets a third tab 'Use my device location' (browser geolocation, https only, 2 decimals per ADR-318, the two coordinates written one after the other); the Control-tab button 'Detect location' becomes 'Change location' and opens the dialog; the hint texts v2.js:1849 and :1853 point to the new card
 - [x] #8 Dead settings: a row whose firmware field no production path reads is left out (Robert 09:07); the inventory shows the reader count per row; known candidate from otgw-docs: 'Flush threshold' (key satflushtreshold, field iSatFlushThresholdH) is only written, emitted and printed in the debug menu, no code uses it to flush on enable (satFlushShortLivedData runs from the MQTT flush command and the REST flush only)
 - [x] #9 Wizard dialog 'enable simulation' posts a key the settings route accepts: v2.js:9745 posts {name:'simulation'} to /api/v2/settings while the route lists only 'satsimulation' (restAPI.ino:4903; 'simulation' is accepted only on the SAT settings route, restAPI.ino:1758); the fix uses a valid key and one request against a unit proves it (bench-tester, one curl, not run yet)
 <!-- AC:END -->
@@ -98,4 +98,25 @@ AC3 (interactive, 19:59 Robert, relayed by the coordinator, via otgw-ux-designer
 AC1 NOT ticked, gap named (coordinator 20:08): the AC says all four tabs work by keyboard and keep aria-current. Proved by test 'a fourth tab SAT Settings with a gear: persisted, aria-current, shows the settings only' (sat-settings-tab-3284, 10/10 green 20:0x): the four tabs are real BUTTON elements with tabIndex>=0 (native Tab/Enter/Space), aria-current only on the active tab (['','','','true']), choice stored and survives a reload. NOT proved: no key event (Enter, Space, arrow) is dispatched in any test; the keyboard claim rests on native button semantics. Close it with a test that dispatches Enter and Space, or accept the native-button reading.
 
 AC4 evidence from otgw-ux-designer (NOT ticked by me, the coordinator ticks or names what is missing): scratch script zz-matrix3284.mjs (not committed) on origin/dev 1a365aceb, 24 combos en/nl/de/el x 320/375/1280 x light/dark, all pass: 14 cards, 73 rows, no hscroll, 0 controls or cards outside the viewport, 0 clipped labels/buttons/card titles, 0 page exceptions; screenshots OTGW-field-data/ux-3284-matrix-2026-12-07/sat-settings-<lang>-<w>-<theme>.png. Not measured by him: 320 px text at pixel level, hover/focus, a real device, before-screenshots at 375/1280 (only 320/700 exist in ux-3284-build-2026-12-05). Note: 73 rows in his matrix vs 72 keys + Location row here = same set.
+
+2026-12-07 20:3x otgw-webui, AC1 ticked on otgw-ux-designer's evidence (quoted in the Final Summary): real CDP key events, Tab x17, Enter and Space on separate fresh pages, aria-current, reload, 0 exceptions; honest note: the first run (rawKeyDown) did not fire Enter, a harness artefact, the second run (keyDown + text) proves it. Evidence: OTGW-field-data/ux-3284-keyboard-2026-12-07/.
+
+AC4 ticked on the coordinator's word (20:17): matrix 24 of 24, tests 10/10, 4/4, 6/6, 3/3, 1/1 on 1a365aceb (no web UI change since). 'Before' screenshots exist only at 320 and 700 px. AC6 and AC7 ticked: the AC texts describe behaviour that the tests cover; device-only parts listed as NOT tested in the Final Summary.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Result: the SAT page has a fourth tab 'SAT Settings' (gear). Shipped on origin/dev by otgw-ux-designer (90b748952, a75b33106; builds 2.0.0-beta.559 to 561+c72dc3a) and verified by otgw-webui and the bench-tester; this summary adds no code.
+
+AC1 keyboard and tabs: test 'a fourth tab ... persisted, aria-current' green; real CDP key events (otgw-ux-designer, evidence OTGW-field-data/ux-3284-keyboard-2026-12-07/): 17 Tab presses reach the 4th tab, Enter and Space (separate fresh pages) activate it, aria-current only on settings, 14 cards, otgw-v2-satview=settings stays after reload, 0 page exceptions. Honest note: first run used rawKeyDown and Enter did not fire (harness artefact); second run with keyDown + text proves it. Not measured: Shift+Tab, arrow keys (plain buttons, no role=tab), screen reader, real device.
+AC2: 80 keys before = 72 after + 8 left out, checked by script; no key twice or lost (notes 20:2x).
+AC3: Robert, interactive 19:59 via the coordinator, cluster layout approved.
+AC4: new text in en, nl, de, el (sat-settings-i18n-3284 4/4, i18n-lang 6/6, i18n-no-hardcoded 3/3, sat-page-order 1/1, sat-settings-tab-3284 10/10, one file per run on 1a365aceb); matrix 24 of 24 (en/nl/de/el x 320/375/1280 x light/dark): 14 cards, 73 rows, no horizontal scroll, 0 clipped; screenshots OTGW-field-data/ux-3284-matrix-2026-12-07/. 'Before' screenshots exist only at 320 and 700 px (ux-3284-build-2026-12-05).
+AC5, AC9: ticked earlier by the bench-tester on .76 (build 561+c72dc3a).
+AC6: one simulation switch on SAT Settings (v2.js:5370-5379), Technical card keeps read-only values and a link (v2.html:484), wizard points to the new place (v2.js:9895, 9904); 409 shows the reason and the button closes: tests 'boiler on the bus' (10/10) and sim-modal-states (5/5), run 2026-12-07 20:0x.
+AC7: card 'Location & weather' (v2.js:4900), lat/lon are not rows (v2.js:4922), Change location (v2.js:700, 9344), device-location tab only in a secure context, 2 decimals, lat then lon, error codes 1/2/3 each show their text and save nothing (tests green), hint texts point to SAT Settings > Location & weather (v2.js:1881, 1883).
+AC8: reader count per left-out key in the notes (0 control readers each).
+
+NOT tested (open follow-up, not claimed as passed): the device-location tab over https on a real device; a real 409 on a unit with a boiler (force-boiler override; the coordinator queued a 5-line bench request, low priority); native review of the de and el texts; Shift+Tab, arrow keys and screen reader on the tab bar. Two stale comments name removed UI (v2.js:8710, 9334) and go with the next v2.js change.
+<!-- SECTION:FINAL_SUMMARY:END -->
