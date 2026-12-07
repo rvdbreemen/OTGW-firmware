@@ -6,6 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-07T21:35:53Z'
+updated_date: '2026-12-07T21:41:10Z'
 labels:
   - needs-sergeant-d
   - sat
@@ -25,3 +26,9 @@ Sergeant D wrote on 2026-12-07 21:26 UTC, as a reply to part 2 of our batch (reg
 - [ ] #2 A design note names the fault definition, the length and the clear condition, OT-Direct behaviour, the interaction with hot water, PWM pauses and the tolerance band, and what happens when SAT resumes; it quotes our current code and the decisions it rests on, and waits for his OK
 - [ ] #3 Release (2.0.0 or 2.1.0) decided and the milestone set; only then an implementation task is created
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-07 22:4x otgw-architect (parked at SLOWDOWN): draft v2 of the fault-stop design questions Q-FAULTSTOP1-3 (what is sent / when cleared / fault vs flow hand-back), facts F1-F8 on origin/dev 6dccf96ee, second read by otgw-docs done (F1-F8 confirmed, 2 refinements applied). Path: C:\Users\rvdbr\AppData\Local\Temp\claude\d9c572fbc7f8e9ee\5b348062-5395-47e7-8a06-4244fb40c192\scratchpad\DRAFT_Q_FAULTSTOP.md (scratchpad, may be cleared on reboot; facts are also in the coordinator report of 22:31). Waits for Sergeant D's confirmation that message 1579610018020458588 answers Q-FAULTKA1; then texts to BlueFlame (Q-ids his). Not posted.
+<!-- SECTION:NOTES:END -->
