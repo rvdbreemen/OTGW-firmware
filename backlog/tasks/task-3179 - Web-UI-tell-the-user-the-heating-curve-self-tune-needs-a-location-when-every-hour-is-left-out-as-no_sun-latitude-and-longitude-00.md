@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@otgw-ux-designer'
 created_date: '2026-12-02T05:16:00Z'
-updated_date: '2026-12-06T23:45:58Z'
+updated_date: '2026-12-07T00:07:38Z'
 labels: []
 dependencies: []
 ordinal: 1213000
@@ -24,7 +24,7 @@ Field: a unit with satweatherlat/satweatherlon 0,0 counts no self-tune hours. Co
 - [x] #1 In the self-tune card, when the hours left out include no_sun AND satweatherlat and satweatherlon are both 0, a short line says the self-tune needs the location and offers the existing location setting (satOpenWeatherSettings) or the existing detect button; text in plain words, in the i18n packs
 - [x] #2 The hint disappears once a location is set or an external sun elevation is fresh (no no_sun hours in the window); no hint on a unit with a location
 - [x] #3 No firmware, MQTT or REST change (git diff limited to src/OTGW-firmware/data/ web files and their tests); webui test file for the self-tune card covers hint shown / not shown, red before and green after
-- [ ] #4 Screenshots before and after with synthetic data (inputs masked), light and dark
+- [x] #4 Screenshots before and after with synthetic data (inputs masked), light and dark
 - [ ] #5 On a unit under normal load the self-tune card with the needs-location line is present at page load (also at 375 px); a refused sat/status at load is a device answer, not a UI state to hide
 <!-- AC:END -->
 
@@ -40,4 +40,6 @@ Bench #6 (bench-tester), build 2.0.0-beta.557+c4461e3 (src identical to pushed 4
 Failing loads (new AC5 open): 375 px, Technical view, .63: 1 of 14 front-focused loads, 0 of 14 unfocused, 0 of 6 at 1200 px, 0 of 4 default view; .76 0 of 38. Earlier non-timeline scripts: 3 of 18 at 375 px on .63. FACT in the failing load (w375_tech_front_08, 60 s timeline, 128 snapshots over all configs): document.hidden false and visibilityState visible every time (a hidden-tab cause is refuted); sat/status answered 503 {"message":"low heap"} on 41 of 41 requests in 60 s while sat/weather answered 200 on 14 of 14; #satNoData 'Couldn't load SAT status. Retrying...', #satBody none, #satTuneProgress hidden, __satDbg running false, html empty. So the missing card is a device refusal of sat/status (maxblock guard), not a rendering bug. NOT established: why maxblock stays low for 60 s in that load (next bench round logs device/info every 2 s). Design question left to the web UI owner: the needs-location line does not need sat/status. Evidence: ui/loop2/ and ui/fail/ in the .63 folder.
 
 2026-12-07 otgw-webui, AC2/AC3 evidence on origin/dev e9808f5bb (lane ba-3264). AC3 diff scope: the only commit on dev for the hint, 407b57ae3, changes in src/ besides the version banner only data/ files (v2.js, FSexplorer.html) and i18n/tests: 0 changed lines in .ino/.h/.cpp outside the banner (git show -U0 filter). Red/green: tests/webui/sat-tune-needs-loc-order-3179.test.mjs on the data of 407b57ae3^ (git archive, OTGW_DATA_DIR): 15 tests, 13 FAIL, 2 pass (the two 'location saved / unknown: no line' cases), first failure 'plain: needs-location line present, got {banner:false,locHint:false,...}'; on the tip: 15/15 pass (366 s; a 250 s timeout is too short for this file). tests/webui/sat-tune-progress.test.mjs on the tip 17/17 incl. 3179 cases: no hint with a location, fresh external sun, unknown weather, one coordinate 0, self-tune off or not running (AC2); the weather answer re-renders the card. NOT red-checked: sat-tune-progress.test.mjs also passes 17/17 on the old data dir, so it does not read OTGW_DATA_DIR (it evaluates the repo v2.js); AC2's 'no hint' cases therefore have no red run of their own. AC4 (screenshots) and AC5 (bench, 375 px loads) stay open; DE/EL translations were landed in 407b57ae3 (i18n de/el changed there), AC1 already ticked by bench.
+
+2026-12-07 otgw-webui, AC4 evidence: 375 px, light and dark, synthetic status (no_sun 12 h, no external sun) and weather 0,0; page on pre-fix data (407b57ae3^) vs tip. Before: self-tune block has no needs-location line ('Hours not counted: no sun position 12 h' only). After: bold 'No hours counted. The self-tune needs your location to know where the sun is.' plus the Set location link, reason reads 'no location set'. Files OTGW-field-data/_comms/shots-3179/{before,after}-{light,dark}-375.png, all four viewed; no real values in them. AC5 (real unit under normal load) still open for the bench-tester.
 <!-- SECTION:NOTES:END -->
