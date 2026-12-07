@@ -110,6 +110,15 @@ def print_error(text):
     print(f"{Colors.FAIL}x {text}{Colors.ENDC}", file=sys.stderr)
 
 
+def print_refusal(text):
+    """A refusal: the tool exits 1 and wrote nothing. On stdout (flushed, so a log that captures stdout alone, or a
+    2>&1 file, ends with the reason after the header) and on stderr (a separate stderr capture keeps it). TASK-3145."""
+    print(f"{Colors.FAIL}x {text}{Colors.ENDC}")
+    sys.stdout.flush()
+    print_error(text)
+    sys.stderr.flush()
+
+
 def print_warning(text):
     print(f"{Colors.WARNING}! {text}{Colors.ENDC}")
 
@@ -599,7 +608,8 @@ def components_without_table_problem(artifacts):
         return ("Refusing to write the firmware or filesystem image without a partition table: this tool cannot check "
                 "which table the unit has, and a write at the wrong offsets damages it. Use the merged image, add the "
                 "partition table (esp32-partitions.bin), or use flash_otgw.bat / flash_otgw.sh --update, which read the "
-                "unit's table first.")
+                "unit's table first. A unit on the old table needs the one-time migration first: flash_otgw.bat / "
+                "flash_otgw.sh --migrate.")
     return None
 
 
@@ -661,7 +671,7 @@ def flash_device(board, port, artifacts, baud=None, do_erase=False):
         if board == "esp32":
             problem = components_without_table_problem(artifacts)
             if problem:
-                print_error(problem)
+                print_refusal(problem)
                 return False
             # Individual components
             if "bootloader" in artifacts:
