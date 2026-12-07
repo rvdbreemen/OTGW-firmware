@@ -7,7 +7,7 @@ status: To Do
 assignee:
   - '@otgw-docs'
 created_date: '2026-12-02T05:59:00Z'
-updated_date: '2026-12-07T04:02:36Z'
+updated_date: '2026-12-07T04:28:58Z'
 labels:
   - sat
 milestone: 2.1.0
@@ -44,4 +44,6 @@ AC1 stays open on purpose: a few sub-points are still written 'not traced' in th
 Caveat kept in the document: the rule-pass findings (A, C, D) are one reader each, not second-read; only the entry-pass gaps had a second reader. The register is cited by entry number only. AC1 (sub-points still 'not traced'), AC3 (per-rule host tests) and AC5 (Sergeant D review through BlueFlame) stay open, so the task stays In Progress. The _pwm_mmRelease line now says confirmed by a second reader (otgw-dev), dead code, TASK-3148.
 
 Register-vs-code points for a second reader (all ONE READER, not second-read, not published anywhere; a behaviour change goes only through Sergeant D via BlueFlame with a Q-id and release scope; section 'Findings, C' of docs/sat/sat-msgid-inventory.md has the file:line): 1. Entry 472: an invalid or older-than-60-s flow should hand control back; code only idles PWM (SATcontrol.ino:3065-3070, 3115-3119); TASK-3036 is the open task. 2. Entry 592: underfloor cold-cut hysteresis should be none (resume above 22.0, release open); code applies one 0.5 for all systems (SATcontrol.ino:143, 8754; SATchEnable.h:71-74); pending divergence. 3. Entry 532: a fresh 0.0 return should count as missing after the usual 5 minute wait; code treats it as missing at once (SATcontrol.ino:3144-3155). 4. Entry 348 with 518, 577: the continuous start sequence is said to be replaced; code still runs it (SATcontrol.ino:2551-2570). 5. Entries 197, 479 versus 376: heat pump minimum burn 600 s; band stop and cold cut wait a fixed 180 s (SATcontrol.ino:1425-1443, 1248). 6. Entry 510: an already raised heating-failure flag is kept in a band pause; code clears it before the bandOff check (SATcontrol.ino:8299-8305, 8310). 7. Entries 221 and 232: no CS resend in a fault; code keeps the 31 s keepalive in a fault on PIC boards (SATcontrol.ino:722-725, 731-746).
+
+2026-12-07 05:4x otgw-docs: the 7 register-vs-code points are CONFIRMED by two readers and a judge (code origin/dev 7b6dac528, coordinator relay). Status per point, now in docs/sat/sat-msgid-inventory.md section Findings C: 1 entry 472 = TASK-3036 (not coded); 2 entry 592 = ADR-322 (Proposed) and TASK-3253 pending; 3 entries 532 and 545 = question to Sergeant D queued, code is the bug, change waits for his answer; 4 entry 348 = ruling needed, question queued; 5 heat-pump band 180 versus 600 s (entries 197, 376, 479) = question queued, register ambiguous; 6 entry 510 = code bug, TASK-3298 (otgw-dev); 7 CS keepalive in a fault (entries 221, 232) = question queued, PIC documentation OTGW-Commands.md:493. No firmware changed; nothing posted to Sergeant D by me.
 <!-- SECTION:NOTES:END -->
