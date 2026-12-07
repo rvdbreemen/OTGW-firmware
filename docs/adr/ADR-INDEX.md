@@ -313,3 +313,4 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-328 | Accepted | - | Every row that is built from a gateway's uploads is a record under ADR-302, every copy of the collection point data h... |
 | ADR-329 | Accepted | - | Rank 4 of the SAT ground truth (ADR-292) is the latest released Alexwijn SAT 5.x, read from the snapshot other-projec... |
 | ADR-330 | Proposed | - | While the heap is starved, a decision point counts as dead when the app shows demand without progress, even if the ga... |
+| ADR-331 | Proposed | `src/**/*.py` | State one concrete chosen approach and its rationale. |

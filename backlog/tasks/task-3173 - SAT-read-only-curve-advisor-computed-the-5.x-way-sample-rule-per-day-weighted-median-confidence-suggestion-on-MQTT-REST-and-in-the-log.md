@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-11-29T07:32:00Z'
-updated_date: '2026-12-02T14:21:00Z'
+updated_date: '2026-12-07T00:02:49Z'
 labels:
   - sat
   - mqtt
@@ -82,4 +82,6 @@ SCOPE DECISION 2026-12-02 (Robert, answer A, DM 1577690394823491627, reply to th
 Register mapping (from otgw-docs, private register 581): entry 548 is the OLD design (Robert 28 Nov 19:48 UTC, 'Go' for the read-only implied coefficient after the beta, no SAT behaviour change, no 1:1 advisor port; its task was TASK-3163). Entry 564 (Robert 29 Nov 08:24) AMENDS 548 to the 5.1.0 approach, so the blocker 'entry 548 first' is replaced by 564-570. AC coverage: AC1, AC7-AC9 (sample rule, per-day weighted median, confidence, 5.1.0 tag 9c2fad9) = 564 + 567 (line corrections); AC10 (B2, samples kept across coefficient changes, conscious deviation) = 566; AC11 (rename, no aliases) = 568; AC4/5/14/15 (logging, topics, capture sweep, csv kinds) = 570 (daily log lines in the build after beta.504) + 569 (architect design detail, not Robert's words); AC2/3/6 (read-only, budgets, bench) = 548 + 564; AC12/13 (reset path) have no entry yet. Also relevant: 546, 550, 551, 552, 565. Caveat: 548 cites entries 165 and 228 for the self-tune band: 165 (coefficient change max +-0.2) fits, 228 does not (heat-pump PWM 60 min; ADR-228 is probably the mixup). Self-tune window rule today: entry 423 (rolling window of the last 12 counted hours, step 0.05, window empties after a step) plus 303-307, 340, 502, 513, 552. Architect nit (3177 read): a SATADV catch-up line carries the date it is PRINTED, not midnight, and ev=boot can come later than the boot itself; the csv parser must not assume otherwise.
 
 Open for 2.1.0 (not decided): (1) the reset command surface (REST and MQTT 'advice_reset' versus the existing SAT reset, AC12; ADR-310 must record it, architect amends ADR-310 before commit (a)); (2) nothing else blocks the start; no code before the architect has amended ADR-310.
+
+2026-12-07 01:02 otgw-architect: ADR-310 amended by ADR-331 (Proposed; acceptance is Robert's): AC12 reset surface = its own command 'advice_reset' on both SAT surfaces (POST /api/v2/sat/advice_reset, MQTT sat/advice_reset in the SAT command table, payload ignored). REST only queues, loop() clears ring and /sat_advice7d.json in one pass (the reset_water_total pattern, restAPI.ino:900-909). reset_integral and flush never touch the advice. Restore: satAdviceRestore() must clear the ring before its early return on a missing file (today SATcontrol.ino:7623 returns without clearing; AC13(b) targets this). No HA discovery row. The 'architect amends ADR-310 before commit (a)' blocker is met by the Proposed ADR; whether commit (a) may start before Robert accepts ADR-331 is the coordinator's call.
 <!-- SECTION:NOTES:END -->

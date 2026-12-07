@@ -820,6 +820,8 @@ Counts above are advisory rather than hand-maintained; the canonical set is the 
   Rank 4 of the SAT ground truth is the latest released Alexwijn SAT 5.x, read from `other-projects/SAT-develop/` at the commit in its `UPSTREAM_COMMIT` (5.1.0 = `9c2fad9`). The pinned thermo-nova copy at 7beaaf5 is not provided any more and `docs/sat/thermo-nova-spec.md` is historical; old 7beaaf5 citations stay valid through `OTGW-reference/SAT-git`. Robert, interactive 2026-12-06 23:43: "Dit is een oude referentie verplaatst de referentie naar de nieuwe versie van het SAT component van Alex wijn". TASK-3040.
 - **[ADR-330: Under a starved heap the WiFi supervisor counts app-level progress: a REST request with no completed response in 120 s counts as dead even when the gateway answers ping; a quiet unit is never affected (amends ADR-258 and ADR-261)](ADR-330-under-a-starved-heap-the-wifi-supervisor-counts-app-level-progress-a-rest-request-with-no-completed-response-in-120-s-counts-as-dead-even-when-the-gateway-answers-ping-a-quiet-unit-is-never-affected-amends-adr-258-and-adr-261.md)** 🆕 *(Proposed 2026-12-07)*  
   While the largest free block is under 4096 B, a REST request with no completed response within 120 s makes a probe tick dead even when ICMP answers, and "MQTT connected" or a request that only arrived no longer counts as a witness. A unit with no REST request in the window keeps the ICMP rule of ADR-258/261, so a quiet healthy unit never restarts. Robert, interactive 2026-12-06 23:41: "A: ja, met guard tegen rustige units". TASK-2038.
+- **[ADR-331: The 7-day curve advice is reset by its own command, sat/advice_reset on MQTT and POST /api/v2/sat/advice_reset, which clears the RAM ring and /sat_advice7d.json together on the loop task (amends ADR-310)](ADR-331-the-7-day-curve-advice-is-reset-by-its-own-command-sat-advice-reset-on-mqtt-and-post-api-v2-sat-advice-reset-which-clears-the-ram-ring-and-sat-advice7d-json-together-on-the-loop-task-amends-adr-310.md)** 🆕 *(Proposed 2026-12-07)*  
+  One command on both SAT surfaces clears the advice ring and its file in the same loop pass (REST queues, loop runs, as reset_water_total); a restore from a missing or empty file leaves an empty ring; reset_integral and flush never touch the advice. TASK-3173 AC12, milestone 2.1.0.
 
 - **[ADR-219: Translate the web UI with a t() helper, English built in, NL and DE packs on LittleFS](ADR-219-translate-the-web-ui-with-a-t-helper-english-built-in-nl-and-de-packs-on-littlefs.md)** 🆕 *(Accepted)*  
   Browser-language detection with a per-browser override (`otgw.lang`), English per-key fallback, NL/DE gzipped on LittleFS, later languages from jsDelivr pinned with SRI; web UI and settings help only, contracts stay English (TASK-1689).
@@ -925,6 +927,7 @@ Counts above are advisory rather than hand-maintained; the canonical set is the 
   Guideline-level (ADR-080), host test on the pure tuner block. Sergeant D entries 502 and 513 (Q-3106b B): a tick at minimum modulation counts when the error is above the 0.1 C warm-up band; every other exclusion, the 0.05 step and the 12-hour window stay. Robert (#dev-sat-mqtt 1576322428009975940) moves it from 2.1.0 into the next 2.0.0 beta. Replay: at 0.1 C the one affected capture (indigo_light, 25 h) shows no decision yet.
 - **[ADR-310: SAT exposes a read-only 7-day curve advice: one weighted daily mean per local day, median over the last 7 days, in its own small file](ADR-310-sat-exposes-a-read-only-7-day-curve-advice-one-weighted-daily-mean-per-local-day-median-over-the-last-7-days-in-its-own-small-file.md)** 🆕 *(Proposed)*  
   Guideline-level (ADR-080), host tests on the pure tuner block. Entries 548 (Robert, Go) and 552 (Sergeant D: 7-day store fine, 12 counted hours unchanged): per counted hour an absolute implied coefficient, one 12 B slot per local day in /sat_advice7d.json, median over 7 days (at least 2), read-only REST curve_tune.advice_7d and flat MQTT topics; never a tuner input. Deviation from SAT 5.1.0: weighted mean within a day instead of a weighted median.
+  **Amended by ADR-331** (Proposed): adds the advice_reset command (MQTT and REST) that clears the ring and /sat_advice7d.json together.
 - **[ADR-311: SAT underfloor cold setpoint is 22: a request of exactly 22 idles like 5.1.0 (amends ADR-199)](ADR-311-sat-underfloor-cold-setpoint-is-22-a-request-of-exactly-22-idles-like-5-1-0-amends-adr-199.md)** 🆕 *(Accepted 2026-12-04, amends ADR-199)*  
   Guideline-level (ADR-080), host test `tests/test_sat_cold_setpoint_underfloor.py`. Sergeant D entry 560 (Q-COLD21a = B): underfloor cold setpoint 22.0 instead of 21.0, rule at or below, radiators 28.2, hysteresis 0.5 kept as our interpretation. Amends ADR-199 decision on the underfloor value.
   **Amended by ADR-322** (Proposed): entry 592 (Q-COLD21b = B): no hysteresis for underfloor, heating resumes above 22.0; radiators keep 0.5. Replaces decision 3 for underfloor once accepted (TASK-3253, flap simulation gate).
@@ -1258,10 +1261,10 @@ Generated by `bin/adr-index`. Do not edit between the sentinels.
 
 | Metric | Count |
 | --- | ---: |
-| Total ADRs | 307 |
+| Total ADRs | 308 |
 | Accepted | 251 |
 | Amended | 1 |
-| Proposed | 6 |
+| Proposed | 7 |
 | Rejected | 3 |
 | Superseded | 45 |
 | Superseded by adr-124 | 1 |
@@ -1578,4 +1581,5 @@ Generated by `bin/adr-index`. Do not edit between the sentinels.
 | ADR-328 | Derived dashboard collections and copies of the PocketBase data fall under the 30-day retention and the 7-day deletion, enforced in PocketBase (amends ADR-302) | Accepted | 2026-12-06 | - | ADR-328-derived-dashboard-collections-and-copies-of-the-pocketbase-data-fall-under-the-30-day-retention-and-the-7-day-deletion-enforced-in-pocketbase-amends-adr-302.md |
 | ADR-329 | The SAT reference is the latest Alexwijn SAT 5.x release; the pinned thermo-nova 7beaaf5 copy and thermo-nova-spec.md are historical only (amends ADR-292) | Accepted | 2026-12-07 | - | ADR-329-the-sat-reference-is-the-latest-alexwijn-sat-5-x-release-the-pinned-thermo-nova-7beaaf5-copy-and-thermo-nova-spec-md-are-historical-only-amends-adr-292.md |
 | ADR-330 | Under a starved heap the WiFi supervisor counts app-level progress: a REST request with no completed response in 120 s counts as dead even when the gateway answers ping; a quiet unit is never affected (amends ADR-258 and ADR-261) | Proposed | 2026-12-07 | - | ADR-330-under-a-starved-heap-the-wifi-supervisor-counts-app-level-progress-a-rest-request-with-no-completed-response-in-120-s-counts-as-dead-even-when-the-gateway-answers-ping-a-quiet-unit-is-never-affected-amends-adr-258-and-adr-261.md |
+| ADR-331 | The 7-day curve advice is reset by its own command, sat/advice_reset on MQTT and POST /api/v2/sat/advice_reset, which clears the RAM ring and /sat_advice7d.json together on the loop task (amends ADR-310) | Proposed | 2026-12-07 | - | ADR-331-the-7-day-curve-advice-is-reset-by-its-own-command-sat-advice-reset-on-mqtt-and-post-api-v2-sat-advice-reset-which-clears-the-ram-ring-and-sat-advice7d-json-together-on-the-loop-task-amends-adr-310.md |
 <!-- adr-kit-index:end -->
