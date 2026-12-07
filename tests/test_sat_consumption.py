@@ -214,7 +214,7 @@ class ConsumptionSettings(unittest.TestCase):
 
     def test_rest_ui_help_name_the_keys(self):
         rest = (SRC / "restAPI.ino").read_text(encoding="utf-8")
-        v2 = (SRC / "data" / "v2.js").read_text(encoding="utf-8")
+        v2 = Path(os.environ.get("OTGW_V2_JS", str(SRC / "data" / "v2.js"))).read_text(encoding="utf-8")   # mutant runs point it at an edited copy
         hlp = (SRC / "settingsHelp.h").read_text(encoding="utf-8")
         types = (SRC / "SATtypes.h").read_text(encoding="utf-8")
         for f in ("fMinConsumption", "fMaxConsumption"):
@@ -225,8 +225,11 @@ class ConsumptionSettings(unittest.TestCase):
             self.assertRegex(rest, r'addNum\(F\("' + k + r'"\),\s*tmpBuf, "f", 0, 8\)', k + ": no REST GET field")
             self.assertIn('"' + k + '"', whitelist, k + ": not in the POST whitelist (knownSettings)")
             self.assertRegex(v2, k + r":\s*\{ cat: 'sat'", k + ": no v2 label entry")
-            l3 = v2[v2.index("var SAT_L3"):v2.index("var SAT_NOT_IN_FORMS")]
-            self.assertIn("'" + k + "'", l3, k + ": not in the SAT Technical (L3) groups")
+            # TASK-3284 moved the settings into the SAT Settings tab: SAT_BANDS lists the cluster groups (the old SAT_L3 var is gone)
+            bands = v2[v2.index("var SAT_BANDS"):v2.index("var SAT_GROUP_DESC")]
+            self.assertIn("'" + k + "'", bands, k + ": not in a SAT Settings group (SAT_BANDS)")
+            hidden = v2[v2.index("var SAT_NOT_IN_FORMS"):v2.index("};", v2.index("var SAT_NOT_IN_FORMS"))]
+            self.assertNotIn(k + ":", hidden, k + ": hidden from the forms (SAT_NOT_IN_FORMS)")
             self.assertIn('"' + k + '":', hlp, k + ": no settingsHelp entry")
 
 
