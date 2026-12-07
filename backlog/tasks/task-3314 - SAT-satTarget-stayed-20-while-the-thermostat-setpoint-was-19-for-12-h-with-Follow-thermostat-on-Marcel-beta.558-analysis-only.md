@@ -1,0 +1,30 @@
+---
+id: TASK-3314
+title: >-
+  SAT satTarget stayed 20 while the thermostat setpoint was 19 for 12 h with
+  Follow thermostat on (Marcel, beta.558): analysis only
+status: To Do
+assignee:
+  - '@claude'
+created_date: '2026-12-07T08:49:56Z'
+updated_date: '2026-12-07T08:53:35Z'
+labels:
+  - sat
+  - analysis
+milestone: 2.0.0
+dependencies: []
+priority: low
+ordinal: 1284000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Report of Marcel (beta 558, heating mode Eco, Follow thermostat setpoint ON, Push setpoint OFF): satTarget 20 against thermostat 19 for more than 12 h. Evidence: OTGW-field-data/_comms/marcel_2026-12-07/ (otgw-graph-20261207-080555.csv, 433 rows 06 Dec 17:56 to 07 Dec 08:05, no gap above 400 s; image.png). ANALYSIS ONLY: no behaviour proposal without Sergeant D. Findings are in the task notes.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-07 10:0x (otgw-dev), ANALYSIS, all locations opened this session in wt-lowheap = origin/dev 8b81828cd. DATA (marcel_2026-12-07/otgw-graph-20261207-080555.csv, 433 rows, 2-min samples, no gap above 400 s): satTarget is empty until 06 Dec 18:18 (SAT not active), then 20 while the thermostat setpoint (roomSet) is 19; 18:42 satTarget 19, 18:44 20 again; roomSet shows 20 at 18:46 and 18:52 and 19 at 18:48 and 18:54; from 18:54 roomSet stays 19 and satTarget stays 20 (394 of 433 rows carry satTarget 20); 07 Dec 07:28 satTarget 19.5, 07:30 19, then 19 until the end; room 19.2 to 20.1, CH off with chSet 10 from 07:28. CODE FACTS: (1) the default target is 20.0 (SATtypes.h:546 fTargetTemp), so a unit that never adopted a thermostat value shows exactly 20. (2) The follow path only reacts to a CONFIRMED EDGE of the thermostat's MsgID 16 T frame: satOnThermostatSetpoint() (SATcontrol.ino:2407) calls satFollowThermostatDecide() (:2379-2396): not active (SAT off or option off) forgets the baseline and adopts nothing; the first value after boot or after the option is switched on is only RECORDED (haveLast false, :2385); a change below 0.095 C is ignored; a new value must be seen in two consecutive frames within 0.05 C (debounce); with push off every confirmed edge is adopted (:2391). So a thermostat that sits at 19 and does not change gives NO edge: after a boot (or enable) the target stays at the stored/default 20 until the thermostat setpoint changes. (3) Adoption goes through satAdoptThermostatSetpoint() (:2318): updateSetting(SATtargettemp) and, when the value equals a preset value (satPresetForValue, within 0.05 C), that preset becomes active. (4) Other writers of fTargetTemp: preset handler (:2277, :2285), window restore (:2462), activity preset (:2490), a restart restore of a held preset (:2149), updateSetting SATtargettemp from REST/MQTT/UI (settingStuff.ino:1251-1261, satHandleTargetTemp SATcontrol.ino:3898; a target that matches a preset value activates that preset, :3890-3896). Heating mode Eco is the zone-decision mode (ADR-250 reading), NOT a writer of the target: I found no code path in which Eco writes satTarget (not verified against every UI file). NOT FOUND IN THE CODE: any periodic re-sync of the target to the current thermostat setpoint; any rule that resolves 'target 20 vs thermostat 19' without a thermostat edge. WHAT THE DATA CANNOT SHOW (needs the telnet/SAT narration around 06 Dec 18:40-18:56 and 07 Dec 07:25-07:32 from Marcel: SATFOLLOW recorded=.. adopted=.. lines, 'SAT: follow thermostat: target' lines, preset topic, reboot/uptime): (a) why the 20 -> 19 thermostat edge at about 18:52-18:54 did not adopt (debounce of two frames, SAT disabled for a moment, a reboot between: the first value after boot only records), (b) what wrote 19.5 and 19 at 07:28-07:30 (a person, a preset, HA, or a thermostat edge). HYPOTHESIS (not established): the unit rebooted or SAT was re-enabled after the last 20 edge, so the first thermostat value 19 only recorded and the stored target 20 stayed. NO behaviour proposal: if this is wanted (adopt at boot / first frame), that is a SAT behaviour change for Sergeant D (entries on follow thermostat and TASK-1259 first). Next: ask Marcel for the debug capture of those two windows (or his uptime/boot counter and the SAT narration).
+<!-- SECTION:NOTES:END -->
