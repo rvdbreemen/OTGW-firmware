@@ -302,7 +302,7 @@ Niet gedekt volgens de eerste lezer: Not opened or not covered. (1) docs/sat/dec
   (`remoteTelemetryMuted`), so "narrate reaches the recorder" holds for the path, not for every call site.
 - No measured events-per-hour for the remote event section exists; the byte estimates above are arithmetic on the readers'
   estimates and on the SATTICK tick rate quoted in `recording-budget-1470.md`.
-- Corrections of the second reader are listed, not yet applied line by line to the first reader's rows: when the
+- Corrections of the second reader are listed, not yet applied line by line to the first reader's rows (follow-up TASK-3316): when the
   implementation task picks an event, it re-opens that line at the then-current origin/dev.
 - Candidates "gemist" were seen by one reader only. Under `.claude/rules/sat-ground-truth.md` a claim about SAT behaviour is
   public only after a second reader opened both citations; this file is internal analysis (`docs/diagnostics/`), not a
