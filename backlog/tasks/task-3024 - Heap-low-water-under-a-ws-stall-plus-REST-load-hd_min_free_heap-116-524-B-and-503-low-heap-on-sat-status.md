@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-21T19:51:00Z'
-updated_date: '2026-12-02T06:21:00Z'
+updated_date: '2026-12-07T10:23:06Z'
 labels:
   - heap
   - websocket
@@ -53,4 +53,6 @@ otgw-architect 2026-11-29 07:1x, plan after coordinator 07:14 (relayed by the co
 2026-12-02 07:20 bench-tester, .76 data point (OTGW32 bench unit, 2.0.0-beta.503+a45fb21, no PSRAM; a bench-unit finding, not a field one). Passive read, no REST on the unit: hd_min_free_heap 492 (was 528 on 29 Nov; threshold 524), hd_enter low/warn/crit 6/11/2, bootcount 1265 unchanged, uptime 3d08h, mqttconnected true.
 
 Where it shows: logger witness_76b (NAS /volume1/docker/otgw-bench/runs/witness_76b/info.jsonl). Line 1, 2026-12-02 06:03:53: low/warn/crit 6/10/2, hd_min 492 (the logger was just started, so the minimum was already set). Line 23, 2026-12-02 06:26:16: warn 10 -> 11, hd_min stays 492. Last read 07:19:11 unchanged. The previous logger witness_76 ended 2026-11-29 19:15:58 (hd_min 528 at 08:06 that day), so the new minimum fell in the unobserved gap 29 Nov 19:16 to 2 Dec 06:03; the warn increment at 06:26 is one tier entry inside the observed window. Cause still unproven; hd_dip_* snapshot not read.
+
+2026-12-07 11:3x (otgw-dev): extra datum from the .63 broker-restart run (574+46af8c8, bench-63/2026-12-07_3259_574_46af8c8/restart_log.txt): the unit idles at maxfreeblock 7668 and 10228 alternately (7668 at 11:14:07 before the test, 10228 at 11:14:31-11:14:52, ledger soak lines: 7668 at T+1 min then 10228 at every later read) while hd_min_max_block stayed 8692 until the refill, so the watermark sampler does not catch every dip: a block of 7668 is a normal idle state of this PSRAM unit, below the 8192 REST admission block (ADR-300). Heap lows during a broker refill: min freeheap 17828 and hd_min_free_heap 12472 -> 12212 happened at connect/OT retained/discovery drip, before any SAT echo topic.
 <!-- SECTION:NOTES:END -->
