@@ -304,7 +304,7 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-319 | Accepted | - | The self-tune keeps its hour, its counting, its 12-counted-hour window, its +/-1.0 C band, its phase agreement and th... |
 | ADR-320 | Accepted | - | The self-tune of the 2.0.0 beta stays on ADR-319 as accepted; Sweep v4's 6-hour minimum and its shift after a step ar... |
 | ADR-321 | Accepted | - | Option A (Robert, DM reply "A"): every 2.x release also publishes, on the repository's GitHub Pages site, the app ima... |
-| ADR-322 | Proposed | - | The cold cutoff hysteresis depends on the heating system: 0.0 C for underfloor, 0.5 C for radiators. |
+| ADR-322 | Accepted | - | The cold cutoff hysteresis depends on the heating system: 0.0 C for underfloor, 0.5 C for radiators. |
 | ADR-323 | Proposed | - | On a full heating-off SAT pauses PWM instead of ending it. |
 | ADR-324 | Accepted | - | SAT regulates on the measured room temperature in every path. |
 | ADR-325 | Accepted | - | Decision maker: Robert van den Breemen (maintainer). |

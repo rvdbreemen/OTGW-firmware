@@ -1,8 +1,8 @@
 ---
 id: "ADR-322"
 title: "SAT underfloor cold cutoff has no hysteresis: heating resumes above 22.0 like 5.1.0, radiators keep 0.5 (amends ADR-311)"
-status: "Proposed"
-date: "2026-12-04"
+status: "Accepted"
+date: "2026-12-07"
 binding: false
 gate: null
 documents_shipped: false
@@ -36,7 +36,7 @@ format: "canonical"
 
 ## Status
 
-Proposed, 2026-12-04. Amends decision 3 of ADR-311 (Accepted 2026-12-04) for underfloor heating only. Guideline-level (ADR-080): to be checked by host tests named in TASK-3253. Release 2.0.0: Robert van den Breemen, 2026-12-04 (interactive, 14:1x laptop time, relayed by the OTGW coordinator at 14:20): "2.0.0, met flap-simulatie als poort (Recommended)". Acceptance waits for the flap simulation result and Robert's yes.
+Accepted, 2026-12-07. Amends decision 3 of ADR-311 (Accepted 2026-12-04) for underfloor heating only. Guideline-level (ADR-080): checked by the host tests named in TASK-3253. Release 2.0.0: Robert van den Breemen, 2026-12-04 (interactive, 14:1x laptop time, relayed by the OTGW coordinator at 14:20): "2.0.0, met flap-simulatie als poort (Recommended)". Accepted by Robert van den Breemen, interactive, 20:41 laptop time, relayed by the OTGW coordinator: "Ja, accepteren (Recommended)", after the AC5 flap simulation (Open Questions).
 
 ## Status History
 
@@ -47,6 +47,11 @@ status_history:
     changed_by: "Agent: Claude (otgw-architect)"
     reason: "Initial proposal after register entry 592 (Q-COLD21b answered B); coordinator order 14:20"
     changed_via: adr-kit
+  - date: 2026-12-07
+    status: Accepted
+    changed_by: "Robert van den Breemen (interactive, 20:41 laptop time, relayed by the OTGW coordinator 20:41: 'Ja, accepteren (Recommended)'); recorded by Agent: Claude (otgw-architect)"
+    reason: "Accepted by Robert after the AC5 flap simulation (TASK-3253): max median extra starts/day 2.0, on the decision line; Sergeant D entry 592 (Q-COLD21b = B). Four gates checked by otgw-architect 2026-12-07."
+    changed_via: adr-kit lifecycle
 ```
 
 ## Terms
@@ -115,11 +120,11 @@ Matches 5.1.0 everywhere. Not chosen: entry 592 covers underfloor only; entry 19
 
 - Host tests (TASK-3253): underfloor cut state at 22.1 heats (red on `ef6447f28`, green after); radiators unchanged; source test on the helper; the `test_sat_cold_cut_min_burn.py` mutant shown red again.
 - Flap simulation result recorded in TASK-3253 before acceptance.
-- First run, 2026-12-04 14:2x (otgw-poc-dev, uncommitted host sim with a cold-setpoint argument, real `SATchEnable.h`): cold 22.0, band 0 vs 0.5, 9 seeds, one day, 9 weather profiles. Highest median extra starts per day 2.0 (outside 14+-3 and 16+-6; worst seed 5), so on the decision line, not over it. Extra CH on-edges per day up to a median of 11 (14+-3). Heat and mean room within 1 %. Radiator-house model with its own PI and boiler, not the firmware PID and not a floor: weak evidence for underfloor.
+- First run, 2026-12-04 14:2x (otgw-poc-dev, uncommitted host sim with a cold-setpoint argument, real `SATchEnable.h`): cold 22.0, band 0 vs 0.5, 9 seeds, one day, 9 weather profiles. Highest median extra starts per day 2.0 (outside 14+-3 and 16+-6; worst seed 5), so on the decision line, not over it. Extra CH on-edges per day up to a median of 11 (14+-3). Heat and mean room within 1 %. Radiator-house model with its own PI and boiler, not the firmware PID (proportional-integral-derivative controller) and not a floor: weak evidence for underfloor.
 
 ## Open Questions
 
-- [ ] Flap simulation result: within the decision line, or back to Sergeant D?
+- [x] Flap simulation result: within the decision line, or back to Sergeant D? — **Answered 2026-12-07 by Agent: Claude (otgw-architect):** Within the decision line. otgw-poc-dev AC5 run 2026-12-07 (TASK-3253 notes): 162 runs, 9 outside configs x band 0/0.5 x seeds 1..9, cold 22.0, real SATchEnable.h; highest median extra starts/day 2.0 (14+-3 and 16+-6), ON the line 'more than 2 goes to Sergeant D', not over it. Flapping shows at 14+-3: median 11 extra CH on-edges/day (max 13 = 26 extra PWM (pulse-width modulation) flag writes). Radiator-house model, weak witness for underfloor. Robert accepted with this result, interactive 20:41.
 
 ## Related Decisions
 
