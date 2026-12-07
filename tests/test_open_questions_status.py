@@ -131,6 +131,16 @@ class LedgerGuard(unittest.TestCase):
         t = self.table(f"| Q-9a | - | asked ({self.LINK_A}) | topic | T |", f"| Q-9b | - | asked ({self.LINK_A}) | other | T |")
         self.assertTrue(any("more than one open row" in p for p in self.mod.ledger_problems(t)))
 
+    def test_combined_post_is_accepted_when_both_rows_say_so(self):
+        t = self.table(f"| Q-9a | - | asked ({self.LINK_A}; the same post also holds Q-9b) | topic | T |",
+                       f"| Q-9b | - | asked ({self.LINK_A}; the same post also holds Q-9a) | other | T |")
+        self.assertEqual(self.mod.ledger_problems(t), [])
+
+    def test_combined_post_is_refused_when_only_one_row_says_so(self):
+        t = self.table(f"| Q-9a | - | asked ({self.LINK_A}; the same post also holds Q-9b) | topic | T |",
+                       f"| Q-9b | - | asked ({self.LINK_A}) | other | T |")
+        self.assertTrue(any("more than one open row" in p for p in self.mod.ledger_problems(t)))
+
     def test_re_ask_in_the_same_row_is_accepted(self):
         t = self.table(f"| Q-9a | - | asked ({self.LINK_A}); re-asked ({self.LINK_B}) | topic | T |")
         self.assertEqual(self.mod.ledger_problems(t), [])

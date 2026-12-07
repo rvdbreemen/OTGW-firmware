@@ -44,13 +44,16 @@ def ledger_problems(text):
       1. an open question id is not used by a second row;
       2. an asked row carries the Discord message id of its post as [msg](url);
       3. one [msg](url) post id is not recorded in two different open rows (a re-ask of the same question
-         is a second link in the SAME row, not a new row).
+         is a second link in the SAME row, not a new row). Exception: one post that holds several different
+         questions (a combined post sent at the maintainer's order): each of its rows then says
+         "also holds <Q-id>" for every other row of that post, so the sharing is stated, never silent.
     """
     problems = []
     count = {}
     for qid, ans, status, topic in rows(text):
         count[qid] = count.get(qid, 0) + 1
     post_rows = {}
+    status_of = {}
     for line in text.splitlines():
         m = ROW.match(line)
         if not m:
@@ -68,7 +71,12 @@ def ledger_problems(text):
             problems.append(f"{qid} is asked but its row has no [msg](discord link) with the post id")
         for pid in links:
             post_rows.setdefault(pid, set()).add(qid)
+        status_of[qid] = status
     for pid, ids in post_rows.items():
+        if len(ids) > 1 and all(
+                all(re.search(r"also holds[^|]*" + re.escape(o), status_of[q]) for o in ids if o != q)
+                for q in ids):
+            continue
         if len(ids) > 1:
             problems.append(f"post {pid} is recorded in more than one open row: {', '.join(sorted(ids))}")
     return problems
