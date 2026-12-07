@@ -3,11 +3,11 @@ id: TASK-3199
 title: >-
   Telemetry client: tell a unique-index duplicate (400) from a validation
   refusal, count it apart from sent, and pin the record size to the 65,536 limit
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-02T14:46:00Z'
-updated_date: '2026-12-07T04:49:06Z'
+updated_date: '2026-12-07T05:06:54Z'
 labels:
   - telemetry
 milestone: 2.1.0
@@ -24,10 +24,10 @@ Found in the 14:14Z soak on .63 (beta.521): a POST timed out (HTTP 0, 18745 ms),
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A host test classifies the collection point reply: a 400 whose body names a unique-index violation on seq is DUPLICATE, any other 400 is REFUSED; red on the code before the change, green after
-- [ ] #2 A duplicate acknowledged frees the slot and increments its own counter (remoteTelemetryDuplicates, shown in the telemetry health output); it is no longer counted as sent; a REFUSED 400 is counted as failed and logged once with the reason
+- [x] #1 A host test classifies the collection point reply: a 400 whose body names a unique-index violation on seq is DUPLICATE, any other 400 is REFUSED; red on the code before the change, green after
+- [x] #2 A duplicate acknowledged frees the slot and increments its own counter (remoteTelemetryDuplicates, shown in the telemetry health output); it is no longer counted as sent; a REFUSED 400 is counted as failed and logged once with the reason
 - [x] #3 A host test pins REC_MAX_BYTES base64 length (4*ceil(n/3)) below 65,536 and fails when a section budget grows past it
-- [ ] #4 Bench check by otgw-bench-tester with a forced duplicate (resend of a stored seq): server rows unchanged, unit duplicates +1, sent unchanged, no failed
+- [x] #4 Bench check by otgw-bench-tester with a forced duplicate (resend of a stored seq): server rows unchanged, unit duplicates +1, sent unchanged, no failed
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -47,3 +47,9 @@ Honesty note: UploadCountingTest cuts the counting lines out of remoteTelemetryU
 
 AC4 WAIVER (Robert, interactive 05:47, via the coordinator, AskUserQuestion answer): 'Waiver, bewijs via hosttest (Recommended)'. Waived AC4 text: 'Bench check by otgw-bench-tester with a forced duplicate (resend of a stored seq): server rows unchanged, unit duplicates +1, sent unchanged, no failed'. Residual risk: 'real TLS reply parsing on a unit was not tried with a duplicate' (no host override in a normal build, so a forced duplicate would need a write to production). Follow-up: none; field counters are read when a natural duplicate occurs (counts only). Proof instead: UploadCountingTest (red 5 failures on old source, green 10/10 on the fix).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+AC1: tests/test_remote_telemetry_duplicate_reply.py compiles the real RemoteTelemetryPolicy.h; the real PocketBase 0.40.6 duplicate body (OTGW-field-data/_comms/pb_duplicate_400_2026-12-07.md) is OUT_DUPLICATE, too-big, missing-payload, empty-data and uid-only 400 bodies stay OUT_REFUSED. Red on the old source (5 failures), green on the fix (10/10), WSL g++ 13.3. AC2: UploadCountingTest cuts the counting lines out of remoteTelemetryUpload() and compiles them with the real policy header: duplicate counts in its own counter, not as sent; refused 400 counts failed (old code counted it sent); the refusal is logged once with the reply text; health field duplicates (restAPI.ino). The cut fails loudly when a marker moves (mutant verified). Build e0346ea (beta.565, esp32-combo) SUCCESS 573 s; bench regression on the PSRAM unit PASS (n=1, 13 min): sent +57, failed 0, duplicates field present and 0 in 14 reads, last_status 200, no reboot, no refused line. AC3 was ticked earlier. AC4 WAIVED by Robert, interactive 05:47: 'Waiver, bewijs via hosttest (Recommended)'. Waived AC text: 'Bench check by otgw-bench-tester with a forced duplicate (resend of a stored seq): server rows unchanged, unit duplicates +1, sent unchanged, no failed'. Residual risk: real TLS reply parsing on a unit was not tried with a duplicate; the device path as a whole is not compile-tested outside the firmware build. Follow-up: none (field counters are read when a natural duplicate occurs, counts only). Pushed: origin/dev 4451ba4dc (src commit ff4058289 keeps beta.565; rebased on 73e319d7a, non-banner src diff against the built e0346eac8 is only dev's TASK-3285 patch and parse_refused counter plus the ux v2.css line).
+<!-- SECTION:FINAL_SUMMARY:END -->
