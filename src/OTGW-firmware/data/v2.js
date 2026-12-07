@@ -2348,7 +2348,7 @@
     else if (t === 'mvalues') { renderValues(); fetchOtmonitor(); if (!dallasLabelsLoaded) loadDallasLabels(); }   // TASK-1223.14/.15
     else if (t === 'mstats') { renderStats(); fetchStatsPanels(); }
     else if (t === 'msupport') { renderSupport(); fetchOtSupport(); }
-    else if (t === 'mgraph') { graphReadoutHide(); renderGraph(); loadGraphHistory(); }   // TASK-1296, TASK-1297
+    else if (t === 'mgraph') { graphReadoutHide(); renderGraph(); gHistFails = 0; loadGraphHistory(); }   // TASK-1296, TASK-1297
     else if (t === 'mconn') {
       fetchConn();
       // TASK-1241: otdirect/overrides 503s on a PIC board; skip it only on an explicit non-OT-Direct snapshot.
@@ -3903,6 +3903,18 @@
   // A failed, empty or unusable load goes back to 'idle'; a 'done' load is repeated when the tab
   // opens and the last one is older than GHIST_RELOAD_MS (the time-based merge makes that safe).
   var gHistState = 'idle', gHistLoadedAt = 0, GHIST_RELOAD_MS = 600000, GHIST_TIMEOUT_MS = 20000, gHistHours = 0;
+  // TASK-3323: a load that FAILED (503 three times, a network error, a timeout, a body that is not JSON, an error while merging:
+  // everything the catch below sees; an unusable but valid answer goes to idle without a retry) is asked again by itself while the Graph tab is shown: after 4, 8, 16, 30 and 30 s, at most
+  // 5 times, never two requests at once (the retry starts only from 'idle').
+  // Opening the tab starts the count again. A 404 and an empty valid answer are not failures and are not retried.
+  var gHistFails = 0, gHistRetryTimer = 0;
+  function scheduleGraphHistoryRetry() {
+    if (gHistRetryTimer || ++gHistFails > 5) return;
+    gHistRetryTimer = setTimeout(function () {
+      gHistRetryTimer = 0;
+      if (isMonitorVisible('mgraph')) loadGraphHistory();
+    }, Math.min(30000, 4000 * Math.pow(2, gHistFails - 1)));
+  }
   function loadGraphHistory() {
     if (gHistState === 'unavailable' || gHistState === 'loading') return;
     if (gHistState === 'done' && Date.now() - gHistLoadedAt < GHIST_RELOAD_MS) return;
@@ -3926,9 +3938,9 @@
       var merged = mergeGraphHistory(gHist, j, tHead);
       if (merged === gHist || !merged.some(function (r) { return r.h; })) { gHistState = 'idle'; return; }
       gHist = merged;
-      gHistState = 'done'; gHistLoadedAt = Date.now();
+      gHistState = 'done'; gHistLoadedAt = Date.now(); gHistFails = 0;
       renderGraph();
-    }).catch(function () { finish(); gHistState = 'idle'; });
+    }).catch(function () { finish(); gHistState = 'idle'; scheduleGraphHistoryRetry(); });
   }
   function windowedSamples() {
     var cutoff = Date.now() - (graphWindowMs || 3600000);
