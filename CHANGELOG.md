@@ -5,6 +5,29 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [2.0.0-beta.574] - date set at publish
+
+Build in this beta: beta.574 (previous public beta: beta.558; beta.559 to beta.573 were internal or alpha builds). Full notes: `docs/releases/RELEASE_NOTES_2.0.0-beta.574.md`.
+
+### Added
+- SAT page: fourth tab "SAT Settings" with all SAT settings in groups by purpose, one Location & weather card, one simulation switch, and a device-location tab in the location dialog (secure connection only) (TASK-3284).
+- First-time wizard: last step asks whether to turn SAT on; Yes and No are equal, focus starts on No, SAT switches on only when the SAT setup finishes (TASK-3282).
+- Self-tune card: texts in en, nl, de and el for the reasons few_parts, parts_disagree, pending and no_clock_legacy (TASK-3238).
+- SAT page says why there is no status (low memory, or location 0,0 with self-tune on) (TASK-3179); `sat/status` asks for a 6144 B largest free block instead of 8192 B (TASK-3277).
+- Heating failure flag stays raised through a tolerance-band pause (TASK-3298); one SAT echo per short MQTT reconnect while SAT is held back, spaced 60 s (TASK-3259).
+- Debug output: `parse_refused` in the restgate telnet line and `/api/v2/debug/restgate`, `hd_parse_refused` in the health debug block (TASK-3285).
+
+### Changed
+- ESPAsyncWebServer request parse refuses the connection while the largest free block is under 2048 B and the parse is before the body, instead of risking a restart (TASK-3285; bench check open).
+- Stacked charts: y-axis labels are bare numbers 6 units from the axis, the unit moves into the title of each temperature panel (TASK-3052).
+- Contrast of legend glyphs, chip texts, language code and menu caret; seven small texts raised to 11 px (TASK-3049).
+- Connection pill wraps at 320 px in de and el instead of widening the page (TASK-3262).
+- Weather credit links are a 44 px touch target without a layout change (Home and SAT Outside tile), and on the SAT weather card with 8 px more space above; the credit in the location dialog stays small by decision (TASK-3295).
+- German: infinitive in the SAT stopped texts, "das Thermostat" in otd_remote_waiting (TASK-3264).
+
+### Known issues
+- A unit with little free memory can fail to load the SAT page for a while: `sat/status` answers 503 "low heap" (TASK-3179 and TASK-3277 reduce it, cause open).
+
 ## [2.0.0-beta.558] - 2026-12-05
 
 Build in this beta: beta.558 (previous public beta: beta.537; beta.538 to beta.557 were internal or alpha builds). Full notes: `docs/releases/RELEASE_NOTES_2.0.0-beta.558.md`.
@@ -1441,7 +1464,8 @@ Legacy release. See git history for details.
 
 Legacy releases. See git history for details.
 
-[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.558...HEAD
+[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.574...HEAD
+[2.0.0-beta.574]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.558...v2.0.0-beta.574
 [2.0.0-beta.558]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.537...v2.0.0-beta.558
 [2.0.0-beta.537]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.535...v2.0.0-beta.537
 [2.0.0-beta.535]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.522...v2.0.0-beta.535
