@@ -5,6 +5,8 @@ Status: research list, no firmware change. Basis: origin/dev `0b5eaddd1` (2026-1
 needs no Sergeant D question. A difference with Alex Wijn's SAT found along the way is a separate question under
 `.claude/rules/sat-ground-truth.md` and is not part of this list.
 
+**Known errors: 17 rows carry an OPEN FINDING (Status column). This list is not free of known errors; resolving them is TASK-3319.**
+
 ## How this list was made
 
 1. TASK-2902: five readers traced the SAT sources by range, each event with trigger, payload fields, `file:line`, existing
