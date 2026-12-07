@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@otgw-poc-dev'
 created_date: '2026-11-28T21:09:00Z'
-updated_date: '2026-12-07T21:09:45Z'
+updated_date: '2026-12-07T21:40:13Z'
 labels:
   - tools
 milestone: 2.1.0
@@ -40,4 +40,6 @@ Finding (otgw-poc-dev, 2026-12-07): build_upload_zip (TASK-1986) already fell ba
 Evidence (synthetic data only, no tester capture, no unit): tests/test_capture_longrun_tarxz.py, 6 synthetic hours with a limit set to 70 % of the zip size. RED on the old code before the change: 3 FAIL (two parts instead of one file; hours not unpacked, 'hours/20261115-08/telnet.log' missing; summary text) and 2 ERROR (zip_only keyword). GREEN after: 5 of 5. The test compares a SHA-256 per file of every hour member against the unpacked tar member (byte-identical), checks one file and no part 2, the --zip flag still gives the old two parts, the summary says 'one file' and 'about 2-3 minutes', and capture_summary.unpack reads the new tar.xz and the old archive (hours/*.zip, from the --zip build) with the same frame files and hashes. Related tests after the change: test_capture_upload_size 3/3, test_capture_tool 63 OK (2 skipped), test_capture_device_data 24 OK, test_capture_py39_compat 3/3; python evaluate.py --quick Passed 104 Failed 0.
 
 Who reads the archive: (1) the analyze-capture skill, scripts/capture_summary.py unpack(): extracts .tar.xz (and -part2), then reads hours/*.zip and now also hours/<hour>/ folders (copied to work/h/<hour>); frame_files and the telnet reader use work/h/*/otframes.log and telnet.log. (2) The tester handbook scripts/README.md (updated here: new format, about 2-3 minutes xz step, 7-Zip and tar -xf, --zip). (3) analyze-capture SKILL.md and references/capture-format.md (one line each, updated). (4) dl-remote-telemetry does NOT read capture uploads (it pulls telemetry batches), no change there. (5) Not checked and not changed: docs/sat/field-run-recipe-2.0.0.md still says hours/YYYYMMDD-HH.zip for the run folder, which stays true for the run folder; the Discord tester text is the coordinator's docs lane (do not hand the new format to a tester before the handbook is published). Open: CPU and RAM of the xz step on a synthetic 24 h set (number and spread) is measured after 23:00, not yet.
+
+State at slowdown (otgw-poc-dev, 2026-12-07 22:4x): implementation and tests committed locally (lane/poc-3166, not pushed). AC1-3 ticked, AC4 open until the xz CPU/RAM measurement is in the notes. Next step after the coordinator's start: measure a synthetic 24 h set (3 runs, BelowNormal, commit charge < 82 % beforehand, no build running, number + spread + what limits the time from the run itself), write it here, tick AC4, then ask for the push slot together with TASK-3325 (cd6cc3e7c, 9e29df30b) and TASK-1412.26 (4ed9ad519). The TASK-3145 Done flip is already on origin/dev (89c2d16ed).
 <!-- SECTION:NOTES:END -->
