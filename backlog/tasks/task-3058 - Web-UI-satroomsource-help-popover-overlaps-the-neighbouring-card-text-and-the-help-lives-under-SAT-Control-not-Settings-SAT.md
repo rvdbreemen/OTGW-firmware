@@ -6,7 +6,7 @@ title: >-
 status: Done
 assignee: []
 created_date: '2026-11-25T12:27:00Z'
-updated_date: '2026-12-06T23:31:47Z'
+updated_date: '2026-12-07T07:34:20Z'
 labels:
   - webui
   - ux
@@ -23,8 +23,8 @@ Bench screenshot S22 (OTGW-field-data/bench-63/2026-11-25_webui-431/screenshots/
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The help popover of a SAT setting never overlaps the text of the neighbouring card at 1400 and 390 px, light and dark
-- [ ] #2 Browser test with the popover open and screenshot as evidence
+- [x] #1 The help popover of a SAT setting never overlaps the text of the neighbouring card at 1400 and 390 px, light and dark
+- [x] #2 Browser test with the popover open and screenshot as evidence
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -35,6 +35,10 @@ Bench screenshot S22 (OTGW-field-data/bench-63/2026-11-25_webui-431/screenshots/
 2026-11-27 otgw-ux-designer: released to otgw-webui by coordinator decision (small v2.js change; the exact change above is the spec). I do not touch v2.js. He claims the task.
 
 2026-12-07 00:29 otgw-architect, AC audit of the triage closure (workflow wf_0267552a-6a1, skeptic re-check of each tick; citations re-opened on origin/dev 2026-12-07 00:1x): AC1 OPEN, no waiver recorded (no maintainer words for this AC). Proposal only, for Robert's morning list: what was checked: Looked for proof at all four combinations (1400 and 390 px, light and dark) on the real SAT settings page and did not find it. What exists: the fix in helpPlace() at origin/dev src/OTGW-firmware/data/v2.js:4997-4999 (TASK-3058 comment, popover clamped to the closest .set-group card), from commit 13f38dba4. tests/webui/help-popover-card-3058.test.mjs:1-83 runs the real helpPlace() against a geometry stub; its header says 'Not covered: the real layout at 390 and 1400 px (needs a browser...)'. tests/webui/polish-3058-3052-browser.test.mjs:41 sets data-theme="light" only, and :70 loops over widths [375, 1400], not 390, with no dark run. It also uses a three-card fixture page, not the real SAT pa Risk that stays: In dark theme, or on the real SAT page at 390 px where the cards and icon positions differ from the fixture, the popover could still cover text in a neighbouring card or get clipped. Only light 1400 and 375 px on a synthetic fixture are shown. Proposed follow-up: none || AC2 OPEN, no waiver recorded (no maintainer words for this AC). Proposal only, for Robert's morning list: what was checked: analyst proposed tick (Browser test at origin/dev tests/webui/polish-3058-3052-browser.test.mjs:70-83: for 375 and 1400 px, showAt('ic') opens the popover (line 77), line 81 saves popover-<width>.png when OTGW_SHOT_DIR is set, and lines 82-83 assert that the popover stays inside its card c2. Screenshots committed in 13f38dba4: docs/evidence/2026-11-27_webui-3058-3052/before/popover-1400.png, before/popover-375.png, after/popover-1400.png and after/popover-375.png. after/popover-1400.png, opened this session, shows the popover open and contained inside the 'SAT settings' card, with the 'Preset' card text uncovered.); skeptic: Part of the analyst's evidence is real. The test file exists at ori Risk that stays: see evidence Proposed follow-up: none
+
+2026-12-07 08:3x otgw-ux-designer, closing the architect audit of 00:29 (own evidence, real page): new tests/webui/help-popover-real-page-3058.test.mjs runs the REAL v2.html, v2.js and v2.css in headless Chrome against a fake device (synthetic values), opens SAT page > SAT Settings > Room temperature, pins the (i) help popover of satroomsource and asserts: popover inside its own card, no overlap with any other .set-group card, inside the viewport, at least 160 px wide, no horizontal scroll, no page exceptions. Six runs: 375, 390 and 1400 px, each light and dark. Result on the fix (origin/dev 0f3b2a-era data, helpPlace card clamp v2.js:5030-5033): 6 pass 0 fail. Old behaviour (same data dir with only the card clamp neutralised: var card = null): 0 pass 6 fail, e.g. 1400 px popover 261-581 against its card 199-517, overlapping the Zones card by 48 x 104 px; 375 px popover 47-367 past the card end 359. Screenshots (synthetic data) in OTGW-field-data/ux-3058-2026-12-07/ (real-popover-{375,390,1400}-{light,dark}.png) and before/ for the old behaviour; viewed 1400 light before (popover covers the Zones labels) and 1400 dark after (popover inside Room temperature card). An onboarding modal covered the first capture; the fixture now sets ui_onboarded, sat_onboarded and ui_locationoptout so the page is clean. NOT measured: a real device (no bench run), nl/de/el text lengths, other settings icons than satroomsource, hover-opened popover (the test pins it by click), 320 px, a first test run with Chrome count 32 before / 5 after was other sessions' browsers (later runs 0 before / 0 after). AC1 and AC2 ticked with this evidence; the status was already Done.
+
+2026-12-07 08:3x correction to the note above: the fix run used data of origin/dev 4307931c2 (not '0f3b2a-era', a garbled phrase), and the card clamp in helpPlace() is at v2.js:5031-5032 of that tree (not 5030-5033).
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
