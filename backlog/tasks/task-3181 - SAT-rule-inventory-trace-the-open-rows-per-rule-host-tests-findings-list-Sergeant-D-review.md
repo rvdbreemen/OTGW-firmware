@@ -7,7 +7,7 @@ status: To Do
 assignee:
   - '@otgw-docs'
 created_date: '2026-12-02T05:59:00Z'
-updated_date: '2026-12-07T04:42:34Z'
+updated_date: '2026-12-07T04:56:54Z'
 labels:
   - sat
 milestone: 2.1.0
@@ -23,7 +23,7 @@ Remainder of TASK-3037 (closed for the inventory by Robert, CLI, 2026-12-02, rel
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Every row of docs/sat/sat-msgid-inventory.md is traced with file:line on the then current origin/dev (none marked 'not traced')
+- [x] #1 Every row of docs/sat/sat-msgid-inventory.md is traced with file:line on the then current origin/dev (none marked 'not traced')
 - [x] #2 The inventory is a reference document of how SAT works per rule: inputs, outputs, source entry and file:line, checked against docs/sat/sergeant-d-corrections.md
 - [ ] #3 Per rule a host test that calls the real code and goes red when the rule is broken
 - [x] #4 Findings listed: rules without a register entry and entries without a rule
@@ -50,4 +50,6 @@ Register-vs-code points for a second reader (all ONE READER, not second-read, no
 2026-12-07 otgw-docs, AC1 third pass on origin/dev e9acbee35: 34 sub-points traced and read by a second reader who opened the cited lines (new section Residual trace in docs/sat/sat-msgid-inventory.md). Not closed: line 150 'and the register' is not a code item (dropped); line 158 'simulation overrides' second reader unclear (zone block runs only with iZoneCount > 1, SATcontrol.ino:6642; his text replaces the first); line 207 part (e) refuted (wrong labels at SATcontrol.ino:8605-8607 thermal-safe, 8635-8637 summer simmer, 8651-8653 valves closed, DHW path 8527 satSendMMDuringDhw; missed writers; his list replaces it). Nothing was run, code reading only.
 
 2026-12-07 otgw-docs, AC3 rule to test map (new section Rule to test map in the inventory): 32 rules, covered 3, partial 26, none 3. 125 test files reached; per test kind: real-code 76, mixed 57, static-grep 35, re-implementation 2; red-if-broken by reading: yes 79, probably 58, no 29, unknown 4. Nothing was run and no mutant applied, so 'red' is a reading, not proof. AC3 stays open: it needs a test per rule that calls the real code and goes red on a mutant. That work goes to otgw-dev as tasks; the coordinator decides the task list.
+
+2026-12-07 otgw-docs, AC1 round 2 (simulation overrides, iZoneCount <= 1 and > 1): traced and confirmed by a new second reader who opened the cited lines (section Simulation overrides in docs/sat/sat-msgid-inventory.md, origin/dev 4d0d989a6). The first table no longer contains the words 'not traced' (grep count 0 before the Residual trace section). Finding, no behaviour decision: SATtypes.h:629 defines iZoneCount as extra rooms (0-4) but the simulation gate SATcontrol.ino:6642 reads iZoneCount > 1, so one extra room gets no simulated zone; settingStuff.ino:788-794 defaults to 1 for a settings file without SATzonecount; the OFF-zone branch :6647 cannot trigger (nothing sets bOff). Nothing was run, code reading only.
 <!-- SECTION:NOTES:END -->
