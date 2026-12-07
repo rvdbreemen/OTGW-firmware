@@ -7,6 +7,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-07T06:50:44Z'
+updated_date: '2026-12-07T21:38:32Z'
 labels:
   - sat
   - needs-sergeant-d
@@ -26,4 +27,15 @@ Found by the TASK-2978 TLC model (rule BAND_7) and confirmed by a second reader.
 - [ ] #1 Sergeant D's answer to Q-VERDICT1 is recorded as a register entry (number cited) before any code change
 - [ ] #2 If the answer changes behaviour: a host test on the real satCycleApplyEndOfCycle path fails on the old code and passes on the fix (CONT plus heating-off plus OVERSHOOT tail)
 - [ ] #3 If the answer is B (keep as now): the task is closed with the entry number and no code change
+- [ ] #4 Answer C is implemented as in register entry 604: the verdict ignores the flame seconds after the heating-off; the plan fixes the start edge and the end edge (put to Sergeant D through BlueFlame if the edge changes behaviour); host test on the real classifier and satCycleApplyEndOfCycle: a real overshoot before the heating-off still switches to PWM, a burn whose high flow comes only after the heating-off does not, red on the old code and green on the fix
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-07 (otgw-docs): Sergeant D answered Q-VERDICT1 with option C ('my answer is C', Discord 1579608903195431033, 21:21:50 UTC, a reply to part 1/3 of our batch, so unambiguous). Recorded as register entry 604 (private register OTGW-sat-decisions, pushed as a97f3a6, with entry 606 correcting our Q3 post).
+
+Option C as posted: keep the end-of-cycle overshoot verdict, but ignore the flame seconds after the heating-off when judging the cycle. A real overshoot before the cutoff still switches to PWM; the false one does not. Entry 604 settles it as a deliberate exception to entry 55 (classifier follows thermo-nova) for the cycle that ends with heating switched off; entries 426, 18 and 36 agree, 232 and 472 are not touched.
+
+Open and NOT his words: the start edge and the end edge of 'the flame seconds after the heating-off' (our reading: from the first control tick that sends the heating-off, CS=10 or CH=0, until the end of the burn, left out of the tail the percentiles are computed from; what is judged when nothing is left of the tail is not asked). The release (2.0.0 or 2.1.0) is not stated by him; the milestone 2.0.0 on this task is the architect's advice, not a decision. Code today: SATcycles.ino:961 tests ctrlErrP90 >= fPwmSwitchMargin first with no heating-off test; satCycleApplyEndOfCycle at :1030-1045 (origin/dev 6dccf96ee). No code before the plan fixes the edges. Duplicate TASK-3327 (created by mistake in a lane, never pushed) was dropped in favour of this task.
+<!-- SECTION:NOTES:END -->
