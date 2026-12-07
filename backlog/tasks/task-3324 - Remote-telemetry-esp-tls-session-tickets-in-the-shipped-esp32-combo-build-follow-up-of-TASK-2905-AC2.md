@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@otgw-poc-dev'
 created_date: '2026-12-07T18:58:37Z'
-updated_date: '2026-12-07T20:21:41Z'
+updated_date: '2026-12-07T20:23:20Z'
 labels:
   - remote-telemetry
 milestone: 2.0.0
@@ -27,6 +27,7 @@ Follow-up of TASK-2905 AC2, which Robert dropped on 2026-12-07 (relayed by the c
 - [ ] #1 A build with CONFIG_ESP_TLS_CLIENT_SESSION_TICKETS compiles and its ELF contains esp_tls_get_client_session; app partition size compared with the same tree without it, and the result stays within the 2.0.0 app-partition budget
 - [ ] #2 On a PSRAM unit the upload line reads 'TLS resumed n full m' with n >= 1 after the second upload; a failed resumption falls back to a full handshake (host or bench evidence)
 - [ ] #3 The stale comment 'PoC env only' at SATcontrol.ino:25 is corrected without any change in SAT behaviour
+- [ ] #4 App headers and the rebuilt IDF library have the same esp_tls layout (evidence: a sizeof/offsetof check of struct esp_tls compiled against both, or an identical sdkconfig hash for the app and the library build)
 <!-- AC:END -->
 
 ## Implementation Notes
