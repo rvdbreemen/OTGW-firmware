@@ -12,7 +12,7 @@ import { fileURLToPath } from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(HERE, '..', '..');
 const read = (...p) => fs.readFileSync(path.join(ROOT, ...p), 'utf8');
-const v2 = read('src', 'OTGW-firmware', 'data', 'v2.js');
+const v2 = process.env.OTGW_V2_JS ? fs.readFileSync(process.env.OTGW_V2_JS, 'utf8') : read('src', 'OTGW-firmware', 'data', 'v2.js');   // OTGW_V2_JS: a mutant copy (red run)
 const hdr = read('src', 'OTGW-firmware', 'settingsHelp.h');
 const EN = JSON.parse(hdr.slice(hdr.indexOf('R"json(') + 7, hdr.indexOf(')json"')));
 
@@ -20,10 +20,11 @@ test('v2.js no longer mentions satovershootmargin (label, SET_META row, Curve gr
   assert.equal(v2.includes('satovershootmargin'), false);
 });
 
-test('v2.js keeps the one margin: label, row and a place in the Curve group', () => {
+test('v2.js keeps the one margin: label, row and a place in the Burner cycling (PWM) card', () => {
   assert.match(v2, /"satpwmswitchmargin": "PWM switch margin"/);
   assert.match(v2, /satpwmswitchmargin:\s+\{ cat: 'sat', label: 'PWM switch margin', hint: '°C' \}/);
-  assert.match(v2, /\['Curve', \[[^\]]*'satpwmswitchmargin'\]\]/);
+  // TASK-3326: the old 'Curve' group is the 'Burner cycling (PWM)' card in the SAT_BANDS of the SAT Settings tab (TASK-3284); same intent: the one margin sits in a card.
+  assert.match(v2, /\['Burner cycling \(PWM\)', \[[^\]]*'satpwmswitchmargin'/);
 });
 
 test('English help: no satovershootmargin, the one margin says default 3.0', () => {

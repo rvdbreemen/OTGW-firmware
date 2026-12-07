@@ -16,9 +16,10 @@ const HTML = fs.readFileSync(process.env.OTGW_V2_HTML || path.join(DATA, 'v2.htm
 const KEYS = ['satdhwenabled', 'satdhwenable', 'satdhwsetpoint'];
 
 test('no SAT settings form group repeats the hot-water settings', () => {
-  const groups = /var SAT_L2 = \[([\s\S]*?)\n  \];[\s\S]*?var SAT_L3 = \[([\s\S]*?)\n  \];/.exec(JS);
-  assert.ok(groups, 'SAT_L2 / SAT_L3 not found');
-  for (const k of KEYS) assert.ok(!groups[1].includes("'" + k + "'") && !groups[2].includes("'" + k + "'"), k + ' is still in a SAT settings group');
+  // TASK-3326: the groups moved from SAT_L2/SAT_L3 into the four SAT_BANDS of the SAT Settings tab (TASK-3284); same intent.
+  const groups = /var SAT_BANDS = \[([\s\S]*?)\n  \];/.exec(JS);
+  assert.ok(groups, 'SAT_BANDS not found');
+  for (const k of KEYS) assert.ok(!groups[1].includes("'" + k + "'"), k + ' is still in a SAT settings group');
 });
 
 test('the hot-water keys are excluded from the forms, so they do not fall into "Other"', () => {

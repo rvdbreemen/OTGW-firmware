@@ -14,9 +14,10 @@ const DATA = path.join(HERE, '..', '..', 'src', 'OTGW-firmware', 'data');
 const JS = fs.readFileSync(process.env.OTGW_V2_JS || path.join(DATA, 'v2.js'), 'utf8');
 
 test('no SAT settings form group lists sattargettemp', () => {
-  const groups = /var SAT_L2 = \[([\s\S]*?)\n  \];[\s\S]*?var SAT_L3 = \[([\s\S]*?)\n  \];/.exec(JS);
-  assert.ok(groups, 'SAT_L2 / SAT_L3 not found');
-  assert.ok(!groups[1].includes("'sattargettemp'") && !groups[2].includes("'sattargettemp'"), 'sattargettemp is still in a SAT settings group');
+  // TASK-3326: the groups moved from SAT_L2/SAT_L3 into the four SAT_BANDS of the SAT Settings tab (TASK-3284); same intent.
+  const groups = /var SAT_BANDS = \[([\s\S]*?)\n  \];/.exec(JS);
+  assert.ok(groups, 'SAT_BANDS not found');
+  assert.ok(!groups[1].includes("'sattargettemp'"), 'sattargettemp is still in a SAT settings group');
 });
 
 test('sattargettemp is excluded from the forms, so it does not fall into "Other"', () => {
