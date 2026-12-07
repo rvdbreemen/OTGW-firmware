@@ -3,11 +3,11 @@ id: TASK-3019
 title: >-
   SAT zones: web UI zone status, per-zone MQTT diagnostics from 1 zone, and a
   retained zone_count state
-status: To Do
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-21T17:16:00Z'
-updated_date: '2026-12-07T09:27:09Z'
+updated_date: '2026-12-07T09:46:26Z'
 labels:
   - sat
   - mqtt
@@ -27,7 +27,7 @@ gruijter, #alpha-testing msg 1573748508622721095 (2026-11-21), three requests: (
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 Robert decides which of the three go in
-- [ ] #2 Per the decision: zone diagnostics publish from zone_count >= 1; zone_count state topic (retained or heartbeat per ADR-111); web UI zone status rows; host test on the real publisher red before / green after; screenshots for the UI
+- [x] #2 Per the decision: zone diagnostics publish from zone_count >= 1; zone_count state topic (retained or heartbeat per ADR-111); web UI zone status rows; host test on the real publisher red before / green after; screenshots for the UI
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -54,4 +54,12 @@ Not verified yet: everything above is plan only.
 otgw-architect verification 2026-11-27 21:xx (D-class triage): kept. Firmware side is in TASK-3102 (b56c4a143: zone topics from one extra room, retained sat/zone_count). OPEN in AC2: web UI zone status rows and the screenshots (owner otgw-webui), and a host test red/green named for this task.
 
 2026-12-07 otgw-webui: web UI part done in lane wt-ba-3019 (from origin/dev 0b5eaddd1; firmware part is TASK-3102 b56c4a143, zones[] in sat/status SATcontrol.ino:4737). Change: SAT page Technical view gets a card 'Extra rooms (zones)' (v2.html satZonesCard, v2.js satRenderZones) with one row per zones[] entry: 'Zone n' = '<room> °C, target <setpoint> °C, active|inactive', 'waiting for data' while room_temp and setpoint are null; the card is hidden when zones[] is empty or missing (older firmware). EN in I18N_EN, nl, de, el added (Greek draft). New tests/webui/sat-zones-status-3019.test.mjs 4/4 green; on origin/dev data (OTGW_DATA_DIR) 1 pass 3 fail (the no-card case passes by design, the three zone cases fail). i18n-lang 6/6, i18n-no-hardcoded 3/3, sat-settings-i18n-3284 4/4, i18n-followups 4/4 (one file at a time); evaluate --quick 104/0. Synthetic screenshots: OTGW-field-data/_comms/shots-3019/zones-1400.png and zones-375-nl.png (viewed 375 nl: card between External sensors and Simulation, no overflow). NOT verified: on a real unit with extra rooms (needs a build + bench run), the 3 requested MQTT items are firmware (TASK-3102).
+
+2026-12-07 10:47 otgw-webui: bench PASS from the bench-tester on .76, build 2.0.0-beta.575+4a1abd8 (OTA, githash confirmed), n=1. I read the evidence myself (OTGW-field-data/bench-76/2026-12-07_575_4a1abd8/ui, json + png; ledger _builds/2.0.0-beta.575+4a1abd8.md): A) satzonecount 1 without data: card between Smart features and Simulation & diagnostics, row 'Zone 1 - target - waiting for data', REST zones [{1,null,null,false}]; B) synthetic zone data via MQTT: 'Zone 1 20.5 C, target 21.0 C, active', REST agrees (png viewed: card renders in line with its neighbours); NL title 'Extra ruimtes (zones)'; C) satzonecount 0: REST zones [] and card display none; no page exceptions; settings diff empty after restore.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Final Summary (otgw-webui, 2026-12-07). AC1 was decided earlier (Robert 2026-11-21, msg 1573770202410123305, entry 459). AC2 per the decision: zone diagnostics from zone_count >= 1, retained sat/zone_count state, zones[] in sat/status = firmware TASK-3102 (Done; its AC6 bench check is the bench-tester's and is not part of this task). This task: web UI zone status rows. Change: SAT page Technical view, card 'Extra rooms (zones)' (v2.html satZonesCard, v2.js satRenderZones), one row per zones[] entry (room, target, active|inactive, 'waiting for data' while null), hidden when zones[] is empty or missing; EN, nl, de, el. Evidence: tests/webui/sat-zones-status-3019.test.mjs 4/4 green, on origin/dev data 1 pass 3 fail (the no-card case passes by design, the three zone cases fail); i18n-lang 6/6, i18n-no-hardcoded 3/3, sat-settings-i18n-3284 4/4, i18n-followups 4/4; evaluate --quick 104/0; synthetic screenshots OTGW-field-data/_comms/shots-3019/; build esp32-combo 2.0.0-beta.575+4a1abd8 SUCCESS; bench PASS on .76 (see the 10:47 note). NOT verified: more than one zone, the 'inactive' state on a real unit (a zone turns inactive after the 300 s sensor timeout; covered only by the headless test), 375 px on a device (headless test only: no horizontal scroll, screenshot viewed), the Dutch, German and Greek wording by a native reader (Greek is a draft), a soak.
+<!-- SECTION:FINAL_SUMMARY:END -->
