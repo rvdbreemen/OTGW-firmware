@@ -3,11 +3,11 @@ id: TASK-3262
 title: >-
   Web UI: connection strip (.connsum) is wider than the screen at 320 px in
   German and Greek
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-04T19:46:00Z'
-updated_date: '2026-12-07T00:28:08Z'
+updated_date: '2026-12-07T00:29:49Z'
 labels:
   - webui
 milestone: 2.0.0
@@ -36,3 +36,9 @@ Fix (v2.css only): .connstrip min-width:0 max-width:100%; .connsum flex:0 1 auto
 
 2026-12-07 bench evidence for 560+d01b544 (otgw-bench-tester 01:29, ledger OTGW-field-data/_builds/2.0.0-beta.560+d01b544.md lines 01:12, 01:25, 01:27; I tick nothing from it, AC1 rests on my headless test): OTA on .63, headless Chrome 320 px light, real device, issue state '2 connection issues': #connStrip right edge 277/300/303/284 of 320 (en/nl/de/el), documentElement scrollWidth = clientWidth = 320. NOT covered on device: 375 px, OK-state pill (.63 has no thermostat/boiler), the red/green run (that is my test connsum-fits-phone-3262, 8/8 red on old CSS, green on fix). Lane since rebased onto origin/dev 711c0c13b as beta.562; behaviour unchanged, label/githash changed by rebase only.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+AC1: connection strip wraps inside the viewport (v2.css .connstrip/.connsum). Evidence: tests/webui/connsum-fits-phone-3262.test.mjs 8/8 (320 and 375 px, en/nl/de/el, three labels), red on old CSS (DE 320 px right edge 339.8), green on the fix; bench .63 d01b544 320 px on device: right edge 277/300/303/284 of 320, no sideways scroll. Pushed as part of 6f3f20e38 (beta.562). Not verified: OK-state pill on a real device, 375 px on a device.
+<!-- SECTION:FINAL_SUMMARY:END -->
