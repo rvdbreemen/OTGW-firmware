@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.0-beta.562
+**  Version  : v2.0.0-beta.563
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -89,6 +89,8 @@ static uint32_t      g_restAdmFree = 0;          // free internal heap at admiss
 static uint32_t      g_restAdmMs = 0;
 static int8_t        g_restPendingRow = -1;      // the endpoint row of the request in flight, set when its handler returned
 static uint16_t      g_restRmaxN1Last = 0;
+// TASK-3285: connections the patched ESPAsyncWebServer request parse refused on a low heap (defined in the patched WebRequest.cpp).
+extern uint32_t otgw_asyncws_parse_refused;
 static void restGateReleaseNote();               // defined below (restSlotRelease() calls it)
 #endif
 
@@ -2268,13 +2270,14 @@ void restGateLogTick()
   lastMs = now ? now : 1;
   const uint32_t fh = platformFreeHeap();
   DebugTf(PSTR("[restgate] seq=%lu cap_eff=%u inflight=%u freeheap=%lu maxblock=%lu psram_free=%lu rest503=%lu webconn503=%lu rule=%u restcap=%u "
-               "txcap=%u rmax_cfg=%u gate_floor=%lu gate_block=%lu gate_free=%lu gate_cap=%lu gate_tx=%lu rmax_n1=%u\r\n"),
+               "txcap=%u rmax_cfg=%u gate_floor=%lu gate_block=%lu gate_free=%lu gate_cap=%lu gate_tx=%lu rmax_n1=%u parse_refused=%lu\r\n"),
           (unsigned long)(++g_restGateSeq), (unsigned)restEffectiveInflightCap(), (unsigned)restInFlight, (unsigned long)fh,
           (unsigned long)platformMaxFreeBlock(), (unsigned long)restGatePsramFree(),
           (unsigned long)state.heapdiag.iRest503Count, (unsigned long)state.heapdiag.iWebConn503Count,
           (unsigned)g_restKnobs.rule, (unsigned)state.debug.iRestCap, (unsigned)g_restKnobs.txcap, (unsigned)g_restKnobs.rmax,
           (unsigned long)g_restRefused[RGR_FLOOR], (unsigned long)g_restRefused[RGR_BLOCK], (unsigned long)g_restRefused[RGR_FREE],
-          (unsigned long)g_restRefused[RGR_CAP], (unsigned long)g_restRefused[RGR_TX], (unsigned)g_restRmaxN1Last);
+          (unsigned long)g_restRefused[RGR_CAP], (unsigned long)g_restRefused[RGR_TX], (unsigned)g_restRmaxN1Last,
+          (unsigned long)otgw_asyncws_parse_refused);
 }
 
 // GET /api/v2/debug/restgate: the same numbers plus the per-endpoint table. For idle checks only, never during a load arm.
@@ -2305,6 +2308,7 @@ static void handleDebugRestGate(const char words[][API_WORD_LEN], uint8_t wc, HT
     je.field(F("gate_cap"), g_restRefused[RGR_CAP]);
     je.field(F("gate_tx"), g_restRefused[RGR_TX]);
     je.field(F("rmax_n1_last"), (uint32_t)g_restRmaxN1Last);
+    je.field(F("parse_refused"), (uint32_t)otgw_asyncws_parse_refused);
     je.beginArray(F("rows"));
     for (uint8_t i = 0; i < REST_ROWS; i++) {
       const RestGateRow& r = g_restRows[i];
@@ -3737,6 +3741,7 @@ void sendDeviceInfoV2()
     // rest/webfile_inflight_hwm, tcp_active_pcbs, rest/webfile_503 are new counters,
     // reset alongside the other heapdiag fields by telnet 'z' (resetHeapWatermark).
     je.field(F("hd_min_max_block"),        snap->st.heapdiag.iMinMaxBlock);
+    je.field(F("hd_parse_refused"),        (uint32_t)otgw_asyncws_parse_refused);   // TASK-3285
     je.field(F("hd_min_free_heap"),        snap->heapMinFree);
     je.field(F("hd_max_loop_gap_ms"),      snap->st.heapdiag.iMaxLoopGapMs);
     je.field(F("hd_rest_inflight_hwm"),    (uint32_t)snap->st.heapdiag.iRestInflightHwm);
