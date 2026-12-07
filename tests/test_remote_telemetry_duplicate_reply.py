@@ -107,6 +107,56 @@ def read(name):
         return f.read()
 
 
+COUNT_SRC = r'''
+#include <cstdio>
+#include <cstdint>
+#include "@HDR@"
+static uint32_t remoteTelemetrySent = 0, remoteTelemetryFailed = 0, remoteTelemetryDuplicates = 0;
+static char remoteTelemetryResp[1536];
+// The counting lines of remoteTelemetryUpload(), cut out of the real RemoteTelemetryDevice.h by the Python side.
+static void tally(int st, bool blocked) {
+@LINES@
+  (void)blocked;
+}
+static void run(const char *name, int st, const char *body, bool blocked) {
+  remoteTelemetrySent = remoteTelemetryFailed = remoteTelemetryDuplicates = 0;
+  snprintf(remoteTelemetryResp, sizeof(remoteTelemetryResp), "%s", body);
+  tally(st, blocked);
+  printf("T %s sent=%u failed=%u dup=%u\n", name, (unsigned)remoteTelemetrySent, (unsigned)remoteTelemetryFailed, (unsigned)remoteTelemetryDuplicates);
+}
+int main() {
+  run("ok200", 200, "{\"id\":\"x\"}", false);
+  run("dup400", 400, @DUP@, false);
+  run("refused400", 400, @TOOBIG@, false);
+  run("blocked403", 403, "{\"message\":\"otgw-blocked\"}", true);
+  run("down500", 500, "", false);
+  run("auth401", 401, "", false);
+  return 0;
+}
+'''
+
+
+def count_lines():
+    src = read("RemoteTelemetryDevice.h")
+    i = src.index("rtel::Outcome o = st == 409")
+    j = src.index("// TASK-2901: telnet only", i)
+    return src[i:j]
+
+
+def run_count():
+    cxx = shutil.which("g++") or shutil.which("c++") or shutil.which("clang++")
+    if not cxx:
+        return None
+    hdr = os.path.join(FW, "RemoteTelemetryPolicy.h").replace("\\", "/")
+    code = (COUNT_SRC.replace("@HDR@", hdr).replace("@LINES@", count_lines())
+            .replace("@DUP@", cstr(BODIES["dup"])).replace("@TOOBIG@", cstr(BODIES["toobig"])))
+    d = tempfile.mkdtemp(prefix="crcnt-")
+    src, exe = os.path.join(d, "c.cpp"), os.path.join(d, "c")
+    open(src, "w").write(code)
+    subprocess.run([cxx, "-std=c++17", "-Wall", "-Wextra", "-o", exe, src], check=True)
+    return subprocess.run([exe], capture_output=True, text=True, check=True).stdout.split(chr(10))
+
+
 class DeviceWiringTextPin(unittest.TestCase):
     """Text pins: the device code cannot be compiled on the host (TLS client, FreeRTOS); the bench check is AC 4."""
 
@@ -121,6 +171,31 @@ class DeviceWiringTextPin(unittest.TestCase):
     def test_health_names_the_counter(self):
         self.assertIn("duplicates", read("RemoteTelemetry.h"))
         self.assertIn('F("duplicates")', read("restAPI.ino"))
+
+
+@unittest.skipIf(shutil.which("g++") is None and shutil.which("c++") is None and shutil.which("clang++") is None, "no C++ compiler")
+class UploadCountingTest(unittest.TestCase):
+    """The counting lines of remoteTelemetryUpload(), cut from the real source and compiled with the real policy header."""
+    @classmethod
+    def setUpClass(cls):
+        cls.rows = {}
+        for l in run_count():
+            m = re.match(r"T (\S+) sent=(\d+) failed=(\d+) dup=(\d+)", l)
+            if m:
+                cls.rows[m.group(1)] = tuple(int(x) for x in m.groups()[1:])
+
+    def test_duplicate_counts_apart(self):
+        self.assertEqual(self.rows["dup400"], (0, 0, 1))
+
+    def test_ok_is_sent(self):
+        self.assertEqual(self.rows["ok200"], (1, 0, 0))
+
+    def test_refused_400_is_failed_not_sent(self):
+        self.assertEqual(self.rows["refused400"], (0, 1, 0))
+
+    def test_blocked_down_auth_are_failed(self):
+        for k in ("blocked403", "down500", "auth401"):
+            self.assertEqual(self.rows[k], (0, 1, 0), k)
 
 
 if __name__ == "__main__":
