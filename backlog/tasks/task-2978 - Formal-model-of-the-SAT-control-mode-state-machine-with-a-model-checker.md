@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@otgw-architect'
 created_date: '2026-11-20T16:30:00Z'
-updated_date: '2026-12-07T04:24:24Z'
+updated_date: '2026-12-07T08:50:16Z'
 labels:
   - tests
   - sat
@@ -23,8 +23,8 @@ test-pyramid gap analysis 2026-11-20 (Robert). Goal: check the SAT control-mode 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Tool choice recorded: at least two model checkers compared (licence, maintenance, how the timers are modelled), with the reason
-- [ ] #2 Model of the control-mode machine plus properties, each property citing its Sergeant D entry number; committed under docs/sat/ or tools/research/
+- [x] #1 Tool choice recorded: at least two model checkers compared (licence, maintenance, how the timers are modelled), with the reason
+- [x] #2 Model of the control-mode machine plus properties, each property citing its Sergeant D entry number; committed under docs/sat/ or tools/research/
 - [ ] #3 One model-checker run with its output; every violation or ambiguity is queued as a Sergeant D question, not changed in code
 <!-- AC:END -->
 
@@ -70,3 +70,9 @@ Tool choice (AC1), primary sources from the GitHub API, 2026-12-07:
 - SPIN: BSD-3-Clause (LICENSE read in full; GitHub shows NOASSERTION). Last push 2026-11-03, no GitHub releases. Promela, generates C, so it needs a C compiler. Timers are bounded counters too.
 - Choice: TLC. The state space is tiny with bounded counters, the setup is a single jar with no C toolchain, and it is the most active of the three. Apalache adds nothing for a small finite machine. SPIN needs gcc and has no releases.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-07 09:5x otgw-architect: model docs/sat/model/SatMode.tla plus README.md (tool choice TLC v1.8.0 vs Apalache v0.63.0 vs SPIN, jar sha256 28db9aef...6f1b, transition table R01-R37 at 0758b2330 with second readers, 60 properties with entry numbers, run command, results). Runs: BAND_7, START_4, COLD_2, BAND_3(10), BAND_5 violated; C2P_1, COLD_3, BAND_2, BAND_3(3), BAND_4, DHW_1, P2C_1 no violation up to depth 6-8 (bounded, not a proof). Rerun of BAND_7 on the final file 09:49: rc=14, same Assert. New: TASK-3311 (Q-VERDICT1), TASK-3312 (Q-START1), drafts in OTGW-field-data/_comms/q_verdict1_q_start1_drafts_2026-12-07.md, in BlueFlame's queue after the coordinator's GO. Known: COLD_2 = entry 592/TASK-3253, BAND_3(10) = Q-HPBAND1. BAND_5: candidate Q-BAND5, coordinator 09:48: queued-not-written, to be added to open-questions.md by otgw-docs. No code changed.
+<!-- SECTION:NOTES:END -->
