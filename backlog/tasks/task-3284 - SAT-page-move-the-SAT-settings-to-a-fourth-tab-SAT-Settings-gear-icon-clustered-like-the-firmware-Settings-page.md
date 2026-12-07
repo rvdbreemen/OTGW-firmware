@@ -7,7 +7,7 @@ status: Done
 assignee:
   - '@otgw-webui'
 created_date: '2026-12-05T07:56:00Z'
-updated_date: '2026-12-07T19:18:55Z'
+updated_date: '2026-12-07T20:27:41Z'
 labels:
   - webui
   - sat
@@ -102,6 +102,14 @@ AC4 evidence from otgw-ux-designer (NOT ticked by me, the coordinator ticks or n
 2026-12-07 20:3x otgw-webui, AC1 ticked on otgw-ux-designer's evidence (quoted in the Final Summary): real CDP key events, Tab x17, Enter and Space on separate fresh pages, aria-current, reload, 0 exceptions; honest note: the first run (rawKeyDown) did not fire Enter, a harness artefact, the second run (keyDown + text) proves it. Evidence: OTGW-field-data/ux-3284-keyboard-2026-12-07/.
 
 AC4 ticked on the coordinator's word (20:17): matrix 24 of 24, tests 10/10, 4/4, 6/6, 3/3, 1/1 on 1a365aceb (no web UI change since). 'Before' screenshots exist only at 320 and 700 px. AC6 and AC7 ticked: the AC texts describe behaviour that the tests cover; device-only parts listed as NOT tested in the Final Summary.
+
+otgw-docs 2026-12-07 21:4x: docs side done. The two 'Planned (TASK-3284, not in a release yet)' blocks and the 'three depth levels' sentences in docs/MANUAL.md, docs/manuals/en/ch03 and ch05, docs/manuals/nl/h03 and h05 now say 'since v2.0.0-beta.574' (first tag that contains 90b748952, checked with git merge-base --is-ancestor against every v2.0.0-beta.5xx tag).
+
+Each sentence checked against src/OTGW-firmware/data/v2.html and v2.js on origin/dev 7eac72163: four tabs v2.html:358-361; Simulation group and 'Change in SAT Settings' link v2.js:4906 and :8694; Location & weather group v2.js:4900; Change location button v2.html:458 and v2.js:8716; dialog tab Use my device location offered only when satGeoUsable() (v2.js:8589, :9172); hint link text and handler v2.js:1881 and :7670; button hidden only for a fresh external sun elevation (satUpdateLocHint). NL labels from i18n/nl.json (SAT-instellingen, Locatie en weer, Locatie wijzigen, Mijn apparaatlocatie).
+
+Tests run: test_manual_generated, test_docs_no_em_dash, test_update_manual_guard, test_manual_sat_commands, all OK. Not verified: no browser run of the dialog (read from code only); the weather-flow row mentioned in the earlier follow-up list was not found in the docs, left untouched.
+
+Correction to the previous note: the Simulation group is at v2.js:4910 (not 4906); the other cited lines were re-read and are right (4900, 8694, 8716, v2.html:458).
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
