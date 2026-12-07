@@ -33,6 +33,8 @@ The helper requires the current tag to match `^[a-zA-Z]+\.[0-9]+$` (so `alpha.6`
 
 **Enforcement.** `.githooks/pre-commit` checks the staged diff. If any triggering path is staged but `_VERSION_PRERELEASE` is unchanged, the commit is rejected with a clear error. The hook is wired via `core.hooksPath = .githooks` (already set on this worktree).
 
+`.githooks/pre-push` checks the same rule per pushed commit (TASK-3306), because a rebase or restack runs no commit hooks and can drop a bump: a pushed commit that changes firmware code without its own `_VERSION_PRERELEASE` bump refuses the push, with the list of commits. `main`, `release/*` and tags are not checked.
+
 **Bypass for one commit.** Use sparingly. E.g. an emergency rollback, or a commit that only re-formats whitespace and genuinely does not need its own tag:
 
 ```bash

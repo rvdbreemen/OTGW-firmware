@@ -5,7 +5,8 @@
 #   2. ADR-compliance check via adr-kit
 #
 # Per-check bypass:
-#   OTGW_BUMP_HOOK_DISABLE=1 git commit ...   — skip bump check only
+#   OTGW_BUMP_HOOK_DISABLE=1 git commit ...   — skip bump check only (maintainer only; the rejection
+#                                               text does not name it, TASK-3306)
 #   ADR_KIT_HOOK_DISABLE=1 git commit ...     — skip ADR check only
 #   ADR_KIT_NO_LLM=1 git commit ...           — skip LLM pass, declarative only
 
@@ -31,7 +32,6 @@ if [ "${OTGW_BUMP_HOOK_DISABLE:-0}" != "1" ]; then
       echo "[bump] commit touches firmware code but does not bump _VERSION_PRERELEASE." >&2
       echo "[bump] Run bin/bump-prerelease.sh and stage src/OTGW-firmware/version.h + data/version.hash" >&2
       echo "[bump] alongside your code change." >&2
-      echo "[bump] Bypass for this commit: OTGW_BUMP_HOOK_DISABLE=1 git commit ..." >&2
       echo "" >&2
       echo "[bump] Triggering paths in this commit:" >&2
       echo "$TRIGGER" | sed 's/^/  /' >&2

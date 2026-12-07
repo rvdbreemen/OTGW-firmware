@@ -1,14 +1,14 @@
 #!/bin/sh
-# Git pre-push hook (OTGW dev): backlog task id collision check (TASK-3096).
-# A task file added in the pushed range must not reuse an id that origin/dev already has under another file
-# name: two worktrees pick the same next id when they do not see each other's file, and a rebase does not run
-# the pre-commit hook. Reads the ref lines git gives a pre-push hook on stdin.
-# origin/dev not fetched: warns and skips. Bypass: OTGW_TASKID_HOOK_DISABLE=1 git push ...
-if [ "${OTGW_TASKID_HOOK_DISABLE:-0}" = "1" ]; then
-    echo "[task-id] pre-push check disabled (OTGW_TASKID_HOOK_DISABLE=1)" >&2
-    cat >/dev/null
-    exit 0
-fi
+# Git pre-push hook (OTGW dev). Two checks on the ref lines git gives a pre-push hook on stdin:
+#   1. Backlog task id collision (TASK-3096): a task file added in the pushed range must not reuse an id
+#      that origin/dev already has under another file name (scripts/check_backlog_task_ids.py).
+#      Bypass: OTGW_TASKID_HOOK_DISABLE=1
+#   2. Prerelease bump per commit (TASK-3306): every pushed commit that changes src/OTGW-firmware or
+#      src/libraries carries its own _VERSION_PRERELEASE bump (scripts/check_prerelease_bump.py).
+#      A rebase runs no commit hooks, so this is where a dropped bump is caught. Branches only; main,
+#      release/* and tags are not checked. Maintainer only: OTGW_BUMP_HOOK_DISABLE=1
+# origin/dev not fetched: each check warns and limits itself to what it can see.
+_refs=$(cat)
 _py=""
 for _cmd in python3 python py; do
     if command -v "$_cmd" >/dev/null 2>&1; then
@@ -16,8 +16,21 @@ for _cmd in python3 python py; do
         if [ "$(echo "$_ver" | cut -d. -f1)" -ge 3 ] 2>/dev/null; then _py="$_cmd"; break; fi
     fi
 done
-if [ -z "$_py" ] || [ ! -f scripts/check_backlog_task_ids.py ]; then
-    cat >/dev/null
+if [ -z "$_py" ]; then
+    echo "[pre-push] warning: no Python 3 found; task id and bump checks skipped" >&2
     exit 0
 fi
-exec "$_py" scripts/check_backlog_task_ids.py --pre-push
+_rc=0
+if [ "${OTGW_TASKID_HOOK_DISABLE:-0}" = "1" ]; then
+    echo "[task-id] pre-push check disabled (OTGW_TASKID_HOOK_DISABLE=1)" >&2
+elif [ -f scripts/check_backlog_task_ids.py ]; then
+    printf '%s\n' "$_refs" | "$_py" scripts/check_backlog_task_ids.py --pre-push || _rc=1
+fi
+if [ "${OTGW_BUMP_HOOK_DISABLE:-0}" = "1" ]; then
+    echo "[bump] pre-push bump check disabled" >&2
+elif [ -f scripts/check_prerelease_bump.py ]; then
+    printf '%s\n' "$_refs" | "$_py" scripts/check_prerelease_bump.py --pre-push || _rc=1
+else
+    echo "[bump] warning: scripts/check_prerelease_bump.py missing; bump check skipped" >&2
+fi
+exit $_rc
