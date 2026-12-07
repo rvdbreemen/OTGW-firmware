@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-07T19:32:30Z'
-updated_date: '2026-12-07T20:02:08Z'
+updated_date: '2026-12-07T21:00:39Z'
 labels:
   - field-report
 milestone: 2.0.0
@@ -74,4 +74,6 @@ HYPOTHESES so far, all unmeasured: H1 telemetry connects driven by debug flags (
 Host simulation (otgw-poc-dev, 2026-12-07, no firmware change): the capture's debug lines fed as raw line items into the real rtel::Recorder (tests/remote_telemetry_harness.cpp) give 28-34 records/min with and without the 60 s timer (difference under 2 percent), so record closes are driven by the full debug section (1792 B), not by the timer. Observed in the capture: 8.6 records/min, median interval 6.8 s, 2 of 1476 intervals at least 55 s.
 
 That is 3.3 to 3.9 times above the observed rate. HYPOTHESIS, not simulated: most lines are stored as tokens (dbgPrintfTokens), which are smaller than raw text. Consequence for bench run B: one record per minute needs a recorded debug stream under about 30 B/s; with all flags on it is about 264 B/s, so run B must show roughly 9 times less recorded debug. Result files are local only (OTGW-field-data/_comms/telemetry_connsim_2026-12-07).
+
+2026-12-07 21:5x otgw-docs, bench facts relayed by the coordinator (bench-tester, 7 Dec 2026; numbers as relayed, not re-measured by me). A ESP32-S3 unit (OTGW Classic with S3, image P fa4b7ba6 based on 2.0.0-beta.578, wsgate off) loses WiFi about every 5 minutes: 15 drops in 75 min, reasons GROUP_KEY_UPDATE_TIMEOUT and AUTH_EXPIRE, RSSI -62 dBm, channel 1. During a drop it answers neither REST nor telnet and ping also drops; it recovers without a reboot (bootcount unchanged). A second unit (OTGW32, 2.0.0-beta.577+ed0a2f4) on the same channel had 0 drops in 28 min (RSSI -68). The difference could also be explained by: different hardware (Classic with S3 module versus OTGW32), a different image (P versus 577), 75 versus 28 min of observation, n = 2 and no repeat. Reading: an indication for H4 (WiFi quality), not a cause; a group key rekey by the access point is a hypothesis, not shown. No BSSID, access point model or LAN address recorded here.
 <!-- SECTION:NOTES:END -->
