@@ -1,11 +1,11 @@
 ---
 id: TASK-2978
 title: Formal model of the SAT control-mode state machine with a model checker
-status: To Do
+status: In Progress
 assignee:
   - '@otgw-architect'
 created_date: '2026-11-20T16:30:00Z'
-updated_date: '2026-11-20T16:34:00Z'
+updated_date: '2026-12-07T04:20:52Z'
 labels:
   - tests
   - sat
