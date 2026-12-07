@@ -349,15 +349,42 @@ var OTGWUpd = (function () {
   // safeboot answers unknown paths with a 302 to an HTML page, so a status is never proof.
   function jget(io, url, to) {
     return io.req('GET', url + (url.indexOf('?') < 0 ? '?' : '&') + 't=' + io.now(), { timeout: to || 4000 })
-      .then(function (r) { return { status: r.status, j: r.status === 200 ? parse(r.text) : null }; },
-            function () { return { status: 0, j: null }; });
+      .then(function (r) { return { status: r.status, j: r.status === 200 ? parse(r.text) : null, text: r.text, ra: r.ra }; },
+            function (e) { return { status: 0, j: null, kind: (e && e.kind) || 'net' }; });
   }
   function fwOf(j) { var d = j && (j.device || j); return (d && typeof d.fwversion === 'string') ? d.fwversion : null; }
-  function snapshot(io) {
-    var s = { ok: false };
+  // Why the unit could not be read: busy (503 or 429), auth (401 or 403), timeout, net (no connection),
+  // notjson (an answer that is not the device info), http (any other status).
+  function causeOf(r) {
+    if (r.status === 0) return r.kind === 'timeout' ? 'timeout' : 'net';
+    if (r.status === 503 || r.status === 429) return 'busy';
+    if (r.status === 401 || r.status === 403) return 'auth';
+    if (r.status === 200) return 'notjson';
+    return 'http';
+  }
+  // The pause before the next try: Retry-After (header, seconds) or retry_after in the JSON body, else 2 s; at most 10 s.
+  function pauseOf(r) {
+    var n = parseFloat(r.ra), b = parse(r.text || '');
+    if (!(n > 0) && b && b.retry_after > 0) n = parseFloat(b.retry_after);
+    return n > 0 ? Math.min(10000, Math.round(n * 1000)) : 2000;
+  }
+  var SNAP_TRIES = 3;
+  // One read of /api/v2/device/info, up to SNAP_TRIES times: a unit that is busy or short of memory right
+  // after a restart answers a moment later (TASK-3320). A 401 is not retried: waiting does not fix a password.
+  function readInfo(io, n) {
     return jget(io, '/api/v2/device/info', 8000).then(function (r) {
       var d = r.j && (r.j.device || r.j);
-      if (!d || typeof d.fwversion !== 'string') return s;
+      if (d && typeof d.fwversion === 'string') return { r: r, d: d };
+      var cause = causeOf(r);
+      if (n <= 1 || cause === 'auth') return { r: r, d: null, cause: cause, status: r.status };
+      return io.sleep(pauseOf(r)).then(function () { return readInfo(io, n - 1); });
+    });
+  }
+  function snapshot(io) {
+    var s = { ok: false };
+    return readInfo(io, SNAP_TRIES).then(function (g) {
+      var d = g.d;
+      if (!d) { s.cause = g.cause; s.status = g.status; return s; }
       s.ok = true; s.ver = d.fwversion; s.host = d.hostname || ''; s.ip = d.ipaddress || ''; s.net = d.networkmode || '';
       s.board = d.board || ''; s.hw = d.hardware_type || ''; s.sb = d.safeboot_available === true; s.appOta = d.app_ota_available === true;
       s.layout = d.partition_layout || ''; s.layoutWant = d.partition_layout_expected || '';
@@ -688,7 +715,7 @@ var OTGWUpd = (function () {
     }, function (e) { return e && e.ok === false ? e : fail('internal', String((e && e.message) || e)); });
   }
   return { ghBlock: ghBlock, ghPrepare: ghPrepare, cmpVer: cmpVer, ghChannels: ghChannels, ghChoose: ghChoose, ghManifest: ghManifest, Sha256: Sha256, sha256Hex: sha256Hex, classify: classify, parseZip: parseZip, pickZip: pickZip, entryBytes: entryBytes, intake: intake, judge: judge, crc32: crc32,
-           snapshot: snapshot, planFor: planFor, run: run, jget: jget, hwOk: hwOk, isIPv4: isIPv4, slugOf: slugOf, has: has };
+           snapshot: snapshot, SNAP_TRIES: SNAP_TRIES, planFor: planFor, run: run, jget: jget, hwOk: hwOk, isIPv4: isIPv4, slugOf: slugOf, has: has };
 })();
 </script>
 <script>
@@ -730,7 +757,7 @@ var OTGWUpd = (function () {
         if (e.lengthComputable && o.onProgress) o.onProgress(e.loaded, e.total);
       };
       x.upload.onload = function () { sent = true; };
-      x.onload = function () { resolve({ status: x.status, text: x.responseText || '' }); };
+      x.onload = function () { resolve({ status: x.status, text: x.responseText || '', ra: x.getResponseHeader('Retry-After') }); };
       x.onerror = function () { reject({ kind: 'net', sentAll: sent }); };
       x.ontimeout = function () { reject({ kind: 'timeout', sentAll: sent }); };
       x.send(fd);
@@ -821,8 +848,13 @@ var OTGWUpd = (function () {
     return U.snapshot(io).then(function (s) {
       snap = s;
       if (!s.ok) {
-        setText('unitInfo', 'The unit did not answer. Reload this page. The manual forms below still work.');
-        blockOne('Could not read the unit, so the one-action update is off.');
+        // The intake (GitHub box and file picker) stays visible: the files can still be chosen and checked,
+        // only the one-action start waits for a unit that answers. Reloading the page tries again.
+        var why = ({ busy: 'it is busy (HTTP 503, often low memory right after a restart)', timeout: 'it did not answer in time',
+          auth: 'it asks for the admin password (HTTP ' + (s.status || 401) + ')', notjson: 'it answered with something other than its device info',
+          net: 'there was no connection to it', http: 'it answered HTTP ' + s.status })[s.cause] || 'it did not answer';
+        setText('unitInfo', 'Could not read the unit: ' + why + '. Tried ' + U.SNAP_TRIES + ' times.');
+        note('The one-action update is off until the unit answers. Reload this page to try again, or use the manual forms below. The files below can already be checked.', 'warn');
         return;
       }
       var fsTxt = s.fsMatch === true ? 'match the firmware' : (s.fsMatch === false ? 'do NOT match the firmware (hash ' + (s.fsHash || 'unknown') + ')' : 'could not be checked');
