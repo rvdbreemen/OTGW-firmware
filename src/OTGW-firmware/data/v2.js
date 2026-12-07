@@ -3350,7 +3350,8 @@
   // room_temp: BLE, areas, an external push or MsgID 24, satGetRoomTemp()), as the setpoint beside it and the HA climate
   // entity (ADR-248) already do; the thermostat's own MsgID 24, when there is one, goes in the tooltip. SAT off, or SAT without a valid room
   // temperature: MsgID 24 as before (TASK-1735).
-  function roomFromSat() { return sat.owns === true && !sat.roomLost && typeof sat.room === 'number' && !isNaN(sat.room); }
+  function satFresh() { return sat.okAt > 0 && Date.now() - sat.okAt < SAT_STALE_MS; }
+  function roomFromSat() { return satFresh() && sat.owns === true && !sat.roomLost && typeof sat.room === 'number' && !isNaN(sat.room); }
   function roomShown() { return roomFromSat() ? sat.room : model.room; }
   function showRoom(id) {
     var el = document.getElementById(id); if (!el) return;
@@ -3432,7 +3433,7 @@
     showRoom('aRoom');
     // TASK-1342: while SAT controls the boiler its target is the setpoint that counts; the
     // thermostat's own setpoint (MsgID 16) is shown second, as the thermostat may refuse a push.
-    var satSet = sat.active && sat.target !== null && !isNaN(sat.target);
+    var satSet = sat.active && satFresh() && sat.target !== null && !isNaN(sat.target);
     var setBase = satSet ? (model.roomSet === null ? t('home.setpoint_set', { temp: fmt(sat.target, 1, '°') }) : t('home.setpoint_set_thermostat', { target: fmt(sat.target, 1, '°'), thermostat: fmt(model.roomSet, 1, '°') }))
                          : (model.roomSet === null ? '' : t('home.setpoint_set', { temp: fmt(model.roomSet, 1, '°') }));
     setMark('aRoomSet', setBase, !!setBase && ovrSet);
@@ -3828,9 +3829,9 @@
     }
     ['flow', 'ret', 'chSet', 'roomSet', 'room', 'outside', 'dhw', 'mod'].forEach(function (k) { r[k] = model[k]; });   // dhw: MsgID 26, live only (TASK-1776: not in the device history)
     // TASK-2018 (ADR-256): the SAT target while SAT is enabled, the firmware's rule for the device history column
-    r.satTarget = (satEnabledLive === true && typeof sat.target === 'number' && !isNaN(sat.target)) ? sat.target : null;
+    r.satTarget = (satEnabledLive === true && satFresh() && typeof sat.target === 'number' && !isNaN(sat.target)) ? sat.target : null;
     // TASK-3007 (ADR-291): the room SAT regulates on, while SAT is enabled and its room is not lost (the firmware's rule)
-    r.satRoom = (satEnabledLive === true && !sat.roomLost && typeof sat.room === 'number' && !isNaN(sat.room)) ? sat.room : null;
+    r.satRoom = (satEnabledLive === true && satFresh() && !sat.roomLost && typeof sat.room === 'number' && !isNaN(sat.room)) ? sat.room : null;
     r.roomX = graphRoomLost(now) ? 1 : 0;   // TASK-1546: a dropout is no reading: the room value is empty (CSV, line break)
     if (r.roomX) r.room = null;
     ['flame', 'dhw_on', 'ch'].forEach(function (k) { if (model[k]) r[k] = 1; });
@@ -5924,7 +5925,10 @@
   // P9: heat-source control, REST seed, target steppers, conn detail,
   // support hover, graph window/export, settings enum options.
   // ============================================================
-  var sat = { source: 0, detected: 1, target: null, room: null, active: false, roomLost: false, tank: false, owns: null };  // owns: SAT enabled or its MQTT-loss fallback (satOwnsControlSetpoint), null until sat/status answered (TASK-1717)  // tank: boiler reports a DHW storage tank (MsgID 3 HB bit 3, TASK-1392); roomLost: SAT is on and has no valid room temperature (TASK-1546); source: 0=auto,1=gas,2=hp,3=hybrid
+  // TASK-3321: okAt = time of the last 200 from sat/status. A busy answer (503 'low heap') leaves room and target as they were, so
+  // satFresh() says whether they are still live data; the graph slots and the room tile ignore them when they are not.
+  var SAT_STALE_MS = 150000;   // five 30 s polls
+  var sat = { source: 0, detected: 1, target: null, room: null, active: false, roomLost: false, tank: false, owns: null, okAt: 0 };  // owns: SAT enabled or its MQTT-loss fallback (satOwnsControlSetpoint), null until sat/status answered (TASK-1717)  // tank: boiler reports a DHW storage tank (MsgID 3 HB bit 3, TASK-1392); roomLost: SAT is on and has no valid room temperature (TASK-1546); source: 0=auto,1=gas,2=hp,3=hybrid
   function effectiveSource() { return sat.source === 0 ? sat.detected : sat.source; }
   var statsSort = { col: 'id', asc: true };
   function sortStatsCmp(a, b) {
@@ -6356,6 +6360,7 @@
     if (document.hidden) return;   // TASK-1741
     fetch(APIGW + 'v2/sat/status').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
       var st = j && (j.sat || j); if (!st) return;
+      sat.okAt = Date.now();   // TASK-3321
       if (st.heating_source !== undefined) { sat.source = st.heating_source | 0; sat.srcKnown = true; }   // TASK-1837
       if (st.heating_source_detected !== undefined) sat.detected = st.heating_source_detected | 0;
       if (st.target_temp !== undefined) sat.target = parseFloat(st.target_temp);
@@ -6436,7 +6441,7 @@
       return;
     }
     if (!sat.owns) { applyDialMode(); return; }
-    var base = (sat.target !== null && !isNaN(sat.target)) ? sat.target : (model.roomSet !== null ? model.roomSet : 20);
+    var base = (satFresh() && sat.target !== null && !isNaN(sat.target)) ? sat.target : (model.roomSet !== null ? model.roomSet : 20);
     var tv = Math.max(5, Math.min(30, Math.round((base + delta) * 2) / 2));   // not t: that is the translate function
     txt('bCmd', t('sensors.dial_setting_target', { value: tv.toFixed(1) }));
     fetch(APIGW + 'v2/sat/target', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ value: '' + tv }) })

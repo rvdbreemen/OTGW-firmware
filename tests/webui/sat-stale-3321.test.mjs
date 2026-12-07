@@ -45,7 +45,7 @@ function load() {
     'var model = { flow: 50, ret: 35, dhw: null, outside: 8, room: 20.1, roomAt: 0, roomSet: 19.0, chSet: 45,' +
     ' mod: 30, pressure: null, flame: false, ch: false, dhw_on: false };\n' +
     'var GSLOT = 5000, gHist = [], gDallas = null, gLastRender = 0, gTrimN = 0, GROOM_STALE_MS = 270000;\n' +
-    'var sat = { source: 0, detected: 1, target: null, room: null, active: false, roomLost: false, tank: false, owns: null, roomSrc: null }, satEnabledLive = null;\n' +
+    'var sat = { source: 0, detected: 1, target: null, room: null, active: false, roomLost: false, tank: false, owns: null, roomSrc: null, okAt: 0 }, satEnabledLive = null;\n' +
     'var SAT_ROOM_SRC = { thermostat: 1 }, APIGW = "/api/", SAT_STALE_MS = ' + (SRC.match(/var SAT_STALE_MS = (\d+)/) || [0, 0])[1] + ';\n' +
     'var document = { hidden: false };\n' +
     'function fetch() { var a = answers.shift(); return Promise.resolve(a); }\n' +
@@ -54,6 +54,7 @@ function load() {
     'function isMonitorVisible() { return false; } function renderGraph() {}\n' +
     [extractFunction(SRC, 'fetchSatStatus'), extractFunction(SRC, 'graphRoomLost'), extractFunction(SRC, 'pushGraphSlot'),
      extractFunction(SRC, 'roomFromSat'), extractFunction(SRC, 'roomShown')]
+      .concat(/function satFresh\(/.test(SRC) ? [extractFunction(SRC, 'satFresh')] : [])
       .join('\n').replace(/\bDate\.now\b/g, 'fakeDate.now') + '\n' +
     'return { sat: sat, model: model, setClock: function (t) { clock = t; }, gHist: function () { return gHist; },' +
     ' answer: function (a) { answers.push(a); }, poll: function () { fetchSatStatus(); return new Promise(function (r) { setTimeout(r, 20); }); },' +

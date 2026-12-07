@@ -53,6 +53,7 @@ function load() {
     'var GSLOT = 5000, gHist = [], gDallas = null, gLastRender = 0, gTrimN = 0;\n' +
     'var GHIST_LIVE_MS = 86400000, GHIST_SPAN_MS = 7 * 86400000;\n' +
     'var sat = { roomLost: false, target: null, room: null }, satEnabledLive = null, GROOM_STALE_MS = 270000, graphWindowMs = 3600000, csvOut = null;\n' +
+    'function satFresh() { return true; }\n' +   // TASK-3321: freshness has its own test (sat-stale-3321)
     'function isMonitorVisible() { return false; }\nfunction renderGraph() {}\n' +
     'function ts() { return "T"; }\nfunction downloadBlob(blob, name) { csvOut = { blob: blob, name: name }; }\n' +
     extractVar(SRC, 'GSER', '];') + '\n' + extractVar(SRC, 'GSER_LABEL_KEY', '};') + '\n' +
