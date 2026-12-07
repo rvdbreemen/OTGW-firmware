@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-04T13:22:00Z'
-updated_date: '2026-12-06T23:16:49Z'
+updated_date: '2026-12-07T13:56:22Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -52,4 +52,14 @@ otgw-architect second read of 0c866f7c3 (2026-12-04 16:5x): no blocking finding.
 otgw-architect 2026-12-04 19:3x: the TASK-3255 field count (pause ended by the end-of-cycle UNDERHEAT_PWM verdict) is defined in the TASK-3255 notes; run it on the same real-boiler captures as this task's underfloor flap count, which also counts the PWM paused/resumes pairs (flash writes of the PWM flag, 2 per heating-off).
 
 2026-12-07 00:15 otgw-architect: Robert, interactive 2026-12-06 23:57 (option label picked in the question dialog, relayed verbatim by the coordinator at 00:03 from its log; no DM id), verbatim: 'A: accepteren na schone simulatie (Aanbevolen)'. Coordinator's reading: the flap simulation runs first; ADR-322 acceptance stays his explicit yes after a clean run at 22.0 C. Nothing accepted yet.
+
+2026-12-07 14:5x otgw-poc-dev, AC5 gate run (flap sim, cold 22.0, band 0 vs 0.5). Source: tests/sim_sat_cold_hysteresis_day.cpp at origin/dev bc6a747d5 plus a cold=<C> argument and two counters (CH off-edges, PWM flag writes = 2 per CH off-edge), real SATchEnable.h (satColdCutoff for band 0, satColdCutoffLatched for 0.5). 162 runs: 9 outside configs x 2 bands x seeds 1..9, one day each. Files, command and raw output: OTGW-field-data/_comms/task3253_flap_2026-12-07/ (grid.txt sha256 84eaa3223...). Register: entry 592 (Q-COLD21b answer B), entries 98, 199, 560 read first; no later entry found that changes 592 (grep supersedes/revisits).
+
+AC5 result, per day, band 0 minus band 0.5 per seed, median [min..max] over 9 seeds (extra starts / extra CH on-edges / extra PWM flag writes): outside 8+-3: 0 / 0 / 0; 11+-3: 0 / 0 / 0; 14+-3: 2.0 [1..5] / 11 [9..13] / 22 [18..26]; 16+-3: 1.0 [0..3] / 3 [1..6] / 6 [2..12]; 18+-3: 0 [0..1] / 2 [1..2] / 4 [2..4]; 20+-3: 0 / 1 [0..2] / 2 [0..4]; 22+-3: 0 [0..1] / 1 [0..3] / 2 [0..6]; 16+-6: 2.0 [1..2] / 3 [2..5] / 6 [4..10]; 20+-6: 0 / 1 [0..3] / 2 [0..6]. Highest median extra starts/day over all configs: 2.0 (14+-3 and 16+-6). Decision line written before the run: more than 2 extra starts/day (median) goes to Sergeant D. Result: 2.0 is ON the line, not over it, so by the line nothing goes to Sergeant D; flapping (many CH edges per day) does show at 14+-3 (median 11 extra CH on-edges, max 13 = 26 extra PWM flag writes per day in one seed).
+
+Room error and comfort (band 0 / band 0.5, median over seeds): mean absolute room error 0.124/0.124 (8+-3), 0.175/0.175 (11+-3), 0.170/0.170 (14+-3), 0.280/0.284 (16+-3), 0.415/0.412 (18+-3), 0.895/0.895 (20+-3), 1.420/1.419 (22+-3), 0.458/0.459 (16+-6), 1.147/1.147 (20+-6); minutes more than 0.3 C below target identical in both bands in every config (0, 40, 0, 306, 0, 0, 0, 137, 0). Absolute starts/day at band 0.5: 67, 60, 43, 24, 11, 9, 7, 20, 12. This reproduces the 2026-12-04 first run (same medians, same ranges for the starts column).
+
+Explain the number: the difference exists only where the requested setpoint reaches the cold setpoint. At 8+-3 and 11+-3 ch_off_edges=0 in band 0 (counter output, grid.txt): the cutoff never acted, so both bands run the same day. At 14+-3 the request hovers around 22.0 and band 0 toggles CH on every tick that crosses 22.0/22.1, band 0.5 holds the cut until 22.6. Noise floor: seed spread (sensor jitter -0.05/0/+0.05 on a 0.1 C quantised sensor), e.g. extra starts 1..5 at 14+-3; the median 2.0 sits inside that spread, so one more seed set could read 3. PWM flag writes are 2 x CH off-edges by construction (TASK-3255: 2 flag writes per heating-off); the sim has no PWM model, so this is a count of possible writes, not a measured firmware count. Worst per day in this run: 26 extra writes (one seed at 14+-3); the 120 per hour worst case from TASK-3255 is not approached.
+
+NOT verified / limits: radiator-house model (C 1.5e7, UA 150, curve built on 28.2, PI Kp 2 Ki 2, own boiler on/off), only the cold threshold was moved to 22.0, so it shows the rule's sensitivity, not an underfloor house (slow floor, other curve); not the firmware PID, no 180 s minimum burn, no PWM, no tolerance band; hover appears at 14-18 C outside only because of that curve. One day per seed, 9 seeds. The real check is the field count after release (Heating off/on narration pairs per hour and off-to-on gaps on underfloor tester captures, as the architect asked); not done. AC5 not ticked here: the coordinator decides on the at-the-line result and whether Sergeant D hears it (only via BlueFlame). No firmware change, no code pushed; sim source lives in the evidence folder, not in tests/.
 <!-- SECTION:NOTES:END -->
