@@ -14,6 +14,7 @@ superseded_by: null
 related:
   - "ADR-323"
   - "ADR-332"
+  - "ADR-333"
 topics:
   - "sat"
   - "pwm"

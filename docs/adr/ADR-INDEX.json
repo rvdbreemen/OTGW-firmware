@@ -14131,6 +14131,72 @@
         "supersedes": [],
         "superseded_by": null
       }
+    },
+    {
+      "id": "ADR-333",
+      "title": "SAT hands control back to the thermostat when the flow temperature (ID25) is Data-Invalid or older than 60 s, and resumes through its normal start path (replaces the keep-control flow-missing rule of entries 218 and 241)",
+      "path": "ADR-333-sat-hands-control-back-to-the-thermostat-when-the-flow-temperature-id25-is-data-invalid-or-older-than-60-s-and-resumes-through-its-normal-start-path-replaces-the-keep-control-flow-missing-rule-of-entries-218-and-241.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-12-07",
+      "decision_summary": "While SAT is enabled and not in simulation, a flow temperature that satFlowFeedClass() does not class as fresh (Data-...",
+      "topics": [
+        "data-invalid",
+        "flow-temperature",
+        "hand-back",
+        "sat"
+      ],
+      "aliases": [
+        "entry 471",
+        "entry 472",
+        "flow missing hand-back",
+        "ID25 hand-back",
+        "Q-471a"
+      ],
+      "components": [
+        "SAT flow-missing hand-back"
+      ],
+      "symbols": [
+        "SAT_FLOW_VALID_MS",
+        "satDisable",
+        "satFlowFeedClass",
+        "satGetFlowTemp"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Use the existing classification: satFlowFeedClass() with SATFLOWVALIDMS 60 s. Do not add a second timer.",
+          "Hand back once per missing period (CS=0, CH=1, MM=T through satDisable()), as a pause with SAT still enabled: no restore of SH=, SW=, TC= (entry 240 applies only to a real stop).",
+          "While the flag is set, SAT sends nothing of its own (the same gate position as the outside-temperature hand-back in satRestartStep()).",
+          "Publish the state: status JSON field flowtempmissing, retained MQTT sat/flowtempmissing, and one narrate line on entry and one on resume.",
+          "Cite entries 471 and 472 in the code comment, and mark the resume rule as our interpretation.",
+          "Keep the simulation exempt (satFlowFeedClass() returns Valid in simulation, :3067)."
+        ],
+        "must_not": [
+          "Keep control with PWM idle and the continuous setpoint while the flow is missing. That is the old rule.",
+          "Hand back on a single lost reply: the 60 s limit stays.",
+          "Restore PWM or a saved mode on resume. The start is the ADR-305 start in continuous. Q-START1 (asked 2026-12-07) is about the same question for the outside-temperature hand-back; if Sergeant D answers A there, the same answer applies her..."
+        ],
+        "exceptions": [
+          "A boot where ID25 was never received: the 60 s counts from the end of the boot silence (entry 388), so the hand-back does not fire on the first pass after a boot. This is OUR INTERPRETATION: entry 472 does not cover the boot.",
+          "An OpenTherm loss (bOtLinkLost) already hands back through its own path. The flow gate does not send a second hand-back during a loss."
+        ],
+        "verification": [
+          "Host test on the real code (TASK-3036 AC1): a Data-Invalid ID25 reply held for 60 s gives the hand-back (CS=0, CH=1, MM=T) and the flag on the fix; on the old code it gives PWM idle and the continuous setpoint. A single Data-Invalid repl...",
+          "Bench (TASK-3036 AC2) with the SAT simulator, through otgw-bench-tester."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
     }
   ],
   "relationships": [
@@ -22025,6 +22091,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-294",
+      "target": "ADR-333",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-295",
       "target": "ADR-107",
       "type": "related",
@@ -22447,6 +22519,12 @@
     {
       "source": "ADR-305",
       "target": "ADR-332",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-305",
+      "target": "ADR-333",
       "type": "related",
       "resolved": true
     },
@@ -23137,6 +23215,24 @@
     {
       "source": "ADR-332",
       "target": "ADR-311",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-333",
+      "target": "ADR-199",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-333",
+      "target": "ADR-294",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-333",
+      "target": "ADR-305",
       "type": "related",
       "resolved": true
     }

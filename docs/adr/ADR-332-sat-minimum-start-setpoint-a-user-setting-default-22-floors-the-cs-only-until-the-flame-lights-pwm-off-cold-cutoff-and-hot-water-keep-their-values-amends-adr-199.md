@@ -1,6 +1,6 @@
 ---
 id: "ADR-332"
-title: "SAT minimum start setpoint: a user setting, default 22, floors the CS only until the flame lights; PWM OFF, cold cutoff and hot water keep their values (amends ADR-199)"
+title: "SAT minimum start setpoint: a user setting, default 22, floors the CS only until the flame lights; the PWM off phase, cold cutoff and hot water keep their values (amends ADR-199)"
 status: "Proposed"
 date: "2026-12-07"
 binding: false
@@ -40,7 +40,7 @@ format: "canonical"
 
 <!-- markdownlint-disable MD025 -->
 
-# ADR-332 SAT minimum start setpoint: a user setting, default 22, floors the CS only until the flame lights; PWM OFF, cold cutoff and hot water keep their values (amends ADR-199)
+# ADR-332 SAT minimum start setpoint: a user setting, default 22, floors the CS only until the flame lights; the PWM off phase, cold cutoff and hot water keep their values (amends ADR-199)
 
 ## Status
 
@@ -66,6 +66,7 @@ status_history:
 
 ## Terms
 
+- SAT (Smart Autotune Thermostat): the firmware's own boiler controller. PWM (pulse-width modulation): SAT's on/off burn mode, with an ON and an off phase.
 - **CS**: the control setpoint, the flow temperature SAT asks the boiler for (OpenTherm MsgID 1).
 - **Cold setpoint**: the per-heating-system floor of ADR-199, at origin/dev `14ef11e05`. Radiators 28.2, underfloor 22.0 (ADR-311).
 - **Flame lit**: `satIsFlameOn()` returns true (`SATcontrol.ino:3156`).
@@ -76,7 +77,7 @@ status_history:
 Sergeant D settled three questions in the register:
 - **Entry 561 (Q-MINSP1a, answer A):** there is a user setting for the minimum value that starts heating, default 22.
 - **Entry 595 (Q-MINSP1c, answer A):** that value is the lowest setpoint at which the boiler starts, used to light the flame.
-- **Entry 596 (Q-MINSP1b, answer A):** it applies only until the flame lights. After that SAT sends its own value, and the PWM OFF phase still sends 10.
+- **Entry 596 (Q-MINSP1b, answer A):** it applies only until the flame lights. After that SAT sends its own value, and the PWM off phase still sends 10.
 
 Robert put these in release 2.0.0 (entry 600). The register is private, so this ADR cites the entries by number only.
 
@@ -91,7 +92,7 @@ Two other paths:
 - In the no-return start-up window, the previous CS is kept (entry 263, `:1720` and `:2562`).
 
 Four paths send a fixed low CS:
-- the PWM OFF phase sends 10 (`:1710`, entry 230);
+- the PWM off phase sends 10 (`:1710`, entry 230);
 - the cold cutoff sends `SAT_MIN_SETPOINT` 10 (`:8916`, entry 12);
 - hot water keeps the previous CS (`:1705`);
 - SAT off and the frost guard (entries 460 and 461) also keep their own values.
@@ -110,7 +111,7 @@ On the pre-flame branches only, the CS SAT sends is at least this value. The exi
 
 Once `satIsFlameOn()` is true, the floor no longer applies and SAT sends its own value (entry 596).
 
-The paths that send a fixed low CS are never lifted: the PWM OFF phase, the cold cutoff, hot water, SAT off and the frost guard.
+The paths that send a fixed low CS are never lifted: the PWM off phase, the cold cutoff, hot water, SAT off and the frost guard.
 
 **Combining it with the cold-setpoint floor** (Open Question 1): the proposed rule is the pre-flame floor = max(cold setpoint, `SATminstartsetpoint`). That keeps ADR-199's floor (entry 7), so the default 22 changes nothing for anyone. This is our reading, not a recorded decision. TASK-3269 AC8 puts it to Sergeant D before any code is written.
 
@@ -129,7 +130,7 @@ The paths that send a fixed low CS are never lifted: the PWM OFF phase, the cold
 
 ### Must Not
 
-- Lift the PWM OFF phase CS 10, the cold cutoff CS 10, the hot-water CS, the CS of SAT off or of the frost guard.
+- Lift the PWM off phase CS 10, the cold cutoff CS 10, the hot-water CS, the CS of SAT off or of the frost guard.
 - Floor the no-return start-up window of entry 263 (`:1720`, `:2562`) unless Sergeant D says so (TASK-3269 AC7).
 - Change any CS for a user who leaves the default 22.
 
@@ -142,7 +143,7 @@ The paths that send a fixed low CS are never lifted: the PWM OFF phase, the cold
 Host tests on the real control code (TASK-3269 AC4), red on origin/dev and green on the fix, with a user value of 35 on radiators:
 - before flame-on, the CS is at least 35 in PWM ON and in a continuous start;
 - after flame-on, SAT's own CS returns, and a mutant that keeps the floor goes red;
-- the PWM OFF phase sends 10;
+- the PWM off phase sends 10;
 - the cold cutoff sends 10;
 - at the default 22, the CS is identical to origin/dev on every path, for radiators and underfloor.
 
