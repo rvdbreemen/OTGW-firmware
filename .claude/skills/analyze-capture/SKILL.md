@@ -36,6 +36,9 @@ tank temperature; starts per day, shortest off time, start-to-start times; MQTT 
 reached the gateway (HW=, CS=, TT=, ...); all status segments. See `references/capture-format.md`
 for the files, frame letters and status bits when you need to dig further.
 
+For remote telemetry connects against WiFi outages (connects per minute, failed handshakes and their reasons, WiFi drop reasons, RSSI, and whether a connect peak falls beside a WiFi event, TASK-3325) run
+`python -I scripts/telemetry_connect_report.py <capture folder> --rssi <folder with device-state files>`; counts only.
+
 Read `summary.txt` and `gaps.log` yourself as well: stop reason, gaps, browser and crash-log
 results. Check the firmware version against the newest beta; an old build is worth a remark.
 
