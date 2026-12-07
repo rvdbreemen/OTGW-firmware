@@ -6,6 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-07T13:18:30Z'
+updated_date: '2026-12-07T13:31:40Z'
 labels:
   - webui
 milestone: 2.0.0
@@ -29,3 +30,11 @@ gruijter (#alpha-testing msgs 1579486050127188009 and 1579486107090034709, 2026-
 - [ ] #5 Synthetic screenshots before and after (320 px and desktop)
 - [ ] #6 Bench run by the bench-tester on a unit: /update loads, one-action update still available on a healthy unit; evaluate --quick green; prerelease bump
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-07 14:31 otgw-webui, field evidence (coordinator relay): gruijter, #alpha-testing msg 1579489836463689810, quoted: 'after power cycle I opened the browser. It showed 566. After a while I could see "normal" update screen. Updating to 577 seems to work from zip. gui shows 577.'
+
+FACT (his words): after a power cycle the /update page first did not show the normal one-action screen, it did so 'after a while', and the update from the release zip then worked and the web UI reports 577. INFER, not proven: the unit was short of memory or busy right after the earlier state (503 low heap on sat/status was seen on the same unit), and waiting, which is what a retry would do, made the device/info read succeed. No log of that moment exists, so the cause class (503 busy, low heap, timeout) is still unknown. No acceptance criterion changes; this supports AC2 and AC3 (retry, and a message that names the cause class).
+<!-- SECTION:NOTES:END -->
