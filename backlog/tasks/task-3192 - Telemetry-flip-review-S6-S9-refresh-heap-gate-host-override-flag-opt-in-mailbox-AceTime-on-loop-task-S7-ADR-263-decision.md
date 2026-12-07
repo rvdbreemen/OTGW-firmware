@@ -3,10 +3,10 @@ id: TASK-3192
 title: >-
   Telemetry flip review S6-S9: refresh heap gate, host override flag, opt-in
   mailbox, AceTime on loop task (S7 = ADR-263 decision)
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-02T08:25:00Z'
-updated_date: '2026-12-06T23:57:41Z'
+updated_date: '2026-12-07T07:32:11Z'
 labels:
   - remote-telemetry
 milestone: 2.0.0
@@ -36,6 +36,12 @@ Flip review S6, S8, S9 fixed in 712fdfbfc; S7 is an ADR-263 decision (global mbe
 
 2026-12-07 00:57 otgw-architect: AC1 TICKED. (a) Tests on origin/dev 76d30fd47 in this session: python -m pytest -q tests/test_remote_telemetry_heap_gate.py tests/test_remote_telemetry_host_fixed.py tests/test_remote_telemetry_acetime_loop.py tests/test_remote_telemetry_races.py tests/test_remote_telemetry_optin_state.py: '38 passed in 413.99s'. (b) S7 decision recorded by the architect as ADR-313 (Proposed, 2026-12-02, amends ADR-263); acceptance stays Robert's. Today ADR-313 Open Question 'compare the MBEDTLS_MEM_ALLOC_MODE choice block 5.5.0 vs 5.5.1' was answered from primary source (identical, Kconfig:3-51 at 9bb7aa84fe and v5.5.1, sha256 321da227a045 both). Remaining before acceptance: the A/B bench run of ADR-313 Verification items 1-6; none exists (indirect evidence only, tls_refused 0 on .63 and .76 in 2026-12-05 runs). Evidence pack and bench request: OTGW-field-data/_comms/adr313_evidence_pack_2026-12-07.md. Status left To Do->In Progress is the coordinator's call: the AC is met, the task title also names the ADR-263 decision which waits for Robert.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+AC1 holds with evidence from this session. Tests, run on origin/dev 4307931c2 (contains 76d30fd47) with python tests/<file>.py: test_remote_telemetry_heap_gate 5 OK, host_fixed 3 OK, acetime_loop 4 OK, races 4 OK, optin_state 22 OK, all exit 0, 38 tests in total; the same count as the architect's earlier run at 76d30fd47 (38 passed). I did not run old-vs-fix red runs; the red evidence of the fixes is in the task notes (712fdfbfc, lane/test-flip-fixups) and was not re-checked. S7 decision: recorded by the architect as ADR-313 (docs/adr/ADR-313-the-mbedtls-allocator-serves-every-mbedtls-user-from-psram-first-on-boards-with-psram-amends-adr-263.md, Status Proposed 2026-12-02); acceptance stays Robert's and is not claimed here. Not verified: no bench run of S6 to S9 by me. Follow-up: acceptance of ADR-313 (Robert); no new task.
+<!-- SECTION:FINAL_SUMMARY:END -->
 
 2026-12-02 12:4x consent text for the first beta (UX review by otgw-ux-designer, approved by the coordinator 12:33/12:34): TEL_PARAS order swap (masked before kept), dlg_masked last sentence now "pseudonymous, not anonymous", dlg_choice says sent data stays until deleted after 30 days or on request (7 days). The sentence "we may ask again after a firmware update" is removed: the code rule (RemoteTelemetryPolicy.h askNow) is: No in the dialog is final, a switch-off in Settings is asked once more when the release string differs; it is NOT "only when the consent text changes". Checked: retention hook on the NAS runs hourly (last 11:17Z, deleted 0, nothing older than 30 d exists yet, so the deletion itself is not seen live); tests/test_remote_telemetry_consent_scrub_drift.py 4 OK, tests/webui/remote-telemetry-optin.test.mjs 16 pass. CONSENT_VER_CURRENT unchanged. Not verified: rendering in a browser, contrast, 7-day delete in practice.
 
