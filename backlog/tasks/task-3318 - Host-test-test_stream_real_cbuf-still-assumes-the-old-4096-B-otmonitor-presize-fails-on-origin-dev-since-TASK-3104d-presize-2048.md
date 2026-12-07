@@ -7,6 +7,7 @@ status: To Do
 assignee:
   - '@claude'
 created_date: '2026-12-07T10:27:01Z'
+updated_date: '2026-12-07T10:35:59Z'
 labels:
   - test
   - rest
@@ -28,3 +29,9 @@ Red on the release commit 46af8c830 (clean worktree, = origin/dev source), repro
 - [ ] #2 A mutant (presize raised to 4096 or the headroom check removed) turns the test red
 - [ ] #3 Reproduction and the red run on 46af8c830 recorded in the notes
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-07 11:3x (otgw-dev): side note from the baseline work: tests/test_buildledger.py::test_the_hook_line_passes_the_publish_check does not isolate itself from OTGW_BUILD_LEDGER=0 (build.py:2157 returns early, no 'build' line is written): it went red only because the author's shell had that variable set (same class as TASK-3176 in the KennisBank); green without it ('Ran 11 tests OK' on origin/dev). No separate task, coordinator 11:29.
+<!-- SECTION:NOTES:END -->
