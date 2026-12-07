@@ -389,7 +389,7 @@ class SatMaxTSet(unittest.TestCase):
         self.assertNotRegex(fn, r"(?i)msgid ?6\b|MsgID6|SlaveConfig|RemoteParam|bSupports", "satMaxTSetSendStep gates SH= on MsgID 6 data")
 
     def test_boiler_answers_are_classified_write_ack_accepted_rejects_rejected(self):
-        for ans, want in (("w", "1"), ("i", "2"), ("u", "2")):
+        for ans, want in (("w", "1"), ("i", "2"), ("u", "3")):   # TASK-3003: Unknown-DataID is "unsupported" (3), Data-Invalid stays "rejected" (2)
             r = self.boot(60, steps=["tick", "ans=" + ans])
             self.assertEqual(r["verdict"], want, ans)
             self.assertEqual(r["queue"], ["SH=60"], "an answer never changes what SAT sends")
@@ -401,7 +401,9 @@ class SatMaxTSet(unittest.TestCase):
 
     def test_rejected_sh_keeps_being_sent_by_the_normal_rules_and_reset_on_a_new_send(self):
         r = self.boot(60, steps=["tick", "ans=u", "tick", "tick"])
-        self.assertEqual((r["verdict"], r["queue"]), ("2", ["SH=60"]))     # no stop, no per-tick resend either
+        self.assertEqual((r["verdict"], r["queue"]), ("3", ["SH=60"]))     # no stop, no per-tick resend either
+        r = self.boot(60, steps=["tick", "ans=i", "tick", "tick"])
+        self.assertEqual((r["verdict"], r["queue"]), ("2", ["SH=60"]))
         r = self.boot(60, steps=["tick", "ans=i", "set=55", "tick"])
         self.assertEqual((r["verdict"], r["queue"]), ("0", ["SH=60", "SH=55"]))   # a new SH= waits for its own answer
         r = self.boot(60, steps=["tick", "ans=i", "set=55", "tick", "ans=w"])
@@ -410,6 +412,17 @@ class SatMaxTSet(unittest.TestCase):
     def test_no_sh_sent_means_no_verdict_is_claimed_by_the_step(self):
         r = self.boot(0, steps=["tick"])
         self.assertEqual((r["verdict"], r["queue"]), ("0", []))
+
+    def test_sh_rejected_topic_and_rest_value_show_unsupported_apart_from_rejected(self):
+        # TASK-3003 (Robert 2026-11-26): a boiler that always answers Unknown-DataID to MsgID 57 is not a permanent SAT problem.
+        # sat/sh_rejected is true only for Data-Invalid (2); REST sh_write names the third state "unsupported" (3).
+        src = SAT_INO.read_text(encoding="utf-8")
+        topic = re.search(r'publishIfChangedB\(F\("sat/sh_rejected"\),[^\n]*', src).group(0)
+        self.assertRegex(topic, r"iShVerdict == 2")
+        self.assertNotRegex(topic, r"iShVerdict (>=|!=|>) ")
+        rest = re.search(r'je\.field\(F\("sh_write"\)[^\n]*', src).group(0)
+        self.assertIn('"unsupported"', rest)
+        self.assertRegex(rest, r"iShVerdict == 3")
 
     def test_core_hook_records_only_boiler_write_replies_of_msgid_57(self):
         core = CORE_INO.read_text(encoding="utf-8")

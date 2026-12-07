@@ -4959,7 +4959,7 @@ void satSendStatusJSON()
     je.field(F("ext_cmd_refused"),      snap->st.sat.iExtCmdRefused);          // TASK-1695
     je.field(F("ext_cmd_last_refused"), snap->st.sat.sExtCmdLastRefused);
     je.field(F("ext_bridge_dropped"),   snap->st.sat.iExtBridgeDropped);           // ADR-217
-    je.field(F("sh_write"),             snap->st.sat.iShVerdict == 1 ? "accepted" : (snap->st.sat.iShVerdict == 2 ? "rejected" : "unknown"));   // TASK-1412.13, entry 252
+    je.field(F("sh_write"),             snap->st.sat.iShVerdict == 1 ? "accepted" : (snap->st.sat.iShVerdict == 2 ? "rejected" : (snap->st.sat.iShVerdict == 3 ? "unsupported" : "unknown")));   // TASK-1412.13, entry 252
     je.field(F("pm25_no_slot"),         snap->st.sat.bPm25NoSlot);       // TASK-1653
     je.field(F("pm25_sent"),            snap->st.sat.iPm25Sent);
     je.field(F("pm25_answered"),        snap->st.sat.iPm25Answered);

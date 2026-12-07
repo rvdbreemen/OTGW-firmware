@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : SATboilerFeed.h
-**  Version  : v2.0.0-beta.575
+**  Version  : v2.0.0-beta.576
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -79,7 +79,8 @@ static inline SatFeedEvent satFeedEventForFrame(bool boilerReply, bool madeByGat
 enum class SatShVerdict : uint8_t {
   Unknown = 0,     // no boiler answer to a MsgID 57 write since SAT's last SH= (or since SAT was switched off)
   Accepted,        // Write-Ack: the boiler took the value
-  Rejected         // Data-Invalid or Unknown-DataID: the boiler refused or does not implement the write
+  Rejected,        // Data-Invalid: the boiler knows MsgID 57 but refused the value (a real problem)
+  Unsupported      // Unknown-DataID: the boiler does not implement MsgID 57 at all (TASK-3003: shown, not a permanent problem)
 };
 
 // The boiler reply to a MsgID 57 write as a verdict; Unknown = this frame says nothing (keep the old verdict). A frame the gateway
@@ -89,7 +90,8 @@ static inline SatShVerdict satShVerdictForFrame(bool boilerReply, bool madeByGat
 {
   if (!boilerReply || madeByGatewayOrReplayed) return SatShVerdict::Unknown;
   if (writeAck)                     return SatShVerdict::Accepted;
-  if (dataInvalid || unknownDataId) return SatShVerdict::Rejected;
+  if (dataInvalid)                  return SatShVerdict::Rejected;
+  if (unknownDataId)                return SatShVerdict::Unsupported;
   return SatShVerdict::Unknown;
 }
 

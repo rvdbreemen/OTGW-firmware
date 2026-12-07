@@ -3,10 +3,11 @@ id: TASK-3003
 title: >-
   SAT: skip boiler writes (SH=, MM=, SW=, TP=) whose MsgID the gateway already
   knows as unsupported (gruijter, Intergas)
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-11-21T12:41:00Z'
-updated_date: '2026-11-26T22:14:00Z'
+updated_date: '2026-12-07T06:11:20Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -36,4 +37,8 @@ gruijter, #alpha-testing 2026-11-21 (msg 1573678885206364363), beta.408, Interga
 2026-11-26 AC2 not needed: no SAT behaviour change (Robert 2026-11-26). SAT keeps sending SH= and the other boiler writes as entry 252 says, so there is no question for Sergeant D and no new entry. The AC text stays as written.
 
 2026-11-26 owner: otgw-webui (SAT owner) plans it. Scope: sat/sh_rejected must no longer show a permanent problem for a MsgID the boiler always reports as unsupported (gruijter: 57W on Intergas). Read SATcontrol.ino:2172, 2213 and 3061 and every place where sh_rejected is set and published; check the HA and Homey consumers of that topic. Milestone 2.0.0 stays, size small. AC3 stays open: host test red/green on the real path plus a check on gruijter's next capture.
+
+2026-12-07 07:xx (otgw-dev). State check before the restack: the lane code of 27 Nov (lane/ba-3003 363844d40) was NEVER on origin/dev (coordinator's premise was wrong; SATboilerFeed.h:92 on dev maps Data-Invalid AND Unknown-DataID to SatShVerdict::Rejected, the enum has no Unsupported). Restacked here on origin/dev as a firmware commit: SatShVerdict::Unsupported (iShVerdict 3), sat/sh_rejected true only for Data-Invalid (== 2), REST sh_write 'unsupported' for 3, docs/api/MQTT.md + docs/sat/firmware-sat-spec.md paragraph. RED on current origin/dev code: tests/test_sat_max_tset.py with the lane's extension: 3 failures (answers u -> '2' != '3'; rejected/sent-by-normal-rules case; topic/REST source check '"unsupported"' not found), OTGW-field-data/_comms/3003_red.txt; GREEN on the fix: 'Ran 38 tests OK' (3003_green.txt). AC2 reading (for the architect's confirmation via the coordinator): the change is display only (Robert 2026-11-26, AC1): SAT still sends SH= by its normal rules and nothing about CS/MM/CH/PWM changes, entry 252 'SAT keeps sending SH= by its normal rules (no stop after a rejection)' is unchanged. BUT entry 252's wording also says a Data-Invalid OR Unknown-DataID answer is recorded as 'rejected': this change reclassifies Unknown-DataID as 'unsupported', so entry 252's naming of the verdict is changed by Robert's 2026-11-26 decision. I found no register entry for that decision in the register copy at hand (80e9571, may lag): it has to be recorded in docs/sat/decisions/sergeant-d-corrections.md (private repo) by the register owner BEFORE this lands, quoting Robert's words and message id; I did not write it. AC3: host test red/green done above; the real-capture check on gruijter's next capture stays OPEN and is named as not verified.
+
+2026-12-07 07:1x (otgw-dev): register entry 603 (OTGW-sat-decisions commit 2cc4bee, written by otgw-docs, relayed by the coordinator 07:09) records Robert's 2026-11-26 decision: it changes only the DISPLAY part of entry 252 (Unknown-DataID shown as unsupported, sat/sh_rejected true only for Data-Invalid); entry 370 stays; open in the entry: the gruijter capture check (AC3) and which topic HA/Homey read for 'unsupported'. This commit follows entry 603. Citation correction: on origin/dev the enum comment is at SATboilerFeed.h:82 and the rule line 'if (dataInvalid || unknownDataId) return SatShVerdict::Rejected' at :92 (I wrote :79 for the enum earlier; :79 is the enum declaration line). The submodule pointer to 2cc4bee goes through the coordinator's docs slot, not through this lane.
 <!-- SECTION:NOTES:END -->
