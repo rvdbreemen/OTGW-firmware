@@ -4,11 +4,11 @@ title: >-
   flash_esp.py: the refusal message (no partition table with the
   firmware/filesystem image) goes to stderr after the 'Flashing...' header and
   is missing from a combined log
-status: In Progress
+status: Done
 assignee:
   - '@otgw-poc-dev'
 created_date: '2026-11-27T22:24:00Z'
-updated_date: '2026-12-07T20:41:26Z'
+updated_date: '2026-12-07T20:45:57Z'
 labels:
   - tooling
 milestone: 2.1.0
