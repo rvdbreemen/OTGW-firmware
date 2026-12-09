@@ -14304,7 +14304,7 @@
           "Probe the W5500 only after isConfirmedOtgw32() is true and after applyResolvedComboPins().",
           "Skip the portal only with link plus address; open it on no link, or on link without address after the wait.",
           "Keep exactly one initEthernet() call site and one detection-block call site.",
-          "Keep the boot-loop guard of Decision 5 in RTCNOINIT at 0x50000220 or higher."
+          "Keep the boot-loop guard of Decision 5 in RTCNOINIT at 0x50000220 or higher, with a magic value, reset on a power-on, and cleared only after 120 s of stable uptime on the early path."
         ],
         "must_not": [
           "Run the early path on a forced portal, on a unit with stored WiFi, or when isOtgw32HardwarePossible() is false.",
@@ -14316,10 +14316,141 @@
           "None."
         ],
         "verification": [
-          "Host tests on the real boot-decision code (red on origin/dev, green on the fix): the four conditions of Decision 1, the three link outcomes of Decision 3, and the guard of Decision 5. Task: see References.",
+          "Host tests on the real boot-decision code (red on origin/dev, green on the fix): the four conditions of Decision 1, the three link outcomes of Decision 3, and the guard of Decision 5 (two unstable early boots, then portal-first; a stable...",
           "tests/testw5500otdirectonlyonotgw32.py and tests/testboarddetectpersistgate.py (ADR-201) stay green, updated to the moved block with a red mutant each.",
           "scripts/checkrtclayout.py (ADR-239) passes on the built ELF.",
           "Bench by the bench-tester: OTGW32 with W5500 and cable, without stored WiFi (online without the portal); the same without cable (portal); an OTGW32 without W5500 (portal, no crash loop); a Classic without stored WiFi (portal, as today);..."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-336",
+      "title": "The location becomes a general setting asked in onboarding and required for remote telemetry, with unchanged telemetry wire names (amends ADR-318 and ADR-299)",
+      "path": "ADR-336-the-location-becomes-a-general-setting-asked-in-onboarding-and-required-for-remote-telemetry-with-unchanged-telemetry-wire-names-amends-adr-318-and-adr-299.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-12-10",
+      "decision_summary": "The location becomes a general gateway setting under settings.location, asked in onboarding and required before remot...",
+      "topics": [
+        "location",
+        "onboarding",
+        "remote-telemetry",
+        "settings-migration"
+      ],
+      "aliases": [
+        "location as a general setting",
+        "locationlat",
+        "settings.location",
+        "telemetry wire names"
+      ],
+      "components": [
+        "Location setting and its telemetry wire names"
+      ],
+      "symbols": [
+        "remoteTelemetryEvSetting",
+        "remoteTelemetrySettingsSnapshot",
+        "SATweatherlat",
+        "updateSetting"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Keep SATweatherlat and SATweatherlon as the EVSETTING field names, and sat/weatherlat|lon as MQTT topics.",
+          "Translate the field name at both EVSETTING emit points with one shared function.",
+          "Read the old ini keys as aliases, let the new key win explicitly, and dual-write both in 2.0.x.",
+          "Clear the location to 0,0 in updateSetting() when the opt-out is set.",
+          "Reschedule the weather fetch within 60 s of a location change."
+        ],
+        "must_not": [
+          "Emit locationlat or locationlon in an EVSETTING item or as an MQTT topic.",
+          "Raise consentver for this change (same category, same rounding; ADR-302 Decision 2).",
+          "Lock the location behind the SAT switch."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "Host tests on the real updateSetting() and snapshot code: via the new key, the REST alias in lower case and the MQTT command, the EVSETTING field is exactly SATweatherlat/SATweatherlon at 0.1 degree and decodes with tools/remote-telemetr...",
+          "Host test: an ini written by the new firmware, read by the parser at origin/dev e737f1596, gives the same location.",
+          "Host test: a location change reschedules the weather fetch within 60 s (red on e737f1596).",
+          "tests/remotetelemetryprivacysample.cpp, tests/testsatweatherlocationmqtt3016.py, tests/testsatstaticecho3129.py, tests/testlocationoptoutsetting.py and tests/testsatsunelevation.py stay green.",
+          "Tasks: see References."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-337",
+      "title": "The remote telemetry device record carries the location at 0.1 degree and every location change reaches it (amends ADR-302 and ADR-318)",
+      "path": "ADR-337-the-remote-telemetry-device-record-carries-the-location-at-0-1-degree-and-every-location-change-reaches-it-amends-adr-302-and-adr-318.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-12-10",
+      "decision_summary": "The device record gets lat and lon at 0.1 degree, and every location change on a gateway with remote telemetry on rea...",
+      "topics": [
+        "device-record",
+        "location",
+        "remote-telemetry",
+        "retention"
+      ],
+      "aliases": [
+        "device record location",
+        "devices.lat",
+        "location resync"
+      ],
+      "components": [
+        "Location field of the remote telemetry device record and its resync"
+      ],
+      "symbols": [
+        "remoteTelemetryFwSynced",
+        "remoteTelemetryLocSynced",
+        "remoteTelemetryLogin",
+        "remoteTelemetryUpload"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Send the location in its own PATCH, with 1 decimal, or null for 0,0 and for an opted-out gateway.",
+          "Reset the sync flag on every location change, at boot and at telemetry switch-on.",
+          "Keep retrying after a network failure, 5xx or 401, under the existing backoff.",
+          "Null devices.lat/lon 30 days after a device's newest batch, and on a deletion request."
+        ],
+        "must_not": [
+          "Merge the location into the label/firmware/board PATCH.",
+          "Send anything while remote telemetry is off.",
+          "Raise consentver for this field.",
+          "Retry a non-auth 4xx every minute."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "Host test calling the real updateSetting(), snapshot and sync code, for every path (web UI POST, REST with the alias keys, MQTT command, settings.ini upload plus reboot, opt-out, boot with a changed ini): with telemetry on it yields the...",
+          "Host test of the failure cases: no answer and 5xx keep the flag; a non-auth 4xx counts and waits for the next login; a login reply with equal values sends no PATCH.",
+          "PocketBase test of the retention rule and of the migration on a copy of the schema.",
+          "Bench: a change through the web UI, REST and MQTT shows in the device record within 120 s.",
+          "Tasks: see References."
         ]
       },
       "scope": {
@@ -22407,6 +22538,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-299",
+      "target": "ADR-336",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-300",
       "target": "ADR-147",
       "type": "related",
@@ -22535,6 +22672,12 @@
     {
       "source": "ADR-302",
       "target": "ADR-326",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-302",
+      "target": "ADR-337",
       "type": "related",
       "resolved": true
     },
@@ -23073,6 +23216,18 @@
       "resolved": true
     },
     {
+      "source": "ADR-318",
+      "target": "ADR-336",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-318",
+      "target": "ADR-337",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-319",
       "target": "ADR-205",
       "type": "related",
@@ -23447,6 +23602,60 @@
     {
       "source": "ADR-335",
       "target": "ADR-239",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-336",
+      "target": "ADR-051",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-336",
+      "target": "ADR-299",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-336",
+      "target": "ADR-302",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-336",
+      "target": "ADR-318",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-336",
+      "target": "ADR-337",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-337",
+      "target": "ADR-302",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-337",
+      "target": "ADR-317",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-337",
+      "target": "ADR-318",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-337",
+      "target": "ADR-336",
       "type": "related",
       "resolved": true
     }

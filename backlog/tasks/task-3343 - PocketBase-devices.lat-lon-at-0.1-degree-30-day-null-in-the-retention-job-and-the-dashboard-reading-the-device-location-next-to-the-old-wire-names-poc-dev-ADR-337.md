@@ -1,0 +1,43 @@
+---
+id: TASK-3343
+title: >-
+  PocketBase devices.lat/lon at 0.1 degree, 30-day null in the retention job,
+  and the dashboard reading the device location next to the old wire names
+  (poc-dev; ADR-337)
+status: To Do
+assignee: []
+created_date: '2026-12-09T23:15:48Z'
+updated_date: '2026-12-09T23:21:53Z'
+labels:
+  - remote-telemetry
+  - dashboard
+milestone: 2.0.0
+dependencies: []
+references:
+  - >-
+    docs/adr/ADR-337-the-remote-telemetry-device-record-carries-the-location-at-0-1-degree-and-every-location-change-reaches-it-amends-adr-302-and-adr-318.md
+priority: high
+ordinal: 1303000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Collection-point and dashboard part of ADR-337 and ADR-336 (both Proposed). Rollout order: this schema first, then the dashboard, then the firmware task TASK-3341. Builds on T0 (dashboard-builder: the dashboard reads EV_SETTING, case-insensitive). Robert 2026-12-09 (CLI, relayed verbatim by the coordinator): 'Als de locatie van een unit aangepast wordt, moet dit altijd doorgegeven worden aan remote telemetry als dat aanstaat.' The consent text promises deletion after 30 days (data/v2.js:220): the device value follows that promise.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 PocketBase migration adds devices.lat and devices.lon (number, nullable; null = not set); additive, existing records null; tested on a copy of the schema; live before the firmware task goes into a public beta
+- [ ] #2 The hourly retention job sets devices lat/lon to null for every device whose newest batch is older than 30 days (test with synthetic devices); the deletion-on-request procedure and its script null them too
+- [ ] #3 The dashboard reads devices.lat/lon next to EV_SETTING SATweatherlat/satweatherlat (any case) and mqtt_pub weather_lat|lon; the newest value wins; locationlat is read defensively; 0,0 counts as null; a missing field (old schema) counts as null
+- [ ] #4 Golden fixture with the shape of the real decoded events.log lines (setting SATweatherlat and mqtt_pub sat/weather_lat) and synthetic coordinates: the per-day location equals the result at dashboard commit bdc17ea; tests/test_app.py, test_unit.py and test_hot_chunks.py stay green
+- [ ] #5 Deploy check: the number of units with a non-null location before and after the deploy is logged; a drop fails the deploy
+- [ ] #6 Robert's sixth requirement on this side: a device-record PATCH of lat/lon shows on the map within one dashboard refresh (synthetic device, screenshot)
+<!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Architect 2026-12-10: PocketBase migrations exist in two repos (firmware tools/remote-telemetry/pocketbase/pb_migrations and OTGW-dashboard/pocketbase/pb_migrations, the latter with 1764800000_devices_stopped.js on devices). Not verified by the architect which one the live PocketBase runs: confirm that first and put the devices.lat/lon migration there. The firmware PATCH asks ?fields=id,lat,lon and counts as synced only when the echo holds the values (ADR-337 Decision 3).
+<!-- SECTION:NOTES:END -->

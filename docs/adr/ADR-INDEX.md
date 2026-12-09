@@ -318,3 +318,5 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-333 | Proposed | - | While SAT is enabled and not in simulation, a flow temperature that satFlowFeedClass() does not class as fresh (Data-... |
 | ADR-334 | Proposed | - | The frost guard treats SAT as the owner of the setpoint only while SAT is enabled AND not in a hand-back; during an o... |
 | ADR-335 | Proposed | - | On an OTGW32 that has no stored WiFi, the boot resolves the hardware mode and probes Ethernet before the WiFi setup p... |
+| ADR-336 | Proposed | - | The location becomes a general gateway setting under settings.location, asked in onboarding and required before remot... |
+| ADR-337 | Proposed | - | The device record gets lat and lon at 0.1 degree, and every location change on a gateway with remote telemetry on rea... |

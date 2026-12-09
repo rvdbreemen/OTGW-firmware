@@ -11,6 +11,7 @@ supersedes: []
 superseded_by: null
 related:
   - "ADR-317"
+  - "ADR-336"
 topics:
   - "remote-telemetry"
   - "consent"

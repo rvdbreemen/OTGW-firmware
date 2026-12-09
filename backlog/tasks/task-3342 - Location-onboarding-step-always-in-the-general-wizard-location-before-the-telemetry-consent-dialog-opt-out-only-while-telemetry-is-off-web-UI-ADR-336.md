@@ -1,0 +1,39 @@
+---
+id: TASK-3342
+title: >-
+  Location onboarding step always in the general wizard, location before the
+  telemetry consent dialog, opt-out only while telemetry is off (web UI;
+  ADR-336)
+status: To Do
+assignee: []
+created_date: '2026-12-09T23:12:09Z'
+updated_date: '2026-12-09T23:21:39Z'
+labels:
+  - webui
+  - remote-telemetry
+milestone: 2.0.0
+dependencies:
+  - TASK-3341
+references:
+  - >-
+    docs/adr/ADR-336-the-location-becomes-a-general-setting-asked-in-onboarding-and-required-for-remote-telemetry-with-unchanged-telemetry-wire-names-amends-adr-318-and-adr-299.md
+priority: high
+ordinal: 1302000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Web UI part of ADR-336 (Proposed). Robert 2026-12-09: the location is a general setting, always part of onboarding, independent of SAT, and required when remote telemetry is switched on (choice B1: 'Opt-out blijft, behalve met telemetrie'). Copy and the step design come first from otgw-ux-designer, before any code. Depends on the firmware task TASK-3341 for the new keys. Robert 2026-12-09 (CLI, relayed verbatim by the coordinator): 'Als de locatie van een unit aangepast wordt, moet dit altijd doorgegeven worden aan remote telemetry als dat aanstaat.'
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 The copy and the step are designed by otgw-ux-designer first; the agreed copy is quoted in the task notes before the first code commit
+- [ ] #2 A unit that runs telemetry without a location gets the location dialog at the next web UI visit, and telemetry keeps running meanwhile
+- [ ] #3 The web UI posts locationlat/locationlon; the old keys returned by REST GET are in SET_HIDE_ROW, so no row shows twice; opt-out shows the location as not set
+- [ ] #4 Every new string goes through the language packs; the web UI tests run one file at a time and are green; screenshots before and after at 375 px and on desktop with synthetic coordinates; python evaluate.py --quick shows no new FAIL
+- [ ] #5 Bench by otgw-bench-tester: the wizard step, the telemetry switch-on order and the opt-out rule on a real unit; with telemetry on, a location set in the wizard shows in the device record within 120 s; ledger line
+- [ ] #6 The general wizard always shows a location step (confirm or change), with SAT on or off; the location gets its own card in Settings category system (no new rail item), outside the SAT lock (satChangeLoc leaves SAT_LOCK_IDS); SAT Weather keeps its toggle and the Set up a source path and gets an Open in Settings pointer row through selectSettingsCat/consumeReveal; the card ships before the SAT page drops its Location row (ADR-336 Decision 4, otgw-ux-designer PROPOSAL.md section 13)
+- [ ] #7 Switching remote telemetry on shows the location dialog before the ADR-299 consent dialog; without a location telemetry stays off and the consent dialog is not shown; cancelling the location dialog means 'not now' (no final ADR-299 No; architect's reading, open question to Robert in ADR-336, follow his answer); 'Do not use a location' is not offered while telemetry is on
+<!-- AC:END -->

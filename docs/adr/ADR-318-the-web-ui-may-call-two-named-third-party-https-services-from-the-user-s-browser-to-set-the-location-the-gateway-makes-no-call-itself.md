@@ -15,6 +15,8 @@ related:
   - "ADR-219"
   - "ADR-262"
   - "ADR-302"
+  - "ADR-336"
+  - "ADR-337"
 topics:
   - "web-ui"
   - "location"
