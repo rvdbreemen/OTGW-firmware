@@ -316,7 +316,7 @@ No breaking changes to MQTT topics or REST API.
 ## Done gate (task files)
 
 `.githooks/pre-commit` runs `scripts/check_done_gate.py` when a `backlog/tasks/*.md` file is staged (TASK-3332). It looks at
-every staged task file that goes to **Done** in this commit (status Done now, not Done in HEAD; a new file counts as not Done).
+every staged task file that goes to **Done** in this commit (status Done now, not Done in HEAD; a new file counts as not Done, a renamed file is compared with its old path).
 A task that was already Done and only gets a note is never blocked.
 
 An open AC is a `- [ ] #N` line between `<!-- AC:BEGIN -->` and `<!-- AC:END -->`. Definition of Done items are not ACs. For

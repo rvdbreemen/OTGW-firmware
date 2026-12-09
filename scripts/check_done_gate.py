@@ -7,7 +7,7 @@ find what had been closed without evidence. The rule "a waiver is the maintainer
 was enforced only by reviewers who happened to read the file.
 
 What is checked: every staged backlog/tasks/*.md (added, copied, modified, renamed) whose status is Done in the staged
-version and was not Done in HEAD (a new file counts as not Done). A task that was already Done and only gets a note is
+version and was not Done in HEAD (a new file counts as not Done; a renamed file is compared with its old path). A task that was already Done and only gets a note is
 never blocked. The open ACs are the `- [ ] #N` lines between <!-- AC:BEGIN --> and <!-- AC:END -->; Definition of Done
 items are not ACs. Each open AC N needs one line in the file:
 
@@ -68,9 +68,18 @@ def unwaived(new_text, old_text):
     return [n for n in open_acs(new_text) if n not in waived]
 
 
-def staged_task_files(root):
-    r = _git(root, "diff", "--cached", "--name-only", "--diff-filter=ACMR", "--", "backlog/tasks/")
-    return [p for p in r.stdout.splitlines() if p.endswith(".md")]
+def staged_task_changes(root):
+    """(path, path in HEAD) for each staged task file; a rename (the backlog CLI renames the file when the title
+    changes) keeps its old path, so a task that was already Done is not taken for a new one."""
+    r = _git(root, "diff", "--cached", "--name-status", "-M", "--diff-filter=ACMR", "--", "backlog/tasks/")
+    out = []
+    for line in r.stdout.splitlines():
+        parts = line.split("	")
+        if parts[0][:1] in ("R", "C") and len(parts) == 3:
+            out.append((parts[2], parts[1]))
+        elif len(parts) == 2:
+            out.append((parts[1], parts[1]))
+    return [(n, o) for n, o in out if n.endswith(".md")]
 
 
 def staged_text(root, path):
@@ -85,8 +94,8 @@ def head_text(root, path):
 def check(root):
     """List of (path, [open AC numbers without a waiver]) for the staged task files."""
     bad = []
-    for path in staged_task_files(root):
-        missing = unwaived(staged_text(root, path), head_text(root, path))
+    for path, old_path in staged_task_changes(root):
+        missing = unwaived(staged_text(root, path), head_text(root, old_path))
         if missing:
             bad.append((path, missing))
     return bad

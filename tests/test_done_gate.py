@@ -159,6 +159,17 @@ class DoneGate(unittest.TestCase):
         r = self.repo.commit("notes only", enforce=True)
         self.assertEqual(r.returncode, 0, r.stderr)
 
+    def test_renaming_a_task_that_was_already_done_is_not_a_transition(self):
+        # The backlog CLI renames the file when the title changes. The new path has no HEAD version, but the task
+        # was Done before; found by running the gate over the history of origin/dev (29b123e74 renamed 7 Done tasks).
+        # Done long ago with open ACs and no waiver lines (the gate did not exist yet): WARN mode lets it in.
+        self.assertEqual(self.go_done(enforce=False).returncode, 0)
+        renamed = "backlog/tasks/task-9001 - Renamed-task.md"
+        self.repo.git("mv", TASK, renamed)
+        self.repo.write(renamed, task("Done", notes="renamed"))
+        r = self.repo.commit("rename", enforce=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+
     def test_a_task_that_is_not_going_to_done_is_not_checked(self):
         self.repo.write(TASK, task("In Review", notes="x"))
         r = self.repo.commit("review", enforce=True)

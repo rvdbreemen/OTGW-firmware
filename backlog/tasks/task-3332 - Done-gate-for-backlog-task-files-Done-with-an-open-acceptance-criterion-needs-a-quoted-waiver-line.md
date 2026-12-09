@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-09T06:04:45Z'
-updated_date: '2026-12-09T06:44:58Z'
+updated_date: '2026-12-09T06:56:45Z'
 labels:
   - process
 milestone: 2.0.0
@@ -40,4 +40,21 @@ Deviation from the retro text, agreed with the coordinator 07:22: the waiver lin
 Known gap, out of scope (coordinator 07:22): a task whose ACs are all ticked can go to Done without a Final Summary; the gate does not check that (test_all_acs_ticked_passes_even_without_a_final_summary pins it). The gate checks the format of a waiver line, not whether the quote is Robert's; reviewers read the quote (said in backlog-cli.md).
 
 Evidence 2026-12-09: (1) RED, hook of origin/dev (no block 1c) with the script present: python tests/test_done_gate.py -> Ran 11, FAILED (failures=6): test_done_with_open_acs_is_refused_and_lists_them, test_warn_mode_prints_the_same_list_and_lets_the_commit_through, test_one_waiver_missing_is_refused_and_names_that_ac, test_a_malformed_waiver_does_not_count, test_a_new_task_file_that_is_created_done_is_checked, test_parent_of_5881e7974_with_done_and_open_acs_is_refused (the real TASK-3282 file from 5881e7974^, status set to Done, AC6 and AC7 open). (2) GREEN, new hook: Ran 11 tests in 180.462s, OK. (3) Mutants on the real script, each caught: unwaived() returns [] -> 6 failures; transition check dropped (a task already Done is checked again) -> 1 failure (test_a_task_that_was_already_done_is_not_blocked_by_a_notes_edit). (4) tests/test_prepush_bump_check.py, which runs the real pre-commit, Ran 15 OK. Not run: python evaluate.py --quick (no firmware file touched).
+
+2026-12-09 07:5x otgw-docs, measurement of the gate on the history of origin/dev (a773b2629..56548a581), as the coordinator asked (07:46). Method: the real functions of scripts/check_done_gate.py (status_of, open_acs, waived_acs, unwaived) run on every task file of the last 50 commits that move a backlog/tasks file to Done (oldest 2026-12-04 21:55), one commit at a time, old text = the file at <commit>^ (a rename compared with its old path). NOT done this way: the command line of the script and the hook (those are covered by tests/test_done_gate.py); the verdict logic is the same function.
+
+Result: 50 commits, 108 task files that went to Done, 43 flagged (40 %), in 7 of the 50 commits (14 %). 30 of the 43 sit in ONE commit (3ebfed930, the triage of 6 Dec). 65 task files were not flagged (every AC ticked, or a valid waiver line).
+
+| Bucket | Tasks | What it is |
+|---|---|---|
+| A. Right catch, proven later | 11 | Done with open ACs and no waiver, and the task is In Review now: TASK-2904, 3105, 3133, 3143, 3146, 3151, 3263, 3265, 3266, 3271 (from 3ebfed930) and TASK-3250 (c369250a5) |
+| B. Right by the rule, close not judged | 20 | Rest of 3ebfed930, still Done: Robert's blanket instruction of 6 Dec is quoted in prose, no waiver line per AC. The gate would have asked for one per open AC. I did not judge whether each close was right |
+| C. Waiver exists, wrong format | 9 | Robert's waiver is quoted in the notes or Final Summary but not as a line: TASK-2901, 2903, 2949.1, 2949.3, 3091, 3128, 3130 (d3f144a5d), TASK-2980 (c369250a5), TASK-1349 (b66bc1dc0). Fix is one line per AC |
+| D. Closed as obsolete, duplicate or dropped | 3 | TASK-3046 (duplicate of 2984), TASK-1974 (dropped), TASK-3018 (obsolete, the coordinator's OK 2026-12-04 15:28, not Robert's). ACs are moot. Open question for Robert: does an AC that is moot need his waiver, or is another status wanted |
+
+False alarms: bucket C = 9 of 43 = 21 % are format false alarms; with bucket D (policy question) 12 of 43 = 28 %. Confirmed true alarms: bucket A = 11 of 43 = 26 %. Bucket B = 20 of 43 = 47 % cannot be called either way from the files. So the false-alarm rate is at most 28 % of the flagged and 11 % of all 108 Done transitions (12 of 108), the confirmed-right rate is at least 26 % of the flagged. One batch commit dominates: without 3ebfed930 it is 13 flagged of 75 transitions (17 %; 3ebfed930 itself has 33 transitions, 30 flagged), of which A 1, C 9, D 3.
+
+A bug found by this measurement and fixed: the first run flagged 7 tasks in 29b123e74 (my own title rename of seven Done tasks) because a renamed file has no version in HEAD under its new path. The gate now compares a rename with its old path (staged_task_changes, git diff --name-status -M); test_renaming_a_task_that_was_already_done_is_not_a_transition is red on the script without that and green with it. After the fix no rename is flagged.
+
+Reading for WARN to enforce after a week: the format false alarms (bucket C) are avoided by writing the waiver line when the waiver is given, one line per AC; no agent had a way to know the format before today, so the first week measures the format as much as the habit. Not known: how many of bucket B were wrongly closed (the reopen rate of the 3ebfed930 triage is 10 of 30 = 33 %). Not measured: the history before 2026-12-04, and the ticked-but-without-evidence case (the gate does not look at it).
 <!-- SECTION:NOTES:END -->
