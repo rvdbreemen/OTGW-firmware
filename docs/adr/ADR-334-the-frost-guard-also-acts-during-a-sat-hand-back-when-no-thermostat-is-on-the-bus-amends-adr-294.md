@@ -134,7 +134,8 @@ The change is in the frost guard's owner input only. `satOwnsControlSetpoint()` 
 
 - [ ] OQ1: what the boiler does on its own during a hand-back with no thermostat (CS=0, no new setpoint): not traced, boiler behaviour outside our code. Field data from a board without a thermostat would answer it.
 - [ ] OQ2 (Sergeant D, through BlueFlame, information): the guard now acts while SAT is enabled. Entries 460/461 are Robert's decisions and entry 485 is unchanged, so no register entry of Sergeant D is contradicted; he is told for information, and an objection from him becomes a new question.
-- [ ] OQ3 (Robert): acceptance after the host test above, after TASK-3036 has landed (for the flow flag) and after a register entry records Robert's "B".
+- [ ] OQ4 (Robert): release 2.0.0 or 2.1.0? His "B" (register entry 608) names no release. Our advice: 2.0.0. The change is small (the owner input of one function, plus a host test) and the gap it closes exists in 2.0.0 already: the outside-temperature hand-back is shipped today, so without the change a house without a thermostat stays unprotected in 2.0.0 during that hand-back. Risk: one more code path in the frost guard close to the release; the host test and a bench on both boards limit it. With 2.1.0 the gap stays in 2.0.0 and is a known limit for the release notes.
+- [ ] OQ3 (Robert): acceptance after the host test above, after TASK-3036 has landed (for the flow flag), and after OQ4. Robert's "B" is recorded as register entry 608.
 
 ## Related Decisions
 
@@ -145,6 +146,6 @@ The change is in the frost guard's owner input only. `satOwnsControlSetpoint()` 
 ## References
 
 - Robert, Discord DM 1580089705993605211 (2026-12-09 05:12:22 UTC), reply to DM 1580088832580386919.
-- Register entries 460, 461, 485, 472.
+- Register entries 460, 461, 485, 472, 608.
 - `SATcontrol.ino:2853-2869`, `:4275-4278`, `:4520-4530`, `:8209-8210`; `OTDirect.ino:1288`, `:2983`, `:3672` (origin/dev 6ed647e1e).
 - TASK-3036 (flow hand-back), TASK-3021 (frost guard).

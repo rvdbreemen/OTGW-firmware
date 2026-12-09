@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-22T16:43:00Z'
-updated_date: '2026-12-09T05:16:43Z'
+updated_date: '2026-12-09T05:27:30Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -56,4 +56,6 @@ Source: entry 471 in the private SAT register (Sergeant D, Q-470a answer 1: an I
 2026-12-09 06:1x otgw-architect: ADR-333 gets OQ6 (fault vs flow hand-back priority, pending register entry 606 and Q-FAULTSTOP3, TASK-3328); OQ3 now waits on OQ6 too. ADR stays Proposed.
 
 2026-12-09 06:2x otgw-architect: ADR-333 OQ2 decided by Robert 'B' (DM 1580089705993605211, 05:12:22 UTC); worked out as ADR-334 (Proposed, amends ADR-294): frost guard owner = SAT enabled and not handed back (bOutsideTempMissing / bFlowTempMissing). Host test plan in ADR-334 Verification. Register entry for Robert's B still to be written (docs).
+
+2026-12-09 06:2x otgw-architect: ADR-334 OQ4 (release 2.0.0 or 2.1.0, advice 2.0.0) added; Robert's B = register entry 608. No implementation task for ADR-334 exists yet (TASK-3021 is Done).
 <!-- SECTION:NOTES:END -->
