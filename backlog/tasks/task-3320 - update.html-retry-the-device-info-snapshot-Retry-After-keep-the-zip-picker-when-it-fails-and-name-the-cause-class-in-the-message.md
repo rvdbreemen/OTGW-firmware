@@ -3,11 +3,11 @@ id: TASK-3320
 title: >-
   update.html: retry the device/info snapshot (Retry-After), keep the zip picker
   when it fails, and name the cause class in the message
-status: In Progress
+status: Done
 assignee:
   - '@otgw-webui'
 created_date: '2026-12-07T13:18:30Z'
-updated_date: '2026-12-09T05:19:06Z'
+updated_date: '2026-12-09T05:39:10Z'
 labels:
   - webui
 milestone: 2.0.0
@@ -51,3 +51,9 @@ AC6 bench (bench-tester, 2026-12-09 06:17, .76 healthy, build 2.0.0-beta.579+ccc
 
 2026-12-09 AC6 bench (otgw-bench-tester, .76, 2.0.0-beta.579+cccc48e, md5 verified, evidence OTGW-field-data/bench-76/2026-12-09_579_webui/ and _builds/2.0.0-beta.579+cccc48e.md): A1 ok at 320 px and desktop; A2 the same-build line reads 'This unit already runs 2.0.0-beta.579+cccc48e with matching web files. Press Update to send the web files again anyway.' (existing planFor text, untouched by this task; my request wording was imprecise), Update active, not pressed; A3 after a reboot the unit refused for 11 s, the page was normal after 16 s, no 503 text (healthy unit; the 503 path is covered by the page tests only, not on a device).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+2026-12-09 otgw-webui. Pushed cab9600bf on origin/dev (update.html + two tests + bump beta.579 + task notes). Posted in #alpha-testing with the beta.579+cab9600 zip (message 1580096058959200347, covers beta.578 and 579). AC1-AC3 (retry up to 3 reads, Retry-After from header or body retry_after capped at 10 s, 401/403 not retried; failure keeps the intake, GitHub box and picker and names the cause class busy/auth/timeout/net/notjson/http): update-snapshot-retry-3320 RED 6/8 on origin/dev, GREEN 8/8 on the fix; update-preflight-page-3320 (real Chrome, 320 and 1280 px) RED 3/3 on the old page, GREEN 3/3. AC4 (nothing else changed): git diff touches only req, jget, snapshot/readInfo, the export list and preflight; planFor, run and the manual forms untouched; existing update tests green one file per run (50/5/10/18/18/4). AC5 before/after screenshots 320 and 1280 px in OTGW-field-data/ux-3320-2026-12-07/. AC6 bench (otgw-bench-tester, .76, 2.0.0-beta.579+cccc48e, md5 verified, settings 169 keys unchanged): A1 /update loads at 320 px and desktop with the unit line, no 'Could not read the unit'; A2 the same-build zip gives the existing 'already runs ... with matching web files' line, Update active, not pressed; A3 after a reboot the unit refused 11 s and the page was normal after 16 s, no 503 text. Rebased image 579+5466af9 smoke-tested on .76 (md5, version, health, settings diff empty, /update unit line, update.html blob identical to cccc48e). evaluate.py --quick on the pushed tree: Passed 105, Warnings 0, Failed 0. NOT verified: the 503/Retry-After path on a device (healthy unit only; page tests with a fake gateway cover it), a real XHR with a real Retry-After header (the harness sends retry_after in the body), byte equality of the SERVED page between cccc48e and the rebased image (not kept by the bench-tester; shown by identical source blob md5 0121e9aa and an empty git diff), the pushed HEAD cab9600bf itself was built (SUCCESS) but not flashed.
+<!-- SECTION:FINAL_SUMMARY:END -->

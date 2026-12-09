@@ -7,7 +7,7 @@ status: Done
 assignee:
   - '@otgw-webui'
 created_date: '2026-12-05T07:56:00Z'
-updated_date: '2026-12-09T05:19:55Z'
+updated_date: '2026-12-09T05:39:39Z'
 labels:
   - webui
   - sat
@@ -129,4 +129,6 @@ AC7: card 'Location & weather' (v2.js:4900), lat/lon are not rows (v2.js:4922), 
 AC8: reader count per left-out key in the notes (0 control readers each).
 
 NOT tested (open follow-up, not claimed as passed): the device-location tab over https on a real device; a real 409 on a unit with a boiler (force-boiler override; the coordinator queued a 5-line bench request, low priority); native review of the de and el texts; Shift+Tab, arrow keys and screen reader on the tab bar. Two stale comments name removed UI (v2.js:8710, 9334) and go with the next v2.js change.
+
+BENCH FOLLOW-UP 2026-12-09 (otgw-bench-tester, .76, 2.0.0-beta.579+cccc48e, evidence OTGW-field-data/bench-76/2026-12-09_579_webui/): the real 409 with force-boiler is confirmed at the REST level; in the UI the Simulation switch is disabled with the hint 'A real boiler is connected. Bench simulation is unavailable.'. GPS tab with a synthetic position through a localhost forward: POST satweatherlat 52.37 and satweatherlon 4.9, then ui_locationoptout=false because the unit had opted out (intended, ADR-318); denied permission posts nothing and shows 'Location denied: the browser blocked access'; settings.ini diff empty. These two follow-ups are therefore closed for a localhost origin. STILL NOT tested: a real https origin (localhost is a secure context in the browser), native review of the de and el texts, Shift+Tab, arrow keys and a screen reader on the tab bar.
 <!-- SECTION:FINAL_SUMMARY:END -->
