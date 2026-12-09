@@ -1,0 +1,6 @@
+# Allow-list for scripts/check_orphaned_test_refs.py (TASK-3331).
+# One token per line; text after # is a comment. A token listed here is never reported.
+# Add a token only with a reason on the line above it, for example a test that asserts the old
+# name is gone from the UI, or an identifier that is also an ordinary word in test text.
+# Empty on purpose when this file was created: the identifier-like filter (underscore, digit or inner
+# capital) already keeps ordinary words out.

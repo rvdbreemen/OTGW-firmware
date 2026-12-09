@@ -3,9 +3,11 @@ id: TASK-3331
 title: >-
   Pre-push check for orphaned test references: a src commit that removes or
   renames an identifier a test still uses
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-09T06:03:13Z'
+updated_date: '2026-12-09T06:28:16Z'
 labels:
   - process
 milestone: 2.0.0
@@ -22,8 +24,22 @@ Source: OTGW-field-data/_retro/2026-12-09.md finding 1 (host tests left red by s
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Red on 90b748952: the check names tests/test_sat_consumption.py, tests/webui/sat-hot-water-one-card.test.mjs and tests/webui/sat-target-not-in-settings.test.mjs
-- [ ] #2 Green on 285eacd62 (the repair commit): the check passes
-- [ ] #3 A host test runs the real script on a temporary git repository: red when a commit removes an identifier a test still uses, green when the same range also fixes the test; run output quoted
-- [ ] #4 pre-push calls the script; first week it only warns (the switch to refuse is a dated line in the script and the task notes); an allow-list file exists and is documented
+- [x] #1 Red on 90b748952: the check names tests/test_sat_consumption.py, tests/webui/sat-hot-water-one-card.test.mjs and tests/webui/sat-target-not-in-settings.test.mjs
+- [x] #2 Green on 285eacd62 (the repair commit): the check passes
+- [x] #3 A host test runs the real script on a temporary git repository: red when a commit removes an identifier a test still uses, green when the same range also fixes the test; run output quoted
+- [x] #4 pre-push calls the script; first week it only warns (the switch to refuse is a dated line in the script and the task notes); an allow-list file exists and is documented
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Reuse check: no open-source tool fits (the check needs the removed tokens of a git diff against the test tree at the pushed tip, wired into our pre-push); it follows scripts/check_prerelease_bump.py (same --pre-push/--range/--root/--ref shape, same branch rules). About 190 lines of Python, stdlib only.
+
+Design (agreed with the coordinator 2026-12-09 07:09 and 07:14): per non-merge commit touching src/, tokens of 6+ characters from removed diff lines that no added line of the same commit has, only identifier-like ones (underscore, digit or inner capital), only when gone from src/ at the tip; then git grep -lw in tests/ and test/host/ at the tip; test files that any commit of the push touches are not reported. KNOWN BLIND SPOT, stated in the script header: names that are one lowercase word (for example process) are not seen. The filter exists because the unfiltered check gave 3 false alarms (widest, divided, commit 6620332fc) in the last 50 src commits.
+
+Evidence AC1/AC2, real script, --range c^..c: 90b748952 names tests/test_sat_consumption.py (SAT_L3), tests/webui/sat-hot-water-one-card.test.mjs (SAT_L2, SAT_L3) and tests/webui/sat-target-not-in-settings.test.mjs (SAT_L2, SAT_L3), nothing else; 285eacd62 prints nothing, exit 0. Survey of the last 50 non-merge src commits on origin/dev, each as its own range (stricter than a push): before the identifier filter 2 commits gave output (90b748952 true, 6620332fc 3 false); the filter removes the 3 and keeps the 3 true files. Tests that run the real history fail with a fetch --unshallow hint when a commit is missing, they never skip.
+
+Evidence AC3, tests/test_check_orphaned_test_refs.py (20 tests, 41 passed together with test_prepush_bump_check.py and test_backlog_prepush_task_id.py, 266 s): temporary git repos for red (removed identifier still used by a test), green (same range fixes the test, or touches it), rename, moved inside src/, still used elsewhere in src/, short token, allow-list, filter (SAT_L3/sendApiBusyLowHeap/satSetL2 reported, widest/divided/process not), mode and date, pre-push stdin, skipped refs. Mutants of the real script go red: dropping the touched-file rule fails test_green_test_touched_in_the_same_commit; dropping the identifier filter fails test_plain_lowercase_words_are_not_reported and test_blind_spot_single_lowercase_word_name_is_not_seen; dropping the gone-from-src rule fails test_still_used_elsewhere_in_src_is_not_flagged. python evaluate.py --quick: 104 passed, 0 warnings, 0 failed.
+
+Evidence AC4: .githooks/pre-push runs the script with the ref lines; TestHookWiring runs the real hook in a temporary repository: with the new hook it prints [orphan-ref] ... tests/test_core.py uses legacyCounterName and exits 0, with the hook from HEAD (no call) both hook tests fail. Mode: warn-only, REFUSE_FROM = 2026-12-16 is the EARLIEST date, not an automatism: the switch to refuse happens only after the false-alarm overview of the first week and the coordinator's confirmation. scripts/orphaned_test_refs.allow exists (empty, documented), .githooks/README.md has the third check. Bypass: OTGW_ORPHANREF_HOOK_DISABLE=1. The hook line is a push-gate change: pushed only in the coordinator's slot.
+<!-- SECTION:NOTES:END -->
