@@ -3,10 +3,10 @@ id: TASK-3253
 title: >-
   SAT underfloor cold cutoff without hysteresis: heating resumes above 22.0
   (entry 592, amends ADR-311 decision 3)
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-04T13:22:00Z'
-updated_date: '2026-12-07T20:13:24Z'
+updated_date: '2026-12-09T22:14:36Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -39,7 +39,7 @@ Implementer: otgw-dev. ADR: ADR-322 (Proposed, amends ADR-311 decision 3, otgw-a
 - [x] #4 tests/test_sat_cold_cut_min_burn.py mutant (lines 239-240) updated to the new latch line; shown red on the mutant and green on the fix
 - [x] #5 Gate: flap simulation (sim_sat_cold_hysteresis_day.cpp with cold 22.0, band 0 vs 0.5) run by otgw-poc-dev; starts/day, CH on-edges and room error recorded in this task, plus the count of PWM paused/resumes pairs (flag writes) next to the underfloor flap count (TASK-3255: 2 flag writes per heating-off, worst case 120 per hour when unbanded); more than 2 extra starts/day median goes to Sergeant D before shipping; noted as radiator-house model
 - [x] #6 Amending ADR-322 on ADR-311 decision 3 written (Proposed), README note on ADR-311, adr relate both ways; acceptance only after the sim result and Robert's yes
-- [ ] #7 python evaluate.py --quick no new FAIL; esp32-combo build; bench run by otgw-bench-tester in underfloor mode shows the cut at 22.0 and the resume at 22.1 in the narration
+- [x] #7 python evaluate.py --quick no new FAIL; esp32-combo build; bench run by otgw-bench-tester in underfloor mode shows the cut at 22.0 and the resume at 22.1 in the narration
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -70,3 +70,9 @@ AC5 ticked by otgw-poc-dev 2026-12-07 14:5x (coordinator 14:56 accepted the gate
 
 21:1x TASK-3253 host evidence (wt-sat; SATcontrol.ino: satGetColdHysteresis() 0.0 underfloor / 0.5 radiators, SAT_COLD_HYSTERESIS_FLOOR_C). Red on old code: tests/test_sat_cold_hysteresis_per_system_3253.py failures=5; green with the patch 5/5. Related files, one at a time, all OK: cold_setpoint_underfloor 5, cold_hysteresis_source 4, cold_hysteresis_day 1, cold_cut_min_burn 12 (mutants band-no-wait and cutoff-waits RED, fix green), pwm_override 84, overshoot_sustain 83, slave_lowload 12, tolerance_band 30, mode_guards_3151 12, pwm_anchors 67, hp_pwm 35, no_return_ignition 19, continuous_startup 11, pwm_start_limit 27, dhw_schedule_3151 4, pwm_frozen_flow_dhw 12, pwm_tap_replay 6, ceiling_paths 9, cycle_classifier 44, zone_aggregation 16, max_tset 38, follow_thermostat 48, frost_guard 24, sim_boiler_model 8, loop_integration 26. Evaluator quick gate: 104 pass, 0 warn, 0 fail. NOT verified: build, bench (AC7), ADR-322 acceptance (architect, AC6).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+AC7 evidence, 2026-12-09. Code commit d7f45467f (2.0.0-beta.581+d7f4546), pushed 23:13 as 56548a581..d7f45467f; ls-remote origin dev = d7f45467f3fecc94cdd7e2963a8a766ea2e3f2b3, git cherry empty. Gates: python evaluate.py --quick 104 pass, 0 fail at the rebase; esp32-combo build 'Build completed successfully!', 4 images (build3253.log); SAT host tests 146 of 147 files pass, 0 fail, 1 existing skip (test_sat_classifier_parity.py). Host test tests/test_sat_cold_hysteresis_per_system_3253.py red on the old SATcontrol.ino (5 failures), green 5/5 on the fix. Bench (otgw-bench-tester, .76, ledger OTGW-field-data/_builds/2.0.0-beta.581+d7f4546.md, data OTGW-field-data/bench-76/2026-12-09_581_3253/): underfloor cut at 22.0, resume at 22.2 and 22.1 (inside the 22.0 < request <= 22.5 window, forced through the sensor_dropout simulation); radiator no resume at 28.4 and 28.7, resume at 28.9; settings diff empty. The new side is measured on the bench; the old side (what the old code did in that window) comes only from the host test red-then-green. NOT measured on the bench: PWM paused/resume writes, a real flame, the PIC platform. ADR-322 stays Proposed until Robert's yes (AC6).
+<!-- SECTION:FINAL_SUMMARY:END -->
