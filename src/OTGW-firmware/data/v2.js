@@ -7679,9 +7679,11 @@
   }
   // The boiler link the connection panel shows (CONN.boiler.s from /v2/health).
   function satBoilerLinkDown() { return CONN.boiler.s === 'st-down'; }
-  // The SAT settings live on the SAT page (TASK-1211): Control view, group Weather. Latitude gets
-  // the focus; while SAT is off its fields are locked, so the group heading gets it instead.
-  function satOpenWeatherSettings() { satOpenSetting('location', 'settings'); }
+  // TASK-3345: two callers, two functions. 'Set up a source' (state paused_outside) opens the SAT Weather settings; the Technical
+  // hint 'Set your location under ...' opens the Location row. Both end on the Location row of the SAT Settings tab; while SAT is
+  // off its fields are locked, so the card heading gets the focus instead (satOpenSetting).
+  function satOpenWeatherSettings() { satOpenSetting('location'); }
+  function satOpenLocation() { satOpenSetting('location'); }
   // Opens a SAT setting on the SAT Settings tab (TASK-3284): the row's control gets the focus; while SAT is off the
   // fields are locked, so the card heading gets it instead.
   function satOpenSetting(key) {
@@ -8758,7 +8760,7 @@
         lh.setAttribute('data-sig', sig); lh.textContent = '';
         var parts = t('tools.sat_geo_hint').split('{{link}}');
         var a = document.createElement('button'); a.type = 'button'; a.className = 'sat-link';
-        a.textContent = t('tools.sat_geo_link'); a.addEventListener('click', satOpenWeatherSettings);
+        a.textContent = t('tools.sat_geo_link'); a.addEventListener('click', satOpenLocation);
         lh.appendChild(document.createTextNode(parts[0])); lh.appendChild(a); lh.appendChild(document.createTextNode(parts[1] || ''));
         // TASK-3227: one button opens the location dialog (automatic from the internet address, or typed)
         lh.appendChild(document.createTextNode(' '));

@@ -1035,4 +1035,4 @@ html[data-theme="dark"]{--accent:var(--brand-cyan);--nav:#383838;--tile-off:#545
   .srow.loc-row .slbl{flex:1 1 260px;min-width:0}
   .srow.loc-row .loc-val{display:flex;align-items:center;gap:10px;flex:0 1 auto;flex-wrap:wrap;justify-content:flex-end}
   .srow.loc-row .loc-val-txt{font-weight:600} .loc-rowbtn{padding:6px 14px;min-height:44px}
-  @media (max-width:560px){.srow.loc-row{flex-direction:column;align-items:stretch}.loc-in{padding:16px 14px}.loc-btns{flex-direction:column}.loc-btns button{width:100%}}
+  @media (max-width:560px){.srow.loc-row{flex-direction:column;align-items:stretch}.srow.loc-row .slbl{flex:0 0 auto}.loc-in{padding:16px 14px}.loc-btns{flex-direction:column}.loc-btns button{width:100%}}
