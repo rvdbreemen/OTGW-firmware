@@ -7,6 +7,9 @@
 #      src/libraries carries its own _VERSION_PRERELEASE bump (scripts/check_prerelease_bump.py).
 #      A rebase runs no commit hooks, so this is where a dropped bump is caught. Branches only; main,
 #      release/* and tags are not checked. Maintainer only: OTGW_BUMP_HOOK_DISABLE=1
+#   3. Orphaned test references (TASK-3331): an identifier a pushed src/ commit removes or renames must not
+#      still be used by a test the push leaves untouched (scripts/check_orphaned_test_refs.py). Warn-only
+#      until the coordinator confirms the switch to refuse. Bypass: OTGW_ORPHANREF_HOOK_DISABLE=1
 # origin/dev not fetched: each check warns and limits itself to what it can see.
 _refs=$(cat)
 _py=""
@@ -32,5 +35,11 @@ elif [ -f scripts/check_prerelease_bump.py ]; then
     printf '%s\n' "$_refs" | "$_py" scripts/check_prerelease_bump.py --pre-push || _rc=1
 else
     echo "[bump] warning: scripts/check_prerelease_bump.py missing; bump check skipped" >&2
+fi
+if [ "${OTGW_ORPHANREF_HOOK_DISABLE:-0}" = "1" ]; then
+    echo "[orphan-ref] pre-push check disabled (OTGW_ORPHANREF_HOOK_DISABLE=1)" >&2
+elif [ -f scripts/check_orphaned_test_refs.py ]; then
+    printf '%s
+' "$_refs" | "$_py" scripts/check_orphaned_test_refs.py --pre-push || _rc=1
 fi
 exit $_rc
