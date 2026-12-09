@@ -3,11 +3,11 @@ id: TASK-3332
 title: >-
   Done gate for backlog task files: Done with an open acceptance criterion needs
   a quoted waiver line
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-09T06:04:45Z'
-updated_date: '2026-12-09T06:56:45Z'
+updated_date: '2026-12-09T23:35:16Z'
 labels:
   - process
 milestone: 2.0.0
@@ -58,3 +58,20 @@ A bug found by this measurement and fixed: the first run flagged 7 tasks in 29b1
 
 Reading for WARN to enforce after a week: the format false alarms (bucket C) are avoided by writing the waiver line when the waiver is given, one line per AC; no agent had a way to know the format before today, so the first week measures the format as much as the habit. Not known: how many of bucket B were wrongly closed (the reopen rate of the 3ebfed930 triage is 10 of 30 = 33 %). Not measured: the history before 2026-12-04, and the ticked-but-without-evidence case (the gate does not look at it).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Done gate for backlog task files, WARN mode. On origin/dev since 231ef3fe9 (ec02d3980 gate, f3785f2a8 rename fix and history measurement, 231ef3fe9 register pointer). Pre-commit block 1c runs scripts/check_done_gate.py when a staged backlog/tasks/*.md file goes to Done (status Done now, not Done in HEAD; a new file counts as not Done, a renamed file is compared with its old path). A task that goes to Done with an AC in the AC block still open and no waiver line `Waiver AC<N> (Robert, DM <id> | interactive HH:MM): "<quote>"` is listed on stderr as [done-gate]. ENFORCE = False: the gate warns and lets the commit through; switching to enforce needs the coordinator's OK after a week of WARN (coordinator, 2026-12-09 08:00). No bypass variable; OTGW_DONE_GATE=enforce exists only for the tests.
+
+Evidence per AC (all from tests/test_done_gate.py, which runs the real pre-commit and the real script in a scratch repo):
+AC1 (red on the parent of 5881e7974 with Done set and ACs open): test_parent_of_5881e7974_with_done_and_open_acs_is_refused takes the real TASK-3282 file from 5881e7974^, sets it Done with AC6 and AC7 open: refused, both listed. Plus test_done_with_open_acs_is_refused_and_lists_them.
+AC2 (green with a waiver line per open AC): test_a_waiver_line_per_open_ac_lets_it_through passes; test_one_waiver_missing_is_refused_and_names_that_ac and test_a_malformed_waiver_does_not_count show a missing or malformed line does not pass.
+AC3 (host test on the real script, red without the check, green with): against the old pre-commit without block 1c, 6 of 11 tests failed (red); with it 12 of 12 OK on the pushed HEAD 231ef3fe9, 211 s. Mutants: unwaived() returning [] gives 6 failures; dropping the transition check gives 1. tests/test_prepush_bump_check.py 15 OK.
+AC4 (documented; pre-commit calls the script only when a task file is staged): docs/guides/backlog-cli.md, section "Done gate (task files)". test_a_commit_without_task_files_runs_no_check shows no call without staged task files.
+WARN-only proof for every session: test_warn_mode_prints_the_same_list_and_lets_the_commit_through ... ok.
+
+Measured on the history of origin/dev (note in this task, 2026-12-09 07:5x): 50 commits, 108 Done transitions, 43 flagged (40 %): 11 right and proven later (now In Review), 20 right by the rule but the close not judged, 9 format false alarms (Robert's waiver quoted but not as a line, 21 % of the flagged), 3 moot-AC closes (28 % with those). The measurement found a rename false alarm (29b123e74), fixed with git diff -M and a red/green test.
+
+NOT verified: the case "ticked without evidence" (the gate does not look at it); all ACs [x] but no Final Summary passes (pinned by a test); history before 2026-12-04; the CLI path under ENFORCE on real commits (only in the scratch repo). Open for Robert, through the coordinator: does a moot AC need a waiver, or another status. Follow-up: enforce after a week of WARN, needs the coordinator's OK.
+<!-- SECTION:FINAL_SUMMARY:END -->
