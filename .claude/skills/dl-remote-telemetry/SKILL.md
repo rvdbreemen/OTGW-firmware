@@ -110,6 +110,9 @@ printed, never written to pull.log, run_params.json or summary.md. No credential
 question, with the options) for a time-limited impersonate token only for a run that needs frame-level or SAT
 evidence. Without a token the skill falls back to tier A.
 
+Where the dashboard address, the token file path and the other places for this laptop are written down (no secrets):
+`OTGW-field-data/_comms/where_things_are.md`.
+
 ## What the charts mean (top 3 of the chart spec, ranked by what Sergeant D asked for)
 
 1. **Room temperature vs room setpoint**, flame band for central heating only (the flame lane is hidden while
