@@ -105,7 +105,8 @@ class LongRunTarXz(unittest.TestCase):
         self.build()
         text = (self.run / "summary.txt").read_text(encoding="utf-8")
         self.assertIn("one file", text)
-        self.assertRegex(text, r"2-3 minutes|2 to 3 minutes")
+        self.assertIn("about 2-3 minutes", text)
+        self.assertIn("up to about 10 minutes on a slow or busy PC", text)
 
     def test_analyze_capture_reads_the_new_and_the_old_archive_alike(self):
         new = self.build()

@@ -3726,8 +3726,9 @@ def build_upload_zip(cap, transcript, hourly, limit=UPLOAD_LIMIT_BYTES, zip_only
         # (zip_only) keeps the earlier build: the zips go in as they are.
         expand = bool(hourly) and not zip_only
         say(f"Upload: the zip is {size / 1e6:.1f} MB, more than one Discord attachment ({limit / 1e6:.0f} MB); "
-            f"packing a .tar.xz now. This xz step takes about 2-3 minutes on a 24 h run: it is not hanging.")
-        print("Packing the upload as .tar.xz: this takes about 2-3 minutes on a 24 h run, please wait.", flush=True)
+            f"packing a .tar.xz now. This xz step takes about 2-3 minutes on a 24 h run, up to about 10 minutes on a slow or busy PC: it is not hanging.")
+        print("Packing the upload as .tar.xz: this takes about 2-3 minutes on a 24 h run, up to about 10 minutes on a "
+              "slow or busy PC, please wait.", flush=True)
         write_tar_xz_verified(xz, items, expand_hours=expand)
         xz_size = xz.stat().st_size
         target.unlink()

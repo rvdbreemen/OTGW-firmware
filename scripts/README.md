@@ -195,7 +195,7 @@ summary, crash log, core dump and device state and `<run folder>-upload-part2.ta
 A long run (TASK-3166) is packed differently: its hour zips are already deflated, so xz cannot shrink them. When the zip would need more than
 one part, the tool writes ONE `<run folder>-upload.tar.xz` (xz preset 6) in which every `hours/YYYYMMDD-HH.zip` is unpacked into
 `hours/YYYYMMDD-HH/<files>`, byte for byte. On a real 24 h run that is about 13 MB instead of two parts of 24 MB. The xz step runs once at stop and takes
-about 2-3 minutes (the tool says so); it is not hanging. `--zip` keeps the earlier build (the hour zips go in as they are, a big run needs two parts).
+about 2-3 minutes, up to about 10 minutes on a slow or busy PC (the tool says so); it is not hanging. `--zip` keeps the earlier build (the hour zips go in as they are, a big run needs two parts).
 To open a `.tar.xz`: 7-Zip on Windows (right-click, 7-Zip, Extract here; twice if it shows a `.tar` inside), or `tar -xf <file>.tar.xz` on Linux, macOS
 and Windows 10 1803 and later (`tar.exe`). The analyze-capture skill (`capture_summary.py`) reads both the new `hours/<hour>/` folders and the older `hours/<hour>.zip` files.
 

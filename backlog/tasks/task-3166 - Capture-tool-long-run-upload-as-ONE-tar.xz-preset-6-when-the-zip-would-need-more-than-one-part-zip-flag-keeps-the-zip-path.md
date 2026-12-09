@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@otgw-poc-dev'
 created_date: '2026-11-28T21:09:00Z'
-updated_date: '2026-12-09T06:00:40Z'
+updated_date: '2026-12-09T06:33:04Z'
 labels:
   - tools
 milestone: 2.1.0
@@ -48,4 +48,8 @@ xz measurement, 2026-12-09, laptop on BelowNormal, commit charge 72-76 % at star
 Limiter: xz CPU, not disk. CPU time / wall time is 0.85, 0.75 and 0.91 and the whole run reads only 117 MB, which the laptop SSD serves in seconds; xz preset 6 is single-threaded, so wall time follows the CPU speed of the one core and grows when another process takes it (run 2). Spread of the clean figure: CPU 248-266 s (7 %), wall 284-354 s. For comparison the same set with --zip (old two-part route, no xz): 51.0 s wall, 48.3 s CPU, two files (32.1 MB + a small one). So the one-file route costs about 5-6 minutes more on this machine than the old two-part zip; on the field machine the earlier real 24 h figure was 143 s CPU, 116 MB (earlier note). What would have changed the decision: a wall time over 10 minutes on a clean machine. It is under 6 minutes, so the xz step stays default.
 
 Follow-up point (coordinator OK 2026-12-09 06:37, text only after the measurement): when one tar.xz does not fit the 24 MB limit, build_upload_zip spends a full xz pass on it and then splits and compresses the data again. A first run with poorly compressible data showed 631 s wall / 519 s CPU and two files (24.2 MB + small): twice the work for a worse result. Needs its own code change with a red-then-green test on the real function, only after the coordinator agrees. Stop message text: change to 'about 2-3 minutes, up to about 10 minutes on a slow or busy PC' (text change, not yet made).
+
+Stop message (coordinator OK 2026-12-09 06:37): the xz-step line now says 'about 2-3 minutes on a 24 h run, up to about 10 minutes on a slow or busy PC' (console and summary.txt), README updated. Red then green on the real function: test_summary_names_the_one_file_and_the_xz_duration asserts the new text and failed on the old text (1 failed), then tests/test_capture_longrun_tarxz.py 5 passed.
+
+Double xz pass when one archive does not fit (follow-up point): recommendation is NOT to change code now. Reason: it needs data that compresses about twice as badly as the real 24 h set (real set 13.4 MB for the one file, limit 24 MB; the first synthetic set with poorly compressible text gave 24.2 MB), so it is a rare path, and the only cheap fixes are heuristic (a sample-based size prediction can mispredict at the border and then costs the same) or give a bigger part 2 (reuse of pass 1 as part 2 carries the essentials twice). The cost when it happens is bounded: 631 s wall on the loaded laptop, and the new message already says up to about 10 minutes. If a field upload ever hits it, revisit with that capture as the red case.
 <!-- SECTION:NOTES:END -->
