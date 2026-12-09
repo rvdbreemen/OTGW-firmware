@@ -14061,7 +14061,7 @@
     },
     {
       "id": "ADR-332",
-      "title": "SAT minimum start setpoint: a user setting, default 22, floors the CS only until the flame lights; PWM OFF, cold cutoff and hot water keep their values (amends ADR-199)",
+      "title": "SAT minimum start setpoint: a user setting, default 22, floors the CS only until the flame lights; the PWM off phase, cold cutoff and hot water keep their values (amends ADR-199)",
       "path": "ADR-332-sat-minimum-start-setpoint-a-user-setting-default-22-floors-the-cs-only-until-the-flame-lights-pwm-off-cold-cutoff-and-hot-water-keep-their-values-amends-adr-199.md",
       "format": "canonical",
       "status": "Proposed",
@@ -14105,7 +14105,7 @@
           "Expose the setting with the same name in settings, REST, MQTT (setting command and retained topic), settings help and the web UI."
         ],
         "must_not": [
-          "Lift the PWM OFF phase CS 10, the cold cutoff CS 10, the hot-water CS, the CS of SAT off or of the frost guard.",
+          "Lift the PWM off phase CS 10, the cold cutoff CS 10, the hot-water CS, the CS of SAT off or of the frost guard.",
           "Floor the no-return start-up window of entry 263 (:1720, :2562) unless Sergeant D says so (TASK-3269 AC7).",
           "Change any CS for a user who leaves the default 22."
         ],
@@ -14115,7 +14115,7 @@
         "verification": [
           "before flame-on, the CS is at least 35 in PWM ON and in a continuous start;",
           "after flame-on, SAT's own CS returns, and a mutant that keeps the floor goes red;",
-          "the PWM OFF phase sends 10;",
+          "the PWM off phase sends 10;",
           "the cold cutoff sends 10;",
           "at the default 22, the CS is identical to origin/dev on every path, for radiators and underfloor."
         ]
@@ -14165,7 +14165,7 @@
       "context_scope": "selective",
       "decision_contract": {
         "must": [
-          "Use the existing classification: satFlowFeedClass() with SATFLOWVALIDMS 60 s. Do not add a second timer.",
+          "Use the existing classification: satFlowFeedClass() with SATFLOWVALIDMS 60 s. Do not add a second timer. The class is already \"no valid flow sample for 60 s\": a Data-Invalid reply does not refresh the feed, so the class turns DataInvalid...",
           "Hand back once per missing period (CS=0, CH=1, MM=T through satDisable()), as a pause with SAT still enabled: no restore of SH=, SW=, TC= (entry 240 applies only to a real stop).",
           "While the flag is set, SAT sends nothing of its own (the same gate position as the outside-temperature hand-back in satRestartStep()).",
           "Publish the state: status JSON field flowtempmissing, retained MQTT sat/flowtempmissing, and one narrate line on entry and one on resume.",
@@ -14178,12 +14178,80 @@
           "Restore PWM or a saved mode on resume. The start is the ADR-305 start in continuous. Q-START1 (asked 2026-12-07) is about the same question for the outside-temperature hand-back; if Sergeant D answers A there, the same answer applies her..."
         ],
         "exceptions": [
-          "A boot where ID25 was never received: the 60 s counts from the end of the boot silence (entry 388), so the hand-back does not fire on the first pass after a boot. This is OUR INTERPRETATION: entry 472 does not cover the boot.",
+          "A boiler whose ID25 is Unknown-DataID (class Unsupported) is not fresh at once and for good, so SAT hands back and never takes over. That follows from entries 470/471 (ID25 is the input SAT relies on); it is listed here so nobody mistake...",
+          "A boot where ID25 was never received: it counts as missing only 360 s after the boot (SATFLOWNEVERGRACEMS, TASK-3036 fix at wt-sat 93f0a4080), the 300 s thermostat-quiet wait of SAT's own PM=25 plus 60 s for one answer. The first build u...",
+          "While SAT has handed back for a missing flow, it keeps its own PM=25 read of ID25 running (gate bActive || bFlowTempMissing, and a call in the flow-gate branch; TASK-3036 fix). A read only: no CS, CH or MM. OUR INTERPRETATION, open as OQ5.",
           "An OpenTherm loss (bOtLinkLost) already hands back through its own path. The flow gate does not send a second hand-back during a loss."
         ],
         "verification": [
           "Host test on the real code (TASK-3036 AC1): a Data-Invalid ID25 reply held for 60 s gives the hand-back (CS=0, CH=1, MM=T) and the flag on the fix; on the old code it gives PWM idle and the continuous setpoint. A single Data-Invalid repl...",
           "Bench (TASK-3036 AC2) with the SAT simulator, through otgw-bench-tester."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-334",
+      "title": "The frost guard also acts during a SAT hand-back when no thermostat is on the bus (amends ADR-294)",
+      "path": "ADR-334-the-frost-guard-also-acts-during-a-sat-hand-back-when-no-thermostat-is-on-the-bus-amends-adr-294.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-12-09",
+      "decision_summary": "The frost guard treats SAT as the owner of the setpoint only while SAT is enabled AND not in a hand-back; during an o...",
+      "topics": [
+        "frost-guard",
+        "hand-back",
+        "no-thermostat",
+        "sat"
+      ],
+      "aliases": [
+        "ADR-333 OQ2",
+        "entry 460",
+        "entry 461",
+        "frost guard during hand-back"
+      ],
+      "components": [
+        "SAT frost guard owner check"
+      ],
+      "symbols": [
+        "satFrostGuardDecide",
+        "satFrostGuardService",
+        "satOwnsControlSetpoint"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "The owner input of satFrostGuardService() is \"SAT enabled and not handed back\", where handed back means state.sat.bOutsideTempMissing or state.sat.bFlowTempMissing (the latter once TASK-3036 lands), plus the existing user-CS term.",
+          "All other ADR-294 rules stay: thresholds 6.0 / 7.0 C fixed (entry 485), measured room sources only, 60 s boot wait, no action in monitor mode, during a flash or while satreleasePending, a thermostat on the bus blocks the guard, commands...",
+          "When the hand-back ends and SAT takes over, the guard ends without a CS=0 (the ADR-294 \"SAT taking over ends the guard\" rule); SAT's next tick sends its own CS, CH and MM."
+        ],
+        "must_not": [
+          "No change to satOwnsControlSetpoint() or its callers in OTDirect.ino.",
+          "No new setting, MQTT topic or Home Assistant entity.",
+          "No frost guard action during a hand-back on a board where a thermostat is seen."
+        ],
+        "exceptions": [
+          "The restart hand-back at boot (satquietHandedBack, SATcontrol.ino:4500-4505) is covered by the 60 s boot wait of ADR-294 and by the outside-temperature flag once it is set; it gets no separate term."
+        ],
+        "verification": [
+          "Host test, extending tests/testsatfrostguard.py (compiles the real marked block and the real owner wiring):",
+          "SAT enabled, outside hand-back, no thermostat, room 5.9 C: ENTER (red on origin/dev 6ed647e1e, where the owner check gives NONE).",
+          "Same with the flow hand-back flag: ENTER.",
+          "Same with a thermostat seen: NONE.",
+          "SAT enabled and controlling (no hand-back), room 5.9 C: NONE.",
+          "Guard active, hand-back ends: DROP, and no CS=0 is queued.",
+          "satreleasePending set: no action.",
+          "Bench (otgw-bench-tester): OT-Direct master mode and Classic + S3, SAT enabled, no thermostat, outside temperature source removed, room fed over MQTT at 5.0 and 7.5 C; expect CS=30/CH=1 and the release."
         ]
       },
       "scope": {
@@ -22097,6 +22165,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-294",
+      "target": "ADR-334",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-295",
       "target": "ADR-107",
       "type": "related",
@@ -23233,6 +23307,24 @@
     {
       "source": "ADR-333",
       "target": "ADR-305",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-333",
+      "target": "ADR-334",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-334",
+      "target": "ADR-294",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-334",
+      "target": "ADR-333",
       "type": "related",
       "resolved": true
     }

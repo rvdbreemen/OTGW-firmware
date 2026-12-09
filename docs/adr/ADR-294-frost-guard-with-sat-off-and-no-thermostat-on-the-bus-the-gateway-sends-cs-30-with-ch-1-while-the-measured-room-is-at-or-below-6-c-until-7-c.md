@@ -11,6 +11,7 @@ supersedes: []
 superseded_by: null
 related:
   - "ADR-333"
+  - "ADR-334"
 topics:
   - "frost protection"
   - "sat off"
