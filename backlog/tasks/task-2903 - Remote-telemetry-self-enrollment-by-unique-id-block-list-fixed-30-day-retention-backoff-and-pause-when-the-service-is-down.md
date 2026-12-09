@@ -1,13 +1,13 @@
 ---
 id: TASK-2903
 title: >-
-  Cloud recorder: self-enrollment by unique id, block list, fixed 30-day
+  Remote telemetry: self-enrollment by unique id, block list, fixed 30-day
   retention, backoff and pause when the service is down
 status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-15T13:17:00Z'
-updated_date: '2026-12-05T07:45:00Z'
+updated_date: '2026-12-09T05:31:16Z'
 labels:
   - cloud-recording
 dependencies: []

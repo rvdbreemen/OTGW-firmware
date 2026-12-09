@@ -1,13 +1,13 @@
 ---
 id: TASK-2902
 title: >-
-  Derive the SAT_EVENT record list for the cloud recording from the firmware's
-  SAT code
+  Derive the SAT_EVENT record list for the remote telemetry recording from the
+  firmware's SAT code
 status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-15T12:19:00Z'
-updated_date: '2026-12-07T09:32:52Z'
+updated_date: '2026-12-09T05:31:10Z'
 labels:
   - cloud-recording
   - sat

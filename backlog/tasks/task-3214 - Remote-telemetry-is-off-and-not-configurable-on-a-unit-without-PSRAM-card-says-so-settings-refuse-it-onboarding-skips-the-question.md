@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-02T22:52:00Z'
-updated_date: '2026-12-04 00:08'
+updated_date: '2026-12-09T05:33:02Z'
 labels:
   - telemetry
   - firmware
@@ -45,4 +45,6 @@ AC2 evidence (otgw-ux-designer, 2026-12-04 00:3x, docs-only). Web UI part is on 
 2026-12-04 01:0x otgw-poc-dev (owner): AC1 evidenced by tests/test_remote_telemetry_no_psram_gate.py + test_remote_telemetry_optin*.py (chain commit 24f7517c2 on lane-poc-nopsram, not yet on dev). AC2 ticked on otgw-ux-designer's evidence docs/evidence/task-3214-ac2/ (commit 9644d71a4): I opened nopsram-en, nopsram-de and nopsram-el 390-light.png myself: the Remote telemetry card shows the text 'Not available on this board: remote telemetry needs a board with PSRAM (extra memory). Nothing is ever sent.' (de, el translated, same layout) and shows no switch or buttons at all, so the controls are absent rather than greyed out. nl png present, not opened by me. His not-verified list stays: nl/de/el not read by a native speaker, fake device, no phone, optin test not rerun. AC3 (onboarding on a no-PSRAM and a PSRAM unit) = bench-tester, AC4 (docs and consent text) open. Status stays In Progress.
 
 2026-12-04 01:2x otgw-poc-dev: AC4 checked by reading, docs only. ADR-299 (never ask, ignore an on write on a board without PSRAM; lines 85, 113, 130, 146) and ADR-302 decision 7 (no TLS, no ring, no upload, on write ignored) agree with the card text rtel.no_psram (v2.js:151: 'Not available on this board: remote telemetry needs a board with PSRAM (extra memory). Nothing is ever sent.') and with docs/guides/remote-telemetry.md 'Boards without PSRAM', docs/guides/remote-telemetry-faq.md and docs/api/README.md (psram, remotetelemetrypsram). nl png opened: same sentence, 'Er wordt nooit iets verstuurd'. The consent text is never shown on such a board, so no change needed there. One stale line fixed: guide said the no-PSRAM card was not yet seen anywhere; now says screenshots of a fake device in four languages, not yet a real unit. NOT verified: native-speaker read of nl/de/el, real unit (AC3 bench). AC1 and AC3 stay open; status In Progress.
+
+2026-12-09 (otgw-docs, origin/dev a773b2629): checked again, no change since 4 Dec. AC2 (web UI card) and AC4 (docs and consent text) are ticked with evidence. AC1 (firmware refuses the opt-in without PSRAM through settings, REST and MQTT/import, host test red then green) is in the unpushed chain lane-poc-nopsram (commit 24f7517c2, exists locally; the 7 Dec review names its test as tests/test_remote_telemetry_no_psram_gate.py, which is not in the tests/ listing of origin/dev). AC3 (onboarding skips the question without PSRAM, shown with PSRAM) needs the bench-tester on a no-PSRAM and a PSRAM unit after the chain lands. Nothing can be closed on evidence yet.
 <!-- SECTION:NOTES:END -->

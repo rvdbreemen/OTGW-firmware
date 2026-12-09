@@ -1,13 +1,13 @@
 ---
 id: TASK-2906
 title: >-
-  Cloud recorder: per-device telemetry mode set centrally (default, full,
+  Remote telemetry: per-device telemetry mode set centrally (default, full,
   full+trace, custom flags) with automatic expiry
 status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-15T15:52:00Z'
-updated_date: '2026-12-06T23:29:37Z'
+updated_date: '2026-12-09T05:31:32Z'
 labels:
   - cloud-recording
 milestone: 2.0.0

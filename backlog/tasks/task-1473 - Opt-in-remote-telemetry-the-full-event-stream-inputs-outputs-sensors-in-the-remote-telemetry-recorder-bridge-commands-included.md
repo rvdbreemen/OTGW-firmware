@@ -1,13 +1,13 @@
 ---
 id: TASK-1473
 title: >-
-  Opt-in cloud telemetry: the full event stream (inputs, outputs, sensors) in
-  the cloud recorder, bridge commands included
+  Opt-in remote telemetry: the full event stream (inputs, outputs, sensors) in
+  the remote telemetry recorder, bridge commands included
 status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-10-29T12:45:00Z'
-updated_date: '2026-12-05T07:54:00Z'
+updated_date: '2026-12-09T05:31:59Z'
 labels:
   - diagnostics
   - tooling
@@ -96,4 +96,6 @@ Robert 2026-11-05 (session otgw-firmware-54, AskUserQuestion): stays parked unti
 2026-11-15 Robert: 'Akkoord met ADR 243' -> ADR-290 Accepted (status, history, README index). Device evidence still to come from the bench job.
 
 2026-12-05 08:5x otgw-docs: milestone set to 2.0.0 (was none or 2.1.0). Reason: Robert decided today (interactive, relayed by the coordinator 08:50) that remote telemetry is IN 2.0.0.
+
+2026-12-09 (otgw-docs, read-only check against origin/dev a773b2629, board status of 9 Dec): title renamed from 'cloud recorder' to 'remote telemetry recorder' (same ID, the feature is released under the new name). Status stays In Progress: AC1-4 are ticked and the code is on dev; AC5 (events visible on a device in events.log, bench check 15) has no line in a build ledger (_builds/*.md). Evidence that exists outside a ledger: OTGW-field-data/bench-63/2026-11-20_poc.27_remote-telemetry/download/events.log (6873 lines from .63, decoded from the server, event types reboot, pic_cmd, response, mqtt_pub, setting, health, mqtt_conn, rest, rest_in, rest_gets, telnet_key, mode, ble, weather, session, date) and bench-63/2026-11-21_privacy-b68fddc/decoded/events.log. Not seen in those two files: wifi, webhook and bridge events. AC5 is a bench AC: the bench-tester cites or repeats it on a current beta and writes the ledger line; then it can be ticked and the task closed. The title still says 'bridge commands included': TASK-3210 keeps the bridge command text out of the recorder on OT-Direct, so that part of the title no longer describes the design.
 <!-- SECTION:NOTES:END -->

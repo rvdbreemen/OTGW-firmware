@@ -1,13 +1,14 @@
 ---
 id: TASK-2907
 title: >-
-  One recorder: the cloud mix record as the only recording format, with a local
-  ring and the cloud upload as its two sinks (phase 1, PoC env)
+  One recorder: the remote telemetry mix record as the only recording format,
+  with a local ring and the remote telemetry upload as its two sinks (phase 1,
+  PoC env)
 status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-15T22:27:00Z'
-updated_date: '2026-12-06T23:30:02Z'
+updated_date: '2026-12-09T05:31:38Z'
 labels:
   - cloud-recording
 milestone: 2.0.0

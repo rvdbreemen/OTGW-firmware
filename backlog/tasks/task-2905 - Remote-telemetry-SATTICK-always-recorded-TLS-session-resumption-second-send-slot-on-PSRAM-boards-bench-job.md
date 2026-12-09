@@ -1,13 +1,13 @@
 ---
 id: TASK-2905
 title: >-
-  Cloud recorder: SATTICK always recorded, TLS session resumption, second send
+  Remote telemetry: SATTICK always recorded, TLS session resumption, second send
   slot on PSRAM boards, bench job
 status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-11-15T14:48:00Z'
-updated_date: '2026-12-07T20:06:16Z'
+updated_date: '2026-12-09T05:32:04Z'
 labels:
   - cloud-recording
 milestone: 2.0.0
@@ -41,4 +41,6 @@ Robert 2026-11-15 answers: 1 A (SATTICK always to the recorder while it records,
 2026-12-07 21:0x otgw-docs, name map (verified at origin/dev b627262d0, code and rename commit read; the dated evidence above keeps the names it was written with and is not edited). Rename commit 76747d8d8 (TASK-2901, 'rename CloudRec to RemoteTelemetry, no cloud in the code'). cloudRecSatTickf is remoteTelemetrySatTickf (RemoteTelemetry.h:25; used by SATTickTf at SATcontrol.ino:28 and the two SATTICK sites :8547 and :9007). CloudRecTls is RemoteTelemetryTls (RemoteTelemetryDevice.h:133). The namespace crec is rtel: crec::SAT_FORMATS is rtel::SAT_FORMATS (RemoteTelemetryCodec.h:189); crec::Slot, slotFree and slotOldest are rtel::Slot, rtel::slotFree and rtel::slotOldest (RemoteTelemetryPolicy.h:93, :102, :107). CloudRecPolicy.h is RemoteTelemetryPolicy.h. tests/test_cloudrec_policy.py is tests/test_remote_telemetry_policy.py. Label 'cloud-recording' and the title word 'Cloud recorder' are the old wording; not changed here, the coordinator decides on a rename.
 
 Status of the ACs on 2026-12-07, by otgw-docs from the files, no new measurement: #3, #4 and #5 are ticked and keep their wording. #1 (SATTICK reaches the recorder with SAT debug off, telnet only with SAT debug on) stays a telnet measurement through a bench run by the bench-tester; code side read: SATTickTf sends to DebugTf with state.debug.bSAT on and to remoteTelemetrySatTickf otherwise (SATcontrol.ino:28). #2 (esp-tls session tickets) is left as written, as ordered by the coordinator (20:59): its follow-up is TASK-3324, which was not yet on origin/dev when this note was written; the shipped esp32-combo build has no ticket path (CONFIG_ESP_TLS_CLIENT_SESSION_TICKETS is guarded by #ifdef in RemoteTelemetryDevice.h:125-174, and the 2026-12-07 field capture shows 'resumed 0 full 1618'). The description line 'Research branch only' is superseded: remote telemetry ships in the normal build (ADR-302).
+
+2026-12-09 (otgw-docs, origin/dev a773b2629): title renamed 'Cloud recorder' to 'Remote telemetry' (same ID). Nothing new to close: AC1 (SATTICK with SAT debug off, no double record) is read in code but not run on a device, so it needs the bench-tester; AC2 (esp-tls session tickets) is not in the shipped esp32-combo build and is carried by TASK-3324 (In Progress, 0/4); the field capture of 2026-12-07 shows 'resumed 0 full 1618'. AC3-5 are ticked. The task stays In Progress until AC1 has a bench ledger line and AC2 is either met through TASK-3324 or reworded or waived with Robert's words.
 <!-- SECTION:NOTES:END -->
