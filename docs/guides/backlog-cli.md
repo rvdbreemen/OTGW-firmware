@@ -313,6 +313,37 @@ No breaking changes to MQTT topics or REST API.
 
 ---
 
+## Done gate (task files)
+
+`.githooks/pre-commit` runs `scripts/check_done_gate.py` when a `backlog/tasks/*.md` file is staged (TASK-3332). It looks at
+every staged task file that goes to **Done** in this commit (status Done now, not Done in HEAD; a new file counts as not Done).
+A task that was already Done and only gets a note is never blocked.
+
+An open AC is a `- [ ] #N` line between `<!-- AC:BEGIN -->` and `<!-- AC:END -->`. Definition of Done items are not ACs. For
+every open AC the file needs one line in the maintainer's own words:
+
+```
+Waiver AC<N> (Robert, DM <id> | interactive HH:MM): "<quote>"
+```
+
+- `<id>` is the Discord message id (15 to 25 digits), or write `interactive HH:MM` for an answer given in the CLI (the clock time of
+  the answer, from `date`).
+- `<quote>` is Robert's text, at least 3 characters, no double quote inside it, all on one line.
+- One line per open AC. The AC number is part of the line; the retro text of 2026-12-09 had no AC number in it, TASK-3332 added it.
+- Without the line, the gate lists the AC numbers. Tick the AC with its evidence instead, or ask Robert for the waiver.
+
+What the gate does not do:
+
+- It checks the format, not the source. It cannot tell whether the quote really is Robert's; reviewers read the quote.
+- It does not require a Final Summary. A task whose ACs are all ticked can go to Done without one (known gap).
+- It does not look at whether a ticked AC has evidence.
+
+Mode: WARN since 2026-12-09. The gate prints the list and the commit goes through. It refuses the commit once `ENFORCE` in the script
+is set to `True`, which needs the coordinator's OK. There is no bypass variable. Tests: `python tests/test_done_gate.py` (runs the real
+hook and script in a scratch repository).
+
+---
+
 ## Common Issues
 
 | Problem | Solution |

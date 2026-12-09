@@ -57,6 +57,23 @@ if [ "${OTGW_TASKID_HOOK_DISABLE:-0}" != "1" ] && git diff --cached --name-only 
   fi
 fi
 
+# ── 1c. Done gate for backlog task files (TASK-3332) ────────────────────────
+# A task file that goes to Done with an open `- [ ]` AC needs one quoted waiver line per open AC.
+# WARN-only until the coordinator switches it on (ENFORCE in scripts/check_done_gate.py).
+# No bypass variable; OTGW_DONE_GATE=enforce forces refusal (tests).
+if git diff --cached --name-only --diff-filter=ACMR | grep -q '^backlog/tasks/.*\.md$'; then
+  _PYTHON_DG=""
+  for _cmd in python3 python py; do
+    if command -v "$_cmd" >/dev/null 2>&1; then
+      _ver=$("$_cmd" --version 2>&1 | grep -oE '[0-9]+\.[0-9]+' | head -1)
+      if [ "$(echo "$_ver" | cut -d. -f1)" -ge 3 ] 2>/dev/null; then _PYTHON_DG="$_cmd"; break; fi
+    fi
+  done
+  if [ -n "$_PYTHON_DG" ] && [ -f scripts/check_done_gate.py ]; then
+    "$_PYTHON_DG" scripts/check_done_gate.py || exit 1
+  fi
+fi
+
 # ── 2. adr-kit ADR-compliance check ──────────────────────────────────────────
 # Mirrors the canonical adr-kit hook template (templates/githooks/pre-commit) so
 # this project's copy stays in sync with upstream: Python 3 detection validated
