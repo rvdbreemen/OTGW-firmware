@@ -10,6 +10,8 @@ verified_in: []
 supersedes:
   - "ADR-126"
 superseded_by: null
+related:
+  - "ADR-335"
 ---
 # ADR-127 Combo ESP32-S3 single binary revived: runtime PIC/OTDirect boot detection (supersedes ADR-126)
 

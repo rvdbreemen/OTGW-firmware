@@ -11,6 +11,8 @@ verified_in:
 supersedes:
   - "ADR-164"
 superseded_by: null
+related:
+  - "ADR-335"
 topics:
   - "board-detection"
   - "combo"

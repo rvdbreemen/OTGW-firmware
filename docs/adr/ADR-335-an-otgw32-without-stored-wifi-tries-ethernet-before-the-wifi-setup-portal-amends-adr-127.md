@@ -1,0 +1,228 @@
+---
+id: "ADR-335"
+title: "An OTGW32 without stored WiFi tries Ethernet before the WiFi setup portal (amends ADR-127)"
+status: "Proposed"
+date: "2026-12-09"
+binding: false
+gate: null
+documents_shipped: false
+verified_in: []
+supersedes: []
+superseded_by: null
+related:
+  - "ADR-127"
+  - "ADR-201"
+topics:
+  - "ethernet"
+  - "boot-order"
+  - "wifi-portal"
+  - "otgw32"
+aliases:
+  - "Ethernet first"
+  - "Ethernet without WiFi"
+  - "portal-first exception"
+  - "Tim's Ethernet proposal"
+components:
+  - "Boot network choice before the WiFi setup portal"
+symbols:
+  - "startWiFi"
+  - "initEthernet"
+  - "isOtgw32HardwarePossible"
+  - "isConfirmedOtgw32"
+context_scope: "selective"
+format: "canonical"
+---
+
+<!-- markdownlint-disable MD025 -->
+
+# ADR-335 An OTGW32 without stored WiFi tries Ethernet before the WiFi setup portal (amends ADR-127)
+
+## Status
+
+Proposed, 2026-12-09.
+
+## Status History
+
+```yaml
+status_history:
+  - date: 2026-12-09
+    status: Proposed
+    changed_by: Claude (otgw-architect)
+    reason: Initial proposal
+    changed_via: adr-kit
+```
+
+## Context
+
+A new OTGW32 (the OT-Direct board with a W5500 Ethernet chip) that has never had WiFi set up does not use its Ethernet
+cable. Tester Tim (tjfs) reported it on beta.580: "If you don't configure the wifi and plug in the ethernet nothing
+happens". The firmware has no Ethernet on/off setting; the switch he read as one is "Use static IP" (`v2.js:4720`,
+`Networktypes.h:46-52`). Code read on origin/dev 56548a581 (v2.0.0-beta.580); line numbers below are from that commit.
+Three independent readers checked the claims (TASK-3338 notes and the workflow record of 2026-12-09); nothing was run on
+hardware.
+
+What happens today, in time order:
+
+1. `setup()` closes the PIC UART before the portal (ADR-125 field finding, `OTGW-firmware.ino:381-386`), then calls
+   `startWiFi(CSTR(settings.sHostname), 240, forceWifiPortal)` (`OTGW-firmware.ino:403`).
+2. With no stored WiFi, `startWiFi()` opens the WiFiManager setup portal (`networkStuff.ino:414-417`). The 240 s is an
+   inactivity timeout: every page request restarts it (WiFiManager 2.0.17, `WiFiManager.cpp:596`, `:1303`).
+3. A timeout and the portal's Exit button both return false (`WiFiManager.cpp:787-792`, `WiFiManager.h:776-778`);
+   `startWiFi()` then stores "WiFi: config portal timeout" and restarts (`networkStuff.ino:447-453`).
+4. The hardware mode (PIC probe, `initOTDirect()`) is resolved only after `startWiFi()` returns
+   (`OTGW-firmware.ino:410-536`, the TASK-853 order), and `initEthernet()` runs later still, only on a confirmed OTGW32:
+   `if (isConfirmedOtgw32()) initEthernet();` (`OTGW-firmware.ino:587`). `isConfirmedOtgw32()` needs
+   `state.hw.eMode == HW_MODE_OT_DIRECT` (`OTGW-firmware.h:945-947`), which only `initOTDirect()` sets.
+5. So a wired-only unit without stored WiFi cycles portal, restart, portal, and never reaches step 4. With WiFi stored
+   but out of reach, the AP fallback returns from `startWiFi()` (`networkStuff.ino:432-446`) and Ethernet takes over
+   later; that path works.
+6. A triple reset clears the stored WiFi (`networkStuff.ino:363-372`), and so does "Reset wireless" in the web UI
+   (`FSexplorer.ino:835-841`, `networkStuff.ino:282-287`). Both strand a wired-only OTGW32 in the loop of step 5.
+
+Why the order is what it is: ADR-127 (Accepted) keeps "WiFi provisioning runs before any PIC/OTDirect bring-up"
+(`ADR-127:43`, `:85`), introduced by TASK-853 because a PIC probe or a starved UART blocked the captive portal on a
+fresh flash. The W5500 probe may only run on a confirmed OTGW32, because its SPI clock is GPIO12, the PIC reset pin on a
+Classic (`OTGW-firmware.ino:577-587`, `src/libraries/Platform/src/boards.h:91`, `:264`; TASK-1730 field crash loop).
+
+Robert's decision: he was asked by DM (1580350159290769633 and 1580350163900170266, 2026-12-09) to choose between
+A (Ethernet first on an OTGW32 without stored WiFi), B (the portal timeout no longer restarts) and C (document it, fix
+later). He answered "A" (DM 1580352682034602107, 2026-12-09 23:37 local, reply to 1580350163900170266), against the
+architect's advice for B. The answer carries no release; the coordinator's reading, recorded here as an
+interpretation, is A in 2.0.0.
+
+## Decision
+
+On an OTGW32 that has no stored WiFi, the boot resolves the hardware mode and probes Ethernet before the WiFi setup
+portal; when the cable has a link and an address within a bounded wait, the boot skips the portal and runs on
+Ethernet. Every other unit keeps the portal-first order of ADR-127.
+
+1. **Who takes the early path.** Only a boot where all of these hold: no WiFi is stored (read after
+   `WiFi.mode(WIFI_STA)`, because WiFiManager's saved-WiFi check reads the STA config of the started driver), no forced
+   portal (triple reset), the early-path guard of point 5 allows it, and the pre-probe
+   `isOtgw32HardwarePossible()` is true (board mode not 1 or 3, no PIC enabled, no Classic Pro, no PSRAM;
+   `OTGW-firmware.h:934-941`). Every LOLIN Classic and every unit with stored WiFi keeps today's order unchanged.
+2. **What it runs.** The existing hardware-mode block (PIC probe, then `initOTDirect()` when no PIC answers), moved into
+   one function with one call site, and `applyResolvedComboPins()` before any LED blink. ADR-201 holds unchanged: only a
+   positive PIC verdict is persisted. When no PIC answers, the UART is closed again before any portal, as today.
+3. **Ethernet.** Only when `isConfirmedOtgw32()` is then true: the W5500 probe and start, with a bounded wait for link
+   and address (at most 10 s as a starting value; the implementation task measures link-up and DHCP time on the bench
+   and may lower it). The wait is decided on the physical link first:
+   - link and an address within the wait: set the network state to Ethernet without starting services twice (the state
+     half of `switchToEthernet()`, a new helper), skip `startWiFi()`, and let `setup()` start the services once;
+   - link but no address within the wait: open the portal as today, so the unit stays provisionable;
+   - no link: open the portal as today.
+4. **After the portal.** A boot that already ran the hardware block and the Ethernet probe does not run them again.
+   `initEthernet()` keeps exactly one call site.
+5. **Boot-loop guard.** A counter in RTC slow memory (RTC_NOINIT, at 0x50000220 or higher per ADR-239), with a magic
+   value, counts early-path boots that did not reach a stable run. A boot counts as stable only after 120 s of uptime
+   on the early path, not at the end of `setup()`: in TASK-1730 the crash was a task watchdog in `w5500_tsk`, the
+   W5500 driver task that keeps running after `initEthernet()` returns (TASK-1730 Final Summary), so the end of
+   `setup()` does not prove that the Ethernet start is safe. After two early-path boots in a row without a stable run,
+   the next boot skips the early path and opens the portal. RTC_NOINIT holds random data after a power-on, so the guard
+   resets itself on a power-on (through the platform reset-reason shim) and on a wrong magic value; a power-on
+   therefore allows one new early try. The counter is needed because the triple reset of ADR-238 does not count panics
+   or watchdog resets (`ADR-238`, Must Not), so a crash loop of the TASK-1730 kind would not reach the portal by
+   itself.
+
+## Decision Contract
+
+### Must
+
+- Take the early path only under all four conditions of Decision 1.
+- Resolve the mode with the existing detection code in one function; persist only a positive PIC verdict (ADR-201).
+- Probe the W5500 only after `isConfirmedOtgw32()` is true and after `applyResolvedComboPins()`.
+- Skip the portal only with link plus address; open it on no link, or on link without address after the wait.
+- Keep exactly one `initEthernet()` call site and one detection-block call site.
+- Keep the boot-loop guard of Decision 5 in RTC_NOINIT at 0x50000220 or higher, with a magic value, reset on a
+  power-on, and cleared only after 120 s of stable uptime on the early path.
+
+### Must Not
+
+- Run the early path on a forced portal, on a unit with stored WiFi, or when `isOtgw32HardwarePossible()` is false.
+- Probe the W5500 on an unconfirmed board.
+- Start MQTT, mDNS or the WebSocket twice in one boot.
+- Persist a no-PIC verdict.
+
+### Exceptions
+
+- None.
+
+### Verification
+
+- Host tests on the real boot-decision code (red on origin/dev, green on the fix): the four conditions of Decision 1,
+  the three link outcomes of Decision 3, and the guard of Decision 5 (two unstable early boots, then portal-first; a
+  stable run of 120 s clears it; a power-on or a wrong magic value resets it). Task: TASK-3339.
+- `tests/test_w5500_otdirect_only_on_otgw32.py` and `tests/test_board_detect_persist_gate.py` (ADR-201) stay green,
+  updated to the moved block with a red mutant each.
+- `scripts/check_rtc_layout.py` (ADR-239) passes on the built ELF.
+- Bench by the bench-tester: OTGW32 with W5500 and cable, without stored WiFi (online without the portal); the same
+  without cable (portal); an OTGW32 without W5500 (portal, no crash loop); a Classic without stored WiFi (portal, as
+  today); a triple reset on each (portal).
+
+## Alternatives Considered
+
+- **B, the portal timeout no longer restarts.** After the portal the boot goes on and starts Ethernet. Smaller change
+  and no conflict with ADR-127. Not chosen: Robert chose A. Its cost was at least 240 s of open setup AP and no
+  OT-Direct on every boot of a wired-only unit without stored WiFi.
+- **C, document it and fix it later.** A quick-start line "set up WiFi once, also for Ethernet". Not chosen: Robert
+  chose A. A wired-only unit without stored WiFi would keep the portal loop, also after a triple reset.
+- **An Ethernet on/off setting (Tim's literal proposal).** The firmware already starts Ethernet when the chip is found
+  (`Ethernet.ino:148-165`); a setting does not get the boot past the portal. Folded into A as "Tim's proposal in the
+  form the code allows".
+- **Early path for every board.** Not chosen: on a Classic the PIC probe and an open UART before the portal bring back
+  the TASK-853 failure, and the W5500 probe on GPIO12 is the PIC reset hazard.
+
+## Consequences
+
+**Positive:**
+
+- A new OTGW32 on a cable is online within seconds of boot, without WiFi and without the portal.
+- A triple reset or "Reset wireless" no longer strands a wired-only OTGW32.
+- OT-Direct starts at once on such a unit instead of after the WiFi phase.
+
+**Negative:**
+
+- **Boot path change shortly before the release.** *Mitigation:* the early path is limited to Decision 1; every other
+  unit keeps today's order; the full bench of the Verification list runs before any push.
+- **OT-Direct and the PIC probe run before the portal on a fresh OTGW32.** The PIC probe (about 3.4 s, ADR-201
+  estimate, not measured here) and `initOTDirect()` (step-up, ISRs, a blocking 5 s thermostat auto-detect in gateway
+  mode) add boot time; when the portal then opens, OT-Direct is started but not serviced until `setup()` ends. Today
+  OT-Direct does not run during the portal either. *Mitigation:* bench check that the boiler side stays safe while the
+  portal is open.
+- **A misclassified unit** (a Classic carrier with a non-PSRAM S3 module and no PIC) would take the early path. The PSRAM
+  rule rests on two benched module types (`OTGW-firmware.h:927-932`). *Mitigation:* the boot-loop guard of Decision 5
+  and the triple reset.
+- **A wired-only unit has no stored WiFi.** No REST route sets WiFi; the way to add it is the portal after a triple reset.
+  When the cable is pulled the unit falls back to the AP fallback after its WiFi attempts. This is reader evidence,
+  checked again in the implementation task.
+- **`startWiFi()` side effects are skipped on the early path** (hostname re-apply, the DHCP-NTP rule). *Mitigation:* the
+  task checks each one on the Ethernet interface.
+- **ADR-036 (Accepted) puts hardware detection before the network (Phase 1); ADR-127 already deviates from it on 2.x.**
+  This ADR moves one case back toward ADR-036 and does not resolve the older inconsistency.
+
+## Open Questions
+
+- [ ] Robert: accept this ADR after the implementation task's host tests are green on the real code and the bench of
+  the Verification list has passed.
+
+## Related Decisions
+
+- **ADR-127 (Accepted)**: amended for one case. The portal-first order (`ADR-127:43`, `:85`) stays for every unit outside
+  Decision 1.
+- **ADR-201 (Accepted, binding)**: unchanged. Its gate test moves with the detection block.
+- **ADR-036 (Accepted)**: Phase 1 puts hardware detection first; see the last negative consequence.
+- **ADR-017 (Accepted)**: the WiFiManager portal stays the way to set up WiFi.
+- **ADR-238 (Accepted)**: the triple reset counts power-ons and reset presses, not panics; hence the guard of Decision 5.
+- **ADR-239 (Accepted, binding)**: RTC slow memory layout for the guard counter.
+
+## References
+
+- DM question 1580350159290769633 and 1580350163900170266; Robert's answer "A", DM 1580352682034602107 (2026-12-09).
+- TASK-3339 (the implementation of this ADR, a boot-path change with the full bench before any push).
+- TASK-3338 (the web UI does not show a working Ethernet link; a separate bug, not part of this ADR).
+- TASK-1730 (the w5500_tsk task-watchdog crash loop on a Classic; the reason for the guard of Decision 5).
+- Code at origin/dev 56548a581: `OTGW-firmware.ino:381-386`, `:403`, `:410-536`, `:577-587`; `OTGW-firmware.h:934-947`;
+  `networkStuff.ino:282-287`, `:363-372`, `:414-417`, `:432-453`; `Ethernet.ino:96-117`, `:148-165`;
+  `FSexplorer.ino:835-841`; WiFiManager 2.0.17 `WiFiManager.cpp:596`, `:787-792`, `:1303`, `:2320-2332`.
+- Tests: `tests/test_w5500_otdirect_only_on_otgw32.py`, `tests/test_board_detect_persist_gate.py`,
+  `scripts/check_rtc_layout.py`.

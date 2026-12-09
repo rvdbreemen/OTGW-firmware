@@ -14233,6 +14233,7 @@
         "must": [
           "The owner input of satFrostGuardService() is \"SAT enabled and not handed back\", where handed back means state.sat.bOutsideTempMissing or state.sat.bFlowTempMissing (the latter once TASK-3036 lands), plus the existing user-CS term.",
           "All other ADR-294 rules stay: thresholds 6.0 / 7.0 C fixed (entry 485), measured room sources only, 60 s boot wait, no action in monitor mode, during a flash or while satreleasePending, a thermostat on the bus blocks the guard, commands...",
+          "The guard keeps sending through addCommandToQueue(..., satOwn=true) (SATcontrol.ino:2849, signature OTGW-Core.ino:4000), so on OT-Direct its CS= passes the ADR-179 refusal of an external CS= as a SAT command, and SAT stays the one owner...",
           "When the hand-back ends and SAT takes over, the guard ends without a CS=0 (the ADR-294 \"SAT taking over ends the guard\" rule); SAT's next tick sends its own CS, CH and MM."
         ],
         "must_not": [
@@ -14252,6 +14253,73 @@
           "Guard active, hand-back ends: DROP, and no CS=0 is queued.",
           "satreleasePending set: no action.",
           "Bench (otgw-bench-tester): OT-Direct master mode and Classic + S3, SAT enabled, no thermostat, outside temperature source removed, room fed over MQTT at 5.0 and 7.5 C; expect CS=30/CH=1 and the release."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-335",
+      "title": "An OTGW32 without stored WiFi tries Ethernet before the WiFi setup portal (amends ADR-127)",
+      "path": "ADR-335-an-otgw32-without-stored-wifi-tries-ethernet-before-the-wifi-setup-portal-amends-adr-127.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-12-09",
+      "decision_summary": "On an OTGW32 that has no stored WiFi, the boot resolves the hardware mode and probes Ethernet before the WiFi setup p...",
+      "topics": [
+        "boot-order",
+        "ethernet",
+        "otgw32",
+        "wifi-portal"
+      ],
+      "aliases": [
+        "Ethernet first",
+        "Ethernet without WiFi",
+        "portal-first exception",
+        "Tim's Ethernet proposal"
+      ],
+      "components": [
+        "Boot network choice before the WiFi setup portal"
+      ],
+      "symbols": [
+        "initEthernet",
+        "isConfirmedOtgw32",
+        "isOtgw32HardwarePossible",
+        "startWiFi"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Take the early path only under all four conditions of Decision 1.",
+          "Resolve the mode with the existing detection code in one function; persist only a positive PIC verdict (ADR-201).",
+          "Probe the W5500 only after isConfirmedOtgw32() is true and after applyResolvedComboPins().",
+          "Skip the portal only with link plus address; open it on no link, or on link without address after the wait.",
+          "Keep exactly one initEthernet() call site and one detection-block call site.",
+          "Keep the boot-loop guard of Decision 5 in RTCNOINIT at 0x50000220 or higher."
+        ],
+        "must_not": [
+          "Run the early path on a forced portal, on a unit with stored WiFi, or when isOtgw32HardwarePossible() is false.",
+          "Probe the W5500 on an unconfirmed board.",
+          "Start MQTT, mDNS or the WebSocket twice in one boot.",
+          "Persist a no-PIC verdict."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "Host tests on the real boot-decision code (red on origin/dev, green on the fix): the four conditions of Decision 1, the three link outcomes of Decision 3, and the guard of Decision 5. Task: see References.",
+          "tests/testw5500otdirectonlyonotgw32.py and tests/testboarddetectpersistgate.py (ADR-201) stay green, updated to the moved block with a red mutant each.",
+          "scripts/checkrtclayout.py (ADR-239) passes on the built ELF.",
+          "Bench by the bench-tester: OTGW32 with W5500 and cable, without stored WiFi (online without the portal); the same without cable (portal); an OTGW32 without W5500 (portal, no crash loop); a Classic without stored WiFi (portal, as today);..."
         ]
       },
       "scope": {
@@ -17419,6 +17487,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-127",
+      "target": "ADR-335",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-128",
       "target": "ADR-001",
       "type": "related",
@@ -20242,6 +20316,12 @@
       "source": "ADR-201",
       "target": "ADR-164",
       "type": "supersedes",
+      "resolved": true
+    },
+    {
+      "source": "ADR-201",
+      "target": "ADR-335",
+      "type": "related",
       "resolved": true
     },
     {
@@ -23318,6 +23398,12 @@
     },
     {
       "source": "ADR-334",
+      "target": "ADR-179",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-334",
       "target": "ADR-294",
       "type": "related",
       "resolved": true
@@ -23325,6 +23411,42 @@
     {
       "source": "ADR-334",
       "target": "ADR-333",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-335",
+      "target": "ADR-017",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-335",
+      "target": "ADR-036",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-335",
+      "target": "ADR-127",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-335",
+      "target": "ADR-201",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-335",
+      "target": "ADR-238",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-335",
+      "target": "ADR-239",
       "type": "related",
       "resolved": true
     }
