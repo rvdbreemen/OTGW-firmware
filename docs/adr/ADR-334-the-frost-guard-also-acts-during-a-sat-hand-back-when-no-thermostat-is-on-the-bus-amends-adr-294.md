@@ -134,8 +134,9 @@ The change is in the frost guard's owner input only. `satOwnsControlSetpoint()` 
 
 - [ ] OQ1: what the boiler does on its own during a hand-back with no thermostat (CS=0, no new setpoint): not traced, boiler behaviour outside our code. Field data from a board without a thermostat would answer it.
 - [ ] OQ2 (Sergeant D, through BlueFlame, information): the guard now acts while SAT is enabled. Entries 460/461 are Robert's decisions and entry 485 is unchanged, so no register entry of Sergeant D is contradicted; he is told for information, and an objection from him becomes a new question.
-- [ ] OQ4 (Robert): release 2.0.0 or 2.1.0? His "B" (register entry 608) names no release. Our advice: 2.0.0. The change is small (the owner input of one function, plus a host test) and the gap it closes exists in 2.0.0 already: the outside-temperature hand-back is shipped today, so without the change a house without a thermostat stays unprotected in 2.0.0 during that hand-back. Risk: one more code path in the frost guard close to the release; the host test and a bench on both boards limit it. With 2.1.0 the gap stays in 2.0.0 and is a known limit for the release notes.
-- [ ] OQ3 (Robert): acceptance after the host test above, after TASK-3036 has landed (for the flow flag), and after OQ4. Robert's "B" is recorded as register entry 608.
+- [x] OQ4 (Robert): release 2.0.0 or 2.1.0? DECIDED: 2.0.0. Robert answered "A" (= 2.0.0) on 2026-12-09 11:33:39 UTC = 12:33 local (Discord DM 1580185659425951898, a reply to BlueFlame's DM 1580093626279665686 that held this one question; read back via the Discord REST API, not edited), recorded as register entry 609. The question as asked: A) 2.0.0, a small change plus 6 host tests and a bench on OTGW32 and Classic, closing a gap that ships in 2.0.0 today; B) 2.1.0, the gap stays as a known limit. The implementation task is TASK-3336 (milestone 2.0.0, depends on TASK-3036 for case 2).
+- [ ] OQ3 (Robert): acceptance after the 6 host tests above are green on the real code and TASK-3036 has landed (for the flow flag). OQ4 is decided (entry 609). Robert's "B" is recorded as register entry 608.
+- [ ] OQ5: the OpenTherm-loss hand-back. `satDisable()` already has a wider "handed back" expression, `state.sat.bOtLinkLost || state.sat.bOutsideTempMissing` (`SATcontrol.ino:4303`, origin/dev 56548a581; `bOtLinkLost` is set at `:4422`). The owner input of this ADR is narrower on purpose: outside-temperature and flow hand-back only, as entries 608/609 decided. Without an OpenTherm link the guard's CS=30 cannot reach the boiler anyway, and no decision covers that case. The implementation must not reuse the `:4303` expression as is; whether the OpenTherm-loss case needs the guard is not asked.
 
 ## Related Decisions
 
@@ -146,6 +147,7 @@ The change is in the frost guard's owner input only. `satOwnsControlSetpoint()` 
 ## References
 
 - Robert, Discord DM 1580089705993605211 (2026-12-09 05:12:22 UTC), reply to DM 1580088832580386919.
-- Register entries 460, 461, 485, 472, 608.
+- Robert, Discord DM 1580185659425951898 (2026-12-09 11:33:39 UTC), reply to DM 1580093626279665686: release 2.0.0.
+- Register entries 460, 461, 485, 472, 608, 609.
 - `SATcontrol.ino:2853-2869`, `:4275-4278`, `:4520-4530`, `:8209-8210`; `OTDirect.ino:1288`, `:2983`, `:3672` (origin/dev 6ed647e1e).
-- TASK-3036 (flow hand-back), TASK-3021 (frost guard).
+- TASK-3336 (implementation of this ADR), TASK-3036 (flow hand-back), TASK-3021 (frost guard).
