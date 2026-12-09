@@ -7,7 +7,7 @@ status: Done
 assignee:
   - '@otgw-webui'
 created_date: '2026-12-05T07:56:00Z'
-updated_date: '2026-12-07T20:27:41Z'
+updated_date: '2026-12-09T05:19:55Z'
 labels:
   - webui
   - sat
@@ -110,6 +110,8 @@ Each sentence checked against src/OTGW-firmware/data/v2.html and v2.js on origin
 Tests run: test_manual_generated, test_docs_no_em_dash, test_update_manual_guard, test_manual_sat_commands, all OK. Not verified: no browser run of the dialog (read from code only); the weather-flow row mentioned in the earlier follow-up list was not found in the docs, left untouched.
 
 Correction to the previous note: the Simulation group is at v2.js:4910 (not 4906); the other cited lines were re-read and are right (4900, 8694, 8716, v2.html:458).
+
+2026-12-09 bench follow-up (otgw-bench-tester, .76, build 2.0.0-beta.579+cccc48e, evidence OTGW-field-data/bench-76/2026-12-09_579_webui/): B1 REST 409 ok; the Simulation switch is DISABLED with the hint 'A real boiler is connected. Bench simulation is unavailable.' (it does not bounce back; the UI prevents the click). B2 ok. B3 with a synthetic position over a localhost forward: POST satweatherlat 52.37, satweatherlon 4.9, then a THIRD POST ui_locationoptout=false. The third POST is intended: v2.js locSave posts ui_locationoptout=false after a save when the unit had opted out (wasOut), ADR-318 consent; original value true, restored by the bench-tester. B4 denied: 0 POSTs, text 'Location denied: the browser blocked access'. B5 settings.ini diff empty. Closes the real-409 and GPS-tab follow-ups for a localhost origin; not tested: a real https origin.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
