@@ -59,6 +59,42 @@ class BuildLedger(unittest.TestCase):
         missing, _ = BL.check_for_publish("2.0.0-beta.9", self.dir)
         self.assertEqual(len(missing), 3, "a field line must not count as the build, hardware or test leg")
 
+    def test_a_field_line_never_carries_a_whole_telemetry_id(self):
+        """TASK-3387: a field row holds the first 4 characters of a unit id. The refusal is by the names of the unit folders under
+        remote-telemetry/ (a shape rule would hit ordinary 10-letter words) and by the legacy otgw-<12 hex> form (it embeds a MAC)."""
+        root = self.dir / "fd"
+        led = root / "_builds"
+        (root / "remote-telemetry" / "abcdef2345").mkdir(parents=True)
+        (root / "remote-telemetry" / "otgw-0123456789ab").mkdir()
+        BL.open_ledger("2.0.0-beta.9", led)
+        for fact, evidence in (("unit abcdef2345 had 0 x 503", ""), ("unit ABCDEF2345 had 0 x 503", ""), ("ok", "from run of abcdef2345"),
+                               ("legacy otgw-0123456789ab", ""), ("another legacy otgw-aaaaaaaaaaaa", "")):
+            with self.assertRaises(ValueError, msg=f"{fact!r} {evidence!r}"):
+                BL.add("2.0.0-beta.9", "field-proof", "field", fact, evidence, led)
+        self.assertEqual(BL.read_rows(led / "2.0.0-beta.9.md"), [], "a refused row must not be written")
+        for fact in ("unit abcd had 0 x 503", "a background evaluation of 10 letters"):
+            self.assertIsNotNone(BL.add("2.0.0-beta.9", "field-proof", "field", fact, "", led), fact)
+        self.assertEqual(len(BL.read_rows(led / "2.0.0-beta.9.md")), 2)
+        BL.open_ledger("2.0.0-beta.9", self.dir)   # a ledger in a directory without unit folders next to it
+        self.assertEqual(self.run_main("add", "2.0.0-beta.9", "me", "field", "no unit folders here: abcdef2345"), 0)
+        self.assertEqual(BL.main(["--dir", str(led), "add", "2.0.0-beta.9", "me", "field", "x abcdef2345"]), 4)
+
+    def test_concurrent_adds_never_interleave_rows(self):
+        """TASK-3387 AC4: the evaluator and a human can append at the same time; one row is one write."""
+        import threading
+        BL.open_ledger("2.0.0-beta.8", self.dir)
+
+        def worker(n):
+            for i in range(25):
+                BL.add("2.0.0-beta.8", f"w{n}", "field", f"row {n}-{i} " + "x" * 200, "", self.dir)
+        threads = [threading.Thread(target=worker, args=(n,)) for n in range(8)]
+        [t.start() for t in threads]
+        [t.join() for t in threads]
+        rows = BL.read_rows(self.dir / "2.0.0-beta.8.md")
+        self.assertEqual(len(rows), 200)
+        self.assertEqual(len({r["fact"] for r in rows}), 200)
+        self.assertTrue(all(r["fact"].endswith("x" * 200) and r["type"] == "field" for r in rows))
+
     def test_check_is_red_on_an_empty_ledger_and_green_with_the_required_lines(self):
         BL.open_ledger("1.0.0-b1", self.dir)
         self.assertEqual(self.run_main("check", "1.0.0-b1", "--for", "publish"), 1)

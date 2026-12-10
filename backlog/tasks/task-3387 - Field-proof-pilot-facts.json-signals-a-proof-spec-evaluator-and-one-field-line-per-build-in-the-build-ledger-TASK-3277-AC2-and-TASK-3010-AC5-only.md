@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-10T22:03:55Z'
-updated_date: '2026-12-10T22:22:39Z'
+updated_date: '2026-12-10T22:30:33Z'
 labels:
   - tooling
   - telemetry
@@ -40,4 +40,6 @@ Robert decided interactively on 2026-12-10 at 23:00: field AC 'A: ja, na een pil
 Decision, Robert, interactive 2026-12-10 23:00 (relayed by the coordinator at 23:01): field AC 'A: ja, na een pilot'. Rule: a field AC may be ticked by the evaluator's ledger line only for NEW tasks written as field ACs, and only after this pilot works. Pilot scope: TASK-3277 AC2 and TASK-3010 AC5 only. Lane: lane/poc-fieldproof (worktree wt-poc-fieldproof). Plan source: coordinator opt_plan.md sections B3, B4 and 4.
 
 Unit 1 (2026-12-10 23:25): scripts/buildledger.py knows the row type 'field' (never a build, bench or soak leg for the publish gate). Test tests/test_buildledger.py test_a_field_line_is_a_valid_type_and_never_satisfies_the_publish_gate: RED on the old code (argparse rejects type 'field', SystemExit 2), GREEN after the change; whole file 24 tests OK in 57.8 s. Findings that shape units 2 to 4: records carry build_id (sha256 of the app image) in raw/batches.jsonl, so every health/rest event can be attributed to a build by record t0; health events carry max_block once a minute (no firmware image needed); the REST route byte is the index into kV2Routes (restAPI.ino:3176,3183) so route names must come from the build's own table at its githash. Real data: rexa 48 h run, 26 x 503 on route 12 (sat) in a 30 s burst on 8 Dec 21:12 UTC, all on build c1adadda (2.0.0-beta.558+23d7cb5, which does not contain 5a5ab7d7d), max_block 7668 at each; none in 46 h on c604be13 (574+46af8c8, contains it). Pre/post on one unit, not proof.
+
+Unit 2 (2026-12-10 23:30): buildledger.add for type 'field' refuses a whole telemetry id (names of the folders under remote-telemetry/ next to the ledger dir or under OTGW_FIELD_DATA, plus the legacy otgw-<12 hex> form; no shape rule because [a-z2-7]{10} matches ordinary words); the CLI answers exit 4. Real defect found and fixed on the way: appends were not safe for concurrent writers. RED on the old code: 8 threads x 25 rows gave 186 of 200 rows (and 177 of 200 with a single os.write on an O_APPEND handle: on Windows the CRT seeks to the end and writes as two steps). Fix: ledger_lock (<ledger>.lock made with O_EXCL, stale after 30 s, 5 s timeout). GREEN: test_concurrent_adds_never_interleave_rows 5 of 5 runs, whole tests/test_buildledger.py 26 tests OK in 37 s. Red for the id refusal: 'ValueError not raised' on the old code.
 <!-- SECTION:NOTES:END -->

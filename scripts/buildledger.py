@@ -15,12 +15,14 @@ Ledger directory: env OTGW_BUILD_LEDGER_DIR, else <repo>/../OTGW-field-data/_bui
 next to OTGW-field-data too). Standard library only. The time comes from the machine clock (--now YYYY-MM-DD HH:MM overrides it for tests).
 """
 import argparse
+import contextlib
 import datetime
 import os
 import re
 import shutil
 import subprocess
 import sys
+import time
 from pathlib import Path
 
 TYPES = ("build", "bench", "soak", "test", "review", "decision", "waiver", "publish", "note", "issue", "field")
@@ -94,16 +96,78 @@ def open_ledger(build, directory=None):
     return path, True
 
 
+# A field row (TASK-3387) names a unit by the first 4 characters of its telemetry id, never by the whole id. The refusal is by the names of the unit
+# folders under OTGW-field-data/remote-telemetry/ (every id that was ever pulled has one) and by the legacy otgw-<12 hex> form, which embeds a MAC.
+# A shape rule would not do: [a-z2-7]{10} matches ordinary words such as "background".
+LEGACY_UNIT_ID = re.compile(r"(?<![0-9a-z])otgw-[0-9a-f]{12}(?![0-9a-z])", re.I)
+
+
+def unit_folder_names(directory=None):
+    roots = {Path(directory or ledger_dir()).parent}
+    if os.environ.get("OTGW_FIELD_DATA"):
+        roots.add(Path(os.environ["OTGW_FIELD_DATA"]))
+    names = set()
+    for root in roots:
+        try:
+            names.update(p.name.lower() for p in (root / "remote-telemetry").iterdir() if p.is_dir())
+        except OSError:
+            pass
+    return names
+
+
+def refuse_whole_unit_id(text, directory=None):
+    low = str(text).lower()
+    if LEGACY_UNIT_ID.search(low):
+        raise ValueError("a field line must not carry a legacy telemetry id (it embeds a MAC): use the first 4 characters")
+    for uid in unit_folder_names(directory):
+        if uid in low:
+            raise ValueError("a field line must not carry a whole telemetry id: use the first 4 characters")
+
+
+@contextlib.contextmanager
+def ledger_lock(path, timeout=5.0, stale=30.0):
+    """One writer at a time per ledger: a <ledger>.lock file made with O_EXCL (works across threads and processes on both platforms).
+    A lock older than `stale` seconds is the leftover of a crashed writer and is taken over."""
+    lock = Path(str(path) + ".lock")
+    deadline = time.monotonic() + timeout
+    while True:
+        try:
+            os.close(os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY))
+            break
+        except (FileExistsError, PermissionError):   # PermissionError: Windows, the other writer's unlink is still pending
+            try:
+                if time.time() - lock.stat().st_mtime > stale:
+                    lock.unlink()
+                    continue
+            except OSError:
+                continue
+            if time.monotonic() > deadline:
+                raise TimeoutError(f"ledger {Path(path).name} is locked by another writer for more than {timeout:.0f} s")
+            time.sleep(0.005)
+    try:
+        yield
+    finally:
+        try:
+            lock.unlink()
+        except OSError:
+            pass
+
+
 def add(build, who, typ, fact, evidence="", directory=None, now=None):
-    """Append one row. Returns the ledger path, or None when the build has no ledger (never creates one)."""
+    """Append one row. Returns the ledger path, or None when the build has no ledger (never creates one).
+    Writers are serialised by ledger_lock: a plain open(path, "a") lost rows when 8 threads appended at once on Windows (the CRT
+    seeks to the end and writes as two steps, also with O_APPEND); tests/test_buildledger.py test_concurrent_adds_never_interleave_rows."""
     if typ not in TYPES:
         raise ValueError(f"type must be one of {', '.join(TYPES)}")
+    if typ == "field":
+        refuse_whole_unit_id(f"{who} {fact} {evidence}", directory)
     path = ledger_path(build, directory)
     if not path.exists():
         return None
     row = f"| {now_text(now)} | {clean(who)} | {typ} | {clean(fact)} | {clean(evidence)} |\n"
-    with open(path, "a", encoding="utf-8", newline="\n") as handle:
-        handle.write(row)
+    with ledger_lock(path):
+        with open(path, "a", encoding="utf-8", newline="\n") as handle:
+            handle.write(row)
     return path
 
 
@@ -328,7 +392,11 @@ def main(argv=None):
         print(("created " if created else "exists ") + str(path))
         return 0
     if args.cmd == "add":
-        path = add(args.build, args.who, args.type, args.fact, args.evidence, args.dir, args.now)
+        try:
+            path = add(args.build, args.who, args.type, args.fact, args.evidence, args.dir, args.now)
+        except ValueError as err:
+            print(f"refused: {err}")
+            return 4
         if path is None:
             print(f"no ledger for {args.build} (run: buildledger.py open {args.build})")
             return 3
