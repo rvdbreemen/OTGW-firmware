@@ -7,6 +7,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-10T22:06:19Z'
+updated_date: '2026-12-10T22:34:18Z'
 labels:
   - docs
   - process
@@ -30,3 +31,17 @@ Docs and instruction files only. From the 2026-12-10 optimisation audit (plan it
 - [ ] #4 Every other reader or writer of memory.md, anatomy.md and cerebrum.md is listed (repo grep over tests, scripts, .githooks and .claude, plus the installed OpenWolf hooks) and each is updated or left with a stated reason; the lines in CLAUDE.md that still say 'check cerebrum.md and anatomy.md' contradict the new OPENWOLF.md until stage 2 and are named in the task notes
 - [ ] #5 The CLAUDE.md stage 2 task exists (separate, later, with its test updates in the same commit) and is linked from the notes
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Plan 2026-12-10 (otgw-docs). HELD: write-only plan text; no file change and no push until the coordinator sends the final list (his audit of 23:2x changes the scope). Docs and instruction files only; CLAUDE.md, AGENTS.md and .github/copilot-instructions.md stay untouched (stage 2 is a separate later task).
+Facts opened at origin/dev ef2a6edd0: .wolf/cerebrum.md is 49.5 KB (about 95 list entries, Do-Not-Repeat section from line 103, Decision Log from line 178); .wolf/OPENWOLF.md 6.7 KB and .claude/rules/openwolf.md 1.3 KB both mandate the memory.md append, anatomy.md checks and cerebrum.md reads; CLAUDE.md line 1-5 still says 'check cerebrum.md and anatomy.md' (contradiction until stage 2); .claude/settings.json runs .wolf/hooks (session-start, pre-read, post-read, pre-write, post-write, stop).
+1. Wait for the coordinator's final list; record it in the notes verbatim and re-scope this plan against it.
+2. Count entries in cerebrum.md Do-Not-Repeat (before). Move the live entries, dates kept, into one small file (name fixed in the notes, for example .wolf/do-not-repeat.md); cerebrum.md keeps its other sections; count after, quote both counts.
+3. Edit .wolf/OPENWOLF.md and .claude/rules/openwolf.md: drop the memory.md append, the anatomy.md update duty and the mandatory anatomy/cerebrum reads; keep a Do-Not-Repeat read pointing at the new file.
+4. List every other reader or writer of memory.md, anatomy.md and cerebrum.md: repo grep over tests, scripts, .githooks, .claude and the installed .wolf/hooks. Each is updated or left with a stated reason in the notes.
+5. Run tests/test_claude_md_core.py, tests/test_agent_core_block.py and tests/test_adr_governance.py through python scripts/run_tests.py (each file alone), counts quoted; run only when commit charge is below the 82 % limit.
+6. Create the CLAUDE.md stage 2 task (separate, later, test updates in the same commit) and link it in the notes.
+Risk: the installed hooks may rewrite the files or append to memory.md regardless of the text change; step 4 must read the hook scripts before step 3 is committed.
+<!-- SECTION:PLAN:END -->

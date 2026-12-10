@@ -6,6 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-10T22:05:40Z'
+updated_date: '2026-12-10T22:34:00Z'
 labels:
   - docs
   - process
@@ -29,3 +30,16 @@ Docs only. From the 2026-12-10 optimisation audit (plan items A1 and A5, source:
 - [ ] #4 The stale lines of pr-checklist.md (13-15, 46, 77, 78 at origin/dev 05b7604a3) no longer tell dev agents to build ESP8266 or run python build.py: they name build.bat and ./build.sh, ESP8266 wording stays only where it is marked as the 1.x line; evidence: grep -n 'python build.py\|ESP8266' docs/guides/pr-checklist.md before and after, quoted
 - [ ] #5 Docs-only commit: python scripts/run_tests.py --changed and evaluate.py --quick show no new FAIL, counts quoted; no hook, gate or script is changed by this task
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Plan 2026-12-10 (otgw-docs). Docs only; no hook, gate or script changes. Read-only facts opened at origin/dev ef2a6edd0 before this plan was written.
+1. Open docs/guides/pr-checklist.md and docs/guides/test-runner.md in full. Open lines 13-15, 46, 77, 78 of pr-checklist.md (stale ESP8266 / python build.py wording named in AC4) and the --changed section of test-runner.md (about line 30). Quote each stale line in the task notes before changing it.
+2. Write ONE change-type table in pr-checklist.md, columns: change type | must run | must NOT rerun. Rows (source: audit plan opt_plan.md section 3): backlog, docs, .claude, .wolf and *.md only; scripts, bin and tests only; build.py, evaluate.py and .githooks; firmware, one component; shared code; web UI data files; after a pure restack; heavy mutant and convergence runs. Every cell names a real command (python scripts/run_tests.py with its flag, python evaluate.py --quick, build.bat) taken from the existing guides, not invented.
+3. State the full-sweep rule once, in that table's notes: full sweep once, on the final rebased head, only when shared code changed; intermediate lane commits run the targeted red/green test plus evaluate.py --quick; docs and task-file-only changes run none. State that the evidence rules of CLAUDE.md (red on old code, green on the fix, ledger lines) never relax.
+4. test-runner.md: replace any second copy of the table by a pointer to pr-checklist.md; add that --changed is recomputed against origin/dev after every rebase and never reused from before it, and that banner-only version churn selects a large share of the test files (audit figure 388 of 533, labelled as the audit's number, re-measure before quoting it as fact).
+5. Fix the four stale lines: name build.bat and ./build.sh, keep ESP8266 wording only where it is explicitly the 1.x line.
+6. Verify (evidence for AC4 and AC5): grep -n 'python build.py\|ESP8266' docs/guides/pr-checklist.md before and after; python evaluate.py --quick and python scripts/run_tests.py --changed (docs-only, so expected to select few or no tests), counts quoted. Run them only when the coordinator reports commit charge below the 82 % limit.
+7. Not verified by this task: that the must-run column catches every regression class; it is the audit's reading, to be tuned with field experience (say so in the Final Summary).
+<!-- SECTION:PLAN:END -->

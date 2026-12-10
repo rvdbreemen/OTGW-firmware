@@ -4,10 +4,11 @@ title: >-
   Location onboarding step always in the general wizard, location before the
   telemetry consent dialog, opt-out only while telemetry is off (web UI;
   ADR-336)
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@otgw-webui'
 created_date: '2026-12-09T23:12:09Z'
-updated_date: '2026-12-10T22:07:16Z'
+updated_date: '2026-12-10T22:30:51Z'
 labels:
   - webui
   - remote-telemetry

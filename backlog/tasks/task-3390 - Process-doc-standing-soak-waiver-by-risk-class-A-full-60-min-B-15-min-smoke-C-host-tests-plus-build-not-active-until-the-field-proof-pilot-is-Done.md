@@ -7,6 +7,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-10T22:05:59Z'
+updated_date: '2026-12-10T22:34:09Z'
 labels:
   - docs
   - process
@@ -30,3 +31,15 @@ Docs only. From the 2026-12-10 optimisation audit (plan item C2). Robert, intera
 - [ ] #4 The section states which soaks it does NOT cover until Robert says otherwise: the 60 min soak on the public beta release build (beta-release-2x Phase 0, Robert 2026-11-25) and the long release-candidate soak (TASK-1740); the open question goes to Robert through the coordinator
 - [ ] #5 Docs-only commit: evaluate.py --quick shows no new FAIL, counts quoted; no ledger tool, hook or gate is changed
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Plan 2026-12-10 (otgw-docs). Docs only; no ledger tool, hook or gate changes. Robert's choice (interactive 23:00, relayed by the coordinator): 'B: staande waiver alleen voor klasse B en C'.
+1. Open docs/guides/agent-build-and-bench.md: the build ledger section (rule 'A different binary than the soaked one ... needs its own soak line or a waiver line', about line 70) and the soak preflight section (about line 146). Open scripts/buildledger.py (TYPES at line 26 includes waiver; the add and check commands) so the waiver text matches what 'check <build> --for publish' accepts. Open .claude/skills/beta-release-2x/SKILL.md Phase 0 (60 min soak on the public beta release build, Robert 2026-11-25) and TASK-1740 (long release-candidate soak) so the exclusions are exact.
+2. Add a section 'Soak classes (standing waiver)': class A (heap, boot, SAT control, OTA, partition: full 60 min soak), class B (REST, UI, telemetry payload, no heap-path change: 15 min smoke), class C (host tests plus build only); who sets the class (the coordinator, raisable by the bench-tester, never lowered by the developer); the standing waiver covers class B and C only.
+3. Quote Robert's choice verbatim with the stamp 'interactive 23:00, relayed by the coordinator'. Give the ledger waiver line text in the exact form the ledger rule asks for (waived soak, risk that stays, follow-up id or none).
+4. State plainly that the section is NOT active. It activates when the field-proof evaluator pilot task is Done; name that task id (create one with the backlog CLI if none exists, and link it in the notes). Amend the line 'a different binary than the soaked one needs its own soak or a waiver' to point at the section without contradicting it.
+5. State what it does NOT cover until Robert says otherwise: the 60 min soak on the public beta release build and the long release-candidate soak; the open question goes to Robert by DM through the coordinator.
+6. Verify: python evaluate.py --quick, no new FAIL, counts quoted (only when commit charge is below 82 %); python scripts/buildledger.py check on a scratch ledger is not needed since no tool changes. Not verified: that class A/B/C boundaries match real incident history; say so in the Final Summary.
+<!-- SECTION:PLAN:END -->
