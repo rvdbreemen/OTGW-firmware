@@ -40,7 +40,7 @@ PRE = r"""
 #define F(s) s
 #define DebugTf(...) ((void)0)
 #define DebugTln(...) ((void)0)
-enum { DIAG_START_OK = 0, DIAG_START_ALREADY = 1, DIAG_REFUSED_HEAP = 2, DIAG_REFUSED_ALLOC = 3 };
+enum { DIAG_START_OK = 0, DIAG_START_ALREADY = 1, DIAG_REFUSED_HEAP = 2, DIAG_REFUSED_ALLOC = 3, DIAG_REFUSED_NO_PSRAM = 4 };
 static const uint32_t DIAG_REC_MIN_FREE_AFTER = 5120u;
 static const uint32_t REMOTE_TELEMETRY_TASK_STACK = 10240;
 static const uint32_t REMOTE_TELEMETRY_RING_HEAP = 8192u;
@@ -186,8 +186,8 @@ class LocalStartLeak(unittest.TestCase):
 
     def test_d_no_room_for_recorder_and_ring_allocates_nothing(self):
         r = self.run_case("d")
-        self.assertEqual(r["r1"], "2", "refused for heap before anything is allocated")
-        self.assertEqual(r["r2"], "2")
+        self.assertEqual(r["r1"], "4", "refused for the missing PSRAM before anything is allocated")
+        self.assertEqual(r["r2"], "4")
         self.assertEqual(r["live"], "0", "a refused start kept the recorder (buffers + task stack)")
         self.assertEqual(r["ringcap"], "0")
 

@@ -98,16 +98,18 @@ test('start, stop and download the diagnostic recording', { skip }, async () => 
   } finally { await h.close(); }
 });
 
-test('without PSRAM the status warns that Stop clears the recording', { skip }, async () => {
+// TASK-3350 (Robert, 2026-12-10): without PSRAM the recorder is unavailable; the page says so and Start is disabled
+// instead of offering a click that ends in a refusal. A board with PSRAM keeps the controls above.
+test('without PSRAM the status says the recorder is unavailable and Start is disabled', { skip }, async () => {
   const dev = fakeDevice(false, false);
   const h = await startPage({ api: dev.api });
   try {
     await openDebug(h);
-    await h.evalJs(`document.getElementById('diagRecStart').click()`);
-    assert.ok(await h.until(`/^Recording/.test(document.getElementById('diagRecStatus').textContent)`), 'status shows recording');
+    assert.ok(await h.until(`/PSRAM/.test(document.getElementById('diagRecStatus').textContent)`),
+      'status names PSRAM: ' + (await h.evalJs(STATE)).status);
     const s = await h.evalJs(STATE);
-    assert.match(s.status, /no PSRAM: Stop clears the recording, download it first/, s.status);
-    assert.doesNotMatch(s.status, /in PSRAM/, s.status);
+    assert.match(s.status, /not available on this board.*needs a board with PSRAM/, s.status);
+    assert.equal(s.start, false, 'Start is disabled on a board without PSRAM');
     assert.deepEqual(h.exceptions, []);
   } finally { await h.close(); }
 });

@@ -853,6 +853,7 @@
     "rec_dropped_other": "{{count}} Einträge verworfen",
     "rec_no_psram_warning": "kein PSRAM: Stopp löscht die Aufzeichnung, vorher herunterladen",
     "rec_refused": "Abgelehnt: {{reason}}",
+    "rec_needs_psram": "Aufzeichnen ist auf diesem Board nicht verfügbar: Es benötigt ein Board mit PSRAM (zusätzlicher Speicher).",
     "rec_refused_default": "nicht genug Speicher",
     "rec_stopped_data": "Gestoppt · eine Aufzeichnung liegt im Speicher und kann heruntergeladen werden",
     "rec_stopped_empty": "Gestoppt · keine Aufzeichnung im Speicher",

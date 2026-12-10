@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : localRecording.h
-**  Version  : v2.0.0-beta.581
+**  Version  : v2.0.0-beta.582
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -30,7 +30,8 @@ enum DiagStartResult : uint8_t {
   DIAG_START_OK          = 0,
   DIAG_START_ALREADY     = 1,    // a recording runs: not an error
   DIAG_REFUSED_HEAP      = 2,    // free heap after the allocation would be below 5120 B
-  DIAG_REFUSED_ALLOC     = 3     // the allocation failed
+  DIAG_REFUSED_ALLOC     = 3,    // the allocation failed
+  DIAG_REFUSED_NO_PSRAM  = 4     // no PSRAM on this board and the heap cannot hold the recorder (TASK-3350)
 };
 
 inline const char* diagStartReasonText(DiagStartResult r) {
@@ -39,6 +40,7 @@ inline const char* diagStartReasonText(DiagStartResult r) {
     case DIAG_START_ALREADY: return "already running";
     case DIAG_REFUSED_HEAP:  return "free heap would drop below 5120 B";
     case DIAG_REFUSED_ALLOC: return "allocation failed";
+    case DIAG_REFUSED_NO_PSRAM: return "not available on this board: the recorder needs PSRAM and this board has none";
   }
   return "";
 }

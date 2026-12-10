@@ -1112,6 +1112,7 @@
       "rec_no_psram_warning": "no PSRAM: Stop clears the recording, download it first",
       "rec_refused": "Refused: {{reason}}",
       "rec_refused_default": "not enough memory",
+      "rec_needs_psram": "Recording is not available on this board: it needs a board with PSRAM (extra memory).",
       "rec_stopped_data": "Stopped · a recording is in memory, ready to download",
       "rec_stopped_empty": "Stopped · no recording in memory",
       "rec_not_done": "not done",
@@ -6751,11 +6752,12 @@
       // ADR-213: without PSRAM the ring is a heap block that Stop frees, so the data goes with it
       if (!r.psram) recParts.push(t('sensors.rec_no_psram_warning'));
       text = recParts.join(' · ');
-    } else if (r.state === 'refused') text = t('sensors.rec_refused', { reason: r.reason || t('sensors.rec_refused_default') });
+    } else if (r.psram === false) text = t('sensors.rec_needs_psram');   // TASK-3350: no PSRAM, the recorder is unavailable; Start stays disabled below
+    else if (r.state === 'refused') text = t('sensors.rec_refused', { reason: r.reason || t('sensors.rec_refused_default') });
     else text = t(r.has_data ? 'sensors.rec_stopped_data' : 'sensors.rec_stopped_empty');
     st.textContent = note ? text + ' — ' + note : text;
     var active = !!(r && r.active);
-    if (start) start.disabled = diagRecBusy || active;
+    if (start) start.disabled = diagRecBusy || active || !!(r && r.psram === false);
     if (stop) stop.disabled = diagRecBusy || !active;
     if (dl) {
       var canDl = !diagRecBusy && !!(r && r.has_data);

@@ -853,6 +853,7 @@
     "rec_dropped_other": "{{count}} regels verloren",
     "rec_no_psram_warning": "geen PSRAM: Stop wist de opname, download die eerst",
     "rec_refused": "Geweigerd: {{reason}}",
+    "rec_needs_psram": "Opnemen is niet beschikbaar op dit board: het heeft een board met PSRAM (extra geheugen) nodig.",
     "rec_refused_default": "niet genoeg geheugen",
     "rec_stopped_data": "Gestopt · er staat een opname in het geheugen, klaar om te downloaden",
     "rec_stopped_empty": "Gestopt · geen opname in het geheugen",

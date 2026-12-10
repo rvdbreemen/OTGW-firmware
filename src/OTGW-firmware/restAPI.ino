@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.0-beta.581
+**  Version  : v2.0.0-beta.582
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -5032,6 +5032,11 @@ void postSettings()
     char src[12];
     if (extractJsonField(body, F("source"), src, sizeof(src)) && strcasecmp_P(src, PSTR("prompt")) == 0)
       g_remoteTelemetryPostSource = 1;   // 1 = the consent dialog
+    // TASK-3350: without PSRAM an On cannot be applied (remoteTelemetryRequestOptIn would drop it silently): say so instead of a 200, as satbleenable does (ADR-257).
+    if (EVALBOOLEAN(newValue) && !platformHasPsram()) {
+      webSend(409, F("application/json"), F("{\"error\":\"remote telemetry needs PSRAM: not available on this board\"}"));
+      return;
+    }
     // ADR-302 decision 1: an On must carry the version of the consent text the user saw; a missing or other version is refused.
     char cv[8];
     const int32_t posted = extractJsonField(body, F("consentVersion"), cv, sizeof(cv)) ? (int32_t)atoi(cv) : -1;

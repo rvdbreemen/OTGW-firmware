@@ -1407,7 +1407,7 @@ uint8_t remoteTelemetryLocalStart() {
     const uint32_t need = REMOTE_TELEMETRY_RING_HEAP + (remoteTelemetryBufs ? 0 : (uint32_t)sizeof(RemoteTelemetryBufs)) +
                           (remoteTelemetryTaskStarted ? 0 : REMOTE_TELEMETRY_TASK_STACK);
     if (platformMaxFreeBlock() < need || platformFreeHeap() < need + DIAG_REC_MIN_FREE_AFTER)
-      return remoteTelemetryLocalLastStart = DIAG_REFUSED_HEAP;
+      return remoteTelemetryLocalLastStart = DIAG_REFUSED_NO_PSRAM;   // TASK-3350: name the missing PSRAM, not only the heap rule
   }
   uint8_t *mem = nullptr;
   uint32_t cap = 0;

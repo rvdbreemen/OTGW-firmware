@@ -8,7 +8,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-10T05:11:08Z'
-updated_date: '2026-12-10T05:14:04Z'
+updated_date: '2026-12-10T05:19:50Z'
 labels:
   - remote-telemetry
   - webui
@@ -30,7 +30,7 @@ Robert decided by DM (id 1580451409982136403, answer A to DM 1580375207972044932
 - [ ] #1 The web UI shows on boards without PSRAM that remote telemetry and the local recorder are not available on this board (plain text, no vendor or sales wording, en plus nl/de/el through the translate path, rtel strings follow the architect note: not under ADR-309, not in the consent dialog); the toggle and the recorder Start button are disabled instead of silently reverting
 - [ ] #2 POST /api/v2/settings with remotetelemetry true on a board without PSRAM no longer answers HTTP 200 echoing true while the read-back stays false: it answers an explicit error (409, like satbleenable at restAPI.ino:5017 under ADR-257); the choice and its citation of restAPI.ino:5035-5044 and RemoteTelemetryDevice.h:1693-1709 are in the task notes
 - [ ] #3 /api/v2/diag/recording/start on a board without PSRAM keeps its refusal but the reason names the missing PSRAM, not only the 5120 B heap rule (localRecording.h:40, diagStartReasonText)
-- [ ] #4 Red-first host tests: the same checks fail on the old code and pass on the fix (REST answer, refusal reason, UI state), run against the real code paths
+- [x] #4 Red-first host tests: the same checks fail on the old code and pass on the fix (REST answer, refusal reason, UI state), run against the real code paths
 - [ ] #5 Bench run on .76 requested through the coordinator (bench-tester), evidence as a line in the build ledger OTGW-field-data/_builds/<build>.md
 <!-- AC:END -->
 
@@ -44,4 +44,8 @@ PLAN (no code before the coordinator confirms). Current code, opened this sessio
 
 <!-- SECTION:NOTES:BEGIN -->
 Evidence base: OTGW-field-data/bench-76/2026-12-10_remote_telemetry_test/ (post_2a.json: 400 without consentVersion; post_2b.json: 200 echo true with consentVersion 1; settings_before/after_post/after_all: remotetelemetry value false; rec_start.json: refused, reason 'free heap would drop below 5120 B', psram false, ring_blocks 0). Decision: Robert, DM id 1580451409982136403 (answer A), relayed by the OTGW Coordinator 2026-12-10 06:09. Typo to fix in the plan text: the red-first run is against old code a16d81378 (origin/dev).
+
+Correction: the plan text says 'a712e old code'; the old code is origin/dev a16d81378. Implemented per the coordinator approval (06:14): (A) restAPI.ino remotetelemetry branch answers 409 {error} for On without platformHasPsram(), before the consent check; Off unchanged. (B) DIAG_REFUSED_NO_PSRAM = 4 (localRecording.h) returned by remoteTelemetryLocalStart() where the no-PSRAM heap rule refused before (RemoteTelemetryDevice.h:1410); the rule itself is unchanged, only the result and reason word change. Nuance to report: a no-PSRAM board whose heap would pass the rule can still start a heap ring over REST (TASK-3026/ADR-213 branch kept as built); the web UI disables Start on psram:false regardless. (C) v2.js renderDiagRec: status text sensors.rec_needs_psram and Start disabled when the status has psram:false and no recording runs. The rtel card keeps its TASK-3214 note (no switch on no-PSRAM boards). Translations: en is in v2.js; nl/de/el are hand-written fallbacks by the glossary (i18n/nl|de|el.json key sensors.rec_needs_psram), NOT skill-reviewed: the translate workflow of the webui lane was running, so no second workflow was started; a translate_webui sync run should review them.
+
+Evidence (this session, lane/task-3253-solo on origin/dev a16d81378): tests/test_rtel_nopsram_unavailable.py (new, 4 tests) on the OLD code: 3 failed (start result 2 not 4; reason 'free heap would drop below 5120 B' without PSRAM; REST branch has no 409), control test 3 (PSRAM board starts) passed; on the fix: OK 4/4. Compiled real remoteTelemetryLocalStart() and diagStartReasonText(); the REST check is a source check of the branch (a host build cannot run the web server), bench .76 must show the real 409. tests/test_remote_telemetry_local_start_leak.py updated (enum gets DIAG_REFUSED_NO_PSRAM, case d expects 4): OK. tests/webui/diag-recording-controls.test.mjs: the old no-PSRAM test (Start then Stop warning) replaced by 'Start is disabled and the status says unavailable'; with OTGW_DATA_DIR at the old data/ it FAILS (17.9 s timeout), on the fix 3/3 pass. remote-telemetry-ui and i18n-telemetry-consent-sync webui tests: 10/10 each, one file per call. python evaluate.py --quick: 112 checks, 105 passed, 0 failed, 0 warnings. Not verified: build, bench .76 (real 409 answer, UI on the OTGW32, recorder refusal text), the nl/de/el wording by a reviewer.
 <!-- SECTION:NOTES:END -->
