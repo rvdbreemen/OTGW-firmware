@@ -84,6 +84,8 @@ def mut(name, old, new):
 MUTANTS = {
     "fault_skip_removed": ("if (OTcurrentSystemState.SlaveStatus & 0x01) { // Bit 0 = fault indication",
                            "if (false && (OTcurrentSystemState.SlaveStatus & 0x01)) { // Bit 0 = fault indication"),
+    "fault_stop_cs_removed": ("      satSendCS(10.0f);   // TASK-1370: sent every tick\n      satSendCH(0);\n",
+                              "      satSendCH(0);\n"),
     "dhw_mm_removed": ("if (hasOTCommandInterface()) satSendMMDuringDhw();", "if (false) satSendMMDuringDhw();"),
     "pwm_at_max_exit_removed": ("if (pidOutput >= maxSetpoint && state.sat.eControlMode == SAT_MODE_PWM) {",
                                 "if (pidOutput >= maxSetpoint + 1000.0f && state.sat.eControlMode == SAT_MODE_PWM) {"),
@@ -119,13 +121,22 @@ def s_fault(exe):
 def check_fault(tc, r):
     pre, _ = r.snapx("pre")
     tc.assertEqual(pre["mode"], "2", "not in PWM before the fault")
-    # the first control tick after the flag (SAT interval 30 s) skips: from 735 s to the end of the fault no MM= and no CH= goes out
-    # (without the skip the 60 s repair sends CH=1 at 720 s and 780 s, MM= at 750 s and 810 s in this run)
-    tc.assertEqual(r.tx(735000, 830000, "CH="), [], "CH= sent while the boiler fault flag is set\n" + r.dump(700000, 830000))
-    tc.assertEqual(r.tx(735000, 830000, "MM="), [], "MM= sent while the boiler fault flag is set\n" + r.dump(700000, 830000))
-    # the skip is a pause, not a hand-back: control resumes at the next tick after the flag is gone
-    tc.assertTrue(r.tx(830000, 960000, "CH=") or r.tx(830000, 960000, "MM="),
-                  "no CH=/MM= after the fault flag was cleared\n" + r.dump(830000, 960000))
+    # TASK-3328 (entries 606, 623, 625): a boiler fault stops the boiler. From the first control tick after the flag (SAT interval 30 s,
+    # 735 s) to the end of the fault SAT sends CS=10 and CH=0 every tick and never CH=1 (the 60 s repair of the normal path would send CH=1)
+    win = (735000, 830000)
+    cs = r.tx(*win, "CS=")
+    tc.assertTrue(cs, "no CS= while the boiler fault flag is set\n" + r.dump(700000, 830000))
+    tc.assertTrue(all(x == "CS=10.0" for _, x in cs), "a CS other than 10.0 while the fault flag is set: %r" % cs)
+    ch = r.tx(*win, "CH=")
+    tc.assertTrue(ch, "no CH= while the boiler fault flag is set\n" + r.dump(700000, 830000))
+    tc.assertTrue(all(x == "CH=0" for _, x in ch), "CH=1 sent while the boiler fault flag is set: %r" % ch)
+    # nothing else is decided (entry 623 gaps c and d): the control mode is left alone
+    fault, _ = r.snapx("fault")
+    tc.assertEqual(fault["mode"], "2", "the control mode changed during the fault stop")
+    # the fault is gone at 830 s: the normal path runs at the next tick (840 s) and CH=1 is sent again; the PWM state was not touched
+    tc.assertTrue(r.tx(830000, 960000, "CH=1"),
+                  "no CH=1 after the fault flag was cleared\n" + r.dump(830000, 960000))
+    tc.assertEqual(r.tx(735000, 830000, "CH=1"), [], "CH=1 inside the fault window")
 
 
 def s_dhw(exe):
@@ -213,6 +224,7 @@ def check_hf(tc, r):
 
 SCENARIOS = {   # key -> (scenario, check, mutant key)
     "fault": (s_fault, check_fault, "fault_skip_removed"),
+    "fault_cs": (s_fault, check_fault, "fault_stop_cs_removed"),
     "dhw": (s_dhw, check_dhw, "dhw_mm_removed"),
     "atmax": (s_atmax, check_atmax, "pwm_at_max_exit_removed"),
     "cold": (s_cold, check_cold, "cold_override_not_minimum"),

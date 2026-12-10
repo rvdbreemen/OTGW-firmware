@@ -452,10 +452,10 @@ class TickPaths(unittest.TestCase):
 
     def test_tick_paths_use_always_send_helpers(self):
         for name in ("satSendCS", "satSendMM", "satSendCH"):
-            # one definition (+ the resend helper's own call) + four control-tick paths
+            # one definition (+ the resend helper's own call) + five control-tick paths for CS and CH (TASK-3328: the boiler-fault stop is the fifth, it sends no MM)
             # TASK-1570: the resend calls satSendCS only (MM/CH are on change, entry 237); TASK-1924: twice (retry, 30 s repeat), Part 2: the 5 s continuous recompute
             # TASK-1539: satSendMM also has the call in satSendMMDuringDhw()
-            self.assertEqual(len(re.findall(r"\b%s\(" % name, self.code)), 1 + 4 + (5 if name == "satSendCS" else 0) + (1 if name == "satSendMM" else 0), name)   # + the start-up flood CS and its hand-over to the suppression (TASK-1371)
+            self.assertEqual(len(re.findall(r"\b%s\(" % name, self.code)), 1 + (4 if name == "satSendMM" else 5) + (5 if name == "satSendCS" else 0) + (1 if name == "satSendMM" else 0), name)   # + the start-up flood CS and its hand-over to the suppression (TASK-1371)
         for old in ("satEnqueueIfChangedMM", "satEnqueueIfChangedCH"):
             self.assertNotIn(old, self.code)
         # the only change-checked CS callers left: its definition and the suppression refresh

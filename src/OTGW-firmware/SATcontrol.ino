@@ -8641,13 +8641,20 @@ static void satControlLoopRun()
                                       : PSTR("Fireplace mode off: regulation resumes"));
   }
 
-  // Task #38: OT error flag monitoring -- check for critical boiler faults
+  // Task #38 / TASK-3328 (entries 606, 623; release 2.0.0 by entry 625): a boiler fault (MsgID 0 slave status bit 0) stops the boiler. Some boilers
+  // keep trying to ignite while the fault is present, which wears the gas valve, so SAT sends CS=10 and CH=0 every tick while the bit is set; when
+  // the bit is 0 the normal path below runs. Only what the entries say is built here: MM, the PWM state, the previous CS and the resume path are
+  // left as they were (not decided by Sergeant D, entry 623 gaps c and d), and the hot-water branch above keeps priority (not decided either).
   if (OTcurrentSystemState.SlaveStatus & 0x01) { // Bit 0 = fault indication
-    SATDebugTln(F("SAT: boiler fault flag detected, skipping control cycle"));
-    _sat_cmdResendArmed = false;   // nothing is sent on this tick: no resend (TASK-1370)
+    SATDebugTln(F("SAT: boiler fault flag detected, stopping the boiler (CH=0, CS=10)"));
     satCurveTuneNoteNotControlling();   // TASK-1525
-    satCycleSkipAutoSwitch();   // a skipped tick is not a qualifying overshoot sample (firmware choice: no thermo-nova fault skip, TASK-1367)
-    return; // Skip this control cycle, let boiler handle the fault
+    if (hasOTCommandInterface()) {
+      satSendCS(10.0f);   // TASK-1370: sent every tick
+      satSendCH(0);
+    }
+    _sat_cmdResendArmed = false;   // the sends above arm the resend: disarmed, so the stop values are not repeated after the fault is gone; the tick repeats CS every 30 s
+    satCycleSkipAutoSwitch();   // a stopped tick is not a qualifying overshoot sample (firmware choice: no thermo-nova fault skip, TASK-1367)
+    return; // Skip the rest of the control loop until the fault clears
   }
 
   outsideTemp = satOutsideTempOrDefault(outsideTemp);
