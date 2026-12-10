@@ -445,6 +445,25 @@ def prepare_pages(tools, args, scratch, tag, semver, githash, commit, local, nam
         raise Refuse(f"cannot clone the {PAGES_BRANCH} branch of origin ({url}): {(p.stderr or p.stdout).strip()}")
     pg = Tools(clone, tools.gh_cmd, tools.slug)
     prev = pg.git("rev-parse", "HEAD").stdout.strip()
+    downgrade_from = None
+    try:
+        current = rmod.validate_channels(json.loads((clone / "channels.json").read_text(encoding="utf-8"))).get("beta")
+    except (OSError, ValueError, rmod.ManifestError):
+        current = None          # unreadable channels.json: nothing to compare; the steps below refuse when they cannot go on
+    if current:
+        try:
+            older = rmod._less(semver, current["version"])      # semver precedence, numeric per identifier: beta.1000 is newer than beta.99
+        except rmod.ManifestError:
+            older = None                                        # not a version: the order cannot be checked
+        if older is None or older:
+            if not args.allow_pages_downgrade:
+                if older is None:
+                    raise Refuse(f"channels.json on {PAGES_BRANCH} names {current['tag']}, whose order against {tag} cannot be checked: "
+                                 "pass --allow-pages-downgrade only if replacing it is meant")
+                raise Refuse(f"channels.json on {PAGES_BRANCH} names {current['tag']}, newer than {tag}: pushing {tag} would move the in-app "
+                             "update backwards (and release_manifest.publish would delete the newer release's images). Publish the newest "
+                             "beta, or pass --allow-pages-downgrade if going back is meant")
+            downgrade_from = current["tag"]
     layout = args.partition_layout
     usb_from = None if args.needs_usb_from in ("none", "null") else args.needs_usb_from
     if layout is None or args.needs_usb_from is None:
@@ -474,7 +493,7 @@ def prepare_pages(tools, args, scratch, tag, semver, githash, commit, local, nam
     except rmod.ManifestError as e:
         raise Refuse(f"Pages manifest refused: {e}") from None
     pg.git("add", "-A")
-    plan = {"dir": clone, "prev": prev, "new": None, "layout": layout, "usb_from": usb_from, "stat": ""}
+    plan = {"dir": clone, "prev": prev, "new": None, "layout": layout, "usb_from": usb_from, "stat": "", "downgrade_from": downgrade_from}
     if not pg.git("status", "--porcelain").stdout.strip():
         return plan
     by = {f["role"]: f for f in man["files"]}
@@ -737,6 +756,10 @@ def run(args, gh_cmd):
             step("3c", f"pages prepared in {pages['dir']}: commit {pages['new'][:9]} on top of origin/{PAGES_BRANCH} {pages['prev'][:9]} "
                        f"({pages['layout']}, needs_usb_from {pages['usb_from']}); nothing is pushed yet")
             print(pages["stat"])
+            if pages["downgrade_from"]:
+                step("3c", f"DOWNGRADE allowed by --allow-pages-downgrade: channels.json names {pages['downgrade_from']} now, {args.tag} replaces it")
+                if not args.dry_run:
+                    ledger_publish_line(semver.split("+")[0], f"Pages DOWNGRADE allowed (--allow-pages-downgrade): {pages['downgrade_from']} -> {args.tag}", "")
         else:
             step("3c", f"origin/{PAGES_BRANCH} already has {args.tag} with these images: nothing to commit")
 
@@ -874,7 +897,8 @@ def run(args, gh_cmd):
         print(f"pages     : local only ({args.pages_dir}), nothing pushed")
     elif pages["new"]:
         print(f"pages     : {PAGES_BRANCH} {pages['prev'][:9]}..{pages['new'][:9]} pushed, channels.json names {args.tag}, "
-              "check PASS before and after the publish")
+              "check PASS before and after the publish"
+              + (f"; DOWNGRADE from {pages['downgrade_from']} (--allow-pages-downgrade)" if pages["downgrade_from"] else ""))
     else:
         print(f"pages     : {PAGES_BRANCH} already had {args.tag}, nothing to push, check PASS before and after the publish")
     print(f"capture   : {len(capture)} loose assets next to the zip (each equal to its zip member and to the tag):")
@@ -907,6 +931,9 @@ def main(argv=None, gh_cmd=None):
                     help="LOCAL-ONLY Pages step: write releases/<tag>/ (manifest + images) and channels.json into this directory and "
                          "re-read them (TASK-3240); nothing is pushed from it. Without it the script clones origin/gh-pages itself and "
                          "pushes (the default)")
+    ap.add_argument("--allow-pages-downgrade", action="store_true",
+                    help="let the Pages step replace a NEWER beta in channels.json with this older one (refused by default: the in-app "
+                         "update would move backwards); named in the 3c line, the ledger and the report")
     ap.add_argument("--no-pages", action="store_true",
                     help="skip the Pages step (the in-app update will not offer this beta until gh-pages names it); loud in the output, "
                          "the ledger and the report")

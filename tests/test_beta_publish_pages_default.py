@@ -45,9 +45,10 @@ def git_env_sh(cwd, *a):
 class PagesWorld(World):
     """World plus an origin gh-pages branch that names an older beta, as the real one did before the push."""
 
-    def __init__(self, tc, seed=True, layout="safeboot3", usb_from="2.0.0-beta.400", prev_githash=None):
+    def __init__(self, tc, seed=True, layout="safeboot3", usb_from="2.0.0-beta.400", prev_githash=None, old_semver=OLD_SEMVER):
         super().__init__(tc)
         self.prev_githash = prev_githash or self.base[:7]
+        self.old_semver = old_semver
         if seed:
             self.seed_pages(layout, usb_from)
 
@@ -57,7 +58,7 @@ class PagesWorld(World):
         old_app, old_fs = self.tmp / "old-app.bin", self.tmp / "old-fs.bin"
         old_app.write_bytes(b"old app image")
         old_fs.write_bytes(b"old fs image")
-        rm.publish(d, version=OLD_SEMVER, githash=self.prev_githash, channel="beta", release_url="https://example.invalid/old",
+        rm.publish(d, version=self.old_semver, githash=self.prev_githash, channel="beta", release_url="https://example.invalid/old",
                    partition_layout=layout, needs_usb_from=usb_from, app_path=old_app, fs_path=old_fs)
         sh(d, "git", "add", "-A"), sh(d, "git", "commit", "-qm", "pages: old beta")
         sh(d, "git", "remote", "add", "origin", str(self.origin))
@@ -173,6 +174,57 @@ class DefaultStep(Base):
         self.assertEqual(len(chk.calls), 2, "the check runs anyway")
         for call in chk.calls:
             self.assertNotIn("--pages-commit", call["argv"], "there is no new commit to wait for")
+
+
+class Downgrade(Base):
+    """The Pages step never moves channels.json backwards by itself (coordinator, reviewer finding 1): release_manifest.publish would
+    also delete the newer release's images."""
+
+    def test_a_newer_beta_on_pages_refuses_before_any_tag_draft_or_push(self):
+        w = PagesWorld(self, old_semver="2.0.0-beta.450")                     # the beta being published is beta.440
+        w.two_dry_runs_on_record()
+        rc, out, err, chk = go(w, "--yes-publish")
+        self.assertNotEqual(rc, 0, out)
+        self.assertIn("newer than", err)
+        self.assertIn("--allow-pages-downgrade", err)
+        self.assertEqual(w.pages_tip(), w.pages_before, "nothing pushed to gh-pages")
+        self.assertEqual(w.pages_channels()["beta"]["tag"], "v2.0.0-beta.450")
+        self.assertNotIn(tb.TAG, sh(w.origin, "git", "tag"), "refused in step 3c: no tag pushed")
+        self.assertEqual(w.state().get("releases", []), [], "no draft was created")
+        self.assertEqual(chk.calls, [])
+
+    def test_the_dry_run_refuses_too(self):
+        w = PagesWorld(self, old_semver="2.0.0-beta.450")
+        rc, out, err, _ = go(w, "--dry-run")
+        self.assertNotEqual(rc, 0)
+        self.assertIn("newer than", err)
+
+    def test_the_order_is_numeric_per_identifier(self):
+        for old, refused in (("2.0.0-beta.1000", True), ("2.0.0-beta.99", False), ("2.0.0-beta.440", False), ("2.0.1-beta.1", True),
+                             ("1.9.9-beta.999", False)):
+            with self.subTest(pages_names=old):
+                w = PagesWorld(self, old_semver=old)
+                rc, out, err, _ = go(w, "--dry-run")
+                self.assertEqual(rc != 0, refused, out + err)
+
+    def test_the_flag_allows_it_and_is_named_everywhere(self):
+        w = PagesWorld(self, old_semver="2.0.0-beta.450")
+        w.two_dry_runs_on_record()
+        lines = []
+        with mock.patch.object(bp, "ledger_publish_line", lambda build, fact, evidence="": lines.append(fact)):
+            rc, out, err, chk = go(w, "--yes-publish", "--allow-pages-downgrade")
+        self.assertEqual(rc, 0, out + err)
+        self.assertEqual(w.pages_channels()["beta"]["tag"], tb.TAG)
+        self.assertRegex(out, r"\[3c\] DOWNGRADE allowed by --allow-pages-downgrade: channels.json names v2.0.0-beta.450 now")
+        self.assertRegex(out, r"pages\s+:.*DOWNGRADE from v2.0.0-beta.450 \(--allow-pages-downgrade\)")
+        self.assertTrue(any("DOWNGRADE allowed" in f and "v2.0.0-beta.450" in f for f in lines), lines)
+
+    def test_the_flag_does_nothing_when_there_is_no_downgrade(self):
+        w = PagesWorld(self)
+        w.two_dry_runs_on_record()
+        rc, out, err, _ = go(w, "--yes-publish", "--allow-pages-downgrade")
+        self.assertEqual(rc, 0, out + err)
+        self.assertNotIn("DOWNGRADE", out)
 
 
 class SkippingIt(Base):
