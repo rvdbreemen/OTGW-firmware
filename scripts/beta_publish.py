@@ -817,6 +817,7 @@ def run(args, gh_cmd):
             if run_pages_check(argv) != 0:
                 raise Refuse("the Pages check failed after the push (output above): the release stays a draft and is not published")
             step("7b", "pages check PASS on the draft: channels.json, manifest, images and the Pages build")
+            ledger_publish_line(semver.split("+")[0], f"Pages check PASS on the draft of {args.tag}", f"{PAGES_BRANCH} {pages['new'][:12] if pages['new'] else 'unchanged'}")
 
         # 8. publish: prerelease, never latest
         tools.gh("api", "-X", "PATCH", f"repos/{tools.slug}/releases/{draft_id}", "-F", "draft=false",
@@ -849,6 +850,7 @@ def run(args, gh_cmd):
             if run_pages_check(argv) != 0:
                 raise Refuse("the Pages check failed on the published release (output above)")
             step("9b", "pages check PASS on the published release")
+            ledger_publish_line(semver.split("+")[0], f"Pages check PASS on the published release {args.tag}", f"{PAGES_BRANCH} {pages['new'][:12] if pages['new'] else 'unchanged'}")
     except BaseException:       # a Refuse, a crash or Ctrl+C during the Pages check: after the push the revert note is needed in every case
         if pages_pushed:
             pages_revert_note(pages, args.tag, semver)

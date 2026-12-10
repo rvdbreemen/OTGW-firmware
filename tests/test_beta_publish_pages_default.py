@@ -341,6 +341,27 @@ class AfterThePush(Base):
                 plan = notes[0][0]
                 self.assertEqual(plan["new"], w.pages_tip(), "the note names the commit that is on origin/gh-pages")
 
+    def test_the_ledger_gets_a_line_per_pages_fact(self):
+        """AC2/AC3 of TASK-3370: pushed, check PASS on the draft, check PASS on the published release; on a failure the revert commands."""
+        for fail in (False, True):
+            with self.subTest(failed_check=fail):
+                w = PagesWorld(self)
+                w.two_dry_runs_on_record()
+                lines = []
+                with mock.patch.object(bp, "ledger_publish_line", lambda build, fact, evidence="": lines.append((fact, evidence))):
+                    go(w, "--yes-publish", check=FakeCheck(w, results=[1] if fail else []))
+                facts = [f for f, _ in lines]
+                self.assertTrue(any(f.startswith("Pages PUSHED ") for f in facts), facts)
+                if fail:
+                    self.assertFalse(any("check PASS" in f for f in facts), facts)
+                    (revert,) = [e for f, e in lines if f.endswith("but the run failed afterwards")]
+                    self.assertIn("revert --no-edit", revert)
+                    self.assertIn("push origin HEAD:gh-pages", revert)
+                else:
+                    self.assertTrue(any(f.startswith("Pages check PASS on the draft") for f in facts), facts)
+                    self.assertTrue(any(f.startswith("Pages check PASS on the published release") for f in facts), facts)
+                    self.assertFalse(any("but the run failed" in f for f in facts), facts)
+
     def test_a_failure_before_the_push_prints_no_revert_note(self):
         w = PagesWorld(self)
         w.two_dry_runs_on_record()
