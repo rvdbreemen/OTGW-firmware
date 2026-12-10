@@ -124,8 +124,10 @@ class World:
         for key in ("app", "fs", "merged", "elf", "safeboot"):
             (self.build / n[key]).write_bytes((key * 100).encode() + githash.encode())
         with zipfile.ZipFile(self.build / n["zip"], "w") as z:
-            for name in (n["app"], n["fs"], n["merged"], "flash_otgw.bat", "flash_otgw.sh"):
+            for name in (n["merged"], "flash_otgw.bat", "flash_otgw.sh"):
                 z.writestr(name, "x" * 50)
+            for key in ("app", "fs"):       # the zip carries the images of the build, as the real one does (the Pages step compares them)
+                z.writestr(n[key], (self.build / n[key]).read_bytes())
             for name, data in CAPTURE_SRC.items():
                 z.writestr(name, as_built_on_windows(name, data))
             z.writestr(f"vendor/{WHEEL_NAME}", WHEEL_BYTES)
@@ -148,7 +150,11 @@ class World:
         self.ledger.write_text("t\t2.0.0-beta.430\tok\nt\t2.0.0-beta.435\tok\n")
 
     # run ----------------------------------------------------------------------------------------------------------
-    def run(self, *extra, tag=TAG, theme="web UI polish", notes=None, soaked=None, commit=None):
+    def run(self, *extra, tag=TAG, theme="web UI polish", notes=None, soaked=None, commit=None, pages=False):
+        # TASK-3370: the Pages step is the default of the script; these tests are about the other steps, so they switch it off
+        # unless they ask for it (pages=True) or use the local-only --pages-dir
+        if not pages and "--pages-dir" not in extra and "--no-pages" not in extra:
+            extra = (*extra, "--no-pages")
         argv = ["--tag", tag, "--release-commit", commit or self.rel, "--build-dir", str(self.build),
                 "--soaked-sha256", soaked or self.soaked, "--verdict", str(self.verdict),
                 "--notes", str(notes or self.notes), "--theme", theme, "--repo", str(self.repo),

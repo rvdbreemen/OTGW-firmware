@@ -57,9 +57,11 @@ class Pages(Base):
         with mock.patch.object(rm, "publish", corrupting):
             self.refused(w, "Pages manifest refused", "--dry-run", "--pages-dir", str(pg), "--partition-layout", "safeboot3")
 
-    def test_require_pages_without_a_pages_dir_is_refused(self):
+    def test_require_pages_cannot_be_combined_with_no_pages(self):
+        """TASK-3370: the Pages step is the default now, so --require-pages without --pages-dir is no longer a refusal. What it guards still
+        holds: a release that is required to have its Pages step cannot also switch the step off (World.run adds --no-pages)."""
         w = World(self)
-        self.refused(w, "no Pages manifest", "--dry-run", "--require-pages")
+        self.refused(w, "contradicts --no-pages", "--dry-run", "--require-pages")
 
     def test_pages_dir_needs_the_partition_layout(self):
         w = World(self)

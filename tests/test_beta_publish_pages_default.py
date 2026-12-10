@@ -1,0 +1,356 @@
+#!/usr/bin/env python3
+"""Pushing the Pages commit is a default step of every public 2.x beta (Robert, DM 1580549858341818459, 2026-12-10: "you need to
+make SURE that with a public beta release the gh-pagina gets updated, otherwise the in-app update does NOT work. So do B! You have my
+persmission to always do that from now on, make it a default of the beta_publish.py script!").
+
+Root cause it removes: betas 574 and 581 were published without their Pages push, so channels.json still named beta.558 and the
+"Update from GitHub" page said "There is no newer release" for a user on beta.577.
+
+Runs the real scripts/beta_publish.py against the fake gh, a throw-away repo and a bare origin that has a gh-pages branch. The Pages
+check (scripts/check_pages_release.py, TASK-3364) is replaced by a recorder so no network is touched; the recorder also notes the
+state of origin/gh-pages and of the draft at the moment of each call, which pins the ORDER of the steps:
+
+    verify the draft  ->  push gh-pages  ->  check Pages (draft, --no-release)  ->  publish  ->  re-download  ->  check again
+
+Stable releases are not this script's job (it refuses a non-beta tag), so the standing permission covers betas only.
+"""
+import hashlib
+import json
+import os
+import re
+import shlex
+import stat
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import test_beta_publish as tb  # noqa: E402
+from test_beta_publish import Base, World, bp, sh  # noqa: E402
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+import release_manifest as rm  # noqa: E402
+
+OLD_TAG, OLD_SEMVER = "v2.0.0-beta.420", "2.0.0-beta.420"
+
+
+def git_env_sh(cwd, *a):
+    return sh(cwd, *a)
+
+
+class PagesWorld(World):
+    """World plus an origin gh-pages branch that names an older beta, as the real one did before the push."""
+
+    def __init__(self, tc, seed=True, layout="safeboot3", usb_from="2.0.0-beta.400", prev_githash=None):
+        super().__init__(tc)
+        self.prev_githash = prev_githash or self.base[:7]
+        if seed:
+            self.seed_pages(layout, usb_from)
+
+    def seed_pages(self, layout="safeboot3", usb_from="2.0.0-beta.400"):
+        d = self.tmp / "pages-seed"
+        sh(self.tmp, "git", "init", "-q", "-b", "gh-pages", str(d))
+        old_app, old_fs = self.tmp / "old-app.bin", self.tmp / "old-fs.bin"
+        old_app.write_bytes(b"old app image")
+        old_fs.write_bytes(b"old fs image")
+        rm.publish(d, version=OLD_SEMVER, githash=self.prev_githash, channel="beta", release_url="https://example.invalid/old",
+                   partition_layout=layout, needs_usb_from=usb_from, app_path=old_app, fs_path=old_fs)
+        sh(d, "git", "add", "-A"), sh(d, "git", "commit", "-qm", "pages: old beta")
+        sh(d, "git", "remote", "add", "origin", str(self.origin))
+        sh(d, "git", "push", "-q", "origin", "gh-pages")
+        self.pages_before = self.pages_tip()
+
+    def pages_tip(self):
+        out = sh(self.repo, "git", "ls-remote", "origin", "refs/heads/gh-pages")
+        return out.split()[0] if out else None
+
+    def pages_file(self, path, ref="gh-pages"):
+        return sh(self.origin, "git", "show", f"{ref}:{path}")
+
+    def pages_channels(self):
+        return json.loads(self.pages_file("channels.json"))
+
+    def pages_commit_count(self):
+        return int(sh(self.origin, "git", "rev-list", "--count", "gh-pages"))
+
+
+class FakeCheck:
+    """Stands in for bp.run_pages_check: records argv and what origin/gh-pages and the release looked like at that moment."""
+
+    def __init__(self, w, results=()):
+        self.w, self.results, self.calls = w, list(results), []
+
+    def __call__(self, argv):
+        st = self.w.state()
+        self.calls.append({"argv": list(argv), "pages_tip": self.w.pages_tip(), "draft": [r.get("draft") for r in st.get("releases", [])]})
+        return self.results.pop(0) if self.results else 0
+
+
+def go(w, *extra, check=None, **kw):
+    """A run with the Pages step ON (World.run adds --no-pages otherwise)."""
+    check = check if check is not None else FakeCheck(w)
+    with mock.patch.object(bp, "run_pages_check", check, create=True):
+        rc, out, err = w.run(*extra, pages=True, **kw)
+    return rc, out, err, check
+
+
+class DefaultStep(Base):
+    def test_dry_run_prepares_and_commits_in_a_scratch_clone_and_pushes_nothing(self):
+        w = PagesWorld(self)
+        rc, out, err, chk = go(w, "--dry-run")
+        self.assertEqual(rc, 0, out + err)
+        self.assertEqual(w.pages_tip(), w.pages_before, "a dry run pushes nothing")
+        self.assertEqual(chk.calls, [], "a dry run runs no Pages check: there is nothing live to check")
+        clone = w.scratch / "pages"
+        self.assertEqual(json.loads((clone / "channels.json").read_text())["beta"]["tag"], tb.TAG)
+        self.assertEqual(sh(clone, "git", "rev-list", "--count", f"{w.pages_before}..HEAD"), "1", "one commit on top of origin/gh-pages")
+        self.assertIn("channels.json", out)
+        self.assertIn(f"releases/{tb.TAG}", out)
+        self.assertRegex(out, r"pages.*dry run.*nothing pushed")
+
+    def test_the_manifest_takes_layout_and_usb_floor_from_the_previous_beta(self):
+        w = PagesWorld(self, layout="safeboot3", usb_from="2.0.0-beta.400")
+        rc, out, err, _ = go(w, "--dry-run")
+        self.assertEqual(rc, 0, out + err)
+        m = json.loads((w.scratch / "pages" / "releases" / tb.TAG / "manifest.json").read_text())
+        self.assertEqual((m["partition_layout"], m["needs_usb_from"]), ("safeboot3", "2.0.0-beta.400"))
+        self.assertEqual(m["githash"], w.cand[:7])
+        by = {f["role"]: f for f in m["files"]}
+        self.assertEqual(by["app"]["sha256"], w.soaked, "the pushed app image is the soaked binary")
+
+    def test_explicit_layout_and_usb_floor_win(self):
+        w = PagesWorld(self)
+        rc, out, err, _ = go(w, "--dry-run", "--partition-layout", "safeboot4", "--needs-usb-from", "2.0.0-beta.430")
+        self.assertEqual(rc, 0, out + err)
+        m = json.loads((w.scratch / "pages" / "releases" / tb.TAG / "manifest.json").read_text())
+        self.assertEqual((m["partition_layout"], m["needs_usb_from"]), ("safeboot4", "2.0.0-beta.430"))
+
+    def test_real_run_pushes_one_commit_in_the_order_verify_push_check_publish_check(self):
+        w = PagesWorld(self)
+        w.two_dry_runs_on_record()
+        rc, out, err, chk = go(w, "--yes-publish")
+        self.assertEqual(rc, 0, out + err)
+        self.assertEqual(w.pages_commit_count(), 2, "exactly one new commit on gh-pages")
+        self.assertEqual(sh(w.origin, "git", "rev-parse", "gh-pages~1"), w.pages_before, "a fast-forward: the old tip is the parent")
+        self.assertEqual(w.pages_channels()["beta"]["tag"], tb.TAG)
+        self.assertEqual(sorted(sh(w.origin, "git", "ls-tree", "-r", "--name-only", "gh-pages").split()),
+                         sorted(["channels.json", f"releases/{tb.TAG}/app.bin", f"releases/{tb.TAG}/fs.bin",
+                                 f"releases/{tb.TAG}/manifest.json"]), "the old beta's files are gone")
+        new_tip = w.pages_tip()
+        self.assertEqual(len(chk.calls), 2)
+        first, second = chk.calls
+        self.assertIn("--no-release", first["argv"], "while the release is a draft the API cannot see it")
+        self.assertEqual(first["pages_tip"], new_tip, "the Pages commit is pushed BEFORE the first check")
+        self.assertEqual(first["draft"], [True], "and BEFORE the release is published")
+        self.assertNotIn("--no-release", second["argv"])
+        self.assertEqual(second["draft"], [False], "the second check runs on the published release")
+        for call in chk.calls:
+            a = call["argv"]
+            self.assertEqual(a[a.index("--tag") + 1], tb.TAG)
+            self.assertEqual(a[a.index("--expect-app-sha256") + 1], w.soaked)
+            self.assertEqual(a[a.index("--pages-commit") + 1][:7], new_tip[:7])
+        self.assertEqual(first["argv"][first["argv"].index("--zip") + 1], str(w.build / w.names["zip"]))
+        self.assertEqual(first["argv"][first["argv"].index("--sums") + 1], str(w.scratch / "SHA256SUMS"))
+        self.assertRegex(out, r"pages\s*:.*pushed")
+
+    def test_nothing_to_push_when_pages_already_holds_this_beta(self):
+        w = PagesWorld(self)
+        w.two_dry_runs_on_record()
+        self.assertEqual(go(w, "--yes-publish")[0], 0)
+        tip_after_first = w.pages_tip()
+        # the same content again (a re-run after a failure later in the flow): no new commit, the check still runs
+        sh(w.repo, "git", "push", "-q", "--delete", "origin", f"refs/tags/{tb.TAG}")
+        w.state(releases=[], latest=None)
+        rc, out, err, chk = go(w, "--yes-publish")
+        self.assertEqual(rc, 0, out + err)
+        self.assertEqual(w.pages_tip(), tip_after_first, "no new commit")
+        self.assertEqual(w.pages_commit_count(), 2)
+        self.assertRegex(out, r"already (up to date|has)")
+        self.assertEqual(len(chk.calls), 2, "the check runs anyway")
+        for call in chk.calls:
+            self.assertNotIn("--pages-commit", call["argv"], "there is no new commit to wait for")
+
+
+class SkippingIt(Base):
+    def test_no_pages_skips_loudly_clones_nothing_and_says_so_in_the_report(self):
+        w = PagesWorld(self)
+        w.two_dry_runs_on_record()
+        rc, out, err = w.run("--yes-publish", pages=False)        # World.run adds --no-pages
+        self.assertEqual(rc, 0, out + err)
+        self.assertEqual(w.pages_tip(), w.pages_before)
+        self.assertFalse((w.scratch / "pages").exists(), "nothing cloned")
+        self.assertRegex(out, r"pages step SKIPPED \(--no-pages\)")
+        self.assertRegex(out, r"pages\s*:\s*SKIPPED")
+        self.assertIn("in-app update", out)
+
+    def test_no_pages_with_pages_dir_is_refused(self):
+        w = PagesWorld(self)
+        self.refused(w, "--no-pages", "--dry-run", "--no-pages", "--pages-dir", str(w.tmp / "x"), "--partition-layout", "safeboot3", pages=True)
+
+    def test_require_pages_with_no_pages_is_refused(self):
+        w = PagesWorld(self)
+        self.refused(w, "--require-pages", "--dry-run", "--no-pages", "--require-pages", pages=True)
+
+    def test_require_pages_alone_is_fine_now_that_pages_is_the_default(self):
+        w = PagesWorld(self)
+        rc, out, err, _ = go(w, "--dry-run", "--require-pages")
+        self.assertEqual(rc, 0, out + err)
+
+    def test_pages_dir_stays_a_local_only_step(self):
+        w = PagesWorld(self)
+        d = Path(tempfile.mkdtemp(prefix="pages-local-"))
+        self.addCleanup(__import__("shutil").rmtree, d, True)
+        rc, out, err, chk = go(w, "--dry-run", "--pages-dir", str(d), "--partition-layout", "safeboot3")
+        self.assertEqual(rc, 0, out + err)
+        self.assertEqual(chk.calls, [])
+        self.assertFalse((w.scratch / "pages").exists(), "no clone when the directory is given")
+        self.assertEqual(w.pages_tip(), w.pages_before)
+
+
+class Refusals(Base):
+    """Every one of these stops before a tag or a draft exists (Base.refused)."""
+
+    def test_origin_without_a_gh_pages_branch(self):
+        w = PagesWorld(self, seed=False)
+        self.refused(w, "gh-pages", "--dry-run", pages=True)
+
+    def test_no_previous_beta_and_no_explicit_layout(self):
+        w = PagesWorld(self)
+        # a Pages branch whose channels.json has no beta yet
+        d = w.tmp / "pages-empty"
+        sh(w.tmp, "git", "init", "-q", "-b", "gh-pages", str(d))
+        (d / "channels.json").write_text(json.dumps({"schema": 1, "stable": None, "beta": None}) + "\n")
+        sh(d, "git", "add", "-A"), sh(d, "git", "commit", "-qm", "empty channels")
+        sh(d, "git", "remote", "add", "origin", str(w.origin))
+        sh(d, "git", "push", "-q", "--force", "origin", "gh-pages")
+        self.refused(w, "--partition-layout", "--dry-run", pages=True)
+
+    def test_partition_table_changed_since_the_previous_beta_needs_explicit_values(self):
+        w = PagesWorld(self)
+        (w.repo / "partitions_otgw_esp32.csv").write_text("# a new layout\n")
+        sh(w.repo, "git", "add", "."), sh(w.repo, "git", "commit", "-qm", "partition table")
+        sh(w.repo, "git", "push", "-q", "origin", "dev")
+        rel = sh(w.repo, "git", "rev-parse", "HEAD")
+        _out, err = self.refused(w, "partition", "--dry-run", pages=True, commit=rel)
+        self.assertIn("--partition-layout", err)
+        # explicit values are the way out
+        rc, out, err2, _ = go(w, "--dry-run", "--partition-layout", "safeboot4", "--needs-usb-from", "2.0.0-beta.430", commit=rel)
+        self.assertEqual(rc, 0, out + err2)
+
+    def test_previous_beta_from_a_commit_this_repo_does_not_know(self):
+        w = PagesWorld(self, prev_githash="deadbee")
+        self.refused(w, "deadbee", "--dry-run", pages=True)
+
+    def test_flash_zip_images_that_differ_from_the_build_files(self):
+        w = PagesWorld(self)
+        import zipfile
+        zp = w.build / w.names["zip"]
+        members = {}
+        with zipfile.ZipFile(zp) as z:
+            members = {n: z.read(n) for n in z.namelist()}
+        members[w.names["fs"]] = b"another filesystem image"
+        with zipfile.ZipFile(zp, "w") as z:
+            for n, data in members.items():
+                z.writestr(n, data)
+        self.refused(w, w.names["fs"], "--dry-run", pages=True)
+
+
+class Cleanup(unittest.TestCase):
+    def test_a_clone_with_read_only_files_is_removed_so_a_rerun_with_the_same_scratch_works(self):
+        """git's pack files are read-only on Windows: shutil.rmtree(ignore_errors=True) left the old clone and the next clone failed."""
+        d = Path(tempfile.mkdtemp(prefix="rmtree-force-"))
+        (d / "sub").mkdir()
+        f = d / "sub" / "pack.idx"
+        f.write_text("x")
+        os.chmod(f, stat.S_IREAD)
+        self.addCleanup(lambda: (os.path.exists(f) and os.chmod(f, stat.S_IWRITE), __import__("shutil").rmtree(d, True)))
+        bp.rmtree_force(d)
+        self.assertFalse(d.exists())
+
+
+class AfterThePush(Base):
+    """Once gh-pages is pushed a failure cannot be undone by the script: it exits non-zero, tells the exact revert, never reverts alone."""
+
+    def revert_commands(self, err):
+        return [m.group(1) for m in re.finditer(r"^\s+(git -C .+)$", err, re.M)]
+
+    def assert_revert_note_and_try_it(self, w, err, new_tip):
+        self.assertIn("PAGES WAS PUSHED", err)
+        self.assertIn(w.pages_before[:12], err)
+        self.assertIn(new_tip[:12], err)
+        cmds = self.revert_commands(err)
+        self.assertEqual(len(cmds), 2, err)
+        self.assertIn(f"revert --no-edit {new_tip}", cmds[0])
+        self.assertTrue(cmds[1].endswith("push origin HEAD:gh-pages"), cmds[1])
+        self.assertNotIn("force", err.lower().replace("no force", "").replace("never force", ""), "the revert is a normal push")
+        self.assertEqual(w.pages_tip(), new_tip, "the script itself did NOT revert")
+        for c in cmds:                                   # the printed commands really restore the previous beta
+            subprocess.run(c, shell=True, check=True, capture_output=True,
+                           env={**__import__("os").environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t",
+                                "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"})
+        self.assertEqual(w.pages_channels()["beta"]["tag"], OLD_TAG)
+        self.assertIn(f"releases/{OLD_TAG}/app.bin", sh(w.origin, "git", "ls-tree", "-r", "--name-only", "gh-pages"))
+
+    def test_the_check_fails_after_the_push_the_release_stays_a_draft(self):
+        w = PagesWorld(self)
+        w.two_dry_runs_on_record()
+        rc, out, err, chk = go(w, "--yes-publish", check=FakeCheck(w, results=[1]))
+        self.assertNotEqual(rc, 0, out)
+        self.assertEqual(len(chk.calls), 1)
+        (r,) = w.state()["releases"]
+        self.assertTrue(r["draft"], "not published: the check failed first")
+        self.assert_revert_note_and_try_it(w, err, chk.calls[0]["pages_tip"])
+
+    def test_the_publish_fails_after_the_push(self):
+        w = PagesWorld(self)
+        w.two_dry_runs_on_record()
+        w.state(patch_makes_latest=True)                 # step 8 refuses: the beta became the latest release
+        rc, out, err, chk = go(w, "--yes-publish")
+        self.assertNotEqual(rc, 0, out)
+        self.assertIn("became the latest release", err)
+        self.assert_revert_note_and_try_it(w, err, chk.calls[0]["pages_tip"])
+
+    def test_the_second_check_fails_after_the_publish(self):
+        w = PagesWorld(self)
+        w.two_dry_runs_on_record()
+        rc, out, err, chk = go(w, "--yes-publish", check=FakeCheck(w, results=[0, 1]))
+        self.assertNotEqual(rc, 0, out)
+        self.assertEqual(len(chk.calls), 2)
+        self.assert_revert_note_and_try_it(w, err, chk.calls[0]["pages_tip"])
+
+    def test_a_crash_or_ctrl_c_during_the_check_still_prints_the_revert_note(self):
+        """The Pages check waits up to 15 minutes after the push: an exception or Ctrl+C there is exactly when the revert commands are needed."""
+        for exc in (RuntimeError("the check crashed"), KeyboardInterrupt()):
+            with self.subTest(type(exc).__name__):
+                w = PagesWorld(self)
+                w.two_dry_runs_on_record()
+
+                def crashing(argv, exc=exc):
+                    raise exc
+
+                notes = []
+                real = bp.pages_revert_note
+                with mock.patch.object(bp, "pages_revert_note", lambda *a: (notes.append(a), real(*a))[1]):
+                    with self.assertRaises(type(exc)):
+                        go(w, "--yes-publish", check=crashing)
+                self.assertEqual(len(notes), 1, "the revert note is printed exactly once")
+                plan = notes[0][0]
+                self.assertEqual(plan["new"], w.pages_tip(), "the note names the commit that is on origin/gh-pages")
+
+    def test_a_failure_before_the_push_prints_no_revert_note(self):
+        w = PagesWorld(self)
+        w.two_dry_runs_on_record()
+        w.state(drop_asset_named="otgw_capture.py")      # the draft is refused at step 7, before Pages is pushed
+        rc, out, err, chk = go(w, "--yes-publish")
+        self.assertEqual(rc, 2)
+        self.assertNotIn("PAGES WAS PUSHED", err)
+        self.assertEqual(w.pages_tip(), w.pages_before, "gh-pages untouched")
+        self.assertEqual(chk.calls, [])
+
+
+if __name__ == "__main__":
+    unittest.main(verbosity=2)

@@ -10,17 +10,29 @@ irreversible):
   3. build files  the six assets exist, the zip githash is the release commit (or an ancestor with no change under
                   src/ or libraries), the .ino.bin sha256 equals the soaked sha256, the flash zip holds the images
                   and the capture tools, which also go up as loose assets (Robert, 2026-12-10), each equal to its zip member
+  3c. pages       (default) clone origin/gh-pages into the scratch directory, write releases/<tag>/ and channels.json, re-read
+                  them, commit; nothing is pushed yet. --no-pages skips it loudly, --pages-dir keeps the local-only variant
   4. body         the notes file has no em dash; a body over 125000 characters becomes the shortened body of the skill
   5. tag          annotated tag on the release commit, pushed (real run only)
   6. SHA256SUMS   written in a scratch directory, never in build/
   7. draft        gh release create --draft --prerelease --latest=false, then names and sizes equal the local files
+  7b. pages push  ONE normal push of the step 3c commit to gh-pages, then scripts/check_pages_release.py --no-release (a draft
+                  is invisible to the API): channels.json names the tag, the images equal the soaked sha256 and the zip
+                  entries, the Pages build is built                                [real run only]
   8. publish      PATCH the draft to published (prerelease, never latest)          [real run only]
   9. re-download  every asset downloaded again and compared by sha256              [real run only]
+  9b. pages check the same check on the published release                          [real run only]
  10. report       what the coordinator posts (BlueFlame does the Discord posting; this script posts nothing)
 
 --dry-run runs 1 to 7 against a throw-away tag name (nothing is pushed, the draft is created with --target and
 deleted again, the local throw-away tag is removed) and records the success in the dry-run ledger. A real run needs
 --yes-publish and refuses until two dry runs on two different betas are in that ledger.
+
+Pages is part of every beta (Robert, DM 1580549858341818459, 2026-12-10: "you need to make SURE that with a public beta release the
+gh-pagina gets updated, otherwise the in-app update does NOT work. So do B! You have my persmission to always do that from now on,
+make it a default of the beta_publish.py script!"). That permission covers betas; this script refuses a stable tag and /release-2x
+keeps its own per-action yes. The push happens after the draft is verified and before the publish. When a step after the push fails
+the script exits non-zero, prints the two commands that revert the Pages commit, writes a ledger line and never reverts by itself.
 
     python scripts/beta_publish.py --tag v2.0.0-beta.440 --release-commit <sha> --build-dir build \\
         --soaked-sha256 <sha256 of the .ino.bin that was soaked> --verdict soak-verdict.txt \\
@@ -42,9 +54,11 @@ import ast
 import datetime
 import fnmatch
 import hashlib
+import json
 import os
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -366,6 +380,129 @@ def capture_assets(tools, rev, zip_path):
     return out
 
 
+PAGES_BRANCH = "gh-pages"
+PAGES_PARTITION_TABLE = "partitions_otgw_esp32.csv"   # the file that defines the partition_layout the images need
+PAGES_WAIT_SECONDS = 900                              # how long the Pages check may wait for GitHub's Pages build
+
+
+def run_pages_check(argv):
+    """scripts/check_pages_release.py main(argv): 0 is PASS. Tests replace this function."""
+    import importlib.util
+    path = Path(__file__).resolve().parent / "check_pages_release.py"
+    spec = importlib.util.spec_from_file_location("check_pages_release", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod.main(argv)
+
+
+def pages_check_argv(args, tag, app_sha, fs_sha, gh_cmd, new_commit=None, zip_path=None, sums_path=None):
+    """The arguments of check_pages_release.py. With zip_path the release is still a draft: the API cannot see it, so the zip and the
+    sums come from the local files. new_commit is the gh-pages commit that must be the newest built one."""
+    argv = ["--tag", tag, "--slug", args.slug, "--expect-app-sha256", app_sha, "--expect-fs-sha256", fs_sha,
+            "--wait", str(PAGES_WAIT_SECONDS)]
+    if args.slug != REPO_SLUG:
+        owner, repo = args.slug.split("/", 1)
+        argv += ["--base-url", f"https://{owner.lower()}.github.io/{repo}"]
+    if zip_path is not None:
+        argv += ["--no-release", "--zip", str(zip_path), "--sums", str(sums_path)]
+    if new_commit:
+        argv += ["--pages-commit", new_commit]
+    return argv + [f"--gh={tok}" for tok in gh_cmd]
+
+
+def rmtree_force(path):
+    """Remove a directory tree that holds read-only files (git's pack files are read-only on Windows, so a plain rmtree leaves the old clone there)."""
+    path = Path(path)
+    if not path.exists():
+        return
+    for root, dirs, files in os.walk(path):
+        for n in (*dirs, *files):
+            try:
+                os.chmod(os.path.join(root, n), 0o700)
+            except OSError:
+                pass
+    try:
+        shutil.rmtree(path)
+    except OSError as e:
+        raise Refuse(f"cannot remove the old Pages clone {path}: {e}") from None
+
+
+def prepare_pages(tools, args, scratch, tag, semver, githash, commit, local, names):
+    """Step 3c: clone origin/gh-pages into the scratch directory and commit this beta's manifest, images and channels.json there. Nothing
+    is pushed. Returns {dir, prev, new (None when Pages already holds this beta), layout, usb_from, stat}."""
+    rmod = _release_manifest()
+    with zipfile.ZipFile(local[names["zip"]]) as z:                     # Pages and the flash zip must offer the same images
+        for role in ("app", "fs"):
+            member = names[role]
+            if hashlib.sha256(z.read(member)).hexdigest() != sha256_file(local[member]):
+                raise Refuse(f"{member} in the flash zip differs from the build file: Pages and the zip would offer different images")
+    url = tools.git("remote", "get-url", "origin").stdout.strip()
+    clone = scratch / "pages"
+    rmtree_force(clone)
+    p = subprocess.run(["git", "clone", "--quiet", "--single-branch", "--branch", PAGES_BRANCH, "--depth", "1", url, str(clone)],
+                       capture_output=True, text=True, encoding="utf-8", errors="replace")
+    if p.returncode != 0:
+        raise Refuse(f"cannot clone the {PAGES_BRANCH} branch of origin ({url}): {(p.stderr or p.stdout).strip()}")
+    pg = Tools(clone, tools.gh_cmd, tools.slug)
+    prev = pg.git("rev-parse", "HEAD").stdout.strip()
+    layout = args.partition_layout
+    usb_from = None if args.needs_usb_from in ("none", "null") else args.needs_usb_from
+    if layout is None or args.needs_usb_from is None:
+        try:
+            channels = rmod.validate_channels(json.loads((clone / "channels.json").read_text(encoding="utf-8")))
+            entry = channels.get("beta")
+            if not entry:
+                raise Refuse(f"channels.json on {PAGES_BRANCH} names no beta yet: pass --partition-layout and --needs-usb-from "
+                             "(a version, or 'none')")
+            before = rmod.validate_manifest(json.loads((clone / entry["manifest"]).read_text(encoding="utf-8")))
+        except (OSError, ValueError, rmod.ManifestError) as e:
+            raise Refuse(f"cannot read the previous beta from {PAGES_BRANCH} ({e}): pass --partition-layout and --needs-usb-from") from None
+        same = tools.git("diff", "--quiet", before["githash"], commit, "--", PAGES_PARTITION_TABLE, check=False).returncode
+        if same == 1:
+            raise Refuse(f"{PAGES_PARTITION_TABLE} changed between the previous beta ({before['githash']}) and {commit[:9]}: pass "
+                         "--partition-layout and --needs-usb-from yourself, the previous values may no longer hold")
+        if same != 0:
+            raise Refuse(f"cannot compare {PAGES_PARTITION_TABLE} with the previous beta's githash {before['githash']} (unknown to "
+                         "this repository?): pass --partition-layout and --needs-usb-from")
+        layout = layout or before["partition_layout"]
+        usb_from = usb_from if args.needs_usb_from is not None else before["needs_usb_from"]
+    try:
+        man = rmod.publish(clone, version=semver, githash=githash, channel="beta",
+                           release_url=f"https://github.com/{args.slug}/releases/tag/{tag}",
+                           partition_layout=layout, needs_usb_from=usb_from,
+                           app_path=local[names["app"]], fs_path=local[names["fs"]])
+    except rmod.ManifestError as e:
+        raise Refuse(f"Pages manifest refused: {e}") from None
+    pg.git("add", "-A")
+    plan = {"dir": clone, "prev": prev, "new": None, "layout": layout, "usb_from": usb_from, "stat": ""}
+    if not pg.git("status", "--porcelain").stdout.strip():
+        return plan
+    by = {f["role"]: f for f in man["files"]}
+    msg = (f"Pages: {tag} (manifest and images; beta_publish.py, ADR-321)\n\n"
+           f"channels.json names {tag}. app.bin sha256 {by['app']['sha256']}, fs.bin sha256 {by['fs']['sha256']}, githash {githash}, "
+           f"partition_layout {layout}, needs_usb_from {usb_from}.\n"
+           "Standing permission: Robert, DM 1580549858341818459 (2026-12-10), every public 2.x beta.\n")
+    name = tools.git("config", "user.name", check=False).stdout.strip() or "OTGW beta_publish"
+    email = tools.git("config", "user.email", check=False).stdout.strip() or "noreply@users.noreply.github.com"
+    pg.git("-c", f"user.name={name}", "-c", f"user.email={email}", "commit", "-q", "-m", msg)
+    plan["new"] = pg.git("rev-parse", "HEAD").stdout.strip()
+    plan["stat"] = pg.git("diff", "--stat", prev, "HEAD").stdout.rstrip()
+    return plan
+
+
+def pages_revert_note(plan, tag, semver):
+    """After the push a failure cannot be undone by the script: say exactly what undoes the Pages commit."""
+    clone, prev, new = plan["dir"], plan["prev"], plan["new"]
+    cmds = [f'git -C "{clone}" revert --no-edit {new}', f'git -C "{clone}" push origin HEAD:{PAGES_BRANCH}']
+    print(f"PAGES WAS PUSHED: {PAGES_BRANCH} {prev[:12]}..{new[:12]} names {tag}, and this run failed after that push.\n"
+          "The in-app update offers this beta now. The script does not undo it by itself. To put the previous beta back "
+          "(a new commit and a normal push, no force):\n" + "\n".join(f"  {c}" for c in cmds) + "\n"
+          f"or fix forward: the next beta's Pages push replaces this one. The tag {tag} and its release (a draft unless step 8 passed) stay "
+          "on GitHub; the tag is burned, so a new attempt is the next beta.", file=sys.stderr)
+    ledger_publish_line(semver.split("+")[0], f"Pages PUSHED {prev[:12]}..{new[:12]} for {tag} but the run failed afterwards",
+                        "revert: " + " ; ".join(cmds))
+
+
 def missing_text(text, body, require_text):
     """The body that goes out keeps the honest part of the notes: the disclaimer block (when the notes have one) and
     every --require-text string (for example the numbers of a check the coordinator named)."""
@@ -474,6 +611,10 @@ def run(args, gh_cmd):
         raise Refuse("--latest: a 2.x beta is never the latest release (dev is the default branch, 1.x stays latest)")
     if not args.dry_run and not args.yes_publish:
         raise Refuse("a real run needs --yes-publish; use --dry-run first")
+    if args.no_pages and args.pages_dir:
+        raise Refuse("--no-pages and --pages-dir contradict each other: --pages-dir is the local-only Pages step, --no-pages has none")
+    if args.no_pages and args.require_pages:
+        raise Refuse("--require-pages contradicts --no-pages: the Pages step is the default now, --no-pages switches it off")
     ledger = Path(args.ledger) if args.ledger else default_ledger_dir() / "beta-publish-dryruns.tsv"
     if not args.dry_run:
         # TASK-3176: the per-build ledger is the single truth; its required lines gate a real publish (before the dry-run gate). A skipped gate says so.
@@ -541,10 +682,7 @@ def run(args, gh_cmd):
     step(3, f"build files ok: {len(uploads) + len(capture)} assets to upload ({len(capture)} loose capture assets, each equal to its flash zip member "
             f"and to the release commit), .ino.bin (stays in the zip) equals the soaked sha256, {how}, flash zip holds {n_in_zip} files")
 
-    # 3b. Pages manifest (TASK-3240, ADR-321): written into a LOCAL directory and re-read; this script never pushes it
-    if args.require_pages and not args.pages_dir:
-        raise Refuse("no Pages manifest: --require-pages is set but there is no --pages-dir (a 2.x release needs its manifest "
-                     "and images on the Pages branch before it is announced)")
+    # 3b. --pages-dir (TASK-3240, ADR-321): the manifest and images written into a LOCAL directory and re-read; nothing is pushed from it
     if args.pages_dir:
         if not args.partition_layout:
             raise Refuse("--pages-dir needs --partition-layout (for example safeboot3): the manifest names the layout the images need")
@@ -585,6 +723,22 @@ def run(args, gh_cmd):
     sums = scratch / "SHA256SUMS"
     sums.write_text("".join(f"{sha256_file(p)}  {n}\n" for n, p in uploads.items()), encoding="utf-8", newline="\n")
     assets_all = {**uploads, "SHA256SUMS": sums}
+
+    # 3c. Pages (default): prepared and committed in a scratch clone of origin/gh-pages; pushed in 7b after the draft is verified
+    pages, pages_pushed = None, False
+    if args.no_pages:
+        step("3c", "pages step SKIPPED (--no-pages): the in-app update will not offer this beta until channels.json on "
+                   f"{PAGES_BRANCH} names it; push it by hand")
+        if not args.dry_run:
+            ledger_publish_line(semver.split("+")[0], f"Pages step SKIPPED (--no-pages) for {args.tag}", "")
+    elif not args.pages_dir:
+        pages = prepare_pages(tools, args, scratch, args.tag, semver, githash, commit, local, names)
+        if pages["new"]:
+            step("3c", f"pages prepared in {pages['dir']}: commit {pages['new'][:9]} on top of origin/{PAGES_BRANCH} {pages['prev'][:9]} "
+                       f"({pages['layout']}, needs_usb_from {pages['usb_from']}); nothing is pushed yet")
+            print(pages["stat"])
+        else:
+            step("3c", f"origin/{PAGES_BRANCH} already has {args.tag} with these images: nothing to commit")
 
     use_tag = args.tag if not args.dry_run else f"{args.tag}-dryrun.{datetime.datetime.now(datetime.timezone.utc):%Y%m%dT%H%M%S}"
     tag_msg = f"{semver}: {args.theme}"
@@ -639,11 +793,30 @@ def run(args, gh_cmd):
                 tools.gh("api", "-X", "DELETE", f"repos/{tools.slug}/releases/{draft_id}", check=False)
             raise
         if args.dry_run:
+            if pages is not None:
+                step("7b", "pages: dry run, "
+                     + (f"commit {pages['new'][:9]} on top of {pages['prev'][:9]} is prepared in {pages['dir']}, nothing pushed" if pages["new"]
+                        else f"origin/{PAGES_BRANCH} already has this beta, nothing pushed")
+                     + "; the Pages check is not run (nothing is live)")
             ledger.parent.mkdir(parents=True, exist_ok=True)
             with open(ledger, "a", encoding="utf-8", newline="\n") as f:
                 f.write(f"{datetime.datetime.now(datetime.timezone.utc):%Y-%m-%dT%H:%M:%SZ}\t{semver}\tok\n")
             print(f"DRY RUN OK for {args.tag}. Ledger: {ledger} ({len(read_ledger(ledger))} beta(s) clean)")
             return 0
+
+        # 7b. Pages push and check, after the draft is verified and before the publish (Robert, 2026-12-10: a beta must update gh-pages)
+        if pages is not None:
+            app_sha, fs_sha = sha256_file(local[names["app"]]), sha256_file(local[names["fs"]])
+            if pages["new"]:
+                tools_pg = Tools(pages["dir"], tools.gh_cmd, tools.slug)
+                tools_pg.git("push", "origin", f"HEAD:{PAGES_BRANCH}")     # a normal push: refused when origin moved, never forced
+                pages_pushed = True
+                ledger_publish_line(semver.split("+")[0], f"Pages PUSHED {pages['prev'][:12]}..{pages['new'][:12]} for {args.tag}", "")
+                step("7b", f"pages pushed: {PAGES_BRANCH} {pages['prev'][:9]}..{pages['new'][:9]}")
+            argv = pages_check_argv(args, args.tag, app_sha, fs_sha, tools.gh_cmd, pages["new"], local[names["zip"]], sums)
+            if run_pages_check(argv) != 0:
+                raise Refuse("the Pages check failed after the push (output above): the release stays a draft and is not published")
+            step("7b", "pages check PASS on the draft: channels.json, manifest, images and the Pages build")
 
         # 8. publish: prerelease, never latest
         tools.gh("api", "-X", "PATCH", f"repos/{tools.slug}/releases/{draft_id}", "-F", "draft=false",
@@ -668,6 +841,18 @@ def run(args, gh_cmd):
             if sha256_file(f) != sha256_file(p):
                 raise Refuse(f"re-downloaded {n} differs from the local file: the published asset is wrong, ship the next beta")
         step(9, f"re-downloaded {len(assets_all)} assets, every sha256 equals the local file")
+
+        # 9b. the same Pages check on the published release
+        if pages is not None:
+            argv = pages_check_argv(args, args.tag, sha256_file(local[names["app"]]), sha256_file(local[names["fs"]]), tools.gh_cmd,
+                                    pages["new"])
+            if run_pages_check(argv) != 0:
+                raise Refuse("the Pages check failed on the published release (output above)")
+            step("9b", "pages check PASS on the published release")
+    except BaseException:       # a Refuse, a crash or Ctrl+C during the Pages check: after the push the revert note is needed in every case
+        if pages_pushed:
+            pages_revert_note(pages, args.tag, semver)
+        raise
     finally:
         if args.dry_run:
             tools.git("tag", "-d", use_tag, check=False)
@@ -681,6 +866,15 @@ def run(args, gh_cmd):
     print(f"release   : https://github.com/{tools.slug}/releases/tag/{use_tag}")
     print(f"tag       : {use_tag} -> {commit[:9]}   zip githash {githash}")
     print(f"zip sha256: {sha256_file(local[names['zip']])}  ({names['zip']})")
+    if args.no_pages:
+        print("pages     : SKIPPED (--no-pages): the in-app update does not offer this beta until channels.json on gh-pages names it")
+    elif pages is None:
+        print(f"pages     : local only ({args.pages_dir}), nothing pushed")
+    elif pages["new"]:
+        print(f"pages     : {PAGES_BRANCH} {pages['prev'][:9]}..{pages['new'][:9]} pushed, channels.json names {args.tag}, "
+              "check PASS before and after the publish")
+    else:
+        print(f"pages     : {PAGES_BRANCH} already had {args.tag}, nothing to push, check PASS before and after the publish")
     print(f"capture   : {len(capture)} loose assets next to the zip (each equal to its zip member and to the tag):")
     for cap_name, cap_path in ((n, uploads[n]) for n in capture):
         print(f"            {sha256_file(cap_path)}  {cap_name}")
@@ -708,13 +902,20 @@ def main(argv=None, gh_cmd=None):
                     help="file whose text is appended to the body AFTER the shortening, in front of the footer "
                          "('## How to report'); it is also a required text, so it cannot be dropped")
     ap.add_argument("--pages-dir", default=None,
-                    help="local checkout of the Pages branch: write releases/<tag>/ (manifest + images) and channels.json there and "
-                         "re-read them (TASK-3240); the script never pushes it")
-    ap.add_argument("--partition-layout", default=None, help="partition table the images need, for example safeboot3 (with --pages-dir)")
+                    help="LOCAL-ONLY Pages step: write releases/<tag>/ (manifest + images) and channels.json into this directory and "
+                         "re-read them (TASK-3240); nothing is pushed from it. Without it the script clones origin/gh-pages itself and "
+                         "pushes (the default)")
+    ap.add_argument("--no-pages", action="store_true",
+                    help="skip the Pages step (the in-app update will not offer this beta until gh-pages names it); loud in the output, "
+                         "the ledger and the report")
+    ap.add_argument("--partition-layout", default=None,
+                    help="partition table the images need, for example safeboot3; default: the previous beta's, when "
+                         "partitions_otgw_esp32.csv is unchanged since its githash")
     ap.add_argument("--needs-usb-from", default=None,
-                    help="oldest version that can take this release over WiFi; older units need USB (docs/design/oneclick-manifest-schema.md)")
+                    help="oldest version that can take this release over WiFi; older units need USB (docs/design/oneclick-manifest-schema.md); "
+                         "'none' = never; default: the previous beta's, under the same condition")
     ap.add_argument("--require-pages", action="store_true",
-                    help="refuse the release when there is no --pages-dir (the gate; opt-in until Pages is enabled by the maintainer)")
+                    help="accepted for old command lines: the Pages step is the default now (refused together with --no-pages)")
     ap.add_argument("--dry-run", action="store_true")
     ap.add_argument("--yes-publish", action="store_true", help="required for a real (non dry) run")
     ap.add_argument("--latest", action="store_true", help="refused: a beta is never the latest release")
