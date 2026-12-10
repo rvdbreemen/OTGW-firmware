@@ -46,6 +46,19 @@ class BuildLedger(unittest.TestCase):
         self.assertEqual(rows[0]["time"], "2026-11-29 10:00")
         self.assertEqual(rows[0]["fact"], "fact / with pipe")
 
+    def test_a_field_line_is_a_valid_type_and_never_satisfies_the_publish_gate(self):
+        """TASK-3387: the field-proof evaluator writes type 'field'. It is a fact about the field, not a bench or soak on hardware:
+        a ledger with a field line and nothing else is still red for publish."""
+        BL.open_ledger("2.0.0-beta.9", self.dir)
+        self.assertEqual(self.run_main("--now", "2026-12-10 23:30", "add", "2.0.0-beta.9", "field-proof", "field",
+                                       "TASK-3277 AC2 INSUFFICIENT: units 1 of 2", "inputs 1a2b3c4d"), 0)
+        rows = BL.read_rows(self.dir / "2.0.0-beta.9.md")
+        self.assertEqual([r["type"] for r in rows], ["field"])
+        self.assertIn("INSUFFICIENT", rows[0]["fact"])
+        self.assertIn("field", BL.TYPES)
+        missing, _ = BL.check_for_publish("2.0.0-beta.9", self.dir)
+        self.assertEqual(len(missing), 3, "a field line must not count as the build, hardware or test leg")
+
     def test_check_is_red_on_an_empty_ledger_and_green_with_the_required_lines(self):
         BL.open_ledger("1.0.0-b1", self.dir)
         self.assertEqual(self.run_main("check", "1.0.0-b1", "--for", "publish"), 1)

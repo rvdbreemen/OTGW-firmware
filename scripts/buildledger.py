@@ -4,7 +4,7 @@
 A ledger is one Markdown file per build, OTGW-field-data/_builds/<build>.md (for example 2.0.0-beta.504.md): a STATUS block the
 coordinator rewrites and an append-only Log below the line '## Log', one table row per fact:
   | time | who | type | fact | evidence |
-Types: build | bench | soak | test | review | decision | waiver | publish | note | issue.
+Types: build | bench | soak | test | review | decision | waiver | publish | note | issue | field (a field-proof verdict from telemetry, TASK-3387; never a hardware leg).
 
   python scripts/buildledger.py add <build> <who> <type> "<fact>" ["<evidence>"]
   python scripts/buildledger.py open <build>
@@ -23,7 +23,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-TYPES = ("build", "bench", "soak", "test", "review", "decision", "waiver", "publish", "note", "issue")
+TYPES = ("build", "bench", "soak", "test", "review", "decision", "waiver", "publish", "note", "issue", "field")
 LOG_HEADER = "## Log (append-only)"
 TEMPLATE = """# Build {build}: the one truth for this build (ledger)
 
@@ -50,6 +50,7 @@ One example per type (this comment block is never read; the rows go below the Lo
 | 2026-11-29 09:55 | docs | publish | PUBLISHED v2.0.0-beta.504 | release URL |
 | 2026-11-29 09:49 | dev | note | any other fact | |
 | 2026-11-29 09:30 | dev | issue | something found that is open | |
+| 2026-12-10 23:30 | field-proof | field | TASK-3277 AC2 INSUFFICIENT: units 1 of 2, days 1 of 2 | inputs 1a2b3c4d |
 -->
 
 {log_header}
