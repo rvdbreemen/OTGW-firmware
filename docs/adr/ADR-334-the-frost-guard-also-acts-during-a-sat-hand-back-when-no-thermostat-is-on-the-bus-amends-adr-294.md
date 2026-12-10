@@ -1,8 +1,8 @@
 ---
 id: "ADR-334"
 title: "The frost guard also acts during a SAT hand-back when no thermostat is on the bus (amends ADR-294)"
-status: "Proposed"
-date: "2026-12-09"
+status: "Accepted"
+date: "2026-12-10"
 binding: false
 gate: null
 documents_shipped: false
@@ -38,7 +38,7 @@ format: "canonical"
 
 ## Status
 
-Proposed, 2026-12-09.
+Accepted, 2026-12-10.
 
 ## Status History
 
@@ -49,6 +49,11 @@ status_history:
     changed_by: "Agent: Claude (otgw-architect)"
     reason: "Robert's B on ADR-333 OQ2 (DM 1580089705993605211); coordinator order 06:12"
     changed_via: adr-kit
+  - date: 2026-12-10
+    status: Accepted
+    changed_by: Robert
+    reason: "Robert accepted interactively 08:01 via the BlueFlame session, relayed by the coordinator: \"A: Nu accepteren (Recommended)\"; release 2.0.0 per register entry 609"
+    changed_via: adr-kit lifecycle
 ```
 
 ## Terms
@@ -77,7 +82,7 @@ Register: entries 460 and 461 (Robert, 2026-11-21) set the frost guard for "SAT 
 
 ## Decision
 
-The frost guard treats SAT as the owner of the setpoint only while SAT is enabled AND not in a hand-back; during an outside-temperature or flow hand-back with no thermostat on the bus, the ADR-294 rule acts unchanged (CS=30.0 + CH=1 at a measured room at or below 6.0 C, release at 7.0 C).
+The frost guard treats SAT as the owner of the setpoint only while SAT is enabled and not in a hand-back; during an outside-temperature or flow hand-back with no thermostat on the bus, the ADR-294 rule acts unchanged (CS=30.0 + CH=1 at a measured room at or below 6.0 C, release at 7.0 C).
 
 The change is in the frost guard's owner input only. `satOwnsControlSetpoint()` itself does not change: OT-Direct uses it to keep the CS override without expiry and to ignore thermostat writes of MsgID 1 while SAT is enabled (`OTDirect.ino:1288`, `:2983`, `:3672`), and those uses stay as they are.
 
@@ -93,7 +98,7 @@ The change is in the frost guard's owner input only. `satOwnsControlSetpoint()` 
 ### Must Not
 
 - No change to `satOwnsControlSetpoint()` or its callers in OTDirect.ino.
-- No new setting, MQTT topic or Home Assistant entity.
+- No new setting, MQTT (Message Queuing Telemetry Transport) topic or Home Assistant entity.
 - No frost guard action during a hand-back on a board where a thermostat is seen.
 
 ### Exceptions
@@ -103,11 +108,11 @@ The change is in the frost guard's owner input only. `satOwnsControlSetpoint()` 
 ### Verification
 
 - Host test, extending `tests/test_sat_frost_guard.py` (compiles the real marked block and the real owner wiring):
-  1. SAT enabled, outside hand-back, no thermostat, room 5.9 C: ENTER (red on origin/dev 6ed647e1e, where the owner check gives NONE).
+  1. SAT enabled, outside hand-back, no thermostat, room 5.9 C: `ENTER` (red on origin/dev 6ed647e1e, where the owner check gives `NONE`).
   2. Same with the flow hand-back flag: ENTER.
   3. Same with a thermostat seen: NONE.
   4. SAT enabled and controlling (no hand-back), room 5.9 C: NONE.
-  5. Guard active, hand-back ends: DROP, and no CS=0 is queued.
+  5. Guard active, hand-back ends: `DROP`, and no CS=0 is queued.
   6. `_sat_releasePending` set: no action.
 - Bench (otgw-bench-tester): OT-Direct master mode and Classic + S3, SAT enabled, no thermostat, outside temperature source removed, room fed over MQTT at 5.0 and 7.5 C; expect CS=30/CH=1 and the release.
 
@@ -132,11 +137,15 @@ The change is in the frost guard's owner input only. `satOwnsControlSetpoint()` 
 
 ## Open Questions
 
-- [ ] OQ1: what the boiler does on its own during a hand-back with no thermostat (CS=0, no new setpoint): not traced, boiler behaviour outside our code. Field data from a board without a thermostat would answer it.
-- [ ] OQ2 (Sergeant D, through BlueFlame, information): the guard now acts while SAT is enabled. Entries 460/461 are Robert's decisions and entry 485 is unchanged, so no register entry of Sergeant D is contradicted; he is told for information, and an objection from him becomes a new question.
+- [x] OQ1: what the boiler does on its own during a hand-back with no thermostat (CS=0, no new setpoint): not traced, boiler behaviour outside our code. Field data from a board without a thermostat would answer it.
+  Closed for acceptance, not answered: the readiness summary of 2026-12-10 07:56 put it to Robert as information only. Robert accepted ADR-334 on 2026-12-10, interactive 08:01 in the BlueFlame session, relayed verbatim by the coordinator: "A: Nu accepteren (Recommended)". The field-data check stays a follow-up on TASK-3336.
+- [x] OQ2 (Sergeant D, through BlueFlame, information): the guard now acts while SAT is enabled. Entries 460/461 are Robert's decisions and entry 485 is unchanged, so no register entry of Sergeant D is contradicted; he is told for information, and an objection from him becomes a new question.
+  Closed for acceptance: this is information, not a question. Robert accepted ADR-334 on 2026-12-10, interactive 08:01 in the BlueFlame session, relayed verbatim by the coordinator: "A: Nu accepteren (Recommended)". BlueFlame still tells Sergeant D; an objection from him becomes a new question.
 - [x] OQ4 (Robert): release 2.0.0 or 2.1.0? DECIDED: 2.0.0. Robert answered "A" (= 2.0.0) on 2026-12-09 11:33:39 UTC = 12:33 local (Discord DM 1580185659425951898, a reply to BlueFlame's DM 1580093626279665686 that held this one question; read back via the Discord REST API, not edited), recorded as register entry 609. The question as asked: A) 2.0.0, a small change plus 6 host tests and a bench on OTGW32 and Classic, closing a gap that ships in 2.0.0 today; B) 2.1.0, the gap stays as a known limit. The implementation task is TASK-3336 (milestone 2.0.0, depends on TASK-3036 for case 2).
-- [ ] OQ3 (Robert): acceptance after the 6 host tests above are green on the real code and TASK-3036 has landed (for the flow flag). OQ4 is decided (entry 609). Robert's "B" is recorded as register entry 608.
-- [ ] OQ5: the OpenTherm-loss hand-back. `satDisable()` already has a wider "handed back" expression, `state.sat.bOtLinkLost || state.sat.bOutsideTempMissing` (`SATcontrol.ino:4303`, origin/dev 56548a581; `bOtLinkLost` is set at `:4422`). The owner input of this ADR is narrower on purpose: outside-temperature and flow hand-back only, as entries 608/609 decided. Without an OpenTherm link the guard's CS=30 cannot reach the boiler anyway, and no decision covers that case. The implementation must not reuse the `:4303` expression as is; whether the OpenTherm-loss case needs the guard is not asked.
+- [x] OQ3 (Robert): acceptance after the 6 host tests above are green on the real code and TASK-3036 has landed (for the flow flag). OQ4 is decided (entry 609). Robert's "B" is recorded as register entry 608.
+  Robert accepted ADR-334 on 2026-12-10, interactive 08:01 in the BlueFlame session, relayed verbatim by the coordinator: "A: Nu accepteren (Recommended)". He accepts the decision now; the 6 host tests and the bench stay acceptance criteria of TASK-3336, and the flow case becomes active only once TASK-3036 (ADR-333, still Proposed) lands.
+- [x] OQ5: the OpenTherm-loss hand-back. `satDisable()` already has a wider "handed back" expression, `state.sat.bOtLinkLost || state.sat.bOutsideTempMissing` (`SATcontrol.ino:4303`, origin/dev 56548a581; `bOtLinkLost` is set at `:4422`). The owner input of this ADR is narrower on purpose: outside-temperature and flow hand-back only, as entries 608/609 decided. Without an OpenTherm link the guard's CS=30 cannot reach the boiler anyway, and no decision covers that case. The implementation must not reuse the `:4303` expression as is; whether the OpenTherm-loss case needs the guard is not asked.
+  Closed for acceptance as out of scope: Robert accepted ADR-334 on 2026-12-10, interactive 08:01 in the BlueFlame session, relayed verbatim by the coordinator: "A: Nu accepteren (Recommended)". The OpenTherm-loss case stays outside this ADR.
 
 ## Related Decisions
 

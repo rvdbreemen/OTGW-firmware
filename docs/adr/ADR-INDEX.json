@@ -14205,9 +14205,9 @@
       "title": "The frost guard also acts during a SAT hand-back when no thermostat is on the bus (amends ADR-294)",
       "path": "ADR-334-the-frost-guard-also-acts-during-a-sat-hand-back-when-no-thermostat-is-on-the-bus-amends-adr-294.md",
       "format": "canonical",
-      "status": "Proposed",
-      "date": "2026-12-09",
-      "decision_summary": "The frost guard treats SAT as the owner of the setpoint only while SAT is enabled AND not in a hand-back; during an o...",
+      "status": "Accepted",
+      "date": "2026-12-10",
+      "decision_summary": "The frost guard treats SAT as the owner of the setpoint only while SAT is enabled and not in a hand-back; during an o...",
       "topics": [
         "frost-guard",
         "hand-back",
@@ -14238,7 +14238,7 @@
         ],
         "must_not": [
           "No change to satOwnsControlSetpoint() or its callers in OTDirect.ino.",
-          "No new setting, MQTT topic or Home Assistant entity.",
+          "No new setting, MQTT (Message Queuing Telemetry Transport) topic or Home Assistant entity.",
           "No frost guard action during a hand-back on a board where a thermostat is seen."
         ],
         "exceptions": [
