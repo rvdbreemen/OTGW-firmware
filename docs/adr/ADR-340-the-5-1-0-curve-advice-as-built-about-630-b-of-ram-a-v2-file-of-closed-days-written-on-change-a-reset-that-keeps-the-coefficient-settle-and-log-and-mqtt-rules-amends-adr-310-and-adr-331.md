@@ -89,7 +89,7 @@ The 5.1.0 advisor as built on `lane/task-3173` is the contract of ADR-310 decisi
    - The running day is not stored: a reboot loses today's samples (approximation A8). This is a named deviation from 5.1.0, which stores every sample.
    - A version-1 file is not read. It is removed, and the 7 days start again: the stored values changed meaning (entry 569).
    - The `KEEP_LIST` entry stays 448 B, equal to `SAT_A5_FILE_BUF`, and `KEEP_TOTAL_MAX` does not change.
-4. **Buffer.** The file text is built in a buffer on the loop task's stack, per call. No buffer is shared, so the ADR-090 guard of ADR-310 decision 6 no longer applies. A one-off read of the loop task's stack high-water mark on the bench, before and after this build, shows the stack cost.
+4. **Buffer.** The file text is built in a buffer on the loop task's stack, per call. No buffer is shared, so the ADR-090 guard of ADR-310 decision 6 no longer applies. A one-off read of the loop task's stack high-water mark on the bench, on this build, shows the stack cost against the estimate of about 700 B at the deepest point. No build reports that mark today, so the read needs a small addition: a high-water field or a debug line for the loop task (`platformIpcStackHighWater("loopTask")`).
 5. **Log lines** (decision F1: the names of ADR-310 decision 9 stand). Telnet only, `F()`/`PSTR()`, no `String`, parsed by `scripts/sat_log_to_csv.py`:
    - SATADVS: one line per accepted sample, at most one per minute;
    - SATADVD: one line per closed day;
@@ -141,7 +141,7 @@ Decision maker: the coordinator decided F1, F3, F5 and F7 on 2026-12-11, on the 
   - SATADVS lines appear per accepted sample, and SATADVX every hour;
   - after `POST /api/v2/sat/advice_reset`, the status shows `insufficient_samples` with `sample_count` 0, and `/sat_advice7d.json` holds no days;
   - a reboot keeps the closed days;
-  - the loop task's stack high-water mark is read once, before and after this build.
+  - the loop task's stack high-water mark is read once on this build (rule 4) and compared with the estimate of about 700 B.
 
 ## Alternatives Considered
 
@@ -164,7 +164,7 @@ Decision maker: the coordinator decided F1, F3, F5 and F7 on 2026-12-11, on the 
 
 - A reboot loses the running day's samples. A tester who takes every beta reboots several times a day (estimate, not measured), so a day may close with fewer than 60 samples. Mitigation: `sample_count` and SATADVX show it, and persisting the running day stays the named next step (Alternatives).
 - The store costs about 630 B of RAM instead of about 100 B. Mitigation: AC3 measures it against the 600 B net budget.
-- A save or restore puts 448 B on the loop task stack, next to about 176 B for a log line (estimate from the source). Mitigation: the bench reads the loop task's stack high-water mark once.
+- A save or restore puts 448 B on the loop task stack, next to about 176 B for a log line (estimate from the source). Mitigation: the bench reads the loop task's stack high-water mark once on this build; that read needs a small code addition (rule 4).
 - An MQTT subscriber can keep a stale `estimated` after a reset. Mitigation: documented; `state` and `sample_days` are always published.
 - A unit on beta.504 loses its stored version-1 days at the update. Mitigation: a line in `CHANGELOG.md` (TASK-3173).
 
