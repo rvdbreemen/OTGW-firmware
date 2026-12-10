@@ -1400,15 +1400,9 @@ static void remoteTelemetryStoreLocal(rtel::Slot &q) {
 uint8_t remoteTelemetryLocalStart() {
   if (remoteTelemetryLocalOn) return DIAG_START_ALREADY;
   if (!remoteTelemetryRingLock) remoteTelemetryRingLock = platformMutexCreate();
-  // TASK-3026: without PSRAM the recorder (its buffers and its task stack, kept for the rest of the boot) and the ring
-  // all come from internal RAM. Refuse before anything is allocated unless one free block holds all of them and the
-  // ADR-030 margin stays free: bench .61 kept a recorder it could not use (maxblock 31732 -> 7668, device/info 503).
-  if (!platformHasPsram()) {
-    const uint32_t need = REMOTE_TELEMETRY_RING_HEAP + (remoteTelemetryBufs ? 0 : (uint32_t)sizeof(RemoteTelemetryBufs)) +
-                          (remoteTelemetryTaskStarted ? 0 : REMOTE_TELEMETRY_TASK_STACK);
-    if (platformMaxFreeBlock() < need || platformFreeHeap() < need + DIAG_REC_MIN_FREE_AFTER)
-      return remoteTelemetryLocalLastStart = DIAG_REFUSED_NO_PSRAM;   // TASK-3350: name the missing PSRAM, not only the heap rule
-  }
+  // TASK-3350 (Robert, 2026-12-10 07:17: hard closed in firmware; ADR-302 PSRAM gate): without PSRAM the recorder is unavailable, also when the
+  // heap would fit. Nothing is allocated before this refusal.
+  if (!platformHasPsram()) return remoteTelemetryLocalLastStart = DIAG_REFUSED_NO_PSRAM;
   uint8_t *mem = nullptr;
   uint32_t cap = 0;
   if (platformHasPsram()) {

@@ -16,6 +16,8 @@ against stubs on a board without PSRAM, with malloc/free counted:
      recorder was made and kept while the ring then did not fit
 Fails on the code before TASK-3026 (a: 2 blocks stay allocated) and on 8ea73a3 (d: the recorder stays). Point RTEL_SRC
 at an old tree to see it go red.
+TASK-3350 (Robert, 2026-12-10 07:17): a board without PSRAM no longer starts the recorder at all (the heap-ring cases a to d of
+TASK-3026 can no longer be reached; tests/test_rtel_nopsram_unavailable.py covers the refusal). Only case e, the PSRAM board, stays here.
 Run: python tests/test_remote_telemetry_local_start_leak.py
 """
 import os
@@ -163,33 +165,6 @@ class LocalStartLeak(unittest.TestCase):
         out = subprocess.run([str(self.exe), c], capture_output=True, text=True, check=True).stdout.strip()
         print(f"  {c}: {out}")
         return dict(kv.split("=") for kv in out.split())
-
-    def test_a_refused_start_keeps_no_heap_block(self):
-        r = self.run_case("a")
-        self.assertEqual(r["r1"], "3", "the start is refused (allocation failed)")
-        self.assertEqual(r["r2"], "3")
-        self.assertEqual(r["live"], "0", "a refused start left its heap ring allocated")
-
-    def test_b_refused_start_leaves_no_ring(self):
-        r = self.run_case("b")
-        self.assertEqual(r["ringcap"], "0", "the ring points at a block although the start was refused")
-        self.assertEqual(r["on"], "0")
-
-    def test_c_working_start_gets_its_ring_and_stop_frees_it(self):
-        r = self.run_case("c")
-        self.assertEqual(r["r"], "0")
-        self.assertEqual(r["liveOn"], "3", "buffers, task stack and ring")
-        self.assertEqual(r["cap"], "8192")
-        self.assertEqual(r["liveOff"], "2", "the stop frees the ring; the recorder stays for the rest of the boot")
-        self.assertEqual(r["on"], "0")
-
-
-    def test_d_no_room_for_recorder_and_ring_allocates_nothing(self):
-        r = self.run_case("d")
-        self.assertEqual(r["r1"], "4", "refused for the missing PSRAM before anything is allocated")
-        self.assertEqual(r["r2"], "4")
-        self.assertEqual(r["live"], "0", "a refused start kept the recorder (buffers + task stack)")
-        self.assertEqual(r["ringcap"], "0")
 
     def test_e_psram_board_gets_its_ring_before_the_queue(self):
         # TASK-3031: bench .63, f74dba3: the init sized the queue to the free PSRAM first, the 1.5 MB ring then failed

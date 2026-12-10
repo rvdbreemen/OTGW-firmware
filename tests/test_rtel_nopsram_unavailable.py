@@ -11,6 +11,7 @@ Checks:
      too little heap: it answers DIAG_REFUSED_NO_PSRAM (4), not DIAG_REFUSED_HEAP (2)           (red on the old code)
   2  the REAL diagStartReasonText() (localRecording.h): the reason of that result names PSRAM     (red on the old code)
   3  a board with PSRAM is not touched: its start still gives 0
+  5  hard close (Robert, interactive 07:17): a board without PSRAM is refused even when the heap would fit, nothing allocated
   4  REST wiring (source check of the remotetelemetry branch in restAPI.ino; a host build cannot run the web server):
      On without PSRAM is answered with 409 and an error, before remoteTelemetryRequestOptIn() is called; Off stays 200.
      The bench run on .76 shows the real answer.
@@ -52,9 +53,10 @@ MAIN = r"""
 int main(int argc, char **argv) {
   g_init_ok = true;
   if (argv[1][0] == 'p') { g_has_psram = true; g_psram_free = 1930000; }
+  else if (argv[1][0] == 'h') { g_free = 120000; g_maxblock = 120000; }   // no PSRAM, heap that would fit the recorder and its ring
   else { g_free = 60000; g_maxblock = 31732; }          // .61 / .76 style: no PSRAM, too little heap
   uint8_t r = remoteTelemetryLocalStart();
-  printf("r=%u reason=[%s]\n", r, diagStartReasonText((DiagStartResult)r));
+  printf("r=%u reason=[%s] live=%d ringcap=%u on=%d\n", r, diagStartReasonText((DiagStartResult)r), g_live, remoteTelemetryRing.cap, (int)remoteTelemetryLocalOn);
   return 0;
 }
 """
@@ -84,7 +86,8 @@ class LocalStart(unittest.TestCase):
     def run_case(self, c):
         out = subprocess.run([str(self.exe), c], capture_output=True, text=True, check=True).stdout.strip()
         print(f"  {c}: {out}")
-        m = re.match(r"r=(\d+) reason=\[(.*)\]", out)
+        m = re.match(r"r=(\d+) reason=\[(.*)\] live=(-?\d+) ringcap=(\d+) on=(\d)", out)
+        self.last = {"live": int(m.group(3)), "ringcap": int(m.group(4)), "on": int(m.group(5))}
         return int(m.group(1)), m.group(2)
 
     def test_1_no_psram_start_is_refused_for_the_missing_psram(self):
@@ -94,6 +97,13 @@ class LocalStart(unittest.TestCase):
     def test_2_reason_names_psram(self):
         _, reason = self.run_case("n")
         self.assertIn("PSRAM", reason, "the reason must name the missing PSRAM")
+
+    def test_5_no_psram_is_refused_even_when_the_heap_would_fit(self):
+        # Robert, 2026-12-10 07:17 (interactive): hard closed in firmware, the heap rule does not open the recorder on a board without PSRAM
+        r, reason = self.run_case("h")
+        self.assertEqual(r, 4, "a board without PSRAM started the recorder because the heap would fit")
+        self.assertIn("PSRAM", reason)
+        self.assertEqual(self.last, {"live": 0, "ringcap": 0, "on": 0}, "a refused start must allocate nothing")
 
     def test_3_psram_board_still_starts(self):
         r, reason = self.run_case("p")

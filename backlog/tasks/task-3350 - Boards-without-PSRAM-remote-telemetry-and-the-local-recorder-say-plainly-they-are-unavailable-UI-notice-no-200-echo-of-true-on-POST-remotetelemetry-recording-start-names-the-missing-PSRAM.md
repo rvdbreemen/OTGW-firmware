@@ -8,7 +8,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-10T05:11:08Z'
-updated_date: '2026-12-10T05:37:13Z'
+updated_date: '2026-12-10T06:29:16Z'
 labels:
   - remote-telemetry
   - webui
@@ -50,6 +50,8 @@ Correction: the plan text says 'a712e old code'; the old code is origin/dev a16d
 Evidence (this session, lane/task-3253-solo on origin/dev a16d81378): tests/test_rtel_nopsram_unavailable.py (new, 4 tests) on the OLD code: 3 failed (start result 2 not 4; reason 'free heap would drop below 5120 B' without PSRAM; REST branch has no 409), control test 3 (PSRAM board starts) passed; on the fix: OK 4/4. Compiled real remoteTelemetryLocalStart() and diagStartReasonText(); the REST check is a source check of the branch (a host build cannot run the web server), bench .76 must show the real 409. tests/test_remote_telemetry_local_start_leak.py updated (enum gets DIAG_REFUSED_NO_PSRAM, case d expects 4): OK. tests/webui/diag-recording-controls.test.mjs: the old no-PSRAM test (Start then Stop warning) replaced by 'Start is disabled and the status says unavailable'; with OTGW_DATA_DIR at the old data/ it FAILS (17.9 s timeout), on the fix 3/3 pass. remote-telemetry-ui and i18n-telemetry-consent-sync webui tests: 10/10 each, one file per call. python evaluate.py --quick: 112 checks, 105 passed, 0 failed, 0 warnings. Not verified: build, bench .76 (real 409 answer, UI on the OTGW32, recorder refusal text), the nl/de/el wording by a reviewer.
 
 Bench-tester 06:36: .76 (OTGW32, no PSRAM) flashed with 2.0.0-beta.582+b0f20d6 over OTA 06:27-06:28; REST 409 (with and without consentVersion), recorder refusal names PSRAM, UI card and disabled Start in en/nl/de/el, bootcount 1490 = flash+2 after 6 min, no crashlog, settings diff empty. Evidence: OTGW-field-data/_builds/2.0.0-beta.582+b0f20d6.md and OTGW-field-data/bench-76/2026-12-10_582_b0f20d6/. Open point (not part of the ACs): REST 503 counters on .76 after page loads, see the ledger note.
+
+Decision (Robert, interactive 07:17, relayed by the coordinator): 'Hard dicht in firmware': recording/start must refuse on a board without PSRAM even when the heap would fit (ADR-302 PSRAM gate). Done as second commit: remoteTelemetryLocalStart() returns DIAG_REFUSED_NO_PSRAM right after the already-running check, before any allocation; the heap-rule block is removed, so the TASK-3026 heap-ring cases (leak test a to d) can no longer be reached and are dropped from tests/test_remote_telemetry_local_start_leak.py (case e, PSRAM board, stays). Red-first: new test_5 in tests/test_rtel_nopsram_unavailable.py (no PSRAM, 120000 B free: old code r=0 live=3 ringcap=8192 on=1, FAIL) green on the fix (r=4 live=0 ringcap=0 on=0), 5/5 OK; leak test e OK; evaluate --quick 112 checks 0 failed. The heap-ring allocation branch in remoteTelemetryLocalStart (else of platformHasPsram) and remoteTelemetryRingHeap are now dead code, left in place for a follow-up cleanup; the UI warning rec_no_psram_warning is likewise unreachable. Not built or benched yet: the bench must show recording/start on .76 still refused (it was already refused for heap there).
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
