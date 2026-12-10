@@ -5,7 +5,7 @@ status: To Do
 assignee:
   - '@otgw-bench-tester'
 created_date: '2026-11-27T19:10:00Z'
-updated_date: '2026-11-27T19:54:00Z'
+updated_date: '2026-12-10T08:22:10Z'
 labels: []
 milestone: 2.0.0
 dependencies: []
@@ -22,6 +22,6 @@ Robert's order (relayed by the coordinator 2026-11-27 19:5x): remote telemetry i
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 .63: off after the update; on via the dialog; uploads arrive at the collection point; a block pauses with back-off; switch-off stops at once; 60 min soak, heap flat, no restart
-- [ ] #2 .76: no dialog, row disabled, an on-write ignored, no TLS attempt (telnet and counters)
+- [x] #2 .76: no dialog, row disabled, an on-write ignored, no TLS attempt (telnet and counters)
 - [ ] #3 A recorded sample checked against the never-collected list
 <!-- AC:END -->
