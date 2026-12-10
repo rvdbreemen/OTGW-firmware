@@ -5,6 +5,25 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [2.0.0-beta.584] - 2026-12-10
+
+Builds in this beta: beta.582, beta.583 and beta.584 (previous public beta: beta.581; beta.582 and beta.583 were internal builds). Full notes: `docs/releases/RELEASE_NOTES_2.0.0-beta.584.md`.
+
+### Added
+- Board without PSRAM: the recording card on the Sensors page says "Recording is not available on this board" and the Start button is disabled; en, nl, de, el (TASK-3350).
+- `DIAG_REFUSED_NO_PSRAM` start result: `POST /api/v2/diag/recording/start` names the missing PSRAM in its refusal (TASK-3350).
+
+### Changed
+- `POST /api/v2/settings` with `remotetelemetry` true on a board without PSRAM answers HTTP 409 instead of a 200 that echoed true; Off is unchanged (TASK-3350).
+- The local recorder does not start on a board without PSRAM even when the heap would fit; the TASK-3026 heap-ring start path is removed (TASK-3350, TASK-3026).
+- Remote telemetry codec: a SAT record stamped earlier than the previous time is stored at the previous time (delta 0) instead of wrapping to 2^64-1; `tools/remote-telemetry/otrec.py` reads old wrapped deltas as signed (TASK-3359).
+
+### Known issues
+- A board without PSRAM can answer 503 for a moment when many requests arrive at once; the page retries (more 503 counters after page loads seen on a bench unit, cause open).
+- When the boiler reports a fault, SAT skips its control step and sends nothing, so the last setpoint stays in force; this is being looked at (also in earlier betas) (SATcontrol.ino:8618-8623).
+- A unit with little free memory can fail to load the SAT page for a while (cause open).
+- The debug line records of the remote telemetry codec still compute their time delta without a clamp (TASK-3359 covers the SAT records).
+
 ## [2.0.0-beta.581] - 2026-12-10
 
 Build in this beta: beta.581 (previous public beta: beta.574; beta.575 to beta.580 were internal or alpha builds). Full notes: `docs/releases/RELEASE_NOTES_2.0.0-beta.581.md`.
@@ -1487,7 +1506,8 @@ Legacy release. See git history for details.
 
 Legacy releases. See git history for details.
 
-[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.581...HEAD
+[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.584...HEAD
+[2.0.0-beta.584]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.581...v2.0.0-beta.584
 [2.0.0-beta.581]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.574...v2.0.0-beta.581
 [2.0.0-beta.574]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.558...v2.0.0-beta.574
 [2.0.0-beta.558]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.537...v2.0.0-beta.558
