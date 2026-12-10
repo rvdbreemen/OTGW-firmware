@@ -7,7 +7,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-07T06:50:44Z'
-updated_date: '2026-12-09T05:15:00Z'
+updated_date: '2026-12-10T22:26:40Z'
 labels:
   - sat
   - needs-sergeant-d
@@ -40,4 +40,6 @@ Option C as posted: keep the end-of-cycle overshoot verdict, but ignore the flam
 Open and NOT his words: the start edge and the end edge of 'the flame seconds after the heating-off' (our reading: from the first control tick that sends the heating-off, CS=10 or CH=0, until the end of the burn, left out of the tail the percentiles are computed from; what is judged when nothing is left of the tail is not asked). The release (2.0.0 or 2.1.0) is not stated by him; the milestone 2.0.0 on this task is the architect's advice, not a decision. Code today: SATcycles.ino:961 tests ctrlErrP90 >= fPwmSwitchMargin first with no heating-off test; satCycleApplyEndOfCycle at :1030-1045 (origin/dev 6dccf96ee). No code before the plan fixes the edges. Duplicate TASK-3327 (created by mistake in a lane, never pushed) was dropped in favour of this task.
 
 2026-12-09 (otgw-docs): Robert set the release for the Q-VERDICT1 answer: '2.0.0' (Discord 1580088511653093379, 06:07 local, a reply to BlueFlame's release question for Q1). Recorded as register entry 607 (private register, pushed as 7311f77); read as the release for entry 604 only, our interpretation of a bare answer. The milestone 2.0.0 of this task now stands on that answer, not only on the architect's advice. Still open: the start edge and end edge of the ignored flame seconds (entry 604).
+
+Implementer note 2026-12-10 23:2x (otgw-docs; the key option is the coordinator's and otgw-architect's reading, not a recorded decision; entry 604 not re-read for this note; lines opened on origin/dev 2ec6873be): key the ignored flame seconds of the end-of-cycle verdict on 'SAT heating off' (option B) on the three heater-off paths: cold cutoff SATcontrol.ino:8965-8968 (coldCutoff branch, satPwmPauseOnHeaterOff at :8968), summer simmer :8703-8712 (satPwmPauseOnHeaterOff at :8705), valves closed :8720-8728 (:8723). NOT on a control setpoint value of 10: SAT_MIN_SETPOINT is 10.0 (SATcontrol.ino:140) and the PWM OFF phase also returns it (SATcontrol.ino:1717-1719, 'OFF phase', entry 230), reaches finalSetpoint through satApplyPWM (:8923) and is stored as _sat_lastControlCS (:8934), so a CS=10 test would also ignore flame seconds in a plain PWM OFF phase. Reason the burn can still be classified after a PWM exit: the comment at SATcycles.ino:1034-1036 says a switch out of PWM in the middle of a burn must not make that burn an OVERSHOOT verdict; a burn can therefore end in continuous after a PWM exit, which the register entry does not ask to ignore. The start edge and the end edge stay a question for Sergeant D (AC4).
 <!-- SECTION:NOTES:END -->
