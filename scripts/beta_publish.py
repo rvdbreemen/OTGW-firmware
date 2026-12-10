@@ -518,6 +518,43 @@ def pages_revert_note(plan, tag, semver):
                         "revert: " + " ; ".join(cmds))
 
 
+def pages_remote_tip(plan):
+    """The commit origin/gh-pages is at right now, or None when it cannot be read."""
+    p = subprocess.run(["git", "-C", str(plan["dir"]), "ls-remote", "origin", f"refs/heads/{PAGES_BRANCH}"],
+                       capture_output=True, text=True, encoding="utf-8", errors="replace")
+    words = p.stdout.split()
+    return words[0] if p.returncode == 0 and words else None
+
+
+def pages_not_landed_note(plan, tag, tip):
+    print(f"PAGES PUSH DID NOT LAND: origin/{PAGES_BRANCH} is at {str(tip)[:12]}, this run meant to put {plan['new'][:12]} on top of "
+          f"{plan['prev'][:12]} (rejected because someone else pushed it first, or interrupted before it went out). gh-pages is unchanged.\n"
+          f"The tag {tag} is already on origin and a draft release exists: the tag is burned and the release stays a draft (delete the draft "
+          "on GitHub if it should go). A new attempt is the next beta.", file=sys.stderr)
+
+
+def pages_unknown_note(plan, tag, semver):
+    clone, new = plan["dir"], plan["new"]
+    print(f"PAGES PUSH OUTCOME UNKNOWN: origin/{PAGES_BRANCH} could not be read after the failure, so it is not known whether {new[:12]} "
+          f"(names {tag}) landed. Check:\n  git -C \"{clone}\" ls-remote origin refs/heads/{PAGES_BRANCH}\n"
+          f"If that prints {new}, it landed; to put the previous beta back (a new commit and a normal push, no force):\n"
+          f"  git -C \"{clone}\" revert --no-edit {new}\n  git -C \"{clone}\" push origin HEAD:{PAGES_BRANCH}\n"
+          f"If it prints something else, nothing landed. The tag {tag} and its draft stay on GitHub; the tag is burned.", file=sys.stderr)
+    ledger_publish_line(semver.split("+")[0], f"Pages push for {tag} failed, outcome UNKNOWN: check origin {PAGES_BRANCH} against {new[:12]}", "")
+
+
+def pages_after_failure(plan, tag, semver, known_pushed):
+    """The push was started and the run failed: say what is true, from origin, not from what this process saw. Rejected, interrupted
+    before the push went out, interrupted after it landed and an unreadable remote each need a different note."""
+    tip = None if known_pushed else pages_remote_tip(plan)
+    if known_pushed or (tip is not None and tip == plan["new"]):
+        pages_revert_note(plan, tag, semver)
+    elif tip is None:
+        pages_unknown_note(plan, tag, semver)
+    else:
+        pages_not_landed_note(plan, tag, tip)
+
+
 def missing_text(text, body, require_text):
     """The body that goes out keeps the honest part of the notes: the disclaimer block (when the notes have one) and
     every --require-text string (for example the numbers of a check the coordinator named)."""
@@ -740,7 +777,7 @@ def run(args, gh_cmd):
     assets_all = {**uploads, "SHA256SUMS": sums}
 
     # 3c. Pages (default): prepared and committed in a scratch clone of origin/gh-pages; pushed in 7b after the draft is verified
-    pages, pages_pushed = None, False
+    pages, pages_pushed, pages_push_started = None, False, False
     if args.no_pages:
         step("3c", "pages step SKIPPED (--no-pages): the in-app update will not offer this beta until channels.json on "
                    f"{PAGES_BRANCH} names it; push it by hand")
@@ -828,6 +865,7 @@ def run(args, gh_cmd):
             app_sha, fs_sha = sha256_file(local[names["app"]]), sha256_file(local[names["fs"]])
             if pages["new"]:
                 tools_pg = Tools(pages["dir"], tools.gh_cmd, tools.slug)
+                pages_push_started = True                                  # before the push: Ctrl+C can hit before or after it landed
                 tools_pg.git("push", "origin", f"HEAD:{PAGES_BRANCH}")     # a normal push: refused when origin moved, never forced
                 pages_pushed = True
                 ledger_publish_line(semver.split("+")[0], f"Pages PUSHED {pages['prev'][:12]}..{pages['new'][:12]} for {args.tag}", "")
@@ -870,9 +908,9 @@ def run(args, gh_cmd):
                 raise Refuse("the Pages check failed on the published release (output above)")
             step("9b", "pages check PASS on the published release")
             ledger_publish_line(semver.split("+")[0], f"Pages check PASS on the published release {args.tag}", f"{PAGES_BRANCH} {pages['new'][:12] if pages['new'] else 'unchanged'}")
-    except BaseException:       # a Refuse, a crash or Ctrl+C during the Pages check: after the push the revert note is needed in every case
-        if pages_pushed:
-            pages_revert_note(pages, args.tag, semver)
+    except BaseException:       # a Refuse, a crash or Ctrl+C from the push on: say what origin looks like, whatever this process saw
+        if pages_push_started:
+            pages_after_failure(pages, args.tag, semver, pages_pushed)
         raise
     finally:
         if args.dry_run:

@@ -14,12 +14,14 @@ state of origin/gh-pages and of the draft at the moment of each call, which pins
 
 Stable releases are not this script's job (it refuses a non-beta tag), so the standing permission covers betas only.
 """
+import io
 import json
 import re
 import subprocess
 import sys
 import tempfile
 import unittest
+from contextlib import ExitStack, redirect_stderr
 from pathlib import Path
 from unittest import mock
 
@@ -347,6 +349,113 @@ class Where(Base):
                 rc, out, err, _ = go(w, "--dry-run")
                 self.assertNotEqual(rc, 0, out)
                 self.assertNotIn("s3cretTOKEN", out + err)
+
+
+class PushOutcome(Base):
+    """What the script says when the push itself goes wrong (reviewer findings 3, 4 and 9): rejected, interrupted after it landed,
+    interrupted before it landed, and not knowing."""
+
+    @staticmethod
+    def advance_origin(w):
+        """Someone else pushes gh-pages between our clone and our push."""
+        seed = w.tmp / "pages-seed"
+        sh(seed, "git", "commit", "--allow-empty", "-qm", "someone else pushed gh-pages")
+        sh(seed, "git", "push", "-q", "origin", "gh-pages")
+
+    def recorded(self, stack, *names):
+        """Wrap bp.<name> so the test sees what each call printed to stderr; the real function still runs."""
+        calls = {n: [] for n in names}
+        for n in names:
+            real = getattr(bp, n)
+
+            def wrapper(*a, _real=real, _n=n, **kw):
+                buf = io.StringIO()
+                with redirect_stderr(buf):
+                    res = _real(*a, **kw)
+                calls[_n].append(buf.getvalue())
+                return res
+            stack.enter_context(mock.patch.object(bp, n, wrapper, create=True))
+        return calls
+
+    @staticmethod
+    def around_the_push(stack, before=None, after=None):
+        real = bp.Tools.git
+
+        def git(self, *a, **kw):
+            is_push = bool(a) and a[0] == "push" and "pages-" in str(self.repo)
+            if is_push and before:
+                before(self)
+            res = real(self, *a, **kw)
+            if is_push and after:
+                after(self)
+            return res
+        stack.enter_context(mock.patch.object(bp.Tools, "git", git))
+
+    def test_a_rejected_push_says_nothing_landed_and_the_tag_is_burned(self):
+        w = PagesWorld(self)
+        w.two_dry_runs_on_record()
+        with ExitStack() as st:
+            self.around_the_push(st, before=lambda _t: self.advance_origin(w))
+            calls = self.recorded(st, "pages_revert_note", "pages_not_landed_note")
+            rc, out, err, chk = go(w, "--yes-publish")
+        self.assertNotEqual(rc, 0, out)
+        self.assertEqual(calls["pages_revert_note"], [], "nothing landed: no revert to offer")
+        (text,) = calls["pages_not_landed_note"]
+        self.assertIn("DID NOT LAND", text)
+        self.assertIn("tag is burned", text)
+        self.assertIn("stays a draft", text)
+        (r,) = w.state()["releases"]
+        self.assertTrue(r["draft"], "the release is a draft and stays one")
+        self.assertEqual(chk.calls, [], "no check after a failed push")
+
+    def test_ctrl_c_after_the_push_landed_still_gives_the_revert_note(self):
+        w = PagesWorld(self)
+        w.two_dry_runs_on_record()
+
+        def interrupt(_t):
+            raise KeyboardInterrupt()
+        with ExitStack() as st:
+            self.around_the_push(st, after=interrupt)
+            calls = self.recorded(st, "pages_revert_note", "pages_not_landed_note")
+            with self.assertRaises(KeyboardInterrupt):
+                go(w, "--yes-publish")
+        self.assertEqual(len(calls["pages_revert_note"]), 1, "the push landed although this run never saw it finish")
+        self.assertIn("PAGES WAS PUSHED", calls["pages_revert_note"][0])
+        self.assertEqual(calls["pages_not_landed_note"], [])
+
+    def test_ctrl_c_before_the_push_landed_does_not_offer_a_revert(self):
+        w = PagesWorld(self)
+        w.two_dry_runs_on_record()
+
+        def interrupt(_t):
+            raise KeyboardInterrupt()
+        with ExitStack() as st:
+            self.around_the_push(st, before=interrupt)
+            calls = self.recorded(st, "pages_revert_note", "pages_not_landed_note")
+            with self.assertRaises(KeyboardInterrupt):
+                go(w, "--yes-publish")
+        self.assertEqual(calls["pages_revert_note"], [])
+        self.assertEqual(len(calls["pages_not_landed_note"]), 1)
+        self.assertEqual(w.pages_tip(), w.pages_before)
+
+    def test_when_the_remote_cannot_be_read_the_note_says_so_and_gives_the_check_and_the_revert(self):
+        w = PagesWorld(self)
+        w.two_dry_runs_on_record()
+
+        def interrupt(_t):
+            raise KeyboardInterrupt()
+        with ExitStack() as st:
+            self.around_the_push(st, after=interrupt)
+            st.enter_context(mock.patch.object(bp, "pages_remote_tip", lambda plan: None, create=True))
+            calls = self.recorded(st, "pages_revert_note", "pages_not_landed_note", "pages_unknown_note")
+            with self.assertRaises(KeyboardInterrupt):
+                go(w, "--yes-publish")
+        self.assertEqual(calls["pages_revert_note"], [])
+        self.assertEqual(calls["pages_not_landed_note"], [])
+        (text,) = calls["pages_unknown_note"]
+        self.assertIn("UNKNOWN", text)
+        self.assertIn("ls-remote origin refs/heads/gh-pages", text)
+        self.assertIn("revert --no-edit", text)
 
 
 class AfterThePush(Base):
