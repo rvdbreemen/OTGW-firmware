@@ -8,7 +8,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-10T22:05:02Z'
-updated_date: '2026-12-10T22:10:44Z'
+updated_date: '2026-12-10T22:16:32Z'
 labels:
   - tooling
   - versioning
@@ -33,10 +33,13 @@ Robert decided interactively on 2026-12-10 at 23:00: banners 'A: laten vallen al
 - [ ] #6 bump-prerelease.sh, the pre-commit and pre-push bump checks, the per-commit tag and rebump-range.sh still work on a tree without banners (tests red on the old tools with banners removed, green on the changed tools), and run_tests.py plus evaluate --quick show no new FAIL
 - [ ] #7 Deleting a line shifts __LINE__ in the debug output, so the result is a different binary (scripts/buildledger.py SAME_BINARY_PATHS covers src/): it gets its own bench and soak line in the build ledger or Robert's quoted waiver; the plan states the effect on the 5373 file:line citations in 288 docs, skills and rules files (no gate parses them)
 - [ ] #8 One bump, one esp32-combo build, and a bench-tester check that the device reports the same version as version.h; executed only in the coordinator-announced push freeze after the beta.593 stack landed
+- [ ] #9 Banner removal is its own build with its own bench and soak line in the ledger and is never bundled with a behaviour change: no other src/ commit is in that build between the first and the last commit of the unit (coordinator rule, 2026-12-10 23:16)
 <!-- AC:END -->
 
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
 Decision, Robert, interactive 2026-12-10 23:00 (relayed by the coordinator at 23:01): banners 'A: laten vallen als één gesequeneerde eenheid'. Plan: docs/plans/2026-12-10-version-banner-removal.md on lane/poc-fieldproof. Plan only: no code and no build until the coordinator gives the freeze slot, after the beta.593 stack landed. Findings that changed the task text: data/version.hash still changes on every bump (so the filesystem image still changes, only FSexplorer.html stops); the result is a different binary because debug macros print __LINE__ (ledger rule SAME_BINARY_PATHS covers src/); 57 files carry the banner (56 code + FSexplorer.html), not 56, plus 3 stale ones in src/libraries/Platform that no tool maintains.
+
+Coordinator, 2026-12-10 23:16: plan accepted. Decisions A (remove --update-all) and B (bench plus short soak for the different binary) go to Robert interactively. No code until his answer and the coordinator's freeze slot. Rule added as AC9: banner removal is its own build, never bundled with a behaviour change.
 <!-- SECTION:NOTES:END -->
