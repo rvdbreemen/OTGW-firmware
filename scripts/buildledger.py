@@ -19,6 +19,7 @@ import datetime
 import os
 import re
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 
@@ -144,7 +145,59 @@ def names(text, githash, ino_sha):
     return bool((githash and githash.lower()[:7] in low) or (ino_sha and ino_sha.lower()[:12] in low))
 
 
-def check_for_publish(build, directory=None, githash=None, ino_sha=None):
+# The inputs of the images that are flashed (the app image, the LittleFS image, the safeboot updater and the partition table). Robert's decision "B"
+# names `src/ data/ platformio.ini`; the coordinator's decision of 10 Dec 2026 07:48 (stricter only: a refusal costs one bench line, a false "same
+# binary" breaks the soaked-equals-published rule) adds the rest. Each entry with the line that shows it is an input:
+#   src/                              platformio.ini:13 src_dir, :14 data_dir = src/OTGW-firmware/data (so data/ under src/ is covered), :20 lib_extra_dirs = src/libraries
+#   data/                             Robert's literal list; there is no root data/ (git ls-files data prints nothing)
+#   i18n/                             build.py:1072-1073 stages i18n/*.json into the LittleFS image (scripts/webui_pages.py:98 stage_i18n_packs)
+#   platformio.ini                    build flags, board, libraries
+#   partitions_otgw_esp32.csv         platformio.ini:242 board_build.partitions; build.py:93 firmware_offset is its app0 offset
+#   build.py                          build.py:941 stage_data_dir (LittleFS image), :2522-2534 builds the safeboot updater
+#   safeboot/                         build.py:2457 SAFEBOOT_DIR, :2532 `platformio run -d safeboot`: its own PlatformIO project, flashed at the factory partition
+#   scripts/webui_pages.py            build.py:67 import, :963 write_pages; scripts/platformio_webui.py:18-20 write_update_header, write_asset_headers
+#   scripts/platformio_webui.py       platformio.ini:30 pre: script, writes the headers that are compiled in
+#   scripts/platformio_version.py     platformio.ini:28 pre: script, updates version.h; scripts/autoinc-semver.py is what it runs (platformio_version.py:25)
+#   scripts/autoinc-semver.py
+#   scripts/patch_pio_libs.py         platformio.ini:29 pre: script, patch 4 changes the compiled AsyncTCP (patch_pio_libs.py:12-13, ADR-232)
+#   scripts/asynctcp_patch.py         the stored fix that patch_pio_libs.py applies (patch_pio_libs.py:13)
+# The literal `src/ data/ platformio.ini` alone lets the language-pack pair b0f20d6 to fc7732f (i18n/de.json) through: i18n/ lives in the repo root.
+SAME_BINARY_PATHS = ("src/", "data/", "i18n/", "platformio.ini", "partitions_otgw_esp32.csv", "build.py", "safeboot/",
+                     "scripts/webui_pages.py", "scripts/platformio_webui.py", "scripts/platformio_version.py", "scripts/autoinc-semver.py",
+                     "scripts/patch_pio_libs.py", "scripts/asynctcp_patch.py")
+EXIT_ZERO = re.compile(r"\bexit(?:s|ed)?(?:\s+code)?\s*[:=]?\s*0\b", re.I)
+
+
+def git_text(repo, *args):
+    """(exit code, stdout) of one read-only git call; (None, '') when git cannot be started."""
+    try:
+        done = subprocess.run(["git", "-C", str(repo), *args], capture_output=True, text=True, timeout=60)
+    except (OSError, subprocess.SubprocessError):
+        return None, ""
+    return done.returncode, done.stdout
+
+
+def same_binary(old, new, notes, repo=None):
+    """Robert, DM reply "B" (id 1580467253013512273): a rebuild whose `git diff --quiet <benched> <new> -- <SAME_BINARY_PATHS>` is empty counts as the same
+    binary as the benched one, with ONE ledger note line that holds the command and its exit code 0. Returns (True, "") or (False, reason). The check runs
+    git itself: the note line alone is never trusted, and a diff that is not empty is refused whatever the note says."""
+    repo = Path(repo or repo_root())
+    cmd = "git diff --quiet %s %s -- %s" % (old[:7], new[:7], " ".join(SAME_BINARY_PATHS))
+    rc, _ = git_text(repo, "diff", "--quiet", old, new, "--", *SAME_BINARY_PATHS)
+    if rc == 1:
+        _, out = git_text(repo, "diff", "--name-only", old, new, "--", *SAME_BINARY_PATHS)
+        changed = [n for n in out.splitlines() if n][:3]
+        return False, "%s to %s differs in %s" % (old[:7], new[:7], ", ".join(changed))
+    if rc != 0:
+        return False, "git could not compare %s and %s (exit %s)" % (old[:7], new[:7], rc)
+    for r in notes:
+        low = r["fact"].lower()
+        if old[:7].lower() in low and new[:7].lower() in low and "git diff --quiet" in low and EXIT_ZERO.search(r["fact"]):
+            return True, ""
+    return False, "the diff is empty, now write the note line: note | %s exit 0" % cmd
+
+
+def check_for_publish(build, directory=None, githash=None, ino_sha=None, repo=None):
     """What is missing for a publish (empty = ready), and the STATUS block. Line-type checks, lenient on wording and order:
       - 'build' lines: a githash AND a sha256 prefix as TWO DIFFERENT hex tokens (7-40 hex with a letter; '<version>+<hash>' counts) and the
         word .ino.bin (a sha token alone never satisfies the githash);
@@ -152,6 +205,9 @@ def check_for_publish(build, directory=None, githash=None, ino_sha=None):
         read-only 'review' never counts; and a 'soak' line or a 'waiver' line for the soak;
       - with githash/ino_sha (beta_publish passes the githash of the RELEASE commit and the sha256 of the .ino.bin it uploads): the build lines
         carry both, the bench line and the soak line (or a waiver) name that githash or the sha prefix, so a bench of another binary does not count.
+        Exception (Robert, DM reply "B"): a bench, soak or waiver line that names another COMMIT counts when that commit is the same binary as the
+        release, see same_binary(): `git diff --quiet <benched> <release> -- <SAME_BINARY_PATHS>` exits 0 (run here, in `repo`, default
+        this repository) and one 'note' line holds that command and its exit code 0.
     'issue' lines never block; they are listed so the human reads them."""
     path = ledger_path(build, directory)
     if not path.exists():
@@ -179,6 +235,25 @@ def check_for_publish(build, directory=None, githash=None, ino_sha=None):
         g, sh = githash.lower()[:7], ino_sha.lower()[:12]
         if not any(g in r["fact"].lower() and sh in r["fact"].lower() for r in build_rows):
             missing.append(f"a 'build' line that names the release githash {g} AND the .ino.bin sha256 prefix {sh} (the binary that is published)")
+    repo_dir = Path(repo or repo_root())
+    notes = [r for r in rows if r["type"] == "note"]
+    tried = {}   # another commit named in a bench/soak/waiver line -> (ok, reason), or None when the token is no commit
+
+    def covers(r):
+        """The line names the release (githash or sha prefix), or a commit that is the same binary as the release."""
+        if names(r["fact"], githash, ino_sha):
+            return True
+        found = False
+        for tok in hex_tokens(r["fact"]):
+            if not githash or tok[:7] == githash.lower()[:7]:
+                continue
+            if tok not in tried:
+                rc, _ = git_text(repo_dir, "cat-file", "-e", tok + "^{commit}")
+                tried[tok] = same_binary(tok, githash, notes, repo_dir) if rc == 0 else None
+            if tried[tok] and tried[tok][0]:
+                found = True
+        return found
+
     hw = [r for r in rows if r["type"] in ("bench", "soak") and HARDWARE.search(r["fact"])]
     benches = [r for r in rows if r["type"] == "bench" and HARDWARE.search(r["fact"])]
     if not benches:
@@ -188,10 +263,14 @@ def check_for_publish(build, directory=None, githash=None, ino_sha=None):
     if not soaks and not waivers:
         missing.append("a 'soak' line on a unit or a 'waiver' line (a soak that was waived, Robert's words verbatim); example: soak | .63 soak 60 min clean   or   waiver | Robert: no extra soak of 1d0c5e4")
     if bound:
-        if not any(names(r["fact"], githash, ino_sha) for r in benches):
-            missing.append(f"a 'bench' line on a unit that names the release githash {githash.lower()[:7]} or the sha prefix {ino_sha.lower()[:12]} (the evidence must be of the published binary)")
-        if not any(names(r["fact"], githash, ino_sha) for r in soaks + waivers):
-            missing.append(f"a 'soak' line on a unit, or a 'waiver' line, that names the release githash {githash.lower()[:7]} (soaked or benched a different binary does not count)")
+        bench_ok = any(covers(r) for r in benches)
+        soak_ok = any(covers(r) for r in soaks + waivers)
+        why = "; ".join("%s: %s" % (tok[:7], res[1]) for tok, res in tried.items() if res and not res[0])
+        why = f" (same-binary check: {why})" if why else ""
+        if not bench_ok:
+            missing.append(f"a 'bench' line on a unit that names the release githash {githash.lower()[:7]} or the sha prefix {ino_sha.lower()[:12]} (the evidence must be of the published binary){why}")
+        if not soak_ok:
+            missing.append(f"a 'soak' line on a unit, or a 'waiver' line, that names the release githash {githash.lower()[:7]} (soaked or benched a different binary does not count){why}")
     issues = [r for r in rows if r["type"] == "issue"]
     status = status_block(path)
     if issues:

@@ -210,5 +210,170 @@ class BuildPyHook(unittest.TestCase):
         self.assertEqual(self.run_hook({"open": True, "os": {"OTGW_BUILD_LEDGER": "0"}}), [])   # OTGW_BUILD_LEDGER=0: no line
 
 
+class SameBinaryRule(unittest.TestCase):
+    """TASK-3358 (Robert, DM reply "B", id 1580467253013512273): a rebuild whose `git diff --quiet <benched> <release> -- <SAME_BINARY_PATHS>`
+    is empty counts as the same binary, with ONE ledger note line that holds the command and its exit code. The check runs git itself, so the
+    note alone is never trusted. The list is `src/ data/ platformio.ini` plus the other image inputs (coordinator, 10 Dec 2026 07:48): i18n/ (the
+    language packs live in the repo root, build.py stages them into the LittleFS image, so the literal list lets the b0f20d6 to fc7732f pair through),
+    partitions_otgw_esp32.csv, build.py, safeboot/ and the build scripts named in scripts/buildledger.py."""
+
+    CMD = "git diff --quiet {old} {new} -- " + " ".join(BL.SAME_BINARY_PATHS)
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.repo = Path(cls.tmp.name) / "repo"
+        for rel, text in (("src/OTGW-firmware/a.ino", "int a;\n"), ("i18n/de.json", '{"k": "eins"}\n'), ("platformio.ini", "[env]\n"), ("docs/x.md", "x\n")):
+            (cls.repo / rel).parent.mkdir(parents=True, exist_ok=True)
+            (cls.repo / rel).write_text(text, encoding="utf-8", newline="\n")
+        cls.tick = 0                                              # fixed commit dates: the hashes are the same on every run
+        cls.git("init", "-q", "-b", "dev")
+        cls.git("add", "-A")
+        cls.base = cls.commit("base")
+        cls.docs = cls.change("docs/x.md", "y\n", "docs only")
+        cls.src = cls.change("src/OTGW-firmware/a.ino", "int b;\n", "src change")
+        cls.i18n = cls.change("i18n/de.json", '{"k": "zwei"}\n', "i18n only")
+        cls.ini = cls.change("platformio.ini", "[env]\nx=1\n", "platformio.ini change")
+        cls.tool = cls.change("scripts/some_tool.py", "print(1)\n", "a tool outside the image inputs")
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    @classmethod
+    def git(cls, *args):
+        import subprocess
+        date = "2026-12-10T08:%02d:%02d+00:00" % (cls.tick // 60, cls.tick % 60)
+        env = {**os.environ, "GIT_AUTHOR_DATE": date, "GIT_COMMITTER_DATE": date}
+        return subprocess.run(["git", "-C", str(cls.repo), "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "core.autocrlf=false", *args],
+                              capture_output=True, text=True, check=True, env=env).stdout.strip()
+
+    @classmethod
+    def commit(cls, msg):
+        # check_for_publish reads a githash as a hex token with at least one letter (HEX in scripts/buildledger.py): a test hash of digits only is
+        # redone with another message, deterministically (fixed dates), so the hashes are the same on every run
+        for attempt in range(10):
+            cls.tick += 1
+            cls.git("commit", "-q", "-m", msg + (f" #{attempt}" if attempt else ""))
+            sha = cls.git("rev-parse", "--short=9", "HEAD")
+            if any(c in "abcdef" for c in sha):
+                return sha
+            cls.git("reset", "-q", "--soft", "HEAD~1")
+        raise AssertionError("no fixture hash with a letter")
+
+    @classmethod
+    def change(cls, rel, text, msg):
+        cls.git("checkout", "-q", cls.base)                      # every change is its own commit on top of the base
+        (cls.repo / rel).parent.mkdir(parents=True, exist_ok=True)
+        (cls.repo / rel).write_text(text, encoding="utf-8", newline="\n")
+        cls.git("add", "-A")
+        return cls.commit(msg)
+
+    def setUp(self):
+        self.tmpd = tempfile.TemporaryDirectory()
+        self.dir = Path(self.tmpd.name)
+
+    def tearDown(self):
+        self.tmpd.cleanup()
+
+    def ledger(self, benched, release, note=True, note_text=None, repo=None):
+        led = "2.0.0-beta.9"
+        BL.open_ledger(led, self.dir)
+        BL.add(led, "dev", "build", f"RELEASE BUILD {release}: .ino.bin 2169520 B sha256 d62621202604", "", self.dir)
+        BL.add(led, "bench-tester", "bench", f"OTA of {benched} on .63 ok", "", self.dir)
+        BL.add(led, "bench-tester", "soak", f".63 soak 60 min clean on {benched}", "", self.dir)
+        if note:
+            BL.add(led, "bench-tester", "note", note_text or (self.CMD.format(old=benched, new=release) + " exit 0: same binary as the benched " + benched), "", self.dir)
+        return BL.check_for_publish(led, self.dir, release, "d62621202604", repo=repo or self.repo)[0]
+
+    def test_an_empty_diff_with_the_note_line_counts_as_the_same_binary(self):
+        self.assertEqual(self.ledger(self.base, self.docs), [])
+
+    def test_the_old_rule_refuses_the_same_pair_so_the_new_one_is_a_change(self):
+        # the benched githash is another one than the release githash: without the rule this was refused until a waiver was written
+        self.assertEqual(len(self.ledger(self.base, self.docs, note=False)), 2)          # bench leg and soak leg
+
+    def test_without_the_note_line_the_pair_is_refused_and_the_message_names_the_line_to_write(self):
+        missing = self.ledger(self.base, self.docs, note=False)
+        self.assertEqual(len(missing), 2)
+        for line in missing:
+            self.assertIn(self.CMD.format(old=self.base[:7], new=self.docs[:7]), line)
+            self.assertIn("exit 0", line)
+
+    def test_a_note_that_says_exit_1_is_not_the_exit_code_0(self):
+        text = self.CMD.format(old=self.base, new=self.docs) + " exit 1"
+        self.assertEqual(len(self.ledger(self.base, self.docs, note_text=text)), 2)
+
+    def test_a_src_change_is_refused_even_with_a_note_that_claims_exit_0(self):
+        missing = self.ledger(self.base, self.src)
+        self.assertEqual(len(missing), 2)
+        self.assertIn("src/OTGW-firmware/a.ino", " ".join(missing))
+
+    def test_an_i18n_only_change_is_refused_and_names_the_language_pack(self):
+        missing = self.ledger(self.base, self.i18n)
+        self.assertEqual(len(missing), 2)
+        self.assertIn("i18n/de.json", " ".join(missing))
+
+    def test_a_platformio_ini_change_is_refused(self):
+        self.assertIn("platformio.ini", " ".join(self.ledger(self.base, self.ini)))
+
+    def test_a_tool_that_is_no_image_input_does_not_block_the_same_binary(self):
+        self.assertEqual(self.ledger(self.base, self.tool), [])
+
+    def test_every_listed_image_input_refuses_when_it_changes(self):
+        self.assertGreaterEqual(len(BL.SAME_BINARY_PATHS), 13)
+        for path in BL.SAME_BINARY_PATHS:
+            rel = path + "x.txt" if path.endswith("/") else path
+            release = self.change(rel, "changed " + path + "\n", "change " + path)
+            missing = self.ledger(self.base, release)
+            self.assertEqual(len(missing), 2, path)
+            self.assertIn(rel, " ".join(missing), path)
+
+    def test_the_literal_pathspec_without_i18n_would_let_the_i18n_pair_through(self):
+        # why i18n/ is in the pathspec: with Robert's literal `src/ data/ platformio.ini` the language pack change is an empty diff
+        old = BL.SAME_BINARY_PATHS
+        try:
+            BL.SAME_BINARY_PATHS = ("src/", "data/", "platformio.ini")
+            self.assertEqual(self.ledger(self.base, self.i18n), [])
+        finally:
+            BL.SAME_BINARY_PATHS = old
+        self.assertEqual(len(self.ledger(self.base, self.i18n)), 2)
+
+    def test_a_hex_token_that_is_not_a_commit_is_ignored(self):
+        led = "2.0.0-beta.8"
+        BL.open_ledger(led, self.dir)
+        BL.add(led, "dev", "build", f"RELEASE BUILD {self.docs}: .ino.bin 2169520 B sha256 d62621202604", "", self.dir)
+        BL.add(led, "bench-tester", "bench", "OTA on .63 ok, md5 2b6d42299cd029568bba3d8bef4c4d92", "", self.dir)
+        BL.add(led, "bench-tester", "soak", ".63 soak 60 min clean, md5 2b6d42299cd029568bba3d8bef4c4d92", "", self.dir)
+        missing = BL.check_for_publish(led, self.dir, self.docs, "d62621202604", repo=self.repo)[0]
+        self.assertEqual(len(missing), 2)
+        self.assertNotIn("2b6d422", " ".join(missing))
+
+    def test_the_real_575_579_pairs_pass_and_the_real_3350_pair_is_refused(self):
+        real = (("4a1abd8", "95f98c0"), ("cccc48e", "5466af9"), ("a16d81378", "c0e3ee075"))
+        probe = ("b0f20d6", "fc7732f")
+        import subprocess
+        for sha in [h for pair in real for h in pair] + list(probe):
+            if subprocess.run(["git", "-C", str(REPO), "cat-file", "-e", sha + "^{commit}"], capture_output=True).returncode != 0:
+                self.skipTest(f"commit {sha} is not in this clone (shallow or other history)")
+        for n, (benched, release) in enumerate(real):
+            led = f"2.0.0-beta.9{n}"
+            BL.open_ledger(led, self.dir)
+            BL.add(led, "dev", "build", f"RELEASE BUILD {release}: .ino.bin 2169520 B sha256 d62621202604", "", self.dir)
+            BL.add(led, "bench-tester", "bench", f"OTA of {benched} on .76 ok", "", self.dir)
+            BL.add(led, "bench-tester", "soak", f".76 soak 60 min clean on {benched}", "", self.dir)
+            BL.add(led, "bench-tester", "note", self.CMD.format(old=benched, new=release) + " exit 0", "", self.dir)
+            self.assertEqual(BL.check_for_publish(led, self.dir, release, "d62621202604", repo=REPO)[0], [], (benched, release))
+        led = "2.0.0-beta.99"
+        BL.open_ledger(led, self.dir)
+        BL.add(led, "dev", "build", f"RELEASE BUILD {probe[1]}: .ino.bin 2169520 B sha256 d62621202604", "", self.dir)
+        BL.add(led, "bench-tester", "bench", f"OTA of {probe[0]} on .76 ok", "", self.dir)
+        BL.add(led, "bench-tester", "soak", f".76 soak 60 min clean on {probe[0]}", "", self.dir)
+        BL.add(led, "bench-tester", "note", self.CMD.format(old=probe[0], new=probe[1]) + " exit 0", "", self.dir)
+        missing = BL.check_for_publish(led, self.dir, probe[1], "d62621202604", repo=REPO)[0]
+        self.assertEqual(len(missing), 2)
+        self.assertIn("i18n/de.json", " ".join(missing))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
