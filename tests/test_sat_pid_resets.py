@@ -167,7 +167,7 @@ def build_cpp(sat: str, pid: str, st: str, mq: str) -> str:
     pre = cad.PRELUDE
     pre = pre.replace("struct SatSettings { ", "struct SatSettings { float fPresetAway = 15, fPresetEco = 18, fPresetComfort = 21.5f, "
                       "fPresetSleep = 17, fPresetActivity = 16, fPresetHome = 20.5f; bool bWindowDetection = true; "
-                      "uint16_t iWindowMinOpenSec = 60; bool bEnabled = true; ", 1)
+                      "uint16_t iWindowMinOpenSec = 60; bool bEnabled = true; bool bFollowThermostat = true; ", 1)
     # TASK-1517: the target-change threshold lives in SATtypes.h; take the real line when it is there
     types = (SRC / "SATtypes.h").read_text(encoding="utf-8") if not os.environ.get("OTGW_SATTYPES_H") else \
         Path(os.environ["OTGW_SATTYPES_H"]).read_text(encoding="utf-8")
@@ -176,7 +176,7 @@ def build_cpp(sat: str, pid: str, st: str, mq: str) -> str:
     pre = pre.replace("struct SatSettings {", thr + EXTRA_TYPES + "struct SatSettings {", 1)
     pre = pre.replace("struct SatState { ", "struct SatState { SATPreset eActivePreset = SAT_PRESET_NONE; float fPreCustomTemp = 0, "
                       "fPreWindowTarget = 0, fPreActivityTemp = 0; uint8_t iPreWindowPreset = 0; bool bWindowOpen = false; "
-                      "uint32_t iWindowOpenSinceMs = 0; bool bFallbackSuppressed = false; ", 1)
+                      "uint32_t iWindowOpenSinceMs = 0; bool bFallbackSuppressed = false; bool bFollowAdoptPending = false; ", 1)
     pre = pre.replace("struct State { SatState sat; };", "struct MqttS { bool bConnected = false; };\n"
                       "struct State { SatState sat; MqttS mqtt; bool bSetupComplete = true; };", 1)
     assert "bSetupComplete" in pre and "fPresetAway" in pre and "eActivePreset" in pre
@@ -188,6 +188,7 @@ def build_cpp(sat: str, pid: str, st: str, mq: str) -> str:
         re.search(r"^static volatile bool _sat_resetControlStatePending.*$", sat, re.M).group(0),
         _fn(sat, r"void satResetControlState\(\)\n\{", SAT_INO),
         _fn(sat, r"static void satApplyControlStateReset\(\)\n\{", SAT_INO),
+        _fn(sat, r"bool satFollowAdoptPendingNext\(", SAT_INO),   # TASK-3340: the SATenabled branch calls the real function
         _fn(sat, r"void satHandlePreset\(", SAT_INO), _fn(sat, r"void satHandleWindow\(", SAT_INO),
         _fn(sat, r"static void _satCheckWindowTimer\(", SAT_INO),
         _fn(st, r"static float clampSettingFloat\(", SETTINGS_INO),
