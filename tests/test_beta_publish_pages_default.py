@@ -45,6 +45,28 @@ def _interrupt(_tools):
     raise KeyboardInterrupt()
 
 
+def printed_commands(text):
+    """The `git -C ...` lines a note tells the operator to run."""
+    return [m.group(1) for m in re.finditer(r"^\s+(git -C .+)$", text, re.M)]
+
+
+def run_printed(cmd, env=None):
+    p = subprocess.run(cmd, shell=True, capture_output=True, text=True, encoding="utf-8", errors="replace", env=env)
+    assert p.returncode == 0, (cmd, p.stdout, p.stderr)
+    return p.stdout.strip()
+
+
+def no_git_identity(tc):
+    """An environment where git has no author: no global or system config, no GIT_* identity, and user.useConfigOnly so it does not guess one."""
+    empty = Path(tempfile.mkdtemp(prefix="no-git-identity-")) / "gitconfig"
+    empty.write_text("")
+    tc.addCleanup(lambda: __import__("shutil").rmtree(empty.parent, True))
+    env = {k: v for k, v in os.environ.items() if not k.startswith(("GIT_AUTHOR", "GIT_COMMITTER", "GIT_CONFIG")) and k != "EMAIL"}
+    env.update(GIT_CONFIG_GLOBAL=str(empty), GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_COUNT="1",
+               GIT_CONFIG_KEY_0="user.useConfigOnly", GIT_CONFIG_VALUE_0="true")
+    return env
+
+
 class PagesWorld(World):
     """World plus an origin gh-pages branch that names an older beta, as the real one did before the push."""
 
@@ -474,22 +496,88 @@ class PushOutcome(Base):
             return res
         stack.enter_context(mock.patch.object(bp.Tools, "git", git))
 
-    def test_a_rejected_push_says_nothing_landed_and_the_tag_is_burned(self):
+    def run_with_ledger(self, w, *extra, **kw):
+        ledger = []
+        with mock.patch.object(bp, "ledger_publish_line", lambda build, fact, evidence="": ledger.append((fact, evidence))):
+            rc, out, err, chk = go(w, *extra, **kw)
+        return rc, out, err, chk, ledger
+
+    def test_a_push_that_races_another_push_is_unclear_not_unchanged(self):
+        """Someone else pushed gh-pages before ours: ours was rejected. The tip is neither the old one nor ours, so the note must not claim
+        'gh-pages is unchanged' (second reviewer, finding 3); it says what happened is unclear and gives the check, which says nothing of ours is inside."""
         w = PagesWorld(self)
         w.two_dry_runs_on_record()
         with ExitStack() as st:
             self.around_the_push(st, before=lambda _t: self.advance_origin(w))
-            calls = self.recorded(st, "pages_revert_note", "pages_not_landed_note")
-            rc, out, err, chk = go(w, "--yes-publish")
-        self.assertNotEqual(rc, 0, out)
-        self.assertEqual(calls["pages_revert_note"], [], "nothing landed: no revert to offer")
-        (text,) = calls["pages_not_landed_note"]
-        self.assertIn("DID NOT LAND", text)
-        self.assertIn("tag is burned", text)
-        self.assertIn("stays a draft", text)
+            rc, out, err, chk, ledger = self.run_with_ledger(w, "--yes-publish")
+        self.assertEqual(rc, 2, out + err)
+        self.assertNotIn("PAGES WAS PUSHED", err)
+        self.assertIn("PAGES STATE UNCLEAR", err)
+        self.assertNotIn("DID NOT LAND", err)
+        self.assertNotIn("is unchanged", err)
+        self.assertIn("neither", err)
+        self.assertIn("tag is burned", err)
         (r,) = w.state()["releases"]
         self.assertTrue(r["draft"], "the release is a draft and stays one")
         self.assertEqual(chk.calls, [], "no check after a failed push")
+        self.assertTrue(any("UNCLEAR" in f for f, _ in ledger), ledger)
+        cmds = printed_commands(err)
+        verdict = [c for c in cmds if "branch -r --contains" in c]
+        self.assertEqual(len(verdict), 1, err)
+        for c in cmds[:cmds.index(verdict[0])]:
+            if " fetch " in c:
+                run_printed(c)
+        self.assertEqual(run_printed(verdict[0]), "", "ours was rejected: nothing of ours is on origin/gh-pages")
+
+    def test_someone_pushing_on_top_of_a_landed_push_is_unclear_and_the_printed_way_out_works(self):
+        """Ours landed and someone pushed on top of it: the tip is again neither the old one nor ours. The check now says ours is inside, and
+        the printed commands (fetch, reset to origin, revert, push) put the previous beta back on a machine with no git identity."""
+        w = PagesWorld(self)
+        w.two_dry_runs_on_record()
+
+        def someone_on_top_then_fail(t):
+            sh(t.repo, "git", "commit", "--allow-empty", "-qm", "someone pushed on top of ours")
+            sh(t.repo, "git", "push", "-q", "origin", "HEAD:gh-pages")
+            sh(t.repo, "git", "reset", "-q", "--hard", "HEAD~1")             # the clone is back at what this run pushed, as after a failed read
+            raise bp.Refuse("simulated failure after the push")
+        with ExitStack() as st:
+            self.around_the_push(st, after=someone_on_top_then_fail)
+            rc, out, err, chk, ledger = self.run_with_ledger(w, "--yes-publish")
+        self.assertEqual(rc, 2, out + err)
+        self.assertIn("PAGES STATE UNCLEAR", err)
+        self.assertNotIn("is unchanged", err)
+        self.assertTrue(any("UNCLEAR" in f for f, _ in ledger), ledger)
+        cmds = printed_commands(err)
+        env = no_git_identity(self)
+        verdict = [c for c in cmds if "branch -r --contains" in c][0]
+        for c in cmds[:cmds.index(verdict)]:
+            if " fetch " in c:
+                run_printed(c, env)
+        self.assertEqual(run_printed(verdict, env), f"origin/gh-pages", "ours landed: it is inside origin/gh-pages")
+        for c in cmds[cmds.index(verdict) + 1:]:                              # reset to origin, revert ours, push
+            run_printed(c, env)
+        self.assertEqual(w.pages_channels()["beta"]["tag"], OLD_TAG, "the previous beta is back, with someone else's commit kept")
+        self.assertEqual(sh(w.origin, "git", "log", "-1", "--format=%s", "gh-pages~1"), "someone pushed on top of ours")
+
+    def test_a_push_that_fails_while_origin_is_unchanged_says_did_not_land_and_writes_the_ledger_line(self):
+        """No stub and no race: the push itself cannot go out (its push URL is gone) while origin still answers with the old tip."""
+        w = PagesWorld(self)
+        w.two_dry_runs_on_record()
+
+        def break_the_push_url(t):
+            sh(t.repo, "git", "config", "remote.origin.pushurl", str(w.tmp / "gone.git"))
+        with ExitStack() as st:
+            self.around_the_push(st, before=break_the_push_url)
+            rc, out, err, chk, ledger = self.run_with_ledger(w, "--yes-publish")
+        self.assertEqual(rc, 2, out + err)
+        self.assertIn("DID NOT LAND", err)
+        self.assertIn("gh-pages is unchanged", err)
+        self.assertNotIn("PAGES WAS PUSHED", err)
+        self.assertEqual(w.pages_tip(), w.pages_before)
+        self.assertIn("tag is burned", err)
+        (r,) = w.state()["releases"]
+        self.assertTrue(r["draft"], "the release is a draft and stays one")
+        self.assertTrue(any("did NOT land" in f for f, _ in ledger), ledger)
 
     def test_ctrl_c_after_the_push_landed_still_gives_the_revert_note(self):
         w = PagesWorld(self)
@@ -624,14 +712,7 @@ class AfterThePush(Base):
         return [m.group(1) for m in re.finditer(r"^\s+(git -C .+)$", err, re.M)]
 
     def no_git_identity(self):
-        """An environment where git has no author: no global or system config, no GIT_* identity, and user.useConfigOnly so it does not guess one."""
-        empty = Path(tempfile.mkdtemp(prefix="no-git-identity-")) / "gitconfig"
-        empty.write_text("")
-        self.addCleanup(lambda: __import__("shutil").rmtree(empty.parent, True))
-        env = {k: v for k, v in os.environ.items() if not k.startswith(("GIT_AUTHOR", "GIT_COMMITTER", "GIT_CONFIG")) and k != "EMAIL"}
-        env.update(GIT_CONFIG_GLOBAL=str(empty), GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_COUNT="1",
-                   GIT_CONFIG_KEY_0="user.useConfigOnly", GIT_CONFIG_VALUE_0="true")
-        return env
+        return no_git_identity(self)
 
     def assert_revert_note_and_try_it(self, w, err, new_tip):
         self.assertIn("PAGES WAS PUSHED", err)

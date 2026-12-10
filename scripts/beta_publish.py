@@ -579,11 +579,34 @@ def pages_remote_tip(plan):
     return words[0] if p.returncode == 0 and words else None
 
 
-def pages_not_landed_note(plan, tag, tip):
-    print(f"PAGES PUSH DID NOT LAND: origin/{PAGES_BRANCH} is at {str(tip)[:12]}, this run meant to put {plan['new'][:12]} on top of "
-          f"{plan['prev'][:12]} (rejected because someone else pushed it first, or interrupted before it went out). gh-pages is unchanged.\n"
+def pages_not_landed_note(plan, tag, semver):
+    """origin/gh-pages is still at the tip this run started from: the push failed or was interrupted before it went out."""
+    prev, new = plan["prev"], plan["new"]
+    print(f"PAGES PUSH DID NOT LAND: origin/{PAGES_BRANCH} is still at {prev[:12]}, the tip this run started from; the push of {new[:12]} failed "
+          f"or was interrupted before it went out. gh-pages is unchanged.\n"
           f"The tag {tag} is already on origin and a draft release exists: the tag is burned and the release stays a draft (delete the draft "
           "on GitHub if it should go). A new attempt is the next beta.", file=sys.stderr)
+    ledger_publish_line(semver.split("+")[0], f"Pages push for {tag} did NOT land: origin {PAGES_BRANCH} unchanged at {prev[:12]}; "
+                                              "the tag is burned and the release stays a draft", "")
+
+
+def pages_moved_note(plan, tag, semver, tip):
+    """origin/gh-pages is at a commit that is neither the tip this run started from nor the commit it pushed: someone else pushed. Either they
+    were first and this push was rejected (nothing of ours is there), or this push landed and they pushed on top (ours is inside). Only the
+    fetch and the `branch -r --contains` below tell which; 'unchanged' would be wrong in the second case."""
+    clone, prev, new = plan["dir"], plan["prev"], plan["new"]
+    revert, push = revert_commands(plan)
+    reset = f'git -C "{clone}" reset --hard origin/{PAGES_BRANCH}'
+    print(f"PAGES STATE UNCLEAR: origin/{PAGES_BRANCH} is at {tip[:12]}, which is neither the tip this run started from ({prev[:12]}) nor the "
+          f"commit it pushed ({new[:12]}). Someone else pushed to gh-pages: either before this push (it was rejected, nothing of ours is on "
+          f"gh-pages) or after it (it landed and their commit is on top of ours). Find out which:\n"
+          f"  git -C \"{clone}\" fetch origin {PAGES_BRANCH}\n  git -C \"{clone}\" branch -r --contains {new}\n"
+          f"If that prints origin/{PAGES_BRANCH}, ours is inside: the in-app update may offer {tag} (or what was pushed after it). To take ours "
+          f"out and keep their commit (a new commit and a normal push, no force):\n  {reset}\n  {revert}\n  {push}\n"
+          f"If it prints nothing, nothing of ours is on gh-pages. Either way the tag {tag} and its draft stay on GitHub; the tag is burned, "
+          "so a new attempt is the next beta.", file=sys.stderr)
+    ledger_publish_line(semver.split("+")[0], f"Pages push for {tag}: origin {PAGES_BRANCH} moved to {tip[:12]}, outcome UNCLEAR "
+                                              f"(ours {new[:12]} may or may not be inside): see the note of the run", "")
 
 
 def pages_unknown_note(plan, tag, semver):
@@ -605,8 +628,10 @@ def pages_after_failure(plan, tag, semver, known_pushed):
         pages_revert_note(plan, tag, semver)
     elif tip is None:
         pages_unknown_note(plan, tag, semver)
+    elif tip == plan["prev"]:
+        pages_not_landed_note(plan, tag, semver)
     else:
-        pages_not_landed_note(plan, tag, tip)
+        pages_moved_note(plan, tag, semver, tip)
 
 
 def missing_text(text, body, require_text):
