@@ -7,7 +7,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-28T21:25:00Z'
-updated_date: '2026-12-10T19:55:30Z'
+updated_date: '2026-12-10T20:06:46Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -64,5 +64,5 @@ Waiver AC4 (Robert, interactive 20:13 on 2026-12-10, relayed by the coordinator)
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
-AC1-AC3 and AC5 ticked with evidence in the notes (underfloor cold setpoint 22 per entry 560, red/green host test, resume threshold recorded, bench on an underfloor profile). Code on dev, first in v2.0.0-beta.504. Forced Done by maintainer rule (Robert, interactive 20:13: "Audit all backlog "in progress" tasks, and check them off one by one. Force them to done if needed, you have my permission to evaluate the options, the optimal is that they move to done when the code has landed in dev branch and is in a build. If the AC require field testing then you are allowed to move them to in review. If they are on a remote or other branch move them there to the done if you can. If they are waiting for a local test, move tasks to review if they are more than 7 days old and waiting for something that we cannot control, or move them to done when the AC is not expected to be forfilled soon."). Open AC: AC4 'python evaluate.py --quick shows no new FAIL; full SAT sweep -j 1 green on the tip; ADR-199 amendment written as a PROPOSED ADR via adr-kit if the decision rule changes'. Risk that stays: the full SAT sweep on the current tip is not evidenced in this task. Follow-up: TASK-3377 (named by the coordinator for the sweep on the tip).
+AC1-AC3 and AC5 ticked with evidence in the notes (underfloor cold setpoint 22 per entry 560, red/green host test, resume threshold recorded, bench on an underfloor profile). Code on dev, first in v2.0.0-beta.504. Forced Done by maintainer rule (Robert, interactive 20:13: "Audit all backlog "in progress" tasks, and check them off one by one. Force them to done if needed, you have my permission to evaluate the options, the optimal is that they move to done when the code has landed in dev branch and is in a build. If the AC require field testing then you are allowed to move them to in review. If they are on a remote or other branch move them there to the done if you can. If they are waiting for a local test, move tasks to review if they are more than 7 days old and waiting for something that we cannot control, or move them to done when the AC is not expected to be forfilled soon."). Open AC: AC4 'python evaluate.py --quick shows no new FAIL; full SAT sweep -j 1 green on the tip; ADR-199 amendment written as a PROPOSED ADR via adr-kit if the decision rule changes'. Risk that stays: the full SAT sweep on the current tip is not evidenced in this task. Follow-up: TASK-3382 (SAT: full SAT test sweep -j 1 and evaluate --quick on the current dev tip, with the ADR-199 note).
 <!-- SECTION:FINAL_SUMMARY:END -->
