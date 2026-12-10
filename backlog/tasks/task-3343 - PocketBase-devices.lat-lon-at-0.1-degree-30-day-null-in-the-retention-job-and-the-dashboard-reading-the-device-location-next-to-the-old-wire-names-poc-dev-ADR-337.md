@@ -7,7 +7,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-09T23:15:48Z'
-updated_date: '2026-12-09T23:21:53Z'
+updated_date: '2026-12-10T06:56:09Z'
 labels:
   - remote-telemetry
   - dashboard
@@ -40,4 +40,6 @@ Collection-point and dashboard part of ADR-337 and ADR-336 (both Proposed). Roll
 
 <!-- SECTION:NOTES:BEGIN -->
 Architect 2026-12-10: PocketBase migrations exist in two repos (firmware tools/remote-telemetry/pocketbase/pb_migrations and OTGW-dashboard/pocketbase/pb_migrations, the latter with 1764800000_devices_stopped.js on devices). Not verified by the architect which one the live PocketBase runs: confirm that first and put the devices.lat/lon migration there. The firmware PATCH asks ?fields=id,lat,lon and counts as synced only when the echo holds the values (ADR-337 Decision 3).
+
+2026-12-10 otgw-architect: ADR-337 is Accepted (Robert, interactive 07:45 via the BlueFlame session, relayed by the coordinator). Decision 5 agreed with its full text shown, at about 07:51: "Akkoord, 30 dagen (Recommended)": the hourly job nulls devices.lat/lon 30 days after the newest batch, and on a deletion request.
 <!-- SECTION:NOTES:END -->

@@ -7,7 +7,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-09T23:12:09Z'
-updated_date: '2026-12-09T23:21:39Z'
+updated_date: '2026-12-10T06:55:59Z'
 labels:
   - webui
   - remote-telemetry
@@ -37,3 +37,9 @@ Web UI part of ADR-336 (Proposed). Robert 2026-12-09: the location is a general 
 - [ ] #6 The general wizard always shows a location step (confirm or change), with SAT on or off; the location gets its own card in Settings category system (no new rail item), outside the SAT lock (satChangeLoc leaves SAT_LOCK_IDS); SAT Weather keeps its toggle and the Set up a source path and gets an Open in Settings pointer row through selectSettingsCat/consumeReveal; the card ships before the SAT page drops its Location row (ADR-336 Decision 4, otgw-ux-designer PROPOSAL.md section 13)
 - [ ] #7 Switching remote telemetry on shows the location dialog before the ADR-299 consent dialog; without a location telemetry stays off and the consent dialog is not shown; cancelling the location dialog means 'not now' (no final ADR-299 No; architect's reading, open question to Robert in ADR-336, follow his answer); 'Do not use a location' is not offered while telemetry is on
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-10 otgw-architect: ADR-336 is Accepted (Robert, interactive 07:45 via the BlueFlame session, relayed by the coordinator). The open question of AC7 is answered: cancelling the location dialog on the way to switching telemetry on means "not now" (Robert, about 07:49: "A: Niet nu (Recommended)"): telemetry stays off, no final ADR-299 "No", and no extra web UI code (remotetelemetryasked is not written on cancel).
+<!-- SECTION:NOTES:END -->

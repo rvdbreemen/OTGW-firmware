@@ -1,7 +1,7 @@
 ---
 id: "ADR-336"
 title: "The location becomes a general setting asked in onboarding and required for remote telemetry, with unchanged telemetry wire names (amends ADR-318 and ADR-299)"
-status: "Proposed"
+status: "Accepted"
 date: "2026-12-10"
 binding: false
 gate: null
@@ -40,7 +40,7 @@ format: "canonical"
 
 ## Status
 
-Proposed, 2026-12-10.
+Accepted, 2026-12-10.
 
 ## Status History
 
@@ -51,11 +51,16 @@ status_history:
     changed_by: Claude (otgw-architect)
     reason: Initial proposal
     changed_via: adr-kit
+  - date: 2026-12-10
+    status: Accepted
+    changed_by: Robert
+    reason: "Robert accepted interactively 07:45 via the BlueFlame session, relayed by the coordinator: \"Accepteren (Recommended)\"; open question on cancel answered at about 07:49: \"A: Niet nu (Recommended)\""
+    changed_via: adr-kit lifecycle
 ```
 
 ## Context
 
-The weather location of the gateway is today a SAT setting, and remote telemetry only gets it as a side effect.
+The weather location of the gateway is today a SAT (Smart Autotune Thermostat) setting, and remote telemetry only gets it as a side effect.
 
 - **Where it lives.** `settings.sat.fWeatherLat` and `fWeatherLon`, ini keys `SATweatherlat` and `SATweatherlon`
   (`settingStuff.ino:440-441`, set at `:1325-1326`, origin/dev e737f1596), 2 decimals (ADR-318 Decision 5).
@@ -65,7 +70,7 @@ The weather location of the gateway is today a SAT setting, and remote telemetry
   `ui_locationoptout` (ADR-318 Decision 6) and leaves the coordinates as they are (`v2.js:9096-9098`).
 - **How remote telemetry gets it.** Three paths, all under the old names:
   1. an EV_SETTING item on every change, with the field name as the caller gave it (`settingStuff.ino:1572`; REST
-     passes the client's spelling, so both `satweatherlat` and `SATweatherlat` occur; the MQTT command uses
+     passes the client's spelling, so both `satweatherlat` and `SATweatherlat` occur; the MQTT (Message Queuing Telemetry Transport) command uses
      `SATweatherlat`, `MQTTstuff.ino:662-672`);
   2. a settings snapshot at session start and at midnight that reads the ini key names literally
      (`RemoteTelemetryDevice.h:1602-1623`, run at `:1829-1831`);
@@ -75,7 +80,7 @@ The weather location of the gateway is today a SAT setting, and remote telemetry
   has no location on the map. Tim reported exactly that (DM 1580351184559013969). Real pulls carry both forms
   (`OTGW-field-data/remote-telemetry/*/decoded/events.log`: `setting {'field': 'SATweatherlat', ...}` and
   `mqtt_pub {'topic': 'sat/weather_lat', ...}`).
-- **Change takes effect late.** A new location reaches RAM and the sun calculation at once
+- **Change takes effect late.** A new location reaches RAM (random-access memory) and the sun calculation at once
   (`settingStuff.ino:1325-1326`, `SATcontrol.ino:3525-3529`), but the weather fetch keeps its schedule for the old
   place (`SATweather.ino:612`, `:630-636`).
 
@@ -106,7 +111,7 @@ remote telemetry is switched on, while every name that a telemetry decoder or da
      the file, the new key wins, by an explicit rule and not by line order.
    - In the 2.0.x line the writer writes the new keys and the old keys (dual-write), so a downgrade keeps the
      location.
-   - REST POST accepts `satweatherlat` and `satweatherlon` as aliases; REST GET returns the old keys as well, read
+   - REST POST (the HTTP write method) accepts `satweatherlat` and `satweatherlon` as aliases; REST GET (the HTTP read method) returns the old keys as well, read
      only, and the web UI hides them (`SET_HIDE_ROW`).
    - The MQTT topics `sat/weather_lat` and `sat/weather_lon` stay, as state and as command.
 3. **Unchanged wire names.** One translation function maps `locationlat`/`locationlon` and
@@ -120,7 +125,7 @@ remote telemetry is switched on, while every name that a telemetry decoder or da
    it), with or without SAT. The location gets its own card in the existing Settings category `system`, with no new
    rail item, outside the SAT lock. The SAT Weather topic keeps its weather toggle and the "Set up a source" path, and
    gets a pointer row "Open in Settings" to that card, through the existing scroll-and-focus seam
-   (`selectSettingsCat`/`consumeReveal`, `data/v2.js:5224-5247` at origin/dev b27911888; the BLE card uses it the same
+   (`selectSettingsCat`/`consumeReveal`, `data/v2.js:5224-5247` at origin/dev b27911888; the BLE (Bluetooth Low Energy) card uses it the same
    way). The card lands before the SAT page drops its Location row, so no state exists without a place to set the
    location. Source: otgw-ux-designer's recommendation (2026-12-10, `OTGW-field-data/ux-satnav-2026-12-09/PROPOSAL.md`
    section 13), taken over here; the copy of the step and of the "telemetry needs a location" dialog follows from the
@@ -130,8 +135,8 @@ remote telemetry is switched on, while every name that a telemetry decoder or da
    - Switching remote telemetry on asks for a location first: the location dialog comes before the ADR-299 consent
      dialog, and without a location telemetry stays off.
    - Cancelling the location dialog on the way to the consent dialog means "not now": telemetry stays off and it does
-     not count as the final "No" of ADR-299, because the consent dialog was never reached. This is the architect's
-     reading; it is an open question for Robert below.
+     not count as the final "No" of ADR-299, because the consent dialog was never reached. Robert chose this on
+     2026-12-10 (see Open Questions).
    - A unit that already runs telemetry without a location gets the location dialog at the next web UI visit;
      telemetry keeps running meanwhile.
    - This is enforced in the web UI only. A REST client or a hand-edited ini can still combine the opt-out with
@@ -206,9 +211,15 @@ remote telemetry is switched on, while every name that a telemetry decoder or da
 
 ## Open Questions
 
-- [ ] Robert: does cancelling the location dialog on the way to switching telemetry on count as "not now" (telemetry
+- [x] Robert: does cancelling the location dialog on the way to switching telemetry on count as "not now" (telemetry
   stays off, no final ADR-299 "No"; the architect's reading), or as the ADR-299 "No"?
-- [ ] Robert: accept this ADR once the host tests of the firmware task are green and the bench has passed.
+  Answered by Robert, 2026-12-10, interactive at about 07:49 (estimate, BlueFlame relay) in the BlueFlame session,
+  relayed verbatim by the coordinator: "A: Niet nu (Recommended)". Cancelling means "not now": no ADR-299 "No" and
+  no extra web UI code.
+- [x] Robert: accept this ADR once the host tests of the firmware task are green and the bench has passed.
+  Answered by Robert, 2026-12-10, interactive 07:45 in the BlueFlame session, relayed verbatim by the coordinator:
+  "Accepteren (Recommended)". He accepts the decision now, before the implementation; the host tests and the bench
+  stay acceptance criteria of TASK-3341, TASK-3342 and TASK-3343.
 
 ## Related Decisions
 

@@ -7,7 +7,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-09T23:07:45Z'
-updated_date: '2026-12-09T23:20:39Z'
+updated_date: '2026-12-10T06:55:51Z'
 labels:
   - remote-telemetry
   - settings
@@ -52,4 +52,6 @@ Firmware part of ADR-336 and ADR-337 (both Proposed). Robert approved the backwa
 ADR-336 and ADR-337 stay Proposed until this task, the web UI task and the poc-dev task have passed; Robert accepts them. Compatibility proposal approved 2026-12-09: scratchpad PROPOSAL_LOC_COMPAT.md, summarised in both ADRs. The debug lines restAPI.ino:5010-5014 and settingStuff.ino:952 print the received field name and may show locationlat; no decoder reads them (left as is, ADR-336 Decision 3).
 
 Architect 2026-12-10: AC 5, 6 and 9 of the first version were replaced after a review (bool flag could lose a change made during a PATCH; a 200 without the fields would count as synced; 0,0 must start no fetch). The replacements are the last four ACs. ADR-337 Decisions 2-4 hold the design.
+
+2026-12-10 otgw-architect: ADR-336 and ADR-337 are Accepted (Robert, interactive 07:45 via the BlueFlame session, relayed by the coordinator: "Accepteren (Recommended)"). Decision 5 of ADR-337 (device location emptied 30 days after the newest batch, also on a deletion request) agreed at about 07:51: "Akkoord, 30 dagen (Recommended)". The ACs are unchanged; the host tests and the bench stay the evidence for this task.
 <!-- SECTION:NOTES:END -->

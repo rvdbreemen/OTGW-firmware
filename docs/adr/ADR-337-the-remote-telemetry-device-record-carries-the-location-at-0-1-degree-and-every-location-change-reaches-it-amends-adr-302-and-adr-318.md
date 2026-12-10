@@ -1,7 +1,7 @@
 ---
 id: "ADR-337"
 title: "The remote telemetry device record carries the location at 0.1 degree and every location change reaches it (amends ADR-302 and ADR-318)"
-status: "Proposed"
+status: "Accepted"
 date: "2026-12-10"
 binding: false
 gate: null
@@ -39,7 +39,7 @@ format: "canonical"
 
 ## Status
 
-Proposed, 2026-12-10.
+Accepted, 2026-12-10.
 
 ## Status History
 
@@ -50,6 +50,11 @@ status_history:
     changed_by: Claude (otgw-architect)
     reason: Initial proposal
     changed_via: adr-kit
+  - date: 2026-12-10
+    status: Accepted
+    changed_by: Robert
+    reason: "Robert accepted interactively 07:45 via the BlueFlame session, relayed by the coordinator: \"Accepteren (Recommended)\"; Decision 5 (30-day null) agreed at about 07:51: \"Akkoord, 30 dagen (Recommended)\""
+    changed_via: adr-kit lifecycle
 ```
 
 ## Context
@@ -91,7 +96,7 @@ on reaches that record through its own PATCH, retried until it succeeds.
 1. **Schema.** `devices.lat` and `devices.lon`: number, nullable, 0.1 degree, null = not set. An additive
    migration, deployed before the firmware (ADR-336 rollout order). Existing records start at null.
 2. **A generation counter, bumped on every path.** `remoteTelemetryLocGen` goes up on every location change through
-   any path (web UI, REST including the alias keys, MQTT command, opt-out) and when remote telemetry is switched on.
+   any path (web UI, REST including the alias keys, MQTT (Message Queuing Telemetry Transport) command, opt-out) and when remote telemetry is switched on.
    `remoteTelemetryLocSyncedGen` holds the generation the device record is known to have; at boot the two differ.
    The telemetry task reads the generation first, then the coordinates, sends them, and on a confirmed reply sets
    the synced generation to the one it read. A change that lands during a running PATCH (the setter runs on the loop
@@ -115,7 +120,7 @@ on reaches that record through its own PATCH, retried until it succeeds.
    - Unit offline or collection point down: the change waits in the flag; the first successful upload after the
      return sends it.
    - Reboot: the generations start unequal, so the first upload after boot sends the current value unless the login
-     reply already holds it. Nothing is written to NVS for this; the boot itself restores the pending state.
+     reply already holds it. Nothing is written to NVS (non-volatile storage, the flash key-value store) for this; the boot itself restores the pending state.
    - Any other 4xx, or a 200 whose echo lacks the values (for example a schema without the fields): no retry until
      the next token refresh, a counter `loc_sync_fail` in the telemetry status, and a debug line. A server that
      cannot store the value gets at most four tries an hour, not one a minute.
@@ -157,7 +162,7 @@ on reaches that record through its own PATCH, retried until it succeeds.
 
 ### Verification
 
-- Host test calling the real `updateSetting()`, snapshot and sync code, for every path (web UI POST, REST with the
+- Host test calling the real `updateSetting()`, snapshot and sync code, for every path (web UI POST (the HTTP write method), REST with the
   alias keys, MQTT command, settings.ini upload plus reboot, opt-out, boot with a changed ini): with telemetry on it
   yields the EV_SETTING item under the old name and a PATCH body with 1 decimal or null; with telemetry off it yields
   neither; red on origin/dev e737f1596 for the device-record part.
@@ -180,7 +185,8 @@ on reaches that record through its own PATCH, retried until it succeeds.
   outside the window would have no map position.
 - **Keep the device value without a time limit**, which Robert accepted. Not chosen: the consent text promises 30
   days (`data/v2.js:220`), so it would need a new text and a higher `consent_ver`, which asks every user again. The
-  30-day null keeps the promise at the cost of one more UPDATE in the hourly job.
+  30-day null keeps the promise at the cost of one more UPDATE in the hourly job. Robert agreed to the 30-day null on
+  2026-12-10 (see Open Questions).
 
 ## Consequences
 
@@ -199,9 +205,14 @@ on reaches that record through its own PATCH, retried until it succeeds.
 
 ## Open Questions
 
-- [ ] Robert: accept this ADR once the host tests of the firmware and dashboard tasks are green and the bench has
+- [x] Robert: accept this ADR once the host tests of the firmware and dashboard tasks are green and the bench has
   passed. Note: it narrows the retention he accepted to 30 days after the newest batch, so the consent text stays
   true.
+  Answered by Robert, 2026-12-10, interactive in the BlueFlame session, relayed verbatim by the coordinator: 07:45
+  "Accepteren (Recommended)", and at about 07:51 (estimate, BlueFlame relay), with the full text of Decision 5 shown
+  (the device location emptied 30 days after the newest batch, also on a deletion request): "Akkoord, 30 dagen
+  (Recommended)". He accepts the decision now, before the implementation; the host tests and the bench stay
+  acceptance criteria of TASK-3341 and TASK-3343.
 
 ## Related Decisions
 

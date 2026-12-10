@@ -14339,7 +14339,7 @@
       "title": "The location becomes a general setting asked in onboarding and required for remote telemetry, with unchanged telemetry wire names (amends ADR-318 and ADR-299)",
       "path": "ADR-336-the-location-becomes-a-general-setting-asked-in-onboarding-and-required-for-remote-telemetry-with-unchanged-telemetry-wire-names-amends-adr-318-and-adr-299.md",
       "format": "canonical",
-      "status": "Proposed",
+      "status": "Accepted",
       "date": "2026-12-10",
       "decision_summary": "The location becomes a general gateway setting under settings.location, asked in onboarding and required before remot...",
       "topics": [
@@ -14383,9 +14383,9 @@
         "verification": [
           "Host tests on the real updateSetting() and snapshot code: via the new key, the REST alias in lower case and the MQTT command, the EVSETTING field is exactly SATweatherlat/SATweatherlon at 0.1 degree and decodes with tools/remote-telemetr...",
           "Host test: an ini written by the new firmware, read by the parser at origin/dev e737f1596, gives the same location.",
-          "Host test: a location change reschedules the weather fetch within 60 s (red on e737f1596).",
+          "Host test: a location change reschedules the weather fetch within 60 s (red on e737f1596); a change to 0,0 starts no fetch.",
           "tests/remotetelemetryprivacysample.cpp, tests/testsatweatherlocationmqtt3016.py, tests/testsatstaticecho3129.py, tests/testlocationoptoutsetting.py and tests/testsatsunelevation.py stay green.",
-          "Tasks: see References."
+          "Tasks: TASK-3341, TASK-3342, TASK-3343."
         ]
       },
       "scope": {
@@ -14405,7 +14405,7 @@
       "title": "The remote telemetry device record carries the location at 0.1 degree and every location change reaches it (amends ADR-302 and ADR-318)",
       "path": "ADR-337-the-remote-telemetry-device-record-carries-the-location-at-0-1-degree-and-every-location-change-reaches-it-amends-adr-302-and-adr-318.md",
       "format": "canonical",
-      "status": "Proposed",
+      "status": "Accepted",
       "date": "2026-12-10",
       "decision_summary": "The device record gets lat and lon at 0.1 degree, and every location change on a gateway with remote telemetry on rea...",
       "topics": [
@@ -14432,12 +14432,15 @@
       "decision_contract": {
         "must": [
           "Send the location in its own PATCH, with 1 decimal, or null for 0,0 and for an opted-out gateway.",
-          "Reset the sync flag on every location change, at boot and at telemetry switch-on.",
+          "Bump the location generation on every location change and at telemetry switch-on; record as synced only the generation that was read before the send.",
+          "Count a PATCH as synced only when the reply echoes the sent values.",
+          "Compare the record's values at every login and token refresh.",
           "Keep retrying after a network failure, 5xx or 401, under the existing backoff.",
           "Null devices.lat/lon 30 days after a device's newest batch, and on a deletion request."
         ],
         "must_not": [
           "Merge the location into the label/firmware/board PATCH.",
+          "Track the sync state in a single bool that the reply can set after a newer change.",
           "Send anything while remote telemetry is off.",
           "Raise consentver for this field.",
           "Retry a non-auth 4xx every minute."
@@ -14446,11 +14449,11 @@
           "None."
         ],
         "verification": [
-          "Host test calling the real updateSetting(), snapshot and sync code, for every path (web UI POST, REST with the alias keys, MQTT command, settings.ini upload plus reboot, opt-out, boot with a changed ini): with telemetry on it yields the...",
-          "Host test of the failure cases: no answer and 5xx keep the flag; a non-auth 4xx counts and waits for the next login; a login reply with equal values sends no PATCH.",
+          "Host test calling the real updateSetting(), snapshot and sync code, for every path (web UI POST (the HTTP write method), REST with the alias keys, MQTT command, settings.ini upload plus reboot, opt-out, boot with a changed ini): with tel...",
+          "Host test of the failure cases: no answer and 5xx keep the state unsynced; a non-auth 4xx and a 200 without the echoed values count locsyncfail and wait for the next refresh; a login or refresh reply with equal values sends no PATCH; a r...",
           "PocketBase test of the retention rule and of the migration on a copy of the schema.",
           "Bench: a change through the web UI, REST and MQTT shows in the device record within 120 s.",
-          "Tasks: see References."
+          "Tasks: TASK-3341 (firmware), TASK-3343 (PocketBase and dashboard)."
         ]
       },
       "scope": {
