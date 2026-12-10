@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-03T21:56:00Z'
-updated_date: '2026-12-10T22:02:06Z'
+updated_date: '2026-12-10T22:08:03Z'
 labels:
   - firmware
   - heap
@@ -42,4 +42,6 @@ ROBERT 2026-12-04 07:34 (interactive, quoted by the coordinator): 'Ja, inplannen
 ADR-322 revised 07:4x after the architect gates (Completeness, Consistency): Status quotes Robert's words with the reading above; the four Status History entries that adr relate signed as the user are re-signed Agent: Claude (otgw-dev) (Proposed, unpushed); open question 2 (bench 2@8) is deferred to the bench AC, question 3 (pre-accept floor) to a separate decision after the AC4 measurement; Must Not now says the patch does not change the stall arms of the TASK-3230 sweep.
 
 ADR number clash found 2026-12-10 23:0x (otgw-docs): the notes of this task and the lane commit c59979b6b call the nothrow-patch ADR 'ADR-322', but docs/adr/ADR-322 on origin/dev is the SAT underfloor cold cutoff (amends ADR-311), and the highest ADR number on origin/dev is ADR-337. The lane's ADR file and its README entry will collide at landing. Nothing was renumbered by otgw-docs; the number to cite is otgw-architect's call (told in one line).
+
+Answer of otgw-architect, 2026-12-10 23:06 (cross-session message, Agent: Claude otgw-architect): the nothrow ADR cannot keep ADR-322. It is renumbered at landing to the next free number on origin/dev at that moment, with adr-kit 'adr-renumber ADR-322 --to ADR-NNN --apply', run in the lane that owns it (lane/task-3235-nothrow); no hand edit of the ADR file or the README. Facts checked by the architect: origin/dev 2f75e3807 holds ADR-322 (underfloor cold cutoff), the highest ADR there is ADR-337, ADR-338 is taken by the architect's own unpushed lane lane-architect-start1b, so today the next free number would be ADR-339. Until it lands the patch plan cites it by title: 'the TASK-3235 nothrow ADR (number assigned at landing)'. A fixed number now could collide again.
 <!-- SECTION:NOTES:END -->

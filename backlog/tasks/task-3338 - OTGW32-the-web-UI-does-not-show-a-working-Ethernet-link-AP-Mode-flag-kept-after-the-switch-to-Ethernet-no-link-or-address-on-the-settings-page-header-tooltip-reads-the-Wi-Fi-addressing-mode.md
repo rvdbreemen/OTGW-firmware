@@ -7,6 +7,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-09T22:28:53Z'
+updated_date: '2026-12-10T22:07:00Z'
 labels:
   - bug
   - webui
@@ -42,4 +43,6 @@ Not in scope: the boot behaviour of an OTGW32 without saved WiFi (Robert's open 
 
 <!-- SECTION:NOTES:BEGIN -->
 Note, verified by code read only (architect, 2026-12-09), not an AC: pressing Exit in the WiFi setup portal is logged as a portal timeout. WiFiManager 2.0.17 handleExit() sets abort = true (WiFiManager.cpp:2320-2332); the portal loop returns portalAbortResult, which is false like portalTimeoutResult (WiFiManager.cpp:787-792, WiFiManager.h:776-778); startWiFi() then stores 'WiFi: config portal timeout' as reboot reason and restarts (networkStuff.ino:447-453). Only the logged reason is wrong; the restart itself is part of Robert's open boot question.
+
+Robert 2026-12-10, interactive 23:04: '3339 gating, 3338/3341/3342 niet'. This task is a Known issue for 2.0.0 stable, not a gate (class waivable, TASK-1740 plan table 2.4); it stays in the 2.0.0 milestone until Robert says otherwise.
 <!-- SECTION:NOTES:END -->

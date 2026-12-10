@@ -3,11 +3,11 @@ id: TASK-3255
 title: >-
   SAT: PWM pauses through a full heating-off and resumes after its off time;
   restart in a pause comes back continuous (entries 593/594, ADR-323)
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-04T15:36:00Z'
-updated_date: '2026-12-10T06:58:53Z'
+updated_date: '2026-12-10T22:13:55Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -70,4 +70,14 @@ otgw-architect 2026-12-04 19:3x, field count for the end-of-cycle verdict that e
 2026-12-04 19:25 bench-tester (relayed, written by otgw-dev; AC7 stays UNCHECKED as a whole): AC7 PARTLY shown on .76 beta.540+1afa098 (c2be8e028 has identical src, diff empty). SHOWN: cold cutoff with flame 140 s: pause narration, mode stays PWM, /sat_pwm_state.json pwm 1 to 0, resume narration and flag 1; reboot inside a pause with mode PWM gives 'Restart: saved PWM flag off, continuous', flag 0. FINDING: with flame >= 180 s at the pause (valves closed 18:58:39; cold cutoff #2 19:09:09, both simulated boiler) the flame-off verdict 'cycle underheat_pwm, 200s on, peak flow 25C' runs satCycleApplyEndOfCycle 70 ms after the pause and switches to continuous (SATMODE 2 to 1): the pause is undone as in 5.1.0, no PWM resume afterwards. NOT shown: summer simmer, the off-time wait (duty 1.00, pwm_off 0 s), OT-link-lost-after-pause, flash writes counted only by flag polling. Evidence: OTGW-field-data/bench-76/2026-12-04_task3255_1afa098/ (telnet_run1.log, run_cold1.txt, run_cold2_reboot.txt, run_reboot_in_pause_clean.txt) and OTGW-field-data/_builds/2.0.0-beta.540.md.
 
 2026-12-10 otgw-architect: ADR-323 is Accepted (Robert, interactive at about 07:54 via the BlueFlame session, relayed by the coordinator: "A: Nu accepteren (Recommended)"; release 2.0.0 per his "A, in 2.0.0" of 2026-12-04 16:31). AC7 (the rest of the bench run) and the field count of the ADR-323 Risks section stay open on this task.
+
+Robert, interactive 23:08 (relayed by the coordinator), typed: "Push taak TASK-3255 naar done, zodra het kan.". Waived AC7 text: Bench run by otgw-bench-tester: narration shows PWM paused at a cold cutoff and the next ON phase after the off time; a reboot inside the pause comes back in continuous Risk that stays: see the Final Summary. Follow-up: TASK-3392.
+
+Waiver AC7 (Robert, interactive 23:08): "Push taak TASK-3255 naar done, zodra het kan."
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Closed by Robert's words, interactive 23:08 on 2026-12-10 (relayed by the coordinator, no DM id), typed: 'Push taak TASK-3255 naar done, zodra het kan.'. AC7 is NOT met; the waiver text is on the Waiver AC7 line in the notes. Evidence per AC, quoted from the notes of this task: AC1: tests/test_sat_pwm_pause_3255.py, 7 scenario tests on the real compiled loop, red on origin/dev SATcontrol.ino (4 FAIL and 1 ERROR of 7, log OTGW-field-data/_comms/red_3255.txt), green on the fix (Ran 10 OK). AC2: the three heater-off sites use satPwmPauseOnHeaterOff(); three source tests. AC3: resume through the normal schedule; mutant m3 (schedule runs while paused) goes red. AC4: satPwmSaveStep saves PWM and not paused; mutant m2 (save ignores the pause) goes red. AC5: python scripts/run_tests.py sat before = 9 failed, after the test updates = files 141 passed 140 failed 0 skipped 1 (as written in the notes, line 'files 141 passed 140 failed 0': read as 140 passed, the notes text is ambiguous and was not re-run by otgw-docs). AC6: evaluate.py --quick 0 failed (103 passed, 7 info), bump beta.538 to beta.539; a build exists: bench on .76 ran beta.540+1afa098 (ledger OTGW-field-data/_builds/2.0.0-beta.540.md). AC7 WAIVED: text: 'Bench run by otgw-bench-tester: narration shows PWM paused at a cold cutoff and the next ON phase after the off time; a reboot inside the pause comes back in continuous'. Shown on .76 beta.540+1afa098: cold cutoff with a 140 s flame pauses PWM, mode stays PWM, flag 1 to 0, resume after the off time; a reboot inside a pause comes back in continuous with flag 0 (evidence OTGW-field-data/bench-76/2026-12-04_task3255_1afa098/). Risk that stays: NOT shown on the bench: summer simmer, the off-time wait (that run had duty 1.00 and pwm_off 0 s), the OT-link-lost-after-pause case, flash writes counted per heating-off; and the finding that with a flame of 180 s or more at the pause the end-of-cycle underheat verdict (SATcycles.ino:1036-1047) ends the pause 70 ms later and switches to continuous, which is 5.1.0 behaviour per the architect's read and needs Sergeant D (Q-PWMPAUSE1b) to change; the field count of those verdicts was not run. ADR-323 is Accepted (Robert, 2026-12-10, release 2.0.0). Follow-up: TASK-3392 (milestone 2.0.0, priority high, label sat) carries the bench items and the field count. NOT verified by otgw-docs: the test counts and the bench evidence were read from the notes, none was re-run.
+<!-- SECTION:FINAL_SUMMARY:END -->

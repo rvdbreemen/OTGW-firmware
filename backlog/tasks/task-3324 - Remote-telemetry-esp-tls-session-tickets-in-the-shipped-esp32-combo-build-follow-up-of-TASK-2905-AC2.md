@@ -7,10 +7,10 @@ status: To Do
 assignee:
   - '@otgw-poc-dev'
 created_date: '2026-12-07T18:58:37Z'
-updated_date: '2026-12-10T19:31:59Z'
+updated_date: '2026-12-10T22:13:44Z'
 labels:
   - remote-telemetry
-milestone: 2.0.0
+milestone: 2.1.0
 dependencies: []
 priority: low
 ordinal: 1255000
@@ -50,4 +50,6 @@ Memory per saved session, ESTIMATE, not measured on a device (otgw-poc-dev 2026-
 Conclusion (otgw-poc-dev, facts above): the server side is NOT a blocker (TLS 1.2: ticket issued, 18 h lifetime hint, 'Reused' on the second connection). The blockers are (1) the rebuilt-library route: the macro CONFIG_ESP_TLS_CLIENT_SESSION_TICKETS must come from rebuilt IDF libraries through custom_sdkconfig, never a lone -D, because client_session sits inside struct esp_tls (the new layout AC); a long hybrid build on a separate core dir, as env:esp32-combo-trim; (2) the memory of one long-lived saved session, estimated 4-7 kB, which ADR-263 and ADR-313 must name before any change; (3) an ADR (ADR-218/313 area) and a bench run. Tickets cut the cost of each handshake only; the number of connects is the TASK-3325 question (bench run A/B, drain burst a').
 
 2026-12-10 backlog audit (otgw-docs, read-only check at origin/dev 8c44a9278): back to To Do. No code exists for this follow-up of TASK-2905 AC2 and nobody is working on it. In Progress was wrong.
+
+Robert 2026-12-10, interactive 23:06 (relayed by the coordinator): 'Uitstellen tot 2.1.0'. Milestone changed from 2.0.0 to 2.1.0; deferred, not a gate for the 2.0.0 stable (TASK-1740 plan).
 <!-- SECTION:NOTES:END -->

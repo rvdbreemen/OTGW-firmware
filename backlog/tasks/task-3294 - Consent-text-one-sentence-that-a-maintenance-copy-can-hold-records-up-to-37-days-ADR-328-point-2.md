@@ -6,12 +6,12 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-06T18:55:00Z'
-updated_date: '2026-12-06T19:05:00Z'
+updated_date: '2026-12-10T22:13:34Z'
 labels:
   - remote-telemetry
   - privacy
   - consent
-milestone: 2.0.0
+milestone: 2.1.0
 dependencies: []
 ordinal: 1269000
 ---
@@ -33,4 +33,6 @@ ADR-328 point 2 (Robert, 2026-12-06 interactive: '7 dagen (Recommended)'): a ful
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-06 Robert, interactive (AskUserQuestion), relayed by the coordinator 20:03, verbatim: "Bundelen met de volgende toestemmingswijziging (Recommended)". The sentence stays ready as written in the description; no consent_ver bump now; it ships with the next consent text change. Stays To Do. ADR-328 Accepted the same evening ("Accepteren (Recommended)"). Agent: Claude (otgw-architect)
+
+Robert 2026-12-10, interactive 23:06 (relayed by the coordinator): 'Uitstellen tot 2.1.0'. Milestone changed from 2.0.0 to 2.1.0; deferred, not a gate for the 2.0.0 stable (TASK-1740 plan).
 <!-- SECTION:NOTES:END -->

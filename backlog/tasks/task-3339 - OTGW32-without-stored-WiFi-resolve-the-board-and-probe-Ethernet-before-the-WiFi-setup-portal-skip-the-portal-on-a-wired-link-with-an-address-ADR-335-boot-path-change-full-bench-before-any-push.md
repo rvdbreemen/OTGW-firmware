@@ -7,7 +7,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-09T22:50:10Z'
-updated_date: '2026-12-09T22:57:54Z'
+updated_date: '2026-12-10T22:06:51Z'
 labels:
   - network
   - otdirect
@@ -45,4 +45,6 @@ Robert chose option A by DM 1580352682034602107 (2026-12-09, reply to 1580350163
 ADR-335 stays Proposed until AC 1-8 have passed; Robert accepts it, nobody else. Reader findings to re-check while implementing (not verified by the architect): WiFiManager getWiFiIsSaved() reads the STA config of the started driver (.pio/libdeps WiFiManager.cpp:3248-3249, :3747-3769); before detection the auto pin map is Classic, so LED1 drives GPIO16 = W5500 reset on an OTGW32; a wired-only unit with the cable pulled falls back to the AP fallback after its WiFi attempts (networkStuff.ino:631-639, 1005-1012). Implementation notes from the architect's DM draft: decide on Ethernet.linkStatus(), not only on startEthernet(1000) DHCP success (Ethernet.ino:154); a Classic without WiFi keeps going to the portal.
 
 Correction (architect, 2026-12-09): the guard AC is now #9 (replaced the old #3 after the TASK-1730 timing check); ADR-335 stays Proposed until every AC (#1-#9) has passed.
+
+Robert 2026-12-10, interactive 23:04: '3339 gating, 3338/3341/3342 niet'. This task is a blocker for 2.0.0 stable (TASK-1740 plan table 2.4); milestone 2.0.0 was already set.
 <!-- SECTION:NOTES:END -->

@@ -7,7 +7,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-09T23:07:45Z'
-updated_date: '2026-12-10T06:55:51Z'
+updated_date: '2026-12-10T22:07:08Z'
 labels:
   - remote-telemetry
   - settings
@@ -54,4 +54,6 @@ ADR-336 and ADR-337 stay Proposed until this task, the web UI task and the poc-d
 Architect 2026-12-10: AC 5, 6 and 9 of the first version were replaced after a review (bool flag could lose a change made during a PATCH; a 200 without the fields would count as synced; 0,0 must start no fetch). The replacements are the last four ACs. ADR-337 Decisions 2-4 hold the design.
 
 2026-12-10 otgw-architect: ADR-336 and ADR-337 are Accepted (Robert, interactive 07:45 via the BlueFlame session, relayed by the coordinator: "Accepteren (Recommended)"). Decision 5 of ADR-337 (device location emptied 30 days after the newest batch, also on a deletion request) agreed at about 07:51: "Akkoord, 30 dagen (Recommended)". The ACs are unchanged; the host tests and the bench stay the evidence for this task.
+
+Robert 2026-12-10, interactive 23:04: '3339 gating, 3338/3341/3342 niet'. This task is a Known issue for 2.0.0 stable, not a gate (class waivable, TASK-1740 plan table 2.4); it stays in the 2.0.0 milestone until Robert says otherwise.
 <!-- SECTION:NOTES:END -->
