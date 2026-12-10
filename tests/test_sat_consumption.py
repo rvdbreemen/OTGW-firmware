@@ -225,9 +225,9 @@ class ConsumptionSettings(unittest.TestCase):
             self.assertRegex(rest, r'addNum\(F\("' + k + r'"\),\s*tmpBuf, "f", 0, 8\)', k + ": no REST GET field")
             self.assertIn('"' + k + '"', whitelist, k + ": not in the POST whitelist (knownSettings)")
             self.assertRegex(v2, k + r":\s*\{ cat: 'sat'", k + ": no v2 label entry")
-            # TASK-3284 moved the settings into the SAT Settings tab: SAT_BANDS lists the cluster groups (the old SAT_L3 var is gone)
-            bands = v2[v2.index("var SAT_BANDS"):v2.index("var SAT_GROUP_DESC")]
-            self.assertIn("'" + k + "'", bands, k + ": not in a SAT Settings group (SAT_BANDS)")
+            # TASK-3284 moved the settings into the SAT Settings tab: SAT_TOPICS lists the topics and their cards (TASK-3345; the old SAT_L3 var is gone)
+            bands = v2[v2.index("var SAT_TOPICS"):v2.index("var SAT_GROUP_DESC")]
+            self.assertIn("'" + k + "'", bands, k + ": not in a SAT Settings card (SAT_TOPICS)")
             hidden = v2[v2.index("var SAT_NOT_IN_FORMS"):v2.index("};", v2.index("var SAT_NOT_IN_FORMS"))]
             self.assertNotIn(k + ":", hidden, k + ": hidden from the forms (SAT_NOT_IN_FORMS)")
             self.assertIn('"' + k + '":', hlp, k + ": no settingsHelp entry")

@@ -42,8 +42,8 @@ function fakeDevice({ psram, bleEnable, riskAck }) {
 async function openSensors(h) {
   assert.ok(await h.until(`!!document.querySelector('.connsum')`, 20000), 'v2.js started');
   await h.evalJs(`document.querySelector('button.seg[data-page="settings"]').click()`);
-  assert.ok(await h.until(`!!document.querySelector('.rail-item')`, 15000), 'settings rail rendered');
-  await h.evalJs(`(function(){ var r = Array.from(document.querySelectorAll('.rail-item'))
+  assert.ok(await h.until(`!!document.querySelector('#setRail .rail-item')`, 15000), 'settings rail rendered');
+  await h.evalJs(`(function(){ var r = Array.from(document.querySelectorAll('#setRail .rail-item'))
     .find(function (x) { return /sensor/i.test(x.textContent); }); if (r) r.click(); return !!r; })()`);
   assert.ok(await h.until(`!!document.querySelector('#setCols .srow[data-key="satbleenable"] input.sw')`, 15000),
     'the Enable BLE sensors row is shown');

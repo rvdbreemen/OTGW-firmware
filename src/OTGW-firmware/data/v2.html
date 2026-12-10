@@ -487,8 +487,12 @@
       </div>
     </div>
 
-    <!-- TASK-3284: every SAT setting, clustered by purpose in set-group cards (bands filled by renderSatSettings) -->
-    <div class="sat-l4"><div id="satSetL4"></div></div>
+    <!-- TASK-3345: every SAT setting, in six topics behind a rail (the pattern of the Settings page); renderSatSettings fills the rail and the topic on show.
+         The rail is static so its ids and landmark survive every rebuild; its own id and label keep it apart from #setRail. -->
+    <div class="sat-l4"><div class="set-layout">
+      <nav id="satSetRail" class="set-rail set-rail--wrap" data-i18n-aria-label="h_mon.sat_rail_aria" aria-label="SAT settings sections" hidden></nav>
+      <div id="satSetL4"></div>
+    </div></div>
     <div class="savebar" id="satSaveBar">
       <span class="msg"><b id="satDirtyCount">0</b> <span id="satDirtyCountSfx" data-i18n-skip>unsaved changes</span></span>
       <button class="discard" id="satBtnDiscard" data-i18n="h_mon.sat_discard">Discard</button>

@@ -23,7 +23,7 @@ test('v2.js no longer mentions satovershootmargin (label, SET_META row, Curve gr
 test('v2.js keeps the one margin: label, row and a place in the Burner cycling (PWM) card', () => {
   assert.match(v2, /"satpwmswitchmargin": "PWM switch margin"/);
   assert.match(v2, /satpwmswitchmargin:\s+\{ cat: 'sat', label: 'PWM switch margin', hint: '°C' \}/);
-  // TASK-3326: the old 'Curve' group is the 'Burner cycling (PWM)' card in the SAT_BANDS of the SAT Settings tab (TASK-3284); same intent: the one margin sits in a card.
+  // TASK-3326: the old 'Curve' group is the 'Burner cycling (PWM)' card in the SAT_TOPICS of the SAT Settings tab (TASK-3284, TASK-3345); same intent: the one margin sits in a card.
   assert.match(v2, /\['Burner cycling \(PWM\)', \[[^\]]*'satpwmswitchmargin'/);
 });
 

@@ -316,6 +316,15 @@ const pwmField = `(function(){ var c = null; document.querySelectorAll('#satSetL
   return { rows: 1, key: r.dataset.key, label: r.querySelector('.slbl').firstChild.textContent, text: r.querySelector('.slbl').textContent,
     vals: s ? Array.prototype.map.call(s.options, function (o) { return o.value; }).join() : null,
     texts: s ? Array.prototype.map.call(s.options, function (o) { return o.textContent; }).join('|') : null, help: pop ? pop.textContent : null }; })()`;
+// TASK-3345: the SAT Settings tab shows one topic at a time. The appliance type is a System row, the PWM card is in Heating:
+// the type is changed in System, then Heating is shown again; the dependent row must follow without any request.
+const topic = (id) => evalJs(`document.querySelector('#satSetRail .rail-item[data-topic="${id}"]').click()`);
+async function setSource(v) {
+  await topic('system');
+  await evalJs(`(function(){ var sel = document.querySelector('#satSetL4 .srow[data-key="satsource"] select'); sel.value = '${v}'; sel.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+  await topic('heating');
+}
+await topic('heating');
 const gas = await until(`(function(){ var r = ${pwmCard}; return r.cph !== undefined ? r : null; })()`);
 check(!!gas && gas.titles.indexOf('Burner cycling (PWM)') >= 0 && gas.titles.indexOf('PID / PWM') < 0, `card is titled "Burner cycling (PWM)", not "PID / PWM" (${gas && gas.titles.join('|')})`);
 await shotPwm('pwm-card-gas.png');
@@ -325,7 +334,7 @@ check(!!gasF && gasF.rows === 1 && gasF.key === 'satcyclesperhour' && gasF.label
 check(!!gasF && /20 minutes/.test(gasF.help || '') && /15 minutes/.test(gasF.help || '') && /Appliance type/.test(gasF.help || '') && !/minimum on time/i.test(gasF.text + gasF.help) && !/Cycles per hour/.test(gasF.text),
   `gas tooltip names the range and the appliance type, no minimum-on-time hint (${JSON.stringify(gasF && gasF.help)})`);
 check(!!gas && gas.cph && !gas.hp && gas.interval && !gas.otherCycle, `gas boiler: cycles per hour shown, heat-pump cycle hidden, not moved to Other (${JSON.stringify(gas)})`);
-await evalJs(`(function(){ var sel = document.querySelector('#satSetL4 .srow[data-key="satsource"] select'); sel.value = '2'; sel.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+await setSource('2');
 const hp = await until(`(function(){ var r = ${pwmCard}; return r.hp ? r : null; })()`);
 await shotPwm('pwm-card-heatpump.png');
 const hpF = await evalJs(pwmField);
@@ -334,11 +343,13 @@ check(!!hpF && hpF.rows === 1 && hpF.key === 'sathpcycle' && hpF.label === 'PWM 
 check(!!hpF && /30 minutes/.test(hpF.help || '') && /60 minutes/.test(hpF.help || '') && /3 hour/.test(hpF.help || '') && !/minimum on time/i.test(hpF.text + hpF.help),
   `heat pump tooltip names 30/40/60 min and the 3 h type (${JSON.stringify(hpF && hpF.help)})`);
 check(!!hp && hp.hp && !hp.cph && hp.interval && !hp.otherCycle, `heat pump selected: heat-pump cycle shown, cycles per hour hidden at once (${JSON.stringify(hp)})`);
+await topic('system');
 const dirtySrc = await evalJs(`(function(){ var r = document.querySelector('#satSetL4 .srow[data-key="satsource"]'); return !!r && r.classList.contains('dirty') && r.querySelector('select').value === '2'; })()`);
+await topic('heating');
 check(dirtySrc === true, 'the re-render keeps the unsaved appliance type (dirty, still Heat Pump)');
 // TASK-1531 (Sergeant D entry 188): a hybrid takes the heat-pump PWM cycle, so the card shows that field
-await evalJs(`(function(){ var sel = document.querySelector('#satSetL4 .srow[data-key="satsource"] select'); sel.value = '3'; sel.dispatchEvent(new Event('change', { bubbles: true })); })()`);
-const hyb = await until(`(function(){ var r = ${pwmCard}; var s = document.querySelector('#satSetL4 .srow[data-key="satsource"] select'); return s && s.value === '3' && r.cph !== undefined ? r : null; })()`);
+await setSource('3');
+const hyb = await until(`(function(){ var r = ${pwmCard}; return r.hp && r.cph !== undefined ? r : null; })()`);
 check(!!hyb && hyb.hp && !hyb.cph && !hyb.otherCycle, `hybrid selected: heat-pump cycle shown, cycles per hour hidden (${JSON.stringify(hyb)})`);
 // TASK-1557 (entry 228): 60 min is offered for a heat pump, not for a hybrid (entry 188 names 1800 or 2400 s)
 const hybF = await evalJs(pwmField);
@@ -347,13 +358,13 @@ check(!!hybF && hybF.rows === 1 && hybF.key === 'sathpcycle' && hybF.label === '
 const hybOpts = await evalJs(`(function(){ var r = document.querySelector('#satSetL4 .srow[data-key="sathpcycle"]'); var s = r && r.querySelector('select');
   return s ? Array.prototype.map.call(s.options, function (o) { return o.value; }) : null; })()`);
 check(!!hybOpts && hybOpts.join() === '1800,2400', `hybrid: cycle options are 1800 and 2400 only (${JSON.stringify(hybOpts)})`);
-await evalJs(`(function(){ var sel = document.querySelector('#satSetL4 .srow[data-key="satsource"] select'); sel.value = '2'; sel.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+await setSource('2');
 const hpOpts = await until(`(function(){ var r = document.querySelector('#satSetL4 .srow[data-key="sathpcycle"]'); var s = r && r.querySelector('select');
   return s ? Array.prototype.map.call(s.options, function (o) { return o.value; }) : null; })()`);
 check(!!hpOpts && hpOpts.join() === '1800,2400,3600', `heat pump: cycle options include 3600 s (${JSON.stringify(hpOpts)})`);
-await evalJs(`(function(){ var sel = document.querySelector('#satSetL4 .srow[data-key="satsource"] select'); sel.value = '3'; sel.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+await setSource('3');
 // TASK-1550: saving the minute choice writes the existing setting with the same values as before
-await evalJs(`(function(){ var sel = document.querySelector('#satSetL4 .srow[data-key="satsource"] select'); sel.value = '2'; sel.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+await setSource('2');
 await until(`(function(){ return document.querySelector('#satSetL4 .srow[data-key="sathpcycle"] select') ? 1 : null; })()`);
 await evalJs(`(function(){ var s = document.querySelector('#satSetL4 .srow[data-key="sathpcycle"] select'); s.value = '3600'; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
 const nSave1550 = log.length;
@@ -363,7 +374,7 @@ await sleep(300);
 const p1550 = Object.fromEntries(log.slice(nSave1550).filter((l) => l.startsWith('POST /api/v2/settings'))
   .map((l) => { try { const j = JSON.parse(l.slice(l.indexOf('{'))); return [j.name, '' + j.value]; } catch { return ['', '']; } }));
 check(p1550.sathpcycle === '3600' && p1550.satsource === '2' && !('satcyclesperhour' in p1550), `heat pump 60 min saves sathpcycle 3600 (${JSON.stringify(p1550)})`);
-await evalJs(`(function(){ var sel = document.querySelector('#satSetL4 .srow[data-key="satsource"] select'); sel.value = '1'; sel.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+await setSource('1');
 await until(`(function(){ return document.querySelector('#satSetL4 .srow[data-key="satcyclesperhour"] select') ? 1 : null; })()`);
 await evalJs(`(function(){ var s = document.querySelector('#satSetL4 .srow[data-key="satcyclesperhour"] select'); s.value = '4'; s.dispatchEvent(new Event('change', { bubbles: true })); })()`);
 const nSave1550b = log.length;
@@ -373,10 +384,11 @@ await sleep(300);
 const p1550b = Object.fromEntries(log.slice(nSave1550b).filter((l) => l.startsWith('POST /api/v2/settings'))
   .map((l) => { try { const j = JSON.parse(l.slice(l.indexOf('{'))); return [j.name, '' + j.value]; } catch { return ['', '']; } }));
 check(p1550b.satcyclesperhour === '4' && !('sathpcycle' in p1550b), `gas 15 min saves satcyclesperhour 4 (${JSON.stringify(p1550b)})`);
-await evalJs(`(function(){ var sel = document.querySelector('#satSetL4 .srow[data-key="satsource"] select'); sel.value = '3'; sel.dispatchEvent(new Event('change', { bubbles: true })); })()`);
+await setSource('3');
 // TASK-1542 (entries 195, 202-204): the experimental on/off heat-pump type in the appliance list, on any heating system,
 // with Robert's warning text; on radiators a second warning must be confirmed; stored as satsource 2 + sathpcycle 10800,
 // the 3-hour cycle is fixed (no cycle field)
+await topic('system');
 const hint = await evalJs(`(function(){ var r = document.querySelector('#satSetL4 .srow[data-key="satsource"]'); var o = r && r.querySelector('option[value="4"]');
   return { opt: o ? o.textContent : null, hint: r ? r.textContent : '' }; })()`);
 // TASK-2959 F10 (option B): the entry-204 warning shows inline while the experimental type is chosen (checked below);
@@ -389,9 +401,12 @@ const rad = await evalJs(`(function(){ var asked = []; window.confirm = function
 check(!!rad && rad.asked.length === 1 && /buffer tank: the room may overheat/.test(rad.asked[0]) && rad.kept,
   `radiators: choosing the experimental type asks the buffer-tank warning; cancel keeps the old type (${JSON.stringify(rad)})`);
 await evalJs(`(function(){ window.confirm = function () { return true; }; var sel = document.querySelector('#satSetL4 .srow[data-key="satsource"] select'); sel.value = '4'; sel.dispatchEvent(new Event('change', { bubbles: true })); })()`);
-const hpl = await until(`(function(){ var r = ${pwmCard}; var s = document.querySelector('#satSetL4 .srow[data-key="satsource"] select'); return s && s.value === '4' && r.cph !== undefined ? r : null; })()`, 3000);
+const kept4 = await evalJs(`(function(){ var s = document.querySelector('#satSetL4 .srow[data-key="satsource"] select'); return !!s && s.value === '4'; })()`);
+await topic('heating');
+const hpl = await until(`(function(){ var r = ${pwmCard}; return r.cph !== undefined ? r : null; })()`, 3000);
 await shotPwm('pwm-card-onoff-heatpump-3h.png');
-check(!!hpl && !hpl.hp && !hpl.cph, `experimental type selected: it stays selected after the re-render and no cycle field is shown (${JSON.stringify(hpl)})`);
+check(kept4 && !!hpl && !hpl.hp && !hpl.cph, `experimental type selected: it stays selected after the re-render and no cycle field is shown (${JSON.stringify(hpl)}, kept ${kept4})`);
+await topic('system');
 const warn204 = await evalJs(`(document.querySelector('#satSetL4 .srow[data-key="satsource"]') || {}).textContent || ''`);
 check(/Only for on\/off heat pumps with a large thermal mass \(underfloor heating or a buffer tank\)\. Long runs of up to 3 hours\./.test(warn204),
   `experimental type selected: the entry-204 warning shows inline (${JSON.stringify(warn204.slice(0, 80))})`);
@@ -414,6 +429,7 @@ const mmPost = log.find((l) => l.startsWith('POST /api/v2/sat/settings/max_modul
 check(!!mmPost && /65/.test(mmPost), `moving the slider POSTs sat/settings/max_modulation 65 (${mmPost})`);
 
 // ---- 1374 SAT: Fireplace mode switch on the SAT settings page ----
+await topic('thermostat');   // TASK-3345: Thermostat behaviour is in the Thermostat topic
 const fp = await until(`(function(){ var r = document.querySelector('.srow[data-key="satfireplace"]'); if (!r) return null; var i = r.querySelector('input[type=checkbox]'); return { label: r.textContent.indexOf('Fireplace mode') >= 0, cb: !!i }; })()`);
 check(!!fp && fp.label && fp.cb, `Fireplace mode renders as a labelled switch on the SAT settings page (${JSON.stringify(fp)})`);
 

@@ -734,10 +734,25 @@
       "sat_rerun_setup": "Re-run setup",
       "sat_room_lost": "Room temperature lost: heating on the curve only",
       "sat_save": "Save settings",
-      "sat_band_setup": "Set up",
-      "sat_band_room": "Room, weather and season",
-      "sat_band_curve": "Heating curve and burner",
-      "sat_band_extras": "Extras",
+      "sat_rail_aria": "SAT settings sections",
+      "sat_topic_dirty": "Unsaved changes in this section",
+      "sat_topic_system": "System & boiler",
+      "sat_topic_system_short": "System",
+      "sat_topic_system_desc": "What you heat with: the appliance type and the boiler figures SAT calculates from.",
+      "sat_topic_rooms": "Rooms & sensors",
+      "sat_topic_rooms_short": "Rooms",
+      "sat_topic_rooms_desc": "Where SAT reads the room temperature, and which extra rooms it controls.",
+      "sat_topic_thermostat": "Thermostat & presets",
+      "sat_topic_thermostat_short": "Thermostat",
+      "sat_topic_thermostat_desc": "How SAT works with your thermostat, and the temperatures behind the presets.",
+      "sat_topic_weather": "Weather & sun",
+      "sat_topic_weather_short": "Weather",
+      "sat_topic_weather_desc": "Outside conditions: location, summer mode, open windows and solar gain.",
+      "sat_topic_heating": "Heating curve & burner",
+      "sat_topic_heating_short": "Heating",
+      "sat_topic_heating_desc": "The heating curve, how SAT cycles the burner, and PV boost.",
+      "sat_topic_extras": "Extras",
+      "sat_topic_extras_desc": "Simulation, and any setting a newer firmware adds.",
       "sat_sim_link": "Change in SAT Settings",
       "sat_sim": "Simulation & diagnostics",
       "sat_smart": "Smart features",
@@ -4891,37 +4906,41 @@
     satblenameprefix:    { cat: 'sensors', sub: 'BLE sensors', label: 'Name prefix filter', hint: 'e.g. ATC_ (empty = all)' },
     satblenamefilteringest: { cat: 'sensors', sub: 'BLE sensors', label: 'Only ingest sensors whose name matches' }
   };
-  // TASK-1211: the SAT settings live on the SAT page, at the depth that fits the
-  // user: L2 Control holds what a user chooses, L3 Technical holds the tuning.
-  // satenabled is the SAT header toggle, so no form shows it. A SAT key that is not
-  // listed here lands in L3 "Other", so a new firmware setting is never hidden.
-  var SAT_BANDS = [
-    ['h_mon.sat_band_setup', 'Set up', [
+  // TASK-3345: the SAT settings live on the SAT Settings tab in six topics behind a rail (the pattern of the Settings page). A topic is
+  // [id, icon, title key, rail label key (null = the title), description key, cards]; a card is [title, keys]. satenabled is the SAT header
+  // toggle, so no form shows it. A SAT key that no card lists lands in an 'Other' card of the Extras topic, so a new firmware setting is
+  // never hidden. The card titles stay as they were: tools.sat_geo_link ('SAT Settings > Location & weather') and the manual name them.
+  var SAT_TOPICS = [
+    ['system', '🔧', 'h_mon.sat_topic_system', 'h_mon.sat_topic_system_short', 'h_mon.sat_topic_system_desc', [
       ['Your system', ['satsystem', 'satsource', 'satmanufacturer', 'satheatingmode']],
       ['Boiler data', ['satboilerratedkw', 'satboilerefficiency', 'satminconsumption', 'satmaxconsumption',
-                       'satboilercapacity', 'satdhwcapacity', 'satmaxsetpoint', 'satminpressure', 'satmaxpressure', 'satmaxpressdrop']],
-      ['Thermostat behaviour', ['satpushsetpoint', 'satfollowthermostat', 'satfireplace', 'satmqttfallback']],
-      ['Presets', ['satpresetcomfort', 'satpreseteco', 'satpresetaway', 'satpresetsleep', 'satpresetactivity',
-                   'satpresethome', 'satpresetsync', 'satpresetsynctopic']]]],
-    ['h_mon.sat_band_room', 'Room, weather and season', [
+                       'satboilercapacity', 'satdhwcapacity', 'satmaxsetpoint', 'satminpressure', 'satmaxpressure', 'satmaxpressdrop']]]],
+    ['rooms', '🌡', 'h_mon.sat_topic_rooms', 'h_mon.sat_topic_rooms_short', 'h_mon.sat_topic_rooms_desc', [
       ['Room temperature', ['satroomsource', 'satexternaltemp', 'satsensormaxage']],
       // TASK-3014: two groups side by side (gruijter, Robert approved); keys unchanged, labels numbered 1-4
       ['Averaged room sensors', ['satmultiarea', 'satmultiareacount', 'satsensorarea0', 'satareaweight0', 'satsensorarea1', 'satareaweight1',
                                  'satsensorarea2', 'satareaweight2', 'satsensorarea3', 'satareaweight3']],
-      ['Zones', ['satzonecount', 'satzonetimeout']],
+      ['Zones', ['satzonecount', 'satzonetimeout']]]],
+    ['thermostat', '🎚', 'h_mon.sat_topic_thermostat', 'h_mon.sat_topic_thermostat_short', 'h_mon.sat_topic_thermostat_desc', [
+      ['Thermostat behaviour', ['satpushsetpoint', 'satfollowthermostat', 'satfireplace', 'satmqttfallback']],
+      ['Presets', ['satpresetcomfort', 'satpreseteco', 'satpresetaway', 'satpresetsleep', 'satpresetactivity',
+                   'satpresethome', 'satpresetsync', 'satpresetsynctopic']]]],
+    ['weather', '☀', 'h_mon.sat_topic_weather', 'h_mon.sat_topic_weather_short', 'h_mon.sat_topic_weather_desc', [
       // TASK-3284: one card; the Location row (dialog) replaces the raw Latitude and Longitude rows, the keys stay in REST and MQTT
       ['Location & weather', ['satweatherenable', 'satweatherinterval']],
-      ['Summer and windows', ['satsummersimmer', 'satsummerthreshold', 'satsummerminhours', 'satwindowdetect', 'satwindowminsec']]]],
-    ['h_mon.sat_band_curve', 'Heating curve and burner', [
+      ['Summer and windows', ['satsummersimmer', 'satsummerthreshold', 'satsummerminhours', 'satwindowdetect', 'satwindowminsec']],
+      // Solar gain sits next to the location: without a sun elevation (computed from the Location row) solar gain is off
+      ['Solar gain', ['satsolargain', 'satsolarminrise', 'satsolaroffset', 'satsolarminelev', 'satsolarfreezeint']]]],
+    ['heating', '🔥', 'h_mon.sat_topic_heating', 'h_mon.sat_topic_heating_short', 'h_mon.sat_topic_heating_desc', [
       ['Heating curve', ['satcoefficient', 'satcurveselftune']],
       ['Burner cycling (PWM)', ['satpwmswitchmargin', 'satovershootprotection', 'satcyclesperhour', 'sathpcycle', 'satinterval',
                                 'satflameoffset', 'satflowoffset', 'satmodsupdelay', 'satmodsupoffset']],
-      ['Solar gain', ['satsolargain', 'satsolarminrise', 'satsolaroffset', 'satsolarminelev', 'satsolarfreezeint']],
       ['PV boost', ['satpvboostenabled', 'satpvboostthresholdw', 'satpvboostholds', 'satpvboostdeltac',
                     'satpvboostmaxindoorc', 'satpvboostmaxdurationmin']]]],
-    ['h_mon.sat_band_extras', 'Extras', [
+    ['extras', '🧪', 'h_mon.sat_topic_extras', null, 'h_mon.sat_topic_extras_desc', [
       ['Simulation', ['satsimulation', 'satsimheatrate', 'satsimcoolrate']]]]
   ];
+  var satTopic = 'system';   // the topic on show; in memory like Settings' setActiveCat, so a reload opens on the first one
   var SAT_GROUP_DESC = { 'Averaged room sensors': 'settings.group_desc.averaged_room_sensors', 'Zones': 'settings.group_desc.zones' };
   // TASK-1530: satmaxmodulation is set only by the Max relative modulation slider (Central Heating Settings).
   // TASK-1779 (Robert 2026-11-10, Sergeant D's suggestion): the hot-water settings live only on the
@@ -5407,45 +5426,139 @@
     var m = setData && setData.satthermalcoeff;
     satKv('satLearnedKv', m ? [[t('tools.kv_thermal_coeff'), '' + m.value]] : []);
   }
-  function renderSatSettings() {
-    var host = document.getElementById('satSetL4');
-    if (!host) return;
-    hideHelp();   // TASK-1281
-    host.textContent = '';
-    if (!satIsOn()) { var note = document.createElement('p'); note.className = 'cat-desc'; note.textContent = satOffNote(); host.appendChild(note); }
-    var placed = {};
-    function band(titleKey, titleEn, groups) {
-      var cards = [];
-      groups.forEach(function (g) {
+  // TASK-3345: the one layout function of the SAT Settings tab. Per topic: its cards (a card keeps only the rows that exist and are
+  // shown for the chosen appliance type), the number of rows (the Location dialog row and the Simulation switch row count), and a
+  // map of every shown key to its topic. The rail, the topic on show, the counts, the unsaved dots and satOpenSetting all read it.
+  function satTopicModel() {
+    var placed = {}, keyTopic = {};
+    var topics = SAT_TOPICS.map(function (tp) {
+      var cards = [], n = 0;
+      tp[5].forEach(function (g) {
         var keys = g[1].filter(function (k) {
           if (k === 'satsimulation') { placed[k] = 1; return false; }   // its own switch row
           if (setData[k] && !satFieldShown(k)) { placed[k] = 1; return false; }   // TASK-1529, not into 'Other'
           return setData[k] && !SET_HIDE_ROW[k];
         });
-        var locOn = g[0] === 'Location & weather' && setData.satweatherlat && setData.satweatherlon;   // TASK-3227
-        var simOn = g[0] === 'Simulation' && setData.satsimulation;
-        if (!keys.length && !locOn && !simOn) return;
-        var card = document.createElement('section'); card.className = 'set-group';
-        var h = document.createElement('h3'); h.textContent = groupT(g[0]); card.appendChild(h);
-        var dk = SAT_GROUP_DESC[g[0]];   // TASK-3014: a one-line explanation under the heading
-        if (dk) { var dp = document.createElement('p'); dp.className = 'set-group-desc'; dp.textContent = t(dk); card.appendChild(dp); }
-        if (locOn) card.appendChild(locSettingsRow());
-        if (simOn) card.appendChild(satSimRow());
-        keys.forEach(function (k) { placed[k] = 1; card.appendChild(settingRow(k)); });
-        cards.push(card);
+        var loc = g[0] === 'Location & weather' && !!(setData.satweatherlat && setData.satweatherlon);   // TASK-3227
+        var sim = g[0] === 'Simulation' && !!setData.satsimulation;
+        if (!keys.length && !loc && !sim) return;
+        cards.push({ title: g[0], keys: keys, loc: loc, sim: sim });
+        keys.forEach(function (k) { placed[k] = 1; keyTopic[k] = tp[0]; });
+        if (loc) { keyTopic.location = tp[0]; keyTopic.satweatherlat = tp[0]; keyTopic.satweatherlon = tp[0]; }
+        if (sim) keyTopic.satsimulation = tp[0];
+        n += keys.length + (loc ? 1 : 0) + (sim ? 1 : 0);
       });
-      if (!cards.length) return;
-      var bh = document.createElement('h3'); bh.className = 'sat-set-head'; bh.textContent = titleKey ? t(titleKey) : titleEn; host.appendChild(bh);
-      var wrap = document.createElement('div'); wrap.className = 'set-cards';
-      cards.forEach(function (c) { wrap.appendChild(c); });
-      host.appendChild(wrap);
-    }
-    SAT_BANDS.forEach(function (b) { band(b[0], b[1], b[2]); });
+      return { def: tp, id: tp[0], cards: cards, n: n };
+    });
     var rest = Object.keys(setData).filter(function (k) {
       return catFor(k) === 'sat' && !placed[k] && !SAT_NOT_IN_FORMS[k] && !SET_HIDE_ROW[k];
     });
-    if (rest.length) band('settings.group.other', '', [['Other', rest]]);
+    if (rest.length) {
+      var last = topics[topics.length - 1];
+      last.cards.push({ title: 'Other', keys: rest, loc: false, sim: false });
+      last.n += rest.length;
+      rest.forEach(function (k) { keyTopic[k] = last.id; });
+    }
+    return { topics: topics, keyTopic: keyTopic };
+  }
+  // The topic that holds a key. Without settings (cold start) or for a key no card shows: the topic its card is listed in, else Extras.
+  function satTopicOf(key) {
+    var hit = setData ? satTopicModel().keyTopic[key] : null;
+    if (hit) return hit;
+    for (var i = 0; i < SAT_TOPICS.length; i++) {
+      var cards = SAT_TOPICS[i][5];
+      for (var c = 0; c < cards.length; c++) {
+        if (cards[c][1].indexOf(key) >= 0 || (key === 'location' && cards[c][0] === 'Location & weather')) return SAT_TOPICS[i][0];
+      }
+    }
+    return 'extras';
+  }
+  function satTopicShort(tp) { return t(tp[3] || tp[2]); }
+  // A dot with a text alternative on every rail item whose topic holds an unsaved edit. The save bar counts the edits of every
+  // page, so only SAT keys count here. Called from updateSaveBar and from the render.
+  function satRailDirty(model) {
+    var rail = document.getElementById('satSetRail');
+    if (!rail || !setData) return;
+    model = model || satTopicModel();
+    var dirty = {};
+    Object.keys(setDirty).forEach(function (k) { if (catFor(k) === 'sat' && model.keyTopic[k]) dirty[model.keyTopic[k]] = 1; });
+    rail.querySelectorAll('.rail-item').forEach(function (ri) {
+      var dot = ri.querySelector('.ri-dirty'), on = !!dirty[ri.dataset.topic];
+      if (on && !dot) {
+        dot = document.createElement('span'); dot.className = 'ri-dirty'; dot.setAttribute('role', 'img');
+        dot.title = t('h_mon.sat_topic_dirty'); dot.setAttribute('aria-label', t('h_mon.sat_topic_dirty'));
+        ri.insertBefore(dot, ri.querySelector('.cnt'));
+      } else if (!on && dot) ri.removeChild(dot);
+    });
+  }
+  function renderSatSettings() {
+    var host = document.getElementById('satSetL4'), rail = document.getElementById('satSetRail');
+    if (!host || !rail) return;
+    hideHelp();   // TASK-1281
+    // The tab is rebuilt by several callers (a settings fetch, the SAT lock flipping, a language change, four markDirty keys), so the
+    // focus and the scroll position are kept: the focused rail item, or the control inside the focused row (by its place in the row)
+    var ae = document.activeElement, keep = null, sy = window.scrollY;
+    if (ae && ae !== document.body) {
+      if (rail.contains(ae) && ae.dataset && ae.dataset.topic) keep = { topic: ae.dataset.topic };
+      else if (host.contains(ae) && ae.closest && ae.closest('.srow[data-key]')) {
+        var kr = ae.closest('.srow[data-key]'), fo = kr.querySelectorAll('input, select, button, textarea');
+        keep = { key: kr.dataset.key, idx: [].indexOf.call(fo, ae), selS: ae.selectionStart, selE: ae.selectionEnd };
+      }
+    }
+    var model = satTopicModel();
+    var shown = model.topics.filter(function (tp) { return tp.n > 0; });
+    if (shown.length && !shown.some(function (tp) { return tp.id === satTopic; })) satTopic = shown[0].id;   // no rows yet: keep the topic a deep link asked for
+    // the rail: one button per topic that has rows
+    rail.textContent = '';
+    rail.hidden = !shown.length;
+    shown.forEach(function (tp) {
+      var ri = document.createElement('button'); ri.type = 'button'; ri.className = 'rail-item'; ri.dataset.topic = tp.id;
+      var ric = document.createElement('span'); ric.className = 'ri-ic'; ric.setAttribute('aria-hidden', 'true'); ric.textContent = tp.def[1]; ri.appendChild(ric);
+      var rlb = document.createElement('span'); rlb.className = 'ri-lbl'; rlb.textContent = satTopicShort(tp.def); rlb.title = t(tp.def[2]); ri.appendChild(rlb);
+      var cnt = document.createElement('span'); cnt.className = 'cnt'; cnt.textContent = tp.n; ri.appendChild(cnt);
+      if (tp.id === satTopic) { ri.classList.add('active'); ri.setAttribute('aria-current', 'true'); }
+      ri.addEventListener('click', function () { satTopic = tp.id; renderSatSettings(); });   // no request: the rows come from setData
+      rail.appendChild(ri);
+    });
+    satRailDirty(model);
+    // the topic on show: header, then its cards
+    host.textContent = '';
+    if (!satIsOn()) { var note = document.createElement('p'); note.className = 'cat-desc'; note.textContent = satOffNote(); host.appendChild(note); }
+    var act = shown.filter(function (tp) { return tp.id === satTopic; })[0];
+    if (act) {
+      var head = document.createElement('div');
+      var title = document.createElement('div'); title.className = 'set-cat-title'; title.textContent = act.def[1] + ' ' + t(act.def[2]);
+      head.appendChild(title);
+      var desc = document.createElement('div'); desc.className = 'cat-desc'; desc.textContent = t(act.def[4]); head.appendChild(desc);
+      host.appendChild(head);
+      var wrap = document.createElement('div'); wrap.className = 'set-cards';
+      if (act.cards.length <= 2) wrap.classList.add('set-cards--few');   // as the Settings page: one or two cards fill a column
+      act.cards.forEach(function (c) {
+        var card = document.createElement('section'); card.className = 'set-group';
+        var h = document.createElement('h3'); h.textContent = groupT(c.title); card.appendChild(h);
+        var dk = SAT_GROUP_DESC[c.title];   // TASK-3014: a one-line explanation under the heading
+        if (dk) { var dp = document.createElement('p'); dp.className = 'set-group-desc'; dp.textContent = t(dk); card.appendChild(dp); }
+        if (c.loc) card.appendChild(locSettingsRow());
+        if (c.sim) card.appendChild(satSimRow());
+        c.keys.forEach(function (k) { card.appendChild(settingRow(k)); });
+        wrap.appendChild(card);
+      });
+      host.appendChild(wrap);
+    }
     satRenderLearned();
+    if (keep) {
+      var tgt = null;
+      if (keep.topic) tgt = rail.querySelector('.rail-item[data-topic="' + keep.topic + '"]');
+      else {
+        var rr = host.querySelector('.srow[data-key="' + keep.key + '"]');
+        if (rr && keep.idx >= 0) tgt = rr.querySelectorAll('input, select, button, textarea')[keep.idx];
+      }
+      if (tgt && !tgt.disabled) {
+        tgt.focus({ preventScroll: true });
+        if (keep.selS != null && tgt.setSelectionRange) { try { tgt.setSelectionRange(keep.selS, keep.selE); } catch (e) { /* not a text field */ } }
+      }
+    }
+    if (Math.abs(window.scrollY - sy) > 2) window.scrollTo(0, sy);
   }
   function settingRow(k) {
     var meta = setData[k], type = meta.type || 's';
@@ -5659,6 +5772,7 @@
       txt(ids[1] + 'Sfx', t(ids[1] === 'dirtyCount' ? 'h_set.unsaved_suffix' : 'h_mon.sat_unsaved', { count: n }));
       if (bar) bar.classList.toggle('show', n > 0);
     });
+    satRailDirty();
   }
   function saveSettings() {
     setFetchSeq++;   // TASK-1743: a settings GET still pending from before this save must not undo it
@@ -7690,6 +7804,10 @@
     showPage('sat');
     var body = document.getElementById('satBody');
     if (!body || body.className !== 'sv-settings') satShowView('settings');
+    // TASK-3345: only the topic on show is in the DOM, so show the topic that holds the key before looking for its row; on a cold
+    // start (no settings yet) the topic is remembered and the first render shows it
+    var want = satTopicOf(key);
+    if (want !== satTopic) { satTopic = want; if (setData) renderSatSettings(); }
     var row = document.querySelector('#satSetL4 .srow[data-key="' + key + '"]');
     var input = row && (row.querySelector('input, select') || row.querySelector('.loc-rowbtn'));
     var target = (input && !input.disabled) ? input : null;

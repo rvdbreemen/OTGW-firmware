@@ -466,6 +466,7 @@ html[data-theme="dark"]{--accent:var(--brand-cyan);--nav:#383838;--tile-off:#545
   .rail-item .ri-ic{flex:0 0 auto}
   .rail-item .ri-lbl{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .rail-item .ri-reboot{flex:0 0 auto;width:8px;height:8px;border-radius:50%;background:var(--status-warn-text)}
+  .rail-item .ri-dirty{flex:0 0 auto;width:8px;height:8px;border-radius:50%;background:var(--status-warn-text)}   /* TASK-3345: an unsaved edit in this SAT topic, same colour as the dirty row marker */
   .rail-item .cnt{margin-left:auto;font-size:.68rem;color:var(--muted);background:var(--panel-2);
     border-radius:9px;padding:2px 7px}
   .set-cat-title{font-size:1.08rem;font-weight:700;display:flex;align-items:center;gap:8px;margin:2px 2px 4px}
@@ -535,7 +536,6 @@ html[data-theme="dark"]{--accent:var(--brand-cyan);--nav:#383838;--tile-off:#545
   #shelp{display:none;position:fixed;z-index:80;box-sizing:border-box;max-width:min(320px,calc(100vw - 16px));padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--panel);color:var(--text);box-shadow:0 4px 16px rgba(0,0,0,.25);font-size:.78rem;line-height:1.4;overflow-wrap:anywhere}
   #shelp.show{display:block}
   /* TASK-1211: the SAT-page settings headings */
-  .sat-set-head{margin:18px 0 8px;font-size:.95rem}
   /* TASK-985: webhook Send-test-call action row appended to the Webhook settings group. */
   .wh-actions{display:flex;align-items:center;gap:12px;margin-top:16px;flex-wrap:wrap}
   .wh-status{font-size:.8rem;color:var(--muted);font-family:var(--font-mono)}
@@ -581,6 +581,13 @@ html[data-theme="dark"]{--accent:var(--brand-cyan);--nav:#383838;--tile-off:#545
     .srow{flex-wrap:wrap}
     .srow input[type=text],.srow input[type=number],.srow input[type=password],
     .srow select{width:100%;max-width:none}
+  }
+  /* TASK-3345: the SAT rail wraps to rows on a phone instead of scrolling: all six topics stay visible (the view-tab strip above
+     already scrolls sideways, a second sideways strip would hide more). Only this modifier changes; .set-rail and .rail-item stay. */
+  .set-rail--wrap[hidden]{display:none}   /* no rows yet: no empty box */
+  @media(max-width:899px){
+    .set-rail--wrap{flex-wrap:wrap;overflow-x:visible}
+    .set-rail--wrap .rail-item{width:auto;flex:1 1 auto;justify-content:center}
   }
 
   /* ================= CONNECTIVITY ================= */

@@ -1,4 +1,5 @@
-// TASK-3284: the SAT page gets a fourth tab 'SAT Settings' (gear). Every SAT setting is on it, once, clustered in set-group cards;
+// TASK-3284: the SAT page gets a fourth tab 'SAT Settings' (gear). Every SAT setting is on it, once, clustered in set-group cards
+// (TASK-3345: six topics behind a rail, one topic on show; the rows of a topic are read after clicking its rail item);
 // ONE simulation switch (Technical keeps the read-only values and a link); ONE 'Location & weather' card with a Change location
 // dialog that has a device-location tab on a secure page; the four settings no code reads are left out; the thermal-drop
 // coefficient is a read-only value on Technical. Real v2.html/v2.js in headless Chrome against a fake device (synthetic data).
@@ -12,25 +13,28 @@ import { startPage, CHROME } from './lib/page-harness.mjs';
 const BOOL = new Set(['satsimulation', 'satweatherenable', 'satcurveselftune', 'satovershootprotection', 'satpvboostenabled', 'satmultiarea',
   'satpushsetpoint', 'satfollowthermostat', 'satfireplace', 'satmqttfallback', 'satpresetsync', 'satwindowdetect', 'satsummersimmer', 'saterrormon']);
 const CARDS = {
-  'Set up': {
+  'System & boiler': {
     'Your system': ['satsystem', 'satsource', 'satmanufacturer', 'satheatingmode'],
     'Boiler data': ['satboilerratedkw', 'satboilerefficiency', 'satminconsumption', 'satmaxconsumption', 'satboilercapacity', 'satdhwcapacity',
-      'satmaxsetpoint', 'satminpressure', 'satmaxpressure', 'satmaxpressdrop'],
-    'Thermostat behaviour': ['satpushsetpoint', 'satfollowthermostat', 'satfireplace', 'satmqttfallback'],
-    'Presets': ['satpresetcomfort', 'satpreseteco', 'satpresetaway', 'satpresetsleep', 'satpresetactivity', 'satpresethome', 'satpresetsync', 'satpresetsynctopic'] },
-  'Room, weather and season': {
+      'satmaxsetpoint', 'satminpressure', 'satmaxpressure', 'satmaxpressdrop'] },
+  'Rooms & sensors': {
     'Room temperature': ['satroomsource', 'satexternaltemp', 'satsensormaxage'],
     'Averaged room sensors': ['satmultiarea', 'satmultiareacount', 'satsensorarea0', 'satareaweight0', 'satsensorarea1', 'satareaweight1', 'satsensorarea2', 'satareaweight2', 'satsensorarea3', 'satareaweight3'],
-    'Zones': ['satzonecount', 'satzonetimeout'],
+    'Zones': ['satzonecount', 'satzonetimeout'] },
+  'Thermostat & presets': {
+    'Thermostat behaviour': ['satpushsetpoint', 'satfollowthermostat', 'satfireplace', 'satmqttfallback'],
+    'Presets': ['satpresetcomfort', 'satpreseteco', 'satpresetaway', 'satpresetsleep', 'satpresetactivity', 'satpresethome', 'satpresetsync', 'satpresetsynctopic'] },
+  'Weather & sun': {
     'Location & weather': ['location', 'satweatherenable', 'satweatherinterval'],
-    'Summer and windows': ['satsummersimmer', 'satsummerthreshold', 'satsummerminhours', 'satwindowdetect', 'satwindowminsec'] },
-  'Heating curve and burner': {
+    'Summer and windows': ['satsummersimmer', 'satsummerthreshold', 'satsummerminhours', 'satwindowdetect', 'satwindowminsec'],
+    'Solar gain': ['satsolargain', 'satsolarminrise', 'satsolaroffset', 'satsolarminelev', 'satsolarfreezeint'] },
+  'Heating curve & burner': {
     'Heating curve': ['satcoefficient', 'satcurveselftune'],
     'Burner cycling (PWM)': ['satpwmswitchmargin', 'satovershootprotection', 'satcyclesperhour', 'satinterval', 'satflameoffset', 'satflowoffset', 'satmodsupdelay', 'satmodsupoffset'],
-    'Solar gain': ['satsolargain', 'satsolarminrise', 'satsolaroffset', 'satsolarminelev', 'satsolarfreezeint'],
     'PV boost': ['satpvboostenabled', 'satpvboostthresholdw', 'satpvboostholds', 'satpvboostdeltac', 'satpvboostmaxindoorc', 'satpvboostmaxdurationmin'] },
   'Extras': { 'Simulation': ['satsimulation', 'satsimheatrate', 'satsimcoolrate'] },
 };
+const TOPIC_IDS = ['system', 'rooms', 'thermostat', 'weather', 'heating', 'extras'];
 const LEFT_OUT = ['sattempstep', 'satvalveoffset', 'saterrormon', 'satflushtreshold', 'satweatherlat', 'satweatherlon', 'satthermalcoeff', 'sathpcycle'];   // sathpcycle: hidden for a gas source
 const SHOWN = Object.values(CARDS).flatMap((b) => Object.values(b).flat()).filter((k) => k !== 'location');
 const SETTINGS = {};
@@ -51,6 +55,7 @@ const openSat = async (h, view) => {
   if (view) await h.evalJs(`document.querySelector('.satview-btn[data-sv="${view}"]').click()`);
 };
 const skip = !CHROME && 'no Chrome';
+const topic = (h, id) => h.evalJs(`document.querySelector('#satSetRail .rail-item[data-topic="${id}"]').click()`);
 
 test('a fourth tab SAT Settings with a gear: persisted, aria-current, shows the settings only', { skip }, async () => {
   const h = await startPage({ api: device(), beforeScript: "try { localStorage.setItem('otgw-v2-satview', 'technical'); } catch (e) {}" });
@@ -73,20 +78,24 @@ test('a fourth tab SAT Settings with a gear: persisted, aria-current, shows the 
   } finally { await h2.close(); }
 });
 
-test('four bands, 14 cards; every setting once; the four dead settings, Latitude and Longitude are not rows', { skip }, async () => {
+test('six topics, 14 cards; every setting once; the four dead settings, Latitude and Longitude are not rows', { skip }, async () => {
   const h = await startPage({ api: device() });
   try {
     await openSat(h, 'settings');
-    const got = JSON.parse(await h.evalJs(`(function(){ var out = {}, band = null, ids = [];
-      [].forEach.call(document.getElementById('satSetL4').children, function (c) {
-        if (c.tagName === 'H3') { band = c.textContent; out[band] = {}; }
-        else if (c.classList.contains('set-cards')) [].forEach.call(c.querySelectorAll('.set-group'), function (g) {
-          out[band][g.querySelector('h3').textContent] = [].map.call(g.querySelectorAll('.srow'), function (r) { ids.push(r.dataset.key); return r.dataset.key; }); }); });
-      return JSON.stringify({ out: out, ids: ids }); })()`));
-    assert.deepEqual(got.out, CARDS);
-    assert.equal(new Set(got.ids).size, got.ids.length, 'no row twice: ' + got.ids.join());
-    for (const k of LEFT_OUT) assert.ok(!got.ids.includes(k), k + ' is not a row');
-    assert.equal(Object.values(got.out).reduce((n, b) => n + Object.keys(b).length, 0), 14, '14 cards');
+    const out = {}, ids = [];
+    for (const id of TOPIC_IDS) {
+      await topic(h, id);
+      const got = JSON.parse(await h.evalJs(`(function(){ var out = {}, ids = [];
+        [].forEach.call(document.querySelectorAll('#satSetL4 .set-group'), function (g) {
+          out[g.querySelector('h3').textContent] = [].map.call(g.querySelectorAll('.srow'), function (r) { ids.push(r.dataset.key); return r.dataset.key; }); });
+        return JSON.stringify({ title: document.querySelector('#satSetL4 .set-cat-title').textContent, out: out, ids: ids }); })()`));
+      out[got.title.slice(got.title.indexOf(' ') + 1)] = got.out; ids.push(...got.ids);
+    }
+    assert.deepEqual(out, CARDS);
+    assert.equal(new Set(ids).size, ids.length, 'no row twice: ' + ids.join());
+    for (const k of LEFT_OUT) assert.ok(!ids.includes(k), k + ' is not a row');
+    assert.equal(Object.values(out).reduce((n, b) => n + Object.keys(b).length, 0), 14, '14 cards');
+    assert.equal(ids.length, 73, 'the 73 rows of the old page');
     // the old blocks are gone from Control and Technical
     assert.equal(await h.evalJs(`!!document.getElementById('satSetL2') || !!document.getElementById('satSetL3') || !!document.querySelector('.sat-l2 .set-cards, .sat-l3 .set-cards')`), false);
   } finally { await h.close(); }
@@ -105,13 +114,14 @@ test('ONE simulation switch, on SAT Settings; Technical links to it; it posts to
   const h = await startPage({ api: device({ sim: () => ({ ok: true }) }) });
   try {
     await openSat(h, 'technical');
-    assert.equal(await h.evalJs(`document.querySelectorAll('#satSim').length`), 1, 'one switch in the page');
+    assert.equal(await h.evalJs(`document.querySelectorAll('#satSim').length`), 0, 'no switch in the page while another topic is on show');
     assert.equal(await h.evalJs(`!!document.querySelector('.sat-l3 #satSim')`), false, 'not on Technical');
     assert.equal(await h.evalJs(`!!document.querySelector('.sat-l3 #satSimLink')`), true, 'Technical has the link');
     assert.equal(await h.evalJs(`!!document.querySelector('.sat-l3 #satSimKv')`), true, 'and keeps the read-only values');
     await h.sleep(1500);   // the first status poll may still rebuild the rows once (lock state)
     await h.evalJs(`document.getElementById('satSimLink').click()`);
     assert.equal(await h.evalJs(`document.getElementById('satBody').className + '|' + (document.activeElement || {}).id`), 'sv-settings|satSim', 'the link opens the tab and focuses the switch');
+    assert.equal(await h.evalJs(`document.querySelectorAll('#satSim').length`), 1, 'one switch in the page once Extras is shown');
     assert.equal(await h.evalJs(`document.getElementById('satSim').closest('.set-group').querySelector('h3').textContent`), 'Simulation');
     await h.evalJs(`document.getElementById('satSim').click()`);
     await h.sleep(400);
@@ -124,6 +134,7 @@ test('boiler on the bus: the switch refuses (409), reverts and says why', { skip
   const h = await startPage({ api: device({ sim: () => ({ __status: 409, error: { message: 'simulation unavailable: boiler hardware detected' } }) }) });
   try {
     await openSat(h, 'settings');
+    await topic(h, 'extras');
     await h.evalJs(`document.getElementById('satSim').click()`);
     assert.ok(await h.until(`document.getElementById('satSim').checked === false && /real boiler/i.test(document.getElementById('satSimHint').textContent)`, 5000), 'reverted with the boiler-present message');
     assert.ok(h.log.some((l) => /^POST \/api\/v2\/sat\/settings\/simulation\s+1$/.test(l)), 'the click really posted 1 (not a no-op on a disabled switch)');
@@ -131,6 +142,7 @@ test('boiler on the bus: the switch refuses (409), reverts and says why', { skip
   const h2 = await startPage({ api: device({ status: { sim_available: false } }) });
   try {
     await openSat(h2, 'settings');
+    await topic(h2, 'extras');
     assert.ok(await h2.until(`document.getElementById('satSim').disabled === true && /real boiler/i.test(document.getElementById('satSimRowHint').textContent)`, 5000), 'disabled with the reason on the row');
   } finally { await h2.close(); }
 });
@@ -163,6 +175,7 @@ test('Settings tab location row opens the same dialog; the Weather card on Contr
   const h = await startPage({ api: device() });
   try {
     await openSat(h, 'settings');
+    await topic(h, 'weather');
     await h.evalJs(`document.querySelector('#satSetL4 .srow[data-key="location"] button').click()`);
     assert.ok(await h.until(`!!document.querySelector('#locDlg')`, 5000), 'dialog opens from the row');
     assert.equal(await h.evalJs(`!!document.querySelector('.srow[data-key="satweatherlat"], .srow[data-key="satweatherlon"]')`), false);

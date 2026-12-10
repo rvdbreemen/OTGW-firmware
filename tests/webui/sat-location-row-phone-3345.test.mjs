@@ -23,6 +23,8 @@ test('the Location row is a compact row on a phone and unchanged on desktop', { 
   const h = await startPage({ api, width: 1280, height: 900, beforeScript: "try { localStorage.setItem('otgw-v2-satview', 'settings'); } catch (e) {}" });
   try {
     await h.evalJs(`document.querySelector('.seg[data-page="sat"]').click()`);
+    assert.ok(await h.until(`!!document.querySelector('#satSetRail .rail-item[data-topic="weather"]')`, 20000), 'the rail rendered');
+    await h.evalJs(`document.querySelector('#satSetRail .rail-item[data-topic="weather"]').click()`);   // TASK-3345: the Location row is in the Weather topic
     assert.ok(await h.until(`!!document.querySelector('#satSetL4 .srow.loc-row')`, 20000), 'the Location row rendered');
     const measure = async (w) => {
       await h.resize(w, 900);

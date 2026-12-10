@@ -44,6 +44,7 @@ for (const width of [375, 390, 1400]) for (const theme of ['light', 'dark']) {
       await h.evalJs(`document.querySelector('.seg[data-page="sat"]').click()`);
       assert.ok(await h.until(`!!document.querySelector('#satSetL4 .srow')`, 20000), 'settings rendered');
       await h.evalJs(`document.querySelector('.satview-btn[data-sv="settings"]').click()`);
+      await h.evalJs(`document.querySelector('#satSetRail .rail-item[data-topic="rooms"]').click()`);   // TASK-3345: the Room temperature card is in the Rooms topic
       assert.ok(await h.until(`!!document.querySelector('.srow[data-key="satroomsource"] .sinfo')`, 10000), 'the icon is there');
       await h.evalJs(`(function(){ var r = document.querySelector('.srow[data-key="satroomsource"]'); r.scrollIntoView({ block: 'center' }); r.querySelector('.sinfo').click(); })()`);
       assert.ok(await h.until(`(function(){ var p = document.getElementById('shelp'); return !!p && p.classList.contains('show') && p.textContent.indexOf('Which room temperature SAT regulates on first') === 0; })()`, 10000), 'popover open with the help text');

@@ -188,8 +188,8 @@ test('a hidden tab pauses the Settings > Sensors BLE roster poll (4 s)', { skip:
   try {
     assert.ok(await h.until(`!!document.querySelector('.connsum')`, 20000), 'v2.js started');
     await h.evalJs(`document.querySelector('button.seg[data-page="settings"]').click()`);
-    assert.ok(await h.until(`!!document.querySelector('.rail-item')`, 15000), 'settings rail rendered');
-    await h.evalJs(`(function(){ var r = Array.from(document.querySelectorAll('.rail-item'))
+    assert.ok(await h.until(`!!document.querySelector('#setRail .rail-item')`, 15000), 'settings rail rendered');
+    await h.evalJs(`(function(){ var r = Array.from(document.querySelectorAll('#setRail .rail-item'))
       .find(function (x) { return /sensor/i.test(x.textContent); }); if (r) r.click(); return !!r; })()`);
     assert.ok(await h.until(`!!document.getElementById('setcard-ble')`, 15000), 'Sensors category with the BLE card open');
     const r = await hiddenSilence(h, '/v2/sat/ble/discovery');
