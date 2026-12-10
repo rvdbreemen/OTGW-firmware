@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-07T21:35:53Z'
-updated_date: '2026-12-10T13:18:59Z'
+updated_date: '2026-12-10T16:09:15Z'
 labels:
   - needs-sergeant-d
   - sat
@@ -47,3 +47,9 @@ Entry 629 (Q-FAULTORDER1 A, relayed): a boiler fault wins over the hand-back for
 
 Fix: in satRestartStep() branch !satOutsideTempFresh() a set fault bit (SlaveStatus & 0x01) returns false before the hand-back (SATcontrol.ino:4561), bOutsideTempMissing stays false, the pass reaches the fault stop (CS=10, CH=0). Fault gone and outside temperature still missing: the same branch hands back on the next pass (checked in the same scenario: CS=0 and MM=T after 830 s). Entries relied on: 606, 623, 625, 629. NOT decided and not changed: (a) a fault that begins after the hand-back already happened, (b) the boot decision with the fault bit set, (c) the OpenTherm-loss hand-back (Q-FAULTORDER2, open, entry 629 lists it as open).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Pushed to origin/dev 2026-12-10 17:07 as 9422b1f93 (code commits 125783046 fault stop, 53ed6bcd3 fault wins over the outside-temperature hand-back; built and benched as 7ee402912 = beta.588, src/scripts/build.py/platformio.ini diff to the pushed HEAD empty). DECIDED and built (register entries 606, 623, 625 release 2.0.0, 629): while MsgID 0 slave status bit 0 is set SAT sends CS=10 and CH=0 every tick; a fault wins over the missing-outside-temperature hand-back; after the fault clears the hand-back follows if the outside temperature is still missing. EVIDENCE: host test tests/test_sat_loop_branches.py scenario fault_nowx RED on the old order (CS=10 never sent, CS=0/CH=1/MM=T at 702 s) and GREEN on the fix, mutant fault_nowx_gate_first kills it; counts on the fix: loop_branches 18, cmd_cache 31, pid_cadence 32, overshoot_sustain 83, loop_integration 26 passed; evaluate.py --quick 105 passed, 0 warnings, 0 failed. Build 588: success, githash 7ee4029. Bench (bench-tester, ledger _builds/2.0.0-beta.588+7ee4029.md): soak 66/66 polls 200, 3 boots, no crashlog, settings diff empty. NOT VERIFIED: boiler reaction to CS=10 plus CH=0 in a fault, flapping fault bit, any hardware fault behaviour (a fault cannot be produced on the bench; follow-up TASK-3373 emulator --fault). NOT DECIDED by Sergeant D, so not built: debounce, DHW priority, MM during the stop, PWM pause, resume path, which faults count, previous-CS bookkeeping, a fault that begins after the hand-back, boot decision with the fault bit set, Q-FAULTORDER2. ACs 1-3 are the old design-task ACs and stay unticked; task stays In Progress until Sergeant D answers the open items.
+<!-- SECTION:FINAL_SUMMARY:END -->
