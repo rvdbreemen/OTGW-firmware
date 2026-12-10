@@ -153,30 +153,7 @@ Follow ADR-051:
 
 ADRs live in `docs/adr/`. Read relevant ADRs before architecture, NFR, API contract, dependency, build tooling, or shared pattern changes.
 
-**Binding ADRs** (pattern-level, enforced by `evaluate.py` or tests — see ADR-080). The ADR frontmatter `binding: true` is the source of truth (TASK-1183): `scripts/adr_governance.py` reads it, and `tests/test_adr_governance.py` fails when this list differs from it or when this block differs between CLAUDE.md and AGENTS.md:
-- **ADR-088**: MQTT status-burst windowing + post-burst cooldown (gated by `check_status_publishers_wrap_burst`, `check_status_burst_cooldown_bound`, `check_drip_consults_deferred` in evaluate.py)
-- **ADR-091**: Design-system class drift gate (gated by `check_design_system_drift` in evaluate.py; WARN for one release, TASK-480 promotes to FAIL)
-- **ADR-097**: MQTT publish gating by source and per-MsgID slave-echo classification (gated by `check_ps_summary_master_topic_gate` in evaluate.py)
-- **ADR-101**: Flat per-value MQTT topics over aggregated JSON payloads (declared gate `bin/adr-judge`; the pre-commit hook that runs it is off by default since 2026-05-31, so no automatic gate runs today: checked at PR review)
-- **ADR-146**: No ArduinoJson: the hand-rolled streaming JSON writer (JsonEmit) on the ESP32-S3 REST path (gated by `check_no_arduinojson` in evaluate.py)
-- **ADR-177**: Keep the PIC byte stream verbatim from the serial task to every consumer (declared gate: the adr-judge declarative rules on the raw-path files; the pre-commit hook that runs adr-judge is off by default since 2026-05-31, so no automatic gate runs today: checked at PR review)
-- **ADR-201**: Combo board detection persists only a positive PIC verdict and re-probes every boot (gated by `tests/test_board_detect_persist_gate.py`, which compiles the real detection blocks and fails on a mutant that persists a no-PIC verdict)
-- **ADR-217**: While SAT is enabled the Classic port 25238 bridge filters inbound lines and drops CV control commands and binary data; byte-transparent with SAT off (gated by `tests/test_bridge25238_sat_filter.py`, which compiles the real `handlePICSerial()` and fails on the code from before the ADR)
-- **ADR-239**: The first 32 bytes of RTC slow memory belong to the safeboot updater: the main firmware holds them with the `g_rtcSafebootGuard` guard in `.rtc.data` and keeps every RTC_NOINIT record at 0x50000220 or higher (gated by `scripts/check_rtc_layout.py`, which build.py runs on every ESP32 ELF, and `tests/test_rtc_layout_check.py`)
-- **ADR-242**: OT-Direct state has one writer: a command from another FreeRTOS task (REST, settings) is not handled on that task but pushed to the ordered text ring `otdCmdTextRing` and run by `handleOTDirectCommand()` on the loop task (gated by `tests/test_otd_loop_task_commands.py`, which compiles the real ring and `addCommandToQueue()` path and fails on the code from before the ADR)
-
-**Structural / architectural ADRs** (reviewed at PR, no automated gate — see ADR-080):
-- **ADR-044**: Single-point-of-instantiation for globals
-- **ADR-051**: Settings/State architecture (dual encapsulating structs, Hungarian prefix, two-level sections)
-- **ADR-056**: Protected admin endpoint security and secret-handling contract (HTTP Basic Auth + CSRF same-origin enforcement on admin routes; supersedes ADR-054)
-- **ADR-077**: Streaming MQTT HA discovery architecture
-- **ADR-078**: MQTT sub-command dispatch tables (replaces chained `strcasecmp_P` blocks)
-- **ADR-079**: Per-component type headers (`<Component>types.h` pattern, amendment to ADR-051)
-- **ADR-080**: Binding ADR rules must have a CI gate (meta-rule)
-- **ADR-081**: Types merge into `<Component>stuff.h` when both exist (amendment to ADR-079)
-- **ADR-090**: Re-entrancy guard pattern for shared scratch buffers (guideline-level per ADR-080: 2 instances in MQTTstuff.ino, RAII `MQTTAutoConfigSessionLock` preferred for new code)
-- **ADR-167**: Heap tier machine and per-consumer gating retired on this branch (supersedes ADR-089 and ADR-121). `getHeapHealth()` keeps ADR-030's 3072/5120/8192 ladder for emergency recovery and tier-entry telemetry only; `canSendWebSocket()` / `canPublishMQTT()` block on CRITICAL and nothing else. No CI gate: the four `evaluate.py` gates that enforced ADR-089/ADR-121 were removed with the code (TASK-1036)
-- **ADR-180**: No `String` class in hot-path source files (SAT*, MQTTstuff, restAPI, OTGW-Core, OTDirect); guideline-level per ADR-080, `evaluate.py` reports WARN with call sites. Re-homes the rule from the superseded ADR-004
+**Binding ADRs** are the Accepted ADRs with `binding: true` in their frontmatter (`grep -l '^binding: true' docs/adr/ADR-*.md`). ADR-080: a pattern-level ADR names its CI gate in the frontmatter `gate:` field or is labelled guideline-level; `python scripts/adr_governance.py lint` checks it; `tests/test_adr_governance.py` fails when this block differs between CLAUDE.md and AGENTS.md. Before architecture, NFR, API or dependency work run `/adr-kit:context <topic>`.
 
 Accepted ADRs are binding. To reverse a decision, create a superseding ADR instead of editing the accepted ADR.
 

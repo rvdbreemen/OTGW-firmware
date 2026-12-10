@@ -161,15 +161,19 @@ class LiveTreeTests(unittest.TestCase):
         fails = gov.cmd_index_check(self.adrs, gov.readme_entries())
         self.assertEqual(fails, [], "docs/adr index failures:\n" + "\n".join(fails))
 
-    def test_instruction_lists_match_frontmatter(self):
-        # The Accepted ADRs whose frontmatter says binding: true are exactly the
-        # ones CLAUDE.md lists as binding (TASK-1183 AC#3), and AGENTS.md carries
-        # the same ADR-list block word for word (maintainer, 2026-10-01).
-        want = {n for n, a in self.adrs.items() if a["is_binding"] and a["status"] == "Accepted"}
+    def test_instruction_blocks_point_at_frontmatter(self):
+        # CLAUDE.md and AGENTS.md no longer list the binding ADRs: they say that the frontmatter
+        # field binding: true is the source of truth and carry the same pointer block word for word
+        # (maintainer, 2026-12-11). The frontmatter itself is what the lint and index checks read.
         claude = adr_list_block(os.path.join(REPO, "CLAUDE.md"))
         agents = adr_list_block(os.path.join(REPO, "AGENTS.md"))
-        self.assertEqual(sorted(listed_binding(claude)), sorted(want), "CLAUDE.md binding list vs frontmatter")
-        self.assertEqual(agents, claude, "the ADR-list block differs between AGENTS.md and CLAUDE.md")
+        text = "\n".join(claude)
+        self.assertIn("binding: true", text, "the block no longer names the frontmatter field")
+        self.assertIn("scripts/adr_governance.py", text, "the block no longer names the governance script")
+        self.assertEqual(listed_binding(claude), set(), "the block lists ADR numbers again: the frontmatter is the one list")
+        self.assertEqual(agents, claude, "the ADR block differs between AGENTS.md and CLAUDE.md")
+        self.assertTrue(any(a["is_binding"] and a["status"] == "Accepted" for a in self.adrs.values()),
+                        "no Accepted ADR carries binding: true any more")
 
 
 if __name__ == "__main__":
