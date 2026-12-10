@@ -1514,10 +1514,10 @@
       "reboot_aria": "Changes in this category take effect after a reboot",
       "reboot_badge": "REBOOT",
       "reboot_title": "Changes in this category take effect after a reboot.",
-      "sat_moved": "The SAT settings now live on the SAT page: the choices under Control, the tuning under Technical.",
+      "sat_moved": "The SAT settings are on the SAT page, under SAT Settings, sorted in topics.",
       "sat_off_not_saved": "SAT is off: not saved: {{names}}",
       "sat_off_note": "SAT is off: the SAT settings are locked. Switch SAT on (top right) to change them.",
-      "sat_open_btn": "Open SAT settings",
+      "sat_open_btn": "Open SAT Settings",
       "save_failed": "Save failed",
       "saved": "Settings saved",
       "wh_auth": "Auth required: sign in first (HTTP {{status}})",
@@ -5361,7 +5361,12 @@
     var p = document.createElement('p'); p.className = 'cat-desc';
     p.textContent = t('settings.sat_moved');
     var b = document.createElement('button'); b.type = 'button'; b.className = 'tbtn'; b.textContent = t('settings.sat_open_btn');
-    b.addEventListener('click', function () { showPage('sat'); });
+    // TASK-3345: open the SAT Settings tab itself (not only the SAT page, which may show another view), and put the focus on the rail so
+    // it does not stay on this page's hidden button
+    b.addEventListener('click', function () {
+      showPage('sat'); satShowView('settings');
+      var a = document.querySelector('#satSetRail .rail-item.active'); if (a) a.focus();
+    });
     card.appendChild(p); card.appendChild(b);
     return card;
   }

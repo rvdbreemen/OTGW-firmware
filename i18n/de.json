@@ -1419,7 +1419,7 @@
     "reboot_aria": "Änderungen in dieser Kategorie gelten nach einem Neustart",
     "reboot_badge": "NEUSTART",
     "reboot_title": "Änderungen in dieser Kategorie gelten nach einem Neustart.",
-    "sat_moved": "Die SAT-Einstellungen befinden sich jetzt auf der SAT-Seite: die Auswahl unter Regelung, die Feinabstimmung unter Technik.",
+    "sat_moved": "Die SAT-Einstellungen befinden sich auf der SAT-Seite, unter SAT-Einstellungen, nach Themen geordnet.",
     "sat_off_not_saved": "SAT ist aus, daher nicht gespeichert: {{names}}",
     "sat_off_note": "SAT ist aus: Die SAT-Einstellungen sind gesperrt. Zum Ändern SAT einschalten (oben rechts).",
     "sat_open_btn": "SAT-Einstellungen öffnen",

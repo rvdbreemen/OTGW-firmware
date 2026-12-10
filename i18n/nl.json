@@ -1419,7 +1419,7 @@
     "reboot_aria": "Wijzigingen in deze categorie gelden na een herstart",
     "reboot_badge": "HERSTART",
     "reboot_title": "Wijzigingen in deze categorie gelden na een herstart.",
-    "sat_moved": "De SAT-instellingen staan nu op de SAT-pagina: de keuzes onder Regeling, het afstellen onder Techniek.",
+    "sat_moved": "De SAT-instellingen staan op de SAT-pagina, onder SAT-instellingen, gesorteerd op onderwerp.",
     "sat_off_not_saved": "SAT staat uit: niet opgeslagen: {{names}}",
     "sat_off_note": "SAT staat uit: de SAT-instellingen zijn vergrendeld. Zet SAT aan (rechtsboven) om ze te wijzigen.",
     "sat_open_btn": "SAT-instellingen openen",
