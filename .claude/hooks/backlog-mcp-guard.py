@@ -49,12 +49,12 @@ def main() -> None:
             _block(
                 "Blocked: never edit backlog/tasks/*.md directly "
                 "(CLAUDE.md CRITICAL rule).\n"
-                "Use the Backlog MCP server instead:\n"
-                "  - mcp__backlog__task_create   add a task\n"
-                "  - mcp__backlog__task_edit     mutate fields, ACs, plan, notes\n"
-                "  - mcp__backlog__task_complete flip Done\n"
-                "  - mcp__backlog__task_archive  retire\n"
-                "  - mcp__backlog__task_view     read-only inspect"
+                "Use the backlog CLI instead (never the backlog MCP server):\n"
+                "  backlog task create \"Title\" -d \"...\" --ac \"...\"   add a task\n"
+                "  backlog task edit <id> ...   status, ACs, plan, notes, final summary\n"
+                "  backlog task <id> --plain    read-only inspect\n"
+                "Reference: docs/guides/backlog-cli.md. On Windows call node "
+                "<npm-prefix>/node_modules/backlog.md/cli.js directly (TASK-1635)."
             )
 
     sys.exit(0)

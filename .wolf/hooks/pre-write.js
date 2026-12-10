@@ -34,7 +34,7 @@ async function main() {
     process.exit(0);
 }
 function checkCerebrum(wolfDir, content) {
-    const cerebrumContent = readMarkdown(path.join(wolfDir, "cerebrum.md"));
+    const cerebrumContent = readMarkdown(path.join(wolfDir, "do-not-repeat.md"));
     const doNotRepeatSection = cerebrumContent.split("## Do-Not-Repeat")[1];
     if (!doNotRepeatSection)
         return;

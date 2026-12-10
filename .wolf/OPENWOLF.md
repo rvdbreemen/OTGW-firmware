@@ -4,21 +4,17 @@ You are working in an OpenWolf-managed project. These rules apply every turn.
 
 ## File Navigation
 
-1. Check `.wolf/anatomy.md` BEFORE reading any file. It has a 2-3 line description and token estimate for every file in the project.
-2. If the description in anatomy.md is sufficient for your task, do NOT read the full file.
-3. If a file is not in anatomy.md, search with Grep/Glob, then update anatomy.md with the new entry.
+1. `.wolf/anatomy.md` is kept current by the hooks (post-write). Use it to locate a file when that helps; reading it is not required. Do not edit it by hand.
+2. If a description in anatomy.md is sufficient for your task, you do not need to read the full file. Otherwise search with Grep/Glob.
 
 ## Code Generation
 
-1. Before generating code, read `.wolf/cerebrum.md` and respect every entry.
-2. Check the `## Do-Not-Repeat` section — these are past mistakes that must not recur.
-3. Follow all conventions in `## Key Learnings` and `## User Preferences`.
+1. Before generating code, read `.wolf/do-not-repeat.md`: these are past mistakes that must not recur.
+2. `.wolf/cerebrum.md` (`## Key Learnings`, `## User Preferences`) is read on demand: grep it for the topic you work on. Reading it whole is not required.
 
 ## After Actions
 
-1. After every significant action, append a one-line entry to `.wolf/memory.md`:
-   `| HH:MM | description | file(s) | outcome | ~tokens |`
-2. After creating, deleting, or renaming files: update `.wolf/anatomy.md`.
+The hooks append to `.wolf/memory.md` and update `.wolf/anatomy.md` themselves (session-start, post-write, stop). Do not do either by hand.
 
 ## Cerebrum Learning (MANDATORY — every session)
 
@@ -87,7 +83,7 @@ OpenWolf's value comes from learning across sessions. You MUST update `.wolf/cer
 ## Token Discipline
 
 - Never re-read a file already read this session unless it was modified since.
-- Prefer anatomy.md descriptions over full file reads when possible.
+- An anatomy.md description can replace a full file read when it is sufficient.
 - Prefer targeted Grep over full file reads when searching for specific code.
 - If appending to a file, do not read the entire file first.
 
@@ -131,5 +127,4 @@ When the user asks to change, pick, migrate, or "reframe" their project's UI fra
 
 Before ending or when asked to wrap up:
 
-1. Write a session summary to `.wolf/memory.md`.
-2. Review the session: did you learn anything? Did the user correct you? Did you fix a bug? If yes, update `.wolf/cerebrum.md` and/or `.wolf/buglog.json`.
+1. Review the session: did you learn anything? Did the user correct you? Did you fix a bug? If yes, update `.wolf/cerebrum.md` and/or `.wolf/buglog.json`.
