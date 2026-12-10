@@ -489,7 +489,10 @@ def prepare_pages(tools, args, scratch, tag, semver, githash, commit, local, nam
     except rmod.ManifestError as e:
         raise Refuse(f"Pages manifest refused: {e}") from None
     pg.git("add", "-A")
-    plan = {"dir": clone, "prev": prev, "new": None, "layout": layout, "usb_from": usb_from, "stat": "", "downgrade_from": downgrade_from}
+    name = tools.git("config", "user.name", check=False).stdout.strip() or "OTGW beta_publish"
+    email = tools.git("config", "user.email", check=False).stdout.strip() or "noreply@users.noreply.github.com"
+    plan = {"dir": clone, "prev": prev, "new": None, "layout": layout, "usb_from": usb_from, "stat": "", "downgrade_from": downgrade_from,
+            "identity": (name, email)}
     if not pg.git("status", "--porcelain").stdout.strip():
         return plan
     by = {f["role"]: f for f in man["files"]}
@@ -497,23 +500,33 @@ def prepare_pages(tools, args, scratch, tag, semver, githash, commit, local, nam
            f"channels.json names {tag}. app.bin sha256 {by['app']['sha256']}, fs.bin sha256 {by['fs']['sha256']}, githash {githash}, "
            f"partition_layout {layout}, needs_usb_from {usb_from}.\n"
            "Standing permission: Robert, DM 1580549858341818459 (2026-12-10), every public 2.x beta.\n")
-    name = tools.git("config", "user.name", check=False).stdout.strip() or "OTGW beta_publish"
-    email = tools.git("config", "user.email", check=False).stdout.strip() or "noreply@users.noreply.github.com"
     pg.git("-c", f"user.name={name}", "-c", f"user.email={email}", "commit", "-q", "-m", msg)
     plan["new"] = pg.git("rev-parse", "HEAD").stdout.strip()
     plan["stat"] = pg.git("diff", "--stat", prev, "HEAD").stdout.rstrip()
     return plan
 
 
+def revert_commands(plan):
+    """The two commands that put the previous Pages state back. The revert commit carries the same identity this run committed with: the
+    clone has no user.name of its own, and a machine with no global one would fail the revert exactly when it is needed."""
+    clone, new = plan["dir"], plan["new"]
+    name, email = plan["identity"]
+    return [f'git -C "{clone}" -c "user.name={name}" -c "user.email={email}" revert --no-edit {new}',
+            f'git -C "{clone}" push origin HEAD:{PAGES_BRANCH}']
+
+
 def pages_revert_note(plan, tag, semver):
     """After the push a failure cannot be undone by the script: say exactly what undoes the Pages commit."""
-    clone, prev, new = plan["dir"], plan["prev"], plan["new"]
-    cmds = [f'git -C "{clone}" revert --no-edit {new}', f'git -C "{clone}" push origin HEAD:{PAGES_BRANCH}']
+    prev, new = plan["prev"], plan["new"]
+    cmds = revert_commands(plan)
     print(f"PAGES WAS PUSHED: {PAGES_BRANCH} {prev[:12]}..{new[:12]} names {tag}, and this run failed after that push.\n"
           "The in-app update offers this beta now. The script does not undo it by itself. To put the previous beta back "
           "(a new commit and a normal push, no force):\n" + "\n".join(f"  {c}" for c in cmds) + "\n"
           f"or fix forward: the next beta's Pages push replaces this one. The tag {tag} and its release (a draft unless step 8 passed) stay "
-          "on GitHub; the tag is burned, so a new attempt is the next beta.", file=sys.stderr)
+          "on GitHub; the tag is burned, so a new attempt is the next beta.\n"
+          "Before reverting, make sure the Pages state is really broken: if only the check failed (api.github.com allows 60 anonymous requests "
+          "an hour per IP address, or the network dropped), the release and Pages may be fine. Run scripts/check_pages_release.py by hand "
+          f"(--tag {tag}, see /beta-release-2x Phase 5) and revert only on a FAIL.", file=sys.stderr)
     ledger_publish_line(semver.split("+")[0], f"Pages PUSHED {prev[:12]}..{new[:12]} for {tag} but the run failed afterwards",
                         "revert: " + " ; ".join(cmds))
 
@@ -535,10 +548,11 @@ def pages_not_landed_note(plan, tag, tip):
 
 def pages_unknown_note(plan, tag, semver):
     clone, new = plan["dir"], plan["new"]
+    revert, push = revert_commands(plan)
     print(f"PAGES PUSH OUTCOME UNKNOWN: origin/{PAGES_BRANCH} could not be read after the failure, so it is not known whether {new[:12]} "
           f"(names {tag}) landed. Check:\n  git -C \"{clone}\" ls-remote origin refs/heads/{PAGES_BRANCH}\n"
           f"If that prints {new}, it landed; to put the previous beta back (a new commit and a normal push, no force):\n"
-          f"  git -C \"{clone}\" revert --no-edit {new}\n  git -C \"{clone}\" push origin HEAD:{PAGES_BRANCH}\n"
+          f"  {revert}\n  {push}\n"
           f"If it prints something else, nothing landed. The tag {tag} and its draft stay on GitHub; the tag is burned.", file=sys.stderr)
     ledger_publish_line(semver.split("+")[0], f"Pages push for {tag} failed, outcome UNKNOWN: check origin {PAGES_BRANCH} against {new[:12]}", "")
 

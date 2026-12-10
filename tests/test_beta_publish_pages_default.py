@@ -16,6 +16,7 @@ Stable releases are not this script's job (it refuses a non-beta tag), so the st
 """
 import io
 import json
+import os
 import re
 import subprocess
 import sys
@@ -464,6 +465,16 @@ class AfterThePush(Base):
     def revert_commands(self, err):
         return [m.group(1) for m in re.finditer(r"^\s+(git -C .+)$", err, re.M)]
 
+    def no_git_identity(self):
+        """An environment where git has no author: no global or system config, no GIT_* identity, and user.useConfigOnly so it does not guess one."""
+        empty = Path(tempfile.mkdtemp(prefix="no-git-identity-")) / "gitconfig"
+        empty.write_text("")
+        self.addCleanup(lambda: __import__("shutil").rmtree(empty.parent, True))
+        env = {k: v for k, v in os.environ.items() if not k.startswith(("GIT_AUTHOR", "GIT_COMMITTER", "GIT_CONFIG")) and k != "EMAIL"}
+        env.update(GIT_CONFIG_GLOBAL=str(empty), GIT_CONFIG_NOSYSTEM="1", GIT_CONFIG_COUNT="1",
+                   GIT_CONFIG_KEY_0="user.useConfigOnly", GIT_CONFIG_VALUE_0="true")
+        return env
+
     def assert_revert_note_and_try_it(self, w, err, new_tip):
         self.assertIn("PAGES WAS PUSHED", err)
         self.assertIn(w.pages_before[:12], err)
@@ -474,10 +485,10 @@ class AfterThePush(Base):
         self.assertTrue(cmds[1].endswith("push origin HEAD:gh-pages"), cmds[1])
         self.assertNotIn("force", err.lower().replace("no force", "").replace("never force", ""), "the revert is a normal push")
         self.assertEqual(w.pages_tip(), new_tip, "the script itself did NOT revert")
-        for c in cmds:                                   # the printed commands really restore the previous beta
-            subprocess.run(c, shell=True, check=True, capture_output=True,
-                           env={**__import__("os").environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t",
-                                "GIT_COMMITTER_NAME": "t", "GIT_COMMITTER_EMAIL": "t@t"})
+        for c in cmds:                                   # the printed commands really restore the previous beta, on a machine with no git identity
+            subprocess.run(c, shell=True, check=True, capture_output=True, env=self.no_git_identity())
+        self.assertIn("check_pages_release.py", err, "the note says to run the check by hand before reverting (a rate limit is not a broken release)")
+        self.assertIn("api.github.com", err)
         self.assertEqual(w.pages_channels()["beta"]["tag"], OLD_TAG)
         self.assertIn(f"releases/{OLD_TAG}/app.bin", sh(w.origin, "git", "ls-tree", "-r", "--name-only", "gh-pages"))
 
