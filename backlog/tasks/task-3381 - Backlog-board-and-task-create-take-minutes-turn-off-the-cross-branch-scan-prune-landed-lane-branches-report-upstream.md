@@ -3,11 +3,11 @@ id: TASK-3381
 title: >-
   Backlog board and task create take minutes: turn off the cross-branch scan,
   prune landed lane branches, report upstream
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-10T19:56:16Z'
-updated_date: '2026-12-10T21:23:23Z'
+updated_date: '2026-12-10T21:34:19Z'
 labels:
   - tooling
   - backlog
@@ -42,3 +42,9 @@ AC4: filed https://github.com/MrLesk/Backlog.md/issues/1324 (2026-12-10 ~21:15),
 
 AC1: pushed to origin/dev 2026-12-10 22:2x, git rev-parse --short HEAD = be428c9f3 = origin/dev after fetch; git cherry origin/dev lane = 0 lines. AC3 open: 0 of 61 eligible lane branches proved landed (git cherry 1-12 unmatched each, merge-tree never yields the dev tree), nothing deleted; needs Robert's waiver or a new AC wording.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+AC1: check_active_branches false pushed to origin/dev in be428c9f3 (config + task), AC1 tick in 4ae55b26a; git rev-parse --short HEAD = origin/dev = 4ae55b26a after fetch, git cherry 0 lines. AC2: fresh origin/dev worktree, backlog board export 12516 ms and 11195 ms (963 tasks, exit 0) vs 89 s and 78 s with the default config (1249 tasks); limiter was 94 per-branch git log calls (~107 s) and 2234 git show calls (~66 s) in GIT_TRACE. AC4: https://github.com/MrLesk/Backlog.md/issues/1324, verified OPEN. AC3 WAIVED by Robert (interactive, 22:32, 2026-12-10), answer to 'Zie je AC3 af (A), zodat TASK-3381 naar Done kan?': "A". Waived AC text: 'Local lane branches whose content all landed on dev are deleted, with a ref backup to restore them'. Reason: 0 of 61 eligible lane branches proved landed (git cherry 1-12 unmatched commits each, merge-tree never yields the dev tree); nothing deleted; ref backup of all heads kept at refs-backup-20261210-2035.txt in the session scratchpad. Remaining risk: ~93 local branches stay; with the scan off they no longer cost board time; branch triage belongs to their owning sessions. Follow-up: none. Not verified: next-ID safety for a task that exists only on a lane branch without a worktree (scan off no longer sees it).
+<!-- SECTION:FINAL_SUMMARY:END -->
