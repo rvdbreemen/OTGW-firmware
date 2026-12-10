@@ -76,7 +76,7 @@ class Pages(Base):
         rc, out, err = w.run("--dry-run", "--pages-dir", str(self.pages()), "--partition-layout", "safeboot3")
         self.assertEqual(rc, 0, out + err)
         self.assertEqual((w.scratch / "SHA256SUMS").read_text(), plain)
-        self.assertEqual(len(plain.splitlines()), 4)                # zip, merged-full, elf, safeboot: no .ino.bin / .littlefs.bin
+        self.assertEqual(len(plain.splitlines()), 4 + len(tb.CAPTURE_NAMES))   # zip, merged-full, elf, safeboot (no .ino.bin / .littlefs.bin) and the loose capture assets
         self.assertEqual([l for l in out.splitlines() if l.startswith("[ 6]") or l.startswith("[ 7]")][:1], out_plain[:1])
 
     def test_without_the_options_nothing_changes(self):

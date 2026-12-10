@@ -9,6 +9,7 @@ irreversible):
   2. verdict      the soak verdict file says PASS for at least 60 minutes (and its sha256, when given, matches)
   3. build files  the six assets exist, the zip githash is the release commit (or an ancestor with no change under
                   src/ or libraries), the .ino.bin sha256 equals the soaked sha256, the flash zip holds the images
+                  and the capture tools, which also go up as loose assets (Robert, 2026-12-10), each equal to its zip member
   4. body         the notes file has no em dash; a body over 125000 characters becomes the shortened body of the skill
   5. tag          annotated tag on the release commit, pushed (real run only)
   6. SHA256SUMS   written in a scratch directory, never in build/
@@ -37,6 +38,7 @@ Soak verdict file (my format, one `key: value` per line, `#` lines ignored):
     sha256: <sha256 of the soaked .ino.bin>        (optional; must equal --soaked-sha256 when present)
 """
 import argparse
+import ast
 import datetime
 import fnmatch
 import hashlib
@@ -130,6 +132,12 @@ class Tools:
         if check and p.returncode != 0:
             raise Refuse(f"git {' '.join(args)} failed: {(p.stderr or p.stdout).strip()}")
         return p
+
+    def git_bytes(self, *args):
+        p = subprocess.run(["git", "-C", str(self.repo), *args], capture_output=True)
+        if p.returncode != 0:
+            raise Refuse(f"git {' '.join(args)} failed: {p.stderr.decode('utf-8', 'replace').strip()}")
+        return p.stdout
 
     def gh(self, *args, check=True):
         p = subprocess.run([*self.gh_cmd, *args], capture_output=True, text=True, encoding="utf-8",
@@ -298,6 +306,66 @@ def check_zip(zip_path, names):
     return len(have)
 
 
+# Robert, 2026-12-10 (relayed by the coordinator): "Make sure to always include the capture script in every beta release asset, so
+# people can easily use it." The capture tools are loose assets of every beta next to the flash zip that also holds them. Each is
+# the member of the same name in the flash zip (what was built and soaked) and equals the file in the release commit. The loose set
+# must work on its own: the launchers need otgw_capture.py next to them, which needs the scripts/<name>.py modules it imports and
+# the vendored paho wheel (otgw_capture.py load_paho() finds it next to itself); without paho the MQTT stream is dropped.
+CAPTURE_TOOLS = ("capture-mqtt-debug.bat", "capture-mqtt-debug.sh", "capture-mqtt-debug-macos.sh", "otgw_capture.py")
+PAHO_WHEEL_PATH_RE = re.compile(r"^scripts/vendor/paho_mqtt-[^/]+-py3-none-any\.whl$")
+
+
+def capture_entries(tools, rev):
+    """[(asset name, member name in the flash zip, path in the release commit, binary)] of the loose capture assets at `rev`:
+    the launchers and otgw_capture.py, the scripts/<name>.py modules otgw_capture.py imports (the same set build.py puts in the
+    zip) and the vendored paho wheel (build.py takes the first sorted match)."""
+    listing = set(tools.git("ls-tree", "-r", "--name-only", rev, "--", "scripts/", check=False).stdout.split())
+    for n in CAPTURE_TOOLS:
+        if f"scripts/{n}" not in listing:
+            raise Refuse(f"scripts/{n} is not in the release commit {rev[:9]}: the capture tools ship with every beta")
+    text = tools.git_bytes("show", f"{rev}:scripts/otgw_capture.py").decode("utf-8", "replace")
+    try:
+        tree = ast.parse(text)
+    except SyntaxError as e:
+        raise Refuse(f"scripts/otgw_capture.py at {rev[:9]} does not parse ({e}): the modules it imports cannot be listed") from None
+    imported = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            imported |= {a.name.split(".")[0] for a in node.names}
+        elif isinstance(node, ast.ImportFrom) and node.level == 0 and node.module:
+            imported.add(node.module.split(".")[0])
+    modules = sorted(m for m in imported if m != "otgw_capture" and f"scripts/{m}.py" in listing)
+    wheels = sorted(p for p in listing if PAHO_WHEEL_PATH_RE.match(p))
+    if not wheels:
+        raise Refuse(f"no scripts/vendor/paho_mqtt-*-py3-none-any.whl in the release commit {rev[:9]}: the loose capture set "
+                     "would have no MQTT stream")
+    wheel = Path(wheels[0]).name
+    return ([(n, n, f"scripts/{n}", False) for n in CAPTURE_TOOLS]
+            + [(f"{m}.py", f"{m}.py", f"scripts/{m}.py", False) for m in modules]
+            + [(wheel, f"vendor/{wheel}", wheels[0], True)])
+
+
+def capture_assets(tools, rev, zip_path):
+    """{asset name: bytes} for the loose capture assets: the flash zip's own members. A text file equals the file in the release
+    commit after CRLF to LF (the zip is built from a Windows checkout); the wheel equals it byte for byte; a shell launcher with
+    CRLF line endings would not start on Linux or macOS."""
+    out = {}
+    with zipfile.ZipFile(zip_path) as z:
+        have = set(z.namelist())
+        for name, member, repo_path, binary in capture_entries(tools, rev):
+            if member not in have:
+                raise Refuse(f"flash zip lacks {member} (the capture tools ship in it and as a loose release asset)")
+            data, blob = z.read(member), tools.git_bytes("show", f"{rev}:{repo_path}")
+            same = data == blob if binary else data.replace(b"\r\n", b"\n") == blob.replace(b"\r\n", b"\n")
+            if not same:
+                raise Refuse(f"{member} in the flash zip differs from {repo_path} at the release commit {rev[:9]}: the capture "
+                             "tools in the release are not the ones in the tag")
+            if name.endswith(".sh") and b"\r\n" in data:
+                raise Refuse(f"{member} in the flash zip has CRLF line endings: a shell launcher would not start on Linux or macOS")
+            out[name] = data
+    return out
+
+
 def missing_text(text, body, require_text):
     """The body that goes out keeps the honest part of the notes: the disclaimer block (when the notes have one) and
     every --require-text string (for example the numbers of a check the coordinator named)."""
@@ -460,13 +528,18 @@ def run(args, gh_cmd):
                      "this is not the binary that was soaked")
     how = check_githash(tools, commit, githash, args.build_commit)
     n_in_zip = check_zip(local[names["zip"]], names)
+    capture = capture_assets(tools, commit, local[names["zip"]])
+    bad = loose_asset_violations(list(capture))
+    if bad:
+        raise Refuse(f"loose capture asset {bad[0][0]} matches {bad[0][1]}, which an old 1.x flash tool would download (TASK-3116)")
     if not args.dry_run and os.environ.get("OTGW_BUILD_LEDGER", "1") != "0" and _build_ledger() is not None:
         # TASK-3176: bind the ledger to the binary that is published: bench/soak evidence must name this githash or the .ino.bin sha prefix
         missing, _status = _build_ledger().check_for_publish(semver.split("+")[0], None, githash, got)
         if missing:
             raise Refuse(f"build ledger is not bound to the published binary {githash} ({got[:12]}), missing: " + "; ".join(missing))
         step(3, f"build ledger bound to the published binary {githash} ({got[:12]})")
-    step(3, f"build files ok: {len(uploads)} assets to upload, .ino.bin (stays in the zip) equals the soaked sha256, {how}, flash zip holds {n_in_zip} files")
+    step(3, f"build files ok: {len(uploads) + len(capture)} assets to upload ({len(capture)} loose capture assets, each equal to its flash zip member "
+            f"and to the release commit), .ino.bin (stays in the zip) equals the soaked sha256, {how}, flash zip holds {n_in_zip} files")
 
     # 3b. Pages manifest (TASK-3240, ADR-321): written into a LOCAL directory and re-read; this script never pushes it
     if args.require_pages and not args.pages_dir:
@@ -504,6 +577,11 @@ def run(args, gh_cmd):
         raise Refuse("the scratch directory must not be inside the build directory")
     body_file = scratch / "body.md"
     body_file.write_text(body, encoding="utf-8", newline="\n")
+    cap_dir = scratch / "capture"
+    cap_dir.mkdir(exist_ok=True)
+    for cap_name, cap_data in capture.items():
+        (cap_dir / cap_name).write_bytes(cap_data)
+    uploads = {**uploads, **{cap_name: cap_dir / cap_name for cap_name in capture}}
     sums = scratch / "SHA256SUMS"
     sums.write_text("".join(f"{sha256_file(p)}  {n}\n" for n, p in uploads.items()), encoding="utf-8", newline="\n")
     assets_all = {**uploads, "SHA256SUMS": sums}
@@ -603,6 +681,9 @@ def run(args, gh_cmd):
     print(f"release   : https://github.com/{tools.slug}/releases/tag/{use_tag}")
     print(f"tag       : {use_tag} -> {commit[:9]}   zip githash {githash}")
     print(f"zip sha256: {sha256_file(local[names['zip']])}  ({names['zip']})")
+    print(f"capture   : {len(capture)} loose assets next to the zip (each equal to its zip member and to the tag):")
+    for cap_name, cap_path in ((n, uploads[n]) for n in capture):
+        print(f"            {sha256_file(cap_path)}  {cap_name}")
     print(f"ledger    : zip key {key} {'FOUND in published-tags.txt: post a short note with the release link '
           'and the earlier zip message id from published-posts.tsv, do not run discord-post-build.sh' if posted else 'not in published-tags.txt: the zip is not posted yet (discord-post-build.sh from a worktree at the tag commit)'}")
     print("then    : #beta-testing announcement per SKILL.md Phase 6.2; read every post back")

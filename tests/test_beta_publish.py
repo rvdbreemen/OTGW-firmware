@@ -35,6 +35,26 @@ _spec.loader.exec_module(bp)
 TAG, SEMVER = "v2.0.0-beta.440", "2.0.0-beta.440"
 EM = "—"
 
+# The capture tools as the repo has them (LF) and as a Windows build zips them (CRLF for .bat and .py): the zip is built from a Windows
+# checkout, so a loose copy that is the zip member differs from the git blob by line endings only. otgw_capture.py imports a sibling module.
+CAPTURE_SRC = {
+    "capture-mqtt-debug.bat": b"@echo off\nrem capture launcher\n",
+    "capture-mqtt-debug.sh": b"#!/usr/bin/env bash\necho capture launcher\n",
+    "capture-mqtt-debug-macos.sh": b"#!/usr/bin/env bash\nexec capture-mqtt-debug.sh\n",
+    "otgw_capture.py": b"import json\nimport sat_log_to_csv\nprint('capture')\n",
+    "sat_log_to_csv.py": b"# sat log parser\n",
+}
+
+
+# The vendored paho wheel: binary, compared byte for byte (the CRLF inside must survive)
+WHEEL_NAME = "paho_mqtt-2.1.0-py3-none-any.whl"
+WHEEL_BYTES = b"PK\x03\x04 not a real wheel, CRLF inside\r\n\x00\xff"
+CAPTURE_NAMES = [*CAPTURE_SRC, WHEEL_NAME]
+
+
+def as_built_on_windows(name, data):
+    return data.replace(b"\n", b"\r\n") if name.endswith((".bat", ".py")) else data
+
 
 def sh(cwd, *a):
     p = subprocess.run(a, cwd=cwd, capture_output=True, text=True, check=True,
@@ -66,6 +86,12 @@ class World:
         sh(self.repo, "git", "remote", "add", "origin", str(self.origin))
         (self.repo / "src").mkdir()
         (self.repo / "src" / "a.cpp").write_text("v0\n")
+        (self.repo / "scripts").mkdir()
+        for cap_name, cap_data in CAPTURE_SRC.items():
+            (self.repo / "scripts" / cap_name).write_bytes(cap_data)
+        (self.repo / "scripts" / "unrelated_tool.py").write_bytes(b"# a host-only tool the capture tool does not import\n")
+        (self.repo / "scripts" / "vendor").mkdir()
+        (self.repo / "scripts" / "vendor" / WHEEL_NAME).write_bytes(WHEEL_BYTES)
         sh(self.repo, "git", "add", "."), sh(self.repo, "git", "commit", "-qm", "base")
         self.base = sh(self.repo, "git", "rev-parse", "HEAD")
         (self.repo / "src" / "a.cpp").write_text("v1\n")
@@ -98,8 +124,11 @@ class World:
         for key in ("app", "fs", "merged", "elf", "safeboot"):
             (self.build / n[key]).write_bytes((key * 100).encode() + githash.encode())
         with zipfile.ZipFile(self.build / n["zip"], "w") as z:
-            for name in (n["app"], n["fs"], n["merged"], "flash_otgw.bat", "flash_otgw.sh", "otgw_capture.py"):
+            for name in (n["app"], n["fs"], n["merged"], "flash_otgw.bat", "flash_otgw.sh"):
                 z.writestr(name, "x" * 50)
+            for name, data in CAPTURE_SRC.items():
+                z.writestr(name, as_built_on_windows(name, data))
+            z.writestr(f"vendor/{WHEEL_NAME}", WHEEL_BYTES)
         self.soaked = hashlib.sha256((self.build / n["app"]).read_bytes()).hexdigest()
 
     def write_verdict(self, verdict="PASS", minutes="60", sha=None):
@@ -332,10 +361,11 @@ class DryRun(Base):
             self.assertIn(flag, c)
         self.assertNotIn("--verify-tag", c)
         self.assertEqual(c[c.index("--target") + 1], w.rel)
-        given = sorted(Path(x).name for x in c if x.endswith((".zip", ".bin", ".elf")) or x.endswith("SHA256SUMS"))
-        # TASK-3116: the app and filesystem images stay inside the flash zip, they are not uploaded one by one
+        given = sorted(Path(x).name for x in c if x.endswith((".zip", ".bin", ".elf", ".bat", ".sh", ".py", ".whl")) or x.endswith("SHA256SUMS"))
+        # TASK-3116: the app and filesystem images stay inside the flash zip, they are not uploaded one by one;
+        # the capture tools go up loose as well (Robert, 2026-12-10)
         loose = [w.names[k] for k in ("zip", "merged", "elf", "safeboot")]
-        self.assertEqual(given, sorted([*loose, "SHA256SUMS"]))
+        self.assertEqual(given, sorted([*loose, "SHA256SUMS", *CAPTURE_NAMES]))
         self.assertEqual(bp.loose_asset_violations(given), [])
         self.assertEqual(w.ledger.read_text().split("\t")[1:], [SEMVER, "ok\n"])
 
@@ -343,10 +373,11 @@ class DryRun(Base):
         w = World(self)
         self.assertEqual(w.run("--dry-run")[0], 0)
         lines = (w.scratch / "SHA256SUMS").read_text().splitlines()
-        self.assertEqual(len(lines), 4)   # TASK-3116: zip, merged-full, elf, safeboot; no inner zip names
+        self.assertEqual(len(lines), 4 + len(CAPTURE_NAMES))   # TASK-3116: zip, merged-full, elf, safeboot, no inner zip names; plus the loose capture assets
         for line in lines:
             digest, name = line.split("  ")
-            self.assertEqual(digest, hashlib.sha256((w.build / name).read_bytes()).hexdigest())
+            path = w.build / name if (w.build / name).exists() else w.scratch / "capture" / name
+            self.assertEqual(digest, hashlib.sha256(path.read_bytes()).hexdigest())
         self.assertFalse((w.build / "SHA256SUMS").exists(), "SHA256SUMS belongs in the scratch dir, not build/")
 
     def test_docs_only_release_commit_accepts_candidate_zip(self):
@@ -546,7 +577,7 @@ class RealRun(Base):
         (r,) = st["releases"]
         self.assertEqual((r["tag"], r["draft"], r["prerelease"]), (TAG, False, True))
         self.assertEqual(st["latest"], "v1.7.10")
-        self.assertEqual(len(r["assets"]), 5)   # TASK-3116: four files and SHA256SUMS; no loose .ino.bin / .littlefs.bin
+        self.assertEqual(len(r["assets"]), 5 + len(CAPTURE_NAMES))   # TASK-3116: four files and SHA256SUMS, no loose .ino.bin / .littlefs.bin; plus the loose capture assets
         create = next(a for a in st["log"] if a[:2] == ["release", "create"])
         for flag in ("--draft", "--prerelease", "--latest=false", "--verify-tag"):
             self.assertIn(flag, create)

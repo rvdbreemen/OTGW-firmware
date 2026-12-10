@@ -4,7 +4,8 @@
 State lives in the directory named by FAKE_GH_DIR: state.json (releases, latest, switches) and store/<id>/<asset>.
 Switches a test can set in state.json to make the fake misbehave like GitHub can:
   auth_fail, drop_asset (the last asset is not stored), shrink_asset (the first asset is cut short),
-  corrupt_download (the first asset comes back with a changed byte), patch_makes_latest, delete_fails.
+  corrupt_download (the first asset comes back with a changed byte), patch_makes_latest, delete_fails,
+  drop_asset_named (the asset of that name is not stored).
 It enforces what GitHub enforces: a body over 125000 characters is HTTP 422, --verify-tag needs the tag on origin.
 """
 import json
@@ -132,6 +133,8 @@ def main(a):
         (D / "store" / str(rid)).mkdir(parents=True, exist_ok=True)
         stored = {}
         keep = assets[:-1] if st.get("drop_asset") else assets
+        if st.get("drop_asset_named"):
+            keep = [p for p in keep if Path(p).name != st["drop_asset_named"]]
         for n, p in enumerate(keep):
             data = Path(p).read_bytes()
             if st.get("shrink_asset") and n == 0:
