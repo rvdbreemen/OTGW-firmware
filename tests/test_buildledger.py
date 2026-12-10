@@ -211,12 +211,13 @@ class BuildPyHook(unittest.TestCase):
 
 
 class SameBinaryRule(unittest.TestCase):
-    """TASK-3358 (Robert, DM reply "B", id 1580467253013512273): a rebuild whose `git diff --quiet <benched> <release> -- src/ data/ i18n/ platformio.ini`
+    """TASK-3358 (Robert, DM reply "B", id 1580467253013512273): a rebuild whose `git diff --quiet <benched> <release> -- <SAME_BINARY_PATHS>`
     is empty counts as the same binary, with ONE ledger note line that holds the command and its exit code. The check runs git itself, so the
-    note alone is never trusted. i18n/ is in the pathspec because the language packs live in the repo root (build.py stages i18n/*.json into the
-    LittleFS image), not under data/: with the literal `src/ data/ platformio.ini` the TASK-3350 pair would pass."""
+    note alone is never trusted. The list is `src/ data/ platformio.ini` plus the other image inputs (coordinator, 10 Dec 2026 07:48): i18n/ (the
+    language packs live in the repo root, build.py stages them into the LittleFS image, so the literal list lets the b0f20d6 to fc7732f pair through),
+    partitions_otgw_esp32.csv, build.py, safeboot/ and the build scripts named in scripts/buildledger.py."""
 
-    CMD = "git diff --quiet {old} {new} -- src/ data/ i18n/ platformio.ini"
+    CMD = "git diff --quiet {old} {new} -- " + " ".join(BL.SAME_BINARY_PATHS)
 
     @classmethod
     def setUpClass(cls):
@@ -225,6 +226,7 @@ class SameBinaryRule(unittest.TestCase):
         for rel, text in (("src/OTGW-firmware/a.ino", "int a;\n"), ("i18n/de.json", '{"k": "eins"}\n'), ("platformio.ini", "[env]\n"), ("docs/x.md", "x\n")):
             (cls.repo / rel).parent.mkdir(parents=True, exist_ok=True)
             (cls.repo / rel).write_text(text, encoding="utf-8", newline="\n")
+        cls.tick = 0                                              # fixed commit dates: the hashes are the same on every run
         cls.git("init", "-q", "-b", "dev")
         cls.git("add", "-A")
         cls.base = cls.commit("base")
@@ -232,6 +234,7 @@ class SameBinaryRule(unittest.TestCase):
         cls.src = cls.change("src/OTGW-firmware/a.ino", "int b;\n", "src change")
         cls.i18n = cls.change("i18n/de.json", '{"k": "zwei"}\n', "i18n only")
         cls.ini = cls.change("platformio.ini", "[env]\nx=1\n", "platformio.ini change")
+        cls.tool = cls.change("scripts/some_tool.py", "print(1)\n", "a tool outside the image inputs")
 
     @classmethod
     def tearDownClass(cls):
@@ -240,17 +243,28 @@ class SameBinaryRule(unittest.TestCase):
     @classmethod
     def git(cls, *args):
         import subprocess
+        date = "2026-12-10T08:%02d:%02d+00:00" % (cls.tick // 60, cls.tick % 60)
+        env = {**os.environ, "GIT_AUTHOR_DATE": date, "GIT_COMMITTER_DATE": date}
         return subprocess.run(["git", "-C", str(cls.repo), "-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "core.autocrlf=false", *args],
-                              capture_output=True, text=True, check=True).stdout.strip()
+                              capture_output=True, text=True, check=True, env=env).stdout.strip()
 
     @classmethod
     def commit(cls, msg):
-        cls.git("commit", "-q", "-m", msg)
-        return cls.git("rev-parse", "--short=9", "HEAD")
+        # check_for_publish reads a githash as a hex token with at least one letter (HEX in scripts/buildledger.py): a test hash of digits only is
+        # redone with another message, deterministically (fixed dates), so the hashes are the same on every run
+        for attempt in range(10):
+            cls.tick += 1
+            cls.git("commit", "-q", "-m", msg + (f" #{attempt}" if attempt else ""))
+            sha = cls.git("rev-parse", "--short=9", "HEAD")
+            if any(c in "abcdef" for c in sha):
+                return sha
+            cls.git("reset", "-q", "--soft", "HEAD~1")
+        raise AssertionError("no fixture hash with a letter")
 
     @classmethod
     def change(cls, rel, text, msg):
         cls.git("checkout", "-q", cls.base)                      # every change is its own commit on top of the base
+        (cls.repo / rel).parent.mkdir(parents=True, exist_ok=True)
         (cls.repo / rel).write_text(text, encoding="utf-8", newline="\n")
         cls.git("add", "-A")
         return cls.commit(msg)
@@ -303,6 +317,18 @@ class SameBinaryRule(unittest.TestCase):
     def test_a_platformio_ini_change_is_refused(self):
         self.assertIn("platformio.ini", " ".join(self.ledger(self.base, self.ini)))
 
+    def test_a_tool_that_is_no_image_input_does_not_block_the_same_binary(self):
+        self.assertEqual(self.ledger(self.base, self.tool), [])
+
+    def test_every_listed_image_input_refuses_when_it_changes(self):
+        self.assertGreaterEqual(len(BL.SAME_BINARY_PATHS), 13)
+        for path in BL.SAME_BINARY_PATHS:
+            rel = path + "x.txt" if path.endswith("/") else path
+            release = self.change(rel, "changed " + path + "\n", "change " + path)
+            missing = self.ledger(self.base, release)
+            self.assertEqual(len(missing), 2, path)
+            self.assertIn(rel, " ".join(missing), path)
+
     def test_the_literal_pathspec_without_i18n_would_let_the_i18n_pair_through(self):
         # why i18n/ is in the pathspec: with Robert's literal `src/ data/ platformio.ini` the language pack change is an empty diff
         old = BL.SAME_BINARY_PATHS
@@ -324,7 +350,7 @@ class SameBinaryRule(unittest.TestCase):
         self.assertNotIn("2b6d422", " ".join(missing))
 
     def test_the_real_575_579_pairs_pass_and_the_real_3350_pair_is_refused(self):
-        real = (("4a1abd8", "95f98c0"), ("cccc48e", "5466af9"))
+        real = (("4a1abd8", "95f98c0"), ("cccc48e", "5466af9"), ("a16d81378", "c0e3ee075"))
         probe = ("b0f20d6", "fc7732f")
         import subprocess
         for sha in [h for pair in real for h in pair] + list(probe):

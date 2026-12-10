@@ -145,10 +145,26 @@ def names(text, githash, ino_sha):
     return bool((githash and githash.lower()[:7] in low) or (ino_sha and ino_sha.lower()[:12] in low))
 
 
-# The inputs of the app image and the LittleFS image. i18n/ is here although Robert's decision "B" names `src/ data/ platformio.ini`: the language packs
-# live in the repo root (build.py stages i18n/*.json into the LittleFS image), there is no root data/ (data_dir is src/OTGW-firmware/data, under src/), so
-# without i18n/ the TASK-3350 pair (data i18n/de.json differs) gives an empty diff and would count as the same binary.
-SAME_BINARY_PATHS = ("src/", "data/", "i18n/", "platformio.ini")
+# The inputs of the images that are flashed (the app image, the LittleFS image, the safeboot updater and the partition table). Robert's decision "B"
+# names `src/ data/ platformio.ini`; the coordinator's decision of 10 Dec 2026 07:48 (stricter only: a refusal costs one bench line, a false "same
+# binary" breaks the soaked-equals-published rule) adds the rest. Each entry with the line that shows it is an input:
+#   src/                              platformio.ini:13 src_dir, :14 data_dir = src/OTGW-firmware/data (so data/ under src/ is covered), :20 lib_extra_dirs = src/libraries
+#   data/                             Robert's literal list; there is no root data/ (git ls-files data prints nothing)
+#   i18n/                             build.py:1072-1073 stages i18n/*.json into the LittleFS image (scripts/webui_pages.py:98 stage_i18n_packs)
+#   platformio.ini                    build flags, board, libraries
+#   partitions_otgw_esp32.csv         platformio.ini:242 board_build.partitions; build.py:93 firmware_offset is its app0 offset
+#   build.py                          build.py:941 stage_data_dir (LittleFS image), :2522-2534 builds the safeboot updater
+#   safeboot/                         build.py:2457 SAFEBOOT_DIR, :2532 `platformio run -d safeboot`: its own PlatformIO project, flashed at the factory partition
+#   scripts/webui_pages.py            build.py:67 import, :963 write_pages; scripts/platformio_webui.py:18-20 write_update_header, write_asset_headers
+#   scripts/platformio_webui.py       platformio.ini:30 pre: script, writes the headers that are compiled in
+#   scripts/platformio_version.py     platformio.ini:28 pre: script, updates version.h; scripts/autoinc-semver.py is what it runs (platformio_version.py:25)
+#   scripts/autoinc-semver.py
+#   scripts/patch_pio_libs.py         platformio.ini:29 pre: script, patch 4 changes the compiled AsyncTCP (patch_pio_libs.py:12-13, ADR-232)
+#   scripts/asynctcp_patch.py         the stored fix that patch_pio_libs.py applies (patch_pio_libs.py:13)
+# The literal `src/ data/ platformio.ini` alone lets the language-pack pair b0f20d6 to fc7732f (i18n/de.json) through: i18n/ lives in the repo root.
+SAME_BINARY_PATHS = ("src/", "data/", "i18n/", "platformio.ini", "partitions_otgw_esp32.csv", "build.py", "safeboot/",
+                     "scripts/webui_pages.py", "scripts/platformio_webui.py", "scripts/platformio_version.py", "scripts/autoinc-semver.py",
+                     "scripts/patch_pio_libs.py", "scripts/asynctcp_patch.py")
 EXIT_ZERO = re.compile(r"\bexit(?:s|ed)?(?:\s+code)?\s*[:=]?\s*0\b", re.I)
 
 
@@ -190,7 +206,7 @@ def check_for_publish(build, directory=None, githash=None, ino_sha=None, repo=No
       - with githash/ino_sha (beta_publish passes the githash of the RELEASE commit and the sha256 of the .ino.bin it uploads): the build lines
         carry both, the bench line and the soak line (or a waiver) name that githash or the sha prefix, so a bench of another binary does not count.
         Exception (Robert, DM reply "B"): a bench, soak or waiver line that names another COMMIT counts when that commit is the same binary as the
-        release, see same_binary(): `git diff --quiet <benched> <release> -- src/ data/ i18n/ platformio.ini` exits 0 (run here, in `repo`, default
+        release, see same_binary(): `git diff --quiet <benched> <release> -- <SAME_BINARY_PATHS>` exits 0 (run here, in `repo`, default
         this repository) and one 'note' line holds that command and its exit code 0.
     'issue' lines never block; they are listed so the human reads them."""
     path = ledger_path(build, directory)
