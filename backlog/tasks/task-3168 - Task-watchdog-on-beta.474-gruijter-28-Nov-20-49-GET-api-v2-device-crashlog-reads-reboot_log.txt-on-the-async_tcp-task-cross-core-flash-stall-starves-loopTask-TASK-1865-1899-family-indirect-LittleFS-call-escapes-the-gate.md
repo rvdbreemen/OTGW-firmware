@@ -8,7 +8,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-28T21:29:00Z'
-updated_date: '2026-12-10T19:55:39Z'
+updated_date: '2026-12-10T21:43:36Z'
 labels:
   - bug
 milestone: 2.0.0
@@ -49,6 +49,10 @@ Bench-tester 2026-11-29 (beta.504+b4467c7 on .63, evidence OTGW-field-data/bench
 Waiver AC3 (Robert, interactive 20:13 on 2026-12-10, relayed by the coordinator): "Force them to done if needed, you have my permission to evaluate the options, the optimal is that they move to done when the code has landed in dev branch and is in a build. ... or move them to done when the AC is not expected to be forfilled soon."
 
 Waiver AC4 (Robert, interactive 20:13 on 2026-12-10, relayed by the coordinator): "Force them to done if needed, you have my permission to evaluate the options, the optimal is that they move to done when the code has landed in dev branch and is in a build. ... or move them to done when the AC is not expected to be forfilled soon."
+
+Waiver AC3 (Robert, interactive 20:13): "'Force them to done if needed, you have my permission to evaluate the options, the optimal is that they move to done when the code has landed in dev branch and is in a build. ... or move them to done when the AC is not expected to be forfilled soon.'"
+
+Waiver AC4 (Robert, interactive 20:13): "'Force them to done if needed, you have my permission to evaluate the options, the optimal is that they move to done when the code has landed in dev branch and is in a build. ... or move them to done when the AC is not expected to be forfilled soon.'"
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

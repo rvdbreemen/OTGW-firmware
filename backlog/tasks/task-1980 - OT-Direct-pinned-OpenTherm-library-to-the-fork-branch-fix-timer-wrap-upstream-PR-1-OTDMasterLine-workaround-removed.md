@@ -7,7 +7,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-15T16:03:00Z'
-updated_date: '2026-12-10T19:54:54Z'
+updated_date: '2026-12-10T21:42:18Z'
 labels:
   - otdirect
   - upstream
@@ -66,6 +66,8 @@ otgw-architect verification 2026-11-27 21:xx (D-class triage): kept. Only AC5 is
 2026-12-10 backlog audit: code on origin/dev (9918e9b88), first in beta.339 (git tag --contains). ACs 1-4, 6, 7 were ticked earlier with bench evidence (89 min past 2^31 and 2^32 us on .61).
 
 Waiver AC5 (Robert, interactive 20:13 on 2026-12-10, relayed by the coordinator): "Force them to done if needed, you have my permission to evaluate the options, the optimal is that they move to done when the code has landed in dev branch and is in a build. ... or move them to done when the AC is not expected to be forfilled soon."
+
+Waiver AC5 (Robert, interactive 20:13): "'Force them to done if needed, you have my permission to evaluate the options, the optimal is that they move to done when the code has landed in dev branch and is in a build. ... or move them to done when the AC is not expected to be forfilled soon.'"
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

@@ -7,7 +7,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-26T16:24:00Z'
-updated_date: '2026-12-10T19:55:03Z'
+updated_date: '2026-12-10T21:42:29Z'
 labels:
   - debug
 milestone: 2.1.0
@@ -60,6 +60,10 @@ Plan v2 (coordinator 18:5x, replaces the mutex idea): NO lock. (1) New helper _d
 Waiver AC1 (Robert, interactive 20:13 on 2026-12-10, relayed by the coordinator): "Force them to done if needed, you have my permission to evaluate the options, the optimal is that they move to done when the code has landed in dev branch and is in a build. ... or move them to done when the AC is not expected to be forfilled soon."
 
 Waiver AC4 (Robert, interactive 20:13 on 2026-12-10, relayed by the coordinator): "Force them to done if needed, you have my permission to evaluate the options, the optimal is that they move to done when the code has landed in dev branch and is in a build. ... or move them to done when the AC is not expected to be forfilled soon."
+
+Waiver AC1 (Robert, interactive 20:13): "'Force them to done if needed, you have my permission to evaluate the options, the optimal is that they move to done when the code has landed in dev branch and is in a build. ... or move them to done when the AC is not expected to be forfilled soon.'"
+
+Waiver AC4 (Robert, interactive 20:13): "'Force them to done if needed, you have my permission to evaluate the options, the optimal is that they move to done when the code has landed in dev branch and is in a build. ... or move them to done when the AC is not expected to be forfilled soon.'"
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

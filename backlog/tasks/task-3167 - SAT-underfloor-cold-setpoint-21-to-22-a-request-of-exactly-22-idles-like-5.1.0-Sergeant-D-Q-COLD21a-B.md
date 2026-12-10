@@ -7,7 +7,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-28T21:25:00Z'
-updated_date: '2026-12-10T20:06:46Z'
+updated_date: '2026-12-10T21:43:17Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -59,6 +59,8 @@ Bench-tester 2026-11-29 10:2x: AC5 ticked on the rewritten wording (Robert's dec
 2026-12-10 backlog audit: AC1, AC2, AC3, AC5 ticked earlier; code on origin/dev (03eeeae45), first in beta.504 (git tag --contains). SAT behaviour untouched by this audit, status only.
 
 Waiver AC4 (Robert, interactive 20:13 on 2026-12-10, relayed by the coordinator): "Force them to done if needed, you have my permission to evaluate the options, the optimal is that they move to done when the code has landed in dev branch and is in a build. ... or move them to done when the AC is not expected to be forfilled soon."
+
+Waiver AC4 (Robert, interactive 20:13): "'Force them to done if needed, you have my permission to evaluate the options, the optimal is that they move to done when the code has landed in dev branch and is in a build. ... or move them to done when the AC is not expected to be forfilled soon.'"
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
