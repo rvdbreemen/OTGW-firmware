@@ -255,6 +255,92 @@ class Downgrade(Base):
         self.assertEqual(rc, 0, out + err)
         self.assertNotIn("DOWNGRADE", out)
 
+    # --- a channels.json the guard cannot read (second reviewer, finding 6) ---------------------------------------------------------
+    EXPLICIT = ("--partition-layout", "safeboot3", "--needs-usb-from", "none")     # with these the later steps never read channels.json
+
+    @staticmethod
+    def change_pages(w, text=None):
+        """Replace channels.json on origin/gh-pages (text=None deletes it), the way someone else's push would."""
+        seed = w.tmp / "pages-seed"
+        if text is None:
+            sh(seed, "git", "rm", "-q", "channels.json")
+        else:
+            (seed / "channels.json").write_text(text, encoding="utf-8")
+            sh(seed, "git", "add", "channels.json")
+        sh(seed, "git", "commit", "-qm", "pages: channels.json changed")
+        sh(seed, "git", "push", "-q", "origin", "gh-pages")
+        w.pages_before = w.pages_tip()
+
+    # parses, publish() accepts it (it only overwrites the beta entry), but it is not a valid channels document: it names beta.450 without saying so properly
+    INVALID_BUT_PARSEABLE = (
+        ("beta entry without tag and manifest", '{"schema": 1, "stable": null, "beta": {"version": "2.0.0-beta.450"}}'),
+        ("tag that is not v + version", '{"schema": 1, "stable": null, "beta": {"version": "2.0.0-beta.450", "tag": "v2.0.0-beta.451", '
+                                        '"manifest": "releases/v2.0.0-beta.451/manifest.json"}}'),
+        ("manifest path that is not releases/<tag>/manifest.json", '{"schema": 1, "stable": null, "beta": {"version": "2.0.0-beta.450", '
+                                                                   '"tag": "v2.0.0-beta.450", "manifest": "elsewhere/manifest.json"}}'))
+
+    def test_a_channels_json_that_parses_but_is_not_valid_fails_closed_even_with_explicit_layout_flags(self):
+        """The guard compares against channels.json. When validation failed it used to treat that as 'nothing to compare', and with explicit layout
+        flags nothing else read the file either: publish() only overwrites the beta entry. Any beta, however old, then replaced what Pages offered."""
+        for what, text in self.INVALID_BUT_PARSEABLE:
+            with self.subTest(what):
+                w = PagesWorld(self)
+                w.two_dry_runs_on_record()
+                self.change_pages(w, text)
+                rc, out, err, chk = go(w, "--yes-publish", *self.EXPLICIT)
+                self.assertEqual(rc, 2, out + err)
+                self.assertIn("channels.json", err)
+                self.assertIn("cannot be read or is not valid", err)
+                self.assertIn("--allow-pages-downgrade", err)
+                self.assertEqual(w.pages_tip(), w.pages_before, "nothing pushed to gh-pages")
+                self.assertNotIn(tb.TAG, sh(w.origin, "git", "tag"), "refused in step 3c: no tag pushed")
+                self.assertEqual(w.state().get("releases", []), [], "no draft was created")
+
+    def test_an_unparseable_channels_json_is_refused(self):
+        """Green on the code from before this finding too: publish() refuses a file that is not JSON (later, in other words). Pinned so the fix
+        keeps it refused; no flag is offered that could not help, because publish() refuses it whatever the flag says."""
+        for what, text in (("invalid json", "not json {"), ("empty file", "")):
+            with self.subTest(what):
+                w = PagesWorld(self)
+                w.two_dry_runs_on_record()
+                self.change_pages(w, text)
+                for flags in (self.EXPLICIT, (*self.EXPLICIT, "--allow-pages-downgrade")):
+                    rc, out, err, chk = go(w, "--yes-publish", *flags)
+                    self.assertEqual(rc, 2, out + err)
+                    self.assertIn("channels.json", err)
+                    self.assertEqual(w.pages_tip(), w.pages_before, "nothing pushed to gh-pages")
+                    self.assertEqual(w.state().get("releases", []), [], "no draft was created")
+
+    def test_the_dry_run_refuses_an_invalid_channels_json_too(self):
+        w = PagesWorld(self)
+        self.change_pages(w, self.INVALID_BUT_PARSEABLE[0][1])
+        rc, out, err, _ = go(w, "--dry-run", *self.EXPLICIT)
+        self.assertEqual(rc, 2, out + err)
+        self.assertIn("cannot be read or is not valid", err)
+
+    def test_the_flag_lets_an_invalid_channels_json_be_replaced_and_says_the_check_was_skipped(self):
+        w = PagesWorld(self)
+        w.two_dry_runs_on_record()
+        self.change_pages(w, self.INVALID_BUT_PARSEABLE[0][1])
+        lines = []
+        with mock.patch.object(bp, "ledger_publish_line", lambda build, fact, evidence="": lines.append(fact)):
+            rc, out, err, chk = go(w, "--yes-publish", "--allow-pages-downgrade", *self.EXPLICIT)
+        self.assertEqual(rc, 0, out + err)
+        self.assertEqual(w.pages_channels()["beta"]["tag"], tb.TAG)
+        self.assertRegex(out, r"\[3c\] DOWNGRADE CHECK SKIPPED by --allow-pages-downgrade: channels.json on gh-pages cannot be read or is not valid")
+        self.assertRegex(out, r"pages\s+:.*downgrade check skipped \(--allow-pages-downgrade\)")
+        self.assertTrue(any("check SKIPPED" in f and "decision, nothing pushed yet" in f for f in lines), lines)
+
+    def test_no_channels_json_at_all_is_a_first_publication_and_needs_no_flag(self):
+        """Nothing to move backwards from. Green on the code from before this finding too: pinned so the fix does not turn it into a refusal."""
+        w = PagesWorld(self)
+        w.two_dry_runs_on_record()
+        self.change_pages(w, None)
+        rc, out, err, _ = go(w, "--yes-publish", *self.EXPLICIT)
+        self.assertEqual(rc, 0, out + err)
+        self.assertEqual(w.pages_channels()["beta"]["tag"], tb.TAG)
+        self.assertNotIn("DOWNGRADE", out)
+
 
 class SkippingIt(Base):
     def test_no_pages_skips_loudly_clones_nothing_and_says_so_in_the_report(self):

@@ -475,11 +475,18 @@ def prepare_pages(tools, args, scratch, tag, semver, githash, commit, local, nam
                      f"{strip_credentials((p.stderr or p.stdout).strip())}")
     pg = Tools(clone, tools.gh_cmd, tools.slug)
     prev = pg.git("rev-parse", "HEAD").stdout.strip()
-    downgrade_from = None
+    downgrade_from = unreadable = None
     try:
         current = rmod.validate_channels(json.loads((clone / "channels.json").read_text(encoding="utf-8"))).get("beta")
-    except (OSError, ValueError, rmod.ManifestError):
-        current = None          # unreadable channels.json: nothing to compare; the steps below refuse when they cannot go on
+    except FileNotFoundError:
+        current = None          # no channels.json on gh-pages yet: a first publication, nothing to move backwards
+    except (OSError, ValueError, rmod.ManifestError) as e:
+        current, unreadable = None, e
+    if unreadable is not None:  # fail closed: a file that cannot be checked may name a newer beta, and publish() overwrites its beta entry without looking
+        if not args.allow_pages_downgrade:
+            raise Refuse(f"channels.json on {PAGES_BRANCH} cannot be read or is not valid ({unreadable}): whether {tag} would move the in-app "
+                         "update backwards cannot be checked. Repair it on gh-pages, or pass --allow-pages-downgrade if replacing it is meant")
+        unreadable = str(unreadable)
     if current:
         try:
             older = rmod._less(semver, current["version"])      # semver precedence, numeric per identifier: beta.1000 is newer than beta.99
@@ -526,6 +533,7 @@ def prepare_pages(tools, args, scratch, tag, semver, githash, commit, local, nam
     name = tools.git("config", "user.name", check=False).stdout.strip() or "OTGW beta_publish"
     email = tools.git("config", "user.email", check=False).stdout.strip() or "noreply@users.noreply.github.com"
     plan = {"dir": clone, "prev": prev, "new": None, "layout": layout, "usb_from": usb_from, "stat": "", "downgrade_from": downgrade_from,
+            "check_skipped": unreadable,
             "identity": (name, email)}
     if not pg.git("status", "--porcelain").stdout.strip():
         return plan
@@ -870,8 +878,15 @@ def run(args, gh_cmd):
             print(pages["stat"])
             if pages["downgrade_from"]:
                 step("3c", f"DOWNGRADE allowed by --allow-pages-downgrade: channels.json names {pages['downgrade_from']} now, {args.tag} replaces it")
+                if not args.dry_run:        # a decision taken before anything is pushed, not an outcome
+                    ledger_publish_line(semver.split("+")[0], f"Pages DOWNGRADE allowed (--allow-pages-downgrade; decision, nothing pushed yet): "
+                                                              f"{pages['downgrade_from']} -> {args.tag}", "")
+            elif pages["check_skipped"]:
+                step("3c", f"DOWNGRADE CHECK SKIPPED by --allow-pages-downgrade: channels.json on {PAGES_BRANCH} cannot be read or is not valid "
+                           f"({pages['check_skipped']}), {args.tag} replaces whatever it names")
                 if not args.dry_run:
-                    ledger_publish_line(semver.split("+")[0], f"Pages DOWNGRADE allowed (--allow-pages-downgrade): {pages['downgrade_from']} -> {args.tag}", "")
+                    ledger_publish_line(semver.split("+")[0], f"Pages downgrade check SKIPPED (--allow-pages-downgrade; decision, nothing pushed yet): "
+                                                              f"channels.json cannot be read or is not valid ({pages['check_skipped']})", "")
         else:
             step("3c", f"origin/{PAGES_BRANCH} already has {args.tag} with these images: nothing to commit")
 
@@ -1011,7 +1026,8 @@ def run(args, gh_cmd):
     elif pages["new"]:
         print(f"pages     : {PAGES_BRANCH} {pages['prev'][:9]}..{pages['new'][:9]} pushed, channels.json names {args.tag}, "
               "check PASS before and after the publish"
-              + (f"; DOWNGRADE from {pages['downgrade_from']} (--allow-pages-downgrade)" if pages["downgrade_from"] else ""))
+              + (f"; DOWNGRADE from {pages['downgrade_from']} (--allow-pages-downgrade)" if pages["downgrade_from"] else "")
+              + ("; downgrade check skipped (--allow-pages-downgrade)" if pages["check_skipped"] else ""))
     else:
         print(f"pages     : {PAGES_BRANCH} already had {args.tag}, nothing to push, check PASS before and after the publish")
     print(f"capture   : {len(capture)} loose assets next to the zip (each equal to its zip member and to the tag):")
