@@ -5,6 +5,29 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [2.0.0-beta.581] - 2026-12-10
+
+Build in this beta: beta.581 (previous public beta: beta.574; beta.575 to beta.580 were internal or alpha builds). Full notes: `docs/releases/RELEASE_NOTES_2.0.0-beta.581.md`.
+
+### Added
+- SAT page: card "Extra rooms (zones)" in the Technical view, one row per zone with room, target and active state, hidden at none; en, nl, de, el (TASK-3019).
+- `sat/status` field `sh_write` shows "unsupported" when the boiler answers Unknown-DataID to the SH= write (TASK-3003).
+- Capture upload: a long-run capture that needs more than one zip part becomes ONE tar.xz with the hours unpacked, `--zip` keeps the old build (TASK-3166).
+
+### Changed
+- SAT cold cutoff: underfloor has no hysteresis (heating resumes above the cold setpoint), radiators keep 0.5 C (TASK-3253, ADR-322).
+- `sat/sh_rejected` is true only when the boiler answers Data-Invalid to SH=, no longer on Unknown-DataID (TASK-3003).
+- Web UI: a SAT room and target older than 150 s are not drawn as live after failed `sat/status` polls (TASK-3321).
+- `/update` reads device/info up to 3 times, keeps the file picker and names the cause when the unit cannot be read (TASK-3320).
+- Monitor graph asks for the device history again after a failed load: 4, 8, 16, 30 and 30 s, at most 5, only while the Graph tab is shown (TASK-3323).
+- Telnet debug: prefix and body of a DebugTf/DebugTln line go out in one buffer with one print, a long line is cut with `~` and keeps CRLF (TASK-3107).
+- `flash_esp.py` prints the partition-table refusal on stdout and stderr and names `--migrate` (TASK-3145).
+
+### Known issues
+- A board without PSRAM can answer 503 for a moment when many requests arrive at once; the page retries.
+- A unit with little free memory can fail to load the SAT page for a while (cause open).
+- An empty Monitor graph that does not recover was seen once on a bench unit; cause not proven (TASK-3323).
+
 ## [2.0.0-beta.574] - 2026-12-07
 
 Build in this beta: beta.574 (previous public beta: beta.558; beta.559 to beta.573 were internal or alpha builds). Full notes: `docs/releases/RELEASE_NOTES_2.0.0-beta.574.md`.
@@ -1464,7 +1487,8 @@ Legacy release. See git history for details.
 
 Legacy releases. See git history for details.
 
-[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.574...HEAD
+[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.581...HEAD
+[2.0.0-beta.581]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.574...v2.0.0-beta.581
 [2.0.0-beta.574]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.558...v2.0.0-beta.574
 [2.0.0-beta.558]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.537...v2.0.0-beta.558
 [2.0.0-beta.537]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.535...v2.0.0-beta.537
