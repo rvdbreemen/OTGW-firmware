@@ -9,6 +9,8 @@ documents_shipped: false
 verified_in: []
 supersedes: []
 superseded_by: null
+related:
+  - "ADR-340"
 ---
 # ADR-090 Re-entrancy Guard Pattern for Shared Scratch Buffers
 

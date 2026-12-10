@@ -14546,6 +14546,84 @@
         "supersedes": [],
         "superseded_by": null
       }
+    },
+    {
+      "id": "ADR-340",
+      "title": "The 5.1.0 curve advice as built: about 630 B of RAM, a v2 file of closed days written on change, a reset that keeps the coefficient settle, and log and MQTT rules (amends ADR-310 and ADR-331)",
+      "path": "ADR-340-the-5-1-0-curve-advice-as-built-about-630-b-of-ram-a-v2-file-of-closed-days-written-on-change-a-reset-that-keeps-the-coefficient-settle-and-log-and-mqtt-rules-amends-adr-310-and-adr-331.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-12-11",
+      "decision_summary": "The 5.1.0 advisor as built on lane/task-3173 is the contract of ADR-310 decision 9, with the seven rules below.",
+      "topics": [
+        "curve-advice",
+        "logging",
+        "persistence",
+        "reset",
+        "sat"
+      ],
+      "aliases": [
+        "advice_reset settle",
+        "sat_advice7d.json v2",
+        "SATADVS",
+        "TASK-3173"
+      ],
+      "components": [
+        "SAT 5.1.0 curve advice store and file (SATcontrol.ino)"
+      ],
+      "symbols": [
+        "SAT_A5_FILE_BUF",
+        "satA5ApplyReset",
+        "satA5Format",
+        "satA5Parse",
+        "satA5Restore",
+        "satA5Save"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Keep the advice read-only: it never changes a setting, the coefficient, or what SAT sends to the boiler.",
+          "Store only the closed days, the last-seen coefficient and the settle start in /satadvice7d.json version 2, within SATA5FILEBUF, and write it only when that content changes.",
+          "Keep the KEEPLIST entry equal to SATA5FILEBUF and the sum within KEEPTOTALMAX.",
+          "Build the file text in a per-call buffer on the loop task.",
+          "On a reset, clear the samples, the histograms and the closed days, keep the coefficient-settle state, and rewrite the file without days in the same loop pass.",
+          "Write SATADVS, SATADVD, SATADVE and SATADVX with the names and cadence of rule 5, on telnet only."
+        ],
+        "must_not": [
+          "Persist per-sample data or today's histograms.",
+          "Read a version-1 file into the version-2 store.",
+          "End or restart a coefficient settle from a reset.",
+          "Publish a retained advice topic, or add an HA discovery row."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "TASK-3173 host tests on the real pure block: the oracle match (AC7, AC8, AC19, AC20); the worst-case file fits SATA5FILEBUF; version-1 and garbage text give an empty store.",
+          "A host run of the real reset path with an in-memory LittleFS stub (TASK-3173 AC13), red on the pre-fix state and green on the fix:",
+          "a reset clears the days in RAM and in the file in one pass, and the file then holds no days;",
+          "a tick 2 h after a coefficient change and 1 h after a reset is still rejected by the settle;",
+          "a restore from a missing or an empty file gives an empty store.",
+          "The log round trip (TASK-3173 AC4, AC15): the four lines from the real format code parse in scripts/satlogtocsv.py. A test asserts that SATADVS is the sample line, SATADVE the evaluation line, and that SATADVX is written every hour.",
+          "The build (TASK-3173 AC3): the static DRAM and flash delta between the old and the new esp32-combo build; the KEEPLIST staticassert.",
+          "The bench (otgw-bench-tester, TASK-3173 AC6):",
+          "SATADVS lines appear per accepted sample, and SATADVX every hour;",
+          "after POST /api/v2/sat/advicereset, the status shows insufficientsamples with samplecount 0, and /satadvice7d.json holds no days;",
+          "a reboot keeps the closed days;",
+          "the loop task's stack high-water mark is read once, before and after this build."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
     }
   ],
   "relationships": [
@@ -16398,6 +16476,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-090",
+      "target": "ADR-340",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-091",
       "target": "ADR-080",
       "type": "related",
@@ -16808,6 +16892,12 @@
     {
       "source": "ADR-101",
       "target": "ADR-255",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-101",
+      "target": "ADR-340",
       "type": "related",
       "resolved": true
     },
@@ -23100,6 +23190,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-310",
+      "target": "ADR-340",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-311",
       "target": "ADR-199",
       "type": "related",
@@ -23604,6 +23700,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-331",
+      "target": "ADR-340",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-332",
       "target": "ADR-199",
       "type": "related",
@@ -23780,6 +23882,30 @@
     {
       "source": "ADR-338",
       "target": "ADR-333",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-340",
+      "target": "ADR-090",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-340",
+      "target": "ADR-101",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-340",
+      "target": "ADR-310",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-340",
+      "target": "ADR-331",
       "type": "related",
       "resolved": true
     }

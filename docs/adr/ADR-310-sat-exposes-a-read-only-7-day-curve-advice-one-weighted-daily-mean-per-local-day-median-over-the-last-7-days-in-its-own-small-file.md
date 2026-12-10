@@ -11,6 +11,7 @@ supersedes: []
 superseded_by: null
 related:
   - "ADR-319"
+  - "ADR-340"
 topics:
   - "sat"
   - "heating-curve-self-tune"

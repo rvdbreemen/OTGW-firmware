@@ -12,6 +12,7 @@ superseded_by: null
 related:
   - "ADR-248"
   - "ADR-255"
+  - "ADR-340"
 ---
 # ADR-101: Flat Per-Value MQTT Topics Over Aggregated JSON Payloads
 
