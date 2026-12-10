@@ -1,0 +1,44 @@
+{
+  "nopsram-390-dark": {
+    "card": false,
+    "cardText": null,
+    "telemetryWordOnPage": false,
+    "cards": 1,
+    "cardHtmlSha256": null
+  },
+  "nopsram-390-light": {
+    "card": false,
+    "cardText": null,
+    "telemetryWordOnPage": false,
+    "cards": 1,
+    "cardHtmlSha256": null
+  },
+  "nopsram-1280-dark": {
+    "card": false,
+    "cardText": null,
+    "telemetryWordOnPage": false,
+    "cards": 1,
+    "cardHtmlSha256": null
+  },
+  "psram-390-dark": {
+    "card": true,
+    "cardText": "Remote telemetry ExperimentalSend remote telemetryExperimental. Off unless you say yes. Turning it off stops sending at ",
+    "telemetryWordOnPage": true,
+    "cards": 2,
+    "cardHtmlSha256": "db22e8f4a5787bd0d7f72426758ee5d6706d255fea3645049a328d037c22bc2d"
+  },
+  "psram-390-light": {
+    "card": true,
+    "cardText": "Remote telemetry ExperimentalSend remote telemetryExperimental. Off unless you say yes. Turning it off stops sending at ",
+    "telemetryWordOnPage": true,
+    "cards": 2,
+    "cardHtmlSha256": "db22e8f4a5787bd0d7f72426758ee5d6706d255fea3645049a328d037c22bc2d"
+  },
+  "psram-1280-dark": {
+    "card": true,
+    "cardText": "Remote telemetry ExperimentalSend remote telemetryExperimental. Off unless you say yes. Turning it off stops sending at ",
+    "telemetryWordOnPage": true,
+    "cards": 2,
+    "cardHtmlSha256": "db22e8f4a5787bd0d7f72426758ee5d6706d255fea3645049a328d037c22bc2d"
+  }
+}
