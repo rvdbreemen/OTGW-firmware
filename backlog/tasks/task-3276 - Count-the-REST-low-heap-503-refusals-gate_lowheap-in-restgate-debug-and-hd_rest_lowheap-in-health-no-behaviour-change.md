@@ -7,7 +7,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-05T04:54:00Z'
-updated_date: '2026-12-10T19:32:59Z'
+updated_date: '2026-12-10T19:55:48Z'
 labels:
   - rest
 milestone: 2.0.0
@@ -32,6 +32,12 @@ Bench 2026-12-05 (build 557+c4461e3): the page saw 25 of 27 refusals in one run 
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-10 backlog audit: code on origin/dev (3030bd329, 91507e575) with tests/test_rest_lowheap_count.py, first in beta.574. The task file has no notes or ticks; I did not run the test.
+
+Waiver AC1 (Robert, interactive 20:13 on 2026-12-10, relayed by the coordinator): "Force them to done if needed, you have my permission to evaluate the options, the optimal is that they move to done when the code has landed in dev branch and is in a build. ... or move them to done when the AC is not expected to be forfilled soon."
+
+Waiver AC2 (Robert, interactive 20:13 on 2026-12-10, relayed by the coordinator): "Force them to done if needed, you have my permission to evaluate the options, the optimal is that they move to done when the code has landed in dev branch and is in a build. ... or move them to done when the AC is not expected to be forfilled soon."
+
+Waiver AC3 (Robert, interactive 20:13 on 2026-12-10, relayed by the coordinator): "Force them to done if needed, you have my permission to evaluate the options, the optimal is that they move to done when the code has landed in dev branch and is in a build. ... or move them to done when the AC is not expected to be forfilled soon."
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

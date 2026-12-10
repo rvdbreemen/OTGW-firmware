@@ -7,7 +7,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-26T16:24:00Z'
-updated_date: '2026-12-10T19:38:16Z'
+updated_date: '2026-12-10T19:55:03Z'
 labels:
   - debug
 milestone: 2.1.0
@@ -56,6 +56,10 @@ Plan v2 (coordinator 18:5x, replaces the mutex idea): NO lock. (1) New helper _d
 2026-12-07 13:5x (otgw-dev), AC2 EVIDENCE (writer paths, file:line, OLD code = origin/dev 54955e300 debugStuff.ino): the prefix is built in _debugBOLX (line 82) into the function static _bol[160] (line 84) from the function static cachedPrefix[35] (line 96) and printed alone at line 163 (debugTelnet.print(_bol)); the body is printed by a SECOND call, _debugVPrintf lines 42/48 (_debugTfX line 74 = _debugBOLX then _debugVPrintf); _debugTln lines 69-71 = _debugBOL then Debugln (prefix print, then text print). So one line = two telnet writes and two function statics shared by every task: another task can print between them or overwrite _bol. WRITERS (tasks that call Debug*, each with its own stack): loop task; async_tcp (CONFIG_ASYNC_TCP_STACK_SIZE 16384, platformio.ini:80); webhook task (webhook.ino:329-330, 8192 B, 10 Debug lines); remote telemetry task (RemoteTelemetryDevice.h:227 and :1322, 10240 B, 21 sites); fswriter task (fsWriter.ino:128, 5120 B, 2 sites); MQTT callbacks (on the loop/async context). NEW code (8286de3dd debugStuff.ino): _debugPrefix line 51 into the caller's buffer; _debugTfX line 165 builds prefix+body in ln[384] and prints once at line 179; _debugTlnLine line 189 prints once at line 201; _debugBOLX line 150-155 keeps prefix-then-body for DebugT/DebugTX (the caller prints the rest). AC3 EVIDENCE: the fix needs no lock and never blocks async_tcp (one buffer on the caller's stack, one print, per-second prefix cache behind a portMUX copy of a few bytes), no String (ADR-180), stack +208 B (Tf) / +512 B (Tln) measured on the 577 ELF, smallest free fswriter stack under load 2388 B; the host test proves 0 garbled lines. AC1/AC4 stay UNTICKED: the load tool of AC1 exists (OTGW-field-data/bench-63/2026-11-26_rest-study/sweep_tools/loadtest_rotation.py, sha256 d50c8687df3f... in SHA256SUMS, made by the bench-tester for TASK-3104, 'offered load 8') but the bench-tester's attempts with his load did not produce the defect on 574 and a heavier attempt (4 in flight without pause) collapsed telnet on 574 (88 lines); whether AC1/AC4 are waived or reworded is Robert's decision (his words verbatim needed), morning list, my recommendation: reword AC1/AC4 to the host test as the red/green proof plus the bench as no-regression, because the real-unit occurrence rate is not measurable with a load that keeps telnet alive.
 
 2026-12-10 backlog audit: AC2 and AC3 ticked earlier; code on origin/dev (fa3af013e: DebugTf/DebugTln send prefix and body in one buffer with one telnet write), first in beta.581.
+
+Waiver AC1 (Robert, interactive 20:13 on 2026-12-10, relayed by the coordinator): "Force them to done if needed, you have my permission to evaluate the options, the optimal is that they move to done when the code has landed in dev branch and is in a build. ... or move them to done when the AC is not expected to be forfilled soon."
+
+Waiver AC4 (Robert, interactive 20:13 on 2026-12-10, relayed by the coordinator): "Force them to done if needed, you have my permission to evaluate the options, the optimal is that they move to done when the code has landed in dev branch and is in a build. ... or move them to done when the AC is not expected to be forfilled soon."
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

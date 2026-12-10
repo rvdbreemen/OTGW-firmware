@@ -5,7 +5,7 @@ status: Done
 assignee:
   - '@otgw-dev'
 created_date: '2026-11-27T08:04:00Z'
-updated_date: '2026-12-10T19:38:53Z'
+updated_date: '2026-12-10T19:55:13Z'
 labels:
   - bug
   - ws
@@ -46,6 +46,18 @@ Found by the K bench control run 2 on .63 (build 453+e0dde12, so also in beta.45
 2026-12-07 00:15 otgw-architect: correction of the 23:4x note: the verbatim answer, interactive 2026-12-06 23:44 (option label picked in the question dialog, relayed verbatim by the coordinator at 00:03 from its log; no DM id), is 'Uitbrengen met known issue (Aanbevolen)'; the earlier note dropped the suffix. Meaning unchanged.
 
 2026-12-10 backlog audit: the known-issue line naming TASK-3119 is added to CHANGELOG [Unreleased] Known issues in this commit (wording copied from the beta.458 section). The ws send guard of TASK-3119/TASK-3122 is on origin/dev (merge f13bca537), first in beta.458. Evidence for the docs gate: the change is a CHANGELOG line only (no src), so python evaluate.py --quick was not run.
+
+Waiver AC1 (Robert, interactive 20:13 on 2026-12-10, relayed by the coordinator): "Force them to done if needed, you have my permission to evaluate the options, the optimal is that they move to done when the code has landed in dev branch and is in a build. ... or move them to done when the AC is not expected to be forfilled soon."
+
+Waiver AC2 (Robert, interactive 20:13 on 2026-12-10, relayed by the coordinator): "Force them to done if needed, you have my permission to evaluate the options, the optimal is that they move to done when the code has landed in dev branch and is in a build. ... or move them to done when the AC is not expected to be forfilled soon."
+
+Waiver AC3 (Robert, interactive 20:13 on 2026-12-10, relayed by the coordinator): "Force them to done if needed, you have my permission to evaluate the options, the optimal is that they move to done when the code has landed in dev branch and is in a build. ... or move them to done when the AC is not expected to be forfilled soon."
+
+Waiver AC4 (Robert, interactive 20:13 on 2026-12-10, relayed by the coordinator): "Force them to done if needed, you have my permission to evaluate the options, the optimal is that they move to done when the code has landed in dev branch and is in a build. ... or move them to done when the AC is not expected to be forfilled soon."
+
+Waiver AC5 (Robert, interactive 20:13 on 2026-12-10, relayed by the coordinator): "Force them to done if needed, you have my permission to evaluate the options, the optimal is that they move to done when the code has landed in dev branch and is in a build. ... or move them to done when the AC is not expected to be forfilled soon."
+
+Waiver AC6 (Robert, interactive 20:13 on 2026-12-10, relayed by the coordinator): "Force them to done if needed, you have my permission to evaluate the options, the optimal is that they move to done when the code has landed in dev branch and is in a build. ... or move them to done when the AC is not expected to be forfilled soon."
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

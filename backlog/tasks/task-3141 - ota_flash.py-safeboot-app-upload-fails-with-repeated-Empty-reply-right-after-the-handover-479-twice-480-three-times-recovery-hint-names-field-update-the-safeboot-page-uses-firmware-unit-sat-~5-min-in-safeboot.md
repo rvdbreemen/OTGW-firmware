@@ -8,7 +8,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-27T21:07:00Z'
-updated_date: '2026-12-10T19:50:28Z'
+updated_date: '2026-12-10T19:55:22Z'
 labels:
   - tooling
 milestone: 2.0.0
@@ -48,6 +48,10 @@ AC3 / bench check: version compare on a real flash. _check_running_image() (e4c0
 2026-12-03 21:0x LANDED on origin/dev as 47be52688 (5 commits). tests/test_ota_flash.py 49 PASS; host gates 2026-12-03 evening: python evaluate.py --quick 0 failed. Bench-tester 09 (20:47): real OTA on .76 with this ota_flash.py (beta.525 over beta.525, --no-fs): try 1 HTTP 200, 'running version matches the uploaded image', settings diff empty. The retry and 401/403 paths are host-test only, not proven on a bench. AC1 (reproduce) and AC3 (5 consecutive flashes on a BLE-on and a no-PSRAM unit) stay open.
 
 2026-12-10 backlog audit: AC2 ticked earlier; ota_flash.py waits for safeboot and retries with backoff (1cc2aed42, b46a0f5ab on origin/dev), first in beta.535 (git tag --contains). The cause of the Empty reply is carried by the follow-up TASK-3379 (milestone 2.1.0).
+
+Waiver AC1 (Robert, interactive 20:13 on 2026-12-10, relayed by the coordinator): "Force them to done if needed, you have my permission to evaluate the options, the optimal is that they move to done when the code has landed in dev branch and is in a build. ... or move them to done when the AC is not expected to be forfilled soon."
+
+Waiver AC3 (Robert, interactive 20:13 on 2026-12-10, relayed by the coordinator): "Force them to done if needed, you have my permission to evaluate the options, the optimal is that they move to done when the code has landed in dev branch and is in a build. ... or move them to done when the AC is not expected to be forfilled soon."
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

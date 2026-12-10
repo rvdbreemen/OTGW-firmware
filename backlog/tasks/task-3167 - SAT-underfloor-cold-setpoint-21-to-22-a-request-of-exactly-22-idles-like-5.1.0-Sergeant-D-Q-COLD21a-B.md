@@ -7,7 +7,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-28T21:25:00Z'
-updated_date: '2026-12-10T19:38:30Z'
+updated_date: '2026-12-10T19:55:30Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -57,6 +57,8 @@ Bench-tester 2026-11-29 10:2x: AC5 ticked on the rewritten wording (Robert's dec
 2026-12-02 06:3x (otgw-poc-dev, on the coordinator's relay of Robert's CLI decision): AC3 ticked. DECISION, quoted: 'Robert, CLI, 2026-12-02 06:29': record the hysteresis 0.5 (heating resumes above cold setpoint + 0.5 = above 22.5 for underfloor) as OUR INTERPRETATION of Sergeant D's entry 199, NOT confirmed by Sergeant D, and do NOT ask him. The rule stays 'at or below' (entry 98); radiators stay 28.2. Evidence for the code side (re-run 2026-12-02 on origin/dev 95bf90504): tests/test_sat_cold_setpoint_underfloor.py test_after_a_cut_heating_resumes_above_22_5_hysteresis_stays green (22.4 and 22.5 stay off, 22.6 heats), tests/test_sat_cold_hysteresis_source.py Ran 4 OK, tests/test_sat_zone_aggregation.py Ran 16 OK (22 + 10 - 4 = 28.0). This is an interpretation, not a Sergeant D decision: it is NOT entered in the Sergeant D register as a decision. AC4 stays open: the full SAT sweep -j 1 on the tip waits for the coordinator's heavy slot.
 
 2026-12-10 backlog audit: AC1, AC2, AC3, AC5 ticked earlier; code on origin/dev (03eeeae45), first in beta.504 (git tag --contains). SAT behaviour untouched by this audit, status only.
+
+Waiver AC4 (Robert, interactive 20:13 on 2026-12-10, relayed by the coordinator): "Force them to done if needed, you have my permission to evaluate the options, the optimal is that they move to done when the code has landed in dev branch and is in a build. ... or move them to done when the AC is not expected to be forfilled soon."
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

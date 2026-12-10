@@ -8,7 +8,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-28T21:29:00Z'
-updated_date: '2026-12-10T19:38:43Z'
+updated_date: '2026-12-10T19:55:39Z'
 labels:
   - bug
 milestone: 2.0.0
@@ -45,6 +45,10 @@ Core dump from gruijter's 24 h capture on beta.474+7d20639 (elf bd350a4f1d6ef175
 Bench-tester 2026-11-29 (beta.504+b4467c7 on .63, evidence OTGW-field-data/bench-63/2026-11-29_b4467c7/EVIDENCE_beta504_b4467c7.md): RAM-pair route proven on hardware: delete of reboot_log.txt gives none; a synthetic 2-line crash file uploaded as reboot_log.txt shows as available true with that summary/details within 3-8 s; delete gives none again; saved copy restored byte-identical; bootcount 487 unchanged. After a filesystem OTA (boot 487 to 488) the route answers none while reboot_log.txt holds only normal resets (the route reports abnormal reboots only). AC3 NOT ticked: the 5 s poll for 1 h on .76 and .63 was not run; the 60 min plain soak on .63 (snap job GET /reboot_log.txt and /crashlog.log every 301 s, not the 5 s poll) was clean: bootcount 487 constant, no TWDT. NOT evidenced: the 5 s x 1 h poll on either unit, a delete/upload of another file leaving the answer unchanged.
 
 2026-12-10 backlog audit: AC1, AC2, AC5, AC6 ticked earlier; code on origin/dev (a8a598948, lane commits 1d994dc04 and 67980be16), first in beta.504 (git tag --contains).
+
+Waiver AC3 (Robert, interactive 20:13 on 2026-12-10, relayed by the coordinator): "Force them to done if needed, you have my permission to evaluate the options, the optimal is that they move to done when the code has landed in dev branch and is in a build. ... or move them to done when the AC is not expected to be forfilled soon."
+
+Waiver AC4 (Robert, interactive 20:13 on 2026-12-10, relayed by the coordinator): "Force them to done if needed, you have my permission to evaluate the options, the optimal is that they move to done when the code has landed in dev branch and is in a build. ... or move them to done when the AC is not expected to be forfilled soon."
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
