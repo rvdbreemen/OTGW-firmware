@@ -296,8 +296,10 @@ persmission to always do that from now on, make it a default of the beta_publish
 else: a stable release (`/release-2x`) keeps its own per-action yes, and `beta_publish.py` refuses a stable tag.
 
 `scripts/beta_publish.py` therefore does it by default (`--dry-run` prepares and commits in a scratch clone and pushes nothing):
-1. Step 3c: clone `origin/gh-pages` into the scratch directory (never a worktree), write `releases/<tag>/` (manifest and images) and `channels.json`, re-read
-   every file against the manifest, commit. `--partition-layout` and `--needs-usb-from` default to the previous beta's manifest when
+1. Step 3c: clone `origin/gh-pages` into its own directory in the scratch directory (one per run, never a worktree; the origin of `--repo` must be `--slug`,
+   or the script refuses), refuse when `channels.json` already names a NEWER beta (the in-app update would move backwards and its images would be deleted;
+   only `--allow-pages-downgrade` overrides, and it shows in the 3c line, the ledger and the report), write `releases/<tag>/` (manifest and images) and
+   `channels.json`, re-read every file against the manifest, commit. `--partition-layout` and `--needs-usb-from` default to the previous beta's manifest when
    `partitions_otgw_esp32.csv` is unchanged since its githash; otherwise the script refuses and asks for them. The format is
    `docs/design/oneclick-manifest-schema.md`.
 2. Step 7 verifies the draft, step 7b makes ONE normal push (`HEAD:gh-pages`, never forced) and runs `scripts/check_pages_release.py --no-release --zip <flash zip>
@@ -310,6 +312,21 @@ else: a stable release (`/release-2x`) keeps its own per-action yes, and `beta_p
    `--pages-dir` (a local-only directory, nothing pushed) or `--require-pages` (now the default, kept so old command lines still work).
    `--no-pages` is the exception and needs a reason: name it, and the reason, in the report to the coordinator, and push channels.json by hand
    before the announcement. Without a reason the Pages step stays on.
+6. If the push itself goes wrong the script asks origin what is true and says one of three things: `PAGES WAS PUSHED` (it landed, revert commands),
+   `PAGES PUSH DID NOT LAND` (gh-pages is unchanged; the tag is already pushed and the draft exists, so the tag is burned and the release stays a draft, the
+   next attempt is the next beta) or `PAGES PUSH OUTCOME UNKNOWN` (origin could not be read: the note gives the `ls-remote` check and the revert commands).
+
+What this does not check (say so in the report when it matters):
+- A second push to `gh-pages` between the clone (step 3c) and the push (step 7b) makes the push fail; nothing lands, but the tag is already burned.
+- From the push until the publish (the check waits up to 900 s for the Pages build), and after a failed check, `channels.json` offers a beta whose GitHub
+  release is still a draft, so its release page is not public yet.
+- `needs_usb_from` and `partition_layout` are inherited from the previous beta only while `partitions_otgw_esp32.csv` is unchanged since its githash. A
+  change to the safeboot image or the bootloader that also needs a USB flash is not seen: pass `--needs-usb-from` yourself then.
+- `check_pages_release.py` reads `api.github.com` without a token (60 anonymous requests an hour per IP address). A rate limit or a dropped network after
+  the publish prints the revert note for a healthy release: run the check by hand and revert only on a FAIL.
+- The host tests use a throw-away repository with a bare origin and a recording stand-in for the check; the real network call and the real Pages build are
+  only exercised by the live run (the check script itself has its own tests and was run against the live beta.584).
+- The downgrade guard compares only the beta channel of `channels.json` with the tag being published.
 
 ### Phase 5: Publish and verify
 
@@ -337,7 +354,8 @@ else: a stable release (`/release-2x`) keeps its own per-action yes, and `beta_p
    gh release view v<semver>-beta.N --json assets --jq '[.assets[].name]'    # the capture files and the wheel are there
    ```
    `scripts/beta_publish.py` runs the Pages check itself (steps 7b and 9b) and re-downloads every asset, the loose capture files included (step 9); run these by
-   hand after a manual publish, or when the script reported `pages: SKIPPED`.
+   hand after a manual publish, or when the script reported `pages: SKIPPED`. Announce nothing (Discord, #beta-testing) before the check has printed PASS
+   for this beta.
 3. Message the peers: "beta.N tag out", dev is free. The bench unit stays on the release build
    overnight unless the next slot needs a newer candidate soaked on it (the next slot then skips
    when nothing newer had its hour there).
