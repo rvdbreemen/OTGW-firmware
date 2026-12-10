@@ -4555,6 +4555,10 @@ static bool satRestartStep()
   }
   if (!satOutsideTempFresh()) {
     if (!state.sat.bOutsideTempMissing) {
+      // TASK-3328 (entries 606, 623, 625, 629): a boiler fault wins over this hand-back. While the fault bit is set the pass goes on to the
+      // fault stop in satControlLoopRun() (CS=10, CH=0); bOutsideTempMissing stays false, so when the fault is gone and the outside
+      // temperature is still missing the next pass hands the boiler back here.
+      if (OTcurrentSystemState.SlaveStatus & 0x01) return false;
       if (!_sat_quietHandedBack) {
         const bool persistPid = satPidRoomSeen() && isNTPtimeSet();   // as the OpenTherm loss (entry 115, TASK-1365 AC#4)
         satDisable(persistPid);            // the one hand-back: CS=0, CH=1, MM=T, cache reset

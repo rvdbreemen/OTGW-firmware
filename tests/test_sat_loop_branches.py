@@ -6,6 +6,7 @@ REAL CODE: exactly what tests/test_sat_loop_integration.py compiles (SATcontrol.
 queue, the boiler-frame hooks); see that file for the list and for what is stubbed. Nothing is re-implemented here and src/ is never written.
 
 NEW HERE: a text-patched COPY of the shared driver (tests/sat_loop_driver.inc is not edited) with
+  - `wx 0|1`       the outside temperature source on or off (off: no valid outside temperature)
   - `fault 0|1`    bit 0 of the slave status (MsgID 0), the boiler fault flag
   - `dhw 0|1`      bit 2 of the slave status, a hot-water draw
   - `noignite 0|1` the burner refuses to light (a boiler that does not ignite)
@@ -36,13 +37,17 @@ def patched_driver():
         assert d.count(old) == 1, "driver patch target must occur exactly once, found %d: %r" % (d.count(old), old)
         d = d.replace(old, new)
 
-    once("static uint32_t g_ticks = 0;", "static uint32_t g_ticks = 0;\nstatic bool g_fault = false, g_dhw = false, g_noIgnite = false;")
+    once("static uint32_t g_ticks = 0;", "static uint32_t g_ticks = 0;\nstatic bool g_fault = false, g_dhw = false, g_noIgnite = false, g_wxOn = true;")
+    once("  state.sat.weather.bValid = true; state.sat.weather.iLastUpdateMs = g_ms ? g_ms : 1; state.sat.weather.fTemperature = g_outside;",
+         "  if (!g_wxOn) { state.sat.weather.bValid = false; return; }   // TASK-3328: no outside temperature source at all\n"
+         "  state.sat.weather.bValid = true; state.sat.weather.iLastUpdateMs = g_ms ? g_ms : 1; state.sat.weather.fTemperature = g_outside;")
     once("OTcurrentSystemState.SlaveStatus = (bo.flame ? 0x08 : 0) | (bo.ch ? 0x02 : 0);",
          "OTcurrentSystemState.SlaveStatus = (bo.flame ? 0x08 : 0) | (bo.ch ? 0x02 : 0) | (g_fault ? 0x01 : 0) | (g_dhw ? 0x04 : 0);")
     once("    if (bo.ch && bo.cs > bo.flow + 0.5f &&", "    if (!g_noIgnite && bo.ch && bo.cs > bo.flow + 0.5f &&")
     once("    else return 2;",
          '    else if (!strcmp(cmd, "fault")) g_fault = atoi(a) != 0;\n'
          '    else if (!strcmp(cmd, "dhw")) g_dhw = atoi(a) != 0;\n'
+         '    else if (!strcmp(cmd, "wx")) g_wxOn = atoi(a) != 0;\n'
          '    else if (!strcmp(cmd, "noignite")) g_noIgnite = atoi(a) != 0;\n'
          '    else if (!strcmp(cmd, "snapx")) ev("STATEX", "%s noIgn=%d noIgnEvents=%u hf=%d tolBandOff=%d tolErr=%.3f coldCut=%d final=%.1f mode=%d", a,\n'
          '        (int)state.sat.bNoIgnition, (unsigned)state.sat.iNoIgnitionEvents, (int)state.sat.bHeatingFailure, (int)_sat_tolBandOff,\n'
@@ -86,6 +91,7 @@ MUTANTS = {
                            "if (false && (OTcurrentSystemState.SlaveStatus & 0x01)) { // Bit 0 = fault indication"),
     "fault_stop_cs_removed": ("      satSendCS(10.0f);   // TASK-1370: sent every tick\n      satSendCH(0);\n",
                               "      satSendCH(0);\n"),
+    "fault_nowx_gate_first": ("      if (OTcurrentSystemState.SlaveStatus & 0x01) return false;\n", ""),
     "dhw_mm_removed": ("if (hasOTCommandInterface()) satSendMMDuringDhw();", "if (false) satSendMMDuringDhw();"),
     "pwm_at_max_exit_removed": ("if (pidOutput >= maxSetpoint && state.sat.eControlMode == SAT_MODE_PWM) {",
                                 "if (pidOutput >= maxSetpoint + 1000.0f && state.sat.eControlMode == SAT_MODE_PWM) {"),
@@ -137,6 +143,27 @@ def check_fault(tc, r):
     tc.assertTrue(r.tx(830000, 960000, "CH=1"),
                   "no CH=1 after the fault flag was cleared\n" + r.dump(830000, 960000))
     tc.assertEqual(r.tx(735000, 830000, "CH=1"), [], "CH=1 inside the fault window")
+
+
+def s_fault_nowx(exe):
+    # the fault flag is in the status first (the driver sends the status frame every 1 s), then every outside temperature source goes (entry 629: the fault wins over the hand-back)
+    return run(exe, ["run 700000", "snapx pre", "fault 1", "run 702000", "wx 0", "run 830000", "snapx fault", "fault 0", "run 960000", "snapx post"])
+
+
+def check_fault_nowx(tc, r):
+    pre, _ = r.snapx("pre")
+    tc.assertEqual(pre["mode"], "2", "not in PWM before the fault")
+    win = (735000, 830000)
+    cs = r.tx(*win, "CS=")
+    tc.assertTrue(cs and all(x == "CS=10.0" for _, x in cs),
+                  "entry 629: CS=10.0 every tick while the fault flag is set and the outside temperature is missing: %r\n" % cs + r.dump(700000, 830000))
+    ch = r.tx(*win, "CH=")
+    tc.assertTrue(ch and all(x == "CH=0" for _, x in ch), "entry 629: CH=0 every tick during the fault: %r\n" % ch + r.dump(700000, 830000))
+    tc.assertEqual(r.tx(700000, 830000, "MM=T"), [], "the outside-temperature hand-back ran during the fault\n" + r.dump(700000, 830000))
+    tc.assertEqual(r.tx(700000, 830000, "CS=0"), [], "CS=0 (hand-back) during the fault")
+    # the fault is gone at 830 s and the outside temperature is still missing: the hand-back follows (CS=0, CH=1, MM=T)
+    tc.assertTrue(r.tx(830000, 960000, "CS=0"), "no hand-back (CS=0) after the fault cleared with the outside temperature still missing\n" + r.dump(830000, 960000))
+    tc.assertTrue(r.tx(830000, 960000, "MM=T"), "no hand-back (MM=T) after the fault cleared\n" + r.dump(830000, 960000))
 
 
 def s_dhw(exe):
@@ -225,6 +252,7 @@ def check_hf(tc, r):
 SCENARIOS = {   # key -> (scenario, check, mutant key)
     "fault": (s_fault, check_fault, "fault_skip_removed"),
     "fault_cs": (s_fault, check_fault, "fault_stop_cs_removed"),
+    "fault_nowx": (s_fault_nowx, check_fault_nowx, "fault_nowx_gate_first"),
     "dhw": (s_dhw, check_dhw, "dhw_mm_removed"),
     "atmax": (s_atmax, check_atmax, "pwm_at_max_exit_removed"),
     "cold": (s_cold, check_cold, "cold_override_not_minimum"),
