@@ -10,6 +10,13 @@ The recorder collects OpenTherm frames, SAT tick lines and the debug output into
 
 The feature is marked experimental: the Settings card carries an "Experimental" badge (`src/OTGW-firmware/data/v2.js:248`, shown at `src/OTGW-firmware/data/v2.js:10282`).
 
+## Which way to send us data
+
+- **Board with PSRAM (extra memory, for example the LOLIN S3 Mini):** remote telemetry is the preferred way. It is optional and off until you say yes. If you prefer, you can send a capture instead: run the capture script from the flash zip (`capture-mqtt-debug.bat` on Windows, `capture-mqtt-debug.sh` on Linux and macOS, or `otgw_capture.py`) and attach the file to your report.
+- **Board without PSRAM:** there is no remote telemetry option. It cannot be switched on (the REST API answers HTTP 409), nothing is ever sent, and the local recorder on the Sensors page is not available either. Use the capture script.
+
+PSRAM is detected when the unit starts, not taken from a fixed list of boards (`platformio.ini:98-106`, `platformHasPsram()` at `src/libraries/Platform/src/platform_esp32.h:430`). `GET /api/v2/settings` reports `remotetelemetrypsram` so a client can tell (`restAPI.ino:4610`).
+
 ## Off by default, and the consent question
 
 - It is off unless you opted in (`RemoteTelemetryDevice.h:11-12`). The choice is stored in NVS, namespace `telemetry`, key `optin`: 0 off, 1 on, 2 never asked (`restAPI.ino:3978`, the `optin` health field).
@@ -72,9 +79,9 @@ The ID is the first 50 bits of SHA-256(MAC + a random 16-byte secret kept in NVS
 
 ## Boards without PSRAM
 
-Remote telemetry only runs on a board with PSRAM (`RemoteTelemetryDevice.h:25`, `RemoteTelemetryDevice.h:1709`, `RemoteTelemetryPolicy.h:263-266`). Without PSRAM the upload never starts, the consent question is not asked (`askNow` returns false) and a REST request to turn it on is ignored (`RemoteTelemetryDevice.h:1693`). `GET /api/v2/settings` reports `remotetelemetrypsram` so a client can tell (`restAPI.ino:4583`).
+Remote telemetry only runs on a board with PSRAM (`RemoteTelemetryDevice.h:25`, `RemoteTelemetryDevice.h:1709`, `RemoteTelemetryPolicy.h:263-266`). Without PSRAM the upload never starts, the consent question is not asked (`askNow` returns false) and a REST request to turn it on is refused with HTTP 409 and the body `{"error":"remote telemetry needs PSRAM: not available on this board"}` (`restAPI.ino:5035-5039`, beta.582 and later; before that the request answered 200 while the setting stayed off). The check comes before the consent version check. `GET /api/v2/settings` reports `remotetelemetrypsram` so a client can tell (`restAPI.ino:4610`).
 
-The local diagnostic recording is a separate feature and stays available on a board without PSRAM. It uses a small ring of 8 KB in internal RAM (`RemoteTelemetryDevice.h:1248`, `:1251`) and is refused only when too little heap is free: it needs one free block for the ring and its buffers, and at least 5,120 bytes must stay free afterwards (`RemoteTelemetryDevice.h:1395-1399`). On a board with PSRAM the ring is 1.5 MB (`RemoteTelemetryDevice.h:1250`).
+The local diagnostic recorder (the recording card on the Sensors page) needs PSRAM as well since beta.583: on a board without PSRAM it is not available, also when enough heap is free (`RemoteTelemetryDevice.h:1403`, maintainer decision of 10 December 2026). The start request is refused with a reason that names the missing PSRAM (`localRecording.h:34`, `localRecording.h:43`), and the Sensors card says "Recording is not available on this board: it needs a board with PSRAM (extra memory)." with the Start button disabled (`src/OTGW-firmware/data/v2.js:6755`, `src/OTGW-firmware/data/v2.js:6760`). Beta.581 and older could still start a small 8 KB ring in internal RAM there. On a board with PSRAM the ring is 1.5 MB (`RemoteTelemetryDevice.h:1250`). Use the capture script on a board without PSRAM.
 
 What the web page shows depends on the build:
 

@@ -75,7 +75,7 @@ Version 2.0.0 is a major platform release. It targets the ESP32-S3 in the tradit
 - **Works behind a reverse proxy**, including a Home Assistant sidebar panel (ingress). Guide: [docs/guides/REVERSE_PROXY_AND_HA_INGRESS.md](docs/guides/REVERSE_PROXY_AND_HA_INGRESS.md).
 - **BLE room sensors**: Xiaomi LYWSD03MMC sensors (BTHome v2) are read passively over Bluetooth LE and feed Home Assistant, and SAT once you choose your sensor.
 - **Diagnostics**: a capture tool (launchers for Windows and for Linux/macOS) that records telnet, MQTT, the crash log and raw OpenTherm frames in one upload file, and a crash log with core-dump details after a panic.
-- **Remote telemetry, optional and off unless you say yes** (beta.522): a diagnostic recording of your gateway goes to a server of the firmware maker, so problems that only show up in real homes can be found. A consent question explains what is sent, what is removed and how long it is kept (30 days). Needs a board with PSRAM. See the release notes.
+- **Remote telemetry, optional and off unless you say yes** (beta.522): a diagnostic recording of your gateway goes to a server of the firmware maker, so problems that only show up in real homes can be found. A consent question explains what is sent, what is removed and how long it is kept (30 days). Remote telemetry is the preferred way to send us data on a board with PSRAM. A board without PSRAM has no remote telemetry option; use the capture tool there. See the release notes.
 - **New flash layout, one USB flash per unit** (beta.522, breaking): the firmware slot grows from 2240 KB to 2368 KB. A running unit cannot move its own partition table, so units set up before beta.522 need the migration over USB once; after that updates go over WiFi again. Steps: [docs/guides/USB_MIGRATION_PARTITION_LAYOUT.md](docs/guides/USB_MIGRATION_PARTITION_LAYOUT.md).
 - **Relicensed to GNU GPLv3** (was MIT).
 
@@ -365,6 +365,7 @@ The primary hardware target is the NodoShop OTGW with an ESP32-S3 (LOLIN S3 Mini
 
 - Discord: <https://discord.gg/zjW3ju7vGQ>
 - Issues and bug reports: <https://github.com/rvdbreemen/OTGW-firmware/issues>
+- Sending us diagnostics: on a board with PSRAM, remote telemetry is the preferred way (optional, off until you say yes); you can also use the capture tool from the flash zip (`capture-mqtt-debug.bat`, `capture-mqtt-debug.sh` or `otgw_capture.py`). A board without PSRAM has no remote telemetry option: use the capture tool.
 - GitHub Releases (prebuilt binaries): <https://github.com/rvdbreemen/OTGW-firmware/releases>
 
 ---

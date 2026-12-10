@@ -471,7 +471,9 @@ paths:
         `remotetelemetrypsram` (the board can upload) are booleans. The opt-in lives
         in NVS, is off by default and is ignored in `settings.ini`. A POST of
         `remotetelemetry` true must carry `consentVersion` equal to the current
-        consent text version (1), else `400`; an off needs none; the optional
+        consent text version (1), else `400`; an off needs none; on a board without
+        PSRAM a POST of `remotetelemetry` true is refused with `409` before the
+        consent check and nothing is stored (TASK-3350); the optional
         `source` "prompt" marks an answer from the consent dialog. A POST of
         `remotetelemetryresetid` makes a new telemetry ID and answers `409` while
         remote telemetry is on.
@@ -537,11 +539,16 @@ paths:
         '403':
           description: CSRF protection - invalid origin
         '409':
-          description: "`SATbleenable` set to true on a board without PSRAM"
+          description: "`SATbleenable` or `remotetelemetry` set to true on a board without PSRAM"
           content:
             application/json:
-              example:
-                error: "BLE needs PSRAM: not available on this board"
+              examples:
+                ble:
+                  value:
+                    error: "BLE needs PSRAM: not available on this board"
+                remotetelemetry:
+                  value:
+                    error: "remote telemetry needs PSRAM: not available on this board"
     put:
       security:
         - basicAuth: []
@@ -635,8 +642,9 @@ paths:
       description: |
         Starts the recording and sets `DiagRecordingOn`. A refused start is HTTP 200
         with `ok: false`, `result: refused` and a `reason` (`free heap would drop
-        below 5120 B` or `allocation failed`): a normal answer of the start rule, not
-        a request error. PUT works the same. Mutating method: covered by the central
+        below 5120 B`, `allocation failed`, or on a board without PSRAM `not available
+        on this board: the recorder needs PSRAM and this board has none`, beta.583
+        and later): a normal answer of the start rule, not a request error. PUT works the same. Mutating method: covered by the central
         admin authentication check.
       operationId: startDiagRecording
       responses:

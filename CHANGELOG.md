@@ -5,6 +5,9 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Documentation
+- Which way to send us data: on a board with PSRAM remote telemetry is the preferred way (optional, off until you say yes) and the capture script stays possible; on a board without PSRAM there is no remote telemetry option, so the capture script is the way. The REST answer HTTP 409 on switching remote telemetry on without PSRAM is in the API docs (TASK-3367).
+
 ## [2.0.0-beta.584] - 2026-12-10
 
 Builds in this beta: beta.582, beta.583 and beta.584 (previous public beta: beta.581; beta.582 and beta.583 were internal builds). Full notes: `docs/releases/RELEASE_NOTES_2.0.0-beta.584.md`.

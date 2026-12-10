@@ -361,7 +361,7 @@ Update a single device setting.
 
 **Update check settings** (TASK-2023): `updatecheck`, `updatecheckbeta` and `updatecheckasked` are booleans of the web UI's "new version available" notice. With `updatecheck` on, the browser (not the gateway) asks the GitHub releases API at most every 6 hours; the gateway makes no outbound request. `updatecheckbeta` lets a stable firmware also be told about betas. `updatecheckasked` records that the UI's one-time question was answered. Defaults: all three `false`, so the web UI asks once.
 
-**Remote telemetry settings** (builds with remote telemetry only): the opt-in is stored in the unit's NVS, never in `settings.ini`, and it is off by default. `GET /api/v2/settings` returns three booleans: `remotetelemetry` (opted in), `remotetelemetryasked` (the user has answered the question once) and `remotetelemetrypsram` (the board can upload; without PSRAM it cannot). A `remotetelemetry` key in a hand-edited `settings.ini` is ignored (`settingStuff.ino`, `updateSetting`).
+**Remote telemetry settings** (builds with remote telemetry only): the opt-in is stored in the unit's NVS, never in `settings.ini`, and it is off by default. `GET /api/v2/settings` returns three booleans: `remotetelemetry` (opted in), `remotetelemetryasked` (the user has answered the question once) and `remotetelemetrypsram` (the board can upload; without PSRAM it cannot). A `remotetelemetry` key in a hand-edited `settings.ini` is ignored (`settingStuff.ino`, `updateSetting`). A POST of `remotetelemetry` with value `true` on a board without PSRAM is refused with HTTP 409 and the body `{"error":"remote telemetry needs PSRAM: not available on this board"}`; nothing is stored. This check comes before the `consentVersion` check; switching it off is not affected (TASK-3350, beta.582 and later).
 
 `POST /api/v2/settings` with `{"name":"remotetelemetry","value":true,"consentVersion":1}` switches it on. An On must carry `consentVersion` equal to the version of the consent text the unit expects (now `1`, `CONSENT_VER_CURRENT` in `RemoteTelemetryPolicy.h:275`); a missing or other version is refused with `400` and `{"error":"consentVersion must be the current consent text version"}`. An Off needs no version. The optional key `"source":"prompt"` marks an answer given in the consent dialog; without it the change counts as made in Settings. A `200` echoes the request body. The handler is in `postSettings()` in `restAPI.ino`.
 
@@ -1017,7 +1017,7 @@ Downloads the recording as `application/octet-stream` (`otgw-recording.bin`, `Ca
 
 #### `POST /api/v2/diag/recording/start` | `PUT /api/v2/diag/recording/start`
 
-Starts the recording. Answer: `{"ok":true,"result":"started","reason":"","recording":{...}}`. `result` is `started`, `already_running` or `refused`. A refused start is HTTP 200 with `ok: false` and a `reason`: `free heap would drop below 5120 B` or `allocation failed`.
+Starts the recording. Answer: `{"ok":true,"result":"started","reason":"","recording":{...}}`. `result` is `started`, `already_running` or `refused`. A refused start is HTTP 200 with `ok: false` and a `reason`: `free heap would drop below 5120 B`, `allocation failed`, or on a board without PSRAM `not available on this board: the recorder needs PSRAM and this board has none` (beta.583 and later; `localRecording.h:34`, `localRecording.h:43`).
 
 #### `POST /api/v2/diag/recording/stop` | `PUT /api/v2/diag/recording/stop`
 

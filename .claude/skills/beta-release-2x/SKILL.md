@@ -133,7 +133,9 @@ from the file at create time.
    was NOT tested: soak, OS runs), SAT off by default and opt-in, changes since the last
    beta, Before you flash (save settings, USB first flash for a new S3 Mini,
    `/update` with the zip for units on 2.0.0, port 25238 opt-in), BREAKING changes,
-   Known issues, How to report.
+   Known issues, How to report. How to report carries the block "Which way to send us data" (Robert, 2026-12-10): on a board with PSRAM remote telemetry is
+   the preferred way (optional, off until the user says yes) and the capture script from the flash zip stays possible; on a board without PSRAM there is no remote
+   telemetry option and the capture script is the way (see `docs/guides/remote-telemetry.md`).
    The SAT section is headed `## SAT is off by default` (Robert, 2026-12-05, TASK-3281: SAT is no longer called experimental). It states plain facts: off by default,
    opt-in, what changed in SAT, what was checked and what was not (for example no real boiler on this build). No "experimental", no "beta feature", no "use at your own
    risk", no marketing word.
