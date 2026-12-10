@@ -58,6 +58,8 @@ import json
 import os
 import re
 import shlex
+import shutil
+import stat
 import subprocess
 import sys
 import tempfile
@@ -557,6 +559,24 @@ def revert_commands(plan):
             f'git -C "{clone}" push origin HEAD:{PAGES_BRANCH}']
 
 
+def remove_pages_clone(clone):
+    """The clone of a run that passed every check has done its job (a failed run keeps it: the notes point at it). git writes read-only pack
+    files and Windows refuses to unlink those, so they are made writable first. The release is already out: a clone that cannot be deleted is
+    a note, never a failure."""
+    def writable(func, path, _exc):
+        os.chmod(path, stat.S_IWRITE)
+        func(path)
+    try:
+        if sys.version_info >= (3, 12):
+            shutil.rmtree(clone, onexc=writable)
+        else:
+            shutil.rmtree(clone, onerror=writable)
+    except OSError as e:
+        print(f"note: could not delete the Pages clone {clone}: {e}", file=sys.stderr)
+        return False
+    return True
+
+
 def pages_revert_note(plan, tag, semver):
     """After the push a failure cannot be undone by the script: say exactly what undoes the Pages commit."""
     prev, new = plan["prev"], plan["new"]
@@ -1009,6 +1029,10 @@ def run(args, gh_cmd):
     finally:
         if args.dry_run:
             tools.git("tag", "-d", use_tag, check=False)
+
+    if pages is not None and not args.dry_run:                  # every step passed, including 9b: the clone has nothing left to tell
+        if remove_pages_clone(pages["dir"]):
+            step("9c", f"pages clone {pages['dir']} deleted (every check passed)")
 
     # 10. what to post (this script posts nothing)
     post_dir = default_ledger_dir()

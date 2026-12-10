@@ -791,6 +791,61 @@ class PushOutcome(Base):
         self.assertTrue(any("UNKNOWN" in f for f, _ in ledger), ledger)
 
 
+class CloneLifecycle(Base):
+    """The scratch clone of gh-pages (second reviewer, finding 8): gone after a run that passed every check, kept on any failure."""
+
+    def test_a_fully_successful_run_deletes_its_clone(self):
+        w = PagesWorld(self)
+        w.two_dry_runs_on_record()
+        rc, out, err, _ = go(w, "--yes-publish")
+        self.assertEqual(rc, 0, out + err)
+        self.assertEqual(w.pages_channels()["beta"]["tag"], tb.TAG)
+        self.assertEqual(w.clones(), [], "git's read-only pack files must not keep it either")
+        self.assertRegex(out, r"\[9c\] pages clone .* deleted")
+
+    def test_a_run_with_nothing_to_push_deletes_its_clone_too(self):
+        w = PagesWorld(self)
+        w.two_dry_runs_on_record()
+        self.assertEqual(go(w, "--yes-publish")[0], 0)                 # Pages now holds this beta ...
+        w.state(releases=[])                                           # ... and the release is made again
+        sh(w.repo, "git", "push", "-q", "--delete", "origin", tb.TAG)
+        sh(w.repo, "git", "tag", "-d", tb.TAG)
+        rc, out, err, _ = go(w, "--yes-publish")
+        self.assertEqual(rc, 0, out + err)
+        self.assertIn("nothing to commit", out)
+        self.assertEqual(w.clones(), [])
+
+    def test_a_failed_run_keeps_its_clone_because_the_revert_note_points_at_it(self):
+        w = PagesWorld(self)
+        w.two_dry_runs_on_record()
+        rc, out, err, _ = go(w, "--yes-publish", check=FakeCheck(w, results=[1]))
+        self.assertEqual(rc, 2, out + err)
+        (clone,) = w.clones()
+        self.assertIn(str(clone), err)
+        self.assertTrue((clone / ".git").is_dir())
+
+    def test_a_dry_run_keeps_its_clone_for_inspection(self):
+        w = PagesWorld(self)
+        self.assertEqual(go(w, "--dry-run")[0], 0)
+        self.assertEqual(len(w.clones()), 1)
+
+    def test_a_clone_that_cannot_be_deleted_does_not_fail_a_release_that_is_out(self):
+        w = PagesWorld(self)
+        w.two_dry_runs_on_record()
+        import shutil
+        real = shutil.rmtree
+
+        def locked(path, *a, **kw):                      # only the clone root: release_manifest.publish() removes old release folders with it too
+            if Path(path).name.startswith("pages-"):
+                raise PermissionError("locked by a virus scanner")
+            return real(path, *a, **kw)
+        with mock.patch.object(shutil, "rmtree", locked):
+            rc, out, err, _ = go(w, "--yes-publish")
+        self.assertEqual(rc, 0, out + err)
+        self.assertIn("could not delete the Pages clone", err)
+        self.assertEqual(len(w.clones()), 1)
+
+
 class AfterThePush(Base):
     """Once gh-pages is pushed a failure cannot be undone by the script: it exits non-zero, tells the exact revert, never reverts alone."""
 
