@@ -22,6 +22,7 @@ import collections
 import datetime as dt
 import importlib.util
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -145,6 +146,31 @@ def longest_run(days):
     return best
 
 
+RUN_TO = re.compile(r"_to-(\d{8}T\d{4})Z")
+RUN_STAMP = re.compile(r"^(\d{4}-\d{2}-\d{2}_\d{4})(?:_|$)")
+
+
+def pulled_until_ms(facts):
+    """End of the newest pull window of a unit, from the names of its run folders: 'to-<UTC>' when the window was given, else the pull stamp
+    (UTC) that every run folder starts with. None when no name has either. Silence can only be shown up to this moment."""
+    ends = []
+    for name in facts.get("runs", []):
+        m = RUN_TO.search(name)
+        fmt, text = ("%Y%m%dT%H%M", m.group(1)) if m else (None, None)
+        if not m:
+            m = RUN_STAMP.match(name)
+            fmt, text = ("%Y-%m-%d_%H%M", m.group(1)) if m else (None, None)
+        if m:
+            ends.append(int(dt.datetime.strptime(text, fmt).replace(tzinfo=dt.timezone.utc).timestamp()) * 1000)
+    return max(ends) if ends else None
+
+
+def band_side(lo, hi, lo_b, hi_b):
+    """'both' when the health lines before and after are both in the band, 'one' when exactly one is, else 'none' (lo and hi are the smaller and the larger bucket)."""
+    n = (lo_b <= lo <= hi_b) + (lo_b <= hi <= hi_b)
+    return ("none", "one", "both")[n]
+
+
 def sat_counts(spec, group):
     """Per unit: GET 200 inside the band, 503 inside the band, 503 outside, 503 unbracketed, days of band time. Only the route named in the spec."""
     lo_b, hi_b = spec["band_bytes"][0] // BUCKET, spec["band_bytes"][1] // BUCKET
@@ -162,7 +188,7 @@ def sat_counts(spec, group):
                     c["get_in_band" if lo >= lo_b and hi <= hi_b else "get_out"] += n
                 for key, n in r.get("c503_pairs", {}).items():
                     lo, hi = map(int, key.split("-"))
-                    c["503_in_band" if lo >= lo_b and hi <= hi_b else "503_out"] += n
+                    c[{"both": "503_in_band", "one": "503_one_side", "none": "503_out"}[band_side(lo, hi, lo_b, hi_b)]] += n
                 c["503_unbracketed"] += r.get("c503_unbracketed", 0)
             for day, buckets in b["health"].get("day_bucket_s", {}).items():
                 day_s[day] += sum(s for k, s in buckets.items() if lo_b <= int(k) <= hi_b)
@@ -182,9 +208,11 @@ def eval_sat_status(spec, group, repo, now_ms):
                        + fallback_note(spec, group, now_ms), f"units {units}")]
     per = sat_counts(spec, group)
     in503 = sum(c["503_in_band"] for c in per.values())
+    one503 = sum(c["503_one_side"] for c in per.values())
     if not fix:
         return [result(spec, group, "SKIP", f"this build does not contain the fix {','.join(spec['fixed_in'])}, so the criterion is not about it. Baseline on route "
-                       f"'{spec['route_name']}': {in503} x 503 with the block inside the band on both sides, {sum(c['503_out'] for c in per.values())} outside, "
+                       f"'{spec['route_name']}': {in503} x 503 with the block inside the band on both sides, {one503} x 503 with the block inside the band on one side only, "
+                       f"{sum(c['503_out'] for c in per.values())} outside, "
                        f"{sum(c['503_unbracketed'] for c in per.values())} unbracketed, {sum(c['get_in_band'] for c in per.values())} GET 200 inside the band.",
                        f"units {units}", ledger=False)]
     if not any(b.get("route_table") == "decoded" for e in group.units.values() for b in e):
@@ -201,10 +229,14 @@ def eval_sat_status(spec, group, repo, now_ms):
                 f"{len(qualifying)} of {spec['min_units']} units with {spec['consecutive_days']} consecutive days of >= {spec['min_unit_hours_per_day']} h in the band "
                 f"(longest run per unit: {runs}); "
                 f"{sum(c['band_hours'] for c in per.values()):.0f} unit-hours in the band; " + left_out + " "
+                f"{one503} x 503 with the block inside the band on one side only; "
                 f"{sum(c['503_out'] for c in per.values())} x 503 outside the band, {sum(c['503_unbracketed'] for c in per.values())} unbracketed.")
     ev = f"units {units}; band {spec['band_bytes'][0]}-{spec['band_bytes'][1]} B; 90 s match"
     if in503:
         return [result(spec, group, "FAIL", measured + " A counterexample to look at; the cause is not in the event.", ev)]
+    if one503:
+        return [result(spec, group, "REVIEW", measured + " The block was inside the band on only one side of each of these 503 (it moved within the 90 s window), "
+                       "so they are neither counted as counterexamples nor passed over: a human looks at them. No PASS while they exist.", ev)]
     short = []
     if len(qualifying) < spec["min_units"]:
         short.append("units or band days")
@@ -260,10 +292,14 @@ def eval_silent(spec, group, facts_by_unit, now_ms):
         if len(builds) < 2 or last["build_id"] not in mine:
             continue
         on_build_h = (last["last_ms"] - last["first_ms"]) / 3.6e6
-        silent_h = (now_ms - f["last_ms"]) / 3.6e6
+        until = pulled_until_ms(f)
+        ref = until if until is not None else now_ms
+        how = ("up to the end of its newest pull window" if until is not None
+               else "no pull window in the run names, so the newest data of any unit is the reference")
+        silent_h = (ref - f["last_ms"]) / 3.6e6
         if on_build_h <= spec["silence_window_h"] and silent_h > spec["silence_gap_h"]:
             out.append(result(spec, group, "FAIL", f"unit {unit} changed to this build, sent records for {on_build_h:.1f} h and none for the {silent_h:.1f} h since "
-                              "(the newest data of any unit is the reference). Measured only: the reason is not in the data.", f"unit {unit}"))
+                              f"({how}). Measured only: the reason is not in the data.", f"unit {unit}"))
     return out
 
 

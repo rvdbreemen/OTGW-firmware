@@ -93,7 +93,7 @@
       "silence_gap_h": 6,
       "signals": [
         {
-          "signal": "the unit's last record lies at most silence_window_h after its first record on the build, and the newest data of any unit is more than silence_gap_h later",
+          "signal": "the unit's last record lies at most silence_window_h after its first record on the build, and the end of the unit's newest pull window is more than silence_gap_h later (without a window in the run names: the newest data of any unit)",
           "operator": "== none",
           "noise_floor": "a unit can be silent for reasons that are not the build (power, WiFi, the owner stopped it): the line says that the unit went silent after the change, nothing about why",
           "sample_size": "one unit is enough for a FAIL"

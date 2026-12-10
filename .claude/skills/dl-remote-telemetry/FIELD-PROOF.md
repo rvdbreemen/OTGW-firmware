@@ -32,7 +32,7 @@ output, the ledger refuses a field line that holds a whole id (the names of the 
 | PASS | every minimum of the spec is met and no counterexample was seen. It says what was measured, not why. |
 | FAIL | one counterexample is enough, whatever the minimums say. The cause is never in the event: look at it, do not read it as a diagnosis. |
 | INSUFFICIENT | a minimum is not met (units, hours, days, samples, route names, githash, debug text). The bench AC stands. After `fallback_days` since the build first reported the line says so and the bench AC applies. |
-| REVIEW | words (ssid, user=, password=) were seen: counts only, a human reads them. |
+| REVIEW | a human looks: words (ssid, user=, password=) were seen (counts only), or a 503 on the sat route had the block in the band on one side only. No PASS while it exists. |
 | SKIP | the build does not contain the fix the spec is about. Printed on stdout only, never written to a ledger. |
 
 The evaluator never prints PASS below the unit, unit-hour, day or sample minimums of the spec (`tests/test_field_proof.py` has a fixture
@@ -54,6 +54,9 @@ What limits the number:
   It identifies the first path segment only: the count is for all of `sat/*`, an upper bound for `sat/status`.
 - Other 503 causes exist (connection cap `restAPI.ino:3077`, in-flight cap `:3082`, markers lock `:1893`); the event holds route, method
   and status only. A FAIL is a counterexample to look at.
+- A 503 whose health line before it is in the band and the one after it is not (or the reverse) is not a both-sides counterexample, and
+  is not hidden in "outside" either: it is counted as "on one side only" and turns the verdict into REVIEW (rexa, 8 Dec: block 7668 before a
+  burst of 26 x 503 on route 12, 16372 after it, on build 558 that does not contain the fix).
 - Builds without the fix are SKIPped with their baseline counts on stdout, for a before and after reading.
 
 **TASK-3010 AC5, a real download holds no IPv4, MAC, .local host or e-mail pattern.** The scan covers events (including REST request
@@ -61,8 +64,11 @@ bodies), SAT ticks, frames, series and, with `--scan-debug`, the debug text. Cou
 without scanned debug text is INSUFFICIENT: not scanned is not zero hits. The second half of the AC (the PocketBase device record holds
 only the telemetry ID) is not in the download and is never checked here; a PASS line says so.
 
-**BUILD-SILENT.** A unit whose last record lies at most 2 h after its first record on a build, while the newest data of any unit is
-more than 6 h later, is a FAIL for that build (the 3sbc case after the OTA to 581). Measured only: the reason is not in the data.
+**BUILD-SILENT.** A unit whose last record lies at most 2 h after its first record on a build, while its newest pull window
+(`to-` in the run folder name, else the pull stamp) ends more than 6 h after that last record, is a FAIL for that build (the 3sbc case after
+the OTA to 581). Silence is only shown up to the end of the unit's own pull window; a unit pulled early is not called silent because
+another unit has newer data. Without a window in the run names the newest data of any unit is used and the line says so. Measured only:
+the reason is not in the data.
 
 ## Values that are decisions, not measurements
 

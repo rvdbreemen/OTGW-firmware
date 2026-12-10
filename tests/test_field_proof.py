@@ -52,7 +52,7 @@ def day(n):
 
 
 def build(name, githash, days=(0, 1), band_h=20, get_in_band=40, in_band_503=0, out_503=0, route_table="decoded",
-          scanned=None, hits=None, first=T0, hours=48):
+          scanned=None, hits=None, first=T0, hours=48, one_side_503=0):
     """One build entry of a facts.json, written the way field_facts writes it."""
     return {
         "build_id": (name or "x")[-8:].replace(".", "0").replace("+", "0").ljust(8, "0")[:8], "name": name, "githash": githash,
@@ -60,16 +60,22 @@ def build(name, githash, days=(0, 1), band_h=20, get_in_band=40, in_band_503=0, 
         "health": {"n": 100, "min_block": 7668, "max_block": 7668, "min_free_heap": 1, "hist": {"7": 100}, "below_8192_n": 100,
                    "below_8192_s": 1.0, "below_8192_h": 1.0,
                    "day_bucket_s": {day(d): {"7": band_h * 3600.0} for d in days}},
-        "rest_by_route": {"3": {"get200": get_in_band, "get200_pairs": {"7-7": get_in_band}, "get200_unbracketed": 0, "c503": in_band_503 + out_503,
-                                "c503_pairs": {k: v for k, v in (("7-7", in_band_503), ("9-9", out_503)) if v}, "c503_unbracketed": 0, "status": {}}},
+        "rest_by_route": {"3": {"get200": get_in_band, "get200_pairs": {"7-7": get_in_band}, "get200_unbracketed": 0, "c503": in_band_503 + out_503 + one_side_503,
+                                "c503_pairs": {k: v for k, v in (("7-7", in_band_503), ("9-9", out_503), ("7-15", one_side_503)) if v}, "c503_unbracketed": 0, "status": {}}},
         "rest_by_name": {}, "route_index_names": {"3": "sat" if route_table == "decoded" else "unknown"},
         "privacy": {"scanned": scanned if scanned is not None else {"events": 5000, "debug_lines": 2000}, "hits": hits or {}},
     }
 
 
-def unit(unit_id, builds, last_ms=None):
+def window_run(end_ms):
+    """A run folder name the way dl_telemetry.py writes it: pull stamp, then the window; the window end is the 'to-' part."""
+    z = lambda ms: dt.datetime.fromtimestamp(ms / 1000, dt.timezone.utc).strftime("%Y%m%dT%H%MZ")
+    return f"2026-12-20_0000_from-{z(end_ms - DAY)}_to-{z(end_ms)}"
+
+
+def unit(unit_id, builds, last_ms=None, runs=None):
     bs = {b["build_id"]: b for b in builds}
-    return {"schema_version": 1, "unit": unit_id, "params": {}, "runs": [], "records": 1, "first_ms": min(b["first_ms"] for b in builds),
+    return {"schema_version": 1, "unit": unit_id, "params": {}, "runs": runs or [], "records": 1, "first_ms": min(b["first_ms"] for b in builds),
             "last_ms": last_ms or max(b["last_ms"] for b in builds), "unattributed_events": 0, "builds": bs}
 
 
@@ -132,11 +138,27 @@ class Evaluator(unittest.TestCase):
         self.assertEqual(r["verdict"], "PASS", r["fact"])
         self.assertIn("5 x 503 outside the band".replace("5 x", "10 x"), r["fact"])      # 2 units x 5
 
+    def test_a_503_in_the_band_on_one_side_only_is_a_review_never_a_pass(self):
+        # the real case: block 7668 before the burst, 16372 after it (rexa, 8 Dec): not a both-sides counterexample, not a PASS either
+        r = self.run_sat(self.two_units(one_side_503=3))
+        self.assertEqual(r["verdict"], "REVIEW", r["fact"])
+        self.assertIn("6 x 503 with the block inside the band on one side only", r["fact"])
+        self.assertTrue(r["ledger"])
+        # below every minimum it still asks for a human
+        low = self.run_sat([unit("rexa", [build(self.after, self.h["c2"], days=(0,), band_h=1, get_in_band=1, one_side_503=1)])])
+        self.assertEqual(low["verdict"], "REVIEW", low["fact"])
+        # a both-sides counterexample outranks it
+        both = self.run_sat([unit("rexa", [build(self.after, self.h["c2"], in_band_503=1, one_side_503=2)])])
+        self.assertEqual(both["verdict"], "FAIL", both["fact"])
+
     def test_a_build_without_the_fix_is_skipped_and_never_written(self):
         r = self.run_sat([unit("rexa", [build(self.before, self.h["c1"], in_band_503=26)])])
         self.assertEqual(r["verdict"], "SKIP", r["fact"])
         self.assertFalse(r["ledger"])
         self.assertIn("26 x 503", r["fact"])
+        # the baseline shows the one-sided ones too, so a burst like rexa's is not hidden in "outside"
+        one = self.run_sat([unit("rexa", [build(self.before, self.h["c1"], one_side_503=26)])])
+        self.assertIn("26 x 503 with the block inside the band on one side only", one["fact"])
 
     def test_unknown_route_table_and_unknown_githash_are_insufficient(self):
         r = self.run_sat([unit("rexa", [build(self.after, self.h["c2"], route_table="unknown")])])
@@ -183,6 +205,35 @@ class Evaluator(unittest.TestCase):
         self.assertIn("reason is not in the data", res[0]["fact"])
         steady = unit("3sbc", [build(a, self.h["c1"], first=T0, hours=30), build(b, self.h["c2"], first=T0 + 30 * 3600000, hours=60)])
         self.assertEqual(fp.evaluate([steady, alive], [SPECS["BUILD-SILENT"]], self.repo), [])
+
+    def test_silence_is_measured_to_the_end_of_the_units_own_pull_window(self):
+        a, b = f"2.0.0-beta.1+{self.h['c1']}", f"2.0.0-beta.2+{self.h['c2']}"
+        last = T0 + 31 * 3600000                                   # the unit's last record
+        alive = unit("rexa", [build(b, self.h["c2"], first=T0, hours=96)])           # another unit has data until T0 + 96 h
+
+        def silent(end_ms):
+            return unit("3sbc", [build(a, self.h["c1"], first=T0, hours=30), build(b, self.h["c2"], first=T0 + 30 * 3600000, hours=1)],
+                        runs=[window_run(end_ms)])
+        early = fp.evaluate([silent(last + 1 * 3600000), alive], [SPECS["BUILD-SILENT"]], self.repo)
+        self.assertEqual(early, [], "pulled only 1 h after the last record: silence is not shown, whatever the other units did")
+        late = fp.evaluate([silent(last + 9 * 3600000), alive], [SPECS["BUILD-SILENT"]], self.repo)
+        self.assertEqual([r["verdict"] for r in late], ["FAIL"], late)
+        self.assertIn("9.0 h", late[0]["fact"])
+        self.assertIn("pull window", late[0]["fact"])
+        # no window in the run names: the older reference (newest data of any unit) is used and named
+        none = fp.evaluate([unit("3sbc", [build(a, self.h["c1"], first=T0, hours=30), build(b, self.h["c2"], first=T0 + 30 * 3600000, hours=1)]), alive],
+                           [SPECS["BUILD-SILENT"]], self.repo)
+        self.assertEqual([r["verdict"] for r in none], ["FAIL"])
+        self.assertIn("newest data of any unit", none[0]["fact"])
+
+    def test_the_pull_end_comes_from_to_or_else_from_the_pull_stamp(self):
+        end = int(dt.datetime(2026, 12, 10, 19, 20, tzinfo=dt.timezone.utc).timestamp()) * 1000
+        self.assertEqual(fp.pulled_until_ms({"runs": ["2026-12-10_2059_from-20261209T1920Z_to-20261210T1920Z"]}), end)
+        stamp = int(dt.datetime(2026, 12, 10, 20, 59, tzinfo=dt.timezone.utc).timestamp()) * 1000
+        self.assertEqual(fp.pulled_until_ms({"runs": ["2026-12-10_2059_24h"]}), stamp)
+        self.assertEqual(fp.pulled_until_ms({"runs": ["2026-12-10_2059_24h", "2026-12-10_0047_from-20261209T0008Z_to-20261210T0007Z"]}), stamp)
+        self.assertIsNone(fp.pulled_until_ms({"runs": ["notes", "x"]}))
+        self.assertIsNone(fp.pulled_until_ms({}))
 
     # ---- the spec file
     def test_every_spec_states_what_the_plan_asks_for(self):
