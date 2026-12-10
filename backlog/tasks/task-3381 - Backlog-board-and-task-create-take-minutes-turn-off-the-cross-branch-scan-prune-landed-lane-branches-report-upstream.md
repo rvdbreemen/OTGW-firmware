@@ -1,0 +1,40 @@
+---
+id: TASK-3381
+title: >-
+  Backlog board and task create take minutes: turn off the cross-branch scan,
+  prune landed lane branches, report upstream
+status: In Progress
+assignee:
+  - '@claude'
+created_date: '2026-12-10T19:56:16Z'
+updated_date: '2026-12-10T19:59:28Z'
+labels:
+  - tooling
+  - backlog
+dependencies: []
+ordinal: 1314000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+backlog board export took 220 s in the main tree and 78-89 s in a fresh origin/dev worktree (backlog.md 1.57.4 = latest, so no upgrade fix). GIT_TRACE: 94 per-branch git log walks over 30 days of shared history (3019 commits) ~107 s plus 2234 single git show spawns ~66 s. task create uses the same scan for the next free ID (getOccupiedTaskIds). With check_active_branches false: 13 s, 962 tasks. The 288 tasks only the scan finds are all old IDs (max 1984, dev max 3375) left on stale lane branches. Robert 2026-12-10 20:34: 'Doe 2 + 3 + 4'.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 backlog/config.yml has check_active_branches: false on origin/dev
+- [x] #2 backlog board export from an origin/dev tree runs in under 30 s, measured
+- [ ] #3 Local lane branches whose content all landed on dev are deleted, with a ref backup to restore them
+- [ ] #4 Upstream issue filed at MrLesk/Backlog.md with the measurements
+<!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+AC2 evidence 2026-12-10 ~21:05: backlog board export in a worktree on origin/dev 8c44a9278 with check_active_branches false: 12516 ms and 11195 ms, 963 tasks, exit 0. Same tree type with the default config: 89 s and 78 s, 1249 tasks. task list --plain 10.6 s. task create still took 60.7 s (it also reads the backlog dir of all 28 worktrees, loadTaskFileNameEntries).
+
+ID safety: task create takes the next ID from getOccupiedTaskIds = branch-scan corpus + task files in every git worktree. With the scan off, IDs that exist only on a branch without a worktree no longer count. Today those are 288 old IDs, all <= 1984 while dev max is 3375, so next-ID = max+1 is unchanged. Remaining risk: a new task that exists only on a lane branch without a worktree.
+
+AC3 result: 0 of 61 eligible local branches proved landed. git cherry: every branch has 1-12 commits with no patch-id twin on origin/dev. git merge-tree --write-tree against origin/dev: none gives the origin/dev tree; most conflict in ~60 files (version banners), some carry real unmerged work (lane-1689tls: scripts/tls, tests/test_tls_mini_bundle.py). Excluded: 21 branches checked out in a worktree, 4 younger than 24 h. Nothing deleted; the triage list goes to the coordinator. Ref backup of all local heads taken anyway: scratchpad refs-backup-20261210-2035.txt.
+<!-- SECTION:NOTES:END -->
