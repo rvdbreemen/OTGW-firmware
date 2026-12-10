@@ -389,7 +389,9 @@ echo.
 echo  OTGW Flash Tool
 echo  What do you want to do?
 echo.
-echo    1) Update the firmware, keep my WiFi and settings   (recommended)
+echo    1) Update the firmware: keeps WiFi login, resets settings   (recommended)
+echo       To keep your settings, save http://^<device^>/settings.ini first, or use
+echo       --migrate --host ^<ip^> instead.
 echo    2) Factory reset: erase everything and install from scratch
 echo    Q) Quit
 echo.
@@ -900,7 +902,7 @@ echo   UPDATE  (--update) Write firmware (app) and/or filesystem (LittleFS)
 echo                      WITHOUT erasing. NVS WiFi credentials are PRESERVED.
 echo.
 echo Usage:
-echo   flash_otgw.bat                          Menu: 1 update (keeps WiFi), 2 factory reset, Q quit.
+echo   flash_otgw.bat                          Menu: 1 update (keeps WiFi, resets settings), 2 factory reset, Q quit.
 echo   flash_otgw.bat --factory                Factory: auto-pick merged-full, asks you to type ERASE.
 echo   flash_otgw.bat --factory --yes          Factory without the ERASE question (scripts).
 echo   flash_otgw.bat --bin ^<merged-full.bin^>   Factory: explicit merged image.

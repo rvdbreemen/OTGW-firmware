@@ -22,7 +22,7 @@ from test_sat_pwm_override import compile_cpp  # noqa: E402
 
 SCRIPT = Path(os.environ.get("OTGW_FLASH_BAT", REPO / "flash_otgw.bat"))
 CMD = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32", "cmd.exe")
-MENU_TEXT = "Update the firmware, keep my WiFi and settings"
+MENU_TEXT = "Update the firmware: keeps WiFi login, resets settings"
 
 FAKE_CPP = r"""
 #include <cstdio>

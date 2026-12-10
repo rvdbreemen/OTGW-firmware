@@ -210,6 +210,8 @@ flash_otgw.bat --port COM3              # Windows
 
 4. Na het flashen herstart het apparaat automatisch.
 
+Een kale `flash_otgw`-run toont een menu. Optie 2 is de fabrieksreset. Optie 1 behoudt uw WiFi-login, maar zet uw instellingen terug naar de standaardwaarden (de hostnaam ook). Bewaar eerst `settings.ini`, of gebruik `--migrate --host <ip>` om ze te houden.
+
 Wilt u via USB alleen de firmware en/of het filesystem schrijven, zonder wissen, gebruik dan `--update`: `flash_otgw.bat --update` of `./flash_otgw.sh --update` kiest het firmware-image (`.ino.bin`) en het filesystem-image (`.littlefs.bin`) naast het script. `--app <fw.bin>` of `--fs <littlefs.bin>` schrijft alleen dat ene image. Er wordt niets gewist, dus de WiFi-gegevens blijven bewaard. Een filesystem-image zet `settings.ini` terug naar de standaardwaarden; een update van alleen de app laat het staan. `--update` leest eerst de partitietabel van de unit en weigert als de unit eerst `--migrate` nodig heeft.
 
 Latere updates gaan via WiFi (zie Upgraden van een vorige versie hieronder). Een unit met de oude partitielayout (een vroege 2.0.0-alpha) heeft eenmalig een `--migrate` nodig: `flash_otgw.bat --migrate --host <ip>` of `./flash_otgw.sh --migrate --host <ip>`. Dat bewaart `settings.ini` via HTTP, schrijft de nieuwe layout met behoud van WiFi en zet de instellingen terug. Start het script met `--help` voor alle opties.

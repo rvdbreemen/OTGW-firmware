@@ -23,7 +23,7 @@ from test_flash_otgw_sh_update import FAKE_ESPTOOL, partition_table  # noqa: E40
 
 SCRIPT = Path(os.environ.get("OTGW_FLASH_SH", REPO / "flash_otgw.sh"))
 BASH = find_bash()
-MENU_TEXT = "Update the firmware, keep my WiFi and settings"
+MENU_TEXT = "Update the firmware: keeps WiFi login, resets settings"
 
 
 @unittest.skipUnless(BASH, "bash not found")

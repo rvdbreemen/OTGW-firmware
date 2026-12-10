@@ -173,8 +173,9 @@ Update without erase (keeps the WiFi credentials, TASK-2028):
                        refuses when the unit still needs --migrate.
 
 Questions (TASK-2968):
-  No mode flag         Shows a menu: 1 update (keeps WiFi and settings), 2 factory
-                       reset, Q quit. Enter = 1. Without a terminal it flashes nothing.
+  No mode flag         Shows a menu: 1 update (keeps WiFi, resets settings), 2
+                       factory reset, Q quit. Enter = 1. Without a terminal it
+                       flashes nothing.
   --yes, -y            Skips only the ERASE question of factory mode.
 
 Other:
@@ -261,7 +262,9 @@ choose_mode() {
     echo " OTGW Flash Tool"
     echo " What do you want to do?"
     echo
-    echo "   1) Update the firmware, keep my WiFi and settings   (recommended)"
+    echo "   1) Update the firmware: keeps WiFi login, resets settings   (recommended)"
+    echo "      To keep your settings, save http://<device>/settings.ini first, or use"
+    echo "      --migrate --host <ip> instead."
     echo "   2) Factory reset: erase everything and install from scratch"
     echo "   Q) Quit"
     echo
