@@ -12,7 +12,7 @@ that sent the record it sits in, and counts, per build:
     counts only, the matched text is never stored or printed.
 It reports what it measured, never why. Read-only, offline, standard library only (plus the skill's own dl_telemetry for the debug decode).
 
-  python -I field_facts.py --unit <telemetry id> [--field-data DIR] [--repo DIR] [--images-dir DIR] [--out DIR]
+  python -I field_facts.py --unit <telemetry id> [--field-data DIR] [--repo DIR] [--images-dir DIR [--scan-debug]] [--out DIR]
 
 The output holds the unit as its first 4 characters only; the full id stays in the local folder names.
 """
@@ -399,7 +399,8 @@ def main(argv=None):
     ap.add_argument("--unit", required=True, help="telemetry id (the folder name under remote-telemetry/)")
     ap.add_argument("--field-data", default=os.environ.get("OTGW_FIELD_DATA") or str(REPO.parent / "OTGW-field-data"))
     ap.add_argument("--repo", default=str(REPO))
-    ap.add_argument("--images-dir", default=None, help="firmware images (*.ino.bin): names builds and decodes the debug text for the privacy scan")
+    ap.add_argument("--images-dir", default=None, help="firmware images (*.ino.bin): names a build whose session event is outside the pulled windows")
+    ap.add_argument("--scan-debug", action="store_true", help="also decode the debug text with those images and scan it (slow: minutes per unit)")
     ap.add_argument("--out", default=None, help="output folder (default <field-data>/remote-telemetry/_field-proof/<first 4 characters>)")
     a = ap.parse_args(argv)
     unit_dir = Path(a.field_data) / "remote-telemetry" / a.unit
@@ -410,7 +411,7 @@ def main(argv=None):
     if not runs:
         print("no run folder with raw/batches.jsonl and decoded/ for this unit", file=sys.stderr)
         return 2
-    facts = build_facts(a.unit, runs, Path(a.repo), a.images_dir, debug_texts(runs, a.images_dir))
+    facts = build_facts(a.unit, runs, Path(a.repo), a.images_dir, debug_texts(runs, a.images_dir) if a.scan_debug else None)
     out = Path(a.out) if a.out else Path(a.field_data) / "remote-telemetry" / "_field-proof" / a.unit[:4]
     out.mkdir(parents=True, exist_ok=True)
     (out / "facts.json").write_text(json.dumps(facts, indent=1, sort_keys=True) + "\n", encoding="utf-8")

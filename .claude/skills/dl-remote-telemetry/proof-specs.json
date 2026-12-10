@@ -46,8 +46,8 @@
           "sample_size": "hours per unit per day, from the histogram of the 1 min health lines"
         }
       ],
-      "unconfirmed": ["min_get200_samples_in_band", "fallback_days"],
-      "decision_source": "min_units 2, min_unit_hours_per_day 8 and consecutive_days 2 are the worked example 1 of the coordinator plan (opt_plan.md section 4). min_get200_samples_in_band and fallback_days are proposals of the pilot author and wait for the coordinator."
+      "pilot_defaults": ["min_get200_samples_in_band", "fallback_days"],
+      "decision_source": "min_units 2, min_unit_hours_per_day 8 and consecutive_days 2 are the worked example 1 of the coordinator plan (opt_plan.md section 4). min_get200_samples_in_band and fallback_days are pilot proposals, confirmed by the coordinator on 2026-12-11 as pilot defaults: tune after the first run."
     },
     {
       "id": "TASK-3010-AC5",
@@ -82,8 +82,8 @@
           "sample_size": "count per word per build"
         }
       ],
-      "unconfirmed": ["min_scanned_lines", "fallback_days"],
-      "decision_source": "the patterns and REVIEW treatment are worked example 2 of the coordinator plan (opt_plan.md section 4). min_scanned_lines and fallback_days are proposals of the pilot author and wait for the coordinator."
+      "pilot_defaults": ["min_scanned_lines", "fallback_days"],
+      "decision_source": "the patterns and REVIEW treatment are worked example 2 of the coordinator plan (opt_plan.md section 4). min_scanned_lines and fallback_days are pilot proposals, confirmed by the coordinator on 2026-12-11 as pilot defaults: tune after the first run."
     },
     {
       "id": "BUILD-SILENT",
@@ -99,7 +99,7 @@
           "sample_size": "one unit is enough for a FAIL"
         }
       ],
-      "decision_source": "the rule is in the coordinator plan (opt_plan.md section 4 design item 3). The two time values are proposals of the pilot author and wait for the coordinator."
+      "decision_source": "the rule is in the coordinator plan (opt_plan.md section 4 design item 3). The two time values are pilot proposals, confirmed by the coordinator on 2026-12-11 as pilot defaults: tune after the first run."
     }
   ]
 }

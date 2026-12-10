@@ -103,6 +103,13 @@ class Evaluator(unittest.TestCase):
         self.assertIn("rexa,yfhd", r["evidence"])
         self.assertTrue(r["fact"].startswith("TASK-3277 AC2 PASS:"))
 
+    def test_an_excluded_unit_counts_for_nothing(self):
+        units = self.two_units()
+        res = fp.evaluate(units, [self.spec], self.repo, None, exclude=("yfhd",))
+        self.assertEqual([r["verdict"] for r in res], ["INSUFFICIENT"], res)
+        self.assertNotIn("yfhd", res[0]["evidence"])
+        self.assertEqual(fp.evaluate(units, [self.spec], self.repo, None, exclude=("rexa", "yfhd")), [])
+
     def test_one_unit_is_insufficient_and_the_bench_ac_stands(self):
         r = self.run_sat(self.two_units()[:1])
         self.assertEqual(r["verdict"], "INSUFFICIENT", r["fact"])

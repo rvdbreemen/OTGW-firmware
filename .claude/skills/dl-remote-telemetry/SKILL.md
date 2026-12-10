@@ -192,3 +192,10 @@ Tier A supports only the SAT section, and only the part visible in `room`, `room
 Summarise to Robert in the terminal only, facts first, with what was not verified. For deeper frame-level analysis
 point `capture_summary.py` at `decoded/` only after testing that it accepts the layout (not verified). Record counts
 (not ids) in the backlog task with `--append-notes` if Robert agrees.
+
+## Field proof (TASK-3387, pilot)
+
+`scripts/field_facts.py` turns the local run folders of a unit into `facts.json` (heap block histogram, REST results per route name,
+privacy scan counts, per build) and `scripts/field_proof.py` reads those against `proof-specs.json` and prints PASS, FAIL, INSUFFICIENT
+or REVIEW per build, with `--write` as a `field` line in the build ledger. Dry run by default, no network, never ticks an acceptance
+criterion. Rules, limits and what each number is limited by: `FIELD-PROOF.md`.

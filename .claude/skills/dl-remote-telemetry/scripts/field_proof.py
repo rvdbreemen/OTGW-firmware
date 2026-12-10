@@ -5,7 +5,11 @@ ledger as a 'field' row. Read-only and offline otherwise (git is used locally fo
 never why, and it never ticks an acceptance criterion.
 
   python -I field_proof.py --facts <facts.json | folder of <unit>/facts.json> ... [--specs proof-specs.json] [--repo DIR] [--now-ms N]
-                           [--write [--ledger-dir DIR]]
+                           [--exclude-unit ABCD ...] [--write [--ledger-dir DIR]]
+
+PILOT: the minimums that the coordinator plan did not give (30 GET 200 samples in the band, 7 days fallback, 1000 scanned lines, silence 2 h on the
+build and 6 h gap) are pilot proposals, confirmed by the coordinator on 2026-12-11 as pilot defaults: tune after the first run. A verdict line says
+which unit-days a value left out, so a threshold can be judged from the output.
 
 Rules that hold for every spec (they are what makes a verdict worth reading):
   - PASS is never printed below the spec's minimum units, unit-hours, days and trigger samples; the verdict is then INSUFFICIENT and the
@@ -164,6 +168,7 @@ def sat_counts(spec, group):
                 day_s[day] += sum(s for k, s in buckets.items() if lo_b <= int(k) <= hi_b)
         good = [d for d, s in day_s.items() if s >= spec["min_unit_hours_per_day"] * 3600]
         c["best_run_days"] = longest_run(good)
+        c["short_days"] = sorted((d, s / 3600.0) for d, s in day_s.items() if 0 < s < spec["min_unit_hours_per_day"] * 3600)
         c["band_hours"] = sum(day_s.values()) / 3600.0
         per[u] = c
     return per
@@ -187,12 +192,15 @@ def eval_sat_status(spec, group, repo, now_ms):
                        + fallback_note(spec, group, now_ms), f"units {units}")]
     qualifying = sorted(u for u, c in per.items() if c["best_run_days"] >= spec["consecutive_days"])
     samples = sum(per[u]["get_in_band"] for u in qualifying)
+    skipped = [f"{u} {d[5:]} {h:.1f} h" for u, c in sorted(per.items()) for d, h in c["short_days"]]
+    left_out = ("unit-days left out by the " + str(spec["min_unit_hours_per_day"]) + " h rule: " + (", ".join(skipped[:8]) + (f" and {len(skipped) - 8} more" if len(skipped) > 8 else "") if skipped else "none")
+                + f"; GET 200 in the band on all units {sum(c['get_in_band'] for c in per.values())}, on the qualifying units {samples}.")
     runs = ", ".join(u + " " + str(c["best_run_days"]) for u, c in sorted(per.items()))
     measured = (f"route '{spec['route_name']}' (route level, all of {spec['route_name']}/*): {in503} x 503 with the block inside the band on both sides; "
                 f"{samples} GET 200 inside the band on the qualifying units (min {spec['min_get200_samples_in_band']}); "
                 f"{len(qualifying)} of {spec['min_units']} units with {spec['consecutive_days']} consecutive days of >= {spec['min_unit_hours_per_day']} h in the band "
                 f"(longest run per unit: {runs}); "
-                f"{sum(c['band_hours'] for c in per.values()):.0f} unit-hours in the band; "
+                f"{sum(c['band_hours'] for c in per.values()):.0f} unit-hours in the band; " + left_out + " "
                 f"{sum(c['503_out'] for c in per.values())} x 503 outside the band, {sum(c['503_unbracketed'] for c in per.values())} unbracketed.")
     ev = f"units {units}; band {spec['band_bytes'][0]}-{spec['band_bytes'][1]} B; 90 s match"
     if in503:
@@ -262,7 +270,11 @@ def eval_silent(spec, group, facts_by_unit, now_ms):
 KINDS = {"sat_status_heap_floor": eval_sat_status, "privacy_scan": eval_privacy, "silent_after_change": eval_silent}
 
 
-def evaluate(facts_list, specs, repo=REPO, now_ms=None):
+def evaluate(facts_list, specs, repo=REPO, now_ms=None, exclude=()):
+    """Verdicts for every build over all units except `exclude` (4-character ids; bench units are not field units)."""
+    facts_list = [f for f in facts_list if f["unit"] not in set(exclude)]
+    if not facts_list:
+        return []
     now_ms = now_ms or max(f["last_ms"] for f in facts_list if f.get("last_ms"))
     by_unit = {f["unit"]: f for f in facts_list}
     results = []
@@ -312,6 +324,7 @@ def main(argv=None):
     ap.add_argument("--specs", default=str(SPECS))
     ap.add_argument("--repo", default=str(REPO))
     ap.add_argument("--now-ms", type=int, default=None, help="reference time; default the newest record of any unit")
+    ap.add_argument("--exclude-unit", action="append", default=[], metavar="ABCD", help="4-character id of a unit that is not a field unit (a bench unit); repeatable")
     ap.add_argument("--write", action="store_true", help="add the lines to the build ledgers (default: print only)")
     ap.add_argument("--ledger-dir", default=None)
     a = ap.parse_args(argv)
@@ -323,7 +336,9 @@ def main(argv=None):
     if not facts:
         print("refused: no facts.json found", file=sys.stderr)
         return 2
-    results = evaluate(facts, specs, Path(a.repo), a.now_ms)
+    results = evaluate(facts, specs, Path(a.repo), a.now_ms, a.exclude_unit)
+    if a.exclude_unit:
+        print("excluded units: " + ", ".join(a.exclude_unit))
     for r in results:
         print(f"{r['verdict']:<12} | {r['build']} | {r['fact']}" + ("" if r["ledger"] else "  [stdout only]"))
     if not results:
