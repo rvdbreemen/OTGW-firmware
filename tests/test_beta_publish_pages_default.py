@@ -358,13 +358,26 @@ class Where(Base):
 
     def test_credentials_in_the_origin_url_never_reach_the_output(self):
         for url, what in (("https://someone:s3cretTOKEN@example.invalid/other/repo.git", "mismatch message"),
-                          ("https://someone:s3cretTOKEN@127.0.0.1:1/rvdbreemen/OTGW-firmware.git", "clone failure")):
+                          ("https://someone:s3cretTOKEN@127.0.0.1:1/rvdbreemen/OTGW-firmware.git", "clone failure"),
+                          ("https://someone:s3cr@etTOKEN@example.invalid/other/repo.git", "password with an unencoded @")):
             with self.subTest(what):
                 w = PagesWorld(self)
                 sh(w.repo, "git", "remote", "set-url", "origin", url)
                 rc, out, err, _ = go(w, "--dry-run")
                 self.assertNotEqual(rc, 0, out)
-                self.assertNotIn("s3cretTOKEN", out + err)
+                self.assertNotIn("etTOKEN", out + err)
+
+
+class Scrub(unittest.TestCase):
+    def test_everything_up_to_the_last_at_before_the_host_is_removed(self):
+        for text, want in (("https://u:p@ss@host.example/o/r.git", "https://host.example/o/r.git"),
+                           ("https://tok@host.example/o/r", "https://host.example/o/r"),
+                           ("fatal: unable to access 'https://u:p@ss@h.example/x/': could not resolve",
+                            "fatal: unable to access 'https://h.example/x/': could not resolve"),
+                           ("git@github.com:o/r.git", "git@github.com:o/r.git"),                    # no secret in an scp-style address
+                           ("https://host.example/o/r@v1", "https://host.example/o/r@v1")):        # an @ after the host is part of the path
+            with self.subTest(text):
+                self.assertEqual(bp.strip_credentials(text), want)
 
 
 class PushOutcome(Base):

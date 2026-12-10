@@ -411,8 +411,9 @@ def pages_check_argv(args, tag, app_sha, fs_sha, gh_cmd, new_commit=None, zip_pa
 
 
 def strip_credentials(text):
-    """user:password@ in a URL must never reach the output."""
-    return re.sub(r"(://)[^/@\s]+@", r"\1", text or "")
+    """user:password@ in a URL must never reach the output. Everything up to the LAST @ before the first / goes: a password may hold an
+    unencoded @ (https://u:p@ss@host/ must not leave ss@host behind). An @ after the host is part of the path and stays."""
+    return re.sub(r"(://)[^/\s]*@", r"\1", text or "")
 
 
 def origin_is_slug(url, slug):
