@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-09T22:55:13Z'
-updated_date: '2026-12-10T11:49:23Z'
+updated_date: '2026-12-10T23:50:09Z'
 labels:
   - sat
   - bug
@@ -58,6 +58,8 @@ PLAN for option C (SAT rules: our code first, entries by number, Alex 5.1.0 only
 2026-12-10 10:0x otgw-dev. Q-FOLLOW4 answered A by Sergeant D (register entry 617; id 1580509509384675359, relayed by the coordinator, not re-read by me): later changes keep two equal readings in a row; confirms entry 612. Code SATcontrol.ino:2381-2384 stays unchanged. Alex 5.1.0: no follow path found in climate.py and demand_control.py. Open: entry 610.
 
 IMPLEMENTED (otgw-dev, 2026-12-10, lane/task-3340, not benched): RAM flag state.sat.bFollowAdoptPending (SATtypes.h, false at boot); pure helpers satFollowAdoptPendingNext (arms only on a real switch-on with setupComplete: SAT off->on with follow on, or follow off->on with SAT on; clears on switch-off) and satFollowAdoptNow (armed + first usable 5-30 C reading adopts at once and becomes the baseline) in SATcontrol.ino next to satFollowThermostatDecide, which is unchanged (entries 616, 617 stay as they were); both settings setters (settingStuff.ino SATenabled and SATfollowthermostat) call the first, satOnThermostatSetpoint the second before the old decide. Fallback activation arms nothing (Q-FOLLOW5 still open, left out). EVIDENCE: tests/test_sat_follow_thermostat.py now 57 tests, 8 new TASK-3340 cases; run on origin/dev SATcontrol.ino (OTGW_SAT_INO) 5 FAIL (switch-on adoption, SAT-on-with-follow, two-readings-after, unusable readings keep the flag, unchanged-setpoint gap), 3 regression guards pass; on the fix 57 OK; test_sat_push_setpoint 10 OK; 18 files of the sat_follow/sat_push/settings_ sweep PASS; evaluate.py --quick 0 failed, health 100%. NOT verified: any hardware behaviour, the setter code path beyond a source-level check, retained-MQTT repeats of SATenabled=1 (the setter's transition test already ignores them).
+
+2026-12-11 otgw-docs: register entry 632 (Robert, interactive 00:29, relayed by the coordinator): his words ask that SAT switched on for the first time always follows the thermostat, with priority on AC4. Status read at origin/dev c4a6e6379: not implemented (SATtypes.h:567 bFollowThermostat=false; settingStuff.ino:806-818 derives the default from bPushSetpoint); the task is still To Do, AC1 ticked, AC2-6 open. The three open points of entry 610 (thermostat present, stored values, first enable vs live rule) go to Sergeant D as Q-FOLLOW6 (queued in open-questions.md, text by BlueFlame); AC4 starts from entry 632 plus his answer. The reading 'SHT = SAT, first time = first enable' is the coordinator's interpretation, not Robert's words.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
