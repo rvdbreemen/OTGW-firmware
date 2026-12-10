@@ -3805,6 +3805,7 @@ Returns system health metrics. No authentication required.
 | `conn_heap`, `conn_block`, `conn_psram` | integer | Free heap, largest free block and free PSRAM in bytes right after the last successful connect |
 | `fail_heap`, `fail_block` | integer | Free heap and largest free block in bytes at the last failed connect |
 | `evicted`, `dropped` | integer | Queued records given up for room (oldest first), records lost because the only free slot was on the wire |
+| `refused_lost` | integer | Queued records given up after the collection point refused them 3 times in a row (a plain 400); the next record's lost section counts them too |
 | `tls_refused` | integer | Large TLS blocks refused from internal RAM because free memory was below the floor |
 | `queue_slots_planned`, `queue_slots` | integer | Send queue size planned from free PSRAM, and allocated |
 | `lost_lock`, `lost_full`, `lost_cut` | integer | Items lost by reason: waited too long for the lock, buffer full, text cut |

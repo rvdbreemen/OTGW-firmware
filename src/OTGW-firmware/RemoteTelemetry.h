@@ -50,6 +50,7 @@ struct RemoteTelemetryHealth {
   uint32_t failHeap, failBlock;                // at the last failed connect
   uint32_t evicted;                            // TASK-2901 poc.34: queued records given up for room, oldest first
   uint32_t dropped;                            // TASK-2937: records lost because the only free slot was on the wire
+  uint32_t refusedLost;                        // TASK-3363: queued records given up after the collection point refused them 3 times (plain 400)
   uint32_t tlsRefused;                         // TASK-3001: large TLS blocks refused from internal RAM (below the floor)
   char id[16];                                 // TASK-3010: the telemetry ID shown in the web UI
   uint16_t slotsPlanned, slots;                // TASK-2937: send queue size planned from free PSRAM, and allocated

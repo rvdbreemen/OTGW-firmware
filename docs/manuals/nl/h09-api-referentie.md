@@ -146,6 +146,7 @@ Systeemgezondheid opvragen. Geen authenticatie vereist.
 | `conn_heap`, `conn_block`, `conn_psram` | integer | Vrije heap, grootste vrije blok en vrije PSRAM in bytes direct na de laatste geslaagde verbinding |
 | `fail_heap`, `fail_block` | integer | Vrije heap en grootste vrije blok in bytes bij de laatste mislukte verbinding |
 | `evicted`, `dropped` | integer | Wachtrijrecords opgegeven voor ruimte (oudste eerst), records verloren omdat de enige vrije plek op de lijn zat |
+| `refused_lost` | integer | Wachtrijrecords opgegeven nadat het verzamelpunt ze 3 keer achter elkaar weigerde (een gewone 400); het verloren-gedeelte van het volgende record telt ze ook mee |
 | `tls_refused` | integer | Grote TLS-blokken geweigerd uit intern RAM omdat het vrije geheugen onder de drempel lag |
 | `queue_slots_planned`, `queue_slots` | integer | Grootte van de verzendwachtrij: gepland uit vrije PSRAM, en toegewezen |
 | `lost_lock`, `lost_full`, `lost_cut` | integer | Verloren items per reden: te lang op het slot gewacht, buffer vol, tekst afgekapt |

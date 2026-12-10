@@ -187,6 +187,7 @@ paths:
                           fail_block: {type: integer, description: Largest free block in bytes at the last failed connect}
                           evicted: {type: integer, description: Queued records given up for room, oldest first}
                           dropped: {type: integer, description: Records lost because the only free slot was on the wire}
+                          refused_lost: {type: integer, description: Queued records given up after the collection point refused them 3 times in a row (a plain 400)}
                           tls_refused: {type: integer, description: Large TLS blocks refused from internal RAM below the floor}
                           queue_slots_planned: {type: integer}
                           queue_slots: {type: integer}

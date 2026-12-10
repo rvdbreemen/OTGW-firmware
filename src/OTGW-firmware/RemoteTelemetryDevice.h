@@ -334,6 +334,10 @@ static inline bool remoteTelemetryInFlash(const void *p) {
 
 // Items lost while the recorder was not available; moved into the next record's SEC_LOST under the lock.
 static uint32_t remoteTelemetryLostPending = 0;
+// TASK-3363: queued records given up after the collection point refused them again and again. The pending count goes
+// into the next record's SEC_LOST (remoteTelemetryCloseLocked); the total since boot is health refused_lost.
+static uint32_t remoteTelemetryLostRecordsPending = 0;
+static uint32_t remoteTelemetryRefusedLost = 0;
 // ---- lose item begin (TASK-3092) ----
 // Why an item was lost (counted per reason since boot, shown in /api/v2/health remote_telemetry.lost_*):
 // LOSE_LOCK = the recorder lock was not free within REMOTE_TELEMETRY_LOCK_WAIT_MS, LOSE_FULL = no room in the buffer,
@@ -351,6 +355,7 @@ static inline void remoteTelemetryLoseItem(uint8_t why) {
 
 static void remoteTelemetryCloseLocked(int64_t reopenMs) {
   remoteTelemetry.lostItems += __atomic_exchange_n(&remoteTelemetryLostPending, 0u, __ATOMIC_RELAXED);
+  remoteTelemetry.lostRecords += __atomic_exchange_n(&remoteTelemetryLostRecordsPending, 0u, __ATOMIC_RELAXED);   // TASK-3363
   if (remoteTelemetry.open && !remoteTelemetry.empty()) {
     uint64_t seq = remoteTelemetrySeqNext++;
     // Robert 2026-11-20: a full queue gives up its oldest record (never the one being sent) and capture goes on.
@@ -1464,6 +1469,7 @@ void remoteTelemetryHealthRead(RemoteTelemetryHealth &h) {   // TASK-2901 poc.21
   h.failBlock = remoteTelemetryFailBlock;
   h.evicted = remoteTelemetryEvictedRecords;
   h.dropped = remoteTelemetryDroppedRecords;
+  h.refusedLost = remoteTelemetryRefusedLost;                // TASK-3363
   h.tlsRefused = remoteTelemetryTlsRefused;
   strlcpy(h.id, remoteTelemetryUid, sizeof(h.id));   // TASK-3010: empty until the recorder or upload started once
   h.slotsPlanned = (uint16_t)remoteTelemetrySlotsPlanned;
@@ -1829,6 +1835,29 @@ void remoteTelemetryLoop() {
   remoteTelemetryWriteConfig();
 }
 
+// ---- upload outcome begin (TASK-3363) ----
+// What the upload task does with the queued record after one upload attempt (a "blocked" reply is handled before it).
+// true: the record stays queued and the upload backs off; false: the slot is free.
+// A record the collection point did not store is never freed silently (Robert: never thrown away). A plain 400
+// (rtel::OUT_REFUSED) can be a transient answer, for instance while the collection point restarts, so the record stays
+// queued; the third refusal of the same seq gives it up and counts it lost (SEC_LOST of the next record, health
+// refused_lost), so a record the server can never take does not block the oldest-first queue.
+static const uint8_t REMOTE_TELEMETRY_REFUSE_MAX = 3;
+static uint64_t remoteTelemetryRefusedSeq = 0;             // the record the refusal run below belongs to
+static uint8_t remoteTelemetryRefusedRun = 0;              // refusals of that seq in a row
+static bool remoteTelemetryOutcomeKeeps(rtel::Slot &q, rtel::Outcome o) {
+  if (o == rtel::OUT_DOWN || o == rtel::OUT_AUTH || o == rtel::OUT_BLOCKED) return true;
+  if (o == rtel::OUT_REFUSED) {
+    if (remoteTelemetryRefusedSeq != q.seq) { remoteTelemetryRefusedSeq = q.seq; remoteTelemetryRefusedRun = 0; }
+    if (++remoteTelemetryRefusedRun < REMOTE_TELEMETRY_REFUSE_MAX) return true;
+    remoteTelemetryRefusedLost++;
+    __atomic_fetch_add(&remoteTelemetryLostRecordsPending, 1u, __ATOMIC_RELAXED);
+  }
+  q.busy = false;                                          // stored, a resend of a stored seq, or given up and counted
+  return false;
+}
+// ---- upload outcome end ----
+
 static const uint32_t REMOTE_TELEMETRY_UPLOAD_GAP_MS = 2000;   // 30 uploads a minute at most (Robert 2026-11-19)
 static uint32_t remoteTelemetryLastUploadMs = 0;
 
@@ -1862,10 +1891,8 @@ static void remoteTelemetryTask(void *) {
         bool blocked;
         rtel::Outcome o = remoteTelemetryUpload(*q, blocked);
         if (blocked) remoteTelemetryBlocked();
-        else if (o == rtel::OUT_DOWN || o == rtel::OUT_AUTH) {
+        else if (remoteTelemetryOutcomeKeeps(*q, o)) {
           remoteTelemetryBackoff(F("upload failed"), false);   // the record stays queued (Robert: never thrown away)
-        } else {
-          q->busy = false;                        // stored, or a resend of a stored seq
         }
       } else if (remoteTelemetrySvc == SVC_OFF) {
         q->busy = false;                          // no upload at all: stored locally (or not recorded) and done
