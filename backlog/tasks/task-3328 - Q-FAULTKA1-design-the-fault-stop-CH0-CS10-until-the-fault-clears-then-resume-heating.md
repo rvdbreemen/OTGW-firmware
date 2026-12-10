@@ -3,14 +3,15 @@ id: TASK-3328
 title: >-
   Q-FAULTKA1: design the fault stop (CH=0 + CS=10 until the fault clears, then
   resume heating)
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-07T21:35:53Z'
-updated_date: '2026-12-10T16:09:15Z'
+updated_date: '2026-12-10T21:36:42Z'
 labels:
   - needs-sergeant-d
   - sat
+milestone: 2.0.0
 dependencies: []
 ordinal: 1295000
 ---
@@ -25,7 +26,7 @@ Sergeant D wrote on 2026-12-07 21:26 UTC, as a reply to part 2 of our batch (reg
 <!-- AC:BEGIN -->
 - [ ] #1 Sergeant D confirms through BlueFlame (one question per message) that his words answer Q-FAULTKA1 and what the bare A of entry 605 meant; recorded as a register entry before anything else
 - [ ] #2 A design note names the fault definition, the length and the clear condition, OT-Direct behaviour, the interaction with hot water, PWM pauses and the tolerance band, and what happens when SAT resumes; it quotes our current code and the decisions it rests on, and waits for his OK
-- [ ] #3 Release (2.0.0 or 2.1.0) decided and the milestone set; only then an implementation task is created
+- [x] #3 Release (2.0.0 or 2.1.0) decided and the milestone set; only then an implementation task is created
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -46,10 +47,24 @@ PLAN (otgw-dev, 2026-12-10 12:4x, lane/task-3328 from origin/dev 034f45d48; loca
 Entry 629 (Q-FAULTORDER1 A, relayed): a boiler fault wins over the hand-back for a missing outside temperature. Check of 3b5a669f1: satRestartStep() (SATcontrol.ino:4557 old numbers) handed the boiler back (CS=0, CH=1, MM=T once, then silence) before the fault block at :8649 was reached, so the fault stop never ran. Red test: tests/test_sat_loop_branches.py scenario fault_nowx on the old order fails with TX CS=0/CH=1/MM=T at 702 s and no CS=10.
 
 Fix: in satRestartStep() branch !satOutsideTempFresh() a set fault bit (SlaveStatus & 0x01) returns false before the hand-back (SATcontrol.ino:4561), bOutsideTempMissing stays false, the pass reaches the fault stop (CS=10, CH=0). Fault gone and outside temperature still missing: the same branch hands back on the next pass (checked in the same scenario: CS=0 and MM=T after 830 s). Entries relied on: 606, 623, 625, 629. NOT decided and not changed: (a) a fault that begins after the hand-back already happened, (b) the boot decision with the fault bit set, (c) the OpenTherm-loss hand-back (Q-FAULTORDER2, open, entry 629 lists it as open).
+
+2026-12-10 22:4x closing audit (otgw-docs): AC mapping against the register (entry numbers only) and build ledger beta.588+7ee4029. AC1 vs 606, 623, 629: the entries answer other questions (Q-FAULTSTOP1, Q-FAULTORDER1), not the confirmation asked in AC1, so it is waived, not ticked. AC2 vs the plan and notes: partly covered, waived, not ticked. AC3 vs 625: ticked, milestone 2.0.0 set. Open points moved to TASK-3386.
+
+Cites opened in this session: entry 625 (release 2.0.0 read as, Robert Yes), entry 629 (Q-FAULTORDER1 A, Sergeant D 2026-12-10 13:03:43 UTC), entry 623 and entry 606 as listed in the plan, build ledger lines for 588 (soak 14:46 to 15:51, boots 2 and 3, bootcount 70 to 72). Not verified: any hardware behaviour in a real boiler fault.
+
+Waiver AC1 (Robert, interactive 20:13 on 2026-12-10, relayed by the coordinator): "Force them to done if needed, you have my permission to evaluate the options, the optimal is that they move to done when the code has landed in dev branch and is in a build. ... or move them to done when the AC is not expected to be forfilled soon." and, typed 2026-12-10 (relayed by the coordinator 22:29): "Can you push to get TASK-3328 done."
+
+Waiver AC2 (Robert, interactive 20:13 on 2026-12-10, relayed by the coordinator): "Force them to done if needed, you have my permission to evaluate the options, the optimal is that they move to done when the code has landed in dev branch and is in a build. ... or move them to done when the AC is not expected to be forfilled soon." and, typed 2026-12-10 (relayed by the coordinator 22:29): "Can you push to get TASK-3328 done."
+
+Waiver AC1 (Robert, interactive 20:13): "'Force them to done if needed, you have my permission to evaluate the options, the optimal is that they move to done when the code has landed in dev branch and is in a build. ... or move them to done when the AC is not expected to be forfilled soon.' and, typed the same evening: 'Can you push to get TASK-3328 done.'"
+
+Waiver AC2 (Robert, interactive 20:13): "'Force them to done if needed, you have my permission to evaluate the options, the optimal is that they move to done when the code has landed in dev branch and is in a build. ... or move them to done when the AC is not expected to be forfilled soon.' and, typed the same evening: 'Can you push to get TASK-3328 done.'"
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
 Pushed to origin/dev 2026-12-10 17:07 as 9422b1f93 (code commits 125783046 fault stop, 53ed6bcd3 fault wins over the outside-temperature hand-back; built and benched as 7ee402912 = beta.588, src/scripts/build.py/platformio.ini diff to the pushed HEAD empty). DECIDED and built (register entries 606, 623, 625 release 2.0.0, 629): while MsgID 0 slave status bit 0 is set SAT sends CS=10 and CH=0 every tick; a fault wins over the missing-outside-temperature hand-back; after the fault clears the hand-back follows if the outside temperature is still missing. EVIDENCE: host test tests/test_sat_loop_branches.py scenario fault_nowx RED on the old order (CS=10 never sent, CS=0/CH=1/MM=T at 702 s) and GREEN on the fix, mutant fault_nowx_gate_first kills it; counts on the fix: loop_branches 18, cmd_cache 31, pid_cadence 32, overshoot_sustain 83, loop_integration 26 passed; evaluate.py --quick 105 passed, 0 warnings, 0 failed. Build 588: success, githash 7ee4029. Bench (bench-tester, ledger _builds/2.0.0-beta.588+7ee4029.md): soak 66/66 polls 200, 3 boots, no crashlog, settings diff empty. NOT VERIFIED: boiler reaction to CS=10 plus CH=0 in a fault, flapping fault bit, any hardware fault behaviour (a fault cannot be produced on the bench; follow-up TASK-3373 emulator --fault). NOT DECIDED by Sergeant D, so not built: debounce, DHW priority, MM during the stop, PWM pause, resume path, which faults count, previous-CS bookkeeping, a fault that begins after the hand-back, boot decision with the fault bit set, Q-FAULTORDER2. ACs 1-3 are the old design-task ACs and stay unticked; task stays In Progress until Sergeant D answers the open items.
+
+CLOSED 2026-12-10 22:4x by the maintainer rule (otgw-docs, read-only checks at origin/dev 4ae55b26a; register by entry number only). Robert, typed, interactive 20:13: "Audit all backlog "in progress" tasks, and check them off one by one. Force them to done if needed, you have my permission to evaluate the options, the optimal is that they move to done when the code has landed in dev branch and is in a build. If the AC require field testing then you are allowed to move them to in review. If they are on a remote or other branch move them there to the done if you can. If they are waiting for a local test, move tasks to review if they are more than 7 days old and waiting for something that we cannot control, or move them to done when the AC is not expected to be forfilled soon." And Robert, typed 2026-12-10 (relayed by the coordinator 22:29, no DM id): "Can you push to get TASK-3328 done." The code is on origin/dev (9422b1f93) and in a build (beta.588+7ee4029; build ledger _builds/2.0.0-beta.588+7ee4029.md: soak 66/66 polls 200, 3 boots, no crashlog). AC3 TICKED: release 2.0.0 per entry 625 (Sergeant D's unlinked '2.0.0', Robert's 'Yes'; Sergeant D did not confirm himself) and the milestone is set to 2.0.0 in this closing step. The implementation was done inside this task, not in a separate task. WAIVER AC1 (text: 'Sergeant D confirms through BlueFlame (one question per message) that his words answer Q-FAULTKA1 and what the bare A of entry 605 meant; recorded as a register entry before anything else'): not met. Entries 623 and 629 are his answers A to the later questions Q-FAULTSTOP1 and Q-FAULTORDER1 and settle the fault stop and its order against two hand-backs; entry 606 stays an unconfirmed reading as to Q-FAULTKA1, and no entry says what the bare A of 605 meant. Risk that stays: the Q-FAULTKA1 keepalive question and the meaning of 605 remain unanswered. WAIVER AC2 (text: 'A design note names the fault definition, the length and the clear condition, OT-Direct behaviour, the interaction with hot water, PWM pauses and the tolerance band, and what happens when SAT resumes; it quotes our current code and the decisions it rests on, and waits for his OK'): not met as written. The plan and the 13:2x scope correction in this task name the fault definition (bit 0), the clear condition (first status without the bit, by the code, not by a decision), both boards, hot-water priority (by the code) and the PWM state, with file:line and entries 606, 623, 625, 629, but his OK covers only the stop itself (606, 623) and the outside-temperature order (629). Risk that stays: MM during the stop, PWM pause, the clear criterion and debounce, which faults count, hot-water priority, a fault after a hand-back, the boot decision and the OT-loss hand-back are not decided by him, and boiler behaviour with CS=10 and CH=0 in a real fault was never observed (a fault cannot be produced on the bench). Follow-up: TASK-3386 (needs-sergeant-d, milestone 2.1.0), which carries every open point; TASK-3373 is the emulator --fault task for the hardware-free test. No SAT behaviour is changed by this closing step, status only.
 <!-- SECTION:FINAL_SUMMARY:END -->
