@@ -7,7 +7,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-10T19:56:16Z'
-updated_date: '2026-12-10T21:34:19Z'
+updated_date: '2026-12-10T21:34:54Z'
 labels:
   - tooling
   - backlog
@@ -41,6 +41,8 @@ AC3 result: 0 of 61 eligible local branches proved landed. git cherry: every bra
 AC4: filed https://github.com/MrLesk/Backlog.md/issues/1324 (2026-12-10 ~21:15), with the measurement table, the GIT_TRACE breakdown, three untested fix ideas, and the task create next-ID cost (getOccupiedTaskIds with forceRemoteRefresh).
 
 AC1: pushed to origin/dev 2026-12-10 22:2x, git rev-parse --short HEAD = be428c9f3 = origin/dev after fetch; git cherry origin/dev lane = 0 lines. AC3 open: 0 of 61 eligible lane branches proved landed (git cherry 1-12 unmatched each, merge-tree never yields the dev tree), nothing deleted; needs Robert's waiver or a new AC wording.
+
+Waiver AC3 (Robert, interactive 22:32): "A"
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
