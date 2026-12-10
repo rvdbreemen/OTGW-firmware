@@ -14,12 +14,8 @@ state of origin/gh-pages and of the draft at the moment of each call, which pins
 
 Stable releases are not this script's job (it refuses a non-beta tag), so the standing permission covers betas only.
 """
-import hashlib
 import json
-import os
 import re
-import shlex
-import stat
 import subprocess
 import sys
 import tempfile
@@ -65,6 +61,10 @@ class PagesWorld(World):
         sh(d, "git", "push", "-q", "origin", "gh-pages")
         self.pages_before = self.pages_tip()
 
+    def clones(self):
+        """The scratch clones of gh-pages, oldest first: every run makes its own (the revert note of an earlier run points at one)."""
+        return sorted(self.scratch.glob("pages-*"), key=lambda p: p.stat().st_mtime_ns)
+
     def pages_tip(self):
         out = sh(self.repo, "git", "ls-remote", "origin", "refs/heads/gh-pages")
         return out.split()[0] if out else None
@@ -106,7 +106,7 @@ class DefaultStep(Base):
         self.assertEqual(rc, 0, out + err)
         self.assertEqual(w.pages_tip(), w.pages_before, "a dry run pushes nothing")
         self.assertEqual(chk.calls, [], "a dry run runs no Pages check: there is nothing live to check")
-        clone = w.scratch / "pages"
+        clone = w.clones()[-1]
         self.assertEqual(json.loads((clone / "channels.json").read_text())["beta"]["tag"], tb.TAG)
         self.assertEqual(sh(clone, "git", "rev-list", "--count", f"{w.pages_before}..HEAD"), "1", "one commit on top of origin/gh-pages")
         self.assertIn("channels.json", out)
@@ -117,7 +117,7 @@ class DefaultStep(Base):
         w = PagesWorld(self, layout="safeboot3", usb_from="2.0.0-beta.400")
         rc, out, err, _ = go(w, "--dry-run")
         self.assertEqual(rc, 0, out + err)
-        m = json.loads((w.scratch / "pages" / "releases" / tb.TAG / "manifest.json").read_text())
+        m = json.loads((w.clones()[-1] / "releases" / tb.TAG / "manifest.json").read_text())
         self.assertEqual((m["partition_layout"], m["needs_usb_from"]), ("safeboot3", "2.0.0-beta.400"))
         self.assertEqual(m["githash"], w.cand[:7])
         by = {f["role"]: f for f in m["files"]}
@@ -127,7 +127,7 @@ class DefaultStep(Base):
         w = PagesWorld(self)
         rc, out, err, _ = go(w, "--dry-run", "--partition-layout", "safeboot4", "--needs-usb-from", "2.0.0-beta.430")
         self.assertEqual(rc, 0, out + err)
-        m = json.loads((w.scratch / "pages" / "releases" / tb.TAG / "manifest.json").read_text())
+        m = json.loads((w.clones()[-1] / "releases" / tb.TAG / "manifest.json").read_text())
         self.assertEqual((m["partition_layout"], m["needs_usb_from"]), ("safeboot4", "2.0.0-beta.430"))
 
     def test_real_run_pushes_one_commit_in_the_order_verify_push_check_publish_check(self):
@@ -234,7 +234,7 @@ class SkippingIt(Base):
         rc, out, err = w.run("--yes-publish", pages=False)        # World.run adds --no-pages
         self.assertEqual(rc, 0, out + err)
         self.assertEqual(w.pages_tip(), w.pages_before)
-        self.assertFalse((w.scratch / "pages").exists(), "nothing cloned")
+        self.assertEqual(w.clones(), [], "nothing cloned")
         self.assertRegex(out, r"pages step SKIPPED \(--no-pages\)")
         self.assertRegex(out, r"pages\s*:\s*SKIPPED")
         self.assertIn("in-app update", out)
@@ -259,7 +259,7 @@ class SkippingIt(Base):
         rc, out, err, chk = go(w, "--dry-run", "--pages-dir", str(d), "--partition-layout", "safeboot3")
         self.assertEqual(rc, 0, out + err)
         self.assertEqual(chk.calls, [])
-        self.assertFalse((w.scratch / "pages").exists(), "no clone when the directory is given")
+        self.assertEqual(w.clones(), [], "no clone when the directory is given")
         self.assertEqual(w.pages_tip(), w.pages_before)
 
 
@@ -311,17 +311,42 @@ class Refusals(Base):
         self.refused(w, w.names["fs"], "--dry-run", pages=True)
 
 
-class Cleanup(unittest.TestCase):
-    def test_a_clone_with_read_only_files_is_removed_so_a_rerun_with_the_same_scratch_works(self):
-        """git's pack files are read-only on Windows: shutil.rmtree(ignore_errors=True) left the old clone and the next clone failed."""
-        d = Path(tempfile.mkdtemp(prefix="rmtree-force-"))
-        (d / "sub").mkdir()
-        f = d / "sub" / "pack.idx"
-        f.write_text("x")
-        os.chmod(f, stat.S_IREAD)
-        self.addCleanup(lambda: (os.path.exists(f) and os.chmod(f, stat.S_IWRITE), __import__("shutil").rmtree(d, True)))
-        bp.rmtree_force(d)
-        self.assertFalse(d.exists())
+class Where(Base):
+    """Where the Pages clone lives and which repository it is pushed to (reviewer findings 2 and 8)."""
+
+    def test_every_run_gets_its_own_clone_and_never_wipes_an_earlier_one(self):
+        """The revert note of a failed run points at its clone: a second run with the same --scratch must leave it alone. (On Windows
+        git's read-only pack files also made a wipe-and-reclone of one fixed directory fail.)"""
+        w = PagesWorld(self)
+        for _ in range(2):
+            rc, out, err, _chk = go(w, "--dry-run")
+            self.assertEqual(rc, 0, out + err)
+        first, second = w.clones()
+        self.assertNotEqual(first, second)
+        for clone in (first, second):                       # each run commits on top of the same origin tip; the commit itself carries its own timestamp
+            self.assertEqual(sh(clone, "git", "rev-parse", "--verify", "HEAD~1"), w.pages_before)
+        self.assertTrue((first / "releases" / tb.TAG / "manifest.json").is_file(), "the first clone is still complete")
+
+    def test_an_origin_that_is_not_the_slug_is_refused_before_anything_is_cloned(self):
+        w = PagesWorld(self)
+        elsewhere = w.tmp / "elsewhere" / "other-repo.git"
+        sh(w.tmp, "git", "init", "-q", "--bare", str(elsewhere))
+        sh(w.repo, "git", "remote", "set-url", "origin", str(elsewhere))
+        rc, out, err, chk = go(w, "--dry-run")
+        self.assertNotEqual(rc, 0, out)
+        self.assertIn("rvdbreemen/OTGW-firmware", err)
+        self.assertIn("other-repo.git", err)
+        self.assertEqual(w.clones(), [], "nothing cloned")
+
+    def test_credentials_in_the_origin_url_never_reach_the_output(self):
+        for url, what in (("https://someone:s3cretTOKEN@example.invalid/other/repo.git", "mismatch message"),
+                          ("https://someone:s3cretTOKEN@127.0.0.1:1/rvdbreemen/OTGW-firmware.git", "clone failure")):
+            with self.subTest(what):
+                w = PagesWorld(self)
+                sh(w.repo, "git", "remote", "set-url", "origin", url)
+                rc, out, err, _ = go(w, "--dry-run")
+                self.assertNotEqual(rc, 0, out)
+                self.assertNotIn("s3cretTOKEN", out + err)
 
 
 class AfterThePush(Base):

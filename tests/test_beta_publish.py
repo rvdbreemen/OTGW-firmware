@@ -79,7 +79,8 @@ class World:
     def __init__(self, tc, hash_of="candidate"):
         self.tmp = Path(tempfile.mkdtemp(prefix="bp-test-"))
         tc.addCleanup(shutil.rmtree, self.tmp, True)
-        self.origin, self.repo, self.build = self.tmp / "origin.git", self.tmp / "repo", self.tmp / "build"
+        # the bare origin sits where a GitHub remote of the repository would: beta_publish.py refuses to push Pages to an origin that is not --slug
+        self.origin, self.repo, self.build = self.tmp / "rvdbreemen" / "OTGW-firmware.git", self.tmp / "repo", self.tmp / "build"
         self.ghdir, self.scratch, self.ledger = self.tmp / "gh", self.tmp / "scratch", self.tmp / "ledger.tsv"
         sh(self.tmp, "git", "init", "-q", "--bare", str(self.origin))
         sh(self.tmp, "git", "init", "-q", "-b", "dev", str(self.repo))

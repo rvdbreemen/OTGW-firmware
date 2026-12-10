@@ -58,7 +58,6 @@ import json
 import os
 import re
 import shlex
-import shutil
 import subprocess
 import sys
 import tempfile
@@ -144,7 +143,7 @@ class Tools:
         p = subprocess.run(["git", "-C", str(self.repo), *args], capture_output=True, text=True,
                            encoding="utf-8", errors="replace")
         if check and p.returncode != 0:
-            raise Refuse(f"git {' '.join(args)} failed: {(p.stderr or p.stdout).strip()}")
+            raise Refuse(f"git {' '.join(args)} failed: {strip_credentials((p.stderr or p.stdout).strip())}")
         return p
 
     def git_bytes(self, *args):
@@ -410,21 +409,15 @@ def pages_check_argv(args, tag, app_sha, fs_sha, gh_cmd, new_commit=None, zip_pa
     return argv + [f"--gh={tok}" for tok in gh_cmd]
 
 
-def rmtree_force(path):
-    """Remove a directory tree that holds read-only files (git's pack files are read-only on Windows, so a plain rmtree leaves the old clone there)."""
-    path = Path(path)
-    if not path.exists():
-        return
-    for root, dirs, files in os.walk(path):
-        for n in (*dirs, *files):
-            try:
-                os.chmod(os.path.join(root, n), 0o700)
-            except OSError:
-                pass
-    try:
-        shutil.rmtree(path)
-    except OSError as e:
-        raise Refuse(f"cannot remove the old Pages clone {path}: {e}") from None
+def strip_credentials(text):
+    """user:password@ in a URL must never reach the output."""
+    return re.sub(r"(://)[^/@\s]+@", r"\1", text or "")
+
+
+def origin_is_slug(url, slug):
+    """True when a remote URL (https, ssh or a local path) ends in <owner>/<repo>[.git], case-insensitive like GitHub."""
+    owner, repo = slug.split("/", 1)
+    return re.search(rf"(^|[/\\:@]){re.escape(owner)}[/\\]{re.escape(repo)}(\.git)?[/\\]?$", (url or "").strip(), re.I) is not None
 
 
 def prepare_pages(tools, args, scratch, tag, semver, githash, commit, local, names):
@@ -437,12 +430,15 @@ def prepare_pages(tools, args, scratch, tag, semver, githash, commit, local, nam
             if hashlib.sha256(z.read(member)).hexdigest() != sha256_file(local[member]):
                 raise Refuse(f"{member} in the flash zip differs from the build file: Pages and the zip would offer different images")
     url = tools.git("remote", "get-url", "origin").stdout.strip()
-    clone = scratch / "pages"
-    rmtree_force(clone)
+    if not origin_is_slug(url, args.slug):
+        raise Refuse(f"origin of {tools.repo} is {strip_credentials(url)}, not {args.slug}: the Pages branch would be pushed to another "
+                     "repository (fix the remote, or pass --slug for the repository this run is for)")
+    clone = Path(tempfile.mkdtemp(prefix=f"pages-{tag}-", dir=scratch))      # one per run: the revert note of an earlier run points at its own
     p = subprocess.run(["git", "clone", "--quiet", "--single-branch", "--branch", PAGES_BRANCH, "--depth", "1", url, str(clone)],
                        capture_output=True, text=True, encoding="utf-8", errors="replace")
     if p.returncode != 0:
-        raise Refuse(f"cannot clone the {PAGES_BRANCH} branch of origin ({url}): {(p.stderr or p.stdout).strip()}")
+        raise Refuse(f"cannot clone the {PAGES_BRANCH} branch of origin ({strip_credentials(url)}): "
+                     f"{strip_credentials((p.stderr or p.stdout).strip())}")
     pg = Tools(clone, tools.gh_cmd, tools.slug)
     prev = pg.git("rev-parse", "HEAD").stdout.strip()
     downgrade_from = None
