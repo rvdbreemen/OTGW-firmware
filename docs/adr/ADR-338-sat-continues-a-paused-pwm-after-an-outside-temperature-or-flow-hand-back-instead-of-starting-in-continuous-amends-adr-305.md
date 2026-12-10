@@ -155,7 +155,7 @@ This amends ADR-305 rule 1, its Must "Start every heating start in continuous mo
 **Negative:**
 
 - ADR-305's "every heating start runs in continuous" gets a third exception. Readers of ADR-305 need the README note.
-- During a hand-back the thermostat may keep the boiler burning. A resume into a paused `OFF` phase whose off time has not passed yet then turns that flame off until the off time is over. Entry 426 (Q-1942a, a takeover while the flame is burning: "continue as before, no start") read "as before" as SAT's own state before; entries 622 and 624 now say that state is the paused PWM. We read the two as consistent: SAT continues its own cycle, it does not adopt the thermostat's burn. The open question on scope asks Sergeant D to confirm.
+- During a hand-back the thermostat may keep the boiler burning. A resume into a paused `OFF` phase whose off time has not passed yet then turns that flame off until the off time is over. Entry 426 (Q-1942a, a takeover while the flame is burning: "continue as before, no start") may point the other way: there "as before" can mean "keep the flame the thermostat lit". Entry 622 itself leaves this comparison open. We read entries 622 and 624 as "SAT continues its own paused cycle". That is our interpretation, open as OQ6.
 - A flapping hand-back (ADR-333 Consequences) now re-enters a paused PWM each time instead of continuous. The per-hour start limit still bounds the starts.
 - While handed back from PWM, the control mode shown in the status and over MQTT (Message Queuing Telemetry Transport) is `pwm`, not `off`. The flags `outside_temp_missing` and `flow_temp_missing` say SAT is not in control. The docs for those fields need one line.
 - The ADR-323 verdict risk carries over (Exceptions). Whether the cycle tracker classifies a flame-off during the hand-back is for the implementer to check and state in the task.
@@ -166,7 +166,8 @@ This amends ADR-305 rule 1, its Must "Start every heating start in continuous mo
 - [ ] OQ2 (Sergeant D, through BlueFlame): does the OpenTherm-loss hand-back (`:4424-4431`) follow the same rule? Neither question covered it. Until answered it stays as today (continuous after the loss). Our advice: ask only if it matters in the field; an OpenTherm loss is rare and the boiler state after it is unknown.
 - [ ] OQ3 (Sergeant D or Robert): release for entries 622 and 624: 2.0.0 or 2.1.0. Neither answer names one.
 - [ ] OQ4 (Sergeant D, through BlueFlame): a restart during a hand-back from PWM comes back in continuous (Decision point 4, our interpretation of entry 594).
-- [ ] OQ5 (Robert): acceptance, after OQ1 and OQ3.
+- [ ] OQ6 (Sergeant D, through BlueFlame): a resume into a paused PWM `OFF` phase while the thermostat still has the flame burning. Under this ADR SAT continues its own cycle and turns that flame off until the off time since the anchor has passed. Entry 426 (Q-1942a = A, "continue as before, no start", a takeover with the flame burning) could instead mean "keep the flame burning". Entries 622 and 624 do not say which wins, and entry 622 leaves the comparison with entry 426 open. Our advice: the paused cycle wins (it is what "the PWM cycle continues where it stopped" in Q-HANDBACK1 option A says), but it needs his word.
+- [ ] OQ5 (Robert): acceptance, after OQ1, OQ3 and OQ6.
 
 ## Related Decisions
 
