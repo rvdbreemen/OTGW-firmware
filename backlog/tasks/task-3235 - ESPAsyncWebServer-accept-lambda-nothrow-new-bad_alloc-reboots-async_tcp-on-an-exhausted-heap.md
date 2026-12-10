@@ -5,8 +5,8 @@ title: >-
   an exhausted heap
 status: To Do
 assignee: []
-created_date: '2026-12-03 21:56'
-updated_date: '2026-12-04 06:40'
+created_date: '2026-12-03T21:56:00Z'
+updated_date: '2026-12-10T22:02:06Z'
 labels:
   - firmware
   - heap
@@ -40,4 +40,6 @@ PLAN (no code, no build, go/no-go is the coordinator's). FACTS: crash = uncaught
 ROBERT 2026-12-04 07:34 (interactive, quoted by the coordinator): 'Ja, inplannen' on the nothrow patch (ADR-322). Reading: planned for the next candidate after host test, build and bench; NOT an acceptance of ADR-322 and NOT an approval to push. The library-patch approval stays open until his own word.
 
 ADR-322 revised 07:4x after the architect gates (Completeness, Consistency): Status quotes Robert's words with the reading above; the four Status History entries that adr relate signed as the user are re-signed Agent: Claude (otgw-dev) (Proposed, unpushed); open question 2 (bench 2@8) is deferred to the bench AC, question 3 (pre-accept floor) to a separate decision after the AC4 measurement; Must Not now says the patch does not change the stall arms of the TASK-3230 sweep.
+
+ADR number clash found 2026-12-10 23:0x (otgw-docs): the notes of this task and the lane commit c59979b6b call the nothrow-patch ADR 'ADR-322', but docs/adr/ADR-322 on origin/dev is the SAT underfloor cold cutoff (amends ADR-311), and the highest ADR number on origin/dev is ADR-337. The lane's ADR file and its README entry will collide at landing. Nothing was renumbered by otgw-docs; the number to cite is otgw-architect's call (told in one line).
 <!-- SECTION:NOTES:END -->
