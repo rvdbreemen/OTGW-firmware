@@ -159,16 +159,16 @@ This replaces the keep-control consequence of entries 218 and 241 (PWM idle, con
 
 ### Question draft for BlueFlame (OQ8, gap a: Q-FAULTORDER)
 
-Draft only, in plain English for Sergeant D; the coordinator decides when BlueFlame posts it. The flow case is settled by entry 623. The OpenTherm-loss hand-back is left out on purpose: it starts after 30 s without any boiler reply (`SATcontrol.ino:4389`, `:4398-4401`, `:4424-4431` at origin/dev `034f45d48`), so SAT then gets no fault bit from the boiler and cannot reach it. Facts in the draft: the outside-temperature hand-back (`:4529-4540`), the loop order (`:8444` before the fault check at `:8618`), and entries 606 and 623.
+Draft only, in plain English for Sergeant D; the coordinator decides when BlueFlame posts it. The flow case is settled by entry 623. The OpenTherm-loss hand-back is left out on purpose: it starts after 30 s without any boiler reply (`SATcontrol.ino:4389`, `:4398-4401`, `:4424-4431` at origin/dev `034f45d48`), so SAT then gets no fresh fault status from the boiler and cannot reach it (the last status it read stays in `OTcurrentSystemState.SlaveStatus`, and `satOtLinkStep()` returns at `:8441` before any fault check). Facts in the draft: the outside-temperature hand-back (`:4529-4540`), the loop order (`:8444` before the fault check at `:8618`), and entries 606 and 623.
 
 ```text
 Q-FAULTORDER: when the boiler reports a fault while the outside temperature is missing, which rule wins?
 
 Answer first: we propose that the fault wins here too, as you chose for the missing flow in Q-FAULTSTOP1.
 
-Context: today SAT hands the boiler back to the thermostat when it has no outside temperature younger than 1 hour (CS=0, CH=1, MM=T). This hand-back comes before the fault check, so during a fault the thermostat keeps control. You asked to stop the boiler on a fault, CH=0 and CS=10 until the fault clears, because some boilers try to ignite again and again and wear the gas valve (our record: entries 606 and 623). When the boiler gives no reply at all for 30 s, SAT gets no fault bit and cannot reach the boiler, so that hand-back stays as it is.
+Context: today SAT hands the boiler back to the thermostat when it has no outside temperature younger than 1 hour (CS=0, CH=1, MM=T). This hand-back comes before the fault check, so during a fault the thermostat keeps control. You asked to stop the boiler on a fault, CH=0 and CS=10 until the fault clears, because some boilers try to ignite again and again and wear the gas valve (our record: entries 606 and 623). When the boiler gives no reply at all for 30 s, SAT gets no fresh fault status and cannot reach the boiler, so that hand-back stays as it is.
 
-A) The fault wins. While the fault bit is set, SAT does not hand back for a missing outside temperature; it sends CH=0 and CS=10. If SAT had already handed back, it takes control again for the stop. When the fault clears and the outside temperature is still missing, SAT hands back. Consequence: one fault rule for both missing inputs; the stop needs no outside temperature; during the fault the thermostat cannot ask for heat.
+A) The fault wins. While the fault bit is set, SAT does not hand back for a missing outside temperature; it sends CH=0 and CS=10. If SAT had already handed back, it takes control again for the stop. Taking control back during a hand-back is new: Q-FAULTSTOP1 did not ask it, and it would apply to the missing flow too. When the fault clears and the outside temperature is still missing, SAT hands back. Consequence: one fault rule for both missing inputs; the stop needs no outside temperature; during the fault the thermostat cannot ask for heat.
 
 B) The hand-back wins. SAT hands back as today and does not stop the boiler during the fault. Consequence: the fault stop works only while SAT is in control; with a missing outside temperature the thermostat decides, also during a fault, and a boiler that keeps trying to ignite is not stopped.
 
