@@ -3,11 +3,11 @@ id: TASK-2921
 title: >-
   Fault-injection key that forces the starved-heap branch of sendApiBusy on
   hardware (prerelease builds only)
-status: In Progress
+status: In Review
 assignee:
   - '@claude'
 created_date: '2026-11-19T16:15:00Z'
-updated_date: '2026-12-05T07:55:00Z'
+updated_date: '2026-12-10T19:33:26Z'
 labels:
   - rest
   - testing
@@ -40,4 +40,6 @@ Follow-up of TASK-2910 AC4 (Robert, DM 1573005843849547881, 2026-11-19: 'Follow 
 2026-11-19 AC1 route (coordinator decision A, process): checked on the first production build, the release/2.x build of /release-2x (_VERSION_PRERELEASE commented out). On its OTGW-firmware-esp32-combo-<v>.ino.bin each of these must give 0: grep -c 'REST starved-heap simulation', grep -c 'B) bench: REST gate', and for the heap-hold hook (TASK-2026/2924) grep -c 'H) bench: starve the heap' and grep -c 'heaphold:'. (grep -c -a on the binary, or Python bytes.count.) For reference the prerelease 398 image gives 1 for the first two. Task stays In Progress until then; the coordinator hands the check to the /release-2x checklist.
 
 2026-12-05 08:5x otgw-docs: milestone set to 2.0.0 (was 2.1.0). Reason: coordinator 08:50, it is a check on the first production build, so it belongs on the 2.0.0 checklist.
+
+2026-12-10 backlog audit (otgw-docs, read-only checks at origin/dev 8c44a9278, no new measurement): moved to In Review by the maintainer rule (Robert, interactive 20:13: "Audit all backlog "in progress" tasks, and check them off one by one. Force them to done if needed, you have my permission to evaluate the options, the optimal is that they move to done when the code has landed in dev branch and is in a build. If the AC require field testing then you are allowed to move them to in review. If they are on a remote or other branch move them there to the done if you can. If they are waiting for a local test, move tasks to review if they are more than 7 days old and waiting for something that we cannot control, or move them to done when the AC is not expected to be forfilled soon."). Code on dev (97d79b823), first in beta.401, bench PASS on beta.398 (AC2, AC3 ticked). Open AC1 is the check that the prerelease-only key is absent from a production build: it can only be run on the first release/2.x production build (coordinator decision A, 2.0.0 checklist), which we do not control yet.
 <!-- SECTION:NOTES:END -->

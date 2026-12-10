@@ -3,11 +3,11 @@ id: TASK-3001
 title: >-
   Remote telemetry TLS allocator: refuse a large internal-RAM fallback below a
   floor instead of spilling
-status: In Progress
+status: In Review
 assignee:
   - '@claude'
 created_date: '2026-11-21T12:27:00Z'
-updated_date: '2026-12-05T07:54:00Z'
+updated_date: '2026-12-10T19:33:52Z'
 labels:
   - remote-telemetry
 milestone: 2.0.0
@@ -39,4 +39,6 @@ Follow-up of TASK-2937 (bench f1f9bf5, 2026-11-21): remoteTelemetryTlsCalloc (Re
 2026-11-21: deferred to 2026-11-25 (token budget, Robert via coordinator). Commits stay as they are, no builds, no new work until then. The .63 25 h soak of 464a188 runs unattended; 09 reads only the end result.
 
 2026-12-05 08:5x otgw-docs: milestone set to 2.0.0 (was none or 2.1.0). Reason: Robert decided today (interactive, relayed by the coordinator 08:50) that remote telemetry is IN 2.0.0.
+
+2026-12-10 backlog audit (otgw-docs, read-only checks at origin/dev 8c44a9278, no new measurement): moved to In Review by the maintainer rule (Robert, interactive 20:13: "Audit all backlog "in progress" tasks, and check them off one by one. Force them to done if needed, you have my permission to evaluate the options, the optimal is that they move to done when the code has landed in dev branch and is in a build. If the AC require field testing then you are allowed to move them to in review. If they are on a remote or other branch move them there to the done if you can. If they are waiting for a local test, move tasks to review if they are more than 7 days old and waiting for something that we cannot control, or move them to done when the AC is not expected to be forfilled soon."). Code on dev (bf04037e1), first in beta.522; AC1, AC2 ticked (host test red before). Open AC3 (bench on .63 with PSRAM forced short: upload fails and retries, WiFi stays up, internal min_free above 3072) needs a fault-injection bench run by the bench-tester.
 <!-- SECTION:NOTES:END -->

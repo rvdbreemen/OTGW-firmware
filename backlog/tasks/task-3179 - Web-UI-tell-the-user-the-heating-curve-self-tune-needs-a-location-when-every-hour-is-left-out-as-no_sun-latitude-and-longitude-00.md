@@ -3,11 +3,11 @@ id: TASK-3179
 title: >-
   Web UI: tell the user the heating-curve self-tune needs a location when every
   hour is left out as no_sun (latitude and longitude 0,0)
-status: In Progress
+status: In Review
 assignee:
   - '@otgw-ux-designer'
 created_date: '2026-12-02T05:16:00Z'
-updated_date: '2026-12-07T00:07:38Z'
+updated_date: '2026-12-10T19:39:37Z'
 labels: []
 dependencies: []
 ordinal: 1213000
@@ -46,4 +46,6 @@ Failing loads (new AC5 open): 375 px, Technical view, .63: 1 of 14 front-focused
 Bench decider (375 px loop): document.hidden false in all 128 snapshots, poll alive (41 sat/status in 60 s), every sat/status 503 low heap on .63 for the whole minute, sat/weather 200. Hypothesis A (hidden tab) refuted; retry commit d3f6cb00f dropped. New lane commit: banner (#satNoData) carries the needs-location line from the settings (satenabled + satcurveselftune + lat/lon 0,0 from weather else locIsUnset, not opted out) with the Set location button; a 503 body error.message low heap says the gateway is short of memory, any other failure keeps the generic text (a connection closed without a body, REST_BUSY_MIN_MAXBLOCK abort, is a network error and stays generic); while the last answer was low heap sat/status is asked once per poll instead of 3 tries; the hard-failure banner no longer shows the markup text 'unavailable on this device'. __satDbg shows vis, hidden, lowHeap. Test sat-no-status-loc-3179 a-f: a and d red on old, green on fix (b, c, e, f are guards, green on both). Not verified on a device. nl/de/el for tools.sat_status_lowheap and tools.sat_noloc_nostatus written by me without the translate workflow (two short strings), native review still open.
 
 Native review open (de, el; nl by the maintainer): tools.sat_status_lowheap and tools.sat_noloc_nostatus in i18n/de.json and i18n/el.json (and nl.json), written without the translate workflow.
+
+2026-12-10 backlog audit (otgw-docs, read-only checks at origin/dev 8c44a9278, no new measurement): moved to In Review by the maintainer rule (Robert, interactive 20:13: "Audit all backlog "in progress" tasks, and check them off one by one. Force them to done if needed, you have my permission to evaluate the options, the optimal is that they move to done when the code has landed in dev branch and is in a build. If the AC require field testing then you are allowed to move them to in review. If they are on a remote or other branch move them there to the done if you can. If they are waiting for a local test, move tasks to review if they are more than 7 days old and waiting for something that we cannot control, or move them to done when the AC is not expected to be forfilled soon."). Code on dev (407b57ae3), first in beta.558; AC1-AC4 ticked. Open AC5 (the needs-location line present at page load on a unit under normal load, also at 375 px) is a real-unit check.
 <!-- SECTION:NOTES:END -->

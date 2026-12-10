@@ -3,11 +3,11 @@ id: TASK-3241
 title: >-
   One-click upgrade unit 2: /update gets a 'from GitHub' source that verifies
   SHA-256 and feeds the existing install flow; manual upload unchanged (ADR-321)
-status: In Progress
+status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-03T23:01:04Z'
-updated_date: '2026-12-06T23:07:37Z'
+updated_date: '2026-12-10T19:34:26Z'
 labels: []
 milestone: 2.0.0
 dependencies:
@@ -56,4 +56,6 @@ Bench-tester 2026-12-04 01:57, beta.531+3923405 on .76 (OTGW32) and .63 (PSRAM):
 Status 2026-12-04 01:58 (ux): stays In Progress, NOT Done. Benched on .76 and .63 (manual path, release-page fallback PASS, see above). OPEN: AC1 end-to-end install from GitHub, AC4 Firefox + real Pages, AC6, AC7, AC8: all need a published Pages test release; Pages is a hard stop and is not enabled, Robert decides. Pushed githash differs from the benched 3923405 only by the note commits (backlog only, no src change).
 
 2026-12-07 00:0x otgw-docs: Pages is ON (TASK-3240 notes): https://rvdbreemen.github.io/OTGW-firmware/ answers with channels.json and releases/v2.0.0-beta.558/manifest.json, app.bin, fs.bin, all 200 with Access-Control-Allow-Origin: * for Origin http://192.168.1.20. AC1, AC4, AC6, AC7, AC8 (which waited for a Pages test release) can now be run against the real site; the update.html PAGES constant (update.html:941) matches the site root. Not run by me.
+
+2026-12-10 backlog audit (otgw-docs, read-only checks at origin/dev 8c44a9278, no new measurement): moved to In Review by the maintainer rule (Robert, interactive 20:13: "Audit all backlog "in progress" tasks, and check them off one by one. Force them to done if needed, you have my permission to evaluate the options, the optimal is that they move to done when the code has landed in dev branch and is in a build. If the AC require field testing then you are allowed to move them to in review. If they are on a remote or other branch move them there to the done if you can. If they are waiting for a local test, move tasks to review if they are more than 7 days old and waiting for something that we cannot control, or move them to done when the AC is not expected to be forfilled soon."). Code on dev (89103ba76 and others), first in beta.535; AC2, AC3, AC5, AC9, AC10 ticked. Open: AC1 end to end on the bench, AC4 and AC7 real-browser smoke and CORS test, AC6 new-path tests N1-N12, AC8 settings backup offer. These need bench or browser evidence, and Pages is gated by Robert's yes.
 <!-- SECTION:NOTES:END -->

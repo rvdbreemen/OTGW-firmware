@@ -3,11 +3,11 @@ id: TASK-3331
 title: >-
   Pre-push check for orphaned test references: a src commit that removes or
   renames an identifier a test still uses
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-09T06:03:13Z'
-updated_date: '2026-12-09T06:28:16Z'
+updated_date: '2026-12-10T19:38:04Z'
 labels:
   - process
 milestone: 2.0.0
@@ -42,4 +42,12 @@ Evidence AC1/AC2, real script, --range c^..c: 90b748952 names tests/test_sat_con
 Evidence AC3, tests/test_check_orphaned_test_refs.py (20 tests, 41 passed together with test_prepush_bump_check.py and test_backlog_prepush_task_id.py, 266 s): temporary git repos for red (removed identifier still used by a test), green (same range fixes the test, or touches it), rename, moved inside src/, still used elsewhere in src/, short token, allow-list, filter (SAT_L3/sendApiBusyLowHeap/satSetL2 reported, widest/divided/process not), mode and date, pre-push stdin, skipped refs. Mutants of the real script go red: dropping the touched-file rule fails test_green_test_touched_in_the_same_commit; dropping the identifier filter fails test_plain_lowercase_words_are_not_reported and test_blind_spot_single_lowercase_word_name_is_not_seen; dropping the gone-from-src rule fails test_still_used_elsewhere_in_src_is_not_flagged. python evaluate.py --quick: 104 passed, 0 warnings, 0 failed.
 
 Evidence AC4: .githooks/pre-push runs the script with the ref lines; TestHookWiring runs the real hook in a temporary repository: with the new hook it prints [orphan-ref] ... tests/test_core.py uses legacyCounterName and exits 0, with the hook from HEAD (no call) both hook tests fail. Mode: warn-only, REFUSE_FROM = 2026-12-16 is the EARLIEST date, not an automatism: the switch to refuse happens only after the false-alarm overview of the first week and the coordinator's confirmation. scripts/orphaned_test_refs.allow exists (empty, documented), .githooks/README.md has the third check. Bypass: OTGW_ORPHANREF_HOOK_DISABLE=1. The hook line is a push-gate change: pushed only in the coordinator's slot.
+
+2026-12-10 backlog audit (maintainer rule via coordinator): all 4 ACs were ticked; code on origin/dev (8f3393dc0 scripts/check_orphaned_test_refs.py), first in beta.581.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+All four ACs ticked with evidence in the notes: red on 90b748952 naming the three orphaned tests, green on 285eacd62, a host test running the real script on a temporary git repository, and pre-push calls the script (warn first, dated switch to refuse, allow-list documented). Code on dev, first in v2.0.0-beta.581. Nothing open, nothing forced.
+<!-- SECTION:FINAL_SUMMARY:END -->

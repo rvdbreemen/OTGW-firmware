@@ -3,11 +3,11 @@ id: TASK-3323
 title: >-
   Monitor graph on .63 draws no line although /api/v2/graph/history holds
   satTarget/satRoom
-status: In Progress
+status: In Review
 assignee:
   - '@otgw-ux-designer'
 created_date: '2026-12-07T15:09:38Z'
-updated_date: '2026-12-09T06:11:33Z'
+updated_date: '2026-12-10T19:40:46Z'
 labels:
   - bench-finding
   - webui
@@ -46,6 +46,8 @@ NOT established: why the simulation-ON runs drew nothing. Differences: simulatio
 2026-12-07 22:3x otgw-ux-designer, after the architect's review (positive, three small points) and a RERUN of the test as one file per call, Chrome 0 started by me, same worktree wt-ux-3323: FIX tests/webui/graph-history-retry-3323.test.mjs: tests 5, pass 5, fail 0 (A 2 requests drawn; B 4 requests at 1.9/2.4/3.2/7.2 s drawn; C 1 request; D 12 requests in 60 s = 4 attempts at 1.8/7.1/16.3/33.6 s; E 1 request). OLD v2.js (HEAD~1 copied into a temp data dir, OTGW_DATA_DIR): tests 5, pass 3, fail 2: B FAIL (3 requests at 1.4/1.8/2.6 s, axis stays 90 C, never asked again), D FAIL (3 requests in 60 s), A C E pass; screenshots before/ and after/ in OTGW-field-data/ux-3323-2026-12-07 are from the first run on the same code. Review points: (a) the comment at v2.js:3906-3908 now says what the catch really sees: 503 x3, a network error, a timeout, a body that is not JSON, an error while merging; an unusable but valid answer goes to idle without a retry. (b) KNOWN LIMITATION: no jitter in the 4/8/16/30/30 s schedule; only relevant if many pages start at the same moment (for example after a device restart); not checked whether pages then reload themselves. (c) the exploration leftover zz-explore3323.mjs is deleted from the tree (copy in OTGW-field-data/ux-3323-2026-12-07/), not committed.
 
 2026-12-09 07:10 otgw-bench-tester, device half on .76 (build 2.0.0-beta.580+8f66a88, md5 77b2eb77..., ledger OTGW-field-data/_builds/2.0.0-beta.580+8f66a88.md, evidence bench-76/2026-12-09_580_ux3323/): Monitor>Graph in one headless-Chrome session, sim ON: GET /api/v2/graph/history 200, 98 ms, 827 B (second load 54 ms, 915 B); SAT target and SAT room are drawn (SVG path stroke #e0c341 and #2dd4bf, 17/25/19 points at 20 s, 60 s, after reload) with screenshots. Graph is SVG, so the proof is path elements, not canvas pixels. Not measured: gHist.length/satEnabledLive (closure vars), 503-retry on a device (not provoked, covered by the host test), old-build comparison. AC1/AC2 not ticked: no empty graph on this healthy unit, cause of the .63 case not shown by this run.
+
+2026-12-10 backlog audit (otgw-docs, read-only checks at origin/dev 8c44a9278, no new measurement): moved to In Review by the maintainer rule (Robert, interactive 20:13: "Audit all backlog "in progress" tasks, and check them off one by one. Force them to done if needed, you have my permission to evaluate the options, the optimal is that they move to done when the code has landed in dev branch and is in a build. If the AC require field testing then you are allowed to move them to in review. If they are on a remote or other branch move them there to the done if you can. If they are waiting for a local test, move tasks to review if they are more than 7 days old and waiting for something that we cannot control, or move them to done when the AC is not expected to be forfilled soon."). Code on dev (a7d6b2271), first in beta.581; AC3 ticked. Open AC1 (capture of the network request and console errors from the browser session showing the empty graph) and AC2 (cause proven) need the tester or a bench session with the real unit .63.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

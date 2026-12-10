@@ -3,11 +3,11 @@ id: TASK-2905
 title: >-
   Remote telemetry: SATTICK always recorded, TLS session resumption, second send
   slot on PSRAM boards, bench job
-status: In Progress
+status: In Review
 assignee:
   - '@claude'
 created_date: '2026-11-15T14:48:00Z'
-updated_date: '2026-12-09T05:32:04Z'
+updated_date: '2026-12-10T19:33:15Z'
 labels:
   - cloud-recording
 milestone: 2.0.0
@@ -43,4 +43,6 @@ Robert 2026-11-15 answers: 1 A (SATTICK always to the recorder while it records,
 Status of the ACs on 2026-12-07, by otgw-docs from the files, no new measurement: #3, #4 and #5 are ticked and keep their wording. #1 (SATTICK reaches the recorder with SAT debug off, telnet only with SAT debug on) stays a telnet measurement through a bench run by the bench-tester; code side read: SATTickTf sends to DebugTf with state.debug.bSAT on and to remoteTelemetrySatTickf otherwise (SATcontrol.ino:28). #2 (esp-tls session tickets) is left as written, as ordered by the coordinator (20:59): its follow-up is TASK-3324, which was not yet on origin/dev when this note was written; the shipped esp32-combo build has no ticket path (CONFIG_ESP_TLS_CLIENT_SESSION_TICKETS is guarded by #ifdef in RemoteTelemetryDevice.h:125-174, and the 2026-12-07 field capture shows 'resumed 0 full 1618'). The description line 'Research branch only' is superseded: remote telemetry ships in the normal build (ADR-302).
 
 2026-12-09 (otgw-docs, origin/dev a773b2629): title renamed 'Cloud recorder' to 'Remote telemetry' (same ID). Nothing new to close: AC1 (SATTICK with SAT debug off, no double record) is read in code but not run on a device, so it needs the bench-tester; AC2 (esp-tls session tickets) is not in the shipped esp32-combo build and is carried by TASK-3324 (In Progress, 0/4); the field capture of 2026-12-07 shows 'resumed 0 full 1618'. AC3-5 are ticked. The task stays In Progress until AC1 has a bench ledger line and AC2 is either met through TASK-3324 or reworded or waived with Robert's words.
+
+2026-12-10 backlog audit (otgw-docs, read-only checks at origin/dev 8c44a9278, no new measurement): moved to In Review by the maintainer rule (Robert, interactive 20:13: "Audit all backlog "in progress" tasks, and check them off one by one. Force them to done if needed, you have my permission to evaluate the options, the optimal is that they move to done when the code has landed in dev branch and is in a build. If the AC require field testing then you are allowed to move them to in review. If they are on a remote or other branch move them there to the done if you can. If they are waiting for a local test, move tasks to review if they are more than 7 days old and waiting for something that we cannot control, or move them to done when the AC is not expected to be forfilled soon."). SATTICK and the second send slot are on dev since beta.522 (AC3-AC5 ticked). Open AC1 (SATTICK with SAT debug off, telnet only with SAT debug on) is read in code but needs a bench-tester telnet measurement. Open AC2 (esp-tls session tickets) is not in the shipped esp32-combo build and is carried by TASK-3324.
 <!-- SECTION:NOTES:END -->

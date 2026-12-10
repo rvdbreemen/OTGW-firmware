@@ -3,11 +3,11 @@ id: TASK-3259
 title: >-
   Held-back SAT static echo is not refreshed after a short non-persistent broker
   restart
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-04T17:35:00Z'
-updated_date: '2026-12-07T10:23:31Z'
+updated_date: '2026-12-10T19:32:50Z'
 labels:
   - sat
   - mqtt
@@ -26,7 +26,7 @@ Limit found in the TASK-3129 review (2026-12-04). While SAT is held back, the st
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 Decision recorded: accept and document, or one echo per MQTT reconnect
-- [ ] #2 If the reconnect echo is chosen: a host test red on the current code, green on the fix, and a bench read
+- [x] #2 If the reconnect echo is chosen: a host test red on the current code, green on the fix, and a bench read
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -43,4 +43,12 @@ PLAN (otgw-dev, 2026-12-07, not claimed yet: behind 3023 and 2916 per the coordi
 2026-12-07 06:5x (otgw-dev). AC1 decision recorded: one echo per MQTT reconnect while SAT is held back (Robert, interactive 2026-12-06 23:40, relayed by the coordinator; architect review 06:32 of the plan, report OTGW-field-data/_comms/review_task3259_plan_2026-12-07.md: no ADR, bugfix inside ADR-174, paced under ADR-265). Changes made to the plan by the review: (B1) a reconnect inside the 60 s spacing is kept pending and served when the spacing is over, never dropped; (A2) the connect branch (MQTTstuff.ino, offline <= threshold) calls satNoteMqttReconnect() (only when iLastConnectedMs > 0), SAT answers in satGatedEchoStep() with the existing satRepublishCoreState() (zeroes the core shadows and bumps g_satShadowEpoch) and then the existing static-only pass; checked in the code: the core topics (sat/enabled, active, mode, control_mode, preset, room_source, fault flags) are published by satPublishCoreState() on EVERY satControlLoop pass (SATcontrol.ino, right after satControlLoopRun, before the held-back gates), so they go out while SAT is held back too. (C1) SCOPE NOTE: the same short broker restart also loses ALL OT retained topics and the HA discovery configs; a general fix (republish on every reconnect or detect a broker restart) changes the ADR-100/ADR-174 contract, needs an ADR and is NOT this task. Also not covered here: a unit with SAT switched OFF keeps losing its core topics (retained enabled/mode) in a short broker restart; only the held-back case is handled. Bench note: run with mqttPaceSatEnabled() as it ships. RED on old code (tests/test_sat_static_echo_3129.py, 3259_red.txt): 3 new tests fail: test_reconnect_gives_one_more_echo_when_held_back (1 != 2), test_no_reconnect_storm_and_the_last_reconnect_is_served (0 echoes), SourceGuards (the connect branch has no call); the control test (a controlling unit gets no extra pass) is green on old and new. GREEN on the fix (3259_green.txt): Ran 9 tests OK, incl. a mutant check that a guard which DROPS a reconnect inside the spacing loses the last echo and is seen by the test; evaluate --quick Passed 105 Failed 0 (the three ADR-088 gates run and print no finding); neighbours test_sat_ot_loss 24, test_sat_restart_quiet 21, test_sat_diag_events 18 OK. Also fixed in the harness: sat_loop_stubs.h had no sendApiBusyLowHeap (SATcontrol.ino calls it since TASK-3277), so every sat_loop test failed to compile on the combined lane; stub added in its own commit. NOT verified: the stub recorder prints every publish call (shadows are not modelled), so the host test proves WHEN the pass runs, not that the broker receives the topics; that is AC2's bench (broker restarted without persistence in < 5 min, retained sat/* back within 2 min, outbox/heap log, no WS drop, on a no-PSRAM and a PSRAM unit). AC2 stays open.
 
 2026-12-07 11:3x (otgw-dev), AC2 evidence, coordinator wording 11:23: INTENDED CASE SEEN ON ONE UNIT (.63 Classic, PSRAM, SAT enabled, sat/status active=false at every sample = held back; beta.574+46af8c8; bench-tester run 11:12-11:19, evidence OTGW-field-data/bench-63/2026-12-07_3259_574_46af8c8/restart_log.txt, ledger _builds/2.0.0-beta.574+46af8c8.md 11:19): throwaway broker without persistence stopped 11:14:10 for 42 s and restarted empty 11:14:52 (inside the 5 min of the AC): sat and core topics back at baseline level after about 100 s (74 sat, 95 OTGW vs baseline 70/91), no reboot (bootcount 22), no WS drop (1 open, 0 closes, 0 errors); new heap lows (hd_min_free_heap 12472 -> 12212, hd_min_max_block 8692 -> 7668) NOT attributable to 3259: they appear at +14 s with sat = 0 (connect, OT retained topics, discovery drip) and 7668 is also an idle value of this unit; HA discovery topics 15 -> 30 after 200 s (existing paced drip, TASK-3315). Not measured: the outbox counter, final discovery size. n=1. AC2 stays unticked for the bench-tester to tick; text of the AC: 'a host test red on the current code, green on the fix, and a bench read'.
+
+2026-12-10 backlog audit: AC2 ticked on the evidence in the 2026-12-07 11:3x note: bench-tester run 11:12-11:19 on .63 (beta.574+46af8c8), intended case seen on one unit, evidence OTGW-field-data/bench-63/2026-12-07_3259_574_46af8c8/restart_log.txt, ledger line _builds/2.0.0-beta.574+46af8c8.md 11:19. Code on origin/dev (5faae14aa), first in beta.574.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+AC1 decision recorded (one echo per MQTT reconnect while SAT is held back, Robert interactive 2026-12-06 23:40). AC2 ticked on the host test (red on the old code, green on the fix) and the bench read on .63 in beta.574. Risk that stays: the intended case was seen on one unit only. Code on dev, first in v2.0.0-beta.574. SAT behaviour untouched by this audit, status only.
+<!-- SECTION:FINAL_SUMMARY:END -->

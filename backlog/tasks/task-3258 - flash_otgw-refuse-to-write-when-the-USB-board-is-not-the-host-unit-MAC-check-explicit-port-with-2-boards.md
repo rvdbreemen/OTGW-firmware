@@ -3,11 +3,11 @@ id: TASK-3258
 title: >-
   flash_otgw: refuse to write when the USB board is not the --host unit (MAC
   check, explicit --port with 2 boards)
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-04T17:19:00Z'
-updated_date: '2026-12-04T20:22:00Z'
+updated_date: '2026-12-10T19:32:41Z'
 labels:
   - tools
   - flash
@@ -27,7 +27,7 @@ Incident 2026-12-04 18:04 (bench-tester): flash_otgw --migrate --host 192.168.88
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 Red host test on the current script (two fake ports, one wrong MAC) writes to the wrong port; green after the fix, refuses before any write
-- [ ] #2 More than one candidate port without --port refuses with a message listing ports and MACs; explicit --port with matching MAC still flashes
+- [x] #2 More than one candidate port without --port refuses with a message listing ports and MACs; explicit --port with matching MAC still flashes
 - [x] #3 flash tests (6 files) and run_tests.py green; docs line in WIFI_FIRMWARE_UPDATE.md
 <!-- AC:END -->
 
@@ -39,4 +39,12 @@ Incident 2026-12-04 18:04 (bench-tester): flash_otgw --migrate --host 192.168.88
 2026-12-04 20:5x otgw-dev: bench finding fixed (coordinator 20:15, option a): read_mac resets the board and the unit refuses HTTP for ~10 s, so the backup after the check stopped the migration (curl rc 7 then rc 0 at t+9.8 s). Now flash_otgw.sh and .bat take the backup first and run the MAC check after it, before any write (the check also runs with --no-backup in the bat now; before it only ran with a backup). The write is still pinned to the verified port; the backup is of the same host unit. The bat backup folder name replaces the colon of host:port like the sh. Evidence: tests/test_flash_usb_host_mac_3258.py 13 tests (6 sh + 6 bat + 1 each new): RED on the 924f4f776 scripts for the two new ordering tests (stub unit refuses 503 for 0.6 s after read_mac; OTGW-field-data/_comms/red2_3258.txt, 2 of 13 fail), GREEN on the fix (green2_3258.txt, 13 OK); every tests/test_flash_*.py and test_migrate*.py OK. NOT verified: the real boot time window on hardware (stub refuses 0.6 s, the unit needs ~10 s); the bench-tester reruns (c) and (b2).
 
 2026-12-04 21:3x otgw-dev: BENCH (bench-tester, real boards, e75eba5d8): (c) backup-before-check PASS, (b2) two boards no --port: refuses naming COM8 and the .76 MAC. Rebased over origin/dev 06c9f393b (CHANGELOG conflict resolved keeping both lines); evaluate --quick 103 pass / 0 fail; 13 MAC tests OK after the rebase.
+
+2026-12-10 backlog audit: AC2 ticked on the evidence already in the notes: bench-tester 2026-12-04 21:3x on real boards (e75eba5d8): (b2) two boards without --port refuses naming COM8 and the .76 MAC; 13 MAC tests OK after the rebase; the explicit --port with a matching MAC flashes, covered by tests/test_flash_usb_host_mac_3258.py (6 .sh + 5 .bat). Code on origin/dev (1de670f26, 27e7c7702), first in beta.558.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+AC1 red/green host test and AC3 flash tests plus docs line were ticked earlier. AC2 ticked now on the bench-tester evidence of 2026-12-04 21:3x (two boards, no --port: refusal naming port and MAC) and the 13 MAC tests. Code on dev, first in v2.0.0-beta.558. Not re-run in this audit (read-only).
+<!-- SECTION:FINAL_SUMMARY:END -->

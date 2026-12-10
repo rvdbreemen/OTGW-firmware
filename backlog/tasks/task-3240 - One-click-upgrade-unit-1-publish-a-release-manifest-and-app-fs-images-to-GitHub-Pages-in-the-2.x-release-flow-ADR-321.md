@@ -3,11 +3,11 @@ id: TASK-3240
 title: >-
   One-click upgrade unit 1: publish a release manifest and app/fs images to
   GitHub Pages in the 2.x release flow (ADR-321)
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-03T22:55:09Z'
-updated_date: '2026-12-06T23:07:21Z'
+updated_date: '2026-12-10T19:32:21Z'
 labels: []
 milestone: 2.0.0
 dependencies: []
@@ -45,4 +45,12 @@ What was done (gh output, 2026-12-07 00:0x laptop clock): orphan branch gh-pages
 AC2 evidence (curl -H 'Origin: http://192.168.1.20' against https://rvdbreemen.github.io/OTGW-firmware/): channels.json 200, manifest.json 200, app.bin 200 (Content-Length 2287280), fs.bin 200 (655360), each with 'Access-Control-Allow-Origin: *'. The bytes GitHub serves re-hash to the manifest values (curl | sha256sum = 99d344fb... and 27b981f7...). manifest.json values: partition_layout safeboot3, needs_usb_from 2.0.0-beta.522. Sources: OTGW-ModUpdateServer-esp32.h:147 '#define OTGW_PARTITION_LAYOUT "safeboot3"' at tags v2.0.0-beta.558 and v2.0.0-beta.522, but :145 '"safeboot"' at v2.0.0-beta.504; ADR-316 (layout safeboot3, app0 2368K, LittleFS 640K, ADR-316 context: units on beta.496 and beta.504 refuse an image with another layout word over WiFi); the first public tag whose partitions_otgw_esp32.csv has 2368K is v2.0.0-beta.522; per docs/design/oneclick-manifest-schema.md a unit running a version below needs_usb_from needs USB. Public root URL answers 404 (no index page, by design).
 
 Still open on purpose: the stable channel. Stable releases go to Pages only after the TASK-3243 bench passes (Robert 2026-12-04 07:34 condition, kept by the coordinator's reading above). Only the beta channel holds content (beta.558 as test content).
+
+2026-12-10 backlog audit: all 6 ACs were already ticked; code on origin/dev (52c5de2b8, 1c61b587c, d3a472e16), first in beta.535 (git tag --contains).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+All six ACs ticked with evidence in the notes (publish step re-reads and checks SHA-256, CORS header, release assets unchanged, hard-stop kept, manifest format pinned by a host test, publish gate). Code on dev, first in v2.0.0-beta.535. Nothing open, nothing forced.
+<!-- SECTION:FINAL_SUMMARY:END -->

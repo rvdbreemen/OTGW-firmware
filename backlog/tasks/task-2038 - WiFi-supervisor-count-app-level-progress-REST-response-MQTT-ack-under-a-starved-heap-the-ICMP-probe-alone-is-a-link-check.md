@@ -3,11 +3,11 @@ id: TASK-2038
 title: >-
   WiFi supervisor: count app-level progress (REST response / MQTT ack) under a
   starved heap; the ICMP probe alone is a link check
-status: In Progress
+status: To Do
 assignee:
   - '@claude'
 created_date: '2026-11-19T00:54:00Z'
-updated_date: '2026-12-06T23:06:06Z'
+updated_date: '2026-12-10T19:31:41Z'
 labels:
   - wifi
   - watchdog
@@ -45,4 +45,6 @@ Line correction of the plan (checked with grep on origin/dev 5628a0804): wifiLan
 2026-12-04 22:3x DECISIONS on the plan (OTGW Coordinator, maintainer-delegated): progress window 120 s OK; 'MQTT connected' alone does NOT count as progress; counts as progress: a completed REST response, a handled MQTT message/ack, a port 25238 byte. The ADR amending ADR-258/261 is written as PROPOSED via adr-kit when the code exists (signer for relate/accept is Robert, never self-accepted). Milestone 2.1.0: does not compete for the 2.0.0 build/bench slots. Plan only so far: no code, no build.
 
 2026-12-07 00:05 otgw-architect: Robert's decision, interactive 2026-12-06 23:41 (option label picked in the question dialog, relayed by the coordinator at 00:03), verbatim: 'A: ja, met guard tegen rustige units'. Drafted ADR-330 (Proposed, amends ADR-258 and ADR-261; acceptance is Robert's). Design: under the starved-heap gate (largest block < 4096 B, check armed) a probe tick with DEMAND (a REST request arrived in the last 120 s) and no PROGRESS (no completed REST response, no handled inbound MQTT message, no port 25238 byte in 120 s) counts as dead even when ICMP answers; under the gate the witness accepts progress only. A unit with no REST request in the window keeps today's ICMP rule, so a quiet unit never restarts. Not covered: MQTT-only units (QoS 0 gives no ack; the client's _lastServerActivity is private in the vendored library, ADR-264), ADR-330 Open Question 1. Test plan in ADR-330 Verification; scenario 1 (quiet unit, 60 min, no action) is written first. AC2 stays open until Robert accepts ADR-330. Order: after TASK-2916 (same loopWifi path; Robert 23:37 'B: alleen in prerelease (Aanbevolen)').
+
+2026-12-10 backlog audit (otgw-docs, read-only check at origin/dev 8c44a9278): back to To Do. No code exists for this task (only the plan and ADR-330, Proposed, Robert decision 'A: ja, met guard tegen rustige units' of 2026-12-06 23:41), nobody is working on it, milestone 2.1.0. In Progress was wrong; the plan and decisions in the notes stay valid.
 <!-- SECTION:NOTES:END -->

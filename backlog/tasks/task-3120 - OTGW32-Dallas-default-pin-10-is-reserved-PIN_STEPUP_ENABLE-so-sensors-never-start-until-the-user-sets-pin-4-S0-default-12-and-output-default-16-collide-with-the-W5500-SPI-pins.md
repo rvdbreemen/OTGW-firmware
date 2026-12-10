@@ -8,7 +8,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-27T08:20:00Z'
-updated_date: '2026-11-29T07:16:00Z'
+updated_date: '2026-12-10T19:37:34Z'
 labels:
   - hardware
   - bug
@@ -82,10 +82,12 @@ otgw-architect verification 2026-11-27 21:xx (D-class triage): kept. Host tests 
 2026-11-29 otgw-docs, AC REWORDING RECORD (nothing hidden). ORIGINAL AC1, verbatim: 'Board-specific defaults on the OTGW32 board class: Dallas default 4 (per the owner); S0 and output defaults that do not collide with the W5500 (PARTLY BLOCKED: needs the list of free header pins from the hardware owner)'. ORIGINAL AC2, verbatim: 'Host test on the defaults (boards.h, Sensorstypes.h, S0types.h, Outputstypes.h): red on the old defaults, green on the new; no default may equal a reserved board pin'. ORIGINAL AC3, verbatim: 'Migration: a stored pin in settings.ini is never overwritten; only an install that never saved the setting gets the new default'. ORIGINAL AC4, verbatim: 'docs ch11 section 11.6 (en and nl) and docs/hardware/PINOUT.md updated to the new defaults'.
 
 2026-11-29 otgw-docs, reason per change. AC1 stale: the 'S0 and output defaults' half was decided later: Robert DM 1575796166912778281 (Q32 A, hide the GPIO output on the OTGW32) and DM 1575798102273826878 ('S0 is belofte van mij. Feature van 1.0.'), and the hardware owner confirmed the DI pad on GPIO 5, so the landed design is S0 default 5 and output not available; landed in af250d5b8. AC3 stale: the AC3 wording note of otgw-poc-dev above (bench .76: 10 -> 4, 12 -> 5) and commit e1d12d826 made the rule value-based (a saved pin moves only when it equals the 1.x default and that default is reserved or colliding on that board); a saved value cannot tell 'never saved' from 'saved the default'. AC2 and AC4 keep their meaning: the reserved-pin clause moved into AC1 and the 'new defaults' are now named; the tests and docs were checked against those texts.
+
+2026-12-10 backlog audit: all 4 ACs were ticked; code on origin/dev (f0ab8bfd5, 10c258e91), first in beta.474 (git tag --contains).
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
-AC wording fixed 2026-11-29 to match the landed design (AC1 no longer says PARTLY BLOCKED: the hardware owner confirmed the DI pad on GPIO 5, and the output is hidden by decision of Robert, Q32 A; AC3 carries the value-based rule that the code uses). AC1: landed in af250d5b8 (S0 default 5, stored legacy 12 moves to 5) and e1d12d826 (value-based migration), with OTGW32_DALLAS_PIN 4, boardHasOutputPin() false on the OTGW32 map, has_output_pin in device/info and docs/api/openapi.yaml; both commits are on origin/dev. AC2 and AC3, fresh runs 2026-11-29 on a tree at origin/dev (0243dfbfc), one file at a time: tests/test_board_defaults_3120.py 3 passed; tests/test_legacy_pin_defaults.py 3 passed; tests/test_s0_sensors_pin_collision_3120.py 2 passed; red on the old code and 5 mutants killed recorded 2026-11-27. A bench flash of beta.474 on .76 showed gpiosensorspin 10 -> 4 and s0counterpin 12 -> 5 and nothing else. AC4: read in this session: docs/hardware/PINOUT.md line 90 (Dallas 4, S0 5, output not available, has_output_pin false), docs/manuals/en/ch11 section 11.6 and docs/manuals/nl/h11 (GPIO 5 named in both). Not verified: counting S0 pulses on the DI pad with a real S0 meter (docs say untested); a real Dallas sensor start on GPIO 4 is not an AC; the int8_t type change is compile-checked by the build of the candidate, not by these host tests alone.
+All four ACs ticked with evidence in the notes: OTGW32 board defaults (Dallas pin 4, S0 pin 5, no GPIO output), host test red on the old defaults and green on the new, migration only for a reserved or colliding 1.x default, docs ch11 section 11.6 (en, nl) and PINOUT.md. Code on dev, first in v2.0.0-beta.474. Nothing open, nothing forced.
 <!-- SECTION:FINAL_SUMMARY:END -->

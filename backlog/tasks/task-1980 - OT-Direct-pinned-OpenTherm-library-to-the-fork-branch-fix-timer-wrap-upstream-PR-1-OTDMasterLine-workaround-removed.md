@@ -3,11 +3,11 @@ id: TASK-1980
 title: >-
   OT-Direct: pinned OpenTherm library to the fork branch fix-timer-wrap
   (upstream PR #1), OTDMasterLine workaround removed
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-15T16:03:00Z'
-updated_date: '2026-11-27T20:05:00Z'
+updated_date: '2026-12-10T19:32:12Z'
 labels:
   - otdirect
   - upstream
@@ -62,4 +62,12 @@ Correction (09, 2026-11-15 ~22:20): 'same firmware code under a different label'
 (Recovered from wt-95-lib at cleanup, written 2026-11-15 17:44 before the restack:) test_sat_lowload_contract alone on lane-95-1980 (2468bc6fa): 31 passed, 1 skipped, 2 xfailed, 1 failed = test_ll018h_ot_direct_transport_mi_and_pm, the MsgID 25 gap that is red on origin since fff3604f4 (TASK-1954, d3), not from this change.
 
 otgw-architect verification 2026-11-27 21:xx (D-class triage): kept. Only AC5 is open: one full python scripts/run_tests.py and python evaluate.py --quick on current dev, output quoted. Not run by me (heavy run, memory tight tonight).
+
+2026-12-10 backlog audit: code on origin/dev (9918e9b88), first in beta.339 (git tag --contains). ACs 1-4, 6, 7 were ticked earlier with bench evidence (89 min past 2^31 and 2^32 us on .61).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Code landed on dev in 9918e9b88 and is in v2.0.0-beta.339. AC1-AC4, AC6, AC7 carry their evidence in the notes (red/green test on the real library code, bench 89 min past 2^31 and 2^32 us on .61, bench limit stated). Forced Done by maintainer rule (Robert, interactive 20:13: "Audit all backlog "in progress" tasks, and check them off one by one. Force them to done if needed, you have my permission to evaluate the options, the optimal is that they move to done when the code has landed in dev branch and is in a build. If the AC require field testing then you are allowed to move them to in review. If they are on a remote or other branch move them there to the done if you can. If they are waiting for a local test, move tasks to review if they are more than 7 days old and waiting for something that we cannot control, or move them to done when the AC is not expected to be forfilled soon."). Open AC: AC5 'Full test sweep and evaluate --quick green'. Risk that stays: no sweep was run on this task's own commit; indirect evidence only: a full suite was green on 094120bf4 on 2026-11-21 (373 passed, 0 failed, recorded in TASK-2984 notes), and the bench AC6 passed on the new pin. Beyond that none. Follow-up: none.
+<!-- SECTION:FINAL_SUMMARY:END -->

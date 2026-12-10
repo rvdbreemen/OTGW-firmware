@@ -3,11 +3,11 @@ id: TASK-1412
 title: >-
   SAT low-load remediation epic: ordered implementation, bench acceptance and
   field proof
-status: In Progress
+status: In Review
 assignee:
   - '@claude'
 created_date: '2026-10-27T23:40:00Z'
-updated_date: '2026-12-02T05:42:00Z'
+updated_date: '2026-12-10T19:50:21Z'
 labels:
   - epic
   - sat
@@ -100,6 +100,8 @@ Conflict to record either way: TASK-1412.4 (Done) 'Honor slave low-load permissi
 2026-11-18 field data point (n=1 per arm, NOT proof yet; comms 92): gruijter, OTGW Classic + S3, Intergas boiler (no MsgID 14/15/28 support), Honeywell Round Connected, beta.356. SAT ON 17 Nov vs SAT OFF (Honeywell) 18 Nov, same clock window. Captures: #alpha-testing 1572708913441276034 (ON) and 1572709052100640932 (OFF); analysis posted 1572721027119841491 / 1572721048552476685 / 1572721058363220090; gas meter CSV 1572738176320016404; result 1572739227655868458. Comfort equal (setpoint >=19 C, 8.9 h each: MAE 0.17 vs 0.18 C, within +/-0.3 C 82 vs 84 %). CH starts per 100 heating degree-hours 11.5 vs 27.8 (0 vs 16 runs < 3 min). Modulation during CH flame mean 10.4 vs 25.7 %. Return during CH flame 31.6 vs 31.1 C (no difference). Gas MEASURED (meter, local 01:00-17:00): 3.029 vs 2.373 m3 = raw +28 % on the colder day (outside mean 5.1 vs 9.8 C, 192.1 vs 122.3 heating degree-hours base 18 C); per 100 degree-hours 1.58 vs 1.94 m3 = SAT about -19 %. Caveats: meter includes hot water (0.50 vs 0.42 h DHW burns), degree-hours ignore sun/wind/gains, the 17 Nov schedule had an extra 18.0 C step at 06:46, one day each. More ON/OFF meter days requested. Work files: comms scratchpad gr1118/work (compare.json, comparison.png).
 
 2026-12-02 (otgw-docs, relayed by the coordinator: Robert, CLI, 2026-12-02 06:28-06:31): the epic is on milestone 2.1.0 by Robert's decision of 2026-11-16 (DM 1571910380756668488, relayed by the coordinator; see the DECIDED note above). TASK-1412.4 (Done, 'Honor slave low-load permission across SAT entry and active PWM') is reversed by Sergeant D's entries 392 and 393 (2026-11-16: MsgID 3 HB bit 4 no longer gates PWM) and by ADR-251 (Accepted, 'MsgID 3 plays no part in SAT PWM ... amends ADR-249'). Status of this task is left as it is and the child tasks are not touched.
+
+2026-12-10 backlog audit (otgw-docs, read-only checks at origin/dev 8c44a9278, no new measurement): moved to In Review by the maintainer rule (Robert, interactive 20:13: "Audit all backlog "in progress" tasks, and check them off one by one. Force them to done if needed, you have my permission to evaluate the options, the optimal is that they move to done when the code has landed in dev branch and is in a build. If the AC require field testing then you are allowed to move them to in review. If they are on a remote or other branch move them there to the done if you can. If they are waiting for a local test, move tasks to review if they are more than 7 days old and waiting for something that we cannot control, or move them to done when the AC is not expected to be forfilled soon."). Epic with no code of its own (milestone 2.1.0, Robert DM 1571910380756668488); all 5 ACs open: R01-R42 execution owners and gates, LL-001..004 and LL-010..023 results, PH-PIC/OTD/PROFILE/FIELD physical evidence, independent final review. They need bench and field evidence on the exact candidate and wait on child tasks (TASK-1412.26 stays In Progress with otgw-poc-dev). Not Done: these are hard safety and regression claims, and no unmeasured energy or heat-pump claim may remain. SAT behaviour untouched by this audit.
 <!-- SECTION:NOTES:END -->
 
 ## Comments

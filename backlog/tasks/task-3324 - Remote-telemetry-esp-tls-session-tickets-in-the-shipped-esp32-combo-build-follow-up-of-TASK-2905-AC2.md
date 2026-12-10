@@ -3,11 +3,11 @@ id: TASK-3324
 title: >-
   Remote telemetry: esp-tls session tickets in the shipped esp32-combo build
   (follow-up of TASK-2905 AC2)
-status: In Progress
+status: To Do
 assignee:
   - '@otgw-poc-dev'
 created_date: '2026-12-07T18:58:37Z'
-updated_date: '2026-12-07T20:30:17Z'
+updated_date: '2026-12-10T19:31:59Z'
 labels:
   - remote-telemetry
 milestone: 2.0.0
@@ -48,4 +48,6 @@ Where the host comes from: it is a compile-time default in the firmware source (
 Memory per saved session, ESTIMATE, not measured on a device (otgw-poc-dev 2026-12-07 21:3x). Inputs: (a) MEASURED on the laptop: the server chain has 3 certificates of 923, 675 and 894 DER bytes, 2492 B in total; the serialised openssl session of one TLS 1.2 handshake is 1290 B, an UPPER bound for ticket + master + ids (openssl may include the leaf certificate in that file, so the ticket itself is smaller). (b) READ from mbedtls/ssl.h:1275 on in the installed core: the fixed part of mbedtls_ssl_session is about 150-250 B (id[32], master[48], start, ciphersuite, lengths, pointers; more if the TLS 1.3 resumption fields are compiled in). (c) ESTIMATE: with KEEP_PEER_CERTIFICATE the chain is kept as parsed mbedtls_x509_crt: raw DER 2.5 kB plus parsed fields and name lists, about 0.5-1 kB per certificate, so 1.5-3 kB. Sum: roughly 4-7 kB per saved session, of which the chain is the larger part. With the PSRAM-first allocator (ADR-313) that lands in PSRAM on boards that have it; the internal-RAM share is not known and must be measured (heap before and after esp_tls_get_client_session, internal and PSRAM, on a PSRAM unit).
 
 Conclusion (otgw-poc-dev, facts above): the server side is NOT a blocker (TLS 1.2: ticket issued, 18 h lifetime hint, 'Reused' on the second connection). The blockers are (1) the rebuilt-library route: the macro CONFIG_ESP_TLS_CLIENT_SESSION_TICKETS must come from rebuilt IDF libraries through custom_sdkconfig, never a lone -D, because client_session sits inside struct esp_tls (the new layout AC); a long hybrid build on a separate core dir, as env:esp32-combo-trim; (2) the memory of one long-lived saved session, estimated 4-7 kB, which ADR-263 and ADR-313 must name before any change; (3) an ADR (ADR-218/313 area) and a bench run. Tickets cut the cost of each handshake only; the number of connects is the TASK-3325 question (bench run A/B, drain burst a').
+
+2026-12-10 backlog audit (otgw-docs, read-only check at origin/dev 8c44a9278): back to To Do. No code exists for this follow-up of TASK-2905 AC2 and nobody is working on it. In Progress was wrong.
 <!-- SECTION:NOTES:END -->

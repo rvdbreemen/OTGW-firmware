@@ -3,11 +3,11 @@ id: TASK-2984
 title: >-
   Remove diagRec (ADR-213 DiagRecorder) from 2.0.0; the remote telemetry
   recorder's local sink serves /api/v2/diag/recording (ADR-268)
-status: In Progress
+status: In Review
 assignee:
   - '@otgw-poc-dev'
 created_date: '2026-11-20T17:23:00Z'
-updated_date: '2026-12-07T20:06:50Z'
+updated_date: '2026-12-10T19:33:44Z'
 labels:
   - telemetry
   - diagnostics
@@ -53,4 +53,6 @@ POINT OF CONCERN (coordinator 2026-11-21, for Robert): the esp32-combo app parti
 2026-12-06 23:43 otgw-architect: TASK-3046 closed as WONT DO duplicate of this task. Its bench criterion (8 KB heap ring on the no-PSRAM unit, a useful window of minutes) is the same as AC6 here; open ACs here: #3 and #6.
 
 2026-12-07 21:0x otgw-docs, read-only checks at origin/dev b627262d0, no new measurement. (1) The description says 'ADR-268 (Proposed)'; the ADR front matter now reads status Accepted (date 2026-11-25). (2) ADR-315 (Proposed, amends ADR-268 and ADR-302) keeps the no-PSRAM 8 KB heap ring of the local recording (ADR-315 lines 93 and 159: the board without PSRAM has one send slot and no upload), so the wording of AC6 ('.61 (8 KB heap ring)') still stands; if ADR-315 is accepted and changes that ring, AC6 is read again. (3) Open ACs stay #3 and #6, both bench evidence through the bench-tester; nothing is ticked here. No other AC text changed. The names in this task already use remote telemetry; no cloudRec name occurs in it.
+
+2026-12-10 backlog audit (otgw-docs, read-only checks at origin/dev 8c44a9278, no new measurement): moved to In Review by the maintainer rule (Robert, interactive 20:13: "Audit all backlog "in progress" tasks, and check them off one by one. Force them to done if needed, you have my permission to evaluate the options, the optimal is that they move to done when the code has landed in dev branch and is in a build. If the AC require field testing then you are allowed to move them to in review. If they are on a remote or other branch move them there to the done if you can. If they are waiting for a local test, move tasks to review if they are more than 7 days old and waiting for something that we cannot control, or move them to done when the AC is not expected to be forfilled soon."). Code on dev (494a1b7cc, c106c6300), first in beta.522; AC1, AC2, AC4, AC5 ticked. Open AC3 (/api/v2/diag/recording from the local sink) and AC6 (bench capture on .63 PSRAM ring and .61 8 KB ring) are bench-tester evidence; AC6 is read again if ADR-315 (Proposed) changes the 8 KB ring.
 <!-- SECTION:NOTES:END -->

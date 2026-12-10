@@ -3,11 +3,11 @@ id: TASK-3010
 title: >-
   Remote telemetry: strict privacy (no IP, MAC, SSID, BSSID, name, email) and a
   short pseudonymous telemetry ID shown in the web UI
-status: In Progress
+status: In Review
 assignee:
   - '@claude'
 created_date: '2026-11-21T15:28:00Z'
-updated_date: '2026-12-07T02:25:51Z'
+updated_date: '2026-12-10T19:52:45Z'
 labels:
   - remote-telemetry
 milestone: 2.0.0
@@ -65,4 +65,8 @@ DEPLOY INSTRUCTION for Robert (PocketBase migration 1763100002, Sunday right bef
 2026-12-05 08:5x otgw-docs: milestone set to 2.0.0 (was none or 2.1.0). Reason: Robert decided today (interactive, relayed by the coordinator 08:50) that remote telemetry is IN 2.0.0.
 
 WAIVER AC6 (2026-12-06, interactive 23:48, coordinator session): Robert answered the question about the PocketBase PoC data wipe with option C: keep the data, no wipe (his interactive choice, recorded in the coordinator decisions log line 16 at 23:48). Waived AC text: "Before the release all test data (bench device record and its batches) is removed from PocketBase". Risk that stays: PoC records from the bench units (including the 464a188 records that held MAC and hostname, see the 2026-11-22 decision B) remain in PocketBase until the retention rules of ADR-328 (pb_data copy deleted within 7 days, dash_hot 26 h, rest 30 days) remove derived rows; batches follow retention.pb.js. Follow-up: TASK-3291 and TASK-3292 (ADR-328 points 1 and 4, waiting for Robert acceptance of ADR-328). AC1 to AC5 stay open.
+
+2026-12-10 backlog audit (otgw-docs, read-only checks at origin/dev 8c44a9278, no new measurement): moved to In Review by the maintainer rule (Robert, interactive 20:13: "Audit all backlog "in progress" tasks, and check them off one by one. Force them to done if needed, you have my permission to evaluate the options, the optimal is that they move to done when the code has landed in dev branch and is in a build. If the AC require field testing then you are allowed to move them to in review. If they are on a remote or other branch move them there to the done if you can. If they are waiting for a local test, move tasks to review if they are more than 7 days old and waiting for something that we cannot control, or move them to done when the AC is not expected to be forfilled soon."). Code on dev (1505fb83d), first in beta.522; AC6 ticked. Open AC1-AC5 need a real download and the UI check from a unit (privacy grep of a real download: 0 hits for IPv4, MAC, SSID, hostname, e-mail). The otgw-<MAC> uid form is still accepted for a later migration; a follow-up task is filed for dropping it.
+
+2026-12-10 backlog audit: follow-up for dropping the otgw-<MAC> uid form in a later migration is TASK-3380 (milestone 2.1.0).
 <!-- SECTION:NOTES:END -->

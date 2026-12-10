@@ -4,11 +4,11 @@ title: >-
   Telemetry: keep the bridge command text out of the recorder on OT-Direct (echo
   line, ring-full line), decide the response direction, bench decode (ADR-312
   second residual)
-status: In Progress
+status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-02T21:08:00Z'
-updated_date: '2026-12-07T10:24:02Z'
+updated_date: '2026-12-10T19:40:06Z'
 labels:
   - telemetry
 milestone: 2.0.0
@@ -67,4 +67,6 @@ Filed through a scratch copy of the backlog directory (id 3210, coordinator deci
 2026-12-07 10:2x (otgw-dev), same architect reading (via the coordinator 10:13): the 25238 command to type for AC4 is GW=1 or SB= (not PR=A); the .63 run of 07:12Z with PR=A is partial evidence only. AC4 stays OPEN: GW=/SB= run on .63 after the soak, OT-Direct half on a PSRAM unit.
 
 2026-12-07 11:3x (otgw-dev), CLASSIC HALF PROVEN on .63 (574+46af8c8, SAT enabled not controlling), as relayed by the coordinator 11:23 from the bench-tester and poc-dev's decode (I did not open the decode myself; ask otgw-poc-dev for his report): a typed GW=1 on port 25238 at 10:19:15.8Z and 10:19:40.9Z (laptop clock UTC), both answered 'GW: 1' by the PIC; remote telemetry window 10:19:00Z-10:20:30Z decoded: 189 events and 439 debug lines: the bridge text 'GW=1' appears 0 times in the events and 0 times in the debug lines; the answer line 'GW: 1' 2 times; the derived PR= read cycle 16 commands + 16 answers; 45 of 45 debug records decode without error. This is the intended command of the architect's reading (GW=/SB=, not PR=A). AC4 additionally asks for: the REST command still recorded (PR=G 2/2 earlier run), telnet still shows every line (host level only: tests/test_remote_telemetry_bridge_mute_real.py, not bench), port 25238 byte-transparent with SAT off (host level: tests/test_bridge25238_sat_filter.py, not bench), and one OT-Direct unit with a recorder (open, same reason as 3194). AC4 stays open, not ticked.
+
+2026-12-10 backlog audit (otgw-docs, read-only checks at origin/dev 8c44a9278, no new measurement): moved to In Review by the maintainer rule (Robert, interactive 20:13: "Audit all backlog "in progress" tasks, and check them off one by one. Force them to done if needed, you have my permission to evaluate the options, the optimal is that they move to done when the code has landed in dev branch and is in a build. If the AC require field testing then you are allowed to move them to in review. If they are on a remote or other branch move them there to the done if you can. If they are waiting for a local test, move tasks to review if they are more than 7 days old and waiting for something that we cannot control, or move them to done when the AC is not expected to be forfilled soon."). Code on dev (98d53bea0), first in beta.574; AC1 and AC3 ticked. Open AC2 (esp32-combo build and evaluate), AC4 (bench decode on one OT-Direct and one Classic unit with a port 25238 command) and AC5 (ADR-312 residual update, stays Proposed until Robert accepts) need bench evidence and a decision.
 <!-- SECTION:NOTES:END -->

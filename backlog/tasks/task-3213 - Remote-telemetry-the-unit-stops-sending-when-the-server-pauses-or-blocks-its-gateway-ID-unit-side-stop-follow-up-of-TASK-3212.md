@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-02T22:42:00Z'
-updated_date: '2026-12-09T05:32:55Z'
+updated_date: '2026-12-10T19:41:12Z'
 labels:
   - telemetry
   - firmware
@@ -84,4 +84,6 @@ Robert answered A by DM to the AC1 question (web UI telemetry card shows the sto
 Risk note stays: the figure of about 7 h of buffer is an estimate from one 10 minute pause, not a measurement; say so wherever it is quoted.
 
 2026-12-09 (otgw-docs, origin/dev a773b2629): checked again, no change since 4 Dec. The server-side pause and the unit-side stop through a re-read of the device record are not on origin/dev: what dev has is the older pause on an unreachable service or a blocked reply (RemoteTelemetryDevice.h:1337 and :1354, tests/test_remote_telemetry_policy.py test_blocked_reply), not the design of AC1; the chain with the new design lives on lane-poc-nopsram (TASK-3217, ADR-315 with ADR-317 stop and resume on top). AC1 is ticked. AC2 (host test red on the old code and green on the fix) waits for the chain to land, AC3 (bench) for the bench-tester after it, AC4 (docs) for the final behaviour. Nothing here can be closed on evidence yet.
+
+2026-12-10 backlog audit: stays In Progress. The code exists only on the local lane lane-poc-nopsram (not on origin/dev); otgw-poc-dev must rebase it onto origin/dev, build and run the bench before it can land. Open ACs 2-4 follow from that.
 <!-- SECTION:NOTES:END -->

@@ -1,11 +1,11 @@
 ---
 id: TASK-3223
 title: Improv Wi-Fi support (research first)
-status: In Progress
+status: To Do
 assignee:
   - '@claude'
 created_date: '2026-12-03T16:02:00Z'
-updated_date: '2026-12-03T18:30:00Z'
+updated_date: '2026-12-10T19:31:50Z'
 labels: []
 milestone: 2.1.0
 dependencies: []
@@ -71,4 +71,6 @@ Research record, otgw-docs, 2026-12-03 (research only; nothing built, nothing fl
 - BLE Improv: DO NOT now. It needs the peripheral role, which reverts part of the ADR-185 heap gain on a unit whose heap low mark is 15.9 KB, is impossible without PSRAM (ADR-257), and needs a physical authorization decision. Revisit only if Home Assistant auto-discovery of unprovisioned gateways becomes a stated goal, and then as a new ADR that amends ADR-185 with a measured heap and largest-block cost on a PSRAM board.
 - Alternative to put to Robert (I): let flash_otgw pass Wi-Fi credentials during --migrate or first flash; no firmware change, but N: not designed and the tool does not do this today.
 - Go/no-go to Robert by DM is the coordinator's step (AC4); this note is the input. Open: AC2 numbers are inference until a prototype is built (needs a firmware task and a build slot, not part of this research).
+
+2026-12-10 backlog audit (otgw-docs, read-only check at origin/dev 8c44a9278): back to To Do. No code exists; research record (AC1, AC3) is done, AC2 numbers and AC4 go/no-go to Robert are open and nobody is working on them. In Progress was wrong.
 <!-- SECTION:NOTES:END -->

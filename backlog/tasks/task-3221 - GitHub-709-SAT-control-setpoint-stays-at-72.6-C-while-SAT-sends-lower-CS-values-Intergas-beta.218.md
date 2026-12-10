@@ -3,11 +3,11 @@ id: TASK-3221
 title: >-
   GitHub #709: SAT control setpoint stays at 72.6 C while SAT sends lower CS
   values (Intergas, beta.218)
-status: In Progress
+status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-03T15:35:00Z'
-updated_date: '2026-12-03T17:20:00Z'
+updated_date: '2026-12-10T19:40:20Z'
 labels:
   - github
   - bug
@@ -28,4 +28,6 @@ https://github.com/rvdbreemen/OTGW-firmware/issues/709 by JacobLotz. Field data 
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-03 18:2x: recording decoded (beta.218+43f24ee, boot 7, 204.3 s, 1961 records): CS= 28.6 then 10.0 every 5 s all acked, CH=0 at 41 s, flame off 5 s later; no MsgID 1 frame in any direction; no frame near 72.6; the 72.6 C episode is NOT in the recording; max flow 60.8. CS 69.2 ack vs final_setpoint 10 in the issue excerpt are 1.3 s apart (PWM OFF, entry 230), nothing stale. H1 (stale graph) not supported, H4 open (thermostat never sends MsgID 1, CS= has no bus effect). Sergeant D entries relied on, all agree: 5, 26, 230, 288, 289, 429, 334, 335, 408. Comment posted on the issue asking for a beta.522 recording, device/info, settings, models and the graph value: https://github.com/rvdbreemen/OTGW-firmware/issues/709#issuecomment-7386339612 . Waiting for the reporter; no code, no SAT change proposal. Next: equipment matrix check (Intergas, thermostat model) before any claim.
+
+2026-12-10 backlog audit (otgw-docs, read-only checks at origin/dev 8c44a9278, no new measurement): moved to In Review by the maintainer rule (Robert, interactive 20:13: "Audit all backlog "in progress" tasks, and check them off one by one. Force them to done if needed, you have my permission to evaluate the options, the optimal is that they move to done when the code has landed in dev branch and is in a build. If the AC require field testing then you are allowed to move them to in review. If they are on a remote or other branch move them there to the done if you can. If they are waiting for a local test, move tasks to review if they are more than 7 days old and waiting for something that we cannot control, or move them to done when the AC is not expected to be forfilled soon."). Thin evidence, stated plainly: git log origin/dev --grep TASK-3221 finds no code commit and the task file lists no AC. It is a GitHub issue (709) about the SAT control setpoint staying at 72.6 C while SAT sends lower CS values; it waits on a reporter capture, which we do not control. SAT behaviour untouched by this audit.
 <!-- SECTION:NOTES:END -->

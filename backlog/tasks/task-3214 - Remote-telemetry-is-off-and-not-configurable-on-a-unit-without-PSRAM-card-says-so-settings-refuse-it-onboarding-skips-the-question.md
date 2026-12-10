@@ -3,11 +3,11 @@ id: TASK-3214
 title: >-
   Remote telemetry is off and not configurable on a unit without PSRAM: card
   says so, settings refuse it, onboarding skips the question
-status: In Progress
+status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-02T22:52:00Z'
-updated_date: '2026-12-09T05:33:02Z'
+updated_date: '2026-12-10T19:40:13Z'
 labels:
   - telemetry
   - firmware
@@ -47,4 +47,6 @@ AC2 evidence (otgw-ux-designer, 2026-12-04 00:3x, docs-only). Web UI part is on 
 2026-12-04 01:2x otgw-poc-dev: AC4 checked by reading, docs only. ADR-299 (never ask, ignore an on write on a board without PSRAM; lines 85, 113, 130, 146) and ADR-302 decision 7 (no TLS, no ring, no upload, on write ignored) agree with the card text rtel.no_psram (v2.js:151: 'Not available on this board: remote telemetry needs a board with PSRAM (extra memory). Nothing is ever sent.') and with docs/guides/remote-telemetry.md 'Boards without PSRAM', docs/guides/remote-telemetry-faq.md and docs/api/README.md (psram, remotetelemetrypsram). nl png opened: same sentence, 'Er wordt nooit iets verstuurd'. The consent text is never shown on such a board, so no change needed there. One stale line fixed: guide said the no-PSRAM card was not yet seen anywhere; now says screenshots of a fake device in four languages, not yet a real unit. NOT verified: native-speaker read of nl/de/el, real unit (AC3 bench). AC1 and AC3 stay open; status In Progress.
 
 2026-12-09 (otgw-docs, origin/dev a773b2629): checked again, no change since 4 Dec. AC2 (web UI card) and AC4 (docs and consent text) are ticked with evidence. AC1 (firmware refuses the opt-in without PSRAM through settings, REST and MQTT/import, host test red then green) is in the unpushed chain lane-poc-nopsram (commit 24f7517c2, exists locally; the 7 Dec review names its test as tests/test_remote_telemetry_no_psram_gate.py, which is not in the tests/ listing of origin/dev). AC3 (onboarding skips the question without PSRAM, shown with PSRAM) needs the bench-tester on a no-PSRAM and a PSRAM unit after the chain lands. Nothing can be closed on evidence yet.
+
+2026-12-10 backlog audit (otgw-docs, read-only checks at origin/dev 8c44a9278, no new measurement): moved to In Review by the maintainer rule (Robert, interactive 20:13: "Audit all backlog "in progress" tasks, and check them off one by one. Force them to done if needed, you have my permission to evaluate the options, the optimal is that they move to done when the code has landed in dev branch and is in a build. If the AC require field testing then you are allowed to move them to in review. If they are on a remote or other branch move them there to the done if you can. If they are waiting for a local test, move tasks to review if they are more than 7 days old and waiting for something that we cannot control, or move them to done when the AC is not expected to be forfilled soon."). Code on dev (38b269b9f), first in beta.535; AC2 and AC4 ticked. Open AC1 (firmware refuses the opt-in without PSRAM, host test) and AC3 (first-run telemetry question skipped without PSRAM, evidence on a no-PSRAM and a PSRAM unit). Note: the web UI card part is being replaced by the hidden-card change of TASK-3369 (maintainer decision of 10 December), so AC2 wording is superseded there.
 <!-- SECTION:NOTES:END -->

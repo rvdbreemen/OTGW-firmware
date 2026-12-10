@@ -3,11 +3,11 @@ id: TASK-3166
 title: >-
   Capture tool: long-run upload as ONE tar.xz (preset 6) when the zip would need
   more than one part, --zip flag keeps the zip path
-status: In Progress
+status: Done
 assignee:
   - '@otgw-poc-dev'
 created_date: '2026-11-28T21:09:00Z'
-updated_date: '2026-12-09T06:33:04Z'
+updated_date: '2026-12-10T19:37:41Z'
 labels:
   - tools
 milestone: 2.1.0
@@ -52,4 +52,12 @@ Follow-up point (coordinator OK 2026-12-09 06:37, text only after the measuremen
 Stop message (coordinator OK 2026-12-09 06:37): the xz-step line now says 'about 2-3 minutes on a 24 h run, up to about 10 minutes on a slow or busy PC' (console and summary.txt), README updated. Red then green on the real function: test_summary_names_the_one_file_and_the_xz_duration asserts the new text and failed on the old text (1 failed), then tests/test_capture_longrun_tarxz.py 5 passed.
 
 Double xz pass when one archive does not fit (follow-up point): recommendation is NOT to change code now. Reason: it needs data that compresses about twice as badly as the real 24 h set (real set 13.4 MB for the one file, limit 24 MB; the first synthetic set with poorly compressible text gave 24.2 MB), so it is a rare path, and the only cheap fixes are heuristic (a sample-based size prediction can mispredict at the border and then costs the same) or give a bigger part 2 (reuse of pass 1 as part 2 carries the essentials twice). The cost when it happens is bounded: 631 s wall on the loaded laptop, and the new message already says up to about 10 minutes. If a field upload ever hits it, revisit with that capture as the red case.
+
+2026-12-10 backlog audit: all 4 ACs were ticked; code on origin/dev (189d6d46c, b27911888), first in beta.581 (git tag --contains).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+All four ACs ticked with evidence in the notes: long-run capture upload as ONE tar.xz (synthetic multi-hour folder, old code 2 parts, new code 1 tar.xz), analyze-capture opens .tar.xz, --zip keeps the previous zip parts, stop message names the xz step and the tester text names 7-Zip and tar -xf. Code on dev, first in v2.0.0-beta.581. Nothing open, nothing forced.
+<!-- SECTION:FINAL_SUMMARY:END -->

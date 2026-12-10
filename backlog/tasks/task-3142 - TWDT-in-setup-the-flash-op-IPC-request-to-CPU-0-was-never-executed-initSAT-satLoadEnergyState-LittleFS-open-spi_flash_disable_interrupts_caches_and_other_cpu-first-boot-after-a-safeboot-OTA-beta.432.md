@@ -5,11 +5,11 @@ title: >-
   -> satLoadEnergyState -> LittleFS open ->
   spi_flash_disable_interrupts_caches_and_other_cpu), first boot after a
   safeboot OTA, beta.432
-status: In Progress
+status: In Review
 assignee:
   - '@claude'
 created_date: '2026-11-27T21:11:00Z'
-updated_date: '2026-12-03T20:02:00Z'
+updated_date: '2026-12-10T19:39:25Z'
 labels:
   - crash
 milestone: 2.0.0
@@ -43,4 +43,8 @@ gruijter's capture holds a core dump of 2026-11-25 20:46:45 'Task watchdog', loo
 2026-12-02 AC2 stays OPEN, reason: the core cannot answer 'request lost vs never executed' now: the ELF of beta.432 (elf 98094d52, was in OTGW-worktree-leftovers/wt-d3-doc-beta.432-build) is no longer on this machine, and the earlier decode did not print s_no_block_func/ready. Tool added so the NEXT dump answers it in one run: scripts/gdb_ipc_state.gdb (prints s_flash_op_*, s_no_block_func[], ready[], arg[], s_func[], s_ipc_task_handle[], threads). Smoke-tested against a real build ELF (2.0.0-beta.294+bcf067a, no core): script runs, symbols resolve; values not meaningful without a core. Options for AC2 after a second dump: (a) lost wake-up in IDF -> upstream report + bounded mitigation, (b) cause elsewhere. A local upstream-report draft is allowed; nothing is posted without Robert's OK. AC3 waits for a second dump.
 
 2026-12-03 21:0x LANDED on origin/dev as 8e9d26b52 (705ebdfa8): scripts/gdb_ipc_state.gdb. Not run against a real core dump by me. AC2 and AC3 stay open (they need the comparison result and a second dump).
+
+2026-12-10 backlog audit (otgw-docs, read-only checks at origin/dev 8c44a9278, no new measurement): moved to In Review by the maintainer rule (Robert, interactive 20:13: "Audit all backlog "in progress" tasks, and check them off one by one. Force them to done if needed, you have my permission to evaluate the options, the optimal is that they move to done when the code has landed in dev branch and is in a build. If the AC require field testing then you are allowed to move them to in review. If they are on a remote or other branch move them there to the done if you can. If they are waiting for a local test, move tasks to review if they are more than 7 days old and waiting for something that we cannot control, or move them to done when the AC is not expected to be forfilled soon."). Code on dev (17a649012, scripts/gdb_ipc_state.gdb), first in beta.535; AC1 ticked. Open AC2 (fix or upstream report) and AC3 (second dump decoded) wait for a result we do not control (a second TWDT dump from the field).
+
+2026-12-10 correction of the 2026-12-03 21:0x note: the landing hash 8e9d26b52 is wrong, the gdb script landed on origin/dev as 17a649012 (git log origin/dev -1 17a649012: 'tooling: gdb script that prints the IPC / flash-stall state from a core dump (TASK-3142 AC...)'). The old line stays as written.
 <!-- SECTION:NOTES:END -->

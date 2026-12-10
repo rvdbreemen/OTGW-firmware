@@ -3,11 +3,11 @@ id: TASK-3167
 title: >-
   SAT: underfloor cold setpoint 21 to 22, a request of exactly 22 idles like
   5.1.0 (Sergeant D, Q-COLD21a = B)
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-28T21:25:00Z'
-updated_date: '2026-12-02T05:31:00Z'
+updated_date: '2026-12-10T19:38:30Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -55,10 +55,12 @@ Bench-tester 2026-11-29 10:2x: AC5 ticked on the rewritten wording (Robert's dec
 2026-12-02 06:4x (otgw-poc-dev, origin/dev 95bf90504, backlog sweep, evidence re-run NOW): AC1 ticked: SAT_COLD_SETPOINT_FLOOR = 22.0f (SATcontrol.ino:136, comment 'at or below'), SAT_COLD_SETPOINT_RAD = 28.2f (:135); tests/test_sat_cold_setpoint_underfloor.py Ran 5 tests OK (constant 22, radiators 28.2, mapping, 22.0 idles with CH=0 and 22.1 heats with CH=1). AC2 ticked: the same test file against the pre-3167 source (5b97013ea, constant 21.0, temp worktree, removed): FAILED (failures=3): 'exactly 22: cut' , 'cut state 22.4: stays off', constant 21.0 != 22.0; green on the tip (5 OK); radiator boundary tests unchanged and green (test_sat_cold_cut_min_burn Ran 12 OK, test_sat_zone_aggregation Ran 16 OK, test_sat_cold_hysteresis_source Ran 4 OK). NOT ticked: AC3 (hysteresis 0.5 / resume above 22.5 is OUR interpretation of entry 199, queued for Sergeant D; the coordinator takes it to Robert as a waiver proposal; the tests for 22.4/22.5 off and 22.6 on are green) and AC4: evaluate --quick Failed 0, health 100 % on this tip, ADR-311 (amends ADR-199) is on dev as PROPOSED (never self-accepted, ADR-199 carries 'Amended by ADR-311 (Proposed)'); the full SAT sweep -j 1 on the tip was NOT run: the machine was over the limits at 06:3x (commit charge 96 %, free RAM 4.3 GB), so no heavy run; the earlier sweep (a45fb2112 era: 128 files, 127 pass, 0 fail) and the candidate sweep (127/128, 0 fail) are not this tip.
 
 2026-12-02 06:3x (otgw-poc-dev, on the coordinator's relay of Robert's CLI decision): AC3 ticked. DECISION, quoted: 'Robert, CLI, 2026-12-02 06:29': record the hysteresis 0.5 (heating resumes above cold setpoint + 0.5 = above 22.5 for underfloor) as OUR INTERPRETATION of Sergeant D's entry 199, NOT confirmed by Sergeant D, and do NOT ask him. The rule stays 'at or below' (entry 98); radiators stay 28.2. Evidence for the code side (re-run 2026-12-02 on origin/dev 95bf90504): tests/test_sat_cold_setpoint_underfloor.py test_after_a_cut_heating_resumes_above_22_5_hysteresis_stays green (22.4 and 22.5 stay off, 22.6 heats), tests/test_sat_cold_hysteresis_source.py Ran 4 OK, tests/test_sat_zone_aggregation.py Ran 16 OK (22 + 10 - 4 = 28.0). This is an interpretation, not a Sergeant D decision: it is NOT entered in the Sergeant D register as a decision. AC4 stays open: the full SAT sweep -j 1 on the tip waits for the coordinator's heavy slot.
+
+2026-12-10 backlog audit: AC1, AC2, AC3, AC5 ticked earlier; code on origin/dev (03eeeae45), first in beta.504 (git tag --contains). SAT behaviour untouched by this audit, status only.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
-Underfloor cold setpoint 22.0 (entry 560), pushed in a8a598948/03eeeae45 (origin/dev, beta.504). Border (22.0 idles CH=0, 22.1 heats CH=1) and hysteresis (22.4/22.5 stay off, 22.6 heats) are proven ONLY on the host: tests/test_sat_cold_setpoint_underfloor.py calls the real code, 5 tests red on the 21.0 source (3 failures), green on 22.0. No real boiler and no exact-border request on the bench. Bench evidence (satsimulation window 08:22-08:38 on .63): request 14.7 idles, 22.9-26 pass through (EVIDENCE_beta504_b4467c7.md); the bench-tester ticks that part of AC5. Open: AC4 full SAT sweep on the tip; ADR-311 stays Proposed; hysteresis 0.5 is our interpretation, queued for Sergeant D.
+AC1-AC3 and AC5 ticked with evidence in the notes (underfloor cold setpoint 22 per entry 560, red/green host test, resume threshold recorded, bench on an underfloor profile). Code on dev, first in v2.0.0-beta.504. Forced Done by maintainer rule (Robert, interactive 20:13: "Audit all backlog "in progress" tasks, and check them off one by one. Force them to done if needed, you have my permission to evaluate the options, the optimal is that they move to done when the code has landed in dev branch and is in a build. If the AC require field testing then you are allowed to move them to in review. If they are on a remote or other branch move them there to the done if you can. If they are waiting for a local test, move tasks to review if they are more than 7 days old and waiting for something that we cannot control, or move them to done when the AC is not expected to be forfilled soon."). Open AC: AC4 'python evaluate.py --quick shows no new FAIL; full SAT sweep -j 1 green on the tip; ADR-199 amendment written as a PROPOSED ADR via adr-kit if the decision rule changes'. Risk that stays: the full SAT sweep on the current tip is not evidenced in this task. Follow-up: TASK-3377 (named by the coordinator for the sweep on the tip).
 <!-- SECTION:FINAL_SUMMARY:END -->

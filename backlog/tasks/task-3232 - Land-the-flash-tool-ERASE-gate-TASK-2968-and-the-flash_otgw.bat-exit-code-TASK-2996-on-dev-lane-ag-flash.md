@@ -3,10 +3,10 @@ id: TASK-3232
 title: >-
   Land the flash tool ERASE gate (TASK-2968, lane/task-2968-flashtool) and the
   flash_otgw.bat exit code (TASK-2996) on dev
-status: In Progress
+status: In Review
 assignee: []
 created_date: '2026-12-03T19:15:00Z'
-updated_date: '2026-12-03T20:02:00Z'
+updated_date: '2026-12-10T19:34:10Z'
 labels:
   - tooling
   - flash
@@ -35,4 +35,6 @@ Robert: keep lane. Tool-only, no firmware build. lane/ag-flash (wt-ag-flash) hol
 2026-12-03 21:0x Scope changed by Robert (via coordinator): lane/task-2968-flashtool (3 commits bf083049e a21a87c73 8be81bda3, newer re-implementation of the same TASK-2968) lands instead of ag-flash 240de8e9d; from ag-flash only cae169077 (TASK-2996) is taken. Landed on origin/dev as 7be437c07 (5 commits incl. one fixture fix: tests follow the safeboot3 table, bare-run exit code 2). Red on origin/dev scripts: test_flash_otgw_menu_erase_2968, test_flash_otgw_bat_questions_2968, test_flash_bat_exit_code, test_usb_zip_readme_menu_2968 = 4/4 files FAIL; green on the landed tree: python scripts/run_tests.py flash bat_ usb_zip = 17/17 files PASS; evaluate --quick 0 failed. Bench-tester run of the flash tool path (AC3) is still open. lane/ag-flash dirty wip (TASK-2966/2967) is not part of this task.
 
 2026-12-03 21:0x AC1 and AC2 done (see the note above). AC3 (bench-tester runs the flash tool path on a unit) is open.
+
+2026-12-10 backlog audit (otgw-docs, read-only checks at origin/dev 8c44a9278, no new measurement): moved to In Review by the maintainer rule (Robert, interactive 20:13: "Audit all backlog "in progress" tasks, and check them off one by one. Force them to done if needed, you have my permission to evaluate the options, the optimal is that they move to done when the code has landed in dev branch and is in a build. If the AC require field testing then you are allowed to move them to in review. If they are on a remote or other branch move them there to the done if you can. If they are waiting for a local test, move tasks to review if they are more than 7 days old and waiting for something that we cannot control, or move them to done when the AC is not expected to be forfilled soon."). Landed on origin/dev as 7be437c07 (first in beta.535); AC1, AC2 ticked. Open AC3 (bench-tester runs the flash tool path: typed ERASE on a factory run, no answer means no flash exit 2, --yes skips the question) is a bench run.
 <!-- SECTION:NOTES:END -->

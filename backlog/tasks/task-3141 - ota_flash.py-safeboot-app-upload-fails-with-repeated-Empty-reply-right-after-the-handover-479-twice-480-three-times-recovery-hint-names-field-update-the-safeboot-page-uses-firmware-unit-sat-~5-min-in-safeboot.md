@@ -4,11 +4,11 @@ title: >-
   ota_flash.py: safeboot app upload fails with repeated 'Empty reply' right
   after the handover (479 twice, 480 three times); recovery hint names field
   'update', the safeboot page uses 'firmware'; unit sat ~5 min in safeboot
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-27T21:07:00Z'
-updated_date: '2026-12-03T20:02:00Z'
+updated_date: '2026-12-10T19:50:28Z'
 labels:
   - tooling
 milestone: 2.0.0
@@ -46,4 +46,12 @@ NOT done, honest: AC1 (reproduce on the bench with a capture of the failing requ
 AC3 / bench check: version compare on a real flash. _check_running_image() (e4c01d0db) compares the fwversion of the unit (expected form 2.0.0-beta.504+629c6b9, restAPI.ino:3295 _SEMVER_FULL) with version+githash from the app file name; only host-tested with fakes. The bench-tester confirms on the first real OTA flash that the line 'running version matches the uploaded image (<ver>+<hash>)' appears and no mismatch is raised, and notes the real fwversion string.
 
 2026-12-03 21:0x LANDED on origin/dev as 47be52688 (5 commits). tests/test_ota_flash.py 49 PASS; host gates 2026-12-03 evening: python evaluate.py --quick 0 failed. Bench-tester 09 (20:47): real OTA on .76 with this ota_flash.py (beta.525 over beta.525, --no-fs): try 1 HTTP 200, 'running version matches the uploaded image', settings diff empty. The retry and 401/403 paths are host-test only, not proven on a bench. AC1 (reproduce) and AC3 (5 consecutive flashes on a BLE-on and a no-PSRAM unit) stay open.
+
+2026-12-10 backlog audit: AC2 ticked earlier; ota_flash.py waits for safeboot and retries with backoff (1cc2aed42, b46a0f5ab on origin/dev), first in beta.535 (git tag --contains). The cause of the Empty reply is carried by the follow-up TASK-3379 (milestone 2.1.0).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+AC2 ticked: ota_flash.py waits for the updater page or the main firmware after a failed try and retries with backoff, the recovery hint names the field the safeboot page uses. Code on dev, first in v2.0.0-beta.535. Forced Done by maintainer rule (Robert, interactive 20:13: "Audit all backlog "in progress" tasks, and check them off one by one. Force them to done if needed, you have my permission to evaluate the options, the optimal is that they move to done when the code has landed in dev branch and is in a build. If the AC require field testing then you are allowed to move them to in review. If they are on a remote or other branch move them there to the done if you can. If they are waiting for a local test, move tasks to review if they are more than 7 days old and waiting for something that we cannot control, or move them to done when the AC is not expected to be forfilled soon."). Open AC: AC1 reproduce the failing sequence (handover, immediate upload) and show the cause; AC3 bench 5 consecutive OTA flashes on a BLE-on unit and a no-PSRAM unit without an Empty reply fallback. Risk that stays: the cause of the Empty reply is unknown and the retry only works around it; the update page path may fail the same way. Follow-up: TASK-3379 (Safeboot updater: cause of the Empty reply on the first upload after the handover, update page path included).
+<!-- SECTION:FINAL_SUMMARY:END -->

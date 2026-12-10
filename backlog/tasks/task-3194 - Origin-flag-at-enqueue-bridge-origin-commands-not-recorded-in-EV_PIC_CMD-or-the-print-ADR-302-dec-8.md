@@ -3,11 +3,11 @@ id: TASK-3194
 title: >-
   Origin flag at enqueue: bridge-origin commands not recorded in EV_PIC_CMD or
   the print (ADR-302 dec 8)
-status: In Progress
+status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-02T11:42:00Z'
-updated_date: '2026-12-07T10:23:57Z'
+updated_date: '2026-12-10T19:39:47Z'
 labels:
   - telemetry
 milestone: 2.0.0
@@ -42,4 +42,6 @@ Follow-up of the telemetry flip review (architect second read, 2026-12-02), ADR-
 2026-12-07 10:2x (otgw-dev), architect reading relayed by the coordinator 10:13 (task-3194 lines 21/28/34-38, ADR-217:96/98, ADR-302:145): 'after the flip build only' = a build that contains daaaf3c0f (574 qualifies); SAT off on a Classic is the right case; BUT AC3 asks for a typed command on port 25238 such as GW=1 or SB= during the recording (expected: no bridge text in the stream, only the derived PR= read cycle and the answers). The bench-tester typed PR=A (itself a report command), which does not count as the intended command. So AC3 stays OPEN: a GW=/SB= run on .63 after the 1 h soak (coordinator schedules it, about 11:08) plus the OT-Direct half on a unit WITH PSRAM (field tester; .76 has no recorder ring).
 
 2026-12-07 11:3x (otgw-dev), CLASSIC HALF PROVEN on .63 (574+46af8c8, SAT enabled not controlling), as relayed by the coordinator 11:23 from the bench-tester and poc-dev's decode (I did not open the decode myself; ask otgw-poc-dev for his report): a typed GW=1 on port 25238 at 10:19:15.8Z and 10:19:40.9Z (laptop clock UTC), both answered 'GW: 1' by the PIC; remote telemetry window 10:19:00Z-10:20:30Z decoded: 189 events and 439 debug lines: the bridge text 'GW=1' appears 0 times in the events and 0 times in the debug lines; the answer line 'GW: 1' 2 times; the derived PR= read cycle 16 commands + 16 answers; 45 of 45 debug records decode without error. This is the intended command of the architect's reading (GW=/SB=, not PR=A). AC3 text: 'Bench check by otgw-bench-tester on a Classic unit and an OT-Direct unit: a command sent over port 25238 does not appear in the remote telemetry stream; after the flip build only'. The OT-Direct half is NOT done: .76 has no PSRAM, so no recorder ring and no remote telemetry recorder (bench-tester 08:20); an OT-Direct unit WITH PSRAM is needed. The AC text names both units and cannot be split as written: I do NOT tick; question for Robert in the morning list (accept the Classic half as done and split the OT-Direct half into its own task, or wait for a PSRAM OT-Direct unit).
+
+2026-12-10 backlog audit (otgw-docs, read-only checks at origin/dev 8c44a9278, no new measurement): moved to In Review by the maintainer rule (Robert, interactive 20:13: "Audit all backlog "in progress" tasks, and check them off one by one. Force them to done if needed, you have my permission to evaluate the options, the optimal is that they move to done when the code has landed in dev branch and is in a build. If the AC require field testing then you are allowed to move them to in review. If they are on a remote or other branch move them there to the done if you can. If they are waiting for a local test, move tasks to review if they are more than 7 days old and waiting for something that we cannot control, or move them to done when the AC is not expected to be forfilled soon."). Code on dev (d26a9c5c9), first in beta.535; AC1 ticked. Open AC2 (architect confirms ADR-302 decision 8 coverage) and AC3 (bench on a Classic and an OT-Direct unit: a port 25238 command does not appear in the telemetry stream) are bench-tester and architect evidence.
 <!-- SECTION:NOTES:END -->
