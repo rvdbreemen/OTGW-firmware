@@ -8,7 +8,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-10T06:52:07Z'
-updated_date: '2026-12-10T06:53:43Z'
+updated_date: '2026-12-10T06:59:47Z'
 labels:
   - remote-telemetry
 milestone: 2.0.0
@@ -25,9 +25,15 @@ Field proof (dashboard-builder, read-only, unit label qtoe): batch 2026-12-09 23
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Red-first host test calls the real encoder (satEncode and dbgLineHead) with t earlier than prevT and decodes it back: old code puts u64 max on the wire, fix gives 0
-- [ ] #2 satEncode and dbgLineHead clamp the delta at 0 like the event path (RemoteTelemetryCodec.h:498); the decoders (dashboard decode.py, tools/remote-telemetry) still read old and new records
-- [ ] #3 OT section path (mixOtSection :399/:401) checked: it is the one TASK-2901 fixed, or the gap is named
+- [x] #1 Red-first host test calls the real encoder (satEncode and dbgLineHead) with t earlier than prevT and decodes it back: old code puts u64 max on the wire, fix gives 0
+- [x] #2 satEncode and dbgLineHead clamp the delta at 0 like the event path (RemoteTelemetryCodec.h:498); the decoders (dashboard decode.py, tools/remote-telemetry) still read old and new records
+- [x] #3 OT section path (mixOtSection :399/:401) checked: it is the one TASK-2901 fixed, or the gap is named
 - [ ] #4 Root cause of a tick time earlier than t0 reproduced and fixed, or named as not reproducible with the evidence checked
 - [ ] #5 python scripts/run_tests.py for the touched tests and python evaluate.py --quick show no new FAIL; bench-tester check of a build with the fix
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-10 07:5x otgw-dev. EVIDENCE (host, origin/dev c0e3ee075 + this change): tests/test_remote_telemetry_codec.py new test test_time_before_the_previous_time_does_not_wrap_the_delta. RED on the old firmware code with the old (unsigned) decoder: decoded tick times [1763103601000, 18446745836813152615, 18446745836813153616] instead of [..601000, ..601000, ..602000] (the 2^64-1 delta). With the decoder made signed but the old firmware: [..601000, ..600999, ..602000], so the test still fails on the old firmware (expects the clamp). GREEN after the clamp: 6/6 OK. A tick 1 ms before t0 decodes to t0. FIX: RemoteTelemetryCodec.h satEncode: out.leb(t > st.prevT ? t - st.prevT : 0) and prevT only moves forward (like the event path :498); tools/remote-telemetry/otrec.py sat_decode reads a dt >= 2^63 as the negative delta, for records written before the clamp (same as otrec.py:117 and :388). OT AND DEBUG PATHS (AC3): NOT changed on purpose: TASK-2901 made the OT first-frame offset (mixOtSection :399/:401) and the debug line delta (dbgLineHead :327) exact negative numbers on the wire, read signed by otrec.py:117 and :388. Checked by experiment: an OT frame 1 ms before t0 and one 1 ms before the previous frame decode to their exact times (1763103599999, ..600499). So only the SAT section lacked this fix. A decoder that does not read those two signed (the dashboard's vendored otrec at the time) still sees 2^64-1 for them: dashboard-builder should confirm its vendored otrec has otrec.py:117 and :388. Other tests: test_remote_telemetry_no_big_statics 3/3, privacy_sample 2/2, test_dl_remote_telemetry 31/31 OK; test_remote_telemetry_lz (5) and local_file (1) skipped on this host; evaluate --quick 111 checks 104 passed 0 failed. NOT DONE: AC4 (root cause of the time before t0 not reproduced; hypotheses: tMs read before the lock at RemoteTelemetryDevice.h:597-598 while another task closes and reopens the record with a later t0, or an SNTP step back of gettimeofday); AC5 bench.
+<!-- SECTION:NOTES:END -->

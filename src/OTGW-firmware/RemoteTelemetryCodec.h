@@ -278,7 +278,7 @@ inline bool satEncode(Buf &out, SatState &st, int64_t t, int fi, const char *tex
   for (int k = 0; k < nf; k++)
     if (!st.have[fi] || st.len[fi][k] != vl[k] || memcmp(st.val[fi][k], vs[k], vl[k])) mask |= 1ull << k;
   out.put((uint8_t)fi);
-  out.leb((uint64_t)(t - st.prevT));
+  out.leb((uint64_t)(t > st.prevT ? t - st.prevT : 0));   // TASK-3359: an earlier time is stored at the previous time, never as 2^64-1
   out.leb(mask);
   for (int k = 0; k < nf; k++) {
     if (!((mask >> k) & 1)) continue;
@@ -300,7 +300,7 @@ inline bool satEncode(Buf &out, SatState &st, int64_t t, int fi, const char *tex
   if (out.full) return false;               // the caller rolls the buffer back; the state is untouched
   for (int k = 0; k < nf; k++) { memcpy(st.val[fi][k], vs[k], vl[k]); st.len[fi][k] = (uint8_t)vl[k]; }
   st.have[fi] = true;
-  st.prevT = t;
+  if (t > st.prevT) st.prevT = t;
   return true;
 }
 

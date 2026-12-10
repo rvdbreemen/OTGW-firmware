@@ -269,6 +269,35 @@ class RemoteTelemetryCodecTest(unittest.TestCase):
         ble = [f for _, ty, f in got if ty == 19][0]
         self.assertEqual((ble["temperature"], ble["rssi"]), (20.125, -71))
 
+    def test_time_before_the_previous_time_does_not_wrap_the_delta(self):
+        """TASK-3359: a SAT tick stamped earlier than the previous one (or than t0) went on the wire as 2^64-1 (field: one
+        tick 1 ms before the record t0 killed the dashboard job). The delta clamps at 0, like the event path, so the
+        earlier tick is stored at the previous time and the later ones keep their exact time. The OT offset and the debug
+        delta stay exact negative numbers on purpose (TASK-2901, read signed by otrec.py:117 and :388)."""
+        fmt = otrec.SAT_FORMATS[0]
+        args = [f32(20.0) if c == "f" else (1 if c in "diu" else (ord("V") if c == "c" else "OT"))
+                for c in otrec.conversions(fmt)]
+        text = otrec.py_printf(fmt, args).encode().hex()
+        ticks = [T0 + 1000, T0 + 999, T0 + 2000]                      # the middle one is 1 ms earlier than the first
+        recs = Harness.run([f"B {T0}"] + [f"S {t} 0 {text}" for t in ticks] + ["E"])
+        self.assertEqual(len(recs), 1)
+        t0, payload = recs[0]
+        sat = otrec.sat_decode(t0, otrec.unpack_mix(t0, payload).get(otrec.SEC_SAT, b""))
+        self.assertEqual([t for t, _, _ in sat], [T0 + 1000, T0 + 1000, T0 + 2000])
+        # a tick before t0 itself (the first item of the record)
+        recs = Harness.run([f"B {T0}", f"S {T0 - 1} 0 {text}", "E"])
+        t0, payload = recs[0]
+        sat = otrec.sat_decode(t0, otrec.unpack_mix(t0, payload).get(otrec.SEC_SAT, b""))
+        self.assertEqual([t for t, _, _ in sat], [T0])
+
+        # a record written before the clamp (the dt of the first tick is the wrapped -1): the decoder reads it signed
+        recs = Harness.run([f"B {T0}", f"S {T0 + 1000} 0 {text}", "E"])
+        t0, payload = recs[0]
+        data = bytearray(otrec.unpack_mix(t0, payload).get(otrec.SEC_SAT, b""))
+        self.assertEqual(bytes(data[1:3]), otrec._leb(1000))
+        old = bytes(data[:1]) + otrec._leb((1 << 64) - 1) + bytes(data[3:])
+        self.assertEqual([t for t, _, _ in otrec.sat_decode(t0, old)], [T0 - 1])
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

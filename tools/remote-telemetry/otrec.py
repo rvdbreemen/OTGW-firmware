@@ -273,6 +273,8 @@ def sat_decode(t0, data):
         fi = data[i]
         i += 1
         dt, u = _unleb(data[i:]); i += u
+        if dt >= 1 << 63:      # TASK-3359: records from before the firmware clamp carry a time before the previous one as the wrapped 2^64 difference
+            dt -= 1 << 64
         mask, u = _unleb(data[i:]); i += u
         fmt = SAT_FORMATS[fi]
         fields = _sat_fields(fmt)
