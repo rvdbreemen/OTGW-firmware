@@ -100,7 +100,7 @@ This replaces the keep-control consequence of entries 218 and 241 (PWM idle, con
 
 - Keep control with PWM idle and the continuous setpoint while the flow is missing. That is the old rule.
 - Hand back on a single lost reply: the 60 s limit stays.
-- Restore PWM or a saved mode on resume. The start is the ADR-305 start in continuous. Q-START1 (asked 2026-12-07) is about the same question for the outside-temperature hand-back; if Sergeant D answers A there, the same answer applies here through a new ADR, not silently.
+- Restore PWM or a saved mode on resume. The start is the ADR-305 start in continuous. Q-START1 is about the same question for the outside-temperature hand-back. It was asked 2026-12-07 as Q-START1 (Discord 1579570026107641867, question 2 of 3 in one message); the answer is not unambiguous: "my answer is C" (1579608903195431033) and "my answer is A" (1579609158498525185) carry no question id (register entry 605). BlueFlame re-asks it as Q-START1b; if Sergeant D answers A there, the same answer applies here through a new ADR, not silently.
 
 ### Exceptions
 
