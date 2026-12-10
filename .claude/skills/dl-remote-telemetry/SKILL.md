@@ -91,7 +91,7 @@ server: a busy answer (429) is retried after 3 s, 6 s and so on.
 - `--debug keep` (default) returns the recorded debug text, which is where the self-tune lines live; `--debug strip` leaves it
   out (frames, SAT ticks and events are the same) and the self-tune section then says it is not available.
 - The debug text is only readable with the firmware image of the build in the window: `--image path/to/firmware.bin`
-  (repeat for several builds; the builds are in `decode_report.json`). Without `--image` the self-tune and scan sections say so.
+  (repeat for several builds; the builds are in `decode_report.json`). A record is decoded with the image whose build id equals the record's `build_id`; a record of a build without an image is counted as not decodable, never decoded with another build's image. Without `--image` the self-tune and scan sections say so.
 - `decoded/sat_behaviour.md` holds the SAT section from the ticks (control mode minutes, PWM ON-phase minutes, pid and cs
   ranges, starts) and the self-tune hours (`SATTUNEH`, `SATcontrol.ino:7527`). Facts only; the analysis in words is yours.
 - `--scan` counts IP-, MAC-, SSID-, `.local`-host- and user/password-like patterns in the decoded debug text. Counts only:

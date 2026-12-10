@@ -379,9 +379,10 @@ def decode_debug(records, images, tz_name):
     if not images:
         return None, "debug text is not decoded: it needs the matching firmware.bin of each build (--image)"
     sys.path.insert(0, os.path.join(REPO, "tools", "remote-telemetry"))
-    import otrec, esp_image, zlib
+    import otrec, esp_image, zlib, struct
     from zoneinfo import ZoneInfo
     imgs = [esp_image.EspImage(pth) for pth in images]
+    by_build = {im.build_id: im for im in imgs if im.build_id}
     tz, out, errs = ZoneInfo(tz_name), [], 0
     for r in records:
         d = otrec.record_payload(int(r["fmt"]), base64.b64decode(r["payload"]))
@@ -390,11 +391,17 @@ def decode_debug(records, images, tz_name):
         dbg = zlib.decompress(z) if z is not None else sec.get(otrec.SEC_DBG, b"")
         if not dbg:
             continue
-        for im in imgs:
+        # A record names its build: decode it with that image only. Another build's image can decode it without any
+        # error and give wrong text (measured: 258 of 12298 records of one unit). A record without a build id tries the
+        # images in order; the exceptions a wrong image raises are KeyError (string address not in the image), IndexError
+        # and struct.error (arguments cut short), all measured on real records.
+        bid = r.get("build_id")
+        cands = [by_build[bid]] if bid in by_build else ([] if bid and by_build else imgs)
+        for im in cands:
             try:
                 out.append(otrec.dbg_decode(int(r["t0"]), dbg, im, tz).decode("utf-8", "replace"))
                 break
-            except (OSError, OverflowError, ValueError, IndexError):
+            except (KeyError, struct.error, OSError, OverflowError, ValueError, IndexError):
                 continue
         else:
             errs += 1

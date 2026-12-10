@@ -6,7 +6,7 @@ script against a local mock of the PocketBase REST API that serves synthetic mix
 test fixtures (OTGW-dashboard/tests/fixtures.py); they are skipped when that checkout or matplotlib is missing.
 Nothing here is real telemetry. Run: python tests/test_dl_remote_telemetry.py
 """
-import json, os, sys, tempfile, threading, unittest, urllib.parse
+import base64, json, os, struct, sys, tempfile, threading, unittest, urllib.parse
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
@@ -455,6 +455,68 @@ class SatTuneScan(unittest.TestCase):
         text, why = dl.decode_debug([], [], "Europe/Amsterdam")
         self.assertIsNone(text)
         self.assertIn("--image", why)
+
+
+class DecodeDebugTwoImages(unittest.TestCase):
+    """TASK-3349: --image is repeatable, one image per build. A record of the second build must not abort the run, and a
+    record must never be decoded with the image of another build (that can succeed and give wrong text)."""
+
+    BASE = 0x3C000000
+    DESC = 176   # esp_app_desc_t at the start of the first segment: magic, app_elf_sha256 at byte 144
+    T0 = 1_796_385_600_000
+    SHA_A, SHA_B, SHA_C, SHA_X = "aa" * 32, "bb" * 32, "cc" * 32, "dd" * 32
+
+    def _image(self, path, body, sha):
+        desc = struct.pack("<I", 0xABCD5432).ljust(144, b"\0") + bytes.fromhex(sha)
+        seg = desc + body
+        # 24-byte header (magic 0xE9, one segment), then load address, length, data: the layout esp_image.EspImage reads.
+        path.write_bytes(bytes([0xE9, 1]) + bytes(22) + struct.pack("<II", self.BASE, len(seg)) + seg)
+
+    def _record(self, str_off, fn_off, t0, build_id=None):
+        """One real mix record (otrec.pack_mix) with one debug line; offsets are into the image body."""
+        sys.path.insert(0, str(REPO / "tools" / "remote-telemetry"))
+        import otrec
+        b = self.BASE + self.DESC
+        dbg = otrec.dbg_encode(t0, [("println", t0 * 1000 + 1000, b + str_off, b + fn_off, 42)])
+        rec = {"fmt": 4, "t0": t0, "payload": base64.b64encode(otrec.pack_mix(t0, dbg=dbg)).decode()}
+        if build_id:
+            rec["build_id"] = build_id
+        return rec
+
+    def _decode(self, bodies, records):
+        with tempfile.TemporaryDirectory() as d:
+            paths = []
+            for n, (body, sha) in enumerate(bodies):
+                paths.append(Path(d) / f"{n}.bin")
+                self._image(paths[-1], body, sha)
+            return dl.decode_debug(records, [str(x) for x in paths], "Europe/Amsterdam")
+
+    def test_without_a_build_id_the_next_image_is_tried_and_an_unknown_record_is_counted_not_fatal(self):
+        # image A ends 12 bytes into its body; build B's strings sit past that, where read_cstr raises KeyError on A
+        a, b = b"A-fn\0line A\0", bytes(16) + b"B-fn\0line B\0"
+        text, why = self._decode([(a, self.SHA_A), (b, self.SHA_B)],
+                                 [self._record(5, 0, self.T0),
+                                  self._record(21, 16, self.T0 + 60_000),
+                                  self._record(500, 480, self.T0 + 120_000)])
+        self.assertIn("line A", text)
+        self.assertIn("line B", text)
+        self.assertIn("decoded from 2 records, 1 records not decodable", why)
+
+    def test_the_build_id_of_the_record_picks_the_image_even_when_an_earlier_image_decodes_it_wrongly(self):
+        # A and C have a valid string at the same addresses; trying A first would decode the record of C without an error
+        a, c = b"A-fn\0line A\0", b"C-fn\0line C\0"
+        text, why = self._decode([(a, self.SHA_A), (c, self.SHA_C)],
+                                 [self._record(5, 0, self.T0, self.SHA_C), self._record(5, 0, self.T0 + 60_000, self.SHA_A)])
+        self.assertIn("line C", text)
+        self.assertIn("line A", text)
+        self.assertEqual(text.count("line A"), 1)
+        self.assertIn("decoded from 2 records, 0 records not decodable", why)
+
+    def test_a_record_of_a_build_without_an_image_is_counted_and_not_decoded_with_a_wrong_image(self):
+        a, c = b"A-fn\0line A\0", b"C-fn\0line C\0"
+        text, why = self._decode([(a, self.SHA_A), (c, self.SHA_C)], [self._record(5, 0, self.T0, self.SHA_X)])
+        self.assertEqual(text, "")
+        self.assertIn("decoded from 0 records, 1 records not decodable", why)
 
 
 if __name__ == "__main__":
