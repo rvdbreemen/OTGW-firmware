@@ -159,7 +159,7 @@ This replaces the keep-control consequence of entries 218 and 241 (PWM idle, con
 
 ### Question draft for BlueFlame (OQ8, gap a: Q-FAULTORDER)
 
-Draft only, in plain English for Sergeant D; the coordinator decides when BlueFlame posts it. The flow case is settled by entry 623. The OpenTherm-loss hand-back is left out on purpose: it starts after 30 s without any boiler reply (`SATcontrol.ino:4389`, `:4398-4401`, `:4424-4431` at origin/dev `034f45d48`), so SAT then gets no fresh fault status from the boiler and cannot reach it (the last status it read stays in `OTcurrentSystemState.SlaveStatus`, and `satOtLinkStep()` returns at `:8441` before any fault check). Facts in the draft: the outside-temperature hand-back (`:4529-4540`), the loop order (`:8444` before the fault check at `:8618`), and entries 606 and 623.
+Draft only, in plain English for Sergeant D; the coordinator decides when BlueFlame posts it. The flow case is settled by entry 623. The OpenTherm-loss hand-back is left out on purpose: it starts after 30 s without any boiler reply (`SATcontrol.ino:4389`, `:4398-4401`, `:4424-4431` at origin/dev `034f45d48`), so SAT then gets no fresh fault status from the boiler and cannot reach it (the last status it read stays in `OTcurrentSystemState.SlaveStatus`, whose only writer is `OTGW-Core.ino:2664`, and `satOtLinkStep()` returns at `:8441` before any fault check). Facts in the draft: the outside-temperature hand-back (`:4529-4540`), the loop order (`:8444` before the fault check at `:8618`), and entries 606 and 623.
 
 ```text
 Q-FAULTORDER: when the boiler reports a fault while the outside temperature is missing, which rule wins?
