@@ -1,0 +1,105 @@
+{
+  "schema_version": 1,
+  "about": "Machine-readable field-proof specs (TASK-3387). One entry per task acceptance criterion. scripts/field_proof.py reads this file and the facts.json files of scripts/field_facts.py and prints PASS, FAIL, INSUFFICIENT or REVIEW per build. It reports what was measured, never why. Nothing here ticks an acceptance criterion; the human-readable rules and limits are in FIELD-PROOF.md.",
+  "limits": [
+    "The fleet is 6 units; the bench units are excluded (they are not remote-telemetry units).",
+    "A unit counts for a build only after its owner updates it; two units still run build 574 and one runs 584 (10 Dec 2026).",
+    "Opt-in bias: only owners who enabled telemetry report.",
+    "Retention is 30 days and a pull can hold less than asked; a missing day is not a quiet day.",
+    "Telemetry cannot see the web UI, flash assets (LittleFS), PIC behaviour or a browser's /ws client.",
+    "A quiet day proves absence only if the trigger occurred: every spec has a minimum number of trigger samples.",
+    "Telemetry never proves a boot-time or flash-time defect before an owner updates, so the bench OTA githash check stays for every build.",
+    "The evaluator reports what was measured, never why."
+  ],
+  "specs": [
+    {
+      "id": "TASK-3277-AC2",
+      "kind": "sat_status_heap_floor",
+      "task": "TASK-3277",
+      "ac": 2,
+      "claim": "sat/status answers 200 while the largest free heap block is 6144 to 8191 B (its own floor SAT_STATUS_MIN_BLOCK 6144, SATcontrol.ino:4822, instead of the 8192 of device/info)",
+      "fixed_in": ["5a5ab7d7d"],
+      "route_name": "sat",
+      "band_bytes": [6144, 8191],
+      "min_units": 2,
+      "min_unit_hours_per_day": 8,
+      "consecutive_days": 2,
+      "min_get200_samples_in_band": 30,
+      "fallback_days": 7,
+      "signals": [
+        {
+          "signal": "REST 503 on route 'sat' with the largest block in the band on both sides of the 503",
+          "operator": "== 0",
+          "noise_floor": "Health lines come once a minute, so the block between two lines is unknown. A 503 only counts when the health line before it and the one after it (each at most 90 s away) are both inside the band. A 503 inside a 3 minute hole in the health lines is counted as unbracketed and never as a counterexample. The 503 event holds route, method and status only: the route byte identifies the first path segment (all of sat/*, an upper bound for sat/status) and the cause is not in the event. Other 503 causes exist (connection cap restAPI.ino:3077, in-flight cap :3082, markers lock :1893), so a FAIL is a counterexample to look at, not a diagnosis.",
+          "sample_size": "every 503 on the route in the band, over all units that ran the build; the line prints the count"
+        },
+        {
+          "signal": "GET 200 on route 'sat' while the block was in the band on both sides of the one-minute count",
+          "operator": ">= min_get200_samples_in_band (summed over the qualifying units)",
+          "noise_floor": "rest_gets counts GET 200 per route once a minute (RemoteTelemetryDevice.h:709), matched to the health lines around the flush time with the same 90 s rule. A minute whose block left the band does not count.",
+          "sample_size": "the count itself; without it the quiet day proves nothing"
+        },
+        {
+          "signal": "unit-hours in the band per UTC day",
+          "operator": ">= min_unit_hours_per_day on min_consecutive_days consecutive UTC days, for at least min_units units",
+          "noise_floor": "time at a value is the gap to the next health line, at most 120 s; a day is a UTC calendar day, so a build's first and last day are usually partial",
+          "sample_size": "hours per unit per day, from the histogram of the 1 min health lines"
+        }
+      ],
+      "unconfirmed": ["min_get200_samples_in_band", "fallback_days"],
+      "decision_source": "min_units 2, min_unit_hours_per_day 8 and consecutive_days 2 are the worked example 1 of the coordinator plan (opt_plan.md section 4). min_get200_samples_in_band and fallback_days are proposals of the pilot author and wait for the coordinator."
+    },
+    {
+      "id": "TASK-3010-AC5",
+      "kind": "privacy_scan",
+      "task": "TASK-3010",
+      "ac": 5,
+      "claim": "a real download from a unit holds no IPv4 address, MAC, .local host name or e-mail pattern",
+      "hard_patterns": ["ipv4", "mac", "hostname_local", "email"],
+      "word_patterns": ["ssid_word", "mqtt_user_word"],
+      "min_units": 1,
+      "min_scanned_lines": 1000,
+      "need_debug_text": true,
+      "fallback_days": 7,
+      "not_covered": ["the PocketBase device record holds only the telemetry ID (second half of the acceptance criterion; it is not in the download)"],
+      "signals": [
+        {
+          "signal": "hits of the hard patterns over every decoded text of the build (events including REST request bodies, SAT ticks, frames, series, and the debug text)",
+          "operator": "== 0",
+          "noise_floor": "The patterns are the scan of dl_telemetry.py plus an e-mail pattern. A false positive is possible (a four-number version string looks like an IPv4); a false negative is possible for anything the patterns do not describe (a host name without .local, a name or an SSID in free text). The scan finds shapes, it does not prove absence.",
+          "sample_size": "lines scanned per text file; the line prints the count and the minimum"
+        },
+        {
+          "signal": "debug text scanned",
+          "operator": "> 0 lines (need_debug_text)",
+          "noise_floor": "debug text is readable only with the firmware image of the build; records whose build has no image are not scanned, and a build without scanned debug text is INSUFFICIENT, never 0 hits",
+          "sample_size": "decoded debug lines per build"
+        },
+        {
+          "signal": "word hits (ssid, user=, password=)",
+          "operator": "listed as REVIEW",
+          "noise_floor": "a word is not a value: the hit says a human has to look, nothing more",
+          "sample_size": "count per word per build"
+        }
+      ],
+      "unconfirmed": ["min_scanned_lines", "fallback_days"],
+      "decision_source": "the patterns and REVIEW treatment are worked example 2 of the coordinator plan (opt_plan.md section 4). min_scanned_lines and fallback_days are proposals of the pilot author and wait for the coordinator."
+    },
+    {
+      "id": "BUILD-SILENT",
+      "kind": "silent_after_change",
+      "claim": "a unit that changed to this build and then sent no records is a FAIL for the build, not missing data (the 3sbc case after the OTA to 581)",
+      "silence_window_h": 2,
+      "silence_gap_h": 6,
+      "signals": [
+        {
+          "signal": "the unit's last record lies at most silence_window_h after its first record on the build, and the newest data of any unit is more than silence_gap_h later",
+          "operator": "== none",
+          "noise_floor": "a unit can be silent for reasons that are not the build (power, WiFi, the owner stopped it): the line says that the unit went silent after the change, nothing about why",
+          "sample_size": "one unit is enough for a FAIL"
+        }
+      ],
+      "decision_source": "the rule is in the coordinator plan (opt_plan.md section 4 design item 3). The two time values are proposals of the pilot author and wait for the coordinator."
+    }
+  ]
+}

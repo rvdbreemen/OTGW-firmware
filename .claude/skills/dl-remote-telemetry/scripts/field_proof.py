@@ -1,0 +1,338 @@
+#!/usr/bin/env python3
+"""TASK-3387: the field-proof evaluator. Reads the facts.json files of scripts/field_facts.py and the proof specs, prints one verdict per
+build and spec (PASS, FAIL, INSUFFICIENT, and REVIEW for words a human must read) and, only with --write, adds each line to the build
+ledger as a 'field' row. Read-only and offline otherwise (git is used locally for the fixed-in check). It reports what was measured,
+never why, and it never ticks an acceptance criterion.
+
+  python -I field_proof.py --facts <facts.json | folder of <unit>/facts.json> ... [--specs proof-specs.json] [--repo DIR] [--now-ms N]
+                           [--write [--ledger-dir DIR]]
+
+Rules that hold for every spec (they are what makes a verdict worth reading):
+  - PASS is never printed below the spec's minimum units, unit-hours, days and trigger samples; the verdict is then INSUFFICIENT and the
+    bench acceptance criterion stands.
+  - A counterexample is a FAIL whatever the minimums say: one is enough to refuse.
+  - Only the first 4 characters of a unit id appear in a line.
+"""
+import argparse
+import collections
+import datetime as dt
+import importlib.util
+import json
+import subprocess
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parents[3]
+SPECS = HERE.parent / "proof-specs.json"
+SCHEMA = 1
+BUCKET = 1024
+
+
+class SpecError(Exception):
+    pass
+
+
+def load_json(path):
+    return json.loads(Path(path).read_text(encoding="utf-8"))
+
+
+def load_facts(paths):
+    files = []
+    for p in map(Path, paths):
+        files += sorted(p.glob("*/facts.json")) if p.is_dir() else [p]
+    facts = []
+    for f in files:
+        d = load_json(f)
+        if d.get("schema_version") != SCHEMA:
+            raise SpecError(f"{f.name}: facts schema_version {d.get('schema_version')!r}, this evaluator reads {SCHEMA}")
+        facts.append(d)
+    return facts
+
+
+def load_specs(path):
+    d = load_json(path)
+    if d.get("schema_version") != SCHEMA:
+        raise SpecError(f"specs schema_version {d.get('schema_version')!r}, this evaluator reads {SCHEMA}")
+    for s in d["specs"]:
+        if s["kind"] not in KINDS:
+            raise SpecError(f"{s['id']}: unknown kind {s['kind']!r}")
+        if s["kind"] == "sat_status_heap_floor":
+            lo, hi = s["band_bytes"]
+            if lo % BUCKET or (hi + 1) % BUCKET:
+                raise SpecError(f"{s['id']}: the band must start and end on a {BUCKET} B bucket edge (facts.json holds {BUCKET} B buckets)")
+    return d["specs"]
+
+
+class Group:
+    """One build over all units: {unit: [facts build dicts]}."""
+
+    def __init__(self, key, name):
+        self.key, self.name, self.units = key, name, collections.defaultdict(list)
+
+    @property
+    def githash(self):
+        for entries in self.units.values():
+            for b in entries:
+                if b.get("githash"):
+                    return b["githash"]
+        return None
+
+    @property
+    def first_ms(self):
+        return min(b["first_ms"] for e in self.units.values() for b in e if b.get("first_ms") is not None)
+
+    def total(self, getter):
+        return sum(getter(b) for e in self.units.values() for b in e)
+
+
+def group_builds(facts_list):
+    groups = {}
+    for f in facts_list:
+        for b in f["builds"].values():
+            key = b["name"] or f"unknown-{b['build_id']}"
+            g = groups.setdefault(key, Group(key, b["name"]))
+            g.units[f["unit"]].append(b)
+    return sorted(groups.values(), key=lambda g: g.first_ms)
+
+
+def contains_fix(repo, fixes, githash):
+    """True / False / None (unknown): is every fix commit an ancestor of the build's commit (git merge-base --is-ancestor, local)?"""
+    if not githash:
+        return None
+    for fix in fixes:
+        try:
+            r = subprocess.run(["git", "-C", str(repo), "merge-base", "--is-ancestor", fix, githash], capture_output=True, timeout=60)
+        except (OSError, subprocess.SubprocessError):
+            return None
+        if r.returncode == 1:
+            return False
+        if r.returncode != 0:
+            return None
+    return True
+
+
+def result(spec, group, verdict, text, evidence="", ledger=True):
+    ac = f" AC{spec['ac']}" if "ac" in spec else ""
+    task = spec.get("task") or spec["id"]
+    return {"spec": spec["id"], "build": group.key, "verdict": verdict, "fact": f"{task}{ac} {verdict}: {text}", "evidence": evidence, "ledger": ledger}
+
+
+def fallback_note(spec, group, now_ms):
+    days = (now_ms - group.first_ms) / 86400000.0
+    note = " The bench AC stands."
+    if "fallback_days" in spec and days >= spec["fallback_days"]:
+        note += f" Fallback reached: {days:.0f} days since the build first reported, limit {spec['fallback_days']}: the bench AC applies."
+    return note
+
+
+def unit_list(group, units=None):
+    return ",".join(sorted(units if units is not None else group.units)) or "none"
+
+
+# ---------------------------------------------------------------- TASK-3277 AC2
+def longest_run(days):
+    best = run = 0
+    prev = None
+    for d in sorted(days):
+        o = dt.date.fromisoformat(d).toordinal()
+        run = run + 1 if prev is not None and o == prev + 1 else 1
+        best, prev = max(best, run), o
+    return best
+
+
+def sat_counts(spec, group):
+    """Per unit: GET 200 inside the band, 503 inside the band, 503 outside, 503 unbracketed, days of band time. Only the route named in the spec."""
+    lo_b, hi_b = spec["band_bytes"][0] // BUCKET, spec["band_bytes"][1] // BUCKET
+    per = {}
+    for u, entries in group.units.items():
+        c = collections.Counter()
+        day_s = collections.Counter()
+        for b in entries:
+            for idx, nm in b.get("route_index_names", {}).items():
+                if nm != spec["route_name"]:
+                    continue
+                r = b["rest_by_route"].get(idx, {})
+                for key, n in r.get("get200_pairs", {}).items():
+                    lo, hi = map(int, key.split("-"))
+                    c["get_in_band" if lo >= lo_b and hi <= hi_b else "get_out"] += n
+                for key, n in r.get("c503_pairs", {}).items():
+                    lo, hi = map(int, key.split("-"))
+                    c["503_in_band" if lo >= lo_b and hi <= hi_b else "503_out"] += n
+                c["503_unbracketed"] += r.get("c503_unbracketed", 0)
+            for day, buckets in b["health"].get("day_bucket_s", {}).items():
+                day_s[day] += sum(s for k, s in buckets.items() if lo_b <= int(k) <= hi_b)
+        good = [d for d, s in day_s.items() if s >= spec["min_unit_hours_per_day"] * 3600]
+        c["best_run_days"] = longest_run(good)
+        c["band_hours"] = sum(day_s.values()) / 3600.0
+        per[u] = c
+    return per
+
+
+def eval_sat_status(spec, group, repo, now_ms):
+    units = unit_list(group)
+    fix = contains_fix(repo, spec["fixed_in"], group.githash)
+    if fix is None:
+        return [result(spec, group, "INSUFFICIENT", "the githash of the build is unknown or not in the repository, so the fixed-in check cannot run."
+                       + fallback_note(spec, group, now_ms), f"units {units}")]
+    per = sat_counts(spec, group)
+    in503 = sum(c["503_in_band"] for c in per.values())
+    if not fix:
+        return [result(spec, group, "SKIP", f"this build does not contain the fix {','.join(spec['fixed_in'])}, so the criterion is not about it. Baseline on route "
+                       f"'{spec['route_name']}': {in503} x 503 with the block inside the band on both sides, {sum(c['503_out'] for c in per.values())} outside, "
+                       f"{sum(c['503_unbracketed'] for c in per.values())} unbracketed, {sum(c['get_in_band'] for c in per.values())} GET 200 inside the band.",
+                       f"units {units}", ledger=False)]
+    if not any(b.get("route_table") == "decoded" for e in group.units.values() for b in e):
+        return [result(spec, group, "INSUFFICIENT", f"the route names of this build are not decoded, so route '{spec['route_name']}' cannot be told from the others."
+                       + fallback_note(spec, group, now_ms), f"units {units}")]
+    qualifying = sorted(u for u, c in per.items() if c["best_run_days"] >= spec["consecutive_days"])
+    samples = sum(per[u]["get_in_band"] for u in qualifying)
+    runs = ", ".join(u + " " + str(c["best_run_days"]) for u, c in sorted(per.items()))
+    measured = (f"route '{spec['route_name']}' (route level, all of {spec['route_name']}/*): {in503} x 503 with the block inside the band on both sides; "
+                f"{samples} GET 200 inside the band on the qualifying units (min {spec['min_get200_samples_in_band']}); "
+                f"{len(qualifying)} of {spec['min_units']} units with {spec['consecutive_days']} consecutive days of >= {spec['min_unit_hours_per_day']} h in the band "
+                f"(longest run per unit: {runs}); "
+                f"{sum(c['band_hours'] for c in per.values()):.0f} unit-hours in the band; "
+                f"{sum(c['503_out'] for c in per.values())} x 503 outside the band, {sum(c['503_unbracketed'] for c in per.values())} unbracketed.")
+    ev = f"units {units}; band {spec['band_bytes'][0]}-{spec['band_bytes'][1]} B; 90 s match"
+    if in503:
+        return [result(spec, group, "FAIL", measured + " A counterexample to look at; the cause is not in the event.", ev)]
+    short = []
+    if len(qualifying) < spec["min_units"]:
+        short.append("units or band days")
+    if samples < spec["min_get200_samples_in_band"]:
+        short.append("GET 200 samples in the band")
+    if short:
+        return [result(spec, group, "INSUFFICIENT", measured + " Short on: " + ", ".join(short) + "." + fallback_note(spec, group, now_ms), ev)]
+    return [result(spec, group, "PASS", measured + " Route-level, so an upper bound for sat/status.", ev)]
+
+
+# ---------------------------------------------------------------- TASK-3010 AC5
+def eval_privacy(spec, group, repo, now_ms):
+    scanned, hits = collections.Counter(), collections.Counter()
+    for entries in group.units.values():
+        for b in entries:
+            scanned.update(b["privacy"]["scanned"])
+            hits.update(b["privacy"]["hits"])
+    lines = sum(scanned.values())
+    debug = scanned.get("debug_lines", 0)
+    hard = {p: hits[p] for p in spec["hard_patterns"] if hits.get(p)}
+    words = {p: hits[p] for p in spec["word_patterns"] if hits.get(p)}
+    units = unit_list(group)
+    ev = f"units {units}; {lines} lines scanned, {debug} of them debug text; counts only"
+    out = []
+    if hard:
+        out.append(result(spec, group, "FAIL", f"hard pattern hits {dict(sorted(hard.items()))} in {lines} scanned lines; the matched text is not kept.", ev))
+    else:
+        short = []
+        if len(group.units) < spec["min_units"]:
+            short.append(f"units {len(group.units)} of {spec['min_units']}")
+        if lines < spec["min_scanned_lines"]:
+            short.append(f"lines {lines} of {spec['min_scanned_lines']}")
+        if spec.get("need_debug_text") and debug == 0:
+            short.append("debug text not scanned (it needs the firmware image of the build; not scanned is not zero hits)")
+        scope = " Scope: the download only; " + "; ".join(spec["not_covered"]) + " is not checked."
+        if short:
+            out.append(result(spec, group, "INSUFFICIENT", "0 hard pattern hits, but " + "; ".join(short) + "." + fallback_note(spec, group, now_ms), ev))
+        else:
+            out.append(result(spec, group, "PASS", f"0 hits of {', '.join(spec['hard_patterns'])} in {lines} scanned lines ({debug} debug lines)." + scope, ev))
+    if words:
+        out.append(result(spec, group, "REVIEW", f"word hits {dict(sorted(words.items()))} (counts only); a human reads them, the words are not values.", ev))
+    return out
+
+
+# ---------------------------------------------------------------- BUILD-SILENT
+def eval_silent(spec, group, facts_by_unit, now_ms):
+    out = []
+    for unit, entries in sorted(group.units.items()):
+        f = facts_by_unit[unit]
+        builds = sorted(f["builds"].values(), key=lambda b: b["first_ms"])
+        mine = {b["build_id"] for b in entries}
+        last = builds[-1]
+        if len(builds) < 2 or last["build_id"] not in mine:
+            continue
+        on_build_h = (last["last_ms"] - last["first_ms"]) / 3.6e6
+        silent_h = (now_ms - f["last_ms"]) / 3.6e6
+        if on_build_h <= spec["silence_window_h"] and silent_h > spec["silence_gap_h"]:
+            out.append(result(spec, group, "FAIL", f"unit {unit} changed to this build, sent records for {on_build_h:.1f} h and none for the {silent_h:.1f} h since "
+                              "(the newest data of any unit is the reference). Measured only: the reason is not in the data.", f"unit {unit}"))
+    return out
+
+
+KINDS = {"sat_status_heap_floor": eval_sat_status, "privacy_scan": eval_privacy, "silent_after_change": eval_silent}
+
+
+def evaluate(facts_list, specs, repo=REPO, now_ms=None):
+    now_ms = now_ms or max(f["last_ms"] for f in facts_list if f.get("last_ms"))
+    by_unit = {f["unit"]: f for f in facts_list}
+    results = []
+    for group in group_builds(facts_list):
+        for spec in specs:
+            if spec["kind"] == "silent_after_change":
+                results += eval_silent(spec, group, by_unit, now_ms)
+            else:
+                results += KINDS[spec["kind"]](spec, group, repo, now_ms)
+    return results
+
+
+# ---------------------------------------------------------------- ledger
+def load_buildledger():
+    spec = importlib.util.spec_from_file_location("buildledger", REPO / "scripts" / "buildledger.py")
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+def write_ledger(results, ledger_dir=None):
+    """Adds each ledger line once. Never creates a ledger. -> [(build, status)]; status is 'written', 'already there' or 'no ledger'."""
+    bl = load_buildledger()
+    out = []
+    for r in results:
+        if not r["ledger"]:
+            continue
+        names = [r["build"]] + ([r["build"].split("+")[0]] if "+" in r["build"] else [])
+        status = "no ledger"
+        for name in names:
+            path = bl.ledger_path(name, ledger_dir)
+            if not path.exists():
+                continue
+            if any(row["type"] == "field" and row["fact"] == bl.clean(r["fact"]) for row in bl.read_rows(path)):
+                status = "already there"
+            else:
+                bl.add(name, "field-proof", "field", r["fact"], r["evidence"], ledger_dir)
+                status = "written"
+            break
+        out.append((r["build"], r["spec"], status))
+    return out
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--facts", nargs="+", required=True)
+    ap.add_argument("--specs", default=str(SPECS))
+    ap.add_argument("--repo", default=str(REPO))
+    ap.add_argument("--now-ms", type=int, default=None, help="reference time; default the newest record of any unit")
+    ap.add_argument("--write", action="store_true", help="add the lines to the build ledgers (default: print only)")
+    ap.add_argument("--ledger-dir", default=None)
+    a = ap.parse_args(argv)
+    try:
+        facts, specs = load_facts(a.facts), load_specs(a.specs)
+    except (SpecError, OSError, KeyError, ValueError) as err:
+        print(f"refused: {err}", file=sys.stderr)
+        return 2
+    if not facts:
+        print("refused: no facts.json found", file=sys.stderr)
+        return 2
+    results = evaluate(facts, specs, Path(a.repo), a.now_ms)
+    for r in results:
+        print(f"{r['verdict']:<12} | {r['build']} | {r['fact']}" + ("" if r["ledger"] else "  [stdout only]"))
+    if not results:
+        print("no verdict lines")
+    if a.write:
+        for build, spec, status in write_ledger(results, a.ledger_dir):
+            print(f"ledger {status}: {build} {spec}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
