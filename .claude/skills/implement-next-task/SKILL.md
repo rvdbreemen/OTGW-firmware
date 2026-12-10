@@ -33,8 +33,7 @@ rest with the `model` parameter of the Agent tool:
 | Work | Model | Why |
 |---|---|---|
 | Implementation (code, tests, docs edits) | `sonnet` | Strong coder, faster and cheaper. |
-| Running build.bat, evaluate.py, tests, bench scripts and reporting raw output | `haiku` | Mechanical; must quote output verbatim. |
-| Reviewer team | `sonnet` per lens, plus one `opus` reviewer on correctness | Diverse lenses, one strong critic. |
+| Reviewers | by risk class (step 6) | Review effort follows the risk of the change. |
 
 A weaker model claims PASS more easily. Never accept a subagent's verdict on its
 own: read the raw evidence yourself (exit code, the SUCCESS line, artifact
@@ -188,7 +187,7 @@ Evidence lives in the build ledger (`OTGW-field-data/_builds/<build>.md`, "The b
    check first where you can.
 2. Implementation agent (`sonnet`): give it the plan, the files and the exact rules
    that apply; it edits, adds tests, updates docs, and does not build, bump or commit.
-3. Run the gates (main session or a `haiku` runner). One build at a time across ALL
+3. Run the gates (the main session, so it reads the raw output itself). One build at a time across ALL
    agents and sessions on the machine, at most 4 jobs (`build.py` caps it), esp32-combo
    only (maintainer 2026-10-29, TASK-1456):
    - `build.bat` by its full path (firmware + filesystem, esp32-combo); no
@@ -205,18 +204,14 @@ Evidence lives in the build ledger (`OTGW-field-data/_builds/<build>.md`, "The b
 5. Append evidence to the task notes as you go and tick each AC only with evidence
    from this session (`--check-ac <i>`).
 
-## Step 6: reviewer team
+## Step 6: reviewers by risk class
 
-When the implementation is complete, run reviewers in parallel on the uncommitted
-diff, each with its own lens and told to refute, not to approve:
-- correctness end to end (`opus`);
-- project rules and regressions: CLAUDE.md rules, binding ADRs, other callers, docs
-  that must change (`sonnet`);
-- tests and evidence: does the test call the real code, is red-then-green genuine
-  (`sonnet`);
-- add a lens when the change needs it (security for auth/OTA, UI for web changes);
-- for SAT changes, one reviewer checks the diff against every entry in
-  `docs/sat/decisions/sergeant-d-corrections.md` and reports any conflict that the plan did not name.
+The task plan names the risk class. Review the uncommitted diff with reviewers told to refute, not to approve:
+- **Class A** (SAT control, PIC, locks/ISR/memory, OTA/update, security, settings migration): one `opus` refute review on correctness end to end, plus a second reader who opens the cited code and tries to refute the claim. For SAT changes the reviewer also checks the diff against every entry in `docs/sat/decisions/sergeant-d-corrections.md` and reports any conflict that the plan did not name.
+- **Class B** (REST, MQTT, web UI behaviour): one reviewer (`sonnet`) with one lens chosen by the change (rules and regressions, tests and evidence, UI, security).
+- **Class C** (docs, tests-only, banner/bump, backlog): no reviewer; the gates are the check.
+
+The class is named in the task plan. A class downgrade needs a quoted reason in the task notes.
 
 Verify every finding yourself against the code. Fix the ones that hold (implementation
 agent), re-run the affected gates and tests, and note why you rejected the others. A
