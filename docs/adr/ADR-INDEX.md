@@ -305,7 +305,7 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-320 | Accepted | - | The self-tune of the 2.0.0 beta stays on ADR-319 as accepted; Sweep v4's 6-hour minimum and its shift after a step ar... |
 | ADR-321 | Accepted | - | Option A (Robert, DM reply "A"): every 2.x release also publishes, on the repository's GitHub Pages site, the app ima... |
 | ADR-322 | Accepted | - | The cold cutoff hysteresis depends on the heating system: 0.0 C for underfloor, 0.5 C for radiators. |
-| ADR-323 | Proposed | - | On a full heating-off SAT pauses PWM instead of ending it. |
+| ADR-323 | Accepted | - | On a full heating-off SAT pauses PWM instead of ending it. |
 | ADR-324 | Accepted | - | SAT regulates on the measured room temperature in every path. |
 | ADR-325 | Accepted | - | Decision maker: Robert van den Breemen (maintainer). |
 | ADR-326 | Accepted | - | Decision maker: Robert van den Breemen (maintainer). |
@@ -313,7 +313,7 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-328 | Accepted | - | Every row that is built from a gateway's uploads is a record under ADR-302, every copy of the collection point data h... |
 | ADR-329 | Accepted | - | Rank 4 of the SAT ground truth (ADR-292) is the latest released Alexwijn SAT 5.x, read from the snapshot other-projec... |
 | ADR-330 | Proposed | - | While the heap is starved, a decision point counts as dead when the app shows demand without progress, even if the ga... |
-| ADR-331 | Proposed | - | The advice store gets its own reset command, advicereset, on both SAT surfaces; it clears the RAM ring and /satadvice... |
+| ADR-331 | Accepted | - | The advice store gets its own reset command, advicereset, on both SAT surfaces; it clears the RAM ring and /satadvice... |
 | ADR-332 | Proposed | - | SAT gets one user setting, SATminstartsetpoint: - Default 22.0, range 10 (SATMINSETPOINT, SATcontrol.ino:140) to 80 (... |
 | ADR-333 | Proposed | - | While SAT is enabled and not in simulation, a flow temperature that satFlowFeedClass() does not class as fresh (Data-... |
 | ADR-334 | Proposed | - | The frost guard treats SAT as the owner of the setpoint only while SAT is enabled AND not in a hand-back; during an o... |

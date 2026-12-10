@@ -13508,8 +13508,8 @@
       "title": "SAT keeps PWM paused through a full heating-off and resumes it after its off time, like 5.1.0 (amends ADR-305)",
       "path": "ADR-323-sat-keeps-pwm-paused-through-a-full-heating-off-and-resumes-it-after-its-off-time-like-5-1-0-amends-adr-305.md",
       "format": "canonical",
-      "status": "Proposed",
-      "date": "2026-12-04",
+      "status": "Accepted",
+      "date": "2026-12-10",
       "decision_summary": "On a full heating-off SAT pauses PWM instead of ending it.",
       "topics": [
         "control-mode",
@@ -14004,8 +14004,8 @@
       "title": "The 7-day curve advice is reset by its own command, sat/advice_reset on MQTT and POST /api/v2/sat/advice_reset, which clears the RAM ring and /sat_advice7d.json together on the loop task (amends ADR-310)",
       "path": "ADR-331-the-7-day-curve-advice-is-reset-by-its-own-command-sat-advice-reset-on-mqtt-and-post-api-v2-sat-advice-reset-which-clears-the-ram-ring-and-sat-advice7d-json-together-on-the-loop-task-amends-adr-310.md",
       "format": "canonical",
-      "status": "Proposed",
-      "date": "2026-12-07",
+      "status": "Accepted",
+      "date": "2026-12-10",
       "decision_summary": "The advice store gets its own reset command, advicereset, on both SAT surfaces; it clears the RAM ring and /satadvice...",
       "topics": [
         "curve-advice",

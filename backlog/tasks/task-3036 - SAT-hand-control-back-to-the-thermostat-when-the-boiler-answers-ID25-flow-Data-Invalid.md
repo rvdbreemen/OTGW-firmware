@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-22T16:43:00Z'
-updated_date: '2026-12-09T05:27:30Z'
+updated_date: '2026-12-10T07:00:19Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -58,4 +58,6 @@ Source: entry 471 in the private SAT register (Sergeant D, Q-470a answer 1: an I
 2026-12-09 06:2x otgw-architect: ADR-333 OQ2 decided by Robert 'B' (DM 1580089705993605211, 05:12:22 UTC); worked out as ADR-334 (Proposed, amends ADR-294): frost guard owner = SAT enabled and not handed back (bOutsideTempMissing / bFlowTempMissing). Host test plan in ADR-334 Verification. Register entry for Robert's B still to be written (docs).
 
 2026-12-09 06:2x otgw-architect: ADR-334 OQ4 (release 2.0.0 or 2.1.0, advice 2.0.0) added; Robert's B = register entry 608. No implementation task for ADR-334 exists yet (TASK-3021 is Done).
+
+2026-12-10 otgw-architect: correction. Q-HANDBACK1, Q-HANDBACK2 and Q-FAULTSTOP3 (ADR-333 OQ4, OQ5, OQ6) were drafted but never posted to Sergeant D (BlueFlame's REST scan of #dev-sat-mqtt back to 2026-11-28, relayed by the coordinator 08:00). ADR-333 is corrected; its four Sergeant D questions (OQ1, OQ4, OQ5, OQ6) are still to be asked, and ADR-333 stays Proposed until they are answered.
 <!-- SECTION:NOTES:END -->

@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-11-29T07:32:00Z'
-updated_date: '2026-12-07T00:02:49Z'
+updated_date: '2026-12-10T06:59:06Z'
 labels:
   - sat
   - mqtt
@@ -84,4 +84,6 @@ Register mapping (from otgw-docs, private register 581): entry 548 is the OLD de
 Open for 2.1.0 (not decided): (1) the reset command surface (REST and MQTT 'advice_reset' versus the existing SAT reset, AC12; ADR-310 must record it, architect amends ADR-310 before commit (a)); (2) nothing else blocks the start; no code before the architect has amended ADR-310.
 
 2026-12-07 01:02 otgw-architect: ADR-310 amended by ADR-331 (Proposed; acceptance is Robert's): AC12 reset surface = its own command 'advice_reset' on both SAT surfaces (POST /api/v2/sat/advice_reset, MQTT sat/advice_reset in the SAT command table, payload ignored). REST only queues, loop() clears ring and /sat_advice7d.json in one pass (the reset_water_total pattern, restAPI.ino:900-909). reset_integral and flush never touch the advice. Restore: satAdviceRestore() must clear the ring before its early return on a missing file (today SATcontrol.ino:7623 returns without clearing; AC13(b) targets this). No HA discovery row. The 'architect amends ADR-310 before commit (a)' blocker is met by the Proposed ADR; whether commit (a) may start before Robert accepts ADR-331 is the coordinator's call.
+
+2026-12-10 otgw-architect: ADR-331 (the advice reset command, sat/advice_reset on MQTT and POST /api/v2/sat/advice_reset) is Accepted for 2.1.0 (Robert, interactive at about 07:54 via the BlueFlame session, relayed by the coordinator: "A: Accepteren voor 2.1.0 (Recommended)").
 <!-- SECTION:NOTES:END -->

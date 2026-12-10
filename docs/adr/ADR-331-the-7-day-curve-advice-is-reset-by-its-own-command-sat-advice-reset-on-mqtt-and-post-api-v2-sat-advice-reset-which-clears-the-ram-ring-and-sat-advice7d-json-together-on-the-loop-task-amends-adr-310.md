@@ -1,15 +1,14 @@
 ---
 id: "ADR-331"
 title: "The 7-day curve advice is reset by its own command, sat/advice_reset on MQTT and POST /api/v2/sat/advice_reset, which clears the RAM ring and /sat_advice7d.json together on the loop task (amends ADR-310)"
-status: "Proposed"
-date: "2026-12-07"
+status: "Accepted"
+date: "2026-12-10"
 binding: false
 gate: null
 documents_shipped: false
 verified_in: []
 supersedes: []
 superseded_by: null
-format: "canonical"
 topics:
   - "sat"
   - "curve-advice"
@@ -26,17 +25,18 @@ symbols:
   - "satAdviceRestore"
   - "SAT_ADV_FILE"
 context_scope: "selective"
+format: "canonical"
 ---
 
 <!-- markdownlint-disable MD025 -->
 
-# ADR-331 The 7-day curve advice is reset by its own command, sat/advice_reset on MQTT and POST /api/v2/sat/advice_reset, which clears the RAM ring and /sat_advice7d.json together on the loop task (amends ADR-310)
+# ADR-331 The 7-day curve advice is reset by its own command, sat/advice_reset on MQTT and `POST /api/v2/sat/advice_reset`, which clears the RAM ring and /sat_advice7d.json together on the loop task (amends ADR-310)
 
 ## Status
 
-Proposed, 2026-12-07. Guideline-level (ADR-080) until the host test named under Verification exists (TASK-3173 AC13). Amends ADR-310 (adds the reset path its Decision does not name); ADR-310 is not edited.
+Accepted, 2026-12-10.
 
-Decision maker: none yet. TASK-3173 AC12 leaves the choice of surface to the implementer, recorded in ADR-310; the coordinator's note of 2026-12-02 says "the architect amends ADR-310 before commit (a)". Milestone 2.1.0 (Robert, answer A, DM 1577690394823491627). Acceptance is Robert's.
+Decision maker: Robert (accepted 2026-12-10, see Open Questions). TASK-3173 AC12 leaves the choice of surface to the implementer, recorded in ADR-310; the coordinator's note of 2026-12-02 says "the architect amends ADR-310 before commit (a)". Milestone 2.1.0 (Robert, answer A, DM 1577690394823491627). Acceptance is Robert's.
 
 ## Status History
 
@@ -47,6 +47,11 @@ status_history:
     changed_by: "Agent: Claude (otgw-architect)"
     reason: "Coordinator order 2026-12-07 01:02: TASK-3173, amend ADR-310 with the advice reset path (AC12) before commit (a)"
     changed_via: adr-kit
+  - date: 2026-12-10
+    status: Accepted
+    changed_by: Robert
+    reason: "Robert accepted interactively at about 07:54 via the BlueFlame session, relayed by the coordinator: \"A: Accepteren voor 2.1.0 (Recommended)\"; milestone 2.1.0"
+    changed_via: adr-kit lifecycle
 ```
 
 ## Context
@@ -55,11 +60,11 @@ ADR-310 (Accepted) keeps the 7-day curve advice in a RAM ring of 7 daily slots a
 
 FACT (origin/dev fbfb28f8b, opened 2026-12-07):
 
-- SAT commands follow two parallel surfaces: `POST /api/v2/sat/<sub>` (`restAPI.ino`, e.g. `reset_integral` at `:1452-1456`) and an entry in the MQTT SAT command table (`MQTTstuff.ino:729` `{ "reset_integral", nullptr, _satResetIntegralCmd }`, ADR-078).
+- SAT (Smart Autotune Thermostat) commands follow two parallel surfaces: `POST /api/v2/sat/<sub>` (`restAPI.ino`, e.g. `reset_integral` at `:1452-1456`) and an entry in the MQTT SAT command table (`MQTTstuff.ino:729` `{ "reset_integral", nullptr, _satResetIntegralCmd }`, ADR-078).
 - The REST handler runs on the async_tcp task. For loop-task state the existing pattern only queues the work and loop() does it: `reset_water_total` (`restAPI.ino:900-909`, the TASK-1176 pattern, `queueDHWWaterMeterReset()`).
-- `POST /api/v2/sat/flush` (`restAPI.ino:1457` ff.) clears short-lived SAT data (`satFlushShortLivedData()`, `SATcontrol.ino:4562`): the PID integral and the cycle window.
+- `POST /api/v2/sat/flush` (`restAPI.ino:1457` ff.) clears short-lived SAT data (`satFlushShortLivedData()`, `SATcontrol.ino:4562`): the PID (proportional-integral-derivative) integral and the cycle window.
 - `satAdviceRestore()` returns early when the file does not exist (`SATcontrol.ino:7623`, `if (!LittleFS.exists(...)) return;`) without clearing the ring; only a parse failure clears it and removes the file (`:7632`).
-- A filesystem OTA keeps `/sat_advice7d.json` through the keep list (`OTGW-ModUpdateServer-esp32.h:989`).
+- A filesystem OTA (over-the-air) update keeps `/sat_advice7d.json` through the keep list (`OTGW-ModUpdateServer-esp32.h:989`).
 
 ## Decision
 
@@ -99,7 +104,7 @@ The advice store gets its own reset command, `advice_reset`, on both SAT surface
 
 - **Fold the clear into the existing SAT reset (`reset_integral`) or `flush`.** One command fewer, but a PID reset or flush (a control action users run when the room swings) would wipe 7 days of advice data. Rejected.
 - **Only a file delete through FSexplorer.** No new code, but the RAM ring would write the old days back at the next save (the bug AC13 targets). Rejected.
-- **A settings-style flag (`sat_advice_reset=1` in POST /api/v2/settings).** Fits the settings form, but a one-shot action in a settings store is misleading and needs a clear-after-use rule. Rejected.
+- **A settings-style flag (`sat_advice_reset=1` in `POST /api/v2/settings`).** Fits the settings form, but a one-shot action in a settings store is misleading and needs a clear-after-use rule. Rejected.
 
 ## Consequences
 
@@ -115,7 +120,9 @@ The advice store gets its own reset command, `advice_reset`, on both SAT surface
 
 ## Open Questions
 
-- [ ] Robert: accept this ADR (milestone 2.1.0, with TASK-3173).
+- [x] Robert: accept this ADR (milestone 2.1.0, with TASK-3173).
+  Answered by Robert, 2026-12-10, interactive at about 07:54 (estimate, BlueFlame relay) in the BlueFlame session,
+  relayed verbatim by the coordinator: "A: Accepteren voor 2.1.0 (Recommended)".
 
 ## Related Decisions
 
