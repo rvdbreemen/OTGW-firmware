@@ -25,7 +25,10 @@ function fn(name) {
   let i = SRC.indexOf('{', start), depth = 0;
   for (; i < SRC.length; i++) {
     const c = SRC[i];
-    if (c === "'" || c === '"') { for (i++; i < SRC.length && SRC[i] !== c; i++) if (SRC[i] === '\\') i++; }
+    // A comment may hold an apostrophe ("card's edges"); read as a quote it derails the scan (TASK-3345 restack finding).
+    if (c === '/' && SRC[i + 1] === '/') { while (i < SRC.length && SRC[i] !== '\n') i++; }
+    else if (c === '/' && SRC[i + 1] === '*') { i = SRC.indexOf('*/', i + 2) + 1; }
+    else if (c === "'" || c === '"') { for (i++; i < SRC.length && SRC[i] !== c; i++) if (SRC[i] === '\\') i++; }
     else if (c === '{') depth++; else if (c === '}' && --depth === 0) return SRC.slice(start, i + 1);
   }
   throw new Error('unbalanced');
