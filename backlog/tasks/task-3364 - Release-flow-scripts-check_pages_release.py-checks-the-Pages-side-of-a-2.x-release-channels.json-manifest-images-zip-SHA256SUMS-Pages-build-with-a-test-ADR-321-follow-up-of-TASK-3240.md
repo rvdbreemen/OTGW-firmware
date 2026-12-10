@@ -8,7 +8,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-10T10:24:56Z'
-updated_date: '2026-12-10T11:26:26Z'
+updated_date: '2026-12-10T12:00:39Z'
 labels:
   - release
 milestone: 2.0.0
@@ -28,7 +28,7 @@ Context: a tester (gruijter, unit on 2.0.0-beta.577, 'Show beta releases' on) sa
 - [x] #1 scripts/check_pages_release.py exists (stdlib only, GET requests only, safe under python -I) and prints one PASS or FAIL line per check: channels.json names the tag for its channel; the manifest is consistent with the tag (tag, version, channel, prerelease, app and fs entries); both images have the size and sha256 of the manifest; the images equal an expected soaked sha256 when one is given; the images equal the .ino.bin and .littlefs.bin inside the release flash zip; the zip equals its line in SHA256SUMS; the newest GitHub Pages build is built (and is the pushed commit when given). It exits 0 only when every check passed
 - [x] #2 --wait SECONDS repeats the whole run every 15 s until it passes or the time is up (the Pages build takes about 34 s and channels.json is served with max-age=600)
 - [x] #3 A host test tests/test_check_pages_release.py serves a local Pages fixture and is green on a complete release, and red (exit 1 and the matching FAIL line) for each of: channels.json names an older tag, manifest missing, one flipped bit in an image, a wrong soaked sha256, a zip entry that differs from the Pages image, a SHA256SUMS line that differs. One test shows --wait passing once the files appear after a delay. Evidence: the same test fails on a mutant of the script and passes on the script
-- [ ] #4 After the beta.584 push of gh-pages the script is run against the real Pages site and its full output ends in RESULT: PASS (output quoted in the notes)
+- [x] #4 After the beta.584 push of gh-pages the script is run against the real Pages site and its full output ends in RESULT: PASS (output quoted in the notes)
 - [x] #5 python scripts/run_tests.py shows no new failure and python evaluate.py --quick shows no new FAIL
 <!-- AC:END -->
 
@@ -50,4 +50,22 @@ AC4 stays open: it needs the gh-pages push of beta.584 (coordinator slot and Rob
 Not verified: a green run against the real Pages site (only the local fake server and the live red above), and a run against a real draft release.
 
 Where the code is (2026-12-10 12:26): the evidence above was gathered on lane/ba-satrail, where the script and test are commit 125caa465. That commit is not on origin/dev yet: this push carries the task files only (coordinator slot 12:24, docs only). scripts/check_pages_release.py and tests/test_check_pages_release.py reach dev with the next push of that lane, after their own gate (python scripts/run_tests.py and python evaluate.py --quick on the restacked tree). The shas in the notes above are lane shas.
+
+AC4 evidence 2026-12-10 12:43 (webui session). Pages commit 630c9e852d6a23dfade12fc7d84344b75d4bfe8a (parent 783128077) was pushed to gh-pages with one push, no force; ls-remote after the push returned the same sha; the coordinator confirmed it independently at 12:46. The scratch worktree was removed after the push (the commit lives on origin/gh-pages). Authority: Robert, DM 1580549858341818459 (author number3nl, read back by the webui session in the DM channel, 2026-12-10T11:40:51Z; relayed by OTGW Coordinator as his answer to the DM of 11:19, option B), verbatim: "B, you need to make SURE that with a public beta release the gh-pagina gets updated, otherwise the in-app update does NOT work. So do B! You have my persmission to always do that from now on, make it a default of the beta_publish.py script!" Scope: every public 2.x beta. A stable release (/release-2x) keeps its own per-action yes.
+Command: python -I scripts/check_pages_release.py --tag v2.0.0-beta.584 --expect-app-sha256 9d29cc0cc5e11020055717a4dbe762c6e716750bfe605c06d7b285aa78f11ecb --expect-fs-sha256 fb40b4afef0ba0a00e1f92dd5c91084789d24c3222c766365edbdcb9bac77bbb --pages-commit 630c9e852 --wait 900 (no --no-release: the release was already public). Try 1, 3 s after the push, was red as it should be: channels.json beta names v2.0.0-beta.558; manifest 404; images not checked; newest Pages build is building at 630c9e852; '--- not yet, retry in 15 s'. Try 2 was green, exit 0, 12:43:20:
+[PASS] channels.json beta names v2.0.0-beta.584 (manifest releases/v2.0.0-beta.584/manifest.json)
+[PASS] manifest releases/v2.0.0-beta.584/manifest.json: tag, version, channel and prerelease agree, app and fs listed (githash d4c9b7a, layout safeboot3, needs_usb_from 2.0.0-beta.522)
+[PASS] image app.bin (app): 2289872 B, sha256 9d29cc0cc5e1; manifest says 2289872 B, 9d29cc0cc5e1
+[PASS] image fs.bin (fs): 655360 B, sha256 fb40b4afef0b; manifest says 655360 B, fb40b4afef0b
+[PASS] app image sha256 9d29cc0cc5e1 equals the soaked sha256 9d29cc0cc5e1
+[PASS] fs image sha256 fb40b4afef0b equals the soaked sha256 fb40b4afef0b
+[PASS] release v2.0.0-beta.584 is public (prerelease, draft=False), 5 assets, flash zip OTGW-firmware-esp32-combo-2.0.0-beta.584+d4c9b7a-flash.zip
+[PASS] Pages images equal the .ino.bin and .littlefs.bin inside OTGW-firmware-esp32-combo-2.0.0-beta.584+d4c9b7a-flash.zip
+[PASS] SHA256SUMS line for OTGW-firmware-esp32-combo-2.0.0-beta.584+d4c9b7a-flash.zip equals the zip sha256 f3e15c3cd25b
+[PASS] newest Pages build is built at 630c9e852 (wanted 630c9e852)
+RESULT: PASS
+The real update.html comparison code (lines 620-655, run in node) on the live channels.json (GET 12:44, HTTP 200, 173 B, names 2.0.0-beta.584): a unit on beta.577 with the beta box on gets 2.0.0-beta.584; beta.558 and beta.557 get 584 as well; with the beta box off it says 'There is no newer stable release.' (correct, no stable exists).
+Not verified: no browser click-through of the page and no unit did a one-click upgrade from Pages. channels.json is served with max-age=600, so a browser that fetched it in the last 10 minutes can still show the old answer; update.html fetches with cache:no-store.
+
+Decision trail of the Pages push (2026-12-10): the question to Robert was DM 1580529322874249319 (via the coordinator, options A this beta only, B standing, C no); his answer is DM 1580549858341818459 (2026-12-10T11:40:51Z), option B, quoted verbatim in the AC4 note above. Open point kept honest: the script and test commit 125caa465 (scripts/check_pages_release.py, tests/test_check_pages_release.py) is NOT on origin/dev yet; it rides with the beta_publish.py lane after its own gate (the same two files, rebased, are commit 7c48fee68 on lane/ba-pagesdefault).
 <!-- SECTION:NOTES:END -->

@@ -7,6 +7,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-10T10:27:04Z'
+updated_date: '2026-12-10T12:00:49Z'
 labels:
   - release
 milestone: 2.0.0
@@ -28,4 +29,12 @@ Context: a tester (gruijter, unit on 2.0.0-beta.577, 'Show beta releases' on) sa
 - [ ] #3 Robert's answer to the gh-pages push question (A, B or C, DM of 2026-12-10 11:19) is quoted verbatim with its DM id in the Final Summary, and the hard-stop wording in both skills follows it
 - [ ] #4 Both skills name scripts/check_pages_release.py only after its task has landed on origin/dev
 - [ ] #5 python scripts/run_tests.py shows no new failure (tests that read the skills included) and neither skill gains an em dash
+- [ ] #6 beta-release-2x/SKILL.md follows the beta_publish.py default: the Pages step runs inside the script (no manual scratch worktree), --no-pages is named as the exception that needs a reason in the report, the standing permission is quoted verbatim with DM id 1580549858341818459 and limited to betas, release-2x keeps its per-action yes
+- [ ] #7 beta-release-2x/SKILL.md names the loose capture assets: the Phase 1 'How to report' wording in the notes template points to them, the Phase 4 asset list has them (and the SHA256SUMS lines), the Phase 5 verify step checks them on the public release; Robert's words are quoted with their source
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Scope grown 2026-12-10 12:46 (the Pages instruction is Robert's DM of 12:40 local, the capture instruction arrived at 12:44 local) (webui session, on the coordinator's instructions): (1) Pages push is a default step of every public beta, authority: Robert, DM 1580549858341818459 (author number3nl, read back by the webui session in the DM channel, 2026-12-10T11:40:51Z; relayed by OTGW Coordinator as his answer to the DM of 11:19, option B), verbatim: "B, you need to make SURE that with a public beta release the gh-pagina gets updated, otherwise the in-app update does NOT work. So do B! You have my persmission to always do that from now on, make it a default of the beta_publish.py script!" Scope: every public 2.x beta. A stable release (/release-2x) keeps its own per-action yes. The skills must say that a beta Pages push needs no new per-release yes while stable releases keep the per-action yes, quote these words verbatim with the DM id, and describe the order of beta_publish.py: draft verified, Pages push, check, publish, re-download, full check. (2) Capture tools as loose release assets: Robert, second instruction relayed verbatim by OTGW Coordinator on 2026-12-10 at 12:44 (no message id): "Make sure to always include the capture script in every beta release asset, so people can easily use it." The beta-release-2x skill (Phase 1 'How to report' wording of the notes template, Phase 4 asset list, Phase 5 verify) must name the loose capture assets. Both rest on the beta_publish.py tasks and on TASK-3364 landing on origin/dev first.
+<!-- SECTION:NOTES:END -->
