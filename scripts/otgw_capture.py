@@ -1588,10 +1588,13 @@ class TelnetCapture(threading.Thread):
 # --------------------------------------------------------------------------- #
 
 def load_paho():
-    """Import paho-mqtt from the vendored wheel (zipimport), else from site-packages."""
-    wheel = HERE / "vendor" / PAHO_WHEEL
-    if wheel.is_file() and str(wheel) not in sys.path:
-        sys.path.insert(0, str(wheel))
+    """Import paho-mqtt from the vendored wheel (zipimport), else from site-packages. The wheel is looked up in vendor/ next to this
+    file (the flash zip) and then next to this file itself (the loose release assets are one flat folder); vendor/ wins."""
+    for wheel in (HERE / "vendor" / PAHO_WHEEL, HERE / PAHO_WHEEL):
+        if wheel.is_file():
+            if str(wheel) not in sys.path:
+                sys.path.insert(0, str(wheel))
+            break
     import paho.mqtt.client as mqtt  # noqa: E402
     return mqtt
 
