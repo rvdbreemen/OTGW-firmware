@@ -882,6 +882,42 @@ class AfterThePush(Base):
         self.assertTrue(r["draft"], "not published: the check failed first")
         self.assert_revert_note_and_try_it(w, err, chk.calls[0]["pages_tip"])
 
+    def test_the_revert_note_says_what_to_do_when_the_revert_push_is_rejected(self):
+        """Someone pushes on top after ours landed: the printed revert is then rejected (non-fast-forward). The note says to fetch, reset to origin
+        and revert again; this runs that and shows it ends with the previous beta back and their commit kept (second reviewer, finding 5)."""
+        w = PagesWorld(self)
+        w.two_dry_runs_on_record()
+        rc, out, err, _ = go(w, "--yes-publish", check=FakeCheck(w, results=[1]))
+        self.assertEqual(rc, 2, out + err)
+        revert, push = self.revert_commands(err)
+        clone = re.search(r'git -C "([^"]+)"', revert).group(1)
+        other = w.tmp / "someone-else"                                           # a second clone pushes on top of ours
+        sh(w.tmp, "git", "clone", "-q", "--branch", "gh-pages", str(w.origin), str(other))
+        sh(other, "git", "commit", "--allow-empty", "-qm", "someone pushed on top of ours")
+        sh(other, "git", "push", "-q", "origin", "gh-pages")
+        env = no_git_identity(self)
+        run_printed(revert, env)
+        rejected = subprocess.run(push, shell=True, capture_output=True, text=True, env=env)
+        self.assertNotEqual(rejected.returncode, 0, "the printed push is rejected: origin moved")
+        (hint,) = [ln for ln in err.splitlines() if "non-fast-forward" in ln and "PAGES WAS PUSHED" not in ln]
+        for step in (f'git -C "{clone}" fetch origin gh-pages', f'git -C "{clone}" reset --hard origin/gh-pages'):
+            self.assertIn(step, hint)
+            run_printed(step, env)
+        run_printed(revert, env)
+        run_printed(push, env)
+        self.assertEqual(w.pages_channels()["beta"]["tag"], OLD_TAG)
+        self.assertEqual(sh(w.origin, "git", "log", "-1", "--format=%s", "gh-pages~1"), "someone pushed on top of ours")
+
+    def test_the_unknown_note_says_it_too(self):
+        w = PagesWorld(self)
+        w.two_dry_runs_on_record()
+        plan = {"dir": w.tmp / "clone-x", "prev": "a" * 40, "new": "b" * 40, "identity": ("n", "e@x")}
+        buf = io.StringIO()
+        with mock.patch.object(bp, "ledger_publish_line", lambda *a, **k: None), redirect_stderr(buf):
+            bp.pages_unknown_note(plan, "v2.0.0-beta.440", "2.0.0-beta.440")
+        self.assertIn("non-fast-forward", buf.getvalue())
+        self.assertIn("reset --hard origin/gh-pages", buf.getvalue())
+
     def test_the_publish_fails_after_the_push(self):
         w = PagesWorld(self)
         w.two_dry_runs_on_record()

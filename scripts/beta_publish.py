@@ -577,13 +577,20 @@ def remove_pages_clone(clone):
     return True
 
 
+def pages_on_top_hint(plan):
+    """One line (it must not look like a command line of its own): what to do when the push of the revert is rejected."""
+    clone = plan["dir"]
+    return (f"If the push of the revert is rejected (non-fast-forward), someone pushed on top of it: run git -C \"{clone}\" fetch origin "
+            f"{PAGES_BRANCH} and git -C \"{clone}\" reset --hard origin/{PAGES_BRANCH}, then the revert and the push again.")
+
+
 def pages_revert_note(plan, tag, semver):
     """After the push a failure cannot be undone by the script: say exactly what undoes the Pages commit."""
     prev, new = plan["prev"], plan["new"]
     cmds = revert_commands(plan)
     print(f"PAGES WAS PUSHED: {PAGES_BRANCH} {prev[:12]}..{new[:12]} names {tag}, and this run failed after that push.\n"
           "The in-app update offers this beta now. The script does not undo it by itself. To put the previous beta back "
-          "(a new commit and a normal push, no force):\n" + "\n".join(f"  {c}" for c in cmds) + "\n"
+          "(a new commit and a normal push, no force):\n" + "\n".join(f"  {c}" for c in cmds) + "\n" + pages_on_top_hint(plan) + "\n"
           f"or fix forward: the next beta's Pages push replaces this one. The tag {tag} and its release (a draft unless step 8 passed) stay "
           "on GitHub; the tag is burned, so a new attempt is the next beta.\n"
           "Before reverting, make sure the Pages state is really broken: if only the check failed (api.github.com allows 60 anonymous requests "
@@ -643,7 +650,7 @@ def pages_unknown_note(plan, tag, semver):
     print(f"PAGES PUSH OUTCOME UNKNOWN: origin/{PAGES_BRANCH} could not be read after the failure, so it is not known whether {new[:12]} "
           f"(names {tag}) landed. Check:\n  git -C \"{clone}\" ls-remote origin refs/heads/{PAGES_BRANCH}\n"
           f"If that prints {new}, it landed; to put the previous beta back (a new commit and a normal push, no force):\n"
-          f"  {revert}\n  {push}\n"
+          f"  {revert}\n  {push}\n{pages_on_top_hint(plan)}\n"
           f"If it prints something else, nothing landed. The tag {tag} and its draft stay on GitHub; the tag is burned.", file=sys.stderr)
     ledger_publish_line(semver.split("+")[0], f"Pages push for {tag} failed, outcome UNKNOWN: check origin {PAGES_BRANCH} against {new[:12]}", "")
 
