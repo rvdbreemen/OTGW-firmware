@@ -368,6 +368,60 @@ class Where(Base):
                 self.assertNotIn("etTOKEN", out + err)
 
 
+class Host(Base):
+    """gh-pages is only pushed to GitHub (second reviewer, finding 2): the repository name alone also matches a gitlab URL or a local mirror."""
+    SLUG = "rvdbreemen/OTGW-firmware"
+    GOOD = ("https://github.com/rvdbreemen/OTGW-firmware.git", "https://github.com/rvdbreemen/OTGW-firmware",
+            "HTTPS://GitHub.com/RvdBreemen/otgw-firmware.git", "git@github.com:rvdbreemen/OTGW-firmware.git",
+            "ssh://git@github.com/rvdbreemen/OTGW-firmware.git", "ssh://git@ssh.github.com:443/rvdbreemen/OTGW-firmware.git")
+    BAD = ("https://gitlab.invalid/rvdbreemen/OTGW-firmware.git",
+           "D:/mirror/rvdbreemen/OTGW-firmware", "C:\\mirror\\rvdbreemen\\OTGW-firmware", "/srv/mirror/rvdbreemen/OTGW-firmware.git",
+           "//nas.invalid/backup/rvdbreemen/OTGW-firmware.git", "file:///srv/rvdbreemen/OTGW-firmware.git",
+           "https://github.com.evil.invalid/rvdbreemen/OTGW-firmware", "https://evil.invalid/github.com/rvdbreemen/OTGW-firmware",
+           "https://github.com@evil.invalid/rvdbreemen/OTGW-firmware", "git://github.com/rvdbreemen/OTGW-firmware.git",
+           "http://github.com/rvdbreemen/OTGW-firmware.git", "git@gitlab.invalid:rvdbreemen/OTGW-firmware.git")
+
+    def test_only_github_over_https_or_ssh_passes(self):
+        for url in self.GOOD:
+            with self.subTest(url):
+                bp.check_pages_origin(url, self.SLUG)
+
+    def test_every_other_host_scheme_or_local_path_is_refused_even_with_the_right_repository_name(self):
+        for url in self.BAD:
+            with self.subTest(url):
+                with self.assertRaises(bp.Refuse) as cm:
+                    bp.check_pages_origin(url, self.SLUG)
+                self.assertIn("github.com", str(cm.exception))
+
+    def test_credentials_in_an_https_origin_are_refused_and_never_printed(self):
+        for url in ("https://TOKEN123@github.com/rvdbreemen/OTGW-firmware.git", "https://u:p@sTOKEN123@github.com/rvdbreemen/OTGW-firmware.git"):
+            with self.subTest(url):
+                with self.assertRaises(bp.Refuse) as cm:
+                    bp.check_pages_origin(url, self.SLUG)
+                self.assertIn("credentials", str(cm.exception))
+                self.assertNotIn("TOKEN123", str(cm.exception))
+
+    def test_a_real_run_refuses_a_gitlab_origin_and_a_local_mirror_before_cloning_anything(self):
+        """The test world's own origin is a local bare repo at .../rvdbreemen/OTGW-firmware.git: it matches the slug, and only the host rule refuses it."""
+        for what, url in (("gitlab", "https://gitlab.invalid/rvdbreemen/OTGW-firmware.git"), ("local mirror", None)):
+            with self.subTest(what):
+                w = PagesWorld(self)
+                w.origin_hosts = tb.REAL_ORIGIN_HOSTS
+                if url:
+                    sh(w.repo, "git", "remote", "set-url", "origin", url)
+                rc, out, err, chk = go(w, "--dry-run")
+                self.assertEqual(rc, 2, out + err)
+                self.assertIn("github.com", err)
+                self.assertEqual(w.clones(), [], "nothing cloned")
+                self.assertEqual(chk.calls, [])
+
+    def test_the_hook_is_not_a_command_line_option(self):
+        with mock.patch.object(sys, "stdout", io.StringIO()) as out, self.assertRaises(SystemExit):
+            bp.main(["--help"])
+        self.assertNotIn("PAGES_ORIGIN_HOSTS", out.getvalue())
+        self.assertNotIn("origin-host", out.getvalue())
+
+
 class Scrub(unittest.TestCase):
     def test_everything_up_to_the_last_at_before_the_host_is_removed(self):
         for text, want in (("https://u:p@ss@host.example/o/r.git", "https://host.example/o/r.git"),

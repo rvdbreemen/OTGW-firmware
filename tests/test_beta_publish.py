@@ -31,6 +31,7 @@ from unittest import mock  # noqa: E402
 _spec = importlib.util.spec_from_file_location("beta_publish_under_test", SCRIPT)
 bp = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(bp)
+REAL_ORIGIN_HOSTS = getattr(bp, "PAGES_ORIGIN_HOSTS", None)      # what a real run accepts as origin host; the test world's origin is a local bare repo
 
 TAG, SEMVER = "v2.0.0-beta.440", "2.0.0-beta.440"
 EM = "—"
@@ -79,7 +80,9 @@ class World:
     def __init__(self, tc, hash_of="candidate"):
         self.tmp = Path(tempfile.mkdtemp(prefix="bp-test-"))
         tc.addCleanup(shutil.rmtree, self.tmp, True)
-        # the bare origin sits where a GitHub remote of the repository would: beta_publish.py refuses to push Pages to an origin that is not --slug
+        # the bare origin sits where a GitHub remote of the repository would (beta_publish.py refuses to push Pages to an origin that is not
+        # --slug); it is a local path, so the host rule (GitHub only) is switched off here: self.origin_hosts = REAL_ORIGIN_HOSTS turns it on
+        self.origin_hosts = None
         self.origin, self.repo, self.build = self.tmp / "rvdbreemen" / "OTGW-firmware.git", self.tmp / "repo", self.tmp / "build"
         self.ghdir, self.scratch, self.ledger = self.tmp / "gh", self.tmp / "scratch", self.tmp / "ledger.tsv"
         sh(self.tmp, "git", "init", "-q", "--bare", str(self.origin))
@@ -162,7 +165,8 @@ class World:
                 "--scratch", str(self.scratch), "--ledger", str(self.ledger), *extra]
         out, err = io.StringIO(), io.StringIO()
         os.environ["FAKE_GH_DIR"] = str(self.ghdir)
-        with mock.patch.dict(os.environ, self.env), redirect_stdout(out), redirect_stderr(err):
+        with mock.patch.dict(os.environ, self.env), redirect_stdout(out), redirect_stderr(err), \
+                mock.patch.object(bp, "PAGES_ORIGIN_HOSTS", self.origin_hosts, create=True):
             rc = bp.main(argv, gh_cmd=[sys.executable, str(FAKE_GH)])
         return rc, out.getvalue(), err.getvalue()
 

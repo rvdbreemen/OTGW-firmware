@@ -381,6 +381,7 @@ def capture_assets(tools, rev, zip_path):
 
 PAGES_BRANCH = "gh-pages"
 PAGES_PROBE_TIMEOUT = 30        # seconds the read of origin gets after a failed Pages push
+PAGES_ORIGIN_HOSTS = ("github.com", "ssh.github.com")     # the hosts a real run pushes gh-pages to; the host tests set None (their origin is a local bare repo)
 PAGES_PARTITION_TABLE = "partitions_otgw_esp32.csv"   # the file that defines the partition_layout the images need
 PAGES_WAIT_SECONDS = 900                              # how long the Pages check may wait for GitHub's Pages build
 
@@ -416,6 +417,39 @@ def strip_credentials(text):
     return re.sub(r"(://)[^/\s]*@", r"\1", text or "")
 
 
+def origin_parts(url):
+    """(scheme, userinfo, host) of a remote URL, from its shape only (nothing is resolved). scheme is 'https', 'ssh', 'file', ... for a URL,
+    'ssh' for an scp-style address (git@github.com:owner/repo) and '' for a local path (Windows drive, UNC, absolute path), whose host is ''."""
+    url = (url or "").strip()
+    m = re.match(r"^([A-Za-z][A-Za-z0-9+.-]*)://([^/]*)", url)
+    if m:
+        userinfo, _, hostport = m.group(2).rpartition("@")           # the LAST @: a password may hold one
+        return m.group(1).lower(), userinfo or None, re.sub(r":\d*$", "", hostport).lower()
+    m = re.match(r"^(?:([^@/\\\s]+)@)?([^/\\:\s]{2,}):(?!/)", url)         # at least two characters: a single letter is a Windows drive
+    if m:
+        return "ssh", m.group(1), m.group(2).lower()
+    return "", None, ""
+
+
+def check_pages_origin(url, slug, repo=None):
+    """Refuse an origin the Pages branch must not be pushed to: a host other than GitHub, a scheme that cannot push there, credentials in an
+    https URL (they would be stored in the clone's .git/config), and a repository that is not --slug. A repository name that matches says
+    nothing about the host: a gitlab URL or a local mirror of rvdbreemen/OTGW-firmware matches too."""
+    shown = strip_credentials(url)
+    if PAGES_ORIGIN_HOSTS is not None:
+        scheme, userinfo, host = origin_parts(url)
+        if scheme not in ("https", "ssh") or host not in PAGES_ORIGIN_HOSTS:
+            raise Refuse(f"origin of {repo or 'this repository'} is {shown}, which is not on GitHub ({' or '.join(PAGES_ORIGIN_HOSTS)} over https "
+                         f"or ssh): gh-pages is only pushed to GitHub, because the in-app update reads it from there. Point the remote at "
+                         f"https://github.com/{slug}.git")
+        if scheme == "https" and userinfo:
+            raise Refuse(f"origin of {repo or 'this repository'} is {shown}, an https URL with credentials in it: they would be stored in the "
+                         "Pages clone's .git/config. Use a credential helper or ssh, and take the credentials out of the remote URL")
+    if not origin_is_slug(url, slug):
+        raise Refuse(f"origin of {repo or 'this repository'} is {shown}, not {slug}: the Pages branch would be pushed to another "
+                     "repository (fix the remote, or pass --slug for the repository this run is for)")
+
+
 def origin_is_slug(url, slug):
     """True when a remote URL (https, ssh or a local path) ends in <owner>/<repo>[.git], case-insensitive like GitHub."""
     owner, repo = slug.split("/", 1)
@@ -432,9 +466,7 @@ def prepare_pages(tools, args, scratch, tag, semver, githash, commit, local, nam
             if hashlib.sha256(z.read(member)).hexdigest() != sha256_file(local[member]):
                 raise Refuse(f"{member} in the flash zip differs from the build file: Pages and the zip would offer different images")
     url = tools.git("remote", "get-url", "origin").stdout.strip()
-    if not origin_is_slug(url, args.slug):
-        raise Refuse(f"origin of {tools.repo} is {strip_credentials(url)}, not {args.slug}: the Pages branch would be pushed to another "
-                     "repository (fix the remote, or pass --slug for the repository this run is for)")
+    check_pages_origin(url, args.slug, tools.repo)
     clone = Path(tempfile.mkdtemp(prefix=f"pages-{tag}-", dir=scratch))      # one per run: the revert note of an earlier run points at its own
     p = subprocess.run(["git", "clone", "--quiet", "--single-branch", "--branch", PAGES_BRANCH, "--depth", "1", url, str(clone)],
                        capture_output=True, text=True, encoding="utf-8", errors="replace")
