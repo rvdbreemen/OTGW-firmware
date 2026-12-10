@@ -14487,8 +14487,11 @@
       "aliases": [
         "entry 622",
         "entry 624",
+        "entry 626",
         "PWM resume after hand-back",
         "Q-HANDBACK1",
+        "Q-HANDBACK4",
+        "Q-REL1",
         "Q-START1b"
       ],
       "components": [

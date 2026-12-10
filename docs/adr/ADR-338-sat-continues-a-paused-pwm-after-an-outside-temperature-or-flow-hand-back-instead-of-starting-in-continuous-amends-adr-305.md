@@ -21,8 +21,11 @@ topics:
 aliases:
   - "entry 622"
   - "entry 624"
+  - "entry 626"
   - "Q-START1b"
   - "Q-HANDBACK1"
+  - "Q-HANDBACK4"
+  - "Q-REL1"
   - "PWM resume after hand-back"
 components:
   - "SAT hand-back resume"
@@ -42,7 +45,7 @@ format: "canonical"
 
 ## Status
 
-Proposed, 2026-12-10. Guideline-level (ADR-080): checked by host tests on the real code (Verification), no gate in `evaluate.py`. Decision on the behaviour: Sergeant D, register entries 622 (Q-START1b = A) and 624 (Q-HANDBACK1 = A). The mechanism below is ours. Acceptance waits for Robert's yes, given through the coordinator; the scope and release questions below stay open until answered.
+Proposed, 2026-12-10. Guideline-level (ADR-080): checked by host tests on the real code (Verification), no gate in `evaluate.py`. Decision on the behaviour: Sergeant D, register entries 622 (Q-START1b = A), 624 (Q-HANDBACK1 = A) and 626 (Q-HANDBACK4 = A: the rule covers both hand-backs). The mechanism below is ours. Acceptance waits for Robert's yes, given through the coordinator; the release question below stays open until answered.
 
 ## Status History
 
@@ -69,6 +72,7 @@ Sergeant D answered A on two questions on 2026-12-10:
 
 - **Entry 622** (Q-START1b = A): after a hand-back SAT continues in PWM if it was in PWM before; the PWM is paused during the hand-back, as during a heating-off. This supersedes the ambiguous "A" of 2026-12-07 (entry 605) for Q-START1. The question as posted (Discord 1580483931235426447, opened in this session) is about the outside-temperature hand-back.
 - **Entry 624** (Q-HANDBACK1 = A): after a flow hand-back SAT goes back to the mode it had before, PWM if it was in PWM; the PWM cycle continues where it stopped. The question as posted (Discord 1580484147737010219, opened in this session) is about the flow hand-back of ADR-333.
+- **Entry 626** (Q-HANDBACK4 = A): the rule of entries 622 and 624 applies to both hand-backs, the outside-temperature one and the flow one. The question (Discord 1580521524883099792) and the answer (1580545727308890244, posted as a reply to that question) were opened in this session.
 
 Both answers conflict with the letter of ADR-305, which is Accepted:
 
@@ -164,12 +168,12 @@ This amends ADR-305 rule 1, its Must "Start every heating start in continuous mo
 
 ## Open Questions
 
-- [ ] OQ1 (Sergeant D, through BlueFlame; the coordinator asked to keep it open): confirm the scope as posted. The question texts, opened in this session, name it: Q-START1b (1580483931235426447) is about the outside-temperature hand-back; Q-HANDBACK1 (1580484147737010219) is about the flow hand-back. Register entries 622 and 624 leave the scope open because the question messages were not opened when they were written. This ADR applies 622 to the outside-temperature hand-back and 624 to the flow hand-back.
+- [x] OQ1 (Sergeant D, through BlueFlame): the scope. Resolved by entry 626 (Q-HANDBACK4 = A, both): the rule covers the outside-temperature hand-back and the flow hand-back. Question 1580521524883099792; answer 1580545727308890244, a reply to it (reply link read back from Discord in this session).
 - [ ] OQ2 (Sergeant D, through BlueFlame): does the OpenTherm-loss hand-back (`:4424-4431`) follow the same rule? Neither question covered it. Until answered it stays as today (continuous after the loss). Our advice: ask only if it matters in the field; an OpenTherm loss is rare and the boiler state after it is unknown.
-- [ ] OQ3 (Sergeant D or Robert): release for entries 622 and 624: 2.0.0 or 2.1.0. Neither answer names one.
+- [ ] OQ3 (Sergeant D or Robert): release for entries 622, 624 and 626: 2.0.0 or 2.1.0. Asked as Q-REL1 (Discord 1580545799241207882; A = 2.0.0, B = 2.1.0). A reply from Sergeant D followed without a reply link (1580545901640810570); the register does not record it yet, so OQ3 stays open.
 - [ ] OQ4 (Sergeant D, through BlueFlame): a restart during a hand-back from PWM comes back in continuous (Decision point 4, our interpretation of entry 594). Question draft below.
 - [ ] OQ6 (Sergeant D, through BlueFlame): a resume into a paused PWM `OFF` phase while the thermostat still has the flame burning. Under this ADR SAT continues its own cycle and turns that flame off until the off time since the anchor has passed. Entry 426 (Q-1942a = A, "continue as before, no start", a takeover with the flame burning) could instead mean "keep the flame burning". Entries 622 and 624 do not say which wins, and entry 622 leaves the comparison with entry 426 open. Our advice: the paused cycle wins (it is what "the PWM cycle continues where it stopped" in Q-HANDBACK1 option A says), but it needs his word. Question draft below.
-- [ ] OQ5 (Robert): acceptance, after OQ1, OQ3 and OQ6.
+- [ ] OQ5 (Robert): acceptance, after OQ3 and OQ6.
 
 ### Question drafts for BlueFlame (OQ6 and OQ4)
 
@@ -214,7 +218,7 @@ Your choice, please: A or B?
 
 ## References
 
-- Register entries 594, 605, 622, 624, 426, 344, 347, 348 (private register, cited by number only).
+- Register entries 594, 605, 622, 624, 626, 426, 344, 347, 348 (private register, cited by number only).
 - Discord #dev-sat-mqtt questions: Q-START1b 1580483931235426447, Q-HANDBACK1 1580484147737010219 (opened 2026-12-10).
 - `src/OTGW-firmware/SATcontrol.ino` at origin/dev `19ca0c318`: `:1719`, `:1805-1822`, `:1838`, `:1843`, `:1869`, `:4131-4140`, `:4145`, `:4297`, `:4315`, `:4320`, `:4322`, `:4424-4431`, `:4529`, `:4533`, `:4541-4546`, `:6464`, `:8514-8516`, `:8865`, `:8965-8967`.
 - `src/OTGW-firmware/SATcontrol.ino` at `lane/sat-close` `f8427bcb0` (unpushed): `:4585`.
