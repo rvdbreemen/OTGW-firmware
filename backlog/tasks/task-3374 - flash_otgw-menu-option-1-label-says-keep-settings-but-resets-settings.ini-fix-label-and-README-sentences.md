@@ -3,11 +3,11 @@ id: TASK-3374
 title: >-
   flash_otgw menu option 1 label says keep settings but resets settings.ini; fix
   label and README sentences
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-10T13:18:02Z'
-updated_date: '2026-12-10T16:38:57Z'
+updated_date: '2026-12-10T16:40:41Z'
 labels:
   - docs
   - flash-tool
@@ -60,3 +60,23 @@ Not verified: --migrate --host on a unit that already has the current layout was
 
 Left unchanged on purpose: dated records that quote the old label (docs/releases/RELEASE_NOTES_2.0.0-beta.535.md, docs/reviews/2026-11-20_ux-cli-tools/README.md, docs/reviews/2026-11-25_flash-tool-interaction-spec/README.md:28). '(recommended)' and Enter = 1 are unchanged: option 1 still resets the settings by default; whether it should stay the recommended default is Robert's call.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Landed on origin/dev in the push f00946079..f85501695 (2026-12-10 17:40, one push HEAD:dev, coordinator OK 17:40; git rev-parse --short HEAD = f85501695, git ls-remote origin refs/heads/dev = f85501695b4fb34db906721cf220a2b14c0f1893, git cherry origin/dev HEAD = empty). One commit, f85501695; scripts, build.py, docs and tests only, no src/, no bump.
+
+AC1: flash_otgw.bat and flash_otgw.sh print for menu option 1 '1) Update the firmware: keeps WiFi login, resets settings   (recommended)' and under it 'To keep your settings, save http://<device>/settings.ini first, or use --migrate --host <ip> instead.' The menu line of both help texts says 'resets settings'. Evidence: the printed lines read with the gate's parser (identical in bat and sh, 73 columns at most) and test_flash_otgw_menu_erase_2968 (17 tests) plus test_flash_otgw_bat_questions_2968 (17 tests), which run the real scripts with a fake esptool and no unit and assert the new label in the output.
+
+AC2: the sentence 'Option 1 keeps your WiFi login but resets your settings (hostname too). Save settings.ini first, or use --migrate --host <ip> to keep them.' is in the zip README.txt and, in Dutch, in README_NL.txt (both from build.py, step 2 of the Quick Start), in README.md (update-route bullet), in docs/manuals/en/ch02-hardware-setup.md with the generated docs/MANUAL.md (build_manual.py --check clean), and in the Dutch manual h02 (formal 'u'; the coordinator kept it).
+
+AC3: tests/test_flash_menu_label_matches_docs_3374.py (13 tests) reads the label of both scripts and the sentences of the README builders, README.md and both manuals. Red on the old text: 14 failures in 10 of 12 tests; the Dutch manual test (added later) finds 0 matches in the old h02 and 1 in the new. Green now: 13/13.
+
+AC4: diff and printed menu are in the notes of this task; no flash script was run against a unit.
+
+Gates: python scripts/run_tests.py --no-host flash_menu_label flash_otgw usb_zip_readme manual_generated docs_no_em_dash flash_bat flash_esp flash_migrate flash_usb test_build = 27 files passed, 0 failed, 0 timeout, 319.6 s; python evaluate.py --quick = 104 passed, 0 failed, health 100.0 %.
+
+Not verified: --migrate --host on a unit that already has the current layout was not run by this session. Read from the code (migrate_flow in flash_otgw.sh has no layout check; it saves settings.ini over HTTP, writes the migrate images around NVS, restores and compares); the public beta.584 notes advise the same step. The coordinator routes a bench-tester check of it.
+
+Open for Robert (the coordinator put the question to him): option 1 is still '(recommended)' and the default on Enter although it resets the settings. Not changed here.
+<!-- SECTION:FINAL_SUMMARY:END -->
