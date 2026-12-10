@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-10T19:56:16Z'
-updated_date: '2026-12-10T20:01:17Z'
+updated_date: '2026-12-10T21:23:23Z'
 labels:
   - tooling
   - backlog
@@ -23,7 +23,7 @@ backlog board export took 220 s in the main tree and 78-89 s in a fresh origin/d
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 backlog/config.yml has check_active_branches: false on origin/dev
+- [x] #1 backlog/config.yml has check_active_branches: false on origin/dev
 - [x] #2 backlog board export from an origin/dev tree runs in under 30 s, measured
 - [ ] #3 Local lane branches whose content all landed on dev are deleted, with a ref backup to restore them
 - [x] #4 Upstream issue filed at MrLesk/Backlog.md with the measurements
@@ -39,4 +39,6 @@ ID safety: task create takes the next ID from getOccupiedTaskIds = branch-scan c
 AC3 result: 0 of 61 eligible local branches proved landed. git cherry: every branch has 1-12 commits with no patch-id twin on origin/dev. git merge-tree --write-tree against origin/dev: none gives the origin/dev tree; most conflict in ~60 files (version banners), some carry real unmerged work (lane-1689tls: scripts/tls, tests/test_tls_mini_bundle.py). Excluded: 21 branches checked out in a worktree, 4 younger than 24 h. Nothing deleted; the triage list goes to the coordinator. Ref backup of all local heads taken anyway: scratchpad refs-backup-20261210-2035.txt.
 
 AC4: filed https://github.com/MrLesk/Backlog.md/issues/1324 (2026-12-10 ~21:15), with the measurement table, the GIT_TRACE breakdown, three untested fix ideas, and the task create next-ID cost (getOccupiedTaskIds with forceRemoteRefresh).
+
+AC1: pushed to origin/dev 2026-12-10 22:2x, git rev-parse --short HEAD = be428c9f3 = origin/dev after fetch; git cherry origin/dev lane = 0 lines. AC3 open: 0 of 61 eligible lane branches proved landed (git cherry 1-12 unmatched each, merge-tree never yields the dev tree), nothing deleted; needs Robert's waiver or a new AC wording.
 <!-- SECTION:NOTES:END -->
