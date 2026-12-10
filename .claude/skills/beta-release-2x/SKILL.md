@@ -136,6 +136,11 @@ from the file at create time.
    Known issues, How to report. How to report carries the block "Which way to send us data" (Robert, 2026-12-10): on a board with PSRAM remote telemetry is
    the preferred way (optional, off until the user says yes) and the capture script from the flash zip stays possible; on a board without PSRAM there is no remote
    telemetry option and the capture script is the way (see `docs/guides/remote-telemetry.md`).
+   The capture tools are also loose assets of every beta release, next to the flash zip (Robert, relayed by the coordinator 2026-12-10 12:44: "Make sure to
+   always include the capture script in every beta release asset, so people can easily use it."): `capture-mqtt-debug.bat` (Windows), `capture-mqtt-debug.sh`
+   (Linux), `capture-mqtt-debug-macos.sh` (macOS), `otgw_capture.py`, `sat_log_to_csv.py` and `paho_mqtt-<ver>-py3-none-any.whl`. How to report names them as
+   downloads from the release page and says plainly that all the files go in one folder (`otgw_capture.py` finds the wheel next to itself). They are the same
+   files as in the flash zip, so the zip still works.
    The SAT section is headed `## SAT is off by default` (Robert, 2026-12-05, TASK-3281: SAT is no longer called experimental). It states plain facts: off by default,
    opt-in, what changed in SAT, what was checked and what was not (for example no real boiler on this build). No "experimental", no "beta feature", no "use at your own
    risk", no marketing word.
@@ -257,17 +262,21 @@ Build evidence is ledger lines, not chat: the developer adds the `build` line (h
    them up by name and writes them to an ESP8266 with `--erase-all`. They stay
    inside the flash zip under their own names. `scripts/beta_publish.py` refuses
    an asset name a 1.x tool matches (`loose_asset_violations()`).
+   The capture tools are the one set that IS uploaded loose, and SHA256SUMS lists them: `capture-mqtt-debug.bat`, `capture-mqtt-debug.sh`,
+   `capture-mqtt-debug-macos.sh`, `otgw_capture.py`, the `scripts/<name>.py` modules it imports (`sat_log_to_csv.py`) and the paho wheel. Each upload is the member
+   of the same name in the flash zip (what was built and soaked). Before any draft exists the script refuses when a member is missing, when it differs from the
+   file in the release commit (text after CRLF to LF, the wheel byte for byte) or when a `.sh` launcher has CRLF line endings.
 4. Draft prerelease:
    ```bash
    gh release create v<semver>-beta.N --draft --prerelease --latest=false --verify-tag \
      --title "v<semver>-beta.N (<short theme>)" \
      --notes-file docs/releases/RELEASE_NOTES_<semver>-beta.N.md \
      build/OTGW-firmware-esp32-combo-<v>-flash.zip \
-     build/...-merged-full.bin build/....elf build/OTGW-safeboot-<v>.bin "$SCRATCH/SHA256SUMS"
+     build/...-merged-full.bin build/....elf build/OTGW-safeboot-<v>.bin "$SCRATCH/capture/"* "$SCRATCH/SHA256SUMS"
    gh release view v<semver>-beta.N --json isDraft,isPrerelease,assets \
      --jq '{d:.isDraft,p:.isPrerelease,a:[.assets[]|"\(.name) \(.size)"]}'
    ```
-   Sizes must equal `build/`. The flash zip carries the capture tools and flash
+   Sizes must equal `build/` (and `$SCRATCH/capture/`, the capture members extracted from the flash zip). The flash zip carries the capture tools and flash
    scripts (check with `zipfile`). Anything off: stop and ask, do not publish.
    **Body limit:** GitHub refuses a body over 125000 characters (HTTP 422 "body is too long"),
    and the cumulative notes file passes that (beta.250: 163 KB). Then build the body from the file:
@@ -279,12 +288,28 @@ Build evidence is ledger lines, not chat: the developer adds the `build` line (h
 
 #### Pages manifest for the one-click upgrade (TASK-3240, ADR-321)
 
-`scripts/beta_publish.py --pages-dir <local checkout of the Pages branch> --partition-layout <layout> [--needs-usb-from <version>]`
-writes `releases/<tag>/` (manifest and images) and `channels.json` there and re-reads every file against the manifest
-(step 3b); a mismatch refuses the release. `--require-pages` refuses a release without it. The script never pushes the
-directory. Until Robert has said yes by DM to enabling GitHub Pages for rvdbreemen/OTGW-firmware and to pushing its branch
-(a hard stop, one action each), leave `--require-pages` off and do not push the Pages branch. The format is
-`docs/design/oneclick-manifest-schema.md`.
+Every public beta also updates the Pages branch, or the in-app update never offers it: the "Update from GitHub" page reads `channels.json` on
+`https://rvdbreemen.github.io/OTGW-firmware/`, and betas 574 and 581 went out without their Pages push, so a unit on beta.577 was told "There is no newer
+release" (2026-12-10). **Standing permission** (Robert, DM 1580549858341818459, 2026-12-10, his answer to the coordinator's DM 1580529322874249319):
+"B, you need to make SURE that with a public beta release the gh-pagina gets updated, otherwise the in-app update does NOT work. So do B! You have my
+persmission to always do that from now on, make it a default of the beta_publish.py script!" It covers the gh-pages push of every public 2.x BETA and nothing
+else: a stable release (`/release-2x`) keeps its own per-action yes, and `beta_publish.py` refuses a stable tag.
+
+`scripts/beta_publish.py` therefore does it by default (`--dry-run` prepares and commits in a scratch clone and pushes nothing):
+1. Step 3c: clone `origin/gh-pages` into the scratch directory (never a worktree), write `releases/<tag>/` (manifest and images) and `channels.json`, re-read
+   every file against the manifest, commit. `--partition-layout` and `--needs-usb-from` default to the previous beta's manifest when
+   `partitions_otgw_esp32.csv` is unchanged since its githash; otherwise the script refuses and asks for them. The format is
+   `docs/design/oneclick-manifest-schema.md`.
+2. Step 7 verifies the draft, step 7b makes ONE normal push (`HEAD:gh-pages`, never forced) and runs `scripts/check_pages_release.py --no-release --zip <flash zip>
+   --sums <SHA256SUMS> --pages-commit <sha>` until it passes: channels.json names the tag, the images equal the soaked sha256 and the zip entries, the Pages
+   build is built.
+3. Step 8 publishes, step 9 re-downloads, step 9b runs the same check on the published release. The report prints the `pages` line with the old and new commit.
+4. A failure after the push exits non-zero, prints `PAGES WAS PUSHED` with the two revert commands (a `git revert` and a normal push) and writes a ledger line.
+   It never reverts by itself: run the printed commands, or fix forward with the next beta.
+5. `--no-pages` skips the step with a loud line (the in-app update will not see this beta until channels.json is pushed by hand). It cannot be combined with
+   `--pages-dir` (a local-only directory, nothing pushed) or `--require-pages` (now the default, kept so old command lines still work).
+   `--no-pages` is the exception and needs a reason: name it, and the reason, in the report to the coordinator, and push channels.json by hand
+   before the announcement. Without a reason the Pages step stays on.
 
 ### Phase 5: Publish and verify
 
@@ -308,7 +333,11 @@ directory. Until Robert has said yes by DM to enabling GitHub Pages for rvdbreem
    gh api repos/rvdbreemen/OTGW-firmware/releases/latest --jq .tag_name   # still the 1.x stable
    curl -sL -o "$TMP/dl.zip" "https://github.com/rvdbreemen/OTGW-firmware/releases/download/v<semver>-beta.N/<zip name with + as %2B>"
    sha256sum "$TMP/dl.zip"                                                # equals SHA256SUMS
+   python -I scripts/check_pages_release.py --tag v<semver>-beta.N --expect-app-sha256 <soaked sha256> --wait 900   # GET only; PASS or stop
+   gh release view v<semver>-beta.N --json assets --jq '[.assets[].name]'    # the capture files and the wheel are there
    ```
+   `scripts/beta_publish.py` runs the Pages check itself (steps 7b and 9b) and re-downloads every asset, the loose capture files included (step 9); run these by
+   hand after a manual publish, or when the script reported `pages: SKIPPED`.
 3. Message the peers: "beta.N tag out", dev is free. The bench unit stays on the release build
    overnight unless the next slot needs a newer candidate soaked on it (the next slot then skips
    when nothing newer had its hour there).
@@ -374,7 +403,7 @@ Every post (the #alpha-testing zip post, the #beta-testing announcement) gets it
    - before you flash: save settings, USB first flash for a new S3 Mini
      (`flash_otgw.bat` / `./flash_otgw.sh`, menu choice 2 = factory reset, then type ERASE), `/update` with the zip on
      a 2.0.0 unit, port 25238 opt-in, read Breaking changes + Known issues
-   - how to report (here or a GitHub issue, the capture upload zip)
+   - how to report (here or a GitHub issue; the capture tool is a download on the release page, all its files in one folder, and the upload zip it makes)
    After sending, read the channel back and check the text arrived intact (every part, in order).
    Record the message ids of all parts in the tracking task; the next release starts its
    change list from this post.

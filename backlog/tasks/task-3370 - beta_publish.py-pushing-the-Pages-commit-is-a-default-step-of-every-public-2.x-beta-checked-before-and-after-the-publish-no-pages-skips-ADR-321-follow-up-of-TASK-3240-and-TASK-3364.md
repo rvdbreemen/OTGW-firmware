@@ -8,7 +8,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-10T12:10:37Z'
-updated_date: '2026-12-10T12:14:16Z'
+updated_date: '2026-12-10T12:51:48Z'
 labels:
   - release
 milestone: 2.0.0
@@ -32,3 +32,9 @@ Why: betas 574 and 581 were published without their Pages step, so channels.json
 - [ ] #5 A dry run does everything except the push: it prepares and commits in the scratch clone, prints git diff --stat origin/gh-pages HEAD, and pushes nothing
 - [ ] #6 Host tests (tests/test_beta_publish_pages.py or a new file) are red on the old script (no Pages step) and green on the new one for: the push happens exactly once between draft and publish; a refused push stops before the publish; a failed check exits non-zero; a failed publish after the push prints the revert; a second run on already-pushed content makes no new commit; --no-pages; the dry run pushes nothing. python scripts/run_tests.py and python evaluate.py --quick show no new failure
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-10 13:5x evidence (commit 09b66c74d on lane/ba-pagesdefault, not pushed). Rehearsal in the throw-away test world (repo, bare origin with a gh-pages branch, fake gh, recording Pages check; no network, no real release), output sent to the coordinator: A dry run: clone of origin/gh-pages in the scratch dir, one commit on top, diff stat printed (channels.json, releases/<old> removed, releases/<new> added), origin gh-pages tip unchanged, 0 Pages checks. B real run: [7] draft ok, [7b] pages pushed gh-pages 27fa14c61..74544eb3f, [7b] check PASS on the draft (called with --no-release --zip --sums --pages-commit; at that moment the draft flag was True and origin gh-pages already at the new tip), [8] published, [9] re-download, [9b] check PASS on the published release (draft flag False). C failed check after the push: exit 2, release stays a draft, stderr 'PAGES WAS PUSHED' with the two revert commands, both run as printed (exit 0 and 0): channels.json back to the previous beta, gh-pages has 3 commits (old tip, new, revert). D --no-pages: loud [3c] line, report line 'pages : SKIPPED', gh-pages untouched. Read-only against the REAL gh-pages (clone, nothing pushed) with the beta.584 build files: prev tip 630c9e852, layout safeboot3 and needs_usb_from 2.0.0-beta.522 taken from the live manifest, partition-table check against the real history passed, result 'nothing to commit: the live Pages images equal the build files'. Tests: tests/test_beta_publish_pages_default.py 17 of 19 red on the old script (the 2 that pass are guards), green on the new; the crash/Ctrl+C test is red (0 != 1 revert notes) on a mutant with the old 'except Refuse', green on the real code. Bug found by the tests: shutil.rmtree(ignore_errors=True) leaves a clone with read-only git pack files on Windows, so a second run with the same --scratch failed to clone; fixed with rmtree_force and a regression test. Known limits, not implemented: no downgrade guard (if channels.json already names a NEWER beta than the one being published, publish() moves the channel back); the tag and draft stay after a failure (the tag is burned, next beta).
+<!-- SECTION:NOTES:END -->

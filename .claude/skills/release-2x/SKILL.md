@@ -201,6 +201,9 @@ The build hashes, the bench results and the long run are ledger lines written by
    (stable tags only; it re-reads every image, refuses a missing file, a size or sha256 that differs from the manifest, and a channels.json that
    does not name this release; exit 2 = refused, stop the release). `--verify-only` re-reads an already published tag. The script never pushes:
    pushing the Pages branch is a hard stop, only after Robert's yes by DM naming that action. Format: `docs/design/oneclick-manifest-schema.md`.
+   Robert's standing permission of 2026-12-10 (DM 1580549858341818459) to push the Pages branch with every public beta covers BETAS ONLY
+   (`/beta-release-2x`, `scripts/beta_publish.py`); it does not extend to a stable release. After the push, run
+   `python -I scripts/check_pages_release.py --tag vX.Y.Z --expect-app-sha256 <sha256 of the .ino.bin> --wait 900` (GET only) and stop on a FAIL.
 5. Publish (draft URL is `untagged-<id>`):
    ```bash
    gh release edit untagged-<id> --draft=false --tag v<v> --latest=<true|false per checkpoint 1>

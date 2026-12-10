@@ -7,7 +7,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-09T23:12:09Z'
-updated_date: '2026-12-10T06:55:59Z'
+updated_date: '2026-12-10T12:27:20Z'
 labels:
   - webui
   - remote-telemetry
@@ -42,4 +42,6 @@ Web UI part of ADR-336 (Proposed). Robert 2026-12-09: the location is a general 
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-10 otgw-architect: ADR-336 is Accepted (Robert, interactive 07:45 via the BlueFlame session, relayed by the coordinator). The open question of AC7 is answered: cancelling the location dialog on the way to switching telemetry on means "not now" (Robert, about 07:49: "A: Niet nu (Recommended)"): telemetry stays off, no final ADR-299 "No", and no extra web UI code (remotetelemetryasked is not written on cancel).
+
+2026-12-10 13:17, from the coordinator, relaying otgw-ux-designer (copy file OTGW-field-data/ux-satnav-2026-12-09/COPY-location-ux.md, section 3.6 'A board without PSRAM' and section 5 point 8; Robert's rule of 2026-12-10, TASK-3369): on a board without PSRAM the location dialog, the saved message, the row hint and the Location card must contain NO text about telemetry. Omit loc.tel_title and the loc.tel footer, loc.saved_tel, loc.row_hint_set and loc.optout_tel_note; use the two new whole-string keys loc.card_desc_nopsram and loc.confirm_body_nopsram (EN, nl, de, el). The B1/B2/B3/C keys (loc.treq_*, rtel.loc_*, loc.tel_on_*) must never be reached without PSRAM. Use the health answer (rtel.psram, the same source as the Settings card) and show no telemetry text at all while it is not known yet. Test to write with the implementation: with psram false, no text of the dialog, the saved message, the row hint or the Location card contains 'telemetry'. Not urgent; it follows when this task is picked up.
 <!-- SECTION:NOTES:END -->
