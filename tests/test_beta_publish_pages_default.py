@@ -41,6 +41,10 @@ def git_env_sh(cwd, *a):
     return sh(cwd, *a)
 
 
+def _interrupt(_tools):
+    raise KeyboardInterrupt()
+
+
 class PagesWorld(World):
     """World plus an origin gh-pages branch that names an older beta, as the real one did before the push."""
 
@@ -468,6 +472,82 @@ class PushOutcome(Base):
         self.assertIn("UNKNOWN", text)
         self.assertIn("ls-remote origin refs/heads/gh-pages", text)
         self.assertIn("revert --no-edit", text)
+
+    # --- the remote read that runs inside the failure handler (second reviewer, finding 1) -----------------------------------------
+    @staticmethod
+    def probe_behaves(stack, how, seen):
+        """Replace the one subprocess.run that asks origin where gh-pages is (git ls-remote in a pages clone); everything else runs for real."""
+        real = subprocess.run
+
+        def run(cmd, *a, **kw):
+            if isinstance(cmd, list) and "ls-remote" in cmd and any("pages-" in str(c) for c in cmd):
+                seen.append(kw)
+                return how(cmd, kw)
+            return real(cmd, *a, **kw)
+        stack.enter_context(mock.patch.object(subprocess, "run", run))
+
+    @staticmethod
+    def hangs(cmd, kw):
+        """A dead network: no answer. Without a timeout the real call never returns, so the stub says so instead of hanging the test."""
+        if kw.get("timeout") is None:
+            raise AssertionError("git ls-remote runs without a timeout: on a dead network the failure note would never be printed")
+        raise subprocess.TimeoutExpired(cmd, kw["timeout"])
+
+    @staticmethod
+    def second_ctrl_c(cmd, kw):
+        raise KeyboardInterrupt()
+
+    def landed_then_interrupted(self, how):
+        """The push lands, Ctrl+C hits right after it, and the read of origin that follows behaves as `how` says. Returns what was printed."""
+        w = PagesWorld(self)
+        w.two_dry_runs_on_record()
+        seen, ledger = [], []
+        with ExitStack() as st:
+            self.around_the_push(st, after=_interrupt)
+            self.probe_behaves(st, how, seen)
+            st.enter_context(mock.patch.object(bp, "ledger_publish_line", lambda build, fact, evidence="": ledger.append((fact, evidence))))
+            calls = self.recorded(st, "pages_revert_note", "pages_not_landed_note", "pages_unknown_note")
+            with self.assertRaises(KeyboardInterrupt):
+                go(w, "--yes-publish")
+        return calls, seen, ledger
+
+    def test_a_hanging_remote_read_times_out_and_the_unknown_note_still_prints(self):
+        calls, seen, ledger = self.landed_then_interrupted(self.hangs)
+        self.assertEqual(len(seen), 1)
+        self.assertTrue(0 < seen[0]["timeout"] <= 120, seen[0].get("timeout"))
+        self.assertEqual(seen[0]["env"]["GIT_TERMINAL_PROMPT"], "0", "git must not wait for a password prompt in the failure handler")
+        (text,) = calls["pages_unknown_note"]
+        self.assertIn("UNKNOWN", text)
+        self.assertIn("revert --no-edit", text)
+        self.assertTrue(any("UNKNOWN" in f for f, _ in ledger), ledger)
+
+    def test_a_second_ctrl_c_during_the_remote_read_does_not_lose_the_notes(self):
+        calls, seen, ledger = self.landed_then_interrupted(self.second_ctrl_c)
+        (text,) = calls["pages_unknown_note"]
+        self.assertIn("UNKNOWN", text)
+        self.assertIn("revert --no-edit", text)
+        self.assertTrue(any("UNKNOWN" in f for f, _ in ledger), ledger)
+
+    def test_a_real_failing_git_gives_the_unknown_note(self):
+        """No stub: after the push origin really cannot be read (the clone's origin points at a path that is gone). Green on the code
+        from before this finding too: the non-zero exit path was always right; it is pinned here because no test ran it."""
+        w = PagesWorld(self)
+        w.two_dry_runs_on_record()
+
+        def break_origin_then_interrupt(t):
+            sh(t.repo, "git", "remote", "set-url", "origin", str(w.tmp / "gone.git"))
+            raise KeyboardInterrupt()
+        ledger = []
+        with ExitStack() as st:
+            self.around_the_push(st, after=break_origin_then_interrupt)
+            st.enter_context(mock.patch.object(bp, "ledger_publish_line", lambda build, fact, evidence="": ledger.append((fact, evidence))))
+            calls = self.recorded(st, "pages_revert_note", "pages_not_landed_note", "pages_unknown_note")
+            with self.assertRaises(KeyboardInterrupt):
+                go(w, "--yes-publish")
+        (text,) = calls["pages_unknown_note"]
+        self.assertIn("UNKNOWN", text)
+        self.assertEqual(calls["pages_revert_note"] + calls["pages_not_landed_note"], [])
+        self.assertTrue(any("UNKNOWN" in f for f, _ in ledger), ledger)
 
 
 class AfterThePush(Base):

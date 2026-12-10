@@ -380,6 +380,7 @@ def capture_assets(tools, rev, zip_path):
 
 
 PAGES_BRANCH = "gh-pages"
+PAGES_PROBE_TIMEOUT = 30        # seconds the read of origin gets after a failed Pages push
 PAGES_PARTITION_TABLE = "partitions_otgw_esp32.csv"   # the file that defines the partition_layout the images need
 PAGES_WAIT_SECONDS = 900                              # how long the Pages check may wait for GitHub's Pages build
 
@@ -532,9 +533,15 @@ def pages_revert_note(plan, tag, semver):
 
 
 def pages_remote_tip(plan):
-    """The commit origin/gh-pages is at right now, or None when it cannot be read."""
-    p = subprocess.run(["git", "-C", str(plan["dir"]), "ls-remote", "origin", f"refs/heads/{PAGES_BRANCH}"],
-                       capture_output=True, text=True, encoding="utf-8", errors="replace")
+    """The commit origin/gh-pages is at right now, or None when it cannot be read (non-zero exit, timeout, no git, a second Ctrl+C).
+    This runs inside the failure handler, on the network that probably just failed: it must neither hang nor raise, or the notes
+    that say what state Pages is in are never printed. It never prompts for a password either."""
+    try:
+        p = subprocess.run(["git", "-C", str(plan["dir"]), "ls-remote", "origin", f"refs/heads/{PAGES_BRANCH}"],
+                           capture_output=True, text=True, encoding="utf-8", errors="replace", stdin=subprocess.DEVNULL,
+                           timeout=PAGES_PROBE_TIMEOUT, env={**os.environ, "GIT_TERMINAL_PROMPT": "0"})
+    except BaseException:       # the original failure is re-raised by the caller; this read only decides which note to print
+        return None
     words = p.stdout.split()
     return words[0] if p.returncode == 0 and words else None
 
