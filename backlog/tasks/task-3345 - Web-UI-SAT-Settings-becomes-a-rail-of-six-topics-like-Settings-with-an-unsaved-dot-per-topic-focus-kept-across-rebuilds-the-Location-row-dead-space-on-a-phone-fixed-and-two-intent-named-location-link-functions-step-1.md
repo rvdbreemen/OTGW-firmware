@@ -8,7 +8,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-09T23:22:35Z'
-updated_date: '2026-12-10T05:27:16Z'
+updated_date: '2026-12-10T05:36:32Z'
 labels:
   - webui
 milestone: 2.0.0
@@ -113,4 +113,23 @@ Rejected or adapted by the editor, one-line reason each:
 Checks after applying: git diff --stat i18n/de.json = 6 insertions, 6 deletions (only those lines, CRLF kept, key set unchanged); sat-rail-structure 5/5, sat-rail-layout 2/2, sat-moved-card 4/4, sat-settings-i18n-3284 4/4, i18n-lang 6/6, i18n-no-hardcoded 3/3, i18n-followups 4/4, i18n-telemetry-consent-sync 10/10 (one file per call, chrome 0 before and after); R10 matrix for de (pill text changed): 72 renders, 0 violations, rail 138 px at 320/375, longest label 10, min contrast 4.75; design-system drift exit 0.
 Cross-language note for the el run: el weather_desc says 'καλοκαιρινή λειτουργία' while the el pack names the setting 'Θερινή διακοπή θέρμανσης' (summer_simmer); nl is consistent ('zomerstand' = 'Automatische zomerstand').
 NOT verified: no native speaker has read these texts; model agents only. el follows.
+
+AC10 skill review, language el (2026-12-10 06:3x), same scoped workflow (run wf_59b8aedd-1c0, 3 agents, journal C:\Users\rvdbr\.claude\projects\D--Users-Robert-Documents-GitHub-RvdB-OTGW-firmware\f1fafa03-7939-46ad-a89a-e59de20dd2bb\subagents\workflows\wf_59b8aedd-1c0\journal.jsonl). Opt-in as in the nl note (Robert's DM "A", id 1580452141686853664).
+Result el: 8 of 21 texts changed, 13 unchanged. Both reviewers flagged weather_desc: 'καλοκαιρινή λειτουργία' (summer mode) is not the pack's name for the setting in that topic ('Θερινή διακοπή θέρμανσης', settings.group.summer_simmer), the same class of defect the de review found. Other changes: extras pill Επιπλέον -> Πρόσθετα (adverb used as a section name, 8 chars), extras_desc 'νεότερη έκδοση του firmware', heating_desc without the English serial comma, system_desc and thermostat_desc in the polite plural the glossary asks for, sat_moved 'οργανωμένες σε ενότητες' (ταξινομημένες reads as ranked), sat_open_btn 'Άνοιγμα Ρυθμίσεων SAT' (capital marks the genitive of the tab name).
+Judgement calls to note: (1) the editor rejected reviewer B's '(PV)' addition and 'ανάβει και σβήνει': the pack writes PV as φωτοβολταϊκά everywhere and κύκλος καυστήρα is the glossary term. (2) heating_desc drops the comma before 'και'; with 'ρυθμίζει' taking an accusative object and 'η ενίσχυση' in the nominative the list still parses, but I am not a native reader.
+Before -> after:
+- h_mon.sat_topic_system_desc: "Με τι θερμαίνεται ο χώρος: ο τύπος συσκευής και τα στοιχεία του λέβητα με τα οποία υπολογίζει το SAT." -> "Με τι θερμαίνεστε: ο τύπος συσκευής και τα στοιχεία του λέβητα που χρησιμοποιεί το SAT στους υπολογισμούς του."
+- h_mon.sat_topic_thermostat_desc: "Πώς συνεργάζεται το SAT με τον θερμοστάτη και ποιες θερμοκρασίες αντιστοιχούν στις προρυθμίσεις." -> "Πώς συνεργάζεται το SAT με τον θερμοστάτη σας και ποιες θερμοκρασίες αντιστοιχούν στις προρυθμίσεις."
+- h_mon.sat_topic_weather_desc: "Εξωτερικές συνθήκες: τοποθεσία, καλοκαιρινή λειτουργία, ανοιχτά παράθυρα και ηλιακά κέρδη." -> "Εξωτερικές συνθήκες: τοποθεσία, θερινή διακοπή θέρμανσης, ανοιχτά παράθυρα και ηλιακά κέρδη."
+- h_mon.sat_topic_heating_desc: "Η καμπύλη θέρμανσης, πώς το SAT ρυθμίζει τους κύκλους του καυστήρα, και η ενίσχυση από φωτοβολταϊκά." -> "Η καμπύλη θέρμανσης, πώς το SAT ρυθμίζει τους κύκλους του καυστήρα και η ενίσχυση από φωτοβολταϊκά."
+- h_mon.sat_topic_extras: "Επιπλέον" -> "Πρόσθετα"
+- h_mon.sat_topic_extras_desc: "Προσομοίωση και κάθε ρύθμιση που προσθέτει ένα νεότερο firmware." -> "Προσομοίωση και όσες ρυθμίσεις προσθέτει μια νεότερη έκδοση του firmware."
+- settings.sat_moved: "Οι ρυθμίσεις SAT βρίσκονται στη σελίδα SAT, στην καρτέλα «Ρυθμίσεις SAT», ταξινομημένες σε ενότητες." -> "Οι ρυθμίσεις SAT βρίσκονται στη σελίδα SAT, στην καρτέλα «Ρυθμίσεις SAT», οργανωμένες σε ενότητες."
+- settings.sat_open_btn: "Άνοιγμα ρυθμίσεων SAT" -> "Άνοιγμα Ρυθμίσεων SAT"
+Rejected or adapted by the editor, one-line reason each:
+- h_mon.sat_topic_heating_desc (B: "Η καμπύλη θέρμανσης, πώς το SAT ανάβει και σβήνει τον καυστήρα και η ενίσχυση από φωτοβολταϊκά (PV)."): The double «και» chain makes the list hard to parse, κύκλοι καυστήρα is the glossary term, and the pack writes PV as φωτοβολταϊκά everywhere (the 3284 test does not require PV in el), so «(PV)» would be the only Latin PV in the pack.
+- settings.sat_moved (A: "Οι ρυθμίσεις SAT βρίσκονται στη σελίδα SAT, στην καρτέλα «Ρυθμίσεις SAT», χωρισμένες σε ενότητες."): Valid, but «οργανωμένες» reads slightly more natural for a UI hint; B's variant chosen.
+Checks after applying (the first test round ran on the unchanged pack because my apply step failed on a path; I caught it from the empty git diff and reran everything): git diff --stat i18n/el.json = 8 insertions, 8 deletions (only those lines, CRLF kept, key set unchanged); sat-rail-structure 5/5, sat-rail-layout 2/2, sat-moved-card 4/4, sat-settings-i18n-3284 4/4, i18n-lang 6/6, i18n-el-review-3047 4/4, i18n-no-hardcoded 3/3, i18n-followups 4/4, i18n-telemetry-consent-sync 10/10, one file per call, otgw-cdp chrome 0 before each and 0 after all (a foreign Chrome from another session ran at 06:32:46 and I waited for the slot); design-system drift exit 0.
+Final R10 matrix on the end state of all three packs (en, nl, de, el x 6 widths x light/dark x 6 topics): 288 renders, 0 violations, rail 138 px at 320/375/390 in every language, longest label 11 characters, min contrast 4.75; evidence refreshed in OTGW-field-data/ux-3345-2026-12-10 (r10-matrix.json, rail-*-375-light.png, synthetic data). I looked at the el and de 375 px screenshots: six pills in three rows, hints read as intended.
+Summary of the skill review over the three languages: 21 of 63 texts changed (nl 7, de 6, el 8), commits a6763d8fa (nl), b0f593c2b (de) and the el commit after this note; 3 runs, 9 opus agents, about 993k subagent tokens in total. What was NOT done: no native speaker read any of the 63 texts; the review was by model agents on hand-written first translations, and the skill's Translate stage did not run (strings already existed; sync would have found 0 missing keys).
 <!-- SECTION:NOTES:END -->
