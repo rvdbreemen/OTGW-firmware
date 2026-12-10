@@ -959,7 +959,10 @@ def run(args, gh_cmd):
 
 
 def main(argv=None, gh_cmd=None):
-    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0],
+                                 epilog="Pages: gh-pages is pushed by default with every public 2.x beta (Robert, DM 1580549858341818459, 2026-12-10), "
+                                        "checked before and after the publish; --no-pages switches it off. A stable release (/release-2x) is out of "
+                                        "scope and keeps its per-action yes: this script refuses a stable tag.")
     ap.add_argument("--tag", required=True, help="v2.0.0-beta.N")
     ap.add_argument("--release-commit", required=True)
     ap.add_argument("--build-dir", default="build")

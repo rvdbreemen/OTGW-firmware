@@ -314,6 +314,17 @@ class Refusals(Base):
         self.refused(w, w.names["fs"], "--dry-run", pages=True)
 
 
+class Help(unittest.TestCase):
+    def test_help_says_pages_is_the_default_and_stable_releases_are_out_of_scope(self):
+        """AC4 of TASK-3370: the --help text names the scope of Robert's standing permission (betas only)."""
+        script = Path(bp.__file__).resolve()
+        text = subprocess.run([sys.executable, "-I", str(script), "--help"], capture_output=True, text=True, encoding="utf-8",
+                              errors="replace", env={**os.environ, "COLUMNS": "200"}).stdout
+        flat = " ".join(text.split())
+        self.assertIn("gh-pages is pushed by default", flat)
+        self.assertIn("stable release (/release-2x) is out of scope and keeps its per-action yes", flat)
+
+
 class Where(Base):
     """Where the Pages clone lives and which repository it is pushed to (reviewer findings 2 and 8)."""
 
