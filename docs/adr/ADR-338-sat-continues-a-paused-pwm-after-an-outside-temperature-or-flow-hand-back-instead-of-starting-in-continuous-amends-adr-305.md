@@ -166,6 +166,11 @@ This amends ADR-305 rule 1, its Must "Start every heating start in continuous mo
 - While handed back from PWM, the control mode shown in the status and over MQTT is `pwm`, not `off`. The flags `outside_temp_missing` and `flow_temp_missing` say SAT is not in control. The docs for those fields need one line.
 - The ADR-323 verdict risk carries over (Exceptions). Whether the cycle tracker classifies a flame-off during the hand-back is for the implementer to check and state in the task.
 
+**Ordering:**
+
+- A boiler fault is evaluated before the flow hand-back; the fault stop (TASK-3328) lands first, or in the same build with an explicit fault-first check (delivery order set by the coordinator, 2026-12-10). Reason: the loop calls `satRestartStep()` and returns before its fault check (`SATcontrol.ino:8444` and `:8618` on origin/dev `034f45d48`; `:8488` and `:8662` on `lane/sat-close` `f8427bcb0`), and no hand-back branch in `satRestartStep()` reads the fault bit (outside temperature `:4529-4535` on `034f45d48`; flow `:4566-4580` on `f8427bcb0`). Shipped alone, a fault together with a missing flow would hand the boiler back instead of stopping it, against entry 623 (no hand-back while the fault bit is set).
+- Whether a fault also goes before the outside-temperature and OpenTherm-loss hand-backs is not decided: entry 623 leaves that order open (ADR-333 OQ8, gap a). This ADR does not assume it.
+
 ## Open Questions
 
 - [x] OQ1 (Sergeant D, through BlueFlame): the scope. Resolved by entry 626 (Q-HANDBACK4 = A, both): the rule covers the outside-temperature hand-back and the flow hand-back. Question 1580521524883099792; answer 1580545727308890244, a reply to it (reply link read back from Discord in this session).
@@ -221,6 +226,7 @@ Your choice, please: A or B?
 - Register entries 594, 605, 622, 624, 626, 426, 344, 347, 348 (private register, cited by number only).
 - Discord #dev-sat-mqtt questions: Q-START1b 1580483931235426447, Q-HANDBACK1 1580484147737010219 (opened 2026-12-10).
 - `src/OTGW-firmware/SATcontrol.ino` at origin/dev `19ca0c318`: `:1719`, `:1805-1822`, `:1838`, `:1843`, `:1869`, `:4131-4140`, `:4145`, `:4297`, `:4315`, `:4320`, `:4322`, `:4424-4431`, `:4529`, `:4533`, `:4541-4546`, `:6464`, `:8514-8516`, `:8865`, `:8965-8967`.
+- `src/OTGW-firmware/SATcontrol.ino` is unchanged between `19ca0c318` and origin/dev `034f45d48` (`git diff --stat` empty, 2026-12-10), so those lines hold at `034f45d48`; Ordering cites `:4529-4535`, `:8444`, `:8618` there and `:4566-4580`, `:8488`, `:8662` on `lane/sat-close` `f8427bcb0`.
 - `src/OTGW-firmware/SATcontrol.ino` at `lane/sat-close` `f8427bcb0` (unpushed): `:4585`.
 - SAT 5.1.0 `custom_components/sat/heating_control.py:254-264`, `:266-287`; `demand_control.py:515-518`, `:942-956`, `:984-997`; `pwm.py:132-144`, `:193-199`, `:215-236`; `types.py:98-103`; `const.py:33`; `fail_safe.py:49-60`; `coordinator/__init__.py:378-392`; `coordinator/serial/__init__.py:259-265`; `coordinator/mqtt/opentherm.py:263-270` at `9c2fad9`. Second reader: otgw-poc-dev, 2026-12-10.
 - TASK-3036 (flow hand-back), TASK-3255 (ADR-323 pause).

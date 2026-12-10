@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-22T16:43:00Z'
-updated_date: '2026-12-10T11:27:50Z'
+updated_date: '2026-12-10T11:34:02Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -72,4 +72,6 @@ Source: entry 471 in the private SAT register (Sergeant D, Q-470a answer 1: an I
 2026-12-10 10:3x otgw-architect: ADR-338 Context on SAT 5.1.0 (9c2fad9) rewritten after the second read by otgw-poc-dev (confirmed): release only after a 600 s hold (const.py:33, fail_safe.py:54-57) for boiler, outside, rooms or inside temperature; suspend() only on the first release call (heating_control.py:257-259) and PWM stays enabled (pwm.py:132-144); what the release sends depends on the coordinator (serial CS=0 MM=-, MQTT OpenTherm CS=0 MM=T, base class heating off); resume follows the off time and cycles-per-hour limit (pwm.py:215-236). A missing flow has no hold or release in 5.1.0 (pwm.py:193-199 sets IDLE): no counterpart to entry 624, no match claimed.
 
 2026-12-10 12:3x otgw-architect: ADR-338 OQ1 (scope) resolved by entry 626 (Q-HANDBACK4 = A, both hand-backs; question 1580521524883099792, answer 1580545727308890244 reply-linked, read back over Discord REST). OQ3 (release of 622/624/626) asked as Q-REL1 (1580545799241207882); a reply followed without a reply link (1580545901640810570), not in the register, OQ3 stays open. OQ5 now waits on OQ3 and OQ6. Entry number 626 as announced by the coordinator; check it in the register before the push. ADR-338 stays Proposed.
+
+2026-12-10 12:3x otgw-architect: ADR-338 and ADR-333 Consequences get an Ordering block: a boiler fault is evaluated before the flow hand-back; TASK-3328 (fault stop) lands first or in the same build with an explicit fault-first check (coordinator sequencing 12:32). Lines opened: loop satRestartStep() :8444 / fault check :8618 on origin/dev 034f45d48 (SATcontrol.ino identical to 19ca0c318); :8488 / :8662 on lane/sat-close f8427bcb0; no hand-back branch reads the fault bit (outside :4529-4535, flow :4566-4580). Scoped to the flow hand-back: entry 623 gap (a) leaves the order against the outside-temperature and OT-loss hand-backs open, so 'before any hand-back' is not written.
 <!-- SECTION:NOTES:END -->

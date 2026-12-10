@@ -141,6 +141,11 @@ This replaces the keep-control consequence of entries 218 and 241 (PWM idle, con
 - **Status surface grows** by one flag and one MQTT topic. MQTT.md, the REST docs and the web UI status need a line.
 - **Not verified on a real boiler** with a real flow-sensor fault. The bench can only simulate a Data-Invalid reply.
 
+**Ordering:**
+
+- A boiler fault is evaluated before the flow hand-back of this ADR; the fault stop (TASK-3328) lands first, or in the same build with an explicit fault-first check (delivery order set by the coordinator, 2026-12-10). Reason: the loop calls `satRestartStep()` and returns before its fault check (`SATcontrol.ino:8444` and `:8618` on origin/dev `034f45d48`; `:8488` and `:8662` on `lane/sat-close` `f8427bcb0`), and no hand-back branch in `satRestartStep()` reads the fault bit (outside temperature `:4529-4535` on `034f45d48`; flow `:4566-4580` on `f8427bcb0`). Shipped alone, this hand-back would hand the boiler back on a fault with a missing flow instead of stopping it, against entry 623.
+- The order against the outside-temperature and OpenTherm-loss hand-backs stays open (OQ8, gap a).
+
 ## Open Questions
 
 - [x] OQ1 (Sergeant D, through BlueFlame): when the flow comes back, does SAT take control back through its normal start (continuous, ADR-305)? This ADR assumed yes (entry 472 "to confirm when the rule is built"). Answered 2026-12-10 by Sergeant D, entry 624 (Q-HANDBACK1 = A, Discord 1580511504816537734, a reply to 1580484147737010219): no; SAT goes back to the mode it had before, PWM if it was in PWM. Worked out in ADR-338.
