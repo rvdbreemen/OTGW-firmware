@@ -1,0 +1,41 @@
+---
+id: TASK-3387
+title: >-
+  Field-proof pilot: facts.json signals, a proof-spec evaluator and one field
+  line per build in the build ledger (TASK-3277 AC2 and TASK-3010 AC5 only)
+status: In Progress
+assignee:
+  - '@claude'
+created_date: '2026-12-10T22:03:55Z'
+updated_date: '2026-12-10T22:10:30Z'
+labels:
+  - tooling
+  - telemetry
+milestone: 2.0.0
+dependencies: []
+ordinal: 1321000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Robert decided interactively on 2026-12-10 at 23:00: field AC 'A: ja, na een pilot'. A field AC can be ticked by a ledger line only for NEW tasks written as field ACs, and only after this pilot works. This task is the pilot: (1) put the daily generator that makes facts.json into the repo (today it lives only in a session scratchpad) and add the numeric signals the pilot needs plus a schema_version; (2) a machine-readable proof spec per task AC (signal, operator, threshold, units, window, minimum units and unit-hours, consecutive days, trigger count, fixed-in githash list, fallback date, noise floor and sample size per signal); (3) a read-only evaluator with no network that writes one PASS, FAIL or INSUFFICIENT line per build into the existing build ledger OTGW-field-data/_builds/<build>.md through scripts/buildledger.py (new type field, atomic append, 4-char unit ids only). Pilot on TASK-3277 AC2 and TASK-3010 AC5 only. The evaluator ticks nothing and reports what, never why. Source: coordinator plan opt_plan.md sections B3, B4 and 4.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 facts.json is produced by a generator that lives in the repo (.claude/skills/dl-remote-telemetry/scripts/), carries schema_version, and holds the pilot signals: largest free heap block minimum, count of heap lines and unit-hours below 8192, REST 503 per route index and per route name from the build's route table at its githash ('unknown' when absent), privacy scan counts for IPv4, MAC, .local and e-mail patterns; a test shows facts.json equals the numbers in the generated facts.md
+- [ ] #2 A proof spec file (one entry per task AC) states signal, operator, threshold, units, window, minimum units, minimum unit-hours (8), consecutive days, trigger count, fixed-in githash list (git merge-base --is-ancestor), the fallback rule (fewer than N units on the build by date D = INSUFFICIENT and the bench AC applies), and per signal the noise floor and the sample size (explain-the-number)
+- [ ] #3 The evaluator is read-only and offline, prints one PASS, FAIL or INSUFFICIENT line per build, never prints PASS below the unit, unit-hour or trigger minimums, counts a unit that goes silent right after a build change as FAIL, lists word hits as REVIEW, and states what it measured, never why
+- [ ] #4 scripts/buildledger.py accepts the type field (TYPES plus tests): atomic append, rejects a line that carries a full telemetry id, only 4-char unit ids in a ledger
+- [ ] #5 Test red on a fixture that should FAIL and green on one that should PASS, plus an INSUFFICIENT fixture, run against the real evaluator; the red run is shown on a version without the check
+- [ ] #6 Pilot run on the 10 Dec 2026 field data for TASK-3277 AC2 and TASK-3010 AC5 writes its lines into the ledger of the builds present; the verdict and what limits it are stated (route names decoded or not)
+- [ ] #7 Nothing is ticked by the evaluator; the limits (6 units, bench units excluded, opt-in bias, 30 d retention, blind to UI, flash assets, PIC behaviour and the browser /ws client, a quiet day proves absence only if the trigger occurred, boot-time and flash-time defects keep the bench OTA githash check) are written into the spec document
+- [ ] #8 python evaluate.py --quick shows no new FAIL and python scripts/run_tests.py is green for the new tests; no full telemetry id or dashboard address appears in any committed file
+<!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Decision, Robert, interactive 2026-12-10 23:00 (relayed by the coordinator at 23:01): field AC 'A: ja, na een pilot'. Rule: a field AC may be ticked by the evaluator's ledger line only for NEW tasks written as field ACs, and only after this pilot works. Pilot scope: TASK-3277 AC2 and TASK-3010 AC5 only. Lane: lane/poc-fieldproof (worktree wt-poc-fieldproof). Plan source: coordinator opt_plan.md sections B3, B4 and 4.
+<!-- SECTION:NOTES:END -->
