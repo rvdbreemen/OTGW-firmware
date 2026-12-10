@@ -7,6 +7,7 @@ status: To Do
 assignee:
   - '@otgw-webui'
 created_date: '2026-12-10T20:10:23Z'
+updated_date: '2026-12-10T20:22:52Z'
 labels:
   - webui
 milestone: 2.0.0
@@ -49,4 +50,12 @@ NOT DETERMINED, open questions: (1) which path the tester used (GitHub Install b
 Bench (pending): the bench-tester measures on .76 whether the main-UI banner shows in the 35 s gap of ota_flash.py between the app step and the web-files step; the coordinator appends the result.
 
 Process: docs-only commit of this task file through a coordinator slot, then no code until AC5 is accepted by Robert (coordinator, 10 Dec 21:04).
+
+Tester follow-up (will_85903, 10 Dec 20:14 UTC = 21:14 local, verbatim): "1 - From 574 to 581. 2 - first used the update page with .ino and .littlefs that gave an error. after that i used the in app update button that did updated but left the system 'hanging' at step 3 where it says: The new firmware is running. Letting it settle: stops at 1 sec. After that I reloaded the page when i received a message for that. it restarted and came with the above message. I just updated to 581 again (being at 581) with the in app update button. resulted in the same problem." His second banner: firmware d4c9b7a (beta.584 app), filesystem 46af8c8 (public beta.574 build; release assets are named ...beta.574+46af8c8-..., published 7 Dec 10:11Z). The first banner had filesystem a16d813 (public beta.581 build).
+
+Settle and in-app facts (read-only on origin/dev 0acf7eda4, update.html): the settle step is a fixed 35 s countdown without traffic (:497-505); after the countdown waitMain(60000) polls GET /api/v2/device/info then GET /info every 1.5 s and needs fwversion equal to the expected build (:437-451). The text stays on "... 1 s" during that wait (no status text after the countdown). On a timeout the message says "within two minutes" and advises "Wait a minute and reload this page" (:422, :461-463). The orchestrator state is only in memory: a reload loses the web files step, while the Try again button (shown for this stop, :955-957) would resume it with the files in memory. After the reload the GitHub path offers nothing (ghChoose needs a strictly newer version). Prevention side is TASK-3384 (priority high); this task is the repair side.
+
+In-app label (facts): Pages held only beta.584 at that time (gh-pages: 558 from 7 Dec, 584 from 10 Dec 12:42; never 574 or 581); the page names the release it installs ("Release 2.0.0-beta.584 (beta) is available", button "Install 2.0.0-beta.584"). The in-app flow writes only the manifest's own fs.bin (584: d4c9b7a) and never an older one, so 46af8c8 was already on the unit. Inference: the second in-app run needs an app older than 584 on the unit (ghChoose offers only a strictly newer version), which fits his USB flash with full erase from an image of beta.574 in between: unit = app 574 + fs 574, then the in-app update took the app to 584 and the settle wait ran into the timeout. The same chain explains the first banner (a16d813 = a beta.581 filesystem that was on the unit from his manual attempt, which "gave an error" at an unknown step). Twice the same failure on the same unit and browser means it is reproducible for him.
+
+Still NOT determined: why the poll in the settle wait got no matching answer for 60 s while a fresh page load right after worked (candidates, all inference: a second restart or a busy 503/429 answer of the new firmware, an auth 401, the network); at which step the manual attempt with the .ino and .littlefs files gave its error; which USB image he used. The bench-tester polls GET /api/v2/device/info once per second from the app boot to +100 s on the next OTA cycle (coordinator relays) and records status and latency per second; the ota_flash 35 s gap measurement on .76 stays as noted above.
 <!-- SECTION:NOTES:END -->
