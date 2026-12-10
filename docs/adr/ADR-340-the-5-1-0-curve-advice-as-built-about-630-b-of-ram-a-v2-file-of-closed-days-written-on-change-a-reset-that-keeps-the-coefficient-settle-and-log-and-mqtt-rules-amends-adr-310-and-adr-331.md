@@ -89,14 +89,14 @@ The 5.1.0 advisor as built on `lane/task-3173` is the contract of ADR-310 decisi
    - The running day is not stored: a reboot loses today's samples (approximation A8). This is a named deviation from 5.1.0, which stores every sample.
    - A version-1 file is not read. It is removed, and the 7 days start again: the stored values changed meaning (entry 569).
    - The `KEEP_LIST` entry stays 448 B, equal to `SAT_A5_FILE_BUF`, and `KEEP_TOTAL_MAX` does not change.
-4. **Buffer.** The file text is built in a buffer on the loop task's stack, per call. No buffer is shared, so the ADR-090 guard of ADR-310 decision 6 no longer applies. A one-off read of the loop task's stack high-water mark on the bench, on this build, shows the stack cost against the estimate of about 700 B at the deepest point. No build reports that mark today, so the read needs a small addition: a high-water field or a debug line for the loop task (`platformIpcStackHighWater("loopTask")`).
+4. **Buffer.** The file text is built in a buffer on the loop task's stack, per call. No buffer is shared, so the ADR-090 guard of ADR-310 decision 6 no longer applies. Optional: one read of the loop task's stack high-water mark on the bench, on this build only, against the estimate of about 700 B at the deepest point. No build reports that mark today; the field or debug line for the loop task would be added by otgw-dev after the stable gates, with no task yet.
 5. **Log lines** (decision F1: the names of ADR-310 decision 9 stand). Telnet only, `F()`/`PSTR()`, no `String`, parsed by `scripts/sat_log_to_csv.py`:
    - SATADVS: one line per accepted sample, at most one per minute;
    - SATADVD: one line per closed day;
    - SATADVE: the evaluation, once per boot with a valid clock and at every day close;
    - SATADVX: the rejected ticks per reason, every hour.
    The daily lines of entry 570 are SATADVD and SATADVE at the day close.
-6. **Reset** (decisions F3 and F5; amends ADR-331 decision 3 and its bench line).
+6. **Reset** (decisions F3 and F5). This amends ADR-331 decision 3, which says the reset calls `LittleFS.remove` on the file, and its bench line. Why: under F5 the reset keeps the last-seen coefficient in RAM, so a removed file would stay absent until the next day close, and a reboot in that window would lose the coefficient (TASK-3173 AC18).
    - A reset clears the samples, today's histograms and the closed days.
    - It keeps the coefficient-settle state: the last-seen coefficient, an active 3 h settle and its start. A reset neither restarts nor ends a settle. This closes the gap left by entry 566 and ADR-331; it is a decided gap, not a reading of entry 566.
    - In the same loop pass the file is rewritten without days, keeping `lc` and `cc`, instead of being removed. RAM and file agree after the reset, and the last-seen coefficient survives a reboot (TASK-3173 AC18: a coefficient change while the unit was off). When no coefficient has been seen yet (a reset before the first tick), there is nothing to keep, and the file is only removed. The lane implements this at 47a503cff (`satA5ApplyReset`), with host tests on the real glue.
@@ -104,7 +104,7 @@ The 5.1.0 advisor as built on `lane/task-3173` is the contract of ADR-310 decisi
    - The rest of ADR-331 stays: both surfaces, the REST handler only queues, the loop task does the work, a restore from a missing or empty file gives an empty store, `reset_integral` and `flush` never touch the advice, no HA row.
 7. **Absent MQTT values** (decision F7). `estimated`, `suggested`, `median_correction` and `daily/<n>` are published only while they exist, and are not retained. When one stops existing (after a reset, or when a day leaves the window), nothing is published, so a subscriber keeps the last value. `docs/api/MQTT.md` says so: read `state` and `sample_days` first. REST shows `null`.
 
-Decision maker: the coordinator decided F1, F3, F5 and F7 on 2026-12-11, on the architect's second read. Rule 6's rewrite of the file (instead of a remove) is the architect's concrete form of F3 ("`lc` stays for AC18"). Robert accepts or rejects this ADR.
+Decision maker: the coordinator decided F1, F3, F5 and F7 on 2026-12-11, on the architect's second read. Rule 6's rewrite of the file (instead of a remove) was proposed by the architect as the concrete form of F3 ("`lc` stays for AC18"); the coordinator confirmed it on 2026-12-11. Robert accepts or rejects this ADR.
 
 ## Decision Contract
 
@@ -141,7 +141,7 @@ Decision maker: the coordinator decided F1, F3, F5 and F7 on 2026-12-11, on the 
   - SATADVS lines appear per accepted sample, and SATADVX every hour;
   - after `POST /api/v2/sat/advice_reset`, the status shows `insufficient_samples` with `sample_count` 0, and `/sat_advice7d.json` holds no days;
   - a reboot keeps the closed days;
-  - the loop task's stack high-water mark is read once on this build (rule 4) and compared with the estimate of about 700 B.
+  - optional: the loop task's stack high-water mark, read once on this build (rule 4), against the estimate of about 700 B.
 
 ## Alternatives Considered
 
@@ -164,7 +164,7 @@ Decision maker: the coordinator decided F1, F3, F5 and F7 on 2026-12-11, on the 
 
 - A reboot loses the running day's samples. A tester who takes every beta reboots several times a day (estimate, not measured), so a day may close with fewer than 60 samples. Mitigation: `sample_count` and SATADVX show it, and persisting the running day stays the named next step (Alternatives).
 - The store costs about 630 B of RAM instead of about 100 B. Mitigation: AC3 measures it against the 600 B net budget.
-- A save or restore puts 448 B on the loop task stack, next to about 176 B for a log line (estimate from the source). Mitigation: the bench reads the loop task's stack high-water mark once on this build; that read needs a small code addition (rule 4).
+- A save or restore puts 448 B on the loop task stack, next to about 176 B for a log line (estimate from the source). Mitigation: an optional one-off read of the loop task's stack high-water mark on this build (rule 4).
 - An MQTT subscriber can keep a stale `estimated` after a reset. Mitigation: documented; `state` and `sample_days` are always published.
 - A unit on beta.504 loses its stored version-1 days at the update. Mitigation: a line in `CHANGELOG.md` (TASK-3173).
 
