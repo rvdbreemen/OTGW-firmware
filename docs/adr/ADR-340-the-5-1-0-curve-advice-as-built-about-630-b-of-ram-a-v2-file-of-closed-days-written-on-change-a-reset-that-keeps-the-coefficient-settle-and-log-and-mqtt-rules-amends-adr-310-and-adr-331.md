@@ -99,7 +99,7 @@ The 5.1.0 advisor as built on `lane/task-3173` is the contract of ADR-310 decisi
 6. **Reset** (decisions F3 and F5; amends ADR-331 decision 3 and its bench line).
    - A reset clears the samples, today's histograms and the closed days.
    - It keeps the coefficient-settle state: the last-seen coefficient, an active 3 h settle and its start. A reset neither restarts nor ends a settle. This closes the gap left by entry 566 and ADR-331; it is a decided gap, not a reading of entry 566.
-   - In the same loop pass the file is rewritten without days, keeping `lc` and `cc`, instead of being removed. RAM and file agree after the reset, and the last-seen coefficient survives a reboot (TASK-3173 AC18: a coefficient change while the unit was off).
+   - In the same loop pass the file is rewritten without days, keeping `lc` and `cc`, instead of being removed. RAM and file agree after the reset, and the last-seen coefficient survives a reboot (TASK-3173 AC18: a coefficient change while the unit was off). When no coefficient has been seen yet (a reset before the first tick), there is nothing to keep, and the file is only removed. The lane implements this at 47a503cff (`satA5ApplyReset`), with host tests on the real glue.
    - The ADR-331 bench check "`/sat_advice7d.json` is gone" becomes "`/sat_advice7d.json` holds no days (`"d":[]`)".
    - The rest of ADR-331 stays: both surfaces, the REST handler only queues, the loop task does the work, a restore from a missing or empty file gives an empty store, `reset_integral` and `flush` never touch the advice, no HA row.
 7. **Absent MQTT values** (decision F7). `estimated`, `suggested`, `median_correction` and `daily/<n>` are published only while they exist, and are not retained. When one stops existing (after a reset, or when a day leaves the window), nothing is published, so a subscriber keeps the last value. `docs/api/MQTT.md` says so: read `state` and `sample_days` first. REST shows `null`.
@@ -114,7 +114,7 @@ Decision maker: the coordinator decided F1, F3, F5 and F7 on 2026-12-11, on the 
 - Store only the closed days, the last-seen coefficient and the settle start in `/sat_advice7d.json` version 2, within `SAT_A5_FILE_BUF`, and write it only when that content changes.
 - Keep the `KEEP_LIST` entry equal to `SAT_A5_FILE_BUF` and the sum within `KEEP_TOTAL_MAX`.
 - Build the file text in a per-call buffer on the loop task.
-- On a reset, clear the samples, the histograms and the closed days, keep the coefficient-settle state, and rewrite the file without days in the same loop pass.
+- On a reset, clear the samples, the histograms and the closed days, keep the coefficient-settle state, and rewrite the file without days in the same loop pass (only remove it when no coefficient has been seen yet).
 - Write SATADVS, SATADVD, SATADVE and SATADVX with the names and cadence of rule 5, on telnet only.
 
 ### Must Not
