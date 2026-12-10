@@ -81,10 +81,12 @@ fi
 # plugin-cache pick via nullglob, and dynamic resolution so plugin upgrades don't
 # require re-running install-hooks. Never blocks a commit due to tooling drift.
 
-# DISABLED 2026-05-31 by user request: default flipped to 1 so the ADR-judge
-# (incl. the --llm Sonnet pass) is skipped. Bump-check above stays active.
-# Re-enable: change `:-1` back to `:-0`, or run: ADR_KIT_HOOK_DISABLE=0 git commit
-if [ "${ADR_KIT_HOOK_DISABLE:-1}" != "1" ]; then
+# ON by default since TASK-3398 (Robert, interactive 2026-12-11: "Ja, aan zonder LLM
+# (Recommended)"). The pass is declarative only: docs/adr/.adr-kit.json sets
+# judge.llm_enabled false and the call below passes no --llm. A machine-local
+# docs/adr/.adr-kit.local.json can override that key; ADR_KIT_NO_LLM=1 forces it off.
+# Lane work never bypasses it: ADR_KIT_HOOK_DISABLE=1 is not allowed there.
+if [ "${ADR_KIT_HOOK_DISABLE:-0}" != "1" ]; then
   # Find a Python 3 interpreter (adr-judge is a Python 3 script). Validate via
   # --version rather than presence alone so a non-functional PATH entry is skipped.
   _PYTHON3=""
@@ -119,8 +121,9 @@ if [ "${ADR_KIT_HOOK_DISABLE:-1}" != "1" ]; then
       ROOT=$(git rev-parse --show-toplevel)
       DIFF=$(git diff --cached --unified=0)
       if [ -n "$DIFF" ]; then
-        ADR_OUT=$(echo "$DIFF" | "$_PYTHON3" "$ADR_JUDGE" --diff - --adr-dir "$ROOT/docs/adr/" --llm 2>&1)
-        ADR_EXIT=$?
+        # set -e is on: capture the exit code with ||, else a violation exits here without printing it.
+        ADR_EXIT=0
+        ADR_OUT=$(echo "$DIFF" | "$_PYTHON3" "$ADR_JUDGE" --diff - --adr-dir "$ROOT/docs/adr/" 2>&1) || ADR_EXIT=$?
         printf '%s\n' "$ADR_OUT" | grep -avE "^  ADVISORY |^[[:space:]]+ADR has llm_judge:true" >&2 || true
         [ "$ADR_EXIT" -ne 0 ] && exit "$ADR_EXIT"
       fi
