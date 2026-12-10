@@ -15,6 +15,7 @@ related:
   - "ADR-323"
   - "ADR-332"
   - "ADR-333"
+  - "ADR-338"
 topics:
   - "sat"
   - "pwm"

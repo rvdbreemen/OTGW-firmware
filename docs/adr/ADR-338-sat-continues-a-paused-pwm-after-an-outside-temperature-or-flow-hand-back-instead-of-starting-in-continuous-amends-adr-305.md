@@ -1,0 +1,185 @@
+---
+id: "ADR-338"
+title: "SAT continues a paused PWM after an outside-temperature or flow hand-back instead of starting in continuous (amends ADR-305)"
+status: "Proposed"
+date: "2026-12-10"
+binding: false
+gate: null
+documents_shipped: false
+verified_in: []
+supersedes: []
+superseded_by: null
+related:
+  - "ADR-305"
+  - "ADR-323"
+  - "ADR-333"
+topics:
+  - "sat"
+  - "pwm"
+  - "hand-back"
+  - "control-mode"
+aliases:
+  - "entry 622"
+  - "entry 624"
+  - "Q-START1b"
+  - "Q-HANDBACK1"
+  - "PWM resume after hand-back"
+components:
+  - "SAT hand-back resume"
+symbols:
+  - "satDisable"
+  - "satRestartStep"
+  - "satPwmPauseOnHeaterOff"
+  - "satPwmResumeAfterHeaterOff"
+  - "satSetControlMode"
+context_scope: "selective"
+format: "canonical"
+---
+
+<!-- markdownlint-disable MD025 -->
+
+# ADR-338 SAT continues a paused PWM after an outside-temperature or flow hand-back instead of starting in continuous (amends ADR-305)
+
+## Status
+
+Proposed, 2026-12-10. Guideline-level (ADR-080): checked by host tests on the real code (Verification), no gate in `evaluate.py`. Decision on the behaviour: Sergeant D, register entries 622 (Q-START1b = A) and 624 (Q-HANDBACK1 = A). The mechanism below is ours. Acceptance waits for Robert's yes, given through the coordinator; the scope and release questions below stay open until answered.
+
+## Status History
+
+```yaml
+status_history:
+  - date: 2026-12-10
+    status: Proposed
+    changed_by: "Agent: Claude (otgw-architect)"
+    reason: "Register entries 622 (Q-START1b A) and 624 (Q-HANDBACK1 A); coordinator order 10:08"
+    changed_via: adr-kit
+```
+
+## Terms
+
+- SAT (Smart Autotune Thermostat): the firmware's own boiler controller.
+- PWM (pulse width modulation): SAT switches the burner on and off in timed `ON` and `OFF` phases.
+- CS (control setpoint, MsgID 1), CH (central heating enable, MsgID 0 bit 0 of the master status), MM (maximum relative modulation, MsgID 14).
+- Hand-back: SAT stops its own control and sends CS=0, CH=1, MM=T once, so the thermostat's own requests reach the boiler (`satDisable()`). A pause hand-back keeps SAT enabled and resumes by itself when the missing input is back.
+- PWM pause: the state ADR-323 introduced for a full heating-off. The mode stays PWM; an `ON` phase becomes `OFF` with its anchor set to now; an `OFF` phase keeps its anchor; an idle PWM stays idle (`satPwmPauseOnHeaterOff()`, `SATcontrol.ino:1838`).
+
+## Context
+
+Sergeant D answered A on two questions on 2026-12-10:
+
+- **Entry 622** (Q-START1b = A): after a hand-back SAT continues in PWM if it was in PWM before; the PWM is paused during the hand-back, as during a heating-off. This supersedes the ambiguous "A" of 2026-12-07 (entry 605) for Q-START1. The question as posted (Discord 1580483931235426447, opened in this session) is about the outside-temperature hand-back.
+- **Entry 624** (Q-HANDBACK1 = A): after a flow hand-back SAT goes back to the mode it had before, PWM if it was in PWM; the PWM cycle continues where it stopped. The question as posted (Discord 1580484147737010219, opened in this session) is about the flow hand-back of ADR-333.
+
+Both answers conflict with the letter of ADR-305, which is Accepted:
+
+- rule 1, "Every heating start runs in continuous" (`ADR-305-*.md:128`), and the Must "Start every heating start in continuous mode" (`:172`);
+- the Must Not "Enter PWM at a heating start, at boot or when SAT is switched on. The only exception is the restore of a saved PWM flag" (`:194`).
+
+ADR-333 (Proposed) had a Must Not "Restore PWM or a saved mode on resume", which named Q-START1b as the question that would change it through a new ADR. This is that ADR.
+
+What the code does today (origin/dev `19ca0c318`, opened 2026-12-10):
+
+1. **Outside-temperature hand-back.** `satRestartStep()` checks `satOutsideTempFresh()` at `SATcontrol.ino:4529` and hands back once through `satDisable()` (`:4533`). `satDisable()` sets the mode `OFF` (`:4320`) and resets PWM "also when the mode was not PWM" (`:4322`). The resume (`:4541-4546`) only clears the flag and the command cache. The next control tick turns `OFF` into continuous (`:8514-8516`). So every resume starts in continuous, also when SAT was in PWM before.
+2. **Flow hand-back.** It does not exist on origin/dev: 0 hits for `bFlowTempMissing` in `SATcontrol.ino`. It exists only on the unpushed lane `lane/sat-close` (`f8427bcb0`, TASK-3036). There the resume sets `_sat_bootTakeover = true` with the comment "the normal start" (`SATcontrol.ino:4585` in that commit), after the same `satDisable()`. So it also resumes in continuous.
+3. **The PWM restore of a restart** (`satRestoreControlMode()`, `:4131-4140`, called only at boot, `:6464`) goes through `satSetControlMode()`. That function resets the PWM state and arms `_pwm_entryPending`, which skips the off wait (`:1805-1822`). It starts PWM fresh, which is not "continues where it stopped".
+4. **The ADR-323 pause** already does what entry 622 describes ("paused, as during a heating-off"). `satPwmPauseOnHeaterOff()` (`:1838`) keeps the mode PWM. It closes an `ON` phase with the anchor at now and saves the PWM flag as off at once (`:1843`). `satPwmResumeAfterHeaterOff()` (`:1869`, called at `:8865`) ends the pause on the first tick with heating on. After that the normal schedule decides: off time since the anchor, per-hour limit, 180 s minimum `ON`. `satPwmSaveStep()` saves the flag as off while paused (`:4145`).
+
+SAT 5.1.0 (Alex Wijn, `9c2fad9`; single reader, otgw-architect, 2026-12-10; not yet checked by a second reader):
+
+- When a signal that control needs is missing for too long, 5.1.0 releases the boiler: `_async_release_boiler()` (`demand_control.py:984-991`) calls `heating_control.async_release()`. That function calls `self._pwm.suspend()` and keeps PWM enabled (`heating_control.py:254-264`).
+- The signals are boiler, outside temperature, room temperatures and inside temperature (`demand_control.py:942-956`, `types.py:98-103`). The flow temperature is not one of them.
+- On the way back, `_resume_control()` updates the curves and the PID (proportional-integral-derivative controller) and leaves PWM alone (`demand_control.py:993-997`). The next `_apply()` runs `pwm.update()` on the still-enabled, suspended PWM (`heating_control.py:266-287`).
+- So for the outside-temperature case 5.1.0 does what entry 622 says. One difference stays: 5.1.0 first holds the last demand for 600 s before it releases (`FAIL_SAFE_GRACE_SECONDS`, `const.py:33`, `fail_safe.py:49-60`). Our hand-back is immediate. This ADR does not change that.
+
+## Decision
+
+A pause hand-back for a missing outside temperature or a missing flow temperature pauses PWM the way a full heating-off does (ADR-323) instead of ending it. When SAT takes control back, it continues in PWM.
+
+1. **At the hand-back, in PWM.** The mode stays PWM and PWM is paused (`ON` becomes `OFF` with the anchor at the hand-back; `OFF` keeps its anchor; idle stays idle). The hand-back itself is unchanged: CS=0, CH=1, MM=T once, then SAT sends nothing of its own, and the PID reset of `satDisable()` stays (5.1.0 resets its PID on a release too, `demand_control.py:984-991` calling `reset_control_state()`, `:515-518`).
+2. **At the hand-back, in continuous.** Unchanged: nothing to pause, and the resume runs the continuous start with the start sequence of entries 344, 347 and 348.
+3. **At the resume, from a paused PWM.** No mode change and no `satSetControlMode()` call: the first tick with heating on ends the pause (`satPwmResumeAfterHeaterOff()`). The normal schedule then decides when the next `ON` phase starts: the off time since the anchor, the per-hour start limit and the 180 s minimum `ON` (ADR-323). `_pwm_entryPending` is not armed, so no off wait is skipped.
+4. **A restart during such a hand-back** comes back in continuous. The pause saves the PWM flag as off (`:1843`, ADR-323, entry 594). Our interpretation: entry 594 covers a restart during a heating-off pause, and this ADR applies it to a hand-back pause.
+
+The carrier is the existing ADR-323 pause state in RAM. No new saved state, no new timer. For these two hand-backs, `satDisable()` must not set the mode `OFF` (`:4320`) or reset PWM (`:4322`) when the mode is PWM. Otherwise the next tick turns `OFF` into continuous (`:8514-8516`) and the answer is lost. How the two call sites tell `satDisable()` this (a parameter, or the pause called first) is the implementer's choice.
+
+This amends ADR-305 rule 1, its Must "Start every heating start in continuous mode" and its Must Not on entering PWM. A resume after an outside-temperature or flow hand-back from PWM is the third case next to the restart restore (ADR-305 rule 7) and the heating-off resume (ADR-323). Every other heating start still runs in continuous.
+
+## Decision Contract
+
+### Must
+
+- Pause PWM (the ADR-323 pause) at an outside-temperature or flow hand-back that starts in PWM; keep the mode PWM through the hand-back.
+- Resume through the existing schedule only: off time since the anchor, per-hour start limit, 180 s minimum `ON`.
+- Keep the hand-back commands as they are (CS=0, CH=1, MM=T once) and send nothing of SAT's own while handed back: the kept PWM state must not make any PWM path send CS, CH or MM.
+- Save the PWM flag as off while paused (ADR-323), so a restart during the hand-back comes back in continuous.
+- Keep a hand-back that starts in continuous ending in continuous.
+- Narrate the pause and the resume, as ADR-323 does for a heating-off.
+
+### Must Not
+
+- Restore the mode through `satSetControlMode()` or `satRestoreControlMode()` on resume: both reset the phase, and `satSetControlMode()` arms `_pwm_entryPending`.
+- Arm `_pwm_entryPending` on resume (no skipped off wait).
+- Add a time limit on the pause (entries 622 and 624 name none; ADR-323 has none).
+- Change the OpenTherm-loss hand-back (`bOtLinkLost`, `:4430`), the restart hand-back, a switch-off, a safety trip or the fallback lift: they keep the mode `OFF`, the PWM reset and the resume in continuous.
+
+### Exceptions
+
+- The OpenTherm-loss hand-back is the same `satDisable()` pause with SAT still enabled (`:4424-4431`), but neither question asked about it. It stays as today until Sergeant D answers (Open Questions).
+- An end-of-cycle verdict can still end the pause. ADR-323 recorded that a flame-off classified as `UNDERHEAT_PWM` switches to continuous (`satCycleApplyEndOfCycle()`). The same can happen at a hand-back. This is 5.1.0 behaviour and stays.
+
+### Verification
+
+- Host tests on the real code, red on `19ca0c318` and green after, in the style of `tests/test_sat_pwm_pause_3255.py`:
+  - PWM in `ON`, outside temperature goes stale: one hand-back (CS=0, CH=1, MM=T), nothing else sent while handed back, mode still PWM with the phase `OFF` and the anchor at the hand-back.
+  - Outside temperature back before the off time has passed: no `ON` until the off time since the anchor has passed; after it, `ON` within the per-hour limit.
+  - The same two cases for the flow hand-back (on the TASK-3036 code).
+  - Continuous before the hand-back: continuous after, with the start sequence.
+  - OpenTherm-loss hand-back from PWM: unchanged (mode `OFF`, resume in continuous).
+  - Restart during a hand-back from PWM: saved flag off, the restore comes back in continuous.
+- Bench through otgw-bench-tester with the SAT simulator: one outside-temperature hand-back from PWM, narration shows the pause and the resume.
+
+## Alternatives Considered
+
+- **Alternative A: always continuous after a hand-back (ADR-305 as is, option B of both questions).** Rejected by Sergeant D in entries 622 and 624.
+- **Alternative B: save the mode and restore it through the restart path (`satRestoreControlMode()`).** Rejected: that path resets the phase and skips the off wait (`:1805-1822`). It starts PWM fresh and does not continue it where it stopped, as entry 624 says. It would also write flash on every hand-back.
+- **Alternative C: a separate snapshot of the PWM phase, restored on resume.** Rejected: the ADR-323 pause already keeps the phase, the anchor and the per-hour counter, and its resume path is tested (TASK-3255). A second copy is more state for the same result.
+
+## Consequences
+
+**Positive:**
+
+- One pause rule for a full heating-off and for the two input hand-backs, as Sergeant D asked ("as during a heating-off").
+- Matches 5.1.0 for the outside-temperature case (single reader, see Context).
+- No new saved state and no new timer.
+
+**Negative:**
+
+- ADR-305's "every heating start runs in continuous" gets a third exception. Readers of ADR-305 need the README note.
+- During a hand-back the thermostat may keep the boiler burning. A resume into a paused `OFF` phase whose off time has not passed yet then turns that flame off until the off time is over. Entry 426 (Q-1942a, a takeover while the flame is burning: "continue as before, no start") read "as before" as SAT's own state before; entries 622 and 624 now say that state is the paused PWM. We read the two as consistent: SAT continues its own cycle, it does not adopt the thermostat's burn. The open question on scope asks Sergeant D to confirm.
+- A flapping hand-back (ADR-333 Consequences) now re-enters a paused PWM each time instead of continuous. The per-hour start limit still bounds the starts.
+- While handed back from PWM, the control mode shown in the status and over MQTT (Message Queuing Telemetry Transport) is `pwm`, not `off`. The flags `outside_temp_missing` and `flow_temp_missing` say SAT is not in control. The docs for those fields need one line.
+- The ADR-323 verdict risk carries over (Exceptions). Whether the cycle tracker classifies a flame-off during the hand-back is for the implementer to check and state in the task.
+
+## Open Questions
+
+- [ ] OQ1 (Sergeant D, through BlueFlame; the coordinator asked to keep it open): confirm the scope as posted. The question texts, opened in this session, name it: Q-START1b (1580483931235426447) is about the outside-temperature hand-back; Q-HANDBACK1 (1580484147737010219) is about the flow hand-back. Register entries 622 and 624 leave the scope open because the question messages were not opened when they were written. This ADR applies 622 to the outside-temperature hand-back and 624 to the flow hand-back.
+- [ ] OQ2 (Sergeant D, through BlueFlame): does the OpenTherm-loss hand-back (`:4424-4431`) follow the same rule? Neither question covered it. Until answered it stays as today (continuous after the loss). Our advice: ask only if it matters in the field; an OpenTherm loss is rare and the boiler state after it is unknown.
+- [ ] OQ3 (Sergeant D or Robert): release for entries 622 and 624: 2.0.0 or 2.1.0. Neither answer names one.
+- [ ] OQ4 (Sergeant D, through BlueFlame): a restart during a hand-back from PWM comes back in continuous (Decision point 4, our interpretation of entry 594).
+- [ ] OQ5 (Robert): acceptance, after OQ1 and OQ3.
+
+## Related Decisions
+
+- **ADR-305 (start in continuous)**: amended: rule 1, its Must on the start and its Must Not on entering PWM get a third exception.
+- **ADR-323 (PWM pause through a full heating-off)**: the pause mechanism this ADR reuses; unchanged.
+- **ADR-333 (flow hand-back, Proposed)**: its resume rule follows this ADR (its Must Not on the PWM restore is replaced by a pointer here).
+- **ADR-236 (underheat exit)**: the way back to continuous after a resume in PWM, unchanged.
+
+## References
+
+- Register entries 594, 605, 622, 624, 426, 344, 347, 348 (private register, cited by number only).
+- Discord #dev-sat-mqtt questions: Q-START1b 1580483931235426447, Q-HANDBACK1 1580484147737010219 (opened 2026-12-10).
+- `src/OTGW-firmware/SATcontrol.ino` at origin/dev `19ca0c318`: `:1805-1822`, `:1838`, `:1843`, `:1869`, `:4131-4140`, `:4145`, `:4297`, `:4315`, `:4320`, `:4322`, `:4424-4431`, `:4529`, `:4533`, `:4541-4546`, `:6464`, `:8514-8516`, `:8865`.
+- `src/OTGW-firmware/SATcontrol.ino` at `lane/sat-close` `f8427bcb0` (unpushed): `:4585`.
+- SAT 5.1.0 `custom_components/sat/heating_control.py:254-264`, `:266-287`; `demand_control.py:515-518`, `:942-956`, `:984-997`; `pwm.py:132-143`; `types.py:98-103`; `fail_safe.py:49-60` at `9c2fad9`.
+- TASK-3036 (flow hand-back), TASK-3255 (ADR-323 pause).

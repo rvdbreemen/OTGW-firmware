@@ -14134,8 +14134,8 @@
     },
     {
       "id": "ADR-333",
-      "title": "SAT hands control back to the thermostat when the flow temperature (ID25) is Data-Invalid or older than 60 s, and resumes through its normal start path (replaces the keep-control flow-missing rule of entries 218 and 241)",
-      "path": "ADR-333-sat-hands-control-back-to-the-thermostat-when-the-flow-temperature-id25-is-data-invalid-or-older-than-60-s-and-resumes-through-its-normal-start-path-replaces-the-keep-control-flow-missing-rule-of-entries-218-and-241.md",
+      "title": "SAT hands control back to the thermostat when the flow temperature (ID25) is Data-Invalid or older than 60 s, and resumes in the mode it had before (replaces the keep-control flow-missing rule of entries 218 and 241)",
+      "path": "ADR-333-sat-hands-control-back-to-the-thermostat-when-the-flow-temperature-id25-is-data-invalid-or-older-than-60-s-and-resumes-in-the-mode-it-had-before-replaces-the-keep-control-flow-missing-rule-of-entries-218-and-241.md",
       "format": "canonical",
       "status": "Proposed",
       "date": "2026-12-07",
@@ -14169,18 +14169,20 @@
           "Hand back once per missing period (CS=0, CH=1, MM=T through satDisable()), as a pause with SAT still enabled: no restore of SH=, SW=, TC= (entry 240 applies only to a real stop).",
           "While the flag is set, SAT sends nothing of its own (the same gate position as the outside-temperature hand-back in satRestartStep()).",
           "Publish the state: status JSON field flowtempmissing, retained MQTT sat/flowtempmissing, and one narrate line on entry and one on resume.",
-          "Cite entries 471 and 472 in the code comment, and mark the resume rule as our interpretation.",
+          "Cite entries 471, 472, 620, 621, 623 and 624 in the code comment.",
+          "Check the boiler fault bit before the flow hand-back: while it is set, no flow hand-back (entry 623).",
           "Keep the simulation exempt (satFlowFeedClass() returns Valid in simulation, :3067)."
         ],
         "must_not": [
           "Keep control with PWM idle and the continuous setpoint while the flow is missing. That is the old rule.",
           "Hand back on a single lost reply: the 60 s limit stays.",
-          "Restore PWM or a saved mode on resume. The start is the ADR-305 start in continuous. Q-START1 (asked 2026-12-07) is about the same question for the outside-temperature hand-back; if Sergeant D answers A there, the same answer applies her..."
+          "Start a resume from PWM in continuous, or bring PWM back through satSetControlMode() or satRestoreControlMode(): both reset the phase. The resume from PWM follows ADR-338 (entry 624; entry 622 gives the same answer for the outside-temper...",
+          "Hand back for a missing flow while the boiler fault bit is set (entry 623)."
         ],
         "exceptions": [
           "A boiler whose ID25 is Unknown-DataID (class Unsupported) is not fresh at once and for good, so SAT hands back and never takes over. That follows from entries 470/471 (ID25 is the input SAT relies on); it is listed here so nobody mistake...",
-          "A boot where ID25 was never received: it counts as missing only 360 s after the boot (SATFLOWNEVERGRACEMS, TASK-3036 fix at wt-sat 93f0a4080), the 300 s thermostat-quiet wait of SAT's own PM=25 plus 60 s for one answer. The first build u...",
-          "While SAT has handed back for a missing flow, it keeps its own PM=25 read of ID25 running (gate bActive || bFlowTempMissing, and a call in the flow-gate branch; TASK-3036 fix). A read only: no CS, CH or MM. OUR INTERPRETATION, open as OQ5.",
+          "A boot where ID25 was never received: it counts as missing only 360 s after the boot, the 300 s thermostat-quiet wait of SAT's own PM=25 plus 60 s for one answer. Decided by Sergeant D, entry 620 (Q-HANDBACK2 = A). Built on lane/sat-clos...",
+          "While SAT has handed back for a missing flow, it keeps its own PM=25 read of ID25 running. A read only: no CS, CH or MM. Decided by Sergeant D, entry 621 (Q-HANDBACK3 = A). Built on lane/sat-close f8427bcb0: the gate bActive || bFlowTemp...",
           "An OpenTherm loss (bOtLinkLost) already hands back through its own path. The flow gate does not send a second hand-back during a loss."
         ],
         "verification": [
@@ -14454,6 +14456,80 @@
           "PocketBase test of the retention rule and of the migration on a copy of the schema.",
           "Bench: a change through the web UI, REST and MQTT shows in the device record within 120 s.",
           "Tasks: TASK-3341 (firmware), TASK-3343 (PocketBase and dashboard)."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-338",
+      "title": "SAT continues a paused PWM after an outside-temperature or flow hand-back instead of starting in continuous (amends ADR-305)",
+      "path": "ADR-338-sat-continues-a-paused-pwm-after-an-outside-temperature-or-flow-hand-back-instead-of-starting-in-continuous-amends-adr-305.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-12-10",
+      "decision_summary": "A pause hand-back for a missing outside temperature or a missing flow temperature pauses PWM the way a full heating-o...",
+      "topics": [
+        "control-mode",
+        "hand-back",
+        "pwm",
+        "sat"
+      ],
+      "aliases": [
+        "entry 622",
+        "entry 624",
+        "PWM resume after hand-back",
+        "Q-HANDBACK1",
+        "Q-START1b"
+      ],
+      "components": [
+        "SAT hand-back resume"
+      ],
+      "symbols": [
+        "satDisable",
+        "satPwmPauseOnHeaterOff",
+        "satPwmResumeAfterHeaterOff",
+        "satRestartStep",
+        "satSetControlMode"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Pause PWM (the ADR-323 pause) at an outside-temperature or flow hand-back that starts in PWM; keep the mode PWM through the hand-back.",
+          "Resume through the existing schedule only: off time since the anchor, per-hour start limit, 180 s minimum ON.",
+          "Keep the hand-back commands as they are (CS=0, CH=1, MM=T once) and send nothing of SAT's own while handed back: the kept PWM state must not make any PWM path send CS, CH or MM.",
+          "Save the PWM flag as off while paused (ADR-323), so a restart during the hand-back comes back in continuous.",
+          "Keep a hand-back that starts in continuous ending in continuous.",
+          "Narrate the pause and the resume, as ADR-323 does for a heating-off."
+        ],
+        "must_not": [
+          "Restore the mode through satSetControlMode() or satRestoreControlMode() on resume: both reset the phase, and satSetControlMode() arms pwmentryPending.",
+          "Arm pwmentryPending on resume (no skipped off wait).",
+          "Add a time limit on the pause (entries 622 and 624 name none; ADR-323 has none).",
+          "Change the OpenTherm-loss hand-back (bOtLinkLost, :4430), the restart hand-back, a switch-off, a safety trip or the fallback lift: they keep the mode OFF, the PWM reset and the resume in continuous."
+        ],
+        "exceptions": [
+          "The OpenTherm-loss hand-back is the same satDisable() pause with SAT still enabled (:4424-4431), but neither question asked about it. It stays as today until Sergeant D answers (Open Questions).",
+          "An end-of-cycle verdict can still end the pause. ADR-323 recorded that a flame-off classified as UNDERHEATPWM switches to continuous (satCycleApplyEndOfCycle()). The same can happen at a hand-back. This is 5.1.0 behaviour and stays."
+        ],
+        "verification": [
+          "Host tests on the real code, red on 19ca0c318 and green after, in the style of tests/testsatpwmpause3255.py:",
+          "PWM in ON, outside temperature goes stale: one hand-back (CS=0, CH=1, MM=T), nothing else sent while handed back, mode still PWM with the phase OFF and the anchor at the hand-back.",
+          "Outside temperature back before the off time has passed: no ON until the off time since the anchor has passed; after it, ON within the per-hour limit.",
+          "The same two cases for the flow hand-back (on the TASK-3036 code).",
+          "Continuous before the hand-back: continuous after, with the start sequence.",
+          "OpenTherm-loss hand-back from PWM: unchanged (mode OFF, resume in continuous).",
+          "Restart during a hand-back from PWM: saved flag off, the restore comes back in continuous.",
+          "Bench through otgw-bench-tester with the SAT simulator: one outside-temperature hand-back from PWM, narration shows the pause and the resume."
         ]
       },
       "scope": {
@@ -22829,6 +22905,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-305",
+      "target": "ADR-338",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-306",
       "target": "ADR-254",
       "type": "related",
@@ -23369,6 +23451,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-323",
+      "target": "ADR-338",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-324",
       "target": "ADR-293",
       "type": "related",
@@ -23555,6 +23643,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-333",
+      "target": "ADR-338",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-334",
       "target": "ADR-179",
       "type": "related",
@@ -23659,6 +23753,30 @@
     {
       "source": "ADR-337",
       "target": "ADR-336",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-338",
+      "target": "ADR-236",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-338",
+      "target": "ADR-305",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-338",
+      "target": "ADR-323",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-338",
+      "target": "ADR-333",
       "type": "related",
       "resolved": true
     }

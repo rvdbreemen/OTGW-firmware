@@ -12,6 +12,7 @@ superseded_by: null
 related:
   - "ADR-305"
   - "ADR-307"
+  - "ADR-338"
 topics:
   - "sat"
   - "pwm"
