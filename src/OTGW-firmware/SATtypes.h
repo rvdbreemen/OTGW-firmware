@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : SATtypes.h
-**  Version  : v2.0.0-beta.584
+**  Version  : v2.0.0-beta.585
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -466,6 +466,7 @@ struct SATRuntimeSection {         // state.sat — SAT thermostat controller st
   float    fThermostatTrSetCand   = 0.0f;   // debounce: new thermostat setpoint seen once, waiting for its second frame
   bool     bThermostatTrSetCandValid = false;
   bool     bThermostatTrSetValid  = false;  // false until the first setpoint after boot / after SAT or the option was switched on
+  bool     bFollowAdoptPending    = false;  // TASK-3340: armed by a switch-on of SAT or follow-thermostat (RAM only, false at boot): the next usable thermostat setpoint is adopted at once
   uint32_t iLastSentCSMs          = 0;
   uint32_t iLastSentMMMs          = 0;
   uint32_t iLastSentCHMs          = 0;

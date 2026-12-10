@@ -2388,6 +2388,31 @@ static bool satFollowThermostatDecide(float seen, bool active, bool pushOn, floa
   return pushed && !echo;
 }
 
+// TASK-3340 (register entries 611, 612, 614, 616, 617, release 2.0.0): follow-thermostat adopts the thermostat setpoint at once
+// when the user switches it on. The switch-on is the event: SAT off -> on with follow on, or follow off -> on with SAT on
+// (satFollowAdoptPendingNext, called by both settings setters). Any other start (a boot, a settings reload, a thermostat that
+// appears later) arms nothing, so a restart keeps the stored target and the first reading is only the baseline (entry 616).
+// pending is RAM only, false at boot.
+//  - not armed: false; the debounce of satFollowThermostatDecide() applies unchanged (entry 617).
+//  - armed and the first usable reading (5-30 C, 0 is "no setpoint"): true, that reading becomes the baseline, the flag is spent.
+//  - SAT or follow off: the flag is cleared.
+bool satFollowAdoptPendingNext(bool pending, bool satWas, bool satNow, bool followWas, bool followNow, bool setupComplete)
+{
+  if (!satNow || !followNow) return false;
+  if (!setupComplete) return pending;                  // the boot-time file parse is not a switch-on
+  if ((!satWas && satNow) || (!followWas && followNow)) return true;
+  return pending;
+}
+
+static bool satFollowAdoptNow(float seen, bool active, bool &pending, float &lastSeen, bool &haveLast, bool &haveCand)
+{
+  if (!active) { pending = false; return false; }
+  if (!pending) return false;
+  if (seen < 5.0f || seen > 30.0f) return false;
+  lastSeen = seen; haveLast = true; haveCand = false; pending = false;
+  return true;
+}
+
 // --- satPushRefusedDecide begin
 // Does the thermostat refuse the pushed setpoint (TASK-1343)? Pure: every input is an argument, so
 // tests/test_sat_push_refused.py compiles this function as it is. Status only, SAT never re-pushes.
@@ -2418,7 +2443,9 @@ void satOnThermostatSetpoint(float tr)
   const bool active = satIsEnabled() && settings.sat.bFollowThermostat;
   const bool hadBaseline = state.sat.bThermostatTrSetValid;
   const float baseline   = state.sat.fThermostatTrSet;
-  if (satFollowThermostatDecide(tr, active, settings.sat.bPushSetpoint, state.sat.fLastSentTC,
+  if (satFollowAdoptNow(tr, active, state.sat.bFollowAdoptPending, state.sat.fThermostatTrSet,
+                        state.sat.bThermostatTrSetValid, state.sat.bThermostatTrSetCandValid) ||
+      satFollowThermostatDecide(tr, active, settings.sat.bPushSetpoint, state.sat.fLastSentTC,
                                 state.sat.fThermostatTrSet, state.sat.bThermostatTrSetValid,
                                 state.sat.fThermostatTrSetCand, state.sat.bThermostatTrSetCandValid)) {
     satAdoptThermostatSetpoint(tr);

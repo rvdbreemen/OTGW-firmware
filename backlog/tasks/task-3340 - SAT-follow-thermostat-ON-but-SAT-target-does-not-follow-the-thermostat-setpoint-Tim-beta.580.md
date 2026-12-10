@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-09T22:55:13Z'
-updated_date: '2026-12-10T09:02:30Z'
+updated_date: '2026-12-10T11:24:07Z'
 labels:
   - sat
   - bug
@@ -24,7 +24,7 @@ Field report 2026-12-09 (Tim, beta.580): Follow thermostat setpoint ON at 23:42,
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Red-first reproduction on the real code at e737f1596: follow ON, thermostat setpoint changed, SAT target stays 20.0 (host test calling the real hook chain), then green on the fix
+- [x] #1 Red-first reproduction on the real code at e737f1596: follow ON, thermostat setpoint changed, SAT target stays 20.0 (host test calling the real hook chain), then green on the fix
 - [ ] #2 Evidence for K1/K2/K5 from Tim's telemetry or telnet (SATFOLLOW recorded/adopted lines, SATpushsetpoint, T-frame id16 seen, target reset) names the actual cause
 - [ ] #3 Constant-setpoint gap (switch-on with unchanged thermostat setpoint is never adopted, SATcontrol.ino:2380): needs Robert/Sergeant D decision; plan quotes current code and register entries 2, 25, 610
 - [ ] #4 Default of follow thermostat per entry 610 (SAT on and thermostat present = on, none = off): design agreed by Robert and Sergeant D via BlueFlame, existing stored values not flipped
@@ -56,4 +56,6 @@ PLAN for option C (SAT rules: our code first, entries by number, Alex 5.1.0 only
 2026-12-10 10:0x otgw-dev. Q-FOLLOW3 answered A by Sergeant D (register entry 616; id 1580508867954217092, relayed by the coordinator, not re-read by me): after a restart SAT keeps its stored target and only remembers the first thermostat setpoint as a starting point; a restart never changes the target by itself. Code: today a boot already behaves so (SATcontrol.ino:2378-2380, first usable reading is only the baseline). Implementation point for this task: the at-once adoption of entries 612 and 614 must fire only on a switch-on of SAT or follow thermostat, not on the first reading after a boot with both already on; the code needs that distinction. Alex 5.1.0 restores the target from the saved state (climate.py:153-173, demand_control.py:398-412), no follow path found in those two files. Still open: Q-FOLLOW4. No firmware change yet, no push until the beta.584 bench is done.
 
 2026-12-10 10:0x otgw-dev. Q-FOLLOW4 answered A by Sergeant D (register entry 617; id 1580509509384675359, relayed by the coordinator, not re-read by me): later changes keep two equal readings in a row; confirms entry 612. Code SATcontrol.ino:2381-2384 stays unchanged. Alex 5.1.0: no follow path found in climate.py and demand_control.py. Open: entry 610.
+
+IMPLEMENTED (otgw-dev, 2026-12-10, lane/task-3340, not benched): RAM flag state.sat.bFollowAdoptPending (SATtypes.h, false at boot); pure helpers satFollowAdoptPendingNext (arms only on a real switch-on with setupComplete: SAT off->on with follow on, or follow off->on with SAT on; clears on switch-off) and satFollowAdoptNow (armed + first usable 5-30 C reading adopts at once and becomes the baseline) in SATcontrol.ino next to satFollowThermostatDecide, which is unchanged (entries 616, 617 stay as they were); both settings setters (settingStuff.ino SATenabled and SATfollowthermostat) call the first, satOnThermostatSetpoint the second before the old decide. Fallback activation arms nothing (Q-FOLLOW5 still open, left out). EVIDENCE: tests/test_sat_follow_thermostat.py now 57 tests, 8 new TASK-3340 cases; run on origin/dev SATcontrol.ino (OTGW_SAT_INO) 5 FAIL (switch-on adoption, SAT-on-with-follow, two-readings-after, unusable readings keep the flag, unchanged-setpoint gap), 3 regression guards pass; on the fix 57 OK; test_sat_push_setpoint 10 OK; 18 files of the sat_follow/sat_push/settings_ sweep PASS; evaluate.py --quick 0 failed, health 100%. NOT verified: any hardware behaviour, the setter code path beyond a source-level check, retained-MQTT repeats of SATenabled=1 (the setter's transition test already ignores them).
 <!-- SECTION:NOTES:END -->

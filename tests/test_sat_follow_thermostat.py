@@ -56,7 +56,7 @@ struct SatSettings { bool bEnabled=true, bFollowThermostat=true, bPushSetpoint=f
                      float fPresetComfort=22.5f, fPresetEco=18.5f, fPresetAway=15.5f, fPresetSleep=17.5f, fPresetActivity=14.5f, fPresetHome=24.5f; };
 struct Settings { SatSettings sat; };
 struct MqttState { bool bConnected=false; };
-struct SatState { float fLastSentTC=0.0f, fThermostatTrSet=0.0f, fThermostatTrSetCand=0.0f, fPreCustomTemp=0.0f; uint32_t iTCPushMs=0; bool bPushRefused=false, bTCAccountedValid=false; bool bThermostatTrSetValid=false, bThermostatTrSetCandValid=false;
+struct SatState { float fLastSentTC=0.0f, fThermostatTrSet=0.0f, fThermostatTrSetCand=0.0f, fPreCustomTemp=0.0f; uint32_t iTCPushMs=0; bool bPushRefused=false, bTCAccountedValid=false; bool bFollowAdoptPending=false; bool bThermostatTrSetValid=false, bThermostatTrSetCandValid=false;
                   SATPreset eActivePreset=SAT_PRESET_NONE;
                   float fPreWindowTarget=0.0f, fPreActivityTemp=0.0f; uint32_t iWindowOpenSinceMs=0; uint8_t iPreWindowPreset=0; };
 struct State { SatState sat; MqttState mqtt; };
@@ -104,6 +104,22 @@ int main(int argc, char** argv) {
     if (!strcmp(argv[i], "follow1")) { settings.sat.bFollowThermostat = true; continue; }
     if (!strcmp(argv[i], "sat0")) { settings.sat.bEnabled = false; continue; }
     if (!strcmp(argv[i], "sat1")) { settings.sat.bEnabled = true; continue; }
+    if (!strcmp(argv[i], "satsw1") || !strcmp(argv[i], "satsw0")) {   // the user switches SAT on or off (settingStuff.ino SATenabled setter)
+      const bool was = settings.sat.bEnabled; settings.sat.bEnabled = (argv[i][5] == '1');
+      state.sat.bFollowAdoptPending = satFollowAdoptPendingNext(state.sat.bFollowAdoptPending, was, settings.sat.bEnabled,
+                                        settings.sat.bFollowThermostat, settings.sat.bFollowThermostat, true);
+      continue;
+    }
+    if (!strcmp(argv[i], "fsw1") || !strcmp(argv[i], "fsw0")) {       // the user switches follow-thermostat on or off (SATfollowthermostat setter)
+      const bool was = settings.sat.bFollowThermostat; settings.sat.bFollowThermostat = (argv[i][3] == '1');
+      state.sat.bFollowAdoptPending = satFollowAdoptPendingNext(state.sat.bFollowAdoptPending, settings.sat.bEnabled, settings.sat.bEnabled,
+                                        was, settings.sat.bFollowThermostat, true);
+      continue;
+    }
+    if (!strcmp(argv[i], "boot")) {   // the boot-time settings.ini parse: both options arrive on, setup is not complete
+      state.sat.bFollowAdoptPending = satFollowAdoptPendingNext(false, false, true, false, true, false);
+      continue;
+    }
     if (!strncmp(argv[i], "tc=", 3)) { state.sat.fLastSentTC = (float)atof(argv[i] + 3); continue; }
     if (!strncmp(argv[i], "pw=", 3)) { state.sat.fPreWindowTarget = (float)atof(argv[i] + 3); state.sat.fPreActivityTemp = state.sat.fPreWindowTarget; state.sat.iWindowOpenSinceMs = 1; continue; }   // window switch holds the target
     if (!strncmp(argv[i], "sleep=", 6)) { settings.sat.fPresetSleep = (float)atof(argv[i] + 6); continue; }
@@ -116,7 +132,8 @@ int main(int argc, char** argv) {
     }
     satOnThermostatSetpoint((float)atof(argv[i]));
   }
-  printf("target=%.1f preset=%d pre=%.1f adopted=%d sync=%d valid=%d pw=%.1f since=%u rt=%d user=%.1f\n", settings.sat.fTargetTemp,
+  printf("pending=%d target=%.1f preset=%d pre=%.1f adopted=%d sync=%d valid=%d pw=%.1f since=%u rt=%d user=%.1f\n",
+         (int)state.sat.bFollowAdoptPending, settings.sat.fTargetTemp,
          (int)state.sat.eActivePreset, state.sat.fPreCustomTemp, g_adopt, g_syncCalls, (int)state.sat.bThermostatTrSetValid,
          state.sat.fPreWindowTarget, (unsigned)state.sat.iWindowOpenSinceMs, g_rt, satUserTargetTemp());
   return 0;
@@ -135,6 +152,8 @@ FUNCS = (
     ("satHandleTargetTemp", r"^bool satHandleTargetTemp\(.*?^\}\s*$"),
     ("satPushRefusedDecide", r"^static bool satPushRefusedDecide\(.*?^\}\s*$"),
     ("satFollowThermostatDecide", r"^static bool satFollowThermostatDecide\(.*?^\}\s*$"),
+    ("satFollowAdoptPendingNext", r"^bool satFollowAdoptPendingNext\(.*?^\}\s*$"),   # TASK-3340 (HEAD before the fix: not there yet)
+    ("satFollowAdoptNow", r"^static bool satFollowAdoptNow\(.*?^\}\s*$"),             # TASK-3340
     ("satAdoptThermostatSetpoint", r"^static void satAdoptThermostatSetpoint\(.*?^\}\s*$"),
     ("satOnThermostatSetpoint", r"^void satOnThermostatSetpoint\(.*?^\}\s*$"),
 )
@@ -148,6 +167,10 @@ def extract(src: str) -> str:
             out.append(m.group(0))
         elif name == "satPushRefusedDecide":
             continue   # HEAD: not there yet
+        elif name == "satFollowAdoptPendingNext":
+            out.append("bool satFollowAdoptPendingNext(bool, bool, bool, bool, bool, bool) { return false; }   // before TASK-3340: no switch-on adoption")
+        elif name == "satFollowAdoptNow":
+            continue
         elif name == "satOnThermostatSetpoint":
             out.append("void satOnThermostatSetpoint(float) { }   // HEAD: no follow-thermostat code")
     return "\n\n".join(out)
@@ -425,6 +448,45 @@ class SatFollowThermostat(unittest.TestCase):
         r = self.run_sc(20.0, 21.5, "follow0", 21.5, "follow1", 21.5, 21.5)
         self.assertEqual(r["adopted"], "0")
 
+    # ---- TASK-3340 (entries 611, 612, 614, 616, 617): adopt at once when the user switches follow-thermostat or SAT on ----
+    def test_3340_follow_switched_on_adopts_the_first_reading_at_once(self):
+        r = self.run_sc("fsw1", 22.0, enabled=1, follow=0, push=0, target=20.0)
+        self.assertEqual((r["target"], r["adopted"], r["pending"]), ("22.0", "1", "0"))
+
+    def test_3340_sat_switched_on_with_follow_already_on_adopts_at_once(self):   # entry 614
+        r = self.run_sc("satsw1", 22.0, enabled=0, follow=1, push=0, target=20.0)
+        self.assertEqual((r["target"], r["adopted"], r["pending"]), ("22.0", "1", "0"))
+
+    def test_3340_boot_with_both_on_only_records_the_first_reading(self):        # entry 616
+        r = self.run_sc("boot", 22.0, enabled=1, follow=1, push=0, target=20.0)
+        self.assertEqual((r["target"], r["adopted"], r["pending"]), ("20.0", "0", "0"))
+
+    def test_3340_after_the_switch_on_adoption_later_changes_need_two_equal_readings(self):   # entry 617
+        r = self.run_sc("fsw1", 22.0, 23.0, enabled=1, follow=0, push=0, target=20.0)
+        self.assertEqual((r["target"], r["adopted"]), ("22.0", "1"))
+        r = self.run_sc("fsw1", 22.0, 23.0, 23.0, enabled=1, follow=0, push=0, target=20.0)
+        self.assertEqual((r["target"], r["adopted"]), ("23.0", "2"))
+
+    def test_3340_unusable_readings_do_not_spend_the_switch_on(self):            # entry 612: 5-30 C only, 0 ignored
+        r = self.run_sc("fsw1", 0.0, 4.9, 30.1, enabled=1, follow=0, push=0, target=20.0)
+        self.assertEqual((r["target"], r["adopted"], r["pending"]), ("20.0", "0", "1"))
+        r = self.run_sc("fsw1", 0.0, 4.9, 30.1, 22.0, enabled=1, follow=0, push=0, target=20.0)
+        self.assertEqual((r["target"], r["adopted"], r["pending"]), ("22.0", "1", "0"))
+
+    def test_3340_an_unchanged_thermostat_setpoint_is_adopted_at_switch_on(self):   # the constant-setpoint gap of entry 610
+        r = self.run_sc("fsw1", 20.0, 20.0, enabled=1, follow=0, push=0, target=20.0)
+        self.assertEqual(r["adopted"], "1")
+
+    def test_3340_switch_off_clears_the_pending_adoption(self):
+        r = self.run_sc("fsw1", "fsw0", "follow1", 22.0, enabled=1, follow=0, push=0, target=20.0)
+        self.assertEqual((r["target"], r["adopted"], r["pending"]), ("20.0", "0", "0"))
+        r = self.run_sc("satsw1", "satsw0", "sat1", 22.0, enabled=0, follow=1, push=0, target=20.0)
+        self.assertEqual((r["target"], r["adopted"], r["pending"]), ("20.0", "0", "0"))
+
+    def test_3340_follow_off_never_adopts_and_arms_nothing(self):
+        r = self.run_sc("satsw1", 22.0, enabled=0, follow=0, push=0, target=20.0)
+        self.assertEqual((r["target"], r["adopted"], r["pending"]), ("20.0", "0", "0"))
+
 
 class SourceWiring(unittest.TestCase):
     """Source-level checks for what the host harness cannot reach."""
@@ -453,6 +515,20 @@ class SourceWiring(unittest.TestCase):
                             ("data/v2.js", "satfollowthermostat")):
             with self.subTest(rel + " " + needle):
                 self.assertIn(needle, (SRC / rel).read_text(encoding="utf-8"))
+
+    def test_3340_both_setters_arm_the_adoption_and_the_hook_spends_it(self):
+        # What the host harness cannot reach: updateSetting() itself. Both setters route through the pure
+        # helper with the real transition, and satOnThermostatSetpoint() asks satFollowAdoptNow() first.
+        st = (SRC / "settingStuff.ino").read_text(encoding="utf-8")
+        enabled = st[st.index('PSTR("SATenabled")'):st.index('PSTR("SATsystem")')]
+        follow = st[st.index('PSTR("SATfollowthermostat")'):st.index('PSTR("SATfireplace")')]
+        self.assertIn("satFollowAdoptPendingNext(state.sat.bFollowAdoptPending, wasEnabled, settings.sat.bEnabled", enabled)
+        self.assertIn("satFollowAdoptPendingNext(state.sat.bFollowAdoptPending, settings.sat.bEnabled, settings.sat.bEnabled", follow)
+        self.assertIn("state.bSetupComplete", follow)
+        sat = SAT_INO.read_text(encoding="utf-8")
+        hook = sat[sat.index("void satOnThermostatSetpoint(float tr)"):]
+        hook = hook[:hook.index("satAdoptThermostatSetpoint(tr);")]
+        self.assertLess(hook.index("satFollowAdoptNow("), hook.index("satFollowThermostatDecide("))
 
 
 if __name__ == "__main__":

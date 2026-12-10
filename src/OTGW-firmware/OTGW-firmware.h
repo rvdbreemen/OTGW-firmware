@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.h
-**  Version  : v2.0.0-beta.584
+**  Version  : v2.0.0-beta.585
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -522,6 +522,7 @@ bool satHandleTargetTemp(const char* value);
 bool satHandleZoneRoomTemp(uint8_t zone, const char* value);
 bool satHandleZoneSetpoint(uint8_t zone, const char* value);
 void satHandleEnabled(const char* value);
+bool satFollowAdoptPendingNext(bool pending, bool satWas, bool satNow, bool followWas, bool followNow, bool setupComplete);   // TASK-3340
 void satHandleHeatingMode(const char* value);
 void satDisable(bool persistPid = true);
 void satHandleControlMode(const char* value);

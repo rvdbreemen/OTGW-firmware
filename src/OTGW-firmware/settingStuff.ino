@@ -1,7 +1,7 @@
 /*
 ***************************************************************************  
 **  Program  : settingsStuff
-**  Version  : v2.0.0-beta.584
+**  Version  : v2.0.0-beta.585
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -1244,6 +1244,9 @@ void updateSetting(const char *field, const char *newValue)
     if (!wasEnabled && settings.sat.bEnabled && state.bSetupComplete) {
       satResetControlState();
     }
+    // TASK-3340 (entries 611, 614): switching SAT on with follow-thermostat already on adopts the thermostat setpoint
+    state.sat.bFollowAdoptPending = satFollowAdoptPendingNext(state.sat.bFollowAdoptPending, wasEnabled, settings.sat.bEnabled,
+                                      settings.sat.bFollowThermostat, settings.sat.bFollowThermostat, state.bSetupComplete);
   }
   else if (strcasecmp_P(field, PSTR("SATsystem")) == 0)          settings.sat.iHeatingSystem = constrain(atoi(newValue), 0, 2);  // 0=auto,1=radiators,2=underfloor
   else if (strcasecmp_P(field, PSTR("SATsource")) == 0)          settings.sat.iHeatingSource = constrain(atoi(newValue), 0, 3);  // 0=auto,1=gas_boiler,2=heat_pump,3=hybrid (TASK-891.8)
@@ -1308,7 +1311,13 @@ void updateSetting(const char *field, const char *newValue)
   }
   else if (strcasecmp_P(field, PSTR("SATpushsetpoint")) == 0)   settings.sat.bPushSetpoint = EVALBOOLEAN(newValue);
   else if (strcasecmp_P(field, PSTR("SATcurveselftune")) == 0)  settings.sat.bCurveSelfTune = EVALBOOLEAN(newValue);   // TASK-1525: the tuner clock sees the change and starts or stops with an empty window
-  else if (strcasecmp_P(field, PSTR("SATfollowthermostat")) == 0) { settings.sat.bFollowThermostat = EVALBOOLEAN(newValue); g_sawSatFollowKey = true; }  // TASK-1259: key presence = stored value (see readSettings default)
+  else if (strcasecmp_P(field, PSTR("SATfollowthermostat")) == 0) {
+    const bool wasFollow = settings.sat.bFollowThermostat;
+    settings.sat.bFollowThermostat = EVALBOOLEAN(newValue); g_sawSatFollowKey = true;
+    // TASK-3340 (entry 611): switching follow-thermostat on while SAT is on adopts the thermostat setpoint at once
+    state.sat.bFollowAdoptPending = satFollowAdoptPendingNext(state.sat.bFollowAdoptPending, settings.sat.bEnabled, settings.sat.bEnabled,
+                                      wasFollow, settings.sat.bFollowThermostat, state.bSetupComplete);
+  }  // TASK-1259: key presence = stored value (see readSettings default)
   else if (strcasecmp_P(field, PSTR("SATfireplace")) == 0)     settings.sat.bFireplaceMode = EVALBOOLEAN(newValue);  // TASK-1374
   else if (strcasecmp_P(field, PSTR("SATmqttfallback")) == 0)  settings.sat.bMqttFallback = EVALBOOLEAN(newValue);  // TASK-1345
   else if (strcasecmp_P(field, PSTR("SATflameoffset")) == 0)    settings.sat.fFlameOffOffset = clampSettingFloat(newValue, settings.sat.fFlameOffOffset, 0.0f, 30.0f);
