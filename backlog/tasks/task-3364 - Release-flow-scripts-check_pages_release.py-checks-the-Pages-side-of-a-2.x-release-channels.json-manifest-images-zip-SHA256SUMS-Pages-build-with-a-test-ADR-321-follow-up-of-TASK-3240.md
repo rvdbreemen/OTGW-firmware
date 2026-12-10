@@ -4,11 +4,11 @@ title: >-
   Release flow: scripts/check_pages_release.py checks the Pages side of a 2.x
   release (channels.json, manifest, images, zip, SHA256SUMS, Pages build) with a
   test (ADR-321 follow-up of TASK-3240)
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-10T10:24:56Z'
-updated_date: '2026-12-10T12:00:39Z'
+updated_date: '2026-12-10T16:21:56Z'
 labels:
   - release
 milestone: 2.0.0
@@ -69,3 +69,17 @@ Not verified: no browser click-through of the page and no unit did a one-click u
 
 Decision trail of the Pages push (2026-12-10): the question to Robert was DM 1580529322874249319 (via the coordinator, options A this beta only, B standing, C no); his answer is DM 1580549858341818459 (2026-12-10T11:40:51Z), option B, quoted verbatim in the AC4 note above. Open point kept honest: the script and test commit 125caa465 (scripts/check_pages_release.py, tests/test_check_pages_release.py) is NOT on origin/dev yet; it rides with the beta_publish.py lane after its own gate (the same two files, rebased, are commit 7c48fee68 on lane/ba-pagesdefault).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Landed on origin/dev in the push 9422b1f93..92540c99d (2026-12-10 17:17, one push HEAD:dev, coordinator OK 17:17; git rev-parse --short HEAD = 92540c99d, git ls-remote origin refs/heads/dev = 92540c99d65625b81ab6c512999a3b5176a6f458, git cherry origin/dev HEAD = empty). Commit 25a6245c4 (scripts/check_pages_release.py, tests/test_check_pages_release.py). The commit ids in this task's earlier notes are from before the rebase onto 9422b1f93.
+
+Authority: Robert, DM 1580549858341818459, 2026-12-10T11:40:51Z, his answer to the coordinator's question DM 1580529322874249319: "B, you need to make SURE that with a public beta release the gh-pagina gets updated, otherwise the in-app update does NOT work. So do B! You have my persmission to always do that from now on, make it a default of the beta_publish.py script!"
+
+Evidence per AC. AC1 to AC3: scripts/check_pages_release.py is stdlib only and GET only; tests/test_check_pages_release.py (12 tests) serves a local Pages fixture and is green on a complete release and red for each broken check; green again on 92540c99d (PASS 33.6 s in the gate run). AC4: the run against the real Pages site after the beta.584 push, with the output ending in RESULT: PASS, is quoted in the notes (Pages commit 630c9e852d6a23dfade12fc7d84344b75d4bfe8a, coordinator confirmed 12:46). AC5: python scripts/run_tests.py --no-host beta_publish release_assets_3116 release_manifest check_pages_release paho_next_to_script docs_no_em_dash release_stable_manifest on 92540c99d (17:10-17:16) = 12 files passed, 0 failed, 0 timeout, 386.5 s pooled; python evaluate.py --quick = 104 passed, 0 warnings, 0 failed, health 100.0 %.
+
+The script is also a step of the release flow now: beta_publish.py runs it after the Pages push (step 7b, on the draft) and after publish (step 9b, public) (TASK-3370).
+
+Not verified: the script has not yet run inside a real beta publish (the host tests use a fake gh and a local Pages fixture); the first public beta that uses the Pages default is that run.
+<!-- SECTION:FINAL_SUMMARY:END -->

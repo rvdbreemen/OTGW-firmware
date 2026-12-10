@@ -3,11 +3,11 @@ id: TASK-3371
 title: >-
   beta_publish.py loose capture assets in every beta draft, paho wheel next to
   the script
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-10T12:19:18Z'
-updated_date: '2026-12-10T13:51:47Z'
+updated_date: '2026-12-10T16:22:02Z'
 labels:
   - release
 milestone: 2.0.0
@@ -41,3 +41,15 @@ Authority: Robert, second instruction relayed verbatim by OTGW Coordinator on 20
 
 Gate evidence 2026-12-10 14:51 on a3aebd625: python scripts/run_tests.py --no-host beta_publish release_assets_3116 release_manifest check_pages_release paho_next_to_script docs_no_em_dash release_stable_manifest = 10 files passed, 0 failed (test_beta_publish_pages_default 34 tests 438 s, test_beta_publish 60 tests, test_beta_publish_capture 12); python evaluate.py --quick = 104 passed, 0 failed, health 100.0 %.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Landed on origin/dev in the push 9422b1f93..92540c99d (2026-12-10 17:17, one push HEAD:dev, coordinator OK 17:17; git rev-parse --short HEAD = 92540c99d, git ls-remote origin refs/heads/dev = 92540c99d65625b81ab6c512999a3b5176a6f458, git cherry origin/dev HEAD = empty). Commits (ids after the rebase): 60561880e (otgw_capture.py finds the paho wheel next to itself, AC4) and 2dad2fe37 (every beta draft carries the capture tools as loose assets, equal to the flash zip; AC1 to AC3, AC5, AC6); the skill text is in 81a0cc5de.
+
+Authority: Robert, second instruction relayed verbatim by OTGW Coordinator on 2026-12-10 at 12:44 (no message id): "Make sure to always include the capture script in every beta release asset, so people can easily use it."
+
+Evidence (92540c99d): tests/test_beta_publish_capture.py 12 tests green (draft assets and SHA256SUMS lines, a zip without a capture member, a zip member that differs, the TASK-3116 loose-asset rule stays green); tests/test_capture_paho_next_to_script.py 5 tests green, red on the old code with ModuleNotFoundError in a flat folder; test_release_assets_3116 15 tests green (1 skipped, as before). AC6 (the six loose files run in an empty folder under python -I -S) is quoted in the notes. python scripts/run_tests.py --no-host beta_publish release_assets_3116 release_manifest check_pages_release paho_next_to_script docs_no_em_dash release_stable_manifest on 92540c99d (17:10-17:16) = 12 files passed, 0 failed, 0 timeout, 386.5 s pooled; python evaluate.py --quick = 104 passed, 0 warnings, 0 failed, health 100.0 %.
+
+Not verified: a real GitHub draft with the six loose assets uploaded; every run used the fake gh. The first public beta draft shows it.
+<!-- SECTION:FINAL_SUMMARY:END -->

@@ -4,11 +4,11 @@ title: >-
   beta_publish.py: pushing the Pages commit is a default step of every public
   2.x beta, checked before and after the publish; --no-pages skips (ADR-321,
   follow-up of TASK-3240 and TASK-3364)
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-10T12:10:37Z'
-updated_date: '2026-12-10T14:59:16Z'
+updated_date: '2026-12-10T16:22:08Z'
 labels:
   - release
 milestone: 2.0.0
@@ -48,3 +48,21 @@ Second review, continued. 7: d3364ba28 the ledger lines for an allowed downgrade
 
 Gate evidence 2026-12-10 15:58 on 3b87c76ed (the final head of the second review round; the test split is 8ffdc3d22): python scripts/run_tests.py --no-host beta_publish release_assets_3116 release_manifest check_pages_release paho_next_to_script docs_no_em_dash release_stable_manifest = 12 files passed, 0 failed, 0 timeout (372.8 s pooled; test_beta_publish_pages_default 16 tests 181 s, _guards 24 tests 280 s, _failures 17 tests 239 s, test_beta_publish 60 tests 367 s, test_beta_publish_capture 12, check_pages_release 12, release_assets_3116 15 skipped=1, release_manifest 21, release_stable_manifest 13, docs_no_em_dash 2); python evaluate.py --quick = 104 passed, 0 failed, health 100.0 %. The first final run of this round on da7bb1ce5 had test_beta_publish_pages_default at the runner's 600 s per-file limit (timeout: 1, every test passing): the file had grown from 34 to 57 tests of real git runs, so it was split into three files plus a support module with the same 57 unittest ids (compared as sets) instead of raising the limit. Not verified: no real gh-pages push by the new code, the host tests use a local bare origin with the host rule switched off by PAGES_ORIGIN_HOSTS = None; the host rule itself is tested on URL shapes and through an end-to-end refusal.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Landed on origin/dev in the push 9422b1f93..92540c99d (2026-12-10 17:17, one push HEAD:dev, coordinator OK 17:17; git rev-parse --short HEAD = 92540c99d, git ls-remote origin refs/heads/dev = 92540c99d65625b81ab6c512999a3b5176a6f458, git cherry origin/dev HEAD = empty). beta_publish.py now pushes the gh-pages commit as a default step of every public 2.x beta, checked before and after the publish; --no-pages skips it with a loud line, a ledger line and a report line.
+
+Authority: Robert, DM 1580549858341818459, 2026-12-10T11:40:51Z, his answer to the coordinator's question DM 1580529322874249319: "B, you need to make SURE that with a public beta release the gh-pagina gets updated, otherwise the in-app update does NOT work. So do B! You have my persmission to always do that from now on, make it a default of the beta_publish.py script!"
+
+Commits (ids after the rebase onto 9422b1f93; the notes written before it cite the pre-rebase ids). First round: e2816410c (the default step), c2eff734e (Pages results in the per-build ledger), a4f804362 (downgrade guard, --allow-pages-downgrade), fe4ab39e3 (origin must be --slug, one clone per run), a2525f39a and ef8ca5a2c (failure note, printed revert), 19780543c (--help), aff9c1978 (skills and notes). Second independent review: 3361ed6b5 (finding 1: timeout, cannot raise), 6285e6325 (strip_credentials up to the last @), ebceeb7cb (finding 2 and the credentials half of 8: GitHub-only origin, https userinfo refused), 5eabc2237 (findings 3 and 4: STATE UNCLEAR note, ledger lines on the not-landed path), 73f71d104 (findings 6 and 7: fail-closed downgrade guard, ledger lines say decision), fa823a516 (finding 8: clone deleted at step 9c after every check passed), 53ccea9e4 (finding 5: rejected-revert hint), 34414adb0 (test split), a9983a56c (skills), 92540c99d (notes).
+
+Evidence per AC (all on 92540c99d). AC1 to AC6: host tests in tests/test_beta_publish.py (60), test_beta_publish_pages.py (6), test_beta_publish_pages_default.py (16), test_beta_publish_pages_guards.py (24), test_beta_publish_pages_failures.py (17); every new test was run red on the unchanged script before its fix and green after (the red outputs are in the notes). Gate: python scripts/run_tests.py --no-host beta_publish release_assets_3116 release_manifest check_pages_release paho_next_to_script docs_no_em_dash release_stable_manifest on 92540c99d (17:10-17:16) = 12 files passed, 0 failed, 0 timeout, 386.5 s pooled; python evaluate.py --quick = 104 passed, 0 warnings, 0 failed, health 100.0 %; commit charge 55.5 % at the start (limit 82 %).
+
+Deviations the coordinator accepted at 15:59: finding 3 became a classification with a STATE UNCLEAR note that carries the two commands that decide it (fetch, git branch -r --contains), not a plain UNKNOWN; finding 6 is narrower than written (an unparseable channels.json was already refused by release_manifest.publish(); the real bypass was a parseable but invalid one); finding 8 is implemented; the Pages tests were split into three files plus a support module (same 57 unittest ids) because one file reached the runner's 600 s per-file limit.
+
+Documented limits, not fixed: PowerShell quoting of a git user name with quotes or $ in the printed revert; release_manifest.publish() raises AttributeError when --allow-pages-downgrade meets a beta entry that is not an object (traceback, nothing pushed); the host rule reads the URL shape only.
+
+Not verified: no real gh-pages push by the new code. All push paths ran against a local bare origin and a fake gh; the host rule is tested on URL shapes and by an end-to-end refusal with the real host list. The first public beta that uses it is the real first run: the coordinator runs --dry-run first and reads [3c], and the real [7b] 'pages check PASS on the draft' line plus the ledger line are quoted to him before any announcement.
+<!-- SECTION:FINAL_SUMMARY:END -->
