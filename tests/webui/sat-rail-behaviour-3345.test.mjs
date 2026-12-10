@@ -86,6 +86,30 @@ test('R5 deep links: the Technical link, "Set up a source" and the location hint
   } finally { await h3.close(); }
 });
 
+test('R5 (b) the simulation dialog: after a refused enable its "Open the simulation setting" link lands on the Extras topic', async () => {
+  // the dialog opens 12 s after load on a PIC bench with nothing on the bus; the enable POST is refused with a 409 and a reason
+  const INFO = { device: { otcommandinterface: 'PIC', otgwsimulation: false, boilerconnected: false, thermostatconnected: false, otgwconnected: false, fwversion: '2.0.0-beta.1' } };
+  const ref = { extra: (m, p) => {
+    if (p.endsWith('/v2/device/info')) return INFO;
+    if (p.endsWith('/v2/sat/settings/simulation') && m === 'POST') return { __status: 409, error: { status: 409, message: 'simulation unavailable: boiler hardware detected' } };
+    return undefined;
+  } };
+  const h = await page(ref, { beforeScript: SATVIEW_SETTINGS + " try { localStorage.removeItem('otgw-sim-prompted'); } catch (e) {}" });
+  try {
+    await openSat(h);
+    await clickTopic(h, 'system');                                              // start away from Extras
+    assert.ok(await h.until(`!!document.querySelector('#simBackdrop .sim-modal')`, 30000), 'the simulation dialog opened');
+    await h.evalJs(`document.querySelectorAll('#simBackdrop .acts button')[1].click()`);
+    assert.ok(await h.until(`(function(){ var l = document.querySelector('#simBackdrop .sim-err-link'); return !!l && !l.hidden; })()`, 8000), 'the refusal shows the link');
+    await h.evalJs(`document.querySelector('#simBackdrop .sim-err-link').click()`);
+    const v = JSON.parse(await h.evalJs(`(function(){ var row = document.querySelector('#satSetL4 .srow[data-key="satsimulation"]');
+      return JSON.stringify({ topic: (document.querySelector('#satSetRail .rail-item.active') || {}).dataset.topic, visible: !!row && row.offsetParent !== null,
+        focus: document.activeElement && document.activeElement.id, dialog: !!document.getElementById('simBackdrop') }); })()`));
+    assert.deepEqual(v, { topic: 'extras', visible: true, focus: 'satSim', dialog: false }, 'the dialog closed and the switch has the focus');
+    assert.deepEqual(h.exceptions, [], 'no page exception');
+  } finally { await h.close(); }
+});
+
 test('R5 while SAT is off the card heading gets the focus; from a cold start the topic is remembered until the settings arrive', async () => {
   // SAT off: the switch is locked, so the heading of its card takes the focus (satOpenSetting)
   const ref = { enabled: false };

@@ -51,11 +51,12 @@ export function makeSettings(extra = {}) {
 }
 export const STATUS = { enabled: true, active: true, boiler_status: 'idle', target_temp: 20, room_temp: 19.5, simulation: false, sim_available: true };
 
-// The fake device. ref: { settings, enabled, status (merged into the SAT status), weather (the /v2/sat/weather answer), failSettings (the settings GET answers 500) }; POST /v2/settings
+// The fake device. ref: { settings, enabled, status (merged into the SAT status), weather (the /v2/sat/weather answer), failSettings (the settings GET answers 500), extra (a function (m, p, s, body) answered first) }; POST /v2/settings
 // stores the value so a refetch answers it. ref.posts lists every settings POST body, ref.gets counts the settings GETs.
 export function device(ref) {
   ref.posts = ref.posts || []; ref.gets = 0;
   return (m, p, s, body) => {
+    if (ref.extra) { const r = ref.extra(m, p, s, body); if (r !== undefined) return r; }   // routes of one test (device info, a failing POST)
     if (p.endsWith('/v2/settings') && m === 'GET') { ref.gets++; return ref.failSettings ? { __status: 500 } : { settings: ref.settings }; }
     if (p.endsWith('/v2/settings') && m === 'POST') {
       ref.posts.push(body);

@@ -118,3 +118,19 @@ test('R3 first load opens System; a topic without rows is never the active one',
     assert.deepEqual(h.exceptions, [], 'no page exception');
   } finally { await h.close(); }
 });
+
+test('R1 landmark label: the rail nav is announced in the chosen language, not in English (data-i18n-aria-label is applied)', async () => {
+  const WANT = { nl: 'Onderdelen van de SAT-instellingen', de: 'Abschnitte der SAT-Einstellungen', el: 'Ενότητες ρυθμίσεων SAT' };
+  for (const [lang, label] of Object.entries(WANT)) {
+    const { h } = await page(makeSettings(), { beforeScript: SATVIEW_SETTINGS + " try { localStorage.setItem('otgw.lang', '" + lang + "'); } catch (e) {}" });
+    try {
+      await openSat(h);
+      assert.ok(await h.until(`document.documentElement.lang === '${lang}'`, 15000), lang + ' is the page language');
+      assert.ok(await h.until(`document.getElementById('satSetRail').getAttribute('aria-label') === ${JSON.stringify(label)}`, 8000),
+        lang + ' label: ' + await h.evalJs(`document.getElementById('satSetRail').getAttribute('aria-label')`));
+      const navs = await h.evalJs(`JSON.stringify([].map.call(document.querySelectorAll('nav[aria-label]'), function (n) { return n.getAttribute('aria-label'); }))`);
+      const l = JSON.parse(navs); assert.equal(l.filter((x) => x === label).length, 1, 'unique in ' + lang + ': ' + navs);
+      assert.deepEqual(h.exceptions, [], 'no page exception');
+    } finally { await h.close(); }
+  }
+});
