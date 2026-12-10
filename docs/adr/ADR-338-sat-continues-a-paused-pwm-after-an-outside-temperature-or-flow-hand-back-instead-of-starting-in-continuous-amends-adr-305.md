@@ -155,7 +155,7 @@ This amends ADR-305 rule 1, its Must "Start every heating start in continuous mo
 **Negative:**
 
 - ADR-305's "every heating start runs in continuous" gets a third exception. Readers of ADR-305 need the README note.
-- During a hand-back the thermostat may keep the boiler burning. A resume into a paused `OFF` phase whose off time has not passed yet then turns that flame off until the off time is over. Entry 426 (Q-1942a, a takeover while the flame is burning: "continue as before, no start") may point the other way: there "as before" can mean "keep the flame the thermostat lit". Entry 622 itself leaves this comparison open. We read entries 622 and 624 as "SAT continues its own paused cycle". That is our interpretation, open as OQ6.
+- During a hand-back the thermostat may keep the boiler burning. A resume into a paused `OFF` phase whose off time has not passed yet then turns that flame off until the off time is over: the `OFF` phase sends CS 10 with "no relight" (`SATcontrol.ino:1719`) and CH 0 (`:8965-8967`). Entry 426 (Q-1942a, a takeover while the flame is burning: "continue as before, no start") may point the other way: there "as before" can mean "keep the flame the thermostat lit". Entry 622 itself leaves this comparison open. We read entries 622 and 624 as "SAT continues its own paused cycle". That is our interpretation, open as OQ6.
 - A flapping hand-back (ADR-333 Consequences) now re-enters a paused PWM each time instead of continuous. The per-hour start limit still bounds the starts.
 - While handed back from PWM, the control mode shown in the status and over MQTT (Message Queuing Telemetry Transport) is `pwm`, not `off`. The flags `outside_temp_missing` and `flow_temp_missing` say SAT is not in control. The docs for those fields need one line.
 - The ADR-323 verdict risk carries over (Exceptions). Whether the cycle tracker classifies a flame-off during the hand-back is for the implementer to check and state in the task.
@@ -165,9 +165,43 @@ This amends ADR-305 rule 1, its Must "Start every heating start in continuous mo
 - [ ] OQ1 (Sergeant D, through BlueFlame; the coordinator asked to keep it open): confirm the scope as posted. The question texts, opened in this session, name it: Q-START1b (1580483931235426447) is about the outside-temperature hand-back; Q-HANDBACK1 (1580484147737010219) is about the flow hand-back. Register entries 622 and 624 leave the scope open because the question messages were not opened when they were written. This ADR applies 622 to the outside-temperature hand-back and 624 to the flow hand-back.
 - [ ] OQ2 (Sergeant D, through BlueFlame): does the OpenTherm-loss hand-back (`:4424-4431`) follow the same rule? Neither question covered it. Until answered it stays as today (continuous after the loss). Our advice: ask only if it matters in the field; an OpenTherm loss is rare and the boiler state after it is unknown.
 - [ ] OQ3 (Sergeant D or Robert): release for entries 622 and 624: 2.0.0 or 2.1.0. Neither answer names one.
-- [ ] OQ4 (Sergeant D, through BlueFlame): a restart during a hand-back from PWM comes back in continuous (Decision point 4, our interpretation of entry 594).
-- [ ] OQ6 (Sergeant D, through BlueFlame): a resume into a paused PWM `OFF` phase while the thermostat still has the flame burning. Under this ADR SAT continues its own cycle and turns that flame off until the off time since the anchor has passed. Entry 426 (Q-1942a = A, "continue as before, no start", a takeover with the flame burning) could instead mean "keep the flame burning". Entries 622 and 624 do not say which wins, and entry 622 leaves the comparison with entry 426 open. Our advice: the paused cycle wins (it is what "the PWM cycle continues where it stopped" in Q-HANDBACK1 option A says), but it needs his word.
+- [ ] OQ4 (Sergeant D, through BlueFlame): a restart during a hand-back from PWM comes back in continuous (Decision point 4, our interpretation of entry 594). Question draft below.
+- [ ] OQ6 (Sergeant D, through BlueFlame): a resume into a paused PWM `OFF` phase while the thermostat still has the flame burning. Under this ADR SAT continues its own cycle and turns that flame off until the off time since the anchor has passed. Entry 426 (Q-1942a = A, "continue as before, no start", a takeover with the flame burning) could instead mean "keep the flame burning". Entries 622 and 624 do not say which wins, and entry 622 leaves the comparison with entry 426 open. Our advice: the paused cycle wins (it is what "the PWM cycle continues where it stopped" in Q-HANDBACK1 option A says), but it needs his word. Question draft below.
 - [ ] OQ5 (Robert): acceptance, after OQ1, OQ3 and OQ6.
+
+### Question drafts for BlueFlame (OQ6 and OQ4)
+
+Drafts only, in plain English for Sergeant D. BlueFlame assigns the question ids, adds the mention and the release question, and posts them in the order the coordinator decides. Every fact in them is cited in this ADR (Context, Decision, Consequences).
+
+Draft for OQ6 (a resume that cuts a thermostat flame):
+
+```text
+While SAT has handed the boiler back, the thermostat can light the flame itself.
+With your answers on Q-START1b and Q-HANDBACK1, SAT takes control back in its paused PWM, and if the PWM off time has not passed yet, SAT turns that flame off until it has.
+On Q-1942a (a takeover while the flame is burning) you chose "continue as before, no start", which could also mean that SAT should keep a burning flame.
+
+A) SAT continues its own paused PWM cycle. Consequence: a flame the thermostat lit goes out at the takeover when the off time has not passed; the PWM rhythm stays as it was before the hand-back.
+B) If the flame is burning at the takeover, SAT ends the pause at once and takes that flame as its next ON phase (no off wait), within the starts-per-hour limit. Consequence: no flame cut at the takeover; the off time before that ON phase is shorter than the PWM schedule wants, and it needs one new rule.
+
+Our recommendation: A. It is what your answer on Q-HANDBACK1 says ("the PWM cycle continues where it stopped"), it needs no new rule, and the case is rare: a hand-back while SAT is in PWM, plus a flame lit by the thermostat, plus a takeover before the off time has passed.
+
+Your choice, please: A or B?
+```
+
+Draft for OQ4 (a gateway restart during a hand-back from PWM):
+
+```text
+If the gateway restarts while SAT has handed the boiler back from PWM, SAT has to choose its mode at the next start.
+During the hand-back the saved PWM flag is off, the same as during a heating-off pause, so after the restart SAT starts in continuous.
+For restarts you chose that PWM starts fresh and no switch time is saved (Q-PWMBOOT1a); a restart during a heating-off pause already comes back in continuous.
+
+A) The same as a heating-off pause: after a restart during a hand-back SAT starts in continuous. Consequence: nothing new is saved; SAT can go to PWM again later by the usual rule (60 seconds with the flow 3 C or more above the request, or the end-of-cycle verdict).
+B) SAT comes back in PWM after the restart if it was in PWM before the hand-back. Consequence: the PWM flag stays saved as on during a hand-back; after the restart PWM starts fresh with an ON phase at once (no off wait), because the paused cycle itself is not saved.
+
+Our recommendation: A. It is the same rule as for a heating-off pause, it saves nothing new, and a gateway restart during a hand-back is rare.
+
+Your choice, please: A or B?
+```
 
 ## Related Decisions
 
@@ -180,7 +214,7 @@ This amends ADR-305 rule 1, its Must "Start every heating start in continuous mo
 
 - Register entries 594, 605, 622, 624, 426, 344, 347, 348 (private register, cited by number only).
 - Discord #dev-sat-mqtt questions: Q-START1b 1580483931235426447, Q-HANDBACK1 1580484147737010219 (opened 2026-12-10).
-- `src/OTGW-firmware/SATcontrol.ino` at origin/dev `19ca0c318`: `:1805-1822`, `:1838`, `:1843`, `:1869`, `:4131-4140`, `:4145`, `:4297`, `:4315`, `:4320`, `:4322`, `:4424-4431`, `:4529`, `:4533`, `:4541-4546`, `:6464`, `:8514-8516`, `:8865`.
+- `src/OTGW-firmware/SATcontrol.ino` at origin/dev `19ca0c318`: `:1719`, `:1805-1822`, `:1838`, `:1843`, `:1869`, `:4131-4140`, `:4145`, `:4297`, `:4315`, `:4320`, `:4322`, `:4424-4431`, `:4529`, `:4533`, `:4541-4546`, `:6464`, `:8514-8516`, `:8865`, `:8965-8967`.
 - `src/OTGW-firmware/SATcontrol.ino` at `lane/sat-close` `f8427bcb0` (unpushed): `:4585`.
 - SAT 5.1.0 `custom_components/sat/heating_control.py:254-264`, `:266-287`; `demand_control.py:515-518`, `:942-956`, `:984-997`; `pwm.py:132-143`; `types.py:98-103`; `fail_safe.py:49-60` at `9c2fad9`.
 - TASK-3036 (flow hand-back), TASK-3255 (ADR-323 pause).

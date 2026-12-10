@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-22T16:43:00Z'
-updated_date: '2026-12-10T09:24:27Z'
+updated_date: '2026-12-10T09:26:44Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -66,4 +66,6 @@ Source: entry 471 in the private SAT register (Sergeant D, Q-470a answer 1: an I
 2026-12-10 10:3x otgw-architect: ADR-333 (still Proposed) updated with register entries 620 (360 s boot grace), 621 (PM=25 during the hand-back), 623 (no flow hand-back while the boiler fault bit is set; release open) and 624 (resume in the mode SAT had). Its title now says 'resumes in the mode it had before' (file renamed). New ADR-338 (Proposed, amends ADR-305): an outside-temperature or flow hand-back from PWM pauses PWM as a heating-off does (ADR-323) and resumes after the off time. Gap against lane/sat-close f8427bcb0: the flow resume sets _sat_bootTakeover (normal start, :4585) after satDisable() set mode OFF and reset PWM (opposite of entry 624); the flow hand-back in satRestartStep() (:8488, branch :4566-4580) runs before the fault check (:8662) (opposite of entry 623). 360 s grace (:3078) and the PM=25 gate (:2022, :4579) already match entries 620 and 621. Not pushed: waits for the register entries on origin.
 
 2026-12-10 10:2x otgw-architect: follow-up on the ADR drafts. ADR-333 OQ8 now lists all six fault-stop gaps of entry 623 (a-f, incl. the CS keepalive and the frost guard of entry 608/ADR-334 in a fault). ADR-338 OQ6: a resume into a paused PWM OFF phase cuts a flame the thermostat still burns; entry 426 may say otherwise; open for Sergeant D. Sequencing: do not ship the 'no flow hand-back while the fault bit is set' check before the TASK-3328 fault stop exists: on origin/dev the fault block sends nothing (SATcontrol.ino:8618-8624), so fault plus stale flow would leave the boiler on SAT's last CS and CH with no hand-back and no stop.
+
+2026-12-10 10:3x otgw-architect: ADR-338 now holds two question drafts for BlueFlame (coordinator 10:25): OQ6 (a resume into a paused PWM OFF phase cuts a flame the thermostat lit; entry 426) and OQ4 (a gateway restart during a hand-back from PWM). Each has A/B, a consequence per option and our recommendation (A for both). The coordinator decides the order after the release answers.
 <!-- SECTION:NOTES:END -->
