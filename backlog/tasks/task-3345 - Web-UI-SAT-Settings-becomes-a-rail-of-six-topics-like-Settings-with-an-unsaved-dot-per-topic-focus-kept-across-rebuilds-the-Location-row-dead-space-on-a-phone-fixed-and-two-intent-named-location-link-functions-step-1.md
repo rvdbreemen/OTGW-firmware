@@ -8,7 +8,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-09T23:22:35Z'
-updated_date: '2026-12-10T05:22:34Z'
+updated_date: '2026-12-10T05:27:16Z'
 labels:
   - webui
 milestone: 2.0.0
@@ -94,4 +94,23 @@ Rejected or adapted by the editor, one-line reason each:
 - settings.sat_moved (reviewer B: "De SAT-instellingen staan op de SAT-pagina, op het tabblad SAT-instellingen, ingedeeld per onderwerp."): Adapted: 'op ..., op ...' twice in a row is clumsy; 'onder het tabblad' with one comma reads smoother.
 Checks after applying: git diff --stat i18n/nl.json = 7 insertions, 7 deletions (only those lines, CRLF kept, key set unchanged); sat-rail-structure 5/5, sat-rail-layout 2/2, sat-moved-card 4/4, sat-settings-i18n-3284 4/4, i18n-lang 6/6, i18n-no-hardcoded 3/3, i18n-followups 4/4, i18n-telemetry-consent-sync 10/10 (one file per call, chrome count 0 before and after each); R10 matrix for nl (pill text changed): 72 renders, 0 violations, rail 138 px at 320/375, longest label 11, min contrast 4.75; design-system drift exit 0.
 NOT verified: no native speaker has read these texts; the review was done by model agents only. de and el follow.
+
+AC10 skill review, language de (2026-12-10 06:3x), same scoped workflow as nl (run wf_abb1f8e2-be4, 3 agents, journal C:\Users\rvdbr\.claude\projects\D--Users-Robert-Documents-GitHub-RvdB-OTGW-firmware\f1fafa03-7939-46ad-a89a-e59de20dd2bb\subagents\workflows\wf_abb1f8e2-be4\journal.jsonl). Opt-in as in the nl note (Robert's DM "A", id 1580452141686853664).
+Result de: 6 of 21 texts changed, 15 unchanged. One real correctness fix, the rest wording: weather_desc said Sommerbetrieb, but the setting in the Weather topic is satsummersimmer, which the pack calls Sommerautomatik (settings.group.summer_simmer, settings.label.satsummersimmer); Sommerbetrieb (Heizung aus) is the label of the OpenTherm SM= bit (otdsummermode). I checked both labels in de.json and the weather topic card list in v2.js (line 4930) myself before applying. Other changes: system_desc loses the hyphenated compound (glossary compound rule), heating_short Heizkurve -> Heizung (both reviewers: Heizkurve named one of three cards; matches the English 'Heating'; 7 chars), extras_desc plural, sat_moved names the tab with 'im Reiter' and German quotes (the pack's word for tab).
+Judgement call to note: heating_desc 'Die Heizkurve, das Brennertakten (PWM) und der PV-Boost.' The editor took the pack's own card title (settings.group.burner_cycling_pwm = Brennertakten (PWM)) so the hint matches the card the user sees, although the glossary (row 22) reserves 'Takten' for short cycling. Both reviewers wanted to avoid 'taktet' because it can read as a fault; the new text avoids the verb but keeps the card name.
+Before -> after:
+- h_mon.sat_topic_system_desc: "Womit geheizt wird: der Wärmeerzeuger-Typ und die Kesseldaten, mit denen SAT rechnet." -> "Womit geheizt wird: die Art des Wärmeerzeugers und die Kesseldaten, mit denen SAT rechnet."
+- h_mon.sat_topic_weather_desc: "Außenbedingungen: Standort, Sommerbetrieb, offene Fenster und solarer Wärmegewinn." -> "Außenbedingungen: Standort, Sommerautomatik, offene Fenster und solarer Wärmegewinn."
+- h_mon.sat_topic_heating_short: "Heizkurve" -> "Heizung"
+- h_mon.sat_topic_heating_desc: "Die Heizkurve, wie SAT den Brenner taktet, und PV-Boost." -> "Die Heizkurve, das Brennertakten (PWM) und der PV-Boost."
+- h_mon.sat_topic_extras_desc: "Simulation und jede Einstellung, die eine neuere Firmware hinzufügt." -> "Simulation und alle Einstellungen, die eine neuere Firmware mitbringt."
+- settings.sat_moved: "Die SAT-Einstellungen befinden sich auf der SAT-Seite, unter SAT-Einstellungen, nach Themen geordnet." -> "Die SAT-Einstellungen befinden sich auf der SAT-Seite im Reiter „SAT-Einstellungen“, nach Themen geordnet."
+Rejected or adapted by the editor, one-line reason each:
+- h_mon.sat_topic_heating_desc (reviewer A: "Die Heizkurve, die Brennertakte (PWM) und der PV-Boost."): 'Brennertakte' means cycle counts (sat_cycles24); the card is titled 'Brennertakten (PWM)', so use that wording. The original comma was correct anyway, because it closes the wie-clause.
+- h_mon.sat_topic_heating_desc (reviewer B: "Die Heizkurve, wie SAT den Brenner ein- und ausschaltet, und der PV-Boost."): Clear, but it drops the link to the card name 'Brennertakten (PWM)' that users will see under this topic.
+- h_mon.sat_topic_extras_desc (reviewer A: "Simulation sowie Einstellungen, die neuere Firmware hinzufügt."): Without an article, 'neuere Firmware' reads clipped, and 'sowie' is stiffer. Reviewer B's version fixes the same problem more naturally.
+- settings.sat_moved (reviewer A: "Die SAT-Einstellungen sind auf der SAT-Seite unter „SAT-Einstellungen“ zu finden, nach Themen geordnet."): 'unter' does not say that SAT-Einstellungen is a tab; 'im Reiter' does, and the pack already uses Reiter for tabs.
+Checks after applying: git diff --stat i18n/de.json = 6 insertions, 6 deletions (only those lines, CRLF kept, key set unchanged); sat-rail-structure 5/5, sat-rail-layout 2/2, sat-moved-card 4/4, sat-settings-i18n-3284 4/4, i18n-lang 6/6, i18n-no-hardcoded 3/3, i18n-followups 4/4, i18n-telemetry-consent-sync 10/10 (one file per call, chrome 0 before and after); R10 matrix for de (pill text changed): 72 renders, 0 violations, rail 138 px at 320/375, longest label 10, min contrast 4.75; design-system drift exit 0.
+Cross-language note for the el run: el weather_desc says 'καλοκαιρινή λειτουργία' while the el pack names the setting 'Θερινή διακοπή θέρμανσης' (summer_simmer); nl is consistent ('zomerstand' = 'Automatische zomerstand').
+NOT verified: no native speaker has read these texts; model agents only. el follows.
 <!-- SECTION:NOTES:END -->
