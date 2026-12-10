@@ -3,14 +3,14 @@ id: TASK-2976
 title: >-
   Host fuzz tests against the real REST settings, OT line and MQTT command
   parsers
-status: To Do
+status: In Progress
 assignee:
-  - '@otgw-dev'
+  - '@claude'
 created_date: '2026-11-20T16:25:00Z'
-updated_date: '2026-12-05T08:10:00Z'
+updated_date: '2026-11-27T05:13:00Z'
 labels:
   - tests
-milestone: 2.1.0
+milestone: 2.0.0
 dependencies: []
 priority: medium
 ordinal: 1108000
@@ -29,9 +29,3 @@ test-pyramid gap analysis 2026-11-20 (Robert). Goal: find crashes and memory err
 - [ ] #3 Each harness runs at least 1 minute without a crash, or every crash found is filed as a task with its reproducer committed as a test case
 - [ ] #4 AddressSanitizer and UndefinedBehaviorSanitizer on where the host compiler supports them (say which); run_tests.py runs the harnesses with a time cap and stays green
 <!-- AC:END -->
-
-## Implementation Notes
-
-<!-- SECTION:NOTES:BEGIN -->
-2026-12-05 otgw-docs: milestone moved to 2.1.0. Robert, interactive, after 09:08 (relayed by the coordinator, no DM id), option chosen verbatim: "Ja, verschuiven (Recommended)" on the proposal that post-stable class tasks go to 2.1.0.
-<!-- SECTION:NOTES:END -->

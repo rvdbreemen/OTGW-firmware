@@ -1,0 +1,43 @@
+---
+id: TASK-3235
+title: >-
+  ESPAsyncWebServer accept lambda: nothrow new, bad_alloc reboots async_tcp on
+  an exhausted heap
+status: To Do
+assignee: []
+created_date: '2026-12-03 21:56'
+updated_date: '2026-12-04 06:40'
+labels:
+  - firmware
+  - heap
+dependencies: []
+priority: high
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Bench 2026-12-03 22:39 (.76 no PSRAM, beta.527+6dbfc28, TASK-3230 sweep arm 2@8, evidence OTGW-field-data/bench-76/2026-12-03_task3230_beta527/sweep/crashlog.json): PANIC, reboot cause Exception/panic, core dump task async_tcp. Decoded here with xtensa-esp32s3-elf-addr2line against the 527 .elf: panic_abort <- abort <- std::terminate <- __cxa_throw <- operator new(unsigned) <- AsyncWebServer ctor accept lambda (ESPAsyncWebServer 3.11.2 src/WebServer.cpp:44-56, std::function invoker) <- AsyncServer::_accepted (AsyncTCP.cpp:1588-1590) <- handle_async_event (AsyncTCP.cpp:312). Cause (FACT, read in the source): the lambda does a plain new AsyncWebServerRequest(...) at WebServer.cpp:50; plain new throws std::bad_alloc when the heap is exhausted, nothing catches it, so std::terminate aborts the unit. The if (r == NULL) branch right after it (abort the client, delete it) is dead code. AsyncTCP itself uses new (std::nothrow) at every allocation (AsyncTCP.cpp:417-519, 1564, 1571) and tcp_aborts the pcb. The AsyncWebServerRequest constructor allocates nothing (empty strings, captureless callbacks), so nothrow new covers the whole object creation. Heap before the reboot: free 4060 B, maxblock 980 B, 12 active pcbs, 10 tx pcbs. This is the end of the TASK-3024 chain (heap exhaustion under load) but a separate defect: any accept on an exhausted heap reboots the unit, with or without the ADR-300 gate (the gate runs in the REST handler, after accept). Whether beta.525 under the old rule panics the same way is being run by the bench-tester (A/B); the defect exists on any build with this library.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 Red host test on the real accept lambda text from the library WebServer.cpp: with an allocator that fails, the unpatched lambda throws bad_alloc (uncaught = would terminate); the patched lambda returns, aborts and deletes the client
+- [ ] #2 Build-time patch of WebServer.cpp (new (std::nothrow) AsyncWebServerRequest) applied by scripts/espasyncws_patch.py like the ADR-301 mutex patch: sha256-keyed, refuses an unknown upstream file, test in tests/
+- [ ] #3 esp32-combo build shows the patch applied; bench-tester repeats the TASK-3230 sweep arm 2@8 on .76: no Exception/panic from async_tcp bad_alloc (connections may be refused)
+- [ ] #4 Decision recorded on the accept-time heap floor (refuse before allocating when maxblock is under a floor): needs bench numbers, separate task if wanted
+<!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+PLAN (no code, no build, go/no-go is the coordinator's). FACTS: crash = uncaught std::bad_alloc from 'new AsyncWebServerRequest' in the accept lambda, ESPAsyncWebServer 3.11.2 src/WebServer.cpp:44-56 (new at :50, NULL check at :51-54 is dead under C++ exceptions), called from AsyncServer::_accepted (AsyncTCP.cpp ~1588) on the async_tcp task. AsyncTCP's own accept path already uses new (std::nothrow) with tcp_abort on NULL (AsyncTCP.cpp:1563 event, :1571 AsyncClient), so (a) copies the library's own idiom. The ctor of AsyncWebServerRequest (WebRequest.cpp:40-) allocates nothing else itself (members are default-constructed empty Strings/lists, callbacks are plain function pointers). Other throwing allocations exist later on the same task (make_shared of _this, response objects, std::list nodes): (a) closes the accept path only. OPTIONS. (a) build patch of WebServer.cpp: 'new AsyncWebServerRequest(...)' -> 'new (std::nothrow) AsyncWebServerRequest(...)', so the existing if (r == NULL) { c->abort(); delete c; } becomes live. Lines touched: 1 (WebServer.cpp:50) plus <new> include if missing. Heap cost: 0 B RAM, a few bytes flash. Mechanism: second file in scripts/espasyncws_patch.py (sha256-keyed BASE/PATCHED for WebServer.cpp like the ADR-301 header, PatchError on any other upstream file, hook in patch_pio_libs.py). DEPENDS on TASK-3231 landing (module and hook are in ba31cec8e in lane adr301-t2, not on origin/dev). Effect: a refused accept = the client sees a closed connection and retries; no reboot. (b) pre-accept memory check: refuse in AsyncTCP tcp_accept (AsyncTCP.cpp ~1546, lwIP thread) when the largest free block is under a floor, before the event and the AsyncClient are allocated. Needs a second patch (AsyncTCP.cpp, ADR-232 module), a floor value (sizeof(AsyncWebServerRequest) is UNKNOWN to me, not measured; floor needs bench numbers = AC4), and it runs in the tcpip thread. Heap cost 0; risk: floor too high refuses healthy connects. (c) both. (d) rejected for now: try/catch of std::bad_alloc around every callback in AsyncTCP handle_async_event: covers all throws but leaves a half-run handler (request state, REST slot) undefined. RECOMMEND (a) now, (b) only after a bench measurement of maxblock at refusal (AC4, separate task). TEST red/green on the host: cut the real lambda text out of the libdeps WebServer.cpp (as test_rest_gate_diag cuts restAPI.ino), compile with a global operator new that throws bad_alloc or returns NULL when armed, stub AsyncClient (abort/delete counters) and AsyncWebServerRequest ctor. Unpatched text: armed new throws (RED, would terminate); patched text: returns, abort called once, client deleted once, no leak (GREEN). Also the patch-module test like tests/test_espasyncws_mutex_patch.py (applies to the pinned file, refuses a changed file, idempotent). CANNOT PROVE: real heap behaviour at the dip, that bad_alloc at this line is the only throw that kills async_tcp, that the web UI copes with refused connects (UI keeps rest_max_inflight requests in flight and retries: bench), the value of any floor, and the two idle hangs (no panic, different failure). BENCH: bench-tester repeats the TASK-3230 sweep arm 2@8 on .76 (AC3) after build. ADR: a library patch of this class had ADR-301, so a Proposed ADR via adr-kit when go is given (number to be reserved by the coordinator).
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+ROBERT 2026-12-04 07:34 (interactive, quoted by the coordinator): 'Ja, inplannen' on the nothrow patch (ADR-322). Reading: planned for the next candidate after host test, build and bench; NOT an acceptance of ADR-322 and NOT an approval to push. The library-patch approval stays open until his own word.
+
+ADR-322 revised 07:4x after the architect gates (Completeness, Consistency): Status quotes Robert's words with the reading above; the four Status History entries that adr relate signed as the user are re-signed Agent: Claude (otgw-dev) (Proposed, unpushed); open question 2 (bench 2@8) is deferred to the bench AC, question 3 (pre-accept floor) to a separate decision after the AC4 measurement; Must Not now says the patch does not change the stall arms of the TASK-3230 sweep.
+<!-- SECTION:NOTES:END -->
