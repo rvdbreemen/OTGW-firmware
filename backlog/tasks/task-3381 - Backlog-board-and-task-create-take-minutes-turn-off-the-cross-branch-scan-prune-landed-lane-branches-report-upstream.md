@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-10T19:56:16Z'
-updated_date: '2026-12-10T19:59:28Z'
+updated_date: '2026-12-10T20:01:17Z'
 labels:
   - tooling
   - backlog
@@ -26,7 +26,7 @@ backlog board export took 220 s in the main tree and 78-89 s in a fresh origin/d
 - [ ] #1 backlog/config.yml has check_active_branches: false on origin/dev
 - [x] #2 backlog board export from an origin/dev tree runs in under 30 s, measured
 - [ ] #3 Local lane branches whose content all landed on dev are deleted, with a ref backup to restore them
-- [ ] #4 Upstream issue filed at MrLesk/Backlog.md with the measurements
+- [x] #4 Upstream issue filed at MrLesk/Backlog.md with the measurements
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -37,4 +37,6 @@ AC2 evidence 2026-12-10 ~21:05: backlog board export in a worktree on origin/dev
 ID safety: task create takes the next ID from getOccupiedTaskIds = branch-scan corpus + task files in every git worktree. With the scan off, IDs that exist only on a branch without a worktree no longer count. Today those are 288 old IDs, all <= 1984 while dev max is 3375, so next-ID = max+1 is unchanged. Remaining risk: a new task that exists only on a lane branch without a worktree.
 
 AC3 result: 0 of 61 eligible local branches proved landed. git cherry: every branch has 1-12 commits with no patch-id twin on origin/dev. git merge-tree --write-tree against origin/dev: none gives the origin/dev tree; most conflict in ~60 files (version banners), some carry real unmerged work (lane-1689tls: scripts/tls, tests/test_tls_mini_bundle.py). Excluded: 21 branches checked out in a worktree, 4 younger than 24 h. Nothing deleted; the triage list goes to the coordinator. Ref backup of all local heads taken anyway: scratchpad refs-backup-20261210-2035.txt.
+
+AC4: filed https://github.com/MrLesk/Backlog.md/issues/1324 (2026-12-10 ~21:15), with the measurement table, the GIT_TRACE breakdown, three untested fix ideas, and the task create next-ID cost (getOccupiedTaskIds with forceRemoteRefresh).
 <!-- SECTION:NOTES:END -->
