@@ -375,12 +375,13 @@ test('wizard without PSRAM (or without the feature) has no telemetry step and po
 });
 
 // ---------------- settings ----------------
-test('settings: the switch lives in its own card in System, the flags and the raw key are hidden rows, the board without PSRAM gets a reason', () => {
+test('settings: the switch lives in its own card in System, the flags and the raw key are hidden rows, the card is built only on a board with PSRAM', () => {
   assert.doesNotMatch(SRC, /remotetelemetry: \{ cat: 'general'/);
   const hide = extractLine(SRC, '  var SET_HIDE_ROW = ');
   for (const k of ['remotetelemetry', 'remotetelemetryasked', 'remotetelemetrypsram']) assert.match(hide, new RegExp(k + ': 1'));
-  assert.match(extractFunction(SRC, 'renderSettings'), /id === 'system' && rtel\) wrap\.appendChild\(rtelCard\(\)\)/);
-  assert.equal(t('rtel.needs_psram'), 'Needs a board with PSRAM');
+  assert.match(extractFunction(SRC, 'renderSettings'), /id === 'system' && rtelCardShown\(\)\) wrap\.appendChild\(rtelCard\(\)\)/);
+  assert.match(extractFunction(SRC, 'rtelCardShown'), /rtel\.psram !== false/, 'no PSRAM: no card (Robert, 2026-12-10)');
+  assert.equal(t('rtel.needs_psram'), 'rtel.needs_psram', 'no Needs-a-board-with-PSRAM text for the card any more (a missing key shows the key)');
 });
 
 // ---------------- ADR-299: the device decides when to ask ----------------

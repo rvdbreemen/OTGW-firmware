@@ -1,0 +1,44 @@
+{
+  "nopsram-390-dark": {
+    "card": true,
+    "cardText": "Remote telemetryNot available on this board: remote telemetry needs a board with PSRAM (extra memory). Nothing is ever s",
+    "telemetryWordOnPage": true,
+    "cards": 2,
+    "cardHtmlSha256": "da4dd606f71e4b764d0e525ca9f7bda699ea69cfae6a13355b7041a2ac59f58c"
+  },
+  "nopsram-390-light": {
+    "card": true,
+    "cardText": "Remote telemetryNot available on this board: remote telemetry needs a board with PSRAM (extra memory). Nothing is ever s",
+    "telemetryWordOnPage": true,
+    "cards": 2,
+    "cardHtmlSha256": "da4dd606f71e4b764d0e525ca9f7bda699ea69cfae6a13355b7041a2ac59f58c"
+  },
+  "nopsram-1280-dark": {
+    "card": true,
+    "cardText": "Remote telemetryNot available on this board: remote telemetry needs a board with PSRAM (extra memory). Nothing is ever s",
+    "telemetryWordOnPage": true,
+    "cards": 2,
+    "cardHtmlSha256": "da4dd606f71e4b764d0e525ca9f7bda699ea69cfae6a13355b7041a2ac59f58c"
+  },
+  "psram-390-dark": {
+    "card": true,
+    "cardText": "Remote telemetry ExperimentalSend remote telemetryExperimental. Off unless you say yes. Turning it off stops sending at ",
+    "telemetryWordOnPage": true,
+    "cards": 2,
+    "cardHtmlSha256": "db22e8f4a5787bd0d7f72426758ee5d6706d255fea3645049a328d037c22bc2d"
+  },
+  "psram-390-light": {
+    "card": true,
+    "cardText": "Remote telemetry ExperimentalSend remote telemetryExperimental. Off unless you say yes. Turning it off stops sending at ",
+    "telemetryWordOnPage": true,
+    "cards": 2,
+    "cardHtmlSha256": "db22e8f4a5787bd0d7f72426758ee5d6706d255fea3645049a328d037c22bc2d"
+  },
+  "psram-1280-dark": {
+    "card": true,
+    "cardText": "Remote telemetry ExperimentalSend remote telemetryExperimental. Off unless you say yes. Turning it off stops sending at ",
+    "telemetryWordOnPage": true,
+    "cards": 2,
+    "cardHtmlSha256": "db22e8f4a5787bd0d7f72426758ee5d6706d255fea3645049a328d037c22bc2d"
+  }
+}

@@ -223,7 +223,6 @@
       "step": "Remote telemetry",
       "no": "No, keep it off",
       "yes": "Yes, help out",
-      "needs_psram": "Needs a board with PSRAM",
       "badge_on": "Telemetry online",
       "badge_paused": "Telemetry paused",
       "badge_off": "Telemetry offline",
@@ -231,7 +230,6 @@
       "id_hint": "{{id}}",
       "card_title": "Remote telemetry",
       "switch_hint": "Experimental. Off unless you say yes. Turning it off stops sending at once, but does not delete data already sent.",
-      "no_psram": "Not available on this board: remote telemetry needs a board with PSRAM (extra memory). Nothing is ever sent.",
       "what_is_sent": "What is sent",
       "guide_link": "Read the full explanation (opens GitHub)",
       "close": "Close",
@@ -5345,7 +5343,7 @@
         var whCard = wrap.querySelector('.set-group');
         if (whCard) whCard.appendChild(webhookTestRow());
       }
-      if (id === 'system' && rtel) wrap.appendChild(rtelCard());   // remote telemetry: own card, not a generic row
+      if (id === 'system' && rtelCardShown()) wrap.appendChild(rtelCard());   // remote telemetry: own card, not a generic row; none without PSRAM
       cols.appendChild(wrap);
     });
     if (rtel && document.getElementById('telIdHint')) { showTelId(); rtelIdSync(); }
@@ -10383,6 +10381,9 @@
   // a Yes carries the version of the consent text the firmware accepts (RTEL_CONSENT_VERSION, 400 otherwise).
   var RTEL_CONSENT_VERSION = 1;   // version of the consent text; raise it together with the firmware constant when the text changes
   var rtel = null, rtelBusy = false, rtelErr = '';
+  // Robert, 2026-12-10 ("to avoid discussions with users"): a board without PSRAM has no Remote telemetry card at all. TASK-3214 had the card say
+  // so (title + notice); now nothing is rendered, and a card that was shown goes away when health says psram false.
+  function rtelCardShown() { return !!rtel && rtel.psram !== false; }
   function telBody(name, value, source) {
     var b = { name: name, value: value };
     if (name === 'remotetelemetry') { if (value === true) b.consentVersion = RTEL_CONSENT_VERSION; else if (source) b.source = source; }
@@ -10403,8 +10404,9 @@
   }
   function refreshRtelCard() {
     var old = document.getElementById('setcard-rtel');
-    if (old && rtel) { old.parentNode.replaceChild(rtelCard(), old); return; }
-    if (!old && rtel && setActiveCat === 'system' && document.getElementById('setCols')) renderSettings();
+    if (old && !rtelCardShown()) { old.parentNode.removeChild(old); return; }   // psram false (or the feature gone): remove it, nothing takes its place
+    if (old) { old.parentNode.replaceChild(rtelCard(), old); return; }
+    if (rtelCardShown() && setActiveCat === 'system' && document.getElementById('setCols')) renderSettings();
   }
   function rtelPost(value, source) {
     var ctl = (typeof AbortController === 'function') ? new AbortController() : null;
@@ -10474,13 +10476,6 @@
     var r = rtel || {};
     var card = document.createElement('section'); card.className = 'set-group'; card.id = 'setcard-rtel';
     var h = document.createElement('h3'); h.textContent = t('rtel.card_title');
-    var noPsram = r.psram === false;
-    if (noPsram) {
-      // TASK-3214 (Robert, 2026-12-02): a board without PSRAM has remote telemetry off and not configurable; the card states only that.
-      card.appendChild(h);
-      var np = document.createElement('p'); np.className = 'cat-desc'; np.id = 'rtelNoPsram'; np.textContent = t('rtel.no_psram'); card.appendChild(np);
-      return card;
-    }
     var xb = document.createElement('span'); xb.className = 'rtel-badge'; xb.id = 'rtelExperimental'; xb.textContent = t('rtel.experimental'); h.appendChild(document.createTextNode(' ')); h.appendChild(xb); card.appendChild(h);
     var on = r.optin === 1;
     function row(label, node) {
