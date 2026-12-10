@@ -84,12 +84,14 @@ What the code does today (origin/dev `19ca0c318`, opened 2026-12-10):
 3. **The PWM restore of a restart** (`satRestoreControlMode()`, `:4131-4140`, called only at boot, `:6464`) goes through `satSetControlMode()`. That function resets the PWM state and arms `_pwm_entryPending`, which skips the off wait (`:1805-1822`). It starts PWM fresh, which is not "continues where it stopped".
 4. **The ADR-323 pause** already does what entry 622 describes ("paused, as during a heating-off"). `satPwmPauseOnHeaterOff()` (`:1838`) keeps the mode PWM. It closes an `ON` phase with the anchor at now and saves the PWM flag as off at once (`:1843`). `satPwmResumeAfterHeaterOff()` (`:1869`, called at `:8865`) ends the pause on the first tick with heating on. After that the normal schedule decides: off time since the anchor, per-hour limit, 180 s minimum `ON`. `satPwmSaveStep()` saves the flag as off while paused (`:4145`).
 
-SAT 5.1.0 (Alex Wijn, `9c2fad9`; single reader, otgw-architect, 2026-12-10; not yet checked by a second reader):
+SAT 5.1.0 (Alex Wijn, `9c2fad9`). First read by otgw-architect; second reader otgw-poc-dev, 2026-12-10, code only, tried to refute it and confirmed it. All lines below were opened at `9c2fad9`:
 
-- When a signal that control needs is missing for too long, 5.1.0 releases the boiler: `_async_release_boiler()` (`demand_control.py:984-991`) calls `heating_control.async_release()`. That function calls `self._pwm.suspend()` and keeps PWM enabled (`heating_control.py:254-264`).
-- The signals are boiler, outside temperature, room temperatures and inside temperature (`demand_control.py:942-956`, `types.py:98-103`). The flow temperature is not one of them.
-- On the way back, `_resume_control()` updates the curves and the PID (proportional-integral-derivative controller) and leaves PWM alone (`demand_control.py:993-997`). The next `_apply()` runs `pwm.update()` on the still-enabled, suspended PWM (`heating_control.py:266-287`).
-- So for the outside-temperature case 5.1.0 does what entry 622 says. One difference stays: 5.1.0 first holds the last demand for 600 s before it releases (`FAIL_SAFE_GRACE_SECONDS`, `const.py:33`, `fail_safe.py:49-60`). Our hand-back is immediate. This ADR does not change that.
+- **When it releases.** `_missing_signal()` (`demand_control.py:942-956`, `types.py:98-103`) names four signals: boiler unavailable, outside temperature, room temperatures, inside temperature. The flow temperature is not one of them. While a signal is missing, 5.1.0 first holds the last demand. It releases only after `FAIL_SAFE_GRACE_SECONDS` = 600 s (`const.py:33`, `fail_safe.py:54-57`). Our hand-back is immediate (outside temperature) or after 60 s (flow, ADR-333). This ADR does not change that timing.
+- **What the release does to PWM.** `_async_release_boiler()` (`demand_control.py:984-991`) resets the PID (proportional-integral-derivative controller) through `reset_control_state()` (`:515-518`) and calls `heating_control.async_release()`. That function calls `self._pwm.suspend()` only on the first call, while the coordinator is not yet released (`heating_control.py:257-259`). `suspend()` never touches `_enabled` (`pwm.py:132-144`), so PWM stays enabled and paused.
+- **What the release sends.** It depends on the coordinator. The serial OTGW (OpenTherm Gateway) coordinator sends CS=0 and MM=- (`coordinator/serial/__init__.py:259-265`). The MQTT (Message Queuing Telemetry Transport) OpenTherm coordinator sends CS=0 and MM=T (`coordinator/mqtt/opentherm.py:263-270`). The base class has no thermostat to hand back to and only switches heating off: minimum CS and maximum modulation (`coordinator/__init__.py:389-392`).
+- **The way back.** `_resume_control()` updates the curves and the PID and leaves PWM alone (`demand_control.py:993-997`). The next `_apply()` runs `pwm.update()` on the still-enabled PWM (`heating_control.py:266-287`). From `OFF` a new `ON` phase starts once the off time since the last update has passed, within the cycles-per-hour limit (`pwm.py:215-236`).
+- **Result.** For the outside-temperature hand-back, 5.1.0 does what entry 622 says: it continues the paused PWM after its off time.
+- **Missing flow.** 5.1.0 has no hold and no release for a missing flow temperature. `pwm.update()` sets the status `IDLE` and keeps PWM enabled (`pwm.py:193-199`). An `IDLE` PWM starts `ON` without the off wait (`pwm.py:225`). A counterpart to the flow hand-back of entry 624 is not found in 5.1.0, so no match is claimed for it.
 
 ## Decision
 
@@ -149,7 +151,7 @@ This amends ADR-305 rule 1, its Must "Start every heating start in continuous mo
 **Positive:**
 
 - One pause rule for a full heating-off and for the two input hand-backs, as Sergeant D asked ("as during a heating-off").
-- Matches 5.1.0 for the outside-temperature case (single reader, see Context).
+- Matches 5.1.0 for the outside-temperature case (second reader confirmed, see Context). For the flow hand-back 5.1.0 has no counterpart.
 - No new saved state and no new timer.
 
 **Negative:**
@@ -157,7 +159,7 @@ This amends ADR-305 rule 1, its Must "Start every heating start in continuous mo
 - ADR-305's "every heating start runs in continuous" gets a third exception. Readers of ADR-305 need the README note.
 - During a hand-back the thermostat may keep the boiler burning. A resume into a paused `OFF` phase whose off time has not passed yet then turns that flame off until the off time is over: the `OFF` phase sends CS 10 with "no relight" (`SATcontrol.ino:1719`) and CH 0 (`:8965-8967`). Entry 426 (Q-1942a, a takeover while the flame is burning: "continue as before, no start") may point the other way: there "as before" can mean "keep the flame the thermostat lit". Entry 622 itself leaves this comparison open. We read entries 622 and 624 as "SAT continues its own paused cycle". That is our interpretation, open as OQ6.
 - A flapping hand-back (ADR-333 Consequences) now re-enters a paused PWM each time instead of continuous. The per-hour start limit still bounds the starts.
-- While handed back from PWM, the control mode shown in the status and over MQTT (Message Queuing Telemetry Transport) is `pwm`, not `off`. The flags `outside_temp_missing` and `flow_temp_missing` say SAT is not in control. The docs for those fields need one line.
+- While handed back from PWM, the control mode shown in the status and over MQTT is `pwm`, not `off`. The flags `outside_temp_missing` and `flow_temp_missing` say SAT is not in control. The docs for those fields need one line.
 - The ADR-323 verdict risk carries over (Exceptions). Whether the cycle tracker classifies a flame-off during the hand-back is for the implementer to check and state in the task.
 
 ## Open Questions
@@ -216,5 +218,5 @@ Your choice, please: A or B?
 - Discord #dev-sat-mqtt questions: Q-START1b 1580483931235426447, Q-HANDBACK1 1580484147737010219 (opened 2026-12-10).
 - `src/OTGW-firmware/SATcontrol.ino` at origin/dev `19ca0c318`: `:1719`, `:1805-1822`, `:1838`, `:1843`, `:1869`, `:4131-4140`, `:4145`, `:4297`, `:4315`, `:4320`, `:4322`, `:4424-4431`, `:4529`, `:4533`, `:4541-4546`, `:6464`, `:8514-8516`, `:8865`, `:8965-8967`.
 - `src/OTGW-firmware/SATcontrol.ino` at `lane/sat-close` `f8427bcb0` (unpushed): `:4585`.
-- SAT 5.1.0 `custom_components/sat/heating_control.py:254-264`, `:266-287`; `demand_control.py:515-518`, `:942-956`, `:984-997`; `pwm.py:132-143`; `types.py:98-103`; `fail_safe.py:49-60` at `9c2fad9`.
+- SAT 5.1.0 `custom_components/sat/heating_control.py:254-264`, `:266-287`; `demand_control.py:515-518`, `:942-956`, `:984-997`; `pwm.py:132-144`, `:193-199`, `:215-236`; `types.py:98-103`; `const.py:33`; `fail_safe.py:49-60`; `coordinator/__init__.py:378-392`; `coordinator/serial/__init__.py:259-265`; `coordinator/mqtt/opentherm.py:263-270` at `9c2fad9`. Second reader: otgw-poc-dev, 2026-12-10.
 - TASK-3036 (flow hand-back), TASK-3255 (ADR-323 pause).
