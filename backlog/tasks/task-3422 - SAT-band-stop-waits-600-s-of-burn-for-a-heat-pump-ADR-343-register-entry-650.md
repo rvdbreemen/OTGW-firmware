@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-11T20:35:05Z'
-updated_date: '2026-12-11T20:36:05Z'
+updated_date: '2026-12-11T21:25:32Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -38,4 +38,6 @@ A tolerance band stop takes effect only after the running CH burn has lasted 180
 
 <!-- SECTION:NOTES:BEGIN -->
 Created by otgw-docs on the coordinator's order, 2026-12-11. Citations were opened at origin/dev df657ed44. ADR-343 acceptance waits for Robert's release call and the AC1 host test; the coordinator accepts it through adr accept. The existing source check that only the band calls the two helpers (tests/test_sat_cold_cut_min_burn.py) must keep passing.
+
+Release decided: Robert chose 2.0.0 for this change on 2026-12-11 (interactive, 22:18, the coordinator's stamp), recorded as register entry 654; it is his release decision only, the behaviour stays Sergeant D's entry 650. ADR-343 OQ1 (release) is answered by entry 654; OQ2 (acceptance after the AC1 host test passes old versus fix) stays open and is the coordinator's, AC5. Entry 654 also records that a hybrid keeps 180 s (entries 188 and 197), as ADR-343 says. Not built, no AC ticked; code facts at origin/dev 61a046583: satGetMinOnTimeSec() SATcontrol.ino:511-514, satBandWaitsForMinBurn() :1447-1452, PWM_HEATER_STARTUP_MS :1257.
 <!-- SECTION:NOTES:END -->
