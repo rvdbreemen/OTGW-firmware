@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-02T22:42:00Z'
-updated_date: '2026-12-10T19:41:12Z'
+updated_date: '2026-12-11T18:11:23Z'
 labels:
   - telemetry
   - firmware
@@ -86,4 +86,6 @@ Risk note stays: the figure of about 7 h of buffer is an estimate from one 10 mi
 2026-12-09 (otgw-docs, origin/dev a773b2629): checked again, no change since 4 Dec. The server-side pause and the unit-side stop through a re-read of the device record are not on origin/dev: what dev has is the older pause on an unreachable service or a blocked reply (RemoteTelemetryDevice.h:1337 and :1354, tests/test_remote_telemetry_policy.py test_blocked_reply), not the design of AC1; the chain with the new design lives on lane-poc-nopsram (TASK-3217, ADR-315 with ADR-317 stop and resume on top). AC1 is ticked. AC2 (host test red on the old code and green on the fix) waits for the chain to land, AC3 (bench) for the bench-tester after it, AC4 (docs) for the final behaviour. Nothing here can be closed on evidence yet.
 
 2026-12-10 backlog audit: stays In Progress. The code exists only on the local lane lane-poc-nopsram (not on origin/dev); otgw-poc-dev must rebase it onto origin/dev, build and run the bench before it can land. Open ACs 2-4 follow from that.
+
+2026-12-11 otgw-docs, on the coordinator's order: stop and resume of a unit (P4 and P5, ADR-317 part B) stays in this task for 2.0.0 and is built after TASK-3217 (the one ring, milestone 2.0.0 again by Robert's answer B to question 29, DM 1581006500242006087). His words in order: (1) 2026-12-02, as noted above: "no postponement to 2.1.0; this ships in a following build of the 2.0.0 beta series (not the 08:00 beta)". (2) Question 27, answer "C" (DM 1581005514391953510, reply to question 1580984605413212281): move stop and resume to 2.1.0, because the ring was 2.1.0 then. (3) Question 30, answer "B" (DM 1581009757010133033, sent 2026-12-11T18:08:19.812Z in the Discord read-back by otgw-docs, reply to question 1581006871890890805; the read shows the message and its time but not the reply reference field, which the coordinator read from the relay): stop and resume is back in 2.0.0, after the ring merge. B replaces C, so his words of 2026-12-02 stand again. The consequence in the question he answered: an extra build and bench after the ring, and the stable is ready later. The ACs of this task are unchanged (AC3 keeps its bench of pause and resume) and the status stays In Progress.
 <!-- SECTION:NOTES:END -->
