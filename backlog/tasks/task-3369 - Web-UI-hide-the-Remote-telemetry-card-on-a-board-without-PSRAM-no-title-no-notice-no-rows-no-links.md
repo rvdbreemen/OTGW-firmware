@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-10T12:00:15Z'
-updated_date: '2026-12-10T22:46:33Z'
+updated_date: '2026-12-11T23:00:05Z'
 labels:
   - webui
   - remote-telemetry
@@ -33,7 +33,7 @@ Robert (typed 2026-12-10, relayed by the coordinator 12:47): the remote telemetr
 - [x] #3 With PSRAM nothing changes: the existing PSRAM card tests stay green (remote-telemetry-ui, -optin, -card-phone-3225, -id-hint, -guide-link-3136, one file per run)
 - [x] #4 i18n: rtel.no_psram is removed from I18N_EN and from the nl, de and el packs, i18n-lang and i18n-no-hardcoded are green
 - [x] #5 Notes list what the local recorder card (Advanced > Debug, #diagRec) shows without PSRAM and whether sensors.rec_no_psram_warning (v2.js:1112) is dead text there, so the coordinator can ask Robert one question; the recorder card is not changed
-- [ ] #6 Committed with bin/bump-prerelease.sh in the coordinator slot order (after beta.585 and beta.586); built only after the coordinator announces the slot; no flash, no push, no bench request by this lane
+- [ ] #6 Committed with bin/bump-prerelease.sh, then built and pushed under the coordinator's slot after the bench-tester's run (fix fdd51b087, dev tip 92d6041bc, landed 2026-12-10); the full serial test run (python scripts/run_tests.py with -j 1, the 43-file subset ran instead before the push) has its result as a line in the build ledger, or Robert's own waiver words are quoted in the Final Summary with the text of this AC, the risk that stays and a follow-up task id or none
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -62,4 +62,6 @@ Landed on origin/dev (otgw-ux-designer, 2026-12-10 23:40): 13 commits c6370e4b4.
 Test evidence on the range before the push (otgw-ux-designer, 2026-12-10 23:45), tree bf4db5f58, whose src, tests and i18n are byte-identical to the pushed tip: python scripts/run_tests.py --no-host -j 1 on the 43 files that read the really changed files (v2.js, v2.css, v2.html, the i18n packs, version.h, FSexplorer.html; my filter on the runner's own --changed reasons): files 43, passed 43, failed 0, timeout 0, skipped 0, 1758.9 s (22:59:28 to 23:28:47). tests/test_beta_publish.py alone: PASS, 60 tests, 513.0 s, exit 0. An earlier run at -j 2 (22:50) was stopped by the system for low memory after 14 files: 13 PASS and test_beta_publish.py FAILED at 178.0 s, the runner printed no detail; it did not reproduce alone and its cause is not known (not claimed to be memory). The 27 webui files, 2 python files and evaluate.py --quick (104/111, 0 failed) from the build evidence stay as noted earlier. Not run: the full python scripts/run_tests.py, the test/host MSVC harnesses, the whole tests/webui folder.
 
 Status of the full test run (otgw-ux-designer, 2026-12-10 23:45): NOT a waiver yet. Coordinator decision 2026-12-10 22:58 (the coordinator's words, not Robert's quoted words): the full run_tests.py was not run before this push because src/ and tests/ are byte-identical to the bench-soaked tree 69150714b and a full serial run takes more than 2 h. Scope used instead: the 43-file subset above, not the --changed list (388 files, selected by banner-only churn in 59 src files); the test/host harnesses were skipped because the src diff against the soaked tree is 0 bytes and they compile firmware sources. Risk that stays: a regression in a test unrelated to the 13 commits. Follow-up: ONE full -j 1 run overnight on the pushed tip 92d6041bc, result into the build ledger line for beta.593+6915071. Robert's own words for this choice (relayed by the coordinator as B, interactive 22:5x) are not in this session's transcript; the verbatim quote and its time are requested through the coordinator. AC6 stays open until that quote and the ledger line for beta.593+6915071 exist. Push hook warning orphan-ref (warn-only until 2026-12-16) on tests/webui/settings-error-toast.test.mjs uses noPsram: false positive, it is that test's own option opts.noPsram (lines 81, 125, 134, feeds its bleNoPsram stub); a tests-only rename follows later, no allow-list.
+
+2026-12-11 otgw-docs, on the coordinator's order. AC6 reworded to what happened: the lane did not push itself, the push ran under the coordinator's slot after the bench-tester's run (fdd51b087 and 92d6041bc on dev, from the notes of otgw-ux-designer). What is still missing is the full serial run result as a ledger line, or Robert's own waiver words for skipping it before the push (the notes record a coordinator decision of 2026-12-10, which are not his words). The question for Robert (waiver or run) is on the morning list of the coordinator. AC6 stays unticked; AC1 to AC5 keep their ticks.
 <!-- SECTION:NOTES:END -->
