@@ -328,7 +328,7 @@ const html302 = '<html>updater page</html>';
 function makeUnit(o = {}) {
   const d = {
     clock: 0, mode: 'old', ver: o.startVer || OLD, fsHash: o.startFs || OLDG, log: [], timeline: [], inflight: 0, maxInflight: 0,
-    firstNewAnswer: null, fsUploadAt: null, firstVerifyAt: null, flashed: false, fsWritten: false, fsUploads: 0, flaky: 0, infoTimeouts: [], opts: o
+    firstNewAnswer: null, badServed: 0, fsUploadAt: null, firstVerifyAt: null, flashed: false, fsWritten: false, fsUploads: 0, flaky: 0, infoTimeouts: [], opts: o
   };
   const at = (ms, fn) => d.timeline.push({ at: d.clock + ms, fn });
   const advance = () => {
@@ -350,7 +350,15 @@ function makeUnit(o = {}) {
       }
       if (u === '/api/v2/device/info') {
         if (o.infoFlaky && d.firstVerifyAt !== null && d.flaky < 2) { d.flaky++; throw { kind: 'net', sentAll: false }; }
-        if (d.mode === 'new' && d.firstNewAnswer === null) d.firstNewAnswer = d.clock;
+        if (o.infoBadAfterBoot && d.mode === 'new' && d.firstNewAnswer !== null && d.clock > d.firstNewAnswer + 34000 && d.badServed < o.infoBadAfterBoot.n) {
+          d.badServed++;   // TASK-3384: busy (503) or a password request (401) once the settle countdown is over
+          return { status: o.infoBadAfterBoot.status, text: '', ra: o.infoBadAfterBoot.ra || null };
+        }
+        if (d.mode === 'new' && d.firstNewAnswer === null) {
+          d.firstNewAnswer = d.clock;
+          // TASK-3384: up at the first poll, quiet from +30 s for silentAfterBoot ms (longer than the 60 s wait after the countdown)
+          if (o.silentAfterBoot) { at(30000, () => { d.mode = 'down'; }); at(30000 + o.silentAfterBoot, () => { d.mode = 'new'; }); }
+        }
         return json({ device: { fwversion: d.ver, hostname: 'OTGW', ipaddress: '192.168.1.5', networkmode: 'WiFi', board: 'x', hardware_type: 'otgw32', safeboot_available: true, app_ota_available: false } });
       }
       if (u === '/api/v2/filesystem/hash-check') return json({ filesystem_check: { match: d.fsHash === G && d.ver === E, fw_hash: d.ver.split('+')[1], fs_hash: d.fsHash } });
@@ -388,7 +396,7 @@ function makeUnit(o = {}) {
       at(500, () => { d.mode = 'down'; });
       at(15000, () => {
         if (o.crash) { d.mode = 'safeboot'; d.rolled = true; }
-        else { d.mode = 'new'; d.ver = o.newVer || E; }
+        else { d.mode = o.neverBoots ? 'down' : 'new'; d.ver = o.newVer || E; }
       });
       if (o.crash) at(15000 + 1, () => {});
       if (o.fwDrop) throw { kind: 'net', sentAll: true };
@@ -603,7 +611,70 @@ async function snapshotReads(L) {
   assert.equal((await L.snapshot(dead)).ok, false);
 }
 
+// TASK-3384: the wait after the settle countdown. The new firmware answers once at boot and then stays quiet for longer than
+// the 60 s wait (a second restart, a busy unit). The page used to keep "Letting it settle: 1 s" on screen, said "two minutes"
+// and advised a reload, which forgets the web files step; Try again resumes it with the files in memory.
+async function settleSilence(L) {
+  const d = makeUnit({ silentAfterBoot: 80000 });
+  const res = await L.run(d.io, d.ui, ctx(), 'handover');
+  assert.equal(res.ok, false, JSON.stringify(res));
+  assert.equal(res.code, 'boottimeout');
+  assert.equal(res.stage, 'settle');
+  const last = d.ui.says[d.ui.says.length - 1];
+  assert.match(last, /^Waiting for the unit to answer: it did not answer in time/, 'the text after the countdown says what it waits for: ' + last);
+  assert.match(res.msg, /within 60 seconds/);
+  assert.match(res.msg, /it did not answer in time/);
+  assert.doesNotMatch(res.msg, /two minutes/);
+  assert.match(res.rec, /Press Try again/);
+  assert.match(res.rec, /Do not reload this page/);
+  assert.doesNotMatch(res.rec, /Wait a minute and reload/);
+  assert.equal(d.log.filter((r) => r.m === 'POST' && r.q.indexOf('cmd=100') >= 0).length, 0, 'the web files were not sent yet');
+  // Try again goes back to the stopped step with the same files: it waits for the unit once more and sends the web files
+  const again = await L.run(d.io, d.ui, ctx(), res.stage);
+  assert.equal(again.ok, true, JSON.stringify(again));
+  assert.equal(d.fsHash, G);
+  assert.equal(d.log.filter((r) => r.m === 'POST' && r.q.indexOf('cmd=100') >= 0).length, 1, 'the web files were sent once, after Try again');
+}
+// A busy answer (503) after the countdown is named; the update then goes on once the unit answers.
+async function settleBusy(L) {
+  const d = makeUnit({ infoBadAfterBoot: { status: 503, n: 3, ra: '3' } });
+  const res = await L.run(d.io, d.ui, ctx(), 'handover');
+  assert.equal(res.ok, true, JSON.stringify(res));
+  assert.equal(d.badServed, 3, 'the unit answered busy three times after the countdown');
+  assert.ok(d.ui.says.some((s) => /^Waiting for the unit to answer: it is busy \(HTTP 503/.test(s)), 'the busy answer is named: ' + JSON.stringify(d.ui.says.slice(-6)));
+}
+// A password request (401) after the countdown is named at once and the next poll waits for the login dialog, as waitSafeboot does.
+async function settleAuth(L) {
+  const d = makeUnit({ infoBadAfterBoot: { status: 401, n: 1 } });
+  const seen = [];
+  d.io.req = ((orig) => async (m, u, o) => { const r = await orig(m, u, o); if (u.split('?')[0] === '/api/v2/device/info') seen.push([r.status, o.timeout]); return r; })(d.io.req);
+  const res = await L.run(d.io, d.ui, ctx(), 'handover');
+  assert.equal(res.ok, true, JSON.stringify(res));
+  assert.ok(d.ui.says.some((s) => /admin password/.test(s)), 'the password request is named: ' + JSON.stringify(d.ui.says.slice(-6)));
+  const i = seen.findIndex((x) => x[0] === 401);
+  assert.ok(i >= 0 && seen[i + 1][1] >= 30000, 'after a 401 the next poll waits long enough for the login dialog: ' + JSON.stringify(seen));
+}
+// The wait for the new firmware after the upload names the real wait (120 s) and advises Try again, not a reload.
+async function bootSilence(L) {
+  const d = makeUnit({ neverBoots: true });
+  const res = await L.run(d.io, d.ui, ctx(), 'handover');
+  assert.equal(res.code, 'boottimeout');
+  assert.equal(res.stage, 'boot');
+  assert.match(res.msg, /within 120 seconds/);
+  assert.match(res.rec, /Press Try again/);
+  assert.match(res.rec, /Do not reload this page/);
+}
+// A unit that answers right away gets no cause text and the same single status line after the countdown.
+async function settleQuietOnHappyPath(L) {
+  const d = makeUnit();
+  const res = await L.run(d.io, d.ui, ctx(), 'handover');
+  assert.deepEqual(res, { ok: true });
+  assert.equal(d.ui.says.filter((s) => /^Waiting for the unit to answer/.test(s)).length, 1, JSON.stringify(d.ui.says));
+  assert.equal(d.ui.says.filter((s) => /^Waiting for the unit to answer: /.test(s)).length, 0, 'no cause text when the unit answers');
+}
+
 const SCENARIOS = { happyPath, dropAfterFullUpload, dropBeforeFullUpload, rollback, wrongVersion, fsFlashError, fsDropAfterUpload, resumeFsOnly, handoverRefused, updaterNeverAppears, healthDegraded, sameHashStillUploaded, silentFailedWrite, incompleteFirmwareUpload, finalReadFlaky, staleSnapshotPlans, passwordPrompt, slowRestartStaleHash, snapshotReads };
+Object.assign(SCENARIOS, { settleSilence, settleBusy, settleAuth, bootSilence, settleQuietOnHappyPath });
 for (const [name, fn] of Object.entries(SCENARIOS)) test('engine: ' + name, () => fn(U));
 
 // ---------- 3. mutants: broken copies of the logic must turn a scenario red ----------
@@ -634,7 +705,12 @@ const MUTANTS = [
   ['a mismatch after the write does not send the files again', /(do not match the firmware\.', 'Press Try again to send the web files once more\.'), 'fs'\)/, '$1)', 'silentFailedWrite'],
   ['a safeboot that never restarted is not noticed', 'return { state: \'stuck\' }', 'return { state: \'timeout\' }', 'incompleteFirmwareUpload'],
   ['one failed final version read is a verdict', 'return readVer(5);', 'return readVer(1);', 'finalReadFlaky'],
-  ['the unit snapshot says "already there" for a stale plan', 'same = ok && s.ver === r.E', 'same = ok && r.E.length > 0', 'staleSnapshotPlans']
+  ['the unit snapshot says "already there" for a stale plan', 'same = ok && s.ver === r.E', 'same = ok && r.E.length > 0', 'staleSnapshotPlans'],
+  ['the wait after the settle countdown says nothing', "ui.say('Waiting for the unit to answer...');", '', 'settleQuietOnHappyPath'],
+  ['the cause of a failing poll is not reported', 'if (onPoll) onPoll(last.cause, last.status);', '', 'settleBusy'],
+  ['a timeout advises a reload again', 'Do not reload this page', 'Reload this page', 'settleSilence'],
+  ['a 401 on the new firmware stays silent', "if (last.cause === 'auth') {", 'if (false) {', 'settleAuth'],
+  ['the boot wait names the wrong length', 'return mainUp(r, tBoot);', 'return mainUp(r, 60000);', 'bootSilence']
 ];
 for (const [label, from, to, scenario] of MUTANTS) {
   test('mutant goes red: ' + label, { skip: scenario.startsWith('artifact:') ? skip : false }, async () => {
