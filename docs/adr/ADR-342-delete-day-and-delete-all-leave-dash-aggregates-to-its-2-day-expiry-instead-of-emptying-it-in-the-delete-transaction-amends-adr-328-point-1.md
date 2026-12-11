@@ -40,7 +40,7 @@ Proposed, 2026-12-11.
 
 Guideline-level (ADR-080): checked by the tests of the private OTGW-dashboard repository
 (`tests/test_pb_derived_retention.py` at commit `3959216`), no `evaluate.py` gate in this repository. It amends
-ADR-328 (Accepted) for one collection; ADR-328 is not edited.
+ADR-328 (Accepted) for one collection; ADR-328's text is not edited, only its frontmatter `related` list names this ADR (adr relate).
 
 ## Status History
 
