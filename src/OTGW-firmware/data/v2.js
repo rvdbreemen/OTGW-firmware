@@ -469,9 +469,9 @@
       "view_mission": "Mission control",
       "clock_device": "Device time {{date}} (device timezone)",
       "clock_browser": "Browser time (device time not read yet)",
-      "fs_mismatch": "Firmware/filesystem mismatch (firmware {{fw}}, filesystem {{fs}}).",
+      "fs_mismatch": "The web files do not match the firmware (firmware {{fw}}, web files {{fs}}).",
       "fs_unknown": "unknown",
-      "fs_flash_link": "Flash the matching LittleFS image"
+      "fs_flash_link": "Repair them on the update page"
     },
     "graph": {
       "series_flow": "boiler",
@@ -2457,7 +2457,7 @@
         var fc = j && j.filesystem_check, b = document.getElementById('fsMismatch');
         if (!fc || !b || fc.match !== false) return;
         b.textContent = '⚠ ' + t('core.fs_mismatch', { fw: fc.fw_hash, fs: fc.fs_hash || t('core.fs_unknown') }) + ' ';
-        var a = document.createElement('a'); a.href = BASE + 'update'; a.textContent = t('core.fs_flash_link');
+        var a = document.createElement('a'); a.href = BASE + 'update#github'; a.textContent = t('core.fs_flash_link');
         b.appendChild(a); b.hidden = false;
       }).catch(function () { });
   }

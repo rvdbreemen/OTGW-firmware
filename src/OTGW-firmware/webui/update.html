@@ -411,9 +411,11 @@ var OTGWUpd = (function () {
   // What the page offers once the files are recognised (r, from intake) against a fresh unit snapshot s.
   // The web files are always sent, also when the unit already reports this githash: the filesystem
   // identity is only that 7-character hash, so a match is not proof the files are there.
+  // Can the safeboot updater be reached from this page? It has no mDNS name, so only by IP address (or a proxy that does), on a unit that has it.
+  function canUpdater(s, host) { return !!(s && s.ok && s.sb && !s.appOta && isIPv4(host)); }
   function planFor(s, r, host) {
     var w = r.warns.slice(), ok = !!(s && s.ok), same = ok && s.ver === r.E, mb = function (n) { return (n / 1048576).toFixed(2) + ' MB'; };
-    var p = { from: 'handover', info: '', warns: w, start: ok && s.sb && !s.appOta && isIPv4(host), block: '' };
+    var p = { from: 'handover', info: '', warns: w, start: canUpdater(s, host), block: '' };
     if (ok && r.layout && s.layout && r.layout !== s.layout) {
       p.start = false;
       p.block = 'These files are built for the "' + r.layout + '" partition layout but this unit has "' + s.layout + '". Migrate it once over USB first (flash_otgw --migrate --host <ip>), see the release notes.';
@@ -677,6 +679,14 @@ var OTGWUpd = (function () {
     });
     return best;
   }
+  // ADR-341: the release a web-files repair would use. The newest release of the allowed channels, and only when it IS the
+  // running version: a newer release is the normal update offer, an older one is never offered (ADR-321 item 4).
+  function ghRepairPick(channels, running, beta) {
+    var best = null, list = [channels.stable];
+    if (beta) list.push(channels.beta);
+    list.forEach(function (c) { if (c && (!best || cmpVer(c.version, best.version) === 1)) best = c; });
+    return best && cmpVer(best.version, running) === 0 ? best : null;
+  }
   function ghManifest(j) {
     var why = function (t) { return { ok: false, why: 'The release description is not valid: ' + t + '.' }; }, byRole = {}, i, f;
     if (!j || typeof j !== 'object') return why('not an object');
@@ -712,10 +722,22 @@ var OTGWUpd = (function () {
     }
     return '';
   }
+  // ADR-341: does this release repair the web files of this unit? The web files must be reported as NOT matching the firmware
+  // (null, unknown, is not a mismatch), the release must carry the running version AND the running build (the unit reports 7
+  // characters of the githash, the manifest 7 to 40: the shorter must start the longer), and the USB rules must pass.
+  function ghRepairFits(m, s) {
+    var g, h;
+    if (!s || !s.ok || s.fsMatch !== false || typeof s.ver !== 'string') return false;
+    g = s.ver.split('+')[1]; h = m.githash;
+    if (!g || cmpVer(s.ver, m.version) !== 0) return false;
+    if (h.indexOf(g) !== 0 && g.indexOf(h) !== 0) return false;
+    return ghBlock(m, s) === '';
+  }
   // Download both images, check size and SHA-256 against the manifest, then judge() them like the manual path does.
   // io.gh(url, onProgress) -> Promise<Uint8Array> (GitHub, never the unit). Resolves {ok:true, r} or {ok:false, code, msg, rec};
   // never rejects, and never calls io.req: nothing reaches the unit unless every check passed.
-  function ghPrepare(io, dir, m, onProgress) {
+  // only === 'fs' (the web-files repair, ADR-341): the firmware image is neither downloaded nor judged; the result carries no app.
+  function ghPrepare(io, dir, m, onProgress, only) {
     var got = {}, fail = function (code, msg, rec) { return { ok: false, code: code, msg: msg, rec: rec || 'Nothing was sent to the unit. Try again, or download the release from its page and choose the files by hand.' }; };
     function one(f) {
       return Promise.resolve().then(function () { return io.gh(dir + f.name, onProgress); }).then(function (u8) {
@@ -729,8 +751,15 @@ var OTGWUpd = (function () {
         throw fail('net', 'Could not download the release from GitHub.');
       });
     }
-    return one(m.app).then(function () { return one(m.fs); }).then(function () {
-      var hint = m.version + '+' + m.githash.slice(0, 7), r;
+    return (only === 'fs' ? Promise.resolve() : one(m.app)).then(function () { return one(m.fs); }).then(function () {
+      var hint = m.version + '+' + m.githash.slice(0, 7), r, k;
+      if (only === 'fs') {
+        // The unit is written only with an image that classify() calls a filesystem and that carries the build hash the final check will compare.
+        k = classify(got.fs);
+        if (k.kind !== 'fs') return fail('image', 'The web files file is not a filesystem image: ' + (WHY[k.kind] || WHY.unknown));
+        if (!has(got.fs, m.githash.slice(0, 7))) return fail('mismatch', 'The web files do not belong to ' + hint + ', so they are not used.');
+        return { ok: true, r: { fs: { name: m.fs.name, u8: got.fs }, E: hint, G: m.githash.slice(0, 7), slug: 'esp32-combo', warns: [], layout: '', repair: true } };
+      }
       try {
         r = judge({ name: 'OTGW-firmware-esp32-combo-' + hint + '.ino.bin', u8: got.app }, { name: 'OTGW-firmware-esp32-combo-' + hint + '.littlefs.bin', u8: got.fs }, 'esp32-combo', hint);
       } catch (e) { return fail('image', e.message); }
@@ -738,8 +767,8 @@ var OTGWUpd = (function () {
       return { ok: true, r: r };
     }, function (e) { return e && e.ok === false ? e : fail('internal', String((e && e.message) || e)); });
   }
-  return { ghBlock: ghBlock, ghPrepare: ghPrepare, cmpVer: cmpVer, ghChannels: ghChannels, ghChoose: ghChoose, ghManifest: ghManifest, Sha256: Sha256, sha256Hex: sha256Hex, classify: classify, parseZip: parseZip, pickZip: pickZip, entryBytes: entryBytes, intake: intake, judge: judge, crc32: crc32,
-           snapshot: snapshot, SNAP_TRIES: SNAP_TRIES, causeText: causeText, planFor: planFor, run: run, jget: jget, hwOk: hwOk, isIPv4: isIPv4, slugOf: slugOf, has: has };
+  return { ghBlock: ghBlock, ghPrepare: ghPrepare, cmpVer: cmpVer, ghChannels: ghChannels, ghChoose: ghChoose, ghRepairPick: ghRepairPick, ghRepairFits: ghRepairFits, ghManifest: ghManifest, Sha256: Sha256, sha256Hex: sha256Hex, classify: classify, parseZip: parseZip, pickZip: pickZip, entryBytes: entryBytes, intake: intake, judge: judge, crc32: crc32,
+           snapshot: snapshot, SNAP_TRIES: SNAP_TRIES, causeText: causeText, planFor: planFor, canUpdater: canUpdater, run: run, jget: jget, hwOk: hwOk, isIPv4: isIPv4, slugOf: slugOf, has: has };
 })();
 </script>
 <script>
@@ -906,10 +935,10 @@ var OTGWUpd = (function () {
         note('This page was opened through a reverse proxy. The update works only if the proxy reaches the unit by IP address (' + (s.ip || '?') + '): the updater has no network name.', 'warn');
       }
       else if (!U.isIPv4(location.hostname)) {
-        blockOne('This page was opened as "' + location.hostname + '". The updater can only be reached by IP address, so open this page by IP:', s.ip ? 'http://' + s.ip + '/update' : '');
+        blockOne('This page was opened as "' + location.hostname + '". The updater can only be reached by IP address, so open this page by IP:', s.ip ? 'http://' + s.ip + '/update' + (location.hash === '#github' ? '#github' : '') : '');
       }
       if (s.net === 'Ethernet') note('This unit is connected by Ethernet. The updater only uses WiFi, so it may come up at another address. See the recovery text if this page loses the unit.', 'warn');
-      if (s.fsMatch === false) note('The web files on the unit do not match its firmware, so an earlier update was not finished. Choose the files of the release you want and press Update.', 'warn');
+      if (s.fsMatch === false) note('The web files on the unit do not match its firmware, so an earlier update was not finished. Look for a release below, which can repair them when it is the version the unit runs, or choose the files of the release you want and press Update.', 'warn');
       applyManual(s);
       $('ghBeta').checked = /-[a-z]+\.\d+/.test(s.ver || '');
       refreshStart();
@@ -963,10 +992,11 @@ var OTGWUpd = (function () {
     setText('oneErr', ''); setText('oneRec', '');
     $('oneBar').style.width = '0%'; setText('oneBarText', '');
     var c = {
-      app: { blob: new Blob([r.app.u8]), name: r.app.name }, fs: { blob: new Blob([r.fs.u8]), name: r.fs.name, size: r.fs.u8.length },
+      fs: { blob: new Blob([r.fs.u8]), name: r.fs.name, size: r.fs.u8.length },
       E: r.E, G: r.G, host: snap.host, ip: snap.ip, beforeFs: saveDallasLabelsToStorage, afterFs: restoreDallasLabelsFromStorage
     };
-    c.app.size = r.app.u8.length;
+    // The web-files repair (ADR-341) has no firmware image: run() starts at the web-files step and never reads c.app.
+    if (r.app) c.app = { blob: new Blob([r.app.u8]), name: r.app.name, size: r.app.u8.length };
     U.run(io, ui, c, from).then(function (res) {
       running = false;
       window.removeEventListener('beforeunload', guard);
@@ -1052,21 +1082,38 @@ var OTGWUpd = (function () {
     if (!snap || !snap.ok || running) return;
     gh = null; show('ghAsk', false); setText('ghErr', ''); setText('ghResult', 'Looking on GitHub...'); ghBusy(true);
     ghJson(PAGES + 'channels.json').then(function (j) {
-      var c = U.ghChannels(j), pick;
+      var c = U.ghChannels(j), pick, repair = false;
+      // No newer release is the end of the road, unless the web files do not match the firmware and the newest release IS the
+      // running build: then the same release repairs the web files (ADR-341). match=true or unknown never gets an offer.
+      var none = function () {
+        setText('ghResult', 'The unit runs ' + snap.ver.split('+')[0] + '. There is no newer ' + ($('ghBeta').checked ? '' : 'stable ') + 'release.' +
+          (snap.fsMatch === false ? ' Its web files do not match its firmware, and no release in this list can repair them. Choose the files of the release you want below.' : ''));
+        return null;
+      };
       if (!c.ok) throw new Error(c.why);
       pick = U.ghChoose(c.channels, snap.ver, $('ghBeta').checked);
-      if (!pick) { setText('ghResult', 'The unit runs ' + snap.ver.split('+')[0] + '. There is no newer ' + ($('ghBeta').checked ? '' : 'stable ') + 'release.'); return null; }
+      if (!pick && snap.fsMatch === false) { pick = U.ghRepairPick(c.channels, snap.ver, $('ghBeta').checked); repair = !!pick; }
+      if (!pick) return none();
       return ghJson(PAGES + pick.manifest).then(function (mj) {
         var mf = U.ghManifest(mj);
         if (!mf.ok) throw new Error(mf.why);
         if (mf.m.version !== pick.version || mf.m.tag !== pick.tag) throw new Error('The release description does not match the release list.');
-        gh = { m: mf.m, dir: PAGES + pick.manifest.replace(/[^/]*$/, ''), noBackup: false };
+        if (repair && !U.ghRepairFits(mf.m, snap)) return none();
+        gh = { m: mf.m, dir: PAGES + pick.manifest.replace(/[^/]*$/, ''), noBackup: false, repair: repair };
         return gh;
       });
     }).then(function (g) {
       var blk, mb;
       ghBusy(false);
       if (!g) return;
+      if (g.repair) {
+        // The size shown is the web-files image only: nothing else is downloaded or written.
+        setText('ghResult', 'The unit runs ' + snap.ver.split('+')[0] + ', but its web files do not match its firmware. Release ' + g.m.version + (g.m.prerelease ? ' (beta)' : '') +
+          ' is the same build and has the matching web files, ' + (g.m.fs.size / 1048576).toFixed(1) + ' MB. Only the web files are installed; the firmware stays as it is.');
+        $('ghInstall').value = 'Repair web files (' + g.m.version + ')';
+        show('ghAsk', true);
+        return;
+      }
       blk = U.ghBlock(g.m, snap);
       mb = ((g.m.app.size + g.m.fs.size) / 1048576).toFixed(1);
       setText('ghResult', 'Release ' + g.m.version + (g.m.prerelease ? ' (beta)' : '') + ' is available, ' + mb + ' MB. The unit runs ' + snap.ver.split('+')[0] + '.');
@@ -1095,6 +1142,12 @@ var OTGWUpd = (function () {
   function ghInstall() {
     if (!gh || !snap || !snap.ok || running) return;
     var g = gh;
+    // Second lock behind the hidden box (preflight hides #ghBox on a hostname page): a plan that needs the updater never starts when
+    // the page cannot reach it. The web-files repair does not use the updater.
+    if (!g.repair && !U.canUpdater(snap, PROXIED && snap.ip ? snap.ip : location.hostname)) {
+      ghFail('The updater can only be reached by IP address, so this page cannot start the update. Open this page by the IP address of the unit.', '', true);
+      return;
+    }
     setText('ghErr', ''); ghBusy(true);
     ghCtl = typeof AbortController === 'function' ? new AbortController() : null;
     show('ghCancel', !!ghCtl);
@@ -1104,8 +1157,9 @@ var OTGWUpd = (function () {
         setText('ghErr', 'Could not save a copy of the settings. Press Install again to continue without it.');
         return null;
       }
-      setText('ghResult', 'Downloading and checking the release...');
-      return U.ghPrepare(io, g.dir, g.m, function (l, t) { setText('ghResult', 'Downloading and checking the release... ' + formatBytes(l) + ' / ' + formatBytes(t)); });
+      var what = g.repair ? 'the web files' : 'the release';
+      setText('ghResult', 'Downloading and checking ' + what + '...');
+      return U.ghPrepare(io, g.dir, g.m, function (l, t) { setText('ghResult', 'Downloading and checking ' + what + '... ' + formatBytes(l) + ' / ' + formatBytes(t)); }, g.repair ? 'fs' : undefined);
     }).then(function (res) {
       var p, stopped = ghCtl && ghCtl.signal.aborted;
       show('ghCancel', false);
@@ -1116,7 +1170,7 @@ var OTGWUpd = (function () {
       p = U.planFor(snap, res.r, PROXIED && snap.ip ? snap.ip : location.hostname);
       if (p.block) { ghFail(p.block, '', true); return; }
       plan = { r: res.r, from: p.from };
-      setText('ghResult', 'Checked: ' + res.r.E + '. Starting the update.');
+      setText('ghResult', 'Checked: ' + res.r.E + '. Starting the ' + (g.repair ? 'repair' : 'update') + '.');
       go(plan.from);
     });
   }

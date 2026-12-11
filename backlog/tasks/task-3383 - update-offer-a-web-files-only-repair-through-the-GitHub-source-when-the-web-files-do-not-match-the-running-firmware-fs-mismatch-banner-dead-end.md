@@ -3,11 +3,11 @@ id: TASK-3383
 title: >-
   /update: offer a web-files-only repair through the GitHub source when the web
   files do not match the running firmware (fs-mismatch banner dead end)
-status: To Do
+status: In Progress
 assignee:
   - '@otgw-webui'
 created_date: '2026-12-10T20:10:23Z'
-updated_date: '2026-12-11T14:08:30Z'
+updated_date: '2026-12-11T14:17:22Z'
 labels:
   - webui
 milestone: 2.0.0
@@ -38,6 +38,16 @@ Scope: web UI only (update.html, v2.js, nl/en packs). No firmware change. No cod
 - [ ] #6 The banner text itself says what to do, in EN and NL (core.fs_mismatch and core.fs_flash_link): the web files of this unit do not match its firmware, open the update page and repair; de and el only if those packs are touched anyway
 <!-- AC:END -->
 
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+ADR-341 is Accepted (Robert, question 20: 'A: ja, onder voorwaarden'), AC1 reads version and githash, so AC5 is met. Lane wt-ba-3383 on origin/dev 178e48ea2. Web UI only, no firmware change. Facts read in the lane: update.html planFor() already has the web-files-only branch (from fs), run() with from fs never touches c.app, the GitHub box already has the confirm block (ghAsk: settings copy checkbox + Install button) and ghSaveSettings (GET settings.ini as a download) before ghPrepare.
+Unit 1 (host, no Chrome): new tests/webui/update-repair-3383.test.mjs against the real updLogic script, red first on the current page (no repair functions): ghRepairPick (newest allowed channel entry with the running version, else null; never a newer, never an older one), ghRepairFits (fsMatch strictly false, same version, githash prefix compare 7 against 7 to 40, ghBlock empty), ghPrepare(..., 'fs') downloads only fs.bin, checks size, SHA-256, classify kind fs and the build hash inside the image, returns r with E=version+hash and no app; planFor gives from fs; run(from fs) on the fake unit does no safeboot handover and no app upload, and ends ok only when hash-check says match true with fs_hash equal to the manifest hash (mutants: skip the hash compare, offer on equal githash prefix of 6, offer with match true). Then the functions in updLogic.
+Unit 2 (browser, one file per call): tests/webui/update-repair-ui-3383.test.mjs in the update-github-ui style (fake Pages origin + fake gateway): match false + same version + same githash shows 'Repair web files (<version>)' in the result and on the button; another githash, match true, newer release, older release: no repair (text 'no newer release' or the normal update); Install: settings.ini copy first, only fs.bin downloaded, first change to the unit is POST /update (filesystem), no POST /safeboot, no app.bin request; the confirm/backup block shows before any write. Then ghCheck/ghInstall/go() changes in update.html (r.app may be null) and the preflight note.
+Unit 3 (banner): v2.js banner link to update#github, core.fs_mismatch and core.fs_flash_link say what to do in EN (v2.js I18N_EN) and NL (i18n/nl.json); de and el left alone (AC6 allows it), keys stay in every pack. Browser test: banner shown on match false, link ends with update#github, text names the update page, NL pack too.
+Gates: bump per functional commit (update.html and v2.js are under src/OTGW-firmware), neighbour page files one per call under the chrome lock (update-* files, a11y-structure, i18n-lang, i18n-no-hardcoded, contrast-tokens), evaluate --quick, screenshots with synthetic data (repair offer, banner). Not evidenced by me: a real unit; the bench (deliberately old filesystem, one click repair, match true, settings survive) is the bench-tester's via the coordinator. Build slot and bench request after the gates.
+<!-- SECTION:PLAN:END -->
+
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
@@ -66,4 +76,6 @@ AC5 (architect, 2026-12-11): ADR-341 Verification now also pins the item 8 order
 2026-12-11 otgw-docs, on the coordinator's order. Robert answered question 20 of 23 (ADR-341, 'Repair web files' on /update) interactive 14:30 (the time the answer batch of questions 18 to 23 (the batch came back between 14:26 and 14:30; stamped with the end of that window) reached the coordinator; the harness gives no per-answer minute), by picking the option labelled 'A: ja, onder voorwaarden' (label as relayed by the coordinator). His yes covers exactly the case in the question: the hash check says match false and the unit runs exactly the build (version and githash) that Pages names as newest of its channel; Install then writes only the web files, with the same confirmation and settings download. The condition: the architect sharpens AC1 to version and githash before any code. This note records his yes; whether it also counts as the acceptance of ADR-341 required by AC5 is for the architect and the adr-kit gates, not decided here. Nothing ticked.
 
 2026-12-11 otgw-docs, on the coordinator's order: two follow-up tasks from otgw-webui's findings. TASK-3418: hardware one-click proof of Repair web files on the first published Pages release that contains the code (post-publish check like TASK-3399, milestone 2.0.0, medium, needs otgw-bench-tester). TASK-3419: Repair web files on a hostname page and on units without the safeboot updater, GitHub box in repair-only mode (update.html blockOne() at :853-856 hides the whole intake for those cases; milestone 2.1.0 unless Robert says otherwise, low, label needs-maintainer-ok). Neither changes an AC of this task.
+
+2026-12-11 progress (otgw-webui). Open-source check: nothing to adopt, the logic is a few lines on top of the page's own ghChoose/ghBlock/planFor/run (no library fits an ADR-specific offer rule). Host unit: tests/webui/update-repair-3383.test.mjs, 17 tests, red 13 of 13 on origin/dev's update.html (OTGW_UPDATE_HTML copy), green 17 of 17 on the fix; 4 mutants (match=false check, githash prefix compare, firmware download, build-hash check, fs_hash compare) each go red alone. New in updLogic: ghRepairPick, ghRepairFits, ghPrepare(..., 'fs'). Normalised as the advisor asked: G is 7 characters, E is exactly what the unit reports (a 40 character manifest githash still ends ok). DOM: ghCheck offers 'Repair web files (<version>)' with the web-files size only, ghInstall downloads only fs.bin, go() tolerates a missing app. Banner: v2.js link to update#github, EN and NL text say what to do; de and el untouched (same keys). Decisions with the coordinator: the hostname page keeps the open-by-IP link and now keeps #github (TASK-3419 holds the repair-only mode), bench route (a) local proxy plus fake Pages origin, written as _bench_tools/tb3383_repair/repair_bench_proxy.mjs and self-tested against a fake upstream (modes match, other-hash, pad40, down; fixed upstream; /pic and absolute-URI refused); (b) is TASK-3418.
 <!-- SECTION:NOTES:END -->

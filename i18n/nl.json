@@ -213,9 +213,9 @@
     "view_mission": "Controlekamer",
     "clock_device": "Apparaattijd {{date}} (tijdzone van het apparaat)",
     "clock_browser": "Browsertijd (apparaattijd nog niet gelezen)",
-    "fs_mismatch": "Firmware en bestandssysteem horen niet bij elkaar (firmware {{fw}}, bestandssysteem {{fs}}).",
+    "fs_mismatch": "De webbestanden horen niet bij de firmware (firmware {{fw}}, webbestanden {{fs}}).",
     "fs_unknown": "onbekend",
-    "fs_flash_link": "Flash het bijpassende LittleFS-image"
+    "fs_flash_link": "Herstel ze op de updatepagina"
   },
   "graph": {
     "series_flow": "ketel",
