@@ -112,7 +112,7 @@ test('a healthy unit is read once, without a pause', async () => {
 });
 
 test('preflight keeps the intake (GitHub box and file picker) when the unit cannot be read', () => {
-  const a = SRC.indexOf('function preflight()');
+  const a = SRC.indexOf('function preflight(');
   const body = SRC.slice(a, SRC.indexOf('var fsTxt', a));
   assert.ok(body.indexOf('if (!s.ok)') > 0, 'the not-ok branch exists');
   assert.ok(!/blockOne\(/.test(body), 'the not-ok branch must not call blockOne (it hides the intake)');

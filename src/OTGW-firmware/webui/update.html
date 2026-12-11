@@ -34,7 +34,7 @@
    html.dark form, html.dark #oneBox, html.dark details { border-color: #555; background: #2b2b2b; }
    html.dark body { background: #1e1e1e; color: #e6e6e6; }
    html.dark a { color: #8ab4f8; }
-   html.dark #ghCheck, html.dark #ghCancel { background: #3d434a; border-color: #6b7683; }   /* these two inherit the text colour: light text needs a dark button */
+   html.dark #ghCheck, html.dark #ghCancel, html.dark #unitRetry { background: #3d434a; border-color: #6b7683; }   /* these two inherit the text colour: light text needs a dark button */
    html.dark #ghInstall:disabled, html.dark #ghCheck:disabled { background: #2f3338; color: #9aa1a8; border-color: #555; }
    details form { margin: 8px 0 0 0; }
    summary { cursor: pointer; font-weight: bold; }
@@ -84,7 +84,7 @@
    #ghBox { margin: 10px 0 14px; padding-bottom: 10px; border-bottom: 1px solid #c7d7ea; }
    html.dark #ghBox { border-bottom-color: #555; }
    #ghBox h3 { margin: 0 0 6px 0; font-size: 17px; }
-   #ghCheck, #ghInstall { margin: 8px 8px 0 0; padding: 9px 14px; border: 1px solid #9aa7b5; border-radius: 6px; font-weight: 700; background: #e8eef5; color: inherit; cursor: pointer; }
+   #ghCheck, #ghInstall, #unitRetry { margin: 8px 8px 0 0; padding: 9px 14px; border: 1px solid #9aa7b5; border-radius: 6px; font-weight: 700; background: #e8eef5; color: inherit; cursor: pointer; }
    #ghInstall { background: #2e9d57; border-color: #207240; color: #fff; }
    #ghInstall:disabled, #ghCheck:disabled { background: #d7dde3; color: #6c757d; cursor: not-allowed; border-color: #9aa7b5; }
    #ghCancel { margin: 8px 8px 0 0; padding: 9px 14px; border: 1px solid #9aa7b5; border-radius: 6px; font-weight: 700; background: #e8eef5; color: inherit; cursor: pointer; }
@@ -863,7 +863,8 @@ var OTGWUpd = (function () {
     });
   }
 
-  function preflight() {
+  // fromUser: the Try again button was pressed. Its press removed the button, so the focus is put back (new button or the unit line).
+  function preflight(fromUser) {
     snap = null; plan = null;
     $('oneWarn').textContent = '';
     $('unitInfo').className = 'note';
@@ -882,16 +883,20 @@ var OTGWUpd = (function () {
         $('unitInfo').className = 'note warn';
         setText('unitInfo', 'Could not read the unit: ' + why + '. Tried ' + U.SNAP_TRIES + ' times.');
         note('The one-action update is off until the unit answers. Use Try again, or use the manual forms below. The files below can already be checked.', 'warn');
+        // #unitInfo is the one live region (role=status): it announces the failure; the note is read when the button gets the focus.
         var failNote = $('oneWarn').lastChild;
-        failNote.setAttribute('role', 'alert');
+        failNote.id = 'unitFailNote';
         var retry = document.createElement('button');
         retry.type = 'button'; retry.id = 'unitRetry'; retry.textContent = 'Try again';
-        retry.onclick = function () { preflight(); };
+        retry.setAttribute('aria-describedby', 'unitFailNote');
+        retry.onclick = function () { preflight(true); };
         failNote.appendChild(document.createTextNode(' ')); failNote.appendChild(retry);
+        if (fromUser) retry.focus();
         return;
       }
       var fsTxt = s.fsMatch === true ? 'match the firmware' : (s.fsMatch === false ? 'do NOT match the firmware (hash ' + (s.fsHash || 'unknown') + ')' : 'could not be checked');
       setText('unitInfo', 'Unit ' + (s.host || '?') + ' (' + (s.ip || '?') + ') runs ' + s.ver + '. Its web files ' + fsTxt + '.');
+      if (fromUser) { $('unitInfo').setAttribute('tabindex', '-1'); $('unitInfo').focus(); }
       if (s.layout && s.layoutWant && s.layout !== s.layoutWant) {
         blockOne('This unit has the "' + s.layout + '" partition layout but this firmware needs "' + s.layoutWant + '". Migrate it once over USB (flash_otgw --migrate --host <ip>), see the release notes. The one-action update is off until then.');
       }

@@ -103,19 +103,30 @@ test('failed read: warning style, live regions, Try again reads the unit again a
   try {
     assert.ok(await h.until(`document.getElementById('unitInfo').textContent.indexOf('Could not read the unit') === 0`, 60000), 'failure message');
     const r = JSON.parse(await h.evalJs(`JSON.stringify({ cls: document.getElementById('unitInfo').className, role: document.getElementById('unitInfo').getAttribute('role'),
-      noteRole: (document.querySelector('#oneWarn .warn') || {}).getAttribute && document.querySelector('#oneWarn .warn').getAttribute('role'),
+      alerts: document.querySelectorAll('#oneWarn [role=alert]').length, active: (document.activeElement || {}).id || document.activeElement.tagName,
+      size: (function () { var b = document.getElementById('unitRetry'); var c = getComputedStyle(b); return [b.offsetWidth, b.offsetHeight, parseFloat(c.marginTop)]; })(),
+      desc: (function () { var b = document.getElementById('unitRetry'); var d = document.getElementById(b.getAttribute('aria-describedby') || '-'); return d ? d.textContent : ''; })(),
       btn: !!document.getElementById('unitRetry') && document.getElementById('unitRetry').offsetParent !== null,
       text: document.getElementById('oneWarn').textContent })`));
     await shot(h, 'failed-320');
     assert.match(r.cls, /\bwarn\b/, '#unitInfo is a warning when the read failed: ' + r.cls);
     assert.equal(r.role, 'status', '#unitInfo is a live region');
-    assert.equal(r.noteRole, 'alert', 'the failure note is an alert');
+    assert.equal(r.alerts, 0, 'one live region only: #unitInfo (status) announces the failure, the note is not a second alert');
+    assert.ok(r.size[0] >= 24 && r.size[1] >= 24, 'Try again is at least 24x24 px (WCAG 2.2 target size): ' + r.size);
+    assert.ok(r.size[2] > 0, 'Try again does not touch the text above it: margin-top ' + r.size[2]);
+    assert.match(r.desc, /one-action update is off/, 'the button is described by the failure note');
+    assert.notEqual(r.active, 'unitRetry', 'the first load does not steal the focus');
     assert.equal(r.btn, true, 'a Try again button is shown');
     assert.doesNotMatch(r.text, /Reload this page/, 'no instruction to reload by hand: ' + r.text);
+    // Try again while the unit still fails: the button is replaced, the focus must land on the new one (not on <body>)
+    await h.evalJs(`document.getElementById('unitRetry').focus(); document.getElementById('unitRetry').click()`);
+    assert.ok(await h.until(`document.activeElement && document.activeElement.id === 'unitRetry' && document.getElementById('unitInfo').textContent.indexOf('Could not') === 0`, 60000),
+      'focus on the new Try again after a failed retry, active: ' + (await h.evalJs(`document.activeElement.id || document.activeElement.tagName`)));
     state.fail = false;   // the unit has recovered
     await h.evalJs(`document.getElementById('unitRetry').click()`);
     assert.ok(await h.until(`document.getElementById('unitInfo').textContent.indexOf('Unit bench') === 0`, 30000), 'the unit line after Try again');
     const after = JSON.parse(await h.evalJs(`JSON.stringify({ cls: document.getElementById('unitInfo').className, btn: !!document.getElementById('unitRetry') })`));
+    assert.equal(await h.evalJs(`document.activeElement.id`), 'unitInfo', 'after a successful retry the focus moves to the unit line, not to <body>');
     assert.doesNotMatch(after.cls, /\bwarn\b/, 'the warning is cleared');
     assert.equal(after.btn, false, 'the button is gone');
     assert.deepEqual(h.exceptions, []);
