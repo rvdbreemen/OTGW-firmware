@@ -14,8 +14,9 @@ AC may be ticked by a ledger line only for NEW tasks written as field ACs, and o
 python -I .claude/skills/dl-remote-telemetry/scripts/field_facts.py --unit <telemetry id> [--images-dir <_builds> [--scan-debug]]
 #    -> OTGW-field-data/remote-telemetry/_field-proof/<first 4 characters>/facts.json and facts.md (the same numbers)
 
-# 2. the verdicts, dry run (prints, writes nothing); --exclude-unit leaves out a bench unit (4 characters, repeatable)
-python -I .claude/skills/dl-remote-telemetry/scripts/field_proof.py --facts OTGW-field-data/remote-telemetry/_field-proof [--exclude-unit abcd]
+# 2. the verdicts, dry run (prints, writes nothing); --exclude-unit leaves out a bench unit (4 characters, repeatable);
+#    --spec-id limits the run and a later write to the named specs (repeatable, an unknown id is refused)
+python -I .claude/skills/dl-remote-telemetry/scripts/field_proof.py --facts OTGW-field-data/remote-telemetry/_field-proof [--exclude-unit abcd] [--spec-id TASK-3010-AC4]
 
 # 3. add the lines to the ledgers (each line once; a build without a ledger is reported, a ledger is never created)
 python -I .claude/skills/dl-remote-telemetry/scripts/field_proof.py --facts <same> --write

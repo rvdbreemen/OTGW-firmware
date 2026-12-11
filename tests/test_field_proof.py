@@ -332,6 +332,24 @@ class Ledger(unittest.TestCase):
             self.assertEqual(len(fp.load_buildledger().read_rows(ledgers / f"{name}.md")), 1, "the same line is not added twice")
             self.assertEqual([p.name for p in ledgers.iterdir()], [f"{name}.md"], "a missing ledger is never created")
 
+    def test_spec_id_limits_the_run_and_the_write_to_the_named_specs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo, h = make_repo(tmp)
+            ledgers = Path(tmp) / "_builds"
+            ledgers.mkdir()
+            name = f"2.0.0-beta.2+{h['c2']}"
+            (ledgers / f"{name}.md").write_text("## Log (append-only)\n\n| time | who | type | fact | evidence |\n|---|---|---|---|---|\n", encoding="utf-8")
+            for u in ("rexa", "yfhd"):
+                d = Path(tmp) / "facts" / u
+                d.mkdir(parents=True)
+                (d / "facts.json").write_text(json.dumps(unit(u, [build(name, h["c2"], location={"values": 300})])), encoding="utf-8")
+            args = ["--facts", str(Path(tmp) / "facts"), "--repo", str(repo), "--ledger-dir", str(ledgers)]
+            self.assertEqual(fp.main(args + ["--spec-id", "TASK-3010-AC4", "--write"]), 0)
+            rows = fp.load_buildledger().read_rows(ledgers / f"{name}.md")
+            self.assertEqual(len(rows), 1, [r["fact"][:60] for r in rows])
+            self.assertIn("TASK-3010 AC4", rows[0]["fact"])
+            self.assertEqual(fp.main(args + ["--spec-id", "NO-SUCH-SPEC"]), 2)
+
     def test_a_schema_it_does_not_know_is_refused_with_exit_2(self):
         with tempfile.TemporaryDirectory() as tmp:
             f = Path(tmp) / "facts.json"

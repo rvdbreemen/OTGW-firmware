@@ -396,6 +396,7 @@ def main(argv=None):
     ap.add_argument("--repo", default=str(REPO))
     ap.add_argument("--now-ms", type=int, default=None, help="reference time; default the newest record of any unit")
     ap.add_argument("--exclude-unit", action="append", default=[], metavar="ABCD", help="4-character id of a unit that is not a field unit (a bench unit); repeatable")
+    ap.add_argument("--spec-id", action="append", default=[], metavar="ID", help="run (and write) only this spec, for example TASK-3010-AC4; repeatable")
     ap.add_argument("--write", action="store_true", help="add the lines to the build ledgers (default: print only)")
     ap.add_argument("--ledger-dir", default=None)
     a = ap.parse_args(argv)
@@ -407,6 +408,12 @@ def main(argv=None):
     if not facts:
         print("refused: no facts.json found", file=sys.stderr)
         return 2
+    if a.spec_id:
+        unknown = sorted(set(a.spec_id) - {sp["id"] for sp in specs})
+        if unknown:
+            print(f"refused: unknown spec id {', '.join(unknown)}", file=sys.stderr)
+            return 2
+        specs = [sp for sp in specs if sp["id"] in a.spec_id]
     results = evaluate(facts, specs, Path(a.repo), a.now_ms, a.exclude_unit)
     if a.exclude_unit:
         print("excluded units: " + ", ".join(a.exclude_unit))
