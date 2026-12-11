@@ -87,14 +87,16 @@ Classic (`OTGW-firmware.ino:577-587`, `src/libraries/Platform/src/boards.h:91`, 
 Robert's decision: he was asked by DM (1580350159290769633 and 1580350163900170266, 2026-12-09) to choose between
 A (Ethernet first on an OTGW32 without stored WiFi), B (the portal timeout no longer restarts) and C (document it, fix
 later). He answered "A" (DM 1580352682034602107, 2026-12-09 23:37 local, reply to 1580350163900170266), against the
-architect's advice for B. The answer carries no release; the coordinator's reading, recorded here as an
-interpretation, is A in 2.0.0.
+architect's advice for B. That answer carried no release. Robert set it on 2026-12-11: the change moves to 2.1.0
+together with its W5500 bench ("B: naar 2.1.0", interactive, in the coordinator session; batch returned between 13:56
+and 14:30, relayed by the coordinator), so the earlier reading "A in 2.0.0" lapses. The 2.0.0 stable keeps the
+portal-first order of ADR-127 on every unit.
 
 ## Decision
 
 On an OTGW32 that has no stored WiFi, the boot resolves the hardware mode and probes Ethernet before the WiFi setup
 portal; when the cable has a link and an address within a bounded wait, the boot skips the portal and runs on
-Ethernet. Every other unit keeps the portal-first order of ADR-127.
+Ethernet. Every other unit keeps the portal-first order of ADR-127. This ships in 2.1.0, not in 2.0.0 (Context).
 
 1. **Who takes the early path.** Only a boot where all of these hold: no WiFi is stored (read after
    `WiFi.mode(WIFI_STA)`, because WiFiManager's saved-WiFi check reads the STA config of the started driver), no forced
@@ -105,8 +107,8 @@ Ethernet. Every other unit keeps the portal-first order of ADR-127.
    one function with one call site, and `applyResolvedComboPins()` before any LED blink. ADR-201 holds unchanged: only a
    positive PIC verdict is persisted. When no PIC answers, the UART is closed again before any portal, as today.
 3. **Ethernet.** Only when `isConfirmedOtgw32()` is then true: the W5500 probe and start, with a bounded wait for link
-   and address (at most 10 s as a starting value; the implementation task measures link-up and DHCP time on the bench
-   and may lower it). The wait is decided on the physical link first:
+   and address (at most 10 s as a starting value, not yet measured: the W5500 bench of the 2.1.0 release, TASK-3411,
+   measures link-up and DHCP time and may lower it). The wait is decided on the physical link first:
    - link and an address within the wait: set the network state to Ethernet without starting services twice (the state
      half of `switchToEthernet()`, a new helper), skip `startWiFi()`, and let `setup()` start the services once;
    - link but no address within the wait: open the portal as today, so the unit stays provisionable;
@@ -115,7 +117,8 @@ Ethernet. Every other unit keeps the portal-first order of ADR-127.
    `initEthernet()` keeps exactly one call site.
 5. **Boot-loop guard.** A record in RTC slow memory (RTC_NOINIT, at 0x50000220 or higher per ADR-239, 8 bytes) holds a
    magic value, the number of early-path boots that ended in a crash, and a flag that the previous boot took the early
-   path and had not reached a stable run. A boot is stable after 120 s of uptime on the early path, not at the end of
+   path and had not reached a stable run (a 32-bit magic, a count byte, a flag byte and two pad bytes). A boot that takes
+   the early path sets the flag before the W5500 and OT-Direct start, so a crash in either counts. A boot is stable after 120 s of uptime on the early path, not at the end of
    `setup()` (TASK-1730: the crash was a task watchdog in `w5500_tsk`, which keeps running after `initEthernet()`
    returns); a stable run clears the count and the flag. Every boot first classifies its own reset reason in three
    classes:
@@ -125,22 +128,25 @@ Ethernet. Every other unit keeps the portal-first order of ADR-127.
      and system-level super watchdog causes into it: raw 0x09, 0x0B, 0x0D, 0x10, 0x11, 0x12) and brown-out (raw 0x0F),
      that is `platformExccause()` 1 to 5 (`src/libraries/Platform/src/platform_esp32.h:766-775`). A panic, software
      brown-out, task or interrupt watchdog arrives as a software reset (raw 0x03 or 0x0C) plus the stored reset hint;
-     a task or interrupt watchdog can also arrive directly as raw 0x07 or 0x08. Either way it counts as a crash: it
-     adds one to the count when the flag is set.
+     a task or interrupt watchdog can also arrive directly as raw 0x07 or 0x08. Either way it counts as a crash. The
+     crash is counted at the next boot: that boot reads its reset reason and adds one to the count when the flag is
+     set, up to two.
    - (c) **Anything else:** a software restart (portal timeout, OTA, REST or settings reboot), a USB or JTAG reset, a
      deep-sleep wake, an unknown cause: neither adds nor clears.
 
    Every boot consumes the flag, so a crash is attributed only to the early-path boot directly before it. After two
    crashed early-path boots without a stable run in between (software restarts between them do not break the
    sequence) the next boot skips the early path and opens the portal, and every boot after it stays portal-first until
-   a power-on. A power-on starts a new round of two early tries. A wrong magic value resets the record, which makes
-   random RTC content harmless. The guard is needed because the triple reset of ADR-238 does not count panics or
+   a power-on. A power-on starts a new round of two early tries. A wrong magic value or an impossible field (a count above two, a flag
+   above one) resets the record, which makes random RTC content harmless. The guard is needed because the triple reset of ADR-238 does not count panics or
    watchdog resets (`ADR-238`, Must Not), so a crash loop of the TASK-1730 kind would not reach the portal by itself.
    Decided by Robert, option B (DM 1580900184504672380 "B", 2026-12-11 10:52:55 UTC, the answer to question DM
    1580873965377683528; relayed by the coordinator and read back by the architect). Raw codes: ESP-IDF
    `components/soc/esp32s3/include/soc/reset_reasons.h:38-61` and `components/esp_system/port/soc/esp32s3/reset_reason.c:16-58`
    (PlatformIO package copy, the nearest readable source of the pinned libraries); the reset hint is read and cleared
-   at every boot (`reset_reason.c:62-67`), and the firmware sets no hint of its own.
+   at every boot (`reset_reason.c:62-67`), and the firmware sets no hint of its own. Implementation:
+   `src/OTGW-firmware/BootEarlyPath.h` (`bootResetKind()`, `bootGuardNormalise()`, `bootGuardAllows()`) on branch
+   `lane/task-3339`, not on origin/dev on 2026-12-11; TASK-3339.
 
 ## Decision Contract
 
@@ -177,9 +183,13 @@ Ethernet. Every other unit keeps the portal-first order of ADR-127.
 - `tests/test_w5500_otdirect_only_on_otgw32.py` and `tests/test_board_detect_persist_gate.py` (ADR-201) stay green,
   updated to the moved block with a red mutant each.
 - `scripts/check_rtc_layout.py` (ADR-239) passes on the built ELF.
-- Bench by the bench-tester: OTGW32 with W5500 and cable, without stored WiFi (online without the portal); the same
-  without cable (portal); an OTGW32 without W5500 (portal, no crash loop); a Classic without stored WiFi (portal, as
-  today); a triple reset on each (portal).
+- Bench by the bench-tester before the change lands for 2.1.0: an OTGW32 without Ethernet (.76: portal, no crash
+  loop); a Classic without stored WiFi (.63: portal, as today); a triple reset on each (portal). The W5500 part,
+  TASK-3411 ("OTGW32 ethernet bench gaan we parkeren voor 2.1.0", Robert, 2026-12-11, interactive 12:26, relayed
+  verbatim by the coordinator): an OTGW32 with W5500 and cable, without stored WiFi (real link and DHCP within the
+  wait, online without the portal); the same without cable (portal, no link) and with link but no DHCP (portal, no
+  address); the W5500 bring-up inside the early path after the early detection; the measurement of the 10 s wait of
+  Decision 3.
 
 ## Alternatives Considered
 
@@ -206,14 +216,25 @@ Ethernet. Every other unit keeps the portal-first order of ADR-127.
 - A new OTGW32 on a cable is online within seconds of boot, without WiFi and without the portal.
 - A triple reset or "Reset wireless" no longer strands a wired-only OTGW32.
 - OT-Direct starts at once on such a unit instead of after the WiFi phase.
+- The early decisions are taken before telnet exists, so the telnet connect banner reports them: path, stored WiFi,
+  forced portal, guard state, OTGW32 possible, reset kind, exception cause, crashed early boots and the Ethernet
+  outcome. A replay after `startTelnet()` would reach no client.
 - Software restarts do not close the guard (Decision 5, option B). A unit without cable that cycles through portal
   timeouts, or a fresh unit that gets two OTAs within 120 s, keeps trying Ethernet on the next boot. Under option A
   both would have closed the guard until a power-on or the reset button.
 
 **Negative:**
 
-- **Boot path change shortly before the release.** *Mitigation:* the early path is limited to Decision 1; every other
-  unit keeps today's order; the full bench of the Verification list runs before any push.
+- **The 2.0.0 stable keeps the reported problem.** A fresh OTGW32 without stored WiFi on 2.0.0 still opens the WiFi
+  setup portal and does not use its cable until WiFi is set up once (tester Tim's report, Context). *Mitigation:* none
+  in this ADR; a quick-start line in the 2.0.0 docs (the text of option C) is possible and not decided here.
+- **Boot path change.** *Mitigation:* the early path is limited to Decision 1; every other unit keeps today's order; the
+  whole bench list of Verification, the W5500 part included, runs before the change lands for 2.1.0.
+- **The crash counting of the guard cannot be shown on any unit.** The firmware has no command that crashes on purpose
+  (grep of `handleDebug.ino`, `debugStuff.ino`, `restAPI.ino`, `OTGW-firmware.ino` and `helperStuff.ino`,
+  2026-12-11), so that half rests on the host tests. *Mitigation:* the host tests drive the real decision code with a
+  red mutant per rule; after two crashed early boots the guard opens the portal; a triple reset still opens the
+  portal.
 - **OT-Direct and the PIC probe run before the portal on a fresh OTGW32.** The PIC probe (about 3.4 s, ADR-201
   estimate, not measured here) and `initOTDirect()` (step-up, ISRs, a blocking 5 s thermostat auto-detect in gateway
   mode) add boot time; when the portal then opens, OT-Direct is started but not serviced until `setup()` ends. Today
@@ -243,8 +264,11 @@ Ethernet. Every other unit keeps the portal-first order of ADR-127.
 
 ## Open Questions
 
-- [ ] Robert: accept this ADR after the implementation task's host tests are green on the real code and the bench of
-  the Verification list has passed.
+- [ ] Robert: accept this ADR after the implementation task's host tests are green on the real code and the bench
+  list of Verification, the W5500 part included, has passed (2.1.0).
+- [x] Robert: does TASK-3339 ship at 2.0.0 without the W5500 bench, or move to 2.1.0 together with that bench? Answer
+  "B: naar 2.1.0" (2026-12-11, interactive, batch returned between 13:56 and 14:30, relayed by the coordinator).
+- [ ] The W5500 bench of Verification, in the 2.1.0 release: TASK-3411.
 
 ## Related Decisions
 
@@ -261,6 +285,8 @@ Ethernet. Every other unit keeps the portal-first order of ADR-127.
 - DM question 1580350159290769633 and 1580350163900170266; Robert's answer "A", DM 1580352682034602107 (2026-12-09).
 - Decision 5: DM question 1580873965377683528 (2026-12-11 09:08:44 UTC); Robert's answer "B", DM 1580900184504672380
   (2026-12-11 10:52:55 UTC).
+- Release: Robert's answer "B: naar 2.1.0" (2026-12-11, interactive in the coordinator session, relayed by the
+  coordinator); the W5500 bench "OTGW32 ethernet bench gaan we parkeren voor 2.1.0" (2026-12-11, interactive 12:26).
 - TASK-3339 (the implementation of this ADR, a boot-path change with the full bench before any push).
 - TASK-3338 (the web UI does not show a working Ethernet link; a separate bug, not part of this ADR).
 - TASK-1730 (the w5500_tsk task-watchdog crash loop on a Classic; the reason for the guard of Decision 5).
