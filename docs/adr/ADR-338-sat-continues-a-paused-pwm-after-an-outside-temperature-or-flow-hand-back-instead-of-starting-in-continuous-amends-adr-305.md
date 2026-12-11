@@ -153,7 +153,7 @@ This amends ADR-305 rule 1, its Must "Start every heating start in continuous mo
 ## Alternatives Considered
 
 - **Alternative A: always continuous after a hand-back (ADR-305 as is, option B of both questions).** Rejected by Sergeant D in entries 622 and 624.
-- **Alternative B: save the mode and restore it through the restart path (`satRestoreControlMode()`).** Rejected: that path resets the phase and skips the off wait (`:1805-1822`). It starts PWM fresh and does not continue it where it stopped, as entry 624 says. It would also write flash on every hand-back.
+- **Alternative B: save the mode and restore it through the restart path (`satRestoreControlMode()`).** Rejected: that path resets the phase and skips the off wait (`:1805-1822`). It starts PWM fresh and does not continue it where it stopped, as entry 624 says. Flash writes are no argument either way: the chosen pause also writes on every hand-back and resume (Consequences, Negative).
 - **Alternative C: a separate snapshot of the PWM phase, restored on resume.** Rejected: the ADR-323 pause already keeps the phase, the anchor and the per-hour counter, and its resume path is tested (TASK-3255). A second copy is more state for the same result.
 
 ## Consequences
@@ -169,6 +169,15 @@ This amends ADR-305 rule 1, its Must "Start every heating start in continuous mo
 - ADR-305's "every heating start runs in continuous" gets a third exception. Readers of ADR-305 need the README note.
 - The flame-lit sub-case (Decision point 5) is open. Under option A a resume can cut a flame the thermostat lit; under option B the off time before that `ON` is shorter than the schedule wants. Either way the case needs a hand-back from PWM, a flame lit by the thermostat and a resume before the off time has passed.
 - A flapping hand-back (ADR-333 Consequences) now re-enters a paused PWM each time instead of continuous. The per-hour start limit still bounds the starts.
+- Flash writes per flap: every hand-back and resume repeats them. Read from the code at `lane/sat-close2` `3f51d76d9`, not measured:
+  - At the hand-back, in `satDisable()`:
+    - the PWM flag file off, through `satPwmPauseOnHeaterOff()` calling `satSavePwmEnabled(false)` (`:1843`). It is a direct LittleFS write on the loop task (`:4158-4166`), only when the saved flag was on, so only from an unpaused PWM;
+    - the PID state file, `satSavePidState()` (`:4381`), only when `persistPid`, which needs a room reading and NTP time (`:4632`);
+    - the energy file, `satSaveEnergyState()` (`:4382`);
+    - the estimated-energy file, `satSaveEstimatedEnergy()` (`:4383`).
+    The last three go through the fsWriter task (`:4056`, `:4203`, `:4233`). `satHCRReset()` (`:4384`) clears RAM only (`SATcycles.ino:1622-1630`).
+  - After the resume: the PWM flag file on, through `satPwmSaveStep()` (`:8556`, `:4186-4189`) on the first pass with the pause ended.
+  - Per flap from PWM that is up to 5 file writes; from continuous, up to 3. The outside-temperature hand-back (`satRestartStep()`, same `satDisable()`) writes the same set. A flapping ID25 repeats this per flap. Mitigation: the hand-back count (`iFlowHandBacks`) and the narration show a flap rate in a capture; a write limit only on that evidence.
 - While handed back from PWM, the control mode shown in the status and over MQTT is `pwm`, not `off`. The flags `outside_temp_missing` and `flow_temp_missing` say SAT is not in control. The docs for those fields need one line.
 - The ADR-323 verdict risk carries over (Exceptions). Whether the cycle tracker classifies a flame-off during the hand-back is for the implementer to check and state in the task.
 
