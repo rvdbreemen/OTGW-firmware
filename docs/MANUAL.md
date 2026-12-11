@@ -3777,6 +3777,7 @@ Returns system health metrics. No authentication required.
 | `status` | string | `"UP"`, or `"DEGRADED"` when LittleFS is not mounted or the last file written by the file-writer task did not read back as written |
 | `uptime` | string | Human-readable uptime |
 | `heap` | integer | Free heap in bytes |
+| `rest_max_inflight` | integer | How many API requests the web page may keep in flight right now (up to 4). It is what the memory rule admits at that moment and can change between two answers; the web page follows every answer (TASK-3230, ADR-300, ADR-325) |
 | `networkmode` | string | `"wifi"`, `"ethernet"`, or `"ap"` |
 | `wifirssi` | integer | WiFi signal strength in dBm (0 in AP or Ethernet mode) |
 | `mqttconnected` | string | MQTT broker connection status |
@@ -4860,6 +4861,7 @@ Published every SAT control loop interval (default 30 seconds) when SAT is enabl
 | `sat/ot_link_lost` | yes | `"true"` while SAT has seen no boiler reply for 30 s (TASK-1365) |
 | `sat/no_ignition` | yes | `"true"` while CH is asked for 180 s without flame (TASK-1882, diagnostic only) |
 | `sat/heating_failure` | yes | `"true"` after 15 min at the maximum with a room rise < 0.5 C (TASK-1882, diagnostic only) |
+| `sat/outside_src` | yes | Where SAT's outside temperature came from: `sensor` (a value someone or a sensor supplied), `weather` (the Open-Meteo fetch) or `none`; also `outside_src` in `GET /api/v2/sat/status` (TASK-3254) |
 | `sat/outside_temp_missing` | yes | `"true"` while SAT has no outside temperature younger than 1 hour (TASK-1390) |
 | `sat/pressure` | no | Smoothed system water pressure (bar) |
 | `sat/pressure_alarm` | no | `"true"` when pressure alarm is active |
