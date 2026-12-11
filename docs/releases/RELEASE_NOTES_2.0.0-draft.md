@@ -232,6 +232,11 @@ Most changes since the first 2.0.0 beta are already described above (Highlights 
 - SAT zone count: new and reset installations start with 0 extra rooms (the old default 1 counted the main room); an existing settings file keeps its value. Zone topics `sat/zone/<n>/active|output|error` appear only for an extra room that has received data, `sat/zone_count` is retained and `/api/v2/sat/status` has a `zones` array (TASK-3102, beta.474). Host tests; the retained echo has a known limit, see Known issues.
 - The setting `satzoneheadroom` is removed: it had no effect (the zones always ask for the highest zone output). `POST /api/v2/settings` with this key answers 400 `Unknown setting name`; an old `settings.ini` that still has it loads normally (TASK-3089).
 - SAT settings are regrouped in the web UI: "Averaged room sensors" and "Zones" are two groups, the averaged sensors are numbered 1-4; setting keys, MQTT and REST did not change (TASK-3014).
+- A boiler fault now stops the boiler: while the boiler reports a fault, SAT sends control setpoint 10 and switches central heating off on every tick until the fault is gone, and the fault wins over a hand-back for a missing outside temperature (TASK-3328). Not yet seen on a real boiler fault.
+- The underfloor cold cutoff works without hysteresis; radiators keep 0.5 C (TASK-3253).
+- `sat/sh_rejected` is true only when the boiler answers Data-Invalid to `SH=`; an Unknown-DataID answer shows as unsupported in REST (TASK-3003).
+- Follow thermostat: when you switch SAT on, or switch follow thermostat on, SAT adopts the current thermostat setpoint at once (TASK-3340). Whether follow thermostat should be on by default is still open (TASK-3340).
+
 ### Home Assistant and MQTT
 
 <!-- Placeholder (after bench): MQTT pacer consolidation, one pacer for every MQTT publish path; describe the user-visible effect (publish timing, free memory under bursts) once its task and bench evidence are on dev. -->
@@ -280,6 +285,13 @@ Most changes since the first 2.0.0 beta are already described above (Highlights 
 - Phone width: edge fade where more content is hidden, and Settings rail items on one line on wide screens (TASK-2960); the PIC firmware file table (TASK-3051) and the File System table (TASK-2926) fit a phone screen; the help popover stays inside its card and the chart axis label no longer touches the axis (TASK-3058, TASK-3052). Checked in a real browser layout with synthetic data.
 - The About screen at the end of Settings has three cards: Makers, Credits and Community, with a link to the full list in CONTRIBUTORS.md (TASK-2948, beta.403).
 - Clearer English settings help: `ethdns` names the router, and the PWM cycle help gives minutes like the dropdowns; other languages follow the translation sync (TASK-3118, beta.474).
+- The SAT page shows the extra rooms (zones) with room, target and active state per zone; it is hidden when there are none (TASK-3019).
+- A SAT room and target that could not be refreshed after failed polls are no longer drawn as live (TASK-3321).
+- The Monitor graph asks for the device history again by itself after a failed load, at most 5 times and one request at a time, only while the Graph tab is shown (TASK-3323).
+- The update page retries reading the device info, keeps the file picker and names the cause when the unit cannot be read (TASK-3320).
+- Settings > SAT is a rail of six topics with an unsaved dot per topic, and the pointer card on Settings names the SAT Settings tab and opens it (TASK-3345).
+- On a board without PSRAM the Remote telemetry card is not shown (TASK-3369).
+
 ### REST API
 
 - Fixed a crash when two web requests arrived while memory was nearly exhausted: the "busy" answer itself needed memory and stopped the firmware. With the largest free memory block under 4 KB the gateway now closes that connection without an answer; above it the 503 with `Retry-After` is unchanged (TASK-2910, beta.389).
@@ -352,6 +364,8 @@ Timing and reliability:
 - A reset during a save no longer empties the thermostat and boiler support files or the boot-detection log (TASK-1916, beta.282).
 
 - Release files (TASK-3116, beta.474): the GitHub release has no loose `.ino.bin` or `.littlefs.bin` file and `SHA256SUMS` lists none, because an old 1.x flash tool matches those names and would write a 2.x image to an ESP8266. The images stay inside the `-flash.zip`.
+- The flash tool menu says that option 1 keeps the WiFi login and resets the settings, and the docs say the same (TASK-3374).
+
 ### BLE (Bluetooth sensors)
 
 - On boards without PSRAM BLE can no longer be switched on (greyed out with "BLE needs PSRAM", refused by REST with 409 and by MQTT, a stored "on" cleared at first start); the LOLIN S3 Mini keep BLE (TASK-2025, beta.375).
@@ -369,6 +383,8 @@ Timing and reliability:
 - The capture tool records a sleep of the capture computer as a gap ("capture machine asleep or suspended") (TASK-2922).
 - Double-clicking `capture-mqtt-debug.bat` or `flash_otgw.bat` keeps the window open at the end, and the capture asks how long to record: until you press Q, 24 hours, or 3 days (TASK-2965).
 - The flash zip contains `sat_log_to_csv.py`, so the capture tool writes its SAT CSV files again (TASK-2917).
+- `otgw_capture.py` finds the paho wheel next to itself, and every beta carries the capture tools as loose downloads equal to the files in the flash zip (TASK-3371).
+
 ### WiFi
 
 - **The WiFi AP fallback is now part of the stable release** (TASK-2931, Robert's decision, beta.401). When the saved WiFi network cannot be reached, after 2 failed attempts (about a minute) or at boot, the gateway opens its own access point `OTGW-<last 3 bytes of the MAC>` (password `otgw1234`, web UI at `http://192.168.4.1`) and retries your network every 5 minutes. There is no AP fallback with the setting `wifinoportal` (the gateway keeps retrying without restarting) or, at runtime, while memory is critically low (it then restarts after 10 failed attempts; TASK-2923, beta.394, after a crash on a starved heap on the bench). Before beta.401 only beta builds had it. See section 6.1.3 of the manual.
@@ -384,6 +400,8 @@ Timing and reliability:
 - `device/info` reports the IPC task stack low points taken after hardware detection (TASK-1870.1, beta.263).
 
 ---
+- Remote telemetry: the recorder does not start on a board without PSRAM, and such a board answers 409 when you switch remote telemetry on, with a text in the UI (TASK-3350). A refused record stays queued and is given up, counted, after the third refusal (TASK-3363). A SAT tick stamped before the previous one no longer wraps its time difference (TASK-3359).
+- Debug lines on telnet go out as one piece instead of prefix and text separately; long lines are cut with `~` and keep their line end (TASK-3107).
 
 ## Limitations
 
