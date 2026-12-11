@@ -10131,8 +10131,8 @@
       "title": "SAT switches from continuous to PWM when the flow stays 1.5 C above the request for 30 s, with its own margin setting (supersedes the entry-22 rule)",
       "path": "ADR-249-sat-switches-from-continuous-to-pwm-when-the-flow-stays-1-5-c-above-the-request-for-30-s-with-its-own-margin-setting-supersedes-the-entry-22-rule.md",
       "format": "canonical",
-      "status": "Accepted",
-      "date": "2026-11-17",
+      "status": "Superseded",
+      "date": "2026-12-11",
       "decision_summary": "SAT switches from continuous to PWM when flow - requested setpoint (the output of the proportional-integral-derivativ...",
       "topics": [
         "continuous mode",
@@ -10161,22 +10161,10 @@
       ],
       "context_scope": "selective",
       "decision_contract": {
-        "must": [
-          "Compare the flow against requested + settings.sat.fPwmSwitchMargin and require 30 s (SATOVERSHOOTSUSTAINMS = 30000) from the first qualifying tick.",
-          "Keep the 3.5 C / 30 s fail-safe as a separate timer with the same gates (entry 359).",
-          "Keep fOvershootMargin (2.0) for the cycle classifier only; no migration of stored values (entry 360).",
-          "Expose the setting as SATpwmswitchmargin in settings.ini, satpwmswitchmargin in the REST (HTTP API) settings, pwmswitchmargin on MQTT (the message-broker protocol) sat/ and in the SAT status JSON (JavaScript Object Notation), range 0.5 t..."
-        ],
-        "must_not": [
-          "Must not move the switch with fOvershootMargin.",
-          "Must not drop the fail-safe while the switch margin is a setting."
-        ],
-        "exceptions": [
-          "None."
-        ],
-        "verification": [
-          "tests/testsatovershootsustain.py compiles the real satCycleCheckOvershootSwitch(): a flow 1.6 C over the request switches 30 s after the first qualifying tick (the code before this ADR never switches), equality at exactly +1.5, the 29 99..."
-        ]
+        "must": [],
+        "must_not": [],
+        "exceptions": [],
+        "verification": []
       },
       "scope": {
         "path_globs": []
@@ -10187,7 +10175,7 @@
         "documents_shipped": false,
         "verified_in": [],
         "supersedes": [],
-        "superseded_by": null
+        "superseded_by": "ADR-305"
       }
     },
     {
@@ -10471,8 +10459,8 @@
       "title": "SAT switches from continuous to PWM when the flow stays 2 C above the request for 60 s, and a stored old default of 1.5 C migrates once (partly supersedes ADR-249)",
       "path": "ADR-254-sat-switches-from-continuous-to-pwm-when-the-flow-stays-2-c-above-the-request-for-60-s-and-a-stored-old-default-of-1-5-c-migrates-once-partly-supersedes-adr-249.md",
       "format": "canonical",
-      "status": "Accepted",
-      "date": "2026-11-25",
+      "status": "Superseded",
+      "date": "2026-12-11",
       "decision_summary": "SAT switches from continuous to PWM when flow - requested setpoint >= settings.sat.fPwmSwitchMargin (default 2.0) hol...",
       "topics": [
         "continuous to pwm switch",
@@ -10501,26 +10489,10 @@
       ],
       "context_scope": "selective",
       "decision_contract": {
-        "must": [
-          "The continuous to PWM switch fires on the first control tick at least 60 s after the first qualifying tick (flow - requested >= fPwmSwitchMargin).",
-          "The default of satpwmswitchmargin is 2.0; its range stays 0.5-5.0.",
-          "A settings file without SATpwmmargin2 and with SATpwmswitchmargin 1.5 boots with 2.0 and writes the marker.",
-          "The fail-safe, 3.0 C (entry 429), keeps its own 30 s timer.",
-          "After a PWM to continuous exit that sets cycleburnLeftPwm, the margin rule does not switch that flame back to PWM (entry 429).",
-          "Both rules run only while heating is allowed (entries 410, 417)."
-        ],
-        "must_not": [
-          "Move a stored margin other than 1.5, or move a 1.5 that is stored together with the marker.",
-          "Share the sustain constant between the switch rule and the fail-safe."
-        ],
-        "exceptions": [
-          "A user who deliberately chose 1.5 before this release is moved to 2.0 once; the stored value cannot tell that choice apart from the old default. Setting 1.5 again afterwards stays."
-        ],
-        "verification": [
-          "python tests/testsatovershootsustain.py: 85 cases on the real satCycleCheckOvershootSwitch(); 31 fail on the code before this ADR (OTGWSATCYCLESINO / OTGWSATTYPESH pointing at origin/dev f4373938a), all pass after it.",
-          "python tests/testsatpwmmarginmigration.py: the real setter, writer and migration lines of settingStuff.ino; cases a, b and d fail on the code before this ADR, all four pass after it.",
-          "python tests/testsatlowloadcontract.py (low-load (LL) cases LL-004, LL-020b) and tests/testsatslavelowload.py, tests/testsatpwmoverride.py pin the 60 s timing."
-        ]
+        "must": [],
+        "must_not": [],
+        "exceptions": [],
+        "verification": []
       },
       "scope": {
         "path_globs": []
@@ -10531,7 +10503,7 @@
         "documents_shipped": false,
         "verified_in": [],
         "supersedes": [],
-        "superseded_by": null
+        "superseded_by": "ADR-305"
       }
     },
     {
@@ -12385,7 +12357,7 @@
       "path": "ADR-305-sat-mode-switching-exits-and-the-end-of-cycle-verdict-follow-thermo-nova-start-in-continuous-pwm-after-3-0-c-over-for-60-s-no-fail-safe-and-no-start-gate.md",
       "format": "canonical",
       "status": "Accepted",
-      "date": "2026-11-28",
+      "date": "2026-12-11",
       "decision_summary": "SAT decides between continuous and PWM exactly as thermo-nova 7beaaf5 does.",
       "topics": [
         "control-mode",
@@ -12461,7 +12433,9 @@
         "documents_shipped": false,
         "verified_in": [],
         "supersedes": [
+          "ADR-249",
           "ADR-252",
+          "ADR-254",
           "ADR-296"
         ],
         "superseded_by": null
@@ -14105,7 +14079,7 @@
           "Expose the setting with the same name in settings, REST, MQTT (setting command and retained topic), settings help and the web UI."
         ],
         "must_not": [
-          "Lift the PWM off phase CS 10, the cold cutoff CS 10, the hot-water CS, the CS of SAT off or of the frost guard.",
+          "Lift the PWM off phase CS 10, the cold cutoff CS 10, the hot-water CS, the CS of SAT off or of the frost guard, the fault-stop CS 10, or the summer-simmer and valves-closed CS 10.",
           "Floor the no-return start-up window of entry 263 (:1720, :2562) unless Sergeant D says so (TASK-3269 AC7).",
           "Change any CS for a user who leaves the default 22."
         ],
@@ -14307,22 +14281,24 @@
           "Probe the W5500 only after isConfirmedOtgw32() is true and after applyResolvedComboPins().",
           "Skip the portal only with link plus address; open it on no link, or on link without address after the wait.",
           "Keep exactly one initEthernet() call site and one detection-block call site.",
-          "Keep the boot-loop guard of Decision 5 in RTCNOINIT at 0x50000220 or higher, with a magic value, reset on a power-on, and cleared only after 120 s of stable uptime on the early path."
+          "Keep the boot-loop guard of Decision 5 in RTCNOINIT at 0x50000220 or higher, with a magic value, in a record of 8 bytes, reset on a power-on, and cleared only after 120 s of stable uptime on the early path.",
+          "Classify the reset reason in a pure function; count only crashes; clear the record on a power-on, a wrong magic value or 120 s of stable uptime on the early path."
         ],
         "must_not": [
           "Run the early path on a forced portal, on a unit with stored WiFi, or when isOtgw32HardwarePossible() is false.",
           "Probe the W5500 on an unconfirmed board.",
           "Start MQTT, mDNS or the WebSocket twice in one boot.",
-          "Persist a no-PIC verdict."
+          "Persist a no-PIC verdict.",
+          "Count a software restart, a USB reset or a portal-timeout restart as a crash, or clear the count on one."
         ],
         "exceptions": [
           "None."
         ],
         "verification": [
-          "Host tests on the real boot-decision code (red on origin/dev, green on the fix): the four conditions of Decision 1, the three link outcomes of Decision 3, and the guard of Decision 5 (two unstable early boots, then portal-first; a stable...",
+          "Host tests on the real boot-decision code (red on origin/dev, green on the fix): the four conditions of Decision 1, the three link outcomes of Decision 3, and the guard of Decision 5 (two early-path crashes, then portal-first; one case p...",
           "tests/testw5500otdirectonlyonotgw32.py and tests/testboarddetectpersistgate.py (ADR-201) stay green, updated to the moved block with a red mutant each.",
           "scripts/checkrtclayout.py (ADR-239) passes on the built ELF.",
-          "Bench by the bench-tester: OTGW32 with W5500 and cable, without stored WiFi (online without the portal); the same without cable (portal); an OTGW32 without W5500 (portal, no crash loop); a Classic without stored WiFi (portal, as today);..."
+          "Bench by the bench-tester before the change lands for 2.1.0: an OTGW32 without Ethernet (.76: portal, no crash loop); a Classic without stored WiFi (.63: portal, as today); a triple reset on each (portal). The W5500 part, TASK-3411 (\"OTG..."
         ]
       },
       "scope": {
@@ -21906,6 +21882,24 @@
       "resolved": true
     },
     {
+      "source": "ADR-249",
+      "target": "ADR-305",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-249",
+      "target": "ADR-305",
+      "type": "superseded-by",
+      "resolved": true
+    },
+    {
+      "source": "ADR-249",
+      "target": "ADR-306",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-250",
       "target": "ADR-196",
       "type": "related",
@@ -22017,6 +22011,18 @@
       "source": "ADR-254",
       "target": "ADR-296",
       "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-254",
+      "target": "ADR-305",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-254",
+      "target": "ADR-305",
+      "type": "superseded-by",
       "resolved": true
     },
     {
@@ -23005,6 +23011,12 @@
     },
     {
       "source": "ADR-305",
+      "target": "ADR-249",
+      "type": "supersedes",
+      "resolved": true
+    },
+    {
+      "source": "ADR-305",
       "target": "ADR-250",
       "type": "related",
       "resolved": true
@@ -23041,6 +23053,12 @@
     },
     {
       "source": "ADR-305",
+      "target": "ADR-254",
+      "type": "supersedes",
+      "resolved": true
+    },
+    {
+      "source": "ADR-305",
       "target": "ADR-296",
       "type": "related",
       "resolved": true
@@ -23054,6 +23072,12 @@
     {
       "source": "ADR-305",
       "target": "ADR-297",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-305",
+      "target": "ADR-306",
       "type": "related",
       "resolved": true
     },
@@ -23078,6 +23102,12 @@
     {
       "source": "ADR-305",
       "target": "ADR-338",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-306",
+      "target": "ADR-249",
       "type": "related",
       "resolved": true
     },

@@ -1,17 +1,19 @@
 ---
 id: "ADR-249"
 title: "SAT switches from continuous to PWM when the flow stays 1.5 C above the request for 30 s, with its own margin setting (supersedes the entry-22 rule)"
-status: "Accepted"
-date: "2026-11-16"
+status: "Superseded"
+date: "2026-12-11"
 binding: false
 gate: null
 documents_shipped: false
 verified_in: []
 supersedes: []
-superseded_by: null
+superseded_by: "ADR-305"
 related:
   - "ADR-251"
   - "ADR-254"
+  - "ADR-305"
+  - "ADR-306"
 topics:
   - "sat"
   - "pwm"
@@ -43,7 +45,7 @@ format: "canonical"
 
 ## Status
 
-Accepted, 2026-11-16. Guideline-level per ADR-080: the host test named under Verification checks it, it is not wired into evaluate.py.
+Superseded by ADR-305, 2026-12-11.
 
 ## Status History
 
@@ -68,6 +70,11 @@ status_history:
     status: Accepted
     changed_by: "User: Robert van den Breemen"
     reason: Related to ADR-254
+    changed_via: adr-kit lifecycle
+  - date: 2026-12-11
+    status: Superseded
+    changed_by: Robert van den Breemen
+    reason: "Robert, \"B: koppelen + Superseded\" (2026-12-11, interactive in the coordinator session, question 5, batch returned 13:56, relayed by the coordinator); applied by Claude (otgw-architect) through adr-kit under TASK-3151.3"
     changed_via: adr-kit lifecycle
 ```
 

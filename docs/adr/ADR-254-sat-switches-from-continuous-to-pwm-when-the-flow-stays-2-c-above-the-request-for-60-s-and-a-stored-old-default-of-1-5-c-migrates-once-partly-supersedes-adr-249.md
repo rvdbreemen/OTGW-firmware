@@ -1,18 +1,19 @@
 ---
 id: "ADR-254"
 title: "SAT switches from continuous to PWM when the flow stays 2 C above the request for 60 s, and a stored old default of 1.5 C migrates once (partly supersedes ADR-249)"
-status: "Accepted"
-date: "2026-11-25"
+status: "Superseded"
+date: "2026-12-11"
 binding: false
 gate: null
 documents_shipped: false
 verified_in: []
 supersedes: []
-superseded_by: null
+superseded_by: "ADR-305"
 related:
   - "ADR-249"
   - "ADR-251"
   - "ADR-252"
+  - "ADR-305"
 topics:
   - "sat"
   - "continuous to pwm switch"
@@ -44,7 +45,7 @@ format: "canonical"
 
 ## Status
 
-Accepted, 2026-11-25, by Robert van den Breemen (interactive in the coordinator session, relayed). Checked against the register before acceptance and aligned in place to Sergeant D's entries 410, 417 and 429 (fail-safe 3.0 C, the margin rule at most once per flame, heating allowed only); nothing new decided. Release 2.0.0 (entry 407, Q-407a).
+Superseded by ADR-305, 2026-12-11.
 
 ## Status History
 
@@ -74,6 +75,11 @@ status_history:
     status: Accepted
     changed_by: "Agent: Claude (otgw-architect)"
     reason: "Accepted by Robert van den Breemen, 2026-11-25 (interactive in the coordinator session, relayed): checked against the register; aligned in place to entries 410, 417 and 429 before acceptance (fail-safe 3.0 C, once per flame), no new decision"
+    changed_via: adr-kit lifecycle
+  - date: 2026-12-11
+    status: Superseded
+    changed_by: Robert van den Breemen
+    reason: "Robert, \"B: koppelen + Superseded\" (2026-12-11, interactive in the coordinator session, question 5, batch returned 13:56, relayed by the coordinator); applied by Claude (otgw-architect) through adr-kit under TASK-3151.3"
     changed_via: adr-kit lifecycle
 ```
 

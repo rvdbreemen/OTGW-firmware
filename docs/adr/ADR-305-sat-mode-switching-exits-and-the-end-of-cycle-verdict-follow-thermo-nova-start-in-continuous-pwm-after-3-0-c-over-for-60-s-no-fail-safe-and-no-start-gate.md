@@ -8,10 +8,15 @@ gate: null
 documents_shipped: false
 verified_in: []
 supersedes:
+  - "ADR-249"
   - "ADR-252"
+  - "ADR-254"
   - "ADR-296"
 superseded_by: null
 related:
+  - "ADR-249"
+  - "ADR-254"
+  - "ADR-306"
   - "ADR-323"
   - "ADR-332"
   - "ADR-333"
@@ -71,6 +76,16 @@ status_history:
     status: Accepted
     changed_by: "Agent: Claude (otgw-docs)"
     reason: ADR-305 (Accepted 2026-11-28) states in its Status section that it replaces ADR-296 in full; the metadata was not set when ADR-305 was accepted (TASK-3164)
+    changed_via: adr-kit lifecycle
+  - date: 2026-12-11
+    status: Accepted
+    changed_by: Robert van den Breemen
+    reason: "Robert, \"B: koppelen + Superseded\" (2026-12-11, interactive in the coordinator session, question 5, batch returned 13:56, relayed by the coordinator); applied by Claude (otgw-architect) through adr-kit under TASK-3151.3"
+    changed_via: adr-kit lifecycle
+  - date: 2026-12-11
+    status: Accepted
+    changed_by: Robert van den Breemen
+    reason: "Robert, \"B: koppelen + Superseded\" (2026-12-11, interactive in the coordinator session, question 5, batch returned 13:56, relayed by the coordinator); applied by Claude (otgw-architect) through adr-kit under TASK-3151.3"
     changed_via: adr-kit lifecycle
 ```
 

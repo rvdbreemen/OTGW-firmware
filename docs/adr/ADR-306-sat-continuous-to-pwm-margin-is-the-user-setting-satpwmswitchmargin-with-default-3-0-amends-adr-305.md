@@ -9,6 +9,9 @@ documents_shipped: false
 verified_in: []
 supersedes: []
 superseded_by: null
+related:
+  - "ADR-249"
+  - "ADR-305"
 topics:
   - "sat"
   - "pwm"
