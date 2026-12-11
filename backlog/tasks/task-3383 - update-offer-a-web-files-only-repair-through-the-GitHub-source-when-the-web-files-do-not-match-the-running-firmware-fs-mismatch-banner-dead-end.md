@@ -7,7 +7,7 @@ status: To Do
 assignee:
   - '@otgw-webui'
 created_date: '2026-12-10T20:10:23Z'
-updated_date: '2026-12-10T20:22:52Z'
+updated_date: '2026-12-11T00:54:02Z'
 labels:
   - webui
 milestone: 2.0.0
@@ -58,4 +58,8 @@ Settle and in-app facts (read-only on origin/dev 0acf7eda4, update.html): the se
 In-app label (facts): Pages held only beta.584 at that time (gh-pages: 558 from 7 Dec, 584 from 10 Dec 12:42; never 574 or 581); the page names the release it installs ("Release 2.0.0-beta.584 (beta) is available", button "Install 2.0.0-beta.584"). The in-app flow writes only the manifest's own fs.bin (584: d4c9b7a) and never an older one, so 46af8c8 was already on the unit. Inference: the second in-app run needs an app older than 584 on the unit (ghChoose offers only a strictly newer version), which fits his USB flash with full erase from an image of beta.574 in between: unit = app 574 + fs 574, then the in-app update took the app to 584 and the settle wait ran into the timeout. The same chain explains the first banner (a16d813 = a beta.581 filesystem that was on the unit from his manual attempt, which "gave an error" at an unknown step). Twice the same failure on the same unit and browser means it is reproducible for him.
 
 Still NOT determined: why the poll in the settle wait got no matching answer for 60 s while a fresh page load right after worked (candidates, all inference: a second restart or a busy 503/429 answer of the new firmware, an auth 401, the network); at which step the manual attempt with the .ino and .littlefs files gave its error; which USB image he used. The bench-tester polls GET /api/v2/device/info once per second from the app boot to +100 s on the next OTA cycle (coordinator relays) and records status and latency per second; the ota_flash 35 s gap measurement on .76 stays as noted above.
+
+AC5 (architect, 2026-12-11): ADR-341 written via adr-kit from otgw-webui's draft, status Proposed, amends ADR-321 item 4 for the repair case only. Two points added to the draft: the githash match is a prefix compare (firmware hash 7 chars, manifest hash 7 to 40, scripts/release_manifest.py:74), and the item 8 settings download runs before the web-files write (item 8 says 'before the handover', a repair has none). Evidence: the Pages manifest of beta.584 has githash d4c9b7a, the reporter's firmware hash, so the reporter's unit met every condition. Robert's DM goes through the coordinator (packet 09); AC1 is sharpened to 'version and githash' by otgw-docs only after his yes. No code before his yes.
+
+AC5 (architect, 2026-12-11): ADR-341 Verification now also pins the item 8 order: on the repair path the confirm dialog and the settings download come before the fs phase (red when the repair goes straight to from 'fs'). The layout fit of the reporter's unit is labelled as inferred.
 <!-- SECTION:NOTES:END -->

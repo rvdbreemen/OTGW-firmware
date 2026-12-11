@@ -12,6 +12,7 @@ superseded_by: null
 related:
   - "ADR-318"
   - "ADR-321"
+  - "ADR-341"
 topics:
   - "web-ui"
   - "firmware-update"

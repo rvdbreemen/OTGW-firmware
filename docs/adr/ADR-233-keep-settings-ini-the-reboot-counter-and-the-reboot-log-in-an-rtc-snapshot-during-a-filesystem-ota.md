@@ -13,6 +13,8 @@ verified_in:
   - "test/host/test_fs_ota_rtc_snapshot.py"
 supersedes: []
 superseded_by: null
+related:
+  - "ADR-341"
 topics:
   - "filesystem OTA"
   - "settings persistence"

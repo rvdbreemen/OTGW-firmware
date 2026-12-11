@@ -11,6 +11,7 @@ supersedes: []
 superseded_by: null
 related:
   - "ADR-262"
+  - "ADR-341"
 topics:
   - "firmware update"
   - "one-click upgrade"

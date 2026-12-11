@@ -14624,6 +14624,69 @@
         "supersedes": [],
         "superseded_by": null
       }
+    },
+    {
+      "id": "ADR-341",
+      "title": "The GitHub update source offers a web-files-only repair of the running release when the web files do not match the firmware (amends ADR-321 item 4)",
+      "path": "ADR-341-the-github-update-source-offers-a-web-files-only-repair-of-the-running-release-when-the-web-files-do-not-match-the-firmware-amends-adr-321-item-4.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-12-11",
+      "decision_summary": "The GitHub source on /update offers \"Repair web files ( )\" for exactly one case: the web files do not match and the u...",
+      "topics": [
+        "filesystem",
+        "firmware-update",
+        "web-ui"
+      ],
+      "aliases": [
+        "fs mismatch banner",
+        "Repair web files",
+        "TASK-3383"
+      ],
+      "components": [
+        "GitHub update source repair offer (webui/update.html)"
+      ],
+      "symbols": [
+        "checkFsMismatch",
+        "ghChoose",
+        "planFor"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Offer the repair only when all four conditions of Decision 1 hold, including the githash match.",
+          "Write only the web files on that path, after the item 5 confirm dialog and the item 8 settings download.",
+          "Report the repair as done only on match === true with fshash equal to the manifest githash."
+        ],
+        "must_not": [
+          "Offer an older version, or an equal version while match === true.",
+          "Offer the repair when the running githash differs from the manifest githash.",
+          "Start a safeboot handover or a firmware upload on the repair path."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "Host test in the style of the existing update-page tests (TASK-3383 AC4), red on origin/dev 8c029ba50 (no offer) and green on the fix:",
+          "match === false, same version and same githash: the offer appears, and planFor() gives from: 'fs';",
+          "the same with another githash in the manifest: no offer;",
+          "match === true with the newest version: \"There is no newer release\";",
+          "a newer release exists: the normal update offer, not the repair.",
+          "One browser test that asserts the offer text.",
+          "Bench by otgw-bench-tester on a unit with a deliberately old filesystem: one click repairs it, hash-check reports match === true, and the settings survive."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
     }
   ],
   "relationships": [
@@ -21540,6 +21603,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-233",
+      "target": "ADR-341",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-234",
       "target": "ADR-205",
       "type": "related",
@@ -22136,6 +22205,12 @@
     {
       "source": "ADR-262",
       "target": "ADR-321",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-262",
+      "target": "ADR-341",
       "type": "related",
       "resolved": true
     },
@@ -23508,6 +23583,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-321",
+      "target": "ADR-341",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-322",
       "target": "ADR-199",
       "type": "related",
@@ -23906,6 +23987,30 @@
     {
       "source": "ADR-340",
       "target": "ADR-331",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-341",
+      "target": "ADR-056",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-341",
+      "target": "ADR-233",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-341",
+      "target": "ADR-262",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-341",
+      "target": "ADR-321",
       "type": "related",
       "resolved": true
     }
