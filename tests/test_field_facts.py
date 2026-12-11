@@ -85,6 +85,15 @@ class Fixture:
             ev(T0 + 12 * 60000 + 45000, "rest_gets", {"counts": [(0, 5), (3, 20)]}),
             ev(T0 + 2 * 60000, "mqtt_pub", {"topic": "x", "value": "192.168.1.5"}),
             ev(T0 + 3 * 60000, "rest", {"route": 3, "method": 3, "status": 200}),
+            # location values: 5 numeric (2 finer than 0.1 degree), 1 not numeric, and two numbers on topics that are no location key
+            ev(T0 + 4 * 60000, "mqtt_pub", {"topic": "sat/weather_lat", "value": "52.4000"}),
+            ev(T0 + 4 * 60000 + 1000, "mqtt_pub", {"topic": "sat/weather_lon", "value": "4.9000"}),
+            ev(T0 + 4 * 60000 + 2000, "mqtt_pub", {"topic": "sat/weather_lat", "value": "52.3702"}),
+            ev(T0 + 4 * 60000 + 3000, "setting", {"field": "SATweatherlat", "value": "52.4"}),
+            ev(T0 + 4 * 60000 + 4000, "mqtt_in", {"topic": "huis/set/otgw-x/sat/weather_lon", "value": "4.8951"}),
+            ev(T0 + 4 * 60000 + 5000, "setting", {"field": "SATweatherlon", "value": "set"}),
+            ev(T0 + 4 * 60000 + 6000, "mqtt_pub", {"topic": "sat/room_temp", "value": "21.3702"}),
+            ev(T0 + 4 * 60000 + 7000, "mqtt_pub", {"topic": "sat/weather_lat_age", "value": "12.3456"}),    # the hint is in the line, the key does not end in lat or lon
         ]
         # build B (seq 61..180, k >= 60)
         t_b = T0 + 60 * 60000
@@ -195,6 +204,13 @@ class Facts(unittest.TestCase):
         text = json.dumps(self.f) + ff.render_md(self.f)
         self.assertNotIn("192.168.1.5", text)
         self.assertNotIn("a@b.nl", text)
+
+    def test_location_values_are_counted_by_precision_and_never_kept(self):
+        self.assertEqual(self.a["location"], {"finer": 2, "not_numeric": 1, "values": 5})
+        self.assertEqual(self.b.get("location", {}), {})
+        text = json.dumps(self.f) + ff.render_md(self.f)
+        for value in ("52.3702", "4.8951", "52.4000", "21.3702", "12.3456"):
+            self.assertNotIn(value, text)
 
     def test_the_output_never_holds_the_whole_telemetry_id(self):
         self.assertNotIn(UID, json.dumps(self.f))

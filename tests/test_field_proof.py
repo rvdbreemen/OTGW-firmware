@@ -52,7 +52,7 @@ def day(n):
 
 
 def build(name, githash, days=(0, 1), band_h=20, get_in_band=40, in_band_503=0, out_503=0, route_table="decoded",
-          scanned=None, hits=None, first=T0, hours=48, one_side_503=0):
+          scanned=None, hits=None, first=T0, hours=48, one_side_503=0, location=None):
     """One build entry of a facts.json, written the way field_facts writes it."""
     return {
         "build_id": (name or "x")[-8:].replace(".", "0").replace("+", "0").ljust(8, "0")[:8], "name": name, "githash": githash,
@@ -64,6 +64,7 @@ def build(name, githash, days=(0, 1), band_h=20, get_in_band=40, in_band_503=0, 
                                 "c503_pairs": {k: v for k, v in (("7-7", in_band_503), ("9-9", out_503), ("7-15", one_side_503)) if v}, "c503_unbracketed": 0, "status": {}}},
         "rest_by_name": {}, "route_index_names": {"3": "sat" if route_table == "decoded" else "unknown"},
         "privacy": {"scanned": scanned if scanned is not None else {"events": 5000, "debug_lines": 2000}, "hits": hits or {}},
+        **({"location": location} if location is not None else {}),
     }
 
 
@@ -203,6 +204,37 @@ class Evaluator(unittest.TestCase):
         self.assertIn("debug text units rexa", res["PASS"]["evidence"])
         one = self.run_privacy([unit("rexa", [build(self.after, self.h["c2"])])])
         self.assertIn("debug text scanned for 1 of 1 units (rexa)", one["PASS"]["fact"])
+
+    # ---- TASK-3010 AC4
+    def run_location(self, units):
+        res = fp.evaluate(units, [SPECS["TASK-3010-AC4"]], self.repo)
+        self.assertEqual(len(res), 1, res)
+        return res[0]
+
+    def loc_units(self, **loc):
+        return [unit("rexa", [build(self.after, self.h["c2"], location=dict(loc))]), unit("yfhd", [build(self.after, self.h["c2"], location=dict(loc))])]
+
+    def test_location_at_a_tenth_of_a_degree_is_a_pass_that_names_its_scope(self):
+        r = self.run_location(self.loc_units(values=300))
+        self.assertEqual(r["verdict"], "PASS", r["fact"])
+        self.assertIn("600 location values", r["fact"])
+        self.assertIn("events only", r["fact"])
+        self.assertIn("rexa,yfhd", r["evidence"])
+        self.assertTrue(r["fact"].startswith("TASK-3010 AC4 PASS:"))
+
+    def test_one_finer_location_value_is_a_fail_with_counts_only(self):
+        units = self.loc_units(values=300)
+        units[0]["builds"][next(iter(units[0]["builds"]))]["location"] = {"values": 300, "finer": 2}
+        r = self.run_location(units)
+        self.assertEqual(r["verdict"], "FAIL", r["fact"])
+        self.assertIn("2 of 600", r["fact"])
+
+    def test_location_below_a_minimum_or_missing_is_insufficient_never_pass(self):
+        for label, units in (("few values", self.loc_units(values=40)),
+                             ("one unit", self.loc_units(values=300)[:1]),
+                             ("no counts in the facts", [unit("rexa", [build(self.after, self.h["c2"])]), unit("yfhd", [build(self.after, self.h["c2"])])])):
+            r = self.run_location(units)
+            self.assertEqual(r["verdict"], "INSUFFICIENT", label + ": " + r["fact"])
 
     # ---- silent after a build change
     def test_a_unit_silent_right_after_the_change_is_a_fail_for_that_build(self):

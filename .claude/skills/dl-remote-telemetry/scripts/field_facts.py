@@ -47,6 +47,10 @@ PATTERNS = {
     "ssid_word": re.compile(r"(?i)\bssid\b"),
     "mqtt_user_word": re.compile(r"(?i)\b(?:user(?:name)?|passw(?:or)?d)\s*[=:]"),
 }
+LOC_KINDS = ("mqtt_pub", "mqtt_in", "setting")                   # event kinds that can carry the weather location
+LOC_HINT = re.compile(r"(?i)weather_?l(?:at|on)")
+LOC_KEY = re.compile(r"(?i)weather_?l(?:at|on)$")                 # a topic or setting field that ends in the location key
+LOC_VALUE = re.compile(r"^-?\d{1,3}(?:\.(\d+))?$")
 TEXT_FILES = (("events", "events.log"), ("sat_ticks", "sat_ticks.log"), ("frames", "frames.csv"), ("series", "series.csv"))
 UTC = dt.timezone.utc
 
@@ -151,7 +155,25 @@ def new_build():
             "rest": collections.defaultdict(lambda: {"get200": 0, "get200_pairs": collections.Counter(), "get200_unbracketed": 0,
                                                      "c503": 0, "c503_pairs": collections.Counter(), "c503_unbracketed": 0,
                                                      "status": collections.Counter()}),
-            "privacy": {"scanned": collections.Counter(), "hits": collections.Counter()}}
+            "privacy": {"scanned": collections.Counter(), "hits": collections.Counter()},
+            "location": collections.Counter()}
+
+
+def count_location(counter, rest):
+    """Counts one location event by precision: values, finer (more than one decimal digit once trailing zeros are dropped), not_numeric. The value is never kept."""
+    try:
+        data = ast.literal_eval(rest)
+    except (ValueError, SyntaxError):
+        return
+    if not isinstance(data, dict) or not LOC_KEY.search(str(data.get("topic") or data.get("field") or "")):
+        return
+    m = LOC_VALUE.match(str(data.get("value", "")).strip())
+    if not m:
+        counter["not_numeric"] += 1
+        return
+    counter["values"] += 1
+    if len((m.group(1) or "").rstrip("0")) > 1:
+        counter["finer"] += 1
 
 
 def bracket(htimes, hblocks, t):
@@ -200,6 +222,9 @@ def collect(runs, timeline, scan_texts=None):
                 if label != "events":
                     continue
                 kind, rest = m.group(8), m.group(9)
+                if kind in LOC_KINDS and LOC_HINT.search(rest):
+                    count_location(builds[bid]["location"], rest)
+                    continue
                 if kind not in ("health", "rest", "rest_gets", "session"):
                     continue
                 try:
@@ -320,6 +345,7 @@ def build_facts(unit, runs, repo=REPO, images_dir=None, scan_texts=None):
             "health": jsonable({**b["health"], "below_8192_h": round(b["health"]["below_8192_s"] / 3600.0, 2)}),
             "rest_by_route": by_route, "rest_by_name": jsonable(by_name), "route_index_names": index_names,
             "privacy": jsonable(b["privacy"]),
+            "location": jsonable(b["location"]),
         }
     return {
         "schema_version": SCHEMA_VERSION,

@@ -86,6 +86,28 @@
       "decision_source": "the patterns and REVIEW treatment are worked example 2 of the coordinator plan (opt_plan.md section 4). min_scanned_lines and fallback_days are pilot proposals, confirmed by the coordinator on 2026-12-11 as pilot defaults: tune after the first run."
     },
     {
+      "id": "TASK-3010-AC4",
+      "kind": "location_rounding",
+      "task": "TASK-3010",
+      "ac": 4,
+      "claim": "a real download holds the location only rounded to 0.1 degree (at most one decimal digit, about 11 km)",
+      "event_kinds": ["mqtt_pub", "mqtt_in", "setting"],
+      "min_units": 2,
+      "min_location_values": 100,
+      "fallback_days": 7,
+      "not_covered": ["frames, SAT ticks, the series and the debug text (a location written into free text is not read)", "REST request bodies (none were found in the field data)"],
+      "signals": [
+        {
+          "signal": "location values on the weather lat and lon topics (mqtt_pub, mqtt_in) and the SATweatherlat and SATweatherlon settings, counted by decimal digits once trailing zeros are dropped",
+          "operator": "finer than 0.1 degree == 0",
+          "noise_floor": "MQTT publishes print a rounded value with four decimals (a multiple of 0.1 degree shown as 52.4000), so the count looks at the value, never at the printed width. A location sent under another key or inside free text is not counted.",
+          "sample_size": "values read per build; the line prints the count and the minimum"
+        }
+      ],
+      "pilot_defaults": ["min_units", "min_location_values", "fallback_days"],
+      "decision_source": "the 0.1 degree rule is the acceptance criterion itself (TASK-3010 AC4, Robert 2026-11-21: within about 10 km). min_units (two homes, two different coordinates), min_location_values and fallback_days are pilot proposals: tune after the first run."
+    },
+    {
       "id": "BUILD-SILENT",
       "kind": "silent_after_change",
       "claim": "a unit that changed to this build and then sent no records is a FAIL for the build, not missing data (the 3sbc case after the OTA to 581)",

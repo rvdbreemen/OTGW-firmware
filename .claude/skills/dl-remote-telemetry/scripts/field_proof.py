@@ -283,6 +283,35 @@ def eval_privacy(spec, group, repo, now_ms):
     return out
 
 
+# ---------------------------------------------------------------- TASK-3010 AC4
+def eval_location(spec, group, repo, now_ms):
+    values = finer = other = 0
+    missing = []
+    for unit, entries in group.units.items():
+        for b in entries:
+            loc = b.get("location")
+            if loc is None:
+                missing.append(unit)
+                continue
+            values += loc.get("values", 0)
+            finer += loc.get("finer", 0)
+            other += loc.get("not_numeric", 0)
+    ev = f"units {unit_list(group)}; {values} location values read, {finer} finer than 0.1 degree, {other} not numeric; counts only"
+    if finer:
+        return [result(spec, group, "FAIL", f"{finer} of {values} location values carry more than one decimal digit (finer than 0.1 degree); the values are not kept.", ev)]
+    short = []
+    if missing:
+        short.append(f"facts.json of unit(s) {','.join(sorted(set(missing)))} has no location counts (regenerate it)")
+    if len(group.units) - len(set(missing)) < spec["min_units"]:
+        short.append(f"units {len(group.units) - len(set(missing))} of {spec['min_units']}")
+    if values < spec["min_location_values"]:
+        short.append(f"location values {values} of {spec['min_location_values']}")
+    if short:
+        return [result(spec, group, "INSUFFICIENT", f"0 location values finer than 0.1 degree, but " + "; ".join(short) + "." + fallback_note(spec, group, now_ms), ev)]
+    scope = " Scope: events only (" + ", ".join(spec["event_kinds"]) + "); " + "; ".join(spec["not_covered"]) + " is not checked."
+    return [result(spec, group, "PASS", f"all {values} location values are an exact multiple of 0.1 degree, {other} not numeric." + scope, ev)]
+
+
 # ---------------------------------------------------------------- BUILD-SILENT
 def eval_silent(spec, group, facts_by_unit, now_ms):
     out = []
@@ -305,7 +334,7 @@ def eval_silent(spec, group, facts_by_unit, now_ms):
     return out
 
 
-KINDS = {"sat_status_heap_floor": eval_sat_status, "privacy_scan": eval_privacy, "silent_after_change": eval_silent}
+KINDS = {"sat_status_heap_floor": eval_sat_status, "privacy_scan": eval_privacy, "location_rounding": eval_location, "silent_after_change": eval_silent}
 
 
 def evaluate(facts_list, specs, repo=REPO, now_ms=None, exclude=()):

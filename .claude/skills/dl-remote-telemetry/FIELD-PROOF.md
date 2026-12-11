@@ -1,8 +1,8 @@
 # Field proof from remote telemetry (TASK-3387, pilot)
 
 A bench check proves a build on one unit on a desk. The remote telemetry of the opted-in units shows what the same build did in
-real houses. This pilot turns that into one line per build in the build ledger, for two acceptance criteria only: TASK-3277 AC2 and
-TASK-3010 AC5. It never ticks an acceptance criterion and never replaces the bench check.
+real houses. This pilot turns that into one line per build in the build ledger, for three acceptance criteria only: TASK-3277 AC2,
+TASK-3010 AC4 and TASK-3010 AC5. It never ticks an acceptance criterion and never replaces the bench check.
 
 Decision, Robert, interactive 2026-12-10 23:00 (relayed by the coordinator): field acceptance criteria "A: ja, na een pilot". A field
 AC may be ticked by a ledger line only for NEW tasks written as field ACs, and only after this pilot works.
@@ -64,6 +64,13 @@ bodies), SAT ticks, frames, series and, with `--scan-debug`, the debug text. Cou
 without scanned debug text is INSUFFICIENT: not scanned is not zero hits. The second half of the AC (the PocketBase device record holds
 only the telemetry ID) is not in the download and is never checked here; a PASS line says so.
 
+**TASK-3010 AC4, a real download holds the location only at 0.1 degree.** The generator counts the location values on the weather lat and
+lon topics (`mqtt_pub`, `mqtt_in`) and the `SATweatherlat` and `SATweatherlon` settings by decimal digits once trailing zeros are dropped:
+`values`, `finer` (more than one digit) and `not_numeric`. It never keeps a value. A rounded location is printed with four decimals on an
+MQTT publish (`52.4000`), so the width of the printed number says nothing; the value does. One finer value is a FAIL. PASS needs 2 units
+and 100 values and says its scope: events only. Frames, SAT ticks, the series, the debug text and free text are not read, and a facts.json
+from before this spec has no location counts and gives INSUFFICIENT until it is regenerated.
+
 **BUILD-SILENT.** A unit whose last record lies at most 2 h after its first record on a build, while its newest pull window
 (`to-` in the run folder name, else the pull stamp) ends more than 6 h after that last record, is a FAIL for that build (the 3sbc case after
 the OTA to 581). Silence is only shown up to the end of the unit's own pull window; a unit pulled early is not called silent because
@@ -76,6 +83,7 @@ the reason is not in the data.
 |---|---|
 | 2 units, 8 unit-hours per day, 2 consecutive days, 0 counterexamples | from the coordinator plan, worked example 1 (opt_plan.md section 4) |
 | the privacy patterns and REVIEW for words | from the same plan, worked example 2 |
+| 2 units and 100 location values for AC4 | pilot proposals of the AC4 spec (the 0.1 degree rule itself is the acceptance criterion), tune after the first run |
 | 30 GET 200 samples in the band, `fallback_days` 7, 1000 scanned lines, silence 2 h and gap 6 h | pilot defaults: proposed by the pilot author, confirmed by the coordinator on 2026-12-11, tune after the first run. A verdict line names the unit-days the 8 h rule left out. |
 
 ## Limits (also `limits` in the spec file)
