@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-10T13:33:20Z'
-updated_date: '2026-12-10T13:37:31Z'
+updated_date: '2026-12-11T22:22:55Z'
 labels:
   - bug
   - heap
@@ -35,4 +35,6 @@ Bench finding, 2026-12-10, unit .63, image 2.0.0-beta.587+3b5a669. Boot 1: /api/
 Numbers from the bench-tester table (14:20) and boot-2 report (14:32), unit .63, per boot: build, uptime, maxfreeblock B, freeheap B, device/info. 581 boot 59, 2h19: 11252, 20024, 200 (low watermark 7668). 584 boot 61, 1 min: 11252, 24072, 200 (wm 8692). 584, 2h34: 11252, 22140, 200 (wm 7668). 585 boot 63, 0 min: 9204, 20844, 200 (wm 11764). 585, 2 min: 12276, 23192, 200. 585, 52 min: 12276, 22228, 200 (wm 9716). 586 boot 65: 9204 at 0 min, 9716 in all 32 soak rows (1-32 min), freeheap 22044-22532, 200.
 
 587 boot 1 (after an OTA, 14:02): maxblock 7668 (remote_telemetry.maxblock) in all 5+10 samples at 3-17 min, freeheap 24200 and 20952-23276, device/info 503. 587 boot 2 (soft reset 14:21:50): maxblock 49140 at 5 s, 13812 at 15 s, 12276 at 30 s, 15860 at 60 s, 15348 at 120 s, 14324 at 180-600 s, device/info 200 at all 14 samples. Unit .76 (584+d4c9b7a, no PSRAM, uptime 4h17): 13300, 34068, 200. Caveat: n=2 boots on 587; boot 1 came right after an OTA (settings, ring and telemetry connect timing differ from a soft reset). No mechanism is claimed, the cause is not established.
+
+2026-12-11 otgw-docs. Field data from otgw-poc-dev's daily report of 2026-12-11, not re-measured by the coordinator or by otgw-docs (local: OTGW-field-data/remote-telemetry/daily_2026-12-11/INDEX.md; unit folder rexa, report.md). rexa (builds 574 and 584 swapped): the largest free block is 7,668 B on 994 of 1410 health lines. It fell from 13,300 B (10 Dec 22:19:15 CET) to 7,924 B at 04:01:14 and 7,668 B at 04:02:14 on 11 Dec, inside the minute of the first WiFi outage, and stayed at 7,668 B to the last line. 17 later REST 503 answers on 11 Dec (07:xx 7, 10:xx 1, 13:xx 3, 14:xx 6, last 14:23:43) fall in the stretch with the block constant at 7,668 B. The report calls this consistent with the 503 for a block under 8,192 B that this task describes, not proof: the REST gate counters are not in those events. INDEX.md also lists qtoe with a lowest largest block of 7,668 B (1254 lines). No AC ticked.
 <!-- SECTION:NOTES:END -->
