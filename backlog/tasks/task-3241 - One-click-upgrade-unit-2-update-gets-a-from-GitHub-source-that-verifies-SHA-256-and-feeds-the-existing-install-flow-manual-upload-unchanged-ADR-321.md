@@ -7,7 +7,7 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-03T23:01:04Z'
-updated_date: '2026-12-10T19:34:26Z'
+updated_date: '2026-12-11T01:05:46Z'
 labels: []
 milestone: 2.0.0
 dependencies:
@@ -30,8 +30,8 @@ ADR-321. update.html fetches the manifest and images from Pages, checks size and
 - [ ] #4 Browser smoke test (Chrome and Firefox) of the Pages fetch from a gateway page
 - [x] #5 Manual-path tests M1-M4 from docs/design/oneclick-update-research-and-tests.md (otgw-ux-designer, 5f3542106) are written first and are green on the old code (they pin 'manual upload unchanged', Robert 23:31)
 - [ ] #6 New-path tests N1-N12 from the same document, red before the change and green after
-- [ ] #7 C1: real-browser CORS smoke test of fetch() from a gateway page (http LAN IP, not localhost) against the real Pages manifest
-- [ ] #8 Settings backup: before the handover the UI offers the settings as a file download, kept in the browser only, with a line that it contains passwords
+- [x] #7 C1: real-browser CORS smoke test of fetch() from a gateway page (http LAN IP, not localhost) against the real Pages manifest
+- [x] #8 Settings backup: before the handover the UI offers the settings as a file download, kept in the browser only, with a line that it contains passwords
 - [x] #9 Fallback: with the manifest missing or unreadable the UI shows the release-page link and the manual chooser (option C)
 - [x] #10 /update stays English only (Robert 23:57: 'De update pagina blijft altijd alleen engels.'); no i18n for /update strings
 <!-- AC:END -->
@@ -58,4 +58,14 @@ Status 2026-12-04 01:58 (ux): stays In Progress, NOT Done. Benched on .76 and .6
 2026-12-07 00:0x otgw-docs: Pages is ON (TASK-3240 notes): https://rvdbreemen.github.io/OTGW-firmware/ answers with channels.json and releases/v2.0.0-beta.558/manifest.json, app.bin, fs.bin, all 200 with Access-Control-Allow-Origin: * for Origin http://192.168.1.20. AC1, AC4, AC6, AC7, AC8 (which waited for a Pages test release) can now be run against the real site; the update.html PAGES constant (update.html:941) matches the site root. Not run by me.
 
 2026-12-10 backlog audit (otgw-docs, read-only checks at origin/dev 8c44a9278, no new measurement): moved to In Review by the maintainer rule (Robert, interactive 20:13: "Audit all backlog "in progress" tasks, and check them off one by one. Force them to done if needed, you have my permission to evaluate the options, the optimal is that they move to done when the code has landed in dev branch and is in a build. If the AC require field testing then you are allowed to move them to in review. If they are on a remote or other branch move them there to the done if you can. If they are waiting for a local test, move tasks to review if they are more than 7 days old and waiting for something that we cannot control, or move them to done when the AC is not expected to be forfilled soon."). Code on dev (89103ba76 and others), first in beta.535; AC2, AC3, AC5, AC9, AC10 ticked. Open: AC1 end to end on the bench, AC4 and AC7 real-browser smoke and CORS test, AC6 new-path tests N1-N12, AC8 settings backup offer. These need bench or browser evidence, and Pages is gated by Robert's yes.
+
+2026-12-11 otgw-webui, host-only evidence (no unit), origin/dev 0eac99cc5 plus tests only. Evidence dir: OTGW-field-data/webui-3241-smoke-2026-12-11/.
+
+AC7 (ticked, coordinator accepted the stand-in as the gateway page): tests/webui/update-github-real-pages-3241.test.mjs, run with OTGW_REAL_PAGES=1. The real update.html runs in headless Chrome 158, served by a stand-in gateway from http://192.168.88.32:<port> (plain http, not localhost, window.isSecureContext false), against the REAL https://rvdbreemen.github.io/OTGW-firmware/. Result line: 'Release 2.0.0-beta.584 (beta) is available, 2.8 MB. The unit runs 2.0.0-beta.540.' Chrome's own network log shows exactly two requests to Pages, GET channels.json and GET releases/v2.0.0-beta.584/manifest.json, both HTTP 200 with Access-Control-Allow-Origin: *, no OPTIONS, no failure; sent headers: Origin is the LAN page, Sec-Fetch-Mode cors, Sec-Fetch-Site cross-site, referrerPolicy no-referrer, no Referer, no Cookie, no Authorization, 0 associated cookies. The page asked the stand-in only for device/info and hash-check. LIMITS: the page is a stand-in, not a real unit; the real gateway's own response headers are not in this run. Basis for 'a real unit adds nothing here': a grep of src/OTGW-firmware and data/ for Content-Security-Policy, connect-src, Permissions-Policy found no match. Chrome only, no Firefox. The real-unit run stays planned with the 5b pair run (TASK-3399): bench-tester opens http://<unit-ip>/update in Chrome and Firefox, presses 'Look for a newer release', records the result line and the two Pages requests. A first run failed only because the stand-in said beta.500: below beta.522 the page shows the USB text and no Install button, as designed.
+
+AC8 (ticked): test 'AC8: the settings copy is saved by the browser as a file ...' in tests/webui/update-github-ui.test.mjs. Chrome download behaviour set through CDP; asserts the settings copy is on by default, the line 'The settings file contains your passwords. Keep it private.' is visible before Install, the browser saves exactly one file otgw-settings-<host>.ini whose bytes equal the unit's /settings.ini body, the unit is asked once, Pages gets GETs only and no request to the unit carries the settings. Old-vs-fix: three mutants of update.html via OTGW_UPDATE_HTML each go red on their own assert (no a.click(): no file saved; empty blob: file differs from the settings body; password note removed: line not visible); the unmutated page is green (log ac8-mutants-red-then-fix-green.log). Whole file update-github-ui.test.mjs: 11 of 11 pass (N5, N6, N7, N8, N9, N11, C1 local, N3, F4, no-newer, AC8).
+
+AC6 evidence so far, one run each: update-github-source 18 of 18 (N1, N2, N2b, N3, N4 plus manifest validation), update-manual-unchanged 5 of 5 (M1 to M4 guard), tests/test_beta_publish_pages.py 6 of 6 (N10: test_dry_run_writes_the_manifest_that_matches_the_build), update-github-ui 11 of 11 (N5 to N9, N11). N12 (two-source check with an API digest) is not built: ADR-321 has no digest. AC6 is NOT ticked; it needs Robert's decision (AC rewrite or his waiver words), queued with the coordinator.
+
+Still open: AC1 (end to end on the bench, waits for the first release pair, TASK-3399), AC4 (Firefox, and Chrome plus Firefox on a real unit, bench-tester), AC6 (N12). Code of this step: one additive option host in tests/webui/lib/page-harness.mjs (default 127.0.0.1), the new real-Pages test, the AC8 test. No src change, no version bump.
 <!-- SECTION:NOTES:END -->

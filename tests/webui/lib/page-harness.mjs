@@ -114,7 +114,9 @@ export async function launchChrome(bin, args, opts = { stdio: 'ignore' }) {
   return guardChrome(child, slot);
 }
 
-export async function startPage({ api, asset, beforeScript, width = 1400, height = 1000, page = '/v2.html', apiConnClose = false } = {}) {
+// host: the address the fake device listens on and Chrome opens. 127.0.0.1 by default; a LAN IP makes the page a
+// plain-http, non-localhost origin like a real gateway page (TASK-3241 C1).
+export async function startPage({ api, asset, beforeScript, width = 1400, height = 1000, page = '/v2.html', apiConnClose = false, host = '127.0.0.1' } = {}) {
   const log = [];
   let PORT = 0;
   const srv = http.createServer((q, s) => {
@@ -145,7 +147,7 @@ export async function startPage({ api, asset, beforeScript, width = 1400, height
       } else { s.writeHead(404); s.end('nf'); }
     });
   });
-  await new Promise((r) => srv.listen(0, '127.0.0.1', r));
+  await new Promise((r) => srv.listen(0, host, r));
   PORT = srv.address().port;
 
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'otgw-cdp-'));
@@ -201,7 +203,7 @@ export async function startPage({ api, asset, beforeScript, width = 1400, height
   if (beforeScript) await send('Page.addScriptToEvaluateOnNewDocument', { source: beforeScript });
   const resize = (w, h = height) => send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false });
   await resize(width);
-  await send('Page.navigate', { url: `http://127.0.0.1:${PORT}${page}` });
+  await send('Page.navigate', { url: `http://${host}:${PORT}${page}` });
   await until(`document.readyState === 'complete'`);
   const shot = async (file) => {
     fs.mkdirSync(path.dirname(file), { recursive: true });

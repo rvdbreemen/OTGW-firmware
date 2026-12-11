@@ -13,6 +13,7 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import http from 'node:http';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { startPage, sleep } from './lib/page-harness.mjs';
@@ -111,6 +112,31 @@ test('N5 + N2b: install saves the settings first, then downloads, checks and onl
     assert.equal(writes(order)[0], 'GATEWAY POST /safeboot');
     assert.equal(order.filter((l) => l === 'GATEWAY GET /settings.ini').length, 1);
   } finally { await close(); }
+});
+
+test('AC8: the settings copy is saved by the browser as a file with the unit\'s exact settings, goes nowhere else, and the page says it holds passwords', { timeout: 90000 }, async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'otgw-dl-'));
+  const { h, order, close } = await open();
+  try {
+    let r = await h.send('Browser.setDownloadBehavior', { behavior: 'allow', downloadPath: dir });
+    if (r && r.error) r = await h.send('Page.setDownloadBehavior', { behavior: 'allow', downloadPath: dir });
+    assert.ok(!(r && r.error), 'download behaviour could be set: ' + JSON.stringify(r && r.error));
+    await h.until(`document.getElementById('ghInstall').offsetParent !== null`, 30000);
+    assert.equal(await h.evalJs(`document.getElementById('ghBackup').checked`), true, 'the settings copy is on by default');
+    assert.equal(await h.evalJs(`(function () { var n = [].filter.call(document.querySelectorAll('p.note'), function (e) { return /contains your passwords/.test(e.textContent); })[0]; return !!n && n.offsetParent !== null; })()`),
+      true, 'the line that the file holds passwords is visible before Install');
+    await h.evalJs(`document.getElementById('ghInstall').click()`);
+    let saved = [];
+    const t0 = Date.now();
+    while (Date.now() - t0 < 30000) { saved = fs.readdirSync(dir).filter((f) => !/\.crdownload$|\.tmp$/.test(f)); if (saved.length) break; await sleep(200); }
+    assert.equal(saved.length, 1, 'the browser saved one file: ' + fs.readdirSync(dir).join(', '));
+    assert.match(saved[0], /^otgw-settings-.+\.ini$/);
+    assert.equal(fs.readFileSync(path.join(dir, saved[0]), 'utf8'), '[settings]\nadminpw=synthetic\n', 'the file is the unit\'s settings body, byte for byte');
+    // kept in the browser only: Pages gets GETs only, and no request body anywhere carries the settings
+    assert.equal(order.filter((l) => /^PAGES (POST|PUT|PATCH|DELETE)/.test(l)).length, 0);
+    assert.equal(h.log.filter((l) => /adminpw/.test(l)).length, 0, 'no request to the unit carries the settings: ' + h.log.join(' | '));
+    assert.equal(order.filter((l) => l === 'GATEWAY GET /settings.ini').length, 1, 'the unit is asked for the settings once');
+  } finally { await close(); fs.rmSync(dir, { recursive: true, force: true }); }
 });
 
 test('N3: a damaged download stops with a checksum message and no request that changes the unit', { timeout: 90000 }, async () => {
