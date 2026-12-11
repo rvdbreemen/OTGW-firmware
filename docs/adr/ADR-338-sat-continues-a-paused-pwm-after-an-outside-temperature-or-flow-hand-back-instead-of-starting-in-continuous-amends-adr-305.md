@@ -1,8 +1,8 @@
 ---
 id: "ADR-338"
 title: "SAT continues a paused PWM after an outside-temperature or flow hand-back instead of starting in continuous (amends ADR-305)"
-status: "Proposed"
-date: "2026-12-10"
+status: "Accepted"
+date: "2026-12-11"
 binding: false
 gate: null
 documents_shipped: false
@@ -45,7 +45,7 @@ format: "canonical"
 
 ## Status
 
-Proposed, 2026-12-10. Guideline-level (ADR-080): checked by host tests on the real code (Verification), no gate in `evaluate.py`. Decision on the behaviour: Sergeant D, register entries 622 (Q-START1b = A), 624 (Q-HANDBACK1 = A) and 626 (Q-HANDBACK4 = A: the rule covers both hand-backs). The mechanism below is ours. Release 2.0.0 by entry 627 (Q-REL1 = A), and a restart during a hand-back comes back in continuous by entry 628 (Q-HANDBACK6 = A). Robert chose on 2026-12-11 (option A, Discord DM 1580814774982156431, relayed by the coordinator; entry 633): Sergeant D answers OQ6 first, then this ADR is accepted, and the outside-temperature part is built for 2.0.0 next to the flow part. OQ6 is answered: Sergeant D chose A (entry 638, Q-HANDBACK5 = A), so the condition of OQ5 is met (OQ5 is ticked as condition met, not as a new decision). That answer concerns one sub-case, a flame the thermostat lit that still burns at the resume; it is its own Decision point (5), so the answer changes that point only. Entry 628 leaves the release of the restart case open (entry 627 covered the PWM (pulse-width modulation) resume); the restart behaviour is the same as before this ADR (the saved flag is off). Text refreshed on 2026-12-11 (entries 627 and 628 recorded; Robert's choice; the implementation tasks named); the meaning of the decision did not change.
+Accepted, 2026-12-11.
 
 ## Status History
 
@@ -56,6 +56,11 @@ status_history:
     changed_by: "Agent: Claude (otgw-architect)"
     reason: "Register entries 622 (Q-START1b A) and 624 (Q-HANDBACK1 A); coordinator order 10:08"
     changed_via: adr-kit
+  - date: 2026-12-11
+    status: Accepted
+    changed_by: Robert
+    reason: "Robert chose A on 2026-12-11 (DM 1580814774982156431): accept once the OQ6 answer is in the register; OQ6 answered A, entry 638; OQ5 condition met"
+    changed_via: adr-kit lifecycle
 ```
 
 ## Terms

@@ -320,7 +320,7 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-335 | Proposed | - | On an OTGW32 that has no stored WiFi, the boot resolves the hardware mode and probes Ethernet before the WiFi setup p... |
 | ADR-336 | Accepted | - | The location becomes a general gateway setting under settings.location, asked in onboarding and required before remot... |
 | ADR-337 | Accepted | - | The device record gets lat and lon at 0.1 degree, and every location change on a gateway with remote telemetry on rea... |
-| ADR-338 | Proposed | - | A pause hand-back for a missing outside temperature or a missing flow temperature pauses PWM the way a full heating-o... |
+| ADR-338 | Accepted | - | A pause hand-back for a missing outside temperature or a missing flow temperature pauses PWM the way a full heating-o... |
 | ADR-340 | Proposed | - | The 5.1.0 advisor as built on lane/task-3173 is the contract of ADR-310 decision 9, with the seven rules below. |
 | ADR-341 | Accepted | - | The GitHub source on /update offers "Repair web files ( )" for exactly one case: the web files do not match and the u... |
 | ADR-342 | Proposed | - | delete-day and delete-all leave dashaggregates untouched; its rows expire 2 days after they were generated, by the da... |

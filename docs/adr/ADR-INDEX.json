@@ -14461,8 +14461,8 @@
       "title": "SAT continues a paused PWM after an outside-temperature or flow hand-back instead of starting in continuous (amends ADR-305)",
       "path": "ADR-338-sat-continues-a-paused-pwm-after-an-outside-temperature-or-flow-hand-back-instead-of-starting-in-continuous-amends-adr-305.md",
       "format": "canonical",
-      "status": "Proposed",
-      "date": "2026-12-10",
+      "status": "Accepted",
+      "date": "2026-12-11",
       "decision_summary": "A pause hand-back for a missing outside temperature or a missing flow temperature pauses PWM the way a full heating-o...",
       "topics": [
         "control-mode",
