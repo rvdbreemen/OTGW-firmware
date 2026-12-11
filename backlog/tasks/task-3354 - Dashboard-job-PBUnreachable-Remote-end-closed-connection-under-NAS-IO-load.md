@@ -4,7 +4,7 @@ title: 'Dashboard job: PBUnreachable (Remote end closed connection) under NAS IO
 status: To Do
 assignee: []
 created_date: '2026-12-10T06:25:13Z'
-updated_date: '2026-12-11T10:34:22Z'
+updated_date: '2026-12-11T10:59:48Z'
 labels:
   - remote-telemetry
   - dashboard
@@ -52,4 +52,6 @@ First retry in the wild, in the 0.9.6 period (2026-12-11T09:14:55Z to 10:04:21Z,
 Process note by dashboard-builder, recorded as he gave it: a bounded find on the NAS overlapped the recreate by about 15 s; no harm seen; the process was killed. Rule from it: no volume-wide find on the NAS while the volume is under load.
 
 2026-12-11 otgw-docs, relayed from dashboard-builder via the coordinator (coordinator verified the live version, health and push target earlier; otgw-docs did not): window 1 so far, 2 runs finished, 2 ok, mean 212.2 s, max 399.4 s. A second retry in the wild fell inside the window: a stats read died after 307 s, was retried after 5 s and was ok after 399 s. This is not a window result (2 of 100 runs). Storage reading 2: data.db 816,816,128 B (+5.0 MB in 33 min), WAL unchanged, pb_data 1,161,728 KB (+6.8 MB), volume 94.3 percent used, 972 GiB free; two points 33 min apart are not a trend. Nothing ticked.
+
+2026-12-11 otgw-docs, relayed from dashboard-builder via the coordinator, not checked by otgw-docs: the dashboard 0.9.7 sources are pushed: lane/task-3354 and master at 0a175d7, tag v0.9.7 on 5800fae (the image commit). No new window numbers in this note; nothing ticked.
 <!-- SECTION:NOTES:END -->

@@ -6,7 +6,7 @@ title: >-
 status: In Progress
 assignee: []
 created_date: '2026-12-09T22:55:13Z'
-updated_date: '2026-12-11T00:03:44Z'
+updated_date: '2026-12-11T11:00:18Z'
 labels:
   - sat
   - bug
@@ -62,6 +62,8 @@ IMPLEMENTED (otgw-dev, 2026-12-10, lane/task-3340, not benched): RAM flag state.
 2026-12-11 otgw-docs: register entry 632 (Robert, interactive 00:29, relayed by the coordinator): his words ask that SAT switched on for the first time always follows the thermostat, with priority on AC4. Status read at origin/dev c4a6e6379: not implemented (SATtypes.h:567 bFollowThermostat=false; settingStuff.ino:806-818 derives the default from bPushSetpoint); the task is still To Do, AC1 ticked, AC2-6 open. The three open points of entry 610 (thermostat present, stored values, first enable vs live rule) go to Sergeant D as Q-FOLLOW6 (queued in open-questions.md, text by BlueFlame); AC4 starts from entry 632 plus his answer. The reading 'SHT = SAT, first time = first enable' is the coordinator's interpretation, not Robert's words.
 
 2026-12-11 otgw-docs, status fix: the switch-on adoption (options B of Q-FOLLOW1/Q-FOLLOW2, entries 612 to 617) is on origin/dev in commit 831765fe0 (checked: git merge-base --is-ancestor 831765fe0 origin/dev is true; SATcontrol.ino:2446 satFollowAdoptNow, SATtypes.h:469 bFollowAdoptPending), so the task is In Progress, not To Do. AC4 (default of follow thermostat per entry 610) is still open and waits on Q-FOLLOW6, queued in the register after Robert's words of 2026-12-11 00:29 (entry 632).
+
+2026-12-11 otgw-docs, the question Q-FOLLOW5 (does the automatic end of the MQTT fallback adopt the thermostat setpoint) is dropped by the coordinator (relayed; it will not be asked of Sergeant D). Reading of origin/dev a8f0af9e8 by otgw-docs, labelled as reading, nothing run: after the fallback lifts SAT is off (settings.sat.bEnabled stays false during the fallback; the fallback is the separate state bFallbackActive, which satIsEnabled() adds, SATcontrol.ino:4311 to 4313), so follow thermostat is not active (it needs satIsEnabled() and bFollowThermostat, SATcontrol.ino:2441). The open point therefore concerns only the stored target value; control is not affected, and the next switch-on adopts the thermostat setpoint anyway when follow is on (entries 612 and 614, built through satFollowAdoptPendingNext, settingStuff.ino:1248 and :1318). The end of the fallback arms no adoption today because bEnabled does not change at the lift.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

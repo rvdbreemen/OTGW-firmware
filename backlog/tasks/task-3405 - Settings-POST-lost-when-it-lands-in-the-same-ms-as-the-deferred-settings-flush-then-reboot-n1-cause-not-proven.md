@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-11T10:15:10Z'
-updated_date: '2026-12-11T10:19:33Z'
+updated_date: '2026-12-11T10:59:24Z'
 labels:
   - settings
 milestone: 2.0.0
@@ -41,3 +41,9 @@ Fix scope (architect, accepted by the coordinator as the minimum, not decided by
 - [ ] #6 A test or gate that goes red on the two direct writeSettings(false) calls at restAPI.ino:1351 and :1368 (writes on the async_tcp task) and green after they are removed. It calls or inspects the real code, not a copy; the red run on today code and the green run on the fix are both quoted.
 - [ ] #7 The architect's complete writer list (loop task, async_tcp task, boot only) for settingsDirty, pendingSideEffects and writeSettings() attached in the task notes as the audit, with file:line and the task each runs on; the callers found by otgw-docs grep (OTGW-firmware.ino:438 and :506, settingStuff.ino:179 and :652, OTGW-ModUpdateServer-esp32.h:890) are in it.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-11 otgw-docs, RED bench half of AC3, relayed by the coordinator and read in the build ledger 2.0.0-beta.601+a8883b7 (bench-tester issue lines of 11:12 and 11:48); nothing run by otgw-docs, no AC ticked. Recipe (repeats 1 and 2): POST A, then POST B 2.07 and 2.14 s later, inside the window of the deferred flush that A started, then GET /ReBoot 5 s after B. Result: A is kept and B is lost after the boot, 3 of 3, on the bench Classic unit zaphod-classic-s3 (PIC), build 601+a8883b7 (no TASK-3405 fix exists yet). The three cases: (1) run 2 of the TASK-3402 series: POST satweatherenable true arrived in the same millisecond as the flush write ('Flushing deferred settings write' 10:47:08.894, 'Writing to /settings.ini' 08.948, 'Settings saved successfully' 09.408), /ReBoot at 10:47:13.6 with 'flushSettings: 0ms'; after the boot the value was false again, the POST before it (satexternaltemp false) survived. (2) repeat 1: A ui_onboarded=false at 11:47:22.348, flush start 11:47:24.375, write 24.474, B ledblink=false at 24.474 (2.071 s after A, in the millisecond the write completed, REST answered 200), /ReBoot 11:47:29.4, no second write; after the boot ui_onboarded=false (A kept) and ledblink=true (B lost). (3) repeat 2: A ui_onboarded=true at 11:47:54.474, flush start 11:47:56.433, write 56.533 to 56.625, B ledblink=false at 56.524 (2.138 s after A), /ReBoot 11:48:01.555, 'flushSettings: 0ms'; A kept, B lost. n=3, one unit, two harmless booleans; the settings diff against the baseline was empty afterwards (156 keys). NOT tried: a POST outside the flush window, a single POST then a reboot, gaps other than 2.05 to 2.14 s. The cause (the in-flight flush clears the dirty flag of the newer change, so the restart flushes nothing) is the architect's reading and the bench-tester's inference; the recipe does not prove it. Evidence folders are the bench-tester's, not in the repo.
+<!-- SECTION:NOTES:END -->
