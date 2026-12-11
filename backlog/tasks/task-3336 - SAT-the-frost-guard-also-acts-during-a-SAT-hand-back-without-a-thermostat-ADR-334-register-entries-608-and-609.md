@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@otgw-dev'
 created_date: '2026-12-09T22:10:39Z'
-updated_date: '2026-12-11T01:38:03Z'
+updated_date: '2026-12-11T01:50:17Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -65,4 +65,6 @@ Correction: AC9 un-ticked again. It also names the run_scripts gate (python scri
 2026-12-11 02:4x otgw-dev: PUSHED to origin/dev as b2e3ab6dd (code af0d3fd6a, beta.594). Bench (bench-tester on .76, build be68d68, ledger OTGW-field-data/_builds/2.0.0-beta.594+be68d68.md, evidence OTGW-field-data/bench-76/2026-12-11_594_be68d68/, relayed by the coordinator): hand-back without thermostat, room 5.0 simulated through /api/v2/sat/externaltemp: frost guard on CS=30 CH=1, off at 7.5, 2 cycles PASS; SAT healthy: no action over 92 s PASS; SAT off: unchanged PASS; settings 169 keys deep-equal, no crashlog, bootcount 7 to 9. 'git diff --stat be68d681d HEAD -- src/' is empty: the pushed source is identical to the benched build.
 
 Limits recorded from the bench report: (1) 'user CS owns' is evidenced only in the SAT-off variant, because with SAT enabled a user CS cannot be set (409). (2) The debug text 'frost guard on ... SAT off' is stale wording when SAT is enabled in a hand-back; the behaviour is correct; the wording is not changed now (it would change the binary); the coordinator makes it a small separate item. (3) The 6-7 C hold band and a real MQTT publish were not bench-covered. Still open: AC2 (flow case, needs the TASK-3036 flag), AC8 Classic half (not testable on .63 without simulation, question to Robert later), AC9 (full tests folder overnight).
+
+2026-12-11 02:5x otgw-dev: the pushed HEAD b2e3ab6dd was built (2.0.0-beta.594+b2e3ab6, ino.bin sha256 9d7e94bb..., littlefs.bin 69194739..., flash.zip c4f33b06...; the first attempt was stopped by the low-memory reaper, the second finished) and the zip is posted in #alpha-testing (Discord message 1580763392409346048, per the coordinator); the bench-tester wrote the ledger line from the empty 'git diff be68d681d b2e3ab6dd -- src/'. Open ACs: AC2 (flow case, needs the TASK-3036 flag bFlowTempMissing), AC8 Classic half (not testable on .63 without simulation, the coordinator puts it to Robert later), AC9 (full tests folder, overnight on the final head).
 <!-- SECTION:NOTES:END -->
