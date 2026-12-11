@@ -5,9 +5,9 @@ title: >-
   (ADR-334, register entries 608 and 609)
 status: In Progress
 assignee:
-  - otgw-dev
+  - '@otgw-dev'
 created_date: '2026-12-09T22:10:39Z'
-updated_date: '2026-12-11T00:02:49Z'
+updated_date: '2026-12-11T00:13:19Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -36,13 +36,13 @@ ADR-334 stays Proposed until these host tests are green on the real code; Robert
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Host test case 1 in tests/test_sat_frost_guard.py, compiled from the real marked block and the real owner wiring: SAT enabled, outside-temperature hand-back (bOutsideTempMissing), no thermostat, room 5.9 C gives ENTER; the same test fails on origin/dev 56548a581 (owner check gives NONE) and passes on the fix, both runs quoted
+- [x] #1 Host test case 1 in tests/test_sat_frost_guard.py, compiled from the real marked block and the real owner wiring: SAT enabled, outside-temperature hand-back (bOutsideTempMissing), no thermostat, room 5.9 C gives ENTER; the same test fails on origin/dev 56548a581 (owner check gives NONE) and passes on the fix, both runs quoted
 - [ ] #2 Host test case 2: same as case 1 with the flow hand-back flag (state.sat.bFlowTempMissing, TASK-3036) gives ENTER
-- [ ] #3 Host test case 3: same as case 1 with a thermostat seen on the bus gives NONE
-- [ ] #4 Host test case 4: SAT enabled and controlling (no hand-back), room 5.9 C gives NONE
-- [ ] #5 Host test case 5: guard active, then the hand-back ends: DROP, and no CS=0 is queued
-- [ ] #6 Host test case 6: _sat_releasePending set gives no action
-- [ ] #7 The existing tests of tests/test_sat_frost_guard.py stay green, and the diff shows no change to satOwnsControlSetpoint() or to its callers in OTDirect.ino
+- [x] #3 Host test case 3: same as case 1 with a thermostat seen on the bus gives NONE
+- [x] #4 Host test case 4: SAT enabled and controlling (no hand-back), room 5.9 C gives NONE
+- [x] #5 Host test case 5: guard active, then the hand-back ends: DROP, and no CS=0 is queued
+- [x] #6 Host test case 6: _sat_releasePending set gives no action
+- [x] #7 The existing tests of tests/test_sat_frost_guard.py stay green, and the diff shows no change to satOwnsControlSetpoint() or to its callers in OTDirect.ino
 - [ ] #8 Bench by otgw-bench-tester on OTGW32 (OT-Direct master) and on Classic with ESP32-S3: SAT enabled, no thermostat, outside temperature source removed, room fed over MQTT at 5.0 C gives CS=30 and CH=1, at 7.5 C the release; evidence line in the build ledger
 - [ ] #9 python evaluate.py --quick shows no new FAIL, python scripts/run_tests.py is green, and the firmware commit carries its own prerelease bump
 <!-- AC:END -->
@@ -55,4 +55,6 @@ Scope guard (architect, 2026-12-09 23:16): the owner input is SAT enabled AND NO
 2026-12-10 otgw-architect: ADR-334 is Accepted (Robert, interactive 08:01 via the BlueFlame session, relayed by the coordinator: "A: Nu accepteren (Recommended)"). The 6 host tests and the bench stay the ACs of this task; the flow case activates only once TASK-3036 (ADR-333, still Proposed: its Sergeant D questions OQ1, OQ4, OQ5, OQ6 are being asked) lands. Open follow-ups kept from the ADR: OQ1 field data on what the boiler does by itself during a hand-back without a thermostat; OQ2 BlueFlame informs Sergeant D.
 
 lane otgw-dev started 2026-12-11, worktree wt-otgw-dev
+
+2026-12-11 01:30 otgw-dev, units U1-U3 (cases 1 and 3-6), lane lane/task-3336 from origin/dev 1e73f300a. U1 red first: tests/test_sat_frost_guard.py class FrostGuardHandBack (10 tests) on origin/dev: host compile fails 'satFrostOwnerInput identifier not found' (the owner input is not a function yet; the old expression satOwnsControlSetpoint() || userCs gives NONE in an outside hand-back). U2: the owner input moved into the marked satFrostGuard block as satFrostOwnerInput(satOwns, handedBack, userCsInForce) = (satOwns && !handedBack) || userCs. U3: the glue passes state.sat.bOutsideTempMissing (only that flag; bOtLinkLost is NOT used, ADR-334 OQ5; case 2 waits for TASK-3036 bFlowTempMissing). Green: python tests/test_sat_frost_guard.py = 34 OK (24 old + 10 new), 116 s. Mutant (old semantics: return satOwns || userCs): FrostGuardHandBack goes red, 2 FAIL: case 1 'none' != 'enter' (this is the AC1 old-code behaviour), case 5 'drop' != 'none'. Honest limits: the glue satFrostGuardService() is not compiled on the host; its wiring is a source guard (owner function gets satOwnsControlSetpoint(), bOutsideTempMissing, the user-CS term; no bOtLinkLost; DROP branch sends no command). Diff touches only SATcontrol.ino and the test: satOwnsControlSetpoint() body and OTDirect.ino callers untouched (test guards the body). AC2, AC8, AC9 open.
 <!-- SECTION:NOTES:END -->

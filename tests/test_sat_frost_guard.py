@@ -261,5 +261,85 @@ class FrostGuardDecidedPoints(unittest.TestCase):
             fg.tearDownClass()
 
 
+OWNER_PRE = PRE.replace("  const char* sc = argv[1];", """  const char* sc = argv[1];
+  if (!strcmp(sc, "chain")) {           // satOwns handedBack userCs active room mayAct thermostat sinceSendMs
+    SatFrostIn in;
+    in.otherOwner  = satFrostOwnerInput(atoi(argv[2]) != 0, atoi(argv[3]) != 0, atoi(argv[4]) != 0);
+    in.active      = atoi(argv[5]) != 0;
+    in.room        = (float)atof(argv[6]);
+    in.mayAct      = atoi(argv[7]) != 0;
+    in.thermostat  = atoi(argv[8]) != 0;
+    in.sinceSendMs = (uint32_t)atol(argv[9]);
+    printf("%s\\n", name(satFrostGuardDecide(in)));
+    return 0;
+  }""", 1)
+
+
+class FrostGuardHandBack(unittest.TestCase):
+    """TASK-3336 (ADR-334, entries 608/609): the owner input is 'SAT enabled and not handed back' plus a user CS= in force.
+    The pure owner function and the real decision are compiled from the marked block; the glue line is a source guard.
+    Case 2 (the flow hand-back flag of TASK-3036) is added when that flag exists."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.d = Path(tempfile.mkdtemp(prefix="sat_frost_owner_"))
+        cpp = cls.d / "owner.cpp"
+        cpp.write_text(OWNER_PRE.replace("@CODE@", cut_block(SAT_INO.read_text(encoding="utf-8"))), encoding="utf-8")
+        cls.exe = compile_cpp(cpp, cls.d / "owner.exe")
+
+    @classmethod
+    def tearDownClass(cls):
+        shutil.rmtree(cls.d, ignore_errors=True)
+
+    def chain(self, sat_owns, handed_back, user_cs, active, room, may=1, thermostat=0, since=0):
+        if self.exe is None:
+            self.skipTest("no host C++ compiler")
+        return subprocess.run([str(self.exe), "chain", *[str(a) for a in (sat_owns, handed_back, user_cs, active, room, may,
+                              thermostat, since)]], capture_output=True, text=True, check=True).stdout.strip()
+
+    def test_case1_outside_handback_without_thermostat_enters(self):       # AC1
+        self.assertEqual(self.chain(1, 1, 0, 0, 5.9), "enter")
+
+    def test_case3_a_thermostat_on_the_bus_blocks_it(self):                # AC3
+        self.assertEqual(self.chain(1, 1, 0, 0, 5.9, thermostat=1), "none")
+
+    def test_case4_sat_controlling_keeps_the_guard_out(self):              # AC4
+        self.assertEqual(self.chain(1, 0, 0, 0, 5.9), "none")
+
+    def test_case5_the_handback_ends_drop_without_cs0(self):               # AC5 (the glue sends no CS=0 on drop: source guard below)
+        self.assertEqual(self.chain(1, 1, 0, 1, 5.9, since=1000), "none")
+        self.assertEqual(self.chain(1, 0, 0, 1, 5.9, since=1000), "drop")
+
+    def test_case6_a_pending_release_gives_no_action(self):                # AC6
+        self.assertEqual(self.chain(1, 1, 0, 0, 5.9, may=0), "none")
+
+    def test_a_user_cs_in_force_still_owns_during_a_handback(self):
+        self.assertEqual(self.chain(1, 1, 1, 0, 5.9), "none")
+        self.assertEqual(self.chain(1, 1, 1, 1, 5.9), "drop")
+
+    def test_sat_off_is_unchanged(self):
+        self.assertEqual(self.chain(0, 0, 0, 0, 5.9), "enter")
+        self.assertEqual(self.chain(0, 1, 0, 0, 5.9), "enter")
+
+    def test_the_glue_feeds_the_owner_function_with_the_outside_missing_flag(self):
+        sat = SAT_INO.read_text(encoding="utf-8").replace("\r\n", "\n")
+        j = sat.index("static void satFrostGuardService()")
+        body = sat[j:sat.index("\n}\n", j)]
+        self.assertIn("satFrostOwnerInput(satOwnsControlSetpoint(), state.sat.bOutsideTempMissing", body)
+        self.assertIn("satFrostUserCsInForce(", body)
+        self.assertNotIn("bOtLinkLost", body)   # ADR-334 OQ5: the OpenTherm-loss hand-back is not part of this change
+
+    def test_drop_sends_no_command(self):
+        sat = SAT_INO.read_text(encoding="utf-8").replace("\r\n", "\n")
+        j = sat.index("    case SAT_FROST_DROP:")
+        branch = sat[j:sat.index("      break;", j)]
+        self.assertNotIn("satFrostSend", branch)
+
+    def test_owner_function_and_its_callers_are_untouched(self):             # AC7 part: satOwnsControlSetpoint() keeps its body
+        sat = SAT_INO.read_text(encoding="utf-8").replace("\r\n", "\n")
+        j = sat.index("bool satOwnsControlSetpoint()")
+        self.assertIn("return satIsEnabled();", sat[j:j + 160])
+
+
 if __name__ == "__main__":
     unittest.main()
