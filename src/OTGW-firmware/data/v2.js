@@ -4428,8 +4428,9 @@
     hs.appendChild(b);
     lbl.appendChild(hs);
   }
+  // TASK-3333: a 503 (a request that starts next to a running one, ADR-300) is retried like device/info and sensors/labels.
   function fetchOtdStatus() {
-    return fetch(APIGW + 'v2/otdirect/status').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+    return fetchWithRetry(APIGW + 'v2/otdirect/status').then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
       var s = j && j.otdirect_status; if (!s) return;
       setOtdMode(s.mode);
       renderOtdStatus(s);
