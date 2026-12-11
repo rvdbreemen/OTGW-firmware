@@ -14096,7 +14096,7 @@
       "decision_contract": {
         "must": [
           "Apply the floor on the pre-flame branches:",
-          "the PWM ON hold before ignition (SATcontrol.ino:1716-1721);",
+          "the PWM ON hold before ignition (SATcontrol.ino:1716-1721; the line numbers in this list are at origin/dev 14ef11e05, see References for 977ed9940);",
           "the PWM ON path without overshoot protection (:1714) while the flame is not lit;",
           "the continuous start hold (satContinuousSetpoint, :2559-2565);",
           "continuous without overshoot protection while the flame is not lit.",
@@ -14137,8 +14137,8 @@
       "title": "SAT hands control back to the thermostat when the flow temperature (ID25) is Data-Invalid or older than 60 s, and resumes in the mode it had before (replaces the keep-control flow-missing rule of entries 218 and 241)",
       "path": "ADR-333-sat-hands-control-back-to-the-thermostat-when-the-flow-temperature-id25-is-data-invalid-or-older-than-60-s-and-resumes-in-the-mode-it-had-before-replaces-the-keep-control-flow-missing-rule-of-entries-218-and-241.md",
       "format": "canonical",
-      "status": "Proposed",
-      "date": "2026-12-07",
+      "status": "Accepted",
+      "date": "2026-12-11",
       "decision_summary": "While SAT is enabled and not in simulation, a flow temperature that satFlowFeedClass() does not class as fresh (Data-...",
       "topics": [
         "data-invalid",
@@ -14169,7 +14169,7 @@
           "Hand back once per missing period (CS=0, CH=1, MM=T through satDisable()), as a pause with SAT still enabled: no restore of SH=, SW=, TC= (entry 240 applies only to a real stop).",
           "While the flag is set, SAT sends nothing of its own (the same gate position as the outside-temperature hand-back in satRestartStep()).",
           "Publish the state: status JSON field flowtempmissing, retained MQTT sat/flowtempmissing, and one narrate line on entry and one on resume.",
-          "Cite entries 471, 472, 620, 621, 623 and 624 in the code comment.",
+          "Cite entries 471, 472, 620, 621, 623, 624, 626 and 628 in the code comment.",
           "Check the boiler fault bit before the flow hand-back: while it is set, no flow hand-back (entry 623).",
           "Keep the simulation exempt (satFlowFeedClass() returns Valid in simulation, :3067)."
         ],
@@ -14183,7 +14183,8 @@
           "A boiler whose ID25 is Unknown-DataID (class Unsupported) is not fresh at once and for good, so SAT hands back and never takes over. That follows from entries 470/471 (ID25 is the input SAT relies on); it is listed here so nobody mistake...",
           "A boot where ID25 was never received: it counts as missing only 360 s after the boot, the 300 s thermostat-quiet wait of SAT's own PM=25 plus 60 s for one answer. Decided by Sergeant D, entry 620 (Q-HANDBACK2 = A). Built on lane/sat-clos...",
           "While SAT has handed back for a missing flow, it keeps its own PM=25 read of ID25 running. A read only: no CS, CH or MM. Decided by Sergeant D, entry 621 (Q-HANDBACK3 = A). Built on lane/sat-close f8427bcb0: the gate bActive || bFlowTemp...",
-          "An OpenTherm loss (bOtLinkLost) already hands back through its own path. The flow gate does not send a second hand-back during a loss."
+          "An OpenTherm loss (bOtLinkLost) already hands back through its own path. The flow gate does not send a second hand-back during a loss.",
+          "A gateway restart during a hand-back from PWM is not a resume: the saved PWM flag is off, so SAT comes back in continuous and then switches to PWM by the usual rules (entry 628, ADR-338 point 4). The Must Not on resuming from PWM in cont..."
         ],
         "verification": [
           "Host test on the real code (TASK-3036 AC1): a Data-Invalid ID25 reply held for 60 s gives the hand-back (CS=0, CH=1, MM=T) and the flag on the fix; on the old code it gives PWM idle and the continuous setpoint. A single Data-Invalid repl...",
@@ -14671,7 +14672,8 @@
           "match === false, same version and same githash: the offer appears, and planFor() gives from: 'fs';",
           "the same with another githash in the manifest: no offer;",
           "match === true with the newest version: \"There is no newer release\";",
-          "a newer release exists: the normal update offer, not the repair.",
+          "a newer release exists: the normal update offer, not the repair;",
+          "on the repair path the item 5 confirm dialog and the item 8 settings read and download come before the fs phase starts; red when the repair goes straight to from: 'fs' without them (the bench line below cannot catch this, because ADR-233...",
           "One browser test that asserts the offer text.",
           "Bench by otgw-bench-tester on a unit with a deliberately old filesystem: one click repairs it, hash-check reports match === true, and the settings survive."
         ]

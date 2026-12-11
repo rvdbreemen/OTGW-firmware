@@ -48,10 +48,9 @@ Proposed, 2026-12-07. This ADR amends ADR-199 (Accepted, SAT cold state and CH-e
 
 Release 2.0.0, by register entry 600 (Robert van den Breemen, maintainer).
 
-Acceptance waits on three things:
-- the answer to Open Question 1, put to Sergeant D;
-- the host tests of TASK-3269;
-- Robert's yes.
+Robert chose on 2026-12-11 to keep it in 2.0.0 and to accept it after the host tests of TASK-3269 (option A, Discord DM 1580815474344722605, relayed by the coordinator). Open Question 2 is answered (entry 619). Acceptance waits on two things:
+- the answer to Open Question 1 (Q-MINSP2a), put to Sergeant D;
+- the host tests of TASK-3269.
 
 ## Status History
 
@@ -113,14 +112,16 @@ Once `satIsFlameOn()` is true, the floor no longer applies and SAT sends its own
 
 The paths that send a fixed low CS are never lifted: the PWM off phase, the cold cutoff, hot water, SAT off and the frost guard.
 
-**Combining it with the cold-setpoint floor** (Open Question 1): the proposed rule is the pre-flame floor = max(cold setpoint, `SATminstartsetpoint`). That keeps ADR-199's floor (entry 7), so the default 22 changes nothing for anyone. This is our reading, not a recorded decision. TASK-3269 AC8 puts it to Sergeant D before any code is written.
+**Combining it with the cold-setpoint floor** (Open Question 1): the proposed rule is the pre-flame floor = max(cold setpoint, `SATminstartsetpoint`). That keeps ADR-199's floor (entry 7), so the default 22 changes nothing for anyone. This is our reading, not a recorded decision. It was put to Sergeant D as Q-MINSP2a and is still open (Open Question 1); TASK-3269 writes no code before his answer.
+
+**The continuous start hold** is floored too: before the flame lights SAT sends the higher of the start hold and the user value, and at flame-on the old hold (without the user value) stays for the usual 20 s (`fModSupDelay`, default 20.0 at `SATtypes.h:561`). Sergeant D answered this as Q-MINSP2b = A (entry 619, Open Question 2). Entry 619 holds under the max() reading of Open Question 1; another answer there reopens it. In the code at origin/dev `977ed9940` this means the floor goes on the value returned before the flame lights (`SATcontrol.ino:2600`), not into `_sat_contFlameOffHold` (`:2599`): after flame-on the 20 s window returns that variable on a boiler with a return temperature (`:2604`; a no-return boiler recomputes the hold there), so a floored copy would keep the user value past the flame-on edge. The no-return flood also writes the hold into that variable after flame-on (`:1957-1959`). The PWM ON branch has the same shape: it stores the hold at `:1730`, returns it at `:1731` and returns the stored value after flame-on at `:1737`, so its floor also goes on the returned value only.
 
 ## Decision Contract
 
 ### Must
 
 - Apply the floor on the pre-flame branches:
-  - the PWM ON hold before ignition (`SATcontrol.ino:1716-1721`);
+  - the PWM ON hold before ignition (`SATcontrol.ino:1716-1721`; the line numbers in this list are at origin/dev `14ef11e05`, see References for `977ed9940`);
   - the PWM ON path without overshoot protection (`:1714`) while the flame is not lit;
   - the continuous start hold (`satContinuousSetpoint`, `:2559-2565`);
   - continuous without overshoot protection while the flame is not lit.
@@ -170,8 +171,8 @@ Host tests on the real control code (TASK-3269 AC4), red on origin/dev and green
 
 ## Open Questions
 
-- [ ] OQ1 (Sergeant D, through BlueFlame, TASK-3269 AC8): before the flame lights, is the floor the higher of the cold setpoint and the user value (max), or does the user value replace the cold-setpoint floor?
-- [ ] OQ2 (Sergeant D): is the continuous start hold of entry 348 (return + 18 while the flame is off) floored by the user value too, so the CS is max(hold, user value)? This ADR assumes yes, because both are pre-flame branches.
+- [ ] OQ1 (Sergeant D, through BlueFlame, TASK-3269 AC8): before the flame lights, is the floor the higher of the cold setpoint and the user value (max), or does the user value replace the cold-setpoint floor? Asked on 2026-12-10 as Q-MINSP2a (Discord 1580483896150073479; A = the higher of the two, B = the user value replaces the floor). His reply (entry 618) names one start value and no option letter, so it is not recorded as A. A short re-ask followed (Discord 1580510892246835294; A = never below the cold setpoint of the heating system, 28.2 radiators and 22 underfloor, and the user value can only raise it; B = always 28.2, also for underfloor, whatever the user sets). No answer to the re-ask is recorded. Sergeant D later posted a bare "A" without reply link (Discord 1580545901640810570, 2026-12-10); entry 627 records it as not resolved, and the re-ask is one of the two questions it may answer. BlueFlame's question which one it answers (Discord 1580546390612770859) has no reply. Still open.
+- [x] OQ2 (Sergeant D): is the continuous start hold of entry 348 (return + 18 while the flame is off) floored by the user value too, so the CS is max(hold, user value)? This ADR assumes yes, because both are pre-flame branches. — **Answered 2026-12-11 by Agent: Claude (otgw-architect):** Yes. Sergeant D answered Q-MINSP2b = A on 2026-12-10 (Discord 1580510375902973993, a reply to 1580483905562218551; register entry 619): before the flame lights SAT sends the higher of the continuous start hold and the user value; at flame-on the user value ends and the old hold stays for fModSupDelay. Entry 619 holds under the max() reading of OQ1 (entry 618); another answer to OQ1 reopens it. See Decision.
 - [ ] OQ3 (Robert): acceptance after the host tests of TASK-3269 and the answer to OQ1.
 
 ## Related Decisions
@@ -182,10 +183,13 @@ Host tests on the real control code (TASK-3269 AC4), red on origin/dev and green
 
 ## References
 
-- Register entries 7, 12, 98, 230, 263, 344, 347, 348, 460, 461, 561, 595, 596, 600 (private register, `docs/sat/decisions/`).
+- Register entries 7, 12, 98, 230, 263, 344, 347, 348, 460, 461, 560, 561, 595, 596, 600, 618, 619, 627, 634 (private register, `docs/sat/decisions/`).
+- Discord #dev-sat-mqtt: Q-MINSP2a 1580483896150073479, its re-ask 1580510892246835294, Q-MINSP2b 1580483905562218551, Sergeant D's replies 1580510206977114113 and 1580510375902973993, the unlinked "A" 1580545901640810570 and BlueFlame's follow-up 1580546390612770859 (opened 2026-12-11).
+- Robert's choice: Discord DM 1580815474344722605 (option A, relayed by the coordinator; entry 634).
 - `src/OTGW-firmware/SATcontrol.ino` at origin/dev `14ef11e05`:
   - `:140` (`SAT_MIN_SETPOINT`), `:1270-1278` (`satPwmFlameOffHold`), `:1705-1721` (`satApplyPWM` pre-flame branches);
   - `:2557-2565` (`satContinuousSetpoint`), `:3156` (`satIsFlameOn`), `:8916` (cold cutoff).
+- `src/OTGW-firmware/SATcontrol.ino` at origin/dev `977ed9940` (unchanged at `a2466c97d`): `:1730-1737` (PWM ON hold), `:1957-1959` (no-return flood), `:2593-2606` (`satContinuousSetpoint`); `src/OTGW-firmware/SATtypes.h:561` (`fModSupDelay`).
 - `src/OTGW-firmware/SATtypes.h:537` (`SAT_MAXTSET_MAX`).
 - Alex Wijn's SAT 5.1.0 (`9c2fad9`): `custom_components/sat/config_flow.py:303-337`, `custom_components/sat/__init__.py:137-143`.
 - TASK-3269 (implementation).

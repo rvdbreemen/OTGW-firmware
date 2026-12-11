@@ -315,7 +315,7 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-330 | Proposed | - | While the heap is starved, a decision point counts as dead when the app shows demand without progress, even if the ga... |
 | ADR-331 | Accepted | - | The advice store gets its own reset command, advicereset, on both SAT surfaces; it clears the RAM ring and /satadvice... |
 | ADR-332 | Proposed | - | SAT gets one user setting, SATminstartsetpoint: - Default 22.0, range 10 (SATMINSETPOINT, SATcontrol.ino:140) to 80 (... |
-| ADR-333 | Proposed | - | While SAT is enabled and not in simulation, a flow temperature that satFlowFeedClass() does not class as fresh (Data-... |
+| ADR-333 | Accepted | - | While SAT is enabled and not in simulation, a flow temperature that satFlowFeedClass() does not class as fresh (Data-... |
 | ADR-334 | Accepted | - | The frost guard treats SAT as the owner of the setpoint only while SAT is enabled and not in a hand-back; during an o... |
 | ADR-335 | Proposed | - | On an OTGW32 that has no stored WiFi, the boot resolves the hardware mode and probes Ethernet before the WiFi setup p... |
 | ADR-336 | Accepted | - | The location becomes a general gateway setting under settings.location, asked in onboarding and required before remot... |
