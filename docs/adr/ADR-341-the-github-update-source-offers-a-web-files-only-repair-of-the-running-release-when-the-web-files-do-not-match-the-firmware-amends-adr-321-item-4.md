@@ -1,7 +1,7 @@
 ---
 id: "ADR-341"
 title: "The GitHub update source offers a web-files-only repair of the running release when the web files do not match the firmware (amends ADR-321 item 4)"
-status: "Proposed"
+status: "Accepted"
 date: "2026-12-11"
 binding: false
 gate: null
@@ -37,7 +37,7 @@ format: "canonical"
 
 ## Status
 
-Proposed, 2026-12-11.
+Accepted, 2026-12-11.
 
 Guideline-level (ADR-080): checked by the host and browser tests of TASK-3383, no `evaluate.py` gate. It amends ADR-321 (Accepted) for one case; ADR-321 is not edited. Draft by otgw-webui (TASK-3383 AC5), taken over and checked by the architect; the coordinator gave the go on 2026-12-11. Acceptance is Robert's, by DM (Discord direct message) through the coordinator, before any code is written.
 
@@ -50,6 +50,11 @@ status_history:
     changed_by: "Agent: Claude (otgw-architect)"
     reason: Initial proposal
     changed_via: adr-kit
+  - date: 2026-12-11
+    status: Accepted
+    changed_by: Robert van den Breemen
+    reason: "Robert, \"A: ja, onder voorwaarden\" (2026-12-11, interactive in the coordinator session, question 20, batch returned fourteen twenty-six to fourteen thirty): Repair web files only on match=false with the exact version and githash of the newest Pages release of the channel"
+    changed_via: adr-kit lifecycle
 ```
 
 ## Context
