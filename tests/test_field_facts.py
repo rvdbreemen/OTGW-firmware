@@ -94,6 +94,20 @@ class Fixture:
             ev(T0 + 4 * 60000 + 5000, "setting", {"field": "SATweatherlon", "value": "set"}),
             ev(T0 + 4 * 60000 + 6000, "mqtt_pub", {"topic": "sat/room_temp", "value": "21.3702"}),
             ev(T0 + 4 * 60000 + 7000, "mqtt_pub", {"topic": "sat/weather_lat_age", "value": "12.3456"}),    # the hint is in the line, the key does not end in lat or lon
+            # never-collected rows: 10 readable setting events (3 plain, 2 set/empty markers, 1 free text, 4 secret-named of which 2 leak),
+            # 1 setting line that cannot be read, and one event each of the three kinds that are never written
+            ev(T0 + 5 * 60000, "setting", {"field": "SATpidKp", "value": "1.5"}),
+            ev(T0 + 5 * 60000 + 1000, "setting", {"field": "OTGWsomeflag", "value": "true"}),
+            ev(T0 + 5 * 60000 + 2000, "setting", {"field": "MQTTpasswd", "value": "set"}),
+            ev(T0 + 5 * 60000 + 3000, "setting", {"field": "MQTTuser", "value": "empty"}),
+            ev(T0 + 5 * 60000 + 4000, "setting", {"field": "NTPhostname", "value": "empty"}),
+            ev(T0 + 5 * 60000 + 5000, "setting", {"field": "Hostname", "value": "myhome"}),
+            ev(T0 + 5 * 60000 + 6000, "setting", {"field": "MQTTpass", "value": "hunter2"}),
+            ev(T0 + 5 * 60000 + 7000, "setting", {"field": "wifikey", "value": 12}),
+            f"{iso(T0 + 5 * 60000 + 8000)} setting {{'field': ",
+            ev(T0 + 5 * 60000 + 9000, "telnet_key", {"key": 65}),
+            ev(T0 + 5 * 60000 + 10000, "bridge_in", {"refused": 0, "text": "hello"}),
+            ev(T0 + 5 * 60000 + 11000, "date", {"kind": 1}),
         ]
         # build B (seq 61..180, k >= 60)
         t_b = T0 + 60 * 60000
@@ -210,6 +224,15 @@ class Facts(unittest.TestCase):
         self.assertEqual(self.b.get("location", {}), {})
         text = json.dumps(self.f) + ff.render_md(self.f)
         for value in ("52.3702", "4.8951", "52.4000", "21.3702", "12.3456"):
+            self.assertNotIn(value, text)
+
+    def test_never_collected_rows_are_counted_without_keeping_a_value(self):
+        self.assertEqual(self.a["never_collected"], {
+            "kind_bridge_in": 1, "kind_date": 1, "kind_telnet_key": 1, "secret_leak": 2, "secret_named": 4, "setting_events": 10,
+            "setting_marker": 2, "setting_other": 1, "setting_plain": 3, "setting_unparsed": 1})
+        self.assertEqual(self.b["never_collected"], {"setting_events": 1, "setting_other": 1})
+        text = json.dumps(self.f) + ff.render_md(self.f)
+        for value in ("hunter2", "myhome", "hello"):
             self.assertNotIn(value, text)
 
     def test_the_output_never_holds_the_whole_telemetry_id(self):

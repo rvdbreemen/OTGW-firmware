@@ -52,7 +52,7 @@ def day(n):
 
 
 def build(name, githash, days=(0, 1), band_h=20, get_in_band=40, in_band_503=0, out_503=0, route_table="decoded",
-          scanned=None, hits=None, first=T0, hours=48, one_side_503=0, location=None):
+          scanned=None, hits=None, first=T0, hours=48, one_side_503=0, location=None, never=None):
     """One build entry of a facts.json, written the way field_facts writes it."""
     return {
         "build_id": (name or "x")[-8:].replace(".", "0").replace("+", "0").ljust(8, "0")[:8], "name": name, "githash": githash,
@@ -65,6 +65,7 @@ def build(name, githash, days=(0, 1), band_h=20, get_in_band=40, in_band_503=0, 
         "rest_by_name": {}, "route_index_names": {"3": "sat" if route_table == "decoded" else "unknown"},
         "privacy": {"scanned": scanned if scanned is not None else {"events": 5000, "debug_lines": 2000}, "hits": hits or {}},
         **({"location": location} if location is not None else {}),
+        **({"never_collected": never} if never is not None else {}),
     }
 
 
@@ -235,6 +236,57 @@ class Evaluator(unittest.TestCase):
                              ("no counts in the facts", [unit("rexa", [build(self.after, self.h["c2"])]), unit("yfhd", [build(self.after, self.h["c2"])])])):
             r = self.run_location(units)
             self.assertEqual(r["verdict"], "INSUFFICIENT", label + ": " + r["fact"])
+
+    # ---- TASK-3138 AC3: the never-collected list
+    CLEAN = {"setting_events": 120, "setting_plain": 80, "setting_marker": 30, "secret_named": 10}
+
+    def run_never(self, units):
+        return fp.evaluate(units, [SPECS["TASK-3138-AC3"]], self.repo)
+
+    def never_units(self, never=None, location=None, hits=None, scanned=None, n=2):
+        def one(u):
+            return unit(u, [build(self.after, self.h["c2"], never=dict(self.CLEAN, **(never or {})), location=location or {"values": 300},
+                                  hits=hits, scanned=scanned)])
+        return [one(u) for u in ("rexa", "yfhd", "3sbc")[:n]]
+
+    def test_a_clean_download_is_a_pass_that_names_what_it_cannot_check(self):
+        res = self.run_never(self.never_units())
+        self.assertEqual([r["verdict"] for r in res], ["PASS"], res)
+        f = res[0]["fact"]
+        self.assertTrue(f.startswith("TASK-3138 AC3 PASS:"), f)
+        for part in ("ip 0", "mac 0", "e-mail 0", "0 of 240 setting values are free text", "0 of 20 secret-named", "0 of 600 location values",
+                     "0 of the never-written events", "Not checked here", "SSID", "debug text scanned for 2 of 2 units"):
+            self.assertIn(part, f)
+
+    def test_each_row_of_the_list_has_its_own_fail(self):
+        cases = {
+            "ip": dict(hits={"ipv4": 1}), "mac": dict(hits={"mac": 2}), "host name": dict(hits={"hostname_local": 1}), "e-mail": dict(hits={"email": 1}),
+            "free text": dict(never={"setting_other": 1}), "secret": dict(never={"secret_leak": 1}),
+            "telnet": dict(never={"kind_telnet_key": 1}), "bridge": dict(never={"kind_bridge_in": 1}), "date": dict(never={"kind_date": 1}),
+            "location": dict(location={"values": 300, "finer": 1}),
+        }
+        for label, kw in cases.items():
+            res = self.run_never(self.never_units(**kw))
+            self.assertEqual([r["verdict"] for r in res], ["FAIL"], label + ": " + str(res))
+            self.assertTrue(res[0]["fact"].startswith("TASK-3138 AC3 FAIL:"), res[0]["fact"])
+            self.assertNotIn("1.2.3.4", res[0]["fact"] + res[0]["evidence"])
+
+    def test_word_hits_and_unreadable_settings_are_review_next_to_the_pass(self):
+        res = self.run_never(self.never_units(hits={"ssid_word": 3}, never={"setting_unparsed": 2}))
+        self.assertEqual(sorted(r["verdict"] for r in res), ["PASS", "REVIEW"], res)
+
+    def test_a_download_below_a_minimum_or_without_counts_is_insufficient_never_pass(self):
+        facts_old = [unit(u, [build(self.after, self.h["c2"], location={"values": 300})]) for u in ("rexa", "yfhd")]      # facts.json from before this check
+        facts_no_loc = [unit(u, [build(self.after, self.h["c2"], never=dict(self.CLEAN))]) for u in ("rexa", "yfhd")]
+        for label, units in (("one unit", self.never_units(n=1)),
+                             ("few events", self.never_units(scanned={"events": 300, "debug_lines": 2000})),
+                             ("no debug text", self.never_units(scanned={"events": 5000})),
+                             ("few setting events", self.never_units(never={"setting_events": 10, "setting_plain": 10, "setting_marker": 0, "secret_named": 0})),
+                             ("facts without never_collected", facts_old), ("facts without location", facts_no_loc)):
+            res = self.run_never(units)
+            self.assertEqual([r["verdict"] for r in res], ["INSUFFICIENT"], label + ": " + str(res))
+            if label.startswith("facts without"):
+                self.assertIn("regenerate", res[0]["fact"], label)
 
     # ---- silent after a build change
     def test_a_unit_silent_right_after_the_change_is_a_fail_for_that_build(self):

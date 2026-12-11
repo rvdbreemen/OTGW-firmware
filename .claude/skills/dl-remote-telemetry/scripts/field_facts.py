@@ -51,6 +51,9 @@ LOC_KINDS = ("mqtt_pub", "mqtt_in", "setting")                   # event kinds t
 LOC_HINT = re.compile(r"(?i)weather_?l(?:at|on)")
 LOC_KEY = re.compile(r"(?i)weather_?l(?:at|on)$")                 # a topic or setting field that ends in the location key
 LOC_VALUE = re.compile(r"^-?\d{1,3}(?:\.(\d+))?$")
+SECRET_WORDS = ("pass", "key", "token", "secret", "user", "mac", "url", "psk", "auth")   # diagNameIsSecret, localRecording.h:69-74
+PLAIN_VALUE = re.compile(r"^[+-]?(?:\d+\.?\d*|\.\d+)$")                                       # a plain number, diagIsPlainValue, localRecording.h
+NEVER_KINDS = ("telnet_key", "bridge_in", "date")                                             # event kinds the firmware never writes (field-list.md section 3)
 TEXT_FILES = (("events", "events.log"), ("sat_ticks", "sat_ticks.log"), ("frames", "frames.csv"), ("series", "series.csv"))
 UTC = dt.timezone.utc
 
@@ -156,7 +159,7 @@ def new_build():
                                                      "c503": 0, "c503_pairs": collections.Counter(), "c503_unbracketed": 0,
                                                      "status": collections.Counter()}),
             "privacy": {"scanned": collections.Counter(), "hits": collections.Counter()},
-            "location": collections.Counter()}
+            "location": collections.Counter(), "never_collected": collections.Counter()}
 
 
 def count_location(counter, rest):
@@ -174,6 +177,33 @@ def count_location(counter, rest):
     counter["values"] += 1
     if len((m.group(1) or "").rstrip("0")) > 1:
         counter["finer"] += 1
+
+
+def count_setting(counter, rest):
+    """Counts one setting event against the never-collected rules: a secret-named field must carry only set or empty, any other
+    field a plain number, a boolean or set or empty (diagRedactSetting, localRecording.h). Values are never kept."""
+    try:
+        data = ast.literal_eval(rest)
+    except (ValueError, SyntaxError):
+        data = None
+    if not isinstance(data, dict) or "field" not in data or "value" not in data:
+        counter["setting_unparsed"] += 1
+        return
+    counter["setting_events"] += 1
+    value = data["value"]
+    text = str(value)
+    marker = isinstance(value, str) and text in ("set", "empty")
+    plain = isinstance(value, (bool, int, float)) or text in ("true", "false") or bool(PLAIN_VALUE.match(text))
+    if any(w in str(data["field"]).lower() for w in SECRET_WORDS):
+        counter["secret_named"] += 1
+        if not marker:
+            counter["secret_leak"] += 1
+    elif marker:
+        counter["setting_marker"] += 1
+    elif plain:
+        counter["setting_plain"] += 1
+    else:
+        counter["setting_other"] += 1
 
 
 def bracket(htimes, hblocks, t):
@@ -222,6 +252,10 @@ def collect(runs, timeline, scan_texts=None):
                 if label != "events":
                     continue
                 kind, rest = m.group(8), m.group(9)
+                if kind == "setting":
+                    count_setting(builds[bid]["never_collected"], rest)
+                elif kind in NEVER_KINDS:
+                    builds[bid]["never_collected"]["kind_" + kind] += 1
                 if kind in LOC_KINDS and LOC_HINT.search(rest):
                     count_location(builds[bid]["location"], rest)
                     continue
@@ -346,6 +380,7 @@ def build_facts(unit, runs, repo=REPO, images_dir=None, scan_texts=None):
             "rest_by_route": by_route, "rest_by_name": jsonable(by_name), "route_index_names": index_names,
             "privacy": jsonable(b["privacy"]),
             "location": jsonable(b["location"]),
+            "never_collected": jsonable(b["never_collected"]),
         }
     return {
         "schema_version": SCHEMA_VERSION,

@@ -312,6 +312,79 @@ def eval_location(spec, group, repo, now_ms):
     return [result(spec, group, "PASS", f"all {values} location values are an exact multiple of 0.1 degree, {other} not numeric." + scope, ev)]
 
 
+# ---------------------------------------------------------------- TASK-3138 AC3
+def eval_never_collected(spec, group, repo, now_ms):
+    scanned, hits, nc = collections.Counter(), collections.Counter(), collections.Counter()
+    loc_values = loc_finer = 0
+    missing = set()
+    for unit_id, entries in group.units.items():
+        for b in entries:
+            scanned.update(b["privacy"]["scanned"])
+            hits.update(b["privacy"]["hits"])
+            counts, loc = b.get("never_collected"), b.get("location")
+            if counts is None or loc is None:
+                missing.add(unit_id)
+                continue
+            nc.update(counts)
+            loc_values += loc.get("values", 0)
+            loc_finer += loc.get("finer", 0)
+    events, debug, lines = scanned.get("events", 0), scanned.get("debug_lines", 0), sum(scanned.values())
+    settings, other = nc.get("setting_events", 0), nc.get("setting_other", 0)
+    secret_n, secret_leak = nc.get("secret_named", 0), nc.get("secret_leak", 0)
+    never = sum(nc.get("kind_" + k, 0) for k in spec["never_kinds"])
+    kinds = ", ".join(spec["never_kinds"])
+    hard = {p: hits[p] for p in spec["hard_patterns"] if hits.get(p)}
+    words = {p: hits[p] for p in spec["word_patterns"] if hits.get(p)}
+    dbg_units = sorted(u for u, entries in group.units.items() if sum(b["privacy"]["scanned"].get("debug_lines", 0) for b in entries))
+    dbg_note = f"debug text scanned for {len(dbg_units)} of {len(group.units)} units ({','.join(dbg_units) or 'none'})"
+    ev = (f"units {unit_list(group)}; {lines} lines scanned ({events} events, {debug} debug lines); {settings} setting values, {loc_values} location values; "
+          f"debug text units {','.join(dbg_units) or 'none'}; counts only")
+    findings = []
+    if hard:
+        findings.append("hard pattern hits " + ", ".join(f"{p} {n}" for p, n in sorted(hard.items())))
+    if other:
+        findings.append(f"{other} of {settings} setting values are free text")
+    if secret_leak:
+        findings.append(f"{secret_leak} of {secret_n} secret-named setting values are not set or empty")
+    if never:
+        findings.append(f"{never} events of the never-written kinds ({kinds})")
+    if loc_finer:
+        findings.append(f"{loc_finer} of {loc_values} location values finer than 0.1 degree")
+    out = []
+    if findings:
+        out.append(result(spec, group, "FAIL", "; ".join(findings) + "; the matched text is not kept.", ev))
+    else:
+        short = []
+        usable = len(group.units) - len(missing)
+        if missing:
+            short.append(f"facts.json of unit(s) {','.join(sorted(missing))} has no never-collected or location counts (regenerate it)")
+        if usable < spec["min_units"]:
+            short.append(f"units {usable} of {spec['min_units']}")
+        if events < spec["min_events"]:
+            short.append(f"events {events} of {spec['min_events']}")
+        if settings < spec["min_setting_events"]:
+            short.append(f"setting values {settings} of {spec['min_setting_events']}")
+        if spec.get("need_debug_text") and debug == 0:
+            short.append("debug text not scanned (it needs the firmware image of the build; not scanned is not zero hits)")
+        if short:
+            out.append(result(spec, group, "INSUFFICIENT", "no finding, but " + "; ".join(short) + "." + fallback_note(spec, group, now_ms), ev))
+        else:
+            out.append(result(spec, group, "PASS",
+                              f"no finding in the checkable rows of the never-collected list: ip 0, mac 0, host name (.local and similar) 0, e-mail 0 in {lines} scanned lines "
+                              f"({debug} debug lines; {dbg_note}); 0 of {settings} setting values are free text; 0 of {secret_n} secret-named setting values carry more than set or empty; "
+                              f"0 of {loc_values} location values finer than 0.1 degree; 0 of the never-written events ({kinds}) in {events} events. "
+                              f"Scope: the download only. Not checked here: " + "; ".join(spec["not_covered"]) + ".", ev))
+    unread = nc.get("setting_unparsed", 0)
+    if words or unread:
+        parts = []
+        if words:
+            parts.append(f"word hits {dict(sorted(words.items()))} (counts only, the words are not values)")
+        if unread:
+            parts.append(f"{unread} setting lines could not be read")
+        out.append(result(spec, group, "REVIEW", "; ".join(parts) + "; a human reads them.", ev))
+    return out
+
+
 # ---------------------------------------------------------------- BUILD-SILENT
 def eval_silent(spec, group, facts_by_unit, now_ms):
     out = []
@@ -334,7 +407,7 @@ def eval_silent(spec, group, facts_by_unit, now_ms):
     return out
 
 
-KINDS = {"sat_status_heap_floor": eval_sat_status, "privacy_scan": eval_privacy, "location_rounding": eval_location, "silent_after_change": eval_silent}
+KINDS = {"sat_status_heap_floor": eval_sat_status, "privacy_scan": eval_privacy, "location_rounding": eval_location, "never_collected": eval_never_collected, "silent_after_change": eval_silent}
 
 
 def evaluate(facts_list, specs, repo=REPO, now_ms=None, exclude=()):

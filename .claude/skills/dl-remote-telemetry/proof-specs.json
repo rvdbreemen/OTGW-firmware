@@ -108,6 +108,44 @@
       "decision_source": "the 0.1 degree rule is the acceptance criterion itself (TASK-3010 AC4, Robert 2026-11-21: within about 10 km). min_units (two homes, two different coordinates), min_location_values and fallback_days are pilot proposals: tune after the first run."
     },
     {
+      "id": "TASK-3138-AC3",
+      "kind": "never_collected",
+      "task": "TASK-3138",
+      "ac": 3,
+      "claim": "a real download holds nothing of the never-collected list (docs/telemetry/field-list.md section 3, ADR-302 decision 3) as far as the download can show it",
+      "hard_patterns": ["ipv4", "mac", "hostname_local", "email"],
+      "word_patterns": ["ssid_word", "mqtt_user_word"],
+      "never_kinds": ["telnet_key", "bridge_in", "date"],
+      "min_units": 2,
+      "min_events": 1000,
+      "min_setting_events": 50,
+      "need_debug_text": true,
+      "fallback_days": 7,
+      "not_covered": ["the SSID and AP password values (the download does not know them, only the word ssid is counted)", "host names with an ending the scrub does not know and a user name inside a debug line (ADR-312)", "the PocketBase device record (it is not in the download)"],
+      "signals": [
+        {
+          "signal": "list rows 1, 2, 4, 5: IPv4, MAC, .local-style host name and e-mail patterns over every decoded text, the debug text only for the units that were scanned with their firmware image",
+          "operator": "hits == 0",
+          "noise_floor": "a pattern is a regular expression, not a proof: a host name with another ending or an address written in an unusual form is not found. The line says so under Not checked here.",
+          "sample_size": "lines scanned and debug lines, printed with the line"
+        },
+        {
+          "signal": "list rows 6 and 7: setting events whose field name holds a secret word (pass, key, token, secret, user, mac, url, psk, auth) must carry only set or empty; any other setting value must be a plain number, a boolean, set or empty",
+          "operator": "secret-named values not set or empty == 0 and free-text setting values == 0",
+          "noise_floor": "the rule is a copy of diagRedactSetting (localRecording.h), so a field name with one of those words inside another word counts as secret-named like in the firmware",
+          "sample_size": "setting events read, printed with the line"
+        },
+        {
+          "signal": "list row 8 (location finer than 0.1 degree, the TASK-3010-AC4 count) and row 9 (events of the kinds telnet_key, bridge_in and date, which the firmware never writes)",
+          "operator": "finer == 0 and never-written events == 0",
+          "noise_floor": "zero events of a kind proves nothing when too few events were read, hence the minimum on events",
+          "sample_size": "events read and location values read, printed with the line"
+        }
+      ],
+      "pilot_defaults": ["min_units", "min_events", "min_setting_events", "fallback_days"],
+      "decision_source": "the list is docs/telemetry/field-list.md section 3 (ADR-302 decision 3); the rules for rows 6 and 7 are diagRedactSetting. min_units, min_events, min_setting_events and fallback_days are pilot proposals, no human check yet: tune after the first run."
+    },
+    {
       "id": "BUILD-SILENT",
       "kind": "silent_after_change",
       "claim": "a unit that changed to this build and then sent no records is a FAIL for the build, not missing data (the 3sbc case after the OTA to 581)",
