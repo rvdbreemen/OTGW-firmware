@@ -5,7 +5,7 @@ status: To Do
 assignee:
   - '@claude'
 created_date: '2026-11-05T07:00:00Z'
-updated_date: '2026-11-05T17:10:00Z'
+updated_date: '2026-12-11T08:31:08Z'
 labels:
   - sat
   - bench
@@ -40,4 +40,6 @@ Full sweep scripts/run_tests.py in wt-6c-1654: 153 passed / 7 failed. Fixed: tes
 Robert 2026-11-05 (session): parked to 2.1.0: the wire-level bench (second OTGW32 as boiler simulator) is not a 2.0.0 condition; replay plus field validation suffice for now. Delivered so far stays (1412.20 AC3 procedure + fixtures; 1654 host-side simulator code).
 
 2026-11-05 ~18:30 6c: AC1 compile half done, with Robert's one-time OK for a direct pio run of tools/bench/ot-boiler-sim. The lock was kept: the wrapper took build.py acquire_build_lock() first, waited for the wt-1451 build, then checked commit charge (81.0% < 85%). Built with pio run -j 4, PLATFORMIO_CORE_DIR D:/DevData/platformio, worktree wt-6c-1654 at 29fbac698. Result: [SUCCESS] Took 117.17 s, exit 0. RAM 10.3% (33744 / 327680 B), Flash 29.1% (381715 / 1310720 B). One warning, in the vendored library and not in our code: OpenTherm.cpp:174 -Wvolatile. Lock released, worktree clean. Not verified: the answers on the wire; that is AC2. Classic+S3 as the sim board was researched and rejected: the ESP has only the PIC UART (boards.h:165-171, HAS_DIRECT_OT 0), gateway PIC firmware can only override responses per ID (SR=), and interface.hex would need a PIC flash, which is forbidden. AC2/AC3 need a second OTGW32. Status and milestone stay To Do / 2.1.0, as Robert set them (via 6b).
+
+2026-12-11 otgw-docs, on the coordinator's order, no status change. What changed since the parking of 2026-11-05 ('replay plus field validation suffice for now'): TASK-3036 AC2 (bench of the flow hand-back and its resume) needs the flow feed (MsgID 25) on the bench, and a replayed line never reaches it. Source, read by me at origin/dev 810fcd417: docs/sat/bench-simulator-1412-20.md section 2, table row 'Flow MsgID 25 and return MsgID 28 feeds: No' (satFeedEventForFrame() in SATboilerFeed.h returns None for a replayed frame; test tests/test_sat_flow_return_validity.py test_only_a_boiler_reply_refreshes_the_flow), and the SAT simulation returns the feed class Valid always, for the flow at SATcontrol.ino:3111 (satFlowFeedClass) and for the return at :3118 (satReturnFeedClass). Honest nuance: the limit itself was already known on 2026-11-05, the description of this task says 'replay cannot reach the flow/return feeds'. What is new is that an acceptance criterion of a 2.0.0 task (TASK-3036 AC2) now depends on exactly that feed, so the premise that replay is enough for 2.0.0 no longer holds for that case. This task still needs a second board and wiring from Robert (AC2 and AC3 open); the options for TASK-3036 AC2 are put to Robert as one DM.
 <!-- SECTION:NOTES:END -->
