@@ -10,8 +10,9 @@ verified_in: []
 supersedes: []
 superseded_by: null
 related:
-  - "ADR-250"
   - "ADR-199"
+  - "ADR-250"
+  - "ADR-343"
 topics:
   - "sat"
   - "tolerance band"

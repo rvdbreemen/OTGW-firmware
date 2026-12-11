@@ -850,6 +850,8 @@ Counts above are advisory rather than hand-maintained; the canonical set is the 
   Guideline-level (ADR-080), host and browser tests of TASK-3383. When hash-check reports `match === false` and the unit runs the very build (version and githash) that GitHub Pages lists as the newest release of its channel, `/update` offers "Repair web files (<version>)": only the web-files step, after the item 5 confirm dialog and the item 8 settings download (which runs before the web-files write, as a repair has no handover); done only on `match === true` with `fs_hash` equal to the manifest githash. Every other rule of ADR-321 item 4 stays.
 - **[ADR-342: delete-day and delete-all leave dash_aggregates to its 2-day expiry instead of emptying it in the delete transaction (amends ADR-328 point 1)](ADR-342-delete-day-and-delete-all-leave-dash-aggregates-to-its-2-day-expiry-instead-of-emptying-it-in-the-delete-transaction-amends-adr-328-point-1.md)** 🆕 *(Proposed 2026-12-11, amends ADR-328)*  
   Robert's "A: zoals gebouwd" (D20b, 2026-12-11): the delete hooks of dashboard commit `3959216` keep the fleet blob `dash_aggregates`, because emptying it blanked every unit page until the next job run; its rows expire 2 days after `generated_at` (dashboard job and the PocketBase cron of ADR-328 point 4), so deleted figures are gone in about 2 days and 1 hour, inside ADR-302's 7 days. Guideline-level, gated by the dashboard tests.
+- **[ADR-343: SAT tolerance band: a heat pump's CH burn runs 600 s before a band stop (amends ADR-250 and ADR-253)](ADR-343-sat-tolerance-band-a-heat-pump-s-ch-burn-runs-600-s-before-a-band-stop-amends-adr-250-and-adr-253.md)** 🆕 *(Proposed 2026-12-11, amends ADR-250 and ADR-253)*  
+  Guideline-level (ADR-080), host test in the code task (not created yet). Sergeant D entry 650 (Q-HPBAND1 = A): for a heat pump (`SAT_SRC_HEAT_PUMP`) a band stop waits for 600 s of burn instead of 180 s, in PWM and in continuous mode, the same figure as the PWM ON phase hold (`satGetMinOnTimeSec()`); gas boiler, hybrid (entries 188, 197) and `AUTO` keep 180 s. Anchors, the 600 s minimum CH-off of ADR-253 and the other stop paths are unchanged. Open: Robert's release call (Sergeant D's view 2.0.0) and acceptance after the host test.
 
 - **[ADR-219: Translate the web UI with a t() helper, English built in, NL and DE packs on LittleFS](ADR-219-translate-the-web-ui-with-a-t-helper-english-built-in-nl-and-de-packs-on-littlefs.md)** 🆕 *(Accepted)*  
   Browser-language detection with a per-browser override (`otgw.lang`), English per-key fallback, NL/DE gzipped on LittleFS, later languages from jsDelivr pinned with SRI; web UI and settings help only, contracts stay English (TASK-1689).
@@ -928,8 +930,10 @@ Counts above are advisory rather than hand-maintained; the canonical set is the 
   **Partly replaced by ADR-305** (Accepted 2026-11-28): the switch margin is a fixed 3.0 C for 60 s, the setting and the fail-safe are gone.
 - **[ADR-250: SAT tolerance band: at target + 0.1 C the CH bit goes off while PWM stays active, after a 180 s minimum burn; heating resumes below target - 0.1 C](ADR-250-sat-tolerance-band-at-target-0-1-c-the-ch-bit-goes-off-while-pwm-stays-active-after-a-180-s-minimum-burn-heating-resumes-below-target-0-1-c.md)** (Accepted; restart threshold and hold zone partly superseded by ADR-253)
   Guideline-level (ADR-080) with a test gate (`tests/test_sat_tolerance_band.py`). Amends ADR-199: a band stop (rooms at target + 0.1, fixed 0.1 C values of entry 326) clears only the CH bit; PWM, the setpoint and the PID keep running (entries 361, 384); a burn runs 180 s first (entries 275, 376); eco = main room decides, comfort = any usable room (entry 378).
+  **Amended by ADR-343** (Proposed 2026-12-11): for a heat pump the minimum burn before a band stop is 600 s, not 180 s (entry 650); other sources keep 180 s. Until the code task lands the code still waits 180 s for every source.
 - **[ADR-253: SAT tolerance band restarts below target + 0.1 after a 600 s minimum CH-off (partly supersedes ADR-250)](ADR-253-sat-tolerance-band-restarts-below-target-0-1-after-a-600-s-minimum-ch-off-partly-supersedes-adr-250.md)** (Accepted, partly supersedes ADR-250)
   Guideline-level (ADR-080) with a test gate (`tests/test_sat_tolerance_band.py`). Restart as soon as a room is below target + 0.1 (entry 401, replaces the target - 0.1 restart and the hold zone of ADR-250); after a band stop CH stays off 600 s counted from the CH-off (entries 402, 403); no room temperature never holds CH off.
+  **Amended by ADR-343** (Proposed 2026-12-11): the 180 s minimum burn before the 600 s CH-off is 600 s for a heat pump (entry 650); the 600 s CH-off itself is unchanged.
 - **[ADR-254: SAT switches from continuous to PWM when the flow stays 2 C above the request for 60 s, and a stored old default of 1.5 C migrates once (partly supersedes ADR-249)](ADR-254-sat-switches-from-continuous-to-pwm-when-the-flow-stays-2-c-above-the-request-for-60-s-and-a-stored-old-default-of-1-5-c-migrates-once-partly-supersedes-adr-249.md)** *(Superseded by ADR-305, 2026-12-11)*  
   Guideline-level (ADR-080) with test gates (`tests/test_sat_overshoot_sustain.py`, `tests/test_sat_pwm_margin_migration.py`). Sergeant D entry 407: continuous to PWM at flow - requested >= 2 C for 60 s (was 1.5 C / 30 s); Q-407a answered by Robert: 2.0 is the new default of `satpwmswitchmargin`, the 3.5 C / 30 s fail-safe stays; a stored 1.5 without the `SATpwmmargin2` marker becomes 2.0 once (TASK-2005).
   **Partly replaced by ADR-305** (Accepted 2026-11-28): fixed 3.0 C / 60 s, no 2.0 setting or migration, no fail-safe, no one-entry-per-flame lock.
@@ -1293,10 +1297,10 @@ Generated by `bin/adr-index`. Do not edit between the sentinels.
 
 | Metric | Count |
 | --- | ---: |
-| Total ADRs | 318 |
+| Total ADRs | 319 |
 | Accepted | 258 |
 | Amended | 1 |
-| Proposed | 8 |
+| Proposed | 9 |
 | Rejected | 3 |
 | Superseded | 47 |
 | Superseded by adr-124 | 1 |
@@ -1624,4 +1628,5 @@ Generated by `bin/adr-index`. Do not edit between the sentinels.
 | ADR-340 | The 5.1.0 curve advice as built: about 630 B of RAM, a v2 file of closed days written on change, a reset that keeps the coefficient settle, and log and MQTT rules (amends ADR-310 and ADR-331) | Proposed | 2026-12-11 | - | ADR-340-the-5-1-0-curve-advice-as-built-about-630-b-of-ram-a-v2-file-of-closed-days-written-on-change-a-reset-that-keeps-the-coefficient-settle-and-log-and-mqtt-rules-amends-adr-310-and-adr-331.md |
 | ADR-341 | The GitHub update source offers a web-files-only repair of the running release when the web files do not match the firmware (amends ADR-321 item 4) | Accepted | 2026-12-11 | - | ADR-341-the-github-update-source-offers-a-web-files-only-repair-of-the-running-release-when-the-web-files-do-not-match-the-firmware-amends-adr-321-item-4.md |
 | ADR-342 | delete-day and delete-all leave dash_aggregates to its 2-day expiry instead of emptying it in the delete transaction (amends ADR-328 point 1) | Proposed | 2026-12-11 | - | ADR-342-delete-day-and-delete-all-leave-dash-aggregates-to-its-2-day-expiry-instead-of-emptying-it-in-the-delete-transaction-amends-adr-328-point-1.md |
+| ADR-343 | SAT tolerance band: a heat pump's CH burn runs 600 s before a band stop (amends ADR-250 and ADR-253) | Proposed | 2026-12-11 | - | ADR-343-sat-tolerance-band-a-heat-pump-s-ch-burn-runs-600-s-before-a-band-stop-amends-adr-250-and-adr-253.md |
 <!-- adr-kit-index:end -->

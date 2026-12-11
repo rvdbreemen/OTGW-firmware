@@ -11,6 +11,7 @@ supersedes: []
 superseded_by: null
 related:
   - "ADR-253"
+  - "ADR-343"
 topics:
   - "sat"
   - "tolerance band"

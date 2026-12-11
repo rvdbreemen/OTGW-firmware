@@ -14732,6 +14732,76 @@
         "supersedes": [],
         "superseded_by": null
       }
+    },
+    {
+      "id": "ADR-343",
+      "title": "SAT tolerance band: a heat pump's CH burn runs 600 s before a band stop (amends ADR-250 and ADR-253)",
+      "path": "ADR-343-sat-tolerance-band-a-heat-pump-s-ch-burn-runs-600-s-before-a-band-stop-amends-adr-250-and-adr-253.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-12-11",
+      "decision_summary": "For a heat pump a tolerance band stop takes effect only after the running CH burn has lasted 600 s; for every other h...",
+      "topics": [
+        "ch enable bit",
+        "heat pump",
+        "minimum burn",
+        "sat",
+        "tolerance band"
+      ],
+      "aliases": [
+        "600 s band burn",
+        "entry 650",
+        "heat pump band minimum burn",
+        "Q-HPBAND1"
+      ],
+      "components": [
+        "satBandWaitsForMinBurn"
+      ],
+      "symbols": [
+        "PWM_HEATER_STARTUP_MS",
+        "SAT_SRC_HEAT_PUMP",
+        "satBandWaitsForMinBurn",
+        "satGetEffectiveHeatingSource",
+        "satGetMinOnTimeSec",
+        "satPwmColdCutWaitsForMinBurn"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "For a heat pump (satGetEffectiveHeatingSource() returns SATSRCHEATPUMP), let the running CH burn last 600 s before a band stop takes effect, in PWM and in continuous mode (entries 197, 479, 650).",
+          "For every other source keep 180 s before a band stop (entries 275, 376, 650).",
+          "Take the band wait and the PWM ON phase hold from one figure, so the two cannot drift apart again."
+        ],
+        "must_not": [
+          "Must not change the flame-on anchors, the 600 s minimum CH-off of ADR-253, the ignition wait, or any stop path other than the band.",
+          "Must not add a setting or a REST or MQTT (message broker) field for the band times (as ADR-250 and ADR-253)."
+        ],
+        "exceptions": [
+          "A hybrid keeps 180 s (entries 188, 197). Giving it 600 s needs an answer from Sergeant D and a new ADR.",
+          "The thermal safe fallback keeps CH=1, as in ADR-250."
+        ],
+        "verification": [
+          "A host test in the code task (not created yet) on the real satBandWaitsForMinBurn() and the real band block of satControlLoopRun(), next to the existing band tests in tests/testsatcoldcutminburn.py or tests/testsattoleranceband.py. It ch...",
+          "heat pump in PWM: a lit ON phase in a warm room keeps CH=1 at 179 s and at 599 s after its anchor, and sends CH=0 at 600 s;",
+          "heat pump in continuous mode: the same at 599 s and 600 s after the flame-on edge;",
+          "gas boiler, hybrid and SATSRCAUTO: CH=0 at 180 s in both modes, as today;",
+          "for a heat pump the 600 s minimum CH-off of ADR-253 starts at the CH-off after the 600 s burn, not at the stop decision;",
+          "the existing source check that only the band calls the two helpers (tests/testsatcoldcutminburn.py:267-273) still passes.",
+          "Old-vs-fix: the heat pump cases fail on the code at origin/dev fb2ad9bee (180 s) and pass on the fix; the other cases pass on both.",
+          "The same code task corrects the stale comment at SATcontrol.ino:1537, which says \"180 s for every source\" while satGetMinOnTimeSec() returns 600 for a heat pump."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
     }
   ],
   "relationships": [
@@ -21984,6 +22054,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-250",
+      "target": "ADR-343",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-251",
       "target": "ADR-157",
       "type": "related",
@@ -22052,6 +22128,12 @@
     {
       "source": "ADR-253",
       "target": "ADR-250",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-253",
+      "target": "ADR-343",
       "type": "related",
       "resolved": true
     },
@@ -24134,6 +24216,30 @@
     {
       "source": "ADR-342",
       "target": "ADR-328",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-343",
+      "target": "ADR-080",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-343",
+      "target": "ADR-250",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-343",
+      "target": "ADR-253",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-343",
+      "target": "ADR-292",
       "type": "related",
       "resolved": true
     }
