@@ -114,10 +114,17 @@ Ethernet. Every other unit keeps the portal-first order of ADR-127.
 4. **After the portal.** A boot that already ran the hardware block and the Ethernet probe does not run them again.
    `initEthernet()` keeps exactly one call site.
 5. **Boot-loop guard.** A counter in RTC slow memory (RTC_NOINIT, at 0x50000220 or higher per ADR-239), with a magic
-   value, counts early-path boots that did not reach a stable run. A boot counts as stable only after 120 s of uptime
+   value, in a record that stays 8 bytes, counts early-path boots that ended in a crash before a stable run. Only a
+   crash counts: a reset that `platformExccause()` reports as 1 to 5, that is panic, interrupt watchdog, task watchdog,
+   other watchdog (main, RTC and the system-level super watchdog) and brown-out
+   (`src/libraries/Platform/src/platform_esp32.h:766-775`). A software restart (`esp_restart()`: a portal timeout, an
+   OTA, a reboot from the web UI) or a USB reset does not count and leaves the counter as it is, so crash, software
+   restart, crash still closes the guard. Decided by Robert, option B (DM 1580900184504672380 "B",
+   2026-12-11 10:52:55 UTC, the answer to question DM 1580873965377683528; relayed by the coordinator and read back by
+   the architect). A boot counts as stable only after 120 s of uptime
    on the early path, not at the end of `setup()`: in TASK-1730 the crash was a task watchdog in `w5500_tsk`, the
    W5500 driver task that keeps running after `initEthernet()` returns (TASK-1730 Final Summary), so the end of
-   `setup()` does not prove that the Ethernet start is safe. After two early-path boots in a row without a stable run,
+   `setup()` does not prove that the Ethernet start is safe. After two early-path crashes without a stable run in between,
    the next boot skips the early path and opens the portal. RTC_NOINIT holds random data after a power-on, so the guard
    resets itself on a power-on (through the platform reset-reason shim) and on a wrong magic value; a power-on
    therefore allows one new early try. The counter is needed because the triple reset of ADR-238 does not count panics
@@ -133,8 +140,10 @@ Ethernet. Every other unit keeps the portal-first order of ADR-127.
 - Probe the W5500 only after `isConfirmedOtgw32()` is true and after `applyResolvedComboPins()`.
 - Skip the portal only with link plus address; open it on no link, or on link without address after the wait.
 - Keep exactly one `initEthernet()` call site and one detection-block call site.
-- Keep the boot-loop guard of Decision 5 in RTC_NOINIT at 0x50000220 or higher, with a magic value, reset on a
-  power-on, and cleared only after 120 s of stable uptime on the early path.
+- Keep the boot-loop guard of Decision 5 in RTC_NOINIT at 0x50000220 or higher, with a magic value, in a record of
+  8 bytes, reset on a power-on, and cleared only after 120 s of stable uptime on the early path.
+- Count only crash resets (`platformExccause()` 1 to 5); leave the counter unchanged on a software restart or a USB
+  reset.
 
 ### Must Not
 
@@ -142,6 +151,7 @@ Ethernet. Every other unit keeps the portal-first order of ADR-127.
 - Probe the W5500 on an unconfirmed board.
 - Start MQTT, mDNS or the WebSocket twice in one boot.
 - Persist a no-PIC verdict.
+- Count a software restart or a USB reset in the boot-loop guard.
 
 ### Exceptions
 
@@ -150,8 +160,9 @@ Ethernet. Every other unit keeps the portal-first order of ADR-127.
 ### Verification
 
 - Host tests on the real boot-decision code (red on origin/dev, green on the fix): the four conditions of Decision 1,
-  the three link outcomes of Decision 3, and the guard of Decision 5 (two unstable early boots, then portal-first; a
-  stable run of 120 s clears it; a power-on or a wrong magic value resets it). Task: TASK-3339.
+  the three link outcomes of Decision 3, and the guard of Decision 5 (two early-path crashes, then portal-first; one case per raw
+  reset code, so each `platformExccause()` 1 to 5 counts and a software restart or USB reset leaves the counter as it
+  is; a stable run of 120 s clears it; a power-on or a wrong magic value resets it). Task: TASK-3339.
 - `tests/test_w5500_otdirect_only_on_otgw32.py` and `tests/test_board_detect_persist_gate.py` (ADR-201) stay green,
   updated to the moved block with a red mutant each.
 - `scripts/check_rtc_layout.py` (ADR-239) passes on the built ELF.
@@ -169,6 +180,11 @@ Ethernet. Every other unit keeps the portal-first order of ADR-127.
 - **An Ethernet on/off setting (Tim's literal proposal).** The firmware already starts Ethernet when the chip is found
   (`Ethernet.ino:148-165`); a setting does not get the boot past the portal. Folded into A as "Tim's proposal in the
   form the code allows".
+- **Decision 5 option A: every restart counts**, and only a power-on or the reset button clears the counter. Not
+  chosen: Robert chose B (DM 1580900184504672380). Read from the code, not seen on hardware: a unit without cable
+  cycles through the portal, and two portal timeouts (`esp_restart()`) close the guard, after which the unit no longer
+  tries Ethernet, also when the cable is plugged in later, until a power-on or the reset button. Two OTAs within 120 s
+  on a fresh unit do the same.
 - **Early path for every board.** Not chosen: on a Classic the PIC probe and an open UART before the portal bring back
   the TASK-853 failure, and the W5500 probe on GPIO12 is the PIC reset hazard.
 
@@ -179,6 +195,9 @@ Ethernet. Every other unit keeps the portal-first order of ADR-127.
 - A new OTGW32 on a cable is online within seconds of boot, without WiFi and without the portal.
 - A triple reset or "Reset wireless" no longer strands a wired-only OTGW32.
 - OT-Direct starts at once on such a unit instead of after the WiFi phase.
+- Software restarts do not close the guard (Decision 5, option B). A unit without cable that cycles through portal
+  timeouts, or a fresh unit that gets two OTAs within 120 s, keeps trying Ethernet on the next boot. Under option A
+  both would have closed the guard until a power-on or the reset button.
 
 **Negative:**
 
@@ -197,6 +216,17 @@ Ethernet. Every other unit keeps the portal-first order of ADR-127.
   checked again in the implementation task.
 - **`startWiFi()` side effects are skipped on the early path** (hostname re-apply, the DHCP-NTP rule). *Mitigation:* the
   task checks each one on the Ethernet interface.
+- **A loop of software restarts within 120 s is not stopped** (the main risk of option B, named in the question to
+  Robert). Each `esp_restart()` leaves the counter as it is, so such a loop never closes the guard. No such loop is
+  known on an Ethernet unit. *Mitigation:* none in this ADR; `reboot_log.txt` (TASK-1447) shows the reason of each
+  restart if one appears.
+- **A loop of resets reported as power-on is never stopped** (under option A and B alike). On the ESP32-S3 a chip-level
+  brown-out, the chip-level super watchdog and the reset button report the raw reason power-on
+  (`RESET_REASON_CHIP_POWER_ON`, mapped to `ESP_RST_POWERON` in ESP-IDF
+  `components/esp_system/port/soc/esp32s3/reset_reason.c:18-20`, read in the PlatformIO package copy, the nearest
+  readable source of the pinned libraries), so each such reset clears the counter. A system-level brown-out
+  (`ESP_RST_BROWNOUT`, `:50-51`) and the system-level super watchdog (`ESP_RST_WDT`, `:44-47`) do count.
+  *Mitigation:* none in this ADR; recorded as a limit.
 - **ADR-036 (Accepted) puts hardware detection before the network (Phase 1); ADR-127 already deviates from it on 2.x.**
   This ADR moves one case back toward ADR-036 and does not resolve the older inconsistency.
 
@@ -218,6 +248,8 @@ Ethernet. Every other unit keeps the portal-first order of ADR-127.
 ## References
 
 - DM question 1580350159290769633 and 1580350163900170266; Robert's answer "A", DM 1580352682034602107 (2026-12-09).
+- Decision 5: DM question 1580873965377683528 (2026-12-11 09:08:44 UTC); Robert's answer "B", DM 1580900184504672380
+  (2026-12-11 10:52:55 UTC).
 - TASK-3339 (the implementation of this ADR, a boot-path change with the full bench before any push).
 - TASK-3338 (the web UI does not show a working Ethernet link; a separate bug, not part of this ADR).
 - TASK-1730 (the w5500_tsk task-watchdog crash loop on a Classic; the reason for the guard of Decision 5).
