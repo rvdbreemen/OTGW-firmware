@@ -1215,7 +1215,7 @@
       "otgwcommands": "Durch Semikolon getrennt, z. B. PS=0;GW=1",
       "protects_settings_advanced": "Schützt Einstellungen / Erweitert",
       "satboilerratedkw": "kW Gas-Eingangsleistung (0 = aus). Details unter (i).",
-      "satmaxsetpoint": "°C (0 = nicht gewählt, Standard 62 / 50 bei Fußbodenheizung)",
+      "satmaxsetpoint": "°C (0 oder 20 bis 80)",
       "satsource": "Ein/Aus-Wärmepumpe, 3-h-Takt (experimentell): Experimentell. Nur für Ein/Aus-Wärmepumpen mit großer Speichermasse (Fußbodenheizung oder Pufferspeicher). Lange Laufzeiten von bis zu 3 Stunden.",
       "satsource_short": "Das (i) erklärt jeden Typ.",
       "seconds": "Sekunden",

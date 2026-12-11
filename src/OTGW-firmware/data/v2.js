@@ -1310,7 +1310,7 @@
         "protects_settings_advanced": "Protects Settings / Advanced",
         "satboilerratedkw": "kW gas input (0 = off). See (i) for details.",
         "see_i_for_details": "See (i) for details.",
-        "satmaxsetpoint": "°C (0 = not chosen, default 62 / 50 underfloor)",
+        "satmaxsetpoint": "°C (0 or 20 to 80)",
         "satsource": "On/off heat pump, 3 h cycle (experimental): Experimental. Only for on/off heat pumps with a large thermal mass (underfloor heating or a buffer tank). Long runs of up to 3 hours.",
         "satsource_short": "The (i) explains each type.",
         "seconds": "Seconds",
@@ -4855,7 +4855,7 @@
     satsensorarea2:      { cat: 'sat', label: 'Sensor 3' },
     satsensorarea3:      { cat: 'sat', label: 'Sensor 4' },
     satdhwsetpoint:      { cat: 'sat', label: 'DHW setpoint', hint: '°C (below 30 = off, 30-60)' },
-    satmaxsetpoint:      { cat: 'sat', label: 'Max flow setpoint', hint: '°C (0 = not chosen, default 62 / 50 underfloor)' },
+    satmaxsetpoint:      { cat: 'sat', label: 'Max flow setpoint', hint: '°C (0 or 20 to 80)' },
     satflameoffset:      { cat: 'sat', label: 'Flame-off offset', hint: '°C' },
     satflowoffset:       { cat: 'sat', label: 'Flow offset', hint: '°C' },
     satmodsupdelay:      { cat: 'sat', label: 'Modulation suppression delay', hint: 'Seconds' },
@@ -8829,7 +8829,7 @@
       ms.addEventListener('input', function () { satMaxDirty = true; txt('satMaxR', ms.value + '°C'); });
       ms.addEventListener('change', function () {
         satMaxDirty = false;
-        satPost('settings/max_setpoint', ms.value).then(function () { setTimeout(fetchSatPage, 300); }).catch(function () { });
+        satPost('settings/max_setpoint', ms.value).then(function () { setTimeout(fetchSatPage, 300); fetchSettings(); }).catch(function () { });   // TASK-3414: the SAT Settings row reads the settings model: refresh it
       });
     }
 

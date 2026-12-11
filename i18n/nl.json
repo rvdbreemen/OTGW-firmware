@@ -1215,7 +1215,7 @@
       "otgwcommands": "Gescheiden door puntkomma's, bijv. PS=0;GW=1",
       "protects_settings_advanced": "Beveiligt Instellingen / Geavanceerd",
       "satboilerratedkw": "kW gasbelasting (0 = uit). Zie (i) voor details.",
-      "satmaxsetpoint": "°C (0 = niet gekozen, standaard 62 / 50 bij vloerverwarming)",
+      "satmaxsetpoint": "°C (0 of 20 tot 80)",
       "satsource": "Aan/uit-warmtepomp, cyclus van 3 uur (experimenteel). Alleen voor aan/uit-warmtepompen met veel warmteopslag (vloerverwarming of een buffervat). Lange draaitijden tot 3 uur.",
       "satsource_short": "De (i) legt elk type uit.",
       "seconds": "Seconden",
