@@ -13013,6 +13013,7 @@
       "decision_contract": {
         "must": [
           "Keep exactly one outage buffer on a PSRAM board: the RecRing. A staging area may hold at most 4 records and never across a failed upload.",
+          "On a PSRAM board, run the upload and a local recording at the same time on that one ring, in either start order, also on a 2 MB board. A local start reuses the allocated ring and never allocates a second one.",
           "Keep the ring lock off the capture path, so a capture point waits at most 10 ms (ADR-302 decision 7).",
           "Send a copy of the ring entry and keep it until an outcome releases it. Advance upSeq only on 200 or 400; a 409 keeps it.",
           "Count every unsent record that is evicted or refused, and report it in the next record's SECLOST.",
@@ -13024,7 +13025,7 @@
           "Allocate the PSRAM ring once, before TLS, as min(1536 KB, largest block minus 160 KB minus 64 KB), floor 256 KB."
         ],
         "must_not": [
-          "Keep a second structure that holds records across an upload failure. That includes a PSRAM send queue.",
+          "Keep a second structure that holds records across an upload failure, beyond the one upload copy in sendBuf (decision 3). That includes a PSRAM send queue.",
           "Pin a ring entry for the upload.",
           "Re-initialise a ring that holds unsent records when a local recording starts.",
           "Clear the ring at a consent change while a local recording ran this boot.",
@@ -13049,6 +13050,7 @@
           "a 30-minute outage on .63 with the upload on and local recording off: no loss under the cap, and a contiguous seq at the collection point after the drain;",
           "an outage longer than the ring;",
           "a local download during a drain;",
+          "on .63 (2 MB PSRAM), the upload on at boot, then a local recording started: not refused, both run, and the download works during the drain (the beta.605 refusal in Context);",
           "the route with local recording off;",
           "consent No to Yes with a local recording running;",
           "the close duration (decides the staging size);",

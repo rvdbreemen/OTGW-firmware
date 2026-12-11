@@ -49,9 +49,9 @@ format: "canonical"
 
 Proposed, 2026-12-03. Guideline-level (ADR-080) until its host test exists: the gate is `tests/test_rec_ring_upload_cursor.py` (see Verification), written by the implementation task TASK-3217. Accepting this ADR is Robert's decision.
 
-Robert's answer of 2026-12-04: "A" (DM 1578511948255989963, 2026-12-04T20:42:55Z, 21:42 local), to the BlueFlame question in DM 1578448022818398299. Option A of that question: the decision goes ahead; the code lands after TASK-3129, the web bundle and a bench; that bench decides the last open question (staging 1 or 4 records), and then this ADR goes to Accepted. The ADR stays Proposed until that bench has reported.
+Robert's answer of 2026-12-04: "A" (DM 1578511948255989963, 2026-12-04T20:42:55Z, 21:42 local), to the BlueFlame question in DM 1578448022818398299. Option A of that question: the decision goes ahead; the code lands after TASK-3129, the web bundle and a bench; that bench decides the last open question (staging 1 or 4 records), and then this ADR goes to Accepted. Replaced on 2026-12-11: Robert wrote "Accepteer ADR 315" (DM 1581006620354420807, a reply to his answer 1581006500242006087, read back from the REST API and relayed by the coordinator). Acceptance therefore no longer waits for that bench; the bench still sets the staging constant within decision 2 (see Open Questions).
 
-Release scope: Robert, interactive 2026-12-06 17:10 (relayed by the coordinator 17:10), chosen option: "2.1.0, na de stable (Recommended)". TASK-3217 moves to 2.1.0, after the 2.0.0 stable; this ADR stays Proposed until that chain and its bench have run.
+Release scope: Robert, interactive 2026-12-06 17:10 (relayed by the coordinator 17:10), chosen option: "2.1.0, na de stable (Recommended)". Replaced on 2026-12-11: Robert answered question 29 with "B. Voeg die twee ringen nu samen implementeer het nu voor 2.0.0 dat was al eerder de bedoeling ..." (DM answer 1581006500242006087, a reply to 1581006155772338257, relayed by the coordinator). TASK-3217 is implemented in 2.0.0, and the slot queue does not ship in 2.0.0.
 
 **Decision Maker:** User: Robert van den Breemen, direction by DM 1578017820548145245, relayed by the coordinator 2026-12-03 13:05: "After merge in dev of the poc results we should only have a single remote telemetry buffer. Could you plan is that way." The design is otgw-poc-dev's plan (`OTGW-field-data/_comms/single_buffer_plan_task3217_2026-12-03.md`, TASK-3217). The route rule (decision 6) starts from the coordinator's choice of 2026-12-03 13:30 (option (a) of the architect's fit notes), tightened here to the seq window of the last local recording. This ADR was written by Agent: Claude (otgw-architect).
 
@@ -96,6 +96,7 @@ On dev today the recorder keeps every closed record in two structures (FACT, `sr
 The two structures compete for PSRAM:
 - TASK-3031 allocates the ring first (`:1402-1405`), and the queue takes what is left.
 - On a 2 MB board that leaves about 45 queue slots instead of 128 (code comment; PLAN section 2 notes that bench b579acc reported 128, so this is not resolved).
+- Resolved 2026-12-11: both counts occur, and the start order decides. The TASK-3031 order holds only inside `remoteTelemetryLocalStart`. With the upload started at boot and local recording off, `remoteTelemetryStart` sizes the queue first, up to 128 slots of 4144 B (about 530 KB), and a later local start cannot get the 1,572,864 B ring (FACT at origin/dev `d5445c021`: `RemoteTelemetryDevice.h:1296-1308`, `:1416-1419`, `:1724`; `OTGW-firmware.ino:592`, `:629`). The bench-tester reported exactly that on .63 (2 MB, beta.605+d07792f): start refused with "allocation failed", `queue_slots` 128, `psram_free` 1,381,308 B (relayed by the coordinator; the architect has not read that log). So with two structures the upload and a local recording cannot both run on a 2 MB board.
 - They hold the same records in two formats: the upload re-encodes each slot (PLAN section 0: `remoteTelemetryUpload`, two `lzEncode` passes).
 
 Rules that bind any change here:
@@ -151,6 +152,7 @@ The M6 consent rule (FACT, `remoteTelemetryDropCaptured`, `:1696-1705`): at the 
    - **A Yes** sets `upSeq` to `remoteTelemetrySeqNext` (the newest seq + 1). It discards the open record and any held upload copy, as `remoteTelemetryDropCaptured` does today, so nothing captured before the Yes is sent (ADR-302 decision 1, M6). The ring is not cleared: a local recording the user started stays.
    - **The user's Off** stops the upload reader and discards the held upload copy. Without that, a copy left from Yes, then Off would be sent after a later Yes. The ring is cleared when no local recording ran this boot, which matches M6's "forget what was captured". Otherwise the ring stays, and only the local window (decision 6) is downloadable.
    - **A pause** keeps the ring, the cursor and the copy, and capture goes on. A pause is probe, back-off, blocked or a uid clash.
+   - **A remote stop** (ADR-317 Part B) is not the user's Off. It keeps the ring, the cursor and the held copy, and the upload reader stays on, so decision 8 does not re-initialise the ring when a local recording starts during the stop. Capture for the upload stops; at the resume the cursor sends the kept pre-stop records and then skips the seq range captured during the stop.
 8. **Starting a local recording does not re-initialise a ring that holds unsent records.**
    - Today `remoteTelemetryLocalStart` calls `init()` (`:1423`).
    - From now on the ring is initialised only at its first allocation, or when the upload reader is off.
@@ -185,6 +187,7 @@ Checked 2026-12-03 on origin/dev `ac3de5414`:
 ### Must
 
 - Keep exactly one outage buffer on a PSRAM board: the `RecRing`. A staging area may hold at most 4 records and never across a failed upload.
+- On a PSRAM board, run the upload and a local recording at the same time on that one ring, in either start order, also on a 2 MB board. A local start reuses the allocated ring and never allocates a second one.
 - Keep the ring lock off the capture path, so a capture point waits at most 10 ms (ADR-302 decision 7).
 - Send a copy of the ring entry and keep it until an outcome releases it. Advance `upSeq` only on 200 or 400; a 409 keeps it.
 - Count every unsent record that is evicted or refused, and report it in the next record's SEC_LOST.
@@ -197,7 +200,7 @@ Checked 2026-12-03 on origin/dev `ac3de5414`:
 
 ### Must Not
 
-- Keep a second structure that holds records across an upload failure. That includes a PSRAM send queue.
+- Keep a second structure that holds records across an upload failure, beyond the one upload copy in `sendBuf` (decision 3). That includes a PSRAM send queue.
 - Pin a ring entry for the upload.
 - Re-initialise a ring that holds unsent records when a local recording starts.
 - Clear the ring at a consent change while a local recording ran this boot.
@@ -231,6 +234,7 @@ Bench, by otgw-bench-tester (PLAN section 6):
 - a 30-minute outage on .63 with the upload on and local recording off: no loss under the cap, and a contiguous seq at the collection point after the drain;
 - an outage longer than the ring;
 - a local download during a drain;
+- on .63 (2 MB PSRAM), the upload on at boot, then a local recording started: not refused, both run, and the download works during the drain (the beta.605 refusal in Context);
 - the route with local recording off;
 - consent No to Yes with a local recording running;
 - the close duration (decides the staging size);
@@ -285,7 +289,7 @@ This would be the simplest code. Rejected: with only the upload on, up to 1.5 MB
 
 ## Open Questions
 
-- [ ] Staging size, 1 or 4 records (decision 2). This is the one open item, and the bench decides it: the worst-case close duration (encode plus ring write of a 4 KB record) on the build that lands TASK-3217 after TASK-3129 and the web bundle. At about 2 ms or less, staging is 1 record; above that it stays 4. Robert's answer A (DM 1578511948255989963) puts this bench before acceptance. Owner: otgw-bench-tester (measurement), otgw-poc-dev (the constant).
+- [x] Staging size, 1 or 4 records (decision 2). This is the one open item, and the bench decides it: the worst-case close duration (encode plus ring write of a 4 KB record) on the build that lands TASK-3217 after TASK-3129 and the web bundle. At about 2 ms or less, staging is 1 record; above that it stays 4. Robert's answer A (DM 1578511948255989963) puts this bench before acceptance. Owner: otgw-bench-tester (measurement), otgw-poc-dev (the constant). — **Answered 2026-12-11 by Robert van den Breemen (DM 1581006620354420807, "Accepteer ADR 315", relayed by the coordinator), recorded by Agent: Claude (otgw-architect):** Accepted before the staging bench. Reading by otgw-architect: the staging size is no longer an acceptance condition. Decision 2 fixes the upper bound at 4 records and allows 1 without a new ADR, so the bench (worst-case close duration on the 2.0.0 build of TASK-3217) only sets the constant inside that bound. Until it reports, staging stays at 4 records, as built (`REMOTE_TELEMETRY_STAGE = 4`, `RemoteTelemetryDevice.h:266` on lane-poc-nopsram `ae239de0c`).
 - [x] Decision 3's held copy differs from PLAN section 1, which re-finds the entry each round. poc-dev confirms, or the ADR moves back to re-finding with an eviction counted. Owner: otgw-poc-dev. — **Answered 2026-12-03 by Agent: Claude (otgw-architect):** Confirmed as built: a held copy. RecRing::upLoad returns the held copy when up.held is set and re-finds only after a release (3a714d4); host cases 1 and 11 with mutants; bench C4 (beta.525, .63): the held copy is discarded at Off and the first record after the next Yes has a higher seq, no duplicate. No eviction counting by re-find is needed
 - [x] PLAN section 1 puts staging in "slot 0 plus up to 3 more", and slot 0 is `sendBuf` today. Decision 2 separates them. poc-dev confirms the memory split. Owner: otgw-poc-dev. — **Answered 2026-12-03 by Agent: Claude (otgw-architect):** Confirmed as built: staging has its own PSRAM block, platformPsramAllocOnce(REMOTE_TELEMETRY_STAGE * rtel::REC_MAX_BYTES), separate from remoteTelemetrySendBuf (tests/test_remote_telemetry_queue.py:68 at 3a714d4 asserts it)
 - [x] Decision 6's seq window tightens the coordinator's option (a). The coordinator confirms that no question to Robert is needed. Owner: coordinator. — **Answered 2026-12-03 by Coordinator (2026-12-03 18:58), judged by Agent: Claude (otgw-architect):** No question to Robert. The coordinator confirmed this on the condition that the window adds no field or data category (ADR-302 decision 2). It adds none: the window only narrows which ring entries the existing LAN route serves; the routes, the status keys, the OTGWMIX1 file and every record field are unchanged (decision 6), and nothing new leaves the gateway, so consent_ver stays
@@ -314,6 +318,7 @@ This would be the simplest code. Rejected: with only the upload on, up to 1.5 MB
   - `src/OTGW-firmware/RecRing.h:1-60`;
   - `src/OTGW-firmware/restAPI.ino:3732-3737`.
 - Tests: `tests/test_rec_ring.py`, `tests/test_remote_telemetry_queue.py:40,89`, `tests/test_remote_telemetry_no_addresses.py:93`.
+- Lane commits: `afb929b0a` and `3a714d4` are lane-poc-nopsram commits from before that lane was rebased; on 2026-12-11 no branch holds them. The 2.0.0 implementation of TASK-3217 is checked against this text on its rebased commit.
 - Bench: `OTGW-field-data/bench-63/2026-12-03_bench3217_beta525/results.md` and `logs/telnet.raw`; acceptance pack `OTGW-field-data/_comms/adr315_acceptance_pack_2026-12-03.md`.
 - ESP32-S3 external RAM (PSRAM) guide, ESP-IDF: https://docs.espressif.com/projects/esp-idf/en/latest/esp32s3/api-guides/external-ram.html
 - Tasks: TASK-3217 (implementation), TASK-3213 (drain rate, poll), TASK-3214 (no-PSRAM), TASK-3031 (allocation order), TASK-1955 (size report).
