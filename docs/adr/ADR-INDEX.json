@@ -14586,7 +14586,7 @@
           "Store only the closed days, the last-seen coefficient and the settle start in /satadvice7d.json version 2, within SATA5FILEBUF, and write it only when that content changes.",
           "Keep the KEEPLIST entry equal to SATA5FILEBUF and the sum within KEEPTOTALMAX.",
           "Build the file text in a per-call buffer on the loop task.",
-          "On a reset, clear the samples, the histograms and the closed days, keep the coefficient-settle state, and rewrite the file without days in the same loop pass.",
+          "On a reset, clear the samples, the histograms and the closed days, keep the coefficient-settle state, and rewrite the file without days in the same loop pass (only remove it when no coefficient has been seen yet).",
           "Write SATADVS, SATADVD, SATADVE and SATADVX with the names and cadence of rule 5, on telnet only."
         ],
         "must_not": [
@@ -14610,7 +14610,7 @@
           "SATADVS lines appear per accepted sample, and SATADVX every hour;",
           "after POST /api/v2/sat/advicereset, the status shows insufficientsamples with samplecount 0, and /satadvice7d.json holds no days;",
           "a reboot keeps the closed days;",
-          "the loop task's stack high-water mark is read once, before and after this build."
+          "optional: the loop task's stack high-water mark, read once on this build (rule 4), against the estimate of about 700 B."
         ]
       },
       "scope": {

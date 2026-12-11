@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - otgw-dev
 created_date: '2026-11-22T16:43:00Z'
-updated_date: '2026-12-11T00:03:06Z'
+updated_date: '2026-12-11T00:16:05Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -77,4 +77,6 @@ Source: entry 471 in the private SAT register (Sergeant D, Q-470a answer 1: an I
 2026-12-10 12:3x otgw-architect: ADR-338 and ADR-333 Consequences get an Ordering block: a boiler fault is evaluated before the flow hand-back; TASK-3328 (fault stop) lands first or in the same build with an explicit fault-first check (coordinator sequencing 12:32). Lines opened: loop satRestartStep() :8444 / fault check :8618 on origin/dev 034f45d48 (SATcontrol.ino identical to 19ca0c318); :8488 / :8662 on lane/sat-close f8427bcb0; no hand-back branch reads the fault bit (outside :4529-4535, flow :4566-4580). Scoped to the flow hand-back: entry 623 gap (a) leaves the order against the outside-temperature and OT-loss hand-backs open, so 'before any hand-back' is not written.
 
 lane otgw-dev started 2026-12-11, worktree wt-otgw-dev
+
+2026-12-11 otgw-architect: ADR-333 and ADR-338 refreshed before Robert's acceptance, meaning unchanged (the fault stop is built, entries 627 and 628 recorded, OQ8 and Q-FAULTORDER2 deferred to TASK-3386). For this task: AC5 ('normal start path') is stale against entry 624 and ADR-338 (resume in the mode SAT had, PWM if it was in PWM); lane/sat-close f8427bcb0 also lacks the fault test in the flow gate that dev's outside-temperature gate has (SATcontrol.ino:4561, entries 623 and 629). AC edit to be done by the task owner or otgw-docs.
 <!-- SECTION:NOTES:END -->
