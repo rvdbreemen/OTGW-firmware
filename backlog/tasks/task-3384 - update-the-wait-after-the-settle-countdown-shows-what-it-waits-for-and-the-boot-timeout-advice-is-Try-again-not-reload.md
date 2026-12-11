@@ -7,7 +7,7 @@ status: To Do
 assignee:
   - '@otgw-webui'
 created_date: '2026-12-10T20:21:23Z'
-updated_date: '2026-12-11T07:28:50Z'
+updated_date: '2026-12-11T08:07:21Z'
 labels:
   - webui
 milestone: 2.0.0
@@ -67,7 +67,7 @@ Reading of the 1 Hz device/info trace (n=1): 10 x HTTP 503 answered in 59 to 160
 
 AC5 plan: 5a (file chooser on a unit that already serves the new page, status line sampled from the driver side every 500 ms, after the rebase and rebuild) stays a pre-push bench AC. 5b (in-app GitHub flow on the first release pair N to N+1 carrying this change) is proposed as a post-publish check in its own follow-up task; waiving it for the push needs Robert's own words, put to him by the coordinator. The Final Summary must say: the functional diff of the commit is webui/update.html and its tests; the other files are the _VERSION_PRERELEASE banner bump.
 
-Waiver AC5b (Robert, DM 1580814347352154134): "A"
+Waiver AC5 (Robert, DM 1580814347352154134): "A" for "the in-app GitHub button half of AC5 (5b): the same check through the in-app button, first provable on the release pair N to N+1 where N contains this change; option A of DM 1580734532427190394: 5b laten vervallen voor de push, met een vervolgtaak voor de post-publish check (TASK-3399); the file chooser half 5a is not waived and is met by the bench evidence below"
 
 Waiver detail for AC5b, recorded by otgw-docs on the coordinator's order (2026-12-11). Robert's answer 'A' is the text exactly, a reply in his DM channel to the coordinator's DM 1580734532427190394, which named the action: AC5b dropped for the push only, never AC5a, plus a follow-up task for a post-publish check. Text of the waived AC 5b: the same check through the in-app GitHub button, provable only on the first release pair N to N+1 where N contains this change. (On origin/dev the task file still carries one line, AC5, 'Real-path check by the bench-tester on a unit through /update (file chooser) and through the in-app button ...'; the split into 5a and 5b is the one in the plan of otgw-webui, whose note is in his lane and not yet on origin/dev.) Risk that stays: a fault in the GitHub download plus wait combination appears only at the first release pair; it fails visibly with Try again, not silently; AC5a exercises the same waitMain/doSettle code on hardware; stub proofs 18/18 and 10/10 and the page test. Follow-up task: TASK-3399 (post-publish check on the first release pair N to N+1 carrying TASK-3384), created by otgw-webui in his lane (commit 5ac5a97d6, not yet on origin/dev at the time of this note). AC5a is NOT waived and stays open for the bench-tester. No AC ticked by this note.
 
