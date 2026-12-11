@@ -288,6 +288,32 @@ class Evaluator(unittest.TestCase):
             if label.startswith("facts without"):
                 self.assertIn("regenerate", res[0]["fact"], label)
 
+    def never_unit(self, name, debug):
+        scanned = {"events": 5000, "debug_lines": debug} if debug else {"events": 5000}
+        return unit(name, [build(self.after, self.h["c2"], never=dict(self.CLEAN), location={"values": 300}, scanned=scanned)])
+
+    def test_debug_text_for_fewer_than_min_units_units_is_insufficient_never_pass(self):
+        # A PASS must never be weaker than its first word: the events rule asks for min_units units, so the debug text rule does too.
+        res = self.run_never([self.never_unit("rexa", 2000), self.never_unit("yfhd", 0)])
+        self.assertEqual([r["verdict"] for r in res], ["INSUFFICIENT"], res)
+        self.assertIn("debug text scanned for 1 of 2 units needed", res[0]["fact"])
+        self.assertFalse(res[0]["fact"].startswith("TASK-3138 AC3 PASS"), res[0]["fact"])
+
+    def test_debug_text_for_min_units_of_more_units_is_enough_and_the_pass_names_the_coverage(self):
+        res = self.run_never([self.never_unit("rexa", 2000), self.never_unit("yfhd", 2000), self.never_unit("3sbc", 0)])
+        self.assertEqual([r["verdict"] for r in res], ["PASS"], res)
+        self.assertIn("debug text scanned for 2 of 3 units", res[0]["fact"])
+
+    def test_the_units_rule_stands_on_its_own_when_a_spec_needs_no_debug_text(self):
+        # With need_debug_text on, one unit can never have debug text for min_units units, so that rule hides the units rule.
+        # A spec without the debug need must still refuse one unit by itself.
+        spec = dict(SPECS["TASK-3138-AC3"], need_debug_text=False)
+        one = fp.evaluate(self.never_units(n=1, scanned={"events": 5000}), [spec], self.repo)
+        self.assertEqual([r["verdict"] for r in one], ["INSUFFICIENT"], one)
+        self.assertIn("units 1 of 2", one[0]["fact"])
+        two = fp.evaluate(self.never_units(n=2, scanned={"events": 5000}), [spec], self.repo)
+        self.assertEqual([r["verdict"] for r in two], ["PASS"], two)
+
     # ---- silent after a build change
     def test_a_unit_silent_right_after_the_change_is_a_fail_for_that_build(self):
         a, b = f"2.0.0-beta.1+{self.h['c1']}", f"2.0.0-beta.2+{self.h['c2']}"

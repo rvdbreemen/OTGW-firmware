@@ -78,7 +78,7 @@ privacy patterns of AC5 over every decoded text; rows 6 and 7 with a copy of the
 name holds `pass`, `key`, `token`, `secret`, `user`, `mac`, `url`, `psk` or `auth` must carry only `set` or `empty`, every other setting a plain
 number, a boolean, `set` or `empty` (counts `secret_named`, `secret_leak`, `setting_other`; a value is never kept); row 8 with the AC4
 location count; row 9 with the count of the events `telnet_key`, `bridge_in` and `date`, which the firmware never writes. One finding in
-any row is a FAIL. PASS needs 2 units, 1000 events, 50 setting values and debug text scanned for at least one unit, and it names what it
+any row is a FAIL. PASS needs 2 units, 1000 events, 50 setting values and debug text scanned for at least 2 units (the same number as the units rule: a PASS is never weaker than its first word), and it names what it
 did not check: the SSID and AP password values (the download does not know them), host names with an ending the scrub does not know and a
 user name inside a debug line (ADR-312), and the PocketBase record. Word hits (`ssid`, `user=`) and setting lines that cannot be read are a
 REVIEW next to the PASS. A facts.json from before this spec has no `never_collected` counts and gives INSUFFICIENT until it is regenerated.

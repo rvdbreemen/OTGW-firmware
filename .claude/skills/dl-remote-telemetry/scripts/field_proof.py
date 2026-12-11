@@ -131,6 +131,15 @@ def fallback_note(spec, group, now_ms):
     return note
 
 
+def debug_short(spec, dbg_units):
+    """None, or why the debug text rule is not met. A PASS must never be weaker than its first word: the events rule asks for
+    min_units units, so the debug text rule asks for the same number of units, not for 'some unit'."""
+    if spec.get("need_debug_text") and len(dbg_units) < spec["min_units"]:
+        return (f"debug text scanned for {len(dbg_units)} of {spec['min_units']} units needed "
+                "(it needs the firmware image of the build; not scanned is not zero hits)")
+    return None
+
+
 def unit_list(group, units=None):
     return ",".join(sorted(units if units is not None else group.units)) or "none"
 
@@ -271,8 +280,9 @@ def eval_privacy(spec, group, repo, now_ms):
             short.append(f"units {len(group.units)} of {spec['min_units']}")
         if lines < spec["min_scanned_lines"]:
             short.append(f"lines {lines} of {spec['min_scanned_lines']}")
-        if spec.get("need_debug_text") and debug == 0:
-            short.append("debug text not scanned (it needs the firmware image of the build; not scanned is not zero hits)")
+        dbg_short = debug_short(spec, dbg_units)
+        if dbg_short:
+            short.append(dbg_short)
         scope = " Scope: the download only; " + "; ".join(spec["not_covered"]) + " is not checked."
         if short:
             out.append(result(spec, group, "INSUFFICIENT", "0 hard pattern hits, but " + "; ".join(short) + "." + fallback_note(spec, group, now_ms), ev))
@@ -364,8 +374,9 @@ def eval_never_collected(spec, group, repo, now_ms):
             short.append(f"events {events} of {spec['min_events']}")
         if settings < spec["min_setting_events"]:
             short.append(f"setting values {settings} of {spec['min_setting_events']}")
-        if spec.get("need_debug_text") and debug == 0:
-            short.append("debug text not scanned (it needs the firmware image of the build; not scanned is not zero hits)")
+        dbg_short = debug_short(spec, dbg_units)
+        if dbg_short:
+            short.append(dbg_short)
         if short:
             out.append(result(spec, group, "INSUFFICIENT", "no finding, but " + "; ".join(short) + "." + fallback_note(spec, group, now_ms), ev))
         else:
