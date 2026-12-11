@@ -8,7 +8,7 @@ status: In Progress
 assignee:
   - otgw-dev
 created_date: '2026-12-07T06:55:27Z'
-updated_date: '2026-12-11T00:03:26Z'
+updated_date: '2026-12-11T06:37:42Z'
 labels:
   - sat
   - needs-sergeant-d
@@ -34,4 +34,6 @@ Found by the TASK-2978 TLC model (rule START_4) and confirmed by a second reader
 
 <!-- SECTION:NOTES:BEGIN -->
 lane otgw-dev started 2026-12-11, worktree wt-otgw-dev
+
+2026-12-11 otgw-docs, on the coordinator's order. Robert's DM answer 'A' (verbatim, DM channel 1570160296146899116, reply id 1580814774982156431), relayed by the coordinator: for ADR-338 ask the open question OQ6 first (register id Q-HANDBACK5, through BlueFlame, queued until the post id is given), then update the ADR text, accept it, and create an implementation task for the 2.0.0 outside-temperature part beside TASK-3036. Gate: ADR-338 is Proposed on origin/dev; its acceptance waits for Sergeant D's answer to Q-HANDBACK5; the architect does the four gates with signer Robert; nothing is Accepted by otgw-docs. The implementation task is not created yet (the architect drafts its wording). No code claim; no AC ticked; the parked AC rewording of this task still waits for Robert's words.
 <!-- SECTION:NOTES:END -->

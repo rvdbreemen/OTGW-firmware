@@ -8,7 +8,7 @@ status: In Progress
 assignee:
   - sat-minstart
 created_date: '2026-12-04T21:48:00Z'
-updated_date: '2026-12-11T00:01:19Z'
+updated_date: '2026-12-11T06:39:45Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -43,4 +43,6 @@ Sergeant D: entry 561 (Q-MINSP1a A: a user setting for the minimum value that st
 2026-12-07 otgw-architect: ADR-332 written as Proposed via adr-kit (amends ADR-199; adr relate with ADR-199, ADR-305, ADR-311; README note on ADR-199). Encodes AC2/AC3/AC7 and the AC8 stack rule as Open Question 1 (max vs replace, Sergeant D) plus OQ2 (does the floor apply to the entry-348 return+18 hold). Not accepted; acceptance after OQ1 answer, host tests and Robert's yes. AC5 docs part (spec, manual, MQTT, REST) stays with the implementer.
 
 lane sat-minstart started 2026-12-11, worktree wt-sat-minstart
+
+2026-12-11 otgw-docs, on the coordinator's order. Robert's DM answer 'A' (verbatim, DM channel 1570160296146899116, reply id 1580815474344722605, to DM 1580735926638743625), relayed by the coordinator and recorded as register entry 634 with its interpretation: keep SATminstartsetpoint in 2.0.0; Sergeant D's open question first; this task starts after his answer; ADR-332 is accepted after the host tests (the DM advice was B, 2.1.0; he chose A). Correction of the DM text, checked in the register: OQ2 is Q-MINSP2b, answered A by Sergeant D (entry 619); OQ1 is Q-MINSP2a, his words without an option letter in entry 618 (not recorded as A), the re-ask (message id 1580510892246835294, as relayed) is unanswered. So ONE question gates this task: Q-MINSP2a, and it is a stable gate. ADR-332 is Proposed; the architect does the four gates with signer Robert; nothing is Accepted by otgw-docs. No code claim; no AC ticked.
 <!-- SECTION:NOTES:END -->

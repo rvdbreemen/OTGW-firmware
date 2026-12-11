@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - otgw-dev
 created_date: '2026-11-22T16:43:00Z'
-updated_date: '2026-12-11T00:16:05Z'
+updated_date: '2026-12-11T06:37:29Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -79,4 +79,8 @@ Source: entry 471 in the private SAT register (Sergeant D, Q-470a answer 1: an I
 lane otgw-dev started 2026-12-11, worktree wt-otgw-dev
 
 2026-12-11 otgw-architect: ADR-333 and ADR-338 refreshed before Robert's acceptance, meaning unchanged (the fault stop is built, entries 627 and 628 recorded, OQ8 and Q-FAULTORDER2 deferred to TASK-3386). For this task: AC5 ('normal start path') is stale against entry 624 and ADR-338 (resume in the mode SAT had, PWM if it was in PWM); lane/sat-close f8427bcb0 also lacks the fault test in the flow gate that dev's outside-temperature gate has (SATcontrol.ino:4561, entries 623 and 629). AC edit to be done by the task owner or otgw-docs.
+
+2026-12-11 otgw-docs, on the coordinator's order. Robert's DM answers, all verbatim 'A' in DM channel 1570160296146899116, relayed by the coordinator: (1) ADR-333, DM reply 1580815844823531613: accept now after the architect's text update; TASK-3036 builds against the fixed text. (2) ADR-338, DM reply 1580814774982156431: ask the open question OQ6 first (register id Q-HANDBACK5, through BlueFlame), then update the text, accept, and create an implementation task for the 2.0.0 outside-temperature part beside TASK-3036. What each gates: ADR-333 is still Proposed in docs/adr on origin/dev; the architect does the four gates with signer Robert, nothing is Accepted by otgw-docs. ADR-338 acceptance waits for Robert's OQ6 answer by way of Sergeant D (Q-HANDBACK5, queued until BlueFlame posts it). No code claim in this note; no AC ticked.
+
+Correction of the note just above (otgw-docs, same day): the OQ6 answer that ADR-338 acceptance waits for is Sergeant D's (the question goes to him through BlueFlame as Q-HANDBACK5), not Robert's; Robert's part is the DM answer A that chose this order.
 <!-- SECTION:NOTES:END -->
