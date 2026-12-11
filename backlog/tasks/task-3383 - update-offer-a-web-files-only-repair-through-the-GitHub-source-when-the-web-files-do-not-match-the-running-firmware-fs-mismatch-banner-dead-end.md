@@ -7,7 +7,7 @@ status: To Do
 assignee:
   - '@otgw-webui'
 created_date: '2026-12-10T20:10:23Z'
-updated_date: '2026-12-11T13:36:43Z'
+updated_date: '2026-12-11T13:47:46Z'
 labels:
   - webui
 milestone: 2.0.0
@@ -62,4 +62,6 @@ Still NOT determined: why the poll in the settle wait got no matching answer for
 AC5 (architect, 2026-12-11): ADR-341 written via adr-kit from otgw-webui's draft, status Proposed, amends ADR-321 item 4 for the repair case only. Two points added to the draft: the githash match is a prefix compare (firmware hash 7 chars, manifest hash 7 to 40, scripts/release_manifest.py:74), and the item 8 settings download runs before the web-files write (item 8 says 'before the handover', a repair has none). Evidence: the Pages manifest of beta.584 has githash d4c9b7a, the reporter's firmware hash, so the reporter's unit met every condition. Robert's DM goes through the coordinator (packet 09); AC1 is sharpened to 'version and githash' by otgw-docs only after his yes. No code before his yes.
 
 AC5 (architect, 2026-12-11): ADR-341 Verification now also pins the item 8 order: on the repair path the confirm dialog and the settings download come before the fs phase (red when the repair goes straight to from 'fs'). The layout fit of the reporter's unit is labelled as inferred.
+
+2026-12-11 otgw-docs, on the coordinator's order. Robert answered question 20 of 23 (ADR-341, 'Repair web files' on /update) interactive 14:30 (the time the answer batch of questions 18 to 23 (the batch came back between 14:26 and 14:30; stamped with the end of that window) reached the coordinator; the harness gives no per-answer minute), by picking the option labelled 'A: ja, onder voorwaarden' (label as relayed by the coordinator). His yes covers exactly the case in the question: the hash check says match false and the unit runs exactly the build (version and githash) that Pages names as newest of its channel; Install then writes only the web files, with the same confirmation and settings download. The condition: the architect sharpens AC1 to version and githash before any code. This note records his yes; whether it also counts as the acceptance of ADR-341 required by AC5 is for the architect and the adr-kit gates, not decided here. Nothing ticked.
 <!-- SECTION:NOTES:END -->

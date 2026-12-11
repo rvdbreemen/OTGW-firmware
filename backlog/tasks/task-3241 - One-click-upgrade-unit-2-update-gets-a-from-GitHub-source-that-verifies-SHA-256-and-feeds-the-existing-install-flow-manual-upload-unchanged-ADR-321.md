@@ -7,7 +7,7 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-03T23:01:04Z'
-updated_date: '2026-12-11T01:05:46Z'
+updated_date: '2026-12-11T13:47:35Z'
 labels: []
 milestone: 2.0.0
 dependencies:
@@ -68,4 +68,8 @@ AC8 (ticked): test 'AC8: the settings copy is saved by the browser as a file ...
 AC6 evidence so far, one run each: update-github-source 18 of 18 (N1, N2, N2b, N3, N4 plus manifest validation), update-manual-unchanged 5 of 5 (M1 to M4 guard), tests/test_beta_publish_pages.py 6 of 6 (N10: test_dry_run_writes_the_manifest_that_matches_the_build), update-github-ui 11 of 11 (N5 to N9, N11). N12 (two-source check with an API digest) is not built: ADR-321 has no digest. AC6 is NOT ticked; it needs Robert's decision (AC rewrite or his waiver words), queued with the coordinator.
 
 Still open: AC1 (end to end on the bench, waits for the first release pair, TASK-3399), AC4 (Firefox, and Chrome plus Firefox on a real unit, bench-tester), AC6 (N12). Code of this step: one additive option host in tests/webui/lib/page-harness.mjs (default 127.0.0.1), the new real-Pages test, the AC8 test. No src change, no version bump.
+
+Waiver AC6 (Robert, interactive 14:30): "B: N12 laten vervallen" for "New-path tests N1-N12 from the same document, red before the change and green after"
+
+2026-12-11 otgw-docs, context of the waiver line above, on the coordinator's order. Robert answered question 19 of 23 (TASK-3241 AC6, test N12) interactive 14:30 (the time the answer batch of questions 18 to 23 (the batch came back between 14:26 and 14:30; stamped with the end of that window) reached the coordinator; the harness gives no per-answer minute), by picking the option labelled 'B: N12 laten vervallen' (label as relayed by the coordinator). AC6 is met for N1 to N11 (evidence in the notes above) and waived for N12: the manifest sha256 from Pages checked against the API digest of GitHub, the page refusing on a difference (docs/design/oneclick-update-research-and-tests.md:131 per the question put to him). Why (as put to him): ADR-321 decision 2 has one checksum source, the manifest sha256, and update.html checks it; app.bin and fs.bin are no loose release assets, so the GitHub API holds no digest for them (beta_publish.py:199-203, TASK-3116 AC3). Risk that stays: an attack that touches only gh-pages, the manifest and the images together, is not seen by the page; ADR-321 already names this risk. check_pages_release.py compares the images with the zip and SHA256SUMS at every beta publication (as put to him). Follow-up: none. AC6 stays unticked; the waiver line covers it at Done.
 <!-- SECTION:NOTES:END -->

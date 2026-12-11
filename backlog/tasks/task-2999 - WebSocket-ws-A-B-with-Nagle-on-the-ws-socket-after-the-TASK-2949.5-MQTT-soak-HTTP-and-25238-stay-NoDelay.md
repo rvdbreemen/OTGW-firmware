@@ -6,6 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-21T08:18:00Z'
+updated_date: '2026-12-11T13:48:07Z'
 labels:
   - mqtt
   - websocket
@@ -30,3 +31,9 @@ Robert's decision 2026-11-21 (relayed by the coordinator): 'Volg het advies. MQT
 - [ ] #3 Live-update latency per arm: /ws frame timestamp vs the same value on MQTT/telnet, p50/p95, with build githashes and config per run
 - [ ] #4 Decision to Robert by DM (via the coordinator) with the numbers; if Nagle on /ws is chosen, ADR-267 updated and the setting placed in one spot with a comment citing the ADR and numbers
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-11 otgw-docs, on the coordinator's order (no new task: this is the Nagle A/B task). Robert answered question 21 of 23 (ADR-267, Nagle on the WebSocket /ws) interactive 14:30 (the time the answer batch of questions 18 to 23 (the batch came back between 14:26 and 14:30; stamped with the end of that window) reached the coordinator; the harness gives no per-answer minute), by picking the option labelled 'A: meten op marvin' (label as relayed by the coordinator): measure first on marvin-otgw32 (OTGW32, no PSRAM), build with ADR-266 and ADR-295, a slow /ws reader, with and without Nagle, n=3 per arm; success lines: minimum heap above 10 KB and log latency under 250 ms. The bench slot comes after SAT, remote telemetry and the boot path, in his order. The plan is also in TASK-2954. As put to him: if the dip stays above 10 KB without the change, ADR-267 is Rejected; if it drops below, TASK-2954 lands (one line of code) and ADR-267 is accepted. AC4 (decision to Robert by DM with the numbers) stays as it is. Nothing ticked.
+<!-- SECTION:NOTES:END -->

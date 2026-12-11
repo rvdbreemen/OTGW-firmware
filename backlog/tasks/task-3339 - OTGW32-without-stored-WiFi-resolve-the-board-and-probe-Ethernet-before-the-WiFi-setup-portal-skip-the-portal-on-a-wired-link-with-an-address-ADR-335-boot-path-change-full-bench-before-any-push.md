@@ -8,11 +8,11 @@ status: In Progress
 assignee:
   - boot-3339
 created_date: '2026-12-09T22:50:10Z'
-updated_date: '2026-12-11T11:34:01Z'
+updated_date: '2026-12-11T13:45:40Z'
 labels:
   - network
   - otdirect
-milestone: 2.0.0
+milestone: 2.1.0
 dependencies: []
 references:
   - >-
@@ -61,7 +61,9 @@ lane boot-3339 started 2026-12-11, worktree wt-boot-3339
 
 2026-12-11 otgw-docs, on the coordinator's order. Robert, interactive 12:26, typed in the coordinator chat, exact words relayed by the coordinator: 'OTGW32 ethernet bench gaan we parkeren voor 2.1.0'. Reading by the coordinator (not Robert's words): the hardware bench of the early Ethernet probe on a unit with a working W5500 moves to 2.1.0; everything that needs no Ethernet hardware stays in 2.0.0: host tests, build, RAM and nm diff, boots on marvin-otgw32 without Ethernet. ADR-335 has no backlog task of its own, so this note is also the backlog record under ADR-335; the ADR text is the architect's and is not touched.
 
-Waiver AC5 (Robert, interactive 12:26): "OTGW32 ethernet bench gaan we parkeren voor 2.1.0" for "Bench by otgw-bench-tester on an OTGW32 with W5500 and cable, WiFi credentials cleared: online over Ethernet without the portal, OT-Direct running, the githash reported; the same unit without cable opens the portal; a triple reset opens the portal; ledger lines in OTGW-field-data/_builds/<build>.md"
+WITHDRAWN 2026-12-11 (superseded in scope by Robert's answer to question 14, "B: naar 2.1.0": the whole task moves to 2.1.0, AC5 stays open for 2.1.0 and its W5500 bench is TASK-3411, moved and not waived; see the note below). Recorded line, kept as history: Waiver AC5 (Robert, interactive 12:26): "OTGW32 ethernet bench gaan we parkeren voor 2.1.0" for "Bench by otgw-bench-tester on an OTGW32 with W5500 and cable, WiFi credentials cleared: online over Ethernet without the portal, OT-Direct running, the githash reported; the same unit without cable opens the portal; a triple reset opens the portal; ledger lines in OTGW-field-data/_builds/<build>.md"
 
 2026-12-11 otgw-docs: two ACs mix parts that need a working W5500 with parts that need none; they are NOT waived and NOT split here, the split is for the coordinator and Robert. AC4: 'MQTT, mDNS and the WebSocket start once per boot on the early path (host test or telnet log of one boot quoted); the startWiFi() side effects that the early path skips (hostname re-apply, the DHCP-NTP rule) are checked on the Ethernet interface and the result noted' Parts that may need W5500 hardware: 'are checked on the Ethernet interface'. AC6: 'Bench: an OTGW32 without W5500 (or with the W5500 absent) and no stored WiFi opens the portal and does not crash-loop over three boots; a link without DHCP opens the portal after the wait; link-up and DHCP time measured and the wait value set from it; ledger lines' Parts that need a W5500: 'a link without DHCP opens the portal after the wait; link-up and DHCP time measured and the wait value set from it'; the part 'an OTGW32 without W5500 (or with the W5500 absent) and no stored WiFi opens the portal and does not crash-loop over three boots' needs none and stays. AC1, AC2, AC3, AC7, AC8 and AC9 are untouched. Follow-up for the W5500 bench: TASK-3411 (milestone 2.1.0, needs-hardware).
+
+2026-12-11 otgw-docs, on the coordinator's order. Robert answered question 14 of 23 (TASK-3339 and ADR-335: does the early Ethernet probe go into 2.0.0) interactive 14:25 (the time the answer batch of questions 10 to 17 reached the coordinator; the harness gives no per-answer minute), by picking the option labelled 'B: naar 2.1.0' (label as relayed by the coordinator). Recorded: (1) the milestone of this task is now 2.1.0. (2) His answer A of 9 December (Discord DM 1580352682034602107) and the plan class 'blocker' ('3339 gating', Robert, interactive 23:04 on 2026-12-10) lapse for 2.0.0: this task does not gate the stable. (3) The AC5 waiver line above is withdrawn in the notes (the line is kept as history behind the word WITHDRAWN, so the done-gate no longer reads it as a waiver): the W5500 bench is moved, not waived, to TASK-3411 (milestone 2.1.0), and AC5 stays open for 2.1.0. (4) AC1 to AC9 stay open and unchanged; the earlier notes about the W5500 parts of AC4 and AC6 are not changed. (5) Known issue for the stable release notes draft (the draft is not edited here): 'a new OTGW32 without stored WiFi on a cable needs the WiFi portal once'. The stable keeps today's order (portal first). The TASK-1740 plan row and critical path are updated in the same push.
 <!-- SECTION:NOTES:END -->

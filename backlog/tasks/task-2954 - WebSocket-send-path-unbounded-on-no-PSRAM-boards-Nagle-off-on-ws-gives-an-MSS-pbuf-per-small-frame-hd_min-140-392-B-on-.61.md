@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-20T14:03:00Z'
-updated_date: '2026-12-06T23:16:22Z'
+updated_date: '2026-12-11T13:47:56Z'
 labels:
   - firmware
 milestone: 2.0.0
@@ -28,6 +28,12 @@ On .61 (OTGW32, no PSRAM, beta.403 loopback, SAT on) hd_min_free_heap fell to 14
 - [ ] #3 Bench .61 discriminator with /ws: hd_min stays above 10 KB
 - [ ] #4 ADR via otgw-architect once the measurement is in
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Robert's answer to question 21 of 23 (ADR-267, Nagle on /ws), interactive 14:30 on 2026-12-11: 'A: meten op marvin'. Measure first, before any code: one bench session on marvin-otgw32 (OTGW32, no PSRAM) with a build that carries ADR-266 and ADR-295, a slow /ws reader, with and without Nagle, n=3 per arm; the measure is the minimum heap above 10 KB and the log latency under 250 ms. The measurement task is TASK-2999 (the A/B build pair). The bench slot comes after SAT, remote telemetry and the boot path, in Robert's order. As put to him: if the dip stays above 10 KB without the change, ADR-267 is Rejected and nothing changes; if it drops below, this task lands (one line of code) and ADR-267 is accepted.
+<!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
 

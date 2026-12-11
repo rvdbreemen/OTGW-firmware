@@ -8,7 +8,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-09T23:22:35Z'
-updated_date: '2026-12-10T05:38:49Z'
+updated_date: '2026-12-11T13:47:16Z'
 labels:
   - webui
 milestone: 2.0.0
@@ -139,6 +139,8 @@ Reworded to: "R12 i18n: every new key (about 17) is in I18N_EN and in nl, de and
 Why: the Translate stage of the skill did not run. Sync finds 0 missing keys, because all 21 strings already existed in the packs as hand translations by webui. What ran: the skill's two reviewers + editor (opus), scoped to the 21 keys (19 rail keys + settings.sat_moved + settings.sat_open_btn), on Robert's own opt-in, DM "A" id 1580452141686853664 (relayed by the coordinator, verified by reading the DM thread): runs wf_c8566a76-e16 (nl), wf_abb1f8e2-be4 (de), wf_59b8aedd-1c0 (el).
 NOT proven: (1) no native-speaker review of any of the 63 texts; (2) 42 of the 63 texts (nl 14, de 15, el 13) were left unchanged by the reviewers: that is the review result (both reviewers read each text and the editor kept it), not a skipped check; (3) the skill's Translate stage did not run, so the texts are first-draft hand translations plus review edits, not an independent skill translation.
 Proven for the mechanical parts of AC10: all 21 keys non-empty in nl/de/el with identical placeholders (i18n-lang, i18n-followups, sat-settings-i18n-3284, i18n-telemetry-consent-sync, i18n-el-review-3047 green on the final packs), h_mon.sat_band_* in the GONE list, translated rail aria-labels unique (sat-rail-structure-3345), every rail pill at most 11 characters in all four languages (R10, 288 renders, 0 violations).
+
+2026-12-11 otgw-docs, on the coordinator's order. Robert answered question 18 of 23 (the rail names) interactive 14:30 (the time the answer batch of questions 18 to 23 (the batch came back between 14:26 and 14:30; stamped with the end of that window) reached the coordinator; the harness gives no per-answer minute), by picking the option labelled 'A: houden' (label as relayed by the coordinator). The short rail names stay as in the proposal; neither of the two 'Thermostat' buttons is renamed. Reading (ours): the view tab 'Thermostat' and the rail button 'Thermostat & presets' keep their names, and so do 'System' and 'Heating'; nothing measures wrong clicks, only reading. No task, no AC change. Same batch, question 15 (class in the stable gate, 'A: 3347 blocker, 3345 waivable', interactive 14:25): this task is waivable; at release a Known-issue line and his waiver words, AC13 stays open. Related new tasks: TASK-3414 (row hint and model refresh), TASK-3415 (44 px rail buttons, low priority).
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
