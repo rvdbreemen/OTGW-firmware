@@ -8,7 +8,7 @@ satAggregateZoneSetpoint() keeps thermo-nova's constant 5.0 (area.py:267, :298-2
 area.py as it is"); tests/test_sat_zone_aggregation.py runs the real helper.
 
 Settings migration: an old settings.ini with SATzoneheadroom keeps loading. updateSetting() has no branch for the key,
-so the cascade leaves the struct unchanged and the no-op path returns (platformSettingsNoopUnchanged); readSettings()
+so the cascade leaves the struct unchanged and the no-op path returns (the settingsFingerprint compare); readSettings()
 clears the dirty flag after the parse; the next save no longer writes the key. POST /api/v2/settings answers 400
 "Unknown setting name" for it (knownSettings[] lacks it). Checked here on the source, the same way as
 tests/test_otd_setback_fields_removed.py: updateSetting() needs the whole firmware to compile, so this is a source
@@ -71,7 +71,7 @@ class OldSettingsLoad(unittest.TestCase):
         body = src[src.index("void updateSetting("):src.index("} // updateSetting()")]
         self.assertNotRegex(body, r"(?i)SATzoneheadroom", "no branch: the key falls through the cascade")
         self.assertNotRegex(body, r"(?i)unknown (setting|key|field)", "an unknown key is not reported as an error")
-        self.assertIn("platformSettingsNoopUnchanged(&settings, sizeof(settings))", body,
+        self.assertIn("settingsFingerprint(&settings, sizeof(settings)) == settingsFp", body,
                       "an unchanged struct returns through the no-op path")
 
     def test_the_boot_parse_clears_the_dirty_state(self):

@@ -378,9 +378,13 @@ class TestSettingsPersistence(unittest.TestCase):
 
     def test_flush_keeps_dirty_on_failure(self):
         body = function_body(self.st, r"void flushSettings\(\)")
-        self.assertRegex(body, r"if \(writeSettings\(false\)\) \{\s*settingsDirty = false;\s*\}",
-                         "dirty may only be cleared after a successful write")
-        self.assertEqual(body.count("settingsDirty = false;"), 1)
+        # TASK-3405: the flag is claimed BEFORE the write, so a POST that lands during the write keeps its own mark; a
+        # failed write puts the claim back, so the settings stay dirty for the next flush (TASK-1495). Behaviour is
+        # covered by tests/test_settings_flush_race.py (cases S1 and S2); this is the source-shape check.
+        self.assertRegex(body, r"settingsDirty\.exchange\(false\)", "the flush claims the dirty flag before the write")
+        self.assertRegex(body, r"if \(!writeSettings\(false\)\) \{\s*settingsDirty = true;",
+                         "a failed write must leave the settings dirty")
+        self.assertEqual(body.count("settingsDirty = false;"), 0, "the flag is cleared by the claim only, never after the write")
 
     def test_empty_or_unreadable_file_marks_dirty(self):
         body = function_body(self.st, r"void readSettings\(bool show\)")

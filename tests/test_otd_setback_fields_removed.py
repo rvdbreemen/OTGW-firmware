@@ -9,7 +9,7 @@ OTDsetbacktimeout setting / iSetbackTimeout and its REST fields), keep SB= and F
 the PIC, with no effect on OT-Direct.
 
 Settings migration: an old settings.ini with OTDsetbacktimeout keeps loading. updateSetting() has no branch for the
-key, so the cascade leaves the struct unchanged and the no-op path returns (platformSettingsNoopUnchanged); the next
+key, so the cascade leaves the struct unchanged and the no-op path returns (the settingsFingerprint compare); the next
 save no longer writes the key. Checked here on the source, the same way as tests/test_sat_autotune_removed.py.
 
     python tests/test_otd_setback_fields_removed.py                    # the working tree
@@ -73,7 +73,7 @@ class OldSettingsLoad(unittest.TestCase):
         body = src[src.index("void updateSetting("):src.index("} // updateSetting()")]
         self.assertNotRegex(body, r"(?i)OTDsetbacktimeout", "no branch: the key falls through the cascade")
         self.assertNotRegex(body, r"(?i)unknown (setting|key|field)", "an unknown key is not reported as an error")
-        self.assertIn("platformSettingsNoopUnchanged(&settings, sizeof(settings))", body,
+        self.assertIn("settingsFingerprint(&settings, sizeof(settings)) == settingsFp", body,
                       "an unchanged struct returns through the no-op path")
         self.assertNotRegex(src, r'F\("OTDsetbacktimeout"\)', "the next save drops the key")
 

@@ -79,7 +79,7 @@
     - **Numeric fields**: constrained to safe ranges (e.g., MQTTinterval 0-65535, S0 debounce 0-1000ms)
     - **Float fields**: constrained (e.g., SAT target temp 5-30°C, heating curve coeff 0.1-5.0)
   - **Side-effect coordination**: Sets `pendingSideEffects` bitmask (`SIDE_EFFECT_MQTT`, `SIDE_EFFECT_NTP`, `SIDE_EFFECT_MDNS`, `SIDE_EFFECT_OTGWSTREAM`) instead of immediate service restart. After the field cascade, any field name containing the lower-case substring `mqtt` also sets `SIDE_EFFECT_MQTT` (`strstr_P` is case-sensitive)
-  - **No-op detection (TASK-564)**: snapshots `settings` with `platformSettingsNoopCapture()` before the cascade and compares afterwards with `platformSettingsNoopUnchanged()`; an unchanged struct restores `pendingSideEffects` and returns without marking dirty
+  - **No-op detection (TASK-564)**: takes a 64-bit `settingsFingerprint()` of `settings` into a local before the cascade and compares afterwards; an unchanged struct drops this call's service-restart bits and returns without marking dirty. The value is local to the call, so no task shares it (TASK-3405); any change confined to one 32-bit word is always detected, a change spread over several words collides with a probability of about 2^-64 (heuristic)
   - **Deferred write**: Sets `settingsDirty=true` and restarts `timerFlushSettings` (2 s) to batch multiple updates
   - Covers all sub-sections:
     - Device: hostname, HTTP password, LED blink, dark theme, nightly restart (enable + hour), board mode (`boardmode`), manufacturer, model
@@ -96,7 +96,7 @@
     - Ethernet (`HAS_ETH_CAPABLE`) and WiFi: static IP, gateway, subnet, DNS (IP validation via `IPAddress::fromString()`; empty WiFi IP = DHCP)
 - **Dependencies**:
   - `checkGPIOConflict()` for GPIO conflict detection
-  - `platformSettingsNoopCapture()` / `platformSettingsNoopUnchanged()` (Platform library, `platform_esp32.h`)
+  - `settingsFingerprint()` (settingStuff.ino, pure arithmetic, no platform code)
   - `trimwhitespace()` helper
   - Global state: `state.bSetupComplete`, `state.sat.*` for SAT state transitions
   - Timer macros: `CHANGE_INTERVAL_SEC()`, `RESTART_TIMER()`

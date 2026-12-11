@@ -1,7 +1,7 @@
 /*
 ***************************************************************************  
 **  Program  : settingsStuff
-**  Version  : v2.0.0-beta.603
+**  Version  : v2.0.0-beta.604
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -21,8 +21,10 @@
 #define SIDE_EFFECT_OTGWSTREAM 0x08
 #define SIDE_EFFECT_TELNET 0x10
 #include <atomic>   // TASK-3195
-static bool    settingsDirty = false;
-static uint8_t pendingSideEffects = 0;
+// TASK-3405: both are touched by more than one task. updateSetting() runs on async_tcp (REST) and on the loop task (MQTT,
+// SAT, OT-Direct); flushSettings() runs on the loop task. A plain bool/byte lost marks and bits when they raced the flush.
+static std::atomic<bool>    settingsDirty{false};
+static std::atomic<uint8_t> pendingSideEffects{0};
 // [settings-file-guard:begin]
 // TASK-3195: a settings.ini uploaded over HTTP (the flash tool's --migrate restore) replaces the file but not the RAM
 // settings, which keep their boot values. Any later writeSettings() (the 2 s flush, doRestart(), MQTT/SAT/OT-Direct direct
@@ -96,38 +98,41 @@ void settingsMarkDirty()
 
 void flushSettings()
 {
-  if (!settingsDirty) return;
+  // TASK-3405: claim the dirty flag BEFORE the write. A POST that marks the settings dirty while the write runs
+  // (async_tcp, 30 to 80 ms) keeps the flag set for the next flush; clearing it after the write wiped that mark and
+  // the POST was gone after the next reboot. The service-restart bits are claimed at the same point and applied
+  // below; a bit set from here on belongs to the next flush.
+  if (!settingsDirty.exchange(false)) return;
+  const uint8_t sideEffects = pendingSideEffects.exchange(0);
 
   DebugTln(F("[Settings] Flushing deferred settings write..."));
-  if (writeSettings(false)) {
-    settingsDirty = false;
-  } else {
+  if (!writeSettings(false)) {
+    settingsDirty = true;
     DebugTln(F("[Settings] Flush failed; the settings stay dirty for the next flush"));
   }
 
   // Apply deferred side effects — exactly once per service per save batch
-  if (pendingSideEffects & SIDE_EFFECT_MDNS) {
+  if (sideEffects & SIDE_EFFECT_MDNS) {
     DebugTln(F("[Settings] Restarting MDNS/LLMNR (deferred)"));
     startMDNS(settings.sHostname);
     startLLMNR(settings.sHostname);
   }
-  if ((pendingSideEffects & SIDE_EFFECT_MQTT) && settings.mqtt.bEnable) {
+  if ((sideEffects & SIDE_EFFECT_MQTT) && settings.mqtt.bEnable) {
     DebugTln(F("[Settings] Restarting MQTT (deferred)"));
     startMQTT();
   }
-  if (pendingSideEffects & SIDE_EFFECT_NTP) {
+  if (sideEffects & SIDE_EFFECT_NTP) {
     DebugTln(F("[Settings] Restarting NTP (deferred)"));
     startNTP();
   }
-  if (pendingSideEffects & SIDE_EFFECT_OTGWSTREAM) {
+  if (sideEffects & SIDE_EFFECT_OTGWSTREAM) {
     DebugTln(F("[Settings] Applying legacy port 25238 setting (deferred)"));
     applyLegacyPort25238Setting();
   }
-  if (pendingSideEffects & SIDE_EFFECT_TELNET) {
+  if (sideEffects & SIDE_EFFECT_TELNET) {
     DebugTln(F("[Settings] Applying telnet debug console setting (deferred)"));
     startTelnet();   // starts or stops port 23 per settings.bTelnetEnabled (TASK-1644)
   }
-  pendingSideEffects = 0;
 }
 
 //=======================================================================
@@ -933,6 +938,30 @@ static float parseMaxTSetUser(const char* newValue, float current)
   return v;
 }
 
+// TASK-3405: fingerprint of the settings struct for the no-op check of updateSetting(). Two 32-bit lanes over the struct
+// word by word. Every step is a bijection in the state and in the word (xor or add, an odd multiplier, a fold of the high
+// half into the low half), so two inputs that differ in exactly one word always give different values. The fold carries
+// the upper bits down: without it, a flip of bit 31 in two different words cancels. Inputs that differ in several words
+// collide with a probability of about 2^-64 (heuristic, not proven). Pure arithmetic: no allocation and no shared state,
+// so every task may call it, also while another task is inside updateSetting().
+static uint64_t settingsFingerprint(const void* data, size_t len)
+{
+  const uint8_t* p = static_cast<const uint8_t*>(data);
+  uint32_t h1 = 2166136261u, h2 = 0x9E3779B9u;
+  size_t i = 0;
+  for (; i + 4 <= len; i += 4) {
+    uint32_t w;
+    memcpy(&w, p + i, sizeof(w));
+    h1 = (h1 ^ w) * 16777619u;     h1 ^= h1 >> 16;
+    h2 = (h2 + w) * 0x85EBCA6Bu;   h2 ^= h2 >> 13;
+  }
+  for (; i < len; i++) {
+    h1 = (h1 ^ p[i]) * 16777619u;     h1 ^= h1 >> 16;
+    h2 = (h2 + p[i]) * 0x85EBCA6Bu;   h2 ^= h2 >> 13;
+  }
+  return ((uint64_t)h2 << 32) | h1;
+}
+
 //=======================================================================
 void updateSetting(const char *field, const char *newValue)
 { //do not just trust the caller to do the right thing, server side validation is here!
@@ -957,11 +986,11 @@ void updateSetting(const char *field, const char *newValue)
   // 6 full /settings.ini rewrites in 14 s for a single SAT/BLE form interaction
   // because identical-value writes (satblemac flushed twice with the same empty
   // value; satexternaltemp toggled false→true→false→true) all marked the
-  // settings dirty. The per-platform fingerprint strategy (ESP8266 CRC32
-  // sentinel vs ESP32 full-struct snapshot) lives behind platformSettingsNoop*
-  // shims (ADR-113 / TASK-756: no raw platform #if in application code).
-  platformSettingsNoopCapture(&settings, sizeof(settings));
-  const uint8_t pendingSideEffectsSnapshot = pendingSideEffects;
+  // settings dirty. The fingerprint of the settings struct at entry is a local of this call, so a preempting or
+  // nested update on another task cannot overwrite it (TASK-3405). Every change confined to one 32-bit word is
+  // detected; a change spread over several words collides with a probability of about 2^-64 (heuristic).
+  const uint64_t settingsFp = settingsFingerprint(&settings, sizeof(settings));
+  uint8_t sideEffects = 0;   // TASK-3405: this call's service-restart bits, published below once the update is a real change
 
   if (strcasecmp_P(field, PSTR("hostname"))==0)
   { //make sure we have a valid hostname here...
@@ -973,7 +1002,7 @@ void updateSetting(const char *field, const char *newValue)
     if (dot) *dot = '\0';
     
     // Defer MDNS/LLMNR and MQTT restart to flushSettings()
-    pendingSideEffects |= SIDE_EFFECT_MDNS | SIDE_EFFECT_MQTT;
+    sideEffects |= SIDE_EFFECT_MDNS | SIDE_EFFECT_MQTT;
 
     Debugln();
     DebugTf(PSTR("Need reboot before new %s.local will be available!\r\n\n"), settings.sHostname);
@@ -1070,16 +1099,16 @@ void updateSetting(const char *field, const char *newValue)
   else if (strcasecmp_P(field, PSTR("MQTTthermostatDupsCleared"))==0) settings.mqtt.bThermostatDupsCleared = EVALBOOLEAN(newValue);  // TASK-1201
   else if (strcasecmp_P(field, PSTR("LegacyPort25238Enabled"))==0) {
     settings.mqtt.bLegacyPort25238Enabled = EVALBOOLEAN(newValue);
-    pendingSideEffects |= SIDE_EFFECT_OTGWSTREAM;
+    sideEffects |= SIDE_EFFECT_OTGWSTREAM;
   }
   else if (strcasecmp_P(field, PSTR("NTPenable"))==0)      settings.ntp.bEnable = EVALBOOLEAN(newValue);
   else if (strcasecmp_P(field, PSTR("NTPhostname"))==0)    {
     strlcpy(settings.ntp.sHostname, newValue, sizeof(settings.ntp.sHostname));
-    pendingSideEffects |= SIDE_EFFECT_NTP; // defer NTP restart to flushSettings()
+    sideEffects |= SIDE_EFFECT_NTP; // defer NTP restart to flushSettings()
   }
   else if (strcasecmp_P(field, PSTR("NTPtimezone"))==0)    {
     strlcpy(settings.ntp.sTimezone, newValue, sizeof(settings.ntp.sTimezone));
-    pendingSideEffects |= SIDE_EFFECT_NTP; // defer NTP restart to flushSettings()
+    sideEffects |= SIDE_EFFECT_NTP; // defer NTP restart to flushSettings()
   }
   else if (strcasecmp_P(field, PSTR("NTPsendtime"))==0)    settings.ntp.bSendtime = EVALBOOLEAN(newValue);
   else if (strcasecmp_P(field, PSTR("LEDblink"))==0)      settings.bLEDblink = EVALBOOLEAN(newValue);
@@ -1087,7 +1116,7 @@ void updateSetting(const char *field, const char *newValue)
   else if (strcasecmp_P(field, PSTR("nightlyrestart"))==0)     settings.bNightlyRestart = EVALBOOLEAN(newValue);
   else if (strcasecmp_P(field, PSTR("telnetenabled"))==0) {
     settings.bTelnetEnabled = EVALBOOLEAN(newValue);
-    pendingSideEffects |= SIDE_EFFECT_TELNET;   // TASK-1644: applied live, no reboot
+    sideEffects |= SIDE_EFFECT_TELNET;   // TASK-1644: applied live, no reboot
   }
   else if (strcasecmp_P(field, PSTR("nightlyrestarthour"))==0) { int h = atoi(newValue); settings.iRestartHour = (h >= 0 && h <= 23) ? h : 4; }
   else if (strcasecmp_P(field, PSTR("boardmode"))==0)          { int m = atoi(newValue); settings.iBoardMode = (m >= 0 && m <= 3) ? (uint8_t)m : 0; }  // ADR-127/157
@@ -1559,16 +1588,15 @@ void updateSetting(const char *field, const char *newValue)
 
   // Side-effect checks — independent if's, multiple can fire
   // Every MQTT key starts with "MQTT"; case-insensitive, because REST passes the name as sent (TASK-1240)
-  if (strncasecmp_P(field, PSTR("mqtt"), 4) == 0)   pendingSideEffects |= SIDE_EFFECT_MQTT; // defer MQTT restart to flushSettings()
+  if (strncasecmp_P(field, PSTR("mqtt"), 4) == 0)   sideEffects |= SIDE_EFFECT_MQTT; // defer MQTT restart to flushSettings()
 
   // TASK-564: no-op detection. If the cascade above produced no change to the
   // OTGWSettings struct, this update is identical to the current state — skip
-  // the dirty mark, restore pendingSideEffects to its pre-call value, and do
+  // the dirty mark, drop this call's bits (they were never published), and do
   // NOT restart the debounce timer (which would have triggered a wasted flash
   // rewrite). Verified by smoke test toggling satblemac twice with the same
   // empty value: only one would-be flush fires.
-  if (platformSettingsNoopUnchanged(&settings, sizeof(settings))) {
-    pendingSideEffects = pendingSideEffectsSnapshot;
+  if (settingsFingerprint(&settings, sizeof(settings)) == settingsFp) {
     DebugTf(PSTR("[Settings] no-op skip: field[%s] equals current value, no flush scheduled\r\n"), field);
     return;
   }
@@ -1583,6 +1611,10 @@ void updateSetting(const char *field, const char *newValue)
 
   if (strncasecmp_P(field, PSTR("SAT"), 3) == 0) satEchoRearm();   // TASK-3129: a changed SAT setting reaches the broker while SAT is held back too (every SAT-prefixed key counts, also SATble* and the API key: one extra pass that publishes nothing new)
 
+  // TASK-3405: publish in this order, struct change (above), bits, dirty mark. The flush claims the flag first and the bits
+  // second, so whatever it writes holds every change that was published before its claim, and a mark that lands later
+  // stays for the next flush.
+  if (sideEffects) pendingSideEffects |= sideEffects;
   settingsDirty = true;
   RESTART_TIMER(timerFlushSettings);
 

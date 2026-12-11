@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.0-beta.603
+**  Version  : v2.0.0-beta.604
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -1348,7 +1348,7 @@ static void handleSAT(const char words[][API_WORD_LEN], uint8_t wc, HTTPMethod m
         snprintf_P(fld, sizeof(fld), PSTR("SATblebindkey%d"), idx); updateSetting(fld, bk);    wrote = true;
       }
       if (!wrote) { sendApiError(400, F("Provide at least one of mac, label, bindkey")); return; }
-      writeSettings(false);
+      // updateSetting() armed the 2 s settings flush on the loop task; this handler runs on async_tcp and must not write settings.ini itself (TASK-3405)
       // No user-supplied text echoed (avoids JSON-escaping the label); client GETs to read back.
       char msg[80];
       snprintf_P(msg, sizeof(msg),
@@ -1365,7 +1365,6 @@ static void handleSAT(const char words[][API_WORD_LEN], uint8_t wc, HTTPMethod m
       snprintf_P(fld, sizeof(fld), PSTR("SATblemac%d"), idx);     updateSetting(fld, "");
       snprintf_P(fld, sizeof(fld), PSTR("SATblelabel%d"), idx);   updateSetting(fld, "");
       snprintf_P(fld, sizeof(fld), PSTR("SATblebindkey%d"), idx); updateSetting(fld, "");
-      writeSettings(false);
       sendCorsOriginHeader();
       webSend(200, F("application/json"), F("{\"status\":\"cleared\"}"));
     }
