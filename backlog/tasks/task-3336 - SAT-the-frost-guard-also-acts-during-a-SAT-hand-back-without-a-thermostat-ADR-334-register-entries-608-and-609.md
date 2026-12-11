@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@otgw-dev'
 created_date: '2026-12-09T22:10:39Z'
-updated_date: '2026-12-11T01:01:51Z'
+updated_date: '2026-12-11T01:38:03Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -61,4 +61,8 @@ lane otgw-dev started 2026-12-11, worktree wt-otgw-dev
 2026-12-11 02:0x otgw-dev: rebased onto origin/dev 4c07ca696 (one banner-conflict round, task-file notes merged), commit 2068f1713, bump beta.594 (origin/dev is beta.593). evaluate.py --quick: exit 0, 111 checks, 104 passed, 0 warnings, 0 failed. tests/test_sat_frost_guard.py after the rebase: see the next note. Open: AC2 (needs the TASK-3036 flag bFlowTempMissing, wired in when that lane lands: owner input then also takes the flow flag), AC8 bench (build slot and bench-tester via coordinator).
 
 Correction: AC9 un-ticked again. It also names the run_scripts gate (python scripts/run_tests.py, the full tests folder); that runs once on the final rebased head overnight on the coordinator's word, not now. evaluate --quick 0 failed and the bump are done; test_sat_frost_guard.py after the rebase = 34 OK.
+
+2026-12-11 02:4x otgw-dev: PUSHED to origin/dev as b2e3ab6dd (code af0d3fd6a, beta.594). Bench (bench-tester on .76, build be68d68, ledger OTGW-field-data/_builds/2.0.0-beta.594+be68d68.md, evidence OTGW-field-data/bench-76/2026-12-11_594_be68d68/, relayed by the coordinator): hand-back without thermostat, room 5.0 simulated through /api/v2/sat/externaltemp: frost guard on CS=30 CH=1, off at 7.5, 2 cycles PASS; SAT healthy: no action over 92 s PASS; SAT off: unchanged PASS; settings 169 keys deep-equal, no crashlog, bootcount 7 to 9. 'git diff --stat be68d681d HEAD -- src/' is empty: the pushed source is identical to the benched build.
+
+Limits recorded from the bench report: (1) 'user CS owns' is evidenced only in the SAT-off variant, because with SAT enabled a user CS cannot be set (409). (2) The debug text 'frost guard on ... SAT off' is stale wording when SAT is enabled in a hand-back; the behaviour is correct; the wording is not changed now (it would change the binary); the coordinator makes it a small separate item. (3) The 6-7 C hold band and a real MQTT publish were not bench-covered. Still open: AC2 (flow case, needs the TASK-3036 flag), AC8 Classic half (not testable on .63 without simulation, question to Robert later), AC9 (full tests folder overnight).
 <!-- SECTION:NOTES:END -->
