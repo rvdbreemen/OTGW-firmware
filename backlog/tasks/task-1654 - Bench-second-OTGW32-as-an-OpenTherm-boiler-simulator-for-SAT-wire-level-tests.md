@@ -5,7 +5,7 @@ status: To Do
 assignee:
   - '@claude'
 created_date: '2026-11-05T07:00:00Z'
-updated_date: '2026-12-11T11:24:09Z'
+updated_date: '2026-12-11T11:34:16Z'
 labels:
   - sat
   - bench
@@ -44,4 +44,6 @@ Robert 2026-11-05 (session): parked to 2.1.0: the wire-level bench (second OTGW3
 2026-12-11 otgw-docs, on the coordinator's order, no status change. What changed since the parking of 2026-11-05 ('replay plus field validation suffice for now'): TASK-3036 AC2 (bench of the flow hand-back and its resume) needs the flow feed (MsgID 25) on the bench, and a replayed line never reaches it. Source, read by me at origin/dev 810fcd417: docs/sat/bench-simulator-1412-20.md section 2, table row 'Flow MsgID 25 and return MsgID 28 feeds: No' (satFeedEventForFrame() in SATboilerFeed.h returns None for a replayed frame; test tests/test_sat_flow_return_validity.py test_only_a_boiler_reply_refreshes_the_flow), and the SAT simulation returns the feed class Valid always, for the flow at SATcontrol.ino:3111 (satFlowFeedClass) and for the return at :3118 (satReturnFeedClass). Honest nuance: the limit itself was already known on 2026-11-05, the description of this task says 'replay cannot reach the flow/return feeds'. What is new is that an acceptance criterion of a 2.0.0 task (TASK-3036 AC2) now depends on exactly that feed, so the premise that replay is enough for 2.0.0 no longer holds for that case. This task still needs a second board and wiring from Robert (AC2 and AC3 open); the options for TASK-3036 AC2 are put to Robert as one DM.
 
 2026-12-11 otgw-docs, on the coordinator's order, no status change: TASK-1654 stays To Do and is not built. Robert answered B in DM 1580906614490136617 on the evidence question of TASK-3036 AC2, so option A of that question (build a second OTGW32 as boiler simulator for this) was not chosen. The coordinator relays that Robert said afterwards in chat that we do not build our own boiler simulator; relayed, his words not seen by otgw-docs, to be quoted verbatim when supplied. The field check of the three flow hand-back parts moved to TASK-3409 (milestone 2.1.0, needs-hardware). Nothing in this task is ticked or changed; milestone stays 2.1.0.
+
+2026-12-11 otgw-docs, on the coordinator's order, no status change. Robert, interactive 12:19, typed in the coordinator chat, exact words as relayed by the coordinator, typos as typed: "Doe mij eens een inschattingwe gaan taak 1654 een eigen ketelesimulator bouwen niet doen." Reading (ours, not his words): TASK-1654, building our own boiler simulator, is not done; the first words ask the coordinator for an estimate whose subject is not in this line. This replaces the earlier relayed note, whose words were not seen. Task stays To Do, milestone 2.1.0, nothing ticked.
 <!-- SECTION:NOTES:END -->

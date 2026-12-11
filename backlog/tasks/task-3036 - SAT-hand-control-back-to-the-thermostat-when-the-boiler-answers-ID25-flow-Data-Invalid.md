@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - otgw-dev
 created_date: '2026-11-22T16:43:00Z'
-updated_date: '2026-12-11T11:24:03Z'
+updated_date: '2026-12-11T11:34:49Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -28,7 +28,7 @@ Source: entry 471 in the private SAT register (Sergeant D, Q-470a answer 1: an I
 - [ ] #2 Bench on .63 with the SAT simulator
 - [x] #3 Blocked until Sergeant D answers Q-471a: entry 471 replaces entries 218/241 (today flow Data-Invalid / 60 s stale = flow missing: PWM idle, continuous setpoint, SAT keeps control; SATcontrol.ino:3045-3052, :3105-3109) and the 60 s timeout is confirmed; the answer is recorded as an entry before coding
 - [ ] #4 An ID25 (flow) Data-Invalid answer, or a flow stale for more than 60 s (entry 241's limit), stops SAT and hands control back to the thermostat (entry 472), with a narrate line and an MQTT status; this replaces the keep-control flow-missing behaviour of entries 218/241 (SATcontrol.ino:3045-3052, :3105-3109)
-- [ ] #5 When a valid flow returns, SAT re-enters through its normal start path (our interpretation, marked as such in the code comment and the ADR; Sergeant D did not decide it)
+- [ ] #5 When a valid flow returns after a flow hand-back, SAT resumes in the mode it had before the hand-back (continuous, or PWM if it was in PWM), as in register entry 624 and ADR-333; this replaces the earlier 'normal start path' wording
 - [ ] #6 Entries 471 and 472 are cited in the code comment, the task and the commit; an ADR via adr-kit that supersedes the flow-missing part tied to entries 218/241
 <!-- AC:END -->
 
@@ -109,4 +109,6 @@ Waiver AC2 (Robert, DM 1580906614490136617): "B" for "Die drie delen laten verva
 2026-12-11 otgw-docs, risk and follow-up for the waiver of AC2 (for the Final Summary, which then points at the waiver line instead of repeating it). Risk that stays: there is no hardware proof for the three parts that need a boiler on the wire; a fault in 'valid flow without hand-back' stays invisible until a field unit shows it. Follow-up: TASK-3409 (field check on a unit with a boiler, milestone 2.1.0, label needs-hardware, not in the 2.0.0 stable gate unless Robert says so). TASK-1654 stays To Do and is not built.
 
 2026-12-11 otgw-docs, state of every AC after the waiver, strictly by what is on origin/dev 2c876cad2 (nothing ticked in this batch; readings of the tree and the task file). AC1 open: no host test of the flow hand-back is on origin/dev (a name search of tests/ for handback, flow_feed, id25, flow_gate and flow_missing finds only test_sat_disable_handback.py and test_sat_handback_wording.py, which I did not open); the 26 loop, 15 hand-back and 11 resume tests are otgw-dev's lane count and are not on origin/dev. Needs: the lane pushed, and the host test run red on the old code and green on the fix with the output quoted. AC2 waived (line above), stays unticked. AC3 already ticked (Q-471a, entry 472). AC4 open: origin/dev still has the keep-control flow-missing path (SATcontrol.ino:3162 returns 0.0f for a flow that is not fresh, :4710 NAN; grep: satFlowFeedClass 5 hits, bFlowTempMissing 0 hits, SAT_FLOW_NEVER_GRACE_MS 0 hits, no flow hand-back word in any .ino). Needs: the fix on origin/dev, and its narrate line and MQTT status shown by a host test or capture. AC5 open and its text is stale: it says 'normal start path', entry 624 and ADR-333 (Accepted 2026-12-11, f0dad3ac6) say SAT resumes in the mode it had. Needs: the AC wording replaced (Robert or the coordinator decides), the code on origin/dev and the resume host tests. AC6 open: the ADR half is evidenced (ADR-333 Accepted 2026-12-11 on origin/dev; the AC says 'supersedes' but no earlier ADR held the entry 218/241 rule, so ADR-333 replaces it, architect note of 2026-12-07); the other half, entries 471 and 472 cited in the code comment and the commit, needs the code on origin/dev. So Done needs AC1, AC4, AC5 and AC6 with evidence from the session that produces them; AC2 is covered by the waiver.
+
+2026-12-11 otgw-docs, on the coordinator's order: AC5 reworded. Old AC5 text, verbatim: 'When a valid flow returns, SAT re-enters through its normal start path (our interpretation, marked as such in the code comment and the ADR; Sergeant D did not decide it)' New AC5: 'When a valid flow returns after a flow hand-back, SAT resumes in the mode it had before the hand-back (continuous, or PWM if it was in PWM), as in register entry 624 and ADR-333; this replaces the earlier 'normal start path' wording' Reason: entry 624 and ADR-333 (Accepted 2026-12-11) say SAT resumes in the mode it had; the old wording was our interpretation, marked as such. AC6 was removed and re-added with its text unchanged, verbatim: 'Entries 471 and 472 are cited in the code comment, the task and the commit; an ADR via adr-kit that supersedes the flow-missing part tied to entries 218/241' (to keep the numbering; both stay unchecked).
 <!-- SECTION:NOTES:END -->

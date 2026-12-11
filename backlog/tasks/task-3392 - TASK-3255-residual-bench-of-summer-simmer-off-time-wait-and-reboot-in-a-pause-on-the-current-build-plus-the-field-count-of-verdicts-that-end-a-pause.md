@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-10T22:10:04Z'
-updated_date: '2026-12-11T00:23:55Z'
+updated_date: '2026-12-11T11:33:20Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -33,4 +33,10 @@ Follow-up of TASK-3255 (SAT PWM pauses through a full heating-off and resumes af
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-11 recorded by otgw-docs from the coordinator's report (counts NOT re-run by otgw-docs): field count of PWM pauses is done, verdict INSUFFICIENT DATA. The decision line was fixed before the run: more than 1 in 4 pauses with burn >= 180 s ending in continuous, pooled, >= 3 testers and >= 20 pauses, then Q-PWMPAUSE1b. Result: 6 remote-telemetry units on builds 558 to 584 (all with the narration strings), 46 pauses, 4 with burn >= 180 s (3 units), 0 of 4 ended in continuous; all 46 are cold-cutoff pauses; 0 'PWM ended' lines in all narration. Tester capture folders excluded (all older than beta.540 or no data). Caveats: lost-item reports on every qualifying pause (counts same with and without), coverage gaps up to 54 h on three units, unit owners not known to be distinct, one burn (8 Dec) without a verdict line. Evidence files are local to the coordinator (t3392/ output.md, aggregate.txt, t3392_count.py); no unit ids in this note. No question to Sergeant D follows; recount when more post-beta.540 pauses exist. No AC ticked, status unchanged.
+
+Waiver AC3 (Robert, interactive 12:25): "taak 3392: afsluiten" for "Field count on real-boiler captures (not bench or simulation data), method as in the TASK-3255 notes: per pause the burn before it, keep burns of 180 s or more, the cycle verdict at the flame-off (UNDERHEAT_PWM against the others), whether 'Control mode: continuous (the last PWM cycle stayed under the setpoint, PWM ended)' follows within 1 s, and the tail cross-check; the decision line and the noise floor are written down before the count; unit-hours and number of pauses are quoted"
+
+Waiver AC4 (Robert, interactive 12:25): "taak 3392: afsluiten" for "Q-PWMPAUSE1b goes to Sergeant D through BlueFlame, one question per message, only if the count passes the decision line; his answer is recorded in the register before any code, and a task for a behaviour change follows only from it"
+
+2026-12-11 otgw-docs, on the coordinator's order: context of the two waiver lines above. Robert, interactive 12:25, typed in the coordinator chat, exact words relayed by the coordinator: 'taak 3392: afsluiten'. Reading by the coordinator (not Robert's words): close the field count now, option B of the question draft D2; this covers AC3 and AC4 only. AC1 and AC2 are the bench ACs for the bench-tester and are NOT covered by his words; they stay open, so this task is not Done by the waivers alone. Risk that stays: how often a PWM pause ends in continuous after a long burn is unknown. The count of 2026-12-11 (note above, not re-run by otgw-docs) found 46 pauses on 6 units, 4 with a burn of 180 s or more, 0 of those 4 ended in continuous, all 46 were cold-cutoff pauses; that is below the decision line (INSUFFICIENT DATA). The fallback is continuous mode, as before TASK-3255 (ADR-323). Follow-up: TASK-3410 (recount, milestone 2.1.0). Known issue for the stable notes (TASK-1740 AC8), proposed sentence for the notes draft, which the comms session owns: 'When SAT pauses its on/off cycling (PWM) at a cold cutoff after the flame has burned for 180 seconds or more, it may end the pause by returning to continuous mode, as it did before the pause was added. In the 46 pauses counted so far on 6 units, 4 had such a long burn and none of them did this, but four cases are too few to say how often it happens; the count is repeated when more data exists.'
 <!-- SECTION:NOTES:END -->
