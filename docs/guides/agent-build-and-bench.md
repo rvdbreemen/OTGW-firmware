@@ -143,12 +143,7 @@ heap-frag soak, TASK-934):
   <ip> -DurationSeconds <N> -Topic "otgw-firmware/stats/#"` → one merged
   transcript (telnet debug + MQTT stream + browser devtools + crashlog + HTTP
   probes).
-- **Soak preflight: a bench-owned MQTT broker** (Robert, DM 1575388089852108851, 2026-11-26, "A"). Before the soak clock starts, the unit under soak reports
-  `mqttconnected=true` against a broker the bench owns: `otgw-bench-mqtt`, started for this run and removed afterwards. The production NAS broker is not a soak
-  dependency. `mqttconnected` is a counted PASS criterion: at least 99 % of the health samples of the soak must show it true. If it is false at the start,
-  switch the unit to the bench broker then: save `/api/v2/settings` first, restore it after the soak, and record the switch in the board file. Evidence: the
-  overnight soak of 2026-11-25/26 had 0 of 247 health samples MQTT-connected (`OTGW-field-data/_retro/2026-11-26.md`, finding 3), so the MQTT paths were not
-  soaked at all.
+- **Soak preflight: the fixed bench MQTT broker** (Robert, DM 1575388089852108851, 2026-11-26, "A"; owner and check: Robert, interactive 14:30, 2026-12-11, question 23, "C: vast met eigenaar + check"). The bench broker is one fixed container on the NAS, `otgw-bench-mqtt` (address and details under "Bench broker" below). It runs all the time: no run starts it and no run stops or removes it, and `otgw-bench-tester` owns it. Before every soak clock starts, the bench-tester checks that each unit under soak reports `mqttconnected=true` and has the bench broker's host and port in `MQTTbroker` and `MQTTbrokerPort` of its settings, so it is not connected to the production broker (read only those two keys; the settings file holds secrets). The check is `OTGW-field-data/_bench_tools/soak_mqtt_preflight.py` (read-only, exit 1 on any FAIL). The bench-tester puts the result in the build ledger (`OTGW-field-data/_builds/<build>.md`, type bench), naming the unit or units, the broker and PASS or FAIL; a soak whose clock started without that line is not evidence. `mqttconnected` is a counted PASS criterion: at least 99 % of the health samples of the soak must show it true. If the check fails at the start, switch the unit to the bench broker then: save `/api/v2/settings` first, restore it after the soak, and record the switch in the board file. Evidence: the overnight soak of 2026-11-25/26 had 0 of 247 health samples MQTT-connected (`OTGW-field-data/_retro/2026-11-26.md`, finding 3), so the MQTT paths were not soaked at all.
 - **Heap soak (TASK-934):** watch `otgw-firmware/stats/min_max_block`,
   `/maxblock_lt2k…ge16k`, `/max_loop_gap_ms` and the gating counters
   (`/drip_slowmode`, `/mqtt_drops`, `/ws_drops`, `/enter_*`). Telnet `z` zeroes the
@@ -199,7 +194,8 @@ Rules:
 - **Bench broker = the NAS (192.168.88.36:1883), since 2026-11-21 01:27 (TASK-2986).** Container
   `otgw-bench-mqtt` (eclipse-mosquitto, `--restart unless-stopped`, host network), config and log in
   `/volume1/docker/otgw-bench/broker/`, anonymous, no persistence, listener on the NAS LAN IP only (the
-  older `mosquitto-mqtt` container on the NAS keeps 127.0.0.1:1883; leave it alone). The bench units (.61,
+  older `mosquitto-mqtt` container on the NAS keeps 127.0.0.1:1883; leave it alone).
+  It is a fixed container: `otgw-bench-tester` owns it, and nobody stops, removes or recreates it (Robert, interactive 14:30, 2026-12-11, question 23, "C: vast met eigenaar + check"). The bench units (.61,
   .63) have `mqttbroker` 192.168.88.36. The `mqtt` job subscribes to whatever broker the unit itself uses:
   `scripts/nas-bench/mqttcfg.py` reads host, port, user and password from the unit's `/settings.ini`
   (a `.local` name is resolved by one mDNS query, the NAS resolver has no mDNS) and hands them to the
