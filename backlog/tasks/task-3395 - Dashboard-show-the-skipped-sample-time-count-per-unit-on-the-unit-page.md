@@ -1,10 +1,10 @@
 ---
 id: TASK-3395
 title: 'Dashboard: show the skipped sample-time count per unit on the unit page'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-10T22:41:50Z'
-updated_date: '2026-12-11T08:38:13Z'
+updated_date: '2026-12-11T08:40:59Z'
 labels:
   - remote-telemetry
   - dashboard
@@ -41,5 +41,5 @@ Push and visibility of the dashboard repo, read back by me (read-only): git ls-r
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
-AC1 to AC4 ticked on the evidence above (dashboard repo commits d3c641d and 00f6f12, tag v0.9.4, HANDOFF section 33, live check 7 of 7 PASS, 15 minute watch clean, all by dashboard-builder; the files, docs and two screenshots read by me). One stated deviation: the tooltip does not say UTC, on purpose. NOT verified: a unit with a count above 0 on live data (all 7 units are 0, so the tile is shown only on synthetic data); Firefox; Safari; touch or screen-reader reach of the tooltip; phones beyond the 390 px Chrome emulation; the content of the PNG files (I opened 2 of 7); the test and mutant numbers are his claims, not re-run by me. No AC text requires one of these. No waiver.
+AC1 to AC4 ticked on the evidence in the notes above (dashboard repo commits d3c641d and 00f6f12, tag v0.9.4, HANDOFF section 33, live check 7 of 7 PASS, 15 minute watch clean, all by dashboard-builder; the files, docs and two screenshots read by me; origin master 00f6f1289, tag v0.9.4 and PRIVATE visibility read back by me on 2026-12-11). AC1 deviation, named: the AC text reads '... with a short text that says what it counts (sample times skipped because they were not a valid time, last 30 UTC day rows)'; the tooltip reads 'Sample times of this unit that were not a valid time and were left out of every figure. Counted over the last 30 day rows of the aggregate.' and does not say UTC, on purpose (the 0.9.3 dashboard rule that no page says UTC; the mutant skipped-tooltip-says-utc pins it; docs/api.md and docs/statistics-catalog.md say UTC). Coordinator reading, 2026-12-11: the parenthetical describes what the text must say it counts (invalid sample times over the last 30 day rows), it does not require the word UTC on the page, so AC1 is met in substance. The AC text is left verbatim. NOT verified: a unit with a count above 0 on live data (all 7 units are 0, so the tile is shown only on synthetic data); Firefox; Safari; touch or screen-reader reach of the tooltip; phones beyond the 390 px Chrome emulation; the content of the PNG files (I opened 2 of 7); the test and mutant numbers are dashboard-builder's claims, not re-run by me. No AC text requires one of these. No waiver.
 <!-- SECTION:FINAL_SUMMARY:END -->
