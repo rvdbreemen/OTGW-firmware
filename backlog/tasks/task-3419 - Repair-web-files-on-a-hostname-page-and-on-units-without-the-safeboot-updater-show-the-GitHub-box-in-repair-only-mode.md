@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-11T14:07:55Z'
-updated_date: '2026-12-11T14:35:23Z'
+updated_date: '2026-12-11T21:31:51Z'
 labels:
   - webui
   - needs-maintainer-ok
@@ -25,11 +25,11 @@ Follow-up of TASK-3383, found by otgw-webui and put to the backlog by the coordi
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Red first: a host test in the update-github-source / update-orchestrator style fails on the current code and passes on the fix: for a unit with match=false that meets the four conditions of ADR-341 Decision 1, preflight() with a hostname that is not an IPv4 address (:909) and preflight() with s.sb false (:904) leave the GitHub box visible; today blockOne() hides it, so no repair offer can appear
-- [ ] #2 In both cases the GitHub box works in repair-only mode: the only offer possible is 'Repair web files (<version>)'; a newer release is not offered and no firmware step runs (planFor from 'fs' only); the existing note about the hostname or about USB firmware updates stays on the page
-- [ ] #3 The one-action firmware update stays off in both cases: a test asserts that the start button for a firmware update stays disabled and that the page offers no install of a newer release; the cases :901 and :903 are unchanged
+- [ ] #1 Red first: a host test in the update-github-source / update-orchestrator style fails on the current code and passes on the fix: for a unit with match=false that meets the four conditions of ADR-341 Decision 1, preflight() with a hostname that is not an IPv4 address (the blockOne call at update.html:938 on origin/dev 5507e87c7, was :909) leaves the GitHub box visible; today blockOne() hides it, so no repair offer can appear
+- [ ] #2 On a hostname page the GitHub box works in repair-only mode: the only offer possible is 'Repair web files (<version>)'; a newer release is not offered and no firmware step runs (planFor from 'fs' only); the existing note about the hostname stays on the page
+- [ ] #3 On a hostname page no plan whose from is other than fs can start, and no newer release is offered for install; the other blockOne cases, the partition layout that does not fit (update.html:930, was :901) and the unit that takes a firmware image directly (:932, was :903), are unchanged
 - [ ] #4 One browser test asserts the repair offer text on a hostname page; webui tests run one file per node --test call; the new texts exist in EN and NL (de and el only if those packs are touched anyway)
-- [ ] #5 Hardware check by otgw-bench-tester on a unit with a deliberately old filesystem: the update page opened by its .local name offers the repair, Install ends with match=true and fs_hash equal to the manifest githash; the same on a unit without the safeboot updater where one exists on the bench (if none exists, the Final Summary says so). If the web-files step cannot run by hostname, the finding is written in the task and the scope of AC2 is decided again before code
+- [ ] #5 Hardware check by otgw-bench-tester on a unit with a deliberately old filesystem: the update page opened by its .local name offers the repair, Install ends with match=true and fs_hash equal to the manifest githash. If the web-files step cannot run by hostname, the finding is written in the task and the scope of AC2 is decided again before code
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -48,4 +48,6 @@ AC wording conflict, for docs after Robert's decision (not changed here): AC3 sa
 Not verified: anything on hardware. The restart after the web-files write by .local name (mDNS comes back, the browser resolves the name again, doVerify waits up to 120 s) is shown first by the AC5 bench run opened by the .local name; if it fails there, AC5 already says the scope of AC2 is decided again before code.
 
 Correction to the architect plan note above (otgw-architect, 2026-12-11, read on origin/dev 55160b269). (1) The ADR-341 Decision 4 settings download does exist, as settings.ini, not /api/v2/settings (reported by otgw-webui, lines verified): ghSaveSettings() (update.html:1083) fetches PAGE_BASE + 'settings.ini' (:1084), PAGE_BASE is the page's own path (:766), and ghInstall() (:1095) calls it at :1101 behind the checkbox ghBackup (:125, on by default, ADR-321 item 8). It is relative to the page's origin, so it works the same by hostname or by IP. That the repair goes through ghInstall() is otgw-webui's statement: update.html on 55160b269 has no repair code yet (grep for repair: no hit). (2) The implementation pointer 'removing only the blockOne call leaves Install disabled' is right for the file path only: #oneStart (:996) is gated by refreshStart(). The GitHub path is not: ghInstall() checks only p.block (:1117) and then calls go(plan.from) (:1120) without p.start or hostReachable(). On that path the hidden #oneIntake (it holds #ghBox, :117-118) is the only IPv4 gate today. So removing the blockOne call at :909 alone would let a newer release start the full update, safeboot handover included, on a hostname page. The fix must check in ghInstall() that a plan with from other than fs does not start on a hostname page; that is the intent of AC3.
+
+Scope decided by Robert, interactive 2026-12-11 22:28 (the coordinator's stamp, relayed; no Discord link). His option, verbatim as the tool returned it: "Alleen hostname, 2.1.0 (Recommended)". Read as: repair-only mode on a hostname page only; the case of a unit without the safeboot updater (!s.sb) drops out of scope (the architect's note above: a unit that meets ADR-341 Decision 1 cannot reach it); milestone stays 2.1.0 and priority low; the label needs-maintainer-ok stays until Robert says go for implementation (his option text said so). Docs rewrote AC1, AC2, AC3 and AC5 after this answer (AC3 per the architect's suggestion); no AC was ticked, AC4 is unchanged. The line numbers in the ACs are those of origin/dev 5507e87c7, after TASK-3383 landed (e1ce26f1e): hostname case update.html:938 (was :909), partition layout :930 (was :901), firmware image directly :932 (was :903), no safeboot :933 (was :904, out of scope, untouched); the reverse-proxy branch at :934 only adds a note and is not a blockOne case. This is a scope decision, not a SAT decision: no register entry.
 <!-- SECTION:NOTES:END -->
