@@ -7,7 +7,7 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-02T22:52:00Z'
-updated_date: '2026-12-11T14:20:55Z'
+updated_date: '2026-12-11T14:25:59Z'
 labels:
   - telemetry
   - firmware
@@ -28,7 +28,7 @@ Robert 2026-12-02 23:51: remote telemetry must be disabled when the unit has no 
 - [ ] #1 firmware: with no PSRAM the opt-in cannot be turned on by settings, REST or MQTT/import, and an existing opt-in is ignored (off), host test red on current code then green
 - [x] #2 web UI: on a board without PSRAM there is no Remote telemetry card and no visible header chip; with PSRAM nothing changes
 - [ ] #3 onboarding/first-run: the telemetry question/dialog is skipped with no PSRAM, shown with PSRAM; evidence on a no-PSRAM and a PSRAM unit (bench-tester)
-- [ ] #4 docs and consent text consistent with the hidden card of TASK-3369: docs/guides/remote-telemetry.md says that a board without PSRAM has no Remote telemetry card and no notice and no longer quotes rtel.no_psram or the v2.js lines of the old card; the FAQ and chapter 3 of the manual stay consistent with that; the consent text is never shown on such a board
+- [x] #4 docs and consent text consistent with the hidden card of TASK-3369: docs/guides/remote-telemetry.md says that a board without PSRAM has no Remote telemetry card and no notice and no longer quotes rtel.no_psram or the v2.js lines of the old card; the FAQ and chapter 3 of the manual stay consistent with that; the consent text is never shown on such a board
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -59,4 +59,8 @@ AC2 evidence (otgw-ux-designer, 2026-12-04 00:3x, docs-only). Web UI part is on 
 What I read on origin/dev 50a0cdb2a today. The hide change TASK-3369 is on dev (commit fdd51b087; its own task notes say landed on dev at 92d6041bc). src/OTGW-firmware/data/v2.js and the webui folder no longer hold rtel.no_psram: the only no_psram keys left are sensors.rec_no_psram_warning (v2.js:1125, used at :6900), which belongs to the local recorder. docs/guides/remote-telemetry.md still describes the old card: line 89 (the card shows its title and one sentence, rtel.no_psram at v2.js:224, card code v2.js:10169-10175), line 104 (builds after beta.522 hide the badge and show no card controls) and line 117 (No-PSRAM card changed after beta.522, seen only in screenshots of a fake device). Still correct: guide lines 16 and 82, FAQ line 27 and manual chapter 3 line 90 (they say there is no remote telemetry option on such a board; none mentions a notice). CHANGELOG Unreleased line 15 already names the hidden card (TASK-3369); line 144 is the TASK-3214 entry of an older beta and is history, left as it is.
 
 Evidence and limits: no build ledger line in OTGW-field-data/_builds names TASK-3369 (grep run today), so the landing is shown by the commit and the task's own ticked ACs, not by a ledger bench line. Not verified by me: that fdd51b087 is inside a published build. The fix is a docs commit on docs/guides/remote-telemetry.md lines 89, 104 and 117 by otgw-docs under a docs slot; it is not part of this backlog-only push. AC1 and AC3 stay open as before; the status stays In Review.
+
+2026-12-11 otgw-docs, docs commit under the coordinator's slot: AC4 ticked on the evidence of that diff. docs/guides/remote-telemetry.md lines 89, 104 and 117 rewritten (4 insertions, 3 deletions): the old card text and its translations are described as history, the new bullet says that since TASK-3369 a board without PSRAM has no card, no title, no notice, no links, the header badge hidden and no telemetry question offered; the badge line cites the current label lines and telBadgeState. A grep of the guide for rtel.no_psram and for the three old v2.js line cites returns 0. The v2.js lines now cited were opened on origin/dev 14da25f2b: rtelCardShown :10416 (used at :5375), refreshRtelCard :10437, telBadgeState :10286 to :10287, telAskNeeded :10280, telOffered :10276, badge labels :226 to :228.
+
+Limits, as asked by the coordinator: no build ledger line names TASK-3369, and I did not verify that fdd51b087 is inside a published build; the TASK-3369 AC for that stays with its owner. Not changed and not re-checked: the other v2.js:line citations in the guide (for example the beta.522 bullet at v2.js:216 and the dialog text at v2.js:202) may have shifted with the code. The consent text in the firmware is untouched. Test run this session: tests/webui/remote-telemetry-guide-link-3136.test.mjs (it reads the guide path), one file, 2 pass, 0 fail. AC1 and AC3 stay open; status stays In Review.
 <!-- SECTION:NOTES:END -->
