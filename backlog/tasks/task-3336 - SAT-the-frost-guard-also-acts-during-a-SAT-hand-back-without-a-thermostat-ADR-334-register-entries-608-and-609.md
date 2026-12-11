@@ -3,10 +3,11 @@ id: TASK-3336
 title: >-
   SAT: the frost guard also acts during a SAT hand-back without a thermostat
   (ADR-334, register entries 608 and 609)
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - otgw-dev
 created_date: '2026-12-09T22:10:39Z'
-updated_date: '2026-12-10T07:02:41Z'
+updated_date: '2026-12-11T00:02:49Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -52,4 +53,6 @@ ADR-334 stays Proposed until these host tests are green on the real code; Robert
 Scope guard (architect, 2026-12-09 23:16): the owner input is SAT enabled AND NOT (state.sat.bOutsideTempMissing OR state.sat.bFlowTempMissing), plus the existing user-CS term. Do NOT reuse the wider expression handedBack = state.sat.bOtLinkLost || state.sat.bOutsideTempMissing from satDisable() (SATcontrol.ino:4303, origin/dev 56548a581; bOtLinkLost is set at :4422): the OpenTherm-loss hand-back is outside register entries 608/609, and without an OT link the guard's CS=30 cannot reach the boiler anyway. Recorded as ADR-334 OQ5; not part of this task. Register entries this task rests on: 460, 461, 485, 608, 609 (release 2.0.0).
 
 2026-12-10 otgw-architect: ADR-334 is Accepted (Robert, interactive 08:01 via the BlueFlame session, relayed by the coordinator: "A: Nu accepteren (Recommended)"). The 6 host tests and the bench stay the ACs of this task; the flow case activates only once TASK-3036 (ADR-333, still Proposed: its Sergeant D questions OQ1, OQ4, OQ5, OQ6 are being asked) lands. Open follow-ups kept from the ADR: OQ1 field data on what the boiler does by itself during a hand-back without a thermostat; OQ2 BlueFlame informs Sergeant D.
+
+lane otgw-dev started 2026-12-11, worktree wt-otgw-dev
 <!-- SECTION:NOTES:END -->

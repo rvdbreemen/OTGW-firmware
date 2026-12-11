@@ -4,10 +4,11 @@ title: >-
   SAT: the end-of-cycle OVERSHOOT verdict switches continuous to PWM during a
   heating-off (cold cutoff, summer, valves closed), which entries 410/417 forbid
   for the live rules (Q-VERDICT1)
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - sat-verdict
 created_date: '2026-12-07T06:50:44Z'
-updated_date: '2026-12-10T22:26:40Z'
+updated_date: '2026-12-11T00:01:35Z'
 labels:
   - sat
   - needs-sergeant-d
@@ -42,4 +43,6 @@ Open and NOT his words: the start edge and the end edge of 'the flame seconds af
 2026-12-09 (otgw-docs): Robert set the release for the Q-VERDICT1 answer: '2.0.0' (Discord 1580088511653093379, 06:07 local, a reply to BlueFlame's release question for Q1). Recorded as register entry 607 (private register, pushed as 7311f77); read as the release for entry 604 only, our interpretation of a bare answer. The milestone 2.0.0 of this task now stands on that answer, not only on the architect's advice. Still open: the start edge and end edge of the ignored flame seconds (entry 604).
 
 Implementer note 2026-12-10 23:2x (otgw-docs; the key option is the coordinator's and otgw-architect's reading, not a recorded decision; entry 604 not re-read for this note; lines opened on origin/dev 2ec6873be): key the ignored flame seconds of the end-of-cycle verdict on 'SAT heating off' (option B) on the three heater-off paths: cold cutoff SATcontrol.ino:8965-8968 (coldCutoff branch, satPwmPauseOnHeaterOff at :8968), summer simmer :8703-8712 (satPwmPauseOnHeaterOff at :8705), valves closed :8720-8728 (:8723). NOT on a control setpoint value of 10: SAT_MIN_SETPOINT is 10.0 (SATcontrol.ino:140) and the PWM OFF phase also returns it (SATcontrol.ino:1717-1719, 'OFF phase', entry 230), reaches finalSetpoint through satApplyPWM (:8923) and is stored as _sat_lastControlCS (:8934), so a CS=10 test would also ignore flame seconds in a plain PWM OFF phase. Reason the burn can still be classified after a PWM exit: the comment at SATcycles.ino:1034-1036 says a switch out of PWM in the middle of a burn must not make that burn an OVERSHOOT verdict; a burn can therefore end in continuous after a PWM exit, which the register entry does not ask to ignore. The start edge and the end edge stay a question for Sergeant D (AC4).
+
+lane sat-verdict started 2026-12-11, worktree wt-sat-verdict
 <!-- SECTION:NOTES:END -->

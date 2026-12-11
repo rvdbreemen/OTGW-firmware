@@ -4,10 +4,11 @@ title: >-
   OTGW32 without stored WiFi: resolve the board and probe Ethernet before the
   WiFi setup portal, skip the portal on a wired link with an address (ADR-335;
   boot-path change, full bench before any push)
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - boot-3339
 created_date: '2026-12-09T22:50:10Z'
-updated_date: '2026-12-10T22:06:51Z'
+updated_date: '2026-12-11T00:01:56Z'
 labels:
   - network
   - otdirect
@@ -47,4 +48,6 @@ ADR-335 stays Proposed until AC 1-8 have passed; Robert accepts it, nobody else.
 Correction (architect, 2026-12-09): the guard AC is now #9 (replaced the old #3 after the TASK-1730 timing check); ADR-335 stays Proposed until every AC (#1-#9) has passed.
 
 Robert 2026-12-10, interactive 23:04: '3339 gating, 3338/3341/3342 niet'. This task is a blocker for 2.0.0 stable (TASK-1740 plan table 2.4); milestone 2.0.0 was already set.
+
+lane boot-3339 started 2026-12-11, worktree wt-boot-3339
 <!-- SECTION:NOTES:END -->

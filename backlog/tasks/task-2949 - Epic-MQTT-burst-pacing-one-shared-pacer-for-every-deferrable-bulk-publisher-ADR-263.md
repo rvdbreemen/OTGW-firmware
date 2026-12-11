@@ -3,10 +3,11 @@ id: TASK-2949
 title: >-
   Epic: MQTT burst pacing for 2.0.0: espMqttClient fork as source, segment bound
   in the library, one shared pacer (ADR-264, ADR-265, ADR-266)
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - release-hygiene
 created_date: '2026-11-20T10:54:00Z'
-updated_date: '2026-11-20T11:50:00Z'
+updated_date: '2026-12-11T00:02:32Z'
 labels:
   - mqtt
   - heap
@@ -31,3 +32,9 @@ Architecture epic (otgw-architect, 2026-11-20); milestone 2.0.0 by Robert's deci
 - [ ] #2 Bench on .61: TASK-2019 takeover recipe and TASK-1757 W/C/B boots show no probe drop of 10 KB or more inside MQTTclient.loop() (at=13 from=12), old-vs-new numbers in the subtask
 - [ ] #3 ADR-264 accepted (done 2026-11-20); ADR-265 and ADR-266 answered on all Open Questions and accepted by Robert, or rejected with the reason recorded
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+lane release-hygiene started 2026-12-11, worktree wt-release-hygiene
+<!-- SECTION:NOTES:END -->

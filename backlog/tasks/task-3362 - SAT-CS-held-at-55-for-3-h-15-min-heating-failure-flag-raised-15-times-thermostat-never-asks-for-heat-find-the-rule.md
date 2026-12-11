@@ -3,9 +3,11 @@ id: TASK-3362
 title: >-
   SAT: CS held at 55 for 3 h 15 min, heating-failure flag raised 15 times,
   thermostat never asks for heat (find the rule)
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - sat-evidence
 created_date: '2026-12-10T07:54:07Z'
+updated_date: '2026-12-11T00:00:43Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -28,3 +30,9 @@ Field finding of the daily telemetry pull of 10 Dec 2026 (build 2.0.0-beta.574+4
 - [ ] #4 Say what is not found: why the room rose only 0.2 C an hour at full output is not in the telemetry; list what would show it (a second sensor, valve state) without guessing a cause
 - [ ] #5 No fix design in this task: the Final Summary names the cause with file:line and the evidence per AC, and lists follow-up tasks for the coordinator to create; check the finding against the Sergeant D register at HEAD before any SAT behaviour is called a defect
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+lane sat-evidence started 2026-12-11, worktree wt-sat-evidence
+<!-- SECTION:NOTES:END -->

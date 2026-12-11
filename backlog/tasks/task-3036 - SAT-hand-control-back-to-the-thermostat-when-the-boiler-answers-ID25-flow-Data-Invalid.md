@@ -3,10 +3,11 @@ id: TASK-3036
 title: >-
   SAT: hand control back to the thermostat when the boiler answers ID25 (flow)
   Data-Invalid
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - otgw-dev
 created_date: '2026-11-22T16:43:00Z'
-updated_date: '2026-12-10T11:34:02Z'
+updated_date: '2026-12-11T00:03:06Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -74,4 +75,6 @@ Source: entry 471 in the private SAT register (Sergeant D, Q-470a answer 1: an I
 2026-12-10 12:3x otgw-architect: ADR-338 OQ1 (scope) resolved by entry 626 (Q-HANDBACK4 = A, both hand-backs; question 1580521524883099792, answer 1580545727308890244 reply-linked, read back over Discord REST). OQ3 (release of 622/624/626) asked as Q-REL1 (1580545799241207882); a reply followed without a reply link (1580545901640810570), not in the register, OQ3 stays open. OQ5 now waits on OQ3 and OQ6. Entry number 626 as announced by the coordinator; check it in the register before the push. ADR-338 stays Proposed.
 
 2026-12-10 12:3x otgw-architect: ADR-338 and ADR-333 Consequences get an Ordering block: a boiler fault is evaluated before the flow hand-back; TASK-3328 (fault stop) lands first or in the same build with an explicit fault-first check (coordinator sequencing 12:32). Lines opened: loop satRestartStep() :8444 / fault check :8618 on origin/dev 034f45d48 (SATcontrol.ino identical to 19ca0c318); :8488 / :8662 on lane/sat-close f8427bcb0; no hand-back branch reads the fault bit (outside :4529-4535, flow :4566-4580). Scoped to the flow hand-back: entry 623 gap (a) leaves the order against the outside-temperature and OT-loss hand-backs open, so 'before any hand-back' is not written.
+
+lane otgw-dev started 2026-12-11, worktree wt-otgw-dev
 <!-- SECTION:NOTES:END -->

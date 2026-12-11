@@ -4,9 +4,11 @@ title: >-
   SAT: after an outside-temperature hand-back SAT always resumes in continuous,
   also when it was in PWM; entry 426 says it continues in the mode it had
   (Q-START1)
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - otgw-dev
 created_date: '2026-12-07T06:55:27Z'
+updated_date: '2026-12-11T00:03:26Z'
 labels:
   - sat
   - needs-sergeant-d
@@ -27,3 +29,9 @@ Found by the TASK-2978 TLC model (rule START_4) and confirmed by a second reader
 - [ ] #2 If the answer is A: a host test on the real hand-back and takeover path shows PWM before the hand-back resumes in PWM (paused) and fails on the old code
 - [ ] #3 If the answer is B: the task is closed with the entry number and no code change
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+lane otgw-dev started 2026-12-11, worktree wt-otgw-dev
+<!-- SECTION:NOTES:END -->
