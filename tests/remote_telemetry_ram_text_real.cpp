@@ -16,11 +16,13 @@
 // section on a unit, and on the host reads these two constants through the stub block marked BOUNDS.
 //
 // Output, one line per case: "<NAME> ok" or "<NAME> FAIL <what>".
+//   SETUP_*         the harness is sound (fake map, token branch)
 //   CONTROL_*       the scan sees text that must stay (literal text, a fixed-shape answer); they pass today and after the whitelist
-//   *_NOT_RECORDED  the sentinel text that lives in RAM (or in the PSRAM-like range) must not be in the recording; FAIL today
-//   *_COUNTED       a text event that is dropped must be counted (remoteTelemetryDroppedItems goes up); FAIL today
-//   *_KEPT          literal text and fixed shapes stay
-// A RAM %s argument or tee segment may become the marker (Q1, Q5 of the design) or be dropped: both satisfy "not recorded".
+//   *_HANDLED       text that lives in RAM (or in the PSRAM-like range) is not in the recording AND the loss is visible: either the item
+//                   was counted as lost (remoteTelemetryDroppedItems) or a literal neighbour of the same line or event is still there
+//                   (the RAM part became the marker). A silent drop satisfies neither and fails. FAIL today, green after TASK-3280.2.
+// Both ways of handling RAM text pass the same predicate, so TASK-3280.2 may pick the marker (Q1, Q5 of the design) or a counted drop
+// per scenario without editing an expectation.
 #include <cstdarg>
 #include <cstdint>
 #include <cstdio>
@@ -36,6 +38,9 @@
 #else
 #include <sys/mman.h>
 #include <sys/time.h>
+#ifndef MAP_FIXED_NOREPLACE
+#define MAP_FIXED_NOREPLACE 0x100000   // Linux 4.17; an older kernel takes it as a hint and the address check in place() catches a different address
+#endif
 #endif
 
 #include "RemoteTelemetryCodec.h"
@@ -158,6 +163,14 @@ static void reset() {
   g_rodataUsed = g_psramUsed = g_dramUsed = 0;
 }
 static bool recorded(const char *needle) { closeRecord(); return g_closed.find(needle) != std::string::npos; }
+// RAM-origin text must be absent from the record and its loss must be visible: counted, or a literal neighbour still present.
+static bool handled(const char *sentinel, const char *neighbour, char *why, size_t whySize) {
+  closeRecord();
+  if (g_closed.find(sentinel) != std::string::npos) { snprintf(why, whySize, "the RAM text is stored in the recording as it is"); return false; }
+  if (remoteTelemetryDroppedItems >= 1 || g_closed.find(neighbour) != std::string::npos) return true;
+  snprintf(why, whySize, "the RAM text is gone but nothing shows it: no lost item counted and the literal neighbour is gone too (a silent drop)");
+  return false;
+}
 static void report(const char *name, bool ok, const char *what) { printf("%s %s%s%s\n", name, ok ? "ok" : "FAIL", ok ? "" : " ", ok ? "" : what); }
 
 // One debug printf line, the way _debugTfX() hands it to the recorder: prefix first, then the format with its arguments.
@@ -189,27 +202,30 @@ int main() {
          "the PSRAM-like region must lie outside the fake .rodata bounds");
 
   // ---- T1: token lines (remoteTelemetryPrintf) ----------------------------------------------------------------------------------
-  // the OTGW-Core.ino:1528 shape: handlePRresponse prints the PIC answer from a RAM buffer through %s
+  // the OTGW-Core.ino:1528 shape: handlePRresponse prints the PIC answer from a RAM buffer through %s; a second %s argument lives in
+  // .rodata and is the literal neighbour that shows the line was not lost silently
+  char why[200];
   reset();
   {
-    const char *fmt = inRodata("handlePRresponse: PR=%c updated to [%s]\r\n"), *fn = inRodata("handlePRresponse");
+    const char *fmt = inRodata("handlePRresponse: PR=%c updated to [%s] source [%s]\r\n"), *fn = inRodata("handlePRresponse");
     char *ram = (char *)inDram(SENT_RAM);
-    dbgLine(fn, 1528, fmt, 'A', ram);
-    closeRecord();
-    const bool sent = g_closed.find(SENT_RAM) != std::string::npos;
+    dbgLine(fn, 1528, fmt, 'A', ram, inRodata("NBRLITERALARG"));
+    why[0] = 0;
+    const bool ok = handled(SENT_RAM, "NBRLITERALARG", why, sizeof why);
     // a token line stores the format ADDRESS and the arguments, not the literal text around them (that comes from the firmware image);
     // the raw branch stores the whole printed line. No literal text in the record means this line took the token branch.
     report("SETUP_T1_TAKES_THE_TOKEN_BRANCH", g_closed.find("updated to [") == std::string::npos,
            "the literal text of the format is in the record: the line went through the raw branch, not the token branch");
-    report("T1_RAM_STRING_NOT_RECORDED", !sent, "a RAM %s argument is stored in the recording as it is");
+    report("T1_RAM_STRING_HANDLED", ok, why);
   }
   reset();
   {
-    const char *fmt = inRodata("handlePRresponse: PR=%c updated to [%s]\r\n"), *fn = inRodata("handlePRresponse");
-    char *ps = (char *)inPsram(SENT_PSRAM);
-    dbgLine(fn, 1528, fmt, 'A', ps);
-    report("T1_PSRAM_RANGE_STRING_NOT_RECORDED", !recorded(SENT_PSRAM),
-           "a %s argument inside the 16 MB window but outside the .rodata bounds is stored (the window check takes it for a literal)");
+    const char *fmt = inRodata("handlePRresponse: PR=%c updated to [%s] source [%s]\r\n"), *fn = inRodata("handlePRresponse");
+    char *ps = (char *)inPsram(SENT_PSRAM);   // inside the 16 MB window, outside the .rodata bounds: the window check takes it for a literal
+    dbgLine(fn, 1528, fmt, 'A', ps, inRodata("NBRLITERALARG"));
+    why[0] = 0;
+    const bool ok = handled(SENT_PSRAM, "NBRLITERALARG", why, sizeof why);
+    report("T1_PSRAM_RANGE_STRING_HANDLED", ok, why);
   }
   reset();
   {
@@ -224,21 +240,24 @@ int main() {
     teeWrite(inRodata("Connected to "));        // an F() literal: the original flash pointer reaches write(buf,size)
     teeWrite(inDram(SENT_TEE));                 // a RAM buffer (what Print::print(const char*) of a stack or heap string does)
     teeWrite(inRodata("\r\n"));
-    report("T3_RAM_SEGMENT_NOT_RECORDED", !recorded(SENT_TEE), "a RAM segment of a tee line is stored in the recording as it is");
+    why[0] = 0;
+    report("T3_RAM_SEGMENT_HANDLED", handled(SENT_TEE, "Connected to", why, sizeof why), why);
   }
   reset();
   {
     teeWrite(inRodata("Connected to "));
     teeWrite(inPsram(SENT_TEE_PS));
     teeWrite(inRodata("\r\n"));
-    report("T3_PSRAM_RANGE_SEGMENT_NOT_RECORDED", !recorded(SENT_TEE_PS), "a segment in the PSRAM-like range is stored in the recording as it is");
+    why[0] = 0;
+    report("T3_PSRAM_RANGE_SEGMENT_HANDLED", handled(SENT_TEE_PS, "Connected to", why, sizeof why), why);
   }
   reset();
   {
     teeWrite(inRodata("KEEPLITERALSEGMENT"));
     teeWrite(inDram(SENT_TEE));
     teeWrite(inRodata("\r\n"));
-    report("CONTROL_T3_FLASH_LITERAL_SEGMENT_KEPT", recorded("KEEPLITERALSEGMENT"), "an F() literal segment must stay in the recording");
+    report("CONTROL_T3_FLASH_LITERAL_SEGMENT_KEPT", recorded("KEEPLITERALSEGMENT"),
+           "an F() literal segment must stay in the recording, also when another segment of the same line lives in RAM");
   }
 
   // ---- T4: text events (remoteTelemetryEvText through the three public functions) ----------------------------------------------------
@@ -259,28 +278,16 @@ int main() {
     std::string t = std::string("PR: B=") + SENT_ANS;               // an answer that does not fit the PR shape
     char *ans = (char *)inDram(t.c_str());
     remoteTelemetryEvResponse(ans, strlen(ans));
-    report("T4_INVALID_PR_ANSWER_NOT_RECORDED", !recorded(SENT_ANS), "a PR answer of letters in the value slot is stored in the recording");
-  }
-  reset();
-  {
-    std::string t = std::string("PR: B=") + SENT_ANS;
-    char *ans = (char *)inDram(t.c_str());
-    remoteTelemetryEvResponse(ans, strlen(ans));
-    report("T4_INVALID_PR_ANSWER_COUNTED", remoteTelemetryDroppedItems >= 1, "a dropped answer must be counted as a lost item");
+    why[0] = 0;
+    report("T4_INVALID_PR_ANSWER_HANDLED", handled(SENT_ANS, "PR: B=", why, sizeof why), why);
   }
   reset();
   {
     std::string t = std::string("TC=") + SENT_CMD;                  // an MQTT or REST command with letters where the number goes
     char *cmd = (char *)inDram(t.c_str());
     remoteTelemetryEvPicCmd(cmd, strlen(cmd));
-    report("T4_TC_COMMAND_WITH_LETTERS_NOT_RECORDED", !recorded(SENT_CMD), "a TC= command with letters is stored in the recording as EV_PIC_CMD");
-  }
-  reset();
-  {
-    std::string t = std::string("TC=") + SENT_CMD;
-    char *cmd = (char *)inDram(t.c_str());
-    remoteTelemetryEvPicCmd(cmd, strlen(cmd));
-    report("T4_TC_COMMAND_WITH_LETTERS_COUNTED", remoteTelemetryDroppedItems >= 1, "a dropped command must be counted as a lost item");
+    why[0] = 0;
+    report("T4_TC_COMMAND_WITH_LETTERS_HANDLED", handled(SENT_CMD, "TC=", why, sizeof why), why);
   }
   reset();
   {

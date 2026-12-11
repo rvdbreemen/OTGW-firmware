@@ -14,7 +14,9 @@ region at 0x3FC80000. NOT run here: the DEBUG macros, the PIC and OT-Direct writ
 upload, the task switching. The step that closes this gap is the bench (TASK-3280 U7): one PSRAM buffer address on a unit, a command
 through port 25238, a decode of the download.
 
-Two kinds of case. CONTROL_* and SETUP_* hold today and after the whitelist. The gap cases (*_NOT_RECORDED, *_COUNTED) FAIL on the code
+Two kinds of case. CONTROL_* and SETUP_* hold today and after the whitelist. A *_HANDLED case needs the RAM text absent AND its loss visible
+(counted as a lost item, or a literal neighbour of the same line or event still present), so the marker and the counted drop both pass
+and a silent drop fails. The gap cases (*_HANDLED) FAIL on the code
 before TASK-3280.2: they carry unittest.expectedFailure so that the suite stays green until the whitelist lands; when it lands they turn
 into an "unexpected success", which fails the suite until TASK-3280.2 removes the markers (a ratchet, no assertion changes).
 The red run is OTGW_RAM_TEXT_STRICT=1: the markers are not applied and the gap cases fail for real.
@@ -122,37 +124,31 @@ class RamTextInTheRecording(unittest.TestCase):
         self.case("CONTROL_T4_VALID_COMMAND_KEPT")
 
     # ---- the gap: RAM text reaches the recording today (TASK-3280.2 closes it) ------------------------------------------------------
+    # Each case holds one predicate: the RAM text is absent AND the loss is visible (a lost item counted, or a literal neighbour of the
+    # same line or event still there). The marker route and the counted-drop route both pass; a silent drop fails.
     @gap
-    def test_t1_a_ram_percent_s_argument_is_not_recorded(self):
-        self.case("T1_RAM_STRING_NOT_RECORDED")
+    def test_t1_a_ram_percent_s_argument_is_handled(self):
+        self.case("T1_RAM_STRING_HANDLED")
 
     @gap
-    def test_t1_a_percent_s_in_the_psram_like_range_is_not_recorded(self):
-        self.case("T1_PSRAM_RANGE_STRING_NOT_RECORDED")
+    def test_t1_a_percent_s_in_the_psram_like_range_is_handled(self):
+        self.case("T1_PSRAM_RANGE_STRING_HANDLED")
 
     @gap
-    def test_t3_a_ram_tee_segment_is_not_recorded(self):
-        self.case("T3_RAM_SEGMENT_NOT_RECORDED")
+    def test_t3_a_ram_tee_segment_is_handled(self):
+        self.case("T3_RAM_SEGMENT_HANDLED")
 
     @gap
-    def test_t3_a_tee_segment_in_the_psram_like_range_is_not_recorded(self):
-        self.case("T3_PSRAM_RANGE_SEGMENT_NOT_RECORDED")
+    def test_t3_a_tee_segment_in_the_psram_like_range_is_handled(self):
+        self.case("T3_PSRAM_RANGE_SEGMENT_HANDLED")
 
     @gap
-    def test_t4_an_invalid_pr_answer_is_not_recorded(self):
-        self.case("T4_INVALID_PR_ANSWER_NOT_RECORDED")
+    def test_t4_an_invalid_pr_answer_is_handled(self):
+        self.case("T4_INVALID_PR_ANSWER_HANDLED")
 
     @gap
-    def test_t4_an_invalid_pr_answer_is_counted_as_lost(self):
-        self.case("T4_INVALID_PR_ANSWER_COUNTED")
-
-    @gap
-    def test_t4_a_tc_command_with_letters_is_not_recorded(self):
-        self.case("T4_TC_COMMAND_WITH_LETTERS_NOT_RECORDED")
-
-    @gap
-    def test_t4_a_tc_command_with_letters_is_counted_as_lost(self):
-        self.case("T4_TC_COMMAND_WITH_LETTERS_COUNTED")
+    def test_t4_a_tc_command_with_letters_is_handled(self):
+        self.case("T4_TC_COMMAND_WITH_LETTERS_HANDLED")
 
 
 if __name__ == "__main__":
