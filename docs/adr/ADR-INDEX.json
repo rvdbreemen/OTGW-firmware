@@ -14802,6 +14802,78 @@
         "supersedes": [],
         "superseded_by": null
       }
+    },
+    {
+      "id": "ADR-344",
+      "title": "A boiler fault ends a SAT hand-back, and the frost guard stays off during the fault stop (amends ADR-333 and ADR-334)",
+      "path": "ADR-344-a-boiler-fault-ends-a-sat-hand-back-and-the-frost-guard-stays-off-during-the-fault-stop-amends-adr-333-and-adr-334.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-12-11",
+      "decision_summary": "While SAT is enabled and the boiler fault bit is set, a running outside-temperature or flow hand-back ends: SAT takes...",
+      "topics": [
+        "boiler fault",
+        "fault stop",
+        "frost guard",
+        "hand-back",
+        "sat"
+      ],
+      "aliases": [
+        "entry 658",
+        "fault during a hand-back",
+        "fault stop over frost guard",
+        "Q-FAULTORDER2"
+      ],
+      "components": [
+        "satRestartStep"
+      ],
+      "symbols": [
+        "_sat_quietHandedBack",
+        "bFlowTempMissing",
+        "bOutsideTempMissing",
+        "satFrostGuardService",
+        "satFrostOwnerInput",
+        "satRestartStep"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "In satRestartStep(), when a hand-back flag is set (state.sat.bOutsideTempMissing, and state.sat.bFlowTempMissing once TASK-3036 lands) and the boiler fault bit is set, clear that flag and return false, so the pass reaches the fault stop...",
+          "When the bit clears and the source is still missing, the hand-back goes out again through the existing branch (:4565-4576). The fault stop already clears satquietHandedBack (:8666), so satDisable() sends CS=0, CH=1, MM=T.",
+          "While this fault stop runs, the register entries on the fault stop apply unchanged: 641 (MM), 642 (PWM (pulse-width modulation) paused like a full heating-off), 643 (a hot-water draw keeps priority), 644 (resume on the first control tick...",
+          "The frost guard keeps the owner input of ADR-334 :94. Because the flag is false during the fault stop, the guard sees SAT as the owner: an active guard ends without a CS=0 (SATFROSTDROP, :2933-2935; ADR-294 :73, ADR-334 :97).",
+          "The code comment names entries 606, 623, 629, 639, 656 and 658 and this ADR."
+        ],
+        "must_not": [
+          "No variant that keeps the hand-back flag set while the fault stop runs: the fault stop and the frost guard would then both send on MsgID 1 and CH (Context).",
+          "No fault term in the frost guard, and no change to satFrostOwnerInput() or satOwnsControlSetpoint().",
+          "No change to the OpenTherm-loss hand-back (satOtLinkStep(), entry 647): it goes out whatever the fault bit says, and the fault stop comes back after the boiler answers.",
+          "No change while SAT is switched off: the ADR-294 frost guard acts as before, also with the fault bit set (entry 639 left that case unasked)."
+        ],
+        "exceptions": [
+          "The hot-water priority of entry 643, which applies to every fault stop: during a draw the pass ends in the hot-water branch before the fault stop (:8659 comment)."
+        ],
+        "verification": [
+          "Host test in TASK-3386, next to tests/testsatfrostguard.py and the fault-stop tests, on the real satRestartStep(), the real fault block of satControlLoopRun() and the real satFrostGuardService():",
+          "Outside-temperature hand-back on, frost guard active, room 5.9 C, no thermostat; the fault bit rises. Over 120 s exactly one sender writes MsgID 1 and CH: CS=10 and CH=0 from the fault stop, and the guard sends nothing after the fault (i...",
+          "The same with the flow hand-back flag, once TASK-3036 lands.",
+          "The bit clears while the outside temperature is still missing: the hand-back goes out again (CS=0, CH=1, MM=T) and, with the room still at 5.9 C, the guard enters again.",
+          "The bit clears and the outside temperature is back: SAT resumes control, no new hand-back.",
+          "Unchanged paths: SAT off with the fault bit set, room 5.9 C, no thermostat: the guard enters (ADR-294). OpenTherm loss with the fault bit set: the loss hand-back goes out (entry 647).",
+          "Bench (otgw-bench-tester), when the bench simulator can set slave status bit 0 during an outside-temperature hand-back: CS=10 and CH=0 on the bus and no CS=30 at a room fed at 5.0 C."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
     }
   ],
   "relationships": [
@@ -24028,6 +24100,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-333",
+      "target": "ADR-344",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-334",
       "target": "ADR-179",
       "type": "related",
@@ -24042,6 +24120,12 @@
     {
       "source": "ADR-334",
       "target": "ADR-333",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-334",
+      "target": "ADR-344",
       "type": "related",
       "resolved": true
     },
@@ -24240,6 +24324,42 @@
     {
       "source": "ADR-343",
       "target": "ADR-292",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-344",
+      "target": "ADR-080",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-344",
+      "target": "ADR-294",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-344",
+      "target": "ADR-333",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-344",
+      "target": "ADR-334",
+      "type": "amended-by",
+      "resolved": true
+    },
+    {
+      "source": "ADR-344",
+      "target": "ADR-334",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-344",
+      "target": "ADR-338",
       "type": "related",
       "resolved": true
     }

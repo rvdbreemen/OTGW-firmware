@@ -14,6 +14,7 @@ related:
   - "ADR-305"
   - "ADR-334"
   - "ADR-338"
+  - "ADR-344"
 topics:
   - "sat"
   - "flow-temperature"

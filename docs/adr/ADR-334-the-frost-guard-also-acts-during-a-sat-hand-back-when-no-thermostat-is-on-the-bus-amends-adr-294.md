@@ -12,6 +12,7 @@ superseded_by: null
 related:
   - "ADR-294"
   - "ADR-333"
+  - "ADR-344"
 topics:
   - "sat"
   - "frost-guard"
