@@ -8,7 +8,7 @@ status: In Progress
 assignee:
   - sat-verdict
 created_date: '2026-12-07T06:50:44Z'
-updated_date: '2026-12-11T13:37:09Z'
+updated_date: '2026-12-11T22:22:22Z'
 labels:
   - sat
   - needs-sergeant-d
@@ -47,4 +47,6 @@ Implementer note 2026-12-10 23:2x (otgw-docs; the key option is the coordinator'
 lane sat-verdict started 2026-12-11, worktree wt-sat-verdict
 
 2026-12-11 otgw-docs, on the coordinator's order. Robert answered question 2 of 23 (TASK-3311 AC3) interactive 13:56 (the time the answer batch of questions 2 to 9 reached the coordinator; the harness gives no per-answer minute), by picking the option labelled 'A: herschrijven' in the coordinator chat (label as relayed by the coordinator). AC3 is REWRITTEN, not waived. Old AC3 text, verbatim: "If the answer is B (keep as now): the task is closed with the entry number and no code change" New AC3 text: "Answer to Q-VERDICT1 is entry 604 (verdict kept, flame seconds after heating-off ignored); the keep-as-now branch does not apply." AC3 is ticked with register entry 604 as evidence (Sergeant D's answer C to Q-VERDICT1; the release 2.0.0 stands on entry 607, both in the notes above). The keep-as-now branch (option B) was never chosen, so it does not apply. AC4 was re-added unchanged after the rewrite and stays open; numbering 1 to 4 as before. Nothing else is ticked.
+
+2026-12-11 otgw-docs. AC4 edge decision recorded: entry 655 (Q-VERDICT1b), Robert's interactive answer of 2026-12-11 22:59 (the coordinator's stamp, relayed), option B, second by second. When SAT judges the end of a burn that ran while heating was switched off (cold cutoff, summer mode, valves closed), it leaves out only the seconds in which heating is switched off, until heating is switched on again or the flame goes off; every other second of the burn is judged; if nothing is left to judge nothing switches; the tolerance-band pause, the fault stop and the verdict of a PWM cycle are not affected. It is not Sergeant D's answer: he has not answered Q-VERDICT1b. Entry 604 stays the base (verdict kept, flame seconds after the heating-off ignored); entries 607 and 410 agree. Code today (origin/dev a89ccd838, opened by otgw-docs): not built. satCycleApplyEndOfCycle() (SATcycles.ino:1036-1049) takes the class and the PWM flag only and is called last in the flame-off handler (:1236). The class comes from _cycleClassify() (defined :914, body not read), fed with percentiles of the per-sample error flow minus fFinalSetpoint (_cycleTailSample() :976-1022, call :1179-1184), with no input about heating being off. A grep of SATcycles.ino for heating-off terms found nothing that leaves seconds out. The heating-off paths call satPwmPauseOnHeaterOff() (SATcontrol.ino:8714, :8732, :8977) and satPwmResumeAfterHeaterOff() (:8912); bodies not opened. Start edge read as the first tick that switches heating off, end edge as the tick that switches it on again or the flame off (interpretations of entry 655, not his words). Release: Robert gave no release word of his own; 2.0.0 by entry 607 for entry 604, read as an interpretation. No AC ticked, no AC text changed.
 <!-- SECTION:NOTES:END -->
