@@ -7,7 +7,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-10T20:26:12Z'
-updated_date: '2026-12-10T20:29:54Z'
+updated_date: '2026-12-11T22:23:07Z'
 labels:
   - firmware
 milestone: 2.0.0
@@ -41,4 +41,6 @@ Source: otgw-architect read-only analysis (FACT = read in code, INFER = reading,
 FACT: a heap copy is skipped when LittleFS is not mounted at start (:1009, no log line), a file exceeds its cap, the total cap is hit, or platformMaxFreeBlock() < len + KEEP_HEAP_RESERVE 8192 (:1035, telnet line 'not kept: low heap (largest block N)'). platformMaxFreeBlock() = ESP.getMaxAllocHeap() (Platform/platform_esp32.h:339) = largest free INTERNAL block, also on PSRAM boards; so the counter needs 8208 B, the log up to 12972 B. FACT: the RTC snapshot is wiped after a successful settings write whether or not the heap copies of counter and log were made: 'if (saved) fsOtaRtcWipe();' MUS:896 (ADR-233:133). That is the gap. The snapshot validation (magic FSOT :328/:412, placement >= 0x50000220 per ADR-239 :306, CRC32 :414) is a binding build gate, so placement is not a plausible cause.
 
 INFER, not shown on a unit: .63 vs .76 differ only through heap (no board switch in this code); .63 itself showed hd_min_max_block 7668 B in the TASK-3107 bench; .76 (OTGW32, OT-Direct, no PSRAM) keeps every buffer in internal RAM. FACT: the counter was intact before the flash (bootcount 1498 at 21:01, 1 after the fs step), so the counter loss happened in this flash; for the log there is no pre-flash copy. FACT: the missing '[OTA] handover to safeboot' line is explained by the log loss (requestDeferredReboot MUS:572, helperStuff.ino:822; g_rtcRebootReason helperStuff.ino:336-349, takeRebootReason :360-370 at the next main boot), no separate wipe needed. The safeboot updater source does not touch LittleFS or RTC (flashed binary on .76 not compared).
+
+2026-12-11 otgw-docs. Field data from otgw-poc-dev's daily report of 2026-12-11, not re-measured by the coordinator or by otgw-docs (local: OTGW-field-data/remote-telemetry/daily_2026-12-11/INDEX.md; unit folder rexa, report.md). The filesystem OTA of rexa at 10 Dec 20:38:02 CET printed ten lines '[OTA] <file> not kept: low heap (largest block 8180)', for the SAT state files and for the reboot count and log; the next boot (20:38:22) reported boot count 1. The report cites the code at d4c9b7a: OTGW-ModUpdateServer-esp32.h, KEEP_HEAP_RESERVE 8192 at line 1005 and a check on platformMaxFreeBlock() (the full condition was not read by otgw-docs). The coordinator's brief says the same symptom was seen on a second unit; in the 2026-12-11 daily folder the text 'not kept' occurs only in rexa/report.md, so no second unit is recorded here. No AC ticked.
 <!-- SECTION:NOTES:END -->
