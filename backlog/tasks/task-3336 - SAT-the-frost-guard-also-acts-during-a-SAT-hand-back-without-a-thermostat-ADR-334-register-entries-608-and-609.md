@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@otgw-dev'
 created_date: '2026-12-09T22:10:39Z'
-updated_date: '2026-12-11T01:50:17Z'
+updated_date: '2026-12-11T08:05:36Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -45,6 +45,7 @@ ADR-334 stays Proposed until these host tests are green on the real code; Robert
 - [x] #7 The existing tests of tests/test_sat_frost_guard.py stay green, and the diff shows no change to satOwnsControlSetpoint() or to its callers in OTDirect.ino
 - [ ] #8 Bench by otgw-bench-tester on OTGW32 (OT-Direct master) and on Classic with ESP32-S3: SAT enabled, no thermostat, outside temperature source removed, room fed over MQTT at 5.0 C gives CS=30 and CH=1, at 7.5 C the release; evidence line in the build ledger
 - [ ] #9 python evaluate.py --quick shows no new FAIL, python scripts/run_tests.py is green, and the firmware commit carries its own prerelease bump
+- [ ] #10 Host test on the real code pins the time order of the frost guard: with SAT enabled and no boiler reply since boot the guard does not act (no timer; it ends at the first boiler reply, which evaluates within 5 s); documented as a deliberate limit, not a bug; ADR-334 OQ5 leaves the OpenTherm-loss state out; no register entry touched
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -67,4 +68,6 @@ Correction: AC9 un-ticked again. It also names the run_scripts gate (python scri
 Limits recorded from the bench report: (1) 'user CS owns' is evidenced only in the SAT-off variant, because with SAT enabled a user CS cannot be set (409). (2) The debug text 'frost guard on ... SAT off' is stale wording when SAT is enabled in a hand-back; the behaviour is correct; the wording is not changed now (it would change the binary); the coordinator makes it a small separate item. (3) The 6-7 C hold band and a real MQTT publish were not bench-covered. Still open: AC2 (flow case, needs the TASK-3036 flag), AC8 Classic half (not testable on .63 without simulation, question to Robert later), AC9 (full tests folder overnight).
 
 2026-12-11 02:5x otgw-dev: the pushed HEAD b2e3ab6dd was built (2.0.0-beta.594+b2e3ab6, ino.bin sha256 9d7e94bb..., littlefs.bin 69194739..., flash.zip c4f33b06...; the first attempt was stopped by the low-memory reaper, the second finished) and the zip is posted in #alpha-testing (Discord message 1580763392409346048, per the coordinator); the bench-tester wrote the ledger line from the empty 'git diff be68d681d b2e3ab6dd -- src/'. Open ACs: AC2 (flow case, needs the TASK-3036 flag bFlowTempMissing), AC8 Classic half (not testable on .63 without simulation, the coordinator puts it to Robert later), AC9 (full tests folder, overnight on the final head).
+
+2026-12-11 otgw-docs, AC10 added on the coordinator's order (option A of the architect, accepted by the coordinator; source: packet frost_gap_no_boiler_reply_and_ID25_unsupported.md, C:\Users\rvdbr\AppData\Local\OTGW-capture\stable-gate\adr_packets\, local, not committed). The gap, read back by me at origin/dev c75e146a6: bOutsideTempMissing is set at one place only (SATcontrol.ino:4574), after the early return at :4559 for no boiler reply since boot, so from boot until the first boiler reply the owner input of the frost guard counts SAT as the owner and the guard stays off; for the first 30 s (SAT_OT_LINK_LOST_MS) and then in the OpenTherm-loss state, which ADR-334 OQ5 leaves out on purpose (no link, a CS=30 cannot reach the boiler). No timer ends it; the first boiler reply does, and the guard evaluates within SAT_FROST_EVAL_MS (5 s). Option A: accept and document, no code change, no register entry touched (entries 608 and 609 stand as written), ADR-334 is Accepted and its line about the restart hand-back is not edited. Task status unchanged.
 <!-- SECTION:NOTES:END -->

@@ -6,6 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-11T07:56:08Z'
+updated_date: '2026-12-11T08:05:21Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -28,3 +29,11 @@ Found by the architect's second-read review of the TASK-3036 lane, which showed 
 - [ ] #4 python evaluate.py --quick shows no new FAIL, the tests folder is green, and the firmware commit carries its own prerelease bump
 - [ ] #5 Bench or replay evidence from the bench-tester through the coordinator (fault at power-up with the outside temperature missing, fault clears, CS=0 CH=1 MM=T on the wire), or a waiver in Robert's own words with the AC text, the risk that stays and a follow-up id
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-11 otgw-docs, on the coordinator's order, source: architect correction of F1 in the updated packet C:\Users\rvdbr\AppData\Local\OTGW-capture\stable-gate\adr_packets\TASK-3036_second_read_review.md (local, not committed), lines read back by me at origin/dev a7903df0f. Per board: (PIC) a CS= of 8 C or more expires unless it is repeated (SATcontrol.ino:2824-2827, the comment on a CS= from someone else: it expires on both boards unless it is repeated; the boot comment at :4486-4488: the PIC keeps SAT's last CS for about a minute, entry 129), and CH= only counts while a CS override is active. So on a PIC board the stale fault stop lasts about a minute after the last CS=10, then the thermostat's setpoint passes again; the hand-back commands still never go out and the narration is still false. (OT-Direct) SAT's CS override does not expire while SAT is enabled (OTDirect.ino:2976-2982, comment 'While SAT owns the setpoint the override stays; SAT itself clears it on satDisable()'), so CS=10 stays stuck for as long as the outside temperature stays missing. Priority stays high because of OT-Direct; on the PIC it is minor.
+
+Test harness limit for AC1: the host harness boiler model does not model CS expiry, so a red run there overstates the PIC case (it shows a stuck CS=10 where the PIC lets it lapse after about a minute). AC1 must say per board what it proves: the missing CS=0, CH=1, MM=T command is proved on both; the stuck setpoint is proved for OT-Direct only, and the bench or replay evidence of AC5 should be on an OT-Direct unit.
+<!-- SECTION:NOTES:END -->
