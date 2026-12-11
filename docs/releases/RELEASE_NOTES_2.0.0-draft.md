@@ -418,6 +418,12 @@ These are design limits of 2.0.0, not bugs.
 ## Known issues
 
 - **Hardware limit of the OTGW32: 3.3 V only.** The DI pad (GPIO 5, the S0 default) and the 1-wire pad (GPIO 4) are 3.3 V inputs and are not 5 V tolerant. Do not connect an S0 meter or sensor that drives them to 5 V or 12 V (reported by the board's hardware owner).
+<!-- Decided as known issues for 2.0.0 (2026-12-10); waived rows of the release gate are added after the release candidate. -->
+- **A board without extra memory (no PSRAM) with four web interface pages open at once is out of scope for 2.0.0** (TASK-3299). Such a board can then answer REST requests with HTTP 503 and show WiFi trouble. Keep to one or two pages on a board without PSRAM; the page counts that `rest_max_inflight` in `/api/v2/health` reports as admitted.
+- **OTGW32: the web interface does not show a working Ethernet link on the settings page** (TASK-3338). The AP Mode flag stays set after the switch to Ethernet, no link or address is shown, and the header tooltip reads the Wi-Fi addressing mode.
+- **Location as a general setting and a location step in the setup wizard are planned, not in this release** (TASK-3341, TASK-3342).
+- **Remote telemetry upload does not use TLS session tickets in the shipped build** (TASK-3324), and the consent text does not yet say that a maintenance copy can hold records for up to 37 days (TASK-3294). Both move to 2.1.0.
+- **OT-Direct: the bench decode of recorded remote telemetry has not been checked on an OT-Direct unit** (TASK-3210). The OT-Direct half needs hardware and follows in TASK-3393 (2.1.0).
 <!-- Carry-over from the beta.474 notes (2026-11-27, otgw-docs): re-check each item at the release commit. -->
 - **WiFi packet loss and failing filesystem updates while BLE scanning is on** (TASK-3126). On a Classic with an S3 module, BLE scanning can cause WiFi packet loss; a filesystem update over WiFi failed 5 of 5 times with BLE on in our tests (one unit). If an update fails, turn off "Enable BLE sensors" under Settings > Sensors, reboot, repeat the update.
 - **The web interface can be unreachable for up to about 3 minutes after a severe low-memory event** (TASK-3025, TASK-3119, TASK-3123). It recovers by itself; on a board without extra memory open pages can reconnect repeatedly. Close extra tabs.
