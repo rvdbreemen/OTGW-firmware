@@ -8,7 +8,7 @@ status: In Progress
 assignee:
   - sat-verdict
 created_date: '2026-12-07T06:50:44Z'
-updated_date: '2026-12-11T00:01:35Z'
+updated_date: '2026-12-11T13:37:09Z'
 labels:
   - sat
   - needs-sergeant-d
@@ -27,7 +27,7 @@ Found by the TASK-2978 TLC model (rule BAND_7) and confirmed by a second reader.
 <!-- AC:BEGIN -->
 - [ ] #1 Sergeant D's answer to Q-VERDICT1 is recorded as a register entry (number cited) before any code change
 - [ ] #2 If the answer changes behaviour: a host test on the real satCycleApplyEndOfCycle path fails on the old code and passes on the fix (CONT plus heating-off plus OVERSHOOT tail)
-- [ ] #3 If the answer is B (keep as now): the task is closed with the entry number and no code change
+- [x] #3 Answer to Q-VERDICT1 is entry 604 (verdict kept, flame seconds after heating-off ignored); the keep-as-now branch does not apply.
 - [ ] #4 Answer C is implemented as in register entry 604: the verdict ignores the flame seconds after the heating-off; the plan fixes the start edge and the end edge (put to Sergeant D through BlueFlame if the edge changes behaviour); host test on the real classifier and satCycleApplyEndOfCycle: a real overshoot before the heating-off still switches to PWM, a burn whose high flow comes only after the heating-off does not, red on the old code and green on the fix
 <!-- AC:END -->
 
@@ -45,4 +45,6 @@ Open and NOT his words: the start edge and the end edge of 'the flame seconds af
 Implementer note 2026-12-10 23:2x (otgw-docs; the key option is the coordinator's and otgw-architect's reading, not a recorded decision; entry 604 not re-read for this note; lines opened on origin/dev 2ec6873be): key the ignored flame seconds of the end-of-cycle verdict on 'SAT heating off' (option B) on the three heater-off paths: cold cutoff SATcontrol.ino:8965-8968 (coldCutoff branch, satPwmPauseOnHeaterOff at :8968), summer simmer :8703-8712 (satPwmPauseOnHeaterOff at :8705), valves closed :8720-8728 (:8723). NOT on a control setpoint value of 10: SAT_MIN_SETPOINT is 10.0 (SATcontrol.ino:140) and the PWM OFF phase also returns it (SATcontrol.ino:1717-1719, 'OFF phase', entry 230), reaches finalSetpoint through satApplyPWM (:8923) and is stored as _sat_lastControlCS (:8934), so a CS=10 test would also ignore flame seconds in a plain PWM OFF phase. Reason the burn can still be classified after a PWM exit: the comment at SATcycles.ino:1034-1036 says a switch out of PWM in the middle of a burn must not make that burn an OVERSHOOT verdict; a burn can therefore end in continuous after a PWM exit, which the register entry does not ask to ignore. The start edge and the end edge stay a question for Sergeant D (AC4).
 
 lane sat-verdict started 2026-12-11, worktree wt-sat-verdict
+
+2026-12-11 otgw-docs, on the coordinator's order. Robert answered question 2 of 23 (TASK-3311 AC3) interactive 13:56 (the time the answer batch of questions 2 to 9 reached the coordinator; the harness gives no per-answer minute), by picking the option labelled 'A: herschrijven' in the coordinator chat (label as relayed by the coordinator). AC3 is REWRITTEN, not waived. Old AC3 text, verbatim: "If the answer is B (keep as now): the task is closed with the entry number and no code change" New AC3 text: "Answer to Q-VERDICT1 is entry 604 (verdict kept, flame seconds after heating-off ignored); the keep-as-now branch does not apply." AC3 is ticked with register entry 604 as evidence (Sergeant D's answer C to Q-VERDICT1; the release 2.0.0 stands on entry 607, both in the notes above). The keep-as-now branch (option B) was never chosen, so it does not apply. AC4 was re-added unchanged after the rewrite and stays open; numbering 1 to 4 as before. Nothing else is ticked.
 <!-- SECTION:NOTES:END -->
