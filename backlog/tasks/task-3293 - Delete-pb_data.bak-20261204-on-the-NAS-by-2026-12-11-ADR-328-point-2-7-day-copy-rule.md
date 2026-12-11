@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-06T18:49:00Z'
-updated_date: '2026-12-11T10:12:26Z'
+updated_date: '2026-12-11T10:34:52Z'
 labels:
   - remote-telemetry
   - privacy
@@ -38,4 +38,6 @@ ADR-328 point 2: Robert chose 2026-12-06 (interactive, before 19:41) '7 dagen (R
 2026-12-11 otgw-docs, coverage report of ADR-328 (Accepted) by dashboard-builder, read-only, relayed by the coordinator; the file and line citations are his, not re-opened by otgw-docs. Result: points 1 and 4 are not implemented. POINT 2 (this task), copies: pb_data/backups is empty and no pb_data copy was found in the recorder folder; no Hyper Backup task exists. NOT checked: btrfs snapshots of volume_1. The tarballs and backup folders found hold code and deploy files only (0 real-id hits in the scanned parts); not scanned: 5 dashboard-src-before.tgz, 5 image tars and 2 old source tarballs. otgw-docs did not read the NAS and ticks nothing; AC1 (ls quoted before and after) still needs its quote. The title says by 2026-12-13, the coordinator's order named 2026-12-11; either way the check is due now.
 
 2026-12-11 otgw-docs, on the coordinator's order, no more than this: the dates in this task are not Robert's. Robert's own words are the choice of the rule, '7 dagen (Recommended)' (interactive, 2026-12-06, see the description). The title date 2026-12-13 and the description date 2026-12-11 are each computed from that rule (copy date plus 7 days) and the two differ because they start from different copies (title: the copy of 2026-12-06; description: the copy of 2026-12-04, source OTGW-dashboard docs/HANDOFF.md:282). Both are estimates, not Robert. The title is not changed.
+
+2026-12-11 otgw-docs, relayed from dashboard-builder via the coordinator (not checked by otgw-docs): snapshot facts for the NAS volume. The NAS package list (51 packages) has no Snapshot Replication; Hyper Backup has 0 tasks. Cloud Sync, Syncthing and an Active Backup for Business share exist but are not readable through the connector: NOT CHECKED, Robert looks in DSM: Cloud Sync tasks, Syncthing folders, Active Backup for Business (a look of about 5 minutes, his). So whether a copy of pb_data.bak-20261204 or of the data exists elsewhere is not known. Nothing ticked.
 <!-- SECTION:NOTES:END -->

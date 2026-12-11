@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-05T05:40:00Z'
-updated_date: '2026-12-11T08:59:42Z'
+updated_date: '2026-12-11T10:34:09Z'
 labels:
   - remote-telemetry
 milestone: 2.0.0
@@ -45,4 +45,6 @@ Follow-up demanded by ADR-312 (Accepted: blacklist-scrub residual risk accepted 
 Summary of the U1 counters, facts only. (1) Figure A pooled 8.16 percent; per unit 11.06, 14.17, 8.39, 3.94, so the units fall on both sides of the 5 percent line; none near 25. (2) Figure B 99.985 percent pooled with 22 functions having any unmatched %s; the two status functions carry 94.08 percent of the unmatched bytes. (3) Raw share 8.45 percent pooled; the 10 percent line fired on units 2 and 3 only. (4) SAT is enabled on all four units; raw bytes per hour are about 120 KB on three units and 59 KB on one. (5) The counters cannot tell why printf volume per hour differs between units; the decision on conversion order and on U4 against U3 is not taken here, it goes into Robert's memory batch with this table.
 
 2026-12-11 otgw-docs, relation of the two paragraphs above to the earlier unit-1 paragraph, as stated by otgw-poc-dev (the counts are his, not checked by otgw-docs): the unit-1 paragraph stays true as the unit-1 record. The one sentence in it that the two-status-function reading is a hypothesis to be confirmed on units 2 to 4 is overtaken by the pooled paragraph: the counters now show it on all four units; the reading of the code stays a reading. Nothing else is replaced.
+
+2026-12-11 otgw-docs, bookkeeping from otgw-poc-dev, facts only, nothing ticked: the U1 scanner checkpoint was run red on the old code and green on the fixed code. Old code: 40 differing lines (file u1_rg_old_diff.txt). Fixed code: 0 differing lines (u1_rg_new_diff.txt is empty). Both files are in the local evidence folder OTGW-poc-dev-evidence/2026-12-11/checkpoint_redgreen (outside every repo, never committed). Not re-run by otgw-docs.
 <!-- SECTION:NOTES:END -->

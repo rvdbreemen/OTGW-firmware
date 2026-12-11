@@ -4,7 +4,7 @@ title: 'Dashboard job: PBUnreachable (Remote end closed connection) under NAS IO
 status: To Do
 assignee: []
 created_date: '2026-12-10T06:25:13Z'
-updated_date: '2026-12-11T10:05:49Z'
+updated_date: '2026-12-11T10:34:22Z'
 labels:
   - remote-telemetry
   - dashboard
@@ -50,4 +50,6 @@ Added 2026-12-10 from the 0.9.2 deploy watch (dashboard docs/HANDOFF.md section 
 First retry in the wild, in the 0.9.6 period (2026-12-11T09:14:55Z to 10:04:21Z, OUTSIDE window 1, so it does not count for the window): counters read before the recreate: reads 2,521, retried_reads 1, retried_reads_ok 1, retries 1, exhausted 0, retry_wait_s 5, runs 3. The log line at 09:48:45Z: 'GET /api/otgw-dash/stats could not reach PocketBase after 406 s (Remote end closed connection without response), retry 1 of 2 in 5 s'; the run then ended ok after 490 s. Mechanism fact: the failing read was the long stats hook route, which died after about 400 s; the re-read after 5 s went through. One retry is one observation, not a rate.
 
 Process note by dashboard-builder, recorded as he gave it: a bounded find on the NAS overlapped the recreate by about 15 s; no harm seen; the process was killed. Rule from it: no volume-wide find on the NAS while the volume is under load.
+
+2026-12-11 otgw-docs, relayed from dashboard-builder via the coordinator (coordinator verified the live version, health and push target earlier; otgw-docs did not): window 1 so far, 2 runs finished, 2 ok, mean 212.2 s, max 399.4 s. A second retry in the wild fell inside the window: a stats read died after 307 s, was retried after 5 s and was ok after 399 s. This is not a window result (2 of 100 runs). Storage reading 2: data.db 816,816,128 B (+5.0 MB in 33 min), WAL unchanged, pb_data 1,161,728 KB (+6.8 MB), volume 94.3 percent used, 972 GiB free; two points 33 min apart are not a trend. Nothing ticked.
 <!-- SECTION:NOTES:END -->
