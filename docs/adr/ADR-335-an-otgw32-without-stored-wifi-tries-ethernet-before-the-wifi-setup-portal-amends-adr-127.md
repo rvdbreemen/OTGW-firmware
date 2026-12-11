@@ -88,8 +88,8 @@ Robert's decision: he was asked by DM (1580350159290769633 and 15803501639001702
 A (Ethernet first on an OTGW32 without stored WiFi), B (the portal timeout no longer restarts) and C (document it, fix
 later). He answered "A" (DM 1580352682034602107, 2026-12-09 23:37 local, reply to 1580350163900170266), against the
 architect's advice for B. That answer carried no release. Robert set it on 2026-12-11: the change moves to 2.1.0
-together with its W5500 bench ("B: naar 2.1.0", interactive, in the coordinator session; batch returned between 13:56
-and 14:30, relayed by the coordinator), so the earlier reading "A in 2.0.0" lapses. The 2.0.0 stable keeps the
+together with its W5500 bench ("B: naar 2.1.0", interactive, in the coordinator session; question 14, batch returned
+14:25, relayed by the coordinator), so the earlier reading "A in 2.0.0" lapses. The 2.0.0 stable keeps the
 portal-first order of ADR-127 on every unit.
 
 ## Decision
@@ -267,7 +267,7 @@ Ethernet. Every other unit keeps the portal-first order of ADR-127. This ships i
 - [ ] Robert: accept this ADR after the implementation task's host tests are green on the real code and the bench
   list of Verification, the W5500 part included, has passed (2.1.0).
 - [x] Robert: does TASK-3339 ship at 2.0.0 without the W5500 bench, or move to 2.1.0 together with that bench? Answer
-  "B: naar 2.1.0" (2026-12-11, interactive, batch returned between 13:56 and 14:30, relayed by the coordinator).
+  "B: naar 2.1.0" (2026-12-11, interactive, question 14, batch returned 14:25, relayed by the coordinator).
 - [ ] The W5500 bench of Verification, in the 2.1.0 release: TASK-3411.
 
 ## Related Decisions
