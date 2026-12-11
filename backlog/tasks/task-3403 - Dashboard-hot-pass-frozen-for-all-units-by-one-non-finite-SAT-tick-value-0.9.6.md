@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-11T08:43:28Z'
-updated_date: '2026-12-11T09:20:42Z'
+updated_date: '2026-12-11T09:28:32Z'
 labels:
   - remote-telemetry
   - dashboard
@@ -38,4 +38,6 @@ ordinal: 1337000
 2026-12-11 otgw-docs, source: dashboard-builder (his message, not checked by otgw-docs). Facts for the gap record and the cause: the hot pass (chart data store) failed on every pass from about 08:25Z until 09:15:54Z on 2026-12-11 and healed at 09:15:53.975Z; nothing was lost except the 8 nan values. Cause as reported: one unit sent a SAT tick with room=nan; stats.parse_tick accepted it; the commit JSON held NaN; PocketBase answered a generic 400; that one unit froze the chart data of all 7 units. Fix in dashboard 0.9.6 on three layers: the decoder drops non-finite numbers, jobs scrub every commit per unit, the client refuses NaN JSON; plus /api/jobs hot.fail_streak. Dashboard 0.9.6 (image ac9b98b) was recreated 09:13:55Z to 09:14:57Z, container StartedAt 09:14:55Z, after 0.9.5 (08:34:49Z to 09:13:55Z). Commit ac9b98b is on lane/task-3354 in the dashboard repo, local, not pushed (his statement). Not yet recorded here, so every AC stays open: the red-on-0.9.5 and green test run (AC1), the list of float( sites checked (AC2), the guard fields before and after and PocketBase untouched (AC3), the seven watermarks and the failing-pass counter over ten passes (AC4), the per-unit minutes without chart data inside the window above (AC5), the follow-up for the missing alert (AC6; hot.fail_streak is a counter in /api/jobs, not an alert). Nothing ticked.
 
 2026-12-11 otgw-docs, coordinator's statements relayed: no AC of this task is ticked yet. The 10-pass proof and the final report come from dashboard-builder at about 10:32 local; the coordinator then sends the evidence per AC and the Final Summary is filled from it. The evidence announced so far (all dashboard-builder's numbers, none of it checked by otgw-docs): tests red 9 on 0.9.5 and green 10, 15 mutants red, full suite 281 + 75, source tarball built twice identical, backup and rollback line, guard fields equal before and after, PocketBase untouched, gap 52 minutes x 7 units, 313 of 350 unit-minutes with a sample. Follow-up approved by the coordinator for AC6: a visible degraded signal when a hot pass fails 3 passes in a row, no change to the guard. The task for it is not filed yet; AC6 needs its id.
+
+2026-12-11 otgw-docs: AC6 follow-up filed as TASK-3404 (visible degraded signal after 3 failed hot passes in a row, signal only, guard and commit logic unchanged; milestone 2.0.0, priority medium, label dashboard; approved by the coordinator). AC6 stays unticked until TASK-3404 is built and deployed. Nothing else ticked.
 <!-- SECTION:NOTES:END -->
