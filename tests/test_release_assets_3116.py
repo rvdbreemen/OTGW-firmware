@@ -15,9 +15,12 @@ Part 2 (class OldTools): the real 1.x scripts from the v1.7.10 tag run against a
 
 Run: python tests/test_release_assets_3116.py
 """
+import contextlib
 import hashlib
 import importlib.util
+import io
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -233,7 +236,10 @@ class OldFlashEsp(unittest.TestCase):
         try:
             with tempfile.TemporaryDirectory() as td:
                 info = {"assets": [{"name": n, "size": 1, "browser_download_url": "https://stub/" + n} for n in names]}
-                res = self.mod.download_release_assets(info, Path(td))
+                # The 1.x tool prints status glyphs (U+2139, U+26A0) that a cp1252 console cannot encode; its output
+                # is not under test, so it goes to a buffer instead of the real stdout.
+                with contextlib.redirect_stdout(io.StringIO()):
+                    res = self.mod.download_release_assets(info, Path(td))
         finally:
             self.mod.urllib.request.urlretrieve = real
         return res, got
@@ -250,6 +256,81 @@ class OldFlashEsp(unittest.TestCase):
         res, got = self.picked([n[k] for k in bp.UPLOADED_KEYS] + ["SHA256SUMS"])
         self.assertEqual(res, {})
         self.assertEqual(got, [])
+
+
+RELEASE_SKILL = ".claude/skills/release-2x/SKILL.md"
+BETA_SKILL = ".claude/skills/beta-release-2x/SKILL.md"
+# the last commit whose /release-2x text still told the publisher to put the loose images in SHA256SUMS
+PRE_3116 = "e5c8a6de7^"
+
+
+def skill_asset_list(text, start, end_marker):
+    """The asset list a release skill hands the publisher: (positive part, negation present). The positive part is the
+    block from `start` up to the sentence that forbids the loose images (or up to `end_marker` when there is none)."""
+    block = text[text.index(start):]
+    block = block[:block.index(end_marker)]
+    m = re.search(r"(No loose|\*\*Never upload)", block)
+    return (block[:m.start()], True) if m else (block, False)
+
+
+def skill_violations(positive):
+    """Every backticked name in the asset list that a 1.x flash tool would match (same matcher as the publisher)."""
+    return bp.loose_asset_violations(re.findall(r"`([^`]+)`", positive))
+
+
+class ReleaseSkillLists(unittest.TestCase):
+    """AC3, second half: the asset list the /release-2x and /beta-release-2x skills hand to the publisher. The skills are
+    prose, so the test reads the list block and runs it through the publisher's own matcher loose_asset_violations().
+    Red on the /release-2x text before TASK-3116 (the .ino.bin and .littlefs.bin were in the list); a mutant that puts a
+    loose image back in the current text must fail."""
+
+    KINDS = ("flash zip", "-merged-full.bin", ".elf", "OTGW-safeboot-")
+
+    def release(self):
+        return skill_asset_list((REPO / RELEASE_SKILL).read_text(encoding="utf-8"),
+                                "3. SHA256SUMS (scratchpad)", "\n4. Draft:")
+
+    def beta(self):
+        return skill_asset_list((REPO / BETA_SKILL).read_text(encoding="utf-8"),
+                                "3. SHA256SUMS over the uploaded assets", "The capture tools are the one set")
+
+    def test_release_2x_list_names_no_loose_image(self):
+        positive, negated = self.release()
+        self.assertEqual(skill_violations(positive), [])
+        self.assertTrue(negated, "the list must say that the loose images are not uploaded")
+        for kind in self.KINDS:
+            self.assertIn(kind, positive)
+
+    def test_beta_release_2x_list_names_no_loose_image(self):
+        positive, negated = self.beta()
+        self.assertEqual(skill_violations(positive), [])
+        self.assertTrue(negated)
+        for kind in self.KINDS:
+            self.assertIn(kind, positive)
+
+    def test_the_skill_kinds_are_the_publisher_kinds(self):
+        """The four kinds in the skill text are the four UPLOADED_KEYS of the publisher: zip, merged, elf, safeboot."""
+        self.assertEqual(sorted(bp.UPLOADED_KEYS), ["elf", "merged", "safeboot", "zip"])
+        self.assertEqual(len(self.KINDS), len(bp.UPLOADED_KEYS))
+
+    def test_the_text_before_the_change_is_red(self):
+        r = subprocess.run(["git", "show", f"{PRE_3116}:{RELEASE_SKILL}"], cwd=REPO, capture_output=True)
+        if r.returncode != 0:
+            self.skipTest(f"{PRE_3116} not available in this clone")
+        positive, negated = skill_asset_list(r.stdout.decode("utf-8"), "3. SHA256SUMS (scratchpad)", "\n4. Draft:")
+        self.assertFalse(negated)
+        self.assertEqual({n for n, _ in skill_violations(positive)}, {".ino.bin", ".littlefs.bin"})
+
+    def test_mutants_a_loose_image_back_in_the_list_fails(self):
+        text = (REPO / RELEASE_SKILL).read_text(encoding="utf-8")
+        for bad in ("`.ino.bin`, ", "`.littlefs.bin`, ", "`-fs.bin`, ", "`OTGW-firmware-x.ino.bin`, "):
+            mutant = text.replace("over the flash zip, ", "over the flash zip, " + bad, 1)
+            self.assertNotEqual(mutant, text)
+            positive, _ = skill_asset_list(mutant, "3. SHA256SUMS (scratchpad)", "\n4. Draft:")
+            self.assertTrue(skill_violations(positive), bad)
+        gone = re.sub(r"No loose .*?flash zip\.", "", text, count=1, flags=re.S)
+        self.assertNotEqual(gone, text)
+        self.assertFalse(skill_asset_list(gone, "3. SHA256SUMS (scratchpad)", "\n4. Draft:")[1])
 
 
 class Wiring(unittest.TestCase):

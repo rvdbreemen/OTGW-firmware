@@ -385,7 +385,7 @@ flash_otgw.bat --bin OTGW-firmware-esp32-combo-<version>-merged-full.bin
 
 ### Release artefact verification
 
-Every GitHub release ships a `SHA256SUMS` file next to the binaries (the `-flash.zip`, `.ino.bin`, `.littlefs.bin`, `-merged-full.bin`, `.elf` and the safeboot image). Each line holds the SHA-256 digest of one file and its name, in the format `sha256sum` reads. A check takes seconds and catches a corrupted or tampered download, or a stale file you had on disk.
+Every GitHub release ships a `SHA256SUMS` file next to the binaries (the `-flash.zip`, `-merged-full.bin`, `.elf` and the safeboot image). The firmware (`.ino.bin`) and filesystem (`.littlefs.bin`) images are not separate downloads: they are inside the `-flash.zip`. Each line holds the SHA-256 digest of one file and its name, in the format `sha256sum` reads. A check takes seconds and catches a corrupted or tampered download, or a stale file you had on disk.
 
 **Linux and macOS:** put `SHA256SUMS` in the folder with the files you downloaded and run:
 
@@ -5460,8 +5460,8 @@ When building, the following output files are produced in `build/` (`<semver>` i
 | File | Description |
 |------|-------------|
 | `OTGW-firmware-esp32-combo-<semver>-flash.zip` | Distribution zip: images, `flash_otgw.bat` / `flash_otgw.sh`, capture scripts and README |
-| `OTGW-firmware-esp32-combo-<semver>.ino.bin` | Firmware binary for the WiFi update (`/update`) |
-| `OTGW-firmware-esp32-combo-<semver>.littlefs.bin` | LittleFS filesystem image (web assets, configs) |
+| `OTGW-firmware-esp32-combo-<semver>.ino.bin` | Firmware binary for the WiFi update (`/update`); in a release it is only inside the flash zip |
+| `OTGW-firmware-esp32-combo-<semver>.littlefs.bin` | LittleFS filesystem image (web assets, configs); in a release it is only inside the flash zip |
 | `OTGW-firmware-esp32-combo-<semver>-merged-full.bin` | Complete flash image for a first USB flash |
 | `OTGW-firmware-esp32-combo-<semver>.elf` | ELF debug file for crash address symbolication |
 

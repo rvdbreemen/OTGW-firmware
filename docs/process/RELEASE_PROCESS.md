@@ -270,6 +270,8 @@ Once the checklist is complete:
    gh release upload v<version> build/*.ino.bin build/*.littlefs.bin --clobber
    ```
 
+   This step is the 1.x (ESP8266, `otgw-1.x.x` to `main`) flow, where the loose images are the release assets. A 2.x release (`/release-2x`, `/beta-release-2x`) never uploads a loose `.ino.bin` or `.littlefs.bin`: an old 1.x flash tool would write them to an ESP8266 (TASK-3116). They stay inside the `-flash.zip`.
+
 8. **Verify artifacts are attached:**
 
    ```bash

@@ -219,7 +219,7 @@ flash_otgw.bat --bin OTGW-firmware-esp32-combo-<version>-merged-full.bin
 
 ### Release artefact verification
 
-Every GitHub release ships a `SHA256SUMS` file next to the binaries (the `-flash.zip`, `.ino.bin`, `.littlefs.bin`, `-merged-full.bin`, `.elf` and the safeboot image). Each line holds the SHA-256 digest of one file and its name, in the format `sha256sum` reads. A check takes seconds and catches a corrupted or tampered download, or a stale file you had on disk.
+Every GitHub release ships a `SHA256SUMS` file next to the binaries (the `-flash.zip`, `-merged-full.bin`, `.elf` and the safeboot image). The firmware (`.ino.bin`) and filesystem (`.littlefs.bin`) images are not separate downloads: they are inside the `-flash.zip`. Each line holds the SHA-256 digest of one file and its name, in the format `sha256sum` reads. A check takes seconds and catches a corrupted or tampered download, or a stale file you had on disk.
 
 **Linux and macOS:** put `SHA256SUMS` in the folder with the files you downloaded and run:
 

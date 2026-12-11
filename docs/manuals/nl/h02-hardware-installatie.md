@@ -247,7 +247,7 @@ flash_otgw.bat --bin OTGW-firmware-esp32-combo-<versie>-merged-full.bin
 
 ### Release-bestanden controleren
 
-Elke GitHub-release levert een bestand `SHA256SUMS` mee naast de binaries (de `-flash.zip`, `.ino.bin`, `.littlefs.bin`, `-merged-full.bin`, `.elf` en de safeboot-image). Elke regel bevat de SHA-256-digest van één bestand en de naam ervan, in het formaat dat `sha256sum` leest. Een controle duurt seconden en vangt een beschadigde of gemanipuleerde download, of een oud bestand dat nog op uw schijf stond.
+Elke GitHub-release levert een bestand `SHA256SUMS` mee naast de binaries (de `-flash.zip`, `-merged-full.bin`, `.elf` en de safeboot-image). De firmware- (`.ino.bin`) en filesystem-image (`.littlefs.bin`) zijn geen losse downloads: ze zitten in de `-flash.zip`. Elke regel bevat de SHA-256-digest van één bestand en de naam ervan, in het formaat dat `sha256sum` leest. Een controle duurt seconden en vangt een beschadigde of gemanipuleerde download, of een oud bestand dat nog op uw schijf stond.
 
 **Linux en macOS:** zet `SHA256SUMS` in de map met de gedownloade bestanden en voer uit:
 
