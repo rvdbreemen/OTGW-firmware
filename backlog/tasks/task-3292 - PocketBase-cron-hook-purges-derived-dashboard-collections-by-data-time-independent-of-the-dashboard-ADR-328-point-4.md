@@ -6,13 +6,14 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-06T18:45:00Z'
-updated_date: '2026-12-06T20:05:00Z'
+updated_date: '2026-12-11T10:07:24Z'
 labels:
   - remote-telemetry
   - privacy
   - dashboard
 milestone: 2.0.0
 dependencies: []
+priority: high
 ordinal: 1267000
 ---
 
@@ -27,10 +28,13 @@ ADR-328 (Proposed) point 4, ADR-302 decision 4 'verified on the server'. Today o
 - [ ] #1 Server test with the dashboard stopped: rows older than their limit are gone after the hook runs; a mutant that purges only batches fails it
 - [ ] #2 Purge uses the data time (hour, start, day), shown by a backfilled row created now with an old data time being removed
 - [ ] #3 Deployed to the collection point; docker logs show the cron line
+- [ ] #4 The hook change is deployed only after Robert's word and with a PocketBase restart done in a quiet slot that is outside the TASK-3354 measurement windows, with backup, rollback and guard fields read before and after
 <!-- AC:END -->
 
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
 72 h hot window asked 2026-12-06 21:0x, Robert chose raw pages + v0.8.0 export route; hot store stays 24 h/26 h; if a 72 h hot window is wanted later it needs a small ADR amending ADR-328 point 4 (about 74 h), see architect analysis 2026-12-06. (Recorded by Agent: Claude (otgw-architect) on the coordinator's relay of 21:03.)
+
+2026-12-11 otgw-docs, coverage report of ADR-328 (Accepted) by dashboard-builder, read-only, relayed by the coordinator; the file and line citations are his, not re-opened by otgw-docs. Result: points 1 and 4 are not implemented. POINT 4 (this task): the only cronAdd in the 5 live PocketBase hook files is retention.pb.js:5, and it deletes only batches (:8). Every expiry of a derived row is done by the dashboard container inside its job: jobs.py:378-379 (dash_series 30 days by data hour; dash_hot 26 h), :240-241 (dash_decode_cache and dash_unit_stats by created time, not data time), :243 (dash_aggregates 2 days). If the dashboard container stops, only batches expire. Exposure: no row can exceed 30 days before 2027-01-03 (first data 2026-12-04), so the 30-day promise is not broken yet. RESTART: a hook change needs a PocketBase restart. A restart inside the TASK-3354 measurement resets window 1 again and fails the hot passes while it runs. Window 1 is the first 100 job runs after the deploy instant 2026-12-11T10:04:21Z; window 2 is the next 100 (the coordinator's order says to give the exact length: at the baseline cadence of about 100 runs in 24 h that is about 24 h per window, an estimate, not measured). So 'after window 1' still falls inside window 2; a quiet slot clear of both windows comes after window 2. dashboard-builder builds the hook change in the repo and does not deploy; deploy only after Robert's word, with backup, rollback and the guard read.
 <!-- SECTION:NOTES:END -->
