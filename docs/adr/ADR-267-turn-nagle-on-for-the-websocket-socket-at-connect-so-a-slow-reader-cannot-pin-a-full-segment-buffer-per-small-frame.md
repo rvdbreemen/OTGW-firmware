@@ -115,6 +115,21 @@ At `WS_EVT_CONNECT`, the firmware turns Nagle on for that WebSocket client's TCP
 - The bench runs on a build that already has ADR-266 (beta.451 or later) and ADR-295, so the MQTT segment term and the emergency
   recovery are the same in both arms. Arms: that build without this change, and with it (the parked commit 7e700ee1d on
   park/task-2954-ws-nagle, rebased); n >= 3 each, with a slow `/ws` reader, the same load and the boot of the build under test as the start.
+- Decision line, written before the run. Robert chose to measure on marvin first: "A: meten op marvin" (2026-12-11,
+  interactive in the coordinator session, question 21, batch returned between 14:26 and 14:30, relayed by the
+  coordinator). Unit marvin-otgw32 (192.168.88.76, no PSRAM), n = 3 per arm, run as TASK-2999 (the ACs stay in
+  TASK-2954).
+  - Heap: the lowest `hd_min_free_heap` of each run. Pass: above 10 KB (10,240 B) in all three runs of the arm with
+    this change.
+  - Latency: from the moment the device emits a log line to its arrival at the slow reader's `/ws` client, as the
+    bench harness measures it; the maximum per run counts. Pass: below 250 ms in all three runs of that arm. This
+    definition is a proposal; the bench-tester may refine it in the run notes, before the first run.
+  - Noise floor: the spread (highest minus lowest) of the three runs of one arm. A difference between the arms
+    smaller than that spread is not a result.
+  - What changes the decision: both passes go to Robert for acceptance. A fail on either keeps the ADR Proposed and
+    goes back to him with the numbers. If the arm without this change also stays above 10 KB in all three runs, the
+    change has no measured benefit on this unit; that result also goes back to Robert, not to acceptance
+    (architect's reading, not his words).
 
 ## Alternatives Considered
 
@@ -148,7 +163,7 @@ At `WS_EVT_CONNECT`, the firmware turns Nagle on for that WebSocket client's TCP
   **Context change since (otgw-architect, 2026-11-27):** that run had TCP_NODELAY on the MQTT socket. On the same unit, MQTT with
   TCP_NODELAY took hd_min to 728-2736 B and with Nagle on to 13-22 KB (TASK-2949.5 notes, n=3 per arm, 2026-11-21). So the 324 B result
   does not separate the two terms, and with ADR-266 in the build the `/ws` term may now be the larger one. To be measured again.
-- [ ] Bench (no-PSRAM unit): `/ws` log latency p95 with Nagle on (TASK-2954 AC2: below 250 ms).
+- [ ] Bench (no-PSRAM unit): `/ws` log latency with Nagle on (TASK-2954 AC2: below 250 ms). Counted as the maximum per run since 2026-12-11 (Verification, decision line), which is stricter than the p95 written here before.
 - [ ] Is the rest of the -28.7 KB/+38.8 KB above one pcb's ceiling of about 25 KB the AsyncWebSocket `_messageQueue` (32 messages, `AsyncWebSocket.h:17`), client objects, or a second pcb? This decides whether the count-based fallback is needed as well.
 - [ ] Robert: acceptance. Robert unparked this ADR (question 27, answer 'A', DM 1575746774247673857, relayed by the coordinator; not seen
   by otgw-architect). Reading (the coordinator's, as the question put it; not Robert's words): the ADR goes to Robert for acceptance only
