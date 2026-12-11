@@ -75,7 +75,7 @@ Open the OTGW-firmware web UI and go to the Settings page. The MQTT section has 
 | Device Manufacturer | `NodoShop` | Shown in the HA device info block. Editable. |
 | Device Model | `OTGW` | Shown in the HA device info block. Editable. |
 | Separate Sources | off | When on, publishes per-source sibling topics (`<topic>_thermostat` and `<topic>_boiler`) alongside the canonical topic (ADR-097). The canonical entity is always kept. |
-| Use Legacy OT Topics | off | When off (default), publishes the new self-describing binary_sensor labels. When on, publishes the legacy OT-spec labels instead. Mutually exclusive: never both at the same time. See section 4.4. |
+| Legacy OT topic layout | off | When off (default), publishes the new self-describing binary_sensor labels. When on, publishes the legacy OT-spec labels instead. Mutually exclusive: never both at the same time. See section 4.4. |
 
 The manufacturer and model are now configurable so the same firmware can be labelled correctly for the hardware it runs on. These values appear in Home Assistant under Settings > Devices and Services > MQTT > OTGW. As a small nod to the origin of the project, a separate `otgw-pic/designer` topic is always published with the value `Schelte Bron`, to credit the original PIC firmware author.
 
@@ -144,9 +144,9 @@ Per ADR-106, 37 binary_sensor labels were renamed to self-describing names by de
 
 The full mapping is in ADR-105 (Categories A, B, C). The new names match Home Assistant core's `opentherm_gw` integration where possible, so automations carry over without rewriting.
 
-To restore the legacy labels, enable `Use Legacy OT Topics` in the MQTT settings (`MQTTuseLegacyOtTopics` on disk, `mqttuselegacyottopics` over REST). The two modes are mutually exclusive: the firmware never publishes both the new and the legacy label for the same bit. When you flip the toggle, the firmware drains the retained discovery configs from the other mode in the background so the broker stays tidy.
+To restore the legacy labels, enable `Legacy OT topic layout` in the MQTT settings (`MQTTuseLegacyOtTopics` on disk, `mqttuselegacyottopics` over REST). The two modes are mutually exclusive: the firmware never publishes both the new and the legacy label for the same bit. When you flip the toggle, the firmware drains the retained discovery configs from the other mode in the background so the broker stays tidy.
 
-On a fresh upgrade from a pre-ADR-106 build, 37 stale retained legacy discovery configs may linger on your broker until you either (a) toggle `Use Legacy OT Topics` once and back, or (b) manually purge them with `mosquitto_pub -t '<haPrefix>/binary_sensor/<gw>/<legacy_label>/config' -n -r`. HA entities for the old names show as `unavailable` until cleaned up.
+On a fresh upgrade from a pre-ADR-106 build, 37 stale retained legacy discovery configs may linger on your broker until you either (a) toggle `Legacy OT topic layout` once and back, or (b) manually purge them with `mosquitto_pub -t '<haPrefix>/binary_sensor/<gw>/<legacy_label>/config' -n -r`. HA entities for the old names show as `unavailable` until cleaned up.
 
 The 21 binary_sensor labels without an alias (`flame`, `cooling`, `low_water_pressure`, `air_pressure_fault`, `electric_production`, master-side enable bits, etc.) are unaffected and always publish under their existing name.
 

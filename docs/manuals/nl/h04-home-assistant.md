@@ -58,7 +58,7 @@ Als u al een zelfstandige Mosquitto-installatie, EMQX, HiveMQ of een andere brok
 | Device Manufacturer | Fabrikant in HA device block | `NodoShop` |
 | Device Model | Modelnaam in HA device block | `OTGW` |
 | Separate Sources | Per-bron sibling-topics publiceren (`<topic>_thermostat`, `<topic>_boiler`) naast het canonieke topic (ADR-097). Canonieke entiteit blijft altijd actief. | uit |
-| Use Legacy OT Topics | Wanneer uit (standaard): publiceer de nieuwe zelfbeschrijvende binary_sensor-labels. Wanneer aan: publiceer de legacy OT-spec-labels. Wederzijds uitsluitend (nooit beide tegelijk). Zie sectie "MQTT topic-structuur". | uit |
+| Legacy OT topic layout | Wanneer uit (standaard): publiceer de nieuwe zelfbeschrijvende binary_sensor-labels. Wanneer aan: publiceer de legacy OT-spec-labels. Wederzijds uitsluitend (nooit beide tegelijk). Zie sectie "MQTT topic-structuur". | uit |
 
 4. Klik op **Opslaan**.
 
@@ -175,9 +175,9 @@ Volgens ADR-106 zijn 37 binary_sensor-labels standaard hernoemd naar zelfbeschri
 
 De volledige mapping staat in ADR-105 (Categorieën A, B en C). De nieuwe namen sluiten waar mogelijk aan op de `opentherm_gw`-integratie van Home Assistant core, zodat automatisaties zonder herschrijven blijven werken.
 
-Om de legacy-labels terug te krijgen: schakel `Use Legacy OT Topics` in onder de MQTT-instellingen (`MQTTuseLegacyOtTopics` op disk, `mqttuselegacyottopics` via REST). De twee modi zijn wederzijds uitsluitend: de firmware publiceert nooit zowel het nieuwe als het legacy-label voor dezelfde bit. Bij het omschakelen wordt op de achtergrond de retained discovery-set van de andere modus opgeruimd, zodat de broker schoon blijft.
+Om de legacy-labels terug te krijgen: schakel `Legacy OT topic layout` in onder de MQTT-instellingen (`MQTTuseLegacyOtTopics` op disk, `mqttuselegacyottopics` via REST). De twee modi zijn wederzijds uitsluitend: de firmware publiceert nooit zowel het nieuwe als het legacy-label voor dezelfde bit. Bij het omschakelen wordt op de achtergrond de retained discovery-set van de andere modus opgeruimd, zodat de broker schoon blijft.
 
-Bij een verse upgrade vanaf een pre-ADR-106 build kunnen 37 stale retained legacy discovery-configs nog op uw broker blijven staan. Verhelp dit door (a) `Use Legacy OT Topics` één keer aan en weer uit te zetten, of (b) handmatig op te schonen met `mosquitto_pub -t '<haPrefix>/binary_sensor/<gw>/<legacy_label>/config' -n -r`. De oude HA-entiteiten staan tot die opschoning op `unavailable`.
+Bij een verse upgrade vanaf een pre-ADR-106 build kunnen 37 stale retained legacy discovery-configs nog op uw broker blijven staan. Verhelp dit door (a) `Legacy OT topic layout` één keer aan en weer uit te zetten, of (b) handmatig op te schonen met `mosquitto_pub -t '<haPrefix>/binary_sensor/<gw>/<legacy_label>/config' -n -r`. De oude HA-entiteiten staan tot die opschoning op `unavailable`.
 
 De 21 binary_sensor-labels zonder alias (`flame`, `cooling`, `low_water_pressure`, `air_pressure_fault`, `electric_production`, master-side enable-bits, enz.) blijven onder hun bestaande naam publiceren.
 
