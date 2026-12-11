@@ -114,10 +114,10 @@ static void pass(int t) {
 }
 static void windowSwitch() { satHandleWindow(true); g_ms += 61000; _satCheckWindowTimer(); }
 static void snapshot(const char* tag) {
-  printf("%s I=%.6f D=%.6f rawD=%.6f shownI=%.6f shownRawD=%.6f z0=%.6f z1=%.6f init=%d startup=%d first=%d lastErr=%.6f seen=%d\n", tag,
+  printf("%s I=%.6f D=%.6f rawD=%.6f shownI=%.6f shownRawD=%.6f z0=%.6f z1=%.6f init=%d startup=%d first=%d lastErr=%.6f seen=%d adopt=%d\n", tag,
          _pid_integral, state.sat.fKd * _pid_rawDerivative, _pid_rawDerivative, state.sat.fPidI, state.sat.fRawDerivative,
          satZones[0].fPidIntegral, satZones[1].fPidIntegral, (int)_pid_initialized, (int)_pid_startupPending,
-         (int)_pid_firstOutputPending, _pid_lastError, (int)satPidRoomSeen());
+         (int)_pid_firstOutputPending, _pid_lastError, (int)satPidRoomSeen(), (int)state.sat.bFollowAdoptPending);
 }
 int main(int argc, char** argv) {
   const char* sc = argv[1]; g_base = 1000000; g_ms = g_base; satPidReset(); g_trace = 1;
@@ -291,6 +291,16 @@ class Resets(unittest.TestCase):
 
     def test_hvac_on(self):
         self.assertTermsCleared("enable")
+
+    def test_hvac_on_arms_the_follow_adopt_pending_flag(self):
+        # TASK-3340 (entries 611, 614): the SATenabled branch calls the real satFollowAdoptPendingNext(): off -> on with follow-thermostat on is the
+        # switch-on event. Without that call the flag stays false (the mutant of TASK-3377 AC3).
+        r = self.run_sc("enable")
+        self.assertEqual((r["before"]["adopt"], r["mid"]["adopt"]), ("0", "1"))
+
+    def test_hvac_already_on_arms_nothing(self):
+        r = self.run_sc("enable_same")
+        self.assertEqual((r["before"]["adopt"], r["mid"]["adopt"]), ("0", "0"))
 
     def test_hvac_already_on_does_not_reset(self):
         self.assertUntouched("enable_same")     # another client or a retained MQTT message can repeat SATenabled=1
