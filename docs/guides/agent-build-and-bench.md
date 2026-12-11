@@ -191,12 +191,11 @@ Rules:
   arm resets the `hd_dip_*` snapshot; `hd_min_free_heap` is the allocator watermark since boot and is not
   resettable.
 - **Soaks and reruns** (beta soak, A/B arms) are `bench.sh` runs on the NAS, with an `info:10` poller at minimum.
-- **Bench broker = the NAS (192.168.88.36:1883), since 2026-11-21 01:27 (TASK-2986).** Container
+- **Bench broker = the NAS (192.168.88.36:1883); the bench units use it since 2026-11-21 01:27 (TASK-2986).** Container
   `otgw-bench-mqtt` (eclipse-mosquitto, `--restart unless-stopped`, host network), config and log in
   `/volume1/docker/otgw-bench/broker/`, anonymous, no persistence, listener on the NAS LAN IP only (the
   older `mosquitto-mqtt` container on the NAS keeps 127.0.0.1:1883; leave it alone).
-  It is a fixed container: `otgw-bench-tester` owns it, and nobody stops, removes or recreates it (Robert, interactive 14:30, 2026-12-11, question 23, "C: vast met eigenaar + check"). The bench units (.61,
-  .63) have `mqttbroker` 192.168.88.36. The `mqtt` job subscribes to whatever broker the unit itself uses:
+  It is a fixed container: `otgw-bench-tester` owns it, and nobody stops, removes or recreates it (Robert, interactive 14:30, 2026-12-11, question 23, "C: vast met eigenaar + check"). The current container was created on 2026-11-25 and has run since 2026-11-26 with 0 restarts (docker inspect read by otgw-bench-tester, 2026-12-11). The bench units (zaphod-classic-s3, now .63, and marvin-otgw32, now .76, once called .61) have `mqttbroker` 192.168.88.36. The `mqtt` job subscribes to whatever broker the unit itself uses:
   `scripts/nas-bench/mqttcfg.py` reads host, port, user and password from the unit's `/settings.ini`
   (a `.local` name is resolved by one mDNS query, the NAS resolver has no mDNS) and hands them to the
   container through a temporary `.mqtt.env` (mode 600) that `bench.sh` deletes right after `docker run`,
