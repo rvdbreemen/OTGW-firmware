@@ -832,6 +832,12 @@ html[data-theme="dark"]{--accent:var(--brand-cyan);--nav:#383838;--tile-off:#545
   .satview-btn:hover{color:var(--text)}
   .satview-btn.active{border-bottom-color:var(--accent);color:var(--accent)}
   .satview-btn.active small{color:var(--accent)}
+  /* TASK-3347: on a phone the four view tabs wrap into two rows of two, the way the SAT rail wraps, so SAT Settings is never off screen.
+     A strip that scrolls sideways hid the fourth tab at 320, 375 and 390 px; from 720 px up the tabs fit in one row in en, nl, de and el. */
+  @media(max-width:719px){
+    .sat-views{flex-wrap:wrap;gap:0 2px}
+    .satview-btn{flex:1 1 calc(50% - 1px);min-width:0;padding-left:8px;padding-right:8px;white-space:normal;text-align:center;border-bottom-color:var(--border)}
+  }
   /* cumulative reveal: Thermostat shows L1 only; Control adds L2; Technical adds L3 */
   .sat-l1{display:block}
   .sat-l2,.sat-l3,.sat-l4{display:none}
