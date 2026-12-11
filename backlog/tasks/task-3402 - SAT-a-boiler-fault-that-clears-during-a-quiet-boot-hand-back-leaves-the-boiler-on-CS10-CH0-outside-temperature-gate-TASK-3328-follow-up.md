@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-11T07:56:08Z'
-updated_date: '2026-12-11T09:55:33Z'
+updated_date: '2026-12-11T10:14:54Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -42,4 +42,6 @@ Test harness limit for AC1: the host harness boiler model does not model CS expi
 Result, fault stop: initSAT, then SAT silence of 60 s, then on the first pass 'boiler fault flag detected, stopping the boiler (CH=0, CS=10)'; the stop ran every tick: 5 CS=10 traces and 3 CH=0 traces while the fault stayed. Fault cleared (replay file with the fault bit 0): CS=0, CH=1 and MM=T queued once each 0.096 s after the MQTT fault flag changed and traced about 1 s later; then no further CS, CH or MM from SAT for 103 s (4 control ticks, only the PM=15 poll). The outside temperature was missing, so that silence may be the outside-temperature hand-back; the log does not show either way.
 
 Binary caveat: the fix hunk ('_sat_quietHandedBack = false' in the fault stop, SATcontrol.ino:8733-8735 on the lane) is identical in ab5f672ca and a8883b784 (21 lines compared with git show at both commits), but the binary differs: this green run is on another binary than the commit that is to be pushed. The coordinator ordered a run 3 on the exact 598+ab5f672 build. Counts of that assignment: 2530dcb 1, a8883b784 2, ab5f672ca 2. Not shown: the red half on hardware (599+2530dcb was not run; the red half so far is the host test), and the OT-Direct board (CS override persists, OTDirect.ino; host test only). AC5 stays unticked.
+
+2026-12-11 otgw-docs, relayed from the bench-tester's ledger lines (ledger 2.0.0-beta.601+a8883b7, read by the coordinator; not opened by otgw-docs). Run 2 on the bench Classic unit, build 601+a8883b7, is green and identical to run 1 (n=2): boot hand-back +2 ms, fault +2 ms, CS=10 and CH=0 +5 ms after the fault; during the 10 min stop CS=10.0 was sent 21 times and CH=0 11 times; at the clear CS=0, CH=1 and MM=T were each sent once, then 127 s without any SAT send. Limit: both runs are on the lane binary, not on the ab5f672 binary; run 3 on the exact 598+ab5f672 build is under way. No bench AC is ticked here; the bench-tester ticks them after run 3.
 <!-- SECTION:NOTES:END -->
