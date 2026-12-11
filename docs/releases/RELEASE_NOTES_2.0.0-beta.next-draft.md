@@ -67,6 +67,10 @@ Not a release yet. Skeleton for the next public beta after beta.474. Order of Ro
 
 - [Filled from the lane list of the build commit: one line per user-visible change with its TASK number.]
 
+## Good to know: Home Assistant names for hot water
+
+- **Not a change in this beta, a pointer for people who compare names.** With the default MQTT topic layout the hot water status entity in Home Assistant is called "Hot Water". With the setting "Legacy OT topic layout" switched on (MQTT settings) the same entity is called "Domestic Hot Water", as in 1.x. A unit that was updated from 1.x keeps the legacy layout until you switch it; a new unit or a 2.0.0 unit that already stored the setting uses the layout it stores. [verify: read from the code (MQTTHaDiscovery.cpp:778 and :846 for the two names, rows :1463 and :1578, :2362 for how the name is shown, settingStuff.ino:724-733 for the 1.x default, ADR-106), not seen on a payload; the layout has been the default since v2.0.0-beta.1 and the discovery file has no change since v2.0.0-beta.584, so keep this out of the "what is new" list; the bench units run the legacy layout, do not flip it for this line]
+
 ## Not verified yet, in plain words
 
 - [BENCH-TBD] Telemetry on a real home network; the consent dialog in real browsers; more than one unit.
