@@ -8,7 +8,7 @@ status: In Progress
 assignee:
   - otgw-dev
 created_date: '2026-12-07T06:55:27Z'
-updated_date: '2026-12-11T06:37:42Z'
+updated_date: '2026-12-11T07:19:36Z'
 labels:
   - sat
   - needs-sergeant-d
@@ -36,4 +36,6 @@ Found by the TASK-2978 TLC model (rule START_4) and confirmed by a second reader
 lane otgw-dev started 2026-12-11, worktree wt-otgw-dev
 
 2026-12-11 otgw-docs, on the coordinator's order. Robert's DM answer 'A' (verbatim, DM channel 1570160296146899116, reply id 1580814774982156431), relayed by the coordinator: for ADR-338 ask the open question OQ6 first (register id Q-HANDBACK5, through BlueFlame, queued until the post id is given), then update the ADR text, accept it, and create an implementation task for the 2.0.0 outside-temperature part beside TASK-3036. Gate: ADR-338 is Proposed on origin/dev; its acceptance waits for Sergeant D's answer to Q-HANDBACK5; the architect does the four gates with signer Robert; nothing is Accepted by otgw-docs. The implementation task is not created yet (the architect drafts its wording). No code claim; no AC ticked; the parked AC rewording of this task still waits for Robert's words.
+
+2026-12-11 otgw-docs, correction of the note above: it says Q-HANDBACK5 (OQ6 of ADR-338) is queued until the post id is given. That was wrong: BlueFlame already posted it on 2026-12-10 11:31:18 UTC as Discord message 1580547455299358756 in #dev-sat-mqtt (read back by otgw-docs on 2026-12-11; found by otgw-architect, verified by the coordinator by REST), with options A and B and recommendation A. No answer from Sergeant D is recorded (his bare A 1580546727998525592 is reply-linked to Q-REL1, register entry 627, and came earlier). Robert's A on ADR-338 stands: OQ6 first, then update the text and accept; the ask was already done, what remains is his answer, via a short re-ask that links the original post. The gate is unchanged: the acceptance of ADR-338 waits for that answer. Register entry 636 records the correction.
 <!-- SECTION:NOTES:END -->
