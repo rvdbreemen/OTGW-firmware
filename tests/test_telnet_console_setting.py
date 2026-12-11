@@ -234,7 +234,8 @@ class SettingWiredEndToEnd(unittest.TestCase):
 
     def test_live_apply_calls_start_telnet(self):
         s = read("settingStuff.ino")
-        m = re.search(r"if \(pendingSideEffects & SIDE_EFFECT_TELNET\) \{(.*?)\}", s, re.S)
+        # TASK-3405: flushSettings() claims the bits with an atomic exchange and applies the claimed local mask
+        m = re.search(r"if \(sideEffects & SIDE_EFFECT_TELNET\) \{(.*?)\}", s, re.S)
         self.assertIsNotNone(m, "no deferred apply for SIDE_EFFECT_TELNET")
         self.assertIn("startTelnet();", m.group(1))
         flags = [int(v, 16) for v in re.findall(r"#define SIDE_EFFECT_\w+\s+0x([0-9A-Fa-f]+)", s)]
