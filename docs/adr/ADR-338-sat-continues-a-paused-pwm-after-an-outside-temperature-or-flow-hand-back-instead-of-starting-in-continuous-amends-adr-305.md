@@ -184,7 +184,7 @@ This amends ADR-305 rule 1, its Must "Start every heating start in continuous mo
 **Ordering:**
 
 - A boiler fault is evaluated before the flow hand-back; the fault stop (TASK-3328) lands first, or in the same build with an explicit fault-first check (delivery order set by the coordinator, 2026-12-10). Reason: the loop calls `satRestartStep()` and returns before its fault check (`SATcontrol.ino:8444` and `:8618` on origin/dev `034f45d48`; `:8488` and `:8662` on `lane/sat-close` `f8427bcb0`), and no hand-back branch in `satRestartStep()` reads the fault bit (outside temperature `:4529-4535` on `034f45d48`; flow `:4566-4580` on `f8427bcb0`). Shipped alone, a fault together with a missing flow would hand the boiler back instead of stopping it, against entry 623 (no hand-back while the fault bit is set).
-- Whether a fault also goes before the outside-temperature and OpenTherm-loss hand-backs is not decided: entry 623 leaves that order open (ADR-333 OQ8, gap a). This ADR does not assume it.
+- A fault goes before the outside-temperature hand-back: decided by entry 629 (Q-FAULTORDER1 = A), built with TASK-3328 (`satRestartStep()`, the fault test at `SATcontrol.ino:4569` on origin/dev `58763b1e3`). Whether a fault also goes before the OpenTherm-loss hand-back is not decided (entry 623 gap a, entry 630); it goes to Sergeant D as Q-FAULTOTLOSS1 (TASK-3386 AC6). What SAT does when a fault starts after a hand-back is Q-FAULTORDER2, asked and not answered. This ADR assumes neither.
 
 ## Open Questions
 

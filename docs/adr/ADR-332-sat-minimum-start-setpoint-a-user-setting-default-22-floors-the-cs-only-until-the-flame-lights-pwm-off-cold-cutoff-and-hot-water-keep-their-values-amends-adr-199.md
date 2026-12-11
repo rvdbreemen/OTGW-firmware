@@ -90,11 +90,13 @@ Two other paths:
 - Without overshoot protection, the ON phase keeps the previous CS (`:1714`).
 - In the no-return start-up window, the previous CS is kept (entry 263, `:1720` and `:2562`).
 
-Four paths send a fixed low CS:
+These paths send a fixed low CS or keep their own value:
 - the PWM off phase sends 10 (`:1710`, entry 230);
 - the cold cutoff sends `SAT_MIN_SETPOINT` 10 (`:8916`, entry 12);
 - hot water keeps the previous CS (`:1705`);
-- SAT off and the frost guard (entries 460 and 461) also keep their own values.
+- SAT off and the frost guard (entries 460 and 461) also keep their own values;
+- the fault stop sends 10 while the boiler fault bit is set (`:8664`, entries 606 and 623);
+- summer simmer and all valves closed send 10 (`:8718`, `:8734`).
 
 The start hold is floored at the cold setpoint (`satPwmFlameOffHold`, `:1275`), so on the hold branches the pre-flame CS is already at least the cold setpoint, and at the default of 22 the new floor changes nothing there for radiators (28.2) or underfloor (22.0). The branches that keep the previous CS (overshoot protection off, `:1714`; the entry-263 no-return window, `:1720`, `:2562`) are not clamped today (otgw-docs second read, 2026-12-07); the host test of TASK-3269 AC4 point 5 must show the default changes nothing there either. It changes behaviour only when a user sets a value above their cold setpoint.
 
@@ -110,7 +112,7 @@ On the pre-flame branches only, the CS SAT sends is at least this value. The exi
 
 Once `satIsFlameOn()` is true, the floor no longer applies and SAT sends its own value (entry 596).
 
-The paths that send a fixed low CS are never lifted: the PWM off phase, the cold cutoff, hot water, SAT off and the frost guard.
+The paths that send a fixed low CS are never lifted: the PWM off phase, the cold cutoff, hot water, SAT off, the frost guard, the fault stop, summer simmer and all valves closed.
 
 **Combining it with the cold-setpoint floor** (Open Question 1): the proposed rule is the pre-flame floor = max(cold setpoint, `SATminstartsetpoint`). That keeps ADR-199's floor (entry 7), so the default 22 changes nothing for anyone. This is our reading, not a recorded decision. It was put to Sergeant D as Q-MINSP2a and is still open (Open Question 1); TASK-3269 writes no code before his answer.
 
@@ -131,7 +133,7 @@ The paths that send a fixed low CS are never lifted: the PWM off phase, the cold
 
 ### Must Not
 
-- Lift the PWM off phase CS 10, the cold cutoff CS 10, the hot-water CS, the CS of SAT off or of the frost guard.
+- Lift the PWM off phase CS 10, the cold cutoff CS 10, the hot-water CS, the CS of SAT off or of the frost guard, the fault-stop CS 10, or the summer-simmer and valves-closed CS 10.
 - Floor the no-return start-up window of entry 263 (`:1720`, `:2562`) unless Sergeant D says so (TASK-3269 AC7).
 - Change any CS for a user who leaves the default 22.
 
