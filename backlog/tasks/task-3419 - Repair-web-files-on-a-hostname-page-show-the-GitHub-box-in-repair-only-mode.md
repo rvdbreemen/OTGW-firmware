@@ -1,12 +1,10 @@
 ---
 id: TASK-3419
-title: >-
-  Repair web files on a hostname page and on units without the safeboot updater:
-  show the GitHub box in repair-only mode
+title: 'Repair web files on a hostname page: show the GitHub box in repair-only mode'
 status: To Do
 assignee: []
 created_date: '2026-12-11T14:07:55Z'
-updated_date: '2026-12-11T21:31:51Z'
+updated_date: '2026-12-11T21:35:58Z'
 labels:
   - webui
   - needs-maintainer-ok
@@ -20,7 +18,7 @@ ordinal: 1353000
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-Follow-up of TASK-3383, found by otgw-webui and put to the backlog by the coordinator on 2026-12-11; milestone 2.1.0 unless Robert says otherwise (label needs-maintainer-ok). Facts on origin/dev 9f3b9fe32, src/OTGW-firmware/webui/update.html opened this session: blockOne() (:853-856) hides the whole intake (show('oneIntake', false), the GitHub box and the file picker) and adds a warning note. preflight() calls it for four cases: a partition layout that does not fit (:901), a unit that takes a firmware image directly (:903), a unit that cannot update its firmware over WiFi (!s.sb, :904) and a page opened by a name that is not an IPv4 address (:909). The Repair web files offer of TASK-3383 lives in the GitHub box, so in the cases :904 and :909 no repair can be offered even when the unit meets every condition of ADR-341 Decision 1. The repair uses no safeboot handover and no firmware upload (ADR-341 Decision 2), so the reasons for blocking the full update may not apply to it; that is NOT verified, and it is the first thing the hardware check below shows. Whether ADR-321 or ADR-341 needs a short amendment for the repair-only mode is for the architect to say before code. Scope: web UI only. The cases :901 and :903 stay as they are.
+Follow-up of TASK-3383, found by otgw-webui and put to the backlog by the coordinator on 2026-12-11; milestone 2.1.0; the label needs-maintainer-ok stays until Robert says go for implementation. Scope decided by Robert on 2026-12-11 (see the notes): repair-only mode on a hostname page only. Facts, src/OTGW-firmware/webui/update.html at origin/dev 5507e87c7 (opened this session; the first reading was at 9f3b9fe32): blockOne() (:882-885, was :853-856) hides the whole intake (show('oneIntake', false), the GitHub box and the file picker) and adds a warning note. preflight() calls it for a page opened by a name that is not an IPv4 address (:938, was :909) and for other cases that stay as they are. The Repair web files offer of TASK-3383 lives in the GitHub box, so on a hostname page no repair can be offered even when the unit meets every condition of ADR-341 Decision 1. The repair uses no safeboot handover and no firmware upload (ADR-341 Decision 2), so the reason for blocking the full update by hostname may not apply to it; that is NOT verified, and it is the first thing the hardware check below shows. The architect answered in the notes that no ADR amendment is needed for the hostname case. Scope: web UI only. The other blockOne cases stay as they are.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria
