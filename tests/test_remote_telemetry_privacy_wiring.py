@@ -96,7 +96,8 @@ class PrivacyWiring(unittest.TestCase):
         words = body(self.dev, "static size_t remoteTelemetryScrubWords(")
         cached = ("remoteTelemetrySsid", "REMOTE_TELEMETRY_AP_PASS", "remoteTelemetryMacLo", "remoteTelemetryMacUp", "remoteTelemetryHost",
                   "remoteTelemetryMqttBroker", "remoteTelemetryMqttUser", "remoteTelemetryTopTopic", "remoteTelemetryUniqueId",
-                  "remoteTelemetryNtpHost", "remoteTelemetryHaPrefix", "remoteTelemetryPresetTopic")
+                  "remoteTelemetryNtpHost", "remoteTelemetryHaPrefix", "remoteTelemetryPresetTopic",
+                  "remoteTelemetryApName")                                                       # TASK-3413: the fallback AP's own name
         for w in cached:
             self.assertIn("w[n++] = " + w + ";", words, w)
         self.assertEqual(words.count("w[n++] ="), len(cached))                                   # no word outside this list

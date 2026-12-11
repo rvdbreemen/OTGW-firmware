@@ -411,6 +411,10 @@ static const char REMOTE_TELEMETRY_AP_PASS[] = "otgw1234";   // == WiFi.softAP()
 // carry it without separators) and its hostname, cached by remoteTelemetryLoop() / remoteTelemetryIdentity().
 static char remoteTelemetryMacLo[13] = "", remoteTelemetryMacUp[13] = "";
 static char remoteTelemetryHost[41] = "";
+// TASK-3413 (TASK-3010 AC5 finding): the fallback AP's own name, OTGW- plus the last three MAC bytes in upper-case hex, as startAPFallback()
+// builds it (networkStuff.ino). Built from the eFuse MAC by remoteTelemetryScrubWordsInit(), not cached from the 10 s loop, so the first
+// "WiFi AP: fallback started SSID=[...]" line is masked too.
+static char remoteTelemetryApName[12] = "";
 // Privacy review 2026-11-27 (F1): the free-text settings the unit knows at run time, cached by remoteTelemetryLoop() like the SSID.
 static char remoteTelemetryMqttBroker[65] = "", remoteTelemetryMqttUser[41] = "", remoteTelemetryTopTopic[41] = "";
 static char remoteTelemetryUniqueId[41] = "", remoteTelemetryNtpHost[65] = "";
@@ -425,9 +429,10 @@ static size_t remoteTelemetryScrubWords(const char **w) {
   w[n++] = remoteTelemetryMqttBroker;    w[n++] = remoteTelemetryMqttUser;   w[n++] = remoteTelemetryTopTopic;
   w[n++] = remoteTelemetryUniqueId;      w[n++] = remoteTelemetryNtpHost;
   w[n++] = remoteTelemetryHaPrefix;      w[n++] = remoteTelemetryPresetTopic;
+  w[n++] = remoteTelemetryApName;
   return n;
 }
-static const size_t REMOTE_TELEMETRY_SCRUB_WORDS = 12;
+static const size_t REMOTE_TELEMETRY_SCRUB_WORDS = 13;
 static void remoteTelemetryRefreshSettingWords();
 static size_t remoteTelemetryScrub(char *buf, size_t len, bool mask) {
   const char *w[REMOTE_TELEMETRY_SCRUB_WORDS];
@@ -1989,6 +1994,7 @@ static void remoteTelemetryScrubWordsInit() {
   platformGetMacAddress(mac);
   snprintf_P(remoteTelemetryMacLo, sizeof(remoteTelemetryMacLo), PSTR("%02x%02x%02x%02x%02x%02x"), mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
   snprintf_P(remoteTelemetryMacUp, sizeof(remoteTelemetryMacUp), PSTR("%02X%02X%02X%02X%02X%02X"), mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
+  snprintf_P(remoteTelemetryApName, sizeof(remoteTelemetryApName), PSTR("OTGW-%02X%02X%02X"), mac[3], mac[4], mac[5]);   // == startAPFallback()
   strlcpy(remoteTelemetryHost, settings.sHostname, sizeof(remoteTelemetryHost));
   remoteTelemetryRefreshSettingWords();                     // F1: before the first record, like the MAC and the host name
 }
