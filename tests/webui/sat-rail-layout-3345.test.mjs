@@ -48,8 +48,9 @@ test('R10 rail layout: phone wraps and shows all six, desktop is the 215 px colu
           assert.ok(m.contrast >= 4.5, 'the active item keeps a contrast of at least 4.5, ' + at);
           if (w < 900) {
             assert.equal(m.railScroll, false, 'the phone rail does not scroll sideways, ' + at);
-            assert.ok(m.railH <= (w <= 320 ? 180 : 138), 'the wrapped rail is at most ' + (w <= 320 ? 180 : 138) + ' px high, ' + at);
-            assert.ok(m.minH >= 36, 'a pill is at least 36 px high, ' + at);
+            // TASK-3415: the items are lifted to 44 px on a phone, so the rows are 44 px high (budgets were 138 and 180 at 36 px).
+            assert.ok(m.railH <= (w <= 320 ? 212 : 162), 'the wrapped rail is at most ' + (w <= 320 ? 212 : 162) + ' px high, ' + at);
+            assert.ok(m.minH >= 44, 'a pill is at least 44 px high, ' + at);
           } else {
             assert.ok(Math.abs(m.railW - 215) <= 2, 'the desktop rail is the 215 px column, ' + at);
             assert.equal(m.position, 'sticky', 'and it is sticky, ' + at);
