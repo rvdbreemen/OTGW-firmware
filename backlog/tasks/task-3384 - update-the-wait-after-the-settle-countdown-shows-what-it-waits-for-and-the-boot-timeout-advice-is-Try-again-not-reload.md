@@ -7,7 +7,7 @@ status: To Do
 assignee:
   - '@otgw-webui'
 created_date: '2026-12-10T20:21:23Z'
-updated_date: '2026-12-11T06:35:06Z'
+updated_date: '2026-12-11T07:28:50Z'
 labels:
   - webui
 milestone: 2.0.0
@@ -34,7 +34,7 @@ Scope: web page only (src/OTGW-firmware/webui/update.html and its test). No chan
 - [x] #2 The boot-timeout message and its recommendation name the real wait (60 s after the settle, 120 s for the boot wait) and say to press Try again and not to reload, because a reload loses the web files step; Try again resumes from the stopped step with the files already in memory
 - [x] #3 waitMain treats HTTP 401 and 403 like waitSafeboot does: a message about the admin password at once, not a silent 60 s wait
 - [x] #4 The orchestrator test fails on the old code (text stays at "1 s", the advice says reload, a 401 waits 60 s without a message) and passes on the fix; the existing update-orchestrator, update-github-source and update-manual-unchanged tests stay green; webui tests run one file per node --test call
-- [ ] #5 Real-path check by the bench-tester on a unit through /update (file chooser) and through the in-app button: the happy path is unchanged and ends with a hash-check match and fs_hash equal to the new githash; evidence in the build ledger
+- [x] #5 Real-path check by the bench-tester on a unit through /update (file chooser) and through the in-app button: the happy path is unchanged and ends with a hash-check match and fs_hash equal to the new githash; evidence in the build ledger
 - [x] #6 No change to what the device or the safeboot updater does: the change is the web page update.html and its test only, stated in the final summary
 <!-- AC:END -->
 
@@ -70,4 +70,20 @@ AC5 plan: 5a (file chooser on a unit that already serves the new page, status li
 Waiver AC5b (Robert, DM 1580814347352154134): "A"
 
 Waiver detail for AC5b, recorded by otgw-docs on the coordinator's order (2026-12-11). Robert's answer 'A' is the text exactly, a reply in his DM channel to the coordinator's DM 1580734532427190394, which named the action: AC5b dropped for the push only, never AC5a, plus a follow-up task for a post-publish check. Text of the waived AC 5b: the same check through the in-app GitHub button, provable only on the first release pair N to N+1 where N contains this change. (On origin/dev the task file still carries one line, AC5, 'Real-path check by the bench-tester on a unit through /update (file chooser) and through the in-app button ...'; the split into 5a and 5b is the one in the plan of otgw-webui, whose note is in his lane and not yet on origin/dev.) Risk that stays: a fault in the GitHub download plus wait combination appears only at the first release pair; it fails visibly with Try again, not silently; AC5a exercises the same waitMain/doSettle code on hardware; stub proofs 18/18 and 10/10 and the page test. Follow-up task: TASK-3399 (post-publish check on the first release pair N to N+1 carrying TASK-3384), created by otgw-webui in his lane (commit 5ac5a97d6, not yet on origin/dev at the time of this note). AC5a is NOT waived and stays open for the bench-tester. No AC ticked by this note.
+
+Bench result for AC5 (bench-tester, ledger OTGW-field-data/_builds/2.0.0-beta.597+22cf77e.md, the two bench lines of 2026-12-11 08:17 and 08:26, evidence OTGW-field-data/bench-76/2026-12-11_597_22cf77e/ and 2026-12-11_597_22cf77e_observer_NoverN/): unit .76 (OT-Direct), driver the unit's own /update page that already carried this fix, both images chosen through the file chooser. Run 1, 594+5ac5a97 to 597+22cf77e: the page walked its steps and ended with 'Done. The unit runs 2.0.0-beta.597+22cf77e with matching web files', /version.hash 5ac5a97 to 22cf77e, settings 169 keys differing 0, no crashlog, no reset in the 60 s after. Run 2, 22cf77e over 22cf77e, with a MutationObserver on #oneStatus: 'Letting it settle: 1 s' stayed 1002.2 ms, then 'Waiting for the unit to answer...' for 78.0 ms, then 'Preparing the web files...' for 34.8 ms, then 'Sending the web files...'; 35 settle values, none twice; ended on 'Done'. The 514 ms sampler of run 1 missed both short texts, which is why criterion 4 needed the observer.
+
+Not covered by a test and seen only through the observer: the step 'Preparing the web files...' (update.html line 526 at 22cf77e1a), so the page has 11 step texts, not 10. Also not run on hardware: the wait text with the unit really down, and the 'Press Try again' path (stub tests only). Run 2 does not discriminate on /version.hash (N over N), so the hash match is shown by run 1 only.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Functional diff of this change: src/OTGW-firmware/webui/update.html and its tests (tests/webui/update-orchestrator.test.mjs, new tests/webui/update-wait-text-3384.test.mjs). Every other file in the commit is the _VERSION_PRERELEASE banner bump. Nothing in what the device or the safeboot updater does changed (AC6).
+
+AC1, AC2, AC3, AC4: unchanged from the earlier ticks. update-wait-text-3384 fails 4 of 4 on the old page (the line stays on 'Letting it settle: 1 s') and passes 4 of 4 on the fix; update-orchestrator 71 of 71, update-github-source, update-manual-unchanged and the other update page tests stay green (145 pass, 0 fail over 11 files on this content, evaluate --quick 105 passed, 0 failed).
+
+AC5 was met in one half and waived in the other. Met: the file chooser path through /update on a unit, by the bench-tester on .76 with a build that carries the fix; run 1 (594+5ac5a97 to 597+22cf77e) ended with matching web files and a version.hash change to the new githash, run 2 (N over N, MutationObserver) showed the wait text 'Waiting for the unit to answer...' on hardware after the '1 s' settle text and before 'Sending the web files...'. Evidence: the two bench lines of 2026-12-11 08:17 and 08:26 in OTGW-field-data/_builds/2.0.0-beta.597+22cf77e.md. Waived: the same check through the in-app GitHub button, which can be proven only on the first release pair N to N+1 where N contains this change. Robert's own words: "A" (DM 1580814347352154134, a reply to the coordinator's DM 1580734532427190394 that named the action: the in-app half dropped for the push only, never the file chooser half, plus a follow-up task). Risk that stays: a fault in the GitHub download plus wait combination would appear only at the first release pair; it fails visibly with Try again, not silently; the file chooser run exercises the same waitMain and doSettle code on hardware. Follow-up: TASK-3399, post-publish check on the first release pair.
+
+Not verified: the wait text on hardware with the unit really down, the 'Press Try again' path on hardware, the browser's own Basic-auth dialog, and a test for the step 'Preparing the web files...'. The waiver line of this task is still in the older 5b wording; otgw-docs rewrites it to the AC 5 form.
+<!-- SECTION:FINAL_SUMMARY:END -->
