@@ -14671,6 +14671,63 @@
         "supersedes": [],
         "superseded_by": null
       }
+    },
+    {
+      "id": "ADR-342",
+      "title": "delete-day and delete-all leave dash_aggregates to its 2-day expiry instead of emptying it in the delete transaction (amends ADR-328 point 1)",
+      "path": "ADR-342-delete-day-and-delete-all-leave-dash-aggregates-to-its-2-day-expiry-instead-of-emptying-it-in-the-delete-transaction-amends-adr-328-point-1.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-12-11",
+      "decision_summary": "delete-day and delete-all leave dashaggregates untouched; its rows expire 2 days after they were generated, by the da...",
+      "topics": [
+        "dashboard",
+        "deletion",
+        "remote-telemetry",
+        "retention"
+      ],
+      "aliases": [
+        "ADR-328 point 1 aggregates exception",
+        "dash_aggregates on delete"
+      ],
+      "components": [
+        "dash_aggregates delete exception"
+      ],
+      "symbols": [
+        "AGGREGATES_KEEP_MS",
+        "forgetDerived",
+        "purgeDerived"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Leave dashaggregates untouched in the delete-day and delete-all transactions.",
+          "Expire dashaggregates rows 2 days after generatedat from the PocketBase cron, independent of the dashboard, with the same limit as the dashboard job.",
+          "Keep every other derived delete of ADR-328 point 1 inside the delete transaction."
+        ],
+        "must_not": [
+          "Keep dashaggregates rows longer than 2 days: a longer limit breaks the bound of Decision 3.",
+          "Use this exception for any other collection. Per-unit data that a delete leaves behind outside dashaggregates is a breach of ADR-328 point 1."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "Dashboard repository, tests/testpbderivedretention.py at 3959216: :189 (delete-all) and :204 (delete-day) assert that the aggregate row stays; :255 asserts that it stays when the delete rolls back; test02 (:96-112) asserts that the cron...",
+          "NAS, after the deploy of 3959216: the cron's log line otgw derived retention: deleted {...} (otgwdashretention.pb.js:10) at minute 37, with an aggregates count, quoted in the deploy notes. Not yet verified: the cron has not run on the NAS."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
     }
   ],
   "relationships": [
@@ -22943,6 +23000,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-302",
+      "target": "ADR-342",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-303",
       "target": "ADR-102",
       "type": "related",
@@ -23771,6 +23834,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-328",
+      "target": "ADR-342",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-329",
       "target": "ADR-196",
       "type": "related",
@@ -24049,6 +24118,18 @@
     {
       "source": "ADR-341",
       "target": "ADR-321",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-342",
+      "target": "ADR-302",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-342",
+      "target": "ADR-328",
       "type": "related",
       "resolved": true
     }
