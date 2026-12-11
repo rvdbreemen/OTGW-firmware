@@ -116,7 +116,6 @@ def function_body(src: str, name: str) -> str:
 ALLOWED_VIA_HELPER = {
     "handleFilesystem":        ({"apilistfiles"},        "TASK-3171"),   # directory listing
     "handleFirmware":          ({"apifirmwarefilelist"}, "TASK-3171"),   # directory listing + GetVersion reads
-    "handleSAT":               ({"writeSettings"},       "TASK-3171"),   # BLE roster routes: settings.ini WRITE on async_tcp
     "sendFilesystemHashCheck": ({"getFilesystemHash"},   "TASK-3171"),   # reads the filesystem hash file
 }
 
