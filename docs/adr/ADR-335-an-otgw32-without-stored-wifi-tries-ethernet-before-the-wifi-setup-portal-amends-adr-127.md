@@ -113,23 +113,34 @@ Ethernet. Every other unit keeps the portal-first order of ADR-127.
    - no link: open the portal as today.
 4. **After the portal.** A boot that already ran the hardware block and the Ethernet probe does not run them again.
    `initEthernet()` keeps exactly one call site.
-5. **Boot-loop guard.** A counter in RTC slow memory (RTC_NOINIT, at 0x50000220 or higher per ADR-239), with a magic
-   value, in a record that stays 8 bytes, counts early-path boots that ended in a crash before a stable run. Only a
-   crash counts: a reset that `platformExccause()` reports as 1 to 5, that is panic, interrupt watchdog, task watchdog,
-   other watchdog (main, RTC and the system-level super watchdog) and brown-out
-   (`src/libraries/Platform/src/platform_esp32.h:766-775`). A software restart (`esp_restart()`: a portal timeout, an
-   OTA, a reboot from the web UI) or a USB reset does not count and leaves the counter as it is, so crash, software
-   restart, crash still closes the guard. Decided by Robert, option B (DM 1580900184504672380 "B",
-   2026-12-11 10:52:55 UTC, the answer to question DM 1580873965377683528; relayed by the coordinator and read back by
-   the architect). A boot counts as stable only after 120 s of uptime
-   on the early path, not at the end of `setup()`: in TASK-1730 the crash was a task watchdog in `w5500_tsk`, the
-   W5500 driver task that keeps running after `initEthernet()` returns (TASK-1730 Final Summary), so the end of
-   `setup()` does not prove that the Ethernet start is safe. After two early-path crashes without a stable run in between,
-   the next boot skips the early path and opens the portal. RTC_NOINIT holds random data after a power-on, so the guard
-   resets itself on a power-on (through the platform reset-reason shim) and on a wrong magic value; a power-on
-   therefore allows one new early try. The counter is needed because the triple reset of ADR-238 does not count panics
-   or watchdog resets (`ADR-238`, Must Not), so a crash loop of the TASK-1730 kind would not reach the portal by
-   itself.
+5. **Boot-loop guard.** A record in RTC slow memory (RTC_NOINIT, at 0x50000220 or higher per ADR-239, 8 bytes) holds a
+   magic value, the number of early-path boots that ended in a crash, and a flag that the previous boot took the early
+   path and had not reached a stable run. A boot is stable after 120 s of uptime on the early path, not at the end of
+   `setup()` (TASK-1730: the crash was a task watchdog in `w5500_tsk`, which keeps running after `initEthernet()`
+   returns); a stable run clears the count and the flag. Every boot first classifies its own reset reason in three
+   classes:
+   - (a) **Power-on:** a power-on, a reset-button press, a chip-level brown-out or a chip-level super watchdog (the
+     ESP32-S3 reports all four as raw code 0x01, `ESP_RST_POWERON`, ADR-238): clears the record.
+   - (b) **Crash:** panic, interrupt watchdog, task watchdog, other watchdog (`esp_reset_reason()` folds the main, RTC
+     and system-level super watchdog causes into it: raw 0x09, 0x0B, 0x0D, 0x10, 0x11, 0x12) and brown-out (raw 0x0F),
+     that is `platformExccause()` 1 to 5 (`src/libraries/Platform/src/platform_esp32.h:766-775`). A panic, software
+     brown-out, task or interrupt watchdog arrives as a software reset (raw 0x03 or 0x0C) plus the stored reset hint;
+     a task or interrupt watchdog can also arrive directly as raw 0x07 or 0x08. Either way it counts as a crash: it
+     adds one to the count when the flag is set.
+   - (c) **Anything else:** a software restart (portal timeout, OTA, REST or settings reboot), a USB or JTAG reset, a
+     deep-sleep wake, an unknown cause: neither adds nor clears.
+
+   Every boot consumes the flag, so a crash is attributed only to the early-path boot directly before it. After two
+   crashed early-path boots without a stable run in between (software restarts between them do not break the
+   sequence) the next boot skips the early path and opens the portal, and every boot after it stays portal-first until
+   a power-on. A power-on starts a new round of two early tries. A wrong magic value resets the record, which makes
+   random RTC content harmless. The guard is needed because the triple reset of ADR-238 does not count panics or
+   watchdog resets (`ADR-238`, Must Not), so a crash loop of the TASK-1730 kind would not reach the portal by itself.
+   Decided by Robert, option B (DM 1580900184504672380 "B", 2026-12-11 10:52:55 UTC, the answer to question DM
+   1580873965377683528; relayed by the coordinator and read back by the architect). Raw codes: ESP-IDF
+   `components/soc/esp32s3/include/soc/reset_reasons.h:38-61` and `components/esp_system/port/soc/esp32s3/reset_reason.c:16-58`
+   (PlatformIO package copy, the nearest readable source of the pinned libraries); the reset hint is read and cleared
+   at every boot (`reset_reason.c:62-67`), and the firmware sets no hint of its own.
 
 ## Decision Contract
 
@@ -142,8 +153,8 @@ Ethernet. Every other unit keeps the portal-first order of ADR-127.
 - Keep exactly one `initEthernet()` call site and one detection-block call site.
 - Keep the boot-loop guard of Decision 5 in RTC_NOINIT at 0x50000220 or higher, with a magic value, in a record of
   8 bytes, reset on a power-on, and cleared only after 120 s of stable uptime on the early path.
-- Count only crash resets (`platformExccause()` 1 to 5); leave the counter unchanged on a software restart or a USB
-  reset.
+- Classify the reset reason in a pure function; count only crashes; clear the record on a power-on, a wrong magic
+  value or 120 s of stable uptime on the early path.
 
 ### Must Not
 
@@ -151,7 +162,7 @@ Ethernet. Every other unit keeps the portal-first order of ADR-127.
 - Probe the W5500 on an unconfirmed board.
 - Start MQTT, mDNS or the WebSocket twice in one boot.
 - Persist a no-PIC verdict.
-- Count a software restart or a USB reset in the boot-loop guard.
+- Count a software restart, a USB reset or a portal-timeout restart as a crash, or clear the count on one.
 
 ### Exceptions
 
@@ -216,7 +227,7 @@ Ethernet. Every other unit keeps the portal-first order of ADR-127.
   checked again in the implementation task.
 - **`startWiFi()` side effects are skipped on the early path** (hostname re-apply, the DHCP-NTP rule). *Mitigation:* the
   task checks each one on the Ethernet interface.
-- **A loop of software restarts within 120 s is not stopped** (the main risk of option B, named in the question to
+- **A loop of software restarts within 120 s of an early boot is not stopped** (the main risk of option B, named in the question to
   Robert). Each `esp_restart()` leaves the counter as it is, so such a loop never closes the guard. No such loop is
   known on an Ethernet unit. *Mitigation:* none in this ADR; `reboot_log.txt` (TASK-1447) shows the reason of each
   restart if one appears.
