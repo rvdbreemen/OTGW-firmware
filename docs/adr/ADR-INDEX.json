@@ -14079,17 +14079,17 @@
       "decision_contract": {
         "must": [
           "Apply the floor on the pre-flame branches:",
-          "the PWM ON hold before ignition (SATcontrol.ino:1716-1721; the line numbers in this list are at origin/dev 14ef11e05, see References for 977ed9940);",
-          "the PWM ON path without overshoot protection (:1714) while the flame is not lit;",
-          "the continuous start hold (satContinuousSetpoint, :2559-2565);",
+          "the PWM ON hold before ignition (SATcontrol.ino:1725-1730; all line numbers in this ADR are at origin/dev fb2ad9bee);",
+          "the PWM ON path without overshoot protection (:1723) while the flame is not lit;",
+          "the continuous start hold (satContinuousSetpoint, :2595-2601);",
           "continuous without overshoot protection while the flame is not lit.",
-          "Apply it at the branch, not inside satPwmFlameOffHold(). That function is also called after flame-on on the no-return path (:1725, satContinuousSetpoint), where the floor must not apply.",
+          "Apply it at the branch, not inside satPwmFlameOffHold(). That function is also called after flame-on on the no-return path (:1737, and :2604 in satContinuousSetpoint), where the floor must not apply.",
           "Drop the floor on the first tick with satIsFlameOn() true.",
           "Expose the setting with the same name in settings, REST, MQTT (setting command and retained topic), settings help and the web UI."
         ],
         "must_not": [
           "Lift the PWM off phase CS 10, the cold cutoff CS 10, the hot-water CS, the CS of SAT off or of the frost guard, the fault-stop CS 10, or the summer-simmer and valves-closed CS 10.",
-          "Floor the no-return start-up window of entry 263 (:1720, :2562) unless Sergeant D says so (TASK-3269 AC7).",
+          "Floor the no-return start-up window of entry 263 (:1729, :2598) unless Sergeant D says so (TASK-3269 AC7).",
           "Change any CS for a user who leaves the default 22."
         ],
         "exceptions": [
