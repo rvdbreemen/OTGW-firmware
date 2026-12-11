@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - sat-evidence
 created_date: '2026-12-10T07:54:07Z'
-updated_date: '2026-12-11T00:53:06Z'
+updated_date: '2026-12-11T00:59:32Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -37,4 +37,6 @@ Field finding of the daily telemetry pull of 10 Dec 2026 (build 2.0.0-beta.574+4
 lane sat-evidence started 2026-12-11, worktree wt-sat-evidence
 
 2026-12-11 lane sat-evidence (landed on origin/dev: 49d019f4e, tests/ only, no src). Evidence as reported by the coordinator; the notes file sat_evidence_lane_notes_2026-12-11.md was NOT opened by otgw-docs (not found on disk by otgw-docs). Re-run by otgw-docs on 0eac99cc5 in wt-sat-evidence: tests/test_sat_hf_clamp_replay_3362.py PASS, 14 tests, 2 skipped (155 s). Reported: post-rebase runs 14 OK, replay 15 of 15 windows, 4 mutants red. AC1: the replay reproduces CS held at 55 with the heating-failure flag in 15 of 15 windows; the duty field was not compared. AC2 and AC3: named in the lane notes with file:line. AC5: no fix design in this task. AC4 stays open: why the room rose only 0.2 C per hour at full output is not in the data.
+
+2026-12-11 otgw-docs, correction of the previous note: the lane notes file WAS found and opened: OTGW-field-data/_comms/sat_evidence_lane_notes_2026-12-11.md (field-data repo, 4950 B, local, not for this repo). It holds: the post-rebase runs (evaluate.py --quick 111 total, 104 passed, 0 failed; rule 15 test 8 OK; replay test 14 OK with OTGW_3362_TICKS and OTGW_3362_EVENTS set, 470 field ticks with CH and flame in continuous, none off 55.0, 15 replay windows = 15 logged windows, identical), the AC2 chain table at 46af8c8 versus HEAD with file:line (SATcontrol.ino lines +47 at HEAD, SATcycles.ino and SATpid.ino unchanged), the rule 7 reading of 5.1.0 pwm.py:201-217 and :330 with the refutation attempt, and the 7 Dec audit citations. The 2 skips in my earlier run of tests/test_sat_hf_clamp_replay_3362.py (14 tests, 2 skipped) are the two FieldReplay cases, skipped with the message 'SKIPPED LOUDLY: set OTGW_3362_TICKS and OTGW_3362_EVENTS to the local field files'; they run only with the local field files, which the lane did, so AC1 and AC3 rest on the lane run with the env vars (14 OK), not on a run anyone can repeat from the repo alone.
 <!-- SECTION:NOTES:END -->
