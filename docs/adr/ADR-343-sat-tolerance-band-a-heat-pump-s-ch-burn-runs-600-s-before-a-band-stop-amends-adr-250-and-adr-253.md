@@ -42,7 +42,7 @@ format: "canonical"
 
 ## Status
 
-Proposed, 2026-12-11. Guideline-level per ADR-080: the host test named under Verification checks it once the code task adds it; it is not wired into evaluate.py. This ADR amends ADR-250 (the SAT (Smart Autotune Thermostat) tolerance band) and ADR-253 (its restart and 600 s minimum CH-off) in one point only: the minimum CH (central heating) burn before a band stop is 600 s for a heat pump instead of 180 s. adr-kit has no amend form, so the front-matter `supersedes` list stays empty and both ADRs stay Accepted for everything else.
+Proposed, 2026-12-11. Guideline-level per ADR-080: the host test named under Verification checks it once the code task (TASK-3422) adds it; it is not wired into evaluate.py. This ADR amends ADR-250 (the SAT (Smart Autotune Thermostat) tolerance band) and ADR-253 (its restart and 600 s minimum CH-off) in one point only: the minimum CH (central heating) burn before a band stop is 600 s for a heat pump instead of 180 s. adr-kit has no amend form, so the front-matter `supersedes` list stays empty and both ADRs stay Accepted for everything else.
 
 ## Status History
 
@@ -65,7 +65,7 @@ The code follows those ADRs (all lines opened at origin/dev `fb2ad9bee`, `src/OT
 - The PWM ON phase itself already holds a heat pump's flame longer: `satGetMinOnTimeSec()` (`:511-514`) returns 600 for `SAT_SRC_HEAT_PUMP` and 180 otherwise (entry 197), and the ON phase hold is the larger of that and `PWM_HEATER_STARTUP_MS` (`:1645-1646`). So in PWM a heat pump's ON phase holds 600 s while the band can clear CH after 180 s.
 - `satGetEffectiveHeatingSource()` (`:316-320`) maps the setting `SAT_SRC_AUTO` to the gas boiler, so only an explicit heat pump setting gets 600 s.
 
-Sergeant D, who designs SAT behaviour, settled the gap on 2026-12-11 (entry 650): for a heat pump the band stop waits for 600 s of burn, not 180 s; gas boilers keep 180 s. Entry 479 already said the minimum burn is 600 s for a heat pump, counted from the real flame-on. Entry 376 had tied the band to "the same minimum as a PWM ON phase", which for a heat pump is 600 s (entries 197, 479); the code and ADR-250 read it as 180 s for every source. Entry 650 settles that reading for heat pumps. His view on the release is 2.0.0; the release scope is Robert's call (entry 650 lists it as open, Open Question 1).
+Sergeant D, who designs SAT behaviour, settled the gap on 2026-12-11 (entry 650): for a heat pump the band stop waits for 600 s of burn, not 180 s; gas boilers keep 180 s. Entry 479 already said the minimum burn is 600 s for a heat pump, counted from the real flame-on. Entry 376 had tied the band to "the same minimum as a PWM ON phase", which for a heat pump is 600 s (entries 197, 479); the code and ADR-250 read it as 180 s for every source. Entry 650 settles that reading for heat pumps. His view on the release was 2.0.0; Robert decided 2.0.0 on 2026-12-11 (entry 654, Open Question 1).
 
 A hybrid is not part of the answer. Entry 186 had put the Hybrid appliance type on the heat pump path; entry 188 narrowed that to the heat pump PWM cycle only, everything else as for a gas boiler, and entry 197 gives a hybrid 180 s until asked. `satGetMinOnTimeSec()` follows that (comment `:508`).
 
@@ -79,7 +79,7 @@ For a heat pump a tolerance band stop takes effect only after the running CH bur
 - Nothing else in ADR-250 or ADR-253 changes: the 600 s minimum CH-off after a band stop (`SAT_TOL_MIN_OFF_MS`, `SATchEnable.h:30`, entry 403) still counts from the moment CH goes off, now after a 600 s burn for a heat pump; the ignition wait `PWM_IGNITION_WAIT_MS` (`:1261`) and every other stop path (cold cutoff, fault, hot water, SAT off, safety, valves, summer) never read the band wait (comment `:1435`) and stay as they are.
 - Read in ADR-250 and ADR-253, every "180 s minimum burn" before a band stop now means "the minimum burn: 600 s for a heat pump, 180 s otherwise". ADR-253's Must Not reads "while the minimum burn still holds CH on".
 
-Decision on the behaviour: Sergeant D (entry 650). Release scope: Robert (Open Question 1).
+Decision on the behaviour: Sergeant D (entry 650). Release: 2.0.0, decided by Robert (entry 654, Open Question 1).
 
 ## Decision Contract
 
@@ -96,12 +96,12 @@ Decision on the behaviour: Sergeant D (entry 650). Release scope: Robert (Open Q
 
 ### Exceptions
 
-- A hybrid keeps 180 s (entries 188, 197). Giving it 600 s needs an answer from Sergeant D and a new ADR.
+- A hybrid keeps 180 s (entries 188, 197; entry 654 confirms it). Giving it 600 s needs an answer from Sergeant D and a new ADR.
 - The thermal safe fallback keeps CH=1, as in ADR-250.
 
 ### Verification
 
-- A host test in the code task (not created yet) on the real `satBandWaitsForMinBurn()` and the real band block of `satControlLoopRun()`, next to the existing band tests in `tests/test_sat_cold_cut_min_burn.py` or `tests/test_sat_tolerance_band.py`. It checks:
+- A host test in the code task TASK-3422 on the real `satBandWaitsForMinBurn()` and the real band block of `satControlLoopRun()`, next to the existing band tests in `tests/test_sat_cold_cut_min_burn.py` or `tests/test_sat_tolerance_band.py`. It checks:
   - heat pump in PWM: a lit ON phase in a warm room keeps CH=1 at 179 s and at 599 s after its anchor, and sends CH=0 at 600 s;
   - heat pump in continuous mode: the same at 599 s and 600 s after the flame-on edge;
   - gas boiler, hybrid and `SAT_SRC_AUTO`: CH=0 at 180 s in both modes, as today;
@@ -132,7 +132,7 @@ Decision on the behaviour: Sergeant D (entry 650). Release scope: Robert (Open Q
 
 ## Open Questions
 
-- [ ] OQ1 (Robert): release of the code change: 2.0.0 or 2.1.0. Sergeant D's view is 2.0.0 (entry 650).
+- [x] OQ1 (Robert): release of the code change: 2.0.0 or 2.1.0. Sergeant D's view is 2.0.0 (entry 650). — **Answered 2026-12-11 by Agent: Claude (otgw-architect):** 2.0.0. Robert chose "2.0.0 (Recommended)" (Robert, interactive 22:18, 2026-12-11, relayed by the coordinator; register entry 654). The behaviour stays Sergeant D's (entry 650); the code task is TASK-3422.
 - [ ] OQ2 (Robert): acceptance, after the host test of the code task passes old-vs-fix.
 
 ## Related Decisions
@@ -144,9 +144,9 @@ Decision on the behaviour: Sergeant D (entry 650). Release scope: Robert (Open Q
 
 ## References
 
-- `docs/sat/decisions/sergeant-d-corrections.md` entries 186, 188, 197, 275, 376, 403, 479, 650.
+- `docs/sat/decisions/sergeant-d-corrections.md` entries 186, 188, 197, 275, 376, 403, 479, 650, 654.
 - `src/OTGW-firmware/SATcontrol.ino` at origin/dev `fb2ad9bee`: `:316-320`, `:508-514`, `:1257`, `:1261`, `:1432-1452`, `:1537`, `:1644-1646`, `:8848`.
 - `src/OTGW-firmware/SATchEnable.h:30` (`SAT_TOL_MIN_OFF_MS`).
 - `tests/test_sat_cold_cut_min_burn.py:267-273`.
 - ADR-250 `:94`, `:104`, `:129`, `:152`, `:158`; ADR-253 `:81`, `:91`, `:106`, `:119`, `:143` (as of this commit).
-- Code task: not created yet; the coordinator creates it.
+- Code task: TASK-3422.

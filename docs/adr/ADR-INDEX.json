@@ -14777,11 +14777,11 @@
           "Must not add a setting or a REST or MQTT (message broker) field for the band times (as ADR-250 and ADR-253)."
         ],
         "exceptions": [
-          "A hybrid keeps 180 s (entries 188, 197). Giving it 600 s needs an answer from Sergeant D and a new ADR.",
+          "A hybrid keeps 180 s (entries 188, 197; entry 654 confirms it). Giving it 600 s needs an answer from Sergeant D and a new ADR.",
           "The thermal safe fallback keeps CH=1, as in ADR-250."
         ],
         "verification": [
-          "A host test in the code task (not created yet) on the real satBandWaitsForMinBurn() and the real band block of satControlLoopRun(), next to the existing band tests in tests/testsatcoldcutminburn.py or tests/testsattoleranceband.py. It ch...",
+          "A host test in the code task TASK-3422 on the real satBandWaitsForMinBurn() and the real band block of satControlLoopRun(), next to the existing band tests in tests/testsatcoldcutminburn.py or tests/testsattoleranceband.py. It checks:",
           "heat pump in PWM: a lit ON phase in a warm room keeps CH=1 at 179 s and at 599 s after its anchor, and sends CH=0 at 600 s;",
           "heat pump in continuous mode: the same at 599 s and 600 s after the flame-on edge;",
           "gas boiler, hybrid and SATSRCAUTO: CH=0 at 180 s in both modes, as today;",
