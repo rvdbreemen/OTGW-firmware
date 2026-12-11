@@ -1,8 +1,8 @@
 ---
 id: "ADR-315"
 title: "One PSRAM ring is the only remote telemetry outage buffer: the uploader and the local download read it (amends ADR-268 and ADR-302)"
-status: "Proposed"
-date: "2026-12-03"
+status: "Accepted"
+date: "2026-12-11"
 binding: false
 gate: null
 documents_shipped: false
@@ -49,7 +49,7 @@ format: "canonical"
 
 ## Status
 
-Proposed, 2026-12-03. Guideline-level (ADR-080) until its host test exists: the gate is `tests/test_rec_ring_upload_cursor.py` (see Verification), written by the implementation task TASK-3217. Accepting this ADR is Robert's decision.
+Accepted, 2026-12-11.
 
 Robert's answer of 2026-12-04: "A" (DM 1578511948255989963, 2026-12-04T20:42:55Z, 21:42 local), to the BlueFlame question in DM 1578448022818398299. Option A of that question: the decision goes ahead; the code lands after TASK-3129, the web bundle and a bench; that bench decides the last open question (staging 1 or 4 records), and then this ADR goes to Accepted. Replaced on 2026-12-11: Robert wrote "Accepteer ADR 315" (DM 1581006620354420807, a reply to his answer 1581006500242006087, read back from the REST API and relayed by the coordinator). Acceptance therefore no longer waits for that bench; the bench still sets the staging constant within decision 2 (see Open Questions).
 
@@ -66,6 +66,11 @@ status_history:
     changed_by: "Agent: Claude (otgw-architect)"
     reason: "Initial proposal. Coordinator order 2026-12-03 13:05 and 13:30 after Robert's DM 1578017820548145245; design from poc-dev's TASK-3217 plan; fit notes OTGW-field-data/_comms/single_buffer_fit_notes_2026-12-03.md."
     changed_via: adr-kit
+  - date: 2026-12-11
+    status: Accepted
+    changed_by: Robert
+    reason: "Robert: Accepteer ADR 315 (DM 1581006620354420807); release rules confirmed by Robert, question 31 A (DM 1581033935905755187)"
+    changed_via: adr-kit lifecycle
 ```
 
 ## Context

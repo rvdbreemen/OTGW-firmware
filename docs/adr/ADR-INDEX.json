@@ -12976,8 +12976,8 @@
       "title": "One PSRAM ring is the only remote telemetry outage buffer: the uploader and the local download read it (amends ADR-268 and ADR-302)",
       "path": "ADR-315-one-psram-ring-is-the-only-remote-telemetry-outage-buffer-the-uploader-and-the-local-download-read-it-amends-adr-268-and-adr-302.md",
       "format": "canonical",
-      "status": "Proposed",
-      "date": "2026-12-03",
+      "status": "Accepted",
+      "date": "2026-12-11",
       "decision_summary": "The recorder keeps one outage buffer: the existing RecRing in PSRAM.",
       "topics": [
         "diagnostics",

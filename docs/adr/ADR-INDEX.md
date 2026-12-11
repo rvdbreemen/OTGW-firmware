@@ -297,7 +297,7 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-311 | Accepted | - | The underfloor cold setpoint is 22.0 C (SATCOLDSETPOINTFLOOR, SATcontrol.ino:142 at origin/dev 6759d7d0d, 2026-12-04). |
 | ADR-312 | Accepted | - | Accepting this ADR amends ADR-302 decision 3 ("never collected") for two cases, host names with an unknown ending and... |
 | ADR-313 | Proposed | - | On a board with PSRAM, every mbedTLS allocation in the image may come from PSRAM first, with internal RAM as the fall... |
-| ADR-315 | Proposed | - | The recorder keeps one outage buffer: the existing RecRing in PSRAM. |
+| ADR-315 | Accepted | - | The recorder keeps one outage buffer: the existing RecRing in PSRAM. |
 | ADR-316 | Accepted | - | All three 4MB targets (esp32, esp32-classic, esp32-combo) move to one new table, safeboot3. |
 | ADR-317 | Accepted | - | Part A (decided by this ADR once accepted). |
 | ADR-318 | Accepted | - | The web UI, running in the user's browser, may call exactly two named third-party HTTPS services to find the location. |
