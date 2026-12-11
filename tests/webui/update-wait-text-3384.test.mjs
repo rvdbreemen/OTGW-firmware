@@ -154,6 +154,8 @@ test('happy path through the same page and stub: no waiting text, ends on Done w
   assert.equal(r.say.filter((t) => t === 'Waiting for the unit to answer...').length, 1, 'the plain line shows once after the countdown, then the first answer moves on: ' + JSON.stringify(r.say));
   assert.equal(r.say.filter((t) => /^Waiting for the (unit to answer: |admin password)/.test(t)).length, 0, 'a unit that answers names no cause: ' + JSON.stringify(r.say));
   assert.ok(r.say.some((t) => t === 'Sending the web files...'), 'the web files step follows the settle: ' + JSON.stringify(r.say));
+  // The step list between the countdown and the upload is exactly these two texts (the second one lasts about 35 ms on a unit: seen on hardware with a MutationObserver).
+  assert.deepEqual(r.say.slice(r.say.lastIndexOf(SETTLE1) + 1, r.say.indexOf('Sending the web files...')), ['Waiting for the unit to answer...', 'Preparing the web files...'], 'the steps between the settle countdown and the upload: ' + JSON.stringify(r.say));
   assert.match(r.say[r.say.length - 1], /^Done\. The unit runs 2\.0\.0-beta\.532\+dd9cb0a with matching web files/);
   assert.equal(r.calls.filter((c) => /cmd=100/.test(c)).length, 1, 'exactly one web files upload');
 });
