@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-11T20:35:05Z'
-updated_date: '2026-12-11T22:48:11Z'
+updated_date: '2026-12-11T23:21:36Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -32,7 +32,7 @@ A tolerance band stop takes effect only after the running CH burn has lasted 180
 - [ ] #3 python evaluate.py --quick shows no new FAIL; the commit carries its own prerelease bump (bin/bump-prerelease.sh); an esp32-combo build through build.bat succeeds (log checked, not only the exit code)
 - [ ] #4 Bench run by otgw-bench-tester on that esp32-combo build: it flashes, checks the unit reports the githash, chooses and runs the tests, records the result as a line in the build ledger and ticks this AC itself
 - [ ] #5 ADR-343 is accepted by the coordinator through adr accept after Robert's release call and the AC1 host test; the guideline-level sentence in its Status line goes away only through that accept
-- [ ] #6 The band's 180 s minimum-burn wait is checked at the stop edge only and never ends a running band pause (register entry 659, Robert, Q-BAND5 option A): a lit flame younger than 180 s, without hot water, does not end a running pause while the room is at target + 0.1 or above; a host test on the real band block, red on the old code (the pause ends) and green on the fix; the 600 s minimum of entries 402 and 403 and the counts-as-passed case after a stop that began with CH off stay as they are
+- [ ] #6 The minimum-burn wait of the band (180 s, 600 s for a heat pump, ADR-343) is checked at the stop edge only: a lit flame younger than the minimum burn never ends a running band pause (register entry 659, Robert, Q-BAND5 option A; ADR-343 Proposed): a host test on the real band block, without hot water and with the room at target + 0.1 or above, red on the old code (the pause ends) and green on the fix; the 600 s minimum CH-off of entries 402 and 403 and the counts-as-passed case after a stop that began with CH off stay as they are
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -43,4 +43,6 @@ Created by otgw-docs on the coordinator's order, 2026-12-11. Citations were open
 Release decided: Robert chose 2.0.0 for this change on 2026-12-11 (interactive, 22:18, the coordinator's stamp), recorded as register entry 654; it is his release decision only, the behaviour stays Sergeant D's entry 650. ADR-343 OQ1 (release) is answered by entry 654; OQ2 (acceptance after the AC1 host test passes old versus fix) stays open and is the coordinator's, AC5. Entry 654 also records that a hybrid keeps 180 s (entries 188 and 197), as ADR-343 says. Not built, no AC ticked; code facts at origin/dev 61a046583: satGetMinOnTimeSec() SATcontrol.ino:511-514, satBandWaitsForMinBurn() :1447-1452, PWM_HEATER_STARTUP_MS :1257.
 
 2026-12-11 otgw-docs. Register entry 659 (Robert, interactive 2026-12-11, 23:2x by the coordinator's stamp, relayed): Q-BAND5 option A, the 180 s minimum-burn wait of the tolerance band applies at the stop edge only and never ends a running band pause. AC6 is added for it on the coordinator's word; release working assumption 2.0.0, Robert named none. Code as opened at origin/dev 39c47a1ec: satBandWaitsForMinBurn() SATcontrol.ino:1447-1452 (the same function as AC1), bandOff = !_sat_tolDemand && !satBandWaitsForMinBurn() at :8848, minHold :8854-8855, the stop-edge anchor :8860 (the 600 s count as passed when CH was already off), the resume narration :8872-8874. Today a running pause whose 600 s are over, or counted as passed, ends on the first tick with a lit flame younger than 180 s. Not built. ADR-343 was not opened by otgw-docs; whether it needs a sentence is the architect's call. No AC ticked, no other AC changed.
+
+2026-12-12 otgw-docs, on the coordinator's order: AC6 reworded to the coordinator's wording (a lit flame younger than the minimum burn, 180 s and 600 s for a heat pump, never ends a running band pause). Source split: entry 659 (Robert, Q-BAND5 option A) names the 180 s wait of the post; the 600 s for a heat pump comes from entry 650 and ADR-343 (Proposed, AC1 and AC5 of this task), so that half of the wording stands or falls with AC1 and AC5. The code cites of the previous paragraph stay valid (SATcontrol.ino satBandWaitsForMinBurn :1447-1452, band block :8841-8877 at origin/dev 39c47a1ec); not re-opened for this rewording. AC6 stays unticked.
 <!-- SECTION:NOTES:END -->
