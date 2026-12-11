@@ -63,7 +63,7 @@ hardware.
 
 What happens today, in time order:
 
-1. `setup()` closes the PIC UART before the portal (ADR-125 field finding, `OTGW-firmware.ino:381-386`), then calls
+1. `setup()` closes the UART (serial port) of the PIC (the Classic's OpenTherm gateway microcontroller) before the portal (ADR-125 field finding, `OTGW-firmware.ino:381-386`), then calls
    `startWiFi(CSTR(settings.sHostname), 240, forceWifiPortal)` (`OTGW-firmware.ino:403`).
 2. With no stored WiFi, `startWiFi()` opens the WiFiManager setup portal (`networkStuff.ino:414-417`). The 240 s is an
    inactivity timeout: every page request restarts it (WiFiManager 2.0.17, `WiFiManager.cpp:596`, `:1303`).
@@ -81,7 +81,7 @@ What happens today, in time order:
 
 Why the order is what it is: ADR-127 (Accepted) keeps "WiFi provisioning runs before any PIC/OTDirect bring-up"
 (`ADR-127:43`, `:85`), introduced by TASK-853 because a PIC probe or a starved UART blocked the captive portal on a
-fresh flash. The W5500 probe may only run on a confirmed OTGW32, because its SPI clock is GPIO12, the PIC reset pin on a
+fresh flash. The W5500 probe may only run on a confirmed OTGW32, because its SPI (Serial Peripheral Interface) clock is GPIO12, the PIC reset pin on a
 Classic (`OTGW-firmware.ino:577-587`, `src/libraries/Platform/src/boards.h:91`, `:264`; TASK-1730 field crash loop).
 
 Robert's decision: he was asked by DM (1580350159290769633 and 1580350163900170266, 2026-12-09) to choose between
@@ -99,23 +99,23 @@ portal; when the cable has a link and an address within a bounded wait, the boot
 Ethernet. Every other unit keeps the portal-first order of ADR-127. This ships in 2.1.0, not in 2.0.0 (Context).
 
 1. **Who takes the early path.** Only a boot where all of these hold: no WiFi is stored (read after
-   `WiFi.mode(WIFI_STA)`, because WiFiManager's saved-WiFi check reads the STA config of the started driver), no forced
+   `WiFi.mode(WIFI_STA)`, because WiFiManager's saved-WiFi check reads the STA (station mode) config of the started driver), no forced
    portal (triple reset), the early-path guard of point 5 allows it, and the pre-probe
-   `isOtgw32HardwarePossible()` is true (board mode not 1 or 3, no PIC enabled, no Classic Pro, no PSRAM;
+   `isOtgw32HardwarePossible()` is true (board mode not 1 or 3, no PIC enabled, no Classic Pro, no PSRAM (external memory);
    `OTGW-firmware.h:934-941`). Every LOLIN Classic and every unit with stored WiFi keeps today's order unchanged.
 2. **What it runs.** The existing hardware-mode block (PIC probe, then `initOTDirect()` when no PIC answers), moved into
-   one function with one call site, and `applyResolvedComboPins()` before any LED blink. ADR-201 holds unchanged: only a
+   one function with one call site, and `applyResolvedComboPins()` before any LED (status light) blink. ADR-201 holds unchanged: only a
    positive PIC verdict is persisted. When no PIC answers, the UART is closed again before any portal, as today.
 3. **Ethernet.** Only when `isConfirmedOtgw32()` is then true: the W5500 probe and start, with a bounded wait for link
    and address (at most 10 s as a starting value, not yet measured: the W5500 bench of the 2.1.0 release, TASK-3411,
-   measures link-up and DHCP time and may lower it). The wait is decided on the physical link first:
+   measures link-up and DHCP (Dynamic Host Configuration Protocol) time and may lower it). The wait is decided on the physical link first:
    - link and an address within the wait: set the network state to Ethernet without starting services twice (the state
      half of `switchToEthernet()`, a new helper), skip `startWiFi()`, and let `setup()` start the services once;
    - link but no address within the wait: open the portal as today, so the unit stays provisionable;
    - no link: open the portal as today.
 4. **After the portal.** A boot that already ran the hardware block and the Ethernet probe does not run them again.
    `initEthernet()` keeps exactly one call site.
-5. **Boot-loop guard.** A record in RTC slow memory (RTC_NOINIT, at 0x50000220 or higher per ADR-239, 8 bytes) holds a
+5. **Boot-loop guard.** A record in RTC (real-time clock) slow memory (RTC_NOINIT, at 0x50000220 or higher per ADR-239, 8 bytes) holds a
    magic value, the number of early-path boots that ended in a crash, and a flag that the previous boot took the early
    path and had not reached a stable run (a 32-bit magic, a count byte, a flag byte and two pad bytes). A boot that takes
    the early path sets the flag before the W5500 and OT-Direct start, so a crash in either counts. A boot is stable after 120 s of uptime on the early path, not at the end of
@@ -131,7 +131,7 @@ Ethernet. Every other unit keeps the portal-first order of ADR-127. This ships i
      a task or interrupt watchdog can also arrive directly as raw 0x07 or 0x08. Either way it counts as a crash. The
      crash is counted at the next boot: that boot reads its reset reason and adds one to the count when the flag is
      set, up to two.
-   - (c) **Anything else:** a software restart (portal timeout, OTA, REST or settings reboot), a USB or JTAG reset, a
+   - (c) **Anything else:** a software restart (portal timeout, OTA (over-the-air) update, REST or settings reboot), a USB (Universal Serial Bus) or JTAG (debug interface) reset, a
      deep-sleep wake, an unknown cause: neither adds nor clears.
 
    Every boot consumes the flag, so a crash is attributed only to the early-path boot directly before it. After two
@@ -166,7 +166,7 @@ Ethernet. Every other unit keeps the portal-first order of ADR-127. This ships i
 
 - Run the early path on a forced portal, on a unit with stored WiFi, or when `isOtgw32HardwarePossible()` is false.
 - Probe the W5500 on an unconfirmed board.
-- Start MQTT, mDNS or the WebSocket twice in one boot.
+- Start MQTT (Message Queuing Telemetry Transport), mDNS or the WebSocket twice in one boot.
 - Persist a no-PIC verdict.
 - Count a software restart, a USB reset or a portal-timeout restart as a crash, or clear the count on one.
 

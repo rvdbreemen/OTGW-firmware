@@ -52,13 +52,13 @@ status_history:
 
 ## Context
 
-The WiFi dead-link supervisor (`networkStuff.ino`) sends one ICMP echo to the gateway per minute (`WIFI_PROBE_INTERVAL_SEC` 60, `:637`). After `WIFI_PROBE_FAILS_TO_ACT` (8, `:641`) dead probes in a row it forces a reconnect, then restarts, capped at 3 restarts (ADR-258). ADR-258 counts a probe that cannot run for lack of memory as dead while the largest free block is under `WIFI_STARVED_MAXBLOCK` (4096 B, `:647`). ADR-261 keeps the streak across a re-association while the heap is starved.
+The WiFi dead-link supervisor (`networkStuff.ino`) sends one ICMP (Internet Control Message Protocol) echo to the gateway per minute (`WIFI_PROBE_INTERVAL_SEC` 60, `:637`). After `WIFI_PROBE_FAILS_TO_ACT` (8, `:641`) dead probes in a row it forces a reconnect, then restarts, capped at 3 restarts (ADR-258). ADR-258 counts a probe that cannot run for lack of memory as dead while the largest free block is under `WIFI_STARVED_MAXBLOCK` (4096 B, `:647`). ADR-261 keeps the streak across a re-association while the heap is starved.
 
 FACT (origin/dev 74ce2bad9, opened 2026-12-07):
 
 - An answered probe resets the streak at once: `handleWifiProbeVerdict(true)` sets `wifiDeadProbes = 0` and returns (`networkStuff.ino:768-793`). It does not look at the heap.
 - At a decision point the witness rule `wifiLanTrafficSeen()` (`:724-729`) takes no action when MQTT is enabled and `state.mqtt.bConnected` is true, when a REST request *arrived* within `WIFI_WITNESS_WINDOW_MS` (60 s, `:643`; `restRequestWithin`, `restAPI.ino:3010`, stamped on arrival at `:3040`), or when a port 25238 byte arrived (`otgwStreamRxWithin`, `OTGW-Core.ino:6857`).
-- The ICMP echo runs through an lwIP raw pcb (TASK-2038 description, `platform_esp32.h:676-705`). It proves association, the driver, lwIP and the access point (AP), not a TCP round trip through async_tcp, the web server or MQTT.
+- The ICMP echo runs through an lwIP raw pcb (TASK-2038 description, `platform_esp32.h:676-705`). It proves association, the driver, lwIP and the access point (AP), not a TCP (Transmission Control Protocol) round trip through async_tcp, the web server or MQTT.
 - MQTT publishes are QoS 0 (`MQTTstuff.ino:345`), so a healthy unit receives no publish acknowledgement. The client's last server activity (`_lastServerActivity`, `src/libraries/espMqttClient/src/MqttClient.cpp:403`) is private, and the library is a vendored fork copy that changes only through ADR-264.
 
 Field basis (TASK-2026 run 3, .63, beta.381, 2026-11-19, heap held starved 30 min, TASK-2038 description): REST and telnet were unreachable the whole time, yet probes were answered in between, so the streak never reached 8 (wifi_outages 7). ADR-258 and ADR-261 recover the case where lwIP itself is starved. They do not cover "stack alive, app starved": ICMP answers while no request is served.

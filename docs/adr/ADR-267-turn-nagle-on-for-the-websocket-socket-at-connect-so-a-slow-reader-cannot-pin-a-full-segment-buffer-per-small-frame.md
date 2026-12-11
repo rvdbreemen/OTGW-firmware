@@ -55,9 +55,9 @@ status_history:
 
 The web UI's live log streams every OpenTherm frame as a small WebSocket text frame on `/ws`. A frame is typically under 150 B. The stream runs on port 80, through ESPAsyncWebServer 3.11.2 on AsyncTCP 3.4.10.
 
-**Why each small frame costs a full TCP segment buffer.**
+**Why each small frame costs a full TCP (Transmission Control Protocol) segment buffer.**
 
-- ESP-IDF's lwIP port sets `LWIP_NETIF_TX_SINGLE_PBUF 1` (`lwipopts.h:755` in the arduino-libs esp32s3 package, IDF 5.5.1). With that option, `tcp_pbuf_prealloc()` allocates a buffer of a full segment (MSS, about 1436 B) for every new TCP segment, however small the write is (`tcp_out.c:238-244`, framework-espidf 5.5.1).
+- The lwIP port of ESP-IDF (Espressif IoT Development Framework) sets `LWIP_NETIF_TX_SINGLE_PBUF 1` (`lwipopts.h:755` in the arduino-libs esp32s3 package, ESP-IDF 5.5.1). With that option, `tcp_pbuf_prealloc()` allocates a buffer of a full segment (MSS, about 1436 B) for every new TCP segment, however small the write is (`tcp_out.c:238-244`, framework-espidf 5.5.1).
   - TCP_NODELAY (Nagle off) means each write is sent at once. A sent segment keeps its full-size buffer until the peer acknowledges it.
   - The only coalescing left is "phase 1" of `tcp_write()` (`tcp_out.c`, `#if TCP_OVERSIZE`). A new write is copied into the spare room of the last *unsent* segment, and that happens only while a segment is still waiting to be sent, which is what Nagle does.
 - Caveat: `liblwip.a` is prebuilt. This is read from the matching IDF 5.5.1 source, not byte-verified against the archive.
@@ -67,28 +67,28 @@ The web UI's live log streams every OpenTherm frame as a small WebSocket text fr
 
 - A pcb (lwIP's per-connection control block) can queue at most `TCP_SND_QUEUELEN` = 16 buffers: lwipopts does not set it, so the `opt.h:1400` default (4 × 5744 + 1435) / 1436 applies.
 - At about 1.5 KB per buffer, one `/ws` client whose ACKs come slowly can hold about 24-25 KB.
-- `MAX_WEBSOCKET_CLIENTS` is 3 (`webSocketStuff.ino:60`), so the structural worst case is about 72 KB. A board without PSRAM starts with about 68 KB of free heap.
+- `MAX_WEBSOCKET_CLIENTS` is 3 (`webSocketStuff.ino:60`), so the structural worst case is about 72 KB. A board without PSRAM (external pseudo-static memory) starts with about 68 KB of free heap.
 - No other limit applies to that WebSocket send data:
   - ADR-188's send cap subtracts the `/ws` clients (ADR-188 "Decision", kept by ADR-240);
   - ADR-167 left only a CRITICAL-tier block in `canSendWebSocket()`.
 
 **Observed on the bench** (TASK-2954): the OTGW32 bench unit without PSRAM (then noted as .61; it is the same unit as marvin-otgw32,
-MAC 10:20:BA:21:B4:F8, now at 192.168.88.76; otgw-bench-tester 2026-11-27: find it by MAC or hostname), running beta.403 with SAT on, with a `/ws` client connected.
+MAC (Media Access Control) address 10:20:BA:21:B4:F8, now at 192.168.88.76; otgw-bench-tester 2026-11-27: find it by MAC or hostname), running beta.403 with SAT (Smart Autotune Thermostat) on, with a `/ws` client connected.
 
-- Free heap fell 28.7 KB in 83 ms with no MQTT send in flight, and `hd_min_free_heap` reached 140 B.
+- Free heap fell 28.7 KB in 83 ms with no MQTT (Message Queuing Telemetry Transport) send in flight, and `hd_min_free_heap` reached 140 B.
 - MQTT then refused about 25 packets.
 - When the `/ws` client disconnected, 38.8 KB came back at once (field-data `bench-otgw32/2026-11-20_task2019-takeover-heap/run4-beta403`, `telnet.raw` 12:52:20-25).
 - A beta.401 run with `/ws` reached 116 B after 12 minutes (otgw-bench-tester, relayed by the coordinator).
 - Without any WebSocket client, beta.401 bottomed out at 5048 B. That dip belongs to the boot and MQTT path (ADR-266), not to this decision.
 
-**Precedent.** TASK-1333 solved the same mechanism on the debug telnet console. A debug burst held about 40 KB in send buffers, with minimum free heap at 1064 B. The fix was one line, `debugTelnet.setNoDelay(false)` (`networkStuff.ino:1280-1285`). Port 25238 keeps NoDelay because the PIC's request and response timing needs it.
+**Precedent.** TASK-1333 solved the same mechanism on the debug telnet console. A debug burst held about 40 KB in send buffers, with minimum free heap at 1064 B. The fix was one line, `debugTelnet.setNoDelay(false)` (`networkStuff.ino:1280-1285`). Port 25238 keeps NoDelay because the request and response timing of the PIC (the microcontroller that runs the OpenTherm gateway firmware) needs it.
 
 ## Decision
 
 At `WS_EVT_CONNECT`, the firmware turns Nagle on for that WebSocket client's TCP connection with `client->client()->setNoDelay(false)`. The rest of port 80 keeps the server default (NoDelay on).
 
 - **The bound.** With Nagle on, small frames are copied into the one unsent segment until it is full or the previous segment is acknowledged. Buffers then carry full payload, and the per-client queue is bounded by `TCP_SND_BUF` (5744 B, about 4 buffers, about 6 KB) instead of 16 small buffers (about 24 KB).
-- **The cost.** The reader's delayed ACK can add latency, typically 40-200 ms. That is acceptable for a live log view; TASK-2954 AC2 holds it below 250 ms.
+- **The cost.** The reader's delayed ACK (TCP acknowledgement) can add latency, typically 40-200 ms. That is acceptable for a live log view; TASK-2954 AC2 holds it below 250 ms.
 - **Same lever as ADR-266.** ADR-266 (Accepted 2026-11-25) turns Nagle on for the MQTT socket; it shipped in beta.451 (0f229b343, `-DEMC_TCP_NODELAY=0`). This ADR applies it per connection, on the one long-lived port-80 stream whose frames are small.
 
 ## Decision Contract

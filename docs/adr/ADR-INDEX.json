@@ -12952,10 +12952,10 @@
           "A unit with PSRAM:",
           "WPA2 join after boot, and 10 forced reconnects (AP restart or deauth). No failed join, and join times in the same range.",
           "WPA3 (SAE) join, if a WPA3 network is available on the bench. Otherwise record it as not tested.",
-          "An OTA update while a telemetry TLS session is open. The OTA completes and the unit boots the new image.",
+          "An OTA (over-the-air) update while a telemetry TLS session is open. The OTA completes and the unit boots the new image.",
           "LittleFS writes (a settings save, the 15-minute state file) during a TLS handshake. No crash and no cache-disabled exception in the core dump.",
           "Internal heap: minimum free and largest block over at least 2 hours, with the hook and without it. The hook must not make them worse.",
-          "A board without PSRAM, which also gets the hook (OTGW-firmware.ino:268 installs it without a PSRAM check): WiFi join, 10 reconnects and an MQTT session behave as without the hook. Every block comes from internal RAM. remoteTelemetryTlsRe...",
+          "A board without PSRAM, which also gets the hook (OTGW-firmware.ino:268 installs it without a PSRAM check): WiFi join, 10 reconnects and an MQTT (Message Queuing Telemetry Transport) session behave as without the hook. Every block comes f...",
           "remoteTelemetryTlsRefused and lost in /api/v2/health are read at the end of each run."
         ]
       },
@@ -14296,7 +14296,7 @@
         "must_not": [
           "Run the early path on a forced portal, on a unit with stored WiFi, or when isOtgw32HardwarePossible() is false.",
           "Probe the W5500 on an unconfirmed board.",
-          "Start MQTT, mDNS or the WebSocket twice in one boot.",
+          "Start MQTT (Message Queuing Telemetry Transport), mDNS or the WebSocket twice in one boot.",
           "Persist a no-PIC verdict.",
           "Count a software restart, a USB reset or a portal-timeout restart as a crash, or clear the count on one."
         ],

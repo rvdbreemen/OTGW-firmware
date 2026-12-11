@@ -51,13 +51,13 @@ status_history:
 
 ## Context
 
-Terms: mbedTLS (the TLS (Transport Layer Security) and crypto library inside ESP-IDF); PSRAM (pseudo-static RAM, the external RAM on the ESP32-S3 module); internal RAM (the chip's own DRAM, which every task, the WiFi driver and the heap reserve of ADR-030 share); WiFi supplicant (the part of the WiFi driver that does the WPA2/WPA3 key exchange).
+Terms: mbedTLS (the TLS (Transport Layer Security) and crypto library inside ESP-IDF); PSRAM (pseudo-static random-access memory (RAM), the external RAM on the ESP32-S3 module); internal RAM (the chip's own dynamic RAM (DRAM), which every task, the WiFi driver and the heap reserve of ADR-030 share); WiFi supplicant (the part of the WiFi driver that does the WPA2/WPA3 key exchange).
 
 The remote telemetry lane installs one allocator for mbedTLS in the first lines of `setup()` (`OTGW-firmware.ino:268`, `RemoteTelemetryDevice.h:118` at lane/telemetry-flip-real `935041a59`):
 
 - `mbedtls_platform_set_calloc_free(remoteTelemetryTlsCalloc, remoteTelemetryTlsFree)` replaces the allocator for every mbedTLS user in the image, not only for the telemetry upload.
 - `remoteTelemetryTlsCalloc()` (`RemoteTelemetryDevice.h:105-116`) asks PSRAM first for every block (`REMOTE_TELEMETRY_TLS_PSRAM_MIN = 0`, `:101`). It falls back to internal RAM. A block of 4 KB or more is refused when it would leave less than 8 KB of internal RAM (`rtel::tlsInternalOk`, `TLS_INTERNAL_BIG = 4096`, `TLS_INTERNAL_FLOOR = 8192`, `RemoteTelemetryPolicy.h:81-85`, TASK-3001).
-- Why it exists: with blocks up to 4 KB still in internal RAM, unit .63 ran out of internal RAM with BLE on (comment at `RemoteTelemetryDevice.h:95-100`, poc.21, bench 2026-11-19).
+- Why it exists: with blocks up to 4 KB still in internal RAM, unit .63 ran out of internal RAM with BLE (Bluetooth Low Energy) on (comment at `RemoteTelemetryDevice.h:95-100`, poc.21, bench 2026-11-19).
 
 Who else uses mbedTLS in this image:
 
@@ -117,10 +117,10 @@ Bench run by otgw-bench-tester on the build that carries the hook. Each item is 
 1. A unit with PSRAM:
    - WPA2 join after boot, and 10 forced reconnects (AP restart or deauth). No failed join, and join times in the same range.
    - WPA3 (SAE) join, if a WPA3 network is available on the bench. Otherwise record it as not tested.
-2. An OTA update while a telemetry TLS session is open. The OTA completes and the unit boots the new image.
+2. An OTA (over-the-air) update while a telemetry TLS session is open. The OTA completes and the unit boots the new image.
 3. LittleFS writes (a settings save, the 15-minute state file) during a TLS handshake. No crash and no cache-disabled exception in the core dump.
 4. Internal heap: minimum free and largest block over at least 2 hours, with the hook and without it. The hook must not make them worse.
-5. A board without PSRAM, which also gets the hook (`OTGW-firmware.ino:268` installs it without a PSRAM check): WiFi join, 10 reconnects and an MQTT session behave as without the hook. Every block comes from internal RAM. `remoteTelemetryTlsRefused` stays 0, so the floor never refused a supplicant block.
+5. A board without PSRAM, which also gets the hook (`OTGW-firmware.ino:268` installs it without a PSRAM check): WiFi join, 10 reconnects and an MQTT (Message Queuing Telemetry Transport) session behave as without the hook. Every block comes from internal RAM. `remoteTelemetryTlsRefused` stays 0, so the floor never refused a supplicant block.
 6. `remoteTelemetryTlsRefused` and `lost_*` in `/api/v2/health` are read at the end of each run.
 
 ## Alternatives Considered
