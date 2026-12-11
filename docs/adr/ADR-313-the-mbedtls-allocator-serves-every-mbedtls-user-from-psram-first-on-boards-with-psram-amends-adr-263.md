@@ -146,7 +146,7 @@ Bench run by otgw-bench-tester on the build that carries the hook. Each item is 
 
 ## Open Questions
 
-- [ ] The bench evidence of Verification items 1 to 6. Owner: otgw-bench-tester, on the first build that carries the hook.
+- [ ] The bench evidence of Verification items 1 to 6. Owner: otgw-bench-tester, on the first build that carries the hook. Robert chose to run this bench before the 2.0.0 stable: "A: bench voor de stable" (2026-12-11, interactive in the coordinator session, question 11, batch returned 14:25, relayed by the coordinator). Task: TASK-3215. The ADR goes to acceptance only after this evidence.
 - [x] Robert accepts TLS session keys in PSRAM without flash encryption (Negative, second point). — **Answered 2026-12-03 by User: Robert van den Breemen:** Answered by Robert van den Breemen, interactive 2026-12-03 23:35, in the otgw-architect session: option A, 'accepteren': TLS session keys in PSRAM without flash encryption are accepted (the WiFi password already sits unencrypted in NVS). The ADR stays Proposed until the bench evidence of Verification items 1 to 6.
 - [x] Compare the `MBEDTLS_MEM_ALLOC_MODE` choice block of the pinned 5.5.0 (9bb7aa84fe) with the 5.5.1 one read here. Only the Alternatives text depends on it. — **Answered 2026-12-07 by Agent: Claude (otgw-architect):** Identical. components/mbedtls/Kconfig of espressif/esp-idf at 9bb7aa84fe (the pinned 5.5.0 libs, committed 2025-12-15) and at tag v5.5.1 (9d5ecb2ede), both read through the GitHub contents API on 2026-12-07 00:5x: the block 'choice MBEDTLS_MEM_ALLOC_MODE' to 'endchoice #MBEDTLS_MEM_ALLOC_MODE' is lines 3-51 in both, diff empty, sha256 of the block 321da227a045... in both. The Alternatives text holds for the pinned version.
 
