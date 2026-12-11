@@ -6,14 +6,15 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-03T12:01:00Z'
-updated_date: '2026-12-06T16:22:00Z'
+updated_date: '2026-12-11T17:59:15Z'
 labels:
   - telemetry
-milestone: 2.1.0
+milestone: 2.0.0
 dependencies:
   - TASK-3214
 references:
   - backlog/tasks/task-3213*
+priority: high
 ordinal: 1223000
 ---
 
@@ -162,4 +163,6 @@ Bench-tester 2026-12-03, beta.525+3a714d4, evidence OTGW-field-data/bench-63/202
 2026-12-03 21:xx otgw-poc-dev: lane rebased onto origin/dev c0e1c03b0 (banner conflicts resolved per hunk, version stamps restored), banner re-bumped to beta.530 as one chain build with 3217 + 3214 G1/G2 + 3213 P2/P4/P5/P6. Not built yet.
 
 2026-12-06 17:21 otgw-poc-dev: milestone moved 2.0.0 to 2.1.0. Robert, interactive 17:10 (relayed by the coordinator 17:21), chose the option text "2.1.0, na de stable (Recommended)": the single PSRAM telemetry ring (ADR-315) ships after the 2.0.0 stable. ADR-315 stays Proposed. No src change, no bump, not pushed.
+
+2026-12-11 otgw-docs, on the coordinator's order: milestone back to 2.0.0 and priority high. Robert, DM 1581006500242006087 (answer "B" to question 29, reply to question 1581006155772338257; both ids read back by the coordinator from the REST message_reference; his free text to question 26, id 1581005930110259222, is answered by this reply): "B. Voeg die twee ringen nu samen implementeer het nu voor 2.0.0 dat was al eerder de bedoeling dus er is iets fout gegaan in onze onderlinge communicatie. Je moet duidelijker zijn wat je doet als ik dit soort besluiten neem." This replaces the milestone move of 2026-12-06 noted above (2.1.0, Robert, interactive 17:10: option text "2.1.0, na de stable (Recommended)"). Related and not decided here: his answer C to question 27 (stop and resume of a unit, TASK-3213 P4 and P5, DM 1581005514391953510) rested on the ring being 2.1.0, so the coordinator put the question to him again (question 30); TASK-3213 and the stop and resume task are left as they are until he answers. The code of this task is still only on the local lane lane-poc-nopsram, none of it on origin/dev.
 <!-- SECTION:NOTES:END -->
