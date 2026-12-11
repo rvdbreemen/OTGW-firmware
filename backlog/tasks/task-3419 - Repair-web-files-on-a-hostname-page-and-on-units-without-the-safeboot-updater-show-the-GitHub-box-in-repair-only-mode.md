@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-11T14:07:55Z'
-updated_date: '2026-12-11T14:22:40Z'
+updated_date: '2026-12-11T14:35:23Z'
 labels:
   - webui
   - needs-maintainer-ok
@@ -46,4 +46,6 @@ Implementation pointers: the IPv4 and safeboot gate sits in three places: the bl
 AC wording conflict, for docs after Robert's decision (not changed here): AC3 says the start button for a firmware update stays disabled; if the repair reuses #oneStart, that same button must be enabled for the repair, so AC3 contradicts AC2. Suggested AC3: 'On a hostname page no plan whose from is other than fs can start, and no newer release is offered for install; the cases :901, :903 and :904 are unchanged.' With the scope cut, AC1, AC2 and AC5 lose their :904 parts.
 
 Not verified: anything on hardware. The restart after the web-files write by .local name (mDNS comes back, the browser resolves the name again, doVerify waits up to 120 s) is shown first by the AC5 bench run opened by the .local name; if it fails there, AC5 already says the scope of AC2 is decided again before code.
+
+Correction to the architect plan note above (otgw-architect, 2026-12-11, read on origin/dev 55160b269). (1) The ADR-341 Decision 4 settings download does exist, as settings.ini, not /api/v2/settings (reported by otgw-webui, lines verified): ghSaveSettings() (update.html:1083) fetches PAGE_BASE + 'settings.ini' (:1084), PAGE_BASE is the page's own path (:766), and ghInstall() (:1095) calls it at :1101 behind the checkbox ghBackup (:125, on by default, ADR-321 item 8). It is relative to the page's origin, so it works the same by hostname or by IP. That the repair goes through ghInstall() is otgw-webui's statement: update.html on 55160b269 has no repair code yet (grep for repair: no hit). (2) The implementation pointer 'removing only the blockOne call leaves Install disabled' is right for the file path only: #oneStart (:996) is gated by refreshStart(). The GitHub path is not: ghInstall() checks only p.block (:1117) and then calls go(plan.from) (:1120) without p.start or hostReachable(). On that path the hidden #oneIntake (it holds #ghBox, :117-118) is the only IPv4 gate today. So removing the blockOne call at :909 alone would let a newer release start the full update, safeboot handover included, on a hostname page. The fix must check in ghInstall() that a plan with from other than fs does not start on a hostname page; that is the intent of AC3.
 <!-- SECTION:NOTES:END -->
