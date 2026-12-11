@@ -14502,7 +14502,7 @@
         ],
         "must_not": [
           "Restore the mode through satSetControlMode() or satRestoreControlMode() on resume: both reset the phase, and satSetControlMode() arms pwmentryPending.",
-          "Arm pwmentryPending on resume: it would skip the off wait on every resume. Only Decision point 5 can shorten an off wait, and only for a flame that burns at the resume.",
+          "Arm pwmentryPending on resume: it would skip the off wait on every resume. Decision point 5 (option A, entry 638) keeps the off wait also for a flame that burns at the resume.",
           "Add a time limit on the pause (entries 622 and 624 name none; ADR-323 has none).",
           "Change the OpenTherm-loss hand-back (bOtLinkLost, :4430), the restart hand-back, a switch-off, a safety trip or the fallback lift: they keep the mode OFF, the PWM reset and the resume in continuous."
         ],
@@ -14514,7 +14514,7 @@
           "Host tests on the real code, red on 19ca0c318 and green after, in the style of tests/testsatpwmpause3255.py:",
           "PWM in ON, outside temperature goes stale: one hand-back (CS=0, CH=1, MM=T), nothing else sent while handed back, mode still PWM with the phase OFF and the anchor at the hand-back.",
           "Outside temperature back before the off time has passed, no flame burning: no ON until the off time since the anchor has passed; after it, ON within the per-hour limit.",
-          "The flame-lit sub-case of Decision point 5: one test for the option Sergeant D chooses (under A: the case above with the flame burning gives CS 10 and CH 0 at the resume; under B: the next ON starts at the resume and counts against the p...",
+          "The flame-lit sub-case of Decision point 5: one test for option A, which Sergeant D chose (entry 638): the case above with the flame burning gives CS 10 and CH 0 at the resume.",
           "The same two cases for the flow hand-back (on the TASK-3036 code).",
           "Continuous before the hand-back: continuous after, with the start sequence.",
           "OpenTherm-loss hand-back from PWM: unchanged (mode OFF, resume in continuous).",
