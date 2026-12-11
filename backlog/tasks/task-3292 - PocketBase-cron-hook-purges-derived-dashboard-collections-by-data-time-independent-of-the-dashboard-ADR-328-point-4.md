@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-06T18:45:00Z'
-updated_date: '2026-12-11T10:59:39Z'
+updated_date: '2026-12-11T13:43:12Z'
 labels:
   - remote-telemetry
   - privacy
@@ -41,4 +41,6 @@ ADR-328 (Proposed) point 4, ADR-302 decision 4 'verified on the server'. Today o
 2026-12-11 otgw-docs, relayed from dashboard-builder via the coordinator, lane lane/adr-328, uncommitted and not deployed: the PocketBase cron otgwDerivedRetention runs hourly at minute 37 and purges by data time: dash_hot 26 h, dash_aggregates 2 days, dash_series, dash_unit_stats, dash_decode_cache, dash_job_runs and dash_guard_events 30 days. It runs inside PocketBase, so it works with or without the dashboard container. Same test base as TASK-3291 (real PocketBase 0.40.6: 6 FAIL on the old hooks, 8 OK on the new, 29 mutants red). Deploy only on Robert's word and after TASK-3354 window 2. Nothing ticked.
 
 2026-12-11 otgw-docs, relayed from dashboard-builder via the coordinator (not re-run by otgw-docs). Commit 3959216 on lane/adr-328 of the private dashboard repo (details and the numbers in the TASK-3291 note): the new file otgw_dash_retention.pb.js registers the cron otgwDerivedRetention, hourly at minute 37, with one log line per run (for AC3: the docker logs should show that line after a deploy); the purge uses the data time of the row (AC2), through purgeDerived in otgw_dash_lib.js. Tests: 10 new tests, red on the old hooks (7 FAIL and 1 ERROR), green on the new; 31 new PocketBase mutants red, plus 2 app mutants that keep the PocketBase purge from ever being more eager than the dashboard job. NOT verified: the cron firing at minute 37 on the NAS; no deploy was done and PocketBase was not restarted. Nothing ticked.
+
+2026-12-11 otgw-docs, on the coordinator's order, wording relayed by dashboard-builder. Robert answered question 12 of 23 (when PocketBase restarts for the ADR-328 hooks) and question 13 of 23 (what delete does with dash_aggregates) interactive 14:25 (the time the answer batch of questions 10 to 17 reached the coordinator; the harness gives no per-answer minute), by picking 'A: na venster 2' and 'A: zoals gebouwd'. (a) The cron hook is deployed only after a full window 2 of TASK-3354, in a quiet hour, with backup, rollback and the guard fields read before and after; estimate only (dashboard-builder): window 2 is full about 2026-12-13 12:30Z. AC4 of this task stays open: his word on the timing is given, the deploy is not done. (b) The cron expires aggregates after 2 days, independent of the dashboard; delete-day and delete-all leave dash_aggregates untouched (TASK-3291). Robert accepts the departure from ADR-328 point 1; the architect writes the amending ADR. State per dashboard-builder (not re-run by otgw-docs): built and tested, NOT deployed. Nothing ticked.
 <!-- SECTION:NOTES:END -->

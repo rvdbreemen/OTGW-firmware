@@ -7,7 +7,7 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-11-21T15:28:00Z'
-updated_date: '2026-12-11T10:34:02Z'
+updated_date: '2026-12-11T13:40:53Z'
 labels:
   - remote-telemetry
 milestone: 2.0.0
@@ -97,4 +97,6 @@ Where the word hits come from (I re-parsed the debug items of units 1 and 3 and 
 Limits and what was not checked. (a) Check of the host-name zero: the build contains three log lines whose literal can hit the host-name pattern ('Need reboot before new %s.local will be available!', 'mDNS setup as [%s.local]', 'mDNS responder started as [%s.local]'). I counted them as printf or println items in units 1, 3 and 4: 0 occurrences in all three, so on those units the 0 host-name hits mean the lines were absent from the recordings, not that a mask was applied; the masking of a host name is not exercised by this data. Unit 2 was not counted. Of the 27 literals of the image that match one of the three patterns, only the SAT preset line above occurred, in units 1 and 3 (1 and 2 items), and none in unit 4. (b) A pattern is a regular expression, not a proof: a host name without those endings is not found, and a word count does not show whether the owner's home SSID is in the data; no value was read or searched. (c) Only the build with a firmware image has its debug text decoded; records of the other builds in the same unit folders were not decoded. (d) Not in the download and not checked: the PocketBase device record (second half of AC5), for the dashboard's read path, no superuser credentials by anyone but the maintainer. (e) Method and runs: the scanner runs, the attribution runs (u1_ac5why.py) and the occurrence runs (u1_ac5lit.py) each have their before line in the session; scripts, scanner outputs and the transcribed attribution output are in the evidence folder named in my message.
 
 2026-12-11 otgw-docs, where the poc-dev evidence for the three paragraphs above lives: a local, durable folder OTGW-poc-dev-evidence/2026-12-11 next to the repositories (outside every repo and every temp folder, never committed; README.txt and SHA256SUMS.txt inside). AC5 stays open and nothing is ticked. The earlier note of otgw-docs that relayed the counts before this block arrived agrees with these paragraphs (same counts); where they differ in detail, these paragraphs of otgw-poc-dev are the source.
+
+2026-12-11 otgw-docs, on the coordinator's order. Robert answered question 8 of 23 (TASK-3010 AC5, the unmasked fallback AP name in the recorder log) interactive 13:56 (the time the answer batch of questions 2 to 9 reached the coordinator; the harness gives no per-answer minute), by picking the option labelled 'A: bevinding' (label as relayed by the coordinator): it counts as a finding. Task TASK-3413 created (firmware, milestone 2.0.0, before the stable gate): mask the AP name in the recorder, then rerun AC5 on a new build. AC5 stays open and unticked here until that rerun.
 <!-- SECTION:NOTES:END -->

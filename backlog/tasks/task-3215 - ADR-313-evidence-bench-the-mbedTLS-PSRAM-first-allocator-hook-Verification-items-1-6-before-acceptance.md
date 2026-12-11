@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-03T09:43:00Z'
-updated_date: '2026-12-05T07:54:00Z'
+updated_date: '2026-12-11T13:42:51Z'
 labels:
   - adr
   - bench
@@ -37,4 +37,6 @@ ADR-313 (Proposed, docs/adr) fails the Evidence gate: Verification items 1-6 hav
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-05 08:5x otgw-docs: milestone set to 2.0.0 (was none or 2.1.0). Reason: Robert decided today (interactive, relayed by the coordinator 08:50) that remote telemetry is IN 2.0.0.
+
+2026-12-11 otgw-docs, on the coordinator's order (no new task: this task is the ADR-313 evidence bench). Robert answered question 11 of 23 (ADR-313, mbedTLS PSRAM-first allocator hook) interactive 14:25 (the time the answer batch of questions 10 to 17 reached the coordinator; the harness gives no per-answer minute), by picking the option labelled 'A: bench voor de stable' (label as relayed by the coordinator): the six Verification checks are benched BEFORE the stable, by otgw-bench-tester, and ADR-313 is accepted only after the bench. Unit split: the board without PSRAM on marvin-otgw32 (OTGW32), the other checks on zaphod-classic-s3. They map to AC1 to AC6 above (WPA2 join with 10 reconnects and WPA3 if a network exists; OTA during an open TLS session; LittleFS writes during a handshake; 2 h heap with and without the hook; the board without PSRAM; the health counters at the end of every run). Milestone stays 2.0.0. Nothing ticked.
 <!-- SECTION:NOTES:END -->
