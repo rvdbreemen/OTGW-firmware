@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - sat-evidence
 created_date: '2026-12-10T07:54:07Z'
-updated_date: '2026-12-11T00:00:43Z'
+updated_date: '2026-12-11T00:53:06Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -24,15 +24,17 @@ Field finding of the daily telemetry pull of 10 Dec 2026 (build 2.0.0-beta.574+4
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Reproduce from the field data first: replay or a host test through the real SAT chain with the local 9 Dec ticks (13:40:26 to 17:40:26: target 23.0, SAT room 20.81 to 21.65 C, max setpoint 55, outside about 7 C) shows CS held at 55 and the heating-failure flag raised in 15 windows; name the data used (local path, never copied into the repo) and state how closely the replay matches the logged SATEVENT lines
-- [ ] #2 Name the rule and the timers that kept CS at 55 for the whole run (PID output against the maximum clamp, any hold or minimum-time timer, PWM or mode rules), with file:line at 46af8c8 and at current origin/dev, each opened in the session that writes the note
-- [ ] #3 State whether the heating-failure flag (state.sat.bHeatingFailure) changes anything in this run: list every reader of the flag with file:line and say for each whether it altered CS, the mode or the self-tune exclusion; say plainly when none did
+- [x] #1 Reproduce from the field data first: replay or a host test through the real SAT chain with the local 9 Dec ticks (13:40:26 to 17:40:26: target 23.0, SAT room 20.81 to 21.65 C, max setpoint 55, outside about 7 C) shows CS held at 55 and the heating-failure flag raised in 15 windows; name the data used (local path, never copied into the repo) and state how closely the replay matches the logged SATEVENT lines
+- [x] #2 Name the rule and the timers that kept CS at 55 for the whole run (PID output against the maximum clamp, any hold or minimum-time timer, PWM or mode rules), with file:line at 46af8c8 and at current origin/dev, each opened in the session that writes the note
+- [x] #3 State whether the heating-failure flag (state.sat.bHeatingFailure) changes anything in this run: list every reader of the flag with file:line and say for each whether it altered CS, the mode or the self-tune exclusion; say plainly when none did
 - [ ] #4 Say what is not found: why the room rose only 0.2 C an hour at full output is not in the telemetry; list what would show it (a second sensor, valve state) without guessing a cause
-- [ ] #5 No fix design in this task: the Final Summary names the cause with file:line and the evidence per AC, and lists follow-up tasks for the coordinator to create; check the finding against the Sergeant D register at HEAD before any SAT behaviour is called a defect
+- [x] #5 No fix design in this task: the Final Summary names the cause with file:line and the evidence per AC, and lists follow-up tasks for the coordinator to create; check the finding against the Sergeant D register at HEAD before any SAT behaviour is called a defect
 <!-- AC:END -->
 
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
 lane sat-evidence started 2026-12-11, worktree wt-sat-evidence
+
+2026-12-11 lane sat-evidence (landed on origin/dev: 49d019f4e, tests/ only, no src). Evidence as reported by the coordinator; the notes file sat_evidence_lane_notes_2026-12-11.md was NOT opened by otgw-docs (not found on disk by otgw-docs). Re-run by otgw-docs on 0eac99cc5 in wt-sat-evidence: tests/test_sat_hf_clamp_replay_3362.py PASS, 14 tests, 2 skipped (155 s). Reported: post-rebase runs 14 OK, replay 15 of 15 windows, 4 mutants red. AC1: the replay reproduces CS held at 55 with the heating-failure flag in 15 of 15 windows; the duty field was not compared. AC2 and AC3: named in the lane notes with file:line. AC5: no fix design in this task. AC4 stays open: why the room rose only 0.2 C per hour at full output is not in the data.
 <!-- SECTION:NOTES:END -->
