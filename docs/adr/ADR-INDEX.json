@@ -13004,7 +13004,9 @@
         "remoteTelemetryCloseLocked",
         "remoteTelemetryDropCaptured",
         "remoteTelemetryLocalStart",
+        "remoteTelemetryOutcomeKeeps",
         "remoteTelemetryRing",
+        "remoteTelemetryRingEnsure",
         "remoteTelemetrySendingSeq",
         "remoteTelemetryStoreLocal",
         "slotForNew"
@@ -13015,7 +13017,7 @@
           "Keep exactly one outage buffer on a PSRAM board: the RecRing. A staging area may hold at most 4 records and never across a failed upload.",
           "On a PSRAM board, run the upload and a local recording at the same time on that one ring, in either start order, also on a 2 MB board. A local start reuses the allocated ring and never allocates a second one.",
           "Keep the ring lock off the capture path, so a capture point waits at most 10 ms (ADR-302 decision 7).",
-          "Send a copy of the ring entry and keep it until an outcome releases it. Advance upSeq only on 200 or 400; a 409 keeps it.",
+          "Send a copy of the ring entry and keep it until an outcome releases it. Advance upSeq only when the release rules of decision 4 release the copy; a 409 keeps it.",
           "Count every unsent record that is evicted or refused, and report it in the next record's SECLOST.",
           "Set upSeq to the next seq at a consent Yes. Discard the open record and the held upload copy at a Yes and at the user's Off.",
           "Keep the staging area and the upload copy in separate memory.",
@@ -13029,7 +13031,7 @@
           "Pin a ring entry for the upload.",
           "Re-initialise a ring that holds unsent records when a local recording starts.",
           "Clear the ring at a consent change while a local recording ran this boot.",
-          "Allocate an upload buffer, or run TLS or an upload, on a board without PSRAM.",
+          "Allocate a ring or an upload buffer, or run TLS, an upload or a local recording, on a board without PSRAM (decision 10).",
           "Reuse queueslots or queueslotsplanned with a new meaning."
         ],
         "exceptions": [
@@ -13043,10 +13045,11 @@
           "A record begun but not committed is invisible to both readers.",
           "With a pinned oldest entry and a full ring, begin() refuses and the loss is counted. After 10 s it succeeds.",
           "After a consent Yes, find(upSeq) returns no older entry, and the ring content is untouched.",
-          "200 and 400 advance the cursor; 409 and 503 keep it. A retry sends the held copy.",
+          "A released copy moves the cursor past it, a kept copy does not, and a retry sends the same held copy. Which outcome releases is tested in tests/testremotetelemetryuploadoutcome.py (TASK-3363): 200 and a duplicate 400 release; a plain 400...",
           "Source check: slotForNew, slotOldest and remoteTelemetrySlots are gone from RemoteTelemetry.h. The recording route filters on the local seq window. queueslots is gone from restAPI.ino. The capture path takes no ring lock. This case lives...",
           "Local window: the upload writes entries 1..100, a local recording covers 40..45, and the upload writes on to 100. The download returns exactly 40..45. Mutant: a since-boot flag returns 1..100.",
-          "Held copy and consent: Yes, then a failed send (copy held), then Off, then Yes. The first send after the second Yes has seq >= that Yes. Mutant: the copy is kept at Off. tests/testremotetelemetryqueue.py asserted the queue code (:40, :89...",
+          "Held copy and consent: Yes, then a failed send (copy held), then Off, then Yes. The first send after the second Yes has seq >= that Yes. Mutant: the copy is kept at Off.",
+          "Both start orders on one ring on a 2 MB board, with a largest free PSRAM block of 1.38 MB as on .63. The cases: the upload first and then a local recording; a local recording first and then the upload; the first order again with 3.5 MB f...",
           "a 30-minute outage on .63 with the upload on and local recording off: no loss under the cap, and a contiguous seq at the collection point after the drain;",
           "an outage longer than the ring;",
           "a local download during a drain;",
@@ -13054,8 +13057,7 @@
           "the route with local recording off;",
           "consent No to Yes with a local recording running;",
           "the close duration (decides the staging size);",
-          "heap and PSRAM before and after;",
-          "flash size before and after."
+          "heap and PSRAM before and after;"
         ]
       },
       "scope": {

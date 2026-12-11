@@ -34,6 +34,8 @@ symbols:
   - "remoteTelemetryStoreLocal"
   - "remoteTelemetryDropCaptured"
   - "remoteTelemetryLocalStart"
+  - "remoteTelemetryRingEnsure"
+  - "remoteTelemetryOutcomeKeeps"
   - "slotForNew"
   - "remoteTelemetrySendingSeq"
   - "REMOTE_TELEMETRY_RING_PSRAM"
@@ -90,7 +92,7 @@ On dev today the recorder keeps every closed record in two structures (FACT, `sr
    - A full queue evicts its oldest record, but never the one on the wire (`rtel::slotForNew`, `:355`; `remoteTelemetrySendingSeq`, `:283`).
 2. **The local ring** (`RecRing.h`, ADR-268).
    - Each entry is `0xA5 | fmt | len | seq u64 | t0 | payload`. It is stored exactly as it would be sent (`remoteTelemetryStoreLocal`, `:1367-1386`).
-   - Size: 1536 KB of PSRAM allocated once (`:1250`, `:1406`). On a board without PSRAM it is 8 KB of heap, allocated only while a local recording runs. The start is refused before anything is allocated unless one free block holds the recorder buffers, its 10 KB task stack and the ring, with the ADR-030 5120 B margin left (`RemoteTelemetryDevice.h:1403-1411` at origin/dev `14ef11e05`, TASK-3026). In practice the ring is not available without PSRAM: on the no-PSRAM bench unit every start was refused (TASK-3026 bench, 2026-11-22).
+   - Size: 1536 KB of PSRAM allocated once (`:1250`, `:1406`). On a board without PSRAM it is 8 KB of heap, allocated only while a local recording runs. The start is refused before anything is allocated unless one free block holds the recorder buffers, its 10 KB task stack and the ring, with the ADR-030 5120 B margin left (`RemoteTelemetryDevice.h:1403-1411` at origin/dev `14ef11e05`, TASK-3026). In practice the ring is not available without PSRAM: on the no-PSRAM bench unit every start was refused (TASK-3026 bench, 2026-11-22). Since TASK-3350 (2026-12-10) the start is refused on every board without PSRAM (decision 10).
    - It is written only while local recording is on. A download pins the entry it is cutting, for at most 10 s (`RecRing.h`, `PIN_MS`).
 
 The two structures compete for PSRAM:
@@ -100,13 +102,13 @@ The two structures compete for PSRAM:
 - They hold the same records in two formats: the upload re-encodes each slot (PLAN section 0: `remoteTelemetryUpload`, two `lzEncode` passes).
 
 Rules that bind any change here:
-- ADR-268 (Accepted): one local recorder (this ring); `/api/v2/diag/recording*` paths, status keys and the "OTGWMIX1" download file stay; no-PSRAM 8 KB heap ring.
+- ADR-268 (Accepted): one local recorder (this ring); `/api/v2/diag/recording*` paths, status keys and the "OTGWMIX1" download file stay; no-PSRAM 8 KB heap ring (gone since TASK-3350, decision 10).
 - ADR-302 (Accepted): decision 1, no record sent before the consent version is current; decision 7, a capture point never waits more than 10 ms, and "a board without PSRAM gets ... no ring".
 - ADR-263 (Accepted): PSRAM buffers allocated once.
 - ADR-299 (Accepted): a blocked gateway pauses and stays opted in.
 - The firmware's outcome rules (`RemoteTelemetryPolicy.h` classify):
   - 200 releases the record.
-  - 400 releases it as if stored, so a 400 refusal loses it.
+  - 400 releases it as if stored, so a 400 refusal loses it. Changed on dev since: TASK-3199 tells a duplicate 400 apart, and TASK-3363 keeps a plain 400 until the third refusal of the same seq (decision 4).
   - 503 and other failures keep it and back off.
   - 403 "otgw-blocked" pauses.
   - PLAN section 0 mapped 409 to released. The code of TASK-3217 (afb929b0a, `RemoteTelemetryPolicy.h:61-68`, `RemoteTelemetryDevice.h:1028`, `:1192-1202`) shows that a 409 on the upload path comes from the login (the uid is enrolled with another secret), so the record was never sent. A 409 therefore keeps the record (decision 4).
@@ -133,9 +135,10 @@ The M6 consent rule (FACT, `remoteTelemetryDropCaptured`, `:1696-1705`): at the 
    - The payload is already fmt 4/5, so the upload no longer re-encodes it.
    - The ring may overwrite the source while the copy is on the wire. What is on the wire never changes. No ring pin is used: a pin makes `RecRing::begin` refuse the new record while a long TLS send runs (PLAN section 1).
    - The copy stays in `sendBuf` until an outcome releases it, and a retry sends the same copy. *This sharpens PLAN section 1, which re-finds the entry each round:* a held copy survives an eviction of its source during a long outage.
-4. **Release rules are unchanged.**
-   - 200 (OUT_OK) and 400 (OUT_REFUSED) set `upSeq = seq + 1` and free the copy (`rtel::uploadReleases`, `RemoteTelemetryPolicy.h:65-68` at afb929b0a).
-   - 409 keeps the copy and the cursor and backs off ("uid enrolled with another secret", `RemoteTelemetryDevice.h:1938`). On this path a 409 comes from the login, so nothing was stored. *Amended 2026-12-03 after poc-dev's code check: the first draft released on 409.*
+4. **This ADR does not change the release rules: they are the upload outcome rules on dev (TASK-3363, TASK-3199).** *Pending Robert's answer to question 31 (Open Questions): the plain-400 bullet below follows the code as it is, and changes if he picks another option.*
+   - 200 (OUT_OK) and a duplicate 400 (OUT_DUPLICATE: the reply names the unique index on seq, so the collection point already holds the record) set `upSeq = seq + 1` and free the copy.
+   - A plain 400 (OUT_REFUSED) keeps the copy and the cursor and backs off. The third refusal of the same seq releases the copy and counts the record lost, in health `refused_lost` and in the SEC_LOST section of the next record (`remoteTelemetryOutcomeKeeps`, TASK-3363).
+   - 409 keeps the copy and the cursor and backs off ("uid enrolled with another secret"). On this path a 409 comes from the login, so nothing was stored. *Amended 2026-12-03 after poc-dev's code check: the first draft released on 409.*
    - 401/403 retry the login once. 403 "otgw-blocked" pauses and keeps the cursor and the copy. 503 and any other failure keep them and back off.
 5. **Losses stay visible.**
    - An entry evicted from the ring with seq >= `upSeq` (unsent) counts as a loss, unless it is the held copy. The count enters the next record's SEC_LOST, as `remoteTelemetryEvictedRecords` does today (`:356-358`).
@@ -158,17 +161,17 @@ The M6 consent rule (FACT, `remoteTelemetryDropCaptured`, `:1696-1705`): at the 
    - From now on the ring is initialised only at its first allocation, or when the upload reader is off.
 9. **Size and allocation.**
    - The PSRAM ring is min(1536 KB, the largest free PSRAM block at allocation minus the 160 KB TLS spare minus 64 KB for the feature's other PSRAM users), with a floor of 256 KB (`REMOTE_TELEMETRY_PSRAM_SPARE`, `REMOTE_TELEMETRY_RING_OTHERS`, `REMOTE_TELEMETRY_RING_MIN`, `RemoteTelemetryDevice.h:274-276` and `remoteTelemetryRingEnsure`, `:1336-1356` at afb929b0a). poc-dev puts the 64 KB at about 22 KB recorder block, 16 KB staging and 10 KB task stack; that split is poc-dev's figure, and the architect has read the constant only.
-   - The staging area is 4 slots in its own PSRAM block. A board without PSRAM has 1 slot, the send buffer, and no upload.
+   - The staging area is 4 slots in its own PSRAM block. A board without PSRAM gets no staging area: nothing starts there (decision 10).
    - Below the floor, the upload and the PSRAM ring are refused, with a reason in the health JSON.
    - It is allocated once (ADR-263), before TLS needs PSRAM (the TASK-3031 order). An 8 MB board gets the same 1536 KB cap.
-10. **Without PSRAM** the same structure exists only as the local 8 KB heap ring.
-    - No upload runs there (ADR-218, ADR-299, ADR-302). The ring is allocated at local start and freed at stop.
-    - **Correction of ADR-268 decision 4 (TASK-3026):** the start is refused unless one free block holds recorder buffers + 10 KB task stack + 8 KB ring and 5120 B stays free (`RemoteTelemetryDevice.h:1403-1411`). The bench on the no-PSRAM unit (dc2cd78, 2026-11-22) refused all 3 starts ('free heap would drop below 5120 B', maxblock 28660), so local recording without PSRAM is in practice not available. ADR-268 decision 4 says it 'keeps working'; that does not hold on the measured unit.
-    - Robert confirmed that this local ring stays: DM 1578016241732423691, answer A, as quoted in PLAN section 1 point 5. The architect has not read that DM.
-    - **ADR-302 decision 7 and its Must Not, "no ring" and "allocate the ring", mean the upload buffer.** A board without PSRAM gets no upload buffer, no TLS handshake and no upload. The local heap ring of ADR-268 is allowed.
+10. **Without PSRAM there is no ring.** The upload and a local recording are both refused before anything is allocated (`remoteTelemetryStart`, `remoteTelemetryLocalStart`, `DIAG_REFUSED_NO_PSRAM`). Source, TASK-3350: Robert, DM 1580451409982136403 (answer A to DM 1580375207972044932: remote telemetry and the local recorder stay unavailable on a board without PSRAM), and Robert, interactive 2026-12-10 07:17, "Hard dicht in firmware" (the start refuses even when the heap would fit), both relayed by the coordinator and quoted in the TASK-3350 notes. This amends ADR-268 decision 4, which says the no-PSRAM heap ring "keeps working".
+    - No upload runs there (ADR-218, ADR-299, ADR-302).
+    - **History, before TASK-3350 (correction of ADR-268 decision 4, TASK-3026):** the start was refused unless one free block held recorder buffers + 10 KB task stack + 8 KB ring and 5120 B stayed free (`RemoteTelemetryDevice.h:1403-1411` at origin/dev `14ef11e05`). The bench on the no-PSRAM unit (dc2cd78, 2026-11-22) refused all 3 starts ('free heap would drop below 5120 B', maxblock 28660), so local recording without PSRAM was in practice not available, although ADR-268 decision 4 says it 'keeps working'.
+    - Robert confirmed that this local ring stays: DM 1578016241732423691, answer A, as quoted in PLAN section 1 point 5. The architect has not read that DM. Replaced on 2026-12-11: Robert's TASK-3350 decision above (DM 1580451409982136403) closes the local recorder on a board without PSRAM.
+    - **ADR-302 decision 7 and its Must Not, "no ring" and "allocate the ring", hold as written.** A board without PSRAM gets no ring, no upload buffer, no TLS handshake and no upload. *Amended 2026-12-11: the first draft read "ring" there as the upload buffer only, to keep the heap ring of ADR-268; TASK-3350 removed that ring.*
 11. **One seq.**
     - The seq comes from `remoteTelemetrySeqNext` at close. The ring entry and the upload carry the same seq.
-    - The collection point's unique index (device, stream, seq) keeps refusing a resend. That refusal is a 400 (OUT_REFUSED), released as stored. *Amended 2026-12-03: the first draft called it a 409; the dashboard gate also keeps it at 400 (OTGW-dashboard ADR-001, safety notes).*
+    - The collection point's unique index (device, stream, seq) keeps refusing a resend. That refusal is a 400 whose reply names the unique index on seq (OUT_DUPLICATE, TASK-3199), released as stored. *Amended 2026-12-03: the first draft called it a 409; the dashboard gate also keeps it at 400 (OTGW-dashboard ADR-001, safety notes). Amended 2026-12-11: this text called it OUT_REFUSED; since TASK-3199 the firmware tells the duplicate apart from a plain 400 (decision 4).*
 12. **The health keys that describe the queue are renamed, not reused.**
     - In `/api/v2/health` `remote_telemetry`, `queue_slots` and `queue_slots_planned` (`restAPI.ino:3736-3737`) are replaced by ring keys: `ring_bytes` (capacity), `ring_entries` and `ring_unsent` (`restAPI.ino:3736-3738` at afb929b0a). The diagnostic recording status keeps its own `ring_bytes` field in another object (`restAPI.ino:3847`, ADR-268); the two keys sit in different JSON objects.
     - `evicted` keeps its name and meaning: unsent records given up to make room. `dropped` keeps its name and means records lost at the hand-off.
@@ -189,7 +192,7 @@ Checked 2026-12-03 on origin/dev `ac3de5414`:
 - Keep exactly one outage buffer on a PSRAM board: the `RecRing`. A staging area may hold at most 4 records and never across a failed upload.
 - On a PSRAM board, run the upload and a local recording at the same time on that one ring, in either start order, also on a 2 MB board. A local start reuses the allocated ring and never allocates a second one.
 - Keep the ring lock off the capture path, so a capture point waits at most 10 ms (ADR-302 decision 7).
-- Send a copy of the ring entry and keep it until an outcome releases it. Advance `upSeq` only on 200 or 400; a 409 keeps it.
+- Send a copy of the ring entry and keep it until an outcome releases it. Advance `upSeq` only when the release rules of decision 4 release the copy; a 409 keeps it.
 - Count every unsent record that is evicted or refused, and report it in the next record's SEC_LOST.
 - Set `upSeq` to the next seq at a consent Yes. Discard the open record and the held upload copy at a Yes and at the user's Off.
 - Keep the staging area and the upload copy in separate memory.
@@ -204,7 +207,7 @@ Checked 2026-12-03 on origin/dev `ac3de5414`:
 - Pin a ring entry for the upload.
 - Re-initialise a ring that holds unsent records when a local recording starts.
 - Clear the ring at a consent change while a local recording ran this boot.
-- Allocate an upload buffer, or run TLS or an upload, on a board without PSRAM.
+- Allocate a ring or an upload buffer, or run TLS, an upload or a local recording, on a board without PSRAM (decision 10).
 - Reuse `queue_slots` or `queue_slots_planned` with a new meaning.
 
 ### Exceptions
@@ -221,14 +224,15 @@ Gate: `tests/test_rec_ring_upload_cursor.py`. It compiles `RecRing.h` as it is, 
 5. A record begun but not committed is invisible to both readers.
 6. With a pinned oldest entry and a full ring, `begin()` refuses and the loss is counted. After 10 s it succeeds.
 7. After a consent Yes, `find(upSeq)` returns no older entry, and the ring content is untouched.
-8. 200 and 400 advance the cursor; 409 and 503 keep it. A retry sends the held copy.
+8. A released copy moves the cursor past it, a kept copy does not, and a retry sends the same held copy. Which outcome releases is tested in `tests/test_remote_telemetry_upload_outcome.py` (TASK-3363): 200 and a duplicate 400 release; a plain 400 releases only at the third refusal of the same seq, and is counted; 409, 401/403, 503 and no answer keep the copy. *Pending question 31, as decision 4.*
 9. Source check: `slotForNew`, `slotOldest` and `remoteTelemetrySlots` are gone from `RemoteTelemetry*.h`. The recording route filters on the local seq window. `queue_slots` is gone from `restAPI.ino`. The capture path takes no ring lock. This case lives in `tests/test_remote_telemetry_queue.py` (rewritten); cases 1-8, 10 and 11 live in `tests/test_rec_ring_upload_cursor.py`, each with a mutant (poc-dev, afb929b0a).
 10. Local window: the upload writes entries 1..100, a local recording covers 40..45, and the upload writes on to 100. The download returns exactly 40..45. Mutant: a since-boot flag returns 1..100.
 11. Held copy and consent: Yes, then a failed send (copy held), then Off, then Yes. The first send after the second Yes has seq >= that Yes. Mutant: the copy is kept at Off.
+12. Both start orders on one ring on a 2 MB board, with a largest free PSRAM block of 1.38 MB as on .63. The cases: the upload first and then a local recording; a local recording first and then the upload; the first order again with 3.5 MB free as a control; and a local stop that leaves the upload and its unsent records. Each local start reuses the ring (no second PSRAM block), and the unsent records stay. Mutants: the decision 8 guard removed; the fixed 1536 KB ring from before TASK-3217. This case lives in `tests/test_rtel_two_mb_upload_and_local.py` (TASK-3217); it drives the real `remoteTelemetryRingEnsure`, `remoteTelemetryInitCore`, `remoteTelemetryUpStartFresh` and `remoteTelemetryLocalStart`.
 
 `tests/test_remote_telemetry_queue.py` asserted the queue code (`:40`, `:89`); TASK-3217 rewrites it as the case 9 source check. `tests/test_remote_telemetry_queue_evict.py` is retired.
 
-Lock order (poc-dev, afb929b0a, not yet re-read by the architect): the ring lock, then the recorder lock (for the seq peek). The capture path never takes the ring lock.
+Lock order, read by the architect on 2026-12-11 at lane/poc-ring `189afb596`, before TASK-3217 landed: the ring lock, then the recorder lock (`remoteTelemetryUpStartFresh` and `remoteTelemetryLocalStart`, through `remoteTelemetrySeqPeek`). No function takes the ring lock while it holds the recorder lock: `remoteTelemetryDrainStage` releases the recorder lock before `remoteTelemetryRingStore` takes the ring lock. The capture path (`remoteTelemetryCloseLocked` into staging) never takes the ring lock.
 
 Bench, by otgw-bench-tester (PLAN section 6):
 - a 30-minute outage on .63 with the upload on and local recording off: no loss under the cap, and a contiguous seq at the collection point after the drain;
@@ -260,7 +264,7 @@ Rejected. `RecRing::begin` refuses a new record while the oldest entry is pinned
 
 ### Alternative D: the queue only (drop the local ring)
 
-Rejected. It breaks ADR-268: the local ring is the one local diagnostic recorder, and boards without PSRAM need its heap form.
+Rejected. It breaks ADR-268: the local ring is the one local diagnostic recorder.
 
 ### Alternative E: always serve the ring on the open LAN route
 
@@ -295,16 +299,17 @@ This would be the simplest code. Rejected: with only the upload on, up to 1.5 MB
 - [x] Decision 6's seq window tightens the coordinator's option (a). The coordinator confirms that no question to Robert is needed. Owner: coordinator. — **Answered 2026-12-03 by Coordinator (2026-12-03 18:58), judged by Agent: Claude (otgw-architect):** No question to Robert. The coordinator confirmed this on the condition that the window adds no field or data category (ADR-302 decision 2). It adds none: the window only narrows which ring entries the existing LAN route serves; the routes, the status keys, the OTGWMIX1 file and every record field are unchanged (decision 6), and nothing new leaves the gateway, so consent_ver stays
 - [x] The names of the new health keys (decision 12): poc-dev proposes them in TASK-3217, and the bench-tester's scripts follow. — **Answered 2026-12-03 by Agent: Claude (otgw-architect):** As built and used by the bench-tester: ring_bytes (capacity), ring_entries, ring_unsent, plus ring_refused (0 none, 1 below the 256 KB floor, 2 allocation failed; decision 9); queue_slots and queue_slots_planned are gone (restAPI.ino:3736-3738 at 3a714d4; .63 and .76 health on beta.525). Note: ring_refused is 0 on a board without PSRAM, where enabled and psram say why there is no ring
 - [x] Measure the average ring entry size and the free PSRAM after the change on .63 before acceptance (Evidence gate). Until then, every figure under Consequences is INFER. — **Answered 2026-12-03 by Agent: Claude (otgw-architect):** Measured on .63, beta.525+3a714d4, 2026-12-03: mean payload 704 B (n=156 uploads, 51 to 1476 B, fmt 5 155 times), so about 724 B an entry with the header; psram_free 256,392 to 302,560 B after the change. The figures and their FACT/INFER labels are under Consequences
+- [ ] Release rule for a plain 400 (decision 4, the Must line on `upSeq`, Verification 8). The text follows the code on dev: the copy is kept until the third refusal of the same seq, then released and counted lost (TASK-3363). The coordinator chose that rule under the bug-fix mandate (TASK-3363 notes, its option B); no Robert DM confirms it. On 2026-12-11 the coordinator put it to Robert as question 31: A, as the code does; B, a plain 400 releases the copy at once; C, decide it apart from this ADR. The coordinator recommends A. If Robert picks B or C, decision 4, the Must line and Verification 8 change. Owner: Robert van den Breemen (answer), otgw-architect (wording).
 
 ## Related Decisions
 
-- **ADR-268 (Retire diagRec, the recorder's local ring becomes the one local diagnostic recorder)**: amended. The same ring is now also the upload's outage buffer. Its routes, status keys, file format, no-PSRAM heap ring and redaction are unchanged. The route serves the ring only under decision 6.
-- **ADR-302 (Remote telemetry in the normal build)**: decision 7 and its Must Not are amended in wording only: "ring" there means the upload buffer (decision 10). Consent, the field list and retention are unchanged.
+- **ADR-268 (Retire diagRec, the recorder's local ring becomes the one local diagnostic recorder)**: amended. The same ring is now also the upload's outage buffer, and a board without PSRAM has no ring (decision 10, TASK-3350), which replaces ADR-268 decision 4's no-PSRAM heap ring. Its routes, status keys, file format and redaction are unchanged. The route serves the ring only under decision 6.
+- **ADR-302 (Remote telemetry in the normal build)**: amended in scope: the ring it names (`REMOTE_TELEMETRY_RING_PSRAM`) is now also the upload's outage buffer, sized by decision 9. Its decision 7 and Must Not, "no ring" without PSRAM, hold as written since TASK-3350 (decision 10). Consent, the field list and retention are unchanged.
   A wording note on ADR-302 decision 8 (no decision change): "rounded to 0.1 degree, so it is off by at most about 11 km" (ADR-302:120) describes the 11 km grid; the position error of rounding is at most half a cell, about 5.5 km in latitude and less in longitude (otgw-docs sweep, 2026-12-03).
 - **ADR-263 (PSRAM buffers allocated once at init)**: complied with; not amended. The ring is still allocated once. The queue that ADR-263 lists among those buffers (`:59`) is gone.
 - **ADR-213 (Superseded by ADR-268)**: no change. Decision 6 keeps its LAN-visibility limits.
 - **ADR-299 (Opt-in and asked)** and **ADR-218 (outbound TLS on PSRAM boards)**: unchanged. A blocked gateway pauses and keeps its cursor; no TLS without PSRAM.
-- **ADR-030 (heap thresholds)**: the no-PSRAM heap ring keeps its 5120 B refusal.
+- **ADR-030 (heap thresholds)**: no longer applies to this ring: without PSRAM nothing is allocated (decision 10).
 - **ADR-080**: guideline-level until the gate test exists.
 - **ADR-317 (paused or blocked gateway backs off to at most 15 minutes; remote stop and resume)**: complements. It decides the poll and the remote stop; its resume reads this ring through the upload cursor of decision 3.
 
@@ -318,7 +323,7 @@ This would be the simplest code. Rejected: with only the upload on, up to 1.5 MB
   - `src/OTGW-firmware/RecRing.h:1-60`;
   - `src/OTGW-firmware/restAPI.ino:3732-3737`.
 - Tests: `tests/test_rec_ring.py`, `tests/test_remote_telemetry_queue.py:40,89`, `tests/test_remote_telemetry_no_addresses.py:93`.
-- Lane commits: `afb929b0a` and `3a714d4` are lane-poc-nopsram commits from before that lane was rebased; on 2026-12-11 no branch holds them. The 2.0.0 implementation of TASK-3217 is checked against this text on its rebased commit.
+- Lane commits: `afb929b0a` and `3a714d4` are lane-poc-nopsram commits from before that lane was rebased; on 2026-12-11 no branch holds them. The 2.0.0 implementation of TASK-3217 was checked against this text on 2026-12-11 at lane/poc-ring `189afb596` (local, on origin/dev `54987ca65`), by function name; line numbers follow when TASK-3217 lands on dev.
 - Bench: `OTGW-field-data/bench-63/2026-12-03_bench3217_beta525/results.md` and `logs/telnet.raw`; acceptance pack `OTGW-field-data/_comms/adr315_acceptance_pack_2026-12-03.md`.
 - ESP32-S3 external RAM (PSRAM) guide, ESP-IDF: https://docs.espressif.com/projects/esp-idf/en/latest/esp32s3/api-guides/external-ram.html
-- Tasks: TASK-3217 (implementation), TASK-3213 (drain rate, poll), TASK-3214 (no-PSRAM), TASK-3031 (allocation order), TASK-1955 (size report).
+- Tasks: TASK-3217 (implementation), TASK-3213 (drain rate, poll), TASK-3214 (no-PSRAM), TASK-3350 (no ring without PSRAM, decision 10), TASK-3363 and TASK-3199 (release rules, decision 4), TASK-3031 (allocation order), TASK-1955 (size report).
