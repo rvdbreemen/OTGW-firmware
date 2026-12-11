@@ -4,11 +4,11 @@ title: >-
   Web UI header identity chips stay at three dots when device/info is busy at
   page load: any successful device/info fills them, a retry timer after a failed
   start, a readable fallback instead of endless dots
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-09T22:05:52Z'
-updated_date: '2026-12-09T22:57:09Z'
+updated_date: '2026-12-11T14:47:02Z'
 labels:
   - webui
 milestone: 2.0.0
@@ -46,3 +46,16 @@ NOT VERIFIED: any real unit; the cause of the screenshot Robert sent is not esta
 
 NEIGHBOURS (one file per node --test call, 2026-12-09 23:4x-23:55): graph-panels 7/7, pic-flash-status 14/14, remote-telemetry-optin 16/16, update-check-github 18/18, otd-status-503-retry-3333 2/2, otd-remote-override-panel 5/5, sim-modal-states 5/5, location-dialog-3227 20/20, health-chain-one-in-flight 2/2, otd-board-hints-3121 4/4, otd-hidden-in-pic-mode 2/2. python evaluate.py --quick: passed 104, warnings 0, failed 0 (run twice, before and after the prerelease bump to beta.584). SCREENSHOTS (synthetic data, harness, 1100 px, dark): OTGW-field-data/ux-3335-2026-12-09/before-503x3-then-200.png and before-never-ok.png (hostname chip three dots), after-503x3-then-200.png (otgw-bench.local, v2.0.0-beta.580, 192.168.88.63) and after-never-ok-fallback.png (127.0.0.1 · v<U+2014>, 127.0.0.1). The lane keeps TASK-3333, TASK-3334 and TASK-3335 as three commits for one build.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Shipped on origin/dev as c1a20db91 (stack 178e48ea2, beta.599 to 603), benched as part of build 2.0.0-beta.602+1a955d8 on unit .76 (ledger OTGW-field-data/_builds/2.0.0-beta.602+1a955d8.md, bench-tester line of 2026-12-11).
+AC1 (red first): against the data dir of HEAD 359f580ac the new tests/webui/header-chips-device-info-late.test.mjs fails 5 of 5 (device/info answering 503 three times then 200 keeps the three dots in the hostname chip; so does a device/info that never succeeds). Screenshots before-503x3-then-200 and before-never-ok in OTGW-field-data/ux-3335-2026-12-09/.
+AC2: 5 of 5 pass on the fix; scenario A fills the hostname chip with name and version and the IP chip with the IP within 20 s without a reload, and the retry stops once filled. Hardware (.76 real page): chips filled 3.07 s after navigation after a reboot, device/info HTTP 200 at 2.82 s, no dots after the fill.
+AC3: any successful device/info fills the chips, also when another part of the page asked for it (mutant without the withDeviceInfo hook goes red on test 3).
+AC4: device/info never succeeds: hostname chip shows location.hostname and 'v' with a dash, the IP chip the IPv4 address, no endless dots. Hardware: every device/info answered 503 inside the page for 26.4 s, chips showed '<ip> - v-' and the address, 0 samples with dots after 3 s; when one call was let through at 26.4 s the chips filled 5.6 s later without a reload.
+AC5: waits 4, 8, 16, 32, then 60 s, one device/info in flight, no call while the tab is hidden, the retry goes through the REST queue, the timer stops when the chips are filled: host test counts calls (at most 12 device/info calls in the 36 s window, max 1 in flight); mutants without the hidden-tab guard or without hdrFilled go red. A mutant without a 'queue is full' guard stayed green, so that guard was removed: the page's REST queue already holds the call (ADR-184, ADR-300) and test 5 is an invariant test. Hardware saw the 4 s and 8 s steps (retry bursts of 3 calls, 9 blocked calls, max in flight 1).
+AC6: neighbours one file per call: graph-panels 7/7, pic-flash-status 14/14, remote-telemetry-optin 16/16, update-check-github 18/18, otd-status-503-retry-3333 2/2, otd-remote-override-panel 5/5, sim-modal-states 5/5, location-dialog-3227 20/20, health-chain-one-in-flight 2/2, otd-board-hints-3121 4/4, otd-hidden-in-pic-mode 2/2; python evaluate.py --quick 104 passed, 0 failed (before and after the bump), 105 passed, 0 failed on the pushed stack; pushed stack 32 page files, 0 fail, 0 skipped. Screenshots after-503x3-then-200 and after-never-ok-fallback in OTGW-field-data/ux-3335-2026-12-09/.
+NOT verified: the 16, 32 and 60 s timer steps, the hidden-tab pause, the full REST queue wait and never-two-in-flight on hardware (the synthetic 503 answers instantly): those stay with the host tests. The cause of the screenshot Robert sent is not established (both chips at three dots can also mean /health had not answered, or a hidden tab). The IP chip on a .local name shows a dash as before; initPicTabGate and the other device/info consumers still read null after a failed start (unchanged, not part of this task). The 60 s step repeats for as long as the chips are unfilled and the tab is visible.
+<!-- SECTION:FINAL_SUMMARY:END -->
