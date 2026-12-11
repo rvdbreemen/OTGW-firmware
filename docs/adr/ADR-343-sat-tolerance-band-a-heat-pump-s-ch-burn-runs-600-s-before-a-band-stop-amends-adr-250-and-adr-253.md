@@ -23,6 +23,9 @@ aliases:
   - "Q-HPBAND1"
   - "heat pump band minimum burn"
   - "600 s band burn"
+  - "entry 659"
+  - "Q-BAND5"
+  - "band wait on the stop edge only"
 components:
   - "satBandWaitsForMinBurn"
 symbols:
@@ -78,8 +81,9 @@ For a heat pump a tolerance band stop takes effect only after the running CH bur
 - The anchors stay as they are: in PWM the ignition anchor of the ON phase (`_pwm_flameOnMs`), in continuous mode the flame-on edge (`satCycleGetFlameOnStartMs()`). This ADR changes the figure, not the clock.
 - Nothing else in ADR-250 or ADR-253 changes: the 600 s minimum CH-off after a band stop (`SAT_TOL_MIN_OFF_MS`, `SATchEnable.h:30`, entry 403) still counts from the moment CH goes off, now after a 600 s burn for a heat pump; the ignition wait `PWM_IGNITION_WAIT_MS` (`:1261`) and every other stop path (cold cutoff, fault, hot water, SAT off, safety, valves, summer) never read the band wait (comment `:1435`) and stay as they are.
 - Read in ADR-250 and ADR-253, every "180 s minimum burn" before a band stop now means "the minimum burn: 600 s for a heat pump, 180 s otherwise". ADR-253's Must Not reads "while the minimum burn still holds CH on".
+- The minimum burn is read at the stop edge only: it delays the moment a band stop takes effect, and it never ends a band pause that is already running (entry 659, Q-BAND5 = A). After the 600 s minimum CH-off only demand ends a pause: a room below target + 0.1. That is what ADR-250 (`:94`, `:104`) and ADR-253 (`:87`, `:100`) already say. The code at origin/dev `a89ccd838` goes further: it computes `bandOff = !_sat_tolDemand && !satBandWaitsForMinBurn()` on every tick (`SATcontrol.ino:8848`), and the 600 s hold (`:8854-8855`) only covers the first 600 s. So once they are over, or counted as passed when the pause began with CH already off (`:8860`), a lit flame younger than the minimum burn ends the pause without demand ("Heating resumes", `:8872-8874`). With the 600 s figure of this ADR that window would grow from 180 s to 600 s for a heat pump, so the code task fixes both together.
 
-Decision on the behaviour: Sergeant D (entry 650). Release: 2.0.0, decided by Robert (entry 654, Open Question 1).
+Decision on the behaviour: Sergeant D (entry 650); the stop-edge rule: Robert (entry 659). Release: 2.0.0, decided by Robert (entry 654, Open Question 1); the stop-edge rule is AC6 of the same code task, TASK-3422, milestone 2.0.0.
 
 ## Decision Contract
 
@@ -93,6 +97,7 @@ Decision on the behaviour: Sergeant D (entry 650). Release: 2.0.0, decided by Ro
 
 - Must not change the flame-on anchors, the 600 s minimum CH-off of ADR-253, the ignition wait, or any stop path other than the band.
 - Must not add a setting or a REST or MQTT (message broker) field for the band times (as ADR-250 and ADR-253).
+- Must not let the minimum burn end a band pause that is already running (entry 659): once the band has turned CH off, only demand ends the pause, after the 600 s minimum CH-off.
 
 ### Exceptions
 
@@ -106,8 +111,9 @@ Decision on the behaviour: Sergeant D (entry 650). Release: 2.0.0, decided by Ro
   - heat pump in continuous mode: the same at 599 s and 600 s after the flame-on edge;
   - gas boiler, hybrid and `SAT_SRC_AUTO`: CH=0 at 180 s in both modes, as today;
   - for a heat pump the 600 s minimum CH-off of ADR-253 starts at the CH-off after the 600 s burn, not at the stop decision;
-  - the existing source check that only the band calls the two helpers (`tests/test_sat_cold_cut_min_burn.py:267-273`) still passes.
-- Old-vs-fix: the heat pump cases fail on the code at origin/dev `fb2ad9bee` (180 s) and pass on the fix; the other cases pass on both.
+  - the existing source check that only the band calls the two helpers (`tests/test_sat_cold_cut_min_burn.py:267-273`) still passes;
+  - a running band pause whose 600 s minimum CH-off is over, or counted as passed because the pause began with CH already off (`:8860`), with the room at target + 0.1 or above and a flame that lights without hot water (the PWM ON phase in PWM, a flame-on edge in continuous mode), stays paused: CH stays 0 and no "Heating resumes" line, for a gas boiler while the flame is younger than 180 s and for a heat pump while it is younger than 600 s (entry 659).
+- Old-vs-fix: the heat pump cases fail on the code at origin/dev `fb2ad9bee` (180 s) and pass on the fix; the running-pause cases fail on the code at origin/dev `a89ccd838` for both sources and pass on the fix; the other cases pass on both.
 - The same code task corrects the stale comment at `SATcontrol.ino:1537`, which says "180 s for every source" while `satGetMinOnTimeSec()` returns 600 for a heat pump.
 
 ## Alternatives Considered
@@ -123,12 +129,14 @@ Decision on the behaviour: Sergeant D (entry 650). Release: 2.0.0, decided by Ro
 
 - The band never stops a heat pump before 10 minutes, the same minimum as its PWM ON phase (entry 197).
 - The band and the PWM ON phase use one minimum burn, which closes the two readings of entry 376 for heat pumps.
+- A flame that lights while the band holds CH off (PWM keeps running during a pause, ADR-250) no longer restarts heating in a warm room; a pause ends on demand only (entry 659).
 
 **Negative:**
 
 - A heat pump room can stay above target + 0.1 for up to 420 s longer (600 s minus 180 s) before CH goes off. With the 600 s minimum CH-off after it, one heat pump band pause takes at least 20 minutes from the flame-on.
 - The band gets one more source-dependent rule. The host test covers both sources, and the rule reuses the existing `satGetMinOnTimeSec()` instead of a new switch.
 - Until the code task lands, ADR-250 and ADR-253 describe the code (180 s) and this ADR describes the target. The README notes under both ADRs say so.
+- Entry 659 is Robert's answer to a question that was also put to Sergeant D (Q-BAND5), who has not answered it. If he answers differently, that is a new register entry, and the stop-edge rule leaves this ADR before it is accepted, or through a new ADR after.
 
 ## Open Questions
 
@@ -144,9 +152,10 @@ Decision on the behaviour: Sergeant D (entry 650). Release: 2.0.0, decided by Ro
 
 ## References
 
-- `docs/sat/decisions/sergeant-d-corrections.md` entries 186, 188, 197, 275, 376, 403, 479, 650, 654.
+- `docs/sat/decisions/sergeant-d-corrections.md` entries 186, 188, 197, 275, 376, 402, 403, 479, 650, 654, 659.
 - `src/OTGW-firmware/SATcontrol.ino` at origin/dev `fb2ad9bee`: `:316-320`, `:508-514`, `:1257`, `:1261`, `:1432-1452`, `:1537`, `:1644-1646`, `:8848`.
+- `src/OTGW-firmware/SATcontrol.ino` at origin/dev `a89ccd838` (the stop-edge rule): `:8848`, `:8854-8855`, `:8860`, `:8872-8874`.
 - `src/OTGW-firmware/SATchEnable.h:30` (`SAT_TOL_MIN_OFF_MS`).
 - `tests/test_sat_cold_cut_min_burn.py:267-273`.
-- ADR-250 `:94`, `:104`, `:129`, `:152`, `:158`; ADR-253 `:81`, `:91`, `:106`, `:119`, `:143` (as of this commit).
+- ADR-250 `:94`, `:104`, `:129`, `:152`, `:158`; ADR-253 `:81`, `:87`, `:91`, `:100`, `:106`, `:119`, `:143` (as of this commit).
 - Code task: TASK-3422.

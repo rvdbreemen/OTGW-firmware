@@ -14750,8 +14750,11 @@
       ],
       "aliases": [
         "600 s band burn",
+        "band wait on the stop edge only",
         "entry 650",
+        "entry 659",
         "heat pump band minimum burn",
+        "Q-BAND5",
         "Q-HPBAND1"
       ],
       "components": [
@@ -14774,7 +14777,8 @@
         ],
         "must_not": [
           "Must not change the flame-on anchors, the 600 s minimum CH-off of ADR-253, the ignition wait, or any stop path other than the band.",
-          "Must not add a setting or a REST or MQTT (message broker) field for the band times (as ADR-250 and ADR-253)."
+          "Must not add a setting or a REST or MQTT (message broker) field for the band times (as ADR-250 and ADR-253).",
+          "Must not let the minimum burn end a band pause that is already running (entry 659): once the band has turned CH off, only demand ends the pause, after the 600 s minimum CH-off."
         ],
         "exceptions": [
           "A hybrid keeps 180 s (entries 188, 197; entry 654 confirms it). Giving it 600 s needs an answer from Sergeant D and a new ADR.",
@@ -14786,8 +14790,9 @@
           "heat pump in continuous mode: the same at 599 s and 600 s after the flame-on edge;",
           "gas boiler, hybrid and SATSRCAUTO: CH=0 at 180 s in both modes, as today;",
           "for a heat pump the 600 s minimum CH-off of ADR-253 starts at the CH-off after the 600 s burn, not at the stop decision;",
-          "the existing source check that only the band calls the two helpers (tests/testsatcoldcutminburn.py:267-273) still passes.",
-          "Old-vs-fix: the heat pump cases fail on the code at origin/dev fb2ad9bee (180 s) and pass on the fix; the other cases pass on both.",
+          "the existing source check that only the band calls the two helpers (tests/testsatcoldcutminburn.py:267-273) still passes;",
+          "a running band pause whose 600 s minimum CH-off is over, or counted as passed because the pause began with CH already off (:8860), with the room at target + 0.1 or above and a flame that lights without hot water (the PWM ON phase in PWM,...",
+          "Old-vs-fix: the heat pump cases fail on the code at origin/dev fb2ad9bee (180 s) and pass on the fix; the running-pause cases fail on the code at origin/dev a89ccd838 for both sources and pass on the fix; the other cases pass on both.",
           "The same code task corrects the stale comment at SATcontrol.ino:1537, which says \"180 s for every source\" while satGetMinOnTimeSec() returns 600 for a heat pump."
         ]
       },

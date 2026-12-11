@@ -77,7 +77,7 @@ While SAT is enabled and the boiler fault bit is set, a running outside-temperat
 
 The mechanism is the path that entry 629 already uses for a fault before the hand-back: the late fault clears the hand-back flag and lets the pass reach the fault stop; when the bit clears, the existing hand-back branch sends the hand-back again. The frost guard code and the owner-input wording of ADR-334 do not change.
 
-Release: 2.0.0. Robert chose "Alles 2.0.0" for the open fault-stop points of TASK-3386, Q-FAULTORDER2 among them (Discord DM 1580873730844794943, recorded in the TASK-3386 notes), and the task moved to milestone 2.0.0 the same day; entry 625 releases the fault stop itself in 2.0.0. Decision on the behaviour: Robert (entries 656 and 658), in the direction of Sergeant D's entries 606, 623, 629 and 639.
+Release: 2.0.0. Robert chose "Alles 2.0.0" for the open fault-stop points of TASK-3386, Q-FAULTORDER2 among them (Discord DM 1580873730844794943, recorded in the TASK-3386 notes and as register entry 661), and the task moved to milestone 2.0.0 the same day; entry 625 releases the fault stop itself in 2.0.0. Decision on the behaviour: Robert (entries 656 and 658), in the direction of Sergeant D's entries 606, 623, 629 and 639.
 
 ## Decision Contract
 
@@ -136,7 +136,7 @@ None. Robert's decision (entry 658) settles the conflict; acceptance follows the
 
 ## Related Decisions
 
-- **ADR-333 (Accepted)**: amended. Its `:159` says the order of "a fault that starts during a hand-back (Q-FAULTORDER2)" stays open; entry 656 answers it and this ADR settles how it is built. Its `:224` names TASK-3386 with "2.1.0"; that predates Robert's "Alles 2.0.0" (DM 1580873730844794943), and the task file on origin/dev `a89ccd838` says milestone 2.0.0. Its fault rule at the moment of the hand-back (`:97`, entry 623) stands.
+- **ADR-333 (Accepted)**: amended. Its `:159` says the order of "a fault that starts during a hand-back (Q-FAULTORDER2)" stays open; entry 656 answers it and this ADR settles how it is built. Its `:224` names TASK-3386 with "2.1.0", and its Open Question 8 answer (`:170`) says "milestone 2.1.0" for the same task; both predate Robert's "Alles 2.0.0" (DM 1580873730844794943, entry 661), and the task file on origin/dev `a89ccd838` says milestone 2.0.0. Its fault rule at the moment of the hand-back (`:97`, entry 623) stands.
 - **ADR-334 (Accepted)**: amended. Its Decision (`:86`, the guard acts unchanged during an outside-temperature or flow hand-back) does not apply while a fault stop runs, because the fault stop ends the hand-back; its owner input (`:94`) stays word for word.
 - **ADR-294 (Accepted)**: unchanged. SAT switched off with the fault bit set is not touched.
 - **ADR-338 (Accepted)**: a takeover or resume after the second hand-back follows ADR-338 as for any outside-temperature or flow hand-back.
@@ -144,9 +144,9 @@ None. Robert's decision (entry 658) settles the conflict; acceptance follows the
 
 ## References
 
-- Register entries 606, 608, 609, 623, 625, 629, 639, 641, 642, 643, 644, 646, 647, 656 and 658 (private register, `docs/sat/decisions/`), cited by number only.
+- Register entries 606, 608, 609, 623, 625, 629, 639, 641, 642, 643, 644, 646, 647, 656, 658 and 661 (private register, `docs/sat/decisions/`), cited by number only.
 - `src/OTGW-firmware/SATcontrol.ino` at origin/dev `a89ccd838`: `:609`, `:612`, `:620-621`, `:712-713`, `:792-794`, `:2838-2841`, `:2891`, `:2900`, `:2909-2910`, `:2914-2915`, `:2922-2923`, `:2933-2935`, `:4564-4578`, `:8258`, `:8480-8483`, `:8656-8670`.
 - ADR-334 `:86`, `:94`, `:97`; ADR-294 `:64`, `:73`; ADR-333 `:97`, `:159`, `:224` (line numbers as of this commit, which adds one `related` line to ADR-333 and to ADR-334).
 - `docs/opentherm specification/OpenTherm-Protocol-Specification-v4.2.md:1465` (slave status bit 0) and `:1518-1529` (MsgID 5 fault flags).
-- Discord DM 1580873730844794943 (Robert, "Alles 2.0.0" for the TASK-3386 open points, as recorded in that task's notes).
+- Discord DM 1580873730844794943 (Robert, "Alles 2.0.0" for the TASK-3386 open points, as recorded in that task's notes and as register entry 661).
 - TASK-3386 (fault-stop open points, milestone 2.0.0), TASK-3036 (flow hand-back), TASK-3328 (fault stop, built).
