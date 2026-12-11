@@ -7,7 +7,7 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-02T22:52:00Z'
-updated_date: '2026-12-11T14:25:59Z'
+updated_date: '2026-12-11T14:29:11Z'
 labels:
   - telemetry
   - firmware
@@ -63,4 +63,6 @@ Evidence and limits: no build ledger line in OTGW-field-data/_builds names TASK-
 2026-12-11 otgw-docs, docs commit under the coordinator's slot: AC4 ticked on the evidence of that diff. docs/guides/remote-telemetry.md lines 89, 104 and 117 rewritten (4 insertions, 3 deletions): the old card text and its translations are described as history, the new bullet says that since TASK-3369 a board without PSRAM has no card, no title, no notice, no links, the header badge hidden and no telemetry question offered; the badge line cites the current label lines and telBadgeState. A grep of the guide for rtel.no_psram and for the three old v2.js line cites returns 0. The v2.js lines now cited were opened on origin/dev 14da25f2b: rtelCardShown :10416 (used at :5375), refreshRtelCard :10437, telBadgeState :10286 to :10287, telAskNeeded :10280, telOffered :10276, badge labels :226 to :228.
 
 Limits, as asked by the coordinator: no build ledger line names TASK-3369, and I did not verify that fdd51b087 is inside a published build; the TASK-3369 AC for that stays with its owner. Not changed and not re-checked: the other v2.js:line citations in the guide (for example the beta.522 bullet at v2.js:216 and the dialog text at v2.js:202) may have shifted with the code. The consent text in the firmware is untouched. Test run this session: tests/webui/remote-telemetry-guide-link-3136.test.mjs (it reads the guide path), one file, 2 pass, 0 fail. AC1 and AC3 stay open; status stays In Review.
+
+2026-12-11 otgw-docs, follow-up line on the coordinator's order: the citation sweep of docs/guides/remote-telemetry.md (v2.js:line cites that drifted, for example the beta.522 bullet at v2.js:216 and the dialog text at v2.js:202) is not done now, because v2.js is still moving; it is done once, right before the stable docs pass, in the update-docs-2x release run.
 <!-- SECTION:NOTES:END -->
