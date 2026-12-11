@@ -3,11 +3,11 @@ id: TASK-3384
 title: >-
   /update: the wait after the settle countdown shows what it waits for and the
   boot-timeout advice is Try again, not reload
-status: To Do
+status: Done
 assignee:
   - '@otgw-webui'
 created_date: '2026-12-10T20:21:23Z'
-updated_date: '2026-12-11T08:07:21Z'
+updated_date: '2026-12-11T22:52:32Z'
 labels:
   - webui
 milestone: 2.0.0
@@ -76,6 +76,8 @@ Bench result for AC5 (bench-tester, ledger OTGW-field-data/_builds/2.0.0-beta.59
 Not covered by a test and seen only through the observer: the step 'Preparing the web files...' (update.html line 526 at 22cf77e1a), so the page has 11 step texts, not 10. Also not run on hardware: the wait text with the unit really down, and the 'Press Try again' path (stub tests only). Run 2 does not discriminate on /version.hash (N over N), so the hash match is shown by run 1 only.
 
 Test follow-up (bundle 2, test only, no firmware change; status and waiver text are otgw-docs' and stay as they are): the happy path of tests/webui/update-wait-text-3384.test.mjs now pins the two texts between the settle countdown and the upload, 'Waiting for the unit to answer...' then 'Preparing the web files...', so the step list of 11 texts is covered. Green 4 of 4 on the real update.html; on a copy of update.html with that say() removed it is 3 pass, 1 fail (the happy path fails on the missing step).
+
+2026-12-11 otgw-docs, done-gate check on the coordinator's order. The line starting Waiver AC5 above is in the gate form: scripts/check_done_gate.py functions run on this file give no open AC, the waived ACs {5} and nothing unwaived when the status goes to Done. It names Robert's reply (DM 1580814347352154134, "A"), the waived half of AC5 (the in-app GitHub button, first provable on the release pair N to N+1), the risk that stays and the follow-up TASK-3399 (exists). The last sentence of the Final Summary (the waiver line is still in the older 5b wording) is stale: that line has been in the AC 5 form since it was rewritten, the old 5b detail paragraph above stays as history. Pairing of the reply: the tool shows two A replies from Robert at 05:11:50 UTC (DM 1580814347352154134) and 05:13:32 UTC (DM 1580814774982156431) on 2026-12-11 with no bot question between them; the second is recorded in the register as the reply to the ADR-338 question, so the first is, by elimination and by the coordinator's REST read-back of the reply link, the reply to the TASK-3384 question (DM 1580734532427190394, 2026-12-10 23:54:41 UTC); the reply reference itself is not shown by the Discord MCP. Evidence per AC in the Final Summary: AC1 to AC4 the orchestrator and page tests (red 4 of 4 on the old page, green on the fix; 145 pass over 11 files and evaluate --quick 105 passed on 22cf77e1a, ledger lines of 2026-12-11 08:01 in _builds/2.0.0-beta.597+22cf77e.md); AC5a the two bench lines of 08:17 and 08:26 in the same ledger; AC5b the waiver; AC6 stated. Not re-run by otgw-docs: the tests and the evaluator (read from the ledger lines, not re-measured). Status set to Done on that basis.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
