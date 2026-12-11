@@ -8663,6 +8663,7 @@ static void satControlLoopRun()
     if (hasOTCommandInterface()) {
       satSendCS(10.0f);   // TASK-1370: sent every tick
       satSendCH(0);
+      _sat_quietHandedBack = false;   // TASK-3402: SAT sent something of its own, the boot hand-back no longer stands on the bus; the next hand-back (outside temperature, flow) must go out
     }
     _sat_cmdResendArmed = false;   // the sends above arm the resend: disarmed, so the stop values are not repeated after the fault is gone; the tick repeats CS every 30 s
     satCycleSkipAutoSwitch();   // a stopped tick is not a qualifying overshoot sample (firmware choice: no thermo-nova fault skip, TASK-1367)
