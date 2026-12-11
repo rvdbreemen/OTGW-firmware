@@ -194,6 +194,16 @@ class Evaluator(unittest.TestCase):
         self.assertEqual(sorted(words), ["PASS", "REVIEW"])
         self.assertIn("ssid_word", words["REVIEW"]["fact"])
 
+    def test_a_privacy_pass_says_for_how_many_units_the_debug_text_was_scanned(self):
+        both = [unit("rexa", [build(self.after, self.h["c2"], scanned={"events": 5000, "debug_lines": 2000})]),
+                unit("yfhd", [build(self.after, self.h["c2"], scanned={"events": 5000})])]       # no debug text for this unit
+        res = self.run_privacy(both)
+        self.assertEqual(list(res), ["PASS"], res)
+        self.assertIn("debug text scanned for 1 of 2 units (rexa)", res["PASS"]["fact"])
+        self.assertIn("debug text units rexa", res["PASS"]["evidence"])
+        one = self.run_privacy([unit("rexa", [build(self.after, self.h["c2"])])])
+        self.assertIn("debug text scanned for 1 of 1 units (rexa)", one["PASS"]["fact"])
+
     # ---- silent after a build change
     def test_a_unit_silent_right_after_the_change_is_a_fail_for_that_build(self):
         a, b = f"2.0.0-beta.1+{self.h['c1']}", f"2.0.0-beta.2+{self.h['c2']}"
@@ -282,7 +292,10 @@ class Ledger(unittest.TestCase):
             self.assertEqual(fp.main(args + ["--write"]), 0)
             rows = fp.load_buildledger().read_rows(ledgers / f"{name}.md")
             self.assertEqual([(r["who"], r["type"]) for r in rows], [("field-proof", "field")])
-            self.assertTrue(rows[0]["fact"].startswith("TASK-3277 AC2 INSUFFICIENT:") or rows[0]["fact"].startswith("TASK-3277 AC2 PASS:"))
+            self.assertTrue(rows[0]["fact"].startswith(fp.LEDGER_PREFIX), rows[0]["fact"])
+            self.assertIn("spec values are proposals", rows[0]["fact"])
+            self.assertIn("evaluator output", rows[0]["fact"])
+            self.assertIn("TASK-3277 AC2", rows[0]["fact"])
             self.assertEqual(fp.main(args + ["--write"]), 0)
             self.assertEqual(len(fp.load_buildledger().read_rows(ledgers / f"{name}.md")), 1, "the same line is not added twice")
             self.assertEqual([p.name for p in ledgers.iterdir()], [f"{name}.md"], "a missing ledger is never created")

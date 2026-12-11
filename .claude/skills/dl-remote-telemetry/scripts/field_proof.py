@@ -259,7 +259,9 @@ def eval_privacy(spec, group, repo, now_ms):
     hard = {p: hits[p] for p in spec["hard_patterns"] if hits.get(p)}
     words = {p: hits[p] for p in spec["word_patterns"] if hits.get(p)}
     units = unit_list(group)
-    ev = f"units {units}; {lines} lines scanned, {debug} of them debug text; counts only"
+    dbg_units = sorted(u for u, entries in group.units.items() if sum(b["privacy"]["scanned"].get("debug_lines", 0) for b in entries))
+    dbg_note = f"debug text scanned for {len(dbg_units)} of {len(group.units)} units ({','.join(dbg_units) or 'none'})"
+    ev = f"units {units}; {lines} lines scanned, {debug} of them debug text; debug text units {','.join(dbg_units) or 'none'}; counts only"
     out = []
     if hard:
         out.append(result(spec, group, "FAIL", f"hard pattern hits {dict(sorted(hard.items()))} in {lines} scanned lines; the matched text is not kept.", ev))
@@ -275,7 +277,7 @@ def eval_privacy(spec, group, repo, now_ms):
         if short:
             out.append(result(spec, group, "INSUFFICIENT", "0 hard pattern hits, but " + "; ".join(short) + "." + fallback_note(spec, group, now_ms), ev))
         else:
-            out.append(result(spec, group, "PASS", f"0 hits of {', '.join(spec['hard_patterns'])} in {lines} scanned lines ({debug} debug lines)." + scope, ev))
+            out.append(result(spec, group, "PASS", f"0 hits of {', '.join(spec['hard_patterns'])} in {lines} scanned lines ({debug} debug lines; {dbg_note})." + scope, ev))
     if words:
         out.append(result(spec, group, "REVIEW", f"word hits {dict(sorted(words.items()))} (counts only); a human reads them, the words are not values.", ev))
     return out
@@ -331,6 +333,9 @@ def load_buildledger():
     return mod
 
 
+LEDGER_PREFIX = "PILOT evaluator output (TASK-3387), spec values are proposals, no human check: "
+
+
 def write_ledger(results, ledger_dir=None):
     """Adds each ledger line once. Never creates a ledger. -> [(build, status)]; status is 'written', 'already there' or 'no ledger'."""
     bl = load_buildledger()
@@ -344,10 +349,11 @@ def write_ledger(results, ledger_dir=None):
             path = bl.ledger_path(name, ledger_dir)
             if not path.exists():
                 continue
-            if any(row["type"] == "field" and row["fact"] == bl.clean(r["fact"]) for row in bl.read_rows(path)):
+            fact = LEDGER_PREFIX + r["fact"]
+            if any(row["type"] == "field" and row["fact"] == bl.clean(fact) for row in bl.read_rows(path)):
                 status = "already there"
             else:
-                bl.add(name, "field-proof", "field", r["fact"], r["evidence"], ledger_dir)
+                bl.add(name, "field-proof", "field", fact, r["evidence"], ledger_dir)
                 status = "written"
             break
         out.append((r["build"], r["spec"], status))
