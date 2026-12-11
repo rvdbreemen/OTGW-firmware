@@ -97,6 +97,7 @@ Run before requesting review:
 - [ ] Task's ACs are either all checked, or explicit `--append-notes` explain why any AC was deferred and whether a follow-up task exists.
 - [ ] `--final-summary` written in English, suitable as PR description.
 - [ ] Task status set to `Done` only when the PR is actually merge-ready on this checklist.
+- [ ] An AC that stays open at Done has one waiver line in the task file in Robert's own words, in the form `Waiver AC<N> (Robert, DM <id> | interactive HH:MM): "<his words>" for "<the waived AC text or the option he chose>"` (N a plain integer; the half of an AC that is waived goes in the for-text). Details: `docs/guides/backlog-cli.md`, section Done gate.
 
 ---
 

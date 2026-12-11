@@ -323,14 +323,23 @@ An open AC is a `- [ ] #N` line between `<!-- AC:BEGIN -->` and `<!-- AC:END -->
 every open AC the file needs one line in the maintainer's own words:
 
 ```
-Waiver AC<N> (Robert, DM <id> | interactive HH:MM): "<quote>"
+Waiver AC<N> (Robert, DM <id> | interactive HH:MM): "<his words>" for "<the waived AC text or the option he chose>"
 ```
 
+- `<N>` is the plain integer of the AC in the task file. A letter suffix (`AC5b`) does not match: if a plan splits an AC, the
+  split part gets its own number or the line names the whole AC (see "One half of an AC" below).
 - `<id>` is the Discord message id (15 to 25 digits), or write `interactive HH:MM` for an answer given in the CLI (the clock time of
   the answer, from `date`).
-- `<quote>` is Robert's text, at least 3 characters, no double quote inside it, all on one line.
-- One line per open AC. The AC number is part of the line; the retro text of 2026-12-09 had no AC number in it, TASK-3332 added it.
+- `<his words>` is Robert's text as he wrote it, 1 or more characters, no double quote inside it, all on one line. A bare
+  `"A"` is fine: the for-text says what the A chose.
+- `for "<...>"` is the text of the waived AC, or the option text he chose, 10 or more characters. Straight and curly double quotes both match.
+- One line per open AC. The risk that stays and the follow-up task id (or "none") go in the Final Summary next to the line; the
+  Final Summary points at the waiver line instead of repeating it.
 - Without the line, the gate lists the AC numbers. Tick the AC with its evidence instead, or ask Robert for the waiver.
+
+One half of an AC: when Robert waives only one half of an AC, the line names the AC by its integer, the waived half goes in the
+for-text (for example `for "the in-app GitHub button half of AC5"`), and the Final Summary says which half is met, with its
+evidence, and which half is waived (TASK-3401).
 
 What the gate does not do:
 

@@ -7,7 +7,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-10T19:56:16Z'
-updated_date: '2026-12-10T21:34:54Z'
+updated_date: '2026-12-11T07:58:20Z'
 labels:
   - tooling
   - backlog
@@ -42,7 +42,7 @@ AC4: filed https://github.com/MrLesk/Backlog.md/issues/1324 (2026-12-10 ~21:15),
 
 AC1: pushed to origin/dev 2026-12-10 22:2x, git rev-parse --short HEAD = be428c9f3 = origin/dev after fetch; git cherry origin/dev lane = 0 lines. AC3 open: 0 of 61 eligible lane branches proved landed (git cherry 1-12 unmatched each, merge-tree never yields the dev tree), nothing deleted; needs Robert's waiver or a new AC wording.
 
-Waiver AC3 (Robert, interactive 22:32): "A"
+Waiver AC3 (Robert, interactive 22:32): "A" for "Local lane branches whose content all landed on dev are deleted, with a ref backup to restore them"
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

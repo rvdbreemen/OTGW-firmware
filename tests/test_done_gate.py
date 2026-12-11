@@ -57,8 +57,8 @@ def task(status="In Progress", acs=OPEN2, notes="n"):
     return BODY.format(status=status, acs=acs, notes=notes)
 
 
-def waiver(n, who=f"DM {DM}", quote="Zonder bench is goed"):
-    return f'Waiver AC{n} (Robert, {who}): "{quote}"'
+def waiver(n, who=f"DM {DM}", quote="Zonder bench is goed", waived="The acceptance criterion that is waived"):
+    return f'Waiver AC{n} (Robert, {who}): "{quote}" for "{waived}"'
 
 
 class Repo:
@@ -139,11 +139,13 @@ class DoneGate(unittest.TestCase):
         self.assertNotIn("AC1 ", r.stderr.replace("AC1)", "AC1 "))
 
     def test_a_malformed_waiver_does_not_count(self):
-        for bad in ('Waiver AC1 (Robert, DM 123): "q q q"',          # id too short
-                    f'Waiver AC1 (Robert, DM {DM}): ""',              # no quote
-                    f'Waiver (Robert, DM {DM}): "no ac number"',      # no AC number
-                    f'Waiver AC1 (Sergeant D, DM {DM}): "wrong who"',
-                    f'Waiver AC1 (Robert, interactive 7:5): "bad time"'):
+        for bad in ('Waiver AC1 (Robert, DM 123): "q q q" for "The acceptance criterion that is waived"',   # id too short
+                    f'Waiver AC1 (Robert, DM {DM}): "Zonder bench is goed"',   # the old form, no for-text (TASK-3401)
+                    f'Waiver AC1b (Robert, DM {DM}): "A" for "The acceptance criterion that is waived"',   # letter suffix
+                    f'Waiver AC1 (Robert, DM {DM}): "" for "The acceptance criterion that is waived"',   # no quote
+                    f'Waiver (Robert, DM {DM}): "no ac number" for "The acceptance criterion that is waived"',      # no AC number
+                    f'Waiver AC1 (Sergeant D, DM {DM}): "wrong who" for "The acceptance criterion that is waived"',
+                    f'Waiver AC1 (Robert, interactive 7:5): "bad time" for "The acceptance criterion that is waived"'):
             r = self.go_done(notes=bad + "\n" + waiver(3))
             self.assertNotEqual(r.returncode, 0, bad)
             self.repo.git("reset", "-q", "--hard", "HEAD")

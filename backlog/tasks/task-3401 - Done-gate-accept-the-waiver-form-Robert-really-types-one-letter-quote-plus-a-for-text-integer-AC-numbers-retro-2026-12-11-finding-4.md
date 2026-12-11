@@ -3,9 +3,11 @@ id: TASK-3401
 title: >-
   Done gate: accept the waiver form Robert really types, one-letter quote plus a
   for-text, integer AC numbers (retro 2026-12-11 finding 4)
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-11T07:34:25Z'
+updated_date: '2026-12-11T07:44:41Z'
 labels:
   - tooling
 milestone: 2.0.0

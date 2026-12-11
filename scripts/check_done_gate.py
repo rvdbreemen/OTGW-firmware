@@ -11,9 +11,13 @@ version and was not Done in HEAD (a new file counts as not Done; a renamed file 
 never blocked. The open ACs are the `- [ ] #N` lines between <!-- AC:BEGIN --> and <!-- AC:END -->; Definition of Done
 items are not ACs. Each open AC N needs one line in the file:
 
-    Waiver AC<N> (Robert, DM <id> | interactive HH:MM): "<quote>"
+    Waiver AC<N> (Robert, DM <id> | interactive HH:MM): "<his words>" for "<the waived AC text or the option he chose>"
 
-<id> is the Discord message id (15 to 25 digits), HH:MM the time of an interactive answer, the quote at least 3 characters.
+<N> is the plain integer of the AC in the task file (a split AC has its own number; a letter suffix such as AC5b does
+not match). <id> is the Discord message id (15 to 25 digits), HH:MM the time of an interactive answer. His words are
+quoted as he wrote them, 1 or more characters (a bare "A" counts: the for-text says what that A chose); the for-text is
+10 or more characters. Quotes may be straight or curly. When he waives one half of an AC, the line names the AC, the
+half goes in the for-text, and the Final Summary says met in one half, waived in the other (TASK-3401).
 The gate checks the format, not the source: it cannot tell whether the quote is Robert's. Reviewers read the quote.
 Not checked (known gap): a Done task whose ACs are all ticked but that has no Final Summary.
 
@@ -35,7 +39,8 @@ STATUS_RE = re.compile(r"^status:\s*(.+?)\s*$", re.M)
 AC_BLOCK_RE = re.compile(r"<!--\s*AC:BEGIN\s*-->(.*?)<!--\s*AC:END\s*-->", re.S)
 OPEN_AC_RE = re.compile(r"^- \[ \] #(\d+)\b", re.M)
 WAIVER_RE = re.compile(
-    r'^Waiver AC(\d+) \(Robert, (?:DM \d{15,25}|interactive \d{2}:\d{2})\): "[^"\n]{3,}"[ \t]*$', re.M)
+    r'^Waiver AC(\d+) \(Robert, (?:DM \d{15,25}|interactive \d{2}:\d{2})\): '
+    r'["\u201c][^"\u201c\u201d\n]+["\u201d] for ["\u201c][^"\u201c\u201d\n]{10,}["\u201d][ \t]*$', re.M)
 
 
 def _git(root, *args):
@@ -109,7 +114,8 @@ def report(bad, enforce):
         print(f"[done-gate]   {os.path.basename(path)[:90]}: " + ", ".join(f"AC{n}" for n in acs), file=sys.stderr)
     print('[done-gate] Tick the AC with its evidence, or add one line per open AC to the task file, in the maintainer\'s own words:',
           file=sys.stderr)
-    print('[done-gate]   Waiver AC<N> (Robert, DM <id> | interactive HH:MM): "<quote>"', file=sys.stderr)
+    print('[done-gate]   Waiver AC<N> (Robert, DM <id> | interactive HH:MM): "<his words>" for "<the waived AC text or the option he chose>"',
+          file=sys.stderr)
     print("[done-gate] Format and rules: docs/guides/backlog-cli.md (Done gate).", file=sys.stderr)
 
 
