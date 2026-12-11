@@ -2593,9 +2593,37 @@
     var q = Math.trunc((100 * n * n - (perfect - rssi) * (15 * n + 62 * (perfect - rssi))) / (n * n));
     return q > 100 ? 100 : (q < 1 ? 0 : q);
   }
+  // TASK-3335: the chips are filled by the first device/info that succeeds, whoever asked for it (withDeviceInfo). A start
+  // that fails (a busy unit answers 503 after the 3 tries of fetchWithRetry) shows the address the page was opened on and
+  // "v—" (never a guessed version) and arms a retry timer: 4, 8, 16, 32 s, then every 60 s, one device/info at a time. The
+  // timer skips a hidden tab without lengthening the wait and stops once the chips are filled. Its call goes through the page's
+  // REST queue (ADR-184/ADR-300), so it never runs above the limit the device reports, and withDeviceInfo keeps it to one call.
+  var hdrFilled = false, hdrRetryTimer = 0, hdrRetryStep = 0;
+  var HDR_RETRY_MS = [4000, 8000, 16000, 32000, 60000];
+  function hdrRetryArm(repeat) {
+    if (hdrFilled || hdrRetryTimer) return;
+    if (!repeat) hdrRetryStep++;
+    hdrRetryTimer = setTimeout(hdrRetryTick, HDR_RETRY_MS[Math.min(hdrRetryStep, HDR_RETRY_MS.length) - 1]);
+  }
+  function hdrRetryTick() {
+    hdrRetryTimer = 0;
+    if (hdrFilled) return;
+    if (document.hidden) { hdrRetryArm(true); return; }
+    withDeviceInfo(function () { hdrRetryArm(); });   // a success has filled the chips (withDeviceInfo); a failure waits for the next step
+  }
+  function hdrStartFailed() {
+    if (hdrFilled) return;
+    var host = document.getElementById('hdrHost');
+    if (host) host.textContent = location.hostname + ' · v—';
+    if (!hdrNet.ip && /^\d{1,3}(\.\d{1,3}){3}$/.test(location.hostname)) hdrNet.ip = location.hostname;
+    renderHdrNet();
+    hdrRetryArm();
+  }
   function fillHeaderIdentity(d) {
-    // One-shot from the device/info snapshot at startup (never polled). hostname and
+    // From the first device/info snapshot that succeeds (never polled). hostname and
     // ssid are device-sourced strings — build with textContent, never innerHTML.
+    hdrFilled = true;
+    if (hdrRetryTimer) { clearTimeout(hdrRetryTimer); hdrRetryTimer = 0; }
     var host = document.getElementById('hdrHost');
     if (host) {
       var hn = ('' + (d.hostname || '')).trim();
@@ -6812,6 +6840,7 @@
       if (d) {
         devInfoCache = d; devInfoTs = Date.now();
         simActive = (d.otgwsimulation === true || d.otgwsimulation === 'true');
+        if (!hdrFilled) { try { fillHeaderIdentity(d); if (d.otdmode) setOtdMode(d.otdmode); } catch (e) { } }   // TASK-3335
       }
       var cbs = devInfoInflight; devInfoInflight = null;
       // A failed/empty answer passes the stale cache if we have one, else null
@@ -10707,7 +10736,7 @@
     // chips and the PIC-tab visibility (withDeviceInfo dedups + caches 8s).
     // TASK-1223.16: the same snapshot seeds the OT-Direct mode chip (otdmode) before the
     // first otdirect/status read.
-    setTimeout(function () { applyPicTabVisibility(); initPicTabGate(); withDeviceInfo(function (d) { if (d) { fillHeaderIdentity(d); if (d.otdmode) setOtdMode(d.otdmode); } }); }, 1200);
+    setTimeout(function () { applyPicTabVisibility(); initPicTabGate(); withDeviceInfo(function () { hdrStartFailed(); }); }, 1200);
     // TASK-991: on a bench setup (no boiler/thermostat on the bus, PIC board), offer
     // simulation mode once. Delayed past the boot burst so the bus state has settled.
     setTimeout(maybePromptSimulation, 12000);
