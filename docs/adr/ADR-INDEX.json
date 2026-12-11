@@ -14865,6 +14865,7 @@
           "The bit clears while the outside temperature is still missing: the hand-back goes out again (CS=0, CH=1, MM=T) and, with the room still at 5.9 C, the guard enters again.",
           "The bit clears and the outside temperature is back: SAT resumes control, no new hand-back.",
           "Unchanged paths: SAT off with the fault bit set, room 5.9 C, no thermostat: the guard enters (ADR-294). OpenTherm loss with the fault bit set: the loss hand-back goes out (entry 647).",
+          "The pass that clears the flag: satRestartStep() (SATcontrol.ino:8483) runs before the control-tick gate (:8546), so the between-tick senders run first on that pass and on every pass until the next control tick (among them satMaxTSetSendS...",
           "Bench (otgw-bench-tester), when the bench simulator can set slave status bit 0 during an outside-temperature hand-back: CS=10 and CH=0 on the bus and no CS=30 at a room fed at 5.0 C."
         ]
       },
@@ -24245,6 +24246,12 @@
     {
       "source": "ADR-338",
       "target": "ADR-333",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-338",
+      "target": "ADR-344",
       "type": "related",
       "resolved": true
     },

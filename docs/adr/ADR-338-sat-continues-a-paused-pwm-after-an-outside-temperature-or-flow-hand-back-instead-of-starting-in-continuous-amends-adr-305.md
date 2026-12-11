@@ -13,6 +13,7 @@ related:
   - "ADR-305"
   - "ADR-323"
   - "ADR-333"
+  - "ADR-344"
 topics:
   - "sat"
   - "pwm"

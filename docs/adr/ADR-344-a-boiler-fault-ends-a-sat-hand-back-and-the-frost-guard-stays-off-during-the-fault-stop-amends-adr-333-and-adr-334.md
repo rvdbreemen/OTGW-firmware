@@ -12,7 +12,7 @@ superseded_by: null
 related:
   - "ADR-333"
   - "ADR-334"
-format: "canonical"
+  - "ADR-338"
 topics:
   - "sat"
   - "fault stop"
@@ -34,6 +34,7 @@ symbols:
   - "bFlowTempMissing"
   - "_sat_quietHandedBack"
 context_scope: "selective"
+format: "canonical"
 ---
 
 <!-- markdownlint-disable MD025 -->
@@ -69,7 +70,7 @@ So for the sequence "hand-back on, then the fault bit rises, no thermostat on th
 
 A second finding shapes the Must Not. If entry 656 were built with the hand-back flag kept set while the fault stop runs, both senders would run in one pass. The guard's commands bypass SAT's command cache (`satFrostSend()`, `:2891`). SAT sends CH only on a change, with a repair after about 59 s (`:609`, `:612`, `:792-794`), and an unchanged CS again after about 29 s (`:620-621`, `:712-713`). Read from the sender code only, not traced on a board: CH=1 would stand for up to about 59 s after the guard's first send, then CH=0, while CS alternates between 10 and 30 about every 30 s. Neither rule would hold.
 
-The OpenTherm specification defines slave status bit 0 only as "fault indication" (`docs/opentherm specification/OpenTherm-Protocol-Specification-v4.2.md:1465`); MsgID 5 tells the kinds of fault apart (`:1518-1529`). It does not say whether a boiler with bit 0 set can still heat. Sergeant D's statement in entry 639 that it cannot is his statement, not verified here.
+The OpenTherm specification defines slave status bit 0 only as "fault indication" (`docs/opentherm specification/OpenTherm-Protocol-Specification-v4.2.md:1442-1443`, MsgID 0, LB slave status); MsgID 5 tells the kinds of fault apart (`:1518-1529`). It does not say whether a boiler with bit 0 set can still heat. Sergeant D's statement in entry 639 that it cannot is his statement, not verified here.
 
 ## Decision
 
@@ -77,7 +78,7 @@ While SAT is enabled and the boiler fault bit is set, a running outside-temperat
 
 The mechanism is the path that entry 629 already uses for a fault before the hand-back: the late fault clears the hand-back flag and lets the pass reach the fault stop; when the bit clears, the existing hand-back branch sends the hand-back again. The frost guard code and the owner-input wording of ADR-334 do not change.
 
-Release: 2.0.0. Robert chose "Alles 2.0.0" for the open fault-stop points of TASK-3386, Q-FAULTORDER2 among them (Discord DM 1580873730844794943, recorded in the TASK-3386 notes and as register entry 661), and the task moved to milestone 2.0.0 the same day; entry 625 releases the fault stop itself in 2.0.0. Decision on the behaviour: Robert (entries 656 and 658), in the direction of Sergeant D's entries 606, 623, 629 and 639.
+Release: 2.0.0. Robert answered "A" to the option "Alles 2.0.0, zoals hem verteld" for the open fault-stop points of TASK-3386, Q-FAULTORDER2 among them (Discord DM 1580873730844794943, recorded in the TASK-3386 notes and as register entry 661), and the task moved to milestone 2.0.0 the same day; entry 625 releases the fault stop itself in 2.0.0. Decision on the behaviour: Robert (entries 656 and 658), in the direction of Sergeant D's entries 606, 623, 629 and 639.
 
 ## Decision Contract
 
@@ -108,6 +109,7 @@ Release: 2.0.0. Robert chose "Alles 2.0.0" for the open fault-stop points of TAS
   3. The bit clears while the outside temperature is still missing: the hand-back goes out again (CS=0, CH=1, MM=T) and, with the room still at 5.9 C, the guard enters again.
   4. The bit clears and the outside temperature is back: SAT resumes control, no new hand-back.
   5. Unchanged paths: SAT off with the fault bit set, room 5.9 C, no thermostat: the guard enters (ADR-294). OpenTherm loss with the fault bit set: the loss hand-back goes out (entry 647).
+  6. The pass that clears the flag: `satRestartStep()` (`SATcontrol.ino:8483`) runs before the control-tick gate (`:8546`), so the between-tick senders run first on that pass and on every pass until the next control tick (among them `satMaxTSetSendStep()` `:8485`, `satPicCSKeepalive()` `:8522`, `satCmdResend()` `:8534`). From the pass that clears the flag to the first fault-stop send, SAT sends no CS other than 10 and no CH=1. Not checked by reading; the test decides.
 - Bench (otgw-bench-tester), when the bench simulator can set slave status bit 0 during an outside-temperature hand-back: CS=10 and CH=0 on the bus and no CS=30 at a room fed at 5.0 C.
 
 ## Alternatives Considered
@@ -127,7 +129,7 @@ Release: 2.0.0. Robert chose "Alles 2.0.0" for the open fault-stop points of TAS
 **Negative:**
 
 - A boiler whose fault bit does not stop the burner, in a house with no thermostat on the bus, during an outside-temperature or flow outage, gets no frost protection from the gateway for as long as the fault lasts. The OpenTherm specification cannot tell how often bit 0 means "cannot heat". Mitigation: the exposure needs all four conditions at once, and field captures with bit 0 and the MsgID 5 flags show which faults occur. Whether a boiler has a frost protection of its own is not traced (ADR-334 Context).
-- `sat/outside_temp_missing` (and later `sat/flow_temp_missing`) reads false while the fault stop runs, although the value is still missing. The entry-629 case does this today (`:4566-4568`), so the behaviour of the flag does not change.
+- `sat/outside_temp_missing` (and later `sat/flow_temp_missing`) reads false while the fault stop runs, although the value is still missing. The entry-629 case does this today (`:4566-4568`), so the behaviour of the flag does not change. The web UI follows the flag: its SAT card leaves "Paused: no outside temperature" (`data/v2.js:7804`) and shows the state the other status fields give; it has no fault state of its own.
 - The thermostat loses control for the length of the fault, as entry 656 states for its own option.
 
 ## Open Questions
@@ -139,7 +141,7 @@ None. Robert's decision (entry 658) settles the conflict; acceptance follows the
 - **ADR-333 (Accepted)**: amended. Its `:159` says the order of "a fault that starts during a hand-back (Q-FAULTORDER2)" stays open; entry 656 answers it and this ADR settles how it is built. Its `:224` names TASK-3386 with "2.1.0", and its Open Question 8 answer (`:170`) says "milestone 2.1.0" for the same task; both predate Robert's "Alles 2.0.0" (DM 1580873730844794943, entry 661), and the task file on origin/dev `a89ccd838` says milestone 2.0.0. Its fault rule at the moment of the hand-back (`:97`, entry 623) stands.
 - **ADR-334 (Accepted)**: amended. Its Decision (`:86`, the guard acts unchanged during an outside-temperature or flow hand-back) does not apply while a fault stop runs, because the fault stop ends the hand-back; its owner input (`:94`) stays word for word.
 - **ADR-294 (Accepted)**: unchanged. SAT switched off with the fault bit set is not touched.
-- **ADR-338 (Accepted)**: a takeover or resume after the second hand-back follows ADR-338 as for any outside-temperature or flow hand-back.
+- **ADR-338 (Accepted)**: a takeover or resume after the second hand-back follows ADR-338 as for any outside-temperature or flow hand-back. Its `:192` calls two orders not decided: a fault against the OpenTherm-loss hand-back (Q-FAULTOTLOSS1) and a fault that starts after a hand-back (Q-FAULTORDER2). Entry 647 has since answered the first and entry 656 the second; this ADR builds the second. ADR-338 assumes neither answer, so it stands unchanged.
 - **ADR-080**: guideline-level; the host test under Verification is the check.
 
 ## References
@@ -147,6 +149,6 @@ None. Robert's decision (entry 658) settles the conflict; acceptance follows the
 - Register entries 606, 608, 609, 623, 625, 629, 639, 641, 642, 643, 644, 646, 647, 656, 658 and 661 (private register, `docs/sat/decisions/`), cited by number only.
 - `src/OTGW-firmware/SATcontrol.ino` at origin/dev `a89ccd838`: `:609`, `:612`, `:620-621`, `:712-713`, `:792-794`, `:2838-2841`, `:2891`, `:2900`, `:2909-2910`, `:2914-2915`, `:2922-2923`, `:2933-2935`, `:4564-4578`, `:8258`, `:8480-8483`, `:8656-8670`.
 - ADR-334 `:86`, `:94`, `:97`; ADR-294 `:64`, `:73`; ADR-333 `:97`, `:159`, `:224` (line numbers as of this commit, which adds one `related` line to ADR-333 and to ADR-334).
-- `docs/opentherm specification/OpenTherm-Protocol-Specification-v4.2.md:1465` (slave status bit 0) and `:1518-1529` (MsgID 5 fault flags).
-- Discord DM 1580873730844794943 (Robert, "Alles 2.0.0" for the TASK-3386 open points, as recorded in that task's notes and as register entry 661).
+- `docs/opentherm specification/OpenTherm-Protocol-Specification-v4.2.md:1442-1443` (MsgID 0, LB slave status, bit 0 "fault indication"; `:1465` is the same bit of MsgID 70, ventilation, and is not meant) and `:1520-1529` (MsgID 5, HB application-specific fault flags).
+- Discord DM 1580873730844794943 (Robert, "A", the option "Alles 2.0.0, zoals hem verteld", for the TASK-3386 open points, as recorded in that task's notes and as register entry 661).
 - TASK-3386 (fault-stop open points, milestone 2.0.0), TASK-3036 (flow hand-back), TASK-3328 (fault stop, built).
