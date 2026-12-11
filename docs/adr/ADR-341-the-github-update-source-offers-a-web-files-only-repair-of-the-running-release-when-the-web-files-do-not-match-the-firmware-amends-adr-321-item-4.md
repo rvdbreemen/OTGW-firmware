@@ -132,7 +132,7 @@ The GitHub source on `/update` offers "Repair web files (<version>)" for exactly
 
 ## Open Questions
 
-- [ ] Robert: accept this amendment of ADR-321 item 4 (A), keep item 4 and only reword the banner (B), or offer a reinstall on every equal version (C). TASK-3383 AC1 ("running version equals the version") is sharpened to "version and githash" by otgw-docs only after his yes.
+- [x] Robert: accept this amendment of ADR-321 item 4 (A), keep item 4 and only reword the banner (B), or offer a reinstall on every equal version (C). Answer "A: ja, onder voorwaarden" (2026-12-11, interactive in the coordinator session, question 20, batch returned between 14:26 and 14:30, relayed by the coordinator). The conditions are those of Decision 1: `match === false` and the exact version and githash of the newest Pages release of the channel. TASK-3383 AC1 now reads "version and githash" (2026-12-11). Builder: otgw-webui. The status change to Accepted is applied on its own with his words; no code is written before it (TASK-3383 AC5).
 
 ## Related Decisions
 

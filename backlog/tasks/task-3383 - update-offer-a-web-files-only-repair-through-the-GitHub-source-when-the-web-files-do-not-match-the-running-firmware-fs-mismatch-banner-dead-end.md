@@ -7,7 +7,7 @@ status: To Do
 assignee:
   - '@otgw-webui'
 created_date: '2026-12-10T20:10:23Z'
-updated_date: '2026-12-11T00:54:02Z'
+updated_date: '2026-12-11T13:36:43Z'
 labels:
   - webui
 milestone: 2.0.0
@@ -30,7 +30,7 @@ Scope: web UI only (update.html, v2.js, nl/en packs). No firmware change. No cod
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 On a unit whose hash-check reports match=false and whose running version equals the version in the Pages manifest, the GitHub check on the update page offers "Repair web files (<version>)" instead of "There is no newer release"; with match=true and an equal version the text stays "no newer release" (ADR-321 item 4 intact for that case)
+- [ ] #1 On a unit whose hash-check reports match=false and whose running version and githash equal the version and githash of the newest release of its channel in the Pages manifest (githash compared as a prefix, 7 against 7 to 40 characters, ADR-341 Decision 1), the GitHub check on the update page offers "Repair web files (<version>)" instead of "There is no newer release"; a build with the same version and another githash gets no offer; with match=true and an equal version the text stays "no newer release" (ADR-321 item 4 intact for that case)
 - [ ] #2 Install on that offer runs only the web-files step (planFor from='fs': no safeboot handover, no app upload) and ends only when hash-check reports match=true and fs_hash equals the manifest githash; a failure in that step names the cause and offers Try again
 - [ ] #3 The main-UI mismatch banner link points to /update#github, so the release check starts on arrival at the update page
 - [ ] #4 A host test in the update-github-source / update-orchestrator style fails on the current code (no repair offer) and passes on the fix, plus one browser test that asserts the offer text on the page; webui tests run one file per node --test call
