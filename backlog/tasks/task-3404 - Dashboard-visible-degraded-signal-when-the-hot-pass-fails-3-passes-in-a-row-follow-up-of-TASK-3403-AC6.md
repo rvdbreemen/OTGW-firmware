@@ -6,6 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-11T09:27:41Z'
+updated_date: '2026-12-11T10:05:54Z'
 labels:
   - dashboard
 milestone: 2.0.0
@@ -27,3 +28,9 @@ Follow-up of TASK-3403 AC6, approved by the coordinator on 2026-12-11. In the in
 - [ ] #3 The guard and the commit logic are unchanged: the diff against 0.9.6 touches no guard or commit code, and the files touched are listed in the Final Summary.
 - [ ] #4 Deployed under the standing deploy gate with a backup and rollback line and the guard fields equal before and after; PocketBase untouched.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-11 otgw-docs, deploy status relayed by the coordinator (live version and health read read-only by the coordinator): dashboard 0.9.7 with the degraded signal is deployed (image 5800fae, recreate 2026-12-11T10:03:06Z to 10:04:23Z). /healthz 200 ok true hot_degraded false hot_fail_streak 0; /api/jobs hot passes 1, failed 0, degraded false, degraded_after 3. Build evidence as reported by dashboard-builder, not re-run by otgw-docs: tests red first (4 FAIL), 12 mutants RED, suite 286 + 75 OK, node 16 + 7, Dockerfile test stage 17 OK, tarball built twice identical. Rollback: DASH_TAG=ac9b98b. Still to come: the 10-pass proof (the coordinator expects it later this morning), then dashboard-builder pushes lane/task-3354 and tags v0.9.7 only on the coordinator's go. No AC ticked here.
+<!-- SECTION:NOTES:END -->

@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - otgw-dev
 created_date: '2026-11-22T16:43:00Z'
-updated_date: '2026-12-11T09:56:09Z'
+updated_date: '2026-12-11T10:04:47Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -95,4 +95,10 @@ Our field data: 5 capture sources (4 recorded as Classic PIC, one without a boar
 OT-Direct and the 60 s rule (otgw-architect, packet section 6a, read at 4b2a7c4f6, reading only, not measured on OT-Direct; relayed by the coordinator). Master mode: the OT-Direct poller and not SAT reads ID25 every 10 s (OTDirect.ino:79 OT_TEMP_INTERVAL_MS = 10000, :199 R_ENTRY(25, OT_TEMP_INTERVAL_MS), both lines opened by otgw-docs). Gateway mode behind a thermostat: no own frames; ID25 arrives only as the thermostat's own reads or through the alternative slot. SAT's PM=25 poll is PIC only. A flapping risk exists only for a thermostat that reads ID25 at 60 s or slower and offers no unsupported-ID slot, on either board. No question for Sergeant D and no task come out of this.
 
 Correction from the architect, relayed by the coordinator (not re-opened by otgw-docs): the boot hand-back for a flow that never arrived is 120 s in the code at 4b2a7c4f6 and 360 s in the TASK-3036 fix (ADR-333 OQ4 option (d), entry 620).
+
+2026-12-11 otgw-docs, equipment matrix count for ID25 (otgw-architect, packet section 9, relayed by the coordinator; one fetch of https://otgw.tclcode.com/matrix.cgi on 2026-12-11, thermostat table parsed with Python html.parser; best effort, not a guarantee; not re-fetched by otgw-docs or the coordinator). The matrix records whether a thermostat asked a Data-ID in the uploaded logs, not how often: a filled cell means seen, an empty cell means never seen in the uploads. So 'reads ID25 rarely' (the 60 s case) cannot be counted from it; only 'never seen' can.
+
+Numbers: 125 thermostat columns; 122 have MsgID 0 seen, 3 have no data. ID25 is filled for 117 columns; 8 are empty: the 3 without data plus 6 of the 122 with data. For comparison ID28 is filled for 74 and empty for 51. The 6 thermostats with data and no ID25 seen, names as listed, with the number of Data-IDs seen for each: Atlantic Navilink 105 (32), Baxi Nuvola 3 integrated (11), Inventum EVA thermostaat (35, ID28 seen), Nefit Moduline 1010 (4), Netatmo Modulating Thermostat (11), Windhager REG 021A / Theben RAM 786 (19). That is about 5 % of the thermostats with data (6 of 122).
+
+Reading by the architect (opinion, not a decision; the ADR-333 Consequences line follows from it): for such a thermostat SAT gets a flow only through an alternative slot (PM=25 after 300 s on the PIC board, the schedule on OT-Direct), and that slot exists only when the thermostat asks an ID the boiler does not support; otherwise SAT hands back after boot and stays handed back (ADR-333 OQ4). That is permanent, not flapping, on both boards. Whether these six offer such a slot depends on the boiler; the matrix cannot say. Not checked: how many logs back each column (the matrix gives no log count; a column with 4 IDs, Nefit Moduline 1010, may be an on/off-like device). The 'rarely' case needs captures; the Classic scan of 5 capture sources (retro-1211, earlier note) showed no such thermostat.
 <!-- SECTION:NOTES:END -->
