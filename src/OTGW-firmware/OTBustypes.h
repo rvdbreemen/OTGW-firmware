@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : OTBustypes.h
-**  Version  : v2.0.0-beta.599
+**  Version  : v2.0.0-beta.600
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **

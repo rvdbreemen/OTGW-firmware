@@ -19,7 +19,10 @@
 <script>
 (function() {
  try {
-   if (localStorage.getItem('theme') === 'dark') {
+   // Same rule as v2.html: the v2 UI writes 'otgw-theme', the older pages 'theme'; with neither stored the system preference decides.
+   var stored = localStorage.getItem('otgw-theme') || localStorage.getItem('theme');
+   var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+   if (stored === 'dark' || (!stored && prefersDark)) {
      document.documentElement.className = 'dark';
    }
  } catch (e) { console.error(e); }
@@ -29,6 +32,10 @@
    body { font-family: sans-serif; max-width: 920px; margin: 20px auto; padding: 0 12px; box-sizing: border-box; }
    form, #oneBox, details { margin: 12px 0; padding: 12px; border: 1px solid #c7d7ea; border-radius: 6px; background: #f8fbff; box-sizing: border-box; }
    html.dark form, html.dark #oneBox, html.dark details { border-color: #555; background: #2b2b2b; }
+   html.dark body { background: #1e1e1e; color: #e6e6e6; }
+   html.dark a { color: #8ab4f8; }
+   html.dark #ghCheck, html.dark #ghCancel { background: #3d434a; border-color: #6b7683; }   /* these two inherit the text colour: light text needs a dark button */
+   html.dark #ghInstall:disabled, html.dark #ghCheck:disabled { background: #2f3338; color: #9aa1a8; border-color: #555; }
    details form { margin: 8px 0 0 0; }
    summary { cursor: pointer; font-weight: bold; }
    input[type='file'] { margin: 8px 0 10px; max-width: 100%; }
@@ -95,7 +102,7 @@
     <div id='oneIntro'>
     <p>Install a release from GitHub, or choose the release zip and press <b>Update</b>. The update takes 2 to 3 minutes. <b>Keep this tab open until it says Done.</b></p>
     <p class='note'>The unit does not control heating while the updater runs (1 to 2 minutes); in OT-Direct mode the boiler then runs on its own settings.</p>
-    <div id='unitInfo' class='note'>Reading the unit...</div>
+    <div id='unitInfo' class='note' role='status'>Reading the unit...</div>
     <details id='oneDetails'>
       <summary>Details: what is kept, what to expect</summary>
       <ul>
@@ -859,6 +866,7 @@ var OTGWUpd = (function () {
   function preflight() {
     snap = null; plan = null;
     $('oneWarn').textContent = '';
+    $('unitInfo').className = 'note';
     setText('unitInfo', 'Reading the unit...');
     show('oneIntake', true);
     $('oneStart').disabled = true;
@@ -868,8 +876,18 @@ var OTGWUpd = (function () {
         // The intake (GitHub box and file picker) stays visible: the files can still be chosen and checked,
         // only the one-action start waits for a unit that answers. Reloading the page tries again.
         var why = U.causeText(s.cause, s.status);
+        // First read only: tell the user what to do next for the two causes where Try again is not enough by itself.
+        if (s.cause === 'auth') why += '. Sign in to the unit, then use Try again';
+        if (s.cause === 'notjson') why = 'the address answered, but not like an OTGW (a proxy, a login page or recovery mode?)';
+        $('unitInfo').className = 'note warn';
         setText('unitInfo', 'Could not read the unit: ' + why + '. Tried ' + U.SNAP_TRIES + ' times.');
-        note('The one-action update is off until the unit answers. Reload this page to try again, or use the manual forms below. The files below can already be checked.', 'warn');
+        note('The one-action update is off until the unit answers. Use Try again, or use the manual forms below. The files below can already be checked.', 'warn');
+        var failNote = $('oneWarn').lastChild;
+        failNote.setAttribute('role', 'alert');
+        var retry = document.createElement('button');
+        retry.type = 'button'; retry.id = 'unitRetry'; retry.textContent = 'Try again';
+        retry.onclick = function () { preflight(); };
+        failNote.appendChild(document.createTextNode(' ')); failNote.appendChild(retry);
         return;
       }
       var fsTxt = s.fsMatch === true ? 'match the firmware' : (s.fsMatch === false ? 'do NOT match the firmware (hash ' + (s.fsHash || 'unknown') + ')' : 'could not be checked');
