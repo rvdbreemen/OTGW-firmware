@@ -3,11 +3,11 @@ id: TASK-3400
 title: >-
   Register check: every Q-id in a register heading from entry 612 on needs a
   queue row (retro 2026-12-11 finding 1)
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-11T07:32:55Z'
-updated_date: '2026-12-11T07:46:55Z'
+updated_date: '2026-12-11T07:48:57Z'
 labels:
   - tooling
   - sat
@@ -43,3 +43,9 @@ Limit seen on the real register: the ADR warning prints 'ADR-332 OQ1 is unchecke
 
 2026-12-11 otgw-docs, AC3 evidence: register commit 85b294f (11 answered rows, one file, 11 insertions) pushed to OTGW-sat-decisions main, ls-remote read back = 85b294f, cherry 0, register tip before = 196aaba. In the superproject worktree with the gitlink docs/sat/decisions at 85b294f: python scripts/sat_open_questions.py --check prints one WARN (ADR-332 OQ1, see the limit above) and 'Live queue is current', exit 0 (was exit 1 naming 11 ids at 196aaba); python -m pytest -q tests/test_open_questions_status.py tests/test_open_questions_register_gate.py: 22 passed. Coordinator checked the register diff 196aaba..85b294f (11 added rows, answer times equal the times encoded in their Discord ids for 10 of them; Q-FOLLOW1 has no answer id).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Done 2026-12-11, otgw-docs. Code: scripts/sat_open_questions.py (register_problems, adr_oq_warnings, main --check) and tests/test_open_questions_register_gate.py, on origin/dev as 6753c5a14 together with the register pointer 85b294f. AC1: --check reads sergeant-d-corrections.md next to the queue, collects Q-ids from headings of entries 612 and higher (Q-[A-Z0-9]+[a-z]?, suffix variants are separate ids) and exits 1 naming each id without a table row. AC2 red then green: tests/test_open_questions_register_gate.py, 8 cases on synthetic files with the real layout; on the unchanged script 3 failed and 5 passed, after the change 8 passed (notes of 2026-12-11); on the real register in a temp root: at 196aaba exit 1 naming exactly 11 ids, with the 11 rows exit 0. AC3: 11 answered rows added in register commit 85b294f (ls-remote read back), real check green in the worktree with the gitlink at 85b294f, 22 tests passed. AC4: the ADR warning is stderr only (exit code unchanged); red on a synthetic pair that mimics ADR-332 OQ1/OQ2 against entry 618, green once ticked; limit: it also fires on ADR-332 OQ1 for real, because entry 618 names it without answering it, and the script header says a warning is a reminder, not proof. AC5: script header documents the check and its limit; evaluate.py --quick exit 0 (104 passed, 0 failed); no other script or test changed. Not verified: nothing calls --check automatically (no hook, no CI), so the check protects only whoever runs it; wiring it into a hook is a separate decision. No waiver, no open AC.
+<!-- SECTION:FINAL_SUMMARY:END -->
