@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@otgw-dev'
 created_date: '2026-12-09T22:10:39Z'
-updated_date: '2026-12-11T00:13:19Z'
+updated_date: '2026-12-11T01:01:51Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -57,4 +57,8 @@ Scope guard (architect, 2026-12-09 23:16): the owner input is SAT enabled AND NO
 lane otgw-dev started 2026-12-11, worktree wt-otgw-dev
 
 2026-12-11 01:30 otgw-dev, units U1-U3 (cases 1 and 3-6), lane lane/task-3336 from origin/dev 1e73f300a. U1 red first: tests/test_sat_frost_guard.py class FrostGuardHandBack (10 tests) on origin/dev: host compile fails 'satFrostOwnerInput identifier not found' (the owner input is not a function yet; the old expression satOwnsControlSetpoint() || userCs gives NONE in an outside hand-back). U2: the owner input moved into the marked satFrostGuard block as satFrostOwnerInput(satOwns, handedBack, userCsInForce) = (satOwns && !handedBack) || userCs. U3: the glue passes state.sat.bOutsideTempMissing (only that flag; bOtLinkLost is NOT used, ADR-334 OQ5; case 2 waits for TASK-3036 bFlowTempMissing). Green: python tests/test_sat_frost_guard.py = 34 OK (24 old + 10 new), 116 s. Mutant (old semantics: return satOwns || userCs): FrostGuardHandBack goes red, 2 FAIL: case 1 'none' != 'enter' (this is the AC1 old-code behaviour), case 5 'drop' != 'none'. Honest limits: the glue satFrostGuardService() is not compiled on the host; its wiring is a source guard (owner function gets satOwnsControlSetpoint(), bOutsideTempMissing, the user-CS term; no bOtLinkLost; DROP branch sends no command). Diff touches only SATcontrol.ino and the test: satOwnsControlSetpoint() body and OTDirect.ino callers untouched (test guards the body). AC2, AC8, AC9 open.
+
+2026-12-11 02:0x otgw-dev: rebased onto origin/dev 4c07ca696 (one banner-conflict round, task-file notes merged), commit 2068f1713, bump beta.594 (origin/dev is beta.593). evaluate.py --quick: exit 0, 111 checks, 104 passed, 0 warnings, 0 failed. tests/test_sat_frost_guard.py after the rebase: see the next note. Open: AC2 (needs the TASK-3036 flag bFlowTempMissing, wired in when that lane lands: owner input then also takes the flow flag), AC8 bench (build slot and bench-tester via coordinator).
+
+Correction: AC9 un-ticked again. It also names the run_scripts gate (python scripts/run_tests.py, the full tests folder); that runs once on the final rebased head overnight on the coordinator's word, not now. evaluate --quick 0 failed and the bump are done; test_sat_frost_guard.py after the rebase = 34 OK.
 <!-- SECTION:NOTES:END -->
