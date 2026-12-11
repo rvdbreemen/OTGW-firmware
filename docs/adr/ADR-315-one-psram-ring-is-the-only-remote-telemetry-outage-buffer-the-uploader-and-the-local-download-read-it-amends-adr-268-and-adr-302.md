@@ -71,7 +71,7 @@ status_history:
 ## Context
 
 Terms:
-- **PSRAM**: the external RAM on the ESP32-S3 module.
+- PSRAM (pseudo-static random-access memory): the external random-access memory (RAM) on the ESP32-S3 module.
 - **Record**: one closed telemetry record of up to `REC_MAX_BYTES` = 4144 B. It is stored as fmt 4, or as fmt 5 when LZ-coding makes it smaller.
 - **Collection point**: the self-hosted PocketBase.
 - **Outage buffer**: the memory that keeps records while the collection point cannot take them.
@@ -80,7 +80,7 @@ Terms:
   questions), JSON (JavaScript Object Notation), LAN (local area network), LZ (the Lempel-Ziv coding of fmt 5),
   OTA (over-the-air update), RAM (random-access memory), TLS (Transport Layer Security), seq (the record sequence
   number), KB and MB (kilobyte, megabyte), OTGW (OpenTherm Gateway), TASK (a Backlog.md task id), UI (user
-  interface). FACT, PLAN and INFER are evidence labels, defined below.
+  interface). FACT (opened in the code), PLAN (poc-dev's plan) and INFER (not measured) are evidence labels, defined below.
 
 Below, FACT = opened at origin/dev `ac3de5414` by otgw-architect. PLAN = poc-dev's TASK-3217 plan, read in wt-poc-nopsram; the architect did not open those line numbers. INFER = not measured.
 
