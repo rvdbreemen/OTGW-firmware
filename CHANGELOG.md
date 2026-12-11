@@ -5,6 +5,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+### Added
+- Settings > SAT is a rail of six topics with an unsaved dot per topic; the pointer card on Settings names the SAT Settings tab and opens it (TASK-3345).
+- Follow thermostat: when you switch SAT on, or switch follow thermostat on, SAT adopts the current thermostat setpoint at once; later changes keep the two equal readings in a row rule. The default of follow thermostat is unchanged (TASK-3340).
+- Every beta draft carries the capture tools as loose assets, equal to the members of the flash zip; `otgw_capture.py` finds the paho wheel next to itself (TASK-3371).
+
+### Changed
+- A boiler fault stops the boiler: while MsgID 0 slave status bit 0 is set, SAT sends CS=10 and CH=0 until the bit is gone, instead of skipping its control step. Not yet seen on a real boiler fault (TASK-3328).
+- On a board without PSRAM the Remote telemetry card is not shown at all (TASK-3369).
+- Remote telemetry: a record the collection point refused stays queued and is given up, counted in `refused_lost`, after the third refusal (TASK-3363).
+- The flash tool menu says option 1 keeps the WiFi login and resets the settings, and the docs say the same (TASK-3374).
+- Release tooling: `scripts/check_pages_release.py` checks the Pages side of a 2.x release (TASK-3364); `scripts/beta_publish.py` pushes the Pages commit as a default step, refuses to move the Pages channel backwards (`--allow-pages-downgrade` overrides) and writes the Pages check results into the build ledger (TASK-3370).
+
 ### Documentation
 - Which way to send us data: on a board with PSRAM remote telemetry is the preferred way (optional, off until you say yes) and the capture script stays possible; on a board without PSRAM there is no remote telemetry option, so the capture script is the way. The REST answer HTTP 409 on switching remote telemetry on without PSRAM is in the API docs (TASK-3367).
 
