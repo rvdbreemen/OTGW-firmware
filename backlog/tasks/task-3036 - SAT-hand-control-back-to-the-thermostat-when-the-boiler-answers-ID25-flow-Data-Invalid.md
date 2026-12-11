@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - otgw-dev
 created_date: '2026-11-22T16:43:00Z'
-updated_date: '2026-12-11T06:37:29Z'
+updated_date: '2026-12-11T09:56:09Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -83,4 +83,16 @@ lane otgw-dev started 2026-12-11, worktree wt-otgw-dev
 2026-12-11 otgw-docs, on the coordinator's order. Robert's DM answers, all verbatim 'A' in DM channel 1570160296146899116, relayed by the coordinator: (1) ADR-333, DM reply 1580815844823531613: accept now after the architect's text update; TASK-3036 builds against the fixed text. (2) ADR-338, DM reply 1580814774982156431: ask the open question OQ6 first (register id Q-HANDBACK5, through BlueFlame), then update the text, accept, and create an implementation task for the 2.0.0 outside-temperature part beside TASK-3036. What each gates: ADR-333 is still Proposed in docs/adr on origin/dev; the architect does the four gates with signer Robert, nothing is Accepted by otgw-docs. ADR-338 acceptance waits for Robert's OQ6 answer by way of Sergeant D (Q-HANDBACK5, queued until BlueFlame posts it). No code claim in this note; no AC ticked.
 
 Correction of the note just above (otgw-docs, same day): the OQ6 answer that ADR-338 acceptance waits for is Sergeant D's (the question goes to him through BlueFlame as Q-HANDBACK5), not Robert's; Robert's part is the DM answer A that chose this order.
+
+2026-12-11 otgw-docs, ID25 support research (retro-1211, read-only, relayed by the coordinator; the report is local with pseudonymised capture labels, so only numbers are quoted here; figures as given in the report, not re-derived by otgw-docs). Background for ADR-333 (Exceptions, first bullet: a boiler whose ID25 is Unknown-DataID is class Unsupported, SAT hands back and never takes over) and for its 60 s staleness rule. The report makes no recommendation and neither does this note.
+
+Spec, as read in the report: for a slave that supports central heating, ID25 'Must respond with READ_ACK or DATA_INVALID (for example if sensor fault)'; Unknown-DataID is not among the allowed answers for ID25 in that sentence. The report also records the general rule of 5.2.1 that a slave can answer an unsupported request with UNKNOWN-DATAID; the explicit ban on Data-Invalid and Unknown-DataID is written for ID0 only. The spec sentences were not re-opened by otgw-docs.
+
+Equipment matrix: 10 boiler model rows carry the Data-Invalid symbol (all ten also have logs where ID25 was a valid read; nine show the Data-Invalid in a log the detail page displays); 3 logs on 3 product rows answered ID25 with Unknown-DataID, one of them a unit that also answers ID0 with Unknown-DataID, which the spec forbids for a central heating slave, so that log is not a normal boiler profile.
+
+Our field data: 5 capture sources (4 recorded as Classic PIC, one without a board record), 815 hours, 2026-11-04 to 2026-12-05, 406361 ID25 reads. The boiler answered 406237 times with a valid read-ack, never with Data-Invalid, never with Unknown-DataID, and the gateway made no Unknown answer for ID25; 132 reads (0.032 %) have no boiler answer, isolated single reads at no higher rate than other IDs. Arithmetic check by otgw-docs: 406237 + 132 = 406369, which is 8 more than the 406361 reads in the report; not resolved, flagged to the author. Gaps between consecutive valid ID25 answers: 407659 gaps in 5 sources, no gap above 20 s outside capture gaps; the largest is 14.1 s on the host clock and 15.0 s on the device clock, so none reaches 60 s. 10 capture gaps of 61 to 538 s (no frame of any ID logged) cannot be classified from the files. Limits: at most 5 independent boilers, models not recorded, no OT-Direct field data (bench only, 7 hours), one source of 3 hours.
+
+OT-Direct and the 60 s rule (otgw-architect, packet section 6a, read at 4b2a7c4f6, reading only, not measured on OT-Direct; relayed by the coordinator). Master mode: the OT-Direct poller and not SAT reads ID25 every 10 s (OTDirect.ino:79 OT_TEMP_INTERVAL_MS = 10000, :199 R_ENTRY(25, OT_TEMP_INTERVAL_MS), both lines opened by otgw-docs). Gateway mode behind a thermostat: no own frames; ID25 arrives only as the thermostat's own reads or through the alternative slot. SAT's PM=25 poll is PIC only. A flapping risk exists only for a thermostat that reads ID25 at 60 s or slower and offers no unsupported-ID slot, on either board. No question for Sergeant D and no task come out of this.
+
+Correction from the architect, relayed by the coordinator (not re-opened by otgw-docs): the boot hand-back for a flow that never arrived is 120 s in the code at 4b2a7c4f6 and 360 s in the TASK-3036 fix (ADR-333 OQ4 option (d), entry 620).
 <!-- SECTION:NOTES:END -->
