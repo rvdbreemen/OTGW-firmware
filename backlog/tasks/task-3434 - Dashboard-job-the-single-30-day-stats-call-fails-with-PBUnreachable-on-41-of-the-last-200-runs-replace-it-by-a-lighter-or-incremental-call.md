@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-12T12:04:25Z'
-updated_date: '2026-12-12T13:18:32Z'
+updated_date: '2026-12-12T13:40:35Z'
 labels:
   - dashboard
   - remote-telemetry
@@ -51,4 +51,10 @@ Expectation after deploy: start run narrow; the second run is the first reconcil
 FIXED with tests first (21 of 46 window tests red on 3142110): (1) delete-day removes the whole hour row of every hour that held a deleted batch, so other days' batches of that hour were missing until a full pass: an audit delete-day row after the last full pass now makes the next run (never the start run, 6 h throttle) a full pass. (2) hole trigger ignored the throttle (after days of failures every run would ask for 30 days again): a gap since the last good run now widens the window back to that run's hour; PocketBase test shows widened narrow == full pass on the whole aggregate. (6) malformed stats:* marker raised on every run: now counts as no marker. (7) window 0 is the old code path with no extra read or marker. (8) STATS_WINDOW_DAYS clamped 0..30.
 KNOWN, documented as bounded in docs/EVIDENCE-0.9.9-stats-window.md: (3) a delete landing after the in-window rows were read is the same race the old 30-day pass had (next run corrects, inside ADR-302 7 days); (4) boundary hour can overcount < 1 h; (5) list_all offset paging without sort can skip rows while a purge runs (temporary undercount, pre-existing client behaviour); (9) a silent unit's newest row keeps a stale state/fw/board until a full pass.
 VERIFIED on the laptop: test_stats_window 34 OK, test_stats_window_pb 12 OK (real PocketBase 0.40.6), 21 stats mutants RED, 11 other Jobs-building modules one by one OK. NOT VERIFIED: full suite (422 by the loader, NAS only), any live run, effect size, why the 30-day call fails (still open).
+
+2026-12-12 14:41 dashboard-builder, step log 3: second independent read of d145fd8, build now 3cfc254 (lane/job-schedule, not pushed).
+B1 (real, red on d145fd8 with 5 real-PocketBase tests): a delete-all, delete-day or deregister that lands after the 30-day stats query took its snapshot but before the stored rows are read was written back by the full run and rebuilt by every later narrow run as an older-than-window hour until a full pass succeeded. FIXED: the run re-reads dash_audit for deletes newer than its own start after the stats call and drops those hours from what it writes; every delete after the last full pass asks for a full pass and until one succeeds the narrow runs do not rebuild the hours it took.
+B2: a delete right after a full run was held back 6 h by that run's own attempt marker: a delete newer than the last attempt now bypasses the throttle. HONEST CORRECTION: the earlier claim 'up to 6 h' for the delete-day edge hour was wrong: if the full pass keeps failing (the open cause) the edge hour is not restored until one full pass succeeds; the rows a delete took never come back meanwhile.
+B3 future/non-finite marker = no marker; B4 STATS_WINDOW_DAYS bad value = default 4, no crash at start.
+VERIFIED on the laptop: test_stats_window 40 OK, test_stats_window_pb 17 OK (real PocketBase 0.40.6), 27 stats mutants RED, 11 other Jobs-building modules one by one OK. NOT VERIFIED: full suite (433 by the loader, NAS only), any live run, effect size, why the 30-day call fails (still open).
 <!-- SECTION:NOTES:END -->
