@@ -8,6 +8,7 @@ status: To Do
 assignee:
   - '@claude'
 created_date: '2026-12-07T04:46:28Z'
+updated_date: '2026-12-12T00:39:13Z'
 labels:
   - sat
   - weather
@@ -26,7 +27,13 @@ Found on .76 by the bench-tester (loopback OT-Direct): satweatherenable true gav
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Sergeant D's answer to Q-WXOFF1 recorded in the register before any change
-- [ ] #2 Chosen option implemented with a host test red on the old code, green on the fix, on the real satResolveOutsideTemp / weather publish path
+- [ ] #1 Sergeant D's answer to Q-WXOFF1 is recorded in the register before any change: recorded as register entry 651 (option C)
+- [ ] #2 Option C of entry 651 implemented (control stays as today; a new "not valid" mark is published for the weather values when the weather option is turned off) with a host test red on the old code, green on the fix, on the real satResolveOutsideTemp / weather publish path
 - [ ] #3 Docs state what happens to the outside temperature when weather is switched off
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+ACs: 2026-12-12 otgw-docs, on the coordinator's order: AC1 and AC2 updated, Q-WXOFF1 is answered as register entry 651 (option C). No AC ticked, AC3 unchanged.
+<!-- SECTION:NOTES:END -->
