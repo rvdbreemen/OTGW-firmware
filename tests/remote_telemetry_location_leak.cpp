@@ -50,6 +50,35 @@ static float locTenth(float v) { return diagLocationTenth(v); }
 #define HAS_REMOTE_TELEMETRY 1
 #define PSTR(x) x
 
+#ifdef WITH_REAL_WRITER
+// TASK-3423 P4c: the REAL settings.ini writer. tests/test_remote_telemetry_location_leak.py cuts three real pieces into real_writer.inc:
+// dtostrf() of the Arduino-ESP32 core (cores/esp32/stdlib_noniso.c; it is NOT printf: it adds half a unit of the last decimal and truncates),
+// writeJsonFloatKV() of settingStuff.ino, and the writeJsonFloatKV(...) lines of writeSettings() whose key ends in lat or lon, unchanged.
+// Stubbed here: File (collects the text printf_P would write; %S is the flash string format and becomes %s), F(), PGM_P, the separator
+// and the settings struct (only the fields those lines may read; a line that reads another one does not compile and the harness is red).
+typedef const char *PGM_P;
+struct __FlashStringHelper;
+#define F(x) reinterpret_cast<const __FlashStringHelper *>(x)
+struct File {
+  std::string out;
+  void printf_P(const char *fmt, ...) {
+    std::string f(fmt);
+    for (size_t i = 0; (i = f.find("%S", i)) != std::string::npos; i += 2) f[i + 1] = 's';
+    char buf[160];
+    va_list ap;
+    va_start(ap, fmt);
+    vsnprintf(buf, sizeof buf, f.c_str(), ap);
+    va_end(ap);
+    out += buf;
+  }
+};
+static const char *settingsJsonSeparator() { return "\n"; }
+static struct { struct { float fLat, fLon; } location; struct { float fWeatherLat, fWeatherLon; } sat; } settings;
+using std::isinf;
+using std::isnan;
+#include "real_writer.inc"
+#endif
+
 // ---- memory map -----------------------------------------------------------------------------------------------------------------
 static const uintptr_t RODATA_LOW = 0x3C000000u, RODATA_HIGH = 0x3C100000u;   // BOUNDS: the fake .rodata
 static const uintptr_t PSRAM_AT = 0x3C800000u, DRAM_AT = 0x3FC80000u;
@@ -350,8 +379,9 @@ int main() {
     }
     snprintf(why, sizeof why, "%u of %u six-decimal inputs give different values on different paths (typed %u, file at 4 decimals %u, publish %u; first: %s)", bad6, n6, bad6Typed, bad6File4, bad6Pub, first6);
     report("P4B_SIX_DECIMAL_INPUT_AGREES_ON_EVERY_PATH", bad6 == 0, why);
-    // known and open until settings.ini is written at 4 decimals (TASK-3341 slice B, coordinator decision 2026-12-12): the count is information
-    printf("P4B_FILE_AT_5_DECIMALS_RESIDUAL ok %u of %u\n", bad6File5, n6);
+    // the 5-decimal file text (what settings.ini held before TASK-3341 slice B) is a lossy copy: bad6File5 counts the inputs it reads back on
+    // the other side of a tie. It is information only; the text the real writer writes is tested under P4C below, on the real function.
+    (void)bad6File5;
 
     const char *t = "44.149979";
     const float w = diagLocationTenth(strtof(t, nullptr));
@@ -434,5 +464,103 @@ int main() {
   dbgLine(inRodata("ctl"), 6, inRodata("d %.1f\r\n"), 54.12345678901234);   // a double that is not exact as float32: a raw line, printed at 0.1
   report("CONTROL_NON_FLOAT32_DOUBLE_GOES_RAW_AT_THE_PRINTED_PRECISION", !recordHasFloat((float)54.12345678901234) && recordHasText("54.1"),
          "a double that is not a float32 must go as raw text at the printed precision, with no float token");
+
+#ifdef WITH_REAL_WRITER
+  // ---- TASK-3423 P4c: the text the REAL settings.ini writer writes, read back by the REAL diagRedactSetting() ---------------------------
+  // Every written location line (key ending in lat or lon) of one writeSettings() pass is parsed as `"key": text`; diagRedactSetting() is
+  // called with that key and text, and the value it returns must be the helper's: diagLocationTenth() of the float32 the setting holds.
+  // Zero mismatches are required, on the UI grid and on 200,000 six-decimal inputs (fixed seed). A file at 5 decimals fails here.
+  {
+    struct Written { std::string key, text; };
+    auto writeAll = [](float v) {
+      settings.location.fLat = settings.location.fLon = settings.sat.fWeatherLat = settings.sat.fWeatherLon = v;
+      File f;
+      realLocationWriterLines(f);
+      std::vector<Written> w;
+      size_t at = 0;
+      while (at < f.out.size()) {
+        size_t nl = f.out.find('\n', at);
+        if (nl == std::string::npos) nl = f.out.size();
+        const std::string line = f.out.substr(at, nl - at);
+        at = nl + 1;
+        const size_t q1 = line.find('"'), q2 = q1 == std::string::npos ? q1 : line.find('"', q1 + 1), colon = q2 == std::string::npos ? q2 : line.find(": ", q2);
+        if (colon != std::string::npos) w.push_back({line.substr(q1 + 1, q2 - q1 - 1), line.substr(colon + 2)});
+      }
+      return w;
+    };
+    auto viaKey = [](const std::string &key, const std::string &text) {
+      char o[40];
+      diagRedactSetting(key.c_str(), text.c_str(), o, sizeof o);
+      char *e = nullptr;
+      const float r = strtof(o, &e);
+      return (e == o || *e) ? std::nanf("") : r;   // "set" or anything else that is not a number is never a match
+    };
+    auto decimalsOf = [](const std::string &t) { const size_t d = t.find('.'); return d == std::string::npos ? 0u : (unsigned)(t.size() - d - 1); };
+
+    const std::vector<Written> probe = writeAll(52.05f);
+    bool hasLat = false, hasLon = false;
+    std::string keys;
+    for (auto &w : probe) { hasLat |= w.key == "locationlat"; hasLon |= w.key == "locationlon"; keys += (keys.empty() ? "" : ", ") + w.key; }
+    snprintf(why, sizeof why, "the writer lines found are [%s]; locationlat and locationlon must both be written (ADR-336)", keys.c_str());
+    report("P4C_WRITER_WRITES_THE_LOCATION_KEYS", hasLat && hasLon, why);
+
+    unsigned total = 0, bad = 0, textDiffers = 0, maxDec = 0;
+    std::string firstBad;
+    auto probeOne = [&](float v) {
+      const float want = diagLocationTenth(v);
+      for (auto &w : writeAll(v)) {
+        total++;
+        if (decimalsOf(w.text) > maxDec) maxDec = decimalsOf(w.text);   // not std::max: windows.h defines a max macro
+        char ref[40];
+        snprintf(ref, sizeof ref, "%.*f", (int)decimalsOf(w.text), (double)v);
+        if (w.text != ref) textDiffers++;
+        if (viaKey(w.key, w.text) != want) { if (!bad) firstBad = w.key + " " + w.text; bad++; }
+      }
+    };
+    const int spans[2][2] = {{-9000, 9000}, {-18000, 18000}};
+    for (auto &sp : spans)
+      for (int i = sp[0]; i <= sp[1]; i++) {
+        char ui[24];
+        snprintf(ui, sizeof ui, "%.2f", i / 100.0);
+        if (!strcmp(ui, "-0.00")) strcpy(ui, "0.00");
+        probeOne(strtof(ui, nullptr));
+      }
+    snprintf(why, sizeof why, "%u of %u written lines read back to another 0.1 degree value than the helper over the UI grid (first: %s)", bad, total, firstBad.c_str());
+    report("P4C_WRITER_TEXT_MATCHES_THE_RULE_ON_THE_UI_GRID", bad == 0 && total > 0, why);
+
+    const unsigned totalGrid = total, differsGrid = textDiffers;
+    total = bad = textDiffers = 0;
+    firstBad.clear();
+    uint32_t rnd = 12345u;
+    auto next = [&rnd]() { rnd = rnd * 1664525u + 1013904223u; return rnd >> 8; };
+    for (unsigned k = 0; k < 200000; k++) {
+      char t6[32];
+      snprintf(t6, sizeof t6, "%.6f", ((double)next() / 16777216.0) * 360.0 - 180.0);
+      probeOne(strtof(t6, nullptr));
+    }
+    snprintf(why, sizeof why, "%u of %u written lines read back to another 0.1 degree value than the helper over 200,000 six-decimal inputs (first: %s)", bad, total, firstBad.c_str());
+    report("P4C_WRITER_TEXT_MATCHES_THE_RULE_ON_SIX_DECIMAL_INPUT", bad == 0 && total > 0, why);
+
+    // Exhaustive where it can go wrong: a text that differs from the helper's by one step of its last decimal only changes the 0.1 degree
+    // value when it falls on the other side of a tie (x.x5), so every float32 within 2e-4 of every tie in -180..180 is written and read back.
+    // The random inputs above reach few of them (that is why 8 of 200,000 showed up with the 5-decimal text); this row reaches all.
+    const unsigned totalSix = total, differsSix = textDiffers;
+    total = bad = textDiffers = 0;
+    firstBad.clear();
+    for (int k = -1800; k < 1800; k++) {
+      const double tie = (k + 0.5) / 10.0;
+      const float hi = (float)(tie + 2e-4);
+      for (float v = (float)(tie - 2e-4); v <= hi; v = std::nextafter(v, 1e9f)) probeOne(v);
+    }
+    snprintf(why, sizeof why, "%u of %u written lines near a tie read back to another 0.1 degree value than the helper (3,600 ties, every float32 within 2e-4; first: %s)", bad, total, firstBad.c_str());
+    report("P4C_WRITER_TEXT_MATCHES_THE_RULE_AT_EVERY_FLOAT_NEAR_A_TIE", bad == 0 && total > 0, why);
+    const unsigned totalTie = total, differsTie = textDiffers;
+
+    snprintf(why, sizeof why, "the writer writes up to %u decimals", maxDec);
+    report("P4C_WRITER_TEXT_HAS_AT_MOST_FOUR_DECIMALS", maxDec <= 4, why);
+    // what limits the number: how often the real dtostrf text differs from printf at the same number of decimals (information, not a claim)
+    printf("P4C_WRITER_TEXT_DIFFERS_FROM_PRINTF ok %u of %u (UI grid), %u of %u (six-decimal input), %u of %u (near a tie)\n", differsGrid, totalGrid, differsSix, totalSix, differsTie, totalTie);
+  }
+#endif
   return 0;
 }

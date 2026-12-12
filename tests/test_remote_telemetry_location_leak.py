@@ -12,7 +12,15 @@ memory map of tests/remote_telemetry_location_leak.cpp. NOT run: the DEBUG macro
 P4 (one rounding rule) runs the real diagLocationTenth() and diagRoundTenth() of localRecording.h against the real encoder over the whole
 2-decimal UI grid; with -DNO_HELPER the harness is the code from before P4 and must go red (class Mutants). All values are synthetic.
 
-Red/green on another tree: OTGW_FW_DIR points at another copy of src/OTGW-firmware (a git worktree of the old commit gives the red run).
+P4c (class TheRealSettingsWriter) runs the REAL settings.ini writer: dtostrf() of the Arduino-ESP32 core (cores/esp32/stdlib_noniso.c in the
+PlatformIO packages; it is not printf, it adds half a unit of the last decimal and truncates), writeJsonFloatKV() and every writeJsonFloatKV(...)
+line of settingStuff.ino whose key ends in lat or lon, cut out as they are. The text it writes is read back by the real diagRedactSetting() and
+must give the helper's value: zero mismatches over the UI grid and 200,000 six-decimal inputs. STUBBED: File (collects what printf_P writes), F(),
+the separator and the settings struct. NOT run: the file system, the parser of settings.ini. Without the core on the machine (the NAS image has no
+PlatformIO packages) the class is skipped and says so; every other class needs no core.
+
+Red/green on another tree: OTGW_FW_DIR points at another copy of src/OTGW-firmware (a git worktree of the old commit gives the red run);
+OTGW_SETTING_INO points at another settingStuff.ino (the writer text), PLATFORMIO_CORE_DIR at another PlatformIO core.
 Run: python tests/test_remote_telemetry_location_leak.py
 """
 import os
@@ -32,10 +40,51 @@ CPP = HERE / "remote_telemetry_location_leak.cpp"
 START = "static int64_t remoteTelemetryNowUs() {"
 END = "void remoteTelemetryEvResponse(const char *text, size_t n) { remoteTelemetryEvText(rtel::EV_RESPONSE, text, n); }\n"
 _cache = {}
+SETTING_INO = Path(os.environ.get("OTGW_SETTING_INO", FW / "settingStuff.ino"))
+WRITER_LINE = re.compile(r'^[ \t]*writeJsonFloatKV\(file, F\("[A-Za-z_]*(?:lat|lon)"\),[^;\n]*\);[^\n]*$', re.M)
 
 
 def read(p):
     return Path(p).read_text(encoding="utf-8").replace("\r\n", "\n")
+
+
+def core_dtostrf_source():
+    """stdlib_noniso.c of the Arduino-ESP32 core in the PlatformIO packages, or None when this machine has none."""
+    roots = []
+    if os.environ.get("PLATFORMIO_CORE_DIR"):
+        roots.append(Path(os.environ["PLATFORMIO_CORE_DIR"]))
+    roots += [Path("D:/DevData/platformio"), Path.home() / ".platformio"]
+    for r in roots:
+        p = r / "packages" / "framework-arduinoespressif32" / "cores" / "esp32" / "stdlib_noniso.c"
+        if p.is_file():
+            return p
+    return None
+
+
+def cut_function(text, header_re):
+    """The text of one function: from its header to the brace that closes it (these functions hold no brace in a string or comment)."""
+    m = re.search(header_re, text, re.M)
+    if not m:
+        raise ValueError("function header not found: " + header_re)
+    depth, i = 0, text.index("{", m.start())
+    for j in range(i, len(text)):
+        if text[j] == "{":
+            depth += 1
+        elif text[j] == "}":
+            depth -= 1
+            if depth == 0:
+                return text[m.start():j + 1]
+    raise ValueError("no closing brace for " + header_re)
+
+
+def real_writer_pieces():
+    """real_writer.inc: dtostrf(), writeJsonFloatKV() and the location writer lines, as they are in the sources."""
+    dtostrf = cut_function(read(core_dtostrf_source()), r"^char \*dtostrf\(")
+    setting = read(SETTING_INO)
+    writer = cut_function(setting, r"^static void writeJsonFloatKV\(")
+    lines = WRITER_LINE.findall(setting)
+    return ("// dtostrf() of the Arduino-ESP32 core, cut from stdlib_noniso.c\n" + dtostrf + "\n\n// writeJsonFloatKV() of settingStuff.ino\n" + writer +
+            "\n\n// the location lines of writeSettings(), unchanged\nstatic void realLocationWriterLines(File &file) {\n" + "\n".join(lines) + "\n}\n")
 
 
 def run_harness(defines=()):
@@ -50,6 +99,12 @@ def run_harness(defines=()):
     b = device.index(END, a) + len(END)
     out = Path(tempfile.mkdtemp(prefix="rtel_locleak_"))
     (out / "real_pieces.inc").write_text(device[a:b], encoding="utf-8")
+    if "WITH_REAL_WRITER" in defines:
+        try:
+            (out / "real_writer.inc").write_text(real_writer_pieces(), encoding="utf-8")
+        except (OSError, ValueError) as e:
+            _cache[key] = (None, "the real writer could not be cut out: " + repr(e))
+            return _cache[key]
     exe = out / ("locleak.exe" if sys.platform.startswith("win") else "locleak")
     ok, log = host_cxx_build([CPP], exe, includes=[out, FW], workdir=out, defines=list(defines))
     if not ok:
@@ -179,18 +234,51 @@ class OneRuleOnTheTextPaths(HarnessCase):
     def test_six_decimal_input_agrees_on_every_path(self):
         self.case("P4B_SIX_DECIMAL_INPUT_AGREES_ON_EVERY_PATH")
 
-    def test_a_five_decimal_settings_file_leaves_a_known_residual_that_four_decimals_close(self):
-        # settings.ini holds the location at 5 decimals today; reading that back can land on the other side of an x.x5 tie (about 8 of 200,000
-        # six-decimal inputs, longitudes above 64). Writing it at 4 decimals (TASK-3341 slice B) makes the file path agree, which the row above proves.
-        row = self.rows["P4B_FILE_AT_5_DECIMALS_RESIDUAL"]
-        self.assertTrue(row.startswith("ok"), row)
-        self.assertLessEqual(int(row.split()[1]), 50, "the residual of the 5-decimal file text grew: " + row)
-
     def test_one_value_on_every_path_for_44_149979(self):
         self.case("P4B_44_149979_IS_ONE_VALUE_ON_EVERY_PATH")
 
     def test_the_grammar_check_is_kept(self):
         self.case("P4B_NOT_A_PLAIN_NUMBER_STAYS_SET_OR_MASKED")
+
+
+class TheRealSettingsWriter(unittest.TestCase):
+    """TASK-3423 P4c: the text the REAL settings.ini writer writes (dtostrf of the core, writeJsonFloatKV and its location lines of
+    settingStuff.ino), read back by the real diagRedactSetting(), gives the helper's value. Replaces the informational residual row of the
+    5-decimal file text: since TASK-3341 slice B the file is written at 4 decimals, and 4 decimals must give exactly zero mismatches."""
+
+    @classmethod
+    def setUpClass(cls):
+        if core_dtostrf_source() is None:
+            raise unittest.SkipTest("the Arduino-ESP32 core (PlatformIO package framework-arduinoespressif32) is not on this machine: the real "
+                                    "dtostrf() cannot be cut out; set PLATFORMIO_CORE_DIR to run this class")
+        cls.rows, cls.log = run_harness(("WITH_REAL_WRITER",))
+        if cls.rows is None:
+            raise AssertionError("the WITH_REAL_WRITER harness did not build or set up (a writer line that reads a field the stub does not have "
+                                 "ends here too):\n" + cls.log[-3000:])
+
+    def case(self, name):
+        self.assertIn(name, self.rows, f"case {name} missing from the harness output:\n{self.log}")
+        self.assertTrue(self.rows[name].startswith("ok"), f"{name} FAIL: {self.rows[name]}")
+
+    def test_the_writer_writes_locationlat_and_locationlon(self):
+        self.case("P4C_WRITER_WRITES_THE_LOCATION_KEYS")
+
+    def test_the_writer_text_has_at_most_four_decimals(self):
+        self.case("P4C_WRITER_TEXT_HAS_AT_MOST_FOUR_DECIMALS")
+
+    def test_the_writer_text_agrees_with_the_helper_over_the_ui_grid(self):
+        self.case("P4C_WRITER_TEXT_MATCHES_THE_RULE_ON_THE_UI_GRID")
+
+    def test_the_writer_text_agrees_with_the_helper_on_six_decimal_input(self):
+        self.case("P4C_WRITER_TEXT_MATCHES_THE_RULE_ON_SIX_DECIMAL_INPUT")
+
+    def test_the_writer_text_agrees_with_the_helper_at_every_float_near_a_tie(self):
+        # exhaustive where a one-step text difference can change the 0.1 degree value: every float32 within 2e-4 of each of the 3,600 ties
+        self.case("P4C_WRITER_TEXT_MATCHES_THE_RULE_AT_EVERY_FLOAT_NEAR_A_TIE")
+
+    def test_the_information_row_is_there(self):
+        # how often the real dtostrf() text differs from printf at the same decimals: what limits the number above, not a pass/fail
+        self.assertTrue(self.rows.get("P4C_WRITER_TEXT_DIFFERS_FROM_PRINTF", "").startswith("ok"), self.log[-1500:])
 
 
 class Mutants(unittest.TestCase):
