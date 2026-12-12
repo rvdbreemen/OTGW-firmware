@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : networkStuff.ino
-**  Version  : v2.0.0-beta.612
+**  Version  : v2.0.0-beta.613
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -1532,17 +1532,27 @@ const char* getUniqueId()
 
 static const size_t NET_HOST_MAX = 64;
 
+// The host part of an http:// URL: a pointer into url and its length (no port, path or query). nullptr
+// when the URL does not start with http://. Debug text prints only this part: a URL can carry a location
+// or a token in its path or query (the weather request carries the coordinates).
+static const char* netUrlHostSpan(const char* url, size_t& len)
+{
+  len = 0;
+  if (url == nullptr || strncasecmp_P(url, PSTR("http://"), 7) != 0) return nullptr;
+  const char* host = url + 7;
+  while (host[len] && host[len] != '/' && host[len] != ':' && host[len] != '?') len++;
+  return host;
+}
+
 // Host and port of an "http://host[:port]/..." URL, host resolved with platformResolveHost().
 // Port 80 when the URL has none. False on a malformed URL or a failed lookup (ip is 0.0.0.0).
 bool netResolveUrlHost(const char* url, IPAddress& ip, uint16_t& port)
 {
   ip = IPAddress(static_cast<uint32_t>(0));
   port = 80;
-  if (url == nullptr || strncasecmp_P(url, PSTR("http://"), 7) != 0) return false;
-  const char* host = url + 7;
   size_t len = 0;
-  while (host[len] && host[len] != '/' && host[len] != ':' && host[len] != '?') len++;
-  if (len == 0 || len >= NET_HOST_MAX) return false;
+  const char* host = netUrlHostSpan(url, len);
+  if (host == nullptr || len == 0 || len >= NET_HOST_MAX) return false;
   char hostBuf[NET_HOST_MAX];
   memcpy(hostBuf, host, len);
   hostBuf[len] = '\0';
@@ -1582,7 +1592,11 @@ bool netConnectUrl(WiFiClient& client, const char* url, uint32_t connectTimeoutM
   IPAddress ip;
   uint16_t port = 80;
   if (!netResolveUrlHost(url, ip, port)) {
-    DebugTf(PSTR("Net: DNS lookup failed for %s\r\n"), url);
+    size_t hostLen = 0;
+    const char* host = netUrlHostSpan(url, hostLen);
+    char hostBuf[NET_HOST_MAX];
+    snprintf_P(hostBuf, sizeof(hostBuf), PSTR("%.*s"), (int)(host ? hostLen : 0), host ? host : "");
+    DebugTf(PSTR("Net: DNS lookup failed for host [%s]\r\n"), hostBuf);
     return false;
   }
   if (!netConnectIp(client, ip, port, connectTimeoutMs, readTimeoutMs)) {

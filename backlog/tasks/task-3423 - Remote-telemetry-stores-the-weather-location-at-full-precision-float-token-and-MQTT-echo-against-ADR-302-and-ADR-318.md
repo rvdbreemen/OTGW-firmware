@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@otgw-poc-dev'
 created_date: '2026-12-11T23:57:22Z'
-updated_date: '2026-12-12T01:03:13Z'
+updated_date: '2026-12-12T01:42:24Z'
 labels:
   - remote-telemetry
   - privacy
@@ -51,4 +51,10 @@ Created by otgw-docs on the coordinator's order (table signed 2026-12-12). Cites
 2026-12-12 AC3 (otgw-poc-dev): read-only count on the local pulls, counts only, no PocketBase. 357,011 rows scanned in 8 units, 0 decode errors; 670 rows in 4 units carry a coordinate finer than 0.1 degree in the weather-fetch line: qtoe 403 (2026-12-07 to 2026-12-11), yfhd 249 (2026-12-07 to 2026-12-11), lbtd 17 (2026-12-10), 3sbc 1 (2026-12-10); iyo7, rexa, vuon 0; wenu 9,520 rows not checked (no image of its build). Events (mqtt_pub, mqtt_in, rest_in, setting) 0 rows off the 0.1 degree grid; the MQTT SAT cmd echo of weather_lat or weather_lon appears in 0 rows. Limits: local copy only, about 7 days, the NAS holds more; the manual Coords line and a JSON payload under a setting topic were not scanned. Summary in OTGW-poc-dev-evidence/2026-12-12/coord_count/ac3_summary.md. Sent to the coordinator for Robert, who decides on any deletion or cleaner.
 
 2026-12-12 AC3 follow-up: the stored-data decision (wait for the 30-day retention, build a cleaner, or delete rows) is open with Robert; the coordinator puts A, B or C to him by DM with the limits above. No NAS count and no cleaner work until he answers. The count script stays in the poc-dev session scratchpad and the summary in coord_count/ac3_summary.md for dashboard-builder if he picks B.
+
+2026-12-12 second read by the architect (OTGW-architect-evidence/2026-12-12/task3423-locleak-verdict.md) found three more paths that store a coordinate finer than 0.1 degree, plus a rounding disagreement; coordinator decision: P1 to P3 in one commit, P4 in its own commit, same task. P1 networkStuff.ino: netConnectUrl() printed the whole URL on a DNS failure (the weather URL carries latitude and longitude at 4 decimals); it now prints the host only (new shared helper netUrlHostSpan). P2 localRecording.h: diagTopicIsLocation() tested the last topic segment only, so .../sat/weather_lat/set, a trailing slash or sat//weather_lat were recorded unrounded; it now also rounds when any segment equals weather_lat or weather_lon (case-insensitive, like the dispatcher), and a node or room segment that merely ends in lat or lon stays untouched. P3 settingStuff.ino: clampSettingFloat() printed the posted text and the CURRENT value at 2 decimals when a non-finite value is posted (REST has no numeric check); the line names neither now.
+
+Correction to an earlier note: when the token encoder cannot store a printf value exactly (flt() false), the line is NOT dropped; the printed text is stored at the format's own precision (RemoteTelemetryDevice.h lines 575-577). Coordinate arguments are promoted floats, so this does not fire for them today.
+
+Evidence P1 to P3 (host, real function text cut out of the firmware files and compiled; each is red on the code before this commit and green after): tests/test_net_connecturl_dns_line.py (old: 3 failures, the line shows the query; new: 5 of 5 OK), tests/test_diag_topic_location_segments.py (old: 4 failures, payload 10.1234 unrounded on extra-segment, trailing-slash and mixed-case topics; new: 6 of 6 OK), tests/test_clamp_setting_float_line.py (old: 3 failures, line reads 'keeping 52.05'; new: 5 of 5 OK). Neighbours green: location_leak 21, privacy_sample 3, bridge_mute_real 9, one_recorder 4, no_hostbyname rc 0. python evaluate.py --quick: 104 passed, 0 warnings, 0 failed, exit 0. Raw outputs in OTGW-poc-dev-evidence/2026-12-12/locleak/ (p1/p2/p3 red and green, evaluate_quick_p1p3.txt). Not verified: the real DebugTf macro chain and the recorder behind it, the dispatcher and updateSetting around these pieces, any unit.
 <!-- SECTION:NOTES:END -->

@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : localRecording.h
-**  Version  : v2.0.0-beta.612
+**  Version  : v2.0.0-beta.613
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -304,12 +304,36 @@ static inline bool diagRoundLocationPad(char* v, size_t len) {
   return true;
 }
 
-// The value of an MQTT publish or command whose topic ends in a location name (.../weather_lat, .../weather_lon) is rounded to
-// 0.1 degree in place (same length). Any other topic is left alone.
+// A topic segment that is exactly weather_lat or weather_lon (case-insensitive, like the SAT command dispatcher's strcasecmp).
+static inline bool diagSegmentIsLocationCmd(const char* seg, size_t len) {
+  static const char kLat[] = "weather_lat", kLon[] = "weather_lon";   // .rodata; no _P helpers in this host-compiled header
+  if (len != sizeof(kLat) - 1) return false;
+  bool lat = true, lon = true;
+  for (size_t i = 0; i < len; i++) {
+    const char c = diagLower(seg[i]);
+    if (c != kLat[i]) lat = false;
+    if (c != kLon[i]) lon = false;
+  }
+  return lat || lon;
+}
+
+// The value of an MQTT publish or command whose topic carries a location name is rounded to 0.1 degree in place (same length).
+// Two rules: a segment that is exactly weather_lat or weather_lon, anywhere in the topic (the dispatcher reads the segment after
+// "sat/" and ignores the rest, so .../sat/weather_lat/set or a trailing "/" sets the location too), or a last segment that ends in
+// lat or lon (.../weather_lat, .../lat). A node or room segment that merely ends in lat or lon does not match. Any other topic is
+// left alone.
 static inline bool diagTopicIsLocation(const char* topic) {
   if (!topic) return false;
+  const char* seg = topic;
   const char* last = topic;
-  for (const char* p = topic; *p; p++) if (*p == '/') last = p + 1;
+  for (const char* p = topic;; p++) {
+    if (*p == '/' || *p == '\0') {
+      if (diagSegmentIsLocationCmd(seg, (size_t)(p - seg))) return true;
+      if (*p == '\0') break;
+      seg = p + 1;
+      last = seg;
+    }
+  }
   return diagNameIsLocation(last, strlen(last));
 }
 static inline void diagRedactTopicValue(const char* topic, char* val, size_t len) {

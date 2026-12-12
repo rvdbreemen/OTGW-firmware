@@ -1,7 +1,7 @@
 /*
 ***************************************************************************  
 **  Program  : settingsStuff
-**  Version  : v2.0.0-beta.612
+**  Version  : v2.0.0-beta.613
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -916,11 +916,14 @@ void readSettings(bool show)
 // Parse a float setting and clamp it to [lo, hi]. A non-finite input ("nan",
 // "inf") keeps the current value: constrain() passes NaN through, and a NaN
 // would be written as 'nan' into settings.ini and the REST JSON (TASK-1243).
+// The line names neither the posted text nor the current value: this function also parses the weather
+// latitude and longitude, and the debug text goes into the remote telemetry stream (a location is
+// recorded at 0.1 degree only). The field and its redacted value are on the echo line of updateSetting().
 static float clampSettingFloat(const char* newValue, float current, float lo, float hi)
 {
   float v = strtof(newValue, nullptr);
   if (!isfinite(v)) {
-    DebugTf(PSTR("[Settings] Ignoring non-finite value [%s], keeping %.2f\r\n"), newValue, current);
+    DebugTln(F("[Settings] Ignoring non-finite value, keeping the current one"));
     return current;
   }
   return constrain(v, lo, hi);
