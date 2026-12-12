@@ -1,15 +1,14 @@
 ---
 id: "ADR-330"
 title: "Under a starved heap the WiFi supervisor counts app-level progress: a REST request with no completed response in 120 s counts as dead even when the gateway answers ping; a quiet unit is never affected (amends ADR-258 and ADR-261)"
-status: "Proposed"
-date: "2026-12-07"
+status: "Accepted"
+date: "2026-12-12"
 binding: false
 gate: null
 documents_shipped: false
 verified_in: []
 supersedes: []
 superseded_by: null
-format: "canonical"
 topics:
   - "wifi"
   - "supervisor"
@@ -27,6 +26,7 @@ symbols:
   - "restRequestWithin"
   - "WIFI_STARVED_MAXBLOCK"
 context_scope: "selective"
+format: "canonical"
 ---
 
 <!-- markdownlint-disable MD025 -->
@@ -35,7 +35,7 @@ context_scope: "selective"
 
 ## Status
 
-Proposed, 2026-12-07. Guideline-level (ADR-080) until the host test named under Verification exists; then it is gated by `tests/test_wifi_deadlink.py`. Amends ADR-258 (what a dead decision point is) and ADR-261 (when the streak continues); neither is edited.
+Accepted, 2026-12-12.
 
 Decision maker: Robert van den Breemen (maintainer), interactive 2026-12-06 23:41 (picked option label in the question dialog, relayed by the coordinator at 00:03, no DM id), verbatim: "A: ja, met guard tegen rustige units". The coordinator's order text of 23:41: the supervisor counts app-level progress (REST answer or MQTT ack) with a guard so a quiet healthy unit (MQTT off, no REST) never restarts. Earlier plan decisions (OTGW Coordinator, maintainer-delegated, 2026-12-04 22:3x, TASK-2038 notes): progress window 120 s; "MQTT connected" alone does not count as progress.
 
@@ -50,6 +50,11 @@ status_history:
     changed_by: "Agent: Claude (otgw-architect)"
     reason: "Coordinator order 2026-12-06 23:41: TASK-2038, Robert interactive 23:41 'A: ja, met guard tegen rustige units'; draft the amending ADR, quiet-unit scenario first in the plan"
     changed_via: adr-kit
+  - date: 2026-12-12
+    status: Accepted
+    changed_by: Robert
+    reason: "Robert, interactive 2026-12-12, sixth batch: yes after the text change (OTGW-field-data/_comms/robert_dm_answers_2026-12-12.md), accepted by the coordinator 07:58 laptop clock"
+    changed_via: adr-kit lifecycle
 ```
 
 ## Context
@@ -133,7 +138,7 @@ While the heap is starved, a decision point counts as dead when the app shows de
 ## Open Questions
 
 - [x] Robert: should MQTT-only units be covered later through a fork change of espMqttClient that exposes the last server activity (ADR-264 process), making the 60 s keepalive answer count as progress and MQTT enabled count as demand? -- **Answered 2026-12-12 by Agent: Claude (otgw-architect):** Robert, interactive 2026-12-12 (item 8, option A): defer. No espMqttClient fork change now; an MQTT-only unit is a quiet unit and keeps the ADR-258 rule (item 7 A, Decision 6). The fork getter is TASK-3431.
-- [ ] Robert: accept this ADR.
+- [x] Robert: accept this ADR. -- **Answered 2026-12-12 by Robert:** Robert, interactive 2026-12-12 (sixth batch): yes, accept after the text change
 
 ## Related Decisions
 
