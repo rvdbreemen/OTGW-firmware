@@ -5,7 +5,7 @@ This test recomputes the hash of the copy and compares it with the one in OTGW-P
 ADR-264: a change goes to the fork first, gets a new tag, and is then synced) turns it red; a sync of a new tag must update the provenance
 file in the same commit.
 
-The hash: sha256 over, for every file below src/ in sorted order of its forward-slash relative path, the path, a NUL, the file content with
+The hash: sha256 over, for every file below src/ in order of its forward-slash relative path, sorted by the case-folded path parts, the path, a NUL, the file content with
 CRLF read as LF, and a NUL. (Line endings do not change the hash, so a Windows checkout and a Linux checkout agree.)
 
 Run: python tests/test_espmqttclient_provenance.py          # test
@@ -25,7 +25,9 @@ PROV = LIB / "OTGW-PROVENANCE.md"
 
 def src_hash(root: Path = SRC) -> str:
     h = hashlib.sha256()
-    for p in sorted(f for f in root.rglob("*") if f.is_file()):
+    # Sort by the case-folded path parts: sorted() over Path objects is case-insensitive on Windows and case-sensitive on
+    # Linux, so a plain sorted() gave two different hashes for the same bytes. The recorded hash is the case-folded order.
+    for p in sorted((f for f in root.rglob("*") if f.is_file()), key=lambda f: tuple(x.casefold() for x in f.relative_to(root).parts)):
         rel = p.relative_to(root).as_posix()
         h.update(rel.encode("utf-8") + b"\0" + p.read_bytes().replace(b"\r\n", b"\n") + b"\0")
     return h.hexdigest()
