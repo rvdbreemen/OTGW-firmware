@@ -63,6 +63,7 @@ typedef const char* PGM_P;
 #define SATDebugTf(...) do {} while (0)
 #define SATDebugTln(...) do {} while (0)
 #define DebugTf(...) do {} while (0)
+#define DebugTln(...) do {} while (0)
 template <class T> static T constrain(T v, T lo, T hi) { return v < lo ? lo : (v > hi ? hi : v); }
 enum SATPreset : uint8_t {
   SAT_PRESET_NONE = 0, SAT_PRESET_AWAY, SAT_PRESET_ECO,

@@ -54,6 +54,7 @@ using std::isnan; using std::isfinite; using std::isinf;
 #define PSTR(x) x
 #define SATDebugTf(...) ((void)0)
 #define DebugTf(...) ((void)0)
+#define DebugTln(...) ((void)0)
 #define snprintf_P snprintf
 template <typename T> static T constrain(T v, T lo, T hi) { return v < lo ? lo : (v > hi ? hi : v); }
 enum { SAT_HSYS_AUTO = 0, SAT_HSYS_RADIATORS = 1, SAT_HSYS_UNDERFLOOR = 2 };
