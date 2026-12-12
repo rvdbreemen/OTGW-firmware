@@ -705,6 +705,11 @@
     "credits": "Credits"
   },
   "sat": {
+    "loc_ptr_btn": "Einstellungen",
+    "loc_ptr_btn_aria": "In den Einstellungen öffnen",
+    "loc_ptr_hint_set": "Festzulegen unter Einstellungen › Standort.",
+    "loc_ptr_hint_unset": "Wetter und Sonnenstand brauchen ihn. Lege ihn unter Einstellungen › Standort fest.",
+    "loc_ptr_hint_off": "Du hast dich gegen einen Standort entschieden. Ändere das unter Einstellungen › Standort.",
     "back": "Zurück",
     "continue": "Weiter",
     "cancel": "Abbrechen",
@@ -1018,7 +1023,6 @@
       "boiler_data": "Kesseldaten",
       "thermostat_behaviour": "Thermostatverhalten",
       "room_temperature": "Raumtemperatur",
-      "location_weather": "Standort und Wetter",
       "summer_and_windows": "Sommer und Fenster",
       "heating_curve": "Heizkurve",
       "burner_cycling_pwm": "Brennertakten (PWM)"
@@ -1731,9 +1735,9 @@
     "sat_geo_detecting": "Wird ermittelt…",
     "sat_geo_error": "Standortfehler",
     "sat_geo_hint": "Standort unter {{link}} festlegen oder Home Assistant sat/sun_elevation veröffentlichen lassen.",
-    "sat_geo_link": "SAT-Einstellungen › Standort und Wetter",
+    "sat_geo_link": "Einstellungen › Standort",
     "sat_sun_from_ha": "Sonnenstand von Home Assistant (sat/sun_elevation): {{deg}}°. Kein Standort nötig.",
-    "sat_sun_ha_weather_loc": "Der Wetterabruf braucht trotzdem einen Standort, festzulegen unter SAT-Einstellungen > Standort und Wetter.",
+    "sat_sun_ha_weather_loc": "Der Wetterabruf braucht trotzdem einen Standort, festzulegen unter Einstellungen › Standort.",
     "sat_geo_timeout": "Zeitüberschreitung bei der Standortermittlung",
     "sat_geo_unavailable": "Standort nicht verfügbar",
     "sat_just_now": "Gerade eben",

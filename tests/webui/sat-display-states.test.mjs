@@ -136,7 +136,7 @@ test('WAITING with the boiler link down shows the no-boiler variant with a Check
   } finally { await env.h.close(); }
 });
 
-test('Set up a source opens the SAT page, SAT Settings tab, and focuses the Location row (TASK-3284)', async () => {
+test('Set up a source opens the SAT page, SAT Settings tab, and focuses the weather switch (TASK-3284, TASK-3346)', async () => {
   const ref = { sat: Object.assign({}, BASE, { active: false, outside_temp_missing: true }) };
   const S = (value, type) => ({ value, type });
   const SETTINGS = { satweatherenable: S('true', 'b'), satweatherlat: S('52.1', 'f'), satweatherlon: S('5.1', 'f'), satweatherinterval: S('900', 'i') };
@@ -148,11 +148,11 @@ test('Set up a source opens the SAT page, SAT Settings tab, and focuses the Loca
     await h.evalJs(`document.querySelector('.seg[data-page="sat"]').click()`);
     const shown = await h.until(`(function(){ var b = document.querySelector('#satStateSub button'); return !!b && b.textContent === 'Set up a source'; })()`, 12000);
     assert.ok(shown, 'the link shows in PAUSED_OUTSIDE');
-    await h.until(`!!document.querySelector('#satSetL4 .srow[data-key="location"]')`, 8000);
+    await h.until(`!!document.querySelector('#satSetL4 .srow[data-key="satweatherenable"]')`, 8000);
     await h.evalJs(`document.querySelector('#satStateSub button').click()`);
     const r = await h.evalJs(`({ view: document.getElementById('satBody').className, page: document.getElementById('page-sat').classList.contains('active'),
       focusKey: (document.activeElement && document.activeElement.closest('.srow')) ? document.activeElement.closest('.srow').dataset.key : (document.activeElement || {}).tagName })`);
-    assert.equal(r.page, true); assert.equal(r.view, 'sv-settings'); assert.equal(r.focusKey, 'location');
+    assert.equal(r.page, true); assert.equal(r.view, 'sv-settings'); assert.equal(r.focusKey, 'satweatherenable');
   } finally { await h.close(); }
 });
 

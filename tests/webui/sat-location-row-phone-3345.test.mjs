@@ -2,6 +2,7 @@
 // `.srow.loc-row .slbl{flex:1 1 260px}` is a width in the desktop row; below 560 px the row becomes a column and the
 // same 260 px became the label's HEIGHT (row 330 px high at 320, 375 and 390 px, measured by the ux-designer). With the fix the row is
 // 114 px: padding 8 + 8, label 44 (name and a two-line hint), gap 10, value and button 44. The bound is 120 px; the 330 px row fails it.
+// TASK-3346 (ADR-336): the row is now the pointer row (value, hint and a "Settings" button); location-pointer-layout-3346 covers all three states.
 // Real v2.html/v2.js/v2.css in headless Chrome against a fake device (synthetic data).
 //
 // Run: node --test tests/webui/sat-location-row-phone-3345.test.mjs

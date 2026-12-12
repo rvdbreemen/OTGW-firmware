@@ -705,6 +705,11 @@
     "credits": "Credits"
   },
   "sat": {
+    "loc_ptr_btn": "Instellingen",
+    "loc_ptr_btn_aria": "Open in Instellingen",
+    "loc_ptr_hint_set": "In te stellen onder Instellingen › Locatie.",
+    "loc_ptr_hint_unset": "Het weer en de zonnestand hebben dit nodig. Stel het in onder Instellingen › Locatie.",
+    "loc_ptr_hint_off": "Je koos ervoor geen locatie te gebruiken. Wijzig het onder Instellingen › Locatie.",
     "back": "Terug",
     "continue": "Verder",
     "cancel": "Annuleren",
@@ -1018,7 +1023,6 @@
       "boiler_data": "Ketelgegevens",
       "thermostat_behaviour": "Gedrag thermostaat",
       "room_temperature": "Kamertemperatuur",
-      "location_weather": "Locatie en weer",
       "summer_and_windows": "Zomer en ramen",
       "heating_curve": "Stooklijn",
       "burner_cycling_pwm": "Branderbedrijf (PWM)"
@@ -1731,9 +1735,9 @@
     "sat_geo_detecting": "Bepalen…",
     "sat_geo_error": "Locatie bepalen mislukt",
     "sat_geo_hint": "Stel je locatie in onder {{link}}, of laat Home Assistant sat/sun_elevation publiceren.",
-    "sat_geo_link": "SAT-instellingen › Locatie en weer",
+    "sat_geo_link": "Instellingen › Locatie",
     "sat_sun_from_ha": "Zonnestand van Home Assistant (sat/sun_elevation): {{deg}}°. Geen locatie nodig.",
-    "sat_sun_ha_weather_loc": "Het ophalen van het weer heeft nog wel een locatie nodig, in te stellen onder SAT-instellingen > Locatie en weer.",
+    "sat_sun_ha_weather_loc": "Het ophalen van het weer heeft nog wel een locatie nodig, in te stellen onder Instellingen › Locatie.",
     "sat_geo_timeout": "Locatie bepalen duurde te lang",
     "sat_geo_unavailable": "Locatie niet beschikbaar",
     "sat_just_now": "Zojuist",

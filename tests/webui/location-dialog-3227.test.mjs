@@ -218,10 +218,10 @@ T('opt-out is a deliberate two-step choice stored on the gateway; Esc goes back;
     // the Settings row now says Not used and the button opens the dialog again; saving clears the flag
     await h.evalJs(`document.querySelector('button.seg[data-page="settings"]').click()`);
     assert.ok(await h.until(`document.querySelectorAll('#setRail .rail-item').length > 0`, 40000));
-    await h.evalJs(`document.querySelector('#setRail .rail-item[data-cat="sat"]').click()`);
-    assert.ok(await h.until(`!!document.querySelector('.srow.loc-row')`, 20000), 'the Location row');
-    assert.match(await h.evalJs(`document.querySelector('.srow.loc-row').innerText`), /Not used/);
-    await h.evalJs(`document.querySelector('.srow.loc-row .loc-rowbtn').click()`);
+    await h.evalJs(`document.querySelector('#setRail .rail-item[data-cat="system"]').click()`);   // TASK-3346: the Location card is in System
+    assert.ok(await h.until(`!!document.querySelector('#setcard-location .srow.loc-row')`, 20000), 'the Location row');
+    assert.match(await h.evalJs(`document.querySelector('#setcard-location .srow.loc-row').innerText`), /Not used/);
+    await h.evalJs(`document.querySelector('#setcard-location .srow.loc-row .loc-rowbtn').click()`);
     assert.ok(await h.until(`!!document.querySelector('#locDlg')`, 5000));
     assert.ok(await h.until(`!!document.querySelector('#locDlg [data-loc="use-geo"]') || !!document.querySelector('#locDlg [data-loc="tab"]')`, 20000));
     await h.evalJs(`(function(){var u=document.querySelector('#locDlg [data-loc="use-geo"]'); if(u) u.click();})()`);
@@ -235,9 +235,9 @@ T('Settings row on a unit without a location: Not set, one button, the dialog op
   try {
     await h.evalJs(`document.querySelector('button.seg[data-page="settings"]').click()`);
     assert.ok(await h.until(`document.querySelectorAll('#setRail .rail-item').length > 0`, 40000));
-    await h.evalJs(`document.querySelector('#setRail .rail-item[data-cat="sat"]').click()`);
-    assert.ok(await h.until(`!!document.querySelector('.srow.loc-row')`, 20000));
-    assert.match(await h.evalJs(`document.querySelector('.srow.loc-row').innerText`), /Location[\s\S]*Not used[\s\S]*Set location/);
+    await h.evalJs(`document.querySelector('#setRail .rail-item[data-cat="system"]').click()`);   // TASK-3346: the Location card is in System
+    assert.ok(await h.until(`!!document.querySelector('#setcard-location .srow.loc-row')`, 20000));
+    assert.match(await h.evalJs(`document.querySelector('#setcard-location .srow.loc-row').innerText`), /Location[\s\S]*Not used[\s\S]*Set location/);
     // TASK-3284 (Robert 2026-12-05): latitude and longitude are set through the Location row only, no direct edit rows
     assert.equal(await h.evalJs(`!!document.querySelector('.srow[data-key="satweatherlat"]') || !!document.querySelector('.srow[data-key="satweatherlon"]')`), false, 'Latitude and longitude have no direct edit row (set through the Location row)');
     assert.equal(await h.evalJs(`!!document.querySelector('.srow[data-key="ui_locationoptout"]')`), false, 'the flag is a hidden row');

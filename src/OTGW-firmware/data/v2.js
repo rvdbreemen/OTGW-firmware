@@ -961,6 +961,11 @@
       "credits": "Credits"
     },
     "sat": {
+      "loc_ptr_btn": "Settings",
+      "loc_ptr_btn_aria": "Open in Settings",
+      "loc_ptr_hint_set": "Set under Settings › Location.",
+      "loc_ptr_hint_unset": "Weather and sun position need it. Set it under Settings › Location.",
+      "loc_ptr_hint_off": "You chose not to use a location. Change it under Settings › Location.",
       "back": "Back",
       "continue": "Continue",
       "cancel": "Cancel",
@@ -1251,7 +1256,6 @@
         "boiler_data": "Boiler data",
         "thermostat_behaviour": "Thermostat behaviour",
         "room_temperature": "Room temperature",
-        "location_weather": "Location & weather",
         "summer_and_windows": "Summer and windows",
         "heating_curve": "Heating curve",
         "burner_cycling_pwm": "Burner cycling (PWM)",
@@ -1892,9 +1896,9 @@
       "sat_geo_detecting": "Detecting…",
       "sat_geo_error": "Location error",
       "sat_geo_hint": "Set your location under {{link}}, or let Home Assistant publish sat/sun_elevation.",
-      "sat_geo_link": "SAT Settings › Location & weather",
+      "sat_geo_link": "Settings › Location",
       "sat_sun_from_ha": "Sun position from Home Assistant (sat/sun_elevation): {{deg}}°. No location needed.",
-      "sat_sun_ha_weather_loc": "The weather fetch still needs a location, set under SAT Settings > Location & weather.",
+      "sat_sun_ha_weather_loc": "The weather fetch still needs a location, set under Settings › Location.",
       "sat_geo_timeout": "Location timed out",
       "sat_geo_unavailable": "Location unavailable",
       "sat_just_now": "Just now",
@@ -2298,7 +2302,7 @@
     // TASK-986: the SAT page polls /api/v2/sat/status only while it is visible.
     // Stop the poll on every navigation, then (re)arm it when entering the page.
     satPageStop();
-    if (p !== 'settings') { pendingReveal = ''; pendingRevealKey = ''; }   // a link into Settings reveals once, for that visit
+    if (p !== 'settings') { pendingReveal = ''; pendingRevealKey = ''; pendingRevealCard = ''; }   // a link into Settings reveals once, for that visit
     if (p === 'monitor') {
       // TASK-1312: re-assert the tab the user last clicked (validated against the tabs that exist),
       // unless the caller names the tab itself.
@@ -2614,7 +2618,7 @@
   function hdrStartFailed() {
     if (hdrFilled) return;
     var host = document.getElementById('hdrHost');
-    if (host) host.textContent = location.hostname + ' · v—';
+    if (host) host.textContent = location.hostname + ' · v' + '—';   // the lone placeholder, as everywhere else
     if (!hdrNet.ip && /^\d{1,3}(\.\d{1,3}){3}$/.test(location.hostname)) hdrNet.ip = location.hostname;
     renderHdrNet();
     hdrRetryArm();
@@ -4936,7 +4940,7 @@
   // TASK-3345: the SAT settings live on the SAT Settings tab in six topics behind a rail (the pattern of the Settings page). A topic is
   // [id, icon, title key, rail label key (null = the title), description key, cards]; a card is [title, keys]. satenabled is the SAT header
   // toggle, so no form shows it. A SAT key that no card lists lands in an 'Other' card of the Extras topic, so a new firmware setting is
-  // never hidden. The card titles stay as they were: tools.sat_geo_link ('SAT Settings > Location & weather') and the manual name them.
+  // never hidden. The Weather card starts with a pointer row to Settings > Location (TASK-3346); tools.sat_geo_link and the manual name that place.
   var SAT_TOPICS = [
     ['system', '🔧', 'h_mon.sat_topic_system', 'h_mon.sat_topic_system_short', 'h_mon.sat_topic_system_desc', [
       ['Your system', ['satsystem', 'satsource', 'satmanufacturer', 'satheatingmode']],
@@ -4953,8 +4957,8 @@
       ['Presets', ['satpresetcomfort', 'satpreseteco', 'satpresetaway', 'satpresetsleep', 'satpresetactivity',
                    'satpresethome', 'satpresetsync', 'satpresetsynctopic']]]],
     ['weather', '☀', 'h_mon.sat_topic_weather', 'h_mon.sat_topic_weather_short', 'h_mon.sat_topic_weather_desc', [
-      // TASK-3284: one card; the Location row (dialog) replaces the raw Latitude and Longitude rows, the keys stay in REST and MQTT
-      ['Location & weather', ['satweatherenable', 'satweatherinterval']],
+      // TASK-3346 (ADR-336): the first row of this card points to Settings > Location; latitude and longitude stay in REST and MQTT
+      ['Weather', ['satweatherenable', 'satweatherinterval']],
       ['Summer and windows', ['satsummersimmer', 'satsummerthreshold', 'satsummerminhours', 'satwindowdetect', 'satwindowminsec']],
       // Solar gain sits next to the location: without a sun elevation (computed from the Location row) solar gain is off
       ['Solar gain', ['satsolargain', 'satsolarminrise', 'satsolaroffset', 'satsolarminelev', 'satsolarfreezeint']]]],
@@ -5214,6 +5218,7 @@
     // network errors (400/800/1600/3200 ms, sequential, so the 2-in-flight cap holds).
     var my = ++setFetchSeq;
     fetchWithRetry(APIGW + 'v2/settings', undefined, 5).then(function (r) { return r.ok ? r.json() : null; }).then(function (j) {
+      if (my === setFetchSeq) setLandedSeq = my;   // TASK-3346: consumeReveal waits for this
       if (!j || my !== setFetchSeq) return;
       // settings come as { key: {value, type, ...}, ... } possibly nested under a root
       var src = j.settings || j;
@@ -5268,9 +5273,19 @@
   // scroll to a target in it. The scroll happens at the end of the render in which the target
   // exists (consumeReveal), so a slow settings or roster fetch cannot make it miss.
   var pendingReveal = '', pendingRevealKey = '';
+  // TASK-3346: a link to a whole card (the Location card) waits for the settings fetch that showPage('settings') starts: its landing rebuilds
+  // #setCols, so a focus set earlier would be lost. setLandedSeq is the newest fetch that has answered.
+  var pendingRevealCard = '', pendingRevealSeq = 0, setLandedSeq = 0;
   function selectSettingsCat(id, key) {
     setSearch = ''; var si = document.getElementById('setSearch'); if (si) si.value = '';
     setActiveCat = id; pendingReveal = id; pendingRevealKey = key || '';
+  }
+  // TASK-3346 (ADR-336): the Location lives in the Settings > System Location card. Used by every link that means 'change the location'.
+  function openLocationCard() {
+    selectSettingsCat('system');
+    showPage('settings');   // starts the settings fetch
+    pendingRevealCard = 'setcard-location'; pendingRevealSeq = setFetchSeq;
+    renderSettings();       // settings already loaded: the card shows now, the focus follows when the fetch has landed
   }
   function openSettingsGroup(id) {
     selectSettingsCat(id);
@@ -5280,8 +5295,11 @@
   function consumeReveal() {
     if (!pendingReveal) return;
     if (!Object.keys(setData).length) return;   // settings not loaded yet: the fetch's render comes back here
+    if (pendingRevealCard && setLandedSeq < pendingRevealSeq) return;   // the refetch is on its way: its render comes back here
     var card = null, wait = false;
-    if (pendingRevealKey) {
+    if (pendingRevealCard) {
+      card = document.getElementById(pendingRevealCard);
+    } else if (pendingRevealKey) {
       var rows = document.querySelectorAll('#setCols .srow');
       for (var i = 0; i < rows.length; i++) if (rows[i].dataset.key === pendingRevealKey) { card = rows[i]; break; }
     } else if (pendingReveal === 'sensors') {
@@ -5291,7 +5309,8 @@
     if (wait) return;
     var target = card || document.getElementById('setCols');
     if (target && target.scrollIntoView) target.scrollIntoView({ block: card ? 'center' : 'start' });
-    pendingReveal = ''; pendingRevealKey = '';
+    if (pendingRevealCard && card) { var hd = card.querySelector('h3'); if (hd && hd.focus) hd.focus(); }   // the heading is the focus target (tabindex -1)
+    pendingReveal = ''; pendingRevealKey = ''; pendingRevealCard = '';
   }
   // Selects (and scrolls to) the category that holds a refused field.
   function revealSettingsGroup(id, key) {
@@ -5314,7 +5333,7 @@
     function catKeys(id) {   // TASK-1012: never render internal onboarding flags
       return keysForCat(id, q).filter(function (k) { return !SET_HIDE_ROW[k] && !boardHidesKey(k); });
     }
-    function catShown(id) { return id === 'sat' ? keysForCat(id, q).length : catKeys(id).length; }
+    function catShown(id) { return id === 'sat' ? keysForCat(id, q).length : catKeys(id).length + (id === 'system' && locCardMatches(q) ? 1 : 0); }
     SET_CATS.forEach(function (c) {
       var n = catShown(c.id);
       if (!n) return;
@@ -5372,6 +5391,7 @@
         var whCard = wrap.querySelector('.set-group');
         if (whCard) whCard.appendChild(webhookTestRow());
       }
+      if (id === 'system' && locCardOn() && (!q || locCardMatches(q))) wrap.appendChild(locCard());   // TASK-3346: the one place to change the location
       if (id === 'system' && rtelCardShown()) wrap.appendChild(rtelCard());   // remote telemetry: own card, not a generic row; none without PSRAM
       cols.appendChild(wrap);
     });
@@ -5471,14 +5491,14 @@
           if (setData[k] && !satFieldShown(k)) { placed[k] = 1; return false; }   // TASK-1529, not into 'Other'
           return setData[k] && !SET_HIDE_ROW[k];
         });
-        var loc = g[0] === 'Location & weather' && !!(setData.satweatherlat && setData.satweatherlon);   // TASK-3227
+        var loc = g[0] === 'Weather' && !!(setData.satweatherlat && setData.satweatherlon);   // TASK-3346: the pointer row; not a setting, so not counted
         var sim = g[0] === 'Simulation' && !!setData.satsimulation;
         if (!keys.length && !loc && !sim) return;
         cards.push({ title: g[0], keys: keys, loc: loc, sim: sim });
         keys.forEach(function (k) { placed[k] = 1; keyTopic[k] = tp[0]; });
-        if (loc) { keyTopic.location = tp[0]; keyTopic.satweatherlat = tp[0]; keyTopic.satweatherlon = tp[0]; }
+        if (loc) { keyTopic.satweatherlat = tp[0]; keyTopic.satweatherlon = tp[0]; }
         if (sim) keyTopic.satsimulation = tp[0];
-        n += keys.length + (loc ? 1 : 0) + (sim ? 1 : 0);
+        n += keys.length + (sim ? 1 : 0);
       });
       return { def: tp, id: tp[0], cards: cards, n: n };
     });
@@ -5500,7 +5520,7 @@
     for (var i = 0; i < SAT_TOPICS.length; i++) {
       var cards = SAT_TOPICS[i][5];
       for (var c = 0; c < cards.length; c++) {
-        if (cards[c][1].indexOf(key) >= 0 || (key === 'location' && cards[c][0] === 'Location & weather')) return SAT_TOPICS[i][0];
+        if (cards[c][1].indexOf(key) >= 0) return SAT_TOPICS[i][0];
       }
     }
     return 'extras';
@@ -5570,7 +5590,7 @@
         var h = document.createElement('h3'); h.textContent = groupT(c.title); card.appendChild(h);
         var dk = SAT_GROUP_DESC[c.title];   // TASK-3014: a one-line explanation under the heading
         if (dk) { var dp = document.createElement('p'); dp.className = 'set-group-desc'; dp.textContent = t(dk); card.appendChild(dp); }
-        if (c.loc) card.appendChild(locSettingsRow());
+        if (c.loc) card.appendChild(satLocPointerRow());
         if (c.sim) card.appendChild(satSimRow());
         c.keys.forEach(function (k) { card.appendChild(settingRow(k)); });
         wrap.appendChild(card);
@@ -7826,13 +7846,12 @@
   }
   // The boiler link the connection panel shows (CONN.boiler.s from /v2/health).
   function satBoilerLinkDown() { return CONN.boiler.s === 'st-down'; }
-  // TASK-3345: two callers, two functions. 'Set up a source' (state paused_outside) opens the SAT Weather settings; the Technical
-  // hint 'Set your location under ...' opens the Location row. Both end on the Location row of the SAT Settings tab; while SAT is
-  // off its fields are locked, so the card heading gets the focus instead (satOpenSetting).
-  function satOpenWeatherSettings() { satOpenSetting('location'); }
-  function satOpenLocation() { satOpenSetting('location'); }
+  // TASK-3346: two callers, two destinations. 'Set up a source' (state paused_outside) opens the SAT Weather topic on its weather switch
+  // (the pointer row sits next to it); every location link (the Technical hint, the pointer button) opens the Settings > Location card.
+  function satOpenWeatherSettings() { satOpenSetting('satweatherenable'); }
+  function satOpenLocation() { openLocationCard(); }
   // Opens a SAT setting on the SAT Settings tab (TASK-3284): the row's control gets the focus; while SAT is off the
-  // fields are locked, so the card heading gets it instead.
+  // fields are locked, so the card heading gets it instead. Only a key of a SAT topic card: the Location has its own card in Settings.
   function satOpenSetting(key) {
     showPage('sat');
     var body = document.getElementById('satBody');
@@ -7842,7 +7861,7 @@
     var want = satTopicOf(key);
     if (want !== satTopic) { satTopic = want; if (setData) renderSatSettings(); }
     var row = document.querySelector('#satSetL4 .srow[data-key="' + key + '"]');
-    var input = row && (row.querySelector('input, select') || row.querySelector('.loc-rowbtn'));
+    var input = row && row.querySelector('input, select');
     var target = (input && !input.disabled) ? input : null;
     if (!target) {
       var grp = row ? row.closest('.set-group') : null;
@@ -9509,19 +9528,34 @@
     locAskedThisView = true;
     locOpenDialog();
   }
-  // Settings > SAT > Weather: the Location row (value, a hint, one button); Latitude and Longitude stay below as direct edit.
-  function locSettingsRow() {
+  // The Location row: value, a hint, one button. Two uses, one look (TASK-3346): the Settings > System Location card (the button opens the
+  // dialog) and the pointer row on top of the SAT Weather card (the button opens that card; it is not a setting: no data-key, never dirty).
+  function locCardOn() { return !!(setData.satweatherlat && setData.satweatherlon); }   // unknown settings: no card
+  function locCardMatches(q) { return !!q && locCardOn() && (t('loc.row_label').toLowerCase().indexOf(q) !== -1 || 'location'.indexOf(q) !== -1); }
+  function locCard() {
+    var card = document.createElement('section'); card.className = 'set-group'; card.id = 'setcard-location';
+    var h = document.createElement('h3'); h.textContent = t('loc.row_label'); h.setAttribute('tabindex', '-1'); card.appendChild(h);
+    card.appendChild(locRow(false));
+    return card;
+  }
+  function satLocPointerRow() { return locRow(true); }
+  function locRow(pointer) {
     var set = locIsSet(), out = !set && locOptedOut();
-    var row = document.createElement('div'); row.className = 'srow loc-row'; row.dataset.key = 'location';
+    var row = document.createElement('div'); row.className = 'srow loc-row';
     var lbl = document.createElement('div'); lbl.className = 'slbl';
     lbl.appendChild(document.createTextNode(t('loc.row_label')));
-    var hs = document.createElement('span'); hs.className = 'shint'; hs.textContent = t(set ? 'loc.row_hint_set' : out ? 'loc.row_hint_off' : 'loc.row_hint_unset'); lbl.appendChild(hs);
+    var hs = document.createElement('span'); hs.className = 'shint';
+    hs.textContent = pointer ? t(set ? 'sat.loc_ptr_hint_set' : out ? 'sat.loc_ptr_hint_off' : 'sat.loc_ptr_hint_unset')
+      : t(set ? 'loc.row_hint_set' : out ? 'loc.row_hint_off' : 'loc.row_hint_unset');
+    lbl.appendChild(hs);
     row.appendChild(lbl);
     var val = document.createElement('div'); val.className = 'loc-val';
     var txt = document.createElement('span'); txt.className = 'loc-val-txt';
     txt.textContent = set ? locFmt(Number(setData.satweatherlat.value)) + ', ' + locFmt(Number(setData.satweatherlon.value)) : t(out ? 'loc.row_not_used' : 'loc.row_not_set');
-    var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'loc-rowbtn'; btn.textContent = t(set ? 'loc.row_change' : 'loc.row_set');
-    btn.addEventListener('click', locOpenDialog);
+    var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'loc-rowbtn';
+    btn.textContent = pointer ? t('sat.loc_ptr_btn') : t(set ? 'loc.row_change' : 'loc.row_set');
+    if (pointer) btn.setAttribute('aria-label', t('sat.loc_ptr_btn_aria'));   // the visible word 'Settings' is inside the accessible name (WCAG 2.5.3)
+    btn.addEventListener('click', pointer ? satOpenLocation : locOpenDialog);
     val.appendChild(txt); val.appendChild(btn); row.appendChild(val);
     return row;
   }

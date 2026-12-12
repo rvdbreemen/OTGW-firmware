@@ -24,8 +24,8 @@ export const TOPICS = [
   { id: 'thermostat', short: 'Thermostat', title: 'Thermostat & presets', count: 12, cards: [
     ['Thermostat behaviour', ['satpushsetpoint', 'satfollowthermostat', 'satfireplace', 'satmqttfallback']],
     ['Presets', ['satpresetcomfort', 'satpreseteco', 'satpresetaway', 'satpresetsleep', 'satpresetactivity', 'satpresethome', 'satpresetsync', 'satpresetsynctopic']]] },
-  { id: 'weather', short: 'Weather', title: 'Weather & sun', count: 13, cards: [
-    ['Location & weather', ['location', 'satweatherenable', 'satweatherinterval']],
+  { id: 'weather', short: 'Weather', title: 'Weather & sun', count: 12, cards: [
+    ['Weather', ['satweatherenable', 'satweatherinterval']],
     ['Summer and windows', ['satsummersimmer', 'satsummerthreshold', 'satsummerminhours', 'satwindowdetect', 'satwindowminsec']],
     ['Solar gain', ['satsolargain', 'satsolarminrise', 'satsolaroffset', 'satsolarminelev', 'satsolarfreezeint']]] },
   { id: 'heating', short: 'Heating', title: 'Heating curve & burner', count: 16, cards: [
@@ -35,7 +35,7 @@ export const TOPICS = [
   { id: 'extras', short: 'Extras', title: 'Extras', count: 3, cards: [
     ['Simulation', ['satsimulation', 'satsimheatrate', 'satsimcoolrate']]] },
 ];
-export const ROWS = TOPICS.flatMap((t) => t.cards.flatMap((c) => c[1])).filter((k) => k !== 'location');   // keys that are settings
+export const ROWS = TOPICS.flatMap((t) => t.cards.flatMap((c) => c[1]));   // keys that are settings
 const LEFT_OUT = ['sattempstep', 'satvalveoffset', 'saterrormon', 'satflushtreshold', 'satweatherlat', 'satweatherlon', 'satthermalcoeff', 'sathpcycle'];
 
 // extra: more or fewer keys. { drop: [keys], add: { key: {value,type} } }
@@ -94,8 +94,8 @@ export async function seen(h) {
       return { topic: b.dataset.topic, lbl: l ? l.textContent : null, cnt: c ? c.textContent : null, active: b.classList.contains('active'), cur: b.getAttribute('aria-current'),
         dirty: !!b.querySelector('.ri-dirty') }; });
     var cards = [].map.call(document.querySelectorAll('#satSetL4 .set-group'), function (g) {
-      return [g.querySelector('h3').textContent, [].map.call(g.querySelectorAll('.srow'), function (r) { return r.dataset.key; })]; });
+      return [g.querySelector('h3').textContent, [].map.call(g.querySelectorAll('.srow:not(.loc-row)'), function (r) { return r.dataset.key; })]; });
     var head = document.querySelector('#satSetL4 .set-cat-title');
-    return JSON.stringify({ rail: rail, cards: cards, head: head ? head.textContent : '', rows: document.querySelectorAll('#satSetL4 .srow').length }); })()`));
+    return JSON.stringify({ rail: rail, cards: cards, head: head ? head.textContent : '', rows: document.querySelectorAll('#satSetL4 .srow:not(.loc-row)').length }); })()`));   // TASK-3346: the pointer row is not a setting
 }
 export const clickTopic = (h, id) => h.evalJs(`document.querySelector('#satSetRail .rail-item[data-topic="${id}"]').click()`);

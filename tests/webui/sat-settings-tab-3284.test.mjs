@@ -1,6 +1,6 @@
 // TASK-3284: the SAT page gets a fourth tab 'SAT Settings' (gear). Every SAT setting is on it, once, clustered in set-group cards
 // (TASK-3345: six topics behind a rail, one topic on show; the rows of a topic are read after clicking its rail item);
-// ONE simulation switch (Technical keeps the read-only values and a link); ONE 'Location & weather' card with a Change location
+// ONE simulation switch (Technical keeps the read-only values and a link); ONE 'Weather' card (the Location is a pointer row; its card is in Settings, TASK-3346) with a Change location
 // dialog that has a device-location tab on a secure page; the four settings no code reads are left out; the thermal-drop
 // coefficient is a read-only value on Technical. Real v2.html/v2.js in headless Chrome against a fake device (synthetic data).
 //
@@ -25,7 +25,7 @@ const CARDS = {
     'Thermostat behaviour': ['satpushsetpoint', 'satfollowthermostat', 'satfireplace', 'satmqttfallback'],
     'Presets': ['satpresetcomfort', 'satpreseteco', 'satpresetaway', 'satpresetsleep', 'satpresetactivity', 'satpresethome', 'satpresetsync', 'satpresetsynctopic'] },
   'Weather & sun': {
-    'Location & weather': ['location', 'satweatherenable', 'satweatherinterval'],
+    'Weather': ['satweatherenable', 'satweatherinterval'],
     'Summer and windows': ['satsummersimmer', 'satsummerthreshold', 'satsummerminhours', 'satwindowdetect', 'satwindowminsec'],
     'Solar gain': ['satsolargain', 'satsolarminrise', 'satsolaroffset', 'satsolarminelev', 'satsolarfreezeint'] },
   'Heating curve & burner': {
@@ -42,6 +42,7 @@ for (const k of [...new Set([...SHOWN, ...LEFT_OUT])]) SETTINGS[k] = { value: BO
 SETTINGS.satsource = { value: 1, type: 'i' }; SETTINGS.satweatherlat = { value: 52.09, type: 'f' }; SETTINGS.satweatherlon = { value: 5.12, type: 'f' };
 SETTINGS.satthermalcoeff = { value: '0.42', type: 'f' }; SETTINGS.satenabled = { value: 'true', type: 'b' };
 SETTINGS.satroomsource = { value: 0, type: 'i' };
+SETTINGS.hostname = { value: 'otgw', type: 's' };   // a System setting: without one the System category is empty and the Location card has no page
 const STATUS = { enabled: true, active: true, boiler_status: 'idle', target_temp: 20, room_temp: 19.5, simulation: false, sim_available: true };
 const device = (extra) => (m, p, s, body) => {
   if (p.endsWith('/v2/settings') && m === 'GET') return { settings: SETTINGS };
@@ -87,7 +88,7 @@ test('six topics, 14 cards; every setting once; the four dead settings, Latitude
       await topic(h, id);
       const got = JSON.parse(await h.evalJs(`(function(){ var out = {}, ids = [];
         [].forEach.call(document.querySelectorAll('#satSetL4 .set-group'), function (g) {
-          out[g.querySelector('h3').textContent] = [].map.call(g.querySelectorAll('.srow'), function (r) { ids.push(r.dataset.key); return r.dataset.key; }); });
+          out[g.querySelector('h3').textContent] = [].map.call(g.querySelectorAll('.srow:not(.loc-row)'), function (r) { ids.push(r.dataset.key); return r.dataset.key; }); });   // TASK-3346: the pointer row is not a setting
         return JSON.stringify({ title: document.querySelector('#satSetL4 .set-cat-title').textContent, out: out, ids: ids }); })()`));
       out[got.title.slice(got.title.indexOf(' ') + 1)] = got.out; ids.push(...got.ids);
     }
@@ -147,7 +148,7 @@ test('boiler on the bus: the switch refuses (409), reverts and says why', { skip
   } finally { await h2.close(); }
 });
 
-test('Location & weather: Change location opens the dialog; a secure page has the device-location tab (2 decimals, lat then lon)', { skip }, async () => {
+test('Location: Change location opens the dialog; a secure page has the device-location tab (2 decimals, lat then lon)', { skip }, async () => {
   const GEO = "try { Object.defineProperty(window, 'isSecureContext', { value: true }); Object.defineProperty(navigator, 'geolocation', { value: { getCurrentPosition: function (ok) { ok({ coords: { latitude: 52.0907, longitude: 5.1214 } }); } } }); } catch (e) {}";
   const h = await startPage({ api: (m, p, s, b) => (p.endsWith('/v2/settings') && m === 'POST') ? {} : device()(m, p, s, b), beforeScript: GEO });
   try {
@@ -171,13 +172,18 @@ test('Location & weather: Change location opens the dialog; a secure page has th
   } finally { await h2.close(); }
 });
 
-test('Settings tab location row opens the same dialog; the Weather card on Control has no Latitude row', { skip }, async () => {
+test('Settings Location card opens the same dialog; the SAT Weather card has no Latitude row, only the pointer', { skip }, async () => {
   const h = await startPage({ api: device() });
   try {
     await openSat(h, 'settings');
     await topic(h, 'weather');
-    await h.evalJs(`document.querySelector('#satSetL4 .srow[data-key="location"] button').click()`);
-    assert.ok(await h.until(`!!document.querySelector('#locDlg')`, 5000), 'dialog opens from the row');
+    assert.equal(await h.evalJs(`document.querySelectorAll('#satSetL4 .loc-row').length`), 1, 'one pointer row');
+    await h.evalJs(`window.OTGWv2.showPage('settings')`);
+    assert.ok(await h.until(`!!document.querySelector('#setRail .rail-item[data-cat="system"]')`, 8000), 'the System category is listed');
+    await h.evalJs(`document.querySelector('#setRail .rail-item[data-cat="system"]').click()`);
+    assert.ok(await h.until(`!!document.querySelector('#setcard-location .loc-rowbtn')`, 8000));
+    await h.evalJs(`document.querySelector('#setcard-location .loc-rowbtn').click()`);
+    assert.ok(await h.until(`!!document.querySelector('#locDlg')`, 5000), 'dialog opens from the card');
     assert.equal(await h.evalJs(`!!document.querySelector('.srow[data-key="satweatherlat"], .srow[data-key="satweatherlon"]')`), false);
   } finally { await h.close(); }
 });

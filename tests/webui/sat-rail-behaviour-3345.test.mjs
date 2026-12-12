@@ -58,7 +58,7 @@ test('R5 deep links: the Technical link, "Set up a source" and the location hint
       assert.deepEqual(v, { topic: 'extras', visible: true, focus: 'satSim' }, 'from ' + start);
     }
   } finally { await h.close(); }
-  // (c) state sub-line "Set up a source" (paused_outside) -> the Location row in Weather
+  // (c) state sub-line "Set up a source" (paused_outside) -> the weather switch in Weather (TASK-3346: the pointer row sits next to it)
   const ref = { status: { outside_temp_missing: true, active: false } };
   const h2 = await page(ref);
   try {
@@ -68,10 +68,10 @@ test('R5 deep links: the Technical link, "Set up a source" and the location hint
       await clickTopic(h2, start);
       await h2.evalJs(`document.querySelector('#satStateSub button').click()`);
       assert.equal(await active(h2), 'weather', 'Set up a source from ' + start);
-      assert.equal(await focused(h2), 'row:location:button', 'the Location control has the focus');
+      assert.equal(await focused(h2), 'row:satweatherenable:input', 'the weather switch has the focus');
     }
   } finally { await h2.close(); }
-  // (d) the Technical hint "SAT Settings > Location & weather" -> the Location row in Weather
+  // (d) the Technical hint "Settings > Location" -> the Location card in Settings (TASK-3346)
   const ref3 = { settings: makeSettings({ add: { satweatherlat: { value: '0', type: 'f' }, satweatherlon: { value: '0', type: 'f' }, ui_locationoptout: { value: 'true', type: 'b' } } }),
     status: { sun_elevation_source: 'calc' }, weather: { enabled: true, latitude: 0, longitude: 0 } };
   // on a plain-HTTP page the browser location is unusable, which is when the hint shows (sat-weather-hint-link.test.mjs does the same)
@@ -81,7 +81,7 @@ test('R5 deep links: the Technical link, "Set up a source" and the location hint
     assert.ok(await h3.until(`!!document.querySelector('#satLocHint button')`, 15000), 'the hint link shows');
     await clickTopic(h3, 'extras');
     await h3.evalJs(`document.querySelector('#satLocHint button').click()`);
-    assert.equal(await active(h3), 'weather'); assert.equal(await focused(h3), 'row:location:button');
+    assert.ok(await h3.until(`document.getElementById('page-settings').classList.contains('active') && document.activeElement === document.querySelector('#setcard-location h3')`, 8000), 'the Location card heading in Settings has the focus');
     assert.deepEqual(h3.exceptions, [], 'no page exception');
   } finally { await h3.close(); }
 });

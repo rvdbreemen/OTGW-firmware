@@ -55,8 +55,8 @@ test('R2 content: every topic shows exactly the cards and rows of the proposal, 
       assert.equal(s.head.slice(s.head.indexOf(' ') + 1), t.title, t.id + ' header');
       assert.deepEqual(s.cards.map((c) => c[0]), t.cards.map((c) => c[0]), t.id + ' cards in order');
       for (let i = 0; i < t.cards.length; i++) {
-        const want = t.cards[i][1].filter((k) => k !== 'location' && k !== 'satsimulation');   // the dialog row and the switch row have no plain control
-        assert.deepEqual(s.cards[i][1].filter((k) => k !== 'location' && k !== 'satsimulation').sort(), want.slice().sort(), t.id + ' rows of ' + t.cards[i][0]);
+        const want = t.cards[i][1].filter((k) => k !== 'satsimulation');   // the switch row has no plain control
+        assert.deepEqual(s.cards[i][1].filter((k) => k !== 'satsimulation').sort(), want.slice().sort(), t.id + ' rows of ' + t.cards[i][0]);
       }
       assert.equal(+item.cnt, t.count, t.id + ' count');
       assert.equal(s.rows, t.count, t.id + ' rows on screen');

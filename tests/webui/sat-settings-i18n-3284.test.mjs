@@ -15,9 +15,10 @@ const TOPIC_KEYS = ['h_mon.sat_rail_aria', 'h_mon.sat_topic_dirty', ...TOPICS.fl
 // words that are the same in English and in the language (German 'System', 'Thermostat', 'Extras')
 const SAME = { nl: [], de: ['h_mon.sat_topic_system_short', 'h_mon.sat_topic_thermostat_short', 'h_mon.sat_topic_extras'], el: [] };
 const NEW = ['h_mon.sv_settings', 'h_mon.sv_settings_sub', 'h_mon.sat_change_loc', 'h_mon.sat_sim_link', ...TOPIC_KEYS,
-  'tools.kv_thermal_coeff', 'tools.sat_geo_hint', 'tools.sat_geo_link', 'tools.sat_sun_ha_weather_loc', 'loc.tab_gps', 'loc.gps_help', 'loc.gps_btn',
-  ...['your_system', 'boiler_data', 'thermostat_behaviour', 'room_temperature', 'location_weather', 'summer_and_windows', 'heating_curve', 'burner_cycling_pwm'].map((g) => 'settings.group.' + g)];
-const GONE = ['h_mon.sat_band_setup', 'h_mon.sat_band_room', 'h_mon.sat_band_curve', 'h_mon.sat_band_extras', 'h_mon.sat_detect_loc', 'h_mon.sat_settings_head', 'h_mon.sat_tuning_head', 'tools.sat_geo_needs_https', 'tools.sat_geo_save_failed'];
+  'tools.kv_thermal_coeff', 'tools.sat_geo_hint', 'tools.sat_geo_link', 'tools.sat_sun_ha_weather_loc', 'sat.loc_ptr_btn', 'sat.loc_ptr_btn_aria', 'sat.loc_ptr_hint_set', 'sat.loc_ptr_hint_unset', 'sat.loc_ptr_hint_off', 'loc.tab_gps', 'loc.gps_help', 'loc.gps_btn',
+  ...['your_system', 'boiler_data', 'thermostat_behaviour', 'room_temperature', 'summer_and_windows', 'heating_curve', 'burner_cycling_pwm'].map((g) => 'settings.group.' + g)];
+const GONE = ['h_mon.sat_band_setup', 'h_mon.sat_band_room', 'h_mon.sat_band_curve', 'h_mon.sat_band_extras', 'h_mon.sat_detect_loc', 'h_mon.sat_settings_head', 'h_mon.sat_tuning_head', 'tools.sat_geo_needs_https', 'tools.sat_geo_save_failed',
+  'settings.group.location_weather'];   // TASK-3346: the card is called Weather; the Location is a card in Settings
 test('English: every new text is built in, every removed one is gone', () => {
   for (const k of NEW) assert.ok(i18nString(k), 'en ' + k);
   for (const k of GONE) assert.equal(i18nString(k), undefined, 'en still has ' + k);
