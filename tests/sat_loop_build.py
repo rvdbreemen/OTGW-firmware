@@ -78,7 +78,7 @@ def real_types() -> str:
     incs = "\n".join(f'#include "{h}"' for h in (
         "SATtypes.h", "boards.h", "OTDirecttypes.h", "localRecording.h", "Devicetypes.h", "Hardwaretypes.h", "Networktypes.h", "PICtypes.h",
         "OTBustypes.h", "MQTTstuff.h", "Flashtypes.h", "debugStuff.h", "Uptimetypes.h", "NTPtypes.h", "Sensorstypes.h", "S0types.h", "Outputstypes.h",
-        "Webhooktypes.h", "UItypes.h"))
+        "Webhooktypes.h", "UItypes.h", "Locationtypes.h"))
     incs = incs.replace('#include "debugStuff.h"', _debug_stuff_host())
     return defs + "\n" + incs + "\n" + enums + "\n" + mid + "\n" + state + "\nstatic OTGWState state;\n" + sett + "\nstatic OTGWSettings settings;\n"
 

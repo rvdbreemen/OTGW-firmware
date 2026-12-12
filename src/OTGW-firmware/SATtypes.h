@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : SATtypes.h
-**  Version  : v2.0.0-beta.616
+**  Version  : v2.0.0-beta.617
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -583,8 +583,7 @@ struct SATSection {
   uint8_t  iManufacturer      = SAT_MFR_AUTO; // User-confirmed manufacturer (0=auto-detect)
   // Weather data (Open-Meteo API, Task #50)
   bool     bWeatherEnable     = false;  // Enable weather data fetching
-  float    fWeatherLat        = 0.0f;   // Latitude (from browser geolocation or manual)
-  float    fWeatherLon        = 0.0f;   // Longitude
+  // Latitude and longitude moved to settings.location (Locationtypes.h, TASK-3341, ADR-336)
   uint16_t iWeatherInterval   = 900;    // Poll interval in seconds (default 15 min, min 5 min)
   // Power/energy (Task #45)
   float    fBoilerCapacity    = 24.0f;  // Boiler capacity in kW (for power calculation)

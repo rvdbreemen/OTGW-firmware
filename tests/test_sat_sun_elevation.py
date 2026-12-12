@@ -119,13 +119,13 @@ class SunElevation(unittest.TestCase):
 
 
 STEP_MAIN = r"""
-struct SatS { float fWeatherLat = 0, fWeatherLon = 0; }; struct Sett { SatS sat; };
+struct LocS { float fLat = 0, fLon = 0; }; struct Sett { LocS location; };   // settings.location (TASK-3341)
 struct SatT { float fSunElevation = 0; bool bSunElevationValid = false, bSunElevationLocal = false; uint32_t iSunElevLastMs = 0, iSunElevExtMs = 0; };
 struct Stt { SatT sat; };
 static Sett settings; static Stt state;
 // usage: t.exe lat lon  then steps: E:now:elev (external value) | S:now:ntp:epoch (satSunElevationStepAt)
 int main(int argc, char** argv) {
-  settings.sat.fWeatherLat = (float)atof(argv[1]); settings.sat.fWeatherLon = (float)atof(argv[2]);
+  settings.location.fLat = (float)atof(argv[1]); settings.location.fLon = (float)atof(argv[2]);
   unsigned long last = 0;
   for (int i = 3; i < argc; i++) {
     unsigned long now; int ntp; long long ep; float el;

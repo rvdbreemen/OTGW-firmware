@@ -34,7 +34,8 @@ class LocationOptOut(unittest.TestCase):
     def test_settings_file_write_and_read(self):
         st = read("settingStuff.ino")
         self.assertIn('writeJsonBoolKV(file, F("ui_locationoptout"), settings.ui.bLocationOptOut);', st)
-        self.assertRegex(st, r'strcasecmp_P\(field, PSTR\("ui_locationoptout"\)\)==0\)\s+settings\.ui\.bLocationOptOut = EVALBOOLEAN\(newValue\);')
+        # TASK-3341: the setter is a block now (it also empties the location, see tests/test_location_setting_3341.py)
+        self.assertRegex(st, r'strcasecmp_P\(field, PSTR\("ui_locationoptout"\)\) == 0\) \{(?:\s*//[^\n]*)*\s+settings\.ui\.bLocationOptOut = EVALBOOLEAN\(newValue\);')
 
     def test_rest_get_and_post_whitelist(self):
         rest = read("restAPI.ino")

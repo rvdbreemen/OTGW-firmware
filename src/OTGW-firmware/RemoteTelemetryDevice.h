@@ -770,6 +770,7 @@ void remoteTelemetryEvBle(uint8_t slot, float temperature, float humidity, uint8
 
 void remoteTelemetryEvSetting(const char *field, const char *value) {
   if (!remoteTelemetryActive) return;
+  field = rtel::locationWireName(field);   // TASK-3341 (ADR-336): the location keeps its old wire name; the one translation for both emit points
   char red[REMOTE_TELEMETRY_EV_TEXT_MAX + 1];
   diagRedactSetting(field, value ? value : "", red, sizeof(red));
   RemoteTelemetryEv e;
@@ -1626,11 +1627,14 @@ static void remoteTelemetrySettingsSnapshot() {
   size_t len;
   bool cut;
   // M7: a line longer than the buffer is read to its end (rtel::snapshotReadLine); its tail is never parsed as the next key.
+  rtel::SnapshotLocation loc;   // TASK-3341 (ADR-336): the file holds both location pairs, the snapshot reports one
   while (rtel::snapshotReadLine([&f]() { return f.read(); }, line, sizeof(line), len, cut)) {
     if (!rtel::snapshotParseLine(line, cut, key, sizeof(key), val, sizeof(val))) continue;
+    if (loc.hold(key, val)) continue;
     remoteTelemetryEvSetting(key, val);
     n++;
   }
+  n += loc.release([](const char *k, const char *v) { remoteTelemetryEvSetting(k, v); });
   f.close();
   char end[16];
   snprintf_P(end, sizeof(end), PSTR("end %u"), n);

@@ -22,6 +22,7 @@ static float locTenth(float v) { return v; }   // the code before TASK-3423 P4: 
 static float locTenth(float v) { return diagLocationTenth(v); }
 #endif
 #include "RemoteTelemetryCodec.h"
+#include "RemoteTelemetrySnapshot.h"
 
 using namespace rtel;
 
@@ -91,6 +92,7 @@ static void textEvent(uint8_t type, const char *t) {
 }
 
 static void settingEvent(const char *field, const char *value) {
+  field = rtel::locationWireName(field);   // TASK-3341 (ADR-336): remoteTelemetryEvSetting() translates the location keys first
   char red[200];
   diagRedactSetting(field, value, red, sizeof red);
   std::string p;
@@ -167,6 +169,9 @@ int main() {
   settingEvent("NTPhostname", "ntp.thuis.example");
   settingEvent("SATweatherlat", "52.3702");
   settingEvent("SATweatherlon", "4.8951");
+  settingEvent("locationlat", "52.3702");      // TASK-3341: the new keys and the lower-case REST alias go out under the same wire names, at 0.1 degree
+  settingEvent("satweatherlon", "4.8951");
+  settingEvent("locationlon", "4.8951");
   settingEvent("SATtargettemp", "21.5");
   // firmware events: only the extension
   {

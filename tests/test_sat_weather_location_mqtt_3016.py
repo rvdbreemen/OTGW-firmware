@@ -121,8 +121,8 @@ class TState(unittest.TestCase):
             return
         code = COMMON + r"""
 struct SATShadowF { float last; unsigned nextRepublishMs; bool valid; unsigned char epoch; };
-struct SatSettings { float fWeatherLat = 52.3702f; float fWeatherLon = 4.8952f; };
-struct Settings { SatSettings sat; }; static Settings settings;
+struct LocationSettings { float fLat = 52.3702f; float fLon = 4.8952f; };   // settings.location (TASK-3341)
+struct Settings { LocationSettings location; }; static Settings settings;
 static constexpr float SAT_EPS_COORD = """ + eps.group(1) + r""";
 static bool publishIfChangedF(const char* topic, float v, SATShadowF& sh, float eps, int dec, bool retained) {
   char b[96]; snprintf(b, sizeof b, "%s|%.*f|%s|%g", topic, dec, v, retained ? "retained" : "volatile", eps);

@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.0-beta.616
+**  Version  : v2.0.0-beta.617
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -4676,9 +4676,13 @@ void sendDeviceSettings()
   addBool(F("satweatherenable"), settings.sat.bWeatherEnable, "b");
   {
     char tmpBuf[12];
-    dtostrf(settings.sat.fWeatherLat, 1, 4, tmpBuf);
+    // TASK-3341 (ADR-336): the location lives in settings.location. Both key pairs are returned: the new pair, and the old pair for
+    // a client from before the change (a POST under either name sets the same value).
+    dtostrf(settings.location.fLat, 1, 4, tmpBuf);
+    addNum(F("locationlat"), tmpBuf, "f", -90, 90);
     addNum(F("satweatherlat"), tmpBuf, "f", -90, 90);
-    dtostrf(settings.sat.fWeatherLon, 1, 4, tmpBuf);
+    dtostrf(settings.location.fLon, 1, 4, tmpBuf);
+    addNum(F("locationlon"), tmpBuf, "f", -180, 180);
     addNum(F("satweatherlon"), tmpBuf, "f", -180, 180);
   }
   addInt(F("satweatherinterval"), settings.sat.iWeatherInterval, "i", 300, 3600);
@@ -4942,6 +4946,7 @@ static const char* const PROGMEM knownSettings[] = {
   "ui_onboarded",
   "updatecheck", "updatecheckasked", "updatecheckbeta",   // TASK-2023
   "ui_locationoptout",   // TASK-3227
+  "locationlat", "locationlon",   // TASK-3341 (ADR-336): the new keys; satweatherlat/satweatherlon above stay as aliases
   "remotetelemetry",   // TASK-2937: NVS, applied by remoteTelemetryRequestOptIn()
   "remotetelemetryresetid",   // TASK-3135 (review S1): ADR-302 new telemetry ID; handled in postSettings() before updateSetting(), but isKnownSetting() runs first
   "webhookcontenttype", "webhookenable", "webhookenabled",

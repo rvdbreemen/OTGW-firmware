@@ -3594,11 +3594,11 @@ static uint8_t satSunElevationSource(uint32_t extMs, bool valid, bool local, uin
 static void satSunElevationStepAt(uint32_t now, bool ntpSet, int64_t epoch)
 {
   if (satSunElevationExternalFresh(state.sat.iSunElevExtMs, now)) return;   // external wins while fresh
-  if (!ntpSet || (settings.sat.fWeatherLat == 0.0f && settings.sat.fWeatherLon == 0.0f)) {
+  if (!ntpSet || (settings.location.fLat == 0.0f && settings.location.fLon == 0.0f)) {
     if (state.sat.bSunElevationValid && (uint32_t)(now - state.sat.iSunElevLastMs) > 3600000UL) state.sat.bSunElevationValid = false;
     return;
   }
-  state.sat.fSunElevation = satSunElevationDeg(settings.sat.fWeatherLat, settings.sat.fWeatherLon, epoch);
+  state.sat.fSunElevation = satSunElevationDeg(settings.location.fLat, settings.location.fLon, epoch);
   state.sat.bSunElevationValid = true;
   state.sat.bSunElevationLocal = true;
   state.sat.iSunElevLastMs = now ? now : 1;
@@ -5931,8 +5931,8 @@ void satPublishMQTT()
   publishIfChangedF(F("sat/max_pressure"),        settings.sat.fMaxPressure,       s_max_pressure,        SAT_EPS_PRESSURE,    1, true);
   publishIfChangedF(F("sat/max_pressure_drop"),   settings.sat.fMaxPressureDrop,   s_max_pressure_drop,   SAT_EPS_PRESSURE,    2, true);
   // TASK-3016: the weather location as retained state (Robert 2026-11-21). Personal data: the coordinates sit on the broker; docs/api/MQTT.md says so.
-  publishIfChangedF(F("sat/weather_lat"),         settings.sat.fWeatherLat,        s_weather_lat,         SAT_EPS_COORD,       4, true);
-  publishIfChangedF(F("sat/weather_lon"),         settings.sat.fWeatherLon,        s_weather_lon,         SAT_EPS_COORD,       4, true);
+  publishIfChangedF(F("sat/weather_lat"),         settings.location.fLat,          s_weather_lat,         SAT_EPS_COORD,       4, true);
+  publishIfChangedF(F("sat/weather_lon"),         settings.location.fLon,          s_weather_lon,         SAT_EPS_COORD,       4, true);
   publishIfChangedF(F("sat/preset_comfort"),      settings.sat.fPresetComfort,     s_preset_comfort,      SAT_EPS_TEMP,        1, true);
   publishIfChangedF(F("sat/preset_eco"),          settings.sat.fPresetEco,         s_preset_eco,          SAT_EPS_TEMP,        1, true);
   publishIfChangedF(F("sat/preset_away"),         settings.sat.fPresetAway,        s_preset_away,         SAT_EPS_TEMP,        1, true);

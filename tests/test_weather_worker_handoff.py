@@ -164,8 +164,10 @@ struct WeatherState {
 struct SatState { WeatherState weather; };
 struct OtgwState { SatState sat; };
 static OtgwState state;
-struct SatSettings { bool bWeatherEnable = true; float fWeatherLat = 52.1f, fWeatherLon = 6.2f; uint16_t iWeatherInterval = 900; };
-struct Settings { SatSettings sat; };
+struct SatSettings { bool bWeatherEnable = true; uint16_t iWeatherInterval = 900;
+  float fWeatherLat = 52.1f, fWeatherLon = 6.2f; };   // legacy: only the code from before TASK-3341 reads these
+struct LocationSettings { float fLat = 52.1f, fLon = 6.2f; };   // settings.location, TASK-3341 (ADR-336)
+struct Settings { SatSettings sat; LocationSettings location; };
 static Settings settings;
 struct { float Toutside = 0.0f; } OTcurrentSystemState;
 // TASK-1897: stands in for SATcontrol.ino satOtOutsideFresh() (MsgID 27 stamped by a live Read-Ack < 1 h ago); the
@@ -201,6 +203,7 @@ static const char kWeatherUrlFmt[] = "http://x/?lat=%.4f&lon=%.4f";
 static const uint16_t WEATHER_POLL_MIN_SEC = 300;
 static const uint32_t WEATHER_FIRST_RETRY_MS = 60000UL;
 
+%LOCSHIM%
 #include "weather_cut.inc"
 
 static void runWorker(const std::string& body, int code) {
@@ -319,6 +322,42 @@ int main(int argc, char** argv) {
   P("c7_fresh_ahead_still_skips", c6(true, 5.34f));   // the TASK-1897 saving stays while MsgID 27 has > 10 min left
   g_otFresh = false; OTcurrentSystemState.Toutside = 0.0f;
 
+  // ---- C8 TASK-3341 (ADR-336 decision 6): a location change starts a fetch for the new place within 60 s; a change to 0,0 starts none
+  auto c8wait = [&](uint32_t limitMs) -> long {   // loop passes every 500 ms; returns the ms until a worker request, or -1
+    int before = g_createCalls;
+    for (uint32_t t = 0; t <= limitMs; t += 500) { weatherLoop(); if (g_createCalls > before) return (long)t; g_ms += 500; }
+    return -1L;
+  };
+  state.sat.weather.bValid = true; g_otFresh = false; g_otNearExpiry = false; OTcurrentSystemState.Toutside = 0.0f;
+  g_due = false; g_ms = 900000UL; _wxFirstRetryMs = 0;
+  P("c8_idle_no_fetch", c8wait(60000));                       // nothing moved: no fetch (valid weather, poll timer not due)
+  settings.location.fLat = 51.0f; weatherLocationChanged();
+  P("c8_fetch_after_ms", c8wait(60000));
+  P("c8_request_lat", _wxWork.fReqLat);
+  P("c8_request_lon", _wxWork.fReqLon);
+  runWorker(json, 200); weatherConsumeResult();
+  settings.location.fLat = 48.2f; weatherLocationChanged(); g_ms += 1000;       // a lat and a lon that arrive as two writes
+  settings.location.fLon = 16.37f; weatherLocationChanged();
+  int b0 = g_createCalls;
+  P("c8_burst_after_ms", c8wait(60000));
+  P("c8_burst_lat", _wxWork.fReqLat);
+  P("c8_burst_lon", _wxWork.fReqLon);
+  runWorker(json, 200); weatherConsumeResult();
+  P("c8_burst_workers", g_createCalls - b0);
+  P("c8_no_second_fetch", c8wait(60000));
+  settings.location.fLat = 0.0f; settings.location.fLon = 0.0f; weatherLocationChanged();
+  P("c8_zero_no_fetch", c8wait(60000));
+  settings.location.fLat = 41.0f; settings.location.fLon = -3.0f;               // a place back WITHOUT a change call: nothing is pending any more
+  P("c8_zero_pending_cleared", c8wait(60000));
+  settings.location.fLat = 40.0f; settings.location.fLon = -3.7f;
+  P("c8_busy_start", weatherRequestFetch());                  // a worker is running
+  weatherLocationChanged();
+  P("c8_busy_waits", c8wait(20000));                          // no second worker while one runs
+  runWorker(json, 200); weatherConsumeResult();
+  P("c8_busy_then_fetch", c8wait(60000));
+  P("c8_busy_lat", _wxWork.fReqLat);
+  runWorker(json, 200); weatherConsumeResult();
+
   // ---- manual fetch dumps once on consume
   g_dumps = 0;
   weatherFetchOpenMeteoNow();
@@ -346,9 +385,12 @@ def cut(src: str) -> str:
 
 
 def run_harness(workdir: Path):
-    (workdir / "weather_cut.inc").write_text(cut(read(WEATHER_INO)), encoding="utf-8")
+    cut_text = cut(read(WEATHER_INO))
+    (workdir / "weather_cut.inc").write_text(cut_text, encoding="utf-8")
     cpp = workdir / "handoff_host.cpp"
-    cpp.write_text(STUB, encoding="utf-8")
+    # code from before TASK-3341 has no weatherLocationChanged(): a no-op stands in, so the C8 cases fail on behaviour, not on the compile
+    shim = "" if "void weatherLocationChanged()" in cut_text else "static void weatherLocationChanged() {}"
+    cpp.write_text(STUB.replace("%LOCSHIM%", shim), encoding="utf-8")
     exe = compile_cpp(cpp, workdir / "handoff_host.exe")
     if exe is None:
         return None
@@ -453,6 +495,33 @@ class Compiled(unittest.TestCase):
         o = self.out
         self.assertEqual(o["c7_near_expiry_fetches"], 1, "no weather fetch in the last 10 min of MsgID 27")
         self.assertEqual(o["c7_fresh_ahead_still_skips"], 0, "the TASK-1897 API saving is lost")
+
+    def test_c8_location_change_fetches_the_new_place_within_60s(self):
+        # TASK-3341 (ADR-336 decision 6). Red on origin/dev e737f1596: the fetch waited for the 15 min poll.
+        o = self.out
+        self.assertEqual(o["c8_idle_no_fetch"], -1, "a fetch started with no location change")
+        self.assertTrue(0 <= o["c8_fetch_after_ms"] <= 60000, "no fetch within 60 s of a location change: %r" % o["c8_fetch_after_ms"])
+        self.assertAlmostEqual(o["c8_request_lat"], 51.0, places=3)        # the request carries the new place
+        self.assertAlmostEqual(o["c8_request_lon"], 6.2, places=3)
+
+    def test_c8_a_lat_and_a_lon_written_apart_make_one_fetch_for_the_final_place(self):
+        o = self.out
+        self.assertTrue(0 <= o["c8_burst_after_ms"] <= 60000)
+        self.assertEqual(o["c8_burst_workers"], 1)
+        self.assertAlmostEqual(o["c8_burst_lat"], 48.2, places=3)
+        self.assertAlmostEqual(o["c8_burst_lon"], 16.37, places=3)
+        self.assertEqual(o["c8_no_second_fetch"], -1, "the same change fetched twice")
+
+    def test_c8_a_change_to_0_0_starts_no_fetch(self):
+        self.assertEqual(self.out["c8_zero_no_fetch"], -1)
+        self.assertEqual(self.out["c8_zero_pending_cleared"], -1, "the request of the 0,0 change stayed pending and fired for the next place")
+
+    def test_c8_a_change_while_a_worker_runs_is_fetched_after_it(self):
+        o = self.out
+        self.assertEqual(o["c8_busy_start"], 1)
+        self.assertEqual(o["c8_busy_waits"], -1, "a second worker started while one was running")
+        self.assertTrue(0 <= o["c8_busy_then_fetch"] <= 60000)
+        self.assertAlmostEqual(o["c8_busy_lat"], 40.0, places=3)
 
     def test_manual_fetch_dumps_once(self):
         self.assertEqual(self.out["manual_dumps"], 1)

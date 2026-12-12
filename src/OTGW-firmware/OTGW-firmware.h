@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.h
-**  Version  : v2.0.0-beta.616
+**  Version  : v2.0.0-beta.617
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -192,6 +192,7 @@ inline const char* CSTR(char* x) { return x ? x : ""; }
 #include "Outputstypes.h"
 #include "Webhooktypes.h"
 #include "UItypes.h"
+#include "Locationtypes.h"
 
 
 // Forward declarations for heap monitoring (defined in helperStuff.ino)
@@ -421,6 +422,7 @@ extern bool picSettingsCycleActive;  // PIC settings readout cycle flag (OTGW-Co
 // SAT Weather forward declarations — defined in SATweather.ino
 void weatherLoop();
 void weatherFetch();
+void weatherLocationChanged();   // TASK-3341: a location change reaches the weather fetch within 60 s (SATweather.ino)
 void weatherSendStatusJSON();
 void weatherPublishMQTT();
 
@@ -899,6 +901,7 @@ struct OTGWSettings {
   OutputsSection      outputs;
   WebhookSection      webhook;
   UISection           ui;
+  LocationSection     location;   // TASK-3341 (ADR-336): latitude and longitude of the home
   PICBootSection     picBoot;
   SATSection          sat;
 #if defined(HAS_DIRECT_OT) && HAS_DIRECT_OT

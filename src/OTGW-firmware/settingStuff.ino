@@ -1,7 +1,7 @@
 /*
 ***************************************************************************  
 **  Program  : settingsStuff
-**  Version  : v2.0.0-beta.616
+**  Version  : v2.0.0-beta.617
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -443,8 +443,11 @@ bool writeSettings(bool show)
   writeJsonFloatKV(file, F("SATmaxpressdrop"), settings.sat.fMaxPressureDrop);
   writeJsonIntKV(file, F("SATmanufacturer"), settings.sat.iManufacturer);
   writeJsonBoolKV(file, F("SATweatherenable"), settings.sat.bWeatherEnable);
-  writeJsonFloatKV(file, F("SATweatherlat"), settings.sat.fWeatherLat, 5);
-  writeJsonFloatKV(file, F("SATweatherlon"), settings.sat.fWeatherLon, 5);
+  // TASK-3341 (ADR-336): the new keys first (2 decimals), then the old keys with the same location, so a downgrade keeps it (2.0.x dual-write)
+  writeJsonFloatKV(file, F("locationlat"), settings.location.fLat);
+  writeJsonFloatKV(file, F("locationlon"), settings.location.fLon);
+  writeJsonFloatKV(file, F("SATweatherlat"), settings.location.fLat, 5);
+  writeJsonFloatKV(file, F("SATweatherlon"), settings.location.fLon, 5);
   writeJsonIntKV(file, F("SATweatherinterval"), settings.sat.iWeatherInterval);
   writeJsonFloatKV(file, F("SATboilercapacity"), settings.sat.fBoilerCapacity);
   writeJsonFloatKV(file, F("SATdhwcapacity"), settings.sat.fDhwCapacity);
@@ -601,6 +604,8 @@ bool writeSettings(bool show)
 // Absent on a 1.x.x config (predates ADR-106) -> readSettings defaults to legacy topics.
 static bool g_sawLegacyTopicsKey = false;
 static bool g_satCphOutOfSet = false;    // TASK-1375: set when the file carried a SATcyclesperhour other than 3 or 4; the deferred flush then rewrites the snapped value
+static bool g_sawLocationLat = false;    // TASK-3341 (ADR-336): set when locationlat is parsed; the old SATweatherlat is then ignored in this file
+static bool g_sawLocationLon = false;    // TASK-3341: same for locationlon
 static bool g_sawSatFollowKey = false;   // TASK-1259: set when SATfollowthermostat is parsed; its absence means "default to the push-setpoint value"
 static bool g_sawOtdOhMarkerKey = false;   // TASK-1961: set when OTDohpicdefault is parsed; absent = OH not yet migrated to 1
 static bool g_sawSatBlePinOnlyMarkerKey = false;   // TASK-3011: set when SATblepinonly is parsed; absent = BLE pin/failover not yet migrated
@@ -647,6 +652,8 @@ void readSettings(bool show)
   g_bleRefusedNoPsram = false;   // TASK-2025: set by the setter when a stored true is refused (no PSRAM)
   g_satCphOutOfSet = false;      // TASK-1375: same sentinel pattern for SATcyclesperhour
   g_sawSatFollowKey = false;     // TASK-1259: same sentinel pattern for SATfollowthermostat
+  g_sawLocationLat = false;      // TASK-3341: same sentinel pattern for the new location keys (they win over the old SATweather keys)
+  g_sawLocationLon = false;
   g_sawOtdOhMarkerKey = false;   // TASK-1961: same sentinel pattern for the OH=1 migration marker
   g_sawSatPwmMarginMarkerKey = false;   // TASK-2005: same sentinel pattern for the switch margin migration
   g_sawSatBlePinOnlyMarkerKey = false;  // TASK-3011: same sentinel pattern for the BLE pin/failover migration
@@ -966,6 +973,22 @@ static uint64_t settingsFingerprint(const void* data, size_t len)
   return ((uint64_t)h2 << 32) | h1;
 }
 
+// TASK-3341 (ADR-336): what a changed location sets going, called by updateSetting() after its no-op check. latWas/lonWas are the values
+// from before the cascade; locationCleared says the opt-out emptied the location (the field that was written is then ui_locationoptout,
+// so the two location items go out here, under the wire names). Slice B adds the device-record sync to this one place.
+static void locationChangedApply(float latWas, float lonWas, bool locationCleared)
+{
+  (void)locationCleared;
+  if (settings.location.fLat == latWas && settings.location.fLon == lonWas) return;
+  weatherLocationChanged();   // a fetch for the new place within 60 s; none for 0,0 (SATweather.ino)
+#if HAS_REMOTE_TELEMETRY
+  if (locationCleared) {
+    remoteTelemetryEvSetting("SATweatherlat", "0");
+    remoteTelemetryEvSetting("SATweatherlon", "0");
+  }
+#endif
+}
+
 //=======================================================================
 void updateSetting(const char *field, const char *newValue)
 { //do not just trust the caller to do the right thing, server side validation is here!
@@ -994,6 +1017,8 @@ void updateSetting(const char *field, const char *newValue)
   // nested update on another task cannot overwrite it (TASK-3405). Every change confined to one 32-bit word is
   // detected; a change spread over several words collides with a probability of about 2^-64 (heuristic).
   const uint64_t settingsFp = settingsFingerprint(&settings, sizeof(settings));
+  const float locLatWas = settings.location.fLat, locLonWas = settings.location.fLon;   // TASK-3341: for locationChangedApply() below
+  bool locationCleared = false;   // set by the ui_locationoptout setter when it emptied the location
   uint8_t sideEffects = 0;   // TASK-3405: this call's service-restart bits, published below once the update is a real change
 
   if (strcasecmp_P(field, PSTR("hostname"))==0)
@@ -1129,7 +1154,16 @@ void updateSetting(const char *field, const char *newValue)
   else if (strcasecmp_P(field, PSTR("updatecheck"))==0)       settings.ui.bUpdateCheck = EVALBOOLEAN(newValue);       // TASK-2023
   else if (strcasecmp_P(field, PSTR("updatecheckasked"))==0)  settings.ui.bUpdateCheckAsked = EVALBOOLEAN(newValue);  // TASK-2023
   else if (strcasecmp_P(field, PSTR("updatecheckbeta"))==0)   settings.ui.bUpdateCheckBeta = EVALBOOLEAN(newValue);   // TASK-2023
-  else if (strcasecmp_P(field, PSTR("ui_locationoptout"))==0) settings.ui.bLocationOptOut = EVALBOOLEAN(newValue);    // TASK-3227
+  else if (strcasecmp_P(field, PSTR("ui_locationoptout")) == 0) {
+    // TASK-3227; TASK-3341 (ADR-336 decision 5): "do not use a location" empties the location here, so every path (web UI, REST, MQTT,
+    // a file) behaves the same. Turning it off again does not bring the old place back.
+    settings.ui.bLocationOptOut = EVALBOOLEAN(newValue);
+    if (settings.ui.bLocationOptOut && (settings.location.fLat != 0.0f || settings.location.fLon != 0.0f)) {
+      settings.location.fLat = 0.0f;
+      settings.location.fLon = 0.0f;
+      locationCleared = true;
+    }
+  }
 #if HAS_REMOTE_TELEMETRY
   else if (strcasecmp_P(field, PSTR("remotetelemetry"))==0) {
     // TASK-3135 (review M3, ADR-299 + ADR-302 decision 1): the opt-in lives in NVS and is applied only by postSettings(), after the
@@ -1382,8 +1416,22 @@ void updateSetting(const char *field, const char *newValue)
   else if (strcasecmp_P(field, PSTR("SATmaxpressdrop")) == 0) settings.sat.fMaxPressureDrop = clampSettingFloat(newValue, settings.sat.fMaxPressureDrop, 0.05f, 2.0f);
   else if (strcasecmp_P(field, PSTR("SATmanufacturer")) == 0) settings.sat.iManufacturer = constrain(atoi(newValue), 0, SAT_MFR_COUNT - 1);
   else if (strcasecmp_P(field, PSTR("SATweatherenable")) == 0) settings.sat.bWeatherEnable = EVALBOOLEAN(newValue);
-  else if (strcasecmp_P(field, PSTR("SATweatherlat")) == 0)    settings.sat.fWeatherLat = clampSettingFloat(newValue, settings.sat.fWeatherLat, -90.0f, 90.0f);
-  else if (strcasecmp_P(field, PSTR("SATweatherlon")) == 0)    settings.sat.fWeatherLon = clampSettingFloat(newValue, settings.sat.fWeatherLon, -180.0f, 180.0f);
+  // TASK-3341 (ADR-336): the new keys set the location and mark themselves; the old names are aliases (REST, MQTT, an old file). In a
+  // file the new key wins by this flag, not by line order; a write at run time through the old name is never blocked.
+  else if (strcasecmp_P(field, PSTR("locationlat")) == 0) {
+    settings.location.fLat = clampSettingFloat(newValue, settings.location.fLat, -90.0f, 90.0f);
+    g_sawLocationLat = true;
+  }
+  else if (strcasecmp_P(field, PSTR("locationlon")) == 0) {
+    settings.location.fLon = clampSettingFloat(newValue, settings.location.fLon, -180.0f, 180.0f);
+    g_sawLocationLon = true;
+  }
+  else if (strcasecmp_P(field, PSTR("SATweatherlat")) == 0) {
+    if (!(g_loadingSettingsFile && g_sawLocationLat)) settings.location.fLat = clampSettingFloat(newValue, settings.location.fLat, -90.0f, 90.0f);
+  }
+  else if (strcasecmp_P(field, PSTR("SATweatherlon")) == 0) {
+    if (!(g_loadingSettingsFile && g_sawLocationLon)) settings.location.fLon = clampSettingFloat(newValue, settings.location.fLon, -180.0f, 180.0f);
+  }
   else if (strcasecmp_P(field, PSTR("SATweatherinterval")) == 0) {
     // Hard floor at 900 s (15 min) to stay well inside the Open-Meteo
     // free-tier rate limit.
@@ -1630,6 +1678,7 @@ void updateSetting(const char *field, const char *newValue)
 #if HAS_REMOTE_TELEMETRY
   remoteTelemetryEvSetting(field, newValue);   // TASK-1473
 #endif
+  locationChangedApply(locLatWas, locLonWas, locationCleared);   // TASK-3341: weather fetch for the new place, items for a cleared location
 
   if (strncasecmp_P(field, PSTR("SAT"), 3) == 0) satEchoRearm();   // TASK-3129: a changed SAT setting reaches the broker while SAT is held back too (every SAT-prefixed key counts, also SATble* and the API key: one extra pass that publishes nothing new)
 

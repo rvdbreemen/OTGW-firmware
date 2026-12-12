@@ -219,7 +219,7 @@ class LocationLinesUseTheHelper(unittest.TestCase):
     the only debug statements that name a location float; every one of them must pass it through diagLocationTenth(). The behaviour of the
     helper and of the line the encoder stores is the harness above; the real lines are seen on the bench (the 'Weather: fetching' line)."""
 
-    NAMES = ("fWeatherLat", "fWeatherLon", "fReqLat", "fReqLon")
+    NAMES = ("fLat", "fLon", "fReqLat", "fReqLon")   # fLat/fLon: settings.location (TASK-3341) replaced fWeatherLat/fWeatherLon
 
     @staticmethod
     def debug_statements(text):

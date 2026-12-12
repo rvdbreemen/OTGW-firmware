@@ -336,7 +336,7 @@ static void weatherDumpStateToTelnet()
   // telemetry privacy sample test: the debug text goes into the remote telemetry stream, so the location is shown at 0.1 degree,
   // rounded by the one rule of the text paths (diagLocationTenth, TASK-3423 P4)
   Debugf(PSTR("  Coords        : %.1f, %.1f (0.1 degree)\r\n"),
-         diagLocationTenth(settings.sat.fWeatherLat), diagLocationTenth(settings.sat.fWeatherLon));
+         diagLocationTenth(settings.location.fLat), diagLocationTenth(settings.location.fLon));
   if (!state.sat.weather.bValid) {
     Debugln(F("  (no successful fetch yet — check enable flag, coords, network)"));
     Debugln(F("---"));
@@ -469,8 +469,8 @@ static void weatherSeedWork()
   _wxWork.fcCount        = _weather_forecastCount;
 #endif
   _wxWork.bOk            = false;
-  _wxWork.fReqLat        = settings.sat.fWeatherLat;
-  _wxWork.fReqLon        = settings.sat.fWeatherLon;
+  _wxWork.fReqLat        = settings.location.fLat;
+  _wxWork.fReqLon        = settings.location.fLon;
 }
 
 // Start the worker unless one is running or its result is not consumed yet.
@@ -479,7 +479,7 @@ static void weatherSeedWork()
 static int weatherRequestFetch()
 {
   if (!settings.sat.bWeatherEnable) return 0;
-  if (settings.sat.fWeatherLat == 0.0f && settings.sat.fWeatherLon == 0.0f) {
+  if (settings.location.fLat == 0.0f && settings.location.fLon == 0.0f) {
     DebugTln(F("Weather: skipping fetch, no coordinates configured"));
     return 0;
   }
@@ -605,6 +605,21 @@ void weatherFetchOpenMeteoNow()
   }
 }
 
+// TASK-3341 (ADR-336 decision 6): a location change reaches the weather fetch within 60 s. The setter runs on the loop task or on
+// async_tcp, a fetch is started on the loop task only: the setter raises a flag, the loop consumes it. WEATHER_LOCATION_SETTLE_MS lets a
+// latitude and a longitude that arrive as two writes become one fetch for the final place; every further change restarts it. A new place
+// is not a failing place, so the first-fetch backoff starts over. A location of 0,0 starts no fetch (weatherRequestFetch() refuses it).
+// While MsgID 27 gives SAT the outside temperature (the skip in weatherLoop()) the fetch waits, as every weather fetch does.
+static const uint32_t WEATHER_LOCATION_SETTLE_MS = 5000UL;
+static bool     _wxLocationMoved   = false;   // set by weatherLocationChanged() on any task, consumed by weatherLoop()
+static bool     _wxLocationPending = false;   // loop task only: a fetch for the new place is wanted
+static uint32_t _wxLocationDueMs   = 0;       // loop task only: not before this time
+
+void weatherLocationChanged()
+{
+  __atomic_store_n(&_wxLocationMoved, true, __ATOMIC_RELEASE);
+}
+
 //=====================================================================
 //=== Loop — called from main loop (timer-guarded) ===
 //=====================================================================
@@ -612,6 +627,11 @@ void weatherLoop()
 {
   weatherConsumeResult();   // apply a result the worker published, also when the feature was switched off meanwhile
   if (!settings.sat.bWeatherEnable) return;
+  if (__atomic_exchange_n(&_wxLocationMoved, false, __ATOMIC_ACQ_REL)) {
+    _wxLocationPending = true;
+    _wxLocationDueMs   = millis() + WEATHER_LOCATION_SETTLE_MS;
+    _wxFirstRetryMs    = 0;
+  }
   // 5-minute startup gate: give the OT bus time to report Toutside before
   // making the first weather API call.
   if (millis() < (WEATHER_POLL_MIN_SEC * 1000UL)) return;
@@ -623,6 +643,16 @@ void weatherLoop()
   // weather value is fresh by the time SAT needs it; otherwise every source went stale at once (marceld beta.361).
   if (satOtOutsideFreshAhead(millis()) && OTcurrentSystemState.Toutside != 0.0f) return;
 
+  // TASK-3341: the place changed. 0,0 means no place any more: nothing to fetch. Busy or heap critical (0) asks again next pass.
+  if (_wxLocationPending && (int32_t)(millis() - _wxLocationDueMs) >= 0) {
+    if (settings.location.fLat == 0.0f && settings.location.fLon == 0.0f) {
+      _wxLocationPending = false;
+    } else if (weatherRequestFetch() != 0) {
+      _wxLocationPending = false;
+      return;
+    }
+  }
+
   // TASK-1319: until the first fetch succeeds, try right after the start-up gate
   // instead of waiting for the first poll tick (the poll timer runs from boot, so
   // that tick comes ~15 min after boot). A failed try waits 60 s, then doubles,
@@ -633,7 +663,7 @@ void weatherLoop()
   // first fetch follows right after the coordinates are entered.
   // Once valid, the normal interval takes over, counted from that fetch.
   if (!state.sat.weather.bValid) {
-    if (settings.sat.fWeatherLat == 0.0f && settings.sat.fWeatherLon == 0.0f) return;
+    if (settings.location.fLat == 0.0f && settings.location.fLon == 0.0f) return;
     if (_wxFirstRetryMs != 0 && (millis() - _wxLastFirstTryMs) < _wxFirstRetryMs) return;
     const int started = weatherRequestFetch();
     if (started == 0) return;                 // busy or heap critical: ask again on the next pass
@@ -683,8 +713,8 @@ void weatherSendStatusJSON()
     je.field(F("weather_code"),   (int32_t)state.sat.weather.iWeatherCode);
     je.field(F("is_day"),         state.sat.weather.bIsDay);
 #endif  // HAS_WEATHER_FORECAST
-    je.field(F("latitude"),  settings.sat.fWeatherLat);
-    je.field(F("longitude"), settings.sat.fWeatherLon);
+    je.field(F("latitude"),  settings.location.fLat);
+    je.field(F("longitude"), settings.location.fLon);
 
     je.field(F("fetch_errors"), (int32_t)state.sat.weather.iFetchErrors);
 
