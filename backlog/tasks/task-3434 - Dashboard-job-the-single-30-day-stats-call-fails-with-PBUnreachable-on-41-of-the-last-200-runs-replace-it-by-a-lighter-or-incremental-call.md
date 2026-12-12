@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-12T12:04:25Z'
-updated_date: '2026-12-12T13:40:35Z'
+updated_date: '2026-12-12T14:07:08Z'
 labels:
   - dashboard
   - remote-telemetry
@@ -57,4 +57,10 @@ B1 (real, red on d145fd8 with 5 real-PocketBase tests): a delete-all, delete-day
 B2: a delete right after a full run was held back 6 h by that run's own attempt marker: a delete newer than the last attempt now bypasses the throttle. HONEST CORRECTION: the earlier claim 'up to 6 h' for the delete-day edge hour was wrong: if the full pass keeps failing (the open cause) the edge hour is not restored until one full pass succeeds; the rows a delete took never come back meanwhile.
 B3 future/non-finite marker = no marker; B4 STATS_WINDOW_DAYS bad value = default 4, no crash at start.
 VERIFIED on the laptop: test_stats_window 40 OK, test_stats_window_pb 17 OK (real PocketBase 0.40.6), 27 stats mutants RED, 11 other Jobs-building modules one by one OK. NOT VERIFIED: full suite (433 by the loader, NAS only), any live run, effect size, why the 30-day call fails (still open).
+
+2026-12-12 15:08 dashboard-builder, step log 4: third and fourth independent reads, build now f2347b8 (lane/job-schedule, not pushed).
+Third read (3cfc254): a delete-day only deletes the derived rows of the created hours of the batches it deleted, the audit has the t0 range: narrow runs now drop an hour of a delete-day range only when no batch is left in it (no hook change, no PocketBase deploy); late deletes merged into the rebuild set; no stats:full marker = audit read from the 30-day horizon; 60 s margin on the audit reads (the hook stamps at before its commit).
+Fourth read (b865ba8): late delete no longer drops stored hours that still hold a batch (strict only for snapshot rows of a delete with at > run start); the batches read is cut into 3-day spans, sorted by created,id and fails OPEN (keeps the stored rows, run goes on); >500 surviving batches tested on real PocketBase.
+KNOWN residual (coordinator decision 2026-12-12): a row resurrected by a race in an hour that also holds a surviving batch keeps the deleted batch's counts until a full pass succeeds; the alternative (drop-all) would undercount the common case. Not tested: a purge during the sorted batches read.
+Evidence: test_stats_window 48 OK, test_stats_window_pb 19 OK, 37 stats mutants RED, 11 other modules OK on the laptop; NOT the full suite (443 by the loader, NAS only), no live run; why the 30-day call fails is still OPEN.
 <!-- SECTION:NOTES:END -->
