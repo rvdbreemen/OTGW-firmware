@@ -9,7 +9,8 @@ documents_shipped: false
 verified_in: []
 supersedes: []
 superseded_by: null
-format: "canonical"
+related:
+  - "ADR-323"
 topics:
   - "sat"
   - "pwm"
@@ -27,6 +28,7 @@ symbols:
   - "satPwmResumeAfterHeaterOff"
   - "satSendMM"
 context_scope: "selective"
+format: "canonical"
 ---
 
 <!-- markdownlint-disable MD025 -->
@@ -158,6 +160,9 @@ simmer and the boiler fault stop. ADR-323's text is not edited.
   next `ON` phase waits for the off time (our reading of the helper, `:1838-1874`; a flickering fault in continuous still
   toggles CH, as today).
 - The fault stop's outputs get an ADR for the first time (entries 606 and 623 had none).
+- MM gets the same repair as on the other paths: `satSendMM()` sends on change and resends a value that is 60 s old
+  (`SAT_MMCH_REPAIR_MS`, entry 239; `SATcontrol.ino:769-790`), so an MM lost on the bus during a fault (full queue, PIC
+  reset) is corrected within about 60 s. Today the stop sends no MM at all.
 
 **Negative:**
 
@@ -188,5 +193,9 @@ simmer and the boiler fault stop. ADR-323's text is not edited.
   called at `:8911-8913`; schedule returns while paused `:1480`; summer-simmer and valves-closed sends `:8714-8721`,
   `:8732-8737`; cold cutoff `:8977`.
 - Register entries (private, by number): 593, 594, 606, 623, 625, 641, 642, 643, 644, 645.
+- Alex Wijn's SAT 5.1.0 (reference, not leading, ADR-292), https://github.com/Alexwijn/SAT/releases, local snapshot
+  `other-projects/SAT-develop/` at 9c2fad9: its heater-off branch suspends PWM, sets the minimum setpoint and the
+  configured maximum relative modulation (`custom_components/sat/heating_control.py:301-306`), the same three outputs
+  as this ADR. Whether 5.1.0 treats a boiler fault as heater-off was not checked.
 - Tasks: TASK-3386 (fault-stop follow-up, implements this), TASK-3328 (fault stop), TASK-3255 (pause helper).
 - Scoping note: OTGW-architect-evidence/2026-12-12/entries641-642-adr-scope.md (outside the repo).

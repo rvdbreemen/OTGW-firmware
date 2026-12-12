@@ -167,7 +167,7 @@ the dashboard job and by the PocketBase cron of ADR-328 point 4. Every other par
 **Negative:**
 
 - Figures derived from deleted batches, and the unit's entry in the rows (counts and the map location taken from the
-  decode cache, `jobs.py:413-416`), stay for about 2 days and 1 hour after a delete (Decision 3). *Mitigation:*
+  decode cache, `jobs.py:413-416`, or the device record (TASK-3343)), stay for about 2 days and 1 hour after a delete (Decision 3). *Mitigation:*
   inside the 7 days of ADR-302; the dashboard routes and its login are LAN-only (local area network,
   `otgw_dash_lib.js:162`).
 - Until `3959216` is deployed, only the dashboard job expires the rows, and it stops with its container (ADR-328
