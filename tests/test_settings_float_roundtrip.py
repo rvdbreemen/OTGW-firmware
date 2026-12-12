@@ -59,6 +59,7 @@ typedef const char* PGM_P;
 #define F(s) (reinterpret_cast<const __FlashStringHelper*>(s))
 #define constrain(a,lo,hi) ((a)<(lo)?(lo):((a)>(hi)?(hi):(a)))
 #define DebugTf(...) do{}while(0)
+#define DebugTln(...) do{}while(0)
 static char* dtostrf(double v, int w, int p, char* out) { snprintf(out, 64, "%*.*f", w, p, v); return out; }
 struct File {
   std::string buf;
