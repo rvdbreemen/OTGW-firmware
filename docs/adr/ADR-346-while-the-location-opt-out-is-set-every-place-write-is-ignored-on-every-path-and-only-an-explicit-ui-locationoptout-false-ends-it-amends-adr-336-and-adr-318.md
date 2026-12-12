@@ -101,8 +101,10 @@ While `ui_locationoptout` is true, every write of a place is ignored on every pa
 - Ignore every place write while `ui_locationoptout` is true, on every path, through one gate.
 - End the opt-out only on an explicit `ui_locationoptout=false`.
 - Give 0,0 for both line orders when the ini holds the opt-out and a place.
-- Post `ui_locationoptout=false` before the place in the web UI dialog.
-- Ship the firmware gate and the web UI order in the same build. With the gate and the old order (lat, lon, then
+- Post `ui_locationoptout=false` before the place in the web UI dialog, and restore the opt-out if a later write fails
+  (carried by TASK-3427 AC5, web UI).
+- Ship the firmware gate and the web UI order in the same build that goes out as a public beta or release (a build
+  for the bench alone may go without it, named as such). With the gate and the old order (lat, lon, then
   `ui_locationoptout=false`, `v2.js:9238-9249` at acc3a3948) an opted-out user who picks a place gets 0,0 and a
   read-back error on the first try.
 
@@ -123,8 +125,8 @@ While `ui_locationoptout` is true, every write of a place is ignored on every pa
 - Not yet verified: the REST handler run, the MQTT subscribe path with a retained message, a build and a bench run (the
   commit says so). Bench: with the opt-out set, a retained `set/<node>/sat/weather_lat` leaves 0,0 after a reconnect and
   starts no fetch.
-- Web UI: the `locSave` order is a web UI change, not in acc3a3948, 6f68d7ba5 or 113657f7f; the coordinator names its
-  task (none found on origin/dev at 1909cc46e).
+- Web UI: the `locSave` order is TASK-3427 AC5 (not in acc3a3948, 6f68d7ba5 or 113657f7f); a browser test of that
+  AC shows the order and the restore on failure.
 
 ## Alternatives Considered
 
