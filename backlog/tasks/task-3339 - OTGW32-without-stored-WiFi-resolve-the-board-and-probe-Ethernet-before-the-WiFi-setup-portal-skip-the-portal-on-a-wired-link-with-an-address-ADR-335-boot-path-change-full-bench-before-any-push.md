@@ -8,7 +8,7 @@ status: In Progress
 assignee:
   - boot-3339
 created_date: '2026-12-09T22:50:10Z'
-updated_date: '2026-12-12T00:40:44Z'
+updated_date: '2026-12-12T00:45:43Z'
 labels:
   - network
   - otdirect
@@ -76,4 +76,6 @@ WITHDRAWN 2026-12-11 (superseded in scope by Robert's answer to question 14, "B:
 2026-12-12 otgw-docs, on the coordinator's order, text from otgw-architect. Correction 2026-12-12: the lane worktree is wt-3339, not wt-boot-3339 as the note of 2026-12-11 says (git worktree list: wt-3339 on lane/task-3339).
 
 2026-12-12 otgw-docs, new AC added at the end (text from otgw-architect, routed by the coordinator): the stored-WiFi boot must be unchanged on the lane build. Why, in the architect's reading: on the lane build wifiIsStoredAtBoot() runs before startWiFi() on every boot where the OTGW32 hardware is possible; only bench-plan step 1a covers this today and that step is not an AC. Opened by otgw-docs in lane commit bb0ef86d6 (lane/task-3339, not on origin/dev): OTGW-firmware.ino:542 sets earlyEthernetPath = bootEarlyPathStart(forceWifiPortal) and :547 is the next call, startWiFi(...); Ethernet.ino:209 and :216 let bootEarlyPathStart() run storedWifi = wifiIsStoredAtBoot() when the portal is not forced, the guard allows and the OTGW32 hardware is possible. So the stored-WiFi check runs before startWiFi() in setup(). No AC ticked, no other AC changed.
+
+2026-12-12 otgw-docs, correction of line numbers. Every ADR-335 line number in the notes and ACs of this task was read at origin/dev 4a0112457. At origin/dev 8d3093d56 (the architect's edit of Decision 1, +3 lines at line 105) they are three higher: the mitigation 'bench check that the boiler side stays safe while the portal is open' is lines 241 to 245 (was 238 to 242), and the DM id 1580900184504672380 of Decision 5 is at lines 146, 208 and 289 (was 143, 205 and 286). The wording of the ADR at those places is unchanged; ADR-335 is Proposed and its lines move, so read the text, not the number.
 <!-- SECTION:NOTES:END -->
