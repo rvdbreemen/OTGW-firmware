@@ -24,7 +24,7 @@ aliases:
 components:
   - "WS_EVT_CONNECT handler in webSocketStuff.ino (per-client TCP option)"
 symbols:
-  - "onWebSocketEvent"
+  - "webSocketEvent"
   - "WS_EVT_CONNECT"
   - "AsyncClient::setNoDelay"
   - "AsyncWebSocketClient::client"
@@ -67,10 +67,12 @@ The web UI's live log streams every OpenTherm frame as a small WebSocket text fr
 
 - A pcb (lwIP's per-connection control block) can queue at most `TCP_SND_QUEUELEN` = 16 buffers: lwipopts does not set it, so the `opt.h:1400` default (4 × 5744 + 1435) / 1436 applies.
 - At about 1.5 KB per buffer, one `/ws` client whose ACKs come slowly can hold about 24-25 KB.
-- `MAX_WEBSOCKET_CLIENTS` is 3 (`webSocketStuff.ino:60`), so the structural worst case is about 72 KB. A board without PSRAM (external pseudo-static memory) starts with about 68 KB of free heap.
-- No other limit applies to that WebSocket send data:
+- `MAX_WEBSOCKET_CLIENTS` is 3 (`webSocketStuff.ino:65`), so the structural worst case is about 72 KB. A board without PSRAM (external pseudo-static memory) starts with about 68 KB of free heap.
+- Apart from ADR-295's emergency heap recovery, no other limit bounds the buffers of small frames while Nagle is off:
   - ADR-188's send cap subtracts the `/ws` clients (ADR-188 "Decision", kept by ADR-240);
-  - ADR-167 left only a CRITICAL-tier block in `canSendWebSocket()`.
+  - ADR-167 left only a CRITICAL-tier block in `canSendWebSocket()`;
+  - since TASK-3017 (6a2412656, 2026-11-22), `wsTrackConnect()` gives each accepted `/ws` connection the ADR-216 send-queue cap, the ADR-189 ack-timeout abort and a 70 s receive timeout (`webSocketStuff.ino:93` and `:108-117`, called at `:404`). The cap lowers the pcb's send credit `snd_buf` to `WEB_TCP_SEND_CAP` (2872 B), but only when nothing is queued at that moment (`platform_esp32.h:455-460`). That credit counts payload bytes (`tcp_out.c:783`); the 16-buffer limit is a separate check (`tcp_out.c:336`). For frames under about 180 B (2872 / 16) the buffer limit is reached first, so one `/ws` client whose acknowledgements come slowly can still hold about 24 KB with Nagle off;
+  - the abort fires when 5 s have passed since the connection's last send and no acknowledgement has arrived since that send (`CONFIG_ASYNC_TCP_MAX_ACK_TIME=5000`, `platformio.ini:78`; AsyncTCP 3.4.10 `AsyncTCP.cpp:1094-1103`). A client whose acknowledgements keep arriving within those 5 s is not aborted. Each acknowledgement of our data also resets the receive timeout (`webSocketStuff.ino:79-81`).
 
 **Observed on the bench** (TASK-2954): the OTGW32 bench unit without PSRAM (then noted as .61; it is the same unit as marvin-otgw32,
 MAC (Media Access Control) address 10:20:BA:21:B4:F8, now at 192.168.88.76; otgw-bench-tester 2026-11-27: find it by MAC or hostname), running beta.403 with SAT (Smart Autotune Thermostat) on, with a `/ws` client connected.
@@ -81,13 +83,13 @@ MAC (Media Access Control) address 10:20:BA:21:B4:F8, now at 192.168.88.76; otgw
 - A beta.401 run with `/ws` reached 116 B after 12 minutes (otgw-bench-tester, relayed by the coordinator).
 - Without any WebSocket client, beta.401 bottomed out at 5048 B. That dip belongs to the boot and MQTT path (ADR-266), not to this decision.
 
-**Precedent.** TASK-1333 solved the same mechanism on the debug telnet console. A debug burst held about 40 KB in send buffers, with minimum free heap at 1064 B. The fix was one line, `debugTelnet.setNoDelay(false)` (`networkStuff.ino:1280-1285`). Port 25238 keeps NoDelay because the request and response timing of the PIC (the microcontroller that runs the OpenTherm gateway firmware) needs it.
+**Precedent.** TASK-1333 solved the same mechanism on the debug telnet console. A debug burst held about 40 KB in send buffers, with minimum free heap at 1064 B. The fix was one line, `debugTelnet.setNoDelay(false)` (`networkStuff.ino:1287-1291`). Port 25238 keeps NoDelay because the request and response timing of the PIC (the microcontroller that runs the OpenTherm gateway firmware) needs it.
 
 ## Decision
 
 At `WS_EVT_CONNECT`, the firmware turns Nagle on for that WebSocket client's TCP connection with `client->client()->setNoDelay(false)`. The rest of port 80 keeps the server default (NoDelay on).
 
-- **The bound.** With Nagle on, small frames are copied into the one unsent segment until it is full or the previous segment is acknowledged. Buffers then carry full payload, and the per-client queue is bounded by `TCP_SND_BUF` (5744 B, about 4 buffers, about 6 KB) instead of 16 small buffers (about 24 KB).
+- **The bound.** With Nagle on, small frames are copied into the one unsent segment until it is full or the previous segment is acknowledged. Buffers then carry full payload, and the per-client queue is bounded by `TCP_SND_BUF` (5744 B, about 4 buffers, about 6 KB) instead of 16 small buffers (about 24 KB). `TCP_SND_BUF` is the upper end: since TASK-3017, when the ADR-216 cap takes effect at connect, the `/ws` connection keeps a credit of at most 2872 B (see Context).
 - **The cost.** The reader's delayed ACK (TCP acknowledgement) can add latency, typically 40-200 ms. That is acceptable for a live log view; TASK-2954 AC2 holds it below 250 ms.
 - **Same lever as ADR-266.** ADR-266 (Accepted 2026-11-25) turns Nagle on for the MQTT socket; it shipped in beta.451 (0f229b343, `-DEMC_TCP_NODELAY=0`). This ADR applies it per connection, on the one long-lived port-80 stream whose frames are small.
 
@@ -171,19 +173,21 @@ At `WS_EVT_CONNECT`, the firmware turns Nagle on for that WebSocket client's TCP
 
 ## Related Decisions
 
-- **ADR-266 (Bound the lwIP segments one espMqttClient loop creates, with Nagle on the MQTT socket)**: the same lever on the MQTT socket. Both rely on lwIP's phase-1 coalescing and on `CONFIG_LWIP_TCP_OVERSIZE_MSS` staying set.
+- **ADR-266 (Turn Nagle on for the espMqttClient socket, so one MQTT loop hands lwIP 2-3 segments instead of 16)**: the same lever on the MQTT socket. Both rely on lwIP's phase-1 coalescing and on `CONFIG_LWIP_TCP_OVERSIZE_MSS` staying set.
 - **ADR-188 (Cap the web connections that hold send data)** and **ADR-240**: they exclude `/ws` clients from the send cap. This ADR reduces the per-client cost they leave unbounded.
+- **ADR-216 (Cap each web connection's lwIP send queue at two segments)** and **ADR-189 (Abort a web connection on the ack timeout instead of closing it gracefully)**: since TASK-3017 (6a2412656) both also apply to every accepted `/ws` connection (`webSocketStuff.ino:108-117`). The ADR-216 credit does not bound the buffers that small frames hold with Nagle off (see Context). The ADR-189 abort ends a connection that gets no acknowledgement for 5 s after its last send.
 - **ADR-167 (Heap tier gating removed)**: the reason the fallback is count-based, not heap-tiered.
 - **ADR-300 (REST admission up to 4 in flight; supersedes ADR-165)**: not affected; this concerns the long-lived `/ws` stream, not request concurrency.
 - **ADR-295 (emergency heap recovery aborts the /ws TCP connections)**: the recovery path when a `/ws` client already holds too much; this ADR lowers how much one client can hold.
 
 ## References
 
-- TASK-2954 (implementation and bench); TASK-1333 (telnet precedent, `src/OTGW-firmware/networkStuff.ino:1280-1285`).
-- `src/OTGW-firmware/webSocketStuff.ino:60` (MAX_WEBSOCKET_CLIENTS), `:264` (WS_EVT_CONNECT), origin/dev 834bfd7b8.
+- TASK-2954 (implementation and bench); TASK-1333 (telnet precedent, `src/OTGW-firmware/networkStuff.ino:1287-1291`).
+- `src/OTGW-firmware/webSocketStuff.ino:65` (MAX_WEBSOCKET_CLIENTS), `:383` (WS_EVT_CONNECT), `:108-117` (`wsTrackConnect()`: ADR-216 cap, ADR-189 abort, receive timeout), origin/dev ca016e563.
+- `src/libraries/Platform/src/platform_esp32.h:455-460` (`platformTcpCapSendBuffer()`), `src/OTGW-firmware/webServerCompat.h:155-156` (`WEB_TCP_SEND_CAP` 2872), `platformio.ini:78` (`CONFIG_ASYNC_TCP_MAX_ACK_TIME=5000`); TASK-3017 commit 6a2412656.
 - Parked implementation: commit 7e700ee1d on park/task-2954-ws-nagle (`tests/test_ws_nagle_on_connect.py`, 4/4 on the change, FAIL on the copy before it, per its commit message; not re-run by otgw-architect).
-- ESPAsyncWebServer 3.11.2 `src/WebServer.cpp:112`, `src/AsyncWebSocket.h:17` and `:261`; AsyncTCP 3.4.10 `src/AsyncTCP.cpp:1169-1176` and `:1579`.
-- framework-espidf 5.5.1 `components/lwip/lwip/src/core/tcp_out.c:228-275` and `init.c:232-233`; arduino-libs esp32s3 `include/lwip/port/include/lwipopts.h:639-649` and `:755`; `lwip/opt.h:1400`.
+- ESPAsyncWebServer 3.11.2 `src/WebServer.cpp:112`, `src/AsyncWebSocket.h:17` and `:261`; AsyncTCP 3.4.10 `src/AsyncTCP.cpp:1094-1103`, `:1169-1176` and `:1579`.
+- framework-espidf 5.5.1 `components/lwip/lwip/src/core/tcp_out.c:228-275`, `:336` and `:783`, and `init.c:232-233`; arduino-libs esp32s3 `include/lwip/port/include/lwipopts.h:639-649` and `:755`; `lwip/opt.h:1400`.
 - Architect memo, pasted in the TASK-2954 implementation notes (2026-11-20).
 
 ## Enforcement

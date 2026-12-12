@@ -53,10 +53,10 @@ status_history:
 
 Terms: mbedTLS (the TLS (Transport Layer Security) and crypto library inside ESP-IDF); PSRAM (pseudo-static random-access memory (RAM), the external RAM on the ESP32-S3 module); internal RAM (the chip's own dynamic RAM (DRAM), which every task, the WiFi driver and the heap reserve of ADR-030 share); WiFi supplicant (the part of the WiFi driver that does the WPA2/WPA3 key exchange).
 
-The remote telemetry lane installs one allocator for mbedTLS in the first lines of `setup()` (`OTGW-firmware.ino:268`, `RemoteTelemetryDevice.h:118` at lane/telemetry-flip-real `935041a59`):
+The mbedTLS allocator hook was first added in `49a2c2b30` (2026-11-19, TASK-1963) and came to dev with lane/telemetry-flip-real on 2026-12-02. This ADR was first written against that lane at `935041a59`. On dev, the remote telemetry code installs one allocator for mbedTLS in the first lines of `setup()` (`OTGW-firmware.ino:268`, `RemoteTelemetryDevice.h:119` at origin/dev `ca016e563`):
 
 - `mbedtls_platform_set_calloc_free(remoteTelemetryTlsCalloc, remoteTelemetryTlsFree)` replaces the allocator for every mbedTLS user in the image, not only for the telemetry upload.
-- `remoteTelemetryTlsCalloc()` (`RemoteTelemetryDevice.h:105-116`) asks PSRAM first for every block (`REMOTE_TELEMETRY_TLS_PSRAM_MIN = 0`, `:101`). It falls back to internal RAM. A block of 4 KB or more is refused when it would leave less than 8 KB of internal RAM (`rtel::tlsInternalOk`, `TLS_INTERNAL_BIG = 4096`, `TLS_INTERNAL_FLOOR = 8192`, `RemoteTelemetryPolicy.h:81-85`, TASK-3001).
+- `remoteTelemetryTlsCalloc()` (`RemoteTelemetryDevice.h:104-117`) asks PSRAM first for every block (`REMOTE_TELEMETRY_TLS_PSRAM_MIN = 0`, `:102`). It falls back to internal RAM. A block of 4 KB or more is refused when it would leave less than 8 KB of internal RAM (`rtel::tlsInternalOk`, `TLS_INTERNAL_BIG = 4096`, `TLS_INTERNAL_FLOOR = 8192`, `RemoteTelemetryPolicy.h:85-89`, TASK-3001).
 - Why it exists: with blocks up to 4 KB still in internal RAM, unit .63 ran out of internal RAM with BLE (Bluetooth Low Energy) on (comment at `RemoteTelemetryDevice.h:95-100`, poc.21, bench 2026-11-19).
 
 Who else uses mbedTLS in this image:
@@ -67,8 +67,8 @@ Who else uses mbedTLS in this image:
 How the hook works in the pinned IDF (read 2026-12-02):
 
 - The pinned libraries are built with `CONFIG_MBEDTLS_INTERNAL_MEM_ALLOC 1` (`qio_qspi/include/sdkconfig.h:1331`) and `CONFIG_SPIRAM_USE_MALLOC 1` (`:1049`).
-- `esp_config.h:128-133` of the same package defines `MBEDTLS_PLATFORM_MEMORY` and, unless the custom mode is chosen, sets `esp_mbedtls_mem_calloc` only as the default pointer. So `mbedtls_platform_set_calloc_free()` can replace it at run time, which is what the lane does.
-- ESP-IDF offers the same policy as a build option: `choice MBEDTLS_MEM_ALLOC_MODE`, `config MBEDTLS_EXTERNAL_MEM_ALLOC` ("External SPIRAM", depends on `SPIRAM_USE_CAPS_ALLOC || SPIRAM_USE_MALLOC`) in `components/mbedtls/Kconfig:3-33`. Read in the local `framework-espidf` package 3.50501 (IDF 5.5.1). The pinned Arduino libraries are 5.5.0 at 9bb7aa84fe; the choice block was not compared line by line between the two versions.
+- `esp_config.h:128-133` of the same package defines `MBEDTLS_PLATFORM_MEMORY` and, unless the custom mode is chosen, sets `esp_mbedtls_mem_calloc` only as the default pointer. So `mbedtls_platform_set_calloc_free()` can replace it at run time, which is what the hook does.
+- ESP-IDF offers the same policy as a build option: `choice MBEDTLS_MEM_ALLOC_MODE`, `config MBEDTLS_EXTERNAL_MEM_ALLOC` ("External SPIRAM", depends on `SPIRAM_USE_CAPS_ALLOC || SPIRAM_USE_MALLOC`) in `components/mbedtls/Kconfig:3-33`. Read in the local `framework-espidf` package 3.50501 (IDF 5.5.1). The pinned Arduino libraries are 5.5.0 at 9bb7aa84fe; the choice block is the same in both versions (Open Questions, third item, answered 2026-12-07).
 - The Kconfig help text says internal is "most preferred from security perspective". External SPIRAM is "also safe" on the ESP32-S3 when hardware flash encryption is on (`Kconfig:18-26`).
 - The Arduino framework ships these libraries prebuilt. Choosing `MBEDTLS_EXTERNAL_MEM_ALLOC` would mean rebuilding them. The run-time hook gets the same effect without that.
 
@@ -89,7 +89,7 @@ On a board with PSRAM, every mbedTLS allocation in the image may come from PSRAM
 3. **Without PSRAM.** On a board without PSRAM the PSRAM attempt fails and the block comes from internal RAM, as with the stock allocator.
 4. **The internal floor.** The internal fallback keeps the TASK-3001 floor (a block of 4 KB or more never leaves less than 8 KB of internal RAM). The floor applies to every mbedTLS user, the WiFi supplicant too. The bench run below has to show that a WiFi join never meets it.
 5. **Run-time hook, not the Kconfig option.** The prebuilt libraries keep `CONFIG_MBEDTLS_INTERNAL_MEM_ALLOC`, and the hook overrides it at run time. `MBEDTLS_EXTERNAL_MEM_ALLOC` would give the same placement but needs our own build of the framework libraries.
-6. **No code change until accepted.** The code in the lane is what this ADR describes. Until the evidence below is in, no further allocator change is made (decision note, item 5).
+6. **No code change until accepted.** The hook code on dev, which came from the lane (Context), is what this ADR describes. Until the evidence below is in, no further allocator change is made (decision note, item 5).
 
 ## Decision Contract
 
@@ -128,14 +128,14 @@ Bench run by otgw-bench-tester on the build that carries the hook. Each item is 
 - **(b) Scope the allocator to our own TLS contexts only.** Give the telemetry connection its own allocator (a per-connection or esp-tls hook) and leave the supplicant on the stock allocator. Not chosen: mbedTLS has one global calloc/free pair, so scoping needs a larger change in a PoC-proven path. It brings new risk and has no measured gain over (a). It also puts the supplicant's blocks back in internal RAM, which is the pressure the hook was made to relieve.
 - **The Kconfig option `MBEDTLS_EXTERNAL_MEM_ALLOC`.** Same placement, chosen at build time. Not chosen: our Arduino framework libraries are prebuilt with `CONFIG_MBEDTLS_INTERNAL_MEM_ALLOC`. Rebuilding them is a much larger build change than one run-time hook. It would also put every block in PSRAM with no internal fallback and no floor.
 - **PSRAM only above 4 KB (poc.20).** Not chosen: the blocks up to 4 KB (parsed roots, peer chain, TLS context, bignums) starved internal RAM on .63 with BLE on (poc.21 comment, 2026-11-19).
-- **Do nothing (keep ADR-263 as is).** Not possible with the lane as it is: the code breaks two Must Nots of an Accepted ADR. Either this ADR or option (b) is needed before the merge.
+- **Do nothing (keep ADR-263 as is).** Not possible with the code as it is: the hook breaks two Must Nots of an Accepted ADR, so either this ADR or option (b) is needed. The hook came to dev with the lane on 2026-12-02, while this ADR was Proposed.
 
 ## Consequences
 
 **Positive:**
 
 - Internal RAM keeps the ADR-030 reserve during a TLS handshake, also with BLE on (poc.21 evidence, to be confirmed by Verification item 4).
-- One small hook, already running in the PoC builds, and the same placement that ESP-IDF itself offers as a build option.
+- One small hook, running in every esp32-combo build on dev since 2026-12-02 (first in the PoC builds), and the same placement that ESP-IDF itself offers as a build option.
 
 **Negative:**
 
@@ -160,7 +160,7 @@ Bench run by otgw-bench-tester on the build that carries the hook. Each item is 
 
 ## References
 
-- `src/OTGW-firmware/RemoteTelemetryDevice.h:95-118` and `src/OTGW-firmware/RemoteTelemetryPolicy.h:78-85` at lane/telemetry-flip-real `935041a59`; `src/OTGW-firmware/OTGW-firmware.ino:268`.
+- `src/OTGW-firmware/RemoteTelemetryDevice.h:95-119`, `src/OTGW-firmware/RemoteTelemetryPolicy.h:82-89` and `src/OTGW-firmware/OTGW-firmware.ino:268` at origin/dev `ca016e563`. This ADR first cited them at lane/telemetry-flip-real `935041a59`, as `RemoteTelemetryDevice.h:95-118` and `RemoteTelemetryPolicy.h:78-85`.
 - `OTGW-field-data/_comms/telemetry_S7_allocator_decision_2026-12-02.md` (poc-dev decision note).
 - `OTGW-field-data/_comms/telemetry_flip_review_2026-12-02.md` (S7) and `telemetry_flip_fixes_second_read_2026-12-02.md`.
 - ESP-IDF `components/mbedtls/Kconfig:3-43` (local `framework-espidf` 3.50501, IDF 5.5.1).

@@ -56,8 +56,8 @@ status_history:
 
 A new OTGW32 (the OT-Direct board with a W5500 Ethernet chip) that has never had WiFi set up does not use its Ethernet
 cable. Tester Tim (tjfs) reported it on beta.580: "If you don't configure the wifi and plug in the ethernet nothing
-happens". The firmware has no Ethernet on/off setting; the switch he read as one is "Use static IP" (`v2.js:4720`,
-`Networktypes.h:46-52`). Code read on origin/dev 56548a581 (v2.0.0-beta.580); line numbers below are from that commit.
+happens". The firmware has no Ethernet on/off setting; the switch he read as one is "Use static IP" (`v2.js:4763`,
+`Networktypes.h:46-52`). Code read on origin/dev 56548a581 (v2.0.0-beta.580); line numbers cited in this ADR for files in this repository are from origin/dev ca016e563 (v2.0.0-beta.609), checked again on 2026-12-12.
 Three independent readers checked the claims (TASK-3338 notes and the workflow record of 2026-12-09); nothing was run on
 hardware.
 
@@ -72,7 +72,7 @@ What happens today, in time order:
 4. The hardware mode (PIC probe, `initOTDirect()`) is resolved only after `startWiFi()` returns
    (`OTGW-firmware.ino:410-536`, the TASK-853 order), and `initEthernet()` runs later still, only on a confirmed OTGW32:
    `if (isConfirmedOtgw32()) initEthernet();` (`OTGW-firmware.ino:587`). `isConfirmedOtgw32()` needs
-   `state.hw.eMode == HW_MODE_OT_DIRECT` (`OTGW-firmware.h:945-947`), which only `initOTDirect()` sets.
+   `state.hw.eMode == HW_MODE_OT_DIRECT` (`OTGW-firmware.h:946-948`), which only `initOTDirect()` sets.
 5. So a wired-only unit without stored WiFi cycles portal, restart, portal, and never reaches step 4. With WiFi stored
    but out of reach, the AP fallback returns from `startWiFi()` (`networkStuff.ino:432-446`) and Ethernet takes over
    later; that path works.
@@ -80,7 +80,7 @@ What happens today, in time order:
    (`FSexplorer.ino:835-841`, `networkStuff.ino:282-287`). Both strand a wired-only OTGW32 in the loop of step 5.
 
 Why the order is what it is: ADR-127 (Accepted) keeps "WiFi provisioning runs before any PIC/OTDirect bring-up"
-(`ADR-127:43`, `:85`), introduced by TASK-853 because a PIC probe or a starved UART blocked the captive portal on a
+(`ADR-127:45`, `:87`), introduced by TASK-853 because a PIC probe or a starved UART blocked the captive portal on a
 fresh flash. The W5500 probe may only run on a confirmed OTGW32, because its SPI (Serial Peripheral Interface) clock is GPIO12, the PIC reset pin on a
 Classic (`OTGW-firmware.ino:577-587`, `src/libraries/Platform/src/boards.h:91`, `:264`; TASK-1730 field crash loop).
 
@@ -102,7 +102,7 @@ Ethernet. Every other unit keeps the portal-first order of ADR-127. This ships i
    `WiFi.mode(WIFI_STA)`, because WiFiManager's saved-WiFi check reads the STA (station mode) config of the started driver), no forced
    portal (triple reset), the early-path guard of point 5 allows it, and the pre-probe
    `isOtgw32HardwarePossible()` is true (board mode not 1 or 3, no PIC enabled, no Classic Pro, no PSRAM (external memory);
-   `OTGW-firmware.h:934-941`). Every LOLIN Classic and every unit with stored WiFi keeps today's order unchanged.
+   `OTGW-firmware.h:935-942`). Every LOLIN Classic and every unit with stored WiFi keeps today's order unchanged.
 2. **What it runs.** The existing hardware-mode block (PIC probe, then `initOTDirect()` when no PIC answers), moved into
    one function with one call site, and `applyResolvedComboPins()` before any LED (status light) blink. ADR-201 holds unchanged: only a
    positive PIC verdict is persisted. When no PIC answers, the UART is closed again before any portal, as today.
@@ -146,7 +146,7 @@ Ethernet. Every other unit keeps the portal-first order of ADR-127. This ships i
    (PlatformIO package copy, the nearest readable source of the pinned libraries); the reset hint is read and cleared
    at every boot (`reset_reason.c:62-67`), and the firmware sets no hint of its own. Implementation:
    `src/OTGW-firmware/BootEarlyPath.h` (`bootResetKind()`, `bootGuardNormalise()`, `bootGuardAllows()`) on branch
-   `lane/task-3339`, not on origin/dev on 2026-12-11; TASK-3339.
+   `lane/task-3339` at commit bb0ef86d6, not on origin/dev at ca016e563 (2026-12-12); TASK-3339.
 
 ## Decision Contract
 
@@ -241,7 +241,7 @@ Ethernet. Every other unit keeps the portal-first order of ADR-127. This ships i
   OT-Direct does not run during the portal either. *Mitigation:* bench check that the boiler side stays safe while the
   portal is open.
 - **A misclassified unit** (a Classic carrier with a non-PSRAM S3 module and no PIC) would take the early path. The PSRAM
-  rule rests on two benched module types (`OTGW-firmware.h:927-932`). *Mitigation:* the boot-loop guard of Decision 5
+  rule rests on two benched module types (`OTGW-firmware.h:928-933`). *Mitigation:* the boot-loop guard of Decision 5
   and the triple reset.
 - **A wired-only unit has no stored WiFi.** No REST route sets WiFi; the way to add it is the portal after a triple reset.
   When the cable is pulled the unit falls back to the AP fallback after its WiFi attempts. This is reader evidence,
@@ -272,7 +272,7 @@ Ethernet. Every other unit keeps the portal-first order of ADR-127. This ships i
 
 ## Related Decisions
 
-- **ADR-127 (Accepted)**: amended for one case. The portal-first order (`ADR-127:43`, `:85`) stays for every unit outside
+- **ADR-127 (Accepted)**: amended for one case. The portal-first order (`ADR-127:45`, `:87`) stays for every unit outside
   Decision 1.
 - **ADR-201 (Accepted, binding)**: unchanged. Its gate test moves with the detection block.
 - **ADR-036 (Accepted)**: Phase 1 puts hardware detection first; see the last negative consequence.
@@ -290,7 +290,7 @@ Ethernet. Every other unit keeps the portal-first order of ADR-127. This ships i
 - TASK-3339 (the implementation of this ADR, a boot-path change with the full bench before any push).
 - TASK-3338 (the web UI does not show a working Ethernet link; a separate bug, not part of this ADR).
 - TASK-1730 (the w5500_tsk task-watchdog crash loop on a Classic; the reason for the guard of Decision 5).
-- Code at origin/dev 56548a581: `OTGW-firmware.ino:381-386`, `:403`, `:410-536`, `:577-587`; `OTGW-firmware.h:934-947`;
+- Code at origin/dev ca016e563 (first read at 56548a581): `OTGW-firmware.ino:381-386`, `:403`, `:410-536`, `:577-587`; `OTGW-firmware.h:935-948`;
   `networkStuff.ino:282-287`, `:363-372`, `:414-417`, `:432-453`; `Ethernet.ino:96-117`, `:148-165`;
   `FSexplorer.ino:835-841`; WiFiManager 2.0.17 `WiFiManager.cpp:596`, `:787-792`, `:1303`, `:2320-2332`.
 - Tests: `tests/test_w5500_otdirect_only_on_otgw32.py`, `tests/test_board_detect_persist_gate.py`,

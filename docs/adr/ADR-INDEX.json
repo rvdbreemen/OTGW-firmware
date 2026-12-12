@@ -11294,7 +11294,7 @@
         "AsyncClient::setNoDelay",
         "AsyncWebSocketClient::client",
         "LWIP_NETIF_TX_SINGLE_PBUF",
-        "onWebSocketEvent",
+        "webSocketEvent",
         "WS_EVT_CONNECT"
       ],
       "context_scope": "selective",
@@ -14718,7 +14718,7 @@
         ],
         "verification": [
           "Dashboard repository, tests/testpbderivedretention.py at 3959216: :189 (delete-all) and :204 (delete-day) assert that the aggregate row stays; :255 asserts that it stays when the delete rolls back; test02 (:96-112) asserts that the cron...",
-          "NAS, after the deploy of 3959216: the cron's log line otgw derived retention: deleted {...} (otgwdashretention.pb.js:10) at minute 37, with an aggregates count, quoted in the deploy notes. Not yet verified: the cron has not run on the NAS."
+          "NAS, after the deploy of 3959216: the cron's log line otgw derived retention: deleted {...} (otgwdashretention.pb.js:10) at minute 37, with a dashaggregates count (the line keys each count by collection name, otgwdashlib.js:113), quoted..."
         ]
       },
       "scope": {
@@ -22620,6 +22620,18 @@
     {
       "source": "ADR-267",
       "target": "ADR-188",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-267",
+      "target": "ADR-189",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-267",
+      "target": "ADR-216",
       "type": "related",
       "resolved": true
     },

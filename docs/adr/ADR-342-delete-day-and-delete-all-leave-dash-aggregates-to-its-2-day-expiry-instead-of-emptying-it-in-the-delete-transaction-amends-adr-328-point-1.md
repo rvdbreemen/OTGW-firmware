@@ -57,7 +57,7 @@ status_history:
 
 ADR-328 point 1 (Accepted 2026-12-06) lists `dash_aggregates` among the derived collections and says that the
 `delete-day`, `delete-all` and `deregister` hooks delete the matching derived rows of a telemetry ID in the same
-transaction as its batches (`ADR-328:112-116`). Its Must line (`:135-136`) and its route test (`:156-157`, "no
+transaction as its batches (`ADR-328:114-118`). Its Must line (`:137-138`) and its route test (`:158-159`, "no
 derived row of that ID and range remains") say the same.
 
 What was built differs for this one collection. The facts below are read at commit `3959216` of the private
@@ -109,12 +109,12 @@ the dashboard job and by the PocketBase cron of ADR-328 point 4. Every other par
 3. **The bound.** Figures derived from deleted batches stay in `dash_aggregates` until the youngest row that holds them
    is more than 2 days old and a purge has run. The parts:
    - rows generated up to the delete, plus at most one job run that read the batches before the delete and commits
-     after it (a run took 24 to 50 s at 30 to 100 synthetic units on the laptop, `docs/HANDOFF.md`; not measured on
-     the NAS);
+     after it (on the NAS an ok run took 161.0 s on average and at most 382.5 s in the 100-run TASK-3354 baseline, and one ok
+     run took 784 s on 2026-12-11, dashboard `docs/HANDOFF.md` section 34 at `47a4502`; the run time does not delay the cron's purge, because the row's `generated_at` is the run's start, `jobs.py:123`, `:125`, `:148`, `:256`);
    - the 2 days of `AGGREGATES_KEEP_MS` (`otgw_dash_lib.js:96`);
    - the purge lag: at most 15 minutes for the dashboard job, at most 1 hour for the cron.
    In total about 2 days and 1 hour (estimate from the parts above, not measured), inside the 7 days of ADR-302
-   decision 5 (`ADR-302:133`). The unit page shows the old figures until the next job run replaces the newest row, at
+   decision 5 (`ADR-302:134`). The unit page shows the old figures until the next job run replaces the newest row, at
    most 15 minutes plus one run.
 
 ## Decision Contract
@@ -143,7 +143,7 @@ the dashboard job and by the PocketBase cron of ADR-328 point 4. Every other par
   `test_02` (`:96-112`) asserts that the cron removes the aggregate row of 3 days and keeps the one of 1 day; `:148`
   asserts that the hook's limit equals the dashboard job's.
 - NAS, after the deploy of `3959216`: the cron's log line `otgw derived retention: deleted {...}`
-  (`otgw_dash_retention.pb.js:10`) at minute 37, with an `aggregates` count, quoted in the deploy notes. Not yet
+  (`otgw_dash_retention.pb.js:10`) at minute 37, with a `dash_aggregates` count (the line keys each count by collection name, `otgw_dash_lib.js:113`), quoted in the deploy notes. Not yet
   verified: the cron has not run on the NAS.
 
 ## Alternatives Considered
@@ -174,7 +174,7 @@ the dashboard job and by the PocketBase cron of ADR-328 point 4. Every other par
   Context). *Mitigation:* the deploy plan of `docs/HANDOFF.md` section 36; the bound holds from the deploy on.
 - `deregister` and `remove-tombstone` still blank every page until the next job run. *Mitigation:* none in this ADR;
   Robert accepted that state ("Known and accepted state", `docs/HANDOFF.md` section 36); TASK-3408 (an empty state
-  instead of 404) handles the symptom.
+  instead of 404) would handle the symptom, but it is not started: per `docs/HANDOFF.md` section 36 it waits for a new word from Robert.
 
 ## Open Questions
 
