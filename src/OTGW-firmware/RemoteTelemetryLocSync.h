@@ -92,15 +92,14 @@ inline bool locSame(const LocRec &rec, const LocNow &now) {
 
 enum LocResult : uint8_t {
   LOC_SYNCED,   // 200 and the echo holds the sent values
-  LOC_LATER,    // no answer, 5xx, 429, 404, 401, 403, 408: still unsynced, it rides on the next upload under the upload backoff
-  LOC_FAIL      // another 4xx, or a 200 without the values: counted, and not tried again before the next login or token refresh
+  LOC_LATER,    // no answer, 5xx or 401: still unsynced, it rides on the next upload under the upload backoff (ADR-337 decision 4)
+  LOC_FAIL      // any other status, or a 200 without the values: counted, and not tried again before the next login or token refresh
 };
 
 inline LocResult locClassify(int status, const char *body, const LocNow &now) {
   if (status == 200) return locSame(locParse(body ? body : "", nullptr), now) ? LOC_SYNCED : LOC_FAIL;
-  if (status >= 400 && status < 500 && status != 401 && status != 403 && status != 404 && status != 408 && status != 429)
-    return LOC_FAIL;
-  return LOC_LATER;
+  if (status <= 0 || status >= 500 || status == 401) return LOC_LATER;
+  return LOC_FAIL;
 }
 
 // A login reply and every token refresh: equal values mark the generation that was read as synced without a PATCH, other values (or

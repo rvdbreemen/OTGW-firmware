@@ -1216,7 +1216,7 @@ static bool remoteTelemetryLocSyncSend(RemoteTelemetryTls &c) {
     case rtel::LOC_SYNCED:
       remoteTelemetryLoc.synced = now.gen;                // only the generation that was read before the send
       break;
-    case rtel::LOC_FAIL:                                  // another 4xx, or a 200 without the values: not again before the next login or refresh
+    case rtel::LOC_FAIL:                                  // any other status, or a 200 without the values: not again before the next login or refresh
       remoteTelemetryLoc.failed = true;
       remoteTelemetryLoc.failCount++;
       remoteTelemetryMute(true);
@@ -1224,7 +1224,7 @@ static bool remoteTelemetryLocSyncSend(RemoteTelemetryTls &c) {
       remoteTelemetryMute(false);
       break;
     default:                                              // no answer, 5xx, 401: it rides on the next upload under the existing backoff
-      if (st == 401 || st == 403) remoteTelemetryToken[0] = 0;   // log in again with the next upload
+      if (st == 401) remoteTelemetryToken[0] = 0;        // log in again with the next upload
       break;
   }
   return false;

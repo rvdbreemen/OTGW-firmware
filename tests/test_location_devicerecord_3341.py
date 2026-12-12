@@ -9,9 +9,9 @@ What this runs (host, real code cut out of the firmware sources; nothing is re-i
     The transport (remoteTelemetryWriteJson, remoteTelemetryReadStatus) is a scripted stub: it records the request and answers
     with the status and body the test scripts.
 
-Cases (ADR-337 Verification, failure cases): a confirmed echo marks the generation that was read BEFORE the send; no answer, 5xx, 429,
-404, 401 and 403 keep it unsynced; a 400 or 422, and a 200 without the sent values, count loc_sync_fail and wait for the next
-login or refresh; a login or refresh reply with equal values sends no PATCH and one with other (or missing) values triggers one; a
+Cases (ADR-337 Verification, failure cases): a confirmed echo marks the generation that was read BEFORE the send; no answer, 5xx and 401
+keep it unsynced; every other status (400, 403, 404, 408, 422, 429 ...), and a 200 without the sent values, count loc_sync_fail and wait
+for the next login or refresh; a login or refresh reply with equal values sends no PATCH and one with other (or missing) values triggers one; a
 change during a running PATCH is sent afterwards; telemetry off sends nothing; 0,0 and an opted-out gateway send null.
 
 Mutants (each must be caught): the synced generation read after the send, a 200 without echo accepted, no fail latch, a 4xx retried
@@ -254,12 +254,13 @@ class Classify(unittest.TestCase):
         self.assertEqual(self.cls('200|{"id":"a","lat":0,"lon":0}', "loc=0,0,0"), "SYNCED")
         self.assertEqual(self.cls('200|{"id":"a","lat":52.4,"lon":4.9}', "loc=0,0,0"), "FAIL")
 
-    def test_no_answer_5xx_429_404_401_403_408_wait_for_the_next_upload(self):
-        for st in (0, 500, 502, 503, 429, 404, 401, 403, 408):
+    def test_no_answer_5xx_and_401_wait_for_the_next_upload(self):
+        for st in (0, 500, 502, 503, 401):
             self.assertEqual(self.cls("%d|" % st), "LATER", st)
 
-    def test_any_other_4xx_is_a_failure(self):
-        for st in (400, 405, 422):
+    def test_every_other_status_is_a_failure(self):
+        # ADR-337 decision 4 and its Must Not: only no answer, 5xx and 401 are retried; 403, 404, 408 and 429 are refusals too
+        for st in (400, 403, 404, 405, 408, 422, 429):
             self.assertEqual(self.cls("%d|" % st), "FAIL", st)
 
 
@@ -288,7 +289,7 @@ class Send(unittest.TestCase):
         self.assertEqual((s["writes"], s["body"], s["due"]), ("2", '{"lat":48.1,"lon":2.2}', "0"))
 
     def test_no_answer_and_5xx_keep_it_unsynced_without_counting_a_failure(self):
-        for st in (0, 500, 503, 429, 404):
+        for st in (0, 500, 503):
             s = last(PLACE, "reply=%d|" % st, "send")
             self.assertEqual((s["synced"], s["due"], s["failed"], s["fails"]), ("0", "1", "0", "0"), st)
 
@@ -303,6 +304,13 @@ class Send(unittest.TestCase):
     def test_a_blocked_gateway_is_reported_to_the_caller(self):
         s = last(PLACE, 'reply=403|{"message":"otgw-blocked"}', "send")
         self.assertEqual(s["blocked"], "1")
+
+    def test_403_404_408_429_count_a_failure_and_are_not_retried_every_minute(self):
+        # a 403 that is not a block keeps the token: clearing it would log in again, mark the PATCH due again and loop once per upload
+        for st in (403, 404, 408, 429):
+            s = last(PLACE, "reply=%d|" % st, "send", "send", "send")
+            self.assertEqual((s["writes"], s["fails"], s["failed"], s["due"]), ("1", "1", "1", "0"), st)
+            self.assertNotEqual(s["token"], "", "a %d must not clear the token" % st)
 
     def test_a_400_counts_a_failure_and_waits_for_the_next_refresh(self):
         s = last(PLACE, "reply=400|", "send")
@@ -352,7 +360,7 @@ class Auth(unittest.TestCase):
 
     @staticmethod
     def rec(inner):
-        return '{"token":"T1","record":{"id":"rec1","fw":"x",%s}}' % inner
+        return '{"record":{"id":"rec1","fw":"x",%s},"token":"T1"}' % inner   # the real order: PocketBase sorts the keys, the token comes last
 
     def test_equal_values_mark_the_current_generation_synced_without_a_patch(self):
         s = last(PLACE, "auth=" + self.rec('"lat":52.4,"lon":4.9'))
@@ -455,8 +463,10 @@ class Mutants(unittest.TestCase):
         ("noecho", [PLACE, 'reply=200|{"id":"a"}', "send"], lambda s: s["synced"] == "0" and s["fails"] == "1"),
         ("fail_latch", [PLACE, "reply=400|", "send", "send", "send"], lambda s: s["writes"] == "1"),
         ("4xx_not_network", [PLACE, "reply=400|", "send"], lambda s: s["fails"] == "1"),
+        ("429_is_a_refusal", [PLACE, "reply=429|", "send", "send"], lambda s: s["fails"] == "1" and s["writes"] == "1"),
+        ("403_is_a_refusal", [PLACE, "reply=403|", "send", "send"], lambda s: s["fails"] == "1" and s["writes"] == "1" and s["token"] != ""),
         ("off", [PLACE, "on=0", "send"], lambda s: s["writes"] == "0" and s["due"] == "0"),
-        ("auth_equal", [PLACE, OK_ECHO, "send", 'auth={"token":"T","record":{"id":"r","lat":48.0,"lon":2.0}}'], lambda s: s["due"] == "1"),
+        ("auth_equal", [PLACE, OK_ECHO, "send", 'auth={"record":{"id":"r","lat":48.0,"lon":2.0},"token":"T"}'], lambda s: s["due"] == "1"),
         ("null_body", [("loc=0,0,0"), "body"], lambda s: s["lb"] == '{"lat":null,"lon":null}'),
         ("round_rule", ["loc=52.05,4.95,0", "body"], lambda s: s["lb"] == '{"lat":52.1,"lon":5.0}'),
     ]
@@ -487,7 +497,13 @@ class Mutants(unittest.TestCase):
         self.check("nolatch", lambda t: must_replace(t, "remoteTelemetryLoc.failed = true;", ";"))
 
     def test_mutant_a_4xx_is_retried_like_a_network_error(self):
-        self.check("4xx_later", mutate_hdr=lambda t: must_replace(t, "return LOC_FAIL;\n  return LOC_LATER;", "return LOC_LATER;\n  return LOC_LATER;"))
+        self.check("4xx_later", mutate_hdr=lambda t: must_replace(t, "return LOC_LATER;\n  return LOC_FAIL;", "return LOC_LATER;\n  return LOC_LATER;"))
+
+    def test_mutant_429_is_retried(self):
+        self.check("429_later", mutate_hdr=lambda t: must_replace(t, "status >= 500 || status == 401)", "status >= 500 || status == 401 || status == 429)"))
+
+    def test_mutant_403_is_retried(self):
+        self.check("403_later", mutate_hdr=lambda t: must_replace(t, "status >= 500 || status == 401)", "status >= 500 || status == 401 || status == 403)"))
 
     def test_mutant_off_is_ignored(self):
         self.check("off_ignored", mutate_hdr=lambda t: must_replace(t, "return on && s.gen != s.synced && !s.failed;", "return s.gen != s.synced && !s.failed;"))
