@@ -284,6 +284,92 @@ int main() {
     report("P4_NAN_AND_INF_PASS_THROUGH", std::isnan(locTenth(NAN)) && std::isinf(locTenth(INFINITY)), "NaN and infinity carry no location and are returned as they are");
   }
 
+  // ---- TASK-3423 P4b (architect second read, 2026-12-12): one rule on the TEXT paths too. The helper above rounds the float32 the setting
+  // holds ("%.4f", then the text rule). The text paths used to round their own text: settings.ini holds the float at 5 decimals (dtostrf), and
+  // for |v| >= 128 a UI value such as 146.15 (float32 146.149994) is written "146.14999", which the old text rule rounded DOWN to 146.1 while the
+  // helper, MQTT publish and EV_SETTING of the typed text say 146.2; a pair that differs pins the value to exactly x.x5. A command with more than
+  // 4 decimals ("44.149979") splits the same way between the raw text and "%.4f" of the stored float. All paths must now start from the stored
+  // float32 (strtof of the text, as clampSettingFloat does) and give the helper's answer:
+  //   FILE     diagRedactSetting() of the settings.ini text "%.5f" (the snapshot, EV_SETTING and the settings echo all call it)
+  //   TYPED    diagRedactSetting() and diagRoundLocationPad() of the text as typed or posted (UI text; 6 decimals)
+  //   PUBLISH  diagRoundLocationPad() of the MQTT text "%.4f" (EV_MQTT_PUB, and a settings body)
+#ifndef NO_HELPER
+  {
+    auto viaSetting = [](const char *txt) { char o[40]; diagRedactSetting("weather_lat", txt, o, sizeof o); return strtof(o, nullptr); };
+    auto viaPad = [](const char *txt) { char b[40]; const size_t n = strlen(txt); memcpy(b, txt, n + 1); diagRoundLocationPad(b, n); return strtof(b, nullptr); };
+    unsigned total = 0, badFile = 0, badTypedSetting = 0, badTypedPad = 0, badPublish = 0;
+    double firstFile = 0;
+    const int spans[2][2] = {{-9000, 9000}, {-18000, 18000}};
+    for (auto &sp : spans) {
+      for (int i = sp[0]; i <= sp[1]; i++) {
+        char ui[24], file[32], pub[24];
+        snprintf(ui, sizeof ui, "%.2f", i / 100.0);
+        if (!strcmp(ui, "-0.00")) strcpy(ui, "0.00");
+        const float v = strtof(ui, nullptr);
+        snprintf(file, sizeof file, "%.5f", (double)v);
+        snprintf(pub, sizeof pub, "%.4f", (double)v);
+        const float want = diagLocationTenth(v);
+        total++;
+        if (viaSetting(file) != want) { if (!badFile) firstFile = (double)v; badFile++; }
+        if (viaSetting(ui) != want) badTypedSetting++;
+        if (viaPad(ui) != want) badTypedPad++;
+        if (viaPad(pub) != want) badPublish++;
+      }
+    }
+    snprintf(why, sizeof why, "%u of %u UI values: the settings.ini text (5 decimals) gives another 0.1 degree value than the helper (first: %.5f)", badFile, total, firstFile);
+    report("P4B_FILE_TEXT_MATCHES_THE_RULE_ON_THE_UI_GRID", badFile == 0, why);
+    snprintf(why, sizeof why, "%u of %u UI values differ on diagRedactSetting, %u on diagRoundLocationPad", badTypedSetting, total, badTypedPad);
+    report("P4B_TYPED_TEXT_MATCHES_THE_RULE_ON_THE_UI_GRID", badTypedSetting == 0 && badTypedPad == 0, why);
+    snprintf(why, sizeof why, "%u of %u UI values: the MQTT publish text gives another value than the helper", badPublish, total);
+    report("P4B_PUBLISH_TEXT_MATCHES_THE_RULE_ON_THE_UI_GRID", badPublish == 0, why);
+
+    // 6-decimal inputs (a REST or MQTT client may send any precision), fixed seed, latitude and longitude range. The file text is tried at
+    // 5 decimals (what settings.ini holds today, dtostrf) and at 4 decimals (the MQTT publish text, the format the architect proposes and the
+    // coordinator chose for the file): a 5-decimal text is a lossy copy of the float32 for |v| >= 64 (float32 steps of 7.6e-6 and more are
+    // finer than 1e-5 only below 64), so reading it back can land on the other side of an x.x5 tie; a 4-decimal text cannot (half a float32
+    // step is at most 7.6e-6, below half a 4-decimal step of 5e-5).
+    uint32_t rnd = 12345u;
+    auto next = [&rnd]() { rnd = rnd * 1664525u + 1013904223u; return rnd >> 8; };
+    unsigned n6 = 200000, bad6 = 0, bad6Typed = 0, bad6File4 = 0, bad6Pub = 0, bad6File5 = 0;
+    char first6[32] = "";
+    for (unsigned k = 0; k < n6; k++) {
+      const double x = ((double)next() / 16777216.0) * 360.0 - 180.0;
+      char t6[32], file5[32], pub[24];
+      snprintf(t6, sizeof t6, "%.6f", x);
+      const float v = strtof(t6, nullptr);
+      snprintf(file5, sizeof file5, "%.5f", (double)v);
+      snprintf(pub, sizeof pub, "%.4f", (double)v);               // the 4-decimal file text is this text
+      const float want = diagLocationTenth(v);
+      const bool a = viaSetting(t6) != want, b = viaPad(t6) != want, c4 = viaSetting(pub) != want, d = viaPad(pub) != want;
+      if (viaSetting(file5) != want) bad6File5++;
+      if (a || b) bad6Typed++;
+      if (c4) bad6File4++;
+      if (d) bad6Pub++;
+      if ((a || b || c4 || d) && !bad6) snprintf(first6, sizeof first6, "%s", t6);
+      if (a || b || c4 || d) bad6++;
+    }
+    snprintf(why, sizeof why, "%u of %u six-decimal inputs give different values on different paths (typed %u, file at 4 decimals %u, publish %u; first: %s)", bad6, n6, bad6Typed, bad6File4, bad6Pub, first6);
+    report("P4B_SIX_DECIMAL_INPUT_AGREES_ON_EVERY_PATH", bad6 == 0, why);
+    // known and open until settings.ini is written at 4 decimals (TASK-3341 slice B, coordinator decision 2026-12-12): the count is information
+    printf("P4B_FILE_AT_5_DECIMALS_RESIDUAL ok %u of %u\n", bad6File5, n6);
+
+    const char *t = "44.149979";
+    const float w = diagLocationTenth(strtof(t, nullptr));
+    snprintf(why, sizeof why, "44.149979: helper %.1f, settings text %.1f, pad text %.1f (the stored float32 is 44.14997864, so every path says 44.2)", (double)w, (double)viaSetting(t), (double)viaPad(t));
+    report("P4B_44_149979_IS_ONE_VALUE_ON_EVERY_PATH", w == strtof("44.2", nullptr) && viaSetting(t) == w && viaPad(t) == w, why);
+
+    // the grammar check is kept: not a plain decimal is "set" (setting) or masked (pad), and a text beyond float32 range cannot overflow anything
+    char o1[40], o2[40], o3[40], pad[24];
+    diagRedactSetting("weather_lat", "12.3abc", o1, sizeof o1);
+    diagRedactSetting("weather_lat", "1e5", o2, sizeof o2);
+    diagRedactSetting("weather_lat", "99999999999999999999999999999999999999999.9", o3, sizeof o3);
+    snprintf(pad, sizeof pad, "12.3abc");
+    diagRoundLocationPad(pad, strlen(pad));
+    snprintf(why, sizeof why, "setting texts: [%s] [%s] [%s], pad: [%s]", o1, o2, o3, pad);
+    report("P4B_NOT_A_PLAIN_NUMBER_STAYS_SET_OR_MASKED", !strcmp(o1, "set") && !strcmp(o2, "set") && !strcmp(o3, "set") && !strcmp(pad, "*******"), why);
+  }
+#endif
+
   // ---- "%.Ns" ---------------------------------------------------------------------------------------------------------------------
   reset();
   dbgLine(inRodata("bleName"), 853, inRodata("ble [%.8s]\r\n"), inRodata("ABCDEFGHIJKLMNOPQRST"));

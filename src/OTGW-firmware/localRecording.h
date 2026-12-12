@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : localRecording.h
-**  Version  : v2.0.0-beta.615
+**  Version  : v2.0.0-beta.616
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -114,18 +114,32 @@ static inline bool diagRoundTenth(const char* s, char* out, size_t cap) {
   return true;
 }
 
-// TASK-3423 P4: one rounding rule for a location in every recorded output. The text paths (EV_MQTT_PUB, the EV_SETTING snapshot, the
-// settings echo) round the decimal text with diagRoundTenth(): half away from zero on the second decimal. A debug line that hands a
-// float to printf("%.1f") is rounded by the token encoder on the float32 instead (half to even), and for a value the UI saves with two
-// decimals that ends in 5 (52.05 is the float32 52.0499992) the two rules differ by 0.1 degree; a pair that differs pins the location
-// to exactly x.x5. This returns the float32 of the text rule's answer, so such a line prints and records the same 0.1 degree value as
-// every text path, and a minus zero is gone ("-0.04" gives 0.0). A value that is not a plain decimal (NaN, infinity) carries no
-// location and is returned as it is.
-static inline float diagLocationTenth(float v) {
-  char txt[40], out[24];
+// TASK-3423 P4 and P4b: one rounding rule for a location in every recorded output. Every path starts from the float32 the setting holds
+// (clampSettingFloat stores strtof of the text) and applies the text rule, diagRoundTenth() (half away from zero on the second decimal),
+// to that float printed at 4 decimals, the text MQTT publishes. A debug line that hands a float to printf("%.1f") is rounded by the token
+// encoder on the float32 instead (half to even), and for a value the UI saves with two decimals that ends in 5 (52.05 is the float32
+// 52.0499992) the two rules differ by 0.1 degree; so diagLocationTenth() returns the float32 of the rule's answer, and a minus zero is
+// gone ("-0.04" gives 0.0). A text path has the same problem from the other side: settings.ini holds the float at 5 decimals, so 146.15
+// (float32 146.149994) is written "146.14999", and a command may carry more than 4 decimals ("44.149979"); rounding that text directly
+// gives another 0.1 degree value than the float32 does, and a pair that differs pins the value to a few metres. diagRoundLocationText()
+// therefore goes through the float32 as well. A value that is not a plain decimal number (NaN, infinity, text) carries no location: the
+// helper returns it as it is, the text function returns false.
+static inline bool diagRoundFloatTenth(float v, char* out, size_t cap) {
+  char txt[64];
   snprintf(txt, sizeof txt, "%.4f", (double)v);
-  if (!diagRoundTenth(txt, out, sizeof out)) return v;
+  return diagRoundTenth(txt, out, cap);
+}
+
+static inline float diagLocationTenth(float v) {
+  char out[24];
+  if (!diagRoundFloatTenth(v, out, sizeof out)) return v;
   return strtof(out, nullptr);
+}
+
+static inline bool diagRoundLocationText(const char* s, char* out, size_t cap) {
+  char plain[24];
+  if (!diagRoundTenth(s, plain, sizeof plain)) return false;      // the grammar check: only a plain decimal number is a location
+  return diagRoundFloatTenth(strtof(s, nullptr), out, cap);
 }
 
 static inline void diagRedactBody(char* buf, size_t len);
@@ -312,7 +326,7 @@ static inline bool diagRoundLocationPad(char* v, size_t len) {
   if (len == 0 || len >= sizeof in) { if (len) memset(v, '*', len); return false; }
   memcpy(in, v, len);
   in[len] = '\0';
-  if (!diagRoundTenth(in, out, sizeof out)) { memset(v, '*', len); return false; }
+  if (!diagRoundLocationText(in, out, sizeof out)) { memset(v, '*', len); return false; }
   const size_t n = strlen(out);
   if (n > len) { memset(v, '*', len); return false; }
   memcpy(v, out, n);
@@ -429,7 +443,7 @@ static inline void diagRedactSetting(const char* field, const char* value, char*
     return;
   }
   if (diagNameIsLocation(field, fl) && value) {
-    if (diagRoundTenth(value, out, cap)) return;
+    if (diagRoundLocationText(value, out, cap)) return;
     const char* r = "set";                      // not a plain number: do not copy it
     size_t n = strlen(r); if (n + 1 > cap) n = cap - 1;
     memcpy(out, r, n); out[n] = '\0';

@@ -164,6 +164,35 @@ class OneRoundingRule(HarnessCase):
         self.case("P4_NAN_AND_INF_PASS_THROUGH")
 
 
+class OneRuleOnTheTextPaths(HarnessCase):
+    """TASK-3423 P4b (architect second read): the text paths start from the stored float32, like the helper. Red on the code before the fix."""
+
+    def test_the_settings_ini_text_agrees_with_the_helper_over_the_ui_grid(self):
+        self.case("P4B_FILE_TEXT_MATCHES_THE_RULE_ON_THE_UI_GRID")
+
+    def test_the_typed_text_agrees_with_the_helper_over_the_ui_grid(self):
+        self.case("P4B_TYPED_TEXT_MATCHES_THE_RULE_ON_THE_UI_GRID")
+
+    def test_the_publish_text_agrees_with_the_helper_over_the_ui_grid(self):
+        self.case("P4B_PUBLISH_TEXT_MATCHES_THE_RULE_ON_THE_UI_GRID")
+
+    def test_six_decimal_input_agrees_on_every_path(self):
+        self.case("P4B_SIX_DECIMAL_INPUT_AGREES_ON_EVERY_PATH")
+
+    def test_a_five_decimal_settings_file_leaves_a_known_residual_that_four_decimals_close(self):
+        # settings.ini holds the location at 5 decimals today; reading that back can land on the other side of an x.x5 tie (about 8 of 200,000
+        # six-decimal inputs, longitudes above 64). Writing it at 4 decimals (TASK-3341 slice B) makes the file path agree, which the row above proves.
+        row = self.rows["P4B_FILE_AT_5_DECIMALS_RESIDUAL"]
+        self.assertTrue(row.startswith("ok"), row)
+        self.assertLessEqual(int(row.split()[1]), 50, "the residual of the 5-decimal file text grew: " + row)
+
+    def test_one_value_on_every_path_for_44_149979(self):
+        self.case("P4B_44_149979_IS_ONE_VALUE_ON_EVERY_PATH")
+
+    def test_the_grammar_check_is_kept(self):
+        self.case("P4B_NOT_A_PLAIN_NUMBER_STAYS_SET_OR_MASKED")
+
+
 class Mutants(unittest.TestCase):
     """The code before P4: the debug line is handed the raw float (the harness built with -DNO_HELPER). Red on the architect's emulation."""
 
