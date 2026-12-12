@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-12T12:04:25Z'
-updated_date: '2026-12-12T14:51:14Z'
+updated_date: '2026-12-12T15:11:48Z'
 labels:
   - dashboard
   - remote-telemetry
@@ -68,4 +68,7 @@ Step 5 (2026-12-12 15:50 laptop), dashboard 0.9.9 narrow stats window, build d01
 F1 delete-day stamped in the 60 s before a run could commit after the stats snapshot and its hours were written back (probe: 24 hours); now checked like stored hours (kept only if a batch is left). F2 the batches check paged by OFFSET, so a purge between pages could skip rows and make an hour look dead; now keyset paging (created,id), red on f2347b8 on real PocketBase 0.40.6 with a purge between pages. F3 fail-open of that check now visible: /api/jobs batches_check {failed,last_error,last_at}; caveat recorded: if the check and the full pass both keep failing, delete-day hours can outlive the 7-day promise until the full pass succeeds or PocketBase's own 30-day purge.
 Evidence: 34 non-frontend modules one by one OK, loader 448, 41 stats mutants RED. Not verified: full suite (NAS), any live run, effect size on the real call, why the 30-day call fails (still OPEN).
 Health data point for this task: pb_read_age_s 60 at 15:12 laptop (14:12Z), hot_degraded 0, load1 6.51 (load avg 6.16/6.64/8.11), MemAvailable 2849 MB. A job run was in progress or had just ended: run 13:25:01Z to 14:10:22Z FAILED (PBUnreachable: timed out, 45 min), a new run was running at 14:13:22Z. Earlier runs 12:50:38 to 13:24:21 (timed out), 12:29:47 to 12:50:11 and 11:57:06 to 12:29:30 (remote end closed) all FAILED on the 30-day stats call. Earlier alert 57 at 12:53:51Z. Reading (coordinator): second data point that the 30-day call stalls PocketBase reads.
+
+Step 6 (2026-12-12 16:12 laptop), dashboard build d522e55 (lane job-schedule, nothing pushed). Sixth independent read of d010d42 answered: F6.1 the keyset read of the batches that are left could loop for ever on rows whose stored created has no milliseconds (ties, cursor cannot pass): fixed with a cursor-must-advance guard and a 400-page cap (BatchesReadStuck, fail open, counted in /api/jobs batches_check); red on d010d42 on real PocketBase, 45 stats mutants RED, 34 modules OK, loader 452, NOT the full suite. Also: a delete stamped in the minute before a full attempt no longer waits 6 h.
+Live data from poc-dev (read-only NAS look, 2026-12-12 about 16:10 laptop, relayed by the coordinator): /api/jobs runs of 20 to 45 min starting 17 to 60 s after the previous one ended; the last 5 runs ended ok False with 0 rows; 21 of 45 runs in 24 h failed; since_last_ok about 3.9 h; /api/units shows the same last_seen age (about 14200 s) for all 9 units, so the unit list is stale. Consistent with the 0.9.8 failure of the single 30-day stats call (cause still OPEN). NAS load1 was 8 to 10 from about 15:55 (syncthing IO wait). Reason to land 0.9.9 soon, after the PocketBase update (poc-dev) and an independent read of d522e55 only if the paging or margin code changes again.
 <!-- SECTION:NOTES:END -->
