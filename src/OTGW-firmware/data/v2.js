@@ -8874,9 +8874,8 @@
     satWireDetectLocation();
   }
 
-  // On plain HTTP the Detect location button always fails, so hide it and point
-  // to the manual Latitude/Longitude fields instead (TASK-1257). The hint itself follows
-  // the polled status and weather (satUpdateLocHint, TASK-2015).
+  // The Change location button on the SAT Technical card opens the location dialog (TASK-3284: the one place to set the
+  // location). The hint under it follows the polled status and weather (satUpdateLocHint, TASK-2015).
   function satWireDetectLocation() {
     var dl = document.getElementById('satChangeLoc');
     if (!dl) return;
@@ -8884,7 +8883,7 @@
     satUpdateLocHint();
   }
 
-  // TASK-2015 (Robert, 2026-11-18): not everyone uses Home Assistant, so Latitude/Longitude stays the
+  // TASK-2015 (Robert, 2026-11-18): not everyone uses Home Assistant, so asking for a location stays the
   // default; when HA publishes a fresh sat/sun_elevation (sun_elevation_source "external" in the
   // SAT status, the firmware's 1 h rule of TASK-1410) the card names that source and asks for no
   // location, unless the weather fetch is on without a location (the fetch itself needs one).
