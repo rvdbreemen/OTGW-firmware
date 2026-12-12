@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-12T12:04:25Z'
-updated_date: '2026-12-12T13:03:28Z'
+updated_date: '2026-12-12T13:18:32Z'
 labels:
   - dashboard
   - remote-telemetry
@@ -46,4 +46,9 @@ VERIFIED (laptop, single modules, real PocketBase 0.40.6): tests/test_stats_wind
 NOT VERIFIED: the full non-frontend suite (411 by the loader, runs on the NAS only), any run on live, the size of the effect on the real call (no before/after measurement exists), WHY the 30-day call fails (still open: all three runs after the 0.9.8 recreate failed with the same call, hypothesis "first run after recreate rebuilds 30 days" was wrong). The window only shortens the call.
 Bounded effects, documented: the partial hour at the 30-day boundary keeps the value an earlier run stored (at most 1 hour of batches); a batch received in the first hour after a deleted day outside the window can be missing from the derived rows until the next full pass (within a day).
 Expectation after deploy: start run narrow; the second run is the first reconciliation (no stats:full marker yet) and is a full 30-day call; if it fails that is by design, narrow runs follow for 6 h.
+
+2026-12-12 14:20 dashboard-builder, step log 2: second reader's findings (coordinator's independent read of f332e9b..3142110), build now d145fd8 (lane/job-schedule, not pushed).
+FIXED with tests first (21 of 46 window tests red on 3142110): (1) delete-day removes the whole hour row of every hour that held a deleted batch, so other days' batches of that hour were missing until a full pass: an audit delete-day row after the last full pass now makes the next run (never the start run, 6 h throttle) a full pass. (2) hole trigger ignored the throttle (after days of failures every run would ask for 30 days again): a gap since the last good run now widens the window back to that run's hour; PocketBase test shows widened narrow == full pass on the whole aggregate. (6) malformed stats:* marker raised on every run: now counts as no marker. (7) window 0 is the old code path with no extra read or marker. (8) STATS_WINDOW_DAYS clamped 0..30.
+KNOWN, documented as bounded in docs/EVIDENCE-0.9.9-stats-window.md: (3) a delete landing after the in-window rows were read is the same race the old 30-day pass had (next run corrects, inside ADR-302 7 days); (4) boundary hour can overcount < 1 h; (5) list_all offset paging without sort can skip rows while a purge runs (temporary undercount, pre-existing client behaviour); (9) a silent unit's newest row keeps a stale state/fw/board until a full pass.
+VERIFIED on the laptop: test_stats_window 34 OK, test_stats_window_pb 12 OK (real PocketBase 0.40.6), 21 stats mutants RED, 11 other Jobs-building modules one by one OK. NOT VERIFIED: full suite (422 by the loader, NAS only), any live run, effect size, why the 30-day call fails (still open).
 <!-- SECTION:NOTES:END -->
