@@ -254,6 +254,16 @@ class Classify(unittest.TestCase):
         self.assertEqual(self.cls('200|{"id":"a","lat":0,"lon":0}', "loc=0,0,0"), "SYNCED")
         self.assertEqual(self.cls('200|{"id":"a","lat":52.4,"lon":4.9}', "loc=0,0,0"), "FAIL")
 
+    def test_a_zero_echo_is_the_echo_of_null_and_nothing_else(self):
+        # a PocketBase number field has no null: a PATCH with null is stored and answered as 0, so 0/0 is what the echo of "no location" looks like
+        self.assertEqual(self.cls('200|{"id":"a","lat":0,"lon":0}', "loc=0,0,0"), "SYNCED")
+        self.assertEqual(self.cls('200|{"id":"a","lat":0.0,"lon":0.0}', "loc=52.37,4.89,1"), "SYNCED")     # opted out: null was sent
+        self.assertEqual(self.cls('200|{"id":"a","lat":0,"lon":0}'), "FAIL", "a real place that comes back as 0/0 was not stored")
+        self.assertEqual(self.cls('200|{"id":"a","lat":0,"lon":4.9}', "loc=0,0,0"), "FAIL", "one axis at zero is a place on the equator, not 'no location'")
+
+    def test_a_real_place_on_the_equator_is_echoed_as_such(self):
+        self.assertEqual(self.cls('200|{"id":"a","lat":0,"lon":4.9}', "loc=0.01,4.89,0"), "SYNCED")
+
     def test_no_answer_5xx_and_401_wait_for_the_next_upload(self):
         for st in (0, 500, 502, 503, 401):
             self.assertEqual(self.cls("%d|" % st), "LATER", st)
@@ -384,6 +394,10 @@ class Auth(unittest.TestCase):
     def test_a_record_with_a_place_differs_from_no_location(self):
         self.assertEqual(last("loc=0,0,0", "auth=" + self.rec('"lat":52.4,"lon":4.9'))["due"], "1")
 
+    def test_a_zero_record_differs_from_a_real_place(self):
+        # the record holds no location (a number field answers 0 for it), the gateway has a place: it has to be sent
+        self.assertEqual(last(PLACE, "auth=" + self.rec('"lat":0,"lon":0'))["due"], "1")
+
     def test_the_next_refresh_lets_a_failed_sync_try_again(self):
         s = last(PLACE, "reply=400|", "send", "auth=" + self.rec('"label":""'))
         self.assertEqual((s["failed"], s["due"], s["fails"]), ("0", "1", "1"))
@@ -463,6 +477,9 @@ class Mutants(unittest.TestCase):
         ("noecho", [PLACE, 'reply=200|{"id":"a"}', "send"], lambda s: s["synced"] == "0" and s["fails"] == "1"),
         ("fail_latch", [PLACE, "reply=400|", "send", "send", "send"], lambda s: s["writes"] == "1"),
         ("4xx_not_network", [PLACE, "reply=400|", "send"], lambda s: s["fails"] == "1"),
+        ("zero_echo_for_null", ["loc=0,0,0", 'reply=200|{"id":"a","lat":0,"lon":0}', "send"], lambda s: s["synced"] == "1" and s["fails"] == "0"),
+        ("zero_echo_for_place", [PLACE, 'reply=200|{"id":"a","lat":0,"lon":0}', "send"], lambda s: s["synced"] == "0" and s["fails"] == "1"),
+        ("zero_record_vs_place", [PLACE, 'auth={"record":{"id":"r","lat":0,"lon":0},"token":"T"}'], lambda s: s["due"] == "1"),
         ("429_is_a_refusal", [PLACE, "reply=429|", "send", "send"], lambda s: s["fails"] == "1" and s["writes"] == "1"),
         ("403_is_a_refusal", [PLACE, "reply=403|", "send", "send"], lambda s: s["fails"] == "1" and s["writes"] == "1" and s["token"] != ""),
         ("off", [PLACE, "on=0", "send"], lambda s: s["writes"] == "0" and s["due"] == "0"),
@@ -504,6 +521,12 @@ class Mutants(unittest.TestCase):
 
     def test_mutant_403_is_retried(self):
         self.check("403_later", mutate_hdr=lambda t: must_replace(t, "status >= 500 || status == 401)", "status >= 500 || status == 401 || status == 403)"))
+
+    def test_mutant_a_zero_echo_never_counts_as_no_location(self):
+        self.check("unset_off", mutate_hdr=lambda t: must_replace(t, "r.unset = fabsf(r.lat) < 0.05f && fabsf(r.lon) < 0.05f;", "r.unset = false;"))
+
+    def test_mutant_a_zero_echo_counts_for_a_real_place(self):
+        self.check("zero_matches_place", mutate_hdr=lambda t: must_replace(t, "return fabsf(rec.lat - now.lat) < 0.05f && fabsf(rec.lon - now.lon) < 0.05f;", "return rec.unset || (fabsf(rec.lat - now.lat) < 0.05f && fabsf(rec.lon - now.lon) < 0.05f);"))
 
     def test_mutant_off_is_ignored(self):
         self.check("off_ignored", mutate_hdr=lambda t: must_replace(t, "return on && s.gen != s.synced && !s.failed;", "return s.gen != s.synced && !s.failed;"))
