@@ -7,6 +7,12 @@ History: TASK-1652 (maintainer decision 2026-11-05, entry 275) let a latched col
 helper stays for the tolerance band only (ADR-250, ADR-253; entries 275 for the band, 376): a band stop clears CH after the running CH
 burn has lasted 180 s, in PWM from the ignition anchor of the ON phase (satBandWaitsForMinBurn()), and leaves CS and PWM alone.
 
+TASK-3422 (ADR-343, entry 650; Q-BAND5 option A): the minimum burn before a band stop is the larger of satGetMinOnTimeSec() and 180 s
+(satMinBurnMs()): 600 s for a heat pump, 180 s for a gas boiler and a hybrid; the real satGetMinOnTimeSec() is cut from the source here
+(the shared harness stubs it at 180) and the heating source is driven by the event `source` (2 heat pump, 3 hybrid; AUTO is the gas
+boiler through satGetEffectiveHeatingSource(), pinned by a source check, not run). The wait guards the stop edge only: a young flame
+never ends a band pause that is already running.
+
 The code under test is NOT re-implemented: the real PWM block (shared cut of tests/test_sat_pwm_override.py), the real cold-cutoff state and
 threshold (extract_cold_cut()) and the real control-tick segment of satControlLoopRun() from the solar offset to the CH command (fullTick(),
 band included) are compiled with a host C++ compiler. satSendCS/satSendMM/satSendCH record what the tick sends. The DHW early return is
@@ -35,8 +41,8 @@ static int g_sentCh = -1; static float g_sentCs = -1; static int g_sentMm = -1;
 static void satSendCS(float cs) { g_sentCs = cs; }
 static void satSendMM(int mm) { g_sentMm = mm; }
 static void satSendCH(int ch) { g_sentCh = ch; state.sat.iLastSentCH = (uint8_t)ch; }   // as the real satSendCH() records it
-enum { SAT_SRC_GAS_BOILER = 1, SAT_SRC_HEAT_PUMP = 2, SAT_SRC_HYBRID = 3 };
-static uint8_t satGetEffectiveHeatingSource() { return SAT_SRC_GAS_BOILER; }
+enum { SAT_SRC_AUTO = 0, SAT_SRC_GAS_BOILER = 1, SAT_SRC_HEAT_PUMP = 2, SAT_SRC_HYBRID = 3 };
+static uint8_t satGetEffectiveHeatingSource() { return SAT_SRC_GAS_BOILER; }   // tests/test_sat_tolerance_band.py shares these stubs; build() below swaps in the real mapper
 static uint8_t satGetManufacturerQuirks() { return 0; }
 #ifndef SAT_MM_T
 #define SAT_MM_T 255
@@ -53,16 +59,18 @@ MAIN = r"""
 #include <iostream>
 struct Ev { int sec; std::string kind; int val; };
 int main() {
-  std::vector<Ev> evs; std::string cmd; int dur = 0;
+  std::vector<Ev> evs; std::string cmd; int dur = 0; int period = 30;
   while (std::cin >> cmd) {
     if (cmd == "ev") { Ev e; std::cin >> e.sec >> e.kind >> e.val; evs.push_back(e); }
     else if (cmd == "run") std::cin >> dur;
+    else if (cmd == "period") std::cin >> period;   // control tick every `period` seconds (default 30)
   }
   settings = Settings(); state = State(); OTcurrentSystemState = OTSys();
   g_flame = false; g_flow = 50; g_ret = 30; g_due = true; g_hourLimit = false; g_hasOT = true; g_cold = 28.2f;
   const uint32_t base = 100000000UL; g_ms = base;
   g_flameOnStart = base - 1500000UL; g_flameOffStart = base - 1400000UL;   // last burn long ago
-  satPwmReset();
+  satPwmReset();   // settings.sat.iHeatingSource starts at AUTO, the firmware default
+
   _pwm_effectiveBoilerTemp = 50.0f; _sat_lastControlCS = 0; _sat_thermalSafeActive = false;
   state.sat.eControlMode = SAT_MODE_PWM;
   _pwm_entryPending = true; _pwm_lastUpdateMs = base;     // PWM just entered: the first tick starts ON (entry 43)
@@ -79,8 +87,10 @@ int main() {
       } else if (e.kind == "pid") pid = (float)e.val;
       else if (e.kind == "tol") _sat_tolErr = (float)e.val / 100.0f;   // the band input: target - room
       else if (e.kind == "dhw") state.sat.bDhwActive = e.val != 0;
+      else if (e.kind == "source") settings.sat.iHeatingSource = (uint8_t)e.val;   // TASK-3422: 0 auto, 1 gas boiler, 2 heat pump, 3 hybrid
+      else if (e.kind == "mode") state.sat.eControlMode = e.val;  // 1 continuous, 2 PWM
     }
-    if (sec % 30 != 0) continue;                          // control tick
+    if (sec % period != 0) continue;                      // control tick
     if (state.sat.bDhwActive) {                           // hot water: satControlLoopRun() returns before the tick segment, but first
       // runs the PWM schedule with the request of the last tick (TASK-3151.4, D4); nothing is sent from there
       if (state.sat.eControlMode == SAT_MODE_PWM && pid > satColdThreshold()) satPwmSchedule(pid);
@@ -90,8 +100,10 @@ int main() {
     _sat_tickMs = g_ms; g_sentCh = -1; g_sentCs = -1;
     state.sat.fPidOutput = pid;
     fullTick(pid);
-    printf("T %d ch=%d cs=%.1f mode=%d on=%d flame=%d\n", sec, g_sentCh, g_sentCs, state.sat.eControlMode,
-           (int)state.sat.bPwmFlameRequested, (int)g_flame);
+    printf("T %d ch=%d cs=%.1f mode=%d on=%d flame=%d age=%d fage=%d\n", sec, g_sentCh, g_sentCs, state.sat.eControlMode,
+           (int)state.sat.bPwmFlameRequested, (int)g_flame,
+           _pwm_flameOnMs ? (int)((g_ms - _pwm_flameOnMs) / 1000UL) : -1,   // seconds since the ignition anchor of the ON phase
+           g_flame ? (int)((g_ms - g_flameOnStart) / 1000UL) : -1);          // seconds since the flame-on edge
   }
   return 0;
 }
@@ -127,11 +139,22 @@ def build(workdir: Path, edits=()):
             pre += stub + "\n"
     cycles = "static uint32_t satPwmLastOffTimeMs() { return _pwm_lastOffTimeMs; }\n" + base.extract_cycles()
     flag = "#define HAS_REQSP 1\n" if "_sat_requestedSetpoint" in body else ""
-    stubs = (base.STUBS.replace("@FORCEFIELD@", "").replace("@AUTOFIELD@", "")
+    stubs = (base.STUBS.replace("@FORCEFIELD@", "uint8_t iHeatingSource = 0;").replace("@AUTOFIELD@", "")
              .replace("@CHENABLE@", (base.REPO / "src" / "OTGW-firmware" / "SATchEnable.h").as_posix()))
+    # TASK-3422: the shared stubs fix satGetMinOnTimeSec() at 180; the real one (600 for a heat pump) is cut from the source instead
+    const_stub = "static uint32_t satGetMinOnTimeSec() { return 180; }"
+    assert stubs.count(const_stub) == 1, "the shared harness no longer stubs satGetMinOnTimeSec() as expected"
+    stubs = stubs.replace(const_stub, "")
+    source_stub = "static uint8_t satGetEffectiveHeatingSource() { return SAT_SRC_GAS_BOILER; }"
+    assert TICK_STUBS.count(source_stub) == 1
+    tick_stubs = TICK_STUBS.replace(source_stub, "")
+    real_min_on = re.search(r"static uint32_t satGetMinOnTimeSec\(\)\n\{.*?\n\}\n", src, re.S)
+    assert real_min_on, "satGetMinOnTimeSec() not found in the source"
+    real_source = re.search(r"static uint8_t satGetEffectiveHeatingSource\(\)\n\{.*?\n\}\n", src, re.S)   # the real AUTO mapping runs too
+    assert real_source, "satGetEffectiveHeatingSource() not found in the source"
     workdir.mkdir(exist_ok=True)
     cpp = workdir / "cc.cpp"
-    cpp.write_text(flag + stubs + TICK_STUBS + pre + body + cycles + extract_full_tick(src) + MAIN, encoding="utf-8")
+    cpp.write_text(flag + stubs + tick_stubs + real_source.group(0) + real_min_on.group(0) + pre + body + cycles + extract_full_tick(src) + MAIN, encoding="utf-8")
     return base.compile_cpp(cpp, workdir / "cc.exe")
 
 
@@ -149,9 +172,11 @@ class ColdCutMinBurn(unittest.TestCase):
         if not self.exe:
             self.skipTest("no host C++ compiler (g++, clang++ or MSVC)")
 
-    def run_sc(self, events, dur=420, exe=None):
-        script = "".join("ev %d %s %d\n" % e for e in events) + "run %d\n" % dur
-        out = subprocess.run([str(exe or self.exe)], input=script, capture_output=True, text=True, check=True).stdout
+    def run_sc(self, events, dur=420, exe=None, period=30):
+        script = "period %d\n" % period + "".join("ev %d %s %d\n" % e for e in events) + "run %d\n" % dur
+        res = subprocess.run([str(exe or self.exe)], input=script, capture_output=True, text=True, check=True)
+        out = res.stdout
+        self.narr = [ln[2:] for ln in res.stderr.splitlines() if ln.startswith("N ")]   # the SAT log lines of this run
         rows = {}
         for line in out.splitlines():
             if line.startswith("T "):
@@ -233,6 +258,111 @@ class ColdCutMinBurn(unittest.TestCase):
         rows = self.run_sc([(85, "tol", -30)], 200)
         self.assertEqual(self.first_ch_off(rows), 90, rows)
 
+    # ---- ADR-343 (entry 650): the minimum burn before a band stop is 600 s for a heat pump, 180 s for every other source ----
+    # 1 s ticks, so the figures are read exactly: `age` is the seconds since the ignition anchor of the PWM ON phase, `fage` the seconds
+    # since the flame-on edge (continuous mode). The stop is a room 0.3 above target from second 85 on.
+    def stop_row(self, rows):
+        sec = self.first_ch_off(rows)
+        self.assertIsNotNone(sec, "CH never went off")
+        return sec, rows[sec], rows[sec - 1]
+
+    def test_heat_pump_band_stop_waits_600s_in_pwm(self):
+        # pid 40: the ON phase of a heat pump lasts as long as its minimum burn hold, anchor + 600 s (the hold is the same figure, ADR-343),
+        # so the ON phase ends on the very tick the band stop may act: the CH=0 at age 600 can not be told apart from the end of the ON
+        # phase. What the band term decides is the time before that: with CH=1 and the ON phase still running, the old rule stopped
+        # at an age of 180 s. The stop tick is therefore pinned at anchor + 600 s and CH=1 on every tick before it.
+        rows = self.run_sc([(0, "source", 2), (0, "pid", 40), (40, "flame", 1), (85, "tol", -30)], 720, period=1)
+        sec, at, before = self.stop_row(rows)
+        self.assertEqual((before["ch"], int(before["age"]), before["on"], before["mode"]), ("1", 599, "1", "2"), (sec, before))
+        self.assertEqual((sec, at["ch"], at["mode"]), (640, "0", "2"), (sec, at))   # anchor at the 40 s flame edge, plus 600 s; PWM stays
+        self.assertEqual({rows[t]["ch"] for t in rows if t < sec}, {"1"}, "a heat pump keeps CH=1 at 179 s, at 180 s and on to 599 s of burn")
+
+    def test_heat_pump_band_stop_waits_600s_in_continuous(self):
+        rows = self.run_sc([(0, "mode", 1), (0, "source", 2), (0, "pid", 49), (40, "flame", 1), (85, "tol", -30)], 720, period=1)
+        sec, at, before = self.stop_row(rows)
+        self.assertEqual((before["ch"], int(before["fage"])), ("1", 599), (sec, before))
+        self.assertEqual(int(at["fage"]), 600, (sec, at))
+        self.assertEqual(at["mode"], "1", at)
+        self.assertEqual({rows[t]["ch"] for t in rows if t < sec}, {"1"}, "a heat pump keeps CH=1 at 179 s, at 180 s and on to 599 s of burn")
+        self.assertIn("Heating pause waits for the 600 s minimum burn", self.narr)   # TASK-3422 AC7: the line names the real figure
+        self.assertNotIn("Heating pause waits for the 180 s minimum burn", self.narr)
+
+    def test_auto_gas_boiler_and_hybrid_keep_180s_in_pwm_and_continuous(self):
+        for source in (0, 1, 3):                                 # AUTO (the real mapper turns it into the gas boiler), gas boiler, hybrid (entries 188, 197)
+            rows = self.run_sc([(0, "source", source), (40, "flame", 1), (85, "tol", -30)], 400, period=1)
+            sec, at, before = self.stop_row(rows)
+            self.assertEqual((before["ch"], int(before["age"]), before["on"]), ("1", 179, "1"), (source, "pwm", sec, before))
+            self.assertEqual((at["ch"], at["on"]), ("0", "1"), (source, "pwm", sec, at))
+            rows = self.run_sc([(0, "mode", 1), (0, "source", source), (0, "pid", 49), (40, "flame", 1), (85, "tol", -30)], 400, period=1)
+            sec, at, before = self.stop_row(rows)
+            self.assertEqual((before["ch"], int(before["fage"]), int(at["fage"])), ("1", 179, 180), (source, "continuous", sec, at))
+            self.assertIn("Heating pause waits for the 180 s minimum burn", self.narr, source)   # TASK-3422 AC7
+            self.assertNotIn("Heating pause waits for the 600 s minimum burn", self.narr, source)
+
+    def test_heat_pump_minimum_ch_off_counts_from_the_ch_off_after_the_burn(self):
+        # ADR-253: after the stop the 600 s minimum CH-off counts from the moment CH goes off (after the 600 s burn), also when the
+        # room falls far below target meanwhile (from second 700: target - room = +0.5)
+        rows = self.run_sc([(0, "mode", 1), (0, "source", 2), (0, "pid", 49), (40, "flame", 1), (85, "tol", -30), (700, "tol", 50)],
+                           1400, period=1)
+        off = self.first_ch_off(rows)
+        self.assertEqual(int(rows[off]["fage"]), 600, rows[off])
+        for sec in (off + 1, 700, off + 599):
+            self.assertEqual(rows[sec]["ch"], "0", (sec, rows[sec]))
+        self.assertEqual(rows[off + 600]["ch"], "1", rows[off + 600])
+
+    # ---- Q-BAND5 option A: the wait guards the stop edge only; a young flame never ends a running pause ----
+    def test_a_young_flame_does_not_end_a_running_band_pause(self):
+        # Continuous: flame from 40 s, the room 0.3 above target from 85 s: the stop waits and acts at tick 240 (180 s of burn).
+        # The flame goes out at 250 and relights at 800 while the room is still above target. The 600 s minimum CH-off is over at 840;
+        # with a flame younger than 180 s the old rule ended the pause there (CH=1), the stop-edge-only rule keeps CH=0.
+        rows = self.run_sc([(0, "mode", 1), (0, "pid", 49), (40, "flame", 1), (85, "tol", -30), (250, "flame", 0), (800, "flame", 1)], 1100)
+        self.assertEqual(self.first_ch_off(rows), 240, rows)
+        self.assertEqual(rows[840]["fage"], "40", rows[840])
+        late = [(sec, rows[sec]["ch"]) for sec in sorted(rows) if sec >= 240]
+        self.assertTrue(all(ch == "0" for _, ch in late), late)
+
+    def test_a_young_flame_does_not_end_a_running_band_pause_for_a_heat_pump(self):
+        # Heat pump: the stop waits 600 s of burn (flame from 40 s, so the stop tick is 660), the flame goes out at 670 and relights at
+        # 1300. The 600 s minimum CH-off is over at 1260; at tick 1320 the flame is 20 s old (under 600 s), the room is still above
+        # target, nobody asks for heat: the pause must stay (entry 659), while the flame is young for the 600 s figure.
+        rows = self.run_sc([(0, "mode", 1), (0, "source", 2), (0, "pid", 49), (40, "flame", 1), (85, "tol", -30), (670, "flame", 0), (1300, "flame", 1)], 1700)
+        self.assertEqual(self.first_ch_off(rows), 660, rows)
+        self.assertEqual(rows[1320]["fage"], "20", rows[1320])
+        late = [(sec, rows[sec]["ch"]) for sec in sorted(rows) if sec >= 660]
+        self.assertTrue(all(ch == "0" for _, ch in late), late)
+        self.assertFalse([n for n in self.narr if n.startswith("Heating resumes")], self.narr)   # no resume line either
+
+    def test_a_young_flame_does_not_end_a_pause_that_began_with_ch_already_off(self):
+        # The room is above target from the first tick, CH was never on: the band turns nothing off, the 600 s minimum counts as passed
+        # at once (SATcontrol.ino, "tolNowMs - SAT_TOL_MIN_OFF_MS"). A CH flame that lights later and is still young (gas under 180 s,
+        # heat pump under 600 s) must not end that pause either, and no "Heating resumes" line is logged.
+        for source, light, until in ((1, 100, 270), (2, 100, 690)):
+            rows = self.run_sc([(0, "mode", 1), (0, "source", source), (0, "pid", 49), (0, "tol", -30), (light, "flame", 1)], until)
+            self.assertEqual({r["ch"] for r in rows.values()}, {"0"}, (source, rows))
+            lit = [r for r in rows.values() if r["flame"] == "1"]
+            self.assertTrue(lit and all(int(r["fage"]) < (180 if source == 1 else 600) for r in lit), (source, lit))
+            self.assertFalse([n for n in self.narr if n.startswith("Heating resumes")], (source, self.narr))
+
+    # PWM mode, the running-pause case of entry 659 in the ON phase: the band stops, CH stays off for the 600 s minimum and on, then a
+    # later ON phase lights a flame while the room is still above target. The flame is younger than the minimum burn (gas 180 s, heat
+    # pump 600 s) and nobody asks for heat: the pause must stay. Timelines read from the harness at 1 s ticks:
+    # (source, pid, CH-off tick, first flame goes out, next ON phase starts, its flame lights, run until)
+    PWM_PAUSE = ((1, 35, 220, 250, 941, 960, 1300), (2, 40, 640, 650, 1109, 1130, 1500))
+
+    @staticmethod
+    def pwm_pause_events(source, pid, flame_off, flame2_on):
+        return [(0, "source", source), (0, "pid", pid), (40, "flame", 1), (85, "tol", -30), (flame_off, "flame", 0), (flame2_on, "flame", 1)]
+
+    def test_a_young_pwm_on_phase_flame_does_not_end_a_running_band_pause(self):
+        for source, pid, stop, flame_off, on2, flame2, until in self.PWM_PAUSE:
+            rows = self.run_sc(self.pwm_pause_events(source, pid, flame_off, flame2), until, period=1)
+            self.assertEqual(self.first_ch_off(rows), stop, (source, rows[stop]))
+            young = 180 if source == 1 else 600
+            lit = [t for t in sorted(rows) if t >= on2 and rows[t]["flame"] == "1" and rows[t]["on"] == "1" and 0 <= int(rows[t]["age"]) < young]
+            self.assertTrue(lit, (source, "no tick of a young ON-phase flame was reached"))
+            self.assertEqual([t for t in rows if t >= stop and rows[t]["ch"] != "0"][:3], [], source)   # CH never comes back
+            self.assertFalse([n for n in self.narr if n.startswith("Heating resumes")], (source, self.narr))
+
     # ---- mutants: each rule must be able to fail ----
     def test_mutant_cutoff_waits_for_the_min_burn_again(self):
         # the TASK-1652 rule: a latched cutoff is deferred while the ON phase's flame is younger than 180 s
@@ -251,6 +381,44 @@ class ColdCutMinBurn(unittest.TestCase):
         self.assertNotEqual(self.first_ch_off(rows), 240, "the mutant must stop CH at once, got %r" % self.first_ch_off(rows))
         print("\nMUTANT band-no-wait RED: CH off at %r instead of 240" % self.first_ch_off(rows))
 
+    def test_mutant_heat_pump_figure_dropped_in_pwm(self):
+        exe = build(Path(self.tmp.name) / "m3", edits=[(
+            "  return (millis() - _pwm_flameOnMs) < satMinBurnMs();",
+            "  return (millis() - _pwm_flameOnMs) < PWM_HEATER_STARTUP_MS;   // MUTANT")])
+        rows = self.run_sc([(0, "source", 2), (0, "pid", 40), (40, "flame", 1), (85, "tol", -30)], 720, exe=exe, period=1)
+        sec = self.first_ch_off(rows)
+        self.assertNotEqual(sec, 640, "the mutant must stop a heat pump after 180 s of burn")
+        print("\nMUTANT hp-figure-dropped (PWM) RED: CH off at tick %s (an age of %s s) instead of 640 (600 s)" % (sec, rows[sec - 1]["age"]))
+
+    def test_mutant_heat_pump_figure_dropped_in_continuous(self):
+        exe = build(Path(self.tmp.name) / "m4", edits=[(
+            "  return (uint32_t)(millis() - satCycleGetFlameOnStartMs()) < satMinBurnMs();",
+            "  return (uint32_t)(millis() - satCycleGetFlameOnStartMs()) < PWM_HEATER_STARTUP_MS;   // MUTANT")])
+        rows = self.run_sc([(0, "mode", 1), (0, "source", 2), (0, "pid", 49), (40, "flame", 1), (85, "tol", -30)], 720, exe=exe, period=1)
+        self.assertNotEqual(int(rows[self.first_ch_off(rows)]["fage"]), 600, "the mutant must stop a heat pump after 180 s")
+        print("\nMUTANT hp-figure-dropped (continuous) RED: CH off at an age of %s s instead of 600" % rows[self.first_ch_off(rows)]["fage"])
+
+    def test_mutant_auto_source_maps_to_the_heat_pump(self):
+        exe = build(Path(self.tmp.name) / "m6", edits=[(
+            "  if (settings.sat.iHeatingSource == SAT_SRC_AUTO)\n    return SAT_SRC_GAS_BOILER;",
+            "  if (settings.sat.iHeatingSource == SAT_SRC_AUTO)\n    return SAT_SRC_HEAT_PUMP;   // MUTANT")])
+        rows = self.run_sc([(0, "source", 0), (40, "flame", 1), (85, "tol", -30)], 400, exe=exe, period=1)
+        sec = self.first_ch_off(rows)
+        self.assertTrue(sec is None or int(rows[sec - 1]["age"]) != 179, "the mutant must keep an AUTO unit burning past 180 s")
+        print("\nMUTANT auto-to-heat-pump RED: the first CH-off is %r (a gas boiler stops at an age of 180 s)" % sec)
+
+    def test_mutant_stop_edge_guard_dropped(self):
+        exe = build(Path(self.tmp.name) / "m5", edits=[(
+            "  if (_sat_tolBandOff) return false;\n", "")])
+        rows = self.run_sc([(0, "mode", 1), (0, "pid", 49), (40, "flame", 1), (85, "tol", -30), (250, "flame", 0), (800, "flame", 1)], 1100, exe=exe)
+        late = [sec for sec in sorted(rows) if sec >= 240 and rows[sec]["ch"] == "1"]
+        self.assertTrue(late, "the mutant must let a young flame end the running pause")
+        print("\nMUTANT stop-edge-guard-dropped RED: the pause ends at %r" % late[0])
+        rows = self.run_sc(self.pwm_pause_events(1, 35, 250, 960), 1300, exe=exe, period=1)   # the PWM ON-phase flame, gas
+        late = [sec for sec in sorted(rows) if sec >= 941 and rows[sec]["ch"] == "1"]
+        self.assertTrue(late, "the mutant must let a young ON-phase flame end the running pause in PWM too")
+        print("MUTANT stop-edge-guard-dropped RED in PWM: the pause ends at %r" % late[0])
+
 
 class ColdCutMinBurnSource(unittest.TestCase):
     """The min-burn helper is read by the tolerance band only, never by the cold cutoff (decision 8)."""
@@ -263,6 +431,13 @@ class ColdCutMinBurnSource(unittest.TestCase):
         line = [ln for ln in self.src.splitlines() if "_sat_coldCut = satColdCutoffLatched(" in ln]
         self.assertEqual(len(line), 1, line)
         self.assertNotIn("WaitsForMinBurn", line[0])
+
+    def test_the_band_wait_and_the_on_phase_hold_share_one_figure(self):
+        # ADR-343 Must: one figure, so the two cannot drift apart again
+        self.assertIn("const uint32_t minBurnMs = satMinBurnMs();", self.src)
+        self.assertEqual(self.src.count("< satMinBurnMs();"), 2, "both branches of the band wait compare with satMinBurnMs()")
+        self.assertNotIn("< PWM_HEATER_STARTUP_MS;", self.src)
+        self.assertIn("  if (_sat_tolBandOff) return false;\n  if (state.sat.eControlMode == SAT_MODE_PWM) return satPwmColdCutWaitsForMinBurn();", self.src)
 
     def test_only_the_band_helper_calls_the_pwm_helper(self):
         users = [ln.strip() for ln in self.src.splitlines() if "satPwmColdCutWaitsForMinBurn()" in ln and not ln.lstrip().startswith("//")]

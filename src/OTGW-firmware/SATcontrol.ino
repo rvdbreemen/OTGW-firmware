@@ -471,7 +471,7 @@ static float satGetColdHysteresis()
 static bool _sat_coldCut = false;
 // Tolerance band on the heating demand (TASK-1887, ADR-250; entries 326, 328, 361, 376, 378, 384). _sat_tolErr is the band input
 // (target - room of the deciding rooms, NAN without one), set in the zone block of the tick; _sat_tolDemand the latched demand;
-// _sat_tolBandOff the CH-off in force after the 180 s minimum burn. Demand starts on (entry 83: the first tick after boot or SAT
+// _sat_tolBandOff the CH-off in force after the minimum burn (satMinBurnMs()). Demand starts on (entry 83: the first tick after boot or SAT
 // enable sends a real setpoint).
 static float _sat_tolErr = NAN;
 static bool  _sat_tolDemand = true;
@@ -1428,9 +1428,18 @@ static void satPwmBeginOn(bool flame, float boilerTemp, uint32_t onTimeMs, uint3
   }
 }
 
-// TASK-1887 (entry 376, ADR-250): once an ON phase has lit, a tolerance-band stop does not end it before 180 s of flame since its
-// ignition (the cold cutoff no longer waits: TASK-3151.4). True while PWM runs an ON phase whose flame burns, without hot water, and the ignition
-// anchor _pwm_flameOnMs is younger than 180 s, or is not set yet but the schedule sets it on this tick (first ignition, or a first
+// ADR-343 (entries 197, 479, 650): the minimum CH burn in ms. It is one figure for the PWM ON phase hold and for the tolerance-band
+// stop, so the two cannot drift apart: the larger of satGetMinOnTimeSec() and PWM_HEATER_STARTUP_MS, that is 600 s for a heat pump
+// and 180 s for a gas boiler, a hybrid and the AUTO source (satGetEffectiveHeatingSource() maps AUTO to the gas boiler).
+static uint32_t satMinBurnMs()
+{
+  const uint32_t minOnMs = satGetMinOnTimeSec() * 1000UL;
+  return (minOnMs > PWM_HEATER_STARTUP_MS) ? minOnMs : PWM_HEATER_STARTUP_MS;
+}
+
+// TASK-1887 (entry 376, ADR-250, ADR-343): once an ON phase has lit, a tolerance-band stop does not end it before the minimum burn
+// (satMinBurnMs()) of flame since its ignition (the cold cutoff no longer waits: TASK-3151.4). True while PWM runs an ON phase whose flame burns, without hot water, and the ignition
+// anchor _pwm_flameOnMs is younger than the minimum burn, or is not set yet but the schedule sets it on this tick (first ignition, or a first
 // flame after the ignition wait timed out; satPwmSchedule()). A dark flame, hot water or an unlit phase
 // give false, so the band acts at once. The other stop paths (cold cutoff, fault, DHW, SAT off, safety, valves, summer) never read this.
 static bool satPwmColdCutWaitsForMinBurn()
@@ -1438,17 +1447,20 @@ static bool satPwmColdCutWaitsForMinBurn()
   if (state.sat.eControlMode != SAT_MODE_PWM || !state.sat.bPwmFlameRequested) return false;
   if (!satIsFlameOn() || state.sat.bDhwActive) return false;
   if (_pwm_flameOnMs == 0) return true;   // no anchor yet: the schedule sets it on this tick (first ignition, or a first flame after the wait timed out)
-  return (millis() - _pwm_flameOnMs) < PWM_HEATER_STARTUP_MS;
+  return (millis() - _pwm_flameOnMs) < satMinBurnMs();
 }
 
-// TASK-1887 (entries 275, 376): a tolerance-band stop waits until the running CH burn has lasted 180 s. In PWM the minimum burn of
-// the ON phase (satPwmColdCutWaitsForMinBurn(), entry 376's "the same minimum as a PWM ON phase"); in continuous mode a lit CH flame (no hot water) younger than 180 s since its flame-on edge
-// (entry 376).
+// TASK-1887 (entries 275, 376, 650; Q-BAND5 A): a tolerance-band stop waits until the running CH burn has lasted the minimum burn
+// (satMinBurnMs(): 600 s for a heat pump, 180 s for every other source). In PWM the minimum burn of the ON phase
+// (satPwmColdCutWaitsForMinBurn(), entry 376's "the same minimum as a PWM ON phase"); in continuous mode a lit CH flame (no hot water)
+// younger than that since its flame-on edge (entry 376). The wait guards the stop edge only: while a band pause is already running
+// (_sat_tolBandOff, the result of the previous tick) a young flame never ends it.
 static bool satBandWaitsForMinBurn()
 {
+  if (_sat_tolBandOff) return false;
   if (state.sat.eControlMode == SAT_MODE_PWM) return satPwmColdCutWaitsForMinBurn();
   if (!satIsFlameOn() || state.sat.bDhwActive) return false;
-  return (uint32_t)(millis() - satCycleGetFlameOnStartMs()) < PWM_HEATER_STARTUP_MS;
+  return (uint32_t)(millis() - satCycleGetFlameOnStartMs()) < satMinBurnMs();
 }
 
 // ON->OFF (pwm.py:205-209): the ignition anchor goes with the phase and the off wait is timed from this edge
@@ -1534,7 +1546,7 @@ static void satPwmSchedule(float pidOutput)
   state.sat.fPwmDutyCycle = duty;
 
   // --- Time thresholds from heating system ---
-  uint32_t minOnMs   = satGetMinOnTimeSec() * 1000UL;  // 180 s for every source (pwm.py:53)
+  uint32_t minOnMs   = satGetMinOnTimeSec() * 1000UL;  // 180 s for a gas boiler and a hybrid (pwm.py:53), 600 s for a heat pump (entry 197)
   uint32_t upperMs   = satGetPwmPeriodSec() * 1000UL;  // period (pwm.py:54): e.g. 900 s at 4 cycles/hr, 1800/2400 s heat pump
   uint32_t maxMs     = upperMs * 2;                      // Max cycle time (pwm.py:55)
 
@@ -1642,7 +1654,7 @@ static void satPwmSchedule(float pidOutput)
       SATDebugTln(F("SAT PWM: no flame within 600s, starting the ON timer anyway"));
     }
     // Minimum flame-on hold from the first flame of the phase: 180 s (pwm.py:201-203), 600 s for a heat pump (entry 197)
-    const uint32_t minBurnMs = (minOnMs > PWM_HEATER_STARTUP_MS) ? minOnMs : PWM_HEATER_STARTUP_MS;
+    const uint32_t minBurnMs = satMinBurnMs();   // one figure with the band wait (ADR-343)
     if (_pwm_flameOnMs != 0 && (millis() - _pwm_flameOnMs) < minBurnMs) return;
     if (elapsedMs >= onTimeMs) {
       // ON time expired: switch to OFF (pwm.py:205-209)
@@ -8859,7 +8871,7 @@ static void satControlLoopRun()
   _sat_requestedSetpoint = pidOutput;   // thermo-nova requested_setpoint (climate.py:394), read by the 3 s refresh and the MQTT publish
   // Cold cutoff latch, once per tick before any user reads satColdThreshold() (TASK-1547, entry 199).
   _sat_coldCut = satColdCutoffLatched(pidOutput, satGetColdSetpoint(), _sat_coldCut, satGetColdHysteresis());
-  // TASK-1887 tolerance band (ADR-250): the latch from _sat_tolErr (set above), then the 180 s minimum burn (entries 275, 376)
+  // TASK-1887 tolerance band (ADR-250): the latch from _sat_tolErr (set above), then the minimum burn, 600 s for a heat pump and 180 s otherwise (entries 275, 376, 650)
   // before a stop takes effect. The stop only clears the CH bit below; CS, PWM and the PID keep running (entries 361, 384).
   {
     const bool tolWas = _sat_tolDemand;
@@ -8896,7 +8908,7 @@ static void satControlLoopRun()
       satNarratef_P(PSTR("Heating resumes: target - room %.2f, below target + %.1f; CH was off %lu s"), _sat_tolErr, SAT_TOL_COLD_C,
                     (unsigned long)(offForMs / 1000UL));
     satPwmCountOnWhenChAllowed(_sat_tolBandOff);   // entry 398: an ON phase from the stop counts once CH is allowed again
-    if (tolWas && !_sat_tolDemand && !_sat_tolBandOff) satNarrate_P(PSTR("Heating pause waits for the 180 s minimum burn"));
+    if (tolWas && !_sat_tolDemand && !_sat_tolBandOff) satNarratef_P(PSTR("Heating pause waits for the %lu s minimum burn"), (unsigned long)(satMinBurnMs() / 1000UL));
   }
 
   // AC#2: the request reaches the maximum it is clamped to (satEffectiveMaxSetpoint(), TASK-1591, entry 256):
