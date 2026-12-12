@@ -4,10 +4,11 @@ title: >-
   Location as a general setting (settings.location) with unchanged telemetry
   wire names, and every location change synced to the remote telemetry device
   record (firmware; ADR-336, ADR-337)
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-09T23:07:45Z'
-updated_date: '2026-12-10T22:07:08Z'
+updated_date: '2026-12-12T00:42:10Z'
 labels:
   - remote-telemetry
   - settings
@@ -46,6 +47,12 @@ Firmware part of ADR-336 and ADR-337 (both Proposed). Robert approved the backwa
 - [ ] #13 A location change through the API applies at once: RAM, the sun calculation and a rescheduled weather fetch for the new place within 60 s (red on origin/dev e737f1596 for the weather part, green on the fix); a change to 0,0 (cleared or opt-out) starts no fetch, the guard of SATweather.ino:480-483 and :634 now reads settings.location (host test)
 <!-- AC:END -->
 
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+2026-12-12 otgw-dev. Two slices, coordinator OK. SLICE A (unblocks TASK-3342 and TASK-3346, covers AC1 AC2 AC3 AC4 AC6 AC7 without the field-list line, AC13 and the host-test part of AC9): (1) tests first, tests/test_location_setting_3341.py cuts the REAL updateSetting() setter blocks, the ini writer and the ini reader, red on c78afa2af; (2) new settings.location section with fLat and fLon, type header per ADR-079 and ADR-081, replacing settings.sat.fWeatherLat and fWeatherLon (SATtypes.h:586-587); (3) readers switched: SATcontrol.ino:3585 and 3589 and 5922-5923, SATweather.ino:338 470-471 480 634 684-685, so the 0,0 guard reads settings.location (ADR-336 Decision 6); (4) settingStuff.ino: writer dual-writes locationlat and locationlon plus SATweatherlat and SATweatherlon (447-448), setter blocks (1378-1379) accept both spellings onto one field, the new key wins by an explicit rule and not by line order, ui_locationoptout true clears the location to 0,0 inside updateSetting() (1130); (5) restAPI.ino: GET returns both pairs (4679-4681), POST list takes locationlat, locationlon and the satweatherlat and satweatherlon aliases (4934); MQTT command path and topics sat/weather_lat and sat/weather_lon stay (MQTTstuff.ino:672-673 and 787-788, SATcontrol.ino:5922-5923); (6) ONE shared translation function maps locationlat, locationlon, satweatherlat, satweatherlon (case-insensitive) to SATweatherlat and SATweatherlon at both EV_SETTING emit points (settingStuff.ino:1572 and the snapshot RemoteTelemetryDevice.h:1617), the snapshot skips an old ini key when the new key is present, rounding to 0.1 degree stays on the name ending (localRecording.h:75-80); (7) a location change reschedules the weather fetch within 60 s and a change to 0,0 starts none; (8) consent_ver pinned by a test. Mutants: emit locationlat on the wire, old key wins, opt-out not cleared, guard reads the old field. Neighbours that must stay green: tests/test_sat_weather_location_mqtt_3016.py, test_sat_static_echo_3129.py, test_location_optout_setting.py, test_sat_sun_elevation.py, tests/remote_telemetry_privacy_sample.cpp, test_sat_tolerance_band-style shared harnesses that cut SAT code. SLICE B (second build, AC5 AC10 AC11 AC12 and the field-list line of AC7, then bench AC8 for both): ADR-337 device record sync in RemoteTelemetryDevice.h: generation pair remoteTelemetryLocGen and remoteTelemetryLocSyncedGen, own PATCH with fields id lat lon at 1 decimal or null, the value rounded to 0.1 degree BEFORE any float32 conversion or sent as text (poc-dev leak fix TASK-3423, coordinate with otgw-poc-dev), echo check, 4xx and 5xx and 401 rules, compare at login and token refresh. Gates per slice: host tests red on the old code and green on the fix, python evaluate.py --quick, own bump via bin/bump-prerelease.sh (beta.612 stacked on 3422 tip c78afa2af), local commit, build and bench only on the coordinator slot, no push without a slot. Register entries relevant to the location in SAT are checked by number before the weather behaviour changes; the boiler control does not change.
+<!-- SECTION:PLAN:END -->
+
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
@@ -56,4 +63,6 @@ Architect 2026-12-10: AC 5, 6 and 9 of the first version were replaced after a r
 2026-12-10 otgw-architect: ADR-336 and ADR-337 are Accepted (Robert, interactive 07:45 via the BlueFlame session, relayed by the coordinator: "Accepteren (Recommended)"). Decision 5 of ADR-337 (device location emptied 30 days after the newest batch, also on a deletion request) agreed at about 07:51: "Akkoord, 30 dagen (Recommended)". The ACs are unchanged; the host tests and the bench stay the evidence for this task.
 
 Robert 2026-12-10, interactive 23:04: '3339 gating, 3338/3341/3342 niet'. This task is a Known issue for 2.0.0 stable, not a gate (class waivable, TASK-1740 plan table 2.4); it stays in the 2.0.0 milestone until Robert says otherwise.
+
+2026-12-12 otgw-dev, PICKED UP in wt-3341 (branch lane/task-3341, stacked on the TASK-3422 tip c78afa2af because it also touches SATcontrol.ino and SATweather.ino; bump will be beta.612). Read so far, no code yet: ADR-336 and ADR-337 Decision and Decision Contract sections, the 13 ACs, and the 40 call sites of fWeatherLat, fWeatherLon, SATweatherlat, SATweatherlon, satweatherlat and weather_lat in src/OTGW-firmware (MQTTstuff.ino 4, SATcontrol.ino 6, SATtypes.h 2, SATweather.ino 7, localRecording.h 2, restAPI.ino 4, settingStuff.ino 4, settingsHelp.h 1, RemoteTelemetryDevice.h 1, data/v2.js 19 for the web UI task). Split agreed with the coordinator: slice B stays as AC items of this task, no new task id. Nothing built, nothing flashed, nothing pushed.
 <!-- SECTION:NOTES:END -->
