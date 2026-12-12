@@ -8,7 +8,7 @@ status: In Progress
 assignee:
   - sat-minstart
 created_date: '2026-12-04T21:48:00Z'
-updated_date: '2026-12-11T06:39:45Z'
+updated_date: '2026-12-12T00:39:01Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -32,7 +32,7 @@ Sergeant D: entry 561 (Q-MINSP1a A: a user setting for the minimum value that st
 - [ ] #5 ADR: an amending ADR of ADR-199 (Accepted, cold state and CH-enable rule), Proposed, as entry 561's own task line names; README note on ADR-199; adr relate. Docs: firmware-sat-spec.md, manual en/nl, MQTT.md, REST docs
 - [ ] #6 python scripts/run_tests.py green, evaluate.py --quick no new FAIL, esp32-combo build; bench by otgw-bench-tester on a unit with the user value above the cold setpoint: CS at the ON start equals the floor until the flame-on edge, then SAT's own CS; PWM OFF phase CS 10; narration shows the floor
 - [ ] #7 Design (coordinator 2026-12-04 23:03): ONE value for all heating systems. Range: SAT_MIN_SETPOINT 10 (SATcontrol.ino:140) to SAT_MAXTSET_MAX 80 (SATtypes.h:541), the bounds of the max flow setpoint setting (settingStuff.ino:930); at run time the CS keeps the existing ceiling satEffectiveMaxSetpoint (SATcontrol.ino:425). Step 0.1, the CS resolution (satQuantizeTenths in satSendCS, SATcontrol.ino:700). Trigger: satIsFlameOn() (our reading of entry 596's "until the flame lights"). The no-return window of entry 263 gets no floor until Sergeant D says otherwise
-- [ ] #8 Stack rule (OUR READING, not his decision; coordinator 23:03): the pre-flame floor is max(cold setpoint, user value), so entry 7's floor stays and the default 22 changes nothing for anyone. BlueFlame puts this to Sergeant D as one plain question when the task is ready; his answer is recorded as a register entry and quoted here before any code is written
+- [ ] #8 Stack rule (Sergeant D's decision, Q-MINSP2a option A, register entry 640; first written as our reading by the coordinator 23:03): the pre-flame floor is max(cold setpoint, user value), so entry 7's floor stays and the default 22 changes nothing for anyone. No question is left for him; the code follows entry 640
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -45,4 +45,6 @@ Sergeant D: entry 561 (Q-MINSP1a A: a user setting for the minimum value that st
 lane sat-minstart started 2026-12-11, worktree wt-sat-minstart
 
 2026-12-11 otgw-docs, on the coordinator's order. Robert's DM answer 'A' (verbatim, DM channel 1570160296146899116, reply id 1580815474344722605, to DM 1580735926638743625), relayed by the coordinator and recorded as register entry 634 with its interpretation: keep SATminstartsetpoint in 2.0.0; Sergeant D's open question first; this task starts after his answer; ADR-332 is accepted after the host tests (the DM advice was B, 2.1.0; he chose A). Correction of the DM text, checked in the register: OQ2 is Q-MINSP2b, answered A by Sergeant D (entry 619); OQ1 is Q-MINSP2a, his words without an option letter in entry 618 (not recorded as A), the re-ask (message id 1580510892246835294, as relayed) is unanswered. So ONE question gates this task: Q-MINSP2a, and it is a stable gate. ADR-332 is Proposed; the architect does the four gates with signer Robert; nothing is Accepted by otgw-docs. No code claim; no AC ticked.
+
+ACs: 2026-12-12 otgw-docs, on the coordinator's order: AC8 updated, the stack rule is Sergeant D's decision (register entry 640), not our reading. No AC ticked, no other AC changed.
 <!-- SECTION:NOTES:END -->
