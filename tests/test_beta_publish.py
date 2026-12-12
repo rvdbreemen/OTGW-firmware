@@ -87,6 +87,9 @@ class World:
         self.ghdir, self.scratch, self.ledger = self.tmp / "gh", self.tmp / "scratch", self.tmp / "ledger.tsv"
         sh(self.tmp, "git", "init", "-q", "--bare", str(self.origin))
         sh(self.tmp, "git", "init", "-q", "-b", "dev", str(self.repo))
+        # beta_publish.py runs git tag -a in this repo; the sh() env identity does not reach it, and a machine without a global identity
+        # (a container) refuses the tag. A repo-local identity keeps the test independent of any global git config.
+        sh(self.repo, "git", "config", "user.name", "t"), sh(self.repo, "git", "config", "user.email", "t@t")
         sh(self.repo, "git", "remote", "add", "origin", str(self.origin))
         (self.repo / "src").mkdir()
         (self.repo / "src" / "a.cpp").write_text("v0\n")
