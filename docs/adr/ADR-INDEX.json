@@ -13946,7 +13946,7 @@
       "context_scope": "selective",
       "decision_contract": {
         "must": [
-          "Apply points 4 and 5 only while the largest free block is under WIFISTARVEDMAXBLOCK and the check is armed.",
+          "Apply points 4 and 5 only while the largest free block is under WIFISTARVEDMAXBLOCK, the check is armed and the unit has demand (point 3).",
           "Stamp REST progress when the response is complete, separately from the existing arrival stamp glastRestRequestMs.",
           "Reach the reconnect and the restart only through handleWifiProbeVerdict(): its 8-tick threshold, the reconnect first, the cap of 3.",
           "Make the quiet-unit scenario the first test written (TASK-2038 AC3; coordinator order 23:41)."
@@ -13954,7 +13954,8 @@
         "must_not": [
           "Count \"MQTT connected\" as progress under the gate.",
           "Restart a unit that had no REST request in the window because of this rule.",
-          "Change the vendored espMqttClient to read its server activity (ADR-264 fork process; see Open Questions).",
+          "Change the witness rule for a quiet unit (Decision 6), also under the gate.",
+          "Change the vendored espMqttClient to read its server activity (ADR-264 fork process; deferred to TASK-3431, Open Question 1).",
           "Change thresholds, the cap or the ADR-261 re-association rule."
         ],
         "exceptions": [
@@ -13963,11 +13964,12 @@
         "verification": [
           "tests/testwifideadlink.py on the real state machine (host):",
           "quiet unit: heap starved, MQTT off, no REST, ICMP answers, 60 min: no reconnect, no restart (green before and after);",
+          "MQTT-only quiet unit: heap starved, every ICMP probe skipped for lack of memory and counted dead (wifiProbeStarvedDead(), networkStuff.ino:842-858 at d6fb20767), MQTT connected, no REST: no action at the decision point, the \"MQTT connect...",
           "app starved: heap starved, REST requests arriving without a completed response, ICMP answering: a forced reconnect after 8 ticks and a restart after 16 (red on 74ce2bad9, green on the change; TASK-2038 AC1 and AC3);",
           "busy healthy: heap starved, REST requests answered: no action;",
-          "not starved: the same as scenario 2 with a large free block: no action (ADR-258 unchanged);",
+          "not starved: the same as scenario 3 with a large free block: no action (ADR-258 unchanged);",
           "the existing scenarios of the file stay green.",
-          "Bench (otgw-bench-tester): the prerelease telnet key H (heap hold, handleDebug.ino) with a REST poller running and one without; expected telnet lines and the reboot reason per scenario 2 and 1."
+          "Bench (otgw-bench-tester): the prerelease telnet key H (heap hold, handleDebug.ino) with a REST poller running and one without; expected telnet lines and the reboot reason per scenario 3 and 1 (and 2 for an MQTT-only unit)."
         ]
       },
       "scope": {
