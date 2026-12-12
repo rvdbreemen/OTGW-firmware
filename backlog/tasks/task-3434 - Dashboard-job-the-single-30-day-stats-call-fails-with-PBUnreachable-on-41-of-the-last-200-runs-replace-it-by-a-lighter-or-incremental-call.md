@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-12T12:04:25Z'
-updated_date: '2026-12-12T15:11:48Z'
+updated_date: '2026-12-12T15:40:12Z'
 labels:
   - dashboard
   - remote-telemetry
@@ -71,4 +71,6 @@ Health data point for this task: pb_read_age_s 60 at 15:12 laptop (14:12Z), hot_
 
 Step 6 (2026-12-12 16:12 laptop), dashboard build d522e55 (lane job-schedule, nothing pushed). Sixth independent read of d010d42 answered: F6.1 the keyset read of the batches that are left could loop for ever on rows whose stored created has no milliseconds (ties, cursor cannot pass): fixed with a cursor-must-advance guard and a 400-page cap (BatchesReadStuck, fail open, counted in /api/jobs batches_check); red on d010d42 on real PocketBase, 45 stats mutants RED, 34 modules OK, loader 452, NOT the full suite. Also: a delete stamped in the minute before a full attempt no longer waits 6 h.
 Live data from poc-dev (read-only NAS look, 2026-12-12 about 16:10 laptop, relayed by the coordinator): /api/jobs runs of 20 to 45 min starting 17 to 60 s after the previous one ended; the last 5 runs ended ok False with 0 rows; 21 of 45 runs in 24 h failed; since_last_ok about 3.9 h; /api/units shows the same last_seen age (about 14200 s) for all 9 units, so the unit list is stale. Consistent with the 0.9.8 failure of the single 30-day stats call (cause still OPEN). NAS load1 was 8 to 10 from about 15:55 (syncthing IO wait). Reason to land 0.9.9 soon, after the PocketBase update (poc-dev) and an independent read of d522e55 only if the paging or margin code changes again.
+
+Step 7 (2026-12-12 16:42 laptop), dashboard builds e9b5d3d (tolerant created parse) and cc38f06 (comment/docs only on top), lane job-schedule, nothing pushed. Sixth read of d522e55..e9b5d3d: no blocker; parse change correct (400,000 canonical inputs identical old vs new). Two findings: (3) pass 2 double counts a stored no-milliseconds row when a canonical row with a fraction sits in the same second: reproduced on real PocketBase 0.40.6, day batches 4, 4, 5, 6, 7, 8 over five runs for a quiet unit; pre-existing in pass 2, NOT fixed: waits for the read-only count of non-canonical created on poc-dev's pb_data clone (0 = known limit in the deploy doc, >0 = fix first); (4) the failing path of the old ValueError is the stats hook MIN/MAX(created) text parsed in _build for first_seen/last_seen, not the pass 2 watermark nor the rollup: docstrings and evidence corrected. Also: the pass 2 watermark is the normalized text and the filter is inclusive, so one no-ms row alone is re-read once per run, nothing skipped. Live state for context: NAS load1 5.6 to 10 during poc-dev's rehearsal wait, failing 25 to 45 min runs, pb_read_age_s swinging 7 to 59 inside a run (alerts at 56, 59), hot_degraded 0.
 <!-- SECTION:NOTES:END -->
