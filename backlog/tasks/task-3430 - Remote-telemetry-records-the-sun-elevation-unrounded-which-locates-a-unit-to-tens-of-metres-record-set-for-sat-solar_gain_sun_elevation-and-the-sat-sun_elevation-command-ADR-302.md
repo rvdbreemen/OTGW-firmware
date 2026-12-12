@@ -4,9 +4,11 @@ title: >-
   Remote telemetry records the sun elevation unrounded, which locates a unit to
   tens of metres: record set for sat/solar_gain_sun_elevation and the
   sat/sun_elevation command (ADR-302)
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@otgw-poc-dev'
 created_date: '2026-12-12T01:58:25Z'
+updated_date: '2026-12-12T02:05:06Z'
 labels:
   - remote-telemetry
   - privacy
