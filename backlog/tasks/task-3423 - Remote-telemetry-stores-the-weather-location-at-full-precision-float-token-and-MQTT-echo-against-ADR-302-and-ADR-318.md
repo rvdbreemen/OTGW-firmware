@@ -1,0 +1,47 @@
+---
+id: TASK-3423
+title: >-
+  Remote telemetry stores the weather location at full precision (float token
+  and MQTT echo), against ADR-302 and ADR-318
+status: To Do
+assignee:
+  - '@otgw-poc-dev'
+created_date: '2026-12-11T23:57:22Z'
+labels:
+  - remote-telemetry
+  - privacy
+milestone: 2.0.0
+dependencies: []
+references:
+  - >-
+    docs/adr/ADR-302-remote-telemetry-in-the-normal-build-what-is-collected-and-never-collected-consent-with-a-version-30-day-retention-deletion-on-request-the-collection-point-and-the-psram-gate.md
+  - >-
+    docs/adr/ADR-318-the-web-ui-may-call-two-named-third-party-https-services-from-the-user-s-browser-to-set-the-location-the-gateway-makes-no-call-itself.md
+  - src/OTGW-firmware/SATweather.ino
+  - src/OTGW-firmware/MQTTstuff.ino
+  - src/OTGW-firmware/RemoteTelemetryCodec.h
+priority: high
+ordinal: 1357000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+The remote telemetry recording stores the weather location finer than 0.1 degree, on two paths. (1) SATweather.ino:395 prints "Weather: fetching, location %.1f, %.1f (0.1 degree)" with _wxWork.fReqLat and _wxWork.fReqLon, which come from the raw setting (:470), saved with 5 decimals. On the token path the encoder ignores the .1 precision: DbgArgs::flt (RemoteTelemetryCodec.h:350-354) stores the float32 of the full value. A host harness on the real codec decodes the stored bytes as the float32 of the full input, for a synthetic example 10.1234 as 10.123400 and 20.5678 as 20.567801. (2) MQTTstuff.ino:939 MQTTDebugTf "MQTT SAT cmd: %s [%s]" stores the payload of set/<node>/sat/weather_lat and weather_lon verbatim, under the default recording mask, on every build. This breaks ADR-302 line 123 and its Must at line 164 ("Round the location to 0.1 degree") and the ADR-318 Must Not at line 204. It also refutes ADR-318 line 182 (TASK-3227 AC7 proves with a test that no coordinate finer than 0.1 degree reaches the stream): no test covers the token path, tests/remote_telemetry_privacy_sample.cpp:95-106 feeds printed text only. It is not one of the accepted residual cases of ADR-312 (line 87 names host names with an unknown ending and MQTT user names of one or two characters). Found in the TASK-3280 second read by otgw-architect (OTGW-architect-evidence/2026-12-12/task3280-second-read-verdict.md, section 0); cites opened again by otgw-docs and the coordinator at origin/dev ca016e563. Not verified: what PocketBase or a decoder shows (not read), and no run on a unit. Fix direction (architect): round in float32 space, at the call site or in the encoder. Rounding in double makes flt() reject the value (tok=2, it returns false when the double is not exactly a float32); the line then goes raw instead of the token path, and the architect notes it is then dropped.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 The weather-fetch line stores no coordinate finer than 0.1 degree. A host test on the real RemoteTelemetryCodec.h encodes the SATweather.ino:395 format with a synthetic test coordinate of 4 decimals, for example lat 10.1234 and lon 20.5678, and searches the record bytes for the exact float32 of each full input (10.123400 and 20.567801). It finds them on the old code (red) and not on the fix (green). The line still goes to the token path (tok=0), not raw
+- [ ] #2 The MQTT SAT command echo at MQTTstuff.ino:939 stores no weather_lat or weather_lon payload finer than 0.1 degree. A host test is red on the old code and green on the fix
+- [ ] #3 Read-only check of what is already stored, using local pulls only (OTGW-field-data/remote-telemetry). Per unit (4-character prefix) report the count of records with a full-precision coordinate and the date range. Never print the coordinates; use no PocketBase credentials. The result goes to the coordinator for Robert, who decides on any deletion
+- [ ] #4 The privacy sample test (tests/remote_telemetry_privacy_sample.cpp) covers the token path for the location, so ADR-318 line 182 holds
+- [ ] #5 python evaluate.py --quick shows no new FAIL. The commit carries its own prerelease bump (bin/bump-prerelease.sh). An esp32-combo build through build.bat succeeds (log checked, not only the exit code)
+- [ ] #6 otgw-bench-tester flashes that build, checks the unit reports the githash, runs the tests it chooses, records a line in the build ledger and ticks this AC itself
+<!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Created by otgw-docs on the coordinator's order (table signed 2026-12-12). Cites opened by otgw-docs at origin/dev ca016e563 (src identical to 22a571ae2 where noted). Text by otgw-architect (2026-12-12 00:48), confirmed by the coordinator; owner otgw-poc-dev, with otgw-dev for the firmware lines if needed. The example coordinate in AC1 is a synthetic value chosen by the coordinator; the values in the architect's first text were not confirmed synthetic and are not in this file.
+<!-- SECTION:NOTES:END -->
