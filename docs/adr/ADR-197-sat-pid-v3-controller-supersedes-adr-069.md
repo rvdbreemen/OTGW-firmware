@@ -54,7 +54,7 @@ format: "canonical"
 
 ## Status
 
-Accepted, 2026-10-29.
+Accepted, 2026-10-29. Partly superseded by ADR-204 (2026-10-30): decision 8 (Resets) is replaced; ADR-204 leaves decisions 1 to 7 unchanged.
 
 This ADR is the proposed successor to ADR-069 (SAT PID v3 Controller Implementation, Accepted). ADR-069 stays Accepted and its file is untouched while this ADR is Proposed. The `supersedes` list in the front matter is therefore empty: adr-kit writes both sides of a supersession at once (`adr supersede ADR-069 --by ADR-197`), and running it now would retire ADR-069 before this decision is accepted; `adr lint --strict` also rejects a one-sided link. That command runs on acceptance, which needs the maintainer's explicit OK (TASK-1355).
 

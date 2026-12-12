@@ -16,7 +16,7 @@ related:
 
 ## Status
 
-Accepted. Date: 2026-05-16. Decision Maker: User: Robert van den Breemen (rvdbreemen) — approved via the cross-worktree master plan and the in-session acceptance of the dev sibling ADR-074, which encodes the identical decision.
+Accepted. Date: 2026-05-16. Decision Maker: User: Robert van den Breemen (rvdbreemen) — approved via the cross-worktree master plan and the in-session acceptance of the dev sibling ADR-074, which encodes the identical decision. Partly superseded by ADR-255 (2026-11-18) and ADR-303 (2026-12-03): the Smart Autotune Thermostat (SAT) simulation switch also has the availability topic `sat/simulation_available` (`availability_mode: all`), and Bluetooth Low Energy (BLE) child-device entities also carry `expire_after` 1260 s next to the gateway availability topic; this decision stands for the base topic and for every other entity, where Alternative 3 stays rejected.
 
 ## Context
 

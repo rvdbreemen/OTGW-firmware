@@ -19,7 +19,7 @@ related:
 
 ## Status
 
-Accepted, 2026-06-15. **Amended by ADR-163 (2026-06-30)** — the `Cache-Control`
+Accepted, 2026-06-15. Partly superseded by ADR-215 (2026-11-06): the clauses that rule out gzip and `.gz` files (the maintainer directive and Alternative B's second ground) no longer hold; the ETag contract stands (one ETag per served file, `no-cache`, 304 on a match). **Amended by ADR-163 (2026-06-30)** — the `Cache-Control`
 value only is changed from `public, max-age=60` to `no-cache` (always-revalidate
 via the same ETag); everything else in this ADR (ETag standard, stable URLs, no
 `?v=` versioning, AsyncFileResponse streaming, AsyncTCP task config) remains in

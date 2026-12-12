@@ -50,7 +50,7 @@ format: "canonical"
 
 ## Status
 
-Accepted, 2026-10-30. Guideline-level per ADR-080: no CI (continuous integration) gate.
+Accepted, 2026-10-30. Guideline-level per ADR-080: no CI (continuous integration) gate. Partly superseded by ADR-207 (2026-11-02): MM and CH go to the PIC on change with a 60 s repair resend; the 5 s resend of CS stands.
 
 The cadence is Sergeant D's decision in entry 44 (Q13, "Follow thermo-nova": CS, MM and CH every 5 s, a 5 s floor for every command). There is no open point on the cadence. Revised the same day on a maintainer decision (2026-10-30): an earlier draft of this ADR chose "every SAT control tick (10-300 s)" and left a question open, which conflicted with entry 44.
 

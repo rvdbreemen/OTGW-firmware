@@ -51,7 +51,7 @@ format: "canonical"
 
 ## Status
 
-Accepted, 2026-10-29.
+Accepted, 2026-10-29. Partly superseded by ADR-203 (2026-10-30): decision 4 (CH cadence) is replaced; ADR-203 leaves decisions 1, 2 and 3, the Decision Contract and the scope unchanged.
 
 Guideline-level per ADR-080: no CI (continuous integration) gate. Acceptance needs the maintainer's explicit OK (TASK-1355). This ADR supersedes ADR-195 once accepted. The front-matter `supersedes` list stays empty while it is Proposed: adr-kit writes both sides of a supersession at once (`adr supersede ADR-195 --by ADR-199`), and adr-lint fails a one-sided link. Until then ADR-195 stays Accepted and its file is untouched.
 
