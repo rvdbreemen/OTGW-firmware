@@ -430,24 +430,60 @@ class Hooks(unittest.TestCase):
 class Writer(unittest.TestCase):
     """P1w: the four writer lines, and the parser of the release before this change."""
 
-    def test_both_pairs_are_written_new_keys_at_two_decimals_old_keys_at_five(self):
+    def test_both_pairs_are_written_at_four_decimals(self):
+        # coordinator order 2026-12-12 (architect second read of TASK-3423): 4 decimals, about 11 m, on all four lines
         ini = ini_of("set:locationlat=52.37021", "set:locationlon=4.89123")
-        self.assertEqual(ini, {"locationlat": "52.37", "locationlon": "4.89", "SATweatherlat": "52.37021", "SATweatherlon": "4.89123"})
+        self.assertEqual(ini, {"locationlat": "52.3702", "locationlon": "4.8912", "SATweatherlat": "52.3702", "SATweatherlon": "4.8912"})
+
+    def test_a_place_posted_with_more_decimals_is_accepted_and_the_file_keeps_four(self):
+        ini = ini_of("set:locationlat=-33.868820", "set:locationlon=151.209296")
+        self.assertEqual(ini, {"locationlat": "-33.8688", "locationlon": "151.2093", "SATweatherlat": "-33.8688", "SATweatherlon": "151.2093"})
+
+    def test_the_text_is_the_float_printed_with_four_decimals_for_every_longitude(self):
+        # the recorder reads this text: it has to be %.4f of the float32 in RAM, also for |lon| >= 128.15 where five decimals showed
+        # float32 noise; and the text has to read back to the very same float32 (poc-dev: half a float32 step is below half a 4-decimal step)
+        import random
+        import struct
+        rnd = random.Random(3341)
+        vals = ["%.6f" % rnd.uniform(-90.0, 90.0) for _ in range(150)] + ["%.6f" % rnd.uniform(-180.0, 180.0) for _ in range(150)]
+        lat_vals, lon_vals = vals[:150], vals[150:]
+        f32 = lambda v: struct.unpack("f", struct.pack("f", float(v)))[0]
+        toks = []
+        for a, b in zip(lat_vals, lon_vals):
+            toks += ["reset", "set:locationlat=" + a, "set:locationlon=" + b, "write"]
+        out = run(_exes["p1"], *toks)
+        inis = [dict(kv.split("=") for kv in re.search(r"\[(.*)\]", l).group(1).split(";") if kv) for l in out if l.startswith("ini ")]
+        self.assertEqual(len(inis), 150)
+        back = []
+        for ini, a, b in zip(inis, lat_vals, lon_vals):
+            self.assertEqual(ini["locationlat"], "%.4f" % f32(a), a)
+            self.assertEqual(ini["locationlon"], "%.4f" % f32(b), b)
+            self.assertEqual(ini["SATweatherlat"], ini["locationlat"])
+            self.assertEqual(ini["SATweatherlon"], ini["locationlon"])
+            back += ["reset", "load:locationlat=" + ini["locationlat"], "load:locationlon=" + ini["locationlon"]]
+        for s, a, b in zip(states(_exes["p1"], *back)[1::2], lat_vals, lon_vals):
+            self.assertAlmostEqual(float(s["lat"]), f32(a), places=4)
+            self.assertAlmostEqual(float(s["lon"]), f32(b), places=4)
 
     def test_a_downgrade_reads_the_same_location(self):
         ini = ini_of("set:locationlat=52.37021", "set:locationlon=4.89123")
         tokens = ["%s=%s" % (k, v) for k, v in ini.items()]
         out = run(_exes["old"], *tokens)[-1]
         d = dict(re.findall(r"(\w+)=(\S+)", out))
-        near(self, d["lat"], 52.37021, 5)
-        near(self, d["lon"], 4.89123, 5)
+        near(self, d["lat"], 52.37021, 4)
+        near(self, d["lon"], 4.89123, 4)
 
     def test_the_file_the_fix_writes_reads_back_to_the_same_location(self):
         ini = ini_of("set:locationlat=52.37021", "set:locationlon=4.89123")
         tokens = ["reset"] + ["load:%s=%s" % (k, v) for k, v in ini.items()]
         s = last(_exes["p1"], *tokens)
-        near(self, s["lat"], 52.37, 2)
-        near(self, s["lon"], 4.89, 2)
+        near(self, s["lat"], 52.3702, 4)
+        near(self, s["lon"], 4.8912, 4)
+
+    def test_writing_what_was_read_gives_the_same_file(self):
+        ini = ini_of("set:locationlat=-33.868820", "set:locationlon=151.209296")
+        again = ini_of("reset", *["load:%s=%s" % (k, v) for k, v in ini.items()])
+        self.assertEqual(again, ini)
 
     def test_the_old_parser_lines_are_the_ones_at_e737f1596(self):
         try:
@@ -653,7 +689,7 @@ def p1_failures(exe):
     bad = [name for name, tokens, ok in cases if not ok(last(exe, *tokens))]
     out = run(exe, "set:locationlat=52.37021", "set:locationlon=4.89123", "write")
     ini = dict(kv.split("=") for kv in re.search(r"\[(.*)\]", [l for l in out if l.startswith("ini ")][-1]).group(1).split(";") if kv)
-    if ini != {"locationlat": "52.37", "locationlon": "4.89", "SATweatherlat": "52.37021", "SATweatherlon": "4.89123"}:
+    if ini != {"locationlat": "52.3702", "locationlon": "4.8912", "SATweatherlat": "52.3702", "SATweatherlon": "4.8912"}:
         bad.append("writer")
     return bad
 
@@ -697,7 +733,13 @@ class SetterMutants(unittest.TestCase):
         self.check("noold", lambda c, w, a: (c, "\n".join(l for l in w.split("\n") if "SATweather" not in l), a))
 
     def test_mutant_writer_new_keys_at_five_decimals(self):
-        self.check("dec5", lambda c, w, a: (c, must_replace(w, 'F("locationlat"), settings.location.fLat)', 'F("locationlat"), settings.location.fLat, 5)'), a))
+        self.check("dec5", lambda c, w, a: (c, must_replace(w, 'F("locationlat"), settings.location.fLat, 4)', 'F("locationlat"), settings.location.fLat, 5)'), a))
+
+    def test_mutant_writer_new_keys_back_at_two_decimals(self):
+        self.check("dec2", lambda c, w, a: (c, must_replace(w, 'F("locationlon"), settings.location.fLon, 4)', 'F("locationlon"), settings.location.fLon)'), a))
+
+    def test_mutant_writer_legacy_keys_at_five_decimals(self):
+        self.check("legacy5", lambda c, w, a: (c, must_replace(w, 'F("SATweatherlat"), settings.location.fLat, 4)', 'F("SATweatherlat"), settings.location.fLat, 5)'), a))
 
 
 class WireMutants(unittest.TestCase):

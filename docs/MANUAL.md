@@ -1728,7 +1728,7 @@ Weather data provides:
 | `satweatherlon` | 0.0 | -180 to 180 | Longitude |
 | `satweatherinterval` | 900 | 900-3600 s | Poll interval (default 15 min, minimum 15 min: a lower value is raised to 900, `settingStuff.ino:1327-1331`) |
 
-The location can also be set over MQTT: `sat/weather_lat` and `sat/weather_lon` (payload one number, for example `52.3702`; a value outside -90..90 or -180..180, or text, is ignored). The device publishes the current values back as retained `sat/weather_lat` and `sat/weather_lon` with 4 decimals. Because they are retained, your coordinates stay on the MQTT broker and reach every client that reads it: use a town-centre position, or keep the location at 0 on a shared broker (TASK-3016).
+The location can also be set over MQTT: `sat/weather_lat` and `sat/weather_lon` (payload one number, for example `52.3702`; a value outside -90..90 or -180..180, or text, is ignored). The device publishes the current values back as retained `sat/weather_lat` and `sat/weather_lon` with 4 decimals. Because they are retained, your coordinates stay on the MQTT broker and reach every client that reads it: use a town-centre position, or keep the location at 0 on a shared broker (TASK-3016). The settings file keeps the place with 4 decimals (about 11 m): a place posted with more decimals is accepted and stored rounded to 4.
 
 **What is sent where.** Three flows touch the location. They are separate; none of them is switched on by another.
 

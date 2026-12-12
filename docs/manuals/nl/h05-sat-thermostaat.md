@@ -363,7 +363,7 @@ Weerdata levert:
 | `satweatherlon` | `0.0` | -180 tot 180 | Lengtegraad |
 | `satweatherinterval` | `900` | 900-3600 s | Poll-interval (standaard 15 min, minimum 15 min: een lagere waarde wordt naar 900 gezet, `settingStuff.ino:1327-1331`) |
 
-De locatie kan ook via MQTT worden gezet: `sat/weather_lat` en `sat/weather_lon` (payload is één getal, bijvoorbeeld `52.3702`; een waarde buiten -90..90 of -180..180, of tekst, wordt genegeerd). Het apparaat publiceert de huidige waarden terug als retained `sat/weather_lat` en `sat/weather_lon` met 4 decimalen. Omdat ze retained zijn, blijven uw coördinaten op de MQTT-broker staan en bereiken ze elke client die daarop leest: gebruik een positie in het stadscentrum, of laat de locatie op 0 bij een gedeelde broker (TASK-3016).
+De locatie kan ook via MQTT worden gezet: `sat/weather_lat` en `sat/weather_lon` (payload is één getal, bijvoorbeeld `52.3702`; een waarde buiten -90..90 of -180..180, of tekst, wordt genegeerd). Het apparaat publiceert de huidige waarden terug als retained `sat/weather_lat` en `sat/weather_lon` met 4 decimalen. Omdat ze retained zijn, blijven uw coördinaten op de MQTT-broker staan en bereiken ze elke client die daarop leest: gebruik een positie in het stadscentrum, of laat de locatie op 0 bij een gedeelde broker (TASK-3016). Het instellingenbestand bewaart de plaats met 4 decimalen (ongeveer 11 m): een plaats die met meer decimalen wordt opgegeven, wordt geaccepteerd en op 4 decimalen afgerond opgeslagen.
 
 **Wat wordt waarheen verstuurd.** Drie stromen raken de locatie. Ze staan los van elkaar; geen enkele zet een andere aan.
 

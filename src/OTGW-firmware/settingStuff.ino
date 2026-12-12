@@ -1,7 +1,7 @@
 /*
 ***************************************************************************  
 **  Program  : settingsStuff
-**  Version  : v2.0.0-beta.619
+**  Version  : v2.0.0-beta.620
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -295,8 +295,8 @@ static void writeJsonIntKV(File& file, const __FlashStringHelper* key, int value
                 value);
 }
 
-// decimals: 2 for every ordinary setting; coordinates need 5 (~1 m) and the
-// learned thermal coefficient needs 4 (TASK-1336).
+// decimals: 2 for every ordinary setting; coordinates and the learned thermal
+// coefficient need 4 (about 11 m for a coordinate: TASK-3341; TASK-1336 for the coefficient).
 static void writeJsonFloatKV(File& file, const __FlashStringHelper* key, float value, uint8_t decimals = 2)
 {
   char valBuf[20];
@@ -444,10 +444,13 @@ bool writeSettings(bool show)
   writeJsonIntKV(file, F("SATmanufacturer"), settings.sat.iManufacturer);
   writeJsonBoolKV(file, F("SATweatherenable"), settings.sat.bWeatherEnable);
   // TASK-3341 (ADR-336): the new keys first (2 decimals), then the old keys with the same location, so a downgrade keeps it (2.0.x dual-write)
-  writeJsonFloatKV(file, F("locationlat"), settings.location.fLat);
-  writeJsonFloatKV(file, F("locationlon"), settings.location.fLon);
-  writeJsonFloatKV(file, F("SATweatherlat"), settings.location.fLat, 5);
-  writeJsonFloatKV(file, F("SATweatherlon"), settings.location.fLon, 5);
+  // Four decimals, about 11 m, on all four lines (coordinator 2026-12-12, architect second read of TASK-3423): the text is the float printed with
+  // %.4f, which reads back as the same float32 for every |value| up to 180 and which the recorder snapshot rounds to 0.1 like every other
+  // location text. The key names end in lat or lon on purpose: diagNameIsLocation (localRecording.h) matches on that suffix.
+  writeJsonFloatKV(file, F("locationlat"), settings.location.fLat, 4);
+  writeJsonFloatKV(file, F("locationlon"), settings.location.fLon, 4);
+  writeJsonFloatKV(file, F("SATweatherlat"), settings.location.fLat, 4);
+  writeJsonFloatKV(file, F("SATweatherlon"), settings.location.fLon, 4);
   writeJsonIntKV(file, F("SATweatherinterval"), settings.sat.iWeatherInterval);
   writeJsonFloatKV(file, F("SATboilercapacity"), settings.sat.fBoilerCapacity);
   writeJsonFloatKV(file, F("SATdhwcapacity"), settings.sat.fDhwCapacity);
