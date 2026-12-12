@@ -72,7 +72,8 @@ static int strncasecmp_P(const char* a, const char* b, size_t n) {
   }
   return 0;
 }
-struct { int v = 0; struct { bool bEnable = true; } mqtt; char sHostname[8] = "gw"; } settings;
+struct { int v = 0; struct { bool bEnable = true; } mqtt; struct { float fLat = 0, fLon = 0; } location; char sHostname[8] = "gw"; } settings;
+static void locationChangedApply(float, float, bool) {}   // TASK-3341: the location hook is not what this test is about
 static int nMdns, nMqtt, nNtp, nStream, nTelnet, nWrites, fileV, timerArms, satRearm;
 static bool failWrite = false;
 static std::function<void()> hookInWrite, hookInMqtt, betweenHook, afterChangeHook;
@@ -245,7 +246,7 @@ def build_source(mutations=()):
     seg2 = s[s.index("void settingsMarkClean()"):f1]          # settingsMarkClean, settingsMarkDirty, flushSettings
 
     u = s.index("void updateSetting(")
-    pm = re.compile(r"  [^\n]*settingsFp[^\n]*settingsFingerprint\(&settings, sizeof\(settings\)\);\n[^\n]*\n").search(s, u)
+    pm = re.compile(r"  [^\n]*settingsFp[^\n]*settingsFingerprint\(&settings, sizeof\(settings\)\);\n(?:[^\n]*\n)*?[^\n]*uint8_t sideEffects[^\n]*\n").search(s, u)   # TASK-3341: two location lines sit between the fingerprint and sideEffects
     if not pm:
         raise AssertionError("the no-op fingerprint lines of updateSetting() not found")
     prelude = pm.group(0)
