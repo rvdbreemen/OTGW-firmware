@@ -20,10 +20,11 @@ Each run also builds broken copies of localRecording.h (generated include direct
 This is the sample level; the unit-level cases are in test/host/test_local_recording_redaction.py and the wiring checks in
 tests/test_remote_telemetry_privacy_wiring.py. It does not call the functions of RemoteTelemetryDevice.h themselves (they need the
 platform); the shared pipeline functions are the same ones they call.
-TASK-3423: two debug lines of SATweather.ino (:338, :395) also go through rtel::dbgPrintfTokens() as typed arguments, the way
-remoteTelemetryPrintf() stores a line from flash. The record must hold neither lat-float32 nor lon-float32 (the exact float32 of the
-5-decimal setting values) and must hold the float32 of the 0.1 degree values. The mutant no-encoder-precision (RemoteTelemetryCodec.h)
-leaks both; OTGW_FW_DIR pointing at the code from before the fix gives the same two hits.
+TASK-3423: the debug line of SATweather.ino:395 (DebugTf, a flash format) goes through rtel::dbgPrintfTokens() as typed arguments, the way
+remoteTelemetryPrintf() stores a line from flash; :338 (Debugf, no line prefix) is modelled as the raw text it is on the device. The
+record must hold neither lat-float32 nor lon-float32 (the exact float32 of the 5-decimal setting values) and must hold the float32 of the 0.1
+degree values. The mutant no-encoder-precision (RemoteTelemetryCodec.h) leaks both; OTGW_FW_DIR pointing at the code from before the
+fix gives the same two hits (the harness is then built with -DNO_HELPER: no diagLocationTenth() in that tree).
 Run: python tests/test_remote_telemetry_privacy_sample.py
 """
 import os
@@ -62,7 +63,9 @@ MUTANTS = [
 def build_and_run(label, inc_dir):
     out_dir = Path(tempfile.mkdtemp(prefix="privsample_"))
     exe = out_dir / ("sample.exe" if sys.platform.startswith("win") else "sample")
-    ok, log = host_cxx_build([CPP], exe, includes=[inc_dir, FW], workdir=out_dir)
+    old_tree = "diagLocationTenth" not in (Path(inc_dir) / "localRecording.h").read_text(encoding="utf-8") if (Path(inc_dir) / "localRecording.h").exists() \
+        else "diagLocationTenth" not in (FW / "localRecording.h").read_text(encoding="utf-8")
+    ok, log = host_cxx_build([CPP], exe, includes=[inc_dir, FW], workdir=out_dir, defines=["NO_HELPER"] if old_tree else [])
     if not ok:
         raise AssertionError(f"compilation failed ({label}):\n{log[-3000:]}")
     r = subprocess.run([str(exe)], capture_output=True, text=True, errors="replace")

@@ -333,9 +333,10 @@ static void weatherDumpStateToTelnet()
     Debugln(F("  Last update   : never"));
   }
   Debugf(PSTR("  Fetch errors  : %ld\r\n"), (long)state.sat.weather.iFetchErrors);
-  // telemetry privacy sample test: the debug text goes into the remote telemetry stream, so the location is shown at 0.1 degree
+  // telemetry privacy sample test: the debug text goes into the remote telemetry stream, so the location is shown at 0.1 degree,
+  // rounded by the one rule of the text paths (diagLocationTenth, TASK-3423 P4)
   Debugf(PSTR("  Coords        : %.1f, %.1f (0.1 degree)\r\n"),
-         settings.sat.fWeatherLat, settings.sat.fWeatherLon);
+         diagLocationTenth(settings.sat.fWeatherLat), diagLocationTenth(settings.sat.fWeatherLon));
   if (!state.sat.weather.bValid) {
     Debugln(F("  (no successful fetch yet — check enable flag, coords, network)"));
     Debugln(F("---"));
@@ -391,8 +392,9 @@ static void weatherFetchWork()
   char url[512];
   snprintf_P(url, sizeof(url), kWeatherUrlFmt, _wxWork.fReqLat, _wxWork.fReqLon);
 
-  // The URL carries the exact location and the debug text goes into the remote telemetry stream: log it at 0.1 degree only.
-  DebugTf(PSTR("Weather: fetching, location %.1f, %.1f (0.1 degree)\r\n"), _wxWork.fReqLat, _wxWork.fReqLon);
+  // The URL carries the exact location and the debug text goes into the remote telemetry stream: log it at 0.1 degree only,
+  // rounded by the one rule of the text paths (diagLocationTenth, TASK-3423 P4).
+  DebugTf(PSTR("Weather: fetching, location %.1f, %.1f (0.1 degree)\r\n"), diagLocationTenth(_wxWork.fReqLat), diagLocationTenth(_wxWork.fReqLon));
 
   WiFiClient client;
   HTTPClient http;

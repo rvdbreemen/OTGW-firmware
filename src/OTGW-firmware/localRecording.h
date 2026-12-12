@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : localRecording.h
-**  Version  : v2.0.0-beta.613
+**  Version  : v2.0.0-beta.614
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -20,6 +20,8 @@
 
 #include <stdint.h>
 #include <stddef.h>
+#include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 #define DIAG_REC_MIN_FREE_AFTER   5120u                   // ADR-030 rung: refuse a ring that would leave less heap
@@ -110,6 +112,20 @@ static inline bool diagRoundTenth(const char* s, char* out, size_t cap) {
   if ((size_t)n + 1 > cap) return false;
   memcpy(out, tmp, (size_t)n + 1);
   return true;
+}
+
+// TASK-3423 P4: one rounding rule for a location in every recorded output. The text paths (EV_MQTT_PUB, the EV_SETTING snapshot, the
+// settings echo) round the decimal text with diagRoundTenth(): half away from zero on the second decimal. A debug line that hands a
+// float to printf("%.1f") is rounded by the token encoder on the float32 instead (half to even), and for a value the UI saves with two
+// decimals that ends in 5 (52.05 is the float32 52.0499992) the two rules differ by 0.1 degree; a pair that differs pins the location
+// to exactly x.x5. This returns the float32 of the text rule's answer, so such a line prints and records the same 0.1 degree value as
+// every text path, and a minus zero is gone ("-0.04" gives 0.0). A value that is not a plain decimal (NaN, infinity) carries no
+// location and is returned as it is.
+static inline float diagLocationTenth(float v) {
+  char txt[40], out[24];
+  snprintf(txt, sizeof txt, "%.4f", (double)v);
+  if (!diagRoundTenth(txt, out, sizeof out)) return v;
+  return strtof(out, nullptr);
 }
 
 static inline void diagRedactBody(char* buf, size_t len);

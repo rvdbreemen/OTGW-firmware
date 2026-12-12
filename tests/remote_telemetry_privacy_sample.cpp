@@ -15,6 +15,12 @@
 #include <vector>
 
 #include "localRecording.h"
+
+#ifdef NO_HELPER
+static float locTenth(float v) { return v; }   // the code before TASK-3423 P4: the line is handed the raw float
+#else
+static float locTenth(float v) { return diagLocationTenth(v); }
+#endif
 #include "RemoteTelemetryCodec.h"
 
 using namespace rtel;
@@ -190,9 +196,13 @@ int main() {
   debugLine("time from pool.ntp.org, nas at nas.thuis.lan answered");
   debugLine("  Coords        : 52.4, 4.9 (0.1 degree)");
   debugLine("Weather: fetching, location 52.4, 4.9 (0.1 degree) TT=21.5 flame on");
-  // the same two lines on the token path, with the settings as they are saved (5 decimals, a float32 each), as SATweather.ino:338 and :395 print them
-  tokenLine("  Coords        : %.1f, %.1f (0.1 degree)\r\n", (double)52.3702f, (double)4.8951f);
-  tokenLine("Weather: fetching, location %.1f, %.1f (0.1 degree)\r\n", (double)52.3702f, (double)4.8951f);
+  // SATweather.ino:395 (DebugTf, a flash format) goes through the token encoder as typed arguments, with the settings as they are saved
+  // (5 decimals, a float32 each) and rounded by diagLocationTenth() first. SATweather.ino:338 (Debugf: no line prefix) is not a token line on
+  // the device: it is the raw text above, printed at 0.1 degree.
+  tokenLine("Weather: fetching, location %.1f, %.1f (0.1 degree)\r\n", (double)locTenth(52.3702f), (double)locTenth(4.8951f));
+  // the backstop, not a line of the firmware: the encoder alone must keep a raw 5-decimal float32 at the printed 0.1 degree (the mutant
+  // no-encoder-precision breaks this one; the line above is already rounded by diagLocationTenth() before it reaches the encoder)
+  tokenLine("backstop: %.1f, %.1f\r\n", (double)52.3702f, (double)4.8951f);
   flush();
 
   // the search

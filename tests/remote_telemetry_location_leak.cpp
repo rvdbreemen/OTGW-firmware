@@ -9,6 +9,9 @@
 //   ROUND_*    the stored number is the number printf prints, over a sweep of values and precisions
 //   STR_*      "%.Ns" stores at most N bytes
 //   CONTROL_*  hold before and after the fix
+//   P4_*       TASK-3423 P4: one rounding rule. A debug line and the text paths (diagRoundTenth) give the same 0.1 degree value over the whole
+//              2-decimal UI grid. -DNO_HELPER builds the code from before the task (the line gets the raw float): the red run.
+#include <cmath>
 #include <cstdarg>
 #include <cstdint>
 #include <cstdio>
@@ -38,6 +41,12 @@
 #include "RemoteTelemetryTee.h"
 #include "localRecording.h"
 
+#ifdef NO_HELPER
+static float locTenth(float v) { return v; }   // the code before TASK-3423 P4: the debug line is handed the raw float
+#else
+static float locTenth(float v) { return diagLocationTenth(v); }
+#endif
+
 #define HAS_REMOTE_TELEMETRY 1
 #define PSTR(x) x
 
@@ -66,7 +75,6 @@ static const char *put(char *base, size_t &used, const char *s) {   // copy a st
   return d;
 }
 static const char *inRodata(const char *s) { return put(g_rodata, g_rodataUsed, s); }
-static const char *inPsram(const char *s) { return put(g_psram, g_psramUsed, s); }
 static const char *inDram(const char *s) { return put(g_dram, g_dramUsed, s); }
 
 // ---- stubs ------------------------------------------------------------------------------------------------------------------------
@@ -149,15 +157,6 @@ static void reset() {
   remoteTelemetryDroppedItems = 0;
   g_rodataUsed = g_psramUsed = g_dramUsed = 0;
 }
-static bool recorded(const char *needle) { closeRecord(); return g_closed.find(needle) != std::string::npos; }
-// RAM-origin text must be absent from the record and its loss must be visible: counted, or a literal neighbour still present.
-static bool handled(const char *sentinel, const char *neighbour, char *why, size_t whySize) {
-  closeRecord();
-  if (g_closed.find(sentinel) != std::string::npos) { snprintf(why, whySize, "the RAM text is stored in the recording as it is"); return false; }
-  if (remoteTelemetryDroppedItems >= 1 || g_closed.find(neighbour) != std::string::npos) return true;
-  snprintf(why, whySize, "the RAM text is gone but nothing shows it: no lost item counted and the literal neighbour is gone too (a silent drop)");
-  return false;
-}
 static void report(const char *name, bool ok, const char *what) { printf("%s %s%s%s\n", name, ok ? "ok" : "FAIL", ok ? "" : " ", ok ? "" : what); }
 
 // One debug printf line, the way _debugTfX() hands it to the recorder: prefix first, then the format with its arguments.
@@ -239,6 +238,50 @@ int main() {
     }
     snprintf(why, sizeof why, "%u of %u cases store a float32 other than the one printf printed (first: precision %d, value %.9g)", bad, total, firstPrec, firstBad);
     report("ROUND_STORED_EQUALS_PRINTED_SWEEP", bad == 0, why);
+  }
+
+  // ---- TASK-3423 P4: one rounding rule for a location. The text paths round the decimal text with diagRoundTenth() (half away from zero on
+  // the second decimal); the debug line used to hand the raw float32 to the encoder (rint, half to even). Over every 2-decimal value the UI can
+  // save (latitude -90..90, longitude -180..180: 54,002 values) the 0.1-degree value a line records must be the one the text rule gives, both
+  // for the UI text ("52.05") and for the text MQTT publishes ("%.4f" of the float32, "52.0500").
+  {
+    unsigned total = 0, badLine = 0, badText = 0, badSign = 0;
+    float firstBad = 0;
+    const int spans[2][2] = {{-9000, 9000}, {-18000, 18000}};
+    for (auto &sp : spans) {
+      for (int i = sp[0]; i <= sp[1]; i++) {
+        char ui[24], pub[24], r1[24], r2[24];
+        snprintf(ui, sizeof ui, "%.2f", i / 100.0);
+        if (!strcmp(ui, "-0.00")) strcpy(ui, "0.00");
+        const float v = strtof(ui, nullptr);
+        snprintf(pub, sizeof pub, "%.4f", (double)v);
+        if (!diagRoundTenth(ui, r1, sizeof r1) || !diagRoundTenth(pub, r2, sizeof r2)) { badText++; continue; }
+        const float want = strtof(r1, nullptr);
+        if (strtof(r2, nullptr) != want) badText++;
+        reset();
+        dbgLine(inRodata("p4"), 1, inRodata("loc %.1f\r\n"), (double)locTenth(v));
+        total++;
+        if (!recordHasFloat(want)) {
+          if (!badLine) firstBad = v;
+          badLine++;
+          if (want == 0.0f && recordHasFloat(-0.0f)) badSign++;   // same number, but a minus zero in the record
+        }
+      }
+    }
+    snprintf(why, sizeof why, "the text paths disagree with each other on %u of %u values", badText, total);
+    report("P4_UI_TEXT_AND_PUBLISH_TEXT_AGREE", badText == 0, why);
+    snprintf(why, sizeof why, "%u of %u values record a 0.1-degree value other than the text rule's: %u rounding differences and %u that differ only in the sign of zero (first: %.9g)",
+             badLine, total, badLine - badSign, badSign, firstBad);
+    report("P4_DEBUG_LINE_MATCHES_THE_TEXT_RULE_ON_THE_UI_GRID", badLine == 0, why);
+  }
+  {
+    // the cases that pin a location when the two rules differ, and the edges of the helper itself
+    const float t1 = locTenth(52.05f), t2 = locTenth(-52.05f), t3 = locTenth(0.05f), t4 = locTenth(-0.04f), t5 = locTenth(52.0449f);
+    snprintf(why, sizeof why, "52.05 -> %.9g, -52.05 -> %.9g, 0.05 -> %.9g (half away from zero expected: 52.1, -52.1, 0.1)", t1, t2, t3);
+    report("P4_X_X5_VALUES_ROUND_AWAY_FROM_ZERO", t1 == strtof("52.1", nullptr) && t2 == strtof("-52.1", nullptr) && t3 == strtof("0.1", nullptr), why);
+    report("P4_MINUS_ZERO_IS_GONE", t4 == 0.0f && !std::signbit(t4), "-0.04 must give +0.0, a minus zero tells which side of the equator or Greenwich the cell is on");
+    report("P4_JUST_BELOW_THE_TIE_ROUNDS_DOWN", t5 == strtof("52.0", nullptr), "52.0449 must give 52.0");
+    report("P4_NAN_AND_INF_PASS_THROUGH", std::isnan(locTenth(NAN)) && std::isinf(locTenth(INFINITY)), "NaN and infinity carry no location and are returned as they are");
   }
 
   // ---- "%.Ns" ---------------------------------------------------------------------------------------------------------------------

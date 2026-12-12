@@ -7,14 +7,16 @@ so the record held the coordinate at full float32 precision while the telnet lin
 
 What runs: the REAL rtel::dbgPrintfTokens / DbgArgs / dbgConv (RemoteTelemetryCodec.h) and the REAL remoteTelemetryPrintf() with its token
 and raw branches (cut out of RemoteTelemetryDevice.h, one contiguous piece, as test_remote_telemetry_ram_text_real.py does), on the fake
-memory map of tests/remote_telemetry_location_leak.cpp. NOT run: the DEBUG macros, the upload, the decoder (the host decoder
-tools/remote-telemetry/otrec.py is checked in test_remote_telemetry_location_leak_decode.py against the same encoder bytes is not part
-of this file). All values are synthetic.
+memory map of tests/remote_telemetry_location_leak.cpp. NOT run: the DEBUG macros, the upload, and the decoder
+(tools/remote-telemetry/otrec.py is not exercised here; the decoder side is read on the bench from a downloaded recording).
+P4 (one rounding rule) runs the real diagLocationTenth() and diagRoundTenth() of localRecording.h against the real encoder over the whole
+2-decimal UI grid; with -DNO_HELPER the harness is the code from before P4 and must go red (class Mutants). All values are synthetic.
 
 Red/green on another tree: OTGW_FW_DIR points at another copy of src/OTGW-firmware (a git worktree of the old commit gives the red run).
 Run: python tests/test_remote_telemetry_location_leak.py
 """
 import os
+import re
 import subprocess
 import sys
 import tempfile
@@ -36,46 +38,51 @@ def read(p):
     return Path(p).read_text(encoding="utf-8").replace("\r\n", "\n")
 
 
-def run_harness():
-    if "r" in _cache:
-        return _cache["r"]
+def run_harness(defines=()):
+    # a tree from before P4 has no diagLocationTenth(): build the harness as that code (the line is handed the raw float), so the old tree runs red
+    if "NO_HELPER" not in defines and "diagLocationTenth" not in read(FW / "localRecording.h"):
+        defines = tuple(defines) + ("NO_HELPER",)
+    key = tuple(defines)
+    if key in _cache:
+        return _cache[key]
     device = read(FW / "RemoteTelemetryDevice.h")
     a = device.index(START)
     b = device.index(END, a) + len(END)
     out = Path(tempfile.mkdtemp(prefix="rtel_locleak_"))
     (out / "real_pieces.inc").write_text(device[a:b], encoding="utf-8")
     exe = out / ("locleak.exe" if sys.platform.startswith("win") else "locleak")
-    ok, log = host_cxx_build([CPP], exe, includes=[out, FW], workdir=out)
+    ok, log = host_cxx_build([CPP], exe, includes=[out, FW], workdir=out, defines=list(defines))
     if not ok:
-        _cache["r"] = (None, log)
-        return _cache["r"]
-    p = subprocess.run([str(exe)], capture_output=True, text=True, timeout=120)
+        _cache[key] = (None, log)
+        return _cache[key]
+    p = subprocess.run([str(exe)], capture_output=True, text=True, timeout=300)
     if "SETUP_FAIL" in p.stdout:
-        _cache["r"] = (None, "SKIP " + p.stdout.strip())
-        return _cache["r"]
+        _cache[key] = (None, "SETUP_FAIL " + p.stdout.strip())
+        return _cache[key]
     rows = {}
     for line in p.stdout.splitlines():
         name, _, rest = line.partition(" ")
         rows[name] = rest
-    _cache["r"] = (rows, p.stdout + (p.stderr or ""))
-    return _cache["r"]
+    _cache[key] = (rows, p.stdout + (p.stderr or ""))
+    return _cache[key]
 
 
-class LocationLeak(unittest.TestCase):
+class HarnessCase(unittest.TestCase):
     rows = None
 
     @classmethod
     def setUpClass(cls):
         cls.rows, cls.log = run_harness()
-        if cls.rows is None and cls.log.startswith("SKIP "):
-            raise unittest.SkipTest(cls.log[5:])
         if cls.rows is None:
-            raise AssertionError("the harness did not build:\n" + cls.log[-3000:])
+            # a harness that cannot run is red, never a skip: a skip would read as green (architect second read, 2026-12-12)
+            raise AssertionError("the harness did not build or could not set up its fake memory map:\n" + cls.log[-3000:])
 
     def case(self, name):
         self.assertIn(name, self.rows, f"case {name} missing from the harness output:\n{self.log}")
         self.assertTrue(self.rows[name].startswith("ok"), f"{name} FAIL: {self.rows[name]}")
 
+
+class LocationLeak(HarnessCase):
     # the harness is sound
     def test_setup_the_weather_line_takes_the_token_branch(self):
         self.case("SETUP_WEATHER_LINE_TAKES_THE_TOKEN_BRANCH")
@@ -132,6 +139,103 @@ class LocationLeak(unittest.TestCase):
 
     def test_control_a_double_that_is_not_float32_goes_raw_at_the_printed_precision(self):
         self.case("CONTROL_NON_FLOAT32_DOUBLE_GOES_RAW_AT_THE_PRINTED_PRECISION")
+
+
+class OneRoundingRule(HarnessCase):
+    """TASK-3423 P4: a debug line and the text paths give the same 0.1 degree value."""
+
+    def test_the_two_text_paths_agree_over_the_ui_grid(self):
+        self.case("P4_UI_TEXT_AND_PUBLISH_TEXT_AGREE")
+
+    def test_a_debug_line_records_the_text_rule_value_over_the_ui_grid(self):
+        self.case("P4_DEBUG_LINE_MATCHES_THE_TEXT_RULE_ON_THE_UI_GRID")
+
+    def test_values_ending_in_five_round_away_from_zero(self):
+        self.case("P4_X_X5_VALUES_ROUND_AWAY_FROM_ZERO")
+
+    def test_minus_zero_is_gone(self):
+        self.case("P4_MINUS_ZERO_IS_GONE")
+
+    def test_just_below_the_tie_rounds_down(self):
+        self.case("P4_JUST_BELOW_THE_TIE_ROUNDS_DOWN")
+
+    def test_nan_and_infinity_pass_through(self):
+        self.case("P4_NAN_AND_INF_PASS_THROUGH")
+
+
+class Mutants(unittest.TestCase):
+    """The code before P4: the debug line is handed the raw float (the harness built with -DNO_HELPER). Red on the architect's emulation."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.rows, cls.log = run_harness(("NO_HELPER",))
+        if cls.rows is None:
+            raise AssertionError("the NO_HELPER harness did not build:\n" + cls.log[-3000:])
+
+    def test_without_the_helper_the_line_disagrees_with_the_text_rule_on_2700_values_plus_8_minus_zeros(self):
+        """2700 rounding differences is the architect's emulation and mine (2,700 of 54,002); the 8 more are -0.01 to -0.04 as latitude and
+        longitude, where the encoder records a minus zero and the text rule gives plus zero."""
+        row = self.rows["P4_DEBUG_LINE_MATCHES_THE_TEXT_RULE_ON_THE_UI_GRID"]
+        self.assertTrue(row.startswith("FAIL"), row)
+        self.assertIn("2708 of 54002 values", row)
+        self.assertIn("2700 rounding differences and 8 that differ only in the sign of zero", row)
+
+    def test_without_the_helper_a_tie_value_is_rounded_the_other_way(self):
+        self.assertTrue(self.rows["P4_X_X5_VALUES_ROUND_AWAY_FROM_ZERO"].startswith("FAIL"), self.rows["P4_X_X5_VALUES_ROUND_AWAY_FROM_ZERO"])
+
+
+class LocationLinesUseTheHelper(unittest.TestCase):
+    """A source-text check, said plainly: SATweather.ino cannot be compiled on the host. The two lines that print the weather location are
+    the only debug statements that name a location float; every one of them must pass it through diagLocationTenth(). The behaviour of the
+    helper and of the line the encoder stores is the harness above; the real lines are seen on the bench (the 'Weather: fetching' line)."""
+
+    NAMES = ("fWeatherLat", "fWeatherLon", "fReqLat", "fReqLon")
+
+    @staticmethod
+    def debug_statements(text):
+        out = []
+        for m in re.finditer(r"\b(Debug[A-Za-z]*|MQTTDebug[A-Za-z]*|OTDebug[A-Za-z]*)\s*\(", text):
+            j, depth = m.end() - 1, 0
+            for k in range(j, len(text)):
+                depth += (text[k] == "(") - (text[k] == ")")
+                if depth == 0:
+                    out.append(text[m.start():k + 1])
+                    break
+        return out
+
+    @classmethod
+    def unwrapped(cls, text):
+        bad = []
+        for st in cls.debug_statements(text):
+            for n in cls.NAMES:
+                for hit in re.finditer(r"\b" + n + r"\b", st):
+                    if not st[:hit.start()].rstrip().endswith("diagLocationTenth(") and not re.search(r"diagLocationTenth\(\s*[\w.>-]*$", st[:hit.start()]):
+                        bad.append(st.split("(")[0] + " ... " + n)
+        return bad
+
+    def test_every_debug_statement_that_prints_a_location_float_goes_through_the_helper(self):
+        bad = []
+        files = sorted(FW.glob("*.ino")) + sorted(FW.glob("*.h"))
+        seen = 0
+        for f in files:
+            t = read(f)
+            seen += sum(len(re.findall(r"\b" + n + r"\b", t)) for n in self.NAMES)
+            bad += [f.name + ": " + b for b in self.unwrapped(t)]
+        self.assertGreater(seen, 5, "the scan did not see the location floats")
+        self.assertEqual(bad, [], "debug statements that print a location float without diagLocationTenth()")
+
+    def test_the_two_weather_lines_are_wrapped(self):
+        t = read(FW / "SATweather.ino")
+        for needle in ("Coords        :", "Weather: fetching, location"):
+            i = t.index(needle)
+            st = t[i:t.index(";", i)]
+            self.assertEqual(st.count("diagLocationTenth("), 2, needle)
+
+    def test_mutant_a_line_without_the_helper_is_caught(self):
+        t = read(FW / "SATweather.ino")
+        bad = t.replace("diagLocationTenth(_wxWork.fReqLat)", "_wxWork.fReqLat", 1)
+        self.assertNotEqual(bad, t)
+        self.assertTrue(self.unwrapped(bad), "the scan missed a raw location float in a debug line")
 
 
 class MqttPayloadEchoWiring(unittest.TestCase):
