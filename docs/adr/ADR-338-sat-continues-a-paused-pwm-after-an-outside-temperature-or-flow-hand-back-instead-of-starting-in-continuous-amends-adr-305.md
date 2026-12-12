@@ -46,7 +46,7 @@ format: "canonical"
 
 ## Status
 
-Accepted, 2026-12-11.
+Accepted, 2026-12-11. Guideline-level (ADR-080): to be checked by host tests on the real code (Verification), no gate in `evaluate.py`.
 
 ## Status History
 

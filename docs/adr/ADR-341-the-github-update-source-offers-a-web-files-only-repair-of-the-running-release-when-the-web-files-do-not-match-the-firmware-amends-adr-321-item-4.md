@@ -37,7 +37,7 @@ format: "canonical"
 
 ## Status
 
-Accepted, 2026-12-11.
+Accepted, 2026-12-11. Guideline-level (ADR-080): checked by the host and browser tests of TASK-3383, no `evaluate.py` gate.
 
 Guideline-level (ADR-080): checked by the host and browser tests of TASK-3383, no `evaluate.py` gate. It amends ADR-321 (Accepted) for one case; ADR-321 is not edited. Draft by otgw-webui (TASK-3383 AC5), taken over and checked by the architect; the coordinator gave the go on 2026-12-11. Acceptance is Robert's, by DM (Discord direct message) through the coordinator, before any code is written.
 

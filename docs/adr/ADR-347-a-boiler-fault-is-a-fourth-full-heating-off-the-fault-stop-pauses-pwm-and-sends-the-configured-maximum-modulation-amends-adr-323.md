@@ -37,7 +37,7 @@ format: "canonical"
 
 ## Status
 
-Accepted, 2026-12-12.
+Accepted, 2026-12-12. Guideline-level (ADR-080): to be verified by host tests on the real code (TASK-3386), no evaluate.py gate.
 
 Decision maker: Sergeant D (SAT designer) decided the behaviour in register entries 641 and 642; the coordinator
 scoped it as an amendment of ADR-323 (2026-12-12); Robert accepts.

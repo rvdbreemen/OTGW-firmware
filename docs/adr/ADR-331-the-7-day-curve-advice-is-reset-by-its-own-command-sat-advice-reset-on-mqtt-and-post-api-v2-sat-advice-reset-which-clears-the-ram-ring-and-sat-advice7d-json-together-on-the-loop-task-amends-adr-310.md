@@ -36,7 +36,7 @@ format: "canonical"
 
 ## Status
 
-Accepted, 2026-12-10.
+Accepted, 2026-12-10. Guideline-level (ADR-080) until the host test named under Verification exists (TASK-3173 AC13).
 
 Decision maker: Robert (accepted 2026-12-10, see Open Questions). TASK-3173 AC12 leaves the choice of surface to the implementer, recorded in ADR-310; the coordinator's note of 2026-12-02 says "the architect amends ADR-310 before commit (a)". Milestone 2.1.0 (Robert, answer A, DM 1577690394823491627). Acceptance is Robert's.
 

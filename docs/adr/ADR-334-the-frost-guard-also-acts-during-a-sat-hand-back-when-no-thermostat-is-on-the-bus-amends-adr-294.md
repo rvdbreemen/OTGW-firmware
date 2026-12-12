@@ -39,7 +39,7 @@ format: "canonical"
 
 ## Status
 
-Accepted, 2026-12-10.
+Accepted, 2026-12-10. Guideline-level (ADR-080): checked by the host test in `tests/test_sat_frost_guard.py` (Verification), no `evaluate.py` gate.
 
 ## Status History
 

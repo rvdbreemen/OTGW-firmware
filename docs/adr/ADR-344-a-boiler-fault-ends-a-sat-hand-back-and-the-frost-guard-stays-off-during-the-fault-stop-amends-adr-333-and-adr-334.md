@@ -43,7 +43,7 @@ format: "canonical"
 
 ## Status
 
-Accepted, 2026-12-12.
+Accepted, 2026-12-12. Guideline-level per ADR-080: the host test named under Verification checks it once TASK-3386 adds it; it is not wired into evaluate.py.
 
 ## Status History
 

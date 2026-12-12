@@ -43,7 +43,7 @@ format: "canonical"
 
 ## Status
 
-Accepted, 2026-12-11.
+Accepted, 2026-12-11. Guideline-level (ADR-080): to be checked by the host test of TASK-3036 AC1 and the bench of AC2.
 
 ## Status History
 

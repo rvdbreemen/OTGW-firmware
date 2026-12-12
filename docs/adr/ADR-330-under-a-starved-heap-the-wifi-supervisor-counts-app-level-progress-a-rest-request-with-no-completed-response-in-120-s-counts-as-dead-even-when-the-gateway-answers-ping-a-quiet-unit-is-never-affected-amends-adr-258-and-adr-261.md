@@ -35,7 +35,7 @@ format: "canonical"
 
 ## Status
 
-Accepted, 2026-12-12.
+Accepted, 2026-12-12. Guideline-level (ADR-080) until the host test named under Verification exists; then it is gated by `tests/test_wifi_deadlink.py`.
 
 Decision maker: Robert van den Breemen (maintainer), interactive 2026-12-06 23:41 (picked option label in the question dialog, relayed by the coordinator at 00:03, no DM id), verbatim: "A: ja, met guard tegen rustige units". The coordinator's order text of 23:41: the supervisor counts app-level progress (REST answer or MQTT ack) with a guard so a quiet healthy unit (MQTT off, no REST) never restarts. Earlier plan decisions (OTGW Coordinator, maintainer-delegated, 2026-12-04 22:3x, TASK-2038 notes): progress window 120 s; "MQTT connected" alone does not count as progress.
 

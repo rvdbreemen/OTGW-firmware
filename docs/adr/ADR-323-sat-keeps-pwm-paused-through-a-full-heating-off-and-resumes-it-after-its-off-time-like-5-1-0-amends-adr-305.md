@@ -42,7 +42,7 @@ format: "canonical"
 
 ## Status
 
-Accepted, 2026-12-10.
+Accepted, 2026-12-10. Guideline-level (ADR-080): checked by the host tests of TASK-3255 (`tests/test_sat_pwm_pause_3255.py`), no `evaluate.py` gate.
 
 ## Status History
 

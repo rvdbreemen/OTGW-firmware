@@ -39,7 +39,7 @@ format: "canonical"
 
 ## Status
 
-Accepted, 2026-12-10.
+Accepted, 2026-12-10. Guideline-level (ADR-080): to be checked by the host tests and the PocketBase test named under Verification, no `evaluate.py` gate.
 
 ## Status History
 
