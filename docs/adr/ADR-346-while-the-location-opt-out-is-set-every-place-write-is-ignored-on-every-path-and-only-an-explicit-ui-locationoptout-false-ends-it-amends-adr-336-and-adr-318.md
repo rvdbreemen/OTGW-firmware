@@ -83,8 +83,9 @@ While `ui_locationoptout` is true, every write of a place is ignored on every pa
 
 1. **One gate.** `locationPlaceBlocked()` returns the opt-out flag (`settingStuff.ino:980` at 6f68d7ba5); the setters of
    `locationlat`, `locationlon` and their aliases call it (`:1433-1444`). REST, MQTT, the ini reader and the web UI all
-   reach those setters, so no path has its own rule. Each ignored write gives one debug line and changes nothing: no
-   RAM change, no weather fetch, no EV_SETTING item, no device-record resync.
+   reach those setters, so no path has its own rule. Each ignored write gives one debug line (`:983`) and changes
+   nothing: the settings are unchanged, so the no-op check of `updateSetting()` returns (`:1680`) before the EV_SETTING
+   item (`:1690`) and `locationChangedApply()` (`:1692`): no RAM change, no weather fetch, no device-record resync.
 2. **Load order.** The load-time rule of slice A stays: when the ini sets the opt-out, a place read before it is emptied
    and a place read after it is ignored, so both line orders give 0,0.
 3. **Setting the opt-out** still clears the location to 0,0 in `updateSetting()` (ADR-336 Decision 5, unchanged).
@@ -101,6 +102,9 @@ While `ui_locationoptout` is true, every write of a place is ignored on every pa
 - End the opt-out only on an explicit `ui_locationoptout=false`.
 - Give 0,0 for both line orders when the ini holds the opt-out and a place.
 - Post `ui_locationoptout=false` before the place in the web UI dialog.
+- Ship the firmware gate and the web UI order in the same build. With the gate and the old order (lat, lon, then
+  `ui_locationoptout=false`, `v2.js:9238-9249` at acc3a3948) an opted-out user who picks a place gets 0,0 and a
+  read-back error on the first try.
 
 ### Must Not
 
@@ -119,7 +123,8 @@ While `ui_locationoptout` is true, every write of a place is ignored on every pa
 - Not yet verified: the REST handler run, the MQTT subscribe path with a retained message, a build and a bench run (the
   commit says so). Bench: with the opt-out set, a retained `set/<node>/sat/weather_lat` leaves 0,0 after a reconnect and
   starts no fetch.
-- Web UI: the `locSave` order is a web UI change; the coordinator names its task (none found on origin/dev at 1909cc46e).
+- Web UI: the `locSave` order is a web UI change, not in acc3a3948, 6f68d7ba5 or 113657f7f; the coordinator names its
+  task (none found on origin/dev at 1909cc46e).
 
 ## Alternatives Considered
 
@@ -146,6 +151,12 @@ While `ui_locationoptout` is true, every write of a place is ignored on every pa
 - A REST client gets no error for an ignored write (not verified which status it returns today). Mitigation:
   Alternative B can add one later.
 - The web UI must change the order of its writes; the old order now loses the place (pinned by the host test).
+  Mitigation: the Must that both land in one build; new firmware with stale web files (the ADR-341 case) still shows
+  the error once, and the second try works because the opt-out is then off.
+- The debug echo line at the top of `updateSetting()` (`settingStuff.ino:1020` at 6f68d7ba5) runs before the gate and
+  shows the posted place at 0.1 degree. With remote telemetry on next to the opt-out (possible only by REST or a
+  hand-edited ini, ADR-336 Decision 5) that line reaches the stream. Accepted: 0.1 degree, like every recorded
+  location, in a combination the web UI does not allow.
 
 ## Open Questions
 
