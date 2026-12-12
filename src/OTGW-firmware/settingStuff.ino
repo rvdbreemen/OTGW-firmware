@@ -1,7 +1,7 @@
 /*
 ***************************************************************************  
 **  Program  : settingsStuff
-**  Version  : v2.0.0-beta.617
+**  Version  : v2.0.0-beta.618
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -973,12 +973,37 @@ static uint64_t settingsFingerprint(const void* data, size_t len)
   return ((uint64_t)h2 << 32) | h1;
 }
 
+// TASK-3341 (ADR-336 decision 5): the opt-out and a place never exist together, whatever the order of the writes.
+//  - A settings file with the opt-out set drops its place. The opt-out line comes before the location lines in the file, but a file from
+//    before this change can hold both, and the result must not depend on the line order: while loading, a place is ignored when the
+//    opt-out is set, and the opt-out setter empties a place that was read before it.
+//  - At run time a place written while opted out is a deliberate choice: it ends the opt-out. The web UI dialog writes the latitude, the
+//    longitude and only then ui_locationoptout=false (v2.js locSave), so refusing the write would lose the place.
+static bool locationPlaceBlocked()
+{
+  return g_loadingSettingsFile && settings.ui.bLocationOptOut;
+}
+
+// Called right after a place was written. Returns true when that write ended the opt-out (0,0 is no place and leaves it alone).
+static bool locationPlaceEndsOptOut()
+{
+  if (g_loadingSettingsFile || !settings.ui.bLocationOptOut) return false;
+  if (settings.location.fLat == 0.0f && settings.location.fLon == 0.0f) return false;
+  settings.ui.bLocationOptOut = false;
+  return true;
+}
+
 // TASK-3341 (ADR-336): what a changed location sets going, called by updateSetting() after its no-op check. latWas/lonWas are the values
 // from before the cascade; locationCleared says the opt-out emptied the location (the field that was written is then ui_locationoptout,
-// so the two location items go out here, under the wire names). Slice B adds the device-record sync to this one place.
-static void locationChangedApply(float latWas, float lonWas, bool locationCleared)
+// so the two location items go out here, under the wire names); optOutCleared says a place ended the opt-out (the flag moved without
+// being the field that was written). Slice B adds the device-record sync to this one place.
+static void locationChangedApply(float latWas, float lonWas, bool locationCleared, bool optOutCleared)
 {
   (void)locationCleared;
+  (void)optOutCleared;
+#if HAS_REMOTE_TELEMETRY
+  if (optOutCleared) remoteTelemetryEvSetting("ui_locationoptout", "false");
+#endif
   if (settings.location.fLat == latWas && settings.location.fLon == lonWas) return;
   weatherLocationChanged();   // a fetch for the new place within 60 s; none for 0,0 (SATweather.ino)
 #if HAS_REMOTE_TELEMETRY
@@ -1019,6 +1044,7 @@ void updateSetting(const char *field, const char *newValue)
   const uint64_t settingsFp = settingsFingerprint(&settings, sizeof(settings));
   const float locLatWas = settings.location.fLat, locLonWas = settings.location.fLon;   // TASK-3341: for locationChangedApply() below
   bool locationCleared = false;   // set by the ui_locationoptout setter when it emptied the location
+  bool optOutCleared = false;     // set by a place setter when the place it wrote ended the opt-out
   uint8_t sideEffects = 0;   // TASK-3405: this call's service-restart bits, published below once the update is a real change
 
   if (strcasecmp_P(field, PSTR("hostname"))==0)
@@ -1419,18 +1445,30 @@ void updateSetting(const char *field, const char *newValue)
   // TASK-3341 (ADR-336): the new keys set the location and mark themselves; the old names are aliases (REST, MQTT, an old file). In a
   // file the new key wins by this flag, not by line order; a write at run time through the old name is never blocked.
   else if (strcasecmp_P(field, PSTR("locationlat")) == 0) {
-    settings.location.fLat = clampSettingFloat(newValue, settings.location.fLat, -90.0f, 90.0f);
+    if (!locationPlaceBlocked()) {
+      settings.location.fLat = clampSettingFloat(newValue, settings.location.fLat, -90.0f, 90.0f);
+      if (locationPlaceEndsOptOut()) optOutCleared = true;
+    }
     g_sawLocationLat = true;
   }
   else if (strcasecmp_P(field, PSTR("locationlon")) == 0) {
-    settings.location.fLon = clampSettingFloat(newValue, settings.location.fLon, -180.0f, 180.0f);
+    if (!locationPlaceBlocked()) {
+      settings.location.fLon = clampSettingFloat(newValue, settings.location.fLon, -180.0f, 180.0f);
+      if (locationPlaceEndsOptOut()) optOutCleared = true;
+    }
     g_sawLocationLon = true;
   }
   else if (strcasecmp_P(field, PSTR("SATweatherlat")) == 0) {
-    if (!(g_loadingSettingsFile && g_sawLocationLat)) settings.location.fLat = clampSettingFloat(newValue, settings.location.fLat, -90.0f, 90.0f);
+    if (!(g_loadingSettingsFile && g_sawLocationLat) && !locationPlaceBlocked()) {
+      settings.location.fLat = clampSettingFloat(newValue, settings.location.fLat, -90.0f, 90.0f);
+      if (locationPlaceEndsOptOut()) optOutCleared = true;
+    }
   }
   else if (strcasecmp_P(field, PSTR("SATweatherlon")) == 0) {
-    if (!(g_loadingSettingsFile && g_sawLocationLon)) settings.location.fLon = clampSettingFloat(newValue, settings.location.fLon, -180.0f, 180.0f);
+    if (!(g_loadingSettingsFile && g_sawLocationLon) && !locationPlaceBlocked()) {
+      settings.location.fLon = clampSettingFloat(newValue, settings.location.fLon, -180.0f, 180.0f);
+      if (locationPlaceEndsOptOut()) optOutCleared = true;
+    }
   }
   else if (strcasecmp_P(field, PSTR("SATweatherinterval")) == 0) {
     // Hard floor at 900 s (15 min) to stay well inside the Open-Meteo
@@ -1678,7 +1716,7 @@ void updateSetting(const char *field, const char *newValue)
 #if HAS_REMOTE_TELEMETRY
   remoteTelemetryEvSetting(field, newValue);   // TASK-1473
 #endif
-  locationChangedApply(locLatWas, locLonWas, locationCleared);   // TASK-3341: weather fetch for the new place, items for a cleared location
+  locationChangedApply(locLatWas, locLonWas, locationCleared, optOutCleared);   // TASK-3341: weather fetch for the new place, items for a cleared location
 
   if (strncasecmp_P(field, PSTR("SAT"), 3) == 0) satEchoRearm();   // TASK-3129: a changed SAT setting reaches the broker while SAT is held back too (every SAT-prefixed key counts, also SATble* and the API key: one extra pass that publishes nothing new)
 
