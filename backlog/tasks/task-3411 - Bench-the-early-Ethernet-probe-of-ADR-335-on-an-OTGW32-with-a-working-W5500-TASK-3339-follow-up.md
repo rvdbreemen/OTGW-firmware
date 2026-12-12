@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-11T11:33:21Z'
-updated_date: '2026-12-12T00:40:53Z'
+updated_date: '2026-12-12T00:45:53Z'
 labels:
   - needs-hardware
   - bench
@@ -34,4 +34,6 @@ Follow-up of TASK-3339. Robert, interactive 12:26 on 2026-12-11, typed in the co
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-12 otgw-docs, on the coordinator's order, text from otgw-architect, checked by otgw-docs. New AC added at the end: ADR-335 (lines 246 to 248, read by otgw-docs) says that when the cable is pulled the unit falls back to the AP fallback after its WiFi attempts, that this is reader evidence and that it is checked again in the implementation task; no AC had it yet (TASK-3339 AC5 and this task's AC2 both boot without a cable). Description made current: old wording, verbatim: "everything that needs no Ethernet hardware stays in 2.0.0 (host tests, build, RAM and nm diff, boots on marvin-otgw32 without Ethernet)". Why: the whole of TASK-3339 moved to 2.1.0 after Robert's answer to question 14 (2026-12-11). No AC ticked, no other AC changed.
+
+2026-12-12 otgw-docs, correction of line numbers. The ADR-335 lines named in the note of 2026-12-12 (cable pulled, falls back to the AP fallback, 'checked again in the implementation task') were read at origin/dev 4a0112457 as lines 246 to 248. At origin/dev 8d3093d56 (+3 lines after line 105) the same bullet is lines 249 to 251. The wording is unchanged; ADR-335 is Proposed and its lines move, so read the text, not the number.
 <!-- SECTION:NOTES:END -->
