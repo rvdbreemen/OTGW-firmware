@@ -1213,19 +1213,20 @@ static bool remoteTelemetryLocSyncSend(RemoteTelemetryTls &c) {
   remoteTelemetryWriteJson(c, "PATCH", path, body, true);
   const int st = remoteTelemetryReadStatus(c, reply, sizeof(reply));
   if (rtel::classifyReply(st, reply) == rtel::OUT_BLOCKED) return true;
-  switch (rtel::locClassify(st, reply, now)) {
+  switch (rtel::locBound(remoteTelemetryLoc, rtel::locClassify(st, reply, now))) {
     case rtel::LOC_SYNCED:
       remoteTelemetryLoc.synced = now.gen;                // only the generation that was read before the send
       break;
-    case rtel::LOC_FAIL:                                  // any other status, or a 200 without the values: not again before the next login or refresh
+    case rtel::LOC_FAIL:                                  // any other status, a 200 without the values, or the fourth unanswered PATCH in a row: not again before the next login or refresh
       remoteTelemetryLoc.failed = true;
       remoteTelemetryLoc.failCount++;
       remoteTelemetryMute(true);
       if (st == 200) DebugTf(PSTR("telemetry: location sync refused, HTTP 200: the reply does not echo the sent place (%u bytes read)\r\n"), (unsigned)strlen(reply));   // the reply holds the stored place: not logged
+      else if (st <= 0) DebugTf(PSTR("telemetry: location sync: no answer %u times in a row, not again before the next login or refresh\r\n"), (unsigned)rtel::LOC_LATER_MAX + 1u);
       else DebugTf(PSTR("telemetry: location sync refused, HTTP %d: %.80s\r\n"), st, reply);
       remoteTelemetryMute(false);
       break;
-    default:                                              // no answer, 5xx, 401: it rides on the next upload under the existing backoff
+    default:                                              // no answer, 5xx, 401: tried again with the next upload, at most LOC_LATER_MAX times in a row (locBound); the batch backoff does not see this PATCH
       if (st == 401) remoteTelemetryToken[0] = 0;        // log in again with the next upload
       break;
   }

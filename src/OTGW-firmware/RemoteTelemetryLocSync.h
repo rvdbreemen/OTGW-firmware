@@ -25,6 +25,7 @@ struct LocSync {
   volatile uint32_t synced;   // the generation the device record is known to have; unequal to gen at boot
   bool failed;                // telemetry task only: set by a refused PATCH, cleared by the next login or token refresh
   uint32_t failCount;         // loc_sync_fail in the telemetry status
+  uint8_t laterRun;           // telemetry task only: PATCHes in a row that asked for a retry (locBound); a synced reply and every login reset it
 };
 
 inline void locBump(LocSync &s) { s.gen = s.gen + 1u; }
@@ -92,7 +93,7 @@ inline bool locSame(const LocRec &rec, const LocNow &now) {
 
 enum LocResult : uint8_t {
   LOC_SYNCED,   // 200 and the echo holds the sent values
-  LOC_LATER,    // no answer, 5xx or 401: still unsynced, it rides on the next upload under the upload backoff (ADR-337 decision 4)
+  LOC_LATER,    // no answer, 5xx or 401: still unsynced, tried again with the next upload; locBound turns the fourth in a row into LOC_FAIL (ADR-337 decision 4)
   LOC_FAIL      // any other status, or a 200 without the values: counted, and not tried again before the next login or token refresh
 };
 
@@ -102,10 +103,24 @@ inline LocResult locClassify(int status, const char *body, const LocNow &now) {
   return LOC_FAIL;
 }
 
+// ADR-337 decision 4, bounded: a reply that asks for a retry (LOC_LATER) is retried with the next upload LOC_LATER_MAX times in a row, the next
+// one counts as LOC_FAIL. A server that answers the batch but never the PATCH then costs three waits and is left alone until the next login
+// or refresh, and shows in loc_sync_fail. The upload backoff does not see this PATCH: it follows the batch outcome only.
+static const uint8_t LOC_LATER_MAX = 3;
+
+inline LocResult locBound(LocSync &s, LocResult r) {
+  if (r == LOC_SYNCED) { s.laterRun = 0; return r; }
+  if (r != LOC_LATER) return r;
+  if (s.laterRun >= LOC_LATER_MAX) return LOC_FAIL;
+  s.laterRun++;
+  return LOC_LATER;
+}
+
 // A login reply and every token refresh: equal values mark the generation that was read as synced without a PATCH, other values (or
 // no fields) mark it unsynced, so a drift between gateway and record heals within one refresh interval. A refused sync may try
 // again now: at most one try per refresh, so a server that cannot store the value sees four an hour.
 inline void locOnAuth(LocSync &s, const LocNow &now, const LocRec &rec) {
+  s.laterRun = 0;
   s.failed = false;
   s.synced = locSame(rec, now) ? now.gen : now.gen - 1u;
 }

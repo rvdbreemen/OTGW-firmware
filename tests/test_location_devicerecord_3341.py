@@ -221,6 +221,7 @@ def tearDownModule():
 
 PLACE = "loc=52.37,4.89,0"
 OK_ECHO = 'reply=200|{"id":"abcdefghijklmno","lat":52.4,"lon":4.9}'
+AUTH_ZERO = 'auth={"record":{"id":"r","lat":0,"lon":0},"token":"T"}'   # a login whose record holds no place: unsynced again
 
 
 class Body(unittest.TestCase):
@@ -531,6 +532,60 @@ class DebugLine(unittest.TestCase):
         self.assertEqual(s["fails"], "1")
         self.assertIn("HTTP_400:_boom", s["dbg"])
 
+    def test_the_fourth_unanswered_patch_says_no_answer_and_not_refused_http(self):
+        s = run(_exe, PLACE, "reply=0|", *["send"] * 4)[-1]
+        self.assertEqual(s["fails"], "1")
+        self.assertIn("no_answer", s["dbg"])
+        self.assertNotIn("refused", s["dbg"])
+        self.assertNotIn("HTTP", s["dbg"])
+
+    def test_a_fourth_5xx_still_says_refused_with_the_status_and_text(self):
+        s = run(_exe, PLACE, "reply=502|oops", *["send"] * 4)[-1]
+        self.assertEqual(s["fails"], "1")
+        self.assertIn("HTTP_502:_oops", s["dbg"])
+
+
+class Bound(unittest.TestCase):
+    """TASK-3341 R1 (ADR-337 decision 4, bounded): a PATCH that is not answered (no answer, 5xx, 401) is retried with the next upload three times in
+    a row; the fourth counts as a failure and waits for the next login or refresh. A server that answers the batch but never the PATCH
+    would otherwise cost every upload the 10 s read timeout, unseen in loc_sync_fail. Real remoteTelemetryLocSyncSend() with a scripted transport."""
+
+    def test_three_unanswered_patches_wait_and_the_fourth_is_a_failure(self):
+        for reply in ("reply=0|", "reply=500|", "reply=502|oops", "reply=503|"):
+            st = run(_exe, PLACE, reply, *["send"] * 4)[2:]
+            for i in range(3):
+                self.assertEqual((st[i]["failed"], st[i]["fails"], st[i]["due"]), ("0", "0", "1"), (reply, i))
+            self.assertEqual((st[3]["failed"], st[3]["fails"], st[3]["due"], st[3]["writes"]), ("1", "1", "0", "4"), reply)
+
+    def test_after_the_bound_nothing_is_sent_until_the_next_login(self):
+        st = run(_exe, PLACE, "reply=0|", *["send"] * 6, AUTH_ZERO, OK_ECHO, "send")
+        self.assertEqual((st[5]["fails"], st[5]["writes"]), ("1", "4"))
+        self.assertEqual((st[7]["fails"], st[7]["writes"]), ("1", "4"), "a failed sync is not retried every upload")
+        self.assertEqual((st[8]["failed"], st[8]["due"]), ("0", "1"), "the login lets it try again")
+        self.assertEqual((st[10]["synced"], st[10]["gen"], st[10]["writes"]), (st[10]["gen"], st[10]["gen"], "5"))
+
+    def test_an_answer_resets_the_run(self):
+        st = run(_exe, PLACE, "reply=0|", "send", "send", OK_ECHO, "send", "loc=48.1,2.2,0", "bump", "reply=0|", "send", "send", "send", "send")
+        self.assertEqual(st[5]["synced"], st[5]["gen"], "the echo synced it")
+        self.assertEqual(st[11]["fails"], "0", "three unanswered after the answer are still allowed")
+        self.assertEqual(st[12]["fails"], "1")
+
+    def test_a_login_resets_the_run(self):
+        st = run(_exe, PLACE, "reply=0|", "send", "send", "send", AUTH_ZERO, "send", "send", "send", "send")
+        self.assertEqual((st[4]["fails"], st[5]["failed"]), ("0", "0"))
+        self.assertEqual(st[8]["fails"], "0", "three unanswered after the login are still allowed")
+        self.assertEqual(st[9]["fails"], "1")
+
+    def test_a_persistent_401_on_the_patch_alone_never_reaches_the_bound(self):
+        """KNOWN GAP, pinned as it is: every 401 clears the token, the next upload logs in, and the login resets the run. One login per upload
+        stays; the bound does not cover it."""
+        toks = [PLACE, "reply=401|"]
+        for _ in range(5):
+            toks += ["send", AUTH_ZERO]
+        st = run(_exe, *toks)
+        self.assertTrue(all(x["fails"] == "0" for x in st))
+        self.assertEqual(st[-2]["writes"], "5")
+
 
 class Mutants(unittest.TestCase):
     """Each mutant breaks one rule of ADR-337; some case above must fail on it, and none may on the real code."""
@@ -546,6 +601,10 @@ class Mutants(unittest.TestCase):
         ("429_is_a_refusal", [PLACE, "reply=429|", "send", "send"], lambda s: s["fails"] == "1" and s["writes"] == "1"),
         ("403_is_a_refusal", [PLACE, "reply=403|", "send", "send"], lambda s: s["fails"] == "1" and s["writes"] == "1" and s["token"] != ""),
         ("200_logs_the_reply", [PLACE, DebugLine.ECHO_OTHER, "send"], lambda s: "10.1" not in s["dbg"] and "HTTP_200" in s["dbg"]),
+        ("later_bound", [PLACE, "reply=0|", "send", "send", "send", "send"], lambda s: s["fails"] == "1" and s["writes"] == "4"),
+        ("answer_resets_run", [PLACE, "reply=0|", "send", "send", OK_ECHO, "send", "loc=48.1,2.2,0", "bump", "reply=0|", "send", "send", "send"],
+         lambda s: s["fails"] == "0"),
+        ("login_resets_run", [PLACE, "reply=0|", "send", "send", "send", AUTH_ZERO, "send", "send", "send"], lambda s: s["fails"] == "0"),
         ("off", [PLACE, "on=0", "send"], lambda s: s["writes"] == "0" and s["due"] == "0"),
         ("auth_equal", [PLACE, OK_ECHO, "send", 'auth={"record":{"id":"r","lat":48.0,"lon":2.0},"token":"T"}'], lambda s: s["due"] == "1"),
         ("null_body", [("loc=0,0,0"), "body"], lambda s: s["lb"] == '{"lat":null,"lon":null}'),
@@ -594,6 +653,18 @@ class Mutants(unittest.TestCase):
 
     def test_mutant_a_200_without_the_echo_logs_the_reply(self):
         self.check("200_logs_reply", lambda t: must_replace(t, "if (st == 200) DebugTf(", "if (false) DebugTf("))
+
+    def test_mutant_no_bound_on_unanswered_patches(self):
+        self.check("bound_off", mutate_hdr=lambda t: must_replace(t, "if (s.laterRun >= LOC_LATER_MAX) return LOC_FAIL;", "if (false) return LOC_FAIL;"))
+
+    def test_mutant_the_bound_is_one_too_high(self):
+        self.check("bound_four", mutate_hdr=lambda t: must_replace(t, "LOC_LATER_MAX = 3;", "LOC_LATER_MAX = 4;"))
+
+    def test_mutant_an_answer_does_not_reset_the_run(self):
+        self.check("synced_no_reset", mutate_hdr=lambda t: must_replace(t, "if (r == LOC_SYNCED) { s.laterRun = 0; return r; }", "if (r == LOC_SYNCED) return r;"))
+
+    def test_mutant_a_login_does_not_reset_the_run(self):
+        self.check("auth_no_reset", mutate_hdr=lambda t: must_replace(t, "  s.laterRun = 0;\n  s.failed = false;\n", "  s.failed = false;\n"))
 
     def test_mutant_off_is_ignored(self):
         self.check("off_ignored", mutate_hdr=lambda t: must_replace(t, "return on && s.gen != s.synced && !s.failed;", "return s.gen != s.synced && !s.failed;"))
