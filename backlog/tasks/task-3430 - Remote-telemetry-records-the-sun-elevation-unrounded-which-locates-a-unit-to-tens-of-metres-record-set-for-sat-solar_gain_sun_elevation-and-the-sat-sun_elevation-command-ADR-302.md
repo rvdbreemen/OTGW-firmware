@@ -8,7 +8,7 @@ status: In Progress
 assignee:
   - '@otgw-poc-dev'
 created_date: '2026-12-12T01:58:25Z'
-updated_date: '2026-12-12T02:59:56Z'
+updated_date: '2026-12-12T03:17:35Z'
 labels:
   - remote-telemetry
   - privacy
@@ -71,4 +71,6 @@ AC4 evidence: the dashboard's own decoder (OTGW-dashboard/app at 47a4502, vendor
 AC8 host part (AC8 stays open for the bench): tests/mqtt_echo_mute_real.cpp now also cuts the real satHandleSunElevation from SATcontrol.ino (stubs: state.sat, millis, SATTraceTf prints through the real tee; DEBUG_GATED itself is not compiled, the same limit as the two MQTT echo sites). Green on the fix: 10 of 10 tests (sun_trace_green_fix.txt). Red with OTGW_SAT_INO pointing at the SATcontrol.ino of 8525dd553 (sun_trace_red_old_SATcontrol.txt): 3 failed, the trace line of the sun elevation reaches the recorder; the two mutant tests also fail there because their anchor does not exist in the old text. Still to show on the device: one sat/sun_elevation command during the AC7 run, trace line on telnet, absent from the downloaded recording.
 
 AC6 partial (host gates only; AC6 stays open until the stacked build): python evaluate.py --quick on the lane working tree: 0 failed, 104 passed, 7 info (evaluate_quick_3430_worktree.txt). Neighbour tests after the diagPrepareMqtt signature change, all green (neighbours_after_3430.txt): diag_topic_location_segments 6, location_optout_setting 6, no_addresses 8, privacy_wiring 10, privacy_sample 3, location_leak 32, net_connecturl_dns_line 5, clamp_setting_float_line 5, test_local_recording_redaction PASS with its mutants. NOT verified: the ESP32 compile of the new code (static_assert, default argument), the real DEBUG macro chain and the recorder task context on a unit; both belong to the build and bench steps (AC6, AC7).
+
+2026-12-12 coordinator calls: AC5 scan runs only when CPU is under 90 percent AND free RAM is over 5 GB, one process, low priority (script ready: OTGW-poc-dev-evidence/2026-12-12/coord_count/ac5_elevation_scan.py, events section only, counts only, per unit 4-character prefix; not started, RAM was 2.6 GB). The two debug-text searches of TASK-3423 AC3 (latitude=, keeping lines) wait for the day of the stacked build. Stacked build not tonight. Commits of this lane so far: 99e9b33da (this task, provisional beta.613), 676f0f544 (TASK-3423 P4b, provisional beta.614).
 <!-- SECTION:NOTES:END -->
