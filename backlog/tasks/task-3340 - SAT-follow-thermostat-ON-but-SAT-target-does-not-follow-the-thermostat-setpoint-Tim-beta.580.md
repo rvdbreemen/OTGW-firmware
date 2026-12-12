@@ -6,7 +6,7 @@ title: >-
 status: In Progress
 assignee: []
 created_date: '2026-12-09T22:55:13Z'
-updated_date: '2026-12-11T22:48:59Z'
+updated_date: '2026-12-12T00:38:40Z'
 labels:
   - sat
   - bug
@@ -30,6 +30,7 @@ Field report 2026-12-09 (Tim, beta.580): Follow thermostat setpoint ON at 23:42,
 - [ ] #4 Default of follow thermostat per register entries 648 (Sergeant D, option A2), 652 (Robert: release 2.0.0) and 653 (Robert: no rule switches follow off without a thermostat, the second half of entry 610 is met by A2): a new stored flag 'SAT enabled once', set at every SAT enable, makes the next enable with a thermostat present (a thermostat frame in the last 30 s) switch follow thermostat on once, also where it was stored off; a unit that keeps SAT on is not touched; a unit that first enables SAT without a thermostat is never switched. The flag details (when it is read and set, stored key, exposure) are our reading in entry 648 and still open. Ships in 2.0.0: built, host-tested and benched before the stable
 - [ ] #5 evaluate --quick no new FAIL, SAT host tests green, bench-tester confirms switch ON follows a changed thermostat setpoint
 - [ ] #6 Adoption latency after a thermostat setpoint change is measured (Tim: 'It did pick it up eventually', 23:57 local 2026-12-09): seconds from the first MsgID 16 frame with the new value to updateSetting(SATtargettemp), number from poc-dev's telemetry/telnet pull; the code gate that delayed it is named from the log
+- [ ] #7 Entry 660 (Q-ENABLEDONCE1, option A): when follow thermostat is switched on by itself at the first SAT enable (AC4, entry 648), the unit also adopts the thermostat setpoint at once; a host test on the real hook chain is red on the old code and green on the fix, and the bench-tester confirms it on a unit; ships in 2.0.0 with AC4
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -78,6 +79,8 @@ IMPLEMENTED (otgw-dev, 2026-12-10, lane/task-3340, not benched): RAM flag state.
 2026-12-11 otgw-docs: AC4 text rewritten to match register entries 648, 652 and 653 (numbers only, no quotes). It stays unticked: nothing is built and no evidence is claimed. The text before: 'Default of follow thermostat per entry 610 (SAT on and thermostat present = on, none = off): design agreed by Robert and Sergeant D via BlueFlame, existing stored values not flipped'. Replaced because 'existing stored values not flipped' no longer holds (the flag overrides a stored value once, also a deliberate off) and 'none = off' is met by the A2 default (entry 653, no live rule). The other five ACs and the tick of AC1 are unchanged.
 
 2026-12-11 otgw-docs. Register entry 660 (Robert, interactive 2026-12-11, 23:2x by the coordinator's stamp, relayed): Q-ENABLEDONCE1 option A, adopt at once: the automatic switch-on of follow thermostat at the first SAT enable (entry 648, A2) also adopts the thermostat setpoint at the first usable reading between 5 and 30 C, as a user's switch-on does (entries 611, 612, 614); the coordinator adds that the default kSatEnabledOnceAdopts stays true. It settles point 5 of the interpretation of entry 648, which was open. Never posted to Sergeant D. Release: Robert named none; working assumption 2.0.0 with the default (entry 652). At origin/dev 39c47a1ec kSatEnabledOnceAdopts does not exist (count 0 in settingStuff.ino); otgw-dev's lane commit 294300eae has it true at settingStuff.ino:325 and the guard that would make option B at :1292, so option A needs no extra code. The test case marked PENDING_SERGEANT_D in the lane test file is for otgw-dev to rename. No AC ticked, no AC text changed.
+
+ACs: 2026-12-12 otgw-docs, on the coordinator's order: AC6 added for register entry 660; before this the entry was named only in these notes. No AC ticked, no other AC text changed.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
