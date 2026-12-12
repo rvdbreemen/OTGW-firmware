@@ -9232,14 +9232,21 @@
       return src;
     });
   }
-  // Both coordinates one after the other (REST backpressure, never a burst), the opt-out flag cleared, then a read back.
-  // When the second POST fails the first is put back, so a failure never leaves a half-changed location.
+  // While a user is opted out the gateway ignores every place write (TASK-3341), so an opted-out save clears the flag FIRST, then
+  // posts both coordinates one after the other (REST backpressure, never a burst), then reads back.
+  // When a later POST fails the opt-out is set again (best effort), so a half save never leaves the user un-opted-out without a
+  // place: a refused flag POST (HTTP error) changed nothing, a lost answer may have changed it. When the second coordinate fails
+  // the first is put back, so a failure never leaves a half-changed location. The caller always gets the original error.
   function locSave(lat, lon) {
-    var oldLat = setData.satweatherlat ? setData.satweatherlat.value : 0, oldLon = setData.satweatherlon ? setData.satweatherlon.value : 0, wasOut = locOptedOut();
+    var oldLat = setData.satweatherlat ? setData.satweatherlat.value : 0, oldLon = setData.satweatherlon ? setData.satweatherlon.value : 0, wasOut = locOptedOut(), cleared = false;
     function fail(e) { return locReadBack().then(function () { throw e || { net: true }; }, function () { throw e || { net: true }; }); }
-    return locPost('satweatherlat', lat).then(function () {
+    function undo(e) { return (cleared ? locPost('ui_locationoptout', true) : Promise.resolve()).then(function () { throw e; }, function () { throw e; }); }
+    var first = wasOut
+      ? locPost('ui_locationoptout', false).then(function () { cleared = true; }, function (e) { if (!e || e.http === undefined) cleared = true; throw e; })
+      : Promise.resolve();
+    return first.then(function () { return locPost('satweatherlat', lat); }).then(function () {
       return locPost('satweatherlon', lon).catch(function (e) { return locPost('satweatherlat', oldLat).then(function () { throw e; }, function () { throw e; }); });
-    }).then(function () { return wasOut ? locPost('ui_locationoptout', false) : null; })
+    }).catch(undo)
       .then(function () { return locReadBack(); })
       .then(function (src) {
         var a = locNum(src.satweatherlat && src.satweatherlat.value), b = locNum(src.satweatherlon && src.satweatherlon.value);
@@ -9247,8 +9254,13 @@
         return { lat: a, lon: b };
       }, fail);
   }
+  // The accepted POST decides the flag. The settings are read back after it because the gateway empties the stored place on an
+  // opt-out (TASK-3341) and the Location rows draw from the model; a failing read back changes nothing (the flag stays set).
   function locOptOut() {
-    return locPost('ui_locationoptout', true).then(function () { if (setData.ui_locationoptout) setData.ui_locationoptout.value = true; });
+    return locPost('ui_locationoptout', true).then(function () {
+      if (setData.ui_locationoptout) setData.ui_locationoptout.value = true;
+      return locReadBack().then(function () {}, function () {});
+    });
   }
 
   function locEsc(s) { return ('' + (s == null ? '' : s)).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').split('"').join('&quot;'); }
