@@ -64,15 +64,19 @@ int main(int argc, char** argv) {
 
 
 def extract_gain_code(src: str) -> str:
-    """The gain constants and the real _pidCalculateGains() body, verbatim."""
+    """The gain constants and the real _pidCalculateGains() body, verbatim. SAT_PID_KP_FACTOR is read from the real SATtypes.h."""
     consts = [m.group(0) for m in re.finditer(r"^static const (?:float|double) SAT_PID_(?:AGGRESSION_V3|KD_FACTOR|KP_DIVISOR_FLOOR|KP_DIVISOR_RAD)\s*=.*;", src, re.M)]
     assert len(consts) in (3, 4), consts   # 3 on a pre-TASK-1656 copy, which writes 0.07f inline
     a = src.index("static void _pidCalculateGains(float curveValue)")
     b = src.index("\n}\n", a) + 3
     r = src.index("//=== PID rounding")
-    return "\n".join(consts) + "\n" + src[r:src.index("//=== Restore PID internal state")] + "\n" + src[a:b]
+    types = (FW / "SATtypes.h").read_text(encoding="utf-8").replace("\r\n", "\n")
+    factor = re.search(r"^static const float SAT_PID_KP_FACTOR\s*=.*;", types, re.M)
+    kpf = [factor.group(0)] if factor else []   # an old tree has no factor: the old formula uses the coefficient
+    return "\n".join(consts + kpf) + "\n" + src[r:src.index("//=== Restore PID internal state")] + "\n" + src[a:b]
 
 
+KP_FACTOR = 2.0    # SATtypes.h SAT_PID_KP_FACTOR (Sergeant D: Kp = (2 x curve value) / divisor)
 KD_FACTOR = 0.04   # Sergeant D entry 477 (amends 425/427, TASK-3041; was 0.05 since entry 425, 0.063 before): deliberate deviation from thermo-nova pid.py:93, which uses 0.07
 
 
@@ -83,7 +87,7 @@ def f32(x):
 def expected_gains(coeff: float, curve: float, system: int):
     """pid.py:71, :82, :93 with Python round(x, 6), fed the float32 inputs the firmware has, as float32 (what the state holds)."""
     divisor = 4.0 if system == 2 else 3.0
-    kp = round(f32(coeff) * f32(curve) / divisor, 6)   # entry 490: 6 decimals; Ki (entry 482) and Kd from the rounded Kp
+    kp = round(f32(KP_FACTOR) * f32(curve) / divisor, 6)   # the coefficient no longer scales Kp (Sergeant D); entry 490: 6 decimals; Ki (entry 482) and Kd from the rounded Kp
     return f32(kp), f32(round(kp / 8400.0, 6)), f32(round(KD_FACTOR * 8400.0 * kp, 6))
 
 
@@ -103,7 +107,7 @@ class AutoGainsNamesGone(unittest.TestCase):
         pid = (FW / "SATpid.ino").read_text(encoding="utf-8")
         body = extract_gain_code(pid)
         self.assertNotIn("Manual", body)
-        self.assertIn("((double)coeff * (double)curveValue) / (double)divisor", body)
+        self.assertIn("((double)SAT_PID_KP_FACTOR * (double)curveValue) / (double)divisor", body)   # fixed factor 2, not the user coefficient
 
 
 class GainsUnchanged(unittest.TestCase):
@@ -145,14 +149,14 @@ class GainsUnchanged(unittest.TestCase):
             self.skipTest("no host C++ compiler")
         # (coefficient, curve, system, kp, ki, kd) as Python 3.12 gives them in doubles (round(x, 6)); the firmware holds float32
         cases = [
-            (2.3, 38.7, 1, 29.67, 0.003532, 9969.12),      # indigo, 24 Nov 12:54:41: ki 0.003532 (3 decimals gave 0.004)
-            (1.0, 12.0, 1, 4.0, 0.000476, 1344.0),         # kp 4.0: ki with 3 decimals = 0.000, with 6 decimals = 0.000476
-            (0.01, 1.0, 1, 0.003333, 0.0, 1.119888),       # kp below 0.0042: kp / 8400 < 5e-7, ki rounds to 0.0 (3 decimals gave kp 0.003)
-            (1.0, 0.0126, 1, 0.0042, 0.0, 1.4112),         # kp 0.0042: 0.0042 / 8400 is just below 5e-7 in binary, python gives 0.0
+            (2.3, 38.7, 1, 25.800001, 0.003071, 8668.800336),   # indigo curve 38.7 (24 Nov 12:54:41), now with the fixed factor 2 (the coefficient 2.3 no longer matters)
+            (1.0, 6.0, 1, 4.0, 0.000476, 1344.0),          # kp 4.0 (2 x 6 / 3): ki with 3 decimals = 0.000, with 6 decimals = 0.000476
+            (0.01, 0.005, 1, 0.003333, 0.0, 1.119888),    # kp below 0.0042: kp / 8400 < 5e-7, ki rounds to 0.0 (3 decimals gave kp 0.003)
+            (1.0, 0.0063, 1, 0.0042, 0.0, 1.4112),         # kp 0.0042: 0.0042 / 8400 is just below 5e-7 in binary, python gives 0.0
         ]
         for coeff, curve, system, kp, ki, kd in cases:
             with self.subTest(coeff=coeff, curve=curve):
-                kp_py = round(f32(coeff) * f32(curve) / 3.0, 6)
+                kp_py = round(f32(KP_FACTOR) * f32(curve) / 3.0, 6)
                 self.assertEqual((kp_py, round(kp_py / 8400.0, 6), round(KD_FACTOR * 8400.0 * kp_py, 6)), (kp, ki, kd),
                                  "the pasted expectation is what python gives")
                 self.assertEqual(self.gains(coeff, curve, system), [f32(kp), f32(ki), f32(kd)])

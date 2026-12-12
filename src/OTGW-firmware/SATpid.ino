@@ -249,6 +249,9 @@ float satPidCurveOnly(float heatingCurveValue)
 }
 
 //=== Auto-Gain Calculation (Version 3) ===
+// Kp = (SAT_PID_KP_FACTOR 2.0 x curve value) / divisor, entry 666 (Sergeant D): a decided deviation from pid.py:71, which multiplies by the user
+// coefficient. The curve value already contains the coefficient (satCalcHeatingCurve), so a tune step still moves Kp, Ki and Kd, only without the
+// second coefficient factor. The zone PIDs use the same factor (satZoneKp, entry 668).
 // Automatic gains from the heating curve (thermo-nova pid.py automatic_gains=True), each rounded to 6 decimals like
 // pid.py:71, :82, :93 (entry 482 for Ki, entry 490 for kp and kd; entry 95 Q28a had 3). Ki and Kd derive from the rounded
 // Kp, as pid.py reads self.kp (:82, :93). Computed and rounded in double, then stored as float: kp (about 30) keeps its
@@ -257,12 +260,11 @@ float satPidCurveOnly(float heatingCurveValue)
 // Kd uses SAT_PID_KD_FACTOR 0.04 (entry 477), not the 0.07 of pid.py:93: kd = 0.04 * 8400 * kp = 336 * kp.
 static void _pidCalculateGains(float curveValue)
 {
-  float coeff = settings.sat.fHeatingCurveCoeff;
   // Underfloor uses the floor divisor, radiators the radiator divisor. (TASK-891.8: was keyed
   // on '==1'/radiators, which inverted the mapping; now via the heating-system axis.)
   float divisor = (satGetEffectiveHeatingSystem() == SAT_HSYS_UNDERFLOOR) ? SAT_PID_KP_DIVISOR_FLOOR : SAT_PID_KP_DIVISOR_RAD;
 
-  const double kp = satRoundHalfEvenDecimals(((double)coeff * (double)curveValue) / (double)divisor, 6);
+  const double kp = satRoundHalfEvenDecimals(((double)SAT_PID_KP_FACTOR * (double)curveValue) / (double)divisor, 6);
   const double ki = satRoundHalfEvenDecimals(kp / SAT_PID_AGGRESSION_V3, 6);
   const double kd = satRoundHalfEvenDecimals(SAT_PID_KD_FACTOR * SAT_PID_AGGRESSION_V3 * kp, 6);
 

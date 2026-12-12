@@ -3780,13 +3780,14 @@ static bool satZoneUsable(const SATZoneState& z, uint32_t now)
   return true;
 }
 
-// Kp of a zone: the shared auto-gain formula (zone uses same Kp/Ki as primary).
+// Kp of a zone: the same auto-gain formula as the main PID, with the fixed factor SAT_PID_KP_FACTOR (entries 666 and 668), rounded to 6 decimals; zone Ki = this Kp / 8400, rounded to 6 decimals too.
 // Constants mirror SATpid.ino: KP_DIVISOR_FLOOR=4, KP_DIVISOR_RAD=3. Underfloor takes the floor
 // divisor, radiators and AUTO the radiator one, as in _pidCalculateGains() and pid.py kp() (TASK-1197).
 static float satZoneKp(float curveValue)
 {
   float divisor = (satGetEffectiveHeatingSystem() == SAT_HSYS_UNDERFLOOR) ? 4.0f : 3.0f;
-  return (settings.sat.fHeatingCurveCoeff * curveValue) / divisor;
+  // Entries 666 and 668: one Kp formula for every room; entry 670 (Robert, interactive 21:07 on 2026-12-12): rounded to 6 decimals like the main Kp (SATpid.ino).
+  return (float)satRoundHalfEvenDecimals(((double)SAT_PID_KP_FACTOR * (double)curveValue) / (double)divisor, 6);
 }
 
 // Zone PID step, run on the 60 s PID timer (TASK-1368, entries 42 and 111; thermo-nova area.py:183-190,
@@ -3800,7 +3801,8 @@ static void satZonePidAdvance(uint8_t idx, float outsideTemp)
   if (!satZoneUsable(z, millis())) { satZonePidExclude(z); return; }
 
   float curveValue = satCalcHeatingCurve(z.fSetpoint, outsideTemp);
-  float ki       = satZoneKp(curveValue) / 8400.0f;   // SAT_PID_AGGRESSION_V3
+  // Ki = round(rounded Kp / 8400, 6) like the main Ki (SATpid.ino) and pid.py:97 of 5.1.0 (entry 671, Robert 21:13 on 2026-12-12: round to 6 decimals like Alex; entries 668 and 670).
+  float ki       = (float)satRoundHalfEvenDecimals((double)satZoneKp(curveValue) / 8400.0, 6);   // SAT_PID_AGGRESSION_V3
   float error    = satPidError(z.fSetpoint, z.fRoomTemp);   // rounded like pid.py, so 0.1 stays inside the deadband (TASK-1195)
   const float deadband = SAT_PID_DEADBAND;   // entry 76 (TASK-1417)
 

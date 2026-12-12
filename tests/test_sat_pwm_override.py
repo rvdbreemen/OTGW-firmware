@@ -623,6 +623,7 @@ PID_HARNESS = r"""
 #include <cmath>
 #define SAT_PID_UPDATE_INTERVAL 60.0f
 static const float SAT_PID_DEADBAND = 0.1f;   // TASK-1417: SATtypes.h (an old SATpid.ino copy ignores it)
+static const float SAT_PID_KP_FACTOR = 2.0f;   // SATtypes.h: main PID Kp = (2 x curve) / divisor instead of coefficient x curve
 struct SatSettings { float fDeadband = 0.1f; bool bSolarFreezeIntegral = true; };
 struct Settings { SatSettings sat; };
 struct SatState { float fKi = 0.01f; bool bSolarGainActive = false; };

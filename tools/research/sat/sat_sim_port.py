@@ -70,6 +70,9 @@ class Pid:
     # True = the rounding before entries 482 and 490 (every PID value at 3 decimals, entry 95 Q28a), for reproducing studies and
     # committed results made with it. False = the firmware: gains 6 decimals, P/I/D 3, output 1, Python round().
     ENTRY95_ROUNDING = False
+    # SATtypes.h SAT_PID_KP_FACTOR: the firmware Kp is (2 x curve value) / divisor, the coefficient no longer scales Kp (Sergeant D). The
+    # ENTRY95_ROUNDING path keeps the old coefficient formula for reproducing older studies.
+    KP_FACTOR = 2.0
 
     def __init__(self, coeff, underfloor):
         self.coeff = f32(coeff); self.divisor = f32(4.0) if underfloor else f32(3.0)
@@ -92,7 +95,7 @@ class Pid:
             return
         # Entries 482 and 490: 6 decimals like pid.py:71, :82, :93, computed in double from the float32 inputs, stored as float32.
         # kp is held as the double the firmware computes before it stores the float (Ki and Kd derive from that, as in the firmware).
-        kp = py_round(float(self.coeff) * float(f32(cv)) / float(self.divisor), 6)
+        kp = py_round(float(f32(self.KP_FACTOR)) * float(f32(cv)) / float(self.divisor), 6)
         self.kp = f32(kp)
         self.ki = f32(py_round(kp / 8400.0, 6))
         self.kd = f32(py_round(0.04 * 8400.0 * kp, 6))   # SAT_PID_KD_FACTOR, entry 477 (was 0.05, entry 425; 0.063, entry 279; pid.py:93 has 0.07)

@@ -74,8 +74,8 @@ def clamp_to_range(value, limit):          # helpers.py:148-150
 
 
 class PidPy:
-    def __init__(self, coeff=1.6, divisor=3):
-        self.coeff, self.divisor = coeff, divisor
+    def __init__(self, divisor=3):
+        self.divisor = divisor
         self.integral = 0.0
         self.in_band = True   # TASK-1890 (entries 329, 333; ADR-259): deliberate deviation, see _update_integral
         self.raw_derivative = 0.0
@@ -84,7 +84,7 @@ class PidPy:
         self.last_derivative_updated = None
 
     # gains: pid.py:71, :82, :93 round to 6 decimals, Python round() (entries 482 and 490, amending entry 95 Q28a); the inputs are the float32 values
-    def kp(self, curve): return round(f32(self.coeff) * f32(curve) / self.divisor, 6)
+    def kp(self, curve): return round(f32(cad.KP_FACTOR) * f32(curve) / self.divisor, 6)   # fixed factor 2, not the user coefficient
     def ki(self, curve): return round(self.kp(curve) / 8400, 6)
     def kd(self, curve): return round(cad.KD_FACTOR * 8400 * self.kp(curve), 6)   # 0.04: entry 477, deliberate deviation from pid.py:93 (0.07)
 
@@ -138,7 +138,7 @@ class PidPy:
         return p, i, d, round(f32(curve) + p + i + d, 1)
 
 
-KI_AT_40 = PidPy().ki(40.0)   # round(round(f32(1.6) * 40 / 3, 6) / 8400, 6) = 0.00254 (3 decimals gave 0.003)
+KI_AT_40 = PidPy().ki(40.0)   # round(round(2 * 40 / 3, 6) / 8400, 6) = 0.003175 (3 decimals gave 0.003)
 
 
 def num(tok):
@@ -201,7 +201,7 @@ class StartUp(Base):
         rows, pid = self.follow(["R", "S 20.95 21 40 1000", "O 40"])
         step = rows[0][1]
         self.assertEqual(step["rd"], 0.0)
-        self.assertAlmostEqual(step["I"], KI_AT_40 * 0.05 * 60, places=5)     # ki(curve 40) = round6(21.333333/8400) = 0.00254
+        self.assertAlmostEqual(step["I"], KI_AT_40 * 0.05 * 60, places=5)     # ki(curve 40) = round6(26.666667/8400) = 0.003175
         self.assertAlmostEqual(step["I"], pid.integral, places=5)
 
     def test_first_update_outside_deadband_zeroes_the_integral_and_has_no_derivative(self):
@@ -356,7 +356,7 @@ class Saturation(Base):
         rows = self.run_script(["R", "S 0 21 40 0", "O 40"])
         out = rows[1][1]
         self.assertGreater(out["out"], 400.0)
-        kp = round(f32(1.6) * 40 / 3, 6)
+        kp = round(f32(cad.KP_FACTOR) * 40 / 3, 6)
         self.assertEqual(f32(out["out"]), f32(round(40 + round(kp * 21.0, 3), 1)))   # output to 1 decimal (pid.py:132)
 
     def test_solar_freeze_skips_the_whole_integral_update_including_the_reset(self):
@@ -398,8 +398,8 @@ class Deadband(Base):
 
 class KiZero(Base):
     """A curve so low that Ki rounds to 0: the integral adds nothing, the clamp still applies (entry 95 Q28b; pid.py:191-192).
-    Ki has 6 decimals (entry 482), so this needs kp < 0.0042: coefficient 1.6, curve 0.005 gives kp 0.002667 and ki 0.0.
-    At curve 5 (kp 2.667) the 3-decimal Ki was 0.000; the 6-decimal Ki is 0.000317 and the integral moves."""
+    Ki has 6 decimals (entry 482), so this needs kp < 0.0042: Kp factor 2, curve 0.005 gives kp 0.003333 and ki 0.0.
+    At curve 5 (kp 3.333) the 3-decimal Ki was 0.000; the 6-decimal Ki is 0.000397 and the integral moves."""
 
     def test_ki_zero_keeps_a_value_inside_the_clamp_and_clamps_one_outside(self):
         rows = self.run_script(["R", "RS 0.002 0", "S 20.95 21 0.005 0"])
@@ -421,10 +421,10 @@ class KiZero(Base):
 
     def test_curve_5_has_a_nonzero_ki_with_6_decimals(self):
         oracle = PidPy()
-        self.assertEqual(oracle.ki(5.0), 0.000317)
+        self.assertEqual(oracle.ki(5.0), 0.000397)
         rows = self.run_script(["R", "RS 3 0", "S 20.95 21 5 0"])
-        self.assertAlmostEqual(rows[0][1]["ki"], 0.000317, places=9)
-        self.assertAlmostEqual(rows[0][1]["I"], 3.0 + 0.000317 * 0.05 * 60, places=6)
+        self.assertAlmostEqual(rows[0][1]["ki"], 0.000397, places=9)
+        self.assertAlmostEqual(rows[0][1]["I"], 3.0 + 0.000397 * 0.05 * 60, places=6)
 
 
 class OutputRounding(Base):
@@ -450,7 +450,7 @@ class OutputRounding(Base):
         rows, pid = self.follow(["R", "S 20.95 21 40 1000", "O 40"])
         p, i, d, total = pid.terms(40.0)
         self.assertEqual(f32(rows[1][1]["out"]), f32(total))
-        self.assertEqual(total, 41.1)   # 40 + P 1.067 + I 0.008 (D = 0 on the first output) = 41.075 -> 41.1
+        self.assertEqual(total, 41.3)   # 40 + P 1.333 + I 0.010 (D = 0 on the first output) = 41.343 -> 41.3
 
 
 class Persistence(Base):

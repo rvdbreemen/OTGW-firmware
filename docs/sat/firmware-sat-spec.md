@@ -428,7 +428,7 @@ baseOffset = 20 underfloor, 27.2 otherwise                (SATcontrol.ino:49-50,
 **Gains** (`SATpid.ino:120-142`):
 
 ```
-kp = round6(fHeatingCurveCoeff * curveValue / divisor)   (divisor 4 underfloor, 3 otherwise; pid.py:71)
+kp = round6(SAT_PID_KP_FACTOR * curveValue / divisor)   (SAT_PID_KP_FACTOR = 2.0, entry 666; divisor 4 underfloor, 3 otherwise; pid.py:71 uses the coefficient here, a decided deviation)
 ki = round6(kp / 8400)                                   (the rounded kp, as pid.py:82; entry 482)
 kd = round6(0.04 * 8400 * kp)                            (the rounded kp; factor 0.04, SAT_PID_KD_FACTOR, entry 480; pid.py:93 has 0.07)
 (round6 = rounded to 6 decimals, like pid.py; TASK-3050, entries 482 and 490 amend entry 95 Q28a, which had 3 decimals for the gains. P, I, D and the raw derivative stay at 3, the output has 1: below.)
@@ -804,7 +804,7 @@ Variable names as in the code.
 
 **Automatic gains** (the only gain mode since TASK-1357) (`_pidCalculateGains` in SATpid.ino):
 - `divisor = 4` for underfloor, otherwise `3` (SATpid.ino:133, SATpid.ino:28-29).
-- `kp = (coeff * curveValue) / divisor` (SATpid.ino:135).
+- `kp = (SAT_PID_KP_FACTOR * curveValue) / divisor`, factor 2.0 (entry 666; SATpid.ino, `_pidCalculateGains`).
 - `ki = kp / 8400` (SATpid.ino:136, SATpid.ino:25).
 - `kd = 0.04 * 8400 * kp`, that is `336 * kp` (`SAT_PID_KD_FACTOR`, SATpid.ino). Sergeant D decided the factor 0.04 instead of the 0.07 of thermo-nova pid.py:93 (entry 480, amending entry 425 with 0.05, TASK-2043; entry 279 had 0.063, TASK-1656).
 - No rounding.
@@ -833,7 +833,7 @@ Variable names as in the code.
 
 **Zone PID** (SATcontrol.ino:1828-1866), per zone:
 - `curveValue` from the zone target and outside temperature.
-- `kp = (coeff * curveValue) / divisor` and `ki = kp / 8400`, always automatic, like the main PID.
+- `kp = (SAT_PID_KP_FACTOR * curveValue) / divisor` (factor 2.0, entries 666 and 668), rounded to 6 decimals (entry 670), and `ki = round(kp / 8400, 6)` from the rounded Kp (entry 671), always automatic, like the main PID.
 - The same deadband rule for the integral, with the clamp ±curveValue only (the ±20 cap is removed, TASK-1416; entry 75 read for zones, as `area.py:208` runs the same PID).
 - `output = curveValue + kp * error + integral`, with no derivative term.
 - The output is clamped to [10.0, `satGetMaxSetpoint()`].
@@ -854,7 +854,7 @@ Variable names as in the code.
 - Output = 37.2 + 12.4 + 0 - 2.2095 = 47.39 (not rounded).
 - Inside the band with error +0.05, each real update adds `0.0029524 * 0.05 * 60 = 0.00886` degree to the integral.
 
-With the firmware default coefficient of 1.5 (SATtypes.h:442) and the same inputs, the curve is `27.2 + 0.375 * 20 = 34.7` and `kp = 1.5 * 34.7 / 3 = 17.35`.
+With a user coefficient of 1.5 (the firmware default is 2.0, SATtypes.h:553) and the same inputs, the curve is `27.2 + 0.375 * 20 = 34.7` and `kp = 2.0 * 34.7 / 3 = 23.13` (the fixed factor 2.0 of entry 666; before it was `1.5 * 34.7 / 3 = 17.35`).
 
 <a id="s2-constants-and-defaults"></a>
 
@@ -1139,7 +1139,7 @@ The PID steps on its 60 s timer with a valid room temperature. There is no stale
 6. The integral and the derivative are updated (SATpid.ino:291-294). The integral update is skipped entirely, reset included, while solar gain is active and `bSolarFreezeIntegral` is on (SATpid.ino:157) (corrected 2026-10-24, TASK-1351); TASK-1323.
 7. Output (`satPidOutput()`) = curve + P + I + D, not rounded; D is 0 on the first output after a reset.
 
-PID internals belong to the PID section. In short: with automatic gains (default on, SATtypes.h:518), `kp = fHeatingCurveCoeff * curveValue / 4` for underfloor and `/ 3` otherwise (SATpid.ino:130-135), `ki = kp / 8400` (SATpid.ino:266), `kd = 0.04 * 8400 * kp` (`SAT_PID_KD_FACTOR`, entry 480, was 0.05 by entry 425 and 0.063 by entry 279; thermo-nova has 0.07); kp, ki and kd are rounded to 6 decimals (entries 482, 490). The integral is reset to 0 whenever |error| > `fDeadband` (default 0.1, SATtypes.h:443, SATpid.ino:154-156). Inside the deadband it adds `ki * error * 60` per update (SATpid.ino:166), clamped to plus or minus the curve value and to plus or minus 20 (SATpid.ino:172-178).
+PID internals belong to the PID section. In short: with automatic gains (default on, SATtypes.h:518), `kp = SAT_PID_KP_FACTOR * curveValue / 4` for underfloor and `/ 3` otherwise, factor 2.0 (entry 666; SATpid.ino, `_pidCalculateGains`), `ki = kp / 8400` (SATpid.ino:266), `kd = 0.04 * 8400 * kp` (`SAT_PID_KD_FACTOR`, entry 480, was 0.05 by entry 425 and 0.063 by entry 279; thermo-nova has 0.07); kp, ki and kd are rounded to 6 decimals (entries 482, 490). The integral is reset to 0 whenever |error| > `fDeadband` (default 0.1, SATtypes.h:443, SATpid.ino:154-156). Inside the deadband it adds `ki * error * 60` per update (SATpid.ino:166), clamped to plus or minus the curve value and to plus or minus 20 (SATpid.ino:172-178).
 
 **Zone PID** (SATcontrol.ino:1806-1867). A zone is excluded (output 10, integral cleared) when it is off, has no valid room or setpoint, is older than `iZoneTimeoutS`, or has a room outside -10 to 50 °C or a setpoint outside 5 to 30 °C (SATcontrol.ino:1790-1796, SATcontrol.ino:1814-1825). Otherwise it computes its own curve (SATcontrol.ino:1828), `kp` with the same divisor rule and `ki = kp / 8400` (SATcontrol.ino:1834-1837), an integral with the same deadband, clamp and 20 °C cap (SATcontrol.ino:1845-1853), and output `curve + P + I` (no D term) clamped to [10, system cap] (SATcontrol.ino:1855-1861). It runs on every tick for every configured zone, also at `iZoneCount` 1 (SATcontrol.ino:5540-5561). Derived from line 1846 and the 30 s default tick: the zone integral step is sized for 60 s but is applied every 30 s.
 
@@ -2628,7 +2628,7 @@ The closest counterpart is the per-zone PID: `satZonePidAdvance()` (integral and
 
 1. If the zone is OFF, has no room temperature or no setpoint yet, has not been updated within `iZoneTimeoutS`, has a room temperature outside -10 to 50 °C or a setpoint outside 5 to 30 °C: the zone's integral and previous error are set to 0, its output to 10 °C, and 10 °C is returned (SATcontrol.ino:1790-1796, SATcontrol.ino:1814-1825). Nothing sets the OFF flag (see Not found, item 1).
 2. Otherwise compute the zone's heating curve from its own setpoint and the shared outside temperature (SATcontrol.ino:1828).
-3. Gains: `kp = coefficient * curve / divisor` (divisor 4 for underfloor, 3 otherwise) and `ki = kp / 8400` (SATcontrol.ino:1834-1837). This is the same automatic formula as the main PID.
+3. Gains: `kp = 2.0 * curve / divisor` (the fixed factor of entries 666 and 668; divisor 4 for underfloor, 3 otherwise) and `ki = kp / 8400` (SATcontrol.ino:1834-1837). This is the same automatic formula as the main PID.
 4. Error `satPidError(setpoint, room)`, rounded to 3 decimals (SATcontrol.ino:1839, SATpid.ino:63-66).
 5. Integral: inside the deadband, add `ki * error * 60`, then clamp to plus or minus the curve value and to plus or minus 20; outside the deadband, set it to 0 (SATcontrol.ino:1840-1853).
 6. Output `curve + P + I`, with no D term, clamped between 10 °C and the system maximum (SATcontrol.ino:1855-1866, SATcontrol.ino:228-234).
@@ -2794,8 +2794,8 @@ Zone PID output (SATcontrol.ino:1834-1866):
 
 ```
 curve = heating_curve(zone_setpoint, outside)
-kp = coefficient * curve / (4 if underfloor else 3)
-ki = kp / 8400
+kp = 2.0 * curve / (4 if underfloor else 3)   (fixed factor, entries 666 and 668; was coefficient * curve)
+ki = round(kp / 8400, 6)   (from the rounded kp; zones too, entry 671)
 error = round3(zone_setpoint - zone_room)
 if |error| <= deadband:
     I = clamp(I + ki * error * 60, -curve, +curve); I = clamp(I, -20, 20)

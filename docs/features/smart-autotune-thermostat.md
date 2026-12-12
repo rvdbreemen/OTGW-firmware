@@ -183,17 +183,17 @@ The PID output is not a standalone value. It is a **correction applied on top of
 
 ### Auto-gain calculation
 
-Unlike traditional PID controllers where gains are manually tuned, SAT v3 calculates Kp, Ki, and Kd automatically from the heating curve coefficient and the current curve output value:
+Unlike traditional PID controllers where gains are manually tuned, SAT v3 calculates Kp, Ki, and Kd automatically from the current curve output value (the heating curve coefficient shapes that value, and Kp uses a fixed factor 2, for the main room and for every extra room alike):
 
 ```
-Kp = (coefficient * curve_value) / divisor
+Kp = (2 * curve_value) / divisor
 Ki = Kp / 8400
-Kd = 0.07 * 8400 * Kp
+Kd = 0.04 * 8400 * Kp          (= 336 * Kp, Sergeant D, register entry 477)
 ```
 
 Where `divisor` is 3 for radiators and 4 for underfloor heating (underfloor systems respond more slowly, so gains are more conservative).
 
-**Why this works**: The heating curve coefficient already encodes how responsive your heating system needs to be. A high coefficient (poorly insulated house) means the system needs to react more aggressively. And the auto-gains scale proportionally. The constant 8400 (the "aggression factor") sets the ratio between P, I, and D terms and was tuned empirically across many installations.
+**Why this works**: The heating curve coefficient already encodes how responsive your heating system needs to be, and it is already inside the curve value. A high coefficient (poorly insulated house) gives a higher curve value, so the auto-gains scale with it once; the factor 2 in Kp is fixed and does not apply the coefficient a second time. The constant 8400 (the "aggression factor") sets the ratio between P, I, and D terms and was tuned empirically across many installations.
 
 ### Deadband mode switching
 

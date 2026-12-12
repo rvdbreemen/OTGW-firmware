@@ -49,6 +49,8 @@ STUBS = r"""
 #define SAT_MAX_ZONES 4
 #define SAT_HSYS_UNDERFLOOR 2
 static const float SAT_HC_REF_TEMP = 20.0f;
+static const float SAT_PID_KP_FACTOR = 2.0f;   // SATtypes.h: Kp = (2 x curve) / divisor instead of coefficient x curve
+double satRoundHalfEvenDecimals(double v, int decimals);   // SATpid.ino, used by satZoneKp (zone text comes first in this harness)
 struct SatSettings { float fHeatingCurveCoeff = 1.6f; int iZoneCount = 1; int iZoneTimeoutS = 900;
                      float fDeadband = 0.1f; int iHeatingMode = 0; };
 struct Settings { SatSettings sat; };
@@ -112,7 +114,10 @@ def extract(src: str) -> str:
     if "_sat_tolErr" in loop:   # TASK-1887: the zone block sets the tolerance-band input; the band is not under test here
         step += ("\nstatic float _sat_tolErr = 0.0f;\n"
                  "static float satToleranceMaxError(bool, float e, const float*, const bool*, uint8_t, bool) { return e; }\n")
-    return (curve + "\n" + excl + "\n" + usable + "\n" + kp + "\n" + step + "\n"
+    pid = (REPO / "src" / "OTGW-firmware" / "SATpid.ino").read_text(encoding="utf-8").replace("\r\n", "\n")
+    ra = pid.index("double satRoundHalfEvenDecimals(double v, int decimals)")
+    rnd = pid[ra:pid.index("\n}\n", ra) + 3]               # the real rounding helper, used by satZoneKp (entry 670)
+    return (rnd + "\n" + curve + "\n" + excl + "\n" + usable + "\n" + kp + "\n" + step + "\n"
             "static float tick(float effectiveTarget, float outsideTemp) {\n"
             "  float roomTemp = effectiveTarget - 0.5f;\n" + loop + "\n  return pidOutput;\n}\n")
 

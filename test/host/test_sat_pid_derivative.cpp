@@ -438,6 +438,8 @@ static void boundaryCases() {
 static void zoneGainCases() {
   printf("\n== zone PID Kp per heating system\n");
   const uint8_t saved = settings.sat.iHeatingSystem;
+  const float savedCoeff = settings.sat.fHeatingCurveCoeff;
+  settings.sat.fHeatingCurveCoeff = 2.2f;   // not the default 2.0: the fixed factor 2 and the coefficient must give different numbers (entries 666, 668)
   struct { uint8_t hsys; const char* name; float divisor; } cases[] = {
     {SAT_HSYS_AUTO, "auto", 3.0f}, {SAT_HSYS_RADIATORS, "radiators", 3.0f}, {SAT_HSYS_UNDERFLOOR, "underfloor", 4.0f}};
   bool ok = true;
@@ -454,11 +456,12 @@ static void zoneGainCases() {
     z.iLastUpdateMs = g_millis;
     satZonePidAdvance(0, 5.0f);
     const float kp   = satZonePidOutput(0, 5.0f) - CURVE;
-    const float want = settings.sat.fHeatingCurveCoeff * CURVE / k.divisor;
+    const float want = SAT_PID_KP_FACTOR * CURVE / k.divisor;   // fixed factor 2 from SATtypes.h, not the user coefficient
     if (fabsf(kp - want) > 0.01f) ok = false;
     pos += snprintf(detail + pos, sizeof(detail) - pos, "%s kp %.2f (want %.2f); ", k.name, kp, want);
   }
   settings.sat.iHeatingSystem = saved;
+  settings.sat.fHeatingCurveCoeff = savedCoeff;
   check("Z1", ok, "%s", detail);
 }
 
