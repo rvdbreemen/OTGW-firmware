@@ -69,6 +69,8 @@ PRELUDE = r"""
 #ifdef _MSC_VER
 #define __builtin_strncmp strncmp
 #define __builtin_strstr strstr
+#define __ATOMIC_ACQUIRE 2
+#define __atomic_load_n(p, order) (*(p))   // the host build is one thread: the order argument has nothing to order
 #endif
 #include "%POLICY%"
 #include "%LOCREC%"
@@ -187,6 +189,17 @@ def last(*tokens):
 def must_replace(text, old, new):
     assert text.count(old) == 1, "mutant anchor not found exactly once: %r (%d)" % (old[:80], text.count(old))
     return text.replace(old, new)
+
+
+LOC_READ_RX = r"^static rtel::LocNow remoteTelemetryLocRead\("
+GEN_LOAD = "__atomic_load_n(&remoteTelemetryLoc.gen, __ATOMIC_ACQUIRE)"
+
+
+def acquire_before_coordinates(text):
+    """True when the generation is an acquire load that comes before the first read of the coordinates."""
+    g = text.find(GEN_LOAD)
+    c = text.find("settings.location.fLat")
+    return g >= 0 and c >= 0 and g < c
 
 
 def setUpModule():
@@ -467,6 +480,32 @@ class Wiring(unittest.TestCase):
         dev = read(DEV)
         self.assertRegex(dev, r"static rtel::LocSync remoteTelemetryLoc = \{1, 0, false, 0\};")
         self.assertNotRegex(function_text(dev, r"^static bool remoteTelemetryLocSyncSend\("), r"Preferences|prefs\.")
+
+
+class Order(unittest.TestCase):
+    """TASK-3341 R2: the generation is read before the coordinates (ADR-337 decision 2). A plain volatile read does not order the float loads
+    that follow it: xtensa-esp32s3-elf-g++ 14.2 moved them above it in an inlined copy of the function (notes of TASK-3341). The ordering itself
+    cannot run on this single-threaded MSVC host build, so these are source pins on the real function, with the pin shown red on both defects."""
+
+    def test_the_real_function_reads_the_generation_with_acquire_before_the_coordinates(self):
+        text = function_text(read(DEV), LOC_READ_RX)
+        self.assertTrue(text, "remoteTelemetryLocRead() not found")
+        self.assertTrue(acquire_before_coordinates(text), text)
+
+    def test_the_pin_is_red_on_a_plain_read(self):
+        text = function_text(read(DEV), LOC_READ_RX)
+        plain = text.replace(GEN_LOAD, "remoteTelemetryLoc.gen")
+        self.assertNotEqual(plain, text)
+        self.assertFalse(acquire_before_coordinates(plain))
+
+    def test_the_pin_is_red_when_the_coordinates_come_first(self):
+        text = function_text(read(DEV), LOC_READ_RX)
+        gen_line = "  n.gen = " + GEN_LOAD + ";\n"
+        coords = "  const float la = settings.location.fLat, lo = settings.location.fLon;\n"
+        self.assertEqual(text.count(gen_line), 1)
+        self.assertEqual(text.count(coords), 1)
+        swapped = text.replace(gen_line, "").replace(coords, coords + gen_line)
+        self.assertFalse(acquire_before_coordinates(swapped))
 
 
 class Mutants(unittest.TestCase):

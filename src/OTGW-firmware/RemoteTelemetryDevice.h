@@ -1039,10 +1039,11 @@ static void remoteTelemetryApplyRemote() {
 }
 
 // ADR-337 decision 2: the location as it goes out. The generation is read first, then the coordinates, so a change that lands after the
-// read leaves the generations unequal. One rounding rule for a location in every output (diagLocationTenth, localRecording.h).
+// read leaves the generations unequal. The generation is an acquire load: a plain volatile read does not stop the compiler from moving the
+// float loads of the coordinates above it. One rounding rule for a location in every output (diagLocationTenth, localRecording.h).
 static rtel::LocNow remoteTelemetryLocRead() {
   rtel::LocNow n;
-  n.gen = remoteTelemetryLoc.gen;
+  n.gen = __atomic_load_n(&remoteTelemetryLoc.gen, __ATOMIC_ACQUIRE);
   const float la = settings.location.fLat, lo = settings.location.fLon;
   n.wantNull = rtel::locWantNull(settings.ui.bLocationOptOut, la, lo);
   n.lat = diagLocationTenth(la);
