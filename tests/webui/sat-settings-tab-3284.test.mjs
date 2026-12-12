@@ -96,7 +96,7 @@ test('six topics, 14 cards; every setting once; the four dead settings, Latitude
     assert.equal(new Set(ids).size, ids.length, 'no row twice: ' + ids.join());
     for (const k of LEFT_OUT) assert.ok(!ids.includes(k), k + ' is not a row');
     assert.equal(Object.values(out).reduce((n, b) => n + Object.keys(b).length, 0), 14, '14 cards');
-    assert.equal(ids.length, 73, 'the 73 rows of the old page');
+    assert.equal(ids.length, 72, 'the 73 rows of the old page minus the Location row, which is the Settings Location card since TASK-3346');
     // the old blocks are gone from Control and Technical
     assert.equal(await h.evalJs(`!!document.getElementById('satSetL2') || !!document.getElementById('satSetL3') || !!document.querySelector('.sat-l2 .set-cards, .sat-l3 .set-cards')`), false);
   } finally { await h.close(); }
