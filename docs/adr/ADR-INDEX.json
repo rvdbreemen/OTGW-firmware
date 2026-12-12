@@ -15005,6 +15005,68 @@
         "supersedes": [],
         "superseded_by": null
       }
+    },
+    {
+      "id": "ADR-347",
+      "title": "A boiler fault is a fourth full heating-off: the fault stop pauses PWM and sends the configured maximum modulation (amends ADR-323)",
+      "path": "ADR-347-a-boiler-fault-is-a-fourth-full-heating-off-the-fault-stop-pauses-pwm-and-sends-the-configured-maximum-modulation-amends-adr-323.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-12-12",
+      "decision_summary": "A boiler fault that SAT handles with the fault stop is a fourth full heating-off under ADR-323: the fault stop pauses...",
+      "topics": [
+        "boiler-fault",
+        "heating-off",
+        "modulation",
+        "pwm",
+        "sat"
+      ],
+      "aliases": [
+        "fault stop maximum modulation",
+        "fault stop pauses PWM",
+        "fourth full heating-off"
+      ],
+      "components": [
+        "SAT fault stop"
+      ],
+      "symbols": [
+        "satPwmPauseOnHeaterOff",
+        "satPwmResumeAfterHeaterOff",
+        "satSendMM"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Pause PWM in the fault stop through satPwmPauseOnHeaterOff(), the helper of the other three paths.",
+          "Send CS=10, the configured maximum MM and CH=0 from every tick of the fault stop, in the order of the summer-simmer path (:8719-8721); the send helpers send on change and repeat as today.",
+          "Keep every ADR-323 Must for the fault path: mode PWM kept, resume only through the normal schedule, flag saved as off while paused, a stop that starts in continuous ends in continuous.",
+          "Keep the hot-water branch before the fault block (entry 643) and the resume at the first tick with the bit clear (entry 644)."
+        ],
+        "must_not": [
+          "End PWM at a fault (no satSetControlMode() to continuous, no pwmentryPending on resume).",
+          "Leave MM at the last sent value during the stop.",
+          "Add a delay, debounce or time limit to the pause or its end.",
+          "Treat any status other than MsgID 0 bit 0 as a fault (entry 645)."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "Host tests calling the real control tick of SATcontrol.ino (TASK-3386): a fault in an ON phase gives OFF with the anchor at the fault start and the flag saved off; every stop tick sends CS 10, MM at the configured maximum and CH 0; the f...",
+          "Bench: a fault bit set on the bench unit shows the pause and MM in the telnet narration; if the bench simulator cannot set the fault bit, this stays not verified on hardware and is named so in TASK-3386."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
     }
   ],
   "relationships": [
@@ -24569,6 +24631,42 @@
     {
       "source": "ADR-346",
       "target": "ADR-345",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-347",
+      "target": "ADR-236",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-347",
+      "target": "ADR-305",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-347",
+      "target": "ADR-307",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-347",
+      "target": "ADR-323",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-347",
+      "target": "ADR-338",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-347",
+      "target": "ADR-344",
       "type": "related",
       "resolved": true
     }
