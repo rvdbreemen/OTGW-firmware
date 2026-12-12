@@ -85,7 +85,9 @@ with the same helper as the other three paths and sends the configured maximum m
 
 1. **While the fault bit is set** SAT sends CS=10 and CH=0 as today (entries 606, 623) and MM = the configured maximum,
    `settings.sat.iMaxRelModulation`, the value the summer-simmer and valves-closed paths send (`:8719-8721`, `:8735-8737`;
-   entry 641).
+   entry 641, read there as that setting). The raw setting, as the other three paths send today; how entries 21 and 113
+   (heat pump, hybrid, Geminox) apply to the stops is not decided by entry 641 and not by this ADR, and a later decision
+   on it applies to all four paths alike.
 2. **PWM is paused, not ended** (entry 642), through `satPwmPauseOnHeaterOff()`: the mode stays PWM, an `ON` phase becomes
    `OFF` with its anchor at the start of the fault, an `OFF` phase keeps its anchor, and the PWM flag is saved as off in the
    same pass (`:1843`), so a restart during the fault comes back in continuous (entry 594, unchanged).
@@ -163,6 +165,9 @@ simmer and the boiler fault stop. ADR-323's text is not edited.
   ADR-323 Risks describe for the other paths. *Mitigation*: the same as ADR-323: that verdict needs the flow 3.0 C under
   the request for the whole tail, the signal on which the underheat exit (ADR-236, ADR-307) would leave PWM anyway; the
   host tests name whether they cover it.
+- *Open point outside this ADR*: entry 641 leaves open how entries 21 and 113 apply to the stops; until a decision, the
+  fault stop sends the raw setting like the other three paths. *Mitigation*: one rule for all four paths, so a later
+  decision changes one place, not the fault stop alone.
 - *Risk*: a restart during a long fault comes back in continuous and leaves PWM. *Mitigation*: decided (entry 642, as
   entry 594); the switch back to PWM follows the normal rules.
 
