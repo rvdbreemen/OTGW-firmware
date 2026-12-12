@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : MQTTstuff
-**  Version  : v2.0.0-beta.611
+**  Version  : v2.0.0-beta.612
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **      Modified version from (c) 2020 Willem Aandewiel
@@ -664,7 +664,8 @@ static void _satSetCoordinate(const char* v, const char* key, float lo, float hi
   char* endp = nullptr;
   float f = strtof(v, &endp);
   if (endp == v || *endp != '\0' || !isfinite(f) || f < lo || f > hi) {
-    DebugTf(PSTR("MQTT: %s ignored, [%s] is not a number in %.0f..%.0f\r\n"), key, v, lo, hi);
+    // no value in the line: it is the location the owner typed, and the debug text goes into the remote telemetry stream (ADR-302)
+    DebugTf(PSTR("MQTT: %s ignored, not one number in %.0f..%.0f\r\n"), key, lo, hi);
     return;
   }
   updateSetting(key, v);
@@ -825,11 +826,17 @@ static bool dispatchSatMqttCmd(const char* cmd, const char* payload) {
 static void handleMQTTcallback(char* topic, byte* payload, unsigned int length, bool retained) {
 
   if (state.debug.bMQTT) {
+#if HAS_REMOTE_TELEMETRY
+    remoteTelemetryMute(true);    // telnet only: the EV_MQTT_IN event below holds topic and value, a location at 0.1 degree (ADR-302)
+#endif
     DebugT(F("Message arrived on topic [")); Debug(topic); Debug(F("] = ["));
     for (unsigned int i = 0; i < length; i++) {
       Debug((char)payload[i]);
     }
     Debug(F("] (")); Debug(length); Debug(F(")")); Debugln(); DebugFlush();
+#if HAS_REMOTE_TELEMETRY
+    remoteTelemetryMute(false);
+#endif
   }
 
   // TASK-410 / ADR-084: catch retained payloads on the six deprecated OT-bus
@@ -936,7 +943,13 @@ static void handleMQTTcallback(char* topic, byte* payload, unsigned int length, 
           static_assert(sizeof("pv_boost_max_duration_min") <= sizeof(satSubCmd),
                         "satSubCmd too small for the longest kSatMqttCmds token");
           if (readMQTTTopicToken(topicCursor, satSubCmd, sizeof(satSubCmd))) {
+#if HAS_REMOTE_TELEMETRY
+            remoteTelemetryMute(true);    // telnet only: the EV_MQTT_IN event of this command holds it, a location at 0.1 degree (ADR-302)
+#endif
             MQTTDebugTf(PSTR("MQTT SAT cmd: %s [%s]\r\n"), satSubCmd, msgPayload);
+#if HAS_REMOTE_TELEMETRY
+            remoteTelemetryMute(false);
+#endif
             // ADR-078 dispatch. Sub-token commands (area, zone) cannot fit the
             // uniform (cmd, payload) table because they consume additional
             // topic segments, so they stay as special cases before the table scan.

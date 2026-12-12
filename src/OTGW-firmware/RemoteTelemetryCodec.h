@@ -17,6 +17,7 @@
 #include <stdint.h>
 #include <stddef.h>
 #include <string.h>
+#include <math.h>
 
 namespace rtel {
 
@@ -347,33 +348,46 @@ struct DbgArgs {
   Buf *out;
   bool sint(int64_t v) { out->leb(zz(v)); return true; }
   bool uint(uint64_t v) { out->leb(v); return true; }
-  bool flt(double v) {
+  // prec is the precision of the conversion in the format ("%.1f" is 1, "%f" is 6). The value is stored at that precision, in float32
+  // space, and so is no finer than the printed text: the same number as strtof() of the text, and the decoder prints the same text.
+  // The double product f * 10^prec is exact for prec up to 9, rint() rounds half to even like printf, and a coarser float32 stays as it is.
+  bool flt(double v, int prec) {
     float f = (float)v;
     if (v == v && (double)f != v) return false;   // not exact as float32 (NaN passes)
+    if (f == f && prec >= 0 && prec <= 9) {
+      double scale = 1;
+      for (int i = 0; i < prec; i++) scale *= 10;
+      f = (float)(rint((double)f * scale) / scale);
+    }
     uint8_t b[4]; memcpy(b, &f, 4); out->bytes(b, 4); return true;
   }
   bool chr(int c) { out->put((uint8_t)c); return true; }
-  bool str(const char *s) {
+  // prec is the precision of "%.Ns": at most N bytes are printed, so at most N are stored (-1: the whole string).
+  bool str(const char *s, int prec) {
     if (!s) return false;
-    size_t n = strlen(s);
+    size_t n = 0;
+    while (s[n] && (prec < 0 || n < (size_t)prec)) n++;
     if (n > 127) return false;
     out->put((uint8_t)n); out->bytes(s, n); return true;
   }
 };
 
 // One step of the format walk: parses the conversion at fmt (which points at '%'). Returns the conversion
-// letter (d i u x X f c s S), '%' for "%%", or 0 for anything else. *len is the number of length modifier 'l's.
-inline char dbgConv(const char *&fmt, int *lenMod) {
+// letter (d i u x X f c s S), '%' for "%%", or 0 for anything else. *len is the number of length modifier 'l's,
+// *prec the precision of the conversion ("%.1f" is 1, "%.s" is 0, no precision is -1).
+inline char dbgConv(const char *&fmt, int *lenMod, int *prec) {
   const char *s = fmt + 1;
   if (*s == '%') { fmt = s + 1; return '%'; }
   while (*s == '-' || *s == '+' || *s == ' ' || *s == '#' || *s == '0') s++;
   while (*s >= '0' && *s <= '9') s++;
-  if (*s == '.') { s++; while (*s >= '0' && *s <= '9') s++; }
+  int p = -1;
+  if (*s == '.') { s++; p = 0; while (*s >= '0' && *s <= '9') { if (p < 1000) p = p * 10 + (*s - '0'); s++; } }
   int l = 0;
   while (*s == 'h' || *s == 'l' || *s == 'z') { if (*s == 'l') l++; s++; }
   char c = *s;
   if (!c || !strchr("diuxXfcsS", c)) return 0;
   *lenMod = l;
+  *prec = p;
   fmt = s + 1;
   return c;
 }
@@ -554,15 +568,15 @@ TokResult dbgPrintfTokens(Recorder &r, int64_t tUs, uint32_t fmtAddr, uint32_t f
   bool ok = true;
   for (const char *p = fmt; *p && ok;) {
     if (*p != '%') { p++; continue; }
-    int l = 0;
-    char c = dbgConv(p, &l);
+    int l = 0, prec = -1;
+    char c = dbgConv(p, &l, &prec);
     switch (c) {
       case '%': break;
       case 'd': case 'i': ok = a.sint(src.sint(l)); break;
       case 'u': case 'x': case 'X': ok = a.uint(src.uint(l)); break;
-      case 'f': ok = a.flt(src.dbl()); break;
+      case 'f': ok = a.flt(src.dbl(), prec < 0 ? 6 : prec); break;
       case 'c': ok = a.chr(src.chr()); break;
-      case 's': case 'S': ok = a.str(src.str()); break;
+      case 's': case 'S': ok = a.str(src.str(), prec); break;
       default: ok = false;
     }
   }

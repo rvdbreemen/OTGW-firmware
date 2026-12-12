@@ -1,0 +1,307 @@
+// Host harness for the location leak in the remote telemetry debug-token path (ADR-302 Must "round to 0.1 degree", ADR-318 Must Not):
+// the token encoder stored the float32 of the FULL value for "%.1f" and the whole text for "%.Ns", because dbgConv() dropped the
+// precision. Compiled by tests/test_remote_telemetry_location_leak.py, which cuts the REAL text of the recorder out of
+// RemoteTelemetryDevice.h (remoteTelemetryNowUs() to remoteTelemetryEvResponse()) and builds it with the REAL RemoteTelemetryCodec.h
+// (rtel::dbgPrintfTokens, DbgArgs, dbgConv) and localRecording.h. Stubs and the fake memory map are those of
+// tests/remote_telemetry_ram_text_real.cpp (lock, mute, telnet sink, slot queue head, clock).
+// Output, one line per case: "<NAME> ok" or "<NAME> FAIL <what>". All coordinates here are synthetic.
+//   LOC_*      the leak: the full-precision value is absent from the record and the 0.1-degree value is present
+//   ROUND_*    the stored number is the number printf prints, over a sweep of values and precisions
+//   STR_*      "%.Ns" stores at most N bytes
+//   CONTROL_*  hold before and after the fix
+#include <cstdarg>
+#include <cstdint>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <string>
+#include <vector>
+
+#ifdef _WIN32
+#define WIN32_LEAN_AND_MEAN
+#include <windows.h>
+#include <winsock2.h>
+#else
+#include <sys/mman.h>
+#include <sys/time.h>
+#ifndef MAP_FIXED_NOREPLACE
+#define MAP_FIXED_NOREPLACE 0x100000   // Linux 4.17; an older kernel takes it as a hint and the address check in place() catches a different address
+#endif
+#endif
+
+#include "RemoteTelemetryCodec.h"
+#ifdef _MSC_VER   // RemoteTelemetryPolicy.h uses two GCC builtins
+#define __builtin_strncmp strncmp
+#define __builtin_strstr strstr
+#endif
+#include "RemoteTelemetryPolicy.h"   // rtel::Slot and slotForNew, used by remoteTelemetryCloseLocked()
+#include "RemoteTelemetryTee.h"
+#include "localRecording.h"
+
+#define HAS_REMOTE_TELEMETRY 1
+#define PSTR(x) x
+
+// ---- memory map -----------------------------------------------------------------------------------------------------------------
+static const uintptr_t RODATA_LOW = 0x3C000000u, RODATA_HIGH = 0x3C100000u;   // BOUNDS: the fake .rodata
+static const uintptr_t PSRAM_AT = 0x3C800000u, DRAM_AT = 0x3FC80000u;
+static const size_t REGION = 0x10000;
+static char *g_rodata = nullptr, *g_psram = nullptr, *g_dram = nullptr;
+static size_t g_rodataUsed = 0, g_psramUsed = 0, g_dramUsed = 0;
+
+static char *place(uintptr_t at, size_t size) {
+#ifdef _WIN32
+  void *p = VirtualAlloc((LPVOID)at, size, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);
+#else
+  void *p = mmap((void *)at, size, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS | MAP_FIXED_NOREPLACE, -1, 0);
+  if (p == MAP_FAILED) p = nullptr;
+#endif
+  if (!p || (uintptr_t)p != at) { printf("SETUP_FAIL cannot place the fake memory region at 0x%08lX\n", (unsigned long)at); exit(2); }
+  memset(p, 0, size);
+  return (char *)p;
+}
+static const char *put(char *base, size_t &used, const char *s) {   // copy a string into a region, return its address there
+  char *d = base + used;
+  strcpy(d, s);
+  used += strlen(s) + 1;
+  return d;
+}
+static const char *inRodata(const char *s) { return put(g_rodata, g_rodataUsed, s); }
+static const char *inPsram(const char *s) { return put(g_psram, g_psramUsed, s); }
+static const char *inDram(const char *s) { return put(g_dram, g_dramUsed, s); }
+
+// ---- stubs ------------------------------------------------------------------------------------------------------------------------
+#ifdef _MSC_VER   // the real code uses the GCC atomics; the harness is single threaded
+#define __ATOMIC_RELAXED 0
+template <class T> static T __atomic_fetch_add(T *p, T v, int) { T o = *p; *p += v; return o; }
+template <class T> static T __atomic_exchange_n(T *p, T v, int) { T o = *p; *p = v; return o; }
+#endif
+#ifdef _WIN32
+static int gettimeofday(struct timeval *tv, void *) {
+  FILETIME ft; GetSystemTimeAsFileTime(&ft);
+  unsigned long long t = (((unsigned long long)ft.dwHighDateTime << 32) | ft.dwLowDateTime) / 10ULL - 11644473600000000ULL;   // microseconds since 1970
+  tv->tv_sec = (long)(t / 1000000ULL); tv->tv_usec = (long)(t % 1000000ULL);
+  return 0;
+}
+#endif
+
+typedef int PlatformMutex;
+static PlatformMutex remoteTelemetryLock = 0;
+static bool platformMutexLock(PlatformMutex &, int) { return true; }
+static void platformMutexUnlock(PlatformMutex &) {}
+static const uint32_t REMOTE_TELEMETRY_LOCK_WAIT_MS = 10;
+static volatile bool remoteTelemetryActive = true;
+static bool g_muted = false;
+static inline bool remoteTelemetryMuted() { return g_muted; }   // the mute itself: test_remote_telemetry_bridge_mute_real.py; here the muted echo lines
+
+static rtel::Recorder g_rec;
+#define remoteTelemetry g_rec
+static const int REMOTE_TELEMETRY_SLOTS = 128;
+static rtel::Slot remoteTelemetrySlot0 = {};
+static rtel::Slot *remoteTelemetrySlots = &remoteTelemetrySlot0;
+static int remoteTelemetrySlotCount = 1;
+static volatile uint64_t remoteTelemetrySendingSeq = 0;
+static uint32_t remoteTelemetryEvictedRecords = 0;
+static uint64_t remoteTelemetrySeqNext = 0;
+static uint32_t remoteTelemetryDroppedItems = 0, remoteTelemetryDroppedRecords = 0;
+
+static bool recBolPending = false;
+static const char *recBolFn = nullptr;
+static int recBolLine = 0;
+static int64_t recBolUs = 0;
+static uint32_t recHeap = 0, recBlock = 0;
+static rtel::TeeLine<256> recTee;
+
+static std::string telnet;                    // what debugTelnet got
+struct TelnetSink {
+  void write(uint8_t c) { telnet.push_back((char)c); }
+  void write(const uint8_t *b, size_t n) { telnet.append((const char *)b, n); }
+} debugTelnet;
+
+struct RemoteTelemetryTee {
+  size_t write(uint8_t c);
+  size_t write(const uint8_t *buf, size_t size);
+};
+struct RemoteTelemetryRecOnly {
+  size_t write(uint8_t c);
+  size_t write(const uint8_t *buf, size_t size);
+};
+RemoteTelemetryTee remoteTelemetryTee;
+
+// ---- the REAL recorder text -------------------------------------------------------------------------------------------------------
+#include "real_pieces.inc"
+
+// ---- harness helpers -----------------------------------------------------------------------------------------------------------------
+static std::string g_closed;   // every byte of the records closed since reset()
+
+static void closeRecord() {
+  static uint8_t out[rtel::REC_MAX_BYTES];
+  remoteTelemetryTeeFlush();
+  size_t n = remoteTelemetry.close(out, sizeof out);
+  g_closed.append((const char *)out, n);
+  remoteTelemetry.begin(1000);
+}
+static void reset() {
+  g_closed.clear();
+  telnet.clear();
+  remoteTelemetry.begin(1000);
+  recTee = rtel::TeeLine<256>();
+  recBolPending = false;
+  remoteTelemetryDroppedItems = 0;
+  g_rodataUsed = g_psramUsed = g_dramUsed = 0;
+}
+static bool recorded(const char *needle) { closeRecord(); return g_closed.find(needle) != std::string::npos; }
+// RAM-origin text must be absent from the record and its loss must be visible: counted, or a literal neighbour still present.
+static bool handled(const char *sentinel, const char *neighbour, char *why, size_t whySize) {
+  closeRecord();
+  if (g_closed.find(sentinel) != std::string::npos) { snprintf(why, whySize, "the RAM text is stored in the recording as it is"); return false; }
+  if (remoteTelemetryDroppedItems >= 1 || g_closed.find(neighbour) != std::string::npos) return true;
+  snprintf(why, whySize, "the RAM text is gone but nothing shows it: no lost item counted and the literal neighbour is gone too (a silent drop)");
+  return false;
+}
+static void report(const char *name, bool ok, const char *what) { printf("%s %s%s%s\n", name, ok ? "ok" : "FAIL", ok ? "" : " ", ok ? "" : what); }
+
+// One debug printf line, the way _debugTfX() hands it to the recorder: prefix first, then the format with its arguments.
+static void dbgLine(const char *fn, int line, const char *fmt, ...) {
+  va_list ap, rec;
+  va_start(ap, fmt);
+  va_copy(rec, ap);
+  char buf[320];
+  int w = vsnprintf(buf, sizeof buf, fmt, ap);
+  va_end(ap);
+  remoteTelemetryBol(fn, line, 1700000000000000LL, 40000, 20000);
+  remoteTelemetryPrintf(fmt, rec, buf, strlen(buf), w >= (int)sizeof buf);
+  va_end(rec);
+}
+static void teeWrite(const char *p) { remoteTelemetryTee.write((const uint8_t *)p, strlen(p)); }
+
+static std::string bytesOf(float f) { std::string s(4, '\0'); memcpy(&s[0], &f, 4); return s; }
+static bool recordHasFloat(float f) { closeRecord(); return g_closed.find(bytesOf(f)) != std::string::npos; }
+static bool recordHasText(const char *t) { closeRecord(); return g_closed.find(t) != std::string::npos; }
+// the float32 a reader gets from the text a printf printed: the stored value must equal this
+static float floatOfPrinted(const char *fmt, double v) {
+  char t[64];
+  snprintf(t, sizeof t, fmt, v);
+  return strtof(t, nullptr);
+}
+
+int main() {
+  g_rodata = place(0x3C000000u, 0x100000);
+  g_psram = place(PSRAM_AT, REGION);
+  g_dram = place(DRAM_AT, REGION);
+  char why[240];
+
+  // ---- the leak itself: SATweather.ino:395 prints the request location with %.1f (a float32 setting, promoted to double) ------------
+  const float LAT = 54.123457f, LON = 3.987654f;               // synthetic, open sea
+  const char *wfmt = "Weather: fetching, location %.1f, %.1f (0.1 degree)\r\n";
+  reset();
+  dbgLine(inRodata("weatherFetch"), 395, inRodata(wfmt), (double)LAT, (double)LON);
+  {
+    const bool leaked = recordHasFloat(LAT) || recordHasFloat(LON);
+    report("SETUP_WEATHER_LINE_TAKES_THE_TOKEN_BRANCH", g_closed.find("Weather: fetching") == std::string::npos,
+           "the literal text is in the record: the line went through the raw branch, not the token branch");
+    snprintf(why, sizeof why, "the record holds the float32 of the full-precision latitude or longitude (finer than the 0.1 degree the line prints)");
+    report("LOC_WEATHER_FETCH_FULL_PRECISION_ABSENT", !leaked, why);
+  }
+  {
+    const bool ok = recordHasFloat(floatOfPrinted("%.1f", (double)LAT)) && recordHasFloat(floatOfPrinted("%.1f", (double)LON));
+    report("LOC_WEATHER_FETCH_STORES_THE_PRINTED_VALUE", ok, "the record does not hold the float32 of the text the line printed (the 0.1 degree value)");
+  }
+
+  // TASK-3423 AC1: the synthetic coordinate of the task, 4 decimals; the exact float32 of each full input must not be in the record
+  reset();
+  dbgLine(inRodata("weatherFetch"), 395, inRodata(wfmt), (double)10.1234f, (double)20.5678f);
+  report("LOC_AC1_SYNTHETIC_FULL_INPUT_ABSENT", !recordHasFloat(10.1234f) && !recordHasFloat(20.5678f),
+         "the record holds the float32 of 10.1234 (10.123400) or of 20.5678 (20.567801)");
+  report("LOC_AC1_SYNTHETIC_STORES_THE_ZERO_POINT_ONE_VALUE", recordHasFloat(10.1f) && recordHasFloat(20.6f),
+         "the record does not hold the float32 of 10.1 and 20.6, which the line prints");
+  report("LOC_AC1_SYNTHETIC_STAYS_ON_THE_TOKEN_PATH", g_closed.find("Weather: fetching") == std::string::npos,
+         "the line went raw: the literal text of the format is in the record");
+
+  // ---- the stored number equals the printed number, over a sweep ----------------------------------------------------------------
+  {
+    unsigned seed = 12345u, bad = 0, total = 0;
+    double firstBad = 0; int firstPrec = -1;
+    auto step = [&seed]() { seed = seed * 1664525u + 1013904223u; return seed; };
+    std::vector<double> vals = {0.25, 0.35, 0.05, 0.15, 12.5, -0.5, 0.5, 1.5, 2.5, -2.25, 54.125, 3.95, 0.0, -0.04, 99.95};
+    for (int i = 0; i < 400; i++) vals.push_back((double)(int)(step() % 40000) / 100.0 - 200.0 + (double)(step() % 1000) / 100000.0);
+    for (int prec = 0; prec <= 4; prec++) {
+      char fmt[24];
+      snprintf(fmt, sizeof fmt, "v=%%.%df\r\n", prec);
+      for (double d : vals) {
+        const float v = (float)d;
+        reset();
+        dbgLine(inRodata("sweep"), 1, inRodata(fmt), (double)v);
+        char rfmt[8];
+        snprintf(rfmt, sizeof rfmt, "%%.%df", prec);
+        total++;
+        if (!recordHasFloat(floatOfPrinted(rfmt, (double)v))) { if (!bad) { firstBad = (double)v; firstPrec = prec; } bad++; }
+      }
+    }
+    snprintf(why, sizeof why, "%u of %u cases store a float32 other than the one printf printed (first: precision %d, value %.9g)", bad, total, firstPrec, firstBad);
+    report("ROUND_STORED_EQUALS_PRINTED_SWEEP", bad == 0, why);
+  }
+
+  // ---- "%.Ns" ---------------------------------------------------------------------------------------------------------------------
+  reset();
+  dbgLine(inRodata("bleName"), 853, inRodata("ble [%.8s]\r\n"), inRodata("ABCDEFGHIJKLMNOPQRST"));
+  {
+    const bool keptFirst = recordHasText("ABCDEFGH"), cut = !recordHasText("ABCDEFGHI");
+    snprintf(why, sizeof why, "%s", !keptFirst ? "the first 8 characters are not in the record" : "the record holds more than the 8 characters the line prints");
+    report("STR_PRECISION_CUTS_A_FLASH_STRING", keptFirst && cut, why);
+  }
+  reset();
+  dbgLine(inRodata("satLog"), 4655, inRodata("id [%.4s]\r\n"), inDram("ZYXWVUTSRQPONMLK"));
+  report("STR_PRECISION_CUTS_A_RAM_STRING", !recordHasText("ZYXWV"), "the record holds more than the 4 characters the line prints");
+
+  // ---- TASK-3423 AC2: the MQTT command echoes are telnet only (MQTTstuff.ino: a remoteTelemetryMute pair around the line). With the task
+  // muted, neither the token line "MQTT SAT cmd: %s [%s]" nor the tee segments of "Message arrived on topic [..] = [..]" reach the record.
+  // The record is as short as an empty one; unmuted, the same line makes it longer, so the scan sees the lines.
+  reset();
+  closeRecord();
+  const size_t emptySize = g_closed.size();
+  reset();
+  dbgLine(inRodata("handleMQTTcallback"), 939, inRodata("MQTT SAT cmd: %s [%s]\r\n"), inDram("weather_lat"), inDram("10.1234"));
+  teeWrite(inRodata("Message arrived on topic [")); teeWrite(inDram("set/x/sat/weather_lat")); teeWrite(inRodata("] = [")); teeWrite(inDram("10.1234")); teeWrite(inRodata("]\r\n"));
+  closeRecord();
+  const size_t unmutedSize = g_closed.size();
+  reset();
+  g_muted = true;
+  dbgLine(inRodata("handleMQTTcallback"), 939, inRodata("MQTT SAT cmd: %s [%s]\r\n"), inDram("weather_lat"), inDram("10.1234"));
+  teeWrite(inRodata("Message arrived on topic [")); teeWrite(inDram("set/x/sat/weather_lat")); teeWrite(inRodata("] = [")); teeWrite(inDram("10.1234")); teeWrite(inRodata("]\r\n"));
+  g_muted = false;
+  closeRecord();
+  const size_t mutedSize = g_closed.size();
+  report("SETUP_ECHO_LINES_ARE_SEEN_WHEN_UNMUTED", unmutedSize > emptySize, "the unmuted echo lines leave the record as short as an empty one: the scan sees nothing");
+  snprintf(why, sizeof why, "a muted echo left %zu bytes in the record, an empty record is %zu", mutedSize, emptySize);
+  report("ECHO_MUTED_LINES_LEAVE_NOTHING_IN_THE_RECORD", mutedSize == emptySize && !recordHasText("10.1234"), why);
+
+  // ---- controls: hold before and after the fix -------------------------------------------------------------------------------------
+  reset();
+  dbgLine(inRodata("ctl"), 1, inRodata("room %.1f\r\n"), (double)21.5f);
+  report("CONTROL_ONE_DECIMAL_VALUE_ON_THE_GRID_IS_STORED", recordHasFloat(21.5f), "a value that needs one decimal must be stored as it is");
+  reset();
+  dbgLine(inRodata("ctl"), 2, inRodata("pid %f\r\n"), (double)21.5f);
+  report("CONTROL_NO_PRECISION_STORES_THE_VALUE", recordHasFloat(21.5f), "%f (6 decimals) of a float32 must be stored as it is");
+  reset();
+  dbgLine(inRodata("ctl"), 3, inRodata("flow %.3f\r\n"), (double)21.4567f);
+  report("ROUND_THREE_DECIMALS_ARE_STORED_AT_THREE", recordHasFloat(floatOfPrinted("%.3f", (double)21.4567f)), "the value printed with 3 decimals must be stored with 3 decimals");
+  reset();
+  dbgLine(inRodata("ctl"), 7, inRodata("pid %f\r\n"), (double)0.12345679f);   // no precision: C prints 6 decimals, the record holds 6
+  report("ROUND_NO_PRECISION_MEANS_SIX_DECIMALS", recordHasFloat(floatOfPrinted("%f", (double)0.12345679f)) && !recordHasFloat(0.12345679f),
+         "a %f without precision must be stored at the six decimals it prints");
+  reset();
+  dbgLine(inRodata("ctl"), 4, inRodata("mode [%s]\r\n"), inRodata("KEEPWHOLE"));
+  report("CONTROL_STRING_WITHOUT_PRECISION_IS_WHOLE", recordHasText("KEEPWHOLE"), "a %s without precision must be stored whole");
+  reset();
+  dbgLine(inRodata("ctl"), 5, inRodata("x %.1f\r\n"), (double)NAN);
+  {
+    const unsigned char nanq[4] = {0x00, 0x00, 0xC0, 0x7F};
+    closeRecord();
+    report("CONTROL_NAN_IS_NOT_ROUNDED_AND_STAYS_A_TOKEN", g_closed.find(std::string((const char *)nanq, 4)) != std::string::npos, "NaN must be stored as a float32 NaN token");
+  }
+  reset();
+  dbgLine(inRodata("ctl"), 6, inRodata("d %.1f\r\n"), 54.12345678901234);   // a double that is not exact as float32: a raw line, printed at 0.1
+  report("CONTROL_NON_FLOAT32_DOUBLE_GOES_RAW_AT_THE_PRINTED_PRECISION", !recordHasFloat((float)54.12345678901234) && recordHasText("54.1"),
+         "a double that is not a float32 must go as raw text at the printed precision, with no float token");
+  return 0;
+}

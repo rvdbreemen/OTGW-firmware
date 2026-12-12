@@ -20,8 +20,13 @@ Each run also builds broken copies of localRecording.h (generated include direct
 This is the sample level; the unit-level cases are in test/host/test_local_recording_redaction.py and the wiring checks in
 tests/test_remote_telemetry_privacy_wiring.py. It does not call the functions of RemoteTelemetryDevice.h themselves (they need the
 platform); the shared pipeline functions are the same ones they call.
+TASK-3423: two debug lines of SATweather.ino (:338, :395) also go through rtel::dbgPrintfTokens() as typed arguments, the way
+remoteTelemetryPrintf() stores a line from flash. The record must hold neither lat-float32 nor lon-float32 (the exact float32 of the
+5-decimal setting values) and must hold the float32 of the 0.1 degree values. The mutant no-encoder-precision (RemoteTelemetryCodec.h)
+leaks both; OTGW_FW_DIR pointing at the code from before the fix gives the same two hits.
 Run: python tests/test_remote_telemetry_privacy_sample.py
 """
+import os
 import re
 import subprocess
 import sys
@@ -33,7 +38,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "test" / "host"))
 from test_ot_reserved_range import host_cxx_build  # noqa: E402
 
-FW = HERE.parent / "src" / "OTGW-firmware"
+FW = Path(os.environ.get("OTGW_FW_DIR", HERE.parent / "src" / "OTGW-firmware"))   # another copy of src/OTGW-firmware: the red run on old code
 HEADER = FW / "localRecording.h"
 CPP = HERE / "remote_telemetry_privacy_sample.cpp"
 
@@ -73,6 +78,17 @@ class PrivacySample(unittest.TestCase):
         control, hits = build_and_run("REAL", FW)
         self.assertEqual(hits, set(), f"the record holds: {sorted(hits)}")
         self.assertGreaterEqual(control, 5, "the scan did not see the innocent values: it would pass on an empty record")
+
+    def test_a_codec_without_the_precision_leaks_the_float32_location(self):
+        codec = FW / "RemoteTelemetryCodec.h"
+        text = codec.read_text(encoding="utf-8").replace("\r\n", "\n")
+        old = "    if (f == f && prec >= 0 && prec <= 9) {"
+        if text.count(old) != 1:
+            self.skipTest("the codec of this tree has no precision step (the code from before the fix): the real run is the red run")
+        inc = Path(tempfile.mkdtemp(prefix="privsample_codec_mut_"))
+        (inc / codec.name).write_text(text.replace(old, "    if (false) {"), encoding="utf-8", newline="")
+        _control, hits = build_and_run("no-encoder-precision", inc)
+        self.assertTrue({"lat-float32", "lon-float32"} <= hits, f"the mutant must leak both float32 values, leaked {sorted(hits)}")
 
     def test_each_mutant_leaks_exactly_what_it_breaks(self):
         text = HEADER.read_text(encoding="utf-8").replace("\r\n", "\n")

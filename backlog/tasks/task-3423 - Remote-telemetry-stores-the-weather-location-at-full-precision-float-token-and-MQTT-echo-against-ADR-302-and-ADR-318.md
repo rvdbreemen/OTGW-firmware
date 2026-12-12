@@ -3,10 +3,11 @@ id: TASK-3423
 title: >-
   Remote telemetry stores the weather location at full precision (float token
   and MQTT echo), against ADR-302 and ADR-318
-status: To Do
+status: In Progress
 assignee:
   - '@otgw-poc-dev'
 created_date: '2026-12-11T23:57:22Z'
+updated_date: '2026-12-12T00:54:50Z'
 labels:
   - remote-telemetry
   - privacy
@@ -32,10 +33,10 @@ The remote telemetry recording stores the weather location finer than 0.1 degree
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The weather-fetch line stores no coordinate finer than 0.1 degree. A host test on the real RemoteTelemetryCodec.h encodes the SATweather.ino:395 format with a synthetic test coordinate of 4 decimals, for example lat 10.1234 and lon 20.5678, and searches the record bytes for the exact float32 of each full input (10.123400 and 20.567801). It finds them on the old code (red) and not on the fix (green). The line still goes to the token path (tok=0), not raw
-- [ ] #2 The MQTT SAT command echo at MQTTstuff.ino:939 stores no weather_lat or weather_lon payload finer than 0.1 degree. A host test is red on the old code and green on the fix
+- [x] #1 The weather-fetch line stores no coordinate finer than 0.1 degree. A host test on the real RemoteTelemetryCodec.h encodes the SATweather.ino:395 format with a synthetic test coordinate of 4 decimals, for example lat 10.1234 and lon 20.5678, and searches the record bytes for the exact float32 of each full input (10.123400 and 20.567801). It finds them on the old code (red) and not on the fix (green). The line still goes to the token path (tok=0), not raw
+- [x] #2 The MQTT SAT command echo at MQTTstuff.ino:939 stores no weather_lat or weather_lon payload finer than 0.1 degree. A host test is red on the old code and green on the fix
 - [ ] #3 Read-only check of what is already stored, using local pulls only (OTGW-field-data/remote-telemetry). Per unit (4-character prefix) report the count of records with a full-precision coordinate and the date range. Never print the coordinates; use no PocketBase credentials. The result goes to the coordinator for Robert, who decides on any deletion
-- [ ] #4 The privacy sample test (tests/remote_telemetry_privacy_sample.cpp) covers the token path for the location, so ADR-318 line 182 holds
+- [x] #4 The privacy sample test (tests/remote_telemetry_privacy_sample.cpp) covers the token path for the location, so ADR-318 line 182 holds
 - [ ] #5 python evaluate.py --quick shows no new FAIL. The commit carries its own prerelease bump (bin/bump-prerelease.sh). An esp32-combo build through build.bat succeeds (log checked, not only the exit code)
 - [ ] #6 otgw-bench-tester flashes that build, checks the unit reports the githash, runs the tests it chooses, records a line in the build ledger and ticks this AC itself
 <!-- AC:END -->
@@ -44,4 +45,6 @@ The remote telemetry recording stores the weather location finer than 0.1 degree
 
 <!-- SECTION:NOTES:BEGIN -->
 Created by otgw-docs on the coordinator's order (table signed 2026-12-12). Cites opened by otgw-docs at origin/dev ca016e563 (src identical to 22a571ae2 where noted). Text by otgw-architect (2026-12-12 00:48), confirmed by the coordinator; owner otgw-poc-dev, with otgw-dev for the firmware lines if needed. The example coordinate in AC1 is a synthetic value chosen by the coordinator; the values in the architect's first text were not confirmed synthetic and are not in this file.
+
+2026-12-12 otgw-poc-dev, host evidence (folder OTGW-poc-dev-evidence/2026-12-12/locleak): new tests/test_remote_telemetry_location_leak.py (21 cases) on the real RemoteTelemetryCodec.h and the real remoteTelemetryPrintf: old code 12 of 21 red (AC1 synthetic 10.1234 / 20.5678 found as float32, MQTT echo wiring red), fix 21 of 21 green; 5 mutants of the encoder fix killed. Privacy sample (tests/remote_telemetry_privacy_sample.cpp) now has the token path: old code leaks lat-float32 and lon-float32, fix 0 hits, codec mutant leaks both. 103 affected test files pass (run_tests --changed, -j 2). evaluate --quick 111 checks, 104 passed, 0 failed. Cause: dbgConv dropped the printf precision, so %.1f stored the full float32 (SATweather.ino:338 and :395) and %.Ns stored the whole string; MQTTstuff.ino:939 and the arrival echo (:828, MQTT debug flag) and the rejection line in _satSetCoordinate echoed the payload as RAM %s. Fix: encoder rounds in float32 space at the printed precision (rint, half to even), cuts %.Ns, echoes are telnet only through remoteTelemetryMute, rejection line has no value. Not verified: MQTTstuff.ino is covered by a source-text test plus a muted-record test on the real recorder, not by a run of the file; bench AC6 closes it (MQTT weather_lat with a synthetic 4-decimal value, download the recording, find none). AC3 (stored data) comes from the count job, AC5 build pending, prerelease bump is beta.610 locally and is redone at the slot.
 <!-- SECTION:NOTES:END -->
