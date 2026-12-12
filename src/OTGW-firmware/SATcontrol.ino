@@ -2404,6 +2404,25 @@ bool satFollowAdoptPendingNext(bool pending, bool satWas, bool satNow, bool foll
   return pending;
 }
 
+// TASK-3340 AC4 (entries 648, 652, 653, 660, 663): "follow thermostat" switches on once, by itself, at the next SAT enable with a
+// thermostat present. enabledOnce is the stored flag SATenabledonce: it is read here and then set at every real enable, so a unit
+// that first enables SAT without a thermostat is never switched by a later enable. A real enable is a user's off -> on of SAT
+// after setup: a boot parse, a settings reload, a repeated "on" (SAT already on, e.g. a retained MQTT message) and a repeated
+// "off" are none. thermostatSeen is false until a thermostat line has been heard since boot (the boot window, or a Classic PIC
+// that reports no raw T lines): an enable then decides nothing and leaves the flag free, so the next enable decides. A thermostat
+// that was heard and has been silent for 30 s is "no thermostat" (entry 648, A2) and does spend the flag. The thermostatSeen
+// part is option B, Robert's decision (entry 663): it also keeps the flag free for a unit that never hears a thermostat (an
+// OTGW32 without one, a Classic that stays in PS=1), which narrows the last sentence of entry 648 A2.
+// Returns true when follow-thermostat must go on. Nothing switches it off.
+bool satEnabledOnceDecide(bool satWas, bool satNow, bool setupComplete, bool loadingFile, bool thermostatSeen, bool thermostatPresent, bool &enabledOnce)
+{
+  if (satWas || !satNow || !setupComplete || loadingFile) return false;
+  if (!thermostatSeen) return false;
+  const bool result = !enabledOnce && thermostatPresent;
+  enabledOnce = true;
+  return result;
+}
+
 static bool satFollowAdoptNow(float seen, bool active, bool &pending, float &lastSeen, bool &haveLast, bool &haveCand)
 {
   if (!active) { pending = false; return false; }
@@ -8474,6 +8493,10 @@ static void satControlLoopRun()
   if (_sat_followNarrPending) {   // TASK-1521: set by satAdoptThermostatSetpoint() under the OT lock
     _sat_followNarrPending = false;
     satNarratef_P(PSTR("Target %.1f taken over from the thermostat (follow thermostat)"), settings.sat.fTargetTemp);
+  }
+  if (state.sat.bFollowAutoNarrPending) {   // TASK-3340 AC4: set by the SATenabled setter, which runs on another task
+    state.sat.bFollowAutoNarrPending = false;
+    satNarrate_P(PSTR("Follow thermostat switched on once: a thermostat is connected at this SAT start"));
   }
   if (satBootSilenceStep()) return;   // entry 388: no SAT command in the first 60 s after a boot (TASK-1866/1874)
   satGatedEchoStep();                 // TASK-3129: the settings echo does not wait for the gates below (publish only, once)

@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : SATtypes.h
-**  Version  : v2.0.0-beta.609
+**  Version  : v2.0.0-beta.610
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -467,6 +467,7 @@ struct SATRuntimeSection {         // state.sat — SAT thermostat controller st
   bool     bThermostatTrSetCandValid = false;
   bool     bThermostatTrSetValid  = false;  // false until the first setpoint after boot / after SAT or the option was switched on
   bool     bFollowAdoptPending    = false;  // TASK-3340: armed by a switch-on of SAT or follow-thermostat (RAM only, false at boot): the next usable thermostat setpoint is adopted at once
+  bool     bFollowAutoNarrPending = false;  // TASK-3340 AC4: the SATenabled setter switched follow-thermostat on by itself (RAM only): the loop task narrates it once
   uint32_t iLastSentCSMs          = 0;
   uint32_t iLastSentMMMs          = 0;
   uint32_t iLastSentCHMs          = 0;
@@ -565,7 +566,8 @@ struct SATSection {
   bool     bDhwEnabled        = false;  // Enable DHW control in standalone/fallback mode
   bool     bDhwEnable         = true;   // TASK-516: master DHW enable (HW= command). Only acted on when boiler reports MsgID 3 HB3=1 (storage tank). Default true keeps boiler-default DHW enabled.
   bool     bPushSetpoint      = false;  // Push SAT target to thermostat display (TC= command)
-  bool     bFollowThermostat  = false;  // A thermostat room setpoint change (MsgID 16) becomes the SAT target (TASK-1259). Units with no stored SATfollowthermostat get bPushSetpoint (readSettings); a stored value wins
+  bool     bFollowThermostat  = false;  // A thermostat room setpoint change (MsgID 16) becomes the SAT target (TASK-1259). Units with no stored SATfollowthermostat get bPushSetpoint (readSettings); a stored value wins, except once, at the next real SAT enable with a thermostat present (entry 648, bEnabledOnce)
+  bool     bEnabledOnce       = false;  // TASK-3340 AC4 (entries 648, 652, 653, 660, 663): stored flag SATenabledonce, set at every SAT enable that hears a thermostat line (not in the boot window before the first one); the first enable with a thermostat present also switches follow-thermostat on. Internal: settings.ini only, not in REST, MQTT or the web UI
   bool     bCurveSelfTune     = true;   // TASK-1525 (ADR-205, entry 176): the heating curve self-tune may change fHeatingCurveCoeff; it decides after every counted hour (ADR-260, TASK-1889). With a valid clock the step is sized 0.05-0.20 on the day-part balanced offset of the last 12 counted hours (ADR-320, TASK-3237); without a clock it steps 0.05. A change empties the 12-counted-hour window (SATcontrol.ino satTuneCloseDay), so two changes are at least 12 counted hours apart. Default on
   bool     bFireplaceMode     = false;  // TASK-1374 (entry 49): SAT heats on the heating curve only, P/I/D 0, as with a missing room temperature. For a home whose sensor room has its own stove or air conditioner. Default off
   bool     bMqttFallback      = false;  // Opt-in (TASK-1345): SAT takes over (state.sat.bFallbackActive, never settings.sat.bEnabled) once MQTT has been lost for more than 5 minutes. Default off

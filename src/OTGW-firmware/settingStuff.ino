@@ -1,7 +1,7 @@
 /*
 ***************************************************************************  
 **  Program  : settingsStuff
-**  Version  : v2.0.0-beta.609
+**  Version  : v2.0.0-beta.610
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -429,6 +429,7 @@ bool writeSettings(bool show)
   writeJsonBoolKV(file, F("SATdhwenable"), settings.sat.bDhwEnable);
   writeJsonBoolKV(file, F("SATpushsetpoint"), settings.sat.bPushSetpoint);
   writeJsonBoolKV(file, F("SATfollowthermostat"), settings.sat.bFollowThermostat);
+  writeJsonBoolKV(file, F("SATenabledonce"), settings.sat.bEnabledOnce);   // TASK-3340 AC4: internal marker, settings.ini only
   writeJsonBoolKV(file, F("SATcurveselftune"), settings.sat.bCurveSelfTune);   // TASK-1525
   writeJsonBoolKV(file, F("SATfireplace"), settings.sat.bFireplaceMode);
   writeJsonFloatKV(file, F("SATflameoffset"), settings.sat.fFlameOffOffset);
@@ -1273,6 +1274,23 @@ void updateSetting(const char *field, const char *newValue)
     if (!wasEnabled && settings.sat.bEnabled && state.bSetupComplete) {
       satResetControlState();
     }
+    // TASK-3340 AC4 (entries 648, 652, 653, 660, 663): a real SAT enable switches follow-thermostat on once, by itself, when a thermostat
+    // is present and SATenabledonce is not set yet; the flag is set at every such enable, except before the first thermostat line
+    // since boot (tThermostatLastSeen is 0): that enable decides nothing. Nothing here switches follow off. Plain assignment: the
+    // settings fingerprint at the end of updateSetting() persists both fields. The switch-on arms the adoption below like any
+    // other switch-on, so the next thermostat setpoint is taken over at once (entry 660).
+    const bool followWas = settings.sat.bFollowThermostat;
+    const bool onceWas = settings.sat.bEnabledOnce;
+    const bool autoFollow = satEnabledOnceDecide(wasEnabled, settings.sat.bEnabled, state.bSetupComplete, g_loadingSettingsFile,
+                                                 state.otBus.tThermostatLastSeen != 0, state.otBus.bThermostatState,
+                                                 settings.sat.bEnabledOnce) && !followWas;
+    if (autoFollow) { settings.sat.bFollowThermostat = true; state.sat.bFollowAutoNarrPending = true; }
+    if (!settings.sat.bEnabled) state.sat.bFollowAutoNarrPending = false;   // a disable ends a narration the loop task has not drained yet
+    if (autoFollow || settings.sat.bEnabledOnce != onceWas)
+      DebugTf(PSTR("SAT enabled-once: thermostat %d, flag %d -> %d, follow %d -> %d\r\n"), (int)state.otBus.bThermostatState,
+              (int)onceWas, (int)settings.sat.bEnabledOnce, (int)followWas, (int)settings.sat.bFollowThermostat);
+    else if (!wasEnabled && settings.sat.bEnabled && state.bSetupComplete && !g_loadingSettingsFile && state.otBus.tThermostatLastSeen == 0)
+      DebugTf(PSTR("SAT enabled-once: no thermostat line since boot, flag stays %d, the next enable decides\r\n"), (int)settings.sat.bEnabledOnce);
     // TASK-3340 (entries 611, 614): switching SAT on with follow-thermostat already on adopts the thermostat setpoint
     state.sat.bFollowAdoptPending = satFollowAdoptPendingNext(state.sat.bFollowAdoptPending, wasEnabled, settings.sat.bEnabled,
                                       settings.sat.bFollowThermostat, settings.sat.bFollowThermostat, state.bSetupComplete);
@@ -1347,6 +1365,7 @@ void updateSetting(const char *field, const char *newValue)
     state.sat.bFollowAdoptPending = satFollowAdoptPendingNext(state.sat.bFollowAdoptPending, settings.sat.bEnabled, settings.sat.bEnabled,
                                       wasFollow, settings.sat.bFollowThermostat, state.bSetupComplete);
   }  // TASK-1259: key presence = stored value (see readSettings default)
+  else if (strcasecmp_P(field, PSTR("SATenabledonce")) == 0)  settings.sat.bEnabledOnce = EVALBOOLEAN(newValue);   // TASK-3340 AC4: internal marker, only settings.ini sets it
   else if (strcasecmp_P(field, PSTR("SATfireplace")) == 0)     settings.sat.bFireplaceMode = EVALBOOLEAN(newValue);  // TASK-1374
   else if (strcasecmp_P(field, PSTR("SATmqttfallback")) == 0)  settings.sat.bMqttFallback = EVALBOOLEAN(newValue);  // TASK-1345
   else if (strcasecmp_P(field, PSTR("SATflameoffset")) == 0)    settings.sat.fFlameOffOffset = clampSettingFloat(newValue, settings.sat.fFlameOffOffset, 0.0f, 30.0f);

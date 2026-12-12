@@ -60,6 +60,7 @@ struct SatSettings { bool bSimulation = false; float fTargetTemp = 20.0f; };   /
 struct Settings { SatSettings sat; };
 struct SatState { bool bModSuppressed=false; unsigned iModSuppressionSinceMs=0; bool bLastSentValid=false, bTCAccountedValid=false, bActive=false, bSafetyTripped=false, bFallbackActive=false,
                   bPushRefused=false, bRoomTempLost=false, bOtLinkLost=false, bOutsideTempMissing=false, bPm25NoSlot=false; uint8_t iShVerdict=0;   /* TASK-1412.13, TASK-1653 */
+                  bool bFollowAutoNarrPending=false;   /* TASK-3340 AC4: the real loop code drains it */
                   uint32_t iLastSentCSMs=0, iLastSentMMMs=0, iLastSentCHMs=0, iTCPushMs=0;
                   float fLastSentCS=0, fFinalSetpoint=0; uint8_t iLastSentMM=0, iLastSentCH=0; int eControlMode=0; uint32_t iSimDhwExpiryMs=0; };
 struct OTSys { uint8_t SlaveStatus = 0; }; static OTSys OTcurrentSystemState;

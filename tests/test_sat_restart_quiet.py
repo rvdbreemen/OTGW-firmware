@@ -78,7 +78,8 @@ struct SatState { bool bModSuppressed=false; unsigned iModSuppressionSinceMs=0; 
                   float fLastSentCS=0, fFinalSetpoint=0; uint8_t iLastSentMM=0, iLastSentCH=0; int eControlMode=0; uint32_t iSimDhwExpiryMs=0;
                   float fSimOutdoorTemp = 0, fExternalOutdoor = 0; bool bExternalOutdoorValid = false; uint32_t iExternalOutdoorLastMs = 0;
                   bool bRestoredOutdoorValid = false; float fRestoredOutdoor = 0; uint32_t iRestoredOutdoorMs = 0;
-                  float fPidD = 0, fError = 0, fLastSentTC = 0; Weather weather; };
+                  float fPidD = 0, fError = 0, fLastSentTC = 0; Weather weather;
+                  bool bFollowAutoNarrPending = false; };   // TASK-3340 AC4: the real loop code drains it
 struct OTSys { uint8_t SlaveStatus = 0; float Toutside = 0.0f; }; static OTSys OTcurrentSystemState;
 struct OtBusState { uint32_t iBoilerLastSeenMs = 0; bool bPSmode = false; uint32_t iToutsideBoilerMs = 0; };
 struct State { SatState sat; OtBusState otBus; };

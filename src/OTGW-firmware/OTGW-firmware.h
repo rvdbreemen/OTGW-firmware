@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.h
-**  Version  : v2.0.0-beta.609
+**  Version  : v2.0.0-beta.610
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -523,6 +523,7 @@ bool satHandleZoneRoomTemp(uint8_t zone, const char* value);
 bool satHandleZoneSetpoint(uint8_t zone, const char* value);
 void satHandleEnabled(const char* value);
 bool satFollowAdoptPendingNext(bool pending, bool satWas, bool satNow, bool followWas, bool followNow, bool setupComplete);   // TASK-3340
+bool satEnabledOnceDecide(bool satWas, bool satNow, bool setupComplete, bool loadingFile, bool thermostatSeen, bool thermostatPresent, bool &enabledOnce);   // TASK-3340 AC4
 void satHandleHeatingMode(const char* value);
 void satDisable(bool persistPid = true);
 void satHandleControlMode(const char* value);
