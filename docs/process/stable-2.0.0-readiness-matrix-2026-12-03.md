@@ -109,3 +109,7 @@ Read from origin/dev `714fcd83f` (2026-12-03 23:13) and the task files at that c
 | 10 | Setting "Show beta releases" for the update check (ADR-321 decision 4, TASK-3242) | The setting is not new. Read in the code on 2026-12-04: `updatecheckbeta` is reported by the REST settings at `restAPI.ino:4336`, defaults to `false` at `UItypes.h:30`, is saved at `settingStuff.ino:375` and written from REST at `settingStuff.ino:1099`; its help text at `settingsHelp.h:70` is "On a stable firmware, also tell about newer beta versions. A beta firmware is always told about newer betas and stable releases." What is planned is the label "Show beta releases" and an Install button on the update chip. TASK-3242 (unit 3) To Do, 0 of 2 ACs, medium. **Not built**: no label change and no Install button on dev | `docs/adr/ADR-321-*.md` decision 4; `backlog/tasks/task-3242 - ...md` | Whether the web UI shows this setting today was not checked. Whether a beta can be reached from a stable image depends on the manifest `channels.json` (TASK-3240) and is not built |
 
 What this adds to the gate: none of the ten rows closes a TASK-1740 AC. Rows 2 and 3 belong to AC #1 (high bugs closed or waived). Rows 1, 9 and 10 change what the stable image contains and therefore also what the RC soak (AC #3) has to cover. Rows 4 to 10 are open work that nobody has yet put under AC #1 or a milestone ruling.
+
+## Corrections after the snapshot
+
+Correction 2026-12-12: TASK-3215 has milestone 2.0.0, and Robert's choice A (2026-12-11) puts its bench before the stable.
