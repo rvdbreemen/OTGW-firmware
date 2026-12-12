@@ -3525,7 +3525,13 @@ bool satHandleSunElevation(const char* value)
   state.sat.iSunElevLastMs = millis();
   state.sat.iSunElevExtMs = state.sat.iSunElevLastMs ? state.sat.iSunElevLastMs : 1;   // TASK-1410: external wins while fresh
   state.sat.bSunElevationLocal = false;
+#if HAS_REMOTE_TELEMETRY
+  remoteTelemetryMute(true);    // telnet only: the sun elevation locates a unit to tens of metres; the EV_MQTT_IN event of this command holds "set" (ADR-302, TASK-3430)
+#endif
   SATTraceTf(PSTR("SAT: sun elevation set to %.1f deg\r\n"), elev);
+#if HAS_REMOTE_TELEMETRY
+  remoteTelemetryMute(false);
+#endif
   return true;
 }
 

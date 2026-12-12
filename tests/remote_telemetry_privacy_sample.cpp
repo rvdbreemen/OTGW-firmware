@@ -61,8 +61,8 @@ static void mqttEvent(uint8_t type, bool isCommand, const char *topic, const cha
   char top[200], val[200];
   snprintf(top, sizeof top, "%s", topic);
   snprintf(val, sizeof val, "%s", value);
-  const size_t k = strlen(val);
-  diagPrepareMqtt(isCommand, top, val, k, WORDS, NWORDS);
+  size_t k = strlen(val);   // the redaction can change it (a sun elevation becomes "set")
+  diagPrepareMqtt(isCommand, top, val, k, WORDS, NWORDS, sizeof val);
   std::string p;
   textz(p, top);
   text(p, val, k);

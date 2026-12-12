@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : MQTTstuff
-**  Version  : v2.0.0-beta.614
+**  Version  : v2.0.0-beta.615
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **      Modified version from (c) 2020 Willem Aandewiel
@@ -827,7 +827,7 @@ static void handleMQTTcallback(char* topic, byte* payload, unsigned int length, 
 
   if (state.debug.bMQTT) {
 #if HAS_REMOTE_TELEMETRY
-    remoteTelemetryMute(true);    // telnet only: the EV_MQTT_IN event below holds topic and value, a location at 0.1 degree (ADR-302)
+    remoteTelemetryMute(true);    // telnet only: a message that passes the early returns below is recorded as one EV_MQTT_IN event (a location at 0.1 degree, a sun elevation as set, ADR-302); one that returns early is not recorded
 #endif
     DebugT(F("Message arrived on topic [")); Debug(topic); Debug(F("] = ["));
     for (unsigned int i = 0; i < length; i++) {
@@ -944,7 +944,7 @@ static void handleMQTTcallback(char* topic, byte* payload, unsigned int length, 
                         "satSubCmd too small for the longest kSatMqttCmds token");
           if (readMQTTTopicToken(topicCursor, satSubCmd, sizeof(satSubCmd))) {
 #if HAS_REMOTE_TELEMETRY
-            remoteTelemetryMute(true);    // telnet only: the EV_MQTT_IN event of this command holds it, a location at 0.1 degree (ADR-302)
+            remoteTelemetryMute(true);    // telnet only: the EV_MQTT_IN event of this command holds it, a location at 0.1 degree, a sun elevation as set (ADR-302)
 #endif
             MQTTDebugTf(PSTR("MQTT SAT cmd: %s [%s]\r\n"), satSubCmd, msgPayload);
 #if HAS_REMOTE_TELEMETRY

@@ -438,11 +438,15 @@ static size_t remoteTelemetryScrub(char *buf, size_t len, bool mask) {
   const char *w[REMOTE_TELEMETRY_SCRUB_WORDS];
   return diagScrubAll(buf, len, mask, w, remoteTelemetryScrubWords(w));
 }
-// An MQTT publish or command / a REST body as it enters the record, under the lock that guards the cached words.
-static bool remoteTelemetryPrepareMqtt(bool isCommand, char *top, char *val, size_t valLen) {
+// The value buffer of an MQTT event (REMOTE_TELEMETRY_EV_TEXT_MAX bytes and a NUL, checked below where that constant is defined). A redaction
+// that replaces the value (a sun elevation becomes "set", TASK-3430) may use all of it.
+static const size_t REMOTE_TELEMETRY_MQTT_VAL_CAP = 257;
+// An MQTT publish or command / a REST body as it enters the record, under the lock that guards the cached words. valLen is the value's
+// length and can change (a sun elevation becomes "set").
+static bool remoteTelemetryPrepareMqtt(bool isCommand, char *top, char *val, size_t &valLen, size_t valCap = REMOTE_TELEMETRY_MQTT_VAL_CAP) {
   if (!platformMutexLock(remoteTelemetryLock, REMOTE_TELEMETRY_LOCK_WAIT_MS)) return false;
   const char *w[REMOTE_TELEMETRY_SCRUB_WORDS];
-  diagPrepareMqtt(isCommand, top, val, valLen, w, remoteTelemetryScrubWords(w));
+  diagPrepareMqtt(isCommand, top, val, valLen, w, remoteTelemetryScrubWords(w), valCap);
   platformMutexUnlock(remoteTelemetryLock);
   return true;
 }
@@ -613,6 +617,7 @@ void remoteTelemetrySatTickf(const char *fmt, ...) {
 // A longer text is cut and the cut counted as a lost item. The event is built on the caller's stack (the WiFi event
 // task, async_tcp, the PIC task...), so it stays small: 256 B per text, a buffer of N bytes per event kind.
 static const size_t REMOTE_TELEMETRY_EV_TEXT_MAX = 256;
+static_assert(REMOTE_TELEMETRY_MQTT_VAL_CAP == REMOTE_TELEMETRY_EV_TEXT_MAX + 1, "the MQTT event value buffer is EV_TEXT_MAX bytes and a NUL");
 static const size_t REMOTE_TELEMETRY_EV_BIG = 2 * (REMOTE_TELEMETRY_EV_TEXT_MAX + 3) + 8;   // two texts and a few fields
 static const size_t REMOTE_TELEMETRY_EV_SMALL = 48;                                 // numbers only
 
@@ -668,10 +673,12 @@ void remoteTelemetryEvMqttPub(const char *topic, const char *value) {
   tmp[k] = 0;
   char top[REMOTE_TELEMETRY_EV_TEXT_MAX + 1];
   strlcpy(top, topic ? topic : "", sizeof(top));
-  // privacy review 2026-11-27 (F1, flag 2): weather_lat/weather_lon at 0.1 degree, then the scrub of value and topic (address, e-mail,
-  // hostname, SSID, own MAC and host, MQTT broker, user, topic prefix, unique id, NTP server)
+  // privacy review 2026-11-27 (F1, flag 2): weather_lat/weather_lon at 0.1 degree, a sun elevation as "set" (TASK-3430), then the scrub
+  // of value and topic (address, e-mail, hostname, SSID, own MAC and host, MQTT broker, user, topic prefix, unique id, NTP server).
+  // The cut is judged before the redaction: that can change k (a sun elevation of any length becomes "set", 3 bytes).
+  const bool cut = n > k;
   if (!remoteTelemetryPrepareMqtt(false, top, tmp, k)) { remoteTelemetryLoseItem(LOSE_LOCK); return; }
-  if (n > k) remoteTelemetryLoseItem(LOSE_CUT);
+  if (cut) remoteTelemetryLoseItem(LOSE_CUT);
   RemoteTelemetryEv e;
   e.textz(top);
   e.text(tmp, k);
@@ -686,9 +693,11 @@ void remoteTelemetryEvMqttIn(const char *topic, const char *value, size_t n) {
   tmp[k] = 0;
   char top[REMOTE_TELEMETRY_EV_TEXT_MAX + 1];
   strlcpy(top, topic ? topic : "", sizeof(top));
-  // the redaction of ADR-213 kept by ADR-268 (secret keys blanked), a location command at 0.1 degree, then the scrub (F1, flag 2)
+  // the redaction of ADR-213 kept by ADR-268 (secret keys blanked), a location command at 0.1 degree, a sun elevation command as "set"
+  // (TASK-3430), then the scrub (F1, flag 2). The cut is judged before the redaction: that can change k.
+  const bool cut = n > k;
   if (!remoteTelemetryPrepareMqtt(true, top, tmp, k)) { remoteTelemetryLoseItem(LOSE_LOCK); return; }
-  if (n > k) remoteTelemetryLoseItem(LOSE_CUT);
+  if (cut) remoteTelemetryLoseItem(LOSE_CUT);
   RemoteTelemetryEv e;
   e.textz(top);
   e.text(tmp, k);

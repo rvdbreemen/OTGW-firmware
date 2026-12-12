@@ -5,6 +5,7 @@
 //   MQTTstuff.ino           : the `if (state.debug.bMQTT) {...}` block of handleMQTTcallback() ("Message arrived on topic [..] = [..]"),
 //                             wrapped in arrivalSite(topic, payload, length), and the body of the SAT sub-command branch up to the dispatch
 //                             ("MQTT SAT cmd: %s [%s]"), wrapped in satCmdSite(satSubCmd, msgPayload)
+//   SATcontrol.ino         : satHandleSunElevation() (TASK-3430: its trace line "SAT: sun elevation set to %.1f deg", telnet only)
 // Everything around them is a stub (FreeRTOS handle, lock, telnet sink, the recorder's chunk sink); the real rtel::TeeLine is the line buffer.
 // Every synthetic value here is made up. NOT run: the DEBUG macros (GNU statement expressions) and remoteTelemetryPrintf(), which MQTTDebugTf
 // reaches in the firmware; here the macro prints to telnet first and then through the tee bytes path, whose gate is the same
@@ -13,6 +14,7 @@
 #include <cstdarg>
 #include <cstdint>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <string>
 
@@ -65,7 +67,15 @@ static void mqttDebugTf(const char *fmt, ...) {
   char t[300]; va_list ap; va_start(ap, fmt); vsnprintf(t, sizeof t, fmt, ap); va_end(ap); emit(t);
 }
 #define MQTTDebugTf(...) mqttDebugTf(__VA_ARGS__)
-struct { struct { bool bMQTT; } debug; } state = {{true}};
+static uint32_t millis() { return 123456; }
+static void satTraceTf(const char *fmt, ...) {   // SATTraceTf() is DEBUG_GATED(..., DebugTfX, ...): telnet and recorder, both behind the tee mute
+  char t[300]; va_list ap; va_start(ap, fmt); vsnprintf(t, sizeof t, fmt, ap); va_end(ap); emit(t);
+}
+#define SATTraceTf(...) satTraceTf(__VA_ARGS__)
+struct {
+  struct { bool bMQTT; } debug;
+  struct { float fSunElevation; bool bSunElevationValid; bool bSunElevationLocal; uint32_t iSunElevLastMs, iSunElevExtMs; } sat;
+} state = {{true}, {}};
 
 // ---- the REAL pieces ---------------------------------------------------------------------------------------------------------
 #include "real_pieces.inc"
@@ -104,5 +114,17 @@ int main() {
   reset(); arrivalSite(topic, payload, 7); static int other; g_cur = &other; g_onLoop = false;
   Debug("other task line\r\n");
   report("OTHER_TASK_STILL_RECORDED", has(recorded, "other task line"), "a muted loop task muted another task as well");
+
+  // site 3 (TASK-3430): the trace line of the sun elevation command, "SAT: sun elevation set to %.1f deg"
+  reset();
+  const bool took = satHandleSunElevation("17.4");
+  report("SUN_HANDLER_RAN", took && state.sat.bSunElevationValid && state.sat.fSunElevation > 17.39f && state.sat.fSunElevation < 17.41f, "the real handler did not accept the value");
+  report("SUN_TELNET_KEEPS_LINE", has(telnet, "SAT: sun elevation set to 17.4 deg"), "telnet must still show the trace line");
+  report("SUN_VALUE_NOT_RECORDED", !has(recorded, "17.4") && !has(recorded, "sun elevation"), "the trace line of the sun elevation reached the recorder");
+  Debug("after sun\r\n");
+  report("SUN_MUTE_RELEASED", has(recorded, "after sun"), "the mute stayed on after the sun elevation trace line");
+  reset();
+  const bool bad1 = satHandleSunElevation("abc"), bad2 = satHandleSunElevation("95.0"), bad3 = satHandleSunElevation("");
+  report("SUN_BAD_VALUE_REJECTED_QUIETLY", !bad1 && !bad2 && !bad3 && telnet.empty() && recorded.empty(), "a rejected value must log nothing");
   return 0;
 }

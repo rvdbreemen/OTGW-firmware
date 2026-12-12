@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : localRecording.h
-**  Version  : v2.0.0-beta.614
+**  Version  : v2.0.0-beta.615
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -356,6 +356,44 @@ static inline void diagRedactTopicValue(const char* topic, char* val, size_t len
   if (diagTopicIsLocation(topic)) diagRoundLocationPad(val, len);
 }
 
+// TASK-3430 (ADR-302, never collected: a precise location): the sun elevation at known times locates a unit to tens of metres (one day
+// of sat/solar_gain_sun_elevation narrows the 0.1 degree cell to about 30 to 70 m, a week to about 15 to 20 m), and rounding it only slows
+// that down. The record therefore keeps that an elevation was sent, not the number: the word "set", as for a setting that is not a plain
+// number (TASK-3010). A topic segment that is exactly sun_elevation (the command: the SAT dispatcher reads the segment after "sat/",
+// case-insensitive, skips empty levels and ignores what follows) or solar_gain_sun_elevation (the publish), anywhere in the topic.
+// solar_min_elevation, a user threshold, is a different segment and keeps its value.
+static inline bool diagSegmentIsElevation(const char* seg, size_t len) {
+  static const char kCmd[] = "sun_elevation", kPub[] = "solar_gain_sun_elevation";   // .rodata; no _P helpers in this host-compiled header
+  const bool tryCmd = (len == sizeof(kCmd) - 1), tryPub = (len == sizeof(kPub) - 1);
+  if (!tryCmd && !tryPub) return false;
+  bool cmd = tryCmd, pub = tryPub;
+  for (size_t i = 0; i < len; i++) {
+    const char c = diagLower(seg[i]);
+    if (cmd && c != kCmd[i]) cmd = false;
+    if (pub && c != kPub[i]) pub = false;
+  }
+  return cmd || pub;
+}
+static inline bool diagTopicIsElevation(const char* topic) {
+  if (!topic) return false;
+  const char* seg = topic;
+  for (const char* p = topic;; p++) {
+    if (*p == '/' || *p == '\0') {
+      if (diagSegmentIsElevation(seg, (size_t)(p - seg))) return true;
+      if (*p == '\0') return false;
+      seg = p + 1;
+    }
+  }
+}
+// The value of a sun elevation topic becomes "set". `len` is the value's length and changes to 3; the buffer holds `cap` bytes, "set" and
+// the NUL need 4. An empty value stays empty (nothing was sent). In a buffer too small for the word the text is overwritten with '*'.
+static inline void diagRedactElevationValue(const char* topic, char* val, size_t& len, size_t cap) {
+  if (len == 0 || !diagTopicIsElevation(topic)) return;
+  if (cap < 4) { memset(val, '*', len); return; }
+  val[0] = 's'; val[1] = 'e'; val[2] = 't'; val[3] = '\0';
+  len = 3;
+}
+
 // Telemetry privacy review 2026-11-27 (flag 1): the u32 of a network event carries the unit's IP address when the event is
 // "WiFi up" (kind 0), which the text scrubbers never see. The address is never sent: kind 0 sends 0. "WiFi down" (kind 1)
 // carries the disconnect reason, which is kept.
@@ -459,10 +497,12 @@ static inline size_t diagScrubAll(char* buf, size_t len, bool mask, const char* 
 }
 
 // An MQTT publish or command as it enters the record: a command value is redacted by key name first, a location topic's value goes
-// to 0.1 degree, then topic and value are scrubbed. `top` is a NUL-terminated copy, `val` a copy of valLen bytes the caller owns.
-static inline void diagPrepareMqtt(bool isCommand, char* top, char* val, size_t valLen, const char* const* words, size_t nWords) {
+// to 0.1 degree, a sun elevation topic's value becomes "set" (valLen changes then), then topic and value are scrubbed. `top` is a
+// NUL-terminated copy, `val` a copy of valLen bytes in a buffer of valCap bytes that the caller owns.
+static inline void diagPrepareMqtt(bool isCommand, char* top, char* val, size_t& valLen, const char* const* words, size_t nWords, size_t valCap) {
   if (isCommand) diagRedactBody(val, valLen);
   diagRedactTopicValue(top, val, valLen);
+  diagRedactElevationValue(top, val, valLen, valCap);
   diagScrubAll(top, strlen(top), true, words, nWords);
   diagScrubAll(val, valLen, true, words, nWords);
 }
