@@ -102,7 +102,10 @@ Ethernet. Every other unit keeps the portal-first order of ADR-127. This ships i
    `WiFi.mode(WIFI_STA)`, because WiFiManager's saved-WiFi check reads the STA (station mode) config of the started driver), no forced
    portal (triple reset), the early-path guard of point 5 allows it, and the pre-probe
    `isOtgw32HardwarePossible()` is true (board mode not 1 or 3, no PIC enabled, no Classic Pro, no PSRAM (external memory);
-   `OTGW-firmware.h:935-942`). Every LOLIN Classic and every unit with stored WiFi keeps today's order unchanged.
+   `OTGW-firmware.h:935-942`). Every LOLIN Classic and every unit with stored WiFi keeps today's order. On an OTGW32-possible unit with stored WiFi
+   and no forced portal the boot only adds the stored-WiFi check before `startWiFi()` (`WiFi.mode(WIFI_STA)`, the
+   link-event hook, the DHCP-NTP rule and a WiFiManager read; `startWiFi()` repeats the first three; lane `bb0ef86d6`
+   `networkStuff.ino:296-303` and `:306-315`).
 2. **What it runs.** The existing hardware-mode block (PIC probe, then `initOTDirect()` when no PIC answers), moved into
    one function with one call site, and `applyResolvedComboPins()` before any LED (status light) blink. ADR-201 holds unchanged: only a
    positive PIC verdict is persisted. When no PIC answers, the UART is closed again before any portal, as today.
@@ -255,9 +258,9 @@ Ethernet. Every other unit keeps the portal-first order of ADR-127. This ships i
 - **A loop of resets reported as power-on is never stopped** (under option A and B alike). On the ESP32-S3 a chip-level
   brown-out, the chip-level super watchdog and the reset button report the raw reason power-on
   (`RESET_REASON_CHIP_POWER_ON`, mapped to `ESP_RST_POWERON` in ESP-IDF
-  `components/esp_system/port/soc/esp32s3/reset_reason.c:18-20`, read in the PlatformIO package copy, the nearest
+  `components/esp_system/port/soc/esp32s3/reset_reason.c:20-21`, read in the PlatformIO package copy, the nearest
   readable source of the pinned libraries), so each such reset clears the counter. A system-level brown-out
-  (`ESP_RST_BROWNOUT`, `:50-51`) and the system-level super watchdog (`ESP_RST_WDT`, `:44-47`) do count.
+  (`ESP_RST_BROWNOUT`, `:50-51`) and the system-level super watchdog (`ESP_RST_WDT`, `:44-48`) do count.
   *Mitigation:* none in this ADR; recorded as a limit.
 - **ADR-036 (Accepted) puts hardware detection before the network (Phase 1); ADR-127 already deviates from it on 2.x.**
   This ADR moves one case back toward ADR-036 and does not resolve the older inconsistency.
