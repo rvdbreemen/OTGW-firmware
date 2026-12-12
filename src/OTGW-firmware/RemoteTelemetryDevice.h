@@ -1221,7 +1221,8 @@ static bool remoteTelemetryLocSyncSend(RemoteTelemetryTls &c) {
       remoteTelemetryLoc.failed = true;
       remoteTelemetryLoc.failCount++;
       remoteTelemetryMute(true);
-      DebugTf(PSTR("telemetry: location sync refused, HTTP %d: %.80s\r\n"), st, reply);
+      if (st == 200) DebugTf(PSTR("telemetry: location sync refused, HTTP 200: the reply does not echo the sent place (%u bytes read)\r\n"), (unsigned)strlen(reply));   // the reply holds the stored place: not logged
+      else DebugTf(PSTR("telemetry: location sync refused, HTTP %d: %.80s\r\n"), st, reply);
       remoteTelemetryMute(false);
       break;
     default:                                              // no answer, 5xx, 401: it rides on the next upload under the existing backoff

@@ -78,7 +78,8 @@ PRELUDE = r"""
 #define PSTR(x) x
 #define snprintf_P snprintf
 static int g_debug = 0;
-#define DebugTf(...) do { g_debug++; } while (0)
+static char g_dbg[256] = "";   // the last debug line, for the scenarios
+#define DebugTf(...) do { g_debug++; snprintf(g_dbg, sizeof g_dbg, __VA_ARGS__); } while (0)
 static void remoteTelemetryMute(bool) {}
 struct RemoteTelemetryTls {};
 struct LocS { float fLat = 0.0f, fLon = 0.0f; };
@@ -108,10 +109,13 @@ static int remoteTelemetryReadStatus(RemoteTelemetryTls&, char* body, size_t cap
 }
 %DEVCODE%
 static void state(const char* tag, bool blocked, const char* lb, const char* cls) {
-  printf("S tag=%s gen=%u synced=%u failed=%d fails=%u due=%d writes=%d method=%s path=%s body=%s auth=%d token=%s blocked=%d lb=%s cls=%s\n",
+  char dbg[256]; size_t k = 0;
+  for (const char* p = g_dbg; *p && k + 1 < sizeof dbg; p++) dbg[k++] = (*p == ' ' || *p == '\r' || *p == '\n') ? '_' : *p;
+  dbg[k] = 0;
+  printf("S tag=%s gen=%u synced=%u failed=%d fails=%u due=%d writes=%d method=%s path=%s body=%s auth=%d token=%s blocked=%d lb=%s cls=%s dbg=%s\n",
          tag, (unsigned)remoteTelemetryLoc.gen, (unsigned)remoteTelemetryLoc.synced, (int)remoteTelemetryLoc.failed,
          (unsigned)remoteTelemetryLoc.failCount, (int)rtel::locDue(remoteTelemetryLoc, remoteTelemetryWanted), g_writes,
-         g_method.c_str(), g_path.c_str(), g_body.c_str(), (int)g_auth, remoteTelemetryToken, (int)blocked, lb, cls);
+         g_method.c_str(), g_path.c_str(), g_body.c_str(), (int)g_auth, remoteTelemetryToken, (int)blocked, lb, cls, dbg);
 }
 int main(int argc, char** argv) {
   RemoteTelemetryTls c;
@@ -508,6 +512,26 @@ class Order(unittest.TestCase):
         self.assertFalse(acquire_before_coordinates(swapped))
 
 
+class DebugLine(unittest.TestCase):
+    """TASK-3341 R3: the refusal debug line. A 200 whose reply does not echo the sent place holds the stored place (0.1 degree); that text stays
+    out of the telnet log and of any capture made from it. Other refusals keep the first 80 characters of the server text."""
+
+    ECHO_OTHER = 'reply=200|{"id":"abcdefghijklmno","lat":10.1,"lon":20.2}'
+
+    def test_a_200_that_does_not_echo_the_sent_place_logs_status_and_length_only(self):
+        s = last(PLACE, self.ECHO_OTHER, "send")
+        self.assertEqual((s["fails"], s["failed"]), ("1", "1"))
+        self.assertIn("HTTP_200", s["dbg"])
+        self.assertIn("bytes", s["dbg"])
+        for leak in ("10.1", "20.2", "lat", "lon", "abcdefghijklmno"):
+            self.assertNotIn(leak, s["dbg"])
+
+    def test_another_refusal_still_logs_the_server_text(self):
+        s = last(PLACE, "reply=400|boom", "send")
+        self.assertEqual(s["fails"], "1")
+        self.assertIn("HTTP_400:_boom", s["dbg"])
+
+
 class Mutants(unittest.TestCase):
     """Each mutant breaks one rule of ADR-337; some case above must fail on it, and none may on the real code."""
 
@@ -521,6 +545,7 @@ class Mutants(unittest.TestCase):
         ("zero_record_vs_place", [PLACE, 'auth={"record":{"id":"r","lat":0,"lon":0},"token":"T"}'], lambda s: s["due"] == "1"),
         ("429_is_a_refusal", [PLACE, "reply=429|", "send", "send"], lambda s: s["fails"] == "1" and s["writes"] == "1"),
         ("403_is_a_refusal", [PLACE, "reply=403|", "send", "send"], lambda s: s["fails"] == "1" and s["writes"] == "1" and s["token"] != ""),
+        ("200_logs_the_reply", [PLACE, DebugLine.ECHO_OTHER, "send"], lambda s: "10.1" not in s["dbg"] and "HTTP_200" in s["dbg"]),
         ("off", [PLACE, "on=0", "send"], lambda s: s["writes"] == "0" and s["due"] == "0"),
         ("auth_equal", [PLACE, OK_ECHO, "send", 'auth={"record":{"id":"r","lat":48.0,"lon":2.0},"token":"T"}'], lambda s: s["due"] == "1"),
         ("null_body", [("loc=0,0,0"), "body"], lambda s: s["lb"] == '{"lat":null,"lon":null}'),
@@ -566,6 +591,9 @@ class Mutants(unittest.TestCase):
 
     def test_mutant_a_zero_echo_counts_for_a_real_place(self):
         self.check("zero_matches_place", mutate_hdr=lambda t: must_replace(t, "return fabsf(rec.lat - now.lat) < 0.05f && fabsf(rec.lon - now.lon) < 0.05f;", "return rec.unset || (fabsf(rec.lat - now.lat) < 0.05f && fabsf(rec.lon - now.lon) < 0.05f);"))
+
+    def test_mutant_a_200_without_the_echo_logs_the_reply(self):
+        self.check("200_logs_reply", lambda t: must_replace(t, "if (st == 200) DebugTf(", "if (false) DebugTf("))
 
     def test_mutant_off_is_ignored(self):
         self.check("off_ignored", mutate_hdr=lambda t: must_replace(t, "return on && s.gen != s.synced && !s.failed;", "return s.gen != s.synced && !s.failed;"))
