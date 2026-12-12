@@ -73,7 +73,7 @@ static int strncasecmp_P(const char* a, const char* b, size_t n) {
   return 0;
 }
 struct { int v = 0; struct { bool bEnable = true; } mqtt; struct { float fLat = 0, fLon = 0; } location; char sHostname[8] = "gw"; } settings;
-static void locationChangedApply(float, float, bool, bool) {}   // TASK-3341: the location hook is not what this test is about
+static void locationChangedApply(float, float, bool) {}   // TASK-3341: the location hook is not what this test is about
 static int nMdns, nMqtt, nNtp, nStream, nTelnet, nWrites, fileV, timerArms, satRearm;
 static bool failWrite = false;
 static std::function<void()> hookInWrite, hookInMqtt, betweenHook, afterChangeHook;

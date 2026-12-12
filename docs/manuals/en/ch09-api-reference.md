@@ -1291,8 +1291,8 @@ Topic: `{TopTopic}/set/{UniqueId}/sat/<command>`. Command names are matched case
 | `sat/enabled` | `"true"` / `"false"` (also `"on"` / `"off"`, `"1"` / `"0"`) | Enable / disable SAT |
 | `sat/control_mode` | `"continuous"` / `"pwm"` / `"auto"` (or `"1"` / `"2"` / `"0"`) / `"off"` | Ignored since this version: SAT chooses between continuous and PWM by itself and the command only writes a log line (so Home Assistant automations that send it do not break). `"off"` still switches SAT off, the same as `sat/enabled` 0 |
 | `sat/preset` | `"comfort"` / `"eco"` / `"away"` / `"sleep"` / `"activity"` / `"home"` / `"none"` | Apply a preset; `"none"` clears it |
-| `sat/weather_lat` | `"52.3702"` (-90 to 90) | Set the weather location latitude; anything but one number in range is ignored. State is retained on `sat/weather_lat` |
-| `sat/weather_lon` | `"4.8952"` (-180 to 180) | Set the weather location longitude; same rule. State is retained on `sat/weather_lon` |
+| `sat/weather_lat` | `"52.3702"` (-90 to 90) | Set the weather location latitude; anything but one number in range is ignored. State is retained on `sat/weather_lat`. Ignored while the location opt-out is set: clear `ui_locationoptout` first |
+| `sat/weather_lon` | `"4.8952"` (-180 to 180) | Set the weather location longitude; same rule, and ignored while the location opt-out is set. State is retained on `sat/weather_lon` |
 | `sat/heating_mode` | `"comfort"` / `"eco"` | Set heating mode |
 | `sat/sun_elevation` | `"32.5"` (-90 to 90) | Push sun elevation (degrees) |
 | `sat/window` | `"open"` / `"on"` / `"1"` = open, anything else = closed | Set window state (only acted on when window detection is enabled) |

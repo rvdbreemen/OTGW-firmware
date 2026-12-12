@@ -1083,8 +1083,8 @@ SAT-specific commands are nested under the `sat/` sub-topic. All commands are su
 | ------------ | ------- | ----------- |
 | `sat/sun_elevation` | `"32.5"` | Push sun elevation in degrees (from HA sun entity). Wins over the value computed from the weather latitude/longitude while younger than 1 hour; REST `sat/status` reports `sun_elevation_source` (TASK-2015) |
 | `sat/solar_min_elevation` | `"12.0"` | Set minimum sun elevation for solar gain activation |
-| `sat/weather_lat` | `"52.3702"` | Set the weather latitude (-90 to 90, persisted like the REST setting `satweatherlat`). A payload that is not one number inside the range is ignored, not clamped. State echo: `sat/weather_lat` (retained) |
-| `sat/weather_lon` | `"4.8952"` | Set the weather longitude (-180 to 180, persisted like `satweatherlon`). Out-of-range or non-numeric payloads are ignored. State echo: `sat/weather_lon` (retained) |
+| `sat/weather_lat` | `"52.3702"` | Set the weather latitude (-90 to 90, persisted like the REST setting `satweatherlat`). A payload that is not one number inside the range is ignored, not clamped. Ignored while the location opt-out is set: clear `ui_locationoptout` first (a retained command, which the broker delivers at every subscribe, never ends the opt-out). State echo: `sat/weather_lat` (retained) |
+| `sat/weather_lon` | `"4.8952"` | Set the weather longitude (-180 to 180, persisted like `satweatherlon`). Out-of-range or non-numeric payloads are ignored. Ignored while the location opt-out is set, like the latitude. State echo: `sat/weather_lon` (retained) |
 
 **PV-surplus Boost (TASK-640):**
 

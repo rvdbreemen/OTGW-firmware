@@ -119,12 +119,12 @@ static bool g_sawLocationLat = false, g_sawLocationLon = false;
 MAIN = r"""
 static void updateLocation(const char* field, const char* newValue) {
   const float locLatWas = settings.location.fLat, locLonWas = settings.location.fLon;
-  bool locationCleared = false, optOutCleared = false;
-  (void)locationCleared; (void)optOutCleared; (void)locLatWas; (void)locLonWas;
+  bool locationCleared = false;
+  (void)locationCleared; (void)locLatWas; (void)locLonWas;
   if (false) {}
 %CASCADE%
   else { return; }
-  %APPLYCALL%
+  locationChangedApply(locLatWas, locLonWas, locationCleared);
 }
 static void state(const char* tag) {
   printf("%s lat=%.5f lon=%.5f optout=%d moved=%d ev=[%s] oldlat=%.5f\n", tag, (double)settings.location.fLat, (double)settings.location.fLon,
@@ -183,8 +183,7 @@ def build_p1(mutate=None, helper=None):
     ss = read(SS)
     weather = "static void weatherLocationChanged() { g_moved++; }"   # counts the calls; code without a hook never calls it
     clamp = cut(ss, r"^static float clampSettingFloat\(", "")
-    blocked = cut(ss, r"^static bool locationPlaceBlocked\(", "static bool locationPlaceBlocked() { return false; }   // not in the source")
-    ends = cut(ss, r"^static bool locationPlaceEndsOptOut\(", "static bool locationPlaceEndsOptOut() { return false; }   // not in the source")
+    blocked = cut(ss, r"^static bool locationPlaceBlocked\(", "static bool locationPlaceBlocked(const char*) { return false; }   // not in the source")
     apply_fn = cut(ss, r"^static void locationChangedApply\(", "static void locationChangedApply(float, float, bool) { }   // not in the source")
     cascade = "".join(setter_block(ss, k) for k in ("locationlat", "locationlon", "SATweatherlat", "SATweatherlon"))
     optout = setter_block(ss, "ui_locationoptout") or lines_with(ss, r'PSTR\("ui_locationoptout"\)\)\s*==\s*0\)')   # the one-line form is the code from before
@@ -192,18 +191,12 @@ def build_p1(mutate=None, helper=None):
     writer = lines_with(ss, r'writeJsonFloatKV\(file, F\("%s"\)' % LOC_KEYS)
     if mutate:
         cascade, writer, apply_fn = mutate(cascade, writer, apply_fn)
-    if helper:   # (old, new) text inside one of the two opt-out helpers
-        hits = [t for t in (blocked, ends) if helper[0] in t]
-        assert len(hits) == 1 and hits[0].count(helper[0]) == 1, "mutant anchor not found exactly once: " + helper[0][:70]
-        if hits[0] is blocked:
-            blocked = blocked.replace(helper[0], helper[1])
-        else:
-            ends = ends.replace(helper[0], helper[1])
+    if helper:   # (old, new) text inside the opt-out helper
+        assert blocked.count(helper[0]) == 1, "mutant anchor not found exactly once: " + helper[0][:70]
+        blocked = blocked.replace(helper[0], helper[1])
     src = STUBS.replace("%WEATHER_STUB%", weather).replace("%LOCTYPE%", loc_type_source())
-    call = ("locationChangedApply(locLatWas, locLonWas, locationCleared, optOutCleared);" if "bool optOutCleared" in apply_fn
-            else "locationChangedApply(locLatWas, locLonWas, locationCleared);")   # the code from before has three parameters
-    src += "\n" + clamp + "\n" + blocked + "\n" + ends + "\n" + apply_fn + "\n"
-    src += MAIN.replace("%CASCADE%", cascade).replace("%WRITER%", writer).replace("%APPLYCALL%", call)
+    src += "\n" + clamp + "\n" + blocked + "\n" + apply_fn + "\n"
+    src += MAIN.replace("%CASCADE%", cascade).replace("%WRITER%", writer)
     return src
 
 
@@ -359,26 +352,43 @@ class Setter(unittest.TestCase):
         near(self, s_["lat"], 0.0)
         near(self, s_["lon"], 0.0)
 
-    def test_a_place_written_at_run_time_ends_the_opt_out(self):
-        st = states(_exes["p1"], "set:locationlat=52.4", "set:ui_locationoptout=true", "set:locationlat=48.0")
-        self.assertEqual(st[1]["optout"], "1")
-        near(self, st[2]["lat"], 48.0)
-        self.assertEqual(st[2]["optout"], "0")
+    def test_a_place_write_while_opted_out_is_ignored_on_every_path(self):
+        # REST (lower case alias), MQTT command (SATweatherlat) and the new keys all reach the same setters
+        for key in ("locationlat", "satweatherlat", "SATweatherlat"):
+            st = states(_exes["p1"], "set:locationlat=52.4", "set:ui_locationoptout=true", "set:%s=48.0" % key)
+            near(self, st[2]["lat"], 0.0)
+            near(self, st[2]["lon"], 0.0)
+            self.assertEqual(st[2]["optout"], "1", key)
 
-    def test_the_dialog_order_works_while_opted_out(self):
-        # v2.js locSave(): satweatherlat, satweatherlon, then ui_locationoptout=false; a refusal would lose the place
+    def test_the_ui_order_sets_the_place(self):
+        # v2.js locSave() after the change: the opt-out is cleared FIRST, then latitude and longitude
+        st = states(_exes["p1"], "set:locationlat=52.4", "set:ui_locationoptout=true", "set:ui_locationoptout=false",
+                    "set:satweatherlat=48.0", "set:satweatherlon=5.1")
+        near(self, st[-1]["lat"], 48.0)
+        near(self, st[-1]["lon"], 5.1)
+        self.assertEqual(st[-1]["optout"], "0")
+
+    def test_the_order_of_the_dialog_before_the_change_loses_the_place(self):
+        # latitude, longitude, then the opt-out false: the two writes are ignored. This is why the UI posts the opt-out first.
         st = states(_exes["p1"], "set:locationlat=52.4", "set:ui_locationoptout=true", "set:satweatherlat=48.0", "set:satweatherlon=5.1",
                     "set:ui_locationoptout=false")
-        s_ = st[-1]
-        near(self, s_["lat"], 48.0)
-        near(self, s_["lon"], 5.1)
-        self.assertEqual(s_["optout"], "0")
+        near(self, st[-1]["lat"], 0.0)
+        self.assertEqual(st[-1]["optout"], "0")
 
-    def test_writing_zero_while_opted_out_keeps_the_opt_out(self):
-        # the dialog puts the old value back when its second write fails; 0 is no place
+    def test_a_retained_write_delivered_again_after_opting_out_again_leaves_it_out(self):
+        # a retained set/<node>/sat/weather_lat is delivered at every reconnect; it must never end or beat the opt-out
+        st = states(_exes["p1"], "set:ui_locationoptout=true", "set:locationlat=48.0", "set:ui_locationoptout=false", "set:locationlat=48.0",
+                    "set:ui_locationoptout=true", "set:locationlat=48.0")
+        near(self, st[3]["lat"], 48.0)                 # the place that the user chose after switching the opt-out off
+        near(self, st[4]["lat"], 0.0)                  # the opt-out empties it
+        near(self, st[5]["lat"], 0.0)                  # the re-delivered write changes nothing
+        self.assertEqual(st[5]["optout"], "1")
+
+    def test_writing_zero_while_opted_out_changes_nothing(self):
         st = states(_exes["p1"], "set:locationlat=52.4", "set:ui_locationoptout=true", "set:satweatherlat=0")
         self.assertEqual(st[2]["optout"], "1")
         near(self, st[2]["lat"], 0.0)
+        self.assertEqual(st[2]["moved"], st[1]["moved"])   # no weather hook for a write that was ignored
 
     def test_opt_out_false_does_not_bring_the_location_back(self):
         st = states(_exes["p1"], "set:locationlat=52.4", "set:ui_locationoptout=true", "set:ui_locationoptout=false")
@@ -410,14 +420,6 @@ class Hooks(unittest.TestCase):
         s = last(_exes["p1"], "set:locationlat=52.4", "set:locationlon=4.9", "set:ui_locationoptout=true")
         self.assertEqual(s["ev"], "SATweatherlat=0;SATweatherlon=0;")
         self.assertEqual(s["moved"], "3")
-
-    def test_a_place_that_ends_the_opt_out_reports_the_flag(self):
-        st = states(_exes["p1"], "set:locationlat=52.4", "set:ui_locationoptout=true", "set:locationlat=48.0")
-        self.assertIn("ui_locationoptout=false;", st[2]["ev"])
-
-    def test_a_place_without_an_opt_out_reports_no_flag(self):
-        s_ = last(_exes["p1"], "set:locationlat=52.4")
-        self.assertNotIn("ui_locationoptout", s_["ev"])
 
     def test_opt_out_with_no_location_sends_no_location_items(self):
         s = last(_exes["p1"], "set:ui_locationoptout=true")
@@ -562,11 +564,11 @@ class Sources(unittest.TestCase):
         i_decl = body.find("const float locLatWas = settings.location.fLat")
         i_flag = body.find("bool locationCleared = false;")
         i_fp = body.find("settingsFingerprint(&settings, sizeof(settings)) == settingsFp")
-        i_call = body.find("locationChangedApply(locLatWas, locLonWas, locationCleared, optOutCleared);")
-        i_flag2 = body.find("bool optOutCleared = false;")
+        i_call = body.find("locationChangedApply(locLatWas, locLonWas, locationCleared);")
         self.assertTrue(0 <= i_decl < i_fp < i_call, "the hook must run after the no-op check, with the value from before the cascade")
         self.assertTrue(0 <= i_flag < i_fp)
-        self.assertTrue(0 <= i_flag2 < i_fp, "the opt-out flag of this call is declared before the cascade")
+        self.assertNotIn("optOutCleared", body, "a place write never ends the opt-out; only ui_locationoptout=false does")
+        self.assertNotIn("locationPlaceEndsOptOut", read(SS), "a place write never ends the opt-out; only ui_locationoptout=false does")
         self.assertLess(body.find('PSTR("locationlat")'), i_fp)
 
     def test_read_settings_resets_the_per_load_flags(self):
@@ -644,9 +646,9 @@ def p1_failures(exe):
         ("hook_once", ["set:locationlat=52.4"], lambda s: s["moved"] == "1"),
         ("same_value_no_hook", ["set:locationlat=52.4", "set:locationlat=52.4"], lambda s: s["moved"] == "1"),
         ("file_drops_place_while_opted_out", ["reset", "load:ui_locationoptout=true", "load:locationlat=52.4"], lambda s: lat(s) == 0),
-        ("place_write_ends_opt_out", ["set:ui_locationoptout=true", "set:locationlat=52.4"], lambda s: abs(lat(s) - 52.4) < 1e-4 and s["optout"] == "0"),
-        ("zero_write_keeps_opt_out", ["set:locationlat=52.4", "set:ui_locationoptout=true", "set:locationlat=0"], lambda s: s["optout"] == "1"),
-        ("flag_reported", ["set:locationlat=52.4", "set:ui_locationoptout=true", "set:locationlat=48.0"], lambda s: "ui_locationoptout=false;" in s["ev"]),
+        ("place_write_ignored_while_opted_out", ["set:ui_locationoptout=true", "set:locationlat=52.4"], lambda s: lat(s) == 0 and s["optout"] == "1"),
+        ("alias_write_ignored_while_opted_out", ["set:ui_locationoptout=true", "set:satweatherlat=52.4"], lambda s: lat(s) == 0 and s["optout"] == "1"),
+        ("ui_order_sets_place", ["set:ui_locationoptout=true", "set:ui_locationoptout=false", "set:locationlat=48.0"], lambda s: abs(lat(s) - 48.0) < 1e-4),
     ]
     bad = [name for name, tokens, ok in cases if not ok(last(exe, *tokens))]
     out = run(exe, "set:locationlat=52.37021", "set:locationlon=4.89123", "write")
@@ -679,21 +681,11 @@ class SetterMutants(unittest.TestCase):
     def test_mutant_opt_out_clear_not_reported(self):
         self.check("noreport", lambda c, w, a: (must_replace(c, "locationCleared = true;", ""), w, a))
 
-    def test_mutant_a_file_keeps_its_place_while_opted_out(self):
-        self.check("loadkeeps", lambda c, w, a: (c, w, a), helper=("return g_loadingSettingsFile && settings.ui.bLocationOptOut;", "return false;"))
+    def test_mutant_the_opt_out_only_blocks_while_loading(self):
+        self.check("loadonly", lambda c, w, a: (c, w, a), helper=("  if (!settings.ui.bLocationOptOut) return false;", "  if (!(g_loadingSettingsFile && settings.ui.bLocationOptOut)) return false;"))
 
-    def test_mutant_a_place_write_refused_while_opted_out(self):
-        self.check("refuse", lambda c, w, a: (c, w, a), helper=("return g_loadingSettingsFile && settings.ui.bLocationOptOut;", "return settings.ui.bLocationOptOut;"))
-
-    def test_mutant_a_place_write_does_not_end_the_opt_out(self):
-        self.check("keepoptout", lambda c, w, a: (c, w, a), helper=("  settings.ui.bLocationOptOut = false;\n", ""))
-
-    def test_mutant_any_place_write_ends_the_opt_out_even_zero(self):
-        self.check("zeroends", lambda c, w, a: (c, w, a),
-                   helper=("  if (settings.location.fLat == 0.0f && settings.location.fLon == 0.0f) return false;\n", ""))
-
-    def test_mutant_the_flag_is_not_reported(self):
-        self.check("noflag", lambda c, w, a: (c, w, must_replace(a, 'remoteTelemetryEvSetting("ui_locationoptout", "false");', ";")))
+    def test_mutant_the_opt_out_never_blocks(self):
+        self.check("neverblocks", lambda c, w, a: (c, w, a), helper=("  if (!settings.ui.bLocationOptOut) return false;", "  return false;"))
 
     def test_mutant_no_weather_hook(self):
         self.check("nohook", lambda c, w, a: (c, w, must_replace(a, "  weatherLocationChanged();", "  ;")))
