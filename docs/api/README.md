@@ -141,6 +141,7 @@ Returns the current health status of the device.
 | `tls_refused` | integer | Large TLS blocks refused from internal RAM because free memory was below the floor |
 | `queue_slots_planned`, `queue_slots` | integer | Send queue size planned from free PSRAM, and allocated |
 | `lost_lock`, `lost_full`, `lost_cut` | integer | Items lost by reason: waited too long for the lock, buffer full, text cut |
+| `loc_sync_fail` | integer | Location updates for the device record that the collection point refused (another 4xx, or a 200 without the values); not tried again before the next login or token refresh |
 | `maxblock`, `min_free` | integer | Largest free heap block now, lowest free heap since boot (bytes) |
 
 ---

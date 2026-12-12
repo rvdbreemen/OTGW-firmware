@@ -4,6 +4,7 @@ Status: draft for the otgw-architect review (TASK-3135, ADR-302 decision 2). Wri
 (9616bfc57 and later) from the code, not from a running unit. Every item below says how it is redacted before it enters the
 record, which sentence of the approved English consent text covers it, and what changed in the privacy fixes of 2026-11-27.
 A field that is not in this file is not sent. A new category raises `consent_ver` (ADR-302 decision 1).
+Version of this list: 2026-12-12, TASK-3341 (ADR-337) added the device record location (section 1). `consent_ver` does not move: same category, same rounding as the weather location.
 
 Consent text: `OTGW-field-data/_comms/telemetry_optin_text.md`, draft 2, approved by Robert (relayed, 2026-11-26 ~23:30).
 Sentences are quoted by their lead words: "What is sent", "Not removed today", "Removed or masked", "Where and how long".
@@ -18,6 +19,7 @@ Sentences are quoted by their lead words: "What is sent", "Not removed today", "
 | Events | the typed items of section 2 | per type, section 2 | "gateway events such as setting changes, MQTT and REST traffic, and weather and sensor readings" |
 | Lost counts | items and records lost by reason (lock wait, buffer full, text cut) | numbers | not named; counts only, no content |
 | Frame sequence | first and last OT frame sequence number of the record | numbers | not named; counters only |
+| Device record location (`devices.lat`, `devices.lon`) | the gateway's own location, sent in its own PATCH after a batch and whenever it changes, only while remote telemetry is on | rounded to 0.1 degree by the one rule of the other location items; null when the location is not set (0,0) or the gateway is opted out; nulled on the collection point 30 days after the newest batch and on a deletion request (ADR-337) | "What is sent" (the location, rounded) |
 
 ## 2. Event types
 

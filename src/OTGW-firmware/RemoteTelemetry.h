@@ -59,6 +59,7 @@ struct RemoteTelemetryHealth {
   bool ask;                                    // TASK-3092 (ADR-299): the web UI shows the consent dialog
   uint8_t consentVer;                          // ADR-302 decision 1: the consent text version the user agreed to, 0 = never
   uint32_t consentAt;                          // unix seconds of that Yes, 0 = unknown
+  uint32_t locSyncFail;                        // TASK-3341 (ADR-337): location PATCHes refused (another 4xx, or a 200 without the values)
   uint32_t lostLock, lostFull, lostCut;        // TASK-3092: items lost since boot by reason (lock wait, buffer full, text cut)
 };
 void remoteTelemetryHealthRead(RemoteTelemetryHealth &h);

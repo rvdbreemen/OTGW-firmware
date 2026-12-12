@@ -1,7 +1,7 @@
 /*
 ***************************************************************************  
 **  Program  : settingsStuff
-**  Version  : v2.0.0-beta.620
+**  Version  : v2.0.0-beta.621
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -995,6 +995,7 @@ static void locationChangedApply(float latWas, float lonWas, bool locationCleare
   (void)locationCleared;
   if (settings.location.fLat == latWas && settings.location.fLon == lonWas) return;
   weatherLocationChanged();   // a fetch for the new place within 60 s; none for 0,0 (SATweather.ino)
+  remoteTelemetryLocationChanged();   // ADR-337: the device record gets the new place with the next upload
 #if HAS_REMOTE_TELEMETRY
   if (locationCleared) {
     remoteTelemetryEvSetting("SATweatherlat", "0");

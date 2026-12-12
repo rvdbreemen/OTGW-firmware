@@ -31,6 +31,7 @@ void remoteTelemetryEvRest(uint8_t route, uint8_t method, int status);
 void remoteTelemetryEvWeather(float temperature, float humidity, float wind);
 void remoteTelemetryEvBle(uint8_t slot, float temperature, float humidity, uint8_t battery, int8_t rssi);
 void remoteTelemetryEvSetting(const char *field, const char *value);
+void remoteTelemetryLocationChanged();
 void remoteTelemetryEvTimeSync(uint32_t epoch);
 void remoteTelemetryEvDallas(uint8_t index, const char *address, float tempC);
 void remoteTelemetryEvS0(uint32_t pulses, uint32_t total, uint32_t durationMs);
@@ -52,6 +53,7 @@ inline void remoteTelemetryEvRest(uint8_t, uint8_t, int) {}
 inline void remoteTelemetryEvWeather(float, float, float) {}
 inline void remoteTelemetryEvBle(uint8_t, float, float, uint8_t, int8_t) {}
 inline void remoteTelemetryEvSetting(const char *, const char *) {}
+inline void remoteTelemetryLocationChanged() {}
 inline void remoteTelemetryEvTimeSync(uint32_t) {}
 inline void remoteTelemetryEvDallas(uint8_t, const char *, float) {}
 inline void remoteTelemetryEvS0(uint32_t, uint32_t, uint32_t) {}

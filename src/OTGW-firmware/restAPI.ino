@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.0-beta.620
+**  Version  : v2.0.0-beta.621
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -4010,6 +4010,7 @@ void sendHealth()
       je.field(F("lost_lock"), rt.lostLock);          // TASK-3092: lost items by reason since boot
       je.field(F("lost_full"), rt.lostFull);
       je.field(F("lost_cut"), rt.lostCut);
+      je.field(F("loc_sync_fail"), rt.locSyncFail);   // TASK-3341 (ADR-337)
       je.field(F("psram"), rt.psram);
       je.field(F("maxblock"), platformMaxFreeBlock());
       je.field(F("min_free"), platformMinFreeHeap());

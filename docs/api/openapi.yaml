@@ -194,6 +194,7 @@ paths:
                           lost_lock: {type: integer, description: Items lost waiting for the lock}
                           lost_full: {type: integer, description: Items lost because the buffer was full}
                           lost_cut: {type: integer, description: Items lost because the text was cut}
+                          loc_sync_fail: {type: integer, description: Location updates for the device record that the collection point refused}
                           maxblock: {type: integer, description: Largest free heap block now (bytes)}
                           min_free: {type: integer, description: Lowest free heap since boot (bytes)}
         '405':

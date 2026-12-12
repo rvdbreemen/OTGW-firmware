@@ -43,6 +43,7 @@
 #include "RemoteTelemetryPolicy.h"
 #include "RemoteTelemetryTee.h"
 #include "RemoteTelemetrySnapshot.h"
+#include "RemoteTelemetryLocSync.h"
 #include "RemoteTelemetryClaim.h"
 #include "RemoteTelemetryHeapGate.h"
 #include "RecRing.h"
@@ -241,6 +242,8 @@ static uint32_t remoteTelemetryNextProbe = 0;            // millis() of the next
 static char remoteTelemetryUid[18] = "";                 // TASK-3010: the telemetry ID (10 base32 chars), not the MAC
 static char remoteTelemetrySecret[33] = "";              // 128 bits, hex, from NVS
 static bool remoteTelemetryFwSynced = false;             // label/fw/board sent this boot
+static rtel::LocSync remoteTelemetryLoc = {1, 0, false, 0};   // ADR-337: the location in the device record; unequal at boot, nothing is stored
+static volatile bool remoteTelemetryWanted = false;   // TASK-2937: the user's opt-in, as applied (remoteTelemetryApplyOptIn)
 
 static RemoteTelemetryConfig remoteTelemetryCfg;
 // TASK-2901 poc.19: the four large buffers (open record ~13.5 KB, send buffer ~4 KB, LZ work 3.2 KB, reply 1.5 KB) are
@@ -1035,6 +1038,24 @@ static void remoteTelemetryApplyRemote() {
           remoteTelemetryRemote.untilEpoch ? " (until mode_until)" : "");
 }
 
+// ADR-337 decision 2: the location as it goes out. The generation is read first, then the coordinates, so a change that lands after the
+// read leaves the generations unequal. One rounding rule for a location in every output (diagLocationTenth, localRecording.h).
+static rtel::LocNow remoteTelemetryLocRead() {
+  rtel::LocNow n;
+  n.gen = remoteTelemetryLoc.gen;
+  const float la = settings.location.fLat, lo = settings.location.fLon;
+  n.wantNull = rtel::locWantNull(settings.ui.bLocationOptOut, la, lo);
+  n.lat = diagLocationTenth(la);
+  n.lon = diagLocationTenth(lo);
+  return n;
+}
+
+// Called by locationChangedApply() on every change of the location, whatever path wrote it (web UI, REST with the alias keys, MQTT command,
+// settings file, opt-out). Telemetry off: it only counts; the first sync after a later switch-on sends the current location.
+void remoteTelemetryLocationChanged() {
+  rtel::locBump(remoteTelemetryLoc);
+}
+
 // Reads the token and the record id from a login reply.
 static bool remoteTelemetryTakeAuth() {
   if (!remoteTelemetryJsonString(remoteTelemetryResp, nullptr, "\"token\":\"", remoteTelemetryToken, sizeof(remoteTelemetryToken))) return false;
@@ -1042,6 +1063,8 @@ static bool remoteTelemetryTakeAuth() {
   char fw[sizeof(_VERSION)];
   remoteTelemetryFwSynced = remoteTelemetryFwSynced ||
                      (remoteTelemetryJsonString(remoteTelemetryResp, "\"record\"", "\"fw\":\"", fw, sizeof(fw)) && !strcmp(fw, _VERSION));
+  // ADR-337 decision 3: the record's lat and lon against the current values, at every login and every token refresh
+  rtel::locOnAuth(remoteTelemetryLoc, remoteTelemetryLocRead(), rtel::locParse(remoteTelemetryResp, "\"record\""));
   return true;
 }
 
@@ -1178,6 +1201,35 @@ static bool remoteTelemetryConnect(RemoteTelemetryTls &c) {
   return true;
 }
 
+// ADR-337 decision 3: the location in its own PATCH on the upload connection, after the batch, never merged into the label PATCH. It counts as
+// synced only when the reply echoes the sent values. Returns true when the reply says this gateway is blocked.
+static bool remoteTelemetryLocSyncSend(RemoteTelemetryTls &c) {
+  if (!rtel::locDue(remoteTelemetryLoc, remoteTelemetryWanted)) return false;
+  const rtel::LocNow now = remoteTelemetryLocRead();
+  char path[80], body[48], reply[160];
+  snprintf_P(path, sizeof(path), PSTR("/api/collections/devices/records/%s?fields=id,lat,lon"), remoteTelemetryDevId);
+  rtel::locBody(body, sizeof(body), now);
+  remoteTelemetryWriteJson(c, "PATCH", path, body, true);
+  const int st = remoteTelemetryReadStatus(c, reply, sizeof(reply));
+  if (rtel::classifyReply(st, reply) == rtel::OUT_BLOCKED) return true;
+  switch (rtel::locClassify(st, reply, now)) {
+    case rtel::LOC_SYNCED:
+      remoteTelemetryLoc.synced = now.gen;                // only the generation that was read before the send
+      break;
+    case rtel::LOC_FAIL:                                  // another 4xx, or a 200 without the values: not again before the next login or refresh
+      remoteTelemetryLoc.failed = true;
+      remoteTelemetryLoc.failCount++;
+      remoteTelemetryMute(true);
+      DebugTf(PSTR("telemetry: location sync refused, HTTP %d: %.80s\r\n"), st, reply);
+      remoteTelemetryMute(false);
+      break;
+    default:                                              // no answer, 5xx, 401: it rides on the next upload under the existing backoff
+      if (st == 401 || st == 403) remoteTelemetryToken[0] = 0;   // log in again with the next upload
+      break;
+  }
+  return false;
+}
+
 // Sends the queued record. Returns the outcome; blocked is set when the server says this gateway is blocked.
 static rtel::Outcome remoteTelemetryUpload(rtel::Slot &q, bool &blocked) {
   blocked = false;
@@ -1230,6 +1282,7 @@ static rtel::Outcome remoteTelemetryUpload(rtel::Slot &q, bool &blocked) {
     if (rtel::classify(st) != rtel::OUT_AUTH) break;
     remoteTelemetryToken[0] = 0;                         // expired or revoked token: log in once more and resend
   }
+  if (st == 200 && !blocked && remoteTelemetryLocSyncSend(c)) blocked = true;   // ADR-337: the location, in its own PATCH after the batch
   c.stop(st > 0);                                   // an HTTP answer came back: keep this session's ticket
   remoteTelemetryLastStatus = (uint32_t)st;
   remoteTelemetryLastMs = millis() - t;
@@ -1496,6 +1549,7 @@ void remoteTelemetryHealthRead(RemoteTelemetryHealth &h) {   // TASK-2901 poc.21
   h.lostLock = __atomic_load_n(&remoteTelemetryLostBy[LOSE_LOCK], __ATOMIC_RELAXED);   // TASK-3092: lost items by reason
   h.lostFull = __atomic_load_n(&remoteTelemetryLostBy[LOSE_FULL], __ATOMIC_RELAXED);
   h.lostCut = __atomic_load_n(&remoteTelemetryLostBy[LOSE_CUT], __ATOMIC_RELAXED);
+  h.locSyncFail = remoteTelemetryLoc.failCount;              // TASK-3341 (ADR-337): location PATCHes the collection point refused
   h.psram = platformHasPsram();
 }
 
@@ -1555,7 +1609,6 @@ static void remoteTelemetryEvUploadPause(bool paused, const char *why) {
   e.send(rtel::EV_PAUSE);
 }
 
-static volatile bool remoteTelemetryWanted = false;   // TASK-2937: the user's opt-in, as applied (remoteTelemetryApplyOptIn)
 
 static void remoteTelemetryResume() {
   if (!remoteTelemetryWanted) return;                  // TASK-2937: switched off while a login was on the wire
@@ -1742,6 +1795,7 @@ static void remoteTelemetryStart() {
   if (!remoteTelemetryInitCore()) return;
   remoteTelemetryDropCaptured();                           // M6: nothing captured before the Yes is uploaded after it (the open record, the send queue)
   remoteTelemetryWanted = true;
+  rtel::locBump(remoteTelemetryLoc);                       // ADR-337 decision 2: switching on counts as a location change, the first sync sends the current one
   remoteTelemetryBackoffStep = 0;
   remoteTelemetrySvc = SVC_PROBE;                          // the upload starts after the first login says it may
   remoteTelemetryNextProbe = millis();

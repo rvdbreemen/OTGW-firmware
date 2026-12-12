@@ -101,6 +101,8 @@ static int strcasecmp_P(const char* a, const char* b) { return strcasecmp(a, b);
 static std::string g_ev;             // EV_SETTING items in order: "field=value;"
 static void remoteTelemetryEvSetting(const char* f, const char* v) { g_ev += std::string(f) + "=" + v + ";"; }
 static int g_moved = 0;              // weatherLocationChanged() calls
+static int g_bumps = 0;              // remoteTelemetryLocationChanged() calls: the device record generation (ADR-337)
+static void remoteTelemetryLocationChanged() { g_bumps++; }
 %WEATHER_STUB%
 struct File { std::string out; };
 static std::string g_ini;
@@ -127,8 +129,8 @@ static void updateLocation(const char* field, const char* newValue) {
   locationChangedApply(locLatWas, locLonWas, locationCleared);
 }
 static void state(const char* tag) {
-  printf("%s lat=%.5f lon=%.5f optout=%d moved=%d ev=[%s] oldlat=%.5f\n", tag, (double)settings.location.fLat, (double)settings.location.fLon,
-         (int)settings.ui.bLocationOptOut, g_moved, g_ev.c_str(), (double)settings.sat.fWeatherLat);
+  printf("%s lat=%.5f lon=%.5f optout=%d moved=%d bumps=%d ev=[%s] oldlat=%.5f\n", tag, (double)settings.location.fLat, (double)settings.location.fLon,
+         (int)settings.ui.bLocationOptOut, g_moved, g_bumps, g_ev.c_str(), (double)settings.sat.fWeatherLat);
   g_ev.clear();
 }
 static void writeIni() {
@@ -421,6 +423,24 @@ class Hooks(unittest.TestCase):
         self.assertEqual(s["ev"], "SATweatherlat=0;SATweatherlon=0;")
         self.assertEqual(s["moved"], "3")
 
+    def test_a_change_bumps_the_device_record_generation_once_on_every_path(self):
+        # ADR-337 decision 2: web UI and REST (the new keys and the alias), MQTT command (SATweatherlat), file load, opt-out
+        for key in ("locationlat", "satweatherlat", "SATweatherlat"):
+            self.assertEqual(last(_exes["p1"], "set:%s=52.4" % key)["bumps"], "1", key)
+        self.assertEqual(last(_exes["p1"], "set:locationlat=52.4", "set:locationlon=4.9")["bumps"], "2")
+        self.assertEqual(last(_exes["p1"], "reset", "load:locationlat=52.4")["bumps"], "1")
+
+    def test_the_opt_out_that_empties_a_place_bumps_the_generation(self):
+        s = last(_exes["p1"], "set:locationlat=52.4", "set:locationlon=4.9", "set:ui_locationoptout=true")
+        self.assertEqual(s["bumps"], s["moved"])
+        self.assertEqual(s["bumps"], "3")
+
+    def test_no_change_no_bump(self):
+        self.assertEqual(last(_exes["p1"], "set:locationlat=52.4", "set:locationlat=52.4")["bumps"], "1")
+        self.assertEqual(last(_exes["p1"], "set:ui_locationoptout=true")["bumps"], "0")
+        # a write that is ignored while opted out, and a 0 written while opted out, change nothing
+        self.assertEqual(last(_exes["p1"], "set:ui_locationoptout=true", "set:locationlat=48.0", "set:satweatherlat=0")["bumps"], "0")
+
     def test_opt_out_with_no_location_sends_no_location_items(self):
         s = last(_exes["p1"], "set:ui_locationoptout=true")
         self.assertEqual(s["ev"], "")
@@ -680,7 +700,8 @@ def p1_failures(exe):
         ("optout_clears", ["set:locationlat=52.4", "set:locationlon=4.9", "set:ui_locationoptout=true"], lambda s: lat(s) == 0 and float(s["lon"]) == 0),
         ("optout_items", ["set:locationlat=52.4", "set:locationlon=4.9", "set:ui_locationoptout=true"], lambda s: s["ev"] == "SATweatherlat=0;SATweatherlon=0;"),
         ("hook_once", ["set:locationlat=52.4"], lambda s: s["moved"] == "1"),
-        ("same_value_no_hook", ["set:locationlat=52.4", "set:locationlat=52.4"], lambda s: s["moved"] == "1"),
+        ("same_value_no_hook", ["set:locationlat=52.4", "set:locationlat=52.4"], lambda s: s["moved"] == "1" and s["bumps"] == "1"),
+        ("bump_once", ["set:locationlat=52.4"], lambda s: s["bumps"] == "1"),
         ("file_drops_place_while_opted_out", ["reset", "load:ui_locationoptout=true", "load:locationlat=52.4"], lambda s: lat(s) == 0),
         ("place_write_ignored_while_opted_out", ["set:ui_locationoptout=true", "set:locationlat=52.4"], lambda s: lat(s) == 0 and s["optout"] == "1"),
         ("alias_write_ignored_while_opted_out", ["set:ui_locationoptout=true", "set:satweatherlat=52.4"], lambda s: lat(s) == 0 and s["optout"] == "1"),
@@ -725,6 +746,9 @@ class SetterMutants(unittest.TestCase):
 
     def test_mutant_no_weather_hook(self):
         self.check("nohook", lambda c, w, a: (c, w, must_replace(a, "  weatherLocationChanged();", "  ;")))
+
+    def test_mutant_no_generation_bump(self):
+        self.check("nobump", lambda c, w, a: (c, w, must_replace(a, "  remoteTelemetryLocationChanged();", "  ;")))
 
     def test_mutant_hook_on_an_unchanged_location(self):
         self.check("alwayshook", lambda c, w, a: (c, w, must_replace(a, "  if (settings.location.fLat == latWas && settings.location.fLon == lonWas) return;\n", "")))

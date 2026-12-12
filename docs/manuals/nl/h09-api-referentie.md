@@ -150,6 +150,7 @@ Systeemgezondheid opvragen. Geen authenticatie vereist.
 | `tls_refused` | integer | Grote TLS-blokken geweigerd uit intern RAM omdat het vrije geheugen onder de drempel lag |
 | `queue_slots_planned`, `queue_slots` | integer | Grootte van de verzendwachtrij: gepland uit vrije PSRAM, en toegewezen |
 | `lost_lock`, `lost_full`, `lost_cut` | integer | Verloren items per reden: te lang op het slot gewacht, buffer vol, tekst afgekapt |
+| `loc_sync_fail` | integer | Locatie-updates voor het apparaatrecord die het verzamelpunt weigerde (een andere 4xx, of een 200 zonder de waarden); pas na de volgende login of tokenvernieuwing weer geprobeerd |
 | `maxblock`, `min_free` | integer | Grootste vrije heapblok nu, laagste vrije heap sinds de start (bytes) |
 
 ---
