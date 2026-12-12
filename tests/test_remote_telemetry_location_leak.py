@@ -106,7 +106,8 @@ class LocationLeak(HarnessCase):
     def test_setup_the_unmuted_echo_lines_are_seen(self):
         self.case("SETUP_ECHO_LINES_ARE_SEEN_WHEN_UNMUTED")
 
-    def test_ac2_muted_echo_lines_leave_nothing_in_the_record(self):
+    def test_ac2_recorder_side_a_muted_task_leaves_nothing_in_the_record(self):
+        # stubbed mute: green on the old code too; the real echo sites are tests/test_mqtt_echo_mute_real.py
         self.case("ECHO_MUTED_LINES_LEAVE_NOTHING_IN_THE_RECORD")
 
     def test_stored_number_equals_printed_number_over_a_sweep(self):
@@ -241,8 +242,8 @@ class LocationLinesUseTheHelper(unittest.TestCase):
 class MqttPayloadEchoWiring(unittest.TestCase):
     """The three debug lines of MQTTstuff.ino that carried the payload of a location command (weather_lat / weather_lon) as a RAM %s.
     A source-text check, not a behaviour run: MQTTstuff.ino cannot be compiled on the host (GNU statement expressions in the DEBUG macros,
-    WiFi, FreeRTOS). The behaviour is closed on the bench (TASK follow-up AC: an MQTT weather_lat command with a synthetic value at four
-    decimals, then the downloaded recording holds no such value). The EV_MQTT_IN event that holds the command at 0.1 degree is tested in
+    WiFi, FreeRTOS). The behaviour of the two echo sites is tests/test_mqtt_echo_mute_real.py (real MQTTstuff.ino blocks); the bench closes the rest
+    (AC6: an MQTT weather_lat command with a synthetic value at four decimals, then the downloaded recording holds no such value). The EV_MQTT_IN event that holds the command at 0.1 degree is tested in
     test_remote_telemetry_privacy_sample.py."""
 
     @classmethod

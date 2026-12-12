@@ -296,7 +296,9 @@ int main() {
   dbgLine(inRodata("satLog"), 4655, inRodata("id [%.4s]\r\n"), inDram("ZYXWVUTSRQPONMLK"));
   report("STR_PRECISION_CUTS_A_RAM_STRING", !recordHasText("ZYXWV"), "the record holds more than the 4 characters the line prints");
 
-  // ---- TASK-3423 AC2: the MQTT command echoes are telnet only (MQTTstuff.ino: a remoteTelemetryMute pair around the line). With the task
+  // ---- TASK-3423 AC2, recorder side only: this case STUBS the mute (g_muted) and compiles none of MQTTstuff.ino, so it is green on the old
+  // code as well. It shows what the recorder keeps when the task is muted. Whether the real echo sites mute is in
+  // tests/test_mqtt_echo_mute_real.py, which cuts the real MQTTstuff.ino blocks (red on the old file). With the task
   // muted, neither the token line "MQTT SAT cmd: %s [%s]" nor the tee segments of "Message arrived on topic [..] = [..]" reach the record.
   // The record is as short as an empty one; unmuted, the same line makes it longer, so the scan sees the lines.
   reset();
