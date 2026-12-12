@@ -14880,6 +14880,130 @@
         "supersedes": [],
         "superseded_by": null
       }
+    },
+    {
+      "id": "ADR-345",
+      "title": "The location is stored in settings.ini at 4 decimals, about 11 m, so every recorded copy rounds to the same 0.1-degree cell (amends ADR-336 and ADR-318)",
+      "path": "ADR-345-the-location-is-stored-in-settings-ini-at-4-decimals-about-11-m-so-every-recorded-copy-rounds-to-the-same-0-1-degree-cell-amends-adr-336-and-adr-318.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-12-12",
+      "decision_summary": "settings.ini stores the location at 4 decimals on all four keys (locationlat, locationlon and the 2.0.x dual-write ke...",
+      "topics": [
+        "location",
+        "privacy",
+        "remote-telemetry",
+        "settings-storage"
+      ],
+      "aliases": [
+        "4 decimals",
+        "locationlat precision",
+        "one 0.1-degree cell",
+        "settings.ini location decimals"
+      ],
+      "components": [
+        "Location precision in settings.ini"
+      ],
+      "symbols": [
+        "diagLocationTenth",
+        "diagRoundLocationText",
+        "remoteTelemetrySettingsSnapshot",
+        "writeJsonFloatKV"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Write locationlat, locationlon, SATweatherlat and SATweatherlon with 4 decimals.",
+          "Keep reading a location text with any number of decimals.",
+          "Round every recorded copy of the location through the float32 (diagRoundLocationText and diagLocationTenth)."
+        ],
+        "must_not": [
+          "Write a location key with more than 4 decimals, or with fewer, while RAM keeps the writer's float32.",
+          "Send a location finer than 0.1 degree into the remote telemetry stream (unchanged, ADR-318)."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "Host test, tests/remotetelemetrylocationleak.cpp (P4B rows, commit 676f0f544): the real diagRedactSetting, diagRoundLocationPad and diagLocationTenth side by side over the whole UI grid and 200,000 six-decimal inputs; its file-text row m...",
+          "Host test on the writer, tests/testlocationsetting3341.py (commit 6f68d7ba5): the four lines carry 4 decimals.",
+          "Emulation (architect, 2026-12-12, synthetic values, Python, not the firmware itself): OTGW-architect-evidence/2026-12-12/p4-sim/fileprecisionoptions.py, output file-precision-output.txt (rc 0). With fix (a) in place, disagreeing records...",
+          "Bench, not yet run: settings.ini read back from a unit after a save shows the four keys at 4 decimals. The writer's own rounding (dtostrf of the pinned core) is checked only there."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-346",
+      "title": "While the location opt-out is set, every place write is ignored on every path, and only an explicit ui_locationoptout=false ends it (amends ADR-336 and ADR-318)",
+      "path": "ADR-346-while-the-location-opt-out-is-set-every-place-write-is-ignored-on-every-path-and-only-an-explicit-ui-locationoptout-false-ends-it-amends-adr-336-and-adr-318.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-12-12",
+      "decision_summary": "While uilocationoptout is true, every write of a place is ignored on every path, and only an explicit uilocationoptou...",
+      "topics": [
+        "location",
+        "opt-out",
+        "privacy",
+        "settings"
+      ],
+      "aliases": [
+        "location opt-out",
+        "locationPlaceBlocked",
+        "place write while opted out",
+        "ui_locationoptout"
+      ],
+      "components": [
+        "Location opt-out write rule"
+      ],
+      "symbols": [
+        "_satSetCoordinate",
+        "bLocationOptOut",
+        "locationPlaceBlocked",
+        "updateSetting"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Ignore every place write while uilocationoptout is true, on every path, through one gate.",
+          "End the opt-out only on an explicit uilocationoptout=false.",
+          "Give 0,0 for both line orders when the ini holds the opt-out and a place.",
+          "Post uilocationoptout=false before the place in the web UI dialog."
+        ],
+        "must_not": [
+          "End the opt-out as a side effect of a place write, a retained MQTT message or a file load.",
+          "Start a weather fetch, an EVSETTING item or a device-record resync for an ignored write."
+        ],
+        "exceptions": [
+          "None. A settings reset or a filesystem flash removes the opt-out with every other setting; that is not a place write."
+        ],
+        "verification": [
+          "Host test tests/testlocationsetting3341.py on the real updateSetting() (commit acc3a3948): red on the code before the change (15 of 64 failed), then 64 OK, by otgw-dev's run; it also pins that the old web UI order loses the place.",
+          "Not yet verified: the REST handler run, the MQTT subscribe path with a retained message, a build and a bench run (the commit says so). Bench: with the opt-out set, a retained set/ /sat/weatherlat leaves 0,0 after a reconnect and starts n...",
+          "Web UI: the locSave order is a web UI change; the coordinator names its task (none found on origin/dev at 1909cc46e)."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
     }
   ],
   "relationships": [
@@ -24384,6 +24508,66 @@
     {
       "source": "ADR-344",
       "target": "ADR-338",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-345",
+      "target": "ADR-302",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-345",
+      "target": "ADR-318",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-345",
+      "target": "ADR-327",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-345",
+      "target": "ADR-336",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-345",
+      "target": "ADR-337",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-345",
+      "target": "ADR-346",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-346",
+      "target": "ADR-318",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-346",
+      "target": "ADR-336",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-346",
+      "target": "ADR-337",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-346",
+      "target": "ADR-345",
       "type": "related",
       "resolved": true
     }

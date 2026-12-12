@@ -326,3 +326,5 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-342 | Proposed | - | delete-day and delete-all leave dashaggregates untouched; its rows expire 2 days after they were generated, by the da... |
 | ADR-343 | Proposed | - | For a heat pump a tolerance band stop takes effect only after the running CH burn has lasted 600 s; for every other h... |
 | ADR-344 | Proposed | - | While SAT is enabled and the boiler fault bit is set, a running outside-temperature or flow hand-back ends: SAT takes... |
+| ADR-345 | Proposed | - | settings.ini stores the location at 4 decimals on all four keys (locationlat, locationlon and the 2.0.x dual-write ke... |
+| ADR-346 | Proposed | - | While uilocationoptout is true, every write of a place is ignored on every path, and only an explicit uilocationoptou... |
