@@ -1,7 +1,7 @@
 ---
 id: "ADR-347"
 title: "A boiler fault is a fourth full heating-off: the fault stop pauses PWM and sends the configured maximum modulation (amends ADR-323)"
-status: "Proposed"
+status: "Accepted"
 date: "2026-12-12"
 binding: false
 gate: null
@@ -37,7 +37,7 @@ format: "canonical"
 
 ## Status
 
-Proposed, 2026-12-12. Guideline-level (ADR-080): verified by host tests on the real code (TASK-3386), no evaluate.py gate.
+Accepted, 2026-12-12.
 
 Decision maker: Sergeant D (SAT designer) decided the behaviour in register entries 641 and 642; the coordinator
 scoped it as an amendment of ADR-323 (2026-12-12); Robert accepts.
@@ -51,6 +51,11 @@ status_history:
     changed_by: "Agent: Claude (otgw-architect)"
     reason: Initial proposal
     changed_via: adr-kit
+  - date: 2026-12-12
+    status: Accepted
+    changed_by: Robert
+    reason: "Robert, interactive 2026-12-12, item 21 A: yes, both (OTGW-field-data/_comms/robert_dm_answers_2026-12-12.md), accepted by the coordinator 07:50 laptop clock"
+    changed_via: adr-kit lifecycle
 ```
 
 ## Context

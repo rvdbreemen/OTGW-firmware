@@ -1,8 +1,8 @@
 ---
 id: "ADR-344"
 title: "A boiler fault ends a SAT hand-back, and the frost guard stays off during the fault stop (amends ADR-333 and ADR-334)"
-status: "Proposed"
-date: "2026-12-11"
+status: "Accepted"
+date: "2026-12-12"
 binding: false
 gate: null
 documents_shipped: false
@@ -43,7 +43,7 @@ format: "canonical"
 
 ## Status
 
-Proposed, 2026-12-11. Guideline-level per ADR-080: the host test named under Verification checks it once TASK-3386 adds it; it is not wired into evaluate.py. This ADR amends ADR-333 (the flow hand-back of SAT (Smart Autotune Thermostat)) and ADR-334 (the frost guard during a hand-back) in one point: a boiler fault that starts while SAT is handed back for a missing outside temperature or flow ends that hand-back, and the frost guard does not act while the fault stop runs. adr-kit has no amend form, so the front-matter `supersedes` list stays empty and both ADRs stay Accepted for everything else.
+Accepted, 2026-12-12.
 
 ## Status History
 
@@ -54,6 +54,11 @@ status_history:
     changed_by: "Agent: Claude (otgw-architect)"
     reason: Initial proposal
     changed_via: adr-kit
+  - date: 2026-12-12
+    status: Accepted
+    changed_by: Robert
+    reason: "Robert, interactive 2026-12-12, item 6 A: yes (OTGW-field-data/_comms/robert_dm_answers_2026-12-12.md), accepted by the coordinator 07:50 laptop clock"
+    changed_via: adr-kit lifecycle
 ```
 
 ## Context

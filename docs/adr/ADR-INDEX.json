@@ -14813,8 +14813,8 @@
       "title": "A boiler fault ends a SAT hand-back, and the frost guard stays off during the fault stop (amends ADR-333 and ADR-334)",
       "path": "ADR-344-a-boiler-fault-ends-a-sat-hand-back-and-the-frost-guard-stays-off-during-the-fault-stop-amends-adr-333-and-adr-334.md",
       "format": "canonical",
-      "status": "Proposed",
-      "date": "2026-12-11",
+      "status": "Accepted",
+      "date": "2026-12-12",
       "decision_summary": "While SAT is enabled and the boiler fault bit is set, a running outside-temperature or flow hand-back ends: SAT takes...",
       "topics": [
         "boiler fault",
@@ -15011,7 +15011,7 @@
       "title": "A boiler fault is a fourth full heating-off: the fault stop pauses PWM and sends the configured maximum modulation (amends ADR-323)",
       "path": "ADR-347-a-boiler-fault-is-a-fourth-full-heating-off-the-fault-stop-pauses-pwm-and-sends-the-configured-maximum-modulation-amends-adr-323.md",
       "format": "canonical",
-      "status": "Proposed",
+      "status": "Accepted",
       "date": "2026-12-12",
       "decision_summary": "A boiler fault that SAT handles with the fault stop is a fourth full heating-off under ADR-323: the fault stop pauses...",
       "topics": [
