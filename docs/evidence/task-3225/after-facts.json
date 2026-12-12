@@ -1,0 +1,370 @@
+{
+ "label": "after",
+ "dataDir": "(worktree data)",
+ "cases": [
+  {
+   "width": 320,
+   "lang": "en",
+   "idAssigned": false,
+   "exceptions": 0,
+   "rows": [
+    {
+     "label": "Status",
+     "kRight": 129,
+     "vLeft": 141,
+     "kTop": 802,
+     "vTop": 802,
+     "vRight": 272,
+     "rowH": 17
+    },
+    {
+     "label": "Gateway ID",
+     "kRight": 129,
+     "vLeft": 141,
+     "kTop": 851,
+     "vTop": 825,
+     "vRight": 272,
+     "rowH": 69
+    },
+    {
+     "label": "Consent",
+     "kRight": 129,
+     "vLeft": 141,
+     "kTop": 909,
+     "vTop": 900,
+     "vRight": 272,
+     "rowH": 34
+    }
+   ],
+   "cardRight": 289,
+   "vw": 305,
+   "scrollW": 305,
+   "badgePx": 12,
+   "morePx": 44,
+   "pattern": {
+    "valueRightOfLabel": true,
+    "valuesSameX": true,
+    "valueXs": [
+     141,
+     141,
+     141
+    ],
+    "badgeAtLeast12": true,
+    "linkAtLeast44": true,
+    "noSideScroll": true
+   }
+  },
+  {
+   "width": 375,
+   "lang": "en",
+   "idAssigned": false,
+   "exceptions": 0,
+   "rows": [
+    {
+     "label": "Status",
+     "kRight": 133,
+     "vLeft": 145,
+     "kTop": 773,
+     "vTop": 773,
+     "vRight": 327,
+     "rowH": 17
+    },
+    {
+     "label": "Gateway ID",
+     "kRight": 133,
+     "vLeft": 145,
+     "kTop": 814,
+     "vTop": 796,
+     "vRight": 327,
+     "rowH": 52
+    },
+    {
+     "label": "Consent",
+     "kRight": 133,
+     "vLeft": 145,
+     "kTop": 863,
+     "vTop": 854,
+     "vRight": 327,
+     "rowH": 34
+    }
+   ],
+   "cardRight": 344,
+   "vw": 360,
+   "scrollW": 360,
+   "badgePx": 12,
+   "morePx": 44,
+   "pattern": {
+    "valueRightOfLabel": true,
+    "valuesSameX": true,
+    "valueXs": [
+     145,
+     145,
+     145
+    ],
+    "badgeAtLeast12": true,
+    "linkAtLeast44": true,
+    "noSideScroll": true
+   }
+  },
+  {
+   "width": 320,
+   "lang": "nl",
+   "idAssigned": false,
+   "exceptions": 0,
+   "rows": [
+    {
+     "label": "Status",
+     "kRight": 129,
+     "vLeft": 141,
+     "kTop": 817,
+     "vTop": 817,
+     "vRight": 272,
+     "rowH": 17
+    },
+    {
+     "label": "Gateway-ID",
+     "kRight": 129,
+     "vLeft": 141,
+     "kTop": 875,
+     "vTop": 840,
+     "vRight": 272,
+     "rowH": 86
+    },
+    {
+     "label": "Toestemming",
+     "kRight": 129,
+     "vLeft": 141,
+     "kTop": 941,
+     "vTop": 932,
+     "vRight": 272,
+     "rowH": 34
+    }
+   ],
+   "cardRight": 289,
+   "vw": 305,
+   "scrollW": 305,
+   "badgePx": 12,
+   "morePx": 44,
+   "pattern": {
+    "valueRightOfLabel": true,
+    "valuesSameX": true,
+    "valueXs": [
+     141,
+     141,
+     141
+    ],
+    "badgeAtLeast12": true,
+    "linkAtLeast44": true,
+    "noSideScroll": true
+   }
+  },
+  {
+   "width": 375,
+   "lang": "nl",
+   "idAssigned": false,
+   "exceptions": 0,
+   "rows": [
+    {
+     "label": "Status",
+     "kRight": 133,
+     "vLeft": 145,
+     "kTop": 773,
+     "vTop": 773,
+     "vRight": 327,
+     "rowH": 17
+    },
+    {
+     "label": "Gateway-ID",
+     "kRight": 133,
+     "vLeft": 145,
+     "kTop": 814,
+     "vTop": 796,
+     "vRight": 327,
+     "rowH": 52
+    },
+    {
+     "label": "Toestemming",
+     "kRight": 133,
+     "vLeft": 145,
+     "kTop": 863,
+     "vTop": 854,
+     "vRight": 327,
+     "rowH": 34
+    }
+   ],
+   "cardRight": 344,
+   "vw": 360,
+   "scrollW": 360,
+   "badgePx": 12,
+   "morePx": 44,
+   "pattern": {
+    "valueRightOfLabel": true,
+    "valuesSameX": true,
+    "valueXs": [
+     145,
+     145,
+     145
+    ],
+    "badgeAtLeast12": true,
+    "linkAtLeast44": true,
+    "noSideScroll": true
+   }
+  },
+  {
+   "width": 320,
+   "lang": "de",
+   "idAssigned": false,
+   "exceptions": 0,
+   "rows": [
+    {
+     "label": "Status",
+     "kRight": 129,
+     "vLeft": 141,
+     "kTop": 832,
+     "vTop": 832,
+     "vRight": 272,
+     "rowH": 17
+    },
+    {
+     "label": "Gateway-ID",
+     "kRight": 129,
+     "vLeft": 141,
+     "kTop": 898,
+     "vTop": 855,
+     "vRight": 272,
+     "rowH": 103
+    },
+    {
+     "label": "Einwilligung",
+     "kRight": 129,
+     "vLeft": 141,
+     "kTop": 973,
+     "vTop": 964,
+     "vRight": 272,
+     "rowH": 34
+    }
+   ],
+   "cardRight": 289,
+   "vw": 305,
+   "scrollW": 305,
+   "badgePx": 12,
+   "morePx": 44,
+   "pattern": {
+    "valueRightOfLabel": true,
+    "valuesSameX": true,
+    "valueXs": [
+     141,
+     141,
+     141
+    ],
+    "badgeAtLeast12": true,
+    "linkAtLeast44": true,
+    "noSideScroll": true
+   }
+  },
+  {
+   "width": 375,
+   "lang": "de",
+   "idAssigned": false,
+   "exceptions": 0,
+   "rows": [
+    {
+     "label": "Status",
+     "kRight": 133,
+     "vLeft": 145,
+     "kTop": 817,
+     "vTop": 817,
+     "vRight": 327,
+     "rowH": 17
+    },
+    {
+     "label": "Gateway-ID",
+     "kRight": 133,
+     "vLeft": 145,
+     "kTop": 866,
+     "vTop": 840,
+     "vRight": 327,
+     "rowH": 69
+    },
+    {
+     "label": "Einwilligung",
+     "kRight": 133,
+     "vLeft": 145,
+     "kTop": 924,
+     "vTop": 915,
+     "vRight": 327,
+     "rowH": 34
+    }
+   ],
+   "cardRight": 344,
+   "vw": 360,
+   "scrollW": 360,
+   "badgePx": 12,
+   "morePx": 44,
+   "pattern": {
+    "valueRightOfLabel": true,
+    "valuesSameX": true,
+    "valueXs": [
+     145,
+     145,
+     145
+    ],
+    "badgeAtLeast12": true,
+    "linkAtLeast44": true,
+    "noSideScroll": true
+   }
+  },
+  {
+   "width": 320,
+   "lang": "en",
+   "idAssigned": true,
+   "exceptions": 0,
+   "rows": [
+    {
+     "label": "Status",
+     "kRight": 129,
+     "vLeft": 141,
+     "kTop": 802,
+     "vTop": 802,
+     "vRight": 272,
+     "rowH": 17
+    },
+    {
+     "label": "Gateway ID",
+     "kRight": 129,
+     "vLeft": 141,
+     "kTop": 848,
+     "vTop": 825,
+     "vRight": 272,
+     "rowH": 62
+    },
+    {
+     "label": "Consent",
+     "kRight": 129,
+     "vLeft": 141,
+     "kTop": 902,
+     "vTop": 893,
+     "vRight": 272,
+     "rowH": 34
+    }
+   ],
+   "cardRight": 289,
+   "vw": 305,
+   "scrollW": 305,
+   "badgePx": 12,
+   "morePx": 44,
+   "pattern": {
+    "valueRightOfLabel": true,
+    "valuesSameX": true,
+    "valueXs": [
+     141,
+     141,
+     141
+    ],
+    "badgeAtLeast12": true,
+    "linkAtLeast44": true,
+    "noSideScroll": true
+   }
+  }
+ ]
+}

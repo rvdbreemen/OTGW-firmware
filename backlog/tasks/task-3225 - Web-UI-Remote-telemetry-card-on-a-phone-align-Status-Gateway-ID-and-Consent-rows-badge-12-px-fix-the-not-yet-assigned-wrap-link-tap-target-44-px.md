@@ -7,7 +7,7 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-03T17:07:00Z'
-updated_date: '2026-12-07T08:48:14Z'
+updated_date: '2026-12-12T00:52:41Z'
 labels:
   - webui
 milestone: 2.0.0
@@ -40,6 +40,12 @@ Evidence: tests/webui/remote-telemetry-card-phone-3225.test.mjs (new, real v2.js
 2026-12-05 otgw-docs bookkeeping sweep (coordinator order 07:21): all 5 ACs ticked with evidence in the notes and final summary (tests/webui/remote-telemetry-card-phone-3225.test.mjs red 0/6 on origin/dev data, green 6/6; landed ca7d0aa62). Set Done. Not re-run today; the summary's own not-verified list stands.
 
 2026-12-07 otgw-docs: reopened from Done to In Review on Robert's interactive choice 'Heropen naar In Review' (09:3x, relayed by the coordinator 09:42, no DM id). Open point: AC1 needs before/after screenshots; the evidence directory OTGW-evidence-3225 does not exist, only the headless Chrome test backs it; waits for the combined web build and a bench screenshot run (source: OTGW-field-data/_comms/backlog_close_review_2026-12-07.md).
+
+AC1 evidence, 2026-12-12 (ux-designer): one headless Chrome run through tests/webui/lib/page-harness.mjs, seven pages (320 px en, nl, de, 375 px en, nl, de, 320 px en with a gateway ID shown), dark and light, synthetic data. before = current data dir with only the v2.css hunk of ca7d0aa62 reversed (diff -rq of the whole data dir: v2.css is the only difference), after = worktree at b131d2225. Evidence in docs/evidence/task-3225/ (28 PNGs, before-facts.json, after-facts.json, v2.css-before-vs-after.diff, shots3225.mjs, README.md).
+
+Result: before, 0 of 7 pages pass the harness pattern check. Status sits beside its label (value at x 141) while Gateway ID and Consent drop under theirs (x 33), badge 11.2 px, What-is-sent link 36 px high. After, 7 of 7 pass: the three values start at one x (141 px at 320, 145 px at 375), badge 12 px, link 44 px, no sideways scroll, 0 page errors. Screenshots looked at: before-320-de-noid-dark, after-320-de-noid-dark, after-320-en-id-light.
+
+NOT measured: a real phone, Greek (el labels were not in this run), widths other than 320 and 375 px, native review of the nl and de wording. Headless Chrome only.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

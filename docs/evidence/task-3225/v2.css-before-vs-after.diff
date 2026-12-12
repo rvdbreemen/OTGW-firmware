@@ -1,0 +1,26 @@
+--- before/v2.css
++++ after-current/v2.css
+@@ -987,19 +987,19 @@
+   .rtel-switch{display:flex;align-items:center;gap:10px;min-height:44px;cursor:pointer;font-weight:400;font-size:.95rem}
+   .rtel-switch input{width:20px;height:20px}
+   .rtel-switch input:disabled{cursor:not-allowed}
+-  .rtel-row{display:flex;flex-wrap:wrap;align-items:center;gap:4px 12px;margin:6px 0;font-size:.9rem}
+-  .rtel-k{color:var(--muted);min-width:96px}
++  .rtel-row{display:grid;grid-template-columns:minmax(6rem,34%) minmax(0,1fr);align-items:center;gap:4px 12px;margin:6px 0;font-size:.9rem}
++  .rtel-k{color:var(--muted);overflow-wrap:anywhere}
+   .rtel-v{overflow-wrap:anywhere}
+   .rtel-v code{font-family:ui-monospace,Consolas,monospace;font-size:.95rem;letter-spacing:.04em}
+   .rtel-v .tbtn{min-height:44px;min-width:44px}
+   .rtel-copystatus{margin-left:8px;color:var(--muted);font-size:.85rem}
+   #setcard-rtel h3{font-size:1.1rem;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+-  .rtel-badge{font-size:.7rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:2px 8px;border-radius:999px;border:1px solid var(--border);color:var(--muted);background:var(--panel-2)}
++  .rtel-badge{font-size:.75rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;padding:2px 8px;border-radius:999px;border:1px solid var(--border);color:var(--muted);background:var(--panel-2)}
+   #setcard-rtel .cat-desc{max-width:none}
+   #telAsk > button.tel-q{text-decoration:underline dotted;text-underline-offset:3px}
+   #telAsk > button.tel-q::before{content:"?";display:inline-block;width:1.3em;height:1.3em;line-height:1.3em;margin-right:6px;text-align:center;border:1px solid currentColor;border-radius:50%;font-weight:700;text-decoration:none}
+   #telAskPop h3{margin:0 0 8px;font-size:1.05rem;color:var(--fg-1)}
+-  #setcard-rtel .sat-link{margin:6px 0;min-height:36px}
++  #setcard-rtel .sat-link{margin:6px 0;min-height:44px}
+   .sim-modal button{font-size:.88rem;border-radius:9px;padding:9px 15px;cursor:pointer;border:1px solid var(--border);background:var(--panel-2);color:var(--text);min-height:40px;font-family:inherit}
+   .sim-modal .primary{background:var(--accent);color:var(--on-accent);border:0;font-weight:700}
+   /* TASK-3227: the location dialog and wizard step. Tokens only; every target is 44 px; nothing below 12 px. */

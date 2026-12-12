@@ -1,0 +1,370 @@
+{
+ "label": "before",
+ "dataDir": "C:/Users/rvdbr/AppData/Local/Temp/claude/d9c572fbc7f8e9ee/4a09efa0-cc57-45d4-88df-7d894f720356/scratchpad/old3225/src/OTGW-firmware/data",
+ "cases": [
+  {
+   "width": 320,
+   "lang": "en",
+   "idAssigned": false,
+   "exceptions": 0,
+   "rows": [
+    {
+     "label": "Status",
+     "kRight": 129,
+     "vLeft": 141,
+     "kTop": 801,
+     "vTop": 801,
+     "vRight": 241,
+     "rowH": 17
+    },
+    {
+     "label": "Gateway ID",
+     "kRight": 129,
+     "vLeft": 33,
+     "kTop": 824,
+     "vTop": 845,
+     "vRight": 272,
+     "rowH": 56
+    },
+    {
+     "label": "Consent",
+     "kRight": 129,
+     "vLeft": 33,
+     "kTop": 886,
+     "vTop": 907,
+     "vRight": 227,
+     "rowH": 38
+    }
+   ],
+   "cardRight": 289,
+   "vw": 305,
+   "scrollW": 305,
+   "badgePx": 11.2,
+   "morePx": 36,
+   "pattern": {
+    "valueRightOfLabel": false,
+    "valuesSameX": false,
+    "valueXs": [
+     141,
+     33,
+     33
+    ],
+    "badgeAtLeast12": false,
+    "linkAtLeast44": false,
+    "noSideScroll": true
+   }
+  },
+  {
+   "width": 375,
+   "lang": "en",
+   "idAssigned": false,
+   "exceptions": 0,
+   "rows": [
+    {
+     "label": "Status",
+     "kRight": 129,
+     "vLeft": 141,
+     "kTop": 773,
+     "vTop": 773,
+     "vRight": 241,
+     "rowH": 17
+    },
+    {
+     "label": "Gateway ID",
+     "kRight": 129,
+     "vLeft": 33,
+     "kTop": 796,
+     "vTop": 817,
+     "vRight": 327,
+     "rowH": 56
+    },
+    {
+     "label": "Consent",
+     "kRight": 129,
+     "vLeft": 33,
+     "kTop": 858,
+     "vTop": 879,
+     "vRight": 227,
+     "rowH": 38
+    }
+   ],
+   "cardRight": 344,
+   "vw": 360,
+   "scrollW": 360,
+   "badgePx": 11.2,
+   "morePx": 36,
+   "pattern": {
+    "valueRightOfLabel": false,
+    "valuesSameX": false,
+    "valueXs": [
+     141,
+     33,
+     33
+    ],
+    "badgeAtLeast12": false,
+    "linkAtLeast44": false,
+    "noSideScroll": true
+   }
+  },
+  {
+   "width": 320,
+   "lang": "nl",
+   "idAssigned": false,
+   "exceptions": 0,
+   "rows": [
+    {
+     "label": "Status",
+     "kRight": 129,
+     "vLeft": 141,
+     "kTop": 816,
+     "vTop": 816,
+     "vRight": 249,
+     "rowH": 17
+    },
+    {
+     "label": "Gateway-ID",
+     "kRight": 129,
+     "vLeft": 33,
+     "kTop": 839,
+     "vTop": 860,
+     "vRight": 272,
+     "rowH": 56
+    },
+    {
+     "label": "Toestemming",
+     "kRight": 129,
+     "vLeft": 33,
+     "kTop": 901,
+     "vTop": 922,
+     "vRight": 222,
+     "rowH": 38
+    }
+   ],
+   "cardRight": 289,
+   "vw": 305,
+   "scrollW": 305,
+   "badgePx": 11.2,
+   "morePx": 36,
+   "pattern": {
+    "valueRightOfLabel": false,
+    "valuesSameX": false,
+    "valueXs": [
+     141,
+     33,
+     33
+    ],
+    "badgeAtLeast12": false,
+    "linkAtLeast44": false,
+    "noSideScroll": true
+   }
+  },
+  {
+   "width": 375,
+   "lang": "nl",
+   "idAssigned": false,
+   "exceptions": 0,
+   "rows": [
+    {
+     "label": "Status",
+     "kRight": 129,
+     "vLeft": 141,
+     "kTop": 773,
+     "vTop": 773,
+     "vRight": 249,
+     "rowH": 17
+    },
+    {
+     "label": "Gateway-ID",
+     "kRight": 129,
+     "vLeft": 33,
+     "kTop": 796,
+     "vTop": 817,
+     "vRight": 327,
+     "rowH": 56
+    },
+    {
+     "label": "Toestemming",
+     "kRight": 129,
+     "vLeft": 33,
+     "kTop": 858,
+     "vTop": 879,
+     "vRight": 222,
+     "rowH": 38
+    }
+   ],
+   "cardRight": 344,
+   "vw": 360,
+   "scrollW": 360,
+   "badgePx": 11.2,
+   "morePx": 36,
+   "pattern": {
+    "valueRightOfLabel": false,
+    "valuesSameX": false,
+    "valueXs": [
+     141,
+     33,
+     33
+    ],
+    "badgeAtLeast12": false,
+    "linkAtLeast44": false,
+    "noSideScroll": true
+   }
+  },
+  {
+   "width": 320,
+   "lang": "de",
+   "idAssigned": false,
+   "exceptions": 0,
+   "rows": [
+    {
+     "label": "Status",
+     "kRight": 129,
+     "vLeft": 141,
+     "kTop": 831,
+     "vTop": 831,
+     "vRight": 241,
+     "rowH": 17
+    },
+    {
+     "label": "Gateway-ID",
+     "kRight": 129,
+     "vLeft": 33,
+     "kTop": 854,
+     "vTop": 875,
+     "vRight": 272,
+     "rowH": 73
+    },
+    {
+     "label": "Einwilligung",
+     "kRight": 129,
+     "vLeft": 33,
+     "kTop": 933,
+     "vTop": 954,
+     "vRight": 227,
+     "rowH": 38
+    }
+   ],
+   "cardRight": 289,
+   "vw": 305,
+   "scrollW": 305,
+   "badgePx": 11.2,
+   "morePx": 36,
+   "pattern": {
+    "valueRightOfLabel": false,
+    "valuesSameX": false,
+    "valueXs": [
+     141,
+     33,
+     33
+    ],
+    "badgeAtLeast12": false,
+    "linkAtLeast44": false,
+    "noSideScroll": true
+   }
+  },
+  {
+   "width": 375,
+   "lang": "de",
+   "idAssigned": false,
+   "exceptions": 0,
+   "rows": [
+    {
+     "label": "Status",
+     "kRight": 129,
+     "vLeft": 141,
+     "kTop": 788,
+     "vTop": 788,
+     "vRight": 241,
+     "rowH": 17
+    },
+    {
+     "label": "Gateway-ID",
+     "kRight": 129,
+     "vLeft": 33,
+     "kTop": 811,
+     "vTop": 832,
+     "vRight": 327,
+     "rowH": 56
+    },
+    {
+     "label": "Einwilligung",
+     "kRight": 129,
+     "vLeft": 33,
+     "kTop": 873,
+     "vTop": 894,
+     "vRight": 227,
+     "rowH": 38
+    }
+   ],
+   "cardRight": 344,
+   "vw": 360,
+   "scrollW": 360,
+   "badgePx": 11.2,
+   "morePx": 36,
+   "pattern": {
+    "valueRightOfLabel": false,
+    "valuesSameX": false,
+    "valueXs": [
+     141,
+     33,
+     33
+    ],
+    "badgeAtLeast12": false,
+    "linkAtLeast44": false,
+    "noSideScroll": true
+   }
+  },
+  {
+   "width": 320,
+   "lang": "en",
+   "idAssigned": true,
+   "exceptions": 0,
+   "rows": [
+    {
+     "label": "Status",
+     "kRight": 129,
+     "vLeft": 141,
+     "kTop": 801,
+     "vTop": 801,
+     "vRight": 241,
+     "rowH": 17
+    },
+    {
+     "label": "Gateway ID",
+     "kRight": 129,
+     "vLeft": 33,
+     "kTop": 824,
+     "vTop": 845,
+     "vRight": 199,
+     "rowH": 65
+    },
+    {
+     "label": "Consent",
+     "kRight": 129,
+     "vLeft": 33,
+     "kTop": 895,
+     "vTop": 916,
+     "vRight": 227,
+     "rowH": 38
+    }
+   ],
+   "cardRight": 289,
+   "vw": 305,
+   "scrollW": 305,
+   "badgePx": 11.2,
+   "morePx": 36,
+   "pattern": {
+    "valueRightOfLabel": false,
+    "valuesSameX": false,
+    "valueXs": [
+     141,
+     33,
+     33
+    ],
+    "badgeAtLeast12": false,
+    "linkAtLeast44": false,
+    "noSideScroll": true
+   }
+  }
+ ]
+}
