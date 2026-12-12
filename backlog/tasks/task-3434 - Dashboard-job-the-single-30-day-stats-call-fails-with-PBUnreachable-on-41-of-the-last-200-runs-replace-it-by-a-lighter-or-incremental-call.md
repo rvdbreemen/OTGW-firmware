@@ -6,6 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-12T12:04:25Z'
+updated_date: '2026-12-12T13:03:28Z'
 labels:
   - dashboard
   - remote-telemetry
@@ -35,3 +36,14 @@ Direction, per the coordinator 2026-12-12: a lighter or incremental stats call (
 - [ ] #4 The failure rate of job runs over 24 h on the NAS is read-only compared before (41 percent of the last 200 runs, 18 of 47 in 24 h) and after, with the NAS load of both periods stated
 - [ ] #5 What was not verified is listed in the final summary, with the cause of the closed socket named as verified or still a hypothesis
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-12 14:05 dashboard-builder, step log (coordinator order: option (c) with (b) inside 0.9.9).
+STOPGAP, not the fix: dashboard lane/job-schedule, build 3142110 (commits 01a05a0, 3142110). Pass 1 of the job run now asks PocketBase for the last 4 days (from a whole hour, STATS_WINDOW_DAYS, 0 = old) instead of 30 days in one call; the older hours come from the dash_unit_stats rows earlier runs stored (read after the stats call, never written back). A full 30-day pass remains: no stored rows, last good run older than the window, and once a day (stats:full / stats:try markers in dash_settings; never the start run; one attempt per 6 h, the attempt is written before the call).
+VERIFIED (laptop, single modules, real PocketBase 0.40.6): tests/test_stats_window.py 24 OK (fake PocketBase, pure plan); tests/test_stats_window_pb.py 11 OK (narrow run = full run on dash_unit_stats rows AND on the whole aggregate incl. statistics page with uneven delays; delete-day inside and outside the window, delete-all, deregister, each followed by a narrow AND a full run: no deleted row or aggregate count comes back; a delete-day / deregister landing during the stats call; a delete-day landing after the rows were read; edge hour of a deleted day; marker across a restart; failed full pass not repeated at once). Red first on f332e9b: 8 of 9 PocketBase tests red (the 9th, failed-full-pass, was too weak and was tightened), 9 FAIL + 8 ERROR of 22 fake-PB tests. 15 mutants in tests/run_mutants.py, all RED. 13 modules that build Jobs (test_app 37, daily_average 8, device_location_read 18, ensure_fresh 4, hot_pass_paging 1, job_schedule 19, jobs_startup 4, jobs_wakeup 2, local_days 17, map_location 30, versioning 6, plus the two new) run one by one on the laptop: all OK. A review found a real retention gap in the first version (stored rows read BEFORE the stats call, so a delete during the call was still counted in that run's aggregate); fixed (rows read after the call), both racing tests red on the old ordering.
+NOT VERIFIED: the full non-frontend suite (411 by the loader, runs on the NAS only), any run on live, the size of the effect on the real call (no before/after measurement exists), WHY the 30-day call fails (still open: all three runs after the 0.9.8 recreate failed with the same call, hypothesis "first run after recreate rebuilds 30 days" was wrong). The window only shortens the call.
+Bounded effects, documented: the partial hour at the 30-day boundary keeps the value an earlier run stored (at most 1 hour of batches); a batch received in the first hour after a deleted day outside the window can be missing from the derived rows until the next full pass (within a day).
+Expectation after deploy: start run narrow; the second run is the first reconciliation (no stats:full marker yet) and is a full 30-day call; if it fails that is by design, narrow runs follow for 6 h.
+<!-- SECTION:NOTES:END -->
