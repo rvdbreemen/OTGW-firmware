@@ -3,7 +3,7 @@ id: TASK-3439
 title: >-
   Dashboard job: process in small steps once an hour (skip when busy), replace
   the 30-day stats query by small per-unit indexed queries
-status: To Do
+status: In Review
 assignee: []
 created_date: '2026-12-13T18:40:54Z'
 labels:
@@ -28,17 +28,30 @@ Decisions by Robert, 2026-12-13: many small queries PocketBase answers quickly i
 Related: TASK-3434 (the stats call, its 0.9.9 stopgap), TASK-3354 (read retry), TASK-3361 (client lock). Base the code on dashboard lane/job-schedule (0.9.9, e9b5d3d), not master. No deploy without the coordinator go.
 <!-- SECTION:DESCRIPTION:END -->
 
+## Implementation and evidence (2026-12-13, lane `lane/task-3439` on top of dashboard `lane/job-schedule` e9b5d3d)
+
+Code written and tested on the laptop with real PocketBase 0.40.6; **not committed to the firmware tree, not deployed, not released**. Details and the measured/not-verified split: dashboard repo `docs/HANDOFF.md` section 42; decision: `docs/adr/ADR-002-process-the-dashboard-hourly-in-small-committed-steps-and-replace-the-30-day-statistics-query.md` (Accepted, Robert 2026-12-13).
+
+- pbclient: `PBTimeout`; a timed-out read is not retried, a refused/reset connection still is (`test_pbclient_retry`).
+- Scheduler: one slot an hour, `skipped` counter, no retry after a failure, no idle floor, one start attempt, `request_run` marks work for the next slot only (`test_job_schedule`, `test_jobs_startup`, `test_jobs_wakeup`).
+- Deadline: 40 min (`JOB_RUN_DEADLINE_MIN`); pass 1 and pass 2 stop and store their watermarks (`test_hour_stats`).
+- Keyset + per-unit commits in pass 2 and the hot pass (mutants `job-counts-a-batch-twice`, `hot-pass-pages-with-a-moving-watermark`).
+- ADR-002 accepted before the pass-1 code; the 30-day `/stats` route is removed and `GET /api/otgw-dash/hour-stats` returns the same figures for one device and at most 24 h; `st1:<uid>` holds the forward watermark, the delete-day audit cursor and the reconciliation cursor (one older day per run). Equivalence with the exact old SQL, delete-day, delete-all and deregister: `test_hour_stats_pb`.
+- Capped commits (300 ops) and chunked purge (500 records per step) (`run_mutants.py`: `purge-never-deletes`).
+- `job.degraded` in `/api/jobs` and `job_degraded`/`job_fail_streak` in `/healthz`, a signal only (`test_job_signal`).
+- Full suite on the lane: `Ran 487 tests ... OK`, 0 skipped (PocketBase 0.40.6, frontend tests included).
+
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A read that times out is not retried (test red on the current pbclient, then green); a refused or reset connection is still retried
-- [ ] #2 The job starts only at the hourly slot; a slot whose run is still going is skipped and counted in /api/jobs; no retry after a failure and no idle floor (tests)
-- [ ] #3 At container start exactly one run attempt, skipped when a run is going; request_run never starts a run outside the slot (tests)
-- [ ] #4 A run stops at its deadline and the next run continues from the stored watermarks (test)
-- [ ] #5 Pass 2 and the hot pass read by keyset on device id, never by OFFSET; each unit commits its rows and watermark in its own transaction, so a failure late in a run keeps the earlier units' work (tests)
-- [ ] #6 An ADR for the incremental pass 1 is accepted before that code is written
-- [ ] #7 No PocketBase call of the job covers more than one device and 24 h; the 30-day /api/otgw-dash/stats call is no longer used; hourly figures (batches, bytes, gaps, delays) equal the old query on the same data (equivalence tests, delete-day and delete-all cases included)
-- [ ] #8 Commits are capped (a few hundred ops) and the purge runs in chunks
-- [ ] #9 C:/Program Files/Git/api/jobs and /healthz show a job-degraded signal after repeated failed runs
+- [x] #1 A read that times out is not retried (test red on the current pbclient, then green); a refused or reset connection is still retried
+- [x] #2 The job starts only at the hourly slot; a slot whose run is still going is skipped and counted in /api/jobs; no retry after a failure and no idle floor (tests)
+- [x] #3 At container start exactly one run attempt, skipped when a run is going; request_run never starts a run outside the slot (tests)
+- [x] #4 A run stops at its deadline and the next run continues from the stored watermarks (test)
+- [x] #5 Pass 2 and the hot pass read by keyset on device id, never by OFFSET; each unit commits its rows and watermark in its own transaction, so a failure late in a run keeps the earlier units' work (tests)
+- [x] #6 An ADR for the incremental pass 1 is accepted before that code is written (ADR-002, Robert 2026-12-13)
+- [x] #7 No PocketBase call of the job covers more than one device and 24 h; the 30-day /api/otgw-dash/stats call is no longer used; hourly figures (batches, bytes, gaps, delays) equal the old query on the same data (equivalence tests, delete-day and delete-all cases included)
+- [x] #8 Commits are capped (a few hundred ops) and the purge runs in chunks
+- [x] #9 /api/jobs and /healthz show a job-degraded signal after repeated failed runs
 - [ ] #10 Before/after measurement on the NAS (run duration, slowest call, skipped slots, ok share over at least 24 h) recorded with measured vs not verified marked; deploy only after the coordinator go
 <!-- AC:END -->
 
