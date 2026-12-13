@@ -40,6 +40,7 @@ Code written and tested on the laptop with real PocketBase 0.40.6; **not committ
 - Capped commits (300 ops) and chunked purge (500 records per step) (`run_mutants.py`: `purge-never-deletes`).
 - `job.degraded` in `/api/jobs` and `job_degraded`/`job_fail_streak` in `/healthz`, a signal only (`test_job_signal`).
 - Full suite on the lane: `Ran 487 tests ... OK`, 0 skipped (PocketBase 0.40.6, frontend tests included).
+- **Live since 2026-12-13 20:40Z as 0.10.0** (image `31b8f31` + new `routes` hook, one recreate; tag `v0.10.0` on `31b8f31`, branch `release/0.10.0`). Verified: `/api/version` 0.10.0/31b8f31, `/healthz` ok with `job_degraded false`, `/api/jobs` has `run_deadline_s 2400`/`skipped 0`/`job`, hot pass 2 with 0 failures, live `hour-stats` probe 2 rows in 23 ms, old `/stats` 404. The first scheduled pass-1 run (22:27Z) was still pending at the report; a watcher inside the container records it in `/tmp/first-run.log`. The DS918+ has no CFS, so `cpus: 1.0` was removed from the compose fragment. AC10's 24 h measurement is still open.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
