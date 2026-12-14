@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-11-20T14:05:00Z'
-updated_date: '2026-12-07T04:05:37Z'
+updated_date: '2026-12-14T21:44:54Z'
 labels:
   - repo-hygiene
 milestone: 2.0.0
@@ -60,4 +60,6 @@ Plan corrections from otgw-docs' dry run (2026-11-20): C6.7 keeps a stub (ADR-09
 2026-12-07 01:09 otgw-architect, coordinator GO 01:09 under Robert's D2 'A' (DM 1573349163083505787): task1757-staged-connect archived and deleted. (1) git tag archive/task1757-staged-connect on origin/task1757-staged-connect: tag commit 4d277aaeb6ef0cf18216c8e34cc09c5b4d17b12b = branch tip 4d277aaeb6ef0cf18216c8e34cc09c5b4d17b12b. (2) git push backup refs/tags/archive/task1757-staged-connect: '[new tag]'. (3) git ls-remote backup: 4d277aaeb6ef0cf18216c8e34cc09c5b4d17b12b refs/tags/archive/task1757-staged-connect. (4) git push origin --delete task1757-staged-connect: '- [deleted]'; ls-remote origin for the branch returns empty. claude/funny-franklin-ybf9jh kept, on Robert's morning list; sat/id25-principle kept. Tag local and on the NAS backup only (D1), not on GitHub.
 
 2026-12-07 05:0x otgw-architect, local-branch audit (report OTGW-field-data/_comms/task2955_local_branch_audit_2026-12-07.md): 87 local branches. A patch-landed without worktree: 1, lane/ba-3264, deleted after archive/lane-ba-3264 on the NAS backup (ls-remote 7419830a5e02aa7017c8f86915b62fc180c61ac5 = tip). B subject-matched only: 14; content check (added lines searched in the same file on origin/dev) shows missing lines on all 14 (banners and task metadata, but also real test and doc lines), so all 14 KEPT per the coordinator's 05:18 rule. C unmatched commits: 45 KEPT, list with subjects and last commit date in the report appendix as a decision for Robert. D in a worktree: 23 KEPT. E hard-keep: 5. F deleted by others during the audit: 5. No remote deletes in this step. AC2 not ticked: it covers every branch deleted under this task since 2026-11-20, and only tonight's two deletions (task1757-staged-connect, lane/ba-3264) were verified in this session.
+
+2026-12-14 continuation: mapped the active lane tips from the 2026-12-13 inventory against task IDs. Eight lane/deadcode-* patches are tracked together by TASK-3441; duplicate draft TASK-3437 was archived after preserving its request and scope. docs/rtcard-hidden has TASK-3376 in its own commit (c9bfd3d2a), but its former wt-docs-rtcard worktree is absent. lane/arch-ci-adr has 11 docs-only ADR commits (ADR-348–351) with no task ID; TASK-3438 covers the Kp implementation/ADR-351 only, and searches found no task for ADR-348/349/350. Preserve this ADR lane as a snapshot; do not delete or modify it while its owner/status is unresolved. The dead-code second reader refuted the reusable web UI launcher deletion and confirmed additional KEEP/documentation blockers; no build, push, flash, branch deletion or worktree deletion was done in this continuation.
 <!-- SECTION:NOTES:END -->
