@@ -3,9 +3,10 @@ id: TASK-3356
 title: >-
   Dashboard map: the dot count hides swaps (one unit gained, one lost, count
   unchanged)
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-10T06:31:57Z'
+updated_date: '2026-12-14T21:16:25Z'
 labels:
   - remote-telemetry
   - dashboard
@@ -26,3 +27,7 @@ Review finding of the 0.9.0 plan: in the rehearsal a settings-only unit gained a
 - [ ] #1 Aggregate carries counts per reason (opt-out, 0,0, from settings), red test first
 - [ ] #2 No coordinates and no unit ids in the new fields
 <!-- AC:END -->
+
+## Closure
+
+Done 2026-12-14 in dashboard master `a1b399b`: the aggregate carries `map_counts` {dots, hidden_optout, hidden_zero, from_device} (no ids, no coordinates), `/api/overview` exposes it and the home map panel shows it; `stats.map_placement` classifies events/device/opt-out/0,0/none. Red/green: `tests/test_map_counts.py`, the browser test in `test_frontend_map.py`; mutants `map-counts-*` RED, the TASK-3343 location mutants updated.

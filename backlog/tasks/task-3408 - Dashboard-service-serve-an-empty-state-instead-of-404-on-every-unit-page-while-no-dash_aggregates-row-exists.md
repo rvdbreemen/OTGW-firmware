@@ -3,9 +3,10 @@ id: TASK-3408
 title: >-
   Dashboard service: serve an empty state instead of 404 on every unit page
   while no dash_aggregates row exists
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-11T11:01:02Z'
+updated_date: '2026-12-14T21:20:16Z'
 labels:
   - dashboard
 milestone: 2.0.0
@@ -34,3 +35,7 @@ Consequence: the hook must clear `dash_aggregates` in delete-day and delete-all 
 - [ ] #2 The empty state text says in plain words that no data has been collected yet, without a unit id, address or other private value
 - [ ] #3 Not deployed before Robert's D20b answer is recorded in this task in his own words with the DM id
 <!-- AC:END -->
+
+## Closure
+
+Done 2026-12-14 in dashboard master `3b7ef4c`: D20b (empty) recorded above; delete-day and delete-all clear `dash_aggregates` in their transaction; `Service.unit` answers 200 with the empty state for a known device (404 for an unknown uid) and `device.js` handles `days: []`. Red/green: host test, hook route test and the browser empty-state test; mutants `aggregate-not-cleared-*`, `unit-without-aggregate-404`, `empty-state-crashes-on-no-days` RED. Not deployed yet; ships with the next release.

@@ -3,9 +3,10 @@ id: TASK-3355
 title: >-
   Dashboard map: a unit whose dot sits at 0,0 loses it at the first job run of
   the new image (no snapshot needed)
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-10T06:28:32Z'
+updated_date: '2026-12-14T21:13:28Z'
 labels:
   - remote-telemetry
   - dashboard
@@ -26,3 +27,7 @@ Review finding of the 0.9.0 plan: map_location treats 0,0 as not set, so an exis
 - [ ] #1 Decision: silent hide or visible reason on the device page
 - [ ] #2 If a reason is shown: red test first, no coordinates in the text
 <!-- AC:END -->
+
+## Closure
+
+Done 2026-12-14 in dashboard master `f39c695`: a 0,0 location shows "This unit reports no usable location, so it is not on the map." on the device page, no coordinates and no unit id; `lat null` keeps "Location unknown."; a real location keeps the rounded position. Red test `tests/test_frontend_location_reason.py`, mutant `location-zero-shows-coordinates` RED.
