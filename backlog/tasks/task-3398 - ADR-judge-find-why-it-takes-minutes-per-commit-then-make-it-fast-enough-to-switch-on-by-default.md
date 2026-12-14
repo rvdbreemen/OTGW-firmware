@@ -3,10 +3,10 @@ id: TASK-3398
 title: >-
   ADR judge: find why it takes minutes per commit, then make it fast enough to
   switch on by default
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-10T23:18:22Z'
-updated_date: '2026-12-10T23:43:43Z'
+updated_date: '2026-12-14T22:12:55Z'
 labels:
   - tooling
 milestone: 2.0.0
@@ -49,3 +49,9 @@ AC1 evidence, stated plainly: differential and growth curve, not a stack sample 
 
 Follow-up observation, no task (no clear owner yet): the whole pre-commit on a src diff took 9.2 s with ADR_KIT_HOOK_DISABLE=1 and 12.8 s with =0 (1 sample each, one machine, commit charge about 70 %). The gates other than the ADR pass cost about 9 s there; which gate costs what is not measured. A per-gate timing of .githooks/pre-commit would name the owner.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+ADR judge speed fix and default-on switch, complete. Cause (AC1): the repo fork bin/adr-judge used a nested lazy (?:.*?\n)*? after an '## Enforcement' heading; the one-line swap to '.*?^```json' took three real diffs from >60 s timeouts to 2.1/1.4/5.3 s (commit charge 70-78 %, so not a quiet machine; differential plus a growth curve, not a stack sample). AC2: plugin judge 0.7-2.2 s per diff; the whole pre-commit 6.8-14.1 s, with the ADR pass adding ~3.6 s (the rest is the other gates). AC3: gate inventory per binding ADR with the gap list (ADR-217 path_glob not evaluated for an explicit diff; enforced by its test). AC4: Robert's explicit yes (2026-12-11, "Ja, aan zonder LLM") and the default flipped (ADR_KIT_HOOK_DISABLE :-0, --llm removed, judge.llm_enabled false) in one commit; test_adr_governance and test_agent_core_block green. AC5: the plugin 0.61.1 is not affected and needs no upstream fix; the repo fork carries the fix. Not verified: per-gate timing of the non-ADR pre-commit gates (noted as a follow-up observation, no task).
+<!-- SECTION:FINAL_SUMMARY:END -->
