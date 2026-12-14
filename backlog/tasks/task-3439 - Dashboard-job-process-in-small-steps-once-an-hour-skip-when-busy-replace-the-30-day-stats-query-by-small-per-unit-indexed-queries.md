@@ -3,9 +3,10 @@ id: TASK-3439
 title: >-
   Dashboard job: process in small steps once an hour (skip when busy), replace
   the 30-day stats query by small per-unit indexed queries
-status: In Review
+status: Done
 assignee: []
 created_date: '2026-12-13T18:40:54Z'
+updated_date: '2026-12-14 21:56'
 labels:
   - dashboard
   - remote-telemetry
