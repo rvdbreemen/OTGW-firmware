@@ -11,6 +11,7 @@ import os
 import sys
 import tempfile
 import unittest
+import unittest.mock
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
@@ -328,7 +329,9 @@ class SameBinaryRule(unittest.TestCase):
     def ledger(self, benched, release, note=True, note_text=None, repo=None):
         led = "2.0.0-beta.9"
         BL.open_ledger(led, self.dir)
-        BL.add(led, "dev", "build", f"RELEASE BUILD {release}: .ino.bin 2169520 B sha256 d62621202604", "", self.dir)
+        # TASK-3309: a same-binary pair is a rebased lane, so its build line carries the range-diff path
+        BL.add(led, "dev", "build", f"RELEASE BUILD {release}: .ino.bin 2169520 B sha256 d62621202604", "", self.dir,
+               range_diff="evidence/range-diff.txt")
         BL.add(led, "bench-tester", "bench", f"OTA of {benched} on .63 ok", "", self.dir)
         BL.add(led, "bench-tester", "soak", f".63 soak 60 min clean on {benched}", "", self.dir)
         if note:
@@ -408,7 +411,8 @@ class SameBinaryRule(unittest.TestCase):
         for n, (benched, release) in enumerate(real):
             led = f"2.0.0-beta.9{n}"
             BL.open_ledger(led, self.dir)
-            BL.add(led, "dev", "build", f"RELEASE BUILD {release}: .ino.bin 2169520 B sha256 d62621202604", "", self.dir)
+            BL.add(led, "dev", "build", f"RELEASE BUILD {release}: .ino.bin 2169520 B sha256 d62621202604", "", self.dir,
+                   range_diff="evidence/range-diff.txt")
             BL.add(led, "bench-tester", "bench", f"OTA of {benched} on .76 ok", "", self.dir)
             BL.add(led, "bench-tester", "soak", f".76 soak 60 min clean on {benched}", "", self.dir)
             BL.add(led, "bench-tester", "note", self.CMD.format(old=benched, new=release) + " exit 0", "", self.dir)
@@ -422,6 +426,95 @@ class SameBinaryRule(unittest.TestCase):
         missing = BL.check_for_publish(led, self.dir, probe[1], "d62621202604", repo=REPO)[0]
         self.assertEqual(len(missing), 2)
         self.assertIn("i18n/de.json", " ".join(missing))
+
+
+class LabelReservations(unittest.TestCase):
+    """TASK-3309: one label, several binaries (beta.566 had e382ad5 and 2099a05 plus the failed 723d354; beta.563 had 81e62f1 and e5ad048)."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self.tmp.name)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def run_main(self, *args):
+        return BL.main(["--dir", str(self.dir), *args])
+
+    def rows(self, build):
+        return BL.read_rows(self.dir / f"{build}.md")
+
+    def test_beta_566_three_hashes_one_label(self):
+        label = "2.0.0-beta.566"
+        self.assertEqual(self.run_main("open", label + "+e382ad5"), 0)
+        self.assertEqual(self.run_main("reserve", label, "dev"), 0)          # binds the one existing ledger (e382ad5)
+        self.assertEqual(self.run_main("open", label + "+2099a05"), 4)       # refused: another hash under the same label
+        self.assertFalse((self.dir / f"{label}+2099a05.md").exists(), "a refused open must not create the ledger")
+        self.assertEqual(self.run_main("open", label + "+2099a05", "--supersedes", "e382ad5"), 0)
+        old = self.rows(label + "+e382ad5")
+        self.assertEqual(old[-1]["type"], "note")
+        self.assertIn("superseded-by", old[-1]["fact"])
+        self.assertIn("2099a05", old[-1]["fact"])
+        # the label now belongs to 2099a05: the failed 723d354 needs its own supersede
+        self.assertEqual(self.run_main("add", label + "+723d354", "dev", "note", "third"), 4)
+        self.assertEqual(self.run_main("add", label + "+2099a05", "dev", "note", "ok"), 0)
+
+    def test_beta_563_two_hashes(self):
+        label = "2.0.0-beta.563"
+        self.assertEqual(self.run_main("open", label + "+81e62f1"), 0)
+        self.assertEqual(self.run_main("reserve", label, "dev"), 0)
+        self.assertEqual(self.run_main("open", label + "+e5ad048"), 4)
+        self.assertEqual(self.run_main("open", label + "+e5ad048", "--supersedes", "81e62f1"), 0)
+        self.assertEqual(self.run_main("add", label + "+e5ad048", "dev", "note", "second"), 0)
+        self.assertIn("superseded-by", self.rows(label + "+81e62f1")[-1]["fact"])
+
+    def test_a_reserved_label_belongs_to_one_lane(self):
+        self.assertEqual(self.run_main("reserve", "2.0.0-beta.7", "dev"), 0)
+        self.assertEqual(self.run_main("reserve", "2.0.0-beta.7", "wt-9"), 4)
+        self.assertEqual(self.run_main("reserve", "2.0.0-beta.7", "dev"), 0)
+
+    def test_without_a_reservation_nothing_is_refused(self):
+        self.assertEqual(self.run_main("open", "2.0.0-beta.8+1111111"), 0)
+        self.assertEqual(self.run_main("open", "2.0.0-beta.8+2222222"), 0)
+
+    def test_supersedes_must_name_the_reserved_hash(self):
+        label = "2.0.0-beta.6+3333333"
+        self.assertEqual(self.run_main("open", label), 0)
+        self.assertEqual(self.run_main("reserve", "2.0.0-beta.6", "dev"), 0)
+        self.assertEqual(self.run_main("open", "2.0.0-beta.6+4444444", "--supersedes", "5555555"), 4)
+
+
+class RangeDiff(unittest.TestCase):
+    """TASK-3309: a bench of another commit that is the same binary is a rebased lane; the build line then carries the range-diff path."""
+
+    OLD, NEW, SHA = "aaaaaaa", "bbbbbbb", "d62621202604"
+    BUILD = f"RELEASE BUILD {NEW}: .ino.bin 2169520 B sha256 {SHA}"
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.dir = Path(self.tmp.name)
+        self.led = "2.0.0-beta.120+" + self.NEW
+        BL.open_ledger(self.led, self.dir)
+        BL.add(self.led, "dev", "build", self.BUILD, "", self.dir)
+        BL.add(self.led, "bench-tester", "bench", f"OTA of {self.OLD} on .63 ok", "", self.dir)
+        BL.add(self.led, "bench-tester", "soak", f".63 soak 60 min clean on {self.OLD}", "", self.dir)
+        BL.add(self.led, "bench-tester", "note", f"same binary {self.OLD} {self.NEW} git diff --quiet exit 0", "", self.dir)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def missing(self):
+        with unittest.mock.patch.object(BL, "git_text", return_value=(0, "")):
+            return BL.check_for_publish(self.led, self.dir, self.NEW, self.SHA, repo=REPO)[0]
+
+    def test_a_rebased_lane_needs_the_range_diff_path(self):
+        missing = self.missing()
+        self.assertTrue(any("range-diff" in m for m in missing), missing)
+
+    def test_the_range_diff_path_on_the_build_line_satisfies_it(self):
+        BL.add(self.led, "dev", "build", self.BUILD, "", self.dir, range_diff="evidence/range-diff.txt")
+        self.assertEqual(self.missing(), [])
+        self.assertIn("range-diff evidence/range-diff.txt", BL.read_rows(self.dir / f"{self.led}.md")[-1]["evidence"])
 
 
 if __name__ == "__main__":

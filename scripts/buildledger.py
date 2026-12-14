@@ -6,8 +6,9 @@ coordinator rewrites and an append-only Log below the line '## Log', one table r
   | time | who | type | fact | evidence |
 Types: build | bench | soak | test | review | decision | waiver | publish | note | issue | field (a field-proof verdict from telemetry, TASK-3387; never a hardware leg).
 
-  python scripts/buildledger.py add <build> <who> <type> "<fact>" ["<evidence>"]
-  python scripts/buildledger.py open <build>
+  python scripts/buildledger.py add <build> <who> <type> "<fact>" ["<evidence>"] [--supersedes <hash>] [--range-diff <path>]
+  python scripts/buildledger.py open <build> [--supersedes <hash>]
+  python scripts/buildledger.py reserve <label> <lane> [--hash <hash>]
   python scripts/buildledger.py check <build> --for publish
   python scripts/buildledger.py archive --days 7 [--dry-run]
 
@@ -17,6 +18,7 @@ next to OTGW-field-data too). Standard library only. The time comes from the mac
 import argparse
 import contextlib
 import datetime
+import json
 import os
 import re
 import shutil
@@ -87,7 +89,94 @@ def now_text(now=None):
     return datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
 
 
-def open_ledger(build, directory=None):
+# TASK-3309: one label, several binaries. The prerelease label (the build name before '+') belongs to one lane and one hash; a second
+# ledger for the same label with another hash is refused unless --supersedes names the reserved hash. The reservation lives beside the
+# ledgers in _labels.json (never in the repo), so it survives a worktree switch; a superseded ledger gets a 'superseded-by' note row.
+LABELS_FILE = "_labels.json"
+
+
+def labels_path(directory=None):
+    return Path(directory or ledger_dir()) / LABELS_FILE
+
+
+def label_of(build):
+    return build.split("+", 1)[0]
+
+
+def hash_of(build):
+    return build.split("+", 1)[1].lower() if "+" in build else ""
+
+
+def read_labels(directory=None):
+    try:
+        data = json.loads(labels_path(directory).read_text(encoding="utf-8"))
+        return data if isinstance(data, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def write_labels(data, directory=None):
+    path = labels_path(directory)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".tmp")
+    with ledger_lock(path):
+        tmp.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
+        os.replace(tmp, path)
+
+
+def reserve(label, lane, directory=None, now=None, githash=None):
+    """Bind a prerelease label to a lane. The hash is bound by the first ledger for that label, or here with --hash."""
+    data = read_labels(directory)
+    entry = data.get(label)
+    if entry and entry.get("lane") != lane:
+        raise ValueError(f"label {label} is reserved for lane {entry.get('lane')} "
+                         f"({entry.get('build') or label + '+' + (entry.get('hash') or '?')}); reserve it in that lane")
+    entry = entry or {"lane": lane, "hash": None, "build": None, "reserved": now_text(now), "history": []}
+    entry["lane"] = lane
+    if githash:
+        entry["hash"] = githash.lower()
+        entry["build"] = label + "+" + githash.lower()
+    elif not entry.get("hash"):
+        # The build is opened before the label is reserved in practice: exactly one existing ledger for the label names its hash.
+        existing = sorted(p.stem for p in Path(directory or ledger_dir()).glob(label + "+*.md"))
+        if len(existing) == 1:
+            entry["hash"], entry["build"] = hash_of(existing[0]), existing[0]
+    data[label] = entry
+    write_labels(data, directory)
+    return entry
+
+
+def bind_label(build, directory=None, supersedes=None, now=None):
+    """The label check for open/add. Returns the reservation (or None when the label was never reserved).
+    A different hash needs --supersedes <reserved hash>; that writes 'superseded-by <build>' into the old ledger."""
+    label, githash = label_of(build), hash_of(build)
+    if not githash:
+        return None
+    data = read_labels(directory)
+    entry = data.get(label)
+    if not entry:
+        return None
+    old = entry.get("build") or (label + "+" + (entry.get("hash") or ""))
+    if not entry.get("hash") or entry.get("hash") == githash:
+        if entry.get("hash") != githash:
+            entry["hash"], entry["build"] = githash, build
+            write_labels(data, directory)
+        return entry
+    if not supersedes:
+        raise ValueError(f"label {label} is reserved for {old} (lane {entry.get('lane')}); "
+                         f"pass --supersedes {entry['hash']} to replace it")
+    if supersedes.lower()[:7] != entry["hash"][:7]:
+        raise ValueError(f"--supersedes {supersedes} is not the reserved hash {entry['hash']} of {label}")
+    if old and old != build:
+        entry.setdefault("history", []).append(old)
+        add(old, "buildledger", "note", f"superseded-by {build} (lane {entry.get('lane')})", "", directory, now)
+    entry["hash"], entry["build"] = githash, build
+    write_labels(data, directory)
+    return entry
+
+
+def open_ledger(build, directory=None, supersedes=None, now=None):
+    bind_label(build, directory, supersedes, now)
     path = ledger_path(build, directory)
     if path.exists():
         return path, False
@@ -153,18 +242,24 @@ def ledger_lock(path, timeout=5.0, stale=30.0):
             pass
 
 
-def add(build, who, typ, fact, evidence="", directory=None, now=None):
+def add(build, who, typ, fact, evidence="", directory=None, now=None, supersedes=None, range_diff=None):
     """Append one row. Returns the ledger path, or None when the build has no ledger (never creates one).
     Writers are serialised by ledger_lock: a plain open(path, "a") lost rows when 8 threads appended at once on Windows (the CRT
-    seeks to the end and writes as two steps, also with O_APPEND); tests/test_buildledger.py test_concurrent_adds_never_interleave_rows."""
+    seeks to the end and writes as two steps, also with O_APPEND); tests/test_buildledger.py test_concurrent_adds_never_interleave_rows.
+    TASK-3309: bind_label() applies the label reservation first (--supersedes), and --range-diff records the range-diff path in the
+    evidence column of a build row, which check --for publish demands when the bench names another commit of the same binary."""
     if typ not in TYPES:
         raise ValueError(f"type must be one of {', '.join(TYPES)}")
     if typ == "field":
         refuse_whole_unit_id(f"{who} {fact} {evidence}", directory)
+    bind_label(build, directory, supersedes, now)
     path = ledger_path(build, directory)
     if not path.exists():
         return None
-    row = f"| {now_text(now)} | {clean(who)} | {typ} | {clean(fact)} | {clean(evidence)} |\n"
+    evidence = clean(evidence)
+    if range_diff:
+        evidence = ((evidence + " ") if evidence else "") + "range-diff " + clean(range_diff)
+    row = f"| {now_text(now)} | {clean(who)} | {typ} | {clean(fact)} | {evidence} |\n"
     with ledger_lock(path):
         with open(path, "a", encoding="utf-8", newline="\n") as handle:
             handle.write(row)
@@ -332,6 +427,13 @@ def check_for_publish(build, directory=None, githash=None, ino_sha=None, repo=No
         soak_ok = any(covers(r) for r in soaks + waivers)
         why = "; ".join("%s: %s" % (tok[:7], res[1]) for tok, res in tried.items() if res and not res[0])
         why = f" (same-binary check: {why})" if why else ""
+        # TASK-3309: a bench of another commit that is the same binary means the lane was rebased between bench and push; the range-diff
+        # of the two commits is then the evidence that the content did not change under the bench, and the build line must carry it.
+        rebased = sorted(tok for tok, res in tried.items() if res and res[0])
+        if rebased and not any(r["type"] == "build" and g in r["fact"].lower() and re.search(r"range-diff\s+\S+", r["evidence"], re.I)
+                               for r in rows):
+            missing.append(f"a range-diff evidence path on the 'build' line (the lane was rebased: a bench line names {rebased[0][:7]}, "
+                           f"the same binary as {githash.lower()[:7]}); add it with: add ... build ... --range-diff <path>")
         if not bench_ok:
             missing.append(f"a 'bench' line on a unit that names the release githash {githash.lower()[:7]} or the sha prefix {ino_sha.lower()[:12]} (the evidence must be of the published binary){why}")
         if not soak_ok:
@@ -378,8 +480,12 @@ def main(argv=None):
     sub = ap.add_subparsers(dest="cmd", required=True)
     a = sub.add_parser("add")
     a.add_argument("build"); a.add_argument("who"); a.add_argument("type", choices=TYPES); a.add_argument("fact"); a.add_argument("evidence", nargs="?", default="")
+    a.add_argument("--supersedes", default=None, help="the reserved hash this build replaces (same label)")
+    a.add_argument("--range-diff", default=None, dest="range_diff", help="path of git range-diff <benched>...<this build> when the lane was rebased")
     o = sub.add_parser("open")
-    o.add_argument("build")
+    o.add_argument("build"); o.add_argument("--supersedes", default=None)
+    rv = sub.add_parser("reserve")
+    rv.add_argument("label"); rv.add_argument("lane"); rv.add_argument("--hash", default=None)
     c = sub.add_parser("check")
     c.add_argument("build"); c.add_argument("--for", dest="purpose", default="publish", choices=("publish",))
     c.add_argument("--githash", default=None, help="githash of the binary that is published: bench/soak evidence must name it")
@@ -388,12 +494,26 @@ def main(argv=None):
     r.add_argument("--days", type=float, default=7); r.add_argument("--dry-run", action="store_true")
     args = ap.parse_args(argv)
     if args.cmd == "open":
-        path, created = open_ledger(args.build, args.dir)
+        try:
+            path, created = open_ledger(args.build, args.dir, args.supersedes, args.now)
+        except ValueError as err:
+            print(f"refused: {err}")
+            return 4
         print(("created " if created else "exists ") + str(path))
+        return 0
+    if args.cmd == "reserve":
+        try:
+            entry = reserve(args.label, args.lane, args.dir, args.now, args.hash)
+        except ValueError as err:
+            print(f"refused: {err}")
+            return 4
+        print(f"reserved {args.label} for lane {entry['lane']}"
+              + (f" ({entry['build']})" if entry.get("build") else " (no hash yet: the first ledger binds it)"))
         return 0
     if args.cmd == "add":
         try:
-            path = add(args.build, args.who, args.type, args.fact, args.evidence, args.dir, args.now)
+            path = add(args.build, args.who, args.type, args.fact, args.evidence, args.dir, args.now,
+                       args.supersedes, args.range_diff)
         except ValueError as err:
             print(f"refused: {err}")
             return 4
