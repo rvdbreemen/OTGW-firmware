@@ -164,6 +164,13 @@ contract change also gets a Proposed ADR via adr-kit (never self-accepted).
 Post to #alpha-testing: task id, what you will change and how you will prove it. One
 short message. It is a notice; do not wait for a reply.
 
+**Proof route per acceptance criterion (TASK-3308).** The plan names, for every AC, how it
+will be proven: a host test, the bench, or a production write (yes or no). An AC that needs
+a write to production (a live server or database, a customer unit, a release) says so, and
+that AC goes to the maintainer **before the build**, with the options and a recommendation.
+Do not design, build and bench first and ask afterwards: TASK-3199 AC4 was only provable by
+writing to the production telemetry server, and the bench request already demanded it.
+
 **Exception: SAT control behaviour (maintainer decision 2026-10-20).** When the task
 changes how SAT controls the boiler (setpoint, PWM, PID, cutoffs, modulation, defaults
 of SAT control settings), post the plan to Sergeant D (`<@821036882946424852>`) asking
