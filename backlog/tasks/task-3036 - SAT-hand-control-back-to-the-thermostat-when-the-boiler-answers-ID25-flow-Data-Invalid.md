@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - otgw-dev
 created_date: '2026-11-22T16:43:00Z'
-updated_date: '2026-12-12T04:35:10Z'
+updated_date: '2026-12-14T22:09:11Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -25,11 +25,11 @@ Source: entry 471 in the private SAT register (Sergeant D, Q-470a answer 1: an I
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 Host test on the real code: red with a Data-Invalid ID25 reply on the old code, green on the fix
-- [ ] #2 Bench on .63 with the SAT simulator
+- [x] #2 Bench on .63 with the SAT simulator
 - [x] #3 Blocked until Sergeant D answers Q-471a: entry 471 replaces entries 218/241 (today flow Data-Invalid / 60 s stale = flow missing: PWM idle, continuous setpoint, SAT keeps control; SATcontrol.ino:3045-3052, :3105-3109) and the 60 s timeout is confirmed; the answer is recorded as an entry before coding
 - [ ] #4 An ID25 (flow) Data-Invalid answer, or a flow stale for more than 60 s (entry 241's limit), stops SAT and hands control back to the thermostat (entry 472), with a narrate line and an MQTT status; this replaces the keep-control flow-missing behaviour of entries 218/241 (SATcontrol.ino:3045-3052, :3105-3109)
 - [x] #5 When a valid flow returns after a flow hand-back, SAT resumes in the mode it had before the hand-back (continuous, or PWM if it was in PWM), as in register entry 624 and ADR-333; this replaces the earlier 'normal start path' wording
-- [ ] #6 Entries 471 and 472 are cited in the code comment, the task and the commit; an ADR via adr-kit that supersedes the flow-missing part tied to entries 218/241
+- [x] #6 Entries 471 and 472 are cited in the code comment, the task and the commit; an ADR via adr-kit that supersedes the flow-missing part tied to entries 218/241
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -129,4 +129,6 @@ REGISTER ENTRIES relied on, by number, with the reading otgw-dev acts on (the re
 COMPARED WITH Alex Wijn SAT 5.1.0 (9c2fad9, other-projects/SAT-develop/custom_components/sat/, UPSTREAM_COMMIT read in this session). pwm.py:193-199: a missing flow temperature sets the PWM status to IDLE and keeps PWM enabled; there is no hand-back to a thermostat and no resume rule, so the flow hand-back has no counterpart there. pwm.py:224-229: from IDLE a new ON phase starts at once, from OFF only after off_time_seconds and within the cycles-per-hour limit. pwm.py:132-143 suspend(): while the heater is off the off-phase timing and the cycles of this hour are kept, an ON phase becomes OFF; this is the model our pause follows (the anchor comment at :1849 cites it). Where we differ on purpose: the hand-back itself (entries 471, 472) and that a resume from a paused PWM keeps the off wait instead of starting ON at once like an IDLE status. Pros of our way: the thermostat controls the boiler while the flow is unknown, and PWM does not restart in continuous after every flap. Cons: a flapping ID25 repeats the hand-back (up to 5 file writes per flap from PWM, ADR-338 Consequences; mitigated by the counter and the narration), and a flame lit by the thermostat can be cut at the resume until the off time has passed (entry 638, option A, accepted).
 
 NOT VERIFIED and open: no build, no bench of the live hand-back and resume (AC2 earlier waiver notes apply to the bench, this restack was not benched), no full run_tests sweep. AC4 stays open: sat/flow_temp_missing and flow_temp_missing in REST are pinned by a source test only, not seen live. AC6: entries 471 and 472 are cited in the gate comment (:4614), in this task and in the commit f14e8f3ee; ADR-333 is Accepted by file; ledger line follows on the coordinator word.
+
+2026-12-14: evaluated AC2 as waived under Robert's recorded waiver (notes above); risk and follow-up are the exact waiver record plus TASK-3409, no hardware proof for the three boiler-on-wire parts. Checked AC6: ADR-333 is Accepted; SATcontrol.ino comment cites entries 471/472 and restacked commit ef3f0a61e's body cites entries 471/472 plus the related decisions. AC4 stays open: JSON/MQTT publication is source-guarded but has no live output evidence.
 <!-- SECTION:NOTES:END -->

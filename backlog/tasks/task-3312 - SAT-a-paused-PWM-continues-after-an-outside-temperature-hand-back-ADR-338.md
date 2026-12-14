@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - otgw-dev
 created_date: '2026-12-07T06:55:27Z'
-updated_date: '2026-12-12T04:00:47Z'
+updated_date: '2026-12-14T22:23:59Z'
 labels:
   - sat
   - needs-sergeant-d
@@ -47,4 +47,10 @@ ACs: 2026-12-12 otgw-docs, on the coordinator's order: AC1 text updated, the ans
 Evidence 2026-12-12: tests/test_sat_pwm_handback_3312.py (the real control loop of test_sat_loop_integration with the real SATcontrol.ino, SATcycles.ino, SATpid.ino on a stub clock). Red on origin/dev code f4b9d04be, same test file, code stashed: 7 tests, 4 failed, 1 error, 2 passed: FAIL on_phase_pauses_and_resumes_in_pwm_after_the_off_time, off_phase_keeps_its_anchor, restart_during_the_hand_back_comes_back_in_continuous (the saved flag stays 1: PWM ended), and the new flame_lit_during_the_hand_back_follows_option_a (CS=35.1 where option A wants CS=10: the old code restarts in continuous with the flame burning); ERROR on the mutant test only because the old code has no keepPwm parameter to mutate; green on both: continuous before stays continuous after, and ot_loss_hand_back_from_pwm_is_unchanged (a characterisation test, green before and after by design). Green after the change: Ran 7 OK, including the mutant that gives the OpenTherm-loss hand-back keepPwm, which the unchanged-test catches. Pinned harness strings for the new satDisable and pause signatures updated in 14 existing host tests and tests/sat_loop_build.py; serial run at low priority, all exit 0: test_sat_ot_loss 24, restart_quiet 21, release_retry 5, room_loss 12, pwm_pause_3255 13, pwm_pause_3260 7, hp_pwm 35, pwm_exit_resets_3151 6, previous_cs_clamp 9, overshoot_sustain 83, mqtt_state 32, otd_ch_override 9, pwm_override 84, sat_loop_integration 26, sat_fault_characterisation_3386 34. python evaluate.py --quick: 111 checks, 104 passed, 0 warnings, 0 failed (run before the docs sentence). Docs: one sentence in MANUAL.md, en ch05 and nl h05 (a paused PWM continues after its off time, continuous resumes in continuous).
 
 Not verified: no build, no bench (AC3 stays open: bench by otgw-bench-tester with the SAT simulator, one outside-temperature hand-back from PWM, narration shows pause and resume); no full run_tests sweep; the flow hand-back is the TASK-3036 lane, which carries the same satDisable hunks and is restacked on this commit next; the harness has one boiler model and one flame length, so the flame-lit case is scenario-specific (ADR-338 Decision Contract: an end-of-cycle verdict can still end the pause, unchanged 5.1.0 behaviour).
+
+2026-12-14: verified entry 638 in the fetched private register origin/HEAD (commit 1631828; entry at sergeant-d-corrections.md:12586) and the SATcontrol.ino:4582-4585 reference. This worktree's register checkout is still a11310e and does not contain entry 638; I did not move the submodule pointer or check AC1 yet. The code comment matches the registered option; pending targeted test results for AC2 and bench evidence for AC3.
+
+2026-12-14: AC1 verified. Private register remote origin/HEAD at 1631828 contains entry 638; SATcontrol.ino:4582-4585 states the option-A behavior and cites it. The targeted SAT regression run passed tests/test_sat_pwm_handback_3312.py (7 tests), including the flame-lit option-A case. The local submodule checkout remains a11310e and does not include entry 638; no pointer change made.
+
+2026-12-14: the targeted test file is green (7 tests), but AC2's required old-code red evidence was not reproduced during this resume, so AC2 remains open pending prior-session evidence or a focused old-code run. AC3 remains open: no build or bench run has been done here; the bench-tester is still required.
 <!-- SECTION:NOTES:END -->

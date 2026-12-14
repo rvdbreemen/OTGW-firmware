@@ -191,7 +191,7 @@ class RequestedVsTransmitted(unittest.TestCase):
         self.assertIn("SAT: no boiler reply for 30 s, boiler handed back (CS=0, CH=1, MM=T)", SAT)
         self.assertRegex(SAT, r"void satNotifyPicRestart\(\)")
         self.assertRegex(SAT, r"SAT_MMCH_REPAIR_MS")
-        self.assertRegex(SAT, r"void satDisable\(bool persistPid\)")
+        self.assertRegex(SAT, r"void satDisable\(bool persistPid, bool keepPwm\)")
 
     # ---- MM travels in MsgID 14 --------------------------------------------------------------------------------------------------
     def test_mm_unit_on_ot_direct_is_percent_as_f8_8_and_mm_t_clears_the_override(self):
