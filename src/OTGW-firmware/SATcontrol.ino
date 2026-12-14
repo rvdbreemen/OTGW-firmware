@@ -6435,6 +6435,27 @@ static void satCheckSetpointSync()
 //=====================================================================
 static uint32_t _flame_lastUpdateMs  = 0;
 static uint16_t _flame_sampleCount   = 0;
+// TASK-3440: the current heat request. It starts once SAT has commanded a CS above the cold cutoff with CH=1 (the
+// last-sent cache, so this is the command on the bus) and ends with any other command, a hot-water draw (no tick,
+// no command) or a reset. The 5 min no-flame test counts inside the request, never through a PWM OFF phase.
+static uint32_t _flame_heatRequestStartMs = 0;
+static bool     _flame_heatRequestActive  = false;
+
+static void satFlameRequestBreak()
+{
+  _flame_heatRequestActive  = false;
+  _flame_heatRequestStartMs = 0;
+}
+
+// True while the last command SAT put on the bus asks the boiler for CH heat. The band pause and every
+// heater-off path send CH=0 or CS=10, so they end the request; hot water ends it through satFlameRequestBreak().
+// _sat_chSentValid is the CH= this command cache owns: satResetCmdCache() clears it, while an MM= (or any other
+// command) may set the shared bLastSentValid again, so a stale CH=1 from before a reset never counts as a request.
+static bool satFlameHeatRequested()
+{
+  return state.sat.bLastSentValid && _sat_chSentValid && state.sat.iLastSentCH != 0 &&
+         state.sat.fLastSentCS > satColdThreshold();
+}
 
 static void satUpdateFlameStatus()
 {
@@ -6442,6 +6463,15 @@ static void satUpdateFlameStatus()
   // Update every 10 seconds
   if (_flame_lastUpdateMs != 0 && (now - _flame_lastUpdateMs) < 10000UL) return;
   _flame_lastUpdateMs = now;
+
+  // TASK-3440: start the request clock on the first sample of a heat request, drop it on the first sample without
+  // one. It runs during the warm-up too, so a request present at boot is timed from its first sample.
+  if (!state.sat.bActive || !satFlameHeatRequested()) {
+    satFlameRequestBreak();
+  } else if (!_flame_heatRequestActive) {
+    _flame_heatRequestActive  = true;
+    _flame_heatRequestStartMs = now;
+  }
 
   if (_flame_sampleCount < 6) {
     _flame_sampleCount++;
@@ -6474,10 +6504,14 @@ static void satUpdateFlameStatus()
     return;
   }
 
-  // Stuck OFF: requesting heat (setpoint > 30C) but no flame for extended time
-  if (!flame && state.sat.fFinalSetpoint > 30.0f) {
-    uint32_t flameOffMs = satCycleGetFlameOffStartMs();
-    if (flameOffMs > 0 && (now - flameOffMs) > 300000UL) {  // 5 min no flame
+  // Stuck OFF: the current heat request has had no flame for 5 min. TASK-3440: count from the later of the request
+  // start and the last flame-off edge (wrap-safe ages), so an ON phase that follows a long OFF phase starts a fresh
+  // 5 min instead of inheriting the OFF phase's time; a flame-out inside the request still counts from that edge.
+  if (!flame && _flame_heatRequestActive) {
+    const uint32_t requestAge  = now - _flame_heatRequestStartMs;
+    const uint32_t flameOffAge = now - satCycleGetFlameOffStartMs();
+    const uint32_t noFlameAge  = (requestAge < flameOffAge) ? requestAge : flameOffAge;  // the later of the two stamps
+    if (noFlameAge > 300000UL) {
       state.sat.eFlameStatus = SAT_FS_STUCK_OFF;
       return;
     }
@@ -6517,6 +6551,7 @@ void initSAT()
   state.sat.bActive = false;
   state.sat.eControlMode = SAT_MODE_OFF;
   state.sat.bSafetyTripped = false;
+  satFlameRequestBreak();   // TASK-3440: no heat request survives a reset; the first tick after enable starts one
   _sat_roomLostActive = false;
   _sat_fireplaceActive = false;
   _sat_picFailCount = 0;
@@ -8534,6 +8569,7 @@ static void satControlLoopRun()
   // Live boiler DHW-active bit (the control tick reads it later), read on every pass: a draw shorter than one tick still marks its
   // flame (entries 105, 106) and still arms the 300 s guard, counted from the pass that sees the bit drop (entry 108, TASK-1429).
   const bool dhwBitNow = (settings.sat.bSimulation && state.sat.iSimDhwExpiryMs != 0) || (OTcurrentSystemState.SlaveStatus & 0x04) != 0;
+  if (dhwBitNow) satFlameRequestBreak();   // TASK-3440: a draw sends no CH command; seen on every pass, also between ticks
   satCycleNoteDhwBit(dhwBitNow, millis());
 
   // Flame edge detection — always process, independent of timer

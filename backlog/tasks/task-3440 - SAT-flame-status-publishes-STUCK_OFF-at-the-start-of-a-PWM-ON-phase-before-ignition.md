@@ -1,0 +1,75 @@
+---
+id: TASK-3440
+title: >-
+  SAT flame status publishes STUCK_OFF at the start of a PWM ON phase before
+  ignition
+status: In Progress
+assignee:
+  - '@claude'
+created_date: '2026-12-14T21:30:02Z'
+updated_date: '2026-12-14T21:53:12Z'
+labels: []
+milestone: 2.0.0
+dependencies: []
+references:
+  - src/OTGW-firmware/SATcontrol.ino
+  - src/OTGW-firmware/SATcycles.ino
+priority: medium
+ordinal: 1368000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Sat publishes `sat/flame_status=STUCK_OFF` at the start of a PWM ON phase while the ignition is still pending, and flips to HEALTHY once the flame lights. Found while analysing a tester's 53 h remote telemetry pull (local bundle only, counts only, unit id not recorded).
+
+Evidence (frame-level, one unit):
+- 89 STUCK_OFF publishes in 53.2 h; 88 of them inside a PWM ON phase, median 30 s after the phase start (max 570 s).
+- At those samples the SAT tick shows mode=2 (PWM), pwm=1, cs=55.0 and flame=0.
+- 78 HEALTHY publishes occur within 180 s of a phase start (after ignition).
+- 96 of the 125 off gaps before a phase are longer than 300 s.
+
+Suspected cause: `satUpdateFlameStatus()` treats `!flame && fFinalSetpoint > 30` plus `now - satCycleGetFlameOffStartMs() > 300000` as STUCK_OFF (src/OTGW-firmware/SATcontrol.ino:6478-6484). `_cycle_flameOffStartMs` is only set on a flame-off edge (src/OTGW-firmware/SATcycles.ino:1123) and keeps running through the whole OFF phase, so at the first 10 s sample of an ON phase the 5 minutes are often already gone although the ON phase (and its CS=55 ignition hold) has just started.
+
+Impact: a false diagnostic on MQTT and in the web UI at nearly every PWM ON phase, visible to testers as boiler-not-responding noise, and it hides a real stuck-off in the same signal. Scope is the diagnostic only; PWM control and the CS output are not involved.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 Reproduced from the local telemetry bundle: a STUCK_OFF publish with pwm=1, cs>30 and flame=0 within 60 s of an ON-phase start, followed by HEALTHY within 180 s after ignition; counts recorded in the task.
+- [ ] #2 Root cause confirmed in code: the 5 min no-flame test counts from the last flame-off edge instead of the current heat request (SATcontrol.ino:6460-6484, SATcycles.ino:1123); recorded with file:line.
+- [ ] #3 STUCK_OFF is only published when the current heat request (PWM ON phase start or a CS above the cold cutoff) has had no flame for 5 min; host test red on the old code, green on the fix.
+- [ ] #4 A real stuck-off (no flame 5 min into the ON phase) still publishes STUCK_OFF; a host test covers it.
+- [ ] #5 Bench: the bench-tester runs at least one PWM ON phase on .63 with a successful ignition and the log shows no STUCK_OFF at the phase start; evidence line in the build ledger.
+- [ ] #6 After the fix the same 53 h window (or the bench log) shows 0 STUCK_OFF publishes at the phase start while the ignition succeeds.
+<!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Fix in satUpdateFlameStatus() (src/OTGW-firmware/SATcontrol.ino:6439-6494): track the start of the current heat request in a new static `_flame_heatRequestStartMs`. It is set when the CS SAT sent (state.sat.fFinalSetpoint) is above the 30 C request threshold and no request was active, cleared when the request ends (band pause, PWM OFF phase, cold cutoff) and in initSAT(). The 5 min no-flame test takes the later of the flame-off edge (satCycleGetFlameOffStartMs, SATcycles.ino:1471) and the request start, so an ON phase that follows a long OFF phase no longer inherits the OFF phase's time.
+2. Status only: no change to the PWM schedule, the CS output, MM, the per-hour start limiter or the PID.
+3. New host test tests/test_sat_flame_status_request.py: cut the real flame-status block out of SATcontrol.ino and compile it with the repo's stub-header pattern (as tests/test_sat_pwm_override.py). Cases: (a) ON phase after an OFF gap longer than 5 min is not STUCK_OFF at the phase start; (b) 5 min inside an active request without a flame is STUCK_OFF; (c) a flame-out inside a request counts 5 min from the flame-off edge; (d) a request end clears the request start, a new request gets a fresh 5 min; (e) a real stuck-off (no flame from the request start) still reports. Old-vs-fix with OTGW_SAT_INO pointing at `git show HEAD:src/OTGW-firmware/SATcontrol.ino`.
+4. Evidence per AC: (1) frame-level facts from the local 53 h telemetry bundle (counts only, already in the description); (2) the code citations; (3) the new test red on the HEAD copy and green on the fix; (4) the test case (e); (5) the bench-tester run of one PWM ON phase on .63 with a successful ignition and no STUCK_OFF at the phase start, build-ledger line; (6) the old bundle replayed through the new rule (ticks: cs, pwm, flame) shows 0 immediate STUCK_OFF publishes while the ignition succeeds, plus the same check on the bench log.
+5. Gates: python tests/test_sat_flame_status_request.py, python evaluate.py --quick (no new FAIL), build esp32-combo with build.bat, bench through the coordinator/otgw-bench-tester, prerelease bump and one commit after the bench passes.
+6. Risk class B: diagnostic only, no SAT control path; one reviewer with a refute lens. Cross-line: no, the tracker exists only on dev (2.x).
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Design revised after the plan review (reviewer: 5 findings, all checked against the code):
+- The request is the last command on the bus: CH=1 and CS above satColdThreshold() (not fFinalSetpoint > 30, which misses a 29 C request and stays high during a band pause), and it needs _sat_chSentValid so a cache reset (satResetCmdCache) plus a later MM= cannot resurrect a stale CH=1.
+- The 5 min test uses the later of the request start and the flame-off edge as wrap-safe ages (unsigned differences, min()), so the rollover can never pick the older stamp.
+- The clock also runs during the tracker's 6-sample warm-up, so a request present at boot is not timed 3 min late.
+- A hot-water draw breaks the request on every loop pass at dhwBitNow, not only on a DHW control tick, so a draw that starts and ends between ticks cannot leave the old start running.
+- Accepted limit: satCapRepeatCS() writes the capped CS into fLastSentCS before the enqueue result; a dropped capped repeat leaves the cache one step ahead of the boiler. The direction is a false negative (no STUCK_OFF), and the cache belongs to TASK-1924, so it is not changed here.
+- Follow-up filed: TASK-3442 (the tracker is not called on the thermal-safe/fault/summer/valves early-return paths; pre-existing, not caused by this change).
+
+Evidence:
+- tests/test_sat_flame_status_request.py: 13 tests OK on the fix (cases A-H plus 5 source-level checks). With OTGW_SAT_INO = `git show HEAD:src/OTGW-firmware/SATcontrol.ino` the same run fails 11 tests (A, B, C, E, F, G, H and all source checks), so the test is red on the old code for the right reason.
+- Related SAT host tests re-run after the review fixes: test_sat_rest_contract_1496 (17), test_sat_pwm_override (84), test_sat_cmd_cache (31), test_sat_pwm_anchors (67), test_sat_health_discovery (6), test_sat_no_return_ignition (19), test_sat_pwm_start_limit (27): all OK.
+- python evaluate.py --quick: 114 checks, 107 passed, 0 failed, 7 info.
+- Offline replay of the same 53 h telemetry window through the two rules (ticks: cs, ch, flame; counts only): old rule 84 STUCK_OFF episodes, new rule 0, so no genuine 5 min no-flame request existed in that window.
+- Still open for AC #5/#6: the bench run on .63 and the post-fix check on the bench log.
+<!-- SECTION:NOTES:END -->
