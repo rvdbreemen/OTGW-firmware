@@ -22,6 +22,18 @@ ordinal: 1037000
 Robert 2026-12-02. Separate project OTGW-dashboard (own folder/repo, own Dockerfile). A container beside PocketBase on the Synology serves a web app that reads the PocketBase backend on the NAS itself. Plain HTTP, LAN only, no login. Works in Firefox, Safari and Chrome. The container builds the web app (multi-stage) and unpacks the data it shows; nothing stays in the container longer than 30 days, same retention as the backend. Views: overview (device IDs, data per unit, total); per-device pause/resume and delete-all plus block/unblock of the ID; device zoom with day selector, decoded frames and dataset zoom; charts like the ones Sergeant D asks for in Discord; Europe map with approximate location per device. UI design comes first (ux-designer). Open questions for Robert by DM: where the approximate location comes from (the consent text names what is sent), what pause means (server stops storing vs unit stops sending), no map tiles from the internet.
 <!-- SECTION:DESCRIPTION:END -->
 
+## Closure evidence (2026-12-14)
+
+- #1: `design/design.md` in the dashboard repo — "mockups approved by Robert (2026-12-03)".
+- #2: `docs/statistics-catalog.md` and `docs/adr/ADR-001` (the option comparison); the Discord asks are the file `OTGW-field-data/_comms/sergeantd_chart_requests_2026-12-03.md` (outside the dashboard repo).
+- #3: live 0.10.1 on the NAS, own Dockerfile, HTTP on the LAN; `docs/HANDOFF.md` sections 43/43a.
+- #4: `otgw_dash_retention.pb.js` cron (37 * * * *) and the job purge, both 30 days; tests `test_pb_derived_retention` and the job purge tests.
+- #5: pause/resume/delete-all/block/unblock/deregister/remove-tombstone routes and frontend, proven by route and browser tests; live.
+- #6: still missing — screenshots of overview, device page, charts and map in Firefox, WebKit (Safari engine) and Chrome, on synthetic data (`docs/screens/`).
+- #7: OSM tiles allowed (AC amended, Robert 2026-12-14); tunnel headers are refused by the hooks (test) and the NAS has no port forward; record the outside-the-LAN check in this task.
+
+Missing for closure: #6 screenshots, the #1/#2 links above copied into the task, and a final sweep that 3355/3356/3357/3408 are Done and the deployed tree matches the evidence.
+
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 design: UI design approved by Robert (overview, device page with day selector and dataset zoom, charts, Europe map, controls) as clickable HTML mockups on synthetic data
@@ -30,7 +42,7 @@ Robert 2026-12-02. Separate project OTGW-dashboard (own folder/repo, own Dockerf
 - [ ] #4 retention: nothing older than 30 days stays in the container (cache, exports, temp); test shows the purge and the same cut-off as the backend
 - [ ] #5 controls: per device pause, resume, delete-all-now, block, unblock; block stops further storage for that ID; each action proven against the real PocketBase
 - [ ] #6 views: overview totals, per-device statistics, day selector, decoded frames, dataset zoom, charts, Europe map; each shown with screenshots on synthetic data in Firefox, Safari (or WebKit) and Chrome
-- [ ] #7 privacy: no external requests from the page (no CDN, no map tiles, no fonts); LAN-only exposure verified from outside the LAN
+- [ ] #7 privacy: no CDN and no external fonts; map tiles come only from the OpenStreetMap standard layer (`tile.openstreetmap.org`, visible attribution, no prefetch; Robert's decision 2026-12-14: OSM tiles allowed, AC7 amended); LAN-only exposure verified from outside the LAN
 <!-- AC:END -->
 
 ## Implementation Notes

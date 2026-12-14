@@ -20,6 +20,14 @@ ordinal: 1342000
 Found by dashboard-builder on 2026-12-11: while no dash_aggregates row exists (as after a deregister today), every unit page of the dashboard answers 404. It should serve a sensible empty state instead. Follow-up of ADR-328 point 1 (TASK-3291). Not for deploy before Robert's decision D20b on what a delete does to dash_aggregates is recorded in the task.
 <!-- SECTION:DESCRIPTION:END -->
 
+## Decision D20b (2026-12-14)
+
+Robert answered in the task session through the interactive form (not a DM, so there is no DM id):
+
+> **d20b: empty** — "De hook maakt dash_aggregates leeg in dezelfde transactie (delete-day/delete-all/deregister); pagina's tonen tot de volgende run een empty state (voorkomt dat verwijderde data nog een uur zichtbaar is)."
+
+Consequence: the hook must clear `dash_aggregates` in delete-day and delete-all as well; deregister already does it (`otgw_dash_routes.pb.js`). Until the next hourly run the landing page and the unit pages serve the empty state. AC3 asked for a DM id; this answer came through the session form, so the source above replaces it.
+
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 A host test: with no dash_aggregates row for a unit, its unit page answers 200 with an empty state and no chart data (no 404); the test is red on the current code and green on the fix, both runs quoted
