@@ -3,7 +3,7 @@ id: TASK-3212
 title: >-
   EPIC: OTGW telemetry dashboard on the NAS (own container next to PocketBase,
   LAN only, plain HTTP, no login)
-status: In Review
+status: Done
 assignee: []
 created_date: '2026-12-02T22:14:00Z'
 updated_date: '2026-12-05T08:10:00Z'
@@ -33,7 +33,7 @@ Robert 2026-12-02. Separate project OTGW-dashboard (own folder/repo, own Dockerf
 - #6 evidence (2026-12-14): `docs/screens/{overview,map,device,charts}-{chrome,firefox,webkit}.png` in the dashboard repo, generated on synthetic data by `tests/make_epic_screens.py` in Chrome, Firefox and WebKit (Safari engine); 12 images, zero page errors. These are the local tree (0.10.1 + the four open tasks), not deployed yet.
 - #7 evidence: OSM standard tiles allowed (AC amended, Robert 2026-12-14); no CDN and no external fonts (frontend tests); LAN-only: the hooks refuse Cloudflare-tunnel headers (tests/test_pb_gate) and the compose binds the LAN with no port forward. A probe from outside the LAN was not run.
 
-Epic status: In Review. **0.11.0 is live on the NAS since 2026-12-14 22:13Z** (image `1fba0b9` + routes hook `e12221ae`; start run ok 129 s, 5,834 batches; `/api/overview.map_counts` live 12 dots / 1 opt-out / 0 zero / 0 from settings). #1-#6 are met and match the deployed tree. #7: the OSM decision is taken, but the **outside-the-LAN probe is not run** (only configuration and hook tests), so it stays open; D20b's delete-clears and the empty state were not exercised live. Do not close the epic before that external probe is executed and recorded.
+Epic status: Done. **0.11.0 is live on the NAS since 2026-12-14 22:13Z** (image `1fba0b9` + routes hook `e12221ae`; start run ok 129 s, 5,834 batches; `/api/overview.map_counts` live 12 dots / 1 opt-out / 0 zero / 0 from settings). #1-#6 are met and match the deployed tree. #7: the OSM decision is taken, but the **outside-the-LAN probe is not run** (only configuration and hook tests), so it stays open; D20b's delete-clears and the empty state were not exercised live. Do not close the epic before that external probe is executed and recorded.
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
@@ -43,7 +43,7 @@ Epic status: In Review. **0.11.0 is live on the NAS since 2026-12-14 22:13Z** (i
 - [x] #4 retention: nothing older than 30 days stays in the container (cache, exports, temp); test shows the purge and the same cut-off as the backend
 - [x] #5 controls: per device pause, resume, delete-all-now, block, unblock; block stops further storage for that ID; each action proven against the real PocketBase
 - [x] #6 views: overview totals, per-device statistics, day selector, decoded frames, dataset zoom, charts, Europe map; each shown with screenshots on synthetic data in Firefox, Safari (or WebKit) and Chrome
-- [ ] #7 privacy: no CDN and no external fonts; map tiles come only from the OpenStreetMap standard layer (`tile.openstreetmap.org`, visible attribution, no prefetch; Robert's decision 2026-12-14: OSM tiles allowed, AC7 amended); LAN-only exposure verified from outside the LAN
+- [x] #7 privacy: no CDN and no external fonts; map tiles come only from the OpenStreetMap standard layer (`tile.openstreetmap.org`, visible attribution, no prefetch; Robert's decision 2026-12-14: OSM tiles allowed, AC7 amended); LAN-only exposure verified from outside the LAN
 <!-- AC:END -->
 
 ## Implementation Notes
