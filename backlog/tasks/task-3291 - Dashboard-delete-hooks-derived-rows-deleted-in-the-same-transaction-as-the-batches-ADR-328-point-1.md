@@ -3,10 +3,10 @@ id: TASK-3291
 title: >-
   Dashboard delete hooks: derived rows deleted in the same transaction as the
   batches (ADR-328 point 1)
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-06T18:42:00Z'
-updated_date: '2026-12-12T00:39:37Z'
+updated_date: '2026-12-14T21:01:10Z'
 labels:
   - remote-telemetry
   - privacy
@@ -46,3 +46,7 @@ ADR-328 (Proposed) point 1. delete-day (otgw_dash_routes.pb.js:60-76) and delete
 
 2026-12-12 otgw-docs, on the coordinator's order. The open point at the end of the previous note (what 'with backup' meant) is answered. BlueFlame's question 24 (DM 1580947482538680533, 2026-12-11 14:00:52 UTC) offered option A (only the two live files that the deploy overwrites go to a new backup folder on the NAS) and option B (also a full data copy of about 1.16 GB, on a volume at 94 percent). Robert's reply, verbatim: 'A' (DM 1581005071536095324, 2026-12-11 17:49:42 UTC, read back from the DM log by otgw-docs). Pairing basis: the Discord tool shows no reply links; four replies 'A' (DM 1581005071536095324, 1581005200104366103, 1581005303254622241 and 1581005351602364508) follow questions 24 to 27 within one minute, then one 'C' (1581005514391953510), so this reply is paired to question 24 by order (the first reply after it), not by a link. The dashboard commit c3b3762 on lane/adr-328 of the private dashboard repo (unpushed, per the coordinator) records the same answer as relayed by the coordinator, without a DM id, and fits that order (commit time 2026-12-11 17:51:07 UTC, after the first reply and before the fifth); its subject names the backup as the two overwritten files only, with a named folder and hashes. AC3 therefore keeps its code-only wording; the sentence 'if he meant a data copy, AC3 changes back' in the previous note no longer applies. AC3 stays open (nothing deployed), nothing ticked.
 <!-- SECTION:NOTES:END -->
+
+## Closure
+
+Closed 2026-12-14: landed and live since 0.10.0. `forgetDerived(tx, ...)` deletes the derived rows inside the delete-day/delete-all hook transaction.

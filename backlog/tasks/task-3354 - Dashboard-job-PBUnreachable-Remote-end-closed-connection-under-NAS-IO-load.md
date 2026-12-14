@@ -1,10 +1,10 @@
 ---
 id: TASK-3354
 title: 'Dashboard job: PBUnreachable (Remote end closed connection) under NAS IO load'
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-10T06:25:13Z'
-updated_date: '2026-12-11T10:59:48Z'
+updated_date: '2026-12-14T21:01:15Z'
 labels:
   - remote-telemetry
   - dashboard
@@ -55,3 +55,7 @@ Process note by dashboard-builder, recorded as he gave it: a bounded find on the
 
 2026-12-11 otgw-docs, relayed from dashboard-builder via the coordinator, not checked by otgw-docs: the dashboard 0.9.7 sources are pushed: lane/task-3354 and master at 0a175d7, tag v0.9.7 on 5800fae (the image commit). No new window numbers in this note; nothing ticked.
 <!-- SECTION:NOTES:END -->
+
+## Closure
+
+Closed 2026-12-14: landed and live. A refused/reset read is retried, counters in /api/jobs; the 24 h measurement shows 0 retries and 0 failed runs.

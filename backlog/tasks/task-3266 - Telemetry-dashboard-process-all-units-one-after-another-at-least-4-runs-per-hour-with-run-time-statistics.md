@@ -3,11 +3,11 @@ id: TASK-3266
 title: >-
   Telemetry dashboard: process all units one after another, at least 4 runs per
   hour, with run-time statistics
-status: In Review
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-04T21:17:00Z'
-updated_date: '2026-12-07T08:49:08Z'
+updated_date: '2026-12-14T21:01:20Z'
 labels: []
 milestone: 2.1.0
 dependencies: []
@@ -44,3 +44,7 @@ Robert 2026-12-04 (relayed by the coordinator, in substance): data processing fo
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
 Triage 2026-12-06 (coordinator, read-only analyst then skeptic, both against origin/dev e4f3ec5d5). Evidence: V: HANDOFF section 22 item 5, commits c47ba0f 4bcb3d4 c2eaefc, tests present Commits: c47ba0f, 4bcb3d4, c2eaefc. Reason: 15-minute schedule, run statistics and Processing panel merged (c47ba0f) and live: HANDOFF section 22 quotes the live job every 15 min, 33 of 33 ok. Closed on the maintainer instruction (Robert, typed 2026-12-06: "Check each task, if they have the code merge or build in a beta. Then move the task to done. Only, and ONLY if you need external validation using fielddata, and you have te be really sure, you should leave the task and move it to review colom.") Not verified in this triage: any AC left unticked in the task was not re-run here; see the task notes.
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## Closure
+
+Superseded 2026-12-14 by TASK-3439 (ADR-002): the job runs once an hour and a busy slot is skipped; the "at least 4 runs per hour" requirement is withdrawn.

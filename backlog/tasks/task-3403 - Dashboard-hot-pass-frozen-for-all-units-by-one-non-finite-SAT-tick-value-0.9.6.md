@@ -3,10 +3,10 @@ id: TASK-3403
 title: >-
   Dashboard: hot pass frozen for all units by one non-finite SAT tick value
   (0.9.6)
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-11T08:43:28Z'
-updated_date: '2026-12-11T09:55:44Z'
+updated_date: '2026-12-14T21:01:16Z'
 labels:
   - remote-telemetry
   - dashboard
@@ -65,3 +65,7 @@ AC6 ticked. The follow-up is TASK-3404 (milestone 2.0.0, priority medium, label 
 
 Not verified: a NaN tick on the live system after the fix (no unit sends one any more; layers 2 and 3 are covered by laptop tests only); NAS credentials were not compared with the harness ones; the instant of the first failing pass; the live NAS state (I read the repo and its HANDOFF, not the NAS); one unexplained test flake in the 0.9.5 work (HttpTests.test_rebinding_host_header_is_refused_on_get_and_post errored once, passed on every re-run, traceback not captured). Document mismatch for dashboard-builder to fix: HANDOFF section 34 names the degraded-signal follow-up TASK-3403; in the backlog that id is this defect task and the follow-up is TASK-3404.
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## Closure
+
+Closed 2026-12-14: landed and live (0.9.6+). `scrub_nonfinite` with tests; `nonfinite_dropped 0` on the NAS.

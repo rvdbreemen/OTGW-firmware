@@ -3,11 +3,11 @@ id: TASK-3265
 title: >-
   Telemetry dashboard: de-register a unit (purge all its data and block it, keep
   a tombstone) and a separate remove-tombstone action
-status: In Review
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-04T21:12:00Z'
-updated_date: '2026-12-07T08:48:56Z'
+updated_date: '2026-12-14T21:01:07Z'
 labels: []
 milestone: 2.1.0
 dependencies: []
@@ -44,3 +44,7 @@ Robert 2026-12-04 21:37 (typed, relayed by the coordinator): 'For the dashboard,
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
 Triage 2026-12-06 (coordinator, read-only analyst then skeptic, both against origin/dev e4f3ec5d5). Evidence: V: commits and test files opened; I: deployment Commits: 736afcf, 34e25b2, fd6e275, 38a264c. Reason: De-register and tombstone routes, service and frontend are on dashboard master (736afcf, 34e25b2, fd6e275), merged in 38a264c, in the deployed image lineage; tests test_pb_deregister.py and test_frontend_deregister.py exist. Deployment is inferred (HANDOFF 306 says hooks needed first; v0.7.0 had no PB diff vs b5dfc37). Closed on the maintainer instruction (Robert, typed 2026-12-06: "Check each task, if they have the code merge or build in a beta. Then move the task to done. Only, and ONLY if you need external validation using fielddata, and you have te be really sure, you should leave the task and move it to review colom.") Not verified in this triage: any AC left unticked in the task was not re-run here; see the task notes.
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## Closure
+
+Closed 2026-12-14: landed and live. Deregister and remove-tombstone routes, UI action and audits exist (`otgw_dash_routes.pb.js`, `controls.js`, `server.py`).

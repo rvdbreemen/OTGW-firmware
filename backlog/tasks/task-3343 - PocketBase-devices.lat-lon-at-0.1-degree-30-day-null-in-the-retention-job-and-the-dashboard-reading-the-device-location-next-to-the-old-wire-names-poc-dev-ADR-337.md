@@ -4,10 +4,10 @@ title: >-
   PocketBase devices.lat/lon at 0.1 degree, 30-day null in the retention job,
   and the dashboard reading the device location next to the old wire names
   (poc-dev; ADR-337)
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-09T23:15:48Z'
-updated_date: '2026-12-10T06:56:09Z'
+updated_date: '2026-12-14T21:01:13Z'
 labels:
   - remote-telemetry
   - dashboard
@@ -43,3 +43,7 @@ Architect 2026-12-10: PocketBase migrations exist in two repos (firmware tools/r
 
 2026-12-10 otgw-architect: ADR-337 is Accepted (Robert, interactive 07:45 via the BlueFlame session, relayed by the coordinator). Decision 5 agreed with its full text shown, at about 07:51: "Akkoord, 30 dagen (Recommended)": the hourly job nulls devices.lat/lon 30 days after the newest batch, and on a deletion request.
 <!-- SECTION:NOTES:END -->
+
+## Closure
+
+Closed 2026-12-14: landed and live since 0.10.0. Migration `1764800007_devices_location.js`, lat/lon in the devices fields, aggregate and map.

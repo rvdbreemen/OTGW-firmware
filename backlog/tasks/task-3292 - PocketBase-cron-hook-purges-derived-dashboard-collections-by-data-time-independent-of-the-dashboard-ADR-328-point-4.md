@@ -3,10 +3,10 @@ id: TASK-3292
 title: >-
   PocketBase cron hook purges derived dashboard collections by data time,
   independent of the dashboard (ADR-328 point 4)
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-06T18:45:00Z'
-updated_date: '2026-12-11T13:43:12Z'
+updated_date: '2026-12-14T21:01:12Z'
 labels:
   - remote-telemetry
   - privacy
@@ -44,3 +44,7 @@ ADR-328 (Proposed) point 4, ADR-302 decision 4 'verified on the server'. Today o
 
 2026-12-11 otgw-docs, on the coordinator's order, wording relayed by dashboard-builder. Robert answered question 12 of 23 (when PocketBase restarts for the ADR-328 hooks) and question 13 of 23 (what delete does with dash_aggregates) interactive 14:25 (the time the answer batch of questions 10 to 17 reached the coordinator; the harness gives no per-answer minute), by picking 'A: na venster 2' and 'A: zoals gebouwd'. (a) The cron hook is deployed only after a full window 2 of TASK-3354, in a quiet hour, with backup, rollback and the guard fields read before and after; estimate only (dashboard-builder): window 2 is full about 2026-12-13 12:30Z. AC4 of this task stays open: his word on the timing is given, the deploy is not done. (b) The cron expires aggregates after 2 days, independent of the dashboard; delete-day and delete-all leave dash_aggregates untouched (TASK-3291). Robert accepts the departure from ADR-328 point 1; the architect writes the amending ADR. State per dashboard-builder (not re-run by otgw-docs): built and tested, NOT deployed. Nothing ticked.
 <!-- SECTION:NOTES:END -->
+
+## Closure
+
+Closed 2026-12-14: landed and live since 0.10.0. `otgw_dash_retention.pb.js` runs `cronAdd("otgwDerivedRetention", "37 * * * *")`.

@@ -3,10 +3,10 @@ id: TASK-3404
 title: >-
   Dashboard: visible degraded signal when the hot pass fails 3 passes in a row
   (follow-up of TASK-3403 AC6)
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-11T09:27:41Z'
-updated_date: '2026-12-11T10:34:30Z'
+updated_date: '2026-12-14T21:01:18Z'
 labels:
   - dashboard
 milestone: 2.0.0
@@ -36,3 +36,7 @@ Follow-up of TASK-3403 AC6, approved by the coordinator on 2026-12-11. In the in
 
 2026-12-11 otgw-docs, relayed from dashboard-builder via the coordinator (live version and health verified by the coordinator, not by otgw-docs): the 10-pass proof of dashboard 0.9.7 (image 5800fae): 10 hot passes with 0 failed, fail_streak 0 and degraded false, later 12 passes with 0 failed; a watch of 180 ticks with 0 non-200 answers and the slowest healthz 0.15 s. Pushed lane/task-3354 7d67af5..0a175d7 and tag v0.9.7 (the repository was private before and after); the master fast-forward is approved. Nothing ticked here.
 <!-- SECTION:NOTES:END -->
+
+## Closure
+
+Closed 2026-12-14: landed and live. `hot_degraded`/`hot_fail_streak` in /api/jobs and /healthz; a signal only.
