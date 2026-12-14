@@ -3,11 +3,11 @@ id: TASK-3330
 title: >-
   Web UI flashes white when switching between sections (dark theme): find the
   cause, red-then-green test, fix
-status: In Progress
+status: Done
 assignee:
   - '@otgw-webui'
 created_date: '2026-12-09T05:42:12Z'
-updated_date: '2026-12-12T07:46:23Z'
+updated_date: '2026-12-14T07:15:25Z'
 labels:
   - webui
 milestone: 2.0.0

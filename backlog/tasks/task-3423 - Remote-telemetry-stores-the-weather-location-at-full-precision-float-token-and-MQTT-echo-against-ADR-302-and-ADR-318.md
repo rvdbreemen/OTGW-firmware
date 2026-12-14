@@ -3,11 +3,11 @@ id: TASK-3423
 title: >-
   Remote telemetry stores the weather location at full precision (float token
   and MQTT echo), against ADR-302 and ADR-318
-status: In Progress
+status: Done
 assignee:
   - '@otgw-poc-dev'
 created_date: '2026-12-11T23:57:22Z'
-updated_date: '2026-12-12T12:03:05Z'
+updated_date: '2026-12-14T07:15:33Z'
 labels:
   - remote-telemetry
   - privacy
@@ -36,9 +36,9 @@ The remote telemetry recording stores the weather location finer than 0.1 degree
 - [x] #1 The weather-fetch line stores no coordinate finer than 0.1 degree. A host test on the real RemoteTelemetryCodec.h encodes the SATweather.ino:395 format with a synthetic test coordinate of 4 decimals, for example lat 10.1234 and lon 20.5678, and searches the record bytes for the exact float32 of each full input (10.123400 and 20.567801). It finds them on the old code (red) and not on the fix (green). The line still goes to the token path (tok=0), not raw
 - [x] #2 The MQTT SAT command echo at MQTTstuff.ino:939 stores no weather_lat or weather_lon payload finer than 0.1 degree. A host test is red on the old code and green on the fix
 - [x] #3 Read-only check of what is already stored, using local pulls only (OTGW-field-data/remote-telemetry). Per unit (4-character prefix) report the count of records with a full-precision coordinate and the date range. Never print the coordinates; use no PocketBase credentials. The result goes to the coordinator for Robert, who decides on any deletion
-- [ ] #4 No recorded output path stores the weather location finer than 0.1 degree (ADR-302 never collected, ADR-318 Must Not): the token path, the MQTT echoes, the DNS failure line, the settings clamp line and a command topic with an extra segment are each closed by a host test that is red on the old code and green on the fix, one rounding rule (diagLocationTenth) serves the debug lines and the text paths over the whole 2-decimal UI grid, and the privacy sample covers the token path. The sun elevation is outside this task (TASK-3430).
-- [ ] #5 python evaluate.py --quick shows no new FAIL. The commit carries its own prerelease bump (bin/bump-prerelease.sh). An esp32-combo build through build.bat succeeds (log checked, not only the exit code)
-- [ ] #6 otgw-bench-tester flashes that build, checks the unit reports the githash, runs the tests it chooses, records a line in the build ledger and ticks this AC itself
+- [x] #4 No recorded output path stores the weather location finer than 0.1 degree (ADR-302 never collected, ADR-318 Must Not): the token path, the MQTT echoes, the DNS failure line, the settings clamp line and a command topic with an extra segment are each closed by a host test that is red on the old code and green on the fix, one rounding rule (diagLocationTenth) serves the debug lines and the text paths over the whole 2-decimal UI grid, and the privacy sample covers the token path. The sun elevation is outside this task (TASK-3430).
+- [x] #5 python evaluate.py --quick shows no new FAIL. The commit carries its own prerelease bump (bin/bump-prerelease.sh). An esp32-combo build through build.bat succeeds (log checked, not only the exit code)
+- [x] #6 otgw-bench-tester flashes that build, checks the unit reports the githash, runs the tests it chooses, records a line in the build ledger and ticks this AC itself
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -80,3 +80,9 @@ Scan tool note and gaps (otgw-poc-dev, 2026-12-12): the first rule of the tool c
 
 2026-12-12 otgw-poc-dev, second stored-data scan of the bench unit (.63) on build 628+9ab7a89 after the 60 minute soak: keyset pull 0942Z to 1106Z, 352 records (first 0943Z, last 1105Z, 348 with debug text, 14569 decoded debug lines, 2846 events, 0 not decodable). Location PASS: full-precision hits 0 in float bytes, debug text and event strings for three synthetic pairs, 0 of 30 location events off the 0.1 grid, controls 30 location events plus 8 weather-fetch lines at 1 decimal. The first run over this window (v4) was INCONCLUSIVE: 22 text hits outside a location line, all 22 the seconds fraction of the debug line clock stamp (checked line by line); the tool now cuts the clock stamp before counting (3 new tests, 2 red without the cut, 55 tests OK) and v5 is the result. Ledger row in the 628 build ledger. Evidence: OTGW-poc-dev-evidence/2026-12-12/locleak/bench_scan/scan_result_*_628_v5_soak.txt, scan_result_*_628_v4_soak.txt, text_hits_outside_location_context_soak_v4.txt, test_run_8_red_without_stamp_cut.txt, test_run_9_green.txt.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Location privacy recording paths now round to 0.1 degree on the real encoder, MQTT echo, DNS, clamp and command paths; host tests and the full-grid check are green, evaluate.py --quick has no new FAIL, the commit has its bump, and build/bench evidence is in OTGW-field-data/_builds/2.0.0-beta.628+9ab7a89.md (TASK-3423 AC6 green run plus stored-data scans).
+<!-- SECTION:FINAL_SUMMARY:END -->

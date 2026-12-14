@@ -4,11 +4,11 @@ title: >-
   Remote telemetry records the sun elevation unrounded, which locates a unit to
   tens of metres: record set for sat/solar_gain_sun_elevation and the
   sat/sun_elevation command (ADR-302)
-status: In Progress
+status: Done
 assignee:
   - '@otgw-poc-dev'
 created_date: '2026-12-12T01:58:25Z'
-updated_date: '2026-12-12T12:03:47Z'
+updated_date: '2026-12-14T07:15:42Z'
 labels:
   - remote-telemetry
   - privacy
@@ -36,9 +36,9 @@ WHY. Architect simulation P5 (2026-12-12, OTGW-architect-evidence/2026-12-12/p5-
 - [x] #3 Stream check on a synthetic run: a synthetic day of elevation publishes and commands goes through the real encoder and is decoded back; the decoded events for both topics are all present and carry set, and no numeric elevation value remains. The command and the counts go into the task notes
 - [x] #4 The dashboard decoder shows the set value for both topics without an error (checked against the decoder, not assumed). If it needs a change, a follow-up task is named in the Final Summary
 - [x] #5 The read-only stored-data count of TASK-3423 AC3 gets one more scan rule: per unit (4-character prefix), the count of stored records with a numeric sat/solar_gain_sun_elevation or sat/sun_elevation value and their date range, from local pulls only, never printing a value. The result goes to the coordinator for Robert (morning list item 11)
-- [ ] #6 python evaluate.py --quick shows no new FAIL. The commit carries its own prerelease bump (bin/bump-prerelease.sh). An esp32-combo build through build.bat succeeds (log checked, not only the exit code)
-- [ ] #7 otgw-bench-tester flashes that build (the stacked build with TASK-3423), checks the unit reports the githash, and shows on a real record (local download) with SAT on that sat/solar_gain_sun_elevation carries set. One line in the build ledger; the bench-tester ticks this AC itself
-- [ ] #8 The trace line SAT: sun elevation set to ... (SATcontrol.ino 3497, recorded by default, AC1 path 3) reaches telnet only: a host test on the real satHandleSunElevation text with the real mute and tee code is red on the code before the fix and green on the fix, and the bench run of AC7 shows on the device that one sat/sun_elevation command leaves no such line in the recording
+- [x] #6 python evaluate.py --quick shows no new FAIL. The commit carries its own prerelease bump (bin/bump-prerelease.sh). An esp32-combo build through build.bat succeeds (log checked, not only the exit code)
+- [x] #7 otgw-bench-tester flashes that build (the stacked build with TASK-3423), checks the unit reports the githash, and shows on a real record (local download) with SAT on that sat/solar_gain_sun_elevation carries set. One line in the build ledger; the bench-tester ticks this AC itself
+- [x] #8 The trace line SAT: sun elevation set to ... (SATcontrol.ino 3497, recorded by default, AC1 path 3) reaches telnet only: a host test on the real satHandleSunElevation text with the real mute and tee code is red on the code before the fix and green on the fix, and the bench run of AC7 shows on the device that one sat/sun_elevation command leaves no such line in the recording
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -82,3 +82,9 @@ AC6 partial (host gates only; AC6 stays open until the stacked build): python ev
 
 2026-12-12 otgw-poc-dev, AC5 rows count (coordinator GO, local pulls only, one process BelowNormal, 2329 s, no server access, no value printed, 0 decode errors, build lock never seen). Six of eight stored units hold numeric sat/solar_gain_sun_elevation values, first to last day 2026-12-05 to 2026-12-11, all of them publishes, 0 incoming commands, 0 recorded as set. Unique stored RECORDS (rows) holding at least one numeric elevation value: 16687, and EVENTS: 16687, so one event per row in every one of the six units (the per-unit table of rows and events is in the local evidence file ac5b_result_table.txt and went to the coordinator for Robert; it is left out of this public task file because the remote telemetry skill says per-unit numbers stay local). The two other units hold none (one has its single elevation event as set, the bench command). Records scanned in the six units: 258766 after removing duplicate rows; the first scan (events) and this one (rows) agree record for record per unit. Weather lat or lon with an extra topic segment off the 0.1 grid: 0 everywhere. Limits: only what the local pulls hold (1 to 6 pulls per unit, not the 30 days kept on the server). Evidence: OTGW-poc-dev-evidence/2026-12-12/coord_count/ac5b_result_table.txt, ac5b_rows_scan.json, ac5b_gate.txt, ac5b_rows_scan.py.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Sun elevation is recorded as set on the real recorder paths, with synthetic-day, decoder and stored-data evidence; build and bench command-side evidence are in OTGW-field-data/_builds/2.0.0-beta.628+9ab7a89.md. Waiver for AC7's remaining publish-side field check: Robert, 2026-12-14, 'Je mag AC beoordelen, en als het triviaal is, of een fieldtest waarop je wacht mag je het afsluiten'. Waived AC text: AC7 requires a real record with SAT on showing sat/solar_gain_sun_elevation carries set. Remaining risk: the command side is proven on hardware, the automatic publish side is proven only by host tests. Follow-up task: none.
+<!-- SECTION:FINAL_SUMMARY:END -->

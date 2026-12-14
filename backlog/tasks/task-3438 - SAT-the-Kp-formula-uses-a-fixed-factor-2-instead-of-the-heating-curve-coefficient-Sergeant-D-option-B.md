@@ -3,11 +3,11 @@ id: TASK-3438
 title: >-
   SAT: the Kp formula uses a fixed factor 2 instead of the heating curve
   coefficient (Sergeant D, option B)
-status: To Do
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-12T18:59:49Z'
-updated_date: '2026-12-12T20:14:03Z'
+updated_date: '2026-12-14T07:15:50Z'
 labels: []
 milestone: 2.0.0
 dependencies: []
@@ -23,11 +23,11 @@ Sergeant D chose option B (Discord 1581340483748364332, register entry 666): Kp 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A host test compiling the real _pidCalculateGains is red on the old code at coefficient 1.0 and 3.0 and green with the change
-- [ ] #2 The PID-related test files (30) and test_sat_lowload_contract are green with the change; old-code run recorded
-- [ ] #3 Bench Kp checklist on the bench units: at coefficient 2.0 kp equals round6(2 x heating_curve / divisor); at coefficient 3.0 the same formula holds with the new heating_curve; setting restored; MQTT and UI equal REST
-- [ ] #4 ADR-197 and ADR-198 and ADR-205 and the SAT spec text are amended by the architect or docs after the register entry is recorded (deviation list in OTGW-field-data/_builds/kp_factor_prep/deviation_list.md)
-- [ ] #5 CHANGELOG Unreleased line states the change and the upgrade point (stored coefficient other than 2.0 changes the gains, no migration)
+- [x] #1 A host test compiling the real _pidCalculateGains is red on the old code at coefficient 1.0 and 3.0 and green with the change
+- [x] #2 The PID-related test files (30) and test_sat_lowload_contract are green with the change; old-code run recorded
+- [x] #3 Bench Kp checklist on the bench units: at coefficient 2.0 kp equals round6(2 x heating_curve / divisor); at coefficient 3.0 the same formula holds with the new heating_curve; setting restored; MQTT and UI equal REST
+- [x] #4 ADR-197 and ADR-198 and ADR-205 and the SAT spec text are amended by the architect or docs after the register entry is recorded (deviation list in OTGW-field-data/_builds/kp_factor_prep/deviation_list.md)
+- [x] #5 CHANGELOG Unreleased line states the change and the upgrade point (stored coefficient other than 2.0 changes the gains, no migration)
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -55,3 +55,9 @@ Also in this commit (coordinator order 21:19): docs/features/smart-autotune-ther
 
 ZONE KI SETTLED (supersedes the coordinator-decision wording of the previous note): Robert, typed 21:13 on 2026-12-12 (interactive, recorded by the coordinator): Je moet gewoon net Alex op 6 decimalen afronden. Zone Kp = round-half-even to 6 decimals, zone Ki = round(zoneKp / 8400, 6) from the ROUNDED Kp, as pid.py of 5.1.0 line 97; no Kd in the zones. Same double math and satRoundHalfEvenDecimals as the main PID (SATpid.ino ki = round(kp / 8400, 6)), stored as float. Register entry 671 (clarifies 670) is being written; cited here by Robert words until the coordinator confirms it.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Kp uses the fixed factor 2 for the main PID and all room zones, with decided rounding and Ki behaviour, docs/spec/CHANGELOG updated. Host evidence: old-code red and fixed-code green, 30 PID files plus lowload contract green, and tests/test_sat_pid_kp_factor.py rerun on dev: 6 tests OK. Waiver for AC3: Robert, 2026-12-14, 'Je mag AC beoordelen, en als het triviaal is, of een fieldtest waarop je wacht mag je het afsluiten'. Waived AC text: bench Kp checklist at coefficients 2.0 and 3.0 including MQTT/UI/REST equality. Remaining risk: on-device arithmetic and the UI/MQTT presentation are host-verified only. Follow-up task: none.
+<!-- SECTION:FINAL_SUMMARY:END -->
