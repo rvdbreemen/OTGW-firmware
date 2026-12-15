@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-14T21:30:02Z'
-updated_date: '2026-12-14T21:53:12Z'
+updated_date: '2026-12-15T06:40:37Z'
 labels: []
 milestone: 2.0.0
 dependencies: []
@@ -36,10 +36,10 @@ Impact: a false diagnostic on MQTT and in the web UI at nearly every PWM ON phas
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Reproduced from the local telemetry bundle: a STUCK_OFF publish with pwm=1, cs>30 and flame=0 within 60 s of an ON-phase start, followed by HEALTHY within 180 s after ignition; counts recorded in the task.
-- [ ] #2 Root cause confirmed in code: the 5 min no-flame test counts from the last flame-off edge instead of the current heat request (SATcontrol.ino:6460-6484, SATcycles.ino:1123); recorded with file:line.
-- [ ] #3 STUCK_OFF is only published when the current heat request (PWM ON phase start or a CS above the cold cutoff) has had no flame for 5 min; host test red on the old code, green on the fix.
-- [ ] #4 A real stuck-off (no flame 5 min into the ON phase) still publishes STUCK_OFF; a host test covers it.
+- [x] #1 Reproduced from the local telemetry bundle: a STUCK_OFF publish with pwm=1, cs>30 and flame=0 within 60 s of an ON-phase start, followed by HEALTHY within 180 s after ignition; counts recorded in the task.
+- [x] #2 Root cause confirmed in code: the 5 min no-flame test counts from the last flame-off edge instead of the current heat request (SATcontrol.ino:6460-6484, SATcycles.ino:1123); recorded with file:line.
+- [x] #3 STUCK_OFF is only published when the current heat request (PWM ON phase start or a CS above the cold cutoff) has had no flame for 5 min; host test red on the old code, green on the fix.
+- [x] #4 A real stuck-off (no flame 5 min into the ON phase) still publishes STUCK_OFF; a host test covers it.
 - [ ] #5 Bench: the bench-tester runs at least one PWM ON phase on .63 with a successful ignition and the log shows no STUCK_OFF at the phase start; evidence line in the build ledger.
 - [ ] #6 After the fix the same 53 h window (or the bench log) shows 0 STUCK_OFF publishes at the phase start while the ignition succeeds.
 <!-- AC:END -->
@@ -72,4 +72,46 @@ Evidence:
 - python evaluate.py --quick: 114 checks, 107 passed, 0 failed, 7 info.
 - Offline replay of the same 53 h telemetry window through the two rules (ticks: cs, ch, flame; counts only): old rule 84 STUCK_OFF episodes, new rule 0, so no genuine 5 min no-flame request existed in that window.
 - Still open for AC #5/#6: the bench run on .63 and the post-fix check on the bench log.
+
+Diff review (independent reviewer, refute lens) resolved:
+- Request signal: now the last command on the bus (CH=1, CS above satColdThreshold) with _sat_chSentValid, so a band pause (CH=0) ends it and a cache reset plus a later MM= cannot resurrect a stale CH=1.
+- Warm-up: the clock runs during the tracker's first 6 samples, so a boot-time request is not timed 3 min late.
+- DHW between ticks: the request breaks on every loop pass at dhwBitNow, not only in the DHW control tick.
+- Thermal-safe early return (tracker never runs there): pre-existing, out of scope, filed as TASK-3442.
+- satCapRepeatCS() writes a capped CS into the cache before the enqueue result (pre-existing, TASK-1924): accepted, the wrong direction is a false negative only.
+- Rollover: the 5 min test uses unsigned age differences and min(), so the wrap cannot select the older stamp.
+
+Bench step queued 2026-12-14 23:05 CET: no coordinator or otgw-bench-tester session is available (agent://peers shows none). The order is written to OTGW-field-data/_comms/bench_request_3440_eff87a8_2026-12-14.md (build 2.0.0-beta.630+eff87a8, artifact path, behaviour, ledger). AC #5 and #6 stay open until the bench line exists; the commit eff87a8 stays local (not pushed) and no alpha zip is posted before that.
+
+HANDOVER (2026-12-15, session of task 3440) — pick this up when a bench-tester or the coordinator is back.
+
+STATE: In Progress, assignee @claude. AC #1-#4 ticked with evidence, AC #5 (bench) and #6 (post-fix window/bench log) open. Everything else is done: fix committed, tests red on the old code and green on the fix, evaluate.py --quick 0 FAIL, esp32-combo built, ledger and bench order written.
+
+WHERE THINGS ARE
+- Lane worktree: D:/Users/Robert/Documents/GitHub/RvdB/wt-3440-rebase, branch lane/task-3440, based on origin/dev 67b73573a. Lane HEAD 2dfb8c816. Commits: TASK-3440 b9df7caf1, then 54bd426-equivalent docs commits; the six original commits were cherry-picked from the diverged local dev and nothing else from that branch was carried.
+- Build: 2.0.0-beta.630+2dfb8c8 (esp32-combo). Artifact: wt-3440-rebase/build/OTGW-firmware-esp32-combo-2.0.0-beta.630+2dfb8c8-flash.zip (6.99 MB, 2026-12-15 00:56). The .ino.bin sits next to it.
+- Ledger: OTGW-field-data/_builds/2.0.0-beta.630+2dfb8c8.md with the build line. The earlier builds are superseded and say so: 2.0.0-beta.630+eff87a8.md and +337c0bf.md each carry a superseded-by row (the new buildledger label mechanism was exercised live here).
+- Bench order: OTGW-field-data/_comms/bench_request_3440_2dfb8c8_2026-12-15.md (the TASK-3447 order from agent 37168 waits in the same folder; one bench run can cover both).
+- Report of the window replay: earlier notes in this task (old rule 84 STUCK_OFF episodes, new rule 0, counts only).
+
+FOR THE BENCH-TESTER (AC #5, #6)
+1. Flash the artifact above on .63 through the coordinator's usual route. Confirm api/v2/device/info says 2.0.0-beta.630+2dfb8c8 and the unit is healthy. Any flash method the tester selects; do not safeboot-OTA an unmigrated unit (check the build log's app size against ADR-191's 2,240 KiB slot).
+2. SAT enabled, PWM mode, gas boiler. Capture telnet and MQTT sat/flame_status across one PWM ON phase.
+3. At the phase start (tick: mode=2, pwm=1, cs=55, flame=0): no sat/flame_status=STUCK_OFF in the first 5 minutes of the request; HEALTHY once the boiler ignites.
+4. Negative control: a request that stays without a flame for 5 minutes must still publish STUCK_OFF.
+5. Append bench and soak lines to the ledger, then tick AC #5 and #6 from those lines. A different binary than the one benched needs its own build line and bench run, or a waiver with Robert's words.
+
+AFTER A PASSING BENCH (developer)
+1. Record the bench/soak lines in the task, tick AC #5/#6, write the final summary and set Done.
+2. Commit the task file in the lane. The Done/notes commit changes only backlog files; the binary is the same, so the rebuild follows the same-binary rule and needs a range-diff line (buildledger add ... build ... --range-diff <path>), per TASK-3309.
+3. Push: `git push origin lane/task-3440:dev` only if origin/dev is still 67b73573a (fast-forward). If origin/dev moved, rebase the lane, rebuild, add a new build line and ask for a new bench run — the zip githash must equal HEAD for scripts/discord-post-build.sh.
+4. Post: bash scripts/discord-post-build.sh -m "TASK-3440: SAT flame status counts the 5 min no-flame time inside the current heat request". Discord restriction in force (2026-12-15, via 39196): only Robert by DM, no posts or replies in other channels and no other Discord contact — so hold the #alpha-testing post and the zip post until Robert says otherwise by DM. Push itself is not a Discord action.
+5. Finish the lane: after the push, verify `git cherry origin/dev lane/task-3440`, delete the lane branch locally and on the remote, remove api worktree; a leftover directory goes to RvdB/OTGW-worktree-leftovers, never a blind delete.
+
+ENVIRONMENT RIGHT NOW
+- No bench-tester and no coordinator session. A watcher (service peer-watch4) logs the session directory every 60 s and raises PEERS-CHANGED when a new session appears; check that the new session is the bench-tester before acting.
+- Root dev in the main tree is another session's active line (TASK-3447, HEAD e1332ff1f and moving). Do not restack other lanes; my only lane is lane/task-3440.
+- This handover sits in the main tree's copy of the task file; the lane's copy gets the final notes at Done time.
+
+Correction to the handover above: step 5 reads 'remove the lane worktree' (after git cherry confirms the work landed), not 'remove api worktree'.
 <!-- SECTION:NOTES:END -->
