@@ -24,8 +24,8 @@ Review finding of the 0.9.0 plan: Service.aggregate_row caches the aggregate for
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A check right after a job run reads that run: red test first (cache not dropped)
-- [ ] #2 Or: cache age visible in the API and documented
+- [x] #1 A check right after a job run reads that run: red test first (cache not dropped)
+- [x] #2 Or: cache age visible in the API and documented
 <!-- AC:END -->
 
 ## Closure

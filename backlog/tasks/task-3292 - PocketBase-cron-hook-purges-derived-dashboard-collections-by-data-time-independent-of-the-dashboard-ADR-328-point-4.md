@@ -25,10 +25,10 @@ ADR-328 (Proposed) point 4, ADR-302 decision 4 'verified on the server'. Today o
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Server test with the dashboard stopped: rows older than their limit are gone after the hook runs; a mutant that purges only batches fails it
-- [ ] #2 Purge uses the data time (hour, start, day), shown by a backfilled row created now with an old data time being removed
-- [ ] #3 Deployed to the collection point; docker logs show the cron line
-- [ ] #4 The hook change is deployed only after Robert's word and with a PocketBase restart done in a quiet slot that is outside the TASK-3354 measurement windows, with backup, rollback and guard fields read before and after
+- [x] #1 Server test with the dashboard stopped: rows older than their limit are gone after the hook runs; a mutant that purges only batches fails it
+- [x] #2 Purge uses the data time (hour, start, day), shown by a backfilled row created now with an old data time being removed
+- [x] #3 Deployed to the collection point; docker logs show the cron line
+- [x] #4 The hook change is deployed only after Robert's word and with a PocketBase restart done in a quiet slot that is outside the TASK-3354 measurement windows, with backup, rollback and guard fields read before and after
 <!-- AC:END -->
 
 ## Implementation Notes

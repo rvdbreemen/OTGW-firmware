@@ -25,10 +25,10 @@ ADR-328 (Proposed) point 1. delete-day (otgw_dash_routes.pb.js:60-76) and delete
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 After delete-day, no dash_hot, dash_series or dash_decode_cache row of that telemetry ID and none of its dash_unit_stats rows of the deleted hours remains; after delete-all, no derived row of that ID remains except in dash_aggregates, which stays and expires 2 days after generated_at (ADR-342; Robert, 'A: zoals gebouwd', interactive, question 13) (route test)
-- [ ] #2 An error injected after the batch delete rolls back batches and derived rows together; a mutant that deletes derived rows outside the transaction fails the test
-- [ ] #3 Deployed to the collection point with a code-only backup first: the two live files that the deploy overwrites (otgw_dash_lib.js and otgw_dash_routes.pb.js) copied into a new folder _deploy_backup_<date> in the recorder folder on the NAS, no pb_data copy and no telemetry in it; the guard fields and the container start time and restart count are read before and after, and the first log line 'otgw derived retention: deleted {...}' is read after (ADR-328 point 2)
-- [ ] #4 The hook change is deployed only after Robert's word and with a PocketBase restart done in a quiet slot that is outside the TASK-3354 measurement windows, with backup, rollback and guard fields read before and after
+- [x] #1 After delete-day, no dash_hot, dash_series or dash_decode_cache row of that telemetry ID and none of its dash_unit_stats rows of the deleted hours remains; after delete-all, no derived row of that ID remains except in dash_aggregates, which stays and expires 2 days after generated_at (ADR-342; Robert, 'A: zoals gebouwd', interactive, question 13) (route test)
+- [x] #2 An error injected after the batch delete rolls back batches and derived rows together; a mutant that deletes derived rows outside the transaction fails the test
+- [x] #3 Deployed to the collection point with a code-only backup first: the two live files that the deploy overwrites (otgw_dash_lib.js and otgw_dash_routes.pb.js) copied into a new folder _deploy_backup_<date> in the recorder folder on the NAS, no pb_data copy and no telemetry in it; the guard fields and the container start time and restart count are read before and after, and the first log line 'otgw derived retention: deleted {...}' is read after (ADR-328 point 2)
+- [x] #4 The hook change is deployed only after Robert's word and with a PocketBase restart done in a quiet slot that is outside the TASK-3354 measurement windows, with backup, rollback and guard fields read before and after
 <!-- AC:END -->
 
 ## Implementation Notes

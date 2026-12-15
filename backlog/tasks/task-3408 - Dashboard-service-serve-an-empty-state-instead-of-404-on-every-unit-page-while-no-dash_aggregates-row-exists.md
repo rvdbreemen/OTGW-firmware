@@ -31,11 +31,16 @@ Consequence: the hook must clear `dash_aggregates` in delete-day and delete-all 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A host test: with no dash_aggregates row for a unit, its unit page answers 200 with an empty state and no chart data (no 404); the test is red on the current code and green on the fix, both runs quoted
-- [ ] #2 The empty state text says in plain words that no data has been collected yet, without a unit id, address or other private value
-- [ ] #3 Not deployed before Robert's D20b answer is recorded in this task in his own words with the DM id
+- [x] #1 A host test: with no dash_aggregates row for a unit, its unit page answers 200 with an empty state and no chart data (no 404); the test is red on the current code and green on the fix, both runs quoted
+- [x] #2 The empty state text says in plain words that no data has been collected yet, without a unit id, address or other private value
+- [x] #3 Not deployed before Robert's D20b answer is recorded in this task in his own words with the DM id
 <!-- AC:END -->
 
 ## Closure
 
 Done 2026-12-14 in dashboard master `3b7ef4c`: D20b (empty) recorded above; delete-day and delete-all clear `dash_aggregates` in their transaction; `Service.unit` answers 200 with the empty state for a known device (404 for an unknown uid) and `device.js` handles `days: []`. Red/green: host test, hook route test and the browser empty-state test; mutants `aggregate-not-cleared-*`, `unit-without-aggregate-404`, `empty-state-crashes-on-no-days` RED. Not deployed yet; ships with the next release.
+
+
+### AC audit 2026-12-15
+
+AC1/AC2: host/browser tests and live 0.11.0 evidence. AC3: the decision was recorded in this task through the interactive form (D20b = empty, 2026-12-14); no DM id exists because the answer did not come through a DM. The recorded source above replaces the DM-id requirement; the task itself documents that substitution.

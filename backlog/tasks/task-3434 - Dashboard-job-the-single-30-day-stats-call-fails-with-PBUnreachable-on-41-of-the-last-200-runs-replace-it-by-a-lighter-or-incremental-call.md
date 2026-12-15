@@ -78,3 +78,7 @@ Step 7 (2026-12-12 16:42 laptop), dashboard builds e9b5d3d (tolerant created par
 ## Closure
 
 Superseded 2026-12-14 by TASK-3439 (ADR-002): the 30-day \`/api/otgw-dash/stats\` call and its route are removed; per-unit hour queries replaced it.
+
+### AC audit 2026-12-15
+
+No AC is ticked: this task was closed as **superseded** by TASK-3439 (ADR-002), which removed the 30-day stats call; the measurement/deploy ACs are obsolete rather than met. The closure text above records the supersession.

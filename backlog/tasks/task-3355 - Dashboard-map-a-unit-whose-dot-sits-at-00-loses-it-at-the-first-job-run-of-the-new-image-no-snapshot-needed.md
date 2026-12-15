@@ -24,8 +24,8 @@ Review finding of the 0.9.0 plan: map_location treats 0,0 as not set, so an exis
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Decision: silent hide or visible reason on the device page
-- [ ] #2 If a reason is shown: red test first, no coordinates in the text
+- [x] #1 Decision: silent hide or visible reason on the device page
+- [x] #2 If a reason is shown: red test first, no coordinates in the text
 <!-- AC:END -->
 
 ## Closure

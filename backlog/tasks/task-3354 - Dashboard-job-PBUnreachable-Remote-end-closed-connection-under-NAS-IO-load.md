@@ -22,8 +22,8 @@ Since 2026-12-09 04:03Z the dashboard job fails intermittently with PBUnreachabl
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Root cause of the closed connections named (PocketBase side or NAS IO), with evidence
-- [ ] #2 Decision recorded: retry/backoff, page size, or leave to the NAS fix
+- [x] #1 Root cause of the closed connections named (PocketBase side or NAS IO), with evidence
+- [x] #2 Decision recorded: retry/backoff, page size, or leave to the NAS fix
 <!-- AC:END -->
 
 ## Implementation Notes

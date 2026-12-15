@@ -24,8 +24,8 @@ Review finding of the 0.9.0 plan: in the rehearsal a settings-only unit gained a
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Aggregate carries counts per reason (opt-out, 0,0, from settings), red test first
-- [ ] #2 No coordinates and no unit ids in the new fields
+- [x] #1 Aggregate carries counts per reason (opt-out, 0,0, from settings), red test first
+- [x] #2 No coordinates and no unit ids in the new fields
 <!-- AC:END -->
 
 ## Closure

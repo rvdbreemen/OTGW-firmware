@@ -3,7 +3,7 @@ id: TASK-3404
 title: >-
   Dashboard: visible degraded signal when the hot pass fails 3 passes in a row
   (follow-up of TASK-3403 AC6)
-status: Done
+status: In Review
 assignee: []
 created_date: '2026-12-11T09:27:41Z'
 updated_date: '2026-12-14T21:01:18Z'
@@ -23,10 +23,10 @@ Follow-up of TASK-3403 AC6, approved by the coordinator on 2026-12-11. In the in
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A test that is red on dashboard 0.9.6 and green on the fix: three failed hot passes in a row set a visible degraded signal; one or two failed passes do not; the first good pass clears it. Quote the test names and the red and green counts.
+- [x] #1 A test that is red on dashboard 0.9.6 and green on the fix: three failed hot passes in a row set a visible degraded signal; one or two failed passes do not; the first good pass clears it. Quote the test names and the red and green counts.
 - [ ] #2 The signal is visible to a person looking at the dashboard, not only to someone reading /api/jobs: a screenshot taken with synthetic data on a test instance shows it set and cleared, and the live dashboard shows no signal while passes succeed.
-- [ ] #3 The guard and the commit logic are unchanged: the diff against 0.9.6 touches no guard or commit code, and the files touched are listed in the Final Summary.
-- [ ] #4 Deployed under the standing deploy gate with a backup and rollback line and the guard fields equal before and after; PocketBase untouched.
+- [x] #3 The guard and the commit logic are unchanged: the diff against 0.9.6 touches no guard or commit code, and the files touched are listed in the Final Summary.
+- [x] #4 Deployed under the standing deploy gate with a backup and rollback line and the guard fields equal before and after; PocketBase untouched.
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -40,3 +40,8 @@ Follow-up of TASK-3403 AC6, approved by the coordinator on 2026-12-11. In the in
 ## Closure
 
 Closed 2026-12-14: landed and live. `hot_degraded`/`hot_fail_streak` in /api/jobs and /healthz; a signal only.
+
+
+### AC audit 2026-12-15
+
+AC1/AC3/AC4 met: tests and mutants for hot_degraded/hot_fail_streak, guard/commit untouched, deployed 0.9.7. AC2 is NOT met: the dashboard UI has no hot-pass degraded signal; `frontend/assets/stats.js` shows the job-run `job.degraded` (TASK-3439), not `hot.degraded`. The task said "not only /api/jobs". Status reopened to In Review for the visible signal.

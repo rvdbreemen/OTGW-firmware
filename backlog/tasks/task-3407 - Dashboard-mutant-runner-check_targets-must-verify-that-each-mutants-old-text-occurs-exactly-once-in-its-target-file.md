@@ -23,9 +23,9 @@ Found by dashboard-builder on 2026-12-11: two PocketBase mutants (state-hook-ign
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 check_targets() fails when the old text of a mutant occurs 0 times or more than 1 time in its target file, and names the mutant and the count
-- [ ] #2 A test is red on a stale mutant (old text not found) and on an ambiguous one (old text found twice), and green on the current mutant list; the red and green runs are quoted with counts
-- [ ] #3 The current full mutant list passes the new check; the number of mutants checked is quoted
+- [x] #1 check_targets() fails when the old text of a mutant occurs 0 times or more than 1 time in its target file, and names the mutant and the count
+- [x] #2 A test is red on a stale mutant (old text not found) and on an ambiguous one (old text found twice), and green on the current mutant list; the red and green runs are quoted with counts
+- [x] #3 The current full mutant list passes the new check; the number of mutants checked is quoted
 <!-- AC:END -->
 
 ## Closure
