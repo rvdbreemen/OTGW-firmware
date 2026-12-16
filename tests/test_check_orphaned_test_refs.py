@@ -170,10 +170,15 @@ class TestMode(TempRepo):
         self.assertIn("warning", err)
 
     def test_auto_mode_follows_the_refuse_date(self):
-        rc, err = self.check("--today", "2026-12-15")
+        # The refuse date moves (coordinator decision), so the test reads it from the script instead of hard-coding it.
+        import datetime, re
+        with open(SCRIPT, encoding="utf-8") as fh:
+            refuse_from = re.search(r'^REFUSE_FROM = "(\d{4}-\d{2}-\d{2})"', fh.read(), re.M).group(1)
+        day_before = (datetime.date.fromisoformat(refuse_from) - datetime.timedelta(days=1)).isoformat()
+        rc, err = self.check("--today", day_before)
         self.assertEqual(rc, 0, err)
         self.assertIn("legacyCounterName", err)
-        rc, err = self.check("--today", "2026-12-16")
+        rc, err = self.check("--today", refuse_from)
         self.assertEqual(rc, 1, err)
         self.assertIn("push refused", err)
 

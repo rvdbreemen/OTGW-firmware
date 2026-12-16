@@ -46,7 +46,9 @@ import subprocess
 import sys
 
 ZERO = "0" * 40
-REFUSE_FROM = "2026-12-16"   # earliest date the push may be refused; see the module docstring
+# Moved from 2026-12-16 to 2026-12-23 by the coordinator review of 2026-12-16: the switch to refuse needs the
+# false-alarm overview of the first week and the coordinator's confirmation, and neither existed on 2026-12-16.
+REFUSE_FROM = "2026-12-23"   # earliest date the push may be refused; see the module docstring
 TOKEN = re.compile(r"[A-Za-z_][A-Za-z0-9_]{5,}")
 TEST_PATHS = ("tests", "test/host")
 ALLOW_DEFAULT = "scripts/orphaned_test_refs.allow"
