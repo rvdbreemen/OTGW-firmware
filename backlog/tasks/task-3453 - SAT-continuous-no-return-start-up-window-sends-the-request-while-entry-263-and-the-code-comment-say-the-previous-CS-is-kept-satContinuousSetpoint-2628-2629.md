@@ -1,0 +1,40 @@
+---
+id: TASK-3453
+title: >-
+  SAT continuous no-return start-up window sends the request while entry 263 and
+  the code comment say the previous CS is kept (satContinuousSetpoint
+  :2628/:2629)
+status: To Do
+assignee: []
+created_date: '2026-12-16T06:52:57Z'
+updated_date: '2026-12-16T09:04:29Z'
+labels:
+  - sat
+milestone: 2.0.0
+dependencies: []
+ordinal: 1368000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Found by the ADR-332 second reader (2026-12-16). At origin/dev b600c9e57 satContinuousSetpoint (SATcontrol.ino:2624) in the no-return start-up window (no return temperature and not yet a no-return boiler, :2629) returns satApplyContinuous(pidOutput, previousCS), and that function returns pidOutput as soon as the flame is off (:2583-2584). The comment at :2628 says it keeps the previous CS, as the PWM start does (:1741). Register entry 263 (maintainer decision, 2026-11-04) says the flame-off hold keeps the previous CS in that window, as thermo-nova 7beaaf5 heating_control.py:392-395. Entry 263 does not say whether it covers the continuous mode. Decision needed first: does entry 263 cover continuous? If yes, the code is a bug; if no, the comment is wrong. Related: ADR-332 OQ5, ADR-305.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+PLAN only, no code. 1. Ask Robert (entry 263 is his decision) whether entry 263 covers the continuous mode, through the coordinator by DM. 2. If yes: change :2629 to keep previousCS (the same value the PWM branch keeps), host test on the real satContinuousSetpoint red on old code and green on the fix, check the 20 s flood (:1969-1971) and ADR-305 start sequence entries 344, 347, 348 for interaction. 3. If no: correct the comment at :2628 and the Context of ADR-332, no firmware behaviour change. 4. Either way record the decision in the task and the register if Sergeant D is involved.
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-16: Sergeant D answered Q-MINSP3 = A (register entry 672, Discord 1582683110045384735, a one-letter reply read as option A as worded): on the pre-flame paths without a start hold the CS is max(cold setpoint, user minimum start setpoint).
+
+Effect on this task: entry 672 does not decide the continuous no-return start-up window. Entry 263 (maintainer decision: the previous CS is kept in that window) is not changed by it; whether entry 263 covers continuous mode (comment at SATcontrol.ino:2628, code sends the request at :2629) stays Robert's decision (ADR-332 OQ5).
+
+If Robert decides entry 263 covers continuous mode, the previous CS is kept in the window and the minimum start setpoint floor of entry 672 does not apply there (branches 3 and 6 stay unfloored, ADR-332 Must Not). If not, the comment is wrong and the continuous no-return window falls under the floor of entry 672. Agent: Claude (otgw-architect), 2026-12-16.
+
+Correction to the third note above (2026-12-16): its sentence that the continuous no-return window 'falls under the floor of entry 672' if entry 263 does not cover continuous mode is the architect's reading only, not a decision. Branches 3 and 6 (the no-return start-up windows) stay unfloored until Sergeant D says otherwise (ADR-332 Must Not). Do not implement a floor there from the notes. Agent: Claude (otgw-architect), 2026-12-16.
+<!-- SECTION:NOTES:END -->

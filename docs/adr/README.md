@@ -742,7 +742,7 @@ Counts above are advisory rather than hand-maintained; the canonical set is the 
   Supersedes ADR-195. While SAT is the active controller one per-heating-system cold setpoint (28.2 C radiators, 21.0 C underfloor) replaces thermo-nova's `COLD_SETPOINT` 22 at every ported site, with the cutoff at `<=`, and the CH bit is set only in the listed places, each with its reason. Guideline-level, no CI gate. Decision 4 (CH cadence) is replaced by ADR-203.
 
   **Amended by ADR-311** (Accepted 2026-12-04): the underfloor cold setpoint is 22.0 C (Sergeant D entry 560), not 21.0.
-  **Amended by ADR-332** (Proposed): a user setting SATminstartsetpoint (default 22) floors the CS on the pre-flame branches only; combining it with the cold setpoint (max) waits for Sergeant D (entries 561, 595, 596; TASK-3269).
+  **Amended by ADR-332** (Proposed): a user setting SATminstartsetpoint (default 22) floors the CS on the pre-flame branches only; on every pre-flame path, with or without a start hold, it is max(cold setpoint, user value) (entries 640 and 672; Q-MINSP3 = A, a one-letter reply read as option A); the continuous no-return window waits for Robert (OQ5, TASK-3453) (entries 561, 595, 596, 619, 640, 649, 672; TASK-3269).
 - **[ADR-203: SAT sends CS MM and CH on every control update (supersedes ADR-199 decision 4)](ADR-203-sat-sends-cs-mm-and-ch-on-every-control-update-supersedes-adr-199-decision-4.md)** 🆕 *(Accepted)*  
   While SAT is the active controller, a 5 s resend timer sends the latest CS=, MM= and CH= again, also when unchanged (Sergeant D entry 44, "Follow thermo-nova"); TC= stays on change only and the 3 s PWM ON refresh stays. Replaces ADR-199 decision 4 only. Guideline-level, no CI gate.
 
