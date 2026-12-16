@@ -1,5 +1,5 @@
 ---
-id: "ADR-348"
+id: "ADR-352"
 title: "SAT ships no 7-day curve advice: the advice of ADR-310 and the reset command of ADR-331 are removed (supersedes ADR-310 and ADR-331)"
 status: "Proposed"
 date: "2026-12-16"
@@ -38,7 +38,7 @@ format: "canonical"
 
 <!-- markdownlint-disable MD025 -->
 
-# ADR-348 SAT ships no 7-day curve advice: the advice of ADR-310 and the reset command of ADR-331 are removed (supersedes ADR-310 and ADR-331)
+# ADR-352 SAT ships no 7-day curve advice: the advice of ADR-310 and the reset command of ADR-331 are removed (supersedes ADR-310 and ADR-331)
 
 ## Status
 

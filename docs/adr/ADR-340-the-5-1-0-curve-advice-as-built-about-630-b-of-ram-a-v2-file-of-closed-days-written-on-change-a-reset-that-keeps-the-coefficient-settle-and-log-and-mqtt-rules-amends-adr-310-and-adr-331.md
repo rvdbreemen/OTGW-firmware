@@ -14,7 +14,7 @@ related:
   - "ADR-101"
   - "ADR-310"
   - "ADR-331"
-  - "ADR-348"
+  - "ADR-352"
 topics:
   - "sat"
   - "curve-advice"

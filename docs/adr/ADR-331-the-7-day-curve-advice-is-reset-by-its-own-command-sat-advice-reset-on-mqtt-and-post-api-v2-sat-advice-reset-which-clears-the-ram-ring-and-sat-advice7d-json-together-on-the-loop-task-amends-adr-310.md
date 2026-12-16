@@ -11,7 +11,7 @@ supersedes: []
 superseded_by: null
 related:
   - "ADR-340"
-  - "ADR-348"
+  - "ADR-352"
 topics:
   - "sat"
   - "curve-advice"

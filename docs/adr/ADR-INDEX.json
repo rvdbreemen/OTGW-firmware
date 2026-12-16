@@ -15079,9 +15079,9 @@
       }
     },
     {
-      "id": "ADR-348",
+      "id": "ADR-352",
       "title": "SAT ships no 7-day curve advice: the advice of ADR-310 and the reset command of ADR-331 are removed (supersedes ADR-310 and ADR-331)",
-      "path": "ADR-348-sat-ships-no-7-day-curve-advice-the-advice-of-adr-310-and-the-reset-command-of-adr-331-are-removed-supersedes-adr-310-and-adr-331.md",
+      "path": "ADR-352-sat-ships-no-7-day-curve-advice-the-advice-of-adr-310-and-the-reset-command-of-adr-331-are-removed-supersedes-adr-310-and-adr-331.md",
       "format": "canonical",
       "status": "Proposed",
       "date": "2026-12-16",
@@ -23809,7 +23809,7 @@
     },
     {
       "source": "ADR-310",
-      "target": "ADR-348",
+      "target": "ADR-352",
       "type": "related",
       "resolved": true
     },
@@ -24343,7 +24343,7 @@
     },
     {
       "source": "ADR-331",
-      "target": "ADR-348",
+      "target": "ADR-352",
       "type": "related",
       "resolved": true
     },
@@ -24583,7 +24583,7 @@
     },
     {
       "source": "ADR-340",
-      "target": "ADR-348",
+      "target": "ADR-352",
       "type": "related",
       "resolved": true
     },
@@ -24780,19 +24780,19 @@
       "resolved": true
     },
     {
-      "source": "ADR-348",
+      "source": "ADR-352",
       "target": "ADR-310",
       "type": "related",
       "resolved": true
     },
     {
-      "source": "ADR-348",
+      "source": "ADR-352",
       "target": "ADR-331",
       "type": "related",
       "resolved": true
     },
     {
-      "source": "ADR-348",
+      "source": "ADR-352",
       "target": "ADR-340",
       "type": "related",
       "resolved": true
