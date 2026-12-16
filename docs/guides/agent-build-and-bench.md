@@ -157,6 +157,10 @@ heap-frag soak, TASK-934):
   after the heap recovers to HEALTHY and re-enters the tier (they share
   `getHeapHealth()`'s internal state, which the reset deliberately does not touch).
 
+## Forcing the TLS refusal path (TASK-3429, prerelease builds only)
+
+`POST /api/v2/debug/psramhold?leave=N` (admin) holds PSRAM until at most N bytes stay free (N at least 1024); add `&caps=internal` to hold internal RAM instead (N at least 18432, one block of 16384 B stays free so a REST call still answers). `POST /api/v2/debug/psramhold?release=1` frees both pools; a reboot frees them too; there is no timer, so always end the arm with `release=1` in a finally step and check the answer shows 0 held blocks. `GET /api/v2/health` has `psram_maxblk`, the largest free PSRAM block (0 without PSRAM). Close the web UI tabs on the unit first: while internal RAM is held, the ADR-300 admission rule refuses a second request. The recipe is TASK-3429 AC5 (bench-tester only, .63).
+
 ## Measurements run on the NAS (Robert, 2026-11-21)
 
 All measurements against a unit run as jobs on the NAS (terradisk, 192.168.88.36, `ssh terradisk`), never on

@@ -132,6 +132,10 @@ paths:
                       heap:
                         type: integer
                         description: Free heap memory in bytes
+                      psram_maxblk:
+                        type: integer
+                        example: 1966080
+                        description: Largest free PSRAM block in bytes (heap_caps_get_largest_free_block with MALLOC_CAP_SPIRAM); 0 on a board without PSRAM
                       rest_max_inflight:
                         type: integer
                         example: 4

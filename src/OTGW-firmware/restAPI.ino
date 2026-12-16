@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.0-beta.640
+**  Version  : v2.0.0-beta.641
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -2384,6 +2384,126 @@ static void handleDebugCbufProbe(const char words[][API_WORD_LEN], uint8_t wc, H
   }
   restFinalize();
 }
+
+// TASK-3429: POST /api/v2/debug/psramhold, prerelease builds only. Holds memory so the bench can force the TLS allocator into its
+// refusal path (TASK-3001 AC3): ?leave=N holds PSRAM until at most N bytes stay free, ?leave=N&caps=internal does the same for
+// internal RAM (floor 18432 B, one block of 16384 B stays free), ?release=1 frees both pools. A reboot frees them too. No timer.
+// Held blocks form a singly linked list through the blocks themselves, so the bookkeeping needs no heap.
+// TASK-3429 hold core begin (the host test cuts this region out and compiles it as it is)
+struct RestHoldPool { void* head; uint32_t blocks; uint32_t bytes; };
+static RestHoldPool g_holdPsram = { nullptr, 0, 0 };
+static RestHoldPool g_holdInt   = { nullptr, 0, 0 };
+static const uint32_t REST_HOLD_PSRAM_MIN_LEAVE = 1024;    // PSRAM that stays for other users while held
+static const uint32_t REST_HOLD_INT_FLOOR       = 18432;   // ADR-030 critical 3072 + REST_RMAX 14336 + 1024: one request fits while held
+static const uint32_t REST_HOLD_INT_RESERVE     = 16384;   // internal block that stays free: below 4096 REST answers nothing (REST_BUSY_MIN_MAXBLOCK)
+static const uint32_t REST_HOLD_SLACK           = 32;      // allocator header allowance: free ends in [leave, leave + 2 * slack + header]
+enum RestHoldResult { REST_HOLD_OK = 0, REST_HOLD_LEAVE_TOO_LOW = 1, REST_HOLD_NO_RESERVE = 2 };
+// The functions below take a pool INDEX and return a plain integer, not RestHoldPool& or RestHoldResult: the Arduino .ino prototype
+// generator hoists a declaration of every function above the type definitions (see rateLimitTryAdmit), so a user type in a signature
+// breaks the build. Pool 0 is PSRAM, pool 1 is internal RAM.
+#define REST_HOLD_POOL(which) ((which) ? g_holdInt : g_holdPsram)
+
+static inline uint32_t restHoldCaps(bool internal)
+{
+  return internal ? (uint32_t)(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) : (uint32_t)(MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+}
+
+// Allocates the largest block that still leaves 'target' free (halves the chunk when the allocator refuses), until free is at most
+// target + slack. The first bytes of each block hold the link.
+static void restHoldFillTo(uint8_t which, uint32_t caps, uint32_t target)
+{
+  RestHoldPool& pool = REST_HOLD_POOL(which);
+  for (uint16_t guard = 0; guard < 4096; guard++) {
+    const uint32_t freeNow = (uint32_t)heap_caps_get_free_size(caps);
+    if (freeNow <= target + 2 * REST_HOLD_SLACK) return;
+    uint32_t chunk = freeNow - target - REST_HOLD_SLACK;
+    const uint32_t big = (uint32_t)heap_caps_get_largest_free_block(caps);
+    if (chunk > big) chunk = big;
+    void* b = nullptr;
+    while (chunk >= 64 && (b = heap_caps_malloc(chunk, caps)) == nullptr) chunk /= 2;
+    if (!b) return;
+    *(void**)b = pool.head;
+    pool.head = b; pool.blocks++; pool.bytes += chunk;
+  }
+}
+
+static uint8_t restHoldFill(bool internal, uint32_t leave)   // returns a RestHoldResult value
+{
+  const uint32_t caps = restHoldCaps(internal);
+  const uint8_t which = internal ? 1 : 0;
+  if (leave < (internal ? REST_HOLD_INT_FLOOR : REST_HOLD_PSRAM_MIN_LEAVE)) return REST_HOLD_LEAVE_TOO_LOW;
+  if ((uint32_t)heap_caps_get_free_size(caps) <= leave) return REST_HOLD_OK;     // nothing to hold
+  if (!internal) { restHoldFillTo(which, caps, leave); return REST_HOLD_OK; }
+  if ((uint32_t)heap_caps_get_largest_free_block(caps) < REST_HOLD_INT_RESERVE) return REST_HOLD_NO_RESERVE;
+  void* reserve = heap_caps_malloc(REST_HOLD_INT_RESERVE, caps);                  // taken first: freed last, so it coalesces
+  if (!reserve) return REST_HOLD_NO_RESERVE;
+  restHoldFillTo(which, caps, leave - REST_HOLD_INT_RESERVE);
+  heap_caps_free(reserve);
+  return REST_HOLD_OK;
+}
+
+static void restHoldRelease(uint8_t which)
+{
+  RestHoldPool& pool = REST_HOLD_POOL(which);
+  while (pool.head) { void* next = *(void**)pool.head; heap_caps_free(pool.head); pool.head = next; }
+  pool.blocks = 0; pool.bytes = 0;
+}
+// TASK-3429 hold core end
+
+// POST /api/v2/debug/psramhold?leave=N[&caps=internal] or ?release=1. Admin route. The answer stream is opened BEFORE the hold,
+// because the answer buffer may want PSRAM and must exist before PSRAM is taken.
+static void handleDebugPsramHold(const char words[][API_WORD_LEN], uint8_t wc, HTTPMethod method)
+{
+  (void)words; (void)wc;
+  if (!checkHttpAuth()) return;
+  if (method != HTTP_POST) { sendApiMethodNotAllowed(F("POST")); return; }
+  const bool rel = hasArgCompat("release");
+  const bool hasLeave = hasArgCompat("leave");
+  if (rel == hasLeave) { sendApiError(400, F("Give leave=N or release=1")); return; }
+  bool internal = false;
+  if (hasArgCompat("caps")) {
+    String c = argCompat("caps");
+    if (c.equalsIgnoreCase("internal")) internal = true;
+    else if (!c.equalsIgnoreCase("psram")) { sendApiError(400, F("caps must be psram or internal")); return; }
+  }
+  uint32_t leave = 0;
+  if (hasLeave) {
+    String l = argCompat("leave");
+    if (l.length() == 0 || l.length() > 9) { sendApiError(400, F("leave must be a number of bytes")); return; }
+    for (uint8_t i = 0; i < l.length(); i++) if (l[i] < '0' || l[i] > '9') { sendApiError(400, F("leave must be a number of bytes")); return; }
+    leave = (uint32_t)l.toInt();
+  }
+  if (hasLeave && leave < (internal ? REST_HOLD_INT_FLOOR : REST_HOLD_PSRAM_MIN_LEAVE)) { sendApiError(400, F("leave is under the floor of this pool")); return; }
+  AsyncResponseStream* strm = restBeginStream("application/json");   // owned by the compat layer, sent once by restFinalize()
+  const uint32_t caps = restHoldCaps(internal);
+  const uint32_t f0 = (uint32_t)heap_caps_get_free_size(caps), m0 = (uint32_t)heap_caps_get_largest_free_block(caps);
+  uint8_t res = REST_HOLD_OK;
+  if (rel) { restHoldRelease(0); restHoldRelease(1); }
+  else res = restHoldFill(internal, leave);
+  const uint32_t f1 = (uint32_t)heap_caps_get_free_size(caps), m1 = (uint32_t)heap_caps_get_largest_free_block(caps);
+  DebugTf(PSTR("REST: debug psramhold %s leave=%lu held=%lu/%lu res=%u\r\n"), rel ? "release" : (internal ? "hold-internal" : "hold-psram"),
+          (unsigned long)leave, (unsigned long)g_holdPsram.blocks, (unsigned long)g_holdInt.blocks, (unsigned)res);
+  if (strm) {
+    JsonEmit je(*strm);
+    je.beginObject();
+    je.beginObject(F("psramhold"));
+    je.field(F("action"), rel ? F("release") : F("hold"));
+    je.field(F("result"), res == REST_HOLD_OK ? F("ok") : F("no_reserve_block"));   // internal hold only: no free block of 16384 B, nothing held
+    je.field(F("caps"), internal ? F("internal") : F("psram"));
+    je.field(F("leave"), leave);
+    je.field(F("free_before"), f0);
+    je.field(F("free_after"), f1);
+    je.field(F("maxblk_before"), m0);
+    je.field(F("maxblk_after"), m1);
+    je.field(F("held_blocks_psram"), g_holdPsram.blocks);
+    je.field(F("held_bytes_psram"), g_holdPsram.bytes);
+    je.field(F("held_blocks_internal"), g_holdInt.blocks);
+    je.field(F("held_bytes_internal"), g_holdInt.bytes);
+    je.endObject();
+    je.endObject();
+  }
+  restFinalize();
+}
 #endif  // _VERSION_PRERELEASE (TASK-3104)
 
 // TASK-1561: /api/v2/debug/flags. GET lists the telnet debug log flags by name; POST sets one explicitly (idempotent),
@@ -2462,6 +2582,7 @@ static void handleDebugDump(const char words[][API_WORD_LEN], uint8_t wc, HTTPMe
 #if defined(_VERSION_PRERELEASE)
   if (wc > 4 && strcasecmp_P(words[4], PSTR("restgate")) == 0)  { handleDebugRestGate(words, wc, method); return; }    // TASK-3104
   if (wc > 4 && strcasecmp_P(words[4], PSTR("cbufprobe")) == 0) { handleDebugCbufProbe(words, wc, method); return; }   // TASK-3104
+  if (wc > 4 && strcasecmp_P(words[4], PSTR("psramhold")) == 0) { handleDebugPsramHold(words, wc, method); return; }    // TASK-3429
 #endif
   if (method != HTTP_GET) { sendApiMethodNotAllowed(F("GET")); return; }
   if (!checkHttpAuth()) return;
@@ -3937,6 +4058,7 @@ void sendHealth()
     je.field(F("status"),         (LittleFSmounted && !fsWriterWriteFailed()) ? "UP" : "DEGRADED");   // TASK-2020: a failed write too
     je.field(F("uptime"),         upTime());
     je.field(F("heap"),           platformFreeHeap());
+    je.field(F("psram_maxblk"),   (uint32_t)(platformHasPsram() ? heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM) : 0));   // TASK-3429, ADR-313 verification 4: largest free PSRAM block, 0 without PSRAM
     je.field(F("rest_max_inflight"), (uint32_t)restAdvertisedInflight());   // ADR-300 B2 (TASK-3230): how many API calls the web UI may keep in flight right now: the base cap (a prerelease build: its restcap override) while the memory rule admits, else 1
     je.field(F("networkmode"),    networkModeName());
 #if defined(HAS_ETH_CAPABLE) && HAS_ETH_CAPABLE
