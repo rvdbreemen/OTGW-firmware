@@ -70,7 +70,8 @@ class LocalStart(unittest.TestCase):
         reason = block(rec, "inline const char* diagStartReasonText")
         pre = re.sub(r"enum \{ DIAG_START_OK.*?\};\n", "", leak.PRE, count=1)
         dev = read("RemoteTelemetryDevice.h")
-        body = leak.extract(dev, "uint8_t remoteTelemetryLocalStart() {")
+        body = (leak.extract(dev, "static bool remoteTelemetryRingEnsure() {") + leak.extract(dev, "static bool remoteTelemetrySeqPeek(uint64_t &out) {")
+                + leak.extract(dev, "uint8_t remoteTelemetryLocalStart() {"))   # LocalStart calls both (ADR-315)
         cls.tmp = tempfile.TemporaryDirectory()
         cpp = Path(cls.tmp.name) / "nopsram.cpp"
         cpp.write_text(pre.replace("#define PSTR(s) s", "#define PSTR(s) s\n" + enum + ";") + reason + "\n" + body + MAIN,

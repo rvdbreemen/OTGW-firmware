@@ -3,8 +3,9 @@ id: TASK-3217
 title: >-
   Remote telemetry: one buffer, the uploader reads the PSRAM ring (drop the
   separate send queue)
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-03T12:01:00Z'
 updated_date: '2026-12-16T22:32:59Z'
 labels:
@@ -33,7 +34,14 @@ Robert (DM 1578017820548145245, 2026-12-03): after the merge in dev of the poc r
 - [x] #5 Bench .76 (no PSRAM, if it has none): telemetry stays off, 8 KB local ring unchanged, heap unchanged
 - [ ] #6 Flash size before/after reported (build size report); the app stays under the 95 percent WARN
 - [ ] #7 Docs and /api/v2/health remote_telemetry fields updated or kept compatible, decision recorded
+- [ ] #8 AC4b (Robert, relayed by the coordinator 2026-12-16): a second bench run on .63 with an artificially small ring (test image, never released, never pushed) proves eviction on a real unit: records evicted before they were sent are counted (evicted, ring_unsent, lost accounting in health), the uploaded seq stays contiguous after the gap, and the unit keeps running (heap and PSRAM before and after, no restart)
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+2026-12-16 otgw-dev, on the maintainer order (Robert via the coordinator, 20:49: implement TASK-3217 with the highest priority). The implementation already exists in lane/poc-ring (otgw-poc-dev, benched on .63 as beta.525); it is restacked, not rewritten: commits c8d82c247, 91537a362, ed7a27ce4, 699e37ac7 and the test commits d7532d407, 04b22206a, 54514ab08 squashed onto origin/dev ef6fc4714 as one commit (beta.638, one bump); the TASK-3213 commits of that lane are not included and the upload gap stays 2000 ms. Files: RecRing.h, RemoteTelemetry.h, RemoteTelemetryDevice.h, RemoteTelemetryPolicy.h, localRecording.ino, restAPI.ino and 17 test files. Per AC: AC1 ADR-315 is Accepted (copy-out buffer instead of a pin, ADR-315 line 141, no deviation). AC2 tests/test_rec_ring_upload_cursor.py and test_remote_telemetry_seq_fail_closed.py red on the origin/dev ef6fc4714 sources and green on the commit, mutants red. AC3 grep of slotForNew, slotOldest, slotFree, remoteTelemetrySendingSeq and rtel::Slot in src is empty, the 62 remote telemetry test files green one at a time, python evaluate.py --quick no new FAIL. AC4 bench-tester on .63 with the built githash: outage of 30 min or more, drain at the cap with contiguous seq, stop and resume, local download during the drain, heap and PSRAM before and after. AC5 already ticked on .76, re-confirmed only if the no-PSRAM path changed. AC6 build size report before and after, under the 95 percent WARN. AC7 health remote_telemetry keys and the docs checked against ADR-315 decision 9. Not covered by host tests: TLS and PSRAM behaviour, the capture lock time, the real outage drain; those are the bench.
+<!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
 
@@ -177,4 +185,8 @@ Check 2 (stop and resume with unsent records) splits in two. Bench plan item 4 o
 Proposed text for AC4 (NOT applied here: the task file in the poc-dev lane carries an AC8 and ticks, so a full-list replace now would conflict and reset ticks; to be applied when the ring commit lands, ticked by the bench-tester on his lines): 'Bench .63 (PSRAM), 60 min cap: a dashboard pause of 30 min, then resume. The ring keeps recording during the pause and drains to 0 after the resume. The rows at the collection point after the resume equal the unit's sent delta, with 0 duplicates. A local download during the drain is valid (OTGWMIX1, decode shows 0 gaps). Heap and PSRAM are read before and after. The drain rate is a ceiling (at most 30 a minute in the build under test); the measured rate is reported and is not a failure. Remote stop and resume is TASK-3213, not this AC.' Evidence: ledger _builds/2.0.0-beta.638+6df9525.md lines 38 to 42.
 
 lost_cut 2 to 9 is explained in meaning, not in cause. LOSE_CUT counts ITEMS inside a record, not records: an event text, an MQTT value or a body longer than REMOTE_TELEMETRY_EV_TEXT_MAX is cut (RemoteTelemetryDevice.h:341-342 comment, counter :346; cut sites :623, :651, :674, :693, :708; :603 drops an item that does not fit 512 bytes). The record itself goes on, so the counter does not mean lost records and is not tied to the ring: it was already 2 at the baseline after the flash, before the outage (ledger line 36). Which of the five sites fires every 7 to 11 minutes is NOT established. Field row proposed in TASK-3482.
+
+2026-12-16 test hook design for AC4b (proposal, nothing coded yet). Field rates measured by poc-dev on 5 of 12 units over 24 h: 360 to 760 records an hour, 720 to 990 B per stored record including the 20 B header, so the 1536 KB ring holds about 2.8 to 5.2 h and a 30 min outage never evicts. Hook: NO production code and NO setting. A throwaway commit on a local lane lane/task-3217-testimage (never pushed) changes the one cap line in remoteTelemetryRingEnsure() (RemoteTelemetryDevice.h) to a fixed 128 KB and lets it pass the 256 KB floor; 128 KB holds about 130 to 180 records, so 15 to 25 min of data, and a 30 min outage evicts the oldest third. That image is a different binary than the candidate and gets its own ledger line (test image, bench only). ADR-315 decision 9 sizes the ring min(1536 KB, largest block minus 160 KB) with a 256 KB floor and ADR-302 sets the PSRAM gate: the test image breaks the floor on purpose and exists only on the bench unit, so no ADR text is violated, but it is stated here. Alternatives rejected: a REST or debug override (a production attack surface and a setting nobody may ship), a build flag in build.py (touches the build tooling, ADR scope).
+
+2026-12-16 AC4b conditions (coordinator GO on the design): the test image carries its own githash and a ledger line marked bench only, not a candidate; the bench-tester restores .63 to the C1 candidate or the public build after the run; its build slot comes after C1. What the host test already proves and what the real unit adds: tests/test_rec_ring_upload_cursor.py case 4 (unsent evictions counted, sent ones and the held copy not) and case 3 (exact fit, the third record evicts one) run the real RecRing code with a tiny ring and are red on the old code (10 FAIL) and green on the fix, so the eviction accounting logic is host-proven. The real-unit run adds what a host cannot: the loss counters as the health JSON shows them on a live unit, the uploader reading the ring while capture goes on and the ring is overwritten, the contiguous seq on the wire after the gap at the collection point, and heap and PSRAM behaviour during a real outage of 30 min or more.
 <!-- SECTION:NOTES:END -->

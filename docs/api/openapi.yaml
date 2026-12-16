@@ -185,12 +185,14 @@ paths:
                           conn_psram: {type: integer, description: Free PSRAM in bytes right after the last successful connect}
                           fail_heap: {type: integer, description: Free heap in bytes at the last failed connect}
                           fail_block: {type: integer, description: Largest free block in bytes at the last failed connect}
-                          evicted: {type: integer, description: Queued records given up for room, oldest first}
-                          dropped: {type: integer, description: Records lost because the only free slot was on the wire}
-                          refused_lost: {type: integer, description: Queued records given up after the collection point refused them 3 times in a row (a plain 400)}
+                          evicted: {type: integer, description: Unsent ring records given up for room, oldest first}
+                          dropped: {type: integer, description: Records lost at the hand-off, no free staging slot or the ring refused them}
+                          refused_lost: {type: integer, description: Ring records given up after the collection point refused them 3 times in a row (a plain 400)}
                           tls_refused: {type: integer, description: Large TLS blocks refused from internal RAM below the floor}
-                          queue_slots_planned: {type: integer}
-                          queue_slots: {type: integer}
+                          ring_bytes: {type: integer, description: Capacity of the PSRAM ring in bytes, the one outage buffer (ADR-315); 0 without a ring}
+                          ring_entries: {type: integer, description: Records held in the ring now}
+                          ring_unsent: {type: integer, description: Records in the ring that the upload has not sent yet}
+                          ring_refused: {type: integer, description: Why there is no ring: 0 none, 1 below the 256 KB floor, 2 allocation failed}
                           lost_lock: {type: integer, description: Items lost waiting for the lock}
                           lost_full: {type: integer, description: Items lost because the buffer was full}
                           lost_cut: {type: integer, description: Items lost because the text was cut}

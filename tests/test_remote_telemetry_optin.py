@@ -47,10 +47,11 @@ class OptIn(unittest.TestCase):
     def test_off_drops_everything_and_stays_off(self):
         stop = body(DEV, "static void remoteTelemetryStop() {")
         for need in ("remoteTelemetryWanted = false;", "remoteTelemetrySvc = SVC_OFF;",
-                     "remoteTelemetryDropCaptured();", "remoteTelemetryToken[0] = 0;"):
+                     "remoteTelemetryDropCaptured();", "remoteTelemetryToken[0] = 0;",
+                     "remoteTelemetryRing.upStop();"):          # ADR-315 decision 7: the reader and its held copy go at the Off
             self.assertIn(need, stop)
         drop = body(DEV, "static void remoteTelemetryDropCaptured() {")   # M6: one helper shared by Start and Stop
-        for need in ("remoteTelemetrySlots[i].busy = false;", "remoteTelemetry.begin("):
+        for need in ("remoteTelemetryStage[i].busy = false;", "remoteTelemetry.begin("):
             self.assertIn(need, drop)
         for fn in ("static void remoteTelemetryResume() {", "static void remoteTelemetryBlocked() {",
                    "static void remoteTelemetryBackoff(const __FlashStringHelper *why, bool maxWait) {"):
@@ -64,12 +65,12 @@ class OptIn(unittest.TestCase):
         # TASK-2937 bench 2026-11-20: an off logged "capture paused (upload off); the send queue is kept" and then
         # "off by the user; queue dropped". The pause line says "kept" only while the service is not off.
         upd = body(DEV, "static void remoteTelemetryUpdateActive() {")
-        self.assertNotIn('PSTR("telemetry: capture paused (%s); the send queue is kept', upd)
-        self.assertIn('remoteTelemetrySvc == SVC_OFF ? "" : "; the send queue is kept"', upd)
+        self.assertNotIn('PSTR("telemetry: capture paused (%s); the ring is kept', upd)
+        self.assertIn('remoteTelemetrySvc == SVC_OFF ? "" : "; the ring is kept"', upd)
         stop = body(DEV, "static void remoteTelemetryStop() {")
         self.assertLess(stop.index("remoteTelemetrySvc = SVC_OFF;"), stop.index("remoteTelemetryUpdateActive();"),
                         "the service is off before the pause line is written")
-        self.assertIn("queue dropped, nothing is sent", stop)
+        self.assertIn("captured data forgotten, nothing is sent", stop)
 
     def test_rest_settings_path(self):
         rest = text(SRC / "restAPI.ino")

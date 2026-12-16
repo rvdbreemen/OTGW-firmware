@@ -18,8 +18,8 @@ and counted lost (SEC_LOST of the next record and /api/v2/health refused_lost).
       the record is stored (200, duplicate), or it stays queued, or it is counted lost. Never none of the three.
   U2  the refusal run: three plain 400 for one seq keep it twice and give it up on the third, counted once; a 200 after
       two refusals frees it with no count; another seq starts its own run.
-  U3  text pins on the device code, which cannot be compiled on the host: the task loop frees a slot through the block
-      only, the pending count goes into the next record's lostRecords, health and REST carry refused_lost.
+  U3  text pins on the device code, which cannot be compiled on the host: the task loop moves the ring cursor through the
+      block only, the pending count goes into the next record's lostRecords, health and REST carry refused_lost.
 Mutants: no count on give-up; the run never ends; DOWN freed; the run not keyed by seq.
 Run: python tests/test_remote_telemetry_upload_outcome.py
 """
@@ -119,31 +119,30 @@ def program(code):
 #include "''' + POLICY + r'''"
 static uint32_t remoteTelemetryLostRecordsPending = 0, remoteTelemetryRefusedLost = 0;   // declared by the device header, outside the block
 ''' + code + r'''
-static uint8_t mem[4];
 static uint64_t nextSeq = 100;
 static void one(const char *name, int st, const char *body) {
-  rtel::Slot q = {mem, 0, 0, nextSeq++, true, false};
+  uint64_t seq = nextSeq++;
   uint32_t p0 = remoteTelemetryLostRecordsPending, l0 = remoteTelemetryRefusedLost;
   rtel::Outcome o = rtel::classifyReply(st, body);
-  bool keeps = remoteTelemetryOutcomeKeeps(q, o);
-  printf("C %s o=%d keeps=%d busy=%d dp=%u dl=%u\n", name, (int)o, (int)keeps, (int)q.busy,
+  bool keeps = remoteTelemetryOutcomeKeeps(seq, o);
+  printf("C %s o=%d keeps=%d dp=%u dl=%u\n", name, (int)o, (int)keeps,
          (unsigned)(remoteTelemetryLostRecordsPending - p0), (unsigned)(remoteTelemetryRefusedLost - l0));
 }
-static void refuse(const char *tag, int step, rtel::Slot &q, rtel::Outcome o) {
-  bool keeps = remoteTelemetryOutcomeKeeps(q, o);
-  printf("S %s %d keeps=%d busy=%d pend=%u lost=%u\n", tag, step, (int)keeps, (int)q.busy,
+static void refuse(const char *tag, int step, uint64_t seq, rtel::Outcome o) {
+  bool keeps = remoteTelemetryOutcomeKeeps(seq, o);
+  printf("S %s %d keeps=%d pend=%u lost=%u\n", tag, step, (int)keeps,
          (unsigned)remoteTelemetryLostRecordsPending, (unsigned)remoteTelemetryRefusedLost);
 }
 int main() {
 ''' + rows + r'''
   remoteTelemetryLostRecordsPending = remoteTelemetryRefusedLost = 0;
-  { rtel::Slot a = {mem, 0, 0, 900, true, false};                       // three refusals of one seq
+  { uint64_t a = 900;                                                   // three refusals of one seq
     refuse("poison", 1, a, rtel::OUT_REFUSED); refuse("poison", 2, a, rtel::OUT_REFUSED); refuse("poison", 3, a, rtel::OUT_REFUSED); }
   remoteTelemetryLostRecordsPending = remoteTelemetryRefusedLost = 0;
-  { rtel::Slot b = {mem, 0, 0, 901, true, false};                       // two refusals, then it is taken
+  { uint64_t b = 901;                                                   // two refusals, then it is taken
     refuse("healed", 1, b, rtel::OUT_REFUSED); refuse("healed", 2, b, rtel::OUT_REFUSED); refuse("healed", 3, b, rtel::OUT_OK); }
   remoteTelemetryLostRecordsPending = remoteTelemetryRefusedLost = 0;
-  { rtel::Slot c = {mem, 0, 0, 902, true, false}, d = {mem, 0, 0, 903, true, false};   // another seq starts its own run
+  { uint64_t c = 902, d = 903;                                          // another seq starts its own run
     refuse("reseq", 1, c, rtel::OUT_REFUSED); refuse("reseq", 2, c, rtel::OUT_REFUSED);
     refuse("reseq", 3, d, rtel::OUT_REFUSED); }
   return 0;
@@ -164,11 +163,11 @@ def run(code, tag):
 def parse(lines):
     cases, steps = {}, {}
     for ln in lines:
-        m = re.match(r"C (\S+) o=(\d+) keeps=(\d) busy=(\d) dp=(\d+) dl=(\d+)", ln)
+        m = re.match(r"C (\S+) o=(\d+) keeps=(\d) dp=(\d+) dl=(\d+)", ln)
         if m:
             cases[m.group(1)] = tuple(int(x) for x in m.groups()[1:])
             continue
-        m = re.match(r"S (\S+) (\d) keeps=(\d) busy=(\d) pend=(\d+) lost=(\d+)", ln)
+        m = re.match(r"S (\S+) (\d) keeps=(\d) pend=(\d+) lost=(\d+)", ln)
         if m:
             steps[(m.group(1), int(m.group(2)))] = tuple(int(x) for x in m.groups()[2:])
     return cases, steps
@@ -182,22 +181,22 @@ def violations(lines):
         if name not in cases:
             bad.append(f"{name}: no result")
             continue
-        o, keeps, busy, dp, dl = cases[name]
+        o, keeps, dp, dl = cases[name]
         stored = o in (OK, DUPLICATE)
         if not (stored or keeps or dp >= 1):
-            bad.append(f"{name} (HTTP {st}): freed with no count (outcome {o}, keeps={keeps}, busy={busy}, counted={dp})")
-        if stored and (keeps or busy):
-            bad.append(f"{name}: stored but the slot is not free")
-        if o in (AUTH, DOWN, BLOCKED) and not (keeps and busy and dp == 0):
+            bad.append(f"{name} (HTTP {st}): released with no count (outcome {o}, keeps={keeps}, counted={dp})")
+        if stored and keeps:
+            bad.append(f"{name}: stored but the copy is still held")
+        if o in (AUTH, DOWN, BLOCKED) and not (keeps and dp == 0):
             bad.append(f"{name}: an unreachable or unauthorised answer must keep the record, uncounted")
-        if o == REFUSED and not (keeps and busy and dp == 0):
-            bad.append(f"{name}: the first plain 400 must keep the record queued, uncounted (keeps={keeps}, busy={busy}, counted={dp})")
-    want = {("poison", 1): (1, 1, 0, 0), ("poison", 2): (1, 1, 0, 0), ("poison", 3): (0, 0, 1, 1),
-            ("healed", 1): (1, 1, 0, 0), ("healed", 2): (1, 1, 0, 0), ("healed", 3): (0, 0, 0, 0),
-            ("reseq", 1): (1, 1, 0, 0), ("reseq", 2): (1, 1, 0, 0), ("reseq", 3): (1, 1, 0, 0)}
+        if o == REFUSED and not (keeps and dp == 0):
+            bad.append(f"{name}: the first plain 400 must keep the record held, uncounted (keeps={keeps}, counted={dp})")
+    want = {("poison", 1): (1, 0, 0), ("poison", 2): (1, 0, 0), ("poison", 3): (0, 1, 1),
+            ("healed", 1): (1, 0, 0), ("healed", 2): (1, 0, 0), ("healed", 3): (0, 0, 0),
+            ("reseq", 1): (1, 0, 0), ("reseq", 2): (1, 0, 0), ("reseq", 3): (1, 0, 0)}
     for key, w in want.items():
         if steps.get(key) != w:
-            bad.append(f"{key[0]} step {key[1]}: got (keeps, busy, pending, lost) {steps.get(key)}, want {w}")
+            bad.append(f"{key[0]} step {key[1]}: got (keeps, pending, lost) {steps.get(key)}, want {w}")
     return bad
 
 
@@ -239,7 +238,7 @@ class UploadOutcome(unittest.TestCase):
                     "if (o == rtel::OUT_AUTH || o == rtel::OUT_BLOCKED) return true;")
 
     def test_mutant_run_not_keyed_by_seq(self):
-        self.mutant("noseq", "if (remoteTelemetryRefusedSeq != q.seq) {", "if (false) {")
+        self.mutant("noseq", "if (remoteTelemetryRefusedSeq != seq) {", "if (false) {")
 
     # ---- U3: text pins on the code that cannot be compiled on the host
 
@@ -249,11 +248,10 @@ class UploadOutcome(unittest.TestCase):
         self.assertTrue(a >= 0 and b > a, "task body not found")
         return DEV[a:b]
 
-    def test_u3_the_task_frees_through_the_block_only(self):
+    def test_u3_the_task_moves_the_cursor_through_the_block_only(self):
         t = self.task_body()
-        self.assertIn("remoteTelemetryOutcomeKeeps(*q, o)", t)
-        self.assertEqual(t.count("q->busy = false;"), 1, "only the no-upload case (SVC_OFF) may free a slot by hand")
-        self.assertRegex(t, r"SVC_OFF\) \{\s*q->busy = false;")
+        self.assertIn("remoteTelemetryOutcomeKeeps(copy.seq, o)", t)
+        self.assertEqual(t.count("remoteTelemetryRing.upRelease();"), 1, "the cursor moves only on the block's verdict")
 
     def test_u3_pending_count_goes_into_the_next_record(self):
         m = re.search(r"static void remoteTelemetryCloseLocked\(.*?\n}\n", DEV, re.S)

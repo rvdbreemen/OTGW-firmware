@@ -13,6 +13,11 @@ import os, shutil, subprocess, tempfile, unittest
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = r'''
 #include <cstdio>
+#include <cstring>
+#ifdef _MSC_VER
+#define __builtin_strncmp strncmp
+#define __builtin_strstr strstr
+#endif
 #include "@HDR@"
 int main() {
   const int st[] = {0, 200, 400, 401, 403, 404, 429, 500, 502, 503};
@@ -48,12 +53,12 @@ int main() {
     uint64_t seq = 10;
     int lost = 0;
     for (int step = 0; step < 6; step++) {                 // close three records, send one, close three more
-      if (step == 3) { rtel::Slot *o = rtel::slotOldest(q, 2); printf("S %d sent %llu\n", two, (unsigned long long)o->seq); o->busy = false; }
-      rtel::Slot *f = rtel::slotFree(q, 2);
+      if (step == 3) { rtel::Slot *o = rtel::stageOldest(q, 2); printf("S %d sent %llu\n", two, (unsigned long long)o->seq); o->busy = false; }
+      rtel::Slot *f = rtel::stageFree(q, 2);
       if (!f) { lost++; seq++; continue; }
       f->seq = seq++; f->busy = true;
     }
-    rtel::Slot *o = rtel::slotOldest(q, 2);
+    rtel::Slot *o = rtel::stageOldest(q, 2);
     printf("S %d lost %d oldest %llu\n", two, lost, (unsigned long long)(o ? o->seq : 0));
   }
 }
@@ -63,11 +68,17 @@ int main() {
 
 def run():
     cxx = shutil.which("g++") or shutil.which("c++") or shutil.which("clang++")
-    if not cxx:
-        return None
     d = tempfile.mkdtemp(prefix="crpol-")
     src, exe = os.path.join(d, "p.cpp"), os.path.join(d, "p")
     open(src, "w").write(SRC)
+    if not cxx:                                   # no GNU compiler (Windows): the MSVC fallback of the shared helper, or skip
+        import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        from pathlib import Path
+        from test_sat_pwm_override import compile_cpp
+        out = compile_cpp(Path(src), Path(exe + ".exe"))
+        if not out:
+            return None
+        return subprocess.run([str(out)], capture_output=True, text=True, check=True).stdout.split("\n")
     subprocess.run([cxx, "-std=c++17", "-Wall", "-Wextra", "-Werror", "-o", exe, src], check=True)
     return subprocess.run([exe], capture_output=True, text=True, check=True).stdout.split("\n")
 

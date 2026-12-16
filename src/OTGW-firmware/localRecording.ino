@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : localRecording.ino
-**  Version  : v2.0.0-beta.637
+**  Version  : v2.0.0-beta.638
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -26,8 +26,9 @@ DiagStartResult recordingStart()
 
 bool recordingStop()
 {
-  updateSetting("DiagRecordingOn", "false");
-  return remoteTelemetryLocalStop();
+  const bool ok = remoteTelemetryLocalStop();
+  if (ok) updateSetting("DiagRecordingOn", "false");     // a stop that hit a busy lock leaves the recording on, so the setting stays on
+  return ok;
 }
 
 // From setup() after the reboot log is written: a recording that was on when the unit rebooted starts again; the

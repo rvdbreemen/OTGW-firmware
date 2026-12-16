@@ -58,7 +58,8 @@ class NoBigStatics(unittest.TestCase):
         a = s.index("static bool remoteTelemetryInitCore()")
         body = s[a:s.index("\n}\n", a)]
         self.assertIn("platformPsramAllocOnce(sizeof(RemoteTelemetryBufs))", body)
-        self.assertIn("remoteTelemetrySlots[0].buf = remoteTelemetrySendBuf", body)
+        self.assertIn("remoteTelemetryStage[0].buf = remoteTelemetrySendBuf", body)   # no PSRAM: staging doubles as the send buffer
+        self.assertIn("platformPsramAllocOnce((size_t)REMOTE_TELEMETRY_STAGE * rtel::REC_MAX_BYTES)", body)
 
 
 if __name__ == "__main__":

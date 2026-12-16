@@ -155,10 +155,11 @@ Returns system health metrics. No authentication required.
 | `sent`, `failed`, `last_status` | integer | Uploads accepted, uploads that failed, the last HTTP status of an upload |
 | `conn_heap`, `conn_block`, `conn_psram` | integer | Free heap, largest free block and free PSRAM in bytes right after the last successful connect |
 | `fail_heap`, `fail_block` | integer | Free heap and largest free block in bytes at the last failed connect |
-| `evicted`, `dropped` | integer | Queued records given up for room (oldest first), records lost because the only free slot was on the wire |
+| `evicted`, `dropped` | integer | Unsent ring records given up for room (oldest first), records lost at the hand-off (no free staging slot, or the ring refused them) |
 | `refused_lost` | integer | Queued records given up after the collection point refused them 3 times in a row (a plain 400); the next record's lost section counts them too |
 | `tls_refused` | integer | Large TLS blocks refused from internal RAM because free memory was below the floor |
-| `queue_slots_planned`, `queue_slots` | integer | Send queue size planned from free PSRAM, and allocated |
+| `ring_bytes`, `ring_entries`, `ring_unsent` | integer | The one outage buffer in PSRAM (ADR-315): capacity in bytes, records held, records not yet sent |
+| `ring_refused` | integer | Why there is no ring: 0 none, 1 below the 256 KB floor, 2 allocation failed |
 | `lost_lock`, `lost_full`, `lost_cut` | integer | Items lost by reason: waited too long for the lock, buffer full, text cut |
 | `loc_sync_fail` | integer | Location updates for the device record that the collection point refused (another 4xx, or a 200 without the values); not tried again before the next login or token refresh |
 | `maxblock`, `min_free` | integer | Largest free heap block now, lowest free heap since boot (bytes) |

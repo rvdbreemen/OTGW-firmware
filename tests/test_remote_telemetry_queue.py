@@ -34,17 +34,26 @@ def const(name):
 
 class Queue(unittest.TestCase):
     def test_queue_holds_many_records(self):
-        n = const("REMOTE_TELEMETRY_SLOTS")
-        self.assertIsNotNone(n, "no REMOTE_TELEMETRY_SLOTS: the send queue is still 2 slots")
-        self.assertGreaterEqual(n, 64)
-        self.assertIn("rtel::slotForNew(remoteTelemetrySlots, remoteTelemetrySlotCount, remoteTelemetrySendingSeq, evicted)", SRC)
-        self.assertIn("rtel::slotOldest(remoteTelemetrySlots, remoteTelemetrySlotCount)", SRC)
+        # TASK-3217 (ADR-315): the PSRAM ring is the one outage buffer; the slot queue is gone, staging has 4 slots.
+        self.assertEqual(const("REMOTE_TELEMETRY_STAGE"), 4)
+        for gone in ("slotForNew", "slotOldest", "slotFree", "remoteTelemetrySlots", "remoteTelemetrySendingSeq",
+                     "REMOTE_TELEMETRY_SLOTS", "remoteTelemetrySlotCount"):
+            self.assertNotIn(gone, SRC, "ADR-315 decision 1: the send queue is removed")
+        policy = (Path(__file__).resolve().parent.parent / "src" / "OTGW-firmware" / "RemoteTelemetryPolicy.h").read_text(encoding="utf-8")
+        for gone in ("slotForNew", "slotOldest", "slotFree"):
+            self.assertNotIn(gone, policy)
+        self.assertIn("rtel::stageFree(remoteTelemetryStage, remoteTelemetryStageCount)", SRC)
+        self.assertIn("remoteTelemetryRing.upLoad(remoteTelemetrySendBuf", SRC)
+        # the capture path never takes the ring lock (ADR-302 decision 7)
+        close = body("static void remoteTelemetryCloseLocked(int64_t reopenMs)")
+        self.assertNotIn("remoteTelemetryRingLock", close)
+        self.assertNotIn("remoteTelemetryRing.", close)
 
     def test_capture_goes_on_while_backing_off(self):
         b = body("static void remoteTelemetryUpdateActive()")
         want = b[:b.index("if (want")]
         self.assertIn("SVC_BACKOFF", want, "capture pauses while the upload backs off: records are lost")
-        self.assertIn("remoteTelemetrySlotCount > 1", want, "capture during backoff must depend on the PSRAM queue")
+        self.assertIn("remoteTelemetryRingPsram", want, "capture during backoff must depend on the PSRAM ring")
 
     def test_skip_is_retried_soon_without_a_backoff_step(self):
         b = body("static void remoteTelemetryBackoff(")
@@ -56,8 +65,19 @@ class Queue(unittest.TestCase):
         """poc.23 (Robert 2026-11-19: BLE and remote telemetry may run from PSRAM)."""
         init = body("static bool remoteTelemetryInitCore()")
         self.assertIn("platformTaskCreatePinnedPsramStack(remoteTelemetryTask", init)
-        self.assertIn("platformPsramAllocOnce(sizeof(rtel::Slot) * (size_t)want)", init)   # TASK-2937: sized to free PSRAM
-        self.assertNotRegex(SRC, r"static rtel::Slot remoteTelemetrySlots\[")
+        self.assertIn("platformPsramAllocOnce((size_t)REMOTE_TELEMETRY_STAGE * rtel::REC_MAX_BYTES)", init)   # staging in PSRAM
+        ens = body("static bool remoteTelemetryRingEnsure() {")
+        self.assertIn("heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM)", ens)   # the ring is sized to free PSRAM
+
+    def test_ring_refusal_is_in_the_health_json(self):
+        """ADR-315 decision 9: below the floor the upload and the PSRAM ring are refused 'with a reason in the health JSON'."""
+        ens = body("static bool remoteTelemetryRingEnsure() {")
+        self.assertIn("remoteTelemetryRingWhy = RING_WHY_FLOOR;", ens)
+        self.assertIn("remoteTelemetryRingWhy = RING_WHY_ALLOC;", ens)
+        health = body("void remoteTelemetryHealthRead(RemoteTelemetryHealth &h) {")
+        self.assertIn("h.ringWhy = remoteTelemetryRingWhy;", health)
+        rest = (Path(__file__).resolve().parent.parent / "src" / "OTGW-firmware" / "restAPI.ino").read_text(encoding="utf-8")
+        self.assertIn('je.field(F("ring_refused"), (uint32_t)rt.ringWhy);', rest)
 
     def test_task_writes_no_flash(self):
         """A PSRAM-stack task must not write flash: the config write goes to remoteTelemetryLoop()."""
@@ -86,11 +106,11 @@ class Queue(unittest.TestCase):
         self.assertNotIn("freeSlots >= 2", b)
         self.assertNotIn("send queue full", b)
         close = body("static void remoteTelemetryCloseLocked(int64_t reopenMs)")
-        self.assertIn("if (evicted) {", close)
+        self.assertIn("remoteTelemetryRecordLossPending", close)             # ring evictions are named in the next record
         self.assertIn("remoteTelemetry.lostRecords++;", close)
-        task = body("static void remoteTelemetryTask(void *) {")
-        self.assertIn("remoteTelemetrySendingSeq = q ? q->seq : 0;", task)   # the record on the wire is never given up
-        self.assertIn("remoteTelemetrySendingSeq = 0;", task)                # and only while it is on the wire
+        store = body("static void remoteTelemetryRingStore(rtel::Slot &q) {")
+        self.assertIn("remoteTelemetryRing.lostUnsent", store)               # unsent entries the ring gave up are counted
+        # the record on the wire is a copy held in the send buffer: the ring cannot give it up
         # the upload state is signalled: paused (2) on a backoff, a block or a lost network, resumed (0) on a login
         self.assertIn('remoteTelemetryEvUploadPause(false, "upload resumed");', body("static void remoteTelemetryResume()"))
         self.assertIn("remoteTelemetryEvUploadPause(true, (const char *)why);", body("static void remoteTelemetryBackoff("))
@@ -101,7 +121,7 @@ class Queue(unittest.TestCase):
         self.assertGreaterEqual(const("REMOTE_TELEMETRY_UPLOAD_GAP_MS") or 0, 2000)
         task = body("static void remoteTelemetryTask(void *) {")
         self.assertIn("(uint32_t)(millis() - remoteTelemetryLastUploadMs) >= REMOTE_TELEMETRY_UPLOAD_GAP_MS", task)
-        self.assertNotIn("if (remoteTelemetryLocalOn) q->busy = false;", task, "a failed upload drops the record")
+        self.assertNotRegex(task, r"upRelease\(\);\s*remoteTelemetryBackoff", "a failed upload must keep the held copy")
 
     def test_guard_limits(self):
         gate = (Path(__file__).resolve().parent.parent / "src" / "OTGW-firmware" / "RemoteTelemetryHeapGate.h").read_text(encoding="utf-8")   # S6: one shared gate

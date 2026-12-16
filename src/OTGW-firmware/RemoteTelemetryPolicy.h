@@ -88,8 +88,7 @@ inline bool tlsInternalOk(size_t want, size_t internalFree) {
   return want < TLS_INTERNAL_BIG || (internalFree > want && internalFree - want >= TLS_INTERNAL_FLOOR);
 }
 
-// The send queue (TASK-2905): one slot on every board, a second one in PSRAM where there is PSRAM. A closed record
-// takes a free slot; the upload task always sends the oldest (lowest seq) first, so records arrive in order.
+// One staged record (TASK-2905; since TASK-3217 only the hand-off from the capture path to the ring, ADR-315).
 struct Slot {
   uint8_t *buf;          // nullptr: this slot does not exist on this board
   size_t len;
@@ -99,28 +98,17 @@ struct Slot {
   bool stored;           // TASK-2907: already written to the local ring
 };
 
-inline Slot *slotFree(Slot *s, int n) {
+// The staging area (TASK-3217, ADR-315): a closed record waits in a slot until the telemetry task has moved it into the
+// ring. A free slot is taken by the closing record; when none is free the record is lost and counted.
+inline Slot *stageFree(Slot *s, int n) {
   for (int i = 0; i < n; i++) if (s[i].buf && !s[i].busy) return &s[i];
   return nullptr;
 }
 
-inline Slot *slotOldest(Slot *s, int n) {
+// The staged record with the lowest seq, so the ring receives them in order.
+inline Slot *stageOldest(Slot *s, int n) {
   Slot *o = nullptr;
   for (int i = 0; i < n; i++) if (s[i].busy && (!o || s[i].seq < o->seq)) o = &s[i];
-  return o;
-}
-
-// TASK-2901 (Robert 2026-11-20: "in pauze mode mag de ring vollopen, als hij vol is gooit hij het oudste record weg"):
-// the slot for a newly closed record. A free slot when there is one; else the oldest queued record makes room
-// (evicted = true, the caller counts it lost), except the one the upload is sending now (sendingSeq, 0 = none).
-// nullptr only when no slot can be given up (one slot, and it is being sent).
-inline Slot *slotForNew(Slot *s, int n, uint64_t sendingSeq, bool &evicted) {
-  evicted = false;
-  if (Slot *f = slotFree(s, n)) return f;
-  Slot *o = nullptr;
-  for (int i = 0; i < n; i++)
-    if (s[i].buf && s[i].busy && s[i].seq != sendingSeq && (!o || s[i].seq < o->seq)) o = &s[i];
-  if (o) { o->busy = false; evicted = true; }
   return o;
 }
 

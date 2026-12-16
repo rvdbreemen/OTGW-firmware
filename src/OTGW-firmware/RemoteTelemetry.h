@@ -48,12 +48,13 @@ struct RemoteTelemetryHealth {
   uint32_t duplicates;               // TASK-3199: batches the collection point already held (a resend after a lost reply)
   uint32_t connHeap, connBlock, connPsram;     // right after the last successful connect
   uint32_t failHeap, failBlock;                // at the last failed connect
-  uint32_t evicted;                            // TASK-2901 poc.34: queued records given up for room, oldest first
-  uint32_t dropped;                            // TASK-2937: records lost because the only free slot was on the wire
-  uint32_t refusedLost;                        // TASK-3363: queued records given up after the collection point refused them 3 times (plain 400)
+  uint32_t evicted;                            // unsent ring entries given up for room, oldest first (ADR-315)
+  uint32_t dropped;                            // records lost at the hand-off: no free staging slot, or the ring refused them
+  uint32_t refusedLost;                        // TASK-3363: ring entries given up after the collection point refused them 3 times (plain 400)
   uint32_t tlsRefused;                         // TASK-3001: large TLS blocks refused from internal RAM (below the floor)
   char id[16];                                 // TASK-3010: the telemetry ID shown in the web UI
-  uint16_t slotsPlanned, slots;                // TASK-2937: send queue size planned from free PSRAM, and allocated
+  uint8_t ringWhy;                             // why there is no PSRAM ring: 0 none, 1 below the floor, 2 allocation failed
+  uint32_t ringCap, ringEntries, ringUnsent;   // ADR-315 decision 12: the one outage buffer: bytes, entries held, entries not yet sent
   uint8_t optin;                               // TASK-2937: 0 off, 1 on, 2 never asked (NVS telemetry/optin)
   bool psram;                                  // TASK-2937: the upload needs PSRAM (ADR-218)
   bool ask;                                    // TASK-3092 (ADR-299): the web UI shows the consent dialog

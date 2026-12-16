@@ -48,14 +48,18 @@ static const uint32_t REMOTE_TELEMETRY_TASK_STACK = 10240;
 static const uint32_t REMOTE_TELEMETRY_RING_HEAP = 8192u;
 static const uint32_t REMOTE_TELEMETRY_RING_PSRAM = 1536u * 1024u;
 static const uint32_t REMOTE_TELEMETRY_PSRAM_SPARE = 160u * 1024u;
+static const uint32_t REMOTE_TELEMETRY_RING_OTHERS = 64u * 1024u;
+static const uint32_t REMOTE_TELEMETRY_RING_MIN = 256u * 1024u;
+#define MALLOC_CAP_SPIRAM 0
 typedef void *PlatformMutex;
 static int g_mutex;
 PlatformMutex platformMutexCreate() { return &g_mutex; }
 bool platformMutexLock(PlatformMutex, uint32_t) { return true; }
 void platformMutexUnlock(PlatformMutex) {}
 static bool g_has_psram = false;
-static uint32_t g_psram_free = 0, g_queue_bytes = 0;
+static uint32_t g_psram_free = 0;
 bool platformHasPsram() { return g_has_psram; }
+size_t heap_caps_get_largest_free_block(int) { return g_psram_free; }
 void *platformPsramAllocOnce(size_t n) {            // one PSRAM block, never freed
   if (n > g_psram_free) return nullptr;
   g_psram_free -= (uint32_t)n;
@@ -83,28 +87,33 @@ void test_free(void *p) {
 }
 #define malloc test_malloc
 #define free test_free
-struct Ring { uint8_t *mem = nullptr; uint32_t cap = 0; void init(uint8_t *m, uint32_t c) { mem = m; cap = c; } };
+struct Ring { uint8_t *mem = nullptr; uint32_t cap = 0; bool upOn = false; uint64_t winFrom = 0; bool winOpen = false;
+  void init(uint8_t *m, uint32_t c) { mem = m; cap = c; upOn = false; }
+  void localStart(uint64_t n) { winFrom = n; winOpen = true; }
+  void localStop(uint64_t) { winOpen = false; }
+  bool newestSeq(uint64_t &s) const { s = 0; return false; } };
 static Ring remoteTelemetryRing;
 static PlatformMutex remoteTelemetryRingLock = nullptr;
 static volatile bool remoteTelemetryLocalOn = false;
 static uint8_t remoteTelemetryLocalLastStart = DIAG_START_OK;
 static uint8_t *remoteTelemetryRingPsram = nullptr;
+static uint32_t remoteTelemetryRingPsramCap = 0;
+enum { RING_WHY_NONE = 0, RING_WHY_FLOOR = 1, RING_WHY_ALLOC = 2 };
+static uint8_t remoteTelemetryRingWhy = RING_WHY_NONE;
+static PlatformMutex remoteTelemetryLock = &g_mutex;
+static uint64_t remoteTelemetrySeqNext = 0;
 static uint8_t *remoteTelemetryRingHeap = nullptr;
 static uint32_t remoteTelemetryLocalLost = 0;
 static bool remoteTelemetryTaskStarted = false;
 struct RemoteTelemetryBufs { uint8_t b[14096]; };       // the real one is ~14 KB (Recorder + send buffer + LZ + reply)
 static RemoteTelemetryBufs *remoteTelemetryBufs = nullptr;
-static bool g_init_ok = false;
+static bool g_init_ok = false, g_staged = false;
 // The real init keeps what it made: the buffers and the task (with its 10 KB stack) live for the rest of the boot.
 static bool remoteTelemetryInitCore() {
   if (!g_init_ok) return false;
   if (!remoteTelemetryBufs) remoteTelemetryBufs = (RemoteTelemetryBufs *)test_malloc(sizeof(RemoteTelemetryBufs));
-  // On PSRAM the real init sizes the send queue to the free PSRAM minus the spare (up to 127 slots of ~4.1 KB).
-  if (g_has_psram && !g_queue_bytes) {
-    uint32_t room = g_psram_free > REMOTE_TELEMETRY_PSRAM_SPARE ? g_psram_free - REMOTE_TELEMETRY_PSRAM_SPARE : 0;
-    if (room > 127u * 4144u) room = 127u * 4144u;
-    if (room && platformPsramAllocOnce(room)) g_queue_bytes = room;
-  }
+  // On PSRAM the real init also takes the staging slots (4 x 4144 B), after the ring.
+  if (g_has_psram && !g_staged) { g_staged = true; platformPsramAllocOnce(4u * 4144u); }
   if (!remoteTelemetryTaskStarted) { test_malloc(REMOTE_TELEMETRY_TASK_STACK); remoteTelemetryTaskStarted = true; }
   return true;
 }
@@ -121,7 +130,11 @@ int main(int argc, char **argv) {
   } else if (c[0] == 'e') {
     g_has_psram = true; g_init_ok = true; g_psram_free = 1930000;   // .63: ~1.93 MB PSRAM free before the start
     uint8_t r = remoteTelemetryLocalStart();
-    printf("r=%u ringcap=%u queue=%u on=%d\n", r, remoteTelemetryRing.cap, g_queue_bytes, (int)remoteTelemetryLocalOn);
+    printf("r=%u ringcap=%u left=%u on=%d\n", r, remoteTelemetryRing.cap, g_psram_free, (int)remoteTelemetryLocalOn);
+  } else if (c[0] == 'f') {
+    g_has_psram = true; g_init_ok = true; g_psram_free = 1380000;   // .63 as measured: largest block ~1.38 MB (others use ~185 KB)
+    uint8_t r = remoteTelemetryLocalStart();
+    printf("r=%u ringcap=%u left=%u on=%d\n", r, remoteTelemetryRing.cap, g_psram_free, (int)remoteTelemetryLocalOn);
   } else if (c[0] == 'd') {
     g_init_ok = true; g_free = 60000; g_maxblock = 31732;   // .61 before the start (8ea73a3 run, 04:51:49)
     uint8_t r1 = remoteTelemetryLocalStart();
@@ -149,7 +162,7 @@ class LocalStartLeak(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         dev = (SRC / "RemoteTelemetryDevice.h").read_text(encoding="utf-8").replace("\r\n", "\n")
-        body = extract(dev, "uint8_t remoteTelemetryLocalStart() {") + extract(dev, "bool remoteTelemetryLocalStop() {")
+        body = extract(dev, "static bool remoteTelemetryRingEnsure() {") + extract(dev, "static bool remoteTelemetrySeqPeek(uint64_t &out) {") + extract(dev, "uint8_t remoteTelemetryLocalStart() {") + extract(dev, "bool remoteTelemetryLocalStop() {")
         cls.tmp = tempfile.TemporaryDirectory()
         cpp = Path(cls.tmp.name) / "leak.cpp"
         cpp.write_text(PRE + body + MAIN, encoding="utf-8")
@@ -166,13 +179,22 @@ class LocalStartLeak(unittest.TestCase):
         print(f"  {c}: {out}")
         return dict(kv.split("=") for kv in out.split())
 
-    def test_e_psram_board_gets_its_ring_before_the_queue(self):
-        # TASK-3031: bench .63, f74dba3: the init sized the queue to the free PSRAM first, the 1.5 MB ring then failed
+    def test_e_psram_board_gets_its_ring_first(self):
+        # TASK-3031: bench .63, f74dba3: the init took its PSRAM first, the 1.5 MB ring then failed
         r = self.run_case("e")
         self.assertEqual(r["r"], "0", "the start on a PSRAM board is refused")
         self.assertEqual(r["ringcap"], str(1536 * 1024), "the ring is in PSRAM")
         self.assertEqual(r["on"], "1")
-        self.assertGreater(int(r["queue"]), 0, "the send queue is sized on what is left")
+        self.assertGreaterEqual(int(r["left"]), 160 * 1024, "the TLS spare stays free after the ring and the staging slots")
+
+    def test_f_two_mb_board_starts_a_local_recording(self):
+        # TASK-3217: the ring is sized to the largest free block minus the spare, so a 2 MB board (largest block ~1.38 MB)
+        # starts a local recording; with the fixed 1.5 MB ring it was refused (DIAG_REFUSED_ALLOC)
+        r = self.run_case("f")
+        self.assertEqual(r["r"], "0", "no local recording on a 2 MB board")
+        self.assertGreaterEqual(int(r["ringcap"]), 256 * 1024)
+        self.assertLess(int(r["ringcap"]), 1536 * 1024)
+        self.assertGreaterEqual(int(r["left"]), 160 * 1024, "the TLS spare stays free")
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

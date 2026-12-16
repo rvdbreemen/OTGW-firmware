@@ -148,7 +148,8 @@ Systeemgezondheid opvragen. Geen authenticatie vereist.
 | `evicted`, `dropped` | integer | Wachtrijrecords opgegeven voor ruimte (oudste eerst), records verloren omdat de enige vrije plek op de lijn zat |
 | `refused_lost` | integer | Wachtrijrecords opgegeven nadat het verzamelpunt ze 3 keer achter elkaar weigerde (een gewone 400); het verloren-gedeelte van het volgende record telt ze ook mee |
 | `tls_refused` | integer | Grote TLS-blokken geweigerd uit intern RAM omdat het vrije geheugen onder de drempel lag |
-| `queue_slots_planned`, `queue_slots` | integer | Grootte van de verzendwachtrij: gepland uit vrije PSRAM, en toegewezen |
+| `ring_bytes`, `ring_entries`, `ring_unsent` | integer | De ene uitvalbuffer in PSRAM (ADR-315): grootte in bytes, aantal records, aantal nog niet verzonden records |
+| `ring_refused` | integer | Waarom er geen ring is: 0 geen reden, 1 onder de 256 KB-drempel, 2 toewijzing mislukt |
 | `lost_lock`, `lost_full`, `lost_cut` | integer | Verloren items per reden: te lang op het slot gewacht, buffer vol, tekst afgekapt |
 | `loc_sync_fail` | integer | Locatie-updates voor het apparaatrecord die het verzamelpunt weigerde (een andere 4xx, of een 200 zonder de waarden); pas na de volgende login of tokenvernieuwing weer geprobeerd |
 | `maxblock`, `min_free` | integer | Grootste vrije heapblok nu, laagste vrije heap sinds de start (bytes) |

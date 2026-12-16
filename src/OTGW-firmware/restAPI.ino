@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.0-beta.637
+**  Version  : v2.0.0-beta.638
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -4000,8 +4000,10 @@ void sendHealth()
       je.field(F("refused_lost"), rt.refusedLost);         // TASK-3363
       je.field(F("tls_refused"), rt.tlsRefused);           // TASK-3001
       je.field(F("id"), (const char *)rt.id);               // TASK-3010: the telemetry ID
-      je.field(F("queue_slots_planned"), (uint32_t)rt.slotsPlanned);
-      je.field(F("queue_slots"), (uint32_t)rt.slots);
+      je.field(F("ring_bytes"), rt.ringCap);                // ADR-315: the one outage buffer (replaces queue_slots)
+      je.field(F("ring_entries"), rt.ringEntries);
+      je.field(F("ring_refused"), (uint32_t)rt.ringWhy);   // ADR-315 decision 9: 0 ok, 1 below the 256 KB floor, 2 allocation failed
+      je.field(F("ring_unsent"), rt.ringUnsent);
       je.field(F("optin"), (uint32_t)rt.optin);        // TASK-2937: 0 off, 1 on, 2 never asked
       je.field(F("ask"), rt.ask);                      // TASK-3092 (ADR-299): the web UI shows the consent dialog
       je.field(F("consent_ver"), (uint32_t)rt.consentVer);   // ADR-302 decision 1: the consent text version agreed to, 0 = never

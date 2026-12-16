@@ -262,30 +262,24 @@ static RemoteTelemetryBufs *remoteTelemetryBufs = nullptr;
 #define remoteTelemetrySendBuf (remoteTelemetryBufs->sendBuf)
 #define remoteTelemetryLz      (remoteTelemetryBufs->lz)
 #define remoteTelemetryResp    (remoteTelemetryBufs->resp)
-// Slot 0 is the send buffer above (set in remoteTelemetryInitCore). TASK-2901 poc.22: on a PSRAM board slots 1..N-1
-// are one PSRAM block (~4 KB each, ~525 KB in all): a queue that holds about 20 min of records (one per ~11 s under
-// debug load) while the upload backs off, so a transient failure costs no data; it drains oldest first. Without PSRAM
-// only slot 0 exists, as before (TASK-2905 had one PSRAM slot).
-// poc.23: the slot table itself (128 x 32 B = 4 KB) lives in PSRAM too; until remoteTelemetryInitCore() and on a
-// board without PSRAM it is the single static remoteTelemetrySlot0.
-static const int REMOTE_TELEMETRY_SLOTS = 128;
-static rtel::Slot remoteTelemetrySlot0 = {};
-static rtel::Slot *remoteTelemetrySlots = &remoteTelemetrySlot0;
-static int remoteTelemetrySlotCount = 1;
-// TASK-2937: the queue takes what PSRAM has left (the largest free block minus REMOTE_TELEMETRY_PSRAM_SPARE, at most
-// REMOTE_TELEMETRY_SLOTS). Bench .63 (2 MB PSRAM, beta.418): the 1.5 MB local ring came first, the 526 KB queue did
-// not fit and the queue silently stayed at one slot, so every burst (the 214-entry settings snapshot) lost all but
-// the newest record. Planned and actual slots are in the health JSON and in a log line.
-// The spare: bench f1f9bf5 with 64 KB spare (69 slots) left ~68 KB, one TLS connection took ~65 KB of it
-// (conn_psram 3396 B) and the rest spilled into internal RAM (min free 2664 B, below ADR-030's 3072). 160 KB keeps
-// the connection and ~95 KB for everything else in PSRAM (~45 slots on .63).
+// TASK-3217 (ADR-315): the PSRAM ring (RecRing.h) is the one outage buffer. A closed record waits in a staging slot, in
+// memory of its own, until the telemetry task has moved it into the ring: 4 slots (4 x REC_MAX_BYTES) on a PSRAM board,
+// 1 without PSRAM (there the send buffer doubles as staging: nothing is uploaded). Staging never holds a record across
+// a failed upload; when no slot is free the new record is lost and counted. The upload reads the ring through its own
+// cursor and sends a copy, held in the send buffer until an outcome releases it.
+static const int REMOTE_TELEMETRY_STAGE = 4;
+static rtel::Slot remoteTelemetryStage[REMOTE_TELEMETRY_STAGE] = {};
+static int remoteTelemetryStageCount = 0;
+// The ring takes what PSRAM has: the largest free block minus the TLS spare and the other PSRAM users of this feature
+// (the recorder block ~22 KB, staging 16 KB, the task stack 10 KB), at most REMOTE_TELEMETRY_RING_PSRAM, at least
+// REMOTE_TELEMETRY_RING_MIN. The spare: bench f1f9bf5 with 64 KB spare left ~68 KB and one TLS connection took ~65 KB
+// of it (conn_psram 3396 B), the rest spilled into internal RAM (min free 2664 B, below ADR-030's 3072). 160 KB keeps
+// the connection and ~95 KB for everything else in PSRAM.
 static const uint32_t REMOTE_TELEMETRY_PSRAM_SPARE = 160u * 1024u;
-static const int REMOTE_TELEMETRY_MIN_SLOTS = 8;
-static int remoteTelemetrySlotsPlanned = 1;
-// TASK-2901: the seq of the record the upload is sending (0 = none). Set and cleared under remoteTelemetryLock, so a
-// full queue never gives up the slot that is on the wire (rtel::slotForNew).
-static volatile uint64_t remoteTelemetrySendingSeq = 0;
-static uint32_t remoteTelemetryEvictedRecords = 0;          // queued records given up to make room (oldest first)
+static const uint32_t REMOTE_TELEMETRY_RING_OTHERS = 64u * 1024u;
+static const uint32_t REMOTE_TELEMETRY_RING_MIN = 256u * 1024u;
+static uint32_t remoteTelemetryEvictedRecords = 0;          // unsent ring entries given up to make room (oldest first)
+static uint32_t remoteTelemetryRecordLossPending = 0;      // records lost (evicted or refused) and not yet named in a SEC_LOST
 static uint64_t remoteTelemetrySeqNext = 0;
 static PlatformMutex remoteTelemetryLock = nullptr;
 static volatile bool remoteTelemetryActive = false;
@@ -361,15 +355,11 @@ static void remoteTelemetryCloseLocked(int64_t reopenMs) {
   remoteTelemetry.lostRecords += __atomic_exchange_n(&remoteTelemetryLostRecordsPending, 0u, __ATOMIC_RELAXED);   // TASK-3363
   if (remoteTelemetry.open && !remoteTelemetry.empty()) {
     uint64_t seq = remoteTelemetrySeqNext++;
-    // Robert 2026-11-20: a full queue gives up its oldest record (never the one being sent) and capture goes on.
-    bool evicted = false;
-    rtel::Slot *f = rtel::slotForNew(remoteTelemetrySlots, remoteTelemetrySlotCount, remoteTelemetrySendingSeq, evicted);
-    if (evicted) {
-      remoteTelemetryEvictedRecords++;
-      remoteTelemetry.lostRecords++;                       // this record's SEC_LOST says one record went
-    }
+    // Records the ring gave up since the last close (unsent entries evicted, or refused behind a download pin) are named in this record.
+    remoteTelemetry.lostRecords += __atomic_exchange_n(&remoteTelemetryRecordLossPending, 0u, __ATOMIC_RELAXED);
+    rtel::Slot *f = rtel::stageFree(remoteTelemetryStage, remoteTelemetryStageCount);
     if (!f) {
-      remoteTelemetryDroppedRecords++;                     // one slot and it is on the wire: this record is lost,
+      remoteTelemetryDroppedRecords++;                     // every staging slot is waiting for the ring: this record is lost,
       remoteTelemetry.lostRecords++;                       // and the next record says so
     } else {
       f->t0 = remoteTelemetry.t0Ms;
@@ -1233,19 +1223,14 @@ static bool remoteTelemetryLocSyncSend(RemoteTelemetryTls &c) {
   return false;
 }
 
-// Sends the queued record. Returns the outcome; blocked is set when the server says this gateway is blocked.
-static rtel::Outcome remoteTelemetryUpload(rtel::Slot &q, bool &blocked) {
+// Sends the copy held in the send buffer (ring.up, fmt 4 or 5 as the ring stores it). Returns the outcome; blocked is set
+// when the server says this gateway is blocked.
+static rtel::Outcome remoteTelemetryUpload(const rtel::RecRing::UpCopy &u, bool &blocked) {
   blocked = false;
   uint32_t t = millis();
   RemoteTelemetryTls c;
   if (!remoteTelemetryConnect(c)) { remoteTelemetryLastStatus = 0; return rtel::OUT_DOWN; }
-  // TASK-2904: send the record LZ-coded (fmt 5) when that is smaller, else as it is (fmt 4). The first pass only
-  // counts, so Content-Length is known before anything is sent.
-  rtel::Buf cnt;
-  cnt.initSink(remoteTelemetryCountPut, nullptr);
-  rtel::lzEncode(q.buf, q.len, cnt, remoteTelemetryLz);
-  const bool lz = cnt.n < q.len;
-  const size_t sendLen = lz ? cnt.n : q.len;
+  const size_t sendLen = u.len;
   // Read the full hash that esptool patches into the image. ESP-IDF's
   // formatted getter is limited by CONFIG_APP_RETRIEVE_LEN_ELF_SHA.
   const volatile uint8_t* elfSha = esp_app_get_description()->app_elf_sha256;
@@ -1266,18 +1251,12 @@ static rtel::Outcome remoteTelemetryUpload(rtel::Slot &q, bool &blocked) {
     char head[240];
     int hl = snprintf_P(head, sizeof(head),
                         PSTR("{\"device\":\"%s\",\"stream\":\"mix\",\"seq\":%llu,\"t0\":%lld,\"fmt\":%d,\"build_id\":\"%s\",\"payload\":\""),
-                        remoteTelemetryDevId, (unsigned long long)q.seq, (long long)q.t0, lz ? 5 : 4, buildId);
+                        remoteTelemetryDevId, (unsigned long long)u.seq, (long long)u.t0, (int)u.fmt, buildId);
     size_t b64 = 4 * ((sendLen + 2) / 3);
     remoteTelemetryWriteHead(c, "/api/collections/batches/records?fields=id", (size_t)hl + b64 + 2, true);
     c.write((const uint8_t *)head, hl);
     RemoteTelemetryB64 s64{&c, {0, 0, 0}, 0, 0, {}};
-    if (lz) {                                     // second pass: the same bytes, now to the wire
-      rtel::Buf b;
-      b.initSink(remoteTelemetryB64Put, &s64);
-      rtel::lzEncode(q.buf, q.len, b, remoteTelemetryLz);
-    } else {
-      for (size_t k = 0; k < q.len; k++) remoteTelemetryB64Put(&s64, q.buf[k]);
-    }
+    for (size_t k = 0; k < sendLen; k++) remoteTelemetryB64Put(&s64, remoteTelemetrySendBuf[k]);
     remoteTelemetryB64End(s64);
     c.print(F("\"}"));
     st = remoteTelemetryReadStatus(c, remoteTelemetryResp, sizeof(remoteTelemetryResp));
@@ -1291,12 +1270,12 @@ static rtel::Outcome remoteTelemetryUpload(rtel::Slot &q, bool &blocked) {
   remoteTelemetryLastMs = millis() - t;
   rtel::Outcome o = st == 409 ? rtel::OUT_REFUSED : rtel::classifyReply(st, remoteTelemetryResp);
   if (o == rtel::OUT_OK) remoteTelemetrySent++;
-  else if (o == rtel::OUT_DUPLICATE) remoteTelemetryDuplicates++;   // TASK-3199: stored earlier; the slot is freed, nothing was sent
+  else if (o == rtel::OUT_DUPLICATE) remoteTelemetryDuplicates++;   // TASK-3199: stored earlier; the cursor moves on, nothing was sent
   else remoteTelemetryFailed++;
   // TASK-2901: telnet only; the upload's outcome reaches the collection point as the record itself.
   remoteTelemetryMute(true);
-  DebugTf(PSTR("telemetry: seq %llu %u B (%u B sent) HTTP %d in %u ms; TLS resumed %u full %u, low %u/%u, min %u; conn heap %u/%u psram %u\r\n"),
-          (unsigned long long)q.seq, (unsigned)q.len, (unsigned)sendLen, st, (unsigned)remoteTelemetryLastMs,
+  DebugTf(PSTR("telemetry: seq %llu %u B fmt %u HTTP %d in %u ms; TLS resumed %u full %u, low %u/%u, min %u; conn heap %u/%u psram %u\r\n"),
+          (unsigned long long)u.seq, (unsigned)sendLen, (unsigned)u.fmt, st, (unsigned)remoteTelemetryLastMs,
           (unsigned)remoteTelemetryResumes, (unsigned)remoteTelemetryFullHandshakes, (unsigned)remoteTelemetryHeapLow,
           (unsigned)remoteTelemetryBlockLow, (unsigned)platformMinFreeHeap(), (unsigned)remoteTelemetryConnHeap,
           (unsigned)remoteTelemetryConnBlock, (unsigned)remoteTelemetryConnPsram);
@@ -1304,7 +1283,7 @@ static rtel::Outcome remoteTelemetryUpload(rtel::Slot &q, bool &blocked) {
   if (o == rtel::OUT_REFUSED && !blocked && st != 409 && !remoteTelemetryRefusalLogged) {   // TASK-3199: once, with the reason
     remoteTelemetryRefusalLogged = true;
     remoteTelemetryMute(true);
-    DebugTf(PSTR("telemetry: seq %llu refused, HTTP %d: %.120s\r\n"), (unsigned long long)q.seq, st, remoteTelemetryResp);
+    DebugTf(PSTR("telemetry: seq %llu refused, HTTP %d: %.120s\r\n"), (unsigned long long)u.seq, st, remoteTelemetryResp);
     remoteTelemetryMute(false);
   }
   return st == 409 ? rtel::OUT_DOWN : o;          // 409 only comes from a login; handled by the probe
@@ -1341,6 +1320,10 @@ static PlatformMutex remoteTelemetryRingLock = nullptr;
 static volatile bool remoteTelemetryLocalOn = false;
 static uint8_t remoteTelemetryLocalLastStart = DIAG_START_OK;
 static uint8_t *remoteTelemetryRingPsram = nullptr;      // allocated once, never freed
+static uint32_t remoteTelemetryRingPsramCap = 0;
+// Why the PSRAM ring is not there (health ring_refused): 0 none, 1 the free block leaves less than the floor, 2 the allocation failed.
+enum { RING_WHY_NONE = 0, RING_WHY_FLOOR = 1, RING_WHY_ALLOC = 2 };
+static uint8_t remoteTelemetryRingWhy = RING_WHY_NONE;
 static uint8_t *remoteTelemetryRingHeap = nullptr;
 static uint32_t remoteTelemetryLocalLost = 0;            // records that did not get into the ring
 static bool remoteTelemetryTaskStarted = false;
@@ -1348,7 +1331,9 @@ static bool remoteTelemetryTaskStarted = false;
 static void remoteTelemetryTask(void *);
 static void remoteTelemetryIdentity();
 
-// The recorder itself: lock, first record, the second send slot on a PSRAM board, the task. Once.
+static bool remoteTelemetryRingEnsure();
+
+// The recorder itself: lock, first record, the staging slots, the task. Once.
 static bool remoteTelemetryInitCore() {
   if (!remoteTelemetryBufs) {                              // TASK-2901 poc.19: PSRAM first, else the internal heap
     void *p = platformPsramAllocOnce(sizeof(RemoteTelemetryBufs));
@@ -1358,37 +1343,21 @@ static bool remoteTelemetryInitCore() {
       return false;
     }
     remoteTelemetryBufs = new (p) RemoteTelemetryBufs();
-    remoteTelemetrySlots[0].buf = remoteTelemetrySendBuf;
   }
+  if (!remoteTelemetryStageCount) {                        // ADR-315 decision 2: staging in memory of its own, never the send buffer on a PSRAM board
+    if (platformHasPsram()) {
+      uint8_t *blk = (uint8_t *)platformPsramAllocOnce((size_t)REMOTE_TELEMETRY_STAGE * rtel::REC_MAX_BYTES);
+      if (!blk) { DebugTln(F("telemetry: no PSRAM for the staging slots; off")); return false; }
+      for (int i = 0; i < REMOTE_TELEMETRY_STAGE; i++) remoteTelemetryStage[i].buf = blk + (size_t)i * rtel::REC_MAX_BYTES;
+      remoteTelemetryStageCount = REMOTE_TELEMETRY_STAGE;
+    } else {
+      remoteTelemetryStage[0].buf = remoteTelemetrySendBuf;      // no upload without PSRAM: the send buffer is free
+      remoteTelemetryStageCount = 1;
+    }
+  }
+  if (!remoteTelemetryRingLock) remoteTelemetryRingLock = platformMutexCreate();
   if (!remoteTelemetryLock) {
     remoteTelemetryLock = platformMutexCreate();
-    // TASK-2901 poc.22/23: the PSRAM queue (one block for slots 1..N-1) and its slot table, both in PSRAM; without
-    // PSRAM slot 0 only. Before the task starts, so nothing else touches the table while it is swapped.
-    int want = REMOTE_TELEMETRY_SLOTS;
-    if (platformHasPsram()) {
-      const size_t big = heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM);
-      const size_t tbl = sizeof(rtel::Slot) * REMOTE_TELEMETRY_SLOTS;
-      const size_t room = big > REMOTE_TELEMETRY_PSRAM_SPARE + tbl ? big - REMOTE_TELEMETRY_PSRAM_SPARE - tbl : 0;
-      const int fit = (int)(room / rtel::REC_MAX_BYTES) + 1;          // + slot 0 (static, not in the block)
-      if (fit < want) want = fit;
-      if (want < REMOTE_TELEMETRY_MIN_SLOTS) want = 1;
-    } else {
-      want = 1;
-    }
-    remoteTelemetrySlotsPlanned = want;
-    uint8_t *q = want > 1 ? (uint8_t *)platformPsramAllocOnce((size_t)(want - 1) * rtel::REC_MAX_BYTES) : nullptr;
-    rtel::Slot *t = q ? (rtel::Slot *)platformPsramAllocOnce(sizeof(rtel::Slot) * (size_t)want) : nullptr;
-    if (t) {
-      memset(t, 0, sizeof(rtel::Slot) * (size_t)want);
-      t[0] = remoteTelemetrySlot0;
-      for (int i = 1; i < want; i++) t[i].buf = q + (size_t)(i - 1) * rtel::REC_MAX_BYTES;
-      remoteTelemetrySlots = t;
-      remoteTelemetrySlotCount = want;
-    }
-    if (remoteTelemetrySlotCount < REMOTE_TELEMETRY_SLOTS)
-      DebugTf(PSTR("telemetry: WARNING send queue %d of %d slots (planned %d, PSRAM largest block %u): a burst or an "
-                   "upload pause loses records sooner\r\n"), remoteTelemetrySlotCount, REMOTE_TELEMETRY_SLOTS,
-              remoteTelemetrySlotsPlanned, (unsigned)heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM));
     remoteTelemetry.begin(remoteTelemetryNowUs() / 1000);
     remoteTelemetryIdentity();
   }
@@ -1411,9 +1380,9 @@ static void remoteTelemetryUpdateActive() {
   rtel::Claim claim(remoteTelemetryUpdateClaim);
   if (!claim.got()) return;                                // another task is in the transition; the next call re-evaluates
   // Robert 2026-11-20: while the upload is paused (backend unreachable, blocked, uid clash) capture goes on into the
-  // queue; a full queue gives up its oldest record (rtel::slotForNew in remoteTelemetryCloseLocked), it never stops
-  // capture. Once the upload is back the queue drains oldest first, at most 30 a minute.
-  const bool queued = remoteTelemetrySlotCount > 1 && (remoteTelemetrySvc == SVC_PROBE || remoteTelemetrySvc == SVC_BACKOFF);
+  // ring; a full ring gives up its oldest record (RecRing::begin), it never stops
+  // capture. Once the upload is back the ring drains oldest first, at most 30 a minute.
+  const bool queued = platformHasPsram() && remoteTelemetryRingPsram && (remoteTelemetrySvc == SVC_PROBE || remoteTelemetrySvc == SVC_BACKOFF);
   bool want = (remoteTelemetryLocalOn || remoteTelemetrySvc == SVC_UP || queued) && time(nullptr) >= 1700000000;
   if (want && !remoteTelemetryActive) {
     if (platformMutexLock(remoteTelemetryLock, 200)) {
@@ -1442,7 +1411,7 @@ static void remoteTelemetryUpdateActive() {
     // TASK-2937: only a pause keeps the send queue; an off by the user dropped it (remoteTelemetryStop() says so next).
     DebugTf(PSTR("telemetry: capture paused (%s)%s\r\n"),
             remoteTelemetryPauseWhy ? remoteTelemetryPauseWhy : why[remoteTelemetrySvc < 5 ? remoteTelemetrySvc : 4],
-            remoteTelemetrySvc == SVC_OFF ? "" : "; the send queue is kept");
+            remoteTelemetrySvc == SVC_OFF ? "" : "; the ring is kept");
     remoteTelemetryPauseWhy = nullptr;
     remoteTelemetryActive = false;
   }
@@ -1450,27 +1419,113 @@ static void remoteTelemetryUpdateActive() {
 
 static void remoteTelemetryRingPut(void *, uint8_t b) { remoteTelemetryRing.byte(b); }
 
-// Writes a closed record into the ring, LZ-coded when that is smaller, exactly as it would be sent.
-static void remoteTelemetryStoreLocal(rtel::Slot &q) {
+// Allocates the PSRAM ring once (ADR-263, ADR-315 decision 9) and creates its lock. The heap ring of a board without PSRAM
+// belongs to a local recording (remoteTelemetryLocalStart). The ring comes before the recorder block and the TLS
+// connection take their share (TASK-3031), so it is sized to what is left after the spare and the other users.
+static bool remoteTelemetryRingEnsure() {
+  if (!remoteTelemetryRingLock) remoteTelemetryRingLock = platformMutexCreate();
+  if (!remoteTelemetryRingLock) return false;
+  if (!platformHasPsram() || remoteTelemetryRingPsram) return true;
+  const size_t big = heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM);
+  const size_t reserve = (size_t)REMOTE_TELEMETRY_PSRAM_SPARE + REMOTE_TELEMETRY_RING_OTHERS;
+  size_t cap = big > reserve ? big - reserve : 0;
+  if (cap > REMOTE_TELEMETRY_RING_PSRAM) cap = REMOTE_TELEMETRY_RING_PSRAM;
+  cap &= ~(size_t)15u;
+  if (cap < REMOTE_TELEMETRY_RING_MIN) {
+    remoteTelemetryRingWhy = RING_WHY_FLOOR;
+    DebugTf(PSTR("telemetry: PSRAM largest block %u B leaves %u B for the ring, below the %u B floor; no ring\r\n"),
+            (unsigned)big, (unsigned)cap, (unsigned)REMOTE_TELEMETRY_RING_MIN);
+    return false;
+  }
+  uint8_t *mem = (uint8_t *)platformPsramAllocOnce(cap);
+  if (!mem) { remoteTelemetryRingWhy = RING_WHY_ALLOC; return false; }
+  if (!platformMutexLock(remoteTelemetryRingLock, 200)) return false;
+  remoteTelemetryRingWhy = RING_WHY_NONE;
+  remoteTelemetryRingPsram = mem;
+  remoteTelemetryRingPsramCap = (uint32_t)cap;
+  remoteTelemetryRing.init(mem, (uint32_t)cap);
+  platformMutexUnlock(remoteTelemetryRingLock);
+  DebugTf(PSTR("telemetry: %u KB ring in PSRAM (largest block %u KB)\r\n"), (unsigned)(cap / 1024), (unsigned)(big / 1024));
+  return true;
+}
+
+// The next seq to be given (the newest + 1), read under the recorder lock (a 64-bit value on a 32-bit core). False when the
+// lock is not free in 50 ms: the caller fails CLOSED and never substitutes a seq (0 would open the upload and the LAN window
+// over every entry in the ring).
+static bool remoteTelemetrySeqPeek(uint64_t &out) {
+  if (!remoteTelemetryLock || !platformMutexLock(remoteTelemetryLock, 50)) return false;
+  out = remoteTelemetrySeqNext;
+  platformMutexUnlock(remoteTelemetryLock);
+  return true;
+}
+
+// The upload cursor starts at the newest seq + 1, so nothing captured before the Yes is sent (ADR-302 decision 1, ADR-315
+// decision 7); the ring is not cleared. False, with the cursor untouched, when a lock is not free.
+static bool remoteTelemetryUpStartFresh() {
+  if (!remoteTelemetryRingLock || !platformMutexLock(remoteTelemetryRingLock, 200)) return false;
+  uint64_t next = 0;
+  const bool ok = remoteTelemetrySeqPeek(next);
+  if (ok) remoteTelemetryRing.upStart(next);
+  platformMutexUnlock(remoteTelemetryRingLock);
+  return ok;
+}
+
+// Moves one staged record into the ring, LZ-coded when that is smaller, exactly as it will be sent. The telemetry task only.
+// A record that finds neither a user of the ring (upload on, local recording on) nor a ring is dropped here: after the
+// user's Off nothing captured before it stays in memory (M6).
+static void remoteTelemetryRingStore(rtel::Slot &q) {
   rtel::Buf cnt;
   cnt.initSink(remoteTelemetryCountPut, nullptr);
   rtel::lzEncode(q.buf, q.len, cnt, remoteTelemetryLz);
   const bool lz = cnt.n < q.len;
   const size_t n = lz ? cnt.n : q.len;
-  if (!platformMutexLock(remoteTelemetryRingLock, 200)) { remoteTelemetryLocalLost++; return; }
-  if (!remoteTelemetryRing.begin(lz ? 5 : 4, (uint32_t)n, q.seq, q.t0, millis())) {
+  if (!platformMutexLock(remoteTelemetryRingLock, 200)) {
     remoteTelemetryLocalLost++;
-  } else {
-    if (lz) {
-      rtel::Buf b;
-      b.initSink(remoteTelemetryRingPut, nullptr);
-      rtel::lzEncode(q.buf, q.len, b, remoteTelemetryLz);
-    } else {
-      for (size_t k = 0; k < q.len; k++) remoteTelemetryRing.byte(q.buf[k]);
+    if (remoteTelemetryWanted) {                            // the upload loses it too: the next record says so
+      remoteTelemetryDroppedRecords++;
+      __atomic_fetch_add(&remoteTelemetryRecordLossPending, 1u, __ATOMIC_RELAXED);
     }
-    remoteTelemetryRing.commit();
+    return;
+  }
+  if (remoteTelemetryRing.ready() && (remoteTelemetryWanted || remoteTelemetryLocalOn)) {
+    if (!remoteTelemetryRing.begin(lz ? 5 : 4, (uint32_t)n, q.seq, q.t0, millis())) {
+      remoteTelemetryLocalLost++;
+      if (remoteTelemetryWanted) {                          // the upload loses it too: the next record says so
+        remoteTelemetryDroppedRecords++;
+        __atomic_fetch_add(&remoteTelemetryRecordLossPending, 1u, __ATOMIC_RELAXED);
+      }
+    } else {
+      if (lz) {
+        rtel::Buf b;
+        b.initSink(remoteTelemetryRingPut, nullptr);
+        rtel::lzEncode(q.buf, q.len, b, remoteTelemetryLz);
+      } else {
+        for (size_t k = 0; k < q.len; k++) remoteTelemetryRing.byte(q.buf[k]);
+      }
+      remoteTelemetryRing.commit();
+    }
+    const uint32_t lost = remoteTelemetryRing.lostUnsent;   // unsent entries the ring evicted to make room (ADR-315 decision 5)
+    if (lost) {
+      remoteTelemetryRing.lostUnsent = 0;
+      remoteTelemetryEvictedRecords += lost;
+      __atomic_fetch_add(&remoteTelemetryRecordLossPending, lost, __ATOMIC_RELAXED);
+    }
   }
   platformMutexUnlock(remoteTelemetryRingLock);
+}
+
+// Staging to ring, oldest first. Each slot is freed once its record is in the ring (or dropped).
+static void remoteTelemetryDrainStage() {
+  for (int guard = 0; guard < REMOTE_TELEMETRY_STAGE; guard++) {
+    rtel::Slot *q = nullptr;
+    if (platformMutexLock(remoteTelemetryLock, 200)) {
+      q = rtel::stageOldest(remoteTelemetryStage, remoteTelemetryStageCount);
+      platformMutexUnlock(remoteTelemetryLock);
+    }
+    if (!q) return;
+    remoteTelemetryRingStore(*q);
+    q->busy = false;
+  }
 }
 
 uint8_t remoteTelemetryLocalStart() {
@@ -1482,11 +1537,11 @@ uint8_t remoteTelemetryLocalStart() {
   uint8_t *mem = nullptr;
   uint32_t cap = 0;
   if (platformHasPsram()) {
-    // TASK-3031: on PSRAM the ring first: the recorder init sizes its send queue to the PSRAM that is still free, so
-    // with the init first the 1.5 MB ring no longer fit (.63, f74dba3). The PSRAM ring is allocated once and reused.
-    if (!remoteTelemetryRingPsram) remoteTelemetryRingPsram = (uint8_t *)platformPsramAllocOnce(REMOTE_TELEMETRY_RING_PSRAM);
+    // TASK-3031: on PSRAM the ring first, so the recorder block and the TLS spare come out of what it leaves (.63, f74dba3).
+    // The PSRAM ring is allocated once and is also the upload's outage buffer (ADR-315).
+    if (!remoteTelemetryRingEnsure()) return remoteTelemetryLocalLastStart = DIAG_REFUSED_ALLOC;
     mem = remoteTelemetryRingPsram;
-    cap = REMOTE_TELEMETRY_RING_PSRAM;
+    cap = remoteTelemetryRingPsramCap;
     if (!mem) return remoteTelemetryLocalLastStart = DIAG_REFUSED_ALLOC;
     if (!remoteTelemetryInitCore()) return remoteTelemetryLocalLastStart = DIAG_REFUSED_ALLOC;
   } else {
@@ -1501,7 +1556,15 @@ uint8_t remoteTelemetryLocalStart() {
     if (remoteTelemetryRingHeap) { free(remoteTelemetryRingHeap); remoteTelemetryRingHeap = nullptr; }
     return remoteTelemetryLocalLastStart = DIAG_REFUSED_ALLOC;
   }
-  remoteTelemetryRing.init(mem, cap);
+  uint64_t from = 0;
+  if (!remoteTelemetrySeqPeek(from)) {                     // fail closed: a window from a guessed seq serves upload-only entries (decision 6)
+    platformMutexUnlock(remoteTelemetryRingLock);
+    if (remoteTelemetryRingHeap) { free(remoteTelemetryRingHeap); remoteTelemetryRingHeap = nullptr; }
+    return remoteTelemetryLocalLastStart = DIAG_REFUSED_ALLOC;
+  }
+  // ADR-315 decision 8: a ring that holds unsent records for the upload is not re-initialised by a local recording.
+  if (!remoteTelemetryRing.upOn || !platformHasPsram()) remoteTelemetryRing.init(mem, cap);
+  remoteTelemetryRing.localStart(from);                    // the download serves this recording only (decision 6)
   remoteTelemetryLocalLost = 0;
   platformMutexUnlock(remoteTelemetryRingLock);
   remoteTelemetryLocalOn = true;
@@ -1511,11 +1574,19 @@ uint8_t remoteTelemetryLocalStart() {
 }
 
 bool remoteTelemetryLocalStop() {
+  if (!remoteTelemetryRingLock) { remoteTelemetryLocalOn = false; return true; }   // nothing was ever started: nothing to stop
+  if (!platformMutexLock(remoteTelemetryRingLock, 200)) return false;   // nothing changes: still on, the caller can retry
   remoteTelemetryLocalOn = false;
-  if (!remoteTelemetryRingLock || !platformMutexLock(remoteTelemetryRingLock, 200)) return false;
   uint8_t *toFree = remoteTelemetryRingHeap;
   remoteTelemetryRingHeap = nullptr;
-  if (toFree) remoteTelemetryRing.init(nullptr, 0);   // a PSRAM ring keeps its records for a download after the stop
+  if (toFree) {
+    remoteTelemetryRing.init(nullptr, 0);
+  } else {                                            // a PSRAM ring keeps its records; the window closes with the last seq
+    uint64_t next = 0, last = 0;
+    if (remoteTelemetrySeqPeek(next)) last = next ? next - 1 : 0;
+    else if (!remoteTelemetryRing.newestSeq(last)) last = 0;   // the ring's own newest entry: a window never closes wider than what was written
+    remoteTelemetryRing.localStop(last);
+  }
   platformMutexUnlock(remoteTelemetryRingLock);
   if (toFree) free(toFree);
   DebugTln(F("telemetry: local recording off"));
@@ -1543,8 +1614,14 @@ void remoteTelemetryHealthRead(RemoteTelemetryHealth &h) {   // TASK-2901 poc.21
   h.refusedLost = remoteTelemetryRefusedLost;                // TASK-3363
   h.tlsRefused = remoteTelemetryTlsRefused;
   strlcpy(h.id, remoteTelemetryUid, sizeof(h.id));   // TASK-3010: empty until the recorder or upload started once
-  h.slotsPlanned = (uint16_t)remoteTelemetrySlotsPlanned;
-  h.slots = (uint16_t)remoteTelemetrySlotCount;
+  h.ringWhy = remoteTelemetryRingWhy;
+  h.ringCap = remoteTelemetryRing.cap;                      // ADR-315 decision 12: replaces queue_slots
+  h.ringEntries = h.ringUnsent = 0;
+  if (remoteTelemetryRingLock && platformMutexTryLock(remoteTelemetryRingLock)) {
+    h.ringEntries = remoteTelemetryRing.entries;
+    h.ringUnsent = remoteTelemetryRing.unsentCount();
+    platformMutexUnlock(remoteTelemetryRingLock);
+  }
   h.optin = remoteTelemetryOptIn();                         // TASK-2937: 0 off, 1 on, 2 never asked
   h.ask = remoteTelemetryAsk();                             // TASK-3092 (ADR-299)
   h.consentVer = remoteTelemetryConsentVersion();           // ADR-302 decision 1: 0 = never agreed
@@ -1561,11 +1638,13 @@ void remoteTelemetryLocalStatusRead(RemoteTelemetryLocalStatus &st) {
   st.lastStart = remoteTelemetryLocalLastStart;
   st.psram = platformHasPsram();
   st.exact = remoteTelemetryRingLock && platformMutexTryLock(remoteTelemetryRingLock);
-  st.entries = remoteTelemetryRing.entries;
+  uint32_t wBytes = 0;
+  st.entries = 0;
+  if (remoteTelemetryRing.ready()) remoteTelemetryRing.windowStats(st.entries, wBytes);   // the local window only (ADR-315 decision 6)
   st.capBytes = remoteTelemetryRing.cap;
   st.dropped = remoteTelemetryRing.evicted + remoteTelemetryLocalLost;
   uint64_t o = 0, nw = 0;
-  st.hasData = remoteTelemetryRing.ready() && remoteTelemetryRing.oldestSeq(o) && remoteTelemetryRing.newestSeq(nw);
+  st.hasData = remoteTelemetryRing.ready() && remoteTelemetryRing.windowRange(o, nw);
   st.oldest = o;
   st.newest = nw;
   if (st.exact) platformMutexUnlock(remoteTelemetryRingLock);
@@ -1585,16 +1664,11 @@ const char *remoteTelemetryUidText() { return remoteTelemetryUid; }
 
 // ---------------------------------------------------------------- service state
 
-// Stops the upload side's capture (local recording keeps capturing). keep: the open record joins the send queue;
-// !keep (blocked): the queue goes, unless local recording still needs it.
+// Stops the upload side's capture (local recording keeps capturing). The open record closes into staging and so into the ring.
 static void remoteTelemetryPause(bool keep) {
+  (void)keep;                                           // a pause always keeps the ring, the cursor and the held copy (ADR-315 decision 7)
   if (platformMutexLock(remoteTelemetryLock, 200)) {
-    if (keep || remoteTelemetryLocalOn) {
-      remoteTelemetryCloseLocked(remoteTelemetryNowUs() / 1000);
-    } else {
-      for (int i = 0; i < remoteTelemetrySlotCount; i++) remoteTelemetrySlots[i].busy = false;
-      remoteTelemetry.begin(remoteTelemetryNowUs() / 1000);
-    }
+    remoteTelemetryCloseLocked(remoteTelemetryNowUs() / 1000);
     platformMutexUnlock(remoteTelemetryLock);
   }
 }
@@ -1781,40 +1855,59 @@ void remoteTelemetryRequestOptIn(bool on, uint8_t source) {
 }
 // ---- optin state end ----
 
-// M6 (flip review 2026-12-02): both the off and the on of the upload forget what was captured so far: the busy send slots are freed and the
-// recorder starts a fresh record. Without it Start() kept up to ~60 s that was captured before the consent and uploaded it after the Yes.
+// M6 (flip review 2026-12-02): both the off and the on of the upload forget what was captured so far: the recorder starts a
+// fresh record and, unless a local recording needs them, the staged records are freed. Without it Start() kept up to ~60 s
+// that was captured before the consent and uploaded it after the Yes. The ring itself is handled by Start (the cursor) and
+// Stop (cleared when no local recording ran) (ADR-315 decision 7).
 static void remoteTelemetryDropCaptured() {
   if (remoteTelemetryLock && platformMutexLock(remoteTelemetryLock, 500)) {
-    for (int i = 0; i < remoteTelemetrySlotCount; i++) remoteTelemetrySlots[i].busy = false;
+    if (!remoteTelemetryLocalOn)
+      for (int i = 0; i < remoteTelemetryStageCount; i++) remoteTelemetryStage[i].busy = false;
     if (remoteTelemetryBufs) remoteTelemetry.begin(remoteTelemetryNowUs() / 1000);
     platformMutexUnlock(remoteTelemetryLock);
   }
 }
 
+static volatile bool remoteTelemetryStartRetry = false;   // a start that could not set its upload cursor is tried again by the loop
 static void remoteTelemetryStart() {
   if (!platformHasPsram()) { DebugTln(F("telemetry: remote telemetry upload needs a board with PSRAM; off")); return; }
   if (remoteTelemetrySvc != SVC_OFF) return;
   if (!rtel::consentCurrent(remoteTelemetryConsentVer)) { DebugTln(F("telemetry: no consent for the current text version; nothing is sent")); return; }   // ADR-302 decision 1
+  if (!remoteTelemetryRingEnsure()) { DebugTln(F("telemetry: no PSRAM ring; off")); return; }   // ring first (TASK-3031), ADR-315 decision 9
   if (!remoteTelemetryInitCore()) return;
-  remoteTelemetryDropCaptured();                           // M6: nothing captured before the Yes is uploaded after it (the open record, the send queue)
+  remoteTelemetryDropCaptured();                           // M6: nothing captured before the Yes is uploaded after it (the open record, staging)
   remoteTelemetryWanted = true;
+  if (!remoteTelemetryUpStartFresh()) {                    // fail closed: no cursor, no upload; the loop retries (ADR-315 decision 7)
+    remoteTelemetryWanted = false;
+    remoteTelemetryStartRetry = true;
+    DebugTln(F("telemetry: no upload cursor yet (a lock is busy); retrying"));
+    return;
+  }
+  remoteTelemetryStartRetry = false;
   rtel::locBump(remoteTelemetryLoc);                       // ADR-337 decision 2: switching on counts as a location change, the first sync sends the current one
   remoteTelemetryBackoffStep = 0;
   remoteTelemetrySvc = SVC_PROBE;                          // the upload starts after the first login says it may
   remoteTelemetryNextProbe = millis();
-  DebugTf(PSTR("telemetry: on, %s:%u as %s, %d send slot(s), heap %u, block %u\r\n"), remoteTelemetryCfg.host,
-          (unsigned)remoteTelemetryCfg.port, remoteTelemetryUid, remoteTelemetrySlotCount, (unsigned)platformFreeHeap(),
+  DebugTf(PSTR("telemetry: on, %s:%u as %s, %u KB ring, heap %u, block %u\r\n"), remoteTelemetryCfg.host,
+          (unsigned)remoteTelemetryCfg.port, remoteTelemetryUid, (unsigned)(remoteTelemetryRing.cap / 1024), (unsigned)platformFreeHeap(),
           (unsigned)platformMaxFreeBlock());
 }
 
 static void remoteTelemetryStop() {
   remoteTelemetryWanted = false;
+  remoteTelemetryStartRetry = false;
   remoteTelemetrySvc = SVC_OFF;
   remoteTelemetryDropCaptured();                           // nothing from before the off
+  if (remoteTelemetryRingLock && platformMutexLock(remoteTelemetryRingLock, 200)) {
+    remoteTelemetryRing.upStop();                          // the reader stops and its held copy goes (decision 7)
+    if (!remoteTelemetryRing.winSet && remoteTelemetryRing.ready())
+      remoteTelemetryRing.init(remoteTelemetryRing.m, remoteTelemetryRing.cap);   // no local recording ran: forget what was captured
+    platformMutexUnlock(remoteTelemetryRingLock);
+  }
   remoteTelemetryToken[0] = 0;
   remoteTelemetryUploadPaused = false;
   remoteTelemetryUpdateActive();
-  DebugTln(F("telemetry: off by the user; queue dropped, nothing is sent"));
+  DebugTln(F("telemetry: off by the user; captured data forgotten, nothing is sent"));
 }
 
 // ---- optin apply begin (TASK-3092, ADR-299) ----
@@ -1900,6 +1993,7 @@ void remoteTelemetryLoop() {
     remoteTelemetryRefreshSettingWords();                   // F1: MQTT broker, user, topic prefix, unique id, NTP server
   }
   remoteTelemetryApplyPendingOptIn();
+  if (remoteTelemetryStartRetry && remoteTelemetrySvc == SVC_OFF && remoteTelemetryOptIn() == 1) remoteTelemetryStart();
   remoteTelemetryApplyResetId();
   if (remoteTelemetrySnapshotPending && remoteTelemetryActive) {
     remoteTelemetrySnapshotPending = false;
@@ -1911,25 +2005,24 @@ void remoteTelemetryLoop() {
 }
 
 // ---- upload outcome begin (TASK-3363) ----
-// What the upload task does with the queued record after one upload attempt (a "blocked" reply is handled before it).
-// true: the record stays queued and the upload backs off; false: the slot is free.
+// What the upload task does with the copy on the wire after one upload attempt (a "blocked" reply is handled before it).
+// true: the copy stays held, the cursor stays and the upload backs off; false: the cursor moves past it.
 // A record the collection point did not store is never freed silently (Robert: never thrown away). A plain 400
 // (rtel::OUT_REFUSED) can be a transient answer, for instance while the collection point restarts, so the record stays
-// queued; the third refusal of the same seq gives it up and counts it lost (SEC_LOST of the next record, health
-// refused_lost), so a record the server can never take does not block the oldest-first queue.
+// held; the third refusal of the same seq gives it up and counts it lost (SEC_LOST of the next record, health
+// refused_lost), so a record the server can never take does not block the oldest-first upload.
 static const uint8_t REMOTE_TELEMETRY_REFUSE_MAX = 3;
 static uint64_t remoteTelemetryRefusedSeq = 0;             // the record the refusal run below belongs to
 static uint8_t remoteTelemetryRefusedRun = 0;              // refusals of that seq in a row
-static bool remoteTelemetryOutcomeKeeps(rtel::Slot &q, rtel::Outcome o) {
+static bool remoteTelemetryOutcomeKeeps(uint64_t seq, rtel::Outcome o) {
   if (o == rtel::OUT_DOWN || o == rtel::OUT_AUTH || o == rtel::OUT_BLOCKED) return true;
   if (o == rtel::OUT_REFUSED) {
-    if (remoteTelemetryRefusedSeq != q.seq) { remoteTelemetryRefusedSeq = q.seq; remoteTelemetryRefusedRun = 0; }
+    if (remoteTelemetryRefusedSeq != seq) { remoteTelemetryRefusedSeq = seq; remoteTelemetryRefusedRun = 0; }
     if (++remoteTelemetryRefusedRun < REMOTE_TELEMETRY_REFUSE_MAX) return true;
     remoteTelemetryRefusedLost++;
     __atomic_fetch_add(&remoteTelemetryLostRecordsPending, 1u, __ATOMIC_RELAXED);
   }
-  q.busy = false;                                          // stored, a resend of a stored seq, or given up and counted
-  return false;
+  return false;                                            // stored, a resend of a stored seq, or given up and counted
 }
 // ---- upload outcome end ----
 
@@ -1949,36 +2042,29 @@ static void remoteTelemetryTask(void *) {
         platformMutexUnlock(remoteTelemetryLock);
       }
     }
-    // Every closed record: first the local ring, then the collection point.
-    // The oldest record, taken and marked "on the wire" under the lock, so a full queue cannot give it up meanwhile.
-    rtel::Slot *q = nullptr;
-    if (platformMutexLock(remoteTelemetryLock, 200)) {
-      q = rtel::slotOldest(remoteTelemetrySlots, remoteTelemetrySlotCount);
-      remoteTelemetrySendingSeq = q ? q->seq : 0;
-      platformMutexUnlock(remoteTelemetryLock);
-    }
-    if (q) {
-      if (remoteTelemetryLocalOn && !q->stored) { remoteTelemetryStoreLocal(*q); q->stored = true; }
-      // TASK-2901 (Robert 2026-11-19): never more than 30 uploads a minute, so a queue that filled during a pause
-      // drips out (one record per 2 s at most) instead of hitting the collection point in one burst.
-      if (remoteTelemetrySvc == SVC_UP && isNetworkUp() && (uint32_t)(millis() - remoteTelemetryLastUploadMs) >= REMOTE_TELEMETRY_UPLOAD_GAP_MS) {
+    // Every closed record goes from staging into the ring; the upload reads the ring through its own cursor.
+    remoteTelemetryDrainStage();
+    // TASK-2901 (Robert 2026-11-19): never more than 30 uploads a minute, so a ring that filled during a pause
+    // drips out (one record per 2 s at most) instead of hitting the collection point in one burst.
+    if (remoteTelemetrySvc == SVC_UP && isNetworkUp() && (uint32_t)(millis() - remoteTelemetryLastUploadMs) >= REMOTE_TELEMETRY_UPLOAD_GAP_MS) {
+      bool have = false;
+      rtel::RecRing::UpCopy copy;
+      if (platformMutexLock(remoteTelemetryRingLock, 200)) {   // the copy is made under the lock, sent without it
+        have = remoteTelemetryRing.upLoad(remoteTelemetrySendBuf, rtel::REC_MAX_BYTES);
+        copy = remoteTelemetryRing.up;
+        platformMutexUnlock(remoteTelemetryRingLock);
+      }
+      if (have) {
         remoteTelemetryLastUploadMs = millis();
         bool blocked;
-        rtel::Outcome o = remoteTelemetryUpload(*q, blocked);
+        rtel::Outcome o = remoteTelemetryUpload(copy, blocked);
         if (blocked) remoteTelemetryBlocked();
-        else if (remoteTelemetryOutcomeKeeps(*q, o)) {
-          remoteTelemetryBackoff(F("upload failed"), false);   // the record stays queued (Robert: never thrown away)
+        else if (remoteTelemetryOutcomeKeeps(copy.seq, o)) {
+          remoteTelemetryBackoff(F("upload failed"), false);   // the copy stays held and the cursor stays (Robert: never thrown away)
+        } else if (platformMutexLock(remoteTelemetryRingLock, 200)) {
+          remoteTelemetryRing.upRelease();                       // stored, a resend of a stored seq, or given up after the third refusal and counted (TASK-3363)
+          platformMutexUnlock(remoteTelemetryRingLock);
         }
-      } else if (remoteTelemetrySvc == SVC_OFF) {
-        q->busy = false;                          // no upload at all: stored locally (or not recorded) and done
-        // TASK-2937: with the upload on, a record stays queued until it is sent, also when it is stored locally
-        // (it was released here before, so the upload missed every record of a burst or an upload pause). A full
-        // queue gives up its oldest record and counts it (evicted), never silently.
-      }
-      // Off the wire again: while the upload backs off, the oldest record is the first to make room.
-      if (platformMutexLock(remoteTelemetryLock, 200)) {
-        remoteTelemetrySendingSeq = 0;
-        platformMutexUnlock(remoteTelemetryLock);
       }
     }
     if (!remoteTelemetryWanted && remoteTelemetrySvc != SVC_OFF) remoteTelemetrySvc = SVC_OFF;   // TASK-2937

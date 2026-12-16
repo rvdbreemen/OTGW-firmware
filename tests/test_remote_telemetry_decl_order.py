@@ -44,6 +44,19 @@ class DeclOrder(unittest.TestCase):
                     break
         self.assertEqual(bad, [], "used before definition and not declared in RemoteTelemetry.h: " + repr(bad))
 
+    def test_no_file_scope_variable_is_defined_twice(self):
+        # Build of 2.0.0-beta.638 (TASK-3217 restack) failed: "redefinition of volatile bool remoteTelemetryWanted" (defined at the top and again
+        # lower in the file after a merge). The host tests never compile the whole unit, so this checks the text.
+        code = strip_comments(DEV)
+        seen = {}
+        dup = []
+        for n, line in enumerate(code.split("\n"), 1):
+            m = re.match(r"static\s+(?:volatile\s+|const\s+)*[\w:<>]+\s+\*?(\w+)(?:\[[^\]]*\])?\s*(?:=|;)", line)
+            if m:
+                if m.group(1) in seen: dup.append((m.group(1), seen[m.group(1)], n))
+                seen.setdefault(m.group(1), n)
+        self.assertEqual(dup, [], "file-scope variable defined twice (name, first line, again): " + repr(dup))
+
     def test_consent_accessors_are_declared_in_the_header(self):
         for n in ("remoteTelemetryConsentVersion", "remoteTelemetryConsentEpoch"):
             self.assertRegex(HDR, r"\b" + n + r"\(\);")
