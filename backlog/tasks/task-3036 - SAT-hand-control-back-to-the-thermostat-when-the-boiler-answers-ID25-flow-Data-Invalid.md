@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - otgw-dev
 created_date: '2026-11-22T16:43:00Z'
-updated_date: '2026-12-14T22:09:11Z'
+updated_date: '2026-12-16T10:29:56Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -131,4 +131,6 @@ COMPARED WITH Alex Wijn SAT 5.1.0 (9c2fad9, other-projects/SAT-develop/custom_co
 NOT VERIFIED and open: no build, no bench of the live hand-back and resume (AC2 earlier waiver notes apply to the bench, this restack was not benched), no full run_tests sweep. AC4 stays open: sat/flow_temp_missing and flow_temp_missing in REST are pinned by a source test only, not seen live. AC6: entries 471 and 472 are cited in the gate comment (:4614), in this task and in the commit f14e8f3ee; ADR-333 is Accepted by file; ledger line follows on the coordinator word.
 
 2026-12-14: evaluated AC2 as waived under Robert's recorded waiver (notes above); risk and follow-up are the exact waiver record plus TASK-3409, no hardware proof for the three boiler-on-wire parts. Checked AC6: ADR-333 is Accepted; SATcontrol.ino comment cites entries 471/472 and restacked commit ef3f0a61e's body cites entries 471/472 plus the related decisions. AC4 stays open: JSON/MQTT publication is source-guarded but has no live output evidence.
+
+2026-12-16 otgw-dev: the plan lines above that say a fault DURING a flow hand-back is not built (Q-FAULTORDER2, ADR-344 Proposed) are history: ADR-344 is Accepted and the change is built in TASK-3386 (lane wave2-sat, before the frost guard commit). Restack of this task onto origin/dev is done locally in lane wave2-sat with ADR-344 Accepted in the commit text.
 <!-- SECTION:NOTES:END -->
