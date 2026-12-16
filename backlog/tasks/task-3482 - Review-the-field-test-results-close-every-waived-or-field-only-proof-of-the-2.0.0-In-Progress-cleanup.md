@@ -7,7 +7,7 @@ status: To Do
 assignee:
   - coordinator
 created_date: '2026-12-16T20:08:45Z'
-updated_date: '2026-12-16T20:50:29Z'
+updated_date: '2026-12-16T20:57:44Z'
 labels:
   - field-test
   - review
@@ -47,4 +47,8 @@ Row T4 (wired-first field validation): TASK-3339 (boot order), TASK-3485 (wire s
 Row added 2026-12-16 (Robert's decision 'Alleen papierwerk', interactive 21:30, via the coordinator): TASK-3151.4 AC1 hardware half: MsgID 3 veto removal, kept ON time, hot-water pause and cold cut-off delay on a real boiler or the simulator; signal: SAT debug lines of PWM start, stop and the hot-water pause in a field capture of a PWM-mode unit; window: the beta that carries it. Decision of the same time on TASK-3182: W6 and W7 not built, TASK-3182 closes by reference to this task once the table exists (AC6).
 
 Row added 2026-12-16 (Robert's decision 'Naar TASK-3482', interactive 21:44): TASK-3413 AC4: rerun of TASK-3010 AC5 on a download from the build that carries the AP-name fix; signal: the field scan with its scanner shows 0 raw fallback AP names besides the other patterns; window: the beta that carries the fix. TASK-3413 AC5 (cleanup of stored AP-name lines) follows after this row is green. Related rule of the same day (interactive 21:40, no validation run over 60 minutes): the architect's scan of ACs that assume a longer run was sent to the coordinator (TASK-1740 AC1 and AC7, TASK-3215 AC4, TASK-3239 AC3); those rows are added only when the coordinator orders it.
+
+Field rows from the order of 2026-12-16, interactive 21:55 (Robert: "Ik wil niet dat je 24uur soaks doet, dat doen de testers voor mij, met remote telemetry."). Each row: signal, window, decision line. F1 (TASK-1740 AC1 and AC7): signal = telemetry of testers units on the release candidate beta show zero REST 503 and no restart, largest free block >= 8192 B (health and free heap series); window = 24 h per unit on the beta that carries the candidate; decision line = a restart, a REST 503 or a block under 8192 B in the window blocks the stable, else the AC is satisfied by this row.
+
+F3 (TASK-3215 AC4): signal = internal heap minimum and largest block from telemetry of PSRAM units on a build with the hook against one without; window = at least 2 h per arm; decision line = the hook arm is not worse than the no-hook arm by more than the noise seen between two no-hook windows (state both numbers). F4 (TASK-3239 AC3): signal = the 5 day capture of a self-tune unit with at least one sized step and the next 12 counted hours analysed, double steps counted (a second step in the same direction within 24 counted hours); window = 5 days; decision line = the count of double steps is reported; a count above zero opens a task (no threshold decided yet: Robert or Sergeant D must set it). F2 is reserved for TASK-3413 AC4 (row of 21:44).
 <!-- SECTION:NOTES:END -->
