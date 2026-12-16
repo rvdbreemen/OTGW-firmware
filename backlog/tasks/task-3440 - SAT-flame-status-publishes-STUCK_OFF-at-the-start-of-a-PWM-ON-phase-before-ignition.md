@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-14T21:30:02Z'
-updated_date: '2026-12-16T07:36:33Z'
+updated_date: '2026-12-16T08:12:35Z'
 labels: []
 milestone: 2.0.0
 dependencies: []
@@ -116,4 +116,6 @@ ENVIRONMENT RIGHT NOW
 Correction to the handover above: step 5 reads 'remove the lane worktree' (after git cherry confirms the work landed), not 'remove api worktree'.
 
 2026-12-16 otgw-dev: AC5 and AC6 stay NOT ticked and carry NO waiver. Decision relayed by the coordinator, Robert interactive 16 Dec (his word: 2 A): the commit goes to dev with AC5 and AC6 open and the task stays In Progress. AC6 evidence comes later from field telemetry on a real flame. Criterion: zero STUCK_OFF publishes at the start of a PWM ON phase while ignition succeeds, in a window of at least 50 h, on a unit with a real boiler. Until that holds the bench result (build 630, lane commit 2dfb8c8, host test 13 of 13) is not proof of AC6. Source check done for the push: tests and src of the push candidate equal the benched lane commit (git diff 2dfb8c8 against the candidate shows no change in src or tests).
+
+2026-12-16 SEAM FINDING after the push of this task (origin/dev b9a916933): satDisable() now calls satFlameRequestBreak(). The restart harness (tests/test_sat_restart_quiet.py) cuts satDisable() out of SATcontrol.ino and compiles it against stubs, and had none for the new call, so tests/test_sat_restart_quiet.py (21 tests, failures=1, C3861) and tests/test_sat_flow_missing_handback_3036.py (same harness, on the lane that carries it) went red. The gate used for this push was python evaluate.py --quick plus tests/test_sat_flame_status_request.py (13 tests); the seam tests that share the harness were not run. The coordinator accepted that gate and owns it; otgw-dev also did not run the seam set before the push. Fix: one stub line, commit 30202a5bb (test only, no src, no bump), proof 21 tests OK and 15 tests OK. The full seam set on origin/dev is run separately; its result follows in a later note.
 <!-- SECTION:NOTES:END -->
