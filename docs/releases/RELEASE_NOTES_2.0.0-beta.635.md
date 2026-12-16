@@ -2,7 +2,7 @@
 
 > **Disclaimer: this is a beta of 2.0.0.** It is not a stable release. This build was soaked for one hour on one bench unit (no restart, no crash log, MQTT connected the whole hour); two small observations from that hour are listed under Known issues. Not tested: a soak beyond one hour, other operating systems (macOS, Windows), and a real customer unit. Expect bugs, and keep a way back: save your settings, and keep the flash zip of the 2.0.0 build you run now, so you can flash it back over USB. A 1.x zip does not run on an S3 Mini.
 
-## SAT is experimental and opt-in
+## SAT is off by default
 
 SAT (the Smart Autotune Thermostat) is an optional mode that sets the boiler flow temperature for you. It is off by default and stays off until you switch it on. This beta changes some SAT behaviour: what SAT does when the boiler flow temperature is missing, how a paused PWM resumes after a hand-back, and what happens when a boiler fault starts during a hand-back. See below.
 
