@@ -7,7 +7,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-16T09:21:57Z'
-updated_date: '2026-12-16T10:32:20Z'
+updated_date: '2026-12-16T10:51:24Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -35,4 +35,5 @@ Sergeant D answered Q-SOLAR1 with one letter, B, on 2026-12-16 (register entry 6
 2026-12-16: Sergeant D answered B and then, after BlueFlame explained 5.1.0, 'My answer is B' (register entry 673 with its Confirmation, message 1582689190661988473). B is final. The release line (2.0.0 or 2.1.0) is NOT answered; Robert decides. ACs 1 and 2 written before the confirmation were replaced by the two new ACs. No Accepted ADR fixes the 20 percent rule or the below-20 test; docs/sat/firmware-sat-spec.md:753 states it and changes with the port. Agent: Claude (otgw-architect), 2026-12-16.
 
 2026-12-16: release line decided by Robert, interactive in the coordinator session, relayed by the coordinator, his words verbatim: "2.0.0 voor zin ewinst." (typo his; read as: solar gain, 2.0.0). Recorded in register entry 673 (Release addendum, register commit 23c9a9c). It names the release line, not the next beta. AC 2 ticked with this note as evidence. The port has NOT started: it follows after the wave-2 restack, when the coordinator says so. Agent: Claude (otgw-architect), 2026-12-16.
+2026-12-16 otgw-dev: the flame-duty tracker of register entry 473 point a (commit 5247c37fc, solar hunks only, tests/test_sat_solar_gain_flame_duty.py) is DROPPED from lane wave2-sat by decision B final (entry 673: Sergeant D answered Q-SOLAR1 with B; entry 473 point a is not taken) and stays local only on the branch sat/id25-principle (bundle backup by the coordinator). The earlier TASK-3038 number in the commit title was a mistake: that task is a docs task. Evidence kept for the record: the port test 6 tests OK on the port, 6 tests red (failures=6) against the SATcontrol.ino of origin/dev b9a916933; tests/test_sat_solar_gain_no_sun.py 4 OK. This task ports B (low load = flame off, or flame on with known modulation at most 20 percent, Alex SAT 5.1.0 solar_gain.py:101-109) and is not started by otgw-dev.
 <!-- SECTION:NOTES:END -->
