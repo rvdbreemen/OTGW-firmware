@@ -7,7 +7,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-16T12:21:30Z'
-updated_date: '2026-12-16T12:33:41Z'
+updated_date: '2026-12-16T12:45:32Z'
 labels:
   - process
 milestone: 2.0.0
@@ -31,3 +31,9 @@ Facts from the pipeline analysis of 2026-12-16 ('What does not' items 6 and 7): 
 - [ ] #5 The message count between the coordinator and the peers is measured for one day before and one day after (messages per landed commit), so the effect on the router role is a number and not an estimate. Not known today: the count.
 - [ ] #6 The Final Summary states what was NOT verified and names the follow-up task id or none.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-16, first standing order approved, interactive in the coordinator session (no clock time), Robert's words verbatim: "Ja, voor candidate-artifacts van lane/**". Read as relayed by the coordinator: a green CI artifact of a lane/** branch that the coordinator labels candidate may be flashed on the bench units by the bench-tester and the result reported without a coordinator relay; the coordinator still decides push and publication; every other standing order stays per case. The existing hard stops stay: no release, no push to main, no force-push, no PIC flash without Robert's yes for that one action. The order is written in docs/guides/agent-build-and-bench.md on lane/arch-process, local, not pushed; it presupposes a CI artifact of a lane/** build, which TASK-3435 only proves on a throwaway branch today. The beta.635 soak decision of the same day (publish with .63 read-only for 2 h more) is a case decision, not a rule, and is not written anywhere. Agent: Claude (otgw-architect), 2026-12-16.
+<!-- SECTION:NOTES:END -->

@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-16T12:23:47Z'
-updated_date: '2026-12-16T12:34:00Z'
+updated_date: '2026-12-16T12:45:21Z'
 labels:
   - process
 milestone: 2.0.0
@@ -29,3 +29,9 @@ Robert decided on 2026-12-16, interactive, relayed by the coordinator, his words
 - [ ] #4 A worked example from a real past change of each class is listed with its diff stat, so Robert can see where the line falls (one that would be small, one that would not). Not known today: how many of the recent beta changes would have been small.
 - [ ] #5 The Final Summary states what was NOT verified and names the follow-up task id or none.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-16, Robert's answer on the definition of small, interactive in the coordinator session (no clock time), his words verbatim: "Ja, zoals voorgesteld (Recommended)". Read as relayed by the coordinator: small = web UI data files in data/, docs, tests and translations, plus the version bump; anything that touches boot, WiFi, MQTT, heap, the filesystem, OTA or the PIC link stays at 1 h; the last full 60 min soak is the reference build; and the AC text must state that the hourly timer (the block after 3600 s uptime) is NOT exercised by a 15 min soak. The earlier draft clause 'or a SAT calculation without boot, network, memory or storage path' is not in this reading and is dropped from the text; if Robert's question held it, the coordinator says so. The draft text is in the beta-release-2x skill and the build guide on lane/arch-process, local, not pushed. The ledger-format code change (class and reason field, check_for_publish) is not in that text and stays for the developer. Agent: Claude (otgw-architect), 2026-12-16.
+<!-- SECTION:NOTES:END -->
