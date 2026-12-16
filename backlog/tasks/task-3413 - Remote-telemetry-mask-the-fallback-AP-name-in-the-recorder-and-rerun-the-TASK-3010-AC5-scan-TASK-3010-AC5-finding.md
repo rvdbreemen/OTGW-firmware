@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-11T13:40:17Z'
-updated_date: '2026-12-16T20:50:11Z'
+updated_date: '2026-12-16T21:34:06Z'
 labels:
   - remote-telemetry
   - privacy
@@ -28,7 +28,7 @@ Finding of the TASK-3010 AC5 scan (otgw-poc-dev, build 2.0.0-beta.574+46af8c8: 4
 - [x] #1 Host test on the real remote telemetry scrub: a debug line 'WiFi AP: fallback started SSID=[OTGW-<6 hex digits>] ...' has the AP name masked; red on the code before the change and green on the fix, both runs quoted
 - [x] #2 The firmware commit carries its own prerelease bump; python evaluate.py --quick shows no new FAIL; python scripts/run_tests.py is green
 - [ ] #3 Bench check by otgw-bench-tester on the new esp32-combo build: the recorder download of a unit that started the fallback AP holds no raw AP name; evidence line in the build ledger
-- [ ] #4 TASK-3010 AC5 is rerun on a download from the new build (field scan with its scanner and the spec TASK-3010-AC5): 0 raw fallback AP names besides the other patterns; the result is quoted in TASK-3010 and AC5 is ticked there on it
+- [ ] #4 TASK-3010 AC5 is rerun by its scanner on the daily telemetry pulls after the build that carries the fix: 0 raw fallback AP names besides the other patterns, over at least 3 daily pulls that together contain at least 1 unit that started the fallback AP (without such a unit nothing is proven and the AC stays open); the result is quoted in TASK-3010 and AC5 is ticked there on it. Checked daily by otgw-poc-dev; row in TASK-3482.
 - [ ] #5 Stored AP-name lines are cleaned up on the server after the fix (AC1) runs on the units that fell back to their access point and a rescan (AC4) shows no new AP-name line: Robert's permission is quoted in the notes (2026-12-11, 23:22 by the coordinator's stamp); the cleanup removes only the stored lines that hold the AP name, with a backup first, a rollback path and a log of what was removed; it is run by dashboard-builder or otgw-poc-dev, and the plan is signed by the coordinator before the run
 <!-- AC:END -->
 
@@ -56,6 +56,10 @@ Finding of the TASK-3010 AC5 scan (otgw-poc-dev, build 2.0.0-beta.574+46af8c8: 4
 2026-12-12 otgw-poc-dev, state of the acceptance criteria after the tool landed. No AC is ticked on this evidence: AC3 stays waived by Robert in his own words (see the Final Summary), AC4 still waits for a natural fallback line from a unit on beta.609 or later in a daily pull or in the next gap of the bench unit, then the rescan with the TASK-3010 scanner; AC5 needs the cleanup itself on the stored data, and the tool being built and rehearsed does not do that. AC5 order, unchanged: the coordinator signs the final plan; Robert types the superuser identity and password himself at the tool prompt (the agent never holds the password); dashboard-builder runs a dry run first, scan only, counts for one unit and one day, no write; only then apply with the backup file and the log kept local, and a rescan to 0 afterwards. Unit ids are not named in this file. Not verified: the tool has not run against real stored data; the PocketBase version on the server was not checked against the 0.40.6 used for the rehearsal; speed on real volumes is not measured (default pause 0.2 seconds per page or record, the rehearsal ran with pause 0 on 12 records).
 
 Decision of 2026-12-16, interactive 21:44 in the coordinator's CLI (option picked by Robert; the option text is the coordinator's, so this is a decision and NOT a waiver sentence): 'Naar TASK-3482'. AC4 (rerun of TASK-3010 AC5 on a download from the new build) becomes a field row in TASK-3482; AC5 (cleanup of stored AP-name lines, after a rescan under AC4 shows no new AP-name line) follows after AC4. Closing with AC4 and AC5 unticked needs the done-gate format with his own sentence; the waiver drafts went to the coordinator and are not written here as his words.
+
+AC4 rewritten under Robert's standing permission of 2026-12-16. Robert's standing permission, 2026-12-16, interactive CLI (relayed by the coordinator), his words verbatim: "Push zo veel mogelijk taken naar een beta toe, als dan alleen nog een bench test of field data blokkeert om af te ronden. Dan heb je mijn toestemming om de AC aan te passen, wacht op Remote Telemetry te wachten en taak in Review te zetten en dagelijks even te checken of er dat binnekomt waarmee de AC bevestigd wordt." Original AC4 text, verbatim: "TASK-3010 AC5 is rerun on a download from the new build (field scan with its scanner and the spec TASK-3010-AC5): 0 raw fallback AP names besides the other patterns; the result is quoted in TASK-3010 and AC5 is ticked there on it" The CLI can only replace the whole AC list, so AC1 and AC2, which were already ticked with their own evidence before this edit (ticked ACs: AC1, AC2), were re-ticked in the same edit to restore their state; no new tick was set.
+
+Bench ask for the bench-tester (C1 batch, AC3, cap 60 min): on the new esp32-combo build, start the fallback AP on a unit (no stored WiFi or after a triple reset), then read the recorder download of that unit; check: the download holds no raw AP name (grep for the AP name pattern of the unit, none found); expected: 0 hits; record a build-ledger line with the githash. Status goes to In Review only after that line exists; AC4 is then field only (row in TASK-3482) and AC5 stays an action on Robert's permission.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

@@ -7,7 +7,7 @@ status: To Do
 assignee:
   - coordinator
 created_date: '2026-12-16T20:08:45Z'
-updated_date: '2026-12-16T20:57:44Z'
+updated_date: '2026-12-16T21:34:17Z'
 labels:
   - field-test
   - review
@@ -51,4 +51,6 @@ Row added 2026-12-16 (Robert's decision 'Naar TASK-3482', interactive 21:44): TA
 Field rows from the order of 2026-12-16, interactive 21:55 (Robert: "Ik wil niet dat je 24uur soaks doet, dat doen de testers voor mij, met remote telemetry."). Each row: signal, window, decision line. F1 (TASK-1740 AC1 and AC7): signal = telemetry of testers units on the release candidate beta show zero REST 503 and no restart, largest free block >= 8192 B (health and free heap series); window = 24 h per unit on the beta that carries the candidate; decision line = a restart, a REST 503 or a block under 8192 B in the window blocks the stable, else the AC is satisfied by this row.
 
 F3 (TASK-3215 AC4): signal = internal heap minimum and largest block from telemetry of PSRAM units on a build with the hook against one without; window = at least 2 h per arm; decision line = the hook arm is not worse than the no-hook arm by more than the noise seen between two no-hook windows (state both numbers). F4 (TASK-3239 AC3): signal = the 5 day capture of a self-tune unit with at least one sized step and the next 12 counted hours analysed, double steps counted (a second step in the same direction within 24 counted hours); window = 5 days; decision line = the count of double steps is reported; a count above zero opens a task (no threshold decided yet: Robert or Sergeant D must set it). F2 is reserved for TASK-3413 AC4 (row of 21:44).
+
+Row F-3440 extended (standing permission of 2026-12-16): signal = count of STUCK_OFF publishes at the start of a PWM ON phase with successful ignition in remote telemetry of PWM units on a build with the fix; window = 50 hours or more (Robert 21:08: "het veldbewijs van 50 uur"); units = one or more; decision line = count 0 and the phase count reported; any STUCK_OFF fails the AC; who checks: otgw-poc-dev daily. Row TASK-3413 AC4 extended: signal = scanner of TASK-3010 AC5 on the daily pulls; threshold 0 raw fallback AP names over at least 3 daily pulls containing at least 1 unit that started the fallback AP; who checks: otgw-poc-dev daily.
 <!-- SECTION:NOTES:END -->

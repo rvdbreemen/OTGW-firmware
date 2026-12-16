@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-14T21:30:02Z'
-updated_date: '2026-12-16T20:21:29Z'
+updated_date: '2026-12-16T21:33:25Z'
 labels: []
 milestone: 2.0.0
 dependencies: []
@@ -41,7 +41,7 @@ Impact: a false diagnostic on MQTT and in the web UI at nearly every PWM ON phas
 - [x] #3 STUCK_OFF is only published when the current heat request (PWM ON phase start or a CS above the cold cutoff) has had no flame for 5 min; host test red on the old code, green on the fix.
 - [x] #4 A real stuck-off (no flame 5 min into the ON phase) still publishes STUCK_OFF; a host test covers it.
 - [ ] #5 Bench: the bench-tester runs at least one PWM ON phase on .63 with a successful ignition and the log shows no STUCK_OFF at the phase start; evidence line in the build ledger.
-- [ ] #6 After the fix the same 53 h window (or the bench log) shows 0 STUCK_OFF publishes at the phase start while the ignition succeeds.
+- [ ] #6 Field, from remote telemetry (no bench run): in at least 50 hours of telemetry of one or more units that have PWM ON phases with a successful ignition, on a build that carries the fix, the count of STUCK_OFF publishes at the start of a PWM ON phase is 0; the number of PWM ON phases with successful ignition in that window is reported from the data (no minimum invented). One STUCK_OFF at a phase start with successful ignition in the window fails the AC. Checked daily by otgw-poc-dev; row in TASK-3482 (F-3440).
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -126,4 +126,8 @@ Waiver AC6 (Robert, interactive 21:08): “Sluit 3440 af, het veldbewijs van 50 
 Risk that stays: a STUCK_OFF at PWM start in the field is noticed only through tester data. Follow-up: the review task (field results), id follows, row 3440 AC6. The task stays In Progress: AC5 (bench run on the PSRAM unit with a successful ignition, evidence line in the build ledger) is still open and is not waived.
 
 2026-12-16 correction: the review task (field results) named as id follows in the waiver note above is TASK-3482, row 3440 AC6.
+
+AC6 rewritten under Robert's standing permission of 2026-12-16. Robert's standing permission, 2026-12-16, interactive CLI (relayed by the coordinator), his words verbatim: "Push zo veel mogelijk taken naar een beta toe, als dan alleen nog een bench test of field data blokkeert om af te ronden. Dan heb je mijn toestemming om de AC aan te passen, wacht op Remote Telemetry te wachten en taak in Review te zetten en dagelijks even te checken of er dat binnekomt waarmee de AC bevestigd wordt." Original AC6 text, verbatim: "After the fix the same 53 h window (or the bench log) shows 0 STUCK_OFF publishes at the phase start while the ignition succeeds." (it keeps its waiver line of interactive 21:08 above). The rewrite names the telemetry evidence, keeps the 50 hours of that waiver and invents no phase minimum (coordinator, 2026-12-16).
+
+Bench ask for the bench-tester (C1 batch, AC5, cap 60 min, no telemetry substitute because one PWM ON phase is well inside 60 min): on .63 on the build that carries the fix, drive at least one PWM ON phase with a successful ignition; check: the telnet or SAT log shows the PWM ON start and the flame-on, and no STUCK_OFF line at the phase start; expected: 0 STUCK_OFF at the start, flame on within the ignition wait; record a build-ledger line with the githash. Status goes to In Review only after that ledger line exists; AC6 is then the remaining AC and is field only.
 <!-- SECTION:NOTES:END -->
