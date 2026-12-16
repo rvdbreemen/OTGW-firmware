@@ -100,6 +100,7 @@
 #define HAS_PIC           0    // No PIC: OT protocol handled by OTDirect (ESP32-S3 native)
 #define HAS_PIC_WATCHDOG  0    // No external 0x26 watchdog board on OTGW32 (TWDT instead)
 #define HAS_DIRECT_OT     1    // Direct OT master/slave via OTDirect library
+#define HAS_OTGW32_RELAY_DRIVE 1  // TASK-3450: drive the bypass relay pin (GPIO47) HIGH at an OT-Direct boot
 #define HAS_ETH_CAPABLE   1    // Has W5500 Ethernet module
 #define HAS_OLED_CAPABLE  1    // Onboard 128x64 SSD1306 I2C OLED (runtime probe at 0x3C)
 // SAT feature flags (ESP-abstraction Tier 0, TASK-740; see
@@ -169,6 +170,7 @@ typedef uint16_t SAT_RING_IDX_T;
 #define HAS_PIC           1    // PIC microcontroller drives the OT bus
 #define HAS_PIC_WATCHDOG  1    // Classic PCB carries the external 0x26 I2C watchdog (optional SECONDARY; ESP32 TWDT is primary, ADR-135)
 #define HAS_DIRECT_OT     0    // No OT-direct hardware on the Classic PCB
+#define HAS_OTGW32_RELAY_DRIVE 0  // TASK-3450: no relay on the Classic PCB
 #define HAS_ETH_CAPABLE   0    // No W5500 on the Classic PCB
 #define HAS_OLED_CAPABLE  1    // Optional I2C OLED on the Classic I2C header
 // SAT runs fine on the S3 (RAM/BLE present); boiler control goes via the PIC

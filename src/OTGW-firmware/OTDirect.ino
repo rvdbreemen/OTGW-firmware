@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : OTDirect.ino
-**  Version  : v2.0.0-beta.634
+**  Version  : v2.0.0-beta.635
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -1413,6 +1413,14 @@ void initOTDirect() {
   digitalWrite(PIN_BYPASS_RELAY, IS_BYPASS_MODE() ? HIGH : LOW);
   OTDDebugTf(PSTR("OT-direct: Bypass relay initialized (%s)\r\n"),
           IS_BYPASS_MODE() ? "BYPASS mode" : "off");
+#elif HAS_OTGW32_RELAY_DRIVE
+  // TASK-3450: the OTGW32 relay on GPIO47 stays released unless the pin is driven. HIGH = relay
+  // energised = normal pass-through (OT Thing otcontrol.cpp:314 drives HIGH in every mode but bypass).
+  // Bypass is not reachable on this path (otdModeFromSetting maps it to gateway), so one write at boot
+  // is enough. The combo reaches this code only on an OT-Direct boot, never on a PIC (Classic) boot.
+  pinMode(PIN_BYPASS_RELAY, OUTPUT);
+  digitalWrite(PIN_BYPASS_RELAY, HIGH);
+  OTDDebugTln(F("OT-direct: GPIO47 bypass relay driven HIGH (pass-through)"));
 #else
   OTDDebugTln(F("OT-direct: No bypass relay on this board"));
 #endif
