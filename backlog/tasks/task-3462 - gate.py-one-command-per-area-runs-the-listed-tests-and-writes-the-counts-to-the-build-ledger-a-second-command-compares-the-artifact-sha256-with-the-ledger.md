@@ -1,0 +1,34 @@
+---
+id: TASK-3462
+title: >-
+  gate.py: one command per area runs the listed tests and writes the counts to
+  the build ledger; a second command compares the artifact sha256 with the
+  ledger
+status: In Progress
+assignee:
+  - '@claude'
+created_date: '2026-12-16T12:20:00Z'
+updated_date: '2026-12-16T12:36:18Z'
+labels:
+  - ci
+milestone: 2.0.0
+dependencies: []
+priority: high
+ordinal: 1372000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Today the list of which tests to run before a push is prose, and the gates are run by hand (pipeline analysis 2026-12-16, step 3 and 'What does not' item 3): one seam-test gap of 2026-12-16 was missed (the restart_quiet and ot_loss stubs) and the full sweep was first started on a tip that was not final and aborted. Facts from the analysis: 73 test_otd_* files (486 tests), all test_sat_* run one at a time, evaluate.py --quick 114 checks (otgw-dev's counts), 522 test files in the full suite. Robert approved this on 2026-12-16 as proposal C, interactive, relayed by the coordinator. Existing pieces to reuse first, not replace: scripts/run_tests.py and scripts/buildledger.py (both on origin/dev; there is no scripts/gate.py yet). This task creates no code; it is the plan with evidence rules for the developer.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 scripts/gate.py has the areas sat, otd, webui and full. Each runs its listed tests ONE AT A TIME (no parallel jobs for sat and otd), prints one result per file and a total, and exits non-zero on any failure. The list per area lives in code, and a test fails when a tests/ file belongs to no area and is not marked unlisted on purpose.
+- [ ] #2 Each run appends one line to the build ledger OTGW-field-data/_builds/<build>.md through scripts/buildledger.py: area, passed, failed, skipped, the git sha it ran on and whether the tree was dirty. Evidence: the ledger lines of one real run per area.
+- [ ] #3 gate.py refuses to run the full area on a dirty tree, and says which sha it ran on, so the 2026-12-16 case (sweep started on a tip that was not final) is visible in the ledger line; this refusal is a proposal of this plan, not a decision of Robert, and the developer may replace it with a lighter rule if it is shown to get in the way.
+- [ ] #4 A second command (for example gate.py artifact <file>) computes the sha256 of a build artifact and compares it with the sha256 in the ledger of that build; exit non-zero on mismatch. Red case: an artifact of a different build than the ledger names; green case: the artifact the ledger names. Evidence: both runs with exit codes.
+- [ ] #5 Red case for the seam-test gap of 2026-12-16: reproduce the gap (the restart_quiet and ot_loss stubs; the details come from the coordinator and otgw-dev, they are not in this task) so that gate.py sat or gate.py otd fails on it, then show it green after the stubs exist. A host test that re-implements the code under test proves nothing: say so in the evidence if that is the case.
+- [ ] #6 The Final Summary states what was NOT verified (for example the time a full run takes on the laptop, areas beyond sat, otd, webui and full) and names the follow-up task id or none.
+<!-- AC:END -->

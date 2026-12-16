@@ -27,6 +27,25 @@ Exit code is 1 when any file fails or times out. `SKIP` means a file ran zero te
 A timed-out file is killed together with its child processes (compilers).
 Node tests count as `PASS` when the exit code is 0 and the output has `ℹ fail 0`.
 
+## `scripts/gate.py`: one command per area (TASK-3462)
+
+`run_tests.py` is the parallel sweep. `scripts/gate.py` is the gate before a push or a build: the list of tests per
+area lives in the script, the files run ONE AT A TIME, and the counts go to the build ledger.
+
+```
+python scripts/gate.py sat        # every tests/test_sat_*.py, one at a time (any SATcontrol.ino change)
+python scripts/gate.py otd        # every tests/test_otd_*.py, one at a time
+python scripts/gate.py webui      # test_webui*.py, test_web_*.py and tests/webui/*.test.mjs (headless Chrome: Chrome run lock)
+python scripts/gate.py full       # everything; refuses a dirty tree (--allow-dirty says DIRTY in the ledger line)
+python scripts/gate.py artifact build/OTGW-firmware-esp32-combo-<build>.ino.bin   # sha256 against the ledger of that build
+```
+
+Each area run prints one result per file and a total, exits non-zero on any failure, and appends one `test` line to
+`OTGW-field-data/_builds/<build>.md` (files passed/failed/skipped, test count, git sha, clean or DIRTY tree). A build
+without a ledger file gets no line (open it first with `scripts/buildledger.py open <build>`). `--only <file>` runs a
+subset and marks the line PARTIAL. A new `tests/test_<family>_*.py` whose family is in no area fails
+`tests/test_gate.py` until the family is added to `FULL_ONLY_FAMILIES` in `scripts/gate.py` on purpose.
+
 ## `--changed [REF]`
 
 Selects tests from `git diff --name-only REF` (default `origin/dev`, includes uncommitted
