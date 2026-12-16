@@ -99,7 +99,6 @@ TRACE_ROW_NEW = (TRACE_ROW_OLD + "  if (g_pwmTrN < 512) g_pwmTr[g_pwmTrN++] = { 
                  "baseOffset, effectiveTemp, boilerTemp, _pwm_lastOnFlowTemp, (int)state.sat.bPwmFlameRequested };\n")
 
 # ---- the mutants: one text edit of the real source each, quoted in the task notes ---------------------------------------------------------
-FAULT_SENDS = "      satSendCS(10.0f);   // TASK-1370: sent every tick\n      satSendCH(0);\n"
 FAULT_COND = "  if (OTcurrentSystemState.SlaveStatus & 0x01) { // Bit 0 = fault indication\n"
 DHW_HEAD = "  if (state.sat.bDhwActive) {\n    // DHW has priority"
 LOST_CALL = "    satDisable(persistPid);                // the one hand-back: CS=0, CH=1, MM=T, cache reset\n"
@@ -107,15 +106,6 @@ KEEPALIVE_CALL = "\n  satPicCSKeepalive();\n"
 FROST_GLUE = "satFrostOwnerInput(satOwnsControlSetpoint(), state.sat.bOutsideTempMissing || state.sat.bFlowTempMissing,"
 
 MUTANTS = {
-    # AC1 answer A: the fault block also sends the maximum modulation
-    "t1": [(FAULT_SENDS, FAULT_SENDS + "      satSendMM(100);\n")],
-    # AC2: the ON window stands still during a fault (the anchor follows the fault ticks)
-    "t2_anchor": [(FAULT_SENDS, FAULT_SENDS + "      _pwm_lastUpdateMs = millis();   // mutant: the ON window does not run during a fault\n")],
-    # AC2 answer A: the fault block pauses PWM like the heating-off paths
-    "t2": [(FAULT_SENDS, FAULT_SENDS + "      satPwmPauseOnHeaterOff();\n")],
-    # AC3 answer B: a clear needs 45 s without the fault bit (a debounce)
-    "t3": [(FAULT_COND, "  static uint32_t _mutFaultMs = 0;\n  if (OTcurrentSystemState.SlaveStatus & 0x01) _mutFaultMs = millis();\n"
-                        "  if ((OTcurrentSystemState.SlaveStatus & 0x01) || (_mutFaultMs && (uint32_t)(millis() - _mutFaultMs) < 45000UL)) {\n")],
     # AC4a answer B or C: another fault source stops the boiler too (the diagnostic bit; the MsgID 5 flags)
     "t4_diag": [(FAULT_COND, "  if (OTcurrentSystemState.SlaveStatus & 0x41) { // mutant: diagnostic event bit counts\n")],
     "t4_asf": [(FAULT_COND, "  if ((OTcurrentSystemState.SlaveStatus & 0x01) || OTcurrentSystemState.ASFflags) { // mutant: MsgID 5 counts\n")],
@@ -178,152 +168,9 @@ PRE = ["outside 12", "run 100000"]     # PWM ON phase running from 60 s, steady 
 
 
 # ======================================================================================================================================
-# T1 (AC1): MM in a fault. PINS TODAY, NOT A DECISION: as found on origin/dev 58763b1e3, pending Q-FAULTMM1.
-# In PWM on a gas boiler the fault block sends no MM: MM stays at what PWM last sent. After a hot-water draw inside the fault the MM
-# stays at the maximum (the draw sent MM=100, the fault block does not take it back).
-def s_t1(exe):
-    return run(exe, PRE + ["fault 1", "run 220000", "boilerst fault", "mark draw", "dhw 1", "run 280000", "mark drawend", "dhw 0", "run 400000",
-                           "boilerst end", "mark end"])
-
-
-def check_t1(tc, r):
-    draw, drawend, end = r.mark("draw"), r.mark("drawend"), r.mark("end")
-    tc.assertTrue(r.tx(60000, 100000, "MM="), "setup: PWM sent no MM= before the fault\n" + r.dump(0, 100000))
-    tc.assertEqual(vals(r, 100000, draw, "MM="), [], "T1 as found: no MM= in the fault window before the draw; got %r\n" % vals(r, 100000, draw, "MM=")
-                   + r.dump(100000, draw))
-    tc.assertTrue(r.tx(draw, drawend, "MM=100"), "T1 as found: the draw sends MM=100\n" + r.dump(draw, drawend))
-    tc.assertEqual(vals(r, drawend, end, "MM="), [], "T1 as found: no MM= after the draw while the fault is on\n" + r.dump(drawend, end))
-    st, _ = boilerst(r, "end")
-    tc.assertEqual(st["mm"], "100", "T1 as found: the boiler keeps the maximum after the draw: %r" % st)
-
-
-# T2 (AC2): PWM phase in a fault. PINS TODAY, NOT A DECISION: as found on origin/dev 58763b1e3, pending Q-FAULTPWM1.
-# The fault block returns before the PWM schedule runs, so the PWM phase machine does not tick during a fault and the ON window is not
-# paused: it is measured from the ON anchor (_pwm_lastUpdateMs, SATcontrol.ino:1633, 1647). The ON time is recomputed from the duty on every
-# schedule tick, duty = (pid - base) / (flow - base) (:1530, 1577-1624). The per-tick trace (command pwmtrace, logging only) shows which input
-# moved the ON time: pid (29.80) and base (27.20) stay constant in every row of every run; only the flow moves, and with it the duty and the ON time.
-#   Fault 100 to 800 s (the long one): no schedule tick during the fault. The flame was off, the flow cooled to 29.9; the first rows after the
-#   clear are 840 s (elapsed 750 s, flow 30.22, ON time 1113.7 s: the window is not over), 870 s (flow 30.55, ON 931.8 s), 900 s (flow 30.87,
-#   ON 849.1 s) and 930 s (flow 31.20, ON 779.9 s, elapsed 840 s: over). OFF edge at 930 s, 130 s after the clear, then a full off time (OFFT
-#   420105 ms, the next ON 450 s after the OFF edge).
-#   Fault 100 to 400 s (the short one): same mechanism, the window ends after the clear at its own schedule: first row 420 s (flow 30.30, ON
-#   1007 s), OFF at 660 s (flow 32.86, ON 551.7 s, elapsed 570 s), 260 s after the clear.
-#   No fault (baseline, not a test): OFF at 510 s with the flow at 34.76, because the flame kept burning.
-# In both runs the saved PWM flag is 1 and never 0, and the mode stays PWM.
-def rows_of(r):
-    out = []
-    for _, x in r.kind("PWMTR"):
-        out.append({k: float(v) for k, v in (p.split("=") for p in x.split())})
-    return out
-
-
-def check_trace(tc, r, clear, off_edge, label, pids=(29.8,), immediate=False):
-    rows = rows_of(r)
-    tc.assertTrue(rows, "%s: no PWM schedule trace rows" % label)
-    tc.assertEqual(sorted(set(w["pid"] for w in rows)), sorted(pids),
-                   "%s as found: the pid outputs in the rows (a single value: the pid did not move the ON time)" % label)
-    tc.assertEqual(sorted(set(w["base"] for w in rows)), [27.2], "%s as found: the base offset is the same in every row" % label)
-    tc.assertEqual([w["t"] for w in rows if 100000 <= w["t"] < clear], [], "%s as found: no schedule tick while the fault is on" % label)
-    post = [w for w in rows if w["t"] >= clear and w["phase"] == 1]
-    tc.assertTrue(post, "%s: no ON-phase schedule tick after the clear" % label)
-    if immediate:
-        # low duty: at the first schedule tick after the clear the ON time recomputed from the duty has already passed: the phase ends there
-        tc.assertLessEqual(post[0]["on"], post[0]["elapsed"],
-                           "%s as found: at the first tick after the clear the recomputed ON time (%.0f ms) is already over (elapsed %.0f ms)"
-                           % (label, post[0]["on"], post[0]["elapsed"]))
-        tc.assertEqual(off_edge, post[0]["t"], "%s as found: the OFF edge is on that first tick" % label)
-        return
-    tc.assertGreater(post[0]["on"], post[0]["elapsed"],
-                     "%s as found: at the first tick after the clear the recomputed ON time (%.0f ms) is longer than the time since the anchor (%.0f ms)"
-                     % (label, post[0]["on"], post[0]["elapsed"]))
-    rising = [(a, b) for a, b in zip(post, post[1:]) if b["eff"] > a["eff"]]
-    tc.assertGreaterEqual(len(rising), 2, "%s as found: the flow rises over the first ticks after the clear" % label)
-    tc.assertTrue(all(b["on"] < a["on"] for a, b in rising), "%s as found: a rising flow shortens the ON time: %r" % (label, post))
-    due = [w["t"] for w in rows if w["phase"] == 1 and w["elapsed"] >= w["on"]]
-    tc.assertTrue(due, "%s: no tick where the elapsed time reaches the ON time" % label)
-    tc.assertEqual(off_edge, due[0], "%s as found: the OFF edge is on the first tick where the elapsed time reaches the recomputed ON time" % label)
-
-
-def edges_after(r, clear):
-    after = [(t, x) for t, x in phases(r) if t >= clear]
-    tc_ok = bool(after) and after[0][1] == "OFF"
-    return after, tc_ok
-
-
-def check_t2_common(tc, r, clear, lo, hi, label, pids=(29.8,), immediate=False):
-    ph = phases(r)
-    ons = [t for t, x in ph if x == "ON"]
-    tc.assertTrue(ons and ons[0] <= 61000, "setup: no PWM ON phase at the first tick: %r" % ph)
-    tc.assertEqual([(t, x) for t, x in ph if 100000 <= t < clear], [], "%s as found: no PWM phase edge while the fault is on" % label)
-    after, ok = edges_after(r, clear)
-    tc.assertTrue(ok and lo < after[0][0] - clear <= hi,
-                  "%s as found: the first edge after the clear is OFF, %d to %d ms after it: %r\n" % (label, lo, hi, after) + r.dump(clear, clear + hi, 30))
-    off_at = after[0][0]
-    off_ms = int([x for t, x in r.kind("OFFT") if t == off_at][0])
-    nxt = [t for t, x in after if x == "ON"]
-    tc.assertTrue(nxt, "%s as found: an ON phase follows the off time: %r" % (label, after))
-    tc.assertGreaterEqual(nxt[0] - off_at, off_ms - 1000, "%s as found: a full off time (%d ms) before the next ON: %r" % (label, off_ms, after))
-    tc.assertEqual([m for _, m in modes(r)], [2], "%s as found: the mode stays PWM through the fault: %r" % (label, modes(r)))
-    tc.assertEqual([v for v, _ in saves(r)], [1], "%s as found: the PWM flag is saved once, as 1 (60 s), never 0: %r" % (label, saves(r)))
-    check_trace(tc, r, clear, off_at, label, pids, immediate)
-
-
-def s_t2_long(exe):
-    return run(exe, PRE + ["fault 1", "run 800000", "mark clear", "fault 0", "run 1700000", "pwmtrace", "saves"])
-
-
-def check_t2_long(tc, r):
-    clear = r.mark("clear")     # 800000; as found the OFF edge is at 930000 (130 s after the clear)
-    check_t2_common(tc, r, clear, 31000, 200000, "T2 long fault")
-
-
-def s_t2_mid(exe):
-    return run(exe, PRE + ["fault 1", "run 700000", "mark clear", "fault 0", "run 1500000", "pwmtrace", "saves"])
-
-
-def check_t2_mid(tc, r):
-    clear = r.mark("clear")     # 700000; as found the OFF edge is at 870000 (170 s after the clear), OFFT 492685 ms, the next ON at 1380000
-    check_t2_common(tc, r, clear, 31000, 250000, "T2 600 s fault")
-
-
-# T2 low duty: the request falls during the fault (the outside temperature rises to 15 C: pid 29.80 -> 28.60, base unchanged). The flow at the
-# clear is 29.93, so the duty is 0.513 and the ON time recomputed from it, 616.2 s, is already shorter than the 720 s since the anchor: the ON
-# phase ends AT ONCE, on the first control tick after the clear (810 s, 10 s after the clear), with OFFT 583809 ms; the next ON at 1410 s. The PWM
-# flag stays 1. Neighbours, not tests: outside 14 (pid 28.90, duty 0.624, ON time 748 s) ends it one tick later (840 s, OFFT 524552 ms); outside 13
-# (pid 29.30) at 870 s; outside 16 or more hits the cold cutoff (another path: PWM paused, the flag saved 0 at 810 s).
-def s_t2_low(exe):
-    return run(exe, PRE + ["fault 1", "outside 15", "run 800000", "mark clear", "fault 0", "run 1500000", "pwmtrace", "saves"])
-
-
-def check_t2_low(tc, r):
-    clear = r.mark("clear")
-    check_t2_common(tc, r, clear, 0, 31000, "T2 low duty", pids=(28.6, 29.8), immediate=True)
-
-
-def s_t2_short(exe):
-    return run(exe, PRE + ["fault 1", "run 400000", "mark clear", "fault 0", "run 1500000", "pwmtrace", "saves"])   # the next ON follows the OFF at 660 s by 648 s
-
-
-def check_t2_short(tc, r):
-    clear = r.mark("clear")     # 400000; as found the OFF edge is at 660000 (260 s after the clear)
-    check_t2_common(tc, r, clear, 200000, 300000, "T2 short fault")
-
-
-# T3 (AC3): clear criterion. PINS TODAY, NOT A DECISION: as found on origin/dev 58763b1e3, pending Q-FAULTCLEAR1.
-# The first control tick with the fault bit clear sends the control CS and CH=1: no debounce.
-def s_t3(exe):
-    return run(exe, PRE + ["fault 1", "run 220000", "mark clear", "fault 0", "run 320000", "mark end"])
-
-
-def check_t3(tc, r):
-    clear, end = r.mark("clear"), r.mark("end")
-    first_cs = cs(r, clear + 1500, end)
-    tc.assertTrue(first_cs, "no CS= after the clear\n" + r.dump(clear, end))
-    tc.assertNotEqual(first_cs[0][1], 10.0, "T3 as found: the first CS= after the clear is the control value, not 10.0: %r" % first_cs[:3])
-    tc.assertLessEqual(first_cs[0][0] - clear, 31000, "T3 as found: the control CS comes within one interval of the clear: %r" % first_cs[:3])
-    ch1 = r.tx(clear, end, "CH=1")
-    tc.assertTrue(ch1 and ch1[0][0] - clear <= 31000, "T3 as found: CH=1 within one interval of the clear: %r\n" % ch1 + r.dump(clear, end))
-
+# T1 (MM in a fault), T2 (PWM phase in a fault) and T3 (clear criterion) were pins of the code BEFORE ADR-347 (TASK-3386, Accepted 2026-12-12; entries
+# 641, 642, 644). The fix changes exactly that behaviour on purpose, so those pins are replaced by tests/test_sat_fault_pause_3386.py (red on the old
+# code, green on the fix, with mutants). Their last green run was on origin/dev 7745b93f0; the pins T4 to T9 below are unchanged.
 
 # T4 (AC4a): which faults count. PINS TODAY, NOT A DECISION: as found on origin/dev 58763b1e3, pending Q-FAULTKIND1.
 # Only the slave-status bit 0 stops the boiler. The diagnostic-event bit (0x40) and the MsgID 5 application-specific fault flags are ignored.
@@ -479,12 +326,6 @@ def check_t9(tc, r):
 
 # ---- wiring: one real test and one mutant test per behaviour ---------------------------------------------------------------------------
 SCEN = {  # key -> (scenario, check, [mutant keys], extra args)
-    "t1_mm_in_fault": (s_t1, check_t1, ["t1"], ()),
-    "t2_long_fault_on_window_not_paused": (s_t2_long, check_t2_long, ["t2", "t2_anchor"], ()),
-    "t2_short_fault_on_window_not_paused": (s_t2_short, check_t2_short, ["t2", "t2_anchor"], ()),
-    "t2_600s_fault_on_window_not_paused": (s_t2_mid, check_t2_mid, ["t2", "t2_anchor"], ()),
-    "t2_low_duty_on_phase_ends_at_the_first_tick": (s_t2_low, check_t2_low, ["t2", "t2_anchor"], ()),
-    "t3_clear_without_debounce": (s_t3, check_t3, ["t3"], ()),
     "t4_only_status_bit0_stops": (s_t4, check_t4, ["t4_diag", "t4_asf"], ()),
     "t5_draw_first_then_fault_stale_cs_on_the_wire": (s_t5, check_t5, ["t5"], ()),
     "t5b_fault_first_then_draw_keeps_the_stop": (s_t5b, check_t5b, ["t5"], ()),

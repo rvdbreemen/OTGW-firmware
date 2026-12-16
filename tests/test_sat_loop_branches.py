@@ -89,8 +89,8 @@ def mut(name, old, new):
 MUTANTS = {
     "fault_skip_removed": ("if (OTcurrentSystemState.SlaveStatus & 0x01) { // Bit 0 = fault indication",
                            "if (false && (OTcurrentSystemState.SlaveStatus & 0x01)) { // Bit 0 = fault indication"),
-    "fault_stop_cs_removed": ("      satSendCS(10.0f);   // TASK-1370: sent every tick\n      satSendCH(0);\n",
-                              "      satSendCH(0);\n"),
+    "fault_stop_cs_removed": ("      satSendCS(10.0f);   // TASK-1370: sent every tick\n      satSendMM(settings.sat.iMaxRelModulation);   // ADR-347 Decision 1 (entry 641): the configured maximum, like the other three stops\n      satSendCH(0);\n",
+                              "      satSendMM(settings.sat.iMaxRelModulation);   // ADR-347 Decision 1 (entry 641): the configured maximum, like the other three stops\n      satSendCH(0);\n"),
     "fault_nowx_gate_first": ("\n      if (OTcurrentSystemState.SlaveStatus & 0x01) return false;\n", "\n"),   # the outside gate; the leading newline keeps the flow gate (8 spaces) out of the match
     "dhw_mm_removed": ("if (hasOTCommandInterface()) satSendMMDuringDhw();", "if (false) satSendMMDuringDhw();"),
     "pwm_at_max_exit_removed": ("if (pidOutput >= maxSetpoint && state.sat.eControlMode == SAT_MODE_PWM) {",
@@ -121,7 +121,7 @@ def run(exe, script):
 
 
 def s_fault(exe):
-    return run(exe, ["run 700000", "snapx pre", "fault 1", "run 830000", "snapx fault", "fault 0", "run 960000", "snapx post"])
+    return run(exe, ["run 700000", "snapx pre", "fault 1", "run 830000", "snapx fault", "fault 0", "run 1500000", "snapx post"])
 
 
 def check_fault(tc, r):
@@ -136,12 +136,19 @@ def check_fault(tc, r):
     ch = r.tx(*win, "CH=")
     tc.assertTrue(ch, "no CH= while the boiler fault flag is set\n" + r.dump(700000, 830000))
     tc.assertTrue(all(x == "CH=0" for _, x in ch), "CH=1 sent while the boiler fault flag is set: %r" % ch)
-    # nothing else is decided (entry 623 gaps c and d): the control mode is left alone
+    # TASK-3386, ADR-347 (entries 641, 642): the stop also sends the configured maximum MM and pauses PWM (the mode stays PWM, the ON phase becomes OFF)
+    mm = r.tx(*win, "MM=")
+    tc.assertTrue(mm and all(x == "MM=100" for _, x in mm), "MM other than the configured maximum (or none) while the fault flag is set: %r" % mm)
     fault, _ = r.snapx("fault")
-    tc.assertEqual(fault["mode"], "2", "the control mode changed during the fault stop")
-    # the fault is gone at 830 s: the normal path runs at the next tick (840 s) and CH=1 is sent again; the PWM state was not touched
-    tc.assertTrue(r.tx(830000, 960000, "CH=1"),
-                  "no CH=1 after the fault flag was cleared\n" + r.dump(830000, 960000))
+    tc.assertEqual(fault["mode"], "2", "the control mode changed during the fault stop (PWM is paused, not ended)")
+    # the fault is gone at 830 s: the normal path runs at the next tick (840 s), still in the paused OFF phase (MM=0 of the OFF phase replaces the stop MM);
+    # CH=1 comes with the next ON phase, which waits for the off time counted from the anchor of the pause (720 s)
+    tc.assertTrue(r.tx(830000, 871000, "MM=0"), "no OFF-phase MM=0 within one tick after the fault flag was cleared\n" + r.dump(830000, 960000))
+    on = [t for t, x in r.kind("PWMPHASE") if x == "ON" and t > 830000]
+    tc.assertTrue(on, "no ON phase after the fault flag was cleared\n" + r.dump(830000, 1500000, 40))
+    ch1 = r.tx(830000, 1500000, "CH=1")
+    tc.assertTrue(ch1 and ch1[0][0] >= on[0], "CH=1 before the next ON phase: %r vs ON at %d" % (ch1[:2], on[0]))
+    tc.assertGreater(on[0], 840000 + 60000, "the next ON phase must wait for the off time after the pause anchor")
     tc.assertEqual(r.tx(735000, 830000, "CH=1"), [], "CH=1 inside the fault window")
 
 

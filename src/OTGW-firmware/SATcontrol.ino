@@ -8815,15 +8815,19 @@ static void satControlLoopRun()
                                       : PSTR("Fireplace mode off: regulation resumes"));
   }
 
-  // Task #38 / TASK-3328 (entries 606, 623; release 2.0.0 by entry 625): a boiler fault (MsgID 0 slave status bit 0) stops the boiler. Some boilers
-  // keep trying to ignite while the fault is present, which wears the gas valve, so SAT sends CS=10 and CH=0 every tick while the bit is set; when
-  // the bit is 0 the normal path below runs. Only what the entries say is built here: MM, the PWM state, the previous CS and the resume path are
-  // left as they were (not decided by Sergeant D, entry 623 gaps c and d), and the hot-water branch above keeps priority (not decided either).
+  // Task #38 / TASK-3328, ADR-347 / TASK-3386 (entries 606, 623, 641 to 645; release 2.0.0 by entry 625): a boiler fault (MsgID 0 slave status
+  // bit 0, and only that bit, entry 645) stops the boiler. Some boilers keep trying to ignite while the fault is present, which wears the gas
+  // valve, so SAT sends CS=10, the configured maximum MM and CH=0 every tick while the bit is set; when the bit is 0 the normal path below runs,
+  // with no debounce (entry 644). The fault is a fourth full heating-off (ADR-347 amends ADR-323): PWM is paused, not ended (entry 642), through
+  // the helper of the other three paths; the pause ends in satPwmResumeAfterHeaterOff() at the first pass that reaches the schedule. The
+  // hot-water branch above keeps priority (entry 643).
   if (OTcurrentSystemState.SlaveStatus & 0x01) { // Bit 0 = fault indication
     SATDebugTln(F("SAT: boiler fault flag detected, stopping the boiler (CH=0, CS=10)"));
     satCurveTuneNoteNotControlling();   // TASK-1525
+    satPwmPauseOnHeaterOff();   // ADR-347, TASK-3386 (entries 641, 642)
     if (hasOTCommandInterface()) {
       satSendCS(10.0f);   // TASK-1370: sent every tick
+      satSendMM(settings.sat.iMaxRelModulation);   // ADR-347 Decision 1 (entry 641): the configured maximum, like the other three stops
       satSendCH(0);
       _sat_quietHandedBack = false;   // TASK-3402: SAT sent something of its own, the boot hand-back no longer stands on the bus; the next hand-back (outside temperature, flow) must go out
     }
