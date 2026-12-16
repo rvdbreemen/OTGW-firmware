@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.h
-**  Version  : v2.0.0-beta.631
+**  Version  : v2.0.0-beta.632
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -527,7 +527,7 @@ void satHandleEnabled(const char* value);
 bool satFollowAdoptPendingNext(bool pending, bool satWas, bool satNow, bool followWas, bool followNow, bool setupComplete);   // TASK-3340
 bool satEnabledOnceDecide(bool satWas, bool satNow, bool setupComplete, bool loadingFile, bool thermostatSeen, bool thermostatPresent, bool &enabledOnce);   // TASK-3340 AC4
 void satHandleHeatingMode(const char* value);
-void satDisable(bool persistPid = true);
+void satDisable(bool persistPid = true, bool keepPwm = false);
 void satHandleControlMode(const char* value);
 void satCycleOnFlameChange(bool flameOn);
 // SAT test-observability narration (TASK-815): one source, two sinks

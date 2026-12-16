@@ -125,7 +125,7 @@ class Pm28Poll(unittest.TestCase):
 
     def test_7_control_loop_calls_the_step_after_pm25(self):
         sat = p25.SAT_INO.read_text(encoding="utf-8")
-        a = sat.find("  satPm25PollStep();")
+        a = sat.find("\n  satPm25PollStep();")   # the loop call at two spaces; the gate in satRestartStep() (ADR-333) calls it too
         b = sat.find("  satPm28PollStep();", a)
         self.assertTrue(0 < a < b < a + 300, "satPm28PollStep() runs right after satPm25PollStep() in the control loop")
 

@@ -2030,7 +2030,10 @@ static void satPm25PollStep()
       _sat_pm25SentMs = 0;
     }
   }
-  const bool gatesOk = isPICEnabled() && hasOTCommandInterface() && satIsEnabled() && state.sat.bActive && !settings.sat.bSimulation &&
+  // bFlowTempMissing: the flow gate of satRestartStep() (ADR-333) hands the boiler back and clears bActive; on a board where the
+  // thermostat never reads MsgID 25 this PM=25 is the only source of the flow, so it must keep asking while SAT is handed back.
+  const bool gatesOk = isPICEnabled() && hasOTCommandInterface() && satIsEnabled() && (state.sat.bActive || state.sat.bFlowTempMissing) &&
+                       !settings.sat.bSimulation &&
                        state.otBus.bGatewayModeKnown && state.otBus.bGatewayMode && !state.otBus.bPSmode &&
                        !isBoilerMsgIdUnsupportedRead(25);
   const SatPm25Verdict v = satPm25Decide(state.otBus.pm25, now, satFeedAgeMs(feed, now), gatesOk);
@@ -3136,6 +3139,10 @@ static float satSimNoiseOffset()
 //    A valid board return sensor reading ('R', PR=E) counts as a return temperature for the same 5 minutes.
 // A live link does not make a feed fresh: iBoilerLastSeenMs is whole-link liveness and plays no part here.
 static const uint32_t SAT_FLOW_VALID_MS   = 60000UL;
+// A boot whose MsgID 25 was never received counts as missing only after this long from the boot: SAT's own PM=25 (SATpm25Poll.h) can
+// start at SAT_PM25_THERMOSTAT_QUIET_MS = 300 s on a PIC board whose thermostat never reads it and needs one valid sample (60 s) to be
+// class fresh. tests/test_sat_flow_missing_handback_3036.py guards that this stays at least the sum of both.
+static const uint32_t SAT_FLOW_NEVER_GRACE_MS = 360000UL;
 static const uint32_t SAT_RETURN_VALID_MS = 300000UL;
 
 static SatFeedClass satFlowFeedClass()
@@ -4384,11 +4391,12 @@ void satDisable(bool persistPid, bool keepPwm)
   // TASK-1365: during an OpenTherm loss the hand-back below already went out once (the loss path's own
   // satDisable() call, made with the flag still false). A user switch-off or the MQTT-takeover lift during
   // the loss only ends the loss state; the commands are not sent a second time.
-  const bool handedBack = state.sat.bOtLinkLost || state.sat.bOutsideTempMissing;   // TASK-1390: the outside-missing hand-back counts too
+  const bool handedBack = state.sat.bOtLinkLost || state.sat.bOutsideTempMissing || state.sat.bFlowTempMissing;   // TASK-1390: the outside-missing hand-back counts too
   // TASK-1541 (entry 240): SAT stops for good (switched off, MQTT takeover lifted, safety trip): SH=, SW= and TC=0 go back too.
   // Not for a pause with SAT still enabled (OpenTherm loss, outside temperature missing, flash): SAT resumes by itself.
   const bool restore = !satIsEnabled() || state.sat.bSafetyTripped;
   state.sat.bOutsideTempMissing = false;   // the outside-temperature gate sets it again after this call (TASK-1390)
+  state.sat.bFlowTempMissing = false;      // the flow-temperature gate sets it again after this call (ADR-333)
   state.sat.bOtLinkLost = false;       // a switch-off ends the OpenTherm-loss state; the loss path sets it again after this call (TASK-1365)
   satDiagEventsReset();                // TASK-1882: and the no-ignition / heating-failure events (defined in the satDiagEvents block)
   _sat_flameOffSeen = false;           // a pause (OpenTherm loss, trip, fallback lift) does not track the flame: a boiler burning on resume is no ignition (entries 385/387, TASK-1942)
@@ -4570,6 +4578,17 @@ static void satRestartNotePidLoad(uint8_t result)
   if (!_sat_bootDecided) _sat_bootPidLoad = result;
 }
 
+// ADR-338 decision point 5 (OQ6, Sergeant D chose option A, entry 638): a flame the thermostat lit during the flow hand-back does not move the
+// paused PWM cycle. The pause keeps its OFF phase and its off time, so the flame is cut (CS=10, CH=0, no relight) until the off time is over.
+// This function only narrates it; the behaviour is the existing OFF phase. The test that pins it:
+// tests/test_sat_flow_resume_3036.py, test_flame_lit_during_hand_back_follows_option_a.
+static void satFlowResumeWithFlame()
+{
+  if (state.sat.eControlMode != SAT_MODE_PWM || !_pwm_paused) return;
+  if (!(OTcurrentSystemState.SlaveStatus & 0x08)) return;   // MsgID 0 slave status, bit 3: flame on
+  satNarrate_P(PSTR("Flame burning at the takeover: the paused PWM cycle decides, its off time still applies"));
+}
+
 static bool satRestartStep()
 {
   const uint32_t nowMs = millis();
@@ -4629,6 +4648,45 @@ static bool satRestartStep()
 #ifdef OTGW_SAT_HEAP_TRACE
     OTGW_SAT_HEAP_TRACE();                 // TASK-2019 diagnostics: heap trace of the passes that follow (MQTTstuff.ino)
 #endif
+  }
+  // Flow temperature gate (ADR-333, Sergeant D entry 471 point 2 and entry 472 = Q-471a A; it replaces the keep-control rule of
+  // entries 218 and 241). A flow that satFlowFeedClass() does not class as fresh (Data-Invalid or Unknown-DataID, or no valid
+  // sample for SAT_FLOW_VALID_MS = 60 s) hands the boiler back once, through the same pause as the missing outside
+  // temperature, and SAT sends nothing until the flow is fresh again. The 60 s is the one inside the feed class: no second timer.
+  // A boot whose ID25 was never received waits SAT_FLOW_NEVER_GRACE_MS (360 s) from the boot before it counts as missing, so SAT's own
+  // PM=25 gets its chance (entry 620); the PM=25 read goes on during the hand-back (entry 621). The resume is in the mode SAT had before
+  // (entries 471, 472, 624): from PWM the paused PWM continues after its off time (satDisable keepPwm, ADR-338), from continuous it is the
+  // normal start. A boiler fault wins over the hand-back (entry 623, below).
+  {
+    const SatFeedClass flowClass = satFlowFeedClass();
+    const bool bootGrace = flowClass == SatFeedClass::NeverReceived &&
+                           (uint32_t)(nowMs - _sat_bootStartMs) < SAT_FLOW_NEVER_GRACE_MS;
+    if (!satFeedClassIsFresh(flowClass) && !bootGrace) {
+      if (!state.sat.bFlowTempMissing) {
+        // Entry 623 (Q-FAULTSTOP1 = A), ADR-333 OQ6: a boiler fault wins over this hand-back. While the fault bit is set the pass goes on to the
+        // fault stop in satControlLoopRun() (CS=10, CH=0); bFlowTempMissing stays false, so when the fault is gone and the flow is still not
+        // fresh the next pass hands the boiler back here. A fault that appears during a hand-back is not decided (Q-FAULTORDER2).
+        if (OTcurrentSystemState.SlaveStatus & 0x01) return false;
+        if (!_sat_quietHandedBack) {
+          const bool persistPid = satPidRoomSeen() && isNTPtimeSet();
+          satDisable(persistPid, true);      // the one hand-back: CS=0, CH=1, MM=T, cache reset; PWM is paused, not ended (ADR-338, entries 622 and 626)
+        }
+        state.sat.bFlowTempMissing = true;   // after satDisable(), which clears it
+        state.sat.iFlowHandBacks++;          // counted so a flow that flaps (answer, 60 s silence, answer) shows in the telnet narration
+        DebugTln(F("SAT: boiler flow temperature not valid, boiler handed back (CS=0, CH=1, MM=T)"));
+        satNarratef_P(PSTR("Flow temperature missing: boiler handed back (hand-back %lu since boot)"), (unsigned long)state.sat.iFlowHandBacks);
+      }
+      satPm25PollStep();   // the loop returns here, before its own call: SAT's PM=25 must still run (PIC board, thermostat never reads MsgID 25)
+      return true;
+    }
+    if (state.sat.bFlowTempMissing) {
+      state.sat.bFlowTempMissing = false;
+      satResetCmdCache();                    // the next control tick re-sends CS, MM and CH
+      timerSATControl_due = nowMs;           // the first control tick of the resume comes at once, not one control interval later
+      DebugTln(F("SAT: boiler flow temperature valid again, SAT resumes"));
+      satNarrate_P(PSTR("Flow temperature back: SAT resumes"));
+      satFlowResumeWithFlame();              // ADR-338 OQ6: the flame the thermostat lit during the hand-back
+    }
   }
   if (!_sat_bootOutsideLogged) {           // TASK-1521: boot milestone, first pass with a valid outside temperature
     _sat_bootOutsideLogged = true;
@@ -5069,6 +5127,7 @@ void satSendStatusJSON()
     je.field(F("heating_failure_room_start"), snap->st.sat.fHfRoomStart);  // the last 15 min window
     je.field(F("heating_failure_room_end"),   snap->st.sat.fHfRoomEnd);
     je.field(F("outside_temp_missing"), snap->st.sat.bOutsideTempMissing);   // TASK-1390
+    je.field(F("flow_temp_missing"),    snap->st.sat.bFlowTempMissing);      // ADR-333
     je.field(F("fallback_reason"),      (int32_t)snap->st.sat.eFallbackReason);
     je.field(F("max_rel_modulation"),   (int32_t)settings.sat.iMaxRelModulation);
     je.field(F("current_modulation"),   (int32_t)snap->st.sat.iCurrentModulation);
@@ -5257,7 +5316,7 @@ void satSendStatusJSON()
 // the ADR-111 heartbeat keeps the retained values fresh. A REST or settings disable therefore
 // reaches the broker on the next loop pass. Shadows are file-scope so satRepublishCoreState()
 // can reset them.
-static SATShadowB s_core_enabled, s_core_active, s_core_safety_tripped, s_core_fallback_active, s_core_push_refused, s_core_sh_rejected, s_core_pm25_no_slot, s_core_room_temp_lost, s_core_ot_link_lost, s_core_no_ignition, s_core_heating_failure, s_core_outside_temp_missing, s_core_external_temp_enable, s_core_simulation_available;
+static SATShadowB s_core_enabled, s_core_active, s_core_safety_tripped, s_core_fallback_active, s_core_push_refused, s_core_sh_rejected, s_core_pm25_no_slot, s_core_room_temp_lost, s_core_ot_link_lost, s_core_no_ignition, s_core_heating_failure, s_core_outside_temp_missing, s_core_flow_temp_missing, s_core_external_temp_enable, s_core_simulation_available;
 static SATShadowS s_core_mode, s_core_preset, s_core_control_mode;
 static SATShadowS s_core_room_source;   // TASK-3011: the SATroomsource setting, retained for MQTT clients (entries 452/454)
 
@@ -5277,6 +5336,7 @@ static void satPublishCoreState()
   publishIfChangedB(F("sat/no_ignition"),      state.sat.bNoIgnition,       s_core_no_ignition,      true);   // TASK-1882
   publishIfChangedB(F("sat/heating_failure"),  state.sat.bHeatingFailure,   s_core_heating_failure,  true);   // TASK-1882
   publishIfChangedB(F("sat/outside_temp_missing"), state.sat.bOutsideTempMissing, s_core_outside_temp_missing, true);   // TASK-1390
+  publishIfChangedB(F("sat/flow_temp_missing"),    state.sat.bFlowTempMissing,    s_core_flow_temp_missing,    true);   // ADR-333
   publishIfChangedB(F("sat/external_temp_enable"), settings.sat.bUseExternalTemp, s_core_external_temp_enable, true);
   // TASK-2014 / ADR-255: second availability topic of the HA simulation switch, the rule of the web UI switch (v2.js
   // satRenderSim: disabled while REST sim_available is false and simulation is off). Enabling simulation is refused
@@ -5316,6 +5376,7 @@ void satRepublishCoreState()
   memset(&s_core_heating_failure, 0, sizeof(s_core_heating_failure));
   memset(&s_core_room_source, 0, sizeof(s_core_room_source));   // TASK-3011
   memset(&s_core_outside_temp_missing, 0, sizeof(s_core_outside_temp_missing));
+  memset(&s_core_flow_temp_missing, 0, sizeof(s_core_flow_temp_missing));
   memset(&s_core_external_temp_enable, 0, sizeof(s_core_external_temp_enable));
   memset(&s_core_simulation_available, 0, sizeof(s_core_simulation_available));
   satClimateBridgeForce();   // TASK-1979 / ADR-248: the HA thermostat card's two scalar topics go out again too
@@ -8529,6 +8590,7 @@ static void satControlLoopRun()
     _sat_swSentValid = false;              // TASK-1376: SAT sends the DHW setpoint again when it is back
     if (!satIsEnabled()) state.sat.bOtLinkLost = false;
     if (!satIsEnabled()) state.sat.bOutsideTempMissing = false;   // TASK-1390: a switch-off ends the outside-missing state
+    if (!satIsEnabled()) state.sat.bFlowTempMissing = false;      // ADR-333: and the flow-missing state
     if (!satIsEnabled()) satDiagEventsReset();                   // TASK-1882: and both diagnostic events
     _sat_flameOffSeen = false;             // TASK-1942: a flame already burning when SAT comes back is no CH start
     return;

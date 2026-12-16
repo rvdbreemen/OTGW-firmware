@@ -996,6 +996,7 @@ In PIC-gatewaymodus wordt alleen `otgw-otdirect/available` gepubliceerd met waar
 | `sat/no_ignition` | ja | `"true"` zolang CV 180 s gevraagd is zonder vlam (TASK-1882, alleen een melding) |
 | `sat/heating_failure` | ja | `"true"` na 15 min op het maximum met een kamerstijging < 0,5 C (TASK-1882, alleen een melding) |
 | `sat/outside_temp_missing` | ja | `"true"` zolang SAT geen buitentemperatuur heeft die jonger is dan 1 uur (TASK-1390) |
+| `sat/flow_temp_missing` | ja | `"true"` zolang de aanvoertemperatuur van de ketel (MsgID 25) Data-Invalid of ouder dan 60 s is (ADR-333) |
 | `sat/pressure` | nee | CV-systeemdruk, glad (bar) |
 | `sat/pressure_alarm` | nee | Druk-alarm actief |
 | `sat/power` | nee | Geschat ketelvermogen (kW) |

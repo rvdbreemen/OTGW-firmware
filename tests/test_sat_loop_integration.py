@@ -160,21 +160,25 @@ def cont_cs(r):
 
 
 def check_s2_loss(tc, r):
+    """Entries 471 (point 2) and 472 (Q-471a = A), ADR-333: a flow temperature without a valid sample for 60 s hands the boiler back once
+    (CS=0, CH=1, MM=T) and SAT sends nothing until the flow is fresh again; it replaces the keep-control rule of entries 218 and 241
+    (PWM idle, the continuous setpoint) that this scenario used to pin. Entries 622, 624 and 626 (ADR-338): from PWM the hand-back pauses PWM
+    (mode stays PWM, SAT inactive) and the first fresh pass continues the paused PWM after its off time (the OFF phase holds CS=10, CH=0);
+    the resume path itself is pinned in tests/test_sat_flow_resume_3036.py."""
     b, _ = r.snap("before")
     tc.assertEqual((b["mode"], b["idle"], b["pwmOn"]), ("2", "0", "1"), "not in a running PWM ON phase before the loss: %r" % b)
+    zero = [(t, x) for t, x in r.tx(S2_T, S2_T + 90000, "CS=") if float(x[3:]) == 0.0]
+    tc.assertEqual(len(zero), 1, "expected exactly one hand-back CS=0 during the 90 s loss: %r" % zero)
+    tc.assertTrue(S2_T + 55000 <= zero[0][0] <= S2_T + 70000, "hand-back at %d ms, not near 60 s after the last flow sample" % zero[0][0])
+    tc.assertTrue(r.tx(zero[0][0], zero[0][0] + 5000, "CH=1"), "no CH=1 with the hand-back")
+    tc.assertTrue(r.tx(zero[0][0], zero[0][0] + 5000, "MM=T"), "no MM=T with the hand-back")
     d, _ = r.snap("during")
-    tc.assertEqual(d["idle"], "1", "PWM did not idle on a flow temperature older than 60 s: %r" % d)
-    tc.assertEqual(d["pwmOn"], "0")
-    # TASK-1412.18.1 finding: with the flow stale the 3 s suppression refresh must not send the minimum CS while CH stays on;
-    # thermo-nova makes no override without a flow temperature (heating_control.py:435-437) and keeps the setpoint.
-    low = [(t, x) for t, x in r.tx(S2_T, S2_T + 90000, "CS=") if float(x[3:]) <= 10.05]
-    tc.assertEqual(low, [], "minimum CS sent during the flow loss (3 s refresh without a flow temperature)")
-    cs = float(d["final"])   # the continuous setpoint SAT holds while PWM idles on the missing flow (no continuous stint before it in this run)
-    in_loss = [float(x[3:]) for t, x in r.tx(S2_T + 58000, S2_T + 90000, "CS=")]
-    tc.assertTrue(in_loss and abs(in_loss[-1] - cs) < 0.15, "during the loss the CS on the wire is %r, not the continuous setpoint %.1f" % (in_loss, cs))
+    tc.assertEqual((d["mode"], d["bActive"]), ("2", "0"), "PWM was not paused (mode kept, SAT inactive) after the hand-back: %r" % d)
+    own = [(t, x) for t, x in r.tx(zero[0][0] + 1000, S2_T + 90000, "CS=")]
+    tc.assertEqual(own, [], "SAT sent CS= of its own during the flow loss: %r" % own)
     a, _ = r.snap("after")
-    tc.assertEqual(a["idle"], "0", "PWM did not recover after the flow temperature came back: %r" % a)
-    tc.assertEqual(a["mode"], "2")
+    tc.assertEqual((a["mode"], a["bActive"]), ("2", "1"), "SAT did not take control back in PWM after the flow temperature came back: %r" % a)
+    tc.assertTrue(r.tx(S2_T + 90000, 10 ** 12, "CS="), "no SAT setpoint after the flow came back")
 
 
 def check_s2_short(tc, r):
@@ -363,7 +367,7 @@ class SatLoopIntegration(unittest.TestCase):
         # loop period 10 ms + a seeded 0-40 ms jitter (average ~30 ms); the real DUE() timers must still produce the same behaviour
         check_s1(self, Run(self.exe, ["seed 7", "jitter 40"] + S1))
 
-    def test_s2_flow_lost_90s_idles_pwm_and_recovers(self):
+    def test_s2_flow_lost_90s_hands_back_once_and_resumes(self):
         check_s2_loss(self, Run(self.exe, s2_script(90)))
 
     def test_s2_flow_gap_50s_does_not_idle(self):

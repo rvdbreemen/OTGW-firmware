@@ -229,7 +229,7 @@ def build_source(core, sat, pm25_h, literal_slot=False):
     head = pmc.STUBS.split("@BODY@")[0]
     state_new = ("struct OTBusStub { bool bPSmode = false, bGatewayMode = true, bGatewayModeKnown = true; SatBoilerFeed feedTboiler, feedTret;"
                  " SatPm25Bus pm25; };\n"
-                 "struct SatStub { bool bActive = true, bPm25NoSlot = false; uint32_t iPm25Sent = 0, iPm25Answered = 0, iPm25Unanswered = 0; };\n"
+                 "struct SatStub { bool bActive = true, bFlowTempMissing = false, bPm25NoSlot = false; uint32_t iPm25Sent = 0, iPm25Answered = 0, iPm25Unanswered = 0; };\n"
                  "struct State { PicState pic; OTBusStub otBus; SatStub sat; };")
     assert "struct State { PicState pic; };" in head
     head = head.replace("struct State { PicState pic; };", state_new)

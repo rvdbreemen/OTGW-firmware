@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : SATtypes.h
-**  Version  : v2.0.0-beta.631
+**  Version  : v2.0.0-beta.632
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -446,6 +446,8 @@ struct SATRuntimeSection {         // state.sat — SAT thermostat controller st
   uint32_t iHfEvents              = 0;      // heating-failure hits since boot (field false-positive rate)
   uint32_t iNoIgnitionEvents      = 0;      // no-ignition hits since boot
   bool     bOutsideTempMissing    = false;  // no valid outside temperature (none younger than 1 h): SAT handed the boiler back once and sends nothing until one returns (TASK-1390, entries 56, 57)
+  uint32_t iFlowHandBacks         = 0;      // flow hand-backs since boot (ADR-333): a rising count is a flow that comes and goes; narrated per hand-back
+  bool     bFlowTempMissing       = false;  // boiler flow temperature (MsgID 25) not fresh: Data-Invalid or Unknown-DataID, or no valid sample for 60 s. SAT handed the boiler back once and sends nothing until it is fresh again (ADR-333, entries 471 point 2 and 472)
   bool     bRestoredOutdoorValid  = false;  // fRestoredOutdoor came from the PID state file at boot (entry 126, TASK-1482)
   float    fRestoredOutdoor       = 0.0f;
   uint32_t iRestoredOutdoorMs     = 0;      // millis()-based measurement time of fRestoredOutdoor (may lie before boot, unsigned age maths)

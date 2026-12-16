@@ -1214,6 +1214,7 @@ Published every SAT control loop interval (default 30 seconds) when SAT is enabl
 | `sat/heating_failure` | yes | `"true"` after 15 min at the maximum with a room rise < 0.5 C (TASK-1882, diagnostic only) |
 | `sat/outside_src` | yes | Where SAT's outside temperature came from: `sensor` (a value someone or a sensor supplied), `weather` (the Open-Meteo fetch) or `none`; also `outside_src` in `GET /api/v2/sat/status` (TASK-3254) |
 | `sat/outside_temp_missing` | yes | `"true"` while SAT has no outside temperature younger than 1 hour (TASK-1390) |
+| `sat/flow_temp_missing` | yes | `"true"` while the boiler's flow temperature (MsgID 25) is Data-Invalid or older than 60 s (ADR-333) |
 | `sat/pressure` | no | Smoothed system water pressure (bar) |
 | `sat/pressure_alarm` | no | `"true"` when pressure alarm is active |
 | `sat/power` | no | Estimated boiler power (kW) |

@@ -428,6 +428,7 @@ Topics zonder Home Assistant-entiteit (wel gepubliceerd en retained; te gebruike
 | `sat/no_ignition` | `true` als CV 180 s gevraagd is (PWM-aanfase, of CS boven de koude grens) met de aanvoer onder CS en zonder vlam. Alleen een melding, geen regeling (TASK-1882) |
 | `sat/heating_failure` | `true` als SAT 15 min op het maximum stond (setpoint begrensd of PWM op maximale duty) en de kamer minder dan 0,5 C steeg. Alleen een melding, geen regeling; een traag huis kan hem op een koude ochtend geven (TASK-1882) |
 | `sat/outside_temp_missing` | `true` zolang SAT geen buitentemperatuur heeft die jonger is dan 1 uur; SAT heeft de ketel één keer overgedragen en gaat vanzelf verder zodra er weer een is (zie hoofdstuk 5, veiligheidssysteem) |
+| `sat/flow_temp_missing` | `true` zolang de aanvoertemperatuur van de ketel (MsgID 25) niet vers is (Data-Invalid, of 60 s niets geldigs); SAT heeft de ketel één keer overgedragen en gaat vanzelf verder zodra er weer een verse is (zie hoofdstuk 5, veiligheidssysteem) |
 | `sat/simulation` | Simulatiemodus `ON`/`OFF` |
 
 **SAT-commando-topics (firmware abonneert hierop):**

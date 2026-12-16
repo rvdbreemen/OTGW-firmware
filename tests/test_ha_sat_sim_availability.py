@@ -60,7 +60,7 @@ static const char* satPrimaryRoomSourceName(uint8_t) { return "auto"; }   // TAS
 struct Settings { MqttS mqtt; SatS sat; };
 struct MqttT { bool bConnected = true; };
 struct SatT { bool bActive = false, bSafetyTripped = false, bFallbackActive = false, bPushRefused = false, bPm25NoSlot = false,
-  bRoomTempLost = false, bOtLinkLost = false, bOutsideTempMissing = false, bNoIgnition = false, bHeatingFailure = false;
+  bRoomTempLost = false, bOtLinkLost = false, bOutsideTempMissing = false, bFlowTempMissing = false, bNoIgnition = false, bHeatingFailure = false;
   int iShVerdict = 0, eControlMode = 0; uint8_t iRequestedControlMode = 0; SATPreset eActivePreset = SAT_PRESET_NONE; };
 struct StateT { MqttT mqtt; SatT sat; };
 static Settings settings; static StateT state;

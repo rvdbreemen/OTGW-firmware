@@ -67,21 +67,22 @@ static bool _sat_bootBoilerLogged = false;
 static bool _sat_bootOutsideLogged = false;
 #define SATDebugTln(x) ((void)0)
 #define DebugTf(...) ((void)0)
+@FEEDH@
 enum SATControlMode { SAT_MODE_OFF = 0, SAT_MODE_CONTINUOUS = 1, SAT_MODE_PWM = 2 };
 struct Weather { bool bValid = false; uint32_t iLastUpdateMs = 0; float fTemperature = 0.0f; };
 struct SatSettings { bool bSimulation = false; bool bEnabled = true; bool bPushSetpoint = false; float fTargetTemp = 15.0f; };
 struct Settings { SatSettings sat; };
 struct SatState { bool bModSuppressed=false; unsigned iModSuppressionSinceMs=0; bool bSlaveCfgValid=false, bSlaveLowOffDenied=false;   // TASK-1412.4: slave config fields of the SAT state
                   bool bLastSentValid=false, bTCAccountedValid=false, bActive=false, bSafetyTripped=false, bFallbackActive=false,
-                  bPushRefused=false, bRoomTempLost=false, bOtLinkLost=false, bOutsideTempMissing=false, bPm25NoSlot=false; uint8_t iShVerdict=0;   /* TASK-1412.13, TASK-1653 */
+                  bPushRefused=false, bRoomTempLost=false, bOtLinkLost=false, bOutsideTempMissing=false, bFlowTempMissing=false, bPm25NoSlot=false; uint8_t iShVerdict=0; uint32_t iFlowHandBacks=0;   /* TASK-1412.13, TASK-1653 */
                   uint32_t iLastSentCSMs=0, iLastSentMMMs=0, iLastSentCHMs=0, iTCPushMs=0;
                   float fLastSentCS=0, fFinalSetpoint=0; uint8_t iLastSentMM=0, iLastSentCH=0; int eControlMode=0; uint32_t iSimDhwExpiryMs=0;
                   float fSimOutdoorTemp = 0, fExternalOutdoor = 0; bool bExternalOutdoorValid = false; uint32_t iExternalOutdoorLastMs = 0;
                   bool bRestoredOutdoorValid = false; float fRestoredOutdoor = 0; uint32_t iRestoredOutdoorMs = 0;
                   float fPidD = 0, fError = 0, fLastSentTC = 0; Weather weather;
                   bool bFollowAutoNarrPending = false; };   // TASK-3340 AC4: the real loop code drains it
-struct OTSys { uint8_t SlaveStatus = 0; float Toutside = 0.0f; }; static OTSys OTcurrentSystemState;
-struct OtBusState { uint32_t iBoilerLastSeenMs = 0; bool bPSmode = false; uint32_t iToutsideBoilerMs = 0; };
+struct OTSys { uint8_t SlaveStatus = 0; float Toutside = 0.0f; float Tboiler = 0.0f; }; static OTSys OTcurrentSystemState;
+struct OtBusState { SatBoilerFeed feedTboiler; uint32_t iBoilerLastSeenMs = 0; bool bPSmode = false; uint32_t iToutsideBoilerMs = 0; };
 struct State { SatState sat; OtBusState otBus; };
 static Settings settings; static State state;
 static uint32_t g_ms = 1000;
@@ -180,6 +181,9 @@ static const uint32_t SAT_STALE_OUTDOOR_MS = 600000UL;
 @SENDERS@
 @DISABLE@
 @LINK@
+static bool g_unsupported25 = false;   // TASK-3036: the Unknown-DataID verdict of MsgID 25
+static bool isBoilerMsgIdUnsupportedRead(uint8_t id) { return id == 25 && g_unsupported25; }
+@FLOW@
 @RESTART@
 static bool prePass() {
 @SPAN@
@@ -252,6 +256,7 @@ int main(int argc, char** argv) {
     }
     const bool boilerUp = strcmp(sc, "boiler_late") ? true : t >= 10;
     if (boilerUp) state.otBus.iBoilerLastSeenMs = g_ms;
+    if (boilerUp) { satFeedNote(state.otBus.feedTboiler, SatFeedEvent::Valid, g_ms); OTcurrentSystemState.Tboiler = 50.0f; }   // TASK-3036: a fresh flow temperature
     if (!strcmp(sc, "boot_nostate") && t >= 300 && (t - 300) % 900 == 0) {        // first weather fetch at 300 s
       state.sat.weather.bValid = true; state.sat.weather.iLastUpdateMs = g_ms; state.sat.weather.fTemperature = 8.0f;
     }
@@ -299,6 +304,13 @@ def build_cpp(src: str) -> str:
     decl = "void satDisable(bool persistPid = true, bool keepPwm = false);" if "bool persistPid" in disable else ""
     link = _between(src, "// --- satOtLink begin", "// --- satOtLink end")
     restart = _between(src, "// --- satRestart begin", "// --- satRestart end") if fix else ""
+    # TASK-3036 (ADR-333): satRestartStep() reads the real flow feed class; the real SATboilerFeed.h and the real satFlowFeedClass() slice
+    feed = (SRC / "SATboilerFeed.h").read_text(encoding="utf-8").replace("\r\n", "\n").replace("#pragma once", "").replace("#include <stdint.h>", "")
+    if "satFlowFeedClass" in restart:
+        i = src.index("static const uint32_t SAT_FLOW_VALID_MS")
+        flow = src[i:src.index("static SatFeedClass satReturnFeedClass()", i)]
+    else:
+        flow = ""
     # Entry 388 (TASK-1866/1874): the 60 s boot silence runs before every step tested here. This harness tests the steps
     # after it, so the silence is set to 0 in this copy only; scenario 7 of tests/test_sat_loop_integration.py tests the
     # real 60 s on the whole loop (and a mutant with 0 s goes red there).
@@ -318,7 +330,7 @@ def build_cpp(src: str) -> str:
     return (STUBS.replace("@OUTSIDE@", outside).replace("@PERSIST@", decl + "\n" + persist)
             .replace("@SENDERS@", senders).replace("@DISABLE@", disable).replace("@LINK@", link)
             .replace("@RESTART@", restart).replace("@SPAN@", span).replace("@BOOT@", boot)
-            .replace("@DEFERRED@", deferred).replace("@INITMODE@", initmode))
+            .replace("@DEFERRED@", deferred).replace("@INITMODE@", initmode).replace("@FEEDH@", feed).replace("@FLOW@", flow))
 
 
 class Harness:

@@ -414,6 +414,7 @@ State-only topics (published and retained, but without a Home Assistant entity; 
 | `sat/no_ignition` | `true` while cH asked (PWM ON phase, or CS above the cold cutoff) for 180 s with the flow below CS and no flame. Diagnostic only, no control action (TASK-1882) |
 | `sat/heating_failure` | `true` after sAT at the maximum (setpoint clamped or PWM at maximum duty) for 15 min and the room rose < 0.5 C. Diagnostic only, no control action; slow houses can trigger it on a cold morning (TASK-1882) |
 | `sat/outside_temp_missing` | `true` while SAT has no outside temperature younger than 1 hour; SAT handed the boiler back once and resumes by itself when one arrives (see chapter 5, Safety System) |
+| `sat/flow_temp_missing` | `true` while the boiler's flow temperature (MsgID 25) is not fresh (Data-Invalid, or nothing valid for 60 s); SAT handed the boiler back once and resumes by itself when a fresh one arrives (see chapter 5, Safety System) |
 | `sat/simulation` | Simulation mode `ON`/`OFF` |
 
 **SAT command topics (gateway subscribes to these):**
