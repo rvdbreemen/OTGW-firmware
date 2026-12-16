@@ -1,0 +1,175 @@
+#!/usr/bin/env python3
+"""TASK-3336 (ADR-334, register entries 608 and 609): the frost guard also acts during the flow hand-back of TASK-3036 (AC2, case 2), and the
+time order of the guard while no boiler has answered since boot is pinned as a documented limit (AC10).
+
+AC2 case 2: with SAT enabled, no thermostat on the bus and the room at 5.9 C or lower, a flow-temperature hand-back (state.sat.bFlowTempMissing,
+ADR-333) opens the guard exactly like the outside-temperature hand-back does: CS=30.0 and CH=1 go to the boiler. The pure owner function is
+tested in tests/test_sat_frost_guard.py; this file proves the GLUE on the real code (satFrostGuardService() feeds that function with both hand-back
+flags): the whole SAT control loop of tests/test_sat_loop_integration.py (SATcontrol.ino, SATcycles.ino, SATpid.ino from src/ on a stub clock, a water
+model for the boiler), built by the helpers of tests/test_sat_pwm_pause_3255.py. Added here by text patch, never in src/: the driver commands
+`noweather` (the outside temperature stays missing) and `extroom` (an external room temperature, the guard's room source), plus the commands of
+tests/test_sat_flow_resume_3036.py (`mute25`, `runfor`, `fault`).
+RED PROOF: the class OldCodeGoesRed compiles the same source with the glue as it was before this change (only the outside flag reaches the owner
+function) and must fail case 2.
+
+AC10 (time order, documented limit, not a bug): while no boiler has answered since boot, SAT counts as the owner of the setpoint and the guard stays
+off. There is no timer; the limit ends at the first boiler reply. What the assertions pin: with an outside temperature SAT controls (the first CS= is
+above 30.0 and the guard is not active at the next state read), with the outside temperature missing the guard enters within 6 s of the reply, inside
+the first 5 s evaluation (SAT_FROST_EVAL_MS); the exact offset within that window is not pinned. The OpenTherm-loss hand-back (about 30 s after boot without a reply) is not part
+of the owner input on purpose (ADR-334 open question 5: without a link a CS=30 cannot reach the boiler). The harness models the PIC board; OT-Direct
+and a BLE room source are NOT covered here.
+NOT COVERED: the real flash file, a real boiler, the bench narration, OT-Direct.
+Run: python tests/test_sat_frost_flow_handback_3336.py
+"""
+import sys
+import unittest
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import test_sat_flow_resume_3036 as T  # noqa: E402
+import test_sat_loop_integration as L  # noqa: E402
+import test_sat_pwm_pause_3255 as P  # noqa: E402
+
+ENV = T.ENV
+_BASE_DRIVER = T.driver
+_exe = {}
+
+GLUE_NEW = "satFrostOwnerInput(satOwnsControlSetpoint(), state.sat.bOutsideTempMissing || state.sat.bFlowTempMissing,"
+GLUE_OLD = "satFrostOwnerInput(satOwnsControlSetpoint(), state.sat.bOutsideTempMissing,"
+OLD_GLUE = (GLUE_NEW, GLUE_OLD)     # the glue before this change: only the outside flag reaches the owner function
+
+
+def driver():
+    d = _BASE_DRIVER()
+    old = "static bool g_fault = false;"
+    assert d.count(old) == 1
+    d = d.replace(old, old + "\nstatic bool g_noWeather = false;")
+    old = "static void weather() {"
+    assert d.count(old) == 1
+    d = d.replace(old, old + "\n  if (g_noWeather) { state.sat.weather.bValid = false; return; }")
+    old = "    else return 2;"
+    assert d.count(old) == 1
+    cmds = (
+        '    else if (!strcmp(cmd, "noweather")) g_noWeather = atoi(a) != 0;\n'
+        '    else if (!strcmp(cmd, "extroom")) { settings.sat.bUseExternalTemp = true; settings.sat.iSensorMaxAgeS = 1000000; state.sat.bExternalTempValid = true; '
+        'state.sat.fExternalTemp = (float)v; state.sat.iExternalTempLastMs = g_ms ? g_ms : 1; }\n'
+        '    else if (!strcmp(cmd, "froststate")) ev("FROST", "active=%d otLost=%d outMissing=%d flowMissing=%d", (int)_sat_frostActive, '
+        '(int)state.sat.bOtLinkLost, (int)state.sat.bOutsideTempMissing, (int)state.sat.bFlowTempMissing);\n')
+    return d.replace(old, cmds + old)
+
+
+def exe(name="base", edits=()):
+    if name not in _exe:
+        P.driver = driver
+        try:
+            _exe[name] = P.build("frostflow3336_" + name, edits)
+        finally:
+            P.driver = T._BASE_DRIVER
+    return _exe[name]
+
+
+def cs_values(r, a, b):
+    return [(t, float(x[3:])) for t, x in r.tx(a, b, "CS=")]
+
+
+# ---- AC2 case 2: the flow hand-back opens the guard ------------------------------------------------------------------------------------
+# outside temperature present, no thermostat, room 5 C (external source); the flow temperature stops at 100 s: the hand-back follows after 60 s
+SC_FLOW = ["outside 12", "extroom 5", "run 100000", "mute25 1", "run 300000", "froststate", "mark resume", "mute25 0", "runfor 90000", "froststate", "mark end"]
+
+
+def check_flow_handback_opens_the_guard(tc, r):
+    hb = T.hand_back_at(r)
+    tc.assertIsNotNone(hb, "setup: no flow hand-back\n" + r.dump(90000, 200000, 40))
+    window = r.tx(hb, hb + 12000)
+    tc.assertIn(30.0, [v for _, v in cs_values(r, hb, hb + 12000)],
+                "no CS=30.0 within 12 s of the flow hand-back at %d ms: the frost guard did not open. TX: %r\n%s" % (hb, window, r.dump(hb - 1000, hb + 12000, 40)))
+    tc.assertIn("CH=1", [x for _, x in window], "no CH=1 with the guard's CS=30.0: %r" % window)
+
+
+class FlowHandBackOpensTheFrostGuard(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.r = L.Run(exe(), SC_FLOW, env=ENV)
+
+    def test_case2_flow_handback_without_thermostat_enters(self):          # TASK-3336 AC2
+        check_flow_handback_opens_the_guard(self, self.r)
+
+    def test_the_guard_state_follows_the_flag(self):
+        fr = self.r.kind("FROST")
+        self.assertEqual(len(fr), 2, fr)
+        self.assertIn("active=1", fr[0][1])
+        self.assertIn("flowMissing=1", fr[0][1])
+        self.assertIn("outMissing=0", fr[0][1])            # it is the flow flag alone that opens the guard here
+
+    def test_the_guard_ends_without_cs0_when_the_flow_is_back(self):         # case 5: SAT owns again, the guard drops and sends nothing
+        r = self.r
+        resume, end = r.mark("resume"), r.mark("end")
+        after = cs_values(r, resume + 15000, end)
+        self.assertNotIn(30.0, [v for _, v in after], "the guard still sends CS=30.0 after the flow is back: %r" % after)
+        self.assertNotIn(0.0, [v for _, v in cs_values(r, resume, end)], "a CS=0 went out when the flow came back (the guard drop sends none): %r" % cs_values(r, resume, end))
+        self.assertIn("active=0", r.kind("FROST")[1][1])
+
+
+class OldCodeGoesRed(unittest.TestCase):
+    """RED PROOF: the glue before this change (only the outside flag reaches the owner function) does not open the guard on a flow hand-back."""
+
+    def test_without_the_flow_flag_in_the_glue_case2_fails(self):
+        r = L.Run(exe("oldglue", (OLD_GLUE,)), SC_FLOW, env=ENV)
+        hb = T.hand_back_at(r)
+        self.assertIsNotNone(hb, "setup: no flow hand-back")
+        self.assertNotIn(30.0, [v for _, v in cs_values(r, hb, r.mark("resume"))], "the old glue opened the guard, so the mutant is not the old code")
+        with self.assertRaises(AssertionError):
+            check_flow_handback_opens_the_guard(self, r)
+        self.assertIn("active=0", r.kind("FROST")[0][1])
+
+
+# ---- AC10: no boiler reply since boot ----------------------------------------------------------------------------------------------------
+# link down from boot, no thermostat, room 5 C; the link comes up at 370 s. V1: outside temperature present. V2: outside temperature missing.
+SC_NOREPLY = ["link 0", "extroom 5", "run 70000", "froststate", "run 100000", "froststate", "run 370000", "froststate", "mark up", "link 1",
+              "run 385000", "froststate", "mark end"]
+
+
+class FrostGapUntilTheFirstBoilerReply(unittest.TestCase):
+    """AC10: documented limit, not a bug. No timer; it ends at the first boiler reply, on the first guard evaluation after it."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.v1 = L.Run(exe(), ["outside 12"] + SC_NOREPLY, env=ENV)
+        cls.v2 = L.Run(exe(), ["noweather 1"] + SC_NOREPLY, env=ENV)
+
+    def test_no_cs30_while_no_boiler_has_answered(self):
+        for name, r in (("outside present", self.v1), ("outside missing", self.v2)):
+            up = r.mark("up")
+            self.assertNotIn(30.0, [v for _, v in cs_values(r, 0, up)],
+                             "%s: a CS=30.0 went out before the first boiler reply (the gap is a documented limit): %r" % (name, cs_values(r, 0, up)))
+
+    def test_the_openTherm_loss_state_does_not_open_the_guard(self):         # ADR-334 OQ5
+        for name, r in (("outside present", self.v1), ("outside missing", self.v2)):
+            fr = r.kind("FROST")
+            self.assertIn("otLost=1", fr[1][1], "%s: setup: the OpenTherm-loss state was not reached by 170 s: %r" % (name, fr))
+            self.assertIn("active=0", fr[1][1], "%s: the guard opened during the OpenTherm-loss state: %r" % (name, fr))
+            self.assertIn("active=0", fr[2][1])
+
+    def test_first_reply_with_outside_temperature_sat_controls(self):
+        r = self.v1
+        up, end = r.mark("up"), r.mark("end")
+        after = cs_values(r, up, end)
+        self.assertTrue(after, "SAT sent no CS= after the first boiler reply")
+        self.assertNotIn(30.0, [v for _, v in after], "the guard opened although SAT controls: %r" % after)
+        self.assertGreater(after[0][1], 30.0, after)
+        self.assertIn("active=0", r.kind("FROST")[3][1])
+
+    def test_first_reply_without_outside_temperature_the_guard_enters_within_the_first_evaluation(self):
+        r = self.v2
+        up, end = r.mark("up"), r.mark("end")
+        first = [(t, v) for t, v in cs_values(r, up, end) if v == 30.0]
+        self.assertTrue(first, "no CS=30.0 after the first boiler reply with the outside temperature missing: %r\n%s" % (cs_values(r, up, end), r.dump(up, up + 8000, 30)))
+        self.assertLess(first[0][0] - up, 6000, "the guard entered %d ms after the link came up, later than the first 5 s evaluation" % (first[0][0] - up))
+        self.assertIn("CH=1", [x for _, x in r.tx(up, end)])
+        self.assertIn("active=1", r.kind("FROST")[3][1])
+        self.assertIn("outMissing=1", r.kind("FROST")[3][1])
+
+
+if __name__ == "__main__":
+    unittest.main()

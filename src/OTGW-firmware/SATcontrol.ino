@@ -2868,7 +2868,8 @@ static bool satFrostUserCsInForce(bool seen, float value, uint32_t ageMs)
 }
 
 // Who owns the control setpoint for the guard (ADR-334, entries 608/609, TASK-3336): SAT while it is enabled and has not handed the boiler
-// back (outside temperature missing), or a user CS= in force. During a hand-back SAT sends nothing, so the guard acts as with SAT off.
+// back (outside temperature missing, or flow temperature missing since TASK-3036), or a user CS= in force. During a hand-back SAT sends
+// nothing, so the guard acts as with SAT off.
 // The OpenTherm-loss hand-back is not part of this (ADR-334 OQ5): without a link a CS=30 cannot reach the boiler.
 static bool satFrostOwnerInput(bool satOwns, bool handedBack, bool userCsInForce)
 {
@@ -2941,7 +2942,7 @@ static void satFrostGuardService()
   const bool monitorMode = state.otBus.bGatewayModeKnown && !state.otBus.bGatewayMode;
   in.mayAct      = !_sat_releasePending && now >= SAT_FROST_BOOT_GRACE_MS && !monitorMode && !isFlashing();
   in.thermostat  = state.otBus.bThermostatState;
-  in.otherOwner  = satFrostOwnerInput(satOwnsControlSetpoint(), state.sat.bOutsideTempMissing,
+  in.otherOwner  = satFrostOwnerInput(satOwnsControlSetpoint(), state.sat.bOutsideTempMissing || state.sat.bFlowTempMissing,
                    satFrostUserCsInForce(_sat_frostUserCsSeen, _sat_frostUserCsValue, now - _sat_frostUserCsMs));
   in.sinceSendMs = now - _sat_frostSendMs;
 

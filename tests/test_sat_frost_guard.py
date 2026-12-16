@@ -278,7 +278,8 @@ OWNER_PRE = PRE.replace("  const char* sc = argv[1];", """  const char* sc = arg
 class FrostGuardHandBack(unittest.TestCase):
     """TASK-3336 (ADR-334, entries 608/609): the owner input is 'SAT enabled and not handed back' plus a user CS= in force.
     The pure owner function and the real decision are compiled from the marked block; the glue line is a source guard.
-    Case 2 (the flow hand-back flag of TASK-3036) is added when that flag exists."""
+    Case 2 (the flow hand-back flag of TASK-3036) is proved on the real control loop in tests/test_sat_frost_flow_handback_3336.py; the glue
+    line that feeds both hand-back flags to the owner function is pinned below."""
 
     @classmethod
     def setUpClass(cls):
@@ -321,11 +322,11 @@ class FrostGuardHandBack(unittest.TestCase):
         self.assertEqual(self.chain(0, 0, 0, 0, 5.9), "enter")
         self.assertEqual(self.chain(0, 1, 0, 0, 5.9), "enter")
 
-    def test_the_glue_feeds_the_owner_function_with_the_outside_missing_flag(self):
+    def test_the_glue_feeds_the_owner_function_with_both_hand_back_flags(self):      # ADR-334: handed back = outside OR flow temperature missing
         sat = SAT_INO.read_text(encoding="utf-8").replace("\r\n", "\n")
         j = sat.index("static void satFrostGuardService()")
         body = sat[j:sat.index("\n}\n", j)]
-        self.assertIn("satFrostOwnerInput(satOwnsControlSetpoint(), state.sat.bOutsideTempMissing", body)
+        self.assertIn("satFrostOwnerInput(satOwnsControlSetpoint(), state.sat.bOutsideTempMissing || state.sat.bFlowTempMissing,", body)
         self.assertIn("satFrostUserCsInForce(", body)
         self.assertNotIn("bOtLinkLost", body)   # ADR-334 OQ5: the OpenTherm-loss hand-back is not part of this change
 
