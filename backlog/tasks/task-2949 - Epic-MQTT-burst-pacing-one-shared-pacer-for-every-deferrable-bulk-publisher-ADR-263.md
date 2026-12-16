@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - release-hygiene
 created_date: '2026-11-20T10:54:00Z'
-updated_date: '2026-12-11T00:02:32Z'
+updated_date: '2026-12-16T20:36:01Z'
 labels:
   - mqtt
   - heap
@@ -37,4 +37,6 @@ Architecture epic (otgw-architect, 2026-11-20); milestone 2.0.0 by Robert's deci
 
 <!-- SECTION:NOTES:BEGIN -->
 lane release-hygiene started 2026-12-11, worktree wt-release-hygiene
+
+Decision of 2026-12-16, interactive 21:30 in the coordinator's CLI (option picked by Robert; the option text is the coordinator's, so this is a decision and NOT a waiver sentence): 'Nu snijden'. Only TASK-2949.11 is finished (status In Review, its AC3 bench on .63 is still unticked, so it is not yet Done); TASK-2949.4 (fork tag source switch) and TASK-2949.5 (Nagle on the MQTT socket) move to milestone 2.1.0 (done by the architect, one edit each); the epic's own ACs 1 to 3 (every subtask Done, bench on .61, ADR-265 and ADR-266 answered and accepted) do not hold for 2.0.0. The epic closes after .11 is Done; closing with unticked ACs needs the done-gate format with Robert's own sentence, drafted in a message to the coordinator and not written here.
 <!-- SECTION:NOTES:END -->

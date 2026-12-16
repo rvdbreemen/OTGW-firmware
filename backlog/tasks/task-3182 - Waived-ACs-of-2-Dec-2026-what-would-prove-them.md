@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@otgw-docs'
 created_date: '2026-12-02T06:03:00Z'
-updated_date: '2026-12-07T20:47:05Z'
+updated_date: '2026-12-16T20:36:08Z'
 labels:
   - tracking
 milestone: 2.1.0
@@ -63,4 +63,6 @@ W8 TASK-3106 AC2 (compare with the beta.451 capture) plus ADR-308. ADR-308 is Ac
 W9 TASK-3116 AC1, AC4, AC6. AC1 (oldest 1.x tag with auto-download): provable on the host with the real 1.x flash_otgw.sh and stubs; needs only the tag name, no Robert; nobody has run it since 2 Dec (not found). AC4 (flash_esp.py from merged-full): the update-page half has evidence, OTGW-field-data/_train/b2rel.verdict.txt line 3 (published beta.458 baseline, AC4 run 2, PASS, flash.zip sha256 6814eef1...31e5); the flash_esp.py-from-merged-full half is still not run; bench-tester, no Robert. AC6 (1.x unit on USB, optional): needs a 1.x unit and a USB cable on the bench-tester's laptop; not found whether one is free. Separate, newer decision on the same task (not part of this list): Robert 2026-12-06 23:44 interactive, 'AC3 houden, AC5 waiven tot stable (Aanbevolen)'. Also relevant: published v2.0.0-beta.535 and v2.0.0-beta.558 carry loose .ino.bin/.littlefs.bin assets (otgw-dev note 2026-12-07 00:2x in TASK-3116), so the asset-list guard AC3 is still open in the field. Recommend: host check for AC1 first (cheapest), bench for AC4 on the next beta.
 
 Related finding (python -m pytest tests/test_beta_publish.py, 8 failed since the ledger gate of TASK-3176): I started a re-run today and stopped it after 300 s without output, so it is NOT re-run by me. Totals: provable without Robert, by a bench-tester or host run: W1, W4, W5, W9 (AC1, AC4); by a tester capture or field run: W2, W3, W8 (via TASK-3239); needs Robert's decision first: W6, W7 (and W9 AC6 only if a 1.x unit is free). Open points of AC2 of this task: Q-428a settled (entry 506), ADR-308 settled (Accepted), review guard on main and otgw-1.x.x open (W6), capture silence 13:53:36 to 14:19:01 open (W7, dropped as AC5, cause not found).
+
+Decision of 2026-12-16, interactive 21:30 in the coordinator's CLI (option picked by Robert; the option text is the coordinator's, so this is a decision and NOT a waiver sentence): 'Beide niet bouwen'. W6 (TASK-1710 AC3, the guard port to main and otgw-1.x.x) and W7 (TASK-2922 AC4, the stream watchdog on Mac sleep) are NOT built. TASK-3182 closes by reference to TASK-3482 once its table exists (TASK-3482 AC6). Residual risk, named: main and the 1.x line lack the guard; a sleeping Mac lets a long capture go silent. Waiver lines are drafted in a message to the coordinator and are not written here as Robert's words.
 <!-- SECTION:NOTES:END -->
