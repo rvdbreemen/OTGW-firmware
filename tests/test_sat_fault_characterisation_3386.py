@@ -104,7 +104,7 @@ FAULT_COND = "  if (OTcurrentSystemState.SlaveStatus & 0x01) { // Bit 0 = fault 
 DHW_HEAD = "  if (state.sat.bDhwActive) {\n    // DHW has priority"
 LOST_CALL = "    satDisable(persistPid);                // the one hand-back: CS=0, CH=1, MM=T, cache reset\n"
 KEEPALIVE_CALL = "\n  satPicCSKeepalive();\n"
-FROST_GLUE = "satFrostOwnerInput(satOwnsControlSetpoint(), state.sat.bOutsideTempMissing,"
+FROST_GLUE = "satFrostOwnerInput(satOwnsControlSetpoint(), state.sat.bOutsideTempMissing || state.sat.bFlowTempMissing,"
 
 MUTANTS = {
     # AC1 answer A: the fault block also sends the maximum modulation
@@ -130,7 +130,7 @@ MUTANTS = {
     # AC7: the fault block does not send CS=10 itself (only the stale keepalive CS would reach the boiler)
     "t7_own": [("      satSendCS(10.0f);   // TASK-1370: sent every tick\n", "      // mutant: no own CS=10\n")],
     # AC8 answer B: a fault bit makes SAT stop counting as the owner of the setpoint for the frost guard
-    "t8": [(FROST_GLUE, "satFrostOwnerInput(satOwnsControlSetpoint() && !(OTcurrentSystemState.SlaveStatus & 0x01), state.sat.bOutsideTempMissing,")],
+    "t8": [(FROST_GLUE, "satFrostOwnerInput(satOwnsControlSetpoint() && !(OTcurrentSystemState.SlaveStatus & 0x01), state.sat.bOutsideTempMissing || state.sat.bFlowTempMissing,")],
 }
 
 

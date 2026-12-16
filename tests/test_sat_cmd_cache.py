@@ -478,7 +478,7 @@ class TickPaths(unittest.TestCase):
         src = self.src
         dhw = src[src.index("    // DHW has priority"):]
         self.assertIn("_sat_cmdResendArmed = false;", dhw[:dhw.index("return;")])
-        fault = src[src.index("if (OTcurrentSystemState.SlaveStatus & 0x01) {"):]
+        fault = src[src.index("if (OTcurrentSystemState.SlaveStatus & 0x01) { // Bit 0 = fault indication"):]   # TASK-3386: the gates of satRestartStep() have their own fault branch
         self.assertIn("_sat_cmdResendArmed = false;", fault[:fault.index("return;")])
 
     def test_dhw_tick_sends_the_dhw_mm_before_it_returns(self):

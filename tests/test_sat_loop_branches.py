@@ -91,7 +91,7 @@ MUTANTS = {
                            "if (false && (OTcurrentSystemState.SlaveStatus & 0x01)) { // Bit 0 = fault indication"),
     "fault_stop_cs_removed": ("      satSendCS(10.0f);   // TASK-1370: sent every tick\n      satSendCH(0);\n",
                               "      satSendCH(0);\n"),
-    "fault_nowx_gate_first": ("      if (OTcurrentSystemState.SlaveStatus & 0x01) return false;\n", ""),
+    "fault_nowx_gate_first": ("\n      if (OTcurrentSystemState.SlaveStatus & 0x01) return false;\n", "\n"),   # the outside gate; the leading newline keeps the flow gate (8 spaces) out of the match
     "dhw_mm_removed": ("if (hasOTCommandInterface()) satSendMMDuringDhw();", "if (false) satSendMMDuringDhw();"),
     "pwm_at_max_exit_removed": ("if (pidOutput >= maxSetpoint && state.sat.eControlMode == SAT_MODE_PWM) {",
                                 "if (pidOutput >= maxSetpoint + 1000.0f && state.sat.eControlMode == SAT_MODE_PWM) {"),
