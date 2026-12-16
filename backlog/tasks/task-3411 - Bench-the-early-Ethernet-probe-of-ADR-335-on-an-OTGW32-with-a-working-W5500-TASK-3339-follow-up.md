@@ -6,11 +6,11 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-11T11:33:21Z'
-updated_date: '2026-12-12T00:45:53Z'
+updated_date: '2026-12-16T20:09:58Z'
 labels:
   - needs-hardware
   - bench
-milestone: 2.1.0
+milestone: 2.0.0
 dependencies: []
 priority: medium
 ordinal: 1345000
