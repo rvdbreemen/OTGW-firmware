@@ -7,7 +7,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-29T07:32:00Z'
-updated_date: '2026-12-16T20:07:53Z'
+updated_date: '2026-12-16T20:14:45Z'
 labels:
   - sat
   - mqtt
@@ -88,6 +88,36 @@ Open for 2.1.0 (not decided): (1) the reset command surface (REST and MQTT 'advi
 2026-12-10 otgw-architect: ADR-331 (the advice reset command, sat/advice_reset on MQTT and POST /api/v2/sat/advice_reset) is Accepted for 2.1.0 (Robert, interactive at about 07:54 via the BlueFlame session, relayed by the coordinator: "A: Accepteren voor 2.1.0 (Recommended)").
 
 Robert 2026-12-10, interactive 23:04: 'Ja, in de volgende beta'. Milestone changed from 2.1.0 to 2.0.0 (ships in the next beta, relayed by the coordinator).
+
+Waiver AC1 (Robert, interactive 20:53 as relayed by the coordinator): "Vergeet deze 7-daags optie. Dat is een AlexWijn implementatie. Laat ADR-340 als dat daarover gaat ook maar vervallen. Not accepted." for "The correction is unclamped praw rounded to 0.1 (pid.py:152-157), shown by a test where clamped and unclamped..."
+
+Waiver AC2 (Robert, interactive 20:53 as relayed by the coordinator): "Vergeet deze 7-daags optie. Dat is een AlexWijn implementatie. Laat ADR-340 als dat daarover gaat ook maar vervallen. Not accepted." for "Self-tune and control unaffected: existing tuner and PID tests pass unchanged and a test or grep shows the adv..."
+
+Waiver AC3 (Robert, interactive 20:53 as relayed by the coordinator): "Vergeet deze 7-daags optie. Dat is een AlexWijn implementatie. Laat ADR-340 als dat daarover gaat ook maar vervallen. Not accepted." for "Static DRAM and flash deltas measured from old vs new esp32-combo build and reported in bytes; RAM budget 600..."
+
+Waiver AC4 (Robert, interactive 20:53 as relayed by the coordinator): "Vergeet deze 7-daags optie. Dat is een AlexWijn implementatie. Laat ADR-340 als dat daarover gaat ook maar vervallen. Not accepted." for "Logging round trip: SATADVS/SATADVD/SATADVE/SATADVX lines from the real format code parse in scripts/sat_log_t..."
+
+Waiver AC5 (Robert, interactive 20:53 as relayed by the coordinator): "Vergeet deze 7-daags optie. Dat is een AlexWijn implementatie. Laat ADR-340 als dat daarover gaat ook maar vervallen. Not accepted." for "MQTT topics under sat/curve_tune/advice_7d/ (state, confidence, estimated, suggested, median_correction, sampl..."
+
+Waiver AC6 (Robert, interactive 20:53 as relayed by the coordinator): "Vergeet deze 7-daags optie. Dat is een AlexWijn implementatie. Laat ADR-340 als dat daarover gaat ook maar vervallen. Not accepted." for "Bench on .63 by otgw-bench-tester (prerelease, SAT debug on, >= 2 h steady heating): SATADVS lines appear, sam..."
+
+Waiver AC7 (Robert, interactive 20:53 as relayed by the coordinator): "Vergeet deze 7-daags optie. Dat is een AlexWijn implementatie. Laat ADR-340 als dat daarover gaat ook maar vervallen. Not accepted." for "Oracle match, part a: on a fixture where every daily value, estimate and count is at least 0.05 from a roundin..."
+
+Waiver AC8 (Robert, interactive 20:53 as relayed by the coordinator): "Vergeet deze 7-daags optie. Dat is een AlexWijn implementatie. Laat ADR-340 als dat daarover gaat ook maar vervallen. Not accepted." for "Oracle match, part b: named boundary cases with their stated deviation: A3 binning (estimated/suggested off by..."
+
+Waiver AC9 (Robert, interactive 20:53 as relayed by the coordinator): "Vergeet deze 7-daags optie. Dat is een AlexWijn implementatie. Laat ADR-340 als dat daarover gaat ook maar vervallen. Not accepted." for "Host test of the sample gate: each 5.1.0 condition (valves open, no solar gain, no hot water, driving room inc..."
+
+Waiver AC10 (Robert, interactive 20:53 as relayed by the coordinator): "Vergeet deze 7-daags optie. Dat is een AlexWijn implementatie. Laat ADR-340 als dat daarover gaat ook maar vervallen. Not accepted." for "Coefficient change, B2 (Robert, DM 1576502415773933589): samples store the absolute implied coefficient and ar..."
+
+Waiver AC11 (Robert, interactive 20:53 as relayed by the coordinator): "Vergeet deze 7-daags optie. Dat is een AlexWijn implementatie. Laat ADR-340 als dat daarover gaat ook maar vervallen. Not accepted." for "Breaking rename (Robert 2026-11-29 10:15, relayed by the coordinator: 'Direct hernoemen', no aliases): MQTT sa..."
+
+Waiver AC12 (Robert, interactive 20:53 as relayed by the coordinator): "Vergeet deze 7-daags optie. Dat is een AlexWijn implementatie. Laat ADR-340 als dat daarover gaat ook maar vervallen. Not accepted." for "Defined reset path for the advice store: one command (REST and MQTT, or the existing SAT/settings reset; the i..."
+
+Waiver AC13 (Robert, interactive 20:53 as relayed by the coordinator): "Vergeet deze 7-daags optie. Dat is een AlexWijn implementatie. Laat ADR-340 als dat daarover gaat ook maar vervallen. Not accepted." for "Host test, red on beta.504 source a8a598948 and green on the fix: (a) the reset clears ring and file in one st..."
+
+Waiver AC14 (Robert, interactive 20:53 as relayed by the coordinator): "Vergeet deze 7-daags optie. Dat is een AlexWijn implementatie. Laat ADR-340 als dat daarover gaat ook maar vervallen. Not accepted." for "scripts/otgw_capture.py SWEEP_FILES (:3335-3339 at 95ee1fc3c, today without it) includes /sat_advice7d.json; a..."
+
+Waiver AC15 (Robert, interactive 20:53 as relayed by the coordinator): "Vergeet deze 7-daags optie. Dat is een AlexWijn implementatie. Laat ADR-340 als dat daarover gaat ook maar vervallen. Not accepted." for "SATADVS/SATADVD/SATADVE/SATADVX are in the KINDS of scripts/sat_log_to_csv.py (:22 at 95ee1fc3c lists only SAT..."
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
