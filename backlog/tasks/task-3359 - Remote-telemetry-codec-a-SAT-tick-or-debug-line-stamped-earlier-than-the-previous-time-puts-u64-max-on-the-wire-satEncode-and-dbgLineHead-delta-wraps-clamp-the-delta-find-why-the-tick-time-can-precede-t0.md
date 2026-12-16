@@ -4,11 +4,11 @@ title: >-
   Remote telemetry codec: a SAT tick or debug line stamped earlier than the
   previous time puts u64 max on the wire (satEncode and dbgLineHead delta
   wraps); clamp the delta, find why the tick time can precede t0
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-10T06:52:07Z'
-updated_date: '2026-12-10T11:18:48Z'
+updated_date: '2026-12-16T19:47:20Z'
 labels:
   - remote-telemetry
 milestone: 2.0.0
@@ -40,4 +40,14 @@ Field proof (dashboard-builder, read-only, unit label qtoe): batch 2026-12-09 23
 2026-12-10 09:5x otgw-dev. AC4 MECHANISM (host, not field proof): tests/test_remote_telemetry_tick_before_t0_race_3359.py compiles the real remoteTelemetryAppend() (sliced from RemoteTelemetryDevice.h) and the real rtel::Recorder; only the lock, the loss counters and remoteTelemetryCloseLocked() are stubs. remoteTelemetrySatTickf() reads tMs before it waits for remoteTelemetryLock (RemoteTelemetryDevice.h:597-598); a task that holds the lock meanwhile fills and closes the record and reopens it with ITS later time as t0 (begin(reopenMs)), so the waiting tick is older than the new t0. Result on the case sat=t0+100 ms, other=t0+500 ms: OLD encoder (9e2d120a3) red, delta on the wire f0fcffffffffffffff01 (2^64-400); FIX green, delta 0 and the tick is decoded at t0. NOT shown: that this is what happened on the field unit (label qtoe, batch 2026-12-09 23:05:12Z); an SNTP step back between two ticks gives the same wire value and is not excluded. The clamp covers both; the tick then carries t0 instead of its own time (a few ms to the lock wait). AC4 stays open: reading the clock under the lock (cause removed) would change remoteTelemetryAppend() for all three call sites (sat tick :597, events :629, ot frames :933) and is a decision for the coordinator.
 
 AC4 wording agreed with the coordinator (09:43): mechanism reproduced in a host test with the real recorder (tests/test_remote_telemetry_tick_before_t0_race_3359.py: red on 9e2d120a3 sources, wire delta f0fcffffffffffffff01 = 2^64-400; green on the fix, delta byte 0); field cause (qtoe) not proven; both candidate causes (lock wait before reopen, SNTP step back) end at delta 0. Shipped in beta.584 (a16807a79 on dev, public tag v2.0.0-beta.584). AC5 stays open until the coordinator or bench-tester says the 10:35 regression-check line of the 584 ledger counts as the fix-build check.
+
+Waiver AC5 (Robert, interactive 20:43): “TASK-3359 sluit maar af, dat is al lang een gepasseerd station” for “python scripts/run_tests.py for the touched tests and python evaluate.py --quick show no new FAIL; bench-tester check of a build with the fix”
+
+2026-12-16 otgw-dev, closing evidence for AC5 on origin/dev f0aafc09d (run by otgw-dev just now, BelowNormal, direct python runs, not through run_tests.py): tests/test_remote_telemetry_codec.py Ran 6 OK; tests/test_remote_telemetry_tick_before_t0_race_3359.py Ran 1 OK; python evaluate.py --quick 114 checks, 107 passed, 0 failed, health 100 percent. Earlier full sweep python scripts/run_tests.py on 4a0032de1 (origin/dev 7745b93f0 plus the ADR-347 lane): 564 files, 562 passed, 0 failed, 2 skipped. Waived half of AC5, quoted in the waiver line above: the bench-tester check of a build with the fix. Robert words were relayed by the coordinator with the stamp interactive 20:43. Not verified: any hardware check of a fix build.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+AC1 to AC4 met with the host evidence already in the notes: AC1 red-first test on the real encoder (old code puts u64 max on the wire, fix gives delta 0, tests/test_remote_telemetry_codec.py); AC2 satEncode and dbgLineHead clamp the delta at 0 like the event path, decoders read old and new records; AC3 the OT section path checked; AC4 mechanism reproduced in tests/test_remote_telemetry_tick_before_t0_race_3359.py with the real recorder (red on the 9e2d120a3 sources, green on the fix), the field cause on the one unit is not proven and both candidate causes end at delta 0. AC5 met in one half, waived in the other: on origin/dev f0aafc09d the two touched test files ran green by direct python run (6 tests and 1 test) and evaluate.py --quick shows 114 checks, 107 passed, 0 failed; a full run_tests.py sweep on 4a0032de1 had 562 of 564 passed and 0 failed; I did not run run_tests.py itself for these two files. The bench-tester check of a build with the fix is waived by Robert, interactive 20:43: TASK-3359 sluit maar af, dat is al lang een gepasseerd station. Risk that stays: no bench check of a fix build; the fix has shipped publicly since beta.584 and is proven by the host tests of AC1, AC2 and AC4 only; field cause of the tick before t0 on the one unit not proven. Follow-up: none.
+<!-- SECTION:FINAL_SUMMARY:END -->
