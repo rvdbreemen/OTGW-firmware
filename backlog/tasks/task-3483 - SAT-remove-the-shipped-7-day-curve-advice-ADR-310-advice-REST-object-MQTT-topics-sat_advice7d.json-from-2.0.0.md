@@ -1,0 +1,48 @@
+---
+id: TASK-3483
+title: >-
+  SAT: remove the shipped 7-day curve advice (ADR-310 advice, REST object, MQTT
+  topics, /sat_advice7d.json) from 2.0.0
+status: To Do
+assignee: []
+created_date: '2026-12-16T20:23:51Z'
+updated_date: '2026-12-16T20:25:44Z'
+labels:
+  - sat
+  - removal
+milestone: 2.0.0
+dependencies: []
+priority: medium
+ordinal: 1393000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Robert, interactive 2026-12-16 around 21:1x (register entry 675, option chosen: 'Ook verwijderen'): the 7-day curve advice that shipped under ADR-310 (TASK-3163, beta.504) is removed from 2.0.0, after TASK-3173 was dropped (entry 674). This task removes it. Low priority: after TASK-3217 and the SAT lane; no code and no lane yet. The file:line list is in the notes. A Proposed ADR that withdraws the advice parts of ADR-310 (decision 9 included) and ADR-331 is drafted by the architect; it must be Accepted by Robert before the removal commit lands.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 Every surface in the notes list is removed (advice code, REST object advice_7d, MQTT topics sat/curve_tune/advice_7d/*, /sat_advice7d.json handling, keep-list entry, docs, openapi); a grep for satAdvice, SatAdvice, advice_7d, sat_advice7d and advice_reset over src, docs (except release notes, ADRs and the register), tests and scripts finds nothing but history.
+- [ ] #2 The self-tune is unaffected: existing tuner and PID tests pass unchanged and one test shows the tuner decision and file are unchanged. The advice state lives inside the tuner structures (SATcurveTune.h:182 advState, :210-218 SatAdvice types; TASK-3237 AC2 asserted the advice slot bytes): the task decides and states whether those bytes are removed with a file version bump and a migration test, or left in place and zero; the reason is in the task notes.
+- [ ] #3 The web UI strings sat_curve_rec_* and curve_recommendation (v2.js:8326-8331, SATcontrol.ino:5208, TASK-1884) are a DIFFERENT feature (hourly curve recommendation) and stay; the notes name the grep that shows they are not fed by the 7-day advice. Robert decides separately if they should go too.
+- [ ] #4 Home Assistant effect stated and checked: ADR-310 added no HA discovery row for advice_7d, and the topics are published without retain (SATcontrol.ino:5779-5782), so no discovery entity and no retained message needs cleaning; a user with a hand made MQTT sensor on these topics sees it go unavailable; this is named in the release note.
+- [ ] #5 /sat_advice7d.json: the keep-list entry is removed (OTGW-ModUpdateServer-esp32.h:981-989, tests/test_fs_update_keep.py) and the task decides and states whether a leftover file on flash is deleted once at boot or left as a harmless 320 byte leftover; test for the choice.
+- [ ] #6 docs/api/MQTT.md (lines 568-570), docs/api/openapi.yaml (4835, 5116), docs/manuals ch09 and h09, docs/MANUAL.md, docs/diagnostics/sat-event-list.md, docs/sat/sat-log-format.md and docs/sat/sat-msgid-inventory.md are updated; the release note of the shipping build has a BREAKING line naming the removed REST object and topics.
+- [ ] #7 tests/test_sat_curve_advice.py is removed or inverted (a test that the topics and the REST object are absent: red on the old source, green on the new); tests/test_sat_curve_selftune.py, tests/test_fs_update_keep.py and tests/webui/sat-tune-needs-loc-order-3179.test.mjs are adapted; one file at a time for the web UI test.
+- [ ] #8 Static DRAM and flash deltas measured from an old versus a new esp32-combo build and reported in bytes (the advice RAM ring was about 100 B plus code).
+- [ ] #9 Bench on .63 by the bench-tester after an update from a build that has /sat_advice7d.json: the unit boots, no advice topic is published, no crash, the settings diff is empty, SAT self-tune progress still reports; ledger lines.
+- [ ] #10 TASK-3177 (daily SATADV log line) is closed as void by reference to this task; TASK-3238 (REST and UI surface inventory) and TASK-3237 AC2 are checked and the result noted here.
+- [ ] #11 python evaluate.py --quick shows no new FAIL; python scripts/run_tests.py is green; the firmware commit carries its own prerelease bump; the superseding ADR is Accepted by Robert before the commit lands.
+<!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+File:line list at origin/dev 1c848113e (read, nothing run). SATcontrol.ino: REST object advice_7d at :5188; MQTT publish at :5779-5782 (state, days_with_data, coeff; retain false); advice ring and file code at :7412-7516 (satAdviceClear :7432, satAdviceNoteHour :7514 declared), :7695, :7741, :7778-7885 (_sat_adv :7790ish, satAdviceToday :7802, restore with LittleFS.remove at :7860, satAdviceFillProgress :7879). SATcurveTune.h: advState :182, SatAdviceSlot :210, SatAdvice :211-216, SatAdviceState :216, SatAdviceOut :217-. OTGW-ModUpdateServer-esp32.h: keep list entry '/sat_advice7d.json' 448 B at :989 with comment :981.
+
+Tests and docs: tests/test_sat_curve_advice.py (12 mentions), tests/test_sat_curve_selftune.py (4), tests/test_fs_update_keep.py (3), tests/webui/sat-tune-needs-loc-order-3179.test.mjs (1). Docs: docs/api/MQTT.md:568-570, docs/api/openapi.yaml:4835 and :5116, docs/manuals/en/ch09-api-reference.md, docs/manuals/nl/h09-api-referentie.md, docs/MANUAL.md, docs/diagnostics/sat-event-list.md, docs/sat/sat-log-format.md, docs/sat/sat-msgid-inventory.md. Release notes beta.504 and beta.522 are history and stay. ADR-310 (Accepted, decision 9 at :123 is the unbuilt 5.1.0 amendment) and ADR-331 (Accepted, advice_reset) are superseded in the advice parts by a Proposed ADR drafted by the architect.
+
+Important finding, 2026-12-16 architect: the web UI strings sat_curve_rec_insufficient/increase/decrease/hold (v2.js:1786-1789) belong to curve_recommendation (TASK-1884, hourly mean room error against twice the PID deadband; v2.js:8326-8331 reads d.curve_recommendation, SATcontrol.ino:5208), NOT to the 7-day advice. The coordinator's scope list named them; this task keeps them unless Robert says otherwise (AC3). Open: whether the advice_reset command of ADR-331 (REST POST /api/v2/sat/advice_reset and MQTT sat/advice_reset) shows up in the grep list above; the architect did not locate its handler in this read and it must be found by the implementer (grep advicereset and advice_reset over src found no match at 1c848113e except what is listed, so it may never have shipped; to be checked against ADR-331's status).
+<!-- SECTION:NOTES:END -->
