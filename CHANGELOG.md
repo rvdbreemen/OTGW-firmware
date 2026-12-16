@@ -5,6 +5,18 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [2.0.0-beta.636] - 2026-12-16
+
+Builds in this beta: beta.636 (previous public beta: beta.635). Full notes: `docs/releases/RELEASE_NOTES_2.0.0-beta.636.md`.
+
+### Changed
+- The Credits page splits the card "Built on" into two cards. "OTGW makers" lists Schelte Bron, Tim Steele (tjfs), George Ntellas (Sergeant D), Alex Wijn (Alexwijn), Nodo Shop and Ihor Melnyk, in that order. "Software we build upon" lists Bert Melis, Jens Fleischer, RobR and the line about the open-source libraries. The text key `about_credits` is replaced by `about_otgw`, `about_software` and `about_tim` in the built-in English text and the nl, de and el packs. The Greek wording has not been reviewed by a native speaker (TASK-3461).
+
+### Known issues
+- Five brief uploads to the remote service failed on a bench unit running beta.635; each one recovered and the unit counted no dropped or evicted data. Cause unknown.
+- Updating from beta.629 to beta.635 with the GitHub option on the update page can stop after the restart with the web files not installed (the page says the unit is busy, HTTP 503). A web-files-only update recovered the unit; the zip route works. Under investigation, one run each so far. Not a change made in beta.636.
+- One tester reported that updating from beta.629 with the GitHub option stopped on the first step of the update page and needed a power cycle; the zip route worked for them. Not reproduced on our bench yet.
+
 ## [2.0.0-beta.635] - 2026-12-16
 
 Builds in this beta: beta.630 to beta.635 (previous public beta: beta.629, whose block was not rolled up; its items are in this block). Full notes: `docs/releases/RELEASE_NOTES_2.0.0-beta.635.md`.
@@ -1558,7 +1570,8 @@ Legacy release. See git history for details.
 
 Legacy releases. See git history for details.
 
-[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.635...HEAD
+[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.636...HEAD
+[2.0.0-beta.636]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.635...v2.0.0-beta.636
 [2.0.0-beta.584]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.581...v2.0.0-beta.584
 [2.0.0-beta.581]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.574...v2.0.0-beta.581
 [2.0.0-beta.574]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.558...v2.0.0-beta.574

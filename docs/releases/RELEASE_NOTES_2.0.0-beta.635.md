@@ -1,6 +1,6 @@
 # OTGW-firmware v2.0.0-beta.635
 
-> **Disclaimer: this is a beta of 2.0.0.** It is not a stable release. This build was soaked for one hour on one bench unit (no restart, no crash log, MQTT connected the whole hour); two small observations from that hour are listed under Known issues. Not tested: a soak beyond one hour, other operating systems (macOS, Windows), and a real customer unit. Expect bugs, and keep a way back: save your settings, and keep the flash zip of the 2.0.0 build you run now, so you can flash it back over USB. A 1.x zip does not run on an S3 Mini.
+> **Disclaimer: this is a beta of 2.0.0.** It is not a stable release. This build was soaked for one hour on one bench unit, and the same unit kept running, about three hours in total, with no restart, no crash log, MQTT connected and no dropped or evicted data counted. Two small observations from that time are listed under Known issues. Not tested: a soak beyond one hour, other operating systems (macOS, Windows), and a real customer unit. Expect bugs, and keep a way back: save your settings, and keep the flash zip of the 2.0.0 build you run now, so you can flash it back over USB. A 1.x zip does not run on an S3 Mini.
 
 ## SAT is off by default
 
@@ -43,12 +43,12 @@ Builds in this beta: beta.630 to beta.635 (previous public beta: beta.629).
 - Memory dips and web socket or MQTT keepalive trouble on a board without extra memory (PSRAM), and a web interface that can be unreachable for a while after a severe low-memory event, stay as in the earlier betas.
 - A board without PSRAM can answer 503 for a moment when many requests arrive at once. The web page retries.
 - The Dutch, German and Greek wording of new texts was written by hand and has not been reviewed by native speakers.
-- In the one hour soak, free memory on the bench unit stepped down by about 1.8 kB once and then stayed flat, and one upload to the remote service failed once and recovered. The cause of neither is known yet.
+- In the one hour soak, free memory on the bench unit stepped down by about 1.8 kB once and then stayed flat. While the same unit kept running (about three hours in total), five brief uploads to the remote service failed, none of them in the last three quarters of an hour, and two of the five ended as HTTP 0 after about 20 seconds. Each one recovered, and the unit counted no dropped or evicted data. The cause of neither observation is known yet.
 - While a boiler fault stands, SAT sends CS=10 and CH=0 and leaves the PWM state as it was. A fault stop does not pause PWM in this build.
 
 ## Not verified yet, in plain words
 
-- **Soak:** one hour on one bench unit, no restart, no crash log, MQTT connected throughout. Two observations without a known cause: one brief upload failure that recovered by itself, and one step down of about 1.8 kB in free memory that then stayed flat. The unit kept running read-only for two more hours to watch the memory. No soak beyond that.
+- **Soak:** one hour on one bench unit, and the same unit kept running, about three hours in total: no restart, no crash log, MQTT connected throughout, no dropped or evicted data counted. Two observations without a known cause: five brief upload failures that each recovered by themselves (none in the last three quarters of an hour; two of them HTTP 0 after about 20 seconds), and one step down of about 1.8 kB in free memory that then stayed flat. No soak beyond that.
 - **Not tested:** other operating systems (macOS, Windows), a long-run soak, a real customer unit.
 - **Three SAT behaviours have host tests but no hardware scenario run:** the flow hand-back, the frost guard during a hand-back, and the fault stop that ends a hand-back. The maintainer accepted that they run on testers' units first.
 - **The hardware output at boot is untested on real hardware with that output fitted:** the pin level and the effect on the connected part are not verified.
