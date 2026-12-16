@@ -116,6 +116,7 @@ static void satRestoreDeferredStep() {}   // TASK-1412.4: tested in test_sat_sla
 static void satPwmSaveStep() {}
 static void satPwmReset() {}
 static void satFlameRequestBreak() {}   // 3440: satDisable() ends the heat request; this harness does not model it
+static void satPwmPauseOnHeaterOff(bool = false) {}   // TASK-3312: only the keepPwm hand-back calls it (tested in tests/test_sat_pwm_handback_3312.py)
 static void satPwmKeptClear() {}   // TASK-3039: the kept-ON-time clear of satDisable()
 static void satCycleSkipAutoSwitch() {}   // TASK-1367: called by satDisable(); the overshoot timer is not under test here
 static void satDiagEventsReset() {}   // TASK-1882: called by satDisable(); tested in tests/test_sat_diag_events.py
@@ -213,7 +214,7 @@ def build_cpp(src: str) -> str:
     if "// --- satOtLink begin" in src:
         d1 = min(d1, src.index("// --- satOtLink begin"))
     disable = src[d0:d1]
-    decl = "void satDisable(bool persistPid = true);" if "bool persistPid" in disable else ""
+    decl = "void satDisable(bool persistPid = true, bool keepPwm = false);" if "bool persistPid" in disable else ""
     link = ""
     if "// --- satOtLink begin" in src:
         link = src[src.index("// --- satOtLink begin"):src.index("// --- satOtLink end")]
@@ -408,7 +409,7 @@ class SourceGuards(unittest.TestCase):
         run = self._body("static void satControlLoopRun()\n{")
         self.assertIn("_sat_otLinkBaseMs = millis();", run)
         self.assertIn("if (!satIsEnabled()) state.sat.bOtLinkLost = false;", run)
-        self.assertIn("state.sat.bOtLinkLost = false;", self._body("void satDisable(bool persistPid)"))
+        self.assertIn("state.sat.bOtLinkLost = false;", self._body("void satDisable(bool persistPid, bool keepPwm)"))
         self.assertIn("if (state.sat.bSafetyTripped) _sat_otLinkBaseMs = millis();", run)
 
     def test_decision_uses_millis_not_time(self):

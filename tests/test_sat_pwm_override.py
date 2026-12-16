@@ -587,7 +587,7 @@ def build(workdir: Path):
         ("satSetControlMode", "static void satSetControlMode(int m){ state.sat.eControlMode = m; }"),
         ("_sat_lastControlCS", "static float _sat_lastControlCS = 0;"),
         ("_sat_thermalSafeActive", "static bool _sat_thermalSafeActive = false;"),
-        ("satPwmPauseOnHeaterOff", "static void satPwmPauseOnHeaterOff(){ }"),   # HEAD: no cutoff reaction
+        ("satPwmPauseOnHeaterOff", "static void satPwmPauseOnHeaterOff(bool handBack = false){ }"),   # HEAD: no cutoff reaction
         ("satCurveTuneNoteNotControlling", "static void satCurveTuneNoteNotControlling(){ }"),   # TASK-1525 tuner hook, not under test here
     ):
         if name not in body:   # HEAD lacks these: keep the harness compiling so the cases fail, not the build

@@ -249,7 +249,7 @@ class Source(unittest.TestCase):
         self.assertEqual(self.src.count("satPwmPauseOnHeaterOff();"), 3, "exactly three call sites")
 
     def test_the_helper_is_not_a_mode_change_and_arms_no_entry(self):
-        h = self.body("static void satPwmPauseOnHeaterOff()")
+        h = self.body("static void satPwmPauseOnHeaterOff(bool handBack = false)")
         self.assertNotIn("satSetControlMode(", h)
         self.assertNotIn("_pwm_entryPending = true", h)
         self.assertNotIn("_pwm_entryPending=true", h)

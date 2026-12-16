@@ -85,7 +85,7 @@ class Source(unittest.TestCase):
     text = src()
 
     def test_l2_the_narration_depends_on_the_pending_entry(self):
-        pause = body(self.text, "static void satPwmPauseOnHeaterOff()")
+        pause = body(self.text, "static void satPwmPauseOnHeaterOff(bool handBack = false)")
         self.assertIn("_pwm_entryPending ? PSTR(\"PWM paused (heating off), the first ON phase follows when heating is back\")", pause)
         self.assertIn("PSTR(\"PWM paused (heating off), resumes after its off time\")", pause)
         resume = body(self.text, "static void satPwmResumeAfterHeaterOff()")
@@ -93,7 +93,7 @@ class Source(unittest.TestCase):
         self.assertIn("PSTR(\"PWM resumes (heating on), the next ON phase follows the off time\")", resume)
 
     def test_l1_the_save_sits_in_the_first_pause_call_only(self):
-        pause = body(self.text, "static void satPwmPauseOnHeaterOff()")
+        pause = body(self.text, "static void satPwmPauseOnHeaterOff(bool handBack = false)")
         first = pause[pause.index("if (!_pwm_paused) {"):]
         self.assertIn("satSavePwmEnabled(false);", first[:first.index("satNarrate_P")], "the save belongs to the first call of the pause")
         self.assertEqual(pause.count("satSavePwmEnabled(false);"), 1)

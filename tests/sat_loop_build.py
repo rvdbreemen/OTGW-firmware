@@ -241,7 +241,7 @@ def sat_sources(overrides=None):
         p, s2 = add_prototypes(overrides.get(f) if f in overrides else rd(FW / f))
         protos += p + "\n"
         body += "\n// ===== %s =====\n" % f + s2
-    protos = protos.replace("void satDisable(bool persistPid);", "void satDisable(bool persistPid = true);")   # the default lives in OTGW-firmware.h
+    protos = protos.replace("void satDisable(bool persistPid, bool keepPwm);", "void satDisable(bool persistPid = true, bool keepPwm = false);")   # the default lives in OTGW-firmware.h
     return protos, body
 
 

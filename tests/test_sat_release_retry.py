@@ -70,7 +70,7 @@ def build_cpp(src: str) -> str:
     if "// --- satOtLink begin" in src:
         d1 = min(d1, src.index("// --- satOtLink begin"))
     disable = src[d0:d1]
-    decl = "void satDisable(bool persistPid = true);" if "bool persistPid" in disable else ""
+    decl = "void satDisable(bool persistPid = true, bool keepPwm = false);" if "bool persistPid" in disable else ""
     if "satRetryRelease" not in senders:
         senders += "\nstatic void satRetryRelease() {}"
     return (stubs.replace("@SENDERS@", senders).replace("@DISABLE@", disable).replace("@LINK@", "")

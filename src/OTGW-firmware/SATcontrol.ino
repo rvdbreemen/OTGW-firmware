@@ -1847,7 +1847,7 @@ static void satSetControlMode(SATControlMode m)
 // re-enable (heating_control.py:280-304) is mirrored by satCycleCheckOvershootSwitch(); the second re-enable, on_cycle_end() after a
 // continuous cycle classified OVERSHOOT (pwm.py:219-223), by satCycleApplyEndOfCycle() at flame off (TASK-1331).
 static void satSavePwmEnabled(bool enabled);   // defined with the PWM flag below; the pause saves the flag itself (TASK-3260 L1)
-static void satPwmPauseOnHeaterOff()
+static void satPwmPauseOnHeaterOff(bool handBack = false)
 {
   if (state.sat.eControlMode == SAT_MODE_PWM) {
     if (!_pwm_paused) {
@@ -1858,8 +1858,9 @@ static void satPwmPauseOnHeaterOff()
         state.sat.bPwmFlameRequested = false;
         _pwm_lastUpdateMs = millis();   // pwm.py:132-143: an ON phase becomes OFF with the anchor at the suspend time
       }
-      satNarrate_P(_pwm_entryPending ? PSTR("PWM paused (heating off), the first ON phase follows when heating is back")   // TASK-3260 L2: entered just before, no off wait yet
-                                     : PSTR("PWM paused (heating off), resumes after its off time"));
+      if (handBack) satNarrate_P(PSTR("PWM paused (boiler handed back), resumes after its off time"));   // TASK-3312 (ADR-338)
+      else satNarrate_P(_pwm_entryPending ? PSTR("PWM paused (heating off), the first ON phase follows when heating is back")   // TASK-3260 L2: entered just before, no off wait yet
+                                          : PSTR("PWM paused (heating off), resumes after its off time"));
     }
     _pwm_onUncounted          = false;
     _pwm_waitingForFlame      = false;
@@ -4368,7 +4369,7 @@ bool satOwnsControlSetpoint()
 // persistPid=false skips the PID file write: satOtLinkStep() passes it when the OpenTherm loss comes before
 // the first room reading, so a restored (or not yet restored) saved PID state stays on flash (entry 115).
 static void satDiagEventsReset();   // TASK-1882: defined in the satDiagEvents block below
-void satDisable(bool persistPid)
+void satDisable(bool persistPid, bool keepPwm)
 {
   SATDebugTf(PSTR("SAT: satDisable called (safety=%d fallback=%d)\r\n"),
              (int)state.sat.bSafetyTripped, (int)state.sat.bFallbackActive);
@@ -4391,9 +4392,13 @@ void satDisable(bool persistPid)
   state.sat.bOtLinkLost = false;       // a switch-off ends the OpenTherm-loss state; the loss path sets it again after this call (TASK-1365)
   satDiagEventsReset();                // TASK-1882: and the no-ignition / heating-failure events (defined in the satDiagEvents block)
   _sat_flameOffSeen = false;           // a pause (OpenTherm loss, trip, fallback lift) does not track the flame: a boiler burning on resume is no ignition (entries 385/387, TASK-1942)
-  satSetControlMode(SAT_MODE_OFF);
+  // TASK-3312 (entries 622 and 626, ADR-338): an outside-temperature hand-back from PWM pauses PWM like a full heating-off (ADR-323) and keeps
+  // the mode PWM; the first tick with the outside temperature back ends the pause and the normal schedule decides. Every other caller ends PWM.
+  const bool pausePwm = keepPwm && state.sat.eControlMode == SAT_MODE_PWM;
+  if (pausePwm) satPwmPauseOnHeaterOff(true);
+  else satSetControlMode(SAT_MODE_OFF);
   satCycleSkipAutoSwitch();            // no overshoot start survives a switch-off, trip or OT loss (TASK-1367; firmware choice: thermo-nova keeps it, climate.py:544-545 returns before update())
-  satPwmReset();                       // also when the mode was not PWM: a safety trip must leave no stale PWM state
+  if (!pausePwm) satPwmReset();        // also when the mode was not PWM: a safety trip must leave no stale PWM state
   _sat_lastControlCS = 0.0f;
   _sat_requestedSetpoint = 0.0f;
   _sat_thermalSafeActive = false;
@@ -4608,7 +4613,7 @@ static bool satRestartStep()
       if (OTcurrentSystemState.SlaveStatus & 0x01) return false;
       if (!_sat_quietHandedBack) {
         const bool persistPid = satPidRoomSeen() && isNTPtimeSet();   // as the OpenTherm loss (entry 115, TASK-1365 AC#4)
-        satDisable(persistPid);            // the one hand-back: CS=0, CH=1, MM=T, cache reset
+        satDisable(persistPid, true);      // the one hand-back: CS=0, CH=1, MM=T, cache reset; PWM is paused, not ended (TASK-3312)
       }
       state.sat.bOutsideTempMissing = true;   // after satDisable(), which clears it
       DebugTln(F("SAT: no outside temperature younger than 1 h, boiler handed back (CS=0, CH=1, MM=T)"));

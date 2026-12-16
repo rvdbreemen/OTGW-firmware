@@ -133,6 +133,7 @@ static bool satCycleCheckLowLoadVeto() { return false; }
 static void satPwmReset() {}
 static void satFlameRequestBreak() {}   // 3440: satDisable() ends the heat request; the restart harness does not model it
 static void satPwmKeptClear() {}   // TASK-3039: the kept-ON-time clear of satDisable()
+static void satPwmPauseOnHeaterOff(bool = false) {}   // TASK-3312: only the keepPwm hand-back calls it (tested in tests/test_sat_pwm_handback_3312.py)
 static void satCycleSkipAutoSwitch() {}
 static void satDiagEventsReset() {}   // TASK-1882: called by satDisable(); tested in tests/test_sat_diag_events.py
 static float satGetFlowTemp() { return 50.0f; }
@@ -295,7 +296,7 @@ def build_cpp(src: str) -> str:
     senders = src[a:src.index("// TASK-1272, Sergeant D entry 14", a)]
     senders += _between(src, "// TASK-1272, Sergeant D entry 14", "// Push setpoint switched off")   # TC= (TASK-1520)
     disable = _between(src, "void satDisable(", "// --- satOtLink begin")
-    decl = "void satDisable(bool persistPid = true);" if "bool persistPid" in disable else ""
+    decl = "void satDisable(bool persistPid = true, bool keepPwm = false);" if "bool persistPid" in disable else ""
     link = _between(src, "// --- satOtLink begin", "// --- satOtLink end")
     restart = _between(src, "// --- satRestart begin", "// --- satRestart end") if fix else ""
     # Entry 388 (TASK-1866/1874): the 60 s boot silence runs before every step tested here. This harness tests the steps

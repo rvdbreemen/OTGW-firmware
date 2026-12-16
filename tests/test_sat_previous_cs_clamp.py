@@ -130,7 +130,7 @@ class PreviousCsClamp(unittest.TestCase):
         s = self.src
         self.assertRegex(func_body(s, "void satDisable("), r"_sat_lastControlCS = 0\.0f;",
                          "satDisable (enable/boot/OT loss) resets the previous CS to 0")
-        self.assertRegex(func_body(s, "static void satPwmPauseOnHeaterOff()"),
+        self.assertRegex(func_body(s, "static void satPwmPauseOnHeaterOff(bool handBack = false)"),
                          r"_sat_lastControlCS = SAT_MIN_SETPOINT;", "heater-off sets the previous CS to 10")
         loop = s[s.index("void satControlLoop("):]
         cold = loop[loop.index("if (coldCutoff) {"):]
