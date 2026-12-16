@@ -78,6 +78,7 @@ nothing builds or publishes for you. `dev` is the GitHub default branch: without
    line says so. The `soak` line names the class (`small` or `full`) and, for small, the reason and the reference build;
    `buildledger.py check --for publish` is to refuse a small soak line without them (a code change of TASK-3466, not part of this text). A
    rolling soak, bench units that follow green CI artifacts, is NOT approved and not part of this rule.
+   The tool does not enforce the 15 min class yet: `scripts/beta_publish.py:71` sets `MIN_SOAK_MINUTES = 60` and `:186` refuses a shorter soak, so until TASK-3466 changes that, a small build still publishes only after 60 min.
    A soak whose numbers show an unexplained step (beta.636: the free-memory low-water mark fell from about 22 kB to 15 kB in the first half hour and
    stayed) is published with that fact in the notes and the announcement, as "cause not known", not smoothed.
    - Why 60 min and not less: the run must pass uptime 3600 s, because the hourly block (`OTGW-firmware.ino:949`, uptime above 3600 s plus
