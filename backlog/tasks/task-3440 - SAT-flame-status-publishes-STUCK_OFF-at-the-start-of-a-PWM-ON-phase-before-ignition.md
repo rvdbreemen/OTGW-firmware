@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-14T21:30:02Z'
-updated_date: '2026-12-16T20:10:14Z'
+updated_date: '2026-12-16T20:21:29Z'
 labels: []
 milestone: 2.0.0
 dependencies: []
@@ -124,4 +124,6 @@ Correction to the handover above: step 5 reads 'remove the lane worktree' (after
 Waiver AC6 (Robert, interactive 21:08): “Sluit 3440 af, het veldbewijs van 50 uur mag later via remote telemetry van een of meerdere gebruikers gebruikt worden.” for “After the fix the same 53 h window (or the bench log) shows 0 STUCK_OFF publishes at the phase start while the ignition succeeds.”
 
 Risk that stays: a STUCK_OFF at PWM start in the field is noticed only through tester data. Follow-up: the review task (field results), id follows, row 3440 AC6. The task stays In Progress: AC5 (bench run on the PSRAM unit with a successful ignition, evidence line in the build ledger) is still open and is not waived.
+
+2026-12-16 correction: the review task (field results) named as id follows in the waiver note above is TASK-3482, row 3440 AC6.
 <!-- SECTION:NOTES:END -->

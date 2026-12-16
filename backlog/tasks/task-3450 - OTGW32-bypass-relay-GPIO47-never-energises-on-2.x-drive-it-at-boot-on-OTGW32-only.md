@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-16T06:25:02Z'
-updated_date: '2026-12-16T20:10:23Z'
+updated_date: '2026-12-16T20:21:38Z'
 labels:
   - otgw32
 milestone: 2.0.0
@@ -86,4 +86,6 @@ AC4 full text: Bench by the bench-tester on an OTGW32 unit: relay energised afte
 Waiver AC4 (Robert, interactive 21:08): “Sluit het relaisdeel 3450 af, er is geen unit op de bench met relais. De gebruiker die dat wel heeft bevestigd dat het werkt.” for “relay energised after boot, pin level measured or relay heard”
 
 Waived is ONLY the relay half of AC4 (relay energised after boot, pin level measured or relay heard); the Classic pixel unchanged and the OT-Direct traffic unchanged parts of AC4 stay open for the bench batch, so AC4 stays unchecked. Robert says a user with a fitted relay already confirmed it works (his statement, who and when unverified, no message id recorded). Risk that stays: wrong polarity on a fitted relay leaves a unit in permanent bypass. Follow-up: the review task (field results), id follows, row 3450 AC4 relay. The task stays In Progress: AC1, AC2, AC3, AC5 and the rest of AC4 are open.
+
+2026-12-16 correction: the review task (field results) named as id follows in the waiver note above is TASK-3482, row 3450 AC4 relay.
 <!-- SECTION:NOTES:END -->
