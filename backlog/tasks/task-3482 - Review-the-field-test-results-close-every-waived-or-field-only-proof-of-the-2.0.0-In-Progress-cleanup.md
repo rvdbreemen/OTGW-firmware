@@ -7,7 +7,7 @@ status: To Do
 assignee:
   - coordinator
 created_date: '2026-12-16T20:08:45Z'
-updated_date: '2026-12-16T20:36:23Z'
+updated_date: '2026-12-16T20:50:29Z'
 labels:
   - field-test
   - review
@@ -45,4 +45,6 @@ Rows, part 3: TASK-3116 AC1, AC4, AC6 (1.x flash tools against a 2.x release; ES
 Row T4 (wired-first field validation): TASK-3339 (boot order), TASK-3485 (wire supervisor, cable behaviour: loss over 5 s, three events in 30 s, return after 30 s, portal when no WiFi is stored) and TASK-3486 (setup button) are waived on the cable bench by Robert (his sentence is in the TASK-3339 notes). Signal in field data: the telnet decision lines named in the tester checklist from a cabled OTGW32 (berserker_031); window: the beta that carries the change.
 
 Row added 2026-12-16 (Robert's decision 'Alleen papierwerk', interactive 21:30, via the coordinator): TASK-3151.4 AC1 hardware half: MsgID 3 veto removal, kept ON time, hot-water pause and cold cut-off delay on a real boiler or the simulator; signal: SAT debug lines of PWM start, stop and the hot-water pause in a field capture of a PWM-mode unit; window: the beta that carries it. Decision of the same time on TASK-3182: W6 and W7 not built, TASK-3182 closes by reference to this task once the table exists (AC6).
+
+Row added 2026-12-16 (Robert's decision 'Naar TASK-3482', interactive 21:44): TASK-3413 AC4: rerun of TASK-3010 AC5 on a download from the build that carries the AP-name fix; signal: the field scan with its scanner shows 0 raw fallback AP names besides the other patterns; window: the beta that carries the fix. TASK-3413 AC5 (cleanup of stored AP-name lines) follows after this row is green. Related rule of the same day (interactive 21:40, no validation run over 60 minutes): the architect's scan of ACs that assume a longer run was sent to the coordinator (TASK-1740 AC1 and AC7, TASK-3215 AC4, TASK-3239 AC3); those rows are added only when the coordinator orders it.
 <!-- SECTION:NOTES:END -->

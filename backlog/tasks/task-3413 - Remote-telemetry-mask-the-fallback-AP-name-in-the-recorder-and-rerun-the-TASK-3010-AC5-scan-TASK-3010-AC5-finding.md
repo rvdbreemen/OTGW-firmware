@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-11T13:40:17Z'
-updated_date: '2026-12-12T01:13:44Z'
+updated_date: '2026-12-16T20:50:11Z'
 labels:
   - remote-telemetry
   - privacy
@@ -54,6 +54,8 @@ Finding of the TASK-3010 AC5 scan (otgw-poc-dev, build 2.0.0-beta.574+46af8c8: 4
 2026-12-12 otgw-poc-dev, correction to the evidence paragraph above: the mutant list (14 mutants M1 to M14, 0 survivors, baseline 22 tests OK) is in OTGW-poc-dev-evidence for 2026-12-11, folder apmask, file mutants.txt, not in the 2026-12-12 folder. The mutants are: mask one character short with verify off, zlib section not inflated, events not masked, fmt 5 written without LZ and CRC, backup written after the patch, no read-back, log line with the record id, restore without the sha256 check, run goes on after an error, name pattern one digit short, name in a binary section masked instead of refused, output length unchecked, scan that also patches, backup file overwritten. The other evidence files are in the 2026-12-12 folder.
 
 2026-12-12 otgw-poc-dev, state of the acceptance criteria after the tool landed. No AC is ticked on this evidence: AC3 stays waived by Robert in his own words (see the Final Summary), AC4 still waits for a natural fallback line from a unit on beta.609 or later in a daily pull or in the next gap of the bench unit, then the rescan with the TASK-3010 scanner; AC5 needs the cleanup itself on the stored data, and the tool being built and rehearsed does not do that. AC5 order, unchanged: the coordinator signs the final plan; Robert types the superuser identity and password himself at the tool prompt (the agent never holds the password); dashboard-builder runs a dry run first, scan only, counts for one unit and one day, no write; only then apply with the backup file and the log kept local, and a rescan to 0 afterwards. Unit ids are not named in this file. Not verified: the tool has not run against real stored data; the PocketBase version on the server was not checked against the 0.40.6 used for the rehearsal; speed on real volumes is not measured (default pause 0.2 seconds per page or record, the rehearsal ran with pause 0 on 12 records).
+
+Decision of 2026-12-16, interactive 21:44 in the coordinator's CLI (option picked by Robert; the option text is the coordinator's, so this is a decision and NOT a waiver sentence): 'Naar TASK-3482'. AC4 (rerun of TASK-3010 AC5 on a download from the new build) becomes a field row in TASK-3482; AC5 (cleanup of stored AP-name lines, after a rescan under AC4 shows no new AP-name line) follows after AC4. Closing with AC4 and AC5 unticked needs the done-gate format with his own sentence; the waiver drafts went to the coordinator and are not written here as his words.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

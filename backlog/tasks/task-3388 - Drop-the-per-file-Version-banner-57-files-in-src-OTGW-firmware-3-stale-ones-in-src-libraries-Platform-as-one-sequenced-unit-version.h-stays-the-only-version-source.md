@@ -8,7 +8,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-10T22:05:02Z'
-updated_date: '2026-12-10T22:16:32Z'
+updated_date: '2026-12-16T20:50:24Z'
 labels:
   - tooling
   - versioning
@@ -42,4 +42,8 @@ Robert decided interactively on 2026-12-10 at 23:00: banners 'A: laten vallen al
 Decision, Robert, interactive 2026-12-10 23:00 (relayed by the coordinator at 23:01): banners 'A: laten vallen als één gesequeneerde eenheid'. Plan: docs/plans/2026-12-10-version-banner-removal.md on lane/poc-fieldproof. Plan only: no code and no build until the coordinator gives the freeze slot, after the beta.593 stack landed. Findings that changed the task text: data/version.hash still changes on every bump (so the filesystem image still changes, only FSexplorer.html stops); the result is a different binary because debug macros print __LINE__ (ledger rule SAME_BINARY_PATHS covers src/); 57 files carry the banner (56 code + FSexplorer.html), not 56, plus 3 stale ones in src/libraries/Platform that no tool maintains.
 
 Coordinator, 2026-12-10 23:16: plan accepted. Decisions A (remove --update-all) and B (bench plus short soak for the different binary) go to Robert interactively. No code until his answer and the coordinator's freeze slot. Rule added as AC9: banner removal is its own build, never bundled with a behaviour change.
+
+Decision of 2026-12-16, interactive 21:44 in the coordinator's CLI (option picked by Robert; the option text is the coordinator's, so this is a decision and NOT a waiver sentence): 'Voor de stable, eigen kandidaat'. The banner removal is its own candidate before the stable: own build, own bench line and own soak line of at most 60 minutes (rule below), push-freeze announced by the coordinator. His decisions A and B of the task text are still to be said by him; no code is started.
+
+Rule of Robert, 2026-12-16, interactive 21:40 (relayed by the coordinator): no validation run longer than 60 minutes (shorter is fine); anything longer is taken from remote telemetry field data. For this task: the soak of AC7 and AC9 is at most 60 minutes.
 <!-- SECTION:NOTES:END -->
