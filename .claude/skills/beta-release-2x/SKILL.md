@@ -51,6 +51,15 @@ nothing builds or publishes for you. `dev` is the GitHub default branch: without
    uitbrengen elke 3 uur gedurende de dag. Dat is tussen 7 en 22 uur."; replaces the hourly slots of 2026-11-25 22:50, the four-slot rule
    of 22:20 and the 12-hour 08:00/20:00 rule of 2026-11-02): a public beta may be published at any time from 07:00 to 22:00, at most one
    public beta per 3 hours, and only with a candidate that finished its 60 min soak; a window without a soaked candidate is skipped.
+   **Release train (Robert, 2026-12-16, interactive: "Ja, trein met 3 snijtijden per dag (Recommended)"; the cut times are a PROPOSAL of the
+   coordinator until Robert confirms them, TASK-3465).** The public beta leaves on a train: three cut times per day, proposed 09:00, 12:00 and
+   15:00, inside the window above and at least 3 hours apart, so the 3 hour rule is not loosened. A candidate that has finished its soak at a
+   cut time goes with that train; one that has not waits for the next cut time (or for an urgent train) and is never published late "on its
+   own". An urgent train is a publish outside the cut times, proposed to be called by Robert, or by the coordinator for a defect that hurts
+   users with the evidence named in the notes file; it obeys the same window and the same 3 hour spacing. T below is the cut time of the
+   train. The offsets T-75 and T-2 below count a 60 min soak; with the 15 min soak of a small change (next paragraphs) the compose step may
+   start later: not decided here. The cut times are written once, here; the publish script and the checklist read them from this place and
+   do not repeat them.
    T is the publish time. Every firmware task keeps its own
    `2.0.0-beta.N` bump and its #alpha-testing zip (alpha track); only the daily release gets a
    GitHub prerelease and a #beta-testing post. Candidate: origin/dev HEAD at compose time (T-75, see
@@ -61,10 +70,16 @@ nothing builds or publishes for you. `dev` is the GitHub default branch: without
    15 min per TASK on the bench (the developer's per-task bench run); **60 min on the public beta release build** (this skill; the
    soak end is the publish moment); and for the FINAL release a long run of more than 24 h (see `/release-2x`). There is no shorter
    sanity soak for a beta release build and no separate "hours on .61" level.
-   **Pending, not in force** (Robert, interactive answers 2026-12-16 about the release pipeline): a 15 min soak "voor klein" (a small beta) and a
-   release train with three cut times a day (08:00, 13:00, 18:00). The architect's recorded definition of "small" (data and web files, docs, tests,
-   translations, version bump; boot, WiFi, MQTT, heap, filesystem, OTA and PIC link stay at 1 h) has NOT been confirmed by Robert as what he meant, and the
-   tool still enforces 60 min (TASK-3466). Until Robert confirms the definition and the tool allows it, every public beta gets the 60 min soak.
+   **Soak class small (Robert, 2026-12-16, interactive: "1 uur verkorten voor kleine wijzigingen" and, asked how long, "15 min voor klein"; the
+   definition of small is a PROPOSAL until he checks it, TASK-3466).** His words of 2026-11-25 above stay as written and hold for everything
+   that is not small: 60 min. For a small change the soak on the release build is 15 min. Proposed definition: the candidate differs from the
+   last build that finished a 60 min soak only in web UI data files, docs, tests, translations, or a SAT calculation that has no boot,
+   network, memory or storage path; anything that touches boot, WiFi, MQTT, heap, the filesystem, OTA or the PIC link is not small. A 15 min
+   soak never reaches the hourly block (uptime above 3600 s, see "Why 60 min" below), so small is measured against the last build that
+   finished a 60 min soak, which has run that block; what that leaves unproven is stated in the ledger line. The `soak` ledger line names
+   the class (`small` or `full`) and, for small, the reason; `buildledger.py check --for publish` is to refuse a small soak line without
+   them (a code change of TASK-3466, not part of this text). A rolling soak, bench units that follow green CI artifacts, is NOT approved
+   and not part of this rule.
    A soak whose numbers show an unexplained step (beta.636: the free-memory low-water mark fell from about 22 kB to 15 kB in the first half hour and
    stayed) is published with that fact in the notes and the announcement, as "cause not known", not smoothed.
    - Why 60 min and not less: the run must pass uptime 3600 s, because the hourly block (`OTGW-firmware.ino:949`, uptime above 3600 s plus
