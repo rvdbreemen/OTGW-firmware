@@ -1,6 +1,6 @@
 # OTGW-firmware v2.0.0-beta.637
 
-> **Disclaimer: this is a beta of 2.0.0.** It is not a stable release. This is a small beta: it changes what SAT does while the boiler reports a fault, and nothing else. Soak: the soak result of this binary is pending and is added here when it is in. Not tested: the fault scenarios of this change on real hardware (they have host tests only, the maintainer waived the hardware run), a long soak, other operating systems (macOS, Windows), and a real customer unit. Expect bugs, and keep a way back: save your settings, and keep the flash zip of the 2.0.0 build you run now, so you can flash it back over USB. A 1.x zip does not run on an S3 Mini.
+> **Disclaimer: this is a beta of 2.0.0.** It is not a stable release. This is a small beta: it changes what SAT does while the boiler reports a fault, and nothing else. Soak: this binary ran 60 minutes on one bench unit without a restart, a crash entry or a dropped web or MQTT connection. Not tested: the fault scenarios of this change on real hardware (they have host tests only, the maintainer waived the hardware run), a longer soak, other operating systems (macOS, Windows), and a real customer unit. Expect bugs, and keep a way back: save your settings, and keep the flash zip of the 2.0.0 build you run now, so you can flash it back over USB. A 1.x zip does not run on an S3 Mini.
 
 ## SAT is off by default
 
@@ -38,13 +38,13 @@ Builds in this beta: beta.637 (previous public beta: beta.636; beta.638 builds a
 - Memory dips and web socket or MQTT keepalive trouble on a board without extra memory (PSRAM), and a web interface that can be unreachable for a while after a severe low-memory event, stay as in the earlier betas.
 - A board without PSRAM can answer 503 for a moment when many requests arrive at once. The web page retries.
 - Still open for the fault stop (not part of this change, no decision yet): which modulation value the stop sends in the two older rules that name one, the order in which a fault and the other stops are handled when they coincide, what happens at boot when the fault bit is already set, and which mode SAT resumes in after the OT link was lost.
-- The free-memory low-water mark of the beta.636 bench unit fell from about 22.4 kB to about 15.1 kB in the first half hour of its soak, cause not known; this beta has not been checked for it.
+- The free-memory low-water mark since boot (the lowest value seen) differs a lot from boot to boot on a bench unit without extra memory (PSRAM): with this beta's code it read about 21.0 kB on one boot, about 3.5 kB on a second and about 12.7 kB on a third. The unit did not restart, crash or drop a connection in any of them. The cause is not known; we read it as variation between boots and have not proven that.
 
 ## Not verified yet, in plain words
 
 - **Fault stop:** there are host tests for it (a new file `tests/test_sat_fault_pause_3386.py`, red on the code before the change with 5 failures and green on the change with 9 mutants red; second-read tests added in the second commit). No hardware scenario with a real boiler fault was run in this beta; the maintainer waived that run (Robert, DM 1582723689647046702). The normal path (no fault) was benched on one unit.
-- **Soak:** pending; the result is added to these notes when it is in.
-- **Not tested:** other operating systems (macOS, Windows; the macOS capture run is waived as in beta.636), a long-run soak, a real customer unit.
+- **Soak:** 60 minutes on one bench unit without extra memory (PSRAM): no restart, no crash entry, the web interface and MQTT stayed up in all 62 minute-by-minute reads. One more normal restart was watched for 12 minutes. The free-memory low-water mark was about 3.5 kB after the soak boot, which is low; see Known issues. Not run on a unit with extra memory.
+- **Not tested:** other operating systems (macOS, Windows; the macOS capture run is waived as in beta.636), a soak longer than 60 minutes, a real customer unit.
 - **Everything from beta.635 that was not verified there stays not verified:** the flow hand-back, the frost guard during a hand-back and the fault stop that ends a hand-back have host tests but no hardware scenario run, and the hardware output at boot is untested on real hardware with that output fitted.
 
 ## How to report
