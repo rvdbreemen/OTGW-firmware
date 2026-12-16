@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-14T21:30:02Z'
-updated_date: '2026-12-15T06:40:37Z'
+updated_date: '2026-12-16T07:36:33Z'
 labels: []
 milestone: 2.0.0
 dependencies: []
@@ -114,4 +114,6 @@ ENVIRONMENT RIGHT NOW
 - This handover sits in the main tree's copy of the task file; the lane's copy gets the final notes at Done time.
 
 Correction to the handover above: step 5 reads 'remove the lane worktree' (after git cherry confirms the work landed), not 'remove api worktree'.
+
+2026-12-16 otgw-dev: AC5 and AC6 stay NOT ticked and carry NO waiver. Decision relayed by the coordinator, Robert interactive 16 Dec (his word: 2 A): the commit goes to dev with AC5 and AC6 open and the task stays In Progress. AC6 evidence comes later from field telemetry on a real flame. Criterion: zero STUCK_OFF publishes at the start of a PWM ON phase while ignition succeeds, in a window of at least 50 h, on a unit with a real boiler. Until that holds the bench result (build 630, lane commit 2dfb8c8, host test 13 of 13) is not proof of AC6. Source check done for the push: tests and src of the push candidate equal the benched lane commit (git diff 2dfb8c8 against the candidate shows no change in src or tests).
 <!-- SECTION:NOTES:END -->
