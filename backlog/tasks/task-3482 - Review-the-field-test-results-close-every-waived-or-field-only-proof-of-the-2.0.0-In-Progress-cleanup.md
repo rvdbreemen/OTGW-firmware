@@ -1,0 +1,44 @@
+---
+id: TASK-3482
+title: >-
+  Review the field test results: close every waived or field-only proof of the
+  2.0.0 In Progress cleanup
+status: To Do
+assignee:
+  - coordinator
+created_date: '2026-12-16T20:08:45Z'
+updated_date: '2026-12-16T20:11:31Z'
+labels:
+  - field-test
+  - review
+milestone: 2.0.0
+dependencies: []
+priority: high
+ordinal: 1392000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+The 2026-12-16 In Progress cleanup closes or parks tasks whose last proof needs hardware or conditions the bench does not have (a heat pump, a boiler fault, a wired OTGW32 with W5500, a fitted bypass relay, a 1.x ESP8266 unit, real tester conditions). Those proofs are waived with a recorded risk, or stay open as field-only proof. This task is the place where the field tells us whether the risk happened; it does not repeat bench work. Field sources: tester captures (capture-mqtt-debug, capture-otgw, hourly long-run folders) and their analysis; remote telemetry of field units (dl-remote-telemetry skill, top 3 charts) and the daily report; Discord and GitHub reports, health JSON counters, boot reasons and reset counts. Source: the coordinator's plan of 2026-12-16 section 4 (Robert said go); the rows are in the notes.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 A table in the task notes lists every row with: the waived or field-only proof, the signal that would show it in field data, the data source, the window checked, the result.
+- [ ] #2 After each public beta the coordinator (or otgw-docs on his request) pulls the field data of that beta (captures, remote telemetry, reports) and updates the table; date, build and window are recorded per row.
+- [ ] #3 Before the stable (/release-2x) every row has a result. Exit rule: each waived proof is either confirmed by field data (the row says so with the data reference) or becomes a bug task (reproducer from the capture, milestone chosen by Robert). A row with no field data after the stable window is reported to Robert as no evidence, not as passed.
+- [ ] #4 Each new bug task links back to the waived AC and to the build ledger line of the build that showed it.
+- [ ] #5 The ledger line of each reviewed build in OTGW-field-data/_builds/<build>.md names the review-task result (a result without a ledger line is not evidence).
+- [ ] #6 TASK-3182 is closed by reference to this task once the table exists.
+<!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Cadence: after each public beta (at most one per 3 hours, published between 07:00 and 22:00, per CLAUDE.md) and once more before the stable. Source of the rows: plan_inprogress.md sections 3 and 4 of 2026-12-16, texts of the ACs are in the task files. Rows, part 1: TASK-3450 AC4 relay half and AC2 bench half (bypass relay energised on a fitted OTGW32, polarity; Robert's waiver sentence PENDING, not yet recorded); TASK-3440 AC6 (0 STUCK_OFF publishes at the PWM ON start over 50 h or more on a unit with a real boiler; Robert chose 'Sluiten met waiver' but his own waiver sentence is PENDING, TASK-3440 is not closed until the coordinator supplies it); TASK-3036 AC2 (ID25 Data-Invalid hand-back on a real boiler; follow-up TASK-3409); TASK-3363 AC1 (root cause of the 8 lost records, needs the PocketBase request log; sentence PENDING) and AC4 (lost counter and contiguous seq after a collection-point outage); TASK-3369 AC6 (full serial test run; sentence PENDING).
+
+Rows, part 2: TASK-3339 AC5 and the W5500 and link-without-DHCP parts of AC6 and the hardware half of AC9: waived, Robert's own sentence recorded in the TASK-3339 notes (2026-12-16 20:57 as relayed): "Kabel-eerst, ja, leuk, maar we hebben zelf geen bench unit met kabel. DUS push het, en vraag aan tester met kabel om test validaties." The field signal is a cabled OTGW32 (berserker_031) reading the validation checklist after the beta that carries the change; TASK-3411 (W5500 bench) is the follow-up carrier, now milestone 2.0.0. TASK-3413 AC3, AC4, AC5 (no raw fallback AP name in field recorder data; cleanup of stored lines); TASK-3359 AC5 (field records after the delta clamp decode with no wrapped delta); TASK-3345 AC13 (SAT Settings rail on a real phone); TASK-3336 AC8 Classic half (frost guard hand-back on a real Classic).
+
+Rows, part 3: TASK-3116 AC1, AC4, AC6 (1.x flash tools against a 2.x release; ESP8266 untouched); TASK-3032 AC1 (thermostat preset selects the preset on MQTT sat/preset and HA climate); TASK-3112 AC3 (band pause at maximum duty is not a heating failure); TASK-3106 AC2 (coefficient comparison with the beta.451 capture, carried by TASK-3239); TASK-3422 (heat pump behaviour of the minimum-burn wait, 180 s versus 600 s, host-test only today); TASK-3151.4 AC1 hardware part (MsgID 3 veto removal, kept ON time, hot-water pause, cold cut-off delay; if waived); TASK-3311 (end-of-cycle verdict during a heating-off cutoff on a real boiler; the edge reading is Robert's, Sergeant D has not answered Q-VERDICT1b). Rows marked PENDING stay out of the exit table until Robert's own sentence is recorded in the task they belong to.
+<!-- SECTION:NOTES:END -->
