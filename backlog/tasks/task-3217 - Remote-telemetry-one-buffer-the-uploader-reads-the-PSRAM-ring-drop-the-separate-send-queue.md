@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-03T12:01:00Z'
-updated_date: '2026-12-11T17:59:15Z'
+updated_date: '2026-12-16T20:10:05Z'
 labels:
   - telemetry
 milestone: 2.0.0
@@ -165,4 +165,6 @@ Bench-tester 2026-12-03, beta.525+3a714d4, evidence OTGW-field-data/bench-63/202
 2026-12-06 17:21 otgw-poc-dev: milestone moved 2.0.0 to 2.1.0. Robert, interactive 17:10 (relayed by the coordinator 17:21), chose the option text "2.1.0, na de stable (Recommended)": the single PSRAM telemetry ring (ADR-315) ships after the 2.0.0 stable. ADR-315 stays Proposed. No src change, no bump, not pushed.
 
 2026-12-11 otgw-docs, on the coordinator's order: milestone back to 2.0.0 and priority high. Robert, DM 1581006500242006087 (answer "B" to question 29, reply to question 1581006155772338257; both ids read back by the coordinator from the REST message_reference; his free text to question 26, id 1581005930110259222, is answered by this reply): "B. Voeg die twee ringen nu samen implementeer het nu voor 2.0.0 dat was al eerder de bedoeling dus er is iets fout gegaan in onze onderlinge communicatie. Je moet duidelijker zijn wat je doet als ik dit soort besluiten neem." This replaces the milestone move of 2026-12-06 noted above (2.1.0, Robert, interactive 17:10: option text "2.1.0, na de stable (Recommended)"). Related and not decided here: his answer C to question 27 (stop and resume of a unit, TASK-3213 P4 and P5, DM 1581005514391953510) rested on the ring being 2.1.0, so the coordinator put the question to him again (question 30); TASK-3213 and the stop and resume task are left as they are until he answers. The code of this task is still only on the local lane lane-poc-nopsram, none of it on origin/dev.
+
+2026-12-16 note from the coordinator (poc-dev measurement, relayed; not re-measured by the architect): no new ADR is needed for this task, ADR-315 is Accepted and covers the one-ring decision. Measured ring capacity on 5 of 12 field units over 24 h: 360 to 760 records per hour, 720 to 990 B per stored record including header; a 1.5 MB ring holds about 2.8 to 5.2 h at the mean rate, 1 MB about 1.9 to 3.5 h; day and night differ by less than 10 percent. Robert's choice for AC4 (relayed by the coordinator, his words not quoted): a 30 minute outage plus a second run with an artificially small ring; otgw-dev designs the test hook.
 <!-- SECTION:NOTES:END -->
