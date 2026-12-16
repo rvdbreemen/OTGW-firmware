@@ -7,7 +7,7 @@ status: To Do
 assignee:
   - coordinator
 created_date: '2026-12-16T20:08:45Z'
-updated_date: '2026-12-16T20:11:31Z'
+updated_date: '2026-12-16T20:29:28Z'
 labels:
   - field-test
   - review
@@ -41,4 +41,6 @@ Cadence: after each public beta (at most one per 3 hours, published between 07:0
 Rows, part 2: TASK-3339 AC5 and the W5500 and link-without-DHCP parts of AC6 and the hardware half of AC9: waived, Robert's own sentence recorded in the TASK-3339 notes (2026-12-16 20:57 as relayed): "Kabel-eerst, ja, leuk, maar we hebben zelf geen bench unit met kabel. DUS push het, en vraag aan tester met kabel om test validaties." The field signal is a cabled OTGW32 (berserker_031) reading the validation checklist after the beta that carries the change; TASK-3411 (W5500 bench) is the follow-up carrier, now milestone 2.0.0. TASK-3413 AC3, AC4, AC5 (no raw fallback AP name in field recorder data; cleanup of stored lines); TASK-3359 AC5 (field records after the delta clamp decode with no wrapped delta); TASK-3345 AC13 (SAT Settings rail on a real phone); TASK-3336 AC8 Classic half (frost guard hand-back on a real Classic).
 
 Rows, part 3: TASK-3116 AC1, AC4, AC6 (1.x flash tools against a 2.x release; ESP8266 untouched); TASK-3032 AC1 (thermostat preset selects the preset on MQTT sat/preset and HA climate); TASK-3112 AC3 (band pause at maximum duty is not a heating failure); TASK-3106 AC2 (coefficient comparison with the beta.451 capture, carried by TASK-3239); TASK-3422 (heat pump behaviour of the minimum-burn wait, 180 s versus 600 s, host-test only today); TASK-3151.4 AC1 hardware part (MsgID 3 veto removal, kept ON time, hot-water pause, cold cut-off delay; if waived); TASK-3311 (end-of-cycle verdict during a heating-off cutoff on a real boiler; the edge reading is Robert's, Sergeant D has not answered Q-VERDICT1b). Rows marked PENDING stay out of the exit table until Robert's own sentence is recorded in the task they belong to.
+
+Row T4 (wired-first field validation): TASK-3339 (boot order), TASK-3485 (wire supervisor, cable behaviour: loss over 5 s, three events in 30 s, return after 30 s, portal when no WiFi is stored) and TASK-3486 (setup button) are waived on the cable bench by Robert (his sentence is in the TASK-3339 notes). Signal in field data: the telnet decision lines named in the tester checklist from a cabled OTGW32 (berserker_031); window: the beta that carries the change.
 <!-- SECTION:NOTES:END -->
