@@ -5,6 +5,17 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [2.0.0-beta.637] - 2026-12-16
+
+Builds in this beta: beta.637 (previous public beta: beta.636; beta.638 builds are not public). Full notes: `docs/releases/RELEASE_NOTES_2.0.0-beta.637.md`.
+
+### Changed
+- SAT: while SAT is on and the boiler reports a fault, SAT pauses PWM and sends the configured maximum modulation (MM) together with CS=10 and CH=0; before, the PWM state was left as it was. The pause ends at the first control pass after the fault bit is gone (TASK-3386).
+
+### Known issues
+- The fault scenarios of this change have host tests but were not run on hardware with a real boiler fault (waived by the maintainer).
+- The known issues of beta.636 stay open, see its notes.
+
 ## [2.0.0-beta.636] - 2026-12-16
 
 Builds in this beta: beta.636 (previous public beta: beta.635). Full notes: `docs/releases/RELEASE_NOTES_2.0.0-beta.636.md`.
@@ -1570,7 +1581,8 @@ Legacy release. See git history for details.
 
 Legacy releases. See git history for details.
 
-[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.636...HEAD
+[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.637...HEAD
+[2.0.0-beta.637]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.636...v2.0.0-beta.637
 [2.0.0-beta.636]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.635...v2.0.0-beta.636
 [2.0.0-beta.584]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.581...v2.0.0-beta.584
 [2.0.0-beta.581]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.574...v2.0.0-beta.581
