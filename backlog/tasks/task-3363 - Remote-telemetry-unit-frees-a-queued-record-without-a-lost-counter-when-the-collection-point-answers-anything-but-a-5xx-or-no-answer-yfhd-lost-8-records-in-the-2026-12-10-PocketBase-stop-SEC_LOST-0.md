@@ -4,11 +4,11 @@ title: >-
   Remote telemetry unit frees a queued record without a lost counter when the
   collection point answers anything but a 5xx or no answer (yfhd lost 8 records
   in the 2026-12-10 PocketBase stop, SEC_LOST 0)
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-10T07:57:10Z'
-updated_date: '2026-12-10T18:53:51Z'
+updated_date: '2026-12-16T20:09:58Z'
 labels:
   - remote-telemetry
   - firmware
@@ -72,6 +72,10 @@ REBASE AND REBUILD, 2026-12-10. origin/dev moved to f3dbdbb13 (beta.588), so the
 BUILD, BENCH AND PUSH EVIDENCE for the fix as pushed. Build: esp32-combo beta.589+218c939 from HEAD 218c93983, build/logs/build-20261210-180724.log: "Build completed successfully!" 1, "Successfully created ESP32S3 image" 1, error lines 0; app image 2,289,699 of 2,424,832 bytes (94.4 percent), static RAM 44.2 percent; flash zip 6,965,213 bytes, sha256 07f06cbdbef3226a1f535db6605c89873a71ba6bbbed2569de9d1e78b977f71f; the binary holds the string refused_lost and the version string beta.589+218c939 (strings check, not a device test). Bench (reported to me by the coordinator from the bench-tester build ledger, not my own evidence): flash of that build, soak of 70 rows, 2 soft resets, settings diff empty (156 keys), no crashlog, refused_lost present and 0 in every row, sent rises, failed, evicted and dropped stay 0. NOT exercised on the bench: no upload was refused, so the refused_lost counting path is proven by the host test only. Open and not part of this task: boot 1 after the OTA showed device/info 503 and maxblock 7668 for the whole soak, boots 2 and 3 clean (TASK-3375, same picture as beta.587 boot 1). g++ run on the bench-tester WSL (g++ 13.3.0), reported by the coordinator on the earlier beta.586 tree: upload_outcome 9 of 9, policy 5 of 5, duplicate_reply 10 of 10; the rebase onto origin/dev f3dbdbb13 left RemoteTelemetryDevice.h, RemoteTelemetryPolicy.h, RemoteTelemetry.h and the test file byte-identical (git diff 922cf0288 2bf852fec on those four files is empty), so that g++ result applies to the pushed code, and the MSVC run on the rebased tree is 9 of 9 again. Push: 2bf852fec (code, beta.589) and 218c93983 (task files) on origin/dev, git ls-remote origin dev = 218c93983 and git cherry empty right after the push. The flash zip was posted to #alpha-testing (message 1580658310078664848).
 
 AC3 evidence chain, files opened in this session. The decision which answers may free a record is recorded above (option B, coordinator). Firmware: RemoteTelemetryDevice.h:358 adds the pending given-up records to remoteTelemetry.lostRecords when the record is closed, :366 and :370 do the same for eviction and dropped slots, so a given-up record reaches the SEC_LOST section of the next record exactly like an eviction; the health field refused_lost carries the total since boot. Dashboard side: OTGW-dashboard app/vendor/tools/remote-telemetry/otrec.py:713-720 lost_counts() returns (items, records) from SEC_LOST and app/dashboard/decode.py:58-59 sets decode.lost = items + records, so a given-up record shows in decode.lost the way an eviction does (read in the dashboard checkout on this laptop; not checked against the deployed image). Reproduction: tests/test_remote_telemetry_upload_outcome.py compiles the real upload outcome block with the real RemoteTelemetryPolicy.h; on the old behaviour 16 violations (four plain 400 bodies freed with no count, three refusal-run scenarios), on the fix 9 tests OK including 4 mutants that must fail. Limit, stated plainly: the count path itself was never exercised on a device or against a real collection point; a device always uses TLS against four pinned roots, so only the host test reaches it.
+
+Waiver AC1 (Robert, interactive 21:08): “Sluit 3363 af, ik hoef de oorzaak van deze 8 verloren records niet te zoeken of te weten.” for “Root cause named with evidence from the unit: which answer or path freed the 8 slots (health JSON remote_telemetry counters, the refused log line, or a host test that reproduces it); the hypothesis in this task is confirmed or refuted”
+
+Risk that stays: the cause of the 8 lost records stays unknown; the fix keeps a refused record queued and counts the give-up, so a repeat is visible in the health field refused_lost. Follow-up: the review task (field results), id follows, row 3363 AC1.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

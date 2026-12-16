@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-16T06:25:02Z'
-updated_date: '2026-12-16T10:34:57Z'
+updated_date: '2026-12-16T20:10:23Z'
 labels:
   - otgw32
 milestone: 2.0.0
@@ -80,4 +80,10 @@ PLAN (no code yet, awaiting coordinator). 1. Root cause: HAS_BYPASS_RELAY is def
 2026-12-16 3450 STATUS: HELD, no firmware edit. The red host test tests/test_otd_relay_boot_drive.py (worktree wt-3450, uncommitted, not deleted) is marked in its docstring as PREMISE UNPROVEN: it shows that an OT-Direct boot leaves GPIO47 undriven on dev (that part is a code fact), but not that driving it helps any unit, and a HIGH write on a pin that is not connected is harmless while a wrong polarity on a fitted relay would hold the thermostat in bypass. No one outside has been contacted.
 
 2026-12-16 interactive (Robert, in the coordinator session, relayed by the coordinator; DM id not given): Gewoon implementeren mijn woord is het bewijs. Het relais zit er. Implementeer gpio47 nu zonder verder bewijs. READING: his word settles the premise that the relay exists on the OTGW32 and the task is released (it replaces the HELD status); it does not waive tests. The host test tests/test_otd_relay_boot_drive.py stays red on the old code and green on the fix, the drive is OTGW32 only and never on the Classic, and no new RAM beyond a few bytes. The earlier open points (tester photo of an empty footprint, NodoShop comment that GPIO47 is not connected on Nodo, polarity) stay recorded as facts; the hardware bench of the relay is the bench-tester later and .76 has no relay fitted.
+
+AC4 full text: Bench by the bench-tester on an OTGW32 unit: relay energised after boot, pin level measured or relay heard, OT-Direct traffic unchanged, and a Classic unit shows its pixel unchanged
+
+Waiver AC4 (Robert, interactive 21:08): “Sluit het relaisdeel 3450 af, er is geen unit op de bench met relais. De gebruiker die dat wel heeft bevestigd dat het werkt.” for “relay energised after boot, pin level measured or relay heard”
+
+Waived is ONLY the relay half of AC4 (relay energised after boot, pin level measured or relay heard); the Classic pixel unchanged and the OT-Direct traffic unchanged parts of AC4 stay open for the bench batch, so AC4 stays unchecked. Robert says a user with a fitted relay already confirmed it works (his statement, who and when unverified, no message id recorded). Risk that stays: wrong polarity on a fitted relay leaves a unit in permanent bypass. Follow-up: the review task (field results), id follows, row 3450 AC4 relay. The task stays In Progress: AC1, AC2, AC3, AC5 and the rest of AC4 are open.
 <!-- SECTION:NOTES:END -->

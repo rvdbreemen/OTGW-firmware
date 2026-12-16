@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-14T21:30:02Z'
-updated_date: '2026-12-16T09:26:52Z'
+updated_date: '2026-12-16T20:10:14Z'
 labels: []
 milestone: 2.0.0
 dependencies: []
@@ -120,4 +120,8 @@ Correction to the handover above: step 5 reads 'remove the lane worktree' (after
 2026-12-16 SEAM FINDING after the push of this task (origin/dev b9a916933): satDisable() now calls satFlameRequestBreak(). The restart harness (tests/test_sat_restart_quiet.py) cuts satDisable() out of SATcontrol.ino and compiles it against stubs, and had none for the new call, so tests/test_sat_restart_quiet.py (21 tests, failures=1, C3861) and tests/test_sat_flow_missing_handback_3036.py (same harness, on the lane that carries it) went red. The gate used for this push was python evaluate.py --quick plus tests/test_sat_flame_status_request.py (13 tests); the seam tests that share the harness were not run. The coordinator accepted that gate and owns it; otgw-dev also did not run the seam set before the push. Fix: one stub line, commit 30202a5bb (test only, no src, no bump), proof 21 tests OK and 15 tests OK. The full seam set on origin/dev is run separately; its result follows in a later note.
 
 2026-12-16 The push of 4e3e251b5 left two host tests red on origin/dev (tests/test_sat_restart_quiet.py and tests/test_sat_ot_loss.py, host compile error C3861 satFlameRequestBreak, found by running all 147 tests/test_sat_*.py files one at a time), fixed by two test-only stub lines in e4df4c755 (restart_quiet 21 tests OK, ot_loss 24 tests OK, rerun on the rebased commit). From now on the gate for any change in SATcontrol.ino includes all tests/test_sat_*.py files, one at a time, not only evaluate.py --quick and the new test.
+
+Waiver AC6 (Robert, interactive 21:08): “Sluit 3440 af, het veldbewijs van 50 uur mag later via remote telemetry van een of meerdere gebruikers gebruikt worden.” for “After the fix the same 53 h window (or the bench log) shows 0 STUCK_OFF publishes at the phase start while the ignition succeeds.”
+
+Risk that stays: a STUCK_OFF at PWM start in the field is noticed only through tester data. Follow-up: the review task (field results), id follows, row 3440 AC6. The task stays In Progress: AC5 (bench run on the PSRAM unit with a successful ignition, evidence line in the build ledger) is still open and is not waived.
 <!-- SECTION:NOTES:END -->

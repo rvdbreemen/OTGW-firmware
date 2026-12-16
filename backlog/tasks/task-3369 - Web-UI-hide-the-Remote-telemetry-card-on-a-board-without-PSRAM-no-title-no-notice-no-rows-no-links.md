@@ -3,11 +3,11 @@ id: TASK-3369
 title: >-
   Web UI: hide the Remote telemetry card on a board without PSRAM (no title, no
   notice, no rows, no links)
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-10T12:00:15Z'
-updated_date: '2026-12-12T05:06:34Z'
+updated_date: '2026-12-16T20:10:05Z'
 labels:
   - webui
   - remote-telemetry
@@ -72,4 +72,14 @@ AC6 (c), what the run and its line must show. 1 Tree. The notes owe the run on t
 AC6 (c), continued. 3 Start condition: CPU below 90 percent and free RAM above 6 GB at the start, read from the counters and written in the line, because memory pressure stopped an earlier run. 4 The line: python scripts/buildledger.py add 2.0.0-beta.593+6915071 WHO test then the fact: command, tree hash, files run, passed, failed, timeout, skipped, wall time with start and end from the clock, load at start, every failed or skipped file named with its rerun result; evidence: the path of the saved output file and its sha256. The publish gate check_for_publish asks for no test line (read in this session), so this line is required by AC6 and the project rule, not by that gate. 5 A red or partial result is a line too and is not a pass: AC6 is ticked only for a run with 0 failed and 0 timeout, with every skipped file named.
 
 AC6 (c), two routes, not decided here. Route A: the run above on 92d6041bc, line in the ledger of 593. Route B: a waiver by Robert for the 593 run, in his own words verbatim with the DM id (a bare option letter is not a waiver sentence; the earlier note already asks for the quote), with the AC6 text, the risk that stays (a regression in a test unrelated to the 13 commits) and a follow-up id or none; the sweep on the final stack of TASK-3341 and the other lanes then goes in that build own ledger. A run on the final stack is a different binary: it gives that build a test line and does not satisfy AC6 for 593 by itself. NOT verified: the numbers of otgw-ux-designer (43 files, 1758.9 s), the commit list fdd51b087 to 92d6041bc, and that the host harnesses compile on the old tree.
+
+Waiver AC6 (Robert, interactive 21:08): “Sluit 3369 af, de volledige testreeks hoeft niet apart, een run op een kandidaat build voor beta release is voldoende.” for “Committed with bin/bump-prerelease.sh, then built and pushed under the coordinator’s slot after the bench-tester’s run (fix fdd51b087, dev tip 92d6041bc, landed 2026-12-10); the full serial test run (python scripts/run_tests.py with -j 1, the 43-file subset ran instead before the push) has its result as a line in the build ledger, or Robert’s own waiver words are quoted in the Final Summary with the text of this AC, the risk that stays and a follow-up task id or none”
+
+Risk that stays: a seam failure of fdd51b087 shows only at the candidate build C1. Follow-up: the full serial test run (python scripts/run_tests.py -j 1) on the next candidate build for a beta (C1), recorded as a ledger line of that build.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Web UI: the Remote telemetry card is hidden on a board without PSRAM. Evidence is in the notes of otgw-ux-designer and otgw-docs, I did not rerun it: AC1 test red on the old code and green on the fix with before and after screenshots on synthetic data, AC2 the other places stay quiet (header chip, question chip, wizard step, Settings refresh, deep link), AC3 the PSRAM card tests stay green one file per run, AC4 rtel.no_psram removed from the English pack and the nl, de and el packs with i18n-lang and i18n-no-hardcoded green, AC5 findings on the local recorder card in the notes. Landed on origin/dev as 13 commits c6370e4b4..92d6041bc (fix fdd51b087) under the coordinator slot after the bench-tester run; on the range before the push the 43 files that read the changed files ran green. AC6 is waived by the maintainer (interactive 21:08, his sentence quoted in the waiver line in the notes); the full serial run is not done and shows only at the candidate build C1.
+<!-- SECTION:FINAL_SUMMARY:END -->
