@@ -20,7 +20,7 @@ RED PROOF: the two mutants at the bottom compile the same source with the fix of
 same check; that is the old code of this lane, line for line.
 OQ6 (a flame the thermostat lit during the hand-back, ADR-338 open question 6, option A): pinned by test_flame_lit_during_hand_back_follows_option_a
 and by satFlowResumeWithFlame(), which narrates it (Q-HANDBACK5 answered A, entry 638).
-NOT COVERED: the real flash file, a real boiler, the bench narration, a fault that starts DURING a hand-back (Q-FAULTORDER2, not decided),
+NOT COVERED: the real flash file, a real boiler, the bench narration, a fault that starts DURING a hand-back (TASK-3386, tests/test_sat_fault_after_handback_3386.py),
 the outside-temperature hand-back (tests/test_sat_pwm_handback_3312.py).
 Run: python tests/test_sat_flow_resume_3036.py
 """
@@ -65,7 +65,7 @@ _exe = {}
 # The anchor is the comment of the flow call: since TASK-3312 the outside-temperature gate has its own satDisable(persistPid, true), so the bare call text occurs twice.
 NO_KEEP = ("satDisable(persistPid, true);      // the one hand-back: CS=0, CH=1, MM=T, cache reset; PWM is paused, not ended (ADR-338",
            "satDisable(persistPid);      // the one hand-back: CS=0, CH=1, MM=T, cache reset; PWM is paused, not ended (ADR-338")   # (b) the flow hand-back ends PWM again
-NO_FAULT = ("(Q-FAULTORDER2).\n        if (OTcurrentSystemState.SlaveStatus & 0x01) return false;\n", "(Q-FAULTORDER2).\n")   # (a) the fault pass-through of the flow gate
+NO_FAULT = ("the branch below).\n        if (OTcurrentSystemState.SlaveStatus & 0x01) return false;\n", "the branch below).\n")   # (a) the fault pass-through of the flow gate
 
 
 def exe(name="base", edits=()):

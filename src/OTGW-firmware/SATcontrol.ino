@@ -4637,6 +4637,14 @@ static bool satRestartStep()
       state.sat.bOutsideTempMissing = true;   // after satDisable(), which clears it
       DebugTln(F("SAT: no outside temperature younger than 1 h, boiler handed back (CS=0, CH=1, MM=T)"));
       satNarrate_P(PSTR("Outside temperature missing: boiler handed back"));
+    } else if (OTcurrentSystemState.SlaveStatus & 0x01) {
+      // TASK-3386 (ADR-344, entries 656 and 658): a boiler fault that starts DURING this hand-back ends it. The flag goes, the pass goes on to the fault stop in
+      // satControlLoopRun() (CS=10, CH=0), which also clears _sat_quietHandedBack. When the bit clears and the outside temperature is still missing, the hand-back
+      // branch above sends CS=0, CH=1, MM=T again.
+      state.sat.bOutsideTempMissing = false;
+      DebugTln(F("SAT: boiler fault during the outside-temperature hand-back, hand-back ended, fault stop takes over"));
+      satNarrate_P(PSTR("Boiler fault: outside-temperature hand-back ended, fault stop"));
+      return false;
     }
     return true;
   }
@@ -4665,7 +4673,7 @@ static bool satRestartStep()
       if (!state.sat.bFlowTempMissing) {
         // Entry 623 (Q-FAULTSTOP1 = A), ADR-333 OQ6: a boiler fault wins over this hand-back. While the fault bit is set the pass goes on to the
         // fault stop in satControlLoopRun() (CS=10, CH=0); bFlowTempMissing stays false, so when the fault is gone and the flow is still not
-        // fresh the next pass hands the boiler back here. A fault that appears during a hand-back is not decided (Q-FAULTORDER2).
+        // fresh the next pass hands the boiler back here. A fault that appears during a hand-back ends it (TASK-3386, ADR-344, entries 656 and 658; the branch below).
         if (OTcurrentSystemState.SlaveStatus & 0x01) return false;
         if (!_sat_quietHandedBack) {
           const bool persistPid = satPidRoomSeen() && isNTPtimeSet();
@@ -4675,6 +4683,13 @@ static bool satRestartStep()
         state.sat.iFlowHandBacks++;          // counted so a flow that flaps (answer, 60 s silence, answer) shows in the telnet narration
         DebugTln(F("SAT: boiler flow temperature not valid, boiler handed back (CS=0, CH=1, MM=T)"));
         satNarratef_P(PSTR("Flow temperature missing: boiler handed back (hand-back %lu since boot)"), (unsigned long)state.sat.iFlowHandBacks);
+      } else if (OTcurrentSystemState.SlaveStatus & 0x01) {
+        // TASK-3386 (ADR-344, entries 656 and 658): the same for the flow hand-back; the fault stop sends CS=10, CH=0, and when the bit clears with the flow still
+        // not fresh the branch above hands back again (a new hand-back, counted).
+        state.sat.bFlowTempMissing = false;
+        DebugTln(F("SAT: boiler fault during the flow hand-back, hand-back ended, fault stop takes over"));
+        satNarrate_P(PSTR("Boiler fault: flow hand-back ended, fault stop"));
+        return false;
       }
       satPm25PollStep();   // the loop returns here, before its own call: SAT's PM=25 must still run (PIC board, thermostat never reads MsgID 25)
       return true;

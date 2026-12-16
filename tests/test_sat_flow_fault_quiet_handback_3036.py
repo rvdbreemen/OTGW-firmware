@@ -17,7 +17,7 @@ a water model for the boiler), built by the helpers of tests/test_sat_pwm_pause_
 patch, never in src/: the driver commands `f25unk` (the boiler answers MsgID 25 with Unknown-DataID) and `flowstate` (an event with the flow flag, the
 hand-back counter and the quiet flag).
 RED PROOF: class OldCodeGoesRed compiles the same source with that one line taken out and must show the old behaviour.
-NOT COVERED: a real boiler or PIC, a fault that starts DURING a hand-back (Q-FAULTORDER2, not decided), the narration text (the harness stubs it:
+NOT COVERED: a real boiler or PIC, a fault that starts DURING a hand-back (TASK-3386, tests/test_sat_fault_after_handback_3386.py), the narration text (the harness stubs it:
 the commands on the wire and the counter are the proof).
 Run: python tests/test_sat_flow_fault_quiet_handback_3036.py
 """

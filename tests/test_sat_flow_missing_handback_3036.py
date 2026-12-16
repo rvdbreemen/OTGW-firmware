@@ -221,7 +221,7 @@ class FlowMissingHandBack(unittest.TestCase):
 
 
 class FaultFirst(unittest.TestCase):
-    # LIMIT: a fault that appears DURING a hand-back is not covered and not implemented: Q-FAULTORDER2 (TASK-3386) is undecided; SAT stays handed back.
+    # A fault that appears DURING a hand-back ends it (TASK-3386, ADR-344): tests/test_sat_fault_after_handback_3386.py.
     """Entry 623 (Q-FAULTSTOP1 = A, release 2.0.0 by entry 625): while the boiler fault bit is set there is no hand-back for a missing flow;
     the fault stop of satControlLoopRun() (CS=10, CH=0, TASK-3328) acts instead. Without this the flow gate of satRestartStep()
     returns before the fault block is reached and hands the boiler back (entry 623 point 3, ADR-333 Ordering)."""
