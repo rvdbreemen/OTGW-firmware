@@ -7,6 +7,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-16T23:15:29Z'
+updated_date: '2026-12-16T23:19:57Z'
 labels:
   - ot-direct
   - gap
@@ -30,3 +31,9 @@ OT-Direct gateway mode with a thermostat connected sends no frame of its own bet
 - [ ] #4 Bench .76 later (60 min cap, bench-tester): with a thermostat connected, MsgID 26 appears in the frame log at most once a minute, the thermostat traffic and SAT flow reads (MsgID 25, ADR-224 slot for MsgID 28) keep their rate, and the v2 DHW temperature fills when the boiler answers
 - [ ] #5 python evaluate.py --quick shows no new FAIL and python scripts/run_tests.py is green for the OT-Direct tests
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-17 otgw-architect, open point (read at origin/dev 702b09ad9, no capture read by me): the capture facts relayed by BlueFlame list gateway R frames ID0 x22 and ID1 write x32 as own frames. That is NOT confirmed: if the R letter marks every request sent to the boiler, they can be the thermostat's relayed frames with an override applied (the CS override in the ID1 write, the CH-enable rewrite in ID0, ADR-208 and ADR-229). If they were own scheduler frames, the thermostat flag was false at that time and the 10 s tier would have sent ID26 as well (the entry was not disabled: the boiler never answered it Unknown-DataID). A T-versus-R comparison per frame in otframes.log (a thermostat T ID1 write with another value just before each R ID1) settles it, and it decides whether the premise of this task (no own slot ever) holds for that unit. Confirmed by code: the ID28 own reads are the ADR-224 slot (OTDirect.ino:2584-2606, every 30 s while SAT needs the return), the ID9 READ-ACK is the reply rewrite of otdRemoteOverrideReply (:1892-1913, call :1933), ID9 and ID100 are never alternative slots (:527-529).
+<!-- SECTION:NOTES:END -->
