@@ -4,3 +4,5 @@
 # name is gone from the UI, or an identifier that is also an ordinary word in test text.
 # Empty on purpose when this file was created: the identifier-like filter (underscore, digit or inner
 # capital) already keeps ordinary words out.
+# harness option name of tests/webui/settings-error-toast.test.mjs, not the removed src variable; false alarm found in the 2026-12-16 overview of 7 days
+noPsram
