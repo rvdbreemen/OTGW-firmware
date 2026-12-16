@@ -61,6 +61,12 @@ nothing builds or publishes for you. `dev` is the GitHub default branch: without
    15 min per TASK on the bench (the developer's per-task bench run); **60 min on the public beta release build** (this skill; the
    soak end is the publish moment); and for the FINAL release a long run of more than 24 h (see `/release-2x`). There is no shorter
    sanity soak for a beta release build and no separate "hours on .61" level.
+   **Pending, not in force** (Robert, interactive answers 2026-12-16 about the release pipeline): a 15 min soak "voor klein" (a small beta) and a
+   release train with three cut times a day (08:00, 13:00, 18:00). The architect's recorded definition of "small" (data and web files, docs, tests,
+   translations, version bump; boot, WiFi, MQTT, heap, filesystem, OTA and PIC link stay at 1 h) has NOT been confirmed by Robert as what he meant, and the
+   tool still enforces 60 min (TASK-3466). Until Robert confirms the definition and the tool allows it, every public beta gets the 60 min soak.
+   A soak whose numbers show an unexplained step (beta.636: the free-memory low-water mark fell from about 22 kB to 15 kB in the first half hour and
+   stayed) is published with that fact in the notes and the announcement, as "cause not known", not smoothed.
    - Why 60 min and not less: the run must pass uptime 3600 s, because the hourly block (`OTGW-firmware.ino:949`, uptime above 3600 s plus
      NTP) runs only then; a leak in such a block killed 1.x units at 82 min. The old reason "1 h covers the safeboot rollback window"
      is wrong: the health gate confirms the app after 30 s (`OTGW-firmware.ino:1206`).
@@ -338,6 +344,21 @@ What this does not check (say so in the report when it matters):
 - The host rule reads the shape of the origin URL (`PAGES_ORIGIN_HOSTS` in the script; the host tests switch it off for their local bare origin); it does not
   resolve names.
 
+#### Running Phase 4 and 5 with `scripts/beta_publish.py` (how beta.635 and beta.636 went out)
+
+The script does the tag, the SHA256SUMS, the draft, the Pages push, the publish and the read-backs in one run; the manual commands of Phase 4 and 5 are the fallback. Order that worked on 2026-12-16 (beta.636):
+1. Soak the release binary (the verdict file below), push the docs-only release commit with the coordinator's slot (plain `git push origin HEAD:dev`).
+2. `--dry-run` first, then the real run with `--yes-publish` (a real run refuses until two dry runs on two different betas are in `beta-publish-dryruns.tsv`):
+   ```bash
+   python scripts/beta_publish.py --tag v<semver>-beta.N --release-commit <docs commit> --build-commit <commit the soaked build came from> \
+     --build-dir <worktree>/build --soaked-sha256 <sha256 of the soaked .ino.bin> --verdict <verdict file> \
+     --notes docs/releases/RELEASE_NOTES_<semver>-beta.N.md --theme "<short theme>" [--require-text "<phrase>"] --yes-publish
+   ```
+   `--partition-layout` and `--needs-usb-from` may be left out while `partitions_otgw_esp32.csv` is unchanged. The release commit may add nothing under `src/`, `libraries/`, `scripts/`, `build.py`, `platformio.ini` after the build commit; the zip githash must equal `--build-commit`.
+3. Verdict file (written by the bench-tester from the ledger, never typed by hand): `verdict: PASS`, `soak_minutes: <n>`, `sha256: <the soaked .ino.bin>`. **The script enforces `MIN_SOAK_MINUTES = 60`** (`beta_publish.py:71`): never lower it or write a longer `soak_minutes` than the run had; a shorter soak rule has to be in the tool first (TASK-3466).
+4. Ledger name gap (TASK-3472, open): the script looks for `_builds/<semver>-beta.N.md`, ours are `<semver>-beta.N+<githash>.md`. Until fixed, point `OTGW_BUILD_LEDGER_DIR` at a scratch directory that holds a bare-name copy of the ledger, and keep writing the real lines in the real ledger.
+5. Read the output: every `[PASS]` line of the two Pages checks and the `re-downloaded N assets, every sha256 equals` line are the evidence; quote them in the `publish` ledger line.
+
 ### Phase 5: Publish and verify
 
 0. Read the whole ledger again and run `python scripts/buildledger.py check <build> --for publish`. The coordinator rewrites the STATUS block before each publish. Publish only when the check passes; the publish itself is a `PUBLISHED` line in the ledger (release URL, SHA match). A missing line is a missing proof: ask, do not publish.
@@ -464,6 +485,8 @@ Assets are immutable after publish; the body is not.
 7. **`bin/bump-prerelease.sh` cannot change the word** (alpha -> beta): use `autoinc-semver.py --prerelease`.
 8. **Release body over 125000 characters** is refused at draft time: use the trimmed body of Phase 4.4.
 9. **Tag the release commit, not HEAD**: with no freeze, HEAD has usually moved on by T. `git tag -a v<semver>-beta.N <release commit>` and check `git rev-parse --short "v<semver>-beta.N^{}"` equals it.
+10. **Numbers in the notes come from the verdict file and the ledger, never from a draft** (beta.635, 2026-12-16): its body said "52 minutes" and "two more hours" before the run had finished; the live body was replaced with `gh release edit` after the real figures were known. Fill every soak placeholder (`<<...>>`) from the ledger line, grep the final file for `<<` and for em dashes, and read the live body back after any edit (the old claim is gone and the new one occurs once).
+11. **The zip post from the build worktree**: when the build was made in a lane worktree whose HEAD still equals the zip githash and `src/` is clean (beta.636: HEAD `abcfb3783`, zip `abcfb37`), run `scripts/discord-post-build.sh` from there with `OTGW_REPO` set to that worktree. If the key is already in `published-tags.txt`, post the note instead (Phase 6.1).
 
 ## Important rules
 
