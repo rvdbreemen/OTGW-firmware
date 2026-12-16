@@ -14549,8 +14549,8 @@
       "title": "The 5.1.0 curve advice as built: about 630 B of RAM, a v2 file of closed days written on change, a reset that keeps the coefficient settle, and log and MQTT rules (amends ADR-310 and ADR-331)",
       "path": "ADR-340-the-5-1-0-curve-advice-as-built-about-630-b-of-ram-a-v2-file-of-closed-days-written-on-change-a-reset-that-keeps-the-coefficient-settle-and-log-and-mqtt-rules-amends-adr-310-and-adr-331.md",
       "format": "canonical",
-      "status": "Proposed",
-      "date": "2026-12-11",
+      "status": "Rejected",
+      "date": "2026-12-16",
       "decision_summary": "The 5.1.0 advisor as built on lane/task-3173 is the contract of ADR-310 decision 9, with the seven rules below.",
       "topics": [
         "curve-advice",
