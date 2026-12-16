@@ -1,0 +1,51 @@
+name: push hygiene
+
+# TASK-3460: mechanical checks on what a push ADDS (dashes, gitlinks, legacy unit ids, IPv4 addresses, the
+# per-commit _VERSION_PRERELEASE bump). The coordinator used to read every push for these by hand.
+# The manual check stays until Robert says it can go; this job only makes the same reading repeatable.
+# Runs on pushes to dev and to lane/** branches. scripts/check_push_hygiene.py holds the rules.
+
+on:
+  push:
+    branches:
+      - dev
+      - "lane/**"
+
+permissions:
+  contents: read
+
+jobs:
+  hygiene:
+    name: Push hygiene (added lines of the push)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code (full history, the range needs it)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+
+      - name: Work out the pushed range
+        id: range
+        run: |
+          set -eu
+          SHA="${GITHUB_SHA}"
+          BEFORE="${{ github.event.before }}"
+          if [ "${GITHUB_REF_NAME}" = "dev" ] && [ -n "${BEFORE}" ] \
+             && [ "${BEFORE}" != "0000000000000000000000000000000000000000" ] \
+             && git cat-file -e "${BEFORE}^{commit}" 2>/dev/null; then
+            BASE="${BEFORE}"            # dev: what this push added on top of the old tip
+          else
+            git fetch --no-tags origin dev:refs/remotes/origin/dev
+            BASE=$(git merge-base origin/dev "${SHA}")   # lane: everything the branch adds to dev
+          fi
+          echo "base=${BASE}" >> "$GITHUB_OUTPUT"
+          echo "range ${BASE}..${SHA}"
+
+      - name: Check the added lines
+        run: python scripts/check_push_hygiene.py --range "${{ steps.range.outputs.base }}..${GITHUB_SHA}"

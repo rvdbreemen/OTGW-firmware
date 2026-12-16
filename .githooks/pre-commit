@@ -12,6 +12,23 @@
 
 set -e
 
+# ── 0. Gitlink guard (TASK-3460) ─────────────────────────────────────────────
+# A submodule pointer (docs/sat/decisions and others) that sneaks into a lane commit is not what the
+# author meant: it happened twice on 2026-12-16 (commit e7a5b55d0). Any staged gitlink change is refused.
+# Only the coordinator's register pointer commit sets OTGW_GITLINK_ALLOW=1 (.githooks/README.md).
+if [ "${OTGW_GITLINK_ALLOW:-0}" != "1" ] && [ -f scripts/check_push_hygiene.py ]; then
+  _PYTHON_GL=""
+  for _cmd in python3 python py; do
+    if command -v "$_cmd" >/dev/null 2>&1; then
+      _ver=$("$_cmd" --version 2>&1 | grep -oE '[0-9]+\.[0-9]+' | head -1)
+      if [ "$(echo "$_ver" | cut -d. -f1)" -ge 3 ] 2>/dev/null; then _PYTHON_GL="$_cmd"; break; fi
+    fi
+  done
+  if [ -n "$_PYTHON_GL" ]; then
+    "$_PYTHON_GL" scripts/check_push_hygiene.py --staged || exit 1
+  fi
+fi
+
 # ── 1. OTGW firmware version-bump check ──────────────────────────────────────
 
 if [ "${OTGW_BUMP_HOOK_DISABLE:-0}" != "1" ]; then
