@@ -91,6 +91,8 @@ MUTANTS = {
                            "if (false && (OTcurrentSystemState.SlaveStatus & 0x01)) { // Bit 0 = fault indication"),
     "fault_stop_cs_removed": ("      satSendCS(10.0f);   // TASK-1370: sent every tick\n      satSendMM(settings.sat.iMaxRelModulation);   // ADR-347 Decision 1 (entry 641): the configured maximum, like the other three stops\n      satSendCH(0);\n",
                               "      satSendMM(settings.sat.iMaxRelModulation);   // ADR-347 Decision 1 (entry 641): the configured maximum, like the other three stops\n      satSendCH(0);\n"),
+    "fault_stop_mm_removed": ("      satSendMM(settings.sat.iMaxRelModulation);   // ADR-347 Decision 1 (entry 641): the configured maximum, like the other three stops\n      satSendCH(0);\n",
+                              "      satSendCH(0);\n"),
     "fault_nowx_gate_first": ("\n      if (OTcurrentSystemState.SlaveStatus & 0x01) return false;\n", "\n"),   # the outside gate; the leading newline keeps the flow gate (8 spaces) out of the match
     "dhw_mm_removed": ("if (hasOTCommandInterface()) satSendMMDuringDhw();", "if (false) satSendMMDuringDhw();"),
     "pwm_at_max_exit_removed": ("if (pidOutput >= maxSetpoint && state.sat.eControlMode == SAT_MODE_PWM) {",
@@ -171,6 +173,51 @@ def check_fault_nowx(tc, r):
     # the fault is gone at 830 s and the outside temperature is still missing: the hand-back follows (CS=0, CH=1, MM=T)
     tc.assertTrue(r.tx(830000, 960000, "CS=0"), "no hand-back (CS=0) after the fault cleared with the outside temperature still missing\n" + r.dump(830000, 960000))
     tc.assertTrue(r.tx(830000, 960000, "MM=T"), "no hand-back (MM=T) after the fault cleared\n" + r.dump(830000, 960000))
+
+
+# TASK-3386 review note (c), ADR-347 Decision 5 (entry 643): a hot-water draw that starts while the fault stop already runs. The draw branch runs first
+# (MM=100 of the draw path, the keepalive CS), the stop CS=10/CH=0 continues at the first tick after the draw, PWM stays paused through all of it.
+def s_fault_dhw(exe):
+    return run(exe, ["run 700000", "snapx pre", "fault 1", "run 760000", "dhw 1", "run 850000", "snapx draw", "dhw 0", "run 950000", "snapx post"])
+
+
+def check_fault_dhw(tc, r):
+    pre, _ = r.snapx("pre")
+    tc.assertEqual(pre["mode"], "2", "not in PWM before the fault")
+    tc.assertEqual([t for t, x in r.kind("PWMPHASE") if x == "ON" and t > 700000], [], "an ON phase started while the stop and the draw run (PWM stays paused)")
+    tc.assertTrue(r.tx(720000, 760000, "MM=100"), "the stop sent no MM=100 before the draw started (ADR-347 Decision 1)\n" + r.dump(700000, 770000))
+    mm = r.tx(720000, 950000, "MM=")
+    tc.assertTrue(mm and all(x == "MM=100" for _, x in mm), "MM other than the configured maximum during the stop and the draw: %r" % mm)
+    tc.assertEqual(r.tx(720000, 950000, "CH=1"), [], "CH=1 while the fault stop and the draw run")
+    ch = r.tx(850000, 881000, "CH=0")
+    tc.assertTrue(ch, "the stop CH=0 did not resume within one tick after the draw ended\n" + r.dump(850000, 900000))
+    draw, _ = r.snapx("draw")
+    tc.assertEqual(draw["mode"], "2", "the control mode changed during the draw inside the fault stop")
+
+
+# TASK-3386 review note (c), ADR-344 + ADR-347: the fault starts DURING a running outside-temperature hand-back. The hand-back (PWM paused since 700 s) ends,
+# the stop sends CS=10, MM=100, CH=0 every tick, PWM stays paused; when the fault clears with the outside temperature still missing the hand-back goes out again.
+def s_fault_in_handback(exe):
+    return run(exe, ["run 700000", "snapx pre", "wx 0", "run 900000", "snapx hb", "fault 1", "run 1000000", "snapx fault", "fault 0", "run 1250000", "snapx post"])
+
+
+def check_fault_in_handback(tc, r):
+    pre, _ = r.snapx("pre")
+    tc.assertEqual(pre["mode"], "2", "not in PWM before the hand-back")
+    tc.assertTrue(r.tx(700000, 701000, "CS=0") and r.tx(700000, 702000, "MM=T"), "setup: the outside-temperature hand-back did not run at 700 s\n" + r.dump(700000, 705000))
+    win = (901000, 1000000)
+    cs = r.tx(*win, "CS=")
+    tc.assertTrue(cs and all(x == "CS=10.0" for _, x in cs), "CS=10.0 every tick during the fault inside the hand-back: %r" % cs)
+    mm = r.tx(*win, "MM=")
+    tc.assertTrue(mm and all(x == "MM=100" for _, x in mm), "MM = the configured maximum (not MM=T) during the fault inside the hand-back: %r" % mm)
+    tc.assertEqual(r.tx(*win, "MM=T"), [], "the hand-back MM=T went out during the fault")
+    ch = r.tx(*win, "CH=")
+    tc.assertTrue(ch and all(x == "CH=0" for _, x in ch), "CH=0 during the fault inside the hand-back: %r" % ch)
+    tc.assertEqual([t for t, x in r.kind("PWMPHASE") if x == "ON" and t > 700000], [], "an ON phase started: PWM stays paused through the hand-back and the fault")
+    fault, _ = r.snapx("fault")
+    tc.assertEqual(fault["mode"], "2", "the control mode changed (PWM is paused, not ended)")
+    tc.assertTrue(r.tx(1000000, 1031000, "CS=0") and r.tx(1000000, 1031000, "MM=T"),
+                  "the hand-back did not go out again within one tick after the fault cleared\n" + r.dump(1000000, 1040000))
 
 
 def s_dhw(exe):
@@ -260,6 +307,9 @@ SCENARIOS = {   # key -> (scenario, check, mutant key)
     "fault": (s_fault, check_fault, "fault_skip_removed"),
     "fault_cs": (s_fault, check_fault, "fault_stop_cs_removed"),
     "fault_nowx": (s_fault_nowx, check_fault_nowx, "fault_nowx_gate_first"),
+    "fault_mm": (s_fault, check_fault, "fault_stop_mm_removed"),
+    "fault_dhw": (s_fault_dhw, check_fault_dhw, "fault_stop_mm_removed"),
+    "fault_in_handback": (s_fault_in_handback, check_fault_in_handback, "fault_stop_mm_removed"),
     "dhw": (s_dhw, check_dhw, "dhw_mm_removed"),
     "atmax": (s_atmax, check_atmax, "pwm_at_max_exit_removed"),
     "cold": (s_cold, check_cold, "cold_override_not_minimum"),

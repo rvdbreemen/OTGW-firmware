@@ -138,8 +138,9 @@ def check_d(tc, r):
     sv = C.saves(r)
     flag = [v for v, t in sv if t <= 300000][-1]
     tc.assertEqual(flag, 0, "D: the PWM flag the file holds during the fault is 0 (saved by the pause): %r" % sv)
-    r2 = run(real(), ["run 70000"], env={})
-    tc.assertEqual(C.modes(r2)[:1], [(10, 1)], "D: a restart with the flag 0 comes back in continuous")
+    # the restart reads the flag run 1 left behind: flag 0 -> the harness boots without SAT_PWMFLAG, flag 1 -> with it (as test_sat_pwm_pause_3255 does)
+    r2 = run(real(), ["run 70000"], env=(C.ENV if flag == 1 else {}))
+    tc.assertEqual(C.modes(r2)[:1], [(10, 1)], "D: a restart during the fault (flag %d) comes back in continuous" % flag)
 
 
 # ---- E: hot water keeps priority (entry 643): the stop starts at the first tick after the draw; the pause follows then (guard + red) -------
