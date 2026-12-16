@@ -553,9 +553,11 @@
   "h_set": {
     "discard": "Verwerfen",
     "save": "Einstellungen speichern",
-    "about_credits": "Danksagung",
+    "about_otgw": "OTGW-Macher",
+    "about_software": "Software, auf der wir aufbauen",
     "about_schelte": "Entwarf das",
     "about_schelte2": "und seine PIC-Firmware.",
+    "about_tim": "Entwarf die Hardware der OTGW-Classic-Platine von Nodo Shop und die OTGW32-Leiterplatte.",
     "about_george": "Entwarf den SAT-Algorithmus.",
     "about_alex": "Entwickelte die ursprüngliche",
     "about_alex_link": "SAT-Komponente für Home Assistant",

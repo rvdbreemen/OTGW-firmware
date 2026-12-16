@@ -553,9 +553,11 @@
   "h_set": {
     "discard": "Απόρριψη",
     "save": "Αποθήκευση ρυθμίσεων",
-    "about_credits": "Ευχαριστίες",
+    "about_otgw": "Δημιουργοί του OTGW",
+    "about_software": "Λογισμικό στο οποίο βασιζόμαστε",
     "about_schelte": "Σχεδίασε το",
     "about_schelte2": "και το υλικολογισμικό PIC του.",
+    "about_tim": "Σχεδίασε το υλικό της πλακέτας OTGW Classic της Nodo Shop και την πλακέτα PCB του OTGW32.",
     "about_george": "Σχεδίασε τον αλγόριθμο SAT.",
     "about_alex": "Ανέπτυξε το αρχικό",
     "about_alex_link": "στοιχείο SAT για το Home Assistant",

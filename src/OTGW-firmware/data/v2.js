@@ -809,9 +809,11 @@
     "h_set": {
       "discard": "Discard",
       "save": "Save settings",
-      "about_credits": "Built on",
+      "about_otgw": "OTGW makers",
+      "about_software": "Software we build upon",
       "about_schelte": "Designed the",
       "about_schelte2": "and its PIC firmware.",
+      "about_tim": "Designed the hardware of the OTGW Classic board from Nodo Shop and the OTGW32 PCB.",
       "about_george": "Designed the SAT algorithm.",
       "about_george_code": "The SAT code in this firmware was written by Robert van den Breemen, Claude and George Ntellas.",
       "about_alex": "Developed the original",

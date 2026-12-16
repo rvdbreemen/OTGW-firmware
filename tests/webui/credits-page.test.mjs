@@ -23,7 +23,7 @@ function pageHtml(id) {
   const m = rest.search(/<!-- ═+ PAGE:|<\/body>|<div id="page-/);
   return m < 0 ? HTML.slice(a) : HTML.slice(a, a + 10 + m);
 }
-const ABOUT_IDS = ['setAbout', 'setCredits', 'setContrib'];
+const ABOUT_IDS = ['setAbout', 'setCredits', 'setLibs', 'setContrib'];
 
 test('the nav has a Credits item after Advanced and before the hidden Diagnose', () => {
   const nav = HTML.slice(HTML.indexOf('data-page="home"') - 40, HTML.indexOf('data-page="diagnose"') + 200);
@@ -91,9 +91,48 @@ test('the data services card also names GeoJS (the location dialog calls it), wi
   for (const [l, d] of PACKS) assert.ok(d.credits && /\{\{link\}\}/.test(d.credits.geojs || ''), l + ': credits.geojs with {{link}} missing');
 });
 
+// TASK-3461 (Robert, 2026-12-16): the old "Built on" card is split in the OTGW makers and the software we build upon.
+function cardHtml(id) {
+  const p = pageHtml('page-credits');
+  const a = p.indexOf('id="' + id + '"');
+  assert.ok(a >= 0, id + ' missing');
+  const b = p.indexOf('<div class="adv-card"', a + 10);
+  return b < 0 ? p.slice(a) : p.slice(a, b);
+}
+const namesIn = (h) => [...h.matchAll(/<b data-i18n-skip>([^<]+)<\/b>/g)].map((m) => m[1]);
+
+test('TASK-3461: the OTGW makers card lists the makers in Robert\'s order', () => {
+  const c = cardHtml('setCredits');
+  assert.ok(c.includes('data-i18n="h_set.about_otgw">OTGW makers</h3>'));
+  const n = namesIn(c);
+  // Robert, 2026-12-16: Tim (the hardware designer) ranks high, directly under Schelte Bron; his order still to check on the screenshot
+  assert.deepEqual(n, ['Schelte Bron', 'Tim Steele (tjfs)', 'George Ntellas (Sergeant D)', 'Alex (Alexwijn)', 'Nodo Shop', 'Ihor Melnyk']);
+  assert.ok(c.includes('h_set.about_tim"'), 'Tim role line missing');
+  assert.ok(c.includes('h_set.about_george_code'), 'who wrote our SAT code stays');
+});
+
+test('TASK-3461: the software card lists the library authors and the closing line', () => {
+  const c = cardHtml('setLibs');
+  assert.ok(c.includes('data-i18n="h_set.about_software">Software we build upon</h3>'));
+  assert.deepEqual(namesIn(c), ['Bert Melis', 'Jens Fleischer', 'RobR']);
+  assert.ok(c.includes('h_set.about_libs'), 'closing libraries line missing');
+  for (const x of ['Schelte Bron', 'Ihor Melnyk', 'Nodo Shop']) assert.ok(!c.includes(x), x + ' belongs on the makers card');
+  const all = namesIn(pageHtml('page-credits'));
+  assert.equal(new Set(all).size, all.length, 'a name appears twice on the Credits page');
+});
+
+test('TASK-3461: the new titles exist in the built-in English and every pack, the dropped key is gone', () => {
+  assert.match(JS, /"about_otgw": "OTGW makers"/);
+  assert.match(JS, /"about_software": "Software we build upon"/);
+  assert.match(JS, /"about_tim": "Designed the hardware of the OTGW Classic board from Nodo Shop and the OTGW32 PCB\."/);
+  assert.ok(!/"about_credits"/.test(JS), 'about_credits still in v2.js');
+  for (const [l, d] of PACKS) {
+    assert.ok(d.h_set.about_otgw && d.h_set.about_software && d.h_set.about_tim, l + ': new keys missing');
+    assert.ok(!('about_credits' in d.h_set), l + ': about_credits still in the pack');
+  }
+});
+
 test('the second card is not titled Credits like the tab; links use the accent; the tab row keeps scroll padding', () => {
-  assert.match(JS, /"about_credits": "Built on"/);
-  assert.ok(pageHtml('page-credits').includes('data-i18n="h_set.about_credits">Built on</h3>'));
   const CSS = fs.readFileSync(path.join(DATA, 'v2.css'), 'utf8');
   assert.match(CSS, /#page-credits a\{color:var\(--accent\);text-decoration:underline;padding-block:4px\}/);
   assert.match(CSS, /scroll-padding-inline:8px/);

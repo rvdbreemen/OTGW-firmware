@@ -553,9 +553,11 @@
   "h_set": {
     "discard": "Verwerpen",
     "save": "Instellingen opslaan",
-    "about_credits": "Met dank aan",
+    "about_otgw": "OTGW-makers",
+    "about_software": "Software waarop we bouwen",
     "about_schelte": "Ontwierp de",
     "about_schelte2": "en de PIC-firmware.",
+    "about_tim": "Ontwierp de hardware van het OTGW Classic-bord van Nodo Shop en de OTGW32-print.",
     "about_george": "Ontwierp het SAT-algoritme.",
     "about_alex": "Ontwikkelde de oorspronkelijke",
     "about_alex_link": "SAT-component voor Home Assistant",
