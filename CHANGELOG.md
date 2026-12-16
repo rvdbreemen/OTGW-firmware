@@ -5,6 +5,10 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [2.0.0-beta.635] - 2026-12-16
+
+Builds in this beta: beta.630 to beta.635 (previous public beta: beta.629, whose block was not rolled up; its items are in this block). Full notes: `docs/releases/RELEASE_NOTES_2.0.0-beta.635.md`.
+
 ### Added
 - Settings > SAT is a rail of six topics with an unsaved dot per topic; the pointer card on Settings names the SAT Settings tab and opens it (TASK-3345).
 - Follow thermostat: when you switch SAT on, or switch follow thermostat on, SAT adopts the current thermostat setpoint at once; later changes keep the two equal readings in a row rule. The default of follow thermostat is unchanged (TASK-3340).
@@ -29,12 +33,29 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 - The update page is readable in the dark theme (contrast was 1.48:1 to 2.05:1), follows the same theme setting as the web UI, and shows a failed read of the unit as a warning with a "Try again" button that keeps the focus. It says what to do on a login answer or an answer that is not JSON (TASK-3334).
 - The update page says what the wait after the settle countdown waits for (the last answer of the unit, or the login dialog), and a boot timeout advises "Try again" instead of a page reload. A reload forgets the web files step and leaves the unit on new firmware with old web files (TASK-3384).
 - Remote telemetry: the name of the unit's own fallback access point (OTGW- plus the last three MAC bytes) is masked in the recorded text, like the WiFi name and password already were. Tested on the host, red before and green after; the check on a unit and the rescan of field data are still open (TASK-3413).
+- SAT hands the boiler back to the thermostat when the boiler flow temperature (MsgID 25) is Data-Invalid or has not been updated for 60 seconds: CS=0, CH=1, MM=T once, then nothing until the flow is fresh again. It replaces the old keep-control rule. A unit that never received a flow temperature since boot waits 360 seconds first. SAT resumes in the mode it had; a boiler fault wins over this hand-back. `flow_temp_missing` in `/api/v2/sat/status` and the retained MQTT topic `sat/flow_temp_missing` show it. Host-tested; no hardware scenario run (TASK-3036, ADR-333).
+- An outside-temperature hand-back from PWM pauses PWM and resumes in PWM instead of restarting in continuous; the OpenTherm-loss hand-back, the restart hand-back and switch-off still end PWM. Host-tested (TASK-3312, ADR-338).
+- The frost guard also acts during a flow-temperature hand-back without a thermostat, like the outside-temperature hand-back already did. Host-tested (TASK-3336, ADR-334).
+- A boiler fault that starts during a standing outside-temperature or flow hand-back ends the hand-back and the fault stop takes over (CS=10, CH=0); when the fault clears with the temperature still missing, SAT hands back again. Host-tested; not seen on a real boiler fault (TASK-3386, ADR-344).
+- The SAT flame status counts the five minutes without flame inside the current heat request, so STUCK_OFF is no longer published at the start of nearly every PWM on phase. Diagnostic only; the PWM schedule and the CS and MM output are unchanged (TASK-3440).
+- On one board variant the OT-Direct start drives a hardware output high once at boot; no setting, no web UI. Host-tested; not tried on real hardware with that output fitted (TASK-3450).
+
+### Back-filled from the beta.629 release notes (missing from [Unreleased] on dev)
+- Location is now a general setting (`settings.location`, TASK-3341). The weather latitude and longitude moved out of the SAT settings; the old `settings.ini` names still load and the REST and MQTT names are unchanged. A change applies at once. Opting out of a location and having a place stored never exist together.
+- Every location change reaches the remote telemetry device record, with latitude and longitude at 0.1 degree (TASK-3341). Retries of an unanswered update are bounded at three in a row.
+- The location is stored in `settings.ini` with 4 decimals (TASK-3341).
+- A new Location card in Settings, and a pointer row in SAT Weather (TASK-3346).
+- Saving a location clears the opt-out first, and the opt-out reads the settings back (TASK-3427).
+- One rounding rule for the weather location in every recorded output, at 0.1 degree, also on the text paths and through the float32 (TASK-3423).
+- The sun elevation records "set" and its trace line stays off the recorder (TASK-3430).
+- The file explorer opens in the theme chosen in v2 (TASK-3330).
 
 ### Documentation
 - Which way to send us data: on a board with PSRAM remote telemetry is the preferred way (optional, off until you say yes) and the capture script stays possible; on a board without PSRAM there is no remote telemetry option, so the capture script is the way. The REST answer HTTP 409 on switching remote telemetry on without PSRAM is in the API docs (TASK-3367).
 
 ### Known issues
 - When memory is almost gone, refusing a new live web UI connection (WebSocket) can still crash and restart the gateway on some builds; the proper fix (TASK-3231) is not in yet. If you keep several browser tabs open on the gateway, close the extra ones (TASK-3119).
+- While a boiler fault stands, SAT sends CS=10 and CH=0 and leaves the PWM state as it was; the fault stop does not pause PWM in this build.
 
 ## [2.0.0-beta.584] - 2026-12-10
 
@@ -1537,7 +1558,7 @@ Legacy release. See git history for details.
 
 Legacy releases. See git history for details.
 
-[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.584...HEAD
+[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.635...HEAD
 [2.0.0-beta.584]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.581...v2.0.0-beta.584
 [2.0.0-beta.581]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.574...v2.0.0-beta.581
 [2.0.0-beta.574]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.558...v2.0.0-beta.574
