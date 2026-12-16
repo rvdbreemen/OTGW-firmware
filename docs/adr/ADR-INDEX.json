@@ -14049,8 +14049,8 @@
       "title": "SAT minimum start setpoint: a user setting, default 22, floors the CS only until the flame lights; the PWM off phase, cold cutoff and hot water keep their values (amends ADR-199)",
       "path": "ADR-332-sat-minimum-start-setpoint-a-user-setting-default-22-floors-the-cs-only-until-the-flame-lights-pwm-off-cold-cutoff-and-hot-water-keep-their-values-amends-adr-199.md",
       "format": "canonical",
-      "status": "Proposed",
-      "date": "2026-12-07",
+      "status": "Accepted",
+      "date": "2026-12-16",
       "decision_summary": "SAT gets one user setting, SATminstartsetpoint: - Default 22.0, range 10 (SATMINSETPOINT, SATcontrol.ino:140) to 80 (...",
       "topics": [
         "cold-setpoint",
@@ -14062,16 +14062,22 @@
         "entry 561",
         "entry 595",
         "entry 596",
+        "entry 619",
+        "entry 640",
+        "entry 649",
+        "entry 672",
         "minimum start value",
         "Q-MINSP1a",
         "Q-MINSP1b",
         "Q-MINSP1c",
+        "Q-MINSP3",
         "SATminstartsetpoint"
       ],
       "components": [
         "SAT pre-flame control setpoint floor"
       ],
       "symbols": [
+        "satApplyPWM",
         "satContinuousSetpoint",
         "satIsFlameOn",
         "SATminstartsetpoint",
@@ -14080,29 +14086,31 @@
       "context_scope": "selective",
       "decision_contract": {
         "must": [
-          "Apply the floor on the pre-flame branches:",
-          "the PWM ON hold before ignition (SATcontrol.ino:1725-1730; all line numbers in this ADR are at origin/dev fb2ad9bee);",
-          "the PWM ON path without overshoot protection (:1723) while the flame is not lit;",
-          "the continuous start hold (satContinuousSetpoint, :2595-2601);",
-          "continuous without overshoot protection while the flame is not lit.",
-          "Apply it at the branch, not inside satPwmFlameOffHold(). That function is also called after flame-on on the no-return path (:1737, and :2604 in satContinuousSetpoint), where the floor must not apply.",
+          "Apply the floor on the hold branches: the PWM ON start hold (SATcontrol.ino:1742-1743) and the continuous start hold (:2626-2631), as max(cold setpoint, user value).",
+          "Apply it at the branch, not inside satPwmFlameOffHold(). That function is also called after flame-on on the no-return path (:1749, :2635, and the flood :1969), where the floor must not apply.",
           "Drop the floor on the first tick with satIsFlameOn() true.",
-          "Expose the setting with the same name in settings, REST, MQTT (setting command and retained topic), settings help and the web UI."
+          "Carry nothing of a floor past flame-on through a \"keep the previous CS\" branch. On the first tick with the flame on, a branch that keeps the previous CS returns what it would have returned without the floor (entry 596). The lane code doe...",
+          "Apply the same max(cold setpoint, user value) on the carry branches (entry 672): PWM ON without overshoot protection, PWM idle without a flow temperature (:1723-1724, the lane does not floor it), and continuous without overshoot protecti...",
+          "Treat the first ON phase after a PWM pause resume like any other ON phase: the same pre-flame branches and the same floor.",
+          "Expose the setting on every surface under the names listed in Decision, in settings, REST, MQTT (setting command and retained topic), settings help and the web UI."
         ],
         "must_not": [
           "Lift the PWM off phase CS 10, the cold cutoff CS 10, the hot-water CS, the CS of SAT off or of the frost guard, the fault-stop CS 10, or the summer-simmer and valves-closed CS 10.",
-          "Floor the no-return start-up window of entry 263 (:1729, :2598) unless Sergeant D says so (TASK-3269 AC7).",
-          "Change any CS for a user who leaves the default 22."
+          "Floor the no-return start-up window of entry 263 (:1741, :2629) unless Sergeant D says so (TASK-3269 AC7).",
+          "On the hold branches, change any CS for a user who leaves the default 22.",
+          "On the carry branches, change a CS at the default in normal running. Under option A (entry 672) a CS changes at the default only in the two rare cases of Context; the cold setpoint is the first operand of the max() there."
         ],
         "exceptions": [
           "None beyond the Must Not list."
         ],
         "verification": [
-          "before flame-on, the CS is at least 35 in PWM ON and in a continuous start;",
-          "after flame-on, SAT's own CS returns, and a mutant that keeps the floor goes red;",
-          "the PWM off phase sends 10;",
-          "the cold cutoff sends 10;",
-          "at the default 22, the CS is identical to origin/dev on every path, for radiators and underfloor."
+          "with a user value of 35 on radiators: the PWM ON start hold is at least 35 before the flame; the same on underfloor; PWM ON without overshoot protection floors the previous CS before the flame; the continuous start hold floors with 55; c...",
+          "after flame-on SAT's own CS returns (PWM, PWM without overshoot protection, continuous), and a mutant that keeps the floor goes red;",
+          "the PWM off phase sends 10; hot water keeps the previous CS; the no-return window keeps the previous CS (PWM); the cold cutoff sends 10, at the default and at 35;",
+          "at the default 22: the PWM start hold is the cold setpoint as before on radiators and on underfloor, a hold above both floors is unchanged, the continuous start hold is the old hold, and, with an injected previous CS of 20 on radiators (...",
+          "the PWM idle path without a flow temperature (branch 1), at the default and with a user value above the cold setpoint;",
+          "the continuous branch without overshoot protection (branch 7) at the default, and underfloor on the carry branches;",
+          "the first ON phase after a PWM pause resume with the flame not lit;"
         ]
       },
       "scope": {
@@ -24279,6 +24287,18 @@
     {
       "source": "ADR-332",
       "target": "ADR-311",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-332",
+      "target": "ADR-323",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-332",
+      "target": "ADR-338",
       "type": "related",
       "resolved": true
     },

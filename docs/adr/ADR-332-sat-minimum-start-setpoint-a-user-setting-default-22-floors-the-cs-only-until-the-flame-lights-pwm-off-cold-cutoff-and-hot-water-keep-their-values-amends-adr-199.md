@@ -1,8 +1,8 @@
 ---
 id: "ADR-332"
 title: "SAT minimum start setpoint: a user setting, default 22, floors the CS only until the flame lights; the PWM off phase, cold cutoff and hot water keep their values (amends ADR-199)"
-status: "Proposed"
-date: "2026-12-07"
+status: "Accepted"
+date: "2026-12-16"
 binding: false
 gate: null
 documents_shipped: false
@@ -50,7 +50,7 @@ format: "canonical"
 
 ## Status
 
-Proposed, 2026-12-07; rewritten 2026-12-16 after an Opus second reader (six findings, all answered in this text); updated 2026-12-16 for Sergeant D's answer Q-MINSP3 = A (register entry 672); updated again 2026-12-16 after a second Opus reader (fixes below) and Robert's answers on OQ3 and OQ5. This ADR amends ADR-199 (Accepted, SAT cold state and CH-enable rule), on one point only: the control setpoint (CS) SAT sends before the flame lights. It is guideline-level (ADR-080): the host tests named in TASK-3269 are to check it.
+Accepted, 2026-12-16.
 
 Release 2.0.0, by register entry 600 (Robert van den Breemen, maintainer) and, for the continuous start hold, entry 649.
 
@@ -76,6 +76,11 @@ status_history:
     changed_by: "Agent: Claude (otgw-architect)"
     reason: "Rewritten after an Opus second reader, then updated for Sergeant D's Q-MINSP3 = A (entry 672) and, after a second Opus reader, for Robert's answers of 2026-12-16 (OQ3 accept now with the host tests as a task gate; OQ5 split out to TASK-3453); cites re-anchored at origin/dev 405bf61da"
     changed_via: adr-kit
+  - date: 2026-12-16
+    status: Accepted
+    changed_by: Robert van den Breemen
+    reason: "Robert, interactive in the coordinator session on 2026-12-16: accept now, the host tests of TASK-3269 stay a gate for closing TASK-3269 (option 'Nu accepteren, tests als taakgate'); replaces his choice of entry 634; second Opus reader fixes applied in dd2d1d53a"
+    changed_via: adr-kit lifecycle
 ```
 
 ## Terms
@@ -114,7 +119,7 @@ origin/dev has no such setting: a grep of `src/OTGW-firmware` finds no `minstart
 
 Two facts about this table:
 - Branch 6 contradicts entry 263 as the code comment reads it. Entry 263 (maintainer decision, 2026-11-04) says that in the window before the return temperature is known "the flame-off hold keeps the previous CS", as thermo-nova 7beaaf5 does (`heating_control.py:392-395`). `:2629` calls `satApplyContinuous(pidOutput, previousCS)`, and that function returns `pidOutput` as soon as the flame is off (`:2583-2584`). Whether entry 263 was meant for the continuous mode as well is not written in the entry. No task follows this mismatch yet (OQ5).
-- On the hold branches (4, 5) the CS is already at least the cold setpoint, so at the default 22 the new floor changes nothing there, for radiators (28.2) and for underfloor (22.0). The carry branches (1, 2, 3, 6, 7) are not clamped at the cold setpoint in the code, but in normal running they send a value above it: branches 1 and 7 send the request, and a request at or below the cold threshold makes the cold cutoff send 10 (`:9053-9056`, `_sat_lastControlCS = 10` at `:1876`); branch 2 keeps `prevCS`, which is the request of the first ON tick after an OFF phase, a pause or a boot (`:1721`, past the gate at `:1726`), or, on the first ON tick after a switch from continuous to PWM without an OFF phase, the last continuous CS, max(request, flow minus offset) (`:2605-2609`), also above cold. A value below the cold setpoint can reach the boiler only in two rare cases, traced from the code by the second reader and by the architect, not reproduced on a unit: (i) the heating system is switched from underfloor to radiators while running; (ii) overshoot protection is switched off during a running ON phase and the flame then drops. The previous CS of 20 in the host test (`tests/test_sat_min_start_setpoint_3269.py:187-188`) is injected directly, it is not a state the controller reaches in normal running.
+- On the hold branches (4, 5) the CS is already at least the cold setpoint, so at the default 22 the new floor changes nothing there, for radiators (28.2) and for underfloor (22.0). The carry branches (1, 2, 3, 6, 7) are not clamped at the cold setpoint in the code, but in normal running they send a value above it: branches 1 and 7 send the request, and a request at or below the cold threshold makes the cold cutoff send 10 (`:9053-9056`, `_sat_lastControlCS = 10` at `:1876`); branch 2 keeps `prevCS`, which is the request of the first ON tick after an off phase, a pause or a boot (`:1721`, past the gate at `:1726`), or, on the first ON tick after a switch from continuous to PWM without an off phase, the last continuous CS, max(request, flow minus offset) (`:2605-2609`), also above cold. A value below the cold setpoint can reach the boiler only in two rare cases, traced from the code by the second reader and by the architect, not reproduced on a unit: (i) the heating system is switched from underfloor to radiators while running; (ii) overshoot protection is switched off during a running ON phase and the flame then drops. The previous CS of 20 in the host test (`tests/test_sat_min_start_setpoint_3269.py:187-188`) is injected directly, it is not a state the controller reaches in normal running.
 
 Paths that send a fixed low CS or keep their own value, none of which is a start value:
 - the PWM off phase sends 10 (`:1731`, entry 230);
@@ -146,7 +151,7 @@ SAT gets one user setting, `SATminstartsetpoint`:
 The names differ per surface, because each surface keeps its own naming convention. At `lane/sat-minstart` (`85c0855ca`):
 - `SATminstartsetpoint`: the settings file and the setting command (`settingStuff.ino:428`, `:1397`);
 - `satminstartsetpoint`: the REST settings list and the web UI (`restAPI.ino:4806`, `data/v2.js:1318` and `:1432`);
-- `min_start_setpoint`: the status JSON (`SATcontrol.ino:5096`) and the MQTT state topic `sat/min_start_setpoint` (`SATcontrol.ino:5925`, `docs/api/MQTT.md:1156`); the MQTT setting command maps it to `SATminstartsetpoint` (`MQTTstuff.ino:741`).
+- `min_start_setpoint`: the status JSON (`SATcontrol.ino:5096`) and the MQTT (Message Queuing Telemetry Transport) state topic `sat/min_start_setpoint` (`SATcontrol.ino:5925`, `docs/api/MQTT.md:1156`); the MQTT setting command maps it to `SATminstartsetpoint` (`MQTTstuff.ino:741`).
 
 Before the flame lights, the CS SAT sends is at least this value on the branches below. The existing cap `satEffectiveMaxSetpoint()` still applies. Once `satIsFlameOn()` is true, the floor no longer applies and SAT sends its own value (entry 596).
 
@@ -238,7 +243,7 @@ This ADR does not claim the default is identical to origin/dev on every path. By
 
 ## References
 
-- Register entries (private register, `docs/sat/decisions/`, checked at remote HEAD `2d1b6f8`, entry 672; a grep of the headings of entries 650 to 671 finds none on this subject):
+- Register entries (private register, `docs/sat/decisions/`, checked at the remote head `2d1b6f8`, entry 672; a grep of the headings of entries 650 to 671 finds none on this subject):
   - read again for this rewrite: 7, 263, 561, 593, 595, 596, 600, 619, 640, 649; and entry 672 (the answer to OQ4, written for this update);
   - carried over from the earlier text, not re-read: 12, 98, 230, 344, 347, 348, 460, 461, 560, 618, 627, 634.
 - Discord #dev-sat-mqtt: Q-MINSP2a 1580483896150073479, its re-ask 1580510892246835294, Q-MINSP2b 1580483905562218551, Sergeant D's replies 1580510206977114113 and 1580510375902973993, the unlinked "A" 1580545901640810570 and BlueFlame's follow-up 1580546390612770859; the re-post of Q-MINSP2a 1581023706434769049 and Sergeant D's answer 1581023981207814265 (entry 640).
