@@ -3,11 +3,11 @@ id: TASK-3402
 title: >-
   SAT: a boiler fault that clears during a quiet boot hand-back leaves the
   boiler on CS=10 CH=0 (outside-temperature gate, TASK-3328 follow-up)
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-11T07:56:08Z'
-updated_date: '2026-12-11T12:49:37Z'
+updated_date: '2026-12-16T19:56:26Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -74,3 +74,19 @@ Scope of the AC5 tick, plain words: the bench evidence is on the PIC board .63, 
 
 2026-12-11 AC4 evidence (otgw-dev), all on the lane at head a1c8c64ac (src identical to the fix commit ab5f672ca, a1c8c64ac only adds task notes). (1) Full tests folder: python scripts/run_tests.py -j 1 --timeout 900 from scratch, one unbroken output file, free-RAM watcher on: files 541, passed 540, failed 0, timeout 0, skipped 1 (the skipped line is test_refresh_storm.py, 2 skipped tests inside a passing file), total time 8742.8 s, run_tests exit 0. This replaces the earlier run that the memory reaper killed at 300 of 507 files; that run is not counted. (2) python evaluate.py --quick: Total Checks 112, Passed 105, Warnings 0, Failed 0, Info 7, Health Score 100.0 percent, exit 0, so no new FAIL. (3) The firmware commit carries its own prerelease bump: ab5f672ca changes _VERSION_PRERELEASE from beta.597 to beta.598 in src/OTGW-firmware/version.h (bump-prerelease.sh, banners staged in the same commit). Not verified: the full folder and evaluate ran before the rebase onto origin/dev; the rebase is proved by a git diff of src between the fix commit and its rebased twin instead of a second full run.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Closed 2026-12-16 by otgw-architect on the coordinator's order, after reading the task file and the commits it cites at origin/dev ef6fc4714. Nothing was run in this session; every item below is read from the task notes and the repo.
+
+Fix: commit 93f937944 (ancestor of origin/dev) adds one line in the fault stop of satControlLoopRun(): _sat_quietHandedBack = false inside the hasOTCommandInterface() block (SATcontrol.ino:8832 on origin/dev, read). Bump beta.597 to beta.598 is in the same commit (notes, AC4 evidence). Test file tests/test_sat_outside_fault_handback_3402.py exists on origin/dev.
+
+AC1 and AC2: red then green on host. Old code: 3 of 5 first-draft tests failed, no CS=0, CH=1, MM=T after the fault cleared (TX list empty for 180 s). Fix: Ran 6 tests OK, CS=0 510 ms, CH=1 590 ms, MM=T 670 ms after the clear. The red proof stays as class OldCodeGoesRed. The choice (fix the writer, not each gate) and its reason are in the notes of 2026-12-11.
+
+AC3: neighbours on the fixed tree one file at a time: test_sat_ceiling_paths 9 OK, test_sat_cmd_cache 31 OK, test_sat_loop_branches 18 OK, test_sat_restart_quiet 21 OK, test_sat_ot_loss 24 OK. AC4: full tests folder 541 files, 540 passed, 0 failed, 1 skipped; evaluate.py --quick 112 total, 105 passed, 0 failed, health 100.0 percent; bump in ab5f672ca (rebased to 93f937944, src proved identical by diff, no second full run).
+
+AC5: bench-tester evidence in the build ledgers, bench unit .63 (Classic S3, PIC), controller replay with PIC TX suppressed. Red on the old binary 599+2530dcb: after the clear SAT logs the hand-back but sends 0 of CS, CH, MM in 169 s, last wire value stays CS=10.0 CH=0. Green on the exact fix binary 598+ab5f672: CS=0, CH=1, MM=T each once within 6 ms. Lane build 601+a8883b7 runs 1, 2, 2b the same.
+
+NOT verified: OT-Direct board (.76) with a real fault bit, host test only (the stuck CS=10 as an end state on OT-Direct is by reading); PIC CS expiry on a real PIC (replay suppresses PIC TX); the outside-present-at-start variant (not constructible with replay). n=1 per side on the exact binary (red 599, green 598), n=3 on 601. Open neighbours, not part of this task: R1 (fault together with a DHW draw: MM=100 branch returns before the fault stop, quiet flag stays set) is recorded only in the TASK-3386 notes (commit d500d8598), no separate task exists; R2 (fault that starts after the hand-back) is Q-FAULTORDER2 in TASK-3386. Neither is closed by this task.
+<!-- SECTION:FINAL_SUMMARY:END -->
