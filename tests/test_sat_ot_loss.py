@@ -115,6 +115,7 @@ static void satSetControlMode(int m) { state.sat.eControlMode = m; }
 static void satRestoreDeferredStep() {}   // TASK-1412.4: tested in test_sat_slave_lowload.py
 static void satPwmSaveStep() {}
 static void satPwmReset() {}
+static void satFlameRequestBreak() {}   // 3440: satDisable() ends the heat request; this harness does not model it
 static void satPwmKeptClear() {}   // TASK-3039: the kept-ON-time clear of satDisable()
 static void satCycleSkipAutoSwitch() {}   // TASK-1367: called by satDisable(); the overshoot timer is not under test here
 static void satDiagEventsReset() {}   // TASK-1882: called by satDisable(); tested in tests/test_sat_diag_events.py

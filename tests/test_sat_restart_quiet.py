@@ -131,6 +131,7 @@ static bool satPwmEntryAllowed(uint8_t) { return true; }
 static bool satCycleCheckLowLoadVeto() { return false; }
 
 static void satPwmReset() {}
+static void satFlameRequestBreak() {}   // 3440: satDisable() ends the heat request; the restart harness does not model it
 static void satPwmKeptClear() {}   // TASK-3039: the kept-ON-time clear of satDisable()
 static void satCycleSkipAutoSwitch() {}
 static void satDiagEventsReset() {}   // TASK-1882: called by satDisable(); tested in tests/test_sat_diag_events.py
