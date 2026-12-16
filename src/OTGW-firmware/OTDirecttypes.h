@@ -107,6 +107,13 @@ struct OTDirectSection {       // state.otd — OT-direct (OTGW32) runtime statu
 //=== settings.otd — persisted OT-direct configuration ===
 //====================================================================
 
+// GPIO map of the two OpenTherm lines (settings.otd.iPinMap). OTGW32 is the Nodoshop board; DiylessS3Mini is a
+// LOLIN S3 Mini with the DIYLESS OpenTherm Master shield (boiler) and Slave shield (thermostat) stacked on it.
+enum class OtdPinMap : uint8_t {
+  Otgw32        = 0,
+  DiylessS3Mini = 1,
+};
+
 struct OTDirectSettingsSection {
   uint8_t  iMode              = 1;     // OTD_MODE_GATEWAY default, persisted across reboot
   bool     bAutoDetect        = true;  // Auto-detect thermostat presence at boot
@@ -130,6 +137,7 @@ struct OTDirectSettingsSection {
   bool     bIgnoreTransitions = true;  // IT= (PIC default 1)
   bool     bOverrideHB        = true;  // OH= (PIC default 1, TASK-1961; settings without the OTDohpicdefault marker migrate once)
   char     sUnknownIds[64]    = "";    // UI= list, Data-IDs separated by a space (KI= removes)
+  uint8_t  iPinMap            = 0;     // OtdPinMap: GPIOs of the OT lines, applied at the next boot
 };
 
 // ADR-229 (TASK-1805): the status commands otdRelayedStatusHB() reads. Here, not in OTDirect.ino,

@@ -34,7 +34,7 @@ RESTAPI = Path(os.environ.get("OTGW_RESTAPI_INO", REPO / "src" / "OTGW-firmware"
 FWH = Path(os.environ.get("OTGW_FIRMWARE_H", REPO / "src" / "OTGW-firmware" / "OTGW-firmware.h"))
 
 BLOCK_START = "#if defined(HAS_DIRECT_OT) && HAS_DIRECT_OT\n  // --- OT-Direct settings"
-OTD_KEYS = 13   # otdmode .. otdventsetpoint, as emitted today on an OT-Direct board (TASK-1950 removed otdsetbacktimeout)
+OTD_KEYS = 14   # otdmode .. otdventsetpoint, as emitted today on an OT-Direct board (TASK-1950 removed otdsetbacktimeout, otdpinmap added)
 
 STUBS = r"""
 #include <cstdint>
@@ -51,7 +51,7 @@ struct PicState { bool bAvailable = false; };
 struct State { HwState hw; PicState pic; };
 struct OtdSettings {
   int iMode = 0; bool bAutoDetect = false; float fSetbackTemp = 16.0f; int iSetbackTimeout = 60;
-  bool bEnableSlave = false, bSummerMode = false, bFailSafe = false; int iMsgInterval = 1000;
+  bool bEnableSlave = false, bSummerMode = false, bFailSafe = false; int iMsgInterval = 1000; int iPinMap = 0;
   bool bHasBypassRelay = false, bVentEnable = false, bOpenBypass = false, bAutoBypass = false;
   bool bFreeVentEnable = false; int iVentSetpoint = 0;
 };

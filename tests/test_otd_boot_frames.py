@@ -42,6 +42,7 @@ PRE = r"""
 #define PSTR(s) (s)
 #define HAS_BYPASS_RELAY 0
 #define DebugTln(s) ((void)0)
+#define DebugTf(...) ((void)0)
 #define OTDDebugTln(s) ((void)0)
 #define OTDDebugTf(...) ((void)0)
 enum class OpenThermMessageType { READ_DATA = 0, WRITE_DATA = 1 };
@@ -91,6 +92,12 @@ static void bridgeFrameToParser(char, unsigned long) {}
 static void sendWebSocketJSON(const char*) {}
 static void enableStepUp() {}
 static bool probeOTBus() { return true; }
+static void otdBindLinePins() {}   // OT-Direct pin map (otdpinmap): not under test here
+static bool otdDiylessPinMap() { return false; }
+static int otdMasterInPin() { return 21; }
+static int otdMasterOutPin() { return 1; }
+static int otdSlaveInPin() { return 6; }
+static int otdSlaveOutPin() { return 7; }
 static unsigned long buildStatusRequest() { return OpenTherm::buildRequest(OpenThermMessageType::READ_DATA, OpenThermMessageID::Status, 0x0100); }
 static void applyOTDirectMode(OTDirectMode m) { g_decided = true; otCurrentMode = m; }
 static float otSetbackTemp; static bool otSummerMode, otFailSafeEnabled; static unsigned otMinIntervalMs;

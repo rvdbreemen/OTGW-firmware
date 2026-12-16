@@ -4838,6 +4838,7 @@ void sendDeviceSettings()
     addBool(F("otdsummermode"), settings.otd.bSummerMode, "b");
     addBool(F("otdfailsafe"), settings.otd.bFailSafe, "b");
     addInt(F("otdmsginterval"), settings.otd.iMsgInterval, "i", 100, 1275);
+    addInt(F("otdpinmap"), settings.otd.iPinMap, "i", 0, 1);
     addBool(F("otdhasbypassrelay"), settings.otd.bHasBypassRelay, "b");
     // --- OT-Direct ventilation override (TASK-584) ---
     addBool(F("otdventenable"),       settings.otd.bVentEnable, "b");
@@ -4910,7 +4911,7 @@ static const char* const PROGMEM knownSettings[] = {
   "mqtttoptopic", "mqttuniqueid", "mqttuselegacyottopics", "mqttuser",  // TASK-1254: + mqttuselegacyottopics
   "ntpenable", "ntphostname", "ntpsendtime", "ntptimezone",
   "otdautobypass", "otdautodetect", "otdenableslave", "otdfailsafe", "otdfreeventenable",
-  "otdhasbypassrelay", "otdmode", "otdmsginterval", "otdopenbypass",
+  "otdhasbypassrelay", "otdmode", "otdmsginterval", "otdopenbypass", "otdpinmap",
   "otdsetbacktemp", "otdsummermode",
   "otdventenable", "otdventsetpoint",
   "otgwcommandenable", "otgwcommands",

@@ -75,6 +75,13 @@
 #define PIN_OT_SLAVE_IN   6    // OT slave input (from thermostat)
 #define PIN_OT_SLAVE_OUT  7    // OT slave output (to thermostat)
 
+// OpenTherm Direct — alternative map, selected at runtime (settings.otd.iPinMap = 1): a LOLIN S3 Mini with
+// the DIYLESS OpenTherm Master shield (boiler) and Slave shield (thermostat) stacked on its D1-mini headers.
+#define PIN_DIYLESS_OT_MASTER_IN  35   // D2 hole: Master shield "in" (from boiler)
+#define PIN_DIYLESS_OT_MASTER_OUT 36   // D1 hole: Master shield "out" (to boiler)
+#define PIN_DIYLESS_OT_SLAVE_IN   13   // D6 hole: Slave shield "in" (from thermostat)
+#define PIN_DIYLESS_OT_SLAVE_OUT  11   // D7 hole: Slave shield "out" (to thermostat)
+
 // Step-up converter (18V OT bus power)
 #define PIN_STEPUP_ENABLE 10   // HIGH = enable 18V step-up
 

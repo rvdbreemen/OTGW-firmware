@@ -91,6 +91,7 @@ static const char SETTINGS_HELP_JSON[] PROGMEM = R"json({
 "otdhasbypassrelay":"Tick if a bypass relay is fitted on this board. Bypass mode falls back to Gateway without it.",
 "otdautodetect":"Detect at boot whether a thermostat is connected.",
 "otdsetbacktemp":"SB= setback temperature, stored and printed (PR=S) like the PIC, where it is the AWAY-input setback. No effect on OT-Direct: on a thermostat loss the gateway sends CH off, like the PIC.",
+"otdpinmap":"GPIOs of the OpenTherm lines: OTGW32 (default), or DIYLESS OpenTherm shields on a LOLIN S3 Mini (Master shield in D2/out D1 = GPIO 35/36, Slave shield in D6/out D7 = GPIO 13/11). Takes effect after a reboot. The S3 Mini also needs Board mode OT-Direct.",
 "otdenableslave":"Keep the thermostat (slave) interface active in Master mode. Default on.",
 "otdsummermode":"Set the summer-mode bit in the master status (SM=). The boiler decides what it does.",
 "otdfailsafe":"FS= fail safety, stored and answered like the PIC, where it chooses a monitor-mode start after a watchdog reset. No effect on OT-Direct.",

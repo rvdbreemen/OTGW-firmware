@@ -23,6 +23,22 @@ The 1.x line (maintenance branch `otgw-1.x.x`) runs on the Wemos D1 mini (ESP826
 
 The second supported configuration is the OpenTherm Gateway OTGW32: an ESP32-S3 board without a PIC that speaks OpenTherm itself (OT-Direct). It is a new device (version 1.0 is the first production run) that still has to prove itself in the field. Its 10 way terminal block (J4) is not fitted at the factory. Chapter 11 describes it and Chapter 12 compares it with the OTGW Classic.
 
+#### DIYLESS OpenTherm shields on a LOLIN S3 Mini (community, OT-Direct)
+
+A LOLIN S3 Mini with the DIYLESS OpenTherm Master shield (boiler side) and, optionally, the Slave shield (thermostat side) stacked on its D1-mini headers can run OT-Direct without a PIC. It uses the same `esp32-combo` image. Two settings select it, both under Settings and both applied after a reboot:
+
+1. **Board mode** = OT-Direct (`boardmode` 2). In Auto the firmware never starts OT-Direct on an S3 Mini, because its PSRAM marks it as a module for the OTGW Classic socket.
+2. **OT-Direct pin map** = DIYLESS shields on LOLIN S3 Mini (`otdpinmap` 1). The default (0) is the OTGW32 map.
+
+| Line | Shield pin | Socket hole | S3 Mini GPIO |
+|---|---|---|---|
+| Boiler, from the boiler | Master shield "in" | D2 | 35 |
+| Boiler, to the boiler | Master shield "out" | D1 | 36 |
+| Thermostat, from the thermostat | Slave shield "in" | D6 | 13 |
+| Thermostat, to the thermostat | Slave shield "out" | D7 | 11 |
+
+With only the Master shield fitted, run OT-Direct in Master mode (`otdmode` 3) with the thermostat interface off (`otdenableslave` false), and let SAT or an external `CS=` drive the boiler. If you set this pin map on an OTGW32 by mistake, set `otdpinmap` back to 0 and reboot.
+
 #### Other Boards
 
 Other ESP32-S3 boards may compile and run the firmware but are not tested or supported. GPIO pin assignments for Dallas sensors, OLED, and the S0 counter may need adjustment in the settings.

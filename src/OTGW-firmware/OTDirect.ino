@@ -21,6 +21,7 @@
 #if HAS_DIRECT_OT
 
 #include <OpenTherm.h>
+#include <new>                // placement new for the OT line objects (otdBindLinePins)
 
 // ---------------------------------------------------------------------------
 // Per-module conditional debug — toggle with key '6' in telnet debug menu
@@ -30,12 +31,26 @@
 #define OTDDebugf(fmt, ...)   DEBUG_GATED(bOTDirect, DBGREC_OTDIRECT, DebugfX, fmt,   ##__VA_ARGS__)
 
 // ---------------------------------------------------------------------------
+// OT line GPIOs of the selected pin map (settings.otd.iPinMap, boards.h): the OTGW32 board, or DIYLESS OpenTherm
+// shields stacked on a LOLIN S3 Mini.
+// ---------------------------------------------------------------------------
+static bool otdDiylessPinMap() { return settings.otd.iPinMap == (uint8_t)OtdPinMap::DiylessS3Mini; }
+static int otdMasterInPin()    { return otdDiylessPinMap() ? PIN_DIYLESS_OT_MASTER_IN  : PIN_OT_MASTER_IN; }
+static int otdMasterOutPin()   { return otdDiylessPinMap() ? PIN_DIYLESS_OT_MASTER_OUT : PIN_OT_MASTER_OUT; }
+static int otdSlaveInPin()     { return otdDiylessPinMap() ? PIN_DIYLESS_OT_SLAVE_IN   : PIN_OT_SLAVE_IN; }
+static int otdSlaveOutPin()    { return otdDiylessPinMap() ? PIN_DIYLESS_OT_SLAVE_OUT  : PIN_OT_SLAVE_OUT; }
+
+// ---------------------------------------------------------------------------
 // OpenTherm interface instances — master talks to boiler, slave listens to thermostat
 // ---------------------------------------------------------------------------
 // TASK-1980: the library itself keeps the boiler line usable without a valid answer (pinned to
 // rvdbreemen/opentherm_library fix-timer-wrap, upstream PR Phunkafizer/opentherm_library#1), so a plain
 // OpenTherm instance is enough.
-static OpenTherm otMaster(PIN_OT_MASTER_IN, PIN_OT_MASTER_OUT);
+// The line GPIOs follow settings.otd.iPinMap (OTGW32 or DIYLESS shields on a LOLIN S3 Mini), which is read after
+// static construction, and the library keeps its pins const. So both lines live in static storage: built on the OTGW32
+// pins at start-up and rebuilt on the selected pins by otdBindLinePins() in initOTDirect(), before the first begin().
+alignas(OpenTherm) static unsigned char otMasterStore[sizeof(OpenTherm)];
+static OpenTherm& otMaster = *new (otMasterStore) OpenTherm(PIN_OT_MASTER_IN, PIN_OT_MASTER_OUT);
 // TASK-1848: the thermostat side exposes its two Smart Power idle levels for PR=P. The library's own
 // getSmartPowerState() (OpenTherm.cpp:540-544) returns LOW or HIGH and never MEDIUM, so it cannot give the
 // PIC's three levels; the levels are protected members, read here without changing the library.
@@ -45,7 +60,16 @@ public:
   bool txRaised()   const { return txIdleLevel; }   // PIC TransmitMode: raised idle current to the thermostat
   bool rxInverted() const { return rxIdleLevel; }   // PIC ReceiveModeT: thermostat line voltage inverted
 };
-static OTDSlaveLine otSlave(PIN_OT_SLAVE_IN, PIN_OT_SLAVE_OUT, true);  // true = slave mode
+alignas(OTDSlaveLine) static unsigned char otSlaveStore[sizeof(OTDSlaveLine)];
+static OTDSlaveLine& otSlave = *new (otSlaveStore) OTDSlaveLine(PIN_OT_SLAVE_IN, PIN_OT_SLAVE_OUT, true);  // true = slave mode
+
+// Rebuilds both lines on the GPIOs of the selected pin map. Only before the lines are begun (no interrupt attached
+// yet), so the start-up objects need no end(); called once, from initOTDirect().
+static void otdBindLinePins() {
+  if (!otdDiylessPinMap()) return;   // OTGW32 map: the start-up objects already use it
+  new (otMasterStore) OpenTherm(otdMasterInPin(), otdMasterOutPin());
+  new (otSlaveStore) OTDSlaveLine(otdSlaveInPin(), otdSlaveOutPin(), true);
+}
 
 // ISR handlers — must be free functions for attachInterrupt
 static void IRAM_ATTR masterISR() { otMaster.handleInterrupt(); }
@@ -1307,11 +1331,12 @@ static void enableStepUp() {
 // probeOTBus — check if OT master input shows idle (HIGH) state
 // ---------------------------------------------------------------------------
 static bool probeOTBus() {
-  pinMode(PIN_OT_MASTER_IN, INPUT);
+  const int inPin = otdMasterInPin();
+  pinMode(inPin, INPUT);
   // Manchester idle = line HIGH. Sample a few times to confirm stable.
   int highCount = 0;
   for (int i = 0; i < 10; i++) {
-    if (digitalRead(PIN_OT_MASTER_IN) == HIGH) highCount++;
+    if (digitalRead(inPin) == HIGH) highCount++;
     delayMicroseconds(100);
   }
   return (highCount >= 7);  // ≥70% HIGH = likely idle OT bus
@@ -1434,6 +1459,12 @@ void initOTDirect() {
     OTDDebugTf(PSTR("OT-direct: Mode=%d (%s)\r\n"), modeIdx,
             modeIdx <= 3 ? modeNames[modeIdx] : "unknown");
   }
+
+  // Bind the OT lines to the selected pin map before anything drives them.
+  otdBindLinePins();
+  DebugTf(PSTR("OT-direct: pin map %s (master in %d out %d, slave in %d out %d)\r\n"),
+          otdDiylessPinMap() ? "DIYLESS S3 Mini" : "OTGW32",
+          otdMasterInPin(), otdMasterOutPin(), otdSlaveInPin(), otdSlaveOutPin());
 
   // 2. Enable step-up converter
   enableStepUp();

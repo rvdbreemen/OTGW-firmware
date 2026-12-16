@@ -536,6 +536,7 @@ bool writeSettings(bool show)
   writeJsonBoolKV(file, F("OTDsummermode"), settings.otd.bSummerMode);
   writeJsonBoolKV(file, F("OTDfailsafe"), settings.otd.bFailSafe);
   writeJsonIntKV(file, F("OTDmsginterval"), settings.otd.iMsgInterval);
+  writeJsonIntKV(file, F("OTDpinmap"), settings.otd.iPinMap);   // OtdPinMap: 0 = OTGW32, 1 = DIYLESS shields on a LOLIN S3 Mini
   // TASK-933 P2: persist the user-declared bypass-relay-fitted flag so it survives
   // a reboot (the POST dispatch + GET emit already existed; without this line the
   // flag reset to false every boot and the bypass-mode logic could never stay on).
@@ -909,6 +910,7 @@ void readSettings(bool show)
     Debugf(PSTR("Webhook ContentType   : %s\r\n"), CSTR(settings.webhook.sContentType));
 #if defined(HAS_DIRECT_OT) && HAS_DIRECT_OT
     Debugf(PSTR("OTD Mode              : %d\r\n"), settings.otd.iMode);
+    Debugf(PSTR("OTD Pin map           : %d (0=OTGW32,1=DIYLESS S3 Mini)\r\n"), settings.otd.iPinMap);
     Debugf(PSTR("OTD Auto-detect       : %s\r\n"), CBOOLEAN(settings.otd.bAutoDetect));
     Debugf(PSTR("OTD Setback temp      : "));
     { char tb[8]; dtostrf(settings.otd.fSetbackTemp, 1, 1, tb); Debugf(PSTR("%s\r\n"), tb); }
@@ -1616,6 +1618,7 @@ void updateSetting(const char *field, const char *newValue)
   else if (strcasecmp_P(field, PSTR("OTDsummermode")) == 0)    settings.otd.bSummerMode = EVALBOOLEAN(newValue);
   else if (strcasecmp_P(field, PSTR("OTDfailsafe")) == 0)      settings.otd.bFailSafe = EVALBOOLEAN(newValue);
   else if (strcasecmp_P(field, PSTR("OTDmsginterval")) == 0)   settings.otd.iMsgInterval = constrain(atoi(newValue), 100, 1275);
+  else if (strcasecmp_P(field, PSTR("OTDpinmap")) == 0)        settings.otd.iPinMap = (atoi(newValue) == (int)OtdPinMap::DiylessS3Mini) ? (uint8_t)OtdPinMap::DiylessS3Mini : (uint8_t)OtdPinMap::Otgw32;   // applied at the next boot
   else if (strcasecmp_P(field, PSTR("OTDhasbypassrelay")) == 0) settings.otd.bHasBypassRelay = EVALBOOLEAN(newValue);
   // --- TASK-584: ventilation override persistence ---
   else if (strcasecmp_P(field, PSTR("OTDventenable")) == 0)      settings.otd.bVentEnable = EVALBOOLEAN(newValue);

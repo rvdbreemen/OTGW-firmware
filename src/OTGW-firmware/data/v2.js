@@ -1378,6 +1378,7 @@
         "otdmode": "OT-Direct mode",
         "otdmsginterval": "Message interval",
         "otdopenbypass": "Open ventilation bypass now",
+        "otdpinmap": "OT-Direct pin map",
         "otdsetbacktemp": "Setback temperature",
         "otdsummermode": "Summer mode (CH off)",
         "otdventenable": "Ventilation enabled",
@@ -4837,6 +4838,7 @@
     otdautodetect:       { cat: 'otd', label: 'Auto-detect OT-Direct mode' },
     otdsetbacktemp:      { cat: 'otd', label: 'Setback temperature', hint: '°C' },
     otdenableslave:      { cat: 'otd', label: 'Enable slave (thermostat) passthrough' },
+    otdpinmap:           { cat: 'otd', label: 'OT-Direct pin map', hint: 'OTGW32 board or DIYLESS shields on a LOLIN S3 Mini; applied after a reboot' },
     otdsummermode:       { cat: 'otd', label: 'Summer mode (CH off)' },
     otdfailsafe:         { cat: 'otd', label: 'Fail-safe on OT bus loss' },
     otdmsginterval:      { cat: 'otd', label: 'Message interval', hint: 'ms' },
@@ -6193,6 +6195,7 @@
     satheatingmode: [[0, enumLabel('values.enum_comfort')], [1, enumLabel('values.enum_eco')]],
     // OT-Direct gateway mode — labels from OTDirecttypes.h (NOT the mockup's
     // Off/On-Off/PID list, which was a different, wrong concept).
+    otdpinmap: [[0, 'OTGW32'], [1, 'DIYLESS shields on LOLIN S3 Mini']],
     otdmode: [[0, 'Bypass'], [1, 'Gateway'], [2, 'Monitor'], [3, 'Master'], [4, 'Loopback']],   // TASK-1716: 0 and 4 hidden unless stored
     // SAT manufacturer presets — labels from the firmware satManufacturerTable[].
     satmanufacturer: [[0, enumLabel('values.enum_auto')], [1, 'Atag'], [2, 'Baxi'], [3, 'Brotje'], [4, 'De Dietrich'], [5, 'Ferroli'], [6, 'Geminox'], [7, 'Ideal'], [8, 'Immergas'], [9, 'Intergas'], [10, 'Itho'], [11, 'Nefit'], [12, 'Radiant'], [13, 'Remeha'], [14, 'Sime'], [15, 'Vaillant'], [16, 'Viessmann'], [17, 'Worcester'], [18, enumLabel('values.enum_other')]],
