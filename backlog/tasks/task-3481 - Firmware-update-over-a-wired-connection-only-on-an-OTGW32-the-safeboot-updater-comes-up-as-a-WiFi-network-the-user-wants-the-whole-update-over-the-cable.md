@@ -7,7 +7,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-16T18:38:59Z'
-updated_date: '2026-12-16T18:42:46Z'
+updated_date: '2026-12-16T20:08:38Z'
 labels:
   - needs-maintainer-ok
   - otgw32
@@ -51,4 +51,6 @@ Option C: skip safeboot on OTGW32 by giving it a two-slot layout. Consequences: 
 UNKNOWN, stated as such: does Ethernet fit in the safeboot slot? Facts: the slot is 960K (partitions_otgw_esp32.csv: safeboot 0xF0000 = 983,040 B; the safeboot/platformio.ini header also says it must stay below 960K and that build.py checks it). The only size I have is ADR-191's 946,327 B for the first updater image (leaves 36,713 B), which is old; I did not read a current build artefact. I do not know what the Arduino ETH library plus W5500 driver add. How to measure (developer, in a lane, build slot from the coordinator): (1) read the size of the current safeboot image from a recent build (.pio/build/safeboot firmware.bin or the build.py size line); (2) build a throwaway safeboot env that adds ETH.h and the W5500 init with a stub, same flags (-Os, CORE_DEBUG_LEVEL=0), and read the new size and the headroom; (3) record both numbers in this task. Decision line: if the headroom after (2) is under a few KB, B is out; if it is comfortably inside, B is possible. Noise floor: none for a link size, it is deterministic for one toolchain pin.
 
 RECOMMENDATION: A now, B only if the measurement in the unknown above fits and a second tester asks. Reasons: one request, low priority; A costs a text change and risks nothing; B puts new code in the one image that rescues a unit with no rollback, and its main cost (reaching units, bench time) is large next to the benefit; C is out of proportion. If Robert wants B, make the size measurement a first task with an AC, and treat any safeboot change as needing the bench-tester and a USB-recovery plan before the first flash. Robert decides; this is advice.
+
+2026-12-16 Robert, interactive in the coordinator's CLI around 20:5x laptop time as relayed: chose option B of this task's recommendation, 'only build when the size fits and a second tester asks'. In public in #beta-testing (message id 1582847649701437623, reply to the tester), verbatim as relayed by the coordinator: "Safeboot works via Wifi only at this point. I have looked into this, never planned support for cabled upgrade to be honest, put it in the backlog. Please keep your feedback coming. Currently you are a rare exception, but future more wired units will appear, so lets get this write." Reading (ours): the task stays in the backlog at milestone 2.1.0, priority low; the first step stays the size measurement of Ethernet in the 960K safeboot slot (not measured), and a build only if it fits and a second wired tester asks. The Discord message was not read back by me; the id and words are the coordinator's relay.
 <!-- SECTION:NOTES:END -->
