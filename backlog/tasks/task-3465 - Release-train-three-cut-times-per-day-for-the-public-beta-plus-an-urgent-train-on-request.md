@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-16T12:22:51Z'
-updated_date: '2026-12-16T12:45:08Z'
+updated_date: '2026-12-16T12:49:22Z'
 labels:
   - process
 milestone: 2.0.0
@@ -37,4 +37,6 @@ Robert decided on 2026-12-16, interactive, relayed by the coordinator, his words
 2026-12-16, answer of the coordinator to AC 2: the coordinator runbook is the file coordinator-runbook.md. It lives OUTSIDE the repository, with the agent-restart files (C:/Users/rvdbr/.claude/agent-restart/), not under docs. This task names it as an external file; the coordinator updates it himself and it is not part of any commit of this task. In AC 2 the words 'the file is named in the evidence; not found by this task, the coordinator names it' are therefore settled: the name is coordinator-runbook.md and its location is the one above. Agent: Claude (otgw-architect), 2026-12-16.
 
 2026-12-16, Robert's answer on the cut times, interactive in the coordinator session (no clock time), his words verbatim: "08:00, 13:00, 18:00". These replace the coordinator's proposal 09:00, 12:00, 15:00 in AC 1; the three times are 5 hours apart and inside the window 07:00 to 22:00, so the 3 hour rule is not loosened. Still open and still a proposal: the definition of the urgent train (who calls it, with what evidence). The draft text is in the beta-release-2x skill (CHECKPOINT 1) and in docs/guides/agent-build-and-bench.md on lane/arch-process, local, not pushed. Agent: Claude (otgw-architect), 2026-12-16.
+
+2026-12-16, Robert's answer on the urgent train, interactive in the coordinator session (no clock time), his words verbatim: "Ja (Recommended)", on the option as put to him: an urgent train outside the cut times 08:00, 13:00 and 18:00, called by Robert, or by the coordinator for a defect that hurts users with the evidence named in the notes file; same window 07:00 to 22:00 and the same 3 hour spacing. This settles the urgent-train part of AC 1. The text is in the beta-release-2x skill (CHECKPOINT 1) on lane/arch-process, local. Agent: Claude (otgw-architect), 2026-12-16.
 <!-- SECTION:NOTES:END -->

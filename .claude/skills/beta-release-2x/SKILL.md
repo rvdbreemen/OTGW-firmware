@@ -54,9 +54,9 @@ nothing builds or publishes for you. `dev` is the GitHub default branch: without
    **Release train (Robert, 2026-12-16, interactive, TASK-3465).** The public beta leaves on a train: three cut times per day. Robert's words
    on the cut times: "08:00, 13:00, 18:00". They are inside the window above and 5 hours apart, so the 3 hour rule is not loosened. A candidate
    that has finished its soak at a cut time goes with that train; one that has not waits for the next cut time (or for an urgent train) and is
-   never published late "on its own". An urgent train is a publish outside the cut times; who may call it and with what evidence is NOT decided
-   yet (proposal: Robert, or the coordinator for a defect that hurts users, with the evidence named in the notes file); it obeys the same window
-   and the same 3 hour spacing. T below is the cut time of the train. The offsets T-75 and T-2 below count a 60 min soak; with the 15 min soak of
+   never published late "on its own". An urgent train is a publish outside the cut times (Robert, interactive, 2026-12-16: "Ja (Recommended)"); it is called by Robert, or
+   by the coordinator for a defect that hurts users, with the evidence named in the notes file, and it obeys the same window and the same 3 hour
+   spacing. T below is the cut time of the train. The offsets T-75 and T-2 below count a 60 min soak; with the 15 min soak of
    a small change (next paragraphs) the compose step may start later: not decided here. The cut times are written once, here; the publish script
    and the checklist read them from this place and do not repeat them.
    T is the publish time. Every firmware task keeps its own
