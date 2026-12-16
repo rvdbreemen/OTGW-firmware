@@ -12,6 +12,7 @@ superseded_by: null
 related:
   - "ADR-319"
   - "ADR-340"
+  - "ADR-348"
 topics:
   - "sat"
   - "heating-curve-self-tune"

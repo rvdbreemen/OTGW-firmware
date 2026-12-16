@@ -15077,6 +15077,69 @@
         "supersedes": [],
         "superseded_by": null
       }
+    },
+    {
+      "id": "ADR-348",
+      "title": "SAT ships no 7-day curve advice: the advice of ADR-310 and the reset command of ADR-331 are removed (supersedes ADR-310 and ADR-331)",
+      "path": "ADR-348-sat-ships-no-7-day-curve-advice-the-advice-of-adr-310-and-the-reset-command-of-adr-331-are-removed-supersedes-adr-310-and-adr-331.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-12-16",
+      "decision_summary": "SAT ships no 7-day curve advice in any form from 2.0.0.",
+      "topics": [
+        "curve-advice",
+        "mqtt",
+        "removal",
+        "rest",
+        "sat"
+      ],
+      "aliases": [
+        "7-day advice removal",
+        "advice_7d",
+        "advice_reset",
+        "sat_advice7d.json"
+      ],
+      "components": [
+        "SAT 7-day curve advice store, REST object and MQTT topics (SATcontrol.ino)"
+      ],
+      "symbols": [
+        "advice_7d",
+        "SatAdvice",
+        "satAdviceFillProgress",
+        "SatAdviceOut",
+        "satAdviceToday"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Remove the advice surfaces listed in the removal task in one change, with a grep that finds no satAdvice, SatAdvice, advice7d, satadvice7d or advicereset outside history (release notes, ADRs, the register).",
+          "Keep the self-tune behaviour, its file and curverecommendation unchanged, shown by the existing tuner tests passing unchanged.",
+          "Name the effect on units that already run the advice (topics gone, file leftover) in the release note."
+        ],
+        "must_not": [
+          "Rebuild the advice in the 5.1.0 form or any other form without a new decision of Robert.",
+          "Remove curverecommendation or the satcurverec strings under this ADR.",
+          "Edit ADR-310 or ADR-331 by hand; they are superseded through adr-kit on acceptance."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "The host test of the advice (tests/testsatcurveadvice.py) is removed or inverted into a test that the topics and the REST object are absent: red on the old source, green on the new.",
+          "The grep above, quoted in the removal task; python evaluate.py --quick and the tests folder green; bench smoke on .63 (no advice topic, no crash, settings diff empty)."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
     }
   ],
   "relationships": [
@@ -23745,6 +23808,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-310",
+      "target": "ADR-348",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-311",
       "target": "ADR-199",
       "type": "related",
@@ -24273,6 +24342,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-331",
+      "target": "ADR-348",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-332",
       "target": "ADR-199",
       "type": "related",
@@ -24507,6 +24582,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-340",
+      "target": "ADR-348",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-341",
       "target": "ADR-056",
       "type": "related",
@@ -24695,6 +24776,24 @@
     {
       "source": "ADR-347",
       "target": "ADR-344",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-348",
+      "target": "ADR-310",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-348",
+      "target": "ADR-331",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-348",
+      "target": "ADR-340",
       "type": "related",
       "resolved": true
     }
