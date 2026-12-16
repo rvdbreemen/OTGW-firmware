@@ -219,11 +219,17 @@ int main(int argc, char** argv) {
   int first = 1;
   for (int i = 6; i < argc; i++) {
     unsigned cnt = 0, flags = 0; float flow = 0, segCtrl = 0, segReq = 0; int mode = 1, pwmOn = 0;
-    int nf = sscanf(argv[i], "%u:%f:%i:%d:%d:%f:%f", &cnt, &flow, &flags, &mode, &pwmOn, &segCtrl, &segReq);
-    if (nf != 5 && nf != 6 && nf != 7) return 3;
+    int segHo = -1;
+    int nf = sscanf(argv[i], "%u:%f:%i:%d:%d:%f:%f:%d", &cnt, &flow, &flags, &mode, &pwmOn, &segCtrl, &segReq, &segHo);
+    if (nf != 5 && nf != 6 && nf != 7 && nf != 8) return 3;
     if (first) { apply(flow, flags, mode, pwmOn); satCycleOnFlameChange(true); first = 0; }
-    if (nf >= 6) state.sat.fFinalSetpoint = segCtrl;
-    if (nf == 7) { _sat_requestedSetpoint = segReq; state.sat.fPidOutput = segReq; }
+    // a negative control or requested setpoint is "unchanged from the segment before" (only used to reach the 8th field)
+    if (nf >= 6 && segCtrl >= 0.0f) state.sat.fFinalSetpoint = segCtrl;
+    if (nf >= 7 && segReq >= 0.0f) { _sat_requestedSetpoint = segReq; state.sat.fPidOutput = segReq; }
+#ifdef OTGW_HAS_HEATING_OFF
+    // TASK-3311 (entry 604): 8th field = the heating-off marker of the control tick (SATRuntimeSection::bHeatingOff) from this segment on
+    if (nf == 8) state.sat.bHeatingOff = segHo != 0;
+#endif
     for (unsigned k = 0; k < cnt; k++) {
       g_ms += 1000;
       apply(flow, flags, mode, pwmOn);
@@ -291,7 +297,9 @@ def build(wd: Path):
         stubs = (STUBS.replace("@SETTINGS@", SETTINGS_REAL if real else SETTINGS_STUB)
                  .replace("@IDLE_RET@", idle_return_type(sat)))
         cpp = wd / ("t_real.cpp" if real else "t_stub.cpp")
-        cpp.write_text(PRELUDE + extract_types(types_src, real) + stubs + body + MAIN, encoding="utf-8")
+        has_ho = "bHeatingOff" in types_src   # TASK-3311: the seam exists only in a copy that has the marker (old-vs-fix runs)
+        cpp.write_text(("#define OTGW_HAS_HEATING_OFF 1\n" if has_ho else "") + PRELUDE + extract_types(types_src, real) + stubs + body + MAIN,
+                       encoding="utf-8")
         try:
             exe = compile_cpp(cpp, wd / ("t_real.exe" if real else "t_stub.exe"))
             return exe, ("real SATSection" if real else "settings stub")
@@ -302,11 +310,22 @@ def build(wd: Path):
 
 # --- scenarios ------------------------------------------------------------------------------------------
 # seg(count, flow, flags=CH, mode=CONT, pwmOn=0)
-def seg(n, flow, flags=CH, mode=CONT, on=0, ctrl=None, req=None):
+def seg(n, flow, flags=CH, mode=CONT, on=0, ctrl=None, req=None, ho=None):
+    if ho is not None:   # TASK-3311: heating-off marker from this segment on; -1.0 = control / requested setpoint unchanged
+        return (n, flow, flags, mode, on, -1.0 if ctrl is None else ctrl, -1.0 if req is None else req, 1 if ho else 0)
     if req is not None:
         assert ctrl is not None, "a segment with a requested setpoint also states the control setpoint"
         return (n, flow, flags, mode, on, ctrl, req)
     return (n, flow, flags, mode, on) if ctrl is None else (n, flow, flags, mode, on, ctrl)
+
+
+def seg_arg(s):
+    """One command-line segment: count:flow:flags:mode:pwmOn[:ctrl[:req[:heatingOff]]]"""
+    out = "%d:%r:0x%X:%d:%d" % s[:5]
+    if len(s) >= 6: out += ":%r" % s[5]
+    if len(s) >= 7: out += ":%r" % s[6]
+    if len(s) >= 8: out += ":%d" % s[7]
+    return out
 
 
 class Case:
@@ -479,6 +498,43 @@ END_CASES = {
 }
 
 
+# TASK-3311 (entry 604, Sergeant D answer C, release 2.0.0 by entry 607): the end-of-cycle verdict leaves out the flame seconds after a
+# heating-off. HOFL = flags after CH=0 reached the boiler (master CH-enable bit clear, slave CH mode + flame), as in the 29 Nov field
+# capture (Request-to-boiler status 0x02 after the tick). ho=True is the control tick's heating-off marker, ctrl=10 the setpoint it sends.
+HOFL = 0x02 | 0x08
+HO_CASES = {
+    # V1: the field case: 280 s on the control setpoint, then 20 s of flame with SAT sending 10 (flow 55 -> error +45 per second).
+    # 20 of 180 tail seconds (11 %) put p90 at +45: OVERSHOOT on the old code; the heating-off seconds are left out -> GOOD, no switch.
+    "V1_false_overshoot_after_heating_off": Case([seg(280, 55.0), seg(20, 55.0, HOFL, CONT, 0, 10.0, ho=True)], "GOOD", ctrl=55.0, req=55.0, oracle=False),
+    # V2: a real overshoot before the cutoff: 150 s at flow 65 on control 55 (+10), then 20 s heating-off. Overshoot on both codes.
+    "V2_real_overshoot_before_cutoff": Case([seg(100, 55.0), seg(150, 65.0), seg(20, 65.0, HOFL, CONT, 0, 10.0, ho=True)],
+                                            "OVERSHOOT", ctrl=55.0, req=55.0, oracle=False),
+    # V3: the high flow only comes after the heating-off (flow 70 for 20 s on control 10, marker on).
+    "V3_high_flow_only_after_heating_off": Case([seg(200, 55.0), seg(20, 70.0, HOFL, CONT, 0, 10.0, ho=True)], "GOOD", ctrl=55.0, req=55.0, oracle=False),
+    # V4: nothing left to judge: every control second after the warm-up carries the marker -> no control error is known -> UNCERTAIN.
+    "V4_nothing_left_is_uncertain": Case([seg(300, 54.0, CH, CONT, 0, 10.0, ho=True)], "UNCERTAIN", ctrl=50.0, req=50.0, oracle=False),
+    # V5 (end edge): heating returns in the same burn: the seconds after the marker is cleared count again (real +10 for 120 s).
+    "V5_heating_returns_in_the_same_burn": Case([seg(100, 55.0), seg(10, 55.0, HOFL, CONT, 0, 10.0, ho=True),
+                                                 seg(120, 65.0, CH, CONT, 0, 55.0, ho=False)], "OVERSHOOT", ctrl=55.0, req=55.0, oracle=False),
+    # V6a/V6b: a control setpoint of 10 WITHOUT the marker is no heating-off (the PWM OFF phase sends 10 too, entry 230): it is judged like
+    # any other setpoint. 6b is the same burn on setpoint 12; the two must get the same class.
+    "V6a_unmarked_10": Case([seg(270, 55.0), seg(30, 55.0, CH, CONT, 0, 10.0)], "OVERSHOOT", ctrl=55.0, req=55.0, oracle=False),
+    "V6b_unmarked_12": Case([seg(270, 55.0), seg(30, 55.0, CH, CONT, 0, 12.0)], "OVERSHOOT", ctrl=55.0, req=55.0, oracle=False),
+}
+HO_SWITCHES = {"V1_false_overshoot_after_heating_off": (CONT, 0), "V2_real_overshoot_before_cutoff": (PWM, 1),
+               "V3_high_flow_only_after_heating_off": (CONT, 0), "V4_nothing_left_is_uncertain": (CONT, 0),
+               "V5_heating_returns_in_the_same_burn": (PWM, 1)}
+
+
+def run_ho_case(exe, name):
+    c = HO_CASES[name]
+    args = [str(exe), repr(c.ctrl), repr(c.req), repr(float(c.on_time)), "0", "0"] + [seg_arg(s) for s in c.segs]
+    r = subprocess.run(args, capture_output=True, text=True, timeout=20)
+    m = re.match(r"cls=(\d+) kind=(\d+) count=\d+ mode=(\d+) switches=(\d+)", r.stdout)
+    assert r.returncode == 0 and m, r.stdout + r.stderr[-300:]
+    return CLS_NAME[int(m.group(1))], KIND_NAME[int(m.group(2))], int(m.group(3)), int(m.group(4))
+
+
 class CycleClassifier(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
@@ -494,8 +550,7 @@ class CycleClassifier(unittest.TestCase):
             self.skipTest("no host C++ compiler (g++, clang++ or MSVC)")
         c = (cases or CASES)[name]
         args = [str(self.exe), repr(c.ctrl), repr(c.req), repr(float(c.on_time)), "1" if c.idle else "0", "1" if c.sim else "0"]
-        args += [("%d:%r:0x%X:%d:%d" % s[:5]) + ("" if len(s) < 6 else ":%r" % s[5]) + ("" if len(s) < 7 else ":%r" % s[6])
-                 for s in c.segs]
+        args += [seg_arg(s) for s in c.segs]
         r = subprocess.run(args, capture_output=True, text=True, timeout=20)
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr[-300:])
         m = re.match(r"cls=(\d+) kind=(\d+) count=(\d+)(?: mode=(\d+) switches=(\d+))?", r.stdout)
@@ -775,6 +830,62 @@ class CycleClassifier(unittest.TestCase):
             self.assertTrue(m, r.stdout)
             self.assertEqual(CLS_NAME[int(m.group(1))], "OVERSHOOT")
             self.assertEqual((int(m.group(2)), int(m.group(3))), (PWM, 1), "the mutant must ping-pong back into PWM")
+
+    # --- TASK-3311 (entry 604, answer C): the flame seconds after a heating-off are left out of the verdict ---
+    def ho(self, name):
+        if self.exe is None:
+            self.skipTest("no host C++ compiler (g++, clang++ or MSVC)")
+        return run_ho_case(self.exe, name)
+
+    def test_task3311_heating_off_seconds_are_left_out_of_the_verdict(self):
+        # V1 and V3 are red on the code before the fix (the 10 C seconds count as flow - 10 and p90 lifts above the margin); V2, V5
+        # hold on both (a real overshoot still switches to PWM), V4 needs the marker (nothing left -> UNCERTAIN).
+        for name, (mode, switches) in HO_SWITCHES.items():
+            with self.subTest(name):
+                cls_, _kind, m, sw = self.ho(name)
+                self.assertEqual((cls_, m, sw), (HO_CASES[name].expect, mode, switches),
+                                 "%s: class, mode (1 continuous, 2 PWM) and switches" % name)
+
+    def test_task3311_a_control_setpoint_of_10_without_the_marker_is_judged_like_any_other(self):
+        # The PWM OFF phase sends 10 too (entry 230): only the heating-off marker may exclude seconds. Not a requirement on the class:
+        # the same burn on setpoint 12 must get the same class as on 10.
+        self.assertEqual(self.ho("V6a_unmarked_10")[0], self.ho("V6b_unmarked_12")[0])
+
+    def mutant_ho(self, old, new, name):
+        """Build a copy of SATcycles.ino with one text edit and run one heating-off case on it."""
+        global CYCLES_INO
+        src = CYCLES_INO.read_text(encoding="utf-8")
+        if "bHeatingOff" not in src:
+            self.skipTest("no heating-off marker in this copy of SATcycles.ino")
+        self.assertIn(old, src)
+        saved = CYCLES_INO
+        with tempfile.TemporaryDirectory() as td:
+            mutant = Path(td) / "SATcycles_mutant.ino"
+            mutant.write_text(src.replace(old, new), encoding="utf-8")
+            CYCLES_INO = mutant
+            try:
+                exe, _ = build(Path(td))
+            finally:
+                CYCLES_INO = saved
+            return run_ho_case(exe, name)
+
+    MARKER_EXPR = "&& !state.sat.bHeatingOff"
+
+    def test_task3311_mutant_marker_ignored_goes_red(self):
+        cls_, *_ = self.mutant_ho(self.MARKER_EXPR, "", "V1_false_overshoot_after_heating_off")
+        self.assertEqual(cls_, "OVERSHOOT", "without the marker test the false overshoot is back")
+
+    def test_task3311_mutant_value_10_instead_of_the_marker_goes_red(self):
+        a, *_ = self.mutant_ho(self.MARKER_EXPR, "&& sp > SAT_MIN_SETPOINT", "V6a_unmarked_10")
+        b, *_ = self.mutant_ho(self.MARKER_EXPR, "&& sp > SAT_MIN_SETPOINT", "V6b_unmarked_12")
+        self.assertNotEqual(a, b, "a test on the value 10 hides a 10 that is no heating-off")
+
+    def test_task3311_mutant_excluded_seconds_as_error_zero_goes_red(self):
+        # An excluded second must be 'no control setpoint' (left out), not an error of 0: with every second excluded V4 would be GOOD.
+        cls_, *_ = self.mutant_ho("isfinite(flowTemp) && !state.sat.bHeatingOff)\n        ? (int16_t)lroundf(fmaxf(-300.0f, fminf(300.0f, flowTemp - sp)) * 100.0f)",
+                                  "isfinite(flowTemp))\n        ? (int16_t)lroundf(fmaxf(-300.0f, fminf(300.0f, state.sat.bHeatingOff ? 0.0f : flowTemp - sp)) * 100.0f)",
+                                  "V4_nothing_left_is_uncertain")
+        self.assertEqual(cls_, "GOOD")
 
     def test_kind_mixed(self):
         _, kind = self.run_case("kind_mixed")

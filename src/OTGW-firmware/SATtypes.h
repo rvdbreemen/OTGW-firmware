@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : SATtypes.h
-**  Version  : v2.0.0-beta.638
+**  Version  : v2.0.0-beta.639
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -191,6 +191,7 @@ struct SATRuntimeSection {         // state.sat — SAT thermostat controller st
   float fPidI                    = 0.0f;
   float fPidD                    = 0.0f;
   float fFinalSetpoint           = 0.0f;
+  bool  bHeatingOff              = false; // TASK-3311 (entry 604): fFinalSetpoint holds the heating-off 10 C of the last control tick (cold cutoff, summer simmer, valves closed); the end-of-cycle verdict leaves those seconds out
   float fError                   = 0.0f;  // target - room temp
   float fKp                      = 0.0f;
   float fKi                      = 0.0f;

@@ -980,8 +980,13 @@ static void _cycleTailSample(uint32_t nowMs, float flowTemp)
     // Per-sample control setpoint error (TASK-1405); fFinalSetpoint <= 0 = no control setpoint, and a
     // non-finite flow is left out too (thermo-nova skips a sample without flow, tracker.py:268).
     // Percentiles interpolate as thermo-nova (helpers.py:185-202, TASK-1586).
+    // TASK-3311 (Sergeant D entry 604, option C; a deliberate exception to entry 55): while the control tick has sent a heating-off
+    // (state.sat.bHeatingOff: the 10 C of the cold cutoff, summer simmer or valves closed) the second is left out like a second without
+    // a control setpoint. Flame seconds after the heating-off are not "flow far above the setpoint", so they must not make an OVERSHOOT
+    // verdict. The edges are our reading of entry 604 (he gave none): from the first 1 Hz sample after the tick that sends the 10 C until
+    // the end of the burn, or until a tick sends a real control setpoint again. A tail with nothing left is UNCERTAIN (ctrlErrKnown false).
     const float sp = state.sat.fFinalSetpoint;
-    _tail_ctrlErr[_tail_sampleHead] = (sp > 0.0f && isfinite(flowTemp))
+    _tail_ctrlErr[_tail_sampleHead] = (sp > 0.0f && isfinite(flowTemp) && !state.sat.bHeatingOff)
         ? (int16_t)lroundf(fmaxf(-300.0f, fminf(300.0f, flowTemp - sp)) * 100.0f)
         : SAT_TAIL_CTRL_ERR_NONE;
   }

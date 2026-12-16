@@ -1849,6 +1849,9 @@ static void satSetControlMode(SATControlMode m)
 static void satSavePwmEnabled(bool enabled);   // defined with the PWM flag below; the pause saves the flag itself (TASK-3260 L1)
 static void satPwmPauseOnHeaterOff(bool handBack = false)
 {
+  // TASK-3311 (entry 604): the 10 C this heating-off tick writes into fFinalSetpoint is not a control error; the cycle tail leaves those
+  // seconds out (SATcycles.ino _cycleTailSample()). Cleared by the first tick that writes a real control setpoint again.
+  state.sat.bHeatingOff = true;
   if (state.sat.eControlMode == SAT_MODE_PWM) {
     if (!_pwm_paused) {
       _pwm_paused = true;
@@ -4413,6 +4416,7 @@ void satDisable(bool persistPid, bool keepPwm)
   _sat_thermalSafeActive = false;
   state.sat.bActive = false;
   state.sat.fFinalSetpoint = 0.0f;
+  state.sat.bHeatingOff = false;       // TASK-3311: no control setpoint, no marker
   satResetControlState();              // zone integrals too (thermo-nova HVAC OFF, climate.py:583), applied on the loop task: satDisable() also runs on the async_tcp task (updateSetting)
   satPidReset();
   if (persistPid) satSavePidState();   // Persist zeros after reset so next boot cold-starts (AC #5)
@@ -8848,6 +8852,7 @@ static void satControlLoopRun()
       _sat_thermalSafeActive = true;     // the 3 s PWM refresh must not overwrite this safe CS
       // Too long without real data -- use fixed safe flow setpoint
       state.sat.fFinalSetpoint = satThermalSafeSetpoint();   // TASK-1536: boiler MaxTSet included
+      state.sat.bHeatingOff = false;                          // TASK-3311: a real control setpoint
       _sat_lastControlCS = (float)(int)state.sat.fFinalSetpoint;   // the CS sent below is the previous CS (entry 112, TASK-1381)
       satCurveTuneNoteNotControlling();   // TASK-1525
       if (hasOTCommandInterface()) {
@@ -9108,6 +9113,7 @@ static void satControlLoopRun()
 
   _sat_lastControlCS = finalSetpoint;   // the "previous CS" a PWM tick without override keeps
   state.sat.fFinalSetpoint = finalSetpoint;
+  state.sat.bHeatingOff = false;        // TASK-3311: a real control setpoint; the cold cutoff below sets it again with its 10 C
 
   // Modulation suppression is the CS sequence of satApplyPWM() (PWM ON phase only): it sets state.sat.bModSuppressed on that path
   // (entry 267, Q-TW-2). Continuous mode never suppresses.
