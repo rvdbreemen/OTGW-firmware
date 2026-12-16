@@ -7,9 +7,10 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-16T09:21:57Z'
-updated_date: '2026-12-16T09:24:43Z'
+updated_date: '2026-12-16T10:32:20Z'
 labels:
   - sat
+milestone: 2.0.0
 dependencies: []
 ordinal: 1369000
 ---
@@ -23,7 +24,7 @@ Sergeant D answered Q-SOLAR1 with one letter, B, on 2026-12-16 (register entry 6
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 docs/sat/firmware-sat-spec.md section 7 (line 753, 'modulation under 20 %') and any ADR or doc that states the old rule are updated in the same change
-- [ ] #2 Release line (2.0.0 or 2.1.0) decided by Robert and set on the task before the port
+- [x] #2 Release line (2.0.0 or 2.1.0) decided by Robert and set on the task before the port
 - [ ] #3 Port on current origin/dev (satUpdateSolarGain, SATcontrol.ino:8104-8106 today): lowModulation = flame off OR (modulation known AND modulation <= 20.0); flame on with no modulation value is not low (5.1.0 solar_gain.py:101-109); keep the extra rule of 10 minutes sustained (no register entry changes it); no new RAM; the flame-duty tracker of 5247c37fc (entry 473 point a) is not ported
 - [ ] #4 Old tests/test_sat_solar_gain_*.py updated to the new rule; a new test on the real satUpdateSolarGain code is red on the old code (flame off with modulation above 20 must count as low; modulation exactly 20.0 must count as low; flame on with unknown modulation must not count) and green on the new code; evidence in the Final Summary
 <!-- AC:END -->
@@ -32,4 +33,6 @@ Sergeant D answered Q-SOLAR1 with one letter, B, on 2026-12-16 (register entry 6
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-16: Sergeant D answered B and then, after BlueFlame explained 5.1.0, 'My answer is B' (register entry 673 with its Confirmation, message 1582689190661988473). B is final. The release line (2.0.0 or 2.1.0) is NOT answered; Robert decides. ACs 1 and 2 written before the confirmation were replaced by the two new ACs. No Accepted ADR fixes the 20 percent rule or the below-20 test; docs/sat/firmware-sat-spec.md:753 states it and changes with the port. Agent: Claude (otgw-architect), 2026-12-16.
+
+2026-12-16: release line decided by Robert, interactive in the coordinator session, relayed by the coordinator, his words verbatim: "2.0.0 voor zin ewinst." (typo his; read as: solar gain, 2.0.0). Recorded in register entry 673 (Release addendum, register commit 23c9a9c). It names the release line, not the next beta. AC 2 ticked with this note as evidence. The port has NOT started: it follows after the wave-2 restack, when the coordinator says so. Agent: Claude (otgw-architect), 2026-12-16.
 <!-- SECTION:NOTES:END -->
