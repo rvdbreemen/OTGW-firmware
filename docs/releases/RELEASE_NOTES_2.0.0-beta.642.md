@@ -23,7 +23,7 @@ Counted with `git log v2.0.0-beta.641..origin/dev` before the release commit of 
 
 ### SAT
 
-- **The "Minimum start setpoint" now also applies in three more pre-flame situations that had no start value** (TASK-3269). Before the flame lights, SAT sends the higher of the cold setpoint and your minimum start setpoint in these three cases: the PWM idle phase when there is no flow temperature, the PWM ON phase with overshoot protection switched off, and continuous mode with overshoot protection switched off. The floor ends when the flame lights; after that the values run as before. The cold cutoff, the PWM OFF phase and hot water are not lifted. The two start-up situations after boot with an unknown return temperature are unchanged and still without this floor. At the default of 22 it is not expected to change normal running.
+- **The "Minimum start setpoint" now also applies in three more pre-flame situations that had no start value** (TASK-3269). Before the flame lights, SAT sends the higher of the cold setpoint and your minimum start setpoint in these three cases: the PWM idle phase when there is no flow temperature, the PWM ON phase with overshoot protection switched off, and continuous mode with overshoot protection switched off. The floor ends when the flame lights; after that the values run as before. The cold cutoff, the PWM OFF phase and hot water are not lifted. The two start-up situations after boot with an unknown return temperature are unchanged and still without this floor. With the default of 22, normal running is not expected to change. In rare cases on radiator systems, for example when the heating system type is changed while heating runs, or when overshoot protection is switched off during a running PWM ON phase and the flame then drops, a start setpoint below the cold setpoint can now go out at the cold setpoint instead. This comes from reading the code; it has not been run on a unit.
 
 ### Everything else
 
@@ -55,6 +55,10 @@ Status of the tasks named above, read from the task files on 2026-12-17: TASK-34
 - **SAT:** SAT ran in simulation on that unit. The change is covered by tests on the computer and is NOT confirmed on a real boiler.
 - **Not tested:** a soak longer than 60 minutes, the capture scripts on Windows, Linux or macOS with this build, a real customer unit.
 - **Everything from beta.635 and beta.637 that was not verified there stays not verified:** the flow hand-back, the frost guard during a hand-back and the fault stop (also the one that ends a hand-back) have host tests but no hardware scenario run (TASK-3459, open), and the hardware output at boot is untested on real hardware with that output fitted.
+
+## Release binary soak
+
+The published binary (githash cac1f86) ran its own 60 minute soak on a bench unit with extra memory, with one web UI client connected the whole hour: no restart, no crash log, MQTT connected, no WiFi outages. The only HTTP 503 answers came from the test scripts sending several requests in the same second. The remote service counters showed 1 failed upload (answered 200, cause not established) and 8 lost uploads during that hour.
 
 ## How to report
 
