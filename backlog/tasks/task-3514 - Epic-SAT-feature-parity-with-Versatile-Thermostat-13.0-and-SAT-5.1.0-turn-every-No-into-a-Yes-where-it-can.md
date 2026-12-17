@@ -6,11 +6,13 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-17T18:40:00Z'
-updated_date: '2026-12-17T18:41:00Z'
+updated_date: '2026-12-17T18:49:00Z'
 labels:
   - sat
   - feature-parity
   - epic
+  - parked
+  - needs-sergeant-d
 milestone: 2.1.0
 dependencies:
   - TASK-3507
@@ -41,3 +43,9 @@ Done when every sub-task is Done or explicitly dropped by Robert with his words 
 - [ ] #1 Every sub-task Done or dropped by Robert (quoted)
 - [ ] #2 Three-way table and merit table re-scored with evidence; TASK-3511 page updated before it is published
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Parked (Robert, interactive, 18:47 UTC 2026-12-17): "Voor nu parkeer 3514, on hold. En ook als we hem gaan oppakken, dan bespreken we het eerst met SergeantD." Not picked up by /implement-next-task or auto-advance. When un-parked: discuss the epic with Sergeant D first, before any planning or code of a sub-task.
+<!-- SECTION:NOTES:END -->
