@@ -70,7 +70,7 @@ static void satNarratef_P(PGM_P fmt, ...) { va_list ap; va_start(ap, fmt); g_app
 static size_t strlcpy(char* d, const char* s, size_t n) { size_t l = strlen(s); if (n) { size_t c = l >= n ? n - 1 : l; memcpy(d, s, c); d[c] = 0; } return l; }
 #define strlcpy_P strlcpy
 #ifndef strcmp_P
-#define strcmp_P strcmp   // TASK-3516
+#define strcmp_P strcmp   // TASK-3518
 #endif
 
 #ifndef SAT_SRC_HEAT_PUMP

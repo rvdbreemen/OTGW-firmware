@@ -171,7 +171,7 @@ class HistoryRecords(Base):
 
 
 class Confidence(Base):
-    """TASK-3516: confidence = settled x stable, from the real satTuneConfidence() through the real glue."""
+    """TASK-3518: confidence = settled x stable, from the real satTuneConfidence() through the real glue."""
 
     def test_settles_after_48_band_hours(self):
         # 4 raises (cap 0.20) bring the plant to c_true; then hours inside the band are counted, not steps

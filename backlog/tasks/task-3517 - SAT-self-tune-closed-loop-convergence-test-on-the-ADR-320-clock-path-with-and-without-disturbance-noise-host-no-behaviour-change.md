@@ -1,20 +1,20 @@
 ---
-id: TASK-3515
+id: TASK-3517
 title: >-
   SAT self-tune: closed-loop convergence test on the ADR-320 clock path, with
   and without disturbance noise (host, no behaviour change)
 status: Done
 assignee:
   - '@claude'
-created_date: '2026-12-17T19:13:00Z'
-updated_date: '2026-12-17T19:37:00Z'
+created_date: '2026-12-17T21:15:00Z'
+updated_date: '2026-12-17T21:15:00Z'
 labels:
   - sat
   - self-tune
   - test
 dependencies: []
 priority: medium
-ordinal: 1438000
+ordinal: 1440000
 ---
 
 ## Description
@@ -47,6 +47,8 @@ Renumbered from TASK-3514 on 2026-12-17: that id was taken on dev by the feature
 The test file is tests/test_sat_tuner_convergence_clock_3515.py (renamed from ..._3514.py with the task id).
 
 2026-12-17: OptionBComparison now also runs option C (converge then slow follow, test-only substitution of the band and step lines in satTuneDecideClock). Numbers for A/B/C are in TASK-3509 notes; test passes (Ran 1 test in 34.9 s, OK).
+
+Renumbered from TASK-3515 on 2026-12-17 (merge of origin/dev): dev gave TASK-3515 to another task while this work ran. Code comments, tests and docs now say TASK-3517; older notes in TASK-3508/3509 and the coordinator handoff still say TASK-3515.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

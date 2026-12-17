@@ -4067,6 +4067,25 @@
   },
   {
     "id": "bug-8668",
+    "timestamp": "2026-12-17T00:00:00Z",
+    "error_message": "build.sh: 'Failed to install Python dependencies into penv' then CERTIFICATE_VERIFY_FAILED downloading esp32-3.3.5.tar.xz",
+    "file": "(environment) /root/.platformio/penv",
+    "root_cause": "Cloud proxy returns 403 for the github archive of platformio-core; penv_setup.py overrides CA env vars with the penv certifi bundle that lacks the proxy CA",
+    "fix": "uv pip install platformio==6.1.18 + python_deps from PyPI into the penv; append /root/.ccr/ca-bundle.crt to penv certifi cacert.pem",
+    "tags": [
+      "build",
+      "platformio",
+      "pioarduino",
+      "proxy",
+      "tls",
+      "cloud"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-17T00:00:00Z"
+  },
+  {
+    "id": "bug-8669",
     "timestamp": "2026-12-17T19:30:00Z",
     "error_message": "step history restored after reboot with sign_flips 0 and last_sign 0 (test_file_round_trip_at_the_limits)",
     "file": "src/OTGW-firmware/SATcontrol.ino",
@@ -4084,7 +4103,7 @@
     "last_seen": "2026-12-17T19:30:00Z"
   },
   {
-    "id": "bug-8669",
+    "id": "bug-8670",
     "timestamp": "2026-12-17T19:30:00Z",
     "error_message": "build.sh in a claude.ai cloud session: pioarduino penv 'Failed to install Python dependencies' (uv 403 on github.com/pioarduino/platformio-core archive), then CERTIFICATE_VERIFY_FAILED downloading arduino-esp32",
     "file": "(environment) /root/.platformio/penv",

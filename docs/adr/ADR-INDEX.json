@@ -15212,6 +15212,77 @@
         "supersedes": [],
         "superseded_by": null
       }
+    },
+    {
+      "id": "ADR-353",
+      "title": "Remote telemetry upload retries with backoff up to half of the buffer time, per-unit random jitter, a spread after recovery and a rate-limited catch-up (amends ADR-317 and ADR-299)",
+      "path": "ADR-353-remote-telemetry-upload-retries-with-backoff-up-to-half-of-the-buffer-time-per-unit-random-jitter-a-spread-after-recovery-and-a-rate-limited-catch-up-amends-adr-317-and-adr-299.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-12-17",
+      "decision_summary": "Part A: the retry schedule.",
+      "topics": [
+        "backoff",
+        "catch-up",
+        "jitter",
+        "rate-limit",
+        "remote-telemetry",
+        "upload-retry"
+      ],
+      "aliases": [
+        "backoff up to half of the buffer",
+        "catch-up burst token bucket",
+        "robust upload",
+        "thundering herd after server recovery"
+      ],
+      "components": [
+        "Remote telemetry catch-up pacing",
+        "Remote telemetry upload retry schedule"
+      ],
+      "symbols": [
+        "BACKOFF_MAX_MS",
+        "BACKOFF_STEPS",
+        "backoffMs",
+        "platformHardwareRandom",
+        "REMOTE_TELEMETRY_UPLOAD_GAP_MS",
+        "remoteTelemetryBackoff",
+        "remoteTelemetryResume"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Keep every unsent record while the ring has room; the oldest entry is evicted first when the ring is full (ADR-315 unchanged).",
+          "Draw every retry wait from the per-unit generator of rule 5, with equal jitter; never from the telemetry ID.",
+          "Compute capMs from the measured append rate and the ring size; never from a constant per board.",
+          "Stop a catch-up burst at the first failure and return to the backoff ladder.",
+          "Keep the unreachable-service cap (rule 1) separate from the blocked, stopped and refresh cap of 15 minutes (rule 2)."
+        ],
+        "must_not": [
+          "Send the seed, the MAC or the schedule anywhere.",
+          "Raise the per-unit sustained rate above the proposed R or the burst above B without a new decision; the per-IP limit of the collection point is 30 a minute.",
+          "Change what is collected, the consent text or the opt-in (ADR-302, ADR-299 stay as they are).",
+          "Start a connection while the heap gate refuses."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "A host test of the schedule (pure functions in RemoteTelemetryPolicy.h, compiled by a test like tests/testremotetelemetrypolicy.py): the cap rule per measured rate, the reset rule, the token bucket, and a simulation of N = 100 units with...",
+          "The unit-side cost counted from the code and the existing telnet line seq ... HTTP ... in N ms (RemoteTelemetryDevice.h:1277).",
+          "A field row from remote telemetry after the beta: failure-to-recovery times per unit and the spread of first uploads after a shared failure."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
     }
   ],
   "relationships": [
@@ -23370,6 +23441,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-299",
+      "target": "ADR-353",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-300",
       "target": "ADR-147",
       "type": "related",
@@ -23510,6 +23587,12 @@
     {
       "source": "ADR-302",
       "target": "ADR-342",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-302",
+      "target": "ADR-353",
       "type": "related",
       "resolved": true
     },
@@ -24012,6 +24095,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-315",
+      "target": "ADR-353",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-316",
       "target": "ADR-191",
       "type": "related",
@@ -24056,6 +24145,12 @@
     {
       "source": "ADR-317",
       "target": "ADR-315",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-317",
+      "target": "ADR-353",
       "type": "related",
       "resolved": true
     },
@@ -24920,6 +25015,42 @@
     {
       "source": "ADR-352",
       "target": "ADR-340",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-353",
+      "target": "ADR-299",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-353",
+      "target": "ADR-300",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-353",
+      "target": "ADR-302",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-353",
+      "target": "ADR-315",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-353",
+      "target": "ADR-317",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-353",
+      "target": "ADR-330",
       "type": "related",
       "resolved": true
     }

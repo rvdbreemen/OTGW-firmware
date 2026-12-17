@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-17T16:15:00Z'
-updated_date: '2026-12-17T19:13:00Z'
+updated_date: '2026-12-17T21:15:00Z'
 labels:
   - sat
   - diagnostics
@@ -49,4 +49,6 @@ Gates 2026-12-17: ./build.sh --target esp32-combo --firmware: SUCCESS, 2.0.0-bet
 AC3/AC4 not possible in this session: OTGW-field-data is not in this container. Model evidence for AC4 is in TASK-3514: the ADR-320 clock path settles in 1-2 days without noise and hunts about +-0.2 around the right coefficient under an hourly random disturbance of 0.4 K/h (22-38 steps and 14-26 sign flips in 120 days). The field step history from this task decides whether real houses see that.
 
 Correction 2026-12-17: the clock-path convergence test referred to above as TASK-3514 is TASK-3515 (tests/test_sat_tuner_convergence_clock_3515.py); TASK-3514 on dev is the feature-parity epic.
+
+2026-12-17 merge of origin/dev: TASK-3515 (convergence test) is now TASK-3517 and TASK-3516 (confidence telemetry) is now TASK-3518; dev reused the old ids. The test file is tests/test_sat_tuner_convergence_clock_3517.py.
 <!-- SECTION:NOTES:END -->

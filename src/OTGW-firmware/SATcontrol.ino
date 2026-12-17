@@ -1235,10 +1235,12 @@ static bool     _pwm_waitingForFlame       = false;
 static float    _pwm_flameOffHoldSetpoint  = 0.0f;
 static uint32_t _pwm_lastOffTimeMs         = 1;    // Last PWM off-phase duration (ms); 0 = saturation (duty wants continuous ON). Read by the off_time==0 saturation guard.
 static bool     _pwm_atMaxDuty             = false; // TASK-1581: the last schedule pass was duty range 5 (the maximum duty); read by satPwmInMaxDutyRange()
-static bool     _pwm_mmRelease             = false; // TASK-2992 (entries 436/440): range 5 with the raw duty above 1.03; read by satPwmAtMaxDuty() (MM=T)
+static bool     _pwm_mmRelease             = false; // TASK-2992 (entries 436/440): range 5 with the raw duty above 1.03; read only by satPwmAtMaxDuty(), which has no caller since TASK-3143 (entry 505: no MM=T in PWM)
 static bool     _pwm_idle                  = true; // thermo-nova PWMStatus.IDLE: no ON/OFF phase since the last reset (pwm.py:92, :122-128, :179-180). Read by the cycle classifier (classifier.py:28-29, TASK-1387).
-// TASK-1581: PWM mode with the duty in range 5 (the maximum): SAT sends MM=T instead of its own MM= (entries 242, 243);
+// TASK-1581: PWM mode with the duty in range 5 (the maximum): SAT sent MM=T instead of its own MM= (entries 242, 243);
 // TASK-2992 (entries 436/440): only while the raw duty is above SAT_PWM_MM_RELEASE_DUTY (1.03).
+// TASK-3143 (entry 505) ended MM=T in PWM: this helper has no caller and satComputeMM() never returns SAT_MM_T; MM=T is sent only
+// in the hand-back (satSendRelease). Kept as the record of the old rule (TASK-3513).
 static bool satPwmAtMaxDuty() { return state.sat.eControlMode == SAT_MODE_PWM && _pwm_mmRelease; }
 // PWM mode with the duty in range 5 (continuous ON, off time 0), whatever the MM release: the diagnostics' "at the maximum".
 static bool satPwmInMaxDutyRange() { return state.sat.eControlMode == SAT_MODE_PWM && _pwm_atMaxDuty; }
@@ -4991,7 +4993,7 @@ struct SatStatusSnap {
 static const char* satTuneReasonName(uint8_t r);   // TASK-1881: defined in the satCurveTune block below
 static const SatTuneStep& satTuneHistAt(const SatTuneHist& h, uint8_t i);   // TASK-3508: defined in the satCurveTune block below
 static void satTuneHistFormat(const SatTuneHist& h, char* out, size_t n);       // TASK-3508
-static float satTuneConfidence(const SatTuneHist& h, float& settled, float& stable);   // TASK-3516
+static float satTuneConfidence(const SatTuneHist& h, float& settled, float& stable);   // TASK-3518
 
 // TASK-3277: the largest free block /api/v2/sat/status needs to start: the per-response snapshot SatStatusSnap (2640 B, DWARF of the
 // beta.550 image; the whole OTGWState copy is 2320 B of it) plus the chunked response object and one ~1.4 KB TCP window. Estimated need
@@ -5249,7 +5251,7 @@ void satSendStatusJSON()
         je.field(F("count"),      (uint32_t)sh.steps);
         je.field(F("run"),        (int32_t)sh.run);          // +k: the last k steps were raises, -k: lowers, 0: none or manual change since
         je.field(F("sign_flips"), (uint32_t)sh.flips);
-        { float st = 0.0f, sb = 0.0f; const float conf = satTuneConfidence(sh, st, sb);   // TASK-3516
+        { float st = 0.0f, sb = 0.0f; const float conf = satTuneConfidence(sh, st, sb);   // TASK-3518
           je.field(F("band_hours"), (uint32_t)sh.bandHours);
           je.field(F("settled"),    st, 2);
           je.field(F("stable"),     sb, 2);
@@ -5866,7 +5868,7 @@ void satPublishMQTT()
       bool histChanged = publishIfChangedI(F("sat/curve_tune/steps/count"),      (int32_t)tp.hist.steps, s_ct_steps, false);
       histChanged |= publishIfChangedI(F("sat/curve_tune/steps/run"),        (int32_t)tp.hist.run,   s_ct_run,   false);
       histChanged |= publishIfChangedI(F("sat/curve_tune/steps/sign_flips"), (int32_t)tp.hist.flips, s_ct_flips, false);
-      {   // TASK-3516: confidence (diagnostics only)
+      {   // TASK-3518: confidence (diagnostics only)
         static SATShadowF s_ct_conf;
         float st = 0.0f, sb = 0.0f;
         histChanged |= publishIfChangedF(F("sat/curve_tune/steps/confidence"), satTuneConfidence(tp.hist, st, sb), s_ct_conf, 0.005f, 2, false);
@@ -7621,7 +7623,7 @@ static void satTuneHistAdd(SatTuneHist& h, uint32_t at, float oldC, float newC)
   else h.run = sgn;
   h.lastSign = sgn;
   if (h.steps < 0xFFFFu) h.steps++;
-  h.bandHours = 0;   // TASK-3516: the coefficient moved, settledness starts again
+  h.bandHours = 0;   // TASK-3518: the coefficient moved, settledness starts again
   SatTuneStep& s = h.s[h.head];
   s.at = at;
   s.oldC100 = (uint16_t)floorf(oldC * 100.0f + 0.5f);
@@ -7634,16 +7636,16 @@ static void satTuneHistAdd(SatTuneHist& h, uint32_t at, float oldC, float newC)
 static void satTuneHistBreak(SatTuneHist& h)
 {
   h.run = 0;
-  h.bandHours = 0;   // TASK-3516
+  h.bandHours = 0;   // TASK-3518
 }
 
-// TASK-3516: one counted-hour decision held inside the band (reason inside_band).
+// TASK-3518: one counted-hour decision held inside the band (reason inside_band).
 static void satTuneHistNoteBandHour(SatTuneHist& h)
 {
   if (h.bandHours < 0xFFFFu) h.bandHours++;
 }
 
-// TASK-3516: confidence 0..1 = settled x stable (SATcurveTune.h). Diagnostics only.
+// TASK-3518: confidence 0..1 = settled x stable (SATcurveTune.h). Diagnostics only.
 static float satTuneConfidence(const SatTuneHist& h, float& settled, float& stable)
 {
   settled = (float)h.bandHours / (float)SAT_CT_CONF_HOURS;
@@ -7972,7 +7974,7 @@ static void satTuneRollHour(uint32_t startAgoMs)
   // (a counted hour entered it), not on every hour.
   if (d.decision == 0) {
     if (d.counted) satTuneSaveWindow();
-    if (d.counted && d.reason && strcmp_P(d.reason, PSTR("inside_band")) == 0) {   // TASK-3516: diagnostics only
+    if (d.counted && d.reason && strcmp_P(d.reason, PSTR("inside_band")) == 0) {   // TASK-3518: diagnostics only
       satTuneHistNoteBandHour(_sat_tuneHist);
       float st = 0.0f, sb = 0.0f;
       const float conf = satTuneConfidence(_sat_tuneHist, st, sb);
@@ -9466,7 +9468,7 @@ static void satControlLoopRun()
   if (hasOTCommandInterface()) {
     // TASK-1370: sent every tick. Main control block.
     satSendCS(finalSetpoint);
-    satSendMM(mmTarget);   // TASK-1581: SAT_MM_T at the maximum PWM duty, else the value above
+    satSendMM(mmTarget);   // the value above; never SAT_MM_T here since TASK-3143 (entry 505), see the comment before it (TASK-3513)
     // CH rule of Sergeant D 2026-10-23 (see satChEnableDecide in SATchEnable.h): CH=0 with CS=10 when the
     // requested setpoint is at or below the cold setpoint or the PWM OFF phase drives the CS, else CH=1.
     satSendCH(satChEnableDecide(pidOutput, satColdThreshold(), pwmDrivesSetpoint, pwmOn, _sat_tolBandOff));   // TASK-1887: band

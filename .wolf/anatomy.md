@@ -1,7 +1,7 @@
 # anatomy.md
 
-> Auto-maintained by OpenWolf. Last scanned: 2026-12-17T18:29:23.063Z
-> Files: 166 tracked | Anatomy hits: 0 | Misses: 0
+> Auto-maintained by OpenWolf. Last scanned: 2026-12-17T21:08:14.967Z
+> Files: 164 tracked | Anatomy hits: 0 | Misses: 0
 
 ## ../../../../AppData/Local/Temp/
 
@@ -16,6 +16,11 @@
 
 - `oursat-report.md` — Our SAT implementation: factual inventory (OTGW firmware 2.0.0-beta.642, branch dev) (~7660 tok)
 - `vt-report.md` — Versatile Thermostat (VTherm) 13.0.0-alpha1 (commit c269d8a): factual analysis (~5361 tok)
+
+## ../../../tmp/claude-0/s/207002660105/scratchpad/i18n/
+
+- `main_el.html` (~5377 tok)
+- `main_nl.html` (~5099 tok)
 
 ## ../../../tmp/claude-0/s/207002660105/scratchpad/report/
 
@@ -995,8 +1000,6 @@
 
 ## src/OTGW-firmware/
 
-- `SATcontrol.ino` — Declares char (~144462 tok)
-- `SATcurveTune.h` — SATcurveTune.h - TASK-1525 (ADR-205) heating curve self-tune: constants and types. (~4825 tok)
 
 ## src/OTGW-firmware/data/
 
@@ -1015,8 +1018,6 @@
 
 ## tests/
 
-- `test_sat_tune_step_history_3508.py` — TASK-3508: step history and same-direction run counter of the SAT heating curve self-tune (diagnosti (~3188 tok)
-- `test_sat_tuner_convergence_clock_3514.py` — TASK-3514: closed-loop convergence of the SAT heating curve self-tune on the ADR-320 CLOCK path. (~2684 tok)
 
 ## tests/fixtures/
 

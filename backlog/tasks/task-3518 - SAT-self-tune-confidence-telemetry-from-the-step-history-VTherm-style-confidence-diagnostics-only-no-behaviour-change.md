@@ -1,13 +1,13 @@
 ---
-id: TASK-3516
+id: TASK-3518
 title: >-
   SAT self-tune confidence telemetry from the step history (VTherm-style
   confidence, diagnostics only, no behaviour change)
 status: In Progress
 assignee:
   - '@claude'
-created_date: '2026-12-17T19:22:00Z'
-updated_date: '2026-12-17T19:36:00Z'
+created_date: '2026-12-17T21:15:00Z'
+updated_date: '2026-12-17T21:15:00Z'
 labels:
   - sat
   - self-tune
@@ -15,7 +15,7 @@ labels:
 dependencies:
   - TASK-3508
 priority: medium
-ordinal: 1439000
+ordinal: 1441000
 ---
 
 ## Description
@@ -42,4 +42,6 @@ AC1/AC3 evidence: tests/test_sat_tune_step_history_3508.py 16/16 OK (Confidence 
 AC4 evidence: ./build.sh esp32-combo 2.0.0-beta.644+dc113c3 exit 0; RAM 146052 B (44.6%), app 2309600 B of 2424832 (95.2%, build WARN above 95% slot, TASK-1955). Against beta.643 (TASK-3508 alone: app 2307739, RAM 146028): +1861 B flash, +24 B RAM. evaluate --quick: Failed 0, health 99.1%. run_tests: 516 passed, 23 failed; all 23 are in the 24-file baseline that fails on a clean HEAD worktree (test_check_orphaned_test_refs now passes), so no new failure.
 
 AC2 open: REST/MQTT output is compiled and documented (docs/api/MQTT.md, README.md, openapi.yaml) but not seen on a unit; needs a bench run by otgw-bench-tester (GET /api/v2/sat curve_tune.steps, MQTT sat/curve_tune/steps/confidence). This session has no bench access.
+
+Renumbered from TASK-3516 on 2026-12-17 (merge of origin/dev): dev gave TASK-3516 to another task while this work ran. Code comments, tests and docs now say TASK-3518; older notes in TASK-3508/3509 and the coordinator handoff still say TASK-3516.
 <!-- SECTION:NOTES:END -->

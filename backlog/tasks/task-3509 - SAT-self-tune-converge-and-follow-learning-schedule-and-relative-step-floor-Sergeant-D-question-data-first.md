@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-17T16:15:00Z'
-updated_date: '2026-12-17T20:47:00Z'
+updated_date: '2026-12-17T21:15:00Z'
 labels:
   - sat
   - self-tune
@@ -49,4 +49,6 @@ DRAFT question for Sergeant D (to be posted by the coordinator; this session has
 Register entries the question touches (numbers from ADR-319/320/260, not read in the register here): 167 (max 0.2 per change: A/B/C all stay within it), 168 (thermal lag 60-72 h: C's 48-decision settle gate is shorter than that, check), 423 (fixed step and empty window; ADR-319:55 notes Robert departed from it), 586 (step sized, max 0.2: B and C change the sizing, needs his OK), 587, 588 ('tunen zoals nu', no-clock path: untouched by A/B/C), 589 (cap 0.20 not 0.40: kept), 590, 591 (Robert B on ADR-319), 329 and 367 (ADR-260). C's 0.01 floor sits under SAT_CT_STEP_MIN 0.05; if an entry fixes 0.05 as the minimum step, C conflicts with it and the question must say so. AC1 stays open until the coordinator has checked these entries and queued the question in docs/sat/decisions/open-questions.md.
 
 2026-12-17 ~20:50 UTC: handoff with the draft question, the register-check steps and the evidence delivered to the coordinator session 'The boss' (session_01PxtYRWDutqAEYn6i5QZJDw) on Robert's 'Vraag laten posten' / 'The boss'. AC1 waits for the coordinator's register check, Q-id and Discord link.
+
+2026-12-17 merge of origin/dev: TASK-3515 (convergence test) is now TASK-3517 and TASK-3516 (confidence telemetry) is now TASK-3518; dev reused the old ids. The test file is tests/test_sat_tuner_convergence_clock_3517.py.
 <!-- SECTION:NOTES:END -->

@@ -13,6 +13,7 @@ related:
   - "ADR-299"
   - "ADR-302"
   - "ADR-315"
+  - "ADR-353"
 topics:
   - "remote-telemetry"
   - "backoff"

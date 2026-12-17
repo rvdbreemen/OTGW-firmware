@@ -176,9 +176,9 @@ struct SatTune {
 // coefficient settles or wanders (VTherm 13.0 lesson 8, docs/sat/vtherm-comparison-2026-11-13.md). A manual coefficient change
 // ends the run (run 0) but is not a step. Kept in its own small file, so the window file format (v4) does not change.
 #define SAT_CT_HIST_N        16
-#define SAT_CT_HIST_VERSION  2     // 2: band_hours added (TASK-3516); a version-1 file starts an empty history
+#define SAT_CT_HIST_VERSION  2     // 2: band_hours added (TASK-3518); a version-1 file starts an empty history
 #define SAT_CT_HIST_BUF      512   // 16 steps at the widest values are 483 bytes (host test: round trip at the limits)
-// TASK-3516: confidence telemetry (diagnostics only, the decision never reads it). confidence = settled x stable:
+// TASK-3518: confidence telemetry (diagnostics only, the decision never reads it). confidence = settled x stable:
 //   settled = min(band_hours / SAT_CT_CONF_HOURS, 1), band_hours = counted-hour decisions inside the band since the last step
 //   stable  = 1 - sign flips / pairs over the newest SAT_CT_CONF_STEPS steps of the ring (1 with fewer than 2 steps)
 // Shape after VTherm 13.0.0-alpha1 auto_tpi_manager.py confidence (a share of the data a settled learner needs); the constants are ours.
@@ -196,7 +196,7 @@ struct SatTuneHist {
   uint16_t    steps;  // tuner steps since the history began (saturating)
   uint16_t    flips;  // steps whose direction differs from the step before (saturating); a manual change in between does not count
   int8_t      lastSign;   // sign of the last tuner step (kept across a manual change, for the flip count); 0 = none
-  uint16_t    bandHours;  // TASK-3516: counted-hour decisions inside the band since the last step or manual change (saturating)
+  uint16_t    bandHours;  // TASK-3518: counted-hour decisions inside the band since the last step or manual change (saturating)
   SatTuneStep s[SAT_CT_HIST_N];
 };
 

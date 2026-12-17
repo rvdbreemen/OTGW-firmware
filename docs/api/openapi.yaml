@@ -4867,16 +4867,16 @@ components:
                   description: "Steps whose direction differs from the step before (a manual change in between does not reset this)"
                 band_hours:
                   type: integer
-                  description: "TASK-3516: counted-hour decisions inside the band since the last step or manual change"
+                  description: "TASK-3518: counted-hour decisions inside the band since the last step or manual change"
                 settled:
                   type: number
-                  description: "TASK-3516: min(band_hours / 48, 1)"
+                  description: "TASK-3518: min(band_hours / 48, 1)"
                 stable:
                   type: number
-                  description: "TASK-3516: 1 - sign flips / pairs over the newest 8 steps (1 with fewer than 2 steps)"
+                  description: "TASK-3518: 1 - sign flips / pairs over the newest 8 steps (1 with fewer than 2 steps)"
                 confidence:
                   type: number
-                  description: "TASK-3516: settled x stable, 0..1. Diagnostics only: the tuner never reads it"
+                  description: "TASK-3518: settled x stable, 0..1. Diagnostics only: the tuner never reads it"
                 history:
                   type: array
                   description: "The last 16 steps, oldest first"
