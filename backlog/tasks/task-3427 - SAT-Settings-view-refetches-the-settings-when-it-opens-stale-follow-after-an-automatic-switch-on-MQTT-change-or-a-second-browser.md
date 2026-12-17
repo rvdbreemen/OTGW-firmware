@@ -3,11 +3,11 @@ id: TASK-3427
 title: >-
   SAT Settings view refetches the settings when it opens (stale follow after an
   automatic switch-on, MQTT change or a second browser)
-status: In Progress
+status: Done
 assignee:
   - '@otgw-webui'
 created_date: '2026-12-12T00:48:27Z'
-updated_date: '2026-12-16T21:10:45Z'
+updated_date: '2026-12-17T07:37:52Z'
 labels:
   - webui
   - sat
@@ -75,4 +75,18 @@ Waiver AC2 (Robert, interactive 21:57, confirmed 21:59): "AC2 vervolgtaak voor 2
 Waiver AC1 (Robert, interactive 22:07): "AC1 en AC3 van TASK-3427 vervallen voor 2.0.0 en gaan naar 2.1.0, ik accepteer verouderde waarden tot herladen." for "One settings GET when the SAT Settings view opens (the opening points are satPageStart at v2.js:7896 and the topic click at :5552, which today draws from setData without a request). Unsaved edits survive the refetch (fetchSettings keeps them, :5220 to :5234, TASK-1318), shown by the test of AC2 with an unsaved edit of another row. The API calls in flight stay within the number the device reports (rest_max_inflight), 2 when it reports none". Risk that stays: the SAT Settings view can show stale values after opening or after SAT turns on, until the page is reloaded (Robert accepts this). Follow-up: TASK-3487 (2.1.0, no promise). Wording proposed by the coordinator as an example sentence in the chat question, adopted verbatim by Robert, interactive 22:07; the coordinator relayed it.
 
 Waiver AC3 (Robert, interactive 22:07): "AC1 en AC3 van TASK-3427 vervallen voor 2.0.0 en gaan naar 2.1.0, ik accepteer verouderde waarden tot herladen." for "The SAT page refreshes the settings model when the enabled flag turns on while the page is open: in the sat/status poll (d.enabled goes from off to on) or when the POST of the SAT header switch resolves, then exactly one settings GET (web-only trigger; no status field and no firmware change; approved by the coordinator 2026-12-12 as the reword of the earlier AC3 'status shows a different follow value'). The page test of AC2 covers it: the fake sat/enable POST flips follow on the device and the row shows on after the switch, GET count +1; a status poll that stays enabled causes no GET". Risk that stays: the SAT Settings view can show stale values after opening or after SAT turns on, until the page is reloaded (Robert accepts this). Follow-up: TASK-3487 (2.1.0, no promise). Wording proposed by the coordinator as an example sentence in the chat question, adopted verbatim by Robert, interactive 22:07; the coordinator relayed it.
+
+Waiver AC1 (Robert, interactive 22:07): "AC1 en AC3 van TASK-3427 vervallen voor 2.0.0 en gaan naar 2.1.0, ik accepteer verouderde waarden tot herladen." for "One settings GET when the SAT Settings view opens (the opening points are satPageStart at v2.js:7896 and the topic click at :5552, which today draws from setData without a request). Unsaved edits survive the refetch (fetchSettings keeps them, :5220 to :5234, TASK-1318), shown by the test of AC2 with an unsaved edit of another row. The API calls in flight stay within the number the device reports (rest_max_inflight), 2 when it reports none"
+
+Waiver AC2 (Robert, interactive 21:57): "AC2 vervolgtaak voor 2.1.0" for "Red-then-green page test, pattern tests/webui/sat-max-setpoint-3414.test.mjs (real v2.html and v2.js in headless Chrome against a fake device with synthetic data): the fake device reports follow thermostat off at page start and flips it to on after the first load; the test opens the SAT Settings view, chooses off, and the POST arrives. Red on the v2.js of origin/dev 8d3093d56 (old-vs-fix with OTGW_V2_JS or OTGW_DATA_DIR as in that test), green on the fix; the run command and its result are in the notes"
+
+Waiver AC3 (Robert, interactive 22:07): "AC1 en AC3 van TASK-3427 vervallen voor 2.0.0 en gaan naar 2.1.0, ik accepteer verouderde waarden tot herladen." for "The SAT page refreshes the settings model when the enabled flag turns on while the page is open: in the sat/status poll (d.enabled goes from off to on) or when the POST of the SAT header switch resolves, then exactly one settings GET (web-only trigger; no status field and no firmware change; approved by the coordinator 2026-12-12 as the reword of the earlier AC3 'status shows a different follow value'). The page test of AC2 covers it: the fake sat/enable POST flips follow on the device and the row shows on after the switch, GET count +1; a status poll that stays enabled causes no GET"
+
+2026-12-17 otgw-dev, the three waiver lines above repeat, in the exact form the done gate reads, the lines of 2026-12-16 (the older lines carry a trailing risk text after the closing quote, which the gate pattern does not accept). Same sentences, same times (AC2 interactive 21:57, confirmed 21:59 per the note above), same AC texts. Nothing new from Robert. Sign 2026-12-17
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+TASK-3427 closes on AC4 and AC5; AC1, AC2 and AC3 moved to TASK-3487 (milestone 2.1.0) on Robert waivers (AC2 interactive 21:57 confirmed 21:59, AC1 and AC3 interactive 22:07, lines in the notes). AC4 (opt-out reads the settings back): host test location-save-order-3427, 13 tests, red 9 of 13 on the old code and green 13 of 13, 7 of 7 mutants killed; page test tests/webui/location-optout-save-3427.test.mjs, 6 tests, GREEN 6 pass 0 fail on the lane head and RED 1 pass 5 fail against the v2.js of 276e14ebb (T7 and T7b are the AC4 cases). AC5 (save clears the opt-out first): the same two runs, T8 to T11 on the page and the host cases of the order and restore. Code on origin/dev as 45a0926c9, first in v2.0.0-beta.629 (git tag --contains). Deviations named in the 2026-12-12 note: the red run used 276e14ebb, not cd095d349 (no Location card there). Risk that stays: the SAT Settings view can show stale settings after it opens or after SAT turns on until a reload (waived by Robert). Follow-up: TASK-3487. NOT re-run today: the host test, the page test, any build or hardware.
+<!-- SECTION:FINAL_SUMMARY:END -->

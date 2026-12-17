@@ -8,7 +8,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-10T22:05:02Z'
-updated_date: '2026-12-16T20:50:24Z'
+updated_date: '2026-12-17T07:34:58Z'
 labels:
   - tooling
   - versioning
@@ -46,4 +46,6 @@ Coordinator, 2026-12-10 23:16: plan accepted. Decisions A (remove --update-all) 
 Decision of 2026-12-16, interactive 21:44 in the coordinator's CLI (option picked by Robert; the option text is the coordinator's, so this is a decision and NOT a waiver sentence): 'Voor de stable, eigen kandidaat'. The banner removal is its own candidate before the stable: own build, own bench line and own soak line of at most 60 minutes (rule below), push-freeze announced by the coordinator. His decisions A and B of the task text are still to be said by him; no code is started.
 
 Rule of Robert, 2026-12-16, interactive 21:40 (relayed by the coordinator): no validation run longer than 60 minutes (shorter is fine); anything longer is taken from remote telemetry field data. For this task: the soak of AC7 and AC9 is at most 60 minutes.
+
+2026-12-17 otgw-dev, AC7 DECISION, NO waiver. Robert, interactive 08:18 in the coordinator CLI (coordinator clock at receipt, relayed, not seen by otgw-dev), picked the option Eigen kandidaat, eigen soak van 60 min (an option pick, not a sentence of his own). Reading: the banner removal is its own candidate before stable, with its own bench run and its own soak line in the build ledger (soak at most 60 min, per the 60 minute rule of 2026-12-16), never bundled with a behaviour change. AC7 is NOT ticked and NOT waived by this note; the plan text of AC7 and AC9 stands. The task stays In Progress. Sign 2026-12-17
 <!-- SECTION:NOTES:END -->

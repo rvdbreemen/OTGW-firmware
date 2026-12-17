@@ -1,11 +1,11 @@
 ---
 id: TASK-3182
 title: 'Waived ACs of 2 Dec 2026: what would prove them'
-status: In Progress
+status: Done
 assignee:
   - '@otgw-docs'
 created_date: '2026-12-02T06:03:00Z'
-updated_date: '2026-12-16T20:36:08Z'
+updated_date: '2026-12-17T07:36:21Z'
 labels:
   - tracking
 milestone: 2.1.0
@@ -65,4 +65,16 @@ W9 TASK-3116 AC1, AC4, AC6. AC1 (oldest 1.x tag with auto-download): provable on
 Related finding (python -m pytest tests/test_beta_publish.py, 8 failed since the ledger gate of TASK-3176): I started a re-run today and stopped it after 300 s without output, so it is NOT re-run by me. Totals: provable without Robert, by a bench-tester or host run: W1, W4, W5, W9 (AC1, AC4); by a tester capture or field run: W2, W3, W8 (via TASK-3239); needs Robert's decision first: W6, W7 (and W9 AC6 only if a 1.x unit is free). Open points of AC2 of this task: Q-428a settled (entry 506), ADR-308 settled (Accepted), review guard on main and otgw-1.x.x open (W6), capture silence 13:53:36 to 14:19:01 open (W7, dropped as AC5, cause not found).
 
 Decision of 2026-12-16, interactive 21:30 in the coordinator's CLI (option picked by Robert; the option text is the coordinator's, so this is a decision and NOT a waiver sentence): 'Beide niet bouwen'. W6 (TASK-1710 AC3, the guard port to main and otgw-1.x.x) and W7 (TASK-2922 AC4, the stream watchdog on Mac sleep) are NOT built. TASK-3182 closes by reference to TASK-3482 once its table exists (TASK-3482 AC6). Residual risk, named: main and the 1.x line lack the guard; a sleeping Mac lets a long capture go silent. Waiver lines are drafted in a message to the coordinator and are not written here as Robert's words.
+
+Waiver AC1 (Robert, interactive 08:27): "TASK-3182 sluit ik af door verwijzing naar TASK-3482; wat daar niet bewezen wordt, laat ik vallen." for "Each waiver listed in the description is either proven by the evidence named there, or dropped by Robert, with the result written in the original task"
+
+Waiver AC2 (Robert, interactive 08:27): "TASK-3182 sluit ik af door verwijzing naar TASK-3482; wat daar niet bewezen wordt, laat ik vallen." for "Open points that came with the waivers are settled: the answer to Q-428a, the review guard on main and otgw-1.x.x, ADR-308 acceptance, the unexplained capture silence of 13:53:36 to 14:19:01"
+
+2026-12-17 otgw-dev, waivers AC1 and AC2 recorded. The sentence was drafted by the coordinator in the question and adopted by Robert as his own by choosing the option Waiver, zin is van mij; the time is the coordinator clock at receipt, relayed by the coordinator, not seen by otgw-dev. Risk that stays: the nine waivers of 2 Dec 2026 get no own proof unless TASK-3482 shows it. Follow-up: TASK-3482. Milestone 2.1.0. Already settled in the notes above: ADR-308 Accepted (2026-12-04), Q-428a answered (entry 506), W6 and W7 not built (decision of 2026-12-16). Not re-run today: anything. Sign 2026-12-17
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Closed 2026-12-17 on Robert waivers (interactive 08:27, AC1 and AC2, sentence quoted in the waiver lines): the task is closed by reference to TASK-3482; what is not proven there is dropped. Nothing was proven or re-run today. Per waiver the evidence and gaps are in the triage notes of 2026-12-06 and 2026-12-07 (otgw-docs) and the decision of 2026-12-16. Risk that stays: the nine waivers of 2 Dec 2026 get no own proof unless TASK-3482 shows it. Follow-up: TASK-3482.
+<!-- SECTION:FINAL_SUMMARY:END -->
