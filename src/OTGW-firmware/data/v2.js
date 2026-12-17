@@ -6980,7 +6980,7 @@
         [t('sensors.dbg_wifi_ssid'), d.ssid], [t('sensors.dbg_wifi_rssi'), d.wifirssi], [t('sensors.dbg_wifi_quality'), wifiQ]
       ]],
       [t('sensors.dbg_grp_hardware'), [
-        [t('sensors.dbg_chip_model'), d.chip_model_est], [t('sensors.dbg_chip_id'), d.chipid],
+        [t('sensors.dbg_chip_model'), (d.chip_model && d.chip_model !== 'unknown') ? d.chip_model : d.chip_model_est], [t('sensors.dbg_chip_id'), d.chipid],
         [t('sensors.dbg_core_version'), d.coreversion], [t('sensors.dbg_sdk_version'), d.sdkversion],
         [t('sensors.dbg_cpu_speed'), d.cpufreq], [t('sensors.dbg_flash_size'), d.flash_size ? fmtMB(d.flash_size) : (d.flashchipsize ? d.flashchipsize + ' MB' : undefined)],
         [t('sensors.dbg_psram'), psramStr], [t('sensors.dbg_littlefs_size'), d.LittleFSsize], [t('sensors.dbg_flash_mode'), d.flashchipmode]
@@ -6999,7 +6999,7 @@
     // false are kept (a zero counter is information); otgwsimulation is skipped as classic did.
     var CURATED = ['fwversion', 'compiled', 'picfwversion', 'picfwtype', 'picdeviceid', 'board',
       'hostname', 'ipaddress', 'macaddress', 'ssid', 'wifirssi', 'wifiquality', 'wifiquality_text',
-      'chip_model_est', 'chipid', 'coreversion', 'sdkversion', 'cpufreq', 'flash_size', 'flashchipsize',
+      'chip_model', 'module_kind', 'chip_model_est', 'chipid', 'coreversion', 'sdkversion', 'cpufreq', 'flash_size', 'flashchipsize',
       'psram_found', 'psram_size', 'psram_free', 'LittleFSsize', 'flashchipmode',
       'freeheap', 'maxfreeblock', 'hd_fragmentation_pct', 'uptime', 'bootcount', 'lastreset',
       'mqttconnected', 'ntpenable', 'ntptimezone', 'otgwsimulation'];

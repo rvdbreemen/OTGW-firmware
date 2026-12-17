@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.0-beta.649
+**  Version  : v2.0.0-beta.650
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -3874,6 +3874,20 @@ void sendDeviceInfoV2()
       if (psramMB > 0) snprintf_P(chipEst, sizeof(chipEst), PSTR("ESP32-S3FH%luR%lu"), (unsigned long)flashMB, (unsigned long)psramMB);
       else             snprintf_P(chipEst, sizeof(chipEst), PSTR("ESP32-S3FN%lu"),     (unsigned long)flashMB);
       je.field(F("chip_model_est"), chipEst);
+    }
+    {
+      // TASK-3521 (ADR-354 item 8): what the chip's eFuse says is inside its package. Unlike chip_model_est this
+      // tells a WROOM module with external flash (ESP32-S3 / ESP32-S3R8) from in-package flash (S3FN8 / S3FH4R2).
+      const PlatformModuleEfuse ef = platformReadModuleEfuse();
+      char chipModel[24];
+      platformModuleNameFrom(ef, chipModel, sizeof(chipModel));
+      je.field(F("chip_model"),         chipModel);
+      je.field(F("module_kind"),        platformModuleKindSlug(platformModuleKindFrom(ef)));
+      je.field(F("efuse_pkg"),          (int32_t)ef.pkg);
+      je.field(F("efuse_flash_cap"),    (int32_t)ef.flashCap);
+      je.field(F("efuse_flash_vendor"), (int32_t)ef.flashVendor);
+      je.field(F("efuse_psram_cap"),    (int32_t)ef.psramCap);
+      je.field(F("efuse_psram_vendor"), (int32_t)ef.psramVendor);
     }
     je.field(F("hd_fragmentation_pct"), snap->fragPct);
     je.field(F("hd_enter_low"),        snap->st.heapdiag.iEnteredLowCount);

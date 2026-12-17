@@ -1,7 +1,7 @@
 # anatomy.md
 
-> Auto-maintained by OpenWolf. Last scanned: 2026-12-17T22:00:33.407Z
-> Files: 167 tracked | Anatomy hits: 0 | Misses: 0
+> Auto-maintained by OpenWolf. Last scanned: 2026-12-17T22:22:06.050Z
+> Files: 171 tracked | Anatomy hits: 0 | Misses: 0
 
 ## ../../../../AppData/Local/Temp/
 
@@ -1000,6 +1000,7 @@
 
 ## src/OTGW-firmware/
 
+- `restAPI.ino` — include <string.h> (~75819 tok)
 
 ## src/OTGW-firmware/data/
 
@@ -1007,6 +1008,8 @@
 ## src/libraries/Platform/src/
 
 - `boards.h` — Declares slug (~6271 tok)
+- `module_kind.h` — module_kind.h: what the ESP32-S3 eFuse says is inside the chip package (TASK-3521, ADR-354 item 8). (~1115 tok)
+- `platform_esp32.h` — ifndef PLATFORM_ESP32_H (~17563 tok)
 
 ## src/libraries/SimpleTelnet/src/
 
@@ -1020,6 +1023,7 @@
 ## tests/
 
 - `test_board_profile_diyless.py` — TASK-3522 (ADR-354): a DIYLESS board (LOLIN S3 Mini with the DIYLESS OpenTherm shields) is a board o (~3129 tok)
+- `test_platform_module_kind.py` — TASK-3521 (ADR-354 item 8): the ESP32-S3 module type comes from eFuse, not from the flash and PSRAM (~1907 tok)
 - `test_sat_tune_step_history_3508.py` — TASK-3508: step history and same-direction run counter of the SAT heating curve self-tune (diagnosti (~4418 tok)
 
 ## tests/fixtures/

@@ -60,7 +60,8 @@ CASES = {
     # codes outside the table are unknown, never guessed
     "bad_flash_code":   ((0, 3, 1, 0, 0), ("unknown", "unknown", 0, 0)),
     "bad_psram_code":   ((0, 0, 0, 5, 1), ("unknown", "unknown", 0, 0)),
-    "bad_pkg":          ((2, 2, 1, 2, 1), ("unknown", "unknown", 0, 0)),
+    # an unknown package makes kind and name unknown; the capacity codes stay valid on their own
+    "bad_pkg":          ((2, 2, 1, 2, 1), ("unknown", "unknown", 4, 2)),
 }
 
 DRIVER = r"""
