@@ -1194,7 +1194,7 @@ When SAT is enabled, the firmware also auto-discovers diagnostic sensor entities
 
 The entity ids follow the naming of the other SAT sensors, for example `sensor.<device name>_sat_power`. See section 5.20 for the settings.
 
-State-only topics (published and retained, but without a Home Assistant entity; use them from Node-RED, Homey or another MQTT client):
+State-only topics (published and retained, but without a Home Assistant entity; use them from Node-RED, [Homey](#413-homey) or another MQTT client):
 
 | Topic suffix | Description |
 |---|---|
@@ -1396,6 +1396,12 @@ Everything works through the panel, the live OpenTherm log included.
 > when you can.
 
 ---
+
+### 4.13 Homey
+
+For Homey Pro there is the OTGW app: https://homey.app/en-us/app/com.gruijter.otgw
+It uses the same MQTT broker as Home Assistant, so both can run at the same time.
+Questions and support: https://community.homey.app/t/77190
 
 ---
 
