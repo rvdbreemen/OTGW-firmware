@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : SATtypes.h
-**  Version  : v2.0.0-beta.642
+**  Version  : v2.0.0-beta.643
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -575,7 +575,7 @@ struct SATSection {
   float    fModSupOffset      = 1.0f;   // Modulation suppression offset (°C below setpoint)
   float    fDhwSetpoint       = 0.0f;   // DHW setpoint (0=inactive, 30-60°C)
   float    fMaxTSetUser       = 0.0f;   // TASK-1373: user Max flow setpoint (MaxTSet) °C, 0 = not chosen (SAT uses its default and sends no SH=)
-  float    fMinStartSetpoint  = SAT_MINSTART_DEFAULT;   // TASK-3269 (entries 561, 595, 596): lowest control setpoint at which the boiler starts, °C, 10-80, default 22; floors the CS only until the flame lights (not wired into the control yet)
+  float    fMinStartSetpoint  = SAT_MINSTART_DEFAULT;   // TASK-3269 (entries 561, 595, 596): lowest control setpoint at which the boiler starts, °C, 10-80, default 22; floors the CS only until the flame lights (used by satMinStartFloor() and satPreFlameCarryFloor() in SATcontrol.ino, TASK-3513)
   bool     bDhwEnabled        = false;  // Enable DHW control in standalone/fallback mode
   bool     bDhwEnable         = true;   // TASK-516: master DHW enable (HW= command). Only acted on when boiler reports MsgID 3 HB3=1 (storage tank). Default true keeps boiler-default DHW enabled.
   bool     bPushSetpoint      = false;  // Push SAT target to thermostat display (TC= command)

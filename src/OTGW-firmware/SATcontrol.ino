@@ -1235,10 +1235,12 @@ static bool     _pwm_waitingForFlame       = false;
 static float    _pwm_flameOffHoldSetpoint  = 0.0f;
 static uint32_t _pwm_lastOffTimeMs         = 1;    // Last PWM off-phase duration (ms); 0 = saturation (duty wants continuous ON). Read by the off_time==0 saturation guard.
 static bool     _pwm_atMaxDuty             = false; // TASK-1581: the last schedule pass was duty range 5 (the maximum duty); read by satPwmInMaxDutyRange()
-static bool     _pwm_mmRelease             = false; // TASK-2992 (entries 436/440): range 5 with the raw duty above 1.03; read by satPwmAtMaxDuty() (MM=T)
+static bool     _pwm_mmRelease             = false; // TASK-2992 (entries 436/440): range 5 with the raw duty above 1.03; read only by satPwmAtMaxDuty(), which has no caller since TASK-3143 (entry 505: no MM=T in PWM)
 static bool     _pwm_idle                  = true; // thermo-nova PWMStatus.IDLE: no ON/OFF phase since the last reset (pwm.py:92, :122-128, :179-180). Read by the cycle classifier (classifier.py:28-29, TASK-1387).
-// TASK-1581: PWM mode with the duty in range 5 (the maximum): SAT sends MM=T instead of its own MM= (entries 242, 243);
+// TASK-1581: PWM mode with the duty in range 5 (the maximum): SAT sent MM=T instead of its own MM= (entries 242, 243);
 // TASK-2992 (entries 436/440): only while the raw duty is above SAT_PWM_MM_RELEASE_DUTY (1.03).
+// TASK-3143 (entry 505) ended MM=T in PWM: this helper has no caller and satComputeMM() never returns SAT_MM_T; MM=T is sent only
+// in the hand-back (satSendRelease). Kept as the record of the old rule (TASK-3513).
 static bool satPwmAtMaxDuty() { return state.sat.eControlMode == SAT_MODE_PWM && _pwm_mmRelease; }
 // PWM mode with the duty in range 5 (continuous ON, off time 0), whatever the MM release: the diagnostics' "at the maximum".
 static bool satPwmInMaxDutyRange() { return state.sat.eControlMode == SAT_MODE_PWM && _pwm_atMaxDuty; }
@@ -9234,7 +9236,7 @@ static void satControlLoopRun()
   if (hasOTCommandInterface()) {
     // TASK-1370: sent every tick. Main control block.
     satSendCS(finalSetpoint);
-    satSendMM(mmTarget);   // TASK-1581: SAT_MM_T at the maximum PWM duty, else the value above
+    satSendMM(mmTarget);   // the value above; never SAT_MM_T here since TASK-3143 (entry 505), see the comment before it (TASK-3513)
     // CH rule of Sergeant D 2026-10-23 (see satChEnableDecide in SATchEnable.h): CH=0 with CS=10 when the
     // requested setpoint is at or below the cold setpoint or the PWM OFF phase drives the CS, else CH=1.
     satSendCH(satChEnableDecide(pidOutput, satColdThreshold(), pwmDrivesSetpoint, pwmOn, _sat_tolBandOff));   // TASK-1887: band
