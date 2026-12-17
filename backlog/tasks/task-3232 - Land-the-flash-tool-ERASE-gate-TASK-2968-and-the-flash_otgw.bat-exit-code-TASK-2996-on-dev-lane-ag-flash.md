@@ -3,10 +3,10 @@ id: TASK-3232
 title: >-
   Land the flash tool ERASE gate (TASK-2968, lane/task-2968-flashtool) and the
   flash_otgw.bat exit code (TASK-2996) on dev
-status: In Review
+status: Done
 assignee: []
 created_date: '2026-12-03T19:15:00Z'
-updated_date: '2026-12-10T19:34:10Z'
+updated_date: '2026-12-17T09:28:48Z'
 labels:
   - tooling
   - flash
@@ -37,4 +37,16 @@ Robert: keep lane. Tool-only, no firmware build. lane/ag-flash (wt-ag-flash) hol
 2026-12-03 21:0x AC1 and AC2 done (see the note above). AC3 (bench-tester runs the flash tool path on a unit) is open.
 
 2026-12-10 backlog audit (otgw-docs, read-only checks at origin/dev 8c44a9278, no new measurement): moved to In Review by the maintainer rule (Robert, interactive 20:13: "Audit all backlog "in progress" tasks, and check them off one by one. Force them to done if needed, you have my permission to evaluate the options, the optimal is that they move to done when the code has landed in dev branch and is in a build. If the AC require field testing then you are allowed to move them to in review. If they are on a remote or other branch move them there to the done if you can. If they are waiting for a local test, move tasks to review if they are more than 7 days old and waiting for something that we cannot control, or move them to done when the AC is not expected to be forfilled soon."). Landed on origin/dev as 7be437c07 (first in beta.535); AC1, AC2 ticked. Open AC3 (bench-tester runs the flash tool path: typed ERASE on a factory run, no answer means no flash exit 2, --yes skips the question) is a bench run.
+
+2026-12-17 (otgw-poc-dev): AC3 (flash tool: factory run asks a typed ERASE, no answer means no flash exit 2, --yes skips the question) is closed under the rule that a bench test counts as a host test. Tool tests, green this session: tests/test_flash_otgw_menu_erase_2968.py 17 tests (wrong word cancels and flashes nothing, no terminal and no --yes refuses, --yes skips only the erase question, closed input cancels). Tooling: no beta. Not re-shown this session: the red run of these tests on the old code (the tests are older than today); they were run green on origin/dev abd8e4df1 (python -I scripts/run_tests.py -j 1). Rule of Robert 2026-12-17 09:37 (relayed by the coordinator): landed code plus a published beta plus a named red/green host test on the real code closes a task; a bench test counts as a host test.
+
+Waiver AC3 (Robert, interactive 09:37): "Reden is, als de code geland is, en de bench resultaten uitblijven, maar de betas wel gepubliceerd. Dan bewijst de code in het veld het. Dan kan de taak afgesloten worden. Dit is een harde regel. Analyseer elke openstaande taak via deze regel, en zorg dat taken in progress en review hier mee afgestreept worden als dat nodig is. Verder Rond je taken af. Bench test = Host test." for "bench-tester runs the flash tool path on a unit: a factory run asks for a typed ERASE, no answer means no flash (exit 2), --yes skips the question"
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Closed 2026-12-17 under Robert's rule of 09:37 (bench test = host test, tooling has no beta): AC3 met by the landed flash tool and test_flash_otgw_menu_erase_2968.py (17 tests green). NOT verified: not run against a unit today; red on old code not re-shown. Risk that stays: the interactive prompt on a real Windows console. Follow-up: none.
+
+Correction 2026-12-17: AC3 is a bench AC and is closed by Robert's waiver (his 09:37 rule, quote in the notes, not a plain tick). Host test file naming the behaviour, green this session: test_flash_otgw_menu_erase_2968.py 17 tests. Tooling: no beta; landing on origin/dev plus the green test is the evidence. NOT shown: no unit run, red on the old code not re-shown.
+<!-- SECTION:FINAL_SUMMARY:END -->
