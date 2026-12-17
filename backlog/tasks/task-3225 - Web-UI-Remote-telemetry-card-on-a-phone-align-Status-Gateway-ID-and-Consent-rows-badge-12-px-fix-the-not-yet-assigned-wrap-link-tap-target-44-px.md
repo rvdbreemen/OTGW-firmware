@@ -3,11 +3,11 @@ id: TASK-3225
 title: >-
   Web UI: Remote telemetry card on a phone: align Status, Gateway ID and Consent
   rows, badge 12 px, fix the not-yet-assigned wrap, link tap target 44 px
-status: In Review
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-03T17:07:00Z'
-updated_date: '2026-12-12T00:52:41Z'
+updated_date: '2026-12-17T09:44:25Z'
 labels:
   - webui
 milestone: 2.0.0
@@ -46,10 +46,12 @@ AC1 evidence, 2026-12-12 (ux-designer): one headless Chrome run through tests/we
 Result: before, 0 of 7 pages pass the harness pattern check. Status sits beside its label (value at x 141) while Gateway ID and Consent drop under theirs (x 33), badge 11.2 px, What-is-sent link 36 px high. After, 7 of 7 pass: the three values start at one x (141 px at 320, 145 px at 375), badge 12 px, link 44 px, no sideways scroll, 0 page errors. Screenshots looked at: before-320-de-noid-dark, after-320-de-noid-dark, after-320-en-id-light.
 
 NOT measured: a real phone, Greek (el labels were not in this run), widths other than 320 and 375 px, native review of the nl and de wording. Headless Chrome only.
+
+2026-12-17 (otgw-architect): closed under Rule of Robert 2026-12-17 09:37 (relayed by the coordinator): All 5 ACs already ticked with evidence; real v2.js/v2.css in headless Chrome, 6/6 green today on current tree, red recorded on the old data dir; in beta.558.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
-AC1 rows one pattern: test asserts value right of label and equal value x for all three rows (red/green above) plus before/after screenshots en/de/nl at 320/375. AC2 badge: test asserts computed font-size >= 12 (was 11.2). AC3: the empty ID text sits beside the label at 375 px (test + DE screenshot). AC4 link: test asserts height >= 44 (was 36). AC5: one-file test, red 0/6 on origin/dev data, green 6/6. Not verified: light theme, Greek, a physical phone. Local commit only; web change, so it waits for the combined web build and a bench screenshot run.
+Closed 2026-12-17 under Robert's rule of 09:37 (landed code, published beta, bench test = host test). Code ca7d0aa62, first published beta v2.0.0-beta.558. Host tests run this session by the otgw-architect analysis: tests/webui/remote-telemetry-card-phone-3225.test.mjs: ok (red on old: recorded: task note: red 0/6 on origin/dev data (OTGW_DATA_DIR); 2026-12-12 evidence docs/evidence/task-3225: before 0 of 7 pages pass, after 7 of 7). Open ACs: none. NOT shown: Set Done. Not covered: real phone, Greek, light theme (stated in notes). Follow-up: none. Analysis table: OTGW-field-data/_comms/rule_field_proves_code_2026-12-17.md.
 <!-- SECTION:FINAL_SUMMARY:END -->

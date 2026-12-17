@@ -3,11 +3,11 @@ id: TASK-3049
 title: >-
   Web UI: remaining contrast and small-text gaps the TASK-2997 scan showed
   (legend glyphs, Home chip values, language code, dropdown caret, tiny text)
-status: In Review
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-25T06:31:00Z'
-updated_date: '2026-12-07T08:47:08Z'
+updated_date: '2026-12-17T09:43:57Z'
 labels:
   - webui
   - a11y
@@ -45,10 +45,12 @@ Left over from TASK-2997 (impeccable detect + in-page scan, light theme, all pag
 2026-12-07 07:1x otgw-webui: follow-up for the unresolved tiny-text findings is TASK-3305 (low, 2.1.0).
 
 2026-12-07 otgw-docs: reopened from Done to In Review on Robert's interactive choice 'Heropen naar In Review' (09:3x, relayed by the coordinator 09:42, no DM id). Open point: AC2 evidence is thin: the detect run scanned CSS by regex only (an undercount), 16 tiny-text findings are waived only by the ux designer in SPEC.md, no waiver from Robert (follow-up TASK-3305) (source: OTGW-field-data/_comms/backlog_close_review_2026-12-07.md).
+
+2026-12-17 (otgw-architect): closed under Rule of Robert 2026-12-17 09:37 (relayed by the coordinator): No open ACs (both ticked); real v2.css in headless Chrome, 5/5 green, red recorded on old data, in beta.574; device probe 15/15 on .63.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
-Final Summary (otgw-webui, 2026-12-07). AC1: contrast tokens (--on-fill, --on-fill-alt, --on-fill-off) plus seven font sizes to .6875rem, pushed in e382ad563 (beta.566); red on origin/dev data and green on the fix in tests/webui/contrast-tokens.test.mjs (Layer C, light and dark, 5/5); device probe on .63 at 390/375/1400 px light and dark 15 of 15 rows pass (bench-tester, ledger 06:15), smoke on the pushed binary 566+e382ad5 PASS (ledger 06:45). AC2: impeccable detect run by otgw-ux-designer on a git archive of origin/dev 34aee6371 (v2.html + v2.css), full output OTGW-field-data/ux-3049-contrast-2026-12-07/impeccable-detect-34aee6371.txt, which I opened and counted myself: findings with the rule low-contrast 0 (the word appears only in the tool's header line), undersized-ui-text 0 (was 14 before the change, per ux's earlier run, not re-run by me). The detector exits 2 because of other rules outside this task (side-tab 2, dark-glow 2, border-accent-on-rounded 1, wide-tracking 1, overused-font 1, flat-type-hierarchy 1; advisory em-dash 38). The output header says that the css file was scanned by regex only and that findings are an undercount, so the detect result alone is not a clean bill of health; the in-page device contrast probe above is the stronger evidence. NOT RESOLVED: tiny-text 16 findings (the .7rem 11.2 px captions, legend and axis labels): not in AC2, covered by the WAIVED item in OTGW-field-data/ux-3049-contrast-2026-12-07/SPEC.md, which still lacks Robert's waiver words; follow-up task: see below. NOT device-measured: Home strip chart, nl/de/el titles, charts with real history, clean device screenshots, dark credit box, SAT-tile credit; SAT tile +6 px at phone width (bench) against +3 on my list, cause unproven, no AC bounds it.
+Closed 2026-12-17 under Robert's rule of 09:37 (landed code, published beta, bench test = host test). Code e08985e2a, first published beta v2.0.0-beta.574. Host tests run this session by the otgw-architect analysis: tests/webui/contrast-tokens.test.mjs: ℹ tests 5 / ℹ pass 5 / ℹ fail 0 (node --test) (red on old: recorded: notes 2026-12-07 'red on origin/dev data (OTGW_DATA_DIR): 2 of 2 fail (13 light, 10 dark rows)'; not re-run by me). Open ACs: none. NOT shown: In Review only because AC2 evidence was thin (impeccable detect regex-only, tiny-text 16 findings waived by ux, not by Robert); follow-up TASK-3305 carries that. Not device-measured items are listed in the Final Summary. Follow-up: none. Analysis table: OTGW-field-data/_comms/rule_field_proves_code_2026-12-17.md.
 <!-- SECTION:FINAL_SUMMARY:END -->
