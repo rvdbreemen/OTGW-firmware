@@ -15,6 +15,7 @@ related:
   - "ADR-326"
   - "ADR-337"
   - "ADR-342"
+  - "ADR-353"
 topics:
   - "remote telemetry"
   - "privacy"

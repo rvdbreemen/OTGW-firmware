@@ -12,6 +12,7 @@ superseded_by: null
 related:
   - "ADR-317"
   - "ADR-336"
+  - "ADR-353"
 topics:
   - "remote-telemetry"
   - "consent"
