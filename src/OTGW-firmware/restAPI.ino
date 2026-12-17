@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.0-beta.639
+**  Version  : v2.0.0-beta.640
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -1740,6 +1740,10 @@ static void handleSAT(const char words[][API_WORD_LEN], uint8_t wc, HTTPMethod m
     } else if (strcasecmp_P(settingName, PSTR("max_setpoint")) == 0) {
       if (!satMaxTSetInputOk(strtof(val, nullptr))) { sendApiError(400, F("max_setpoint must be 0 (not chosen) or 20 to 80")); return; }
       updateSetting("SATmaxsetpoint", val); handled = true;   // TASK-1373: user Max flow setpoint (MaxTSet), 0 = not chosen
+    } else if (strcasecmp_P(settingName, PSTR("min_start_setpoint")) == 0) {   // TASK-3269 (entry 561): 10 to 80, default 22
+      const float msv = strtof(val, nullptr);
+      if (!(msv >= (float)SAT_MINSTART_MIN && msv <= (float)SAT_MINSTART_MAX)) { sendApiError(400, F("min_start_setpoint must be 10 to 80")); return; }
+      updateSetting("SATminstartsetpoint", val); handled = true;
     } else if (strcasecmp_P(settingName, PSTR("dhw_enabled")) == 0) {
       updateSetting("SATdhwenabled", val); handled = true;
     } else if (strcasecmp_P(settingName, PSTR("dhw_enable")) == 0) {
@@ -2574,6 +2578,7 @@ static void handleDebugDump(const char words[][API_WORD_LEN], uint8_t wc, HTTPMe
     je.field(F("settings.sat.mqtt_fallback"), settings.sat.bMqttFallback);
     je.field(F("settings.sat.dhw_setpoint"), settings.sat.fDhwSetpoint);
     je.field(F("settings.sat.user_max_setpoint"), settings.sat.fMaxTSetUser);
+    je.field(F("settings.sat.min_start_setpoint"), settings.sat.fMinStartSetpoint);   // TASK-3269
     je.field(F("settings.sat.dhw_enabled"), settings.sat.bDhwEnabled);
     je.field(F("settings.sat.dhw_enable"), settings.sat.bDhwEnable);
     je.field(F("settings.sat.window_detection"), settings.sat.bWindowDetection);
@@ -4800,6 +4805,7 @@ void sendDeviceSettings()
     char tmpBuf[8];
     dtostrf(settings.sat.fDhwSetpoint,             1, 1, tmpBuf); addNum(F("satdhwsetpoint"),      tmpBuf, "f", 0, SAT_DHW_SETPOINT_MAX);
     dtostrf(settings.sat.fMaxTSetUser,             1, 1, tmpBuf); addNum(F("satmaxsetpoint"),      tmpBuf, "f", 0, SAT_MAXTSET_MAX);
+    dtostrf(settings.sat.fMinStartSetpoint,        1, 1, tmpBuf); addNum(F("satminstartsetpoint"), tmpBuf, "f", SAT_MINSTART_MIN, SAT_MINSTART_MAX);   // TASK-3269
     dtostrf(settings.sat.fFlameOffOffset,          1, 1, tmpBuf); addNum(F("satflameoffset"),      tmpBuf, "f", 0, 30);
     dtostrf(settings.sat.fFlowOffset,              1, 1, tmpBuf); addNum(F("satflowoffset"), tmpBuf, "f", 0.5f, 10.0f);
     dtostrf(settings.sat.fModSupDelay,             1, 1, tmpBuf); addNum(F("satmodsupdelay"),      tmpBuf, "f", 0, 120);
@@ -4926,6 +4932,7 @@ static const char* const PROGMEM knownSettings[] = {
   "satfireplace", "satflameoffset", "satflowoffset", "satflushtreshold", "satfollowthermostat",
   "satinterval", "satmanufacturer", "satmaxconsumption", "satmaxsetpoint", "satmaxpressdrop", "satmaxpressure",
   "satminconsumption", "satminpressure",
+  "satminstartsetpoint",  // TASK-3269
   "satmodsupdelay", "satmodsupoffset", "satmqttfallback", "satmultiarea", "satmultiareacount",
   "satovershootprotection", "satpresetactivity", "satpresetaway", "satpresetcomfort", "satpreseteco",
   "satpresethome", "satpresetsleep",  // TASK-1254: activity/home/sleep had GET + dispatch but were POST-blocked

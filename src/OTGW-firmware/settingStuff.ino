@@ -1,7 +1,7 @@
 /*
 ***************************************************************************  
 **  Program  : settingsStuff
-**  Version  : v2.0.0-beta.639
+**  Version  : v2.0.0-beta.640
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -425,6 +425,7 @@ bool writeSettings(bool show)
   writeJsonFloatKV(file, F("SATmodsupoffset"), settings.sat.fModSupOffset);
   writeJsonFloatKV(file, F("SATdhwsetpoint"), settings.sat.fDhwSetpoint);
   writeJsonFloatKV(file, F("SATmaxsetpoint"), settings.sat.fMaxTSetUser);
+  writeJsonFloatKV(file, F("SATminstartsetpoint"), settings.sat.fMinStartSetpoint);   // TASK-3269
   writeJsonBoolKV(file, F("SATdhwenabled"), settings.sat.bDhwEnabled);
   writeJsonBoolKV(file, F("SATdhwenable"), settings.sat.bDhwEnable);
   writeJsonBoolKV(file, F("SATpushsetpoint"), settings.sat.bPushSetpoint);
@@ -1393,6 +1394,7 @@ void updateSetting(const char *field, const char *newValue)
   else if (strcasecmp_P(field, PSTR("SATmodsupoffset")) == 0)   settings.sat.fModSupOffset = clampSettingFloat(newValue, settings.sat.fModSupOffset, 0.0f, 5.0f);
   else if (strcasecmp_P(field, PSTR("SATdhwsetpoint")) == 0)    settings.sat.fDhwSetpoint = clampSettingFloat(newValue, settings.sat.fDhwSetpoint, 0.0f, (float)SAT_DHW_SETPOINT_MAX);
   else if (strcasecmp_P(field, PSTR("SATmaxsetpoint")) == 0)    settings.sat.fMaxTSetUser = parseMaxTSetUser(newValue, settings.sat.fMaxTSetUser);
+  else if (strcasecmp_P(field, PSTR("SATminstartsetpoint")) == 0) settings.sat.fMinStartSetpoint = clampSettingFloat(newValue, settings.sat.fMinStartSetpoint, 10.0f, (float)SAT_MINSTART_MAX);   // TASK-3269: 10.0f is SAT_MINSTART_MIN (tests/test_sat_min_start_setpoint_3269.py keeps them equal)
   else if (strcasecmp_P(field, PSTR("SATdhwenabled")) == 0)     settings.sat.bDhwEnabled = EVALBOOLEAN(newValue);
   else if (strcasecmp_P(field, PSTR("SATdhwenable")) == 0) {
     // TASK-516: master DHW enable. Persist always; only emit HW= when boiler

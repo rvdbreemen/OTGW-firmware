@@ -33,7 +33,7 @@ STUBS = r"""
 #include <cstdlib>
 #define SAT_MIN_SETPOINT 10.0f
 struct SatSettings { float fFlowOffset = 2.0f; float fModSupOffset = 1.0f; float fFlameOffOffset = 18.0f; float fModSupDelay = 20.0f;
-                     bool bOvershootProtection = true; };
+                     float fMinStartSetpoint = 22.0f; bool bOvershootProtection = true; };
 struct Settings { SatSettings sat; };
 static Settings settings;
 struct SatState { bool bDhwActive = false; }; struct State { SatState sat; }; static State state;
@@ -57,7 +57,8 @@ int main(int argc, char** argv) {
   const float req = 50.0f;
   float prev = 0.0f;                                           // the first computation after an ignition
   // modes 0-2: flame on from t = 0. Modes 3-6 (TASK-1942): flame off until t = 30 s, CH flame-on edge at t = 30 s;
-  // 3 return 30 known, 4 a boiler without a return temperature, 5 overshoot protection off, 6 hot water active.
+  // 3 return 30 known, 4 a boiler without a return temperature, 5 overshoot protection off, 6 hot water active,
+  // 7 (TASK-3269) no return temperature yet and not a no-return boiler yet: the entry-263 start-up window (no hold, previous CS).
   const bool late = mode >= 3;
   if (mode == 4) g_noret = true;
   if (mode == 3 || mode == 5 || mode == 6) g_ret = 30.0f;
@@ -93,6 +94,10 @@ def build_cpp(src: str) -> str:
     const = m.group(0) if m else ""
     h = src.index("static float satPwmFlameOffHold(float maxSetpoint)")   # TASK-1942: the real PWM flame-off hold
     hold = src[h:src.index("\n}\n", h) + 3]
+    # TASK-3269: the pre-flame floor helper (absent in a source from before it); its setting is declared in STUBS
+    f = src.find("static float satMinStartFloor(")
+    if f != -1:
+        hold += "\n" + src[f:src.index("\n}\n", f) + 3]
     call = "satContinuousSetpoint(req, prev)" if new else "satApplyContinuous(req, prev)"
     return STUBS.replace("@CONST@", const).replace("@HOLD@", hold).replace("@SPAN@", span).replace("@CALL@", call)
 

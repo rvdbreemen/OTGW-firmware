@@ -133,6 +133,7 @@ static const char SETTINGS_HELP_JSON[] PROGMEM = R"json({
 "satsolarfreezeint":"Meant to freeze the PID integral during solar gain. The firmware freezes it regardless.",
 "satmaxmodulation":"Highest relative modulation SAT sends to the boiler (MM=), 0 to 100 %. Default 100.",
 "satexternaltemp":"Use an indoor temperature sent to SAT, by MQTT (<prefix>/set/<node>/sat/indoor_temp, e.g. 20.8) or REST (POST /api/v2/sat/externaltemp). Expires after Sensor max age.",
+"satminstartsetpoint":"Lowest control setpoint at which the boiler starts. Until the flame lights SAT sends at least this; the PWM OFF phase still sends 10. Not applied before the flame: in the first minutes after boot, with PWM overshoot protection off, or while the flow temperature is unknown. 10 to 80, default 22.",
 "satpwmswitchmargin":"Flow above the PID setpoint plus this margin for 60 s switches from continuous to PWM; the same margin decides whether a finished heating cycle counts as an overshoot. 0.5 to 5 °C, default 3.0 (as the reference SAT).",
 "satboilercapacity":"Boiler heat output in kW, 1 to 100. Default 24. SAT power = modulation x this.",
 "satdhwcapacity":"Heat output in kW used while hot water runs. 0 uses the boiler capacity.",

@@ -42,7 +42,7 @@ test('R1 structure: one static SAT rail with its own landmark label, six items, 
   } finally { await h.close(); }
 });
 
-test('R2 content: every topic shows exactly the cards and rows of the proposal, counts add up to the 72 rows of the old page without the Location row', async () => {
+test('R2 content: every topic shows exactly the cards and rows of the proposal, counts add up to the 73 rows (the 72 of the page without the Location row plus the minimum start setpoint, TASK-3269)', async () => {
   const { h } = await page(makeSettings());
   try {
     await openSat(h);
@@ -62,7 +62,7 @@ test('R2 content: every topic shows exactly the cards and rows of the proposal, 
       assert.equal(s.rows, t.count, t.id + ' rows on screen');
       total += s.rows;
     }
-    assert.equal(total, 72, 'the six topics hold the 73 rows the old page showed, minus the Location row (the Settings Location card since TASK-3346)');
+    assert.equal(total, 73, 'the six topics hold the 73 rows the old page showed, minus the Location row (the Settings Location card since TASK-3346), plus the minimum start setpoint (TASK-3269)');
     assert.deepEqual(h.exceptions, [], 'no page exception');
   } finally { await h.close(); }
 });

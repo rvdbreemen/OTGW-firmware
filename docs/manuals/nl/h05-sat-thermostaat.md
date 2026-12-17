@@ -137,6 +137,7 @@ De integraalterm gebruikt een **symmetrische clamp** `[-curveValue, +curveValue]
 | Parameter | Standaard | Bereik | Omschrijving |
 |---|---|---|---|
 | `satmaxsetpoint` | `65.0` | 30-80 C | Maximaal toegestaan setpoint (veiligheidsplafond) |
+| `satminstartsetpoint` | `22.0` | 10-80 C | Minimaal startsetpoint: het laagste regelsetpoint waarmee de ketel start. Tot de vlam brandt stuurt SAT minstens deze waarde; de PWM-UIT-fase blijft 10 sturen. Vóór de vlam werkt het niet in drie gevallen: in de eerste minuten na het opstarten zolang de retourtemperatuur nog niet bekend is, met de PWM-beveiliging tegen doorschieten uit, en zolang de aanvoertemperatuur onbekend is |
 | `satflameoffoffset` | 18.0 | 0-30 C | Alleen in de PWM-AAN-fase: zolang de vlam nog niet brandt, is het setpoint de retourtemperatuur + deze offset. Niet in continue modus en niet in de PWM-UIT-fase |
 | `satpwmswitchmargin` | `3.0` | 0.5-5 C | De ene overshoot-marge. Continu naar PWM: de aanvoer blijft 60 s lang op of boven het gevraagde PID-setpoint + marge. Ook de marge van de cyclusklasse OVERSHOOT aan het einde van een cyclus. Een opgeslagen 1,5 of 2,0 (de oude standaardwaarden) wordt eenmalig 3,0; elke andere waarde die je zelf instelde blijft staan |
 | `satmodsupdelay` | `20.0` | 0-60 s | Modulatie-onderdrukkingsvertraging |

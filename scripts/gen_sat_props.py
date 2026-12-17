@@ -71,6 +71,7 @@ DESC = {
  "window_detection": "Open-window detection enabled",
  "push_setpoint": "Setpoint pushed to boiler this cycle",
  "flame_off_offset": "Flame-off setpoint offset (C)",
+ "min_start_setpoint": "Minimum start setpoint (C)",
  "overshoot_protection": "PWM overshoot protection: CS override in the PWM phases",
  "follow_thermostat": "SAT target follows the thermostat room setpoint",
  "curve_self_tune": "Heating curve self-tune enabled (ADR-205): coefficient changes by 0.1 at most once a day",

@@ -114,6 +114,8 @@ static void satHandleControlMode(const char*) {}
 static void satHandlePreset(const char*) {}
 static void satHandleHeatingMode(const char*) {}
 static bool satMaxTSetInputOk(float) { return true; }
+#define SAT_MINSTART_MIN 10   // TASK-3269: the range the min_start_setpoint dispatch checks
+#define SAT_MINSTART_MAX 80
 static bool satBoilerHardwarePresent() { return false; }
 #define EVALBOOLEAN(x) (x[0] == '1')
 """

@@ -65,7 +65,7 @@ static void satNarratef_P(const char *fmt, ...) {   // SAT log sink: one "N <tex
 #define SAT_QUIRK_IMMERGAS_TP 0x02
 enum { SAT_MODE_OFF = 0, SAT_MODE_CONTINUOUS = 1, SAT_MODE_PWM = 2 };
 typedef int SATControlMode;
-struct SatSettings { @FORCEFIELD@ @AUTOFIELD@ float fPwmSwitchMargin=3.0f; bool bEnabled=true, bOvershootProtection=true, bSolarGainEnable=false, bSummerSimmer=false, bSimulation=false;
+struct SatSettings { @FORCEFIELD@ @AUTOFIELD@ float fPwmSwitchMargin=3.0f; float fMinStartSetpoint=22.0f; /* TASK-3269 */ bool bEnabled=true, bOvershootProtection=true, bSolarGainEnable=false, bSummerSimmer=false, bSimulation=false;
                      int iMaxRelModulation=80; float fModSupDelay=20, fModSupOffset=1, fFlameOffOffset=18, fSolarSetpointOffset=2;
                      int iHeatingMode=0; };   // TASK-1440: ECO gate on the zones and the solar offset
 struct Settings { SatSettings sat; };
@@ -779,9 +779,11 @@ class SatPwmOverride(unittest.TestCase):
 
     def test_cold_start_hold_is_floored_at_the_cold_setpoint(self):
         # TASK-1316 (Sergeant D 2026-10-23): return 5 + offset 18 = 23 < 28.2, so the hold is 28.2
-        # (underfloor: return 2 + 18 = 20 < 21, hold 21) and CH stays on during ignition
+        # (underfloor, now 22: return 2 + 18 = 20 < 22, hold 22) and CH stays on during ignition
         self.assertEqual(float(self.run_sc("start", 1, 28.2, 5.0)["cs"]), 28.2)
-        self.assertEqual(float(self.run_sc("start", 1, 21.0, 2.0)["cs"]), 21.0)
+        # underfloor: the cold setpoint is 22.0 (entry 592; the 21.0 of TASK-1316 is history), the hold 2 + 18 = 20 is floored to 22.0.
+        # TASK-3269: the minimum start setpoint (default 22) equals it, so the default changes nothing here
+        self.assertEqual(float(self.run_sc("start", 1, 22.0, 2.0)["cs"]), 22.0)
 
     def test_hold_above_the_cold_setpoint_is_unchanged(self):
         self.assertEqual(float(self.run_sc("start", 1, 28.2, 20.0)["cs"]), 38.0)   # 20 + 18

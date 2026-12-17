@@ -261,7 +261,12 @@ def extract_types(src: str, real_settings: bool) -> str:
         hdr = SATTYPES_H.with_name("SATcurveTune.h").read_text(encoding="utf-8").replace("#pragma once", "")
         out = hdr + "\n" + out
     if real_settings:
-        out += _grab(r"^struct SATSection\b.*?^\};", src, "struct SATSection").group(0) + "\n"
+        sec = _grab(r"^struct SATSection\b.*?^\};", src, "struct SATSection").group(0)
+        # TASK-3269: defaults the settings struct reads (#define SAT_..._DEFAULT in SATtypes.h) that the slice above does not carry
+        for m in re.finditer(r"^#define (SAT_\w+)[ \t]+[^\n]+$", src, re.M):
+            if re.search(r"\b%s\b" % m.group(1), sec) and not re.search(r"^#define %s\b" % m.group(1), out, re.M):
+                out += m.group(0) + "\n"
+        out += sec + "\n"
     return out
 
 

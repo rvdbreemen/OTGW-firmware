@@ -1285,6 +1285,20 @@ static float satPwmFlameOffHold(float maxSetpoint)
   return cs;
 }
 
+// TASK-3269 (Sergeant D entries 561, 595, 596, 640; entry 619 for the continuous start): the lowest control setpoint SAT sends to light the
+// flame is the higher of the cold-setpoint floor of satPwmFlameOffHold() and the user's minimum start setpoint (max() reading, entry 640), so
+// the user value can only raise it and the default 22 changes nothing. It is applied ONLY at the pre-flame call sites (!satIsFlameOn()), never
+// inside satPwmFlameOffHold(): that function is called again after the flame lit (no-return boiler, the hold window) and the stored hold stays
+// the unfloored one, so the floor ends at flame-on (entry 596) and the old hold goes on for fModSupDelay (entry 619). The ceiling stays the
+// maximum setpoint (the caller's clamp and satEffectiveMaxSetpoint() at send time).
+static float satMinStartFloor(float cs, float maxSetpoint)
+{
+  const float user = settings.sat.fMinStartSetpoint;
+  if (cs < user) cs = user;
+  if (cs > maxSetpoint) cs = maxSetpoint;
+  return cs;
+}
+
 // Modulation-suppression setpoint of the PWM ON phase after the hold: the latest flow temperature minus fModSupOffset,
 // clamped to MINIMUM..max, as thermo-nova (heating_control.py:435-441). Sergeant D entry 383 (TASK-1990): no 2 minute
 // flow average anywhere; the 180 s flame-on rule (entry 275) covers the light-off. Used by the 30 s control tick, the
@@ -1740,7 +1754,7 @@ static float satApplyPWM(float pidOutput, bool scheduleDone = false)
     // Unknown-DataID). The hold keeps the previous CS, as thermo-nova (heating_control.py:392-395: no return temperature, return).
     if (satGetReturnTemp() <= 0.0f && !satNoReturnTemp()) return prevCS;
     _pwm_flameOffHoldSetpoint = satPwmFlameOffHold(maxSetpoint);
-    return _pwm_flameOffHoldSetpoint;
+    return satMinStartFloor(_pwm_flameOffHoldSetpoint, maxSetpoint);   // TASK-3269: pre-flame floor; the stored hold stays unfloored
   }
   if (!satPwmHoldElapsed()) {                                     // flame lit, inside the fModSupDelay hold
     if (_pwm_flameOffHoldSetpoint <= 0.0f) return prevCS;
@@ -2635,7 +2649,7 @@ static float satContinuousSetpoint(float pidOutput, float previousCS)
     // No return temperature yet at boot and not (yet) a no-return boiler: no hold, as the PWM start (it keeps the previous CS)
     if (satGetReturnTemp() <= 0.0f && !satNoReturnTemp()) { _sat_contFlameOffHold = 0.0f; return satApplyContinuous(pidOutput, previousCS); }
     _sat_contFlameOffHold = satPwmFlameOffHold(satGetMaxSetpoint());
-    return _sat_contFlameOffHold;
+    return satMinStartFloor(_sat_contFlameOffHold, satGetMaxSetpoint());   // TASK-3269 (entry 619): the continuous start hold before the flame
   }
   const uint32_t sinceOn = (uint32_t)(millis() - _sat_chFlameOnMs);
   if (startRule && _sat_chFlameOnMs != 0 && sinceOn < (uint32_t)(settings.sat.fModSupDelay * 1000.0f)) {
@@ -5177,6 +5191,7 @@ void satSendStatusJSON()
     je.field(F("window_detection"),     settings.sat.bWindowDetection);
     je.field(F("push_setpoint"),        settings.sat.bPushSetpoint);
     je.field(F("flame_off_offset"),     settings.sat.fFlameOffOffset);
+    je.field(F("min_start_setpoint"),   settings.sat.fMinStartSetpoint);   // TASK-3269 (entry 561)
     je.field(F("overshoot_protection"),  settings.sat.bOvershootProtection);
     je.field(F("follow_thermostat"),    settings.sat.bFollowThermostat);
     je.field(F("curve_self_tune"),      settings.sat.bCurveSelfTune);   // TASK-1525
@@ -5511,6 +5526,7 @@ void satPublishMQTT()
   static SATShadowF s_dhw_setpoint, s_max_setpoint, s_requested_setpoint, s_consumption, s_consumption_dhw;
   static SATShadowF s_heating_curve_coeff;
   static SATShadowF s_flame_off_offset, s_flow_offset, s_mod_sup_delay, s_mod_sup_offset;
+  static SATShadowF s_min_start_setpoint;   // TASK-3269
   static SATShadowF s_boiler_capacity, s_dhw_capacity, s_boiler_rated_kw, s_boiler_efficiency;
   static SATShadowF s_summer_threshold, s_target_temp_step;
   static SATShadowF s_min_pressure, s_max_pressure, s_max_pressure_drop;
@@ -6006,6 +6022,7 @@ void satPublishMQTT()
   publishIfChangedI(F("sat/control_interval"),    (int32_t)settings.sat.iControlInterval, s_control_interval, true);
   publishIfChangedI(F("sat/max_modulation"),      (int32_t)settings.sat.iMaxRelModulation, s_max_modulation, true);
   publishIfChangedF(F("sat/flame_off_offset"),    settings.sat.fFlameOffOffset,    s_flame_off_offset,    SAT_EPS_TEMP_COARSE, 1, true);
+  publishIfChangedF(F("sat/min_start_setpoint"),  settings.sat.fMinStartSetpoint,  s_min_start_setpoint,  SAT_EPS_TEMP_COARSE, 1, true);   // TASK-3269
   publishIfChangedF(F("sat/flow_offset"),         settings.sat.fFlowOffset,        s_flow_offset,         SAT_EPS_TEMP_COARSE, 1, true);
   publishIfChangedF(F("sat/mod_sup_delay"),       settings.sat.fModSupDelay,       s_mod_sup_delay,       SAT_EPS_TEMP_COARSE, 1, true);
   publishIfChangedF(F("sat/mod_sup_offset"),      settings.sat.fModSupOffset,      s_mod_sup_offset,      SAT_EPS_TEMP_COARSE, 1, true);

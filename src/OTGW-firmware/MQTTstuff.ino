@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : MQTTstuff
-**  Version  : v2.0.0-beta.639
+**  Version  : v2.0.0-beta.640
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **      Modified version from (c) 2020 Willem Aandewiel
@@ -738,6 +738,7 @@ static const SatMqttCmdEntry kSatMqttCmds[] PROGMEM = {
   { "max_modulation",         "SATmaxmodulation",     nullptr },
   { "dhw_setpoint",           "SATdhwsetpoint",       nullptr },
   { "max_setpoint",           "SATmaxsetpoint",       nullptr }, // TASK-1373: user Max flow setpoint (MaxTSet), 0 = not chosen
+  { "min_start_setpoint",     "SATminstartsetpoint",  nullptr }, // TASK-3269 (entry 561): minimum start setpoint, 10-80, default 22
   { "dhw_enabled",            "SATdhwenabled",        nullptr },
   { "dhw_enable",             "SATdhwenable",         nullptr }, // TASK-516: master DHW enable (HW= command, gated on MsgID 3 HB3)
   { "interval",               "SATinterval",          nullptr },

@@ -132,6 +132,7 @@ The integral term uses a **symmetric clamp** `[-curveValue, +curveValue]` and no
 | Setting | Default | Range | Description |
 |---|---|---|---|
 | `satmaxsetpoint` | 65.0 | 30-80 C | Global safety ceiling for flow setpoint |
+| `satminstartsetpoint` | 22.0 | 10-80 C | Minimum start setpoint: the lowest control setpoint at which the boiler starts. Until the flame lights SAT sends at least this value; the PWM OFF phase still sends 10. Before the flame it does not act in three cases: in the first minutes after boot until the return temperature is known, with PWM overshoot protection off, and while the flow temperature is unknown |
 | `satflameoffoffset` | 18.0 | 0-30 C | PWM ON phase only: while waiting for the flame, the setpoint is return temperature + this offset. Not applied in continuous mode or in the PWM OFF phase |
 | `satpwmswitchmargin` | 3.0 | 0.5-5 C | The one overshoot margin. Continuous to PWM: the flow stays at or above the requested PID setpoint + margin for 60 s. It is also the margin of the cycle class OVERSHOOT at the end of a cycle. A stored 1.5 or 2.0 (the old defaults) is moved once to 3.0; any other value you set stays |
 | `satmodsupdelay` | 20.0 | 0-60 s | Modulation suppression delay |

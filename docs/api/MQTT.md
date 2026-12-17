@@ -516,6 +516,7 @@ The following topics echo the current configured values. They are retained and p
 | `sat/control_interval` | `"30"` | Control loop interval (seconds; set with the `sat/interval` command) |
 | `sat/max_modulation` | `"100"` | Max relative modulation % (0 to 100; 100 = no cap). The state topic of the Home Assistant number entity `SAT Max Relative Modulation` (TASK-1514) |
 | `sat/flame_off_offset` | `"18.0"` | PWM ON phase only: hold offset above the return temperature while waiting for the flame (°C) |
+| `sat/min_start_setpoint` | `"22.0"` | Minimum start setpoint: the lowest control setpoint at which the boiler starts (°C, 10 to 80, default 22). Until the flame lights SAT sends at least this value; the PWM OFF phase still sends 10. Before the flame it does not act in three cases: in the first minutes after boot until the return temperature is known, with PWM overshoot protection off, and while the flow temperature is unknown |
 | `sat/flow_offset` | `"2.0"` | Continuous mode max setpoint drop (°C) |
 | `sat/mod_sup_delay` | `"20.0"` | Seconds after ignition before SAT suppresses modulation |
 | `sat/mod_sup_offset` | `"1.0"` | While suppressing modulation, the setpoint sits this far below the flow temperature (°C) |
@@ -1153,6 +1154,7 @@ These topics update the matching SAT setting directly. Payloads are numeric stri
 | `sat/dhw_setpoint` | `SATdhwsetpoint` | DHW setpoint (°C) |
 | `sat/max_setpoint` | `SATmaxsetpoint` | Max flow setpoint (MaxTSet) (°C, 20 to 80; 0 = not chosen). A chosen value is sent to the boiler as `SH=` (MsgID 57) when it changes and once after a restart; nothing is sent while 0. Home Assistant discovers it as the number entity `SAT Max Flow Setpoint` (20 to 80, step 1) |
 | `sat/flame_off_offset` | `SATflameoffset` | Setpoint offset when flame is off |
+| `sat/min_start_setpoint` | `SATminstartsetpoint` | Minimum start setpoint (°C, 10 to 80, default 22) |
 | `sat/flow_offset` | `SATflowoffset` | Continuous mode max setpoint drop (°C) |
 | `sat/summer_threshold` | `SATsummerthreshold` | Summer simmer outdoor threshold (°C) |
 | `sat/summer_min_hours` | `SATsummerminhours` | Hours above threshold to activate summer mode |

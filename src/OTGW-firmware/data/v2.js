@@ -1317,6 +1317,7 @@
         "satboilerratedkw": "kW gas input (0 = off). See (i) for details.",
         "see_i_for_details": "See (i) for details.",
         "satmaxsetpoint": "°C (0 or 20 to 80)",
+        "satminstartsetpoint": "°C (10 to 80, default 22)",
         "satsource": "On/off heat pump, 3 h cycle (experimental): Experimental. Only for on/off heat pumps with a large thermal mass (underfloor heating or a buffer tank). Long runs of up to 3 hours.",
         "satsource_short": "The (i) explains each type.",
         "seconds": "Seconds",
@@ -1430,6 +1431,7 @@
         "satmaxpressdrop": "Max pressure drop",
         "satmaxpressure": "Max pressure",
         "satmaxsetpoint": "Max flow setpoint",
+        "satminstartsetpoint": "Minimum start setpoint",
         "satminconsumption": "Gas use at min modulation",
         "satminpressure": "Min pressure",
         "satmodsupdelay": "Modulation suppression delay",
@@ -4862,6 +4864,7 @@
     satsensorarea3:      { cat: 'sat', label: 'Sensor 4' },
     satdhwsetpoint:      { cat: 'sat', label: 'DHW setpoint', hint: '°C (below 30 = off, 30-60)' },
     satmaxsetpoint:      { cat: 'sat', label: 'Max flow setpoint', hint: '°C (0 or 20 to 80)' },
+    satminstartsetpoint: { cat: 'sat', label: 'Minimum start setpoint', hint: '°C (10 to 80, default 22)' },
     satflameoffset:      { cat: 'sat', label: 'Flame-off offset', hint: '°C' },
     satflowoffset:       { cat: 'sat', label: 'Flow offset', hint: '°C' },
     satmodsupdelay:      { cat: 'sat', label: 'Modulation suppression delay', hint: 'Seconds' },
@@ -4947,7 +4950,7 @@
     ['system', '🔧', 'h_mon.sat_topic_system', 'h_mon.sat_topic_system_short', 'h_mon.sat_topic_system_desc', [
       ['Your system', ['satsystem', 'satsource', 'satmanufacturer', 'satheatingmode']],
       ['Boiler data', ['satboilerratedkw', 'satboilerefficiency', 'satminconsumption', 'satmaxconsumption',
-                       'satboilercapacity', 'satdhwcapacity', 'satmaxsetpoint', 'satminpressure', 'satmaxpressure', 'satmaxpressdrop']]]],
+                       'satboilercapacity', 'satdhwcapacity', 'satmaxsetpoint', 'satminstartsetpoint', 'satminpressure', 'satmaxpressure', 'satmaxpressdrop']]]],
     ['rooms', '🌡', 'h_mon.sat_topic_rooms', 'h_mon.sat_topic_rooms_short', 'h_mon.sat_topic_rooms_desc', [
       ['Room temperature', ['satroomsource', 'satexternaltemp', 'satsensormaxage']],
       // TASK-3014: two groups side by side (gruijter, Robert approved); keys unchanged, labels numbered 1-4
