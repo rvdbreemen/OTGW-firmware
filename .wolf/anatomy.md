@@ -1,7 +1,7 @@
 # anatomy.md
 
-> Auto-maintained by OpenWolf. Last scanned: 2026-12-17T16:07:04.263Z
-> Files: 162 tracked | Anatomy hits: 0 | Misses: 0
+> Auto-maintained by OpenWolf. Last scanned: 2026-12-17T18:29:23.063Z
+> Files: 166 tracked | Anatomy hits: 0 | Misses: 0
 
 ## ../../../../AppData/Local/Temp/
 
@@ -995,6 +995,8 @@
 
 ## src/OTGW-firmware/
 
+- `SATcontrol.ino` — Declares char (~144462 tok)
+- `SATcurveTune.h` — SATcurveTune.h - TASK-1525 (ADR-205) heating curve self-tune: constants and types. (~4825 tok)
 
 ## src/OTGW-firmware/data/
 
@@ -1013,6 +1015,8 @@
 
 ## tests/
 
+- `test_sat_tune_step_history_3508.py` — TASK-3508: step history and same-direction run counter of the SAT heating curve self-tune (diagnosti (~3188 tok)
+- `test_sat_tuner_convergence_clock_3514.py` — TASK-3514: closed-loop convergence of the SAT heating curve self-tune on the ADR-320 CLOCK path. (~2684 tok)
 
 ## tests/fixtures/
 
