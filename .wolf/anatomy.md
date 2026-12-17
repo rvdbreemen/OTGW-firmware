@@ -1,7 +1,7 @@
 # anatomy.md
 
-> Auto-maintained by OpenWolf. Last scanned: 2026-12-17T21:22:23.196Z
-> Files: 165 tracked | Anatomy hits: 0 | Misses: 0
+> Auto-maintained by OpenWolf. Last scanned: 2026-12-17T22:00:33.407Z
+> Files: 167 tracked | Anatomy hits: 0 | Misses: 0
 
 ## ../../../../AppData/Local/Temp/
 
@@ -1006,6 +1006,7 @@
 
 ## src/libraries/Platform/src/
 
+- `boards.h` — Declares slug (~6271 tok)
 
 ## src/libraries/SimpleTelnet/src/
 
@@ -1018,6 +1019,7 @@
 
 ## tests/
 
+- `test_board_profile_diyless.py` — TASK-3522 (ADR-354): a DIYLESS board (LOLIN S3 Mini with the DIYLESS OpenTherm shields) is a board o (~3129 tok)
 - `test_sat_tune_step_history_3508.py` — TASK-3508: step history and same-direction run counter of the SAT heating curve self-tune (diagnosti (~4418 tok)
 
 ## tests/fixtures/
