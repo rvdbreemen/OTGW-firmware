@@ -4169,5 +4169,24 @@
     "related_bugs": [],
     "occurrences": 1,
     "last_seen": "2026-12-17T21:40:00Z"
+  },
+  {
+    "id": "bug-237",
+    "timestamp": "2026-12-17T22:30:00Z",
+    "error_message": "./build.sh in cloud session: 'Failed to install Python dependencies into penv' at safeboot step, then SSLError CERTIFICATE_VERIFY_FAILED downloading esp32-3.3.5.tar.xz",
+    "file": "~/.platformio/penv (environment, not repo)",
+    "root_cause": "pioarduino penv_setup.py installs platformio-core from a github.com/.../archive/ URL, which the cloud proxy answers 403 (repo-scoped GitHub); and penv_setup.py forces REQUESTS_CA_BUNDLE/SSL_CERT_FILE to the penv certifi bundle, which lacks the proxy CA",
+    "fix": "uv pip install platformio==6.1.18 (PyPI) plus the other python_deps into ~/.platformio/penv; append /root/.ccr/ca-bundle.crt to the penv certifi cacert.pem. Release downloads (github.com/.../releases/download) pass the proxy.",
+    "tags": [
+      "build",
+      "cloud",
+      "proxy",
+      "platformio",
+      "penv",
+      "tls"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-17T22:30:00Z"
   }
 ]
