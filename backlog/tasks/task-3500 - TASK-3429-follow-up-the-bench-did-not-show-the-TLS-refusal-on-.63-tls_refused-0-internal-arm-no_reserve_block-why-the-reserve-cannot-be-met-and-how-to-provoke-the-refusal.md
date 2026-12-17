@@ -4,11 +4,11 @@ title: >-
   TASK-3429 follow-up: the bench did not show the TLS refusal on .63
   (tls_refused 0, internal arm no_reserve_block): why the reserve cannot be met
   and how to provoke the refusal
-status: In Progress
+status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-17T07:07:54Z'
-updated_date: '2026-12-17T14:28:17Z'
+updated_date: '2026-12-17T16:18:44Z'
 labels:
   - process
 milestone: 2.0.0
@@ -25,6 +25,12 @@ Question 1: why does the internal arm need a reserve larger than the free larges
 Question 2: how can the TLS refusal be provoked? Reading of the code, not measured: remoteTelemetryTlsCalloc (RemoteTelemetryDevice.h:105-117) takes every block from PSRAM first (:109, ADR-313), and only when PSRAM returns null does it ask rtel::tlsInternalOk (RemoteTelemetryPolicy.h:87-89, BIG 4096 and FLOOR 8192 at :85-86). A block of 4096 B or more is refused only when internal free minus the block is under 8192 B. With about 25 KB internal free, a block up to about 16.8 KB still passes, so a PSRAM hold alone makes the allocator fall back to internal RAM and the connection can still succeed or fail for other reasons; the refusal needs the internal pool held as well (internal free below block plus 8192). Check this against the real TLS block sizes (esp-tls record buffers, parsed chain) with a counter or a debug line before choosing the bench recipe, and cite what was measured.
 Deliverable: a short plan with the chosen reserve rule, the bench recipe (hold PSRAM and internal together, leave values, expected tls_refused rise) and what would change the decision. No src change in this task until the plan is agreed.
 <!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [x] #1 On .63 (beta.642) the TLS connect of the remote telemetry upload can be made to fail without a src change: repeated PSRAM holds (30 POST psramhold leave=1024, every 2 s) give failed connects with tls -0x7f00, connect_fails and tls_refused rise, the unit does not restart and uploads recover after the release
+- [ ] #2 The cause of the -0x7f00 allocation failure (internal-floor refusal counted in tls_refused versus a block larger than the largest internal block that returns null with no count) is read from the field row on TASK-3482 (remote telemetry counters tls_refused, connect_fails, conn_block in normal running), checked in the daily check; no extra counter and no src change for it now (coordinator decision 2026-12-17 17:19, Robert's standing mode)
+<!-- AC:END -->
 
 ## Implementation Notes
 
@@ -68,4 +74,10 @@ READING. The prediction holds: the hold must be repeated, a single POST does not
 WHAT THIS DECIDES. (1) The provocation works with repeated PSRAM holds only; no internal hold and no reserve change were needed to make the connect fail, so the reserve rule change (min of 16384 and largest block minus 64) is NOT needed for the AC3 evidence: drop it from the plan unless someone wants the internal arm for its own sake (YAGNI). The decision (3) of the plan, 'drop the reserve change', is reached by another road than I wrote: the PSRAM-only recipe, repeated, is enough. (2) What AC3 of TASK-3001 asked ('the refusal path shown on a unit') is shown only in part: tls_refused rose by 1 with the connect failing and the unit staying up and recovering 71 s after the release with no restart (MEASURED); but the failures are at least partly NOT the floor refusal (largest block 11252 and 8180 under the sizes the floor lets through). Open: which line raised the counter; whether a second counter for 'floor passed, calloc returned null' would be worth a line (a src change, not in this plan; ask the owner of TASK-3429). (3) The min_free dip to 10140 is the lowest on this build and not explained: whether the hold alone (it takes internal RAM only through the REST answer buffers and the held blocks of the route) or the failing connect attempts cause it is open; the bench-tester's own note says a hold is artificial. Risk to name for the field: a unit that loses PSRAM for another reason would fail uploads and recover, as measured, and its memory low-water mark would drop; the floor of 8192 is what keeps it above ADR-030's 3072. NEXT: nothing to run; TASK-3500 stays plan only; the coordinator decides whether to close the follow-up as shown in part or to order the extra counter.
 
 CLARIFICATION of the 15:3x note: both failed connects (15:20:32 and 15:21:12) lie before the health read of 15:21:16 that showed tls_refused 1, so either line, or neither, could have raised it; the data relayed do not tell. The sentence about the second line counting is not needed.
+
+2026-12-17 17:2x otgw-architect, AC1 ticked on the recipe 0b evidence, opened in this session: bench-63/b642_074f947/task3500_step0b/run.jsonl (122 rows) and telnet63_raw.log. Failed connects at 15:20:32 (line 144, heap 27720, block 11252) and 15:21:12 (line 1051, heap 25904, block 8180), both tls -0x7f00. Counters in run.jsonl: connect_fails 0 (15:20:19) to 2, tls_refused 0 to 1, first seen at the health read of 15:21:16 (last row 15:25:33: 2 and 1). The unit stayed up (no restart) and recovered 71 s after the release, numbers of the bench-tester as relayed. Which of the two failed connects raised tls_refused is not shown by the data.
+
+AC2 stays open, on purpose: the exact cause of -0x7f00 is not established. The reading (code, not measured) is that the floor test counts tls_refused only when internal free minus the block is under 8192, while a block that passes the floor but is larger than the largest internal block returns null with no count. The field counters on TASK-3482 show it in normal running; an extra counter would be src work for the TASK-3429 owner and is NOT ordered (coordinator decision 2026-12-17 17:19, Robert's standing mode, reported to him afterwards). Not ticked here: the reserve rule for the internal arm (min of 16384 and largest block minus 64) is dropped as YAGNI, TASK-3001 AC3 stays shown in part.
+
+Moved to In Review under the 08:45 rule (landed code, open AC waits for field data). This task changes no src; there is no host or code AC on it.
 <!-- SECTION:NOTES:END -->
