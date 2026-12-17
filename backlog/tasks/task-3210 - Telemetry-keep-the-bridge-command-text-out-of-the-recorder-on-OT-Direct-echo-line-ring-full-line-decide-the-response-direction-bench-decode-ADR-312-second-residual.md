@@ -8,7 +8,7 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-02T21:08:00Z'
-updated_date: '2026-12-10T22:13:24Z'
+updated_date: '2026-12-17T01:35:02Z'
 labels:
   - telemetry
 milestone: 2.0.0
@@ -73,4 +73,6 @@ Filed through a scratch copy of the backlog directory (id 3210, coordinator deci
 Robert 2026-12-10, interactive 23:06 (relayed by the coordinator): 'Waiver, Known issue'. Waived AC4 text (start): 'Bench decode (otgw-bench-tester, one OT-Direct unit and one Classic unit): with the telemetry stream on, type a port 25238 command (for example PR=A) and send a REST command at the same time, download the recording and decode it. Expect: no 'OTDirect bridge: Sending', '> ', 'OTD: cmd', 'Net2Ser' or ring-full line with the bridge...'. Risk that stays: the OT-Direct half of the telemetry bench decode is not proven on hardware at the 2.0.0 stable (no PSRAM OT-Direct unit exists on the bench). Follow-up: TASK-3393 (milestone 2.1.0, label needs-hardware). Not covered by this line: AC2 (build and evaluate) and AC5 (ADR-312 update; ADR-312's term says this task is Done before the first stable 2.x release), both still open.
 
 Waiver AC4 (Robert, interactive 23:06): "Waiver, Known issue"
+
+Waiver AC4 (Robert, interactive 23:06): "Waiver, Known issue" for "Bench decode (otgw-bench-tester, one OT-Direct unit and one Classic unit): with the telemetry stream on, type a port 25238 command (for example PR=A) and send a REST command at the same time, download the recording and decode it. Expect: no 'OTDirect bridge: Sending', '> ', 'OTD: cmd', 'Net2Ser' or ring-full line with the bridge command text; no EV_PIC_CMD and no EV_OTD_CMD for it; the REST command still recorded; the answer line present (point 3); telnet still shows every line; port 25238 stays byte-transparent with SAT off (ADR-217). This run turns the points 'closed (read)' into 'closed (run)'."
 <!-- SECTION:NOTES:END -->

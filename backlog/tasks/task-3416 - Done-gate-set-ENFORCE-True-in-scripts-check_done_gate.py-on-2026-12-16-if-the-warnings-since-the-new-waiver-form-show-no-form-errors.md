@@ -3,9 +3,11 @@ id: TASK-3416
 title: >-
   Done-gate: set ENFORCE = True in scripts/check_done_gate.py on 2026-12-16 if
   the warnings since the new waiver form show no form errors
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-11T13:48:08Z'
+updated_date: '2026-12-17T01:39:41Z'
 labels:
   - process
   - tooling
@@ -27,3 +29,9 @@ Robert, interactive 14:30 on 2026-12-11 (question 22 of 23, answer batch relayed
 - [ ] #2 On 2026-12-16 the WARN output of the hook since the new waiver form is read and shows no form errors (a waiver that is quoted in the text but not standing as a line); with form errors the switch waits and a new date goes to Robert through the coordinator
 - [ ] #3 ENFORCE = True is set in scripts/check_done_gate.py in one commit with a coordinator slot, the tests of the gate are green (including the run with OTGW_DONE_GATE=enforce), and the commit message and this task quote his answer
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-17, otgw-poc-dev (Claude Sonnet 5.5): scan of every task that went to Done on origin/dev (d0dfe26b7) since 2026-12-16 with the gate's own unwaived() and WAIVER_RE: 32 Done transitions, 20 with an open AC, 15 without a standing waiver line (14 in the housekeeping commits 0d14fe627 and 2a9a89e9b, 1 is TASK-3173 whose 15 lines carry 'as relayed by the coordinator' and so do not match the form). ENFORCE stays False (coordinator, 2026-12-17). AC1: the four old-form waiver lines (TASK-1740 AC7, TASK-3210 AC4, TASK-3299 AC4, TASK-3299.1 AC4) now each have a form-correct line (same quoted words, 'for' plus the AC text verbatim) and waived_acs() returns that AC for each. The 14 housekeeping closes are the coordinator's question to Robert; TASK-3173 lines are not reworded. AC2 and AC3 are not met and not ticked.
+<!-- SECTION:NOTES:END -->
