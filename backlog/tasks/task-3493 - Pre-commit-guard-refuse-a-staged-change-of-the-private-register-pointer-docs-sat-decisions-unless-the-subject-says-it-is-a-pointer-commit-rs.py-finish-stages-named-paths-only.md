@@ -4,10 +4,11 @@ title: >-
   Pre-commit guard: refuse a staged change of the private register pointer
   docs/sat/decisions unless the subject says it is a pointer commit; rs.py
   finish stages named paths only
-status: To Do
+status: In Progress
 assignee:
-  - '@poc-dev'
+  - '@claude'
 created_date: '2026-12-17T05:57:31Z'
+updated_date: '2026-12-17T06:43:40Z'
 labels:
   - process
 milestone: 2.0.0
@@ -29,3 +30,9 @@ Source: retro OTGW-field-data/_retro/2026-12-17.md finding 1 (evidence cited the
 - [ ] #3 rs.py finish stages only the paths it is given (no add -A, no add .); a test or a dry run with a dirty gitlink in the tree shows the gitlink stays unstaged; red on the old script, green on the new
 - [ ] #4 The hook text and rs.py change are in the same commit as their test; python scripts/run_tests.py shows no new failure; what was not verified (for example a real pointer commit through the live submodule) is named in the Final Summary
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+poc-dev's local rs.py (a local tool outside the repo) is where the pointer got staged: finish() runs 'git add -u' at line 85, which stages a dirty docs/sat/decisions gitlink. Fix there: git add -- <the paths of the original commit> only (orig_files(c)), then the staged-versus-original comparison it already prints stays as the second check. AC3 is tested against that script; it lives outside the repo, so the test copies a minimal fixture and the Final Summary names that the real script was run by hand.
+<!-- SECTION:NOTES:END -->

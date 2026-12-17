@@ -4,11 +4,11 @@ title: >-
   Run tests/test_ino_prototype_hoisting.py in the pre-push set for every .ino or
   .h change, add a fixed test set to the agent brief, and make the test flag a
   late-declared RETURN type
-status: To Do
+status: In Progress
 assignee:
-  - '@poc-dev'
+  - '@claude'
 created_date: '2026-12-17T05:58:17Z'
-updated_date: '2026-12-17T06:07:05Z'
+updated_date: '2026-12-17T06:43:48Z'
 labels:
   - process
 milestone: 2.0.0
