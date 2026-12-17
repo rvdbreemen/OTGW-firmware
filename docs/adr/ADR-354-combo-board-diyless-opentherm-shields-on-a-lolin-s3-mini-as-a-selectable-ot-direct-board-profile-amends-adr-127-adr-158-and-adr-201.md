@@ -49,7 +49,7 @@ context_scope: "selective"
 
 ## Status
 
-Accepted, 2026-12-17 (TASK-3519). Robert chose options C, E1 and G3 and added
+Accepted, 2026-12-17 (TASK-3527). Robert chose options C, E1 and G3 and added
 the eFuse read: "C + E1 + G3 en voeg eFuse uit lezing toe." (interactive,
 21:52 UTC). F1 follows from G3 (the PR's line binding is taken over). E4 stays a
 later, separate decision. Field verification on DIYLESS hardware and the eFuse
@@ -63,7 +63,7 @@ Guideline-level per ADR-080: enforcement is the existing ESP-abstraction gate
 
 ## Status History
 
-- 2026-12-17: Proposed (TASK-3519), from the analysis of
+- 2026-12-17: Proposed (TASK-3527), from the analysis of
   rvdbreemen/OTGW-firmware#716 (Crash-Evans, "OT-Direct: selectable pin map for
   DIYLESS OpenTherm shields on a LOLIN S3 Mini").
 - 2026-12-17: Robert added that an OTGW32 with an N8R8 module is planned

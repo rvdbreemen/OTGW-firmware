@@ -1,26 +1,26 @@
 ---
-id: TASK-3519
+id: TASK-3527
 title: >-
   Integrate the DIYLESS OpenTherm shields on a LOLIN S3 Mini as the third board
   profile of the esp32-combo image (PR 716): ADR and plan
 status: Done
 assignee:
   - '@claude'
-created_date: '2026-12-17T21:38:14Z'
-updated_date: '2026-12-17T21:54:05Z'
+created_date: '2026-12-17T22:51:05Z'
+updated_date: '2026-12-17T22:51:19Z'
 labels:
   - combo
   - hardware
   - needs-maintainer-ok
 dependencies: []
 priority: medium
-ordinal: 1442000
+ordinal: 1450000
 ---
 
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-PR rvdbreemen/OTGW-firmware#716 (Crash-Evans) adds a runtime OT pin map (otdpinmap) for DIYLESS OpenTherm Master/Slave shields on a LOLIN S3 Mini. Robert (2026-12-17, this session) wants it integrated properly as a third hardware board in the combo build with its own pin layout and board configuration, a clear Hardware board setting, OTGW32 as default when detection is not reliable. This task delivers the analysis, the options and a proposed ADR (ADR-354) for Robert's decision; implementation follows in subtasks after his choice. Renumbered from a lane-local TASK-3517 that collided with dev.
+PR rvdbreemen/OTGW-firmware#716 (Crash-Evans) adds a runtime OT pin map (otdpinmap) for DIYLESS OpenTherm Master/Slave shields on a LOLIN S3 Mini. Robert (2026-12-17, this session) wants it integrated properly as a third hardware board in the combo build with its own pin layout and board configuration, a clear Hardware board setting, OTGW32 as default when detection is not reliable. This task delivers the analysis, the options and a proposed ADR (ADR-354) for Robert's decision; implementation follows in subtasks after his choice. Renumbered from lane-local TASK-3517 and TASK-3519, both of which collided with dev.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria

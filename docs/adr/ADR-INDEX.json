@@ -15215,8 +15215,8 @@
     },
     {
       "id": "ADR-353",
-      "title": "Remote telemetry upload retries with backoff up to half of the buffer time, per-unit random jitter, a spread after recovery and a rate-limited catch-up (amends ADR-317 and ADR-299)",
-      "path": "ADR-353-remote-telemetry-upload-retries-with-backoff-up-to-half-of-the-buffer-time-per-unit-random-jitter-a-spread-after-recovery-and-a-rate-limited-catch-up-amends-adr-317-and-adr-299.md",
+      "title": "Remote telemetry upload retries with backoff up to half of the buffer time, per-unit random jitter, a spread after recovery and a rate-limited catch-up (amends ADR-317)",
+      "path": "ADR-353-remote-telemetry-upload-retries-with-backoff-up-to-half-of-the-buffer-time-per-unit-random-jitter-a-spread-after-recovery-and-a-rate-limited-catch-up-amends-adr-317.md",
       "format": "canonical",
       "status": "Proposed",
       "date": "2026-12-17",
@@ -15255,7 +15255,7 @@
           "Draw every retry wait from the per-unit generator of rule 5, with equal jitter; never from the telemetry ID.",
           "Compute capMs from the measured append rate and the ring size; never from a constant per board.",
           "Stop a catch-up burst at the first failure and return to the backoff ladder.",
-          "Keep the unreachable-service cap (rule 1) separate from the blocked, stopped and refresh cap of 15 minutes (rule 2)."
+          "Keep the long cap (rule 1) for server-side silence only; a block, a stop, a uid clash, a 400 and a 401 or 403 keep the 15 minute cap (rule 2). A refresh or probe that gets no answer counts as silence."
         ],
         "must_not": [
           "Send the seed, the MAC or the schedule anywhere.",
@@ -15268,6 +15268,7 @@
         ],
         "verification": [
           "A host test of the schedule (pure functions in RemoteTelemetryPolicy.h, compiled by a test like tests/testremotetelemetrypolicy.py): the cap rule per measured rate, the reset rule, the token bucket, and a simulation of N = 100 units with...",
+          "The drain time of the heavy unit measured on a unit (a backlog of 1000 records, real loop), not only in the host simulation, because the loop tick and the upload time are not in the simulation.",
           "The unit-side cost counted from the code and the existing telnet line seq ... HTTP ... in N ms (RemoteTelemetryDevice.h:1277).",
           "A field row from remote telemetry after the beta: failure-to-recovery times per unit and the spread of first uploads after a shared failure."
         ]

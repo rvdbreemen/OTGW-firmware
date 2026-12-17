@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-17T21:53:35Z'
-updated_date: '2026-12-17T22:49:43Z'
+updated_date: '2026-12-17T22:51:28Z'
 labels:
   - combo
   - hardware
@@ -19,7 +19,7 @@ ordinal: 1444000
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-ADR-354 item 8 (Robert 2026-12-17: 'voeg eFuse uit lezing toe'). First record espefuse.py summary (read-only, via the bench-tester) for the bench LOLIN S3 Mini, S3 Mini Pro and OTGW32; then a helper in src/libraries/Platform/src/platform_esp32.h using esp_efuse_read_field_blob on the BLOCK1 flash/PSRAM capacity fields, 'unknown' when not burned; device/info chip_model_est from eFuse. Shared by TASK-3519 units and TASK-3520 (N8R8).
+ADR-354 item 8 (Robert 2026-12-17: 'voeg eFuse uit lezing toe'). First record espefuse.py summary (read-only, via the bench-tester) for the bench LOLIN S3 Mini, S3 Mini Pro and OTGW32; then a helper in src/libraries/Platform/src/platform_esp32.h using esp_efuse_read_field_blob on the BLOCK1 flash/PSRAM capacity fields, 'unknown' when not burned; device/info chip_model_est from eFuse. Shared by TASK-3527 units and TASK-3520 (N8R8).
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria
