@@ -3,11 +3,11 @@ id: TASK-3036
 title: >-
   SAT: hand control back to the thermostat when the boiler answers ID25 (flow)
   Data-Invalid
-status: In Progress
+status: In Review
 assignee:
   - otgw-dev
 created_date: '2026-11-22T16:43:00Z'
-updated_date: '2026-12-16T10:29:56Z'
+updated_date: '2026-12-17T07:53:20Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -133,4 +133,6 @@ NOT VERIFIED and open: no build, no bench of the live hand-back and resume (AC2 
 2026-12-14: evaluated AC2 as waived under Robert's recorded waiver (notes above); risk and follow-up are the exact waiver record plus TASK-3409, no hardware proof for the three boiler-on-wire parts. Checked AC6: ADR-333 is Accepted; SATcontrol.ino comment cites entries 471/472 and restacked commit ef3f0a61e's body cites entries 471/472 plus the related decisions. AC4 stays open: JSON/MQTT publication is source-guarded but has no live output evidence.
 
 2026-12-16 otgw-dev: the plan lines above that say a fault DURING a flow hand-back is not built (Q-FAULTORDER2, ADR-344 Proposed) are history: ADR-344 is Accepted and the change is built in TASK-3386 (lane wave2-sat, before the frost guard commit). Restack of this task onto origin/dev is done locally in lane wave2-sat with ADR-344 Accepted in the commit text.
+
+Moved to In Review 2026-12-17 under Robert's rule (interactive 08:45): code landed on dev as b4c907f26 (flow Data-Invalid or older than 60 s hands the boiler back; tests test_sat_flow_*_3036) plus the test realignments 2664868c8 and db9f40ad2; open AC4 waits for an evidence tick of those tests on the tip and, together with TASK-3312, for the bench of the hand-back narration. Not re-run today.
 <!-- SECTION:NOTES:END -->

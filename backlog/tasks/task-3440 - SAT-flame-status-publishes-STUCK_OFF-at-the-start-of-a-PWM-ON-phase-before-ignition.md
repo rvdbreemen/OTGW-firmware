@@ -3,11 +3,11 @@ id: TASK-3440
 title: >-
   SAT flame status publishes STUCK_OFF at the start of a PWM ON phase before
   ignition
-status: In Progress
+status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-14T21:30:02Z'
-updated_date: '2026-12-16T21:33:25Z'
+updated_date: '2026-12-17T07:54:36Z'
 labels: []
 milestone: 2.0.0
 dependencies: []
@@ -130,4 +130,6 @@ Risk that stays: a STUCK_OFF at PWM start in the field is noticed only through t
 AC6 rewritten under Robert's standing permission of 2026-12-16. Robert's standing permission, 2026-12-16, interactive CLI (relayed by the coordinator), his words verbatim: "Push zo veel mogelijk taken naar een beta toe, als dan alleen nog een bench test of field data blokkeert om af te ronden. Dan heb je mijn toestemming om de AC aan te passen, wacht op Remote Telemetry te wachten en taak in Review te zetten en dagelijks even te checken of er dat binnekomt waarmee de AC bevestigd wordt." Original AC6 text, verbatim: "After the fix the same 53 h window (or the bench log) shows 0 STUCK_OFF publishes at the phase start while the ignition succeeds." (it keeps its waiver line of interactive 21:08 above). The rewrite names the telemetry evidence, keeps the 50 hours of that waiver and invents no phase minimum (coordinator, 2026-12-16).
 
 Bench ask for the bench-tester (C1 batch, AC5, cap 60 min, no telemetry substitute because one PWM ON phase is well inside 60 min): on .63 on the build that carries the fix, drive at least one PWM ON phase with a successful ignition; check: the telnet or SAT log shows the PWM ON start and the flame-on, and no STUCK_OFF line at the phase start; expected: 0 STUCK_OFF at the start, flame on within the ignition wait; record a build-ledger line with the githash. Status goes to In Review only after that ledger line exists; AC6 is then the remaining AC and is field only.
+
+Moved to In Review 2026-12-17 under Robert's rule (interactive 08:45): code landed on dev as 4e3e251b5 (flame status counts the 5 min no-flame time inside the heat request; test_sat_flame_status_request) plus the harness stub e4df4c755; open ACs wait for: AC5 a bench-tester PWM ON phase with a successful ignition and no STUCK_OFF, AC6 at least 50 hours of remote telemetry (field row, TASK-3482). Not re-run today.
 <!-- SECTION:NOTES:END -->

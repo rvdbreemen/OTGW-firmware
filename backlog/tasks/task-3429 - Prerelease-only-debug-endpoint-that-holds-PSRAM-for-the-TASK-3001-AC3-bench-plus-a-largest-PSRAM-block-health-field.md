@@ -3,11 +3,11 @@ id: TASK-3429
 title: >-
   Prerelease-only debug endpoint that holds PSRAM for the TASK-3001 AC3 bench,
   plus a largest-PSRAM-block health field
-status: In Progress
+status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-12T01:31:14Z'
-updated_date: '2026-12-17T07:08:46Z'
+updated_date: '2026-12-17T07:54:28Z'
 labels:
   - remote-telemetry
   - bench
@@ -72,4 +72,6 @@ EVIDENCE AC2: tests/test_rest_gate_diag.py TOKENS now has psramhold, PsramHold, 
 NOT DONE: AC4 (evaluate.py --quick was 106 passed 0 failed on the lane before the rebase; the build through build.bat is the coordinator's slot call), AC5 (bench-tester, .63). No push yet: needs the coordinator's slot and the exact lane branch name lane/poc-3429 told first. Wider check: all 98 test files that read restAPI.ino or openapi.yaml were run before the rebase, every one returned exit code 0 except test_sat_lowload_contract, which hit my own 280 s limit (its output showed passes; not re-run to the end).
 
 Build and soak 2026-12-17: esp32-combo build.bat SUCCESS as 2.0.0-beta.641+71541dd (first try on a5f9dd1ab failed on an Arduino prototype hoist of RestHoldPool& and RestHoldResult, fixed with a pool index and a guard test; TASK-3494 covers extending tests/test_ino_prototype_hoisting.py). ino.bin sha256 ac6e9d0508e3587b93d610139af4e61fb16e060c9f9872a00d4556be6c9752da, littlefs.bin sha256 2ef3892b59d18a009d9b84f4b4749c4f60131c86d6422ffbba60394bd290cded. evaluate.py --quick 107 passed 0 failed; 101-file reader set rc 0 (a subset, not the full run_tests.py sweep). Bench (bench-tester ledger, evidence OTGW-field-data/bench-63/b641_71541dd/psramhold/): soak .63 PASS 61 min, no restart; psram arm: leave=8192, largest PSRAM block 262132 down to 3380 and back, psram_maxblk field present, uploads failed during the hold and recovered about 3 min after release; tls_refused 0; caps=internal arm no_reserve_block (largest internal block 16372 B, 12 B under the 16384 B reserve). AC5 stays open, the TLS refusal was not shown. Landed on origin/dev as 595625910 with AC5 open (Coordinator decision, delegated by Robert: the soaked binary is the candidate).
+
+Moved to In Review 2026-12-17 under Robert's rule (interactive 08:45): code landed on dev as 595625910 (prerelease psramhold route, psram_maxblk in the health answer; test_psramhold_core); open AC5 waits for the bench-tester run that shows the TASK-3001 AC3 refusal (tls_refused and connect_fails rise, WiFi stays up, hd_min_free_heap above 3072). Not re-run today.
 <!-- SECTION:NOTES:END -->

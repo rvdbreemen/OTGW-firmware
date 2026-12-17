@@ -1,11 +1,11 @@
 ---
 id: TASK-3312
 title: 'SAT: a paused PWM continues after an outside-temperature hand-back (ADR-338)'
-status: In Progress
+status: In Review
 assignee:
   - otgw-dev
 created_date: '2026-12-07T06:55:27Z'
-updated_date: '2026-12-14T22:23:59Z'
+updated_date: '2026-12-17T07:53:55Z'
 labels:
   - sat
   - needs-sergeant-d
@@ -53,4 +53,6 @@ Not verified: no build, no bench (AC3 stays open: bench by otgw-bench-tester wit
 2026-12-14: AC1 verified. Private register remote origin/HEAD at 1631828 contains entry 638; SATcontrol.ino:4582-4585 states the option-A behavior and cites it. The targeted SAT regression run passed tests/test_sat_pwm_handback_3312.py (7 tests), including the flame-lit option-A case. The local submodule checkout remains a11310e and does not include entry 638; no pointer change made.
 
 2026-12-14: the targeted test file is green (7 tests), but AC2's required old-code red evidence was not reproduced during this resume, so AC2 remains open pending prior-session evidence or a focused old-code run. AC3 remains open: no build or bench run has been done here; the bench-tester is still required.
+
+Moved to In Review 2026-12-17 under Robert's rule (interactive 08:45): code landed on dev as 3430f899f and b4c907f26 plus the test realignment db9f40ad2; open AC3 waits for ADR-338 accepted and a bench run on the SAT simulator that shows one hand-back from PWM, pause and resume in the narration (bench-tester). Not re-run today.
 <!-- SECTION:NOTES:END -->

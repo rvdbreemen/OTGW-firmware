@@ -4,11 +4,11 @@ title: >-
   SAT: the end-of-cycle OVERSHOOT verdict switches continuous to PWM during a
   heating-off (cold cutoff, summer, valves closed), which entries 410/417 forbid
   for the live rules (Q-VERDICT1)
-status: In Progress
+status: In Review
 assignee:
   - sat-verdict
 created_date: '2026-12-07T06:50:44Z'
-updated_date: '2026-12-17T02:11:30Z'
+updated_date: '2026-12-17T07:53:46Z'
 labels:
   - sat
   - needs-sergeant-d
@@ -53,4 +53,6 @@ lane sat-verdict started 2026-12-11, worktree wt-sat-verdict
 2026-12-16 otgw-dev, lane/sat-lane2 (from origin/dev f23db83e5, host tests only, nothing pushed): AC4 code-complete. Implements register entries 604 (answer C, base), 655 (Robert, second by second: only the seconds in which heating is switched off are left out, until heating is switched on again or the flame goes off; nothing left to judge = nothing switches) and 607 (release 2.0.0); entries 410 and 417 agree, entry 55 (classifier follows thermo-nova) is the deliberate exception that 604 makes. state.sat.bHeatingOff (SATtypes.h) is set in satPwmPauseOnHeaterOff() (SATcontrol.ino, called on the cold cutoff, summer simmer and valves-closed paths), cleared where a real control setpoint is written and in satDisable(); _cycleTailSample() (SATcycles.ino) leaves those 1 Hz seconds out like a second without a control setpoint, so a tail with nothing left is UNCERTAIN and satCycleApplyEndOfCycle() does not switch. Alex 5.1.0 behaviour for this case: not checked in this session. Evidence: tests/test_sat_cycle_classifier.py 49 tests OK (red on the old sources: 3 failures) and tests/test_sat_verdict_heating_off_3311.py 7 tests OK on the real control loop (red on the old sources: 5 failures, the mode switch to PWM at the flame-off after the heating-off), mutants for each. NOT verified yet at this note: all test_sat_*.py and the full sweep (running for the lane), whole-image build, bench. Bench check wanted: a heating-off (cold cutoff) with the flame still burning for 18 s or more ends the cycle without the switch from continuous to PWM; a real overshoot before the cutoff still switches.
 
 2026-12-17 otgw-dev, pure-commit gate finding. The gate for a SATcontrol.ino change was run on the 3311 commit alone (clean detached worktree, full run_tests.py -j 2). After 363 files it showed 2 FAILED: test_sat_cold_cut_min_burn and test_sat_disable_handback, both host compile error C2039 bHeatingOff is not a member of SatState. Cause: 3311 adds the field bHeatingOff to SATRuntimeSection, and several host harnesses carry their own copy of struct SatState (test_sat_pwm_override STUBS, no_return_ignition, ot_loss, restart_quiet; the other SAT files chain through them). The four stub additions had been made in the working tree while preparing TASK-3269 and so ended up in the 3269 commit. The lane sweep (162 files, 161 passed, 0 failed) was green only because 3269 sat on top of 3311 in the same tree. Fix: the four stub additions moved into the 3311 commit, 3269 re-applied on top; the final lane tree is identical to the one the lane sweep tested (empty git diff of src and tests). After the fix: cold_cut_min_burn 25 OK, disable_handback OK, release_retry OK, ot_loss OK, no_return_ignition OK, restart_quiet OK; the full gate on the 3311 commit alone is re-run (counts follow in the final summary). Lesson: when a lane carries two commits, run the gate on each commit in its own clean tree.
+
+Moved to In Review 2026-12-17 under Robert's rule (interactive 08:45): code landed on dev as 635c9725f (end-of-cycle verdict leaves out the heating-off seconds; tests test_sat_verdict_heating_off_3311 and test_sat_cycle_classifier); open ACs wait for: AC1 the register entry number cited in the task (entry 604 is named in AC4), AC2 and AC4 evidence ticks of the host tests, and Sergeant D through BlueFlame only if the start or end edge changes behaviour. Not re-run today.
 <!-- SECTION:NOTES:END -->

@@ -3,11 +3,11 @@ id: TASK-3450
 title: >-
   OTGW32 bypass relay (GPIO47) never energises on 2.x: drive it at boot on
   OTGW32 only
-status: In Progress
+status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-16T06:25:02Z'
-updated_date: '2026-12-16T20:21:38Z'
+updated_date: '2026-12-17T07:54:45Z'
 labels:
   - otgw32
 milestone: 2.0.0
@@ -88,4 +88,6 @@ Waiver AC4 (Robert, interactive 21:08): “Sluit het relaisdeel 3450 af, er is g
 Waived is ONLY the relay half of AC4 (relay energised after boot, pin level measured or relay heard); the Classic pixel unchanged and the OT-Direct traffic unchanged parts of AC4 stay open for the bench batch, so AC4 stays unchecked. Robert says a user with a fitted relay already confirmed it works (his statement, who and when unverified, no message id recorded). Risk that stays: wrong polarity on a fitted relay leaves a unit in permanent bypass. Follow-up: the review task (field results), id follows, row 3450 AC4 relay. The task stays In Progress: AC1, AC2, AC3, AC5 and the rest of AC4 are open.
 
 2026-12-16 correction: the review task (field results) named as id follows in the waiver note above is TASK-3482, row 3450 AC4 relay.
+
+Moved to In Review 2026-12-17 under Robert's rule (interactive 08:45): code landed on dev as 39dd86b78 (GPIO47 relay driven HIGH at an OT-Direct boot on OTGW32; test_otd_relay_boot_drive); AC1 to AC3 are not ticked yet and wait for an evidence tick against that commit; AC4 waits for the bench-tester on an OTGW32 unit and a Classic unit; AC5 waits for docs and the manual text. Not re-run today.
 <!-- SECTION:NOTES:END -->

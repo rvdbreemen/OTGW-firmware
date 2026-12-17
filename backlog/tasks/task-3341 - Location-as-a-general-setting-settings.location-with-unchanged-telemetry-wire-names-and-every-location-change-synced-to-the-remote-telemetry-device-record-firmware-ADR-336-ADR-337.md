@@ -4,11 +4,11 @@ title: >-
   Location as a general setting (settings.location) with unchanged telemetry
   wire names, and every location change synced to the remote telemetry device
   record (firmware; ADR-336, ADR-337)
-status: In Progress
+status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-09T23:07:45Z'
-updated_date: '2026-12-12T05:06:28Z'
+updated_date: '2026-12-17T07:54:11Z'
 labels:
   - remote-telemetry
   - settings
@@ -144,4 +144,6 @@ Correction to the R1 evidence note above: the 3 tests that passed in the red run
 2026-12-12 otgw-dev, BUILD-DAY LIST for TASK-3341 (coordinator order: keep the unchecked -flto line and say what the build day checks). (1) Generated order of the generation read (R2). The firmware builds with -flto (platformio.ini:156), which inlines across functions, so remoteTelemetryLocRead may not exist as a function in the elf and the order in the real inlined code is NOT checked. Check it on the preserved .elf of the stacked build: disassemble the callers remoteTelemetryLocSyncSend and remoteTelemetryTakeAuth with xtensa-esp32s3-elf-objdump -d, find the memw plus l32i of the remoteTelemetryLoc generation word, and confirm it comes before the loads (l32i or lsi) of settings.location lat and lon in the same inlined body. Pass: generation first in both callers. This is a disassembly check; a bench run cannot show a reordering.
 
 BUILD-DAY LIST, continued. (2) R1 bound and the R1 and R3 debug lines need a server that does not answer the PATCH or answers a 200 with another place; no such bench setup exists, so they stay host-tested unless the bench-tester can drop or fake the PATCH reply on the LAN; say NOT verified on a device in the ledger otherwise. (3) Stack headroom of the telemetry task (10240 bytes): no high-water readout exists in the source, so the build day cannot measure it without adding one; write it in the ledger as NOT verified instead of implying it. (4) Restack gate before any build: diagLocationTenth must exist and return a float on the 0.1 grid in the final header of otgw-poc-dev; rerun tests/test_location_devicerecord_3341.py against that header (with OTGW_LOCREC_H unset, so the own header is used) and python evaluate.py --quick on the stacked tip. (5) The bench items B1 and B2 in the notes above stay open: the login reply Content-Length against the 1536 byte buffer, and the ?fields parameter on an update reply against a real PocketBase 0.40.6.
+
+Moved to In Review 2026-12-17 under Robert's rule (interactive 08:45): code landed on dev as a13266551, 7a6ab8ae3 and 82548e1b9 plus the web UI commits 9ab7a89e7 and 45a0926c9 (tests test_location_setting_3341, test_location_devicerecord_3341 and the tests/webui location tests); open ACs wait for: AC3 to AC6 and AC10 evidence ticks of the host tests, AC9 the gates, AC8 and AC14 the bench with telemetry on (bench-tester). Not re-run today.
 <!-- SECTION:NOTES:END -->

@@ -3,11 +3,11 @@ id: TASK-3217
 title: >-
   Remote telemetry: one buffer, the uploader reads the PSRAM ring (drop the
   separate send queue)
-status: In Progress
+status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-03T12:01:00Z'
-updated_date: '2026-12-16T22:32:59Z'
+updated_date: '2026-12-17T07:53:29Z'
 labels:
   - telemetry
 milestone: 2.0.0
@@ -189,4 +189,6 @@ lost_cut 2 to 9 is explained in meaning, not in cause. LOSE_CUT counts ITEMS ins
 2026-12-16 test hook design for AC4b (proposal, nothing coded yet). Field rates measured by poc-dev on 5 of 12 units over 24 h: 360 to 760 records an hour, 720 to 990 B per stored record including the 20 B header, so the 1536 KB ring holds about 2.8 to 5.2 h and a 30 min outage never evicts. Hook: NO production code and NO setting. A throwaway commit on a local lane lane/task-3217-testimage (never pushed) changes the one cap line in remoteTelemetryRingEnsure() (RemoteTelemetryDevice.h) to a fixed 128 KB and lets it pass the 256 KB floor; 128 KB holds about 130 to 180 records, so 15 to 25 min of data, and a 30 min outage evicts the oldest third. That image is a different binary than the candidate and gets its own ledger line (test image, bench only). ADR-315 decision 9 sizes the ring min(1536 KB, largest block minus 160 KB) with a 256 KB floor and ADR-302 sets the PSRAM gate: the test image breaks the floor on purpose and exists only on the bench unit, so no ADR text is violated, but it is stated here. Alternatives rejected: a REST or debug override (a production attack surface and a setting nobody may ship), a build flag in build.py (touches the build tooling, ADR scope).
 
 2026-12-16 AC4b conditions (coordinator GO on the design): the test image carries its own githash and a ledger line marked bench only, not a candidate; the bench-tester restores .63 to the C1 candidate or the public build after the run; its build slot comes after C1. What the host test already proves and what the real unit adds: tests/test_rec_ring_upload_cursor.py case 4 (unsent evictions counted, sent ones and the held copy not) and case 3 (exact fit, the third record evicts one) run the real RecRing code with a tiny ring and are red on the old code (10 FAIL) and green on the fix, so the eviction accounting logic is host-proven. The real-unit run adds what a host cannot: the loss counters as the health JSON shows them on a live unit, the uploader reading the ring while capture goes on and the ring is overwritten, the contiguous seq on the wire after the gap at the collection point, and heap and PSRAM behaviour during a real outage of 30 min or more.
+
+Moved to In Review 2026-12-17 under Robert's rule (interactive 08:45): code landed on dev as 780793433 (one PSRAM ring, ADR-315); open ACs wait for: AC1 and AC7 a check of the decision record and docs against ADR-315, AC2 and AC3 evidence ticks of the host tests and evaluate.py --quick, AC4 and AC8 the bench on the PSRAM unit (outage drain, small-ring eviction) by the bench-tester, AC6 the size report from the build. Not re-run today.
 <!-- SECTION:NOTES:END -->

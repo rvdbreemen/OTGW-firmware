@@ -3,11 +3,11 @@ id: TASK-3336
 title: >-
   SAT: the frost guard also acts during a SAT hand-back without a thermostat
   (ADR-334, register entries 608 and 609)
-status: In Progress
+status: In Review
 assignee:
   - '@otgw-dev'
 created_date: '2026-12-09T22:10:39Z'
-updated_date: '2026-12-14T22:23:13Z'
+updated_date: '2026-12-17T07:54:03Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -78,4 +78,6 @@ Limits recorded from the bench report: (1) 'user CS owns' is evidenced only in t
 2026-12-12 restack with TASK-3036: the frost guard now also opens on a flow hand-back. The glue in satFrostGuardService() passes state.sat.bOutsideTempMissing || state.sat.bFlowTempMissing as the handed-back input of satFrostOwnerInput(); the comment names both. Lane lane/task-3036-r, second commit, on top of the TASK-3036 commit f14e8f3ee (beta.611). Evidence, host side, low priority: tests/test_sat_frost_flow_handback_3336.py on the real control loop, 8 tests OK, including OldCodeGoesRed (the glue as it was before, only the outside flag, does not open the guard on a flow hand-back: the mutant is red), the case that the guard ends without CS=0 when the flow is back, and the time order of AC10 (no CS=30 while no boiler has answered since boot; the first reply with and without an outside temperature); tests/test_sat_frost_guard.py 34 OK with the glue pin now asserting both flags. AC2 and AC10 ticked on that evidence. Not verified: no build, no bench of the flow case (AC8 bench of case 1 is ticked earlier; the flow case is host side only), AC9 stays open until the full sweep and the build.
 
 2026-12-14: evaluate.py --quick passed 107/114 checks, 0 warnings, 0 failures. The 31-file targeted SAT run had 30 passes and one LL-010 failure: test_sat_requested_vs_transmitted.test_lost_link_stop_restart_and_repair_paths_exist still matched the old satDisable(bool persistPid) signature after TASK-3312 added keepPwm. Updated the assertion to the current two-argument signature; the exact test then passed (1 test, 23.4 s). Full scripts/run_tests.py has not been run green; AC9 stays open.
+
+Moved to In Review 2026-12-17 under Robert's rule (interactive 08:45): code landed on dev as dc0a8d61b and af0d3fd6a plus the test realignments 2664868c8 and db9f40ad2; open AC9 waits for a green python scripts/run_tests.py and python evaluate.py --quick on the tip and the check that the firmware commits carry their prerelease bump. Not re-run today.
 <!-- SECTION:NOTES:END -->
