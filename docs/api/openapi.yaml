@@ -4867,7 +4867,7 @@ components:
                   description: "Steps whose direction differs from the step before (a manual change in between does not reset this)"
                 band_hours:
                   type: integer
-                  description: "TASK-3518: counted-hour decisions inside the band since the last step or manual change"
+                  description: "TASK-3518: counted-hour decisions inside the band since the last step, a manual change or a restart of the tuner after it was off"
                 settled:
                   type: number
                   description: "TASK-3518: min(band_hours / 48, 1)"

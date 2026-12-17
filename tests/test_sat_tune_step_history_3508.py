@@ -130,8 +130,9 @@ class HistoryRecords(Base):
         _, _, _, f = self.hist(hours(3.0, 24), tag="boot")
         self.assertTrue(f.exists())
         h, hw, *_ = self.hist(["tune:0", "S", "tune:1", "S"] + hours(3.0, 12), tag="boot")   # second run = reboot, then off/on
-        self.assertEqual((h["steps"], h["run"], len(h["history"])), (3, 3, 3), "restored 2 steps from the file, then 1 more")
-        self.assertEqual(hw, 1)
+        # Robert 2026-12-17 (TASK-3518): back from off the run and the settled count start over; the step ring is kept
+        self.assertEqual((h["steps"], h["run"], len(h["history"])), (3, 1, 3), "restored 2 steps from the file, then 1 more")
+        self.assertEqual(hw, 2, "one write for the reset on tune:1, one for the step")
 
     def test_simulation_steps_never_reach_the_file(self):
         self.hist(hours(3.0, 12), tag="sim")
@@ -213,6 +214,27 @@ class Confidence(Base):
         self.assertEqual(h["band_hours"], 0, "the reset is persisted")
         h, *_ = self.hist(pre + ["sat:0", "S", "M:2.5", "S", "sat:1", "S"], tag="satoff")
         self.assertEqual((h["band_hours"], h["confidence"]), (0, 0.0), "also with SAT itself off")
+
+    def test_off_means_off(self):
+        # Robert 2026-12-17: self-tune only works with SAT on and the tuner on; otherwise it is simply off. While off the step
+        # history is neither read nor written, also not on a manual change; back on, the settled count starts over.
+        pre = hours(0.4, 12 + 60)
+        h0, hw0, *_ = self.hist(pre, tag="oo")
+        for off in ("tune", "sat"):
+            with self.subTest(off):
+                _, hw, out, _ = self.hist(pre + [f"{off}:0", "S"] + hours(3.0, 30) + ["M:2.5", "S"], tag=f"oo_{off}")
+                self.assertEqual(hw, hw0, "no step-history write while off")
+                self.assertEqual(out.count("SATTUNED "), self.hist(pre, tag=f"oo_ref_{off}")[2].count("SATTUNED "),
+                                 "no tuner decision while off")
+        h, *_ = self.hist(pre + ["tune:0", "S", "tune:1", "S"], tag="oo_back")
+        self.assertEqual((h["band_hours"], h["confidence"]), (0, 0.0), "back from off without a manual change: settled starts over")
+        self.assertEqual(h["steps"], h0["steps"], "the step ring itself is kept")
+
+    def test_off_from_boot_never_loads_the_history(self):
+        self.hist(hours(3.0, 24), tag="ob")             # steps on file
+        _, hw, out, f = self.hist(["boot:tune:0", "S"] + hours(3.0, 30), tag="ob")   # off before the first service pass
+        h = json.loads(re.search(r"HIST (\{.*\}) hw", out).group(1))
+        self.assertEqual((h["steps"], hw), (0, 0), "off from boot: nothing read, nothing written")
 
     def test_boot_settings_load_keeps_the_history(self):
         # the boot settings load changes the coefficient from its default before the first service pass: no manual change

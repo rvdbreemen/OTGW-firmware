@@ -192,11 +192,11 @@ struct SatTuneStep {
 struct SatTuneHist {
   uint8_t     n;      // steps in the ring (0..SAT_CT_HIST_N)
   uint8_t     head;   // index of the next write; the oldest step is at (head + N - n) % N
-  int8_t      run;    // +k = the last k steps were raises, -k = lowers; 0 = no step yet, or a manual change since the last step
+  int8_t      run;    // +k = the last k steps were raises, -k = lowers; 0 = no step yet, or a manual change or tuner restart after off since the last step
   uint16_t    steps;  // tuner steps since the history began (saturating)
   uint16_t    flips;  // steps whose direction differs from the step before (saturating); a manual change in between does not count
   int8_t      lastSign;   // sign of the last tuner step (kept across a manual change, for the flip count); 0 = none
-  uint16_t    bandHours;  // TASK-3518: counted-hour decisions inside the band since the last step or manual change (saturating)
+  uint16_t    bandHours;  // TASK-3518: counted-hour decisions inside the band since the last step, manual change or tuner restart after off (saturating)
   SatTuneStep s[SAT_CT_HIST_N];
 };
 

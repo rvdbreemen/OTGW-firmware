@@ -7789,11 +7789,10 @@ static volatile bool _sat_tuneApplying = false;
 static bool     _sat_tuneBootRestoreTried = false;   // the window is read from flash once per boot
 static bool     _sat_tuneSim         = false;        // settings.sat.bSimulation when the tuner started
 static volatile bool _sat_tuneManualPending = false;  // set from any task (REST, MQTT), applied by satCurveTuneService() on the loop task
-// TASK-3518: the step-history half of a manual change. Separate from _sat_tuneManualPending, which the off and restart paths of
-// satCurveTuneService() drop (the window is empty there anyway): the history outlives a tuner pause, so its reset must not be dropped.
-// Only set once the service has run, so the boot settings load (default -> stored coefficient) is not a manual change.
-static volatile bool _sat_tuneHistManualPending = false;
-static bool _sat_tuneServiceSeen = false;
+// TASK-3518: set while the tuner is off (self-tune or SAT off). Off means off: nothing of the tuner runs, the step history is
+// not read or written. When the tuner starts again the settled count starts over, like the window, so a confidence from before
+// the pause (perhaps for a coefficient changed meanwhile) never comes back. Robert, 2026-12-17.
+static bool _sat_tuneWasOff = false;
 // TASK-3508: step history (diagnostics only). Loop task only. Kept across a tuner restart and a manual change (it is history); its file
 // is written on a step or a manual change, never in simulation. Simulated steps live in RAM only and go when simulation ends.
 static SatTuneHist _sat_tuneHist;
@@ -7880,7 +7879,6 @@ void satCurveTuneNoteManualChange()
 {
   if (_sat_tuneApplying) return;   // the tuner's own write (loop task)
   _sat_tuneManualPending = true;
-  if (_sat_tuneServiceSeen) _sat_tuneHistManualPending = true;   // TASK-3518
 }
 
 static void satTuneCoeffStr(char* out, size_t n, float c)
@@ -8011,18 +8009,14 @@ static void satTuneRollHour(uint32_t startAgoMs)
 static void satCurveTuneService(uint32_t nowMs)
 {
   const bool want = settings.sat.bCurveSelfTune && satIsEnabled();
-  // TASK-3508: the step history is loaded once per boot and again on every simulation switch, so simulated steps never mix with real ones
-  if (_sat_tuneHistFor != (settings.sat.bSimulation ? 1 : 0)) satTuneHistLoad();
-  _sat_tuneServiceSeen = true;
-  if (_sat_tuneHistManualPending) {                   // TASK-3508/3518: a manual change ends the run and the settled count, tuner on or off
-    _sat_tuneHistManualPending = false;
-    if (_sat_tuneHist.run != 0 || _sat_tuneHist.bandHours != 0) { satTuneHistBreak(_sat_tuneHist); satTuneHistSave(); }
-  }
   if (!want) {                                        // off, or SAT off: nothing is evaluated, the coefficient stays
     if (_sat_tuneRunning) satTuneForgetFile();        // the window is gone, so is its file
     _sat_tuneRunning = false; _sat_tuneManualPending = false;
+    _sat_tuneWasOff = true;                           // TASK-3518: the step history is not touched while off
     return;
   }
+  // TASK-3508: the step history is loaded once per boot and again on every simulation switch, so simulated steps never mix with real ones
+  if (_sat_tuneHistFor != (settings.sat.bSimulation ? 1 : 0)) satTuneHistLoad();
   if (_sat_tuneRunning && settings.sat.bSimulation != _sat_tuneSim) {   // simulated days never feed a real decision (and the reverse)
     _sat_tuneRunning = false;
     satTuneForgetFile();                              // no-op when entering simulation; leaving it drops the pre-simulation file
@@ -8033,12 +8027,17 @@ static void satCurveTuneService(uint32_t nowMs)
     _sat_tuneRunning = true;
     _sat_tuneSim = settings.sat.bSimulation;
     _sat_tuneHourStartMs = nowMs;
+    if (_sat_tuneWasOff) {                            // TASK-3518: back from off: the settled count starts over, like the window
+      _sat_tuneWasOff = false;
+      if (_sat_tuneHist.run != 0 || _sat_tuneHist.bandHours != 0) { satTuneHistBreak(_sat_tuneHist); satTuneHistSave(); }
+    }
     if (!_sat_tuneBootRestoreTried && !_sat_tuneSim) { _sat_tuneBootRestoreTried = true; satTuneRestoreWindow(); satAdviceRestore(); }
   }
   if (_sat_tuneManualPending) {                       // a manual coefficient change: this hour does not count, window and day counters empty
     _sat_tuneManualPending = false;
     satTuneNoteCoeffChange(_sat_tune, true);
     satTuneForgetFile();
+    if (_sat_tuneHist.run != 0 || _sat_tuneHist.bandHours != 0) { satTuneHistBreak(_sat_tuneHist); satTuneHistSave(); }   // TASK-3508/3518: a manual change ends the run and the settled count
   }
   if (!state.sat.bActive || state.sat.bSafetyTripped) satTuneMarkReason(_sat_tune, SATT_NOT_SAT);
   const uint32_t hourMs = satTuneHourMs();

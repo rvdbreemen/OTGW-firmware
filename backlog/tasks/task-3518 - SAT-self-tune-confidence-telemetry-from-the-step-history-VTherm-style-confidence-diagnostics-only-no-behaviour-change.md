@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-17T21:15:00Z'
-updated_date: '2026-12-17T21:24:00Z'
+updated_date: '2026-12-17T21:30:00Z'
 labels:
   - sat
   - self-tune
@@ -48,4 +48,6 @@ Renumbered from TASK-3516 on 2026-12-17 (merge of origin/dev): dev gave TASK-351
 2026-12-17 PR #720 review (Codex, comment 4969282655): a manual coefficient change kept band_hours and confidence when no tuner step had happened yet (run 0), because the reset only ran when run != 0. Reproduced: new test Confidence.test_manual_change_resets_settled_without_any_step failed on the old code with (band_hours, confidence) (61, 1.0) instead of (0, 0.0). Fix in SATcontrol.ino: reset and save when run != 0 or bandHours != 0. test_sat_tune_step_history_3508.py all classes OK, test_sat_curve_selftune.py OK, build 2.0.0-beta.646 exit 0 (app 2309616 B, +16), evaluate --quick 0 FAIL.
 
 2026-12-17 second PR #720 review finding (Codex, comment 4969363500): a manual coefficient change while self-tune or SAT was off kept band_hours and confidence, because the off and restart paths of satCurveTuneService() drop _sat_tuneManualPending before the reset. Reproduced: Confidence.test_manual_change_while_the_tuner_is_off_resets_settled failed on 1d2301a12 with (61, 1.0). Fix: a separate _sat_tuneHistManualPending, handled at the top of the service before the off path; only set once the service has run, so the boot settings load (default to stored coefficient) does not wipe the history (test_boot_settings_load_keeps_the_history, passes on old and new). Edge left: a manual change made while simulation is on resets the simulation history, not the real one. All step-history classes OK, test_sat_curve_selftune OK, build 2.0.0-beta.647 exit 0 (app 2309664 B), evaluate --quick 0 FAIL.
+
+2026-12-17 Robert (interactive, in session 01PxtYRTnaMA3sEabz8p4Lnp): 'De selftuing mag echt alleen werken als de SAT aan staat en de tuner aan staat. Anders moet het gewoon uitgeschakeld zijn.' The fix for the second review finding (0a7271d1e) loaded and wrote the step history while the tuner was off; that is reverted. Now: while self-tune or SAT is off satCurveTuneService() returns before anything of the tuner, the step history included, is read or written; back on, the run and the settled count start over (the step ring is kept), like the window, so no confidence from before the pause comes back. Consequence: with the tuner off from boot, REST/MQTT show an empty step history until it is switched on. Evidence: Confidence.test_off_means_off and test_off_from_boot_never_loads_the_history fail on 0a7271d1e (hist writes 11 vs 10 while off; history read while off; (61, 1.0) after off/on) and pass now; HistoryRecords restart test updated to run 1 after off/on; NoBehaviourChange OK (tuner decisions identical to origin/dev in all scenarios, tuner_off_on included); test_sat_curve_selftune OK; convergence clock test OK. Build 2.0.0-beta.648 exit 0 (app 2309648 B), evaluate --quick 0 FAIL. This is a SAT decision by Robert: the coordinator should record it in the register (sergeant-d-corrections.md is not reachable from this session).
 <!-- SECTION:NOTES:END -->
