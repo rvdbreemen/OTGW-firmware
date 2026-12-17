@@ -15218,7 +15218,7 @@
       "title": "Remote telemetry upload retries with backoff up to half of the buffer time, per-unit random jitter, a spread after recovery and a rate-limited catch-up (amends ADR-317)",
       "path": "ADR-353-remote-telemetry-upload-retries-with-backoff-up-to-half-of-the-buffer-time-per-unit-random-jitter-a-spread-after-recovery-and-a-rate-limited-catch-up-amends-adr-317.md",
       "format": "canonical",
-      "status": "Proposed",
+      "status": "Accepted",
       "date": "2026-12-17",
       "decision_summary": "Part A: the retry schedule.",
       "topics": [

@@ -1,7 +1,7 @@
 ---
 id: "ADR-353"
 title: "Remote telemetry upload retries with backoff up to half of the buffer time, per-unit random jitter, a spread after recovery and a rate-limited catch-up (amends ADR-317)"
-status: "Proposed"
+status: "Accepted"
 date: "2026-12-17"
 binding: false
 gate: null
@@ -47,7 +47,7 @@ format: "canonical"
 
 ## Status
 
-Proposed, 2026-12-17. Not accepted: Robert accepts, after a second reader. The numbers marked "open parameter" are proposals for Robert, not decisions. Corrected the same evening after the second read (Opus reader, origin/dev 7c3516860): the random factor on the catch-up gap is gone (it could stop a heavy unit from ever draining), the loss consequence, the per-IP headroom claim, the cap per outcome, the uid clash cap and the amend relations are corrected. R = 24 and B = 5 are unchanged.
+Accepted, 2026-12-17.
 
 ## Status History
 
@@ -58,6 +58,11 @@ status_history:
     changed_by: "Agent: Claude (otgw-architect)"
     reason: Initial proposal (coordinator order 2026-12-17, relaying Robert's CLI words)
     changed_via: adr-kit
+  - date: 2026-12-17
+    status: Accepted
+    changed_by: Robert van den Breemen (decision), applied by OTGW coordinator
+    reason: "Robert 2026-12-17 interactive CLI answer A: accepteer on the corrected text (Opus reader: first read BLOCKING rule 7 fixed; second read NOT BLOCKING WITH NOTES fixed in 8ad448aa6)"
+    changed_via: adr-kit lifecycle
 ```
 
 ## Context

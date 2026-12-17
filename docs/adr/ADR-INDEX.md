@@ -331,4 +331,4 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-347 | Accepted | - | A boiler fault that SAT handles with the fault stop is a fourth full heating-off under ADR-323: the fault stop pauses... |
 | ADR-350 | Proposed | - | For a heat pump the cold cutoff takes effect only after the running CH burn has lasted 600 s; for every other heat so... |
 | ADR-352 | Proposed | - | SAT ships no 7-day curve advice in any form from 2.0.0. |
-| ADR-353 | Proposed | - | Part A: the retry schedule. |
+| ADR-353 | Accepted | - | Part A: the retry schedule. |
