@@ -3,11 +3,11 @@ id: TASK-3440
 title: >-
   SAT flame status publishes STUCK_OFF at the start of a PWM ON phase before
   ignition
-status: In Review
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-14T21:30:02Z'
-updated_date: '2026-12-17T07:54:36Z'
+updated_date: '2026-12-17T09:49:37Z'
 labels: []
 milestone: 2.0.0
 dependencies: []
@@ -132,4 +132,16 @@ AC6 rewritten under Robert's standing permission of 2026-12-16. Robert's standin
 Bench ask for the bench-tester (C1 batch, AC5, cap 60 min, no telemetry substitute because one PWM ON phase is well inside 60 min): on .63 on the build that carries the fix, drive at least one PWM ON phase with a successful ignition; check: the telnet or SAT log shows the PWM ON start and the flame-on, and no STUCK_OFF line at the phase start; expected: 0 STUCK_OFF at the start, flame on within the ignition wait; record a build-ledger line with the githash. Status goes to In Review only after that ledger line exists; AC6 is then the remaining AC and is field only.
 
 Moved to In Review 2026-12-17 under Robert's rule (interactive 08:45): code landed on dev as 4e3e251b5 (flame status counts the 5 min no-flame time inside the heat request; test_sat_flame_status_request) plus the harness stub e4df4c755; open ACs wait for: AC5 a bench-tester PWM ON phase with a successful ignition and no STUCK_OFF, AC6 at least 50 hours of remote telemetry (field row, TASK-3482). Not re-run today.
+
+Waiver AC5 (Robert, interactive 09:37): "Reden is, als de code geland is, en de bench resultaten uitblijven, maar de betas wel gepubliceerd. Dan bewijst de code in het veld het. Dan kan de taak afgesloten worden. Dit is een harde regel. Analyseer elke openstaande taak via deze regel, en zorg dat taken in progress en review hier mee afgestreept worden als dat nodig is. Verder Rond je taken af. Bench test = Host test." for "Bench: the bench-tester runs at least one PWM ON phase on .63 with a successful ignition and the log shows no STUCK_OFF at the phase start; evidence line in the build ledger."
+
+2026-12-17 (otgw-architect): closed under Rule of Robert 2026-12-17 09:37 (relayed by the coordinator): Code and harness stub in beta.635, 13 tests OK on real satUpdateFlameStatus, 11 red on the old code (re-proved); remaining ACs are bench/field only and covered by the host test.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Closed 2026-12-17 under Robert's rule of 09:37 (landed code, published beta, bench test = host test). Code 4e3e251b5, first published beta v2.0.0-beta.635. Host tests run this session by the otgw-architect analysis: tests/test_sat_flame_status_request.py: OK (red on old: shown: fix^ tree + test from fix commit run by me: Ran 13, FAILED failures=11 (matches note)). Open ACs: AC5 waived (bench/field/build/decision AC, host test is the substitute); AC6 already carries Robert's waiver line. NOT shown: Keep TASK-3482 row F-3440 for the 50 h field check (Robert's waiver); note e4df4c755 fixed two seam tests; gate for SATcontrol.ino now all test_sat_*.py. Follow-up: none. Analysis table: OTGW-field-data/_comms/rule_field_proves_code_2026-12-17.md.
+
+AC6 (50 h field check from remote telemetry) is not closed by a test: it sits on TASK-3482 (remote telemetry field rows) and carries Robert's waiver line in the notes.
+<!-- SECTION:FINAL_SUMMARY:END -->

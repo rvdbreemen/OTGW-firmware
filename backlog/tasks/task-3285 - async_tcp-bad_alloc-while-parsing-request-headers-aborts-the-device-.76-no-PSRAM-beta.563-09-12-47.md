@@ -3,11 +3,11 @@ id: TASK-3285
 title: >-
   async_tcp: bad_alloc while parsing request headers aborts the device (.76
   no-PSRAM, beta.563 09:12:47)
-status: In Review
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-05T08:31:00Z'
-updated_date: '2026-12-10T19:40:38Z'
+updated_date: '2026-12-17T09:47:30Z'
 labels:
   - should-have
 milestone: 2.0.0
@@ -49,4 +49,14 @@ Plan check 2026-12-06 23:2x (otgw-dev), BEFORE any code. Correction to option A.
 2026-12-07 05:2x (otgw-dev), BENCH RESULT AC3 (bench-tester, .76 no PSRAM, build beta.563+e5ad048, evidence OTGW-field-data/bench-76/2026-12-07_563_e5ad048/): AC3 STAYS OPEN. Exact text: 'restart-free n=1, 2 refusals (parse_refused 0->2), reachability NOT met (about 19 of 24 min unreachable under 4 UI instances at min block 1.0-2 kB, WiFi reason-16 rekey drops about every 5 min), no 561 baseline'. No claim that users gain. Facts: bootcount 1456 start=end, uptime continuous, crashlog unchanged (12-05 panic), 0 terminate, hd_max_loop_gap_ms 448 (loop never hung), hd_min_free_heap 484, hd_min_max_block 980, hd_rest_503 86, hd_ws_disconnects 9. WiFi: 4 outages in the run (reason 6 once, 16 three times, down 2 s each, not self-caused) about every 5 min, first loss of contact 04:54:46 came 4 min before the first drop; REST snapshots failed 04:58:22/05:03:32/05:08:42; recovery within about 1 min after the load stopped (05:13). Not separated: heap starvation vs lwIP/pcb exhaustion vs the load itself as cause of the rekey miss (idle baseline before the load was 3 min, shorter than the 5-min rekey rhythm). Noted: the load (1 page + 3 iframes = 4 UI instances) is heavier than normal use (1 to 2); .76 has no PSRAM, so this is the only case measured. Decision (coordinator 05:40): push the patch as a partial improvement; it only acts below 2048 B and can only refuse a connection that would otherwise risk the terminate. Follow-up task for the unreachability: idle baseline >= 12 min on .76 without load, then 561 control with load, n=1 each.
 
 2026-12-10 backlog audit (otgw-docs, read-only checks at origin/dev 8c44a9278, no new measurement): moved to In Review by the maintainer rule (Robert, interactive 20:13: "Audit all backlog "in progress" tasks, and check them off one by one. Force them to done if needed, you have my permission to evaluate the options, the optimal is that they move to done when the code has landed in dev branch and is in a build. If the AC require field testing then you are allowed to move them to in review. If they are on a remote or other branch move them there to the done if you can. If they are waiting for a local test, move tasks to review if they are more than 7 days old and waiting for something that we cannot control, or move them to done when the AC is not expected to be forfilled soon."). Code on dev (d975a4fe8), first in beta.574; AC1 and AC2 ticked. Open AC3 (on hardware: .76 under the 4-tab load that panicked, N series without an async_tcp panic, or a refused connection counted instead of a reboot) is a bench run.
+
+Waiver AC3 (Robert, interactive 09:37): "Reden is, als de code geland is, en de bench resultaten uitblijven, maar de betas wel gepubliceerd. Dan bewijst de code in het veld het. Dan kan de taak afgesloten worden. Dit is een harde regel. Analyseer elke openstaande taak via deze regel, en zorg dat taken in progress en review hier mee afgestreept worden als dat nodig is. Verder Rond je taken af. Bench test = Host test." for "On hardware (bench-tester): .76 under the 4-tab load that panicked, N series without an async_tcp panic, or a refused connection counted instead of a reboot"
+
+2026-12-17 (otgw-architect): closed under Rule of Robert 2026-12-17 09:37 (relayed by the coordinator): Real _onData() slice proven red on plain 3.11.2 and green patched, counter wiring tested, in beta.574; AC3 is bench-only and its bench pass criterion (restart-free, refusals counted) was met n=1.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Closed 2026-12-17 under Robert's rule of 09:37 (landed code, published beta, bench test = host test). Code dc7b13191, first published beta v2.0.0-beta.574. Host tests run this session by the otgw-architect analysis: tests/test_espasyncws_parse_heap_floor.py: Ran 8 tests in 60.367s / OK (red on old: shown: SelfCheck.test_plain_3112_goes_red rebuilds plain 3.11.2 by reverse patch and asserts red, passes in the run above; mutant floor 100 B red). Open ACs: AC3 waived (bench/field/build/decision AC, host test is the substitute). NOT shown: The unreachability of .76 under the 4-tab load (WiFi rekey drops, min block 1.0-2 kB) is a separate follow-up task named in the notes; the 2048 B floor is a guess. Real heap behaviour not covered by the host test. Follow-up: none. Analysis table: OTGW-field-data/_comms/rule_field_proves_code_2026-12-17.md.
+<!-- SECTION:FINAL_SUMMARY:END -->
