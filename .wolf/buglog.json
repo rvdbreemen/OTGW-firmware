@@ -4064,5 +4064,41 @@
     "related_bugs": [],
     "occurrences": 1,
     "last_seen": "2026-11-16T20:48:52.786635Z"
+  },
+  {
+    "id": "bug-8668",
+    "timestamp": "2026-12-17T19:30:00Z",
+    "error_message": "step history restored after reboot with sign_flips 0 and last_sign 0 (test_file_round_trip_at_the_limits)",
+    "file": "src/OTGW-firmware/SATcontrol.ino",
+    "root_cause": "satTuneJsonNum() built the search pattern in char pat[12]; \"sign_flips\": is 13 chars and \"last_sign\": 12, so snprintf cut the pattern and atof read the wrong text",
+    "fix": "pat[16] (TASK-3508); keys of the window and advice files are short, so their results are unchanged",
+    "tags": [
+      "sat",
+      "self-tune",
+      "json",
+      "truncation",
+      "TASK-3508"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-17T19:30:00Z"
+  },
+  {
+    "id": "bug-8669",
+    "timestamp": "2026-12-17T19:30:00Z",
+    "error_message": "build.sh in a claude.ai cloud session: pioarduino penv 'Failed to install Python dependencies' (uv 403 on github.com/pioarduino/platformio-core archive), then CERTIFICATE_VERIFY_FAILED downloading arduino-esp32",
+    "file": "(environment) /root/.platformio/penv",
+    "root_cause": "the egress proxy refuses the pioarduino platformio-core archive URL; the penv platformio uses certifi, not the proxy CA env vars",
+    "fix": "uv pip install platformio==6.1.18 (PyPI, same version number) and the other python_deps into /root/.platformio/penv, then append /root/.ccr/ca-bundle.crt to the penv certifi cacert.pem",
+    "tags": [
+      "build",
+      "cloud",
+      "proxy",
+      "pioarduino",
+      "penv"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-17T19:30:00Z"
   }
 ]

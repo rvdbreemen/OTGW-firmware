@@ -170,6 +170,41 @@ struct SatTune {
   const char* lastReason;     // PSTR of the last SatTuneDayOut.reason
 };
 
+// TASK-3508: step history of the self-tune, diagnostics only (the decision never reads it). A ring of the last SAT_CT_HIST_N
+// steps the TUNER applied (time, old and new coefficient; step size and sign follow from those two), a signed run counter of
+// consecutive steps in the same direction, the step count and the number of direction changes. It shows whether the
+// coefficient settles or wanders (VTherm 13.0 lesson 8, docs/sat/vtherm-comparison-2026-11-13.md). A manual coefficient change
+// ends the run (run 0) but is not a step. Kept in its own small file, so the window file format (v4) does not change.
+#define SAT_CT_HIST_N        16
+#define SAT_CT_HIST_VERSION  1
+#define SAT_CT_HIST_BUF      512   // 16 steps at the widest values are 446 bytes (host test: round trip at the limits)
+struct SatTuneStep {
+  uint32_t at;       // Unix time of the step; 0 = no valid clock at that moment
+  uint16_t oldC100;  // coefficient x 100 before the step (the tuner rounds to 2 decimals, so this is exact)
+  uint16_t newC100;  // coefficient x 100 after the step
+};
+struct SatTuneHist {
+  uint8_t     n;      // steps in the ring (0..SAT_CT_HIST_N)
+  uint8_t     head;   // index of the next write; the oldest step is at (head + N - n) % N
+  int8_t      run;    // +k = the last k steps were raises, -k = lowers; 0 = no step yet, or a manual change since the last step
+  uint16_t    steps;  // tuner steps since the history began (saturating)
+  uint16_t    flips;  // steps whose direction differs from the step before (saturating); a manual change in between does not count
+  int8_t      lastSign;   // sign of the last tuner step (kept across a manual change, for the flip count); 0 = none
+  SatTuneStep s[SAT_CT_HIST_N];
+};
+
+// TASK-3508: ONE text buffer (here, not in SATcontrol.ino, so the host tests that cut out the glue block get it too) for the step history (file load, file save, MQTT), loop task only. ADR-090 guard (RAII): a nested or
+// second caller gets no buffer and skips, it never overwrites the text another caller is using.
+static char _sat_tuneHistBuf[SAT_CT_HIST_BUF];
+static bool _sat_tuneHistBufBusy = false;
+struct SatTuneHistBufLock {
+  bool locked = false;
+  SatTuneHistBufLock() { if (!_sat_tuneHistBufBusy) { _sat_tuneHistBufBusy = true; locked = true; } }
+  ~SatTuneHistBufLock() { if (locked) _sat_tuneHistBufBusy = false; }
+  SatTuneHistBufLock(const SatTuneHistBufLock&) = delete;
+  SatTuneHistBufLock& operator=(const SatTuneHistBufLock&) = delete;
+};
+
 // TASK-1881: what REST and MQTT show of the tuner, copied by satCurveTuneGetProgress() on the loop task into state.sat.
 struct SatTuneProgress {
   bool     running;           // the tuner clock runs (self-tune on and SAT enabled)
@@ -182,6 +217,7 @@ struct SatTuneProgress {
   uint8_t  advState;          // TASK-3163 (ADR-310): SatAdviceState of the read-only 7-day advice
   uint8_t  advDays;
   float    advCoeff;
+  SatTuneHist hist;           // TASK-3508: step history (diagnostics only)
 };
 
 struct SatTuneHourOut {
