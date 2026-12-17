@@ -1,0 +1,31 @@
+---
+id: TASK-3493
+title: >-
+  Pre-commit guard: refuse a staged change of the private register pointer
+  docs/sat/decisions unless the subject says it is a pointer commit; rs.py
+  finish stages named paths only
+status: To Do
+assignee:
+  - '@poc-dev'
+created_date: '2026-12-17T05:57:31Z'
+labels:
+  - process
+milestone: 2.0.0
+dependencies: []
+priority: medium
+ordinal: 1400000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Source: retro OTGW-field-data/_retro/2026-12-17.md finding 1 (evidence cited there, read by the architect on 2026-12-17). The private register is the submodule docs/sat/decisions. Today nothing mechanical stops a blanket add from staging its gitlink. Evidence in the retro: lane transcript f1fafa03 lines 1910 and 1915 show a staged pointer that would have moved the register from a368e001c back to an older commit, line 1943 and 1952 show it caught by hand, 422 hits for 'gitlink' in that one transcript; .githooks/pre-commit (163 lines) has no check for mode 160000 or docs/sat/decisions (grep finds only the post-checkout submodule init); the landed commit is clean (git ls-tree 1e26659c4 docs/sat/decisions = a6277898c, as in 635c9725f and c34a91ebf), so the defence today is lane discipline, not a gate. Risk: one miss moves the private pointer backwards on dev, silently, and reviewers rarely look at a private register. Proposal: in .githooks/pre-commit fail when git diff --cached --raw shows mode 160000 for docs/sat/decisions unless the subject starts with 'docs(sat):' or contains 'register pointer' (the 7 legitimate pointer commits of the window match one of the two); and fix rs.py finish to git add named paths only. Not checked by the architect: rs.py (not in origin/dev at 63c5d7fe3, location unknown to me, not opened; the retro names it from a transcript). Cost estimate from the retro: about 20 lines of shell, 30 min; risk: a false block on a legitimate pointer commit, bypass is the subject form. Owner: poc-dev. No src change.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 Guard in .githooks/pre-commit: a staged changed pointer for docs/sat/decisions with a subject like 'TASK-1234: x' is refused with a message that names the two allowed subject forms; red run shown on the old hook, same input refused on the new one
+- [ ] #2 Same pointer change with the subject 'docs(sat): register pointer ...' and with a subject containing 'register pointer' passes; a commit with no pointer change passes; the three runs are shown
+- [ ] #3 rs.py finish stages only the paths it is given (no add -A, no add .); a test or a dry run with a dirty gitlink in the tree shows the gitlink stays unstaged; red on the old script, green on the new
+- [ ] #4 The hook text and rs.py change are in the same commit as their test; python scripts/run_tests.py shows no new failure; what was not verified (for example a real pointer commit through the live submodule) is named in the Final Summary
+<!-- AC:END -->
