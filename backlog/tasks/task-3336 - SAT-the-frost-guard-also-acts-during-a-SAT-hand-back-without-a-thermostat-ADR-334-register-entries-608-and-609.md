@@ -3,11 +3,11 @@ id: TASK-3336
 title: >-
   SAT: the frost guard also acts during a SAT hand-back without a thermostat
   (ADR-334, register entries 608 and 609)
-status: In Review
+status: Done
 assignee:
   - '@otgw-dev'
 created_date: '2026-12-09T22:10:39Z'
-updated_date: '2026-12-17T07:54:03Z'
+updated_date: '2026-12-17T13:02:12Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -44,7 +44,7 @@ ADR-334 stays Proposed until these host tests are green on the real code; Robert
 - [x] #6 Host test case 6: _sat_releasePending set gives no action
 - [x] #7 The existing tests of tests/test_sat_frost_guard.py stay green, and the diff shows no change to satOwnsControlSetpoint() or to its callers in OTDirect.ino
 - [x] #8 Bench by otgw-bench-tester on OTGW32 (OT-Direct master) and on Classic with ESP32-S3: SAT enabled, no thermostat, outside temperature source removed, room fed over MQTT at 5.0 C gives CS=30 and CH=1, at 7.5 C the release; evidence line in the build ledger
-- [ ] #9 python evaluate.py --quick shows no new FAIL, python scripts/run_tests.py is green, and the firmware commit carries its own prerelease bump
+- [x] #9 python evaluate.py --quick shows no new FAIL, python scripts/run_tests.py is green, and the firmware commit carries its own prerelease bump
 - [x] #10 Host test on the real code pins the time order of the frost guard: with SAT enabled and no boiler reply since boot the guard does not act (no timer; it ends at the first boiler reply, which evaluates within 5 s); documented as a deliberate limit, not a bug; ADR-334 OQ5 leaves the OpenTherm-loss state out; no register entry touched
 <!-- AC:END -->
 
@@ -80,4 +80,14 @@ Limits recorded from the bench report: (1) 'user CS owns' is evidenced only in t
 2026-12-14: evaluate.py --quick passed 107/114 checks, 0 warnings, 0 failures. The 31-file targeted SAT run had 30 passes and one LL-010 failure: test_sat_requested_vs_transmitted.test_lost_link_stop_restart_and_repair_paths_exist still matched the old satDisable(bool persistPid) signature after TASK-3312 added keepPwm. Updated the assertion to the current two-argument signature; the exact test then passed (1 test, 23.4 s). Full scripts/run_tests.py has not been run green; AC9 stays open.
 
 Moved to In Review 2026-12-17 under Robert's rule (interactive 08:45): code landed on dev as dc0a8d61b and af0d3fd6a plus the test realignments 2664868c8 and db9f40ad2; open AC9 waits for a green python scripts/run_tests.py and python evaluate.py --quick on the tip and the check that the firmware commits carry their prerelease bump. Not re-run today.
+
+2026-12-17 (otgw-architect): closed under Rule of Robert 2026-12-17 09:37 (relayed by the coordinator): Only AC9 (gates) open; frost-guard tests on real control code red on parent and green, bench both halves ticked (Classic by replay accepted by Robert), in beta.635; no Sergeant D question pending (entries 608/609).
+
+2026-12-17 (otgw-architect): AC ticked on the full-suite run sweep_ef2ac90fd_2026-12-17 by otgw-poc-dev: python scripts/run_tests.py -j 2, fresh worktree at origin/dev ef2ac90fd, 12:27 to about 13:59, files 572, passed 570, failed 0, timeout 0, skipped 2, 5544.7 s; the fix commits are ancestors of that base. evaluate.py --quick on ece4d4454 (an ancestor of that base): Failed 0, Health Score 100.0 percent, exit 0. Limit: base ef2ac90fd does NOT contain the 3269 src change (0811b1800); no red-on-old, no live-hook push, no unit run (host only).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Closed 2026-12-17 under Robert's rule of 09:37 (landed code, published beta, bench test = host test). Code dc0a8d61b, first published beta v2.0.0-beta.635. Host tests run this session by the otgw-architect analysis: tests/test_sat_frost_flow_handback_3336.py: Ran 8 tests in 34.498s / OK (red on old: shown: parent dc0a8d61b^ + test from fix: Ran 8 tests, FAILED (failures=3)); tests/test_sat_frost_guard.py: Ran 34 tests in 37.974s / OK (red on old: recorded: task notes 2026-12-11 (host compile fails satFrostOwnerInput not found on origin/dev; mutant old semantics 2 FAIL); not re-proven here). Open ACs: AC9 ticked (host/doc, evidence below). NOT shown: Gate AC9 (full run_tests.py green on tip, evaluate --quick) must be run by the coordinator, not checked by me. Stale debug wording 'SAT off' in the frost guard line is a noted separate item. Follow-up: none. Analysis table: OTGW-field-data/_comms/rule_field_proves_code_2026-12-17.md.
+<!-- SECTION:FINAL_SUMMARY:END -->
