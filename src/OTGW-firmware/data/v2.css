@@ -401,12 +401,13 @@ html[data-theme="dark"]{--accent:var(--brand-cyan);--nav:#383838;--tile-off:#545
   .matrix{display:grid;grid-template-columns:repeat(16,1fr);gap:5px;background:var(--panel);
     border:1px solid var(--border);border-radius:12px;padding:14px;box-shadow:var(--shadow)}
   .mcellq{aspect-ratio:1;border-radius:5px;background:var(--gauge-track);position:relative;
-    font-size:.55rem;display:flex;align-items:center;justify-content:center;color:transparent}
-  .mcellq:hover{outline:2px solid var(--accent);color:var(--text);z-index:1}
-  .mcellq.both{background:var(--zone-ok)}
-  .mcellq.tonly{background:var(--accent)}
-  .mcellq.bonly{background:var(--zone-warn)}
-  .mcellq.sel{outline:3px solid var(--needle);outline-offset:1px;z-index:2;color:var(--text)}
+    font-size:.55rem;display:flex;align-items:center;justify-content:center;color:var(--text);line-height:1;overflow:hidden}   /* TASK-3488: the id is always readable (it was transparent until hover or pin) */
+  .mcellq:hover{outline:2px solid var(--accent);z-index:1}
+  .mcellq.both{background:var(--zone-ok);color:var(--on-fill)}
+  .mcellq.tonly{background:var(--accent);color:var(--on-accent)}
+  .mcellq.bonly{background:var(--zone-warn);color:var(--on-fill)}
+  .mcellq.sel{outline:3px solid var(--needle);outline-offset:1px;z-index:2}
+  @media (max-width:480px){.mcellq{font-size:.5rem;letter-spacing:-.02em}}
   .supwrap{display:grid;grid-template-columns:1fr 312px;gap:14px;align-items:start}
   @media(max-width:899px){.supwrap{grid-template-columns:1fr}}
   /* 16 columns × ~17px cells are below the 24px AA tap target on a phone.
@@ -436,7 +437,7 @@ html[data-theme="dark"]{--accent:var(--brand-cyan);--nav:#383838;--tile-off:#545
   .mlegend{display:flex;gap:14px;font-size:.76rem;color:var(--muted);margin:10px 2px;flex-wrap:wrap}
   .mlegend i{display:inline-block;width:13px;height:13px;border-radius:4px;margin-right:5px;vertical-align:-2px;background:var(--gauge-track)}
   .mlegend .lb i{background:var(--zone-ok)} .mlegend .lt i{background:var(--accent)}
-  .mlegend .lo i{background:var(--zone-warn)} .mlegend .lu i,.mcellq.unsup{background:var(--zone-alert)}
+  .mlegend .lo i{background:var(--zone-warn)} .mlegend .lu i,.mcellq.unsup{background:var(--zone-alert)} .mcellq.unsup{color:var(--on-fill)}
   .graphcard{background:var(--panel);border:1px solid var(--border);border-radius:12px;
     padding:10px;box-shadow:var(--shadow)}
   .graphcard svg{width:100%;height:auto;display:block}

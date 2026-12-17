@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""TASK-3522 (ADR-354): a DIYLESS board (LOLIN S3 Mini with the DIYLESS OpenTherm shields) is a board of its own.
+"""TASK-3530 (ADR-357): a DIYLESS board (LOLIN S3 Mini with the DIYLESS OpenTherm shields) is a board of its own.
 
-ADR-354 (Accepted 2026-12-17, Robert: "C + E1 + G3 en voeg eFuse uit lezing toe.") makes the DIYLESS stack a fourth
+ADR-357 (Accepted 2026-12-17, Robert: "C + E1 + G3 en voeg eFuse uit lezing toe.") makes the DIYLESS stack a fourth
 combo board profile, selected with boardmode 4, instead of PR 716's OT pin map on top of the OTGW32 board. These
 tests pin what that profile must do. They are written before the fix (TASK-3523 profile table, TASK-3524 boardmode 4)
 and are red on dev 9dd2475 for the reasons below.
@@ -26,7 +26,7 @@ Red on dev 9dd2475 (before TASK-3523):
 Green on dev and on the fix (controls): the OTGW32 map keeps its relay and step-up drive and its pin list.
 
 Not covered here: the boardmode 4 fallback to Classic when a PIC answers or the module is not a LOLIN S3 Mini
-(TASK-3524, needs the eFuse module kind of TASK-3521), and the line binding of PR 716 (TASK-3524).
+(TASK-3524, needs the eFuse module kind of TASK-3529), and the line binding of PR 716 (TASK-3524).
 
 Old-vs-fix: OTGW_FIRMWARE_H / OTGW_SRC_DIR / OTGW_BOARDS_H point at other copies.
 Run: python tests/test_board_profile_diyless.py
@@ -58,7 +58,7 @@ PRELUDE = r"""
 enum ComboPinMap : unsigned char { COMBO_MAP_OTGW32 = 0, COMBO_MAP_CLASSIC = 1, COMBO_MAP_CLASSIC_PRO = 2,
                                    COMBO_MAP_DIYLESS_S3MINI = 3 };
 #ifndef BOARD_CAP_BYPASS_RELAY
-// Tree before ADR-354: no board capabilities; every board would get the OTGW32 drives.
+// Tree before ADR-357: no board capabilities; every board would get the OTGW32 drives.
 #define BOARD_CAP_STEPUP       0x01
 #define BOARD_CAP_BYPASS_RELAY 0x02
 static bool boardProfileHas(unsigned, unsigned) { return true; }
@@ -238,7 +238,7 @@ class DiylessDrives(unittest.TestCase):
 class HeaderEnum(unittest.TestCase):
     def test_enum_value_in_header(self):
         self.assertTrue("COMBO_MAP_DIYLESS_S3MINI = 3" in HDR.read_text(encoding="utf-8"),
-                        "OTGW-firmware.h must declare the DIYLESS map value used by boardmode 4 (ADR-354)")
+                        "OTGW-firmware.h must declare the DIYLESS map value used by boardmode 4 (ADR-357)")
 
 
 if __name__ == "__main__":

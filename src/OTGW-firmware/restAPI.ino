@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.0-beta.652
+**  Version  : v2.0.0-beta.653
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -3871,7 +3871,7 @@ void sendDeviceInfoV2()
       const uint32_t flashMB = ESP.getFlashChipSize() / (1024UL * 1024UL);
       const uint32_t psramMB = ESP.getPsramSize()    / (1024UL * 1024UL);
       char chipEst[32];
-      // ADR-354 item 8 (TASK-3521): the eFuse part name when the eFuse is known, else the size heuristic below.
+      // ADR-357 item 8 (TASK-3529): the eFuse part name when the eFuse is known, else the size heuristic below.
       platformModuleName(chipEst, sizeof(chipEst));
       if (strcmp_P(chipEst, PSTR("unknown")) != 0) { /* eFuse value */ }
       else if (psramMB > 0) snprintf_P(chipEst, sizeof(chipEst), PSTR("ESP32-S3FH%luR%lu"), (unsigned long)flashMB, (unsigned long)psramMB);
@@ -3879,7 +3879,7 @@ void sendDeviceInfoV2()
       je.field(F("chip_model_est"), chipEst);
     }
     {
-      // TASK-3521 (ADR-354 item 8): what the chip's eFuse says is inside its package. Unlike chip_model_est this
+      // TASK-3529 (ADR-357 item 8): what the chip's eFuse says is inside its package. Unlike chip_model_est this
       // tells a WROOM module with external flash (ESP32-S3 / ESP32-S3R8) from in-package flash (S3FN8 / S3FH4R2).
       const PlatformModuleEfuse ef = platformReadModuleEfuse();
       char chipModel[24];

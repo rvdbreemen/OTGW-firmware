@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""TASK-3524 (ADR-354): the OpenTherm lines follow the active board profile; boardmode 4 selects the DIYLESS shields.
+"""TASK-3524 (ADR-357): the OpenTherm lines follow the active board profile; boardmode 4 selects the DIYLESS shields.
 
 Adapted from tests/test_otd_diyless_pinmap.py of rvdbreemen/OTGW-firmware#716 by Crash-Evans (head 0020386), which
-bound the lines through a separate otdpinmap setting. ADR-354 (Robert 2026-12-17, "C + E1 + G3 en voeg eFuse uit
+bound the lines through a separate otdpinmap setting. ADR-357 (Robert 2026-12-17, "C + E1 + G3 en voeg eFuse uit
 lezing toe.") keeps one board setting: the pins come from boardProfileAt(comboActivePinMap()), and boardmode 4 is
 the DIYLESS board. The line binding itself (placement new before the first begin(), because the library keeps its
 pins const) is Crash-Evans's design.

@@ -1,4 +1,4 @@
-// module_kind.h: what the ESP32-S3 eFuse says is inside the chip package (TASK-3521, ADR-354 item 8).
+// module_kind.h: what the ESP32-S3 eFuse says is inside the chip package (TASK-3529, ADR-357 item 8).
 //
 // The chip records in eFuse BLOCK1 its in-package flash and PSRAM. A module with external flash (a WROOM-1)
 // reads "no flash" here; an ESP32-S3R8 in a WROOM-1 N8R8 reads "8 MB PSRAM"; the ESP32-S3FH4R2 of a

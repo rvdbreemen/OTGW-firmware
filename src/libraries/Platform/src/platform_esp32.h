@@ -27,8 +27,8 @@
 #include <esp_rom_sys.h>      // esp_rom_get_reset_reason (platformResetRawCode, TASK-1904)
 #include <esp_timer.h>          // esp_timer_get_time (platformUptimeSeconds, TASK-1449)
 #include <esp_heap_caps.h>      // heap_caps_malloc (platformPsramAllocOnce)
-#include <esp_efuse.h>          // esp_efuse_read_block (platformReadModuleEfuse, TASK-3521)
-#include "module_kind.h"        // eFuse module decode (TASK-3521, ADR-354 item 8)
+#include <esp_efuse.h>          // esp_efuse_read_block (platformReadModuleEfuse, TASK-3529)
+#include "module_kind.h"        // eFuse module decode (TASK-3529, ADR-357 item 8)
 #include <driver/gpio.h>        // gpio_install_isr_service (platformGpioIsrServiceInstallEarly, TASK-1763)
 #include <esp_mac.h>
 #include <esp_netif.h>
@@ -433,7 +433,7 @@ inline bool platformHasPsram() {
   return psramFound();
 }
 
-// TASK-3521 (ADR-354 item 8): the in-package flash and PSRAM the chip records in eFuse BLOCK1, read at the
+// TASK-3529 (ADR-357 item 8): the in-package flash and PSRAM the chip records in eFuse BLOCK1, read at the
 // bit offsets esptool uses (espefuse efuse_defs/esp32s3.yaml). esp_efuse_read_block rather than the IDF field
 // table, because that table has no PSRAM_CAP_3 (bit 179). Read once; a read error leaves the field 0.
 inline PlatformModuleEfuse platformReadModuleEfuse() {
@@ -452,7 +452,7 @@ inline PlatformModuleEfuse platformReadModuleEfuse() {
   return cached;
 }
 
-// The module type from eFuse (see module_kind.h); the board detection of ADR-354 reads this, not psramFound().
+// The module type from eFuse (see module_kind.h); the board detection of ADR-357 reads this, not psramFound().
 inline PlatformModuleKind platformModuleKind() {
   return platformModuleKindFrom(platformReadModuleEfuse());
 }

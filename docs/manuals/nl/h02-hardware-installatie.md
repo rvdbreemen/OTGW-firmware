@@ -25,7 +25,7 @@ De tweede ondersteunde configuratie is de OpenTherm Gateway OTGW32: een ESP32-S3
 
 #### DIYLESS OpenTherm-shields op een LOLIN S3 Mini (communityboard)
 
-Een LOLIN S3 Mini met de DIYLESS OpenTherm Master-shield (ketelkant) en Slave-shield (thermostaatkant) op zijn D1-mini-headers gestapeld kan de firmware draaien als OT-Direct-gateway, zoals de OTGW32 maar zonder step-up, bypassrelais of Ethernet (ADR-354). Het is een communityboard, bijgedragen door Crash-Evans, en niet een van de twee ondersteunde configuraties. De shields gebruiken deze pinnen:
+Een LOLIN S3 Mini met de DIYLESS OpenTherm Master-shield (ketelkant) en Slave-shield (thermostaatkant) op zijn D1-mini-headers gestapeld kan de firmware draaien als OT-Direct-gateway, zoals de OTGW32 maar zonder step-up, bypassrelais of Ethernet (ADR-357). Het is een communityboard, bijgedragen door Crash-Evans, en niet een van de twee ondersteunde configuraties. De shields gebruiken deze pinnen:
 
 | Shieldlijn | Gat op de LOLIN S3 Mini | GPIO |
 |---|---|---|

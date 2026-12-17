@@ -1,0 +1,42 @@
+---
+id: TASK-3521
+title: >-
+  OT-Direct: run the OT engine when the network is down, loopOTDirect() must not
+  sit behind the isNetworkUp() gate (OT gap on WiFi loss about 60 s, spec limit
+  1.15 s)
+status: To Do
+assignee: []
+created_date: '2026-12-17T23:01:20Z'
+updated_date: '2026-12-17T23:07:00Z'
+labels:
+  - bug
+  - opentherm
+milestone: 2.0.0
+dependencies: []
+priority: high
+ordinal: 1443000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+On OT-Direct the ESP is the gateway, yet doBackgroundTasks() calls loopOTDirect() only inside if (isNetworkUp()) (OTGW-firmware.ino:1130, :1150, else-comment :1175 at origin/dev 51436b73e). After a WiFi loss loopWifi() makes two 30 s attempts before the AP fallback makes isNetworkUp() true again, so the unit sends no OpenTherm frame for about 60 s (reported by the PIC firmware author on an OTGW32, 2026-12-17); with the setting wifinoportal on it stays silent until WiFi returns. The OpenTherm spec asks the master for a frame at least every 1 s plus 15 % (v4.2 p.26-27) and calls Vlow without a valid frame for 5 s or more a software short-circuit, a heat demand (p.24). Source: improvement 1 of the OT timing analysis (OTGW-field-data/_comms/ot_timing_analysis_2026-12-17.md, local file, code read at origin/dev 8b976ac65). Change: call loopOTDirect() (and what it needs) outside the isNetworkUp() block, still guarded by isOTDirectEnabled() and the flash guards. No ADR needed (bug fix inside the existing architecture, ADR-047).
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 RED on the old build: OTGW32 with a boiler simulator, access point and uplink switched off for 120 s, the longest gap between master frames is measured and recorded in the build ledger; expected about 60 s (any value above 5 s confirms the defect); the method (frame counter or an external monitor on the boiler line) is named in the note
+- [ ] #2 GREEN on the fix: the same 120 s run shows a longest gap between master frames of 1150 ms or less; falsified, and the task stays open, if any gap above 1150 ms appears in the run
+- [ ] #3 Same run with the setting wifinoportal on: the longest gap is 1150 ms or less (the old build stays silent until WiFi returns)
+- [ ] #4 Every call reachable from loopOTDirect() that needs the network (WebSocket JSON, MQTT publish, frame queue to consumers, REST state refresh) is listed with file:line and the result 'drops or queues without a network'; no new crash or heap growth path
+- [ ] #5 10 minutes with the network off: free heap and largest block show no downward trend and the loop gap watermark stays under 1000 ms (numbers in the build ledger)
+- [ ] #6 Unchanged behaviour: the engine still does not run while ESP or PIC flashing is active, handleOTDirectBridgeStream() stays inside the network gate, the PIC path (combo build with a PIC) is not touched
+- [ ] #7 A host guard test fails when loopOTDirect() is only reachable from inside an isNetworkUp() block of doBackgroundTasks() (a source guard, not proof of behaviour: the proof is the bench run above)
+- [ ] #8 Field row: after the beta that carries it, one WiFi-loss event on an OT-Direct unit shows no master frame gap above 1150 ms; or Robert records a waiver in his own words
+<!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Related: TASK-3522 (frame gap counter and histogram) makes the gap measurement of AC1 and AC2 possible without a second OTGW; until it exists the gap is measured with an external monitor on the boiler line or the USB serial frame log. Source analysis: improvement 1 of OTGW-field-data/_comms/ot_timing_analysis_2026-12-17.md (local), code read at origin/dev 51436b73e: gate at OTGW-firmware.ino:1130, handleOTDirectBridgeStream :1149, loopOTDirect :1150, else-comment :1175. Not verified: the physical line level during the stall and the relay semantics (schematic not read).
+<!-- SECTION:NOTES:END -->

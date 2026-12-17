@@ -69,7 +69,7 @@ Nog steeds `Degraded`? Verzamel het bewijs hieronder en vraag om hulp (paragraaf
 
 Bij elke start, zodra WiFi werkt, zoekt de firmware de PIC. Ze reset de PIC en wacht op het end-of-text-byte (ETX, 0x03) dat de bootloader van de PIC na een reset stuurt. Komt de ETX, dan is er een PIC en wordt de modus `PIC`. Komt er niets, dan wordt het `Degraded`.
 
-De instelling **Hardwarebord** bepaalt hoe vaak de firmware het probeert en wat ze onthoudt (ADR-201, ADR-354):
+De instelling **Hardwarebord** bepaalt hoe vaak de firmware het probeert en wat ze onthoudt (ADR-201, ADR-357):
 
 | Hardwarebord | Wat er bij het opstarten gebeurt |
 |---|---|

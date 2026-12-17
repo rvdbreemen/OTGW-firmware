@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : Devicetypes.h
-**  Version  : v2.0.0-beta.652
+**  Version  : v2.0.0-beta.653
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **

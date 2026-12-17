@@ -7,7 +7,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-17T22:51:05Z'
-updated_date: '2026-12-17T22:51:19Z'
+updated_date: '2026-12-17T23:22:30Z'
 labels:
   - combo
   - hardware
@@ -50,6 +50,8 @@ Analysis 2026-12-17: ADR-354 (Proposed) written. Findings on the PR 716 path: GP
 2026-12-17: Robert asked whether a LOLIN S3 with PSRAM is detectable and distinguishable from an OTGW32: yes via psramFound() (TASK-1221 bench: Classic LOLIN psram_found 1 / FH4R2, OTGW32 psram_found 0 / FN4); it rests on the current OTGW32 having no PSRAM; eFuse package read is a candidate hardening, not verified in this session.
 
 2026-12-17 21:51 UTC, Robert (interactive): 'Ja er staat een otgw32 met N8P8 in de planning.' PSRAM is therefore no longer a LOLIN marker; ADR-354 now keys the board on module type (platformModuleKind) and the N8R8 itself is TASK-3520.
+
+2026-12-17: after the merge with dev, our TASK-3520/3521/3522 are renumbered to TASK-3528/3529/3530 and ADR-354 (DIYLESS) to ADR-357; dev created its own TASK-3520..3522 and ADR-354..356. Earlier text and commits in this task use the old ids.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

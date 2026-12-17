@@ -1,30 +1,30 @@
 ---
-id: TASK-3521
+id: TASK-3529
 title: >-
   Platform: platformModuleKind() reads the module type from eFuse (in-package
-  flash/PSRAM capacity and package), ADR-354 item 8
+  flash/PSRAM capacity and package), ADR-357 item 8
 status: In Progress
 assignee:
   - '@claude'
-created_date: '2026-12-17T21:53:35Z'
-updated_date: '2026-12-17T22:51:28Z'
+created_date: '2026-12-17T23:21:43Z'
+updated_date: '2026-12-17T23:21:47Z'
 labels:
   - combo
   - hardware
 dependencies: []
 priority: high
-ordinal: 1444000
+ordinal: 1452000
 ---
 
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-ADR-354 item 8 (Robert 2026-12-17: 'voeg eFuse uit lezing toe'). First record espefuse.py summary (read-only, via the bench-tester) for the bench LOLIN S3 Mini, S3 Mini Pro and OTGW32; then a helper in src/libraries/Platform/src/platform_esp32.h using esp_efuse_read_field_blob on the BLOCK1 flash/PSRAM capacity fields, 'unknown' when not burned; device/info chip_model_est from eFuse. Shared by TASK-3527 units and TASK-3520 (N8R8).
+ADR-357 item 8 (Robert 2026-12-17: 'voeg eFuse uit lezing toe'). First record espefuse.py summary (read-only, via the bench-tester) for the bench LOLIN S3 Mini, S3 Mini Pro and OTGW32; then a helper in src/libraries/Platform/src/platform_esp32.h using esp_efuse_read_field_blob on the BLOCK1 flash/PSRAM capacity fields, 'unknown' when not burned; device/info chip_model_est from eFuse. Shared by TASK-3527 units and TASK-3528 (N8R8).
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 espefuse summary of each bench module recorded in the task and ADR-354; host test maps those values to the module kinds; device/info shows the eFuse-based model on the bench units
+- [ ] #1 espefuse summary of each bench module recorded in the task and ADR-357; host test maps those values to the module kinds; device/info shows the eFuse-based model on the bench units
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -36,5 +36,7 @@ ADR-354 item 8 (Robert 2026-12-17: 'voeg eFuse uit lezing toe'). First record es
 
 2026-12-17: ./build.sh exit 0 for 2.0.0-beta.650+13de3c2 (cloud). App 2310643 of 2424832 B (95.3%), +880 B vs beta.649+df04f34; RAM 146044 B unchanged. AC #1 still open, not self-verifiable here: espefuse.py summary (read-only) of the bench LOLIN S3 Mini, S3 Mini Pro and OTGW32 through the bench-tester, then device/info chip_model/module_kind/efuse_* on the same units must match. Expected: LOLIN/Pro flash-psram ESP32-S3FH4R2 (efuse 0/2/x/2/1); OTGW32 either 'flash' (in-package) or 'bare' (WROOM-1 N4); the result also fixes the 'ESP32-S3FN4' comments in OTGW-firmware.h:937 and boards.h:320.
 
-2026-12-17 (with the TASK-3524 commit, beta.651): device/info chip_model_est now carries the eFuse part name and falls back to the size heuristic only when the eFuse reads unknown (ADR-354 item 8 says chip_model_est becomes the eFuse value; the first cut left it heuristic). Implementation note vs ADR-354 item 8: the reader uses esp_efuse_read_block at the esptool offsets instead of esp_efuse_read_field_blob, because the IDF table lacks PSRAM_CAP_3.
+2026-12-17 (with the TASK-3524 commit, beta.651): device/info chip_model_est now carries the eFuse part name and falls back to the size heuristic only when the eFuse reads unknown (ADR-357 item 8 says chip_model_est becomes the eFuse value; the first cut left it heuristic). Implementation note vs ADR-357 item 8: the reader uses esp_efuse_read_block at the esptool offsets instead of esp_efuse_read_field_blob, because the IDF table lacks PSRAM_CAP_3.
+
+2026-12-17: renumbered from TASK-3521 (branch claude/modest-ramanujan-njefug) to TASK-3529, because dev created its own TASK-3521 while this branch was open. Commits before this one name the old id. ADR-354 (DIYLESS) is now ADR-357 for the same reason.
 <!-- SECTION:NOTES:END -->

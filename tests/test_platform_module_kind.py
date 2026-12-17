@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""TASK-3521 (ADR-354 item 8): the ESP32-S3 module type comes from eFuse, not from the flash and PSRAM sizes.
+"""TASK-3529 (ADR-357 item 8): the ESP32-S3 module type comes from eFuse, not from the flash and PSRAM sizes.
 
 Robert, 2026-12-17 (interactive, 21:52 UTC): "C + E1 + G3 en voeg eFuse uit lezing toe." psramFound() stops being
-a LOLIN marker once the planned OTGW32 with an ESP32-S3-WROOM-1 N8R8 has PSRAM (TASK-3520). The chip itself records
+a LOLIN marker once the planned OTGW32 with an ESP32-S3-WROOM-1 N8R8 has PSRAM (TASK-3528). The chip itself records
 in eFuse BLOCK1 what is inside its package: FLASH_CAP, PSRAM_CAP (+ PSRAM_CAP_3), PSRAM_VENDOR and PKG_VERSION.
 A WROOM module carries its flash outside the package, so an N8R8 reads "no in-package flash, 8 MB PSRAM" (S3R8)
 while a LOLIN S3 Mini reads "4 MB flash, 2 MB PSRAM" (S3FH4R2).
@@ -19,7 +19,7 @@ Not re-implemented: the cases compile the real src/libraries/Platform/src/module
 includes; platform_esp32.h only reads the fields). The expected bench values are the datasheet values of each part;
 the espefuse summary of the bench units (AC #1, through the bench-tester) confirms or corrects them.
 
-Red before TASK-3521: module_kind.h does not exist.
+Red before TASK-3529: module_kind.h does not exist.
 Old-vs-fix: OTGW_MODULE_KIND_H points at another copy.
 Run: python tests/test_platform_module_kind.py
 """
@@ -109,7 +109,7 @@ class ModuleKindTest(unittest.TestCase):
         cls.tmp.cleanup()
 
     def run_case(self, fields):
-        self.assertFalse(self.missing, f"{HDR} does not exist (TASK-3521 not implemented)")
+        self.assertFalse(self.missing, f"{HDR} does not exist (TASK-3529 not implemented)")
         r = subprocess.run([str(self.exe)] + [str(v) for v in fields], capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, "driver failed: " + r.stdout + r.stderr)
         slug, name, fmb, pmb = r.stdout.strip().split("|")

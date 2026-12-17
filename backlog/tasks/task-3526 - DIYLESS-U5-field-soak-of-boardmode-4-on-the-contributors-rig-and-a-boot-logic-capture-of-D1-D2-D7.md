@@ -6,6 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-17T21:53:49Z'
+updated_date: '2026-12-17T23:22:28Z'
 labels:
   - combo
   - hardware
@@ -25,3 +26,9 @@ ADR-354 Verification: 24 h soak without OT bus loss, pixel works, logic capture 
 <!-- AC:BEGIN -->
 - [ ] #1 24 h soak and boot capture recorded in the build ledger
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-17: after the merge with dev, our TASK-3520/3521/3522 are renumbered to TASK-3528/3529/3530 and ADR-354 (DIYLESS) to ADR-357; dev created its own TASK-3520..3522 and ADR-354..356. Earlier text and commits in this task use the old ids.
+<!-- SECTION:NOTES:END -->

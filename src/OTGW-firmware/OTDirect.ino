@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : OTDirect.ino
-**  Version  : v2.0.0-beta.652
+**  Version  : v2.0.0-beta.653
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -31,7 +31,7 @@
 #define OTDDebugf(fmt, ...)   DEBUG_GATED(bOTDirect, DBGREC_OTDIRECT, DebugfX, fmt,   ##__VA_ARGS__)
 
 // ---------------------------------------------------------------------------
-// OT line GPIOs of the active board profile (ADR-354, TASK-3524): the OTGW32 board, or the DIYLESS OpenTherm
+// OT line GPIOs of the active board profile (ADR-357, TASK-3524): the OTGW32 board, or the DIYLESS OpenTherm
 // shields stacked on a LOLIN S3 Mini (boardmode 4). Fixed boards: the compile-time pins.
 // ---------------------------------------------------------------------------
 static int otdMasterInPin() {
@@ -1347,7 +1347,7 @@ static unsigned long buildStatusRequest() {
 // enableStepUp — enable 24V step-up converter for OT slave bus
 // ---------------------------------------------------------------------------
 static void enableStepUp() {
-  // ADR-354: only a board with a step-up has it on PIN_STEPUP_ENABLE (on a LOLIN S3 Mini GPIO10 is the D8 hole).
+  // ADR-357: only a board with a step-up has it on PIN_STEPUP_ENABLE (on a LOLIN S3 Mini GPIO10 is the D8 hole).
   if (!boardProfileHas(comboActivePinMap(), BOARD_CAP_STEPUP)) {
     OTDDebugTln(F("OT-direct: no step-up on this board"));
     return;
@@ -1474,7 +1474,7 @@ void initOTDirect() {
   // energised = normal pass-through (OT Thing otcontrol.cpp:314 drives HIGH in every mode but bypass).
   // Bypass is not reachable on this path (otdModeFromSetting maps it to gateway), so one write at boot
   // is enough. The combo reaches this code only on an OT-Direct boot, never on a PIC (Classic) boot.
-  // ADR-354: only on a board profile with the relay (on a LOLIN S3 Mini GPIO47 is the RGB status pixel).
+  // ADR-357: only on a board profile with the relay (on a LOLIN S3 Mini GPIO47 is the RGB status pixel).
   if (boardProfileHas(comboActivePinMap(), BOARD_CAP_BYPASS_RELAY)) {
     pinMode(PIN_BYPASS_RELAY, OUTPUT);
     digitalWrite(PIN_BYPASS_RELAY, HIGH);
@@ -1504,7 +1504,7 @@ void initOTDirect() {
             modeIdx <= 3 ? modeNames[modeIdx] : "unknown");
   }
 
-  // Bind the OT lines to the active board profile before anything drives them (ADR-354, TASK-3524).
+  // Bind the OT lines to the active board profile before anything drives them (ADR-357, TASK-3524).
   otdBindLinePins();
   DebugTf(PSTR("OT-direct: pin map %s (master in %d out %d, slave in %d out %d)\r\n"),
 #if HAS_RUNTIME_HW_DETECT
@@ -1643,7 +1643,7 @@ void updateOTDirectStatus() {
   state.otd.iOverrideCount    = overrides;
   state.otd.bBypassActive     = IS_BYPASS_MODE();
   state.otd.bStepUpEnabled    = boardProfileHas(comboActivePinMap(), BOARD_CAP_STEPUP) &&
-                                (digitalRead(PIN_STEPUP_ENABLE) == HIGH);   // ADR-354: GPIO10 is no step-up pin elsewhere
+                                (digitalRead(PIN_STEPUP_ENABLE) == HIGH);   // ADR-357: GPIO10 is no step-up pin elsewhere
   state.otd.bMonitorMode      = IS_MONITOR_MODE();
   state.otd.bMasterMode       = IS_MASTER_MODE();
   state.otd.eMode             = otCurrentMode;

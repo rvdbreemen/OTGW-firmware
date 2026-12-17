@@ -7,12 +7,12 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-17T21:53:40Z'
-updated_date: '2026-12-17T22:17:22Z'
+updated_date: '2026-12-17T23:22:23Z'
 labels:
   - combo
   - hardware
 dependencies:
-  - TASK-3522
+  - TASK-3530
 priority: high
 ordinal: 1446000
 ---
@@ -36,4 +36,6 @@ Implemented (beta.649): boards.h BOARD_CAP_* bits, struct BoardProfile and kBoar
 2026-12-17 22:15 UTC: esp32-combo build of d3d57a9 NOT verified. ./build.sh stops at the safeboot step: the pioarduino penv setup downloads platformio-core v6.1.18 from a GitHub archive URL, and the cloud session's proxy answers 403 (GitHub access is scoped to this repo). Putting PyPI platformio 6.1.18 into the penv did not fix it. Pushed to claude/modest-ramanujan-njefug as unbuilt; it needs a build.bat build on the laptop and a bench regression run (OTGW32 + Classic) by the bench-tester before any merge to dev.
 
 2026-12-17 22:28 UTC: cloud build fixed (environment only: PyPI platformio 6.1.18 in the penv, proxy CA appended to the penv certifi bundle; buglog bug-237). ./build.sh exit 0 for 2.0.0-beta.649+df04f34 (code identical to d3d57a9 plus notes): esp32-combo app 2309763 of 2424832 B (95.3%), RAM 146044 B (44.6%); safeboot 931231 of 983040 B (94.7%). Artifact /home/user/OTGW-build-archive/2.0.0-beta.649+df04f34.zip (cloud container, not reachable from the bench laptop: the bench-tester rebuilds the same githash with build.bat). Still open: bench regression OTGW32 + Classic.
+
+2026-12-17: after the merge with dev, our TASK-3520/3521/3522 are renumbered to TASK-3528/3529/3530 and ADR-354 (DIYLESS) to ADR-357; dev created its own TASK-3520..3522 and ADR-354..356. Earlier text and commits in this task use the old ids.
 <!-- SECTION:NOTES:END -->

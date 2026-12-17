@@ -921,7 +921,7 @@ paths:
                         description: 'Best-effort ESP32-S3 package part number extrapolated from flash + PSRAM (e.g. "ESP32-S3FH4R2", "ESP32-S3FN8")'
                       chip_model:
                         type: string
-                        description: 'ESP32-S3 part from eFuse BLOCK1 (TASK-3521): "ESP32-S3", "ESP32-S3FN8", "ESP32-S3FH4R2", "ESP32-S3R8", "ESP32-S3R8V", "ESP32-S3-PICO-1" or "unknown"'
+                        description: 'ESP32-S3 part from eFuse BLOCK1 (TASK-3529): "ESP32-S3", "ESP32-S3FN8", "ESP32-S3FH4R2", "ESP32-S3R8", "ESP32-S3R8V", "ESP32-S3-PICO-1" or "unknown"'
                       module_kind:
                         type: string
                         enum: [bare, flash, flash-psram, psram, unknown]

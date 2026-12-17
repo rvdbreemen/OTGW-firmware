@@ -191,7 +191,7 @@ The second supported configuration is the OpenTherm Gateway OTGW32: an ESP32-S3 
 
 #### DIYLESS OpenTherm shields on a LOLIN S3 Mini (community board)
 
-A LOLIN S3 Mini with the DIYLESS OpenTherm Master shield (boiler side) and Slave shield (thermostat side) stacked on its D1-mini headers can run the firmware as an OT-Direct gateway, like the OTGW32 but without step-up, bypass relay or Ethernet (ADR-354). It is a community board, contributed by Crash-Evans, and not one of the two supported configurations. The shields use these pins:
+A LOLIN S3 Mini with the DIYLESS OpenTherm Master shield (boiler side) and Slave shield (thermostat side) stacked on its D1-mini headers can run the firmware as an OT-Direct gateway, like the OTGW32 but without step-up, bypass relay or Ethernet (ADR-357). It is a community board, contributed by Crash-Evans, and not one of the two supported configurations. The shields use these pins:
 
 | Shield line | LOLIN S3 Mini hole | GPIO |
 |---|---|---|
@@ -2446,7 +2446,7 @@ Still `Degraded`? Collect the evidence below and ask for help (section 7.14).
 
 Each boot, after WiFi is up, the firmware looks for the PIC. It resets the PIC and waits for the end-of-text byte (ETX, 0x03) that the PIC's bootloader sends after a reset. An ETX means a PIC is there and the mode becomes `PIC`. No ETX means `Degraded`.
 
-The **Hardware board** setting decides how often it tries and what it remembers (ADR-201, ADR-354):
+The **Hardware board** setting decides how often it tries and what it remembers (ADR-201, ADR-357):
 
 | Hardware board | What happens at boot |
 |---|---|
@@ -3037,7 +3037,7 @@ The two fixed single-engine targets do no runtime hardware detection; each links
 
 `esp32` is the default PlatformIO environment. `esp32-classic` and `esp32-combo` extend it (`extends = env:esp32`), inheriting the platform, board, partition table, `lib_deps` and `build_unflags`, and override only `build_flags` and `lib_ignore`.
 
-#### Combo Boot Detection (ADR-127 / ADR-158 / ADR-201 / ADR-354)
+#### Combo Boot Detection (ADR-127 / ADR-158 / ADR-201 / ADR-357)
 
 The `esp32-combo` binary links both OT engines and selects one at boot. The `iBoardMode` setting picks the mode:
 
@@ -3047,7 +3047,7 @@ The `esp32-combo` binary links both OT engines and selects one at boot. The `iBo
 | `1` | Force PIC | LOLIN S3 Mini in the Classic socket |
 | `2` | OT-Direct mode | only on hardware without a PIC; probes once per boot, and a PIC that answers corrects the mode to `1` or `3` |
 | `3` | Force PIC | LOLIN S3 Mini Pro in the Classic socket |
-| `4` | DIYLESS (OT-Direct) | LOLIN S3 Mini with DIYLESS OpenTherm shields (ADR-354): runs only when the eFuse module type is a LOLIN S3 Mini (ESP32-S3FH4R2, `platformModuleKind()`), the Pro IMU is absent and no PIC answers; a PIC corrects to `1`/`3`, another module resets to `0`. The OT lines come from the board profile table in `boards.h`. |
+| `4` | DIYLESS (OT-Direct) | LOLIN S3 Mini with DIYLESS OpenTherm shields (ADR-357): runs only when the eFuse module type is a LOLIN S3 Mini (ESP32-S3FH4R2, `platformModuleKind()`), the Pro IMU is absent and no PIC answers; a PIC corrects to `1`/`3`, another module resets to `0`. The OT lines come from the board profile table in `boards.h`. |
 
 The S3 Mini Pro is distinguished from the plain S3 Mini by its on-board QMI8658C IMU. The Pro reroutes its Classic I2C headers and needs a different Classic pin map; `state.hw.bClassicPro` records the result. AUTO probes for the PIC up to 3 times per boot. A found PIC is persisted as `1` (S3 Mini) or `3` (S3 Mini Pro). A miss runs OT-Direct for that boot only and is never written to `iBoardMode`, so the next boot probes again (ADR-201). Nothing in the firmware writes `2` on its own.
 

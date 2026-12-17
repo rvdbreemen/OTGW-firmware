@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.ino
-**  Version  : v2.0.0-beta.652
+**  Version  : v2.0.0-beta.653
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -419,7 +419,7 @@ void setup() {
   // live PIC + no live OT bus (bench / non-production).
 #if HAS_RUNTIME_HW_DETECT
   if (settings.iBoardMode == 4) {
-    // DIYLESS shields on a LOLIN S3 Mini (ADR-354 item 4, TASK-3524). Same recovery as forced OT-Direct below
+    // DIYLESS shields on a LOLIN S3 Mini (ADR-357 item 4, TASK-3524). Same recovery as forced OT-Direct below
     // (TASK-1031): a PIC that answers means a Classic, so correct to Classic and persist. A module that is not
     // a LOLIN S3 Mini by eFuse (or an S3 Mini Pro by its IMU) never gets the DIYLESS OT lines driven: back to
     // auto, persisted, so the next boot runs the normal detection.

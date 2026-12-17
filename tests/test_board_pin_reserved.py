@@ -9,7 +9,7 @@ initSensors() now refuse such a pin via isBoardReservedPin().
 Not re-implemented here: the test cuts the real `boardPinReserved()` block (between the
 `[board-pin-reserved:begin]` / `:end` markers in OTGW-firmware.h) and compiles it with the real
 src/libraries/Platform/src/boards.h for the combo build (BOARD_NODOSHOP_ESP32_COMBO), so the
-pin numbers come from the pin tables the firmware uses. Since ADR-354 (TASK-3523) the combo branch reads the board
+pin numbers come from the pin tables the firmware uses. Since ADR-357 (TASK-3523) the combo branch reads the board
 profile table in boards.h, so the MutantGate case drops the Pro I2C SDA from the Pro row of a boards.h copy and
 asserts the same check goes red. A source check asserts that the three
 init paths call the guard before touching the pin.

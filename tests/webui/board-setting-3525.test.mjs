@@ -1,9 +1,9 @@
-// TASK-3525 (ADR-354 items 1 and 5): the Hardware board setting.
-//  - Settings > System shows "Hardware board" with five options in the ADR-354 order: Auto-detect (0),
+// TASK-3525 (ADR-357 items 1 and 5): the Hardware board setting.
+//  - Settings > System shows "Hardware board" with five options in the ADR-357 order: Auto-detect (0),
 //    OTGW Classic (LOLIN S3 Mini) (1), OTGW Classic (LOLIN S3 Mini Pro) (3), OTGW32 (2), DIYLESS shields on LOLIN S3 Mini (4).
 //    The values keep their meaning; only labels and order are new.
 //  - A note under the row when the board is ambiguous for auto-detect: boardmode 0, no PIC (device/info
-//    otcommandinterface not PIC) and a LOLIN module by eFuse (device/info module_kind 'flash-psram', TASK-3521).
+//    otcommandinterface not PIC) and a LOLIN module by eFuse (device/info module_kind 'flash-psram', TASK-3529).
 //    No note on an OTGW32 module, on a PIC board, or once a board is chosen; no note while module_kind is unknown.
 //
 // Drives the REAL v2.html/v2.js in headless Chrome against a fake device. OTGW_DATA_DIR=<older data dir> shows it red.
@@ -62,7 +62,7 @@ const OPTIONS = [
   ['4', 'DIYLESS shields on LOLIN S3 Mini'],
 ];
 
-test('Hardware board: label and the five options in the ADR-354 order', { skip }, async () => {
+test('Hardware board: label and the five options in the ADR-357 order', { skip }, async () => {
   const r = await look({ boardmode: 0, moduleKind: 'flash' }, 'otgw32');
   assert.ok(r.row && r.row.includes('Hardware board'), 'row label: ' + r.row);
   assert.deepEqual(r.opts, OPTIONS);

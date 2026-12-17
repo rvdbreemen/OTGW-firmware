@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.h
-**  Version  : v2.0.0-beta.652
+**  Version  : v2.0.0-beta.653
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -945,7 +945,7 @@ inline bool isOtgw32HardwarePossible() {
 #endif
 }
 
-// ADR-354 item 4 (TASK-3524): boardmode 4 (DIYLESS shields on a LOLIN S3 Mini) may only drive its OT lines on
+// ADR-357 item 4 (TASK-3524): boardmode 4 (DIYLESS shields on a LOLIN S3 Mini) may only drive its OT lines on
 // the module it was made for: an ESP32-S3FH4R2 by eFuse (in-package flash and PSRAM) without the S3 Mini Pro
 // IMU. A Classic in a socket has the same module; the PIC probe in the boot path tells it apart first.
 inline bool isDiylessModulePossible() {
@@ -980,9 +980,9 @@ enum ComboPinMap : uint8_t {
   COMBO_MAP_OTGW32      = 0,   // OTDirect (no PIC)
   COMBO_MAP_CLASSIC     = 1,   // PIC — LOLIN S3 Mini in the Classic socket
   COMBO_MAP_CLASSIC_PRO = 2,   // PIC — LOLIN S3 Mini Pro in the Classic socket
-  COMBO_MAP_DIYLESS_S3MINI = 3,   // OTDirect — DIYLESS OpenTherm shields on a LOLIN S3 Mini (ADR-354, boardmode 4)
+  COMBO_MAP_DIYLESS_S3MINI = 3,   // OTDirect — DIYLESS OpenTherm shields on a LOLIN S3 Mini (ADR-357, boardmode 4)
 };
-// The value is the row of kBoardProfiles in boards.h (ADR-354): every per-board pin and capability is read there.
+// The value is the row of kBoardProfiles in boards.h (ADR-357): every per-board pin and capability is read there.
 inline ComboPinMap comboActivePinMap() {
 #if HAS_RUNTIME_HW_DETECT
   // Explicit override / cached decision (persisted in settings.iBoardMode).
@@ -990,7 +990,7 @@ inline ComboPinMap comboActivePinMap() {
     case 1: return COMBO_MAP_CLASSIC;      // forced PIC (S3 Mini)
     case 2: return COMBO_MAP_OTGW32;       // forced OTDirect
     case 3: return COMBO_MAP_CLASSIC_PRO;  // forced PIC (S3 Mini Pro)
-    case 4: return COMBO_MAP_DIYLESS_S3MINI;  // DIYLESS shields on a LOLIN S3 Mini (ADR-354)
+    case 4: return COMBO_MAP_DIYLESS_S3MINI;  // DIYLESS shields on a LOLIN S3 Mini (ADR-357)
     default: break;                        // 0 = auto
   }
   // auto: the early IMU probe flags a Pro; otherwise fall back to the
@@ -1003,7 +1003,7 @@ inline ComboPinMap comboActivePinMap() {
 }
 inline int activeI2cSda() {
 #if HAS_RUNTIME_HW_DETECT
-  return boardProfileAt(comboActivePinMap()).i2cSda;   // ADR-354 board profile
+  return boardProfileAt(comboActivePinMap()).i2cSda;   // ADR-357 board profile
 #else
   return PIN_I2C_SDA;
 #endif
@@ -1048,7 +1048,7 @@ inline bool boardPinReserved(int pin, ComboPinMap map) {
   if (pin == 19 || pin == 20) return true;
   if (pin >= 26 && pin <= 32) return true;
 #if HAS_RUNTIME_HW_DETECT
-  return boardProfileReserves(map, pin);   // ADR-354: the pins of the active board profile (boards.h)
+  return boardProfileReserves(map, pin);   // ADR-357: the pins of the active board profile (boards.h)
 #else
   (void)map;
 #if defined(PIN_OT_MASTER_IN)
@@ -1075,7 +1075,7 @@ inline bool isBoardReservedPin(int pin) { return boardPinReserved(pin, comboActi
 // time macro: the combo image picks its board at boot (HAS_RUNTIME_HW_DETECT), like boardPinReserved().
 inline bool boardHasOutputPin(ComboPinMap map) {
 #if HAS_RUNTIME_HW_DETECT
-  return boardProfileHas(map, BOARD_CAP_OUTPUT_PIN);   // ADR-354 board profile
+  return boardProfileHas(map, BOARD_CAP_OUTPUT_PIN);   // ADR-357 board profile
 #else
   (void)map;
   return !HAS_DIRECT_OT;   // a fixed OTGW32 build has none, a fixed Classic build has the D1-mini holes

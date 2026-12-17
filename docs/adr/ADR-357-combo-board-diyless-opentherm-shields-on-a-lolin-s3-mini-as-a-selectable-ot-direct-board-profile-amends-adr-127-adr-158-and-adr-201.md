@@ -1,5 +1,5 @@
 ---
-id: "ADR-354"
+id: "ADR-357"
 title: "Combo board: DIYLESS OpenTherm shields on a LOLIN S3 Mini as a selectable OT-Direct board profile (amends ADR-127, ADR-158 and ADR-201)"
 status: "Accepted"
 date: "2026-12-17"
@@ -45,7 +45,7 @@ symbols:
   - "hardwareTypeName"
 context_scope: "selective"
 ---
-# ADR-354 Combo board: DIYLESS OpenTherm shields on a LOLIN S3 Mini as a selectable OT-Direct board profile
+# ADR-357 Combo board: DIYLESS OpenTherm shields on a LOLIN S3 Mini as a selectable OT-Direct board profile
 
 ## Status
 
@@ -67,7 +67,7 @@ Guideline-level per ADR-080: enforcement is the existing ESP-abstraction gate
   rvdbreemen/OTGW-firmware#716 (Crash-Evans, "OT-Direct: selectable pin map for
   DIYLESS OpenTherm shields on a LOLIN S3 Mini").
 - 2026-12-17: Robert added that an OTGW32 with an N8R8 module is planned
-  (interactive, 21:51 UTC); the board key moved to the module type (TASK-3520).
+  (interactive, 21:51 UTC); the board key moved to the module type (TASK-3528).
 - 2026-12-17: Accepted by Robert with C + E1 + G3 and the eFuse read
   (interactive, 21:52 UTC).
 
@@ -136,7 +136,7 @@ Consequence for this ADR: the board key becomes **the module type** (PSRAM
 size and mode, flash size, from eFuse or the chip's own ID, independent of the
 build's sdkconfig), not "PSRAM yes/no", and it must be known before the first
 GPIO33-37 write. The N8R8 itself (one image or a separate OPI image) is a
-separate decision, tracked in TASK-3520.
+separate decision, tracked in TASK-3528.
 
 ### Detection matrix
 
@@ -338,7 +338,7 @@ not a board: two settings must agree, and the rest of the board is wrong.
 5. Do we buy a DIYLESS Master + Slave shield set for the bench?
 6. OTGW32 N8R8: confirm the module (N8R8 octal or N8R2 quad), and choose
    between one combo image without the N8R8's PSRAM or a separate OPI image
-   (TASK-3520).
+   (TASK-3528).
 
 ## Related Decisions
 

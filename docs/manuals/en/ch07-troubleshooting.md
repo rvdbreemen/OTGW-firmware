@@ -44,7 +44,7 @@ Still `Degraded`? Collect the evidence below and ask for help (section 7.14).
 
 Each boot, after WiFi is up, the firmware looks for the PIC. It resets the PIC and waits for the end-of-text byte (ETX, 0x03) that the PIC's bootloader sends after a reset. An ETX means a PIC is there and the mode becomes `PIC`. No ETX means `Degraded`.
 
-The **Hardware board** setting decides how often it tries and what it remembers (ADR-201, ADR-354):
+The **Hardware board** setting decides how often it tries and what it remembers (ADR-201, ADR-357):
 
 | Hardware board | What happens at boot |
 |---|---|

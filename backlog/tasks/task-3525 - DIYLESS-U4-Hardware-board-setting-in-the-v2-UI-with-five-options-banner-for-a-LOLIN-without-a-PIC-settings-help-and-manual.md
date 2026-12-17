@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-17T21:53:46Z'
-updated_date: '2026-12-17T23:19:07Z'
+updated_date: '2026-12-17T23:22:27Z'
 labels:
   - combo
   - hardware
@@ -36,4 +36,6 @@ Implemented (beta.652): v2 setting renamed 'Hardware board' with five options in
 Evidence this session: tests/webui/board-setting-3525.test.mjs 3/3 pass on the change, 2/3 fail against the old data dir (OTGW_DATA_DIR from git archive HEAD); node i18n/settings-help/board tests 82/82; evaluate.py --quick 0 failed (106 passed, 1 warning); ./build.sh esp32-combo SUCCESS, flash 2,312,247 / 2,424,832 B (95.4%). Synthetic screenshots only (fake device). AC#1 bench screenshot open: needs the bench-tester via the coordinator after flashing beta.652.
 
 2026-12-17: bench run requested from the OTGW Coordinator session (beta.652, commit 68632df, local build via ./build.sh) for AC#1, together with TASK-3521 AC#1 and the TASK-3523/3524 bench checks.
+
+2026-12-17: after the merge with dev, our TASK-3520/3521/3522 are renumbered to TASK-3528/3529/3530 and ADR-354 (DIYLESS) to ADR-357; dev created its own TASK-3520..3522 and ADR-354..356. Earlier text and commits in this task use the old ids.
 <!-- SECTION:NOTES:END -->
