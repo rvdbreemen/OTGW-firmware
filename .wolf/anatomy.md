@@ -1,7 +1,7 @@
 # anatomy.md
 
-> Auto-maintained by OpenWolf. Last scanned: 2026-12-17T21:08:14.967Z
-> Files: 164 tracked | Anatomy hits: 0 | Misses: 0
+> Auto-maintained by OpenWolf. Last scanned: 2026-12-17T21:30:26.155Z
+> Files: 165 tracked | Anatomy hits: 0 | Misses: 0
 
 ## ../../../../AppData/Local/Temp/
 
@@ -951,6 +951,7 @@
 
 ## docs/adr/
 
+- `ADR-354-combo-board-diyless-opentherm-shields-on-a-lolin-s3-mini-as-a-selectable-ot-direct-board-profile-amends-adr-127-adr-158-and-adr-201.md` — ADR-354 Combo board: DIYLESS OpenTherm shields on a LOLIN S3 Mini as a selectable OT-Direct board pr (~3695 tok)
 
 ## docs/api/
 
