@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.h
-**  Version  : v2.0.0-beta.648
+**  Version  : v2.0.0-beta.649
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -969,7 +969,9 @@ enum ComboPinMap : uint8_t {
   COMBO_MAP_OTGW32      = 0,   // OTDirect (no PIC)
   COMBO_MAP_CLASSIC     = 1,   // PIC — LOLIN S3 Mini in the Classic socket
   COMBO_MAP_CLASSIC_PRO = 2,   // PIC — LOLIN S3 Mini Pro in the Classic socket
+  COMBO_MAP_DIYLESS_S3MINI = 3,   // OTDirect — DIYLESS OpenTherm shields on a LOLIN S3 Mini (ADR-354, boardmode 4)
 };
+// The value is the row of kBoardProfiles in boards.h (ADR-354): every per-board pin and capability is read there.
 inline ComboPinMap comboActivePinMap() {
 #if HAS_RUNTIME_HW_DETECT
   // Explicit override / cached decision (persisted in settings.iBoardMode).
@@ -977,6 +979,7 @@ inline ComboPinMap comboActivePinMap() {
     case 1: return COMBO_MAP_CLASSIC;      // forced PIC (S3 Mini)
     case 2: return COMBO_MAP_OTGW32;       // forced OTDirect
     case 3: return COMBO_MAP_CLASSIC_PRO;  // forced PIC (S3 Mini Pro)
+    case 4: return COMBO_MAP_DIYLESS_S3MINI;  // DIYLESS shields on a LOLIN S3 Mini (ADR-354)
     default: break;                        // 0 = auto
   }
   // auto: the early IMU probe flags a Pro; otherwise fall back to the
@@ -989,48 +992,22 @@ inline ComboPinMap comboActivePinMap() {
 }
 inline int activeI2cSda() {
 #if HAS_RUNTIME_HW_DETECT
-  switch (comboActivePinMap()) {
-    case COMBO_MAP_CLASSIC_PRO: return PIN_CLASSIC_PRO_I2C_SDA;
-    case COMBO_MAP_CLASSIC:     return PIN_CLASSIC_I2C_SDA;
-    default:                    return PIN_I2C_SDA;
-  }
+  return boardProfileAt(comboActivePinMap()).i2cSda;   // ADR-354 board profile
 #else
   return PIN_I2C_SDA;
 #endif
 }
 inline int activeI2cScl() {
 #if HAS_RUNTIME_HW_DETECT
-  switch (comboActivePinMap()) {
-    case COMBO_MAP_CLASSIC_PRO: return PIN_CLASSIC_PRO_I2C_SCL;
-    case COMBO_MAP_CLASSIC:     return PIN_CLASSIC_I2C_SCL;
-    default:                    return PIN_I2C_SCL;
-  }
+  return boardProfileAt(comboActivePinMap()).i2cScl;
 #else
   return PIN_I2C_SCL;
 #endif
 }
 #if HAS_RUNTIME_HW_DETECT
-inline int activeButton() {
-  switch (comboActivePinMap()) {
-    case COMBO_MAP_CLASSIC_PRO: return PIN_CLASSIC_PRO_BUTTON;
-    case COMBO_MAP_CLASSIC:     return PIN_CLASSIC_BUTTON;
-    default:                    return PIN_BUTTON;
-  }
-}
-inline int activeLed1() {
-  switch (comboActivePinMap()) {
-    case COMBO_MAP_CLASSIC_PRO: return PIN_CLASSIC_PRO_LED1;
-    case COMBO_MAP_CLASSIC:     return PIN_CLASSIC_LED1;
-    default:                    return PIN_LED1;
-  }
-}
-inline int activeLed2() {
-  switch (comboActivePinMap()) {
-    case COMBO_MAP_CLASSIC_PRO: return PIN_CLASSIC_PRO_LED2;
-    case COMBO_MAP_CLASSIC:     return PIN_CLASSIC_LED2;
-    default:                    return PIN_LED2;
-  }
-}
+inline int activeButton() { return boardProfileAt(comboActivePinMap()).button; }
+inline int activeLed1()   { return boardProfileAt(comboActivePinMap()).led1; }
+inline int activeLed2()   { return boardProfileAt(comboActivePinMap()).led2; }
 // PIC reset differs between the two Classic modules (S3 Mini 12, Pro 40). The
 // OTGWSerial ctor binds the S3 Mini pin at global-init; it is re-pinned after
 // detection via OTGWSerial.setResetPin(activePicRst()). OTGW32 has no PIC.
@@ -1060,24 +1037,9 @@ inline bool boardPinReserved(int pin, ComboPinMap map) {
   if (pin == 19 || pin == 20) return true;
   if (pin >= 26 && pin <= 32) return true;
 #if HAS_RUNTIME_HW_DETECT
-  switch (map) {
-    case COMBO_MAP_CLASSIC:
-      return pin == PIN_PIC_RX || pin == PIN_PIC_TX || pin == PIN_PIC_RST ||
-             pin == PIN_CLASSIC_I2C_SCL || pin == PIN_CLASSIC_I2C_SDA ||
-             pin == PIN_CLASSIC_BUTTON || pin == PIN_CLASSIC_LED1 ||
-             pin == PIN_CLASSIC_LED2 || pin == PIN_PIXEL_MINI;
-    case COMBO_MAP_CLASSIC_PRO:
-      return pin == PIN_PIC_RX || pin == PIN_PIC_TX || pin == PIN_CLASSIC_PRO_PIC_RST ||
-             pin == PIN_CLASSIC_PRO_I2C_SCL || pin == PIN_CLASSIC_PRO_I2C_SDA ||
-             pin == PIN_CLASSIC_PRO_BUTTON || pin == PIN_CLASSIC_PRO_LED1 ||
-             pin == PIN_CLASSIC_PRO_LED2 || pin == PIN_PIXEL_PRO ||
-             pin == PIN_PIXEL_PRO_POWER;
-    default:
-      break;  // OT-Direct pin map: the board's own pins below
-  }
+  return boardProfileReserves(map, pin);   // ADR-354: the pins of the active board profile (boards.h)
 #else
   (void)map;
-#endif
 #if defined(PIN_OT_MASTER_IN)
   return pin == PIN_BUTTON || pin == PIN_CONFIG_BUTTON || pin == PIN_LED1 ||
          pin == PIN_LED2 || pin == PIN_LED_GREEN || pin == PIN_I2C_SCL ||
@@ -1091,6 +1053,7 @@ inline bool boardPinReserved(int pin, ComboPinMap map) {
          pin == PIN_I2C_SCL || pin == PIN_I2C_SDA || pin == PIN_BUTTON ||
          pin == PIN_LED1 || pin == PIN_LED2;
 #endif
+#endif
 }
 // [board-pin-reserved:end]
 inline bool isBoardReservedPin(int pin) { return boardPinReserved(pin, comboActivePinMap()); }
@@ -1101,7 +1064,7 @@ inline bool isBoardReservedPin(int pin) { return boardPinReserved(pin, comboActi
 // time macro: the combo image picks its board at boot (HAS_RUNTIME_HW_DETECT), like boardPinReserved().
 inline bool boardHasOutputPin(ComboPinMap map) {
 #if HAS_RUNTIME_HW_DETECT
-  return map != COMBO_MAP_OTGW32;
+  return boardProfileHas(map, BOARD_CAP_OUTPUT_PIN);   // ADR-354 board profile
 #else
   (void)map;
   return !HAS_DIRECT_OT;   // a fixed OTGW32 build has none, a fixed Classic build has the D1-mini holes

@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : OTDirect.ino
-**  Version  : v2.0.0-beta.648
+**  Version  : v2.0.0-beta.649
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -1297,6 +1297,11 @@ static unsigned long buildStatusRequest() {
 // enableStepUp — enable 24V step-up converter for OT slave bus
 // ---------------------------------------------------------------------------
 static void enableStepUp() {
+  // ADR-354: only a board with a step-up has it on PIN_STEPUP_ENABLE (on a LOLIN S3 Mini GPIO10 is the D8 hole).
+  if (!boardProfileHas(comboActivePinMap(), BOARD_CAP_STEPUP)) {
+    OTDDebugTln(F("OT-direct: no step-up on this board"));
+    return;
+  }
   pinMode(PIN_STEPUP_ENABLE, OUTPUT);
   digitalWrite(PIN_STEPUP_ENABLE, HIGH);
   delay(50);  // Allow voltage to stabilize
@@ -1418,9 +1423,14 @@ void initOTDirect() {
   // energised = normal pass-through (OT Thing otcontrol.cpp:314 drives HIGH in every mode but bypass).
   // Bypass is not reachable on this path (otdModeFromSetting maps it to gateway), so one write at boot
   // is enough. The combo reaches this code only on an OT-Direct boot, never on a PIC (Classic) boot.
-  pinMode(PIN_BYPASS_RELAY, OUTPUT);
-  digitalWrite(PIN_BYPASS_RELAY, HIGH);
-  OTDDebugTln(F("OT-direct: GPIO47 bypass relay driven HIGH (pass-through)"));
+  // ADR-354: only on a board profile with the relay (on a LOLIN S3 Mini GPIO47 is the RGB status pixel).
+  if (boardProfileHas(comboActivePinMap(), BOARD_CAP_BYPASS_RELAY)) {
+    pinMode(PIN_BYPASS_RELAY, OUTPUT);
+    digitalWrite(PIN_BYPASS_RELAY, HIGH);
+    OTDDebugTln(F("OT-direct: GPIO47 bypass relay driven HIGH (pass-through)"));
+  } else {
+    OTDDebugTln(F("OT-direct: No bypass relay on this board"));
+  }
 #else
   OTDDebugTln(F("OT-direct: No bypass relay on this board"));
 #endif
@@ -1571,7 +1581,8 @@ void updateOTDirectStatus() {
   state.otd.iScheduleDisabled = disabled;
   state.otd.iOverrideCount    = overrides;
   state.otd.bBypassActive     = IS_BYPASS_MODE();
-  state.otd.bStepUpEnabled    = (digitalRead(PIN_STEPUP_ENABLE) == HIGH);
+  state.otd.bStepUpEnabled    = boardProfileHas(comboActivePinMap(), BOARD_CAP_STEPUP) &&
+                                (digitalRead(PIN_STEPUP_ENABLE) == HIGH);   // ADR-354: GPIO10 is no step-up pin elsewhere
   state.otd.bMonitorMode      = IS_MONITOR_MODE();
   state.otd.bMasterMode       = IS_MASTER_MODE();
   state.otd.eMode             = otCurrentMode;

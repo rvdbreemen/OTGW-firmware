@@ -9,8 +9,9 @@ initSensors() now refuse such a pin via isBoardReservedPin().
 Not re-implemented here: the test cuts the real `boardPinReserved()` block (between the
 `[board-pin-reserved:begin]` / `:end` markers in OTGW-firmware.h) and compiles it with the real
 src/libraries/Platform/src/boards.h for the combo build (BOARD_NODOSHOP_ESP32_COMBO), so the
-pin numbers come from the pin tables the firmware uses. The MutantGate case drops the Pro I2C
-SDA from the block and asserts the same check goes red. A source check asserts that the three
+pin numbers come from the pin tables the firmware uses. Since ADR-354 (TASK-3523) the combo branch reads the board
+profile table in boards.h, so the MutantGate case drops the Pro I2C SDA from the Pro row of a boards.h copy and
+asserts the same check goes red. A source check asserts that the three
 init paths call the guard before touching the pin.
 
 OTGW_FIRMWARE_H points at another copy of the header (old-vs-fix runs). Without a host C++
@@ -73,7 +74,7 @@ def extract(text: str) -> str:
     return text[i:j]
 
 
-def build_and_run(block: str):
+def build_and_run(block: str, boards: Path = BOARDS):
     main = "int main(){int bad=0;\n"
     for m, pin, exp in CASES:
         main += (f'  if (boardPinReserved({pin}, {m}) != {str(exp).lower()}) '
@@ -84,8 +85,7 @@ def build_and_run(block: str):
         cpp = td / "pin_reserved.cpp"
         cpp.write_text(PRELUDE + block.replace("inline bool", "static bool", 1) + "\n" + main, encoding="utf-8")
         # boards.h is found through the include path
-        env_inc = str(BOARDS.parent)
-        cpp.write_text(cpp.read_text(encoding="utf-8").replace('#include "boards.h"', f'#include "{(Path(env_inc) / "boards.h").as_posix()}"'), encoding="utf-8")
+        cpp.write_text(cpp.read_text(encoding="utf-8").replace('#include "boards.h"', f'#include "{boards.as_posix()}"'), encoding="utf-8")
         exe = base.compile_cpp(cpp, td / "pin_reserved.exe")
         if exe is None:
             return None
@@ -105,9 +105,14 @@ class BoardPinReserved(unittest.TestCase):
 class MutantGate(unittest.TestCase):
     def test_mutant_without_pro_sda_goes_red(self):
         block = extract(HDR.read_text(encoding="utf-8"))
-        mutant = block.replace("pin == PIN_CLASSIC_PRO_I2C_SDA ||", "", 1)
-        self.assertNotEqual(mutant, block, "mutation point not found")
-        res = build_and_run(mutant)
+        text = BOARDS.read_text(encoding="utf-8")
+        point = "PIN_CLASSIC_PRO_PIC_RST, PIN_CLASSIC_PRO_I2C_SCL, PIN_CLASSIC_PRO_I2C_SDA,"
+        mutant = text.replace(point, "PIN_CLASSIC_PRO_PIC_RST, PIN_CLASSIC_PRO_I2C_SCL,", 1)
+        self.assertNotEqual(mutant, text, "mutation point not found in the Pro row of boards.h")
+        with tempfile.TemporaryDirectory() as td:
+            mb = Path(td) / "boards.h"
+            mb.write_text(mutant, encoding="utf-8")
+            res = build_and_run(block, mb)
         if res is None:
             self.skipTest("no host C++ compiler")
         rc, out = res

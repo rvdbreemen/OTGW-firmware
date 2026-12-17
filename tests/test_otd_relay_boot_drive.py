@@ -72,6 +72,12 @@ PRELUDE = r"""
 #define LOW 0
 #define OUTPUT 1
 #define PIN_BYPASS_RELAY 47
+#ifndef BOARD_CAP_BYPASS_RELAY
+// ADR-354 (TASK-3523): the drive is gated on the board profile; this harness models the OTGW32 board.
+#define BOARD_CAP_BYPASS_RELAY 0x02
+static int comboActivePinMap() { return 0; }
+static bool boardProfileHas(int, int) { return true; }
+#endif
 #define constrain(v, lo, hi) ((v) < (lo) ? (lo) : ((v) > (hi) ? (hi) : (v)))
 #define DebugTln(s) do {} while (0)
 #define OTDDebugTln(s) do {} while (0)

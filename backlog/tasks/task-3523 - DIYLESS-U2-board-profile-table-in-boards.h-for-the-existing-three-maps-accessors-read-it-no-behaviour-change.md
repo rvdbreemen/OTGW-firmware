@@ -3,9 +3,11 @@ id: TASK-3523
 title: >-
   DIYLESS U2: board-profile table in boards.h for the existing three maps,
   accessors read it, no behaviour change
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-17T21:53:40Z'
+updated_date: '2026-12-17T22:01:53Z'
 labels:
   - combo
   - hardware
@@ -25,3 +27,9 @@ ADR-354 option C. Move pins, capability bits (step-up, relay, W5500, status pixe
 <!-- AC:BEGIN -->
 - [ ] #1 Bench regression on OTGW32 and Classic: same detection log lines, device/info identical except build id; evaluate.py --quick no new FAIL
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Implemented (beta.649): boards.h BOARD_CAP_* bits, struct BoardProfile and kBoardProfiles[4] (OTGW32, Classic S3 Mini, Classic Pro, DIYLESS row not yet selectable), boardProfileAt/Has/Reserves; fixed boards get BOARD_FIXED_CAPS. OTGW-firmware.h: COMBO_MAP_DIYLESS_S3MINI = 3, comboActivePinMap case 4 (unreachable: settings still clamp boardmode to 0-3), activeI2c*/Button/Led1/Led2, boardPinReserved and boardHasOutputPin read the table. OTDirect.ino: enableStepUp, the relay drive and bStepUpEnabled gated on the profile caps. picRstPinFor unchanged. Tests: test_board_profile_diyless 8/8 green; 16 board/pin/relay test files green; test_board_pin_reserved mutant now mutates the Pro row of a boards.h copy; test_otd_relay_boot_drive prelude stubs the cap check. evaluate.py --quick: 113 checks, 0 failed, 1 warning (same as before). Open for TASK-3524: legacyPinMigrated treats the DIYLESS map as OTGW32; LED and I2C pins -1 on the DIYLESS row must be handled by the LED driver, Wire.begin and OLED before boardmode 4 becomes selectable.
+<!-- SECTION:NOTES:END -->

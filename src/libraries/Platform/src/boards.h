@@ -16,6 +16,15 @@
 #ifndef BOARDS_H
 #define BOARDS_H
 
+// ---- Board capabilities (ADR-354) -------------------------------------------
+// What a board has, per board profile (combo) or per fixed board (BOARD_FIXED_CAPS).
+#define BOARD_CAP_STEPUP        0x01   // 24 V step-up on PIN_STEPUP_ENABLE
+#define BOARD_CAP_BYPASS_RELAY  0x02   // relay on PIN_BYPASS_RELAY
+#define BOARD_CAP_W5500         0x04   // W5500 Ethernet on the SPI pins
+#define BOARD_CAP_OUTPUT_PIN    0x08   // a hole for the user GPIO output (TASK-3120)
+#define BOARD_CAP_PIC           0x10   // PIC gateway on the board
+#define BOARD_PROFILE_MAX_RESERVED 20  // longest reserved-pin list (OTGW32: 19) plus the -1 end mark
+
 // ---- Board selection ------------------------------------------------------
 // Build flags should define exactly one BOARD_* macro, e.g.:
 //   -DBOARD_NODOSHOP_ESP32          (Nodoshop OTGW32 with ESP32-S3, OTDirect)
@@ -114,6 +123,7 @@
 #define HW_TYPE_NAME      "otgw32"        // Static hardware-type slug / board class (ADR-113)
 #define BOARD_NAME        "Nodoshop OTGW32 (ESP32-S3)"  // Display string (boardName())
 #define HAS_LEDC_LED      1    // LEDs PWM-dimmed via ledc (LED_BRIGHTNESS above)
+#define BOARD_FIXED_CAPS  (BOARD_CAP_STEPUP | BOARD_CAP_BYPASS_RELAY | BOARD_CAP_W5500)   // fixed OTGW32 build (ADR-354)
 
 // SAT per-platform buffer sizing (ESP-abstraction Tier 3, TASK-743). ESP32-S3
 // has ample SRAM, so the SAT history buffers run much deeper than on ESP8266.
@@ -180,6 +190,7 @@ typedef uint16_t SAT_RING_IDX_T;
 #define HAS_WEATHER_FORECAST 1  // S3 RAM budget allows the hourly forecast arrays
 #define HAS_REST_TX_COALESCING 1  // same sync-WebServer stall as OTGW32 (TASK-743)
 #define HW_TYPE_NAME      "otgw-classic"  // Static hardware-type slug / board class (ADR-113)
+#define BOARD_FIXED_CAPS  (BOARD_CAP_PIC | BOARD_CAP_OUTPUT_PIN)   // fixed Classic build (ADR-354)
 #define BOARD_NAME        "Nodoshop OTGW Classic (ESP32-S3)"  // Display string (boardName())
 #define HAS_LEDC_LED      1    // S3 ledc PWM dimming, same as OTGW32
 // LED PWM brightness (ledc, 8-bit; active-LOW LEDs use output inversion)
@@ -313,6 +324,84 @@ typedef uint16_t SAT_RING_IDX_T;
   #define PIN_PIXEL_MINI           47   // S3 Mini, colour order RGB
   #define PIN_PIXEL_PRO            8    // S3 Mini Pro, colour order GRB (core default)
   #define PIN_PIXEL_PRO_POWER      7    // S3 Mini Pro pixel power enable (HIGH = on)
+
+  // ---- DIYLESS OpenTherm shields on a LOLIN S3 Mini (ADR-354) ---------------
+  // The DIYLESS Master shield (boiler) and Slave shield (thermostat) stacked on
+  // the D1-mini headers of a LOLIN S3 Mini (PR 716, docs/hardware/combo-esp32-s3-pinout.md):
+  //   hole  D1-mini  S3 Mini GPIO  signal
+  //   D2    4        35            Master shield "in"  (from boiler)
+  //   D1    5        36            Master shield "out" (to boiler)
+  //   D6    12       13            Slave shield "in"   (from thermostat)
+  //   D7    13       11            Slave shield "out"  (to thermostat)
+  // No step-up, no bypass relay, no W5500, no PIC, no I2C bus of the board. GPIO
+  // 35/36 are free only with quad PSRAM (S3FH4R2); octal PSRAM uses GPIO 33-37.
+  #define PIN_DIYLESS_OT_MASTER_IN   35
+  #define PIN_DIYLESS_OT_MASTER_OUT  36
+  #define PIN_DIYLESS_OT_SLAVE_IN    13
+  #define PIN_DIYLESS_OT_SLAVE_OUT   11
+
+  // ---- Board profiles (ADR-354) ---------------------------------------------
+  // One row per board the combo image can drive, indexed by the ComboPinMap
+  // value (OTGW-firmware.h): 0 OTGW32, 1 Classic S3 Mini, 2 Classic S3 Mini Pro,
+  // 3 DIYLESS shields on a LOLIN S3 Mini. The runtime accessors
+  // (activeI2cSda() ..., boardPinReserved(), boardHasOutputPin(), and the
+  // OT-Direct step-up and relay drives) read the active row, so a new board is
+  // a new row plus its detection rule. -1 = the board has no such pin.
+  struct BoardProfile {
+    const char* slug;            // hardware-type slug (ADR-113)
+    const char* name;            // display name
+    int8_t i2cSda, i2cScl;       // the board's I2C bus (OLED; 0x26 watchdog on a Classic)
+    int8_t button, led1, led2;
+    int8_t otMasterIn, otMasterOut, otSlaveIn, otSlaveOut;   // OT-Direct lines
+    uint8_t caps;                // BOARD_CAP_* bits
+    int8_t reserved[BOARD_PROFILE_MAX_RESERVED];   // pins the board drives, ended by -1
+  };
+  #define BOARD_PROFILE_COUNT 4
+  static const BoardProfile kBoardProfiles[BOARD_PROFILE_COUNT] = {
+    { "otgw32", "Nodoshop OTGW32 (ESP32-S3)",
+      PIN_I2C_SDA, PIN_I2C_SCL, PIN_BUTTON, PIN_LED1, PIN_LED2,
+      PIN_OT_MASTER_IN, PIN_OT_MASTER_OUT, PIN_OT_SLAVE_IN, PIN_OT_SLAVE_OUT,
+      BOARD_CAP_STEPUP | BOARD_CAP_BYPASS_RELAY | BOARD_CAP_W5500,
+      { PIN_BUTTON, PIN_CONFIG_BUTTON, PIN_LED1, PIN_LED2, PIN_LED_GREEN, PIN_I2C_SCL, PIN_I2C_SDA,
+        PIN_OT_MASTER_IN, PIN_OT_MASTER_OUT, PIN_OT_SLAVE_IN, PIN_OT_SLAVE_OUT, PIN_STEPUP_ENABLE,
+        PIN_BYPASS_RELAY, PIN_SPI_CS, PIN_SPI_INT, PIN_SPI_RST, PIN_SPI_SCK, PIN_SPI_MISO, PIN_SPI_MOSI, -1 } },
+    { "otgw-classic", "Nodoshop OTGW Classic (LOLIN S3 Mini)",
+      PIN_CLASSIC_I2C_SDA, PIN_CLASSIC_I2C_SCL, PIN_CLASSIC_BUTTON, PIN_CLASSIC_LED1, PIN_CLASSIC_LED2,
+      -1, -1, -1, -1,
+      BOARD_CAP_PIC | BOARD_CAP_OUTPUT_PIN,
+      { PIN_PIC_RX, PIN_PIC_TX, PIN_PIC_RST, PIN_CLASSIC_I2C_SCL, PIN_CLASSIC_I2C_SDA, PIN_CLASSIC_BUTTON,
+        PIN_CLASSIC_LED1, PIN_CLASSIC_LED2, PIN_PIXEL_MINI, -1 } },
+    { "otgw-classic", "Nodoshop OTGW Classic (LOLIN S3 Mini Pro)",
+      PIN_CLASSIC_PRO_I2C_SDA, PIN_CLASSIC_PRO_I2C_SCL, PIN_CLASSIC_PRO_BUTTON, PIN_CLASSIC_PRO_LED1,
+      PIN_CLASSIC_PRO_LED2,
+      -1, -1, -1, -1,
+      BOARD_CAP_PIC | BOARD_CAP_OUTPUT_PIN,
+      { PIN_PIC_RX, PIN_PIC_TX, PIN_CLASSIC_PRO_PIC_RST, PIN_CLASSIC_PRO_I2C_SCL, PIN_CLASSIC_PRO_I2C_SDA,
+        PIN_CLASSIC_PRO_BUTTON, PIN_CLASSIC_PRO_LED1, PIN_CLASSIC_PRO_LED2, PIN_PIXEL_PRO, PIN_PIXEL_PRO_POWER, -1 } },
+    // DIYLESS: not selectable yet (boardmode 4 is accepted from TASK-3524 on). Button = the S3 Mini BOOT button,
+    // status = the RGB pixel; no LEDs and no I2C bus of its own (D1/D2 carry the Master shield).
+    { "diyless-s3mini", "DIYLESS OpenTherm shields (LOLIN S3 Mini)",
+      -1, -1, PIN_BUTTON, -1, -1,
+      PIN_DIYLESS_OT_MASTER_IN, PIN_DIYLESS_OT_MASTER_OUT, PIN_DIYLESS_OT_SLAVE_IN, PIN_DIYLESS_OT_SLAVE_OUT,
+      BOARD_CAP_OUTPUT_PIN,
+      { PIN_DIYLESS_OT_MASTER_IN, PIN_DIYLESS_OT_MASTER_OUT, PIN_DIYLESS_OT_SLAVE_IN, PIN_DIYLESS_OT_SLAVE_OUT,
+        PIN_PIXEL_MINI, PIN_BUTTON, -1 } },
+  };
+  // The row of a ComboPinMap value; an out-of-range value reads the OTGW32 row.
+  static inline const BoardProfile& boardProfileAt(uint8_t map) {
+    return kBoardProfiles[map < BOARD_PROFILE_COUNT ? map : 0];
+  }
+  static inline bool boardProfileHas(uint8_t map, uint8_t cap) { return (boardProfileAt(map).caps & cap) != 0; }
+  static inline bool boardProfileReserves(uint8_t map, int pin) {
+    const BoardProfile& p = boardProfileAt(map);
+    for (uint8_t i = 0; i < BOARD_PROFILE_MAX_RESERVED && p.reserved[i] >= 0; i++) {
+      if (p.reserved[i] == pin) return true;
+    }
+    return false;
+  }
+#else
+  // Fixed boards: one compile-time board, so the capability test ignores the map.
+  static inline bool boardProfileHas(uint8_t, uint8_t cap) { return (BOARD_FIXED_CAPS & cap) != 0; }
 #endif
 
 // HAS_RUNTIME_HW_DETECT: 1 only on the combo board class (ADR-127); every
