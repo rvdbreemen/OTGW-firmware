@@ -286,6 +286,7 @@ Build evidence is ledger lines, not chat: the developer adds the `build` line (h
    them up by name and writes them to an ESP8266 with `--erase-all`. They stay
    inside the flash zip under their own names. `scripts/beta_publish.py` refuses
    an asset name a 1.x tool matches (`loose_asset_violations()`).
+   A SHA256SUMS written by hand uses two spaces between hash and name (`<hash>  <name>`, what `beta_publish.py` writes); `check_pages_release.py` also accepts the binary marker `<hash> *<name>` that plain `sha256sum` writes (TASK-3491).
    The capture tools are the one set that IS uploaded loose, and SHA256SUMS lists them: `capture-mqtt-debug.bat`, `capture-mqtt-debug.sh`,
    `capture-mqtt-debug-macos.sh`, `otgw_capture.py`, the `scripts/<name>.py` modules it imports (`sat_log_to_csv.py`) and the paho wheel. Each upload is the member
    of the same name in the flash zip (what was built and soaked). Before any draft exists the script refuses when a member is missing, when it differs from the

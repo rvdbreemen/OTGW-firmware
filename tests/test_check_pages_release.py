@@ -263,6 +263,21 @@ class Passes(unittest.TestCase):
         self.assertEqual(fails(out), [])
         self.assertFalse([p for m, p in w.requests if p.startswith("/api/") or p.startswith("/dl/")], "the draft must not be looked up")
 
+    def test_sums_in_binary_marker_format_pass_both_before_and_after_publication(self):
+        """TASK-3491: sha256sum writes '<hash> *<name>' by default; beta_publish.py writes two spaces. Both pass."""
+        for marker in (" *", "  "):
+            with self.subTest(marker=repr(marker)):
+                w = World(self)
+                text = f"{sha(w.assets[w.zip_name])}{marker}{w.zip_name}\n{sha(b'merged')}{marker}merged.bin\n"
+                w.sums_path.write_text(text, encoding="utf-8", newline="\n")
+                rc, out = w.run(*w.pre(), "--expect-app-sha256", SOAKED_APP, "--pages-commit", COMMIT[:9])
+                self.assertEqual(rc, 0, out)
+                self.assertEqual(fails(out), [])
+                w.assets["SHA256SUMS"] = text.encode()
+                rc, out = w.run("--expect-app-sha256", SOAKED_APP, "--pages-commit", COMMIT[:9])
+                self.assertEqual(rc, 0, out)
+                self.assertEqual(fails(out), [])
+
     def test_the_stable_channel_reads_the_stable_entry(self):
         w = World(self, tag="v2.0.0", chan="stable")
         rc, out = w.run("--no-builds")

@@ -170,7 +170,7 @@ def run_once(a):
         except (zipfile.BadZipFile, KeyError) as e:
             r.line(False, f"flash zip unreadable: {e}")
         if sums_text is not None:
-            lines = {ln.split(None, 1)[1].strip(): ln.split(None, 1)[0] for ln in sums_text.splitlines() if len(ln.split(None, 1)) == 2}
+            lines = {ln.split(None, 1)[1].strip().removeprefix("*"): ln.split(None, 1)[0] for ln in sums_text.splitlines() if len(ln.split(None, 1)) == 2}
             good = lines.get(zname) == sha(zbytes)  # gate:MUT_SUMS
             r.line(good, f"SHA256SUMS line for {zname} equals the zip sha256 {sha(zbytes)[:12]}")
         else:
