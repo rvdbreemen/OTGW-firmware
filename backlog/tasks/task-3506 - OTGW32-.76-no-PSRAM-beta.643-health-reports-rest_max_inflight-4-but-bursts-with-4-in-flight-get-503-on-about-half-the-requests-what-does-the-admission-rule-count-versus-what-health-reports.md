@@ -7,6 +7,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-17T14:20:28Z'
+updated_date: '2026-12-17T21:11:02Z'
 labels:
   - bench
 milestone: 2.0.0
@@ -33,3 +34,9 @@ Facts only, no cause and no fix proposed. Source of the measurements: the bench-
 <!-- SECTION:PLAN:BEGIN -->
 Read only first: bench-tester reads /api/v2/debug/restgate and health before and after one 4 in flight burst on .76; architect reads the rule against the numbers and writes the facts in the notes; the hang gets its own follow-up only if it repeats; any change to ADR-300 or ADR-325 is a separate decision for Robert.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Option from TASK-3515 (2026-12-17, otgw-architect, no code, not decided): to settle whether health.rest_max_inflight and the admission refusals agree, add a prerelease-only per-request diagnostic that logs, in the same call that answers /api/v2/health (and at each admission refusal), the in-flight count, platformMaxFreeBlock() and platformFreeHeap() and the verdict of restRuleVerdict, one line per request, so a bench run can pair the three numbers instead of two requests apart. Reason: on beta.642 the bench-tester could close 7 of 11 odd rows from his 5 s polls; 4 rows (health said 4 with a block of 3572, 7924 or 7668 half a second away, one with health.heap 22320) stay open because the block changes from 3572 to tens of thousands within 0.5 s under 4 pollers. The existing restgate seq lines (restAPI.ino:2288) were not in that telnet capture. Whether it belongs in TASK-3506 or a small sibling task is the owner's call.
+<!-- SECTION:NOTES:END -->
