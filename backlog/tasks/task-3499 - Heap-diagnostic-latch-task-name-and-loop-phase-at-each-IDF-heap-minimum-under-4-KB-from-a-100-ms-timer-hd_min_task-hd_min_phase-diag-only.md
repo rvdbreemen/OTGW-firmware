@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-17T06:04:42Z'
-updated_date: '2026-12-17T14:23:50Z'
+updated_date: '2026-12-17T17:20:33Z'
 labels:
   - heap
   - diag
@@ -69,4 +69,12 @@ WHAT THE LATCH DOES NOT COVER (coordinator asked, 2026-12-17). (1) A fall outsid
 The unit stopped answering at 15:04:52 (last good poll 15:04:47, uptime 46 min, boot 53, hd_min_free_heap 1028, 5 events), poll errors ran from 15:04:52 to 15:07:43 (17 time-outs), ping was lost from 15:06:47 until 15:07:44 while the gateway and another unit stayed reachable, the unit answered again at 15:07:54 (ping) and 15:07:57 (poll HTTP 200), and it came back without a reboot (bootcount unchanged) at a WiFi drop (NOT_AUTHED, about 2 s, about 15:07:50). The hang lasted about 15:04:52 to about 15:07:50, about 3 minutes; the three later bursts at 15:12, 15:16 and 15:18 ran without a new hang. NOT reproduced, so not established whether it was a hang, the WiFi supervisor or a lost link; the burst with 4 in flight started 15:04:53, so burst versus hang order is not provable to the second. There is NO control run of the same bursts on the beta.641 build, so the latch cannot be ruled out as a factor: it adds a 100 ms esp_timer callback and 368 B of .bss (measured delta), and the callback does no allocation, but that is read from the code and the host test, not shown on the unit.
 
 WHAT THE LATCH COULD AND COULD NOT NAME. It did record who was running at five new minima on the other core and which loop phase was last passed: loopTask, IDLE1 and async_tcp, phases 5, 6, 12 and 1. That narrows nothing to one culprit: two of the five were IDLE1 (the other core idle, so the allocation was on the first core), and the sampled free heap at the pick, not the task name, says how deep the spike was. It cannot name the allocation size or the call site, a spike shorter than 100 ms is only seen as the lowered minimum, and nothing survives a reset. STATE: In Progress. Commit 84a036540 stays OFF dev (coordinator, 15:20: an unexplained hang happened on this build and the latch cannot be ruled out). OPEN QUESTION for the coordinator or Robert: run the same bursts on the beta.641 build as control, or decide to ship the latch in a later beta; ACs 2 and 4 stay open, AC2 because the CHANGELOG line belongs to the commit that ships and is therefore not written on dev.
+
+2026-12-17 18:18 AC4 CONTROL RUN (bench-tester result relayed by the coordinator; not verified by me on hardware). Released beta.642 binary WITHOUT the latch on the same no-PSRAM bench unit, the 1 hour protocol of the latch run (4-in-flight bursts at the same times, no holds, same polling). n=1 per run. Result: no hang, no restart (bootcount constant at 55), no crashlog.
+
+Heap dips happen WITHOUT the latch too: the lowest dip in the control run was 932 B at 18:06:59, lower than the 1028 B of the latch run (n=1 each; the instrument of the 932 reading was not stated to me, so the two numbers are not proven comparable). 12 bursts, 144 requests: 89 x HTTP 200 and 55 x HTTP 503 (38 percent). The latch run had 44 x 503 of 86 (51 percent). A 1-in-flight control gave 3 x 200 and no 503.
+
+Unexplained in the control run: one 503 on a lone request at 17:54:19 (cause not established), and the device counter hd_rest_503 went from 0 to 53 against the coordinator's own count of 57 (2 poll + 55 burst); the difference of 4 is not explained.
+
+STATE after the control run: one hang in one latch run, none in one control run, n=1 each, so no conclusion on whether the latch contributes to the hang; open question stays. Commit 84a036540 stays OFF dev (coordinator decision 2026-12-17: no field unit without PSRAM exists, so the latch would collect nothing in the field); it stays on the lane for bench use. TASK-3499 stays In Progress: AC2 (CHANGELOG line, belongs to the commit that ships) and AC4 stay open.
 <!-- SECTION:NOTES:END -->
