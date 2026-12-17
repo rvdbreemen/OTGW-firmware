@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-17T16:15:00Z'
-updated_date: '2026-12-17T19:37:00Z'
+updated_date: '2026-12-17T20:47:00Z'
 labels:
   - sat
   - self-tune
@@ -47,4 +47,6 @@ Tracking (true coefficient 1.8 -> 1.4 on day 60, noise 0.2, days until within 0.
 DRAFT question for Sergeant D (to be posted by the coordinator; this session has no Discord and the register submodule docs/sat/decisions is not checked out here, so the agreement column below is from the ADR texts only and must be checked against the register before posting): 'Hi George, a question about the curve self-tune step size. Today (ADR-320) every step is sized from the balanced offset, 0.05 to 0.20 (SATcontrol.ino:7355, SATcurveTune.h:76-78). In a simulation with noisy rooms it settles in a day but then keeps hunting by about +/-0.2 around the right value. Options: A) keep it as it is: fastest to settle and to follow a real change (0-1 day), but hunts in noisy homes (tail spread 0.08 at 0.4 K noise). B) shrink the step as steps accumulate, like VTherm: quietest (spread 0.006) but needs about a week to settle and 6-11 days to follow a real change, e.g. after insulation work. C) keep today's step until the room has held inside the band for 48 decisions, then take quarter-size steps (0.01-0.05) until a manual change resets it: settles in a day, spread 0.03, follows a real change in 2-4 days. We recommend C. Which do you prefer: A, B or C?'
 
 Register entries the question touches (numbers from ADR-319/320/260, not read in the register here): 167 (max 0.2 per change: A/B/C all stay within it), 168 (thermal lag 60-72 h: C's 48-decision settle gate is shorter than that, check), 423 (fixed step and empty window; ADR-319:55 notes Robert departed from it), 586 (step sized, max 0.2: B and C change the sizing, needs his OK), 587, 588 ('tunen zoals nu', no-clock path: untouched by A/B/C), 589 (cap 0.20 not 0.40: kept), 590, 591 (Robert B on ADR-319), 329 and 367 (ADR-260). C's 0.01 floor sits under SAT_CT_STEP_MIN 0.05; if an entry fixes 0.05 as the minimum step, C conflicts with it and the question must say so. AC1 stays open until the coordinator has checked these entries and queued the question in docs/sat/decisions/open-questions.md.
+
+2026-12-17 ~20:50 UTC: handoff with the draft question, the register-check steps and the evidence delivered to the coordinator session 'The boss' (session_01PxtYRWDutqAEYn6i5QZJDw) on Robert's 'Vraag laten posten' / 'The boss'. AC1 waits for the coordinator's register check, Q-id and Discord link.
 <!-- SECTION:NOTES:END -->
