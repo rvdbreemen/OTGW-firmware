@@ -8,7 +8,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-17T05:57:31Z'
-updated_date: '2026-12-17T06:43:40Z'
+updated_date: '2026-12-17T07:17:37Z'
 labels:
   - process
 milestone: 2.0.0
@@ -25,8 +25,8 @@ Source: retro OTGW-field-data/_retro/2026-12-17.md finding 1 (evidence cited the
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Guard in .githooks/pre-commit: a staged changed pointer for docs/sat/decisions with a subject like 'TASK-1234: x' is refused with a message that names the two allowed subject forms; red run shown on the old hook, same input refused on the new one
-- [ ] #2 Same pointer change with the subject 'docs(sat): register pointer ...' and with a subject containing 'register pointer' passes; a commit with no pointer change passes; the three runs are shown
+- [x] #1 Guard in .githooks/pre-commit: a staged changed pointer for docs/sat/decisions with a subject like 'TASK-1234: x' is refused with a message that names the two allowed subject forms; red run shown on the old hook, same input refused on the new one
+- [x] #2 Same pointer change with the subject 'docs(sat): register pointer ...' and with a subject containing 'register pointer' passes; a commit with no pointer change passes; the three runs are shown
 - [ ] #3 rs.py finish stages only the paths it is given (no add -A, no add .); a test or a dry run with a dirty gitlink in the tree shows the gitlink stays unstaged; red on the old script, green on the new
 - [ ] #4 The hook text and rs.py change are in the same commit as their test; python scripts/run_tests.py shows no new failure; what was not verified (for example a real pointer commit through the live submodule) is named in the Final Summary
 <!-- AC:END -->
@@ -35,4 +35,6 @@ Source: retro OTGW-field-data/_retro/2026-12-17.md finding 1 (evidence cited the
 
 <!-- SECTION:NOTES:BEGIN -->
 poc-dev's local rs.py (a local tool outside the repo) is where the pointer got staged: finish() runs 'git add -u' at line 85, which stages a dirty docs/sat/decisions gitlink. Fix there: git add -- <the paths of the original commit> only (orig_files(c)), then the staged-versus-original comparison it already prints stays as the second check. AC3 is tested against that script; it lives outside the repo, so the test copies a minimal fixture and the Final Summary names that the real script was run by hand.
+
+Guard built in .githooks/commit-msg (Pass 0, before the TASK-NNN pass), because the subject is only visible there; pre-commit does not see it. It refuses when git diff --cached --raw -- docs/sat/decisions shows mode 160000 and the lowercased subject neither starts with docs(sat): nor contains register pointer. Test tests/test_commit_msg_register_pointer.py runs the real hook in a scratch repo with a gitlink made by update-index --cacheinfo: 4 tests OK on the new hook; with COMMIT_MSG_HOOK pointing at the old hook text the refused case FAILS (old hook exits 0, 0 != 1), the other three pass as before. Related hook tests test_commit_msg_hook_text.py, test_done_gate.py, test_done_gate_waiver_form.py rc 0. AC3 (rs.py) is not in the repo: poc-dev's local tool outside the repo now stages only the paths of the original commit (git add -A -- <those paths>) instead of git add -u; compiled, not run against a real pick (not verified); no repo test is possible, so AC3 is not ticked. AC4 not ticked: the full run_tests.py sweep has not run yet; a real pointer commit through the live submodule was not tried.
 <!-- SECTION:NOTES:END -->
