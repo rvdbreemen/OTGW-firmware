@@ -40,6 +40,8 @@ Second reader (independent agent, read-only, opened the sources at SAT 5.1.0 9c2
 Hold (Robert, interactive, 18:32 UTC 2026-12-17): "Voor nu nog even niet de site publiceren. Dat houden we aan, want ik wil graag fature complete over waar het kan." PR 26 stays a draft and is not merged until the feature-parity epic has closed the gaps it can; the page tables are then updated to the new state.
 
 PR 26 marked ready for review and merged to main by rvdbreemen at 2026-12-17T21:13:29Z (Pages deploy). Live check: HTTP 200 for https://otgw.vandenbreemen.net/sat-vs-vtherm.html, /nl/sat-vs-vtherm.html and /el/sat-vs-vtherm.html. NL and EL versions added in f99ffe3 (translation reviewed by a separate agent, fixes applied). Robert closed the task (interactive, 21:20 UTC): "Sluit TASK-3511".
+
+Correction: the time of Robert's "Sluit TASK-3511" is 21:15 UTC (from date at recording), not 21:20 as written above.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
