@@ -4,8 +4,8 @@
 The Arduino builder merges the .ino files (OTGW-firmware.ino first, then the others in
 alphabetical order) into one OTGW-firmware.ino.cpp and inserts an auto-generated prototype of
 every function just before the first function definition of the sketch. A function whose
-parameter list names a struct, class or enum that an .ino declares after that point gets a
-prototype above its type, and the build stops with "'<Type>' does not name a type". Host tests
+parameter list or return type names a struct, class or enum (or a `typedef struct {...} Name;`) that an
+.ino declares after that point gets a prototype above its type, and the build stops with "'<Type>' does not name a type". Host tests
 compile slices without those prototypes, so only the real build saw it (TASK-1885: first build
 of satEmitStatusLive(JsonEmit&, const SatStatusLive&)).
 
@@ -19,6 +19,7 @@ Run: python tests/test_ino_prototype_hoisting.py
 """
 import os
 import re
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -27,8 +28,10 @@ FW = Path(os.environ.get("OTGW_FW_DIR") or HERE.parent / "src" / "OTGW-firmware"
 MAIN = "OTGW-firmware.ino"
 
 TYPE_RX = re.compile(r"^(?:struct|class|enum(?:\s+class)?)\s+(\w+)\b[^;{]*\{", re.M)
-# A top-level function definition: return type, name, parameter list, then the body brace.
-FUNC_RX = re.compile(r"^(?!\s)(?!(?:if|for|while|switch|return|else)\b)[\w:<>,\*&\s]*?\b(\w+)\s*\(([^;{}()]*)\)\s*(?:const\s*)?\{", re.M)
+# TASK-3494: `typedef struct {...} Name;` (also enum and class) declares Name after the closing brace.
+TYPEDEF_RX = re.compile(r"^typedef\s+(?:struct|class|enum(?:\s+class)?)\b[^;{]*\{[^{}]*\}\s*(\w+)\s*;", re.M)
+# A top-level function definition: return type (group 1), name (2), parameter list (3), then the body brace.
+FUNC_RX = re.compile(r"^(?!\s)(?!(?:if|for|while|switch|return|else)\b)([\w:<>,\*&\s]*?)\b(\w+)\s*\(([^;{}()]*)\)\s*(?:const\s*)?\{", re.M)
 KEYWORDS = {"if", "for", "while", "switch", "return", "sizeof", "else"}
 
 
@@ -67,21 +70,22 @@ def offending_functions(fw):
     text = merged_sketch(fw)
     first_func = FUNC_RX.search(text)
     hoist_at = first_func.start() if first_func else 0
-    late_types = {m.group(1) for m in TYPE_RX.finditer(text) if m.start() > hoist_at}
+    late_types = {m.group(1) for rx in (TYPE_RX, TYPEDEF_RX) for m in rx.finditer(text) if m.start() > hoist_at}
     headers = "\n".join(strip_comments(p.read_text(encoding="utf-8")) for p in fw.glob("*.h"))
     bad = []
     for m in FUNC_RX.finditer(text):
-        name, params = m.group(1), m.group(2)
+        ret, name, params = m.group(1), m.group(2), m.group(3)
         if name in KEYWORDS:
             continue
-        used = [t for t in late_types if re.search(r"\b" + t + r"\b", params)]
+        # TASK-3494: the return type counts too (restHoldFill returned RestHoldResult, declared later in restAPI.ino)
+        used = [t for t in late_types if re.search(r"\b" + t + r"\b", ret + " " + params)]
         if not used:
             continue
         decl = re.compile(r"\b" + name + r"\s*\([^;{}()]*\)\s*;")
         if decl.search(text, 0, m.start()) or decl.search(headers):
             continue
         line = text.count("\n", 0, m.start()) + 1
-        bad.append(f"{name}({params.strip()}) uses {', '.join(sorted(used))} (merged line {line})")
+        bad.append(f"{ret.strip().splitlines()[-1].strip() if ret.strip() else ''} {name}({params.strip()}) uses {', '.join(sorted(used))} (merged line {line})")
     return bad
 
 
@@ -97,6 +101,41 @@ class PrototypeHoisting(unittest.TestCase):
         self.assertIn("flameRatioBufCommit", text)
         self.assertRegex(text, r"static void flameRatioBufCommit\(FlameRatioBuf &b\);")
 
+
+
+class Fixtures(unittest.TestCase):
+    """TASK-3494: the gate on small sketches, one shape each (the TASK-3429 shape: parameter type and return type declared later)."""
+
+    FIRST = "void setup() {\n}\n"
+
+    def check(self, later, expect_bad):
+        with tempfile.TemporaryDirectory() as d:
+            Path(d, MAIN).write_text(self.FIRST, encoding="utf-8")
+            Path(d, "zzz.ino").write_text(later, encoding="utf-8")
+            bad = offending_functions(Path(d))
+        self.assertEqual(bool(bad), expect_bad, bad)
+        return bad
+
+    def test_parameter_type_declared_later_is_flagged(self):
+        self.check("struct Pool { int a; };\nstatic void fill(Pool& p) {\n}\n", True)
+
+    def test_return_type_declared_later_is_flagged(self):
+        bad = self.check("enum Res { A = 0, B = 1 };\nstatic Res fill(bool x) {\n  return A;\n}\n", True)
+        self.assertIn("Res", bad[0])
+
+    def test_typedef_struct_return_and_parameter_are_flagged(self):
+        self.check("typedef struct { int a; } Pool;\nstatic Pool make(int x) {\n  Pool p; return p;\n}\n", True)
+        self.check("typedef struct { int a; } Pool;\nstatic void use(Pool *p) {\n}\n", True)
+
+    def test_an_explicit_declaration_before_the_definition_clears_both(self):
+        self.check("enum Res { A = 0 };\nstatic Res fill(bool x);\nstatic Res fill(bool x) {\n  return A;\n}\n", False)
+        self.check("typedef struct { int a; } Pool;\nstatic void use(Pool *p);\nstatic void use(Pool *p) {\n}\n", False)
+
+    def test_plain_types_pass_and_a_type_declared_before_the_first_function_is_not_late(self):
+        self.check("static unsigned fill(bool x) {\n  return 1;\n}\n", False)
+        with tempfile.TemporaryDirectory() as d:
+            Path(d, MAIN).write_text("enum Early { E = 1 };\nvoid setup() {\n}\nstatic Early f(Early e) {\n  return e;\n}\n", encoding="utf-8")
+            self.assertEqual(offending_functions(Path(d)), [])
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

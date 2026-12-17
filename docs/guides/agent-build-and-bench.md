@@ -94,6 +94,10 @@ heap-frag soak, TASK-934):
 - **Static gates:** `python evaluate.py` (full) / `--quick`. Exit 0 = pass, 1 =
   FAIL, 2 = WARN>5. NOT run by build.py, run it separately. Gate unit tests:
   `python tests/test_evaluate.py` (stdlib unittest, no pytest).
+- **Test selection (TASK-3494):** choose tests by the paths you changed PLUS a fixed set that always runs, because the paths you
+  changed do not name every gate a change can break: `tests/test_ino_prototype_hoisting.py` (an Arduino prototype hoist fails only
+  the real esp32-combo build; the first build of TASK-3429 failed on it), `tests/test_progmem_assets_deflated.py` and
+  `tests/webui/i18n-no-hardcoded.test.mjs`. The pre-push hook runs the first one for any push that changes a firmware `.ino` or `.h`.
 - **Full test sweep:** `python scripts/run_tests.py` runs every `tests/test_*.py` AND every
   `test/host/test_*.py` (the MSVC harnesses that compile sliced firmware sources; Windows only,
   `--no-host` leaves them out). Run it before a lane commit; a `test/host` harness that stops

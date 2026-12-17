@@ -8,7 +8,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-17T05:58:17Z'
-updated_date: '2026-12-17T06:43:48Z'
+updated_date: '2026-12-17T07:26:13Z'
 labels:
   - process
 milestone: 2.0.0
@@ -25,12 +25,18 @@ Source: retro OTGW-field-data/_retro/2026-12-17.md finding 4 (updated), correcte
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Check done and written in the task notes: the test run on the lane's header and .ino state of the failing first build (a5f9dd1ab or its parent) with OTGW_FW_DIR set, and the result (missed the case, or not run); quote command and exit code
-- [ ] #2 The test also finds a function whose RETURN type is a struct, class or enum declared later in an .ino, and a type declared as 'typedef struct {...} Name;'; red on the old test with the TASK-3429 shape (parameter type RestHoldPool, return type RestHoldResult, declared after the first function), green after the fix and after adding an explicit declaration before the definition
-- [ ] #3 The test is in the pre-push set (.githooks/pre-push) and runs when the push touches src/OTGW-firmware/*.ino or *.h; a push of an .ino change that introduces the failing shape is refused (red), the fixed shape passes (green); a push with no .ino or .h change does not run it
+- [x] #1 Check done and written in the task notes: the test run on the lane's header and .ino state of the failing first build (a5f9dd1ab or its parent) with OTGW_FW_DIR set, and the result (missed the case, or not run); quote command and exit code
+- [x] #2 The test also finds a function whose RETURN type is a struct, class or enum declared later in an .ino, and a type declared as 'typedef struct {...} Name;'; red on the old test with the TASK-3429 shape (parameter type RestHoldPool, return type RestHoldResult, declared after the first function), green after the fix and after adding an explicit declaration before the definition
+- [x] #3 The test is in the pre-push set (.githooks/pre-push) and runs when the push touches src/OTGW-firmware/*.ino or *.h; a push of an .ino change that introduces the failing shape is refused (red), the fixed shape passes (green); a push with no .ino or .h change does not run it
 - [ ] #4 python scripts/run_tests.py shows no new failure; the Final Summary names what was not verified
-- [ ] #5 (a) tests/test_ino_prototype_hoisting.py runs in .githooks/pre-push for every push that touches src/OTGW-firmware/*.ino or *.h; a push with no .ino or .h change does not run it. Red then green: the old tip a5f9dd1ab, exported with git archive into a scratch folder and tested with OTGW_FW_DIR set (or pushed in a scratch clone), is refused by the hook; 71541dd41 passes. Quote both commands and exit codes
-- [ ] #6 (b) The agent brief (the file poc-dev and the other developers read for test selection) gets one line: select tests by changed paths PLUS a fixed set that always runs: test_ino_prototype_hoisting, the progmem_assets_deflated test and the no_hardcoded test; the three file names are checked to exist on origin/dev at the time of the change
-- [ ] #7 (c) The test also flags a function whose RETURN type is a struct, class or enum declared later in an .ino than the first function definition and without an explicit declaration before its definition; red on the old test with the TASK-3429 shape (return type RestHoldResult), green after an explicit declaration is added; the existing parameter case stays red and green as before; whether typedef struct is handled is decided and recorded in the notes
+- [x] #5 (a) tests/test_ino_prototype_hoisting.py runs in .githooks/pre-push for every push that touches src/OTGW-firmware/*.ino or *.h; a push with no .ino or .h change does not run it. Red then green: the old tip a5f9dd1ab, exported with git archive into a scratch folder and tested with OTGW_FW_DIR set (or pushed in a scratch clone), is refused by the hook; 71541dd41 passes. Quote both commands and exit codes
+- [x] #6 (b) The agent brief (the file poc-dev and the other developers read for test selection) gets one line: select tests by changed paths PLUS a fixed set that always runs: test_ino_prototype_hoisting, the progmem_assets_deflated test and the no_hardcoded test; the three file names are checked to exist on origin/dev at the time of the change
+- [x] #7 (c) The test also flags a function whose RETURN type is a struct, class or enum declared later in an .ino than the first function definition and without an explicit declaration before its definition; red on the old test with the TASK-3429 shape (return type RestHoldResult), green after an explicit declaration is added; the existing parameter case stays red and green as before; whether typedef struct is handled is decided and recorded in the notes
 - [ ] #8 python scripts/run_tests.py shows no new failure; the Final Summary names what was not verified (for example a real push through the hook)
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Evidence 2026-12-17. AC1: the test run on the tree of the failing first build (git archive a5f9dd1ab, OTGW_FW_DIR set): old test file exit 1, it names restHoldFillTo and restHoldRelease (parameter RestHoldPool); the old test did not name restHoldFill (return type RestHoldResult); it was not run on the lane because tests were selected by files that read restAPI.ino. AC2/AC7: tests/test_ino_prototype_hoisting.py reads the return type (FUNC_RX group 1) and typedef struct/enum/class Name (TYPEDEF_RX); on the a5f9dd1ab tree it now lists all three functions incl. 'static RestHoldResult restHoldFill', on origin/dev it is green, 5 fixture tests (parameter, return type, typedef return and parameter, explicit declaration clears both, plain and early types pass) 7 tests OK. Decision typedef: handled, same rule as struct. AC3/AC5: scripts/check_ino_hoisting_pre_push.py + a 4th check in .githooks/pre-push: exports src/OTGW-firmware of the PUSHED commit and runs the test; runs only when the range changes src/OTGW-firmware/*.ino or *.h; main, release/*, deletes and tags skipped. Old tip a5f9dd1ab through the check: exit 1 refused; 71541dd41: exit 0. tests/test_check_ino_hoisting_pre_push.py 4 OK on the new hook; with the old pre-push text 3 of 4 fail (0 != 1: the bad shape passes). AC6: one bullet Test selection in docs/guides/agent-build-and-bench.md with the three names (test_ino_prototype_hoisting.py, test_progmem_assets_deflated.py, tests/webui/i18n-no-hardcoded.test.mjs; all three exist on origin/dev). AC4/AC8 open: the full run_tests.py sweep has not run; not verified: a real git push through the live hook (tested with the hook run in scratch repos and the script on the two real commits).
+<!-- SECTION:NOTES:END -->

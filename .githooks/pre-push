@@ -10,6 +10,9 @@
 #   3. Orphaned test references (TASK-3331): an identifier a pushed src/ commit removes or renames must not
 #      still be used by a test the push leaves untouched (scripts/check_orphaned_test_refs.py). Warn-only
 #      until the coordinator confirms the switch to refuse. Bypass: OTGW_ORPHANREF_HOOK_DISABLE=1
+#   4. Prototype hoisting (TASK-3494): a push that changes src/OTGW-firmware/*.ino or *.h runs
+#      tests/test_ino_prototype_hoisting.py against the pushed tree (scripts/check_ino_hoisting_pre_push.py).
+#      A push without such a file does not run it. Maintainer only: OTGW_HOISTING_HOOK_DISABLE=1
 # origin/dev not fetched: each check warns and limits itself to what it can see.
 _refs=$(cat)
 _py=""
@@ -41,5 +44,10 @@ if [ "${OTGW_ORPHANREF_HOOK_DISABLE:-0}" = "1" ]; then
 elif [ -f scripts/check_orphaned_test_refs.py ]; then
     printf '%s
 ' "$_refs" | "$_py" scripts/check_orphaned_test_refs.py --pre-push || _rc=1
+fi
+if [ "${OTGW_HOISTING_HOOK_DISABLE:-0}" = "1" ]; then
+    echo "[ino-hoisting] pre-push check disabled" >&2
+elif [ -f scripts/check_ino_hoisting_pre_push.py ]; then
+    printf '%s\n' "$_refs" | "$_py" scripts/check_ino_hoisting_pre_push.py || _rc=1
 fi
 exit $_rc
