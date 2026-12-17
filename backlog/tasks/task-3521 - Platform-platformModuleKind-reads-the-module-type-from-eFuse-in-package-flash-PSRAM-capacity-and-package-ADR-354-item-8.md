@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-17T21:53:35Z'
-updated_date: '2026-12-17T22:36:34Z'
+updated_date: '2026-12-17T22:37:40Z'
 labels:
   - combo
   - hardware
@@ -33,4 +33,6 @@ ADR-354 item 8 (Robert 2026-12-17: 'voeg eFuse uit lezing toe'). First record es
 2026-12-17: unit 1 = tests/test_platform_module_kind.py (13 decode cases + reader-position check). Red before the fix: 14/14 fail (module_kind.h missing). Field positions and codes from esptool tool-esptoolpy espefuse/efuse_defs/esp32s3.yaml and esptool/targets/esp32s3.py get_chip_features. The IDF table of framework-arduinoespressif32-libs has no ESP_EFUSE_PSRAM_CAP_3, so the reader uses esp_efuse_read_block(EFUSE_BLK1, ...) at the esptool bit offsets. Open fact: the OTGW32 module part is not documented in the repo; 'ESP32-S3FN4' in OTGW-firmware.h:937 and boards.h:320 came from the size heuristic. The decoder handles both possibilities (in-package flash = 'flash', WROOM-1 N4 = 'bare'); the bench espefuse summary settles it.
 
 2026-12-17: unit 2 = module_kind.h (pure decode) + platformReadModuleEfuse/platformModuleKind/platformModuleName in platform_esp32.h (esp_efuse_read_block EFUSE_BLK1 at 117/123/128/131/135/179) + device/info chip_model, module_kind, efuse_* raw codes (chip_model_est kept) + v2 Debug shows chip_model unless unknown. tests/test_platform_module_kind.py 14/14 green (was 14/14 red at 1b23293). evaluate --quick 0 failed. run_tests --changed 169081b: 346 files, 324 pass, 22 fail; the same 22 files fail on baseline 298d082 with identical counts per file (pre-existing, mostly missing rcssmin in the system python). docs/api/openapi.yaml already fails yaml.safe_load at line 199 on HEAD (pre-existing, not touched).
+
+2026-12-17: ./build.sh exit 0 for 2.0.0-beta.650+13de3c2 (cloud). App 2310643 of 2424832 B (95.3%), +880 B vs beta.649+df04f34; RAM 146044 B unchanged. AC #1 still open, not self-verifiable here: espefuse.py summary (read-only) of the bench LOLIN S3 Mini, S3 Mini Pro and OTGW32 through the bench-tester, then device/info chip_model/module_kind/efuse_* on the same units must match. Expected: LOLIN/Pro flash-psram ESP32-S3FH4R2 (efuse 0/2/x/2/1); OTGW32 either 'flash' (in-package) or 'bare' (WROOM-1 N4); the result also fixes the 'ESP32-S3FN4' comments in OTGW-firmware.h:937 and boards.h:320.
 <!-- SECTION:NOTES:END -->
