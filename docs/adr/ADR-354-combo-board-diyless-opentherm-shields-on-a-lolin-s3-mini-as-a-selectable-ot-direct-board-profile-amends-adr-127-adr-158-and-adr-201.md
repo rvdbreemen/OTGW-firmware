@@ -101,6 +101,36 @@ untested.
   `settings.iBoardMode` and the IMU probe; `active*()` accessors,
   `boardPinReserved()` and `boardHasOutputPin()` switch on it.
 
+### Planned hardware: an OTGW32 with an N8R8 module (PSRAM is no longer a board key)
+
+Robert, 2026-12-17 (interactive, 21:51 UTC): "Ja er staat een otgw32 met N8P8 in
+de planning." Read as ESP32-S3-WROOM-1-N8R8 (8 MB quad flash, 8 MB **octal**
+PSRAM); to be confirmed, an N8R2 would have quad PSRAM. This breaks the premise
+that PSRAM marks a LOLIN module:
+
+- Every S3 env pins `board_build.arduino.memory_type = qio_qspi`
+  (`platformio.ini:26`). The PSRAM type is a build-time choice in the Arduino
+  core (`build.psram_type=qspi|opi`, arduino-esp32 `boards.txt`; the WROOM-1
+  N8R8 row of the core's troubleshooting table lists "OPI"). One image cannot
+  run both the LOLIN's quad PSRAM and the N8R8's octal PSRAM.
+- With today's image an N8R8 most likely reports `psramFound()` false, so it is
+  classified as an OTGW32 by accident and runs without its PSRAM. Not verified:
+  the boot behaviour of a qspi build on octal PSRAM needs a bench check.
+- With an OPI build the N8R8 reports PSRAM, and then every `psramFound()` rule
+  misfires: `isOtgw32HardwarePossible()` returns false (OT-Direct is not
+  started) and `startStatusPixel()` (`OTGW-firmware.ino:694`) drives WS2812 data
+  into GPIO47, the OTGW32 bypass relay.
+- Octal PSRAM occupies GPIO33-37 (ESP32-S3 datasheet; to be cited exactly in
+  the follow-up task). The combo touches 35/36 before the board is known (0x26
+  disarm on the Classic I2C pins, `OTGW-firmware.ino:300-320`), and the DIYLESS
+  map uses 35/36. On an octal-PSRAM module neither may happen.
+
+Consequence for this ADR: the board key becomes **the module type** (PSRAM
+size and mode, flash size, from eFuse or the chip's own ID, independent of the
+build's sdkconfig), not "PSRAM yes/no", and it must be known before the first
+GPIO33-37 write. The N8R8 itself (one image or a separate OPI image) is a
+separate decision, tracked in TASK-3520.
+
 ### Detection matrix
 
 | Observation at boot | Board(s) it can be | Today |
@@ -220,11 +250,15 @@ not a board: two settings must agree, and the rest of the board is wrong.
    taken from the DIYLESS shield schematics before they are offered.
 3. The OTGW32-only drives (step-up GPIO10, relay GPIO47, W5500) are gated on the
    active profile's capability bits, not on "OT-Direct is running".
-4. `isOtgw32HardwarePossible()` stays as is (TASK-1730). A new
+4. The "is this a LOLIN?" test moves from `psramFound()` to a module-type
+   helper in the Platform library (`platformModuleKind()`: no PSRAM, quad
+   PSRAM 2 MB with 4 MB flash = LOLIN FH4R2, octal PSRAM = WROOM-1 R8),
+   read before any GPIO33-37 access. `isOtgw32HardwarePossible()`,
+   `startStatusPixel()` and the early 0x26 disarm use it. A new
    `isOtDirectBoardSelected()` is true for a confirmed OTGW32 or for
-   `boardmode` 4 without IMU; `boardmode` 4 on a module where the IMU is found
-   (S3 Mini Pro: D1/D2 are 11/12 there) or where a PIC answers falls back to
-   Classic, like the TASK-1031 recovery does for `boardmode` 2.
+   `boardmode` 4 on a LOLIN FH4R2 without IMU; `boardmode` 4 on any other
+   module, or where a PIC answers, falls back like the TASK-1031 recovery does
+   for `boardmode` 2.
 5. Auto keeps the detection matrix above (E1). The UI banner names the
    ambiguous case. E4 is a separate later decision after a bench measurement.
 6. Identity: slug `diyless-s3mini` (ADR-113 allowed new slugs, e.g.
@@ -278,6 +312,9 @@ not a board: two settings must agree, and the rest of the board is wrong.
    before anyone has tested it with a real thermostat, or Master mode only at
    first?
 5. Do we buy a DIYLESS Master + Slave shield set for the bench?
+6. OTGW32 N8R8: confirm the module (N8R8 octal or N8R2 quad), and choose
+   between one combo image without the N8R8's PSRAM or a separate OPI image
+   (TASK-3520).
 
 ## Related Decisions
 

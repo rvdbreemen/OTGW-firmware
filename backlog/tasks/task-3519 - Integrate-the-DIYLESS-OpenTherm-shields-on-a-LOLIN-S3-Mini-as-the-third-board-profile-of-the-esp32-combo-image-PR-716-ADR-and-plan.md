@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-17T21:38:14Z'
-updated_date: '2026-12-17T21:38:23Z'
+updated_date: '2026-12-17T21:52:08Z'
 labels:
   - combo
   - hardware
@@ -48,4 +48,6 @@ U7 (optional, separate decision) positive-only DIYLESS probe (E4) after a bench 
 Analysis 2026-12-17: ADR-354 (Proposed) written. Findings on the PR 716 path: GPIO47 driven HIGH as OTGW32 relay (OTDirect.ino:1416-1423) while the S3 Mini status pixel uses GPIO47 (OTGW-firmware.ino:693-711); boardPinReserved does not reserve 35/36 (Codex P2); rest of the board stays on the OTGW32 map; pre-settings I2C probes run on 11/12 and 35/36 (DIYLESS lines). Detection: only 'no PIC + PSRAM + no IMU' is ambiguous (Classic with dead PIC vs DIYLESS). adr_governance index-check still fails on ADR-353 (pre-existing, not from this task).
 
 2026-12-17: Robert asked whether a LOLIN S3 with PSRAM is detectable and distinguishable from an OTGW32: yes via psramFound() (TASK-1221 bench: Classic LOLIN psram_found 1 / FH4R2, OTGW32 psram_found 0 / FN4); it rests on the current OTGW32 having no PSRAM; eFuse package read is a candidate hardening, not verified in this session.
+
+2026-12-17 21:51 UTC, Robert (interactive): 'Ja er staat een otgw32 met N8P8 in de planning.' PSRAM is therefore no longer a LOLIN marker; ADR-354 now keys the board on module type (platformModuleKind) and the N8R8 itself is TASK-3520.
 <!-- SECTION:NOTES:END -->
