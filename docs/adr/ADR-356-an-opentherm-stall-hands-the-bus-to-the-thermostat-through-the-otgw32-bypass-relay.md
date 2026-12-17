@@ -1,0 +1,138 @@
+---
+id: "ADR-356"
+title: "An OpenTherm stall hands the bus to the thermostat through the OTGW32 bypass relay"
+status: "Proposed"
+date: "2026-12-18"
+binding: false
+gate: null
+documents_shipped: false
+verified_in: []
+supersedes: []
+superseded_by: null
+related:
+  - "ADR-241"
+  - "ADR-354"
+topics:
+  - "opentherm"
+  - "bypass-relay"
+  - "fail-safe"
+  - "stall"
+aliases:
+  - "relay fail-safe"
+  - "OT stall hands bus to thermostat"
+  - "GPIO47 relay"
+components:
+  - "OT-Direct supervisor"
+  - "OTGW32 bypass relay"
+symbols:
+  - "PIN_BYPASS_RELAY"
+  - "checkThermostatTimeout"
+  - "loopOTDirect"
+context_scope: "selective"
+format: "canonical"
+---
+
+<!-- markdownlint-disable MD025 -->
+
+# ADR-356 An OpenTherm stall hands the bus to the thermostat through the OTGW32 bypass relay
+
+## Status
+
+Proposed, 2026-12-18.
+
+## Status History
+
+```yaml
+status_history:
+  - date: 2026-12-18
+    status: Proposed
+    changed_by: "Agent: Claude (otgw-architect)"
+    reason: Initial proposal (coordinator order 2026-12-18, relaying Robert; no release decision)
+    changed_via: adr-kit
+```
+
+## Context
+
+Terms: OT (OpenTherm), GPIO (general purpose input output pin), ISR (interrupt service routine), PIC (the microcontroller of the classic gateway), ESP (the ESP32-S3 chip), SAT (the smart autotune thermostat), WDT (watchdog timer), AC (acceptance criterion), MCI (master communication interval), CPU (central processing unit), IRAM (instruction RAM), OTGW (OpenTherm Gateway), TASK (the prefix of a backlog task id), TX (transmit).
+
+On the OTGW32 the ESP is the gateway between the thermostat and the boiler. If the OT engine stalls, nothing answers the thermostat and nothing reaches the boiler, and there is no defined state for the line. The OpenTherm specification v4.2 says that in Low Power mode the idle state of the master is the low voltage level (p.17) and that a low voltage level with no valid frame for at least 5 seconds is the software short-circuit condition, which the boiler may take as a heat demand (p.24); the master should communicate at least every 1 s plus 15 % (p.26-27). That reading is a deduction from the specification; the line level during a stall was not measured, and whether a given boiler implements the feature is not known.
+
+Facts at origin/dev dbfc8b4c3 (read, not run):
+
+- There is no stall watchdog for the OT engine. `checkThermostatTimeout()` and the offline logic run inside `loopOTDirect()` and stop with it; the task watchdog only watches the loop task, which keeps running during an OT stall (OT timing analysis of 2026-12-17, section e). A stall can come from the network gate in front of `loopOTDirect()` (TASK-3521) or from a slow loop.
+- The OTGW32 has a relay on GPIO 47 (`PIN_BYPASS_RELAY`). TASK-3450 drives it high at boot, which the code comment calls "relay energised = normal pass-through" and copies from the OT-Thing project; a released relay (pin low, or the chip in reset) connects the thermostat and the boiler directly, called bypass (`OTDirect.ino:1416-1423`). That meaning is taken from a code comment; the schematic was not read and the wiring is not verified.
+- A reset or crash releases the relay by design, so a reboot is already a fail-safe; a live stall is not covered.
+- A supervisor that runs in the loop cannot rescue a stalled loop, and a supervisor inside the stalled engine task cannot see its own stall. It needs a separate context (a timer interrupt, or a task of its own with a heartbeat from the engine).
+
+## Decision
+
+Proposal (Proposed, not accepted; no release is decided; blocked by the schematic check below): in gateway mode with a thermostat present, a small supervisor outside the OT engine releases the bypass relay when no master frame was sent and no thermostat frame was relayed for more than 3 seconds while the engine should be running. The thermostat and the boiler then talk directly, so the boiler keeps seeing valid frames from the real thermostat. The supervisor re-engages the relay only after the engine has been healthy for a settling time (proposal 10 s of continuous frames), with at most one toggle a minute. It counts and exposes every release, the longest gap and the current relay state. In master mode (no thermostat) there is nothing to hand the line to; the answer there is never to stall (TASK-3521, ADR-354).
+
+While the relay is in bypass, SAT has no control of the boiler; that is accepted, because the boiler then follows its own thermostat, and SAT must report "relay released" in its state instead of acting.
+
+## Decision Contract
+
+### Must
+
+- The relay semantics (which pin level connects the thermostat directly to the boiler, what an unpowered relay does, level compatibility of the two sides, the relay switching time and the glitch on the OT line while it switches) are confirmed on the OTGW32 schematic by the hardware owner before any code is written.
+- The supervisor runs in a context that keeps running when the loop and the OT engine stall, and it writes the pin with an IRAM resident write.
+- A release and a re-engage are logged with the gap that caused them and counted; the relay never toggles more than once a minute.
+- Boot, reset and crash end in the released (bypass) state, as today.
+
+### Must Not
+
+- Run on a PIC board or in master mode with no thermostat.
+- Fight the PIC path of the combo build (`HAS_OTGW32_RELAY_DRIVE` is for the OTGW32 only).
+- Treat a short network drop as a stall: the supervisor watches frames, not the network.
+
+### Exceptions
+
+- None.
+
+### Verification
+
+- Bench, with a thermostat simulator and a boiler simulator, no real boiler: a forced 10 s stall (prerelease debug command that blocks the engine): the boiler side sees thermostat frames again within 3 s; the old build shows 10 s of silence. Record the relay click and the line with a logic analyzer; falsified if the glitch on the line during switching breaks a frame in flight and the loss is more than one conversation.
+- Counters from TASK-3522 show the longest master frame gap and the number of releases over a 60 minute load run: zero releases without a forced stall.
+- Host test of the decision rule (gap, settling time, toggle limit), red on a rule that toggles every second.
+
+## Alternatives Considered
+
+- **A. No fail-safe; rely on TASK-3521 and ADR-354 so the engine never stalls.** Simplest and probably enough for network and loop stalls; it does not cover a lock-up inside the engine or a hung interrupt. Recommended order: do this one last, after the numbers of TASK-3522 show how often stalls remain.
+- **B. Reboot on a stall (watchdog on the OT task).** The released relay at reset gives bypass, but a boot takes seconds and the pin level during early boot is not verified. A stall of 10 s becomes an outage of 15 s or more. Rejected as the first answer; may remain as a last resort.
+- **C. A hardware watchdog on the relay coil (a re-triggered monostable).** The cleanest, and it needs a board change that the shipped OTGW32 does not have. A note for a next hardware revision.
+- **D. Do nothing.** A stall in Low Power mode holds the low level; some boilers may start heating. Accepted today for lack of a defined behaviour; this ADR exists to end that.
+
+## Consequences
+
+**Positive:**
+
+- The boiler is never left without a valid frame for more than about 3 to 5 seconds in gateway mode, even if the ESP stalls.
+- A defined, counted, testable behaviour on a path that today has none.
+
+**Negative:**
+
+- Relay wear and a line glitch at each toggle; bounded by the toggle limit, and rare by design.
+- A new mode state (released by the supervisor) next to the user-selected mode and SAT; every state read must account for it.
+- Needs hardware knowledge we do not yet have in the repository (schematic, relay type). Without it the ADR must not be accepted.
+- Depends on a supervisor context that is itself reliable: a second thing that can fail, kept to a few lines on purpose.
+
+## Open Questions
+
+- [ ] Schematic check by the hardware owner: coil polarity, what the unpowered relay connects, level compatibility of thermostat and boiler sides in bypass, switching time and line glitch.
+- [ ] Which context hosts the supervisor (an interrupt-delivered timer or a task of its own); depends on ADR-354.
+- [ ] Gap threshold (proposal 3 s), settling time (proposal 10 s), toggle limit (proposal once a minute).
+- [ ] How SAT reports and recovers when the relay is released.
+- [ ] Release: not decided (Robert, 2026-12-18: no release decision for these proposals).
+
+## Related Decisions
+
+- **ADR-354**: the OT engine in its own task; the supervisor must not live in the same task.
+- **ADR-241**: master mode relay of thermostat writes (a software relay; this ADR is the hardware relay).
+- **ADR-355**: hardware-generated TX frames; independent.
+
+## References
+
+- `src/OTGW-firmware/OTDirect.ino:1405-1430` (relay at boot, TASK-3450), `:3568-3624` (`checkThermostatTimeout()`), `src/OTGW-firmware/OTGW-firmware.h:1086` (`PIN_BYPASS_RELAY` reserved pin).
+- OpenTherm specification v4.2, p.17, p.24, p.26-27.
+- Source analysis (local file): `OTGW-field-data/_comms/ot_timing_analysis_2026-12-17.md`, improvement 2 and section e.
+- Tasks: TASK-3450, TASK-3521, TASK-3522.

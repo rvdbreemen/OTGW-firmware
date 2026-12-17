@@ -332,3 +332,6 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-350 | Proposed | - | For a heat pump the cold cutoff takes effect only after the running CH burn has lasted 600 s; for every other heat so... |
 | ADR-352 | Proposed | - | SAT ships no 7-day curve advice in any form from 2.0.0. |
 | ADR-353 | Accepted | - | Part A: the retry schedule. |
+| ADR-354 | Proposed | - | Proposal (Proposed, not accepted; no release is decided): the bus part of the OT engine moves into its own FreeRTOS t... |
+| ADR-355 | Proposed | - | Proposal (Proposed, not accepted; no release is decided): in our OpenTherm library fork, add a TX backend for the ESP... |
+| ADR-356 | Proposed | - | Proposal (Proposed, not accepted; no release is decided; blocked by the schematic check below): in gateway mode with... |
