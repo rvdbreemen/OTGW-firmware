@@ -140,8 +140,8 @@ class World:
             z.writestr(f"vendor/{WHEEL_NAME}", WHEEL_BYTES)
         self.soaked = hashlib.sha256((self.build / n["app"]).read_bytes()).hexdigest()
 
-    def write_verdict(self, verdict="PASS", minutes="60", sha=None):
-        lines = [f"verdict: {verdict}", f"soak_minutes: {minutes}"] + ([f"sha256: {sha}"] if sha else [])
+    def write_verdict(self, verdict="PASS", minutes="60", sha=None, extra=()):
+        lines = [f"verdict: {verdict}", f"soak_minutes: {minutes}"] + ([f"sha256: {sha}"] if sha else []) + list(extra)
         self.verdict.write_text("\n".join(lines) + "\n")
 
     # gh state ---------------------------------------------------------------------------------------------------
@@ -206,6 +206,25 @@ class Refusals(Base):
         w = World(self)
         w.write_verdict(minutes="59")
         self.refused(w, "59 min", "--dry-run")
+
+    # TASK-3466: the class small (15 min, Robert 2026-12-16 "15 min voor klein") is for soaks of builds that are not published; the tool
+    # that publishes takes the full 60 min on the published binary, whatever the verdict file says (Coordinator, 2026-12-17).
+    def test_a_15_min_soak_is_refused_with_or_without_the_class_small(self):
+        w = World(self)
+        w.write_verdict(minutes="15")
+        self.refused(w, "15 min", "--dry-run")
+        w.write_verdict(minutes="15", extra=["soak_class: small", "reason: docs only", "reference_build: abcdef1"])
+        self.refused(w, "never applies to a publish", "--dry-run")
+
+    def test_class_small_is_refused_even_with_60_min(self):
+        w = World(self)
+        w.write_verdict(minutes="60", extra=["soak_class: small", "reason: docs only", "reference_build: abcdef1"])
+        self.refused(w, "never applies to a publish", "--dry-run")
+
+    def test_60_min_without_a_class_passes_the_verdict_step(self):
+        w = World(self)
+        w.write_verdict(minutes="60")
+        self.assertEqual(bp.read_verdict(str(w.verdict), w.soaked), 60.0)
 
     def test_verdict_for_another_binary(self):
         w = World(self)

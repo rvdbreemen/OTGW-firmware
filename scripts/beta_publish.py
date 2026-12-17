@@ -6,7 +6,8 @@ release notes file, the tag and a short theme. Steps (each prints one line, any 
 irreversible):
 
   1. preflight    tag is a beta (not the stable), gh is logged in, the release commit is on origin/dev
-  2. verdict      the soak verdict file says PASS for at least 60 minutes (and its sha256, when given, matches)
+  2. verdict      the soak verdict file says PASS for at least 60 minutes (class small, the 15 minute soak of TASK-3466, never applies to
+                  the binary that is published: the soaked binary is the published binary), and its sha256, when given, matches
   3. build files  the six assets exist, the zip githash is the release commit (or an ancestor with no change under
                   src/ or libraries), the .ino.bin sha256 equals the soaked sha256, the flash zip holds the images
                   and the capture tools, which also go up as loose assets (Robert, 2026-12-10), each equal to its zip member
@@ -48,6 +49,9 @@ Soak verdict file (my format, one `key: value` per line, `#` lines ignored):
     verdict: PASS
     soak_minutes: 60
     sha256: <sha256 of the soaked .ino.bin>        (optional; must equal --soaked-sha256 when present)
+The cap is 60 minutes for every validation run (Robert, 2026-12-16 22:06, "A / altijd 60 min"): a soak longer than that is read from the
+remote telemetry of tester units as a field row (TASK-3482), not run on the bench. A verdict with soak_class: small is refused here: this
+tool publishes, and the published binary needs the full 60 minutes.
 """
 import argparse
 import ast
@@ -183,6 +187,9 @@ def read_verdict(path, soaked_sha):
         minutes = float(kv.get("soak_minutes", ""))
     except ValueError:
         raise Refuse("soak verdict has no numeric soak_minutes") from None
+    if kv.get("soak_class", "").lower() == "small":
+        raise Refuse("soak_class small never applies to a publish: the soaked binary is the published binary and needs "
+                     f"{MIN_SOAK_MINUTES} min (class small is for soaks of builds that are not published)")
     if minutes < MIN_SOAK_MINUTES:
         raise Refuse(f"soak was {minutes:g} min, the gate is {MIN_SOAK_MINUTES} min on the published binary")
     if "sha256" in kv and kv["sha256"].lower() != soaked_sha.lower():
@@ -1079,7 +1086,7 @@ def main(argv=None, gh_cmd=None):
     ap.add_argument("--release-commit", required=True)
     ap.add_argument("--build-dir", default="build")
     ap.add_argument("--soaked-sha256", required=True, help="sha256 of the .ino.bin that passed the soak")
-    ap.add_argument("--verdict", required=True, help="soak verdict file (verdict: PASS, soak_minutes: >=60)")
+    ap.add_argument("--verdict", required=True, help="soak verdict file (verdict: PASS, soak_minutes: >=60; the cap for any validation run is 60 min, longer = remote telemetry field row)")
     ap.add_argument("--notes", required=True, help="docs/releases/RELEASE_NOTES_<semver>.md")
     ap.add_argument("--theme", required=True, help="short theme for the release title and the tag message")
     ap.add_argument("--build-commit", default=None,

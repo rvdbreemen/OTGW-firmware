@@ -75,10 +75,17 @@ nothing builds or publishes for you. `dev` is the GitHub default branch: without
    soak only in web UI data files (`data/`), docs, tests and translations, plus the version bump. Anything that touches boot, WiFi, MQTT, heap,
    the filesystem, OTA or the PIC link stays at 60 min. The last full 60 min soak is the reference build. A 15 min soak does NOT exercise the
    hourly timer (the block that runs after 3600 s uptime, see "Why 60 min" below); only the reference build has run it, and the `soak` ledger
-   line says so. The `soak` line names the class (`small` or `full`) and, for small, the reason and the reference build;
-   `buildledger.py check --for publish` is to refuse a small soak line without them (a code change of TASK-3466, not part of this text). A
+   line says so. The `soak` line names the class and, for small, the reason and the reference build, for example
+   `soak | .63 soak 15 min clean on <githash>, class small, reason: web UI data only, ref <githash of the last full soak>, hourly timer not exercised`;
+   `buildledger.py check --for publish` refuses a soak line under 60 min without `class small`, `reason:` and `ref`, one under 15 min, one whose
+   diff from `ref` to the release holds more than web UI data, i18n, docs, tests and the version bump, and one that names its run a `release soak`
+   (TASK-3466). **Class small never applies to the soak of a public beta or stable release binary** (Coordinator, 2026-12-17: the soaked binary is
+   the published binary and gets the full 60 min): `beta_publish.py` refuses `soak_class: small` in the verdict file and any soak under 60 min. A
    rolling soak, bench units that follow green CI artifacts, is NOT approved and not part of this rule.
-   The tool does not enforce the 15 min class yet: `scripts/beta_publish.py:71` sets `MIN_SOAK_MINUTES = 60` and `:186` refuses a shorter soak, so until TASK-3466 changes that, a small build still publishes only after 60 min.
+   **The cap is 60 minutes for every validation run, also for the stable candidate** (Robert, interactive 2026-12-16 22:06, asked "always, or an exception for the stable
+   candidate?": "A / altijd 60 min"; before that, 21:55: "Ik wil niet dat je 24uur soaks doet, dat doen de testers voor mij, met remote telemetry"). Anything longer is read
+   from the remote telemetry of tester units as a TASK-3482 field row (F1 for the stable condition: no restart, no REST 503, largest block >= 8192 B), not run on the bench.
+   The tool enforces it (TASK-3466): `scripts/beta_publish.py` takes 60 min and nothing else, and the ledger gate refuses class small for a release soak.
    A soak whose numbers show an unexplained step (beta.636: the free-memory low-water mark fell from about 22 kB to 15 kB in the first half hour and
    stayed) is published with that fact in the notes and the announcement, as "cause not known", not smoothed.
    - Why 60 min and not less: the run must pass uptime 3600 s, because the hourly block (`OTGW-firmware.ino:949`, uptime above 3600 s plus
@@ -369,7 +376,7 @@ The script does the tag, the SHA256SUMS, the draft, the Pages push, the publish 
      --notes docs/releases/RELEASE_NOTES_<semver>-beta.N.md --theme "<short theme>" [--require-text "<phrase>"] --yes-publish
    ```
    `--partition-layout` and `--needs-usb-from` may be left out while `partitions_otgw_esp32.csv` is unchanged. The release commit may add nothing under `src/`, `libraries/`, `scripts/`, `build.py`, `platformio.ini` after the build commit; the zip githash must equal `--build-commit`.
-3. Verdict file (written by the bench-tester from the ledger, never typed by hand): `verdict: PASS`, `soak_minutes: <n>`, `sha256: <the soaked .ino.bin>`. **The script enforces `MIN_SOAK_MINUTES = 60`** (`beta_publish.py:71`): never lower it or write a longer `soak_minutes` than the run had; a shorter soak rule has to be in the tool first (TASK-3466).
+3. Verdict file (written by the bench-tester from the ledger, never typed by hand): `verdict: PASS`, `soak_minutes: <n>`, `sha256: <the soaked .ino.bin>`. **The script enforces `MIN_SOAK_MINUTES = 60`** and refuses `soak_class: small` (TASK-3466): never write a longer `soak_minutes` than the run had.
 4. Ledger name gap (TASK-3472, open): the script looks for `_builds/<semver>-beta.N.md`, ours are `<semver>-beta.N+<githash>.md`. Until fixed, point `OTGW_BUILD_LEDGER_DIR` at a scratch directory that holds a bare-name copy of the ledger, and keep writing the real lines in the real ledger.
 5. Read the output: every `[PASS]` line of the two Pages checks and the `re-downloaded N assets, every sha256 equals` line are the evidence; quote them in the `publish` ledger line.
 
