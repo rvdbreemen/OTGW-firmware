@@ -1390,6 +1390,8 @@
       "satweatherinterval": "Bijwerkinterval",
       "satweatherlat": "Breedtegraad",
       "satweatherlon": "Lengtegraad",
+      "locationlat": "Breedtegraad",
+      "locationlon": "Lengtegraad",
       "satwindowdetect": "Raamdetectie",
       "satwindowminsec": "Min. tijd raam open",
       "satzonecount": "Aantal zones",

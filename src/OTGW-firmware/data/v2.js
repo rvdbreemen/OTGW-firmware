@@ -1483,6 +1483,8 @@
         "satweatherinterval": "Update interval",
         "satweatherlat": "Latitude",
         "satweatherlon": "Longitude",
+        "locationlat": "Latitude",
+        "locationlon": "Longitude",
         "satwindowdetect": "Window detection",
         "satwindowminsec": "Window min open time",
         "satzonecount": "Number of zones",
@@ -4907,6 +4909,10 @@
     satweatherenable:    { cat: 'sat', sub: 'Weather', label: 'Enable weather compensation' },
     satweatherlat:       { cat: 'sat', sub: 'Weather', label: 'Latitude', hint: '°' },
     satweatherlon:       { cat: 'sat', sub: 'Weather', label: 'Longitude', hint: '°' },
+    // TASK-3484: the firmware (TASK-3341, ADR-336) returns the location under locationlat/locationlon as well; without a meta row the
+    // generic renderer showed them as raw "Locationlat" / "Locationlon" rows in the System card.
+    locationlat:         { cat: 'sat', sub: 'Weather', label: 'Latitude', hint: '°' },
+    locationlon:         { cat: 'sat', sub: 'Weather', label: 'Longitude', hint: '°' },
     satweatherinterval:  { cat: 'sat', sub: 'Weather', label: 'Update interval', hint: 'Seconds' },
     satsolargain:        { cat: 'sat', sub: 'Solar gain', label: 'Enable solar gain' },
     satsolarminrise:     { cat: 'sat', sub: 'Solar gain', label: 'Min rise rate', hint: '°C' },
@@ -4987,7 +4993,7 @@
   // saterrormon and satflushtreshold are read by no production code, so no form shows them (the keys stay in REST); satthermalcoeff is
   // a learned value, shown read-only on the Technical tab.
   var SAT_NOT_IN_FORMS = { satenabled: 1, satmaxmodulation: 1, satdhwenabled: 1, satdhwenable: 1, satdhwsetpoint: 1,
-                           sattargettemp: 1, satweatherlat: 1, satweatherlon: 1, sattempstep: 1, satvalveoffset: 1, saterrormon: 1,
+                           sattargettemp: 1, satweatherlat: 1, satweatherlon: 1, locationlat: 1, locationlon: 1, sattempstep: 1, satvalveoffset: 1, saterrormon: 1,
                            satflushtreshold: 1, satthermalcoeff: 1 };
   // TASK-1529: the PWM card shows only the cycle setting the firmware uses for the chosen appliance type:
   // heat pump (satsource 2) and hybrid (3, entry 188) -> sathpcycle, otherwise (Auto = gas, gas) -> satcyclesperhour
@@ -5496,12 +5502,12 @@
           if (setData[k] && !satFieldShown(k)) { placed[k] = 1; return false; }   // TASK-1529, not into 'Other'
           return setData[k] && !SET_HIDE_ROW[k];
         });
-        var loc = g[0] === 'Weather' && !!(setData.satweatherlat && setData.satweatherlon);   // TASK-3346: the pointer row; not a setting, so not counted
+        var loc = g[0] === 'Weather' && locCardOn();   // TASK-3346: the pointer row; not a setting, so not counted
         var sim = g[0] === 'Simulation' && !!setData.satsimulation;
         if (!keys.length && !loc && !sim) return;
         cards.push({ title: g[0], keys: keys, loc: loc, sim: sim });
         keys.forEach(function (k) { placed[k] = 1; keyTopic[k] = tp[0]; });
-        if (loc) { keyTopic.satweatherlat = tp[0]; keyTopic.satweatherlon = tp[0]; }
+        if (loc) { keyTopic.satweatherlat = tp[0]; keyTopic.satweatherlon = tp[0]; keyTopic.locationlat = tp[0]; keyTopic.locationlon = tp[0]; }
         if (sim) keyTopic.satsimulation = tp[0];
         n += keys.length + (sim ? 1 : 0);
       });
@@ -9194,13 +9200,20 @@
     if (a === 0 && b === 0) return { err: 'zero' };
     return { lat: a, lon: b };
   }
+  // TASK-3484: the location keys. The gateway returns locationlat/locationlon (TASK-3341, ADR-336) and, for clients from before that
+  // change, the old pair satweatherlat/satweatherlon with the same value. The new pair is used when the gateway sent it; a firmware
+  // that predates it only has the old pair.
+  function locKey(which) {
+    var n = (setData.locationlat && setData.locationlon) ? 'location' : 'satweather';
+    return n + which;
+  }
   function locIsSet() {
-    var a = setData.satweatherlat, b = setData.satweatherlon;
+    var a = setData[locKey('lat')], b = setData[locKey('lon')];
     return !!(a && b) && !(Number(a.value) === 0 && Number(b.value) === 0);
   }
   // unknown (settings not loaded, or a firmware without the keys) is not 0,0
   function locIsUnset() {
-    var a = setData.satweatherlat, b = setData.satweatherlon;
+    var a = setData[locKey('lat')], b = setData[locKey('lon')];
     return !!(a && b) && Number(a.value) === 0 && Number(b.value) === 0;
   }
   function locOptedOut() { return !!(setData.ui_locationoptout && ('' + setData.ui_locationoptout.value) === 'true'); }
@@ -9252,7 +9265,7 @@
   function locReadBack() {
     return fetch(APIGW + 'v2/settings').then(function (r) { if (!r.ok) throw { http: r.status }; return r.json(); }).then(function (j) {
       var src = j.settings || j;
-      ['satweatherlat', 'satweatherlon', 'ui_locationoptout'].forEach(function (k) { if (src[k] && typeof src[k] === 'object' && 'value' in src[k] && setData[k]) setData[k] = src[k]; });
+      ['locationlat', 'locationlon', 'satweatherlat', 'satweatherlon', 'ui_locationoptout'].forEach(function (k) { if (src[k] && typeof src[k] === 'object' && 'value' in src[k] && setData[k]) setData[k] = src[k]; });
       return src;
     });
   }
@@ -9262,18 +9275,19 @@
   // place: a refused flag POST (HTTP error) changed nothing, a lost answer may have changed it. When the second coordinate fails
   // the first is put back, so a failure never leaves a half-changed location. The caller always gets the original error.
   function locSave(lat, lon) {
-    var oldLat = setData.satweatherlat ? setData.satweatherlat.value : 0, oldLon = setData.satweatherlon ? setData.satweatherlon.value : 0, wasOut = locOptedOut(), cleared = false;
+    var kLat = locKey('lat'), kLon = locKey('lon');   // TASK-3484: write under the name the gateway sent
+    var oldLat = setData[kLat] ? setData[kLat].value : 0, oldLon = setData[kLon] ? setData[kLon].value : 0, wasOut = locOptedOut(), cleared = false;
     function fail(e) { return locReadBack().then(function () { throw e || { net: true }; }, function () { throw e || { net: true }; }); }
     function undo(e) { return (cleared ? locPost('ui_locationoptout', true) : Promise.resolve()).then(function () { throw e; }, function () { throw e; }); }
     var first = wasOut
       ? locPost('ui_locationoptout', false).then(function () { cleared = true; }, function (e) { if (!e || e.http === undefined) cleared = true; throw e; })
       : Promise.resolve();
-    return first.then(function () { return locPost('satweatherlat', lat); }).then(function () {
-      return locPost('satweatherlon', lon).catch(function (e) { return locPost('satweatherlat', oldLat).then(function () { throw e; }, function () { throw e; }); });
+    return first.then(function () { return locPost(kLat, lat); }).then(function () {
+      return locPost(kLon, lon).catch(function (e) { return locPost(kLat, oldLat).then(function () { throw e; }, function () { throw e; }); });
     }).catch(undo)
       .then(function () { return locReadBack(); })
       .then(function (src) {
-        var a = locNum(src.satweatherlat && src.satweatherlat.value), b = locNum(src.satweatherlon && src.satweatherlon.value);
+        var a = locNum(src[kLat] && src[kLat].value), b = locNum(src[kLon] && src[kLon].value);
         if (isNaN(a) || isNaN(b) || Math.abs(a - lat) > 0.005 || Math.abs(b - lon) > 0.005) throw { readback: true };
         return { lat: a, lon: b };
       }, fail);
@@ -9298,8 +9312,8 @@
   function locMount(host, o) {
     var S = { v: 'looking', geo: null, why: '', tab: 'search', q: '', cc: '', results: null, picked: -1, searched: '', busy: false,
               latS: '', lonS: '', err: '', saved: null, back: 'form', alive: true, focusId: '', gps: '' };
-    var set = setData.satweatherlat && setData.satweatherlon;
-    if (locIsSet()) { S.v = 'form'; S.latS = locFmt(Number(setData.satweatherlat.value)); S.lonS = locFmt(Number(setData.satweatherlon.value)); }
+    var set = setData[locKey('lat')] && setData[locKey('lon')];
+    if (locIsSet()) { S.v = 'form'; S.latS = locFmt(Number(setData[locKey('lat')].value)); S.lonS = locFmt(Number(setData[locKey('lon')].value)); }
     else if (!set) S.v = 'form';   // no location keys known: no lookup (only a known 0,0 starts one)
     function live(msg) { var el = host.querySelector('[data-loc-live]'); if (el) el.textContent = msg; }
     function lookup() {
@@ -9463,7 +9477,7 @@
       else if (a === 'use-pick') { var p = S.results && S.results[S.picked]; if (p) save(p.lat, p.lon); }
       else if (a === 'retry' && S.lastTry) save(S.lastTry.lat, S.lastTry.lon);
       else if (a === 'cancel-fail') {   // the stored values were re-read: show them, not what was typed
-        if (locIsSet()) { S.latS = locFmt(Number(setData.satweatherlat.value)); S.lonS = locFmt(Number(setData.satweatherlon.value)); }
+        if (locIsSet()) { S.latS = locFmt(Number(setData[locKey('lat')].value)); S.lonS = locFmt(Number(setData[locKey('lon')].value)); }
         toForm();
       }
       else if (a === 'optout') { S.back = S.v; S.v = 'confirm'; S.focusId = 'locBack'; locRender(); }
@@ -9535,7 +9549,7 @@
   }
   // The Location row: value, a hint, one button. Two uses, one look (TASK-3346): the Settings > System Location card (the button opens the
   // dialog) and the pointer row on top of the SAT Weather card (the button opens that card; it is not a setting: no data-key, never dirty).
-  function locCardOn() { return !!(setData.satweatherlat && setData.satweatherlon); }   // unknown settings: no card
+  function locCardOn() { return !!(setData[locKey('lat')] && setData[locKey('lon')]); }   // unknown settings: no card
   function locCardMatches(q) { return !!q && locCardOn() && (t('loc.row_label').toLowerCase().indexOf(q) !== -1 || 'location'.indexOf(q) !== -1); }
   function locCard() {
     var card = document.createElement('section'); card.className = 'set-group'; card.id = 'setcard-location';
@@ -9556,7 +9570,7 @@
     row.appendChild(lbl);
     var val = document.createElement('div'); val.className = 'loc-val';
     var txt = document.createElement('span'); txt.className = 'loc-val-txt';
-    txt.textContent = set ? locFmt(Number(setData.satweatherlat.value)) + ', ' + locFmt(Number(setData.satweatherlon.value)) : t(out ? 'loc.row_not_used' : 'loc.row_not_set');
+    txt.textContent = set ? locFmt(Number(setData[locKey('lat')].value)) + ', ' + locFmt(Number(setData[locKey('lon')].value)) : t(out ? 'loc.row_not_used' : 'loc.row_not_set');
     var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'loc-rowbtn';
     btn.textContent = pointer ? t('sat.loc_ptr_btn') : t(set ? 'loc.row_change' : 'loc.row_set');
     if (pointer) btn.setAttribute('aria-label', t('sat.loc_ptr_btn_aria'));   // the visible word 'Settings' is inside the accessible name (WCAG 2.5.3)

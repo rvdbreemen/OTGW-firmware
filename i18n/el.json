@@ -1390,6 +1390,8 @@
       "satweatherinterval": "Διάστημα ενημέρωσης",
       "satweatherlat": "Γεωγραφικό πλάτος",
       "satweatherlon": "Γεωγραφικό μήκος",
+      "locationlat": "Γεωγραφικό πλάτος",
+      "locationlon": "Γεωγραφικό μήκος",
       "satwindowdetect": "Ανίχνευση ανοιχτού παραθύρου",
       "satwindowminsec": "Ελάχ. χρόνος ανοιχτού παραθύρου",
       "satzonecount": "Αριθμός ζωνών",

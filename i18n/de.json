@@ -1390,6 +1390,8 @@
       "satweatherinterval": "Aktualisierungsintervall",
       "satweatherlat": "Breitengrad",
       "satweatherlon": "Längengrad",
+      "locationlat": "Breitengrad",
+      "locationlon": "Längengrad",
       "satwindowdetect": "Fenster-offen-Erkennung",
       "satwindowminsec": "Min. Öffnungsdauer Fenster",
       "satzonecount": "Anzahl Zonen",
