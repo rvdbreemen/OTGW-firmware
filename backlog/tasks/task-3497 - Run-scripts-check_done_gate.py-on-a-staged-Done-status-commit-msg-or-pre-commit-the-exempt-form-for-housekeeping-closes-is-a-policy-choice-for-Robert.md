@@ -4,10 +4,11 @@ title: >-
   Run scripts/check_done_gate.py on a staged Done status (commit-msg or
   pre-commit); the exempt form for housekeeping closes is a policy choice for
   Robert
-status: To Do
+status: In Review
 assignee:
-  - '@poc-dev'
+  - '@claude'
 created_date: '2026-12-17T05:59:51Z'
+updated_date: '2026-12-17T09:10:49Z'
 labels:
   - process
 milestone: 2.1.0
@@ -24,8 +25,22 @@ Source: retro OTGW-field-data/_retro/2026-12-17.md finding 5. The waiver form dr
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Hook: a staged task file whose status changes to Done and that holds an open AC with an old-form waiver line is refused with the line quoted; red on the old hook, green with a form-correct line
-- [ ] #2 A staged Done status with every AC ticked passes; a staged edit that does not change the status to Done does not run the check; the runs are shown
-- [ ] #3 The exempt 'Superseded:' form is implemented only after Robert's own sentence on it is quoted in the task notes (DM id or interactive HH:MM); until then the hook has no exempt form and the notes say so
+- [x] #1 Hook: a staged task file whose status changes to Done and that holds an open AC with an old-form waiver line is refused with the line quoted; red on the old hook, green with a form-correct line
+- [x] #2 A staged Done status with every AC ticked passes; a staged edit that does not change the status to Done does not run the check; the runs are shown
+- [x] #3 The exempt 'Superseded:' form is implemented only after Robert's own sentence on it is quoted in the task notes (DM id or interactive HH:MM); until then the hook has no exempt form and the notes say so
 - [ ] #4 python scripts/run_tests.py shows no new failure; the Final Summary names what was not verified
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-17 09:42 claimed by otgw-poc-dev. Plan per coordinator GO: step 1 quote near-miss Waiver lines; step 2 narrow Superseded form (Robert approved as A ja, DM 1583012354218532888, relayed by the coordinator; earlier reading of Ja. DM 1583012071426232362 0744 as interpretation); step 3 guide plus live-hook scratch-repo test. ENFORCE stays False.
+
+2026-12-17 (otgw-poc-dev): finding: the hook already existed (.githooks/pre-commit step 1c, TASK-3332) and tests/test_done_gate.py (12 tests) already covered refuse and pass cases for a staged Done; this task adds the missing parts. Step 1: scripts/check_done_gate.py quotes every line that starts with `Waiver AC` and does not match the form (`line not accepted`). Step 2: the narrow `Superseded AC<N>: TASK-<id> | <hash> | <reason>` form. AC3 sentence: Robert approved the narrow form as "A ja" (DM 1583012354218532888, relayed by the coordinator; his earlier "Ja.", DM 1583012071426232362 at 07:44, was read by the coordinator as yes to question A, interpretation). Tightening by the coordinator: replacement task file must exist with status Done or In Review; a hash must be an ancestor of HEAD; `SUPERSEDED ACn by <ref>` is printed in every mode; when every open AC is superseded the Final Summary must name each replacement. ENFORCE stays False (WARN), not switched.
+
+Evidence: tests/test_done_gate_3497.py (new, 12 tests, runs the real pre-commit in a scratch repo) OK on the new script; with GATE_SCRIPT = the old script from origin/dev: Ran 12, FAILED (failures=9) (quoted line missing, every Superseded case), so red then green. Also green: test_done_gate 12, test_done_gate_waiver_form 10, test_backlog_task_id_check 7, test_commit_msg_hook_text 2, test_commit_msg_register_pointer 4 (run_tests.py -j1, passed 6 files, failed 0); python evaluate.py --quick exit 0, 113 checks, 106 passed, 0 failed, health 100 percent. Docs: docs/guides/backlog-cli.md (Done gate) names both changes.
+
+WARN count for the TASK-3416 check, measured 2026-12-17 on this tree with the new script over backlog/tasks: 834 task files with status Done; 129 of them have an open AC and no waiver or Superseded line (a count of a today's state, not a gate refusal: the gate only judges a task at its transition to Done).
+
+NOT verified: a real commit in the main tree through the live hook (the tests use a scratch repo with the same hook and script); the full run_tests.py sweep was not run (diff touches only scripts, tests, docs; coordinator decision for such diffs); no commit has yet used the Superseded form for real.
+<!-- SECTION:NOTES:END -->
