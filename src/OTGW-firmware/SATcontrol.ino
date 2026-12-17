@@ -8028,7 +8028,7 @@ static void satCurveTuneService(uint32_t nowMs)
     _sat_tuneManualPending = false;
     satTuneNoteCoeffChange(_sat_tune, true);
     satTuneForgetFile();
-    if (_sat_tuneHist.run != 0) { satTuneHistBreak(_sat_tuneHist); satTuneHistSave(); }   // TASK-3508: a manual change ends the run
+    if (_sat_tuneHist.run != 0 || _sat_tuneHist.bandHours != 0) { satTuneHistBreak(_sat_tuneHist); satTuneHistSave(); }   // TASK-3508/3518: a manual change ends the run and the settled count
   }
   if (!state.sat.bActive || state.sat.bSafetyTripped) satTuneMarkReason(_sat_tune, SATT_NOT_SAT);
   const uint32_t hourMs = satTuneHourMs();

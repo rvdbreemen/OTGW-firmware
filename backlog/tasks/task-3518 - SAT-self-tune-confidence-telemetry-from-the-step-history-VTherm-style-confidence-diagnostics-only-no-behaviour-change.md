@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-17T21:15:00Z'
-updated_date: '2026-12-17T21:15:00Z'
+updated_date: '2026-12-17T21:19:00Z'
 labels:
   - sat
   - self-tune
@@ -44,4 +44,6 @@ AC4 evidence: ./build.sh esp32-combo 2.0.0-beta.644+dc113c3 exit 0; RAM 146052 B
 AC2 open: REST/MQTT output is compiled and documented (docs/api/MQTT.md, README.md, openapi.yaml) but not seen on a unit; needs a bench run by otgw-bench-tester (GET /api/v2/sat curve_tune.steps, MQTT sat/curve_tune/steps/confidence). This session has no bench access.
 
 Renumbered from TASK-3516 on 2026-12-17 (merge of origin/dev): dev gave TASK-3516 to another task while this work ran. Code comments, tests and docs now say TASK-3518; older notes in TASK-3508/3509 and the coordinator handoff still say TASK-3516.
+
+2026-12-17 PR #720 review (Codex, comment 4969282655): a manual coefficient change kept band_hours and confidence when no tuner step had happened yet (run 0), because the reset only ran when run != 0. Reproduced: new test Confidence.test_manual_change_resets_settled_without_any_step failed on the old code with (band_hours, confidence) (61, 1.0) instead of (0, 0.0). Fix in SATcontrol.ino: reset and save when run != 0 or bandHours != 0. test_sat_tune_step_history_3508.py all classes OK, test_sat_curve_selftune.py OK, build 2.0.0-beta.646 exit 0 (app 2309616 B, +16), evaluate --quick 0 FAIL.
 <!-- SECTION:NOTES:END -->

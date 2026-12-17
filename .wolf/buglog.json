@@ -4119,5 +4119,22 @@
     "related_bugs": [],
     "occurrences": 1,
     "last_seen": "2026-12-17T19:30:00Z"
+  },
+  {
+    "id": "bug-8671",
+    "timestamp": "2026-12-17T21:30:00Z",
+    "error_message": "SAT self-tune confidence stayed 1.0 after a manual coefficient change when no tuner step had happened (PR #720 Codex review)",
+    "file": "src/OTGW-firmware/SATcontrol.ino",
+    "root_cause": "the manual-change reset (satTuneHistBreak + save) was guarded by run != 0; with the coefficient already inside the band there are no steps, run is 0 and bandHours kept counting",
+    "fix": "guard on run != 0 || bandHours != 0 (TASK-3518); host test reproduces on old code",
+    "tags": [
+      "sat",
+      "self-tune",
+      "confidence",
+      "TASK-3518"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-17T21:30:00Z"
   }
 ]

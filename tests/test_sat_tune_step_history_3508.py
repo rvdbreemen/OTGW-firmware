@@ -193,6 +193,17 @@ class Confidence(Base):
         h, *_ = self.hist(hours(3.0, 12) + hours(0.4, 40) + ["M:2.0", "S"])
         self.assertEqual((h["band_hours"], h["confidence"]), (0, 0.0))
 
+    def test_manual_change_resets_settled_without_any_step(self):
+        # PR #720 review (Codex): already inside the band from the start, so no step and run 0; a manual change must still
+        # reset the band hours, also in the file
+        h, *_ = self.hist(hours(0.4, 12 + 60), tag="nostep")
+        self.assertEqual((h["steps"], h["run"]), (0, 0))
+        self.assertGreater(h["band_hours"], 0)
+        h, *_ = self.hist(hours(0.4, 12 + 60) + ["M:2.5", "S"], tag="nostep2")
+        self.assertEqual((h["band_hours"], h["confidence"]), (0, 0.0), "the old confidence describes another coefficient")
+        h, *_ = self.hist([], tag="nostep2")
+        self.assertEqual(h["band_hours"], 0, "the reset is persisted")
+
     def test_band_hours_survive_a_reboot(self):
         self.hist(hours(3.0, 12) + hours(0.4, 12 + 17), tag="cboot")   # 18 band hours: file written at 6, 12, 18
         h, *_ = self.hist([], tag="cboot")
