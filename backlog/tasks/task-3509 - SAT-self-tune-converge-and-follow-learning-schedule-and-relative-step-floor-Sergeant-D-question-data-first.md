@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-17T16:15:00Z'
-updated_date: '2026-12-17T21:15:00Z'
+updated_date: '2026-12-17T22:39:24Z'
 labels:
   - sat
   - self-tune
@@ -51,4 +51,6 @@ Register entries the question touches (numbers from ADR-319/320/260, not read in
 2026-12-17 ~20:50 UTC: handoff with the draft question, the register-check steps and the evidence delivered to the coordinator session 'The boss' (session_01PxtYRWDutqAEYn6i5QZJDw) on Robert's 'Vraag laten posten' / 'The boss'. AC1 waits for the coordinator's register check, Q-id and Discord link.
 
 2026-12-17 merge of origin/dev: TASK-3515 (convergence test) is now TASK-3517 and TASK-3516 (confidence telemetry) is now TASK-3518; dev reused the old ids. The test file is tests/test_sat_tuner_convergence_clock_3517.py.
+
+DECISION 2026-12-17 (Robert, interactive in BlueFlame's CLI, relayed by BlueFlame at 23:36 and by the coordinator at 23:37; the author saw neither dialog): Q-STUNE2 answered with option A for 2.0.0, in his words 'Optie A voor 2.0.0': the self-tune step stays as built in ADR-320 (step = clamp(0.8*|E|/g, 0.05, 0.20)). Consequence: no question to Sergeant D tonight; option C (a relative step floor) stays a parked 2.1.0 candidate. This note changes no scope of this task by itself; the task owner decides what in the task text it replaces.
 <!-- SECTION:NOTES:END -->
