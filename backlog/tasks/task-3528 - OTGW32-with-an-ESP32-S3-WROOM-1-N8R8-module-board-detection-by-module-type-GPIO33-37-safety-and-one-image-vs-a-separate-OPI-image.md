@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-17T23:21:25Z'
-updated_date: '2026-12-17T23:36:27Z'
+updated_date: '2026-12-17T23:53:35Z'
 labels:
   - combo
   - hardware
@@ -55,4 +55,8 @@ AC#4 options: A) one qspi combo image; an N8R8 runs without its PSRAM (like toda
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-17: renumbered from TASK-3520 (branch claude/modest-ramanujan-njefug) to TASK-3528, because dev created its own TASK-3520 while this branch was open. Commits before this one name the old id. ADR-354 (DIYLESS) is now ADR-357 for the same reason.
+
+2026-12-17: Robert's choice, asked interactively at his request: 'A + stappen 1-3 (Recommended)' (interactive, 23:52 UTC). One qspi combo image; an N8R8 runs without its PSRAM; code steps 1-3 of the plan are approved.
+
+2026-12-17: unit 1 = tests/test_n8r8_module_gate.py, red on a546457: 5 of 6 fail (no platformModuleLolinVerdict/platformModulePsramOctal in module_kind.h, no isLolinModule(), auto map Classic before detection on every module, isOtgw32HardwarePossible false on an N8R2, IMU probe and status pixel keyed on PSRAM); the control (OTGW32 profile I2C not on 33-37) passes.
 <!-- SECTION:NOTES:END -->
