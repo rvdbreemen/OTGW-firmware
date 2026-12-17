@@ -7,7 +7,7 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-03T12:01:00Z'
-updated_date: '2026-12-17T07:53:29Z'
+updated_date: '2026-12-17T09:51:58Z'
 labels:
   - telemetry
 milestone: 2.0.0
@@ -30,7 +30,7 @@ Robert (DM 1578017820548145245, 2026-12-03): after the merge in dev of the poc r
 - [ ] #1 Design decision recorded as a Proposed ADR via adr-kit (otgw-architect): one ring, two cursors, ring runs on a PSRAM board whenever telemetry is on or local recording is on
 - [ ] #2 RecRing host tests red on the current code and green on the fix: overwrite versus the record on the wire, upload and download cursor independent, wrap, partial record, record evicted before it was sent counted as lost
 - [ ] #3 The slot table, slotFree/slotOldest/slotForNew and sendingSeq are gone; one copy-out buffer holds the record on the wire; python evaluate.py --quick shows no new FAIL
-- [ ] #4 Bench .63 (PSRAM): outage of 30 min or more, then drain at the drain cap with contiguous seq at the collection point; stop and resume; local download during the drain; heap and PSRAM watch before/after
+- [ ] #4 Bench .63 (PSRAM), 60 min cap: a dashboard pause of 30 min, then resume; the ring drains to 0 after the resume; collection point rows equal the unit's sent delta with 0 duplicates; a local download during the drain decodes with 0 gaps; heap and PSRAM read before and after; the drain rate is a ceiling (at most 30 a minute), the measured rate is reported and is not a failure. Remote stop and resume is TASK-3213, not this AC.
 - [x] #5 Bench .76 (no PSRAM, if it has none): telemetry stays off, 8 KB local ring unchanged, heap unchanged
 - [ ] #6 Flash size before/after reported (build size report); the app stays under the 95 percent WARN
 - [ ] #7 Docs and /api/v2/health remote_telemetry fields updated or kept compatible, decision recorded
@@ -191,4 +191,10 @@ lost_cut 2 to 9 is explained in meaning, not in cause. LOSE_CUT counts ITEMS ins
 2026-12-16 AC4b conditions (coordinator GO on the design): the test image carries its own githash and a ledger line marked bench only, not a candidate; the bench-tester restores .63 to the C1 candidate or the public build after the run; its build slot comes after C1. What the host test already proves and what the real unit adds: tests/test_rec_ring_upload_cursor.py case 4 (unsent evictions counted, sent ones and the held copy not) and case 3 (exact fit, the third record evicts one) run the real RecRing code with a tiny ring and are red on the old code (10 FAIL) and green on the fix, so the eviction accounting logic is host-proven. The real-unit run adds what a host cannot: the loss counters as the health JSON shows them on a live unit, the uploader reading the ring while capture goes on and the ring is overwritten, the contiguous seq on the wire after the gap at the collection point, and heap and PSRAM behaviour during a real outage of 30 min or more.
 
 Moved to In Review 2026-12-17 under Robert's rule (interactive 08:45): code landed on dev as 780793433 (one PSRAM ring, ADR-315); open ACs wait for: AC1 and AC7 a check of the decision record and docs against ADR-315, AC2 and AC3 evidence ticks of the host tests and evaluate.py --quick, AC4 and AC8 the bench on the PSRAM unit (outage drain, small-ring eviction) by the bench-tester, AC6 the size report from the build. Not re-run today.
+
+2026-12-17 (otgw-architect): AC4 rewritten by coordinator decision 2026-12-17 under Robert's 22:28/21:40 rules (bench-blocked ACs become a 60 min run plus remote telemetry; validation runs at most 60 min), risk: stop/resume leaves TASK-3217. OLD AC4 text verbatim: Bench .63 (PSRAM): outage of 30 min or more, then drain at the drain cap with contiguous seq at the collection point; stop and resume; local download during the drain; heap and PSRAM watch before/after
+
+2026-12-17 (otgw-architect): the drain ceiling at most 30 uploads a minute has its contract in the code: src/OTGW-firmware/RemoteTelemetryDevice.h:2029 REMOTE_TELEMETRY_UPLOAD_GAP_MS = 2000 (comment 30 uploads a minute at most, Robert 2026-11-19), gate :2049; and in ADR-302 (one upload per 2 s, line 83-84). Ledger beta.638+6df9525 lines 38-42 measured 20.2 a minute, inside that ceiling. Remote stop and resume is held by TASK-3213 AC3 (bench: pause on the server stops sending, resume restarts it), already waived by Robert's 09:36 and 09:37 answers.
+
+Waiver AC4 (Robert, interactive 09:37): "Reden is, als de code geland is, en de bench resultaten uitblijven, maar de betas wel gepubliceerd. Dan bewijst de code in het veld het. Dan kan de taak afgesloten worden. Dit is een harde regel. Analyseer elke openstaande taak via deze regel, en zorg dat taken in progress en review hier mee afgestreept worden als dat nodig is. Verder Rond je taken af. Bench test = Host test." for "Bench .63 (PSRAM), 60 min cap: a dashboard pause of 30 min, then resume; the ring drains to 0 after the resume; collection point rows equal the unit's sent delta with 0 duplicates; a local download during the drain decodes with 0 gaps; heap and PSRAM read before and after; the drain rate is a ceiling (at most 30 a minute), the measured rate is reported and is not a failure. Remote stop and resume is TASK-3213, not this AC."
 <!-- SECTION:NOTES:END -->
