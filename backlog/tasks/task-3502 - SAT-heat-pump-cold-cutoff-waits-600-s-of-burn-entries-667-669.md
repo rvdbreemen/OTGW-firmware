@@ -4,6 +4,7 @@ title: 'SAT: heat pump cold cutoff waits 600 s of burn (entries 667, 669)'
 status: To Do
 assignee: []
 created_date: '2026-12-17T08:35:19Z'
+updated_date: '2026-12-17T10:09:39Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -33,3 +34,13 @@ Register entry 667 (Sergeant D, Q-HPCOLD1 answered B, release 2.0.0): the cold c
 <!-- SECTION:PLAN:BEGIN -->
 1. Read entries 667, 669, 519, 650, 654, ADR-305 decision 8, ADR-343, SATchEnable.h and the cold cutoff latch (SATcontrol.ino:9057, :9189). 2. Red host tests first (tests/test_sat_cold_cut_min_burn.py gains heat pump cases; its at-once case stays for non-heat-pump sources). 3. Add the source and burn-time input to the CH enable decision: for SAT_SRC_HEAT_PUMP the cold cutoff is held while a CH flame burns for less than satMinBurnMs() from the PWM ignition anchor or the continuous flame-on edge; reuse satBandWaitsForMinBurn(). 4. Open points that stay with Sergeant D (entry 669 interpretation 3, ADR-350 question 3): how the 600 s are counted exactly, hybrid, hot water draw and dark flame inside the 600 s. This lane implements our flagged reading (same count as the band stop, ADR-343; hybrid unchanged at 180 s; existing exits unchanged) and says so in the task notes. 5. Bump prerelease, commit on lane/task-3269-floor, one commit per step.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Citation correction (BlueFlame re-read at origin/dev 7b49de03e; the description above used line numbers of a longer lane tree and of entry 667, written at 4b722b3ba). Correct for 7b49de03e: satMinBurnMs SATcontrol.ino:1448; satPwmColdCutWaitsForMinBurn :1459 (false for flame off or hot water at :1462, return at :1464); satBandWaitsForMinBurn :1472; cold cutoff latch :9026 (_sat_coldCut = satColdCutoffLatched) and satColdCutActive use at :9152; the CH enable caller satSendCH(satChEnableDecide(...)) at :9203; satChEnableDecide itself SATchEnable.h:96.
+
+Earlier recorded decision this task reverses for heat pumps: the comment at SATcontrol.ino:1455 says 'the cold cutoff no longer waits: TASK-3151.4' and 'the other stop paths (cold cutoff ...) never read this'. TASK-3151.4 (entry 519, ADR-305 decision 8) made the cold cutoff act at once for every source; entries 667 (Sergeant D, Q-HPCOLD1 B, 2.0.0) and 669 (Robert, 2.0.0) are later and narrow it for the heat pump only. The code comment changes with the fix.
+
+Bound required by the architect (ADR-350 decision point 3): the PWM anchor _pwm_flameOnMs stays 0 when the request fell before the schedule saw the flame, because the schedule is skipped while the cutoff latch is set; the wait must then fall back to the cycle tracker flame-on edge satCycleGetFlameOnStartMs. Red test: anchor 0, latch set, burn older than 600 s must release the cutoff. Working reading for the open points is Q-HPCOLD2-1 to 4, all A (coordinator ruling 2026-12-17); the code commit stays out of the beta build and off origin/dev until Sergeant D answers or the 24 h clock (2026-12-18 08:13 UTC) expires. ADR-350 is Proposed on origin/dev (c425891cc).
+<!-- SECTION:NOTES:END -->
