@@ -104,6 +104,8 @@
 
 ## Do-Not-Repeat
 
+- [2026-12-17] Before claiming the firmware LACKS a feature (in a report, comparison or public page), search `backlog search <topic>` and grep src/ for it. A VTherm comparison wrongly said we had no heating-failure detection; TASK-1882 (Done) implements heating_failure/no_ignition events. Also check for an earlier comparison doc (docs/sat/vtherm-comparison-2026-11-13.md, TASK-1879) before redoing one.
+
 Moved to `.wolf/do-not-repeat.md` (TASK-3391 stage 1). Add new Do-Not-Repeat entries there.
 
 ## Decision Log
