@@ -1,7 +1,7 @@
 # anatomy.md
 
-> Auto-maintained by OpenWolf. Last scanned: 2026-12-17T23:11:59.859Z
-> Files: 173 tracked | Anatomy hits: 0 | Misses: 0
+> Auto-maintained by OpenWolf. Last scanned: 2026-12-17T23:30:30.434Z
+> Files: 174 tracked | Anatomy hits: 0 | Misses: 0
 
 ## ../../../../AppData/Local/Temp/
 
@@ -971,6 +971,10 @@
 
 ## docs/guides/
 
+
+## docs/hardware/
+
+- `diyless-field-test-protocol.md` — DIYLESS field test protocol (TASK-3526, ADR-357 Verification) (~2040 tok)
 
 ## docs/manuals/en/
 
