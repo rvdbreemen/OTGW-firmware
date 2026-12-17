@@ -5,6 +5,22 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [2.0.0-beta.642] - 2026-12-17
+
+Builds in this beta: beta.642 (previous public beta: beta.641). Full notes: `docs/releases/RELEASE_NOTES_2.0.0-beta.642.md`.
+
+### Changed
+- SAT: the "Minimum start setpoint" now also applies in three pre-flame situations that had no start value: PWM idle without a flow temperature, the PWM ON phase with overshoot protection off, and continuous mode with overshoot protection off. Before the flame lights SAT sends the higher of the cold setpoint and the minimum start setpoint there; the floor ends at flame-on. The two start-up situations after boot with an unknown return temperature are unchanged (TASK-3269).
+
+### Internal
+- Notes, checks, tests, scripts, decision records and task closures without a change in behaviour (since beta.641: 40 commits, 39 of them without a change in firmware behaviour; the one source file that changed apart from the version banner is SATcontrol.ino).
+
+### Known issues
+- The SAT change was proven by host tests and one 60 minute bench run, not by a unit in the field and not on a real boiler.
+- On that bench run the first SAT status request got one brief HTTP 503 and the counter of lost upload data cuts rose from 0 to 7; the cause of both is not established.
+- A board without extra memory can answer HTTP 503 for about half of a burst of requests although it reported it could take 4 at once (TASK-3506, open).
+- The known issues of beta.641 stay open, see its notes.
+
 ## [2.0.0-beta.641] - 2026-12-17
 
 Builds in this beta: beta.641 (previous public beta: beta.637). Full notes: `docs/releases/RELEASE_NOTES_2.0.0-beta.641.md`.
@@ -1601,7 +1617,8 @@ Legacy release. See git history for details.
 
 Legacy releases. See git history for details.
 
-[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.641...HEAD
+[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.642...HEAD
+[2.0.0-beta.642]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.641...v2.0.0-beta.642
 [2.0.0-beta.641]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.637...v2.0.0-beta.641
 [2.0.0-beta.637]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.636...v2.0.0-beta.637
 [2.0.0-beta.636]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.635...v2.0.0-beta.636
