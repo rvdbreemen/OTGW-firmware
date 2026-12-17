@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-17T16:15:00Z'
-updated_date: '2026-12-17T16:15:00Z'
+updated_date: '2026-12-17T18:41:00Z'
 labels:
   - sat
   - diagnostics
@@ -29,3 +29,9 @@ Lesson from VTherm 13.0.0-alpha1 auto-TPI: its learning has a growing weight w=m
 - [ ] #3 Field analysis of at least two testers' captures of 2+ weeks: per unit the coefficient path, step count, sign flips and whether it settles, with the numbers and their noise floor in the task notes
 - [ ] #4 Conclusion recorded: either no convergence problem (close TASK-3509 as not needed), or the evidence handed to TASK-3509 for the Sergeant D question
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Part of the feature-parity epic TASK-3514 (2026-12-17): this task closes a VTherm 13.0 / SAT 5.1.0 parity gap and counts toward re-scoring the comparison tables.
+<!-- SECTION:NOTES:END -->
