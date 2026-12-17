@@ -15083,6 +15083,74 @@
       }
     },
     {
+      "id": "ADR-350",
+      "title": "SAT cold cutoff of a heat pump waits for 600 s of burn, every other source keeps acting at once (amends ADR-305 decision 8)",
+      "path": "ADR-350-sat-cold-cutoff-of-a-heat-pump-waits-for-600-s-of-burn-every-other-source-keeps-acting-at-once-amends-adr-305-decision-8.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-12-12",
+      "decision_summary": "For a heat pump the cold cutoff takes effect only after the running CH burn has lasted 600 s; for every other heat so...",
+      "topics": [
+        "cold-cutoff",
+        "heat-pump",
+        "minimum-burn",
+        "sat"
+      ],
+      "aliases": [
+        "heat pump cold cutoff",
+        "Q-HPCOLD1"
+      ],
+      "components": [
+        "SATchEnable",
+        "SATcontrol"
+      ],
+      "symbols": [
+        "satChEnableDecide",
+        "satColdCutActive",
+        "satColdCutoffLatched",
+        "satMinBurnMs"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Keep the cold cutoff acting at once for a gas boiler, a hybrid and the AUTO source (hybrid pending Q-HPCOLD2-3).",
+          "For a heat pump, hold the four effects of the cutoff (control setpoint, PWM pause, the explicit suppression clear, CH bit) until the lit CH flame has burned satMinBurnMs(); then take them on that tick if the latch is still set.",
+          "Leave satColdCutoffLatched() and satColdThreshold() unchanged. Consequence, to be pinned by a test: during the wait the modulation suppression is off and the PWM CS is frozen at the previous CS, because with the latch set satApplyPWM cle...",
+          "Bound the wait by a clock that does not depend on the PWM schedule (the flame-on edge of the cycle tracker).",
+          "End the wait at once when the flame is dark or hot water is active (pending Q-HPCOLD2-4).",
+          "Enter the wait only at the stop edge, with a state flag of its own that marks an applied cutoff until the latch clears, so that a flame lit while the cutoff is applied never re-holds it (not pending).",
+          "In PWM mode enter the wait only while the PWM ON phase runs (bPwmFlameRequested); the hold never raises CH from 0 to 1 (not pending).",
+          "Pass the held input to both calls of satChEnableDecide() (SATcontrol.ino:9029 and :9055)."
+        ],
+        "must_not": [
+          "Wait for any source other than the heat pump; restore the earlier 180 s cutoff wait (entries 281, 283 option C was not chosen).",
+          "Change the band stop, the 600 s minimum CH-off after a band stop, the ignition wait or any other stop path.",
+          "Let the wait run longer than satMinBurnMs() after the flame-on edge."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "tests/testsatcoldcutminburn.py is changed with the code, in the same style as the band cases (real cold-cut state and real control-tick segment compiled on the host; :12-24). Cases: for a heat pump, PWM and continuous, a request below co...",
+          "More cases: a PWM OFF phase whose flame went out and relit inside the previous ON phase, then a request below cold: CH stays 0 and CS stays 10 (red without the PWM condition); a hot-water draw that lights the flame while the cutoff is ap...",
+          "Mutants: the wait for every source; the wait dropped for a heat pump; the PWM anchor used instead of the flame-on edge (never ends); the CH bit held but the CS forced to 10; the band stop changed; the stop-edge flag dropped; the PWM ON-p...",
+          "Structure tests (tests/testsatcoldcutminburn.py): under this design only testthebandwaitandtheonphaseholdshareonefigure (:435-440) can break, and only if the new reader writes the text < satMinBurnMs();, because it asserts that text occu...",
+          "Bench (otgw-bench-tester, through the coordinator, outline): with the source set to heat pump and a lit flame from the bench simulator (docs/sat/bench-simulator-1412-20.md), drop the request below the cold setpoint and read the narration..."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
       "id": "ADR-352",
       "title": "SAT ships no 7-day curve advice: the advice of ADR-310 and the reset command of ADR-331 are removed (supersedes ADR-310 and ADR-331)",
       "path": "ADR-352-sat-ships-no-7-day-curve-advice-the-advice-of-adr-310-and-the-reset-command-of-adr-331-are-removed-supersedes-adr-310-and-adr-331.md",
@@ -24780,6 +24848,60 @@
     {
       "source": "ADR-347",
       "target": "ADR-344",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-350",
+      "target": "ADR-199",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-350",
+      "target": "ADR-250",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-350",
+      "target": "ADR-253",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-350",
+      "target": "ADR-292",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-350",
+      "target": "ADR-305",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-350",
+      "target": "ADR-322",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-350",
+      "target": "ADR-323",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-350",
+      "target": "ADR-343",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-350",
+      "target": "ADR-347",
       "type": "related",
       "resolved": true
     },

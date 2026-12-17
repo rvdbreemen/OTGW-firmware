@@ -1,0 +1,279 @@
+---
+id: "ADR-350"
+title: "SAT cold cutoff of a heat pump waits for 600 s of burn, every other source keeps acting at once (amends ADR-305 decision 8)"
+status: "Proposed"
+date: "2026-12-12"
+binding: false
+gate: null
+documents_shipped: false
+verified_in: []
+supersedes: []
+superseded_by: null
+format: "canonical"
+topics:
+  - "sat"
+  - "cold-cutoff"
+  - "heat-pump"
+  - "minimum-burn"
+aliases:
+  - "heat pump cold cutoff"
+  - "Q-HPCOLD1"
+components:
+  - "SATcontrol"
+  - "SATchEnable"
+symbols:
+  - "satColdCutActive"
+  - "satChEnableDecide"
+  - "satMinBurnMs"
+  - "satColdCutoffLatched"
+context_scope: "selective"
+---
+
+<!-- markdownlint-disable MD025 -->
+
+# ADR-350 SAT cold cutoff of a heat pump waits for 600 s of burn, every other source keeps acting at once (amends ADR-305 decision 8)
+
+## Status
+
+Proposed, 2026-12-12; revised 2026-12-17 (ADR-343 is Accepted since 2026-12-17, line numbers refreshed for the symbols named below, the open points are numbered Q-HPCOLD2-1 to 4 under the 24 hour rule of register entries 678 and 679). Guideline-level per ADR-080 for now: the host test `tests/test_sat_cold_cut_min_burn.py` checks it once the code task adds the heat pump cases; it is not wired into evaluate.py. This ADR amends two Accepted ADRs for the heat pump only: ADR-305 decision 8, third bullet (the cold cutoff acts at once), and ADR-199 decision point 2 (the CH rule of `satChEnableDecide`, "requested setpoint at or below the cold setpoint gives CH=0", `ADR-199-...md:132`). Decision on the behaviour: Sergeant D (register entry 667, option B, release 2.0.0). Robert decided on 2026-12-12 (interactive, 21:07, register entry 669; his option label: "Ja, in 2.0.0 (Recommended)") that the rule ships in 2.0.0 and that it narrows his own entry 519 and ADR-305 decision 8 for the heat pump; that is not an acceptance of this ADR. Still open, put to Sergeant D under the 24 hour rule (register entries 678 and 679): Q-HPCOLD2-1 to Q-HPCOLD2-4, the questions of otgw-dev (what control setpoint is sent during the wait, which clock counts the 600 s, whether a hybrid waits, and whether hot water, a fault or a dark flame end the wait); the Musts that depend on them are marked pending. The mechanism (Decision points 1 to 4) is a proposal of the architect, requested by the coordinator on 2026-12-12; the readings in it are ours, not his words. Not changed by this ADR: the band stop of ADR-343.
+
+## Status History
+
+```yaml
+status_history:
+  - date: 2026-12-12
+    status: Proposed
+    changed_by: "Agent: Claude (otgw-architect)"
+    reason: Initial proposal
+    changed_via: adr-kit
+```
+
+## Context
+
+SAT (Smart Autotune Thermostat) has two stops that clear heating. The tolerance band stops heating when the room is at or above target + 0.1 degree. The cold
+cutoff stops it when the requested setpoint is at or below the cold setpoint (28.2 for radiators, 22.0 for underfloor; `SATcontrol.ino:141-142`, `:458-459`).
+For a heat pump the band stop waits for 600 s of burn, because a compressor must run at least 10 minutes (Sergeant D, register entry 650; Robert, release 2.0.0,
+entry 654; ADR-343, Accepted 2026-12-17, code in commit 569cf1a7c). The cold cutoff has no such wait: it acts at once for every heat source. ADR-343 does not change it: its text says the cold cutoff of a heat pump is a separate decision (entries 667 and 669), and this ADR is that decision. This ADR does not change the band stop.
+
+Question Q-HPCOLD1 put to Sergeant D asked whether the cold cutoff of a heat pump should also wait for 600 s. He answered with option B (a wait of 600 s for a
+heat pump only; every other source keeps acting at once) and named release 2.0.0 (register entry 667, Discord, 2026-12-12). Register entries are private and are
+cited here by number; this ADR does not quote them.
+
+Refresh at origin/dev 7b49de03e (2026-12-17, opened in this session, `src/OTGW-firmware/SATcontrol.ino` and `SATchEnable.h`): the cold cutoff latch call is at `SATcontrol.ino:9026`; `satGetMinOnTimeSec()` `:511-514`; `satMinBurnMs()` `:1448-1452`; `satPwmColdCutWaitsForMinBurn()` `:1459`; `satBandWaitsForMinBurn()` `:1472` (its stop-edge guard `if (_sat_tolBandOff) return false;` is at `:1474`); the two call sites of `satChEnableDecide()` are `:9177` (diagnostic `d.chAsked`) and `:9203` (the sent CH); `satColdCutoff()` `SATchEnable.h:61`, `satColdCutoffLatched()` `:71`, `satChEnableDecide()` `:93` with the cutoff test at `:96`. In `tests/test_sat_cold_cut_min_burn.py` (opened by name only): `test_cutoff_of_a_lit_phase_acts_at_once` `:204`, the heat pump band cases `:269` to `:302`, the band pause cases `:314` to `:356`, the mutants `:367` to `:410`, the source tests `:429` to `:442`. Every other line number below is as of origin/dev 4b722b3ba and has moved by 14 to about 150 lines since the band code (ADR-343) landed; the code task re-traces them by symbol before it edits.
+
+What the code looked like at the start (opened in an earlier session, worktree wt-architect, origin/dev 4b722b3ba):
+
+- The cutoff is a latch: `_sat_coldCut = satColdCutoffLatched(pidOutput, satGetColdSetpoint(), _sat_coldCut, satGetColdHysteresis())` once per tick
+  (`SATcontrol.ino:8879`; the latch function is `SATchEnable.h:71-74`, the reader `satColdCutActive()` at `SATcontrol.ino:484-487`). A hysteresis keeps it from
+  flipping every tick (entry 199, `SATchEnable.h:66-70`).
+- The latch has four effects, all at once. (1) The control setpoint becomes `SAT_MIN_SETPOINT`, (2) PWM is paused with `satPwmPauseOnHeaterOff()`, (3) the
+  modulation suppression is cleared (`SATcontrol.ino:9004-9019`), and (4) the CH (central heating enable) bit goes to 0 because `satChEnableDecide()` returns 0
+  as soon as `satColdCutoff()` holds (`SATchEnable.h:93-99`, the line is `:96`), called at `SATcontrol.ino:9029` and `:9055`. `satChEnableDecide()` has no input
+  for the heat source or for the burn time.
+- While the latch is set, the PWM schedule does not run (`SATcontrol.ino:8952`: `eControlMode == SAT_MODE_PWM && !satColdCutActive()`), as in thermo-nova, where
+  the heater-off branch skips `pwm.update` (comment `SATcontrol.ino:8946-8951`, `heating_control.py:202-234` at 7beaaf5). The schedule is the place where the
+  PWM ignition anchor `_pwm_flameOnMs` is set (`SATcontrol.ino:1555-1556`).
+- The reusable pieces: `satGetMinOnTimeSec()` returns 600 for `SAT_SRC_HEAT_PUMP` and 180 otherwise (`SATcontrol.ino:511-514`); `satMinBurnMs()` is the larger
+  of that and `PWM_HEATER_STARTUP_MS` (`:1434-1438`); `satPwmColdCutWaitsForMinBurn()` (`:1445-1452`) and `satBandWaitsForMinBurn()` (`:1458-1464`) use it for the
+  band stop. The cutoff calls none of them: the earlier cutoff wait was removed (comment at `:1441`, TASK-3151.4).
+- Why the cutoff acts at once: ADR-305 (Accepted) decision 8, third bullet (`docs/adr/ADR-305-...md:175`: the cold cutoff acts at once; there is no 180 s wait
+  before it ends an ON phase). It follows Robert's cleanup of 2026-11-28, register entry 519 (maintainer decision, Sergeant D not asked), which overturned the
+  earlier cutoff delay of entries 31, 80, 260 and 275. Entry 667 records that entries 281 and 283 (a lit burner keeps 180 s through a cutoff) are overturned
+  with it, in the register's reading.
+- Three Accepted ADRs state the cutoff as a full heating-off. ADR-199 decision point 2 lists the CH rule of `satChEnableDecide`: "requested setpoint at or below the cold setpoint gives CH=0" (`ADR-199-...md:132`). ADR-250 added the band as one more input to `satChEnableDecide()` and names ADR-199 as amended (`ADR-250-...md:95`, `:166`); that is the precedent for what Decision point 2 does here. ADR-323 defines the full heating-off as, among others, the cold cutoff and says it pauses PWM (`ADR-323-...md:68`, `:100`); ADR-347 reads "full heating-off" in ADR-323 as four paths including the cold cutoff (`ADR-347-...md:110`).
+- The host test `tests/test_sat_cold_cut_min_burn.py` pins this: its header (`:1-8`) names ADR-305 decision 8 and entry 519, `test_cutoff_of_a_lit_phase_acts_at_once`
+  (`:204-214`) expects the cutoff on the first tick after the request drops, `test_mutant_cutoff_waits_for_the_min_burn_again` (`:367`) fails on a cutoff wait, and
+  `test_the_cutoff_latch_does_not_read_the_helper` (`:429`) and `test_only_the_band_helper_calls_the_pwm_helper` (`:442`) pin who may call the helpers (their
+  bodies were not opened in this session). The heat pump rules of the band stop start at `:269`.
+- Alex Wijn's SAT 5.1.0 switches off at once at the cold setpoint for every source and has no heat pump minimum burn for it (entry 667, comparison section, which
+  cites `heating_control.py:90, :310` at 9c2fad9; opened 2026-12-17: `:86-89` returns `HeaterState.ON` only when `requested_setpoint > COLD_SETPOINT`, and `:310` sends `HeaterState.ON if self._control_setpoint > COLD_SETPOINT else HeaterState.OFF`; neither line reads a heat source or a burn time). The 600 s heat pump rule is already ours (entries 197, 479, 650), so
+  this is one more point where our SAT differs from the reference, as ADR-292 allows for a recorded decision.
+
+## Decision
+
+For a heat pump the cold cutoff takes effect only after the running CH burn has lasted 600 s; for every other heat source (gas boiler, hybrid, and the AUTO setting, which
+lets SAT choose the source and maps to the gas boiler in this code) it keeps acting at once. This amends ADR-305 decision 8, third bullet, for the heat pump only; the rest of
+decision 8 stands. It also amends ADR-199 decision point 2 for the heat pump only: during the wait the CH bit stays 1 although the requested setpoint is at or below the cold
+setpoint, and `satChEnableDecide()` gets one more input for it, as it got one for the band in ADR-250 (`ADR-250-...md:95`, which names ADR-199 as amended, `:166`).
+
+Behaviour: Sergeant D, register entry 667 (option B). Release 2.0.0: Sergeant D (entry 667) and Robert (entry 669, interactive 21:07). The four points below are proposals of the
+architect, to be confirmed by the code task:
+
+1. **Four effects are held, the other readers of the latch are not.** While the wait holds, these four effects of the cutoff do not take effect: the control setpoint (CS) is
+   not forced to `SAT_MIN_SETPOINT`, PWM is not paused (`satPwmPauseOnHeaterOff()`), the explicit clear of the modulation suppression (`SATcontrol.ino:9019`) is skipped, and the CH
+   bit stays 1. When the wait ends and the latch is still set, all four take effect on that tick, as today. If the request rises above the cold setpoint plus hysteresis during
+   the wait, the latch clears and the cutoff never takes effect. The latch itself stays set during the wait, so every other reader of it still acts at once; they are listed
+   under Trade-offs. In particular the modulation suppression is already off during the wait (the Must below), so holding its explicit clear changes nothing in practice.
+2. **Where it is applied (proposal).** At the place where the latch is used, not in the latch: the local `coldCutoff` at `SATcontrol.ino:9004` becomes "the cutoff has taken
+   effect" (false while the wait holds), and `satChEnableDecide()` gets one more input, "cold cutoff held", so that `satColdCutoff()` (`SATchEnable.h:96`) is skipped while it is
+   true; this is the amendment of ADR-199 point 2. Both call sites of `satChEnableDecide()` must pass it: the diagnostic `d.chAsked` at `:9029`, which has its own `!coldCutoff &&`
+   before the call, and the sent CH at `:9055`, which has not; if only one gets the input, the diagnostic and the sent CH disagree. The narration at `:9005-9008` reads the same local
+   `coldCutoff`, so with this choice it fires when the cutoff takes effect and not at the latch edge. The latch and `satColdThreshold()` stay as they are, because many readers
+   rely on them (`SATcontrol.ino:1712, :1726, :1774, :1923, :2626, :2665, :8629, :8940, :8960`); the PWM schedule keeps being skipped while the latch is set, as in thermo-nova.
+   Reading of ADR-323 and ADR-347 during the wait: their "full heating-off" for the cold cutoff of a heat pump starts when the wait ends. During the wait CH is 1 and PWM is neither
+   paused nor advanced (the schedule is skipped); when the wait ends ADR-323 applies unchanged (PWM paused, CH 0, minimum CS). Their text is not edited, as ADR-347 did for
+   ADR-323 (`ADR-347-...md:110`).
+3. **A bounded clock (proposal, found in this review, confirmed by two second readers).** The wait counts the burn of the lit flame from the cycle tracker's flame-on edge
+   (`satCycleGetFlameOnStartMs()`, set at `SATcycles.ino:1069`; the edge is processed in the control loop at `SATcontrol.ino:8538-8542`), in PWM and in continuous mode alike, and
+   ends at `satMinBurnMs()` of burn. It must not use `satPwmColdCutWaitsForMinBurn()` as it is: that helper returns true while the PWM ignition anchor `_pwm_flameOnMs` is 0
+   ("the schedule sets it on this tick", `SATcontrol.ino:1449`), and the schedule does not run while the cutoff latch is set (`:8952`). If the request fell below cold after
+   ignition but before the schedule saw the flame, the anchor stays 0 and the wait never ends: a heat pump would burn until the request rose again. The band stop does not have
+   this problem because the band does not skip the schedule. Differences from what exists, stated so that "same figure" is not read as "same clock": (a) the band wait
+   `satBandWaitsForMinBurn()` uses the PWM helper in PWM mode (`SATcontrol.ino:1461`) and the flame-on edge in continuous mode (`:1463`), and our reading of entry 667 (its
+   interpretation 2) was the same split; this ADR uses the cycle tracker's edge in both modes because it does not depend on the skipped schedule. It is not the only clock that
+   does not: `_sat_chFlameOnMs` (`SATcontrol.ino:969-971`, set at `:8545-8549`) is a second one. It is the edge of a CH flame only, 0 for a flame lit by a hot-water draw and for a
+   flame that was already burning when SAT was enabled (`_sat_flameOffSeen`, `:973-975`), and it is cleared when the flame goes dark. It is not taken because the minimum burn is the
+   age of the real flame, across PWM and continuous flips (entry 479, Sergeant D, 2.0.0), so a flame that began as a hot-water draw and went on as CH has already burned, and a clock that is 0
+   for such a flame would need a second rule for "no clock". Open to the code task if a trace shows a simpler equal path. (b) The cycle tracker's edge is set on every flame-on edge whichever
+   demand lit it, so a flame lit by a hot-water draw that then goes on as CH keeps its older edge and the wait is shorter than 600 s of CH burn in that case; entry 479 reads the burn
+   the same way. The band wait already uses this edge in continuous mode, so this is not new, but it is new for PWM mode.
+4. **Conditions (proposal, same as the band's helper, plus the stop edge).** The wait is entered only at the stop edge: when the latch has just set, and in PWM mode only while
+   the PWM ON phase runs (`bPwmFlameRequested`, the first test of the existing helper at `SATcontrol.ino:1447`). It holds while the CH flame is lit, hot water is not active and
+   the burn is younger than `satMinBurnMs()`. Once the cutoff has taken effect (the wait ended, or none was owed), a state flag of its own records it, and the wait is not entered
+   again until the latch clears. The flag is needed because the latch cannot tell held from applied: without it a hot-water draw that lights the flame while the cutoff is applied
+   would re-hold it and put CH back to 1 at a cold request. The band has the same guard at `:1460` and a mutant for it at `tests/test_sat_cold_cut_min_burn.py:420`, as entry 659 does
+   for the band. Why the PWM condition cannot be dropped: with the latch set `satPwmDrivesSetpoint` is false (`:1712`), so once the held input skips `SATchEnable.h:96`,
+   `satChEnableDecide()` falls past the OFF-phase rule (`:98`) and returns 1, and `satApplyPWM` returns the previous CS (`:1726-1727`), which is the request when the last CS was 10
+   (`:1721`; the OFF-phase CS is at `:1731`). A PWM OFF phase, CH 0 and CS 10 today, would get CH 1 and CS = request for up to 600 s. It is reachable when the flame goes out and
+   relights inside an ON phase (the cycle tracker's edge moves to the relight, the PWM anchor keeps the original), the ON phase ends with the flame lit, and the request then drops
+   below cold. So the hold never raises CH from 0 to 1. A dark flame or a hot-water draw ends the wait at once, so the cutoff acts at once; this part is pending Q-HPCOLD2-4
+   (entry 667, open point 5, lists the dark flame and hot-water case as not stated by Sergeant D). The stop-edge rule and the PWM condition are not pending: they follow from how the
+   latch and the CH decision work.
+Not changed: the band stop and its 600 s for a heat pump (ADR-343), the 600 s PWM minimum off time, the ignition wait, and every other stop path (fault, hot water,
+SAT off, safety, valves, summer).
+
+## Decision Contract
+
+### Must
+
+- Keep the cold cutoff acting at once for a gas boiler, a hybrid and the AUTO source (hybrid pending Q-HPCOLD2-3).
+- For a heat pump, hold the four effects of the cutoff (control setpoint, PWM pause, the explicit suppression clear, CH bit) until the lit CH flame has burned `satMinBurnMs()`; then take them on that tick if the latch is still set.
+- Leave `satColdCutoffLatched()` and `satColdThreshold()` unchanged. Consequence, to be pinned by a test: during the wait the modulation suppression is off and the PWM CS is frozen at the previous CS, because with the latch set `satApplyPWM` clears `bModSuppressed` at `SATcontrol.ino:1720` and returns the previous CS at `:1726-1727`, the 3 s refresh stops at `:1774`, and continuous mode clears it at `:8989`.
+- Bound the wait by a clock that does not depend on the PWM schedule (the flame-on edge of the cycle tracker).
+- End the wait at once when the flame is dark or hot water is active (pending Q-HPCOLD2-4).
+- Enter the wait only at the stop edge, with a state flag of its own that marks an applied cutoff until the latch clears, so that a flame lit while the cutoff is applied never re-holds it (not pending).
+- In PWM mode enter the wait only while the PWM ON phase runs (`bPwmFlameRequested`); the hold never raises CH from 0 to 1 (not pending).
+- Pass the held input to both calls of `satChEnableDecide()` (`SATcontrol.ino:9029` and `:9055`).
+
+### Must Not
+
+- Wait for any source other than the heat pump; restore the earlier 180 s cutoff wait (entries 281, 283 option C was not chosen).
+- Change the band stop, the 600 s minimum CH-off after a band stop, the ignition wait or any other stop path.
+- Let the wait run longer than `satMinBurnMs()` after the flame-on edge.
+
+### Exceptions
+
+- None.
+
+### Verification
+
+- `tests/test_sat_cold_cut_min_burn.py` is changed with the code, in the same style as the band cases (real cold-cut state and real control-tick segment compiled
+  on the host; `:12-24`). Cases: for a heat pump, PWM and continuous, a request below cold with a lit flame younger than 600 s keeps CH 1 and the CS unchanged until
+  the flame-on edge + 600 s, then CH 0, CS 10, PWM paused; a request that rises above cold + hysteresis during the wait never cuts; a dark flame, an unlit phase and
+  a hot-water draw cut at once (pending Q-HPCOLD2-4); the latch arrives before the PWM anchor is set and the cutoff still takes effect at flame-on + 600 s (red on the helper without
+  the bounded clock); gas boiler, hybrid and AUTO keep `test_cutoff_of_a_lit_phase_acts_at_once` (parametrised by source).
+- More cases: a PWM OFF phase whose flame went out and relit inside the previous ON phase, then a request below cold: CH stays 0 and CS stays 10 (red without the PWM condition); a
+  hot-water draw that lights the flame while the cutoff is applied: the cutoff is not re-held and CH stays 0 (red without the state flag; same shape as the band mutant at `:420`).
+- Mutants: the wait for every source; the wait dropped for a heat pump; the PWM anchor used instead of the flame-on edge (never ends); the CH bit held but the CS
+  forced to 10; the band stop changed; the stop-edge flag dropped; the PWM ON-phase condition dropped.
+- Structure tests (`tests/test_sat_cold_cut_min_burn.py`): under this design only `test_the_band_wait_and_the_on_phase_hold_share_one_figure` (`:435-440`) can break, and only if the new reader writes the
+  text `< satMinBurnMs();`, because it asserts that text occurs exactly twice (`:438`); it then goes through the helper or the assertion changes. `test_the_cutoff_latch_does_not_read_the_helper`
+  (`:429-433`) and `test_only_the_band_helper_calls_the_pwm_helper` (`:442-448`) keep passing and guard Musts of this ADR, so they stay as they are. Warning for the code task: `:430` forbids the name
+  `_sat_coldCutDeferred` in the source, so the state flag of Decision point 4 needs another name.
+- Bench (otgw-bench-tester, through the coordinator, outline): with the source set to heat pump and a lit flame from the bench simulator
+  (`docs/sat/bench-simulator-1412-20.md`), drop the request below the cold setpoint and read the narration and the sent CS and CH: they must stay until 600 s after
+  the flame-on edge; repeat with a gas boiler source and see the cutoff at once. Not run here: a bench run and a real heat pump.
+
+## Alternatives Considered
+
+### Alternative A: leave ADR-305 decision 8 as it is
+
+Rejected by the behaviour owner: Sergeant D answered B (entry 667). Cost of keeping it: a compressor can stop after less than 10 minutes when the request falls
+below the cold setpoint, while the band stop of the same compressor waits.
+
+### Alternative B: 180 s for every source (Q-HPCOLD1 option C)
+
+Not chosen by Sergeant D. It would restore the cutoff delay that entry 519 removed for gas boilers and would still stop a heat pump after 3 minutes.
+
+### Alternative C: make `satColdCutActive()` itself hold-aware
+
+One function change, and every reader follows. Rejected as the first choice: the PWM schedule would then run during the wait with a request below cold, which thermo-nova
+does not do for the heater-off branch (`SATcontrol.ino:8946-8951`), and the bounded clock would not be needed for the anchor. The effect-site choice (Decision point 2) keeps ADR-305's PWM
+behaviour and changes only what the latch does to the boiler. Open to the developer if a trace shows a simpler equal path.
+
+### Alternative D: use the existing helper unchanged
+
+Rejected: it can hold forever (Decision point 3).
+
+## Consequences
+
+**Benefits**
+
+- A heat pump compressor runs at least 10 minutes whichever stop asks, the band or the cold cutoff (entries 197, 479, 650, 667).
+- Gas boiler, hybrid and AUTO behaviour does not change.
+- The wait reuses the burn figure of ADR-343 (`satMinBurnMs()`), so the three heat pump figures cannot drift apart (the clock differs, Decision point 3).
+
+**Trade-offs**
+
+- Field behaviour for heat pumps: heating can stay on up to 10 minutes after the request fell to or below the cold setpoint. The room and the flow temperature may
+  rise a little above what the cutoff alone would allow; it is bounded at 600 s of burn. No heat pump field capture was read for this ADR.
+- The latch is a flag that is set at once, so during the wait these readers still act as if the cutoff had taken effect, while CH is still 1 (all at origin/dev 4b722b3ba):
+  the PWM schedule is skipped (`SATcontrol.ino:8952`, `:8629`); the overshoot switch check is skipped (`:8940-8943`); the PWM exit timers are reset (`:8960-8963`);
+  `satPwmDrivesSetpoint` is false (`:1712`); the no-return flood guard is blocked (`:1923`); the continuous start rule is off (`:2626`); the 5 s clamp refresh is off (`:2665`);
+  and the modulation suppression is off and the PWM CS is held at the previous CS (`:1720`, `:1726-1727`, `:1774`, `:8989`). The edge narration "Heating off: ..." (`:9005-9008`) reads the
+  local `coldCutoff` of `:9004`, so with the choice of Decision point 2 it fires when the cutoff takes effect, not at the latch edge; a "held" line at the latch edge is optional and left to the code task.
+- The latch flag read by the web API or by MQTT (the message broker protocol) can say "cold cutoff" while CH is still on during the wait. Whether to publish a "held" flag is left to the code task
+  (nothing in this ADR needs it).
+- A third reader of the minimum burn exists next to the band and the PWM ON phase hold.
+
+**Risks and mitigations**
+
+- *Risk*: an unbounded wait through the missing anchor. *Mitigation*: Decision point 3, with a red test.
+- *Risk*: what CS goes out in continuous mode during the hold. The call site is `satContinuousSetpoint()` (`SATcontrol.ino:8977`). With the request at or below the cold setpoint `startRule`
+  is false (`:2626`). Within 60 s of a CH flame-on the CS follows the flow (`:2639-2644`); otherwise `satApplyContinuous()` decides: flame off or flow invalid gives the request (`:2583-2592`), a flow at or below the
+  request gives the request (`:2595-2596`), else `max(request, min(flow - fFlowOffset, previous CS))` (`:2605-2609`). So the CS is the request, the flow follow, or a ratchet that only goes down; it is never the
+  minimum setpoint. *Mitigation*: a continuous-mode host test pins the CS during the wait.
+- *Risk*: the flap assumption of ADR-322 (Accepted): its Risks section says the cold cutoff acts at once without the 180 s minimum burn, so CH can toggle every control tick while the request hovers around the
+  cold setpoint (`ADR-322-...md:117`), and its gate is the simulation `tests/sim_sat_cold_hysteresis_day.cpp`. For a heat pump the hold changes that assumption: a cut can follow a burn only after 600 s of burn
+  (a short burn is not cut), so the toggle rate of a heat pump on underfloor (cold setpoint 22.0) is bounded by the burn, the hysteresis of the latch is unchanged. I did not read or run the simulation and do
+  not know whether it models the source; the code task checks that before the beta. *Mitigation*: the same hysteresis test and the host cases above.
+- *Risk*: a late change to the control path of 2.0.0. *Mitigation*: the same function and release as ADR-343's code task; host test old-versus-fix and the bench outline
+  above before the beta.
+- *Risk*: a flame lit by hot water and continued as CH shortens the wait (Decision point 3, b). *Mitigation*: stated; a heat pump with a hot-water draw is rare in that sequence.
+
+## Open Questions
+
+- [x] Robert: do you agree that this narrows your entry 519 and ADR-305 decision 8 for the heat pump only (the cold cutoff of a heat pump waits 600 s of burn, every other source acts at once, as Sergeant D answered)? Recommendation: yes. -- **Answered 2026-12-12 by Robert (interactive, 21:07):** his option label "Ja, in 2.0.0 (Recommended)", recorded as register entry 669: the rule of entry 667 ships and narrows his entry 519 and ADR-305 decision 8 for the heat pump only. This is not an acceptance of this ADR.
+- [x] Robert: does this change ship in 2.0.0 (as Sergeant D named) or 2.1.0? Recommendation: 2.0.0. -- **Answered 2026-12-12 by Robert (interactive, 21:07):** 2.0.0, in the same option label and entry 669.
+- [ ] Q-HPCOLD2-1 (Sergeant D, what we send during the wait; text of otgw-dev, queued with BlueFlame): while a heat pump burn is younger than 600 s and the request is at or below the cold setpoint, what control setpoint does SAT send? A) keep the previous control setpoint, CH stays 1 (our reading; the compressor keeps its operating point); B) send the PID output as it is (low), CH stays 1; C) send the cold setpoint (28.2 radiators, 22.0 underfloor) as CS. Recommendation A, as the band stop does (CS and PWM untouched, only CH waits). Decision point 1 of this ADR holds the CS (A); B or C would change it.
+- [ ] Q-HPCOLD2-2 (Sergeant D, how the 600 s are counted; text of otgw-dev): which clock? A) same as the band stop: PWM from the ignition anchor of the ON phase (`_pwm_flameOnMs`), continuous mode from the flame-on edge (`satCycleGetFlameOnStartMs`) (our reading, entry 667 interpretation 2); B) from the moment the request fell to or below the cold setpoint, always 600 s. Recommendation A. Architect note, not part of the question: A as worded can hold without end, because the PWM anchor can stay 0 while the latch skips the schedule (Decision point 3); the code task needs a bound (the cycle tracker's flame-on edge) whichever letter he picks, and B has no such problem.
+- [ ] Q-HPCOLD2-3 (Sergeant D, hybrid; text of otgw-dev): a hybrid keeps 180 s in the band (entries 188, 197, 654). Should the cold cutoff of a hybrid wait? A) no, a hybrid cuts at once like gas (our reading; entry 667 says heat pump only); B) yes, 180 s for a hybrid (a new rule beyond entry 667). Recommendation A.
+- [ ] Q-HPCOLD2-4 (Sergeant D, hot water, fault, dark flame; text of otgw-dev): inside the 600 s, A) a hot-water draw, a boiler fault, SAT off, valves closed and a flame that is not lit end the wait at once, as the band wait already does (our reading); B) the 600 s also holds through hot water (the compressor-protection goal wins over a hot-water request). Recommendation A.
+- None of the four is asked yet when this text was written; they are queued with BlueFlame for Sergeant D, one per message, and the 24 hour rule applies (register entries 678 and 679, Robert 2026-12-17): a question that waits longer than 24 hours for his answer is decided by Robert or by our recommendation, recorded as its own entry `SD-AUTO-YYYYMMDD-NN`, and told to him; his later answer beats it and a later entry names the earlier one. The readings in this ADR are ours, none is in his words (entry 667 interpretation 2 and 4).
+
+## Readings and Limits
+
+Implementation notes of the architect. They are not Q-ids and are not asked of Sergeant D; they are asked later only if the code task finds them unclear.
+
+- **What is held:** the four effects of the cutoff (CS not forced to the minimum, PWM not paused, the explicit suppression clear skipped, CH bit stays 1) are held together until the lit CH flame has burned `satMinBurnMs()`; then all four take effect on that tick if the latch is still set (Decision point 1). Q-HPCOLD2-1 decides only which CS goes out during the wait.
+- **When the wait starts:** only at the stop edge, and in PWM only while the ON phase runs, so the hold never raises CH from 0 to 1 (Decision point 4; this follows from how the latch and the CH decision work).
+- **Where in the code:** at the place where the latch is used, with one more input to `satChEnableDecide()` at both call sites (Decision point 2). Implementation, not asked.
+
+- [ ] Robert: accept this ADR. ADR-343 is Accepted (2026-12-17), so this ADR reuses an accepted figure and helper. Needs his explicit yes for that one action, after a second reader (coordinator, Opus) has read the new text; the architect never sets Accepted. At accept the Status line names the host test if the heat pump cases exist.
+
+## Related Decisions
+
+- **ADR-305 (SAT mode switching follows thermo-nova)**: amended in decision 8, third bullet, for the heat pump only.
+- **ADR-199 (SAT cold state and CH-enable rule)**: amended in decision point 2 (the CH rule of `satChEnableDecide`) for the heat pump only: during the wait CH stays 1.
+- **ADR-250 and ADR-253 (tolerance band)**: unchanged; ADR-250 is the precedent for adding an input to `satChEnableDecide()` and naming ADR-199 as amended.
+- **ADR-323 and ADR-347 (full heating-off pauses PWM)**: not edited; for a heat pump their cold cutoff starts when the wait ends (Decision point 2).
+- **ADR-343 (heat pump band stop waits 600 s of burn)**: same figure and helper; ADR-343 leaves the cutoff alone, this ADR decides it. ADR-343 is Accepted (2026-12-17).
+- **ADR-322 (cold setpoint hysteresis)**: its risk text assumes an at-once cutoff; for a heat pump the hold bounds the toggle rate (Risks).
+- **ADR-292 (SAT ground truth order)**: a recorded decision wins over the code.
+
+## References
+
+- Alex Wijn's SAT, the reference implementation (not leading, ADR-292): https://github.com/Alexwijn/SAT
+- Register entries (private, by number): 667 (Q-HPCOLD1 answered B, 2.0.0), 669 (Robert: ships in 2.0.0, narrows 519), 519 (cleanup in one go, cold cutoff acts at once), 650 (band stop of a heat pump), 654 (release of the band stop), 659 (the minimum burn is read at the stop edge only), 188 and 197 (hybrid and heat pump minimum burn).
+- Source lines opened in this session (origin/dev 4b722b3ba): `SATcontrol.ino:141-142, 458-459, 484-487, 511-514, 969-975, 1434-1464, 1555-1556, 1712-1731, 1774, 1923, 2583-2609, 2626, 2639-2644, 2665, 8538-8549, 8629, 8879, 8940-8963, 8977, 8989, 9004-9019, 9029, 9055`; `SATcycles.ino:1055-1075`; `SATchEnable.h:61-99`; `tests/test_sat_cold_cut_min_burn.py:1-24, 204-214, 269, 367, 420, 429-448`; ADR-305 decision 8 (`:172-178`); ADR-343 Status, Decision and Open Questions; ADR-199 point 2 (`:120-141`); ADR-250 (`:95`, `:166`); ADR-323 (`:68`, `:100`); ADR-347 (`:110`).
+- Not opened: `satApplyContinuous()` outside `:2583-2609`, `tests/sim_sat_cold_hysteresis_day.cpp` (ADR-322's gate), the bodies of the tests other than the structure tests at `:429-448`, Alex Wijn's `heating_control.py`, `docs/sat/bench-simulator-1412-20.md`, any heat pump capture.
