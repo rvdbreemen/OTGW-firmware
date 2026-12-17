@@ -1,0 +1,45 @@
+---
+id: TASK-3516
+title: >-
+  SAT self-tune confidence telemetry from the step history (VTherm-style
+  confidence, diagnostics only, no behaviour change)
+status: In Progress
+assignee:
+  - '@claude'
+created_date: '2026-12-17T19:22:00Z'
+updated_date: '2026-12-17T19:36:00Z'
+labels:
+  - sat
+  - self-tune
+  - diagnostics
+dependencies:
+  - TASK-3508
+priority: medium
+ordinal: 1439000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+VTherm 13.0.0-alpha1 exposes a learning confidence (auto_tpi_manager.py, confidence = mean of min(Kint windows/15,1) and min(Kext samples,50)/50). Our tuner has no such number. Build one from the TASK-3508 step history plus a counter of counted-hour decisions since the last step: a settled share (hours held since the last step against a horizon) and a stability share (sign flips among the recent steps). Expose the number and its two parts on REST, MQTT and the SATTUNE log so the number can be explained. Diagnostics only: the tuner decision never reads it. Robert, 2026-12-17: 'Voer dit advies uit' on the recommendation 'eerst de confidence-telemetrie bouwen (geen gedragswijziging)'.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [x] #1 confidence 0..1 with its two parts (settled share from counted hours held since the last tuner step, stability share from sign flips among the last steps) and the counted-hours-since-step counter, persisted with the step history
+- [ ] #2 Shown on REST /api/v2/sat curve_tune.steps, MQTT and the SATTUNES log; docs/api updated
+- [x] #3 Host test: the number on known step sequences, persistence across a reboot, and identical tuner decisions and output with and without it (old-vs-new on the TASK-3508 scenarios)
+- [x] #4 esp32-combo build and evaluate --quick green; flash and RAM cost recorded
+<!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Implementation: SatTuneHist gained bandHours (counted inside_band decisions since the last step, reset on a step and on a manual change); satTuneConfidence() = settled*stable with settled = min(bandHours/SAT_CT_CONF_HOURS 48, 1) and stable = 1 - flips/(k-1) over the newest k<=SAT_CT_CONF_STEPS 8 steps. Persisted in /sat_tune_steps.json, format v2 (parse requires band_hours). Exposed: REST curve_tune.steps {band_hours, settled, stable, confidence}, MQTT sat/curve_tune/steps/confidence, SATTUNEC log line per counted band hour (save every 6 band hours). The decision functions never read it.
+
+AC1/AC3 evidence: tests/test_sat_tune_step_history_3508.py 16/16 OK (Confidence class: known sequences, reboot round-trip, v1 file rejected; NoBehaviourChange: origin/dev vs this tree on the TASK-3508 scenarios, identical output after stripping SATTUNES/SATTUNEC/HIST lines).
+
+AC4 evidence: ./build.sh esp32-combo 2.0.0-beta.644+dc113c3 exit 0; RAM 146052 B (44.6%), app 2309600 B of 2424832 (95.2%, build WARN above 95% slot, TASK-1955). Against beta.643 (TASK-3508 alone: app 2307739, RAM 146028): +1861 B flash, +24 B RAM. evaluate --quick: Failed 0, health 99.1%. run_tests: 516 passed, 23 failed; all 23 are in the 24-file baseline that fails on a clean HEAD worktree (test_check_orphaned_test_refs now passes), so no new failure.
+
+AC2 open: REST/MQTT output is compiled and documented (docs/api/MQTT.md, README.md, openapi.yaml) but not seen on a unit; needs a bench run by otgw-bench-tester (GET /api/v2/sat curve_tune.steps, MQTT sat/curve_tune/steps/confidence). This session has no bench access.
+<!-- SECTION:NOTES:END -->

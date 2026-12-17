@@ -69,6 +69,9 @@ static void satNarratef_P(PGM_P fmt, ...) { va_list ap; va_start(ap, fmt); g_app
 #define strlcpy otgw_test_strlcpy   // TASK-3020: musl declares strlcpy extern in <string.h>
 static size_t strlcpy(char* d, const char* s, size_t n) { size_t l = strlen(s); if (n) { size_t c = l >= n ? n - 1 : l; memcpy(d, s, c); d[c] = 0; } return l; }
 #define strlcpy_P strlcpy
+#ifndef strcmp_P
+#define strcmp_P strcmp   // TASK-3516
+#endif
 
 #ifndef SAT_SRC_HEAT_PUMP
 #define SAT_SRC_AUTO 0

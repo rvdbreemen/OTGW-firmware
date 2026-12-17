@@ -4991,6 +4991,7 @@ struct SatStatusSnap {
 static const char* satTuneReasonName(uint8_t r);   // TASK-1881: defined in the satCurveTune block below
 static const SatTuneStep& satTuneHistAt(const SatTuneHist& h, uint8_t i);   // TASK-3508: defined in the satCurveTune block below
 static void satTuneHistFormat(const SatTuneHist& h, char* out, size_t n);       // TASK-3508
+static float satTuneConfidence(const SatTuneHist& h, float& settled, float& stable);   // TASK-3516
 
 // TASK-3277: the largest free block /api/v2/sat/status needs to start: the per-response snapshot SatStatusSnap (2640 B, DWARF of the
 // beta.550 image; the whole OTGWState copy is 2320 B of it) plus the chunked response object and one ~1.4 KB TCP window. Estimated need
@@ -5248,6 +5249,11 @@ void satSendStatusJSON()
         je.field(F("count"),      (uint32_t)sh.steps);
         je.field(F("run"),        (int32_t)sh.run);          // +k: the last k steps were raises, -k: lowers, 0: none or manual change since
         je.field(F("sign_flips"), (uint32_t)sh.flips);
+        { float st = 0.0f, sb = 0.0f; const float conf = satTuneConfidence(sh, st, sb);   // TASK-3516
+          je.field(F("band_hours"), (uint32_t)sh.bandHours);
+          je.field(F("settled"),    st, 2);
+          je.field(F("stable"),     sb, 2);
+          je.field(F("confidence"), conf, 2); }
         je.beginArray(F("history"));
         for (uint8_t i = 0; i < sh.n; i++) {
           const SatTuneStep& st = satTuneHistAt(sh, i);
@@ -5860,6 +5866,11 @@ void satPublishMQTT()
       bool histChanged = publishIfChangedI(F("sat/curve_tune/steps/count"),      (int32_t)tp.hist.steps, s_ct_steps, false);
       histChanged |= publishIfChangedI(F("sat/curve_tune/steps/run"),        (int32_t)tp.hist.run,   s_ct_run,   false);
       histChanged |= publishIfChangedI(F("sat/curve_tune/steps/sign_flips"), (int32_t)tp.hist.flips, s_ct_flips, false);
+      {   // TASK-3516: confidence (diagnostics only)
+        static SATShadowF s_ct_conf;
+        float st = 0.0f, sb = 0.0f;
+        histChanged |= publishIfChangedF(F("sat/curve_tune/steps/confidence"), satTuneConfidence(tp.hist, st, sb), s_ct_conf, 0.005f, 2, false);
+      }
       SatTuneHistBufLock lk;
       if (lk.locked) {
         satTuneHistFormat(tp.hist, _sat_tuneHistBuf, sizeof(_sat_tuneHistBuf));
@@ -7610,6 +7621,7 @@ static void satTuneHistAdd(SatTuneHist& h, uint32_t at, float oldC, float newC)
   else h.run = sgn;
   h.lastSign = sgn;
   if (h.steps < 0xFFFFu) h.steps++;
+  h.bandHours = 0;   // TASK-3516: the coefficient moved, settledness starts again
   SatTuneStep& s = h.s[h.head];
   s.at = at;
   s.oldC100 = (uint16_t)floorf(oldC * 100.0f + 0.5f);
@@ -7622,6 +7634,29 @@ static void satTuneHistAdd(SatTuneHist& h, uint32_t at, float oldC, float newC)
 static void satTuneHistBreak(SatTuneHist& h)
 {
   h.run = 0;
+  h.bandHours = 0;   // TASK-3516
+}
+
+// TASK-3516: one counted-hour decision held inside the band (reason inside_band).
+static void satTuneHistNoteBandHour(SatTuneHist& h)
+{
+  if (h.bandHours < 0xFFFFu) h.bandHours++;
+}
+
+// TASK-3516: confidence 0..1 = settled x stable (SATcurveTune.h). Diagnostics only.
+static float satTuneConfidence(const SatTuneHist& h, float& settled, float& stable)
+{
+  settled = (float)h.bandHours / (float)SAT_CT_CONF_HOURS;
+  if (settled > 1.0f) settled = 1.0f;
+  const uint8_t k = (h.n < SAT_CT_CONF_STEPS) ? h.n : (uint8_t)SAT_CT_CONF_STEPS;
+  uint8_t flips = 0;
+  for (uint8_t i = 1; i < k; i++) {
+    const SatTuneStep& a = h.s[(h.head + SAT_CT_HIST_N - k + i - 1) % SAT_CT_HIST_N];
+    const SatTuneStep& b = h.s[(h.head + SAT_CT_HIST_N - k + i) % SAT_CT_HIST_N];
+    if ((a.newC100 > a.oldC100) != (b.newC100 > b.oldC100)) flips++;
+  }
+  stable = (k >= 2) ? 1.0f - (float)flips / (float)(k - 1) : 1.0f;
+  return settled * stable;
 }
 
 // The i-th step, oldest first (i < h.n).
@@ -7634,8 +7669,11 @@ static const SatTuneStep& satTuneHistAt(const SatTuneHist& h, uint8_t i)
 // oldest step first, coefficients with 2 decimals, at = Unix time (0 = no clock).
 static void satTuneHistFormat(const SatTuneHist& h, char* out, size_t n)
 {
-  int pos = snprintf_P(out, n, PSTR("{\"v\":%u,\"steps\":%u,\"run\":%d,\"sign_flips\":%u,\"last_sign\":%d,\"history\":["),
-                       (unsigned)SAT_CT_HIST_VERSION, (unsigned)h.steps, (int)h.run, (unsigned)h.flips, (int)h.lastSign);
+  float st = 0.0f, sb = 0.0f;
+  const float conf = satTuneConfidence(h, st, sb);
+  int pos = snprintf_P(out, n, PSTR("{\"v\":%u,\"steps\":%u,\"run\":%d,\"sign_flips\":%u,\"last_sign\":%d,\"band_hours\":%u,\"confidence\":%.2f,\"history\":["),
+                       (unsigned)SAT_CT_HIST_VERSION, (unsigned)h.steps, (int)h.run, (unsigned)h.flips, (int)h.lastSign,
+                       (unsigned)h.bandHours, (double)conf);
   for (uint8_t i = 0; i < h.n && pos > 0 && (size_t)pos < n; i++) {
     const SatTuneStep& s = satTuneHistAt(h, i);
     pos += snprintf_P(out + pos, n - (size_t)pos, PSTR("%s[%lu,%u.%02u,%u.%02u]"), i ? "," : "", (unsigned long)s.at,
@@ -7648,10 +7686,11 @@ static void satTuneHistFormat(const SatTuneHist& h, char* out, size_t n)
 static bool satTuneHistParse(const char* json, SatTuneHist& h)
 {
   satTuneHistClear(h);
-  double v = 0, st = 0, r = 0, fl = 0, ls = 0;
+  double v = 0, st = 0, r = 0, fl = 0, ls = 0, bh = 0;
   if (!satTuneJsonNum(json, "v", v) || (int)v != SAT_CT_HIST_VERSION) return false;
   if (!satTuneJsonNum(json, "steps", st) || !satTuneJsonNum(json, "run", r) || !satTuneJsonNum(json, "sign_flips", fl) ||
-      !satTuneJsonNum(json, "last_sign", ls)) return false;
+      !satTuneJsonNum(json, "last_sign", ls) || !satTuneJsonNum(json, "band_hours", bh)) return false;
+  if (bh < 0 || bh > 65535) return false;
   if (st < 0 || st > 65535 || fl < 0 || fl > 65535 || r < -127 || r > 127 || ls < -1 || ls > 1) return false;
   const char* p = strstr(json, "\"history\":[");
   if (!p) return false;
@@ -7673,7 +7712,7 @@ static bool satTuneHistParse(const char* json, SatTuneHist& h)
   }
   if (*p != ']') return false;
   b.head = (uint8_t)(b.n % SAT_CT_HIST_N);
-  b.steps = (uint16_t)st; b.run = (int8_t)r; b.flips = (uint16_t)fl; b.lastSign = (int8_t)ls;
+  b.steps = (uint16_t)st; b.run = (int8_t)r; b.flips = (uint16_t)fl; b.lastSign = (int8_t)ls; b.bandHours = (uint16_t)bh;
   h = b;
   return true;
 }
@@ -7931,7 +7970,18 @@ static void satTuneRollHour(uint32_t startAgoMs)
   _sat_tune.haveLast = true; _sat_tune.lastDay = d.day; _sat_tune.lastDecision = d.decision; _sat_tune.lastReason = d.reason;   // TASK-1881
   // TASK-1889 (ADR-260): a decision block is one hour, so this runs hourly; write the file only when the window changed
   // (a counted hour entered it), not on every hour.
-  if (d.decision == 0) { if (d.counted) satTuneSaveWindow(); return; }
+  if (d.decision == 0) {
+    if (d.counted) satTuneSaveWindow();
+    if (d.counted && d.reason && strcmp_P(d.reason, PSTR("inside_band")) == 0) {   // TASK-3516: diagnostics only
+      satTuneHistNoteBandHour(_sat_tuneHist);
+      float st = 0.0f, sb = 0.0f;
+      const float conf = satTuneConfidence(_sat_tuneHist, st, sb);
+      SATDebugTf(PSTR("SATTUNEC band_hours=%u settled=%.2f stable=%.2f confidence=%.2f\r\n"), (unsigned)_sat_tuneHist.bandHours,
+                 (double)st, (double)sb, (double)conf);
+      if (_sat_tuneHist.bandHours % 6u == 0u) satTuneHistSave();   // flash: at most every 6 counted hours, plus every step
+    }
+    return;
+  }
   satTuneApplyCoeff(d.newCoeff);   // the one settings.ini write: only here, only on a change
   satTuneSaveWindow();
   // TASK-3508: diagnostics only, after the decision and its write

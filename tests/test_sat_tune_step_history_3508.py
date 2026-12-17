@@ -142,7 +142,8 @@ class HistoryRecords(Base):
 
     def test_invalid_file_starts_empty(self):
         d = Path(self.tmp.name)
-        for i, bad in enumerate(['{"v":2,"steps":1,"run":1,"sign_flips":0,"last_sign":1,"history":[[0,2.00,2.20]]}',
+        for i, bad in enumerate(['{"v":2,"steps":1,"run":1,"sign_flips":0,"last_sign":1,"history":[[0,2.00,2.20]]}',   # no band_hours
+                                 '{"v":1,"steps":1,"run":1,"sign_flips":0,"last_sign":1,"band_hours":0,"history":[[0,2.00,2.20]]}',
                                  '{"v":1,"steps":1,"run":1,"sign_flips":0,"last_sign":1,"history":[[0,2.00,9.20]]}',
                                  '{"v":1,"steps":1,"run":1,"sign_flips":0,"last_sign":1,"history":[[0,2.00]]}',
                                  '{"v":1,"steps":1,"run":1,"sign_flips":0,"last_sign":1,"history":[' +
@@ -156,16 +157,51 @@ class HistoryRecords(Base):
     def test_file_round_trip_at_the_limits(self):
         d = Path(self.tmp.name)
         steps = [[4294967295, 5.0, 0.1] if i % 2 else [4294967295, 0.1, 5.0] for i in range(16)]
-        text = ('{"v":1,"steps":65535,"run":-127,"sign_flips":65535,"last_sign":-1,"history":[' +
+        text = ('{"v":2,"steps":65535,"run":-127,"sign_flips":65535,"last_sign":-1,"band_hours":65535,"history":[' +
                 ",".join(f"[{a},{o:.2f},{n:.2f}]" for a, o, n in steps) + "]}")
         (d / "lim.steps.json").write_text(text)
         h, _, out, _ = self.hist([], tag="lim")
-        self.assertEqual((h["steps"], h["run"], h["sign_flips"], h["last_sign"]), (65535, -127, 65535, -1))
+        self.assertEqual((h["steps"], h["run"], h["sign_flips"], h["last_sign"], h["band_hours"]), (65535, -127, 65535, -1, 65535))
+        self.assertEqual(h["confidence"], 0.0, "16 alternating steps: stable 0, so confidence 0 however settled")
         self.assertEqual(h["history"], steps)
         line = [l for l in out.splitlines() if l.startswith("HIST ")][-1]
         n = len(re.match(r"HIST (\{.*\}) hw", line).group(1))
         print(f"  widest history text: {n} bytes (buffer 512)")
         self.assertLess(n, 512)
+
+
+class Confidence(Base):
+    """TASK-3516: confidence = settled x stable, from the real satTuneConfidence() through the real glue."""
+
+    def test_settles_after_48_band_hours(self):
+        # 4 raises (cap 0.20) bring the plant to c_true; then hours inside the band are counted, not steps
+        h, *_ = self.hist(hours(3.0, 24) + hours(0.4, 12 + 24))   # 12 to refill the window, then 24 decisions inside the band
+        self.assertEqual(h["steps"], 2)
+        self.assertEqual(h["band_hours"], 25, "the 12th hour after the step is the first decision, then 24 more")
+        self.assertAlmostEqual(h["confidence"], round(25 / 48, 2), places=2, msg="stable 1 (no flip), settled 25/48")
+        h, *_ = self.hist(hours(3.0, 24) + hours(0.4, 12 + 60))
+        self.assertEqual(h["confidence"], 1.0, "48 or more band hours and no flip")
+
+    def test_a_step_resets_settled_and_flips_lower_stable(self):
+        h, *_ = self.hist(hours(3.0, 12) + hours(0.4, 40) + hours(-3.0, 12))
+        self.assertEqual((h["band_hours"], h["confidence"]), (0, 0.0), "a step: settled 0")
+        h, *_ = self.hist(hours(3.0, 12) + hours(-3.0, 12) + hours(3.0, 12) + hours(0.4, 60))
+        self.assertEqual(h["sign_flips"], 2)
+        self.assertAlmostEqual(h["confidence"], 0.0, places=2, msg="3 steps, 2 pairs, both flips: stable 0")
+
+    def test_manual_change_resets_settled(self):
+        h, *_ = self.hist(hours(3.0, 12) + hours(0.4, 40) + ["M:2.0", "S"])
+        self.assertEqual((h["band_hours"], h["confidence"]), (0, 0.0))
+
+    def test_band_hours_survive_a_reboot(self):
+        self.hist(hours(3.0, 12) + hours(0.4, 12 + 17), tag="cboot")   # 18 band hours: file written at 6, 12, 18
+        h, *_ = self.hist([], tag="cboot")
+        self.assertEqual(h["band_hours"], 18)
+
+    def test_log_and_rest_numbers(self):
+        _, _, out, _ = self.hist(hours(3.0, 12) + hours(0.4, 12))
+        c = [l for l in out.splitlines() if l.startswith("SATTUNEC ")]
+        self.assertEqual(c[-1], "SATTUNEC band_hours=1 settled=0.02 stable=1.00 confidence=0.02")
 
 
 @unittest.skipIf(old_source() is None, f"no {OLD_REV} version of SATcontrol.ino")
@@ -191,7 +227,7 @@ class NoBehaviourChange(Base):
 
     @staticmethod
     def strip(text):
-        return [l for l in text.splitlines() if not l.startswith(("SATTUNES ", "HIST "))]
+        return [l for l in text.splitlines() if not l.startswith(("SATTUNES ", "SATTUNEC ", "HIST "))]
 
     def test_identical_output(self):
         for name, toks in self.SCENARIOS.items():

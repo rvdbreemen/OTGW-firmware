@@ -7,7 +7,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-17T19:13:00Z'
-updated_date: '2026-12-17T19:13:00Z'
+updated_date: '2026-12-17T19:37:00Z'
 labels:
   - sat
   - self-tune
@@ -45,6 +45,8 @@ AC4 mutant: the clock-path step sign flipped fails the predicate in both scenari
 Renumbered from TASK-3514 on 2026-12-17: that id was taken on dev by the feature-parity epic (bb974ffad) while this work ran.
 
 The test file is tests/test_sat_tuner_convergence_clock_3515.py (renamed from ..._3514.py with the task id).
+
+2026-12-17: OptionBComparison now also runs option C (converge then slow follow, test-only substitution of the band and step lines in satTuneDecideClock). Numbers for A/B/C are in TASK-3509 notes; test passes (Ran 1 test in 34.9 s, OK).
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
