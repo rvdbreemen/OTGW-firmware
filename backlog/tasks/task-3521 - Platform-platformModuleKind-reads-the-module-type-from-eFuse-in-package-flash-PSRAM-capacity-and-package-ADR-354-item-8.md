@@ -3,9 +3,11 @@ id: TASK-3521
 title: >-
   Platform: platformModuleKind() reads the module type from eFuse (in-package
   flash/PSRAM capacity and package), ADR-354 item 8
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-17T21:53:35Z'
+updated_date: '2026-12-17T22:21:20Z'
 labels:
   - combo
   - hardware
@@ -24,3 +26,9 @@ ADR-354 item 8 (Robert 2026-12-17: 'voeg eFuse uit lezing toe'). First record es
 <!-- AC:BEGIN -->
 - [ ] #1 espefuse summary of each bench module recorded in the task and ADR-354; host test maps those values to the module kinds; device/info shows the eFuse-based model on the bench units
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-17: unit 1 = tests/test_platform_module_kind.py (13 decode cases + reader-position check). Red before the fix: 14/14 fail (module_kind.h missing). Field positions and codes from esptool tool-esptoolpy espefuse/efuse_defs/esp32s3.yaml and esptool/targets/esp32s3.py get_chip_features. The IDF table of framework-arduinoespressif32-libs has no ESP_EFUSE_PSRAM_CAP_3, so the reader uses esp_efuse_read_block(EFUSE_BLK1, ...) at the esptool bit offsets. Open fact: the OTGW32 module part is not documented in the repo; 'ESP32-S3FN4' in OTGW-firmware.h:937 and boards.h:320 came from the size heuristic. The decoder handles both possibilities (in-package flash = 'flash', WROOM-1 N4 = 'bare'); the bench espefuse summary settles it.
+<!-- SECTION:NOTES:END -->
