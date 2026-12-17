@@ -1,7 +1,7 @@
 # anatomy.md
 
-> Auto-maintained by OpenWolf. Last scanned: 2026-11-23T21:24:25.794Z
-> Files: 158 tracked | Anatomy hits: 0 | Misses: 0
+> Auto-maintained by OpenWolf. Last scanned: 2026-12-17T16:07:04.263Z
+> Files: 162 tracked | Anatomy hits: 0 | Misses: 0
 
 ## ../../../../AppData/Local/Temp/
 
@@ -11,6 +11,19 @@
 
 ## ../../../Claude/Projects/Kluis/02-wiki/
 
+
+## ../../../tmp/claude-0/s/207002660105/scratchpad/
+
+- `oursat-report.md` — Our SAT implementation: factual inventory (OTGW firmware 2.0.0-beta.642, branch dev) (~7660 tok)
+- `vt-report.md` — Versatile Thermostat (VTherm) 13.0.0-alpha1 (commit c269d8a): factual analysis (~5361 tok)
+
+## ../../../tmp/claude-0/s/207002660105/scratchpad/report/
+
+- `index.html` — VTherm vs SAT vs OTGW (~6240 tok)
+
+## ../../../tmp/claude-0/s/207002660105/scratchpad/versus/
+
+- `index.html` — SAT in OTGW vs VTherm (~3203 tok)
 
 ## ../OTGW-firmware.wiki/
 
