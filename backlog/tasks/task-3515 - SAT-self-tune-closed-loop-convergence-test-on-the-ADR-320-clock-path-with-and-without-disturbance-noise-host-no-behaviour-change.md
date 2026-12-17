@@ -1,20 +1,20 @@
 ---
-id: TASK-3514
+id: TASK-3515
 title: >-
   SAT self-tune: closed-loop convergence test on the ADR-320 clock path, with
   and without disturbance noise (host, no behaviour change)
 status: Done
 assignee:
   - '@claude'
-created_date: '2026-12-17T18:28:00Z'
-updated_date: '2026-12-17T19:10:00Z'
+created_date: '2026-12-17T19:13:00Z'
+updated_date: '2026-12-17T19:13:00Z'
 labels:
   - sat
   - self-tune
   - test
 dependencies: []
 priority: medium
-ordinal: 1419000
+ordinal: 1438000
 ---
 
 ## Description
@@ -41,6 +41,10 @@ AC2 noise-free, TASK-1883 predicate holds on the clock path: raise_1.0_to_1.8 fi
 AC3 noise measurement (c_true 1.8, start 1.0, 120 days, outside 0 +- 3 C daily sine, seeds 1-5, an hourly random heat disturbance uniform in +-amp K/h added to the room). amp 0.0 and 0.1: 4 steps, 0 flips, settles (tail-30-day sd 0.000) in all 5 seeds. amp 0.2: 4 of 5 seeds settle; seed 5 has 6 steps, 2 flips, tail range [1.64,1.81]. amp 0.4: no seed settles: 22-38 steps, 14-26 flips, 8-16 steps in the last 60 days, longest same-direction run 4-5, tail-30-day range about 1.58-2.03 (sd 0.058-0.101); the final value is inside the band tolerance (0.20) in all 5 seeds. Reading: the tuner does not diverge, it hunts in a limit cycle of about +-0.2 around c_true once the hourly disturbance is large enough to push the 12-hour day-part median E past the 1.0 C band. Noise floor: the threshold sits between 0.2 and 0.4 K/h on this plant (K 0.1/h, PI Kp 4 Ki 0.4); what limits the number is the 12-hour window and the 0.05 minimum / 0.20 cap step. How large real disturbances are is not known from this model: field data from TASK-3508's step history decides whether this matters on real houses.
 
 AC4 mutant: the clock-path step sign flipped fails the predicate in both scenarios (raise: final 0.10, first move away; lower: final 5.00, first move away).
+
+Renumbered from TASK-3514 on 2026-12-17: that id was taken on dev by the feature-parity epic (bb974ffad) while this work ran.
+
+The test file is tests/test_sat_tuner_convergence_clock_3515.py (renamed from ..._3514.py with the task id).
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

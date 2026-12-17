@@ -4,6 +4,7 @@ title: 'SAT: timed target override that returns to the preset after a set durati
 status: To Do
 assignee: []
 created_date: '2026-12-17T16:15:00Z'
+updated_date: '2026-12-17T18:41:00Z'
 labels:
   - sat
   - feature
@@ -25,3 +26,9 @@ Lesson from VTherm 13.0.0-alpha1: a timed preset (force a preset for N minutes, 
 - [ ] #2 If added: arbitration with preset, preset_sync, follow_thermostat, window and frost guard specified in the plan and covered by host tests (expiry restores the right target in each case, reboot during an override)
 - [ ] #3 If added: remaining override time visible in the web UI and published on MQTT/REST, with HA discovery for it
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Part of the feature-parity epic TASK-3514 (2026-12-17): this task closes a VTherm 13.0 / SAT 5.1.0 parity gap and counts toward re-scoring the comparison tables.
+<!-- SECTION:NOTES:END -->

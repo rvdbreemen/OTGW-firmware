@@ -6,6 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-17T16:15:00Z'
+updated_date: '2026-12-17T18:41:00Z'
 labels:
   - sat
   - self-tune
@@ -28,3 +29,9 @@ Lesson from VTherm 13.0.0-alpha1 auto-TPI: a geometric update Kint*=ratio^(1/(w+
 - [ ] #2 Answer (or SD-AUTO decision after 24 h) recorded in the register before implementation
 - [ ] #3 If B or C: implemented with a superseding or amending ADR, host test showing the old schedule wanders and the new one settles on the TASK-1883 plant model, and a bench soak line in the build ledger
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Part of the feature-parity epic TASK-3514 (2026-12-17): this task closes a VTherm 13.0 / SAT 5.1.0 parity gap and counts toward re-scoring the comparison tables.
+<!-- SECTION:NOTES:END -->

@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-17T16:11:00Z'
-updated_date: '2026-12-17T17:50:00Z'
+updated_date: '2026-12-17T18:41:00Z'
 labels:
   - sat
   - integration
@@ -47,4 +47,6 @@ Conclusion: yes. valves_open=0 ends a burn at once (CS=10 puts the flame out bef
 VTherm check (c269d8a): for over_switch the boiler's active-device count follows the switch's observed state (underlyings.py:492-496), so the central boiler toggles with every TPI on/off phase; for over_valve a device is active while the opening exceeds the threshold (underlyings.py:1531-1536), so no per-cycle toggling. The activation delay applies to switching on only (feature_central_boiler_manager.py:266-272); switching off is immediate (:274-291).
 
 Draft question for Sergeant D (to be queued in docs/sat/decisions/open-questions.md by the coordinator; the decisions submodule is not available in this session): 'When an outside system (for example a room controller like Versatile Thermostat) closes all valves through sat/valves_open while the burner is lit, SAT now stops the burner at once. In a simulation an on/off room controller with a 5-minute cycle gave burns of 60 s and 11 starts per hour, past our 180 s minimum burn and our 3-4 starts per hour. Options: A) keep it, document it, and advise valve-based room control and a long activation delay; B) valves_open=0 waits for the 180 s minimum burn like the tolerance band does; C) count valves_open starts against the PWM start limit and hold CH off until a start is allowed; D) B plus a delay before a valves_open 0->1 start. Recommendation: D, because it keeps both protections that already exist for SAT's own decisions and costs at most 180 s of heat into closed valves (the bypass valve of the boiler must carry it).'
+
+Part of the feature-parity epic TASK-3514 (2026-12-17): this task closes a VTherm 13.0 / SAT 5.1.0 parity gap and counts toward re-scoring the comparison tables.
 <!-- SECTION:NOTES:END -->

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""TASK-3514: closed-loop convergence of the SAT heating curve self-tune on the ADR-320 CLOCK path.
+"""TASK-3515: closed-loop convergence of the SAT heating curve self-tune on the ADR-320 CLOCK path.
 
 tests/test_sat_tuner_convergence.py (TASK-1883) has no clock, so the tuner it drives takes the clockless ADR-260 path (fixed 0.05,
 reason no_clock_legacy). On the device a set clock sends every decision through satTuneDecideClock() (ADR-320: day-part balanced
@@ -15,7 +15,7 @@ and report how the coefficient moves: steps, sign flips, the longest same-direct
 are a measurement for TASK-3508/TASK-3509, not a pass/fail on settling: the only assertion there is that the tuner never leaves
 the setting range and stays on the clock path.
 
-Run: python tests/test_sat_tuner_convergence_clock_3514.py
+Run: python tests/test_sat_tuner_convergence_clock_3515.py
 """
 import os
 import re
