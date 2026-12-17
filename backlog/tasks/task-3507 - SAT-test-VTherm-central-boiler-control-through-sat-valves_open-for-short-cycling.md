@@ -6,6 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-17T16:11:00Z'
+updated_date: '2026-12-17T16:15:00Z'
 labels:
   - sat
   - integration
@@ -28,3 +29,9 @@ VTherm 13.0.0-alpha1 (c269d8a) switches a central boiler with an HA service call
 - [ ] #3 If it can: one question to Sergeant D (options: A keep as is and document VTherm activation delay as the mitigation, B make valves_open=false respect minimum burn, C rate-limit valves_open transitions), recorded in open-questions.md, answered or SD-AUTO decided, before any code change
 - [ ] #4 A user-facing note in the docs on coupling VTherm to SAT (topics, activation delay, over_valve preferred), matching the outcome
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-17: add option D to the AC3 question: an activation delay on valves_open false->true before SAT starts the burner (VTherm waits for valves to open, feature_central_boiler_manager.py:266-269), so the boiler does not start into a closed circuit.
+<!-- SECTION:NOTES:END -->

@@ -1,0 +1,27 @@
+---
+id: TASK-3510
+title: 'SAT: timed target override that returns to the preset after a set duration'
+status: To Do
+assignee: []
+created_date: '2026-12-17T16:15:00Z'
+labels:
+  - sat
+  - feature
+  - needs-maintainer-ok
+dependencies: []
+priority: low
+ordinal: 1415000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Lesson from VTherm 13.0.0-alpha1: a timed preset (force a preset for N minutes, then restore) and an optional 'manual override duration' that turns a manual target change into a timed override (feature_timed_preset_manager.py:36-37, 58, 76, 165-236). In our firmware a target set over MQTT (sat/target, sat/climate_target), REST or the web UI stays in force until the next change; no expiry was found (grep of SATtypes.h). Most useful for users who run SAT without Home Assistant. Product decision for Robert (needs-maintainer-ok): whether to add it, default duration, and how it interacts with presets, preset_sync, follow-thermostat, window handling and the frost guard. No change to how SAT controls the boiler, only to which target is active.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 Robert's decision recorded verbatim with message id: add or not, default duration, scope (web UI, MQTT, REST, HA climate entity)
+- [ ] #2 If added: arbitration with preset, preset_sync, follow_thermostat, window and frost guard specified in the plan and covered by host tests (expiry restores the right target in each case, reboot during an override)
+- [ ] #3 If added: remaining override time visible in the web UI and published on MQTT/REST, with HA discovery for it
+<!-- AC:END -->
