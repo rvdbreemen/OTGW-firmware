@@ -4,11 +4,11 @@ title: >-
   Run scripts/check_done_gate.py on a staged Done status (commit-msg or
   pre-commit); the exempt form for housekeeping closes is a policy choice for
   Robert
-status: In Review
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-17T05:59:51Z'
-updated_date: '2026-12-17T09:10:49Z'
+updated_date: '2026-12-17T13:03:02Z'
 labels:
   - process
 milestone: 2.1.0
@@ -28,7 +28,7 @@ Source: retro OTGW-field-data/_retro/2026-12-17.md finding 5. The waiver form dr
 - [x] #1 Hook: a staged task file whose status changes to Done and that holds an open AC with an old-form waiver line is refused with the line quoted; red on the old hook, green with a form-correct line
 - [x] #2 A staged Done status with every AC ticked passes; a staged edit that does not change the status to Done does not run the check; the runs are shown
 - [x] #3 The exempt 'Superseded:' form is implemented only after Robert's own sentence on it is quoted in the task notes (DM id or interactive HH:MM); until then the hook has no exempt form and the notes say so
-- [ ] #4 python scripts/run_tests.py shows no new failure; the Final Summary names what was not verified
+- [x] #4 python scripts/run_tests.py shows no new failure; the Final Summary names what was not verified
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -44,3 +44,13 @@ WARN count for the TASK-3416 check, measured 2026-12-17 on this tree with the ne
 
 NOT verified: a real commit in the main tree through the live hook (the tests use a scratch repo with the same hook and script); the full run_tests.py sweep was not run (diff touches only scripts, tests, docs; coordinator decision for such diffs); no commit has yet used the Superseded form for real.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Sweep evidence (AC4): full python scripts/run_tests.py -j 2 on a fresh worktree at origin/dev ef2ac90fd, run sweep_ef2ac90fd_2026-12-17, 2026-12-17 12:27 to 13:59: files 572, passed 570, failed 0, timeout 0, skipped 2 (test_sat_classifier_parity, test_stream_real_cbuf), 5544.7 s. tests/test_done_gate_3497.py ran in it: 12 tests PASS.
+
+Not shown: no unit or bench run; the live pre-commit hook was not exercised by a real Done commit beyond the host tests; red-on-old was shown earlier in this task, not re-run in the sweep. Code: tooling, no beta.
+
+Limit of the sweep evidence: the run base ef2ac90fd does NOT contain the TASK-3269 src change (0811b1800); no red-on-old, no live-hook push, no unit run, host only.
+<!-- SECTION:FINAL_SUMMARY:END -->
