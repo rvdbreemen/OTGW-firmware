@@ -8,7 +8,7 @@ status: In Review
 assignee:
   - sat-minstart
 created_date: '2026-12-04T21:48:00Z'
-updated_date: '2026-12-17T11:08:26Z'
+updated_date: '2026-12-17T12:33:32Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -63,4 +63,8 @@ Moved to In Review 2026-12-17 under Robert's rule (interactive 08:45): code land
 Deliberately NOT floored, still open for Sergeant D (entries 672, 676, 677; TASK-3453): the no-return start-up window in PWM (return temperature unknown after boot, entry 263) and the same in continuous mode. Tests pin that a previous CS 20 comes back unchanged there.
 
 Evidence (this session, 2026-12-17, wt-3269): tests/test_sat_min_start_setpoint_3269.py 37 tests OK on the fix; on the old origin/dev SATcontrol.ino (OTGW_SAT_INO) 6 FAIL (red); six mutants (drop each of the three floors, drop the flame guard, drop the user-value floor, drop the cold-setpoint floor) each FAILED (1, 4, 1, 1, 5, 3 failures). All 156 tests/test_sat_*.py one at a time: pass, except test_sat_pwm_override.py which had two tests asserting the old keep-previous-CS behaviour; both changed to entry 672 (test_start_tick_protection_off_floors_the_previous_cs_before_the_flame, test_solar_offset_lowers_the_requested_setpoint_before_the_mode_step) and the file is 84/84 OK. python evaluate.py --quick: 106 passed, 0 failed. python scripts/run_tests.py -j 2 at base 9139d5d14: 571 files, 569 passed, 0 failed, 0 timeout, 2 skipped. Not run: the combined esp32-combo build, any hardware or bench.
+
+2026-12-17 PUSHED to origin/dev as 0811b1800 (the plumbing rebase of 074f9476c onto ef2ac90fd; git diff of src/ and tests/ between the two is empty; the soaked beta.642 image carries githash 074f947). Bench (otgw-bench-tester, unit .63, beta.642+074f947, 12:29 to 13:30, reported by the coordinator): bootcount flash+2 and constant, crashlog false, 0 poll errors, the SAT simulation ran 3 cycles. Stated plainly: the entry-672 pre-flame floor is proven on HOST tests of the real SATcontrol.ino code only; the bench run shows that the build boots and runs 60 minutes clean, it does NOT show the 3269 fix on hardware.
+
+Open observations from that bench run, cause NOT established: one HTTP 503 on the first SAT GET (rest_503 0 to 1) and lost_cut 0 to 7 on remote telemetry. No AC of TASK-3269 is closed or ticked on these two; the TASK-3499 instrumentation (hd_min_* device/info fields) is the way to learn more about the 503.
 <!-- SECTION:NOTES:END -->
