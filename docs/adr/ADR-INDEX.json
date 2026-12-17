@@ -14748,8 +14748,8 @@
       "title": "SAT tolerance band: a heat pump's CH burn runs 600 s before a band stop (amends ADR-250 and ADR-253)",
       "path": "ADR-343-sat-tolerance-band-a-heat-pump-s-ch-burn-runs-600-s-before-a-band-stop-amends-adr-250-and-adr-253.md",
       "format": "canonical",
-      "status": "Proposed",
-      "date": "2026-12-11",
+      "status": "Accepted",
+      "date": "2026-12-17",
       "decision_summary": "For a heat pump a tolerance band stop takes effect only after the running CH burn has lasted 600 s; for every other h...",
       "topics": [
         "ch enable bit",
@@ -14786,7 +14786,7 @@
           "Take the band wait and the PWM ON phase hold from one figure, so the two cannot drift apart again."
         ],
         "must_not": [
-          "Must not change the flame-on anchors, the 600 s minimum CH-off of ADR-253, the ignition wait, or any stop path other than the band.",
+          "Must not change the flame-on anchors, the 600 s minimum CH-off of ADR-253 or the ignition wait. This ADR does not change any stop path other than the band; the cold cutoff of a heat pump is a separate decision (entries 667 and 669).",
           "Must not add a setting or a REST or MQTT (message broker) field for the band times (as ADR-250 and ADR-253).",
           "Must not let the minimum burn end a band pause that is already running (entry 659): once the band has turned CH off, only demand ends the pause, after the 600 s minimum CH-off."
         ],
@@ -14812,8 +14812,12 @@
       "metadata": {
         "binding": false,
         "gate": null,
-        "documents_shipped": false,
-        "verified_in": [],
+        "documents_shipped": true,
+        "verified_in": [
+          "src/OTGW-firmware/SATcontrol.ino:satBandWaitsForMinBurn",
+          "tests/test_sat_cold_cut_min_burn.py",
+          "commit:569cf1a7c"
+        ],
         "supersedes": [],
         "superseded_by": null
       }
