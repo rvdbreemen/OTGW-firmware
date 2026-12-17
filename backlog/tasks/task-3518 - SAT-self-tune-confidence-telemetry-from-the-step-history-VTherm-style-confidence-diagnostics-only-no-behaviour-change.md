@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-17T21:15:00Z'
-updated_date: '2026-12-17T21:19:00Z'
+updated_date: '2026-12-17T21:24:00Z'
 labels:
   - sat
   - self-tune
@@ -46,4 +46,6 @@ AC2 open: REST/MQTT output is compiled and documented (docs/api/MQTT.md, README.
 Renumbered from TASK-3516 on 2026-12-17 (merge of origin/dev): dev gave TASK-3516 to another task while this work ran. Code comments, tests and docs now say TASK-3518; older notes in TASK-3508/3509 and the coordinator handoff still say TASK-3516.
 
 2026-12-17 PR #720 review (Codex, comment 4969282655): a manual coefficient change kept band_hours and confidence when no tuner step had happened yet (run 0), because the reset only ran when run != 0. Reproduced: new test Confidence.test_manual_change_resets_settled_without_any_step failed on the old code with (band_hours, confidence) (61, 1.0) instead of (0, 0.0). Fix in SATcontrol.ino: reset and save when run != 0 or bandHours != 0. test_sat_tune_step_history_3508.py all classes OK, test_sat_curve_selftune.py OK, build 2.0.0-beta.646 exit 0 (app 2309616 B, +16), evaluate --quick 0 FAIL.
+
+2026-12-17 second PR #720 review finding (Codex, comment 4969363500): a manual coefficient change while self-tune or SAT was off kept band_hours and confidence, because the off and restart paths of satCurveTuneService() drop _sat_tuneManualPending before the reset. Reproduced: Confidence.test_manual_change_while_the_tuner_is_off_resets_settled failed on 1d2301a12 with (61, 1.0). Fix: a separate _sat_tuneHistManualPending, handled at the top of the service before the off path; only set once the service has run, so the boot settings load (default to stored coefficient) does not wipe the history (test_boot_settings_load_keeps_the_history, passes on old and new). Edge left: a manual change made while simulation is on resets the simulation history, not the real one. All step-history classes OK, test_sat_curve_selftune OK, build 2.0.0-beta.647 exit 0 (app 2309664 B), evaluate --quick 0 FAIL.
 <!-- SECTION:NOTES:END -->

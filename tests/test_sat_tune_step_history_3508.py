@@ -69,8 +69,8 @@ class Base(unittest.TestCase):
         d = Path(self.tmp.name)
         env = dict(os.environ, SATTUNE_FILE=str(d / f"{tag}.json"), SATTUNE_HIST_FILE=str(d / f"{tag}.steps.json"))
         pre = []
-        while tokens and re.match(r"(C|sim|int):", tokens[0]):
-            pre.append(tokens[0])
+        while tokens and re.match(r"(C|sim|int|boot):", tokens[0]):   # boot:M:x = the settings load before the first service
+            pre.append(tokens[0][5:] if tokens[0].startswith("boot:") else tokens[0])
             tokens = tokens[1:]
         r = subprocess.run([str(exe or self.exe)], input="\n".join(pre + ["S"] + tokens), capture_output=True, text=True,
                            check=True, env=env)
@@ -203,6 +203,23 @@ class Confidence(Base):
         self.assertEqual((h["band_hours"], h["confidence"]), (0, 0.0), "the old confidence describes another coefficient")
         h, *_ = self.hist([], tag="nostep2")
         self.assertEqual(h["band_hours"], 0, "the reset is persisted")
+
+    def test_manual_change_while_the_tuner_is_off_resets_settled(self):
+        # PR #720 review (Codex): the change lands while the tuner is off; the old confidence must not come back on tune:1
+        pre = hours(0.4, 12 + 60)
+        h, *_ = self.hist(pre + ["tune:0", "S", "M:2.5", "S", "tune:1", "S"], tag="off")
+        self.assertEqual((h["band_hours"], h["confidence"]), (0, 0.0))
+        h, *_ = self.hist([], tag="off")
+        self.assertEqual(h["band_hours"], 0, "the reset is persisted")
+        h, *_ = self.hist(pre + ["sat:0", "S", "M:2.5", "S", "sat:1", "S"], tag="satoff")
+        self.assertEqual((h["band_hours"], h["confidence"]), (0, 0.0), "also with SAT itself off")
+
+    def test_boot_settings_load_keeps_the_history(self):
+        # the boot settings load changes the coefficient from its default before the first service pass: no manual change
+        self.hist(hours(0.4, 12 + 60), tag="boot")
+        h0, *_ = self.hist([], tag="boot")
+        h, *_ = self.hist(["boot:M:2.5"], tag="boot")
+        self.assertEqual(h["band_hours"], h0["band_hours"])
 
     def test_band_hours_survive_a_reboot(self):
         self.hist(hours(3.0, 12) + hours(0.4, 12 + 17), tag="cboot")   # 18 band hours: file written at 6, 12, 18
