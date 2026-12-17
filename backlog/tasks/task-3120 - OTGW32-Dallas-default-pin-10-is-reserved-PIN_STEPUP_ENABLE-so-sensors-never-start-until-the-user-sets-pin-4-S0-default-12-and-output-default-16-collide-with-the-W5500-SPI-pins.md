@@ -8,7 +8,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-27T08:20:00Z'
-updated_date: '2026-12-10T19:37:34Z'
+updated_date: '2026-12-17T07:20:25Z'
 labels:
   - hardware
   - bug
@@ -89,5 +89,5 @@ otgw-architect verification 2026-11-27 21:xx (D-class triage): kept. Host tests 
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
-All four ACs ticked with evidence in the notes: OTGW32 board defaults (Dallas pin 4, S0 pin 5, no GPIO output), host test red on the old defaults and green on the new, migration only for a reserved or colliding 1.x default, docs ch11 section 11.6 (en, nl) and PINOUT.md. Code on dev, first in v2.0.0-beta.474. Nothing open, nothing forced.
+All four ACs ticked, evidence per AC from notes and files, nothing re-run today (2026-12-17). AC1 board defaults (OTGW32 Dallas 4, S0 5, no GPIO output): code commits f0ab8bfd5 and 10c258e91, both ancestors of origin/dev, first in v2.0.0-beta.474 (backlog audit 2026-12-10); bench .76 flash of beta.474 showed gpiosensorspin 10 to 4 and s0counterpin 12 to 5, nothing else (note of 2026-11-27). AC2 host test red on the old defaults, green on the new: architect verification 2026-11-27 quotes tests/test_board_defaults_3120.py 3 passed, tests/test_legacy_pin_defaults.py 3 passed, tests/test_s0_sensors_pin_collision_3120.py 2 passed (the files still exist at origin/dev ddedd22bf). AC3 migration only for a reserved or colliding 1.x default, value-based per board map: same code commits and tests, wording record of 2026-11-29 and the AC3 wording note of otgw-poc-dev. AC4 docs: docs/hardware/PINOUT.md line 90 at origin/dev ddedd22bf states Dallas 4, S0 5, GPIO output not available, has_output_pin false, which resolves the 2026-11-27 contradiction the architect named; ch11 section 11.6 en and nl were checked by otgw-docs and the architect in the notes, not re-read today. NOT re-run today: the three host tests, any build, any hardware run; the S0 pulse counting on GPIO 5 is untested with an S0 meter (PINOUT.md says so). Nothing forced, no waiver.
 <!-- SECTION:FINAL_SUMMARY:END -->

@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-12T12:48:57Z'
-updated_date: '2026-12-16T12:34:19Z'
+updated_date: '2026-12-17T07:21:49Z'
 labels: []
 milestone: 2.0.0
 dependencies: []
@@ -16,7 +16,7 @@ ordinal: 1320000
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-Option B of the CI build offload memo (OTGW-field-data/_comms/ci_build_offload_memo_2026-12-12.md, step 2 and 3). Robert 2026-12-12: yes to a throwaway branch with a CI workflow, two runs, then delete (DM 1581290132735004703); direction B (DM 1581288694428598303). One new workflow file triggered only by push on ci-proof/** runs ./build.sh on ubuntu-latest. Pass if the full build/ file set appears and the githash in the zip name equals the commit. No secrets, no release, no tag, no new cache save, no local build.
+Option B of the CI build offload memo (OTGW-field-data/_comms/ci_build_offload_memo_2026-12-12.md, step 2 and 3). Robert 2026-12-12: yes to a throwaway branch with a CI workflow, two runs, then delete (DM 1581290132735004703); direction B (DM 1581288694428598303). One new workflow file triggered only by push on the proof branch lane/ci-proof-3435 runs ./build.sh on ubuntu-latest. Pass if the full build/ file set appears and the githash in the zip name equals the commit. No secrets, no release, no tag, no new cache save, no local build.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria
@@ -25,7 +25,7 @@ Option B of the CI build offload memo (OTGW-field-data/_comms/ci_build_offload_m
 - [ ] #2 Run 1 (cold) green: build.sh exit 0, full build/ set plus SHA256SUMS uploaded as an artifact with retention-days 3; duration per step recorded
 - [ ] #3 Run 2 (empty commit push) green; cold vs warm duration recorded
 - [ ] #4 File list of the CI artifact compared with a local build of the same commit (names and sizes); hashes expected to differ (build stamps date and time); githash in the zip name equals the pushed commit
-- [ ] #5 Remote branch ci-proof/** and the worktree deleted; run logs and artifact list kept in OTGW-field-data
+- [ ] #5 Remote branch lane/ci-proof-3435 and the worktree deleted; run logs and artifact list kept in OTGW-field-data
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -88,4 +88,6 @@ Peak RAM on the runner, artifact quota, whether evaluate-type gates should run o
 2026-12-16, standing rule from Robert as relayed by the coordinator (interactive, today; recorded in OTGW-field-data/_comms/pipeline_analysis_2026-12-16.md, 'Robert's decisions'; this is the coordinator's wording, not Robert's verbatim words, so the coordinator adds his quote here when available): lane/** branches may be pushed to the public repository and Robert manages it; every lane branch is deleted after it has landed; no register content on a branch, only the pointer; the coordinator reports each push. For lane/** branches only this standing rule REPLACES the part of AC 1 that reads 'coordinator saw the file and diff stat before the push' (the plan step 1 of the same wording likewise); the rest of AC 1 (the workflow file is the only changed file) stays, and pushes to dev, main and release branches are not covered. Agent: Claude (otgw-architect), 2026-12-16.
 
 2026-12-16, CORRECTION of the note above (an append, because notes cannot be replaced without losing the older ones): the standing rule is now recorded in Robert's own words, which replace the coordinator's wording of that note. Robert, interactive in the coordinator session, 2026-12-16 (no clock time), his words verbatim: "Ja, lane/** mag, ik beheer het (Recommended)". The content as the coordinator reported it stays the reading: lane/** branches may be pushed to the public repository; each lane branch is deleted after landing; no register content on a branch, only the pointer; the coordinator reports each push; for lane/** only this replaces the part of AC 1 that reads 'coordinator saw the file and diff stat before the push'. At commit time this copy of the task file is rebased onto the then-current file on origin/dev plus the edits in the main tree (diff the two first, keep both), per the coordinator. Agent: Claude (otgw-architect), 2026-12-16.
+
+2026-12-17 otgw-dev, RENAME of the proof branch, Robert interactive 08:17 (CLI, relayed by the coordinator), his words: hernoem 3435. Reason: Robert standing push permission covers only lane/** branches, so the throwaway proof branch is now named lane/ci-proof-3435 and not ci-proof/**. Changed in this task: the description (workflow trigger text) and AC5. The workflow file name .github/workflows/ci-proof-build.yml in AC1 is a file name, not a branch, and stays. The notes of 2026-12-12 and 2026-12-16 keep the old name ci-proof/TASK-3435-20261212 because it is the historical name of the branch the first proof ran on (run ids 48977516629 and 48978094746); that branch is not the one to push now. Not created: the workflow file, any branch, any push. Sign 2026-12-17
 <!-- SECTION:NOTES:END -->
