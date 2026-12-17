@@ -98,6 +98,13 @@ def build_cpp(src: str) -> str:
     f = src.find("static float satMinStartFloor(")
     if f != -1:
         hold += "\n" + src[f:src.index("\n}\n", f) + 3]
+    # TASK-3269 (entry 672): the pre-flame floor of the branches without a hold, and the carry variable the tick reads
+    g = src.find("static float _sat_carryUnfloored")
+    if g != -1:
+        hold += "\n" + src[g:src.index("\n", g) + 1]
+    h2 = src.find("static float satPreFlameCarryFloor(")
+    if h2 != -1:
+        hold += "\n" + src[h2:src.index("\n}\n", h2) + 3]
     call = "satContinuousSetpoint(req, prev)" if new else "satApplyContinuous(req, prev)"
     return STUBS.replace("@CONST@", const).replace("@HOLD@", hold).replace("@SPAN@", span).replace("@CALL@", call)
 

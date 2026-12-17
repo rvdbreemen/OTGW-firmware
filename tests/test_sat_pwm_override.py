@@ -83,7 +83,8 @@ static int g_csSent = 0; static float g_csLast = 0;
 static uint32_t millis() { return g_ms; }
 static bool satIsFlameOn() { return g_flame; }
 static float satGetFlowTemp() { return g_flow; }
-static float satApplyContinuous(float p, float /*previousCS*/) { return 1000.0f + p; }   // marker value: "the continuous setpoint was sent"
+static float g_contRet = -1.0f;   // TASK-3269: >= 0 makes the stub return this value (a continuous CS below the pre-flame floor)
+static float satApplyContinuous(float p, float /*previousCS*/) { return g_contRet >= 0.0f ? g_contRet : 1000.0f + p; }   // marker value: "the continuous setpoint was sent"
 static float satContinuousSetpoint(float p, float c) { return satApplyContinuous(p, c); }   // TASK-1924 Part 2: outside the 60 s start-up window
 void satPwmReset();                                                 // defined later in the cut block (the .ino gets Arduino prototypes)
 static float satGetReturnTemp() { return g_ret; }
@@ -788,8 +789,10 @@ class SatPwmOverride(unittest.TestCase):
     def test_hold_above_the_cold_setpoint_is_unchanged(self):
         self.assertEqual(float(self.run_sc("start", 1, 28.2, 20.0)["cs"]), 38.0)   # 20 + 18
 
-    def test_start_tick_protection_off_keeps_previous_cs(self):
-        self.assertEqual(float(self.run_sc("start", 0)["cs"]), 28.0)
+    def test_start_tick_protection_off_floors_the_previous_cs_before_the_flame(self):
+        # TASK-3269, entry 672 (Q-MINSP3 A): the previous CS 28.0 is below the cold setpoint 28.2, so the pre-flame floor lifts it to 28.2
+        # (it kept 28.0 before the entry; the floor and the flame-on end are proven in tests/test_sat_min_start_setpoint_3269.py)
+        self.assertEqual(float(self.run_sc("start", 0)["cs"]), 28.2)
 
     def test_hold_after_ignition_keeps_return_plus_offset(self):
         self.assertEqual(float(self.run_sc("hold", 1)["cs"]), 48.0)
@@ -849,7 +852,8 @@ class SatPwmOverride(unittest.TestCase):
             self.skipTest("HEAD has no requested-setpoint segment")
         # TASK-2993 (entry 437): live flow 47.2 gives the legacy duty (the seeded BT set it before)
         no_solar, solar = self.run_sc("tick", 0, 0, 35, 47.2), self.run_sc("tick", 0, 1, 35, 47.2)
-        self.assertEqual((float(no_solar["cs"]), no_solar["req"]), (28.0, "1"))
+        # TASK-3269 (entry 672): protection off, flame not lit: the previous CS 28 is floored to the cold setpoint 28.2
+        self.assertEqual((float(no_solar["cs"]), no_solar["req"]), (28.2, "1"))
         self.assertEqual((float(solar["cs"]), solar["req"]), (10.0, "0"))
 
     def test_refresh_after_hold_has_no_solar_term(self):

@@ -1299,6 +1299,27 @@ static float satMinStartFloor(float cs, float maxSetpoint)
   return cs;
 }
 
+// TASK-3269 (Sergeant D entry 672, Q-MINSP3 answered A, 2026-12-16): the three pre-flame branches WITHOUT a start hold get the same floor as the
+// hold paths: the higher of the cold setpoint and the user's minimum start setpoint (entries 640, 561). They are: PWM idle without a flow
+// temperature (satApplyPWM, hands over to the continuous setpoint), the PWM ON phase with overshoot protection off (keeps the previous CS), and
+// continuous mode with overshoot protection off. Unlike satMinStartFloor() the value coming in is a request or a previous CS that can lie below the
+// cold setpoint, so the cold setpoint is part of the floor, and the floor only ever RAISES the value (a CS above the ceiling is left to the
+// caller's clamp). It is applied only while the flame is off, with heating wanted and no hot water, so the cold cutoff (CS 10), the PWM OFF
+// phase (CS 10) and hot water are never lifted (entries 12, 596, AC3). The two no-return start-up situations (entry 263: :1755 and :2650) are NOT
+// here: they stay open for Sergeant D (entries 672, 676, 677).
+// The floor ends at flame-on (entry 596): the value BEFORE the lift is kept in _sat_carryUnfloored and the tick stores THAT as the previous CS, so
+// the floor is not carried into the flame-on ticks that keep or clamp against the previous CS. 0 = nothing was lifted this call.
+static float _sat_carryUnfloored = 0.0f;
+static float satPreFlameCarryFloor(float cs, float maxSetpoint)
+{
+  float floorCs = satGetColdSetpoint();
+  if (floorCs < settings.sat.fMinStartSetpoint) floorCs = settings.sat.fMinStartSetpoint;
+  if (floorCs > maxSetpoint) floorCs = maxSetpoint;
+  if (cs >= floorCs) return cs;
+  _sat_carryUnfloored = cs;
+  return floorCs;
+}
+
 // Modulation-suppression setpoint of the PWM ON phase after the hold: the latest flow temperature minus fModSupOffset,
 // clamped to MINIMUM..max, as thermo-nova (heating_control.py:435-441). Sergeant D entry 383 (TASK-1990): no 2 minute
 // flow average anywhere; the 180 s flame-on rule (entry 275) covers the light-off. Used by the 30 s control tick, the
@@ -1732,10 +1753,14 @@ static bool satPwmDrivesSetpoint(float pidOutput)
 static float satApplyPWM(float pidOutput, bool scheduleDone = false)
 {
   state.sat.bModSuppressed = false;   // true only on the last return below: the PWM ON phase that suppresses modulation (entry 267, Q-TW-2)
+  _sat_carryUnfloored = 0.0f;         // TASK-3269: set again by satPreFlameCarryFloor() when it lifts a value
   const float prevCS = (_sat_lastControlCS > SAT_MIN_SETPOINT) ? _sat_lastControlCS : pidOutput;
   if (!scheduleDone) satPwmSchedule(pidOutput);
   if (satGetFlowTemp() <= 0.0f) {
-    return satApplyContinuous(pidOutput, _sat_lastControlCS);   // PWM idle without a flow temperature (heating_control.py:149-150)
+    const float contCS = satApplyContinuous(pidOutput, _sat_lastControlCS);   // PWM idle without a flow temperature (heating_control.py:149-150)
+    // TASK-3269 (entry 672): before the flame, with heating wanted and no hot water, the same pre-flame floor as the hold paths
+    if (!state.sat.bDhwActive && pidOutput > satColdThreshold() && !satIsFlameOn()) return satPreFlameCarryFloor(contCS, satGetMaxSetpoint());
+    return contCS;
   }
   if (state.sat.bDhwActive || pidOutput <= satColdThreshold()) {
     return prevCS;
@@ -1746,7 +1771,8 @@ static float satApplyPWM(float pidOutput, bool scheduleDone = false)
   }
   // Without overshoot protection the ON phase has no override (no ignition hold, no suppression): it keeps the previous CS, as
   // thermo-nova does (heating_control.py:385). After an OFF phase prevCS is the requested setpoint (the 10 is not kept).
-  if (!settings.sat.bOvershootProtection) return prevCS;
+  // TASK-3269 (entry 672): before the flame lights this keep-the-previous-CS branch gets the pre-flame floor too; after flame-on it keeps prevCS.
+  if (!settings.sat.bOvershootProtection) return satIsFlameOn() ? prevCS : satPreFlameCarryFloor(prevCS, satGetMaxSetpoint());
   const float maxSetpoint = satGetMaxSetpoint();
   if (!satIsFlameOn()) {                                          // waiting for ignition (also the ON-start tick)
     // No-return start-up window (TASK-1412.12, entry 263): the return temperature is not known yet (no MsgID 28 answer this boot, no
@@ -2644,6 +2670,7 @@ static float satApplyContinuous(float pidOutput, float previousCS)
 // PWM only (:224-225); in continuous mode with the flame off it sends the request (:476-482): a deliberate deviation.
 static float satContinuousSetpoint(float pidOutput, float previousCS)
 {
+  _sat_carryUnfloored = 0.0f;         // TASK-3269: set again by satPreFlameCarryFloor() when it lifts a value
   const bool startRule = settings.sat.bOvershootProtection && !state.sat.bDhwActive && pidOutput > satColdThreshold();
   if (startRule && !satIsFlameOn()) {
     // No return temperature yet at boot and not (yet) a no-return boiler: no hold, as the PWM start (it keeps the previous CS)
@@ -2664,6 +2691,10 @@ static float satContinuousSetpoint(float pidOutput, float previousCS)
       return (pidOutput > follow) ? pidOutput : follow;
     }
   }
+  // TASK-3269 (entry 672): continuous mode with overshoot protection off has no start rule and no hold; before the flame, with heating wanted and no
+  // hot water, it gets the same pre-flame floor as the hold paths. With protection on and no return temperature (entry 263, :2650) it does not.
+  if (!settings.sat.bOvershootProtection && !state.sat.bDhwActive && pidOutput > satColdThreshold() && !satIsFlameOn())
+    return satPreFlameCarryFloor(satApplyContinuous(pidOutput, previousCS), satGetMaxSetpoint());
   return satApplyContinuous(pidOutput, previousCS);
 }
 
@@ -9129,6 +9160,12 @@ static void satControlLoopRun()
   if (finalSetpoint > maxSetpoint) finalSetpoint = maxSetpoint;
 
   _sat_lastControlCS = finalSetpoint;   // the "previous CS" a PWM tick without override keeps
+  if (_sat_carryUnfloored > 0.0f) {      // TASK-3269 (entry 672): the pre-flame floor ends at flame-on (entry 596), so the previous CS is the value before the lift
+    float keep = _sat_carryUnfloored;
+    if (keep < SAT_MIN_SETPOINT) keep = SAT_MIN_SETPOINT;
+    if (keep > maxSetpoint) keep = maxSetpoint;
+    _sat_lastControlCS = keep;
+  }
   state.sat.fFinalSetpoint = finalSetpoint;
   state.sat.bHeatingOff = false;        // TASK-3311: a real control setpoint; the cold cutoff below sets it again with its 10 C
 

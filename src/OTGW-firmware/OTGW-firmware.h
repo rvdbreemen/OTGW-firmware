@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.h
-**  Version  : v2.0.0-beta.641
+**  Version  : v2.0.0-beta.642
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **

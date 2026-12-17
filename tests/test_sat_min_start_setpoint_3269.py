@@ -67,19 +67,29 @@ int main(int argc, char** argv) {
     g_flameOnStart = g_ms - 60000UL; _pwm_flameOnMs = g_flameOnStart;
     const float after = satApplyPWM(pid, true);
     printf("pre=%.1f window=%.1f after=%.1f\n", pre, inWindow, after);
+  } else if (!strcmp(sc, "noos_flame")) {          // entry 672 / 596: overshoot protection off, the flame is lit: the floor is gone, prevCS stays
+    settings.sat.bOvershootProtection = false;
+    state.sat.bPwmFlameRequested = true; g_flame = true;
+    { const float r = satApplyPWM(pid, true); printf("cs=%.1f carry=%.1f\n", r, _sat_carryUnfloored); }   // call first: printf argument order is unspecified
   } else if (!strcmp(sc, "pwmoff")) {              // PWM OFF phase
     state.sat.bPwmFlameRequested = false;
     printf("cs=%.1f\n", satApplyPWM(pid, true));
   } else if (!strcmp(sc, "dhw")) {                 // hot water active
     state.sat.bPwmFlameRequested = true; state.sat.bDhwActive = true;
     printf("cs=%.1f\n", satApplyPWM(pid, true));
-  } else if (!strcmp(sc, "noos")) {                // ON phase without overshoot protection, flame not lit: keeps the previous CS
+  } else if (!strcmp(sc, "noos")) {                // ON phase without overshoot protection, flame not lit: entry 672 floor on the previous CS
     settings.sat.bOvershootProtection = false;
     state.sat.bPwmFlameRequested = true;
-    printf("cs=%.1f\n", satApplyPWM(pid, true));
+    { const float r = satApplyPWM(pid, true); printf("cs=%.1f carry=%.1f\n", r, _sat_carryUnfloored); }   // call first: printf argument order is unspecified
   } else if (!strcmp(sc, "noreturn")) {            // entry 263: no return temperature yet, not a no-return boiler yet: keeps the previous CS
     state.sat.bPwmFlameRequested = true; g_ret = 0.0f;
     printf("cs=%.1f\n", satApplyPWM(pid, true));
+  } else if (!strcmp(sc, "noflow_low")) {          // entry 672 branch 1: the continuous hand-over returns 20, below the floor
+    state.sat.bPwmFlameRequested = true; g_flow = 0.0f; g_contRet = 20.0f;
+    { const float r = satApplyPWM(pid, true); printf("cs=%.1f carry=%.1f\n", r, _sat_carryUnfloored); }   // call first: printf argument order is unspecified
+  } else if (!strcmp(sc, "noflow_low_flame")) {    // same, flame lit: no floor
+    state.sat.bPwmFlameRequested = true; g_flow = 0.0f; g_contRet = 20.0f; g_flame = true;
+    { const float r = satApplyPWM(pid, true); printf("cs=%.1f carry=%.1f\n", r, _sat_carryUnfloored); }   // call first: printf argument order is unspecified
   } else if (!strcmp(sc, "noflow")) {              // branch 1: PWM idle without a flow temperature -> satApplyContinuous() (stubbed: 1000 + request)
     state.sat.bPwmFlameRequested = true; g_flow = 0.0f;
     printf("cs=%.1f\n", satApplyPWM(pid, true));
@@ -93,7 +103,9 @@ def _build_pwm(workdir: Path):
     saved = (po.STUBS, po.MAIN)
     try:
         # the shared stub (po.STUBS) carries the field; the old source ignores it
-        po.MAIN = po.MAIN[:po.MAIN.index("int main(")] + PWM_MAIN
+        # a source from before TASK-3269 (old-vs-fix runs through OTGW_SAT_INO) has no carry variable: declare it so the harness compiles
+        carry = "" if "_sat_carryUnfloored" in po.SAT_INO.read_text(encoding="utf-8") else "static float _sat_carryUnfloored = 0.0f;\n"
+        po.MAIN = po.MAIN[:po.MAIN.index("int main(")] + carry + PWM_MAIN
         return po.build(workdir)
     finally:
         po.STUBS, po.MAIN = saved
@@ -132,11 +144,25 @@ class PwmPreFlame(unittest.TestCase):
     def test_pwm_on_before_flame_the_floor_is_the_user_value_on_underfloor_too(self):
         self.assertGreaterEqual(self.run_sc("pwmon", 35.0, **self.UF)["cs"], 35.0)
 
-    def test_pwm_on_without_overshoot_protection_keeps_the_previous_cs_whatever_the_user_value(self):
-        # option A (coordinator 2026-12-16): the branch "no overshoot protection -> return prevCS" (SATcontrol.ino origin/dev f23db83e5:1735,
-        # thermo-nova heating_control.py:385) is NOT floored; the previous CS 28.0 comes back unchanged
-        for user in (22.0, 35.0, 80.0):
-            self.assertEqual(self.run_sc("noos", user, **self.RAD)["cs"], 28.0, user)
+    def test_pwm_on_without_overshoot_protection_before_flame_is_floored_by_max_of_cold_setpoint_and_user_value(self):
+        # entry 672 (Q-MINSP3 answered A, coordinator entry 677): the branch "no overshoot protection -> keep prevCS" (SATcontrol.ino
+        # heating_control.py:385) gets the floor max(cold setpoint, user value) before the flame. Previous CS 28.0, cold setpoint 28.2.
+        self.assertEqual(self.run_sc("noos", 22.0, **self.RAD)["cs"], 28.2)      # default: the cold setpoint lifts 28.0
+        self.assertEqual(self.run_sc("noos", 35.0, **self.RAD)["cs"], 35.0)
+        self.assertEqual(self.run_sc("noos", 22.0, **self.UF)["cs"], 28.0)       # underfloor: cold 22.0, prev 28.0 stays (a floor only raises)
+        self.assertEqual(self.run_sc("noos", 35.0, **self.UF)["cs"], 35.0)
+
+    def test_pwm_on_without_overshoot_protection_never_floors_above_the_maximum_setpoint(self):
+        self.assertEqual(self.run_sc("noos", 80.0, **self.RAD)["cs"], 62.0)       # harness ceiling 62.0
+
+    def test_pwm_on_without_overshoot_protection_after_flame_on_keeps_the_previous_cs(self):
+        # the floor ends at flame-on (entry 596): prevCS comes back untouched
+        self.assertEqual(self.run_sc("noos_flame", 35.0, **self.RAD)["cs"], 28.0)
+
+    def test_the_floor_is_not_carried_as_the_previous_cs(self):
+        # the tick stores the value before the lift as previous CS: floor 35 on prev 28.0 -> carry 28.0
+        self.assertEqual(self.run_sc("noos", 35.0, **self.RAD)["carry"], 28.0)
+        self.assertEqual(self.run_sc("noos", 22.0, **self.UF)["carry"], 0.0)       # nothing lifted
 
     # ---- AC4 (2): after the flame lights SAT sends its own value again ----
     def test_after_flame_on_the_cs_is_sats_own_value_and_no_floor_stays(self):
@@ -171,17 +197,29 @@ class PwmPreFlame(unittest.TestCase):
         # return 30 + 18 = 48 is above the cold setpoint and above 22
         self.assertEqual(self.run_sc("pwmon", 22.0, cold=28.2, ret=30.0)["cs"], 48.0)
 
-    def test_pwm_idle_without_a_flow_temperature_hands_over_to_the_continuous_path_unfloored(self):
-        # branch 1 (SATcontrol.ino origin/dev c34a91ebf:1723-1724): the harness stubs satApplyContinuous() as 1000 + request, so 1040.0 shows the
-        # hand-over with the request 40 and no floor; the real satApplyContinuous() flame-off return (:2587-2588) is run by the continuous cases
+    def test_pwm_idle_without_a_flow_temperature_is_floored_before_the_flame(self):
+        # branch 1 (entry 672): PWM idle without a flow temperature hands over to the continuous path. The stub returns 20 (below the floor):
+        # the floor is max(cold setpoint 28.2, user value), the value above the floor is never lowered (stub default 1000 + request = 1040)
+        self.assertEqual(self.run_sc("noflow_low", 22.0, **self.RAD)["cs"], 28.2)
+        self.assertEqual(self.run_sc("noflow_low", 35.0, **self.RAD)["cs"], 35.0)
+        self.assertEqual(self.run_sc("noflow_low", 22.0, **self.UF)["cs"], 22.0)
+        self.assertEqual(self.run_sc("noflow_low", 35.0, **self.RAD)["carry"], 20.0)
         for user in (22.0, 35.0, 80.0):
-            self.assertEqual(self.run_sc("noflow", user, **self.RAD)["cs"], 1040.0, user)
+            self.assertEqual(self.run_sc("noflow", user, **self.RAD)["cs"], 1040.0, user)   # above the floor: passed on unchanged (the tick clamps)
 
-    def test_the_previous_cs_branches_are_not_clamped_whatever_the_user_value(self):
-        # Option A: a previous CS below the cold setpoint (20) and below the user value (35) comes back unchanged from both untouched branches
+    def test_pwm_idle_without_a_flow_temperature_after_flame_on_has_no_floor(self):
+        self.assertEqual(self.run_sc("noflow_low_flame", 35.0, **self.RAD)["cs"], 20.0)
+
+    def test_the_no_return_start_up_window_still_keeps_the_previous_cs_below_the_floor(self):
+        # entries 672/676/677: the no-return start-up situation stays open for Sergeant D and is NOT floored: a previous CS 20 (below cold 28.2
+        # and below the user value 35) comes back unchanged
         for user in (22.0, 35.0):
-            self.assertEqual(self.run_sc("noos", user, prev=20.0, **self.RAD)["cs"], 20.0, user)
             self.assertEqual(self.run_sc("noreturn", user, prev=20.0, **self.RAD)["cs"], 20.0, user)
+
+    def test_pwm_on_without_overshoot_protection_lifts_a_previous_cs_below_the_floor(self):
+        # previous CS 20 is below the cold setpoint 28.2 and the user value 35: floored to max(28.2, user)
+        self.assertEqual(self.run_sc("noos", 22.0, prev=20.0, **self.RAD)["cs"], 28.2)
+        self.assertEqual(self.run_sc("noos", 35.0, prev=20.0, **self.RAD)["cs"], 35.0)
 
 
 # --------------------------------------------------------------------------------------------------------------------------------------
@@ -225,10 +263,19 @@ class ContinuousPreFlame(unittest.TestCase):
         self.assertEqual(cs[0], 48.0)
         self.assertEqual(cs[25], 48.0)
 
-    def test_continuous_without_overshoot_protection_has_no_start_hold_and_no_floor(self):
-        # mode 5: protection off, return known: no start rule, so the request (50) is sent before the flame whatever the user value
+    def test_continuous_without_overshoot_protection_is_floored_before_the_flame(self):
+        # entry 672 (Q-MINSP3 A): mode 5: protection off, return known, no start rule and no hold: before the flame the request (50) is floored by
+        # max(cold setpoint 28.2, user value); the harness ceiling is 75, and the floor only raises
+        expect = {22.0: 50.0, 55.0: 55.0, 80.0: 75.0}
+        for user, want in expect.items():
+            cs = self.run_cs(user, 5)
+            self.assertEqual(cs[0], want, user)
+            self.assertEqual(cs[25], want, user)
+
+    def test_continuous_without_overshoot_protection_has_no_floor_after_flame_on(self):
+        # the flame lights at t = 30 s: the request (50) is sent again, the user value 80 is gone (entry 596)
         for user in (22.0, 55.0, 80.0):
-            self.assertEqual(self.run_cs(user, 5)[0], 50.0, user)
+            self.assertEqual(self.run_cs(user, 5)[35], 50.0, user)
 
     def test_continuous_no_return_start_up_window_is_not_floored(self):
         # option A: SATcontrol.ino origin/dev f23db83e5:2633 (entry 263) hands the previous CS / request to satApplyContinuous() with no hold;
@@ -408,10 +455,15 @@ class SettingPlumbing(unittest.TestCase):
         text_lines = body.split("\n")
         reads = sorted({body.count("\n", 0, m.start()) for m in re.finditer(r"fMinStartSetpoint", body)})
         non_plumbing = [text_lines[i] for i in reads if "je.field" not in text_lines[i] and "publishIfChangedF" not in text_lines[i]]
-        self.assertEqual(len(non_plumbing), 1, non_plumbing)
+        # entry 672: a second reader, satPreFlameCarryFloor(), floors the three branches without a hold (the PWM idle hand-over, PWM ON and
+        # continuous with overshoot protection off); satMinStartFloor() stays the hold floor
+        self.assertEqual(len(non_plumbing), 2, non_plumbing)
         self.assertIn("const float user = settings.sat.fMinStartSetpoint;", non_plumbing[0])
+        self.assertIn("if (floorCs < settings.sat.fMinStartSetpoint) floorCs = settings.sat.fMinStartSetpoint;", non_plumbing[1])
         calls = re.findall(r"satMinStartFloor\(", body)
         self.assertEqual(len(calls), 3, "one definition and two call sites expected")
+        self.assertEqual(len(re.findall(r"satPreFlameCarryFloor\(", body)), 4, "one definition and three call sites expected")
+        self.assertNotIn("satPreFlameCarryFloor", body[body.index("static float satPwmFlameOffHold("):][:body[body.index("static float satPwmFlameOffHold("):].index("\n}\n")])
         hold = body[body.index("static float satPwmFlameOffHold("):]
         hold = hold[:hold.index("\n}\n")]
         self.assertNotIn("satMinStartFloor", hold)
