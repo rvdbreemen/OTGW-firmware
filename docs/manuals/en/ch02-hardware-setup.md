@@ -23,9 +23,36 @@ The 1.x line (maintenance branch `otgw-1.x.x`) runs on the Wemos D1 mini (ESP826
 
 The second supported configuration is the OpenTherm Gateway OTGW32: an ESP32-S3 board without a PIC that speaks OpenTherm itself (OT-Direct). It is a new device (version 1.0 is the first production run) that still has to prove itself in the field. Its 10 way terminal block (J4) is not fitted at the factory. Chapter 11 describes it and Chapter 12 compares it with the OTGW Classic.
 
+#### DIYLESS OpenTherm shields on a LOLIN S3 Mini (community board)
+
+A LOLIN S3 Mini with the DIYLESS OpenTherm Master shield (boiler side) and Slave shield (thermostat side) stacked on its D1-mini headers can run the firmware as an OT-Direct gateway, like the OTGW32 but without step-up, bypass relay or Ethernet (ADR-354). It is a community board, contributed by Crash-Evans, and not one of the two supported configurations. The shields use these pins:
+
+| Shield line | LOLIN S3 Mini hole | GPIO |
+|---|---|---|
+| Master in (from boiler) | D2 | 35 |
+| Master out (to boiler) | D1 | 36 |
+| Slave in (from thermostat) | D6 | 13 |
+| Slave out (to thermostat) | D7 | 11 |
+
+Auto-detect cannot recognise this stack: a LOLIN S3 Mini without an answering PIC may also be an OTGW Classic whose PIC is broken. Choose it yourself with the **Hardware board** setting (next section).
+
 #### Other Boards
 
 Other ESP32-S3 boards may compile and run the firmware but are not tested or supported. GPIO pin assignments for Dallas sensors, OLED, and the S0 counter may need adjustment in the settings.
+
+### Choosing the hardware board
+
+In the web UI, Settings, System, **Hardware board** tells the firmware which board it runs on. It takes effect after a reboot.
+
+| Option | Value | Use it for |
+|---|---|---|
+| Auto-detect (default) | 0 | The OTGW Classic and the OTGW32. A PIC that answers means a Classic (S3 Mini or S3 Mini Pro, told apart by the Pro's IMU) and is remembered; no PIC means OTGW32 for that boot. |
+| OTGW Classic (LOLIN S3 Mini) | 1 | A Classic with a LOLIN S3 Mini. |
+| OTGW Classic (LOLIN S3 Mini Pro) | 3 | A Classic with a LOLIN S3 Mini Pro. |
+| OTGW32 | 2 | The OTGW32. A PIC that answers still switches it back to Classic. |
+| DIYLESS shields on LOLIN S3 Mini | 4 | The DIYLESS stack above. It runs only on a LOLIN S3 Mini (the firmware reads the module type from the chip's eFuse) where no PIC answers. On a Classic, a PIC that answers switches it to Classic; on any other module it falls back to Auto-detect. |
+
+When Hardware board is Auto-detect, the module is a LOLIN S3 Mini and no PIC answers, the setting shows a note: that is either a Classic whose PIC does not respond or a DIYLESS stack, and only you can say which. The value numbers are the REST key `boardmode` (`/api/v2/settings`).
 
 ### Hardware Capability Flags (boards.h)
 

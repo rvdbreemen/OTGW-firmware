@@ -48,9 +48,9 @@ De stand staat in de instelling `OTDmode` en blijft na een herstart bewaard. In 
 
 ### 11.4 Hoe het apparaat merkt dat het een OTGW32 is
 
-De release-image is een en dezelfde voor beide configuraties. Bij het opstarten zoekt de firmware, in de standaardinstelling (Board mode: Auto), maximaal 3 keer naar een PIC. Antwoordt er een PIC, dan is het apparaat een OTGW Classic en wordt dat onthouden. Antwoordt er geen en heeft de print geen PSRAM, dan start OT-Direct. Een module met PSRAM waarop geen PIC antwoordt, geldt niet als OTGW32: die blijft in een verminderde toestand met de PIC-verbinding open.
+De release-image is een en dezelfde voor beide configuraties. Bij het opstarten zoekt de firmware, in de standaardinstelling (Hardwarebord: Automatisch herkennen), maximaal 3 keer naar een PIC. Antwoordt er een PIC, dan is het apparaat een OTGW Classic en wordt dat onthouden. Antwoordt er geen en heeft de print geen PSRAM, dan start OT-Direct. Een module met PSRAM waarop geen PIC antwoordt, geldt niet als OTGW32: die blijft in een verminderde toestand met de PIC-verbinding open.
 
-U kunt Board mode zelf op OT-Direct zetten. Het apparaat zoekt dan eenmalig naar een PIC en start OT-Direct als er geen is; dat scheelt bij elke start tot twee zoekpogingen.
+U kunt Hardwarebord zelf op OTGW32 zetten. Het apparaat zoekt dan eenmalig naar een PIC en start OT-Direct als er geen is; dat scheelt bij elke start tot twee zoekpogingen.
 
 ### 11.5 Wat de webinterface toont
 

@@ -1,7 +1,7 @@
 # anatomy.md
 
-> Auto-maintained by OpenWolf. Last scanned: 2026-12-17T22:38:59.149Z
-> Files: 172 tracked | Anatomy hits: 0 | Misses: 0
+> Auto-maintained by OpenWolf. Last scanned: 2026-12-17T23:11:59.859Z
+> Files: 173 tracked | Anatomy hits: 0 | Misses: 0
 
 ## ../../../../AppData/Local/Temp/
 
@@ -1035,3 +1035,4 @@
 
 ## tests/webui/
 
+- `board-setting-3525.test.mjs` — TASK-3525 (ADR-354 items 1 and 5): the Hardware board setting. (~1255 tok)

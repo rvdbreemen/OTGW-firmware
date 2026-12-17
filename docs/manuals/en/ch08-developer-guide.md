@@ -206,7 +206,7 @@ The two fixed single-engine targets do no runtime hardware detection; each links
 
 `esp32` is the default PlatformIO environment. `esp32-classic` and `esp32-combo` extend it (`extends = env:esp32`), inheriting the platform, board, partition table, `lib_deps` and `build_unflags`, and override only `build_flags` and `lib_ignore`.
 
-#### Combo Boot Detection (ADR-127 / ADR-158 / ADR-201)
+#### Combo Boot Detection (ADR-127 / ADR-158 / ADR-201 / ADR-354)
 
 The `esp32-combo` binary links both OT engines and selects one at boot. The `iBoardMode` setting picks the mode:
 
@@ -216,6 +216,7 @@ The `esp32-combo` binary links both OT engines and selects one at boot. The `iBo
 | `1` | Force PIC | LOLIN S3 Mini in the Classic socket |
 | `2` | OT-Direct mode | only on hardware without a PIC; probes once per boot, and a PIC that answers corrects the mode to `1` or `3` |
 | `3` | Force PIC | LOLIN S3 Mini Pro in the Classic socket |
+| `4` | DIYLESS (OT-Direct) | LOLIN S3 Mini with DIYLESS OpenTherm shields (ADR-354): runs only when the eFuse module type is a LOLIN S3 Mini (ESP32-S3FH4R2, `platformModuleKind()`), the Pro IMU is absent and no PIC answers; a PIC corrects to `1`/`3`, another module resets to `0`. The OT lines come from the board profile table in `boards.h`. |
 
 The S3 Mini Pro is distinguished from the plain S3 Mini by its on-board QMI8658C IMU. The Pro reroutes its Classic I2C headers and needs a different Classic pin map; `state.hw.bClassicPro` records the result. AUTO probes for the PIC up to 3 times per boot. A found PIC is persisted as `1` (S3 Mini) or `3` (S3 Mini Pro). A miss runs OT-Direct for that boot only and is never written to `iBoardMode`, so the next boot probes again (ADR-201). Nothing in the firmware writes `2` on its own.
 

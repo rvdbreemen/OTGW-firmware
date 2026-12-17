@@ -60,7 +60,7 @@ Op een werkende Classic staat er twee keer `"PIC"`. `Degraded` betekent: de firm
 
 1. **Controleer hoe de S3 Mini in de voet zit.** De S3 Mini heeft aan elke kant twee pinrijen. Alleen de **buitenste** rijen passen op de voetafdruk van de Wemos D1 mini; de binnenste rijen zijn extra S3-pinnen. Zorg dat de buitenste rijen in de voet zitten. Zit de module een rij verschoven, of is een pin verbogen of niet helemaal ingedrukt, dan is de seriële verbinding met de PIC weg. Kijk van opzij: elke buitenste pin moet helemaal in de voet zitten.
 2. **Haal de stroom van de hele print.** Stroom eraf, tien seconden wachten, stroom erop. Een herstart vanuit de Web UI herstart alleen de ESP.
-3. **Controleer Board mode.** Ga in de Web UI naar Settings, System, **Board mode**. **Auto-detect** (de standaard) en **PIC (Classic)** werken allebei op een Classic. Kies tijdens het zoeken naar de oorzaak liever **PIC (Classic)**: dan blijft de seriële verbinding met de PIC open en vraagt de firmware elke minuut opnieuw (zie hieronder). Sla op en herstart. Kies op een Classic niet **OT-Direct (no PIC)**: die stand is voor een print zonder PIC.
+3. **Controleer Hardwarebord.** Ga in de webinterface naar Instellingen, Systeem, **Hardwarebord** (Hardware board). **Automatisch herkennen** (de standaard) en **OTGW Classic (LOLIN S3 Mini)** (of **(LOLIN S3 Mini Pro)**) werken allebei op een Classic. Kies tijdens het zoeken naar de oorzaak liever de OTGW Classic-optie: dan blijft de seriële verbinding met de PIC open en vraagt de firmware elke minuut opnieuw (zie hieronder). Sla op en herstart. Kies op een Classic niet **OTGW32** of **DIYLESS-shields op LOLIN S3 Mini**: dat zijn borden zonder PIC.
 4. **Vergelijk met de oude module.** Heeft u de D1 mini met 1.x-firmware nog? Zet die terug. Ziet 1.x de PIC wel, dan zijn PIC en print in orde en zit het probleem tussen de S3 Mini en de voet.
 
 Nog steeds `Degraded`? Verzamel het bewijs hieronder en vraag om hulp (paragraaf 7.14).
@@ -69,15 +69,16 @@ Nog steeds `Degraded`? Verzamel het bewijs hieronder en vraag om hulp (paragraaf
 
 Bij elke start, zodra WiFi werkt, zoekt de firmware de PIC. Ze reset de PIC en wacht op het end-of-text-byte (ETX, 0x03) dat de bootloader van de PIC na een reset stuurt. Komt de ETX, dan is er een PIC en wordt de modus `PIC`. Komt er niets, dan wordt het `Degraded`.
 
-De instelling **Board mode** bepaalt hoe vaak de firmware het probeert en wat ze onthoudt (ADR-201):
+De instelling **Hardwarebord** bepaalt hoe vaak de firmware het probeert en wat ze onthoudt (ADR-201, ADR-354):
 
-| Board mode | Wat er bij het opstarten gebeurt |
+| Hardwarebord | Wat er bij het opstarten gebeurt |
 |---|---|
-| Auto-detect (0, standaard) | Maximaal 3 pogingen, 60 ms uit elkaar. Een gevonden PIC wordt opgeslagen als "Classic"; daarna neemt elke start het vaste PIC-pad, dat de PIC nog steeds controleert. Een misser wordt **niet** opgeslagen, dus de volgende start probeert het opnieuw. Op een S3 Mini zonder antwoord van de PIC blijft de firmware `Degraded` en schakelt ze niet over op OT-Direct. |
-| PIC (Classic) (1) | Eén poging per start. Geen antwoord geeft `Degraded`. |
-| OT-Direct (no PIC) (2) | Kijkt één keer of er een PIC is. Antwoordt er een, dan gaat ze terug naar Classic en slaat dat op. Antwoordt er geen, dan start ze OT-Direct, en dat is fout op een Classic. |
+| Automatisch herkennen (0, standaard) | Maximaal 3 pogingen, 60 ms uit elkaar. Een gevonden PIC wordt opgeslagen als "Classic"; daarna neemt elke start het vaste PIC-pad, dat de PIC nog steeds controleert. Een misser wordt **niet** opgeslagen, dus de volgende start probeert het opnieuw. Op een S3 Mini zonder antwoord van de PIC blijft de firmware `Degraded` en schakelt ze niet over op OT-Direct. |
+| OTGW Classic (LOLIN S3 Mini) (1) of (LOLIN S3 Mini Pro) (3) | Eén poging per start. Geen antwoord geeft `Degraded`. |
+| OTGW32 (2) | Kijkt één keer of er een PIC is. Antwoordt er een, dan gaat ze terug naar Classic en slaat dat op. Antwoordt er geen, dan start ze OT-Direct, en dat is fout op een Classic. |
+| DIYLESS-shields op LOLIN S3 Mini (4) | Kijkt één keer of er een PIC is. Antwoordt er een, dan gaat ze terug naar Classic en slaat dat op. Antwoordt er geen en is de module een LOLIN S3 Mini, dan start ze OT-Direct op de DIYLESS-pinnen, en dat is fout op een Classic. |
 
-Zolang er geen PIC bekend is, logt de firmware elke minuut `PIC is unknown, probe pic using PR=A` en stuurt ze `PR=A` naar de PIC. In Board mode **PIC (Classic)** blijft de seriële verbinding open: antwoordt de PIC, dan wordt de modus `PIC` zonder herstart. In **Auto-detect** sluit de firmware de seriële verbinding na een gemiste detectie bij het opstarten; de logregel verschijnt nog wel, maar pas de volgende herstart probeert het echt opnieuw.
+Zolang er geen PIC bekend is, logt de firmware elke minuut `PIC is unknown, probe pic using PR=A` en stuurt ze `PR=A` naar de PIC. Met hardwarebord **OTGW Classic** blijft de seriële verbinding open: antwoordt de PIC, dan wordt de modus `PIC` zonder herstart. In **Automatisch herkennen** sluit de firmware de seriële verbinding na een gemiste detectie bij het opstarten; de logregel verschijnt nog wel, maar pas de volgende herstart probeert het echt opnieuw.
 
 #### Het opstartverslag: `/bootdetect.log`
 
@@ -101,7 +102,7 @@ boot#13 t=6851ms eMode=3 pic=0 mode=0 pro=0 RST=12 RX=44 TX=43 I2C=35/36
 |---|---|
 | `eMode` | Uitkomst: `0` nog niet bepaald, `1` PIC, `2` OT-Direct, `3` Degraded |
 | `pic` | `1` als de PIC antwoordde |
-| `mode` | De instelling Board mode na de detectie: `0` auto, `1` PIC op S3 Mini, `2` OT-Direct, `3` PIC op S3 Mini Pro |
+| `mode` | De instelling Hardwarebord na de detectie: `0` auto, `1` Classic op S3 Mini, `2` OTGW32, `3` Classic op S3 Mini Pro, `4` DIYLESS-shields |
 | `pro` | `1` als een S3 Mini Pro herkend is (aan de bewegingssensor op de module) |
 | `RST` `RX` `TX` | GPIO's voor de PIC-reset en de seriële verbinding. S3 Mini: 12, 44, 43 |
 | `I2C` | SDA/SCL-pinnen. S3 Mini: 35/36 |
@@ -550,7 +551,7 @@ De OTGW32 is een nieuw apparaat dat zich nog in het veld moet bewijzen (hoofdstu
 - **Bluetooth kan niet worden aangezet.** Het heeft PSRAM nodig, en die heeft deze print niet.
 - **De grafiek toont maar het laatste uur.** Zonder PSRAM bewaart het apparaat 1 uur geschiedenis.
 - **Als OTmonitor de USB-poort opent, kan het apparaat herstarten.** USB is op deze print geen OTmonitor-verbinding; of het herstart hangt af van hoe het programma de USB-besturingslijnen zet en is niet met OTmonitor getest. Gebruik TCP-poort 25238 via het netwerk (standaard uit, zie paragraaf 6.7).
-- **Het opstarten duurt een paar seconden langer bij Board mode Auto.** Het apparaat zoekt tot 3 keer naar een PIC. Zet Board mode op OT-Direct om eenmaal te zoeken.
+- **Het opstarten duurt een paar seconden langer bij Hardwarebord Automatisch herkennen.** Het apparaat zoekt tot 3 keer naar een PIC. Zet Hardwarebord op OTGW32 om eenmaal te zoeken.
 - **Melden:** stuur een capture mee (zie 7.14) en vermeld welke hardware u heeft.
 
 ### 7.13 Terugzetten naar fabrieksinstellingen
