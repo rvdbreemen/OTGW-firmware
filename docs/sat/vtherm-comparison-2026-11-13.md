@@ -207,3 +207,56 @@ Produced under TASK-1879.
 | 3. Heating-failure / no-ignition event | TASK-1882 (needs-maintainer-ok) |
 | 4 + 5. Offline identification, tuner convergence test | TASK-1883 |
 | 6. Integral outside the deadband | Q-VT1 in [`open-questions.md`](decisions/open-questions.md) (queued, after the entry 324 evening analysis) |
+
+## Addendum 2026-12-17: VTherm 13.0.0-alpha1 re-checked (TASK-3512)
+
+Status: internal analysis, first read only. The same publishing rule as at the top of this file applies.
+
+### Source
+
+VTherm `13.0.0-alpha1`, commit `c269d8a` (merge of `release/13.0.0-alpha1`, 2026-12-16), MIT licence. Paths are relative
+to `custom_components/versatile_thermostat/`. Alex Wijn's SAT is compared at release 5.1.0 (`9c2fad9`, ADR-329). Firmware:
+`dev` at `5559829`.
+
+### What changed in VTherm since `a45ec37`
+
+- **Plugins.** Automatic start/stop and heating-failure detection moved from the core into plugins. The plugins were not read.
+- **LLM tools.** `llm/` registers tools in Home Assistant's LLM API, which HA can also expose through its MCP server. They list,
+  read, diagnose and set thermostats, and tune TPI in three steps (check, analyze, set). A large change needs a confirmation
+  token and an explicit user confirmation (`llm/__init__.py:1147-1170, 1250-1290`). The offline identification of lesson 4
+  (`tpi_identification.py`) now feeds these tools and still writes nothing on its own.
+- **Control core unchanged in kind.** TPI is still `coef_int·(target−Tin) + coef_ext·(target−Tout)`, clamped to 0..1
+  (`prop_algo_tpi.py:100-127`), with defaults 0.6 and 0.01 (`config_schema.py:294,299`). The central boiler is still
+  binary (`feature_central_boiler_manager.py:241`).
+
+### Status of the November lessons
+
+| Lesson | Outcome |
+|---|---|
+| 1. Commanded vs realized per PWM ON phase | Done, TASK-1880 |
+| 2. Tuner exclusion counters | Done, TASK-1881 |
+| 3. Heating-failure / no-ignition event | Done, TASK-1882 (and TASK-3112 for the band pause) |
+| 4 + 5. Offline identification, tuner convergence test | Done, TASK-1883 |
+| 6. Integral outside the deadband | Settled: halve once on leaving the band and hold (ADR-259), which is option B of this file |
+| 7. Slope-based open-window detection | **Still not proposed.** The reason holds: with one reference room, PWM burner cycles cause room-temperature drops of their own, so a slope detector gives false positives. Reconsider only when testers ask, and then test it against PWM captures first. |
+
+### New lessons from 13.0
+
+| Lesson | VTherm | Firmware today | Task |
+|---|---|---|---|
+| 8. Learning that settles | Growing weight `w = min(n+2, 50)`, geometric update with the ratio bounded to [0.5, 2], a trend counter, a completion state, then only a slow EMA (`auto_tpi_manager.py:448-470, 1057-1067, 1367-1444`) | The curve self-tune steps by `clamp(0.8·|E|/g, 0.05, 0.20)` (`SATcurveTune.h:76-78`) for as long as it runs; no converged state was found | TASK-3508 (diagnostics, no behaviour change), then TASK-3509 (question to Sergeant D) |
+| 9. Timed override | Timed preset and an optional manual-override duration (`feature_timed_preset_manager.py:165-236`) | A target set over MQTT, REST or the web UI stays until the next change | TASK-3510 (needs-maintainer-ok) |
+| 10. Coupling through valves_open | For `over_switch` the boiler's active-device count follows the switch's observed state (`underlyings.py:492-496`), so the central boiler toggles with every TPI phase; the activation delay applies to switching on only (`feature_central_boiler_manager.py:266-272`) | `valves_open=0` ends a burn within one tick, before the 180 s minimum burn, and those starts do not count against the PWM start limit: in a host simulation of the real loop, a 60 s / 240 s pattern gave 11 starts of 60 s in one hour (`tests/test_sat_valves_open_cycling_3507.py`) | TASK-3507 (question to Sergeant D drafted in the task) |
+
+### Judged as a boiler control
+
+Regulation (EU) 811/2013 grades a boiler control by what it does to the heat source. By function, not by certification:
+
+- VTherm on a boiler is closest to **class IV** (TPI room thermostat, on/off heater, 2 %). That holds only when one VTherm
+  drives the boiler directly; the multi-room threshold switch fits no class better.
+- SAT, ours and 5.1.0 alike, is **class VI**: a weather compensator with a room sensor on a modulating heater (4 %).
+  With 3 or more room sensors aggregated it is **class VIII** (5 %).
+
+For electric local heaters a different regulation applies (2015/1188, since replaced by 2024/1103). It names presence
+detection and open-window detection among the room-temperature-control features, so there VTherm's features do count
+as control features.

@@ -155,7 +155,7 @@ Added 2026-12-04 by Agent: Claude (otgw-architect), TASK-3153, coordinator order
 | # | Rule | 5.1.0 (fact) | Ours (fact) | Same? |
 |---|---|---|---|---|
 | 16 | Heater ON above the cold setpoint | `requested_setpoint > COLD_SETPOINT` (`heating_control.py:90`), 22 for every system (`const.py:41`) | per system: underfloor 22.0, radiators 28.2 (`SATcontrol.ino:455-459`); "at or below" idles (entry 98) | **Differs** for radiators |
-| 17 | Hysteresis after a cutoff | none (`heating_control.py:90`) | 0.5 C for both systems today (`SATcontrol.ino:143`, `:486`, `:8767`); entry 592 removes it for underfloor (TASK-3253, ADR-322 Proposed) | **Differs today**; underfloor follows after TASK-3253 |
+| 17 | Hysteresis after a cutoff | none (`heating_control.py:90`) | radiators 0.5 C, underfloor 0 since TASK-3253 (entry 592; `SATcontrol.ino:143-144`) | **Differs for radiators only**; underfloor now as 5.1.0 (updated 2026-12-17, TASK-3513) |
 
 ### 7.3 Missing inputs and frost
 
@@ -194,7 +194,7 @@ Second reader: Claude (otgw-docs), 2026-12-04 laptop 15:0x to 15:5x, coordinator
 | 14 | confirmed, corrected | Same two actions (5.1.0 `pwm.py:298-306`; ours `SATcycles.ino:1036-1049`). The skip rule is per mode: protection off skips continuous cycles (`heating_control.py:347`), forced PWM skips PWM cycles (`:350`). |
 | 15 | confirmed, corrected | 5.1.0 `pwm.py:167-186`; ours `SATcontrol.ino:1808`, `:4133-4141`. "Q-PWMBOOT1a open" is out of date: answered A, entry 594 (restart stays fresh). |
 | 16 | confirmed | 5.1.0 `heating_control.py:90`, `const.py:41`; ours `SATcontrol.ino:141-142`, `:455-459`; entry 98 (at or below). Underfloor is already 22.0 in origin/dev (entry 560), so "differs for radiators" is the whole difference. |
-| 17 | confirmed | 5.1.0 `heating_control.py:90` (no hysteresis); ours `SATcontrol.ino:143`, `:486`, `:8767`; entry 592 not yet in code (TASK-3253). |
+| 17 | confirmed | 5.1.0 `heating_control.py:90` (no hysteresis); ours `SATcontrol.ino:143-144`: radiators 0.5, underfloor 0 since TASK-3253 (entry 592); re-checked 2026-12-17 (TASK-3513). |
 | 18 | corrected | Ours outside part holds: `SATcontrol.ino:2937`, `:4531-4541` (CS=0, CH=1, MM=T). Corrections: (a) 5.1.0 counts the outside temperature as missing when no source is fresh within `sensor_max_value_age_seconds` (`outside_temperature.py:21`, `:32`, default not opened) and then waits 600 s (`fail_safe.py:57`, `const.py:33`); the row says only "missing". (b) The boiler part is not compared: 5.1.0 holds 600 s when the boiler is unavailable (`demand_control.py:947-948`, `:899-905`); ours hands back after 30 s without a boiler reply (`SATcontrol.ino:4398-4435`). What HOLDING sends (`_async_hold_demand`) was not opened. |
 | 19 | confirmed | 5.1.0 `inside_temperature.py:56`, `:60-66`, `:68-81`, `const.py:34`, `demand_control.py:953-956`; ours `SATcontrol.ino:8557-8571`; entries 38 and 46 (curve only, P, I and D at 0; entry 115 amends 46: the time before the first reading after boot does not count as missing). The fallback starts only when the sensor was lost 120 s (`inside_temperature.py:56`). |
 | 20 | confirmed, corrected | 5.1.0 `demand_control.py:639-651`, `:1001-1009`, `const.py:35-36`; ours `SATcontrol.ino:2757-2783`, entries 460, 461, 485. Missing: 5.1.0 takes the threshold from a setting (zero or less switches it off) and uses the coldest room in rooms-only mode. |
