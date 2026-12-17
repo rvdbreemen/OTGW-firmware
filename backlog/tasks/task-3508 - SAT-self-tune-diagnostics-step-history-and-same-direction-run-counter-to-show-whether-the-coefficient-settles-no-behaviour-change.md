@@ -3,10 +3,11 @@ id: TASK-3508
 title: >-
   SAT self-tune diagnostics: step history and same-direction run counter, to
   show whether the coefficient settles (no behaviour change)
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-17T16:15:00Z'
-updated_date: '2026-12-17T18:41:00Z'
+updated_date: '2026-12-17T21:15:00Z'
 labels:
   - sat
   - diagnostics
@@ -25,7 +26,7 @@ Lesson from VTherm 13.0.0-alpha1 auto-TPI: its learning has a growing weight w=m
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 Step history ring (at least the last 16 steps: time, old and new coefficient, step size, sign) and a same-direction run counter on REST /api/v2/sat and MQTT, persisted across reboot
-- [ ] #2 Host test: identical tuner decisions and CS/MM/CH output with and without the diagnostics, on the existing self-tune fixtures
+- [x] #2 Host test: identical tuner decisions and CS/MM/CH output with and without the diagnostics, on the existing self-tune fixtures
 - [ ] #3 Field analysis of at least two testers' captures of 2+ weeks: per unit the coefficient path, step count, sign flips and whether it settles, with the numbers and their noise floor in the task notes
 - [ ] #4 Conclusion recorded: either no convergence problem (close TASK-3509 as not needed), or the evidence handed to TASK-3509 for the Sergeant D question
 <!-- AC:END -->
@@ -34,4 +35,20 @@ Lesson from VTherm 13.0.0-alpha1 auto-TPI: its learning has a growing weight w=m
 
 <!-- SECTION:NOTES:BEGIN -->
 Part of the feature-parity epic TASK-3514 (2026-12-17): this task closes a VTherm 13.0 / SAT 5.1.0 parity gap and counts toward re-scoring the comparison tables.
+
+2026-12-17 implementation (beta.643). Ring of the last 16 tuner steps (Unix time, old and new coefficient x100; step and sign derived), signed same-direction run counter, step count and sign-flip count: SatTuneHist in SATcurveTune.h, pure functions satTuneHistAdd/Break/At/Format/Parse in the satCurveTune pure block, glue in satTuneRollHour (after the decision and its write) and satCurveTuneService (load once per boot and on each simulation switch; a manual change sets run 0 and writes the file). Own file /sat_tune_steps.json, so the v4 window file is unchanged. REST /api/v2/sat curve_tune.steps {count, run, sign_flips, history[{at,old,new,step,dir}]}; MQTT sat/curve_tune/steps/{count,run,sign_flips} and steps/history (JSON, same text as the file); log line SATTUNES. Simulated steps live in RAM only. One shared 512 B text buffer with an ADR-090 RAII guard.
+
+Found and fixed on the way: satTuneJsonNum() built its search pattern in char pat[12], which cuts off "sign_flips": (13 chars) and "last_sign": (12); now pat[16]. The window and advice keys are short, so their parse results do not change (both suites green).
+
+Evidence AC2: tests/test_sat_tune_step_history_3508.py NoBehaviourChange compiles the tuner from origin/dev (before this task) and from the working tree and runs 6 scenarios (clock raise/lower, manual change, no clock, simulation switch, tuner off/on, excluded and mixed hours) plus a reboot: every log line, the coefficient, the settings writes and the window-file writes are identical; only the new SATTUNES/HIST lines differ. tests/test_sat_curve_selftune.py 139 tests OK on the new code (1 skip pre-existing: needs OTGW_TUNE_BASE_REV).
+
+Evidence toward AC1 (host, real code): HistoryRecords 9 tests OK: run +3 after three raises, flip counted on a direction change, run 0 after a manual change without a flip, ring keeps the newest 16 oldest first (20 steps), at = 0 without a clock, persists across a reboot and a tuner off/on, simulated steps never written, invalid files start empty, widest file text 446 B < 512. NOT yet verified: the REST and MQTT output on a device (compiled, not exercised). Needs a bench run of beta.643 by the bench-tester with the simulation tune_hour event, checking /api/v2/sat curve_tune.steps and the four MQTT topics, then a reboot. AC1 stays open until then.
+
+Gates 2026-12-17: ./build.sh --target esp32-combo --firmware: SUCCESS, 2.0.0-beta.643+566aa06, app 2307739 B of 2424832 (95.2 %), static RAM 146028 B. Baseline beta.642 (same HEAD, worktree build): app 2304223 B, RAM 145204 B, so +3516 B flash and +824 B RAM. python evaluate.py --quick: 106 passed, 0 failed, 1 warning (SAT reference snapshot not checked out, pre-existing). python scripts/run_tests.py: 515 passed, 24 failed; the same 24 files fail on a clean HEAD worktree (missing rcssmin, host stubs, etc.), so no new failure. Build in this cloud session needed two environment workarounds (penv platformio from PyPI, proxy CA in penv certifi); see .wolf/buglog.json.
+
+AC3/AC4 not possible in this session: OTGW-field-data is not in this container. Model evidence for AC4 is in TASK-3514: the ADR-320 clock path settles in 1-2 days without noise and hunts about +-0.2 around the right coefficient under an hourly random disturbance of 0.4 K/h (22-38 steps and 14-26 sign flips in 120 days). The field step history from this task decides whether real houses see that.
+
+Correction 2026-12-17: the clock-path convergence test referred to above as TASK-3514 is TASK-3515 (tests/test_sat_tuner_convergence_clock_3515.py); TASK-3514 on dev is the feature-parity epic.
+
+2026-12-17 merge of origin/dev: TASK-3515 (convergence test) is now TASK-3517 and TASK-3516 (confidence telemetry) is now TASK-3518; dev reused the old ids. The test file is tests/test_sat_tuner_convergence_clock_3517.py.
 <!-- SECTION:NOTES:END -->
