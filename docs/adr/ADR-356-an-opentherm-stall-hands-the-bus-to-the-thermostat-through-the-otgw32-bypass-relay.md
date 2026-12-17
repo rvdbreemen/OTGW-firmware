@@ -53,15 +53,17 @@ status_history:
 
 ## Context
 
-Terms: OT (OpenTherm), GPIO (general purpose input output pin), ISR (interrupt service routine), PIC (the microcontroller of the classic gateway), ESP (the ESP32-S3 chip), SAT (the smart autotune thermostat), WDT (watchdog timer), AC (acceptance criterion), MCI (master communication interval), CPU (central processing unit), IRAM (instruction RAM), OTGW (OpenTherm Gateway), TASK (the prefix of a backlog task id), TX (transmit).
+Terms: OT (OpenTherm), GPIO (general purpose input output pin), ISR (interrupt service routine), PIC (the microcontroller of the classic gateway), ESP (the ESP32-S3 chip), SAT (the smart autotune thermostat), WDT (watchdog timer), AC (acceptance criterion), MCI (master communication interval), CPU (central processing unit), IRAM (instruction random access memory), RAM (random access memory), OTGW (OpenTherm Gateway), TASK (the prefix of a backlog task id), TX (transmit).
 
 On the OTGW32 the ESP is the gateway between the thermostat and the boiler. If the OT engine stalls, nothing answers the thermostat and nothing reaches the boiler, and there is no defined state for the line. The OpenTherm specification v4.2 says that in Low Power mode the idle state of the master is the low voltage level (p.17) and that a low voltage level with no valid frame for at least 5 seconds is the software short-circuit condition, which the boiler may take as a heat demand (p.24); the master should communicate at least every 1 s plus 15 % (p.26-27). That reading is a deduction from the specification; the line level during a stall was not measured, and whether a given boiler implements the feature is not known.
 
 Facts at origin/dev dbfc8b4c3 (read, not run):
 
 - There is no stall watchdog for the OT engine. `checkThermostatTimeout()` and the offline logic run inside `loopOTDirect()` and stop with it; the task watchdog only watches the loop task, which keeps running during an OT stall (OT timing analysis of 2026-12-17, section e). A stall can come from the network gate in front of `loopOTDirect()` (TASK-3521) or from a slow loop.
+- The code has two relay paths with opposite polarity on the same pin name. On boards with `HAS_BYPASS_RELAY` the existing OT-Direct bypass mode (mode `OTD_MODE_BYPASS`, setting `bHasBypassRelay`) drives the pin high for bypass and low for gateway and monitor (`OTDirect.ino:1413`, `:3499`, `:3507`, `:3517`). On the OTGW32 path (`HAS_OTGW32_RELAY_DRIVE`, TASK-3450) the pin is driven high and the comment calls that pass-through (`OTDirect.ino:1417-1423`), and `otdModeFromSetting()` maps bypass to gateway there (`:108-116`). So a high pin means bypass in one path and pass-through in the other; which one is true for the OTGW32 relay is the first thing the schematic must settle, and this ADR cannot be accepted before it is.
 - The OTGW32 has a relay on GPIO 47 (`PIN_BYPASS_RELAY`). TASK-3450 drives it high at boot, which the code comment calls "relay energised = normal pass-through" and copies from the OT-Thing project; a released relay (pin low, or the chip in reset) connects the thermostat and the boiler directly, called bypass (`OTDirect.ino:1416-1423`). That meaning is taken from a code comment; the schematic was not read and the wiring is not verified.
 - A reset or crash releases the relay by design, so a reboot is already a fail-safe; a live stall is not covered.
+- ADR-223 (gateway mode answers temperature overrides to the thermostat only) and ADR-241 (master mode relays thermostat writes) say nothing about the relay; a stall release applies in gateway and monitor mode with a thermostat, where the thermostat can talk to the boiler directly. Neither ADR conflicts; the existing bypass mode (a user choice, not a stall reaction) is the closest existing state and the supervisor must report and restore around it instead of adding a second meaning.
 - A supervisor that runs in the loop cannot rescue a stalled loop, and a supervisor inside the stalled engine task cannot see its own stall. It needs a separate context (a timer interrupt, or a task of its own with a heartbeat from the engine).
 
 ## Decision
@@ -118,6 +120,8 @@ While the relay is in bypass, SAT has no control of the boiler; that is accepted
 
 ## Open Questions
 
+- [ ] Polarity contradiction: a high pin means bypass in the `HAS_BYPASS_RELAY` path and pass-through in the OTGW32 path (see Context); settle with the schematic which is right for the OTGW32 relay and whether TASK-3450 needs a correction.
+- [ ] Does the supervisor reuse `OTD_MODE_BYPASS` (a mode switch) or write the pin directly with its own state?
 - [ ] Schematic check by the hardware owner: coil polarity, what the unpowered relay connects, level compatibility of thermostat and boiler sides in bypass, switching time and line glitch.
 - [ ] Which context hosts the supervisor (an interrupt-delivered timer or a task of its own); depends on ADR-354.
 - [ ] Gap threshold (proposal 3 s), settling time (proposal 10 s), toggle limit (proposal once a minute).
@@ -136,3 +140,4 @@ While the relay is in bypass, SAT has no control of the boiler; that is accepted
 - OpenTherm specification v4.2, p.17, p.24, p.26-27.
 - Source analysis (local file): `OTGW-field-data/_comms/ot_timing_analysis_2026-12-17.md`, improvement 2 and section e.
 - Tasks: TASK-3450, TASK-3521, TASK-3522.
+- Review status (2026-12-18): one second-reader check (ADR text only) plus the author's own checks against the code and ADR-223 and ADR-241; not a full independent read. A full independent read happens when Robert chooses this ADR for a release.

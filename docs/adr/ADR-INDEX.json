@@ -15380,6 +15380,7 @@
       "decision_contract": {
         "must": [
           "A frame is encoded as at most 48 symbols (one memory block, no ping-pong), with start bit, 32 data bits and stop bit as Manchester symbols at exactly 500 us per half-bit; the idle level and the Smart Power (low power) inversion follow th...",
+          "The end-of-transmission level (eotlevel of rmttransmitconfigt) equals the OT idle level, with the Smart Power inversion applied to it as well.",
           "The done callback is IRAM resident and calls only interrupt-safe functions; no logging or allocation in it.",
           "RMT channel allocation failure falls back to the GPTimer path and is visible (log line and a counter on the debug endpoint of TASK-3522).",
           "The RGB LED driver and the OT channels do not clash: the channel inventory is written in the task before the first build.",

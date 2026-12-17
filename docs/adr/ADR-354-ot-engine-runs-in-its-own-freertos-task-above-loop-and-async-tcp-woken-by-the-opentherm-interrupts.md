@@ -143,3 +143,4 @@ The order of work is: TASK-3521 (no network gate), then TASK-3522 (counters, so 
 - OpenTherm specification v4.2, `docs/opentherm specification/OpenTherm-Protocol-Specification-v4.2.md`, p.26-27.
 - Source analysis (local file, not in the repository): `OTGW-field-data/_comms/ot_timing_analysis_2026-12-17.md`, improvement 3 and section d.
 - Tasks: TASK-3521, TASK-3522.
+- Review status (2026-12-18): author read only, no second reader. A full independent read happens when Robert chooses this ADR for a release.
