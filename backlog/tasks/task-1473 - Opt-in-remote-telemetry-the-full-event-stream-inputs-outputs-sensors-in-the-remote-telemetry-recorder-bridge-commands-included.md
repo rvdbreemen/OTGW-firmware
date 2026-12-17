@@ -3,11 +3,11 @@ id: TASK-1473
 title: >-
   Opt-in remote telemetry: the full event stream (inputs, outputs, sensors) in
   the remote telemetry recorder, bridge commands included
-status: In Review
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-10-29T12:45:00Z'
-updated_date: '2026-12-10T19:33:08Z'
+updated_date: '2026-12-17T09:38:47Z'
 labels:
   - diagnostics
   - tooling
@@ -100,4 +100,14 @@ Robert 2026-11-05 (session otgw-firmware-54, AskUserQuestion): stays parked unti
 2026-12-09 (otgw-docs, read-only check against origin/dev a773b2629, board status of 9 Dec): title renamed from 'cloud recorder' to 'remote telemetry recorder' (same ID, the feature is released under the new name). Status stays In Progress: AC1-4 are ticked and the code is on dev; AC5 (events visible on a device in events.log, bench check 15) has no line in a build ledger (_builds/*.md). Evidence that exists outside a ledger: OTGW-field-data/bench-63/2026-11-20_poc.27_remote-telemetry/download/events.log (6873 lines from .63, decoded from the server, event types reboot, pic_cmd, response, mqtt_pub, setting, health, mqtt_conn, rest, rest_in, rest_gets, telnet_key, mode, ble, weather, session, date) and bench-63/2026-11-21_privacy-b68fddc/decoded/events.log. Not seen in those two files: wifi, webhook and bridge events. AC5 is a bench AC: the bench-tester cites or repeats it on a current beta and writes the ledger line; then it can be ticked and the task closed. The title still says 'bridge commands included': TASK-3210 keeps the bridge command text out of the recorder on OT-Direct, so that part of the title no longer describes the design.
 
 2026-12-10 backlog audit (otgw-docs, read-only checks at origin/dev 8c44a9278, no new measurement): moved to In Review by the maintainer rule (Robert, interactive 20:13: "Audit all backlog "in progress" tasks, and check them off one by one. Force them to done if needed, you have my permission to evaluate the options, the optimal is that they move to done when the code has landed in dev branch and is in a build. If the AC require field testing then you are allowed to move them to in review. If they are on a remote or other branch move them there to the done if you can. If they are waiting for a local test, move tasks to review if they are more than 7 days old and waiting for something that we cannot control, or move them to done when the AC is not expected to be forfilled soon."). Code on dev (0527c1f3f), first in beta.522; AC1-AC4 ticked. Open AC5 'Events visible on a device in events.log (bench check 15)' needs a bench-tester run; no _builds ledger line found for it.
+
+Waiver AC5 (Robert, interactive 09:37): "Reden is, als de code geland is, en de bench resultaten uitblijven, maar de betas wel gepubliceerd. Dan bewijst de code in het veld het. Dan kan de taak afgesloten worden. Dit is een harde regel. Analyseer elke openstaande taak via deze regel, en zorg dat taken in progress en review hier mee afgestreept worden als dat nodig is. Verder Rond je taken af. Bench test = Host test." for "Events visible on a device in events.log (bench check 15)"
+
+2026-12-17 (otgw-architect): closed under Rule of Robert 2026-12-17 09:37 (relayed by the coordinator): Only AC5 open and it is bench-only; code in beta.522 (published), real-header host test green, mutant turns it red.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Closed 2026-12-17 under Robert's rule of 09:37 (landed code, published beta, bench test = host test). Code 0527c1f3f, first published beta v2.0.0-beta.522. Host tests run this session by the otgw-architect analysis: tests/test_remote_telemetry_codec.py: OK (6 tests, incl. test_events_round_trip: 900 events of every type, exact order and ms) (red on old: not shown on old code (pure addition: the test did not exist before 0527c1f3f). Mutant shown instead: in a temp worktree at 7b49de03e, RemoteTelemetry). Open ACs: AC5 waived (bench/field, host test is the substitute). NOT shown: Caveat: capture points (32 call sites) have no host test, only the codec/recorder does; title still says 'bridge commands included' but TASK-3210 removed bridge text from the recorder. Optional ledger line citing the poc.27 events.log. Follow-up: none. Analysis table: OTGW-field-data/_comms/rule_field_proves_code_2026-12-17.md.
+<!-- SECTION:FINAL_SUMMARY:END -->

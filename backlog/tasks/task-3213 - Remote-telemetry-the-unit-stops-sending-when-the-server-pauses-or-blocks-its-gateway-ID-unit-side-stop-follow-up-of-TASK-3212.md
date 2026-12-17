@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-02T22:42:00Z'
-updated_date: '2026-12-11T18:11:23Z'
+updated_date: '2026-12-17T09:39:46Z'
 labels:
   - telemetry
   - firmware
@@ -88,4 +88,10 @@ Risk note stays: the figure of about 7 h of buffer is an estimate from one 10 mi
 2026-12-10 backlog audit: stays In Progress. The code exists only on the local lane lane-poc-nopsram (not on origin/dev); otgw-poc-dev must rebase it onto origin/dev, build and run the bench before it can land. Open ACs 2-4 follow from that.
 
 2026-12-11 otgw-docs, on the coordinator's order: stop and resume of a unit (P4 and P5, ADR-317 part B) stays in this task for 2.0.0 and is built after TASK-3217 (the one ring, milestone 2.0.0 again by Robert's answer B to question 29, DM 1581006500242006087). His words in order: (1) 2026-12-02, as noted above: "no postponement to 2.1.0; this ships in a following build of the 2.0.0 beta series (not the 08:00 beta)". (2) Question 27, answer "C" (DM 1581005514391953510, reply to question 1580984605413212281): move stop and resume to 2.1.0, because the ring was 2.1.0 then. (3) Question 30, answer "B" (DM 1581009757010133033, sent 2026-12-11T18:08:19.812Z in the Discord read-back by otgw-docs, reply to question 1581006871890890805; the read shows the message and its time but not the reply reference field, which the coordinator read from the relay): stop and resume is back in 2.0.0, after the ring merge. B replaces C, so his words of 2026-12-02 stand again. The consequence in the question he answered: an extra build and bench after the ring, and the stable is ready later. The ACs of this task are unchanged (AC3 keeps its bench of pause and resume) and the status stays In Progress.
+
+Waiver AC3 (Robert, interactive 09:36): "ja, bench-waivers" for "bench: on a real unit the pause set on the server stops sending within the re-read interval and resume restarts it, evidence from the bench-tester"
+
+Waiver AC3 (Robert, interactive 09:37): "Reden is, als de code geland is, en de bench resultaten uitblijven, maar de betas wel gepubliceerd. Dan bewijst de code in het veld het. Dan kan de taak afgesloten worden. Dit is een harde regel. Analyseer elke openstaande taak via deze regel, en zorg dat taken in progress en review hier mee afgestreept worden als dat nodig is. Verder Rond je taken af. Bench test = Host test." for "bench: on a real unit the pause set on the server stops sending within the re-read interval and resume restarts it, evidence from the bench-tester"
+
+2026-12-17 (otgw-architect): bench AC 3 waived by Robert's two answers above (09:36 and 09:37, relayed by the coordinator, interactive); the other ACs of TASK-3213 stay open and the task stays In Review.
 <!-- SECTION:NOTES:END -->
