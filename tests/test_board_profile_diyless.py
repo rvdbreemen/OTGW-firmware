@@ -173,6 +173,15 @@ HW_PRELUDE = r"""
 #endif
 #define DebugTln(s) do {} while (0)
 #define OTDDebugTln(s) do {} while (0)
+#ifndef DebugTf
+#define DebugTf(...) do {} while (0)
+#endif
+// TASK-3524: the OT line binding of initOTDirect() (profile pins); not under test here.
+static void otdBindLinePins() {}
+static int otdMasterInPin() { return 21; }
+static int otdMasterOutPin() { return 1; }
+static int otdSlaveInPin() { return 6; }
+static int otdSlaveOutPin() { return 7; }
 #define OTDDebugTf(...) do {} while (0)
 static void delay(int) {}
 enum OTDirectMode : uint8_t { OTD_MODE_BYPASS = 0, OTD_MODE_GATEWAY = 1, OTD_MODE_MONITOR = 2,

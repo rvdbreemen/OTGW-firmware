@@ -28,6 +28,13 @@ import test_sat_pwm_override as base  # noqa: E402  (compile_cpp)
 import test_board_detect_persist_gate as gate  # noqa: E402  (START_MARK / END_MARK / load / FWH)
 
 STUBS = r"""
+// TASK-3524: the boardmode 4 (DIYLESS) branch ahead of the forced OT-Direct one. Scripted: not a LOLIN module,
+// so a stored 4 falls back to auto; these harnesses never store 4.
+#ifndef PIN_PIC_RST
+#define PIN_PIC_RST 0
+#endif
+static bool isDiylessModulePossible() { return false; }
+static void platformModuleName(char* b, unsigned long n) { if (n) { b[0] = 0; } }
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -75,7 +82,7 @@ int main(int argc, char **argv) {
 
 def build_source():
     src = gate.load(gate.INO)
-    a = src.index(gate.START_MARK)
+    a = gate.start_of_resolution(src)
     b = src.index(gate.END_MARK, a)
     m = re.search(r"inline bool isOtgw32HardwarePossible\(\) \{\n.*?\n\}\n", gate.load(gate.FWH), re.S)
     assert m, "isOtgw32HardwarePossible() not found in OTGW-firmware.h"

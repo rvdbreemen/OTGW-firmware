@@ -1,7 +1,7 @@
 /*
 ***************************************************************************  
 **  Program  : settingsStuff
-**  Version  : v2.0.0-beta.650
+**  Version  : v2.0.0-beta.651
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -887,7 +887,7 @@ void readSettings(bool show)
     Debugf(PSTR("Led Blink             : %s\r\n"), CBOOLEAN(settings.bLEDblink));
     Debugf(PSTR("Nightly Restart       : %s (hour=%d)\r\n"), CBOOLEAN(settings.bNightlyRestart), settings.iRestartHour);
     Debugf(PSTR("Telnet console (23)   : %s\r\n"), CBOOLEAN(settings.bTelnetEnabled));
-    Debugf(PSTR("Board Mode (ADR-127)  : %d (0=auto,1=pic,2=otdirect,3=pic-pro)\r\n"), settings.iBoardMode);
+    Debugf(PSTR("Board Mode (ADR-127)  : %d (0=auto,1=pic,2=otdirect,3=pic-pro,4=diyless)\r\n"), settings.iBoardMode);
     Debugf(PSTR("GPIO Sensors          : %s\r\n"), CBOOLEAN(settings.sensors.bEnabled));
     Debugf(PSTR("GPIO Sen. Legacy      : %s\r\n"), CBOOLEAN(settings.sensors.bLegacyFormat));
     Debugf(PSTR("GPIO Sen. Pin         : %d\r\n"), settings.sensors.iPin);
@@ -1164,7 +1164,7 @@ void updateSetting(const char *field, const char *newValue)
     sideEffects |= SIDE_EFFECT_TELNET;   // TASK-1644: applied live, no reboot
   }
   else if (strcasecmp_P(field, PSTR("nightlyrestarthour"))==0) { int h = atoi(newValue); settings.iRestartHour = (h >= 0 && h <= 23) ? h : 4; }
-  else if (strcasecmp_P(field, PSTR("boardmode"))==0)          { int m = atoi(newValue); settings.iBoardMode = (m >= 0 && m <= 3) ? (uint8_t)m : 0; }  // ADR-127/157
+  else if (strcasecmp_P(field, PSTR("boardmode"))==0)          { int m = atoi(newValue); settings.iBoardMode = (m >= 0 && m <= 4) ? (uint8_t)m : 0; }  // ADR-127/157, 4 = DIYLESS (ADR-354)
 
   else if (strcasecmp_P(field, PSTR("ui_onboarded"))==0)    { settings.ui.bOnboarded = EVALBOOLEAN(newValue); g_sawOnboardedKey = true; }  // TASK-997: key presence = existing install (see readSettings migration)
   else if (strcasecmp_P(field, PSTR("updatecheck"))==0)       settings.ui.bUpdateCheck = EVALBOOLEAN(newValue);       // TASK-2023

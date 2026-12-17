@@ -215,7 +215,12 @@ class OldPin(unittest.TestCase):
 class Wiring(unittest.TestCase):
     def test_otdirect_uses_the_library_directly(self):
         src = OTD_INO.read_text(encoding="utf-8")
-        self.assertIn("static OpenTherm otMaster(PIN_OT_MASTER_IN, PIN_OT_MASTER_OUT);", src)
+        # A plain library OpenTherm on the master line, no wrapper class. TASK-3524 builds it in static storage
+        # (placement new, rebound to the board profile's pins before begin()); the type stays OpenTherm.
+        self.assertTrue(
+            "static OpenTherm otMaster(PIN_OT_MASTER_IN, PIN_OT_MASTER_OUT);" in src
+            or "static OpenTherm& otMaster = *new (otMasterStore) OpenTherm(PIN_OT_MASTER_IN, PIN_OT_MASTER_OUT);" in src,
+            "otMaster must be a plain OpenTherm")
         self.assertNotIn("OTDMasterLine", src)
         self.assertNotIn("keepFresh", src)
 

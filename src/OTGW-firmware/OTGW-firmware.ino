@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.ino
-**  Version  : v2.0.0-beta.650
+**  Version  : v2.0.0-beta.651
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -418,7 +418,32 @@ void setup() {
   // and stuck OTDirect); it re-detects each boot and defaults to OTGW32 when no
   // live PIC + no live OT bus (bench / non-production).
 #if HAS_RUNTIME_HW_DETECT
-  if (settings.iBoardMode == 2) {
+  if (settings.iBoardMode == 4) {
+    // DIYLESS shields on a LOLIN S3 Mini (ADR-354 item 4, TASK-3524). Same recovery as forced OT-Direct below
+    // (TASK-1031): a PIC that answers means a Classic, so correct to Classic and persist. A module that is not
+    // a LOLIN S3 Mini by eFuse (or an S3 Mini Pro by its IMU) never gets the DIYLESS OT lines driven: back to
+    // auto, persisted, so the next boot runs the normal detection.
+    OTGWSerial.begin(9600, SERIAL_8N1, PIN_PIC_RX, PIN_PIC_TX);
+    OTGWSerial.setResetPin(PIN_PIC_RST);   // the S3 Mini Classic reset pin: the DIYLESS profile has no PIC
+    detectPIC();
+    if (isPICEnabled()) {
+      settings.iBoardMode = state.hw.bClassicPro ? 3 : 1;
+      writeSettings(false);
+      SetupDebugf(PSTR("Board mode: DIYLESS selected but a live PIC was found -> correcting to Classic %s (iBoardMode=%d)\r\n"),
+                  state.hw.bClassicPro ? "S3 Mini Pro" : "S3 Mini", (int)settings.iBoardMode);
+    } else if (!isDiylessModulePossible()) {
+      char model[24];
+      platformModuleName(model, sizeof(model));
+      settings.iBoardMode = 0;
+      writeSettings(false);
+      SetupDebugf(PSTR("Board mode: DIYLESS selected but the module is %s%s, not a LOLIN S3 Mini -> back to auto (next boot)\r\n"),
+                  model, state.hw.bClassicPro ? " with the S3 Mini Pro IMU" : "");
+    } else {
+      OTGWSerial.end();          // tear down UART0 before OT-Direct (ADR-125)
+      initOTDirect();
+      SetupDebugln(F("Board mode: DIYLESS shields on LOLIN S3 Mini (no PIC found, OT-Direct on the DIYLESS pins)"));
+    }
+  } else if (settings.iBoardMode == 2) {
     // Forced OT-Direct. TASK-1031 recovery probe: since auto no longer persists 2
     // (a no-PIC auto result stays iBoardMode=0), a persisted 2 is either a
     // deliberate user force OR a legacy value stuck by the old auto-persist on a

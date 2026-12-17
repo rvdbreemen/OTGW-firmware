@@ -38,11 +38,25 @@ INO = Path(os.environ.get("OTGW_INO", REPO / "src" / "OTGW-firmware" / "OTGW-fir
 FWH = Path(os.environ.get("OTGW_FIRMWARE_H", REPO / "src" / "OTGW-firmware" / "OTGW-firmware.h"))
 CORE_INO = Path(os.environ.get("OTGW_CORE_INO", REPO / "src" / "OTGW-firmware" / "OTGW-Core.ino"))
 
+START_MARK_DIYLESS = "  if (settings.iBoardMode == 4) {"   # TASK-3524: first branch from then on
 START_MARK = "  if (settings.iBoardMode == 2) {"
 END_MARK = "  // The resolved mode may select the other pin map"
 NOPIC_LINE = "initOTDirect();            // sets HW_MODE_OT_DIRECT for this boot only"
 
+def start_of_resolution(src):
+    """The first branch of the board resolution: boardmode 4 (TASK-3524) when present, else forced OT-Direct."""
+    a = src.find(START_MARK_DIYLESS)
+    return a if a >= 0 else src.index(START_MARK)
+
+
 STUBS = r"""
+// TASK-3524: the boardmode 4 (DIYLESS) branch ahead of the forced OT-Direct one. Scripted: not a LOLIN module,
+// so a stored 4 falls back to auto; these harnesses never store 4.
+#ifndef PIN_PIC_RST
+#define PIN_PIC_RST 0
+#endif
+static bool isDiylessModulePossible() { return false; }
+static void platformModuleName(char* b, unsigned long n) { if (n) { b[0] = 0; } }
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -97,7 +111,7 @@ int main(int argc, char **argv) {
 
 
 def cut_setup(src: str) -> str:
-    a = src.index(START_MARK)
+    a = start_of_resolution(src)
     b = src.index(END_MARK, a)
     block = src[a:b]
     # The cut starts after `#if HAS_RUNTIME_HW_DETECT`; check that anchor really precedes it.

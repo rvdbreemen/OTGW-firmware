@@ -41,10 +41,18 @@ REPO = Path(__file__).resolve().parent.parent
 INO = Path(os.environ.get("OTGW_INO", REPO / "src" / "OTGW-firmware" / "OTGW-firmware.ino"))
 FWH = Path(os.environ.get("OTGW_FIRMWARE_H", REPO / "src" / "OTGW-firmware" / "OTGW-firmware.h"))
 
+START_MARK_DIYLESS = "  if (settings.iBoardMode == 4) {"   # TASK-3524: first branch from then on
 START_MARK = "  if (settings.iBoardMode == 2) {"
 END_MARK = "  // The resolved mode may select the other pin map"
 
 STUBS = r"""
+// TASK-3524: the boardmode 4 (DIYLESS) branch ahead of the forced OT-Direct one. Scripted: not a LOLIN module,
+// so a stored 4 falls back to auto; these harnesses never store 4.
+#ifndef PIN_PIC_RST
+#define PIN_PIC_RST 0
+#endif
+static bool isDiylessModulePossible() { return false; }
+static void platformModuleName(char* b, unsigned long n) { if (n) { b[0] = 0; } }
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -96,7 +104,8 @@ int main(int argc, char** argv) {
 
 
 def cut_resolve(src: str) -> str:
-    a = src.find(START_MARK)
+    a = src.find(START_MARK_DIYLESS)
+    a = a if a >= 0 else src.find(START_MARK)
     b = src.find(END_MARK, a)
     if a < 0 or b < 0:
         raise AssertionError("board-resolution markers not found in OTGW-firmware.ino; update the test")

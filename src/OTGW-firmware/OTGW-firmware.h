@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.h
-**  Version  : v2.0.0-beta.650
+**  Version  : v2.0.0-beta.651
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -942,6 +942,17 @@ inline bool isOtgw32HardwarePossible() {
   return !isPICEnabled() && !state.hw.bClassicPro && !platformHasPsram();
 #else
   return HAS_DIRECT_OT && !isPICEnabled();
+#endif
+}
+
+// ADR-354 item 4 (TASK-3524): boardmode 4 (DIYLESS shields on a LOLIN S3 Mini) may only drive its OT lines on
+// the module it was made for: an ESP32-S3FH4R2 by eFuse (in-package flash and PSRAM) without the S3 Mini Pro
+// IMU. A Classic in a socket has the same module; the PIC probe in the boot path tells it apart first.
+inline bool isDiylessModulePossible() {
+#if HAS_RUNTIME_HW_DETECT
+  return platformModuleKind() == MODULE_KIND_FLASH_PSRAM && !state.hw.bClassicPro;
+#else
+  return false;
 #endif
 }
 
