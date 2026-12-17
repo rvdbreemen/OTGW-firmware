@@ -1,7 +1,7 @@
 # anatomy.md
 
-> Auto-maintained by OpenWolf. Last scanned: 2026-12-17T21:08:14.967Z
-> Files: 164 tracked | Anatomy hits: 0 | Misses: 0
+> Auto-maintained by OpenWolf. Last scanned: 2026-12-17T21:18:19.815Z
+> Files: 165 tracked | Anatomy hits: 0 | Misses: 0
 
 ## ../../../../AppData/Local/Temp/
 
@@ -1018,6 +1018,7 @@
 
 ## tests/
 
+- `test_sat_tune_step_history_3508.py` — TASK-3508: step history and same-direction run counter of the SAT heating curve self-tune (diagnosti (~4108 tok)
 
 ## tests/fixtures/
 
