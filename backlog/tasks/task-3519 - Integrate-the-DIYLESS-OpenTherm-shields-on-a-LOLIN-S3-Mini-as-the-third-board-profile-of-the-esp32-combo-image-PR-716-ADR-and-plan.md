@@ -1,26 +1,26 @@
 ---
-id: TASK-3517
+id: TASK-3519
 title: >-
   Integrate the DIYLESS OpenTherm shields on a LOLIN S3 Mini as the third board
   profile of the esp32-combo image (PR 716): ADR and plan
 status: In Progress
 assignee:
   - '@claude'
-created_date: '2026-12-17T21:28:05Z'
-updated_date: '2026-12-17T21:31:06Z'
+created_date: '2026-12-17T21:38:14Z'
+updated_date: '2026-12-17T21:38:23Z'
 labels:
   - combo
   - hardware
   - needs-maintainer-ok
 dependencies: []
 priority: medium
-ordinal: 1440000
+ordinal: 1442000
 ---
 
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-PR rvdbreemen/OTGW-firmware#716 (Crash-Evans) adds a runtime OT pin map (otdpinmap) for DIYLESS OpenTherm Master/Slave shields on a LOLIN S3 Mini. Robert (2026-12-17, this session) wants it integrated properly as a third hardware board in the combo build with its own pin layout and board configuration, a clear Hardware board setting, OTGW32 as default when detection is not reliable. This task delivers the analysis, the options and a proposed ADR for Robert's decision; implementation follows in subtasks after his choice.
+PR rvdbreemen/OTGW-firmware#716 (Crash-Evans) adds a runtime OT pin map (otdpinmap) for DIYLESS OpenTherm Master/Slave shields on a LOLIN S3 Mini. Robert (2026-12-17, this session) wants it integrated properly as a third hardware board in the combo build with its own pin layout and board configuration, a clear Hardware board setting, OTGW32 as default when detection is not reliable. This task delivers the analysis, the options and a proposed ADR (ADR-354) for Robert's decision; implementation follows in subtasks after his choice. Renumbered from a lane-local TASK-3517 that collided with dev.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria
@@ -46,4 +46,6 @@ U7 (optional, separate decision) positive-only DIYLESS probe (E4) after a bench 
 
 <!-- SECTION:NOTES:BEGIN -->
 Analysis 2026-12-17: ADR-354 (Proposed) written. Findings on the PR 716 path: GPIO47 driven HIGH as OTGW32 relay (OTDirect.ino:1416-1423) while the S3 Mini status pixel uses GPIO47 (OTGW-firmware.ino:693-711); boardPinReserved does not reserve 35/36 (Codex P2); rest of the board stays on the OTGW32 map; pre-settings I2C probes run on 11/12 and 35/36 (DIYLESS lines). Detection: only 'no PIC + PSRAM + no IMU' is ambiguous (Classic with dead PIC vs DIYLESS). adr_governance index-check still fails on ADR-353 (pre-existing, not from this task).
+
+2026-12-17: Robert asked whether a LOLIN S3 with PSRAM is detectable and distinguishable from an OTGW32: yes via psramFound() (TASK-1221 bench: Classic LOLIN psram_found 1 / FH4R2, OTGW32 psram_found 0 / FN4); it rests on the current OTGW32 having no PSRAM; eFuse package read is a candidate hardening, not verified in this session.
 <!-- SECTION:NOTES:END -->

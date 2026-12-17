@@ -4085,7 +4085,60 @@
     "last_seen": "2026-12-17T00:00:00Z"
   },
   {
-    "id": "bug-232",
+    "id": "bug-8669",
+    "timestamp": "2026-12-17T19:30:00Z",
+    "error_message": "step history restored after reboot with sign_flips 0 and last_sign 0 (test_file_round_trip_at_the_limits)",
+    "file": "src/OTGW-firmware/SATcontrol.ino",
+    "root_cause": "satTuneJsonNum() built the search pattern in char pat[12]; \"sign_flips\": is 13 chars and \"last_sign\": 12, so snprintf cut the pattern and atof read the wrong text",
+    "fix": "pat[16] (TASK-3508); keys of the window and advice files are short, so their results are unchanged",
+    "tags": [
+      "sat",
+      "self-tune",
+      "json",
+      "truncation",
+      "TASK-3508"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-17T19:30:00Z"
+  },
+  {
+    "id": "bug-8670",
+    "timestamp": "2026-12-17T19:30:00Z",
+    "error_message": "build.sh in a claude.ai cloud session: pioarduino penv 'Failed to install Python dependencies' (uv 403 on github.com/pioarduino/platformio-core archive), then CERTIFICATE_VERIFY_FAILED downloading arduino-esp32",
+    "file": "(environment) /root/.platformio/penv",
+    "root_cause": "the egress proxy refuses the pioarduino platformio-core archive URL; the penv platformio uses certifi, not the proxy CA env vars",
+    "fix": "uv pip install platformio==6.1.18 (PyPI, same version number) and the other python_deps into /root/.platformio/penv, then append /root/.ccr/ca-bundle.crt to the penv certifi cacert.pem",
+    "tags": [
+      "build",
+      "cloud",
+      "proxy",
+      "pioarduino",
+      "penv"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-17T19:30:00Z"
+  },
+  {
+    "id": "bug-8671",
+    "timestamp": "2026-12-17T21:30:00Z",
+    "error_message": "SAT self-tune confidence stayed 1.0 after a manual coefficient change when no tuner step had happened (PR #720 Codex review)",
+    "file": "src/OTGW-firmware/SATcontrol.ino",
+    "root_cause": "the manual-change reset (satTuneHistBreak + save) was guarded by run != 0; with the coefficient already inside the band there are no steps, run is 0 and bandHours kept counting",
+    "fix": "guard on run != 0 || bandHours != 0 (TASK-3518); host test reproduces on old code",
+    "tags": [
+      "sat",
+      "self-tune",
+      "confidence",
+      "TASK-3518"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-17T21:30:00Z"
+  },
+  {
+    "id": "bug-235",
     "timestamp": "2026-12-17T21:35:00Z",
     "error_message": "pre-push [bump]/[task-id] refused a new branch: old dev commits (a8a5989, TASK-3170) reported as pushed",
     "file": ".githooks/pre-push",
@@ -4100,5 +4153,21 @@
     "related_bugs": [],
     "occurrences": 1,
     "last_seen": "2026-12-17T21:35:00Z"
+  },
+  {
+    "id": "bug-236",
+    "timestamp": "2026-12-17T21:40:00Z",
+    "error_message": "task id collision: TASK-3517 created on a lane while dev created its own TASK-3517",
+    "file": "backlog/tasks",
+    "root_cause": "two sessions took max+1 at the same time",
+    "fix": "renumbered the lane task to the next free id after merging dev",
+    "tags": [
+      "backlog",
+      "task-id",
+      "collision"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-17T21:40:00Z"
   }
 ]

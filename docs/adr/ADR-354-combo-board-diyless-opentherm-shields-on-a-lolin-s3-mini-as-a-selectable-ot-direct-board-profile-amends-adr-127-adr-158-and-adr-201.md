@@ -49,7 +49,7 @@ context_scope: "selective"
 
 ## Status
 
-Proposed, 2026-12-17 (TASK-3517). The options below wait for the maintainer's
+Proposed, 2026-12-17 (TASK-3519). The options below wait for the maintainer's
 choice; the "Proposed decision" section is the recommendation, not a decision.
 
 Amends ADR-127 (combo single binary, runtime detection), ADR-158 (third combo
@@ -60,7 +60,7 @@ Guideline-level per ADR-080: enforcement is the existing ESP-abstraction gate
 
 ## Status History
 
-- 2026-12-17: Proposed (TASK-3517), from the analysis of
+- 2026-12-17: Proposed (TASK-3519), from the analysis of
   rvdbreemen/OTGW-firmware#716 (Crash-Evans, "OT-Direct: selectable pin map for
   DIYLESS OpenTherm shields on a LOLIN S3 Mini").
 
