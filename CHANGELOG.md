@@ -5,6 +5,26 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+## [2.0.0-beta.641] - 2026-12-17
+
+Builds in this beta: beta.641 (previous public beta: beta.637). Full notes: `docs/releases/RELEASE_NOTES_2.0.0-beta.641.md`.
+
+### Added
+- SAT: new setting "Minimum start setpoint" (10 to 80 degrees C, default 22; REST `min_start_setpoint`, MQTT `sat/min_start_setpoint`). It sets a lowest start setpoint for SAT and applies only until the flame lights (TASK-3269).
+
+### Changed
+- SAT: the end-of-cycle overshoot check no longer counts the seconds in which heating is switched off (cold cutoff, summer simmer, valves closed) (TASK-3311).
+- With uploading on and extra memory present, the data waiting to be uploaded sits in one buffer instead of two; what is uploaded and how often stays the same (TASK-3217).
+
+### Internal
+- TASK-3429: a prerelease-only debug route for the memory bench and a health field for the largest free memory block. Internal only, not in the release notes.
+- Notes, checks and task records without a change in behaviour: 8 task ids (TASK-3416, TASK-1740, TASK-3210, TASK-3299, TASK-3299.1, TASK-3490, TASK-3491, TASK-3492).
+
+### Known issues
+- On units without extra memory the lowest free memory seen since boot was very low once; under investigation.
+- The SAT changes were not run on a real boiler (host tests and a simulation soak only).
+- The known issues of beta.637 stay open, see its notes.
+
 ## [2.0.0-beta.637] - 2026-12-16
 
 Builds in this beta: beta.637 (previous public beta: beta.636; beta.638 builds are not public). Full notes: `docs/releases/RELEASE_NOTES_2.0.0-beta.637.md`.
@@ -1581,7 +1601,8 @@ Legacy release. See git history for details.
 
 Legacy releases. See git history for details.
 
-[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.637...HEAD
+[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.641...HEAD
+[2.0.0-beta.641]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.637...v2.0.0-beta.641
 [2.0.0-beta.637]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.636...v2.0.0-beta.637
 [2.0.0-beta.636]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.635...v2.0.0-beta.636
 [2.0.0-beta.584]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.581...v2.0.0-beta.584
