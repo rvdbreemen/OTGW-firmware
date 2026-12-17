@@ -1,7 +1,7 @@
 ---
 id: "ADR-354"
 title: "Combo board: DIYLESS OpenTherm shields on a LOLIN S3 Mini as a selectable OT-Direct board profile (amends ADR-127, ADR-158 and ADR-201)"
-status: "Proposed"
+status: "Accepted"
 date: "2026-12-17"
 binding: false
 gate: null
@@ -49,8 +49,11 @@ context_scope: "selective"
 
 ## Status
 
-Proposed, 2026-12-17 (TASK-3519). The options below wait for the maintainer's
-choice; the "Proposed decision" section is the recommendation, not a decision.
+Accepted, 2026-12-17 (TASK-3519). Robert chose options C, E1 and G3 and added
+the eFuse read: "C + E1 + G3 en voeg eFuse uit lezing toe." (interactive,
+21:52 UTC). F1 follows from G3 (the PR's line binding is taken over). E4 stays a
+later, separate decision. Field verification on DIYLESS hardware and the eFuse
+values per module type are still open (see Verification).
 
 Amends ADR-127 (combo single binary, runtime detection), ADR-158 (third combo
 pin map, S3 Mini Pro) and ADR-201 (persist only a positive PIC verdict).
@@ -63,6 +66,10 @@ Guideline-level per ADR-080: enforcement is the existing ESP-abstraction gate
 - 2026-12-17: Proposed (TASK-3519), from the analysis of
   rvdbreemen/OTGW-firmware#716 (Crash-Evans, "OT-Direct: selectable pin map for
   DIYLESS OpenTherm shields on a LOLIN S3 Mini").
+- 2026-12-17: Robert added that an OTGW32 with an N8R8 module is planned
+  (interactive, 21:51 UTC); the board key moved to the module type (TASK-3520).
+- 2026-12-17: Accepted by Robert with C + E1 + G3 and the eFuse read
+  (interactive, 21:52 UTC).
 
 ## Context
 
@@ -233,9 +240,9 @@ not a board: two settings must agree, and the rest of the board is wrong.
   implementation with co-author credit**, close the PR with thanks and keep
   Crash-Evans as the field tester for the runtime path and the Slave shield.
 
-## Proposed decision
+## Decision
 
-**C + E1 (E4 later, opt-in) + F1 + G3.**
+**C + E1 + G3 (with F1), plus the module type read from eFuse. E4 is a later, separate decision.**
 
 1. `boardmode` gains value 4, "DIYLESS shields on LOLIN S3 Mini". In the UI the
    setting is labelled "Hardware board" with the options: Auto-detect, OTGW
@@ -269,6 +276,21 @@ not a board: two settings must agree, and the rest of the board is wrong.
    stack measures what the boiler and thermostat see. If that disturbs either
    side, the board mode moves to NVS so it can be read before those probes.
 
+8. **Module type from eFuse** (maintainer addition). `platformModuleKind()` in
+   `src/libraries/Platform/src/platform_esp32.h` reads the chip's own eFuse
+   description of in-package memory (ESP-IDF `esp_efuse_read_field_blob()` on
+   the BLOCK1 fields for flash and PSRAM capacity and vendor, and the package
+   version), not `psramFound()` and not `ESP.getFlashChipSize()`, which follow
+   the build's sdkconfig and image header. eFuse is readable before any GPIO is
+   touched, independent of whether PSRAM was initialised. Expected keys, to be
+   confirmed per unit with `espefuse.py summary` before the code relies on them:
+   LOLIN S3 Mini (ESP32-S3FH4R2) = in-package flash 4 MB + PSRAM 2 MB (quad);
+   WROOM-1 N8R8 (ESP32-S3R8) = in-package PSRAM 8 MB (octal), external flash;
+   today's OTGW32 = no in-package PSRAM. A chip without these fields burned
+   (early wafer or BLK1 version) yields "unknown", and "unknown" keeps today's
+   `psramFound()` rule plus no GPIO33-37 access before the PIC probe has run.
+   The REST `chip_model_est` in device/info becomes the eFuse-based value.
+
 ## Decision Contract
 
 - One setting (`boardmode`) selects the board; no second key can contradict it.
@@ -294,6 +316,10 @@ not a board: two settings must agree, and the rest of the board is wrong.
 
 ## Verification
 
+- eFuse: `espefuse.py summary` (read-only) on the bench LOLIN S3 Mini, S3 Mini
+  Pro and OTGW32, and on an N8R8 sample when it arrives; the values go into the
+  ADR and the helper's host test table.
+
 - Host: extend `tests/test_otd_diyless_pinmap.py` (from PR 716) to the profile
   table; a reservation test that 35/36/13/11 are reserved on map 4 and 21/1/6/7
   are not; a test that relay and step-up are not driven on map 4.
@@ -305,9 +331,7 @@ not a board: two settings must agree, and the rest of the board is wrong.
 
 ## Open Questions
 
-1. Axis 1: B or C (recommendation C)?
-2. Axis 2: E1 (recommendation), E2 or E3; and is E4 wanted as a later step?
-3. Axis 4: G1, G2 or G3 (recommendation G3)?
+1. (answered: C) 2. (answered: E1; E4 is a later decision) 3. (answered: G3)
 4. Should the DIYLESS profile be supported in gateway mode (Slave shield)
    before anyone has tested it with a real thermostat, or Master mode only at
    first?

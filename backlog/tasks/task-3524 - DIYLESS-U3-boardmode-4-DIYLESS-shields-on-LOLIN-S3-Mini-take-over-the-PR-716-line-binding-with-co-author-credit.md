@@ -1,0 +1,35 @@
+---
+id: TASK-3524
+title: >-
+  DIYLESS U3: boardmode 4 DIYLESS shields on LOLIN S3 Mini, take over the PR 716
+  line binding with co-author credit
+status: To Do
+assignee: []
+created_date: '2026-12-17T21:53:43Z'
+updated_date: '2026-12-17T21:54:03Z'
+labels:
+  - combo
+  - hardware
+dependencies:
+  - TASK-3521
+  - TASK-3523
+priority: high
+ordinal: 1447000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+ADR-354 Decision 1-4, 6, 8 and option G3/F1: COMBO_MAP_DIYLESS_S3MINI profile (OT master 35/36, slave 13/11, no step-up/relay/W5500, pixel 47, button 0, no I2C by default), otdBindLinePins() and tests/test_otd_diyless_pinmap.py from PR 716 with Co-Authored-By Crash-Evans, boardmode 4 only on a LOLIN FH4R2 (eFuse) without IMU and without a live PIC, else Classic fallback; slug diyless-s3mini.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 U1 tests pass; esp32-combo builds; telnet shows the DIYLESS pin-map line on a DIYLESS stack (field evidence from the contributor)
+<!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+PR 716 handling (G3): when U3 lands, close rvdbreemen/OTGW-firmware#716 with thanks and a link to the commit that carries Crash-Evans as co-author; ask Crash-Evans for the U5 field run. Posting and closing need Robert's go at that moment.
+<!-- SECTION:NOTES:END -->

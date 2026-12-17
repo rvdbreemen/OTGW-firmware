@@ -3,11 +3,11 @@ id: TASK-3519
 title: >-
   Integrate the DIYLESS OpenTherm shields on a LOLIN S3 Mini as the third board
   profile of the esp32-combo image (PR 716): ADR and plan
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-17T21:38:14Z'
-updated_date: '2026-12-17T21:52:08Z'
+updated_date: '2026-12-17T21:54:05Z'
 labels:
   - combo
   - hardware
@@ -26,7 +26,7 @@ PR rvdbreemen/OTGW-firmware#716 (Crash-Evans) adds a runtime OT pin map (otdpinm
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 Proposed ADR in docs/adr names the options, the detection matrix and the recommendation
-- [ ] #2 Plan with implementation units and bench checks is put to Robert for a decision
+- [x] #2 Plan with implementation units and bench checks is put to Robert for a decision
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -51,3 +51,9 @@ Analysis 2026-12-17: ADR-354 (Proposed) written. Findings on the PR 716 path: GP
 
 2026-12-17 21:51 UTC, Robert (interactive): 'Ja er staat een otgw32 met N8P8 in de planning.' PSRAM is therefore no longer a LOLIN marker; ADR-354 now keys the board on module type (platformModuleKind) and the N8R8 itself is TASK-3520.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+AC1: ADR-354 written with options, detection matrix and recommendation (docs/adr/ADR-354-*.md, lint and index-check 0 fail, CI green on PR 721). AC2: plan put to Robert in this session; decision 'C + E1 + G3 en voeg eFuse uit lezing toe.' (interactive, 21:52 UTC), recorded in ADR-354 (Accepted) with the eFuse item 8. New facts: OTGW32 N8R8 planned (Robert, interactive 21:51 UTC) -> TASK-3520. Implementation tasks: TASK-3521 (eFuse module kind), TASK-3522 (failing tests), TASK-3523 (profile table), TASK-3524 (DIYLESS board + PR 716 core), TASK-3525 (UI), TASK-3526 (field soak). No firmware changed by this task.
+<!-- SECTION:FINAL_SUMMARY:END -->

@@ -6,12 +6,14 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-17T21:51:54Z'
+updated_date: '2026-12-17T21:54:00Z'
 labels:
   - combo
   - hardware
   - otgw32
   - needs-maintainer-ok
-dependencies: []
+dependencies:
+  - TASK-3521
 priority: high
 ordinal: 1443000
 ---

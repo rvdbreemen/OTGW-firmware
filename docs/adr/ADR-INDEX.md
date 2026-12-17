@@ -332,4 +332,4 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-350 | Proposed | - | For a heat pump the cold cutoff takes effect only after the running CH burn has lasted 600 s; for every other heat so... |
 | ADR-352 | Proposed | - | SAT ships no 7-day curve advice in any form from 2.0.0. |
 | ADR-353 | Proposed | - | Part A: the retry schedule. |
-| ADR-354 | Proposed | - | boardmode gains value 4 (DIYLESS shields on LOLIN S3 Mini) backed by a board-profile table; TASK-1730 default kept... |
+| ADR-354 | Accepted | - | boardmode gains value 4 (DIYLESS shields on LOLIN S3 Mini) backed by a board-profile table; TASK-1730 default kept... |
