@@ -3,10 +3,11 @@ id: TASK-3528
 title: >-
   OTGW32 with an ESP32-S3-WROOM-1 N8R8 module: board detection by module type,
   GPIO33-37 safety and one image vs a separate OPI image
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-17T23:21:25Z'
-updated_date: '2026-12-17T23:22:01Z'
+updated_date: '2026-12-17T23:36:27Z'
 labels:
   - combo
   - hardware
@@ -31,6 +32,24 @@ Robert 2026-12-17 (interactive, 21:51 UTC): 'Ja er staat een otgw32 met N8P8 in 
 - [ ] #3 No GPIO33-37 access before the module type is known; host test
 - [ ] #4 Decision by Robert: one combo image without N8R8 PSRAM, or a separate OPI image, recorded in an ADR
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Findings (2026-12-17, code at beta.653):
+- Board key today: isOtgw32HardwarePossible() returns false when platformHasPsram() (OTGW-firmware.h:939-946); startStatusPixel() returns when !psramFound() (OTGW-firmware.ino:718-719). PSRAM = 'this is a LOLIN'.
+- Build: memory_type qio_qspi (platformio.ini:26). That sdkconfig has no SPIRAM_BOOT_INIT; Arduino psramInit() calls esp_psram_init() in quad mode at runtime and returns false on failure (framework esp32-hal-psram.c:50-90). Expected on an octal R8: init fails, psramFound()=false, OTGW32 path. UNVERIFIED: AC#1 bench.
+- Datasheet (docs/hardware/esp32-s3_datasheet_en.pdf, Table 1-1): R8/R8V/R16V have octal in-package PSRAM, R2/RH2/FH4R2 quad. Section 2.3.5: GPIO33-37 are the upper data lines and DQS in 8-line SPI mode.
+- Risk today: an N8R2 module (quad 2 MB) WOULD pass psramFound() with the qspi build and be taken for a LOLIN: no OT-Direct, WS2812 data on GPIO47 (relay). An N8R8 with an OPI build the same, plus I2C on 35/36 before detection would break the PSRAM.
+
+Plan (code, independent of the AC#4 choice):
+1. module_kind.h: platformModulePsramOctal(e) = in-package PSRAM >= 8 MB (Table 1-1); host test cases R8, R16V, RH2, FH4R2, unknown.
+2. One helper isLolinModule(): eFuse kind flash-psram (FH4R2) when the eFuse is known, else psramFound() as today. isOtgw32HardwarePossible() and startStatusPixel() use it instead of PSRAM.
+3. Before settings/detection: when the eFuse is known and the module is not a LOLIN (no FH4R2), the pre-detection pin map is OTGW32, not Classic: no IMU probe on 11/12 and no 0x26 disarm on 35/36. A Classic always carries a LOLIN S3 Mini (Pro), so this cannot hit a Classic. Host test: for kind psram/bare/flash no 33-37 pin is used before resolution (AC#3).
+4. Bench regression OTGW32 + Classic + Classic Pro via the bench-tester (same detection log lines); AC#1 when an N8R8 sample exists.
+
+AC#4 options: A) one qspi combo image; an N8R8 runs without its PSRAM (like today's FN4 OTGW32), costs nothing, needs the AC#1 bench proof. B) separate OPI image for N8R8: extra build target and asset, against ADR-127 one image. C) one OPI image for all: a LOLIN (quad FH4R2) loses its PSRAM and BLE. Recommendation: A, plus steps 1-3, so a later OPI image stays possible.
+<!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
 
