@@ -235,13 +235,15 @@
         <rect class="rad-bar" x="716" y="206" width="16" height="100" rx="8"/>
       </g>
       <!-- TASK-1893: room readout clear of the flow pipe corner (x=560, y=170), laid out like OUTSIDE:
-           value with the setpoint beside it, the ROOM tag under the value -->
+           value, the ROOM tag under it. TASK-3520: the setpoint line (aRoomSet) has its own row under the tag at x=0, with the
+           whole 220 units to the schematic edge (x=800): beside the value only 120 were left and 'set 20.5° (thermostat 20.5°)'
+           is 148 (en) to 216 (nl, with the injected mark) units wide; aRoomSub moved one row down -->
       <g transform="translate(580,122)">
         <path class="house" d="M0,10 L13,-3 L26,10 V28 H0 Z"/>
         <text class="label-big" x="36" y="13" id="aRoom">—</text>
-        <text class="label-sub" x="100" y="13" id="aRoomSet"></text>
         <text class="label-tag" x="36" y="28" id="aRoomTag" data-i18n="h_home.svg_room">ROOM</text>
-        <text class="label-sub" x="0" y="46" id="aRoomSub"></text>
+        <text class="label-sub" x="0" y="46" id="aRoomSet"></text>
+        <text class="label-sub" x="0" y="62" id="aRoomSub"></text>
       </g>
 
       <!-- emitter label (TASK-1392: neutral, the emitters may be radiators or floor heating); TASK-1893: centred under the
