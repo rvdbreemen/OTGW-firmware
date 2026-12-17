@@ -1,0 +1,49 @@
+---
+id: TASK-3517
+title: >-
+  Integrate the DIYLESS OpenTherm shields on a LOLIN S3 Mini as the third board
+  profile of the esp32-combo image (PR 716): ADR and plan
+status: In Progress
+assignee:
+  - '@claude'
+created_date: '2026-12-17T21:28:05Z'
+updated_date: '2026-12-17T21:31:06Z'
+labels:
+  - combo
+  - hardware
+  - needs-maintainer-ok
+dependencies: []
+priority: medium
+ordinal: 1440000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+PR rvdbreemen/OTGW-firmware#716 (Crash-Evans) adds a runtime OT pin map (otdpinmap) for DIYLESS OpenTherm Master/Slave shields on a LOLIN S3 Mini. Robert (2026-12-17, this session) wants it integrated properly as a third hardware board in the combo build with its own pin layout and board configuration, a clear Hardware board setting, OTGW32 as default when detection is not reliable. This task delivers the analysis, the options and a proposed ADR for Robert's decision; implementation follows in subtasks after his choice.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [x] #1 Proposed ADR in docs/adr names the options, the detection matrix and the recommendation
+- [ ] #2 Plan with implementation units and bench checks is put to Robert for a decision
+<!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Proposed implementation units (after Robert's choice, each ends green on its own):
+U1 Host tests first: reservation and drive tests for a DIYLESS map fail on current dev (pins 35/36/13/11 not reserved; relay GPIO47 and step-up GPIO10 driven).
+U2 boards.h board-profile table (pins + capability bits + slug + name) for the three existing maps; accessors read it; no behaviour change (bench regression OTGW32 + Classic).
+U3 Add COMBO_MAP_DIYLESS_S3MINI + boardmode 4; take PR 716 core (otdBindLinePins, PIN_DIYLESS_*, test) with co-author credit; gate step-up/relay/W5500 on profile bits; boardPinReserved per profile; IMU or live PIC falls back to Classic.
+U4 Web UI: Hardware board setting with five options, banner for LOLIN-without-PIC, settingsHelp; docs ch02 + MANUAL.
+U5 Identity: slug diyless-s3mini, board name, MQTT hardware_type, device/info.
+U6 Field: contributor rig boardmode 4, 24h soak, boot logic capture D1/D2/D7.
+U7 (optional, separate decision) positive-only DIYLESS probe (E4) after a bench measurement on a Classic I2C bus.
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Analysis 2026-12-17: ADR-354 (Proposed) written. Findings on the PR 716 path: GPIO47 driven HIGH as OTGW32 relay (OTDirect.ino:1416-1423) while the S3 Mini status pixel uses GPIO47 (OTGW-firmware.ino:693-711); boardPinReserved does not reserve 35/36 (Codex P2); rest of the board stays on the OTGW32 map; pre-settings I2C probes run on 11/12 and 35/36 (DIYLESS lines). Detection: only 'no PIC + PSRAM + no IMU' is ambiguous (Classic with dead PIC vs DIYLESS). adr_governance index-check still fails on ADR-353 (pre-existing, not from this task).
+<!-- SECTION:NOTES:END -->
