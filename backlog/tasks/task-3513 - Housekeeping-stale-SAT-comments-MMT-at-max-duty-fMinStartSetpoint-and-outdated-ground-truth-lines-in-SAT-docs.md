@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-17T17:48:00Z'
-updated_date: '2026-12-17T17:50:00Z'
+updated_date: '2026-12-17T17:54:00Z'
 labels:
   - housekeeping
   - sat
@@ -26,6 +26,12 @@ Item 5 of the 2026-12-17 VTherm comparison report. Comment and doc fixes, no beh
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 Comments corrected; build of esp32-combo succeeds with the prerelease bump; host SAT tests unchanged
-- [ ] #2 sat-comparison.md and alex-sat-5.1.0-delta.md corrected
-- [ ] #3 python evaluate.py --quick shows no new FAIL
+- [x] #2 sat-comparison.md and alex-sat-5.1.0-delta.md corrected
+- [x] #3 python evaluate.py --quick shows no new FAIL
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+AC2 evidence: docs commit 2fde9da63 (sat-comparison.md historical note, alex-sat-5.1.0-delta.md row 17 since TASK-3253). AC3 evidence: python evaluate.py --quick with the changes: 113 checks, 105 pass, 1 warning (SAT reference submodule not checked out, pre-existing, same on the stashed base), 0 fail, exit 0.
+<!-- SECTION:NOTES:END -->
