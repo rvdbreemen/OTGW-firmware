@@ -3,11 +3,11 @@ id: TASK-3466
 title: >-
   Soak 15 min for small changes, 1 h otherwise: a definition of small for Robert
   to check, the beta-release-2x skill text and the ledger line format
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-16T12:23:47Z'
-updated_date: '2026-12-17T07:48:41Z'
+updated_date: '2026-12-17T08:40:04Z'
 labels:
   - process
 milestone: 2.0.0
@@ -28,7 +28,7 @@ Robert decided on 2026-12-16, interactive, relayed by the coordinator, his words
 - [x] #2 The beta-release-2x skill text changes: the soak levels paragraph names the 15 min level for small changes with Robert's words of 2026-12-16 next to his words of 2026-11-25 (both stay quoted; the later one wins for small only). Evidence: the diff of the skill file. The same paragraph states the upper bound: The cap is 60 minutes for every validation run, also for the stable candidate (Robert, interactive 22:06: "A / altijd 60 min"); anything longer is read from remote telemetry of tester units as a TASK-3482 field row (F1 for the stable condition: no restart, no REST 503, largest block >= 8192 B).
 - [x] #3 The ledger line format (scripts/buildledger.py, rule in docs/guides/agent-build-and-bench.md) gets a field for the soak class (small or full) and the reason for small, so that a soak line that claims small without its reason is refused by check_for_publish. Red then green: a 15 min soak line without the class and reason is refused, with them it passes, and a 15 min soak line for a change that the definition does not call small is refused. Evidence: commands and exit codes.
 - [x] #4 A worked example from a real past change of each class is listed with its diff stat, so Robert can see where the line falls (one that would be small, one that would not). Not known today: how many of the recent beta changes would have been small.
-- [ ] #5 The Final Summary states what was NOT verified and names the follow-up task id or none.
+- [x] #5 The Final Summary states what was NOT verified and names the follow-up task id or none.
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -44,3 +44,13 @@ NOT verified: AC1 (Robert's check of the definition and the hourly-block proposa
 
 2026-12-17 reconcile (Coordinator, option A, kept: the 22:06 words 'A / altijd 60 min' answer the question about the upper bound of a validation run, not the small class; the user also answered 'A' to the option question). Two conditions added: (1) class small never applies to the soak of a public beta or stable release binary: scripts/beta_publish.py now refuses soak_class small in the verdict file and any soak under 60 min (MIN_SMALL_SOAK_MINUTES removed; tests: 15 min with or without class refused, class small refused even at 60 min, 60 min passes, 63 tests OK), and scripts/buildledger.py soak_problem refuses a line with class small that names its run a release soak (new test red on the old buildledger.py: False is not true, green after; 41 tests OK); (2) the cap sentence (max 60 min for every validation run, longer = remote telemetry field row TASK-3482) is in the skill and in the beta_publish.py docstring and --verdict help. AC1: the definition check stands on Robert's earlier answer, interactive 2026-12-16 in the coordinator session (no clock time recorded, see the first note): 'Ja, zoals voorgesteld (Recommended)'; the 15 min level itself: '15 min voor klein'. AC4 worked examples, measured 2026-12-17 with BL.not_small_files over the last 60 non-merge commits that touch src/OTGW-firmware on origin/dev: 15 small, 45 not small. Small example abcfb3783 TASK-3461 (Credits page text, 67 files changed 181+ 76-, all of it web UI data, i18n or version banner lines); not small example 595625910 TASK-3429 (restAPI.ino, 65 files 573+ 74-). Note most firmware commits touch 58 banner files, so the name list alone is not the measure; the tool compares the diff lines. Not verified: no real beta ledger run through the new check; the full run_tests.py sweep has not run; AC5 Final Summary open.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Pushed as 1b6c3dbb7 on origin/dev (2026-12-17 09:38, coordinator slot). Per AC: AC1 definition of small: scripts/buildledger.py soak_problem and tests/test_buildledger.py class SoakClassRule; Robert's words "Ja, zoals voorgesteld (Recommended)" (interactive 2026-12-16, no clock minute recorded) and "15 min voor klein". AC2 skill text: .claude/skills/beta-release-2x/SKILL.md carries both level words, the cap sentence (max 60 min for every validation run, longer = remote telemetry field row TASK-3482) and the rule that class small never applies to the soak of a public beta or stable release binary. AC3 ledger format: soak line needs class small, reason and ref, at least 15 min, diff from ref limited to web UI data, i18n, docs, tests, backlog and version lines; a line naming a release soak with class small is refused; scripts/beta_publish.py takes 60 min only and refuses soak_class small. Red then green: the new release-soak test failed on the old buildledger.py (False is not true) and passes on the fix. AC4 worked examples measured with the tool on the last 60 non-merge firmware commits of origin/dev: 15 small, 45 not small; small example abcfb3783 (TASK-3461 Credits page text, data, i18n and version lines only), not small example 595625910 (TASK-3429, restAPI.ino).
+
+Evidence: tests/test_buildledger.py 41 tests OK, tests/test_beta_publish.py 63 tests OK (rerun on 4b939e705, passed 2, failed 0, exit 0, 478 s); the 14-file run (--changed selection plus every file naming buildledger, beta_publish, check_done_gate or soak): passed 14, failed 0, timeout 0, exit 0, 1583 s; python evaluate.py --quick: exit 0, 113 checks, 106 passed, 0 failed, health 100 percent.
+
+NOT verified: no real beta ledger was run through the new check; no real publish run with beta_publish.py; the full run_tests.py sweep was NOT run (stopped at 14 of 571 files by the coordinator's decision, diff touches only scripts, skill, docs and tests, src 0); the 15 min class has no use yet until a small change is soaked. Risk that stays: a small-class soak does not exercise the hourly block after 3600 s; the ledger says so. Follow-up task: none.
+<!-- SECTION:FINAL_SUMMARY:END -->

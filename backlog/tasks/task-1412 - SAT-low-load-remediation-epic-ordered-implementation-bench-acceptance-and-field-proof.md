@@ -7,7 +7,7 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-10-27T23:40:00Z'
-updated_date: '2026-12-10T19:50:21Z'
+updated_date: '2026-12-17T08:39:15Z'
 labels:
   - epic
   - sat
@@ -102,6 +102,8 @@ Conflict to record either way: TASK-1412.4 (Done) 'Honor slave low-load permissi
 2026-12-02 (otgw-docs, relayed by the coordinator: Robert, CLI, 2026-12-02 06:28-06:31): the epic is on milestone 2.1.0 by Robert's decision of 2026-11-16 (DM 1571910380756668488, relayed by the coordinator; see the DECIDED note above). TASK-1412.4 (Done, 'Honor slave low-load permission across SAT entry and active PWM') is reversed by Sergeant D's entries 392 and 393 (2026-11-16: MsgID 3 HB bit 4 no longer gates PWM) and by ADR-251 (Accepted, 'MsgID 3 plays no part in SAT PWM ... amends ADR-249'). Status of this task is left as it is and the child tasks are not touched.
 
 2026-12-10 backlog audit (otgw-docs, read-only checks at origin/dev 8c44a9278, no new measurement): moved to In Review by the maintainer rule (Robert, interactive 20:13: "Audit all backlog "in progress" tasks, and check them off one by one. Force them to done if needed, you have my permission to evaluate the options, the optimal is that they move to done when the code has landed in dev branch and is in a build. If the AC require field testing then you are allowed to move them to in review. If they are on a remote or other branch move them there to the done if you can. If they are waiting for a local test, move tasks to review if they are more than 7 days old and waiting for something that we cannot control, or move them to done when the AC is not expected to be forfilled soon."). Epic with no code of its own (milestone 2.1.0, Robert DM 1571910380756668488); all 5 ACs open: R01-R42 execution owners and gates, LL-001..004 and LL-010..023 results, PH-PIC/OTD/PROFILE/FIELD physical evidence, independent final review. They need bench and field evidence on the exact candidate and wait on child tasks (TASK-1412.26 stays In Progress with otgw-poc-dev). Not Done: these are hard safety and regression claims, and no unmeasured energy or heat-pump claim may remain. SAT behaviour untouched by this audit.
+
+Robert, interactive 09:34 (relayed by the coordinator), last clause of his sentence about TASK-1412.26: "... en epic 1412 blijft In Review, niet Done." Nothing else on this epic changes.
 <!-- SECTION:NOTES:END -->
 
 ## Comments
