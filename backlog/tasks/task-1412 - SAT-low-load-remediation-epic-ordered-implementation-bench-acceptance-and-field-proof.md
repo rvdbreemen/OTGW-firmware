@@ -7,7 +7,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-10-27T23:40:00Z'
-updated_date: '2026-12-17T08:42:41Z'
+updated_date: '2026-12-17T08:44:50Z'
 labels:
   - epic
   - sat
@@ -155,4 +155,6 @@ Closed on Robert's order (interactive 09:41, "Epic 1412 naar done."), not on the
 NOT proven: no physical LL or PH evidence (PH-PIC, PH-OTD, PH-PROFILE, PH-FIELD) on any supported combination; no matched A/B/B/A field measurement (R42); no independent final evidence review of implementation, physical results, rollback and limitations (AC5); no field validation; LL-016 host fixture skipped. I did not rerun any host test for this closure.
 
 Risk that stays: any energy, comfort, compressor or heat-pump suitability claim for SAT low-load stays unmeasured and must not be published. Follow-up: the six To Do subtasks TASK-1412.20 to .25 stay To Do under milestone 2.1.0 (checked: all six carry milestone 2.1.0, nothing changed); they are not closed by this order.
+
+Correction 2026-12-17: the Done subtasks of this epic are nine: TASK-1412.4, .5, .12, .15, .16, .18, .18.1, .19 and .26.
 <!-- SECTION:FINAL_SUMMARY:END -->

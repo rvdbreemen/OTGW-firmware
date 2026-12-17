@@ -1,11 +1,11 @@
 ---
 id: TASK-1654
 title: 'Bench: second OTGW32 as an OpenTherm boiler simulator for SAT wire-level tests'
-status: To Do
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-05T07:00:00Z'
-updated_date: '2026-12-11T11:34:16Z'
+updated_date: '2026-12-17T08:45:04Z'
 labels:
   - sat
   - bench
@@ -46,4 +46,16 @@ Robert 2026-11-05 (session): parked to 2.1.0: the wire-level bench (second OTGW3
 2026-12-11 otgw-docs, on the coordinator's order, no status change: TASK-1654 stays To Do and is not built. Robert answered B in DM 1580906614490136617 on the evidence question of TASK-3036 AC2, so option A of that question (build a second OTGW32 as boiler simulator for this) was not chosen. The coordinator relays that Robert said afterwards in chat that we do not build our own boiler simulator; relayed, his words not seen by otgw-docs, to be quoted verbatim when supplied. The field check of the three flow hand-back parts moved to TASK-3409 (milestone 2.1.0, needs-hardware). Nothing in this task is ticked or changed; milestone stays 2.1.0.
 
 2026-12-11 otgw-docs, on the coordinator's order, no status change. Robert, interactive 12:19, typed in the coordinator chat, exact words as relayed by the coordinator, typos as typed: "Doe mij eens een inschattingwe gaan taak 1654 een eigen ketelesimulator bouwen niet doen." Reading (ours, not his words): TASK-1654, building our own boiler simulator, is not done; the first words ask the coordinator for an estimate whose subject is not in this line. This replaces the earlier relayed note, whose words were not seen. Task stays To Do, milestone 2.1.0, nothing ticked.
+
+2026-12-17 09:43: Robert's order, interactive 09:42 (CLI), relayed by the coordinator, verbatim: "Ik ben wel klaar met epic 1412 en taken die daaraan gerelateerd zijn. Low Load functi ehebben we voldoende bewezen intussen." The coordinator extended it to this task (built for TASK-1412.20, milestone 2.1.0).
+
+Waiver AC2 (Robert, interactive 09:42): "Ik ben wel klaar met epic 1412 en taken die daaraan gerelateerd zijn. Low Load functi ehebben we voldoende bewezen intussen." for "Bench unit sees the simulator as a boiler on the wire (B frames from the bus, not replay), shown in a capture"
+
+Waiver AC3 (Robert, interactive 09:42): "Ik ben wel klaar met epic 1412 en taken die daaraan gerelateerd zijn. Low Load functi ehebben we voldoende bewezen intussen." for "TASK-1412.20 SB05-SB09 and SB11 run on the wire with the expected SAT reactions recorded"
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+TASK-1654 closed on Robert's order (interactive 09:42), not on its own evidence: 2 open acceptance criteria are waived. Kept: the host side under tools/bench/ot-boiler-sim/ (separate PlatformIO project, no src/ change) stays in the repo and is reusable; nothing is deleted. NOT proven: no wire-level run with a second OTGW32 as boiler, no SB05-SB09 and SB11 results on a real bench. Risk that stays: the SAT wire-level reactions to Data-Invalid, Unknown-DataID and no-answer are covered by host tests only; no energy or heat-pump suitability claim may be published. Follow-up: none.
+<!-- SECTION:FINAL_SUMMARY:END -->
