@@ -7,7 +7,7 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-16T06:25:02Z'
-updated_date: '2026-12-17T07:54:45Z'
+updated_date: '2026-12-17T09:53:09Z'
 labels:
   - otgw32
 milestone: 2.0.0
@@ -90,4 +90,6 @@ Waived is ONLY the relay half of AC4 (relay energised after boot, pin level meas
 2026-12-16 correction: the review task (field results) named as id follows in the waiver note above is TASK-3482, row 3450 AC4 relay.
 
 Moved to In Review 2026-12-17 under Robert's rule (interactive 08:45): code landed on dev as 39dd86b78 (GPIO47 relay driven HIGH at an OT-Direct boot on OTGW32; test_otd_relay_boot_drive); AC1 to AC3 are not ticked yet and wait for an evidence tick against that commit; AC4 waits for the bench-tester on an OTGW32 unit and a Classic unit; AC5 waits for docs and the manual text. Not re-run today.
+
+2026-12-17 (otgw-poc-dev): docs follow-up of fix 39dd86b78: README.md, docs/manuals/en ch11 and ch12, docs/manuals/nl h11 and h12 and the regenerated docs/MANUAL.md no longer say the firmware does not use the OTGW32 bypass relay; they now say it drives GPIO47 HIGH for normal pass-through at an OT-Direct boot and bypass mode stays unavailable (OTDirect.ino:1416-1423). Checked: build_manual.py, test_manual_generated, test_docs_no_em_dash, test_manual_sat_commands, test_update_manual_guard, test_flash_menu_label_matches_docs_3374 green, evaluate --quick 100 %. Not touched: docs/c4/c4-code-otdirect.md:343 (dead HAS_BYPASS_RELAY branch text) for the architect. No AC ticked.
 <!-- SECTION:NOTES:END -->
