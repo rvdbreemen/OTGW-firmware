@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-17T06:04:42Z'
-updated_date: '2026-12-17T08:01:48Z'
+updated_date: '2026-12-17T08:06:54Z'
 labels:
   - heap
   - diag
@@ -46,4 +46,6 @@ LIMITS, stated up front. The callback runs in the esp_timer task, so xTaskGetCur
 COST, ESTIMATES (to be measured, not facts): RAM about 16 ring entries x 8 B = 128 B plus the latch about 40 B plus the esp_timer object about 100 B once at init, so under 300 B internal RAM, bounded, zero allocation after init. CPU: 10 callbacks per second with two heap counter reads, one task-handle read and one ring store, a few microseconds each, below 0.01 percent of one core; AC3 measures it with the cycle counter around the callback (mean and max over 60 min) and takes the flash and RAM delta from the build size report, not from this estimate.
 
 PROOF, red on a seeded dip. Host test (AC1): the latch logic lives in a header-only pure function that takes the tick inputs (free, IDF minimum, phase, other-core task name) so the real code runs on the host. Seeded dip: 20 ticks at 30000 B free, then 3 ticks at 3000, 2500 and 3500 with minimum 2500, phase rest_build, task async_tcp, then recovery: expect hd_min_task async_tcp, hd_min_phase rest_build, free 2500, age 0. Stay-unchanged case: minimum never under 4096 (4200) leaves the latch empty. Replace rule: a lower minimum replaces, an equal one does not. RED on the old code means the function and the device/info fields do not exist (compile error, field absent); to show the test bites, mutants must turn it red: threshold changed to a larger value, the ring pick changed from lowest to newest, the replace rule changed from lower to any. Bench (AC4, bench-tester): (1) baseline idle poll of at least 60 min with the latch in: fields empty unless a real dip occurs, and the full device/info kept on any event; (2) the seeded dip on hardware: the TASK-3429 psramhold route with caps=internal drives internal free to about 2 KB for a moment, so hd_min_task and hd_min_phase must then be filled and name the REST handler path. That proves the chain end to end; it does NOT identify the real culprit, which only a natural dip can. Recommendation: build it as above, prerelease only, after the C1 candidate. Not re-run today: tests, build, hardware. Sign 2026-12-17
+
+Addition 2026-12-17 (coordinator): the latch also records the REST in-flight count and the WS client count at the latch moment, as hd_min_rest and hd_min_ws, read from restInFlightNow() and webSocketClientCount(), the same two counters sampleHeapDip already reads at helperStuff.ino:760-766, because suspect 1 (a second REST or WebSocket consumer) is the likeliest. Two small fields next to hd_min_task and hd_min_phase; device/info, openapi, MQTT docs and the device-info test list gain them. Implementation is NOT started: it waits for the bench-tester request-path log and MQTT timestamps (they settle suspects 1 to 4 for free) and for the coordinator word after the next candidate.
 <!-- SECTION:NOTES:END -->
