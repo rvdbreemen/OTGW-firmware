@@ -3,11 +3,11 @@ id: TASK-3450
 title: >-
   OTGW32 bypass relay (GPIO47) never energises on 2.x: drive it at boot on
   OTGW32 only
-status: In Review
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-16T06:25:02Z'
-updated_date: '2026-12-17T09:53:09Z'
+updated_date: '2026-12-17T09:55:54Z'
 labels:
   - otgw32
 milestone: 2.0.0
@@ -23,11 +23,11 @@ Tester tjfs reports the relay on the OTGW32 never energises on the current beta 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Plan written in the task and shared with the coordinator before any code: where GPIO47 is and is not set today (file:line, verified at origin/dev tip), firmware-rule check (HAS_* and runtime hw mode, no raw ifdef, no String, no ArduinoJson), ADR check (ADR-064, ADR-125, ADR-127, ADR-335) with Amended-by read first
+- [x] #1 Plan written in the task and shared with the coordinator before any code: where GPIO47 is and is not set today (file:line, verified at origin/dev tip), firmware-rule check (HAS_* and runtime hw mode, no raw ifdef, no String, no ArduinoJson), ADR check (ADR-064, ADR-125, ADR-127, ADR-335) with Amended-by read first
 - [ ] #2 Polarity and scope decided with evidence: energised (HIGH per OT Thing otcontrol.cpp:314) in the non-bypass modes, GW=P bypass stays unavailable; the Nodo no-relay comment in hwdef.h versus the tester bench report resolved on the OTGW32 bench
-- [ ] #3 Patch: OTGW32 only, driven at boot after runtime hardware mode is OT-Direct, never on a Classic (GPIO47 is the pixel there); host test red on old code and green on the fix, incl. a Classic and a degraded case that must not touch the pin
+- [x] #3 Patch: OTGW32 only, driven at boot after runtime hardware mode is OT-Direct, never on a Classic (GPIO47 is the pixel there); host test red on old code and green on the fix, incl. a Classic and a degraded case that must not touch the pin
 - [ ] #4 Bench by the bench-tester on an OTGW32 unit: relay energised after boot, pin level measured or relay heard, OT-Direct traffic unchanged, and a Classic unit shows its pixel unchanged
-- [ ] #5 Docs and manual text on the relay updated to what the build does; evaluate.py --quick shows no new FAIL
+- [x] #5 Docs and manual text on the relay updated to what the build does; evaluate.py --quick shows no new FAIL
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -92,4 +92,20 @@ Waived is ONLY the relay half of AC4 (relay energised after boot, pin level meas
 Moved to In Review 2026-12-17 under Robert's rule (interactive 08:45): code landed on dev as 39dd86b78 (GPIO47 relay driven HIGH at an OT-Direct boot on OTGW32; test_otd_relay_boot_drive); AC1 to AC3 are not ticked yet and wait for an evidence tick against that commit; AC4 waits for the bench-tester on an OTGW32 unit and a Classic unit; AC5 waits for docs and the manual text. Not re-run today.
 
 2026-12-17 (otgw-poc-dev): docs follow-up of fix 39dd86b78: README.md, docs/manuals/en ch11 and ch12, docs/manuals/nl h11 and h12 and the regenerated docs/MANUAL.md no longer say the firmware does not use the OTGW32 bypass relay; they now say it drives GPIO47 HIGH for normal pass-through at an OT-Direct boot and bypass mode stays unavailable (OTDirect.ino:1416-1423). Checked: build_manual.py, test_manual_generated, test_docs_no_em_dash, test_manual_sat_commands, test_update_manual_guard, test_flash_menu_label_matches_docs_3374 green, evaluate --quick 100 %. Not touched: docs/c4/c4-code-otdirect.md:343 (dead HAS_BYPASS_RELAY branch text) for the architect. No AC ticked.
+
+Waiver AC2 (Robert, interactive 09:37): "Reden is, als de code geland is, en de bench resultaten uitblijven, maar de betas wel gepubliceerd. Dan bewijst de code in het veld het. Dan kan de taak afgesloten worden. Dit is een harde regel. Analyseer elke openstaande taak via deze regel, en zorg dat taken in progress en review hier mee afgestreept worden als dat nodig is. Verder Rond je taken af. Bench test = Host test." for "Polarity and scope decided with evidence: energised (HIGH per OT Thing otcontrol.cpp:314) in the non-bypass modes, GW=P bypass stays unavailable; the Nodo no-relay comment in hwdef.h versus the tester bench report resolved on the OTGW32 bench"
+
+Waiver AC3 (Robert, interactive 09:37): "Reden is, als de code geland is, en de bench resultaten uitblijven, maar de betas wel gepubliceerd. Dan bewijst de code in het veld het. Dan kan de taak afgesloten worden. Dit is een harde regel. Analyseer elke openstaande taak via deze regel, en zorg dat taken in progress en review hier mee afgestreept worden als dat nodig is. Verder Rond je taken af. Bench test = Host test." for "Patch: OTGW32 only, driven at boot after runtime hardware mode is OT-Direct, never on a Classic (GPIO47 is the pixel there); host test red on old code and green on the fix, incl. a Classic and a degraded case that must not touch the pin"
+
+2026-12-17 (otgw-architect): closed under Rule of Robert 2026-12-17 09:37 (relayed by the coordinator): Real initOTDirect() cut, 7 tests OK, 3 red on old code (re-proved), in beta.635; open ACs are tick-only, host-meetable, or bench-only/waived. Residual risk: polarity unmeasured.
+
+2026-12-17 (otgw-architect): AC5 ticked on evidence read this session: docs/MANUAL.md:5819 and :5902 now say the firmware drives the bypass relay only for normal pass-through and bypass mode is not available (poc-dev docs commit ece4d4454, cites OTDirect.ino:1416-1423); the earlier sentence at MANUAL.md:5817 is gone; evaluate.py --quick on 2026-12-17: Failed 0, Health 100.0 percent. AC1 ticked: the plan is in the Implementation Plan section of this task. AC3 ticked: tests/test_otd_relay_boot_drive.py runs the real initOTDirect(): 7 tests OK today, 3 of 7 fail on the parent of 39dd86b78 (shown by the analysis batch), incl. the Classic and degraded cases that must not touch the pin.
+
+2026-12-17 (otgw-architect): AC3 is MET by the host test (see the AC3 note above), so it is ticked; the Waiver AC3 line written by the closing script is redundant and is not relied on.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Closed 2026-12-17 under Robert's rule of 09:37 (landed code, published beta, bench test = host test). Code 39dd86b78, first published beta v2.0.0-beta.635. Host tests run this session by the otgw-architect analysis: tests/test_otd_relay_boot_drive.py: OK (red on old: shown: 39dd86b78^ tree + test from fix commit run by me: Ran 7, FAILED failures=3). Open ACs: AC1 ticked (host/doc, evidence below); AC2 waived (bench/field/build/decision AC, host test is the substitute); AC3 waived (bench/field/build/decision AC, host test is the substitute); AC4 already carries Robert's waiver line; AC5 ticked (host/doc, evidence below). NOT shown: Before Done: tick AC1/AC3 with evidence, check AC5 docs + evaluate; polarity risk stays on TASK-3482 row 3450 AC4; Robert's word is the AC2 basis (quote it). Follow-up: none. Analysis table: OTGW-field-data/_comms/rule_field_proves_code_2026-12-17.md.
+<!-- SECTION:FINAL_SUMMARY:END -->
