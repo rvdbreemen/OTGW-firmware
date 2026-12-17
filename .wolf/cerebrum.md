@@ -14,6 +14,8 @@
 - 2026-11-14 coordinator rules for pushes to origin/dev from the cloud session (TASK-1862): commit locally, push at most once per hour as one batch; before a push check that origin/dev has no commit changing src/OTGW-firmware/version.h in the last 5 minutes (unsure: wait 15 min, check again); touch only docs/diagnostics/ and backlog/tasks/task-1862*; rebase onto origin/dev just before the push, never force-push; after the push write one line with the commit range in TASK-1862's notes. Reason: shared dev, a build zip's githash must equal dev HEAD.
 
 ## Key Learnings
+- Branch task/ADR ids collide with dev when a branch stays open: before merging dev, compare `git ls-tree origin/dev backlog/tasks` and docs/adr numbers; the task-id commit hook refuses duplicate ids, so renumbering must happen inside the merge commit (recreate via backlog CLI, git rm the old file) (2026-12-17, PR 721).
+- Never `git stash` during an unfinished merge: it drops MERGE_HEAD. Baseline comparisons go in a separate worktree (2026-12-17).
 - tests/webui page tests: OTGW_SHOT is a file-name PREFIX (writes <prefix>-<name>.png), not a directory; passing a directory leaves old screenshots in place and you review a stale image (2026-12-17, TASK-3525).
 - **Cloud (claude.ai/code) build of esp32-combo** (2026-12-17): pioarduino penv_setup fails behind the CCR proxy. Fix in the container: `~/.platformio/penv/bin/uv pip install --python=~/.platformio/penv/bin/python platformio==6.1.18 <other python_deps from builder/penv_setup.py>`, then append `/root/.ccr/ca-bundle.crt` to the penv `certifi/cacert.pem` (penv_setup forces REQUESTS_CA_BUNDLE to it). GitHub `/archive/` URLs outside the repo scope give 403; `/releases/download/` passes.
 

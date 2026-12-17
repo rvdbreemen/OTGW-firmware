@@ -4188,5 +4188,21 @@
     "related_bugs": [],
     "occurrences": 1,
     "last_seen": "2026-12-17T22:30:00Z"
+  },
+  {
+    "id": "bug-8672",
+    "timestamp": "2026-12-17T23:45:00Z",
+    "error_message": "git stash during an unfinished merge removed MERGE_HEAD; the next commit would have been a plain commit without dev as parent",
+    "file": ".git/MERGE_HEAD",
+    "root_cause": "git stash + stash pop does not preserve merge state",
+    "fix": "Wrote origin/dev's sha back to .git/MERGE_HEAD and MERGE_MSG, restaged, verified the tree differs from dev only in branch files, then committed (parents 9ae8969 0706e9e)",
+    "tags": [
+      "git",
+      "merge",
+      "stash"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-17T23:45:00Z"
   }
 ]
