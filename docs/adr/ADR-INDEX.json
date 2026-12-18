@@ -14268,8 +14268,8 @@
       "title": "An OTGW32 without stored WiFi tries Ethernet before the WiFi setup portal (amends ADR-127)",
       "path": "ADR-335-an-otgw32-without-stored-wifi-tries-ethernet-before-the-wifi-setup-portal-amends-adr-127.md",
       "format": "canonical",
-      "status": "Proposed",
-      "date": "2026-12-09",
+      "status": "Accepted",
+      "date": "2026-12-18",
       "decision_summary": "On an OTGW32 that has no stored WiFi, the boot resolves the hardware mode and probes Ethernet before the WiFi setup p...",
       "topics": [
         "boot-order",
@@ -14316,7 +14316,7 @@
         "verification": [
           "Host tests on the real boot-decision code (red on origin/dev, green on the fix): the four conditions of Decision 1, the three link outcomes of Decision 3, and the guard of Decision 5 (two early-path crashes, then portal-first; one case p...",
           "tests/testw5500otdirectonlyonotgw32.py and tests/testboarddetectpersistgate.py (ADR-201) stay green, updated to the moved block with a red mutant each.",
-          "scripts/checkrtclayout.py (ADR-239) passes on the built ELF.",
+          "scripts/checkrtclayout.py (ADR-239) passes on the built ELF (executable and linkable format), and nm of the old and the new ELF (executable and linkable format) build output shows every existing RTCNOINIT record at its old address (the s...",
           "Bench by the bench-tester before the change lands for 2.1.0: an OTGW32 without Ethernet (.76: portal, no crash loop); a Classic without stored WiFi (.63: portal, as today); a triple reset on each (portal). The W5500 part, TASK-3411 (\"OTG..."
         ]
       },
@@ -25011,6 +25011,12 @@
     {
       "source": "ADR-335",
       "target": "ADR-239",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-335",
+      "target": "ADR-357",
       "type": "related",
       "resolved": true
     },
