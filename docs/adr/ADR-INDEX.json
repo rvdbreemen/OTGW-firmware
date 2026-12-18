@@ -15421,7 +15421,7 @@
       "format": "canonical",
       "status": "Proposed",
       "date": "2026-12-18",
-      "decision_summary": "Proposal (Proposed, not accepted; no release is decided; blocked by the schematic check below): in gateway mode with...",
+      "decision_summary": "Proposal (Proposed, not accepted; no release is decided; blocked by the remaining hardware checks below): in gateway...",
       "topics": [
         "bypass-relay",
         "fail-safe",
@@ -15445,7 +15445,7 @@
       "context_scope": "selective",
       "decision_contract": {
         "must": [
-          "The relay semantics (which pin level connects the thermostat directly to the boiler, what an unpowered relay does, level compatibility of the two sides, the relay switching time and the glitch on the OT line while it switches) are confir...",
+          "The remaining relay facts (what an unpowered relay connects, level compatibility of the two sides, the relay switching time and the glitch on the OT line while it switches) are confirmed on the OTGW32 schematic by the hardware owner befo...",
           "The supervisor runs in a context that keeps running when the loop and the OT engine stall, and it writes the pin with an IRAM resident write.",
           "A release and a re-engage are logged with the gap that caused them and counted; the relay never toggles more than once a minute.",
           "Boot, reset and crash end in the released (bypass) state, as today."
