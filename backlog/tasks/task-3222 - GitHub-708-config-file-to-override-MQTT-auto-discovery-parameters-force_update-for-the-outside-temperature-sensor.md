@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-03T15:44:00Z'
-updated_date: '2026-12-18T20:39:19Z'
+updated_date: '2026-12-18T20:44:22Z'
 labels:
   - github
 milestone: 1.8.0
@@ -44,4 +44,6 @@ Robert, interactive, 20:26 UTC 2026-12-18: "Ik wil alles in 1.8.0". Decision: no
 2026-12-18 1.x implementation (worktree OTGW-1.x.x, branch claude/1x-issues-triage): flag MQTT_HA_FLAG_FORCE_UPDATE (0x10, MQTTstuff.h) on the base rows of ID 24 and ID 27 in mqtt_configuratie.cpp; HaDiscoveryContext.forceUpdate set from settings.mqtt.bHaForceUpdate in buildDiscoveryContext(); composeSensorPayload() writes "force_update":true only when row flag and setting are both set. Setting MQTThaforceupdate in settingStuff.ino (write+parse; a field with mqtt in its name already restarts MQTT, which republishes discovery JIT), REST mqtthaforceupdate in sendDeviceSettings and knownSettings, label and description in data/index.js. Per-source rows (0x07, separate sources) are not flagged: small scope as decided.
 
 Evidence AC1-3 (this session): tests/test_ha_force_update.py compiles the real mqtt_configuratie.cpp on the host and composes the payloads. Fix: 4 tests OK (Toutside/Tr on = force_update, off = none, Tboiler and per-source Toutside = none, JSON well-formed). v1.7.11 copy (OTGW_SRC_DIR): FAILED (failures=4), compose output without force_update for Toutside and Tr. ./build.sh --firmware --no-archive exit 0, Sketch uses 779148 bytes (74%), globals 53776 bytes; evaluate.py --quick Failed: 0, health 100%; all 8 tests/test_*.py OK. AC4 (bench) and AC5 (GitHub reply) open.
+
+2026-12-18 status comment on GitHub #708 at Robert's request ("Update je ook de issues op GitHub."): fix in draft PR #729 for 1.8.0, bench pending; https://github.com/rvdbreemen/OTGW-firmware/issues/708#issuecomment-7852827794. The reply-after-beta AC stays open.
 <!-- SECTION:NOTES:END -->
