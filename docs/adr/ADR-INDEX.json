@@ -15380,6 +15380,7 @@
       "decision_contract": {
         "must": [
           "A frame is encoded as at most 48 symbols (one memory block, no ping-pong), with start bit, 32 data bits and stop bit as Manchester symbols at exactly 500 us per half-bit; the idle level and the Smart Power (low power) inversion follow th...",
+          "The end-of-transmission level (eotlevel of rmttransmitconfigt) equals the OT idle level, with the Smart Power inversion applied to it as well.",
           "The done callback is IRAM resident and calls only interrupt-safe functions; no logging or allocation in it.",
           "RMT channel allocation failure falls back to the GPTimer path and is visible (log line and a counter on the debug endpoint of TASK-3522).",
           "The RGB LED driver and the OT channels do not clash: the channel inventory is written in the task before the first build.",
@@ -15420,7 +15421,7 @@
       "format": "canonical",
       "status": "Proposed",
       "date": "2026-12-18",
-      "decision_summary": "Proposal (Proposed, not accepted; no release is decided; blocked by the schematic check below): in gateway mode with...",
+      "decision_summary": "Proposal (Proposed, not accepted; no release is decided; blocked by the remaining hardware checks below): in gateway...",
       "topics": [
         "bypass-relay",
         "fail-safe",
@@ -15444,7 +15445,7 @@
       "context_scope": "selective",
       "decision_contract": {
         "must": [
-          "The relay semantics (which pin level connects the thermostat directly to the boiler, what an unpowered relay does, level compatibility of the two sides, the relay switching time and the glitch on the OT line while it switches) are confir...",
+          "The remaining relay facts (what an unpowered relay connects, level compatibility of the two sides, the relay switching time and the glitch on the OT line while it switches) are confirmed on the OTGW32 schematic by the hardware owner befo...",
           "The supervisor runs in a context that keeps running when the loop and the OT engine stall, and it writes the pin with an IRAM resident write.",
           "A release and a re-engage are logged with the gap that caused them and counted; the relay never toggles more than once a minute.",
           "Boot, reset and crash end in the released (bypass) state, as today."
