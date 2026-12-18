@@ -1,12 +1,13 @@
 ---
 id: TASK-3560
 title: >-
-  Gateway mode: optionally request selected extra Data-IDs (18 CH pressure, 26
-  DHW temperature) when the thermostat never asks
+  OTGW32 Data-ID discovery in free slots: learn which Data-IDs the boiler
+  supports, remember them, and let the firmware request the supported ones the
+  thermostat never asks (gateway mode, OT-Direct only)
 status: To Do
 assignee: []
 created_date: '2026-12-18T07:30:43Z'
-updated_date: '2026-12-18T07:38:56Z'
+updated_date: '2026-12-18T07:50:27Z'
 labels:
   - needs-maintainer-ok
   - tester-request
@@ -25,12 +26,14 @@ A tester with a Nefit boiler on OT-Direct (OTGW32) reports Data-ID 18 and Data-I
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [x] #1 Decision recorded: Robert's four answers (interactive, 2026-12-18 08:35) are quoted in the notes
-- [ ] #2 ADR via adr-kit, status Proposed (never self-accepted, Robert's yes needed), covering setting name, ID list format, slot rule, probe rule and the REST, MQTT and UI surface
-- [ ] #3 Host test of the slot and probe state machine, shown red first, then green
-- [ ] #4 Bench on an OT-Direct unit with a boiler that answers ID 18 and 26, or the emulator, with a capture showing no thermostat frame disturbed (frame counts before and after)
-- [ ] #5 Tester capture from berserker_4e4c (or any Nefit boiler) when available
-- [ ] #6 Settings UI text in English
+- [x] #1 Decision recorded: Robert's answers (interactive, 2026-12-18 08:35 and 08:46-08:47) are quoted in the notes
+- [ ] #2 Gating: discovery and extra requests exist on OT-Direct (OTGW32) only; the OTGW Classic and PIC path is untouched (HAS_* flag, a test shows no code path on the PIC build)
+- [ ] #3 ADR via adr-kit, status Proposed (never self-accepted, Robert's yes needed), covering setting name, ID list format, slot rule, probe rule, discovery rule, persisted result list and the REST, MQTT and UI surface
+- [ ] #4 Persisted result list per Data-ID: supported, unsupported or unknown; written on change only; a reset exists
+- [ ] #5 Host test of the slot, probe and discovery state machine, shown red first, then green
+- [ ] #6 Bench capture on an OT-Direct unit with a boiler that answers the probed IDs, or the emulator, showing no thermostat frame disturbed (frame counts before and after)
+- [ ] #7 Tester capture from berserker_4e4c (or any Nefit boiler) when available
+- [ ] #8 Settings UI text in English
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -49,4 +52,12 @@ Question 3 evidence per ID. His pick: "Eerst één proefvraag, daarna alleen als
 Question 4 release. His pick: "2.0.0" (milestone changed from 2.1.0 to 2.0.0). The recommendation put to him was 2.1.0. Risk that stays: OT-Direct slot timing is under investigation, so the design and an ADR (Proposed) come first, before any code.
 
 Owner left unassigned; the coordinator assigns otgw-dev after TASK-3537 is pushed. Still a tester request, not released.
+
+Scope extension, Robert, interactive 2026-12-18 08:46-08:47 (via the coordinator, CLI), verbatim: "Kijk eens goed naar de OTGW32 Master Mode. Ik zie in de feedback van de gebruiker dat alle message ID's opgevraagd worden in de Master Mode. En dat daarmee ook duidelijk geworden is welke hij ondersteunt. Kan je zo'n Discovery Mode in de OTGW32 inbouwen? Om erachter te komen welke berichten ondersteund worden. En dit dan automatisch in vrije slots runnen. En dat dan onthouden en een lijst opbouwen van alle ondersteunde berichten. Berichten die dan niet door de thermostaat opgevraagd worden, kunnen dan door de firmware opgevraagd worden."
+
+Same session, verbatim: "Deze specifieke Discovery Mode zou dus echt iets zijn voor de OTGW 32 en niet in de OTGW Classic voorkomen."
+
+Task retitled to the discovery scope. The four 08:35 picks stay as constraints: opt-in with own ID list, free slot only with fallback, one probe per ID then only if supported, release 2.0.0. Milestone stays 2.0.0, ADR Proposed first. ACs are a draft; otgw-architect refines the list later.
+
+Coordinator's reading (not Robert's words): discovery is OFF by default (opt-in), because the 08:35 pick 'opt-in' demands it. Robert can overrule.
 <!-- SECTION:NOTES:END -->
