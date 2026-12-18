@@ -1,0 +1,45 @@
+---
+id: TASK-3531
+title: >-
+  DIYLESS review fixes (PR 721): no I2C on the OT lines, boardmode 4 fallback
+  restarts, LED -1 guard, no OTGW32 pin migration, octal PSRAM pins reserved
+status: In Progress
+assignee:
+  - '@claude'
+created_date: '2026-12-18T00:43:33Z'
+updated_date: '2026-12-18T00:45:05Z'
+labels:
+  - diyless
+  - review
+  - pr-716
+dependencies: []
+priority: high
+ordinal: 1454000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Six findings of the PR 721 review (/code-review 2026-12-18 and Codex P1 comment 4971250152), each checked against the code. (1) Codex P1: Wire.begin(-1,-1) on the DIYLESS profile reuses the previous pins 35/36 (Arduino-ESP32 3.3.5 Wire.cpp:69-104, Wire.end() keeps them); applyResolvedComboPins() and initWatchDog() run after initOTDirect() and route I2C onto the Master shield lines. (2) Before readSettings the Pro IMU probe (GPIO11/12) and the 0x26 disarm/status read (GPIO35/36) run on every LOLIN, so on DIYLESS they clock the OT lines on every boot. (3) Boardmode 4 on a module that is not a LOLIN resets iBoardMode to 0 but leaves UART0 open and starts no OT interface until a reboot. (4) DIYLESS led1/led2 = -1 become pin 255 in setLed(uint8_t); every ledcWrite fails and logs. (5) legacyPinMigrated() gives the DIYLESS map the OTGW32 targets and persists them (Dallas 10->4, S0 12->5). (6) GPIO33-37 are not reserved on an octal PSRAM module; platformModulePsramOctal() is unused.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 Host tests for each finding fail on 80df0b9 and pass on the fix (python scripts/run_tests.py)
+- [ ] #2 No Wire.begin with a pin below 0 on any path; a board profile without I2C gets no I2C, no 0x26 traffic and no OLED probe
+- [ ] #3 With boardmode 4 persisted, no I2C runs on GPIO35/36 before the OT engine starts; OTGW32 and Classic keep the early probe and disarm before readSettings
+- [ ] #4 esp32-combo builds; evaluate.py --quick shows no new FAIL; the existing board tests stay green
+- [ ] #5 Bench: OTGW32 and Classic boot unchanged (detection log lines, device/info) on the fix build
+<!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+Robert 2026-12-18 (in session): 'Ja, dat mag je doen. Je mag ook de fixen gewoon uitvoeren.' 1) Red host tests in tests/test_diyless_review_fixes.py. 2) boardHasI2cBus() guard on every Wire.begin of the active map (applyResolvedComboPins, setup re-pin, initWatchDog incl. 0x26 probe, initOLED). 3) NVS board-mode hint read at the top of setup(): hint 4 skips the early Pro probe and 0x26 disarm; after readSettings the skipped steps run when the real mode is not 4 (stale hint), and the hint is stored. In the boardmode 4 branch the Pro probe runs once before isDiylessModulePossible() (OT not started yet). 4) Fallback branch: OTGWSerial.end() and doRestart(). 5) LED helpers skip pins > 48. 6) legacyPinMigrated keeps the stored pin on the DIYLESS map. 7) isBoardReservedPin reserves 33-37 when platformModulePsramOctal().
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Red baseline on 80df0b9 (2026-12-18): python tests/test_diyless_review_fixes.py: 14 tests, 8 failures = the 8 finding tests (apply_resolved_pins begin -1 -1; init_watchdog I2C on DIYLESS; init_oled probe; LED attach/write 255; migration S0 12->5; octal pin 33 free; setup has no board-mode hint; fallback without OTGWSerial.end/doRestart), 6 controls green (OTGW32 begin 18 17, Classic watchdog begin 35 36 + tx 0x26, Classic OLED probe, Classic LEDs 16/4, OTGW32 migration 12->5, quad PSRAM 35 free on OTGW32 / reserved on Classic).
+<!-- SECTION:NOTES:END -->
