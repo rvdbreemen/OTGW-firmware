@@ -462,6 +462,7 @@ struct MQTTSettingsSection {
   uint16_t iInterval       = MQTT_DEFAULT_PUBLISH_INTERVAL_SEC; // Heartbeat interval (s) when on-change active; 0 = legacy publish-every-message
   bool    bSeparateSources = false; // ADR-040: publish source-specific topics
   bool    bLegacyPort25238Enabled = false; // Opt-in otmonitor TCP stream for legacy clients
+  bool    bHaForceUpdate   = false; // TASK-3222 (GH #708): "force_update":true on the Toutside/Tr discovery configs
   bool    bDiscoveryAutoVerify = true;  // ADR-062: daily auto-heal of retained discovery configs (TASK-351 wires the trigger; TASK-349 ships the field only)
 };
 

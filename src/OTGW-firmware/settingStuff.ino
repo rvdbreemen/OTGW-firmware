@@ -248,6 +248,7 @@ bool writeSettings(bool show)
   ok = writeJsonBoolKV(file, F("MQTTonChangePublishing"), settings.mqtt.bOnChangePublishing, true) && ok;
   ok = writeJsonIntKV(file, F("MQTTinterval"), settings.mqtt.iInterval, true) && ok;
   ok = writeJsonBoolKV(file, F("MQTTseparatesources"), settings.mqtt.bSeparateSources, true) && ok;
+  ok = writeJsonBoolKV(file, F("MQTThaforceupdate"), settings.mqtt.bHaForceUpdate, true) && ok;
   ok = writeJsonBoolKV(file, F("LegacyPort25238Enabled"), settings.mqtt.bLegacyPort25238Enabled, true) && ok;
   ok = writeJsonBoolKV(file, F("MQTTharebootdetection"), settings.mqtt.bHaRebootDetect, true) && ok;
   ok = writeJsonBoolKV(file, F("MQTTdiscoveryAutoVerify"), settings.mqtt.bDiscoveryAutoVerify, true) && ok;
@@ -574,6 +575,7 @@ void updateSetting(const char *field, const char *newValue)
     else settings.mqtt.iInterval = (uint16_t)val;
   }
   else if (strcasecmp_P(field, PSTR("MQTTseparatesources"))==0) settings.mqtt.bSeparateSources = EVALBOOLEAN(newValue);
+  else if (strcasecmp_P(field, PSTR("MQTThaforceupdate"))==0)   settings.mqtt.bHaForceUpdate = EVALBOOLEAN(newValue);  // TASK-3222
   else if (strcasecmp_P(field, PSTR("LegacyPort25238Enabled"))==0 ||
            strcasecmp_P(field, PSTR("legacyport25238enabled"))==0) {
     settings.mqtt.bLegacyPort25238Enabled = EVALBOOLEAN(newValue);

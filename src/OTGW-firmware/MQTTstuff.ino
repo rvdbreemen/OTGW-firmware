@@ -1908,6 +1908,7 @@ static HaDiscoveryContext buildDiscoveryContext(bool isFirst = false) {
   ctx.sourceSuffix = "";
   ctx.sourceName = "";
   ctx.sourceTopicSegment = "";
+  ctx.forceUpdate = settings.mqtt.bHaForceUpdate;   // TASK-3222
   return ctx;
 }
 

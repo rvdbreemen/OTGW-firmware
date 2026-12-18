@@ -736,7 +736,7 @@ const MqttHaSensorCfg PROGMEM mqttHaSensors[] = {
     { 23, 0x00, ha_lbl_trsetch2, ha_name_room_setpoint_ch2, HaDeviceClass::temperature, HaUnit::degC, HaStateClass::measurement, HaIcon::thermometer, HaEntityCat::none, false},
     { 23, 0x07, ha_lbl_trsetch2, ha_name_room_setpoint_ch2, HaDeviceClass::temperature, HaUnit::degC, HaStateClass::measurement, HaIcon::thermometer, HaEntityCat::none, false},
     // --- OT ID 24 ---
-    { 24, 0x00, ha_lbl_tr, ha_name_room_temperature, HaDeviceClass::temperature, HaUnit::degC, HaStateClass::measurement, HaIcon::thermometer, HaEntityCat::none, true},
+    { 24, MQTT_HA_FLAG_FORCE_UPDATE, ha_lbl_tr, ha_name_room_temperature, HaDeviceClass::temperature, HaUnit::degC, HaStateClass::measurement, HaIcon::thermometer, HaEntityCat::none, true},
     { 24, 0x07, ha_lbl_tr, ha_name_room_temperature, HaDeviceClass::temperature, HaUnit::degC, HaStateClass::measurement, HaIcon::thermometer, HaEntityCat::none, true},
     // --- OT ID 25 ---
     { 25, 0x00, ha_lbl_tboiler, ha_name_boiler_flow_water_temperature, HaDeviceClass::temperature, HaUnit::degC, HaStateClass::measurement, HaIcon::thermometer, HaEntityCat::none, true},
@@ -745,7 +745,7 @@ const MqttHaSensorCfg PROGMEM mqttHaSensors[] = {
     { 26, 0x00, ha_lbl_tdhw, ha_name_dhw_temperature, HaDeviceClass::temperature, HaUnit::degC, HaStateClass::measurement, HaIcon::thermometer, HaEntityCat::none, true},
     { 26, 0x07, ha_lbl_tdhw, ha_name_dhw_temperature, HaDeviceClass::temperature, HaUnit::degC, HaStateClass::measurement, HaIcon::thermometer, HaEntityCat::none, true},
     // --- OT ID 27 ---
-    { 27, 0x00, ha_lbl_toutside, ha_name_outside_temperature, HaDeviceClass::temperature, HaUnit::degC, HaStateClass::measurement, HaIcon::thermometer, HaEntityCat::none, true},
+    { 27, MQTT_HA_FLAG_FORCE_UPDATE, ha_lbl_toutside, ha_name_outside_temperature, HaDeviceClass::temperature, HaUnit::degC, HaStateClass::measurement, HaIcon::thermometer, HaEntityCat::none, true},
     { 27, 0x07, ha_lbl_toutside, ha_name_outside_temperature, HaDeviceClass::temperature, HaUnit::degC, HaStateClass::measurement, HaIcon::thermometer, HaEntityCat::none, true},
     // --- OT ID 28 ---
     { 28, 0x00, ha_lbl_tret, ha_name_return_water_temperature, HaDeviceClass::temperature, HaUnit::degC, HaStateClass::measurement, HaIcon::thermometer, HaEntityCat::none, true},
@@ -1972,6 +1972,7 @@ static const char kStatCls[]  PROGMEM = "state_class";
 static const char kIcon[]     PROGMEM = "icon";
 static const char kEntCat[]   PROGMEM = "entity_category";
 static const char kEnByDef[]  PROGMEM = "enabled_by_default";
+static const char kFrcUpd[]   PROGMEM = "force_update";   // TASK-3222
 static const char kValTpl[]   PROGMEM = "value_template";
 static const char kOrigin[]   PROGMEM = "origin";
 static const char kUrl[]      PROGMEM = "url";
@@ -2143,6 +2144,12 @@ static bool composeSensorPayload(MqttJsonWriter &w,
   if (catStr) { if (!writeJsonComma(w)) return false; if (!writeJsonKV_P(w, kEntCat, catStr)) return false; }
 
   if (!cfg.enabledByDefault) { if (!writeJsonComma(w)) return false; if (!writeJsonKVBool(w, kEnByDef, false)) return false; }
+
+  // TASK-3222 (GH #708): opt-in per row and per setting (default off).
+  if ((cfg.flags & MQTT_HA_FLAG_FORCE_UPDATE) && ctx.forceUpdate) {
+    if (!writeJsonComma(w)) return false;
+    if (!writeJsonKVBool(w, kFrcUpd, true)) return false;
+  }
 
   // "value_template":"{{ value }}"
   if (!writeJsonComma(w)) return false;
