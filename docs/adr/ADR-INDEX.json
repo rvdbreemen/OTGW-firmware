@@ -15698,6 +15698,54 @@
         "supersedes": [],
         "superseded_by": null
       }
+    },
+    {
+      "id": "ADR-361",
+      "title": "The web UI fonts load from the OTGW site, with the system fonts as fallback (amends ADR-318 and ADR-360)",
+      "path": "ADR-361-the-web-ui-fonts-load-from-the-otgw-site-with-the-system-fonts-as-fallback-amends-adr-318-and-adr-360.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-12-18",
+      "decision_summary": "The fonts live on the OTGW site, at https://otgw.vandenbreemen.net/fonts/inter-400.woff2, inter-700.woff2 and jetbrai...",
+      "topics": [
+        "fonts",
+        "littlefs",
+        "privacy",
+        "third-party-services",
+        "web-ui"
+      ],
+      "aliases": [
+        "remote fonts",
+        "TASK-3570",
+        "web fonts from the OTGW site"
+      ],
+      "components": [
+        "Web UI design tokens (ds-tokens.css)",
+        "Web UI page harness (tests)"
+      ],
+      "symbols": [
+        "--font-mono",
+        "--font-sans",
+        "FONT_ORIGIN"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [],
+        "must_not": [],
+        "exceptions": [],
+        "verification": []
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
     }
   ],
   "relationships": [
@@ -25826,6 +25874,36 @@
     {
       "source": "ADR-360",
       "target": "ADR-294",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-361",
+      "target": "ADR-190",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-361",
+      "target": "ADR-215",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-361",
+      "target": "ADR-316",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-361",
+      "target": "ADR-318",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-361",
+      "target": "ADR-360",
       "type": "related",
       "resolved": true
     }

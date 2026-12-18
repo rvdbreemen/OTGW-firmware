@@ -58,7 +58,6 @@ def tree_hashes(root):
 # TASK-1640: the pages are shipped as single gzipped files; their inputs are not.
 PAGE_INPUTS = {
     "v2.html", "v2.js", "v2.css", "ds-tokens.css", "FSexplorer.html", "fsexplorer.css",
-    "fonts/inter-400.woff2", "fonts/inter-700.woff2", "fonts/jetbrains-mono-400.woff2",
 }
 # TASK-1764: the language-menu flags are inlined into v2.html as data: URIs, so they are page inputs too.
 PAGE_INPUTS |= {p.relative_to(DATA_DIR).as_posix() for p in (DATA_DIR / "flags").glob("*.svg")}
