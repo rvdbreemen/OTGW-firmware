@@ -1,7 +1,7 @@
 # anatomy.md
 
-> Auto-maintained by OpenWolf. Last scanned: 2026-12-18T13:25:47.674Z
-> Files: 184 tracked | Anatomy hits: 0 | Misses: 0
+> Auto-maintained by OpenWolf. Last scanned: 2026-12-18T18:33:09.212Z
+> Files: 185 tracked | Anatomy hits: 0 | Misses: 0
 
 ## ../../../../AppData/Local/Temp/
 
@@ -995,6 +995,10 @@
 
 - `open-questions.md` — Open questions for Sergeant D (~27186 tok)
 - `vtherm-comparison-2026-11-13.md` — Versatile Thermostat compared with SAT: what we can learn (2026-11-13) (~2320 tok)
+
+## docs/sat/questions/
+
+- `2026-12-18-settle-gate-question-draft.md` — Draft question for Sergeant D: settle gate after a target change (TASK-3575 AC3) (~1144 tok)
 
 ## scripts/
 
