@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-Core.ino
-**  Version  : v2.0.0-beta.657
+**  Version  : v2.0.0-beta.658
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **  Borrowed from OpenTherm library from: 
@@ -1579,9 +1579,8 @@ void sendPICBootCommands(){
   cmd = strtok(bootcmds, ";");
   while (cmd != NULL) {
     size_t cmdLen = strlen(cmd);
-    // Validate alphabetic prefix (same check as handleCommandSubmit)
-    if (cmdLen >= 3 && cmd[2] == '=' &&
-        isalpha((unsigned char)cmd[0]) && isalpha((unsigned char)cmd[1])) {
+    // Same format rule as the REST command path (TASK-1709, TASK-3480): letter, letter or digit, '=' (C2=, H2=).
+    if (otgwCommandFormatOk(cmd, cmdLen)) {
       OTDebugTf(PSTR("Boot command[%d]: %s\r\n"), i, cmd);
       addCommandToQueue(cmd, cmdLen, true);
     } else {
