@@ -8,6 +8,19 @@ For full release notes per version, see the matching `RELEASE_NOTES_<version>.md
 
 ## [Unreleased]
 
+### Added
+
+- **Opt-in force_update for the Home Assistant outside and room temperature.** Home Assistant drops a state update when the value did not change, so a steady outside temperature can look stale to an integration such as SAT. The new setting "HA Force Update (outside/room temperature)" (`MQTThaforceupdate`, off by default) adds `force_update: true` to the discovery configs of Toutside (ID 27) and Tr (ID 24). Changing it restarts MQTT, which republishes the discovery configs. With the setting on, the HA recorder stores a state for these two sensors at every MQTT interval. (GH #708, TASK-3222)
+- **One-time cleanup of Home Assistant entities for OT IDs your boiler never used.** Earlier versions could leave a retained discovery config for every OpenTherm ID the firmware knows, so Home Assistant showed many entities that never get a value. After the upgrade, the firmware removes the retained configs of OT IDs this bus never carried, one ID at a time while no other discovery work is queued. It starts after 1 hour of uptime (after 24 hours when the bus history file was missing at boot) and runs once (marker file `/disc-cleanup.done`). IDs 0 and 27 are never removed, and an ID that appears later is announced again automatically. It can also be started with `POST /api/v2/discovery/cleanup`; progress is in `GET /api/v2/discovery`. (GH #711, TASK-3577)
+
+### Fixed
+
+- **REST commands with a digit as the second character are accepted.** `/api/v2/otgw/commands` rejected valid commands such as `C2=` and `H2=` with "Invalid command format" (400). The check now accepts a letter followed by a letter or a digit before `=`, for the REST API and for the boot commands. (GH #713, TASK-3477)
+- **pyotgw and other port 25238 clients no longer see the firmware's own PR= polling.** While a client is connected to the raw stream on port 25238, the firmware pauses its own `PR=` queries (gateway mode, PIC settings readout, PIC temperature sensor), so the client only sees replies to its own commands. When the client's send buffer is full, the stream now drops whole lines only, so no half line is glued to the next one. Uses the new `writeWholeLines()` in SimpleTelnet. (GH #715, TASK-3444)
+- **Spurious CS=0 and setpoint writes in the log and on MQTT while GW=1.** In 1.7.11 a non-frame line from the PIC (an error or a command reply) that arrived between a thermostat frame and the boiler's answer released the held frame too early, so it was no longer paired and was reported as if it went to the boiler. Such lines now wait briefly (at most 3 lines, at most 500 ms) until the pair is complete and are printed right after it. (GH #710, TASK-3474)
+- **The daily discovery heal no longer brings back entities for OT IDs this bus never carried.** It re-announces only the OT IDs the boiler acknowledged or the thermostat wrote, as just-in-time discovery does. A verify that finds configs missing does the same. An explicit `POST /api/v2/discovery/republish` still announces every ID and says so in the log. (GH #711, TASK-3475)
+- **The RBP flags (ID 6) now reach Home Assistant.** The thermostat reads ID 6 around boot only, so its value was published before Home Assistant had the entities. The firmware now publishes the remembered RBP flags again 5 seconds after their discovery config went out and 5 seconds after Home Assistant comes back online. (GH #712, TASK-3476)
+
 ## [1.7.11] - 2026-12-04
 
 ### Fixed
