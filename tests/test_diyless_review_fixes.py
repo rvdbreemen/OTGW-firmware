@@ -233,7 +233,7 @@ static void ledcDetach(uint8_t) {}
     def reserved(self, board, octal, pin):
         h = read("OTGW-firmware.h")
         block = between(h, "// [board-pin-reserved:begin]", "// [board-pin-reserved:end]").replace("inline bool", "static bool", 1)
-        line = re.search(r"inline bool isBoardReservedPin\(int pin\).*", h).group(0).replace("inline ", "static ", 1)
+        line = statics(cut(h, "inline bool isBoardReservedPin(int pin)"))
         main = f"int main(){{ g_map=(ComboPinMap){MAPS[board]}; std::printf(\"%d\\n\", (int)isBoardReservedPin({pin})); }}"
         stub = f"static bool platformModulePsramOctal() {{ return {'true' if octal else 'false'}; }}\n"
         return compile_run(PRELUDE + stub + block + "\n" + line + "\n" + main).strip() == "1"

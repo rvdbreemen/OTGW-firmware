@@ -61,6 +61,7 @@ static bool isOTDirectEnabled() { return false; }
 static void initOTDirect() { g_otdirect++; }
 static bool platformHasPsram() { return g_psram; }
 static bool isLolinModule() { return g_psram; }   // TASK-3528: the eFuse verdict; scripted as the LOLIN module here
+static bool earlyI2c = true; static bool probeProImu() { return false; } static void storeBoardModeHint(uint8_t) {} static void doRestart(const char*) {}   // TASK-3531 hint path: not exercised here
 static void delay(int) {}
 static int activePicRst() { return 0; }
 static int activeLed2() { return 0; }

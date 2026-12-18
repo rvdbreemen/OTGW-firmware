@@ -1,7 +1,7 @@
 /*
 ***************************************************************************  
 **  Program  : settingsStuff
-**  Version  : v2.0.0-beta.654
+**  Version  : v2.0.0-beta.655
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -1164,7 +1164,7 @@ void updateSetting(const char *field, const char *newValue)
     sideEffects |= SIDE_EFFECT_TELNET;   // TASK-1644: applied live, no reboot
   }
   else if (strcasecmp_P(field, PSTR("nightlyrestarthour"))==0) { int h = atoi(newValue); settings.iRestartHour = (h >= 0 && h <= 23) ? h : 4; }
-  else if (strcasecmp_P(field, PSTR("boardmode"))==0)          { int m = atoi(newValue); settings.iBoardMode = (m >= 0 && m <= 4) ? (uint8_t)m : 0; }  // ADR-127/157, 4 = DIYLESS (ADR-357)
+  else if (strcasecmp_P(field, PSTR("boardmode"))==0)          { int m = atoi(newValue); settings.iBoardMode = (m >= 0 && m <= 4) ? (uint8_t)m : 0; storeBoardModeHint(settings.iBoardMode); }  // ADR-127/157, 4 = DIYLESS (ADR-357); TASK-3531 NVS hint
 
   else if (strcasecmp_P(field, PSTR("ui_onboarded"))==0)    { settings.ui.bOnboarded = EVALBOOLEAN(newValue); g_sawOnboardedKey = true; }  // TASK-997: key presence = existing install (see readSettings migration)
   else if (strcasecmp_P(field, PSTR("updatecheck"))==0)       settings.ui.bUpdateCheck = EVALBOOLEAN(newValue);       // TASK-2023

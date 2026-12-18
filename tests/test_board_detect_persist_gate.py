@@ -122,7 +122,7 @@ def cut_setup(src: str) -> str:
         assert m, "isOtgw32HardwarePossible() not found in OTGW-firmware.h"
         # no PSRAM: the OTGW32 module, so the no-PIC branch keeps its OT-Direct behaviour here
         helper = ("static bool platformHasPsram() { return false; }\n"
-                  "static bool isLolinModule() { return platformHasPsram(); }   // TASK-3528: the eFuse verdict; the scripted module here\n" + m.group(0))
+                  "static bool isLolinModule() { return platformHasPsram(); }   // TASK-3528: the eFuse verdict; the scripted module here\n" + "static bool earlyI2c = true; static bool probeProImu() { return false; } static void storeBoardModeHint(uint8_t) {} static void doRestart(const char*) {}   // TASK-3531 hint path: not exercised here\n" + m.group(0))
     return helper + "static void resolveBoard() {\n" + block + "}\n"
 
 

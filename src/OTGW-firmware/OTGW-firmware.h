@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.h
-**  Version  : v2.0.0-beta.654
+**  Version  : v2.0.0-beta.655
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -1027,6 +1027,10 @@ inline int activeI2cScl() {
   return PIN_I2C_SCL;
 #endif
 }
+// TASK-3531: a board profile without an I2C bus (DIYLESS: D1/D2 carry the Master shield) has -1 pins. Never pass them
+// to Wire.begin(): Arduino-ESP32 3.x TwoWire::initPins() reuses the previously configured pins for a negative argument
+// (Wire.end() keeps them), so the bus would come back on the OT lines. Every Wire user of the active map checks this.
+inline bool boardHasI2cBus() { return activeI2cSda() >= 0 && activeI2cScl() >= 0; }
 #if HAS_RUNTIME_HW_DETECT
 inline int activeButton() { return boardProfileAt(comboActivePinMap()).button; }
 inline int activeLed1()   { return boardProfileAt(comboActivePinMap()).led1; }
@@ -1079,7 +1083,11 @@ inline bool boardPinReserved(int pin, ComboPinMap map) {
 #endif
 }
 // [board-pin-reserved:end]
-inline bool isBoardReservedPin(int pin) { return boardPinReserved(pin, comboActivePinMap()); }
+// TASK-3531: on an octal PSRAM module (N8R8 / R8 / R16V) GPIO 33-37 are the upper PSRAM data lines and DQS (ESP32-S3
+// datasheet section 2.3.5), so a sensor, S0 or output pin there is refused like a board pin.
+inline bool isBoardReservedPin(int pin) {
+  return boardPinReserved(pin, comboActivePinMap()) || (pin >= 33 && pin <= 37 && platformModulePsramOctal());
+}
 
 // [board-has-output:begin] TASK-3120 (Robert Q32 A)
 // The OTGW32 has no pad for the GPIO output (no net on the ESP32-S3 module, no terminal on J4), so the output is hidden
@@ -1124,6 +1132,7 @@ inline bool boardHasOutputPin() { return boardHasOutputPin(comboActivePinMap());
 inline int legacyPinMigrated(int stored, int legacy, ComboPinMap map, int classicPin, int proPin, int otgw32Pin,
                              int busyA, int busyB) {
   if (stored != legacy) return stored;
+  if (map == COMBO_MAP_DIYLESS_S3MINI) return stored;   // TASK-3531: a LOLIN S3 Mini; the OTGW32 pads do not exist there
   const int target = (map == COMBO_MAP_CLASSIC) ? classicPin : (map == COMBO_MAP_CLASSIC_PRO) ? proPin : otgw32Pin;
   if (target == PIN_KEEP) return stored;
   if (target >= 0 && (target == busyA || target == busyB)) return stored;   // -1 (not set) is never "busy"

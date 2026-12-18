@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : OLED.ino
-**  Version  : v2.0.0-beta.654
+**  Version  : v2.0.0-beta.655
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -533,6 +533,10 @@ static void oledStart(bool attachButton) {
 // initOLED - called from setup(), after Wire.begin()
 // ---------------------------------------------------------------------------
 void initOLED() {
+  if (!boardHasI2cBus()) {                       // TASK-3531: no I2C bus on this board (DIYLESS): no 0x3C probe
+    oledPresent = false;
+    return;
+  }
   if (!probeOLED()) {
     DebugTln(F("OLED: No display at 0x3C - disabled"));
     oledPresent = false;

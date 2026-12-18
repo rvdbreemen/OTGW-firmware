@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-18T00:43:33Z'
-updated_date: '2026-12-18T00:45:05Z'
+updated_date: '2026-12-18T00:57:01Z'
 labels:
   - diyless
   - review
@@ -25,10 +25,10 @@ Six findings of the PR 721 review (/code-review 2026-12-18 and Codex P1 comment 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Host tests for each finding fail on 80df0b9 and pass on the fix (python scripts/run_tests.py)
-- [ ] #2 No Wire.begin with a pin below 0 on any path; a board profile without I2C gets no I2C, no 0x26 traffic and no OLED probe
-- [ ] #3 With boardmode 4 persisted, no I2C runs on GPIO35/36 before the OT engine starts; OTGW32 and Classic keep the early probe and disarm before readSettings
-- [ ] #4 esp32-combo builds; evaluate.py --quick shows no new FAIL; the existing board tests stay green
+- [x] #1 Host tests for each finding fail on 80df0b9 and pass on the fix (python scripts/run_tests.py)
+- [x] #2 No Wire.begin with a pin below 0 on any path; a board profile without I2C gets no I2C, no 0x26 traffic and no OLED probe
+- [x] #3 With boardmode 4 persisted, no I2C runs on GPIO35/36 before the OT engine starts; OTGW32 and Classic keep the early probe and disarm before readSettings
+- [x] #4 esp32-combo builds; evaluate.py --quick shows no new FAIL; the existing board tests stay green
 - [ ] #5 Bench: OTGW32 and Classic boot unchanged (detection log lines, device/info) on the fix build
 <!-- AC:END -->
 
@@ -42,4 +42,8 @@ Robert 2026-12-18 (in session): 'Ja, dat mag je doen. Je mag ook de fixen gewoon
 
 <!-- SECTION:NOTES:BEGIN -->
 Red baseline on 80df0b9 (2026-12-18): python tests/test_diyless_review_fixes.py: 14 tests, 8 failures = the 8 finding tests (apply_resolved_pins begin -1 -1; init_watchdog I2C on DIYLESS; init_oled probe; LED attach/write 255; migration S0 12->5; octal pin 33 free; setup has no board-mode hint; fallback without OTGWSerial.end/doRestart), 6 controls green (OTGW32 begin 18 17, Classic watchdog begin 35 36 + tx 0x26, Classic OLED probe, Classic LEDs 16/4, OTGW32 migration 12->5, quad PSRAM 35 free on OTGW32 / reserved on Classic).
+
+Fix (beta.655, 2026-12-18): boardHasI2cBus() guards Wire.begin in applyResolvedComboPins, the setup re-pin and initWatchDog (incl. the 0x26 probe loop) and initOLED; NVS hint otgw-board/mode (bootBoardModeHint/storeBoardModeHint) read at the top of setup(): hint 4 skips the early Pro probe and 0x26 disarm/status read; after readSettings a stale hint (mode != 4) runs them on the pre-detection Classic/Pro bus, before the portal and updateRebootLog; the hint is stored on every boot and on a boardmode setting change. Boardmode 4 branch runs the Pro probe once before isDiylessModulePossible() when the early one was skipped (11/12 toggle once, before the OT engine starts; residual, accepted to keep the Pro check of ADR-357). Not-a-LOLIN fallback: storeBoardModeHint(0), OTGWSerial.end(), doRestart(). LED helpers skip pins > 48. legacyPinMigrated keeps the stored pin on the DIYLESS map. isBoardReservedPin reserves 33-37 when platformModulePsramOctal().
+
+Evidence: (AC1) tests/test_diyless_review_fixes.py 14/14 OK on the fix; the same file against git archive 80df0b9 sources (OTGW_SRC_DIR/OTGW_BOARDS_H): 8 failures, exactly the 8 finding tests. (AC2/3) apply_resolved_pins, init_watchdog, init_oled DIYLESS cases: no begin, no 0x26 tx, no probe; setup source gate: hint read before the first probeProImu(), deferred WatchDogEnabled(0) after readSettings. Controls OTGW32/Classic green. (AC4) build esp32-combo beta.655 SUCCESS, flash 2,313,287 B (+1,000 vs beta.654), RAM 146,060 B; evaluate.py --quick: 0 failed, 1 warning; run_tests full suite fix vs baseline a5b2fcf: only difference was test_otd_relay_boot_drive.test_initotdirect_call_sites (source window 700 chars, guard now 812 chars before the call) -> window widened to 1000, OK; 12 board test files 12/12 pass (harness stubs for earlyI2c/probeProImu/storeBoardModeHint/doRestart and the DIYLESS enum value added). AC5 (bench OTGW32 + Classic) open.
 <!-- SECTION:NOTES:END -->

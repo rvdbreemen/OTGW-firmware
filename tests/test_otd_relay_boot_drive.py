@@ -238,7 +238,7 @@ class OtdRelayBootDrive(unittest.TestCase):
         diyless = "isDiylessModulePossible()" in ino
         self.assertEqual(len(calls), 4 if diyless else 3,
                          "unexpected number of initOTDirect() call sites: %d" % len(calls))
-        before = [ino[max(0, c - 700):c] for c in calls]
+        before = [ino[max(0, c - 1000):c] for c in calls]   # TASK-3531: the not-a-LOLIN branch (restart) sits between guard and call
         self.assertTrue(any("isOtgw32HardwarePossible()" in b for b in before),
                         "the auto path must call initOTDirect() only when OTGW32 hardware is possible")
         if diyless:

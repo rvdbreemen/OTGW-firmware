@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-Core.ino
-**  Version  : v2.0.0-beta.654
+**  Version  : v2.0.0-beta.655
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **  Borrowed from OpenTherm library from: 
@@ -1642,7 +1642,8 @@ static bool s_extWdPresent = false;
 void initWatchDog(char* reasonBuf, size_t reasonSize) {
   if (reasonSize > 0) reasonBuf[0] = '\0';
   OTDebugTln(F("Setup ESP32 Task Watchdog (primary) + external 0x26 (secondary)"));
-  Wire.begin(activeI2cSda(), activeI2cScl());  // I2C for OLED/sensors/0x26 (resolved pins)
+  const bool i2cBus = boardHasI2cBus();          // TASK-3531: no I2C bus (DIYLESS): no begin, no 0x26 probe
+  if (i2cBus) Wire.begin(activeI2cSda(), activeI2cScl());  // I2C for OLED/sensors/0x26 (resolved pins)
   // ---- PRIMARY: arm the ESP32 TWDT (loop task) -----------------------------
   const esp_task_wdt_config_t twdtConfig = {
     .timeout_ms = 30000,
@@ -1676,7 +1677,7 @@ void initWatchDog(char* reasonBuf, size_t reasonSize) {
   // real 0x26 disarmed (safe, cannot bite) but loses the secondary WD for that
   // boot. Retries keep that rare.
   s_extWdPresent = false;
-  for (uint8_t attempt = 0; attempt < 3 && !s_extWdPresent; attempt++) {
+  for (uint8_t attempt = 0; i2cBus && attempt < 3 && !s_extWdPresent; attempt++) {
     Wire.beginTransmission(EXT_WD_I2C_ADDRESS);   // OTGW WD address
     Wire.write(0x83);             // command to set pointer
     Wire.write(17);               // pointer value to status byte

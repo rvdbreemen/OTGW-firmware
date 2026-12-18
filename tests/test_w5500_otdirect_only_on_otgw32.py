@@ -78,6 +78,7 @@ static bool g_pic = false;                  // scripted verdict of the PIC probe
 static bool g_psram = false;                // scripted PSRAM presence
 static bool platformHasPsram() { return g_psram; }
 static bool isLolinModule() { return g_psram; }   // TASK-3528: the eFuse verdict; scripted as the LOLIN module here
+static bool earlyI2c = true; static bool probeProImu() { return false; } static void storeBoardModeHint(uint8_t) {} static void doRestart(const char*) {}   // TASK-3531 hint path: not exercised here
 static int g_otdirect = 0, g_eth = 0;
 static void detectPIC() { state.pic.bAvailable = g_pic; state.hw.eMode = g_pic ? HW_MODE_PIC : HW_MODE_DEGRADED; }
 static void initOTDirect() { g_otdirect++; if (!state.pic.bAvailable) state.hw.eMode = HW_MODE_OT_DIRECT; }
