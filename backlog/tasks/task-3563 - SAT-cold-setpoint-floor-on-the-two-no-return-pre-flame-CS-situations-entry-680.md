@@ -3,9 +3,11 @@ id: TASK-3563
 title: >-
   SAT: cold setpoint floor on the two no-return pre-flame CS situations (entry
   680)
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-18T08:30:52Z'
+updated_date: '2026-12-18T08:45:54Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -17,14 +19,25 @@ ordinal: 1462000
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-Class A (SAT control behaviour). Register entry 680 (SD-AUTO-20261218-01, Q-MINSP4 option A) is a coordinator decision under the 24 h rule, open to correction by Sergeant D; if he corrects, we follow. The SAT plan step 4 (wait for his OK) is replaced by that 24 h rule decision. Scope: the two situations in SATcontrol.ino where SAT has no return temperature and the flame is not yet lit and the CS that goes out can fall below the cold setpoint (lines :1783 and :2679 on a6b057c3d; re-read at the working base). Floor = the higher of the cold setpoint and the user minimum start (entry 672 rule, interpretation 2 of entry 680). PWM OFF and fault stop keep 10. Entry 263 stays intact except when the previous CS is below the cold setpoint. No change after the flame lights. Related: TASK-3269, TASK-3453. Open: interpretation 1 of entry 680, R2, release scope.
+Class A (SAT control behaviour). HOLD 2026-12-18 09:45: see the note. Register entry 680 (SD-AUTO-20261218-01, Q-MINSP4 option A) is a coordinator decision under the 24 h rule, NOT a word of Sergeant D; it is open to his correction. Scope: the two situations in SATcontrol.ino where SAT has no return temperature, the boiler is not yet a no-return boiler, the flame is not lit and the request is above the cold threshold (satApplyPWM at :1783 and satContinuousSetpoint at :2679 on a8c046adc). The floor is the one of entries 640 and 672: the higher of the cold setpoint and the user minimum start setpoint, capped at the maximum setpoint, only raising (interpretation 2 of entry 680). Note: this reading also lifts a previous CS that lies between the cold setpoint and the user value; interpretation 3 of entry 680 names only the case previous CS below the cold setpoint, so the two interpretations of entry 680 differ and the code follows 2. PWM OFF and fault stop keep 10. No change after the flame lights. Related: TASK-3269, TASK-3453. Open: interpretation 1 of entry 680, R2, release scope.
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Host test, red on the old code, for each of the two situations (SATcontrol.ino :1783 and :2679 on a6b057c3d, re-read at the working base): CS before the flame lights without a return temperature can fall below the cold setpoint
-- [ ] #2 Same host tests green on the fix: floor = the higher of the cold setpoint and the user minimum start; PWM OFF and fault stop keep 10; entry 263 intact except previous CS below the cold setpoint; no change after the flame lights
+- [ ] #1 Host test red on the old code for the PWM situation (:1783): a previous CS below the floor is sent unchanged; and for the continuous situation (:2679) only for the user-value part: with the flame off satApplyContinuous returns the PID output and the branch needs a request above the cold threshold, so the old code never sends below the cold setpoint there, it can only send below the user minimum start setpoint
+- [ ] #2 Same host tests green on the fix: floor = the higher of the cold setpoint and the user minimum start (interpretation 2 of entry 680); PWM OFF and fault stop keep 10; entry 263 intact except that a previous CS below that floor is lifted; no change after the flame lights
 - [ ] #3 All tests/test_sat_*.py run one at a time, python evaluate.py --quick, and the full python scripts/run_tests.py (CPU permitting); the final summary says what ran
-- [ ] #4 Opus refute review that names every relevant register entry (560, 561, 592, 596, 619, 640, 672, 676, 677, 680) and reports conflicts; unnamed conflict = finding
-- [ ] #5 Evidence per AC in the final summary, including what was NOT verified (bench, field)
+- [ ] #4 Opus refute review that reads the full bodies of entries 560, 561, 592, 596, 619, 640, 672, 676, 677, 680 and also 263, 265, 678 and ADR-332, and reports conflicts; an unnamed conflict is a finding
+- [ ] #5 Before merge: ADR-332 (Must Not at :181, also :60 and :196) is amended or superseded by an ADR that Robert accepts, and docs/sat/firmware-sat-spec.md:3786 and the ADR-332 branch table are updated
+- [ ] #6 Evidence per AC in the final summary, including what was NOT verified (bench, field)
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+HOLD 2026-12-18 09:45: conflicts with Accepted ADR-332 Must Not (:181, :60, :196) and entries 263/265; decision with Robert/Sergeant D; code on wt-3563 uncommitted.
+
+Why (coordinator, 09:45): entry 680 is the coordinator's 24 h rule decision. That rule covers unanswered questions, not an entry already answered; entry 263 is Robert's decision and Sergeant D confirmed it in entry 265. ADR-332 Must Not says: floor the no-return start-up window of entry 263 only if Sergeant D says so. Found by the Opus refute review (nothing else in the diff conflicts with the entries read). Wording fixes made in this edit: description (interpretation 2 versus 3 of entry 680), AC1 (continuous cannot go red except for the user-value part), new AC5 (ADR-332 and spec :3786).
+
+State of the work, nothing committed: code on lane/task-3563 in wt-3563 (two changed lines in satApplyPWM and satContinuousSetpoint plus comments, uncommitted, not built). Tests in the same worktree: new tests/test_sat_cold_floor_no_return_3563.py (15 tests): red on origin/dev SATcontrol.ino (7 failures) and green on the change (15 OK), WSL, outputs rb sat3563_red2.txt and sat3563_green.txt; edited tests/test_sat_min_start_setpoint_3269.py in four places on purpose (no-return PWM test 28.0 -> 28.2/35/62, no-return below-floor test 20 -> 28.2/35, continuous no-return test 50/50/50 -> 50/55/75, helper call count 4 -> 6), file Ran 37 OK. Sweep of tests/test_sat_*.py stopped on the coordinator's order after 49 of 159 files: 45 passed, 4 failed (test_sat_autogains_removed, test_sat_ble_pin_only, test_sat_closedloop_sim_1412_19, test_sat_frost_guard) which I did NOT analyse and did NOT rerun on a clean origin/dev, so I do not know if they are caused by the change or by running in WSL. Not run: sim table (previous CS 18), evaluate --quick, full run_tests, build, ADR work.
+<!-- SECTION:NOTES:END -->
