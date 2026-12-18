@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-18T00:43:33Z'
-updated_date: '2026-12-18T01:06:22Z'
+updated_date: '2026-12-18T01:13:46Z'
 labels:
   - diyless
   - review
@@ -50,4 +50,6 @@ Evidence: (AC1) tests/test_diyless_review_fixes.py 14/14 OK on the fix; the same
 Codex P2 (comment 4971337149, on 80df0b9), checked against the code: the boardmode 4 branch bound OTGWSerial.setResetPin(PIN_PIC_RST)=12 even on an S3 Mini Pro (PIC reset 40, GPIO12 = its I2C SDA), and the TASK-3531 deferred Pro probe ran after that binding. Fix (beta.656): Pro probe first, then setResetPin(bClassicPro ? PIN_CLASSIC_PRO_PIC_RST : PIN_PIC_RST); the binding stays for the rest of the boot. Test test_diyless_recovery_uses_pro_pic_reset (source gate) red on the fix-before-P2 code and on 80df0b9 (9 failures there now), green on beta.656; 13 board test files 13/13 (harness define PIN_CLASSIC_PRO_PIC_RST added to 3 harnesses). evaluate --quick 0 failed, 1 warning; build esp32-combo SUCCESS flash 2,313,299 B, RAM 146,060 B.
 
 Codex P2 (comment 4971449655, on 5606f94), checked: hardwareTypeName() (OTGW-firmware.h:821) returned otgw32 for every non-PIC mode, so a DIYLESS unit reported otgw32 in device/info hardware_type, the retained MQTT otgw-firmware/hardware_type and the remote telemetry board field, against ADR-357 decision 6 (slug diyless-s3mini). Consumers checked: v2.js does not switch on the slug; update.html hwOk() accepts every hw for esp32-combo, so firmware updates are not blocked. Fix (beta.657): transient state.hw.bDiyless, set only right before initOTDirect() in the boardmode 4 branch; hardwareTypeName() returns diyless-s3mini for OT-Direct with that flag. MQTT.md and openapi.yaml list the slug. Tests: test_hardware_type_diyless red on 25d0e18 code ('otgw32' != 'diyless-s3mini'), green on the fix; controls otgw32/otgw-classic unchanged; source gate for the single flag set. test_diyless_review_fixes 18/18 on the fix, 11 failures on 80df0b9 sources. 3 harness HwState stubs got bDiyless. evaluate --quick 0 failed, 1 warning; build esp32-combo SUCCESS flash 2,313,343 B, RAM 146,060 B. test_ot_log_order fails on this host on baseline too (_stricmp), not related.
+
+2026-12-18 01:13 UTC (interactive): Robert in session: 'merge 721 met dev.' Merged PR 721 into dev as merge commit 41a4dc8 (parents b5f85a9, d12863c), mergeable_state clean, all CI green on d12863c, Codex review of d12863c no findings. Merged BEFORE the bench run: AC#5 (bench OTGW32 + Classic on d12863c) is still open and requested from the coordinator; risk that stays: the boot path change (NVS board-mode hint, deferred 0x26 disarm) is host-tested only.
 <!-- SECTION:NOTES:END -->
