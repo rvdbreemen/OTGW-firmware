@@ -7,7 +7,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-18T07:30:43Z'
-updated_date: '2026-12-18T08:08:32Z'
+updated_date: '2026-12-18T08:18:22Z'
 labels:
   - needs-maintainer-ok
   - tester-request
@@ -28,7 +28,7 @@ A tester with a Nefit boiler on OT-Direct (OTGW32) reports Data-ID 18 and Data-I
 <!-- AC:BEGIN -->
 - [x] #1 Decision recorded: Robert's answers (interactive, 2026-12-18 08:35 and 08:46-08:47) are quoted in the notes
 - [ ] #2 Spike first: host test of the slot and probe decision rule, shown red first on a rule that probes a mandatory ID, probes twice in one donor slot, marks Data-Invalid unsupported, runs on a PIC boot or keeps probing after a boiler timeout, then green on the rule (ADR-358)
-- [ ] #3 ADR-358 (Proposed, via adr-kit, never self-accepted) answers its open questions before any code: slot rule, probe order and rate, verdict rules, persisted list, reset command, polling tiers, runtime gate isOTDirectEnabled(); accepted by Robert with a second reader
+- [x] #3 ADR-358 (Proposed, via adr-kit, never self-accepted) answers its open questions before any code: slot rule, probe order and rate, verdict rules, persisted list, reset command, polling tiers, runtime gate isOTDirectEnabled(); accepted by Robert with a second reader
 - [ ] #4 Host tests green after implementation: one probe per ID, Unknown-DataID survives a reboot (file round trip), the schedule is seeded from the list at boot, the reset command clears it, the manual UI= list wins, and with the setting off there is zero extra frame
 - [ ] #5 Bench with a thermostat simulator and a boiler simulator by the bench-tester: frame counts per side before and after show 0 thermostat frames lost or retried, the delay of forwarded frames is within the 7 ms rule (TASK-3522 histogram or logic analyzer), a 60 minute run, flash writes counted
 - [ ] #6 Real boiler that answers IDs 18 and 26 (tester capture berserker_4e4c or any Nefit boiler): the discovered list shows them and their values appear in gateway mode
@@ -72,4 +72,6 @@ Coordinator decisions 08:53: donor slot (ADR-224 pattern) is the slot rule; a re
 Robert, interactive 2026-12-18 09:00 (relayed by the coordinator, verbatim): "Dat vind ik een goed idee. Een soort learning mode van 30 minuten voordat je zelf message ID's gaat opvragen. En dat dan alleen in de gateway mode van de OTGW 32." Folded into ADR-358: a passive learning phase of 30 minutes in gateway mode of the OTGW32 only comes before any own Data-ID request (master mode keeps its schedule; Classic and PIC untouched). It also answers the open fact about the real thermostat read rate. Old AC2 (tester capture) and AC3 (settings UI text) were removed as duplicates of the new AC list.
 
 2026-12-18 (otgw-architect): first tester capture (OTGW32 master mode, beta.642, counted by the communication officer, relayed by the coordinator 09:07): the boiler answers ID 26 and ID 17 32 of 32 times with read-ack and value 0.00, also while a tap ran and the flame was on; ID 18, 25, 28 and 19 follow the water. So read-ack is not proof of data. ADR-358 now says supported means acked, not carries data, and adds the presentation question; AC12 added. This capture is master mode and says nothing yet about gateway mode. Robert, interactive 09:07 (relayed by the coordinator, verbatim): "Accepteer ADR 358." The process rule applies first: Opus second reader, then adr accept.
+
+2026-12-18 (otgw-architect): ADR-358 Accepted on dev e8b75a75d. Robert interactive 09:07 "Accepteer ADR 358." and interactive 09:15 "A: accepteren, grens vastleggen (Aanbevolen)" (relayed by the coordinator). Opus second reader found 2 blockers (1 fixed in text, 2 option A: first version works only when the thermostat reads non-mandatory IDs). AC3 ticked on that evidence; the remaining spike items are in the ADR section Spike Gates. Implementation is assigned by the coordinator later, spike first.
 <!-- SECTION:NOTES:END -->
