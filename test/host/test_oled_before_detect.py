@@ -26,6 +26,7 @@ from test_ot_reserved_range import GEN, HERE, REPO, host_cxx_build
 
 OLED_SRC = "src/OTGW-firmware/OLED.ino"
 MAIN_SRC = "src/OTGW-firmware/OTGW-firmware.ino"
+HDR_SRC = "src/OTGW-firmware/OTGW-firmware.h"
 
 
 def read(path, rev):
@@ -82,6 +83,10 @@ def main():
              slice_function(oled, "oledStart", required=False),
              slice_function(oled, "initOLED"),
              slice_function(oled, "initOLEDBeforeDetect", required=False)]
+    # TASK-3531 added boardHasI2cBus() (OTGW-firmware.h, a board without an I2C bus); take the real one-line
+    # definition when the revision has it, so the slice compiles against the same rule (TASK-3572).
+    hdr = [l for l in read(HDR_SRC, args.rev).splitlines() if re.match(r"^inline bool boardHasI2cBus\(\)", l)]
+    parts.insert(0, hdr[0] if hdr else "")
     body = "\n\n".join(p for p in parts if p)
     if args.mutant:
         if "oledStart(false)" not in body:
