@@ -15704,7 +15704,7 @@
       "title": "The web UI fonts load from the OTGW site, with the system fonts as fallback (amends ADR-318 and ADR-360)",
       "path": "ADR-361-the-web-ui-fonts-load-from-the-otgw-site-with-the-system-fonts-as-fallback-amends-adr-318-and-adr-360.md",
       "format": "canonical",
-      "status": "Proposed",
+      "status": "Accepted",
       "date": "2026-12-18",
       "decision_summary": "The fonts live on the OTGW site, at https://otgw.vandenbreemen.net/fonts/inter-400.woff2, inter-700.woff2 and jetbrai...",
       "topics": [

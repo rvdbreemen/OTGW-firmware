@@ -1,7 +1,7 @@
 ---
 id: "ADR-361"
 title: "The web UI fonts load from the OTGW site, with the system fonts as fallback (amends ADR-318 and ADR-360)"
-status: "Proposed"
+status: "Accepted"
 date: "2026-12-18"
 binding: false
 gate: null
@@ -42,7 +42,7 @@ format: "canonical"
 
 ## Status
 
-Proposed, 2026-12-18.
+Accepted, 2026-12-18 (Robert, interactive, 12:38: "Accept ADR-361").
 
 Decision maker: Robert van den Breemen (maintainer), interactive in the session that wrote this ADR (TASK-3570 notes):
 
@@ -54,7 +54,7 @@ Decision maker: Robert van den Breemen (maintainer), interactive in the session 
   optie naar b) als er geen extern netwerk verkeer mogelijk is."
 
 The agent recommended (b) for privacy; Robert chose (a) with (b) as fallback, knowing the request goes out on every
-page load. This ADR records the design built on that answer; it goes to Accepted only on Robert's own yes to this ADR.
+page load. This ADR records the design built on that answer; Robert accepted it on 2026-12-18, interactive, 12:38: "Accept ADR-361".
 
 ## Status History
 
@@ -64,6 +64,11 @@ status_history:
     status: Proposed
     changed_by: "Agent: Claude (session 'Remote Telemetry landen en vertalingen')"
     reason: "TASK-3570, Robert's interactive answer 'A) ... met een terugval optie naar b)' at 11:19 on 2026-12-18"
+    changed_via: adr-kit
+  - date: 2026-12-18
+    status: Accepted
+    changed_by: "Robert van den Breemen (maintainer)"
+    reason: "Robert, interactive 12:38 on 2026-12-18: 'Accept ADR-361'"
     changed_via: adr-kit
 ```
 
@@ -121,8 +126,9 @@ format), CORS (Cross-Origin Resource Sharing), OFL (SIL Open Font License 1.1).
 
 ## Open Questions
 
-- The OFL asks that the licence text goes with the font files. The site PR carries the copyright lines and a link to
-  the OFL; adding the full licence text is open (no local copy was found, and downloading one needs Robert's yes).
+- The OFL asks that the licence text goes with the font files. The site (PRs #29 and #30, live since 2026-12-18) carries
+  the copyright lines and a link to the OFL in fonts/README.md; adding the full licence text is open (no local copy was
+  found, and downloading one needs Robert's yes).
 
 ## Related Decisions
 
