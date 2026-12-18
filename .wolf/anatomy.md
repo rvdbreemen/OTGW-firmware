@@ -1,7 +1,7 @@
 # anatomy.md
 
-> Auto-maintained by OpenWolf. Last scanned: 2026-12-18T18:33:09.212Z
-> Files: 185 tracked | Anatomy hits: 0 | Misses: 0
+> Auto-maintained by OpenWolf. Last scanned: 2026-12-18T19:49:40.796Z
+> Files: 186 tracked | Anatomy hits: 0 | Misses: 0
 
 ## ../../../../AppData/Local/Temp/
 
@@ -990,6 +990,10 @@
 
 ## docs/research/
 
+
+## docs/reviews/
+
+- `2026-12-18-1x-github-issues-voorstellen.md` — 1.x GitHub-issues: analyse en voorstellen (2026-12-18) (~3076 tok)
 
 ## docs/sat/
 
