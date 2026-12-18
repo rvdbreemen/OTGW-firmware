@@ -8,7 +8,7 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-18T05:06:14Z'
-updated_date: '2026-12-18T08:19:22Z'
+updated_date: '2026-12-18T08:23:26Z'
 labels:
   - bug
   - otgw32
@@ -27,10 +27,10 @@ Bench unit .76 (OTGW32, eFuse: no in-package flash, no PSRAM) runs beta.642, but
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Host test models an OTGW32 module (eFuse all None, no PIC): the pin map used before detection equals the one beta.642 used; red on 9785ad4a2, green with the fix
-- [x] #2 DIYLESS is unchanged: a module positively decoded as ESP32-S3FH4R2 still gets the DIYLESS/Classic handling; host test
-- [ ] #3 Bench (bench-tester, OTA from beta.642 on .76, settings snapshot first): the fixed build boots, gets on the network, bootcount stays
-- [ ] #4 Full tests/run_tests.py and evaluate.py --quick show no new failure
+- [x] #1 DIYLESS is unchanged: a module positively decoded as ESP32-S3FH4R2 still gets the DIYLESS/Classic handling; host test
+- [ ] #2 Bench (bench-tester, OTA from beta.642 on .76, settings snapshot first): the fixed build boots, gets on the network, bootcount stays
+- [ ] #3 Full tests/run_tests.py and evaluate.py --quick show no new failure
+- [ ] #4 A unit without PSRAM boots with the early board-mode hint read from RTC memory and no NVS access before LittleFS; evidence: warm-boot canary n=1 on both bench units, host test red on the old code and green on the fix
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -53,6 +53,10 @@ Bisect result (2026-12-18, bench-tester via coordinator, unit .76 = OTGW32, n=1 
 Fix (commit fb719ff68 on lane/task-3537-fix, local, not pushed): the hint lives in an RTC_NOINIT record with a magic word (pattern of g_rtcRebootReason, ADR-239 layout kept: gate output 'RTC layout check OK: no RTC_NOINIT record in safeboot's 0x50000200-0x5000021f'). It is read at the same place as before (.ino bootBoardModeHint call, setup order unchanged), written from RAM after readSettings and from the boardmode setter. No flash access on the boot path, the otgw-board NVS namespace is gone. After a power-on the record is garbage, so a DIYLESS board runs the early Pro probe and 0x26 disarm once (the pre-TASK-3531 behaviour); warm boots skip it. Design text and the three options weighed: eFuse cannot tell DIYLESS from a Classic (both ESP32-S3FH4R2), NVS-after-readSettings keeps the flash write and no longer helps the early block.
 
 Evidence so far: tests/test_board_hint_no_nvs_3537.py (static checks + the real hint functions compiled with a Preferences trap), red on origin/dev 9785ad4a2 (test_hint_functions_have_no_nvs FAIL, compiled part ERROR: markers absent), green on fb719ff68 (Ran 7, OK), both run in WSL; neighbours in WSL green (board_detect_persist_gate 7, board_detect_uart_lolin 5, diyless_review_fixes 18, w5500_otdirect_only_on_otgw32 6). Build fb719ff68: BUILD-EXIT 0, ino.bin 2313696 B sha256 8306af0d..., littlefs.bin sha256 89a808e6..., ledger _builds/2.0.0-beta.658+fb719ff.md. NOT verified: that .76 boots this build (bench), the mechanism of the hang, the warm-boot skip on real DIYLESS hardware, why the eFuse says no in-package flash on .76 while the earlier chip estimate said FN4. Superseded and discarded: commit 3f52c9a0f (pin-map revert) skips the step-up and relay on a real OTGW32 (OTDirect.ino:1508/1518/1550).
+
+AC1 rewritten by the coordinator on 2026-12-18 under Robert's 17 Dec rule (inform afterwards, he can correct). Original text kept here: 'Host test models an OTGW32 module (eFuse all None, no PIC): the pin map used before detection equals the one beta.642 used; red on 9785ad4a2, green with the fix'. Reason: the bisect disproved the pin-map hypothesis (654 has that code and boots); the cause is the early NVS open. Numbering after the rewrite: old AC2 is now #1 (ticked), old AC3 (bench) is #2, old AC4 (full tests and evaluate) is #3, the rewritten AC is #4.
+
+Rewritten AC (#4) left UNticked by otgw-dev on purpose: the host-test half is evidenced (tests/test_board_hint_no_nvs_3537.py red on 9785ad4a2, green on d122919e0, WSL, 7 tests), but the warm-boot canary half is bench-tester evidence reported through the coordinator, and bench ACs are ticked by the bench-tester from its ledger line. Tick #4 and #2 once the ledger carries the canary lines of 660+73b3d8f.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
