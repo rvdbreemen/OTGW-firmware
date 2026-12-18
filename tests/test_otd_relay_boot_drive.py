@@ -72,9 +72,24 @@ PRELUDE = r"""
 #define LOW 0
 #define OUTPUT 1
 #define PIN_BYPASS_RELAY 47
+#ifndef BOARD_CAP_BYPASS_RELAY
+// ADR-357 (TASK-3523): the drive is gated on the board profile; this harness models the OTGW32 board.
+#define BOARD_CAP_BYPASS_RELAY 0x02
+static int comboActivePinMap() { return 0; }
+static bool boardProfileHas(int, int) { return true; }
+#endif
 #define constrain(v, lo, hi) ((v) < (lo) ? (lo) : ((v) > (hi) ? (hi) : (v)))
 #define DebugTln(s) do {} while (0)
 #define OTDDebugTln(s) do {} while (0)
+#ifndef DebugTf
+#define DebugTf(...) do {} while (0)
+#endif
+// TASK-3524: the OT line binding of initOTDirect() (profile pins); not under test here.
+static void otdBindLinePins() {}
+static int otdMasterInPin() { return 21; }
+static int otdMasterOutPin() { return 1; }
+static int otdSlaveInPin() { return 6; }
+static int otdSlaveOutPin() { return 7; }
 #define OTDDebugTf(...) do {} while (0)
 enum OTDirectMode : uint8_t { OTD_MODE_BYPASS = 0, OTD_MODE_GATEWAY = 1, OTD_MODE_MONITOR = 2,
                               OTD_MODE_MASTER = 3, OTD_MODE_LOOPBACK = 4 };
@@ -215,13 +230,20 @@ class OtdRelayBootDrive(unittest.TestCase):
         self.assertEqual(t.count("HAS_OTGW32_RELAY_DRIVE"), 2, "defined once per fixed board, nowhere else in boards.h")
 
     def test_initotdirect_call_sites(self):
-        # Source assertion, not behavioural: initOTDirect() runs only at the three OT-Direct boot paths,
-        # so a PIC boot and a degraded Classic boot (TASK-1730) never reach the relay drive.
+        # Source assertion, not behavioural: initOTDirect() runs only at the OT-Direct boot paths (DIYLESS
+        # boardmode 4 from TASK-3524, forced OT-Direct, auto, fixed boards), so a PIC boot and a degraded Classic
+        # boot (TASK-1730) never reach the relay drive. The relay itself is gated on BOARD_CAP_BYPASS_RELAY.
         ino = (SRC / "OTGW-firmware.ino").read_text(encoding="utf-8")
         calls = [m.start() for m in re.finditer(r"^\s*initOTDirect\(\);", ino, re.M)]
-        self.assertEqual(len(calls), 3, "expected 3 initOTDirect() call sites, found %d" % len(calls))
-        self.assertIn("isOtgw32HardwarePossible()", ino[calls[1] - 400:calls[1]],
-                      "the auto path must call initOTDirect() only when OTGW32 hardware is possible")
+        diyless = "isDiylessModulePossible()" in ino
+        self.assertEqual(len(calls), 4 if diyless else 3,
+                         "unexpected number of initOTDirect() call sites: %d" % len(calls))
+        before = [ino[max(0, c - 1000):c] for c in calls]   # TASK-3531: the not-a-LOLIN branch (restart) sits between guard and call
+        self.assertTrue(any("isOtgw32HardwarePossible()" in b for b in before),
+                        "the auto path must call initOTDirect() only when OTGW32 hardware is possible")
+        if diyless:
+            self.assertTrue(any("isDiylessModulePossible()" in b for b in before),
+                            "the boardmode 4 path must call initOTDirect() only on a LOLIN S3 Mini module")
         degraded = ino.find("TASK-1730")
         self.assertGreater(degraded, 0, "degraded Classic branch marker TASK-1730 not found")
         tail = ino[degraded:degraded + 900]

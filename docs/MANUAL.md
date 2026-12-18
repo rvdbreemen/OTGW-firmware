@@ -189,9 +189,36 @@ The 1.x line (maintenance branch `otgw-1.x.x`) runs on the Wemos D1 mini (ESP826
 
 The second supported configuration is the OpenTherm Gateway OTGW32: an ESP32-S3 board without a PIC that speaks OpenTherm itself (OT-Direct). It is a new device (version 1.0 is the first production run) that still has to prove itself in the field. Its 10 way terminal block (J4) is not fitted at the factory. Chapter 11 describes it and Chapter 12 compares it with the OTGW Classic.
 
+#### DIYLESS OpenTherm shields on a LOLIN S3 Mini (community board)
+
+A LOLIN S3 Mini with the DIYLESS OpenTherm Master shield (boiler side) and Slave shield (thermostat side) stacked on its D1-mini headers can run the firmware as an OT-Direct gateway, like the OTGW32 but without step-up, bypass relay or Ethernet (ADR-357). It is a community board, contributed by Crash-Evans, and not one of the two supported configurations. The shields use these pins:
+
+| Shield line | LOLIN S3 Mini hole | GPIO |
+|---|---|---|
+| Master in (from boiler) | D2 | 35 |
+| Master out (to boiler) | D1 | 36 |
+| Slave in (from thermostat) | D6 | 13 |
+| Slave out (to thermostat) | D7 | 11 |
+
+Auto-detect cannot recognise this stack: a LOLIN S3 Mini without an answering PIC may also be an OTGW Classic whose PIC is broken. Choose it yourself with the **Hardware board** setting (next section).
+
 #### Other Boards
 
 Other ESP32-S3 boards may compile and run the firmware but are not tested or supported. GPIO pin assignments for Dallas sensors, OLED, and the S0 counter may need adjustment in the settings.
+
+### Choosing the hardware board
+
+In the web UI, Settings, System, **Hardware board** tells the firmware which board it runs on. It takes effect after a reboot.
+
+| Option | Value | Use it for |
+|---|---|---|
+| Auto-detect (default) | 0 | The OTGW Classic and the OTGW32. A PIC that answers means a Classic (S3 Mini or S3 Mini Pro, told apart by the Pro's IMU) and is remembered; no PIC means OTGW32 for that boot. |
+| OTGW Classic (LOLIN S3 Mini) | 1 | A Classic with a LOLIN S3 Mini. |
+| OTGW Classic (LOLIN S3 Mini Pro) | 3 | A Classic with a LOLIN S3 Mini Pro. |
+| OTGW32 | 2 | The OTGW32. A PIC that answers still switches it back to Classic. |
+| DIYLESS shields on LOLIN S3 Mini | 4 | The DIYLESS stack above. It runs only on a LOLIN S3 Mini (the firmware reads the module type from the chip's eFuse) where no PIC answers. On a Classic, a PIC that answers switches it to Classic; on any other module it falls back to Auto-detect. |
+
+When Hardware board is Auto-detect, the module is a LOLIN S3 Mini and no PIC answers, the setting shows a note: that is either a Classic whose PIC does not respond or a DIYLESS stack, and only you can say which. The value numbers are the REST key `boardmode` (`/api/v2/settings`).
 
 ### Hardware Capability Flags (boards.h)
 
@@ -1194,7 +1221,7 @@ When SAT is enabled, the firmware also auto-discovers diagnostic sensor entities
 
 The entity ids follow the naming of the other SAT sensors, for example `sensor.<device name>_sat_power`. See section 5.20 for the settings.
 
-State-only topics (published and retained, but without a Home Assistant entity; use them from Node-RED, [Homey](#413-homey) or another MQTT client):
+State-only topics (published and retained, but without a Home Assistant entity; use them from Node-RED, Homey or another MQTT client):
 
 | Topic suffix | Description |
 |---|---|
@@ -1396,12 +1423,6 @@ Everything works through the panel, the live OpenTherm log included.
 > when you can.
 
 ---
-
-### 4.13 Homey
-
-For Homey Pro there is the OTGW app: https://homey.app/en-us/app/com.gruijter.otgw
-It uses the same MQTT broker as Home Assistant, so both can run at the same time.
-Questions and support: https://community.homey.app/t/77190
 
 ---
 
@@ -2416,7 +2437,7 @@ On a working Classic they read `"PIC"` and `"PIC"`. `Degraded` means the firmwar
 
 1. **Check how the S3 Mini sits in the socket.** The S3 Mini has two pin rows on each side. Only the **outer** rows match the Wemos D1 mini footprint; the inner rows carry extra S3 pins. Make sure the outer rows are the ones in the socket. A module shifted by one row, or a pin that is bent or not pushed in all the way, cuts the serial link to the PIC. Look at the board from the side: every outer pin should go fully into the socket.
 2. **Power-cycle the whole board.** Remove the power, wait ten seconds, power it again. A reboot from the web UI restarts the ESP only.
-3. **Check Board mode.** In the web UI go to Settings, System, **Board mode**. **Auto-detect** (the default) and **PIC (Classic)** both work on a Classic. While you are troubleshooting, **PIC (Classic)** is the better choice: it keeps the serial link to the PIC open and keeps asking the PIC once a minute (see below). Save and reboot. Do not choose **OT-Direct (no PIC)** on a Classic: that mode is for a board without a PIC.
+3. **Check Hardware board.** In the web UI go to Settings, System, **Hardware board**. **Auto-detect** (the default) and **OTGW Classic (LOLIN S3 Mini)** (or **(LOLIN S3 Mini Pro)**) both work on a Classic. While you are troubleshooting, the OTGW Classic option is the better choice: it keeps the serial link to the PIC open and keeps asking the PIC once a minute (see below). Save and reboot. Do not choose **OTGW32** or **DIYLESS shields on LOLIN S3 Mini** on a Classic: those are boards without a PIC.
 4. **Cross-check with the old module.** If you still have the D1 mini with 1.x firmware, put it back. If 1.x sees the PIC, the PIC and the board are fine and the problem sits between the S3 Mini and the socket.
 
 Still `Degraded`? Collect the evidence below and ask for help (section 7.14).
@@ -2425,15 +2446,16 @@ Still `Degraded`? Collect the evidence below and ask for help (section 7.14).
 
 Each boot, after WiFi is up, the firmware looks for the PIC. It resets the PIC and waits for the end-of-text byte (ETX, 0x03) that the PIC's bootloader sends after a reset. An ETX means a PIC is there and the mode becomes `PIC`. No ETX means `Degraded`.
 
-The **Board mode** setting decides how often it tries and what it remembers (ADR-201):
+The **Hardware board** setting decides how often it tries and what it remembers (ADR-201, ADR-357):
 
-| Board mode | What happens at boot |
+| Hardware board | What happens at boot |
 |---|---|
 | Auto-detect (0, default) | Up to 3 tries, 60 ms apart. A found PIC is saved as "Classic", and from then on every boot takes the forced-PIC path, which still checks the PIC. A miss is **not** saved, so the next boot tries again. On an S3 Mini without a PIC answer the firmware stays `Degraded` and does not switch to OT-Direct. |
-| PIC (Classic) (1) | One try per boot. No answer gives `Degraded`. |
-| OT-Direct (no PIC) (2) | Checks once for a PIC. If one answers, it switches back to Classic and saves that. If none answers, it starts OT-Direct, which is wrong for a Classic. |
+| OTGW Classic (LOLIN S3 Mini) (1) or (LOLIN S3 Mini Pro) (3) | One try per boot. No answer gives `Degraded`. |
+| OTGW32 (2) | Checks once for a PIC. If one answers, it switches back to Classic and saves that. If none answers, it starts OT-Direct, which is wrong for a Classic. |
+| DIYLESS shields on LOLIN S3 Mini (4) | Checks once for a PIC. If one answers, it switches back to Classic and saves that. If none answers and the module is a LOLIN S3 Mini, it starts OT-Direct on the DIYLESS pins, which is wrong for a Classic. |
 
-While no PIC is known, the firmware logs `PIC is unknown, probe pic using PR=A` once a minute and sends `PR=A` to the PIC. In Board mode **PIC (Classic)** the serial link stays open, so if the PIC answers, the mode changes to `PIC` without a reboot. In **Auto-detect** the firmware closes the serial link after a missed boot detection; the log line still appears, but only the next reboot really tries again.
+While no PIC is known, the firmware logs `PIC is unknown, probe pic using PR=A` once a minute and sends `PR=A` to the PIC. With an **OTGW Classic** hardware board the serial link stays open, so if the PIC answers, the mode changes to `PIC` without a reboot. In **Auto-detect** the firmware closes the serial link after a missed boot detection; the log line still appears, but only the next reboot really tries again.
 
 #### The boot record: `/bootdetect.log`
 
@@ -2457,7 +2479,7 @@ boot#13 t=6851ms eMode=3 pic=0 mode=0 pro=0 RST=12 RX=44 TX=43 I2C=35/36
 |---|---|
 | `eMode` | Result: `0` not yet detected, `1` PIC, `2` OT-Direct, `3` Degraded |
 | `pic` | `1` when the PIC answered |
-| `mode` | The Board mode setting after detection: `0` auto, `1` PIC on S3 Mini, `2` OT-Direct, `3` PIC on S3 Mini Pro |
+| `mode` | The Hardware board setting after detection: `0` auto, `1` Classic on S3 Mini, `2` OTGW32, `3` Classic on S3 Mini Pro, `4` DIYLESS shields |
 | `pro` | `1` when an S3 Mini Pro was recognised (by its on-board motion sensor) |
 | `RST` `RX` `TX` | GPIOs used for PIC reset and the serial link. S3 Mini: 12, 44, 43 |
 | `I2C` | SDA/SCL pins. S3 Mini: 35/36 |
@@ -2778,7 +2800,7 @@ The OTGW32 is a new device that still has to prove itself in the field (chapter 
 - **Bluetooth cannot be switched on.** It needs PSRAM, which this board does not have.
 - **The graph shows only the last hour.** Without PSRAM the unit keeps 1 hour of history.
 - **Opening the USB port from OTmonitor can reset the unit.** USB is not an OTmonitor connection on this board; whether it resets depends on how the program sets the USB control lines and was not tested with OTmonitor. Use TCP port 25238 over the network (off by default, see section 6.7).
-- **Start-up takes a few seconds longer in Board mode Auto.** The unit probes for a PIC up to 3 times. Set Board mode to OT-Direct to probe once.
+- **Start-up takes a few seconds longer with Hardware board Auto-detect.** The unit probes for a PIC up to 3 times. Set Hardware board to OTGW32 to probe once.
 - **Reporting:** send a capture (see 7.14) and say which hardware you have.
 
 ### 7.13 Factory Reset
@@ -3015,7 +3037,7 @@ The two fixed single-engine targets do no runtime hardware detection; each links
 
 `esp32` is the default PlatformIO environment. `esp32-classic` and `esp32-combo` extend it (`extends = env:esp32`), inheriting the platform, board, partition table, `lib_deps` and `build_unflags`, and override only `build_flags` and `lib_ignore`.
 
-#### Combo Boot Detection (ADR-127 / ADR-158 / ADR-201)
+#### Combo Boot Detection (ADR-127 / ADR-158 / ADR-201 / ADR-357)
 
 The `esp32-combo` binary links both OT engines and selects one at boot. The `iBoardMode` setting picks the mode:
 
@@ -3025,6 +3047,7 @@ The `esp32-combo` binary links both OT engines and selects one at boot. The `iBo
 | `1` | Force PIC | LOLIN S3 Mini in the Classic socket |
 | `2` | OT-Direct mode | only on hardware without a PIC; probes once per boot, and a PIC that answers corrects the mode to `1` or `3` |
 | `3` | Force PIC | LOLIN S3 Mini Pro in the Classic socket |
+| `4` | DIYLESS (OT-Direct) | LOLIN S3 Mini with DIYLESS OpenTherm shields (ADR-357): runs only when the eFuse module type is a LOLIN S3 Mini (ESP32-S3FH4R2, `platformModuleKind()`), the Pro IMU is absent and no PIC answers; a PIC corrects to `1`/`3`, another module resets to `0`. The OT lines come from the board profile table in `boards.h`. |
 
 The S3 Mini Pro is distinguished from the plain S3 Mini by its on-board QMI8658C IMU. The Pro reroutes its Classic I2C headers and needs a different Classic pin map; `state.hw.bClassicPro` records the result. AUTO probes for the PIC up to 3 times per boot. A found PIC is persisted as `1` (S3 Mini) or `3` (S3 Mini Pro). A miss runs OT-Direct for that boot only and is never written to `iBoardMode`, so the next boot probes again (ADR-201). Nothing in the firmware writes `2` on its own.
 
@@ -5859,9 +5882,9 @@ The mode is stored in the setting `OTDmode` and kept across restarts. In gateway
 
 ### 11.4 How the unit finds out it is an OTGW32
 
-The release image is one image for both configurations. At start-up, in the default setting (Board mode: Auto), the firmware looks for a PIC, up to 3 times. If a PIC answers, the unit is an OTGW Classic and that is remembered. If none answers and the board has no PSRAM, it starts OT-Direct. A module with PSRAM and no PIC answering is not treated as an OTGW32: it stays in a degraded state with the PIC link open.
+The release image is one image for both configurations. At start-up, in the default setting (Hardware board: Auto-detect), the firmware looks for a PIC, up to 3 times. If a PIC answers, the unit is an OTGW Classic and that is remembered. If none answers and the board has no PSRAM, it starts OT-Direct. A module with PSRAM and no PIC answering is not treated as an OTGW32: it stays in a degraded state with the PIC link open.
 
-You can set Board mode to OT-Direct yourself. The unit then looks for a PIC once and starts OT-Direct when there is none; this saves up to two probes at every start.
+You can set Hardware board to OTGW32 yourself. The unit then looks for a PIC once and starts OT-Direct when there is none; this saves up to two probes at every start.
 
 ### 11.5 What the web UI shows
 
@@ -5932,7 +5955,7 @@ Technical rows: you do not need these to choose or to use your unit.
 |---|---|---|
 | **Flash and memory** | 4 MB flash. The LOLIN S3 Mini have extra memory (PSRAM). | 4 MB flash, no PSRAM. |
 | **REST requests at the same time** | At most 2 for now. | At most 2 for now; not measured for this board. |
-| **Start-up detection** | Finds the PIC and remembers that. | Finds no PIC and starts OT-Direct. Up to 3 PIC probes at every start while Board mode is Auto. |
+| **Start-up detection** | Finds the PIC and remembers that. | Finds no PIC and starts OT-Direct. Up to 3 PIC probes at every start while Hardware board is Auto-detect. |
 | **Free header pins** | As on the Classic board. | On the OTGW32 the Dallas sensors start on GPIO 4 (the 1-wire line) and the S0 counter on GPIO 5 (terminal 5, DI), and you can change both in the settings; counting S0 pulses on an OTGW32 has not been tested. The GPIO output has no pad on this board (chapter 11.6). The DI pad (GPIO 5, the S0 default) and the 1-wire pad (GPIO 4) are 3.3 V inputs and are not 5 V tolerant: do not connect an S0 meter or sensor that drives them to 5 V or 12 V. |
 
 ### 12.2 What is the same

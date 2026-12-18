@@ -1244,7 +1244,8 @@
           "title": "Webhook"
         }
       },
-      "confirm_boardmode": "Board mode takes effect after a reboot. Forcing the wrong mode leaves the gateway non-functional until you set it back (or to Auto-detect). Continue?",
+      "confirm_boardmode": "The hardware board takes effect after a reboot. Choosing the wrong board leaves the gateway non-functional until you set it back (or to Auto-detect). Continue?",
+      "board_banner_lolin_nopic": "This gateway runs on a LOLIN S3 Mini and no PIC answers. That is either an OTGW Classic whose PIC does not respond, or DIYLESS OpenTherm shields. Auto-detect cannot tell them apart: choose the hardware board above.",
       "confirm_no_buffer": "Not recommended without a buffer tank: the room may overheat.",
       "enum_current": "{{value}} (current)",
       "enum_service_mode": "{{label}} (service mode)",
@@ -1303,7 +1304,7 @@
         "ds18b20_or_ble": "DS18B20 or BLE",
         "e_g_atc_empty_all": "e.g. ATC_ (empty = all)",
         "fraction_0_5_1_0": "fraction 0.5–1.0",
-        "hardware_interface_override": "Hardware interface override",
+        "boardmode": "Which board this gateway runs on; applied after a reboot",
         "hours": "Hours",
         "kw_0_boiler_capacity": "kW (0 = boiler capacity)",
         "leave_empty_for_dhcp": "Leave empty for DHCP",
@@ -1334,7 +1335,7 @@
       "ip_group_err": "{{group}} {{field}}: {{reason}}",
       "label": {
         "remotetelemetry": "Remote telemetry",
-        "boardmode": "Board mode",
+        "boardmode": "Hardware board",
         "ethdns": "DNS",
         "ethgateway": "Gateway",
         "ethipaddress": "IP address",
@@ -2048,8 +2049,10 @@
       "enum_min": "{{minutes}} min",
       "enum_min_hp_only": "{{minutes}} min (heat pump only)",
       "enum_autodetect": "Auto-detect",
-      "enum_board_pic": "PIC (Classic)",
-      "enum_board_otdirect": "OT-Direct (no PIC)",
+      "enum_board_classic_mini": "OTGW Classic (LOLIN S3 Mini)",
+      "enum_board_classic_pro": "OTGW Classic (LOLIN S3 Mini Pro)",
+      "enum_board_otgw32": "OTGW32",
+      "enum_board_diyless": "DIYLESS shields on LOLIN S3 Mini",
       "enum_comfort": "Comfort",
       "enum_eco": "Eco",
       "enum_other": "Other",
@@ -2388,6 +2391,19 @@
   var boardIsPic = null;
   // device/info has_output_pin === false: the board has no pad for the GPIO output (TASK-3120), so its group is hidden; absent or true = shown.
   var boardNoOutputPin = false;
+  // device/info module_kind (TASK-3529, eFuse): 'flash-psram' = a LOLIN S3 Mini / Mini Pro module; null = not known.
+  var boardModuleKind = null;
+  // ADR-357 item 5 (TASK-3525): Auto, a LOLIN module and no PIC is the one case auto-detect cannot settle
+  // (a Classic whose PIC does not answer, or DIYLESS shields). Only known answers show it.
+  function boardBannerShown() {
+    var bm = setData && setData.boardmode;
+    return !!bm && String(bm.value) === '0' && boardIsPic === false && boardModuleKind === 'flash-psram';
+  }
+  function boardBanner() {
+    var p = document.createElement('p'); p.className = 'cat-desc board-banner'; p.setAttribute('role', 'note');
+    p.textContent = t('settings.board_banner_lolin_nopic');
+    return p;
+  }
   function boardHidesKey(k) {
     if (k === 'pictempsensor' && boardIsPic === false) return true;   // PIC Classic only (settingsHelp.h)
     // The boot commands are PIC commands: sendPICBootCommands() returns at once without a PIC (OTGW-Core.ino:1559-1561), so on OT-Direct both rows do nothing.
@@ -2405,7 +2421,10 @@
     if (!isPic && tab.classList.contains('active')) showAdvTab('debug');
   }
   function initPicTabGate() {
-    withDeviceInfo(function (d) { if (d && d.otcommandinterface !== undefined) applyPicTabGate((d.otcommandinterface || '') === 'PIC', d.has_output_pin === false); });
+    withDeviceInfo(function (d) {
+      if (d && typeof d.module_kind === 'string') boardModuleKind = d.module_kind;   // TASK-3525: before the gate, whose render shows the banner
+      if (d && d.otcommandinterface !== undefined) applyPicTabGate((d.otcommandinterface || '') === 'PIC', d.has_output_pin === false);
+    });
   }
   function showAdvTab(k) {
     document.querySelectorAll('#advTabs .subtab').forEach(function (s) {
@@ -4761,7 +4780,7 @@
     hostname:        { cat: 'system', label: 'Hostname', hint: 'mDNS name on your network' },
     ssid:            { cat: 'system', label: 'Wi-Fi network', hint: 'Connected SSID (read-only)' },
     httppasswd:      { cat: 'system', label: 'Admin password', hint: 'Protects Settings / Advanced' },
-    boardmode:       { cat: 'system', label: 'Board mode', hint: 'Hardware interface override' },
+    boardmode:       { cat: 'system', label: 'Hardware board', hint: 'Which board this gateway runs on; applied after a reboot' },   // ADR-357
     telnetenabled:   { cat: 'system', label: 'Telnet debug console', hint: 'TCP port 23, no login' },
     remotetelemetry: { cat: 'system', label: 'Remote telemetry', hint: 'Opt-in diagnostic recording; shown in its own card (rtelCard)' },   // TASK-2937, TASK-3137: the row is hidden, the help key needs the meta
     wifistaticip:    { cat: 'network', sub: 'Wi-Fi', label: 'Static IP', hint: 'Leave empty for DHCP' },
@@ -5392,7 +5411,10 @@
       subOrder.forEach(function (s) {
         var card = document.createElement('section'); card.className = 'set-group';
         if (s) { var h = document.createElement('h3'); h.textContent = groupT(s); card.appendChild(h); }
-        bySub[s].forEach(function (k) { card.appendChild(settingRow(k)); });
+        bySub[s].forEach(function (k) {
+          card.appendChild(settingRow(k));
+          if (k === 'boardmode' && boardBannerShown()) card.appendChild(boardBanner());   // TASK-3525, ADR-357 item 5
+        });
         wrap.appendChild(card);
       });
       // TASK-985: give the Webhook group an inline Send-test-call action. renderSettings
@@ -6194,9 +6216,10 @@
     satsystem: [[0, enumLabel('values.enum_auto')], [1, enumLabel('values.enum_radiators')], [2, enumLabel('values.enum_underfloor')]],
     sathpcycle: [[1800, enumLabel('values.enum_min_default', { minutes: 30 })], [2400, enumLabel('values.enum_min', { minutes: 40 })], [3600, enumLabel('values.enum_min_hp_only', { minutes: 60 })]],   // TASK-1550: minutes, stored in seconds
     satcyclesperhour: [[3, enumLabel('values.enum_min_default', { minutes: 20 })], [4, enumLabel('values.enum_min', { minutes: 15 })]],   // TASK-1550: minutes, stored as cycles per hour (3 or 4)
-    // boardmode is the real 3-value hardware override (ADR-127); the mockup's
-    // 4-option ESP8266/OTGW32/LOLIN list was semantically wrong.
-    boardmode: [[0, enumLabel('values.enum_autodetect')], [1, enumLabel('values.enum_board_pic')], [2, enumLabel('values.enum_board_otdirect')]],
+    // boardmode: the hardware board (ADR-127, ADR-158, ADR-357). Values keep their meaning (0 auto, 1 Classic S3 Mini,
+    // 2 OTGW32, 3 Classic S3 Mini Pro, 4 DIYLESS); the list shows them in the ADR-357 order.
+    boardmode: [[0, enumLabel('values.enum_autodetect')], [1, enumLabel('values.enum_board_classic_mini')], [3, enumLabel('values.enum_board_classic_pro')],
+      [2, enumLabel('values.enum_board_otgw32')], [4, enumLabel('values.enum_board_diyless')]],
     // TASK-1358 (ADR-200): the firmware tests Statusflags & (1 << n), Statusflags = (master << 8) | slave
     // (OT MsgID 0), so bits 0-7 are the boiler status and bits 8-15 the thermostat status (OT v4.2).
     gpiooutputstriggerbit: TRIGGER_BITS,
@@ -6986,7 +7009,7 @@
         [t('sensors.dbg_wifi_ssid'), d.ssid], [t('sensors.dbg_wifi_rssi'), d.wifirssi], [t('sensors.dbg_wifi_quality'), wifiQ]
       ]],
       [t('sensors.dbg_grp_hardware'), [
-        [t('sensors.dbg_chip_model'), d.chip_model_est], [t('sensors.dbg_chip_id'), d.chipid],
+        [t('sensors.dbg_chip_model'), (d.chip_model && d.chip_model !== 'unknown') ? d.chip_model : d.chip_model_est], [t('sensors.dbg_chip_id'), d.chipid],
         [t('sensors.dbg_core_version'), d.coreversion], [t('sensors.dbg_sdk_version'), d.sdkversion],
         [t('sensors.dbg_cpu_speed'), d.cpufreq], [t('sensors.dbg_flash_size'), d.flash_size ? fmtMB(d.flash_size) : (d.flashchipsize ? d.flashchipsize + ' MB' : undefined)],
         [t('sensors.dbg_psram'), psramStr], [t('sensors.dbg_littlefs_size'), d.LittleFSsize], [t('sensors.dbg_flash_mode'), d.flashchipmode]
@@ -7005,7 +7028,7 @@
     // false are kept (a zero counter is information); otgwsimulation is skipped as classic did.
     var CURATED = ['fwversion', 'compiled', 'picfwversion', 'picfwtype', 'picdeviceid', 'board',
       'hostname', 'ipaddress', 'macaddress', 'ssid', 'wifirssi', 'wifiquality', 'wifiquality_text',
-      'chip_model_est', 'chipid', 'coreversion', 'sdkversion', 'cpufreq', 'flash_size', 'flashchipsize',
+      'chip_model', 'module_kind', 'chip_model_est', 'chipid', 'coreversion', 'sdkversion', 'cpufreq', 'flash_size', 'flashchipsize',
       'psram_found', 'psram_size', 'psram_free', 'LittleFSsize', 'flashchipmode',
       'freeheap', 'maxfreeblock', 'hd_fragmentation_pct', 'uptime', 'bootcount', 'lastreset',
       'mqttconnected', 'ntpenable', 'ntptimezone', 'otgwsimulation'];

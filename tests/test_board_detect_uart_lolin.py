@@ -28,6 +28,13 @@ import test_sat_pwm_override as base  # noqa: E402  (compile_cpp)
 import test_board_detect_persist_gate as gate  # noqa: E402  (START_MARK / END_MARK / load / FWH)
 
 STUBS = r"""
+// TASK-3524: the boardmode 4 (DIYLESS) branch ahead of the forced OT-Direct one. Scripted: not a LOLIN module,
+// so a stored 4 falls back to auto; these harnesses never store 4.
+#ifndef PIN_PIC_RST
+#define PIN_PIC_RST 0
+#endif
+static bool isDiylessModulePossible() { return false; }
+static void platformModuleName(char* b, unsigned long n) { if (n) { b[0] = 0; } }
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -41,7 +48,7 @@ STUBS = r"""
 #define PIN_PIC_RX 1
 #define PIN_PIC_TX 2
 #define SERIAL_8N1 0
-struct HwState { bool bClassicPro = false; int eMode = 0; };
+struct HwState { bool bClassicPro = false; bool bDiyless = false; int eMode = 0; };
 struct PicState { bool bAvailable = false; };
 struct State { HwState hw; PicState pic; };
 struct Settings { int iBoardMode = 0; };
@@ -53,6 +60,11 @@ static bool isPICEnabled() { return g_pic; }
 static bool isOTDirectEnabled() { return false; }
 static void initOTDirect() { g_otdirect++; }
 static bool platformHasPsram() { return g_psram; }
+static bool isLolinModule() { return g_psram; }   // TASK-3528: the eFuse verdict; scripted as the LOLIN module here
+static bool earlyI2c = true; static bool probeProImu() { return false; } static void storeBoardModeHint(uint8_t) {} static void doRestart(const char*) {}   // TASK-3531 hint path: not exercised here
+#ifndef PIN_CLASSIC_PRO_PIC_RST
+#define PIN_CLASSIC_PRO_PIC_RST 40   // TASK-3531: the Pro PIC reset (boards.h)
+#endif
 static void delay(int) {}
 static int activePicRst() { return 0; }
 static int activeLed2() { return 0; }
@@ -75,7 +87,7 @@ int main(int argc, char **argv) {
 
 def build_source():
     src = gate.load(gate.INO)
-    a = src.index(gate.START_MARK)
+    a = gate.start_of_resolution(src)
     b = src.index(gate.END_MARK, a)
     m = re.search(r"inline bool isOtgw32HardwarePossible\(\) \{\n.*?\n\}\n", gate.load(gate.FWH), re.S)
     assert m, "isOtgw32HardwarePossible() not found in OTGW-firmware.h"

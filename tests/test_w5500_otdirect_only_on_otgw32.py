@@ -41,10 +41,18 @@ REPO = Path(__file__).resolve().parent.parent
 INO = Path(os.environ.get("OTGW_INO", REPO / "src" / "OTGW-firmware" / "OTGW-firmware.ino"))
 FWH = Path(os.environ.get("OTGW_FIRMWARE_H", REPO / "src" / "OTGW-firmware" / "OTGW-firmware.h"))
 
+START_MARK_DIYLESS = "  if (settings.iBoardMode == 4) {"   # TASK-3524: first branch from then on
 START_MARK = "  if (settings.iBoardMode == 2) {"
 END_MARK = "  // The resolved mode may select the other pin map"
 
 STUBS = r"""
+// TASK-3524: the boardmode 4 (DIYLESS) branch ahead of the forced OT-Direct one. Scripted: not a LOLIN module,
+// so a stored 4 falls back to auto; these harnesses never store 4.
+#ifndef PIN_PIC_RST
+#define PIN_PIC_RST 0
+#endif
+static bool isDiylessModulePossible() { return false; }
+static void platformModuleName(char* b, unsigned long n) { if (n) { b[0] = 0; } }
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -61,7 +69,7 @@ STUBS = r"""
 #define PIN_PIC_TX 2
 #define SERIAL_8N1 0
 enum { HW_MODE_UNKNOWN = 0, HW_MODE_PIC = 1, HW_MODE_OT_DIRECT = 2, HW_MODE_DEGRADED = 3 };
-struct HwState { bool bClassicPro = false; int eMode = HW_MODE_UNKNOWN; };
+struct HwState { bool bClassicPro = false; bool bDiyless = false; int eMode = HW_MODE_UNKNOWN; };
 struct PicState { bool bAvailable = false; };
 struct State { HwState hw; PicState pic; };
 struct Settings { int iBoardMode = 0; };
@@ -69,6 +77,11 @@ static State state; static Settings settings;
 static bool g_pic = false;                  // scripted verdict of the PIC probe
 static bool g_psram = false;                // scripted PSRAM presence
 static bool platformHasPsram() { return g_psram; }
+static bool isLolinModule() { return g_psram; }   // TASK-3528: the eFuse verdict; scripted as the LOLIN module here
+static bool earlyI2c = true; static bool probeProImu() { return false; } static void storeBoardModeHint(uint8_t) {} static void doRestart(const char*) {}   // TASK-3531 hint path: not exercised here
+#ifndef PIN_CLASSIC_PRO_PIC_RST
+#define PIN_CLASSIC_PRO_PIC_RST 40   // TASK-3531: the Pro PIC reset (boards.h)
+#endif
 static int g_otdirect = 0, g_eth = 0;
 static void detectPIC() { state.pic.bAvailable = g_pic; state.hw.eMode = g_pic ? HW_MODE_PIC : HW_MODE_DEGRADED; }
 static void initOTDirect() { g_otdirect++; if (!state.pic.bAvailable) state.hw.eMode = HW_MODE_OT_DIRECT; }
@@ -96,7 +109,8 @@ int main(int argc, char** argv) {
 
 
 def cut_resolve(src: str) -> str:
-    a = src.find(START_MARK)
+    a = src.find(START_MARK_DIYLESS)
+    a = a if a >= 0 else src.find(START_MARK)
     b = src.find(END_MARK, a)
     if a < 0 or b < 0:
         raise AssertionError("board-resolution markers not found in OTGW-firmware.ino; update the test")

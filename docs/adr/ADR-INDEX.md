@@ -335,3 +335,4 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-354 | Proposed | - | Proposal (Proposed, not accepted; no release is decided): the bus part of the OT engine moves into its own FreeRTOS t... |
 | ADR-355 | Proposed | - | Proposal (Proposed, not accepted; no release is decided): in our OpenTherm library fork, add a TX backend for the ESP... |
 | ADR-356 | Proposed | - | Proposal (Proposed, not accepted; no release is decided; blocked by the remaining hardware checks below): in gateway... |
+| ADR-357 | Accepted | - | boardmode gains value 4 (DIYLESS shields on LOLIN S3 Mini) backed by a board-profile table; TASK-1730 default kept... |

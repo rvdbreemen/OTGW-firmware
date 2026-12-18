@@ -1,7 +1,7 @@
 /*
 ***************************************************************************
 **  Program  : OTDirect.ino
-**  Version  : v2.0.0-beta.651
+**  Version  : v2.0.0-beta.657
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -21,6 +21,7 @@
 #if HAS_DIRECT_OT
 
 #include <OpenTherm.h>
+#include <new>                // placement new for the OT line objects (otdBindLinePins, TASK-3524)
 
 // ---------------------------------------------------------------------------
 // Per-module conditional debug — toggle with key '6' in telnet debug menu
@@ -30,12 +31,50 @@
 #define OTDDebugf(fmt, ...)   DEBUG_GATED(bOTDirect, DBGREC_OTDIRECT, DebugfX, fmt,   ##__VA_ARGS__)
 
 // ---------------------------------------------------------------------------
+// OT line GPIOs of the active board profile (ADR-357, TASK-3524): the OTGW32 board, or the DIYLESS OpenTherm
+// shields stacked on a LOLIN S3 Mini (boardmode 4). Fixed boards: the compile-time pins.
+// ---------------------------------------------------------------------------
+static int otdMasterInPin() {
+#if HAS_RUNTIME_HW_DETECT
+  return boardProfileAt(comboActivePinMap()).otMasterIn;
+#else
+  return PIN_OT_MASTER_IN;
+#endif
+}
+static int otdMasterOutPin() {
+#if HAS_RUNTIME_HW_DETECT
+  return boardProfileAt(comboActivePinMap()).otMasterOut;
+#else
+  return PIN_OT_MASTER_OUT;
+#endif
+}
+static int otdSlaveInPin() {
+#if HAS_RUNTIME_HW_DETECT
+  return boardProfileAt(comboActivePinMap()).otSlaveIn;
+#else
+  return PIN_OT_SLAVE_IN;
+#endif
+}
+static int otdSlaveOutPin() {
+#if HAS_RUNTIME_HW_DETECT
+  return boardProfileAt(comboActivePinMap()).otSlaveOut;
+#else
+  return PIN_OT_SLAVE_OUT;
+#endif
+}
+
+// ---------------------------------------------------------------------------
 // OpenTherm interface instances — master talks to boiler, slave listens to thermostat
 // ---------------------------------------------------------------------------
 // TASK-1980: the library itself keeps the boiler line usable without a valid answer (pinned to
 // rvdbreemen/opentherm_library fix-timer-wrap, upstream PR Phunkafizer/opentherm_library#1), so a plain
 // OpenTherm instance is enough.
-static OpenTherm otMaster(PIN_OT_MASTER_IN, PIN_OT_MASTER_OUT);
+// The line GPIOs follow the board profile, which is known only after settings and board detection, and the
+// library keeps its pins const. So both lines live in static storage: built on the OTGW32 pins at start-up and
+// rebuilt on the active profile's pins by otdBindLinePins() in initOTDirect(), before the first begin().
+// Line binding design: Crash-Evans, rvdbreemen/OTGW-firmware#716 (TASK-3524).
+alignas(OpenTherm) static unsigned char otMasterStore[sizeof(OpenTherm)];
+static OpenTherm& otMaster = *new (otMasterStore) OpenTherm(PIN_OT_MASTER_IN, PIN_OT_MASTER_OUT);
 // TASK-1848: the thermostat side exposes its two Smart Power idle levels for PR=P. The library's own
 // getSmartPowerState() (OpenTherm.cpp:540-544) returns LOW or HIGH and never MEDIUM, so it cannot give the
 // PIC's three levels; the levels are protected members, read here without changing the library.
@@ -45,7 +84,18 @@ public:
   bool txRaised()   const { return txIdleLevel; }   // PIC TransmitMode: raised idle current to the thermostat
   bool rxInverted() const { return rxIdleLevel; }   // PIC ReceiveModeT: thermostat line voltage inverted
 };
-static OTDSlaveLine otSlave(PIN_OT_SLAVE_IN, PIN_OT_SLAVE_OUT, true);  // true = slave mode
+alignas(OTDSlaveLine) static unsigned char otSlaveStore[sizeof(OTDSlaveLine)];
+static OTDSlaveLine& otSlave = *new (otSlaveStore) OTDSlaveLine(PIN_OT_SLAVE_IN, PIN_OT_SLAVE_OUT, true);  // true = slave mode
+
+// Rebuilds both lines on the GPIOs of the active board profile. Only before the lines are begun (no interrupt
+// attached yet), so the start-up objects need no end(); the OTGW32 pins keep the start-up objects as they are.
+static void otdBindLinePins() {
+  if (otdMasterInPin() == PIN_OT_MASTER_IN && otdMasterOutPin() == PIN_OT_MASTER_OUT &&
+      otdSlaveInPin() == PIN_OT_SLAVE_IN && otdSlaveOutPin() == PIN_OT_SLAVE_OUT) return;
+  if (otdMasterInPin() < 0 || otdSlaveInPin() < 0) return;   // a board without OT-Direct lines: keep the start-up objects
+  new (otMasterStore) OpenTherm(otdMasterInPin(), otdMasterOutPin());
+  new (otSlaveStore) OTDSlaveLine(otdSlaveInPin(), otdSlaveOutPin(), true);
+}
 
 // ISR handlers — must be free functions for attachInterrupt
 static void IRAM_ATTR masterISR() { otMaster.handleInterrupt(); }
@@ -1297,6 +1347,11 @@ static unsigned long buildStatusRequest() {
 // enableStepUp — enable 24V step-up converter for OT slave bus
 // ---------------------------------------------------------------------------
 static void enableStepUp() {
+  // ADR-357: only a board with a step-up has it on PIN_STEPUP_ENABLE (on a LOLIN S3 Mini GPIO10 is the D8 hole).
+  if (!boardProfileHas(comboActivePinMap(), BOARD_CAP_STEPUP)) {
+    OTDDebugTln(F("OT-direct: no step-up on this board"));
+    return;
+  }
   pinMode(PIN_STEPUP_ENABLE, OUTPUT);
   digitalWrite(PIN_STEPUP_ENABLE, HIGH);
   delay(50);  // Allow voltage to stabilize
@@ -1307,11 +1362,12 @@ static void enableStepUp() {
 // probeOTBus — check if OT master input shows idle (HIGH) state
 // ---------------------------------------------------------------------------
 static bool probeOTBus() {
-  pinMode(PIN_OT_MASTER_IN, INPUT);
+  const int inPin = otdMasterInPin();
+  pinMode(inPin, INPUT);
   // Manchester idle = line HIGH. Sample a few times to confirm stable.
   int highCount = 0;
   for (int i = 0; i < 10; i++) {
-    if (digitalRead(PIN_OT_MASTER_IN) == HIGH) highCount++;
+    if (digitalRead(inPin) == HIGH) highCount++;
     delayMicroseconds(100);
   }
   return (highCount >= 7);  // ≥70% HIGH = likely idle OT bus
@@ -1418,9 +1474,14 @@ void initOTDirect() {
   // energised = normal pass-through (OT Thing otcontrol.cpp:314 drives HIGH in every mode but bypass).
   // Bypass is not reachable on this path (otdModeFromSetting maps it to gateway), so one write at boot
   // is enough. The combo reaches this code only on an OT-Direct boot, never on a PIC (Classic) boot.
-  pinMode(PIN_BYPASS_RELAY, OUTPUT);
-  digitalWrite(PIN_BYPASS_RELAY, HIGH);
-  OTDDebugTln(F("OT-direct: GPIO47 bypass relay driven HIGH (pass-through)"));
+  // ADR-357: only on a board profile with the relay (on a LOLIN S3 Mini GPIO47 is the RGB status pixel).
+  if (boardProfileHas(comboActivePinMap(), BOARD_CAP_BYPASS_RELAY)) {
+    pinMode(PIN_BYPASS_RELAY, OUTPUT);
+    digitalWrite(PIN_BYPASS_RELAY, HIGH);
+    OTDDebugTln(F("OT-direct: GPIO47 bypass relay driven HIGH (pass-through)"));
+  } else {
+    OTDDebugTln(F("OT-direct: No bypass relay on this board"));
+  }
 #else
   OTDDebugTln(F("OT-direct: No bypass relay on this board"));
 #endif
@@ -1442,6 +1503,16 @@ void initOTDirect() {
     OTDDebugTf(PSTR("OT-direct: Mode=%d (%s)\r\n"), modeIdx,
             modeIdx <= 3 ? modeNames[modeIdx] : "unknown");
   }
+
+  // Bind the OT lines to the active board profile before anything drives them (ADR-357, TASK-3524).
+  otdBindLinePins();
+  DebugTf(PSTR("OT-direct: pin map %s (master in %d out %d, slave in %d out %d)\r\n"),
+#if HAS_RUNTIME_HW_DETECT
+          boardProfileAt(comboActivePinMap()).name,
+#else
+          "OTGW32",
+#endif
+          otdMasterInPin(), otdMasterOutPin(), otdSlaveInPin(), otdSlaveOutPin());
 
   // 2. Enable step-up converter
   enableStepUp();
@@ -1571,7 +1642,8 @@ void updateOTDirectStatus() {
   state.otd.iScheduleDisabled = disabled;
   state.otd.iOverrideCount    = overrides;
   state.otd.bBypassActive     = IS_BYPASS_MODE();
-  state.otd.bStepUpEnabled    = (digitalRead(PIN_STEPUP_ENABLE) == HIGH);
+  state.otd.bStepUpEnabled    = boardProfileHas(comboActivePinMap(), BOARD_CAP_STEPUP) &&
+                                (digitalRead(PIN_STEPUP_ENABLE) == HIGH);   // ADR-357: GPIO10 is no step-up pin elsewhere
   state.otd.bMonitorMode      = IS_MONITOR_MODE();
   state.otd.bMasterMode       = IS_MASTER_MODE();
   state.otd.eMode             = otCurrentMode;

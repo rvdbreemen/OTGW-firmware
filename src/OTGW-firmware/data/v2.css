@@ -717,6 +717,9 @@ html[data-theme="dark"]{--accent:var(--brand-cyan);--nav:#383838;--tile-off:#545
   .pic-banner{border-radius:10px;padding:10px 14px;font-size:.84rem;font-weight:700;margin-bottom:12px}
   .pic-banner.warn{background:color-mix(in srgb,var(--zone-warn) 16%,transparent);
     border:1px solid color-mix(in srgb,var(--zone-warn) 50%,transparent);color:var(--status-warn-text)}
+  /* TASK-3525: hardware board note for a LOLIN S3 Mini without a PIC */
+  .cat-desc.board-banner{max-width:none;margin:-6px 2px 14px;padding:8px 12px;border-radius:10px;color:var(--status-warn-text);
+    background:color-mix(in srgb,var(--zone-warn) 12%,transparent);border:1px solid color-mix(in srgb,var(--zone-warn) 45%,transparent)}
   .pic-banner.ok{background:color-mix(in srgb,var(--zone-ok) 14%,transparent);
     border:1px solid color-mix(in srgb,var(--zone-ok) 45%,transparent);color:var(--zone-ok)}
   .pictable{background:var(--panel);border:1px solid var(--border);border-radius:12px;overflow:hidden;box-shadow:var(--shadow)}

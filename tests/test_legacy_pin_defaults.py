@@ -46,7 +46,7 @@ PRELUDE = r"""
 #include <cstdint>
 #define BOARD_NODOSHOP_ESP32_COMBO
 #include "BOARDS_H"
-enum ComboPinMap : unsigned char { COMBO_MAP_OTGW32 = 0, COMBO_MAP_CLASSIC = 1, COMBO_MAP_CLASSIC_PRO = 2 };
+enum ComboPinMap : unsigned char { COMBO_MAP_OTGW32 = 0, COMBO_MAP_CLASSIC = 1, COMBO_MAP_CLASSIC_PRO = 2, COMBO_MAP_DIYLESS_S3MINI = 3 };
 #define PSTR(s) (s)
 #define DebugTf(...) do {} while (0)
 static ComboPinMap g_map = COMBO_MAP_CLASSIC;

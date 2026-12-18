@@ -1,7 +1,7 @@
 # anatomy.md
 
-> Auto-maintained by OpenWolf. Last scanned: 2026-12-17T21:22:23.196Z
-> Files: 165 tracked | Anatomy hits: 0 | Misses: 0
+> Auto-maintained by OpenWolf. Last scanned: 2026-12-18T00:45:11.639Z
+> Files: 180 tracked | Anatomy hits: 0 | Misses: 0
 
 ## ../../../../AppData/Local/Temp/
 
@@ -972,6 +972,10 @@
 ## docs/guides/
 
 
+## docs/hardware/
+
+- `diyless-field-test-protocol.md` — DIYLESS field test protocol (TASK-3526, ADR-357 Verification) (~2040 tok)
+
 ## docs/manuals/en/
 
 
@@ -994,18 +998,24 @@
 
 ## scripts/
 
+- `efuse_check.py` — TASK-3529 AC#1: compare a unit's `espefuse summary` with what the firmware reports in /api/v2/device (~1424 tok)
 
 ## scripts/tests/
 
 
 ## src/OTGW-firmware/
 
+- `OTGW-firmware.h` — ifndef OTGW_FIRMWARE_H (~20836 tok)
+- `restAPI.ino` — include <string.h> (~75819 tok)
 
 ## src/OTGW-firmware/data/
 
 
 ## src/libraries/Platform/src/
 
+- `boards.h` — Declares slug (~6271 tok)
+- `module_kind.h` — module_kind.h: what the ESP32-S3 eFuse says is inside the chip package (TASK-3521, ADR-354 item 8). (~1115 tok)
+- `platform_esp32.h` — ifndef PLATFORM_ESP32_H (~17563 tok)
 
 ## src/libraries/SimpleTelnet/src/
 
@@ -1018,6 +1028,13 @@
 
 ## tests/
 
+- `test_board_profile_diyless.py` — TASK-3522 (ADR-354): a DIYLESS board (LOLIN S3 Mini with the DIYLESS OpenTherm shields) is a board o (~3129 tok)
+- `test_board_profile_equivalence.py` — TASK-3523 (ADR-357): the board-profile table changes no pin of the three existing combo boards. (~1500 tok)
+- `test_diyless_review_fixes.py` — TASK-3531: the six findings of the PR 721 review (2026-12-18), each as a test on the real code. (~3595 tok)
+- `test_efuse_check.py` — TASK-3529 AC#1 tooling: scripts/efuse_check.py compares an `espefuse summary` with /api/v2/device/in (~1097 tok)
+- `test_n8r8_module_gate.py` — TASK-3528: an OTGW32 with an ESP32-S3-WROOM-1 N8R8 (or N8R2) module is told apart from a LOLIN by eF (~2639 tok)
+- `test_otd_diyless_pinmap.py` — TASK-3524 (ADR-354): the OpenTherm lines follow the active board profile; boardmode 4 selects the DI (~2201 tok)
+- `test_platform_module_kind.py` — TASK-3521 (ADR-354 item 8): the ESP32-S3 module type comes from eFuse, not from the flash and PSRAM (~1907 tok)
 - `test_sat_tune_step_history_3508.py` — TASK-3508: step history and same-direction run counter of the SAT heating curve self-tune (diagnosti (~4418 tok)
 
 ## tests/fixtures/
@@ -1028,3 +1045,4 @@
 
 ## tests/webui/
 
+- `board-setting-3525.test.mjs` — TASK-3525 (ADR-354 items 1 and 5): the Hardware board setting. (~1255 tok)

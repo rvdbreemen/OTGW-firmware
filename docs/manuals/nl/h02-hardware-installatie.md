@@ -23,11 +23,38 @@ De 1.x-lijn (onderhoudsbranch `otgw-1.x.x`) draait op de Wemos D1 mini (ESP8266)
 
 De tweede ondersteunde configuratie is de OpenTherm Gateway OTGW32: een ESP32-S3-print zonder PIC die zelf OpenTherm spreekt (OT-Direct). Het is een nieuw apparaat (versie 1.0 is de eerste productierun) dat zich nog in het veld moet bewijzen. Het 10-polige klemmenblok (J4) is in de fabriek niet gemonteerd. Hoofdstuk 11 beschrijft hem en Hoofdstuk 12 vergelijkt hem met de OTGW Classic.
 
+#### DIYLESS OpenTherm-shields op een LOLIN S3 Mini (communityboard)
+
+Een LOLIN S3 Mini met de DIYLESS OpenTherm Master-shield (ketelkant) en Slave-shield (thermostaatkant) op zijn D1-mini-headers gestapeld kan de firmware draaien als OT-Direct-gateway, zoals de OTGW32 maar zonder step-up, bypassrelais of Ethernet (ADR-357). Het is een communityboard, bijgedragen door Crash-Evans, en niet een van de twee ondersteunde configuraties. De shields gebruiken deze pinnen:
+
+| Shieldlijn | Gat op de LOLIN S3 Mini | GPIO |
+|---|---|---|
+| Master in (van de ketel) | D2 | 35 |
+| Master uit (naar de ketel) | D1 | 36 |
+| Slave in (van de thermostaat) | D6 | 13 |
+| Slave uit (naar de thermostaat) | D7 | 11 |
+
+Automatisch herkennen kan deze stapel niet herkennen: een LOLIN S3 Mini waarop geen PIC antwoordt, kan ook een OTGW Classic met een kapotte PIC zijn. Kies hem zelf met de instelling **Hardwarebord** (volgende paragraaf).
+
 #### Andere boards
 
 OTGW-firmware kan in principe ook gebouwd worden voor andere ESP32-S3-boards, maar is uitsluitend getest en ondersteund op de NodoShop OTGW-hardware. De PIC co-processor op het NodoShop-printje is specifiek afgesteld op de OTGW-bedrading. Gebruik van andere hardware valt buiten de scope van dit handboek.
 
 ---
+
+### Het hardwarebord kiezen
+
+In de webinterface, Instellingen, Systeem, vertelt **Hardwarebord** de firmware op welk bord ze draait. De keuze gaat in na een herstart.
+
+| Optie | Waarde | Gebruik |
+|---|---|---|
+| Automatisch herkennen (standaard) | 0 | De OTGW Classic en de OTGW32. Een PIC die antwoordt betekent een Classic (S3 Mini of S3 Mini Pro, onderscheiden door de IMU van de Pro) en wordt onthouden; geen PIC betekent OTGW32 voor die start. |
+| OTGW Classic (LOLIN S3 Mini) | 1 | Een Classic met een LOLIN S3 Mini. |
+| OTGW Classic (LOLIN S3 Mini Pro) | 3 | Een Classic met een LOLIN S3 Mini Pro. |
+| OTGW32 | 2 | De OTGW32. Een PIC die antwoordt zet hem toch terug naar Classic. |
+| DIYLESS-shields op LOLIN S3 Mini | 4 | De DIYLESS-stapel hierboven. Draait alleen op een LOLIN S3 Mini (de firmware leest het moduletype uit de eFuse van de chip) waarop geen PIC antwoordt. Op een Classic zet een PIC die antwoordt hem naar Classic; op elke andere module valt hij terug op Automatisch herkennen. |
+
+Staat Hardwarebord op Automatisch herkennen, is de module een LOLIN S3 Mini en antwoordt er geen PIC, dan toont de instelling een opmerking: dat is een Classic waarvan de PIC niet reageert of een DIYLESS-stapel, en alleen u weet welke. De waarden zijn de REST-sleutel `boardmode` (`/api/v2/settings`).
 
 ### Hardware-capability-vlaggen (boards.h)
 

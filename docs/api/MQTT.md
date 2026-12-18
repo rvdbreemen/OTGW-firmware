@@ -61,7 +61,7 @@ Published at startup, on MQTT (re)connect, and every 5 minutes.
 | `otgw-firmware/reboot_count` | `"42"` | Number of reboots since first boot |
 | `otgw-firmware/reboot_reason` | `"Software/System restart"` | Last reboot reason |
 | `otgw-firmware/uptime` | `"12345"` | Uptime in seconds (not retained) |
-| `otgw-firmware/hardware_type` | `"otgw-classic"` / `"otgw32"` | Static hardware type (board class), compile-time. Use this for codepath/UI selection instead of `otgw-pic/picavailable` (ADR-113). Future: `"ot-thing"`. Retained. |
+| `otgw-firmware/hardware_type` | `"otgw-classic"` / `"otgw32"` / `"diyless-s3mini"` (ADR-357) | Static hardware type (board class), compile-time. Use this for codepath/UI selection instead of `otgw-pic/picavailable` (ADR-113). Future: `"ot-thing"`. Retained. |
 | `otgw-firmware/board` | `"esp8266"` / `"esp32s3"` | Hardware board identifier |
 | `otgw-firmware/hardware_mode` | `"pic"` / `"otdirect"` | Active hardware mode |
 | `otgw-firmware/network_mode` | `"wifi"` / `"ethernet"` / `"ap"` | Active network mode |

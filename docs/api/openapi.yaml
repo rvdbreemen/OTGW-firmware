@@ -858,7 +858,7 @@ paths:
                         description: Human-readable board name
                       hardware_type:
                         type: string
-                        description: 'Board codepath token ("otgw32", "esp8266", "esp32-classic")'
+                        description: 'Board codepath token ("otgw32", "otgw-classic", "diyless-s3mini" (ADR-357), "esp8266", "esp32-classic")'
                       has_output_pin:
                         type: boolean
                         description: 'false on the OTGW32 (no pad for the GPIO output, TASK-3120): hide the GPIO outputs group; absent on older firmware means shown'
@@ -919,6 +919,27 @@ paths:
                       chip_model_est:
                         type: string
                         description: 'Best-effort ESP32-S3 package part number extrapolated from flash + PSRAM (e.g. "ESP32-S3FH4R2", "ESP32-S3FN8")'
+                      chip_model:
+                        type: string
+                        description: 'ESP32-S3 part from eFuse BLOCK1 (TASK-3529): "ESP32-S3", "ESP32-S3FN8", "ESP32-S3FH4R2", "ESP32-S3R8", "ESP32-S3R8V", "ESP32-S3-PICO-1" or "unknown"'
+                      module_kind:
+                        type: string
+                        enum: [bare, flash, flash-psram, psram, unknown]
+                      efuse_pkg:
+                        type: integer
+                        description: Raw eFuse BLOCK1 code PKG_VERSION
+                      efuse_flash_cap:
+                        type: integer
+                        description: Raw eFuse BLOCK1 code FLASH_CAP
+                      efuse_flash_vendor:
+                        type: integer
+                        description: Raw eFuse BLOCK1 code FLASH_VENDOR
+                      efuse_psram_cap:
+                        type: integer
+                        description: Raw eFuse BLOCK1 code PSRAM_CAP (PSRAM_CAP_3 as bit 2)
+                      efuse_psram_vendor:
+                        type: integer
+                        description: Raw eFuse BLOCK1 code PSRAM_VENDOR
                       chipid:
                         type: string
                       coreversion:
