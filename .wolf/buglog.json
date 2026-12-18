@@ -4277,5 +4277,22 @@
     "related_bugs": [],
     "occurrences": 1,
     "last_seen": "2026-12-18T21:00:00Z"
+  },
+  {
+    "id": "bug-243",
+    "timestamp": "2026-12-18T21:10:00Z",
+    "error_message": "1.x tests/test_discovery_daily_heal_seen.py: host compile failed after adding the TASK-3577 cleanup engine",
+    "file": "tests/test_discovery_daily_heal_seen.py (1.x worktree)",
+    "root_cause": "The test cuts MQTTstuff.ino from the TASK-3475 helpers to the loopMQTTDiscovery banner; new code inserted in that range (orphan cleanup engine) pulled in symbols the test stubs do not provide",
+    "fix": "heal_code() removes the TASK-3577 block before compiling; the cleanup has its own test",
+    "tags": [
+      "1.x",
+      "host-test",
+      "text-extraction",
+      "mqtt-discovery"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-18T21:10:00Z"
   }
 ]
