@@ -12719,8 +12719,8 @@
       "title": "SAT exposes a read-only 7-day curve advice: one weighted daily mean per local day, median over the last 7 days, in its own small file",
       "path": "ADR-310-sat-exposes-a-read-only-7-day-curve-advice-one-weighted-daily-mean-per-local-day-median-over-the-last-7-days-in-its-own-small-file.md",
       "format": "canonical",
-      "status": "Accepted",
-      "date": "2026-12-03",
+      "status": "Superseded",
+      "date": "2026-12-18",
       "decision_summary": "The self-tune computes, next to its own decision and without feeding it, a read-only \"7-day curve advice\".",
       "topics": [
         "curve-advice",
@@ -12743,37 +12743,10 @@
       ],
       "context_scope": "selective",
       "decision_contract": {
-        "must": [
-          "Add to a day only counted hours with a mean shape of at least 4.",
-          "Roll the day over only on a valid local date.",
-          "Take the median over the days with data in the last 7 days, and give no advice below 2 days.",
-          "Keep the 7-day data within about 100 B of RAM, and its file buffers small. Write the file on a day change and otherwise at most every 6 hours.",
-          "Keep /satadvice7d.json in KEEPLIST with a maximum equal to its file buffer, inside KEEPTOTALMAX.",
-          "Touch the 7 slots and the file buffer on the loop task only; REST and MQTT read the state.sat copy.",
-          "Guard the shared file buffer per ADR-090.",
-          "Keep the tuner's decisions identical. A replay of a recorded run (indigolight, the replay tools of OTGW-field-data/replaytools) gives the same decisions with and without the advice."
-        ],
-        "must_not": [
-          "Use the advice as an input to the tuner, or change the coefficient from it.",
-          "Store per-sample data.",
-          "Use the String class in the tuner or its publishers (ADR-180), or ArduinoJson (ADR-146)."
-        ],
-        "exceptions": [
-          "None."
-        ],
-        "verification": [
-          "delta = 4 x mean / shape;",
-          "no contribution at shape < 4;",
-          "the weighted daily mean;",
-          "the median over 7 days, and insufficient below 2 days;",
-          "nodate without a valid time;",
-          "a file round trip at the limits, and an old-version file that keeps its window;",
-          "the keep list holds /satadvice7d.json with the buffer size, and the sum stays within KEEPTOTALMAX (the existing staticassert fails the build otherwise);",
-          "the buffer guard: a second user while it is held is refused, on a mutant without the guard the test goes red. Also:",
-          "the replay test: identical tuner decisions;",
-          "otgw-bench-tester: the REST field and the MQTT topics appear; a reboot keeps the 7-day block; after a filesystem OTA /satadvice7d.json still exists if it existed before.",
-          "A short bench cannot show dayswithdata above 0: that needs data across a local day boundary. The proof that a filesystem OTA keeps the 7 days is the host test of the keep list above; the bench only confirms that the file survives."
-        ]
+        "must": [],
+        "must_not": [],
+        "exceptions": [],
+        "verification": []
       },
       "scope": {
         "path_globs": []
@@ -12784,7 +12757,7 @@
         "documents_shipped": false,
         "verified_in": [],
         "supersedes": [],
-        "superseded_by": null
+        "superseded_by": "ADR-352"
       }
     },
     {
@@ -13989,8 +13962,8 @@
       "title": "The 7-day curve advice is reset by its own command, sat/advice_reset on MQTT and POST /api/v2/sat/advice_reset, which clears the RAM ring and /sat_advice7d.json together on the loop task (amends ADR-310)",
       "path": "ADR-331-the-7-day-curve-advice-is-reset-by-its-own-command-sat-advice-reset-on-mqtt-and-post-api-v2-sat-advice-reset-which-clears-the-ram-ring-and-sat-advice7d-json-together-on-the-loop-task-amends-adr-310.md",
       "format": "canonical",
-      "status": "Accepted",
-      "date": "2026-12-10",
+      "status": "Superseded",
+      "date": "2026-12-18",
       "decision_summary": "The advice store gets its own reset command, advicereset, on both SAT surfaces; it clears the RAM ring and /satadvice...",
       "topics": [
         "curve-advice",
@@ -14013,24 +13986,10 @@
       ],
       "context_scope": "selective",
       "decision_contract": {
-        "must": [
-          "Clear the ring and the file in the same loop pass; never one without the other.",
-          "Run the clear on the loop task; the REST handler queues only.",
-          "Leave an empty ring after a restore from a missing or empty file."
-        ],
-        "must_not": [
-          "Clear the advice from resetintegral, flush or a settings save.",
-          "Change any setting or control state (ADR-310: the advice is read-only).",
-          "Add a Home Assistant discovery row for the command (TASK-3173 AC5: no HA discovery row)."
-        ],
-        "exceptions": [
-          "None."
-        ],
-        "verification": [
-          "TASK-3173 AC13: a host test on the real SATcontrol.ino advice block, red on beta.504 source a8a598948 and green on the fix: (a) a reset clears ring and file in one step; (b) a restore from a missing or an empty file leaves an empty ring,...",
-          "A source check that resetintegral and flush do not call the advice clear (grep in the same test).",
-          "Bench (otgw-bench-tester, TASK-3173 AC6 run): POST /api/v2/sat/advicereset, then /api/v2/sat/status shows insufficientsamples and sample count 0, and /satadvice7d.json is gone."
-        ]
+        "must": [],
+        "must_not": [],
+        "exceptions": [],
+        "verification": []
       },
       "scope": {
         "path_globs": []
@@ -14041,7 +14000,7 @@
         "documents_shipped": false,
         "verified_in": [],
         "supersedes": [],
-        "superseded_by": null
+        "superseded_by": "ADR-352"
       }
     },
     {
@@ -15155,8 +15114,8 @@
       "title": "SAT ships no 7-day curve advice: the advice of ADR-310 and the reset command of ADR-331 are removed (supersedes ADR-310 and ADR-331)",
       "path": "ADR-352-sat-ships-no-7-day-curve-advice-the-advice-of-adr-310-and-the-reset-command-of-adr-331-are-removed-supersedes-adr-310-and-adr-331.md",
       "format": "canonical",
-      "status": "Proposed",
-      "date": "2026-12-16",
+      "status": "Accepted",
+      "date": "2026-12-18",
       "decision_summary": "SAT ships no 7-day curve advice in any form from 2.0.0.",
       "topics": [
         "curve-advice",
@@ -15193,7 +15152,7 @@
         "must_not": [
           "Rebuild the advice in the 5.1.0 form or any other form without a new decision of Robert.",
           "Remove the shape chain, satTuneLocalHourOfStart() or the h field of /sattune.json: they feed the tuner.",
-          "Remove curverecommendation under this ADR. Whether the satcurverec strings go is an open question below.",
+          "Remove curverecommendation or the satcurverec strings under this ADR (Robert, 2026-12-18: they stay).",
           "Edit ADR-310 or ADR-331 by hand; they are superseded through adr-kit on acceptance."
         ],
         "exceptions": [
@@ -15212,7 +15171,10 @@
         "gate": null,
         "documents_shipped": false,
         "verified_in": [],
-        "supersedes": [],
+        "supersedes": [
+          "ADR-310",
+          "ADR-331"
+        ],
         "superseded_by": null
       }
     },
@@ -24410,6 +24372,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-310",
+      "target": "ADR-352",
+      "type": "superseded-by",
+      "resolved": true
+    },
+    {
       "source": "ADR-311",
       "target": "ADR-199",
       "type": "related",
@@ -24974,6 +24942,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-331",
+      "target": "ADR-352",
+      "type": "superseded-by",
+      "resolved": true
+    },
+    {
       "source": "ADR-332",
       "target": "ADR-199",
       "type": "related",
@@ -25479,6 +25453,12 @@
     },
     {
       "source": "ADR-352",
+      "target": "ADR-310",
+      "type": "supersedes",
+      "resolved": true
+    },
+    {
+      "source": "ADR-352",
       "target": "ADR-319",
       "type": "related",
       "resolved": true
@@ -25493,6 +25473,12 @@
       "source": "ADR-352",
       "target": "ADR-331",
       "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-352",
+      "target": "ADR-331",
+      "type": "supersedes",
       "resolved": true
     },
     {

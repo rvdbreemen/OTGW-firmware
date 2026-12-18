@@ -1,13 +1,15 @@
 ---
 id: "ADR-352"
 title: "SAT ships no 7-day curve advice: the advice of ADR-310 and the reset command of ADR-331 are removed (supersedes ADR-310 and ADR-331)"
-status: "Proposed"
-date: "2026-12-16"
+status: "Accepted"
+date: "2026-12-18"
 binding: false
 gate: null
 documents_shipped: false
 verified_in: []
-supersedes: []
+supersedes:
+  - "ADR-310"
+  - "ADR-331"
 superseded_by: null
 related:
   - "ADR-310"
@@ -44,7 +46,7 @@ format: "canonical"
 
 ## Status
 
-Proposed, 2026-12-16.
+Accepted, 2026-12-18.
 
 ## Status History
 
@@ -55,13 +57,28 @@ status_history:
     changed_by: Claude (otgw-architect)
     reason: Initial proposal
     changed_via: adr-kit
+  - date: 2026-12-18
+    status: Accepted
+    changed_by: "User: Robert van den Breemen"
+    reason: "Robert, interactive in the coordinator CLI, relayed: 2026-12-18 10:01 \"Accepteren, na tweede lezer (Aanbevolen)\" and 2026-12-18 11:0x \"A: blijven (Aanbevolen)\" on the sat_curve_rec_* question. Second reader: Opus agent adr352-reviewer (2 blockers fixed in the text)."
+    changed_via: adr-kit lifecycle
+  - date: 2026-12-18
+    status: Accepted
+    changed_by: Claude (otgw-architect)
+    reason: Superseded by ADR-352, accepted by Robert 2026-12-18 (interactive, relayed)
+    changed_via: adr-kit lifecycle
+  - date: 2026-12-18
+    status: Accepted
+    changed_by: Claude (otgw-architect)
+    reason: Superseded by ADR-352, accepted by Robert 2026-12-18 (interactive, relayed)
+    changed_via: adr-kit lifecycle
 ```
 
 ## Context
 
 ADR-310 (Accepted) made the SAT (smart autotune thermostat) self-tune compute a read-only "7-day curve advice" next to its own decision: a ring of seven daily slots, the file `/sat_advice7d.json`, a REST object `curve_tune.advice_7d` and three MQTT (Message Queuing Telemetry Transport) topics `sat/curve_tune/advice_7d/state`, `days_with_data` and `coeff` (built in TASK-3163, shipped in beta.504; code at `SATcontrol.ino:5243` for the REST object, `:5860-5863` for the topics, `:7511-7606` and `:8077-8182` (except `:8108-8120`, see Decision) for the ring and the file, with the boot restore call at `:8034`; `OTGW-ModUpdateServer-esp32.h:989` keeps the file across a filesystem update; anchors re-read on origin/dev 594ee56d6; nothing was run, the searches below were run with `git grep`). ADR-310 decision 9 is an amendment draft that would rebuild the advice the way Alex Wijn's SAT 5.1.0 does (TASK-3173); it was never built on origin/dev (`git grep` for `satA5`, `SATADVS` and `SAT_A5_` over src, tests and scripts finds nothing). ADR-331 (Accepted) adds a reset command `advice_reset` on REST and MQTT; `git grep` for `advice_reset` and `advicereset` over src, data, scripts and tests finds no handler, so that command is documented but not shipped on origin/dev.
 
-Robert (maintainer) decided twice, interactive in the coordinator's CLI on 2026-12-16 (private SAT decision register, entries 674 and 675, cited by number and not quoted; the times are as the coordinator relayed them, about 20:53 and 21:1x, not read back): first he dropped the 5.1.0 style advice and let ADR-340 lapse (ADR-340 is now Rejected); then, asked what to do with the advice that already shipped, he chose the option to remove it as well. The coordinator's description of that option, relayed: the built advice leaves 2.0.0 together with its REST object, MQTT topics and file. That description also named the web UI strings `sat_curve_rec_*`; entry 675 records that scope as the coordinator's text and not as Robert's words. Those strings belong to a different feature, `curve_recommendation` (the hourly mean room error against twice the PID (proportional integral derivative controller) deadband, TASK-1884, `v2.js:8358-8362`, `SATcontrol.ino:5286-5288`; their text starts with the words "Curve advice:", `v2.js:1791-1794`), so whether they go is an open question below, not a decision of this ADR.
+Robert (maintainer) decided twice, interactive in the coordinator's CLI on 2026-12-16 (private SAT decision register, entries 674 and 675, cited by number and not quoted; the times are as the coordinator relayed them, about 20:53 and 21:1x, not read back): first he dropped the 5.1.0 style advice and let ADR-340 lapse (ADR-340 is now Rejected); then, asked what to do with the advice that already shipped, he chose the option to remove it as well. The coordinator's description of that option, relayed: the built advice leaves 2.0.0 together with its REST object, MQTT topics and file. That description also named the web UI strings `sat_curve_rec_*`; entry 675 records that scope as the coordinator's text and not as Robert's words. Those strings belong to a different feature, `curve_recommendation` (the hourly mean room error against twice the PID (proportional integral derivative controller) deadband, TASK-1884, `v2.js:8358-8362`, `SATcontrol.ino:5286-5288`; their text starts with the words "Curve advice:", `v2.js:1791-1794`), so they are not part of this removal: Robert decided on 2026-12-18 that they stay (see Open Questions, answered).
 
 Two things the removal must not break, found by a second reader and verified in the code at 594ee56d6. (1) The shape chain is labelled "the 7-day advice only" in its comments (TASK-3163, ADR-310) but feeds the tuner: `satCurveShape()` (`SATcontrol.ino:1002`) is called for each tick at `:9527` (`ti.shape`), summed per hour at `:7175`, stored per hour at `:7222-7224` (`out.shape`, `t.curShape`), kept in the window at `:7421` (`winShape`), and the tuner step size is `g = shapeSum / shapeN * 0.25`, `mag = SAT_CT_DAMP * |E| / g` (`:7356-7357`, ADR-320 P8, ADR-319 Decision 4); the shape is also stored in `/sat_tune.json` as field `h` (`:7455`). Without it `g` is 0 and every step becomes the fixed minimum `SAT_CT_STEP_MIN`. Today no test catches that: `tests/test_sat_tuner_convergence_clock_3517.py:53` patches the shape in itself and `tests/test_sat_curve_selftune.py:167` feeds it through tokens. (2) The range `:8077-8182` is not all advice: `satTuneLocalHourOfStart()` (`:8108-8120`) is the day-part clock of the tuner (ADR-320 P3), called at `:7971`.
 
@@ -89,7 +106,7 @@ SAT ships no 7-day curve advice in any form from 2.0.0. The advice of ADR-310 (R
 
 - Rebuild the advice in the 5.1.0 form or any other form without a new decision of Robert.
 - Remove the shape chain, `satTuneLocalHourOfStart()` or the `h` field of `/sat_tune.json`: they feed the tuner.
-- Remove `curve_recommendation` under this ADR. Whether the `sat_curve_rec_*` strings go is an open question below.
+- Remove `curve_recommendation` or the `sat_curve_rec_*` strings under this ADR (Robert, 2026-12-18: they stay).
 - Edit ADR-310 or ADR-331 by hand; they are superseded through adr-kit on acceptance.
 
 ### Exceptions
@@ -123,9 +140,9 @@ SAT ships no 7-day curve advice in any form from 2.0.0. The advice of ADR-310 (R
 
 ## Open Questions
 
-- [ ] Should the unbuilt `advice_reset` command (ADR-331) be treated as withdrawn only, or is its text to be kept as a historical note? Recommendation: withdrawn only; ADR-331 is superseded and stays readable.
-- [ ] Do the web UI strings `sat_curve_rec_*` (the hourly `curve_recommendation`, a different feature from the 7-day advice) stay or go? The coordinator's description of the option Robert chose named them (entry 675, interpretation 2: that scope is the coordinator's text); the architect's recommendation is that they stay, because they are not fed by the advice (`v2.js:8358-8362`, `SATcontrol.ino:5286-5288`). Robert decides; until then the removal task keeps them (TASK-3483 AC3).
-- [ ] Is Sergeant D told as information? Entries 548 and 552 allowed the 7-day store. Recommendation: yes, a short notice after the acceptance, not a question.
+- [x] Should the unbuilt `advice_reset` command (ADR-331) be treated as withdrawn only, or is its text to be kept as a historical note? Recommendation: withdrawn only; ADR-331 is superseded and stays readable. - **Answered 2026-12-18 by Claude (otgw-architect):** Withdrawn only; ADR-331 is superseded and stays readable. Architect's recommendation, stated in the Decision text that Robert accepted; no objection raised.
+- [x] Do the web UI strings `sat_curve_rec_*` (the hourly `curve_recommendation`, a different feature from the 7-day advice) stay or go? The coordinator's description of the option Robert chose named them (entry 675, interpretation 2: that scope is the coordinator's text); the architect's recommendation is that they stay, because they are not fed by the advice (`v2.js:8358-8362`, `SATcontrol.ino:5286-5288`). Robert decides; until then the removal task keeps them (TASK-3483 AC3). - **Answered 2026-12-18 by User: Robert van den Breemen:** A: they stay (Robert, interactive in the coordinator CLI 2026-12-18 11:0x, relayed: "A: blijven (Aanbevolen)").
+- [x] Is Sergeant D told as information? Entries 548 and 552 allowed the 7-day store. Recommendation: yes, a short notice after the acceptance, not a question. - **Answered 2026-12-18 by Claude (otgw-architect):** Yes, as information after acceptance, via the coordinator (coordinator's order 2026-12-18 11:02, not a question to him).
 
 ## Related Decisions
 

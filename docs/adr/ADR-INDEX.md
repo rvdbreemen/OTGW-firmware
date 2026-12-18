@@ -293,7 +293,7 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-307 | Accepted | - | SAT takes over five 5.1.0 rules for PWM and mode switching, and keeps its own rule on the other points. |
 | ADR-308 | Accepted | - | The minmod exclusion of the self-tune no longer applies to a tick whose error is above SATCTPHASEBANDC (0.1 C, SATcur... |
 | ADR-309 | Accepted | - | flashesp.py. |
-| ADR-310 | Accepted | - | The self-tune computes, next to its own decision and without feeding it, a read-only "7-day curve advice". |
+| ADR-310 | Superseded | - | The self-tune computes, next to its own decision and without feeding it, a read-only "7-day curve advice". |
 | ADR-311 | Accepted | - | The underfloor cold setpoint is 22.0 C (SATCOLDSETPOINTFLOOR, SATcontrol.ino:142 at origin/dev 6759d7d0d, 2026-12-04). |
 | ADR-312 | Accepted | - | Accepting this ADR amends ADR-302 decision 3 ("never collected") for two cases, host names with an unknown ending and... |
 | ADR-313 | Proposed | - | On a board with PSRAM, every mbedTLS allocation in the image may come from PSRAM first, with internal RAM as the fall... |
@@ -313,7 +313,7 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-328 | Accepted | - | Every row that is built from a gateway's uploads is a record under ADR-302, every copy of the collection point data h... |
 | ADR-329 | Accepted | - | Rank 4 of the SAT ground truth (ADR-292) is the latest released Alexwijn SAT 5.x, read from the snapshot other-projec... |
 | ADR-330 | Accepted | - | While the heap is starved, a decision point counts as dead when the app shows demand without progress, even if the ga... |
-| ADR-331 | Accepted | - | The advice store gets its own reset command, advicereset, on both SAT surfaces; it clears the RAM ring and /satadvice... |
+| ADR-331 | Superseded | - | The advice store gets its own reset command, advicereset, on both SAT surfaces; it clears the RAM ring and /satadvice... |
 | ADR-332 | Accepted | - | SAT gets one user setting, SATminstartsetpoint: - Default 22.0, range 10 (SATMINSETPOINT, SATcontrol.ino:140) to 80 (... |
 | ADR-333 | Accepted | - | While SAT is enabled and not in simulation, a flow temperature that satFlowFeedClass() does not class as fresh (Data-... |
 | ADR-334 | Accepted | - | The frost guard treats SAT as the owner of the setpoint only while SAT is enabled and not in a hand-back; during an o... |
@@ -330,7 +330,7 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-346 | Accepted | - | While uilocationoptout is true, every write of a place is ignored on every path, and only an explicit uilocationoptou... |
 | ADR-347 | Accepted | - | A boiler fault that SAT handles with the fault stop is a fourth full heating-off under ADR-323: the fault stop pauses... |
 | ADR-350 | Proposed | - | For a heat pump the cold cutoff takes effect only after the running CH burn has lasted 600 s; for every other heat so... |
-| ADR-352 | Proposed | - | SAT ships no 7-day curve advice in any form from 2.0.0. |
+| ADR-352 | Accepted | - | SAT ships no 7-day curve advice in any form from 2.0.0. |
 | ADR-353 | Accepted | - | Part A: the retry schedule. |
 | ADR-354 | Proposed | - | Proposal (Proposed, not accepted; no release is decided): the bus part of the OT engine moves into its own FreeRTOS t... |
 | ADR-355 | Accepted | - | Decision record (Robert, interactive in the command line session, question asked about 02:20 on 2026-12-18, relayed b... |
