@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-18T08:30:52Z'
-updated_date: '2026-12-18T08:45:54Z'
+updated_date: '2026-12-18T09:26:01Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -40,4 +40,10 @@ HOLD 2026-12-18 09:45: conflicts with Accepted ADR-332 Must Not (:181, :60, :196
 Why (coordinator, 09:45): entry 680 is the coordinator's 24 h rule decision. That rule covers unanswered questions, not an entry already answered; entry 263 is Robert's decision and Sergeant D confirmed it in entry 265. ADR-332 Must Not says: floor the no-return start-up window of entry 263 only if Sergeant D says so. Found by the Opus refute review (nothing else in the diff conflicts with the entries read). Wording fixes made in this edit: description (interpretation 2 versus 3 of entry 680), AC1 (continuous cannot go red except for the user-value part), new AC5 (ADR-332 and spec :3786).
 
 State of the work, nothing committed: code on lane/task-3563 in wt-3563 (two changed lines in satApplyPWM and satContinuousSetpoint plus comments, uncommitted, not built). Tests in the same worktree: new tests/test_sat_cold_floor_no_return_3563.py (15 tests): red on origin/dev SATcontrol.ino (7 failures) and green on the change (15 OK), WSL, outputs rb sat3563_red2.txt and sat3563_green.txt; edited tests/test_sat_min_start_setpoint_3269.py in four places on purpose (no-return PWM test 28.0 -> 28.2/35/62, no-return below-floor test 20 -> 28.2/35, continuous no-return test 50/50/50 -> 50/55/75, helper call count 4 -> 6), file Ran 37 OK. Sweep of tests/test_sat_*.py stopped on the coordinator's order after 49 of 159 files: 45 passed, 4 failed (test_sat_autogains_removed, test_sat_ble_pin_only, test_sat_closedloop_sim_1412_19, test_sat_frost_guard) which I did NOT analyse and did NOT rerun on a clean origin/dev, so I do not know if they are caused by the change or by running in WSL. Not run: sim table (previous CS 18), evaluate --quick, full run_tests, build, ADR work.
+
+Prep 2026-12-18 10:24 (clock from the laptop), nothing committed: the 4 failures of the SAT sweep in WSL are pre-existing. Rerun on a clean origin/dev worktree (f2d722ee7) and on the lane gives the same result in both: tests/test_sat_autogains_removed.py errors=1, tests/test_sat_ble_pin_only.py errors=2, tests/test_sat_frost_guard.py errors=3, tests/test_sat_closedloop_sim_1412_19.py import error at tools/research/sat/sat_sim_port.py:23. Cause not analysed. Whether they also fail in a Windows run is not checked yet.
+
+Sim table, PWM no-return start-up situation, previous CS 18, the real satApplyPWM compiled by the host harness (WSL, tests/test_sat_cold_floor_no_return_3563.py build_pwm), protection on, flame off, request 40. OLD origin/dev a8c046adc: CS 18.0 in all four cases. NEW lane: radiator (cold 28.2) user 22 -> 28.2, user 30 -> 30.0; underfloor (cold 22.0) user 22 -> 22.0, user 30 -> 30.0; the stored previous CS (carry) stays 18.0 in all four, so the floor ends at flame-on (entry 596). The continuous situation is covered by the tests: request 50, user 22/55/80 gives 50/55/75 (harness ceiling 75); old code 50 for all.
+
+Spec lines edited in the lane (uncommitted): docs/sat/firmware-sat-spec.md :1668 (the no-return start-up window is now lifted before the flame to the pre-flame floor, TASK-3563, ADR-359) and :3786 (branch (1) no longer unfloored). :1694 left as it is: it describes thermo-nova behaviour, not our floor (coordinator agreed). ADR-359 (Robert accepted interpretation 2 at 10:20, interactive, via the coordinator) replaces the HOLD once its commit with the register pointer is on origin/dev; the lane is then rebased and a push slot requested.
 <!-- SECTION:NOTES:END -->
