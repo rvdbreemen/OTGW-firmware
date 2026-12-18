@@ -14859,8 +14859,8 @@
       "title": "The location is stored in settings.ini at 4 decimals, about 11 m, so every recorded copy rounds to the same 0.1-degree cell (amends ADR-336 and ADR-318)",
       "path": "ADR-345-the-location-is-stored-in-settings-ini-at-4-decimals-about-11-m-so-every-recorded-copy-rounds-to-the-same-0-1-degree-cell-amends-adr-336-and-adr-318.md",
       "format": "canonical",
-      "status": "Proposed",
-      "date": "2026-12-12",
+      "status": "Accepted",
+      "date": "2026-12-18",
       "decision_summary": "settings.ini stores the location at 4 decimals on all four keys (locationlat, locationlon and the 2.0.x dual-write ke...",
       "topics": [
         "location",
@@ -14898,10 +14898,11 @@
           "None."
         ],
         "verification": [
-          "Host test, tests/remotetelemetrylocationleak.cpp (P4B rows, commit 676f0f544): the real diagRedactSetting, diagRoundLocationPad and diagLocationTenth side by side over the whole UI grid and 200,000 six-decimal inputs; its file-text row m...",
-          "Host test on the writer, tests/testlocationsetting3341.py (commit 6f68d7ba5): the four lines carry 4 decimals.",
+          "Host test, tests/remotetelemetrylocationleak.cpp: the P4C rows cut the real dtostrf of the pinned core (stdlibnoniso.c), the real writeJsonFloatKV and the writer's location lines (:53-79, :473-567): P4CWRITERTEXTMATCHESTHERULEONTHEUIGRID...",
+          "Host test on the writer, tests/testlocationsetting3341.py: it replaces writeJsonFloatKV with snprintf(\"%.f\") (:109-110), so it checks that the four lines pass the argument 4, not the text the unit writes; the text is covered by the P4C r...",
           "Emulation (architect, 2026-12-12, synthetic values, Python, not the firmware itself): OTGW-architect-evidence/2026-12-12/p4-sim/fileprecisionoptions.py, output file-precision-output.txt (rc 0). With fix (a) in place, disagreeing records...",
-          "Bench, not yet run: settings.ini read back from a unit after a save shows the four keys at 4 decimals. The writer's own rounding (dtostrf of the pinned core) is checked only there."
+          "Bench, not yet run: settings.ini read back from a unit after a save shows the four keys at 4 decimals (the writer's own rounding is already covered by the P4C host rows; the bench confirms the file on a real unit).",
+          "Second reader 2026-12-18 (Opus, read-only, no build): own emulation, every path before and after a reboot, 0 cell disagreements over the UI latitude and longitude grids, 200,000 random six-decimal inputs, 291,600 float32 values around ev..."
         ]
       },
       "scope": {
@@ -24600,6 +24601,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-318",
+      "target": "ADR-345",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-319",
       "target": "ADR-205",
       "type": "related",
@@ -25100,6 +25107,12 @@
     {
       "source": "ADR-336",
       "target": "ADR-337",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-336",
+      "target": "ADR-345",
       "type": "related",
       "resolved": true
     },
