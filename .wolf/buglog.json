@@ -4259,5 +4259,23 @@
     "related_bugs": [],
     "occurrences": 1,
     "last_seen": "2026-12-18T20:00:00Z"
+  },
+  {
+    "id": "bug-242",
+    "timestamp": "2026-12-18T21:00:00Z",
+    "error_message": "1.x build: 'markSeenMQTTConfigPending' was not declared in this scope (OTGW-firmware.ino)",
+    "file": "src/OTGW-firmware/OTGW-firmware.h (1.x worktree)",
+    "root_cause": "New function defined in MQTTstuff.ino but called from OTGW-firmware.ino, which is concatenated earlier in the single translation unit; arduino-cli auto-prototypes did not cover it",
+    "fix": "Declare the prototype in OTGW-firmware.h next to markAllMQTTConfigPending(); remove the local duplicate",
+    "tags": [
+      "1.x",
+      "arduino-cli",
+      "prototype",
+      "single-translation-unit",
+      "build"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-18T21:00:00Z"
   }
 ]

@@ -3,14 +3,14 @@ id: TASK-3222
 title: >-
   GitHub #708: config file to override MQTT auto discovery parameters
   (force_update for the outside temperature sensor)
-status: To Do
+status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-03T15:44:00Z'
-updated_date: '2026-12-18T20:18:21Z'
+updated_date: '2026-12-18T20:39:19Z'
 labels:
   - github
-milestone: 2.1.0
+milestone: 1.8.0
 dependencies: []
 ordinal: 1226000
 ---
@@ -21,6 +21,15 @@ ordinal: 1226000
 https://github.com/rvdbreemen/OTGW-firmware/issues/708 by MarkC1210. Feature request: an override file so single entities get extra discovery parameters, in particular force_update: true, because Home Assistant ignores an unchanged outside temperature and SAT then sees it as stale. Maintainer decision needed (scope, ADR-077 streaming discovery). Check first whether a plain force_update for the temperature sensors is enough, without a general override file.
 <!-- SECTION:DESCRIPTION:END -->
 
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [x] #1 1.x: setting mqtthaforceupdate (default off) is saved, loaded, sent by GET /api/v2/settings and accepted on POST
+- [x] #2 1.x: with the setting on, the HA discovery configs of Toutside (ID 27) and Tr (ID 24) carry force_update:true; with it off, or for other sensors, they do not
+- [x] #3 1.x: host test red on v1.7.11 and green on the fix; build exit 0; evaluate.py --quick 0 failed
+- [ ] #4 Bench (1.x unit, bench-tester): after turning the setting on, the retained config homeassistant/sensor/.../Toutside/config contains force_update:true and HA records an unchanged outside temperature every interval
+- [ ] #5 Reply on GitHub #708 after the 1.8.0 beta with the outcome and the setting name
+<!-- AC:END -->
+
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
@@ -29,4 +38,10 @@ https://github.com/rvdbreemen/OTGW-firmware/issues/708 by MarkC1210. Feature req
 2026-12-18 (Claude, 1.x triage): no discovery row sets force_update on 1.x or dev. A general override file conflicts with ADR-146 and the ESP8266 heap margins; smallest option is a per-row forceUpdate flag for Toutside (and maybe Tr) behind a setting, default off; user workaround: own HA YAML mqtt sensor on the same stat_t with force_update: true. Maintainer decision stays open. See docs/reviews/2026-12-18-1x-github-issues-voorstellen.md.
 
 Robert, interactive, 20:17 UTC 2026-12-18, answer to the five decision points of docs/reviews/2026-12-18-1x-github-issues-voorstellen.md: "5. Kleine update." Interpretation: the small option, a per-row forceUpdate flag for slow temperature sensors (Toutside, maybe Tr) behind a setting that defaults off; no general override file. Line and release not named; to confirm.
+
+Robert, interactive, 20:26 UTC 2026-12-18: "Ik wil alles in 1.8.0". Decision: no 1.7.12/1.7.13 hotfix; this work ships in 1.8.0 (otgw-1.x.x is already 1.8.0-beta.1).
+
+2026-12-18 1.x implementation (worktree OTGW-1.x.x, branch claude/1x-issues-triage): flag MQTT_HA_FLAG_FORCE_UPDATE (0x10, MQTTstuff.h) on the base rows of ID 24 and ID 27 in mqtt_configuratie.cpp; HaDiscoveryContext.forceUpdate set from settings.mqtt.bHaForceUpdate in buildDiscoveryContext(); composeSensorPayload() writes "force_update":true only when row flag and setting are both set. Setting MQTThaforceupdate in settingStuff.ino (write+parse; a field with mqtt in its name already restarts MQTT, which republishes discovery JIT), REST mqtthaforceupdate in sendDeviceSettings and knownSettings, label and description in data/index.js. Per-source rows (0x07, separate sources) are not flagged: small scope as decided.
+
+Evidence AC1-3 (this session): tests/test_ha_force_update.py compiles the real mqtt_configuratie.cpp on the host and composes the payloads. Fix: 4 tests OK (Toutside/Tr on = force_update, off = none, Tboiler and per-source Toutside = none, JSON well-formed). v1.7.11 copy (OTGW_SRC_DIR): FAILED (failures=4), compose output without force_update for Toutside and Tr. ./build.sh --firmware --no-archive exit 0, Sketch uses 779148 bytes (74%), globals 53776 bytes; evaluate.py --quick Failed: 0, health 100%; all 8 tests/test_*.py OK. AC4 (bench) and AC5 (GitHub reply) open.
 <!-- SECTION:NOTES:END -->

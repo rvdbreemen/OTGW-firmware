@@ -95,3 +95,22 @@ Discovery wordt opgebouwd uit PROGMEM-tabellen (`MQTTstuff.h`, enums `HaStateCla
 5. **#708**: de kleine `forceUpdate`-vlag (standaard uit), of afwijzen met de HA-YAML-workaround?
 
 Na zijn keuzes volgt per taak: AC's invullen, plan in de taak, red/green-test, bouwen met `./build.sh`, bench-run via de coordinator, en dan pas pushen naar `otgw-1.x.x`.
+
+## Besluiten en stand (2026-12-18)
+
+Robert, interactive, 20:17 UTC: "1. B in 1.7.13 / 2. Ja / 3. Alleen pauzeren en hele regels laten vallen in 1.7.12 / 4. Ja / 5. Kleine update."
+Robert, interactive, 20:26 UTC: "Ik wil alles in 1.8.0". Er komen dus geen hotfixes 1.7.12/1.7.13; alles gaat in 1.8.0.
+
+Lokale commits op `claude/1x-issues-triage` (basis `b4eb3758`, nog niet gepusht):
+
+| Issue | Taak | Commit | Host-test (rood op v1.7.11, groen op fix) |
+|---|---|---|---|
+| #713 | TASK-3477 | `c3aeb069` | `tests/test_rest_command_format.py` |
+| #715 A | TASK-3444 | `f1a47cd8` | `tests/test_pr_polling_stream_guard.py` |
+| #715 C | TASK-3444 | `fd18b492` (+ SimpleTelnet `6a85bdf`, nog niet in de submodule-repo) | `tests/test_simpletelnet_whole_lines.py` |
+| #710 B | TASK-3474 | `ff951699`, `dc96bd8c` | `tests/test_ot_pairing_deferred_lines.py` |
+| #711 | TASK-3475 | `2eb2cff8` | `tests/test_discovery_daily_heal_seen.py` |
+| #712 | TASK-3476 | `6f424af3` | `tests/test_rbp_flags_republish.py` |
+| #708 | TASK-3222 | `b48603e5` | `tests/test_ha_force_update.py` |
+
+Eindstand: `./build.sh --firmware --no-archive` exit 0 (779148 bytes flash, 53776 bytes globals), `evaluate.py --quick` 0 failed, alle 8 tests OK. Open per taak: de bench-AC (bench-tester), het antwoord op het GitHub-issue, en voor #711 de orphan-cleanup TASK-3577.
