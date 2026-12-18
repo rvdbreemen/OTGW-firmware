@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-16T20:23:51Z'
-updated_date: '2026-12-18T09:14:58Z'
+updated_date: '2026-12-18T09:39:06Z'
 labels:
   - sat
   - removal
@@ -37,6 +37,8 @@ Robert, interactive 2026-12-16 around 21:1x (register entry 675, option chosen: 
 - [ ] #11 python evaluate.py --quick shows no new FAIL; python scripts/run_tests.py is green; the firmware commit carries its own prerelease bump; the superseding ADR is Accepted by Robert before the commit lands.
 - [ ] #12 Flash script keep lists: /sat_advice7d.json is removed from MIGRATE_KEEP_FILES in flash_otgw.bat (:272) and flash_otgw.sh (:510), and tests/test_fs_update_keep.py (:92 size entry, :99 TOTAL_MAX comment and value, :165 source map) is adapted; the new TOTAL_MAX is stated in the notes
 - [ ] #13 docs/api/README.md (:1191, advice_7d in the curve_tune row) and .claude/skills/dl-remote-telemetry/SKILL.md (:180, :185) no longer name the advice; the AC1 grep also covers flash_otgw.bat, flash_otgw.sh and .claude/skills
+- [ ] #14 The shape chain stays and a new test goes red when the shape feed is deleted: the test runs the real glue that sets ti.shape (SATcontrol.ino:9527) and shows the tuner step is the sized step, not the fixed minimum SAT_CT_STEP_MIN; the shape comments (TASK-3163 says the 7-day advice only) are rewritten to ADR-319 and ADR-320; satTuneLocalHourOfStart (SATcontrol.ino:8108-8120) and the h field of /sat_tune.json stay
+- [ ] #15 KEEP_TOTAL_MAX (OTGW-ModUpdateServer-esp32.h:999) and TOTAL_MAX (tests/test_fs_update_keep.py:99, asserted equal at :155) are lowered together or neither; the AC1 grep list is the one of the ADR (adds SAT_CA_, advDays, advCoeff, _sat_adv, s_ct_adv, SAT_ADV_, SATADV, SAT_TUNE_ADVICE); TASK-3239 is read without the side-by-side with the advice and the notes say how
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -51,4 +53,8 @@ Important finding, 2026-12-16 architect: the web UI strings sat_curve_rec_insuff
 2026-12-18 architect (anchors re-read at origin/dev 0e4777c24; the list above is at 1c848113e): five surfaces were not in the list above: flash_otgw.bat:272 and flash_otgw.sh:510 (MIGRATE_KEEP_FILES contains /sat_advice7d.json), docs/api/README.md:1191 (advice_7d in the curve_tune row), .claude/skills/dl-remote-telemetry/SKILL.md:180 and :185, tests/test_fs_update_keep.py:92, :99 (TOTAL_MAX raised by TASK-3163) and :165. Added as AC12 and AC13. CHANGELOG.md:268 and :276 and the release notes are history and stay.
 
 Moved anchors at 0e4777c24: REST object SATcontrol.ino:5243, topics :5860-5863 (each call ends in false = no retain), ring and file code :7511-7600 and :8077-8182, SATcurveTune.h advState :224 and types :246-263, docs/api/MQTT.md:569-571, docs/api/openapi.yaml:4862 and :5182. The curve_recommendation UI strings moved to v2.js:1791-1794 and :8358-8362 (their text starts with the words Curve advice, which is the hourly recommendation and stays). ADR-352 (Proposed, second reader pending) is the decision text.
+
+2026-12-18 architect, Opus second read of the removal ADR (Proposed, still open for Robert). Do not delete the shape chain: satCurveShape SATcontrol.ino:1002, ti.shape :9527, cShapeSum/cShapeTicks :7175, curShape :7224, winShape :7421 and the h field of /sat_tune.json feed the tuner step size (g = shapeSum/shapeN*0.25, :7356-7357); their TASK-3163 comments say advice only, which is wrong. The range :8077-8182 is not all advice: satTuneLocalHourOfStart :8108-8120 is the tuner clock (ADR-320 P3, called :7971) and stays.
+
+AC2 premise corrected: advState, advDays and advCoeff (SATcurveTune.h:224-226) are SatTuneProgress RAM fields, satTuneFormat (SATcontrol.ino:7445-7458) writes no advice field, so there is no file version bump and no migration test; TASK-3237 AC2 only guards that a tuner step never writes an advice slot. The RAM saving is about 550 B of static RAM (ring about 90 B, _sat_advBuf 448 B, three publish shadows :5857-5859, three progress fields), measure it for AC8. The boot restore call satAdviceRestore is at SATcontrol.ino:8034 (on the satTuneRestoreWindow line); the pure block ends at :7606. tests/test_sat_curve_selftune.py :104-108 (stubs) and :1729-1735 (test_advice_slots_are_not_touched_by_a_step searches for SatAdvice, satAdvice, _sat_adv) must be adapted, AC7. .wolf/cerebrum.md:24 mentions advice_7d, a note for the next session only. Open for Robert: whether the sat_curve_rec_* strings stay (AC3, architect recommends stay).
 <!-- SECTION:NOTES:END -->
