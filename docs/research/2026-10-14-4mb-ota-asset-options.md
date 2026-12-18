@@ -181,6 +181,8 @@ Open questions:
 
 - Are pic16f88/gateway-4.3.hex (23.5 KB) and otgw_simulation.log (12.7 KB)
   needed in the release image?
+  Answered 2026-12-18 for gateway-4.3.hex: Robert, interactive 10:22, "Je mag de gateway-4.3.hex
+  verwijderen uit de firmware." Removed by TASK-3568.
 - Steps 2 to 5 help today's full filesystem too, independent of the classic UI
   decision.
 
