@@ -37,17 +37,22 @@ typedef uint8_t byte;
 #define F(s) (s)
 #define PSTR(s) (s)
 #define strstr_P strstr
+#ifdef _MSC_VER
 #define strcasecmp_P _stricmp
+#else
+#include <strings.h>
+#define strcasecmp_P strcasecmp
+#endif
 #define snprintf_P snprintf
 #define siscanf sscanf
-#define OTTRACE 0
+#define OTTRACE(...) ((void)0)
 #define OT_MSGID_MAX 133
 #define MQTT_HA_INDEX_NONE 255
 #define OTGW_BANNER "OpenTherm Gateway"
 #ifdef _MSC_VER
 static size_t strlcpy(char*d,const char*s,size_t n){size_t l=strlen(s);if(n){size_t c=l>=n?n-1:l;memcpy(d,s,c);d[c]=0;}return l;}
-static size_t strlcpy(char*d,const std::string&s,size_t n){return strlcpy(d,s.c_str(),n);}
 #endif
+static size_t strlcpy(char*d,const std::string&s,size_t n){return strlcpy(d,s.c_str(),n);}  // g++ and MSVC
 enum { OTGW_UNKNOWN, OTGW_BOILER, OTGW_THERMOSTAT, OTGW_REQUEST_BOILER, OTGW_ANSWER_THERMOSTAT, OTGW_PARITY_ERROR };
 enum { OT_READ_DATA = 0, OT_WRITE_DATA = 1, OT_INVALID_DATA = 2, OT_RESERVED = 3, OT_READ_ACK = 4, OT_WRITE_ACK = 5, OT_DATA_INVALID = 6, OT_UNKNOWN_DATA_ID = 7 };
 enum OTmsgcmd_t { OT_READ, OT_WRITE, OT_RW, OT_UNDEF };
