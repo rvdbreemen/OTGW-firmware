@@ -11,6 +11,7 @@ supersedes: []
 superseded_by: null
 related:
   - "ADR-354"
+  - "ADR-355"
 ---
 # ADR-123: 2.0.0 Concurrency Model — FreeRTOS PIC Task + Event-Driven Async Networking (ESP32-S3 only, ESP8266 dropped)
 

@@ -15355,7 +15355,7 @@
       "format": "canonical",
       "status": "Proposed",
       "date": "2026-12-18",
-      "decision_summary": "Proposal (Proposed, not accepted; no release is decided): in our OpenTherm library fork, add a TX backend for the ESP...",
+      "decision_summary": "Decision record (Robert, interactive in the command line session, question asked about 02:20 on 2026-12-18, relayed b...",
       "topics": [
         "bit-jitter",
         "opentherm",
@@ -15381,13 +15381,15 @@
         "must": [
           "A frame is encoded as at most 48 symbols (one memory block, no ping-pong), with start bit, 32 data bits and stop bit as Manchester symbols at exactly 500 us per half-bit; the idle level and the Smart Power (low power) inversion follow th...",
           "The end-of-transmission level (eotlevel of rmttransmitconfigt) equals the OT idle level, with the Smart Power inversion applied to it as well.",
-          "The done callback is IRAM resident and calls only interrupt-safe functions; no logging or allocation in it.",
+          "The done callback is IRAM resident and calls only interrupt-safe, IRAM resident functions (time from esptimergettime() or another IRAM function, not micros()); no logging or allocation in it.",
+          "requestTimestamp is refreshed at the start and at the end of a frame, because the response timeout and the Smart Power idle switch count from it (OpenTherm.cpp:519, :548). The TX stall check (TXSTALLTIMEOUTUS 10000 us, :12, :468-479) ass...",
+          "Every line level change outside a frame (Smart Power idle switch, low power signalling, stall recovery: OpenTherm.cpp:170, :447, :455, :474, :500, :521-522) still reaches the pin: through the RMT channel (a short transmission with the ne...",
           "RMT channel allocation failure falls back to the GPTimer path and is visible (log line and a counter on the debug endpoint of TASK-3522).",
           "The RGB LED driver and the OT channels do not clash: the channel inventory is written in the task before the first build.",
           "RX is not changed by this ADR."
         ],
         "must_not": [
-          "Change the OT frame format, the timeouts or the master and slave logic.",
+          "Change the OT frame format, the response timeout or the master and slave logic.",
           "Require a custom sdkconfig or a rebuild of the IDF libraries.",
           "Ship without the logic analyzer capture below."
         ],
@@ -15396,8 +15398,8 @@
         ],
         "verification": [
           "Host test of the symbol encoder (frame to 34 durations and levels, start and stop bits, parity, inversion), red on a wrong half-bit order, green on the right one. A host test that re-implements the code proves only the encoder arithmetic...",
-          "Logic analyzer capture (at least 1 MHz sample rate, on the OT output pin and through a divider on the line) of 20 minutes with WiFi and the b642 poller load: every mid-bit period between 900 and 1150 us and std dev below 5 us; falsified...",
-          "The PIC firmware author's Test 2 on the build (by Robert's choice): failed samples near 0.",
+          "Logic analyzer capture (at least 1 MHz sample rate, on the OT output pin and through a divider on the line) of 20 minutes with WiFi on and the REST poller load of the field tests (the profile is written in the spike task): every mid-bit...",
+          "The PIC firmware author's Test 2 on the build (by Robert's choice): 0 failed samples over at least 50000.",
           "TASK-3522 histogram before and after.",
           "A PIC flash with the diagnostic firmware is a hard stop and is not part of this."
         ]
@@ -15463,6 +15465,64 @@
           "Counters from TASK-3522 show the longest master frame gap and the number of releases over a 60 minute load run: zero releases without a forced stall.",
           "Host test of the decision rule (gap, settling time, toggle limit), red on a rule that toggles every second."
         ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-357",
+      "title": "Combo board: DIYLESS OpenTherm shields on a LOLIN S3 Mini as a selectable OT-Direct board profile (amends ADR-127, ADR-158 and ADR-201)",
+      "path": "ADR-357-combo-board-diyless-opentherm-shields-on-a-lolin-s3-mini-as-a-selectable-ot-direct-board-profile-amends-adr-127-adr-158-and-adr-201.md",
+      "format": "nygard",
+      "status": "Accepted",
+      "date": "2026-12-17",
+      "decision_summary": "C + E1 + G3 (with F1), plus the module type read from eFuse.",
+      "topics": [
+        "board-detection",
+        "board-profile",
+        "combo-board",
+        "diyless",
+        "lolin-s3-mini",
+        "ot-direct"
+      ],
+      "aliases": [
+        "DIYLESS shields",
+        "hardware board setting",
+        "OT-Direct pin map",
+        "otdpinmap",
+        "third hardware board"
+      ],
+      "components": [
+        "Board pin maps (boards.h)",
+        "Combo board detection",
+        "OT-Direct line binding",
+        "Settings: board mode"
+      ],
+      "symbols": [
+        "boardPinReserved",
+        "comboActivePinMap",
+        "ComboPinMap",
+        "hardwareTypeName",
+        "isConfirmedOtgw32",
+        "isOtgw32HardwarePossible",
+        "otdBindLinePins",
+        "settings.iBoardMode"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [],
+        "must_not": [],
+        "exceptions": [],
+        "verification": []
       },
       "scope": {
         "path_globs": []
@@ -18493,6 +18553,12 @@
     {
       "source": "ADR-123",
       "target": "ADR-354",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-123",
+      "target": "ADR-355",
       "type": "related",
       "resolved": true
     },
@@ -25320,6 +25386,12 @@
     },
     {
       "source": "ADR-355",
+      "target": "ADR-123",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-355",
       "target": "ADR-146",
       "type": "related",
       "resolved": true
@@ -25333,6 +25405,12 @@
     {
       "source": "ADR-355",
       "target": "ADR-354",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-355",
+      "target": "ADR-356",
       "type": "related",
       "resolved": true
     },
@@ -25351,6 +25429,42 @@
     {
       "source": "ADR-356",
       "target": "ADR-355",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-357",
+      "target": "ADR-113",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-357",
+      "target": "ADR-125",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-357",
+      "target": "ADR-127",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-357",
+      "target": "ADR-158",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-357",
+      "target": "ADR-201",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-357",
+      "target": "ADR-335",
       "type": "related",
       "resolved": true
     }

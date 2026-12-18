@@ -127,6 +127,7 @@ The order of work is: TASK-3521 (no network gate), then TASK-3522 (counters, so 
 - [ ] Core of the OT interrupts: confirm in the IDF source that they are on core 1, then pin the task to the same core.
 - [ ] Per-pass budget (proposal 1 ms) and tick (proposal 5 ms to 10 ms).
 - [ ] Whether to start only after TASK-3521 and the TASK-3522 baseline (recommended) or earlier.
+- [ ] Waits for the TASK-3522 histogram baseline: Robert (interactive in the command line session, about 02:20 on 2026-12-18, relayed by the coordinator) chose "Nog niet, eerst histogram (Recommended)". The ADR stays Proposed until the histogram shows whether the loop or the interrupt limits the timing.
 - [ ] Release: not decided (Robert, 2026-12-18: no release decision for these proposals).
 
 ## Related Decisions

@@ -10,8 +10,10 @@ verified_in: []
 supersedes: []
 superseded_by: null
 related:
+  - "ADR-123"
   - "ADR-241"
   - "ADR-354"
+  - "ADR-356"
 topics:
   - "opentherm"
   - "rmt"
@@ -55,23 +57,27 @@ status_history:
 
 Terms: OT (OpenTherm), TX and RX (transmit and receive), ISR (interrupt service routine), RMT (remote control transceiver, the ESP32 peripheral that plays back a list of level and duration pairs), GPTimer (general purpose timer driver), GPIO (general purpose input output pin), IRAM (instruction RAM), RAM (random access memory), PIC (the microcontroller of the classic gateway), IDF (the Espressif IoT development framework), ESP (the ESP32-S3 chip), MCPWM (motor control pulse width modulator peripheral), AC (acceptance criterion), LED (light emitting diode), DMA (direct memory access), KB (kilobyte), OTGW (OpenTherm Gateway), RGB (red green blue), TASK (the prefix of a backlog task id).
 
-The OT-Direct TX path writes every edge of an OpenTherm frame from a timer interrupt: a GPTimer alarm every 500 microseconds (the half-bit time) calls `onTxTimer()` (`OpenTherm.cpp:198-228` of the library fork), which calls `setActiveState()` and `setIdleState()` and so `digitalWrite()` from flash. A frame is 34 bits, 68 half-bit edges. The timer itself reloads in hardware and does not drift; the edge time is the alarm time plus the interrupt latency.
+The OT-Direct TX path writes every edge of an OpenTherm frame from a timer interrupt: a GPTimer alarm every 500 microseconds (the half-bit time) calls `onTxTimer()` (`OpenTherm.cpp:198-228` of the library fork), which calls `setActiveState()` and `setIdleState()` and so `digitalWrite()` from flash. A frame is 34 bits, 68 half-bit levels (69 alarms: the last one stops the timer, `OpenTherm.cpp:201-224`). The timer itself reloads in hardware and does not drift; the edge time is the alarm time plus the interrupt latency.
 
-Evidence (the PIC firmware author's Test 2 on 2026-12-16 and 2026-12-17, relayed on the project channel; the host tool that computes "failed" is not in the repository, so the pass criterion is assumed to be the specification window): OTGW32 with WiFi std dev 25.9 us, bit periods 865 to 1159 us, 26 failed of 54648 samples; without WiFi std 20.2 us, 869 to 1107 us, 6 failed of 54714; a real PIC gateway std 4.5 us, 986 to 1005 us, 0 failed. The OpenTherm specification v4.2 (p.19-20, 3.3.2 and 3.3.3) gives 900 to 1150 us between mid-bit transitions and says a receiver should reject a frame with a Manchester error; 865 and 1159 are outside it. The mean (1000.7 us) says the clock is fine; the spread says the edge latency is not. How strict real boilers are is not known.
+Evidence (the PIC firmware author's Test 2 on 2026-12-16 and 2026-12-17, relayed on the project channel; the host tool that computes "failed" is not in the repository, so the pass criterion is assumed to be the specification window): OTGW32 with WiFi std dev 25.9 us, bit periods 865 to 1159 us, 26 failed of 54648 samples; with the access point fallback up and no station link (the radio is on) std 20.2 us, 869 to 1107 us, 6 failed of 54714; a real PIC gateway std 4.5 us, 986 to 1005 us, 0 failed. The OpenTherm specification v4.2 (p.19-20, 3.3.2 and 3.3.3) gives 900 to 1150 us between mid-bit transitions and says a receiver should reject a frame with a Manchester error; 865 and 1159 are outside it. The mean (1000.7 us) says the clock is fine; the spread says the edge latency is not. How strict real boilers are is not known.
 
-Known sources of the latency (interpretation from code, magnitudes not measured): interrupt masking on core 1, other interrupts in service, cache misses in the flash-resident write path, and cache-disabled windows during flash operations. In ESP-IDF 5.5 the GPTimer interrupt can run with the cache disabled only when the option `CONFIG_GPTIMER_ISR_CACHE_SAFE` is on and the callback and its data are in internal RAM (IDF documentation, GPTimer, Cache Safety); it is off by default, and the project cannot change it without recompiling the IDF libraries.
+Second measurement, a different firmware on the same hardware: the OT Thing firmware (author S. Seegel, also known as Phunkafizer; the PIC firmware author measured it, he did not write it) on OTGW32 hardware gave 233112 samples, mean 1000.094 us, std dev 12.368 us, bit periods 913 to 1081 us (largest errors -87 and +81 us), 0 failed (numbers relayed by the coordinator from the project channel; the PIC firmware author's host tool, same definition of "failed" as above). Whether that run had WiFi connected is not known: if it had none, the comparable figure of our firmware is 20.2 us, not 25.9 us. Read in the repository (comparison of 2026-12-18, `OTGW-field-data/_comms/ot_thing_vs_otgw32_timing_2026-12-18.md`): OT Thing uses the same OpenTherm library code and the same GPTimer alarm every half-bit for TX as our fork, and no RMT; it drives the OT engine from `loop()` without a network gate. Which library commit the binary of that run contained is not verified (the port's library folder is empty in our snapshot). So the per-edge timer interrupt can meet the window of 900 to 1150 us on this chip under a light load. What separates 12.4 us from our 20.2 and 25.9 us is either the load on the core that serves the interrupts or a different framework build (the platform of the OT Thing port is not pinned, so its sdkconfig and IRAM placement may differ); neither is measured. RMT is therefore not required to meet the specification window. It is the plausible route to the level of the PIC (std 4.5 us), which no interrupt-driven path has shown.
+
+Known sources of the latency (interpretation from code, magnitudes not measured): interrupt masking on core 1, other interrupts in service, cache misses in the flash-resident write path, and cache-disabled windows during flash operations. The flash-resident part of the ISR path is larger than `digitalWrite()` alone: `setActiveState()` and `setIdleState()` have no `IRAM_ATTR` (`OpenTherm.cpp:181`, `:186`), `digitalWrite()` with its pin bus lookup runs from flash because `CONFIG_ARDUINO_ISR_IRAM` is not set, `gptimer_stop()` is in flash (`CONFIG_GPTIMER_CTRL_FUNC_IN_IRAM` is off) and `micros()` is called on every edge (`:225`). In ESP-IDF 5.5 the GPTimer interrupt can run with the cache disabled only when the option `CONFIG_GPTIMER_ISR_CACHE_SAFE` is on and the callback and its data are in internal RAM (IDF documentation, GPTimer, Cache Safety); it is off by default, and the project cannot change it without recompiling the IDF libraries.
 
 What the RMT peripheral offers (ESP-IDF 5.5 documentation for the ESP32-S3, Context7 query of 2026-12-18; the sentences below are from that documentation): a TX channel plays a list of RMT symbols at a chosen tick (`resolution_hz`, 1 MHz gives 1 us); without DMA the channel owns a memory block of at least 48 symbols (`mem_block_symbols`, even); a transmission that does not fit the block is refilled in ping-pong by an encoder that runs in interrupt context ("the encoding function may be called multiple times ... because the target RMT memory block cannot hold all the artifacts at once", ESP-IDF 5.5 RMT guide, section RMT Encoder); the output can be inverted (`invert_out`) and has an initial level (`init_level`); a done callback (`on_trans_done`) runs in interrupt context. One RMT symbol word holds two (level, duration) pairs, so one Manchester bit (two half-bits) is one symbol: a 34-bit OpenTherm frame is 34 symbols plus the end marker the driver appends, which fits in one 48-symbol block, so no refill is expected. The guide says a transaction "may not start immediately; it is queued and dispatched in the ISR" and reports completion through an interrupt callback, so the start and the end of a frame still involve the RMT interrupt: the claim is "no interrupt in the middle of a frame", not "no interrupt". The guide does not state the refill threshold or whether the end marker takes a slot; 34 plus 1 is still inside 48. This corrects the analysis draft of 2026-12-17, which counted 68 symbols and two blocks; the correction rests on the symbol structure in the documentation (checked by a second reader against the guide: 15-bit duration, two pairs per symbol, so 500 ticks at 1 MHz is legal) and the block and refill behaviour is not yet proven on the bench.
 
-Checked in the IDF 5.5 Kconfig reference: the option is `CONFIG_GPTIMER_ISR_CACHE_SAFE` (default off); `CONFIG_GPTIMER_ISR_HANDLER_IN_IRAM` (default on) and `CONFIG_GPTIMER_CTRL_FUNC_IN_IRAM` exist; an option named `GPTIMER_ISR_IRAM_SAFE` is not in the list of that section (the analysis draft used that name). Whether the RMT driver interrupt is cache safe (an RMT option of the same kind) was not checked.
+Checked in the IDF 5.5 Kconfig reference: the option is `CONFIG_GPTIMER_ISR_CACHE_SAFE` (default off); `CONFIG_GPTIMER_ISR_HANDLER_IN_IRAM` (default on) and `CONFIG_GPTIMER_CTRL_FUNC_IN_IRAM` exist; an option named `GPTIMER_ISR_IRAM_SAFE` is not in the list of that section (the analysis draft used that name). Read in the framework libraries of our build (arduino-esp32 3.3.5, IDF 5.5.1, esp32s3 qio_qspi `sdkconfig.h`, by the second reader): `CONFIG_GPTIMER_ISR_HANDLER_IN_IRAM`, `CONFIG_RMT_TX_ISR_HANDLER_IN_IRAM` and `CONFIG_RMT_ENCODER_FUNC_IN_IRAM` are on; `CONFIG_GPTIMER_ISR_CACHE_SAFE`, `CONFIG_GPTIMER_CTRL_FUNC_IN_IRAM` and `CONFIG_RMT_TX_ISR_CACHE_SAFE` are off. The RMT option exists (`rmt_tx.h:22`, `:132`). So the RMT start and done interrupts are delayed in a cache-disabled window like the timer interrupt; only the frame itself, once playing from channel memory, is protected.
 
-Not verified: the number of RMT TX channels on the ESP32-S3 and how many the firmware already uses. The RGB status LED is written through the Arduino `rgbLedWrite` (`platform_esp32.h:873`), which on ESP32 targets uses an RMT channel (IDF LED driver, not read here); a channel clash is a real risk. Also not verified: the polarity and idle level of the OTGW32 output stage (the schematic was not read).
+The ESP32-S3 has 4 RMT TX channels with 48 symbol words each (`soc_caps.h:281-285` in the framework libraries). The OT-Direct master and slave sides need 2. The RGB status LED uses one through `platformPixelWrite()` (`platform_esp32.h:911-915`), which calls the Arduino RMT HAL (`rmtInit` with one 48-symbol block, `esp32-hal-rgb-led.c:37`; `rmtWrite` waits for completion, `:94`), so 3 of 4 channels are used and a clash is not expected; the spike confirms it on the running build. Not verified: the polarity and idle level of the OTGW32 output stage (the schematic was not read); whether a pad driven by an RMT channel still follows `gpio_set_level()` outside a frame (see the Must list); on which core the RMT interrupt lands (it follows where the channel is created, IDF behaviour not checked), which touches the core pinning in ADR-354.
 
 ## Decision
 
-Proposal (Proposed, not accepted; no release is decided): in our OpenTherm library fork, add a TX backend for the ESP32-S3 that encodes a frame as 34 RMT symbols at 1 MHz and transmits it with `rmt_transmit()`; the done callback sets the "waiting for response" state. RX stays on the GPIO interrupt. The GPTimer path stays as a compile-time and run-time fallback: if the RMT channel cannot be allocated, the library logs it, counts it and uses the GPTimer path.
+Decision record (Robert, interactive in the command line session, question asked about 02:20 on 2026-12-18, relayed by the coordinator; his choice verbatim: "Accepteren, 2.0.0, spike eerst (Recommended)"): accepted for 2.0.0, with a spike first. The spike answers four things before any implementation task starts: how many RMT TX channels the ESP32-S3 has and how many are free, whether the RGB LED channel clashes, whether the RMT interrupt and the callback are cache safe in our sdkconfig, and what the bench result is against the TASK-3522 histogram. Pushing a change to the library repository rvdbreemen/opentherm_library needs a separate yes from Robert for each push; this acceptance does not give it.
 
-The order of work follows TASK-3522: take the baseline histogram first. If the tail comes from flash cache misses, the cheaper step (an IRAM register write in `onTxTimer()`, no new peripheral) may be enough and this ADR is not needed; if it comes from interrupt masking or cache-disabled windows, only hardware-generated edges remove it.
+The decision: in our OpenTherm library fork, add a TX backend for the ESP32-S3 that encodes a frame as 34 RMT symbols at 1 MHz and transmits it with `rmt_transmit()`; the done callback sets the "waiting for response" state and refreshes `requestTimestamp`, as `onTxTimer()` does at the end of a frame (`OpenTherm.cpp:216-225`). RX stays on the GPIO interrupt. The GPTimer path stays as a compile-time and run-time fallback: if the RMT channel cannot be allocated, the library logs it, counts it and uses the GPTimer path.
+
+The order of work follows TASK-3522: take the baseline histogram first. If the tail comes from flash cache misses, the cheaper step (an IRAM register write in `onTxTimer()`, no new peripheral) may be enough and this ADR is not needed; if it comes from interrupt masking or cache-disabled windows, hardware-generated edges are the route to remove it. The reason for RMT is the PIC level of jitter, not compliance: OT Thing meets the window with the same interrupt path (see Context).
 
 ## Decision Contract
 
@@ -79,14 +85,16 @@ The order of work follows TASK-3522: take the baseline histogram first. If the t
 
 - A frame is encoded as at most 48 symbols (one memory block, no ping-pong), with start bit, 32 data bits and stop bit as Manchester symbols at exactly 500 us per half-bit; the idle level and the Smart Power (low power) inversion follow the existing library semantics.
 - The end-of-transmission level (`eot_level` of `rmt_transmit_config_t`) equals the OT idle level, with the Smart Power inversion applied to it as well.
-- The done callback is IRAM resident and calls only interrupt-safe functions; no logging or allocation in it.
+- The done callback is IRAM resident and calls only interrupt-safe, IRAM resident functions (time from `esp_timer_get_time()` or another IRAM function, not `micros()`); no logging or allocation in it.
+- `requestTimestamp` is refreshed at the start and at the end of a frame, because the response timeout and the Smart Power idle switch count from it (`OpenTherm.cpp:519`, `:548`). The TX stall check (`TX_STALL_TIMEOUT_US` 10000 us, `:12`, `:468-479`) assumes a refresh every half bit and would fire in the middle of a 34 ms RMT frame; it is redefined as no done callback within the frame time plus a margin.
+- Every line level change outside a frame (Smart Power idle switch, low power signalling, stall recovery: `OpenTherm.cpp:170`, `:447`, `:455`, `:474`, `:500`, `:521-522`) still reaches the pin: through the RMT channel (a short transmission with the new `eot_level`) or an explicit pad switch back to plain GPIO. The spike proves it on the logic analyzer, because once the RMT output drives the pad through the GPIO matrix, `digitalWrite()` may no longer reach it (arduino-esp32 `esp32-hal-gpio.c:178-179`; inference, IDF not read).
 - RMT channel allocation failure falls back to the GPTimer path and is visible (log line and a counter on the debug endpoint of TASK-3522).
 - The RGB LED driver and the OT channels do not clash: the channel inventory is written in the task before the first build.
 - RX is not changed by this ADR.
 
 ### Must Not
 
-- Change the OT frame format, the timeouts or the master and slave logic.
+- Change the OT frame format, the response timeout or the master and slave logic.
 - Require a custom sdkconfig or a rebuild of the IDF libraries.
 - Ship without the logic analyzer capture below.
 
@@ -97,16 +105,16 @@ The order of work follows TASK-3522: take the baseline histogram first. If the t
 ### Verification
 
 - Host test of the symbol encoder (frame to 34 durations and levels, start and stop bits, parity, inversion), red on a wrong half-bit order, green on the right one. A host test that re-implements the code proves only the encoder arithmetic; the line timing is proven on the bench.
-- Logic analyzer capture (at least 1 MHz sample rate, on the OT output pin and through a divider on the line) of 20 minutes with WiFi and the b642 poller load: every mid-bit period between 900 and 1150 us and std dev below 5 us; falsified if any period is outside the window.
-- The PIC firmware author's Test 2 on the build (by Robert's choice): failed samples near 0.
+- Logic analyzer capture (at least 1 MHz sample rate, on the OT output pin and through a divider on the line) of 20 minutes with WiFi on and the REST poller load of the field tests (the profile is written in the spike task): every mid-bit period between 900 and 1150 us and std dev below 5 us; falsified if any period is outside the window.
+- The PIC firmware author's Test 2 on the build (by Robert's choice): 0 failed samples over at least 50000.
 - TASK-3522 histogram before and after.
 - A PIC flash with the diagnostic firmware is a hard stop and is not part of this.
 
 ## Alternatives Considered
 
-- **A. Keep the GPTimer interrupt path.** Works, but the spread (std 25.9 us, 26 failures in about 55000 samples) is a specification violation we can remove. Rejected as final state; kept as the fallback.
-- **B. IRAM-only register write in `onTxTimer()` (`GPIO.out_w1ts` style), no new peripheral.** Removes the flash cache miss share of the jitter, a few lines in the fork, about 100 bytes of IRAM. It does not remove interrupt masking latency and it still stops when the cache is disabled. Recommended as the cheap first step, measured with TASK-3522; this ADR applies only if B is not enough.
-- **C. Make the GPTimer interrupt cache safe (`CONFIG_GPTIMER_ISR_CACHE_SAFE`) with a custom sdkconfig.** Needs the IDF libraries recompiled through a custom sdkconfig, a build tooling change that this project has not taken. Rejected for now.
+- **A. Keep the GPTimer interrupt path.** Meets the window under a light load (OT Thing: 12.4 us, 0 failed of 233112) but not in our build (std 25.9 us, 26 failures in about 55000 samples). The load on the core is the first suspect and is not yet measured. Rejected as final state only if the spike and the histogram show the load cannot be removed; kept as the fallback in any case.
+- **B. IRAM-only register write in `onTxTimer()` (`GPIO.out_w1ts` style), no new peripheral.** Removes the flash cache miss share of the jitter, a few lines in the fork, about 100 bytes of IRAM. To cover the whole flash-resident path (see Context) it must also put `setActiveState()`, `setIdleState()` and `gptimer_stop()` use and the time call in IRAM, not only the pin write. It does not remove interrupt masking latency and it still stops when the cache is disabled. Recommended as the cheap first step, measured with TASK-3522; this ADR applies only if B is not enough.
+- **C. Make the GPTimer interrupt cache safe (`CONFIG_GPTIMER_ISR_CACHE_SAFE`) with a custom sdkconfig.** Needs the IDF libraries recompiled through a custom sdkconfig. The project uses that route only in the unpublished `esp32-combo-trim` experiment (`platformio.ini:323-336`, TASK-2980), not for a shipped build. Rejected for now.
 - **D. MCPWM generator or capture.** Part of the IDF; can generate and timestamp edges, but a Manchester pattern of arbitrary data maps less directly than a symbol list. Not evaluated beyond the documentation titles; a proper comparison from primary sources belongs in the task before implementation.
 - **E. Upstream library (`ihormelnyk/opentherm_library`).** Busy-wait TX (`delayMicroseconds(500)`) blocks the loop for about 34 ms a frame. Already superseded by the GPTimer fork. Rejected.
 
@@ -114,29 +122,40 @@ The order of work follows TASK-3522: take the baseline histogram first. If the t
 
 **Positive:**
 
-- Every edge of a frame is placed by hardware once it has started, so the spread should fall towards the clock accuracy (target std below 5 us, no period outside 900 to 1150 us) and a cache-disabled window no longer breaks a frame in progress.
+- Every edge of a frame is placed by hardware once it has started, so the spread should fall towards the clock accuracy (target std below 5 us, no period outside 900 to 1150 us) and a cache-disabled window no longer breaks a frame in progress. This is the route to PIC level jitter (std 4.5 us); it is not needed to meet the specification window, which OT Thing meets (std 12.4 us) with the same per-edge timer interrupt.
 - No extra dependency: RMT is part of the IDF in the framework we build with (Apache-2.0 licence, stated by Espressif; not re-read here).
 
 **Negative:**
 
-- One RMT TX channel per OT side (two): a possible clash with the LED driver, to be checked before work starts.
+- Two of the four RMT TX channels (one per OT side); the LED driver uses a third, so one stays free (see Context).
 - More divergence of our library fork from upstream (offer the change upstream; the submodule pointer must be bumped in the same commit as the firmware change).
 - About 1 to 2 KB of flash for the backend (estimate, to be measured).
 - Starting a frame still needs flash-resident code (`rmt_transmit()` and the encoder), so the first edge can still be late when the cache is disabled; only the edges after it are protected. The measured jitter after the change tells how much of the problem was start latency.
 
 ## Open Questions
 
-- [ ] Is the RMT driver interrupt (frame start and done) cache safe on the S3 in our sdkconfig (an RMT option of the kind of GPTIMER_ISR_CACHE_SAFE)? Read the IDF 5.5 Kconfig before work starts.
-- [ ] RMT channel inventory on the ESP32-S3: how many TX channels exist and which are used (RGB LED driver).
-- [ ] Output stage polarity and idle level of the OTGW32 (needs the schematic) for `invert_out` and `init_level`.
-- [ ] Do the cheap IRAM step (Alternative B) first and decide on its measured result.
-- [ ] A two-candidate comparison RMT against MCPWM from primary sources before implementation (the project rule).
-- [ ] Release: not decided (Robert, 2026-12-18: no release decision for these proposals).
+- [x] Is the RMT driver interrupt cache safe in our sdkconfig? No: `CONFIG_RMT_TX_ISR_CACHE_SAFE` exists and is off (see Context). Answered by the second reader from the framework libraries of the build; the Kconfig default itself was not read.
+- [x] RMT channel inventory: 4 TX channels, 2 needed for OT, 1 used by the RGB LED (see Context).
+- [x] Release: 2.0.0, spike first (Robert, about 02:20 on 2026-12-18, see Decision).
+
+## Spike Gates
+
+Accepted with a spike first (see Decision). These items are the spike scope, not open questions of the decision; the implementation task starts only when the spike has answered them:
+
+- Does a pad driven by an RMT channel still follow `gpio_set_level()` outside a frame, and on which core does the RMT interrupt land? The spike answers both.
+- Output stage polarity and idle level of the OTGW32 (needs the schematic) for `invert_out` and `init_level`.
+- Do the cheap IRAM step (Alternative B) first and decide on its measured result.
+- A two-candidate comparison RMT against MCPWM from primary sources before implementation (the project rule).
+- The spike (see Decision): confirm channel count, LED clash and cache safety on the running build (read from the libraries by the second reader, not yet measured) and give the bench result against the TASK-3522 histogram. The coordinator assigns it.
+- Library push to rvdbreemen/opentherm_library: only on Robert's separate yes per action.
+- Does OT Thing's measured run (12.4 us) have WiFi on? If not, our comparable figure is 20.2 us; ask the PIC firmware author.
 
 ## Related Decisions
 
 - **ADR-354**: the OT engine in its own task; independent, and the two together address latency before and after the frame starts.
 - **ADR-241**: master mode relay; frame semantics unchanged.
+- **ADR-356**: the stall hands the bus to the thermostat through the relay; the stall check redefined above feeds the same stall notion.
+- **ADR-123**: the concurrency model; the RMT interrupt adds one more interrupt source.
 - **ADR-146**: no ArduinoJson; the debug endpoint of TASK-3522 uses the streaming writer.
 
 ## References
@@ -145,5 +164,5 @@ The order of work follows TASK-3522: take the baseline histogram first. If the t
 - ESP-IDF 5.5 programming guide for the ESP32-S3: RMT (TX channel configuration, encoder, `rmt_tx_register_event_callbacks`) and GPTimer (Cache Safety, Performance), https://docs.espressif.com/projects/esp-idf/en/release-v5.5/esp32s3/api-reference/peripherals/rmt.html and `.../gptimer.html`.
 - OpenTherm specification v4.2, p.19-20.
 - Source analysis (local file): `OTGW-field-data/_comms/ot_timing_analysis_2026-12-17.md`, improvements 4 and 5, section b.
-- Tasks: TASK-3522 (histogram), and a later task for the implementation once Robert accepts.
-- Review status (2026-12-18): one primary-source check by a second reader (symbol layout) plus the author's own checks of the same sources; not a full independent read. A full independent read happens when Robert chooses this ADR for a release.
+- Tasks: TASK-3522 (histogram); the spike task (assigned by the coordinator); an implementation task only after the spike.
+- Review status (2026-12-18, 02:3x): full independent read by a second reader (Opus) with access to the repository and the framework libraries of the build: 3 blockers, 7 should-fix and 4 nits, all handled in this text; not verified by the reader: dispatch of a transmission in the ISR, the Kconfig defaults, the GPIO matrix behaviour (inference), the core of the RMT interrupt, the output stage polarity, an MCPWM comparison and the relayed measurements.
