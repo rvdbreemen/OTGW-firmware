@@ -3,11 +3,11 @@ id: TASK-3530
 title: >-
   DIYLESS U1: failing host tests for a DIYLESS board (pins 35/36/13/11 reserved,
   no relay/step-up drive, boardmode 4 fallbacks)
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-17T23:21:47Z'
-updated_date: '2026-12-17T23:21:54Z'
+updated_date: '2026-12-18T00:32:22Z'
 labels:
   - combo
   - hardware
@@ -34,3 +34,9 @@ Red baseline on 298d082 (dev content 9dd2475 + docs only), python scripts/run_te
 
 2026-12-17: renumbered from TASK-3522 (branch claude/modest-ramanujan-njefug) to TASK-3530, because dev created its own TASK-3522 while this branch was open. Commits before this one name the old id. ADR-354 (DIYLESS) is now ADR-357 for the same reason.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+AC#1 (new host tests fail on dev with the reason named): red baseline on 298d082, test_board_profile_diyless 8 tests, 6 failures with reasons recorded in the notes. Same tests green on the fix: python scripts/run_tests.py test_board_profile_diyless on 94666df (2026-12-18): PASS, 8 tests. The boardmode 4 fallback to Classic moved to TASK-3524.
+<!-- SECTION:FINAL_SUMMARY:END -->
