@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-Core.ino
-**  Version  : v2.0.0-beta.658
+**  Version  : v2.0.0-beta.659
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **  Borrowed from OpenTherm library from: 
@@ -5217,6 +5217,17 @@ static bool parseStrictFloat(const char *text, float &value)
   return true;
 }
 
+// TASK-3114: an f8.8 field holds -128.00 .. 127.996 (OT spec 4.2, f8.8). Anything else (9+ digits, an
+// exponent, nan, inf) is not a PIC summary value and would overflow the 12-byte dtostrf buffer of the caller.
+static bool parsePSSummaryF88(const char *text, float &value)
+{
+  float parsed = 0.0f;
+  if (!parseStrictFloat(text, parsed)) return false;
+  if (!(parsed >= -128.0f && parsed < 128.0f)) return false;   // also rejects NaN
+  value = parsed;
+  return true;
+}
+
 static bool splitPSSummaryPair(const char *text, char separator,
                                char *left, size_t leftSize,
                                char *right, size_t rightSize)
@@ -5416,8 +5427,8 @@ static bool publishPSSummaryFieldValue(uint8_t msgid, uint8_t valueType, const c
   switch (valueType) {
     case ot_f88: {
       float value = 0.0f;
-      if (!parseStrictFloat(rawField, value)) return false;
-      dtostrf(value, 3, 2, valueBuf);
+      if (!parsePSSummaryF88(rawField, value)) return false;
+      dtostrf(value, 3, 2, valueBuf);   // at most "-128.00" plus NUL
       if (validForMaster) sendMQTTData(label, valueBuf);
       setMsgLastUpdated(msgid, trackedNow);
       if (validForMaster) updatePSSummaryFloatState(msgid, value);
