@@ -955,9 +955,8 @@ void sendOTGWbootcmd(){
   cmd = strtok(bootcmds, ";");
   while (cmd != NULL) {
     size_t cmdLen = strlen(cmd);
-    // Validate alphabetic prefix (same check as handleCommandSubmit)
-    if (cmdLen >= 3 && cmd[2] == '=' &&
-        isalpha((unsigned char)cmd[0]) && isalpha((unsigned char)cmd[1])) {
+    // Validate the command prefix (same check as handleCommandSubmit, TASK-3477: C2=/H2= allowed)
+    if (otgwCommandFormatOk(cmd, cmdLen)) {
       OTGWDebugTf(PSTR("Boot command[%d]: %s\r\n"), i, cmd);
       addOTWGcmdtoqueue(cmd, cmdLen, true);
     } else {

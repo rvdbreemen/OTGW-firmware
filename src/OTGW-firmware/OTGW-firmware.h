@@ -428,6 +428,16 @@ OTGWState state;
 // All PIC-related operations (commands, queries, upgrades) check this before proceeding.
 inline bool isPICEnabled() { return state.pic.bAvailable; }
 inline bool isGatewayFirmware() { return strcmp_P(state.pic.sType, PSTR("gateway")) == 0; }
+// TASK-3477 (GH #713), port of dev TASK-1709: shape of an OTGW command as the REST API and the boot
+// commands accept it: a letter, then a letter or a digit (C2=, H2=), then '='. The caller checks the
+// length and the PIC checks the value. Digit-first and non-ASCII prefixes fail.
+inline bool otgwCommandFormatOk(const char* s, size_t len) {
+  if (s == nullptr || len < 3 || s[2] != '=') return false;
+  const unsigned char a = (unsigned char)s[0], b = (unsigned char)s[1];
+  const bool aLetter = (a >= 'A' && a <= 'Z') || (a >= 'a' && a <= 'z');
+  const bool bAlnum  = (b >= 'A' && b <= 'Z') || (b >= 'a' && b <= 'z') || (b >= '0' && b <= '9');
+  return aLetter && bAlnum;
+}
 
 //===================[ Persistent Settings — serialized to LittleFS (ADR-051) ]===================
 // Sub-section structs for OTGWSettings — groups configuration by feature area.
