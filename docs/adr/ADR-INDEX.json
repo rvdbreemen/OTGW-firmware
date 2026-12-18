@@ -15447,7 +15447,8 @@
       "context_scope": "selective",
       "decision_contract": {
         "must": [
-          "The remaining relay facts (what an unpowered relay connects, level compatibility of the two sides, the relay switching time and the glitch on the OT line while it switches) are confirmed on the OTGW32 schematic by the hardware owner befo...",
+          "The supervisor writes the relay pin through the same helper and the same named constant as the boot write (OTDirect.ino:1472-1483): high = pass-through, low = released. There is no second polarity and no second literal; the release (low)...",
+          "Before ship (not before the first host test): the hardware owner confirms on the schematic and on the bench that the relay exists on GPIO 47, what an unpowered relay connects, the level compatibility of the two sides, the relay switching...",
           "The supervisor runs in a context that keeps running when the loop and the OT engine stall, and it writes the pin with an IRAM resident write.",
           "A release and a re-engage are logged with the gap that caused them and counted; the relay never toggles more than once a minute.",
           "Boot, reset and crash end in the released (bypass) state, as today."

@@ -7,7 +7,7 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-16T06:25:02Z'
-updated_date: '2026-12-17T09:55:54Z'
+updated_date: '2026-12-18T07:46:55Z'
 labels:
   - otgw32
 milestone: 2.0.0
@@ -102,6 +102,8 @@ Waiver AC3 (Robert, interactive 09:37): "Reden is, als de code geland is, en de 
 2026-12-17 (otgw-architect): AC5 ticked on evidence read this session: docs/MANUAL.md:5819 and :5902 now say the firmware drives the bypass relay only for normal pass-through and bypass mode is not available (poc-dev docs commit ece4d4454, cites OTDirect.ino:1416-1423); the earlier sentence at MANUAL.md:5817 is gone; evaluate.py --quick on 2026-12-17: Failed 0, Health 100.0 percent. AC1 ticked: the plan is in the Implementation Plan section of this task. AC3 ticked: tests/test_otd_relay_boot_drive.py runs the real initOTDirect(): 7 tests OK today, 3 of 7 fail on the parent of 39dd86b78 (shown by the analysis batch), incl. the Classic and degraded cases that must not touch the pin.
 
 2026-12-17 (otgw-architect): AC3 is MET by the host test (see the AC3 note above), so it is ticked; the Waiver AC3 line written by the closing script is redundant and is not relied on.
+
+2026-12-18 (otgw-architect): Robert, interactive 08:40 (relayed by the coordinator, verbatim): "Ik wil het zo implementeren als het nu is. Op dit moment doet de firmware de relais al goed instellen op het moment dat die boot. Ik wil dezelfde instelling overnemen voor deze functie." ADR-356 (Proposed) therefore reuses the boot write: GPIO47 HIGH = pass-through (OTDirect.ino:1472-1483 at origin/dev 7e082b344), LOW = released; no new polarity. The HAS_BYPASS_RELAY path (OTDirect.ino:1467-1470 and the mode writes at :3570-3614) is not compiled on any build (the macro is defined nowhere) and is not the reference; whether to remove it is open, decide with ADR-356. AC2 and AC4 stay unchecked: they need bench evidence or a waiver in Robert words.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
