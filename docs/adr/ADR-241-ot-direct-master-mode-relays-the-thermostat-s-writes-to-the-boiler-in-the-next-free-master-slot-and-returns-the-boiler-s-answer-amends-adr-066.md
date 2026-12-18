@@ -15,6 +15,7 @@ related:
   - "ADR-354"
   - "ADR-355"
   - "ADR-356"
+  - "ADR-358"
 topics:
   - "otdirect"
   - "master-mode"
