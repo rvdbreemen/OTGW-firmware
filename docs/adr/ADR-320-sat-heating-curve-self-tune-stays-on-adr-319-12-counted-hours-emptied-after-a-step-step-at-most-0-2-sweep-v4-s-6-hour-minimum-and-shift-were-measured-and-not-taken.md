@@ -13,6 +13,7 @@ related:
   - "ADR-228"
   - "ADR-260"
   - "ADR-319"
+  - "ADR-352"
 topics:
   - "SAT heating curve self-tune"
   - "heating curve coefficient"
