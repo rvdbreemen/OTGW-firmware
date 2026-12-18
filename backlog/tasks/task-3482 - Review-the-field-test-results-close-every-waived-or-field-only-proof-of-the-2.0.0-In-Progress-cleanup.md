@@ -7,7 +7,7 @@ status: To Do
 assignee:
   - coordinator
 created_date: '2026-12-16T20:08:45Z'
-updated_date: '2026-12-16T22:33:14Z'
+updated_date: '2026-12-18T10:51:05Z'
 labels:
   - field-test
   - review
@@ -57,4 +57,6 @@ Row F-3440 extended (standing permission of 2026-12-16): signal = count of STUCK
 2026-12-16 otgw-architect, two PROPOSED rows from the TASK-3217 bench map (coordinator order; Robert's delegation of 22:33; not decided by Robert). Row F-3217: pause and resume with unsent records on real units without a bench outage. Signal: per unit and per day of the daily pull, the minute records stored at the collection point in the stretch after an upload failure episode (failed counter rises, last_status 5xx, as in the cluster of 2026-12-16 in the bench and field table) against the minutes of that stretch. Window: at least 3 daily pulls on a beta that carries the ring commit, containing at least 1 unit with an episode of 5 minutes or more. Decision line: 0 missing minutes except those the unit counts itself (evicted, dropped, refused_lost in health remote_telemetry); any other missing minute fails and goes to otgw-dev. Limits: it covers pause and resume only through failures that happen on their own, not the maintainer's remote stop (TASK-3213 part B); poc-dev says whether the pull carries those counters or health must be read.
 
 Row F-lostcut (open observation of TASK-3217, no AC, no decision line): signal: health remote_telemetry.lost_cut per unit per day (a counter since boot, so read the delta per boot); window: 3 daily pulls; report only. A threshold would be invented: the counter counts cut items inside records (a long event text, MQTT value or body), not lost records. Cause per site NOT established (five cut sites in RemoteTelemetryDevice.h at 6df95251a); a debug print of the site is a separate task and is not proposed now.
+
+2026-12-18 otgw-architect, on the coordinator's order. Robert, interactive 11:42 via BlueFlame: "Ja, splitsen (Recommended)". Rows F1 and F3 are now each the own field AC of their task: F1 is AC10 of TASK-1740 (split from its AC1 and AC7), F3 is AC7 of TASK-3215 (split from its AC4). The bench ACs of those tasks run at most 60 minutes. Signal, window and decision line of F1 and F3 are unchanged (notes of 2026-12-16).
 <!-- SECTION:NOTES:END -->
