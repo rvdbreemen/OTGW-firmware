@@ -329,7 +329,7 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-345 | Proposed | - | settings.ini stores the location at 4 decimals on all four keys (locationlat, locationlon and the 2.0.x dual-write ke... |
 | ADR-346 | Accepted | - | While uilocationoptout is true, every write of a place is ignored on every path, and only an explicit uilocationoptou... |
 | ADR-347 | Accepted | - | A boiler fault that SAT handles with the fault stop is a fourth full heating-off under ADR-323: the fault stop pauses... |
-| ADR-350 | Proposed | - | For a heat pump the cold cutoff takes effect only after the running CH burn has lasted 600 s; for every other heat so... |
+| ADR-350 | Proposed | - | For a heat pump the cold cutoff takes effect only after the running CH burn has lasted 600 s and for a hybrid after 1... |
 | ADR-352 | Accepted | - | SAT ships no 7-day curve advice in any form from 2.0.0. |
 | ADR-353 | Accepted | - | Part A: the retry schedule. |
 | ADR-354 | Proposed | - | Proposal (Proposed, not accepted; no release is decided): the bus part of the OT engine moves into its own FreeRTOS t... |
