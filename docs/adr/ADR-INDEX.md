@@ -337,4 +337,4 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-356 | Proposed | - | Proposal (Proposed, not accepted; no release is decided; blocked by the remaining hardware checks below): in gateway... |
 | ADR-357 | Accepted | - | C + E1 + G3 (with F1), plus the module type read from eFuse. |
 | ADR-358 | Accepted | - | Decision record (Robert, interactive 09:07 on 2026-12-18, verbatim: "Accepteer ADR 358."; and interactive 09:15 on th... |
-| ADR-359 | Proposed | - | Robert decided on 2026-12-18 (interactive CLI, after 09:45 and before 09:58, the exact minute was not recorded; relay... |
+| ADR-359 | Accepted | - | Robert decided on 2026-12-18 (interactive CLI, after 09:45 and before 09:58, the exact minute was not recorded; relay... |

@@ -1,7 +1,7 @@
 ---
 id: "ADR-359"
 title: "SAT floors the no-return start-up window before the flame like the other pre-flame paths (amends ADR-332 and entry 263)"
-status: "Proposed"
+status: "Accepted"
 date: "2026-12-18"
 binding: false
 gate: null
@@ -40,7 +40,7 @@ format: "canonical"
 
 ## Status
 
-Proposed, 2026-12-18.
+Accepted, 2026-12-18.
 
 ## Status History
 
@@ -51,6 +51,11 @@ status_history:
     changed_by: Claude (otgw-architect)
     reason: Initial proposal
     changed_via: adr-kit
+  - date: 2026-12-18
+    status: Accepted
+    changed_by: "User: Robert van den Breemen"
+    reason: "Accepted by Robert (interactive 10:20, relayed by the coordinator): \"Accepteren met interpretatie 2 (Aanbevolen)\". Second reader: a fresh Opus reader (adr359-reviewer) found 2 blockers and 12 smaller points, all fixed in adc09f9d8."
+    changed_via: adr-kit lifecycle
 ```
 
 ## Terms
@@ -59,7 +64,7 @@ SAT is the smart autotune thermostat of the firmware. CS (control setpoint) is t
 
 ## Context
 
-Accepted ADR-332 floors the CS before the flame lights with the higher of the cold setpoint and the user value, on every pre-flame path, with two exceptions: the two situations of the no-return window of entry 263. Its Must Not says so (`ADR-332:181`: "Floor the no-return start-up window of entry 263 (`:1741`, `:2629`) unless Sergeant D says so"), its status text repeats it (`ADR-332:60`) and its Verification lists "the no-return window keeps the previous CS (PWM)" (`ADR-332:196`). Entry 263 is Robert's decision of 2026-11-04: in the window the CS stays the previous CS instead of a flat cold-setpoint hold. Sergeant D confirmed the batch of decisions that contains it in entry 265 (2026-11-04). The register is private: entries are cited by number only and not quoted.
+Accepted ADR-332 floors the CS before the flame lights with the higher of the cold setpoint and the user value, on every pre-flame path, with two exceptions: the two situations of the no-return window of entry 263. Its Must Not says so (`ADR-332:182`: "Floor the no-return start-up window of entry 263 (`:1741`, `:2629`) unless Sergeant D says so"), its status text repeats it (`ADR-332:61`) and its Verification lists "the no-return window keeps the previous CS (PWM)" (`ADR-332:197`). Entry 263 is Robert's decision of 2026-11-04: in the window the CS stays the previous CS instead of a flat cold-setpoint hold. Sergeant D confirmed the batch of decisions that contains it in entry 265 (2026-11-04). The register is private: entries are cited by number only and not quoted.
 
 The question Q-MINSP4 asked Sergeant D whether the 28.2 lower limit also acts in these two situations. He gave no answer in 24 hours. The coordinator decided, under the 24 hour rule (entries 678, 679), the option of the scope question that puts the limit on these two situations too (the option named A in the scope question, not option A of the first Q-MINSP4 wording in entry 676, which reads the other way). It is SD-AUTO-20261218-01, recorded as entry 680: the cold setpoint is also the lowest CS in these two situations, before the flame lights only. That rule covers an unanswered question, not an earlier decision of Robert that Sergeant D confirmed, so the resulting task TASK-3563 was put on hold: its change conflicts with the Must Not above (TASK-3563 note, 2026-12-18 09:45).
 
@@ -77,7 +82,7 @@ Entry 680 holds two readings that differ. Interpretation 2: the floor on these t
 
 Robert decided on 2026-12-18 (interactive CLI, after 09:45 and before 09:58, the exact minute was not recorded; relayed by the coordinator), option label verbatim: "Jij beslist: ADR-332 en entry 263 amenderen". His description of the option: the architect writes an amend-ADR as Proposed, Robert accepts it, the specification and the task are adjusted; the consequence he accepted is that he overrules an earlier joint choice with Sergeant D.
 
-Decision: in the two no-return window situations (PWM ON start and continuous start, with no return temperature and the boiler not yet a no-return boiler), before the flame lights, with heating wanted and no hot water, the CS is never lower than the higher of the cold setpoint and the user value, capped at the maximum setpoint. The previous CS (or the request) is kept when it is already at or above that floor. Interpretation 2 of entry 680 is the reading. That choice between interpretation 2 and 3 is the architect's reading, not Robert's words: his option label amends entry 263 in either case. It is taken because the code and tests of TASK-3563 follow it and the floor is then the same one as on every other pre-flame path (entries 640, 672); Robert confirms it when he accepts this ADR, and interpretation 3 stays the named alternative C. It also fits entry 263's intent: entry 263 replaced a flat cold-setpoint hold by the previous CS, and this ADR only raises a CS that is below the floor, it does not bring the flat hold back.
+Decision: in the two no-return window situations (PWM ON start and continuous start, with no return temperature and the boiler not yet a no-return boiler), before the flame lights, with heating wanted and no hot water, the CS is never lower than the higher of the cold setpoint and the user value, capped at the maximum setpoint. The previous CS (or the request) is kept when it is already at or above that floor. Interpretation 2 of entry 680 is decided: asked at acceptance whether the floor is the higher of the cold setpoint and the user minimum start value (interpretation 2) or only a previous CS below cold goes to the cold setpoint (interpretation 3), Robert chose, interactive 10:20 on 2026-12-18 (relayed by the coordinator, register entry 681), "Accepteren met interpretatie 2 (Aanbevolen)". The floor is then the same one as on every other pre-flame path (entries 640, 672), and interpretation 3 stays the rejected alternative C. It also fits entry 263's intent: entry 263 replaced a flat cold-setpoint hold by the previous CS, and this ADR only raises a CS that is below the floor, it does not bring the flat hold back.
 
 Stated plainly: this amends a rule that Sergeant D confirmed (entry 265) and that Robert decided (entry 263), by Robert's decision, not by a word of Sergeant D. Sergeant D is told afterwards and may correct it; his correction would be a new register entry and a superseding ADR.
 
@@ -131,9 +136,14 @@ What stays as it is: the floor ends when the flame lights (entry 596); the PWM o
 
 ## Open Questions
 
-- [ ] Robert accepts this ADR (he said he accepts it later, in the CLI, after a second reader) and, with it, confirms interpretation 2 of entry 680 over interpretation 3.
-- [ ] Interpretation 1 of entry 680 (the lower limit follows the cold setpoint per heating system, not a fixed 28.2) and R2 (a lower limit after the flame lights) stay open for Sergeant D; this ADR does not decide them.
-- [ ] Release scope: TASK-3563 carries milestone 2.0.0; Robert's own release choice for this change is not recorded.
+- [x] Robert accepts this ADR (he said he accepts it later, in the CLI, after a second reader) and, with it, confirms interpretation 2 of entry 680 over interpretation 3. - **Answered 2026-12-18 by User: Robert van den Breemen:** Accepted with interpretation 2 (Robert, interactive 10:20, relayed by the coordinator): "Accepteren met interpretatie 2 (Aanbevolen)"
+
+## Open Points
+
+Not blocking this decision; they are named so that they are not lost:
+
+- Interpretation 1 of entry 680 (the lower limit follows the cold setpoint per heating system, not a fixed 28.2) and R2 (a lower limit after the flame lights) stay open for Sergeant D; this ADR does not decide them.
+- Release scope: TASK-3563 carries milestone 2.0.0; Robert's own release choice for this change is not recorded.
 
 ## Related Decisions
 

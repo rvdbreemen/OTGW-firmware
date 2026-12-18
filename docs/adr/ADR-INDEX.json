@@ -15609,7 +15609,7 @@
       "title": "SAT floors the no-return start-up window before the flame like the other pre-flame paths (amends ADR-332 and entry 263)",
       "path": "ADR-359-sat-floors-the-no-return-start-up-window-before-the-flame-like-the-other-pre-flame-paths-amends-adr-332-and-entry-263.md",
       "format": "canonical",
-      "status": "Proposed",
+      "status": "Accepted",
       "date": "2026-12-18",
       "decision_summary": "Robert decided on 2026-12-18 (interactive CLI, after 09:45 and before 09:58, the exact minute was not recorded; relay...",
       "topics": [
