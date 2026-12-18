@@ -591,6 +591,28 @@ void getpicfwversion(){
   // OTGWSerial version fields into state.pic.* and publishes MQTT.
   addOTWGcmdtoqueue("PR=A", 4, true);
 }
+//===================[ port 25238 client guard ]===================
+/*
+  TASK-3444 (GH #715): every byte the PIC sends is passed through to the port 25238
+  clients (TASK-1109), including the answers to the firmware's own PR= queries. A
+  client such as pyotgw matches each answer strictly against the command it sent, so
+  an unsolicited "PR: M=G" makes it retry or time out. While a client is connected
+  the firmware therefore sends no PR= queries of its own: the 60 s PR=M poll, the PIC
+  settings readout cycle and the PR=E poll wait until the last client disconnects.
+  PR: answers to the client's own queries still pass through processOT() and update
+  the cached PIC state.
+*/
+static bool otgwStreamClientHoldsPIC() {
+  const bool held = OTGWstream.connectedCount() > 0;
+  static bool wasHeld = false;
+  if (held != wasHeld) {
+    wasHeld = held;
+    OTGWDebugTln(held ? F("Port 25238 client connected: own PR= polling paused")
+                      : F("Port 25238 client gone: own PR= polling resumed"));
+  }
+  return held;
+}
+
 //===================[ queryOTGWgatewaymode ]======================
 /*
 Query the actual gateway mode setting from the PIC firmware using PR=M command.
@@ -605,6 +627,8 @@ void queryOTGWgatewaymode(){
     OTGWDebugTln(F("queryOTGWgatewaymode: PIC not available"));
     return;
   }
+  // TASK-3444: no own PR=M while a port 25238 client is connected, once the mode is known.
+  if (state.otgw.bGatewayModeKnown && otgwStreamClientHoldsPIC()) return;
 
   const uint32_t now = millis();
   if (state.otgw.bGatewayModeKnown && ((uint32_t)(now - lastGatewayModeQueryMs) < GATEWAY_MODE_QUERY_MIN_INTERVAL_MS)) {
@@ -681,6 +705,8 @@ void queryNextPICsetting() {
   // drip window amplifies heap pressure. Deferred queries retry on the next 3s tick.
   if (isStatusBurstActive()) return;
   if (dripDueWithinMs(500)) return;
+  // TASK-3444: the cycle stays pending (index not advanced) while a port 25238 client is connected.
+  if (otgwStreamClientHoldsPIC()) return;
 
   const uint8_t idx = picSettingsQueryIdx;
   picSettingsQueryIdx++;
@@ -731,6 +757,7 @@ void pollPicTempSensor() {
   if (state.flash.bESPactive || state.flash.bPICactive) return;
   if (isStatusBurstActive()) return;
   if (dripDueWithinMs(500)) return;
+  if (otgwStreamClientHoldsPIC()) return;   // TASK-3444: checked before DUE, so it fires once the client leaves
   if (!DUE(timerPicTempSensor)) return;
   addOTWGcmdtoqueue("PR=E", 4, true);  // forceQueue=true: bypass PR prefix dedup
 }
