@@ -327,7 +327,7 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-343 | Accepted | - | For a heat pump a tolerance band stop takes effect only after the running CH burn has lasted 600 s; for every other h... |
 | ADR-344 | Accepted | - | While SAT is enabled and the boiler fault bit is set, a running outside-temperature or flow hand-back ends: SAT takes... |
 | ADR-345 | Proposed | - | settings.ini stores the location at 4 decimals on all four keys (locationlat, locationlon and the 2.0.x dual-write ke... |
-| ADR-346 | Proposed | - | While uilocationoptout is true, every write of a place is ignored on every path, and only an explicit uilocationoptou... |
+| ADR-346 | Accepted | - | While uilocationoptout is true, every write of a place is ignored on every path, and only an explicit uilocationoptou... |
 | ADR-347 | Accepted | - | A boiler fault that SAT handles with the fault stop is a fourth full heating-off under ADR-323: the fault stop pauses... |
 | ADR-350 | Proposed | - | For a heat pump the cold cutoff takes effect only after the running CH burn has lasted 600 s; for every other heat so... |
 | ADR-352 | Proposed | - | SAT ships no 7-day curve advice in any form from 2.0.0. |

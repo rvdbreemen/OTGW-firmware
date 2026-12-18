@@ -14962,8 +14962,8 @@
       "title": "While the location opt-out is set, every place write is ignored on every path, and only an explicit ui_locationoptout=false ends it (amends ADR-336 and ADR-318)",
       "path": "ADR-346-while-the-location-opt-out-is-set-every-place-write-is-ignored-on-every-path-and-only-an-explicit-ui-locationoptout-false-ends-it-amends-adr-336-and-adr-318.md",
       "format": "canonical",
-      "status": "Proposed",
-      "date": "2026-12-12",
+      "status": "Accepted",
+      "date": "2026-12-18",
       "decision_summary": "While uilocationoptout is true, every write of a place is ignored on every path, and only an explicit uilocationoptou...",
       "topics": [
         "location",
@@ -14992,7 +14992,7 @@
           "Ignore every place write while uilocationoptout is true, on every path, through one gate.",
           "End the opt-out only on an explicit uilocationoptout=false.",
           "Give 0,0 for both line orders when the ini holds the opt-out and a place.",
-          "Post uilocationoptout=false before the place in the web UI dialog, and restore the opt-out if a later write fails (carried by TASK-3427 AC5, web UI).",
+          "Post uilocationoptout=false before the place in the web UI dialog, and restore the opt-out if a later write fails (TASK-3427 AC5; landed in 45a0926c9, v2.js:9300-9317 locSave).",
           "Ship the firmware gate and the web UI order in the same build that goes out as a public beta or release (a build for the bench alone may go without it, named as such). With the gate and the old order (lat, lon, then uilocationoptout=fals..."
         ],
         "must_not": [
@@ -15000,12 +15000,12 @@
           "Start a weather fetch, an EVSETTING item or a device-record resync for an ignored write."
         ],
         "exceptions": [
-          "None. A settings reset or a filesystem flash removes the opt-out with every other setting; that is not a place write."
+          "A new settings.ini that is loaded (an upload followed by a reboot, settingsFileReplaced settingStuff.ino:36, or a restore over the cable) sets the opt-out to the value in that file, because readSettings() applies the file over RAM (:648-..."
         ],
         "verification": [
-          "Host test tests/testlocationsetting3341.py on the real updateSetting() (commit acc3a3948): red on the code before the change (15 of 64 failed), then 64 OK, by otgw-dev's run; it also pins that the old web UI order loses the place.",
+          "Host test tests/testlocationsetting3341.py: it pastes the real setter lines, locationPlaceBlocked() and locationChangedApply() into its own wrapper updateLocation() (:122-130, built in buildp1 :184-202), which has no fingerprint no-op ch...",
           "Not yet verified: the REST handler run, the MQTT subscribe path with a retained message, a build and a bench run (the commit says so). Bench: with the opt-out set, a retained set/ /sat/weatherlat leaves 0,0 after a reconnect and starts n...",
-          "Web UI: the locSave order is TASK-3427 AC5 (not in acc3a3948, 6f68d7ba5 or 113657f7f); a browser test of that AC shows the order and the restore on failure."
+          "Web UI: tests/webui/location-save-order-3427.test.mjs runs the real locSave() against a fake device that models this rule and shows the order and the restore on failure; run on origin/dev 557eb6853 on 2026-12-18: 13 tests, 13 pass, 0 fai..."
         ]
       },
       "scope": {
