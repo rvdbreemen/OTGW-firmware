@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-18T13:23:00Z'
-updated_date: '2026-12-18T13:29:00Z'
+updated_date: '2026-12-18T18:33:00Z'
 labels:
   - sat
   - self-tune
@@ -43,4 +43,6 @@ noise 0.4: const 28.8|19.4|1.83|0.09|0.082|1|0 ; 20/17 none 130.6|91.2|1.91|0.22
 
 AC1 reading: noise floor = the constant-target rows (0.2 C: ~4 steps, sd 0.01; 0.4 C: ~29 steps, sd 0.08). A 3 K night setback without a gate makes the tuner hunt +-0.2 around the true value (1.6 <-> 1.8 <-> 2.0): 130-186 steps and 90-133 sign flips in 120 days at every noise level, tail sd 0.08-0.13, i.e. far above the floor. Cause (20-day trace): the morning recovery 17 -> 20 C drives the PI flow far above the curve, so the morning part pm reads +5 to +11 K while the night part pn is negative; E is biased and the reasons alternate parts_disagree / phases_agree. A 1.5 K setback only hunts once noise is present (54-75 steps). The gate (both directions, 2 h) brings every schedule back to the constant-target floor (4-5 steps at 0.2 C, 24-26 at 0.4 C) at a cost of 25-36 % of the hours; 4 h adds nothing over 2 h. A down-only gate is worse than no gate under noise (47-67 steps). Resetting the PI integral on a target change (what satResetControlState() does in the firmware, SATcontrol.ino:2293/3746) does not remove the hunting; it makes it worse (184-235 steps, final 1.94-2.00), and the gate still fixes it, so the result is not an artefact of the fixture PI keeping its integral.
 AC1 deviations and limits: schedule 20/17 instead of 21/17 (same 3 K step) and the gate closes on every target change, not only on >= 0.5 C (all schedule steps here are >= 1.5 K, so the threshold does not change these runs). One plant model, the fixture PI instead of the firmware PID, flame state approximated by the flow floor, synthetic gaussian noise; no field data (AC2 open). The gate's 25-36 % hour cost lengthens time to within 0.2 by about one day. Test run: Ran 2 tests in 51.4 s, OK.
+
+AC3 draft written 2026-12-18: docs/sat/research/2026-12-18-settle-gate-question-draft.md (entries 302-306, 585, 586/589, 591, 423 and ADR-228/230/320 checked against their ADR citations; the register itself was not reachable in this session, so the coordinator checks it). Options A no gate, B gate both directions 2 h and 0.3 C, C downward only; recommendation B. Handed to the coordinator session 'The boss' for the register check and open-questions.md. AC3 stays open until the coordinator confirms it is queued.
 <!-- SECTION:NOTES:END -->
