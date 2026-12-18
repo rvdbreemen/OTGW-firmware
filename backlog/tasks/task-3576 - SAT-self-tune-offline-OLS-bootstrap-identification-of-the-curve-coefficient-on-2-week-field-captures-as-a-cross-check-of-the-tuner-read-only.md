@@ -1,11 +1,12 @@
 ---
-id: TASK-3573
+id: TASK-3576
 title: >-
   SAT self-tune: offline OLS + bootstrap identification of the curve coefficient
   on 2+ week field captures, as a cross-check of the tuner (read-only)
 status: To Do
 assignee: []
-created_date: '2026-12-18T12:34:00Z'
+created_date: '2026-12-18T13:23:00Z'
+updated_date: '2026-12-18T13:24:00Z'
 labels:
   - sat
   - self-tune
@@ -13,7 +14,7 @@ labels:
 dependencies:
   - TASK-3508
 priority: low
-ordinal: 1467000
+ordinal: 1469000
 ---
 
 ## Description
@@ -29,3 +30,9 @@ TASK-1883 built an exploratory offline identification (docs/sat/research/heat-lo
 - [ ] #3 Per unit the identified coefficient compared with the self-tune coefficient path (step history / sat/curve_tune MQTT): inside or outside the interval, and whether the interval is narrow enough (target: half-width <= 0.2, the tuner's band tolerance) to judge the tuner at all
 - [ ] #4 If useful, wired into the analyze-capture pipeline as an optional exploratory section; no firmware change in this task (an on-device estimate would be a separate task and decision)
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Renumbered from TASK-3573 on 2026-12-18: dev gave TASK-3573 to another task in the same hour (the id collision of parallel lanes); PR rvdbreemen/OTGW-firmware#724 still names TASK-3573.
+<!-- SECTION:NOTES:END -->

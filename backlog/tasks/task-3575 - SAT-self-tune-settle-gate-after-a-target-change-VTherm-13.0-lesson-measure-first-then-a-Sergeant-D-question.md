@@ -1,18 +1,20 @@
 ---
-id: TASK-3572
+id: TASK-3575
 title: >-
   SAT self-tune: settle gate after a target change (VTherm 13.0 lesson), measure
   first, then a Sergeant D question
-status: To Do
-assignee: []
-created_date: '2026-12-18T12:34:00Z'
+status: In Progress
+assignee:
+  - '@claude'
+created_date: '2026-12-18T13:23:00Z'
+updated_date: '2026-12-18T13:23:00Z'
 labels:
   - sat
   - self-tune
   - research
 dependencies: []
 priority: low
-ordinal: 1466000
+ordinal: 1468000
 ---
 
 ## Description
@@ -28,3 +30,9 @@ VTherm 13.0.0-alpha1 auto-TPI does not learn until about 3 x the cycle time has 
 - [ ] #3 Question drafted for Sergeant D naming entries 306 and the ADR-228/230/320 entries and whether each agrees; options (A no gate, the phase split covers it; B gate as above; C gate only on downward steps), each with consequence, file:line and the simulation numbers; handed to the coordinator for the register check and open-questions.md
 - [ ] #4 Answer (or SD-AUTO after 24 h) recorded in the register before any implementation; if B or C: new exclusion reason with its per-reason counter, host test, docs/api update, bench soak line
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Renumbered from TASK-3572 on 2026-12-18: dev gave TASK-3572 to another task in the same hour (the id collision of parallel lanes); PR rvdbreemen/OTGW-firmware#724 still names TASK-3572.
+<!-- SECTION:NOTES:END -->
