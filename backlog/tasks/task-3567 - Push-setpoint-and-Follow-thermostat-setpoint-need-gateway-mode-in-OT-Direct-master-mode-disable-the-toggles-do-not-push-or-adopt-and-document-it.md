@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-18T09:17:06Z'
-updated_date: '2026-12-18T09:34:35Z'
+updated_date: '2026-12-18T09:54:14Z'
 labels:
   - docs
   - sat
@@ -51,4 +51,6 @@ Scope widened 2026-12-18 10:33 by the coordinator, under Robert's rule (interact
 Plan (otgw-poc-dev), nothing coded yet. Step 1, tests first: a host test that drives the existing pure functions and the push gate with a master-mode flag, red on current code: TC= is enqueued (SATcontrol.ino:9486-9487, boot :4669), satPushRefusedDecide reports refused after 300 s (:2505-2512, called from satOnThermostatSetpoint :2541), a thermostat setpoint change is adopted (:2523-2531). Step 2, firmware: one helper that says whether the thermostat is served (false only in OT-Direct master mode; IS_MASTER_MODE is defined at OTDirect.ino:145, the single translation unit sees it in SATcontrol.ino). Use it at the three places: the push gate (treat as push off without changing settings.sat.bPushSetpoint), satOnThermostatSetpoint (active=false, push_refused false), and the boot push. Step 3, UI: the toggles and satPushRefused (v2.js:8449) read the mode from the existing otdmode field and disable with the hint; i18n key for the hint. Step 4, docs and help text.
 
 Open question for the coordinator (not decided): if a TC= override is already active when the unit is switched from gateway to master mode, the master-mode state machine (OTDirect.ino:3359-3373) keeps writing MsgID 16 and 100. The gate stops new pushes, but an active override stays until TC=0 or a mode switch clears it. Proposal: SAT sends TC=0 once on entering master mode if its own push is the owner (_sat_tcPushed), not touching a user-set TC=.
+
+Coordinator decision 2026-12-18 10:51 on the open question: yes, SAT sends TC=0 once on entering OT-Direct master mode, only when its own push owns the override (_sat_tcPushed, SATcontrol.ino:931); a user-set TC= is not touched. Added to the plan as step 2b: the firmware gate also releases SAT's own TC= once on the gateway-to-master edge. Red-first test: gateway mode, SAT pushed TC=21.0 (_sat_tcPushed true), mode switches to master: on current code no TC=0 is enqueued (and the override keeps writing MsgID 16 and 100); after the fix exactly one TC=0 is enqueued, and none when _sat_tcPushed is false (user TC=) and none on a second master tick.
 <!-- SECTION:NOTES:END -->
