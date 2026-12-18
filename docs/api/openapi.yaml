@@ -858,7 +858,7 @@ paths:
                         description: Human-readable board name
                       hardware_type:
                         type: string
-                        description: 'Board codepath token ("otgw32", "esp8266", "esp32-classic")'
+                        description: 'Board codepath token ("otgw32", "otgw-classic", "diyless-s3mini" (ADR-357), "esp8266", "esp32-classic")'
                       has_output_pin:
                         type: boolean
                         description: 'false on the OTGW32 (no pad for the GPIO output, TASK-3120): hide the GPIO outputs group; absent on older firmware means shown'

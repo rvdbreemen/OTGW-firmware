@@ -281,5 +281,38 @@ static void ledcDetach(uint8_t) {}
         probe = branch.find("probeProImu()")
         self.assertTrue(0 <= probe < rst, "the Pro probe must run before the reset pin is bound")
 
+    # ---- Codex P2 (comment 4971449655): hardware identity, ADR-357 decision 6 --------------------------------
+    def hw_type(self, mode, board_mode):
+        h = read("OTGW-firmware.h")
+        fn = statics(cut(h, "inline const __FlashStringHelper* hardwareTypeName()"))
+        pre = r"""#include <cstdio>
+#define HAS_RUNTIME_HW_DETECT 1
+struct __FlashStringHelper;
+#define F(s) reinterpret_cast<const __FlashStringHelper*>(s)
+enum HwMode { HW_MODE_UNKNOWN, HW_MODE_PIC, HW_MODE_OT_DIRECT, HW_MODE_DEGRADED };
+struct { struct { HwMode eMode; bool bDiyless; } hw; } state;
+"""
+        main = (f"int main(){{ state.hw.eMode={mode}; state.hw.bDiyless={'true' if board_mode == 4 else 'false'};"
+                " std::printf(\"%s\\n\", (const char*)hardwareTypeName()); }")
+        return compile_run(pre + fn + "\n" + main).strip()
+
+    def test_hardware_type_diyless(self):
+        self.assertEqual(self.hw_type("HW_MODE_OT_DIRECT", 4), "diyless-s3mini")
+
+    def test_hardware_type_controls(self):
+        self.assertEqual(self.hw_type("HW_MODE_OT_DIRECT", 0), "otgw32")
+        self.assertEqual(self.hw_type("HW_MODE_OT_DIRECT", 2), "otgw32")
+        self.assertEqual(self.hw_type("HW_MODE_PIC", 1), "otgw-classic")
+        self.assertEqual(self.hw_type("HW_MODE_PIC", 4), "otgw-classic")   # a DIYLESS setting on a Classic with a PIC
+
+    def test_diyless_flag_set_only_on_the_diyless_start(self):
+        # Source gate: bDiyless is set once, in the boardmode 4 branch, right before its initOTDirect().
+        s = self.setup_src()
+        sets = [m.start() for m in re.finditer(r"state\.hw\.bDiyless\s*=\s*true", s)]
+        self.assertEqual(len(sets), 1)
+        nxt = s.find("initOTDirect();", sets[0])
+        self.assertTrue(0 < nxt - sets[0] < 200)
+        self.assertGreater(sets[0], s.find("else if (!isDiylessModulePossible())"))
+
 if __name__ == "__main__":
     sys.exit(unittest.main())

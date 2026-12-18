@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.ino
-**  Version  : v2.0.0-beta.656
+**  Version  : v2.0.0-beta.657
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -486,6 +486,7 @@ void setup() {
       doRestart("DIYLESS board mode on a module that is not a LOLIN S3 Mini: back to auto");
     } else {
       OTGWSerial.end();          // tear down UART0 before OT-Direct (ADR-125)
+      state.hw.bDiyless = true;  // TASK-3531: identity slug diyless-s3mini (ADR-357 decision 6)
       initOTDirect();
       SetupDebugln(F("Board mode: DIYLESS shields on LOLIN S3 Mini (no PIC found, OT-Direct on the DIYLESS pins)"));
     }

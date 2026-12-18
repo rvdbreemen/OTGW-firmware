@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.h
-**  Version  : v2.0.0-beta.656
+**  Version  : v2.0.0-beta.657
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -813,14 +813,17 @@ inline const __FlashStringHelper* boardName() {
 // Returns the hardware-type slug (board class) — machine-readable. Distinct from
 // hardwareModeName() (runtime operational mode) and boardName() (display string).
 // This is the contract codepath/UI selection switches on; see ADR-113.
-// Values: "otgw-classic" (PIC) or "otgw32" (OTDirect); future "ot-thing".
+// Values: "otgw-classic" (PIC), "otgw32" (OTDirect) or "diyless-s3mini" (OTDirect on
+// the DIYLESS shields, ADR-357 decision 6); future "ot-thing".
 // On the fixed boards this is the compile-time HW_TYPE_NAME. On the combo
 // board (ADR-127 §runtime identity, amending ADR-113 §1) it follows the
 // boot-detected mode, so a combo in PIC mode advertises "otgw-classic" and in
-// OTDirect mode "otgw32".
+// OTDirect mode "otgw32". TASK-3531: state.hw.bDiyless is set where setup() starts
+// OT-Direct on the DIYLESS path (boardmode 4), and only there.
 inline const __FlashStringHelper* hardwareTypeName() {
 #if HAS_RUNTIME_HW_DETECT
-  return (state.hw.eMode == HW_MODE_PIC) ? F("otgw-classic") : F("otgw32");
+  if (state.hw.eMode == HW_MODE_PIC) return F("otgw-classic");
+  return (state.hw.eMode == HW_MODE_OT_DIRECT && state.hw.bDiyless) ? F("diyless-s3mini") : F("otgw32");
 #else
   return F(HW_TYPE_NAME);
 #endif

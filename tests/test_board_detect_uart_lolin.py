@@ -48,7 +48,7 @@ static void platformModuleName(char* b, unsigned long n) { if (n) { b[0] = 0; } 
 #define PIN_PIC_RX 1
 #define PIN_PIC_TX 2
 #define SERIAL_8N1 0
-struct HwState { bool bClassicPro = false; int eMode = 0; };
+struct HwState { bool bClassicPro = false; bool bDiyless = false; int eMode = 0; };
 struct PicState { bool bAvailable = false; };
 struct State { HwState hw; PicState pic; };
 struct Settings { int iBoardMode = 0; };

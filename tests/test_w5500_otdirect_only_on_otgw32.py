@@ -69,7 +69,7 @@ static void platformModuleName(char* b, unsigned long n) { if (n) { b[0] = 0; } 
 #define PIN_PIC_TX 2
 #define SERIAL_8N1 0
 enum { HW_MODE_UNKNOWN = 0, HW_MODE_PIC = 1, HW_MODE_OT_DIRECT = 2, HW_MODE_DEGRADED = 3 };
-struct HwState { bool bClassicPro = false; int eMode = HW_MODE_UNKNOWN; };
+struct HwState { bool bClassicPro = false; bool bDiyless = false; int eMode = HW_MODE_UNKNOWN; };
 struct PicState { bool bAvailable = false; };
 struct State { HwState hw; PicState pic; };
 struct Settings { int iBoardMode = 0; };
