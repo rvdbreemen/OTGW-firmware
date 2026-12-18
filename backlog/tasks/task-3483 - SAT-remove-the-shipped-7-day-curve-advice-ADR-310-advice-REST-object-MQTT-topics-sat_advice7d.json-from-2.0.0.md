@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-16T20:23:51Z'
-updated_date: '2026-12-16T20:25:44Z'
+updated_date: '2026-12-18T09:14:58Z'
 labels:
   - sat
   - removal
@@ -35,6 +35,8 @@ Robert, interactive 2026-12-16 around 21:1x (register entry 675, option chosen: 
 - [ ] #9 Bench on .63 by the bench-tester after an update from a build that has /sat_advice7d.json: the unit boots, no advice topic is published, no crash, the settings diff is empty, SAT self-tune progress still reports; ledger lines.
 - [ ] #10 TASK-3177 (daily SATADV log line) is closed as void by reference to this task; TASK-3238 (REST and UI surface inventory) and TASK-3237 AC2 are checked and the result noted here.
 - [ ] #11 python evaluate.py --quick shows no new FAIL; python scripts/run_tests.py is green; the firmware commit carries its own prerelease bump; the superseding ADR is Accepted by Robert before the commit lands.
+- [ ] #12 Flash script keep lists: /sat_advice7d.json is removed from MIGRATE_KEEP_FILES in flash_otgw.bat (:272) and flash_otgw.sh (:510), and tests/test_fs_update_keep.py (:92 size entry, :99 TOTAL_MAX comment and value, :165 source map) is adapted; the new TOTAL_MAX is stated in the notes
+- [ ] #13 docs/api/README.md (:1191, advice_7d in the curve_tune row) and .claude/skills/dl-remote-telemetry/SKILL.md (:180, :185) no longer name the advice; the AC1 grep also covers flash_otgw.bat, flash_otgw.sh and .claude/skills
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -45,4 +47,8 @@ File:line list at origin/dev 1c848113e (read, nothing run). SATcontrol.ino: REST
 Tests and docs: tests/test_sat_curve_advice.py (12 mentions), tests/test_sat_curve_selftune.py (4), tests/test_fs_update_keep.py (3), tests/webui/sat-tune-needs-loc-order-3179.test.mjs (1). Docs: docs/api/MQTT.md:568-570, docs/api/openapi.yaml:4835 and :5116, docs/manuals/en/ch09-api-reference.md, docs/manuals/nl/h09-api-referentie.md, docs/MANUAL.md, docs/diagnostics/sat-event-list.md, docs/sat/sat-log-format.md, docs/sat/sat-msgid-inventory.md. Release notes beta.504 and beta.522 are history and stay. ADR-310 (Accepted, decision 9 at :123 is the unbuilt 5.1.0 amendment) and ADR-331 (Accepted, advice_reset) are superseded in the advice parts by a Proposed ADR drafted by the architect.
 
 Important finding, 2026-12-16 architect: the web UI strings sat_curve_rec_insufficient/increase/decrease/hold (v2.js:1786-1789) belong to curve_recommendation (TASK-1884, hourly mean room error against twice the PID deadband; v2.js:8326-8331 reads d.curve_recommendation, SATcontrol.ino:5208), NOT to the 7-day advice. The coordinator's scope list named them; this task keeps them unless Robert says otherwise (AC3). Open: whether the advice_reset command of ADR-331 (REST POST /api/v2/sat/advice_reset and MQTT sat/advice_reset) shows up in the grep list above; the architect did not locate its handler in this read and it must be found by the implementer (grep advicereset and advice_reset over src found no match at 1c848113e except what is listed, so it may never have shipped; to be checked against ADR-331's status).
+
+2026-12-18 architect (anchors re-read at origin/dev 0e4777c24; the list above is at 1c848113e): five surfaces were not in the list above: flash_otgw.bat:272 and flash_otgw.sh:510 (MIGRATE_KEEP_FILES contains /sat_advice7d.json), docs/api/README.md:1191 (advice_7d in the curve_tune row), .claude/skills/dl-remote-telemetry/SKILL.md:180 and :185, tests/test_fs_update_keep.py:92, :99 (TOTAL_MAX raised by TASK-3163) and :165. Added as AC12 and AC13. CHANGELOG.md:268 and :276 and the release notes are history and stay.
+
+Moved anchors at 0e4777c24: REST object SATcontrol.ino:5243, topics :5860-5863 (each call ends in false = no retain), ring and file code :7511-7600 and :8077-8182, SATcurveTune.h advState :224 and types :246-263, docs/api/MQTT.md:569-571, docs/api/openapi.yaml:4862 and :5182. The curve_recommendation UI strings moved to v2.js:1791-1794 and :8358-8362 (their text starts with the words Curve advice, which is the hourly recommendation and stays). ADR-352 (Proposed, second reader pending) is the decision text.
 <!-- SECTION:NOTES:END -->
