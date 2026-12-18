@@ -4960,8 +4960,10 @@ void handleOTGW()
       outByte = OTGWSerial.read();
       serialBytesProcessed++;
       passthru[passthruLen++] = outByte;
-      if (passthruLen == sizeof(passthru)) {
-        OTGWstream.write(passthru, passthruLen);
+      // TASK-3444 (GH #715): cut the chunk at every line end so writeWholeLines() can drop a
+      // whole line for a client whose TCP buffer is full instead of cutting it in half.
+      if (passthruLen == sizeof(passthru) || outByte == '\n') {
+        OTGWstream.writeWholeLines(passthru, passthruLen);
         forwardDiagnoseChunk(passthru, passthruLen);
         passthruLen = 0;
       }
@@ -5013,7 +5015,7 @@ void handleOTGW()
     // Flush whatever is left in the coalescing buffer; nothing may survive
     // this call (see the passthru declaration above).
     if (passthruLen > 0) {
-      OTGWstream.write(passthru, passthruLen);
+      OTGWstream.writeWholeLines(passthru, passthruLen);
       forwardDiagnoseChunk(passthru, passthruLen);
     }
   }
