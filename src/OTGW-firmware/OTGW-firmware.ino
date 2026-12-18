@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.ino
-**  Version  : v2.0.0-beta.659
+**  Version  : v2.0.0-beta.660
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -259,23 +259,31 @@ static void applyResolvedComboPins()
 }
 #endif // HAS_RUNTIME_HW_DETECT
 
-// TASK-3531: the persisted board mode, mirrored in NVS so setup() knows it before LittleFS and readSettings(). The
-// early Pro IMU probe (GPIO 11/12) and the 0x26 disarm (GPIO 35/36) run before the settings are read; on a DIYLESS
-// board (boardmode 4) those pins are the OpenTherm shield lines, so a hint of 4 skips them. A stale hint is safe:
-// after readSettings() setup() runs the skipped steps when the real mode is not 4. 0xFF = no hint yet.
+// TASK-3531, reworked in TASK-3537: the persisted board mode, mirrored in RTC memory so setup() knows it before
+// LittleFS and readSettings(). The early Pro IMU probe (GPIO 11/12) and the 0x26 disarm (GPIO 35/36) run before the
+// settings are read; on a DIYLESS board (boardmode 4) those pins are the OpenTherm shield lines, so a hint of 4 skips
+// them. A stale hint is safe: after readSettings() setup() runs the skipped steps when the real mode is not 4.
+// 0xFF = no hint (power-on, or no record yet): the early block then runs once, as it did before TASK-3531.
+// NOT NVS: the first version (Preferences.begin("otgw-board") at the top of setup()) kept an OTGW32 off the network on
+// the bench (.76, beta.655: silent, no AP, no panic; the same build without that early open boots). An early flash
+// access has hung setup() before (TASK-1919, see LittleFS.begin() below), so the boot path has no flash access here:
+// RTC_NOINIT keeps its content over a software, panic and watchdog reset and is garbage after power-on, hence the
+// magic word (pattern of g_rtcRebootReason, helperStuff.ino). ADR-239: the record is outside the first 32 bytes of RTC
+// slow memory (scripts/check_rtc_layout.py). Pinned by tests/test_board_hint_no_nvs_3537.py.
+// [board-hint:begin]
+#define BOARD_HINT_MAGIC 0x42484E54UL   // "BHNT"
+struct BoardHintRtc { uint32_t magic; uint8_t mode; };
+static RTC_NOINIT_ATTR BoardHintRtc g_rtcBoardHint;
 uint8_t bootBoardModeHint() {
-  Preferences prefs;
-  if (!prefs.begin("otgw-board", true)) return 0xFF;
-  const uint8_t m = prefs.getUChar("mode", 0xFF);
-  prefs.end();
-  return m;
+  if (g_rtcBoardHint.magic != BOARD_HINT_MAGIC || g_rtcBoardHint.mode > 4) return 0xFF;
+  return g_rtcBoardHint.mode;
 }
 void storeBoardModeHint(uint8_t mode) {
-  Preferences prefs;
-  if (!prefs.begin("otgw-board", false)) return;
-  if (prefs.getUChar("mode", 0xFF) != mode) prefs.putUChar("mode", mode);
-  prefs.end();
+  if (mode > 4) { g_rtcBoardHint.magic = 0; return; }   // not a board mode: no hint
+  g_rtcBoardHint.mode = mode;
+  g_rtcBoardHint.magic = BOARD_HINT_MAGIC;
 }
+// [board-hint:end]
 
 //=====================================================================
 void setup() {
