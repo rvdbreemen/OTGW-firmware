@@ -3,11 +3,11 @@ id: TASK-3571
 title: >-
   Master mode: Push setpoint and Follow thermostat setpoint work in OT-Direct
   master mode (thermostat as setpoint dial)
-status: To Do
+status: In Progress
 assignee:
   - otgw-poc-dev
 created_date: '2026-12-18T10:28:53Z'
-updated_date: '2026-12-18T11:34:38Z'
+updated_date: '2026-12-18T11:38:42Z'
 labels:
   - ot-direct
   - sat
@@ -49,4 +49,12 @@ MsgID 9 (TrOverride) and 16: the remote-override answer otdRemoteOverrideReply (
 What the proposal would need (not designed): a master-mode reply for ID 9 that carries the SAT setpoint (like otdRemoteOverrideReply does in gateway mode), and the follow path (satOnThermostatSetpoint, called from OTGW-Core.ino for a thermostat WRITE of ID 16) kept active in master mode. TASK-3567 switches both off in master mode and disables the two toggles with the hint 'Needs gateway mode'; this task would revert that for master mode. Needs Robert's decision and a design check against the OpenTherm specification (5.3.9, 5.3.10) first.
 
 2026-12-18 otgw-architect, on the coordinator's order (12:32 and 12:33). DECISION CHANGED, work moved here from TASK-3567 (closed as superseded). Robert, Discord #beta-testing 1583441988760633539: "I agree with this. Let's keep the follow option and push option. Follow his suggestion." and interactive in the coordinator CLI 12:29: "2.0.0: opties werken in master". This replaces his 10:13 and 11:22 decisions quoted above (master mode ignores the thermostat completely): they no longer apply, the task is no longer only a proposal, the label needs-maintainer-ok is removed because Robert released it, milestone 2.0.0, priority high, assignee otgw-poc-dev. Scope from otgw-poc-dev (12:33): (a) master mode READ 9 and 100 answered via otdRemoteOverrideReply like gateway mode; (b) TC= in master answer state only while a thermostat is served, else today's 16 and 100 write; (c) onThermostatMsgID16 release rule in the master WRITE 16 branch; (d) Follow proven by a test, the path is already live; (e) the grey-out code is not shipped. The ACs below carry these points plus the ADR (point b), the Opus review and the bench.
+
+2026-12-18 otgw-poc-dev, lane wt-poc-3571 (branch lane/poc-3571-master-push-follow, local only). Shared write-cache for MsgID 16 in master mode, from code reading, NOT verified on hardware: TC= in master calls enqueueWriteCommand(16) which does updateWriteCache(16, TC value) and setOverride (OTDirect.ino enqueueWriteCommand, :3112-3128 at 3a90807fc), and the thermostat's own WRITE 16 does updateWriteCache(16, thermostat value) in handleMasterModeSlaveFrame (:3764). One slot, two writers, and the scheduler refreshes whatever is in it: probable cause of the 21.0 / 16.0 alternation on the boiler in the berserker capture. Open point (b) of this task removes the TC= write while a thermostat is served.
+
+PIC parity of the no-override reply (host test a4, master READ 9 with a boiler Unknown-DataID answers READ_ACK 0): other-projects/otgw-6.8/gateway.asm:2941-2945 MessageID9: on a response, if OverrideReq is set go to MsgID9Change; else if MsgUnknown (byte1 bit 5, defined at :298: Data-Invalid or Unknown-DataID) go to MsgID9Change; else return (boiler READ_ACK passes). MsgID9Change (:2946-2952) turns the message into an acknowledgement with the data bytes setpoint1/setpoint2, or 0 when OverrideClr. MessageID100 :3293-3299 has the same shape (OverrideReq or MsgUnknown to MsgID100Change, which acks with the RemOverrideFunc flags). Our gateway-mode helper otdRemoteOverrideReply (OTDirect.ino:1964, TASK-1718) already implements this; master mode now calls the same helper.
+
+RED then GREEN, host test tests/test_otd_master_override_3571.py (real buildOTResponse, otdRemoteOverrideReply block and handleMasterModeSlaveFrame cut from OTDirect.ino against stubs). RED on origin/dev ffb8800da: Ran 10, failures 6 (a1 READ 9 with active TC=21.0 answered Unknown-DataID instead of READ_ACK 0x1500; a2 override must beat a boiler value; a3 READ 100 got Data-Invalid instead of the flags; a4 no override and boiler Unknown gave Unknown instead of READ_ACK 0; a5 clear-pending answer; c1 thermostat WRITE 16 does not call onThermostatMsgID16), 4 green controls. GREEN with the first fix (a: master READ branch passes through otdRemoteOverrideReply and sets bMsgId9Answered as replyToThermostat does; c: master WRITE 16 calls onThermostatMsgID16): Ran 10, OK. Not covered by that host test: part b (TC= boiler write), the real bus timing, a real thermostat. Logs are local (OTGW-field-data/_comms/task-3567).
+
+Superseded work kept, not pushed: TASK-3567 as built (grey-out: SAT satThermostatServed gate, TC=0 on the gateway-to-master edge, UI toggles disabled with 'Needs gateway mode', i18n key in nl, de, el) is on lane/poc-3567-master-thermostat in worktree wt-poc-3567 (uncommitted) and as a patch in OTGW-field-data/_comms/task-3567/grey-out-branch_wt-poc-3567.patch.
 <!-- SECTION:NOTES:END -->
