@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-18T08:30:52Z'
-updated_date: '2026-12-18T09:26:01Z'
+updated_date: '2026-12-18T11:50:41Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -28,8 +28,8 @@ Class A (SAT control behaviour). HOLD 2026-12-18 09:45: see the note. Register e
 - [ ] #2 Same host tests green on the fix: floor = the higher of the cold setpoint and the user minimum start (interpretation 2 of entry 680); PWM OFF and fault stop keep 10; entry 263 intact except that a previous CS below that floor is lifted; no change after the flame lights
 - [ ] #3 All tests/test_sat_*.py run one at a time, python evaluate.py --quick, and the full python scripts/run_tests.py (CPU permitting); the final summary says what ran
 - [ ] #4 Opus refute review that reads the full bodies of entries 560, 561, 592, 596, 619, 640, 672, 676, 677, 680 and also 263, 265, 678 and ADR-332, and reports conflicts; an unnamed conflict is a finding
-- [ ] #5 Before merge: ADR-332 (Must Not at :181, also :60 and :196) is amended or superseded by an ADR that Robert accepts, and docs/sat/firmware-sat-spec.md:3786 and the ADR-332 branch table are updated
-- [ ] #6 Evidence per AC in the final summary, including what was NOT verified (bench, field)
+- [ ] #5 Evidence per AC in the final summary, including what was NOT verified (bench, field)
+- [ ] #6 ADR-359 is Accepted (it amends ADR-332 through its related list; the Accepted ADR-332 text stays as history) and the docs/sat/firmware-sat-spec.md edits (:1668 and :3786; :1694 left on purpose, it describes thermo-nova) are in the TASK-3563 commit
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -46,4 +46,8 @@ Prep 2026-12-18 10:24 (clock from the laptop), nothing committed: the 4 failures
 Sim table, PWM no-return start-up situation, previous CS 18, the real satApplyPWM compiled by the host harness (WSL, tests/test_sat_cold_floor_no_return_3563.py build_pwm), protection on, flame off, request 40. OLD origin/dev a8c046adc: CS 18.0 in all four cases. NEW lane: radiator (cold 28.2) user 22 -> 28.2, user 30 -> 30.0; underfloor (cold 22.0) user 22 -> 22.0, user 30 -> 30.0; the stored previous CS (carry) stays 18.0 in all four, so the floor ends at flame-on (entry 596). The continuous situation is covered by the tests: request 50, user 22/55/80 gives 50/55/75 (harness ceiling 75); old code 50 for all.
 
 Spec lines edited in the lane (uncommitted): docs/sat/firmware-sat-spec.md :1668 (the no-return start-up window is now lifted before the flame to the pre-flame floor, TASK-3563, ADR-359) and :3786 (branch (1) no longer unfloored). :1694 left as it is: it describes thermo-nova behaviour, not our floor (coordinator agreed). ADR-359 (Robert accepted interpretation 2 at 10:20, interactive, via the coordinator) replaces the HOLD once its commit with the register pointer is on origin/dev; the lane is then rebased and a push slot requested.
+
+Bench 2026-12-18 (bench-tester, via the coordinator): boot canary on build 2.0.0-beta.661+f131367 on the OTGW32 bench unit without a boiler: PASS (OTA, bootcount 11 to 13, crashlog empty, settings diff empty). The behaviour step was cancelled by the coordinator: that unit has no boiler and so no MsgID 28 source, so the no-return start-up window cannot be produced there. The behaviour AC is met by host test under Robert's rule of 2026-12-17 09:37 (a bench AC is met by a host test). Honest limit of that evidence: the host tests are harnesses that compile the REAL functions extracted from SATcontrol.ino (satApplyPWM, satContinuousSetpoint, satPreFlameCarryFloor, satMinStartFloor) with stubs for flow, return, flame and settings; the control tick line that stores the unlifted previous CS (SATcontrol.ino _sat_carryUnfloored) is mirrored in the continuous harness, not run from the real tick. Real unit behaviour with a boiler that gives no return temperature at boot is NOT verified.
+
+Tests (WSL for the C++ harnesses): tests/test_sat_cold_floor_no_return_3563.py 15 tests, 7 failures on the old SATcontrol.ino (origin/dev a8c046adc), 15 OK on the change; tests/test_sat_min_start_setpoint_3269.py 37 OK after four deliberate changes (no-return PWM test 28.0 -> 28.2/35/62; no-return below-floor test 20 -> 28.2/35; continuous no-return test 50/50/50 -> 50/55/75; call-site count of satPreFlameCarryFloor 4 -> 6). All tests/test_sat_*.py one at a time in WSL: 160 files, 148 OK, 12 failed; the same 12 fail identically on clean origin/dev 4d39b764b (5 of them for a missing numpy in WSL), zero new. Full python scripts/run_tests.py on Windows on the lane (-j 4): 586 files, 581 passed, 4 failed, 0 timeout, 1 skipped, 3417 s; the 12 WSL failures do not fail on Windows. The 4 Windows failures are the same on clean origin/dev 4d39b764b (rerun there): tests/test_sat_tune_step_history_3508.py (errors=1), test/host/test_oled_before_detect.py, test/host/test_pic_led_ledc.py, test/host/test_reboot_log_reset_raw.py (TASK-3561). python evaluate.py --quick on the lane: 106 passed, 0 warnings, 0 failed, health 100 percent. Opus refute review: done before ADR-359 (blocker found and handled); the entries 560 561 592 596 619 640 672 676 677 680 and 263 265 678 plus ADR-332 were read by that reviewer, agree except the ADR-332/263 conflict which ADR-359 and entry 681 resolved.
 <!-- SECTION:NOTES:END -->

@@ -9,9 +9,9 @@ Units U1-U3 of the plan:
 U4 (the control change itself, decided by the coordinator on 2026-12-16, option A): the floor max(hold, user value) acts at exactly two pre-flame
 call sites: the PWM ON hold before the flame (satApplyPWM) and the continuous start hold before the flame (satContinuousSetpoint). It is
 never applied inside satPwmFlameOffHold() and never stored in the hold variables, so the floor ends at flame-on (entries 596, 619, 640).
-The branches that keep the previous CS (the entry-263 no-return start-up window in PWM and in continuous mode, the PWM ON phase with
-overshoot protection off) are NOT floored; the question for Sergeant D is queued in docs/sat/decisions/open-questions.md. A test per
-untouched branch proves the previous CS is still returned, so the non-change is proven, not assumed.
+The PWM ON phase with overshoot protection off got the floor with entry 672 (TASK-3269). The entry-263 no-return start-up window in PWM
+and in continuous mode was NOT floored here until TASK-3563 (entry 680, 2026-12-18): those assertions changed on purpose, see the
+three tests below marked TASK-3563; tests/test_sat_cold_floor_no_return_3563.py is the full test of that change.
 
 Guards that must keep holding: the PWM OFF phase sends 10, hot water keeps the previous CS, the cold cutoff sends 10, after flame-on SAT
 sends its own value, and a user value of 22 (the default) leaves every CS as on origin/dev.
@@ -181,10 +181,11 @@ class PwmPreFlame(unittest.TestCase):
         for user in (22.0, 35.0):
             self.assertEqual(self.run_sc("dhw", user, **self.RAD)["cs"], 28.0, user)
 
-    def test_the_no_return_start_up_window_keeps_the_previous_cs_whatever_the_user_value(self):
-        # entry 263: no floor there until Sergeant D says otherwise (TASK-3269 AC7; origin/dev f23db83e5:1741, thermo-nova :392-395)
-        for user in (22.0, 35.0, 80.0):
-            self.assertEqual(self.run_sc("noreturn", user, **self.RAD)["cs"], 28.0, user)
+    def test_the_no_return_start_up_window_is_floored_by_the_cold_setpoint_and_the_user_value(self):
+        # TASK-3563 (entry 680) CHANGED this test. Before: entry 263 kept the previous CS 28.0 for every user value (TASK-3269 AC7).
+        # Now: the previous CS 28.0 is lifted to max(cold setpoint 28.2, user value), capped at the harness ceiling 62.0.
+        for user, want in ((22.0, 28.2), (35.0, 35.0), (80.0, 62.0)):
+            self.assertEqual(self.run_sc("noreturn", user, **self.RAD)["cs"], want, user)
 
     # ---- AC4 (5): the default 22 leaves every CS as on origin/dev ----
     def test_default_22_radiators_pre_flame_hold_is_the_cold_setpoint_as_before(self):
@@ -210,11 +211,11 @@ class PwmPreFlame(unittest.TestCase):
     def test_pwm_idle_without_a_flow_temperature_after_flame_on_has_no_floor(self):
         self.assertEqual(self.run_sc("noflow_low_flame", 35.0, **self.RAD)["cs"], 20.0)
 
-    def test_the_no_return_start_up_window_still_keeps_the_previous_cs_below_the_floor(self):
-        # entries 672/676/677: the no-return start-up situation stays open for Sergeant D and is NOT floored: a previous CS 20 (below cold 28.2
-        # and below the user value 35) comes back unchanged
-        for user in (22.0, 35.0):
-            self.assertEqual(self.run_sc("noreturn", user, prev=20.0, **self.RAD)["cs"], 20.0, user)
+    def test_the_no_return_start_up_window_lifts_a_previous_cs_below_the_floor(self):
+        # TASK-3563 (entry 680) CHANGED this test. Before (entries 672/676/677): the situation was open and a previous CS 20 came back unchanged.
+        # Now: 20 is below cold 28.2 and below the user value 35, so the floor max(28.2, user) is sent
+        for user, want in ((22.0, 28.2), (35.0, 35.0)):
+            self.assertEqual(self.run_sc("noreturn", user, prev=20.0, **self.RAD)["cs"], want, user)
 
     def test_pwm_on_without_overshoot_protection_lifts_a_previous_cs_below_the_floor(self):
         # previous CS 20 is below the cold setpoint 28.2 and the user value 35: floored to max(28.2, user)
@@ -277,13 +278,14 @@ class ContinuousPreFlame(unittest.TestCase):
         for user in (22.0, 55.0, 80.0):
             self.assertEqual(self.run_cs(user, 5)[35], 50.0, user)
 
-    def test_continuous_no_return_start_up_window_is_not_floored(self):
-        # option A: SATcontrol.ino origin/dev f23db83e5:2633 (entry 263) hands the previous CS / request to satApplyContinuous() with no hold;
-        # a floor at 80 would lift it, so 50 for every user value is the proof that it is not floored
-        for user in (22.0, 55.0, 80.0):
+    def test_continuous_no_return_start_up_window_is_floored_before_the_flame(self):
+        # TASK-3563 (entry 680) CHANGED this test. Before (option A, entry 263): the request 50 came back for every user value, as the proof that
+        # it was not floored. Now: the pre-flame floor max(cold setpoint, user value) applies; the request 50 is lifted by 55, and 80 is capped
+        # at the harness ceiling 75; the default 22 changes nothing.
+        for user, want in ((22.0, 50.0), (55.0, 55.0), (80.0, 75.0)):
             cs = self.run_cs(user, 7)
-            self.assertEqual(cs[0], 50.0, user)
-            self.assertEqual(cs[25], 50.0, user)
+            self.assertEqual(cs[0], want, user)
+            self.assertEqual(cs[25], want, user)
 
     def test_continuous_hot_water_keeps_the_request_whatever_the_user_value(self):
         for user in (22.0, 55.0):
@@ -462,7 +464,8 @@ class SettingPlumbing(unittest.TestCase):
         self.assertIn("if (floorCs < settings.sat.fMinStartSetpoint) floorCs = settings.sat.fMinStartSetpoint;", non_plumbing[1])
         calls = re.findall(r"satMinStartFloor\(", body)
         self.assertEqual(len(calls), 3, "one definition and two call sites expected")
-        self.assertEqual(len(re.findall(r"satPreFlameCarryFloor\(", body)), 4, "one definition and three call sites expected")
+        # TASK-3563 (entry 680) CHANGED the count from 4 to 6: the two no-return start-up situations (PWM ON, continuous) are two more call sites
+        self.assertEqual(len(re.findall(r"satPreFlameCarryFloor\(", body)), 6, "one definition and five call sites expected")
         self.assertNotIn("satPreFlameCarryFloor", body[body.index("static float satPwmFlameOffHold("):][:body[body.index("static float satPwmFlameOffHold("):].index("\n}\n")])
         hold = body[body.index("static float satPwmFlameOffHold("):]
         hold = hold[:hold.index("\n}\n")]
