@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-17T21:53:40Z'
-updated_date: '2026-12-17T23:22:23Z'
+updated_date: '2026-12-18T00:24:06Z'
 labels:
   - combo
   - hardware
@@ -38,4 +38,6 @@ Implemented (beta.649): boards.h BOARD_CAP_* bits, struct BoardProfile and kBoar
 2026-12-17 22:28 UTC: cloud build fixed (environment only: PyPI platformio 6.1.18 in the penv, proxy CA appended to the penv certifi bundle; buglog bug-237). ./build.sh exit 0 for 2.0.0-beta.649+df04f34 (code identical to d3d57a9 plus notes): esp32-combo app 2309763 of 2424832 B (95.3%), RAM 146044 B (44.6%); safeboot 931231 of 983040 B (94.7%). Artifact /home/user/OTGW-build-archive/2.0.0-beta.649+df04f34.zip (cloud container, not reachable from the bench laptop: the bench-tester rebuilds the same githash with build.bat). Still open: bench regression OTGW32 + Classic.
 
 2026-12-17: after the merge with dev, our TASK-3520/3521/3522 are renumbered to TASK-3528/3529/3530 and ADR-354 (DIYLESS) to ADR-357; dev created its own TASK-3520..3522 and ADR-354..356. Earlier text and commits in this task use the old ids.
+
+2026-12-18 host evidence (equivalence): tests/test_board_profile_equivalence.py cuts activeI2cSda/Scl, activeButton, activeLed1/2, boardHasOutputPin and the [board-pin-reserved] block from the real OTGW-firmware.h and compiles them with the real combo boards.h. Golden data = output of the same harness on the pre-table code 2f0050c (parent of d3d57a9). Result: OK on current code, OK on 2f0050c (OTGW_FIRMWARE_H/OTGW_BOARDS_H pointed at the old copies), FAIL on a mutation (PIN_CLASSIC_PRO_LED2 41->42: map 2 led 14/42 != 14/41). So maps 0-2 (OTGW32, Classic S3 Mini, Classic Pro) keep identical I2C, button, LED, output and reserved pins (GPIO 0..48). Not covered: real pin drive on hardware; AC#1 (bench regression OTGW32 + Classic) stays open, requested from the coordinator.
 <!-- SECTION:NOTES:END -->
