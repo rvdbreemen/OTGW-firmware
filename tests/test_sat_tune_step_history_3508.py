@@ -28,7 +28,20 @@ import test_sat_curve_selftune as base  # noqa: E402  (STUBS, MAIN, extract(), b
 
 REPO = Path(__file__).resolve().parent.parent
 INO_REL = "src/OTGW-firmware/SATcontrol.ino"
-OLD_REV = os.environ.get("OTGW_3508_OLD_REV", "origin/dev")
+def _pre_3508_rev():
+    """The commit just before TASK-3508 added the step history (first commit that adds satTuneHistAdd, then its parent).
+    Pinned this way since TASK-3508 is on dev: a moving ref such as origin/dev already has it (TASK-3572 rename: the test
+    failed on clean dev with 'origin/dev already has TASK-3508'). None in a shallow clone that lacks that history."""
+    r = subprocess.run(["git", "-C", str(REPO), "log", "--format=%H", "-S", "satTuneHistAdd", "--reverse", "HEAD", "--",
+                        INO_REL], capture_output=True, text=True)
+    first = r.stdout.split()[0] if r.returncode == 0 and r.stdout.split() else None
+    if not first:
+        return None
+    r = subprocess.run(["git", "-C", str(REPO), "rev-parse", "--verify", "--quiet", f"{first}^"], capture_output=True, text=True)
+    return r.stdout.strip() or None
+
+
+OLD_REV = os.environ.get("OTGW_3508_OLD_REV") or _pre_3508_rev()
 
 
 def hours(sig, n, start=0, shape=17.4):
@@ -43,6 +56,8 @@ def old_source():
     p = os.environ.get("OTGW_SAT_INO_OLD")
     if p:
         return Path(p).read_text(encoding="utf-8")
+    if not OLD_REV:
+        return None
     r = subprocess.run(["git", "-C", str(REPO), "show", f"{OLD_REV}:{INO_REL}"], capture_output=True, text=True)
     return r.stdout if r.returncode == 0 else None
 
@@ -254,9 +269,10 @@ class Confidence(Base):
         self.assertEqual(c[-1], "SATTUNEC band_hours=1 settled=0.02 stable=1.00 confidence=0.02")
 
 
-@unittest.skipIf(old_source() is None, f"no {OLD_REV} version of SATcontrol.ino")
+@unittest.skipIf(old_source() is None, f"no pre-TASK-3508 version of SATcontrol.ino (rev {OLD_REV}; shallow clone?)")
 class NoBehaviourChange(Base):
-    """AC2: identical tuner decisions and output with and without the diagnostics."""
+    """AC2: identical tuner decisions and output with and without the diagnostics, against the commit before TASK-3508.
+    A later deliberate change of the tuner's decisions makes this fail: then retire the scenario or move OTGW_3508_OLD_REV."""
 
     @classmethod
     def setUpClass(cls):

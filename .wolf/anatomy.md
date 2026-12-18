@@ -1,7 +1,7 @@
 # anatomy.md
 
-> Auto-maintained by OpenWolf. Last scanned: 2026-12-18T07:13:51.146Z
-> Files: 183 tracked | Anatomy hits: 0 | Misses: 0
+> Auto-maintained by OpenWolf. Last scanned: 2026-12-18T18:33:09.212Z
+> Files: 185 tracked | Anatomy hits: 0 | Misses: 0
 
 ## ../../../../AppData/Local/Temp/
 
@@ -996,6 +996,10 @@
 - `open-questions.md` — Open questions for Sergeant D (~27186 tok)
 - `vtherm-comparison-2026-11-13.md` — Versatile Thermostat compared with SAT: what we can learn (2026-11-13) (~2320 tok)
 
+## docs/sat/questions/
+
+- `2026-12-18-settle-gate-question-draft.md` — Draft question for Sergeant D: settle gate after a target change (TASK-3575 AC3) (~1144 tok)
+
 ## scripts/
 
 - `efuse_check.py` — TASK-3529 AC#1: compare a unit's `espefuse summary` with what the firmware reports in /api/v2/device (~1424 tok)
@@ -1039,6 +1043,7 @@
 - `test_platform_module_kind.py` — TASK-3521 (ADR-354 item 8): the ESP32-S3 module type comes from eFuse, not from the flash and PSRAM (~1907 tok)
 - `test_ps_summary_f88_overflow.py` — TASK-3114: a PS=1 summary f8.8 field must never write past valueBuf[12] in publishPSSummaryFieldValu (~1670 tok)
 - `test_sat_tune_step_history_3508.py` — TASK-3508: step history and same-direction run counter of the SAT heating curve self-tune (diagnosti (~4418 tok)
+- `test_sat_tuner_settle_gate_3575.py` — TASK-3575: does a setpoint schedule bias the SAT curve self-tune, and would a VTherm-style settle ga (~2254 tok)
 
 ## tests/fixtures/
 

@@ -14,6 +14,7 @@
 - 2026-11-14 coordinator rules for pushes to origin/dev from the cloud session (TASK-1862): commit locally, push at most once per hour as one batch; before a push check that origin/dev has no commit changing src/OTGW-firmware/version.h in the last 5 minutes (unsure: wait 15 min, check again); touch only docs/diagnostics/ and backlog/tasks/task-1862*; rebase onto origin/dev just before the push, never force-push; after the push write one line with the commit range in TASK-1862's notes. Reason: shared dev, a build zip's githash must equal dev HEAD.
 
 ## Key Learnings
+- 2026-12-18: On Linux with glibc >= 2.38 (cloud container: glibc 2.39), ~23 host tests fail in compile_cpp with "strlcpy declared extern and later static": the fixtures define their own static strlcpy. This comes from the environment, not from the change under test; compare with the same run on clean dev before you blame your diff.
 - Branch task/ADR ids collide with dev when a branch stays open: before merging dev, compare `git ls-tree origin/dev backlog/tasks` and docs/adr numbers; the task-id commit hook refuses duplicate ids, so renumbering must happen inside the merge commit (recreate via backlog CLI, git rm the old file) (2026-12-17, PR 721).
 - Never `git stash` during an unfinished merge: it drops MERGE_HEAD. Baseline comparisons go in a separate worktree (2026-12-17).
 - tests/webui page tests: OTGW_SHOT is a file-name PREFIX (writes <prefix>-<name>.png), not a directory; passing a directory leaves old screenshots in place and you review a stale image (2026-12-17, TASK-3566).
