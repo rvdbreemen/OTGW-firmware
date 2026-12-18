@@ -3,15 +3,16 @@ id: TASK-3567
 title: >-
   Push setpoint and Follow thermostat setpoint need gateway mode: in OT-Direct
   master mode disable the toggles, do not push or adopt, and document it
-status: To Do
+status: Done
 assignee: []
 created_date: '2026-12-18T09:17:06Z'
-updated_date: '2026-12-18T09:54:14Z'
+updated_date: '2026-12-18T11:33:24Z'
 labels:
   - docs
   - sat
   - ot-direct
   - webui
+  - wontfix
 milestone: 2.0.0
 dependencies: []
 priority: medium
@@ -53,4 +54,22 @@ Plan (otgw-poc-dev), nothing coded yet. Step 1, tests first: a host test that dr
 Open question for the coordinator (not decided): if a TC= override is already active when the unit is switched from gateway to master mode, the master-mode state machine (OTDirect.ino:3359-3373) keeps writing MsgID 16 and 100. The gate stops new pushes, but an active override stays until TC=0 or a mode switch clears it. Proposal: SAT sends TC=0 once on entering master mode if its own push is the owner (_sat_tcPushed), not touching a user-set TC=.
 
 Coordinator decision 2026-12-18 10:51 on the open question: yes, SAT sends TC=0 once on entering OT-Direct master mode, only when its own push owns the override (_sat_tcPushed, SATcontrol.ino:931); a user-set TC= is not touched. Added to the plan as step 2b: the firmware gate also releases SAT's own TC= once on the gateway-to-master edge. Red-first test: gateway mode, SAT pushed TC=21.0 (_sat_tcPushed true), mode switches to master: on current code no TC=0 is enqueued (and the override keeps writing MsgID 16 and 100); after the fix exactly one TC=0 is enqueued, and none when _sat_tcPushed is false (user TC=) and none on a second master tick.
+
+2026-12-18 otgw-architect, on the coordinator's order (12:32). SUPERSEDED. Robert reversed the master-mode decision. Discord #beta-testing message 1583441988760633539 (about 11:13 UTC): "I agree with this. Let's keep the follow option and push option. Follow his suggestion." And interactive in the coordinator CLI, 12:29: "2.0.0: opties werken in master". This REPLACES his 10:13 ("Nee, in master mode mag een thermostaat volledig genegeerd worden.") and his 11:22 ("Besluit blijft, 3567 door") quoted above. The task is closed as superseded: the options Push setpoint and Follow thermostat setpoint stay working in OT-Direct master mode; the work moves to TASK-3571. The grey-out lane of otgw-poc-dev is kept unpushed for reference; nothing of it lands.
+
+Waiver AC1 (Robert, interactive 12:29): "2.0.0: opties werken in master" for "SAT settings help text (v2.js labels and help for satpushsetpoint and satfollowthermostat) and the user docs say both work only in gateway mode (PIC, or OT-Direct gateway mode); in OT-Direct master mode the thermostat is not served"
+
+Waiver AC2 (Robert, interactive 12:29): "2.0.0: opties werken in master" for "Web UI: in OT-Direct master mode both toggles are disabled with a one-line hint 'needs gateway mode', and the push-refused hint (satPushRefused) is never shown there"
+
+Waiver AC3 (Robert, interactive 12:29): "2.0.0: opties werken in master" for "Firmware: in OT-Direct master mode SAT does not enqueue TC= for push (no MsgID 16 and 100 writes to the boiler from push), does not adopt a thermostat setpoint, and push_refused stays false; the stored setting values are kept untouched, so switching back to gateway mode restores the behaviour"
+
+Waiver AC4 (Robert, interactive 12:29): "2.0.0: opties werken in master" for "Host tests red first on the current code (TC= enqueued in master mode; push_refused true after 300 s; a thermostat setpoint change adopted), then green after the fix; the same tests show PIC and OT-Direct gateway mode unchanged"
+
+Waiver AC5 (Robert, interactive 12:29): "2.0.0: opties werken in master" for "One Opus refute review of the firmware gate and the UI change; findings fixed or accepted with a reason"
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Closed as superseded, no code. Robert, interactive 12:29: "2.0.0: opties werken in master", and Discord #beta-testing 1583441988760633539: "I agree with this. Let's keep the follow option and push option. Follow his suggestion." This replaces his decisions of 10:13 and 11:22 on which AC1 to AC5 were built (disable the toggles in master mode, firmware gate, TC=0 on entering master mode, tests, review). All five ACs are waived by that reversal, each with its own waiver line in the notes (AC texts verbatim). Risk that stays: none from this task, since nothing was built or pushed; the open work (Push answers the thermostat with the SAT setpoint, Follow adopts the dialled setpoint in master mode) is TASK-3571, milestone 2.0.0, priority high. The grey-out lane of otgw-poc-dev stays local and unpushed for reference.
+<!-- SECTION:FINAL_SUMMARY:END -->
