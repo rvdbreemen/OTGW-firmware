@@ -14650,8 +14650,8 @@
       "title": "delete-day and delete-all leave dash_aggregates to its 2-day expiry instead of emptying it in the delete transaction (amends ADR-328 point 1)",
       "path": "ADR-342-delete-day-and-delete-all-leave-dash-aggregates-to-its-2-day-expiry-instead-of-emptying-it-in-the-delete-transaction-amends-adr-328-point-1.md",
       "format": "canonical",
-      "status": "Proposed",
-      "date": "2026-12-11",
+      "status": "Rejected",
+      "date": "2026-12-18",
       "decision_summary": "delete-day and delete-all leave dashaggregates untouched; its rows expire 2 days after they were generated, by the da...",
       "topics": [
         "dashboard",
@@ -23983,12 +23983,6 @@
     },
     {
       "source": "ADR-302",
-      "target": "ADR-342",
-      "type": "related",
-      "resolved": true
-    },
-    {
-      "source": "ADR-302",
       "target": "ADR-353",
       "type": "related",
       "resolved": true
@@ -24866,12 +24860,6 @@
     {
       "source": "ADR-328",
       "target": "ADR-317",
-      "type": "related",
-      "resolved": true
-    },
-    {
-      "source": "ADR-328",
-      "target": "ADR-342",
       "type": "related",
       "resolved": true
     },

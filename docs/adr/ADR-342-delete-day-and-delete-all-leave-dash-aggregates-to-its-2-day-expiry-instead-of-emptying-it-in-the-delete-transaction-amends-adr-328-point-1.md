@@ -1,17 +1,14 @@
 ---
 id: "ADR-342"
 title: "delete-day and delete-all leave dash_aggregates to its 2-day expiry instead of emptying it in the delete transaction (amends ADR-328 point 1)"
-status: "Proposed"
-date: "2026-12-11"
+status: "Rejected"
+date: "2026-12-18"
 binding: false
 gate: null
 documents_shipped: false
 verified_in: []
 supersedes: []
 superseded_by: null
-related:
-  - "ADR-302"
-  - "ADR-328"
 topics:
   - "remote-telemetry"
   - "dashboard"
@@ -36,7 +33,7 @@ format: "canonical"
 
 ## Status
 
-Proposed, 2026-12-11.
+Rejected, 2026-12-18.
 
 Guideline-level (ADR-080): checked by the tests of the private OTGW-dashboard repository
 (`tests/test_pb_derived_retention.py` at commit `3959216`), no `evaluate.py` gate in this repository. It amends
@@ -51,6 +48,11 @@ status_history:
     changed_by: "Agent: Claude (otgw-architect)"
     reason: Initial proposal
     changed_via: adr-kit
+  - date: 2026-12-18
+    status: Rejected
+    changed_by: "User: Robert van den Breemen"
+    reason: "Robert, interactive in the coordinator CLI 2026-12-18 11:23 (relayed): \"Rejected, reden D20b 14 dec (Aanbevolen)\". Reason: his own decision D20b of 2026-12-14 reversed it; dashboard commit 3b7ef4c (delete-day and delete-all clear dash_aggregates in the hook transaction) is live in dashboard 0.12.1 (188c873), so ADR-328 point 1 holds again. Second reader: Opus agent adr342-reviewer. His 11:17 acceptance wish lapsed."
+    changed_via: adr-kit lifecycle
 ```
 
 ## Context
