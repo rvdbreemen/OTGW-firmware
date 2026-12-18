@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-18T00:43:33Z'
-updated_date: '2026-12-18T00:57:01Z'
+updated_date: '2026-12-18T00:59:46Z'
 labels:
   - diyless
   - review
@@ -46,4 +46,6 @@ Red baseline on 80df0b9 (2026-12-18): python tests/test_diyless_review_fixes.py:
 Fix (beta.655, 2026-12-18): boardHasI2cBus() guards Wire.begin in applyResolvedComboPins, the setup re-pin and initWatchDog (incl. the 0x26 probe loop) and initOLED; NVS hint otgw-board/mode (bootBoardModeHint/storeBoardModeHint) read at the top of setup(): hint 4 skips the early Pro probe and 0x26 disarm/status read; after readSettings a stale hint (mode != 4) runs them on the pre-detection Classic/Pro bus, before the portal and updateRebootLog; the hint is stored on every boot and on a boardmode setting change. Boardmode 4 branch runs the Pro probe once before isDiylessModulePossible() when the early one was skipped (11/12 toggle once, before the OT engine starts; residual, accepted to keep the Pro check of ADR-357). Not-a-LOLIN fallback: storeBoardModeHint(0), OTGWSerial.end(), doRestart(). LED helpers skip pins > 48. legacyPinMigrated keeps the stored pin on the DIYLESS map. isBoardReservedPin reserves 33-37 when platformModulePsramOctal().
 
 Evidence: (AC1) tests/test_diyless_review_fixes.py 14/14 OK on the fix; the same file against git archive 80df0b9 sources (OTGW_SRC_DIR/OTGW_BOARDS_H): 8 failures, exactly the 8 finding tests. (AC2/3) apply_resolved_pins, init_watchdog, init_oled DIYLESS cases: no begin, no 0x26 tx, no probe; setup source gate: hint read before the first probeProImu(), deferred WatchDogEnabled(0) after readSettings. Controls OTGW32/Classic green. (AC4) build esp32-combo beta.655 SUCCESS, flash 2,313,287 B (+1,000 vs beta.654), RAM 146,060 B; evaluate.py --quick: 0 failed, 1 warning; run_tests full suite fix vs baseline a5b2fcf: only difference was test_otd_relay_boot_drive.test_initotdirect_call_sites (source window 700 chars, guard now 812 chars before the call) -> window widened to 1000, OK; 12 board test files 12/12 pass (harness stubs for earlyI2c/probeProImu/storeBoardModeHint/doRestart and the DIYLESS enum value added). AC5 (bench OTGW32 + Classic) open.
+
+Codex P2 (comment 4971337149, on 80df0b9), checked against the code: the boardmode 4 branch bound OTGWSerial.setResetPin(PIN_PIC_RST)=12 even on an S3 Mini Pro (PIC reset 40, GPIO12 = its I2C SDA), and the TASK-3531 deferred Pro probe ran after that binding. Fix (beta.656): Pro probe first, then setResetPin(bClassicPro ? PIN_CLASSIC_PRO_PIC_RST : PIN_PIC_RST); the binding stays for the rest of the boot. Test test_diyless_recovery_uses_pro_pic_reset (source gate) red on the fix-before-P2 code and on 80df0b9 (9 failures there now), green on beta.656; 13 board test files 13/13 (harness define PIN_CLASSIC_PRO_PIC_RST added to 3 harnesses). evaluate --quick 0 failed, 1 warning; build esp32-combo SUCCESS flash 2,313,299 B, RAM 146,060 B.
 <!-- SECTION:NOTES:END -->

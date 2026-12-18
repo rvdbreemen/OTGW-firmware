@@ -268,5 +268,18 @@ static void ledcDetach(uint8_t) {}
         self.assertIn("doRestart(", branch)
 
 
+    def test_diyless_recovery_uses_pro_pic_reset(self):
+        # Codex P2 (comment 4971337149): on an S3 Mini Pro the PIC reset is GPIO40; GPIO12 is its I2C SDA. The
+        # boardmode 4 recovery probe must bind the reset pin after the Pro probe and pick 40 on a Pro. Source gate.
+        s = self.setup_src()
+        i = s.find("settings.iBoardMode == 4")
+        branch = s[i:s.find("detectPIC();", i)]
+        rst = branch.find("setResetPin(")
+        self.assertGreaterEqual(rst, 0)
+        self.assertIn("PIN_CLASSIC_PRO_PIC_RST", branch[rst:branch.find(";", rst)],
+                      "the DIYLESS recovery binds GPIO12 even on a Pro")
+        probe = branch.find("probeProImu()")
+        self.assertTrue(0 <= probe < rst, "the Pro probe must run before the reset pin is bound")
+
 if __name__ == "__main__":
     sys.exit(unittest.main())

@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.ino
-**  Version  : v2.0.0-beta.655
+**  Version  : v2.0.0-beta.656
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -459,10 +459,12 @@ void setup() {
     // (TASK-1031): a PIC that answers means a Classic, so correct to Classic and persist. A module that is not
     // a LOLIN S3 Mini by eFuse (or an S3 Mini Pro by its IMU) never gets the DIYLESS OT lines driven: back to
     // auto, persisted, so the next boot runs the normal detection.
-    OTGWSerial.begin(9600, SERIAL_8N1, PIN_PIC_RX, PIN_PIC_TX);
-    OTGWSerial.setResetPin(PIN_PIC_RST);   // the S3 Mini Classic reset pin: the DIYLESS profile has no PIC
     // TASK-3531: the DIYLESS hint skipped the early Pro probe; run it once here, before the OT engine drives the lines.
     if (!earlyI2c) state.hw.bClassicPro = isLolinModule() && probeProImu();
+    OTGWSerial.begin(9600, SERIAL_8N1, PIN_PIC_RX, PIN_PIC_TX);
+    // The DIYLESS profile has no PIC; the recovery probe resets one on the Classic it may really be. TASK-3531 (Codex
+    // P2): on an S3 Mini Pro that reset is GPIO40 (GPIO12 is its I2C SDA), and the binding stays for the rest of the boot.
+    OTGWSerial.setResetPin(state.hw.bClassicPro ? PIN_CLASSIC_PRO_PIC_RST : PIN_PIC_RST);
     detectPIC();
     if (isPICEnabled()) {
       settings.iBoardMode = state.hw.bClassicPro ? 3 : 1;
