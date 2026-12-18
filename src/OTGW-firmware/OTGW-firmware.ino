@@ -412,7 +412,7 @@ void doTaskMinuteChanged(){
         && state.mqtt.bConnected
         && countPendingDiscoveryIds() == 0
         && ESP.getMaxFreeBlockSize() >= 8000) {
-      markAllMQTTConfigPending();
+      markSeenMQTTConfigPending();   // TASK-3475: not the IDs this bus never carried (GH #711)
     }
   }
 
