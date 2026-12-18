@@ -15633,6 +15633,71 @@
         "supersedes": [],
         "superseded_by": null
       }
+    },
+    {
+      "id": "ADR-360",
+      "title": "In OT-Direct master mode a TT= or TC= override is answer state while a thermostat is served and a write to the boiler when none is (amends ADR-223)",
+      "path": "ADR-360-in-ot-direct-master-mode-a-tt-or-tc-override-is-answer-state-while-a-thermostat-is-served-and-a-write-to-the-boiler-when-none-is-amends-adr-223.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-12-18",
+      "decision_summary": "In OT-Direct master mode a TT= or TC= override is answer state while a thermostat is served, and keeps today's write...",
+      "topics": [
+        "master-mode",
+        "ot-direct",
+        "sat-push",
+        "thermostat-override"
+      ],
+      "aliases": [],
+      "components": [
+        "OTDirect"
+      ],
+      "symbols": [
+        "bThermostatConnected",
+        "checkThermostatTimeout",
+        "clearRemoteOverride",
+        "handleMasterModeSlaveFrame",
+        "onThermostatMsgID16",
+        "otdRemoteOverrideReply",
+        "setRemoteOverride"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "While a thermostat is served and an override is active, answer a master mode thermostat read of MsgID 9 and 100 through otdRemoteOverrideReply and set bMsgId9Answered there.",
+          "Write no MsgID 16 or 100 for a TT= or TC= override while a thermostat is served.",
+          "Call onThermostatMsgID16 from the master write-16 branch.",
+          "Derive \"served\" from state.otd.bThermostatConnected only; add no second presence signal.",
+          "Keep the write of MsgID 16 and 100 for an override while no thermostat is served.",
+          "Run the master branch of clearRemoteOverride and the \"a running override keeps the slot\" deferral of BS= and MQTT roomsetpoint only while no thermostat is served.",
+          "Handle the not-served to served edge of point 3 in one place, so the boiler never gets both the write and the answer state for the same override."
+        ],
+        "must_not": [
+          "Change gateway mode, the PIC, or the control setpoint and CH state SAT sends to the boiler.",
+          "Disable or hide Push setpoint or Follow thermostat setpoint in master mode (the grey-out of TASK-3567 is not shipped).",
+          "Flush the whole command queue on a presence change (otdFlushCmdQueue stays for mode changes and GW=R, ADR-223); only the queued writes of MsgID 16 and 100 are dropped, by id, at the edge of point 3.",
+          "Keep an override across a thermostat disconnect (A3 stays)."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "Host tests of TASK-3571 AC1 to AC3, red on the current code and green on the fix, with gateway mode shown unchanged: master read of 9 and 100 answered from the override with bMsgId9Answered set; no write of 16 or 100 while served; the re...",
+          "Source anchors at origin/dev 34e65d987: OTDirect.ino:1964, :2005, :2016, :2996, :3354, :3434, :3640, :3677, :3712, :3765.",
+          "Bench by the bench-tester on an OT-Direct unit in master mode with a thermostat, at most 60 minutes: Push shows the SAT setpoint on the thermostat, Follow adopts a dialled setpoint, MsgID 16 on the boiler is the thermostat's own value. N..."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
     }
   ],
   "relationships": [
@@ -17187,6 +17252,12 @@
     {
       "source": "ADR-063",
       "target": "ADR-061",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-066",
+      "target": "ADR-360",
       "type": "related",
       "resolved": true
     },
@@ -22363,6 +22434,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-223",
+      "target": "ADR-360",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-224",
       "target": "ADR-223",
       "type": "related",
@@ -22747,6 +22824,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-241",
+      "target": "ADR-360",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-242",
       "target": "ADR-179",
       "type": "related",
@@ -22767,6 +22850,12 @@
     {
       "source": "ADR-243",
       "target": "ADR-241",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-243",
+      "target": "ADR-360",
       "type": "related",
       "resolved": true
     },
@@ -23667,6 +23756,12 @@
     {
       "source": "ADR-294",
       "target": "ADR-334",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-294",
+      "target": "ADR-360",
       "type": "related",
       "resolved": true
     },
@@ -25701,6 +25796,36 @@
     {
       "source": "ADR-359",
       "target": "ADR-332",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-360",
+      "target": "ADR-066",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-360",
+      "target": "ADR-223",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-360",
+      "target": "ADR-241",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-360",
+      "target": "ADR-243",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-360",
+      "target": "ADR-294",
       "type": "related",
       "resolved": true
     }

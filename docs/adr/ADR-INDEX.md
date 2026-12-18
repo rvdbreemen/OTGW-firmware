@@ -338,3 +338,4 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-357 | Accepted | - | C + E1 + G3 (with F1), plus the module type read from eFuse. |
 | ADR-358 | Accepted | - | Decision record (Robert, interactive 09:07 on 2026-12-18, verbatim: "Accepteer ADR 358."; and interactive 09:15 on th... |
 | ADR-359 | Accepted | - | Robert decided on 2026-12-18 (interactive CLI, after 09:45 and before 09:58, the exact minute was not recorded; relay... |
+| ADR-360 | Proposed | - | In OT-Direct master mode a TT= or TC= override is answer state while a thermostat is served, and keeps today's write... |

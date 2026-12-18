@@ -9,6 +9,8 @@ documents_shipped: false
 verified_in: []
 supersedes: []
 superseded_by: null
+related:
+  - "ADR-360"
 ---
 # ADR-066: Thermostat Auto-Detection and Master Mode
 

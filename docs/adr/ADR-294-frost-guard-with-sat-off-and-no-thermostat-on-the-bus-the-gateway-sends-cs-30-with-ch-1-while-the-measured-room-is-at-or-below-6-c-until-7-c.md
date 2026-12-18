@@ -12,6 +12,7 @@ superseded_by: null
 related:
   - "ADR-333"
   - "ADR-334"
+  - "ADR-360"
 topics:
   - "frost protection"
   - "sat off"
