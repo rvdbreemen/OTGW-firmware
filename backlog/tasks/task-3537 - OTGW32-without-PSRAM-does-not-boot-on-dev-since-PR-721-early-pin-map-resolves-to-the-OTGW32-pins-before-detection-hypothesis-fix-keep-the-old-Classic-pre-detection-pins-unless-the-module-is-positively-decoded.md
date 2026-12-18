@@ -4,11 +4,11 @@ title: >-
   OTGW32 without PSRAM does not boot on dev since PR 721: early pin map resolves
   to the OTGW32 pins before detection (hypothesis, fix = keep the old Classic
   pre-detection pins unless the module is positively decoded)
-status: In Progress
+status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-18T05:06:14Z'
-updated_date: '2026-12-18T07:19:05Z'
+updated_date: '2026-12-18T08:19:22Z'
 labels:
   - bug
   - otgw32
@@ -28,7 +28,7 @@ Bench unit .76 (OTGW32, eFuse: no in-package flash, no PSRAM) runs beta.642, but
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 Host test models an OTGW32 module (eFuse all None, no PIC): the pin map used before detection equals the one beta.642 used; red on 9785ad4a2, green with the fix
-- [ ] #2 DIYLESS is unchanged: a module positively decoded as ESP32-S3FH4R2 still gets the DIYLESS/Classic handling; host test
+- [x] #2 DIYLESS is unchanged: a module positively decoded as ESP32-S3FH4R2 still gets the DIYLESS/Classic handling; host test
 - [ ] #3 Bench (bench-tester, OTA from beta.642 on .76, settings snapshot first): the fixed build boots, gets on the network, bootcount stays
 - [ ] #4 Full tests/run_tests.py and evaluate.py --quick show no new failure
 <!-- AC:END -->
@@ -54,3 +54,9 @@ Fix (commit fb719ff68 on lane/task-3537-fix, local, not pushed): the hint lives 
 
 Evidence so far: tests/test_board_hint_no_nvs_3537.py (static checks + the real hint functions compiled with a Preferences trap), red on origin/dev 9785ad4a2 (test_hint_functions_have_no_nvs FAIL, compiled part ERROR: markers absent), green on fb719ff68 (Ran 7, OK), both run in WSL; neighbours in WSL green (board_detect_persist_gate 7, board_detect_uart_lolin 5, diyless_review_fixes 18, w5500_otdirect_only_on_otgw32 6). Build fb719ff68: BUILD-EXIT 0, ino.bin 2313696 B sha256 8306af0d..., littlefs.bin sha256 89a808e6..., ledger _builds/2.0.0-beta.658+fb719ff.md. NOT verified: that .76 boots this build (bench), the mechanism of the hang, the warm-boot skip on real DIYLESS hardware, why the eFuse says no in-package flash on .76 while the earlier chip estimate said FN4. Superseded and discarded: commit 3f52c9a0f (pin-map revert) skips the step-up and relay on a real OTGW32 (OTDirect.ino:1508/1518/1550).
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Pushed as d122919e0 (origin/dev), alpha zip 2.0.0-beta.660+d122919 posted. Cause (bench, n=1 each, sha256-identified): the early Preferences.begin at the top of setup() added by 5606f947e keeps an OTGW32 without PSRAM silent; removing it (patch A) or both NVS accesses (A+B) boots, the unpatched 655 does not, 642/651/652/654 boot. Fix: the board-mode hint lives in an RTC_NOINIT record with a magic word, no flash access on the boot path. Evidence per AC: AC2 ticked: DIYLESS handling untouched, host tests green in WSL (test_board_profile_diyless 8, test_otd_diyless_pinmap 7, test_diyless_review_fixes 18, test_board_detect_persist_gate 7); new tests/test_board_hint_no_nvs_3537.py red on 9785ad4a2 and green on the fix (7 tests, WSL). AC1 was written for the pin-map hypothesis that the bisect disproved (654 has that code and boots): left open, needs a maintainer decision to rewrite or waive. AC3 bench: boot canary of 660+73b3d8f passed on both bench units (OTA ok, bootcount +2, crashlog empty, settings diff empty, warm reboot up), recorded by the bench-tester in the ledger; the bench-tester ticks it, not me. AC4 open: evaluate.py --quick 107 passed 0 failed (exit code not captured); full run_tests.py NOT run (43 of 551 passed before it was stopped on the coordinator's call); targeted 27 files 26 passed, the one failure test/host/test_reboot_log_reset_raw.py MC3 fails identically on clean origin/dev (TASK-3561). NOT verified: the hang mechanism (no panic or reset; TASK-1919 is only a precedent); that the RTC hint path itself ran on a unit (TASK-3562 adds the debug line); DIYLESS hardware (warm-boot skip host-tested only); first power-on of a Classic with S3 module (cold RTC path); why the eFuse on the OTGW32 unit shows no in-package flash; the full 551-file suite. Superseded: 3f52c9a0f (pin-map revert) would skip the step-up and relay drive on a real OTGW32.
+<!-- SECTION:FINAL_SUMMARY:END -->
