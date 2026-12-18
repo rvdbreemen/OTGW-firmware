@@ -15603,6 +15603,70 @@
         "supersedes": [],
         "superseded_by": null
       }
+    },
+    {
+      "id": "ADR-359",
+      "title": "SAT floors the no-return start-up window before the flame like the other pre-flame paths (amends ADR-332 and entry 263)",
+      "path": "ADR-359-sat-floors-the-no-return-start-up-window-before-the-flame-like-the-other-pre-flame-paths-amends-adr-332-and-entry-263.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-12-18",
+      "decision_summary": "Robert decided on 2026-12-18 (interactive CLI, after 09:45 and before 09:58, the exact minute was not recorded; relay...",
+      "topics": [
+        "cold-setpoint",
+        "no-return-window",
+        "sat",
+        "start-setpoint"
+      ],
+      "aliases": [
+        "entry 263 floor",
+        "entry 680",
+        "Q-MINSP4",
+        "SD-AUTO-20261218-01",
+        "TASK-3563"
+      ],
+      "components": [
+        "SAT pre-flame control setpoint floor on the no-return start-up window"
+      ],
+      "symbols": [
+        "satApplyPWM",
+        "satContinuousSetpoint",
+        "satNoReturnTemp",
+        "satPreFlameCarryFloor"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Apply satPreFlameCarryFloor() (or the same max() with the cold setpoint and the user value, capped at the maximum setpoint, only raising) at the two situations SATcontrol.ino:1783 and :2679, only while the flame is off, heating is wanted...",
+          "Keep the previous CS (PWM) or the request (continuous) when it is already at or above the floor.",
+          "Keep the stored holds unfloored, as for the other pre-flame paths (entry 596: the floor ends at flame-on).",
+          "Update docs/sat/firmware-sat-spec.md:3786 (the paragraph \"Minimum start setpoint\", where item (1) says the floor does not act in the no-return window) and the ADR-332 branch table text in the same change as the code (follow-up edit, not..."
+        ],
+        "must_not": [
+          "Lift the PWM off phase CS 10, the cold cutoff CS 10, the fault-stop CS 10, the hot-water CS, the CS of SAT off or of the frost guard, or the summer-simmer CS (unchanged from ADR-332).",
+          "Change any CS after the flame has lit.",
+          "Change entry 263 for the part this ADR does not touch: the boiler counts as a no-return boiler after the window, and the previous CS is kept above the floor."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "Host tests on the real control code, red on origin/dev and green on the fix (TASK-3563, test file tests/testsatcoldfloornoreturn3563.py in worktree wt-3563, 15 tests; red 7 failures on the old code, green 15 on the change, as the task no...",
+          "tests/testsatminstartsetpoint3269.py is edited on purpose in four places by TASK-3563 (the no-return expectations); the other tests/testsat.py must stay green: four failures seen in a partial sweep (testsatautogainsremoved, testsatblepin...",
+          "Not verified, stated plainly: bench, field capture, a unit that boots with a previous CS below the cold setpoint."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
     }
   ],
   "relationships": [
@@ -24133,6 +24197,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-305",
+      "target": "ADR-359",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-306",
       "target": "ADR-249",
       "type": "related",
@@ -24919,6 +24989,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-332",
+      "target": "ADR-359",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-333",
       "target": "ADR-199",
       "type": "related",
@@ -25593,6 +25669,24 @@
     {
       "source": "ADR-358",
       "target": "ADR-355",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-359",
+      "target": "ADR-292",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-359",
+      "target": "ADR-305",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-359",
+      "target": "ADR-332",
       "type": "related",
       "resolved": true
     }

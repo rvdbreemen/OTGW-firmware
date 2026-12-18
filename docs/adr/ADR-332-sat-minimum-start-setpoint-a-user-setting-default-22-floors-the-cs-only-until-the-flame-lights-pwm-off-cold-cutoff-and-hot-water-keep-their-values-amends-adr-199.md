@@ -13,6 +13,7 @@ related:
   - "ADR-199"
   - "ADR-305"
   - "ADR-311"
+  - "ADR-359"
 topics:
   - "sat"
   - "cold-setpoint"
