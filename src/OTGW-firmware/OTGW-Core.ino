@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-Core.ino
-**  Version  : v2.0.0-beta.657
+**  Version  : v2.0.0-beta.659
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **  Borrowed from OpenTherm library from: 
@@ -1579,9 +1579,8 @@ void sendPICBootCommands(){
   cmd = strtok(bootcmds, ";");
   while (cmd != NULL) {
     size_t cmdLen = strlen(cmd);
-    // Validate alphabetic prefix (same check as handleCommandSubmit)
-    if (cmdLen >= 3 && cmd[2] == '=' &&
-        isalpha((unsigned char)cmd[0]) && isalpha((unsigned char)cmd[1])) {
+    // Same format rule as the REST command path (TASK-1709, TASK-3480): letter, letter or digit, '=' (C2=, H2=).
+    if (otgwCommandFormatOk(cmd, cmdLen)) {
       OTDebugTf(PSTR("Boot command[%d]: %s\r\n"), i, cmd);
       addCommandToQueue(cmd, cmdLen, true);
     } else {
@@ -5218,6 +5217,17 @@ static bool parseStrictFloat(const char *text, float &value)
   return true;
 }
 
+// TASK-3114: an f8.8 field holds -128.00 .. 127.996 (OT spec 4.2, f8.8). Anything else (9+ digits, an
+// exponent, nan, inf) is not a PIC summary value and would overflow the 12-byte dtostrf buffer of the caller.
+static bool parsePSSummaryF88(const char *text, float &value)
+{
+  float parsed = 0.0f;
+  if (!parseStrictFloat(text, parsed)) return false;
+  if (!(parsed >= -128.0f && parsed < 128.0f)) return false;   // also rejects NaN
+  value = parsed;
+  return true;
+}
+
 static bool splitPSSummaryPair(const char *text, char separator,
                                char *left, size_t leftSize,
                                char *right, size_t rightSize)
@@ -5417,8 +5427,8 @@ static bool publishPSSummaryFieldValue(uint8_t msgid, uint8_t valueType, const c
   switch (valueType) {
     case ot_f88: {
       float value = 0.0f;
-      if (!parseStrictFloat(rawField, value)) return false;
-      dtostrf(value, 3, 2, valueBuf);
+      if (!parsePSSummaryF88(rawField, value)) return false;
+      dtostrf(value, 3, 2, valueBuf);   // at most "-128.00" plus NUL
       if (validForMaster) sendMQTTData(label, valueBuf);
       setMsgLastUpdated(msgid, trackedNow);
       if (validForMaster) updatePSSummaryFloatState(msgid, value);

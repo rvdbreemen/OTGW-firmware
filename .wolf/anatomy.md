@@ -1,7 +1,7 @@
 # anatomy.md
 
-> Auto-maintained by OpenWolf. Last scanned: 2026-12-18T00:45:11.639Z
-> Files: 180 tracked | Anatomy hits: 0 | Misses: 0
+> Auto-maintained by OpenWolf. Last scanned: 2026-12-18T07:13:51.146Z
+> Files: 183 tracked | Anatomy hits: 0 | Misses: 0
 
 ## ../../../../AppData/Local/Temp/
 
@@ -1005,6 +1005,7 @@
 
 ## src/OTGW-firmware/
 
+- `OTGW-Core.ino` — Declares char (~107441 tok)
 - `OTGW-firmware.h` — ifndef OTGW_FIRMWARE_H (~20836 tok)
 - `restAPI.ino` — include <string.h> (~75819 tok)
 
@@ -1034,7 +1035,9 @@
 - `test_efuse_check.py` — TASK-3529 AC#1 tooling: scripts/efuse_check.py compares an `espefuse summary` with /api/v2/device/in (~1097 tok)
 - `test_n8r8_module_gate.py` — TASK-3528: an OTGW32 with an ESP32-S3-WROOM-1 N8R8 (or N8R2) module is told apart from a LOLIN by eF (~2639 tok)
 - `test_otd_diyless_pinmap.py` — TASK-3524 (ADR-354): the OpenTherm lines follow the active board profile; boardmode 4 selects the DI (~2201 tok)
+- `test_pic_boot_command_format.py` — TASK-3480 (GitHub #713): configured PIC boot commands use the same format rule as the REST command p (~1103 tok)
 - `test_platform_module_kind.py` — TASK-3521 (ADR-354 item 8): the ESP32-S3 module type comes from eFuse, not from the flash and PSRAM (~1907 tok)
+- `test_ps_summary_f88_overflow.py` — TASK-3114: a PS=1 summary f8.8 field must never write past valueBuf[12] in publishPSSummaryFieldValu (~1670 tok)
 - `test_sat_tune_step_history_3508.py` — TASK-3508: step history and same-direction run counter of the SAT heating curve self-tune (diagnosti (~4418 tok)
 
 ## tests/fixtures/
