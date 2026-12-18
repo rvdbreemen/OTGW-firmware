@@ -777,6 +777,8 @@ void handleMQTTcallback(char* topic, byte* payload, unsigned int length) {
       // gates so every tracked value re-publishes as first-seen (ADR-088, supersedes ADR-073).
       // Paced by OT bus arrival, not a synchronous flood. Discovery is deliberately untouched.
       requestMQTTRepublishAll();
+      // TASK-3476 (GH #712): values that do not come back on the bus (ID 6) are sent from the cache.
+      scheduleRBPFlagsRepublish(5000);
     } else {
       DebugTf(PSTR("Home Assistant Status=[%s] and HA cycle status [%s]\r\n"), msgPayload, CBOOLEAN(bHAcycle)); 
     }
@@ -1869,6 +1871,9 @@ void loopMQTTDiscovery()
         setMQTTConfigDone(msgId);
         bitClear(MQTTautoCfgPendingMap[group], bit);
         MQTTDebugTf(PSTR("[drip] OT ID %d published OK\r\n"), msgId);
+        // TASK-3476 (GH #712): ID 6 is read around boot only, so its value went out before this
+        // config existed in HA. Send it again once HA has created the entities.
+        if (msgId == OT_RBPflags) scheduleRBPFlagsRepublish(5000);
       } else {
         // Leave pending bit set — next drip tick retries automatically.
         // Rate-limited by the drip timer itself (2s normal, 10s slow-mode under

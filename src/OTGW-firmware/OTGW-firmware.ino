@@ -232,6 +232,7 @@ void setup() {
 void doTaskEvery1s(){
   //== do tasks ==
   handleOTGWqueue(); //just check if there are commands to retry
+  serviceRBPFlagsRepublish(); // TASK-3476: cached ID 6 values after its discovery config / HA birth
   // Seconds since boot from the clock. A tick counter here missed the time
   // setup() spends waiting for WiFi and every skipped tick (TASK-1289).
   state.uptime.iSeconds = (uint32_t)(micros64() / 1000000ULL);

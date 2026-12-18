@@ -230,6 +230,8 @@ bool     isDiscoveryVerificationActive();
 uint16_t countPendingDiscoveryIds();
 void     markAllMQTTConfigPending();  // TASK-1048: daily discovery drip re-announce trigger (defined in MQTTstuff.ino)
 void     markSeenMQTTConfigPending(); // TASK-3475: daily heal, only OT IDs this bus carried (defined in MQTTstuff.ino)
+void     scheduleRBPFlagsRepublish(uint32_t delayMs); // TASK-3476: resend cached ID 6 values (OTGW-Core.ino)
+void     serviceRBPFlagsRepublish();                  // TASK-3476: called every 1 s (OTGW-firmware.ino)
 void     incPublishedTopicCount();    // called by streaming helpers in mqtt_configuratie.cpp (ADR-044 shim)
 void addOTWGcmdtoqueue(const char* ,  int , const bool = false, const int16_t = 1000);
 void sendLogToWebSocket(const char* logMessage);
