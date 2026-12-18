@@ -7,7 +7,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-18T07:30:43Z'
-updated_date: '2026-12-18T08:02:54Z'
+updated_date: '2026-12-18T08:08:32Z'
 labels:
   - needs-maintainer-ok
   - tester-request
@@ -37,6 +37,7 @@ A tester with a Nefit boiler on OT-Direct (OTGW32) reports Data-ID 18 and Data-I
 - [ ] #9 Done only with evidence per AC from the session that produced it (build output, test run, capture, frame counts); a bench AC may be waived only in Robert's own words in the form Waiver AC<N> (Robert, interactive HH:MM): "<his words>" for "<AC text>"
 - [ ] #10 Learning phase, host test red first: no own Data-ID request (discovery probe) before 30 minutes of passive listening in gateway mode with the bus online and a thermostat talking, an own request only after; red on a rule that probes at minute 29 or while the bus is offline or in master mode, green on the rule
 - [ ] #11 Bench on .76 with the real thermostat setup (bench-tester, passive for 30 minutes): the learning status counts up, the discovery sent-frame counter stays 0 during learning, and the recorded frame counts per Data-ID, the boiler answer types (ack, Unknown-DataID, Data-Invalid) and the real thermostat read rate are captured and attached
+- [ ] #12 Host test of an ID that acks 0.0 forever (read-ack with value 0.00, as ID 26 and ID 17 in the first master mode capture): the state machine marks it acked, does not probe it again and does not loop, polls it at the slowest tier, sets the constant-zero mark after N samples, and a later non-zero value clears the mark; a constant zero is never presented as a plain measurement
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -69,4 +70,6 @@ Coordinator's reading (not Robert's words): discovery is OFF by default (opt-in)
 Coordinator decisions 08:53: donor slot (ADR-224 pattern) is the slot rule; a request after a completed exchange is a later phase after TASK-3534.1, TASK-3535 and TASK-3516; default off, manual list wins, runtime OT-Direct gate, mandatory IDs never probed, Unknown-DataID definitive unsupported, Data-Invalid supported without value, timeout no verdict. Design: ADR-358 (Proposed). AC1 unchanged and ticked; AC2 to AC9 replace the old AC2 to AC6. No code before ADR-358 is accepted and the spike AC is green.
 
 Robert, interactive 2026-12-18 09:00 (relayed by the coordinator, verbatim): "Dat vind ik een goed idee. Een soort learning mode van 30 minuten voordat je zelf message ID's gaat opvragen. En dat dan alleen in de gateway mode van de OTGW 32." Folded into ADR-358: a passive learning phase of 30 minutes in gateway mode of the OTGW32 only comes before any own Data-ID request (master mode keeps its schedule; Classic and PIC untouched). It also answers the open fact about the real thermostat read rate. Old AC2 (tester capture) and AC3 (settings UI text) were removed as duplicates of the new AC list.
+
+2026-12-18 (otgw-architect): first tester capture (OTGW32 master mode, beta.642, counted by the communication officer, relayed by the coordinator 09:07): the boiler answers ID 26 and ID 17 32 of 32 times with read-ack and value 0.00, also while a tap ran and the flame was on; ID 18, 25, 28 and 19 follow the water. So read-ack is not proof of data. ADR-358 now says supported means acked, not carries data, and adds the presentation question; AC12 added. This capture is master mode and says nothing yet about gateway mode. Robert, interactive 09:07 (relayed by the coordinator, verbatim): "Accepteer ADR 358." The process rule applies first: Opus second reader, then adr accept.
 <!-- SECTION:NOTES:END -->

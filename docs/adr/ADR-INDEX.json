@@ -15567,18 +15567,18 @@
       "context_scope": "selective",
       "decision_contract": {
         "must": [
-          "Discovery runs only when isOTDirectEnabled() is true, the mode is gateway mode and settings.otd.bDiscovery is on; with it off there is zero extra frame compared with today.",
+          "Discovery runs only when isOTDirectEnabled() is true, the mode is gateway mode and settings.otd.bIdDiscovery is on; with it off there is zero extra frame compared with today.",
           "No discovery request is sent before the learning phase has counted 30 minutes of bus online, thermostat connected and gateway mode; the discovery sent-frame counter stays 0 until then.",
           "At most one probe per donor slot and never a mandatory ID (0, 1, 3, 14, 17, 25), 9 or 100; a thermostat write is never the donor.",
           "A probe answer from the boiler counts as evidence in the existing bitmaps only as a genuine boiler frame (not bLocalAnswer, not bReplayed); the spike proves this on a probe the gateway sent.",
-          "Data-Invalid and timeout never set the unsupported bit.",
+          "Data-Invalid and timeout never set the unsupported bit. A read-ack means \"supported\" only in the sense of \"acked\"; an ID that acks 0.0 forever is neither re-probed nor looped on, and a constant zero is never presented as a plain measurem...",
           "The persisted state is written on change with the existing flush; no new file unless the spike shows the existing one cannot hold it.",
-          "All state is changed on the loop task (ADR-242); no String in the hot path, no ArduinoJson; string literals in flash."
+          "All state is changed on the loop task (ADR-242); if ADR-354 moves the scheduler into its own task, the writer rule moves with it; no String in the hot path, no ArduinoJson; string literals in flash."
         ],
         "must_not": [
           "Run on a PIC boot or the Classic, or change the PIC path.",
           "Delay or drop a thermostat frame: the forwarded frame stays within the 7 ms rule.",
-          "Probe while SAT has a control write pending or while SAT has no fresh ID 25 (the donor rule of ADR-224 stays, extended; the spike names the exact guard).",
+          "While SAT is active: probe while SAT has a control write pending or while SAT has no fresh ID 25 (ADR-224 checks neither today, OTDirect.ino:2645-2651; the spike names the exact guard). With SAT off no SAT guard applies.",
           "Ship before the spike has measured the frame counts."
         ],
         "exceptions": [
@@ -15588,6 +15588,7 @@
           "Host test of the learning phase and the slot and probe state machine: no discovery request before minute 30 and one only after (red on a rule that probes at minute 29, while the bus is offline or in master mode), and red first on a rule...",
           "Passive bench on .76 with the real thermostat setup for 30 minutes (bench-tester): the discovery sent-frame counter stays 0, and the frame counts per ID, the boiler answer types and the thermostat read rate are captured; this also answer...",
           "Bench with a thermostat simulator and a boiler simulator (bench-tester): frame counts per side before and after (0 thermostat frames lost or retried), the delay of forwarded frames measured with the TASK-3522 histogram or a logic analyze...",
+          "Host test of an ID that acks 0.0 forever (as the ID 26 and ID 17 of the first capture): the state machine marks it acked, does not probe it again, does not loop, polls it at the slowest tier and sets the constant-zero mark after N sample...",
           "A real boiler that answers IDs 18 and 26 (tester capture, Nefit): the discovered list shows them and their values appear in gateway mode."
         ]
       },
