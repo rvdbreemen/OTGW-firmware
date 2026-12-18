@@ -371,7 +371,9 @@ class Body(Base):
         w = World(self)
         rc, out, err = w.run("--dry-run")
         self.assertEqual(rc, 0, out + err)
-        self.assertEqual((w.scratch / "body.md").read_text(encoding="utf-8"), notes_text())
+        # whole notes plus the fixed layout line (TASK-3573) and nothing else
+        body = (w.scratch / "body.md").read_text(encoding="utf-8")
+        self.assertEqual(body.replace(bp.LAYOUT_LINE + "\n\n", "", 1), notes_text())
 
 
 class DryRun(Base):
@@ -565,6 +567,26 @@ class AppendBody(Base):
         self.assertIn("+ appended text", out)
         self.assertNotIn("old line", b)
         self.assertLess(b.index("Soak: 60 minutes"), b.index("## How to report"))
+
+    def test_every_body_tells_old_layout_units_to_do_the_usb_step(self):
+        # TASK-3573: the line is added when the notes lack it, in the full and in the shortened body, once, before the footer.
+        for extra in (0, 20000):
+            w = World(self)
+            if extra:
+                w.notes.write_text(notes_text(extra=extra), encoding="utf-8")
+            rc, out, err = w.run("--dry-run")
+            self.assertEqual(rc, 0, out + err)
+            b = self.body_of(w)
+            self.assertEqual(b.count(bp.LAYOUT_LINE), 1)
+            self.assertLess(b.index(bp.LAYOUT_LINE), b.index("## How to report"))
+        self.assertNotIn(chr(0x2014), bp.LAYOUT_LINE)
+
+    def test_the_layout_line_is_not_added_twice(self):
+        w = World(self)
+        w.notes.write_text(notes_text() + "\n" + bp.LAYOUT_LINE + "\n", encoding="utf-8")
+        rc, out, err = w.run("--dry-run")
+        self.assertEqual(rc, 0, out + err)
+        self.assertEqual(self.body_of(w).count(bp.LAYOUT_LINE), 1)
 
     def test_paragraph_without_a_footer_goes_to_the_end(self):
         w = World(self)

@@ -74,6 +74,9 @@ REPO_SLUG = "rvdbreemen/OTGW-firmware"
 MAX_BODY = 125000                      # GitHub refuses a release body over this many characters (HTTP 422)
 MIN_SOAK_MINUTES = 60
 EM_DASH = "—"
+# TASK-3573: every beta body tells a unit on the old flash layout to do the one-time USB step first (the update page refuses
+# the image otherwise; a raw upload would leave the unit in safeboot). Added by make_body when the notes lack it.
+LAYOUT_LINE = "Running beta.504 or older? Do the one-time USB step first (flash_otgw --migrate), see the beta.522 notes. The update page refuses the image otherwise."
 SAT_HEADING = "## SAT is off by default"   # required section: the shortened body is cut here (TASK-3281)
 SAT_EXPERIMENTAL_RE = re.compile(r"\bSAT\b.*\bexperimental\b|\bexperimental\b.*\bSAT\b", re.I)
 # The on/off heat-pump type (3 h cycle) stays experimental (Robert): a line about that type may say so.
@@ -705,6 +708,8 @@ def make_body(notes_path, tag, require_text=(), append_text=None):
         i = text.index(EM_DASH)
         raise Refuse(f"release notes contain an em dash (line {text.count(chr(10), 0, i) + 1}); "
                      "the writing rules forbid it")
+    if LAYOUT_LINE not in text and LAYOUT_LINE not in (append_text or ""):
+        append_text = LAYOUT_LINE + ("\n\n" + append_text.lstrip("\n") if append_text else "")
     for label, chunk in (("release notes", text), ("--append-body text", append_text or "")):
         for n, line in enumerate(chunk.splitlines(), 1):
             if SAT_EXPERIMENTAL_RE.search(line) and not HEAT_PUMP_RE.search(line):

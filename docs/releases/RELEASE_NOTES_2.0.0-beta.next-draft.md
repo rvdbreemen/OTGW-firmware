@@ -21,6 +21,8 @@ Not a release yet. Skeleton for the next public beta after beta.474. Order of Ro
 - **Not verified yet:** [BENCH-TBD: the migration on a bench unit, a unit that skipped the bridge release, recovery after a half-finished migration]. Remote telemetry asks for consent only after the migration, because the web files carry the dialog.
 -->
 
+Running beta.504 or older? Do the one-time USB step first (flash_otgw --migrate), see the beta.522 notes. The update page refuses the image otherwise.
+
 ## What is new in this beta, in plain words
 
 <!-- HOLD (telemetry and table beta, no date; Robert 2026-11-28 08:32 and 08:37). Kept for that beta, do not publish in the combined beta:
