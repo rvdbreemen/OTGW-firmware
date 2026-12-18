@@ -1,7 +1,7 @@
 ---
 id: "ADR-358"
 title: "OT-Direct discovery mode probes the boiler's Data-IDs in thermostat slots, remembers the answers and polls what the thermostat never asks"
-status: "Proposed"
+status: "Accepted"
 date: "2026-12-18"
 binding: false
 gate: null
@@ -38,7 +38,7 @@ format: "canonical"
 
 ## Status
 
-Proposed, 2026-12-18.
+Accepted, 2026-12-18.
 
 ## Status History
 
@@ -49,6 +49,11 @@ status_history:
     changed_by: "Agent: Claude (otgw-architect)"
     reason: Initial proposal (coordinator order 2026-12-18, relaying Robert; Proposed, not accepted)
     changed_via: adr-kit
+  - date: 2026-12-18
+    status: Accepted
+    changed_by: "User: Robert van den Breemen"
+    reason: "Robert, interactive 09:07 on 2026-12-18, verbatim: \"Accepteer ADR 358.\"; and interactive 09:15, option A for the no-donor limit, verbatim: \"A: accepteren, grens vastleggen (Aanbevolen)\"; relayed by the coordinator. Second reader: Opus reviewer 2026-12-18, two blockers handled (1 fixed in text, 2 option A)."
+    changed_via: adr-kit lifecycle
 ```
 
 ## Context
@@ -73,7 +78,9 @@ What is not known (stated so that nobody decides on a guess): how a real thermos
 
 ## Decision
 
-Proposal (Proposed, not accepted; Robert accepts later, with a second reader; no code before that and before the spike): add a Discovery Mode to OT-Direct, in the gateway mode of the OTGW32 only, that first listens passively for 30 minutes, then finds out which Data-IDs the boiler supports, remembers it, and asks the supported IDs the thermostat never asks.
+Decision record (Robert, interactive 09:07 on 2026-12-18, verbatim: "Accepteer ADR 358."; and interactive 09:15 on the no-donor question, his choice verbatim: "A: accepteren, grens vastleggen (Aanbevolen)"; both relayed by the coordinator): accepted with option A, the limit stated. Second reader: a fresh Opus reviewer on 2026-12-18 read the ADR against the code and the specification; its two blockers were handled (blocker 1, seeding disabled schedule entries from the persisted list would be a permanent latch: fixed in the text; blocker 2, no donor on a thermostat that reads only mandatory IDs: option A, the limit stated, option B recorded as a later measured phase). No code before the spike.
+
+The decision: add a Discovery Mode to OT-Direct, in the gateway mode of the OTGW32 only, that first listens passively for 30 minutes, then finds out which Data-IDs the boiler supports, remembers it, and asks the supported IDs the thermostat never asks.
 
 1. Gate: the code runs only when `isOTDirectEnabled()` is true (runtime hardware mode OT-Direct) and the OT-Direct mode is gateway mode; master mode keeps its existing schedule and learning. No `#ifdef` on the chip, and on a PIC boot the code is compiled in but never executed (the combo image links both engines). The Classic never sees it.
 2. Learning phase (Robert, 09:00): before the firmware sends any own Data-ID request for discovery, it listens for 30 minutes and sends nothing of its own for discovery. It records which IDs the thermostat reads and writes, how the boiler answers each (ack, Unknown-DataID, Data-Invalid) and how often the thermostat reads each ID. The probing of step 4 starts only after it, and the recorded donor rate (RAM only) sets the probe gap; after a reboot with the done flag set there is no recorded rate, so a fixed default gap applies until a donor read rate is seen again; if no donor read was seen in the 30 minutes, the status says so and nothing is probed. The 30 minutes are a constant stated here, not a setting. Counting rule (proposal): minutes count only while the bus is online, a thermostat is connected and the mode is gateway; the counter pauses otherwise and does not reset, and resets to zero on a reboot. Once done, a done flag is persisted as one extra key in `/ot-boiler.json` (under the existing version, no version bump) next to the thermostat read bitmap that already exists (`thermostatSentRead`, `/ot-thermo.json` key `sr`, `OTGW-Core.ino:6268-6271`, `:7980`), so a later boot does not learn again; the reset command (step 7) clears it. When the setting is switched on later, the count starts then, from zero, unless the done flag is set. The status is visible in REST and the UI as state (off, learning, probing, done) with minutes counted of 30 and the number of probes sent and IDs found; no MQTT topic. The ADR-224 read of ID 28 for SAT is existing behaviour and is not a discovery request; the discovery sent-frame counter is separate.
@@ -142,17 +149,22 @@ Proposal (Proposed, not accepted; Robert accepts later, with a second reader; no
 
 ## Open Questions
 
-- [ ] No-donor setups (decision for Robert, found by the second reader): options (A) accept the limit, discovery works only when the thermostat reads non-mandatory IDs and the status says "no donor" (recommended for the first version: smallest change, no extra timing risk); (B) add the later phase of a request after a completed exchange for such setups, after TASK-3534.1, TASK-3535 and TASK-3516 have measured the delay a thermostat frame can take; (C) use the alternative slot of TASK-1707 as a second carrier, which only exists when the thermostat asks an ID the boiler does not know. A is the recommendation; B is the real answer for Robert's goal and needs the measurements first.
-- [ ] Does a real thermostat tolerate a read answered from the cache while the gateway uses the slot? The 30 minute learning phase gives the real read rate; tolerance still needs the bench.
-- [ ] Learning phase details (recommendations in Decision step 2, each open for Robert): counting rule (recommended: bus online and thermostat connected; alternative: wall clock, which can finish with no data), once persisted against after every boot (recommended: once persisted; alternative: every boot, which delays probing after each reboot), pause against restart on a mode change or an offline bus (recommended: pause, reset only on reboot), constant against setting (recommended: constant).
-- [ ] Is a "probed, Data-Invalid" bit needed in the file, or is the per-boot RAM record enough?
-- [ ] Presentation of an ID that acks a constant 0.0 (Decision step 6): recommended is the slowest poll tier plus a constant-zero mark after N samples and no Home Assistant entity until a non-zero value; alternatives: normal tier with only the mark, or show it as any value. The first capture was master mode: does a gateway-mode boiler behave the same (nothing known yet)?
-- [ ] Probe order: schedule order, slow tier first, or IDs seen in the thermostat's own reads first?
-- [ ] Global minimum gap, donor cache age limit and lowest polling interval (proposals only, to be measured).
-- [ ] Name and form of the reset command.
-- [ ] IDs outside the 105 schedule entries (for example 10 to 13): in scope or not?
+- [x] No-donor setups (decision for Robert, found by the second reader): options (A) accept the limit, discovery works only when the thermostat reads non-mandatory IDs and the status says "no donor" (recommended for the first version: smallest change, no extra timing risk); (B) add the later phase of a request after a completed exchange for such setups, after TASK-3534.1, TASK-3535 and TASK-3516 have measured the delay a thermostat frame can take; (C) use the alternative slot of TASK-1707 as a second carrier, which only exists when the thermostat asks an ID the boiler does not know. A is the recommendation; B is the real answer for Robert's goal and needs the measurements first. - **Answered 2026-12-18 by Agent: Claude (otgw-architect):** Option A. Robert, interactive 09:15 on 2026-12-18 (relayed by the coordinator), his choice verbatim: "A: accepteren, grens vastleggen (Aanbevolen)". The first version works only when the thermostat reads non-mandatory IDs and the status says no donor otherwise; option B (a request after a completed exchange) stays recorded as a later phase after TASK-3534.1, TASK-3535 and TASK-3516 have measured the delay.
+- [x] Learning phase details (recommendations in Decision step 2, each open for Robert): counting rule (recommended: bus online and thermostat connected; alternative: wall clock, which can finish with no data), once persisted against after every boot (recommended: once persisted; alternative: every boot, which delays probing after each reboot), pause against restart on a mode change or an offline bus (recommended: pause, reset only on reboot), constant against setting (recommended: constant). - **Answered 2026-12-18 by Agent: Claude (otgw-architect):** Settled as written in Decision step 2 (counting only with bus online, thermostat connected and gateway mode; done flag persisted once; pause, no reset; constant of 30 minutes; REST object and UI line without MQTT topic). Coordinator reading 09:07 (his choices 1A, 2A, 3A, 4, 5, 6), accepted with the ADR by Robert (interactive 09:07 and 09:15).
 - [x] Does a genuine boiler answer to a gateway-sent request reach the bitmaps in gateway mode in every case (the `A` and `B` tagging at `OTDirect.ino:1206-1236`)? The spike traces it. - **Answered 2026-12-18 by Agent: Claude (otgw-architect):** Yes, from the code (second reader): sendMasterRequestAsync bridges the request as an R frame (OTDirect.ino:2045-2047), which sets the read context in the bitmaps (OTGW-Core.ino:6256-6265), and the boiler answer is bridged as a genuine B frame, not local outside loopback (OTDirect.ino:1234, :2234); one exception: SAT simulation blocks TX (:2100).
-- [ ] Release: 2.0.0 per Robert's pick of 08:35; acceptance is his, later.
+- [x] Release: 2.0.0 per Robert's pick of 08:35; acceptance is his, later. - **Answered 2026-12-18 by Agent: Claude (otgw-architect):** Release 2.0.0 as Robert picked (interactive 08:35); the implementation starts only after the spike (see Spike Gates).
+
+## Spike Gates
+
+Accepted with a spike first. These items are the spike scope and the review points of the implementation task, not open questions of the decision; the implementation task starts only when the spike has answered them:
+
+- Does a real thermostat tolerate a read answered from the cache while the gateway uses the slot? The 30 minute learning phase gives the real read rate; tolerance still needs the bench.
+- Is a "probed, Data-Invalid" bit needed in the file, or is the per-boot RAM record enough?
+- Presentation of an ID that acks a constant 0.0 (Decision step 6): recommended is the slowest poll tier plus a constant-zero mark after N samples and no Home Assistant entity until a non-zero value; alternatives: normal tier with only the mark, or show it as any value. The first capture was master mode: does a gateway-mode boiler behave the same (nothing known yet)?
+- Probe order: schedule order, slow tier first, or IDs seen in the thermostat's own reads first?
+- Global minimum gap, donor cache age limit and lowest polling interval (proposals only, to be measured).
+- Name and form of the reset command.
+- IDs outside the 105 schedule entries (for example 10 to 13): in scope or not?
 
 ## Related Decisions
 

@@ -15542,9 +15542,9 @@
       "title": "OT-Direct discovery mode probes the boiler's Data-IDs in thermostat slots, remembers the answers and polls what the thermostat never asks",
       "path": "ADR-358-ot-direct-discovery-mode-probes-the-boiler-s-data-ids-in-thermostat-slots-remembers-the-answers-and-polls-what-the-thermostat-never-asks.md",
       "format": "canonical",
-      "status": "Proposed",
+      "status": "Accepted",
       "date": "2026-12-18",
-      "decision_summary": "Proposal (Proposed, not accepted; Robert accepts later, with a second reader; no code before that and before the spik...",
+      "decision_summary": "Decision record (Robert, interactive 09:07 on 2026-12-18, verbatim: \"Accepteer ADR 358.\"; and interactive 09:15 on th...",
       "topics": [
         "discovery",
         "master-slot",
