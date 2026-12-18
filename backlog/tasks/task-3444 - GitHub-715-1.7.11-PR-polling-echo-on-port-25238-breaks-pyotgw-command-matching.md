@@ -6,6 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-14T22:12:49Z'
+updated_date: '2026-12-18T19:50:03Z'
 labels:
   - github
   - 1.x
@@ -29,3 +30,9 @@ https://github.com/rvdbreemen/OTGW-firmware/issues/715 by SergeyDenwer (2026-12-
 - [ ] #2 Fix on otgw-1.x.x so the gateway's own polling is not echoed to the port-25238 client stream, or is tagged so pyotgw ignores it; the fix is verified with pyotgw against a running 1.x build.
 - [ ] #3 Reply to the issue with the outcome and link the fix commit.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-18 (Claude, 1.x triage): not a 1.7.11 regression (PR=M polling exists since 1.0). Sources of unsolicited answers: PR=M every 60 s (OTGW-firmware.ino:310), 15-step PR cycle after GW/GA/../LF (OTGW-Core.ino:3138-3146), PR=E every 180 s; handleOTGW() forwards every serial byte to OTGWstream (TASK-1109). Second cause for the glued lines: SimpleTelnet _writeToClient() (SimpleTelnet_impl.tpp:212-223) drops the tail of a short-written chunk mid-line. Proposal: A pause internal polling while a 25238 client is connected, C line-atomic drop in the passthrough; B (origin-tagged suppression) only if needed. See docs/reviews/2026-12-18-1x-github-issues-voorstellen.md.
+<!-- SECTION:NOTES:END -->
