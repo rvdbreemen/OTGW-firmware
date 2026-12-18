@@ -198,7 +198,7 @@ class Publish(unittest.TestCase):
 
 
 class RemotePacks(Publish):
-    """TASK-3566 (ADR-360): language packs that are not on LittleFS are published next to the images, as
+    """TASK-3566 (ADR-362): language packs that are not on LittleFS are published next to the images, as
     releases/<tag>/i18n/<lang>.json, and the gate re-reads them."""
     PACK = {"nav": {"home": "Panoramica"}}
 

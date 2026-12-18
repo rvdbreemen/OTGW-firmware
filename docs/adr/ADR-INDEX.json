@@ -15701,8 +15701,8 @@
     },
     {
       "id": "ADR-361",
-      "title": "The web UI fonts load from the OTGW site, with the system fonts as fallback (amends ADR-318 and ADR-360)",
-      "path": "ADR-361-the-web-ui-fonts-load-from-the-otgw-site-with-the-system-fonts-as-fallback-amends-adr-318-and-adr-360.md",
+      "title": "The web UI fonts load from the OTGW site, with the system fonts as fallback (amends ADR-318 and ADR-362)",
+      "path": "ADR-361-the-web-ui-fonts-load-from-the-otgw-site-with-the-system-fonts-as-fallback-amends-adr-318-and-adr-362.md",
       "format": "canonical",
       "status": "Accepted",
       "date": "2026-12-18",
@@ -15727,6 +15727,59 @@
         "--font-mono",
         "--font-sans",
         "FONT_ORIGIN"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [],
+        "must_not": [],
+        "exceptions": [],
+        "verification": []
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-362",
+      "title": "Language packs that do not fit on LittleFS are fetched by the browser from GitHub Pages, after the user chooses them (amends ADR-219 and ADR-318)",
+      "path": "ADR-362-language-packs-that-do-not-fit-on-littlefs-are-fetched-by-the-browser-from-github-pages-after-the-user-chooses-them-amends-adr-219-and-adr-318.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-18",
+      "decision_summary": "Which packs are where.",
+      "topics": [
+        "i18n",
+        "littlefs",
+        "privacy",
+        "third-party-services",
+        "web-ui"
+      ],
+      "aliases": [
+        "i18n packs on GitHub Pages",
+        "online language packs",
+        "remote language packs",
+        "TASK-3566"
+      ],
+      "components": [
+        "Build staging of language packs",
+        "Release flow Pages step",
+        "Web UI language loader"
+      ],
+      "symbols": [
+        "I18N_PAGES",
+        "I18N_REMOTE",
+        "i18nInitialLang",
+        "loadRemotePack",
+        "read_pack_list",
+        "read_remote_packs"
       ],
       "context_scope": "selective",
       "decision_contract": {
@@ -25903,7 +25956,43 @@
     },
     {
       "source": "ADR-361",
-      "target": "ADR-360",
+      "target": "ADR-362",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-362",
+      "target": "ADR-219",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-362",
+      "target": "ADR-220",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-362",
+      "target": "ADR-221",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-362",
+      "target": "ADR-262",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-362",
+      "target": "ADR-318",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-362",
+      "target": "ADR-321",
       "type": "related",
       "resolved": true
     }

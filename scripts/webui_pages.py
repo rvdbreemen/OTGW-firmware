@@ -99,7 +99,7 @@ PACK_LIST = "packs.json"
 
 
 def read_pack_list(i18n_dir):
-    """TASK-3566 (ADR-360): i18n/packs.json names every language pack once, as
+    """TASK-3566 (ADR-362): i18n/packs.json names every language pack once, as
     {"local": [...], "remote": [...]}. Local packs go into LittleFS; remote packs
     are published on GitHub Pages by the release flow and fetched by the browser.
     Returns (local, remote) as lists; a missing, malformed or inconsistent list
@@ -128,7 +128,7 @@ def read_pack_list(i18n_dir):
 def stage_i18n_packs(i18n_dir, staging_dir):
     """TASK-1689 (ADR-221): gzip each local language pack i18n/<lang>.json into
     staging_dir/i18n/<lang>.json.gz; the firmware serves it with
-    Content-Encoding: gzip. TASK-3566 (ADR-360): only the packs listed as local
+    Content-Encoding: gzip. TASK-3566 (ADR-362): only the packs listed as local
     in i18n/packs.json are staged; remote packs stay out of LittleFS. A pack that
     is not a JSON object fails the build. Returns {staged name: size}; an absent
     i18n_dir stages nothing."""

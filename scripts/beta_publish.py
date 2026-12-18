@@ -536,7 +536,7 @@ def prepare_pages(tools, args, scratch, tag, semver, githash, commit, local, nam
                            release_url=f"https://github.com/{args.slug}/releases/tag/{tag}",
                            partition_layout=layout, needs_usb_from=usb_from,
                            app_path=local[names["app"]], fs_path=local[names["fs"]],
-                           i18n_packs=rmod.read_remote_packs(tools.repo, commit))   # TASK-3566 (ADR-360)
+                           i18n_packs=rmod.read_remote_packs(tools.repo, commit))   # TASK-3566 (ADR-362)
     except rmod.ManifestError as e:
         raise Refuse(f"Pages manifest refused: {e}") from None
     pg.git("add", "-A")
@@ -866,7 +866,7 @@ def run(args, gh_cmd):
                                release_url=f"https://github.com/{args.slug}/releases/tag/{args.tag}",
                                partition_layout=args.partition_layout, needs_usb_from=args.needs_usb_from,
                                app_path=local[names["app"]], fs_path=local[names["fs"]],
-                               i18n_packs=rmod.read_remote_packs(tools.repo, commit))   # TASK-3566 (ADR-360)
+                               i18n_packs=rmod.read_remote_packs(tools.repo, commit))   # TASK-3566 (ADR-362)
         except rmod.ManifestError as e:
             raise Refuse(f"Pages manifest refused: {e}") from None
         step("3b", f"pages manifest ok in {args.pages_dir}: {len(man['files'])} images re-read, sha256 and size equal the manifest "

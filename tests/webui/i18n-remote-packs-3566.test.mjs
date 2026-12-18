@@ -1,4 +1,4 @@
-// TASK-3566 (ADR-360): language packs that do not fit on LittleFS are fetched by the
+// TASK-3566 (ADR-362): language packs that do not fit on LittleFS are fetched by the
 // browser from the firmware repo's GitHub Pages, releases/<tag>/i18n/<lang>.json.
 // Runs the shipped functions (cut out of v2.js by brace matching) against a fake fetch:
 // - the automatic choice (navigator.languages) never picks a remote pack (consent rule,

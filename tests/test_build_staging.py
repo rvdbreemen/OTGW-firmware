@@ -123,7 +123,7 @@ class TestStagingOnRealData(unittest.TestCase):
     def test_language_packs_gzipped_and_nothing_else_new(self):
         # ADR-221: nl and de packs as .json.gz; no other new gzip file in the image.
         self.assertEqual(PACKS, {"i18n/nl.json.gz", "i18n/de.json.gz", "i18n/el.json.gz"})  # TASK-1764 added el
-        # TASK-3566 (ADR-360): remote packs (it) are not in the image; neither is the pack list.
+        # TASK-3566 (ADR-362): remote packs (it) are not in the image; neither is the pack list.
         self.assertNotIn("i18n/it.json.gz", self.staged)
         self.assertFalse(any(Path(rel).name.startswith("packs.json") for rel in self.staged))
         for name in PACKS:
@@ -157,7 +157,7 @@ class TestLanguagePackStaging(unittest.TestCase):
         return packs
 
     def test_only_local_packs_are_staged(self):
-        # TASK-3566 (ADR-360): a remote pack is published on GitHub Pages, never put in LittleFS.
+        # TASK-3566 (ADR-362): a remote pack is published on GitHub Pages, never put in LittleFS.
         with tempfile.TemporaryDirectory() as tmp:
             packs = self._packs(tmp, '{"local": ["nl", "de"], "remote": ["it"]}', ["nl", "de", "it"])
             staged = build.webui_pages.stage_i18n_packs(packs, Path(tmp) / "staging")

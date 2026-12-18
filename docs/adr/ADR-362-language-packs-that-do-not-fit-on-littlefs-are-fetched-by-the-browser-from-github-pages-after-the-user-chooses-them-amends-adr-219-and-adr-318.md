@@ -1,5 +1,5 @@
 ---
-id: "ADR-360"
+id: "ADR-362"
 title: "Language packs that do not fit on LittleFS are fetched by the browser from GitHub Pages, after the user chooses them (amends ADR-219 and ADR-318)"
 status: "Accepted"
 date: "2026-12-18"
@@ -44,9 +44,11 @@ format: "canonical"
 
 <!-- markdownlint-disable MD025 -->
 
-# ADR-360 Language packs that do not fit on LittleFS are fetched by the browser from GitHub Pages, after the user chooses them (amends ADR-219 and ADR-318)
+# ADR-362 Language packs that do not fit on LittleFS are fetched by the browser from GitHub Pages, after the user chooses them (amends ADR-219 and ADR-318)
 
 ## Status
+
+Numbering: written and accepted as ADR-360; renumbered to ADR-362 on 2026-12-18 before its first push, because origin/dev had meanwhile used ADR-360 for another decision (930271532). Robert's acceptance below refers to this decision.
 
 Accepted, 2026-12-18.
 
@@ -61,7 +63,7 @@ wrote this ADR (TASK-3565 and TASK-3566 notes):
   for an Italian browser), C (only while the update check is on).
 
 This ADR records the design built on those two answers.
-- 2026-12-18, interactive, 10:04: "Ja", to the question "Zet ik ADR-360 op Accepted?". Accepted on that answer.
+- 2026-12-18, interactive, 10:04: "Ja", to the question "Zet ik ADR-362 op Accepted?". Accepted on that answer.
 
 ## Status History
 
@@ -75,7 +77,7 @@ status_history:
   - date: 2026-12-18
     status: Accepted
     changed_by: "Agent: Claude (session 'Remote Telemetry landen en vertalingen')"
-    reason: "Robert, interactive 10:04: 'Ja' to 'Zet ik ADR-360 op Accepted?'"
+    reason: "Robert, interactive 10:04: 'Ja' to 'Zet ik ADR-362 op Accepted?'"
     changed_via: adr-kit
 ```
 

@@ -9,7 +9,7 @@ really reachable. One PASS or FAIL line per check:
   1. channels.json   200, the channel of the tag names exactly this tag and releases/<tag>/manifest.json
   2. manifest.json   200, tag, version, channel and prerelease agree, app and fs entries with size and sha256
   3. images          both images downloaded: size and sha256 equal the manifest
-  3b. language packs (TASK-3566, ADR-360) every pack that i18n/packs.json lists as remote at the manifest's githash is
+  3b. language packs (TASK-3566, ADR-362) every pack that i18n/packs.json lists as remote at the manifest's githash is
                      served at releases/<tag>/i18n/<lang>.json and equals the committed file (--i18n-repo, default this
                      repository; SKIP when the githash is not in it)
   4. soaked sha256   (--expect-app-sha256, --expect-fs-sha256) the Pages images are the images that were soaked

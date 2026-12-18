@@ -1,6 +1,6 @@
 ---
 id: "ADR-361"
-title: "The web UI fonts load from the OTGW site, with the system fonts as fallback (amends ADR-318 and ADR-360)"
+title: "The web UI fonts load from the OTGW site, with the system fonts as fallback (amends ADR-318 and ADR-362)"
 status: "Accepted"
 date: "2026-12-18"
 binding: false
@@ -14,7 +14,7 @@ related:
   - "ADR-215"
   - "ADR-316"
   - "ADR-318"
-  - "ADR-360"
+  - "ADR-362"
 topics:
   - "web-ui"
   - "littlefs"
@@ -38,7 +38,7 @@ format: "canonical"
 
 <!-- markdownlint-disable MD025 -->
 
-# ADR-361 The web UI fonts load from the OTGW site, with the system fonts as fallback (amends ADR-318 and ADR-360)
+# ADR-361 The web UI fonts load from the OTGW site, with the system fonts as fallback (amends ADR-318 and ADR-362)
 
 ## Status
 
@@ -102,7 +102,7 @@ format), CORS (Cross-Origin Resource Sharing), OFL (SIL Open Font License 1.1).
    `Origin` header with the gateway's local address (for example `http://192.168.1.20`). No cookies go with it. The
    page keeps its referrer policy: the firmware reads `Referer` as a fallback for its origin check
    (`restAPI.ino:355`, `FSexplorer.ino:669`), so a page-wide `no-referrer` is not used.
-5. **ADR-318 and ADR-360 are amended:** besides the location services and the language packs chosen in the menu, the
+5. **ADR-318 and ADR-362 are amended:** besides the location services and the language packs chosen in the menu, the
    web UI makes this one automatic request, to the OTGW site, for the fonts only.
 6. **Tests do not use the internet.** `tests/webui/lib/page-harness.mjs` answers requests to the font origin from
    copies in `tests/webui/fonts/`, or fails them (`fonts: 'offline'`); `tests/webui/fonts-online-3570.test.mjs` checks
@@ -113,7 +113,7 @@ format), CORS (Cross-Origin Resource Sharing), OFL (SIL Open Font License 1.1).
 - **(b) System fonts only.** Same space gain and no request; the UI looks a little different. The agent's
   recommendation; Robert chose (a) with (b) as the fallback.
 - **Keep the fonts on LittleFS.** No room: the next web UI change would fail the build.
-- **Fonts from the firmware repository's GitHub Pages** (the ADR-360 host). Possible; Robert named the OTGW site.
+- **Fonts from the firmware repository's GitHub Pages** (the ADR-362 host). Possible; Robert named the OTGW site.
 - **A larger LittleFS.** No free flash on 4 MB, and a USB migration of every unit (ADR-316).
 
 ## Consequences
@@ -134,7 +134,7 @@ format), CORS (Cross-Origin Resource Sharing), OFL (SIL Open Font License 1.1).
 
 - ADR-215 (one gzipped page, fonts inlined): fonts are no longer part of it.
 - ADR-316 (partition table): why the partition is not grown.
-- ADR-318, ADR-360: the third-party requests of the web UI; amended by point 5.
+- ADR-318, ADR-362: the third-party requests of the web UI; amended by point 5.
 
 ## References
 

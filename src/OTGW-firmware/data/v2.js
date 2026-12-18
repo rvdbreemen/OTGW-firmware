@@ -125,7 +125,7 @@
   // ---------- languages (TASK-1689, ADR-219/220/221) ----------
   // English is built in (I18N_EN) and is the per-key fallback. NL, DE and EL ship as
   // gzipped packs on LittleFS, fetched as i18n/<lang>.json (relative, so it also
-  // works behind a reverse proxy). TASK-3566 (ADR-360): packs that do not fit on
+  // works behind a reverse proxy). TASK-3566 (ADR-362): packs that do not fit on
   // LittleFS (I18N_REMOTE, listed in i18n/packs.json) are fetched by the browser from
   // the firmware repo's GitHub Pages, only after the user chose them in the menu. Packs and I18N_EN use the i18next v4 JSON format:
   // nested keys addressed as 'nav.settings', {{name}} placeholders, CLDR plural
@@ -2108,7 +2108,7 @@
     }
   };
   var I18N_LANGS = ['en', 'nl', 'de', 'el', 'it'];
-  var I18N_REMOTE = ['it'];   // TASK-3566 (ADR-360): must match "remote" in i18n/packs.json
+  var I18N_REMOTE = ['it'];   // TASK-3566 (ADR-362): must match "remote" in i18n/packs.json
   var I18N_PAGES = 'https://rvdbreemen.github.io/OTGW-firmware/';
   var i18nLang = 'en';
   var i18nPack = null;
@@ -2123,7 +2123,7 @@
     return 'en';
   }
 
-  // TASK-3566 (ADR-360), consent rule (Robert 2026-12-18 "A"): the automatic choice from the
+  // TASK-3566 (ADR-362), consent rule (Robert 2026-12-18 "A"): the automatic choice from the
   // browser languages uses local packs only; a remote pack is used only when the user chose it in
   // the menu, which is what the stored override records (setLang stores only a pack that loaded).
   function i18nInitialLang(override, navLangs) {

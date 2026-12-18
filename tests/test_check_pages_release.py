@@ -380,7 +380,7 @@ PACK = '{\n  "nav": {\n    "home": "Panoramica"\n  }\n}\n'
 
 
 class RemoteLanguagePacks(unittest.TestCase):
-    """TASK-3566 (ADR-360): a pack that i18n/packs.json lists as remote at the release's githash must be served at
+    """TASK-3566 (ADR-362): a pack that i18n/packs.json lists as remote at the release's githash must be served at
     releases/<tag>/i18n/<lang>.json, byte-equal to the committed file."""
 
     def setUp(self):

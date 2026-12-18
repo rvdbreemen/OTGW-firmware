@@ -27,7 +27,7 @@ LittleFS holds 520 KiB of assets + 96 KiB reserve in a 640 KiB partition. Inter 
 - [x] #1 ds-tokens.css loads the three fonts from https://otgw.vandenbreemen.net/fonts/; data/fonts/*.woff2 are gone from the firmware; v2.html.gz carries no data:font URI (test red before, green after)
 - [x] #2 OTGW-site serves fonts/inter-400.woff2, inter-700.woff2, jetbrains-mono-400.woff2 with the OFL licence information; merged only on Robert's yes
 - [x] #3 A build shows the LittleFS image at least 60 KiB smaller than 520 KiB
-- [x] #4 An ADR records the automatic font request (privacy: the browser sends its IP and an Origin header with the gateway's local address to GitHub; no cookies), amending ADR-318 and ADR-360
+- [x] #4 An ADR records the automatic font request (privacy: the browser sends its IP and an Origin header with the gateway's local address to GitHub; no cookies), amending ADR-318 and ADR-362
 - [ ] #5 Bench: with internet the UI shows Inter; with github.io/otgw.vandenbreemen.net blocked the UI renders in the system fonts without delay or console errors other than the failed font requests
 <!-- AC:END -->
 

@@ -136,7 +136,7 @@ _LANG = re.compile(r"^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})?$")
 
 
 def _check_pack(lang, data):
-    """A remote language pack (TASK-3566, ADR-360): a language code as name and a JSON object as content."""
+    """A remote language pack (TASK-3566, ADR-362): a language code as name and a JSON object as content."""
     _need(isinstance(lang, str) and _LANG.match(lang), f"not a language code: {lang!r}")
     try:
         pack = json.loads(data.decode("utf-8") if isinstance(data, bytes) else data)
@@ -146,7 +146,7 @@ def _check_pack(lang, data):
 
 
 def read_remote_packs(repo_dir, commit):
-    """TASK-3566 (ADR-360): {lang: bytes} of the packs that i18n/packs.json lists as remote at commit. A commit without
+    """TASK-3566 (ADR-362): {lang: bytes} of the packs that i18n/packs.json lists as remote at commit. A commit without
     i18n/packs.json (from before TASK-3566) has none. A listed pack that is missing or not a JSON object is refused."""
     def show(path):
         return subprocess.run(["git", "show", f"{commit}:{path}"], cwd=str(repo_dir), capture_output=True)
