@@ -138,6 +138,22 @@ build's sdkconfig), not "PSRAM yes/no", and it must be known before the first
 GPIO33-37 write. The N8R8 itself (one image or a separate OPI image) is a
 separate decision, tracked in TASK-3528.
 
+**Decided (TASK-3528).** Robert, 2026-12-17 (interactive, 23:52 UTC): "A +
+stappen 1-3 (Recommended)". One qspi combo image stays; an N8R8 OTGW32 runs
+without its PSRAM, like the FN4 OTGW32 today (needs the bench proof of
+TASK-3528 AC#1 on a sample). The board key is the eFuse:
+
+- `platformModuleLolinVerdict()` (Platform library, `module_kind.h`) is 1 for
+  an ESP32-S3FH4R2 (flash and PSRAM in the package), 0 for any other known
+  module, -1 when the codes are outside the table; `platformModulePsramOctal()`
+  is true for 8 MB or more in-package PSRAM (ESP32-S3 datasheet Table 1-1:
+  R8, R8V, R16V are Octal SPI; R2, RH2, FH4R2 Quad SPI).
+- `isLolinModule()` uses that verdict and falls back to `psramFound()` only
+  when it is -1. `isOtgw32HardwarePossible()` and `startStatusPixel()` use it.
+- Before detection a module that is not a LOLIN gets the OTGW32 pin map, so
+  neither the 0x26 disarm on 35/36 (octal PSRAM upper data lines and DQS,
+  datasheet section 2.3.5) nor the S3 Mini Pro IMU probe on 11/12 runs there.
+
 ### Detection matrix
 
 | Observation at boot | Board(s) it can be | Today |
@@ -336,9 +352,8 @@ not a board: two settings must agree, and the rest of the board is wrong.
    before anyone has tested it with a real thermostat, or Master mode only at
    first?
 5. Do we buy a DIYLESS Master + Slave shield set for the bench?
-6. OTGW32 N8R8: confirm the module (N8R8 octal or N8R2 quad), and choose
-   between one combo image without the N8R8's PSRAM or a separate OPI image
-   (TASK-3528).
+6. OTGW32 N8R8: confirm the module (N8R8 octal or N8R2 quad). (Image choice
+   answered: one combo image, see "Planned hardware"; TASK-3528.)
 
 ## Related Decisions
 

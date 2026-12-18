@@ -70,6 +70,7 @@ static bool boardProfileHas(unsigned, unsigned) { return true; }
 struct { uint8_t iBoardMode = 0; struct { int iMode = 1; bool bHasBypassRelay = false; float fSetbackTemp = 0;
          bool bSummerMode = false; bool bFailSafe = false; int iMsgInterval = 0; } otd; } settings;
 struct { struct { int eMode = HW_MODE_UNKNOWN; bool bClassicPro = false; } hw; } state;
+static bool isLolinModule() { return true; }   // TASK-3528: a LOLIN module (the DIYLESS and Classic cases)
 """
 
 

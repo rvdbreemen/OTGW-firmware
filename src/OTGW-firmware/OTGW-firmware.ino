@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.ino
-**  Version  : v2.0.0-beta.653
+**  Version  : v2.0.0-beta.654
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -301,7 +301,7 @@ void setup() {
   // so the live probe is self-sufficient; a cached/forced iBoardMode override is
   // applied after readSettings() via the re-pin below. activeI2c*() then resolves
   // to the Pro bus when a Pro is found.
-  state.hw.bClassicPro = probeProImu();
+  state.hw.bClassicPro = isLolinModule() && probeProImu();   // TASK-3528: only a LOLIN can be a Pro; no probe on 11/12 elsewhere
 #endif
 
   // I2C must be on the board's pins BEFORE the watchdog-disarm below. On the
@@ -713,10 +713,11 @@ static void statusPixelTick() {
   platformPixelWrite(statusPixelPin, statusPixelRgbOrder, r, g, b);
 }
 
-// Called once from setup() before startWiFi(). Only a LOLIN has in-package
-// PSRAM; the OTGW32 module has none, so the pixel stays off there.
+// Called once from setup() before startWiFi(). Only a LOLIN module drives the
+// pixel; on an OTGW32 GPIO47 is the bypass relay (TASK-3528: by eFuse, an N8R2
+// OTGW32 has PSRAM too).
 void startStatusPixel() {
-  if (!psramFound()) return;
+  if (!isLolinModule()) return;
 #if HAS_RUNTIME_HW_DETECT
   const bool pro = state.hw.bClassicPro;
 #else

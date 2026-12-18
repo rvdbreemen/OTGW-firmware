@@ -458,6 +458,16 @@ inline PlatformModuleKind platformModuleKind() {
 }
 
 // The Espressif part name from eFuse ("ESP32-S3FH4R2", "ESP32-S3R8", "ESP32-S3", ... or "unknown").
+// TASK-3528: 1 when this is a LOLIN module (S3FH4R2), 0 when not, -1 when the eFuse codes are unknown.
+inline int8_t platformModuleLolinVerdict() {
+  return platformModuleLolinVerdict(platformReadModuleEfuse());
+}
+
+// TASK-3528: true when the chip carries octal in-package PSRAM (GPIO33-37 belong to it once it is in use).
+inline bool platformModulePsramOctal() {
+  return platformModulePsramOctal(platformReadModuleEfuse());
+}
+
 inline void platformModuleName(char* buf, size_t n) {
   platformModuleNameFrom(platformReadModuleEfuse(), buf, n);
 }

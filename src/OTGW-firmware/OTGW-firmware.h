@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.h
-**  Version  : v2.0.0-beta.653
+**  Version  : v2.0.0-beta.654
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -929,17 +929,26 @@ inline bool isOTDirectUiExposed() {
 #endif
 }
 
+// TASK-3528 (Robert 2026-12-17, "A + stappen 1-3"): is this the module of a LOLIN S3 Mini or
+// S3 Mini Pro? The chip's eFuse says so (ESP32-S3FH4R2, flash and PSRAM in the package); only
+// when its codes are unknown does PSRAM decide, as before. PSRAM alone is no LOLIN marker: an
+// OTGW32 with a WROOM-1 N8R2 module has quad PSRAM that the qspi build finds.
+inline bool isLolinModule() {
+  const int8_t v = platformModuleLolinVerdict();
+  return v >= 0 ? (v == 1) : psramFound();
+}
+
 // TASK-1730 (Robert 2026-11-08): the W5500 and the OT-Direct GPIOs may only be touched
 // on a board that can be an OTGW32, never in PIC mode. On the combo that means: board
 // mode not 1/3 (no Classic persisted or forced), no PIC enabled, no S3 Mini Pro IMU
-// found, and no PSRAM. The PSRAM term tells the modules apart even when the PIC never
-// answered: the LOLIN S3 Mini / Mini Pro in a Classic socket are ESP32-S3FH4R2 with
-// in-package PSRAM, the OTGW32 module is an ESP32-S3FN4 without (TASK-1221 bench).
+// found, and not a LOLIN module. That last term tells the boards apart even when the PIC
+// never answered: a Classic always carries a LOLIN S3 Mini / Mini Pro (ESP32-S3FH4R2), an
+// OTGW32 never does (TASK-3528: by eFuse, no longer by PSRAM).
 // Fixed boards: the compile-time class.
 inline bool isOtgw32HardwarePossible() {
 #if HAS_RUNTIME_HW_DETECT
   if (settings.iBoardMode == 1 || settings.iBoardMode == 3) return false;
-  return !isPICEnabled() && !state.hw.bClassicPro && !platformHasPsram();
+  return !isPICEnabled() && !state.hw.bClassicPro && !isLolinModule();
 #else
   return HAS_DIRECT_OT && !isPICEnabled();
 #endif
@@ -993,8 +1002,11 @@ inline ComboPinMap comboActivePinMap() {
     case 4: return COMBO_MAP_DIYLESS_S3MINI;  // DIYLESS shields on a LOLIN S3 Mini (ADR-357)
     default: break;                        // 0 = auto
   }
-  // auto: the early IMU probe flags a Pro; otherwise fall back to the
-  // PIC/OTDirect axis (default Classic until the PIC probe settles eMode).
+  // auto: a module that is not a LOLIN can only be an OTGW32 (TASK-3528), so it never gets the
+  // Classic pins, not even before detection: no 0x26 disarm on 35/36, which are octal PSRAM lines
+  // on an N8R8. Otherwise the early IMU probe flags a Pro, then the PIC/OTDirect axis decides
+  // (default Classic until the PIC probe settles eMode).
+  if (!isLolinModule()) return COMBO_MAP_OTGW32;
   if (state.hw.bClassicPro) return COMBO_MAP_CLASSIC_PRO;
   return (state.hw.eMode == HW_MODE_OT_DIRECT) ? COMBO_MAP_OTGW32 : COMBO_MAP_CLASSIC;
 #else

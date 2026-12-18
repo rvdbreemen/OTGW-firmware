@@ -1,7 +1,7 @@
 # anatomy.md
 
-> Auto-maintained by OpenWolf. Last scanned: 2026-12-17T23:30:30.434Z
-> Files: 174 tracked | Anatomy hits: 0 | Misses: 0
+> Auto-maintained by OpenWolf. Last scanned: 2026-12-17T23:53:19.997Z
+> Files: 175 tracked | Anatomy hits: 0 | Misses: 0
 
 ## ../../../../AppData/Local/Temp/
 
@@ -1027,6 +1027,7 @@
 ## tests/
 
 - `test_board_profile_diyless.py` — TASK-3522 (ADR-354): a DIYLESS board (LOLIN S3 Mini with the DIYLESS OpenTherm shields) is a board o (~3129 tok)
+- `test_n8r8_module_gate.py` — TASK-3528: an OTGW32 with an ESP32-S3-WROOM-1 N8R8 (or N8R2) module is told apart from a LOLIN by eF (~2639 tok)
 - `test_otd_diyless_pinmap.py` — TASK-3524 (ADR-354): the OpenTherm lines follow the active board profile; boardmode 4 selects the DI (~2201 tok)
 - `test_platform_module_kind.py` — TASK-3521 (ADR-354 item 8): the ESP32-S3 module type comes from eFuse, not from the flash and PSRAM (~1907 tok)
 - `test_sat_tune_step_history_3508.py` — TASK-3508: step history and same-direction run counter of the SAT heating curve self-tune (diagnosti (~4418 tok)

@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-17T23:21:25Z'
-updated_date: '2026-12-17T23:53:35Z'
+updated_date: '2026-12-18T00:03:51Z'
 labels:
   - combo
   - hardware
@@ -28,9 +28,9 @@ Robert 2026-12-17 (interactive, 21:51 UTC): 'Ja er staat een otgw32 met N8P8 in 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 Bench: boot of today's qspi esp32-combo on an N8R8 module recorded (psramFound, flash size, OT-Direct starts, no reset)
-- [ ] #2 Module-type helper in the Platform library reads PSRAM mode/size and flash size independent of sdkconfig (eFuse or chip ID), with the source cited
-- [ ] #3 No GPIO33-37 access before the module type is known; host test
-- [ ] #4 Decision by Robert: one combo image without N8R8 PSRAM, or a separate OPI image, recorded in an ADR
+- [x] #2 Module-type helper in the Platform library reads PSRAM mode/size and flash size independent of sdkconfig (eFuse or chip ID), with the source cited
+- [x] #3 No GPIO33-37 access before the module type is known; host test
+- [x] #4 Decision by Robert: one combo image without N8R8 PSRAM, or a separate OPI image, recorded in an ADR
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -59,4 +59,6 @@ AC#4 options: A) one qspi combo image; an N8R8 runs without its PSRAM (like toda
 2026-12-17: Robert's choice, asked interactively at his request: 'A + stappen 1-3 (Recommended)' (interactive, 23:52 UTC). One qspi combo image; an N8R8 runs without its PSRAM; code steps 1-3 of the plan are approved.
 
 2026-12-17: unit 1 = tests/test_n8r8_module_gate.py, red on a546457: 5 of 6 fail (no platformModuleLolinVerdict/platformModulePsramOctal in module_kind.h, no isLolinModule(), auto map Classic before detection on every module, isOtgw32HardwarePossible false on an N8R2, IMU probe and status pixel keyed on PSRAM); the control (OTGW32 profile I2C not on 33-37) passes.
+
+2026-12-18: unit 2 (beta.654): module_kind.h platformModuleLolinVerdict()/platformModulePsramOctal() (datasheet Table 1-1, section 2.3.5), platform_esp32.h wrappers, isLolinModule() in OTGW-firmware.h (eFuse verdict, psramFound() only when unknown), used by isOtgw32HardwarePossible(), startStatusPixel(), the auto path of comboActivePinMap() (non-LOLIN -> OTGW32 map before detection: no 0x26 disarm on 35/36) and the IMU probe (isLolinModule() && probeProImu(): no probe on 11/12). ADR-357 'Planned hardware' records the decision. tests/test_n8r8_module_gate.py 6/6 green (5/6 red on 54d05e7). Harness stubs isLolinModule() added in 4 tests (same scripted meaning). run_tests --changed: fix 23 failed / base (54d05e7 worktree) 24 failed; no test fails only on the fix (the extra base failure is the red n8r8 test). evaluate --quick 0 failed. ./build.sh esp32-combo SUCCESS 2.0.0-beta.654: app 2,312,287 B (95.4%), +40 B vs beta.653; RAM 146,060 B.
 <!-- SECTION:NOTES:END -->

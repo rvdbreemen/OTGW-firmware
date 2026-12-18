@@ -58,6 +58,21 @@ inline PlatformModuleKind platformModuleKindFrom(const PlatformModuleEfuse& e) {
   return MODULE_KIND_BARE;
 }
 
+// TASK-3528: in-package PSRAM of 8 MB or more is Octal SPI (ESP32-S3 datasheet, Table 1-1: R8, R8V, R16V); 2 MB
+// (R2, RH2, FH4R2) is Quad SPI. Octal PSRAM uses GPIO33-37 as its upper data lines and DQS (datasheet section 2.3.5).
+inline bool platformModulePsramOctal(const PlatformModuleEfuse& e) {
+  return platformModuleEfuseKnown(e) && platformModulePsramMB(e) >= 8;
+}
+
+// TASK-3528: is this the module of a LOLIN S3 Mini or S3 Mini Pro (ESP32-S3FH4R2: flash and PSRAM in the package)?
+// 1 yes, 0 no, -1 the eFuse codes are outside the table (then the caller keeps its old test). A Classic always
+// carries such a module; an OTGW32 never does (FN4/bare today, N8R8 or N8R2 planned).
+inline int8_t platformModuleLolinVerdict(const PlatformModuleEfuse& e) {
+  const PlatformModuleKind k = platformModuleKindFrom(e);
+  if (k == MODULE_KIND_UNKNOWN) return -1;
+  return k == MODULE_KIND_FLASH_PSRAM ? 1 : 0;
+}
+
 inline const char* platformModuleKindSlug(PlatformModuleKind k) {
   switch (k) {
     case MODULE_KIND_BARE:        return "bare";

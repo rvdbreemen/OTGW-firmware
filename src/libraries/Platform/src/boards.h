@@ -316,9 +316,10 @@ typedef uint16_t SAT_RING_IDX_T;
 
   // ---- LOLIN on-board RGB pixel (WS2812B) as WiFi status (TASK-1221) -------
   // Driven only on a LOLIN S3 Mini / S3 Mini Pro, never on an OTGW32. The LOLIN
-  // modules carry in-package PSRAM (ESP32-S3FH4R2); the OTGW32 module has none
-  // (ESP32-S3FN4), so psramFound() tells them apart before the WiFi portal,
-  // which runs ahead of PIC detection. Pins and colour order from the core
+  // modules are ESP32-S3FH4R2 (flash and PSRAM in the package), which the chip's
+  // eFuse records, so isLolinModule() tells them apart before the WiFi portal,
+  // which runs ahead of PIC detection (TASK-3528: no longer psramFound(), as an
+  // OTGW32 with an N8R2 module has PSRAM too). Pins and colour order from the core
   // variants lolin_s3_mini / lolin_s3_mini_pro (pins_arduino.h).
   #define HAS_STATUS_PIXEL         1
   #define PIN_PIXEL_MINI           47   // S3 Mini, colour order RGB

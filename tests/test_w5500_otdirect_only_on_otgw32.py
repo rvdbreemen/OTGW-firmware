@@ -77,6 +77,7 @@ static State state; static Settings settings;
 static bool g_pic = false;                  // scripted verdict of the PIC probe
 static bool g_psram = false;                // scripted PSRAM presence
 static bool platformHasPsram() { return g_psram; }
+static bool isLolinModule() { return g_psram; }   // TASK-3528: the eFuse verdict; scripted as the LOLIN module here
 static int g_otdirect = 0, g_eth = 0;
 static void detectPIC() { state.pic.bAvailable = g_pic; state.hw.eMode = g_pic ? HW_MODE_PIC : HW_MODE_DEGRADED; }
 static void initOTDirect() { g_otdirect++; if (!state.pic.bAvailable) state.hw.eMode = HW_MODE_OT_DIRECT; }

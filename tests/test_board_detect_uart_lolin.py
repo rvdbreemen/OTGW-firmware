@@ -60,6 +60,7 @@ static bool isPICEnabled() { return g_pic; }
 static bool isOTDirectEnabled() { return false; }
 static void initOTDirect() { g_otdirect++; }
 static bool platformHasPsram() { return g_psram; }
+static bool isLolinModule() { return g_psram; }   // TASK-3528: the eFuse verdict; scripted as the LOLIN module here
 static void delay(int) {}
 static int activePicRst() { return 0; }
 static int activeLed2() { return 0; }

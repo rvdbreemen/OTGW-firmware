@@ -121,7 +121,8 @@ def cut_setup(src: str) -> str:
         m = re.search(r"inline bool isOtgw32HardwarePossible\(\) \{\n.*?\n\}\n", load(FWH), re.S)
         assert m, "isOtgw32HardwarePossible() not found in OTGW-firmware.h"
         # no PSRAM: the OTGW32 module, so the no-PIC branch keeps its OT-Direct behaviour here
-        helper = "static bool platformHasPsram() { return false; }\n" + m.group(0)
+        helper = ("static bool platformHasPsram() { return false; }\n"
+                  "static bool isLolinModule() { return platformHasPsram(); }   // TASK-3528: the eFuse verdict; the scripted module here\n" + m.group(0))
     return helper + "static void resolveBoard() {\n" + block + "}\n"
 
 
