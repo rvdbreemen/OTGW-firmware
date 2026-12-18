@@ -20,7 +20,11 @@ def region(text):
     p = text.index("void processOT(const char *buf, int len){")
     a = text.find("static bool bOTframeDelayed")
     a = p if a < 0 else min(a, p)
-    return text[a:text.index("\n}\n", p) + 3]
+    end = text.index("\n}\n", p) + 3
+    q = text.find("static void processOTnonFrameLine(const char *buf, int len){", end)
+    if q >= 0:  # TASK-3474: the non-frame branch of processOT() lives in its own function after it
+        end = text.index("\n}\n", q) + 3
+    return text[a:end]
 
 
 PRE = r'''
@@ -165,7 +169,11 @@ def run():
     body = region(CORE.read_text(encoding="utf-8"))
     with tempfile.TemporaryDirectory() as d:
         cpp = Path(d) / "t.cpp"
-        cpp.write_text(PRE + body + MAIN, encoding="utf-8")
+        main = MAIN
+        if "void serviceDeferredOTlines()" in body:
+            # TASK-3474: a line parked behind a frame is handled by the main loop once the pair window closed
+            main = main.replace("  for (auto& l : g_stream)", "  g_clock_ms = 13000; serviceDeferredOTlines();\n  for (auto& l : g_stream)")
+        cpp.write_text(PRE + body + main, encoding="utf-8")
         exe = compile_cpp(cpp, Path(d) / "t.exe")
         if exe is None:
             raise unittest.SkipTest("no host C++ compiler")

@@ -4609,16 +4609,81 @@ static void printAndPublishOTframe(){
   ClrLog();
 }
 
+//===================[ lines that arrive while a frame waits for its pair ]===================
+/*
+  TASK-3474 (GH #710), variant B. processOT() holds every OT frame back by one message, so a T can be
+  matched with the R the gateway sends in its place (and a B with its A), ADR-069/075. A line that is no
+  OT frame (a command answer such as "CS: 55.00", PR: answers, Error lines) can arrive between the two.
+  1.7.11 printed the held frame at once to keep the log in PIC order, which lost the match: the
+  thermostat's own TSet went out as canonical TSet although the gateway had replaced it (GH #710).
+  Now such a line is parked while the held T or B can still be paired (< 500 ms), and handled right
+  after the held frame is printed: on the next frame, or by serviceDeferredOTlines() once the 500 ms
+  window has passed. The log keeps PIC order and the pairing stays correct. A line that does not fit
+  (too long, or the park is full) is handled at once and the held frame stays held: pairing wins.
+*/
+#define OT_DEFER_LINES     3
+#define OT_DEFER_LINE_LEN 48
+static char    sDeferredOTlines[OT_DEFER_LINES][OT_DEFER_LINE_LEN];
+static uint8_t sDeferredOTlen[OT_DEFER_LINES];
+static uint8_t sDeferredOTcount = 0;
+
+static void processOTnonFrameLine(const char *buf, int len);
+
+//True while the held frame is a T or B that an R or A may still replace (same window as the pair check).
+static bool heldFrameAwaitsPair(){
+  return bOTframeDelayed &&
+         (delayedOTdata.rsptype == OTGW_THERMOSTAT || delayedOTdata.rsptype == OTGW_BOILER) &&
+         ((uint32_t)(millis() - (uint32_t)delayedOTdata.time) < 500);
+}
+
+static bool deferOTline(const char *buf, int len){
+  if (len <= 0 || len >= OT_DEFER_LINE_LEN || sDeferredOTcount >= OT_DEFER_LINES) return false;
+  memcpy(sDeferredOTlines[sDeferredOTcount], buf, len);
+  sDeferredOTlines[sDeferredOTcount][len] = '\0';
+  sDeferredOTlen[sDeferredOTcount] = (uint8_t)len;
+  sDeferredOTcount++;
+  return true;
+}
+
+//Handle the parked lines in arrival order. Copied out first: handling a line can publish to MQTT,
+//and a yield there may run handleOTGW() again, which must find an empty park.
+static void drainDeferredOTlines(){
+  if (sDeferredOTcount == 0) return;
+  const uint8_t n = sDeferredOTcount;
+  char lines[OT_DEFER_LINES][OT_DEFER_LINE_LEN];
+  uint8_t lens[OT_DEFER_LINES];
+  memcpy(lines, sDeferredOTlines, sizeof(lines));
+  memcpy(lens, sDeferredOTlen, sizeof(lens));
+  sDeferredOTcount = 0;
+  for (uint8_t i = 0; i < n; i++) processOTnonFrameLine(lines[i], lens[i]);
+}
+
+//Called from handleOTGW() every pass: once the held T/B can no longer be paired, print it (unpaired,
+//as it reached the other side) and then the lines parked behind it.
+void serviceDeferredOTlines(){
+  if (sDeferredOTcount == 0 || heldFrameAwaitsPair()) return;
+  flushDelayedOTframe();
+  drainDeferredOTlines();
+}
+
 void processOT(const char *buf, int len){
   time_t now = time(nullptr);
 
   const bool isOTframe = isvalidotmsg(buf, len);
-  //Anything that is not an OT frame (Error line, command response, banner, PS line) is decoded at once,
-  //while the last OT frame is still held back for the R/A override check. Print that frame first, so the
-  //stream keeps the order in which the PIC sent it.
-  if (!isOTframe) flushDelayedOTframe();
+  if (!isOTframe) {
+    //A line that is no OT frame is handled at once, after the held frame is printed so the stream keeps
+    //PIC order (TASK-3233); unless the held frame may still be paired, then it is parked (TASK-3474).
+    if (heldFrameAwaitsPair()) {
+      if (deferOTline(buf, len)) return;
+    } else {
+      flushDelayedOTframe();
+      drainDeferredOTlines();
+    }
+    processOTnonFrameLine(buf, len);
+    return;
+  }
 
-  if (isOTframe) { 
+  { 
     // Raw OT frames indicate normal streaming mode (PS=0).
     if (state.otgw.bPSmode) {
       leavePSMode(PSTR("PS mode auto-detected as OFF (raw OT stream resumed)"),
@@ -4716,8 +4781,14 @@ void processOT(const char *buf, int len){
 
       OTdata.bGatewaySubstituted = bGatewaySubstituted;
       printAndPublishOTframe();
+      drainDeferredOTlines();   //TASK-3474: lines that arrived after the printed frame, before this one
     } 
-  } else if (buf[2]==':') { //seems to be a response to a command, so check to verify if it was
+  }
+}
+
+//Everything that is no OT frame: command answers, PIC error lines, banner, PS=1 lines (see processOT).
+static void processOTnonFrameLine(const char *buf, int len){
+  if (buf[2]==':') { //seems to be a response to a command, so check to verify if it was
     checkOTGWcmdqueue(buf, len);
     if (buf[0] == 'P' && buf[1] == 'R') {
       handlePRresponse(buf, len);  // process PR: responses (PIC settings, gateway mode, banner)
@@ -4916,6 +4987,9 @@ void handleOTGW()
   static File otgwSimulationFile;
   static bool otgwSimulationWasEnabled = false;
   static char sReplay[MAX_BUFFER_READ];
+
+  // TASK-3474: lines parked behind a T/B whose pair window has closed are handled now.
+  serviceDeferredOTlines();
 
   if (handleOTGWSimulation(otgwSimulationFile,
                            otgwSimulationWasEnabled,
