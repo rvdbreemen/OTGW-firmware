@@ -13,7 +13,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const DATA = path.join(HERE, '..', '..', 'src', 'OTGW-firmware', 'data');
 const HTML = fs.readFileSync(process.env.OTGW_V2_HTML || path.join(DATA, 'v2.html'), 'utf8');
 const JS = fs.readFileSync(process.env.OTGW_V2_JS || path.join(DATA, 'v2.js'), 'utf8');
-const PACKS = ['nl', 'de', 'el'].map((l) => [l, JSON.parse(fs.readFileSync(path.join(HERE, '..', '..', 'i18n', l + '.json'), 'utf8'))]);
+const PACKS = ['nl', 'de', 'el', 'it'].map((l) => [l, JSON.parse(fs.readFileSync(path.join(HERE, '..', '..', 'i18n', l + '.json'), 'utf8'))]);
 
 // the markup of one top-level page: from its opening div to the next top-level page comment
 function pageHtml(id) {

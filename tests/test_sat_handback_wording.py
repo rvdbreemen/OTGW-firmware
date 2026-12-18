@@ -30,6 +30,10 @@ WANT = {
         "sat_outside_missing": "SAT σε παύση: καμία μέτρηση εξωτερικής θερμοκρασίας εδώ και 1 ώρα, ο θερμοστάτης σας ελέγχει τον λέβητα",
         "sat_ot_lost": "SAT σε παύση: δεν υπάρχει σύνδεση OpenTherm, ο λέβητας λειτουργεί ξανά κανονικά",
     },
+    "it": {
+        "sat_outside_missing": "SAT in pausa: nessuna temperatura esterna da 1 ora, il tuo termostato controlla la caldaia",
+        "sat_ot_lost": "SAT in pausa: nessuna connessione OpenTherm, la caldaia è tornata al controllo normale",
+    },
 }
 
 
@@ -67,7 +71,7 @@ class HandBackWording(unittest.TestCase):
             self.assertIn('data-i18n="h_mon.%s">%s<' % (key, text), html)
 
     def test_language_packs(self):
-        for lang in ("nl", "de", "el"):
+        for lang in ("nl", "de", "el", "it"):
             pack = json.loads((ROOT / "i18n" / ("%s.json" % lang)).read_text(encoding="utf-8"))
             for key, text in WANT[lang].items():
                 self.assertEqual(_pack_value(pack, key), text, "%s %s" % (lang, key))

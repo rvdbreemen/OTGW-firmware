@@ -67,7 +67,8 @@ def run(args):
         man = rmod.publish(pages, version=version, githash=args.githash, channel="stable",
                            release_url=f"https://github.com/{args.slug}/releases/tag/{args.tag}",
                            partition_layout=args.partition_layout, needs_usb_from=args.needs_usb_from,
-                           app_path=args.app, fs_path=args.fs)
+                           app_path=args.app, fs_path=args.fs,
+                           i18n_packs=rmod.read_remote_packs(Path(__file__).resolve().parent.parent, args.githash))   # TASK-3566
     except rmod.ManifestError as e:
         raise Refuse(f"Pages manifest refused: {e}") from None
     print(f"written and verified {args.tag} in {pages}: {len(man['files'])} images re-read, sha256 and size equal the "

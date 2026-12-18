@@ -22,7 +22,7 @@ REPO = Path(__file__).resolve().parent.parent
 DATA = REPO / "src" / "OTGW-firmware" / "data"
 V2JS = DATA / "v2.js"
 V2HTML = DATA / "v2.html"
-PACKS = {lang: REPO / "i18n" / ("%s.json" % lang) for lang in ("nl", "de", "el")}
+PACKS = {lang: REPO / "i18n" / ("%s.json" % lang) for lang in ("nl", "de", "el", "it")}
 NAME = "Smart Autotune Thermostat"
 WRONG = re.compile(r"(?i)standalone adaptive|αυτόνομος προσαρμοστικός")
 

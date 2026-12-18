@@ -48,6 +48,7 @@ function load(base) {
   const body =
     extractVar(SRC, 'I18N_EN') + '\n' +
     "var i18nLang = 'en', i18nPack = null, i18nWanted = 'en';\n" +
+    'var I18N_REMOTE = [];   // TASK-3566: remote packs are tested in i18n-remote-packs-3566.test.mjs\n' +
     'function fetch(u, o) { return globalThis.fetch(new URL(u, BASE), o); }\n' +
     ['i18nPickLang', 'i18nLookup', 'i18nString', 't', 'loadI18nPack'].map(n => extractFunction(SRC, n)).join('\n') + '\n' +
     'return { I18N_EN: I18N_EN, pick: i18nPickLang, t: t,' +
@@ -59,11 +60,12 @@ function load(base) {
 
 test('language choice: override, then navigator.languages base tag, else English', () => {
   const h = load();
-  const S = ['en', 'nl', 'de', 'el'];
-  assert.equal(h.pick(['fr-FR', 'it'], S, null), 'en');          // unsupported -> English
+  const S = ['en', 'nl', 'de', 'el', 'it'];
+  assert.equal(h.pick(['fr-FR', 'pt'], S, null), 'en');          // unsupported -> English
   assert.equal(h.pick([], S, null), 'en');
   assert.equal(h.pick(undefined, S, null), 'en');
   assert.equal(h.pick(['nl-BE', 'en'], S, null), 'nl');           // region tag -> base tag
+  assert.equal(h.pick(['it-IT', 'en'], S, null), 'it');           // TASK-3565: Italian browser -> Italian pack
   assert.equal(h.pick(['fr', 'de-AT'], S, null), 'de');           // first SUPPORTED one
   assert.equal(h.pick(['de-DE'], S, 'nl'), 'nl');                  // override wins
   assert.equal(h.pick(['de-DE'], S, 'xx'), 'de');                  // unsupported override ignored
@@ -147,8 +149,8 @@ const holders = s => [...String(s).matchAll(/\{\{\s*(\w+)\s*\}\}/g)].map(m => m[
 test('i18n packs cover the English keys with the same placeholders', () => {
   const en = flatten(load().I18N_EN, '', {});
   const dir = path.join(ROOT, 'i18n');
-  const packs = fs.readdirSync(dir).filter(f => f.endsWith('.json'));
-  assert.deepEqual(packs.sort(), ['de.json', 'el.json', 'nl.json']);
+  const packs = fs.readdirSync(dir).filter(f => f.endsWith('.json') && f !== 'packs.json');
+  assert.deepEqual(packs.sort(), ['de.json', 'el.json', 'it.json', 'nl.json']);
   for (const file of packs) {
     const pack = flatten(JSON.parse(fs.readFileSync(path.join(dir, file), 'utf8')), '', {});
     for (const key of Object.keys(en)) {
@@ -165,7 +167,7 @@ test('i18n packs cover the English keys with the same placeholders', () => {
 // (or the wrong form) for any other count.
 test('plural keys come as _one/_other pairs in English and in every pack', () => {
   const sets = { en: flatten(load().I18N_EN, '', {}) };
-  for (const f of fs.readdirSync(path.join(ROOT, 'i18n')).filter(n => n.endsWith('.json')))
+  for (const f of fs.readdirSync(path.join(ROOT, 'i18n')).filter(n => n.endsWith('.json') && n !== 'packs.json'))
     sets[f] = flatten(JSON.parse(fs.readFileSync(path.join(ROOT, 'i18n', f), 'utf8')), '', {});
   for (const [name, keys] of Object.entries(sets)) {
     for (const k of Object.keys(keys)) {

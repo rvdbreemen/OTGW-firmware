@@ -33,7 +33,7 @@ test('English help: no satovershootmargin, the one margin says default 3.0', () 
   assert.doesNotMatch(EN.satpwmswitchmargin, /default 2/);
 });
 
-for (const l of ['nl', 'de', 'el']) {
+for (const l of ['nl', 'de', 'el', 'it']) {
   test(`${l} pack: no satovershootmargin label or help, the one margin keeps its label`, () => {
     const raw = read('i18n', l + '.json');
     assert.equal(raw.includes('satovershootmargin'), false);

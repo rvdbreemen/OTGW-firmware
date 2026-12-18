@@ -12,7 +12,7 @@ test('English texts exist, no nudge, No and Yes both present', () => {
   for (const k of KEYS) assert.match(en[1], new RegExp('"' + k + '": "[^"]+"'), 'en ' + k);
   assert.doesNotMatch(en[1], NUDGE);
 });
-for (const l of ['nl', 'de', 'el']) test(l + ' pack has the same five keys, filled, no nudge', () => {
+for (const l of ['nl', 'de', 'el', 'it']) test(l + ' pack has the same five keys, filled, no nudge', () => {
   const g = JSON.parse(fs.readFileSync(new URL('../../i18n/' + l + '.json', import.meta.url), 'utf8')).onbsat;
   assert.deepEqual(Object.keys(g).sort(), [...KEYS].sort());
   for (const k of KEYS) assert.ok(g[k] && g[k].length > 1, l + ' ' + k);

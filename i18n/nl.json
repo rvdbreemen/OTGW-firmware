@@ -696,7 +696,8 @@
     "cell_status": "STATUS"
   },
   "lang": {
-    "label": "Taal"
+    "label": "Taal",
+    "online": "online"
   },
   "nav": {
     "home": "Overzicht",

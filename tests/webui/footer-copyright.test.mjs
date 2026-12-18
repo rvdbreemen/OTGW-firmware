@@ -39,7 +39,7 @@ test('no page footer; the copyright line sits in the Settings About card', () =>
 
 test('the old footer text and its translation key are gone', () => {
   assert.doesNotMatch(HTML + SRC, /live from the OpenTherm bus/);
-  for (const l of ['nl', 'de', 'el']) {
+  for (const l of ['nl', 'de', 'el', 'it']) {
     const p = JSON.parse(fs.readFileSync(path.join(ROOT, 'i18n', l + '.json'), 'utf8'));
     assert.equal(p.h_set && p.h_set.foot, undefined, l + ' still has h_set.foot');
   }

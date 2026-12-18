@@ -14,7 +14,7 @@ const ROOT = path.join(HERE, '..', '..');
 const DATA = path.join(ROOT, 'src', 'OTGW-firmware', 'data');
 const JS = fs.readFileSync(process.env.OTGW_V2_JS || path.join(DATA, 'v2.js'), 'utf8');
 const HTML = fs.readFileSync(process.env.OTGW_V2_HTML || path.join(DATA, 'v2.html'), 'utf8');
-const PACKS = Object.fromEntries(['nl', 'de', 'el'].map((l) => [l, JSON.parse(fs.readFileSync(path.join(ROOT, 'i18n', l + '.json'), 'utf8'))]));
+const PACKS = Object.fromEntries(['nl', 'de', 'el', 'it'].map((l) => [l, JSON.parse(fs.readFileSync(path.join(ROOT, 'i18n', l + '.json'), 'utf8'))]));
 const get = (o, k) => k.split('.').reduce((a, x) => (a && a[x] !== undefined ? a[x] : undefined), o);
 
 test('the webhook test texts get the translated on/off word, not the English ON/OFF', () => {

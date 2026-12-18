@@ -60,7 +60,7 @@ test('n renders as an override being cleared', () => {
 test('the English defaults and every language pack carry the three keys', () => {
   for (const k of ['pic_ovr_temp_pending', 'pic_ovr_const_pending', 'pic_ovr_clearing']) {
     assert.match(SRC, new RegExp('"' + k + '": "'), 'English default for adv.' + k);
-    for (const lang of ['nl', 'de', 'el']) {
+    for (const lang of ['nl', 'de', 'el', 'it']) {
       const pack = JSON.parse(fs.readFileSync(path.join(ROOT, 'i18n', lang + '.json'), 'utf8'));
       const v = pack.adv && pack.adv[k];
       assert.ok(typeof v === 'string' && v.length > 0, lang + ': adv.' + k);

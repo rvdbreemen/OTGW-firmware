@@ -1,0 +1,49 @@
+---
+id: TASK-3565
+title: 'Web UI in Italian: it.json language pack, flag and language menu entry'
+status: In Progress
+assignee:
+  - '@claude'
+created_date: '2026-12-17T23:13:12Z'
+updated_date: '2026-12-18T09:12:09Z'
+labels:
+  - i18n
+  - webui
+dependencies:
+  - TASK-3566
+priority: medium
+ordinal: 1445000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Remote telemetry (dashboard /api/units, 2026-12-18) shows units in NL (8), GB (2), DE (1), IT (1), one without position. The web UI has en/nl/de/el; Italian is missing. Robert asked in the session of 2026-12-18 (interactive, 00:04): 'vertaal de OTGW-firmware voor landen die missen'.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 i18n/it.json has the same key set, the same {{...}} placeholders and the same HTML tags per key as i18n/de.json (validator output)
+- [ ] #2 v2.js I18N_LANGS and the v2.html language menu offer Italiano (IT) with a flag; the webui tests that list languages include it and pass
+- [ ] #3 glossary.md has an Italian column, written before the pack
+- [ ] #4 build.bat stages i18n/it.json.gz; evaluate.py --quick shows no new FAIL
+- [ ] #5 Screenshot of the UI in Italian against the fake device
+<!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Italian glossary column. 2. Parity validator (keys, placeholders, tags). 3. Translate it.json from the English source in v2.js I18N_EN (subagents per key range, glossary binding), merge, validate. 4. I18N_LANGS, lang menu li, flags/it.svg, .flag-it CSS, tests. 5. bump-prerelease, build.bat, evaluate --quick, run_tests. 6. IT screenshot via OTGW-site tools/screenshots.mjs. Machine translation, no native review: say so.
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-18 00:52 build.bat esp32-combo at 4724e7f4c (beta.652, rebased on origin/dev 627e827c4): rc=1, 'Build completed successfully' count 0. build.py: 'LittleFS budget exceeded: assets need 584 KiB + 96 KiB runtime reserve = 680 KiB, partition is 640 KiB (40 KiB over)'. it.json.gz is 38565 bytes.
+
+Baseline: every dev build since 2026-12-07 (wt-3231 .. wt-3499, OTGW-firmware 80a2971) logs 'LittleFS minimum image size: 540 KiB', so dev has 4 KiB headroom (540 + 96 = 636 of 640). Any new language pack exceeds the budget. Blocked on a maintainer decision (repartition with USB reflash, smaller runtime reserve, packs off LittleFS, or hold Italian). Commit 4724e7f4c stays local on lane/i18n-it, not pushed.
+
+Maintainer decision 2026-12-18 (interactive, 01:00): Robert answered "C" to the question how to make room for language packs, where C = language packs not on LittleFS, fetched by the browser from GitHub Pages as in ADR-321, English built in as offline fallback (A repartition, B smaller runtime reserve, D hold Italian were rejected).
+
+2026-12-18 10:20: renumbered from TASK-3524 (ID clash with the DIYLESS TASK-3524 on origin/dev); depends on TASK-3566 (was TASK-3525). The ADR for the mechanism is ADR-360 (was ADR-357, also a clash). it.json synced with origin/dev 0e4777c24: added settings.board_banner_lolin_nopic, settings.hint.boardmode, values.enum_board_classic_mini/_classic_pro/_otgw32/_diyless; removed settings.hint.hardware_interface_override, values.enum_board_pic/_otdirect (removed on dev).
+<!-- SECTION:NOTES:END -->

@@ -14,12 +14,12 @@ import { makeSettings, device, packAsset } from './lib/sat-rail-fixture.mjs';
 
 const PACKS = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'i18n');
 const pack = (lang) => JSON.parse(fs.readFileSync(path.join(PACKS, lang + '.json'), 'utf8'));
-const TAB = { en: 'SAT Settings', nl: pack('nl').h_mon.sv_settings, de: pack('de').h_mon.sv_settings, el: pack('el').h_mon.sv_settings };
+const TAB = { en: 'SAT Settings', nl: pack('nl').h_mon.sv_settings, de: pack('de').h_mon.sv_settings, el: pack('el').h_mon.sv_settings, it: pack('it').h_mon.sv_settings };
 // the words of the layout from before TASK-3284 (the Control and Technical views), per language
 const EN_TEXT = 'The SAT settings are on the SAT page, under SAT Settings, sorted in topics.';
-const OLD_WORDS = { en: /Control|Technical/, nl: /Regeling|Techniek/, de: /Regelung|Technik/, el: /Έλεγχος|Τεχνικ/ };
+const OLD_WORDS = { en: /Control|Technical/, nl: /Regeling|Techniek/, de: /Regelung|Technik/, el: /Έλεγχος|Τεχνικ/, it: /Regolazione|Tecnic/ };
 
-for (const lang of ['en', 'nl', 'de', 'el']) {
+for (const lang of ['en', 'nl', 'de', 'el', 'it']) {
   test(`${lang}: the pointer card names the SAT Settings tab and its button opens that tab with the focus on the rail`, async () => {
     const ref = { settings: makeSettings() };
     // no SATVIEW_SETTINGS: the SAT page starts on its default view, so the click has to switch the view itself

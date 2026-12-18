@@ -696,7 +696,8 @@
     "cell_status": "STATUS"
   },
   "lang": {
-    "label": "Sprache"
+    "label": "Sprache",
+    "online": "online"
   },
   "nav": {
     "home": "Übersicht",

@@ -446,7 +446,7 @@ class SettingPlumbing(unittest.TestCase):
         self.assertIn("'satmaxsetpoint', 'satminstartsetpoint', 'satminpressure'", self.v2)
 
     def test_every_language_pack_has_the_three_texts(self):
-        for lang in ("nl", "de", "el"):
+        for lang in ("nl", "de", "el", "it"):
             txt = rd(REPO / "i18n" / ("%s.json" % lang))
             self.assertEqual(len(re.findall(r'^\s+"satminstartsetpoint": ', txt, re.M)), 3, lang)
 

@@ -9,6 +9,9 @@ really reachable. One PASS or FAIL line per check:
   1. channels.json   200, the channel of the tag names exactly this tag and releases/<tag>/manifest.json
   2. manifest.json   200, tag, version, channel and prerelease agree, app and fs entries with size and sha256
   3. images          both images downloaded: size and sha256 equal the manifest
+  3b. language packs (TASK-3566, ADR-360) every pack that i18n/packs.json lists as remote at the manifest's githash is
+                     served at releases/<tag>/i18n/<lang>.json and equals the committed file (--i18n-repo, default this
+                     repository; SKIP when the githash is not in it)
   4. soaked sha256   (--expect-app-sha256, --expect-fs-sha256) the Pages images are the images that were soaked
   5. release zip     its .ino.bin and .littlefs.bin entries equal the Pages images; its sha256 equals its SHA256SUMS line.
                      The zip and the sums come from --zip / --sums, or from the published GitHub release (default); the
@@ -37,6 +40,7 @@ import time
 import urllib.error
 import urllib.request
 import zipfile
+from pathlib import Path
 
 PAGES = "https://rvdbreemen.github.io/OTGW-firmware/"
 API = "https://api.github.com"
@@ -56,6 +60,24 @@ def get_json(url):
 
 def sha(b):
     return hashlib.sha256(b).hexdigest()
+
+
+def remote_packs(repo, githash):
+    """{lang: bytes} of the packs i18n/packs.json lists as remote at githash; {} when that commit has no pack list,
+    None when the githash is not in repo."""
+    def show(path):
+        return subprocess.run(["git", "-C", str(repo), "show", f"{githash}:{path}"], capture_output=True)
+    if not githash or subprocess.run(["git", "-C", str(repo), "cat-file", "-e", f"{githash}^{{commit}}"],
+                                     capture_output=True).returncode != 0:
+        return None
+    listing = show("i18n/packs.json")
+    if listing.returncode != 0:
+        return {}
+    out = {}
+    for lang in json.loads(listing.stdout.decode("utf-8")).get("remote", []):
+        p = show(f"i18n/{lang}.json")
+        out[lang] = p.stdout.replace(b"\r\n", b"\n") if p.returncode == 0 else b""
+    return out
 
 
 def manifest_ok(man, tag, chan):
@@ -135,6 +157,20 @@ def run_once(a):
     else:
         r.line(False, "images not checked: no valid manifest")
 
+    # 3b remote language packs (TASK-3566): the browser fetches them from here, so they must be the committed ones
+    if man:
+        packs = remote_packs(a.i18n_repo, man.get("githash"))
+        if packs is None:
+            r.skip(f"language packs: githash {man.get('githash')} is not in {a.i18n_repo}")
+        for lang, want in sorted((packs or {}).items()):
+            url = base + f"releases/{a.tag}/i18n/{lang}.json"
+            try:
+                got = get(url)
+                good = got == want  # gate:MUT_I18N
+                r.line(good, f"language pack {lang}: {len(got)} B served, {len(want)} B committed at {man.get('githash')}")
+            except (urllib.error.URLError, OSError) as e:
+                r.line(False, f"language pack {lang} not readable at {url}: {e}")
+
     # 4 soaked sha256
     for role, want in (("app", a.expect_app_sha256), ("fs", a.expect_fs_sha256)):
         if want:
@@ -200,6 +236,8 @@ def main(argv=None):
     ap.add_argument("--base-url", default=PAGES)
     ap.add_argument("--api-url", default=API, help="GitHub API root for the release lookup")
     ap.add_argument("--slug", default=SLUG)
+    ap.add_argument("--i18n-repo", default=str(Path(__file__).resolve().parent.parent),
+                    help="git repository that holds the release's githash (for the remote language packs)")
     ap.add_argument("--expect-app-sha256", default=None, help="sha256 of the soaked .ino.bin")
     ap.add_argument("--expect-fs-sha256", default=None, help="sha256 of the soaked .littlefs.bin")
     ap.add_argument("--zip", default=None, help="flash zip, local path or URL; default: the asset of the GitHub release")

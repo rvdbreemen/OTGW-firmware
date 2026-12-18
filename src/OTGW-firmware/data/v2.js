@@ -125,7 +125,9 @@
   // ---------- languages (TASK-1689, ADR-219/220/221) ----------
   // English is built in (I18N_EN) and is the per-key fallback. NL, DE and EL ship as
   // gzipped packs on LittleFS, fetched as i18n/<lang>.json (relative, so it also
-  // works behind a reverse proxy). Packs and I18N_EN use the i18next v4 JSON format:
+  // works behind a reverse proxy). TASK-3566 (ADR-360): packs that do not fit on
+  // LittleFS (I18N_REMOTE, listed in i18n/packs.json) are fetched by the browser from
+  // the firmware repo's GitHub Pages, only after the user chose them in the menu. Packs and I18N_EN use the i18next v4 JSON format:
   // nested keys addressed as 'nav.settings', {{name}} placeholders, CLDR plural
   // suffixes (_one, _other, ...). The language is the localStorage override
   // 'otgw.lang', else the first supported navigator.languages base tag, else English.
@@ -952,7 +954,8 @@
       "cell_status": "STATUS"
     },
     "lang": {
-      "label": "Language"
+      "label": "Language",
+      "online": "online"
     },
     "nav": {
       "home": "Home",
@@ -2104,7 +2107,9 @@
       "updated_ago": "Updated {{age}} ago"
     }
   };
-  var I18N_LANGS = ['en', 'nl', 'de', 'el'];
+  var I18N_LANGS = ['en', 'nl', 'de', 'el', 'it'];
+  var I18N_REMOTE = ['it'];   // TASK-3566 (ADR-360): must match "remote" in i18n/packs.json
+  var I18N_PAGES = 'https://rvdbreemen.github.io/OTGW-firmware/';
   var i18nLang = 'en';
   var i18nPack = null;
   var i18nWanted = 'en';   // the latest requested language; a late reply for another one is dropped
@@ -2116,6 +2121,93 @@
       if (base && supported.indexOf(base) >= 0) return base;
     }
     return 'en';
+  }
+
+  // TASK-3566 (ADR-360), consent rule (Robert 2026-12-18 "A"): the automatic choice from the
+  // browser languages uses local packs only; a remote pack is used only when the user chose it in
+  // the menu, which is what the stored override records (setLang stores only a pack that loaded).
+  function i18nInitialLang(override, navLangs) {
+    if (override) {
+      var o = i18nPickLang([], I18N_LANGS, override);
+      if (o !== 'en' || String(override).toLowerCase().split(/[-_]/)[0] === 'en') return o;
+    }
+    var local = I18N_LANGS.filter(function (l) { return I18N_REMOTE.indexOf(l) < 0; });
+    return i18nPickLang(navLangs, local, null);
+  }
+
+  // Release tags to try for a remote pack: the running version's own Pages folder (fwversion
+  // without +build), or the tags that channels.json names (an alpha build has no folder there).
+  function i18nRemoteTags(fwversion, channels) {
+    var tags = [];
+    var v = String(fwversion || '').split('+')[0];
+    if (v) tags.push('v' + v);
+    if (channels && typeof channels === 'object') {
+      ['beta', 'stable'].forEach(function (c) {
+        var tag = channels[c] && channels[c].tag;
+        if (typeof tag === 'string' && tag && tags.indexOf(tag) < 0) tags.push(tag);
+      });
+    }
+    return tags;
+  }
+
+  // As ADR-262/318: no cookies, no referrer; GitHub sees the browser's address and the page origin.
+  function i18nFetchPack(url) {
+    return fetch(url, { credentials: 'omit', referrerPolicy: 'no-referrer' })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (pack) {
+        if (!pack || typeof pack !== 'object' || Array.isArray(pack)) throw new Error('not a pack');
+        return pack;
+      });
+  }
+
+  // Some t() output reaches innerHTML or an attribute value, so a pack from another origin may carry no markup of its
+  // own (security reviews, TASK-3566): a remote string keeps only the tags of its English string, the same tags in the
+  // same order, and no other '<'; outside those tags '"', '>' and 'outside those tags '"', '>' and '&' appear only as often as in the English string, and' appear at most as often as in the English string, and
+  // an apostrophe becomes the typographic one, so the string cannot close an attribute. A key without English
+  // (settings.help.*, English in the firmware) counts as English without tags or those characters. Anything else is
+  // dropped, so English shows for that key.
+  function i18nSafeRemotePack(pack, path) {
+    var out = {};
+    var pre = path ? path + '.' : '';
+    Object.keys(pack).forEach(function (k) {
+      var v = pack[k];
+      if (v && typeof v === 'object' && !Array.isArray(v)) { out[k] = i18nSafeRemotePack(v, pre + k); return; }
+      if (typeof v !== 'string') return;
+      var tags = v.match(/<[^<>]*>/g) || [];
+      if (v.replace(/<[^<>]*>/g, '').indexOf('<') >= 0) return;
+      var en = i18nLookup(I18N_EN, pre + k);
+      if (en === undefined) en = '';
+      var enTags = en.match(/<[^<>]*>/g) || [];
+      if (tags.join('') !== enTags.join('')) return;
+      var text = v.replace(/<[^<>]*>/g, ''), enText = en.replace(/<[^<>]*>/g, '');
+      for (var i = 0; i < 3; i++) {
+        var c = '">&'.charAt(i);
+        if (text.split(c).length > enText.split(c).length) return;   // fewer is safe: the English string fits that sink
+      }
+      out[k] = v.replace(/\x27/g, '\u2019');   // \x27: an apostrophe; written so, a quote in a regex trips brace-matching test harnesses
+    });
+    return out;
+  }
+
+  // done(pack) with the first pack found, done(null) when none (offline, or nothing published).
+  function loadRemotePack(lang, done) {
+    withDeviceInfo(function (d) {
+      var tried = [];
+      function tryTags(tags, next) {
+        var tag = tags.shift();
+        if (!tag) { next(); return; }
+        if (tried.indexOf(tag) >= 0) { tryTags(tags, next); return; }
+        tried.push(tag);
+        i18nFetchPack(I18N_PAGES + 'releases/' + tag + '/i18n/' + lang + '.json')
+          .then(done, function () { tryTags(tags, next); });
+      }
+      tryTags(i18nRemoteTags(d && d.fwversion, null), function () {
+        fetch(I18N_PAGES + 'channels.json', { credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-cache' })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (ch) { tryTags(i18nRemoteTags(null, ch), function () { done(null); }); },
+                function () { done(null); });
+      });
+    });
   }
 
   function i18nLookup(dict, key) {
@@ -2168,6 +2260,14 @@
   // (the device file queue answers 503 when busy) is tried once more, then English stays.
   function loadI18nPack(lang, done, tries) {
     if (lang === 'en') { i18nLang = 'en'; i18nPack = null; if (done) done(true); return; }
+    if (I18N_REMOTE.indexOf(lang) >= 0) {   // TASK-3566: from GitHub Pages; English stays when it fails
+      loadRemotePack(lang, function (pack) {
+        if (lang !== i18nWanted) return;
+        if (pack) { i18nPack = i18nSafeRemotePack(pack, ''); i18nLang = lang; }
+        if (done) done(!!pack);
+      });
+      return;
+    }
     tries = (tries === undefined) ? 2 : tries;
     fetch('i18n/' + lang + '.json', { cache: 'no-cache' })
       .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
@@ -2187,7 +2287,7 @@
   function initI18n() {
     var override = null;
     try { override = localStorage.getItem('otgw.lang'); } catch (e) { }
-    var lang = i18nPickLang(navigator.languages || [navigator.language], I18N_LANGS, override);
+    var lang = i18nInitialLang(override, navigator.languages || [navigator.language]);
     applyI18n(document);
     syncLangMenu(lang);
     i18nWanted = lang;

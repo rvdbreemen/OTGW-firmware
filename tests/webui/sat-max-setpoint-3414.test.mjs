@@ -43,7 +43,7 @@ for (const [name, [text, re]] of Object.entries(HINTS)) {
   });
 }
 test('the help texts of the packs do not call 0 a reset of the boiler value either', () => {
-  for (const lang of ['nl', 'de', 'el']) assert.doesNotMatch(packHelp(lang), /reset|resetten|zurücksetz|επαναφορ/i, lang + ': ' + packHelp(lang));
+  for (const lang of ['nl', 'de', 'el', 'it']) assert.doesNotMatch(packHelp(lang), /reset|resetten|zurücksetz|επαναφορ/i, lang + ': ' + packHelp(lang));
 });
 
 // ---- part 2: the row follows the slider

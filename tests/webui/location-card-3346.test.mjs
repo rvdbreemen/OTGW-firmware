@@ -182,7 +182,7 @@ const readJson = (f) => JSON.parse(fs.readFileSync(path.join(path.dirname(DATA),
 test('L5 texts: four new keys in en, nl, de, el; no pack says "Location & weather"; the links name Settings › Location', () => {
   const en = fs.readFileSync(path.join(DATA, 'v2.js'), 'utf8');
   for (const k of ['loc_ptr_btn', 'loc_ptr_btn_aria', 'loc_ptr_hint_set', 'loc_ptr_hint_unset', 'loc_ptr_hint_off']) assert.match(en, new RegExp('"' + k + '": "[^"]+"'), 'en has sat.' + k);
-  for (const code of ['nl', 'de', 'el']) {
+  for (const code of ['nl', 'de', 'el', 'it']) {
     const pack = readJson(code + '.json');
     for (const k of ['loc_ptr_btn', 'loc_ptr_btn_aria', 'loc_ptr_hint_set', 'loc_ptr_hint_unset', 'loc_ptr_hint_off']) {
       assert.ok(pack.sat && typeof pack.sat[k] === 'string' && pack.sat[k].length > 3, code + ' has sat.' + k);

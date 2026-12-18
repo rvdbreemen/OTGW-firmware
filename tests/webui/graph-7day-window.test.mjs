@@ -114,7 +114,7 @@ test('e) the chip, its label in every pack and the hidden rule ship', () => {
   assert.match(fs.readFileSync(path.join(DATA, 'v2.css'), 'utf8'), /\.tchip\[hidden\]\{display:none\}/,
     '.tchip sets display:inline-flex, so the hidden attribute needs its own rule');
   assert.match(SRC, /"graph_win_7d": "7 days"/);
-  for (const lang of ['nl', 'de', 'el']) {
+  for (const lang of ['nl', 'de', 'el', 'it']) {
     const pack = JSON.parse(fs.readFileSync(path.join(ROOT, 'i18n', lang + '.json'), 'utf8'));
     assert.ok(pack.h_mon && pack.h_mon.graph_win_7d, lang + ': h_mon.graph_win_7d');
   }

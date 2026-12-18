@@ -49,7 +49,7 @@ test('v2.html markup carries no em dash outside comments (kept: Outside foot pla
 test('i18n packs carry no em dash in any value', () => {
   const dir = path.join(ROOT, 'i18n');
   const bad = [];
-  for (const f of fs.readdirSync(dir).filter(n => n.endsWith('.json'))) {
+  for (const f of fs.readdirSync(dir).filter(n => n.endsWith('.json') && n !== 'packs.json')) {
     const walk = (o, p) => {
       if (typeof o === 'string') { if (o.includes(EM) && o.trim() !== EM) bad.push(f + ' ' + p); }
       else if (o && typeof o === 'object') for (const k of Object.keys(o)) walk(o[k], p + '.' + k);

@@ -18,6 +18,7 @@ Run: python tests/test_build_staging.py (needs rjsmin + rcssmin from
 requirements-build.txt; the minify tests are skipped without them).
 """
 
+import json
 import gzip
 import hashlib
 import io
@@ -64,7 +65,7 @@ PAGE_INPUTS |= {p.relative_to(DATA_DIR).as_posix() for p in (DATA_DIR / "flags")
 PAGES = {"v2.html.gz", "FSexplorer.html.gz"}
 # TASK-1689 (ADR-221): the language packs, built from i18n/*.json at the repo root.
 I18N_DIR = REPO_ROOT / "i18n"
-PACKS = {f"i18n/{p.name}.gz" for p in I18N_DIR.glob("*.json")}
+PACKS = {f"i18n/{lang}.json.gz" for lang in json.loads((I18N_DIR / "packs.json").read_text(encoding="utf-8"))["local"]}  # TASK-3566: local packs only
 
 
 @unittest.skipUnless(HAVE_MINIFIERS, "rjsmin/rcssmin not installed (requirements-build.txt)")
@@ -123,6 +124,9 @@ class TestStagingOnRealData(unittest.TestCase):
     def test_language_packs_gzipped_and_nothing_else_new(self):
         # ADR-221: nl and de packs as .json.gz; no other new gzip file in the image.
         self.assertEqual(PACKS, {"i18n/nl.json.gz", "i18n/de.json.gz", "i18n/el.json.gz"})  # TASK-1764 added el
+        # TASK-3566 (ADR-360): remote packs (it) are not in the image; neither is the pack list.
+        self.assertNotIn("i18n/it.json.gz", self.staged)
+        self.assertFalse(any(Path(rel).name.startswith("packs.json") for rel in self.staged))
         for name in PACKS:
             src = (I18N_DIR / Path(name).stem).read_bytes().replace(b"\r\n", b"\n")
             self.assertEqual(gzip.decompress((self.staging / name).read_bytes()), src, name)
@@ -136,10 +140,53 @@ class TestLanguagePackStaging(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             packs = Path(tmp) / "i18n"
             packs.mkdir()
+            (packs / "packs.json").write_text('{"local": ["nl"], "remote": []}', encoding="utf-8")
             (packs / "nl.json").write_text("[1, 2]", encoding="utf-8")
             with self.assertRaises(ValueError):
                 build.webui_pages.stage_i18n_packs(packs, Path(tmp) / "staging")
             (packs / "nl.json").write_text("{nav:", encoding="utf-8")
+            with self.assertRaises(ValueError):
+                build.webui_pages.stage_i18n_packs(packs, Path(tmp) / "staging")
+
+    def _packs(self, tmp, listing, names):
+        packs = Path(tmp) / "i18n"
+        packs.mkdir()
+        if listing is not None:
+            (packs / "packs.json").write_text(listing, encoding="utf-8")
+        for n in names:
+            (packs / f"{n}.json").write_text('{"nav": {"home": "x"}}', encoding="utf-8")
+        return packs
+
+    def test_only_local_packs_are_staged(self):
+        # TASK-3566 (ADR-360): a remote pack is published on GitHub Pages, never put in LittleFS.
+        with tempfile.TemporaryDirectory() as tmp:
+            packs = self._packs(tmp, '{"local": ["nl", "de"], "remote": ["it"]}', ["nl", "de", "it"])
+            staged = build.webui_pages.stage_i18n_packs(packs, Path(tmp) / "staging")
+            self.assertEqual(set(staged), {"i18n/nl.json.gz", "i18n/de.json.gz"})
+            self.assertFalse((Path(tmp) / "staging" / "i18n" / "it.json.gz").exists())
+            self.assertFalse((Path(tmp) / "staging" / "i18n" / "packs.json.gz").exists())
+
+    def test_a_pack_missing_from_the_list_fails_the_build(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            packs = self._packs(tmp, '{"local": ["nl"], "remote": []}', ["nl", "it"])
+            with self.assertRaises(ValueError):
+                build.webui_pages.stage_i18n_packs(packs, Path(tmp) / "staging")
+
+    def test_a_listed_pack_without_a_file_fails_the_build(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            packs = self._packs(tmp, '{"local": ["nl"], "remote": ["it"]}', ["nl"])
+            with self.assertRaises(ValueError):
+                build.webui_pages.stage_i18n_packs(packs, Path(tmp) / "staging")
+
+    def test_a_pack_listed_twice_fails_the_build(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            packs = self._packs(tmp, '{"local": ["nl"], "remote": ["nl"]}', ["nl"])
+            with self.assertRaises(ValueError):
+                build.webui_pages.stage_i18n_packs(packs, Path(tmp) / "staging")
+
+    def test_an_i18n_dir_without_the_pack_list_fails_the_build(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            packs = self._packs(tmp, None, ["nl"])
             with self.assertRaises(ValueError):
                 build.webui_pages.stage_i18n_packs(packs, Path(tmp) / "staging")
 

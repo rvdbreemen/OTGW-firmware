@@ -2,7 +2,7 @@
 // schematic ("set 20.5° (thermostat 2"): it started at user x=680 (group 580 + text x 100) of a 800 wide viewBox, 120 units, and the
 // thermostat form is 148 (en) to 216 (nl, with the injected mark) units wide at 11px. The width is in user units, so it clips at every card width.
 //
-//   R1  per language (en, nl, de, el), with and without the injected-marker, in the short and the thermostat form: the right edge of
+//   R1  per language (en, nl, de, el, it), with and without the injected-marker, in the short and the thermostat form: the right edge of
 //       #aRoomSet stays inside the viewBox (800), and
 //   R2  #aRoomSet does not overlap #aRoomSub (shown while SAT's room differs from the thermostat's), and
 //   R3  the outside readout (#aOut and its tag) stays inside the viewBox too (checked for the same overflow in nl).
@@ -54,11 +54,11 @@ const BOX = `function box(id){var e=document.getElementById(id),s=document.getEl
   p.x=b.x;p.y=b.y;var a=p.matrixTransform(m);p.x=b.x+b.width;p.y=b.y+b.height;var z=p.matrixTransform(m);
   return {l:a.x,t:a.y,r:z.x,b:z.y,txt:e.textContent};}`;
 
-for (const lang of ['en', 'nl', 'de', 'el']) {
+for (const lang of ['en', 'nl', 'de', 'el', 'it']) {
   T(`R1/R2 ${lang}: the setpoint line fits the schematic and does not overlap the thermostat room line`, async () => {
     const h = await startPage({ api, asset, beforeScript: `try{localStorage.setItem('otgw.lang','${lang}')}catch(e){}`, width: 1400, height: 1000 });
     OPEN.push(h);
-    assert.ok(await h.until(`(function(){var e=document.getElementById('aRoomSet'),s=document.getElementById('aRoomSub');return !!e&&/20\\.5/.test(e.textContent)&&/thermostat|thermostaat|Thermostat|θερμοστ/i.test(e.textContent)&&!!s&&s.textContent.length>0})()`, 40000), 'SAT line and thermostat room line are drawn');
+    assert.ok(await h.until(`(function(){var e=document.getElementById('aRoomSet'),s=document.getElementById('aRoomSub');return !!e&&/20\\.5/.test(e.textContent)&&/thermostat|thermostaat|Thermostat|θερμοστ|termostat/i.test(e.textContent)&&!!s&&s.textContent.length>0})()`, 40000), 'SAT line and thermostat room line are drawn');
     // the page's own text in the thermostat form; the mark variant is the same text plus ' ⛓' as setMark() writes it
     const r = JSON.parse(await h.evalJs(`(function(){${BOX} var e=document.getElementById('aRoomSet'),base=e.textContent;var out={};
       var short=null;
@@ -72,7 +72,7 @@ for (const lang of ['en', 'nl', 'de', 'el']) {
   });
 }
 
-for (const lang of ['en', 'nl', 'de', 'el']) {
+for (const lang of ['en', 'nl', 'de', 'el', 'it']) {
   T(`R3 ${lang}: the outside readout and its tag stay inside the schematic`, async () => {
     const h = await startPage({ api, asset, beforeScript: `try{localStorage.setItem('otgw.lang','${lang}')}catch(e){}`, width: 1400, height: 1000 });
     OPEN.push(h);

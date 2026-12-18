@@ -21,7 +21,7 @@ function englishRtel() {
 }
 
 const en = englishRtel();
-const packs = fs.readdirSync(path.join(ROOT, 'i18n')).filter(n => n.endsWith('.json'));
+const packs = fs.readdirSync(path.join(ROOT, 'i18n')).filter(n => n.endsWith('.json') && n !== 'packs.json');
 
 test('English source has the dlg_* consent keys', () => {
   assert.ok(Object.keys(en).filter(k => k.startsWith('dlg_')).length >= 12);
