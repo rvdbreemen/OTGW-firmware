@@ -44,7 +44,13 @@ def heal_code():
     if start < 0:
         start = m.index("void markAllMQTTConfigPending()\n{")
     end = m.index("//===========================================================================================\n// loopMQTTDiscovery()", start)
-    return m[start:end]
+    code = m[start:end]
+    # TASK-3577: the orphan cleanup engine sits between these functions; it has its own test.
+    k = code.find("// TASK-3577 (GH #711 follow-up): one-time cleanup")
+    if k >= 0:
+        k0 = code.rfind("//=====", 0, k)
+        code = code[:k0] + code[code.index("// Explicit republish", k):]
+    return code
 
 
 PRE = r'''

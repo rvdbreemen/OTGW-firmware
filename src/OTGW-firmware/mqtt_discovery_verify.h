@@ -79,7 +79,7 @@ void         verifyAccessorSetLastMissingCount(uint16_t missing);
 void         verifyAccessorSetLastOrphanCount(uint16_t orphan);
 
 // Trigger a full discovery re-announce after a MISSING verify.
-void         verifyAccessorMarkAllMQTTConfigPending();
+void         verifyAccessorMarkSeenMQTTConfigPending();
 
 // Logging bridge -- routes to DebugTf/DebugTln (telnet port 23). Kept narrow
 // so the verify TU does not depend on Debug.h (which defines function bodies

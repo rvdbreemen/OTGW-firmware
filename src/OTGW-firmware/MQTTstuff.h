@@ -403,6 +403,11 @@ bool expandAndStreamSensorSources(PubSubClient &client,
                                   const MqttHaSensorCfg &cfg,
                                   HaDiscoveryContext &ctx);
 
+// TASK-3577: zero-byte retained publish to every discovery topic of one OT ID.
+// Returns the number of topics cleared, or -1 when a publish failed (retry later).
+int removeDiscoveryForOtId(PubSubClient &client, uint8_t otId,
+                           const char *haPrefix, const char *nodeId);
+
 // Button discovery: one entity for resetgateway (pseudo-ID 251)
 bool streamButtonDiscovery(PubSubClient &client,
                            HaDiscoveryContext &ctx);

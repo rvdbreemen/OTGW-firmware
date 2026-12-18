@@ -2337,6 +2337,71 @@ static bool beginDiscoveryPublish(PubSubClient &client, const char *topic, size_
 }
 
 // ---------------------------------------------------------------------------
+// TASK-3577 (GH #711 follow-up): remove the retained discovery configs that the
+// table rows of one OT ID can have produced, with a zero-byte retained publish
+// per topic; Home Assistant deletes the entity on an empty config. Covers the
+// base sensor topic, both source variants of MQTT_HA_FLAG_ANY_SOURCE rows and
+// the binary sensors, i.e. every topic doAutoConfigureMsgid() can publish for
+// a real OT ID other than 0 and 27 (callers exclude those). All-or-nothing per
+// ID: on a failed publish it returns -1 and the caller retries the whole ID
+// (empty retained publishes are idempotent). Returns the number of topics.
+// ---------------------------------------------------------------------------
+static bool publishEmptyRetained(PubSubClient &client, const char *topic)
+{
+  if (!beginDiscoveryPublish(client, topic, 0)) return false;
+  if (!client.endPublish()) return false;
+  feedWatchDog();
+  return true;
+}
+
+int removeDiscoveryForOtId(PubSubClient &client, uint8_t otId,
+                           const char *haPrefix, const char *nodeId)
+{
+  static const char seg_thermostat[] PROGMEM = "thermostat";
+  static const char seg_boiler[]     PROGMEM = "boiler";
+  if (!client.connected()) return -1;
+  if (!canPublishMQTT()) return -1;
+  if (ESP.getFreeHeap() < STREAM_HEAP_MIN) return -1;
+
+  char topic[STREAM_TOPIC_MAX];
+  char segBuf[16];
+  int removed = 0;
+
+  uint16_t sIdx = readSensorIndex(otId);
+  if (sIdx != MQTT_HA_INDEX_NONE) {
+    for (; sIdx < MQTT_HA_SENSOR_COUNT; sIdx++) {
+      MqttHaSensorCfg cfg = readSensorCfg(sIdx);
+      if (cfg.id != otId) break;
+      if (cfg.flags & MQTT_HA_FLAG_ANY_SOURCE) {
+        PGM_P segs[] = { seg_thermostat, seg_boiler };
+        for (PGM_P seg : segs) {
+          strlcpy_P(segBuf, seg, sizeof(segBuf));
+          if (!buildSensorDiscoveryTopic(topic, sizeof(topic), haPrefix, nodeId, cfg.label, segBuf)) return -1;
+          if (!publishEmptyRetained(client, topic)) return -1;
+          removed++;
+        }
+      } else {
+        if (!buildSensorDiscoveryTopic(topic, sizeof(topic), haPrefix, nodeId, cfg.label, nullptr)) return -1;
+        if (!publishEmptyRetained(client, topic)) return -1;
+        removed++;
+      }
+    }
+  }
+
+  uint16_t bIdx = readBinSensorIndex(otId);
+  if (bIdx != MQTT_HA_INDEX_NONE) {
+    for (; bIdx < MQTT_HA_BINSENSOR_COUNT; bIdx++) {
+      MqttHaBinSensorCfg cfg = readBinSensorCfg(bIdx);
+      if (cfg.id != otId) break;
+      if (!buildBinSensorDiscoveryTopic(topic, sizeof(topic), haPrefix, nodeId, cfg.label)) return -1;
+      if (!publishEmptyRetained(client, topic)) return -1;
+      removed++;
+    }
+  }
+  return removed;
+}
+
+// ---------------------------------------------------------------------------
 // Public API: streamSensorDiscovery
 // ---------------------------------------------------------------------------
 bool streamSensorDiscovery(PubSubClient &client,

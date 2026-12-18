@@ -201,6 +201,12 @@ bool getBoilerUnsupportedDirty();
 void clearBoilerUnsupportedDirty();
 void publishBoilerUnsupportedMsgids();     // TASK-686: MQTT retained CSV ("14W,16W,24R,...")
 void loadOtSupportFiles();                  // TASK-688: read /ot-thermo.json and /ot-boiler.json at boot
+bool otSupportMapLoadedAtBoot();            // TASK-3577: a bus-map file was read at boot
+bool startOrphanDiscoveryCleanup(bool manual);  // TASK-3577: remove retained configs of never-seen OT IDs
+bool isOrphanDiscoveryCleanupActive();
+uint16_t orphanCleanupRemovedTopics();
+uint16_t orphanCleanupRemovedIds();
+bool orphanCleanupDoneMarker();
 void saveOtSupportFilesIfDirty();           // TASK-688: 15-min debounced atomic write
 void doMqttDisconnect();                 // graceful disconnect for reboot path (MQTTclient is file-static)
 void doWebSocketClose();                 // close all WS clients before reboot (webSocket not extern'd in any header)

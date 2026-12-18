@@ -5923,6 +5923,11 @@ static void writeBitmapArrayToJson(File &f, const uint8_t bitmap[32]) {
   }
 }
 
+// TASK-3577: true when at least one bus-map file was read at boot, so the support bitmaps carry
+// knowledge from earlier runs. The one-time discovery cleanup waits longer when they do not.
+static bool sOtSupportLoadedFromFile = false;
+bool otSupportMapLoadedAtBoot() { return sOtSupportLoadedFromFile; }
+
 void loadOtSupportFiles() {
   // Thermostat side.
   File f = LittleFS.open("/ot-thermo.json", "r");
@@ -5934,6 +5939,7 @@ void loadOtSupportFiles() {
     if (strstr_P(header, PSTR("\"v\":1")) != nullptr) {
       readBitmapArrayFromJson(f, F("\"sent_read\":["),  thermostatSentRead);
       readBitmapArrayFromJson(f, F("\"sent_write\":["), thermostatSentWrite);
+      sOtSupportLoadedFromFile = true;
       DebugTln(F("ot-support: thermostat profile loaded from /ot-thermo.json"));
     } else {
       DebugTln(F("ot-support: /ot-thermo.json header missing/invalid — starting fresh"));
@@ -5951,6 +5957,7 @@ void loadOtSupportFiles() {
       readBitmapArrayFromJson(f, F("\"acked_write\":["),      boilerAckedWrite);
       readBitmapArrayFromJson(f, F("\"unsupported_read\":["), boilerUnsupportedRead);
       readBitmapArrayFromJson(f, F("\"unsupported_write\":["),boilerUnsupportedWrite);
+      sOtSupportLoadedFromFile = true;
       DebugTln(F("ot-support: boiler profile loaded from /ot-boiler.json"));
     } else {
       DebugTln(F("ot-support: /ot-boiler.json header missing/invalid — starting fresh"));

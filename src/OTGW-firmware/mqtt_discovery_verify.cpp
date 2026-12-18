@@ -211,9 +211,9 @@ static void endDiscoveryVerification() {
   // ABORTED_DISCONNECT suppress republish by design (don't fight for RAM or a
   // dead broker), but keep reporting the real missing count for telemetry.
   if (outcome == OUTCOME_MISSING) {
-    verifyAccessorLogLine("[verify] missing configs detected, triggering markAllMQTTConfigPending");
+    verifyAccessorLogLine("[verify] missing configs detected, re-announcing the bus-seen IDs");
     verifyAccessorIncRepublishTriggeredCount();
-    verifyAccessorMarkAllMQTTConfigPending();
+    verifyAccessorMarkSeenMQTTConfigPending();   // TASK-3577: not the never-seen IDs
   }
 }
 
