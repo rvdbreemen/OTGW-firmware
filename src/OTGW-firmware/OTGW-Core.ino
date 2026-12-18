@@ -591,6 +591,28 @@ void getpicfwversion(){
   // OTGWSerial version fields into state.pic.* and publishes MQTT.
   addOTWGcmdtoqueue("PR=A", 4, true);
 }
+//===================[ port 25238 client guard ]===================
+/*
+  TASK-3444 (GH #715): every byte the PIC sends is passed through to the port 25238
+  clients (TASK-1109), including the answers to the firmware's own PR= queries. A
+  client such as pyotgw matches each answer strictly against the command it sent, so
+  an unsolicited "PR: M=G" makes it retry or time out. While a client is connected
+  the firmware therefore sends no PR= queries of its own: the 60 s PR=M poll, the PIC
+  settings readout cycle and the PR=E poll wait until the last client disconnects.
+  PR: answers to the client's own queries still pass through processOT() and update
+  the cached PIC state.
+*/
+static bool otgwStreamClientHoldsPIC() {
+  const bool held = OTGWstream.connectedCount() > 0;
+  static bool wasHeld = false;
+  if (held != wasHeld) {
+    wasHeld = held;
+    OTGWDebugTln(held ? F("Port 25238 client connected: own PR= polling paused")
+                      : F("Port 25238 client gone: own PR= polling resumed"));
+  }
+  return held;
+}
+
 //===================[ queryOTGWgatewaymode ]======================
 /*
 Query the actual gateway mode setting from the PIC firmware using PR=M command.
@@ -605,6 +627,8 @@ void queryOTGWgatewaymode(){
     OTGWDebugTln(F("queryOTGWgatewaymode: PIC not available"));
     return;
   }
+  // TASK-3444: no own PR=M while a port 25238 client is connected, once the mode is known.
+  if (state.otgw.bGatewayModeKnown && otgwStreamClientHoldsPIC()) return;
 
   const uint32_t now = millis();
   if (state.otgw.bGatewayModeKnown && ((uint32_t)(now - lastGatewayModeQueryMs) < GATEWAY_MODE_QUERY_MIN_INTERVAL_MS)) {
@@ -681,6 +705,8 @@ void queryNextPICsetting() {
   // drip window amplifies heap pressure. Deferred queries retry on the next 3s tick.
   if (isStatusBurstActive()) return;
   if (dripDueWithinMs(500)) return;
+  // TASK-3444: the cycle stays pending (index not advanced) while a port 25238 client is connected.
+  if (otgwStreamClientHoldsPIC()) return;
 
   const uint8_t idx = picSettingsQueryIdx;
   picSettingsQueryIdx++;
@@ -731,6 +757,7 @@ void pollPicTempSensor() {
   if (state.flash.bESPactive || state.flash.bPICactive) return;
   if (isStatusBurstActive()) return;
   if (dripDueWithinMs(500)) return;
+  if (otgwStreamClientHoldsPIC()) return;   // TASK-3444: checked before DUE, so it fires once the client leaves
   if (!DUE(timerPicTempSensor)) return;
   addOTWGcmdtoqueue("PR=E", 4, true);  // forceQueue=true: bypass PR prefix dedup
 }
@@ -955,9 +982,8 @@ void sendOTGWbootcmd(){
   cmd = strtok(bootcmds, ";");
   while (cmd != NULL) {
     size_t cmdLen = strlen(cmd);
-    // Validate alphabetic prefix (same check as handleCommandSubmit)
-    if (cmdLen >= 3 && cmd[2] == '=' &&
-        isalpha((unsigned char)cmd[0]) && isalpha((unsigned char)cmd[1])) {
+    // Validate the command prefix (same check as handleCommandSubmit, TASK-3477: C2=/H2= allowed)
+    if (otgwCommandFormatOk(cmd, cmdLen)) {
       OTGWDebugTf(PSTR("Boot command[%d]: %s\r\n"), i, cmd);
       addOTWGcmdtoqueue(cmd, cmdLen, true);
     } else {
@@ -2045,6 +2071,40 @@ static uint16_t publishRBPFlagsState(uint8_t transferEnableFlags, uint8_t readWr
   return ((uint16_t)transferEnableFlags << 8) | readWriteFlags;
 }
 
+//===================[ RBP flags republish (TASK-3476, GH #712) ]=========
+/*
+  Most thermostats read ID 6 (RBP flags) only around boot. Its values go out first-seen when that
+  frame arrives, which is before the JIT discovery config for ID 6 is published (the drip runs
+  later), and after a Home Assistant restart the republish waits for bus traffic that never comes
+  for ID 6. HA then shows the rbp_* entities as unknown until the next boot. The cached value is
+  therefore published again a few seconds after the ID 6 config went out and after HA comes back
+  online, through the normal gates with the slots reset (first-seen).
+*/
+static bool     sRBPflagsKnown        = false;  // a valid ID 6 value is held in OTcurrentSystemState.RBPflags
+static bool     sRBPrepublishArmed    = false;
+static uint32_t sRBPrepublishAtMs     = 0;
+
+void scheduleRBPFlagsRepublish(uint32_t delayMs)
+{
+  if (!sRBPflagsKnown) return;
+  sRBPrepublishAtMs  = millis() + delayMs;
+  sRBPrepublishArmed = true;
+}
+
+void serviceRBPFlagsRepublish()
+{
+  if (!sRBPrepublishArmed || (int32_t)(millis() - sRBPrepublishAtMs) < 0) return;
+  sRBPrepublishArmed = false;
+  if (!sRBPflagsKnown || !state.mqtt.bConnected) return;
+  for (uint8_t i = 0; i < 4; i++) mqttlastsentRBPbit[i] = TRACKED_TIME_UNSEEN;
+  mqttlastsentRBPbyte[0] = TRACKED_TIME_UNSEEN;
+  mqttlastsentRBPbyte[1] = TRACKED_TIME_UNSEEN;
+  const uint16_t v  = OTcurrentSystemState.RBPflags;
+  const uint8_t  hb = (uint8_t)(v >> 8);
+  const uint8_t  lb = (uint8_t)(v & 0xFF);
+  publishRBPFlagsState(hb, lb, hb, lb);
+}
+
 //===================[ OT Message Field Formatters ]=========
 
 void print_f88(float& value)
@@ -2394,6 +2454,7 @@ void print_RBPflags(uint16_t& value)
     const uint8_t prevTransfer  = (uint8_t)((value >> 8) & 0xFF);
     const uint8_t prevReadWrite = (uint8_t)(value & 0xFF);
     value = publishRBPFlagsState(OTdata.valueHB, OTdata.valueLB, prevTransfer, prevReadWrite);
+    sRBPflagsKnown = true;   // TASK-3476
   }
 }
 
@@ -3847,6 +3908,7 @@ static bool publishPSSummaryFieldValue(uint8_t msgid, uint8_t valueType, const c
           const uint8_t  prevTransfer  = (uint8_t)((prevCombined >> 8) & 0xFF);
           const uint8_t  prevReadWrite = (uint8_t)(prevCombined & 0xFF);
           OTcurrentSystemState.RBPflags = publishRBPFlagsState(upperByte, lowerByte, prevTransfer, prevReadWrite);
+          sRBPflagsKnown = true;   // TASK-3476
           break;
         }
         case 70:
@@ -4583,16 +4645,81 @@ static void printAndPublishOTframe(){
   ClrLog();
 }
 
+//===================[ lines that arrive while a frame waits for its pair ]===================
+/*
+  TASK-3474 (GH #710), variant B. processOT() holds every OT frame back by one message, so a T can be
+  matched with the R the gateway sends in its place (and a B with its A), ADR-069/075. A line that is no
+  OT frame (a command answer such as "CS: 55.00", PR: answers, Error lines) can arrive between the two.
+  1.7.11 printed the held frame at once to keep the log in PIC order, which lost the match: the
+  thermostat's own TSet went out as canonical TSet although the gateway had replaced it (GH #710).
+  Now such a line is parked while the held T or B can still be paired (< 500 ms), and handled right
+  after the held frame is printed: on the next frame, or by serviceDeferredOTlines() once the 500 ms
+  window has passed. The log keeps PIC order and the pairing stays correct. A line that does not fit
+  (too long, or the park is full) is handled at once and the held frame stays held: pairing wins.
+*/
+#define OT_DEFER_LINES     3
+#define OT_DEFER_LINE_LEN 48
+static char    sDeferredOTlines[OT_DEFER_LINES][OT_DEFER_LINE_LEN];
+static uint8_t sDeferredOTlen[OT_DEFER_LINES];
+static uint8_t sDeferredOTcount = 0;
+
+static void processOTnonFrameLine(const char *buf, int len);
+
+//True while the held frame is a T or B that an R or A may still replace (same window as the pair check).
+static bool heldFrameAwaitsPair(){
+  return bOTframeDelayed &&
+         (delayedOTdata.rsptype == OTGW_THERMOSTAT || delayedOTdata.rsptype == OTGW_BOILER) &&
+         ((uint32_t)(millis() - (uint32_t)delayedOTdata.time) < 500);
+}
+
+static bool deferOTline(const char *buf, int len){
+  if (len <= 0 || len >= OT_DEFER_LINE_LEN || sDeferredOTcount >= OT_DEFER_LINES) return false;
+  memcpy(sDeferredOTlines[sDeferredOTcount], buf, len);
+  sDeferredOTlines[sDeferredOTcount][len] = '\0';
+  sDeferredOTlen[sDeferredOTcount] = (uint8_t)len;
+  sDeferredOTcount++;
+  return true;
+}
+
+//Handle the parked lines in arrival order. Copied out first: handling a line can publish to MQTT,
+//and a yield there may run handleOTGW() again, which must find an empty park.
+static void drainDeferredOTlines(){
+  if (sDeferredOTcount == 0) return;
+  const uint8_t n = sDeferredOTcount;
+  char lines[OT_DEFER_LINES][OT_DEFER_LINE_LEN];
+  uint8_t lens[OT_DEFER_LINES];
+  memcpy(lines, sDeferredOTlines, sizeof(lines));
+  memcpy(lens, sDeferredOTlen, sizeof(lens));
+  sDeferredOTcount = 0;
+  for (uint8_t i = 0; i < n; i++) processOTnonFrameLine(lines[i], lens[i]);
+}
+
+//Called from handleOTGW() every pass: once the held T/B can no longer be paired, print it (unpaired,
+//as it reached the other side) and then the lines parked behind it.
+void serviceDeferredOTlines(){
+  if (sDeferredOTcount == 0 || heldFrameAwaitsPair()) return;
+  flushDelayedOTframe();
+  drainDeferredOTlines();
+}
+
 void processOT(const char *buf, int len){
   time_t now = time(nullptr);
 
   const bool isOTframe = isvalidotmsg(buf, len);
-  //Anything that is not an OT frame (Error line, command response, banner, PS line) is decoded at once,
-  //while the last OT frame is still held back for the R/A override check. Print that frame first, so the
-  //stream keeps the order in which the PIC sent it.
-  if (!isOTframe) flushDelayedOTframe();
+  if (!isOTframe) {
+    //A line that is no OT frame is handled at once, after the held frame is printed so the stream keeps
+    //PIC order (TASK-3233); unless the held frame may still be paired, then it is parked (TASK-3474).
+    if (heldFrameAwaitsPair()) {
+      if (deferOTline(buf, len)) return;
+    } else {
+      flushDelayedOTframe();
+      drainDeferredOTlines();
+    }
+    processOTnonFrameLine(buf, len);
+    return;
+  }
 
-  if (isOTframe) { 
+  { 
     // Raw OT frames indicate normal streaming mode (PS=0).
     if (state.otgw.bPSmode) {
       leavePSMode(PSTR("PS mode auto-detected as OFF (raw OT stream resumed)"),
@@ -4690,8 +4817,14 @@ void processOT(const char *buf, int len){
 
       OTdata.bGatewaySubstituted = bGatewaySubstituted;
       printAndPublishOTframe();
+      drainDeferredOTlines();   //TASK-3474: lines that arrived after the printed frame, before this one
     } 
-  } else if (buf[2]==':') { //seems to be a response to a command, so check to verify if it was
+  }
+}
+
+//Everything that is no OT frame: command answers, PIC error lines, banner, PS=1 lines (see processOT).
+static void processOTnonFrameLine(const char *buf, int len){
+  if (buf[2]==':') { //seems to be a response to a command, so check to verify if it was
     checkOTGWcmdqueue(buf, len);
     if (buf[0] == 'P' && buf[1] == 'R') {
       handlePRresponse(buf, len);  // process PR: responses (PIC settings, gateway mode, banner)
@@ -4891,6 +5024,9 @@ void handleOTGW()
   static bool otgwSimulationWasEnabled = false;
   static char sReplay[MAX_BUFFER_READ];
 
+  // TASK-3474: lines parked behind a T/B whose pair window has closed are handled now.
+  serviceDeferredOTlines();
+
   if (handleOTGWSimulation(otgwSimulationFile,
                            otgwSimulationWasEnabled,
                            bytes_read,
@@ -4934,8 +5070,10 @@ void handleOTGW()
       outByte = OTGWSerial.read();
       serialBytesProcessed++;
       passthru[passthruLen++] = outByte;
-      if (passthruLen == sizeof(passthru)) {
-        OTGWstream.write(passthru, passthruLen);
+      // TASK-3444 (GH #715): cut the chunk at every line end so writeWholeLines() can drop a
+      // whole line for a client whose TCP buffer is full instead of cutting it in half.
+      if (passthruLen == sizeof(passthru) || outByte == '\n') {
+        OTGWstream.writeWholeLines(passthru, passthruLen);
         forwardDiagnoseChunk(passthru, passthruLen);
         passthruLen = 0;
       }
@@ -4987,7 +5125,7 @@ void handleOTGW()
     // Flush whatever is left in the coalescing buffer; nothing may survive
     // this call (see the passthru declaration above).
     if (passthruLen > 0) {
-      OTGWstream.write(passthru, passthruLen);
+      OTGWstream.writeWholeLines(passthru, passthruLen);
       forwardDiagnoseChunk(passthru, passthruLen);
     }
   }
@@ -5785,6 +5923,11 @@ static void writeBitmapArrayToJson(File &f, const uint8_t bitmap[32]) {
   }
 }
 
+// TASK-3577: true when at least one bus-map file was read at boot, so the support bitmaps carry
+// knowledge from earlier runs. The one-time discovery cleanup waits longer when they do not.
+static bool sOtSupportLoadedFromFile = false;
+bool otSupportMapLoadedAtBoot() { return sOtSupportLoadedFromFile; }
+
 void loadOtSupportFiles() {
   // Thermostat side.
   File f = LittleFS.open("/ot-thermo.json", "r");
@@ -5796,6 +5939,7 @@ void loadOtSupportFiles() {
     if (strstr_P(header, PSTR("\"v\":1")) != nullptr) {
       readBitmapArrayFromJson(f, F("\"sent_read\":["),  thermostatSentRead);
       readBitmapArrayFromJson(f, F("\"sent_write\":["), thermostatSentWrite);
+      sOtSupportLoadedFromFile = true;
       DebugTln(F("ot-support: thermostat profile loaded from /ot-thermo.json"));
     } else {
       DebugTln(F("ot-support: /ot-thermo.json header missing/invalid — starting fresh"));
@@ -5813,6 +5957,7 @@ void loadOtSupportFiles() {
       readBitmapArrayFromJson(f, F("\"acked_write\":["),      boilerAckedWrite);
       readBitmapArrayFromJson(f, F("\"unsupported_read\":["), boilerUnsupportedRead);
       readBitmapArrayFromJson(f, F("\"unsupported_write\":["),boilerUnsupportedWrite);
+      sOtSupportLoadedFromFile = true;
       DebugTln(F("ot-support: boiler profile loaded from /ot-boiler.json"));
     } else {
       DebugTln(F("ot-support: /ot-boiler.json header missing/invalid — starting fresh"));

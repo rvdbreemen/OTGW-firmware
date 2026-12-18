@@ -231,12 +231,10 @@ static void handleCommandSubmit(const char* cmdStr) {
   }
   constexpr size_t kMaxCmdLen = sizeof(cmdqueue[0].cmd) - 1;
   const size_t cmdLen = strlen(cmdStr);
-  // OTGW commands are two letters followed by '=' and a value.
-  // Reject non-alphabetic prefixes to prevent malformed bytes reaching the command queue (review I2).
-  if ((cmdLen < 3) || (cmdStr[2] != '=') ||
-      !isalpha(static_cast<unsigned char>(cmdStr[0])) ||
-      !isalpha(static_cast<unsigned char>(cmdStr[1]))) {
-    sendApiError(400, F("Invalid command format (expected LL=value)"));
+  // OTGW commands are a letter, a letter or digit (C2=, H2=, TASK-3477), '=' and a value.
+  // Reject other prefixes to prevent malformed bytes reaching the command queue (review I2).
+  if (!otgwCommandFormatOk(cmdStr, cmdLen)) {
+    sendApiError(400, F("Invalid command format (expected XX=value)"));
     return;
   }
   if (cmdLen > kMaxCmdLen) {
@@ -683,10 +681,11 @@ static void handleDiscovery(const char* words[], uint8_t wc, HTTPMethod method, 
   // GET /api/v2/discovery — status dump
   if (wc == 4 || (wc == 5 && words[4][0] == '\0')) {
     if (method != HTTP_GET) { sendApiMethodNotAllowed(F("GET")); return; }
-    char msg[384];
+    char msg[480];
     snprintf_P(msg, sizeof(msg),
       PSTR("{\"verification\":{\"active\":%s,\"last_epoch\":%lu,\"last_missing\":%u,\"last_orphan\":%u,\"last_outcome\":\"%S\"},"
            "\"counters\":{\"published_topics\":%lu,\"pending_ids\":%u,\"verify_runs\":%lu,\"republish_triggered\":%lu},"
+           "\"cleanup\":{\"active\":%s,\"done\":%s,\"ids\":%u,\"topics\":%u},"
            "\"settings\":{\"auto_verify\":%s}}"),
       isDiscoveryVerificationActive() ? "true" : "false",
       (unsigned long)state.discovery.iLastVerifyEpoch,
@@ -697,6 +696,10 @@ static void handleDiscovery(const char* words[], uint8_t wc, HTTPMethod method, 
       (unsigned)countPendingDiscoveryIds(),
       (unsigned long)state.discovery.iVerifyRunCount,
       (unsigned long)state.discovery.iRepublishTriggeredCount,
+      isOrphanDiscoveryCleanupActive() ? "true" : "false",       // TASK-3577
+      orphanCleanupDoneMarker() ? "true" : "false",
+      (unsigned)orphanCleanupRemovedIds(),
+      (unsigned)orphanCleanupRemovedTopics(),
       settings.mqtt.bDiscoveryAutoVerify ? "true" : "false");
     sendCorsOriginHeader();
     httpServer.send(200, F("application/json"), msg);
@@ -717,6 +720,18 @@ static void handleDiscovery(const char* words[], uint8_t wc, HTTPMethod method, 
       (unsigned long)state.discovery.iPublishedTopicCount);
     sendCorsOriginHeader();
     httpServer.send(202, F("application/json"), msg);
+    return;
+  }
+
+  // POST /api/v2/discovery/cleanup — TASK-3577: remove the retained configs of OT IDs never seen
+  // on this bus (zero-byte retained, one OT ID per drip tick). Also runs once by itself after upgrade.
+  if (wc > 4 && strcmp_P(words[4], PSTR("cleanup")) == 0) {
+    if (method != HTTP_POST) { sendApiMethodNotAllowed(F("POST")); return; }
+    if (!state.mqtt.bConnected) { sendApiError(503, F("MQTT not connected")); return; }
+    if (isOrphanDiscoveryCleanupActive()) { sendApiError(409, F("Cleanup already active")); return; }
+    if (!startOrphanDiscoveryCleanup(true)) { sendApiError(503, F("Cleanup start refused")); return; }
+    sendCorsOriginHeader();
+    httpServer.send(202, F("application/json"), F("{\"status\":\"cleanup_started\"}"));
     return;
   }
 
@@ -749,6 +764,8 @@ static void handleDiscovery(const char* words[], uint8_t wc, HTTPMethod method, 
     }
 
     markAllMQTTConfigPending();
+    // TASK-3577 (decision Q2 A): the explicit republish stays all-rows, the user asked for it.
+    DebugTln(F("discovery republish: all table rows, including OT IDs never seen on this bus (their entities return in HA)"));
     char msg[96];
     snprintf_P(msg, sizeof(msg),
       PSTR("{\"status\":\"marked_pending\",\"count\":%u}"),
@@ -1653,6 +1670,7 @@ void sendDeviceSettings()
   sendJsonSettingObj(F("mqttonchangepublishing"), settings.mqtt.bOnChangePublishing, "b");
   sendJsonSettingObj(F("mqttinterval"), settings.mqtt.iInterval, "i", 0, 3600);
   sendJsonSettingObj(F("mqttseparatesources"), settings.mqtt.bSeparateSources, "b");
+  sendJsonSettingObj(F("mqtthaforceupdate"), settings.mqtt.bHaForceUpdate, "b");   // TASK-3222
   sendJsonSettingObj(F("legacyport25238enabled"), settings.mqtt.bLegacyPort25238Enabled, "b");
   sendJsonSettingObj(F("ntpenable"), settings.ntp.bEnable, "b");
   sendJsonSettingObj(F("ntptimezone"), CSTR(settings.ntp.sTimezone), "s", 50);
@@ -1708,7 +1726,7 @@ static const char* const PROGMEM knownSettings[] = {
   "darktheme", "gpiooutputsenabled", "gpiooutputspin", "gpiooutputstriggerbit",
   "gpiosensorsenabled", "gpiosensorsinterval", "gpiosensorslegacyformat", "gpiosensorspin",
   "hostname", "httppasswd", "ledblink", "legacyport25238enabled", "nightlyrestart", "nightlyrestarthour",
-  "mqttbroker", "mqttbrokerport", "mqttenable", "mqtthaprefix", "mqttharebootdetection",
+  "mqttbroker", "mqttbrokerport", "mqttenable", "mqtthaforceupdate", "mqtthaprefix", "mqttharebootdetection",
   "mqttinterval", "mqttonchangepublishing", "mqttotmessage", "mqttpasswd", "mqttseparatesources",
   "mqtttoptopic", "mqttuniqueid", "mqttuser",
   "ntpenable", "ntphostname", "ntpsendtime", "ntptimezone",

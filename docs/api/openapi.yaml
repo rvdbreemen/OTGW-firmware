@@ -1291,7 +1291,22 @@ paths:
                       republish_triggered:
                         type: integer
                         format: uint32
-                        description: Lifetime count of verify runs that ended with `last_missing > 0` and triggered `markAllMQTTConfigPending()`.
+                        description: Lifetime count of verify runs that ended with `last_missing > 0` and re-announced the bus-seen IDs (`markSeenMQTTConfigPending()`, since 1.8.0).
+                  cleanup:
+                    type: object
+                    description: One-time removal of retained discovery configs for OT IDs never seen on this bus (1.8.0). See `POST /v2/discovery/cleanup`.
+                    properties:
+                      active:
+                        type: boolean
+                      done:
+                        type: boolean
+                        description: The marker file `/disc-cleanup.done` exists, so the automatic run does not start again.
+                      ids:
+                        type: integer
+                        description: OT IDs cleared by the current or last run since boot.
+                      topics:
+                        type: integer
+                        description: Retained configs cleared (zero-byte retained publishes) by the current or last run since boot.
                   settings:
                     type: object
                     properties:
@@ -1309,6 +1324,11 @@ paths:
                   pending_ids: 0
                   verify_runs: 4
                   republish_triggered: 0
+                cleanup:
+                  active: false
+                  done: true
+                  ids: 107
+                  topics: 374
                 settings:
                   auto_verify: true
         '405':
@@ -1400,6 +1420,41 @@ paths:
                       status: 503
                       message: "Verification start refused (see telnet log)"
 
+  /v2/discovery/cleanup:
+    post:
+      tags:
+        - Discovery
+      summary: Remove retained discovery configs of OT IDs never seen on this bus
+      description: |
+        Starts the cleanup that also runs once by itself after the upgrade to 1.8.0
+        (after 1 h uptime when the bus map was loaded from `/ot-boiler.json` /
+        `/ot-thermo.json` at boot, else after 24 h; marker file `/disc-cleanup.done`).
+        For every real OT ID with discovery rows that this bus never carried and that
+        is not announced or queued, the firmware publishes a zero-byte retained config
+        to each of its discovery topics (base sensor, `_thermostat`/`_boiler` variants,
+        binary sensors), one OT ID per discovery drip tick. Home Assistant removes those
+        entities. ID 0 (climate) and ID 27 (outside temperature) are never removed. An
+        ID that appears on the bus later is announced again automatically.
+      operationId: cleanupDiscovery
+      security:
+        - basicAuth: []
+      responses:
+        '202':
+          description: Cleanup started; follow progress in `GET /v2/discovery` (`cleanup`).
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    enum: [cleanup_started]
+        '405':
+          $ref: '#/components/responses/MethodNotAllowedJson'
+        '409':
+          description: A cleanup is already running.
+        '503':
+          description: MQTT is not connected, or the cleanup could not start.
   /v2/discovery/republish:
     post:
       tags:
@@ -1408,7 +1463,9 @@ paths:
       description: |
         Calls `markAllMQTTConfigPending()` directly, without running a verify
         pass first. All discovery IDs are flagged pending and the drip will
-        re-publish them at its configured cadence.
+        re-publish them at its configured cadence. This includes OT IDs never
+        seen on this bus, so their (empty) entities return in Home Assistant;
+        `POST /v2/discovery/cleanup` removes them again.
 
         Use this when you already know the broker's retained state is bad (for
         example after a broker reinstall without persistence) and want to skip

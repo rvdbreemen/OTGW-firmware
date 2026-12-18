@@ -201,6 +201,12 @@ bool getBoilerUnsupportedDirty();
 void clearBoilerUnsupportedDirty();
 void publishBoilerUnsupportedMsgids();     // TASK-686: MQTT retained CSV ("14W,16W,24R,...")
 void loadOtSupportFiles();                  // TASK-688: read /ot-thermo.json and /ot-boiler.json at boot
+bool otSupportMapLoadedAtBoot();            // TASK-3577: a bus-map file was read at boot
+bool startOrphanDiscoveryCleanup(bool manual);  // TASK-3577: remove retained configs of never-seen OT IDs
+bool isOrphanDiscoveryCleanupActive();
+uint16_t orphanCleanupRemovedTopics();
+uint16_t orphanCleanupRemovedIds();
+bool orphanCleanupDoneMarker();
 void saveOtSupportFilesIfDirty();           // TASK-688: 15-min debounced atomic write
 void doMqttDisconnect();                 // graceful disconnect for reboot path (MQTTclient is file-static)
 void doWebSocketClose();                 // close all WS clients before reboot (webSocket not extern'd in any header)
@@ -229,6 +235,9 @@ bool     startDiscoveryVerification();
 bool     isDiscoveryVerificationActive();
 uint16_t countPendingDiscoveryIds();
 void     markAllMQTTConfigPending();  // TASK-1048: daily discovery drip re-announce trigger (defined in MQTTstuff.ino)
+void     markSeenMQTTConfigPending(); // TASK-3475: daily heal, only OT IDs this bus carried (defined in MQTTstuff.ino)
+void     scheduleRBPFlagsRepublish(uint32_t delayMs); // TASK-3476: resend cached ID 6 values (OTGW-Core.ino)
+void     serviceRBPFlagsRepublish();                  // TASK-3476: called every 1 s (OTGW-firmware.ino)
 void     incPublishedTopicCount();    // called by streaming helpers in mqtt_configuratie.cpp (ADR-044 shim)
 void addOTWGcmdtoqueue(const char* ,  int , const bool = false, const int16_t = 1000);
 void sendLogToWebSocket(const char* logMessage);
@@ -428,6 +437,16 @@ OTGWState state;
 // All PIC-related operations (commands, queries, upgrades) check this before proceeding.
 inline bool isPICEnabled() { return state.pic.bAvailable; }
 inline bool isGatewayFirmware() { return strcmp_P(state.pic.sType, PSTR("gateway")) == 0; }
+// TASK-3477 (GH #713), port of dev TASK-1709: shape of an OTGW command as the REST API and the boot
+// commands accept it: a letter, then a letter or a digit (C2=, H2=), then '='. The caller checks the
+// length and the PIC checks the value. Digit-first and non-ASCII prefixes fail.
+inline bool otgwCommandFormatOk(const char* s, size_t len) {
+  if (s == nullptr || len < 3 || s[2] != '=') return false;
+  const unsigned char a = (unsigned char)s[0], b = (unsigned char)s[1];
+  const bool aLetter = (a >= 'A' && a <= 'Z') || (a >= 'a' && a <= 'z');
+  const bool bAlnum  = (b >= 'A' && b <= 'Z') || (b >= 'a' && b <= 'z') || (b >= '0' && b <= '9');
+  return aLetter && bAlnum;
+}
 
 //===================[ Persistent Settings — serialized to LittleFS (ADR-051) ]===================
 // Sub-section structs for OTGWSettings — groups configuration by feature area.
@@ -449,6 +468,7 @@ struct MQTTSettingsSection {
   uint16_t iInterval       = MQTT_DEFAULT_PUBLISH_INTERVAL_SEC; // Heartbeat interval (s) when on-change active; 0 = legacy publish-every-message
   bool    bSeparateSources = false; // ADR-040: publish source-specific topics
   bool    bLegacyPort25238Enabled = false; // Opt-in otmonitor TCP stream for legacy clients
+  bool    bHaForceUpdate   = false; // TASK-3222 (GH #708): "force_update":true on the Toutside/Tr discovery configs
   bool    bDiscoveryAutoVerify = true;  // ADR-062: daily auto-heal of retained discovery configs (TASK-351 wires the trigger; TASK-349 ships the field only)
 };
 

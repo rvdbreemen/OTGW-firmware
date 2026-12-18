@@ -178,6 +178,10 @@ constexpr uint8_t MQTT_HA_FLAG_SOURCE_SUFFIX        = 0x01;
 constexpr uint8_t MQTT_HA_FLAG_SOURCE_NAME          = 0x02;
 constexpr uint8_t MQTT_HA_FLAG_SOURCE_TOPIC_SEGMENT = 0x04;
 constexpr uint8_t MQTT_HA_FLAG_IS_PIC_ENTRY         = 0x08;
+// TASK-3222 (GH #708): sensor rows that get "force_update":true when the user turns on the
+// mqtthaforceupdate setting, so HA records every heartbeat, also when the value did not change
+// (a slow outside temperature looks stale to SAT otherwise). Not part of MQTT_HA_FLAG_ANY_SOURCE.
+constexpr uint8_t MQTT_HA_FLAG_FORCE_UPDATE         = 0x10;
 constexpr uint8_t MQTT_HA_FLAG_ANY_SOURCE           = 0x07;
 #endif
 
@@ -284,6 +288,7 @@ struct HaDiscoveryContext {
     const char *sourceSuffix;
     const char *sourceName;
     const char *sourceTopicSegment;
+    bool        forceUpdate;   // TASK-3222: settings.mqtt.bHaForceUpdate, applies to MQTT_HA_FLAG_FORCE_UPDATE rows
 };
 
 // ---------------------------------------------------------------------------
@@ -397,6 +402,11 @@ bool streamOverrideSensorDiscovery(PubSubClient &client,
 bool expandAndStreamSensorSources(PubSubClient &client,
                                   const MqttHaSensorCfg &cfg,
                                   HaDiscoveryContext &ctx);
+
+// TASK-3577: zero-byte retained publish to every discovery topic of one OT ID.
+// Returns the number of topics cleared, or -1 when a publish failed (retry later).
+int removeDiscoveryForOtId(PubSubClient &client, uint8_t otId,
+                           const char *haPrefix, const char *nodeId);
 
 // Button discovery: one entity for resetgateway (pseudo-ID 251)
 bool streamButtonDiscovery(PubSubClient &client,

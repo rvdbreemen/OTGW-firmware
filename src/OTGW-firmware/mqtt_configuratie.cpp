@@ -736,7 +736,7 @@ const MqttHaSensorCfg PROGMEM mqttHaSensors[] = {
     { 23, 0x00, ha_lbl_trsetch2, ha_name_room_setpoint_ch2, HaDeviceClass::temperature, HaUnit::degC, HaStateClass::measurement, HaIcon::thermometer, HaEntityCat::none, false},
     { 23, 0x07, ha_lbl_trsetch2, ha_name_room_setpoint_ch2, HaDeviceClass::temperature, HaUnit::degC, HaStateClass::measurement, HaIcon::thermometer, HaEntityCat::none, false},
     // --- OT ID 24 ---
-    { 24, 0x00, ha_lbl_tr, ha_name_room_temperature, HaDeviceClass::temperature, HaUnit::degC, HaStateClass::measurement, HaIcon::thermometer, HaEntityCat::none, true},
+    { 24, MQTT_HA_FLAG_FORCE_UPDATE, ha_lbl_tr, ha_name_room_temperature, HaDeviceClass::temperature, HaUnit::degC, HaStateClass::measurement, HaIcon::thermometer, HaEntityCat::none, true},
     { 24, 0x07, ha_lbl_tr, ha_name_room_temperature, HaDeviceClass::temperature, HaUnit::degC, HaStateClass::measurement, HaIcon::thermometer, HaEntityCat::none, true},
     // --- OT ID 25 ---
     { 25, 0x00, ha_lbl_tboiler, ha_name_boiler_flow_water_temperature, HaDeviceClass::temperature, HaUnit::degC, HaStateClass::measurement, HaIcon::thermometer, HaEntityCat::none, true},
@@ -745,7 +745,7 @@ const MqttHaSensorCfg PROGMEM mqttHaSensors[] = {
     { 26, 0x00, ha_lbl_tdhw, ha_name_dhw_temperature, HaDeviceClass::temperature, HaUnit::degC, HaStateClass::measurement, HaIcon::thermometer, HaEntityCat::none, true},
     { 26, 0x07, ha_lbl_tdhw, ha_name_dhw_temperature, HaDeviceClass::temperature, HaUnit::degC, HaStateClass::measurement, HaIcon::thermometer, HaEntityCat::none, true},
     // --- OT ID 27 ---
-    { 27, 0x00, ha_lbl_toutside, ha_name_outside_temperature, HaDeviceClass::temperature, HaUnit::degC, HaStateClass::measurement, HaIcon::thermometer, HaEntityCat::none, true},
+    { 27, MQTT_HA_FLAG_FORCE_UPDATE, ha_lbl_toutside, ha_name_outside_temperature, HaDeviceClass::temperature, HaUnit::degC, HaStateClass::measurement, HaIcon::thermometer, HaEntityCat::none, true},
     { 27, 0x07, ha_lbl_toutside, ha_name_outside_temperature, HaDeviceClass::temperature, HaUnit::degC, HaStateClass::measurement, HaIcon::thermometer, HaEntityCat::none, true},
     // --- OT ID 28 ---
     { 28, 0x00, ha_lbl_tret, ha_name_return_water_temperature, HaDeviceClass::temperature, HaUnit::degC, HaStateClass::measurement, HaIcon::thermometer, HaEntityCat::none, true},
@@ -1972,6 +1972,7 @@ static const char kStatCls[]  PROGMEM = "state_class";
 static const char kIcon[]     PROGMEM = "icon";
 static const char kEntCat[]   PROGMEM = "entity_category";
 static const char kEnByDef[]  PROGMEM = "enabled_by_default";
+static const char kFrcUpd[]   PROGMEM = "force_update";   // TASK-3222
 static const char kValTpl[]   PROGMEM = "value_template";
 static const char kOrigin[]   PROGMEM = "origin";
 static const char kUrl[]      PROGMEM = "url";
@@ -2143,6 +2144,12 @@ static bool composeSensorPayload(MqttJsonWriter &w,
   if (catStr) { if (!writeJsonComma(w)) return false; if (!writeJsonKV_P(w, kEntCat, catStr)) return false; }
 
   if (!cfg.enabledByDefault) { if (!writeJsonComma(w)) return false; if (!writeJsonKVBool(w, kEnByDef, false)) return false; }
+
+  // TASK-3222 (GH #708): opt-in per row and per setting (default off).
+  if ((cfg.flags & MQTT_HA_FLAG_FORCE_UPDATE) && ctx.forceUpdate) {
+    if (!writeJsonComma(w)) return false;
+    if (!writeJsonKVBool(w, kFrcUpd, true)) return false;
+  }
 
   // "value_template":"{{ value }}"
   if (!writeJsonComma(w)) return false;
@@ -2327,6 +2334,71 @@ static bool beginDiscoveryPublish(PubSubClient &client, const char *topic, size_
   if (client.beginPublish(topic, payloadLen, true)) return true;
   mqttDropLinkOnDesync(client);
   return false;
+}
+
+// ---------------------------------------------------------------------------
+// TASK-3577 (GH #711 follow-up): remove the retained discovery configs that the
+// table rows of one OT ID can have produced, with a zero-byte retained publish
+// per topic; Home Assistant deletes the entity on an empty config. Covers the
+// base sensor topic, both source variants of MQTT_HA_FLAG_ANY_SOURCE rows and
+// the binary sensors, i.e. every topic doAutoConfigureMsgid() can publish for
+// a real OT ID other than 0 and 27 (callers exclude those). All-or-nothing per
+// ID: on a failed publish it returns -1 and the caller retries the whole ID
+// (empty retained publishes are idempotent). Returns the number of topics.
+// ---------------------------------------------------------------------------
+static bool publishEmptyRetained(PubSubClient &client, const char *topic)
+{
+  if (!beginDiscoveryPublish(client, topic, 0)) return false;
+  if (!client.endPublish()) return false;
+  feedWatchDog();
+  return true;
+}
+
+int removeDiscoveryForOtId(PubSubClient &client, uint8_t otId,
+                           const char *haPrefix, const char *nodeId)
+{
+  static const char seg_thermostat[] PROGMEM = "thermostat";
+  static const char seg_boiler[]     PROGMEM = "boiler";
+  if (!client.connected()) return -1;
+  if (!canPublishMQTT()) return -1;
+  if (ESP.getFreeHeap() < STREAM_HEAP_MIN) return -1;
+
+  char topic[STREAM_TOPIC_MAX];
+  char segBuf[16];
+  int removed = 0;
+
+  uint16_t sIdx = readSensorIndex(otId);
+  if (sIdx != MQTT_HA_INDEX_NONE) {
+    for (; sIdx < MQTT_HA_SENSOR_COUNT; sIdx++) {
+      MqttHaSensorCfg cfg = readSensorCfg(sIdx);
+      if (cfg.id != otId) break;
+      if (cfg.flags & MQTT_HA_FLAG_ANY_SOURCE) {
+        PGM_P segs[] = { seg_thermostat, seg_boiler };
+        for (PGM_P seg : segs) {
+          strlcpy_P(segBuf, seg, sizeof(segBuf));
+          if (!buildSensorDiscoveryTopic(topic, sizeof(topic), haPrefix, nodeId, cfg.label, segBuf)) return -1;
+          if (!publishEmptyRetained(client, topic)) return -1;
+          removed++;
+        }
+      } else {
+        if (!buildSensorDiscoveryTopic(topic, sizeof(topic), haPrefix, nodeId, cfg.label, nullptr)) return -1;
+        if (!publishEmptyRetained(client, topic)) return -1;
+        removed++;
+      }
+    }
+  }
+
+  uint16_t bIdx = readBinSensorIndex(otId);
+  if (bIdx != MQTT_HA_INDEX_NONE) {
+    for (; bIdx < MQTT_HA_BINSENSOR_COUNT; bIdx++) {
+      MqttHaBinSensorCfg cfg = readBinSensorCfg(bIdx);
+      if (cfg.id != otId) break;
+      if (!buildBinSensorDiscoveryTopic(topic, sizeof(topic), haPrefix, nodeId, cfg.label)) return -1;
+      if (!publishEmptyRetained(client, topic)) return -1;
+      removed++;
+    }
+  }
+  return removed;
 }
 
 // ---------------------------------------------------------------------------
