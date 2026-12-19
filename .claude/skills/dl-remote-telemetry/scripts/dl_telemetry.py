@@ -116,6 +116,10 @@ def iso(ms):
 
 
 # ---------------------------------------------------------------- http (GET only)
+class Unreachable(Refuse):
+    """http_get got no answer at all (timeout, connection error): a Refuse that batches_download may retry."""
+
+
 def http_get(url, token=None, timeout=60):
     req = urllib.request.Request(url, method="GET")
     req.add_header("Accept", "application/json")
@@ -127,7 +131,7 @@ def http_get(url, token=None, timeout=60):
     except urllib.error.HTTPError as e:
         return e.code, e.read()
     except (urllib.error.URLError, OSError) as e:
-        raise Refuse(f"cannot reach {url.split('?')[0]}: {getattr(e, 'reason', e)}")
+        raise Unreachable(f"cannot reach {url.split('?')[0]}: {getattr(e, 'reason', e)}")
 
 
 def read_token(args):
@@ -173,6 +177,7 @@ def pb_download(base, token, uid, from_ms, to_ms, log):
 
 
 PAGE_LIMIT = 500                       # records per page of the batches route
+RETRY_BACKOFF_S = (10, 20, 40, 60, 60)  # waits before retry 1..5 of one page after a 502/503/504 or a timeout
 PAGE_PAUSE_S = 4.0                     # pause between two pages: the NAS is small, one request at a time
 COMMIT_CHARGE_MAX = 98.0               # Windows only: wait while the laptop's commit charge is above this
 
@@ -208,9 +213,10 @@ def batches_download(base, uid, from_ms, to_ms, log, debug="keep", sleep=time.sl
     `pause` seconds between pages, one request at a time. -> list of {seq,t0,fmt,payload,build_id}, None when the route
     does not exist (older dashboard) or the unit is unknown. 5 minutes of look-back like pb_download, kept inside the
     route's 8 day window. A busy answer (429) is waited out a few times, unless strict (then it stops like any other
-    non-200); a blocked unit is refused. The window can hold less than asked: the caller reports the real first/last t0."""
+    non-200); a 502/503/504 or a timeout (the reverse proxy in front of a stalled route answers 502 after about 30 s) is
+    retried on the same page up to 5 times with RETRY_BACKOFF_S, also not when strict; a blocked unit is refused. The window can hold less than asked: the caller reports the real first/last t0."""
     frm = max(from_ms - 300000, to_ms - MAX_WINDOW_MS)
-    out, after, tries, pages, nbytes = [], None, 0, 0, 0
+    out, after, tries, pages, nbytes, retries = [], None, 0, 0, 0, 0
     while True:
         while True:
             cc = commit_charge_pct()
@@ -219,10 +225,27 @@ def batches_download(base, uid, from_ms, to_ms, log, debug="keep", sleep=time.sl
             log(f"commit charge {cc:.1f} %, waiting")
             sleep(20)
         q = f"from={frm}&to={to_ms}&limit={PAGE_LIMIT}&debug={debug}" + (f"&after={after}" if after is not None else "")
-        st, body = http_get(f"{base}/api/units/{uid}/batches?{q}", None, timeout=120)
+        try:
+            st, body = http_get(f"{base}/api/units/{uid}/batches?{q}", None, timeout=120)
+        except Unreachable as e:
+            if strict or retries >= len(RETRY_BACKOFF_S):
+                raise Refuse(f"{e} (after {retries + 1} attempts)" if retries else str(e))
+            wait = RETRY_BACKOFF_S[retries]
+            retries += 1
+            log(f"batches page {pages + 1}: no answer, attempt {retries} of {len(RETRY_BACKOFF_S) + 1} failed, waiting {wait} s")
+            sleep(wait)
+            continue
         pages += 1
         nbytes += len(body)
         log(f"GET batches page {pages} after={after} -> {st}, {len(body)} bytes, total {nbytes} bytes")
+        if st in (502, 503, 504) and not strict:
+            if retries >= len(RETRY_BACKOFF_S):
+                raise Refuse(f"the batches route answered HTTP {st} after {retries + 1} attempts (retried with backoff)")
+            wait = RETRY_BACKOFF_S[retries]
+            retries += 1
+            log(f"batches page {pages}: HTTP {st}, attempt {retries} of {len(RETRY_BACKOFF_S) + 1} failed, waiting {wait} s")
+            sleep(wait)
+            continue
         if st == 429 and tries < 6 and not strict:
             tries += 1
             sleep(3 * tries)
@@ -233,7 +256,7 @@ def batches_download(base, uid, from_ms, to_ms, log, debug="keep", sleep=time.sl
             return None
         if st != 200:
             raise Refuse(f"the batches route answered HTTP {st}" + (" (strict: stopped on the first non-200)" if strict else ""))
-        tries = 0
+        tries = retries = 0
         js = json.loads(body)
         out += [{k: r.get(k) for k in ("seq", "t0", "fmt", "payload", "build_id")} for r in js["items"]]
         if js.get("next_after") is None:
