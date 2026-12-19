@@ -190,6 +190,31 @@ class HookGuard(unittest.TestCase):
         res = self.commit()
         self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
 
+    def _merge_with_moved_pointer(self):
+        """dev moves the register pointer in an allowed commit; a lane branch then merges dev (PR 733)."""
+        env = {**ENV, "HOME": self.home.name, "USERPROFILE": self.home.name, "OTGW_GITLINK_ALLOW": "1"}
+        git(self.r.root, "checkout", "-q", "-b", "lane")
+        (self.r.root / "lane.md").write_text("lane\n", encoding="utf-8")
+        git(self.r.root, "add", "lane.md")
+        git(self.r.root, "commit", "-q", "-m", "lane work", env=env)
+        git(self.r.root, "checkout", "-q", "dev")
+        self.r.add_gitlink("docs/sat/decisions")
+        git(self.r.root, "commit", "-q", "-m", "register pointer", env=env)
+        git(self.r.root, "checkout", "-q", "lane")
+        git(self.r.root, "merge", "--no-ff", "--no-commit", "dev", env=env)
+
+    def test_green_merge_takes_the_pointer_of_the_merged_branch(self):
+        self._merge_with_moved_pointer()
+        res = self.commit()
+        self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+
+    def test_red_merge_with_a_pointer_of_its_own(self):
+        self._merge_with_moved_pointer()
+        git(self.r.root, "update-index", "--cacheinfo", "160000,%s,%s" % ("ab" * 20, "docs/sat/decisions"))
+        res = self.commit()
+        self.assertNotEqual(res.returncode, 0, res.stdout + res.stderr)
+        self.assertIn("submodule pointer", res.stderr)
+
 
 if __name__ == "__main__":
     unittest.main(verbosity=2)

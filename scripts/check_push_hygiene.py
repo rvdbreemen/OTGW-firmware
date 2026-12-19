@@ -21,7 +21,8 @@ Checks, per non-merge commit in the range, on the ADDED lines of text files:
             (scripts/check_prerelease_bump.py does the work, this script calls it)
 
 `--staged` runs only the gitlink check on the index (the pre-commit hook, section 0): any gitlink change is
-refused unless OTGW_GITLINK_ALLOW=1 is set (the coordinator sets it for the register pointer commit).
+refused unless OTGW_GITLINK_ALLOW=1 is set (the coordinator sets it for the register pointer commit). During a
+merge, a pointer equal to the one of MERGE_HEAD passes: the merge takes it over from the branch it merges.
 
 Usage: check_push_hygiene.py --range A..B [--root DIR] [--json]
        check_push_hygiene.py --staged [--root DIR]
@@ -141,15 +142,24 @@ def run_range(root, rng, as_json):
     return 1 if findings else 0
 
 
+def _taken_from_merge_head(root, path, staged_sha):
+    """True while a merge is in progress and the staged pointer is the one of the branch being merged: the merge
+    takes that pointer over, nobody wrote it (merging dev into a lane after a register pointer commit, PR 733)."""
+    r = _git(root, "rev-parse", "-q", "--verify", "MERGE_HEAD:" + path)
+    return r.returncode == 0 and r.stdout.strip() == staged_sha
+
+
 def run_staged(root):
     if os.environ.get("OTGW_GITLINK_ALLOW") == "1":
         return 0
-    r = _git(root, "diff", "--cached", "--raw", "--no-renames")
+    r = _git(root, "diff", "--cached", "--raw", "--no-renames", "--no-abbrev")
     bad = []
     for row in r.stdout.splitlines():
         meta, _, path = row.partition("\t")
         parts = meta.lstrip(":").split()
         if len(parts) >= 2 and "160000" in (parts[0], parts[1]):
+            if len(parts) >= 4 and _taken_from_merge_head(root, path, parts[3]):
+                continue
             bad.append(path)
     if not bad:
         return 0
