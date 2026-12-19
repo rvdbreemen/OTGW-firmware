@@ -3,11 +3,11 @@ id: TASK-3595
 title: >-
   Website: rebuild the comparison page around SAT's strengths, not VTherm's
   feature table
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-19T19:39:00Z'
-updated_date: '2026-12-19T19:47:00Z'
+updated_date: '2026-12-19T20:04:00Z'
 labels:
   - website
   - docs
@@ -54,4 +54,12 @@ Robert (interactive, 19:41 UTC): "Akkoord met optie A". Plan approved; the 19-ro
 EN rebuilt (OTGW-site ab832d3, review fixes d2accbc). Independent reader: every statement on the new page was on the old page or restates it; fixes applied: SAT 5.1.0 connections listed fully, 'presets' dropped, 'instead of only switching on and off', card titles 'Limits burner starts' and 'Falls back safely', VTherm strengths from the removed table restored (direct valve control, central mode, thermostat lock), heat-pump stop/restart and heating-failure detection named as plugins since 13.0, 'power shedding' without qualifier, repetition of 'switches the boiler on and off' reduced, two-SATs sentence early, 'Details per project', JSON-LD breadcrumb. Screenshots EN 1280/390 checked (sent to Robert).
 
 NL, EL, DE, IT translated by four agents (tag structure identical to EN, reused existing wording where unchanged); own polish: NL 'bedoelingen'->'doelen', 'afgiftetoestel'->'radiator, radiatorkraan of kachel' / 'warmte-afgifte'; DE learning sentence subject fixed. check_site 21 pages, 1762 references, 0 problems; six section ids in every language. OTGW-site 86c5667, draft PR https://github.com/rvdbreemen/OTGW-site/pull/32; merge (= public deploy) left to Robert.
+
+Robert (interactive, 20:02 UTC from date): "Merge PR 32". Merged as af13efb; Check and package + Deploy to GitHub Pages success; live h1 verified by curl in en, nl, el, de, it.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Comparison page rebuilt around the difference in purpose (room control vs boiler control) and SAT on the gateway's strengths, in EN, NL, EL, DE and IT; the 19-row table that followed VTherm's comparison is replaced by a link (option A, Robert's choice). AC1: plan with the section structure approved by Robert ("Akkoord met optie A"). AC2: independent reader compared with the previous live page; every statement sourced there or a restatement; fixes applied (see notes); tone respectful, VTherm strengths restored. AC3: check_site 21 pages, 1762 references, 0 problems; draft PR OTGW-site#32 merged on Robert's "Merge PR 32" (af13efb), Pages deploy success, live pages verified. Risk left: EL, DE and IT not proofread by native speakers. Follow-up: none.
+<!-- SECTION:FINAL_SUMMARY:END -->
