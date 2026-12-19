@@ -4349,5 +4349,26 @@
     "related_bugs": [],
     "occurrences": 1,
     "last_seen": "2026-12-19T16:30:00+01:00"
+  },
+  {
+    "id": "bug-245",
+    "timestamp": "2026-12-19T17:10:00+01:00",
+    "error_message": "TASK-3516 review: a gateway the maintainer paused (503 otgw-paused at the ingest gate) or a stopped unit backed off up to half the buffer time (3339176 ms) instead of 15 min",
+    "file": "src/OTGW-firmware/RemoteTelemetryPolicy.h, src/OTGW-firmware/RemoteTelemetryDevice.h",
+    "root_cause": "The new outcome-based cap used capMs for every OUT_DOWN; classifyReply mapped every 503 to OUT_DOWN, including the deliberate otgw- answers of our own gate, and Backoff ignored the stopped/blocked state. A first fix by substring also matched a proxy page that mentioned otgw-paused in its text.",
+    "fix": "rtel::OUT_PAUSED for a 503 whose JSON message field starts with otgw- (kept, 15 min); long cap only when !maxWait && OUT_DOWN && !stopped && !blockedNow. Host tests on the real reply path: P/Q/R/G 900000, plain 503 / proxy page / 502 long cap.",
+    "tags": [
+      "remote-telemetry",
+      "backoff",
+      "adr-353",
+      "adr-317",
+      "503",
+      "classify"
+    ],
+    "related_bugs": [
+      "bug-244"
+    ],
+    "occurrences": 1,
+    "last_seen": "2026-12-19T17:10:00+01:00"
   }
 ]

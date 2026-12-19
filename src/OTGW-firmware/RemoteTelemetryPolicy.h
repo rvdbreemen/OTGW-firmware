@@ -34,6 +34,29 @@ inline uint32_t backoffMs(uint8_t step, uint32_t rnd, uint32_t capMs = BACKOFF_M
   return (uint32_t)(base / 2 + base / 2 * (rnd % 10001u) / 10000u);   // 50.00 to 100.00 % of base
 }
 
+// TASK-3516, ADR-353 rule 5: the per-unit random source of every backoff wait. The seed mixes the factory MAC with one
+// hardware random value (splitmix64 finaliser), so two units never start from the same seed even when the hardware RNG has
+// little entropy (radio off on a wired unit) and one unit gets another schedule at every boot. The seed and the state are
+// never stored, sent or printed, and are not the telemetry id. xorshift32 draws the values (never 0 from a non-zero state).
+inline uint32_t prngSeed(const uint8_t mac[6], uint32_t hw) {
+  uint64_t mac48 = 0;
+  for (int i = 0; i < 6; i++) mac48 = (mac48 << 8) | mac[i];
+  uint64_t x = mac48;
+  x ^= (uint64_t)hw << 16;
+  x += 0x9E3779B97F4A7C15ULL;
+  x = (x ^ (x >> 30)) * 0xBF58476D1CE4E5B9ULL;
+  x = (x ^ (x >> 27)) * 0x94D049BB133111EBULL;
+  x ^= x >> 31;
+  const uint32_t s = (uint32_t)(x ^ (x >> 32));
+  return s ? s : 0x6D2B79F5u;
+}
+inline uint32_t prngNext(uint32_t &s) {
+  s ^= s << 13;
+  s ^= s >> 17;
+  s ^= s << 5;
+  return s;
+}
+
 // TASK-3516, ADR-353 rule 1 (Robert 2026-12-17, "A: accepteer"): an unreachable service may hold a unit back for up to half
 // of its own buffer time, at least 15 and at most 240 minutes. The buffer time is the ring size over the rate at which this
 // unit appends to it (entry header included), averaged over about an hour. Before 10 minutes of rate data, for an empty ring
@@ -62,6 +85,35 @@ inline void rateUpdate(RateAvg &a, uint32_t bytesThisMinute) {
   a.perMin = (uint32_t)((int64_t)a.perMin + d / (int64_t)n);
 }
 inline bool rateReady(const RateAvg &a) { return a.minutes >= RATE_READY_MIN; }
+
+// TASK-3516, ADR-353 rule 7 (Robert 2026-12-17, "A: accepteer"; B read as "at most B back to back" by the architect
+// 2026-12-19): the catch-up after an outage is a scheduled token bucket, the same for every unit. One token every
+// TOKEN_GAP_MS (R = 24 a minute). A unit that was idle for BURST_B gaps (a full bucket) may send BURST_B records back to back,
+// at least BURST_MIN_MS apart; run counts the records since that idle moment, and from the (B+1)th on every record waits for
+// its scheduled due time tat. tat moves on by exactly one gap per record, also when the record went out late by less than a
+// gap, so the 500 ms tick of the upload task and the upload time do not stretch the average.
+static const uint32_t TOKEN_GAP_MS     = 2500;
+static const uint8_t  BURST_B          = 5;
+static const uint32_t BURST_MIN_MS     = 300;
+struct TokenBucket { uint32_t tat = 0; uint32_t last = 0; uint8_t run = 0; bool any = false; };
+
+inline bool tokenIdle(const TokenBucket &b, uint32_t now) {
+  return !b.any || now - b.last >= (uint32_t)BURST_B * TOKEN_GAP_MS;   // never sent, or idle long enough to refill the bucket
+}
+inline bool tokenMay(const TokenBucket &b, uint32_t now) {
+  if (tokenIdle(b, now)) return true;
+  if (now - b.last < BURST_MIN_MS) return false;
+  if (b.run >= BURST_B) return (int32_t)(now - b.tat) >= 0;
+  return (int32_t)(now - (b.tat - (uint32_t)(BURST_B - 1) * TOKEN_GAP_MS)) >= 0;
+}
+inline void tokenSpend(TokenBucket &b, uint32_t now) {
+  if (tokenIdle(b, now)) { b.tat = now; b.run = 0; }
+  else if ((int32_t)(now - b.tat) > (int32_t)TOKEN_GAP_MS) b.tat = now;   // more than a gap late: the schedule starts from now
+  b.tat += TOKEN_GAP_MS;
+  if (b.run < 255) b.run++;
+  b.last = now;
+  b.any = true;
+}
 
 enum Outcome : uint8_t {
   OUT_OK,        // 200: stored

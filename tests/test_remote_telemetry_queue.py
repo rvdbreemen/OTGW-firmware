@@ -117,10 +117,15 @@ class Queue(unittest.TestCase):
         self.assertIn('remoteTelemetryEvUploadPause(true, "blocked by the collection point");', body("static void remoteTelemetryBlocked()"))
 
     def test_at_most_30_uploads_a_minute(self):
-        """poc.27 (Robert): never more than 30 uploads a minute; a queue filled during a pause drips out."""
-        self.assertGreaterEqual(const("REMOTE_TELEMETRY_UPLOAD_GAP_MS") or 0, 2000)
+        """poc.27 (Robert): never more than 30 uploads a minute; a queue filled during a pause drips out.
+        TASK-3516: a scheduled token bucket (tests/test_remote_telemetry_tokens.py runs it); any 60 s holds B - 1 + 60000/gap."""
+        pol = (Path(__file__).resolve().parent.parent / "src" / "OTGW-firmware" / "RemoteTelemetryPolicy.h").read_text(encoding="utf-8")
+        gap = int(re.search(r"TOKEN_GAP_MS\s*=\s*(\d+);", pol).group(1))
+        burst = int(re.search(r"BURST_B\s*=\s*(\d+);", pol).group(1))
+        self.assertLessEqual(burst - 1 + 60000 // gap, 30)
         task = body("static void remoteTelemetryTask(void *) {")
-        self.assertIn("(uint32_t)(millis() - remoteTelemetryLastUploadMs) >= REMOTE_TELEMETRY_UPLOAD_GAP_MS", task)
+        self.assertIn("remoteTelemetryMayUpload(millis())", task)
+        self.assertIn("rtel::tokenSpend(remoteTelemetryTokens, millis());", task)
         self.assertNotRegex(task, r"upRelease\(\);\s*remoteTelemetryBackoff", "a failed upload must keep the held copy")
 
     def test_guard_limits(self):

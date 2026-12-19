@@ -1763,6 +1763,20 @@ static void remoteTelemetryResume() {
   DebugTf(PSTR("telemetry: logging as %s\r\n"), remoteTelemetryUid);
 }
 
+// TASK-3516, ADR-353 rule 5: one generator per unit for every backoff wait, seeded at the first wait after boot (the radio
+// usually runs by then) from the factory MAC and one hardware random value. The state lives only here: never stored, sent
+// or printed, and never the telemetry id (that is SHA-256 of the MAC with a secret, TASK-3010).
+static uint32_t remoteTelemetryRng = 0;
+static uint32_t remoteTelemetryRandom() {
+  if (!remoteTelemetryRng) {
+    uint8_t mac[6];
+    platformGetMacAddress(mac);
+    remoteTelemetryRng = rtel::prngSeed(mac, platformHardwareRandom());
+    memset(mac, 0, sizeof(mac));
+  }
+  return rtel::prngNext(remoteTelemetryRng);
+}
+
 // o is what the collection point answered (ADR-353 rule 2): only a silent service (OUT_DOWN: no answer, timeout, 429, 5xx) may
 // back off up to half the buffer time; an answer (401, 403, 400, a maintainer pause or stop at the gate), a uid clash (maxWait)
 // and a unit that is stopped or blocked keep the 15 minute cap, so a resume or an unblock is seen within 15 minutes.
@@ -1774,9 +1788,9 @@ static void remoteTelemetryBackoff(const __FlashStringHelper *why, bool maxWait,
   // an unreachable backend: up to 15 min between attempts (Robert); a block too (remoteTelemetryBlocked, TASK-3213 P6)
   const bool silent = !maxWait && o == rtel::OUT_DOWN && !remoteTelemetryStopped && !remoteTelemetryBlockedNow;
   const uint32_t cap = silent ? remoteTelemetryCapMs() : rtel::BACKOFF_MAX_MS;
-  uint32_t wait = maxWait ? rtel::backoffMs(remoteTelemetryBackoffStep, platformHardwareRandom(), cap)
+  uint32_t wait = maxWait ? rtel::backoffMs(remoteTelemetryBackoffStep, remoteTelemetryRandom(), cap)
                 : skipped ? REMOTE_TELEMETRY_SKIP_RETRY_MS
-                          : rtel::backoffMs(remoteTelemetryBackoffStep, platformHardwareRandom(), cap);
+                          : rtel::backoffMs(remoteTelemetryBackoffStep, remoteTelemetryRandom(), cap);
   if (!skipped && remoteTelemetryBackoffStep < 255) remoteTelemetryBackoffStep++;
   remoteTelemetryNextProbe = millis() + wait;
   remoteTelemetrySvc = SVC_BACKOFF;                       // also a uid clash: capture goes on into the queue
@@ -1806,7 +1820,7 @@ static void remoteTelemetryBlocked() {
   remoteTelemetryApplyRemote();
   remoteTelemetryPause(true);                              // the open record joins the queue
   // a pause (the block) backs off to at most 15 min, spread at random (TASK-3213 P6; was 60 min)
-  remoteTelemetryNextProbe = millis() + rtel::backoffMs(remoteTelemetryBackoffStep, platformHardwareRandom(), rtel::BACKOFF_PAUSE_MAX_MS);
+  remoteTelemetryNextProbe = millis() + rtel::backoffMs(remoteTelemetryBackoffStep, remoteTelemetryRandom(), rtel::BACKOFF_PAUSE_MAX_MS);
   if (remoteTelemetryBackoffStep < 255) remoteTelemetryBackoffStep++;
   remoteTelemetrySvc = SVC_BACKOFF;                       // capture goes on into the queue; full = oldest out
   remoteTelemetryUpdateActive();
@@ -2117,8 +2131,15 @@ static void remoteTelemetryUploadDone(uint64_t seq, rtel::Outcome o, bool blocke
   }
 }
 
-static const uint32_t REMOTE_TELEMETRY_UPLOAD_GAP_MS = 2000;   // 30 uploads a minute at most (Robert 2026-11-19)
-static uint32_t remoteTelemetryLastUploadMs = 0;
+// TASK-3516, ADR-353 rule 7: the catch-up is a scheduled token bucket (rtel::tokenMay/tokenSpend): up to BURST_B records at
+// least 300 ms apart, then one every 2.5 s, the same for every unit. Any 60 s holds at most BURST_B - 1 + 24 = 28 uploads, under
+// the 30 a minute of Robert 2026-11-19 (TASK-2901) and the 30 per 60 s per IP of the collection point.
+static rtel::TokenBucket remoteTelemetryTokens;
+static bool remoteTelemetryMayUpload(uint32_t now) {
+  if (!rtel::tokenMay(remoteTelemetryTokens, now)) return false;
+  // ADR-300: a web request in flight ends the burst; the next record waits for its own scheduled token.
+  return restInFlightNow() == 0 || !remoteTelemetryTokens.any || now - remoteTelemetryTokens.last >= rtel::TOKEN_GAP_MS;
+}
 
 static void remoteTelemetryTask(void *) {
   uint32_t lastClose = millis();
@@ -2141,9 +2162,9 @@ static void remoteTelemetryTask(void *) {
     }
     // Every closed record goes from staging into the ring; the upload reads the ring through its own cursor.
     remoteTelemetryDrainStage();
-    // TASK-2901 (Robert 2026-11-19): never more than 30 uploads a minute, so a ring that filled during a pause
-    // drips out (one record per 2 s at most) instead of hitting the collection point in one burst.
-    if (remoteTelemetrySvc == SVC_UP && !remoteTelemetryStopped && isNetworkUp() && (uint32_t)(millis() - remoteTelemetryLastUploadMs) >= REMOTE_TELEMETRY_UPLOAD_GAP_MS) {
+    // TASK-2901 (Robert 2026-11-19): never more than 30 uploads a minute, so a ring that filled during a pause drips out
+    // instead of hitting the collection point in one burst; TASK-3516 (ADR-353 rule 7): scheduled tokens, burst B = 5.
+    if (remoteTelemetrySvc == SVC_UP && !remoteTelemetryStopped && isNetworkUp() && remoteTelemetryMayUpload(millis())) {
       bool have = false;
       rtel::RecRing::UpCopy copy;
       if (platformMutexLock(remoteTelemetryRingLock, 200)) {   // the copy is made under the lock, sent without it
@@ -2152,7 +2173,7 @@ static void remoteTelemetryTask(void *) {
         platformMutexUnlock(remoteTelemetryRingLock);
       }
       if (have) {
-        remoteTelemetryLastUploadMs = millis();
+        rtel::tokenSpend(remoteTelemetryTokens, millis());
         bool blocked;
         rtel::Outcome o = remoteTelemetryUpload(copy, blocked);
         remoteTelemetryUploadDone(copy.seq, o, blocked);
