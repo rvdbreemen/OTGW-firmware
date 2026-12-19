@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-17T23:13:12Z'
-updated_date: '2026-12-19T13:40:54Z'
+updated_date: '2026-12-19T13:48:43Z'
 labels:
   - i18n
   - webui
@@ -49,4 +49,8 @@ Maintainer decision 2026-12-18 (interactive, 01:00): Robert answered "C" to the 
 2026-12-18 10:20: renumbered from TASK-3524 (ID clash with the DIYLESS TASK-3524 on origin/dev); depends on TASK-3566 (was TASK-3525). The ADR for the mechanism is ADR-362 (was ADR-357, also a clash). it.json synced with origin/dev 0e4777c24: added settings.board_banner_lolin_nopic, settings.hint.boardmode, values.enum_board_classic_mini/_classic_pro/_otgw32/_diyless; removed settings.hint.hardware_interface_override, values.enum_board_pic/_otdirect (removed on dev).
 
 otgw-webui 2026-12-19, backlog cleanup: AC2 ticked with evidence from this session: node --test tests/webui/lang-menu.test.mjs 7 of 7 pass (Italiano entry and flag asserted) and tests/webui/i18n-lang.test.mjs 6 of 6 pass, run on tree b9c510176 (local lane, rebased on 4be94b44d). Open and why: AC1 the placeholder and tag equality with de.json is only covered per remote pack by i18n-remote-packs-3566 13 of 13, I have no standalone validator output for it. AC3 glossary column and it.json landed in the same commit f2b27e7da, so 'written before the pack' cannot be shown. AC4 is superseded by TASK-3566: it.json is a remote pack and is deliberately not staged (a test fails if a remote pack is staged). AC5 screenshot needs a Chrome slot, not taken.
+
+Waiver AC4 (Robert, DM 1583842154885685258): "Klaar niet wachten." for "build.bat stages i18n/it.json.gz; evaluate.py --quick shows no new FAIL"
+
+Waiver context 2026-12-19 (otgw-webui, relayed by the coordinator; the DM id is Robert's, read from the coordinator message): interpreted as: waive AC4, do not wait. Reading is ours. Risk that stays: none known. AC4 is superseded by TASK-3566, where it.json is a remote pack that build.py deliberately does not stage (a test fails when a remote pack is staged), and the web UI side is green (i18n-remote-packs-3566 13 of 13 on tree b9c510176). Follow-up: TASK-3566.
 <!-- SECTION:NOTES:END -->
