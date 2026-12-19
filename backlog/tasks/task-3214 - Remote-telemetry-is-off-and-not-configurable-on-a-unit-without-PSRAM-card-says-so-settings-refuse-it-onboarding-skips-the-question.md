@@ -7,7 +7,7 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-02T22:52:00Z'
-updated_date: '2026-12-11T14:29:11Z'
+updated_date: '2026-12-19T14:48:10Z'
 labels:
   - telemetry
   - firmware
@@ -65,4 +65,6 @@ Evidence and limits: no build ledger line in OTGW-field-data/_builds names TASK-
 Limits, as asked by the coordinator: no build ledger line names TASK-3369, and I did not verify that fdd51b087 is inside a published build; the TASK-3369 AC for that stays with its owner. Not changed and not re-checked: the other v2.js:line citations in the guide (for example the beta.522 bullet at v2.js:216 and the dialog text at v2.js:202) may have shifted with the code. The consent text in the firmware is untouched. Test run this session: tests/webui/remote-telemetry-guide-link-3136.test.mjs (it reads the guide path), one file, 2 pass, 0 fail. AC1 and AC3 stay open; status stays In Review.
 
 2026-12-11 otgw-docs, follow-up line on the coordinator's order: the citation sweep of docs/guides/remote-telemetry.md (v2.js:line cites that drifted, for example the beta.522 bullet at v2.js:216 and the dialog text at v2.js:202) is not done now, because v2.js is still moving; it is done once, right before the stable docs pass, in the update-docs-2x release run.
+
+2026-12-19 (otgw-architect, read-only lane check, ledger OTGW-field-data/_comms/poc_lane_check_2026-12-19.md): AC1 (an existing opt-in is ignored without PSRAM) is not on origin/dev. Carriers: lane/poc-fieldproof abcb98454 (one line, restAPI.ino GET settings: remoteTelemetryOptIn() == 1 && platformHasPsram(), plus test_6_get_settings_readback_is_off_without_psram in tests/test_rtel_nopsram_unavailable.py; dev restAPI.ino:4757 still reads remoteTelemetryOptIn() == 1) and G2 of 3f7d64dcd on lane-poc-nopsram (rtel::effectiveOptin in RemoteTelemetryPolicy.h and tests/test_remote_telemetry_no_psram_gate.py, which also covers health and the badge). G1 (REST refuses an On with 409) IS on dev as TASK-3350 (restAPI.ino:5193). lane/poc-fieldproof-old (1f6520f17) is the same fix as abcb98454 (diff is version.h only). Re-apply by hand on current dev, no cherry-pick (version banners conflict); 3f7d64dcd exists only on lane-poc-nopsram.
 <!-- SECTION:NOTES:END -->

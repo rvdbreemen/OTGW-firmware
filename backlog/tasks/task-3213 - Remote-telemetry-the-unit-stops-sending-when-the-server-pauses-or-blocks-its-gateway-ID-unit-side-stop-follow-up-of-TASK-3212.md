@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-02T22:42:00Z'
-updated_date: '2026-12-17T09:39:46Z'
+updated_date: '2026-12-19T14:47:57Z'
 labels:
   - telemetry
   - firmware
@@ -94,4 +94,8 @@ Waiver AC3 (Robert, interactive 09:36): "ja, bench-waivers" for "bench: on a rea
 Waiver AC3 (Robert, interactive 09:37): "Reden is, als de code geland is, en de bench resultaten uitblijven, maar de betas wel gepubliceerd. Dan bewijst de code in het veld het. Dan kan de taak afgesloten worden. Dit is een harde regel. Analyseer elke openstaande taak via deze regel, en zorg dat taken in progress en review hier mee afgestreept worden als dat nodig is. Verder Rond je taken af. Bench test = Host test." for "bench: on a real unit the pause set on the server stops sending within the re-read interval and resume restarts it, evidence from the bench-tester"
 
 2026-12-17 (otgw-architect): bench AC 3 waived by Robert's two answers above (09:36 and 09:37, relayed by the coordinator, interactive); the other ACs of TASK-3213 stay open and the task stays In Review.
+
+2026-12-19 (otgw-architect, read-only lane check, full ledger OTGW-field-data/_comms/poc_lane_check_2026-12-19.md, compared by diff against origin/dev 0c4c6cd15): what of this task is NOT on dev: P4/P5 remote stop and resume (ADR-317 part B) and the health fields, carried by three commits on lane/poc-ring: 6951194ef (stop/resume, PocketBase migration devices_stopped, tests/test_remote_telemetry_stop_resume.py), 164258592 (health: blocked, poll_minutes next to stopped) and e7a5b55d0 (a stop that cannot read the seq is retried, never boundary 0). Twins of the first two sit on lane-poc-nopsram (1c6d55863, 398b68513) without e7a5b55d0: use the ring-lane versions. Dev has no stopped field, no stop_resume test, no devices_stopped migration, and no poll_minutes (only ring_refused exists). None cherry-picks clean: every commit bumps the Version banner in about 60 files and RemoteTelemetryDevice.h conflicts; re-apply the logic by hand on current dev with a fresh bin/bump-prerelease.sh.
+
+P6 (a paused or blocked unit is noticed within about 15 min): dev still has BACKOFF_PAUSE_MAX_MS = 60 min (RemoteTelemetryPolicy.h:27) although ADR-317 part A is Accepted; the lane commit is 2bbfd710e (twin f798c3b79). P2 (20 uploads a minute, UPLOAD_GAP_MS 3000 in that commit) is SUPERSEDED by ADR-353 (Accepted 2026-12-17): the sustained gap is a fixed 2.5 s (R = 24 a minute) with a token bucket of 5, tracked in TASK-3516 AC5; do not re-apply the 3000 ms of 2bbfd710e. No separate task for part A is needed: P6 is in this task, P2 is in TASK-3516.
 <!-- SECTION:NOTES:END -->
