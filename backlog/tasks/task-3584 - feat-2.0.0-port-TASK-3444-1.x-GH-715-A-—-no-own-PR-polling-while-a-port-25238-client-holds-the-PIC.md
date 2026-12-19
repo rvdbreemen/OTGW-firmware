@@ -3,11 +3,11 @@ id: TASK-3584
 title: >-
   feat-2.0.0: port TASK-3444 (1.x, GH #715 A) — no own PR= polling while a
   port-25238 client holds the PIC
-status: In Progress
+status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-19T09:17:16Z'
-updated_date: '2026-12-19T09:18:14Z'
+updated_date: '2026-12-19T14:04:39Z'
 labels:
   - github
   - port-1x
@@ -25,7 +25,13 @@ GH #715 A applies to dev on PIC boards: queryOTGWgatewaymode(), queryNextPICsett
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 While a port-25238 client is connected, the firmware sends no periodic PR= of its own (the first gateway-mode query still runs when unknown).
-- [ ] #2 Host test: fails on origin/dev, passes on the fix.
+- [x] #1 While a port-25238 client is connected, the firmware sends no periodic PR= of its own (the first gateway-mode query still runs when unknown).
+- [x] #2 Host test: fails on origin/dev, passes on the fix.
 - [ ] #3 Bench: verified on a 2.x unit by the bench-tester (build ledger line).
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Red/green 2026-12-19 15:00, WSL python3, single file, temp worktree detached at the fix commit; red = src/OTGW-firmware restored from the parent commit (git checkout <fix>^ -- src/OTGW-firmware) with the fix commit's own tests; green = src restored from the fix commit. d802dfaed tests/test_pr_polling_stream_guard.py (guard reads connected clients of the enabled port, PR=M poll, settings cycle, PR=E): red Ran 4 FAILED (failures=3, errors=1); green Ran 4 OK. Bench AC3 open. Code landed on origin/dev, only the bench AC waits: the field proves it (In Review per Robert rule 17 Dec 08:45).
+<!-- SECTION:NOTES:END -->
