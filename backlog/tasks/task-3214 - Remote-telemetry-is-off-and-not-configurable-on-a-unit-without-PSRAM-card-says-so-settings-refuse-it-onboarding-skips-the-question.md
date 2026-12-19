@@ -3,11 +3,11 @@ id: TASK-3214
 title: >-
   Remote telemetry is off and not configurable on a unit without PSRAM: card
   says so, settings refuse it, onboarding skips the question
-status: In Review
+status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-02T22:52:00Z'
-updated_date: '2026-12-19T14:48:10Z'
+updated_date: '2026-12-19T16:37:08Z'
 labels:
   - telemetry
   - firmware
