@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-18T00:03:03Z'
-updated_date: '2026-12-18T09:35:15Z'
+updated_date: '2026-12-19T13:22:07Z'
 labels:
   - i18n
   - webui
@@ -51,4 +51,6 @@ Maintainer decision 2026-12-18 (interactive, 01:08): Robert answered "A" to the 
 2026-12-18 10:20: renumbered from TASK-3525 (ID clash with the DIYLESS TASK-3525 on origin/dev); the Italian pack task is TASK-3566's sibling TASK-3565 (was TASK-3524). ADR number clash too: ADR-357/358/359 were taken on dev meanwhile, so this ADR is ADR-362; notes above that say ADR-357 for this mechanism mean ADR-362. The lane commits were squashed into one on origin/dev 0e4777c24 (local backup branch backup/i18n-it-pre-squash at 898a171dd).
 
 2026-12-18 10:34: rebuilt on origin/dev 0e4777c24 + TASK-3568: build at 3cfc7b052 (beta.662) rc=0, staged packs de/el/nl only, LittleFS 520 KiB + 96 reserve <= 640, app 95.4% (2313583 of 2424832 B). evaluate.py --quick 0 FAIL 100%. Tests on b67ee4df3: i18n-remote-packs-3566 13/13, i18n-lang 6/6, lang-menu 7/7, board-setting-3525 3/3, settings-help-pack-keys-2927 8/8, i18n-telemetry-consent-sync 13/13, no-em-dash 3/3, i18n-followups 4/4, test_release_manifest 38, test_check_pages_release 18, test_build_staging 23, test_adr_governance 17. Artifact build/OTGW-firmware-esp32-combo-2.0.0-beta.662+3cfc7b0-flash.zip.
+
+otgw-webui 2026-12-19, backlog cleanup: web UI side evidence this session: node --test tests/webui/i18n-remote-packs-3566.test.mjs 13 of 13 pass (remote tag order, consent rule, offline fallback, local pack never fetched, markup safety). That covers the host test part of AC4 and AC5 on green; the red-on-old-code run is not repeated this session, so neither is ticked. AC3 (beta_publish.py, stable flow, check_pages_release) is not web UI: owner is otgw-dev or whoever owns the release scripts. AC6 needs the bench-tester with a published beta.
 <!-- SECTION:NOTES:END -->

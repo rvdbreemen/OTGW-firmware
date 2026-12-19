@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-16T20:25:10Z'
-updated_date: '2026-12-17T22:51:07Z'
+updated_date: '2026-12-19T13:21:56Z'
 labels:
   - bug
 milestone: 2.0.0
@@ -43,4 +43,6 @@ Fix in v2.js only: locationlat/locationlon get SET_META rows and SAT_NOT_IN_FORM
 Evidence 2026-12-17, committed dcf81ce34. Test tests/webui/location-keys-3484.test.mjs: green on the fix tree rc=0 6 of 6; red on the old data/ (copy from abcfb3783, OTGW_DATA_DIR) rc=1, 2 pass 4 fail: K1 and K2 fail for the key sets both and new, pass for old (as designed). location-save-order-3427 13/13 (Chrome free); neighbours location-card-3346 7/7, location-dialog-3227 20/20, location-optout-save-3427 6/6, sat-location-links-3345 2/2, i18n-lang 6/6, i18n-no-hardcoded 3/3.
 
 Screenshots with synthetic coordinates 52.09 / 5.12: shots-2026-12-17/3484-settings-system-before.png (raw Locationlat and Locationlon rows above the Location card) and 3484-settings-system-after.png (only Hostname and the Location card). AC2 stays open: the dialog and the save path are covered by K2 (POST order and key names for both, new and old key sets); the onboarding step uses the same dialog code but has no test of its own. Observation, not fixed here: the Settings rail count for SAT went from 3 to 5 on the synthetic store, because catShown('sat') counts every key of the category, including the hidden location keys (the old pair was already counted before). Bench AC5 rides the C1 candidate on .76 through the bench-tester.
+
+otgw-webui 2026-12-19, backlog cleanup: AC2 is implemented (v2.js location keys at the TASK-3484 comment blocks near lines 5186 and 9484-9549: reads and writes locationlat/locationlon, satweather* only as fallback) and covered by tests/webui/location-keys-3484.test.mjs K1 and K2 (Chrome). I did not run that file in this session (no Chrome slot, hold), so AC2 is not ticked. I tick it after the slot run and the neighbour page tests. AC5 bench rides the next LittleFS candidate.
 <!-- SECTION:NOTES:END -->

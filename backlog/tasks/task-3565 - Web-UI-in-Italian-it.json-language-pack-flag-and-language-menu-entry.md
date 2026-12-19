@@ -5,7 +5,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-17T23:13:12Z'
-updated_date: '2026-12-18T09:12:09Z'
+updated_date: '2026-12-19T13:21:46Z'
 labels:
   - i18n
   - webui
@@ -24,7 +24,7 @@ Remote telemetry (dashboard /api/units, 2026-12-18) shows units in NL (8), GB (2
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [ ] #1 i18n/it.json has the same key set, the same {{...}} placeholders and the same HTML tags per key as i18n/de.json (validator output)
-- [ ] #2 v2.js I18N_LANGS and the v2.html language menu offer Italiano (IT) with a flag; the webui tests that list languages include it and pass
+- [x] #2 v2.js I18N_LANGS and the v2.html language menu offer Italiano (IT) with a flag; the webui tests that list languages include it and pass
 - [ ] #3 glossary.md has an Italian column, written before the pack
 - [ ] #4 build.bat stages i18n/it.json.gz; evaluate.py --quick shows no new FAIL
 - [ ] #5 Screenshot of the UI in Italian against the fake device
@@ -46,4 +46,6 @@ Baseline: every dev build since 2026-12-07 (wt-3231 .. wt-3499, OTGW-firmware 80
 Maintainer decision 2026-12-18 (interactive, 01:00): Robert answered "C" to the question how to make room for language packs, where C = language packs not on LittleFS, fetched by the browser from GitHub Pages as in ADR-321, English built in as offline fallback (A repartition, B smaller runtime reserve, D hold Italian were rejected).
 
 2026-12-18 10:20: renumbered from TASK-3524 (ID clash with the DIYLESS TASK-3524 on origin/dev); depends on TASK-3566 (was TASK-3525). The ADR for the mechanism is ADR-362 (was ADR-357, also a clash). it.json synced with origin/dev 0e4777c24: added settings.board_banner_lolin_nopic, settings.hint.boardmode, values.enum_board_classic_mini/_classic_pro/_otgw32/_diyless; removed settings.hint.hardware_interface_override, values.enum_board_pic/_otdirect (removed on dev).
+
+otgw-webui 2026-12-19, backlog cleanup: AC2 ticked with evidence from this session: node --test tests/webui/lang-menu.test.mjs 7 of 7 pass (Italiano entry and flag asserted) and tests/webui/i18n-lang.test.mjs 6 of 6 pass, run on tree b9c510176 (local lane, rebased on 4be94b44d). Open and why: AC1 the placeholder and tag equality with de.json is only covered per remote pack by i18n-remote-packs-3566 13 of 13, I have no standalone validator output for it. AC3 glossary column and it.json landed in the same commit f2b27e7da, so 'written before the pack' cannot be shown. AC4 is superseded by TASK-3566: it.json is a remote pack and is deliberately not staged (a test fails if a remote pack is staged). AC5 screenshot needs a Chrome slot, not taken.
 <!-- SECTION:NOTES:END -->
