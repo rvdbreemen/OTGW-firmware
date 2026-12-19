@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.ino
-**  Version  : v2.0.0-beta.666
+**  Version  : v2.0.0-beta.667
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -1127,9 +1127,9 @@ void doTaskMinuteChanged(){
         && !isDiscoveryVerificationActive()   // do not move the target under a manual verify
         && countPendingDiscoveryIds() == 0    // a drip is already draining; do not restart it
         && discoveryDripHeapHealthy()) {
-      markAllMQTTConfigPending();
+      markSeenMQTTConfigPending();   // TASK-3579 (GH #711): only IDs this bus carried, as JIT would
       state.discovery.iLastDailyHealEpoch = (uint32_t)time(nullptr);
-      DebugTln(F("[ADR-170] daily discovery re-announce: all configs queued for drip"));
+      DebugTln(F("[ADR-170] daily discovery re-announce: bus-seen configs queued for drip"));
     }
   }
 

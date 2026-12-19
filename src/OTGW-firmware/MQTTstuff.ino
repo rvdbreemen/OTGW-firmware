@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : MQTTstuff
-**  Version  : v2.0.0-beta.666
+**  Version  : v2.0.0-beta.667
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **      Modified version from (c) 2020 Willem Aandewiel
@@ -37,6 +37,7 @@
 void doAutoConfigure();
 void setMQTTConfigPending(const uint8_t MSGid);
 void markAllMQTTConfigPending();
+void markSeenMQTTConfigPending();
 void clearMQTTConfigPending();
 void publishNonOTDiscoveryConfigs();
 void loopMQTTDiscovery();
@@ -2893,7 +2894,23 @@ void setMQTTConfigPending(const uint8_t MSGid)
 }
 //===========================================================================================
 //===========================================================================================
-void markAllMQTTConfigPending()
+// TASK-3579 (2.x port of 1.x TASK-3475, GH #711): true when OT message ID `id` ever carried a
+// value on this bus: the boiler acked a read or write, or the thermostat wrote a value. These
+// are the persisted per-direction bitmaps (/ot-boiler.json, /ot-thermo.json), so an ID the
+// thermostat reads only at boot (ID 6, RBP flags) still counts after a restart. A read request
+// that was never answered with a value does not count.
+static bool otIdCarriedValueOnBus(uint8_t id)
+{
+  return isBoilerMsgIdAckedRead(id) || isBoilerMsgIdAckedWrite(id) || isThermostatMsgIdSentWrite(id);
+}
+
+// Real OpenTherm message IDs sit below the firmware's pseudo IDs (OTGWpictempid 239 .. 255).
+static bool isRealOTMsgId(uint8_t id)
+{
+  return id < OTGWpictempid;
+}
+
+static void markMQTTConfigPendingImpl(bool includeUnseen)
 {
   // Mark every OT ID that appears in the PROGMEM discovery tables as pending.
   // Also clears the "published" bitmap so drainOnePendingDiscovery re-publishes.
@@ -2913,16 +2930,36 @@ void markAllMQTTConfigPending()
     uint16_t sIdx = readSensorIndex(static_cast<uint8_t>(i));
     uint16_t bIdx = readBinSensorIndex(static_cast<uint8_t>(i));
     if (sIdx != MQTT_HA_INDEX_NONE || bIdx != MQTT_HA_INDEX_NONE) {
+      // TASK-3579 (GH #711): the daily heal re-announces only real OT IDs that carried a value on
+      // this bus, as JIT discovery (ADR-100) would. Without this every table row got a retained
+      // config and HA showed entities that stay unknown forever. ID 0 (climate) and 27 (number)
+      // come back through queueNonOTDiscoveryIds() below.
+      if (!includeUnseen && isRealOTMsgId(static_cast<uint8_t>(i))
+          && !otIdCarriedValueOnBus(static_cast<uint8_t>(i))) continue;
       setMQTTConfigPending(static_cast<uint8_t>(i));
     }
   }
-  // ADR-171: the non-bus-seen faux IDs come from the shared helper, so this set and the
-  // boot set in publishNonOTDiscoveryConfigs() cannot drift. Runs AFTER the memset above;
+  // ADR-171: both callers below then queue the non-bus-seen faux IDs from the shared helper, so
+  // that set and the boot set in publishNonOTDiscoveryConfigs() cannot drift. It runs AFTER the memset above;
   // setMQTTConfigPending() is an idempotent bitSet, so overlap with the LUT walk is a no-op.
   // PIC pseudo-IDs carry MQTT_HA_FLAG_IS_PIC_ENTRY and self-skip when isPICEnabled() is false;
   // SAT discovery stays unconditional on this dual-target branch per the TASK-543 decision.
+}
+
+// Explicit republish (F-key, REST, settings save, topology migration): every table row.
+void markAllMQTTConfigPending()
+{
+  markMQTTConfigPendingImpl(true);
   queueNonOTDiscoveryIds();
   MQTTDebugTln(F("MQTT discovery: all IDs marked pending for async drip publish"));
+}
+
+// TASK-3579 (GH #711): the daily heal (ADR-170) re-announces only what this bus carried.
+void markSeenMQTTConfigPending()
+{
+  markMQTTConfigPendingImpl(false);
+  queueNonOTDiscoveryIds();
+  MQTTDebugTln(F("MQTT discovery: bus-seen IDs marked pending for async drip publish"));
 }
 //===========================================================================================
 // loopMQTTDiscovery() — call from the main loop on every iteration.
