@@ -1,11 +1,11 @@
 ---
 id: TASK-3596
 title: 'fix(tooling): bump-prerelease.sh fails on CRLF version.h on Windows checkouts'
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-19T19:41:54Z'
-updated_date: '2026-12-19T19:43:12Z'
+updated_date: '2026-12-19T19:44:15Z'
 labels:
   - tooling windows
 dependencies: []
@@ -34,3 +34,9 @@ Evidence: old script under WSL bash on a CRLF version.h printed the tag-does-not
 
 Limit: the new test passes natively on the old script too; it is red only under a CR-keeping bash (WSL or Linux). Other readers of version.h checked: bin/rebump-range.sh and .githooks/pre-commit use sed or grep classes that exclude CR, no change needed. Renumbered from TASK-3595 after another session claimed that id on origin/dev.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Fix: bin/bump-prerelease.sh strips CR when reading the tag (tr -d CR). Landed on origin/dev as 2029af1f1. Evidence: tests/test_bump_prerelease_crlf.py 2 tests OK after rebase; evaluate --quick 105 passed 0 failed; WSL bash on a CRLF version.h: old script printed the tag error, fixed script bumped beta.41 to beta.42 and staged files. Not verified: exit code of the old script under WSL; the test is red on the old script only under a CR-keeping bash, not natively on Windows.
+<!-- SECTION:FINAL_SUMMARY:END -->
