@@ -15081,7 +15081,7 @@
           "Enter the wait only at the stop edge, with a state flag of its own that marks an applied cutoff until the latch clears, so that a flame lit while the cutoff is applied never re-holds it (not pending).",
           "In PWM mode enter the wait only while the PWM ON phase runs (bPwmFlameRequested); the hold never raises CH from 0 to 1 (not pending).",
           "Pass the held input to both calls of satChEnableDecide(): the diagnostic d.chAsked and the sent CH (current lines in the table under Context).",
-          "Start state of the applied flag (pending Q-HPCOLD3-2): when SAT starts or resumes with the latch already set, or after a reboot, the flag is set by the answer to Q-HPCOLD3-2; a host test pins each case. A source change during the wait re..."
+          "Start state of the applied flag (Sergeant D, entry 688, option A): when SAT starts or resumes with the latch already set (enable, ADR-333 hand-back and resume), or after a reboot, the flag starts set: the cutoff counts as applied and act..."
         ],
         "must_not": [
           "Wait for a gas boiler or the AUTO source; give the heat pump 180 s instead of 600 s (Q-HPCOLD1 option C, not chosen).",
@@ -15094,7 +15094,7 @@
         "verification": [
           "tests/testsatcoldcutminburn.py is changed with the code, in the same style as the band cases (real cold-cut state and real control-tick segment compiled on the host; :12-24). Cases: for a heat pump, PWM and continuous, a request below co...",
           "Continuous mode (entry 687, option B): the CS sent during the hold equals today's continuous computation, pinned against satApplyContinuous() and the 60 s flow follow with a flow above the request and a CH flame-on 30 s and 300 s back; r...",
-          "Start state (after Q-HPCOLD3-2): SAT enable or resume with the latch already set and a flame younger than satMinBurnMs(); a reboot with the flame lit; each follows the answer (red on the other rule). Source change during the wait: hybrid...",
+          "Start state (entry 688, option A): SAT enable or resume with the latch already set and a flame younger than satMinBurnMs() acts at once; a reboot with the flame lit and the latch set acts at once; the wait arms only on the rising edge of...",
           "More cases: a PWM OFF phase whose flame went out and relit inside the previous ON phase, then a request below cold: CH stays 0 and CS stays 10 (red without the PWM condition); a hot-water draw that lights the flame while the cutoff is ap...",
           "Mutants: the wait for every source (gas boiler included); the hybrid given 600 s or no wait; the wait dropped for a heat pump; the PWM anchor used instead of the flame-on edge (never ends); the CH bit held but the CS forced to 10; the ba...",
           "Structure tests (tests/testsatcoldcutminburn.py): under this design only testthebandwaitandtheonphaseholdshareonefigure (:435-440) can break, and only if the new reader writes the text < satMinBurnMs();, because it asserts that text occu...",
