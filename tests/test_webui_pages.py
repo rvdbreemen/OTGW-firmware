@@ -117,7 +117,17 @@ class TestRealPages(unittest.TestCase):
         html = self.html["v2.html.gz"]
         self.assertNotRegex(html, r'<link[^>]*rel="stylesheet"[^>]*href="(?!https?:|//)')
         self.assertNotRegex(html, r'<script[^>]*\ssrc="(?!https?:|//)')
-        self.assertEqual(html.count("data:font/woff2;base64,"), 3)
+        # TASK-3570: the fonts load from the OTGW site, so none is inlined; the system-font stacks are the fallback.
+        self.assertEqual(html.count("data:font/"), 0)
+        for name in ("inter-400", "inter-700", "jetbrains-mono-400"):
+            self.assertIn("url(https://otgw.vandenbreemen.net/fonts/" + name + ".woff2)", html.replace("'", "").replace('"', ""))
+        self.assertRegex(html, r"--font-sans:\s*'Inter',\s*Arial")
+        self.assertRegex(html, r"--font-mono:\s*'JetBrains Mono',\s*\"Courier New\"")
+        self.assertEqual(len(re.findall(r"font-display:\s*swap", html)), 3)
+
+    def test_no_font_file_ships_on_littlefs(self):
+        # TASK-3570: a font left in data/ would be copied raw into the LittleFS image.
+        self.assertEqual(sorted(p.name for p in DATA_DIR.rglob("*.woff2")), [])
 
     def test_fsexplorer_carries_its_stylesheet(self):
         css = (DATA_DIR / "fsexplorer.css").read_text(encoding="utf-8")

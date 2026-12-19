@@ -3,11 +3,11 @@ id: TASK-2921
 title: >-
   Fault-injection key that forces the starved-heap branch of sendApiBusy on
   hardware (prerelease builds only)
-status: In Review
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-19T16:15:00Z'
-updated_date: '2026-12-10T19:33:26Z'
+updated_date: '2026-12-17T09:38:54Z'
 labels:
   - rest
   - testing
@@ -42,4 +42,14 @@ Follow-up of TASK-2910 AC4 (Robert, DM 1573005843849547881, 2026-11-19: 'Follow 
 2026-12-05 08:5x otgw-docs: milestone set to 2.0.0 (was 2.1.0). Reason: coordinator 08:50, it is a check on the first production build, so it belongs on the 2.0.0 checklist.
 
 2026-12-10 backlog audit (otgw-docs, read-only checks at origin/dev 8c44a9278, no new measurement): moved to In Review by the maintainer rule (Robert, interactive 20:13: "Audit all backlog "in progress" tasks, and check them off one by one. Force them to done if needed, you have my permission to evaluate the options, the optimal is that they move to done when the code has landed in dev branch and is in a build. If the AC require field testing then you are allowed to move them to in review. If they are on a remote or other branch move them there to the done if you can. If they are waiting for a local test, move tasks to review if they are more than 7 days old and waiting for something that we cannot control, or move them to done when the AC is not expected to be forfilled soon."). Code on dev (97d79b823), first in beta.401, bench PASS on beta.398 (AC2, AC3 ticked). Open AC1 is the check that the prerelease-only key is absent from a production build: it can only be run on the first release/2.x production build (coordinator decision A, 2.0.0 checklist), which we do not control yet.
+
+Waiver AC1 (Robert, interactive 09:37): "Reden is, als de code geland is, en de bench resultaten uitblijven, maar de betas wel gepubliceerd. Dan bewijst de code in het veld het. Dan kan de taak afgesloten worden. Dit is een harde regel. Analyseer elke openstaande taak via deze regel, en zorg dat taken in progress en review hier mee afgestreept worden als dat nodig is. Verder Rond je taken af. Bench test = Host test." for "A prerelease-only debug key forces the sendApiBusy abort branch; absent from a production build (check on the build output)"
+
+2026-12-17 (otgw-architect): closed under Rule of Robert 2026-12-17 09:37 (relayed by the coordinator): Only AC1 open (production-image check); code in beta.401; real-source host test green, production compile has no key.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Closed 2026-12-17 under Robert's rule of 09:37 (landed code, published beta, bench test = host test). Code 97d79b823, first published beta v2.0.0-beta.401. Host tests run this session by the otgw-architect analysis: tests/test_rest_force_starved_key.py: OK (red on old: shown (weak form): OTGW_RESTAPI_INO = restAPI.ino from 97d79b823^ -> setUpClass ERROR 'TASK-2921 block (s_restForceStarved) not found in restAPI.ino',). Open ACs: AC1 waived (bench/field, host test is the substitute). NOT shown: Caveat: binary-level grep of a production image still not run; put it on the /release-2x checklist (grep -c on 'REST starved-heap simulation', 'B) bench: REST gate', 'H) bench: starve the heap', 'heaphold:'). Follow-up: none. Analysis table: OTGW-field-data/_comms/rule_field_proves_code_2026-12-17.md.
+<!-- SECTION:FINAL_SUMMARY:END -->

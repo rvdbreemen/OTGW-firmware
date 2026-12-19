@@ -38,11 +38,25 @@ INO = Path(os.environ.get("OTGW_INO", REPO / "src" / "OTGW-firmware" / "OTGW-fir
 FWH = Path(os.environ.get("OTGW_FIRMWARE_H", REPO / "src" / "OTGW-firmware" / "OTGW-firmware.h"))
 CORE_INO = Path(os.environ.get("OTGW_CORE_INO", REPO / "src" / "OTGW-firmware" / "OTGW-Core.ino"))
 
+START_MARK_DIYLESS = "  if (settings.iBoardMode == 4) {"   # TASK-3524: first branch from then on
 START_MARK = "  if (settings.iBoardMode == 2) {"
 END_MARK = "  // The resolved mode may select the other pin map"
 NOPIC_LINE = "initOTDirect();            // sets HW_MODE_OT_DIRECT for this boot only"
 
+def start_of_resolution(src):
+    """The first branch of the board resolution: boardmode 4 (TASK-3524) when present, else forced OT-Direct."""
+    a = src.find(START_MARK_DIYLESS)
+    return a if a >= 0 else src.index(START_MARK)
+
+
 STUBS = r"""
+// TASK-3524: the boardmode 4 (DIYLESS) branch ahead of the forced OT-Direct one. Scripted: not a LOLIN module,
+// so a stored 4 falls back to auto; these harnesses never store 4.
+#ifndef PIN_PIC_RST
+#define PIN_PIC_RST 0
+#endif
+static bool isDiylessModulePossible() { return false; }
+static void platformModuleName(char* b, unsigned long n) { if (n) { b[0] = 0; } }
 #include <cstdint>
 #include <cstdio>
 #include <cstdlib>
@@ -55,7 +69,7 @@ STUBS = r"""
 #define PIN_PIC_RX 1
 #define PIN_PIC_TX 2
 #define SERIAL_8N1 0
-struct HwState { bool bClassicPro = false; int eMode = 0; };
+struct HwState { bool bClassicPro = false; bool bDiyless = false; int eMode = 0; };
 struct PicState { bool bAvailable = false; };
 struct State { HwState hw; PicState pic; };
 struct Settings { int iBoardMode = 0; };
@@ -97,7 +111,7 @@ int main(int argc, char **argv) {
 
 
 def cut_setup(src: str) -> str:
-    a = src.index(START_MARK)
+    a = start_of_resolution(src)
     b = src.index(END_MARK, a)
     block = src[a:b]
     # The cut starts after `#if HAS_RUNTIME_HW_DETECT`; check that anchor really precedes it.
@@ -107,7 +121,8 @@ def cut_setup(src: str) -> str:
         m = re.search(r"inline bool isOtgw32HardwarePossible\(\) \{\n.*?\n\}\n", load(FWH), re.S)
         assert m, "isOtgw32HardwarePossible() not found in OTGW-firmware.h"
         # no PSRAM: the OTGW32 module, so the no-PIC branch keeps its OT-Direct behaviour here
-        helper = "static bool platformHasPsram() { return false; }\n" + m.group(0)
+        helper = ("static bool platformHasPsram() { return false; }\n"
+                  "static bool isLolinModule() { return platformHasPsram(); }   // TASK-3528: the eFuse verdict; the scripted module here\n" + "static bool earlyI2c = true; static bool probeProImu() { return false; } static void storeBoardModeHint(uint8_t) {} static void doRestart(const char*) {}   // TASK-3531 hint path: not exercised here\n#ifndef PIN_CLASSIC_PRO_PIC_RST\n#define PIN_CLASSIC_PRO_PIC_RST 40\n#endif\n" + m.group(0))
     return helper + "static void resolveBoard() {\n" + block + "}\n"
 
 

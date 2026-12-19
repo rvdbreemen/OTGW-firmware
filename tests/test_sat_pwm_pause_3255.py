@@ -235,18 +235,19 @@ class Source(unittest.TestCase):
     def test_the_old_helper_is_gone(self):
         self.assertNotIn("satPwmDisableOnHeaterOff", self.src)
 
-    def test_the_three_sites_call_the_pause_helper(self):
+    def test_the_four_sites_call_the_pause_helper(self):
         loop = self.src[self.src.index("void satControlLoopRun"):]
         sites = {
             "summer simmer": ("if (state.sat.bSummerActive && settings.sat.bSummerSimmer) {", "return;"),
             "valves closed": ("if (!state.sat.bValvesOpen) {", "return;"),
             "cold cutoff":   ("if (coldCutoff) {", "\n  }"),
+            "boiler fault":  ("if (OTcurrentSystemState.SlaveStatus & 0x01) {", "return;"),   # TASK-3386, ADR-347: the fourth full heating-off
         }
         for name, (start, end) in sites.items():
             blk = loop[loop.index(start):]
             blk = blk[:blk.index(end)]
             self.assertEqual(blk.count("satPwmPauseOnHeaterOff();"), 1, name)
-        self.assertEqual(self.src.count("satPwmPauseOnHeaterOff();"), 3, "exactly three call sites")
+        self.assertEqual(self.src.count("satPwmPauseOnHeaterOff();"), 4, "exactly four call sites (ADR-347 adds the boiler fault stop)")
 
     def test_the_helper_is_not_a_mode_change_and_arms_no_entry(self):
         h = self.body("static void satPwmPauseOnHeaterOff(bool handBack = false)")

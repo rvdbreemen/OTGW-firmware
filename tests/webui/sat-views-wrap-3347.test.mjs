@@ -26,7 +26,7 @@ const MEASURE = `(function(){
 
 const WIDTHS = [320, 375, 390, 599, 719, 720, 899, 900, 1280];
 
-for (const lang of ['en', 'nl', 'de', 'el']) {
+for (const lang of ['en', 'nl', 'de', 'el', 'it']) {
   test(`${lang}: all four SAT view tabs are visible and tappable on a phone, one row on a desktop, never a sideways strip`, async () => {
     const ref = { settings: makeSettings() };
     const h = await startPage({ api: device(ref), asset: packAsset, width: 1280, height: 900,

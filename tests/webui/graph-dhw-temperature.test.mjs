@@ -114,7 +114,7 @@ test('c) CSV: a dhw column, empty in a slot without MsgID 26 and in a device-his
 });
 
 test('d) every language pack translates graph.series_dhw', () => {
-  for (const lang of ['nl', 'de', 'el']) {
+  for (const lang of ['nl', 'de', 'el', 'it']) {
     const pack = JSON.parse(fs.readFileSync(path.join(ROOT, 'i18n', lang + '.json'), 'utf8'));
     const v = pack.graph && pack.graph.series_dhw;
     assert.ok(typeof v === 'string' && v.length > 0, lang + ': graph.series_dhw present');

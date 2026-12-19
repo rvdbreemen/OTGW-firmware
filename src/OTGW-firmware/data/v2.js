@@ -125,7 +125,9 @@
   // ---------- languages (TASK-1689, ADR-219/220/221) ----------
   // English is built in (I18N_EN) and is the per-key fallback. NL, DE and EL ship as
   // gzipped packs on LittleFS, fetched as i18n/<lang>.json (relative, so it also
-  // works behind a reverse proxy). Packs and I18N_EN use the i18next v4 JSON format:
+  // works behind a reverse proxy). TASK-3566 (ADR-362): packs that do not fit on
+  // LittleFS (I18N_REMOTE, listed in i18n/packs.json) are fetched by the browser from
+  // the firmware repo's GitHub Pages, only after the user chose them in the menu. Packs and I18N_EN use the i18next v4 JSON format:
   // nested keys addressed as 'nav.settings', {{name}} placeholders, CLDR plural
   // suffixes (_one, _other, ...). The language is the localStorage override
   // 'otgw.lang', else the first supported navigator.languages base tag, else English.
@@ -809,9 +811,11 @@
     "h_set": {
       "discard": "Discard",
       "save": "Save settings",
-      "about_credits": "Built on",
+      "about_otgw": "OTGW makers",
+      "about_software": "Software we build upon",
       "about_schelte": "Designed the",
       "about_schelte2": "and its PIC firmware.",
+      "about_tim": "Designed the hardware of the OTGW Classic board from Nodo Shop and the OTGW32 PCB.",
       "about_george": "Designed the SAT algorithm.",
       "about_george_code": "The SAT code in this firmware was written by Robert van den Breemen, Claude and George Ntellas.",
       "about_alex": "Developed the original",
@@ -950,7 +954,8 @@
       "cell_status": "STATUS"
     },
     "lang": {
-      "label": "Language"
+      "label": "Language",
+      "online": "online"
     },
     "nav": {
       "home": "Home",
@@ -1242,7 +1247,8 @@
           "title": "Webhook"
         }
       },
-      "confirm_boardmode": "Board mode takes effect after a reboot. Forcing the wrong mode leaves the gateway non-functional until you set it back (or to Auto-detect). Continue?",
+      "confirm_boardmode": "The hardware board takes effect after a reboot. Choosing the wrong board leaves the gateway non-functional until you set it back (or to Auto-detect). Continue?",
+      "board_banner_lolin_nopic": "This gateway runs on a LOLIN S3 Mini and no PIC answers. That is either an OTGW Classic whose PIC does not respond, or DIYLESS OpenTherm shields. Auto-detect cannot tell them apart: choose the hardware board above.",
       "confirm_no_buffer": "Not recommended without a buffer tank: the room may overheat.",
       "enum_current": "{{value}} (current)",
       "enum_service_mode": "{{label}} (service mode)",
@@ -1301,7 +1307,7 @@
         "ds18b20_or_ble": "DS18B20 or BLE",
         "e_g_atc_empty_all": "e.g. ATC_ (empty = all)",
         "fraction_0_5_1_0": "fraction 0.5–1.0",
-        "hardware_interface_override": "Hardware interface override",
+        "boardmode": "Which board this gateway runs on; applied after a reboot",
         "hours": "Hours",
         "kw_0_boiler_capacity": "kW (0 = boiler capacity)",
         "leave_empty_for_dhcp": "Leave empty for DHCP",
@@ -1315,6 +1321,7 @@
         "satboilerratedkw": "kW gas input (0 = off). See (i) for details.",
         "see_i_for_details": "See (i) for details.",
         "satmaxsetpoint": "°C (0 or 20 to 80)",
+        "satminstartsetpoint": "°C (10 to 80, default 22)",
         "satsource": "On/off heat pump, 3 h cycle (experimental): Experimental. Only for on/off heat pumps with a large thermal mass (underfloor heating or a buffer tank). Long runs of up to 3 hours.",
         "satsource_short": "The (i) explains each type.",
         "seconds": "Seconds",
@@ -1331,7 +1338,7 @@
       "ip_group_err": "{{group}} {{field}}: {{reason}}",
       "label": {
         "remotetelemetry": "Remote telemetry",
-        "boardmode": "Board mode",
+        "boardmode": "Hardware board",
         "ethdns": "DNS",
         "ethgateway": "Gateway",
         "ethipaddress": "IP address",
@@ -1353,6 +1360,7 @@
         "mqttbroker": "Broker",
         "mqttbrokerport": "Port",
         "mqttenable": "Enable MQTT",
+        "mqtthaforceupdate": "HA force_update (room/outside temp, external HA consumers only)",
         "mqtthaprefix": "HA discovery prefix",
         "mqttinterval": "Publish interval",
         "mqttonchangepublishing": "Publish on change",
@@ -1428,6 +1436,7 @@
         "satmaxpressdrop": "Max pressure drop",
         "satmaxpressure": "Max pressure",
         "satmaxsetpoint": "Max flow setpoint",
+        "satminstartsetpoint": "Minimum start setpoint",
         "satminconsumption": "Gas use at min modulation",
         "satminpressure": "Min pressure",
         "satmodsupdelay": "Modulation suppression delay",
@@ -1479,6 +1488,8 @@
         "satweatherinterval": "Update interval",
         "satweatherlat": "Latitude",
         "satweatherlon": "Longitude",
+        "locationlat": "Latitude",
+        "locationlon": "Longitude",
         "satwindowdetect": "Window detection",
         "satwindowminsec": "Window min open time",
         "satzonecount": "Number of zones",
@@ -2042,8 +2053,10 @@
       "enum_min": "{{minutes}} min",
       "enum_min_hp_only": "{{minutes}} min (heat pump only)",
       "enum_autodetect": "Auto-detect",
-      "enum_board_pic": "PIC (Classic)",
-      "enum_board_otdirect": "OT-Direct (no PIC)",
+      "enum_board_classic_mini": "OTGW Classic (LOLIN S3 Mini)",
+      "enum_board_classic_pro": "OTGW Classic (LOLIN S3 Mini Pro)",
+      "enum_board_otgw32": "OTGW32",
+      "enum_board_diyless": "DIYLESS shields on LOLIN S3 Mini",
       "enum_comfort": "Comfort",
       "enum_eco": "Eco",
       "enum_other": "Other",
@@ -2095,7 +2108,9 @@
       "updated_ago": "Updated {{age}} ago"
     }
   };
-  var I18N_LANGS = ['en', 'nl', 'de', 'el'];
+  var I18N_LANGS = ['en', 'nl', 'de', 'el', 'it'];
+  var I18N_REMOTE = ['it'];   // TASK-3566 (ADR-362): must match "remote" in i18n/packs.json
+  var I18N_PAGES = 'https://rvdbreemen.github.io/OTGW-firmware/';
   var i18nLang = 'en';
   var i18nPack = null;
   var i18nWanted = 'en';   // the latest requested language; a late reply for another one is dropped
@@ -2107,6 +2122,93 @@
       if (base && supported.indexOf(base) >= 0) return base;
     }
     return 'en';
+  }
+
+  // TASK-3566 (ADR-362), consent rule (Robert 2026-12-18 "A"): the automatic choice from the
+  // browser languages uses local packs only; a remote pack is used only when the user chose it in
+  // the menu, which is what the stored override records (setLang stores only a pack that loaded).
+  function i18nInitialLang(override, navLangs) {
+    if (override) {
+      var o = i18nPickLang([], I18N_LANGS, override);
+      if (o !== 'en' || String(override).toLowerCase().split(/[-_]/)[0] === 'en') return o;
+    }
+    var local = I18N_LANGS.filter(function (l) { return I18N_REMOTE.indexOf(l) < 0; });
+    return i18nPickLang(navLangs, local, null);
+  }
+
+  // Release tags to try for a remote pack: the running version's own Pages folder (fwversion
+  // without +build), or the tags that channels.json names (an alpha build has no folder there).
+  function i18nRemoteTags(fwversion, channels) {
+    var tags = [];
+    var v = String(fwversion || '').split('+')[0];
+    if (v) tags.push('v' + v);
+    if (channels && typeof channels === 'object') {
+      ['beta', 'stable'].forEach(function (c) {
+        var tag = channels[c] && channels[c].tag;
+        if (typeof tag === 'string' && tag && tags.indexOf(tag) < 0) tags.push(tag);
+      });
+    }
+    return tags;
+  }
+
+  // As ADR-262/318: no cookies, no referrer; GitHub sees the browser's address and the page origin.
+  function i18nFetchPack(url) {
+    return fetch(url, { credentials: 'omit', referrerPolicy: 'no-referrer' })
+      .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
+      .then(function (pack) {
+        if (!pack || typeof pack !== 'object' || Array.isArray(pack)) throw new Error('not a pack');
+        return pack;
+      });
+  }
+
+  // Some t() output reaches innerHTML or an attribute value, so a pack from another origin may carry no markup of its
+  // own (security reviews, TASK-3566): a remote string keeps only the tags of its English string, the same tags in the
+  // same order, and no other '<'; outside those tags '"', '>' and 'outside those tags '"', '>' and '&' appear only as often as in the English string, and' appear at most as often as in the English string, and
+  // an apostrophe becomes the typographic one, so the string cannot close an attribute. A key without English
+  // (settings.help.*, English in the firmware) counts as English without tags or those characters. Anything else is
+  // dropped, so English shows for that key.
+  function i18nSafeRemotePack(pack, path) {
+    var out = {};
+    var pre = path ? path + '.' : '';
+    Object.keys(pack).forEach(function (k) {
+      var v = pack[k];
+      if (v && typeof v === 'object' && !Array.isArray(v)) { out[k] = i18nSafeRemotePack(v, pre + k); return; }
+      if (typeof v !== 'string') return;
+      var tags = v.match(/<[^<>]*>/g) || [];
+      if (v.replace(/<[^<>]*>/g, '').indexOf('<') >= 0) return;
+      var en = i18nLookup(I18N_EN, pre + k);
+      if (en === undefined) en = '';
+      var enTags = en.match(/<[^<>]*>/g) || [];
+      if (tags.join('') !== enTags.join('')) return;
+      var text = v.replace(/<[^<>]*>/g, ''), enText = en.replace(/<[^<>]*>/g, '');
+      for (var i = 0; i < 3; i++) {
+        var c = '">&'.charAt(i);
+        if (text.split(c).length > enText.split(c).length) return;   // fewer is safe: the English string fits that sink
+      }
+      out[k] = v.replace(/\x27/g, '\u2019');   // \x27: an apostrophe; written so, a quote in a regex trips brace-matching test harnesses
+    });
+    return out;
+  }
+
+  // done(pack) with the first pack found, done(null) when none (offline, or nothing published).
+  function loadRemotePack(lang, done) {
+    withDeviceInfo(function (d) {
+      var tried = [];
+      function tryTags(tags, next) {
+        var tag = tags.shift();
+        if (!tag) { next(); return; }
+        if (tried.indexOf(tag) >= 0) { tryTags(tags, next); return; }
+        tried.push(tag);
+        i18nFetchPack(I18N_PAGES + 'releases/' + tag + '/i18n/' + lang + '.json')
+          .then(done, function () { tryTags(tags, next); });
+      }
+      tryTags(i18nRemoteTags(d && d.fwversion, null), function () {
+        fetch(I18N_PAGES + 'channels.json', { credentials: 'omit', referrerPolicy: 'no-referrer', cache: 'no-cache' })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (ch) { tryTags(i18nRemoteTags(null, ch), function () { done(null); }); },
+                function () { done(null); });
+      });
+    });
   }
 
   function i18nLookup(dict, key) {
@@ -2159,6 +2261,14 @@
   // (the device file queue answers 503 when busy) is tried once more, then English stays.
   function loadI18nPack(lang, done, tries) {
     if (lang === 'en') { i18nLang = 'en'; i18nPack = null; if (done) done(true); return; }
+    if (I18N_REMOTE.indexOf(lang) >= 0) {   // TASK-3566: from GitHub Pages; English stays when it fails
+      loadRemotePack(lang, function (pack) {
+        if (lang !== i18nWanted) return;
+        if (pack) { i18nPack = i18nSafeRemotePack(pack, ''); i18nLang = lang; }
+        if (done) done(!!pack);
+      });
+      return;
+    }
     tries = (tries === undefined) ? 2 : tries;
     fetch('i18n/' + lang + '.json', { cache: 'no-cache' })
       .then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
@@ -2178,7 +2288,7 @@
   function initI18n() {
     var override = null;
     try { override = localStorage.getItem('otgw.lang'); } catch (e) { }
-    var lang = i18nPickLang(navigator.languages || [navigator.language], I18N_LANGS, override);
+    var lang = i18nInitialLang(override, navigator.languages || [navigator.language]);
     applyI18n(document);
     syncLangMenu(lang);
     i18nWanted = lang;
@@ -2382,6 +2492,19 @@
   var boardIsPic = null;
   // device/info has_output_pin === false: the board has no pad for the GPIO output (TASK-3120), so its group is hidden; absent or true = shown.
   var boardNoOutputPin = false;
+  // device/info module_kind (TASK-3529, eFuse): 'flash-psram' = a LOLIN S3 Mini / Mini Pro module; null = not known.
+  var boardModuleKind = null;
+  // ADR-357 item 5 (TASK-3525): Auto, a LOLIN module and no PIC is the one case auto-detect cannot settle
+  // (a Classic whose PIC does not answer, or DIYLESS shields). Only known answers show it.
+  function boardBannerShown() {
+    var bm = setData && setData.boardmode;
+    return !!bm && String(bm.value) === '0' && boardIsPic === false && boardModuleKind === 'flash-psram';
+  }
+  function boardBanner() {
+    var p = document.createElement('p'); p.className = 'cat-desc board-banner'; p.setAttribute('role', 'note');
+    p.textContent = t('settings.board_banner_lolin_nopic');
+    return p;
+  }
   function boardHidesKey(k) {
     if (k === 'pictempsensor' && boardIsPic === false) return true;   // PIC Classic only (settingsHelp.h)
     // The boot commands are PIC commands: sendPICBootCommands() returns at once without a PIC (OTGW-Core.ino:1559-1561), so on OT-Direct both rows do nothing.
@@ -2399,7 +2522,10 @@
     if (!isPic && tab.classList.contains('active')) showAdvTab('debug');
   }
   function initPicTabGate() {
-    withDeviceInfo(function (d) { if (d && d.otcommandinterface !== undefined) applyPicTabGate((d.otcommandinterface || '') === 'PIC', d.has_output_pin === false); });
+    withDeviceInfo(function (d) {
+      if (d && typeof d.module_kind === 'string') boardModuleKind = d.module_kind;   // TASK-3525: before the gate, whose render shows the banner
+      if (d && d.otcommandinterface !== undefined) applyPicTabGate((d.otcommandinterface || '') === 'PIC', d.has_output_pin === false);
+    });
   }
   function showAdvTab(k) {
     document.querySelectorAll('#advTabs .subtab').forEach(function (s) {
@@ -4755,7 +4881,7 @@
     hostname:        { cat: 'system', label: 'Hostname', hint: 'mDNS name on your network' },
     ssid:            { cat: 'system', label: 'Wi-Fi network', hint: 'Connected SSID (read-only)' },
     httppasswd:      { cat: 'system', label: 'Admin password', hint: 'Protects Settings / Advanced' },
-    boardmode:       { cat: 'system', label: 'Board mode', hint: 'Hardware interface override' },
+    boardmode:       { cat: 'system', label: 'Hardware board', hint: 'Which board this gateway runs on; applied after a reboot' },   // ADR-357
     telnetenabled:   { cat: 'system', label: 'Telnet debug console', hint: 'TCP port 23, no login' },
     remotetelemetry: { cat: 'system', label: 'Remote telemetry', hint: 'Opt-in diagnostic recording; shown in its own card (rtelCard)' },   // TASK-2937, TASK-3137: the row is hidden, the help key needs the meta
     wifistaticip:    { cat: 'network', sub: 'Wi-Fi', label: 'Static IP', hint: 'Leave empty for DHCP' },
@@ -4781,6 +4907,7 @@
     mqttinterval:    { cat: 'mqtt', sub: 'HA & publishing', label: 'Publish interval', hint: 'Seconds' },
     mqttotmessage:   { cat: 'mqtt', sub: 'HA & publishing', label: 'Publish raw OT messages' },
     mqttseparatesources:   { cat: 'mqtt', sub: 'HA & publishing', label: 'Separate thermostat/boiler topics' },
+    mqtthaforceupdate:     { cat: 'mqtt', sub: 'HA & publishing', label: 'HA force_update (room/outside temp, external HA consumers only)' },
     mqttuselegacyottopics: { cat: 'mqtt', sub: 'HA & publishing', label: 'Legacy OT topic layout' },
     legacyport25238enabled:{ cat: 'otgw', label: 'Legacy TCP port 25238' },
     ntpenable:       { cat: 'ntp', label: 'Enable NTP' },
@@ -4860,6 +4987,7 @@
     satsensorarea3:      { cat: 'sat', label: 'Sensor 4' },
     satdhwsetpoint:      { cat: 'sat', label: 'DHW setpoint', hint: '°C (below 30 = off, 30-60)' },
     satmaxsetpoint:      { cat: 'sat', label: 'Max flow setpoint', hint: '°C (0 or 20 to 80)' },
+    satminstartsetpoint: { cat: 'sat', label: 'Minimum start setpoint', hint: '°C (10 to 80, default 22)' },
     satflameoffset:      { cat: 'sat', label: 'Flame-off offset', hint: '°C' },
     satflowoffset:       { cat: 'sat', label: 'Flow offset', hint: '°C' },
     satmodsupdelay:      { cat: 'sat', label: 'Modulation suppression delay', hint: 'Seconds' },
@@ -4902,6 +5030,10 @@
     satweatherenable:    { cat: 'sat', sub: 'Weather', label: 'Enable weather compensation' },
     satweatherlat:       { cat: 'sat', sub: 'Weather', label: 'Latitude', hint: '°' },
     satweatherlon:       { cat: 'sat', sub: 'Weather', label: 'Longitude', hint: '°' },
+    // TASK-3484: the firmware (TASK-3341, ADR-336) returns the location under locationlat/locationlon as well; without a meta row the
+    // generic renderer showed them as raw "Locationlat" / "Locationlon" rows in the System card.
+    locationlat:         { cat: 'sat', sub: 'Weather', label: 'Latitude', hint: '°' },
+    locationlon:         { cat: 'sat', sub: 'Weather', label: 'Longitude', hint: '°' },
     satweatherinterval:  { cat: 'sat', sub: 'Weather', label: 'Update interval', hint: 'Seconds' },
     satsolargain:        { cat: 'sat', sub: 'Solar gain', label: 'Enable solar gain' },
     satsolarminrise:     { cat: 'sat', sub: 'Solar gain', label: 'Min rise rate', hint: '°C' },
@@ -4945,7 +5077,7 @@
     ['system', '🔧', 'h_mon.sat_topic_system', 'h_mon.sat_topic_system_short', 'h_mon.sat_topic_system_desc', [
       ['Your system', ['satsystem', 'satsource', 'satmanufacturer', 'satheatingmode']],
       ['Boiler data', ['satboilerratedkw', 'satboilerefficiency', 'satminconsumption', 'satmaxconsumption',
-                       'satboilercapacity', 'satdhwcapacity', 'satmaxsetpoint', 'satminpressure', 'satmaxpressure', 'satmaxpressdrop']]]],
+                       'satboilercapacity', 'satdhwcapacity', 'satmaxsetpoint', 'satminstartsetpoint', 'satminpressure', 'satmaxpressure', 'satmaxpressdrop']]]],
     ['rooms', '🌡', 'h_mon.sat_topic_rooms', 'h_mon.sat_topic_rooms_short', 'h_mon.sat_topic_rooms_desc', [
       ['Room temperature', ['satroomsource', 'satexternaltemp', 'satsensormaxage']],
       // TASK-3014: two groups side by side (gruijter, Robert approved); keys unchanged, labels numbered 1-4
@@ -4982,7 +5114,7 @@
   // saterrormon and satflushtreshold are read by no production code, so no form shows them (the keys stay in REST); satthermalcoeff is
   // a learned value, shown read-only on the Technical tab.
   var SAT_NOT_IN_FORMS = { satenabled: 1, satmaxmodulation: 1, satdhwenabled: 1, satdhwenable: 1, satdhwsetpoint: 1,
-                           sattargettemp: 1, satweatherlat: 1, satweatherlon: 1, sattempstep: 1, satvalveoffset: 1, saterrormon: 1,
+                           sattargettemp: 1, satweatherlat: 1, satweatherlon: 1, locationlat: 1, locationlon: 1, sattempstep: 1, satvalveoffset: 1, saterrormon: 1,
                            satflushtreshold: 1, satthermalcoeff: 1 };
   // TASK-1529: the PWM card shows only the cycle setting the firmware uses for the chosen appliance type:
   // heat pump (satsource 2) and hybrid (3, entry 188) -> sathpcycle, otherwise (Auto = gas, gas) -> satcyclesperhour
@@ -5381,7 +5513,10 @@
       subOrder.forEach(function (s) {
         var card = document.createElement('section'); card.className = 'set-group';
         if (s) { var h = document.createElement('h3'); h.textContent = groupT(s); card.appendChild(h); }
-        bySub[s].forEach(function (k) { card.appendChild(settingRow(k)); });
+        bySub[s].forEach(function (k) {
+          card.appendChild(settingRow(k));
+          if (k === 'boardmode' && boardBannerShown()) card.appendChild(boardBanner());   // TASK-3525, ADR-357 item 5
+        });
         wrap.appendChild(card);
       });
       // TASK-985: give the Webhook group an inline Send-test-call action. renderSettings
@@ -5491,12 +5626,12 @@
           if (setData[k] && !satFieldShown(k)) { placed[k] = 1; return false; }   // TASK-1529, not into 'Other'
           return setData[k] && !SET_HIDE_ROW[k];
         });
-        var loc = g[0] === 'Weather' && !!(setData.satweatherlat && setData.satweatherlon);   // TASK-3346: the pointer row; not a setting, so not counted
+        var loc = g[0] === 'Weather' && locCardOn();   // TASK-3346: the pointer row; not a setting, so not counted
         var sim = g[0] === 'Simulation' && !!setData.satsimulation;
         if (!keys.length && !loc && !sim) return;
         cards.push({ title: g[0], keys: keys, loc: loc, sim: sim });
         keys.forEach(function (k) { placed[k] = 1; keyTopic[k] = tp[0]; });
-        if (loc) { keyTopic.satweatherlat = tp[0]; keyTopic.satweatherlon = tp[0]; }
+        if (loc) { keyTopic.satweatherlat = tp[0]; keyTopic.satweatherlon = tp[0]; keyTopic.locationlat = tp[0]; keyTopic.locationlon = tp[0]; }
         if (sim) keyTopic.satsimulation = tp[0];
         n += keys.length + (sim ? 1 : 0);
       });
@@ -6183,9 +6318,10 @@
     satsystem: [[0, enumLabel('values.enum_auto')], [1, enumLabel('values.enum_radiators')], [2, enumLabel('values.enum_underfloor')]],
     sathpcycle: [[1800, enumLabel('values.enum_min_default', { minutes: 30 })], [2400, enumLabel('values.enum_min', { minutes: 40 })], [3600, enumLabel('values.enum_min_hp_only', { minutes: 60 })]],   // TASK-1550: minutes, stored in seconds
     satcyclesperhour: [[3, enumLabel('values.enum_min_default', { minutes: 20 })], [4, enumLabel('values.enum_min', { minutes: 15 })]],   // TASK-1550: minutes, stored as cycles per hour (3 or 4)
-    // boardmode is the real 3-value hardware override (ADR-127); the mockup's
-    // 4-option ESP8266/OTGW32/LOLIN list was semantically wrong.
-    boardmode: [[0, enumLabel('values.enum_autodetect')], [1, enumLabel('values.enum_board_pic')], [2, enumLabel('values.enum_board_otdirect')]],
+    // boardmode: the hardware board (ADR-127, ADR-158, ADR-357). Values keep their meaning (0 auto, 1 Classic S3 Mini,
+    // 2 OTGW32, 3 Classic S3 Mini Pro, 4 DIYLESS); the list shows them in the ADR-357 order.
+    boardmode: [[0, enumLabel('values.enum_autodetect')], [1, enumLabel('values.enum_board_classic_mini')], [3, enumLabel('values.enum_board_classic_pro')],
+      [2, enumLabel('values.enum_board_otgw32')], [4, enumLabel('values.enum_board_diyless')]],
     // TASK-1358 (ADR-200): the firmware tests Statusflags & (1 << n), Statusflags = (master << 8) | slave
     // (OT MsgID 0), so bits 0-7 are the boiler status and bits 8-15 the thermostat status (OT v4.2).
     gpiooutputstriggerbit: TRIGGER_BITS,
@@ -6975,7 +7111,7 @@
         [t('sensors.dbg_wifi_ssid'), d.ssid], [t('sensors.dbg_wifi_rssi'), d.wifirssi], [t('sensors.dbg_wifi_quality'), wifiQ]
       ]],
       [t('sensors.dbg_grp_hardware'), [
-        [t('sensors.dbg_chip_model'), d.chip_model_est], [t('sensors.dbg_chip_id'), d.chipid],
+        [t('sensors.dbg_chip_model'), (d.chip_model && d.chip_model !== 'unknown') ? d.chip_model : d.chip_model_est], [t('sensors.dbg_chip_id'), d.chipid],
         [t('sensors.dbg_core_version'), d.coreversion], [t('sensors.dbg_sdk_version'), d.sdkversion],
         [t('sensors.dbg_cpu_speed'), d.cpufreq], [t('sensors.dbg_flash_size'), d.flash_size ? fmtMB(d.flash_size) : (d.flashchipsize ? d.flashchipsize + ' MB' : undefined)],
         [t('sensors.dbg_psram'), psramStr], [t('sensors.dbg_littlefs_size'), d.LittleFSsize], [t('sensors.dbg_flash_mode'), d.flashchipmode]
@@ -6994,7 +7130,7 @@
     // false are kept (a zero counter is information); otgwsimulation is skipped as classic did.
     var CURATED = ['fwversion', 'compiled', 'picfwversion', 'picfwtype', 'picdeviceid', 'board',
       'hostname', 'ipaddress', 'macaddress', 'ssid', 'wifirssi', 'wifiquality', 'wifiquality_text',
-      'chip_model_est', 'chipid', 'coreversion', 'sdkversion', 'cpufreq', 'flash_size', 'flashchipsize',
+      'chip_model', 'module_kind', 'chip_model_est', 'chipid', 'coreversion', 'sdkversion', 'cpufreq', 'flash_size', 'flashchipsize',
       'psram_found', 'psram_size', 'psram_free', 'LittleFSsize', 'flashchipmode',
       'freeheap', 'maxfreeblock', 'hd_fragmentation_pct', 'uptime', 'bootcount', 'lastreset',
       'mqttconnected', 'ntpenable', 'ntptimezone', 'otgwsimulation'];
@@ -9189,13 +9325,20 @@
     if (a === 0 && b === 0) return { err: 'zero' };
     return { lat: a, lon: b };
   }
+  // TASK-3484: the location keys. The gateway returns locationlat/locationlon (TASK-3341, ADR-336) and, for clients from before that
+  // change, the old pair satweatherlat/satweatherlon with the same value. The new pair is used when the gateway sent it; a firmware
+  // that predates it only has the old pair.
+  function locKey(which) {
+    var n = (setData.locationlat && setData.locationlon) ? 'location' : 'satweather';
+    return n + which;
+  }
   function locIsSet() {
-    var a = setData.satweatherlat, b = setData.satweatherlon;
+    var a = setData[locKey('lat')], b = setData[locKey('lon')];
     return !!(a && b) && !(Number(a.value) === 0 && Number(b.value) === 0);
   }
   // unknown (settings not loaded, or a firmware without the keys) is not 0,0
   function locIsUnset() {
-    var a = setData.satweatherlat, b = setData.satweatherlon;
+    var a = setData[locKey('lat')], b = setData[locKey('lon')];
     return !!(a && b) && Number(a.value) === 0 && Number(b.value) === 0;
   }
   function locOptedOut() { return !!(setData.ui_locationoptout && ('' + setData.ui_locationoptout.value) === 'true'); }
@@ -9247,7 +9390,7 @@
   function locReadBack() {
     return fetch(APIGW + 'v2/settings').then(function (r) { if (!r.ok) throw { http: r.status }; return r.json(); }).then(function (j) {
       var src = j.settings || j;
-      ['satweatherlat', 'satweatherlon', 'ui_locationoptout'].forEach(function (k) { if (src[k] && typeof src[k] === 'object' && 'value' in src[k] && setData[k]) setData[k] = src[k]; });
+      ['locationlat', 'locationlon', 'satweatherlat', 'satweatherlon', 'ui_locationoptout'].forEach(function (k) { if (src[k] && typeof src[k] === 'object' && 'value' in src[k] && setData[k]) setData[k] = src[k]; });
       return src;
     });
   }
@@ -9257,18 +9400,19 @@
   // place: a refused flag POST (HTTP error) changed nothing, a lost answer may have changed it. When the second coordinate fails
   // the first is put back, so a failure never leaves a half-changed location. The caller always gets the original error.
   function locSave(lat, lon) {
-    var oldLat = setData.satweatherlat ? setData.satweatherlat.value : 0, oldLon = setData.satweatherlon ? setData.satweatherlon.value : 0, wasOut = locOptedOut(), cleared = false;
+    var kLat = locKey('lat'), kLon = locKey('lon');   // TASK-3484: write under the name the gateway sent
+    var oldLat = setData[kLat] ? setData[kLat].value : 0, oldLon = setData[kLon] ? setData[kLon].value : 0, wasOut = locOptedOut(), cleared = false;
     function fail(e) { return locReadBack().then(function () { throw e || { net: true }; }, function () { throw e || { net: true }; }); }
     function undo(e) { return (cleared ? locPost('ui_locationoptout', true) : Promise.resolve()).then(function () { throw e; }, function () { throw e; }); }
     var first = wasOut
       ? locPost('ui_locationoptout', false).then(function () { cleared = true; }, function (e) { if (!e || e.http === undefined) cleared = true; throw e; })
       : Promise.resolve();
-    return first.then(function () { return locPost('satweatherlat', lat); }).then(function () {
-      return locPost('satweatherlon', lon).catch(function (e) { return locPost('satweatherlat', oldLat).then(function () { throw e; }, function () { throw e; }); });
+    return first.then(function () { return locPost(kLat, lat); }).then(function () {
+      return locPost(kLon, lon).catch(function (e) { return locPost(kLat, oldLat).then(function () { throw e; }, function () { throw e; }); });
     }).catch(undo)
       .then(function () { return locReadBack(); })
       .then(function (src) {
-        var a = locNum(src.satweatherlat && src.satweatherlat.value), b = locNum(src.satweatherlon && src.satweatherlon.value);
+        var a = locNum(src[kLat] && src[kLat].value), b = locNum(src[kLon] && src[kLon].value);
         if (isNaN(a) || isNaN(b) || Math.abs(a - lat) > 0.005 || Math.abs(b - lon) > 0.005) throw { readback: true };
         return { lat: a, lon: b };
       }, fail);
@@ -9293,8 +9437,8 @@
   function locMount(host, o) {
     var S = { v: 'looking', geo: null, why: '', tab: 'search', q: '', cc: '', results: null, picked: -1, searched: '', busy: false,
               latS: '', lonS: '', err: '', saved: null, back: 'form', alive: true, focusId: '', gps: '' };
-    var set = setData.satweatherlat && setData.satweatherlon;
-    if (locIsSet()) { S.v = 'form'; S.latS = locFmt(Number(setData.satweatherlat.value)); S.lonS = locFmt(Number(setData.satweatherlon.value)); }
+    var set = setData[locKey('lat')] && setData[locKey('lon')];
+    if (locIsSet()) { S.v = 'form'; S.latS = locFmt(Number(setData[locKey('lat')].value)); S.lonS = locFmt(Number(setData[locKey('lon')].value)); }
     else if (!set) S.v = 'form';   // no location keys known: no lookup (only a known 0,0 starts one)
     function live(msg) { var el = host.querySelector('[data-loc-live]'); if (el) el.textContent = msg; }
     function lookup() {
@@ -9458,7 +9602,7 @@
       else if (a === 'use-pick') { var p = S.results && S.results[S.picked]; if (p) save(p.lat, p.lon); }
       else if (a === 'retry' && S.lastTry) save(S.lastTry.lat, S.lastTry.lon);
       else if (a === 'cancel-fail') {   // the stored values were re-read: show them, not what was typed
-        if (locIsSet()) { S.latS = locFmt(Number(setData.satweatherlat.value)); S.lonS = locFmt(Number(setData.satweatherlon.value)); }
+        if (locIsSet()) { S.latS = locFmt(Number(setData[locKey('lat')].value)); S.lonS = locFmt(Number(setData[locKey('lon')].value)); }
         toForm();
       }
       else if (a === 'optout') { S.back = S.v; S.v = 'confirm'; S.focusId = 'locBack'; locRender(); }
@@ -9530,7 +9674,7 @@
   }
   // The Location row: value, a hint, one button. Two uses, one look (TASK-3346): the Settings > System Location card (the button opens the
   // dialog) and the pointer row on top of the SAT Weather card (the button opens that card; it is not a setting: no data-key, never dirty).
-  function locCardOn() { return !!(setData.satweatherlat && setData.satweatherlon); }   // unknown settings: no card
+  function locCardOn() { return !!(setData[locKey('lat')] && setData[locKey('lon')]); }   // unknown settings: no card
   function locCardMatches(q) { return !!q && locCardOn() && (t('loc.row_label').toLowerCase().indexOf(q) !== -1 || 'location'.indexOf(q) !== -1); }
   function locCard() {
     var card = document.createElement('section'); card.className = 'set-group'; card.id = 'setcard-location';
@@ -9551,7 +9695,7 @@
     row.appendChild(lbl);
     var val = document.createElement('div'); val.className = 'loc-val';
     var txt = document.createElement('span'); txt.className = 'loc-val-txt';
-    txt.textContent = set ? locFmt(Number(setData.satweatherlat.value)) + ', ' + locFmt(Number(setData.satweatherlon.value)) : t(out ? 'loc.row_not_used' : 'loc.row_not_set');
+    txt.textContent = set ? locFmt(Number(setData[locKey('lat')].value)) + ', ' + locFmt(Number(setData[locKey('lon')].value)) : t(out ? 'loc.row_not_used' : 'loc.row_not_set');
     var btn = document.createElement('button'); btn.type = 'button'; btn.className = 'loc-rowbtn';
     btn.textContent = pointer ? t('sat.loc_ptr_btn') : t(set ? 'loc.row_change' : 'loc.row_set');
     if (pointer) btn.setAttribute('aria-label', t('sat.loc_ptr_btn_aria'));   // the visible word 'Settings' is inside the accessible name (WCAG 2.5.3)

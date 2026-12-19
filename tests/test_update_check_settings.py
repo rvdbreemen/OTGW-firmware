@@ -74,7 +74,7 @@ class UpdateCheckSettings(unittest.TestCase):
         # The one-time question names the same host as the help text (09's bench note on 383): api.github.com, in every
         # language, never the bare github.com.
         texts = {"en": re.search(r'"upd_ask_body": "([^"]*)"', v2).group(1)}
-        for lang in ("nl", "de", "el"):
+        for lang in ("nl", "de", "el", "it"):
             pack = (REPO / "i18n" / ("%s.json" % lang)).read_text(encoding="utf-8")
             texts[lang] = re.search(r'"upd_ask_body": "([^"]*)"', pack).group(1)
         for lang, text in texts.items():

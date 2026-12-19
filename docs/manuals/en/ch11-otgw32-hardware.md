@@ -9,9 +9,9 @@ Firmware 2.0 supports exactly two hardware configurations:
 
 **What works on the OTGW32:** everything the gateway is for (OpenTherm, MQTT, Home Assistant, SAT). A few optional extras (Bluetooth sensors, long graph history, bigger buffers) need PSRAM (extra working memory) and are off on this board.
 
-**Also not on the OTGW32:** the bypass relay (the firmware does not use one), a ready-made terminal block (the 10 way block J4 is not fitted at the factory: you fit it yourself) and PIC firmware updates (there is no PIC).
+**Also not on the OTGW32:** a working bypass mode (the board has a relay on GPIO47, but the firmware only keeps it energised for normal pass-through and does not offer bypass), a ready-made terminal block (the 10 way block J4 is not fitted at the factory: you fit it yourself) and PIC firmware updates (there is no PIC).
 
-> **The OTGW32 is new, and the firmware for it has not run in a real home yet.** Version 1.0 of the OTGW32 is the first production run. The firmware does not use a bypass relay. Firmware 2.0 supports the board, but so far the firmware has only run on a bench unit, without a thermostat and without a real boiler on the bus (a simulated boiler, and master mode without a thermostat). What is not yet field-proven: how it behaves with different boilers and thermostats, long runs, the Ethernet and OLED options on real hardware, and OTmonitor (a PC program for the OpenTherm Gateway) over port 25238. If you run an OTGW32, please send a capture with your report (see Chapter 7).
+> **The OTGW32 is new, and the firmware for it has not run in a real home yet.** Version 1.0 of the OTGW32 is the first production run. The firmware drives the bypass relay only for normal pass-through; bypass mode is not available. Firmware 2.0 supports the board, but so far the firmware has only run on a bench unit, without a thermostat and without a real boiler on the bus (a simulated boiler, and master mode without a thermostat). What is not yet field-proven: how it behaves with different boilers and thermostats, long runs, the Ethernet and OLED options on real hardware, and OTmonitor (a PC program for the OpenTherm Gateway) over port 25238. If you run an OTGW32, please send a capture with your report (see Chapter 7).
 
 **Which one do you have?** After the first flash the unit tells you: the web UI has an Advanced, PIC firmware tab on an OTGW Classic and no such tab on an OTGW32, and `hardware_type` in the device info (`/api/v2/device/info`) is `otgw-classic` or `otgw32`. If you are not sure which board you have, ask in the Discord support channel before you flash: a factory install erases the unit.
 
@@ -34,7 +34,7 @@ OT-Direct has these modes. Choose one in the web UI (Settings, OT-Direct mode; t
 | **Master** | The unit is the OpenTherm master and polls the boiler itself. A thermostat is optional: if one stays connected, the unit answers it from its cache and passes its settings to the boiler. | `GW=2` or `GW=S` |
 | **Loopback** | A test mode with simulated boiler answers. No hardware is needed. | `GW=L` |
 
-A fifth mode, **bypass** (the thermostat wired straight to the boiler through a relay), is listed in some places, but this release has no relay support (the firmware does not use one): choosing it falls back to gateway and `GW=P` answers `NG`. Do not plan on bypass.
+A fifth mode, **bypass** (the thermostat wired straight to the boiler through a relay), is listed in some places, but this release does not offer it (the firmware drives the relay only to keep the thermostat connected through the gateway, never to bypass it): choosing it falls back to gateway and `GW=P` answers `NG`. Do not plan on bypass.
 
 The mode is stored in the setting `OTDmode` and kept across restarts. In gateway mode the unit listens for the thermostat for 5 seconds at start-up. If it hears none, it runs in master mode for that start only; the next start looks again.
 
@@ -48,9 +48,9 @@ The mode is stored in the setting `OTDmode` and kept across restarts. In gateway
 
 ### 11.4 How the unit finds out it is an OTGW32
 
-The release image is one image for both configurations. At start-up, in the default setting (Board mode: Auto), the firmware looks for a PIC, up to 3 times. If a PIC answers, the unit is an OTGW Classic and that is remembered. If none answers and the board has no PSRAM, it starts OT-Direct. A module with PSRAM and no PIC answering is not treated as an OTGW32: it stays in a degraded state with the PIC link open.
+The release image is one image for both configurations. At start-up, in the default setting (Hardware board: Auto-detect), the firmware looks for a PIC, up to 3 times. If a PIC answers, the unit is an OTGW Classic and that is remembered. If none answers and the board has no PSRAM, it starts OT-Direct. A module with PSRAM and no PIC answering is not treated as an OTGW32: it stays in a degraded state with the PIC link open.
 
-You can set Board mode to OT-Direct yourself. The unit then looks for a PIC once and starts OT-Direct when there is none; this saves up to two probes at every start.
+You can set Hardware board to OTGW32 yourself. The unit then looks for a PIC once and starts OT-Direct when there is none; this saves up to two probes at every start.
 
 ### 11.5 What the web UI shows
 

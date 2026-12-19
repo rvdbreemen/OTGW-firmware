@@ -36,6 +36,26 @@ fi
 # the editor template doesn't trigger pass (2).
 msg=$(sed -n '/^# ------------------------ >8 ------------------------$/q;p' "$msg_file" | grep -v '^#')
 
+# --- Pass 0: the private register pointer (TASK-3493) ------------------------------------------
+# docs/sat/decisions is a submodule (the private SAT register). A blanket add (git add -u, git add -A) stages its pointer
+# when the checkout there differs, and one miss moves the register pointer on dev, usually backwards, without anyone looking.
+# A commit that changes that pointer must say so in the subject: "docs(sat): ..." or the words "register pointer".
+if git diff --cached --raw --no-renames -- docs/sat/decisions 2>/dev/null | grep -q '160000'; then
+    _subj=$(printf '%s\n' "$msg" | head -1 | tr '[:upper:]' '[:lower:]')
+    case "$_subj" in
+        "docs(sat):"*|*"register pointer"*) ;;
+        *)
+            cat >&2 <<EOF
+commit-msg: blocked - this commit changes the pointer of the private register (docs/sat/decisions) and its subject does not say so.
+A blanket add (git add -u / -A) probably staged it by accident: unstage it with
+  git restore --staged docs/sat/decisions
+If the pointer change is meant, start the subject with "docs(sat):" or put the words "register pointer" in it.
+EOF
+            exit 1
+            ;;
+    esac
+fi
+
 # --- Pass 1: require TASK-NNN for firmware/docs commits ---------------------
 
 staged=$(git diff --cached --name-only --diff-filter=ACMR 2>/dev/null || true)

@@ -8,7 +8,7 @@ status: To Do
 assignee:
   - '@claude'
 created_date: '2026-12-07T04:40:55Z'
-updated_date: '2026-12-10T22:07:45Z'
+updated_date: '2026-12-17T01:35:12Z'
 labels:
   - bug
   - heap
@@ -50,4 +50,6 @@ Found in the TASK-3285 bench (OTGW-field-data/bench-76/2026-12-07_563_e5ad048/),
 Robert 2026-12-10, interactive 23:04 (relayed by the coordinator): 4 simultaneous UI tabs on no-PSRAM units are 'Out of scope voor no-PSRAM, Known issue'. Waived AC4 text: 'A fix or a decision, per the finding, with a red/green proof on the same reproduction; or a recorded decision that this load is out of scope for no-PSRAM units'. Risk that stays: REST 503 with four simultaneous UI tabs on no-PSRAM units. Follow-up: none. The investigation ACs of this task are not waived by his words; the coordinator decides whether the task is closed or reduced.
 
 Waiver AC4 (Robert, interactive 23:04): "Out of scope voor no-PSRAM, Known issue"
+
+Waiver AC4 (Robert, interactive 23:04): "Out of scope voor no-PSRAM, Known issue" for "A fix or a decision, per the finding, with a red/green proof on the same reproduction; or a recorded decision that this load is out of scope for no-PSRAM units"
 <!-- SECTION:NOTES:END -->

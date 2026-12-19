@@ -340,7 +340,7 @@ The OTDirect module operates as a cooperative OpenTherm stack layered on the pro
   - A switch between gateway and monitor keeps all command state, as on the PIC, and only flushes the command queue
     (`otdFlushCmdQueue()`, ADR-223; Robert's decision, TASK-1839). A switch into or out of master, loopback or bypass
     calls `resetTransientState()` to clear non-persisted state
-  - Manages bypass relay: HIGH for bypass, LOW for other modes
+  - Bypass relay on a mode switch: HIGH for bypass, LOW for other modes, but only when `HAS_BYPASS_RELAY` is set, which no board sets (`OTDirect.ino:3498-3542`); the OTGW32 instead drives GPIO47 HIGH once at an OT-Direct boot (`OTDirect.ino:1416-1423`, pass-through only)
   - Conditionally starts/stops slave interface based on mode:
     - Bypass: leaves the slave interface as it was
     - Gateway/Monitor: ensures slave running

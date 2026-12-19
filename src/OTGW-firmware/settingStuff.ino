@@ -1,7 +1,7 @@
 /*
 ***************************************************************************  
 **  Program  : settingsStuff
-**  Version  : v2.0.0-beta.635
+**  Version  : v2.0.0-beta.673
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -362,6 +362,7 @@ bool writeSettings(bool show)
   writeJsonBoolKV(file, F("MQTTdiscoveryAutoVerify"), settings.mqtt.bDiscoveryAutoVerify);
   writeJsonBoolKV(file, F("MQTTuseLegacyOtTopics"), settings.mqtt.bUseLegacyOtTopics);
   writeJsonBoolKV(file, F("MQTTlastPublishedLegacy"), settings.mqtt.bLastPublishedLegacy);  // TASK-648 Task 6: topology stamp
+  writeJsonBoolKV(file, F("MQTThaforceupdate"), settings.mqtt.bHaForceUpdate);  // TASK-3581 (GH #708)
   writeJsonBoolKV(file, F("MQTTthermostatDupsCleared"), settings.mqtt.bThermostatDupsCleared);  // TASK-1201: one-shot thermostat_ clear done
   writeJsonBoolKV(file, F("NTPenable"), settings.ntp.bEnable);
   writeJsonStringKV(file, F("NTPtimezone"), settings.ntp.sTimezone);
@@ -425,6 +426,7 @@ bool writeSettings(bool show)
   writeJsonFloatKV(file, F("SATmodsupoffset"), settings.sat.fModSupOffset);
   writeJsonFloatKV(file, F("SATdhwsetpoint"), settings.sat.fDhwSetpoint);
   writeJsonFloatKV(file, F("SATmaxsetpoint"), settings.sat.fMaxTSetUser);
+  writeJsonFloatKV(file, F("SATminstartsetpoint"), settings.sat.fMinStartSetpoint);   // TASK-3269
   writeJsonBoolKV(file, F("SATdhwenabled"), settings.sat.bDhwEnabled);
   writeJsonBoolKV(file, F("SATdhwenable"), settings.sat.bDhwEnable);
   writeJsonBoolKV(file, F("SATpushsetpoint"), settings.sat.bPushSetpoint);
@@ -877,6 +879,7 @@ void readSettings(bool show)
     Debugf(PSTR("MQTT interval         : %d\r\n"), settings.mqtt.iInterval);
     Debugf(PSTR("HA prefix             : %s\r\n"), CSTR(settings.mqtt.sHaprefix));
     Debugf(PSTR("HA reboot detection   : %s\r\n"), CBOOLEAN(settings.mqtt.bHaRebootDetect));
+    Debugf(PSTR("HA force_update 24/27 : %s\r\n"), CBOOLEAN(settings.mqtt.bHaForceUpdate));
     Debugf(PSTR("Discovery auto-verify : %s\r\n"), CBOOLEAN(settings.mqtt.bDiscoveryAutoVerify));
     Debugf(PSTR("Use legacy OT topics  : %s\r\n"), CBOOLEAN(settings.mqtt.bUseLegacyOtTopics));
     Debugf(PSTR("NTP enabled           : %s\r\n"), CBOOLEAN(settings.ntp.bEnable));
@@ -886,7 +889,7 @@ void readSettings(bool show)
     Debugf(PSTR("Led Blink             : %s\r\n"), CBOOLEAN(settings.bLEDblink));
     Debugf(PSTR("Nightly Restart       : %s (hour=%d)\r\n"), CBOOLEAN(settings.bNightlyRestart), settings.iRestartHour);
     Debugf(PSTR("Telnet console (23)   : %s\r\n"), CBOOLEAN(settings.bTelnetEnabled));
-    Debugf(PSTR("Board Mode (ADR-127)  : %d (0=auto,1=pic,2=otdirect,3=pic-pro)\r\n"), settings.iBoardMode);
+    Debugf(PSTR("Board Mode (ADR-127)  : %d (0=auto,1=pic,2=otdirect,3=pic-pro,4=diyless)\r\n"), settings.iBoardMode);
     Debugf(PSTR("GPIO Sensors          : %s\r\n"), CBOOLEAN(settings.sensors.bEnabled));
     Debugf(PSTR("GPIO Sen. Legacy      : %s\r\n"), CBOOLEAN(settings.sensors.bLegacyFormat));
     Debugf(PSTR("GPIO Sen. Pin         : %d\r\n"), settings.sensors.iPin);
@@ -1139,6 +1142,14 @@ void updateSetting(const char *field, const char *newValue)
     else settings.mqtt.iInterval = (uint16_t)val;
   }
   else if (strcasecmp_P(field, PSTR("MQTTseparatesources"))==0) settings.mqtt.bSeparateSources = EVALBOOLEAN(newValue);
+  else if (strcasecmp_P(field, PSTR("MQTThaforceupdate"))==0) {   // TASK-3581 (GH #708)
+    const bool newVal = EVALBOOLEAN(newValue);
+    if (newVal != settings.mqtt.bHaForceUpdate) {
+      settings.mqtt.bHaForceUpdate = newVal;
+      requeueMQTTConfigIfDone(24);   // only already-announced IDs: no config for an ID this bus never carried
+      requeueMQTTConfigIfDone(27);
+    }
+  }
   else if (strcasecmp_P(field, PSTR("MQTTlastPublishedLegacy"))==0) settings.mqtt.bLastPublishedLegacy = EVALBOOLEAN(newValue);  // TASK-648 Task 6
   else if (strcasecmp_P(field, PSTR("MQTTthermostatDupsCleared"))==0) settings.mqtt.bThermostatDupsCleared = EVALBOOLEAN(newValue);  // TASK-1201
   else if (strcasecmp_P(field, PSTR("LegacyPort25238Enabled"))==0) {
@@ -1163,7 +1174,7 @@ void updateSetting(const char *field, const char *newValue)
     sideEffects |= SIDE_EFFECT_TELNET;   // TASK-1644: applied live, no reboot
   }
   else if (strcasecmp_P(field, PSTR("nightlyrestarthour"))==0) { int h = atoi(newValue); settings.iRestartHour = (h >= 0 && h <= 23) ? h : 4; }
-  else if (strcasecmp_P(field, PSTR("boardmode"))==0)          { int m = atoi(newValue); settings.iBoardMode = (m >= 0 && m <= 3) ? (uint8_t)m : 0; }  // ADR-127/157
+  else if (strcasecmp_P(field, PSTR("boardmode"))==0)          { int m = atoi(newValue); settings.iBoardMode = (m >= 0 && m <= 4) ? (uint8_t)m : 0; storeBoardModeHint(settings.iBoardMode); }  // ADR-127/157, 4 = DIYLESS (ADR-357); TASK-3531 NVS hint
 
   else if (strcasecmp_P(field, PSTR("ui_onboarded"))==0)    { settings.ui.bOnboarded = EVALBOOLEAN(newValue); g_sawOnboardedKey = true; }  // TASK-997: key presence = existing install (see readSettings migration)
   else if (strcasecmp_P(field, PSTR("updatecheck"))==0)       settings.ui.bUpdateCheck = EVALBOOLEAN(newValue);       // TASK-2023
@@ -1393,6 +1404,7 @@ void updateSetting(const char *field, const char *newValue)
   else if (strcasecmp_P(field, PSTR("SATmodsupoffset")) == 0)   settings.sat.fModSupOffset = clampSettingFloat(newValue, settings.sat.fModSupOffset, 0.0f, 5.0f);
   else if (strcasecmp_P(field, PSTR("SATdhwsetpoint")) == 0)    settings.sat.fDhwSetpoint = clampSettingFloat(newValue, settings.sat.fDhwSetpoint, 0.0f, (float)SAT_DHW_SETPOINT_MAX);
   else if (strcasecmp_P(field, PSTR("SATmaxsetpoint")) == 0)    settings.sat.fMaxTSetUser = parseMaxTSetUser(newValue, settings.sat.fMaxTSetUser);
+  else if (strcasecmp_P(field, PSTR("SATminstartsetpoint")) == 0) settings.sat.fMinStartSetpoint = clampSettingFloat(newValue, settings.sat.fMinStartSetpoint, 10.0f, (float)SAT_MINSTART_MAX);   // TASK-3269: 10.0f is SAT_MINSTART_MIN (tests/test_sat_min_start_setpoint_3269.py keeps them equal)
   else if (strcasecmp_P(field, PSTR("SATdhwenabled")) == 0)     settings.sat.bDhwEnabled = EVALBOOLEAN(newValue);
   else if (strcasecmp_P(field, PSTR("SATdhwenable")) == 0) {
     // TASK-516: master DHW enable. Persist always; only emit HW= when boiler

@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : MQTTstuff
-**  Version  : v2.0.0-beta.635
+**  Version  : v2.0.0-beta.673
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **      Modified version from (c) 2020 Willem Aandewiel
@@ -37,6 +37,7 @@
 void doAutoConfigure();
 void setMQTTConfigPending(const uint8_t MSGid);
 void markAllMQTTConfigPending();
+void markSeenMQTTConfigPending();
 void clearMQTTConfigPending();
 void publishNonOTDiscoveryConfigs();
 void loopMQTTDiscovery();
@@ -48,6 +49,8 @@ static void armTopologyCleanup(bool staleIsLegacy);
 static void runTopologyCleanupStep();
 // TASK-1201: one-time clear of the duplicate thermostat_ discovery configs
 static void runThermostatDupCleanupStep();
+static void checkOrphanCleanupAutoStart();   // TASK-3582
+static bool orphanCleanupStep();             // TASK-3582
 
 // Declare some variables within global scope
 
@@ -307,7 +310,8 @@ void        verifyAccessorIncRepublishTriggeredCount(){ state.discovery.iRepubli
 void        verifyAccessorSetLastVerifyEpoch(uint32_t epoch)   { state.discovery.iLastVerifyEpoch = epoch; }
 void        verifyAccessorSetLastMissingCount(uint16_t missing){ state.discovery.iLastMissingCount = missing; }
 void        verifyAccessorSetLastOrphanCount(uint16_t orphan)  { state.discovery.iLastOrphanCount = orphan; }
-void        verifyAccessorMarkAllMQTTConfigPending()           { markAllMQTTConfigPending(); }
+// TASK-3582 (1.x TASK-3577): a verify that finds configs missing re-announces only the bus-seen IDs.
+void        verifyAccessorMarkSeenMQTTConfigPending()          { markSeenMQTTConfigPending(); }
 
 // TASK-865.8: the verify window no longer resizes the RX buffer. espMqttClient
 // has no settable RX buffer: EMC_RX_BUFFER_SIZE is a fixed 1440 bytes,
@@ -738,6 +742,7 @@ static const SatMqttCmdEntry kSatMqttCmds[] PROGMEM = {
   { "max_modulation",         "SATmaxmodulation",     nullptr },
   { "dhw_setpoint",           "SATdhwsetpoint",       nullptr },
   { "max_setpoint",           "SATmaxsetpoint",       nullptr }, // TASK-1373: user Max flow setpoint (MaxTSet), 0 = not chosen
+  { "min_start_setpoint",     "SATminstartsetpoint",  nullptr }, // TASK-3269 (entry 561): minimum start setpoint, 10-80, default 22
   { "dhw_enabled",            "SATdhwenabled",        nullptr },
   { "dhw_enable",             "SATdhwenable",         nullptr }, // TASK-516: master DHW enable (HW= command, gated on MsgID 3 HB3)
   { "interval",               "SATinterval",          nullptr },
@@ -2805,6 +2810,15 @@ void setMQTTConfigDone(const uint8_t MSGid)
   bitSet(MQTTautoConfigMap[MSGid >> 5], MSGid & 0x1F);
 }
 //===========================================================================================
+// TASK-3581: publish one already-announced ID again on the next drip tick (its config payload
+// changed, e.g. force_update). An ID that was never announced stays unannounced (JIT, ADR-100).
+void requeueMQTTConfigIfDone(const uint8_t MSGid)
+{
+  if (!getMQTTConfigDone(MSGid)) return;
+  bitClear(MQTTautoConfigMap[MSGid >> 5], MSGid & 0x1F);
+  setMQTTConfigPending(MSGid);
+}
+//===========================================================================================
 void clearMQTTConfigDone()
 {
   memset(MQTTautoConfigMap, 0, sizeof(MQTTautoConfigMap));
@@ -2892,7 +2906,23 @@ void setMQTTConfigPending(const uint8_t MSGid)
 }
 //===========================================================================================
 //===========================================================================================
-void markAllMQTTConfigPending()
+// TASK-3579 (2.x port of 1.x TASK-3475, GH #711): true when OT message ID `id` ever carried a
+// value on this bus: the boiler acked a read or write, or the thermostat wrote a value. These
+// are the persisted per-direction bitmaps (/ot-boiler.json, /ot-thermo.json), so an ID the
+// thermostat reads only at boot (ID 6, RBP flags) still counts after a restart. A read request
+// that was never answered with a value does not count.
+static bool otIdCarriedValueOnBus(uint8_t id)
+{
+  return isBoilerMsgIdAckedRead(id) || isBoilerMsgIdAckedWrite(id) || isThermostatMsgIdSentWrite(id);
+}
+
+// Real OpenTherm message IDs sit below the firmware's pseudo IDs (OTGWpictempid 239 .. 255).
+static bool isRealOTMsgId(uint8_t id)
+{
+  return id < OTGWpictempid;
+}
+
+static void markMQTTConfigPendingImpl(bool includeUnseen)
 {
   // Mark every OT ID that appears in the PROGMEM discovery tables as pending.
   // Also clears the "published" bitmap so drainOnePendingDiscovery re-publishes.
@@ -2912,16 +2942,36 @@ void markAllMQTTConfigPending()
     uint16_t sIdx = readSensorIndex(static_cast<uint8_t>(i));
     uint16_t bIdx = readBinSensorIndex(static_cast<uint8_t>(i));
     if (sIdx != MQTT_HA_INDEX_NONE || bIdx != MQTT_HA_INDEX_NONE) {
+      // TASK-3579 (GH #711): the daily heal re-announces only real OT IDs that carried a value on
+      // this bus, as JIT discovery (ADR-100) would. Without this every table row got a retained
+      // config and HA showed entities that stay unknown forever. ID 0 (climate) and 27 (number)
+      // come back through queueNonOTDiscoveryIds() below.
+      if (!includeUnseen && isRealOTMsgId(static_cast<uint8_t>(i))
+          && !otIdCarriedValueOnBus(static_cast<uint8_t>(i))) continue;
       setMQTTConfigPending(static_cast<uint8_t>(i));
     }
   }
-  // ADR-171: the non-bus-seen faux IDs come from the shared helper, so this set and the
-  // boot set in publishNonOTDiscoveryConfigs() cannot drift. Runs AFTER the memset above;
+  // ADR-171: both callers below then queue the non-bus-seen faux IDs from the shared helper, so
+  // that set and the boot set in publishNonOTDiscoveryConfigs() cannot drift. It runs AFTER the memset above;
   // setMQTTConfigPending() is an idempotent bitSet, so overlap with the LUT walk is a no-op.
   // PIC pseudo-IDs carry MQTT_HA_FLAG_IS_PIC_ENTRY and self-skip when isPICEnabled() is false;
   // SAT discovery stays unconditional on this dual-target branch per the TASK-543 decision.
+}
+
+// Explicit republish (F-key, REST, settings save, topology migration): every table row.
+void markAllMQTTConfigPending()
+{
+  markMQTTConfigPendingImpl(true);
   queueNonOTDiscoveryIds();
   MQTTDebugTln(F("MQTT discovery: all IDs marked pending for async drip publish"));
+}
+
+// TASK-3579 (GH #711): the daily heal (ADR-170) re-announces only what this bus carried.
+void markSeenMQTTConfigPending()
+{
+  markMQTTConfigPendingImpl(false);
+  queueNonOTDiscoveryIds();
+  MQTTDebugTln(F("MQTT discovery: bus-seen IDs marked pending for async drip publish"));
 }
 //===========================================================================================
 // loopMQTTDiscovery() — call from the main loop on every iteration.
@@ -3123,6 +3173,9 @@ void loopMQTTDiscovery()
         setMQTTConfigDone(msgId);
         bitClear(MQTTautoCfgPendingMap[group], bit);
         MQTTDebugTf(PSTR("[drip] OT ID %d published OK\r\n"), msgId);
+        // TASK-3580 (GH #712): ID 6 is read around boot only, so its value went out before this
+        // config existed in HA. Send it again once HA has created the entities.
+        if (msgId == OT_RBPflags) scheduleRBPFlagsRepublish(5000);
       } else {
         // Leave pending bit set — next drip tick retries automatically.
         // Rate-limited by the drip timer itself (1s normal, 10s slow-mode under
@@ -3139,6 +3192,8 @@ void loopMQTTDiscovery()
 
   // No discovery publish pending on this tick: spend it on the one-time clear of
   // the duplicate thermostat_ configs while that still has work (TASK-1201).
+  checkOrphanCleanupAutoStart();
+  if (orphanCleanupStep()) return;   // TASK-3582: one OT ID per tick, the dup walk takes the next free tick
   runThermostatDupCleanupStep();
 }
 
@@ -3167,6 +3222,7 @@ static HaDiscoveryContext buildDiscoveryContext(bool isFirst = false) {
   ctx.manufacturer = settings.device.sManufacturer;
   ctx.model = settings.device.sModel;
   ctx.isFirstEntity = isFirst;
+  ctx.forceUpdate = settings.mqtt.bHaForceUpdate;  // TASK-3581 (GH #708)
   ctx.legacyMode = settings.mqtt.bLegacyMode;  // threaded for the .cpp TU (it cannot see globals); ADR-140: no longer branches the device block
   ctx.device = HaDevice::Esp;          // default; deviceForOTId() routes per entity (selects source prefix, ADR-140)
   ctx.sourceSuffix = "";
@@ -4462,7 +4518,7 @@ static void runTopologyCleanupStep() {
 // walk on that ID, and the next step sends all of its topics again.
 //
 // When the walk ends it queues a full discovery republish
-// (markAllMQTTConfigPending(), the same call as the daily re-announce). It
+// (markSeenMQTTConfigPending(), the same call as the daily re-announce). It
 // re-sends the boiler_ configs with their normal payloads and empties nothing.
 // For an entity that Home Assistant bound to its boiler_ config the clear
 // changes nothing. An entity bound to its thermostat_ config instead (its first
@@ -4497,7 +4553,125 @@ static void runThermostatDupCleanupStep() {
   writeSettings(false);
   DebugTf(PSTR("[TASK-1201] done: %u thermostat_ discovery configs emptied; republishing discovery\r\n"),
           (unsigned)g_thermostatDupCleared);
-  markAllMQTTConfigPending();
+  markSeenMQTTConfigPending();  // TASK-3582: not the never-seen IDs, so this walk does not undo the orphan cleanup
+}
+
+// ============================================================================
+// TASK-3582 (2.x port of 1.x TASK-3577, GH #711): one-time clear of the retained discovery configs
+// of real OT IDs this bus never carried. Firmware before TASK-3579 re-announced every table row (the
+// daily heal, explicit republish), so HA shows entities that never get a state. The cleanup sends a
+// zero-byte retained config to every topic of such an ID (clearTopologyDiscoveryForOTId(), the
+// TASK-648 per-ID clear, for the topology in use), one ID per drip tick and only on a tick with no
+// discovery publish pending. Robert, interactive 09:16 UTC 2026-12-19: "5. A" (port every applicable
+// 1.x fix); the 1.x decisions were "once automatically after the upgrade (marker file), plus a manual
+// trigger" (Robert, interactive 20:48 UTC 2026-12-18: "1. A / 2. A"). An ID that shows up later is
+// announced again by JIT discovery (ADR-100): its done bit is not set.
+// ============================================================================
+static const char kOrphanCleanupMarker[] PROGMEM = "/disc-cleanup.done";
+constexpr uint32_t ORPHAN_CLEANUP_UPTIME_WITH_MAP_S = 3600UL;    // bus map read from file at boot
+constexpr uint32_t ORPHAN_CLEANUP_UPTIME_FRESH_S    = 86400UL;   // bus map built from scratch this run
+static bool     sOrphanCleanupActive  = false;
+static uint8_t  sOrphanCleanupCursor  = 1;
+static uint16_t sOrphanCleanupTopics  = 0;
+static uint16_t sOrphanCleanupIds     = 0;
+static int8_t   sOrphanCleanupMarker  = -1;    // -1 unknown, 0 absent, 1 present (read once per boot)
+
+// The OT IDs the cleanup may remove: a real OT ID with discovery rows that this bus never carried,
+// that is not announced now and not queued. ID 0 (climate) and ID 27 (number plus Toutside) are always
+// announced by queueNonOTDiscoveryIds(), so they are never removed.
+bool isOrphanCleanupCandidate(uint8_t id)
+{
+  if (!isRealOTMsgId(id) || id == 0 || id == 27) return false;
+  if (readSensorIndex(id) == MQTT_HA_INDEX_NONE && readBinSensorIndex(id) == MQTT_HA_INDEX_NONE) return false;
+  if (otIdCarriedValueOnBus(id)) return false;
+  if (getMQTTConfigDone(id)) return false;
+  if (bitRead(MQTTautoCfgPendingMap[id >> 5], id & 0x1F)) return false;
+  return true;
+}
+
+bool orphanCleanupDoneMarker()
+{
+  if (sOrphanCleanupMarker < 0) {
+    char path[24];
+    strlcpy_P(path, kOrphanCleanupMarker, sizeof(path));
+    sOrphanCleanupMarker = LittleFS.exists(path) ? 1 : 0;
+  }
+  return sOrphanCleanupMarker == 1;
+}
+
+static void writeOrphanCleanupMarker()
+{
+  char path[24];
+  strlcpy_P(path, kOrphanCleanupMarker, sizeof(path));
+  char body[96];
+  snprintf_P(body, sizeof(body), PSTR("{\"fw\":\"%s\",\"ids\":%u,\"topics\":%u}\n"),
+             _VERSION, (unsigned)sOrphanCleanupIds, (unsigned)sOrphanCleanupTopics);
+  File f = LittleFS.open(path, "w");
+  if (f) {
+    f.print(body);
+    f.close();
+  }
+  sOrphanCleanupMarker = 1;
+}
+
+bool isOrphanDiscoveryCleanupActive() { return sOrphanCleanupActive; }
+uint16_t orphanCleanupRemovedTopics() { return sOrphanCleanupTopics; }
+uint16_t orphanCleanupRemovedIds()    { return sOrphanCleanupIds; }
+
+bool startOrphanDiscoveryCleanup(bool manual)
+{
+  if (sOrphanCleanupActive) return false;
+  if (!settings.mqtt.bEnable || !state.mqtt.bConnected) return false;
+  sOrphanCleanupActive = true;
+  sOrphanCleanupCursor = 1;
+  sOrphanCleanupTopics = 0;
+  sOrphanCleanupIds    = 0;
+  MQTTDebugTf(PSTR("[cleanup] removing discovery configs of OT IDs never seen on this bus (%S)\r\n"),
+              manual ? PSTR("manual") : PSTR("one-time after upgrade"));
+  return true;
+}
+
+// Auto trigger, checked on every drip tick: once per install, after the bus map had time to fill.
+static void checkOrphanCleanupAutoStart()
+{
+  static bool sChecked = false;   // the marker is final for this boot once it was seen or written
+  if (sChecked || sOrphanCleanupActive) return;
+  const uint32_t need = otSupportMapLoadedAtBoot() ? ORPHAN_CLEANUP_UPTIME_WITH_MAP_S
+                                                   : ORPHAN_CLEANUP_UPTIME_FRESH_S;
+  if (state.uptime.iSeconds < need) return;
+  sChecked = true;
+  if (orphanCleanupDoneMarker()) return;
+  if (!startOrphanDiscoveryCleanup(false)) sChecked = false;   // MQTT down: try again later
+}
+
+// One step of the cleanup: at most one OT ID per call. Returns true when it used this drip tick.
+static bool orphanCleanupStep()
+{
+  if (!sOrphanCleanupActive) return false;
+  if (!MQTTclient.connected() || !canPublishMQTT()) return false;   // resume where it stopped
+  while (sOrphanCleanupCursor < OTGWpictempid) {
+    const uint8_t id = sOrphanCleanupCursor;
+    if (!isOrphanCleanupCandidate(id)) { sOrphanCleanupCursor++; continue; }
+    bool ok = true;
+    const uint8_t n = clearTopologyDiscoveryForOTId(id, settings.mqtt.bLegacyMode,
+                                                    CSTR(settings.mqtt.sHaprefix),
+                                                    CSTR(settings.mqtt.sUniqueid),
+                                                    settings.mqtt.bSeparateSources, &ok);
+    sOrphanCleanupTopics += n;   // a retry empties the same topics again: a no-op on the broker
+    if (!ok) {
+      MQTTDebugTf(PSTR("[cleanup] OT ID %u failed, retry next tick\r\n"), id);
+      return true;
+    }
+    sOrphanCleanupIds++;
+    sOrphanCleanupCursor++;
+    MQTTDebugTf(PSTR("[cleanup] OT ID %u: %u retained configs cleared\r\n"), id, (unsigned)n);
+    return true;
+  }
+  sOrphanCleanupActive = false;
+  writeOrphanCleanupMarker();
+  MQTTDebugTf(PSTR("[cleanup] done: %u OT IDs, %u retained configs cleared\r\n"),
+              (unsigned)sOrphanCleanupIds, (unsigned)sOrphanCleanupTopics);
+  return false;
 }
 
 

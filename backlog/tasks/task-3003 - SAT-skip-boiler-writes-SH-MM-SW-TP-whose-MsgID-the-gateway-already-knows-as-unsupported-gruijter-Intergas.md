@@ -3,11 +3,11 @@ id: TASK-3003
 title: >-
   SAT: skip boiler writes (SH=, MM=, SW=, TP=) whose MsgID the gateway already
   knows as unsupported (gruijter, Intergas)
-status: In Review
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-21T12:41:00Z'
-updated_date: '2026-12-10T19:39:04Z'
+updated_date: '2026-12-17T09:43:36Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -43,4 +43,14 @@ gruijter, #alpha-testing 2026-11-21 (msg 1573678885206364363), beta.408, Interga
 2026-12-07 07:1x (otgw-dev): register entry 603 (OTGW-sat-decisions commit 2cc4bee, written by otgw-docs, relayed by the coordinator 07:09) records Robert's 2026-11-26 decision: it changes only the DISPLAY part of entry 252 (Unknown-DataID shown as unsupported, sat/sh_rejected true only for Data-Invalid); entry 370 stays; open in the entry: the gruijter capture check (AC3) and which topic HA/Homey read for 'unsupported'. This commit follows entry 603. Citation correction: on origin/dev the enum comment is at SATboilerFeed.h:82 and the rule line 'if (dataInvalid || unknownDataId) return SatShVerdict::Rejected' at :92 (I wrote :79 for the enum earlier; :79 is the enum declaration line). The submodule pointer to 2cc4bee goes through the coordinator's docs slot, not through this lane.
 
 2026-12-10 backlog audit (otgw-docs, read-only checks at origin/dev 8c44a9278, no new measurement): moved to In Review by the maintainer rule (Robert, interactive 20:13: "Audit all backlog "in progress" tasks, and check them off one by one. Force them to done if needed, you have my permission to evaluate the options, the optimal is that they move to done when the code has landed in dev branch and is in a build. If the AC require field testing then you are allowed to move them to in review. If they are on a remote or other branch move them there to the done if you can. If they are waiting for a local test, move tasks to review if they are more than 7 days old and waiting for something that we cannot control, or move them to done when the AC is not expected to be forfilled soon."). Code on dev (54955e300), first in beta.581; AC1 (Robert's decision) ticked. AC2 ticked as not applicable on the coordinator's instruction (register entry 603, by number only): no Sergeant D entry is needed before code; I did not re-read the entry in this audit. Open AC3 (host test red/green on the real SAT command path and a check on gruijter's next capture) needs field data. SAT behaviour untouched by this audit.
+
+Waiver AC3 (Robert, interactive 09:37): "Reden is, als de code geland is, en de bench resultaten uitblijven, maar de betas wel gepubliceerd. Dan bewijst de code in het veld het. Dan kan de taak afgesloten worden. Dit is een harde regel. Analyseer elke openstaande taak via deze regel, en zorg dat taken in progress en review hier mee afgestreept worden als dat nodig is. Verder Rond je taken af. Bench test = Host test." for "Host test on the real SAT command path red/green, and a check on gruijter's next capture"
+
+2026-12-17 (otgw-architect): closed under Rule of Robert 2026-12-17 09:37 (relayed by the coordinator): Display-only change by Robert's decision (entry 603 by number); real-code SAT test red on old, green on fix, in beta.581.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Closed 2026-12-17 under Robert's rule of 09:37 (landed code, published beta, bench test = host test). Code 54955e300, first published beta v2.0.0-beta.581. Host tests run this session by the otgw-architect analysis: tests/test_sat_max_tset.py: Ran 38 tests in 21.594s / OK (red on old: recorded: OTGW-field-data/_comms/3003_red.txt shows 3 failures (read), 3003_green.txt 'Ran 38 tests OK' (read)). Open ACs: AC3 waived (bench/field/build/decision AC, host test is the substitute). NOT shown: gruijter capture check not done (field observation). Which HA/Homey topic reads 'unsupported' stays open in entry 603 per notes. Follow-up: none. Analysis table: OTGW-field-data/_comms/rule_field_proves_code_2026-12-17.md.
+<!-- SECTION:FINAL_SUMMARY:END -->

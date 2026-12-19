@@ -74,8 +74,6 @@ Note: `mqttha.cfg` and the file-based discovery template approach have been reti
 |------|---------|
 | `pic16f88/gateway.hex` | PIC16F88 OpenTherm Gateway firmware (latest) |
 | `pic16f88/gateway.ver` | Version string for gateway.hex |
-| `pic16f88/gateway-4.3.hex` | PIC16F88 Gateway v4.3 (legacy) |
-| `pic16f88/gateway-4.3.ver` | Version string for gateway-4.3.hex |
 | `pic16f88/interface.hex` | Interface-only firmware (no gateway logic) |
 | `pic16f88/interface.ver` | Version string for interface.hex |
 | `pic16f88/diagnose.hex` | Diagnostic firmware for troubleshooting |

@@ -335,7 +335,18 @@ Waiver AC<N> (Robert, DM <id> | interactive HH:MM): "<his words>" for "<the waiv
 - `for "<...>"` is the text of the waived AC, or the option text he chose, 10 or more characters. Straight and curly double quotes both match.
 - One line per open AC. The risk that stays and the follow-up task id (or "none") go in the Final Summary next to the line; the
   Final Summary points at the waiver line instead of repeating it.
-- Without the line, the gate lists the AC numbers. Tick the AC with its evidence instead, or ask Robert for the waiver.
+- Without the line, the gate lists the AC numbers. Tick the AC with its evidence instead, or ask Robert for the waiver. A line that starts with `Waiver AC` but does not match the form is quoted back in the output (`line not accepted`; TASK-3497).
+
+**Superseded form (TASK-3497; Robert approved it narrowly as "A ja", DM 1583012354218532888).** For an AC that is met elsewhere, because the task was superseded or the work landed in another task or commit, one line replaces the waiver:
+
+```
+Superseded AC<N>: TASK-<id> | <reason, 10 or more characters>        or        Superseded AC<N>: <githash, 7 to 40 hex> | <reason>
+```
+
+- The replacement task must exist as a task file with status Done or In Review; a hash must be an ancestor of HEAD (`git merge-base --is-ancestor`). Otherwise the line is refused and quoted with the reason.
+- It records where the AC is met; it is not a waiver and has no quote of Robert. Use it only for superseded or landed-elsewhere tasks, never to skip evidence.
+- The gate prints `SUPERSEDED AC<N> by <ref>` in every mode, so the use shows in the commit output.
+- When every open AC of the task is superseded, the Final Summary must name each replacement (task id or hash), or the gate refuses.
 
 One half of an AC: when Robert waives only one half of an AC, the line names the AC by its integer, the waived half goes in the
 for-text (for example `for "the in-app GitHub button half of AC5"`), and the Final Summary says which half is met, with its

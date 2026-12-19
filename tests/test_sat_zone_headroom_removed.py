@@ -59,7 +59,7 @@ class Removed(unittest.TestCase):
     def test_i18n_packs_and_web_ui_rows_are_gone(self):
         js = read(FW + "data/v2.js")
         self.assertRegex(js, r"\['Zones', \['satzonecount', 'satzonetimeout'\]\]")
-        for lang in ("nl", "de", "el"):
+        for lang in ("nl", "de", "el", "it"):
             with self.subTest(lang=lang):
                 json.loads(read(f"i18n/{lang}.json"))   # still valid JSON after the line was removed
                 self.assertNotIn("satzoneheadroom", read(f"i18n/{lang}.json"))

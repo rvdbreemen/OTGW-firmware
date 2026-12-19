@@ -261,7 +261,7 @@ test('"What is sent": Tab stays inside, Esc closes and focus returns to the link
 test('the no-PSRAM card text is gone: rtel.no_psram is not in English or in any pack', () => {
   const src = fs.readFileSync(path.join(DATA, 'v2.js'), 'utf8');
   assert.ok(!/"no_psram": "Not available on this board: remote telemetry/.test(src), 'English has no rtel.no_psram');
-  for (const l of ['nl', 'de', 'el']) {
+  for (const l of ['nl', 'de', 'el', 'it']) {
     const v = JSON.parse(fs.readFileSync(new URL('../../i18n/' + l + '.json', import.meta.url), 'utf8')).rtel;
     assert.ok(v && !('no_psram' in v), l + ' has no rtel.no_psram');
   }

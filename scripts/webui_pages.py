@@ -95,19 +95,58 @@ def gzip_bytes(data):
     return gzip.compress(data, compresslevel=9, mtime=0)
 
 
+PACK_LIST = "packs.json"
+
+
+def read_pack_list(i18n_dir):
+    """TASK-3566 (ADR-362): i18n/packs.json names every language pack once, as
+    {"local": [...], "remote": [...]}. Local packs go into LittleFS; remote packs
+    are published on GitHub Pages by the release flow and fetched by the browser.
+    Returns (local, remote) as lists; a missing, malformed or inconsistent list
+    (a pack file not listed, a listed pack without its file, a pack listed twice)
+    raises ValueError so the build fails."""
+    i18n_dir = Path(i18n_dir)
+    path = i18n_dir / PACK_LIST
+    if not path.is_file():
+        raise ValueError(f"{PACK_LIST} is missing in {i18n_dir}: list every pack as local or remote")
+    listing = json.loads(path.read_text(encoding="utf-8"))
+    if not isinstance(listing, dict) or set(listing) != {"local", "remote"}:
+        raise ValueError(f'{PACK_LIST} must be {{"local": [...], "remote": [...]}}')
+    local, remote = listing["local"], listing["remote"]
+    if not all(isinstance(x, list) and all(isinstance(n, str) for n in x) for x in (local, remote)):
+        raise ValueError(f"{PACK_LIST}: local and remote must be lists of language codes")
+    listed = local + remote
+    if len(set(listed)) != len(listed):
+        raise ValueError(f"{PACK_LIST}: a language is listed twice")
+    files = {src.stem for src in i18n_dir.glob("*.json") if src.name != PACK_LIST}
+    if files != set(listed):
+        raise ValueError(f"{PACK_LIST} does not match the pack files: "
+                         f"not listed {sorted(files - set(listed))}, no file {sorted(set(listed) - files)}")
+    return local, remote
+
+
 def stage_i18n_packs(i18n_dir, staging_dir):
-    """TASK-1689 (ADR-221): gzip each language pack i18n/<lang>.json into
+    """TASK-1689 (ADR-221): gzip each local language pack i18n/<lang>.json into
     staging_dir/i18n/<lang>.json.gz; the firmware serves it with
-    Content-Encoding: gzip. A pack that is not a JSON object fails the build.
-    Returns {staged name: size}; an absent i18n_dir stages nothing."""
+    Content-Encoding: gzip. TASK-3566 (ADR-362): only the packs listed as local
+    in i18n/packs.json are staged; remote packs stay out of LittleFS. A pack that
+    is not a JSON object fails the build. Returns {staged name: size}; an absent
+    i18n_dir stages nothing."""
     i18n_dir, staged = Path(i18n_dir), {}
     if not i18n_dir.is_dir():
         return staged
-    for src in sorted(i18n_dir.glob("*.json")):
-        raw = src.read_bytes().replace(b"\r\n", b"\n")
-        if not isinstance(json.loads(raw.decode("utf-8")), dict):
-            raise ValueError(f"{src.name}: a language pack must be a JSON object")
-        name = f"i18n/{src.name}.gz"
+    local, remote = read_pack_list(i18n_dir)
+    for lang in local + remote:
+        raw = (i18n_dir / f"{lang}.json").read_bytes().replace(b"\r\n", b"\n")
+        try:
+            pack = json.loads(raw.decode("utf-8"))
+        except ValueError as exc:
+            raise ValueError(f"{lang}.json: {exc}") from exc
+        if not isinstance(pack, dict):
+            raise ValueError(f"{lang}.json: a language pack must be a JSON object")
+    for lang in sorted(local):
+        raw = (i18n_dir / f"{lang}.json").read_bytes().replace(b"\r\n", b"\n")
+        name = f"i18n/{lang}.json.gz"
         out = Path(staging_dir) / name
         out.parent.mkdir(parents=True, exist_ok=True)
         data = gzip_bytes(raw)

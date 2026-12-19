@@ -8,11 +8,12 @@ status: To Do
 assignee:
   - '@claude'
 created_date: '2026-11-09T21:51:00Z'
-updated_date: '2026-11-29T07:15:00Z'
+updated_date: '2026-12-19T14:02:40Z'
 labels:
   - sat
   - pic
   - opentherm
+milestone: 2.1.0
 dependencies: []
 priority: medium
 ordinal: 863000
@@ -49,4 +50,6 @@ Not measured on a PIC bench with such a thermostat. Related TASK-1759, TASK-1412
 2026-11-17 ba: AC2 is settled for MsgID 28 by entry 296 (Sergeant D, 2026-11-10, Settled): on a PIC board whose thermostat asks only supported IDs, MsgID 28 does not come and SAT keeps the flow + offset fallback (entries 135, 149, 151); PM=28 every 30 s stays (TASK-1759 part C). For PM=25 (entry 276, the start-up flood of entries 45/151) the same slot limit applies and no entry decides anything different; read as: PM=25 is tried, and without a free slot SAT keeps its fallback (the same reading as 296); not asked separately. AC3: docs/sat/firmware-sat-spec.md now states the limit under the PIC path (gateway.asm 6.6 CreateRequest :2387-2402, SendAltRequest :2404-2414), with tjfs's thermostat IDs and the OT-Direct contrast (ADR-224); the entries themselves are not rewritten (they never are). AC1 (bench or tester capture) stays open: the bench Classic has no thermostat. No code needed.
 
 2026-11-29 otgw-docs: status set back from In Progress to To Do. The 2026-11-15 coordinator note says the task stays in To Do until a field capture exists (AC1 cannot be benched: no thermostat on a PIC unit); no capture has arrived and no AC is ticked. Nothing else changed, AC2 and AC3 notes above stay as written (AC2 read as settled by entry 296, AC3 docs state the limit).
+
+Milestone set by Robert, interactive CLI, before 15:01 (table 'Milestones' answered 'Ja, zo toepassen')
 <!-- SECTION:NOTES:END -->

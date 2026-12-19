@@ -43,6 +43,9 @@ def export(rev, out):
     led = [slice_by_anchor(ino, a) for a in (
         r"^static bool _led_state\[2\]", r"^static bool _ledsInitDone", r"^static inline uint8_t _ledIdx",
         r"^static void _ensureLEDsInit\(\)", r"^void setLed\(uint8_t led, uint8_t status\) \{")]
+    # TASK-3531 added _ledPinValid() (a board without status LEDs); slice it when the revision has it (TASK-3572).
+    if re.search(r"^static inline bool _ledPinValid\(", "\n".join(ino), re.M):
+        led.insert(3, slice_by_anchor(ino, r"^static inline bool _ledPinValid\("))
     (out / "led_ledc.inc").write_text("\n\n".join(led) + "\n", encoding="utf-8")
     (out / "led_plain.inc").write_text(slice_by_anchor(ino, r"^void setLed\(uint8_t led, uint8_t status\)\{") + "\n",
                                        encoding="utf-8")

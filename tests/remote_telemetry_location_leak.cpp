@@ -138,6 +138,11 @@ static rtel::Slot *remoteTelemetrySlots = &remoteTelemetrySlot0;
 static int remoteTelemetrySlotCount = 1;
 static volatile uint64_t remoteTelemetrySendingSeq = 0;
 static uint32_t remoteTelemetryEvictedRecords = 0;
+// ADR-315 (lane ring): the real recorder text closes a record into a staging slot and counts records lost, as in tests/remote_telemetry_ram_text_real.cpp.
+static uint8_t remoteTelemetryStageBuf[rtel::REC_MAX_BYTES];
+static rtel::Slot remoteTelemetryStage[1] = {{remoteTelemetryStageBuf}};
+static int remoteTelemetryStageCount = 1;
+static uint32_t remoteTelemetryRecordLossPending = 0;
 static uint64_t remoteTelemetrySeqNext = 0;
 static uint32_t remoteTelemetryDroppedItems = 0, remoteTelemetryDroppedRecords = 0;
 

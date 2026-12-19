@@ -1235,10 +1235,12 @@ static bool     _pwm_waitingForFlame       = false;
 static float    _pwm_flameOffHoldSetpoint  = 0.0f;
 static uint32_t _pwm_lastOffTimeMs         = 1;    // Last PWM off-phase duration (ms); 0 = saturation (duty wants continuous ON). Read by the off_time==0 saturation guard.
 static bool     _pwm_atMaxDuty             = false; // TASK-1581: the last schedule pass was duty range 5 (the maximum duty); read by satPwmInMaxDutyRange()
-static bool     _pwm_mmRelease             = false; // TASK-2992 (entries 436/440): range 5 with the raw duty above 1.03; read by satPwmAtMaxDuty() (MM=T)
+static bool     _pwm_mmRelease             = false; // TASK-2992 (entries 436/440): range 5 with the raw duty above 1.03; read only by satPwmAtMaxDuty(), which has no caller since TASK-3143 (entry 505: no MM=T in PWM)
 static bool     _pwm_idle                  = true; // thermo-nova PWMStatus.IDLE: no ON/OFF phase since the last reset (pwm.py:92, :122-128, :179-180). Read by the cycle classifier (classifier.py:28-29, TASK-1387).
-// TASK-1581: PWM mode with the duty in range 5 (the maximum): SAT sends MM=T instead of its own MM= (entries 242, 243);
+// TASK-1581: PWM mode with the duty in range 5 (the maximum): SAT sent MM=T instead of its own MM= (entries 242, 243);
 // TASK-2992 (entries 436/440): only while the raw duty is above SAT_PWM_MM_RELEASE_DUTY (1.03).
+// TASK-3143 (entry 505) ended MM=T in PWM: this helper has no caller and satComputeMM() never returns SAT_MM_T; MM=T is sent only
+// in the hand-back (satSendRelease). Kept as the record of the old rule (TASK-3513).
 static bool satPwmAtMaxDuty() { return state.sat.eControlMode == SAT_MODE_PWM && _pwm_mmRelease; }
 // PWM mode with the duty in range 5 (continuous ON, off time 0), whatever the MM release: the diagnostics' "at the maximum".
 static bool satPwmInMaxDutyRange() { return state.sat.eControlMode == SAT_MODE_PWM && _pwm_atMaxDuty; }
@@ -1283,6 +1285,42 @@ static float satPwmFlameOffHold(float maxSetpoint)
   if (cs < satGetColdSetpoint()) cs = satGetColdSetpoint();  // floor at the cold setpoint (28.2 rad / 22 floor): a cold start never sends a setpoint below it (TASK-891.2; Sergeant D 2026-10-23)
   if (cs > maxSetpoint) cs = maxSetpoint;
   return cs;
+}
+
+// TASK-3269 (Sergeant D entries 561, 595, 596, 640; entry 619 for the continuous start): the lowest control setpoint SAT sends to light the
+// flame is the higher of the cold-setpoint floor of satPwmFlameOffHold() and the user's minimum start setpoint (max() reading, entry 640), so
+// the user value can only raise it and the default 22 changes nothing. It is applied ONLY at the pre-flame call sites (!satIsFlameOn()), never
+// inside satPwmFlameOffHold(): that function is called again after the flame lit (no-return boiler, the hold window) and the stored hold stays
+// the unfloored one, so the floor ends at flame-on (entry 596) and the old hold goes on for fModSupDelay (entry 619). The ceiling stays the
+// maximum setpoint (the caller's clamp and satEffectiveMaxSetpoint() at send time).
+static float satMinStartFloor(float cs, float maxSetpoint)
+{
+  const float user = settings.sat.fMinStartSetpoint;
+  if (cs < user) cs = user;
+  if (cs > maxSetpoint) cs = maxSetpoint;
+  return cs;
+}
+
+// TASK-3269 (Sergeant D entry 672, Q-MINSP3 answered A, 2026-12-16): the three pre-flame branches WITHOUT a start hold get the same floor as the
+// hold paths: the higher of the cold setpoint and the user's minimum start setpoint (entries 640, 561). They are: PWM idle without a flow
+// temperature (satApplyPWM, hands over to the continuous setpoint), the PWM ON phase with overshoot protection off (keeps the previous CS), and
+// continuous mode with overshoot protection off. Unlike satMinStartFloor() the value coming in is a request or a previous CS that can lie below the
+// cold setpoint, so the cold setpoint is part of the floor, and the floor only ever RAISES the value (a CS above the ceiling is left to the
+// caller's clamp). It is applied only while the flame is off, with heating wanted and no hot water, so the cold cutoff (CS 10), the PWM OFF
+// phase (CS 10) and hot water are never lifted (entries 12, 596, AC3). The two no-return start-up situations (entry 263, PWM ON start and the
+// same in continuous mode) get the same floor since TASK-3563 (entry 680, a coordinator decision under the 24 h rule, open to Sergeant D's
+// correction): the previous CS (PWM) or the request (continuous) is lifted to it when it lies below the cold setpoint or the user value.
+// The floor ends at flame-on (entry 596): the value BEFORE the lift is kept in _sat_carryUnfloored and the tick stores THAT as the previous CS, so
+// the floor is not carried into the flame-on ticks that keep or clamp against the previous CS. 0 = nothing was lifted this call.
+static float _sat_carryUnfloored = 0.0f;
+static float satPreFlameCarryFloor(float cs, float maxSetpoint)
+{
+  float floorCs = satGetColdSetpoint();
+  if (floorCs < settings.sat.fMinStartSetpoint) floorCs = settings.sat.fMinStartSetpoint;
+  if (floorCs > maxSetpoint) floorCs = maxSetpoint;
+  if (cs >= floorCs) return cs;
+  _sat_carryUnfloored = cs;
+  return floorCs;
 }
 
 // Modulation-suppression setpoint of the PWM ON phase after the hold: the latest flow temperature minus fModSupOffset,
@@ -1718,10 +1756,14 @@ static bool satPwmDrivesSetpoint(float pidOutput)
 static float satApplyPWM(float pidOutput, bool scheduleDone = false)
 {
   state.sat.bModSuppressed = false;   // true only on the last return below: the PWM ON phase that suppresses modulation (entry 267, Q-TW-2)
+  _sat_carryUnfloored = 0.0f;         // TASK-3269: set again by satPreFlameCarryFloor() when it lifts a value
   const float prevCS = (_sat_lastControlCS > SAT_MIN_SETPOINT) ? _sat_lastControlCS : pidOutput;
   if (!scheduleDone) satPwmSchedule(pidOutput);
   if (satGetFlowTemp() <= 0.0f) {
-    return satApplyContinuous(pidOutput, _sat_lastControlCS);   // PWM idle without a flow temperature (heating_control.py:149-150)
+    const float contCS = satApplyContinuous(pidOutput, _sat_lastControlCS);   // PWM idle without a flow temperature (heating_control.py:149-150)
+    // TASK-3269 (entry 672): before the flame, with heating wanted and no hot water, the same pre-flame floor as the hold paths
+    if (!state.sat.bDhwActive && pidOutput > satColdThreshold() && !satIsFlameOn()) return satPreFlameCarryFloor(contCS, satGetMaxSetpoint());
+    return contCS;
   }
   if (state.sat.bDhwActive || pidOutput <= satColdThreshold()) {
     return prevCS;
@@ -1732,15 +1774,17 @@ static float satApplyPWM(float pidOutput, bool scheduleDone = false)
   }
   // Without overshoot protection the ON phase has no override (no ignition hold, no suppression): it keeps the previous CS, as
   // thermo-nova does (heating_control.py:385). After an OFF phase prevCS is the requested setpoint (the 10 is not kept).
-  if (!settings.sat.bOvershootProtection) return prevCS;
+  // TASK-3269 (entry 672): before the flame lights this keep-the-previous-CS branch gets the pre-flame floor too; after flame-on it keeps prevCS.
+  if (!settings.sat.bOvershootProtection) return satIsFlameOn() ? prevCS : satPreFlameCarryFloor(prevCS, satGetMaxSetpoint());
   const float maxSetpoint = satGetMaxSetpoint();
   if (!satIsFlameOn()) {                                          // waiting for ignition (also the ON-start tick)
     // No-return start-up window (TASK-1412.12, entry 263): the return temperature is not known yet (no MsgID 28 answer this boot, no
     // board reading) and the boiler does not count as a no-return boiler yet (satNoReturnTemp(): 5 minutes, or a confirmed
     // Unknown-DataID). The hold keeps the previous CS, as thermo-nova (heating_control.py:392-395: no return temperature, return).
-    if (satGetReturnTemp() <= 0.0f && !satNoReturnTemp()) return prevCS;
+    // TASK-3563 (entry 680): the flame is off here, so the previous CS is lifted to the pre-flame floor when it lies below it (entry 263 otherwise intact).
+    if (satGetReturnTemp() <= 0.0f && !satNoReturnTemp()) return satPreFlameCarryFloor(prevCS, satGetMaxSetpoint());
     _pwm_flameOffHoldSetpoint = satPwmFlameOffHold(maxSetpoint);
-    return _pwm_flameOffHoldSetpoint;
+    return satMinStartFloor(_pwm_flameOffHoldSetpoint, maxSetpoint);   // TASK-3269: pre-flame floor; the stored hold stays unfloored
   }
   if (!satPwmHoldElapsed()) {                                     // flame lit, inside the fModSupDelay hold
     if (_pwm_flameOffHoldSetpoint <= 0.0f) return prevCS;
@@ -1849,6 +1893,9 @@ static void satSetControlMode(SATControlMode m)
 static void satSavePwmEnabled(bool enabled);   // defined with the PWM flag below; the pause saves the flag itself (TASK-3260 L1)
 static void satPwmPauseOnHeaterOff(bool handBack = false)
 {
+  // TASK-3311 (entry 604): the 10 C this heating-off tick writes into fFinalSetpoint is not a control error; the cycle tail leaves those
+  // seconds out (SATcycles.ino _cycleTailSample()). Cleared by the first tick that writes a real control setpoint again.
+  state.sat.bHeatingOff = true;
   if (state.sat.eControlMode == SAT_MODE_PWM) {
     if (!_pwm_paused) {
       _pwm_paused = true;
@@ -2627,12 +2674,14 @@ static float satApplyContinuous(float pidOutput, float previousCS)
 // PWM only (:224-225); in continuous mode with the flame off it sends the request (:476-482): a deliberate deviation.
 static float satContinuousSetpoint(float pidOutput, float previousCS)
 {
+  _sat_carryUnfloored = 0.0f;         // TASK-3269: set again by satPreFlameCarryFloor() when it lifts a value
   const bool startRule = settings.sat.bOvershootProtection && !state.sat.bDhwActive && pidOutput > satColdThreshold();
   if (startRule && !satIsFlameOn()) {
     // No return temperature yet at boot and not (yet) a no-return boiler: no hold, as the PWM start (it keeps the previous CS)
-    if (satGetReturnTemp() <= 0.0f && !satNoReturnTemp()) { _sat_contFlameOffHold = 0.0f; return satApplyContinuous(pidOutput, previousCS); }
+    // TASK-3563 (entry 680): flame off, heating wanted, no hot water: the pre-flame floor (cold setpoint, user minimum start) also acts here.
+    if (satGetReturnTemp() <= 0.0f && !satNoReturnTemp()) { _sat_contFlameOffHold = 0.0f; return satPreFlameCarryFloor(satApplyContinuous(pidOutput, previousCS), satGetMaxSetpoint()); }
     _sat_contFlameOffHold = satPwmFlameOffHold(satGetMaxSetpoint());
-    return _sat_contFlameOffHold;
+    return satMinStartFloor(_sat_contFlameOffHold, satGetMaxSetpoint());   // TASK-3269 (entry 619): the continuous start hold before the flame
   }
   const uint32_t sinceOn = (uint32_t)(millis() - _sat_chFlameOnMs);
   if (startRule && _sat_chFlameOnMs != 0 && sinceOn < (uint32_t)(settings.sat.fModSupDelay * 1000.0f)) {
@@ -2647,6 +2696,10 @@ static float satContinuousSetpoint(float pidOutput, float previousCS)
       return (pidOutput > follow) ? pidOutput : follow;
     }
   }
+  // TASK-3269 (entry 672): continuous mode with overshoot protection off has no start rule and no hold; before the flame, with heating wanted and no
+  // hot water, it gets the same pre-flame floor as the hold paths. With protection on and no return temperature (entry 263) the floor comes from TASK-3563 above.
+  if (!settings.sat.bOvershootProtection && !state.sat.bDhwActive && pidOutput > satColdThreshold() && !satIsFlameOn())
+    return satPreFlameCarryFloor(satApplyContinuous(pidOutput, previousCS), satGetMaxSetpoint());
   return satApplyContinuous(pidOutput, previousCS);
 }
 
@@ -4413,6 +4466,7 @@ void satDisable(bool persistPid, bool keepPwm)
   _sat_thermalSafeActive = false;
   state.sat.bActive = false;
   state.sat.fFinalSetpoint = 0.0f;
+  state.sat.bHeatingOff = false;       // TASK-3311: no control setpoint, no marker
   satResetControlState();              // zone integrals too (thermo-nova HVAC OFF, climate.py:583), applied on the loop task: satDisable() also runs on the async_tcp task (updateSetting)
   satPidReset();
   if (persistPid) satSavePidState();   // Persist zeros after reset so next boot cold-starts (AC #5)
@@ -4940,6 +4994,9 @@ struct SatStatusSnap {
 };
 
 static const char* satTuneReasonName(uint8_t r);   // TASK-1881: defined in the satCurveTune block below
+static const SatTuneStep& satTuneHistAt(const SatTuneHist& h, uint8_t i);   // TASK-3508: defined in the satCurveTune block below
+static void satTuneHistFormat(const SatTuneHist& h, char* out, size_t n);       // TASK-3508
+static float satTuneConfidence(const SatTuneHist& h, float& settled, float& stable);   // TASK-3518
 
 // TASK-3277: the largest free block /api/v2/sat/status needs to start: the per-response snapshot SatStatusSnap (2640 B, DWARF of the
 // beta.550 image; the whole OTGWState copy is 2320 B of it) plus the chunked response object and one ~1.4 KB TCP window. Estimated need
@@ -5173,6 +5230,7 @@ void satSendStatusJSON()
     je.field(F("window_detection"),     settings.sat.bWindowDetection);
     je.field(F("push_setpoint"),        settings.sat.bPushSetpoint);
     je.field(F("flame_off_offset"),     settings.sat.fFlameOffOffset);
+    je.field(F("min_start_setpoint"),   settings.sat.fMinStartSetpoint);   // TASK-3269 (entry 561)
     je.field(F("overshoot_protection"),  settings.sat.bOvershootProtection);
     je.field(F("follow_thermostat"),    settings.sat.bFollowThermostat);
     je.field(F("curve_self_tune"),      settings.sat.bCurveSelfTune);   // TASK-1525
@@ -5190,6 +5248,31 @@ void satSendStatusJSON()
       je.field(F("days_with_data"),     (uint32_t)tp.advDays);
       je.field(F("coeff"),             tp.advState == SATA_OK ? tp.advCoeff : NAN, 2);   // null unless ok
       je.endObject();
+      { // TASK-3508: step history, diagnostics only (the decision never reads it); oldest step first
+        const SatTuneHist& sh = tp.hist;
+        je.beginObject(F("steps"));
+        je.field(F("count"),      (uint32_t)sh.steps);
+        je.field(F("run"),        (int32_t)sh.run);          // +k: the last k steps were raises, -k: lowers, 0: none or manual change since
+        je.field(F("sign_flips"), (uint32_t)sh.flips);
+        { float st = 0.0f, sb = 0.0f; const float conf = satTuneConfidence(sh, st, sb);   // TASK-3518
+          je.field(F("band_hours"), (uint32_t)sh.bandHours);
+          je.field(F("settled"),    st, 2);
+          je.field(F("stable"),     sb, 2);
+          je.field(F("confidence"), conf, 2); }
+        je.beginArray(F("history"));
+        for (uint8_t i = 0; i < sh.n; i++) {
+          const SatTuneStep& st = satTuneHistAt(sh, i);
+          je.beginObject();
+          if (st.at) je.field(F("at"), (uint32_t)st.at); else je.field(F("at"), NAN, 0);   // null: no clock at that step
+          je.field(F("old"),  (float)st.oldC100 / 100.0f, 2);
+          je.field(F("new"),  (float)st.newC100 / 100.0f, 2);
+          je.field(F("step"), ((float)st.newC100 - (float)st.oldC100) / 100.0f, 2);
+          je.field(F("dir"),  st.newC100 > st.oldC100 ? "raise" : "lower");
+          je.endObject();
+        }
+        je.endArray();
+        je.endObject();
+      }
       je.beginObject(F("excluded_hours"));
       for (uint8_t r = SATT_NONE + 1; r < SATT_COUNT; r++) je.field(satTuneReasonName(r), tp.exclHours[r]);
       je.endObject();
@@ -5507,6 +5590,7 @@ void satPublishMQTT()
   static SATShadowF s_dhw_setpoint, s_max_setpoint, s_requested_setpoint, s_consumption, s_consumption_dhw;
   static SATShadowF s_heating_curve_coeff;
   static SATShadowF s_flame_off_offset, s_flow_offset, s_mod_sup_delay, s_mod_sup_offset;
+  static SATShadowF s_min_start_setpoint;   // TASK-3269
   static SATShadowF s_boiler_capacity, s_dhw_capacity, s_boiler_rated_kw, s_boiler_efficiency;
   static SATShadowF s_summer_threshold, s_target_temp_step;
   static SATShadowF s_min_pressure, s_max_pressure, s_max_pressure_drop;
@@ -5781,6 +5865,23 @@ void satPublishMQTT()
       publishIfChangedI(F("sat/curve_tune/advice_7d/days_with_data"), (int32_t)tp.advDays, s_ct_adv_days, false);
       if (tp.advState == SATA_OK) publishIfChangedF(F("sat/curve_tune/advice_7d/coeff"), tp.advCoeff, s_ct_adv_coeff, 0.01f, 2, false);
     }
+    {   // TASK-3508: step history, diagnostics only. Flat counters on change; the history as one JSON text (same text as the file)
+      static SATShadowI s_ct_steps, s_ct_run, s_ct_flips;
+      static uint32_t s_ct_hist_hb = 0;
+      bool histChanged = publishIfChangedI(F("sat/curve_tune/steps/count"),      (int32_t)tp.hist.steps, s_ct_steps, false);
+      histChanged |= publishIfChangedI(F("sat/curve_tune/steps/run"),        (int32_t)tp.hist.run,   s_ct_run,   false);
+      histChanged |= publishIfChangedI(F("sat/curve_tune/steps/sign_flips"), (int32_t)tp.hist.flips, s_ct_flips, false);
+      {   // TASK-3518: confidence (diagnostics only)
+        static SATShadowF s_ct_conf;
+        float st = 0.0f, sb = 0.0f;
+        histChanged |= publishIfChangedF(F("sat/curve_tune/steps/confidence"), satTuneConfidence(tp.hist, st, sb), s_ct_conf, 0.005f, 2, false);
+      }
+      SatTuneHistBufLock lk;
+      if (lk.locked) {
+        satTuneHistFormat(tp.hist, _sat_tuneHistBuf, sizeof(_sat_tuneHistBuf));
+        publishJsonAttrIfChanged(F("sat/curve_tune/steps/history"), _sat_tuneHistBuf, s_ct_hist_hb, histChanged, false);
+      }
+    }
     char topic[56];
     for (uint8_t r = SATT_NONE + 1; r < SATT_COUNT; r++) {
       snprintf_P(topic, sizeof(topic), PSTR("sat/curve_tune/excluded_hours/%s"), satTuneReasonName(r));
@@ -6002,6 +6103,7 @@ void satPublishMQTT()
   publishIfChangedI(F("sat/control_interval"),    (int32_t)settings.sat.iControlInterval, s_control_interval, true);
   publishIfChangedI(F("sat/max_modulation"),      (int32_t)settings.sat.iMaxRelModulation, s_max_modulation, true);
   publishIfChangedF(F("sat/flame_off_offset"),    settings.sat.fFlameOffOffset,    s_flame_off_offset,    SAT_EPS_TEMP_COARSE, 1, true);
+  publishIfChangedF(F("sat/min_start_setpoint"),  settings.sat.fMinStartSetpoint,  s_min_start_setpoint,  SAT_EPS_TEMP_COARSE, 1, true);   // TASK-3269
   publishIfChangedF(F("sat/flow_offset"),         settings.sat.fFlowOffset,        s_flow_offset,         SAT_EPS_TEMP_COARSE, 1, true);
   publishIfChangedF(F("sat/mod_sup_delay"),       settings.sat.fModSupDelay,       s_mod_sup_delay,       SAT_EPS_TEMP_COARSE, 1, true);
   publishIfChangedF(F("sat/mod_sup_offset"),      settings.sat.fModSupOffset,      s_mod_sup_offset,      SAT_EPS_TEMP_COARSE, 1, true);
@@ -7359,7 +7461,7 @@ static void satTuneFormat(const SatTune& t, float coeff, char* out, size_t n)
 
 static bool satTuneJsonNum(const char* json, const char* key, double& v)
 {
-  char pat[12];
+  char pat[16];   // TASK-3508: room for the longest key, "sign_flips" ("\"sign_flips\":" is 13 characters); 12 cut it off
   snprintf_P(pat, sizeof(pat), PSTR("\"%s\":"), key);
   const char* p = strstr(json, pat);
   if (!p) return false;
@@ -7508,6 +7610,117 @@ static bool satAdviceParse(const char* json, SatAdvice& a)
   a = b;
   return true;
 }
+
+// TASK-3508: step history (diagnostics only; nothing in the decision reads it).
+static void satTuneHistClear(SatTuneHist& h)
+{
+  memset(&h, 0, sizeof(h));
+}
+
+// One step the tuner applied. Coefficients are the values before and after (the tuner rounds them to 2 decimals).
+static void satTuneHistAdd(SatTuneHist& h, uint32_t at, float oldC, float newC)
+{
+  const int8_t sgn = (newC > oldC) ? 1 : -1;
+  if (h.lastSign != 0 && h.lastSign != sgn && h.flips < 0xFFFFu) h.flips++;
+  if (h.run != 0 && (h.run > 0) == (sgn > 0)) { if (h.run > -127 && h.run < 127) h.run = (int8_t)(h.run + sgn); }
+  else h.run = sgn;
+  h.lastSign = sgn;
+  if (h.steps < 0xFFFFu) h.steps++;
+  h.bandHours = 0;   // TASK-3518: the coefficient moved, settledness starts again
+  SatTuneStep& s = h.s[h.head];
+  s.at = at;
+  s.oldC100 = (uint16_t)floorf(oldC * 100.0f + 0.5f);
+  s.newC100 = (uint16_t)floorf(newC * 100.0f + 0.5f);
+  h.head = (uint8_t)((h.head + 1) % SAT_CT_HIST_N);
+  if (h.n < SAT_CT_HIST_N) h.n++;
+}
+
+// A manual coefficient change ends the run of same-direction steps; it is not a step and not a flip.
+static void satTuneHistBreak(SatTuneHist& h)
+{
+  h.run = 0;
+  h.bandHours = 0;   // TASK-3518
+}
+
+// TASK-3518: one counted-hour decision held inside the band (reason inside_band).
+static void satTuneHistNoteBandHour(SatTuneHist& h)
+{
+  if (h.bandHours < 0xFFFFu) h.bandHours++;
+}
+
+// TASK-3518: confidence 0..1 = settled x stable (SATcurveTune.h). Diagnostics only.
+static float satTuneConfidence(const SatTuneHist& h, float& settled, float& stable)
+{
+  settled = (float)h.bandHours / (float)SAT_CT_CONF_HOURS;
+  if (settled > 1.0f) settled = 1.0f;
+  const uint8_t k = (h.n < SAT_CT_CONF_STEPS) ? h.n : (uint8_t)SAT_CT_CONF_STEPS;
+  uint8_t flips = 0;
+  for (uint8_t i = 1; i < k; i++) {
+    const SatTuneStep& a = h.s[(h.head + SAT_CT_HIST_N - k + i - 1) % SAT_CT_HIST_N];
+    const SatTuneStep& b = h.s[(h.head + SAT_CT_HIST_N - k + i) % SAT_CT_HIST_N];
+    if ((a.newC100 > a.oldC100) != (b.newC100 > b.oldC100)) flips++;
+  }
+  stable = (k >= 2) ? 1.0f - (float)flips / (float)(k - 1) : 1.0f;
+  return settled * stable;
+}
+
+// The i-th step, oldest first (i < h.n).
+static const SatTuneStep& satTuneHistAt(const SatTuneHist& h, uint8_t i)
+{
+  return h.s[(h.head + SAT_CT_HIST_N - h.n + i) % SAT_CT_HIST_N];
+}
+
+// One JSON text for the file and the MQTT topic: {"v":1,"steps":S,"run":R,"sign_flips":F,"last_sign":L,"history":[[at,old,new],...]},
+// oldest step first, coefficients with 2 decimals, at = Unix time (0 = no clock).
+static void satTuneHistFormat(const SatTuneHist& h, char* out, size_t n)
+{
+  float st = 0.0f, sb = 0.0f;
+  const float conf = satTuneConfidence(h, st, sb);
+  int pos = snprintf_P(out, n, PSTR("{\"v\":%u,\"steps\":%u,\"run\":%d,\"sign_flips\":%u,\"last_sign\":%d,\"band_hours\":%u,\"confidence\":%.2f,\"history\":["),
+                       (unsigned)SAT_CT_HIST_VERSION, (unsigned)h.steps, (int)h.run, (unsigned)h.flips, (int)h.lastSign,
+                       (unsigned)h.bandHours, (double)conf);
+  for (uint8_t i = 0; i < h.n && pos > 0 && (size_t)pos < n; i++) {
+    const SatTuneStep& s = satTuneHistAt(h, i);
+    pos += snprintf_P(out + pos, n - (size_t)pos, PSTR("%s[%lu,%u.%02u,%u.%02u]"), i ? "," : "", (unsigned long)s.at,
+                      (unsigned)(s.oldC100 / 100u), (unsigned)(s.oldC100 % 100u), (unsigned)(s.newC100 / 100u), (unsigned)(s.newC100 % 100u));
+  }
+  if (pos > 0 && (size_t)pos < n) snprintf_P(out + pos, n - (size_t)pos, PSTR("]}"));
+}
+
+// Restore from the file text; false (and an empty history) on a wrong version, a value out of range or a malformed list.
+static bool satTuneHistParse(const char* json, SatTuneHist& h)
+{
+  satTuneHistClear(h);
+  double v = 0, st = 0, r = 0, fl = 0, ls = 0, bh = 0;
+  if (!satTuneJsonNum(json, "v", v) || (int)v != SAT_CT_HIST_VERSION) return false;
+  if (!satTuneJsonNum(json, "steps", st) || !satTuneJsonNum(json, "run", r) || !satTuneJsonNum(json, "sign_flips", fl) ||
+      !satTuneJsonNum(json, "last_sign", ls) || !satTuneJsonNum(json, "band_hours", bh)) return false;
+  if (bh < 0 || bh > 65535) return false;
+  if (st < 0 || st > 65535 || fl < 0 || fl > 65535 || r < -127 || r > 127 || ls < -1 || ls > 1) return false;
+  const char* p = strstr(json, "\"history\":[");
+  if (!p) return false;
+  p += 11;
+  SatTuneHist b; satTuneHistClear(b);
+  while (*p == '[' || *p == ',') {
+    if (*p == ',') { p++; continue; }
+    char* e = nullptr;
+    const double at = strtod(p + 1, &e);  if (!e || *e != ',') return false;
+    const double oc = strtod(e + 1, &e);  if (!e || *e != ',') return false;
+    const double nc = strtod(e + 1, &e);  if (!e || *e != ']') return false;
+    if (at < 0 || at > 4294967295.0 || oc < SAT_CT_COEFF_MIN - 0.005 || oc > SAT_CT_COEFF_MAX + 0.005 ||
+        nc < SAT_CT_COEFF_MIN - 0.005 || nc > SAT_CT_COEFF_MAX + 0.005 || b.n >= SAT_CT_HIST_N) return false;
+    SatTuneStep& s = b.s[b.n++];
+    s.at = (uint32_t)at;
+    s.oldC100 = (uint16_t)floor(oc * 100.0 + 0.5);
+    s.newC100 = (uint16_t)floor(nc * 100.0 + 0.5);
+    p = e + 1;
+  }
+  if (*p != ']') return false;
+  b.head = (uint8_t)(b.n % SAT_CT_HIST_N);
+  b.steps = (uint16_t)st; b.run = (int8_t)r; b.flips = (uint16_t)fl; b.lastSign = (int8_t)ls; b.bandHours = (uint16_t)bh;
+  h = b;
+  return true;
+}
 // --- satCurveTune end (pure)
 
 // TASK-3163 (ADR-310): the 7-day advice around the pure block; defined after the glue block (clock, flash), stubbed by the host test.
@@ -7538,6 +7751,35 @@ static void satTuneFileRemove()
   if (LittleFS.exists(FPSTR(SAT_CT_FILE))) LittleFS.remove(FPSTR(SAT_CT_FILE));
 }
 
+// TASK-3508: the step history file and the wall clock of a step. Outside the extracted blocks: the host test stubs these.
+static const char SAT_CT_HIST_FILE[] PROGMEM = "/sat_tune_steps.json";
+static bool satTuneHistFileRead(char* buf, size_t n)
+{
+  File f = LittleFS.open(FPSTR(SAT_CT_HIST_FILE), "r");
+  if (!f) return false;
+  size_t len = f.readBytes(buf, n - 1);
+  buf[len] = 0;
+  f.close();
+  return true;
+}
+static void satTuneHistFileWrite(const char* json)
+{
+  File f = LittleFS.open(FPSTR(SAT_CT_HIST_FILE), "w");
+  if (!f) return;
+  f.print(json);
+  f.close();
+}
+// Unix time now, 0 while the clock is not set.
+static uint32_t satTuneNowEpoch()
+{
+  if (!isNTPtimeSet()) return 0;
+  const time_t ts = time(nullptr);
+  struct tm lt;
+  localtime_r(&ts, &lt);
+  if (lt.tm_year < 120) return 0;   // before 2020: the clock is not set
+  return (uint32_t)ts;
+}
+
 // --- satCurveTune glue begin (settings, state, logging; tests/test_sat_curve_selftune.py compiles it against stubs)
 static SatTune  _sat_tune;
 static volatile bool _sat_tuneRunning = false;
@@ -7550,6 +7792,14 @@ static volatile bool _sat_tuneApplying = false;
 static bool     _sat_tuneBootRestoreTried = false;   // the window is read from flash once per boot
 static bool     _sat_tuneSim         = false;        // settings.sat.bSimulation when the tuner started
 static volatile bool _sat_tuneManualPending = false;  // set from any task (REST, MQTT), applied by satCurveTuneService() on the loop task
+// TASK-3518: set while the tuner is off (self-tune or SAT off). Off means off: nothing of the tuner runs, the step history is
+// not read or written. When the tuner starts again the settled count starts over, like the window, so a confidence from before
+// the pause (perhaps for a coefficient changed meanwhile) never comes back. Robert, 2026-12-17.
+static bool _sat_tuneWasOff = false;
+// TASK-3508: step history (diagnostics only). Loop task only. Kept across a tuner restart and a manual change (it is history); its file
+// is written on a step or a manual change, never in simulation. Simulated steps live in RAM only and go when simulation ends.
+static SatTuneHist _sat_tuneHist;
+static int8_t   _sat_tuneHistFor = -1;   // what the RAM history holds: -1 not loaded, 0 real steps (from flash), 1 simulated steps
 
 // Hour length in ms. Outside simulation the hour is always 3600 s.
 static uint32_t satTuneHourMs()
@@ -7584,6 +7834,28 @@ static void satTuneSaveWindow()
   static char buf[SAT_CT_FILE_BUF];   // ADR-260: 1.25 KB, off the loop task stack (loop task only, not re-entered)
   satTuneFormat(_sat_tune, settings.sat.fHeatingCurveCoeff, buf, sizeof(buf));
   satTuneFileWrite(buf);
+}
+
+// TASK-3508: (re)load the step history from flash; an absent or invalid file gives an empty history. In simulation the RAM
+// history starts empty, so simulated steps never mix with real ones.
+static void satTuneHistLoad()
+{
+  satTuneHistClear(_sat_tuneHist);
+  _sat_tuneHistFor = settings.sat.bSimulation ? 1 : 0;
+  if (settings.sat.bSimulation) return;
+  SatTuneHistBufLock lk;
+  if (!lk.locked) { _sat_tuneHistFor = -1; return; }   // buffer in use: try again on the next pass
+  if (!satTuneHistFileRead(_sat_tuneHistBuf, sizeof(_sat_tuneHistBuf))) return;
+  if (!satTuneHistParse(_sat_tuneHistBuf, _sat_tuneHist)) SATDebugTln(F("SATTUNES history file invalid, starting empty"));
+}
+
+static void satTuneHistSave()
+{
+  if (settings.sat.bSimulation) return;
+  SatTuneHistBufLock lk;
+  if (!lk.locked) return;   // the next step or manual change writes the file again
+  satTuneHistFormat(_sat_tuneHist, _sat_tuneHistBuf, sizeof(_sat_tuneHistBuf));
+  satTuneHistFileWrite(_sat_tuneHistBuf);
 }
 
 // Once per boot, when the tuner first starts outside simulation: take the window back from flash if it belongs to the
@@ -7707,9 +7979,26 @@ static void satTuneRollHour(uint32_t startAgoMs)
   _sat_tune.haveLast = true; _sat_tune.lastDay = d.day; _sat_tune.lastDecision = d.decision; _sat_tune.lastReason = d.reason;   // TASK-1881
   // TASK-1889 (ADR-260): a decision block is one hour, so this runs hourly; write the file only when the window changed
   // (a counted hour entered it), not on every hour.
-  if (d.decision == 0) { if (d.counted) satTuneSaveWindow(); return; }
+  if (d.decision == 0) {
+    if (d.counted) satTuneSaveWindow();
+    if (d.counted && d.reason && strcmp_P(d.reason, PSTR("inside_band")) == 0) {   // TASK-3518: diagnostics only
+      satTuneHistNoteBandHour(_sat_tuneHist);
+      float st = 0.0f, sb = 0.0f;
+      const float conf = satTuneConfidence(_sat_tuneHist, st, sb);
+      SATDebugTf(PSTR("SATTUNEC band_hours=%u settled=%.2f stable=%.2f confidence=%.2f\r\n"), (unsigned)_sat_tuneHist.bandHours,
+                 (double)st, (double)sb, (double)conf);
+      if (_sat_tuneHist.bandHours % 6u == 0u) satTuneHistSave();   // flash: at most every 6 counted hours, plus every step
+    }
+    return;
+  }
   satTuneApplyCoeff(d.newCoeff);   // the one settings.ini write: only here, only on a change
   satTuneSaveWindow();
+  // TASK-3508: diagnostics only, after the decision and its write
+  satTuneHistAdd(_sat_tuneHist, satTuneNowEpoch(), oldCoeff, settings.sat.fHeatingCurveCoeff);
+  satTuneHistSave();
+  SATDebugTf(PSTR("SATTUNES old=%.2f new=%.2f step=%+.2f run=%d steps=%u flips=%u\r\n"), (double)oldCoeff,
+             (double)settings.sat.fHeatingCurveCoeff, (double)(settings.sat.fHeatingCurveCoeff - oldCoeff), (int)_sat_tuneHist.run,
+             (unsigned)_sat_tuneHist.steps, (unsigned)_sat_tuneHist.flips);
   char o[8], n[8];   // the coefficient is 0.1..5.0 (SAT_CT_COEFF_MIN/MAX): "5.00" at most; 7 keeps the narration line in its buffer
   satTuneCoeffStr(o, sizeof(o), oldCoeff);
   satTuneCoeffStr(n, sizeof(n), settings.sat.fHeatingCurveCoeff);
@@ -7726,8 +8015,11 @@ static void satCurveTuneService(uint32_t nowMs)
   if (!want) {                                        // off, or SAT off: nothing is evaluated, the coefficient stays
     if (_sat_tuneRunning) satTuneForgetFile();        // the window is gone, so is its file
     _sat_tuneRunning = false; _sat_tuneManualPending = false;
+    _sat_tuneWasOff = true;                           // TASK-3518: the step history is not touched while off
     return;
   }
+  // TASK-3508: the step history is loaded once per boot and again on every simulation switch, so simulated steps never mix with real ones
+  if (_sat_tuneHistFor != (settings.sat.bSimulation ? 1 : 0)) satTuneHistLoad();
   if (_sat_tuneRunning && settings.sat.bSimulation != _sat_tuneSim) {   // simulated days never feed a real decision (and the reverse)
     _sat_tuneRunning = false;
     satTuneForgetFile();                              // no-op when entering simulation; leaving it drops the pre-simulation file
@@ -7738,12 +8030,17 @@ static void satCurveTuneService(uint32_t nowMs)
     _sat_tuneRunning = true;
     _sat_tuneSim = settings.sat.bSimulation;
     _sat_tuneHourStartMs = nowMs;
+    if (_sat_tuneWasOff) {                            // TASK-3518: back from off: the settled count starts over, like the window
+      _sat_tuneWasOff = false;
+      if (_sat_tuneHist.run != 0 || _sat_tuneHist.bandHours != 0) { satTuneHistBreak(_sat_tuneHist); satTuneHistSave(); }
+    }
     if (!_sat_tuneBootRestoreTried && !_sat_tuneSim) { _sat_tuneBootRestoreTried = true; satTuneRestoreWindow(); satAdviceRestore(); }
   }
   if (_sat_tuneManualPending) {                       // a manual coefficient change: this hour does not count, window and day counters empty
     _sat_tuneManualPending = false;
     satTuneNoteCoeffChange(_sat_tune, true);
     satTuneForgetFile();
+    if (_sat_tuneHist.run != 0 || _sat_tuneHist.bandHours != 0) { satTuneHistBreak(_sat_tuneHist); satTuneHistSave(); }   // TASK-3508/3518: a manual change ends the run and the settled count
   }
   if (!state.sat.bActive || state.sat.bSafetyTripped) satTuneMarkReason(_sat_tune, SATT_NOT_SAT);
   const uint32_t hourMs = satTuneHourMs();
@@ -7776,6 +8073,7 @@ static void satCurveTuneGetProgress(SatTuneProgress& p)
   strlcpy_P(p.lastReason, p.haveLast && _sat_tune.lastReason ? _sat_tune.lastReason : PSTR("none"), sizeof(p.lastReason));
   for (uint8_t r = 0; r < SATT_COUNT; r++) p.exclHours[r] = _sat_tuneRunning ? _sat_tune.exclHours[r] : 0;
   satAdviceFillProgress(p);   // TASK-3163 (ADR-310)
+  p.hist = _sat_tuneHist;     // TASK-3508: shown also while the tuner is off (it is history)
 }
 // --- satCurveTune glue end
 
@@ -8815,15 +9113,19 @@ static void satControlLoopRun()
                                       : PSTR("Fireplace mode off: regulation resumes"));
   }
 
-  // Task #38 / TASK-3328 (entries 606, 623; release 2.0.0 by entry 625): a boiler fault (MsgID 0 slave status bit 0) stops the boiler. Some boilers
-  // keep trying to ignite while the fault is present, which wears the gas valve, so SAT sends CS=10 and CH=0 every tick while the bit is set; when
-  // the bit is 0 the normal path below runs. Only what the entries say is built here: MM, the PWM state, the previous CS and the resume path are
-  // left as they were (not decided by Sergeant D, entry 623 gaps c and d), and the hot-water branch above keeps priority (not decided either).
+  // Task #38 / TASK-3328, ADR-347 / TASK-3386 (entries 606, 623, 641 to 645; release 2.0.0 by entry 625): a boiler fault (MsgID 0 slave status
+  // bit 0, and only that bit, entry 645) stops the boiler. Some boilers keep trying to ignite while the fault is present, which wears the gas
+  // valve, so SAT sends CS=10, the configured maximum MM and CH=0 every tick while the bit is set; when the bit is 0 the normal path below runs,
+  // with no debounce (entry 644). The fault is a fourth full heating-off (ADR-347 amends ADR-323): PWM is paused, not ended (entry 642), through
+  // the helper of the other three paths; the pause ends in satPwmResumeAfterHeaterOff() at the first pass that reaches the schedule. The
+  // hot-water branch above keeps priority (entry 643).
   if (OTcurrentSystemState.SlaveStatus & 0x01) { // Bit 0 = fault indication
     SATDebugTln(F("SAT: boiler fault flag detected, stopping the boiler (CH=0, CS=10)"));
     satCurveTuneNoteNotControlling();   // TASK-1525
+    satPwmPauseOnHeaterOff();   // ADR-347, TASK-3386 (entries 641, 642)
     if (hasOTCommandInterface()) {
       satSendCS(10.0f);   // TASK-1370: sent every tick
+      satSendMM(settings.sat.iMaxRelModulation);   // ADR-347 Decision 1 (entry 641): the configured maximum, like the other three stops
       satSendCH(0);
       _sat_quietHandedBack = false;   // TASK-3402: SAT sent something of its own, the boot hand-back no longer stands on the bus; the next hand-back (outside temperature, flow) must go out
     }
@@ -8844,6 +9146,7 @@ static void satControlLoopRun()
       _sat_thermalSafeActive = true;     // the 3 s PWM refresh must not overwrite this safe CS
       // Too long without real data -- use fixed safe flow setpoint
       state.sat.fFinalSetpoint = satThermalSafeSetpoint();   // TASK-1536: boiler MaxTSet included
+      state.sat.bHeatingOff = false;                          // TASK-3311: a real control setpoint
       _sat_lastControlCS = (float)(int)state.sat.fFinalSetpoint;   // the CS sent below is the previous CS (entry 112, TASK-1381)
       satCurveTuneNoteNotControlling();   // TASK-1525
       if (hasOTCommandInterface()) {
@@ -9103,7 +9406,14 @@ static void satControlLoopRun()
   if (finalSetpoint > maxSetpoint) finalSetpoint = maxSetpoint;
 
   _sat_lastControlCS = finalSetpoint;   // the "previous CS" a PWM tick without override keeps
+  if (_sat_carryUnfloored > 0.0f) {      // TASK-3269 (entry 672): the pre-flame floor ends at flame-on (entry 596), so the previous CS is the value before the lift
+    float keep = _sat_carryUnfloored;
+    if (keep < SAT_MIN_SETPOINT) keep = SAT_MIN_SETPOINT;
+    if (keep > maxSetpoint) keep = maxSetpoint;
+    _sat_lastControlCS = keep;
+  }
   state.sat.fFinalSetpoint = finalSetpoint;
+  state.sat.bHeatingOff = false;        // TASK-3311: a real control setpoint; the cold cutoff below sets it again with its 10 C
 
   // Modulation suppression is the CS sequence of satApplyPWM() (PWM ON phase only): it sets state.sat.bModSuppressed on that path
   // (entry 267, Q-TW-2). Continuous mode never suppresses.
@@ -9170,7 +9480,7 @@ static void satControlLoopRun()
   if (hasOTCommandInterface()) {
     // TASK-1370: sent every tick. Main control block.
     satSendCS(finalSetpoint);
-    satSendMM(mmTarget);   // TASK-1581: SAT_MM_T at the maximum PWM duty, else the value above
+    satSendMM(mmTarget);   // the value above; never SAT_MM_T here since TASK-3143 (entry 505), see the comment before it (TASK-3513)
     // CH rule of Sergeant D 2026-10-23 (see satChEnableDecide in SATchEnable.h): CH=0 with CS=10 when the
     // requested setpoint is at or below the cold setpoint or the PWM OFF phase drives the CS, else CH=1.
     satSendCH(satChEnableDecide(pidOutput, satColdThreshold(), pwmDrivesSetpoint, pwmOn, _sat_tolBandOff));   // TASK-1887: band

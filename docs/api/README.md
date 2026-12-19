@@ -53,7 +53,7 @@ Optional HTTP Basic Auth. When a password is configured in device settings, muta
 - Settings: `GET/POST/PUT /api/v2/settings`
 - OTGW commands: `POST /api/v2/otgw/commands`, `POST /api/v2/otgw/command/{cmd}`
 - MQTT discovery: `POST /api/v2/otgw/discovery`, `POST /api/v2/otgw/autoconfigure`
-- Discovery verify/republish: `POST /api/v2/discovery/verify`, `POST /api/v2/discovery/republish`
+- Discovery verify/republish/cleanup: `POST /api/v2/discovery/verify`, `POST /api/v2/discovery/republish`, `POST /api/v2/discovery/cleanup`
 - MQTT value republish: `POST /api/v2/mqtt/republish`
 - DHW water total reset: `POST /api/v2/otgw/reset_water_total`
 - Simulation: `POST /api/v2/simulate/start`, `POST /api/v2/simulate/stop`
@@ -136,10 +136,11 @@ Returns the current health status of the device.
 | `sent`, `failed`, `last_status` | integer | Uploads accepted, uploads that failed, the last HTTP status of an upload |
 | `conn_heap`, `conn_block`, `conn_psram` | integer | Free heap, largest free block and free PSRAM in bytes right after the last successful connect |
 | `fail_heap`, `fail_block` | integer | Free heap and largest free block in bytes at the last failed connect |
-| `evicted`, `dropped` | integer | Queued records given up for room (oldest first), records lost because the only free slot was on the wire |
+| `evicted`, `dropped` | integer | Unsent ring records given up for room (oldest first), records lost at the hand-off (no free staging slot, or the ring refused them) |
 | `refused_lost` | integer | Queued records given up after the collection point refused them 3 times in a row (a plain 400); the next record's lost section counts them too |
 | `tls_refused` | integer | Large TLS blocks refused from internal RAM because free memory was below the floor |
-| `queue_slots_planned`, `queue_slots` | integer | Send queue size planned from free PSRAM, and allocated |
+| `ring_bytes`, `ring_entries`, `ring_unsent` | integer | The one outage buffer in PSRAM (ADR-315): capacity in bytes, records held, records not yet sent |
+| `ring_refused` | integer | Why there is no ring: 0 none, 1 below the 256 KB floor, 2 allocation failed |
 | `lost_lock`, `lost_full`, `lost_cut` | integer | Items lost by reason: waited too long for the lock, buffer full, text cut |
 | `loc_sync_fail` | integer | Location updates for the device record that the collection point refused (another 4xx, or a 200 without the values); not tried again before the next login or token refresh |
 | `maxblock`, `min_free` | integer | Largest free heap block now, lowest free heap since boot (bytes) |
@@ -177,6 +178,13 @@ Returns comprehensive device information as a flat JSON map. Boolean values are 
     "internal_free": 180000,
     "internal_maxblk": 110000,
     "chip_model_est": "ESP32-S3FH4R2",
+    "chip_model": "ESP32-S3FH4R2",
+    "module_kind": "flash-psram",
+    "efuse_pkg": 0,
+    "efuse_flash_cap": 2,
+    "efuse_flash_vendor": 1,
+    "efuse_psram_cap": 2,
+    "efuse_psram_vendor": 1,
     "chipid": "1A2B3C",
     "coreversion": "3.1.2",
     "sdkversion": "2.2.2",
@@ -242,7 +250,10 @@ The ESP32-S3 chip/memory fields feed the Debug screen (all integers, bytes unles
 - `flash_size`: flash chip size
 - `internal_free`: free internal (non-PSRAM) heap
 - `internal_maxblk`: largest free internal (non-PSRAM) heap block
-- `chip_model_est`: best-effort ESP32-S3 package part number extrapolated from flash + PSRAM (string, e.g. `"ESP32-S3FH4R2"`, or `"ESP32-S3FN8"` when no PSRAM)
+- `chip_model_est`: the ESP32-S3 part from eFuse (same as `chip_model`, ADR-357 item 8); only when the eFuse reads unknown, the older best-effort part number extrapolated from flash + PSRAM (string, e.g. `"ESP32-S3FH4R2"`, or `"ESP32-S3FN8"` when no PSRAM)
+- `chip_model`: the ESP32-S3 part the chip's eFuse describes (TASK-3529, ADR-357 item 8): `"ESP32-S3"` (no in-package flash or PSRAM, e.g. a WROOM-1 N4), `"ESP32-S3FN8"`, `"ESP32-S3FH4R2"` (LOLIN S3 Mini), `"ESP32-S3R8"` (WROOM-1 N8R8), `"ESP32-S3R8V"`, `"ESP32-S3-PICO-1"`, or `"unknown"` for codes outside the known tables
+- `module_kind`: `bare`, `flash`, `flash-psram`, `psram` or `unknown`, the same eFuse reading as a class
+- `efuse_pkg`, `efuse_flash_cap`, `efuse_flash_vendor`, `efuse_psram_cap`, `efuse_psram_vendor`: the raw eFuse BLOCK1 codes (PKG_VERSION, FLASH_CAP, FLASH_VENDOR, PSRAM_CAP with PSRAM_CAP_3 as bit 2, PSRAM_VENDOR), as `espefuse.py summary` shows them
 
 #### `GET /api/v2/device/time`
 
@@ -359,7 +370,7 @@ Update a single device setting.
 - `403` - CSRF protection: invalid origin
 - `409` - `SATbleenable` set to `true` on a board without PSRAM; body `{"error":"BLE needs PSRAM: not available on this board"}`, nothing is stored (TASK-2025)
 
-**Known setting names**: `hostname`, `mqttenable`, `mqttbroker`, `mqttbrokerport`, `mqttuser`, `mqttpasswd`, `mqtttoptopic`, `mqtthaprefix`, `mqttharebootdetection`, `mqttuniqueid`, `mqttotmessage`, `mqttonchangepublishing`, `mqttinterval`, `mqttseparatesources`, `ntpenable`, `ntptimezone`, `ntphostname`, `ntpsendtime`, `ledblink`, `darktheme`, `nightlyrestart`, `nightlyrestarthour`, `telnetenabled`, `wifinoportal`, `ui_onboarded`, `gpiosensorsenabled`, `gpiosensorslegacyformat`, `gpiosensorspin`, `gpiosensorsinterval`, `s0counterenabled`, `s0counterpin`, `s0counterdebouncetime`, `s0counterpulsekw`, `s0counterinterval`, `gpiooutputsenabled`, `gpiooutputspin`, `gpiooutputstriggerbit`, `otgwcommandenable`, `otgwcommands`, `pictempsensor`, `webhookenable`, `webhookurlon`, `webhookurloff`, `webhooktriggerbit`, `webhookpayload`, `webhookcontenttype`, `httppasswd`, `satenabled`, `satsystem`, `sattargettemp`, `satcoefficient`, `satinterval`, `satexternaltemp`, `satpresetcomfort`, `satpreseteco`, `satpresetaway`, `satbleriskack`
+**Known setting names**: `hostname`, `mqttenable`, `mqttbroker`, `mqttbrokerport`, `mqttuser`, `mqttpasswd`, `mqtttoptopic`, `mqtthaprefix`, `mqttharebootdetection`, `mqttuniqueid`, `mqttotmessage`, `mqttonchangepublishing`, `mqttinterval`, `mqttseparatesources`, `mqtthaforceupdate`, `ntpenable`, `ntptimezone`, `ntphostname`, `ntpsendtime`, `ledblink`, `darktheme`, `nightlyrestart`, `nightlyrestarthour`, `telnetenabled`, `wifinoportal`, `ui_onboarded`, `gpiosensorsenabled`, `gpiosensorslegacyformat`, `gpiosensorspin`, `gpiosensorsinterval`, `s0counterenabled`, `s0counterpin`, `s0counterdebouncetime`, `s0counterpulsekw`, `s0counterinterval`, `gpiooutputsenabled`, `gpiooutputspin`, `gpiooutputstriggerbit`, `otgwcommandenable`, `otgwcommands`, `pictempsensor`, `webhookenable`, `webhookurlon`, `webhookurloff`, `webhooktriggerbit`, `webhookpayload`, `webhookcontenttype`, `httppasswd`, `satenabled`, `satsystem`, `sattargettemp`, `satcoefficient`, `satinterval`, `satexternaltemp`, `satpresetcomfort`, `satpreseteco`, `satpresetaway`, `satbleriskack`
 
 **Update check settings** (TASK-2023): `updatecheck`, `updatecheckbeta` and `updatecheckasked` are booleans of the web UI's "new version available" notice. With `updatecheck` on, the browser (not the gateway) asks the GitHub releases API at most every 6 hours; the gateway makes no outbound request. `updatecheckbeta` lets a stable firmware also be told about betas. `updatecheckasked` records that the UI's one-time question was answered. Defaults: all three `false`, so the web UI asks once.
 
@@ -563,7 +574,8 @@ Produced entity categories:
 Version 1.4.1 adds three endpoints under `/api/v2/discovery/` that complement the existing unconditional publish at `/api/v2/otgw/discovery`. They cover broker-side retained-state loss, which is invisible to the legacy MQTT reconnect and HA-restart recovery paths. See [ADR-062](../adr/ADR-062-retained-discovery-verification.md) for the mechanism rationale.
 
 - `GET /api/v2/discovery`: returns `verification.*` (active flag, last epoch, last missing and orphan counts), `counters.*` (published topics, pending IDs, verify runs, republishes triggered) and `settings.auto_verify`. Read-only; does not publish anything.
-- `POST /api/v2/discovery/verify`: subscribes to `<haprefix>/+/<nodeId>/#` for 15 seconds, counts retained configs that arrive, and calls `markAllMQTTConfigPending()` only when `received < expected`. Returns `202 Accepted` with `{status, expected, window_ms}` on success, `409` when a verify or drip is already in progress, and `503` when MQTT is down, heap is low, or the verification layer refuses to start.
+- `POST /api/v2/discovery/verify`: subscribes to `<haprefix>/+/<nodeId>/#` for 15 seconds, counts retained configs that arrive, and calls `markSeenMQTTConfigPending()` (the OT IDs this bus carried) only when `received < expected`. Returns `202 Accepted` with `{status, expected, window_ms}` on success, `409` when a verify or drip is already in progress, and `503` when MQTT is down, heap is low, or the verification layer refuses to start.
+- `POST /api/v2/discovery/cleanup`: (2.0.0-beta.671) removes the retained discovery configs of OT IDs this bus never carried, with a zero-byte retained publish per topic, one OT ID per drip tick. IDs 0 and 27 are never removed; an ID seen later is announced again by JIT discovery. The same cleanup runs once by itself (one hour after boot when a bus map was read from file, else after 24 hours; marker file `/disc-cleanup.done`). Progress is in `GET /api/v2/discovery` under `cleanup`. Returns `202 Accepted`, `409` while a cleanup runs, or `503` when MQTT is down.
 - `POST /api/v2/discovery/republish`: unconditionally marks every discovery ID pending in the drip pipeline. Use this only when you already know the broker's retained state is bad, for example after a broker reinstall without persistence. Returns `200 OK` with `{status, count}` or `503` when MQTT is down.
 
 For normal troubleshooting prefer the verify endpoint: it only re-announces when something is actually missing and avoids a full flood of ~80 retained messages.
@@ -1177,7 +1189,7 @@ Returns the full SAT runtime state including temperatures, PID terms, cycle data
 | `safety_tripped` | boolean | Whether safety shutdown is active |
 | `sun_elevation_source` | string | Where the sun elevation comes from: `"external"` (`sat/sun_elevation` over MQTT, younger than 1 h), `"local"` (computed from the weather latitude and longitude) or `"none"` (TASK-2015) |
 | `sun_elevation` | float | Sun elevation in degrees; present only when `sun_elevation_source` is not `"none"` |
-| `curve_tune` | object | Heating curve self-tune progress: `running`, `window_hours`, `window_hours_needed` (12), `last_decision` (`"raise"`, `"lower"`, `"hold"`, `"none"`), `last_reason`, `excluded_hours` (hours kept out of the window, per reason) |
+| `curve_tune` | object | Heating curve self-tune progress: `running`, `window_hours`, `window_hours_needed` (12), `last_decision` (`"raise"`, `"lower"`, `"hold"`, `"none"`), `last_reason`, `advice_7d`, `steps` (TASK-3508, diagnostics only: `count`, `run` = signed count of consecutive same-direction steps, `sign_flips`, `band_hours`, `settled`, `stable`, `confidence` = settled x stable (TASK-3518), `history` = the last 16 steps oldest first with `at`, `old`, `new`, `step`, `dir`), `excluded_hours` (hours kept out of the window, per reason) |
 
 **BREAKING (TASK-1889, ADR-260):** the self-tune decides every counted hour on a 12-hour window. The `curve_tune` fields `days`, `days_needed`, `clean_hours_today`, `clean_hours_needed` and `hours_today` are removed; `window_hours` and `window_hours_needed` replace them. The MQTT topics `sat/curve_tune/days` and `sat/curve_tune/clean_hours_today` are replaced by `sat/curve_tune/window_hours`.
 

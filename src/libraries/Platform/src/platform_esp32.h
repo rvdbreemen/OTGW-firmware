@@ -27,6 +27,8 @@
 #include <esp_rom_sys.h>      // esp_rom_get_reset_reason (platformResetRawCode, TASK-1904)
 #include <esp_timer.h>          // esp_timer_get_time (platformUptimeSeconds, TASK-1449)
 #include <esp_heap_caps.h>      // heap_caps_malloc (platformPsramAllocOnce)
+#include <esp_efuse.h>          // esp_efuse_read_block (platformReadModuleEfuse, TASK-3529)
+#include "module_kind.h"        // eFuse module decode (TASK-3529, ADR-357 item 8)
 #include <driver/gpio.h>        // gpio_install_isr_service (platformGpioIsrServiceInstallEarly, TASK-1763)
 #include <esp_mac.h>
 #include <esp_netif.h>
@@ -429,6 +431,45 @@ inline void* platformPsramAllocOnce(size_t bytes) {
 // True when the board has PSRAM (TASK-1665: the diagnostic recorder picks its ring size by it).
 inline bool platformHasPsram() {
   return psramFound();
+}
+
+// TASK-3529 (ADR-357 item 8): the in-package flash and PSRAM the chip records in eFuse BLOCK1, read at the
+// bit offsets esptool uses (espefuse efuse_defs/esp32s3.yaml). esp_efuse_read_block rather than the IDF field
+// table, because that table has no PSRAM_CAP_3 (bit 179). Read once; a read error leaves the field 0.
+inline PlatformModuleEfuse platformReadModuleEfuse() {
+  static bool done = false;
+  static PlatformModuleEfuse cached = {0, 0, 0, 0, 0};
+  if (done) return cached;
+  uint8_t v = 0;
+  v = 0; esp_efuse_read_block(EFUSE_BLK1, &v, 117, 3); cached.pkg = v;          // PKG_VERSION
+  v = 0; esp_efuse_read_block(EFUSE_BLK1, &v, 123, 3); cached.flashCap = v;     // FLASH_CAP
+  v = 0; esp_efuse_read_block(EFUSE_BLK1, &v, 128, 3); cached.flashVendor = v;  // FLASH_VENDOR
+  v = 0; esp_efuse_read_block(EFUSE_BLK1, &v, 131, 2); uint8_t psLo = v;        // PSRAM_CAP
+  v = 0; esp_efuse_read_block(EFUSE_BLK1, &v, 135, 2); cached.psramVendor = v;  // PSRAM_VENDOR
+  v = 0; esp_efuse_read_block(EFUSE_BLK1, &v, 179, 1);                          // PSRAM_CAP_3
+  cached.psramCap = (uint8_t)(((v & 0x01) << 2) | (psLo & 0x03));
+  done = true;
+  return cached;
+}
+
+// The module type from eFuse (see module_kind.h); the board detection of ADR-357 reads this, not psramFound().
+inline PlatformModuleKind platformModuleKind() {
+  return platformModuleKindFrom(platformReadModuleEfuse());
+}
+
+// The Espressif part name from eFuse ("ESP32-S3FH4R2", "ESP32-S3R8", "ESP32-S3", ... or "unknown").
+// TASK-3528: 1 when this is a LOLIN module (S3FH4R2), 0 when not, -1 when the eFuse codes are unknown.
+inline int8_t platformModuleLolinVerdict() {
+  return platformModuleLolinVerdict(platformReadModuleEfuse());
+}
+
+// TASK-3528: true when the chip carries octal in-package PSRAM (GPIO33-37 belong to it once it is in use).
+inline bool platformModulePsramOctal() {
+  return platformModulePsramOctal(platformReadModuleEfuse());
+}
+
+inline void platformModuleName(char* buf, size_t n) {
+  platformModuleNameFrom(platformReadModuleEfuse(), buf, n);
 }
 
 // No-op on ESP32: the heap allocator tracks min-free internally.

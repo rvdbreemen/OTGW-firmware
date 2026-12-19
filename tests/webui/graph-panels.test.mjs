@@ -71,7 +71,7 @@ test('each panel has a translated title and its own y axis labels', () => {
 test('lane on/off labels fit the left margin in every language', () => {
   const EN = JSON.parse(/var I18N_EN = (\{[\s\S]*?\r?\n  \});/.exec(SRC)[1]);
   const packs = { en: EN };
-  for (const l of ['nl', 'de', 'el']) packs[l] = JSON.parse(fs.readFileSync(path.join(HERE, '..', '..', 'i18n', l + '.json'), 'utf8'));
+  for (const l of ['nl', 'de', 'el', 'it']) packs[l] = JSON.parse(fs.readFileSync(path.join(HERE, '..', '..', 'i18n', l + '.json'), 'utf8'));
   for (const [l, p] of Object.entries(packs)) for (const k of ['graph_lane_on', 'graph_lane_off']) {
     const s = p.h_mon && p.h_mon[k];
     assert.ok(s, l + ' has h_mon.' + k);

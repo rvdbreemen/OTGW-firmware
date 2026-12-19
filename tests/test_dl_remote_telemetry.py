@@ -278,6 +278,7 @@ class RouteMock(BaseHTTPRequestHandler):
     """A local fake of the dashboard's GET /api/units/<id>/batches route (the real one is in the dashboard repo, lane
     dash-batches). Pages of 6 records, keyset by seq, 429 first when busy_once is set, 403/404 by mode."""
     records, mode, busy_once, calls = [], "ok", False, []
+    fail_status, fail_first = 502, 0       # answer fail_status to the first fail_first requests of a run (-1: always)
 
     def log_message(self, *a):
         pass
@@ -300,6 +301,8 @@ class RouteMock(BaseHTTPRequestHandler):
             return self._send(403, {"error": "blocked"})
         if RouteMock.mode == "noroute":
             return self._send(404, {"error": "not_found"})
+        if RouteMock.fail_first and (RouteMock.fail_first < 0 or len(RouteMock.calls) <= RouteMock.fail_first):
+            return self._send(RouteMock.fail_status, {})
         if RouteMock.busy_once:
             RouteMock.busy_once = False
             return self._send(429, {"error": "busy"})
@@ -338,6 +341,7 @@ class TierBPrime(unittest.TestCase):
 
     def setUp(self):
         RouteMock.mode, RouteMock.busy_once, RouteMock.calls = "ok", False, []
+        RouteMock.fail_status, RouteMock.fail_first = 502, 0
         self._sleep, dl.time.sleep = dl.time.sleep, lambda s: None
 
     def tearDown(self):
@@ -353,6 +357,69 @@ class TierBPrime(unittest.TestCase):
 
     def run_folder(self, fd):
         return next(Path(fd, "remote-telemetry", UID).iterdir())
+
+    def _bd(self, **kw):
+        sl = []
+        recs = RouteMock.records
+        try:
+            out = dl.batches_download(self.url, UID, recs[0]["t0"], recs[-1]["t0"] + 1, lambda m: None,
+                                      sleep=sl.append, pause=0, **kw)
+        except dl.Refuse as e:
+            out = e
+        return out, [x for x in sl if x != 3], len([c for c in RouteMock.calls if c[0].endswith("/batches")])
+
+    def test_batches_retries_502_with_backoff_then_succeeds(self):
+        RouteMock.fail_status, RouteMock.fail_first = 502, 2
+        out, sl, n = self._bd()
+        self.assertIsInstance(out, list)
+        self.assertEqual(len(out), 15)
+        self.assertEqual(sl[:2], [10, 20])
+        self.assertEqual(n, 2 + 3)             # two 502, then three pages
+
+    def test_batches_retries_503_and_504_too(self):
+        for code in (503, 504):
+            RouteMock.calls.clear()
+            RouteMock.fail_status, RouteMock.fail_first = code, 1
+            out, sl, n = self._bd()
+            self.assertIsInstance(out, list, code)
+            self.assertEqual(sl[:1], [10])
+
+    def test_batches_502_forever_refuses_after_six_requests_and_names_attempts(self):
+        RouteMock.fail_status, RouteMock.fail_first = 502, -1
+        out, sl, n = self._bd()
+        self.assertIsInstance(out, dl.Refuse)
+        self.assertEqual(n, 6)
+        self.assertEqual(sl, [10, 20, 40, 60, 60])
+        self.assertIn("6 attempts", str(out))
+        self.assertIn("502", str(out))
+
+    def test_batches_strict_stops_at_the_first_502(self):
+        RouteMock.fail_status, RouteMock.fail_first = 502, -1
+        out, sl, n = self._bd(strict=True)
+        self.assertIsInstance(out, dl.Refuse)
+        self.assertEqual((n, sl), (1, []))
+
+    def test_batches_timeout_is_retried_like_a_502(self):
+        real, n = dl.http_get, [0]
+
+        def flaky(url, token=None, timeout=60):
+            n[0] += 1
+            if n[0] == 1:
+                raise dl.Unreachable("cannot reach x: timed out")
+            return real(url, token, timeout)
+        dl.http_get = flaky
+        try:
+            out, sl, _ = self._bd()
+        finally:
+            dl.http_get = real
+        self.assertIsInstance(out, list)
+        self.assertEqual(sl[:1], [10])
+
+    def test_batches_404_is_not_retried(self):
+        RouteMock.mode = "noroute"
+        out, sl, n = self._bd()
+        self.assertIsNone(out)
+        self.assertEqual((n, sl), (1, []))
 
     def test_pulls_every_page_without_a_credential_and_decodes_everything(self):
         with tempfile.TemporaryDirectory() as td:

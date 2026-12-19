@@ -1,0 +1,49 @@
+---
+id: TASK-3575
+title: >-
+  SAT self-tune: settle gate after a target change (VTherm 13.0 lesson), measure
+  first, then a Sergeant D question
+status: In Progress
+assignee:
+  - '@claude'
+created_date: '2026-12-18T13:23:00Z'
+updated_date: '2026-12-19T13:41:24Z'
+labels:
+  - sat
+  - self-tune
+  - research
+milestone: 2.0.0
+dependencies: []
+priority: low
+ordinal: 1468000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+VTherm 13.0.0-alpha1 auto-TPI does not learn until about 3 x the cycle time has passed after a setpoint change and the room is within 0.3 C of the target (read once in auto_tpi_manager.py at commit c269d8a by one reader on 2026-12-17; line numbers not verified, open them again before citing). Our curve self-tune has no such gate: the exclusion reasons (SATcurveTune.h:91-95) cover DHW, sun, PWM, flame off, min modulation, coefficient change, few ticks, no room, diagnostics events and SAT off, but not a target change. Hours right after a setpoint step (a schedule, a preset, a night setback) feed the day-part balanced offset E of the ADR-320 clock path. Sergeant D's warm-up/floating phase split (entry 306, ADR-228/230) may already be meant to absorb that transient, so a gate can conflict with his design. Data first: no behaviour change before his answer or the 24 h rule. Robert, 2026-12-17: 'Maak taken voor de settle gate en OLS-identificatie'.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [x] #1 Host simulation on the TASK-3517 clock-path harness (tests/test_sat_tuner_convergence_clock_3517.py) with a daily setpoint schedule (e.g. 21 C day / 17 C night, and a preset step): steps, sign flips and final error with and without a test-only settle gate (exclude counted hours until N hours after a target change of >= 0.5 C and |error| <= 0.3 C), over at least 5 seeds; numbers and noise floor in the notes
+- [ ] #2 Field check: in at least one tester capture with a setpoint schedule, the share of counted tuner hours that fall within N hours after a target change, and their E against the other hours
+- [ ] #3 Question drafted for Sergeant D naming entries 306 and the ADR-228/230/320 entries and whether each agrees; options (A no gate, the phase split covers it; B gate as above; C gate only on downward steps), each with consequence, file:line and the simulation numbers; handed to the coordinator for the register check and open-questions.md
+- [ ] #4 Answer (or SD-AUTO after 24 h) recorded in the register before any implementation; if B or C: new exclusion reason with its per-reason counter, host test, docs/api update, bench soak line
+<!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Renumbered from TASK-3572 on 2026-12-18: dev gave TASK-3572 to another task in the same hour (the id collision of parallel lanes); PR rvdbreemen/OTGW-firmware#724 still names TASK-3572.
+
+AC1 run 2026-12-18, tests/test_sat_tuner_settle_gate_3575.py (TASK-3517 clock-path harness with the real SATcontrol.ino tuner code; test-only edits: a target schedule, a settle gate that calls satCurveTuneNoteNotControlling() for every tick until >= gateH hours after a target change AND |target - tin| <= 0.3 C, flameOn false at the flow floor, optional integral reset on a target change). Means over 5 seeds, c_true 1.8, start 1.0, 120 days. Columns: steps | sign flips | final coefficient | max |final-1.8| over seeds | tail-30-day sd | days to within 0.2 | share of hours gated.
+noise 0.0: const none 4.0|0|1.77|0.03|0.000|1|0 ; 20/17 none 186.2|132.8|1.84|0.20|0.084|2|0 ; 20/17 gate2 4.0|0|1.77|0.03|0.000|2|0.31 ; 20/17 gate4 4.0|0|1.77|0.03|0.000|2|0.34 ; 20/17 gate2 down-only 6.0|1.0|1.80|0.00|0.000|1|0.14 ; 20/18.5 none 4.0|0|1.80|0.00|0.000|1|0 ; 20/18.5 gate2 3.2|0|1.64|0.20|0.000|2|0.25 ; 20/17 none resetI 235.0|230.0|2.00|0.20|0.000|2|0 ; 20/17 gate2 resetI 4.0|0|1.76|0.04|0.000|3|0.28
+noise 0.2: const 4.4|0.4|1.80|0.01|0.010|1|0 ; 20/17 none 147.8|104.0|1.81|0.14|0.093|2|0 ; 20/17 gate2 4.4|0.4|1.77|0.04|0.012|3|0.31 ; 20/17 gate4 4.2|0.2|1.74|0.19|0.017|3|0.35 ; 20/17 gate2 down 47.4|35.8|1.90|0.25|0.089|1|0.14 ; 20/18.5 none 53.6|42.4|1.81|0.04|0.065|1|0 ; 20/18.5 gate2 4.8|0.8|1.78|0.04|0.010|2|0.25 ; 20/17 none resetI 222.6|211.2|1.94|0.20|0.070|2|0 ; 20/17 gate2 resetI 5.6|1.0|1.77|0.08|0.013|3|0.28
+noise 0.4: const 28.8|19.4|1.83|0.09|0.082|1|0 ; 20/17 none 130.6|91.2|1.91|0.22|0.128|2|0 ; 20/17 gate2 26.0|17.6|1.74|0.13|0.094|2|0.32 ; 20/17 gate4 23.6|15.0|1.76|0.13|0.087|2|0.36 ; 20/17 gate2 down 67.4|44.8|1.93|0.23|0.105|1|0.14 ; 20/18.5 none 75.2|52.6|1.83|0.13|0.116|1|0 ; 20/18.5 gate2 23.8|15.2|1.82|0.06|0.083|2|0.27 ; 20/17 none resetI 184.2|152.2|1.96|0.34|0.124|2|0 ; 20/17 gate2 resetI 28.8|19.2|1.78|0.10|0.081|3|0.29
+
+AC1 reading: noise floor = the constant-target rows (0.2 C: ~4 steps, sd 0.01; 0.4 C: ~29 steps, sd 0.08). A 3 K night setback without a gate makes the tuner hunt +-0.2 around the true value (1.6 <-> 1.8 <-> 2.0): 130-186 steps and 90-133 sign flips in 120 days at every noise level, tail sd 0.08-0.13, i.e. far above the floor. Cause (20-day trace): the morning recovery 17 -> 20 C drives the PI flow far above the curve, so the morning part pm reads +5 to +11 K while the night part pn is negative; E is biased and the reasons alternate parts_disagree / phases_agree. A 1.5 K setback only hunts once noise is present (54-75 steps). The gate (both directions, 2 h) brings every schedule back to the constant-target floor (4-5 steps at 0.2 C, 24-26 at 0.4 C) at a cost of 25-36 % of the hours; 4 h adds nothing over 2 h. A down-only gate is worse than no gate under noise (47-67 steps). Resetting the PI integral on a target change (what satResetControlState() does in the firmware, SATcontrol.ino:2293/3746) does not remove the hunting; it makes it worse (184-235 steps, final 1.94-2.00), and the gate still fixes it, so the result is not an artefact of the fixture PI keeping its integral.
+AC1 deviations and limits: schedule 20/17 instead of 21/17 (same 3 K step) and the gate closes on every target change, not only on >= 0.5 C (all schedule steps here are >= 1.5 K, so the threshold does not change these runs). One plant model, the fixture PI instead of the firmware PID, flame state approximated by the flow floor, synthetic gaussian noise; no field data (AC2 open). The gate's 25-36 % hour cost lengthens time to within 0.2 by about one day. Test run: Ran 2 tests in 51.4 s, OK.
+
+AC3 draft written 2026-12-18: docs/sat/research/2026-12-18-settle-gate-question-draft.md (entries 302-306, 585, 586/589, 591, 423 and ADR-228/230/320 checked against their ADR citations; the register itself was not reachable in this session, so the coordinator checks it). Options A no gate, B gate both directions 2 h and 0.3 C, C downward only; recommendation B. Handed to the coordinator session 'The boss' for the register check and open-questions.md. AC3 stays open until the coordinator confirms it is queued.
+<!-- SECTION:NOTES:END -->

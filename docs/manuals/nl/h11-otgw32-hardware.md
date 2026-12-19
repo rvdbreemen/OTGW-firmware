@@ -9,9 +9,9 @@ Firmware 2.0 ondersteunt precies twee hardwareconfiguraties:
 
 **Wat werkt op de OTGW32:** alles waarvoor de gateway er is (OpenTherm, MQTT, Home Assistant, SAT). Een paar optionele extra's (Bluetooth-sensoren, lange grafiekgeschiedenis, grotere buffers) hebben PSRAM (extra werkgeheugen) nodig en staan op deze print uit.
 
-**Ook niet op de OTGW32:** het bypass-relais (de firmware gebruikt er geen), een kant-en-klaar klemmenblok (het 10-polige blok J4 is in de fabriek niet gemonteerd: u monteert het zelf) en PIC-firmware-updates (er is geen PIC).
+**Ook niet op de OTGW32:** een werkende bypass-stand (de print heeft een relais op GPIO47, maar de firmware houdt het alleen bekrachtigd voor normale doorgifte en biedt geen bypass), een kant-en-klaar klemmenblok (het 10-polige blok J4 is in de fabriek niet gemonteerd: u monteert het zelf) en PIC-firmware-updates (er is geen PIC).
 
-> **De OTGW32 is nieuw en de firmware ervoor heeft nog niet in een echt huis gedraaid.** Versie 1.0 van de OTGW32 is de eerste productierun. De firmware gebruikt geen bypass-relais. Firmware 2.0 ondersteunt de print, maar de firmware heeft tot nu toe alleen op een testapparaat gedraaid, zonder thermostaat en zonder echte ketel op de bus (een gesimuleerde ketel, en masterstand zonder thermostaat). Nog niet in het veld bewezen: hoe het zich gedraagt met verschillende ketels en thermostaten, lange runs, de opties Ethernet en OLED op echte hardware, en OTmonitor (een pc-programma voor de OpenTherm Gateway) via poort 25238. Draait u een OTGW32? Stuur dan bij uw melding een capture mee (zie hoofdstuk 7).
+> **De OTGW32 is nieuw en de firmware ervoor heeft nog niet in een echt huis gedraaid.** Versie 1.0 van de OTGW32 is de eerste productierun. De firmware stuurt het bypass-relais alleen aan voor normale doorgifte; de bypass-stand is niet beschikbaar. Firmware 2.0 ondersteunt de print, maar de firmware heeft tot nu toe alleen op een testapparaat gedraaid, zonder thermostaat en zonder echte ketel op de bus (een gesimuleerde ketel, en masterstand zonder thermostaat). Nog niet in het veld bewezen: hoe het zich gedraagt met verschillende ketels en thermostaten, lange runs, de opties Ethernet en OLED op echte hardware, en OTmonitor (een pc-programma voor de OpenTherm Gateway) via poort 25238. Draait u een OTGW32? Stuur dan bij uw melding een capture mee (zie hoofdstuk 7).
 
 **Welke heeft u?** Na de eerste flash laat het apparaat het zien: de webinterface heeft op een OTGW Classic een tabblad Advanced, PIC firmware en op een OTGW32 niet, en `hardware_type` in de device info (`/api/v2/device/info`) is `otgw-classic` of `otgw32`. Weet u niet zeker welke print u heeft, vraag het dan in het Discord-supportkanaal voordat u flasht: een fabrieksinstallatie wist het apparaat.
 
@@ -34,7 +34,7 @@ OT-Direct kent deze standen. Kies er een in de webinterface (Settings, OT-Direct
 | **Master** | Het apparaat is de OpenTherm-master en vraagt de ketel zelf uit. Een thermostaat is optioneel: blijft er een aangesloten, dan beantwoordt het apparaat die uit zijn cache en geeft het de instellingen ervan door aan de ketel. | `GW=2` of `GW=S` |
 | **Loopback** | Een teststand met gesimuleerde ketelantwoorden. Er is geen hardware voor nodig. | `GW=L` |
 
-Een vijfde stand, **bypass** (de thermostaat via een relais rechtstreeks op de ketel), staat op sommige plaatsen genoemd, maar deze release heeft geen ondersteuning voor dat relais (de firmware gebruikt er geen): kiest u bypass, dan valt het apparaat terug op gateway en antwoordt `GW=P` met `NG`. Reken dus niet op bypass.
+Een vijfde stand, **bypass** (de thermostaat via een relais rechtstreeks op de ketel), staat op sommige plaatsen genoemd, maar deze release biedt die niet aan (de firmware stuurt het relais alleen aan om de thermostaat via de gateway verbonden te houden, nooit om die te omzeilen): kiest u bypass, dan valt het apparaat terug op gateway en antwoordt `GW=P` met `NG`. Reken dus niet op bypass.
 
 De stand staat in de instelling `OTDmode` en blijft na een herstart bewaard. In gatewaystand luistert het apparaat bij het opstarten 5 seconden naar de thermostaat. Hoort het er geen, dan draait het alleen die start in masterstand; bij de volgende start kijkt het opnieuw.
 
@@ -48,9 +48,9 @@ De stand staat in de instelling `OTDmode` en blijft na een herstart bewaard. In 
 
 ### 11.4 Hoe het apparaat merkt dat het een OTGW32 is
 
-De release-image is een en dezelfde voor beide configuraties. Bij het opstarten zoekt de firmware, in de standaardinstelling (Board mode: Auto), maximaal 3 keer naar een PIC. Antwoordt er een PIC, dan is het apparaat een OTGW Classic en wordt dat onthouden. Antwoordt er geen en heeft de print geen PSRAM, dan start OT-Direct. Een module met PSRAM waarop geen PIC antwoordt, geldt niet als OTGW32: die blijft in een verminderde toestand met de PIC-verbinding open.
+De release-image is een en dezelfde voor beide configuraties. Bij het opstarten zoekt de firmware, in de standaardinstelling (Hardwarebord: Automatisch herkennen), maximaal 3 keer naar een PIC. Antwoordt er een PIC, dan is het apparaat een OTGW Classic en wordt dat onthouden. Antwoordt er geen en heeft de print geen PSRAM, dan start OT-Direct. Een module met PSRAM waarop geen PIC antwoordt, geldt niet als OTGW32: die blijft in een verminderde toestand met de PIC-verbinding open.
 
-U kunt Board mode zelf op OT-Direct zetten. Het apparaat zoekt dan eenmalig naar een PIC en start OT-Direct als er geen is; dat scheelt bij elke start tot twee zoekpogingen.
+U kunt Hardwarebord zelf op OTGW32 zetten. Het apparaat zoekt dan eenmalig naar een PIC en start OT-Direct als er geen is; dat scheelt bij elke start tot twee zoekpogingen.
 
 ### 11.5 Wat de webinterface toont
 

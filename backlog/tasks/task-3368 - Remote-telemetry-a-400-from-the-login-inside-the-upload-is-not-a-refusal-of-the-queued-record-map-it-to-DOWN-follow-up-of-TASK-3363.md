@@ -6,10 +6,12 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-10T11:56:25Z'
+updated_date: '2026-12-19T14:02:58Z'
 labels:
   - remote-telemetry
   - firmware
   - data-loss
+milestone: 2.1.0
 dependencies:
   - TASK-3363
 priority: low
@@ -28,3 +30,9 @@ Follow-up of TASK-3363, found while checking its fix. In remoteTelemetryUpload (
 - [ ] #2 A 400 on the record POST still keeps the record and gives it up counted at the third refusal (the TASK-3363 test stays green); login answers 401, 403 and 409 behave as before
 - [ ] #3 Build and quick gates green; the Final Summary names the evidence per AC
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Milestone set by Robert, interactive CLI, before 15:01 (table 'Milestones' answered 'Ja, zo toepassen')
+<!-- SECTION:NOTES:END -->

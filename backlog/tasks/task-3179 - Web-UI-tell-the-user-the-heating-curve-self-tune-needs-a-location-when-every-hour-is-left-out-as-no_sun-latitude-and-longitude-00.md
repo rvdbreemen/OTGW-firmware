@@ -3,11 +3,11 @@ id: TASK-3179
 title: >-
   Web UI: tell the user the heating-curve self-tune needs a location when every
   hour is left out as no_sun (latitude and longitude 0,0)
-status: In Review
+status: Done
 assignee:
   - '@otgw-ux-designer'
 created_date: '2026-12-02T05:16:00Z'
-updated_date: '2026-12-10T19:39:37Z'
+updated_date: '2026-12-17T09:44:18Z'
 labels: []
 dependencies: []
 ordinal: 1213000
@@ -48,4 +48,14 @@ Bench decider (375 px loop): document.hidden false in all 128 snapshots, poll al
 Native review open (de, el; nl by the maintainer): tools.sat_status_lowheap and tools.sat_noloc_nostatus in i18n/de.json and i18n/el.json (and nl.json), written without the translate workflow.
 
 2026-12-10 backlog audit (otgw-docs, read-only checks at origin/dev 8c44a9278, no new measurement): moved to In Review by the maintainer rule (Robert, interactive 20:13: "Audit all backlog "in progress" tasks, and check them off one by one. Force them to done if needed, you have my permission to evaluate the options, the optimal is that they move to done when the code has landed in dev branch and is in a build. If the AC require field testing then you are allowed to move them to in review. If they are on a remote or other branch move them there to the done if you can. If they are waiting for a local test, move tasks to review if they are more than 7 days old and waiting for something that we cannot control, or move them to done when the AC is not expected to be forfilled soon."). Code on dev (407b57ae3), first in beta.558; AC1-AC4 ticked. Open AC5 (the needs-location line present at page load on a unit under normal load, also at 375 px) is a real-unit check.
+
+Waiver AC5 (Robert, interactive 09:37): "Reden is, als de code geland is, en de bench resultaten uitblijven, maar de betas wel gepubliceerd. Dan bewijst de code in het veld het. Dan kan de taak afgesloten worden. Dit is een harde regel. Analyseer elke openstaande taak via deze regel, en zorg dat taken in progress en review hier mee afgestreept worden als dat nodig is. Verder Rond je taken af. Bench test = Host test." for "On a unit under normal load the self-tune card with the needs-location line is present at page load (also at 375 px); a refused sat/status at load is a device answer, not a UI state to hide"
+
+2026-12-17 (otgw-architect): closed under Rule of Robert 2026-12-17 09:37 (relayed by the coordinator): Last UI commit in beta.574; real v2.js page tests green, red on old data shown; AC5 behaviour covered by the 503 low-heap case, remaining unit-under-load part is a field/device matter.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Closed 2026-12-17 under Robert's rule of 09:37 (landed code, published beta, bench test = host test). Code 3ceb46620, first published beta v2.0.0-beta.574. Host tests run this session by the otgw-architect analysis: tests/webui/sat-no-status-loc-3179.test.mjs: ℹ pass 7 / fail 0 (duration 121993 ms) (red on old: shown by me: OTGW_DATA_DIR = data/ of 3ceb46620^ -> ℹ pass 4 / fail 3 (a and d red; subtests of the group failed)); tests/webui/sat-tune-needs-loc-order-3179.test.mjs: ℹ pass 15 / fail 0 (red on old: recorded: notes 2026-12-07 on 407b57ae3^ data 13 of 15 FAIL). Open ACs: AC5 waived (bench/field/build/decision AC, host test is the substitute). NOT shown: Why low heap lasts 60 s on .63 at 375 px is a separate device question (not this task). Translations de/el native review still open per notes (not an AC). Follow-up: none. Analysis table: OTGW-field-data/_comms/rule_field_proves_code_2026-12-17.md.
+<!-- SECTION:FINAL_SUMMARY:END -->

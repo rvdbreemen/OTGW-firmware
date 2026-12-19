@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.0-beta.635
+**  Version  : v2.0.0-beta.673
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -1740,6 +1740,10 @@ static void handleSAT(const char words[][API_WORD_LEN], uint8_t wc, HTTPMethod m
     } else if (strcasecmp_P(settingName, PSTR("max_setpoint")) == 0) {
       if (!satMaxTSetInputOk(strtof(val, nullptr))) { sendApiError(400, F("max_setpoint must be 0 (not chosen) or 20 to 80")); return; }
       updateSetting("SATmaxsetpoint", val); handled = true;   // TASK-1373: user Max flow setpoint (MaxTSet), 0 = not chosen
+    } else if (strcasecmp_P(settingName, PSTR("min_start_setpoint")) == 0) {   // TASK-3269 (entry 561): 10 to 80, default 22
+      const float msv = strtof(val, nullptr);
+      if (!(msv >= (float)SAT_MINSTART_MIN && msv <= (float)SAT_MINSTART_MAX)) { sendApiError(400, F("min_start_setpoint must be 10 to 80")); return; }
+      updateSetting("SATminstartsetpoint", val); handled = true;
     } else if (strcasecmp_P(settingName, PSTR("dhw_enabled")) == 0) {
       updateSetting("SATdhwenabled", val); handled = true;
     } else if (strcasecmp_P(settingName, PSTR("dhw_enable")) == 0) {
@@ -2012,10 +2016,11 @@ static void handleDiscovery(const char words[][API_WORD_LEN], uint8_t wc, HTTPMe
   // GET /api/v2/discovery — status dump
   if (wc == 4 || (wc == 5 && words[4][0] == '\0')) {
     if (method != HTTP_GET) { sendApiMethodNotAllowed(F("GET")); return; }
-    char msg[384];
+    char msg[512];
     snprintf_P(msg, sizeof(msg),
       PSTR("{\"verification\":{\"active\":%s,\"last_epoch\":%lu,\"last_missing\":%u,\"last_orphan\":%u,\"last_outcome\":\"%S\"},"
            "\"counters\":{\"published_topics\":%lu,\"pending_ids\":%u,\"verify_runs\":%lu,\"republish_triggered\":%lu},"
+           "\"cleanup\":{\"active\":%s,\"done\":%s,\"ids\":%u,\"topics\":%u},"
            "\"settings\":{\"auto_verify\":%s}}"),
       isDiscoveryVerificationActive() ? "true" : "false",
       (unsigned long)state.discovery.iLastVerifyEpoch,
@@ -2026,6 +2031,10 @@ static void handleDiscovery(const char words[][API_WORD_LEN], uint8_t wc, HTTPMe
       (unsigned)countPendingDiscoveryIds(),
       (unsigned long)state.discovery.iVerifyRunCount,
       (unsigned long)state.discovery.iRepublishTriggeredCount,
+      isOrphanDiscoveryCleanupActive() ? "true" : "false",   // TASK-3582
+      orphanCleanupDoneMarker() ? "true" : "false",
+      (unsigned)orphanCleanupRemovedIds(),
+      (unsigned)orphanCleanupRemovedTopics(),
       settings.mqtt.bDiscoveryAutoVerify ? "true" : "false");
     sendCorsOriginHeader();
     webSend(200, F("application/json"), msg);
@@ -2046,6 +2055,18 @@ static void handleDiscovery(const char words[][API_WORD_LEN], uint8_t wc, HTTPMe
       (unsigned long)state.discovery.iPublishedTopicCount);
     sendCorsOriginHeader();
     webSend(202, F("application/json"), msg);
+    return;
+  }
+
+  // POST /api/v2/discovery/cleanup: TASK-3582 (1.x TASK-3577): remove the retained configs of OT IDs
+  // never seen on this bus (zero-byte retained, one OT ID per drip tick). Also runs once by itself.
+  if (wc > 4 && strcmp_P(words[4], PSTR("cleanup")) == 0) {
+    if (method != HTTP_POST) { sendApiMethodNotAllowed(F("POST")); return; }
+    if (!state.mqtt.bConnected) { sendApiError(503, F("MQTT not connected")); return; }
+    if (isOrphanDiscoveryCleanupActive()) { sendApiError(409, F("Cleanup already active")); return; }
+    if (!startOrphanDiscoveryCleanup(true)) { sendApiError(503, F("Cleanup start refused")); return; }
+    sendCorsOriginHeader();
+    webSend(202, F("application/json"), F("{\"status\":\"cleanup_started\"}"));
     return;
   }
 
@@ -2380,6 +2401,126 @@ static void handleDebugCbufProbe(const char words[][API_WORD_LEN], uint8_t wc, H
   }
   restFinalize();
 }
+
+// TASK-3429: POST /api/v2/debug/psramhold, prerelease builds only. Holds memory so the bench can force the TLS allocator into its
+// refusal path (TASK-3001 AC3): ?leave=N holds PSRAM until at most N bytes stay free, ?leave=N&caps=internal does the same for
+// internal RAM (floor 18432 B, one block of 16384 B stays free), ?release=1 frees both pools. A reboot frees them too. No timer.
+// Held blocks form a singly linked list through the blocks themselves, so the bookkeeping needs no heap.
+// TASK-3429 hold core begin (the host test cuts this region out and compiles it as it is)
+struct RestHoldPool { void* head; uint32_t blocks; uint32_t bytes; };
+static RestHoldPool g_holdPsram = { nullptr, 0, 0 };
+static RestHoldPool g_holdInt   = { nullptr, 0, 0 };
+static const uint32_t REST_HOLD_PSRAM_MIN_LEAVE = 1024;    // PSRAM that stays for other users while held
+static const uint32_t REST_HOLD_INT_FLOOR       = 18432;   // ADR-030 critical 3072 + REST_RMAX 14336 + 1024: one request fits while held
+static const uint32_t REST_HOLD_INT_RESERVE     = 16384;   // internal block that stays free: below 4096 REST answers nothing (REST_BUSY_MIN_MAXBLOCK)
+static const uint32_t REST_HOLD_SLACK           = 32;      // allocator header allowance: free ends in [leave, leave + 2 * slack + header]
+enum RestHoldResult { REST_HOLD_OK = 0, REST_HOLD_LEAVE_TOO_LOW = 1, REST_HOLD_NO_RESERVE = 2 };
+// The functions below take a pool INDEX and return a plain integer, not RestHoldPool& or RestHoldResult: the Arduino .ino prototype
+// generator hoists a declaration of every function above the type definitions (see rateLimitTryAdmit), so a user type in a signature
+// breaks the build. Pool 0 is PSRAM, pool 1 is internal RAM.
+#define REST_HOLD_POOL(which) ((which) ? g_holdInt : g_holdPsram)
+
+static inline uint32_t restHoldCaps(bool internal)
+{
+  return internal ? (uint32_t)(MALLOC_CAP_INTERNAL | MALLOC_CAP_8BIT) : (uint32_t)(MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+}
+
+// Allocates the largest block that still leaves 'target' free (halves the chunk when the allocator refuses), until free is at most
+// target + slack. The first bytes of each block hold the link.
+static void restHoldFillTo(uint8_t which, uint32_t caps, uint32_t target)
+{
+  RestHoldPool& pool = REST_HOLD_POOL(which);
+  for (uint16_t guard = 0; guard < 4096; guard++) {
+    const uint32_t freeNow = (uint32_t)heap_caps_get_free_size(caps);
+    if (freeNow <= target + 2 * REST_HOLD_SLACK) return;
+    uint32_t chunk = freeNow - target - REST_HOLD_SLACK;
+    const uint32_t big = (uint32_t)heap_caps_get_largest_free_block(caps);
+    if (chunk > big) chunk = big;
+    void* b = nullptr;
+    while (chunk >= 64 && (b = heap_caps_malloc(chunk, caps)) == nullptr) chunk /= 2;
+    if (!b) return;
+    *(void**)b = pool.head;
+    pool.head = b; pool.blocks++; pool.bytes += chunk;
+  }
+}
+
+static uint8_t restHoldFill(bool internal, uint32_t leave)   // returns a RestHoldResult value
+{
+  const uint32_t caps = restHoldCaps(internal);
+  const uint8_t which = internal ? 1 : 0;
+  if (leave < (internal ? REST_HOLD_INT_FLOOR : REST_HOLD_PSRAM_MIN_LEAVE)) return REST_HOLD_LEAVE_TOO_LOW;
+  if ((uint32_t)heap_caps_get_free_size(caps) <= leave) return REST_HOLD_OK;     // nothing to hold
+  if (!internal) { restHoldFillTo(which, caps, leave); return REST_HOLD_OK; }
+  if ((uint32_t)heap_caps_get_largest_free_block(caps) < REST_HOLD_INT_RESERVE) return REST_HOLD_NO_RESERVE;
+  void* reserve = heap_caps_malloc(REST_HOLD_INT_RESERVE, caps);                  // taken first: freed last, so it coalesces
+  if (!reserve) return REST_HOLD_NO_RESERVE;
+  restHoldFillTo(which, caps, leave - REST_HOLD_INT_RESERVE);
+  heap_caps_free(reserve);
+  return REST_HOLD_OK;
+}
+
+static void restHoldRelease(uint8_t which)
+{
+  RestHoldPool& pool = REST_HOLD_POOL(which);
+  while (pool.head) { void* next = *(void**)pool.head; heap_caps_free(pool.head); pool.head = next; }
+  pool.blocks = 0; pool.bytes = 0;
+}
+// TASK-3429 hold core end
+
+// POST /api/v2/debug/psramhold?leave=N[&caps=internal] or ?release=1. Admin route. The answer stream is opened BEFORE the hold,
+// because the answer buffer may want PSRAM and must exist before PSRAM is taken.
+static void handleDebugPsramHold(const char words[][API_WORD_LEN], uint8_t wc, HTTPMethod method)
+{
+  (void)words; (void)wc;
+  if (!checkHttpAuth()) return;
+  if (method != HTTP_POST) { sendApiMethodNotAllowed(F("POST")); return; }
+  const bool rel = hasArgCompat("release");
+  const bool hasLeave = hasArgCompat("leave");
+  if (rel == hasLeave) { sendApiError(400, F("Give leave=N or release=1")); return; }
+  bool internal = false;
+  if (hasArgCompat("caps")) {
+    String c = argCompat("caps");
+    if (c.equalsIgnoreCase("internal")) internal = true;
+    else if (!c.equalsIgnoreCase("psram")) { sendApiError(400, F("caps must be psram or internal")); return; }
+  }
+  uint32_t leave = 0;
+  if (hasLeave) {
+    String l = argCompat("leave");
+    if (l.length() == 0 || l.length() > 9) { sendApiError(400, F("leave must be a number of bytes")); return; }
+    for (uint8_t i = 0; i < l.length(); i++) if (l[i] < '0' || l[i] > '9') { sendApiError(400, F("leave must be a number of bytes")); return; }
+    leave = (uint32_t)l.toInt();
+  }
+  if (hasLeave && leave < (internal ? REST_HOLD_INT_FLOOR : REST_HOLD_PSRAM_MIN_LEAVE)) { sendApiError(400, F("leave is under the floor of this pool")); return; }
+  AsyncResponseStream* strm = restBeginStream("application/json");   // owned by the compat layer, sent once by restFinalize()
+  const uint32_t caps = restHoldCaps(internal);
+  const uint32_t f0 = (uint32_t)heap_caps_get_free_size(caps), m0 = (uint32_t)heap_caps_get_largest_free_block(caps);
+  uint8_t res = REST_HOLD_OK;
+  if (rel) { restHoldRelease(0); restHoldRelease(1); }
+  else res = restHoldFill(internal, leave);
+  const uint32_t f1 = (uint32_t)heap_caps_get_free_size(caps), m1 = (uint32_t)heap_caps_get_largest_free_block(caps);
+  DebugTf(PSTR("REST: debug psramhold %s leave=%lu held=%lu/%lu res=%u\r\n"), rel ? "release" : (internal ? "hold-internal" : "hold-psram"),
+          (unsigned long)leave, (unsigned long)g_holdPsram.blocks, (unsigned long)g_holdInt.blocks, (unsigned)res);
+  if (strm) {
+    JsonEmit je(*strm);
+    je.beginObject();
+    je.beginObject(F("psramhold"));
+    je.field(F("action"), rel ? F("release") : F("hold"));
+    je.field(F("result"), res == REST_HOLD_OK ? F("ok") : F("no_reserve_block"));   // internal hold only: no free block of 16384 B, nothing held
+    je.field(F("caps"), internal ? F("internal") : F("psram"));
+    je.field(F("leave"), leave);
+    je.field(F("free_before"), f0);
+    je.field(F("free_after"), f1);
+    je.field(F("maxblk_before"), m0);
+    je.field(F("maxblk_after"), m1);
+    je.field(F("held_blocks_psram"), g_holdPsram.blocks);
+    je.field(F("held_bytes_psram"), g_holdPsram.bytes);
+    je.field(F("held_blocks_internal"), g_holdInt.blocks);
+    je.field(F("held_bytes_internal"), g_holdInt.bytes);
+    je.endObject();
+    je.endObject();
+  }
+  restFinalize();
+}
 #endif  // _VERSION_PRERELEASE (TASK-3104)
 
 // TASK-1561: /api/v2/debug/flags. GET lists the telnet debug log flags by name; POST sets one explicitly (idempotent),
@@ -2458,6 +2599,7 @@ static void handleDebugDump(const char words[][API_WORD_LEN], uint8_t wc, HTTPMe
 #if defined(_VERSION_PRERELEASE)
   if (wc > 4 && strcasecmp_P(words[4], PSTR("restgate")) == 0)  { handleDebugRestGate(words, wc, method); return; }    // TASK-3104
   if (wc > 4 && strcasecmp_P(words[4], PSTR("cbufprobe")) == 0) { handleDebugCbufProbe(words, wc, method); return; }   // TASK-3104
+  if (wc > 4 && strcasecmp_P(words[4], PSTR("psramhold")) == 0) { handleDebugPsramHold(words, wc, method); return; }    // TASK-3429
 #endif
   if (method != HTTP_GET) { sendApiMethodNotAllowed(F("GET")); return; }
   if (!checkHttpAuth()) return;
@@ -2536,6 +2678,7 @@ static void handleDebugDump(const char words[][API_WORD_LEN], uint8_t wc, HTTPMe
     je.field(F("settings.mqtt.disc_verify"), settings.mqtt.bDiscoveryAutoVerify);
     je.field(F("settings.mqtt.use_legacy_topics"), settings.mqtt.bUseLegacyOtTopics);
     je.field(F("settings.mqtt.ha_reboot"), settings.mqtt.bHaRebootDetect);
+    je.field(F("settings.mqtt.ha_force_update"), settings.mqtt.bHaForceUpdate);   // TASK-3581
     je.field(F("settings.legacy.port25238"), settings.mqtt.bLegacyPort25238Enabled);
 
     je.field(F("settings.ntp.enabled"), settings.ntp.bEnable);
@@ -2574,6 +2717,7 @@ static void handleDebugDump(const char words[][API_WORD_LEN], uint8_t wc, HTTPMe
     je.field(F("settings.sat.mqtt_fallback"), settings.sat.bMqttFallback);
     je.field(F("settings.sat.dhw_setpoint"), settings.sat.fDhwSetpoint);
     je.field(F("settings.sat.user_max_setpoint"), settings.sat.fMaxTSetUser);
+    je.field(F("settings.sat.min_start_setpoint"), settings.sat.fMinStartSetpoint);   // TASK-3269
     je.field(F("settings.sat.dhw_enabled"), settings.sat.bDhwEnabled);
     je.field(F("settings.sat.dhw_enable"), settings.sat.bDhwEnable);
     je.field(F("settings.sat.window_detection"), settings.sat.bWindowDetection);
@@ -3745,9 +3889,26 @@ void sendDeviceInfoV2()
       const uint32_t flashMB = ESP.getFlashChipSize() / (1024UL * 1024UL);
       const uint32_t psramMB = ESP.getPsramSize()    / (1024UL * 1024UL);
       char chipEst[32];
-      if (psramMB > 0) snprintf_P(chipEst, sizeof(chipEst), PSTR("ESP32-S3FH%luR%lu"), (unsigned long)flashMB, (unsigned long)psramMB);
+      // ADR-357 item 8 (TASK-3529): the eFuse part name when the eFuse is known, else the size heuristic below.
+      platformModuleName(chipEst, sizeof(chipEst));
+      if (strcmp_P(chipEst, PSTR("unknown")) != 0) { /* eFuse value */ }
+      else if (psramMB > 0) snprintf_P(chipEst, sizeof(chipEst), PSTR("ESP32-S3FH%luR%lu"), (unsigned long)flashMB, (unsigned long)psramMB);
       else             snprintf_P(chipEst, sizeof(chipEst), PSTR("ESP32-S3FN%lu"),     (unsigned long)flashMB);
       je.field(F("chip_model_est"), chipEst);
+    }
+    {
+      // TASK-3529 (ADR-357 item 8): what the chip's eFuse says is inside its package. Unlike chip_model_est this
+      // tells a WROOM module with external flash (ESP32-S3 / ESP32-S3R8) from in-package flash (S3FN8 / S3FH4R2).
+      const PlatformModuleEfuse ef = platformReadModuleEfuse();
+      char chipModel[24];
+      platformModuleNameFrom(ef, chipModel, sizeof(chipModel));
+      je.field(F("chip_model"),         chipModel);
+      je.field(F("module_kind"),        platformModuleKindSlug(platformModuleKindFrom(ef)));
+      je.field(F("efuse_pkg"),          (int32_t)ef.pkg);
+      je.field(F("efuse_flash_cap"),    (int32_t)ef.flashCap);
+      je.field(F("efuse_flash_vendor"), (int32_t)ef.flashVendor);
+      je.field(F("efuse_psram_cap"),    (int32_t)ef.psramCap);
+      je.field(F("efuse_psram_vendor"), (int32_t)ef.psramVendor);
     }
     je.field(F("hd_fragmentation_pct"), snap->fragPct);
     je.field(F("hd_enter_low"),        snap->st.heapdiag.iEnteredLowCount);
@@ -3932,6 +4093,7 @@ void sendHealth()
     je.field(F("status"),         (LittleFSmounted && !fsWriterWriteFailed()) ? "UP" : "DEGRADED");   // TASK-2020: a failed write too
     je.field(F("uptime"),         upTime());
     je.field(F("heap"),           platformFreeHeap());
+    je.field(F("psram_maxblk"),   (uint32_t)(platformHasPsram() ? heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM) : 0));   // TASK-3429, ADR-313 verification 4: largest free PSRAM block, 0 without PSRAM
     je.field(F("rest_max_inflight"), (uint32_t)restAdvertisedInflight());   // ADR-300 B2 (TASK-3230): how many API calls the web UI may keep in flight right now: the base cap (a prerelease build: its restcap override) while the memory rule admits, else 1
     je.field(F("networkmode"),    networkModeName());
 #if defined(HAS_ETH_CAPABLE) && HAS_ETH_CAPABLE
@@ -4000,8 +4162,10 @@ void sendHealth()
       je.field(F("refused_lost"), rt.refusedLost);         // TASK-3363
       je.field(F("tls_refused"), rt.tlsRefused);           // TASK-3001
       je.field(F("id"), (const char *)rt.id);               // TASK-3010: the telemetry ID
-      je.field(F("queue_slots_planned"), (uint32_t)rt.slotsPlanned);
-      je.field(F("queue_slots"), (uint32_t)rt.slots);
+      je.field(F("ring_bytes"), rt.ringCap);                // ADR-315: the one outage buffer (replaces queue_slots)
+      je.field(F("ring_entries"), rt.ringEntries);
+      je.field(F("ring_refused"), (uint32_t)rt.ringWhy);   // ADR-315 decision 9: 0 ok, 1 below the 256 KB floor, 2 allocation failed
+      je.field(F("ring_unsent"), rt.ringUnsent);
       je.field(F("optin"), (uint32_t)rt.optin);        // TASK-2937: 0 off, 1 on, 2 never asked
       je.field(F("ask"), rt.ask);                      // TASK-3092 (ADR-299): the web UI shows the consent dialog
       je.field(F("consent_ver"), (uint32_t)rt.consentVer);   // ADR-302 decision 1: the consent text version agreed to, 0 = never
@@ -4581,6 +4745,7 @@ void sendDeviceSettings()
   addBool(F("mqttonchangepublishing"), settings.mqtt.bOnChangePublishing, "b");
   addInt(F("mqttinterval"), settings.mqtt.iInterval, "i", 0, 3600);
   addBool(F("mqttseparatesources"), settings.mqtt.bSeparateSources, "b");
+  addBool(F("mqtthaforceupdate"), settings.mqtt.bHaForceUpdate, "b");   // TASK-3581 (GH #708)
   addBool(F("mqttuselegacyottopics"), settings.mqtt.bUseLegacyOtTopics, "b");
   addBool(F("legacyport25238enabled"), settings.mqtt.bLegacyPort25238Enabled, "b");
   addBool(F("ntpenable"), settings.ntp.bEnable, "b");
@@ -4595,7 +4760,7 @@ void sendDeviceSettings()
 #if HAS_RUNTIME_HW_DETECT
   // ADR-127/157 combo: persisted hardware-mode selector
   // (0=auto, 1=pic/S3 Mini, 2=otdirect, 3=pic/S3 Mini Pro).
-  addInt(F("boardmode"), (int)settings.iBoardMode, "i", 0, 3);
+  addInt(F("boardmode"), (int)settings.iBoardMode, "i", 0, 4);
 #endif
   addBool(F("ui_onboarded"), settings.ui.bOnboarded, "b");
   addBool(F("sat_onboarded"), settings.ui.bSatOnboarded, "b");   // TASK-1012: SAT onboarding wizard persist flag
@@ -4798,6 +4963,7 @@ void sendDeviceSettings()
     char tmpBuf[8];
     dtostrf(settings.sat.fDhwSetpoint,             1, 1, tmpBuf); addNum(F("satdhwsetpoint"),      tmpBuf, "f", 0, SAT_DHW_SETPOINT_MAX);
     dtostrf(settings.sat.fMaxTSetUser,             1, 1, tmpBuf); addNum(F("satmaxsetpoint"),      tmpBuf, "f", 0, SAT_MAXTSET_MAX);
+    dtostrf(settings.sat.fMinStartSetpoint,        1, 1, tmpBuf); addNum(F("satminstartsetpoint"), tmpBuf, "f", SAT_MINSTART_MIN, SAT_MINSTART_MAX);   // TASK-3269
     dtostrf(settings.sat.fFlameOffOffset,          1, 1, tmpBuf); addNum(F("satflameoffset"),      tmpBuf, "f", 0, 30);
     dtostrf(settings.sat.fFlowOffset,              1, 1, tmpBuf); addNum(F("satflowoffset"), tmpBuf, "f", 0.5f, 10.0f);
     dtostrf(settings.sat.fModSupDelay,             1, 1, tmpBuf); addNum(F("satmodsupdelay"),      tmpBuf, "f", 0, 120);
@@ -4905,7 +5071,7 @@ static const char* const PROGMEM knownSettings[] = {
   "gpiooutputsenabled", "gpiooutputspin", "gpiooutputstriggerbit",
   "gpiosensorsenabled", "gpiosensorsinterval", "gpiosensorslegacyformat", "gpiosensorspin",
   "hostname", "httppasswd", "ledblink", "nightlyrestart", "nightlyrestarthour", "telnetenabled",
-  "mqttbroker", "mqttbrokerport", "mqttenable", "mqtthaprefix", "mqttharebootdetection",
+  "mqttbroker", "mqttbrokerport", "mqttenable", "mqtthaforceupdate", "mqtthaprefix", "mqttharebootdetection",
   "mqttinterval", "mqttonchangepublishing", "mqttotmessage", "mqttpasswd", "mqttseparatesources", "legacyport25238enabled",
   "mqtttoptopic", "mqttuniqueid", "mqttuselegacyottopics", "mqttuser",  // TASK-1254: + mqttuselegacyottopics
   "ntpenable", "ntphostname", "ntpsendtime", "ntptimezone",
@@ -4924,6 +5090,7 @@ static const char* const PROGMEM knownSettings[] = {
   "satfireplace", "satflameoffset", "satflowoffset", "satflushtreshold", "satfollowthermostat",
   "satinterval", "satmanufacturer", "satmaxconsumption", "satmaxsetpoint", "satmaxpressdrop", "satmaxpressure",
   "satminconsumption", "satminpressure",
+  "satminstartsetpoint",  // TASK-3269
   "satmodsupdelay", "satmodsupoffset", "satmqttfallback", "satmultiarea", "satmultiareacount",
   "satovershootprotection", "satpresetactivity", "satpresetaway", "satpresetcomfort", "satpreseteco",
   "satpresethome", "satpresetsleep",  // TASK-1254: activity/home/sleep had GET + dispatch but were POST-blocked

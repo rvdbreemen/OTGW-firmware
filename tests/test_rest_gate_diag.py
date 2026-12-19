@@ -295,7 +295,7 @@ int main() {
 
 class Guard(unittest.TestCase):
     TOKENS = re.compile(r"restrule|restlog|restrmax|txcap|restgate|cbufprobe|restGate\w*|g_restKnobs|g_restRows|g_restRefused|"
-                        r"RestGate\w*|restRowFor|REST_ROWS")
+                        r"RestGate\w*|restRowFor|REST_ROWS|psramhold|PsramHold|[rR]estHold\w*|g_holdPsram|g_holdInt|REST_HOLD_\w*")   # TASK-3429 adds the hold route
 
     def guarded_violations(self, path):
         stack = []   # True when the region is the prerelease branch of an '#if defined(_VERSION_PRERELEASE)'
@@ -334,6 +334,23 @@ class Guard(unittest.TestCase):
         bad = self.guarded_violations(p)
         self.assertEqual([n for _, n, _ in bad], [4, 6])
 
+
+    def test_psramhold_route_outside_the_guard_is_caught(self):
+        """TASK-3429 AC2: the real restAPI.ino has no psramhold line outside the prerelease region; a mutant that moves the route
+        line behind the closing #endif is reported."""
+        src = REST_INO.read_text(encoding="utf-8").replace("\r\n", "\n")
+        route = [l for l in src.split("\n") if 'PSTR("psramhold")' in l]
+        self.assertEqual(len(route), 1, "exactly one psramhold route line expected")
+        self.assertEqual([v for v in self.guarded_violations(REST_INO) if "psramhold" in v[2].lower() or "PsramHold" in v[2]], [])
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        i = src.index(route[0])
+        end = src.index("#endif", i)
+        mutant = src[:i] + src[i + len(route[0]) + 1:end] + "#endif\n" + route[0] + "\n" + src[end + len("#endif\n"):]
+        p = Path(tmp.name) / "restAPI.ino"
+        p.write_text(mutant, encoding="utf-8")
+        bad = self.guarded_violations(p)
+        self.assertTrue(any("PsramHold" in t or "psramhold" in t for _, _, t in bad), bad)
 
 if __name__ == "__main__":
     unittest.main()

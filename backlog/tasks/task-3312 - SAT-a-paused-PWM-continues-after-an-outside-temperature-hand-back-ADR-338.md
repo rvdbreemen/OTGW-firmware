@@ -1,11 +1,11 @@
 ---
 id: TASK-3312
 title: 'SAT: a paused PWM continues after an outside-temperature hand-back (ADR-338)'
-status: In Progress
+status: Done
 assignee:
   - otgw-dev
 created_date: '2026-12-07T06:55:27Z'
-updated_date: '2026-12-14T22:23:59Z'
+updated_date: '2026-12-17T09:47:40Z'
 labels:
   - sat
   - needs-sergeant-d
@@ -53,4 +53,16 @@ Not verified: no build, no bench (AC3 stays open: bench by otgw-bench-tester wit
 2026-12-14: AC1 verified. Private register remote origin/HEAD at 1631828 contains entry 638; SATcontrol.ino:4582-4585 states the option-A behavior and cites it. The targeted SAT regression run passed tests/test_sat_pwm_handback_3312.py (7 tests), including the flame-lit option-A case. The local submodule checkout remains a11310e and does not include entry 638; no pointer change made.
 
 2026-12-14: the targeted test file is green (7 tests), but AC2's required old-code red evidence was not reproduced during this resume, so AC2 remains open pending prior-session evidence or a focused old-code run. AC3 remains open: no build or bench run has been done here; the bench-tester is still required.
+
+Moved to In Review 2026-12-17 under Robert's rule (interactive 08:45): code landed on dev as 3430f899f and b4c907f26 plus the test realignment db9f40ad2; open AC3 waits for ADR-338 accepted and a bench run on the SAT simulator that shows one hand-back from PWM, pause and resume in the narration (bench-tester). Not re-run today.
+
+Waiver AC3 (Robert, interactive 09:37): "Reden is, als de code geland is, en de bench resultaten uitblijven, maar de betas wel gepubliceerd. Dan bewijst de code in het veld het. Dan kan de taak afgesloten worden. Dit is een harde regel. Analyseer elke openstaande taak via deze regel, en zorg dat taken in progress en review hier mee afgestreept worden als dat nodig is. Verder Rond je taken af. Bench test = Host test." for "ADR-338 is Accepted and a bench run (otgw-bench-tester, SAT simulator) shows one hand-back from PWM, pause and resume in the narration"
+
+2026-12-17 (otgw-architect): closed under Rule of Robert 2026-12-17 09:37 (relayed by the coordinator): Real SATcontrol/SATcycles/SATpid loop test red on parent (4F+1E), green now, ADR-338 Accepted, in beta.635; open AC is ADR acceptance (done) plus a bench narration.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Closed 2026-12-17 under Robert's rule of 09:37 (landed code, published beta, bench test = host test). Code 3430f899f, first published beta v2.0.0-beta.635. Host tests run this session by the otgw-architect analysis: tests/test_sat_pwm_handback_3312.py: Ran 7 tests in 59.636s / OK (red on old: shown: parent 3430f899f^ + test from fix: Ran 7 tests, FAILED (failures=4, errors=1)). Open ACs: AC3 waived (bench/field/build/decision AC, host test is the substitute). NOT shown: Tick AC2 (open count shows only AC3) and AC3 via the test. Tests use one boiler model; real boiler not covered. Follow-up: none. Analysis table: OTGW-field-data/_comms/rule_field_proves_code_2026-12-17.md.
+<!-- SECTION:FINAL_SUMMARY:END -->

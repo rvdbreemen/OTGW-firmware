@@ -43,6 +43,15 @@ PRE = r"""
 #define HAS_BYPASS_RELAY 0
 #define DebugTln(s) ((void)0)
 #define OTDDebugTln(s) ((void)0)
+#ifndef DebugTf
+#define DebugTf(...) do {} while (0)
+#endif
+// TASK-3524: the OT line binding of initOTDirect() (profile pins); not under test here.
+static void otdBindLinePins() {}
+static int otdMasterInPin() { return 21; }
+static int otdMasterOutPin() { return 1; }
+static int otdSlaveInPin() { return 6; }
+static int otdSlaveOutPin() { return 7; }
 #define OTDDebugTf(...) ((void)0)
 enum class OpenThermMessageType { READ_DATA = 0, WRITE_DATA = 1 };
 enum class OpenThermMessageID { Status = 0, MConfigMMemberIDcode = 2, SConfigSMemberIDcode = 3,

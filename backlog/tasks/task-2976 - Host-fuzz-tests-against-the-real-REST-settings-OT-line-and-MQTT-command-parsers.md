@@ -3,13 +3,13 @@ id: TASK-2976
 title: >-
   Host fuzz tests against the real REST settings, OT line and MQTT command
   parsers
-status: In Progress
+status: To Do
 assignee:
   - '@claude'
 created_date: '2026-11-20T16:25:00Z'
-updated_date: '2026-11-27T05:13:00Z'
+updated_date: '2026-12-19T13:24:19Z'
 labels:
-  - tests
+  - parked
 milestone: 2.0.0
 dependencies: []
 priority: medium
@@ -29,3 +29,9 @@ test-pyramid gap analysis 2026-11-20 (Robert). Goal: find crashes and memory err
 - [ ] #3 Each harness runs at least 1 minute without a crash, or every crash found is filed as a task with its reproducer committed as a test case
 - [ ] #4 AddressSanitizer and UndefinedBehaviorSanitizer on where the host compiler supports them (say which); run_tests.py runs the harnesses with a time cap and stays green
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Parked by coordinator 2026-12-19, 22 days idle, dev has no capacity, resumes when heavy slots are free; TASK-3114 AC2 waits on it.
+<!-- SECTION:NOTES:END -->

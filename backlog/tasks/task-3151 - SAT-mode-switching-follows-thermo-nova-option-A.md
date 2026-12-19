@@ -1,10 +1,10 @@
 ---
 id: TASK-3151
 title: SAT mode switching follows thermo-nova (option A)
-status: In Review
+status: Done
 assignee: []
 created_date: '2026-11-28T07:35:00Z'
-updated_date: '2026-12-11T13:37:57Z'
+updated_date: '2026-12-17T09:44:11Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -21,7 +21,7 @@ Parent of the SAT mode-switching simplification. Sergeant D chose option A (plai
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Steps 3a, 3b, 3c and 3d are Done with evidence each
+- [x] #1 Steps 3a, 3b, 3c and 3d are Done with evidence each
 - [ ] #2 Replay of the recorded runs (gruijter 30.8 h, indigo_light 25 h) on the finished code reports the number of continuous/PWM switches
 - [x] #3 Beta notes block (HOLD in the next-draft) filled from the shipped build
 <!-- AC:END -->
@@ -36,10 +36,12 @@ Parent of the SAT mode-switching simplification. Sergeant D chose option A (plai
 Waiver AC2 (Robert, interactive 13:56): "A: laten vervallen" for "Replay of the recorded runs (gruijter 30.8 h, indigo_light 25 h) on the finished code reports the number of continuous/PWM switches"
 
 2026-12-11 otgw-docs, context of the waiver line above, on the coordinator's order. Robert answered question 4 of 23 (TASK-3151 AC2) interactive 13:56 (the time the answer batch of questions 2 to 9 reached the coordinator; the harness gives no per-answer minute), by picking the option labelled 'A: laten vervallen' (label as relayed by the coordinator). Waived AC text: quoted in the line. Reading (ours, not his words): AC2 lapses; the field count of switches on released code is the answer. Field counts as put to him in the question (analysis drafts, not re-run by otgw-docs): the first recorded run 21 'Control mode' lines in 24 h on builds 496 and 504, earlier about 55 in 30.8 h (entry 517); the second recorded run (indigo_light) 177 switches in 73 h on build 504, 52 and 62 on the two full days, earlier about 55 in 25 h, so no drop. Risk that stays: those runs are builds 496 and 504, not the current code; the second unit (oversized boiler, TASK-1998) can keep switching 50 to 60 times a day. Follow-up: TASK-3412 (plan option C to Sergeant D after the stable, milestone 2.1.0). Status of TASK-3151 is not changed here.
+
+2026-12-17 (otgw-architect): closed under Rule of Robert 2026-12-17 09:37 (relayed by the coordinator): All four step tasks Done, code in beta.496, real-code tests green here with red on pre-ADR-305 source recorded; AC2 carries Robert's waiver.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
-Triage 2026-12-06 (coordinator, read-only analyst then skeptic, both against origin/dev e4f3ec5d5). Evidence: V: f3a3ff52c,08d65d6b1,e8ebe36a4,09c10dc5f,313c4ba92 on origin/dev, subjects name TASK-3151.1-3151.4; tag v2.0.0-beta.496 Commits: f3a3ff52c, 08d65d6b1, e8ebe36a4, 09c10dc5f, 313c4ba92. Earliest beta tag: v2.0.0-beta.496. Reason: Plain thermo-nova mode switching (option A) is implemented, merged and shipped in beta.496. Parent AC2/AC3 (replay count, beta notes) and subtask statuses are bookkeeping, not code. Closed on the maintainer instruction (Robert, typed 2026-12-06: "Check each task, if they have the code merge or build in a beta. Then move the task to done. Only, and ONLY if you need external validation using fielddata, and you have te be really sure, you should leave the task and move it to review colom.") Not verified in this triage: Bookkeeping: subtasks 3151.1-3151.4 still To Do; parent AC2 replay count not found.
+Closed 2026-12-17 under Robert's rule of 09:37 (landed code, published beta, bench test = host test). Code 313c4ba92, first published beta v2.0.0-beta.496. Host tests run this session by the otgw-architect analysis: tests/test_sat_mode_guards_3151.py: Ran 12 tests in 116.355s / OK (red on old: recorded: audit 2026-12-07 (cannot compile on old source)); tests/test_sat_overshoot_margin_removed_3151.py: Ran 5 tests in 10.931s / OK (red on old: not shown/not recorded for this file); tests/test_sat_pwm_exit_resets_3151.py: Ran 6 tests in 0.043s / OK (red on old: recorded: audit 2026-12-07 'Ran 6 FAILED (failures=1, errors=1)' on 3c7314011 (source-level check on real SATcontrol.ino)); tests/test_sat_dhw_schedule_3151.py: Ran 4 tests in 0.022s / OK (red on old: recorded: audit 2026-12-07 Ran 4 FAILED on old (source-level)); tests/test_sat_rule15_hf_pwm_state_3151.py: Ran 8 tests in 49.886s / OK (red on old: recorded: notes 2026-12-11 mutants red). Open ACs: AC1 ticked (host/doc, evidence below); AC2 already carries Robert's waiver line. NOT shown: Tick/waive-mark AC1 and AC2 via coordinator (AC2 waiver 'A: laten vervallen'); mode-switch counts stay a field row (TASK-3412 / TASK-3482). Note several tests are source-level text checks of real SATcontrol.ino, not execution; no SD answer pending. Follow-up: none. Analysis table: OTGW-field-data/_comms/rule_field_proves_code_2026-12-17.md.
 <!-- SECTION:FINAL_SUMMARY:END -->

@@ -3,11 +3,11 @@ id: TASK-3173
 title: >-
   SAT: read-only curve advisor computed the 5.x way (sample rule, per-day
   weighted median, confidence, suggestion), on MQTT/REST and in the log
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-11-29T07:32:00Z'
-updated_date: '2026-12-10T22:07:55Z'
+updated_date: '2026-12-19T14:42:43Z'
 labels:
   - sat
   - mqtt
@@ -88,4 +88,92 @@ Open for 2.1.0 (not decided): (1) the reset command surface (REST and MQTT 'advi
 2026-12-10 otgw-architect: ADR-331 (the advice reset command, sat/advice_reset on MQTT and POST /api/v2/sat/advice_reset) is Accepted for 2.1.0 (Robert, interactive at about 07:54 via the BlueFlame session, relayed by the coordinator: "A: Accepteren voor 2.1.0 (Recommended)").
 
 Robert 2026-12-10, interactive 23:04: 'Ja, in de volgende beta'. Milestone changed from 2.1.0 to 2.0.0 (ships in the next beta, relayed by the coordinator).
+
+Waiver AC1 (Robert, interactive 20:53 as relayed by the coordinator): "Vergeet deze 7-daags optie. Dat is een AlexWijn implementatie. Laat ADR-340 als dat daarover gaat ook maar vervallen. Not accepted." for "The correction is unclamped praw rounded to 0.1 (pid.py:152-157), shown by a test where clamped and unclamped..."
+
+Waiver AC2 (Robert, interactive 20:53 as relayed by the coordinator): "Vergeet deze 7-daags optie. Dat is een AlexWijn implementatie. Laat ADR-340 als dat daarover gaat ook maar vervallen. Not accepted." for "Self-tune and control unaffected: existing tuner and PID tests pass unchanged and a test or grep shows the adv..."
+
+Waiver AC3 (Robert, interactive 20:53 as relayed by the coordinator): "Vergeet deze 7-daags optie. Dat is een AlexWijn implementatie. Laat ADR-340 als dat daarover gaat ook maar vervallen. Not accepted." for "Static DRAM and flash deltas measured from old vs new esp32-combo build and reported in bytes; RAM budget 600..."
+
+Waiver AC4 (Robert, interactive 20:53 as relayed by the coordinator): "Vergeet deze 7-daags optie. Dat is een AlexWijn implementatie. Laat ADR-340 als dat daarover gaat ook maar vervallen. Not accepted." for "Logging round trip: SATADVS/SATADVD/SATADVE/SATADVX lines from the real format code parse in scripts/sat_log_t..."
+
+Waiver AC5 (Robert, interactive 20:53 as relayed by the coordinator): "Vergeet deze 7-daags optie. Dat is een AlexWijn implementatie. Laat ADR-340 als dat daarover gaat ook maar vervallen. Not accepted." for "MQTT topics under sat/curve_tune/advice_7d/ (state, confidence, estimated, suggested, median_correction, sampl..."
+
+Waiver AC6 (Robert, interactive 20:53 as relayed by the coordinator): "Vergeet deze 7-daags optie. Dat is een AlexWijn implementatie. Laat ADR-340 als dat daarover gaat ook maar vervallen. Not accepted." for "Bench on .63 by otgw-bench-tester (prerelease, SAT debug on, >= 2 h steady heating): SATADVS lines appear, sam..."
+
+Waiver AC7 (Robert, interactive 20:53 as relayed by the coordinator): "Vergeet deze 7-daags optie. Dat is een AlexWijn implementatie. Laat ADR-340 als dat daarover gaat ook maar vervallen. Not accepted." for "Oracle match, part a: on a fixture where every daily value, estimate and count is at least 0.05 from a roundin..."
+
+Waiver AC8 (Robert, interactive 20:53 as relayed by the coordinator): "Vergeet deze 7-daags optie. Dat is een AlexWijn implementatie. Laat ADR-340 als dat daarover gaat ook maar vervallen. Not accepted." for "Oracle match, part b: named boundary cases with their stated deviation: A3 binning (estimated/suggested off by..."
+
+Waiver AC9 (Robert, interactive 20:53 as relayed by the coordinator): "Vergeet deze 7-daags optie. Dat is een AlexWijn implementatie. Laat ADR-340 als dat daarover gaat ook maar vervallen. Not accepted." for "Host test of the sample gate: each 5.1.0 condition (valves open, no solar gain, no hot water, driving room inc..."
+
+Waiver AC10 (Robert, interactive 20:53 as relayed by the coordinator): "Vergeet deze 7-daags optie. Dat is een AlexWijn implementatie. Laat ADR-340 als dat daarover gaat ook maar vervallen. Not accepted." for "Coefficient change, B2 (Robert, DM 1576502415773933589): samples store the absolute implied coefficient and ar..."
+
+Waiver AC11 (Robert, interactive 20:53 as relayed by the coordinator): "Vergeet deze 7-daags optie. Dat is een AlexWijn implementatie. Laat ADR-340 als dat daarover gaat ook maar vervallen. Not accepted." for "Breaking rename (Robert 2026-11-29 10:15, relayed by the coordinator: 'Direct hernoemen', no aliases): MQTT sa..."
+
+Waiver AC12 (Robert, interactive 20:53 as relayed by the coordinator): "Vergeet deze 7-daags optie. Dat is een AlexWijn implementatie. Laat ADR-340 als dat daarover gaat ook maar vervallen. Not accepted." for "Defined reset path for the advice store: one command (REST and MQTT, or the existing SAT/settings reset; the i..."
+
+Waiver AC13 (Robert, interactive 20:53 as relayed by the coordinator): "Vergeet deze 7-daags optie. Dat is een AlexWijn implementatie. Laat ADR-340 als dat daarover gaat ook maar vervallen. Not accepted." for "Host test, red on beta.504 source a8a598948 and green on the fix: (a) the reset clears ring and file in one st..."
+
+Waiver AC14 (Robert, interactive 20:53 as relayed by the coordinator): "Vergeet deze 7-daags optie. Dat is een AlexWijn implementatie. Laat ADR-340 als dat daarover gaat ook maar vervallen. Not accepted." for "scripts/otgw_capture.py SWEEP_FILES (:3335-3339 at 95ee1fc3c, today without it) includes /sat_advice7d.json; a..."
+
+Waiver AC15 (Robert, interactive 20:53 as relayed by the coordinator): "Vergeet deze 7-daags optie. Dat is een AlexWijn implementatie. Laat ADR-340 als dat daarover gaat ook maar vervallen. Not accepted." for "SATADVS/SATADVD/SATADVE/SATADVX are in the KINDS of scripts/sat_log_to_csv.py (:22 at 95ee1fc3c lists only SAT..."
+
+2026-12-19 otgw-docs, interpretation (ours, not his words): Robert chose 'Superseded door ADR-352 (Aanbevolen)' for the 15 open ACs of this task (answer relayed by the coordinator, interactive 'about 15:3x'; the time in the lines below is 15:39, the minute the relay arrived, not his own clock). A waiver form is used because the removal has not landed: the advice code is still in src until TASK-3483 lands (TASK-3483 is To Do on 2026-12-19; git grep advice_7d finds it in SATcontrol.ino). Risk that stays: the shipped advice of ADR-310 and the reset command of ADR-331 stay in the firmware until then. Follow-up: TASK-3483, which rewrites these lines as Superseded when it is In Review or Done.
+
+Waiver AC1 (Robert, interactive 15:39): "Superseded door ADR-352 (Aanbevolen)" for "The correction is unclamped praw rounded to 0.1 (pid.py:152-157), shown by a test where clamped and unclamped differ"
+Waiver AC2 (Robert, interactive 15:39): "Superseded door ADR-352 (Aanbevolen)" for "Self-tune and control unaffected: existing tuner and PID tests pass unchanged and a test or grep shows the advisor writes no setting or control state"
+Waiver AC3 (Robert, interactive 15:39): "Superseded door ADR-352 (Aanbevolen)" for "Static DRAM and flash deltas measured from old vs new esp32-combo build and reported in bytes; RAM budget 600 B; KEEP_LIST total unchanged (static_assert)"
+Waiver AC4 (Robert, interactive 15:39): "Superseded door ADR-352 (Aanbevolen)" for "Logging round trip: SATADVS/SATADVD/SATADVE/SATADVX lines from the real format code parse in scripts/sat_log_to_csv.py and the resulting CSV fed to the oracle gives the same advice; lines use F/PSTR, no String, telnet only; measured volume reported"
+Waiver AC5 (Robert, interactive 15:39): "Superseded door ADR-352 (Aanbevolen)" for "MQTT topics under sat/curve_tune/advice_7d/ (state, confidence, estimated, suggested, median_correction, sample_count, sample_days, daily/0..6) and the REST object present; docs/api/MQTT.md and REST docs updated; no HA discovery row added"
+Waiver AC6 (Robert, interactive 15:39): "Superseded door ADR-352 (Aanbevolen)" for "Bench on .63 by otgw-bench-tester (prerelease, SAT debug on, >= 2 h steady heating): SATADVS lines appear, sample_count grows, state insufficient_samples with a reason, and SATTICK cs/pid unchanged against the run before"
+Waiver AC7 (Robert, interactive 15:39): "Superseded door ADR-352 (Aanbevolen)" for "Oracle match, part a: on a fixture where every daily value, estimate and count is at least 0.05 from a rounding step, the +-0.2 threshold and the 60/180 limits, with no window-edge day, the real C++ advisor gives EXACTLY the same state, confidence, estimated, suggested, sample_days and sample_count as advisor_port.py and SAT-develop heating_curve.py on the same samples; red on b4467c7e8, green on the change"
+Waiver AC8 (Robert, interactive 15:39): "Superseded door ADR-352 (Aanbevolen)" for "Oracle match, part b: named boundary cases with their stated deviation: A3 binning (estimated/suggested off by at most one 0.1 step), A5 confidence even-count tie, A9 window edge (whole days vs rolling 168 h), A6 median_correction within 0.2 C"
+Waiver AC9 (Robert, interactive 15:39): "Superseded door ADR-352 (Aanbevolen)" for "Host test of the sample gate: each 5.1.0 condition (valves open, no solar gain, no hot water, driving room incl. cold floor and burn within a PWM period, sun below 0, room error 0.2, steady 1800 s range 0.4, median error 0.2, target settled 1800 s, shape 4, one sample per 60 s) rejects on its own, red/green"
+Waiver AC10 (Robert, interactive 15:39): "Superseded door ADR-352 (Aanbevolen)" for "Coefficient change, B2 (Robert, DM 1576502415773933589): samples store the absolute implied coefficient and are kept across a coefficient change; after any change (self-tune or manual) no sample is taken for 3 h (RECOMMENDATION_COEFFICIENT_SETTLE_SECONDS, heating_curve.py:22, :189); host test red/green for a self-tune step and a manual change; the deviation from 5.1.0 (heating_curve.py:160-163 keeps no samples) is named in docs and in the ADR"
+Waiver AC11 (Robert, interactive 15:39): "Superseded door ADR-352 (Aanbevolen)" for "Breaking rename (Robert 2026-11-29 10:15, relayed by the coordinator: 'Direct hernoemen', no aliases): MQTT sat/curve_tune/advice_7d/coeff and days_with_data and the REST curve_tune.advice_7d fields coeff and days_with_data no longer exist; estimated and sample_days replace them; a host test shows the old names are absent (red on beta.504 source a8a598948, green on the fix); the release notes of the shipping build have a BREAKING line naming old and new names and that the value changes from the median of daily weighted means to the median of daily weighted medians"
+Waiver AC12 (Robert, interactive 15:39): "Superseded door ADR-352 (Aanbevolen)" for "Defined reset path for the advice store: one command (REST and MQTT, or the existing SAT/settings reset; the implementer names which in the plan and ADR-310 records it) clears the RAM ring/histograms AND /sat_advice7d.json together, after which REST/MQTT show state insufficient with sample_days 0; deleting the file alone is not a reset (bench finding 2026-11-29 10:20, relayed by the coordinator: a file deleted at runtime left advice ok days 2 until reboot, because satAdviceRestore loads the file once per boot)"
+Waiver AC13 (Robert, interactive 15:39): "Superseded door ADR-352 (Aanbevolen)" for "Host test, red on beta.504 source a8a598948 and green on the fix: (a) the reset clears ring and file in one step, (b) a restore from a missing or empty file leaves an empty ring, so the next save cannot write back stale days and REST shows insufficient; ring and file contents agree after each step"
+Waiver AC14 (Robert, interactive 15:39): "Superseded door ADR-352 (Aanbevolen)" for "scripts/otgw_capture.py SWEEP_FILES (:3335-3339 at 95ee1fc3c, today without it) includes /sat_advice7d.json; a host test on the list goes red without the entry and green with it"
+Waiver AC15 (Robert, interactive 15:39): "Superseded door ADR-352 (Aanbevolen)" for "SATADVS/SATADVD/SATADVE/SATADVX are in the KINDS of scripts/sat_log_to_csv.py (:22 at 95ee1fc3c lists only SATTICK..SATTUNE) and a captured telnet log with those lines ends up as csv rows (same round trip as the logging AC)"
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Dropped by the maintainer, not implemented, no code landed (checked at origin/dev ef6fc4714: git grep for satA5, SATADVS and SAT_A5_ over src, tests and scripts finds 0 files). Closed 2026-12-16 by otgw-architect on the coordinator's order. Robert (maintainer), interactive in the coordinator's CLI on 2026-12-16, around 20:53 laptop time as relayed, verbatim: "Vergeet deze 7-daags optie. Dat is een AlexWijn implementatie. Laat ADR-340 als dat daarover gaat ook maar vervallen. Not accepted.". Register entry 674 (private; by number only). ADR-340 (the as-built contract of this task) is Rejected through adr-kit on the same day.
+
+Where the work is: the lane branch lane/task-3173 and its worktree wt-3173 hold the unpushed implementation; this closure does not touch them (off-limits to the architect); the coordinator decides whether the branch and worktree are archived to the leftovers folder or deleted. What stays unchanged: the advice that shipped earlier under ADR-310 (TASK-3163, build beta.504, REST and MQTT advice_7d fields, /sat_advice7d.json) and the advice_reset command of ADR-331 are NOT decided by Robert's sentence; whether they stay is an open question to him.
+
+Waiver of every open acceptance criterion (all 15 are unticked; none was started on origin/dev). Waiver sentence for each, Robert's own words: "Vergeet deze 7-daags optie. Dat is een AlexWijn implementatie. Laat ADR-340 als dat daarover gaat ook maar vervallen. Not accepted." Risk that stays for each: the 5.1.0 style advice is never built; the shipped beta.504 advice and its rename debt (coeff and days_with_data) stay as they are. Follow-up: none, unless Robert decides on the shipped advice (open question).
+
+Waived AC #1, text of the AC verbatim: The correction is unclamped praw rounded to 0.1 (pid.py:152-157), shown by a test where clamped and unclamped differ
+
+Waived AC #2, text of the AC verbatim: Self-tune and control unaffected: existing tuner and PID tests pass unchanged and a test or grep shows the advisor writes no setting or control state
+
+Waived AC #3, text of the AC verbatim: Static DRAM and flash deltas measured from old vs new esp32-combo build and reported in bytes; RAM budget 600 B; KEEP_LIST total unchanged (static_assert)
+
+Waived AC #4, text of the AC verbatim: Logging round trip: SATADVS/SATADVD/SATADVE/SATADVX lines from the real format code parse in scripts/sat_log_to_csv.py and the resulting CSV fed to the oracle gives the same advice; lines use F/PSTR, no String, telnet only; measured volume reported
+
+Waived AC #5, text of the AC verbatim: MQTT topics under sat/curve_tune/advice_7d/ (state, confidence, estimated, suggested, median_correction, sample_count, sample_days, daily/0..6) and the REST object present; docs/api/MQTT.md and REST docs updated; no HA discovery row added
+
+Waived AC #6, text of the AC verbatim: Bench on .63 by otgw-bench-tester (prerelease, SAT debug on, >= 2 h steady heating): SATADVS lines appear, sample_count grows, state insufficient_samples with a reason, and SATTICK cs/pid unchanged against the run before
+
+Waived AC #7, text of the AC verbatim: Oracle match, part a: on a fixture where every daily value, estimate and count is at least 0.05 from a rounding step, the +-0.2 threshold and the 60/180 limits, with no window-edge day, the real C++ advisor gives EXACTLY the same state, confidence, estimated, suggested, sample_days and sample_count as advisor_port.py and SAT-develop heating_curve.py on the same samples; red on b4467c7e8, green on the change
+
+Waived AC #8, text of the AC verbatim: Oracle match, part b: named boundary cases with their stated deviation: A3 binning (estimated/suggested off by at most one 0.1 step), A5 confidence even-count tie, A9 window edge (whole days vs rolling 168 h), A6 median_correction within 0.2 C
+
+Waived AC #9, text of the AC verbatim: Host test of the sample gate: each 5.1.0 condition (valves open, no solar gain, no hot water, driving room incl. cold floor and burn within a PWM period, sun below 0, room error 0.2, steady 1800 s range 0.4, median error 0.2, target settled 1800 s, shape 4, one sample per 60 s) rejects on its own, red/green
+
+Waived AC #10, text of the AC verbatim: Coefficient change, B2 (Robert, DM 1576502415773933589): samples store the absolute implied coefficient and are kept across a coefficient change; after any change (self-tune or manual) no sample is taken for 3 h (RECOMMENDATION_COEFFICIENT_SETTLE_SECONDS, heating_curve.py:22, :189); host test red/green for a self-tune step and a manual change; the deviation from 5.1.0 (heating_curve.py:160-163 keeps no samples) is named in docs and in the ADR
+
+Waived AC #11, text of the AC verbatim: Breaking rename (Robert 2026-11-29 10:15, relayed by the coordinator: 'Direct hernoemen', no aliases): MQTT sat/curve_tune/advice_7d/coeff and days_with_data and the REST curve_tune.advice_7d fields coeff and days_with_data no longer exist; estimated and sample_days replace them; a host test shows the old names are absent (red on beta.504 source a8a598948, green on the fix); the release notes of the shipping build have a BREAKING line naming old and new names and that the value changes from the median of daily weighted means to the median of daily weighted medians
+
+Waived AC #12, text of the AC verbatim: Defined reset path for the advice store: one command (REST and MQTT, or the existing SAT/settings reset; the implementer names which in the plan and ADR-310 records it) clears the RAM ring/histograms AND /sat_advice7d.json together, after which REST/MQTT show state insufficient with sample_days 0; deleting the file alone is not a reset (bench finding 2026-11-29 10:20, relayed by the coordinator: a file deleted at runtime left advice ok days 2 until reboot, because satAdviceRestore loads the file once per boot)
+
+Waived AC #13, text of the AC verbatim: Host test, red on beta.504 source a8a598948 and green on the fix: (a) the reset clears ring and file in one step, (b) a restore from a missing or empty file leaves an empty ring, so the next save cannot write back stale days and REST shows insufficient; ring and file contents agree after each step
+
+Waived AC #14, text of the AC verbatim: scripts/otgw_capture.py SWEEP_FILES (:3335-3339 at 95ee1fc3c, today without it) includes /sat_advice7d.json; a host test on the list goes red without the entry and green with it
+
+Waived AC #15, text of the AC verbatim: SATADVS/SATADVD/SATADVE/SATADVX are in the KINDS of scripts/sat_log_to_csv.py (:22 at 95ee1fc3c lists only SATTICK..SATTUNE) and a captured telnet log with those lines ends up as csv rows (same round trip as the logging AC)
+<!-- SECTION:FINAL_SUMMARY:END -->

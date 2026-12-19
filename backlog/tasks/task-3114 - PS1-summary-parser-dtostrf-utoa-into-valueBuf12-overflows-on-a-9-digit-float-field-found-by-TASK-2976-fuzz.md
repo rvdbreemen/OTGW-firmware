@@ -3,9 +3,11 @@ id: TASK-3114
 title: >-
   PS=1 summary parser: dtostrf/utoa into valueBuf[12] overflows on a 9+ digit
   float field (found by TASK-2976 fuzz)
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-11-27T05:31:00Z'
+updated_date: '2026-12-18T07:15:55Z'
 labels:
   - bug
 milestone: 2.0.0
@@ -22,6 +24,12 @@ publishPSSummaryFieldValue() (OTGW-Core.ino) formats an f88 field with dtostrf(v
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A PS=1 summary field with 9+ digits or an exponent is rejected or formatted without writing past valueBuf
+- [x] #1 A PS=1 summary field with 9+ digits or an exponent is rejected or formatted without writing past valueBuf
 - [ ] #2 tests/test_fuzz_ot_line_bridge.py KnownFinding test flipped to expect no crash
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Fix 2026-12-18: new parsePSSummaryF88() (OTGW-Core.ino, before splitPSSummaryPair) = parseStrictFloat + range check -128.0 <= v < 128.0 (f8.8 range, OT spec 4.2; also rejects nan/inf); the ot_f88 case of publishPSSummaryFieldValue() uses it, so dtostrf writes at most '-128.00'+NUL into valueBuf[12]. Test tests/test_ps_summary_f88_overflow.py compiles the real publishPSSummaryFieldValue() and parse helpers with -fsanitize=address and an Arduino-like dtostrf stub (sprintf, no size). Red on 7e000e770: AddressSanitizer stack-buffer-overflow in vsprintf on 1111111110/1e30. Green on the fix: 2/2 OK (1111111110, 1e30, -1e30, 128, -128.5, nan, inf rejected; 21.50, -12.25, 127.99, -128.00, 0 published as before). tests/test_otd_ps1_summary_pic.py OK. evaluate --quick 0 failed. ./build.sh esp32-combo beta.659 SUCCESS, flash 2,313,435 B. AC2 open: tests/test_fuzz_ot_line_bridge.py does not exist on dev (it lives only on the unlanded TASK-2976 lane), so its KnownFinding test cannot be flipped here; the new ASan test covers the same finding. AC2 closes when TASK-2976 lands its harness with the case flipped.
+<!-- SECTION:NOTES:END -->

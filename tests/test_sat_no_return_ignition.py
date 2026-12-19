@@ -55,11 +55,11 @@ static void satNarratef_P(const char *fmt, ...) { (void)fmt; }
 #define SAT_QUIRK_MI_500_BOOT 0x08
 enum { SAT_MODE_OFF = 0, SAT_MODE_CONTINUOUS = 1, SAT_MODE_PWM = 2 };
 typedef int SATControlMode;
-struct SatSettings { float fPwmSwitchMargin=1.5f; bool bEnabled=true, bOvershootProtection=true, bSolarGainEnable=false, bSummerSimmer=false, bSimulation=false;
+struct SatSettings { float fPwmSwitchMargin=1.5f; float fMinStartSetpoint=22.0f; /* TASK-3269 */ bool bEnabled=true, bOvershootProtection=true, bSolarGainEnable=false, bSummerSimmer=false, bSimulation=false;
                      int iMaxRelModulation=80; float fModSupDelay=20, fModSupOffset=1, fFlameOffOffset=18, fSolarSetpointOffset=2;
                      int iHeatingMode=0; };
 struct Settings { SatSettings sat; };
-struct SatState { int iCurrentModulation=0; unsigned iModSuppressionSinceMs=0; bool bModSuppressed=false; float fFinalSetpoint=0, fPwmDutyCycle=0, fPidOutput=0; bool bPwmFlameRequested=false, bDhwActive=false,
+struct SatState { int iCurrentModulation=0; bool bHeatingOff=false; /* TASK-3311 */ unsigned iModSuppressionSinceMs=0; bool bModSuppressed=false; float fFinalSetpoint=0, fPwmDutyCycle=0, fPidOutput=0; bool bPwmFlameRequested=false, bDhwActive=false,
                   bActive=true, bSafetyTripped=false, bValvesOpen=true, bSummerActive=false, bSolarGainActive=false;
                   int eControlMode=SAT_MODE_PWM;
                   bool bLastSentValid=false; float fLastSentCS=0; uint8_t iLastSentMM=0, iLastSentCH=0; float fLastSentTC=0; bool bTCAccountedValid=false;

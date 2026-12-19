@@ -314,7 +314,7 @@ test('TASK-3242: the settings row is labelled "Show beta releases" in the built-
   assert.match(SRC, /updatecheckbeta: \{ cat: 'behavior', label: 'Show beta releases' \}/);
   assert.doesNotMatch(SRC, /Also tell about beta versions/);
   assert.match(SRC, /"upd_install": "Install"/);
-  for (const l of ['nl', 'de', 'el']) {
+  for (const l of ['nl', 'de', 'el', 'it']) {
     const raw = fs.readFileSync(new URL('../../i18n/' + l + '.json', import.meta.url), 'utf8');
     const d = JSON.parse(raw);
     assert.ok(d.conn && d.conn.upd_install && d.conn.upd_install !== 'Install', l + ': conn.upd_install is translated');

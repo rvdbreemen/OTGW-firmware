@@ -140,8 +140,8 @@ class World:
             z.writestr(f"vendor/{WHEEL_NAME}", WHEEL_BYTES)
         self.soaked = hashlib.sha256((self.build / n["app"]).read_bytes()).hexdigest()
 
-    def write_verdict(self, verdict="PASS", minutes="60", sha=None):
-        lines = [f"verdict: {verdict}", f"soak_minutes: {minutes}"] + ([f"sha256: {sha}"] if sha else [])
+    def write_verdict(self, verdict="PASS", minutes="60", sha=None, extra=()):
+        lines = [f"verdict: {verdict}", f"soak_minutes: {minutes}"] + ([f"sha256: {sha}"] if sha else []) + list(extra)
         self.verdict.write_text("\n".join(lines) + "\n")
 
     # gh state ---------------------------------------------------------------------------------------------------
@@ -206,6 +206,25 @@ class Refusals(Base):
         w = World(self)
         w.write_verdict(minutes="59")
         self.refused(w, "59 min", "--dry-run")
+
+    # TASK-3466: the class small (15 min, Robert 2026-12-16 "15 min voor klein") is for soaks of builds that are not published; the tool
+    # that publishes takes the full 60 min on the published binary, whatever the verdict file says (Coordinator, 2026-12-17).
+    def test_a_15_min_soak_is_refused_with_or_without_the_class_small(self):
+        w = World(self)
+        w.write_verdict(minutes="15")
+        self.refused(w, "15 min", "--dry-run")
+        w.write_verdict(minutes="15", extra=["soak_class: small", "reason: docs only", "reference_build: abcdef1"])
+        self.refused(w, "never applies to a publish", "--dry-run")
+
+    def test_class_small_is_refused_even_with_60_min(self):
+        w = World(self)
+        w.write_verdict(minutes="60", extra=["soak_class: small", "reason: docs only", "reference_build: abcdef1"])
+        self.refused(w, "never applies to a publish", "--dry-run")
+
+    def test_60_min_without_a_class_passes_the_verdict_step(self):
+        w = World(self)
+        w.write_verdict(minutes="60")
+        self.assertEqual(bp.read_verdict(str(w.verdict), w.soaked), 60.0)
 
     def test_verdict_for_another_binary(self):
         w = World(self)
@@ -352,7 +371,9 @@ class Body(Base):
         w = World(self)
         rc, out, err = w.run("--dry-run")
         self.assertEqual(rc, 0, out + err)
-        self.assertEqual((w.scratch / "body.md").read_text(encoding="utf-8"), notes_text())
+        # whole notes plus the fixed layout line (TASK-3573) and nothing else
+        body = (w.scratch / "body.md").read_text(encoding="utf-8")
+        self.assertEqual(body.replace(bp.LAYOUT_LINE + "\n\n", "", 1), notes_text())
 
 
 class DryRun(Base):
@@ -546,6 +567,26 @@ class AppendBody(Base):
         self.assertIn("+ appended text", out)
         self.assertNotIn("old line", b)
         self.assertLess(b.index("Soak: 60 minutes"), b.index("## How to report"))
+
+    def test_every_body_tells_old_layout_units_to_do_the_usb_step(self):
+        # TASK-3573: the line is added when the notes lack it, in the full and in the shortened body, once, before the footer.
+        for extra in (0, 20000):
+            w = World(self)
+            if extra:
+                w.notes.write_text(notes_text(extra=extra), encoding="utf-8")
+            rc, out, err = w.run("--dry-run")
+            self.assertEqual(rc, 0, out + err)
+            b = self.body_of(w)
+            self.assertEqual(b.count(bp.LAYOUT_LINE), 1)
+            self.assertLess(b.index(bp.LAYOUT_LINE), b.index("## How to report"))
+        self.assertNotIn(chr(0x2014), bp.LAYOUT_LINE)
+
+    def test_the_layout_line_is_not_added_twice(self):
+        w = World(self)
+        w.notes.write_text(notes_text() + "\n" + bp.LAYOUT_LINE + "\n", encoding="utf-8")
+        rc, out, err = w.run("--dry-run")
+        self.assertEqual(rc, 0, out + err)
+        self.assertEqual(self.body_of(w).count(bp.LAYOUT_LINE), 1)
 
     def test_paragraph_without_a_footer_goes_to_the_end(self):
         w = World(self)

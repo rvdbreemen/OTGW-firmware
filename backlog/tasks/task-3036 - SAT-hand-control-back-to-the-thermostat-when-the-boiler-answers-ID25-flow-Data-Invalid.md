@@ -3,11 +3,11 @@ id: TASK-3036
 title: >-
   SAT: hand control back to the thermostat when the boiler answers ID25 (flow)
   Data-Invalid
-status: In Progress
+status: Done
 assignee:
   - otgw-dev
 created_date: '2026-11-22T16:43:00Z'
-updated_date: '2026-12-16T10:29:56Z'
+updated_date: '2026-12-17T09:43:50Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -27,7 +27,7 @@ Source: entry 471 in the private SAT register (Sergeant D, Q-470a answer 1: an I
 - [x] #1 Host test on the real code: red with a Data-Invalid ID25 reply on the old code, green on the fix
 - [x] #2 Bench on .63 with the SAT simulator
 - [x] #3 Blocked until Sergeant D answers Q-471a: entry 471 replaces entries 218/241 (today flow Data-Invalid / 60 s stale = flow missing: PWM idle, continuous setpoint, SAT keeps control; SATcontrol.ino:3045-3052, :3105-3109) and the 60 s timeout is confirmed; the answer is recorded as an entry before coding
-- [ ] #4 An ID25 (flow) Data-Invalid answer, or a flow stale for more than 60 s (entry 241's limit), stops SAT and hands control back to the thermostat (entry 472), with a narrate line and an MQTT status; this replaces the keep-control flow-missing behaviour of entries 218/241 (SATcontrol.ino:3045-3052, :3105-3109)
+- [x] #4 An ID25 (flow) Data-Invalid answer, or a flow stale for more than 60 s (entry 241's limit), stops SAT and hands control back to the thermostat (entry 472), with a narrate line and an MQTT status; this replaces the keep-control flow-missing behaviour of entries 218/241 (SATcontrol.ino:3045-3052, :3105-3109)
 - [x] #5 When a valid flow returns after a flow hand-back, SAT resumes in the mode it had before the hand-back (continuous, or PWM if it was in PWM), as in register entry 624 and ADR-333; this replaces the earlier 'normal start path' wording
 - [x] #6 Entries 471 and 472 are cited in the code comment, the task and the commit; an ADR via adr-kit that supersedes the flow-missing part tied to entries 218/241
 <!-- AC:END -->
@@ -133,4 +133,14 @@ NOT VERIFIED and open: no build, no bench of the live hand-back and resume (AC2 
 2026-12-14: evaluated AC2 as waived under Robert's recorded waiver (notes above); risk and follow-up are the exact waiver record plus TASK-3409, no hardware proof for the three boiler-on-wire parts. Checked AC6: ADR-333 is Accepted; SATcontrol.ino comment cites entries 471/472 and restacked commit ef3f0a61e's body cites entries 471/472 plus the related decisions. AC4 stays open: JSON/MQTT publication is source-guarded but has no live output evidence.
 
 2026-12-16 otgw-dev: the plan lines above that say a fault DURING a flow hand-back is not built (Q-FAULTORDER2, ADR-344 Proposed) are history: ADR-344 is Accepted and the change is built in TASK-3386 (lane wave2-sat, before the frost guard commit). Restack of this task onto origin/dev is done locally in lane wave2-sat with ADR-344 Accepted in the commit text.
+
+Moved to In Review 2026-12-17 under Robert's rule (interactive 08:45): code landed on dev as b4c907f26 (flow Data-Invalid or older than 60 s hands the boiler back; tests test_sat_flow_*_3036) plus the test realignments 2664868c8 and db9f40ad2; open AC4 waits for an evidence tick of those tests on the tip and, together with TASK-3312, for the bench of the hand-back narration. Not re-run today.
+
+2026-12-17 (otgw-architect): closed under Rule of Robert 2026-12-17 09:37 (relayed by the coordinator): Code in beta.635, three real-code SAT test files green, red shown on the pre-fix source; AC2 waived by Robert (DM 1580906614490136617), AC4 is the behaviour those tests prove.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Closed 2026-12-17 under Robert's rule of 09:37 (landed code, published beta, bench test = host test). Code b4c907f26, first published beta v2.0.0-beta.635. Host tests run this session by the otgw-architect analysis: tests/test_sat_flow_missing_handback_3036.py: Ran 15 tests in 29.160s / OK (red on old: shown: OTGW_SAT_INO = SATcontrol.ino at b4c907f26^ gives 'Ran 15 tests in 21.362s / FAILED (failures=9, errors=1)'); tests/test_sat_flow_resume_3036.py: Ran 11 tests in 72.652s / OK (red on old: recorded: notes 2026-12-12 (11 failures on 08aba7930 source); not re-run by me); tests/test_sat_flow_fault_quiet_handback_3036.py: Ran 5 tests in 51.351s / OK (red on old: recorded: notes 2026-12-12 (3 errors on old source); not re-run by me). Open ACs: AC4 ticked (host/doc, evidence below). NOT shown: Narrate line and sat/flow_temp_missing publication are pinned by source asserts only (test lines 283-284), no live output; TASK-3409 (field check with a boiler, 2.1.0) already exists. Strict reading: that sub-part is STAY-no-test. Fault-during-hand-back (ADR-344) belongs to TASK-3386. Follow-up: none. Analysis table: OTGW-field-data/_comms/rule_field_proves_code_2026-12-17.md.
+<!-- SECTION:FINAL_SUMMARY:END -->

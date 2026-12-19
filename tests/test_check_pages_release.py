@@ -88,6 +88,7 @@ class World:
 
     def __init__(self, test, tag=BETA, chan="beta"):
         self.tag, self.chan = tag, chan
+        self.githash = "d4c9b7a"
         self.requests = []
         self.dir = Path(tempfile.mkdtemp(prefix="check-pages-"))
         test.addCleanup(shutil.rmtree, self.dir, True)
@@ -112,7 +113,7 @@ class World:
     def manifest(self):
         files = [{"name": "app.bin", "role": "app", "size": len(APP), "sha256": SOAKED_APP},
                  {"name": "fs.bin", "role": "fs", "size": len(FS), "sha256": SOAKED_FS}]
-        return {"schema": 1, "version": self.tag[1:], "tag": self.tag, "githash": "d4c9b7a", "channel": self.chan,
+        return {"schema": 1, "version": self.tag[1:], "tag": self.tag, "githash": self.githash, "channel": self.chan,
                 "prerelease": self.chan == "beta", "release_url": f"https://github.com/{SLUG}/releases/tag/{self.tag}",
                 "target": "esp32-combo", "partition_layout": "safeboot3", "needs_usb_from": "2.0.0-beta.522", "files": files}
 
@@ -263,6 +264,21 @@ class Passes(unittest.TestCase):
         self.assertEqual(fails(out), [])
         self.assertFalse([p for m, p in w.requests if p.startswith("/api/") or p.startswith("/dl/")], "the draft must not be looked up")
 
+    def test_sums_in_binary_marker_format_pass_both_before_and_after_publication(self):
+        """TASK-3491: sha256sum writes '<hash> *<name>' by default; beta_publish.py writes two spaces. Both pass."""
+        for marker in (" *", "  "):
+            with self.subTest(marker=repr(marker)):
+                w = World(self)
+                text = f"{sha(w.assets[w.zip_name])}{marker}{w.zip_name}\n{sha(b'merged')}{marker}merged.bin\n"
+                w.sums_path.write_text(text, encoding="utf-8", newline="\n")
+                rc, out = w.run(*w.pre(), "--expect-app-sha256", SOAKED_APP, "--pages-commit", COMMIT[:9])
+                self.assertEqual(rc, 0, out)
+                self.assertEqual(fails(out), [])
+                w.assets["SHA256SUMS"] = text.encode()
+                rc, out = w.run("--expect-app-sha256", SOAKED_APP, "--pages-commit", COMMIT[:9])
+                self.assertEqual(rc, 0, out)
+                self.assertEqual(fails(out), [])
+
     def test_the_stable_channel_reads_the_stable_entry(self):
         w = World(self, tag="v2.0.0", chan="stable")
         rc, out = w.run("--no-builds")
@@ -358,3 +374,66 @@ class Mutants(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+PACK = '{\n  "nav": {\n    "home": "Panoramica"\n  }\n}\n'
+
+
+class RemoteLanguagePacks(unittest.TestCase):
+    """TASK-3566 (ADR-362): a pack that i18n/packs.json lists as remote at the release's githash must be served at
+    releases/<tag>/i18n/<lang>.json, byte-equal to the committed file."""
+
+    def setUp(self):
+        self.w = World(self)
+        self.repo = self.w.dir / "repo"
+        (self.repo / "i18n").mkdir(parents=True)
+        (self.repo / "i18n" / "packs.json").write_text('{"local": ["nl"], "remote": ["it"]}\n', encoding="utf-8")
+        (self.repo / "i18n" / "nl.json").write_text('{"nav": {"home": "Home"}}\n', encoding="utf-8")
+        (self.repo / "i18n" / "it.json").write_text(PACK, encoding="utf-8", newline="\n")
+        g = lambda *a: subprocess.run(["git", "-C", str(self.repo), *a], capture_output=True, text=True, check=True)
+        g("init", "-q")
+        g("add", "-A")
+        g("-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false", "commit", "-q", "-m", "packs")
+        self.w.githash = g("rev-parse", "--short=9", "HEAD").stdout.strip()
+        self.w.write_pages()
+        self.args = ["--no-release", "--no-builds", "--i18n-repo", str(self.repo)]
+
+    def serve(self, body):
+        d = self.w.pages / "releases" / self.w.tag / "i18n"
+        d.mkdir(exist_ok=True)
+        (d / "it.json").write_bytes(body)
+
+    def test_the_committed_pack_passes(self):
+        self.serve(PACK.encode())
+        rc, out = self.w.run(*self.args)
+        self.assertEqual(rc, 0, out)
+        self.assertIn("[PASS] language pack it", out)
+
+    def test_a_missing_pack_fails(self):
+        rc, out = self.w.run(*self.args)
+        self.assertNotEqual(rc, 0, out)
+        self.assertTrue(any("language pack it not readable" in ln for ln in fails(out)), out)
+
+    def test_another_pack_fails(self):
+        self.serve(PACK.replace("Panoramica", "Home").encode())
+        rc, out = self.w.run(*self.args)
+        self.assertNotEqual(rc, 0, out)
+        self.assertTrue(any("language pack it:" in ln for ln in fails(out)), out)
+
+    def test_a_githash_outside_the_repo_is_skipped(self):
+        self.w.githash = "d4c9b7a"
+        self.w.write_pages()
+        rc, out = self.w.run(*self.args)
+        self.assertEqual(rc, 0, out)
+        self.assertIn("language packs: githash d4c9b7a is not in", out)
+
+    def test_the_mutant_misses_another_pack(self):
+        src = SCRIPT.read_text(encoding="utf-8")
+        lines = [ln for ln in src.splitlines() if "# gate:MUT_I18N" in ln]
+        self.assertEqual(len(lines), 1)
+        indent = lines[0][:len(lines[0]) - len(lines[0].lstrip())]
+        mutant = self.w.dir / "mutant.py"
+        mutant.write_text(src.replace(lines[0], indent + "good = True"), encoding="utf-8")
+        self.serve(PACK.replace("Panoramica", "Home").encode())
+        rc, out = self.w.run(*self.args, script=mutant)
+        self.assertEqual(rc, 0, "the mutant should miss the defect: " + out)

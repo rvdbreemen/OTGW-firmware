@@ -293,7 +293,7 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-307 | Accepted | - | SAT takes over five 5.1.0 rules for PWM and mode switching, and keeps its own rule on the other points. |
 | ADR-308 | Accepted | - | The minmod exclusion of the self-tune no longer applies to a tick whose error is above SATCTPHASEBANDC (0.1 C, SATcur... |
 | ADR-309 | Accepted | - | flashesp.py. |
-| ADR-310 | Accepted | - | The self-tune computes, next to its own decision and without feeding it, a read-only "7-day curve advice". |
+| ADR-310 | Superseded | - | The self-tune computes, next to its own decision and without feeding it, a read-only "7-day curve advice". |
 | ADR-311 | Accepted | - | The underfloor cold setpoint is 22.0 C (SATCOLDSETPOINTFLOOR, SATcontrol.ino:142 at origin/dev 6759d7d0d, 2026-12-04). |
 | ADR-312 | Accepted | - | Accepting this ADR amends ADR-302 decision 3 ("never collected") for two cases, host names with an unknown ending and... |
 | ADR-313 | Proposed | - | On a board with PSRAM, every mbedTLS allocation in the image may come from PSRAM first, with internal RAM as the fall... |
@@ -313,19 +313,31 @@ One row per Architecture Decision Record. Scope is the Enforcement `path_glob` s
 | ADR-328 | Accepted | - | Every row that is built from a gateway's uploads is a record under ADR-302, every copy of the collection point data h... |
 | ADR-329 | Accepted | - | Rank 4 of the SAT ground truth (ADR-292) is the latest released Alexwijn SAT 5.x, read from the snapshot other-projec... |
 | ADR-330 | Accepted | - | While the heap is starved, a decision point counts as dead when the app shows demand without progress, even if the ga... |
-| ADR-331 | Accepted | - | The advice store gets its own reset command, advicereset, on both SAT surfaces; it clears the RAM ring and /satadvice... |
+| ADR-331 | Superseded | - | The advice store gets its own reset command, advicereset, on both SAT surfaces; it clears the RAM ring and /satadvice... |
 | ADR-332 | Accepted | - | SAT gets one user setting, SATminstartsetpoint: - Default 22.0, range 10 (SATMINSETPOINT, SATcontrol.ino:140) to 80 (... |
 | ADR-333 | Accepted | - | While SAT is enabled and not in simulation, a flow temperature that satFlowFeedClass() does not class as fresh (Data-... |
 | ADR-334 | Accepted | - | The frost guard treats SAT as the owner of the setpoint only while SAT is enabled and not in a hand-back; during an o... |
-| ADR-335 | Proposed | - | On an OTGW32 that has no stored WiFi, the boot resolves the hardware mode and probes Ethernet before the WiFi setup p... |
+| ADR-335 | Accepted | - | On an OTGW32 that has no stored WiFi, the boot resolves the hardware mode and probes Ethernet before the WiFi setup p... |
 | ADR-336 | Accepted | - | The location becomes a general gateway setting under settings.location, asked in onboarding and required before remot... |
 | ADR-337 | Accepted | - | The device record gets lat and lon at 0.1 degree, and every location change on a gateway with remote telemetry on rea... |
 | ADR-338 | Accepted | - | A pause hand-back for a missing outside temperature or a missing flow temperature pauses PWM the way a full heating-o... |
-| ADR-340 | Proposed | - | The 5.1.0 advisor as built on lane/task-3173 is the contract of ADR-310 decision 9, with the seven rules below. |
+| ADR-340 | Rejected | - | The 5.1.0 advisor as built on lane/task-3173 is the contract of ADR-310 decision 9, with the seven rules below. |
 | ADR-341 | Accepted | - | The GitHub source on /update offers "Repair web files ( )" for exactly one case: the web files do not match and the u... |
-| ADR-342 | Proposed | - | delete-day and delete-all leave dashaggregates untouched; its rows expire 2 days after they were generated, by the da... |
-| ADR-343 | Proposed | - | For a heat pump a tolerance band stop takes effect only after the running CH burn has lasted 600 s; for every other h... |
+| ADR-342 | Rejected | - | delete-day and delete-all leave dashaggregates untouched; its rows expire 2 days after they were generated, by the da... |
+| ADR-343 | Accepted | - | For a heat pump a tolerance band stop takes effect only after the running CH burn has lasted 600 s; for every other h... |
 | ADR-344 | Accepted | - | While SAT is enabled and the boiler fault bit is set, a running outside-temperature or flow hand-back ends: SAT takes... |
-| ADR-345 | Proposed | - | settings.ini stores the location at 4 decimals on all four keys (locationlat, locationlon and the 2.0.x dual-write ke... |
-| ADR-346 | Proposed | - | While uilocationoptout is true, every write of a place is ignored on every path, and only an explicit uilocationoptou... |
+| ADR-345 | Accepted | - | settings.ini stores the location at 4 decimals on all four keys (locationlat, locationlon and the 2.0.x dual-write ke... |
+| ADR-346 | Accepted | - | While uilocationoptout is true, every write of a place is ignored on every path, and only an explicit uilocationoptou... |
 | ADR-347 | Accepted | - | A boiler fault that SAT handles with the fault stop is a fourth full heating-off under ADR-323: the fault stop pauses... |
+| ADR-350 | Accepted | - | For a heat pump the cold cutoff takes effect only after the running CH burn has lasted 600 s and for a hybrid after 1... |
+| ADR-352 | Accepted | - | SAT ships no 7-day curve advice in any form from 2.0.0. |
+| ADR-353 | Accepted | - | Part A: the retry schedule. |
+| ADR-354 | Proposed | - | Proposal (Proposed, not accepted; no release is decided): the bus part of the OT engine moves into its own FreeRTOS t... |
+| ADR-355 | Accepted | - | Decision record (Robert, interactive in the command line session, question asked about 02:20 on 2026-12-18, relayed b... |
+| ADR-356 | Proposed | - | Proposal (Proposed, not accepted; no release is decided; blocked by the remaining hardware checks below): in gateway... |
+| ADR-357 | Accepted | - | C + E1 + G3 (with F1), plus the module type read from eFuse. |
+| ADR-358 | Accepted | - | Decision record (Robert, interactive 09:07 on 2026-12-18, verbatim: "Accepteer ADR 358."; and interactive 09:15 on th... |
+| ADR-359 | Accepted | - | Robert decided on 2026-12-18 (interactive CLI, after 09:45 and before 09:58, the exact minute was not recorded; relay... |
+| ADR-360 | Accepted | - | In OT-Direct master mode a TT= or TC= override is answer state while a thermostat is served, and keeps today's write... |
+| ADR-361 | Accepted | - | The fonts live on the OTGW site, at https://otgw.vandenbreemen.net/fonts/inter-400.woff2, inter-700.woff2 and jetbrai... |
+| ADR-362 | Accepted | - | Which packs are where. |

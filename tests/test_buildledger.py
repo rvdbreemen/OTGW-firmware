@@ -517,5 +517,96 @@ class RangeDiff(unittest.TestCase):
         self.assertIn("range-diff evidence/range-diff.txt", BL.read_rows(self.dir / f"{self.led}.md")[-1]["evidence"])
 
 
+class SoakClassRule(unittest.TestCase):
+    """TASK-3466 (Robert, 2026-12-16: "15 min voor klein"; definition "Ja, zoals voorgesteld (Recommended)"): a soak line shorter than 60 min is
+    evidence for a publish only when it says `class small`, gives a `reason:` and a `ref <githash>` (the last build that finished a full 60 min soak)
+    and the diff from that reference to the release is small: web UI data files, docs, tests, translations, and the version bump."""
+
+    git = SameBinaryRule.__dict__["git"]
+    commit = SameBinaryRule.__dict__["commit"]
+    change = SameBinaryRule.__dict__["change"]
+
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        cls.repo = Path(cls.tmp.name) / "repo"
+        files = (("src/OTGW-firmware/a.ino", "//  Version  : v2.0.0-beta.1\nint a;\n"), ("src/OTGW-firmware/version.h", "#define _VERSION_PRERELEASE beta.1\n"),
+                 ("src/OTGW-firmware/data/app.js", "var a = 1;\n"), ("src/OTGW-firmware/data/version.hash", "abcdef1\n"),
+                 ("i18n/de.json", '{"k": "eins"}\n'), ("docs/x.md", "x\n"), ("tests/t.py", "x = 1\n"), ("scripts/tool.py", "print(1)\n"))
+        for rel, text in files:
+            (cls.repo / rel).parent.mkdir(parents=True, exist_ok=True)
+            (cls.repo / rel).write_text(text, encoding="utf-8", newline="\n")
+        cls.tick = 0
+        cls.git("init", "-q", "-b", "dev")
+        cls.git("add", "-A")
+        cls.base = cls.commit("base")
+        cls.docs = cls.change("docs/x.md", "y\n", "docs only")
+        cls.webdata = cls.change("src/OTGW-firmware/data/app.js", "var a = 2;\n", "web UI data file")
+        cls.i18n = cls.change("i18n/de.json", '{"k": "zwei"}\n', "translation")
+        cls.test = cls.change("tests/t.py", "x = 2\n", "a test")
+        cls.banner = cls.change("src/OTGW-firmware/a.ino", "//  Version  : v2.0.0-beta.2\nint a;\n", "version bump only")
+        cls.git("checkout", "-q", cls.base)
+        (cls.repo / "src/OTGW-firmware/version.h").write_text("#define _VERSION_PRERELEASE beta.2\n", encoding="utf-8", newline="\n")
+        (cls.repo / "src/OTGW-firmware/data/version.hash").write_text("1234abc\n", encoding="utf-8", newline="\n")
+        cls.git("add", "-A")
+        cls.bump = cls.commit("version.h and version.hash bump")
+        cls.code = cls.change("src/OTGW-firmware/a.ino", "//  Version  : v2.0.0-beta.1\nint b;\n", "a code change")
+        cls.tool = cls.change("scripts/tool.py", "print(2)\n", "a tool change")
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def setUp(self):
+        self.tmpd = tempfile.TemporaryDirectory()
+        self.dir = Path(self.tmpd.name)
+
+    def tearDown(self):
+        self.tmpd.cleanup()
+
+    def missing(self, release, soak_fact):
+        led = "2.0.0-beta.9"
+        BL.open_ledger(led, self.dir)
+        BL.add(led, "dev", "build", f"RELEASE BUILD {release}: .ino.bin 2169520 B sha256 d62621202604", "", self.dir)
+        BL.add(led, "bench-tester", "bench", f"OTA of {release} on .63 ok", "", self.dir)
+        BL.add(led, "bench-tester", "soak", soak_fact.format(rel=release, ref=self.base), "", self.dir)
+        return BL.check_for_publish(led, self.dir, release, "d62621202604", repo=self.repo)[0]
+
+    SMALL = ".63 soak 15 min clean on {rel}, class small, reason: web UI only, ref {ref}, hourly timer not exercised"
+
+    def test_a_15_min_soak_without_class_and_reason_is_refused(self):
+        m = self.missing(self.docs, ".63 soak 15 min clean on {rel}")
+        self.assertTrue(any("class small" in x for x in m), m)
+
+    def test_class_without_a_reason_or_without_a_reference_build_is_refused(self):
+        self.assertTrue(self.missing(self.docs, ".63 soak 15 min clean on {rel}, class small, ref {ref}"))
+        self.assertTrue(self.missing(self.docs, ".63 soak 15 min clean on {rel}, class small, reason: docs"))
+
+    def test_class_small_with_reason_and_reference_passes_for_every_small_kind_of_change(self):
+        for what in (self.docs, self.webdata, self.i18n, self.test, self.banner, self.bump):
+            self.assertEqual(self.missing(what, self.SMALL), [], what)
+
+    def test_a_15_min_soak_for_a_change_the_definition_does_not_call_small_is_refused(self):
+        for what in (self.code, self.tool):
+            m = self.missing(what, self.SMALL)
+            self.assertTrue(any("not small" in x for x in m), (what, m))
+
+    def test_class_small_is_refused_when_the_run_is_named_a_release_soak(self):
+        # Coordinator, 2026-12-17: the soaked binary of a public beta or stable release is the published binary: the full 60 min
+        m = self.missing(self.docs, ".63 release soak 15 min clean on {rel}, class small, reason: docs only, ref {ref}")
+        self.assertTrue(any("never applies to a release soak" in x for x in m), m)
+        self.assertEqual(self.missing(self.docs, ".63 release soak 60 min clean on {rel}"), [])
+
+    def test_class_small_below_15_min_is_refused(self):
+        m = self.missing(self.docs, ".63 soak 14 min clean on {rel}, class small, reason: docs, ref {ref}")
+        self.assertTrue(any("15 min" in x for x in m), m)
+
+    def test_a_reference_that_is_no_commit_is_refused(self):
+        self.assertTrue(self.missing(self.docs, ".63 soak 15 min clean on {rel}, class small, reason: docs, ref deadbee"))
+
+    def test_a_60_min_soak_needs_no_class(self):
+        self.assertEqual(self.missing(self.code, ".63 soak 60 min clean on {rel}"), [])
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

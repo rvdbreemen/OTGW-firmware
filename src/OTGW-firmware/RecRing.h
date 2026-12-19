@@ -40,10 +40,28 @@ struct RecRing {
   bool pinned = false;
   uint64_t pinSeq = 0;
   uint32_t pinMs = 0;
+  uint32_t pinRefused = 0;    // records refused because a download pinned the oldest entry of a full ring
+
+  // TASK-3217 / ADR-315: the uploader is the second reader. upSeq is the next seq to send. upLoad() copies that entry
+  // out of the ring and the copy is held (up) until an outcome releases it, so nothing the ring does afterwards
+  // changes what is on the wire. No pin is used: a pin would make begin() refuse records during a slow send.
+  struct UpCopy { uint8_t fmt = 0; uint16_t len = 0; uint64_t seq = 0; int64_t t0 = 0; bool held = false; };
+  bool upOn = false;          // the upload reader is on (consent Yes); evictions of unsent entries count as lost
+  uint64_t upSeq = 0;
+  uint32_t lostUnsent = 0;    // unsent entries evicted since the caller last cleared it (goes into SEC_LOST)
+  UpCopy up;
+
+  // The local download serves only the seq window of the last local recording of this boot (ADR-315 decision 6).
+  bool winSet = false;        // a local recording ran
+  bool winOpen = false;       // and is still running: the window has no end
+  uint64_t winFrom = 0, winTo = 0;
 
   void init(uint8_t *mem, uint32_t size) {
     m = mem; cap = size; head = used = entries = evicted = 0;
     pinned = false;
+    pinRefused = 0;
+    upOn = false; upSeq = 0; lostUnsent = 0; up = UpCopy();
+    winSet = winOpen = false; winFrom = winTo = 0;
   }
   bool ready() const { return m != nullptr && cap > RING_HDR; }
 
@@ -67,9 +85,11 @@ struct RecRing {
     if (!ready() || len > 0xFFFF || RING_HDR + len > cap) return false;
     while (cap - used < RING_HDR + len && entries) {
       if (pinned && entrySeq(head) == pinSeq) {
-        if (nowMs - pinMs <= PIN_MS) return false;
+        if (nowMs - pinMs <= PIN_MS) { pinRefused++; return false; }
         pinned = false;
       }
+      const uint64_t dropSeq = entrySeq(head);
+      if (upOn && dropSeq >= upSeq && !(up.held && dropSeq == up.seq)) lostUnsent++;
       uint32_t l = entryBytes(head);
       head = (head + l) % cap;
       used -= l;
@@ -98,6 +118,71 @@ struct RecRing {
     }
     return false;
   }
+  // Upload reader. upStart: consent Yes, nextSeq is the newest seq + 1, so nothing older is sent; the ring is not
+  // touched. upStop: the user's Off; the held copy is discarded.
+  void upStart(uint64_t nextSeq) { upOn = true; upSeq = nextSeq; up.held = false; }
+  void upStop() { upOn = false; up.held = false; }
+  // True when a copy is held in dst: the one kept from an earlier call (a retry sends the same bytes; dst must be the
+  // same buffer), or else the first committed entry with seq >= upSeq, copied now. False when nothing is waiting.
+  bool upLoad(uint8_t *dst, uint32_t dstCap) {
+    if (!upOn) return false;
+    if (up.held) return true;
+    uint32_t off;
+    while (find(upSeq, off)) {
+      const uint32_t n = entryBytes(off) - RING_HDR;
+      if (n > dstCap) { lostUnsent++; upSeq = entrySeq(off) + 1; continue; }   // cannot be sent: counted, skipped
+      for (uint32_t i = 0; i < n; i++) dst[i] = get(off + RING_HDR + i);
+      up.fmt = get(off + 1);
+      up.len = (uint16_t)n;
+      up.seq = entrySeq(off);
+      up.t0 = (int64_t)getLe(off + 12, 8);
+      up.held = true;
+      return true;
+    }
+    return false;
+  }
+  // Released when the upload outcome says so (remoteTelemetryOutcomeKeeps false): the held copy is done and the cursor moves past it.
+  void upRelease() {
+    if (!up.held) return;
+    upSeq = up.seq + 1;
+    up.held = false;
+  }
+
+  // Local recording window. start: nextSeq is the next seq to be written; stop: lastSeq is the last one written.
+  void localStart(uint64_t nextSeq) { winSet = true; winOpen = true; winFrom = nextSeq; winTo = 0; }
+  void localStop(uint64_t lastSeq) { if (winSet) { winOpen = false; winTo = lastSeq; } }
+  bool inWindow(uint64_t seq) const { return winSet && seq >= winFrom && (winOpen || seq <= winTo); }
+  void windowStats(uint32_t &n, uint32_t &bytes) const {
+    n = bytes = 0;
+    uint32_t o = head;
+    for (uint32_t i = 0; i < entries; i++) {
+      if (inWindow(entrySeq(o))) { n++; bytes += entryBytes(o); }
+      o = (o + entryBytes(o)) % cap;
+    }
+  }
+
+  // Entries not yet sent (seq >= upSeq); 0 while the upload reader is off.
+  uint32_t unsentCount() const {
+    if (!upOn) return 0;
+    uint32_t n = 0, o = head;
+    for (uint32_t i = 0; i < entries; i++) {
+      if (entrySeq(o) >= upSeq) n++;
+      o = (o + entryBytes(o)) % cap;
+    }
+    return n;
+  }
+  // First and last seq inside the local window; false when the ring holds none.
+  bool windowRange(uint64_t &first, uint64_t &last) const {
+    bool any = false;
+    uint32_t o = head;
+    for (uint32_t i = 0; i < entries; i++) {
+      const uint64_t s = entrySeq(o);
+      if (inWindow(s)) { if (!any) first = s; last = s; any = true; }
+      o = (o + entryBytes(o)) % cap;
+    }
+    return any;
+  }
+
   bool oldestSeq(uint64_t &seq) const {
     if (!entries) return false;
     seq = entrySeq(head);
@@ -123,14 +208,18 @@ struct RingCursor {
 
 inline size_t ringFill(RecRing &r, RingCursor &c, uint8_t *buf, size_t cap, uint32_t nowMs) {
   size_t n = 0;
+  if (!r.winSet) return 0;                    // no local recording this boot: nothing to download
   // A stop/reset or expired pin can remove the remainder of a partial entry.
   // End the file if that happened so later entries cannot become its payload.
   if (c.sentOfEntry && (!r.pinned || r.pinSeq != c.nextSeq)) return 0;
   r.pinned = false;
   while (n < cap) {
     uint32_t off;
-    if (!r.find(c.nextSeq, off)) break;
+    uint64_t want = c.nextSeq;
+    if (!c.sentOfEntry && want < r.winFrom) want = r.winFrom;
+    if (!r.find(want, off)) break;
     uint64_t seq = r.entrySeq(off);
+    if (!c.sentOfEntry && !r.winOpen && seq > r.winTo) break;
     uint32_t total = r.entryBytes(off);
     while (n < cap && c.sentOfEntry < total) buf[n++] = r.get(off + c.sentOfEntry++);
     if (c.sentOfEntry < total) {               // part of this entry is out: pin it until the rest follows

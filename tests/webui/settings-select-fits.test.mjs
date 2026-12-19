@@ -54,7 +54,7 @@ for (const [width, label] of [[1280, 'desktop'], [375, 'phone']]) {
       assert.ok(await h.until(`!!document.querySelector('details.lang-menu')`));
       await h.evalJs(`document.querySelector('.switcher .seg[data-page="settings"]').click(); 0`);
       const bad = [];
-      for (const lang of ['en', 'nl', 'de', 'el']) {
+      for (const lang of ['en', 'nl', 'de', 'el', 'it']) {
         await h.evalJs(`document.querySelector('details.lang-menu a[lang="${lang}"]').click(); 0`);
         assert.ok(await h.until(`document.documentElement.lang === '${lang}'`, 10000), `${lang} did not load`);
         assert.ok(await h.until(`!!document.querySelector('#page-settings .srow select')`, 10000), 'no select rendered');

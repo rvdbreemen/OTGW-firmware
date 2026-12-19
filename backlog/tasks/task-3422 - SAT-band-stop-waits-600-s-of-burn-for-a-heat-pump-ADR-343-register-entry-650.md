@@ -3,11 +3,11 @@ id: TASK-3422
 title: >-
   SAT band stop waits 600 s of burn for a heat pump (ADR-343, register entry
   650)
-status: In Progress
+status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-11T20:35:05Z'
-updated_date: '2026-12-12T07:00:25Z'
+updated_date: '2026-12-17T07:54:20Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -71,4 +71,6 @@ Release decided: Robert chose 2.0.0 for this change on 2026-12-11 (interactive, 
 Restack evidence on the stacked tree: tests/test_sat_cold_cut_min_burn.py Ran 25 tests, OK; the same file against the SATcontrol.ino of the parent commit (OTGW_SAT_INO): Ran 25, FAILED failures=13, the same 13 as before the restack. Neighbours all OK: test_sat_tolerance_band 30, test_sat_cold_hysteresis_source 4, test_sat_diag_events 18, test_sat_hp_pwm 35, test_sat_loop_branches 18, test_sat_max_tset 38, test_sat_overshoot_sustain 83, test_sat_pwm_anchors 67, test_sat_pwm_override 84, test_sat_rule15_hf_pwm_state_3151 8. python evaluate.py --quick: 111 checks, 104 passed, 0 warnings, 0 failed, 7 info. Still owed on the final tip: the full run_tests sweep and a re-run of tests/test_sat_cold_cut_min_burn.py.
 
 2026-12-12 otgw-dev, RESTACK again, now onto the TASK-3340 commit cb8f48d47 on origin/dev eec7aa60b (register entry 663, option B of TASK-3340, landed on dev; the 3340 commit cites it and was restacked for that, 3422 follows it). The commit hash 558525d47 named in the restack note above is superseded. Banner beta.611 unchanged, the real changed lines are the same as before this second restack. Old tip of the first restack is not kept as a branch; the pre-restack tip is bak/task-3422-pre-restack-31828be24. Re-run on this tip: see the report to the coordinator and the next note. Not pushed, not built, not benched.
+
+Moved to In Review 2026-12-17 under Robert's rule (interactive 08:45): code landed on dev as 569cf1a7c (band stop waits 600 s of burn for a heat pump; test_sat_cold_cut_min_burn); open ACs wait for: AC3 the gates and the esp32-combo build log, AC4 the bench by the bench-tester, AC5 ADR-343 accepted by the coordinator after Robert's release call. Not re-run today.
 <!-- SECTION:NOTES:END -->

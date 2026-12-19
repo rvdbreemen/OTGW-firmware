@@ -19,7 +19,7 @@ const EN = JSON.parse(hdr.slice(a, hdr.indexOf(')json"', a)));
 const OLD = new Set(['satboilerratedkw', 'satmanufacturer', 'satsource']);   // translated before TASK-2927 (SET_META help texts, longer than the popover limit)
 const pack = (l) => JSON.parse(fs.readFileSync(path.join(ROOT, 'i18n', l + '.json'), 'utf8'));
 
-for (const l of ['nl', 'de', 'el']) {
+for (const l of ['nl', 'de', 'el', 'it']) {
   test(`${l}: every English help key has a translation, no orphans, numbers kept, no dashes, at most 300 characters`, () => {
     const help = pack(l).settings.help;
     const missing = Object.keys(EN).filter((k) => typeof help[k] !== 'string' || !help[k].trim());

@@ -1,7 +1,7 @@
 # anatomy.md
 
-> Auto-maintained by OpenWolf. Last scanned: 2026-11-23T21:24:25.794Z
-> Files: 158 tracked | Anatomy hits: 0 | Misses: 0
+> Auto-maintained by OpenWolf. Last scanned: 2026-12-18T19:49:40.796Z
+> Files: 186 tracked | Anatomy hits: 0 | Misses: 0
 
 ## ../../../../AppData/Local/Temp/
 
@@ -11,6 +11,24 @@
 
 ## ../../../Claude/Projects/Kluis/02-wiki/
 
+
+## ../../../tmp/claude-0/s/207002660105/scratchpad/
+
+- `oursat-report.md` — Our SAT implementation: factual inventory (OTGW firmware 2.0.0-beta.642, branch dev) (~7660 tok)
+- `vt-report.md` — Versatile Thermostat (VTherm) 13.0.0-alpha1 (commit c269d8a): factual analysis (~5361 tok)
+
+## ../../../tmp/claude-0/s/207002660105/scratchpad/i18n/
+
+- `main_el.html` (~5377 tok)
+- `main_nl.html` (~5099 tok)
+
+## ../../../tmp/claude-0/s/207002660105/scratchpad/report/
+
+- `index.html` — VTherm vs SAT vs OTGW (~6240 tok)
+
+## ../../../tmp/claude-0/s/207002660105/scratchpad/versus/
+
+- `index.html` — SAT in OTGW vs VTherm (~3203 tok)
 
 ## ../OTGW-firmware.wiki/
 
@@ -954,6 +972,10 @@
 ## docs/guides/
 
 
+## docs/hardware/
+
+- `diyless-field-test-protocol.md` — DIYLESS field test protocol (TASK-3526, ADR-357 Verification) (~2040 tok)
+
 ## docs/manuals/en/
 
 
@@ -969,25 +991,40 @@
 ## docs/research/
 
 
+## docs/reviews/
+
+- `2026-12-18-1x-github-issues-voorstellen.md` — 1.x GitHub-issues: analyse en voorstellen (2026-12-18) (~3076 tok)
+
 ## docs/sat/
 
 - `open-questions.md` — Open questions for Sergeant D (~27186 tok)
 - `vtherm-comparison-2026-11-13.md` — Versatile Thermostat compared with SAT: what we can learn (2026-11-13) (~2320 tok)
 
+## docs/sat/questions/
+
+- `2026-12-18-settle-gate-question-draft.md` — Draft question for Sergeant D: settle gate after a target change (TASK-3575 AC3) (~1144 tok)
+
 ## scripts/
 
+- `efuse_check.py` — TASK-3529 AC#1: compare a unit's `espefuse summary` with what the firmware reports in /api/v2/device (~1424 tok)
 
 ## scripts/tests/
 
 
 ## src/OTGW-firmware/
 
+- `OTGW-Core.ino` — Declares char (~107441 tok)
+- `OTGW-firmware.h` — ifndef OTGW_FIRMWARE_H (~20836 tok)
+- `restAPI.ino` — include <string.h> (~75819 tok)
 
 ## src/OTGW-firmware/data/
 
 
 ## src/libraries/Platform/src/
 
+- `boards.h` — Declares slug (~6271 tok)
+- `module_kind.h` — module_kind.h: what the ESP32-S3 eFuse says is inside the chip package (TASK-3521, ADR-354 item 8). (~1115 tok)
+- `platform_esp32.h` — ifndef PLATFORM_ESP32_H (~17563 tok)
 
 ## src/libraries/SimpleTelnet/src/
 
@@ -1000,6 +1037,17 @@
 
 ## tests/
 
+- `test_board_profile_diyless.py` — TASK-3522 (ADR-354): a DIYLESS board (LOLIN S3 Mini with the DIYLESS OpenTherm shields) is a board o (~3129 tok)
+- `test_board_profile_equivalence.py` — TASK-3523 (ADR-357): the board-profile table changes no pin of the three existing combo boards. (~1500 tok)
+- `test_diyless_review_fixes.py` — TASK-3531: the six findings of the PR 721 review (2026-12-18), each as a test on the real code. (~3595 tok)
+- `test_efuse_check.py` — TASK-3529 AC#1 tooling: scripts/efuse_check.py compares an `espefuse summary` with /api/v2/device/in (~1097 tok)
+- `test_n8r8_module_gate.py` — TASK-3528: an OTGW32 with an ESP32-S3-WROOM-1 N8R8 (or N8R2) module is told apart from a LOLIN by eF (~2639 tok)
+- `test_otd_diyless_pinmap.py` — TASK-3524 (ADR-354): the OpenTherm lines follow the active board profile; boardmode 4 selects the DI (~2201 tok)
+- `test_pic_boot_command_format.py` — TASK-3480 (GitHub #713): configured PIC boot commands use the same format rule as the REST command p (~1103 tok)
+- `test_platform_module_kind.py` — TASK-3521 (ADR-354 item 8): the ESP32-S3 module type comes from eFuse, not from the flash and PSRAM (~1907 tok)
+- `test_ps_summary_f88_overflow.py` — TASK-3114: a PS=1 summary f8.8 field must never write past valueBuf[12] in publishPSSummaryFieldValu (~1670 tok)
+- `test_sat_tune_step_history_3508.py` — TASK-3508: step history and same-direction run counter of the SAT heating curve self-tune (diagnosti (~4418 tok)
+- `test_sat_tuner_settle_gate_3575.py` — TASK-3575: does a setpoint schedule bias the SAT curve self-tune, and would a VTherm-style settle ga (~2254 tok)
 
 ## tests/fixtures/
 
@@ -1009,3 +1057,4 @@
 
 ## tests/webui/
 
+- `board-setting-3525.test.mjs` — TASK-3525 (ADR-354 items 1 and 5): the Hardware board setting. (~1255 tok)

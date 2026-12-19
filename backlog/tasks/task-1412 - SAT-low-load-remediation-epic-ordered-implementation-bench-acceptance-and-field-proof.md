@@ -3,11 +3,11 @@ id: TASK-1412
 title: >-
   SAT low-load remediation epic: ordered implementation, bench acceptance and
   field proof
-status: In Review
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-10-27T23:40:00Z'
-updated_date: '2026-12-10T19:50:21Z'
+updated_date: '2026-12-17T08:44:50Z'
 labels:
   - epic
   - sat
@@ -102,6 +102,20 @@ Conflict to record either way: TASK-1412.4 (Done) 'Honor slave low-load permissi
 2026-12-02 (otgw-docs, relayed by the coordinator: Robert, CLI, 2026-12-02 06:28-06:31): the epic is on milestone 2.1.0 by Robert's decision of 2026-11-16 (DM 1571910380756668488, relayed by the coordinator; see the DECIDED note above). TASK-1412.4 (Done, 'Honor slave low-load permission across SAT entry and active PWM') is reversed by Sergeant D's entries 392 and 393 (2026-11-16: MsgID 3 HB bit 4 no longer gates PWM) and by ADR-251 (Accepted, 'MsgID 3 plays no part in SAT PWM ... amends ADR-249'). Status of this task is left as it is and the child tasks are not touched.
 
 2026-12-10 backlog audit (otgw-docs, read-only checks at origin/dev 8c44a9278, no new measurement): moved to In Review by the maintainer rule (Robert, interactive 20:13: "Audit all backlog "in progress" tasks, and check them off one by one. Force them to done if needed, you have my permission to evaluate the options, the optimal is that they move to done when the code has landed in dev branch and is in a build. If the AC require field testing then you are allowed to move them to in review. If they are on a remote or other branch move them there to the done if you can. If they are waiting for a local test, move tasks to review if they are more than 7 days old and waiting for something that we cannot control, or move them to done when the AC is not expected to be forfilled soon."). Epic with no code of its own (milestone 2.1.0, Robert DM 1571910380756668488); all 5 ACs open: R01-R42 execution owners and gates, LL-001..004 and LL-010..023 results, PH-PIC/OTD/PROFILE/FIELD physical evidence, independent final review. They need bench and field evidence on the exact candidate and wait on child tasks (TASK-1412.26 stays In Progress with otgw-poc-dev). Not Done: these are hard safety and regression claims, and no unmeasured energy or heat-pump claim may remain. SAT behaviour untouched by this audit.
+
+Robert, interactive 09:34 (relayed by the coordinator), last clause of his sentence about TASK-1412.26: "... en epic 1412 blijft In Review, niet Done." Nothing else on this epic changes.
+
+2026-12-17 09:41: Robert's order, interactive (CLI), relayed by the coordinator, verbatim: "Epic 1412 naar done." It overrides the earlier clause "epic 1412 blijft In Review, niet Done" of his 09:34 sentence about TASK-1412.26; he decides.
+
+Waiver AC1 (Robert, interactive 09:41): "Epic 1412 naar done." for "Every issue R01-R42 has an execution owner task and an objective verification gate, with existing fix tasks reused."
+
+Waiver AC2 (Robert, interactive 09:41): "Epic 1412 naar done." for "The task dependency graph is acyclic, preserves existing prerequisites and blocks tester field validation until bench acceptance and equipment preflight pass."
+
+Waiver AC3 (Robert, interactive 09:41): "Epic 1412 naar done." for "LL-001..004 and LL-010..023 have reproducible results tied to the tested revision; expected failures, missing checks and unavailable infrastructure cannot pass release acceptance."
+
+Waiver AC4 (Robert, interactive 09:41): "Epic 1412 naar done." for "PH-PIC, PH-OTD, PH-PROFILE and PH-FIELD are passed for each claimed supported combination or that combination is explicitly excluded from the release."
+
+Waiver AC5 (Robert, interactive 09:41): "Epic 1412 naar done." for "An independent final evidence review verifies the implementation, physical results, rollback and limitations; no unmeasured energy or heat-pump suitability claim remains."
 <!-- SECTION:NOTES:END -->
 
 ## Comments
@@ -132,3 +146,15 @@ Follow-up to the gruijter note: Robert had the graph CSV analysed anyway (an exc
 
 ---
 <!-- COMMENTS:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Closed on Robert's order (interactive 09:41, "Epic 1412 naar done."), not on the epic's own acceptance evidence. The nine Done subtasks (TASK-1412.4, .5, .12, .15, .16, .18, .19 with their listed evidence, and TASK-1412.26 Done under his 09:34 sentence) and the R01-R42 crosswalk (docs/sat/sat-low-load-r01-r42-crosswalk-2026-12-07.md, 34 rows closed host-tested, implemented or excluded; 8 rows excluded from the release by Robert) prove: the SAT low-load rules are implemented and covered by host tests (test_sat_lowload_contract.py with its delegated modules and the per-row files named in the crosswalk). AC1..AC5 are all waived (waiver lines in the notes).
+
+NOT proven: no physical LL or PH evidence (PH-PIC, PH-OTD, PH-PROFILE, PH-FIELD) on any supported combination; no matched A/B/B/A field measurement (R42); no independent final evidence review of implementation, physical results, rollback and limitations (AC5); no field validation; LL-016 host fixture skipped. I did not rerun any host test for this closure.
+
+Risk that stays: any energy, comfort, compressor or heat-pump suitability claim for SAT low-load stays unmeasured and must not be published. Follow-up: the six To Do subtasks TASK-1412.20 to .25 stay To Do under milestone 2.1.0 (checked: all six carry milestone 2.1.0, nothing changed); they are not closed by this order.
+
+Correction 2026-12-17: the Done subtasks of this epic are nine: TASK-1412.4, .5, .12, .15, .16, .18, .18.1, .19 and .26.
+<!-- SECTION:FINAL_SUMMARY:END -->

@@ -947,8 +947,8 @@ const MqttHaSensorCfg PROGMEM mqttHaSensors[] = {
     { 23, 0x00, ha_lbl_trsetch2, ha_name_room_setpoint_ch2, HaDeviceClass::temperature, HaUnit::degC, HaStateClass::measurement, HaIcon::thermometer, HaEntityCat::none, false},
     { 23, 0x07, ha_lbl_trsetch2, ha_name_room_setpoint_ch2, HaDeviceClass::temperature, HaUnit::degC, HaStateClass::measurement, HaIcon::thermometer, HaEntityCat::none, false},
     // --- OT ID 24 ---
-    { 24, 0x00, ha_lbl_tr, ha_name_room_temperature, HaDeviceClass::temperature, HaUnit::degC, HaStateClass::measurement, HaIcon::thermometer, HaEntityCat::none, true},
-    { 24, 0x07, ha_lbl_tr, ha_name_room_temperature, HaDeviceClass::temperature, HaUnit::degC, HaStateClass::measurement, HaIcon::thermometer, HaEntityCat::none, true},
+    { 24, 0x40, ha_lbl_tr, ha_name_room_temperature, HaDeviceClass::temperature, HaUnit::degC, HaStateClass::measurement, HaIcon::thermometer, HaEntityCat::none, true},
+    { 24, 0x47, ha_lbl_tr, ha_name_room_temperature, HaDeviceClass::temperature, HaUnit::degC, HaStateClass::measurement, HaIcon::thermometer, HaEntityCat::none, true},
     // --- OT ID 25 ---
     { 25, 0x00, ha_lbl_tboiler, ha_name_boiler_flow_water_temperature, HaDeviceClass::temperature, HaUnit::degC, HaStateClass::measurement, HaIcon::thermometer, HaEntityCat::none, true},
     { 25, 0x07, ha_lbl_tboiler, ha_name_boiler_flow_water_temperature, HaDeviceClass::temperature, HaUnit::degC, HaStateClass::measurement, HaIcon::thermometer, HaEntityCat::none, true},
@@ -956,8 +956,8 @@ const MqttHaSensorCfg PROGMEM mqttHaSensors[] = {
     { 26, 0x00, ha_lbl_tdhw, ha_name_dhw_temperature, HaDeviceClass::temperature, HaUnit::degC, HaStateClass::measurement, HaIcon::thermometer, HaEntityCat::none, true},
     { 26, 0x07, ha_lbl_tdhw, ha_name_dhw_temperature, HaDeviceClass::temperature, HaUnit::degC, HaStateClass::measurement, HaIcon::thermometer, HaEntityCat::none, true},
     // --- OT ID 27 ---
-    { 27, 0x00, ha_lbl_toutside, ha_name_outside_temperature, HaDeviceClass::temperature, HaUnit::degC, HaStateClass::measurement, HaIcon::thermometer, HaEntityCat::none, true},
-    { 27, 0x07, ha_lbl_toutside, ha_name_outside_temperature, HaDeviceClass::temperature, HaUnit::degC, HaStateClass::measurement, HaIcon::thermometer, HaEntityCat::none, true},
+    { 27, 0x40, ha_lbl_toutside, ha_name_outside_temperature, HaDeviceClass::temperature, HaUnit::degC, HaStateClass::measurement, HaIcon::thermometer, HaEntityCat::none, true},
+    { 27, 0x47, ha_lbl_toutside, ha_name_outside_temperature, HaDeviceClass::temperature, HaUnit::degC, HaStateClass::measurement, HaIcon::thermometer, HaEntityCat::none, true},
     // --- OT ID 28 ---
     { 28, 0x00, ha_lbl_tret, ha_name_return_water_temperature, HaDeviceClass::temperature, HaUnit::degC, HaStateClass::measurement, HaIcon::thermometer, HaEntityCat::none, true},
     { 28, 0x07, ha_lbl_tret, ha_name_return_water_temperature, HaDeviceClass::temperature, HaUnit::degC, HaStateClass::measurement, HaIcon::thermometer, HaEntityCat::none, true},
@@ -2392,6 +2392,7 @@ static const char kStatCls[]  PROGMEM = "state_class";
 static const char kIcon[]     PROGMEM = "icon";
 static const char kEntCat[]   PROGMEM = "entity_category";
 static const char kEnByDef[]  PROGMEM = "enabled_by_default";
+static const char kFrcUpd[]   PROGMEM = "force_update";   // TASK-3581 (GH #708)
 static const char kValTpl[]   PROGMEM = "value_template";
 static const char kJsonAttrTopic[] PROGMEM = "json_attributes_topic";
 static const char kOrigin[]   PROGMEM = "origin";
@@ -2564,6 +2565,13 @@ static bool composeSensorPayload(MqttJsonWriter &w,
 
   PGM_P scStr = haStateClassStr(cfg.stateClass);
   if (scStr) { if (!writeJsonComma(w)) return false; if (!writeJsonKV_P(w, kStatCls, scStr)) return false; }
+
+  // TASK-3581 (GH #708): HA drops a state update whose value did not change, so a steady outside
+  // temperature looks stale to consumers such as SAT. Opt-in per setting, only on flagged rows.
+  if (ctx.forceUpdate && (cfg.flags & MQTT_HA_FLAG_FORCE_UPDATE)) {
+    if (!writeJsonComma(w)) return false;
+    if (!writeJsonKVBool(w, kFrcUpd, true)) return false;
+  }
 
   PGM_P iconStr = haIconStr(cfg.icon);
   if (iconStr) {
@@ -4045,10 +4053,15 @@ uint8_t clearTopologyDiscoveryForOTId(uint8_t otId,
                                       bool staleIsLegacy,
                                       const char *haPrefix,
                                       const char *nodeId,
-                                      bool separateSources)
+                                      bool separateSources,
+                                      bool *ok)
 {
   uint8_t cleared = 0;
   char topic[STREAM_TOPIC_MAX];
+  // TASK-3582: a failed empty publish clears *ok, so the orphan cleanup retries the ID. The TASK-648
+  // migration passes no flag and keeps its move-on behaviour.
+  if (ok) *ok = true;
+  auto emitEmpty = [&](const char *t) { if (publishEmptyRetained(t)) cleared++; else if (ok) *ok = false; };
 
   // --- Sensors ---
   const uint16_t sStart = readSensorIndex(otId);
@@ -4085,16 +4098,16 @@ uint8_t clearTopologyDiscoveryForOTId(uint8_t otId,
           if (separateSources) {
             if (buildSensorDiscoveryTopic(topic, sizeof(topic),
                   haPrefix, nodeId, cfg.label, "thermostat", nullptr))
-              if (publishEmptyRetained(topic)) cleared++;
+              emitEmpty(topic);
             if (buildSensorDiscoveryTopic(topic, sizeof(topic),
                   haPrefix, nodeId, cfg.label, "boiler", nullptr))
-              if (publishEmptyRetained(topic)) cleared++;
+              emitEmpty(topic);
           }
           // No base entry for source-variant rows.
         } else {
           if (buildSensorDiscoveryTopic(topic, sizeof(topic),
                 haPrefix, nodeId, cfg.label, nullptr, nullptr))
-            if (publishEmptyRetained(topic)) cleared++;
+            emitEmpty(topic);
         }
       } else {
         // Old scheme: modern — <device>_<label> for each device that was used.
@@ -4104,16 +4117,16 @@ uint8_t clearTopologyDiscoveryForOTId(uint8_t otId,
             if (separateSources) {
               if (buildSensorDiscoveryTopic(topic, sizeof(topic),
                     haPrefix, nodeId, cfg.label, "thermostat", devSeg))
-                if (publishEmptyRetained(topic)) cleared++;
+                emitEmpty(topic);
               if (buildSensorDiscoveryTopic(topic, sizeof(topic),
                     haPrefix, nodeId, cfg.label, "boiler", devSeg))
-                if (publishEmptyRetained(topic)) cleared++;
+                emitEmpty(topic);
             }
             // No base entry for source-variant rows in modern mode either.
           } else {
             if (buildSensorDiscoveryTopic(topic, sizeof(topic),
                   haPrefix, nodeId, cfg.label, nullptr, devSeg))
-              if (publishEmptyRetained(topic)) cleared++;
+              emitEmpty(topic);
           }
         }
       }
@@ -4151,13 +4164,13 @@ uint8_t clearTopologyDiscoveryForOTId(uint8_t otId,
       if (staleIsLegacy) {
         if (buildBinSensorDiscoveryTopic(topic, sizeof(topic),
               haPrefix, nodeId, cfg.label, nullptr))
-          if (publishEmptyRetained(topic)) cleared++;
+          emitEmpty(topic);
       } else {
         for (uint8_t d = 0; d < devCount; d++) {
           const char *devSeg = topoDeviceName(devices[d]);
           if (buildBinSensorDiscoveryTopic(topic, sizeof(topic),
                 haPrefix, nodeId, cfg.label, devSeg))
-            if (publishEmptyRetained(topic)) cleared++;
+            emitEmpty(topic);
         }
       }
       feedWatchDog();
@@ -4173,7 +4186,7 @@ uint8_t clearTopologyDiscoveryForOTId(uint8_t otId,
           const char *devSeg = topoDeviceName(devices[d]);
           if (buildBinSensorDiscoveryTopic(topic, sizeof(topic),
                 haPrefix, nodeId, cfg.label, devSeg))
-            if (publishEmptyRetained(topic)) cleared++;
+            emitEmpty(topic);
         }
         feedWatchDog();
       }

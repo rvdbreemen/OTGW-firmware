@@ -21,21 +21,24 @@
  */
 
 /* ============================================================== *
- *  FONTS — self-hosted WOFF2, ~68 KB totaal                       *
+ *  FONTS — WOFF2 op de OTGW-site (TASK-3570), ~68 KB totaal       *
  * ============================================================== */
+/* TASK-3570 (ADR-361): the fonts load from the OTGW site (GitHub Pages, CORS *), not from LittleFS.
+   Without internet the request fails and the swap display keeps the fallback of --font-sans and
+   --font-mono (Arial, Helvetica; Courier New, Consolas): no delay, no layout wait. */
 @font-face {
   font-family: 'Inter';
-  src: url('fonts/inter-400.woff2') format('woff2');
+  src: url('https://otgw.vandenbreemen.net/fonts/inter-400.woff2') format('woff2');
   font-weight: 400; font-style: normal; font-display: swap;
 }
 @font-face {
   font-family: 'Inter';
-  src: url('fonts/inter-700.woff2') format('woff2');
+  src: url('https://otgw.vandenbreemen.net/fonts/inter-700.woff2') format('woff2');
   font-weight: 700; font-style: normal; font-display: swap;
 }
 @font-face {
   font-family: 'JetBrains Mono';
-  src: url('fonts/jetbrains-mono-400.woff2') format('woff2');
+  src: url('https://otgw.vandenbreemen.net/fonts/jetbrains-mono-400.woff2') format('woff2');
   font-weight: 400; font-style: normal; font-display: swap;
 }
 

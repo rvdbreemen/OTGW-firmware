@@ -1,0 +1,39 @@
+---
+id: TASK-3457
+title: >-
+  Dashboard: a failed aggregate run must not leave last_seen or the last batch
+  display stale for hours (and an emptied aggregate must say so)
+status: To Do
+assignee: []
+created_date: '2026-12-16T09:30:13Z'
+labels:
+  - dashboard
+milestone: 2.0.0
+dependencies: []
+priority: medium
+ordinal: 1377000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Found 2026-12-16 while checking a tester report that a unit looked silent for 2 h 15 min on the dashboard although the server had every batch in time. Read-only measurements, unit shortened to 4 characters (suyy): PocketBase held 1211 batches with t0 06:29Z-08:43Z, created 4-42 s after t0 (median 9 s), 134-137 per 15 min with no gap. The dashboard showed the unit as silent because last_seen and the unit figures come only from the aggregate row (dash_aggregates, one blob per job run, built from hour-stats) and not from the hot pass: jobs.py _build sets last_seen = max last_created of the hourly rows. The hourly run of 07:27Z failed (PBTimeout in hour-stats, 31 s), the run before ended 06:30Z, the next ok run was 08:27Z (ended 08:31Z). So the aggregate (and last_seen, first_seen, the 24 h figures, the day strip) stayed at the 06:27Z state until 08:31Z, about 2 h at the end of that window; a viewer at 08:43Z with a last_seen of about 06:2xZ would see 2 h 15 min. The stale flag only turns on above stale_after_s = 2 h (config.py), so the page did not even carry a marker for most of that time. The hot pass (every 75 s) was healthy: its watermark for the unit was current to within 2 minutes (09:26Z at 09:27Z). A second case of the same display problem, also read-only: delete-all and delete-day empty dash_aggregates on purpose (TASK-3408, no deleted data on the pages for an hour); until the next hourly slot /api/units answers 0 units, generated_at null, stale true, refresh_requested true (observed 09:21Z to at least 09:29Z after a delete-all of a test unit). Even without a failed run the figure can be up to an hour old by design (ADR-002).
+
+NOT verified: the exact last_seen value the tester saw (not read at the time; the aggregate row of 06:27Z was overwritten); that the browser used /api/units and not another route; whether the failed run left nothing partial (the run is one commit per unit since ADR-002, so units committed before the failure kept their rows: not read).
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 Red test first: on a synthetic failed run (hour-stats timeout) last_seen of a unit that kept uploading is more than 1 h older than its newest stored batch while the page shows stale false; the same test is green after the fix
+- [ ] #2 After one failed run the display either recovers last_seen (and the last batch figure) from a source that is current to the hot pass, or carries a stale marker shown to the viewer within one missed slot; stale_after_s of 2 h is no longer the only signal (tests)
+- [ ] #3 After delete-all or delete-day the unit pages and /api/units say updating (generated_at null, next slot time) instead of an empty unit list, and the list is back after the next run (test on the real PocketBase harness)
+- [ ] #4 Evidence: the failed-run repro before and after, with counts and commands, synthetic data only; what was NOT verified is marked; no deploy without the coordinator go
+<!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. Reproduce on a synthetic failed run (real PocketBase harness, synthetic units): run ok, make the next hour-stats call time out, show last_seen and generated_at stay at the old values and stale false for up to 2 h.
+2. Decide with the coordinator which of: last_seen from the hot pass watermark (rl:) or the newest dash_hot chunk, which is current to 75 s; a stale marker driven by the age of the last OK run (generated_at is only written on success) well below 2 h, for example 1 missed slot; retry of the failed unit in the next hot tick. No design here.
+3. Same check for the empty aggregate after delete-all/delete-day: the pages should say updating with the time of the next slot, not show a unit list of 0.
+<!-- SECTION:PLAN:END -->

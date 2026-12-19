@@ -24,6 +24,8 @@ python scripts/run_tests.py --webui          # also node --test tests/webui/*.te
 Output is one line per file (`PASS`, `FAILED`, `SKIP`, `TIMEOUT`, seconds), then the last
 40 lines of every failing file, then a summary (files, passed, failed, total time).
 Exit code is 1 when any file fails or times out. `SKIP` means a file ran zero tests.
+The summary counts `skipped files` (ran zero tests) and `skipped tests` (every unittest skip, also in a
+file that passed). See "No host C++ compiler" below for what a skipped C++ test means.
 A timed-out file is killed together with its child processes (compilers).
 Node tests count as `PASS` when the exit code is 0 and the output has `ℹ fail 0`.
 
@@ -67,3 +69,30 @@ Files that prove to collide are listed in `SERIAL_ONLY` in the script and run on
 after the pool. See the measurements recorded with the task that introduced the runner.
 A file that needs longer than `--timeout` gets its own floor in `MIN_TIMEOUT` (the larger of
 the two applies): `test_sat_lowload_contract.py` runs about 644 s and has 1200 s (TASK-1723).
+
+## No host C++ compiler (TASK-3538)
+
+About 80 test files compile firmware code with `g++` or `clang++` and skip themselves when neither is in
+PATH (`SkipTest: no host C++ compiler`). A file with one skipped test still reads `PASS`, so a green run on
+a machine without a compiler is not C++ coverage. The runner now says so:
+
+- The summary line shows `skipped tests: N` next to `skipped files`.
+- When tests were skipped for lack of a compiler it prints a block that starts with
+  `!! HOST C++ TESTS SKIPPED: N tests in M files` and lists the files. The reason is read from each
+  skip message (compiler, g++, clang, cl or MSVC in the text), through `scripts/skiplog/sitecustomize.py`,
+  which the runner puts on `PYTHONPATH` of each test process. No test file needs a change.
+- With nothing skipped it prints `host C++ tests: 0 skipped for lack of a compiler`, so the line is never missing.
+- `--require-cxx` (or `OTGW_REQUIRE_CXX=1`) turns those skips into exit code 1, for a machine that must have a compiler.
+- `python evaluate.py --quick` prints one line saying whether a compiler is in PATH.
+
+Run the C++ tests on a Windows machine without a compiler through WSL (a distribution with `g++` and
+`python3` installed; check with `wsl.exe -l -v`). From Git Bash the path conversion must be off, and the
+test file is run directly, not through `python3 -m unittest`:
+
+```bash
+MSYS2_ARG_CONV_EXCL='*' wsl.exe -e bash -lc "cd /mnt/d/<path to the repo> && python3 tests/test_otd_diyless_pinmap.py"
+```
+
+Verified on 2026-12-19: that file ran 7 tests OK in WSL (Ubuntu, g++ 13.3, Python 3.12.3) where the same file
+on the Windows host ran 5 and skipped 2. The `test/host` MSVC harnesses stay Windows only; the runner does not
+start WSL for you.

@@ -1,5 +1,7 @@
 # SAT comparison: thermo-nova (ground truth) vs OTGW firmware
 
+> **Historical (status note 2026-12-17, TASK-3513).** This comparison was written when thermo-nova 7beaaf5 was the ground truth. That ranking no longer holds: under ADR-292 our implementation and the recorded decisions of Sergeant D and Robert lead, and Alex Wijn's SAT is a reference only; ADR-329 makes the latest 5.x release that reference and the pinned 7beaaf5 copy historical. Read "ground truth" below as "the reference at the time". For the current reference see `docs/sat/alex-sat-5.1.0-delta.md`.
+
 This document compares the SAT (Smart Autotune Thermostat) heating controller in two code bases. The thermo-nova code is the ground truth. The OTGW firmware is a port of it. There is no written SAT design document, so where the two differ, thermo-nova is leading.
 
 ## Pinned versions

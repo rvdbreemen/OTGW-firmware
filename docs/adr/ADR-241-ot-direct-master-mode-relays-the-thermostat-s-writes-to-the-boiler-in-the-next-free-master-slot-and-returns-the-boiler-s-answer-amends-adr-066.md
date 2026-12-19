@@ -12,6 +12,11 @@ superseded_by: null
 related:
   - "ADR-179"
   - "ADR-243"
+  - "ADR-354"
+  - "ADR-355"
+  - "ADR-356"
+  - "ADR-358"
+  - "ADR-360"
 topics:
   - "otdirect"
   - "master-mode"

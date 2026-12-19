@@ -35,7 +35,7 @@ On a working Classic they read `"PIC"` and `"PIC"`. `Degraded` means the firmwar
 
 1. **Check how the S3 Mini sits in the socket.** The S3 Mini has two pin rows on each side. Only the **outer** rows match the Wemos D1 mini footprint; the inner rows carry extra S3 pins. Make sure the outer rows are the ones in the socket. A module shifted by one row, or a pin that is bent or not pushed in all the way, cuts the serial link to the PIC. Look at the board from the side: every outer pin should go fully into the socket.
 2. **Power-cycle the whole board.** Remove the power, wait ten seconds, power it again. A reboot from the web UI restarts the ESP only.
-3. **Check Board mode.** In the web UI go to Settings, System, **Board mode**. **Auto-detect** (the default) and **PIC (Classic)** both work on a Classic. While you are troubleshooting, **PIC (Classic)** is the better choice: it keeps the serial link to the PIC open and keeps asking the PIC once a minute (see below). Save and reboot. Do not choose **OT-Direct (no PIC)** on a Classic: that mode is for a board without a PIC.
+3. **Check Hardware board.** In the web UI go to Settings, System, **Hardware board**. **Auto-detect** (the default) and **OTGW Classic (LOLIN S3 Mini)** (or **(LOLIN S3 Mini Pro)**) both work on a Classic. While you are troubleshooting, the OTGW Classic option is the better choice: it keeps the serial link to the PIC open and keeps asking the PIC once a minute (see below). Save and reboot. Do not choose **OTGW32** or **DIYLESS shields on LOLIN S3 Mini** on a Classic: those are boards without a PIC.
 4. **Cross-check with the old module.** If you still have the D1 mini with 1.x firmware, put it back. If 1.x sees the PIC, the PIC and the board are fine and the problem sits between the S3 Mini and the socket.
 
 Still `Degraded`? Collect the evidence below and ask for help (section 7.14).
@@ -44,15 +44,16 @@ Still `Degraded`? Collect the evidence below and ask for help (section 7.14).
 
 Each boot, after WiFi is up, the firmware looks for the PIC. It resets the PIC and waits for the end-of-text byte (ETX, 0x03) that the PIC's bootloader sends after a reset. An ETX means a PIC is there and the mode becomes `PIC`. No ETX means `Degraded`.
 
-The **Board mode** setting decides how often it tries and what it remembers (ADR-201):
+The **Hardware board** setting decides how often it tries and what it remembers (ADR-201, ADR-357):
 
-| Board mode | What happens at boot |
+| Hardware board | What happens at boot |
 |---|---|
 | Auto-detect (0, default) | Up to 3 tries, 60 ms apart. A found PIC is saved as "Classic", and from then on every boot takes the forced-PIC path, which still checks the PIC. A miss is **not** saved, so the next boot tries again. On an S3 Mini without a PIC answer the firmware stays `Degraded` and does not switch to OT-Direct. |
-| PIC (Classic) (1) | One try per boot. No answer gives `Degraded`. |
-| OT-Direct (no PIC) (2) | Checks once for a PIC. If one answers, it switches back to Classic and saves that. If none answers, it starts OT-Direct, which is wrong for a Classic. |
+| OTGW Classic (LOLIN S3 Mini) (1) or (LOLIN S3 Mini Pro) (3) | One try per boot. No answer gives `Degraded`. |
+| OTGW32 (2) | Checks once for a PIC. If one answers, it switches back to Classic and saves that. If none answers, it starts OT-Direct, which is wrong for a Classic. |
+| DIYLESS shields on LOLIN S3 Mini (4) | Checks once for a PIC. If one answers, it switches back to Classic and saves that. If none answers and the module is a LOLIN S3 Mini, it starts OT-Direct on the DIYLESS pins, which is wrong for a Classic. |
 
-While no PIC is known, the firmware logs `PIC is unknown, probe pic using PR=A` once a minute and sends `PR=A` to the PIC. In Board mode **PIC (Classic)** the serial link stays open, so if the PIC answers, the mode changes to `PIC` without a reboot. In **Auto-detect** the firmware closes the serial link after a missed boot detection; the log line still appears, but only the next reboot really tries again.
+While no PIC is known, the firmware logs `PIC is unknown, probe pic using PR=A` once a minute and sends `PR=A` to the PIC. With an **OTGW Classic** hardware board the serial link stays open, so if the PIC answers, the mode changes to `PIC` without a reboot. In **Auto-detect** the firmware closes the serial link after a missed boot detection; the log line still appears, but only the next reboot really tries again.
 
 #### The boot record: `/bootdetect.log`
 
@@ -76,7 +77,7 @@ boot#13 t=6851ms eMode=3 pic=0 mode=0 pro=0 RST=12 RX=44 TX=43 I2C=35/36
 |---|---|
 | `eMode` | Result: `0` not yet detected, `1` PIC, `2` OT-Direct, `3` Degraded |
 | `pic` | `1` when the PIC answered |
-| `mode` | The Board mode setting after detection: `0` auto, `1` PIC on S3 Mini, `2` OT-Direct, `3` PIC on S3 Mini Pro |
+| `mode` | The Hardware board setting after detection: `0` auto, `1` Classic on S3 Mini, `2` OTGW32, `3` Classic on S3 Mini Pro, `4` DIYLESS shields |
 | `pro` | `1` when an S3 Mini Pro was recognised (by its on-board motion sensor) |
 | `RST` `RX` `TX` | GPIOs used for PIC reset and the serial link. S3 Mini: 12, 44, 43 |
 | `I2C` | SDA/SCL pins. S3 Mini: 35/36 |
@@ -397,7 +398,7 @@ The OTGW32 is a new device that still has to prove itself in the field (chapter 
 - **Bluetooth cannot be switched on.** It needs PSRAM, which this board does not have.
 - **The graph shows only the last hour.** Without PSRAM the unit keeps 1 hour of history.
 - **Opening the USB port from OTmonitor can reset the unit.** USB is not an OTmonitor connection on this board; whether it resets depends on how the program sets the USB control lines and was not tested with OTmonitor. Use TCP port 25238 over the network (off by default, see section 6.7).
-- **Start-up takes a few seconds longer in Board mode Auto.** The unit probes for a PIC up to 3 times. Set Board mode to OT-Direct to probe once.
+- **Start-up takes a few seconds longer with Hardware board Auto-detect.** The unit probes for a PIC up to 3 times. Set Hardware board to OTGW32 to probe once.
 - **Reporting:** send a capture (see 7.14) and say which hardware you have.
 
 ### 7.13 Factory Reset

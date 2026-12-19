@@ -48,7 +48,7 @@
 #define __builtin_strncmp strncmp
 #define __builtin_strstr strstr
 #endif
-#include "RemoteTelemetryPolicy.h"   // rtel::Slot and slotForNew, used by remoteTelemetryCloseLocked()
+#include "RemoteTelemetryPolicy.h"   // rtel::Slot and stageFree, used by remoteTelemetryCloseLocked()
 #include "RemoteTelemetryTee.h"
 #include "localRecording.h"
 
@@ -109,10 +109,10 @@ static inline bool remoteTelemetryMuted() { return false; }   // the mute has it
 static rtel::Recorder g_rec;
 #define remoteTelemetry g_rec
 static const int REMOTE_TELEMETRY_SLOTS = 128;
-static rtel::Slot remoteTelemetrySlot0 = {};
-static rtel::Slot *remoteTelemetrySlots = &remoteTelemetrySlot0;
-static int remoteTelemetrySlotCount = 1;
-static volatile uint64_t remoteTelemetrySendingSeq = 0;
+static uint8_t remoteTelemetryStageBuf[rtel::REC_MAX_BYTES];
+static rtel::Slot remoteTelemetryStage[1] = {{remoteTelemetryStageBuf}};   // the staging slot remoteTelemetryCloseLocked() closes into (ADR-315 decision 2)
+static int remoteTelemetryStageCount = 1;
+static uint32_t remoteTelemetryRecordLossPending = 0;
 static uint32_t remoteTelemetryEvictedRecords = 0;
 static uint64_t remoteTelemetrySeqNext = 0;
 static uint32_t remoteTelemetryDroppedItems = 0, remoteTelemetryDroppedRecords = 0;

@@ -3,11 +3,11 @@ id: TASK-3440
 title: >-
   SAT flame status publishes STUCK_OFF at the start of a PWM ON phase before
   ignition
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-14T21:30:02Z'
-updated_date: '2026-12-16T09:26:52Z'
+updated_date: '2026-12-17T09:49:37Z'
 labels: []
 milestone: 2.0.0
 dependencies: []
@@ -41,7 +41,7 @@ Impact: a false diagnostic on MQTT and in the web UI at nearly every PWM ON phas
 - [x] #3 STUCK_OFF is only published when the current heat request (PWM ON phase start or a CS above the cold cutoff) has had no flame for 5 min; host test red on the old code, green on the fix.
 - [x] #4 A real stuck-off (no flame 5 min into the ON phase) still publishes STUCK_OFF; a host test covers it.
 - [ ] #5 Bench: the bench-tester runs at least one PWM ON phase on .63 with a successful ignition and the log shows no STUCK_OFF at the phase start; evidence line in the build ledger.
-- [ ] #6 After the fix the same 53 h window (or the bench log) shows 0 STUCK_OFF publishes at the phase start while the ignition succeeds.
+- [ ] #6 Field, from remote telemetry (no bench run): in at least 50 hours of telemetry of one or more units that have PWM ON phases with a successful ignition, on a build that carries the fix, the count of STUCK_OFF publishes at the start of a PWM ON phase is 0; the number of PWM ON phases with successful ignition in that window is reported from the data (no minimum invented). One STUCK_OFF at a phase start with successful ignition in the window fails the AC. Checked daily by otgw-poc-dev; row in TASK-3482 (F-3440).
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -120,4 +120,28 @@ Correction to the handover above: step 5 reads 'remove the lane worktree' (after
 2026-12-16 SEAM FINDING after the push of this task (origin/dev b9a916933): satDisable() now calls satFlameRequestBreak(). The restart harness (tests/test_sat_restart_quiet.py) cuts satDisable() out of SATcontrol.ino and compiles it against stubs, and had none for the new call, so tests/test_sat_restart_quiet.py (21 tests, failures=1, C3861) and tests/test_sat_flow_missing_handback_3036.py (same harness, on the lane that carries it) went red. The gate used for this push was python evaluate.py --quick plus tests/test_sat_flame_status_request.py (13 tests); the seam tests that share the harness were not run. The coordinator accepted that gate and owns it; otgw-dev also did not run the seam set before the push. Fix: one stub line, commit 30202a5bb (test only, no src, no bump), proof 21 tests OK and 15 tests OK. The full seam set on origin/dev is run separately; its result follows in a later note.
 
 2026-12-16 The push of 4e3e251b5 left two host tests red on origin/dev (tests/test_sat_restart_quiet.py and tests/test_sat_ot_loss.py, host compile error C3861 satFlameRequestBreak, found by running all 147 tests/test_sat_*.py files one at a time), fixed by two test-only stub lines in e4df4c755 (restart_quiet 21 tests OK, ot_loss 24 tests OK, rerun on the rebased commit). From now on the gate for any change in SATcontrol.ino includes all tests/test_sat_*.py files, one at a time, not only evaluate.py --quick and the new test.
+
+Waiver AC6 (Robert, interactive 21:08): “Sluit 3440 af, het veldbewijs van 50 uur mag later via remote telemetry van een of meerdere gebruikers gebruikt worden.” for “After the fix the same 53 h window (or the bench log) shows 0 STUCK_OFF publishes at the phase start while the ignition succeeds.”
+
+Risk that stays: a STUCK_OFF at PWM start in the field is noticed only through tester data. Follow-up: the review task (field results), id follows, row 3440 AC6. The task stays In Progress: AC5 (bench run on the PSRAM unit with a successful ignition, evidence line in the build ledger) is still open and is not waived.
+
+2026-12-16 correction: the review task (field results) named as id follows in the waiver note above is TASK-3482, row 3440 AC6.
+
+AC6 rewritten under Robert's standing permission of 2026-12-16. Robert's standing permission, 2026-12-16, interactive CLI (relayed by the coordinator), his words verbatim: "Push zo veel mogelijk taken naar een beta toe, als dan alleen nog een bench test of field data blokkeert om af te ronden. Dan heb je mijn toestemming om de AC aan te passen, wacht op Remote Telemetry te wachten en taak in Review te zetten en dagelijks even te checken of er dat binnekomt waarmee de AC bevestigd wordt." Original AC6 text, verbatim: "After the fix the same 53 h window (or the bench log) shows 0 STUCK_OFF publishes at the phase start while the ignition succeeds." (it keeps its waiver line of interactive 21:08 above). The rewrite names the telemetry evidence, keeps the 50 hours of that waiver and invents no phase minimum (coordinator, 2026-12-16).
+
+Bench ask for the bench-tester (C1 batch, AC5, cap 60 min, no telemetry substitute because one PWM ON phase is well inside 60 min): on .63 on the build that carries the fix, drive at least one PWM ON phase with a successful ignition; check: the telnet or SAT log shows the PWM ON start and the flame-on, and no STUCK_OFF line at the phase start; expected: 0 STUCK_OFF at the start, flame on within the ignition wait; record a build-ledger line with the githash. Status goes to In Review only after that ledger line exists; AC6 is then the remaining AC and is field only.
+
+Moved to In Review 2026-12-17 under Robert's rule (interactive 08:45): code landed on dev as 4e3e251b5 (flame status counts the 5 min no-flame time inside the heat request; test_sat_flame_status_request) plus the harness stub e4df4c755; open ACs wait for: AC5 a bench-tester PWM ON phase with a successful ignition and no STUCK_OFF, AC6 at least 50 hours of remote telemetry (field row, TASK-3482). Not re-run today.
+
+Waiver AC5 (Robert, interactive 09:37): "Reden is, als de code geland is, en de bench resultaten uitblijven, maar de betas wel gepubliceerd. Dan bewijst de code in het veld het. Dan kan de taak afgesloten worden. Dit is een harde regel. Analyseer elke openstaande taak via deze regel, en zorg dat taken in progress en review hier mee afgestreept worden als dat nodig is. Verder Rond je taken af. Bench test = Host test." for "Bench: the bench-tester runs at least one PWM ON phase on .63 with a successful ignition and the log shows no STUCK_OFF at the phase start; evidence line in the build ledger."
+
+2026-12-17 (otgw-architect): closed under Rule of Robert 2026-12-17 09:37 (relayed by the coordinator): Code and harness stub in beta.635, 13 tests OK on real satUpdateFlameStatus, 11 red on the old code (re-proved); remaining ACs are bench/field only and covered by the host test.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Closed 2026-12-17 under Robert's rule of 09:37 (landed code, published beta, bench test = host test). Code 4e3e251b5, first published beta v2.0.0-beta.635. Host tests run this session by the otgw-architect analysis: tests/test_sat_flame_status_request.py: OK (red on old: shown: fix^ tree + test from fix commit run by me: Ran 13, FAILED failures=11 (matches note)). Open ACs: AC5 waived (bench/field/build/decision AC, host test is the substitute); AC6 already carries Robert's waiver line. NOT shown: Keep TASK-3482 row F-3440 for the 50 h field check (Robert's waiver); note e4df4c755 fixed two seam tests; gate for SATcontrol.ino now all test_sat_*.py. Follow-up: none. Analysis table: OTGW-field-data/_comms/rule_field_proves_code_2026-12-17.md.
+
+AC6 (50 h field check from remote telemetry) is not closed by a test: it sits on TASK-3482 (remote telemetry field rows) and carries Robert's waiver line in the notes.
+<!-- SECTION:FINAL_SUMMARY:END -->

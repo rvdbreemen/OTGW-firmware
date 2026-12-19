@@ -403,7 +403,7 @@ WRITE_SITES = {
     "MQTTstuff.ino": 2,                      # topology and thermostat-duplicate cleanup, loop task
     "OTDirect.ino": 2,                       # handleOTDirectCommand, loop task (ADR-242)
     "OTGW-Core.ino": 1,                      # processOT banner path, loop task
-    "OTGW-firmware.ino": 2,                  # setup(), before the web server starts
+    "OTGW-firmware.ino": 4,                  # setup(), before the web server starts (TASK-3524: + 2 in the boardmode 4 branch)
     "OTGW-ModUpdateServer-esp32.h": 1,       # OTA restore on async_tcp, guarded by bESPactive (see the notes)
     "SATcontrol.ino": 1,                     # satOnBoilerDetected, loop task
     "settingStuff.ino": 3,                   # the flush, applyLegacyPinDefaults (setup), readSettings (file missing)

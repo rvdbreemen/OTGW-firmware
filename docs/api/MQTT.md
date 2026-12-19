@@ -61,7 +61,7 @@ Published at startup, on MQTT (re)connect, and every 5 minutes.
 | `otgw-firmware/reboot_count` | `"42"` | Number of reboots since first boot |
 | `otgw-firmware/reboot_reason` | `"Software/System restart"` | Last reboot reason |
 | `otgw-firmware/uptime` | `"12345"` | Uptime in seconds (not retained) |
-| `otgw-firmware/hardware_type` | `"otgw-classic"` / `"otgw32"` | Static hardware type (board class), compile-time. Use this for codepath/UI selection instead of `otgw-pic/picavailable` (ADR-113). Future: `"ot-thing"`. Retained. |
+| `otgw-firmware/hardware_type` | `"otgw-classic"` / `"otgw32"` / `"diyless-s3mini"` (ADR-357) | Static hardware type (board class), compile-time. Use this for codepath/UI selection instead of `otgw-pic/picavailable` (ADR-113). Future: `"ot-thing"`. Retained. |
 | `otgw-firmware/board` | `"esp8266"` / `"esp32s3"` | Hardware board identifier |
 | `otgw-firmware/hardware_mode` | `"pic"` / `"otdirect"` | Active hardware mode |
 | `otgw-firmware/network_mode` | `"wifi"` / `"ethernet"` / `"ap"` | Active network mode |
@@ -516,6 +516,7 @@ The following topics echo the current configured values. They are retained and p
 | `sat/control_interval` | `"30"` | Control loop interval (seconds; set with the `sat/interval` command) |
 | `sat/max_modulation` | `"100"` | Max relative modulation % (0 to 100; 100 = no cap). The state topic of the Home Assistant number entity `SAT Max Relative Modulation` (TASK-1514) |
 | `sat/flame_off_offset` | `"18.0"` | PWM ON phase only: hold offset above the return temperature while waiting for the flame (°C) |
+| `sat/min_start_setpoint` | `"22.0"` | Minimum start setpoint: the lowest control setpoint at which the boiler starts (°C, 10 to 80, default 22). Until the flame lights SAT sends at least this value; the PWM OFF phase still sends 10. Before the flame it does not act in three cases: in the first minutes after boot until the return temperature is known, with PWM overshoot protection off, and while the flow temperature is unknown |
 | `sat/flow_offset` | `"2.0"` | Continuous mode max setpoint drop (°C) |
 | `sat/mod_sup_delay` | `"20.0"` | Seconds after ignition before SAT suppresses modulation |
 | `sat/mod_sup_offset` | `"1.0"` | While suppressing modulation, the setpoint sits this far below the flow temperature (°C) |
@@ -568,6 +569,11 @@ while a restored window keeps its counted hours.
 | `sat/curve_tune/advice_7d/state` | `"ok"` | no | Read-only 7-day curve advice (ADR-310, TASK-3163), never changes the coefficient: `ok`, `insufficient` (fewer than 2 days with data) or `no_date` (no valid clock). The three `advice_7d` topics are published only while SAT is enabled and the self-tune is on (`SATcontrol.ino:5313`, `:5601`); the REST value `curve_tune.advice_7d` is also there with SAT off (state `insufficient` or `no_date`) |
 | `sat/curve_tune/advice_7d/days_with_data` | `"3"` | no | Days with data in the last 7 |
 | `sat/curve_tune/advice_7d/coeff` | `"1.85"` | no | The advice: median over the days of the weighted daily implied coefficient (4 x mean / shape per counted hour, shape >= 4), 0.1 to 5.0; published only while `state` is `ok` |
+| `sat/curve_tune/steps/count` | `"4"` | no | Step history of the self-tune (TASK-3508), diagnostics only: steps the tuner applied since the history began. Kept in `/sat_tune_steps.json` across reboots; simulated steps are never stored. The four `steps` topics are published while the self-tune is on |
+| `sat/curve_tune/steps/run` | `"-2"` | no | `+k`: the last k steps were raises, `-k`: lowers, `0`: no step yet or a manual coefficient change since the last step |
+| `sat/curve_tune/steps/sign_flips` | `"1"` | no | Steps whose direction differs from the step before |
+| `sat/curve_tune/steps/confidence` | `"0.63"` | no | TASK-3518, diagnostics only: settled x stable, 0..1. settled = min(band_hours / 48, 1) with band_hours the counted-hour decisions inside the band since the last step, a tuner restart after off, or a manual change; stable = 1 - sign flips / pairs over the newest 8 steps. `band_hours` and both parts are in `steps/history` and on REST |
+| `sat/curve_tune/steps/history` | `{"v":2,"steps":4,"run":-2,"sign_flips":1,"last_sign":-1,"band_hours":30,"confidence":0.42,"history":[[1765990000,2.00,2.20],...]}` | no | The last 16 steps, oldest first, as `[unix_time, old, new]` (`unix_time` 0 = no clock); published on change and on the JSON-attributes heartbeat |
 | `sat/curve_tune/excluded_hours/<reason>` | `"3"` | no | Hours that did not count, per reason (the first reason of each hour), one topic per reason: `not_sat`, `dhw`, `no_sun`, `sun`, `pwm`, `flame_off`, `min_mod` (modulation at or below the boiler minimum, not counted while the room is more than 0.1 C under the target, TASK-3106), `coeff_changed`, `no_ticks`, `not_controlling`, `few_ticks`, `no_room`, `diag_event` (a no-ignition or heating-failure event was active, Sergeant D entry 358, TASK-1882) |
 
 #### Solar Gain
@@ -624,7 +630,7 @@ Published only while weather is enabled (`SATweatherenable`) and the last poll w
 
 #### Weather location (retained)
 
-The location the weather fetch and the sun elevation use (`satweatherlat`, `satweatherlon`, TASK-3016). Published through the on-change helper, 4 decimals, **retained**. `0.0000` for both means no location set.
+The location the weather fetch and the sun elevation use (the settings `locationlat` and `locationlon` since TASK-3341; the old names `satweatherlat` and `satweatherlon` stay as aliases and the topics below do not change; TASK-3016). Published through the on-change helper, 4 decimals, **retained**. `0.0000` for both means no location set.
 
 | Topic | Value | Retained | Description |
 | ----- | ----- | -------- | ----------- |
@@ -1153,6 +1159,7 @@ These topics update the matching SAT setting directly. Payloads are numeric stri
 | `sat/dhw_setpoint` | `SATdhwsetpoint` | DHW setpoint (°C) |
 | `sat/max_setpoint` | `SATmaxsetpoint` | Max flow setpoint (MaxTSet) (°C, 20 to 80; 0 = not chosen). A chosen value is sent to the boiler as `SH=` (MsgID 57) when it changes and once after a restart; nothing is sent while 0. Home Assistant discovers it as the number entity `SAT Max Flow Setpoint` (20 to 80, step 1) |
 | `sat/flame_off_offset` | `SATflameoffset` | Setpoint offset when flame is off |
+| `sat/min_start_setpoint` | `SATminstartsetpoint` | Minimum start setpoint (°C, 10 to 80, default 22) |
 | `sat/flow_offset` | `SATflowoffset` | Continuous mode max setpoint drop (°C) |
 | `sat/summer_threshold` | `SATsummerthreshold` | Summer simmer outdoor threshold (°C) |
 | `sat/summer_min_hours` | `SATsummerminhours` | Hours above threshold to activate summer mode |
@@ -1312,7 +1319,9 @@ Since 2.0.0 (ADR-100) per-MsgID configs are JIT by default. The paths below queu
 
 4. **Manual force**: `POST /api/v2/otgw/discovery`, `POST /api/v2/discovery/republish` (60-second cooldown) or the `F` key on the telnet debug console. All three call `markAllMQTTConfigPending()`. It marks every ID that has a discovery table entry, seen on the bus or not, plus the non-OT set. The drip re-publishes them over the following minutes.
 
-5. **Daily re-announce** (ADR-170): once a day the firmware calls `markAllMQTTConfigPending()` on its own. See [Daily discovery re-announce](#daily-discovery-re-announce-adr-170).
+5. **Daily re-announce** (ADR-170): once a day the firmware calls `markSeenMQTTConfigPending()` on its own. It marks only the real OT IDs that carried a value on this bus (TASK-3579), plus the non-OT set. See [Daily discovery re-announce](#daily-discovery-re-announce-adr-170).
+
+6. **One-time orphan cleanup** (TASK-3582, 2.x port of 1.x TASK-3577, GH #711): configs that older firmware left retained for OT IDs this bus never carried are emptied with a zero-byte retained publish, one OT ID per drip tick, only on a tick with no discovery publish pending. OT ID 0 and 27 are never removed. It runs once by itself, one hour after boot when a bus map was read from `/ot-thermo.json` or `/ot-boiler.json` (else after 24 hours; marker file `/disc-cleanup.done`), and on demand through `POST /api/v2/discovery/cleanup`. An ID seen later is announced again by JIT discovery (item 2).
 
 The `loopMQTTDiscovery()` drip publishes one pending ID per tick: every 2 seconds, or every 10 seconds under heap pressure. It takes the lowest pending ID first. One ID can carry several configs. The drip skips its tick during a Status-frame burst and the cooldown after it.
 
@@ -1726,6 +1735,7 @@ These MQTT-related settings are configurable via the REST API (`/api/v2/settings
 | `mqttonchangepublishing` | `true` | On-change publishing (ADR-116). When `true`, publish on change with a heartbeat every `mqttinterval` seconds. When `false`, legacy publish-every-message. Absent key (older config) loads as `true`. |
 | `mqttinterval` | `60` | Heartbeat interval (seconds) for unchanged values when `mqttonchangepublishing=true`. Default `60`; on upgrade a stored `0` is migrated once to `60`. With `mqttonchangepublishing=false` (or interval `0`) the firmware publishes every message. |
 | `mqttseparatesources` | `false` | Publish to source-separated sub-topics |
+| `mqtthaforceupdate` | `false` | Adds `"force_update":true` to the Home Assistant discovery configs of room temperature (ID 24) and outside temperature (ID 27), so HA records every update, also when the value did not change (GH #708). Only for HA consumers that treat a steady value as stale, such as the HA SAT component; the built-in SAT reads MsgID 27 from the OT bus and does not need it. A change re-announces only those two configs, and only when they were already announced. |
 | `mqttuselegacyottopics` | upgrade-aware | **Standalone OT-topic naming switch (ADR-106).** When `true`, publish the 37 legacy OT-spec-derived binary_sensor names; when `false`, publish the new self-describing HA-core-style aliases. The two name sets are mutually exclusive. Default is upgrade-aware: fresh installs default `false` (key present in config file); 1.x.x upgrades default `true` (key absent from pre-ADR-106 config; `readSettings` detects absence and falls back to legacy). Toggle triggers cleanup of retained payloads in the other name set via a persistent bitmap in `/mqtt_topic_cleanup.bin`. Independent of `mqttlegacymode` (device topology). |
 
 ---

@@ -40,6 +40,7 @@ SAT_HDR = Path(os.environ.get("OTGW_SAT_HDR", SAT_INO.with_name("SATcurveTune.h"
 # passes its own file; this default catches a run that does not (or a module that imports these stubs), so no file lands
 # in the working tree.
 os.environ.setdefault("SATTUNE_FILE", str(Path(tempfile.gettempdir()) / f"sat_tune_test_{os.getpid()}.json"))
+os.environ.setdefault("SATTUNE_HIST_FILE", str(Path(tempfile.gettempdir()) / f"sat_tune_steps_test_{os.getpid()}.json"))
 
 STUBS = r"""
 #include <cstdint>
@@ -64,9 +65,13 @@ static void g_append(const char* prefix, const char* fmt, va_list ap) {
 static void g_logf(const char* fmt, ...) { va_list ap; va_start(ap, fmt); g_append("", fmt, ap); va_end(ap); }
 static void satNarratef_P(PGM_P fmt, ...) { va_list ap; va_start(ap, fmt); g_append("NARR ", fmt, ap); va_end(ap); }
 #define SATDebugTf(...) g_logf(__VA_ARGS__)
+#define SATDebugTln(s) g_logf("%s", s)
 #define strlcpy otgw_test_strlcpy   // TASK-3020: musl declares strlcpy extern in <string.h>
 static size_t strlcpy(char* d, const char* s, size_t n) { size_t l = strlen(s); if (n) { size_t c = l >= n ? n - 1 : l; memcpy(d, s, c); d[c] = 0; } return l; }
 #define strlcpy_P strlcpy
+#ifndef strcmp_P
+#define strcmp_P strcmp   // TASK-3518
+#endif
 
 #ifndef SAT_SRC_HEAT_PUMP
 #define SAT_SRC_AUTO 0
@@ -115,6 +120,16 @@ static bool satTuneLocalHourOfStart(uint32_t agoMs, uint8_t& h) {
 }
 static void satTuneFileWrite(const char* json) { FILE* f = fopen(g_tuneFile(), "wb"); if (!f) return; fputs(json, f); fclose(f); g_fileWrites++; }
 static void satTuneFileRemove() { if (remove(g_tuneFile()) == 0) g_fileRemoves++; }
+// TASK-3508: the step history file (a real file named by the environment, so a second run is a reboot) and the wall clock of a step
+static int g_histWrites = 0;
+static uint32_t g_epoch = 0;   // E:n token; 0 = no clock
+static const char* g_histFile() { const char* p = getenv("SATTUNE_HIST_FILE"); return p ? p : "sat_tune_steps_test.json"; }
+static bool satTuneHistFileRead(char* buf, size_t n) {
+  FILE* f = fopen(g_histFile(), "rb"); if (!f) return false;
+  size_t len = fread(buf, 1, n - 1, f); buf[len] = 0; fclose(f); return true;
+}
+static void satTuneHistFileWrite(const char* json) { FILE* f = fopen(g_histFile(), "wb"); if (!f) return; fputs(json, f); fclose(f); g_histWrites++; }
+static uint32_t satTuneNowEpoch() { return g_epoch; }
 // Mirrors the SATcoefficient branch of settingStuff.ino updateSetting(): clamp 0.1..5.0; a changed value is one
 // (debounced) settings.ini write and, unless the tuner is writing, empties the self-tune window.
 static void updateSetting(const char* field, const char* v) {
@@ -189,6 +204,13 @@ int main() {
     else if (!strcmp(tok, "NC")) satCurveTuneNoteNotControlling();
     else if (!strncmp(tok, "HM:", 3)) g_clockMin = atoi(tok + 3);   // TASK-3237: minutes past the hour the closing hour started at
     else if (!strncmp(tok, "H:", 2)) g_clockHour = atoi(tok + 2);   // TASK-3237: local hour of the next closing hour's start, -1 = no clock
+#if defined(SAT_CT_HIST_N) && !defined(OTGW_NO_HIST_PROBE)   // OTGW_NO_HIST_PROBE: a build of the code before TASK-3508
+    else if (!strncmp(tok, "E:", 2)) g_epoch = (uint32_t)strtoul(tok + 2, nullptr, 10);   // TASK-3508: wall clock of the next step
+    else if (!strcmp(tok, "HP")) {   // TASK-3508: the step history as REST/MQTT would show it (the real satCurveTuneGetProgress copy)
+      SatTuneProgress p; memset(&p, 0x5a, sizeof(p)); satCurveTuneGetProgress(p);
+      static char hb[SAT_CT_HIST_BUF]; satTuneHistFormat(p.hist, hb, sizeof(hb)); g_logf("HIST %s hw=%d", hb, g_histWrites);
+    }
+#endif
 #ifdef SAT_CT_EXCL_COUNTERS
     else if (!strcmp(tok, "P")) g_progress();   // TASK-1881: progress record into the log at this point
 #endif

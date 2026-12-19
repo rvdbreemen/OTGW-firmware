@@ -1,0 +1,32 @@
+---
+id: TASK-3485
+title: >-
+  Wire supervisor: unstable-link counter on ETH events, 5 s wire loss, 30 s
+  auto-return, portal when no WiFi is stored (2.0.0, ADR-335 amendment)
+status: To Do
+assignee: []
+created_date: '2026-12-16T20:26:37Z'
+labels:
+  - network
+  - otdirect
+milestone: 2.0.0
+dependencies: []
+priority: high
+ordinal: 1394000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+Robert's answers of 2026-12-16 (interactive in the coordinator's CLI, relayed): milestone 2.0.0; Ethernet first at every boot on boards with Ethernet capability; the wire wins over stored WiFi; a wire loss longer than 5 s switches to WiFi when credentials are stored, and with no stored credentials opens the WiFi setup portal after 5 s (his choice 'Na 5 s de WiFi-setup-portal openen'); three ETH_DISCONNECTED events inside 30 s mark the wire unstable; automatic return to the wire after 30 s of stable link, at most one switch per 30 s; stored credentials are the only WiFi-configured test; the button 'Start WiFi setup' (one-shot, credentials kept) and a renamed erase button; a working wire never erases stored WiFi. Cable bench waived by Robert (20:57, as relayed): 'Kabel-eerst, ja, leuk, maar we hebben zelf geen bench unit met kabel. DUS push het, en vraag aan tester met kabel om test validaties.'. Design and brief: the architect's pack OTGW-architect-evidence/2026-12-16/wired-first-pack.md (local), ADR-335 in-place amendment (Proposed). Field validation row: TASK-3482.
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 Host test on a pure supervisor function with a fake event stream (no Arduino types): case a, DISCONNECTED then CONNECTED within 4 s, no action (red on the old loopEthernet, which switches at the first poll that sees link down, Ethernet.ino:197-204); case b, loss over 5 s with credentials stored gives SWITCH_TO_WIFI at 5 s; case c, loss over 5 s without stored credentials gives OPEN_PORTAL at 5 s (Robert's choice); case d, three DISCONNECTED events inside a fixed 30 s window from the first event give the same switch immediately and mark the wire unstable; case e, events at 0 and 10 s then 31 s quiet clear the counter; case f, after a switch the wire must be stable 30 s before RETURN_TO_WIRE (29.999 s no, 30 s yes) and at most one switch per 30 s in either direction; case g, flapping while on WiFi never switches faster than once per 30 s. Red on the old code, green on the new, both runs quoted.
+- [ ] #2 The events come from Network.onEvent(ARDUINO_EVENT_ETH_CONNECTED and ARDUINO_EVENT_ETH_DISCONNECTED), the same pattern as WiFi.onEvent at networkStuff.ino:170-171; the callback only stores a timestamp and a counter (no network calls on the event task); the stock library link poll of 2 s (esp_eth_driver.h:194, EthernetESP32 1.0.2 Ethernet.cpp:207) is NOT changed and the limit (a flap shorter than the poll can vanish) is stated in a code comment and in the docs.
+- [ ] #3 With no stored credentials and a wire lost for over 5 s the unit opens the WiFi setup portal (Robert's choice). Consequence stated in the task notes and in the docs: a short cable fault opens the portal and leaves an open setup AP until the wire returns or the setup ends. The implementer defines how the portal and AP are closed when the wire has been stable for 30 s (and that the unit then returns to the wire), proves it with a host test of the decision and states the mechanism (the WiFiManager portal blocks while it runs: say how it is ended or whether it runs non-blocking); the state during the portal never erases anything.
+- [ ] #4 One log line per decision on telnet (F()/PSTR(), no String): switch to WiFi, open portal, unstable marked, return to the wire, each with the reason and the counter; the lines are named in the tester checklist.
+- [ ] #5 Regression on bench units: .76 (OTGW32 without W5500) and .63 (Classic) boot and run as before, the supervisor does nothing without a W5500 (stated by a test), ledger lines. The cable behaviour is WAIVED by Robert, interactive 2026-12-16 20:57 as relayed: "Kabel-eerst, ja, leuk, maar we hebben zelf geen bench unit met kabel. DUS push het, en vraag aan tester met kabel om test validaties." Validation by a cabled tester after the beta that carries it: TASK-3482 row for TASK-3339 and this task.
+- [ ] #6 python evaluate.py --quick shows no new FAIL; python scripts/run_tests.py is green; the firmware commit carries its own prerelease bump.
+<!-- AC:END -->

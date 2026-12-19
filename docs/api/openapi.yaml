@@ -132,6 +132,10 @@ paths:
                       heap:
                         type: integer
                         description: Free heap memory in bytes
+                      psram_maxblk:
+                        type: integer
+                        example: 1966080
+                        description: Largest free PSRAM block in bytes (heap_caps_get_largest_free_block with MALLOC_CAP_SPIRAM); 0 on a board without PSRAM
                       rest_max_inflight:
                         type: integer
                         example: 4
@@ -185,12 +189,14 @@ paths:
                           conn_psram: {type: integer, description: Free PSRAM in bytes right after the last successful connect}
                           fail_heap: {type: integer, description: Free heap in bytes at the last failed connect}
                           fail_block: {type: integer, description: Largest free block in bytes at the last failed connect}
-                          evicted: {type: integer, description: Queued records given up for room, oldest first}
-                          dropped: {type: integer, description: Records lost because the only free slot was on the wire}
-                          refused_lost: {type: integer, description: Queued records given up after the collection point refused them 3 times in a row (a plain 400)}
+                          evicted: {type: integer, description: Unsent ring records given up for room, oldest first}
+                          dropped: {type: integer, description: Records lost at the hand-off, no free staging slot or the ring refused them}
+                          refused_lost: {type: integer, description: Ring records given up after the collection point refused them 3 times in a row (a plain 400)}
                           tls_refused: {type: integer, description: Large TLS blocks refused from internal RAM below the floor}
-                          queue_slots_planned: {type: integer}
-                          queue_slots: {type: integer}
+                          ring_bytes: {type: integer, description: Capacity of the PSRAM ring in bytes, the one outage buffer (ADR-315); 0 without a ring}
+                          ring_entries: {type: integer, description: Records held in the ring now}
+                          ring_unsent: {type: integer, description: Records in the ring that the upload has not sent yet}
+                          ring_refused: {type: integer, description: "Why there is no ring: 0 none, 1 below the 256 KB floor, 2 allocation failed"}
                           lost_lock: {type: integer, description: Items lost waiting for the lock}
                           lost_full: {type: integer, description: Items lost because the buffer was full}
                           lost_cut: {type: integer, description: Items lost because the text was cut}
@@ -479,6 +485,16 @@ paths:
         `source` "prompt" marks an answer from the consent dialog. A POST of
         `remotetelemetryresetid` makes a new telemetry ID and answers `409` while
         remote telemetry is on.
+
+        Location (TASK-3341, ADR-336): `locationlat` (-90 to 90) and `locationlon`
+        (-180 to 180) are returned with 4 decimals, 0 and 0 meaning no location. The
+        old names `satweatherlat` and `satweatherlon` are returned as well, with the
+        same values, and a POST under either name sets the same place.
+        `ui_locationoptout` (boolean) empties the place to 0,0 when set true, and
+        while it is true a place write is ignored on every path until it is posted
+        as false (the old place does not come back). A changed place starts a new
+        weather fetch within 60 seconds, none for 0,0. The opt-out is offered by the
+        web UI only while remote telemetry is off; the API does not enforce that.
       operationId: getSettings
       responses:
         '200':
@@ -852,7 +868,7 @@ paths:
                         description: Human-readable board name
                       hardware_type:
                         type: string
-                        description: 'Board codepath token ("otgw32", "esp8266", "esp32-classic")'
+                        description: 'Board codepath token ("otgw32", "otgw-classic", "diyless-s3mini" (ADR-357), "esp8266", "esp32-classic")'
                       has_output_pin:
                         type: boolean
                         description: 'false on the OTGW32 (no pad for the GPIO output, TASK-3120): hide the GPIO outputs group; absent on older firmware means shown'
@@ -913,6 +929,27 @@ paths:
                       chip_model_est:
                         type: string
                         description: 'Best-effort ESP32-S3 package part number extrapolated from flash + PSRAM (e.g. "ESP32-S3FH4R2", "ESP32-S3FN8")'
+                      chip_model:
+                        type: string
+                        description: 'ESP32-S3 part from eFuse BLOCK1 (TASK-3529): "ESP32-S3", "ESP32-S3FN8", "ESP32-S3FH4R2", "ESP32-S3R8", "ESP32-S3R8V", "ESP32-S3-PICO-1" or "unknown"'
+                      module_kind:
+                        type: string
+                        enum: [bare, flash, flash-psram, psram, unknown]
+                      efuse_pkg:
+                        type: integer
+                        description: Raw eFuse BLOCK1 code PKG_VERSION
+                      efuse_flash_cap:
+                        type: integer
+                        description: Raw eFuse BLOCK1 code FLASH_CAP
+                      efuse_flash_vendor:
+                        type: integer
+                        description: Raw eFuse BLOCK1 code FLASH_VENDOR
+                      efuse_psram_cap:
+                        type: integer
+                        description: Raw eFuse BLOCK1 code PSRAM_CAP (PSRAM_CAP_3 as bit 2)
+                      efuse_psram_vendor:
+                        type: integer
+                        description: Raw eFuse BLOCK1 code PSRAM_VENDOR
                       chipid:
                         type: string
                       coreversion:
@@ -2107,7 +2144,27 @@ paths:
                       republish_triggered:
                         type: integer
                         format: uint32
-                        description: Lifetime count of verify runs that ended with `last_missing > 0` and triggered `markAllMQTTConfigPending()`.
+                        description: Lifetime count of verify runs that ended with `last_missing > 0` and triggered `markSeenMQTTConfigPending()` (the OT IDs this bus carried, TASK-3582).
+                  cleanup:
+                    type: object
+                    description: |
+                      One-time cleanup of the retained discovery configs of OT IDs this bus never
+                      carried (`POST /v2/discovery/cleanup`, TASK-3582).
+                    properties:
+                      active:
+                        type: boolean
+                        description: True while the cleanup walks the OT IDs (one OT ID per drip tick).
+                      done:
+                        type: boolean
+                        description: The marker file `/disc-cleanup.done` exists, so the automatic run does not start again.
+                      ids:
+                        type: integer
+                        format: uint16
+                        description: OT IDs cleaned by the current or last run since boot.
+                      topics:
+                        type: integer
+                        format: uint16
+                        description: Retained config topics emptied by the current or last run since boot.
                   settings:
                     type: object
                     properties:
@@ -2126,6 +2183,11 @@ paths:
                   pending_ids: 0
                   verify_runs: 4
                   republish_triggered: 0
+                cleanup:
+                  active: false
+                  done: true
+                  ids: 31
+                  topics: 74
                 settings:
                   auto_verify: true
         '405':
@@ -2140,7 +2202,7 @@ paths:
         Opens a subscription window of up to 15 seconds on `<haprefix>/+/<nodeId>/#`
         and counts retained discovery configs seen against
         `state.discovery.iPublishedTopicCount`. When a run that was not aborted
-        finds configs missing, the firmware calls `markAllMQTTConfigPending()`
+        finds configs missing, the firmware calls `markSeenMQTTConfigPending()`
         and the drip re-announces every discovery config, not only the missing
         ones. See ADR-062 for the full mechanism.
 
@@ -2217,6 +2279,45 @@ paths:
                     error:
                       status: 503
                       message: "Verification start refused (see telnet log)"
+
+  /v2/discovery/cleanup:
+    post:
+      tags:
+        - Discovery
+      summary: Remove the retained discovery configs of OT IDs never seen on this bus
+      description: |
+        Sends a zero-byte retained publish to every discovery topic (sensors and binary
+        sensors, in the topology in use) of each real OT ID that this bus never carried a
+        value for, one OT ID per drip tick and only while no discovery publish is pending.
+        Firmware before 2.0.0-beta.671 re-announced every table row (daily heal, explicit
+        republish), so Home Assistant shows entities that never get a state.
+
+        OT ID 0 (climate) and 27 (outside temperature) are never removed. An ID that shows
+        up on the bus later is announced again by just-in-time discovery (ADR-100). The same
+        cleanup runs once by itself: one hour after boot when a bus map was read from
+        `/ot-thermo.json` or `/ot-boiler.json`, else after 24 hours; the marker file
+        `/disc-cleanup.done` stops a second automatic run. Progress is in `GET /v2/discovery`
+        under `cleanup`.
+      operationId: cleanupDiscovery
+      security:
+        - basicAuth: []
+      responses:
+        '202':
+          description: Cleanup started
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: cleanup_started
+        '405':
+          $ref: '#/components/responses/MethodNotAllowedJson'
+        '409':
+          description: A cleanup is already running
+        '503':
+          description: MQTT is disabled or not connected
 
   /v2/discovery/republish:
     post:
@@ -4846,6 +4947,42 @@ components:
                   type: number
                   nullable: true
                   description: "The advice, 0.1 to 5.0; null unless state is ok"
+            steps:
+              type: object
+              description: "Step history of the self-tune (TASK-3508), diagnostics only: the decision never reads it. Kept in /sat_tune_steps.json across reboots and tuner restarts; simulated steps are never stored."
+              properties:
+                count:
+                  type: integer
+                  description: "Steps the tuner applied since the history began (saturates at 65535)"
+                run:
+                  type: integer
+                  description: "+k: the last k steps were raises; -k: lowers; 0: no step yet, or a manual coefficient change since the last step"
+                sign_flips:
+                  type: integer
+                  description: "Steps whose direction differs from the step before (a manual change in between does not reset this)"
+                band_hours:
+                  type: integer
+                  description: "TASK-3518: counted-hour decisions inside the band since the last step, a manual change or a restart of the tuner after it was off"
+                settled:
+                  type: number
+                  description: "TASK-3518: min(band_hours / 48, 1)"
+                stable:
+                  type: number
+                  description: "TASK-3518: 1 - sign flips / pairs over the newest 8 steps (1 with fewer than 2 steps)"
+                confidence:
+                  type: number
+                  description: "TASK-3518: settled x stable, 0..1. Diagnostics only: the tuner never reads it"
+                history:
+                  type: array
+                  description: "The last 16 steps, oldest first"
+                  items:
+                    type: object
+                    properties:
+                      at: { type: integer, nullable: true, description: "Unix time of the step; null when the clock was not set" }
+                      old: { type: number, description: "Coefficient before the step" }
+                      new: { type: number, description: "Coefficient after the step" }
+                      step: { type: number, description: "new - old" }
+                      dir: { type: string, enum: [raise, lower] }
             excluded_hours:
               type: object
               description: "Hours that did not count, per reason (the first reason of each hour)"
@@ -4878,6 +5015,9 @@ components:
         flame_off_offset:
           type: number
           description: "Flame-off setpoint offset (C)"
+        min_start_setpoint:
+          type: number
+          description: "Minimum start setpoint (C, 10..80, default 22): the lowest control setpoint at which the boiler starts. Set with POST /v2/sat/settings/min_start_setpoint (TASK-3269)"
         overshoot_protection:
           type: boolean
           description: "PWM overshoot protection (default true): OFF phase CS=10 and CH off, ON phase return+offset hold then flow-offset refreshed every ~3 s; MM=0 in PWM except heat pump/hybrid. When false, PWM sends no CS override (CS keeps its previous value, CH stays on)."
@@ -5114,9 +5254,11 @@ components:
           last_decision: hold
           last_reason: few_days
           advice_7d: { state: insufficient, days_with_data: 1, coeff: null }
+          steps: { count: 2, run: 2, sign_flips: 0, band_hours: 30, settled: 0.63, stable: 1.0, confidence: 0.63, history: [ { at: 1765990000, old: 2.0, new: 2.2, step: 0.2, dir: raise }, { at: 1766033200, old: 2.2, new: 2.35, step: 0.15, dir: raise } ] }
           excluded_hours: { not_sat: 0, dhw: 3, no_sun: 0, sun: 11, pwm: 0, flame_off: 0, min_mod: 0, coeff_changed: 0, no_ticks: 0, not_controlling: 0, few_ticks: 0, no_room: 1, diag_event: 0 }
         fireplace_mode: false
         flame_off_offset: 0.0
+        min_start_setpoint: 22.0
         overshoot_protection: true
         flow_offset: 2.0
         pressure: 0.0

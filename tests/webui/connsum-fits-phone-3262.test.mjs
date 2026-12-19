@@ -62,7 +62,7 @@ async function measure(width, lang) {
 }
 
 for (const width of [320, 375]) {
-  for (const lang of ['en', 'nl', 'de', 'el']) {
+  for (const lang of ['en', 'nl', 'de', 'el', 'it']) {
     test(`connection pill at ${width} px, ${lang}`, { skip, timeout: 150000 }, async () => {
       const m = await measure(width, lang);
       for (const v of m.v) {

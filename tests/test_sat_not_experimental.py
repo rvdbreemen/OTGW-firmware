@@ -19,11 +19,11 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
 V2JS = REPO / "src" / "OTGW-firmware" / "data" / "v2.js"
-PACKS = {lang: REPO / "i18n" / ("%s.json" % lang) for lang in ("nl", "de", "el")}
+PACKS = {lang: REPO / "i18n" / ("%s.json" % lang) for lang in ("nl", "de", "el", "it")}
 
 # Every form of the word in the four UI languages (Greek stem covers πειραματικό/-ή/-ός/...).
-EXPERIMENTAL = re.compile(r"(?i)experiment|πειραματ")
-BOILER = {"en": "boiler", "nl": "ketel", "de": "kessel", "el": "λέβητ"}
+EXPERIMENTAL = re.compile(r"(?i)experiment|πειραματ|sperimental")
+BOILER = {"en": "boiler", "nl": "ketel", "de": "kessel", "el": "λέβητ", "it": "caldaia"}
 SAT_KEYS = ("onb_beta_ack", "sat_beta_head")
 HP_KEYS = ("enum_onoff_hp", "satsource")
 

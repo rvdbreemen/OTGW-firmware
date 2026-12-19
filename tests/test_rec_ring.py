@@ -22,6 +22,7 @@ int main(int, char **argv) {
     uint8_t mem[48], buf[32];
     rtel::RecRing r;
     r.init(mem, sizeof(mem));
+    r.localStart(0);                                         // ADR-315: a download serves the local window only
     r.begin(4, 16, 1, 0, 0);
     for (int i = 0; i < 16; i++) r.byte(1);
     r.commit();
@@ -41,6 +42,7 @@ int main(int, char **argv) {
   std::vector<uint8_t> mem(cap);
   rtel::RecRing r;
   r.init(mem.data(), cap);
+  r.localStart(0);
   rtel::RingCursor cur;
   uint64_t seq = 100;
   for (int k = 0; k < 2000; k++) {
@@ -79,11 +81,15 @@ int main(int, char **argv) {
 
 def build():
     cxx = shutil.which("g++") or shutil.which("c++") or shutil.which("clang++")
-    if not cxx:
-        return None
     d = tempfile.mkdtemp(prefix="ring-")
     src, exe = os.path.join(d, "r.cpp"), os.path.join(d, "r")
     open(src, "w").write(SRC)
+    if not cxx:                                   # no GNU compiler (Windows): the MSVC fallback of the shared helper, or skip
+        import sys; sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        from pathlib import Path
+        from test_sat_pwm_override import compile_cpp
+        out = compile_cpp(Path(src), Path(exe + ".exe"))
+        return str(out) if out else None
     subprocess.run([cxx, "-std=c++17", "-O1", "-Wall", "-Wextra", "-Werror", "-o", exe, src], check=True)
     return exe
 

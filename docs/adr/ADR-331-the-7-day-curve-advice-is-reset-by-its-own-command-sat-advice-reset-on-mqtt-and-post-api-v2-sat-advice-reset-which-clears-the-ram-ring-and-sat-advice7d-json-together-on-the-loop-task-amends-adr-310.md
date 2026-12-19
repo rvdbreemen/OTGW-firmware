@@ -1,16 +1,17 @@
 ---
 id: "ADR-331"
 title: "The 7-day curve advice is reset by its own command, sat/advice_reset on MQTT and POST /api/v2/sat/advice_reset, which clears the RAM ring and /sat_advice7d.json together on the loop task (amends ADR-310)"
-status: "Accepted"
-date: "2026-12-10"
+status: "Superseded"
+date: "2026-12-18"
 binding: false
 gate: null
 documents_shipped: false
 verified_in: []
 supersedes: []
-superseded_by: null
+superseded_by: "ADR-352"
 related:
   - "ADR-340"
+  - "ADR-352"
 topics:
   - "sat"
   - "curve-advice"
@@ -36,7 +37,7 @@ format: "canonical"
 
 ## Status
 
-Accepted, 2026-12-10. Guideline-level (ADR-080) until the host test named under Verification exists (TASK-3173 AC13).
+Superseded by ADR-352, 2026-12-18.
 
 Decision maker: Robert (accepted 2026-12-10, see Open Questions). TASK-3173 AC12 leaves the choice of surface to the implementer, recorded in ADR-310; the coordinator's note of 2026-12-02 says "the architect amends ADR-310 before commit (a)". Milestone 2.1.0 (Robert, answer A, DM 1577690394823491627). Acceptance is Robert's.
 
@@ -53,6 +54,11 @@ status_history:
     status: Accepted
     changed_by: Robert
     reason: "Robert accepted interactively at about 07:54 via the BlueFlame session, relayed by the coordinator: \"A: Accepteren voor 2.1.0 (Recommended)\"; milestone 2.1.0"
+    changed_via: adr-kit lifecycle
+  - date: 2026-12-18
+    status: Superseded
+    changed_by: Claude (otgw-architect)
+    reason: Superseded by ADR-352, accepted by Robert 2026-12-18 (interactive, relayed)
     changed_via: adr-kit lifecycle
 ```
 

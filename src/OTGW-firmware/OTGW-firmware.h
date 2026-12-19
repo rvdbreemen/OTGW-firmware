@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.h
-**  Version  : v2.0.0-beta.635
+**  Version  : v2.0.0-beta.673
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -285,7 +285,14 @@ void loopMQTTDiscovery();
 void armTopicCleanupOnLegacyToggle(bool newUseLegacy);
 void runTopicCleanupStep();
 void setMQTTConfigPending(const uint8_t MSGid);
+void requeueMQTTConfigIfDone(const uint8_t MSGid);   // TASK-3581
 void markAllMQTTConfigPending();
+void markSeenMQTTConfigPending();
+bool startOrphanDiscoveryCleanup(bool manual);   // TASK-3582 (1.x TASK-3577): remove retained configs of never-seen OT IDs
+bool isOrphanDiscoveryCleanupActive();
+uint16_t orphanCleanupRemovedTopics();
+uint16_t orphanCleanupRemovedIds();
+bool orphanCleanupDoneMarker();
 const char *messageIDToString(OTLibMessageID message_id);
 // Result of addCommandToQueue (TASK-1569): Queued = new entry, Replaced = same command updated and moved to the back,
 // Sent = OT-Direct board handled it at once, Dropped = not queued (refused, invalid, queue full or busy).
@@ -342,6 +349,7 @@ void recordValueSource(uint8_t id, uint8_t src);           // TASK-1965: which f
 const char* valueSourceName(uint8_t id);                   // PSTR: none / boiler / gateway / thermostat / summary / replay
 void publishBoilerUnsupportedMsgids();    // MQTT retained CSV ("14W,16W,24R,...")
 uint8_t publishOtSupportMsgidLists(uint8_t lists);   // TASK-3000: boiler/supported_msgids, thermostat/sent_msgids; returns the lists done
+bool otSupportMapLoadedAtBoot();               // TASK-3582: a current-format bus-map file was read at boot
 void loadOtSupportFiles();                 // read /ot-thermo.json and /ot-boiler.json at boot
 void saveOtSupportFilesIfDirty();          // 15-min debounced atomic write
 void saveOtSupportFilesForced();           // TASK-1286: write both now (filesystem update write-back)
@@ -813,14 +821,17 @@ inline const __FlashStringHelper* boardName() {
 // Returns the hardware-type slug (board class) — machine-readable. Distinct from
 // hardwareModeName() (runtime operational mode) and boardName() (display string).
 // This is the contract codepath/UI selection switches on; see ADR-113.
-// Values: "otgw-classic" (PIC) or "otgw32" (OTDirect); future "ot-thing".
+// Values: "otgw-classic" (PIC), "otgw32" (OTDirect) or "diyless-s3mini" (OTDirect on
+// the DIYLESS shields, ADR-357 decision 6); future "ot-thing".
 // On the fixed boards this is the compile-time HW_TYPE_NAME. On the combo
 // board (ADR-127 §runtime identity, amending ADR-113 §1) it follows the
 // boot-detected mode, so a combo in PIC mode advertises "otgw-classic" and in
-// OTDirect mode "otgw32".
+// OTDirect mode "otgw32". TASK-3531: state.hw.bDiyless is set where setup() starts
+// OT-Direct on the DIYLESS path (boardmode 4), and only there.
 inline const __FlashStringHelper* hardwareTypeName() {
 #if HAS_RUNTIME_HW_DETECT
-  return (state.hw.eMode == HW_MODE_PIC) ? F("otgw-classic") : F("otgw32");
+  if (state.hw.eMode == HW_MODE_PIC) return F("otgw-classic");
+  return (state.hw.eMode == HW_MODE_OT_DIRECT && state.hw.bDiyless) ? F("diyless-s3mini") : F("otgw32");
 #else
   return F(HW_TYPE_NAME);
 #endif
@@ -929,19 +940,39 @@ inline bool isOTDirectUiExposed() {
 #endif
 }
 
+// TASK-3528 (Robert 2026-12-17, "A + stappen 1-3"): is this the module of a LOLIN S3 Mini or
+// S3 Mini Pro? The chip's eFuse says so (ESP32-S3FH4R2, flash and PSRAM in the package); only
+// when its codes are unknown does PSRAM decide, as before. PSRAM alone is no LOLIN marker: an
+// OTGW32 with a WROOM-1 N8R2 module has quad PSRAM that the qspi build finds.
+inline bool isLolinModule() {
+  const int8_t v = platformModuleLolinVerdict();
+  return v >= 0 ? (v == 1) : psramFound();
+}
+
 // TASK-1730 (Robert 2026-11-08): the W5500 and the OT-Direct GPIOs may only be touched
 // on a board that can be an OTGW32, never in PIC mode. On the combo that means: board
 // mode not 1/3 (no Classic persisted or forced), no PIC enabled, no S3 Mini Pro IMU
-// found, and no PSRAM. The PSRAM term tells the modules apart even when the PIC never
-// answered: the LOLIN S3 Mini / Mini Pro in a Classic socket are ESP32-S3FH4R2 with
-// in-package PSRAM, the OTGW32 module is an ESP32-S3FN4 without (TASK-1221 bench).
+// found, and not a LOLIN module. That last term tells the boards apart even when the PIC
+// never answered: a Classic always carries a LOLIN S3 Mini / Mini Pro (ESP32-S3FH4R2), an
+// OTGW32 never does (TASK-3528: by eFuse, no longer by PSRAM).
 // Fixed boards: the compile-time class.
 inline bool isOtgw32HardwarePossible() {
 #if HAS_RUNTIME_HW_DETECT
   if (settings.iBoardMode == 1 || settings.iBoardMode == 3) return false;
-  return !isPICEnabled() && !state.hw.bClassicPro && !platformHasPsram();
+  return !isPICEnabled() && !state.hw.bClassicPro && !isLolinModule();
 #else
   return HAS_DIRECT_OT && !isPICEnabled();
+#endif
+}
+
+// ADR-357 item 4 (TASK-3524): boardmode 4 (DIYLESS shields on a LOLIN S3 Mini) may only drive its OT lines on
+// the module it was made for: an ESP32-S3FH4R2 by eFuse (in-package flash and PSRAM) without the S3 Mini Pro
+// IMU. A Classic in a socket has the same module; the PIC probe in the boot path tells it apart first.
+inline bool isDiylessModulePossible() {
+#if HAS_RUNTIME_HW_DETECT
+  return platformModuleKind() == MODULE_KIND_FLASH_PSRAM && !state.hw.bClassicPro;
+#else
+  return false;
 #endif
 }
 
@@ -969,7 +1000,9 @@ enum ComboPinMap : uint8_t {
   COMBO_MAP_OTGW32      = 0,   // OTDirect (no PIC)
   COMBO_MAP_CLASSIC     = 1,   // PIC — LOLIN S3 Mini in the Classic socket
   COMBO_MAP_CLASSIC_PRO = 2,   // PIC — LOLIN S3 Mini Pro in the Classic socket
+  COMBO_MAP_DIYLESS_S3MINI = 3,   // OTDirect — DIYLESS OpenTherm shields on a LOLIN S3 Mini (ADR-357, boardmode 4)
 };
+// The value is the row of kBoardProfiles in boards.h (ADR-357): every per-board pin and capability is read there.
 inline ComboPinMap comboActivePinMap() {
 #if HAS_RUNTIME_HW_DETECT
   // Explicit override / cached decision (persisted in settings.iBoardMode).
@@ -977,10 +1010,14 @@ inline ComboPinMap comboActivePinMap() {
     case 1: return COMBO_MAP_CLASSIC;      // forced PIC (S3 Mini)
     case 2: return COMBO_MAP_OTGW32;       // forced OTDirect
     case 3: return COMBO_MAP_CLASSIC_PRO;  // forced PIC (S3 Mini Pro)
+    case 4: return COMBO_MAP_DIYLESS_S3MINI;  // DIYLESS shields on a LOLIN S3 Mini (ADR-357)
     default: break;                        // 0 = auto
   }
-  // auto: the early IMU probe flags a Pro; otherwise fall back to the
-  // PIC/OTDirect axis (default Classic until the PIC probe settles eMode).
+  // auto: a module that is not a LOLIN can only be an OTGW32 (TASK-3528), so it never gets the
+  // Classic pins, not even before detection: no 0x26 disarm on 35/36, which are octal PSRAM lines
+  // on an N8R8. Otherwise the early IMU probe flags a Pro, then the PIC/OTDirect axis decides
+  // (default Classic until the PIC probe settles eMode).
+  if (!isLolinModule()) return COMBO_MAP_OTGW32;
   if (state.hw.bClassicPro) return COMBO_MAP_CLASSIC_PRO;
   return (state.hw.eMode == HW_MODE_OT_DIRECT) ? COMBO_MAP_OTGW32 : COMBO_MAP_CLASSIC;
 #else
@@ -989,48 +1026,26 @@ inline ComboPinMap comboActivePinMap() {
 }
 inline int activeI2cSda() {
 #if HAS_RUNTIME_HW_DETECT
-  switch (comboActivePinMap()) {
-    case COMBO_MAP_CLASSIC_PRO: return PIN_CLASSIC_PRO_I2C_SDA;
-    case COMBO_MAP_CLASSIC:     return PIN_CLASSIC_I2C_SDA;
-    default:                    return PIN_I2C_SDA;
-  }
+  return boardProfileAt(comboActivePinMap()).i2cSda;   // ADR-357 board profile
 #else
   return PIN_I2C_SDA;
 #endif
 }
 inline int activeI2cScl() {
 #if HAS_RUNTIME_HW_DETECT
-  switch (comboActivePinMap()) {
-    case COMBO_MAP_CLASSIC_PRO: return PIN_CLASSIC_PRO_I2C_SCL;
-    case COMBO_MAP_CLASSIC:     return PIN_CLASSIC_I2C_SCL;
-    default:                    return PIN_I2C_SCL;
-  }
+  return boardProfileAt(comboActivePinMap()).i2cScl;
 #else
   return PIN_I2C_SCL;
 #endif
 }
+// TASK-3531: a board profile without an I2C bus (DIYLESS: D1/D2 carry the Master shield) has -1 pins. Never pass them
+// to Wire.begin(): Arduino-ESP32 3.x TwoWire::initPins() reuses the previously configured pins for a negative argument
+// (Wire.end() keeps them), so the bus would come back on the OT lines. Every Wire user of the active map checks this.
+inline bool boardHasI2cBus() { return activeI2cSda() >= 0 && activeI2cScl() >= 0; }
 #if HAS_RUNTIME_HW_DETECT
-inline int activeButton() {
-  switch (comboActivePinMap()) {
-    case COMBO_MAP_CLASSIC_PRO: return PIN_CLASSIC_PRO_BUTTON;
-    case COMBO_MAP_CLASSIC:     return PIN_CLASSIC_BUTTON;
-    default:                    return PIN_BUTTON;
-  }
-}
-inline int activeLed1() {
-  switch (comboActivePinMap()) {
-    case COMBO_MAP_CLASSIC_PRO: return PIN_CLASSIC_PRO_LED1;
-    case COMBO_MAP_CLASSIC:     return PIN_CLASSIC_LED1;
-    default:                    return PIN_LED1;
-  }
-}
-inline int activeLed2() {
-  switch (comboActivePinMap()) {
-    case COMBO_MAP_CLASSIC_PRO: return PIN_CLASSIC_PRO_LED2;
-    case COMBO_MAP_CLASSIC:     return PIN_CLASSIC_LED2;
-    default:                    return PIN_LED2;
-  }
-}
+inline int activeButton() { return boardProfileAt(comboActivePinMap()).button; }
+inline int activeLed1()   { return boardProfileAt(comboActivePinMap()).led1; }
+inline int activeLed2()   { return boardProfileAt(comboActivePinMap()).led2; }
 // PIC reset differs between the two Classic modules (S3 Mini 12, Pro 40). The
 // OTGWSerial ctor binds the S3 Mini pin at global-init; it is re-pinned after
 // detection via OTGWSerial.setResetPin(activePicRst()). OTGW32 has no PIC.
@@ -1060,24 +1075,9 @@ inline bool boardPinReserved(int pin, ComboPinMap map) {
   if (pin == 19 || pin == 20) return true;
   if (pin >= 26 && pin <= 32) return true;
 #if HAS_RUNTIME_HW_DETECT
-  switch (map) {
-    case COMBO_MAP_CLASSIC:
-      return pin == PIN_PIC_RX || pin == PIN_PIC_TX || pin == PIN_PIC_RST ||
-             pin == PIN_CLASSIC_I2C_SCL || pin == PIN_CLASSIC_I2C_SDA ||
-             pin == PIN_CLASSIC_BUTTON || pin == PIN_CLASSIC_LED1 ||
-             pin == PIN_CLASSIC_LED2 || pin == PIN_PIXEL_MINI;
-    case COMBO_MAP_CLASSIC_PRO:
-      return pin == PIN_PIC_RX || pin == PIN_PIC_TX || pin == PIN_CLASSIC_PRO_PIC_RST ||
-             pin == PIN_CLASSIC_PRO_I2C_SCL || pin == PIN_CLASSIC_PRO_I2C_SDA ||
-             pin == PIN_CLASSIC_PRO_BUTTON || pin == PIN_CLASSIC_PRO_LED1 ||
-             pin == PIN_CLASSIC_PRO_LED2 || pin == PIN_PIXEL_PRO ||
-             pin == PIN_PIXEL_PRO_POWER;
-    default:
-      break;  // OT-Direct pin map: the board's own pins below
-  }
+  return boardProfileReserves(map, pin);   // ADR-357: the pins of the active board profile (boards.h)
 #else
   (void)map;
-#endif
 #if defined(PIN_OT_MASTER_IN)
   return pin == PIN_BUTTON || pin == PIN_CONFIG_BUTTON || pin == PIN_LED1 ||
          pin == PIN_LED2 || pin == PIN_LED_GREEN || pin == PIN_I2C_SCL ||
@@ -1091,9 +1091,14 @@ inline bool boardPinReserved(int pin, ComboPinMap map) {
          pin == PIN_I2C_SCL || pin == PIN_I2C_SDA || pin == PIN_BUTTON ||
          pin == PIN_LED1 || pin == PIN_LED2;
 #endif
+#endif
 }
 // [board-pin-reserved:end]
-inline bool isBoardReservedPin(int pin) { return boardPinReserved(pin, comboActivePinMap()); }
+// TASK-3531: on an octal PSRAM module (N8R8 / R8 / R16V) GPIO 33-37 are the upper PSRAM data lines and DQS (ESP32-S3
+// datasheet section 2.3.5), so a sensor, S0 or output pin there is refused like a board pin.
+inline bool isBoardReservedPin(int pin) {
+  return boardPinReserved(pin, comboActivePinMap()) || (pin >= 33 && pin <= 37 && platformModulePsramOctal());
+}
 
 // [board-has-output:begin] TASK-3120 (Robert Q32 A)
 // The OTGW32 has no pad for the GPIO output (no net on the ESP32-S3 module, no terminal on J4), so the output is hidden
@@ -1101,7 +1106,7 @@ inline bool isBoardReservedPin(int pin) { return boardPinReserved(pin, comboActi
 // time macro: the combo image picks its board at boot (HAS_RUNTIME_HW_DETECT), like boardPinReserved().
 inline bool boardHasOutputPin(ComboPinMap map) {
 #if HAS_RUNTIME_HW_DETECT
-  return map != COMBO_MAP_OTGW32;
+  return boardProfileHas(map, BOARD_CAP_OUTPUT_PIN);   // ADR-357 board profile
 #else
   (void)map;
   return !HAS_DIRECT_OT;   // a fixed OTGW32 build has none, a fixed Classic build has the D1-mini holes
@@ -1138,6 +1143,7 @@ inline bool boardHasOutputPin() { return boardHasOutputPin(comboActivePinMap());
 inline int legacyPinMigrated(int stored, int legacy, ComboPinMap map, int classicPin, int proPin, int otgw32Pin,
                              int busyA, int busyB) {
   if (stored != legacy) return stored;
+  if (map == COMBO_MAP_DIYLESS_S3MINI) return stored;   // TASK-3531: a LOLIN S3 Mini; the OTGW32 pads do not exist there
   const int target = (map == COMBO_MAP_CLASSIC) ? classicPin : (map == COMBO_MAP_CLASSIC_PRO) ? proPin : otgw32Pin;
   if (target == PIN_KEEP) return stored;
   if (target >= 0 && (target == busyA || target == busyB)) return stored;   // -1 (not set) is never "busy"

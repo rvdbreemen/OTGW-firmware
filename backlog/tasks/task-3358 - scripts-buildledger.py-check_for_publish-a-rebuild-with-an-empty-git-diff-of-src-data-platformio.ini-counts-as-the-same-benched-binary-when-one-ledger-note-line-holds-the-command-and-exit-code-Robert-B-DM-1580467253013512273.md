@@ -4,11 +4,11 @@ title: >-
   scripts/buildledger.py check_for_publish: a rebuild with an empty git diff of
   src/ data/ platformio.ini counts as the same benched binary when one ledger
   note line holds the command and exit code (Robert B, DM 1580467253013512273)
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-10T06:41:45Z'
-updated_date: '2026-12-10T06:53:09Z'
+updated_date: '2026-12-17T07:34:50Z'
 labels:
   - tooling
 milestone: 2.0.0
@@ -30,7 +30,7 @@ Maintainer decision, Robert, DM reply "B" (id 1580467253013512273, to DM 1580462
 - [x] #3 The language-pack pair b0f20d6 to fc7732f (i18n/de.json differs) is refused and still asks for its own bench line
 - [x] #4 Without the note line that holds the command and exit code 0 the pair is refused even when the diff is empty, and the message says which line to write
 - [x] #5 Red first: the new tests fail on the old check_for_publish and pass on the new one; the existing tests in tests/test_buildledger.py still pass; the evidence per AC is in the Final Summary
-- [ ] #6 SAME_BINARY_PATHS is the final list: src/ data/ i18n/ platformio.ini partitions_otgw_esp32.csv build.py safeboot/ scripts/webui_pages.py scripts/platformio_webui.py scripts/platformio_version.py scripts/autoinc-semver.py scripts/patch_pio_libs.py scripts/asynctcp_patch.py, each shown as an image input with file:line; stricter than the literal src/ data/ platformio.ini of decision B; Robert confirms through the coordinator DM batch
+- [x] #6 SAME_BINARY_PATHS is the final list: src/ data/ i18n/ platformio.ini partitions_otgw_esp32.csv build.py safeboot/ scripts/webui_pages.py scripts/platformio_webui.py scripts/platformio_version.py scripts/autoinc-semver.py scripts/patch_pio_libs.py scripts/asynctcp_patch.py, each shown as an image input with file:line; stricter than the literal src/ data/ platformio.ini of decision B; Robert confirms through the coordinator DM batch
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -39,6 +39,10 @@ Maintainer decision, Robert, DM reply "B" (id 1580467253013512273, to DM 1580462
 Fact found while reading the code (10 Dec 2026 07:40): Robert's rule B and the coordinator's relay say the pathspec is `src/ data/ platformio.ini` and that i18n files live under data/. In this repo they do not. platformio.ini:14 sets data_dir = src/OTGW-firmware/data (under src/); there is no root data/ (git ls-files data prints nothing); the language packs are i18n/<lang>.json in the repo root and build.py:1073 stages them into the LittleFS image. So `git diff --quiet b0f20d6 fc7732f -- src/ data/ platformio.ini` exits 0 (checked, the TASK-3350 pair would pass as the same binary), and with i18n/ added it exits 1 (the diff is i18n/de.json). I added i18n/ to the pathspec (SAME_BINARY_PATHS in scripts/buildledger.py) because Robert's stated intent is that an i18n-only delta does NOT qualify. This is stricter than his literal words; it needs his confirmation, asked through the coordinator.
 Coordinator decision, 10 Dec 2026 07:48 (stricter only, within Robert's intent that an i18n-only delta does NOT qualify): keep i18n/ in SAME_BINARY_PATHS and add the other inputs of the images, each shown with a file:line before listing. A refusal only costs one bench line, a false "same binary" would break the soaked-equals-published rule. AC6 (Robert's confirmation) goes into the coordinator's next DM batch to Robert; until his word AC6 stays unticked and the task In Progress.
 Final list with the line that shows each as an image input (also in the comment above SAME_BINARY_PATHS in scripts/buildledger.py): src/ (platformio.ini:13-14, :20); data/ (Robert's literal list, no root data/); i18n/ (build.py:1072-1073, scripts/webui_pages.py:98); platformio.ini; partitions_otgw_esp32.csv (platformio.ini:242, build.py:93 app0 offset); build.py (:941 LittleFS staging, :2522-2534 safeboot build); safeboot/ (build.py:2457, :2532); scripts/webui_pages.py (build.py:67, :963); scripts/platformio_webui.py (platformio.ini:30, platformio_webui.py:18-20); scripts/platformio_version.py (platformio.ini:28) and scripts/autoinc-semver.py (platformio_version.py:25); scripts/patch_pio_libs.py (platformio.ini:29, :12-13 patch 4 changes the compiled AsyncTCP) and scripts/asynctcp_patch.py (patch_pio_libs.py:13). Not listed: platformio_*.py scripts that I did not show to shape an image, flash scripts, docs, tests, backlog, bin.
+
+Decision of 2026-12-16, interactive 21:44 in the coordinator's CLI (option picked by Robert; the option text is the coordinator's, so this is a decision and NOT a waiver sentence): 'Ja, definitief'. SAME_BINARY_PATHS stays the strict list as written in AC6. The architect compared scripts/buildledger.py:325-327 at origin/dev f23db83e5 with the AC6 text: the same 13 entries (src/, data/, i18n/, platformio.ini, partitions_otgw_esp32.csv, build.py, safeboot/, scripts/webui_pages.py, scripts/platformio_webui.py, scripts/platformio_version.py, scripts/autoinc-semver.py, scripts/patch_pio_libs.py, scripts/asynctcp_patch.py). AC6 is NOT ticked here: it is ticked only with the quote of his own answer in the Final Summary.
+
+2026-12-17 otgw-dev, AC6 CONFIRMATION (a confirmation, not a waiver). Robert, interactive 08:18 in the coordinator CLI (coordinator clock at receipt, relayed, not seen by otgw-dev), his sentence: “De lijst SAME_BINARY_PATHS van TASK-3358 is definitief zoals in AC6 staat.” The sentence was drafted by the coordinator in the question and adopted by Robert as his own by choosing the option Waiver, zin is van mij; the time is the coordinator clock at receipt, relayed by the coordinator, not seen by otgw-dev. The list is the 13 entries of AC6, equal to scripts/buildledger.py:325-327 per the architect comparison of 2026-12-16. Sign 2026-12-17
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
@@ -54,4 +58,6 @@ AC5 (red first, existing tests still pass): old code with only the signature and
 AC6 (the list is final and Robert confirms): the list is in place (coordinator decision 07:48, evidence per entry in the notes). Robert's confirmation is NOT given yet: AC6 stays unticked and the task stays In Progress until his word through the coordinator.
 
 Not verified: no real publish run (scripts/beta_publish.py calls check_for_publish positionally and stays compatible, it was not run); the real ledger files in OTGW-field-data were not fed through the new check; the note's own pathspec text is not compared (git decides, the note is the audit trail); both commits must exist in the clone that runs the check (git fetch first); only Git for Windows git ran; whether a platformio_*.py script or flash script not listed shapes an image was not shown.
+
+UPDATE 2026-12-17 (otgw-dev, docs only): AC6 is confirmed and ticked. Robert, interactive 08:18 (coordinator clock at receipt), his sentence: “De lijst SAME_BINARY_PATHS van TASK-3358 is definitief zoals in AC6 staat.” This replaces the line above that says AC6 is not given yet. Evidence for AC1 to AC5 is the text above (12 new tests in class SameBinaryRule, 23 tests OK, evaluate --quick 111 checks 0 failed), nothing re-run today. Still NOT verified, as listed above: no real publish run, the real ledger files were not fed through the check.
 <!-- SECTION:FINAL_SUMMARY:END -->

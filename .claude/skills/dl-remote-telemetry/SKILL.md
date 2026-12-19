@@ -140,6 +140,11 @@ report. For a short event rerun with a smaller window (1 h or 2 h windows read b
   and says "no data" instead of making empty charts.
 - An anonymous PocketBase list of `batches` answers 200 with 0 items (not 403), so a missing or wrong token looks like an
   empty unit. The script reports "no such unit" in that case: check the token first.
+- The batches route sometimes stalls: the reverse proxy in front then answers HTTP 502 after about 30 s, with an empty body
+  and no Server header, and the same request succeeds minutes later (measured 2026-12-19). The script retries the same
+  page on 502, 503, 504 and on a timeout, up to 5 times with waits of 10, 20, 40, 60 and 60 s, and logs each retry in
+  the pull log. After the last retry it refuses and says how many attempts were made. `--strict` does not retry: it
+  stops on the first non-200. 403, 404 and the 429 handling are unchanged.
 - Windows are by `t0`, the unit's own clock; `created` (server time) can differ for units that flushed their ring later
   (ADR-315). Frames are trimmed to the window by their own time.
 - `seq` is composite (a per-session part plus a counter), so max minus min means nothing. Inside one recording session

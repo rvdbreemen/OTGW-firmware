@@ -189,9 +189,36 @@ The 1.x line (maintenance branch `otgw-1.x.x`) runs on the Wemos D1 mini (ESP826
 
 The second supported configuration is the OpenTherm Gateway OTGW32: an ESP32-S3 board without a PIC that speaks OpenTherm itself (OT-Direct). It is a new device (version 1.0 is the first production run) that still has to prove itself in the field. Its 10 way terminal block (J4) is not fitted at the factory. Chapter 11 describes it and Chapter 12 compares it with the OTGW Classic.
 
+#### DIYLESS OpenTherm shields on a LOLIN S3 Mini (community board)
+
+A LOLIN S3 Mini with the DIYLESS OpenTherm Master shield (boiler side) and Slave shield (thermostat side) stacked on its D1-mini headers can run the firmware as an OT-Direct gateway, like the OTGW32 but without step-up, bypass relay or Ethernet (ADR-357). It is a community board, contributed by Crash-Evans, and not one of the two supported configurations. The shields use these pins:
+
+| Shield line | LOLIN S3 Mini hole | GPIO |
+|---|---|---|
+| Master in (from boiler) | D2 | 35 |
+| Master out (to boiler) | D1 | 36 |
+| Slave in (from thermostat) | D6 | 13 |
+| Slave out (to thermostat) | D7 | 11 |
+
+Auto-detect cannot recognise this stack: a LOLIN S3 Mini without an answering PIC may also be an OTGW Classic whose PIC is broken. Choose it yourself with the **Hardware board** setting (next section).
+
 #### Other Boards
 
 Other ESP32-S3 boards may compile and run the firmware but are not tested or supported. GPIO pin assignments for Dallas sensors, OLED, and the S0 counter may need adjustment in the settings.
+
+### Choosing the hardware board
+
+In the web UI, Settings, System, **Hardware board** tells the firmware which board it runs on. It takes effect after a reboot.
+
+| Option | Value | Use it for |
+|---|---|---|
+| Auto-detect (default) | 0 | The OTGW Classic and the OTGW32. A PIC that answers means a Classic (S3 Mini or S3 Mini Pro, told apart by the Pro's IMU) and is remembered; no PIC means OTGW32 for that boot. |
+| OTGW Classic (LOLIN S3 Mini) | 1 | A Classic with a LOLIN S3 Mini. |
+| OTGW Classic (LOLIN S3 Mini Pro) | 3 | A Classic with a LOLIN S3 Mini Pro. |
+| OTGW32 | 2 | The OTGW32. A PIC that answers still switches it back to Classic. |
+| DIYLESS shields on LOLIN S3 Mini | 4 | The DIYLESS stack above. It runs only on a LOLIN S3 Mini (the firmware reads the module type from the chip's eFuse) where no PIC answers. On a Classic, a PIC that answers switches it to Classic; on any other module it falls back to Auto-detect. |
+
+When Hardware board is Auto-detect, the module is a LOLIN S3 Mini and no PIC answers, the setting shows a note: that is either a Classic whose PIC does not respond or a DIYLESS stack, and only you can say which. The value numbers are the REST key `boardmode` (`/api/v2/settings`).
 
 ### Hardware Capability Flags (boards.h)
 
@@ -1533,6 +1560,7 @@ The integral term uses a **symmetric clamp** `[-curveValue, +curveValue]` and no
 | Setting | Default | Range | Description |
 |---|---|---|---|
 | `satmaxsetpoint` | 65.0 | 30-80 C | Global safety ceiling for flow setpoint |
+| `satminstartsetpoint` | 22.0 | 10-80 C | Minimum start setpoint: the lowest control setpoint at which the boiler starts. Until the flame lights SAT sends at least this value; the PWM OFF phase still sends 10. Before the flame it does not act in three cases: in the first minutes after boot until the return temperature is known, with PWM overshoot protection off, and while the flow temperature is unknown |
 | `satflameoffoffset` | 18.0 | 0-30 C | PWM ON phase only: while waiting for the flame, the setpoint is return temperature + this offset. Not applied in continuous mode or in the PWM OFF phase |
 | `satpwmswitchmargin` | 3.0 | 0.5-5 C | The one overshoot margin. Continuous to PWM: the flow stays at or above the requested PID setpoint + margin for 60 s. It is also the margin of the cycle class OVERSHOOT at the end of a cycle. A stored 1.5 or 2.0 (the old defaults) is moved once to 3.0; any other value you set stays |
 | `satmodsupdelay` | 20.0 | 0-60 s | Modulation suppression delay |
@@ -1540,7 +1568,7 @@ The integral term uses a **symmetric clamp** `[-curveValue, +curveValue]` and no
 | `satflowoffset` | 2.0 | 0-10 C | Continuous mode: max setpoint drop from boiler temp |
 | `satcyclesperhour` | 3 | 3-4 | PWM cycle length for gas boilers and Auto, stored as cycles per hour: 3 = 20 min, 4 = 15 min. The Web UI shows the field "PWM cycle length" in minutes for every appliance type; heat pumps and hybrids store it in `sathpcycle` (seconds: 1800 = 30 min, 2400 = 40 min, 3600 = 60 min for a heat pump only) |
 | `satpushsetpoint` | false | bool | Push SAT target to thermostat display (TC= command). SAT pushes the room setpoint to the thermostat when the target changes (as thermo-nova); a thermostat that rejects the remote override keeps its own setpoint, and SAT does not keep re-pushing |
-| `satfollowthermostat` | on when `satpushsetpoint` is on, else off | bool | A setpoint change on the thermostat becomes the SAT target (see 5.21). A unit with no stored value gets the `satpushsetpoint` value once; a stored value always wins |
+| `satfollowthermostat` | on when `satpushsetpoint` is on, else off | bool | A setpoint change on the thermostat becomes the SAT target (see 5.21). A unit with no stored value gets the `satpushsetpoint` value once. The first time SAT is switched on while a thermostat is connected, follow thermostat is switched on once by itself, also where it was stored off (see 5.21) |
 | `satfireplace` | off | bool | Fireplace mode: SAT heats on the heating curve only, as with no room temperature (see 5.21). MQTT `sat/fireplace_mode` |
 | `satcurveselftune` | true | bool | Heating curve self-tune: SAT may change `satcoefficient` by 0.05 per step (see 5.11). MQTT `sat/curve_self_tune` |
 
@@ -1728,11 +1756,17 @@ Weather data provides:
 | Setting | Default | Range | Description |
 |---|---|---|---|
 | `satweatherenable` | false | bool | Enable weather data fetching |
-| `satweatherlat` | 0.0 | -90 to 90 | Latitude (set in the location dialog, or over MQTT) |
-| `satweatherlon` | 0.0 | -180 to 180 | Longitude |
+| `locationlat` | 0.0 | -90 to 90 | Latitude of your home. A general gateway setting (TASK-3341); set it under Settings > System > Location, in the location dialog, or over MQTT. The old name `satweatherlat` still works as an alias |
+| `locationlon` | 0.0 | -180 to 180 | Longitude of your home (old alias `satweatherlon`) |
 | `satweatherinterval` | 900 | 900-3600 s | Poll interval (default 15 min, minimum 15 min: a lower value is raised to 900, `settingStuff.ino:1327-1331`) |
 
 The location can also be set over MQTT: `sat/weather_lat` and `sat/weather_lon` (payload one number, for example `52.3702`; a value outside -90..90 or -180..180, or text, is ignored). The device publishes the current values back as retained `sat/weather_lat` and `sat/weather_lon` with 4 decimals. Because they are retained, your coordinates stay on the MQTT broker and reach every client that reads it: use a town-centre position, or keep the location at 0 on a shared broker (TASK-3016). The settings file keeps the place with 4 decimals (about 11 m): a place posted with more decimals is accepted and stored rounded to 4.
+
+**The location is a general setting, not a SAT setting (TASK-3341, TASK-3346).** The place is stored as `locationlat` and `locationlon`, so it is not locked while SAT is off and it is used by the weather fetch, the sun calculation and, when you switch it on, the remote telemetry device record. The old names keep working so nothing of yours breaks: `settings.ini` still carries `SATweatherlat` and `SATweatherlon` next to the new keys (a downgrade keeps the place), and when a file has both the new key wins; a REST write accepts `satweatherlat` and `satweatherlon` as aliases and a REST read still returns them, read only; the MQTT topics `sat/weather_lat` and `sat/weather_lon` do not change. A change applies at once: the sun calculation uses it immediately and a new weather fetch for the new place starts within 60 seconds; a change to 0,0 starts no fetch.
+
+**Do not use a location (`ui_locationoptout`).** The location dialog has an option "Do not use a location", offered only while remote telemetry is off. Choosing it clears the location to 0,0, and while it is on a place is not written (the dialog switches it off first, then saves the place). Switching remote telemetry on asks for a location first, before the consent dialog; cancelling the location dialog on that way means "not now", telemetry stays off and it does not count as the final No of the consent dialog. This is enforced in the web UI only: a REST client or a hand-edited `settings.ini` can still combine the opt-out with remote telemetry on. A unit that already runs remote telemetry without a location gets the location dialog at the next web UI visit.
+
+**Upgrading a unit that had the opt-out set while its place was stored:** the opt-out empties the stored place at the first start that reads it (read from the code, not seen on a real unit).
 
 **What is sent where.** Three flows touch the location. They are separate; none of them is switched on by another.
 
@@ -1744,9 +1778,9 @@ The location can also be set over MQTT: `sat/weather_lat` and `sat/weather_lon` 
 
 If you publish the location over MQTT (`sat/weather_lat`, `sat/weather_lon`), the gateway also publishes the saved values back to your own broker with 4 decimals, retained (see above).
 
-The **Change location** button in the weather card of the Control view opens the location dialog, also over plain `http://<device-ip>`. Browsers only allow geolocation over HTTPS or on localhost, so the dialog tab **Use my device location** is offered only there, for example behind an HTTPS Home Assistant ingress. Where geolocation is not usable and Home Assistant publishes no sun elevation, the weather card shows this hint: "Set your location under SAT Settings › Location & weather, or let Home Assistant publish sat/sun_elevation." The words "SAT Settings › Location & weather" are a link: it opens the SAT Settings tab with the location row focused (while SAT is off the fields are locked and the group heading gets the focus). While Home Assistant publishes a fresh `sat/sun_elevation` the button and the hint are hidden, unless the weather fetch is on without a location. A published `sat/sun_elevation` only replaces the sun elevation for solar gain (section 5.10); fetching the weather itself still needs a location. Weather data is fetched via plain HTTP (no HTTPS). The first fetch is gated 5 minutes after boot so DHCP, NTP, and MQTT have time to settle before the first HTTPS-free Open-Meteo call. The streaming JSON parser is allocation-free (no malloc inside the SAT loop). For debugging, the telnet console accepts `w` to force an immediate fetch + dump (TASK-513).
+The **Change location** button in the weather card of the Control view opens the location dialog, also over plain `http://<device-ip>`. Browsers only allow geolocation over HTTPS or on localhost, so the dialog tab **Use my device location** is offered only there, for example behind an HTTPS Home Assistant ingress. Where geolocation is not usable and Home Assistant publishes no sun elevation, the weather card shows this hint: "Set your location under Settings › Location, or let Home Assistant publish sat/sun_elevation." The words "Settings › Location" are a link: it opens Settings > System and focuses the Location card. While Home Assistant publishes a fresh `sat/sun_elevation` the button and the hint are hidden, unless the weather fetch is on without a location. A published `sat/sun_elevation` only replaces the sun elevation for solar gain (section 5.10); fetching the weather itself still needs a location. Weather data is fetched via plain HTTP (no HTTPS). The first fetch is gated 5 minutes after boot so DHCP, NTP, and MQTT have time to settle before the first HTTPS-free Open-Meteo call. The streaming JSON parser is allocation-free (no malloc inside the SAT loop). For debugging, the telnet console accepts `w` to force an immediate fetch + dump (TASK-513).
 
-Since v2.0.0-beta.574 (TASK-3284) the location is one **Location & weather** group on the **SAT Settings** tab (location, Enable weather compensation, Update interval). The raw Latitude and Longitude fields are gone from the page; the settings `satweatherlat` and `satweatherlon` stay in REST and MQTT. The location dialog has three tabs: search, type coordinates and **Use my device location** (the browser geolocation, only offered over HTTPS or on localhost, as above). The **Change location** button in the weather card of the Control view opens the same dialog.
+The location has its own **Location** card under **Settings > System** (TASK-3346): it shows the place with 2 decimals, or "Not set" or "Not used", with a **Set** or **Change** button that opens the location dialog. It is outside the SAT lock, so it also works while SAT is off. The **Weather** card on the **SAT Settings** tab keeps the weather switches (Enable weather compensation, Update interval) and gets one pointer row "Location" with a **Settings** button that opens the Location card; the row is not a setting. The links in the Technical hint and in the weather card read "Settings › Location". Before TASK-3346 (from beta.574, TASK-3284) the location was a **Location & weather** group on the SAT Settings tab. The raw Latitude and Longitude fields are not on the page; the settings stay in REST and MQTT. The location dialog has three tabs: search, type coordinates and **Use my device location** (the browser geolocation, only offered over HTTPS or on localhost, as above). The **Change location** button in the weather card of the Control view opens the same dialog.
 
 ---
 
@@ -2043,6 +2077,7 @@ A second climate entity (`climate.<hostname>_dhw_control`) exposes DHW setpoint 
 - Known limitation: when window detection closes the window, it restores the preset from before the window, which can undo a thermostat change adopted in the meantime. Replayed thermostat frames (the `/simulate` bench replay) are accepted like live ones.
 - CH enable is unchanged: while SAT is enabled it drives the boiler through its own CS and CH, and the thermostat's CH enable does not decide. When SAT is off, or has tripped a safety, the thermostat controls the boiler again.
 - A unit that has no stored `satfollowthermostat` takes the `satpushsetpoint` value the first time it starts; the value is then saved and a later change of `satpushsetpoint` does not move it.
+- Once-only switch-on (TASK-3340): the first time SAT is switched on (off to on, after start-up) while a thermostat is connected, SAT switches `satfollowthermostat` on by itself, also where it was stored off, and the next thermostat setpoint is adopted at once. A thermostat counts as connected when a thermostat frame was heard in the last 30 seconds. A log line says "Follow thermostat switched on once: a thermostat is connected at this SAT start". After that the setting is yours: SAT never switches it off, and a later enable does not switch it on again. A unit that first enables SAT without a thermostat is not switched later. An enable before the first thermostat frame since boot (a Classic that reports no thermostat lines, or a start in which no thermostat has been heard yet) decides nothing, so the next enable decides. A unit that keeps SAT on across the update is not touched. The once-only mark is internal (`settings.ini` only), not in the REST API, MQTT or the web UI. Host-tested; not run on a real unit.
 
 **Fireplace mode (TASK-1374)**: for a home where a stove or air conditioner heats the room that holds the room sensor. With `satfireplace` on (HA switch "Fireplace mode", MQTT `sat/fireplace_mode`, SAT page setting), SAT sends only the heating curve value to the control loop, with P, I and D at 0, exactly as when the room temperature is missing; the rest of the house keeps getting heat although the sensor room reached its setpoint. The room temperature stays visible and is still recorded, but SAT does not regulate on it, learn from it, or start a PV boost from it. Switching the mode off lets the normal PID control resume.
 
@@ -2409,7 +2444,7 @@ On a working Classic they read `"PIC"` and `"PIC"`. `Degraded` means the firmwar
 
 1. **Check how the S3 Mini sits in the socket.** The S3 Mini has two pin rows on each side. Only the **outer** rows match the Wemos D1 mini footprint; the inner rows carry extra S3 pins. Make sure the outer rows are the ones in the socket. A module shifted by one row, or a pin that is bent or not pushed in all the way, cuts the serial link to the PIC. Look at the board from the side: every outer pin should go fully into the socket.
 2. **Power-cycle the whole board.** Remove the power, wait ten seconds, power it again. A reboot from the web UI restarts the ESP only.
-3. **Check Board mode.** In the web UI go to Settings, System, **Board mode**. **Auto-detect** (the default) and **PIC (Classic)** both work on a Classic. While you are troubleshooting, **PIC (Classic)** is the better choice: it keeps the serial link to the PIC open and keeps asking the PIC once a minute (see below). Save and reboot. Do not choose **OT-Direct (no PIC)** on a Classic: that mode is for a board without a PIC.
+3. **Check Hardware board.** In the web UI go to Settings, System, **Hardware board**. **Auto-detect** (the default) and **OTGW Classic (LOLIN S3 Mini)** (or **(LOLIN S3 Mini Pro)**) both work on a Classic. While you are troubleshooting, the OTGW Classic option is the better choice: it keeps the serial link to the PIC open and keeps asking the PIC once a minute (see below). Save and reboot. Do not choose **OTGW32** or **DIYLESS shields on LOLIN S3 Mini** on a Classic: those are boards without a PIC.
 4. **Cross-check with the old module.** If you still have the D1 mini with 1.x firmware, put it back. If 1.x sees the PIC, the PIC and the board are fine and the problem sits between the S3 Mini and the socket.
 
 Still `Degraded`? Collect the evidence below and ask for help (section 7.14).
@@ -2418,15 +2453,16 @@ Still `Degraded`? Collect the evidence below and ask for help (section 7.14).
 
 Each boot, after WiFi is up, the firmware looks for the PIC. It resets the PIC and waits for the end-of-text byte (ETX, 0x03) that the PIC's bootloader sends after a reset. An ETX means a PIC is there and the mode becomes `PIC`. No ETX means `Degraded`.
 
-The **Board mode** setting decides how often it tries and what it remembers (ADR-201):
+The **Hardware board** setting decides how often it tries and what it remembers (ADR-201, ADR-357):
 
-| Board mode | What happens at boot |
+| Hardware board | What happens at boot |
 |---|---|
 | Auto-detect (0, default) | Up to 3 tries, 60 ms apart. A found PIC is saved as "Classic", and from then on every boot takes the forced-PIC path, which still checks the PIC. A miss is **not** saved, so the next boot tries again. On an S3 Mini without a PIC answer the firmware stays `Degraded` and does not switch to OT-Direct. |
-| PIC (Classic) (1) | One try per boot. No answer gives `Degraded`. |
-| OT-Direct (no PIC) (2) | Checks once for a PIC. If one answers, it switches back to Classic and saves that. If none answers, it starts OT-Direct, which is wrong for a Classic. |
+| OTGW Classic (LOLIN S3 Mini) (1) or (LOLIN S3 Mini Pro) (3) | One try per boot. No answer gives `Degraded`. |
+| OTGW32 (2) | Checks once for a PIC. If one answers, it switches back to Classic and saves that. If none answers, it starts OT-Direct, which is wrong for a Classic. |
+| DIYLESS shields on LOLIN S3 Mini (4) | Checks once for a PIC. If one answers, it switches back to Classic and saves that. If none answers and the module is a LOLIN S3 Mini, it starts OT-Direct on the DIYLESS pins, which is wrong for a Classic. |
 
-While no PIC is known, the firmware logs `PIC is unknown, probe pic using PR=A` once a minute and sends `PR=A` to the PIC. In Board mode **PIC (Classic)** the serial link stays open, so if the PIC answers, the mode changes to `PIC` without a reboot. In **Auto-detect** the firmware closes the serial link after a missed boot detection; the log line still appears, but only the next reboot really tries again.
+While no PIC is known, the firmware logs `PIC is unknown, probe pic using PR=A` once a minute and sends `PR=A` to the PIC. With an **OTGW Classic** hardware board the serial link stays open, so if the PIC answers, the mode changes to `PIC` without a reboot. In **Auto-detect** the firmware closes the serial link after a missed boot detection; the log line still appears, but only the next reboot really tries again.
 
 #### The boot record: `/bootdetect.log`
 
@@ -2450,7 +2486,7 @@ boot#13 t=6851ms eMode=3 pic=0 mode=0 pro=0 RST=12 RX=44 TX=43 I2C=35/36
 |---|---|
 | `eMode` | Result: `0` not yet detected, `1` PIC, `2` OT-Direct, `3` Degraded |
 | `pic` | `1` when the PIC answered |
-| `mode` | The Board mode setting after detection: `0` auto, `1` PIC on S3 Mini, `2` OT-Direct, `3` PIC on S3 Mini Pro |
+| `mode` | The Hardware board setting after detection: `0` auto, `1` Classic on S3 Mini, `2` OTGW32, `3` Classic on S3 Mini Pro, `4` DIYLESS shields |
 | `pro` | `1` when an S3 Mini Pro was recognised (by its on-board motion sensor) |
 | `RST` `RX` `TX` | GPIOs used for PIC reset and the serial link. S3 Mini: 12, 44, 43 |
 | `I2C` | SDA/SCL pins. S3 Mini: 35/36 |
@@ -2771,7 +2807,7 @@ The OTGW32 is a new device that still has to prove itself in the field (chapter 
 - **Bluetooth cannot be switched on.** It needs PSRAM, which this board does not have.
 - **The graph shows only the last hour.** Without PSRAM the unit keeps 1 hour of history.
 - **Opening the USB port from OTmonitor can reset the unit.** USB is not an OTmonitor connection on this board; whether it resets depends on how the program sets the USB control lines and was not tested with OTmonitor. Use TCP port 25238 over the network (off by default, see section 6.7).
-- **Start-up takes a few seconds longer in Board mode Auto.** The unit probes for a PIC up to 3 times. Set Board mode to OT-Direct to probe once.
+- **Start-up takes a few seconds longer with Hardware board Auto-detect.** The unit probes for a PIC up to 3 times. Set Hardware board to OTGW32 to probe once.
 - **Reporting:** send a capture (see 7.14) and say which hardware you have.
 
 ### 7.13 Factory Reset
@@ -3008,7 +3044,7 @@ The two fixed single-engine targets do no runtime hardware detection; each links
 
 `esp32` is the default PlatformIO environment. `esp32-classic` and `esp32-combo` extend it (`extends = env:esp32`), inheriting the platform, board, partition table, `lib_deps` and `build_unflags`, and override only `build_flags` and `lib_ignore`.
 
-#### Combo Boot Detection (ADR-127 / ADR-158 / ADR-201)
+#### Combo Boot Detection (ADR-127 / ADR-158 / ADR-201 / ADR-357)
 
 The `esp32-combo` binary links both OT engines and selects one at boot. The `iBoardMode` setting picks the mode:
 
@@ -3018,6 +3054,7 @@ The `esp32-combo` binary links both OT engines and selects one at boot. The `iBo
 | `1` | Force PIC | LOLIN S3 Mini in the Classic socket |
 | `2` | OT-Direct mode | only on hardware without a PIC; probes once per boot, and a PIC that answers corrects the mode to `1` or `3` |
 | `3` | Force PIC | LOLIN S3 Mini Pro in the Classic socket |
+| `4` | DIYLESS (OT-Direct) | LOLIN S3 Mini with DIYLESS OpenTherm shields (ADR-357): runs only when the eFuse module type is a LOLIN S3 Mini (ESP32-S3FH4R2, `platformModuleKind()`), the Pro IMU is absent and no PIC answers; a PIC corrects to `1`/`3`, another module resets to `0`. The OT lines come from the board profile table in `boards.h`. |
 
 The S3 Mini Pro is distinguished from the plain S3 Mini by its on-board QMI8658C IMU. The Pro reroutes its Classic I2C headers and needs a different Classic pin map; `state.hw.bClassicPro` records the result. AUTO probes for the PIC up to 3 times per boot. A found PIC is persisted as `1` (S3 Mini) or `3` (S3 Mini Pro). A miss runs OT-Direct for that boot only and is never written to `iBoardMode`, so the next boot probes again (ADR-201). Nothing in the firmware writes `2` on its own.
 
@@ -3809,10 +3846,11 @@ Returns system health metrics. No authentication required.
 | `sent`, `failed`, `last_status` | integer | Uploads accepted, uploads that failed, the last HTTP status of an upload |
 | `conn_heap`, `conn_block`, `conn_psram` | integer | Free heap, largest free block and free PSRAM in bytes right after the last successful connect |
 | `fail_heap`, `fail_block` | integer | Free heap and largest free block in bytes at the last failed connect |
-| `evicted`, `dropped` | integer | Queued records given up for room (oldest first), records lost because the only free slot was on the wire |
+| `evicted`, `dropped` | integer | Unsent ring records given up for room (oldest first), records lost at the hand-off (no free staging slot, or the ring refused them) |
 | `refused_lost` | integer | Queued records given up after the collection point refused them 3 times in a row (a plain 400); the next record's lost section counts them too |
 | `tls_refused` | integer | Large TLS blocks refused from internal RAM because free memory was below the floor |
-| `queue_slots_planned`, `queue_slots` | integer | Send queue size planned from free PSRAM, and allocated |
+| `ring_bytes`, `ring_entries`, `ring_unsent` | integer | The one outage buffer in PSRAM (ADR-315): capacity in bytes, records held, records not yet sent |
+| `ring_refused` | integer | Why there is no ring: 0 none, 1 below the 256 KB floor, 2 allocation failed |
 | `lost_lock`, `lost_full`, `lost_cut` | integer | Items lost by reason: waited too long for the lock, buffer full, text cut |
 | `loc_sync_fail` | integer | Location updates for the device record that the collection point refused (another 4xx, or a 200 without the values); not tried again before the next login or token refresh |
 | `maxblock`, `min_free` | integer | Largest free heap block now, lowest free heap since boot (bytes) |
@@ -3889,6 +3927,8 @@ Settings are validated server-side. Invalid values are silently ignored or const
 `POST /api/v2/settings` with `{"name":"remotetelemetry","value":true,"consentVersion":1}` switches it on. An On must carry `consentVersion` equal to the version of the consent text the unit expects (now `1`, `CONSENT_VER_CURRENT` in `RemoteTelemetryPolicy.h:275`); a missing or other version is refused with `400` and `{"error":"consentVersion must be the current consent text version"}`. An Off needs no version. The optional key `"source":"prompt"` marks an answer given in the consent dialog; without it the change counts as made in Settings. A `200` echoes the request body. The handler is in `postSettings()` in `restAPI.ino`.
 
 `POST /api/v2/settings` with `{"name":"remotetelemetryresetid","value":true}` makes a new telemetry ID. It works only while remote telemetry is off: otherwise the answer is `409` with `{"error":"switch remote telemetry off first"}`; on success it is `200` with `{"ok":true,"note":"..."}`. The note says the old device record stays on the server until the 30-day retention deletes it. That retention is a promise of the server side; the firmware does not enforce it.
+
+**Location settings (TASK-3341, ADR-336):** `locationlat` (number, -90 to 90) and `locationlon` (number, -180 to 180) are the place of your home, returned with 4 decimals and written the same way; 0 and 0 mean no location. The old names `satweatherlat` and `satweatherlon` are still returned, with the same values, and a POST under either name sets the same place. `ui_locationoptout` (boolean) is "do not use a location": setting it true empties the place to 0,0, and while it is true a place write is ignored on every path (REST, MQTT, `settings.ini`, web UI) until `ui_locationoptout` is explicitly posted as false; turning it off does not bring the old place back. A changed place applies at once: a new weather fetch for it starts within 60 seconds, none for 0,0. The web UI offers the opt-out only while remote telemetry is off; the API does not enforce that, so a client can combine both.
 
 **BLE needs PSRAM (TASK-2025):** a POST of `SATbleenable` with value `true` on a board without PSRAM is refused with HTTP 409 and the body `{"error":"BLE needs PSRAM: not available on this board"}`. Nothing is stored; a stored `true` on such a board is cleared when the settings load.
 
@@ -4315,8 +4355,8 @@ Update a named SAT setting. Authentication required.
 
 **Parameters:** `{name}` is the setting name. The handler accepts the full SAT setting vocabulary, including:
 
-`heating_curve`, `boiler_capacity`, `max_modulation`, `dhw_setpoint`, `max_setpoint`, `dhw_enabled`, `dhw_enable`, `interval`, `push_setpoint`, `follow_thermostat`, `curve_self_tune`, `flame_off_offset`, `overshoot_protection`, `flow_offset`, `summer_simmer`, `summer_threshold`, `summer_min_hours`, `simulation`, `ble_enable`, `ble_mac`, `ble_interval`, `preset_sync`, `preset_sync_topic`, `multi_area`, `multi_area_count`, `mod_sup_delay`, `mod_sup_offset`, `target_temp_step`, `min_pressure`, `max_pressure`, `max_pressure_drop`, `preset_comfort`, `preset_eco`, `preset_away`, `preset_sleep`, `preset_activity`, `preset_home`, `solar_gain`, `solar_freeze_integral`, `window_detection`, `sensor_max_age`, `error_monitoring`, `cycles_per_hour`, `valve_offset`, `heating_mode`, `heating_system`, `manufacturer`, `control_mode`, `preset`, `reset_integral`.
-`heating_curve`, `boiler_capacity`, `max_modulation`, `dhw_setpoint`, `max_setpoint`, `dhw_enabled`, `dhw_enable`, `interval`, `push_setpoint`, `follow_thermostat`, `fireplace_mode`, `flame_off_offset`, `overshoot_protection`, `flow_offset`, `summer_simmer`, `summer_threshold`, `summer_min_hours`, `simulation`, `ble_enable`, `ble_mac`, `ble_interval`, `preset_sync`, `preset_sync_topic`, `multi_area`, `multi_area_count`, `mod_sup_delay`, `mod_sup_offset`, `target_temp_step`, `min_pressure`, `max_pressure`, `max_pressure_drop`, `preset_comfort`, `preset_eco`, `preset_away`, `preset_sleep`, `preset_activity`, `preset_home`, `solar_gain`, `solar_freeze_integral`, `window_detection`, `sensor_max_age`, `error_monitoring`, `cycles_per_hour`, `valve_offset`, `heating_mode`, `heating_system`, `manufacturer`, `control_mode`, `preset`, `reset_integral`.
+`heating_curve`, `boiler_capacity`, `max_modulation`, `dhw_setpoint`, `max_setpoint`, `min_start_setpoint`, `dhw_enabled`, `dhw_enable`, `interval`, `push_setpoint`, `follow_thermostat`, `curve_self_tune`, `flame_off_offset`, `overshoot_protection`, `flow_offset`, `summer_simmer`, `summer_threshold`, `summer_min_hours`, `simulation`, `ble_enable`, `ble_mac`, `ble_interval`, `preset_sync`, `preset_sync_topic`, `multi_area`, `multi_area_count`, `mod_sup_delay`, `mod_sup_offset`, `target_temp_step`, `min_pressure`, `max_pressure`, `max_pressure_drop`, `preset_comfort`, `preset_eco`, `preset_away`, `preset_sleep`, `preset_activity`, `preset_home`, `solar_gain`, `solar_freeze_integral`, `window_detection`, `sensor_max_age`, `error_monitoring`, `cycles_per_hour`, `valve_offset`, `heating_mode`, `heating_system`, `manufacturer`, `control_mode`, `preset`, `reset_integral`.
+`heating_curve`, `boiler_capacity`, `max_modulation`, `dhw_setpoint`, `max_setpoint`, `min_start_setpoint`, `dhw_enabled`, `dhw_enable`, `interval`, `push_setpoint`, `follow_thermostat`, `fireplace_mode`, `flame_off_offset`, `overshoot_protection`, `flow_offset`, `summer_simmer`, `summer_threshold`, `summer_min_hours`, `simulation`, `ble_enable`, `ble_mac`, `ble_interval`, `preset_sync`, `preset_sync_topic`, `multi_area`, `multi_area_count`, `mod_sup_delay`, `mod_sup_offset`, `target_temp_step`, `min_pressure`, `max_pressure`, `max_pressure_drop`, `preset_comfort`, `preset_eco`, `preset_away`, `preset_sleep`, `preset_activity`, `preset_home`, `solar_gain`, `solar_freeze_integral`, `window_detection`, `sensor_max_age`, `error_monitoring`, `cycles_per_hour`, `valve_offset`, `heating_mode`, `heating_system`, `manufacturer`, `control_mode`, `preset`, `reset_integral`.
 
 **Request body:** New value as plain string or JSON `{"value": "..."}`. The `reset_integral` setting name takes no value (the action is implicit).
 
@@ -4979,6 +5019,7 @@ The commands below pass the payload unchanged to the named setting, the same set
 | `sat/mqtt_fallback` | `SATmqttfallback` |
 | `sat/external_temp` | `SATexternaltemp` |
 | `sat/flame_off_offset` | `SATflameoffset` |
+| `sat/min_start_setpoint` | `SATminstartsetpoint` |
 | `sat/overshoot_protection` | `SATovershootprotection` |
 | `sat/flow_offset` | `SATflowoffset` |
 | `sat/summer_simmer` | `SATsummersimmer` |
@@ -5811,9 +5852,9 @@ Firmware 2.0 supports exactly two hardware configurations:
 
 **What works on the OTGW32:** everything the gateway is for (OpenTherm, MQTT, Home Assistant, SAT). A few optional extras (Bluetooth sensors, long graph history, bigger buffers) need PSRAM (extra working memory) and are off on this board.
 
-**Also not on the OTGW32:** the bypass relay (the firmware does not use one), a ready-made terminal block (the 10 way block J4 is not fitted at the factory: you fit it yourself) and PIC firmware updates (there is no PIC).
+**Also not on the OTGW32:** a working bypass mode (the board has a relay on GPIO47, but the firmware only keeps it energised for normal pass-through and does not offer bypass), a ready-made terminal block (the 10 way block J4 is not fitted at the factory: you fit it yourself) and PIC firmware updates (there is no PIC).
 
-> **The OTGW32 is new, and the firmware for it has not run in a real home yet.** Version 1.0 of the OTGW32 is the first production run. The firmware does not use a bypass relay. Firmware 2.0 supports the board, but so far the firmware has only run on a bench unit, without a thermostat and without a real boiler on the bus (a simulated boiler, and master mode without a thermostat). What is not yet field-proven: how it behaves with different boilers and thermostats, long runs, the Ethernet and OLED options on real hardware, and OTmonitor (a PC program for the OpenTherm Gateway) over port 25238. If you run an OTGW32, please send a capture with your report (see Chapter 7).
+> **The OTGW32 is new, and the firmware for it has not run in a real home yet.** Version 1.0 of the OTGW32 is the first production run. The firmware drives the bypass relay only for normal pass-through; bypass mode is not available. Firmware 2.0 supports the board, but so far the firmware has only run on a bench unit, without a thermostat and without a real boiler on the bus (a simulated boiler, and master mode without a thermostat). What is not yet field-proven: how it behaves with different boilers and thermostats, long runs, the Ethernet and OLED options on real hardware, and OTmonitor (a PC program for the OpenTherm Gateway) over port 25238. If you run an OTGW32, please send a capture with your report (see Chapter 7).
 
 **Which one do you have?** After the first flash the unit tells you: the web UI has an Advanced, PIC firmware tab on an OTGW Classic and no such tab on an OTGW32, and `hardware_type` in the device info (`/api/v2/device/info`) is `otgw-classic` or `otgw32`. If you are not sure which board you have, ask in the Discord support channel before you flash: a factory install erases the unit.
 
@@ -5836,7 +5877,7 @@ OT-Direct has these modes. Choose one in the web UI (Settings, OT-Direct mode; t
 | **Master** | The unit is the OpenTherm master and polls the boiler itself. A thermostat is optional: if one stays connected, the unit answers it from its cache and passes its settings to the boiler. | `GW=2` or `GW=S` |
 | **Loopback** | A test mode with simulated boiler answers. No hardware is needed. | `GW=L` |
 
-A fifth mode, **bypass** (the thermostat wired straight to the boiler through a relay), is listed in some places, but this release has no relay support (the firmware does not use one): choosing it falls back to gateway and `GW=P` answers `NG`. Do not plan on bypass.
+A fifth mode, **bypass** (the thermostat wired straight to the boiler through a relay), is listed in some places, but this release does not offer it (the firmware drives the relay only to keep the thermostat connected through the gateway, never to bypass it): choosing it falls back to gateway and `GW=P` answers `NG`. Do not plan on bypass.
 
 The mode is stored in the setting `OTDmode` and kept across restarts. In gateway mode the unit listens for the thermostat for 5 seconds at start-up. If it hears none, it runs in master mode for that start only; the next start looks again.
 
@@ -5850,9 +5891,9 @@ The mode is stored in the setting `OTDmode` and kept across restarts. In gateway
 
 ### 11.4 How the unit finds out it is an OTGW32
 
-The release image is one image for both configurations. At start-up, in the default setting (Board mode: Auto), the firmware looks for a PIC, up to 3 times. If a PIC answers, the unit is an OTGW Classic and that is remembered. If none answers and the board has no PSRAM, it starts OT-Direct. A module with PSRAM and no PIC answering is not treated as an OTGW32: it stays in a degraded state with the PIC link open.
+The release image is one image for both configurations. At start-up, in the default setting (Hardware board: Auto-detect), the firmware looks for a PIC, up to 3 times. If a PIC answers, the unit is an OTGW Classic and that is remembered. If none answers and the board has no PSRAM, it starts OT-Direct. A module with PSRAM and no PIC answering is not treated as an OTGW32: it stays in a degraded state with the PIC link open.
 
-You can set Board mode to OT-Direct yourself. The unit then looks for a PIC once and starts OT-Direct when there is none; this saves up to two probes at every start.
+You can set Hardware board to OTGW32 yourself. The unit then looks for a PIC once and starts OT-Direct when there is none; this saves up to two probes at every start.
 
 ### 11.5 What the web UI shows
 
@@ -5896,7 +5937,7 @@ Not tested on an OTGW32: a real thermostat on the bus, a real boiler in gateway 
 
 Firmware 2.0 supports two hardware configurations: the **OTGW Classic with an ESP32-S3 module** (with a PIC co-processor) and the **OpenTherm Gateway OTGW32** (no PIC, OT-Direct). Most of what you do is the same. This chapter lists what differs, so you know which parts of this manual apply to your unit. Chapter 11 describes the OTGW32 in more detail.
 
-> **The OTGW32 is new, and the firmware for it has not run in a real home yet.** Version 1.0 of the OTGW32 is the first production run. The firmware does not use a bypass relay. The Classic has alpha and beta runs on several units behind it; the OTGW32 has run on a bench unit only, without a thermostat and without a real boiler.
+> **The OTGW32 is new, and the firmware for it has not run in a real home yet.** Version 1.0 of the OTGW32 is the first production run. The firmware drives the bypass relay only for normal pass-through; bypass mode is not available. The Classic has alpha and beta runs on several units behind it; the OTGW32 has run on a bench unit only, without a thermostat and without a real boiler.
 
 **Which one do you have?** After the first flash the unit tells you: the web UI has an Advanced, PIC firmware tab on an OTGW Classic and no such tab on an OTGW32, and `hardware_type` in the device info (`/api/v2/device/info`) is `otgw-classic` or `otgw32`. If you are not sure which board you have, ask in the Discord support channel before you flash: a factory install erases the unit.
 
@@ -5923,7 +5964,7 @@ Technical rows: you do not need these to choose or to use your unit.
 |---|---|---|
 | **Flash and memory** | 4 MB flash. The LOLIN S3 Mini have extra memory (PSRAM). | 4 MB flash, no PSRAM. |
 | **REST requests at the same time** | At most 2 for now. | At most 2 for now; not measured for this board. |
-| **Start-up detection** | Finds the PIC and remembers that. | Finds no PIC and starts OT-Direct. Up to 3 PIC probes at every start while Board mode is Auto. |
+| **Start-up detection** | Finds the PIC and remembers that. | Finds no PIC and starts OT-Direct. Up to 3 PIC probes at every start while Hardware board is Auto-detect. |
 | **Free header pins** | As on the Classic board. | On the OTGW32 the Dallas sensors start on GPIO 4 (the 1-wire line) and the S0 counter on GPIO 5 (terminal 5, DI), and you can change both in the settings; counting S0 pulses on an OTGW32 has not been tested. The GPIO output has no pad on this board (chapter 11.6). The DI pad (GPIO 5, the S0 default) and the 1-wire pad (GPIO 4) are 3.3 V inputs and are not 5 V tolerant: do not connect an S0 meter or sensor that drives them to 5 V or 12 V. |
 
 ### 12.2 What is the same

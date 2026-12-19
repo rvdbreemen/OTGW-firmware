@@ -12719,8 +12719,8 @@
       "title": "SAT exposes a read-only 7-day curve advice: one weighted daily mean per local day, median over the last 7 days, in its own small file",
       "path": "ADR-310-sat-exposes-a-read-only-7-day-curve-advice-one-weighted-daily-mean-per-local-day-median-over-the-last-7-days-in-its-own-small-file.md",
       "format": "canonical",
-      "status": "Accepted",
-      "date": "2026-12-03",
+      "status": "Superseded",
+      "date": "2026-12-18",
       "decision_summary": "The self-tune computes, next to its own decision and without feeding it, a read-only \"7-day curve advice\".",
       "topics": [
         "curve-advice",
@@ -12743,37 +12743,10 @@
       ],
       "context_scope": "selective",
       "decision_contract": {
-        "must": [
-          "Add to a day only counted hours with a mean shape of at least 4.",
-          "Roll the day over only on a valid local date.",
-          "Take the median over the days with data in the last 7 days, and give no advice below 2 days.",
-          "Keep the 7-day data within about 100 B of RAM, and its file buffers small. Write the file on a day change and otherwise at most every 6 hours.",
-          "Keep /satadvice7d.json in KEEPLIST with a maximum equal to its file buffer, inside KEEPTOTALMAX.",
-          "Touch the 7 slots and the file buffer on the loop task only; REST and MQTT read the state.sat copy.",
-          "Guard the shared file buffer per ADR-090.",
-          "Keep the tuner's decisions identical. A replay of a recorded run (indigolight, the replay tools of OTGW-field-data/replaytools) gives the same decisions with and without the advice."
-        ],
-        "must_not": [
-          "Use the advice as an input to the tuner, or change the coefficient from it.",
-          "Store per-sample data.",
-          "Use the String class in the tuner or its publishers (ADR-180), or ArduinoJson (ADR-146)."
-        ],
-        "exceptions": [
-          "None."
-        ],
-        "verification": [
-          "delta = 4 x mean / shape;",
-          "no contribution at shape < 4;",
-          "the weighted daily mean;",
-          "the median over 7 days, and insufficient below 2 days;",
-          "nodate without a valid time;",
-          "a file round trip at the limits, and an old-version file that keeps its window;",
-          "the keep list holds /satadvice7d.json with the buffer size, and the sum stays within KEEPTOTALMAX (the existing staticassert fails the build otherwise);",
-          "the buffer guard: a second user while it is held is refused, on a mutant without the guard the test goes red. Also:",
-          "the replay test: identical tuner decisions;",
-          "otgw-bench-tester: the REST field and the MQTT topics appear; a reboot keeps the 7-day block; after a filesystem OTA /satadvice7d.json still exists if it existed before.",
-          "A short bench cannot show dayswithdata above 0: that needs data across a local day boundary. The proof that a filesystem OTA keeps the 7 days is the host test of the keep list above; the bench only confirms that the file survives."
-        ]
+        "must": [],
+        "must_not": [],
+        "exceptions": [],
+        "verification": []
       },
       "scope": {
         "path_globs": []
@@ -12784,7 +12757,7 @@
         "documents_shipped": false,
         "verified_in": [],
         "supersedes": [],
-        "superseded_by": null
+        "superseded_by": "ADR-352"
       }
     },
     {
@@ -13989,8 +13962,8 @@
       "title": "The 7-day curve advice is reset by its own command, sat/advice_reset on MQTT and POST /api/v2/sat/advice_reset, which clears the RAM ring and /sat_advice7d.json together on the loop task (amends ADR-310)",
       "path": "ADR-331-the-7-day-curve-advice-is-reset-by-its-own-command-sat-advice-reset-on-mqtt-and-post-api-v2-sat-advice-reset-which-clears-the-ram-ring-and-sat-advice7d-json-together-on-the-loop-task-amends-adr-310.md",
       "format": "canonical",
-      "status": "Accepted",
-      "date": "2026-12-10",
+      "status": "Superseded",
+      "date": "2026-12-18",
       "decision_summary": "The advice store gets its own reset command, advicereset, on both SAT surfaces; it clears the RAM ring and /satadvice...",
       "topics": [
         "curve-advice",
@@ -14013,24 +13986,10 @@
       ],
       "context_scope": "selective",
       "decision_contract": {
-        "must": [
-          "Clear the ring and the file in the same loop pass; never one without the other.",
-          "Run the clear on the loop task; the REST handler queues only.",
-          "Leave an empty ring after a restore from a missing or empty file."
-        ],
-        "must_not": [
-          "Clear the advice from resetintegral, flush or a settings save.",
-          "Change any setting or control state (ADR-310: the advice is read-only).",
-          "Add a Home Assistant discovery row for the command (TASK-3173 AC5: no HA discovery row)."
-        ],
-        "exceptions": [
-          "None."
-        ],
-        "verification": [
-          "TASK-3173 AC13: a host test on the real SATcontrol.ino advice block, red on beta.504 source a8a598948 and green on the fix: (a) a reset clears ring and file in one step; (b) a restore from a missing or an empty file leaves an empty ring,...",
-          "A source check that resetintegral and flush do not call the advice clear (grep in the same test).",
-          "Bench (otgw-bench-tester, TASK-3173 AC6 run): POST /api/v2/sat/advicereset, then /api/v2/sat/status shows insufficientsamples and sample count 0, and /satadvice7d.json is gone."
-        ]
+        "must": [],
+        "must_not": [],
+        "exceptions": [],
+        "verification": []
       },
       "scope": {
         "path_globs": []
@@ -14041,7 +14000,7 @@
         "documents_shipped": false,
         "verified_in": [],
         "supersedes": [],
-        "superseded_by": null
+        "superseded_by": "ADR-352"
       }
     },
     {
@@ -14268,8 +14227,8 @@
       "title": "An OTGW32 without stored WiFi tries Ethernet before the WiFi setup portal (amends ADR-127)",
       "path": "ADR-335-an-otgw32-without-stored-wifi-tries-ethernet-before-the-wifi-setup-portal-amends-adr-127.md",
       "format": "canonical",
-      "status": "Proposed",
-      "date": "2026-12-09",
+      "status": "Accepted",
+      "date": "2026-12-18",
       "decision_summary": "On an OTGW32 that has no stored WiFi, the boot resolves the hardware mode and probes Ethernet before the WiFi setup p...",
       "topics": [
         "boot-order",
@@ -14316,7 +14275,7 @@
         "verification": [
           "Host tests on the real boot-decision code (red on origin/dev, green on the fix): the four conditions of Decision 1, the three link outcomes of Decision 3, and the guard of Decision 5 (two early-path crashes, then portal-first; one case p...",
           "tests/testw5500otdirectonlyonotgw32.py and tests/testboarddetectpersistgate.py (ADR-201) stay green, updated to the moved block with a red mutant each.",
-          "scripts/checkrtclayout.py (ADR-239) passes on the built ELF.",
+          "scripts/checkrtclayout.py (ADR-239) passes on the built ELF (executable and linkable format), and nm of the old and the new ELF (executable and linkable format) build output shows every existing RTCNOINIT record at its old address (the s...",
           "Bench by the bench-tester before the change lands for 2.1.0: an OTGW32 without Ethernet (.76: portal, no crash loop); a Classic without stored WiFi (.63: portal, as today); a triple reset on each (portal). The W5500 part, TASK-3411 (\"OTG..."
         ]
       },
@@ -14549,8 +14508,8 @@
       "title": "The 5.1.0 curve advice as built: about 630 B of RAM, a v2 file of closed days written on change, a reset that keeps the coefficient settle, and log and MQTT rules (amends ADR-310 and ADR-331)",
       "path": "ADR-340-the-5-1-0-curve-advice-as-built-about-630-b-of-ram-a-v2-file-of-closed-days-written-on-change-a-reset-that-keeps-the-coefficient-settle-and-log-and-mqtt-rules-amends-adr-310-and-adr-331.md",
       "format": "canonical",
-      "status": "Proposed",
-      "date": "2026-12-11",
+      "status": "Rejected",
+      "date": "2026-12-16",
       "decision_summary": "The 5.1.0 advisor as built on lane/task-3173 is the contract of ADR-310 decision 9, with the seven rules below.",
       "topics": [
         "curve-advice",
@@ -14691,8 +14650,8 @@
       "title": "delete-day and delete-all leave dash_aggregates to its 2-day expiry instead of emptying it in the delete transaction (amends ADR-328 point 1)",
       "path": "ADR-342-delete-day-and-delete-all-leave-dash-aggregates-to-its-2-day-expiry-instead-of-emptying-it-in-the-delete-transaction-amends-adr-328-point-1.md",
       "format": "canonical",
-      "status": "Proposed",
-      "date": "2026-12-11",
+      "status": "Rejected",
+      "date": "2026-12-18",
       "decision_summary": "delete-day and delete-all leave dashaggregates untouched; its rows expire 2 days after they were generated, by the da...",
       "topics": [
         "dashboard",
@@ -14748,8 +14707,8 @@
       "title": "SAT tolerance band: a heat pump's CH burn runs 600 s before a band stop (amends ADR-250 and ADR-253)",
       "path": "ADR-343-sat-tolerance-band-a-heat-pump-s-ch-burn-runs-600-s-before-a-band-stop-amends-adr-250-and-adr-253.md",
       "format": "canonical",
-      "status": "Proposed",
-      "date": "2026-12-11",
+      "status": "Accepted",
+      "date": "2026-12-17",
       "decision_summary": "For a heat pump a tolerance band stop takes effect only after the running CH burn has lasted 600 s; for every other h...",
       "topics": [
         "ch enable bit",
@@ -14786,7 +14745,7 @@
           "Take the band wait and the PWM ON phase hold from one figure, so the two cannot drift apart again."
         ],
         "must_not": [
-          "Must not change the flame-on anchors, the 600 s minimum CH-off of ADR-253, the ignition wait, or any stop path other than the band.",
+          "Must not change the flame-on anchors, the 600 s minimum CH-off of ADR-253 or the ignition wait. This ADR does not change any stop path other than the band; the cold cutoff of a heat pump is a separate decision (entries 667 and 669).",
           "Must not add a setting or a REST or MQTT (message broker) field for the band times (as ADR-250 and ADR-253).",
           "Must not let the minimum burn end a band pause that is already running (entry 659): once the band has turned CH off, only demand ends the pause, after the 600 s minimum CH-off."
         ],
@@ -14812,8 +14771,12 @@
       "metadata": {
         "binding": false,
         "gate": null,
-        "documents_shipped": false,
-        "verified_in": [],
+        "documents_shipped": true,
+        "verified_in": [
+          "src/OTGW-firmware/SATcontrol.ino:satBandWaitsForMinBurn",
+          "tests/test_sat_cold_cut_min_burn.py",
+          "commit:569cf1a7c"
+        ],
         "supersedes": [],
         "superseded_by": null
       }
@@ -14896,8 +14859,8 @@
       "title": "The location is stored in settings.ini at 4 decimals, about 11 m, so every recorded copy rounds to the same 0.1-degree cell (amends ADR-336 and ADR-318)",
       "path": "ADR-345-the-location-is-stored-in-settings-ini-at-4-decimals-about-11-m-so-every-recorded-copy-rounds-to-the-same-0-1-degree-cell-amends-adr-336-and-adr-318.md",
       "format": "canonical",
-      "status": "Proposed",
-      "date": "2026-12-12",
+      "status": "Accepted",
+      "date": "2026-12-18",
       "decision_summary": "settings.ini stores the location at 4 decimals on all four keys (locationlat, locationlon and the 2.0.x dual-write ke...",
       "topics": [
         "location",
@@ -14935,10 +14898,11 @@
           "None."
         ],
         "verification": [
-          "Host test, tests/remotetelemetrylocationleak.cpp (P4B rows, commit 676f0f544): the real diagRedactSetting, diagRoundLocationPad and diagLocationTenth side by side over the whole UI grid and 200,000 six-decimal inputs; its file-text row m...",
-          "Host test on the writer, tests/testlocationsetting3341.py (commit 6f68d7ba5): the four lines carry 4 decimals.",
+          "Host test, tests/remotetelemetrylocationleak.cpp: the P4C rows cut the real dtostrf of the pinned core (stdlibnoniso.c), the real writeJsonFloatKV and the writer's location lines (:53-79, :473-567): P4CWRITERTEXTMATCHESTHERULEONTHEUIGRID...",
+          "Host test on the writer, tests/testlocationsetting3341.py: it replaces writeJsonFloatKV with snprintf(\"%.f\") (:109-110), so it checks that the four lines pass the argument 4, not the text the unit writes; the text is covered by the P4C r...",
           "Emulation (architect, 2026-12-12, synthetic values, Python, not the firmware itself): OTGW-architect-evidence/2026-12-12/p4-sim/fileprecisionoptions.py, output file-precision-output.txt (rc 0). With fix (a) in place, disagreeing records...",
-          "Bench, not yet run: settings.ini read back from a unit after a save shows the four keys at 4 decimals. The writer's own rounding (dtostrf of the pinned core) is checked only there."
+          "Bench, not yet run: settings.ini read back from a unit after a save shows the four keys at 4 decimals (the writer's own rounding is already covered by the P4C host rows; the bench confirms the file on a real unit).",
+          "Second reader 2026-12-18 (Opus, read-only, no build): own emulation, every path before and after a reboot, 0 cell disagreements over the UI latitude and longitude grids, 200,000 random six-decimal inputs, 291,600 float32 values around ev..."
         ]
       },
       "scope": {
@@ -14958,8 +14922,8 @@
       "title": "While the location opt-out is set, every place write is ignored on every path, and only an explicit ui_locationoptout=false ends it (amends ADR-336 and ADR-318)",
       "path": "ADR-346-while-the-location-opt-out-is-set-every-place-write-is-ignored-on-every-path-and-only-an-explicit-ui-locationoptout-false-ends-it-amends-adr-336-and-adr-318.md",
       "format": "canonical",
-      "status": "Proposed",
-      "date": "2026-12-12",
+      "status": "Accepted",
+      "date": "2026-12-18",
       "decision_summary": "While uilocationoptout is true, every write of a place is ignored on every path, and only an explicit uilocationoptou...",
       "topics": [
         "location",
@@ -14988,7 +14952,7 @@
           "Ignore every place write while uilocationoptout is true, on every path, through one gate.",
           "End the opt-out only on an explicit uilocationoptout=false.",
           "Give 0,0 for both line orders when the ini holds the opt-out and a place.",
-          "Post uilocationoptout=false before the place in the web UI dialog, and restore the opt-out if a later write fails (carried by TASK-3427 AC5, web UI).",
+          "Post uilocationoptout=false before the place in the web UI dialog, and restore the opt-out if a later write fails (TASK-3427 AC5; landed in 45a0926c9, v2.js:9300-9317 locSave).",
           "Ship the firmware gate and the web UI order in the same build that goes out as a public beta or release (a build for the bench alone may go without it, named as such). With the gate and the old order (lat, lon, then uilocationoptout=fals..."
         ],
         "must_not": [
@@ -14996,12 +14960,12 @@
           "Start a weather fetch, an EVSETTING item or a device-record resync for an ignored write."
         ],
         "exceptions": [
-          "None. A settings reset or a filesystem flash removes the opt-out with every other setting; that is not a place write."
+          "A new settings.ini that is loaded (an upload followed by a reboot, settingsFileReplaced settingStuff.ino:36, or a restore over the cable) sets the opt-out to the value in that file, because readSettings() applies the file over RAM (:648-..."
         ],
         "verification": [
-          "Host test tests/testlocationsetting3341.py on the real updateSetting() (commit acc3a3948): red on the code before the change (15 of 64 failed), then 64 OK, by otgw-dev's run; it also pins that the old web UI order loses the place.",
+          "Host test tests/testlocationsetting3341.py: it pastes the real setter lines, locationPlaceBlocked() and locationChangedApply() into its own wrapper updateLocation() (:122-130, built in buildp1 :184-202), which has no fingerprint no-op ch...",
           "Not yet verified: the REST handler run, the MQTT subscribe path with a retained message, a build and a bench run (the commit says so). Bench: with the opt-out set, a retained set/ /sat/weatherlat leaves 0,0 after a reconnect and starts n...",
-          "Web UI: the locSave order is TASK-3427 AC5 (not in acc3a3948, 6f68d7ba5 or 113657f7f); a browser test of that AC shows the order and the restore on failure."
+          "Web UI: tests/webui/location-save-order-3427.test.mjs runs the real locSave() against a fake device that models this rule and shows the order and the restore on failure; run on origin/dev 557eb6853 on 2026-12-18: 13 tests, 13 pass, 0 fai..."
         ]
       },
       "scope": {
@@ -15065,6 +15029,770 @@
           "Host tests calling the real control tick of SATcontrol.ino (TASK-3386): a fault in an ON phase gives OFF with the anchor at the fault start and the flag saved off; every stop tick sends CS 10, MM at the configured maximum and CH 0; the f...",
           "Bench: a fault bit set on the bench unit shows the pause and MM in the telnet narration; if the bench simulator cannot set the fault bit, this stays not verified on hardware and is named so in TASK-3386."
         ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-350",
+      "title": "SAT cold cutoff of a heat pump waits for 600 s of burn and of a hybrid for 180 s, a gas boiler keeps acting at once (amends ADR-305 decision 8)",
+      "path": "ADR-350-sat-cold-cutoff-of-a-heat-pump-waits-for-600-s-of-burn-every-other-source-keeps-acting-at-once-amends-adr-305-decision-8.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-19",
+      "decision_summary": "For a heat pump the cold cutoff takes effect only after the running CH burn has lasted 600 s and for a hybrid after 1...",
+      "topics": [
+        "cold-cutoff",
+        "heat-pump",
+        "minimum-burn",
+        "sat"
+      ],
+      "aliases": [
+        "heat pump cold cutoff",
+        "Q-HPCOLD1"
+      ],
+      "components": [
+        "SATchEnable",
+        "SATcontrol"
+      ],
+      "symbols": [
+        "satChEnableDecide",
+        "satColdCutActive",
+        "satColdCutoffLatched",
+        "satMinBurnMs"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Keep the cold cutoff acting at once for a gas boiler and the AUTO source.",
+          "For a heat pump and a hybrid, hold the four effects of the cutoff (control setpoint, PWM pause, the explicit suppression clear, CH bit) until the flame has burned satMinBurnMs() (600 s, hybrid 180 s) since the cycle tracker's flame-on ed...",
+          "Leave satColdCutoffLatched() and satColdThreshold() unchanged. Consequence, to be pinned by a test: during the wait the modulation suppression is off and the PWM CS is frozen at the previous CS, because with the latch set satApplyPWM cle...",
+          "Bound the wait by a clock that does not depend on the PWM schedule (the flame-on edge of the cycle tracker).",
+          "End the wait at once when the flame is dark or hot water is active (advice, SD-AUTO-20261219-01, entry 686). The hot-water tick returns before the latch is read (SATcontrol.ino:9036-9065), so the wait cannot end inside the cutoff code: t...",
+          "Enter the wait only at the stop edge, with a state flag of its own (not named satcoldCutDeferred, which the structure test forbids) that marks an applied cutoff until the latch clears, so that a flame lit while the cutoff is applied neve...",
+          "In PWM mode enter the wait only while the PWM ON phase runs (bPwmFlameRequested), and in both modes only when the last CH sent was 1 (state.sat.iLastSentCH, read at SATcontrol.ino:9325): the fault stop (both modes, :9122-9135), the valve...",
+          "Wait only when satGetEffectiveHeatingSource() (SATcontrol.ino:316-320) is SATSRCHEATPUMP or SATSRCHYBRID; the length is satMinBurnMs(), which returns 180 s for a gas boiler too, so the length alone cannot decide whether to wait.",
+          "Pass the held input to both calls of satChEnableDecide(): the diagnostic d.chAsked and the sent CH (current lines in the table under Context).",
+          "Start state of the applied flag (Sergeant D, entry 688, option A, read as the order in the flag Must above): after a boot the latch is never already set (:471), so \"already latched\" is read as \"applied at the start\": a request at or belo..."
+        ],
+        "must_not": [
+          "Wait for a gas boiler or the AUTO source; give the heat pump 180 s instead of 600 s (Q-HPCOLD1 option C, not chosen).",
+          "Change the band stop, the 600 s minimum CH-off after a band stop, the ignition wait or any other stop path.",
+          "Let the wait run longer than satMinBurnMs() after the flame-on edge."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "tests/testsatcoldcutminburn.py is changed with the code, in the same style as the band cases (real cold-cut state and real control-tick segment compiled on the host; :12-24). Cases: for a heat pump, PWM and continuous, a request below co...",
+          "Continuous mode (entry 687, option B): the CS sent during the hold equals today's continuous computation, pinned against satApplyContinuous() and the 60 s flow follow with a flow above the request and a CH flame-on 30 s and 300 s back (f...",
+          "Start state (entry 688, option A): SAT enable or resume with a cold request on the first tick and a flame younger than satMinBurnMs() acts at once, also when the latch holds a stale set value from before the stop and also when the flame...",
+          "Early exits and states (fresh reader 2026-12-19): the fault stop (both modes), the valves-closed path or the summer simmer ends, then a cold request with a lit flame: CH stays 0 (iLastSentCH guard; red without it); a hot-water draw durin...",
+          "Reach of the host harness (fresh reader 2026-12-19, corrected by the third reader): the existing harness compiles the real stretch of satControlLoopRun() from the solar offset (:9279) to satSendCH (:9486; tests/testsatcoldcutminburn.py:1...",
+          "More cases: a PWM OFF phase whose flame went out and relit inside the previous ON phase, then a request below cold: CH stays 0 and CS stays 10 (red without the PWM condition); a hot-water draw that lights the flame while the cutoff is ap...",
+          "Mutants: the wait for every source (gas boiler included); the hybrid given 600 s or no wait; the wait dropped for a heat pump; the PWM anchor used instead of the flame-on edge (never ends); the CH bit held but the CS forced to 10; the ba...",
+          "Structure tests (tests/testsatcoldcutminburn.py): under this design only testthebandwaitandtheonphaseholdshareonefigure (:435-440) can break, and only if the new reader writes the text < satMinBurnMs();, because it asserts that text occu...",
+          "Bench (otgw-bench-tester, through the coordinator, outline): with the source set to heat pump and a lit flame from the bench simulator (docs/sat/bench-simulator-1412-20.md), drop the request below the cold setpoint and read the narration..."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-352",
+      "title": "SAT ships no 7-day curve advice: the advice of ADR-310 and the reset command of ADR-331 are removed (supersedes ADR-310 and ADR-331)",
+      "path": "ADR-352-sat-ships-no-7-day-curve-advice-the-advice-of-adr-310-and-the-reset-command-of-adr-331-are-removed-supersedes-adr-310-and-adr-331.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-18",
+      "decision_summary": "SAT ships no 7-day curve advice in any form from 2.0.0.",
+      "topics": [
+        "curve-advice",
+        "mqtt",
+        "removal",
+        "rest",
+        "sat"
+      ],
+      "aliases": [
+        "7-day advice removal",
+        "advice_7d",
+        "advice_reset",
+        "sat_advice7d.json"
+      ],
+      "components": [
+        "SAT 7-day curve advice store, REST object and MQTT topics (SATcontrol.ino)"
+      ],
+      "symbols": [
+        "advice_7d",
+        "SatAdvice",
+        "satAdviceFillProgress",
+        "SatAdviceOut",
+        "satAdviceToday"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Remove the advice surfaces listed in the removal task in one change, with a grep that finds no satAdvice, SatAdvice, SATA, SATCA, advState, advDays, advCoeff, satadv, sctadv, SATADV, SATADV, SATTUNEADVICE, advice7d, satadvice7d or advice...",
+          "Keep the self-tune behaviour, its file and curverecommendation unchanged, shown by the existing tuner tests passing unchanged. The one exception is the advice lines of tests/testsatcurveselftune.py (the stubs at :104-108 and the strings...",
+          "Add a test that goes red when the shape feed is removed: it runs the real glue that sets ti.shape (SATcontrol.ino:9527) and shows that the tuner step is the sized step and not the fixed minimum.",
+          "Lower KEEPTOTALMAX and TOTALMAX together, or neither.",
+          "Name the effect on units that already run the advice (topics gone, file leftover) in the release note."
+        ],
+        "must_not": [
+          "Rebuild the advice in the 5.1.0 form or any other form without a new decision of Robert.",
+          "Remove the shape chain, satTuneLocalHourOfStart() or the h field of /sattune.json: they feed the tuner.",
+          "Remove curverecommendation or the satcurverec strings under this ADR (Robert, 2026-12-18: they stay).",
+          "Edit ADR-310 or ADR-331 by hand; they are superseded through adr-kit on acceptance."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "The host test of the advice (tests/testsatcurveadvice.py) is removed or inverted into a test that the topics and the REST object are absent: red on the old source, green on the new. The shape test of the Must goes red on a mutant that de...",
+          "The grep above, quoted in the removal task; python evaluate.py --quick and the tests folder green; bench smoke on .63 (no advice topic, no crash, settings diff empty)."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [
+          "ADR-310",
+          "ADR-331"
+        ],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-353",
+      "title": "Remote telemetry upload retries with backoff up to half of the buffer time, per-unit random jitter, a spread after recovery and a rate-limited catch-up (amends ADR-317)",
+      "path": "ADR-353-remote-telemetry-upload-retries-with-backoff-up-to-half-of-the-buffer-time-per-unit-random-jitter-a-spread-after-recovery-and-a-rate-limited-catch-up-amends-adr-317.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-17",
+      "decision_summary": "Part A: the retry schedule.",
+      "topics": [
+        "backoff",
+        "catch-up",
+        "jitter",
+        "rate-limit",
+        "remote-telemetry",
+        "upload-retry"
+      ],
+      "aliases": [
+        "backoff up to half of the buffer",
+        "catch-up burst token bucket",
+        "robust upload",
+        "thundering herd after server recovery"
+      ],
+      "components": [
+        "Remote telemetry catch-up pacing",
+        "Remote telemetry upload retry schedule"
+      ],
+      "symbols": [
+        "BACKOFF_MAX_MS",
+        "BACKOFF_STEPS",
+        "backoffMs",
+        "platformHardwareRandom",
+        "REMOTE_TELEMETRY_UPLOAD_GAP_MS",
+        "remoteTelemetryBackoff",
+        "remoteTelemetryResume"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Keep every unsent record while the ring has room; the oldest entry is evicted first when the ring is full (ADR-315 unchanged).",
+          "Draw every retry wait from the per-unit generator of rule 5, with equal jitter; never from the telemetry ID.",
+          "Compute capMs from the measured append rate and the ring size; never from a constant per board.",
+          "Stop a catch-up burst at the first failure and return to the backoff ladder.",
+          "Keep the long cap (rule 1) for server-side silence only; a block, a stop, a uid clash, a 400 and a 401 or 403 keep the 15 minute cap (rule 2). A refresh or probe that gets no answer counts as silence."
+        ],
+        "must_not": [
+          "Send the seed, the MAC or the schedule anywhere.",
+          "Raise the per-unit sustained rate above the proposed R or the burst above B without a new decision; the per-IP limit of the collection point is 30 a minute.",
+          "Change what is collected, the consent text or the opt-in (ADR-302, ADR-299 stay as they are).",
+          "Start a connection while the heap gate refuses."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "A host test of the schedule (pure functions in RemoteTelemetryPolicy.h, compiled by a test like tests/testremotetelemetrypolicy.py): the cap rule per measured rate, the reset rule, the token bucket, and a simulation of N = 100 units with...",
+          "The drain time of the heavy unit measured on a unit (a backlog of 1000 records, real loop), not only in the host simulation, because the loop tick and the upload time are not in the simulation.",
+          "The unit-side cost counted from the code and the existing telnet line seq ... HTTP ... in N ms (RemoteTelemetryDevice.h:1277).",
+          "A field row from remote telemetry after the beta: failure-to-recovery times per unit and the spread of first uploads after a shared failure."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-354",
+      "title": "OT engine runs in its own FreeRTOS task above loop and async_tcp, woken by the OpenTherm interrupts",
+      "path": "ADR-354-ot-engine-runs-in-its-own-freertos-task-above-loop-and-async-tcp-woken-by-the-opentherm-interrupts.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-12-18",
+      "decision_summary": "Proposal (Proposed, not accepted; no release is decided): the bus part of the OT engine moves into its own FreeRTOS t...",
+      "topics": [
+        "freertos-task",
+        "opentherm",
+        "ot-direct",
+        "relay-latency"
+      ],
+      "aliases": [
+        "gateway 7 ms rule",
+        "OpenTherm task above loop",
+        "OT engine task"
+      ],
+      "components": [
+        "OpenTherm scheduler and relay",
+        "OT-Direct engine"
+      ],
+      "symbols": [
+        "doBackgroundTasks",
+        "loopOTDirect",
+        "platformTaskCreatePinned"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Only the OT task calls process() of the master and the slave and the relay; other code reads a snapshot taken under a short lock (the ADR-090 pattern), never the live engine state.",
+          "The OT task never waits on a lock that the loop task can hold for long, never calls REST, MQTT, WebSocket, file system or telnet output directly, and never allocates after init; its per-pass budget is bounded (proposal 1 ms, open paramet...",
+          "The stack high-water mark and the longest pass of the task are exported on the debug endpoint of TASK-3522.",
+          "Flash and OTA guards stay as today: the engine is skipped while an ESP or PIC flash is active."
+        ],
+        "must_not": [
+          "Run the engine on a PIC board (the combo build with a PIC keeps its path unchanged).",
+          "Raise the task above the priority that the WiFi supervisor and the async TCP task need to answer (ADR-300, ADR-330): the priority value is an open parameter to be read from the build, not guessed.",
+          "Claim a latency gain without the measured histogram of TASK-3522 before and after."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "TASK-3522 counters: relay latency (thermostat stop bit to boiler start bit) p99 below 7 ms under the b642 poller load; falsified if p99 stays above 7 ms in a loaded run.",
+          "A forced loop stall of 10 s (a prerelease debug command that blocks loop()): the longest gap between master frames stays at or below 1150 ms; red on the old build.",
+          "Host test of the notification and command-ring logic (pure functions), red on a lost wake-up, green on the fix.",
+          "Stack and heap: stack high-water mark and free internal RAM before and after, in the build ledger."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-355",
+      "title": "OpenTherm TX frames are generated by the RMT peripheral on the ESP32-S3 instead of per-edge timer interrupts",
+      "path": "ADR-355-opentherm-tx-frames-are-generated-by-the-rmt-peripheral-on-the-esp32-s3-instead-of-per-edge-timer-interrupts.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-18",
+      "decision_summary": "Decision record (Robert, interactive in the command line session, question asked about 02:20 on 2026-12-18, relayed b...",
+      "topics": [
+        "bit-jitter",
+        "opentherm",
+        "rmt",
+        "tx-timing"
+      ],
+      "aliases": [
+        "hardware generated OpenTherm frames",
+        "RMT TX",
+        "TX edge jitter"
+      ],
+      "components": [
+        "OpenTherm library fork",
+        "OT-Direct TX path"
+      ],
+      "symbols": [
+        "onTxTimer",
+        "rmt_transmit",
+        "sendFrame"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "A frame is encoded as at most 48 symbols (one memory block, no ping-pong), with start bit, 32 data bits and stop bit as Manchester symbols at exactly 500 us per half-bit; the idle level and the Smart Power (low power) inversion follow th...",
+          "The end-of-transmission level (eotlevel of rmttransmitconfigt) equals the OT idle level, with the Smart Power inversion applied to it as well.",
+          "The done callback is IRAM resident and calls only interrupt-safe, IRAM resident functions (time from esptimergettime() or another IRAM function, not micros()); no logging or allocation in it.",
+          "requestTimestamp is refreshed at the start and at the end of a frame, because the response timeout and the Smart Power idle switch count from it (OpenTherm.cpp:519, :548). The TX stall check (TXSTALLTIMEOUTUS 10000 us, :12, :468-479) ass...",
+          "Every line level change outside a frame (Smart Power idle switch, low power signalling, stall recovery: OpenTherm.cpp:170, :447, :455, :474, :500, :521-522) still reaches the pin: through the RMT channel (a short transmission with the ne...",
+          "RMT channel allocation failure falls back to the GPTimer path and is visible (log line and a counter on the debug endpoint of TASK-3522).",
+          "The RGB LED driver and the OT channels do not clash: the channel inventory is written in the task before the first build.",
+          "RX is not changed by this ADR."
+        ],
+        "must_not": [
+          "Change the OT frame format, the response timeout or the master and slave logic.",
+          "Require a custom sdkconfig or a rebuild of the IDF libraries.",
+          "Ship without the logic analyzer capture below."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "Host test of the symbol encoder (frame to 34 durations and levels, start and stop bits, parity, inversion), red on a wrong half-bit order, green on the right one. A host test that re-implements the code proves only the encoder arithmetic...",
+          "Logic analyzer capture (at least 1 MHz sample rate, on the OT output pin and through a divider on the line) of 20 minutes with WiFi on and the REST poller load of the field tests (the profile is written in the spike task): every mid-bit...",
+          "The PIC firmware author's Test 2 on the build (by Robert's choice): 0 failed samples over at least 50000.",
+          "TASK-3522 histogram before and after.",
+          "A PIC flash with the diagnostic firmware is a hard stop and is not part of this."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-356",
+      "title": "An OpenTherm stall hands the bus to the thermostat through the OTGW32 bypass relay",
+      "path": "ADR-356-an-opentherm-stall-hands-the-bus-to-the-thermostat-through-the-otgw32-bypass-relay.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-12-18",
+      "decision_summary": "Proposal (Proposed, not accepted; no release is decided; blocked by the remaining hardware checks below): in gateway...",
+      "topics": [
+        "bypass-relay",
+        "fail-safe",
+        "opentherm",
+        "stall"
+      ],
+      "aliases": [
+        "GPIO47 relay",
+        "OT stall hands bus to thermostat",
+        "relay fail-safe"
+      ],
+      "components": [
+        "OT-Direct supervisor",
+        "OTGW32 bypass relay"
+      ],
+      "symbols": [
+        "checkThermostatTimeout",
+        "loopOTDirect",
+        "PIN_BYPASS_RELAY"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "The supervisor writes the relay pin through the same helper and the same named constant as the boot write (OTDirect.ino:1472-1483): high = pass-through, low = released. There is no second polarity and no second literal; the release (low)...",
+          "Before ship (not before the first host test): the hardware owner confirms on the schematic and on the bench that the relay exists on GPIO 47, what an unpowered relay connects, the level compatibility of the two sides, the relay switching...",
+          "The supervisor runs in a context that keeps running when the loop and the OT engine stall, and it writes the pin with an IRAM resident write.",
+          "A release and a re-engage are logged with the gap that caused them and counted; the relay never toggles more than once a minute.",
+          "Boot, reset and crash end in the released (bypass) state, as today."
+        ],
+        "must_not": [
+          "Run on a PIC board or in master mode with no thermostat.",
+          "Fight the PIC path of the combo build (HASOTGW32RELAYDRIVE is for the OTGW32 only).",
+          "Treat a short network drop as a stall: the supervisor watches frames, not the network."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "Bench, with a thermostat simulator and a boiler simulator, no real boiler: a forced 10 s stall (prerelease debug command that blocks the engine): the boiler side sees thermostat frames again within 3 s; the old build shows 10 s of silenc...",
+          "Counters from TASK-3522 show the longest master frame gap and the number of releases over a 60 minute load run: zero releases without a forced stall.",
+          "Host test of the decision rule (gap, settling time, toggle limit), red on a rule that toggles every second."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-357",
+      "title": "Combo board: DIYLESS OpenTherm shields on a LOLIN S3 Mini as a selectable OT-Direct board profile (amends ADR-127, ADR-158 and ADR-201)",
+      "path": "ADR-357-combo-board-diyless-opentherm-shields-on-a-lolin-s3-mini-as-a-selectable-ot-direct-board-profile-amends-adr-127-adr-158-and-adr-201.md",
+      "format": "nygard",
+      "status": "Accepted",
+      "date": "2026-12-17",
+      "decision_summary": "C + E1 + G3 (with F1), plus the module type read from eFuse.",
+      "topics": [
+        "board-detection",
+        "board-profile",
+        "combo-board",
+        "diyless",
+        "lolin-s3-mini",
+        "ot-direct"
+      ],
+      "aliases": [
+        "DIYLESS shields",
+        "hardware board setting",
+        "OT-Direct pin map",
+        "otdpinmap",
+        "third hardware board"
+      ],
+      "components": [
+        "Board pin maps (boards.h)",
+        "Combo board detection",
+        "OT-Direct line binding",
+        "Settings: board mode"
+      ],
+      "symbols": [
+        "boardPinReserved",
+        "comboActivePinMap",
+        "ComboPinMap",
+        "hardwareTypeName",
+        "isConfirmedOtgw32",
+        "isOtgw32HardwarePossible",
+        "otdBindLinePins",
+        "settings.iBoardMode"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [],
+        "must_not": [],
+        "exceptions": [],
+        "verification": []
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-358",
+      "title": "OT-Direct discovery mode probes the boiler's Data-IDs in thermostat slots, remembers the answers and polls what the thermostat never asks",
+      "path": "ADR-358-ot-direct-discovery-mode-probes-the-boiler-s-data-ids-in-thermostat-slots-remembers-the-answers-and-polls-what-the-thermostat-never-asks.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-18",
+      "decision_summary": "Decision record (Robert, interactive 09:07 on 2026-12-18, verbatim: \"Accepteer ADR 358.\"; and interactive 09:15 on th...",
+      "topics": [
+        "discovery",
+        "master-slot",
+        "opentherm",
+        "supported-data-ids"
+      ],
+      "aliases": [
+        "Discovery Mode",
+        "probe Data-IDs",
+        "supported message ids"
+      ],
+      "components": [
+        "OT-Direct discovery"
+      ],
+      "symbols": [
+        "boilerAckedRead",
+        "boilerUnsupportedRead",
+        "otdRetSlotTaken"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Discovery runs only when isOTDirectEnabled() is true, the mode is gateway mode and settings.otd.bIdDiscovery is on; with it off there is zero extra frame compared with today.",
+          "No discovery request is sent before the learning phase has counted 30 minutes of bus online, thermostat connected and gateway mode; the discovery sent-frame counter stays 0 until then.",
+          "At most one probe per donor slot and never a mandatory ID (0, 1, 3, 14, 17, 25), 9 or 100; a thermostat write is never the donor.",
+          "A probe answer from the boiler counts as evidence in the existing bitmaps only as a genuine boiler frame (not bLocalAnswer, not bReplayed); the spike proves this on a probe the gateway sent.",
+          "Data-Invalid and timeout never set the unsupported bit. A read-ack means \"supported\" only in the sense of \"acked\"; an ID that acks 0.0 forever is neither re-probed nor looped on, and a constant zero is never presented as a plain measurem...",
+          "The persisted state is written on change with the existing flush; no new file unless the spike shows the existing one cannot hold it.",
+          "All state is changed on the loop task (ADR-242); if ADR-354 moves the scheduler into its own task, the writer rule moves with it; no String in the hot path, no ArduinoJson; string literals in flash."
+        ],
+        "must_not": [
+          "Run on a PIC boot or the Classic, or change the PIC path.",
+          "Delay or drop a thermostat frame: the forwarded frame stays within the 7 ms rule.",
+          "While SAT is active: probe while SAT has a control write pending or while SAT has no fresh ID 25 (ADR-224 checks neither today, OTDirect.ino:2645-2651; the spike names the exact guard). With SAT off no SAT guard applies.",
+          "Ship before the spike has measured the frame counts."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "Host test of the learning phase and the slot and probe state machine: no discovery request before minute 30 and one only after (red on a rule that probes at minute 29, while the bus is offline or in master mode), and red first on a rule...",
+          "Passive bench on .76 with the real thermostat setup for 30 minutes (bench-tester): the discovery sent-frame counter stays 0, and the frame counts per ID, the boiler answer types and the thermostat read rate are captured; this also answer...",
+          "Bench with a thermostat simulator and a boiler simulator (bench-tester): frame counts per side before and after (0 thermostat frames lost or retried), the delay of forwarded frames measured with the TASK-3522 histogram or a logic analyze...",
+          "Host test of an ID that acks 0.0 forever (as the ID 26 and ID 17 of the first capture): the state machine marks it acked, does not probe it again, does not loop, polls it at the slowest tier and sets the constant-zero mark after N sample...",
+          "A real boiler that answers IDs 18 and 26 (tester capture, Nefit): the discovered list shows them and their values appear in gateway mode."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-359",
+      "title": "SAT floors the no-return start-up window before the flame like the other pre-flame paths (amends ADR-332 and entry 263)",
+      "path": "ADR-359-sat-floors-the-no-return-start-up-window-before-the-flame-like-the-other-pre-flame-paths-amends-adr-332-and-entry-263.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-18",
+      "decision_summary": "Robert decided on 2026-12-18 (interactive CLI, after 09:45 and before 09:58, the exact minute was not recorded; relay...",
+      "topics": [
+        "cold-setpoint",
+        "no-return-window",
+        "sat",
+        "start-setpoint"
+      ],
+      "aliases": [
+        "entry 263 floor",
+        "entry 680",
+        "Q-MINSP4",
+        "SD-AUTO-20261218-01",
+        "TASK-3563"
+      ],
+      "components": [
+        "SAT pre-flame control setpoint floor on the no-return start-up window"
+      ],
+      "symbols": [
+        "satApplyPWM",
+        "satContinuousSetpoint",
+        "satNoReturnTemp",
+        "satPreFlameCarryFloor"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Apply satPreFlameCarryFloor() (SATcontrol.ino:1315-1322) at the two situations :1783 and :2679, only while the flame is off, heating is wanted and no hot water is active. The helper, not a bare max(), is required: it sets satcarryUnfloor...",
+          "Keep the previous CS (PWM) or the request (continuous) when it is already at or above the floor.",
+          "Carry no floor through the previous CS: the value kept after flame-on is the unfloored one, as for the other three carry branches (ADR-332, the Must on the carry branches).",
+          "Update, in the same change as the code (a follow-up edit, not part of this ADR), every place that says the window is unfloored. In docs/sat/firmware-sat-spec.md at origin/dev 0e4777c24: :3786 (the paragraph \"Minimum start setpoint\", item..."
+        ],
+        "must_not": [
+          "Lift the PWM off phase CS 10, the cold cutoff CS 10, the fault-stop CS 10, the hot-water CS, the CS of SAT off or of the frost guard, or the summer-simmer and valves-closed CS 10 (unchanged from ADR-332).",
+          "Change any CS after the flame has lit.",
+          "Change the rest of the window: the previous CS (or the request) is still kept when it is at or above the floor, and the five-minute rule that makes the boiler a no-return boiler (entry 217, satNoReturnTemp()) is not touched."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "Host tests on the real control code, red on origin/dev and green on the fix (TASK-3563, test file tests/testsatcoldfloornoreturn3563.py in worktree wt-3563, 15 tests; red 7 failures on the old code, green 15 on the change, as the task no...",
+          "tests/testsatminstartsetpoint3269.py is edited on purpose in four places by TASK-3563 (the no-return expectations); the other tests/testsat.py must stay green: four failures seen in a partial sweep (testsatautogainsremoved, testsatblepin...",
+          "Not verified, stated plainly: bench, field capture, a unit that boots with a previous CS below the cold setpoint."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-360",
+      "title": "In OT-Direct master mode a TT= or TC= override is answer state while a thermostat is served and a write to the boiler when none is (amends ADR-223)",
+      "path": "ADR-360-in-ot-direct-master-mode-a-tt-or-tc-override-is-answer-state-while-a-thermostat-is-served-and-a-write-to-the-boiler-when-none-is-amends-adr-223.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-19",
+      "decision_summary": "In OT-Direct master mode a TT= or TC= override is answer state while a thermostat is served, and keeps today's write...",
+      "topics": [
+        "master-mode",
+        "ot-direct",
+        "sat-push",
+        "thermostat-override"
+      ],
+      "aliases": [],
+      "components": [
+        "OTDirect"
+      ],
+      "symbols": [
+        "bThermostatConnected",
+        "checkThermostatTimeout",
+        "clearRemoteOverride",
+        "handleMasterModeSlaveFrame",
+        "onThermostatMsgID16",
+        "otdRemoteOverrideReply",
+        "setRemoteOverride"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "While a thermostat is served and an override is active, answer a master mode thermostat read of MsgID 9 and 100 through otdRemoteOverrideReply and set bMsgId9Answered there.",
+          "Write no MsgID 16 or 100 for a TT= or TC= override while a thermostat is served.",
+          "Call onThermostatMsgID16 from the master write-16 branch.",
+          "Derive \"served\" from state.otd.bThermostatConnected together with otThermostatSeen only; add no second presence signal.",
+          "Keep the write of MsgID 16 and 100 for an override while no thermostat is served.",
+          "Run the master branch of clearRemoteOverride and the \"a running override keeps the slot\" deferral of BS= and MQTT roomsetpoint only for an override that was written to the boiler (otRemoteOvrWritten).",
+          "Handle the not-served to served edge of point 3 in one place, so the boiler does not keep both the write and the answer state for the same override. There is a window of up to 1 s: \"served\" turns true at the next one-second tick of check..."
+        ],
+        "must_not": [
+          "Change gateway mode, the PIC, or the control setpoint and CH state SAT sends to the boiler.",
+          "Disable or hide Push setpoint or Follow thermostat setpoint in master mode (the grey-out of TASK-3567 is not shipped).",
+          "Flush the whole command queue on a presence change (otdFlushCmdQueue stays for mode changes and GW=R, ADR-223); only the queued writes of MsgID 16 and 100 are dropped, by id, at the edge of point 3.",
+          "Keep an override across a thermostat disconnect (A3 stays)."
+        ],
+        "exceptions": [
+          "None."
+        ],
+        "verification": [
+          "Host tests of TASK-3571 AC1 to AC3, red on the current code and green on the fix, with gateway mode shown unchanged: master read of 9 and 100 answered from the override with bMsgId9Answered set; no write of 16 or 100 while served; the re...",
+          "Source anchors at origin/dev 34e65d987: OTDirect.ino:1964, :2005, :2016, :2996, :3354, :3434, :3640, :3677, :3712, :3765.",
+          "Bench by the bench-tester on an OT-Direct unit in master mode with a thermostat, at most 60 minutes: Push shows the SAT setpoint on the thermostat, Follow adopts a dialled setpoint, MsgID 16 on the boiler is the thermostat's own value. N..."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-361",
+      "title": "The web UI fonts load from the OTGW site, with the system fonts as fallback (amends ADR-318 and ADR-362)",
+      "path": "ADR-361-the-web-ui-fonts-load-from-the-otgw-site-with-the-system-fonts-as-fallback-amends-adr-318-and-adr-362.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-18",
+      "decision_summary": "The fonts live on the OTGW site, at https://otgw.vandenbreemen.net/fonts/inter-400.woff2, inter-700.woff2 and jetbrai...",
+      "topics": [
+        "fonts",
+        "littlefs",
+        "privacy",
+        "third-party-services",
+        "web-ui"
+      ],
+      "aliases": [
+        "remote fonts",
+        "TASK-3570",
+        "web fonts from the OTGW site"
+      ],
+      "components": [
+        "Web UI design tokens (ds-tokens.css)",
+        "Web UI page harness (tests)"
+      ],
+      "symbols": [
+        "--font-mono",
+        "--font-sans",
+        "FONT_ORIGIN"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [],
+        "must_not": [],
+        "exceptions": [],
+        "verification": []
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
+    },
+    {
+      "id": "ADR-362",
+      "title": "Language packs that do not fit on LittleFS are fetched by the browser from GitHub Pages, after the user chooses them (amends ADR-219 and ADR-318)",
+      "path": "ADR-362-language-packs-that-do-not-fit-on-littlefs-are-fetched-by-the-browser-from-github-pages-after-the-user-chooses-them-amends-adr-219-and-adr-318.md",
+      "format": "canonical",
+      "status": "Accepted",
+      "date": "2026-12-18",
+      "decision_summary": "Which packs are where.",
+      "topics": [
+        "i18n",
+        "littlefs",
+        "privacy",
+        "third-party-services",
+        "web-ui"
+      ],
+      "aliases": [
+        "i18n packs on GitHub Pages",
+        "online language packs",
+        "remote language packs",
+        "TASK-3566"
+      ],
+      "components": [
+        "Build staging of language packs",
+        "Release flow Pages step",
+        "Web UI language loader"
+      ],
+      "symbols": [
+        "I18N_PAGES",
+        "I18N_REMOTE",
+        "i18nInitialLang",
+        "loadRemotePack",
+        "read_pack_list",
+        "read_remote_packs"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [],
+        "must_not": [],
+        "exceptions": [],
+        "verification": []
       },
       "scope": {
         "path_globs": []
@@ -16635,6 +17363,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-066",
+      "target": "ADR-360",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-067",
       "target": "ADR-004",
       "type": "related",
@@ -18089,6 +18823,18 @@
     {
       "source": "ADR-123",
       "target": "ADR-128",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-123",
+      "target": "ADR-354",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-123",
+      "target": "ADR-355",
       "type": "related",
       "resolved": true
     },
@@ -21795,8 +22541,20 @@
       "resolved": true
     },
     {
+      "source": "ADR-223",
+      "target": "ADR-360",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-224",
       "target": "ADR-223",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-224",
+      "target": "ADR-358",
       "type": "related",
       "resolved": true
     },
@@ -22149,6 +22907,36 @@
       "resolved": true
     },
     {
+      "source": "ADR-241",
+      "target": "ADR-354",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-241",
+      "target": "ADR-355",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-241",
+      "target": "ADR-356",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-241",
+      "target": "ADR-358",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-241",
+      "target": "ADR-360",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-242",
       "target": "ADR-179",
       "type": "related",
@@ -22169,6 +22957,12 @@
     {
       "source": "ADR-243",
       "target": "ADR-241",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-243",
+      "target": "ADR-360",
       "type": "related",
       "resolved": true
     },
@@ -23073,6 +23867,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-294",
+      "target": "ADR-360",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-295",
       "target": "ADR-107",
       "type": "related",
@@ -23235,6 +24035,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-299",
+      "target": "ADR-353",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-300",
       "target": "ADR-147",
       "type": "related",
@@ -23285,6 +24091,12 @@
     {
       "source": "ADR-300",
       "target": "ADR-325",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-300",
+      "target": "ADR-354",
       "type": "related",
       "resolved": true
     },
@@ -23374,7 +24186,7 @@
     },
     {
       "source": "ADR-302",
-      "target": "ADR-342",
+      "target": "ADR-353",
       "type": "related",
       "resolved": true
     },
@@ -23543,6 +24355,12 @@
     {
       "source": "ADR-305",
       "target": "ADR-338",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-305",
+      "target": "ADR-359",
       "type": "related",
       "resolved": true
     },
@@ -23745,6 +24563,18 @@
       "resolved": true
     },
     {
+      "source": "ADR-310",
+      "target": "ADR-352",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-310",
+      "target": "ADR-352",
+      "type": "superseded-by",
+      "resolved": true
+    },
+    {
       "source": "ADR-311",
       "target": "ADR-199",
       "type": "related",
@@ -23871,6 +24701,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-315",
+      "target": "ADR-353",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-316",
       "target": "ADR-191",
       "type": "related",
@@ -23919,6 +24755,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-317",
+      "target": "ADR-353",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-318",
       "target": "ADR-003",
       "type": "related",
@@ -23957,6 +24799,12 @@
     {
       "source": "ADR-318",
       "target": "ADR-337",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-318",
+      "target": "ADR-345",
       "type": "related",
       "resolved": true
     },
@@ -24015,6 +24863,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-319",
+      "target": "ADR-352",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-320",
       "target": "ADR-228",
       "type": "related",
@@ -24029,6 +24883,12 @@
     {
       "source": "ADR-320",
       "target": "ADR-319",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-320",
+      "target": "ADR-352",
       "type": "related",
       "resolved": true
     },
@@ -24213,12 +25073,6 @@
       "resolved": true
     },
     {
-      "source": "ADR-328",
-      "target": "ADR-342",
-      "type": "related",
-      "resolved": true
-    },
-    {
       "source": "ADR-329",
       "target": "ADR-196",
       "type": "related",
@@ -24249,6 +25103,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-330",
+      "target": "ADR-354",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-331",
       "target": "ADR-078",
       "type": "related",
@@ -24270,6 +25130,18 @@
       "source": "ADR-331",
       "target": "ADR-340",
       "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-331",
+      "target": "ADR-352",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-331",
+      "target": "ADR-352",
+      "type": "superseded-by",
       "resolved": true
     },
     {
@@ -24299,6 +25171,12 @@
     {
       "source": "ADR-332",
       "target": "ADR-338",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-332",
+      "target": "ADR-359",
       "type": "related",
       "resolved": true
     },
@@ -24399,6 +25277,12 @@
       "resolved": true
     },
     {
+      "source": "ADR-335",
+      "target": "ADR-357",
+      "type": "related",
+      "resolved": true
+    },
+    {
       "source": "ADR-336",
       "target": "ADR-051",
       "type": "related",
@@ -24425,6 +25309,12 @@
     {
       "source": "ADR-336",
       "target": "ADR-337",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-336",
+      "target": "ADR-345",
       "type": "related",
       "resolved": true
     },
@@ -24503,6 +25393,12 @@
     {
       "source": "ADR-340",
       "target": "ADR-331",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-340",
+      "target": "ADR-352",
       "type": "related",
       "resolved": true
     },
@@ -24695,6 +25591,426 @@
     {
       "source": "ADR-347",
       "target": "ADR-344",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-350",
+      "target": "ADR-199",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-350",
+      "target": "ADR-250",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-350",
+      "target": "ADR-253",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-350",
+      "target": "ADR-292",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-350",
+      "target": "ADR-305",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-350",
+      "target": "ADR-322",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-350",
+      "target": "ADR-323",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-350",
+      "target": "ADR-332",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-350",
+      "target": "ADR-333",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-350",
+      "target": "ADR-343",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-350",
+      "target": "ADR-347",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-352",
+      "target": "ADR-310",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-352",
+      "target": "ADR-310",
+      "type": "supersedes",
+      "resolved": true
+    },
+    {
+      "source": "ADR-352",
+      "target": "ADR-319",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-352",
+      "target": "ADR-320",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-352",
+      "target": "ADR-331",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-352",
+      "target": "ADR-331",
+      "type": "supersedes",
+      "resolved": true
+    },
+    {
+      "source": "ADR-352",
+      "target": "ADR-340",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-353",
+      "target": "ADR-299",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-353",
+      "target": "ADR-300",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-353",
+      "target": "ADR-302",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-353",
+      "target": "ADR-315",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-353",
+      "target": "ADR-317",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-353",
+      "target": "ADR-330",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-354",
+      "target": "ADR-123",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-354",
+      "target": "ADR-241",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-354",
+      "target": "ADR-300",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-354",
+      "target": "ADR-330",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-354",
+      "target": "ADR-355",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-354",
+      "target": "ADR-356",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-355",
+      "target": "ADR-123",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-355",
+      "target": "ADR-146",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-355",
+      "target": "ADR-241",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-355",
+      "target": "ADR-354",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-355",
+      "target": "ADR-356",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-355",
+      "target": "ADR-358",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-356",
+      "target": "ADR-241",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-356",
+      "target": "ADR-354",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-356",
+      "target": "ADR-355",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-357",
+      "target": "ADR-113",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-357",
+      "target": "ADR-125",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-357",
+      "target": "ADR-127",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-357",
+      "target": "ADR-158",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-357",
+      "target": "ADR-201",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-357",
+      "target": "ADR-335",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-358",
+      "target": "ADR-142",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-358",
+      "target": "ADR-224",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-358",
+      "target": "ADR-241",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-358",
+      "target": "ADR-242",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-358",
+      "target": "ADR-354",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-358",
+      "target": "ADR-355",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-359",
+      "target": "ADR-292",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-359",
+      "target": "ADR-305",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-359",
+      "target": "ADR-332",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-360",
+      "target": "ADR-066",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-360",
+      "target": "ADR-223",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-360",
+      "target": "ADR-241",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-360",
+      "target": "ADR-243",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-360",
+      "target": "ADR-294",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-361",
+      "target": "ADR-190",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-361",
+      "target": "ADR-215",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-361",
+      "target": "ADR-316",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-361",
+      "target": "ADR-318",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-361",
+      "target": "ADR-362",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-362",
+      "target": "ADR-219",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-362",
+      "target": "ADR-220",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-362",
+      "target": "ADR-221",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-362",
+      "target": "ADR-262",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-362",
+      "target": "ADR-318",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-362",
+      "target": "ADR-321",
       "type": "related",
       "resolved": true
     }

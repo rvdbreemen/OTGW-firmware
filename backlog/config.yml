@@ -1,7 +1,7 @@
 project_name: "OTGW-firmware"
 default_status: "To Do"
 statuses: ["To Do", "In Progress", "In Review", "Done"]
-labels: []
+labels: [1.x, a11y, adr, adr-319, agentic, architecture, bench, bench-finding, beta, beta.1, ble, bug, build, capture, ci, cleanup, cloud-recording, combo, command-queue, crash, dashboard, diagnostics, docs, feature, feature-parity, field, field-report, firmware, flaky, flash-size, github, graph, ha, hardware, heap, homeassistant, i18n, low-load, mqtt, needs-info, needs-maintainer-ok, needs-sergeant-d, network, opentherm, ot-direct, ota, otdirect, otgw, otgw-1.x.x, otgw32, parity, parked, pic, port-1x, port-from-1.x, privacy, process, release, reliability, remote-telemetry, research, rest, rest-api, review-2026-11-11, safety, sat, self-tune, settings, should-have, simulation, stability, telemetry, telnet, test, tests, tooling, tools, ux, web-ui, websocket, webui, wifi, bench-open, field-open]
 date_format: yyyy-mm-dd
 max_column_width: 20
 auto_open_browser: true

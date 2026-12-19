@@ -32,11 +32,13 @@ lives here.
 | 2026-11-27 | Public betas: at most one per 3 hours, published between 07:00 and 22:00 (T = publish time); everything else of the flow stays (docs-only release commit at T-75, 60 min soak on the exact binary, one cause per beta). Robert: "Je mag publieke beta's uitbrengen elke 3 uur gedurende de dag. Dat is tussen 7 en 22 uur." | `.claude/skills/beta-release-2x/SKILL.md` (CHECKPOINT 1), AGENT-CORE block hard-stop exception |
 | 2026-11-27 | Beta release notes: always say which builds are in the beta and what was added, completely, in plain language without programming terms; short plain head first, per-range test provenance in an appendix (TASK-2969 R4) | `.claude/skills/beta-release-2x/SKILL.md` (Phase 1) |
 | 2026-11-27 | The OpenTherm Gateway OTGW32 is one of the two supported hardware configurations for firmware 2.0 and may be named in docs and on GitHub; silent launch: no Discord announcement of the hardware until Robert says so (replaces the 2026-11-22 "prototype board" wording) | AGENT-CORE block (Discord line), `.claude/skills/beta-release-2x/SKILL.md`, TASK-3115 |
+| 2026-12-17 | SAT questions: ask Sergeant D first; when he has not answered within 24 hours, follow Robert or our own advice, record it as `SD-AUTO-YYYYMMDD-NN`, tell him and let him correct it (register entry 678; replaces "an open question blocks the implementation, never a guess") | `.claude/rules/sat-ground-truth.md`, AGENTS.md, `docs/sat/decisions/open-questions.md` |
 
 ## Replaced directives
 
 | Date | Old directive | Replaced by | Date replaced |
 |---|---|---|---|
+| 2026-10-24 | SAT questions: an open question blocks the implementation, never a guess (wait for Sergeant D without a time limit) | 24 hour rule: after 24 hours without his answer, Robert or our own advice decides (entry 678, `SD-AUTO` ids) | 2026-12-17 |
 | 2026-11-25 | Public betas at any full hour from 07:00 to 23:00, at most one per hour (hourly slots) | At most one public beta per 3 hours, 07:00 to 22:00 | 2026-11-27 |
 | 2026-10-22 | SAT ground truth ranking with the pinned thermo-nova code (7beaaf5) second, above our firmware | Our implementation plus the recorded decisions is leading; Alex Wijn's SAT is a reference (TASK-3013) | 2026-11-21 |
 | 2026-11-04 | 2.0.0 stable waits until SAT low-load is field-validated (epic TASK-1412 closed, TASK-1412.16-26) | 2.0.0 stable gate = TASK-1740; the epic and its full gate go to 2.1.0, 2.0.0 keeps the reduced slice (Robert, DM 1571910380756668488, option A of the TASK-1412 proposal) | 2026-11-16 |

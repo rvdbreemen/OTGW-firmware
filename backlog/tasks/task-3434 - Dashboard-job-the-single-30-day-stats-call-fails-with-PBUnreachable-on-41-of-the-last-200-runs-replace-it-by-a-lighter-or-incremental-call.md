@@ -6,7 +6,7 @@ title: >-
 status: Done
 assignee: []
 created_date: '2026-12-12T12:04:25Z'
-updated_date: '2026-12-14T21:01:27Z'
+updated_date: '2026-12-17T08:06:46Z'
 labels:
   - dashboard
   - remote-telemetry
@@ -73,6 +73,8 @@ Step 6 (2026-12-12 16:12 laptop), dashboard build d522e55 (lane job-schedule, no
 Live data from poc-dev (read-only NAS look, 2026-12-12 about 16:10 laptop, relayed by the coordinator): /api/jobs runs of 20 to 45 min starting 17 to 60 s after the previous one ended; the last 5 runs ended ok False with 0 rows; 21 of 45 runs in 24 h failed; since_last_ok about 3.9 h; /api/units shows the same last_seen age (about 14200 s) for all 9 units, so the unit list is stale. Consistent with the 0.9.8 failure of the single 30-day stats call (cause still OPEN). NAS load1 was 8 to 10 from about 15:55 (syncthing IO wait). Reason to land 0.9.9 soon, after the PocketBase update (poc-dev) and an independent read of d522e55 only if the paging or margin code changes again.
 
 Step 7 (2026-12-12 16:42 laptop), dashboard builds e9b5d3d (tolerant created parse) and cc38f06 (comment/docs only on top), lane job-schedule, nothing pushed. Sixth read of d522e55..e9b5d3d: no blocker; parse change correct (400,000 canonical inputs identical old vs new). Two findings: (3) pass 2 double counts a stored no-milliseconds row when a canonical row with a fraction sits in the same second: reproduced on real PocketBase 0.40.6, day batches 4, 4, 5, 6, 7, 8 over five runs for a quiet unit; pre-existing in pass 2, NOT fixed: waits for the read-only count of non-canonical created on poc-dev's pb_data clone (0 = known limit in the deploy doc, >0 = fix first); (4) the failing path of the old ValueError is the stats hook MIN/MAX(created) text parsed in _build for first_seen/last_seen, not the pass 2 watermark nor the rollup: docstrings and evidence corrected. Also: the pass 2 watermark is the normalized text and the filter is inclusive, so one no-ms row alone is re-read once per run, nothing skipped. Live state for context: NAS load1 5.6 to 10 during poc-dev's rehearsal wait, failing 25 to 45 min runs, pb_read_age_s swinging 7 to 59 inside a run (alerts at 56, 59), hot_degraded 0.
+
+Superseded (Robert, interactive 09:06): "TASK-3263, TASK-3265, TASK-3266, TASK-3271 en TASK-3434 blijven Done omdat de dashboard-release 0.10.1 ze vervangt; wat daar niet bewezen is, laat ik vallen." Drafted by the coordinator, adopted by Robert as his own via the option 'Ja, zin is van mij'. Closed 2026-12-14 as superseded or landed in 0.10.1 (commit 67b73573a). Open ACs stay unticked: AC1 AC2 AC3 AC4 AC5. Evidence lives in the dashboard repo (docs/EVIDENCE-0.9.9-stats-window.md, HANDOFF.md section 15, VERSIONS.md); not re-verified today. Status stays Done, no AC ticked. Risk that stays: the open ACs are dropped without per-AC proof.
 <!-- SECTION:NOTES:END -->
 
 ## Closure

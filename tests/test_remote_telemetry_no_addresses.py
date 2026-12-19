@@ -76,27 +76,31 @@ class NoAddresses(unittest.TestCase):
         ap = re.search(r'WiFi\.softAP\(apSSID, "([^"]+)"\)', net).group(1)
         self.assertIn('REMOTE_TELEMETRY_AP_PASS[] = "%s";' % ap, self.dev, "the masked AP password matches softAP()")
 
-    def test_f_queue_sized_to_free_psram_and_reported(self):
+    def test_f_ring_sized_to_free_psram_and_reported(self):
         # Bench c70c678: 2 MB PSRAM, the 1.5 MB ring first, the 526 KB queue did not fit -> one slot, silently.
-        init = body(self.dev, "static bool remoteTelemetryInitCore() {")
-        self.assertIn("heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM)", init)
-        self.assertIn("remoteTelemetrySlotsPlanned = want;", init)
-        self.assertIn("platformPsramAllocOnce((size_t)(want - 1) * rtel::REC_MAX_BYTES)", init)
-        self.assertIn("telemetry: WARNING send queue %d of %d slots", init)
-        self.assertNotIn("(REMOTE_TELEMETRY_SLOTS - 1) * rtel::REC_MAX_BYTES", init)
+        # TASK-3217 (ADR-315): the ring is the one buffer, sized to the largest free block minus the spare.
+        ens = body(self.dev, "static bool remoteTelemetryRingEnsure() {")
+        self.assertIn("heap_caps_get_largest_free_block(MALLOC_CAP_SPIRAM)", ens)
+        self.assertIn("REMOTE_TELEMETRY_RING_MIN", ens)
+        self.assertIn("below the %u B floor; no ring", ens)
         # Bench f1f9bf5: a 64 KB spare left too little for one TLS connection (~65 KB PSRAM) and internal RAM fell to
         # 2664 B free. The spare must hold the connection plus the other PSRAM users.
         m = re.search(r"REMOTE_TELEMETRY_PSRAM_SPARE = (\d+)u \* 1024u;", self.dev)
         self.assertIsNotNone(m)
         self.assertGreaterEqual(int(m.group(1)), 160, "spare in KB")
         rest = (FW / "restAPI.ino").read_text(encoding="utf-8")
-        for f in ('F("queue_slots_planned")', 'F("queue_slots")', 'F("dropped")'):
+        for f in ('F("ring_bytes")', 'F("ring_entries")', 'F("ring_unsent")', 'F("dropped")'):
             self.assertIn(f, rest)
+        for gone in ('F("queue_slots_planned")', 'F("queue_slots")'):
+            self.assertNotIn(gone, rest, "ADR-315 decision 12: renamed, not reused")
 
     def test_g_record_kept_until_uploaded_while_upload_on(self):
         # Code read 2026-11-21: with local recording on, a record was released before it was uploaded.
+        # TASK-3217: a record stays in the ring until the cursor passes it; only 200 and 400 release the held copy.
         t = body(self.dev, "static void remoteTelemetryTask(void *) {")
-        self.assertIn("} else if (remoteTelemetrySvc == SVC_OFF) {", t)
+        self.assertIn("remoteTelemetryRing.upLoad(remoteTelemetrySendBuf", t)
+        self.assertIn("remoteTelemetryOutcomeKeeps(copy.seq, o)", t)
+        self.assertIn("remoteTelemetryRing.upRelease();", t)
         self.assertNotIn("remoteTelemetryLocalOn || remoteTelemetrySvc == SVC_OFF", t)
 
     def test_h_no_mac_hostname_or_email_on_any_path(self):

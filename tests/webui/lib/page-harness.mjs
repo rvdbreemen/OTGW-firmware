@@ -13,6 +13,9 @@ import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const DATA = process.env.OTGW_DATA_DIR || path.join(HERE, '..', '..', '..', 'src', 'OTGW-firmware', 'data');
+// TASK-3570: the web fonts live on the OTGW site; the harness answers those requests from these copies.
+export const FONT_ORIGIN = 'https://otgw.vandenbreemen.net';
+export const FONT_DIR = path.join(HERE, '..', 'fonts');
 const MIME = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml' };
 export const CHROME = [
   'C:/Program Files/Google/Chrome/Application/chrome.exe',
@@ -116,7 +119,7 @@ export async function launchChrome(bin, args, opts = { stdio: 'ignore' }) {
 
 // host: the address the fake device listens on and Chrome opens. 127.0.0.1 by default; a LAN IP makes the page a
 // plain-http, non-localhost origin like a real gateway page (TASK-3241 C1).
-export async function startPage({ api, asset, beforeScript, width = 1400, height = 1000, page = '/v2.html', apiConnClose = false, host = '127.0.0.1' } = {}) {
+export async function startPage({ api, asset, beforeScript, width = 1400, height = 1000, page = '/v2.html', apiConnClose = false, host = '127.0.0.1', fonts = 'local' } = {}) {
   const log = [];
   let PORT = 0;
   const srv = http.createServer((q, s) => {
@@ -168,7 +171,23 @@ export async function startPage({ api, asset, beforeScript, width = 1400, height
     if (m.id && pending.has(m.id)) { pending.get(m.id)(m); pending.delete(m.id); }
     if (m.method && (m.method.startsWith('Network.') || m.method === 'Runtime.consoleAPICalled')) events.push(m);
     if (m.method === 'Runtime.exceptionThrown') exceptions.push(JSON.stringify(m.params.exceptionDetails).slice(0, 300));
+    if (m.method === 'Fetch.requestPaused') answerFont(m.params);
   });
+  // TASK-3570 (ADR-361): ds-tokens.css loads the fonts from the OTGW site. A test must not depend on the internet, so
+  // those requests are answered here: 'local' serves the copies in tests/webui/fonts (as the site would, CORS *),
+  // 'offline' fails them, so the page falls back to the system fonts as it does without internet.
+  const fontRequests = [];
+  function answerFont(pr) {
+    fontRequests.push(pr.request.url);
+    const name = path.basename(new URL(pr.request.url).pathname);
+    const file = path.join(FONT_DIR, name);
+    if (fonts === 'local' && /^[a-z0-9-]+\.woff2$/.test(name) && fs.existsSync(file)) {
+      send('Fetch.fulfillRequest', { requestId: pr.requestId, responseCode: 200, body: fs.readFileSync(file).toString('base64'),
+        responseHeaders: [{ name: 'Content-Type', value: 'font/woff2' }, { name: 'Access-Control-Allow-Origin', value: '*' }] }).catch(() => {});
+    } else {
+      send('Fetch.failRequest', { requestId: pr.requestId, errorReason: 'InternetDisconnected' }).catch(() => {});
+    }
+  }
   // TASK-1715: every CDP call has a deadline. A headless Chrome that stops answering under load
   // otherwise hangs the test until the node test timeout with no hint of the cause.
   const send = (method, params = {}, timeoutMs = CDP_TIMEOUT_MS) => new Promise((res, rej) => {
@@ -198,6 +217,7 @@ export async function startPage({ api, asset, beforeScript, width = 1400, height
     return stalled ? null : evalJs(expr).catch(() => null);
   };
   await send('Page.enable'); await send('Runtime.enable');
+  await send('Fetch.enable', { patterns: [{ urlPattern: FONT_ORIGIN + '/*', requestStage: 'Request' }] });
   await send('Network.enable');
   await send('Network.setCacheDisabled', { cacheDisabled: true });
   if (beforeScript) await send('Page.addScriptToEvaluateOnNewDocument', { source: beforeScript });
@@ -217,5 +237,5 @@ export async function startPage({ api, asset, beforeScript, width = 1400, height
     await sleep(300);
     try { fs.rmSync(profile, { recursive: true, force: true }); } catch { /* chrome may still hold files */ }
   };
-  return { PORT, log, exceptions, events, send, evalJs, until, sleep, shot, resize, close };
+  return { PORT, log, exceptions, events, fontRequests, send, evalJs, until, sleep, shot, resize, close };
 }

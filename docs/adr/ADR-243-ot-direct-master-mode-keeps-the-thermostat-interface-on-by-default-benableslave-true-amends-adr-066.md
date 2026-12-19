@@ -11,6 +11,7 @@ supersedes: []
 superseded_by: null
 related:
   - "ADR-241"
+  - "ADR-360"
 topics:
   - "otdirect"
   - "master-mode"

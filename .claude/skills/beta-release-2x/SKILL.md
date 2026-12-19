@@ -51,6 +51,14 @@ nothing builds or publishes for you. `dev` is the GitHub default branch: without
    uitbrengen elke 3 uur gedurende de dag. Dat is tussen 7 en 22 uur."; replaces the hourly slots of 2026-11-25 22:50, the four-slot rule
    of 22:20 and the 12-hour 08:00/20:00 rule of 2026-11-02): a public beta may be published at any time from 07:00 to 22:00, at most one
    public beta per 3 hours, and only with a candidate that finished its 60 min soak; a window without a soaked candidate is skipped.
+   **Release train (Robert, 2026-12-16, interactive, TASK-3465).** The public beta leaves on a train: three cut times per day. Robert's words
+   on the cut times: "08:00, 13:00, 18:00". They are inside the window above and 5 hours apart, so the 3 hour rule is not loosened. A candidate
+   that has finished its soak at a cut time goes with that train; one that has not waits for the next cut time (or for an urgent train) and is
+   never published late "on its own". An urgent train is a publish outside the cut times (Robert, interactive, 2026-12-16: "Ja (Recommended)"); it is called by Robert, or
+   by the coordinator for a defect that hurts users, with the evidence named in the notes file, and it obeys the same window and the same 3 hour
+   spacing. T below is the cut time of the train. The offsets T-75 and T-2 below count a 60 min soak; with the 15 min soak of
+   a small change (next paragraphs) the compose step may start later: not decided here. The cut times are written once, here; the publish script
+   and the checklist read them from this place and do not repeat them.
    T is the publish time. Every firmware task keeps its own
    `2.0.0-beta.N` bump and its #alpha-testing zip (alpha track); only the daily release gets a
    GitHub prerelease and a #beta-testing post. Candidate: origin/dev HEAD at compose time (T-75, see
@@ -61,6 +69,25 @@ nothing builds or publishes for you. `dev` is the GitHub default branch: without
    15 min per TASK on the bench (the developer's per-task bench run); **60 min on the public beta release build** (this skill; the
    soak end is the publish moment); and for the FINAL release a long run of more than 24 h (see `/release-2x`). There is no shorter
    sanity soak for a beta release build and no separate "hours on .61" level.
+   **Soak class small (Robert, 2026-12-16, interactive, TASK-3466).** Robert's words: "1 uur verkorten voor kleine wijzigingen" and, asked how
+   long, "15 min voor klein"; on the definition: "Ja, zoals voorgesteld (Recommended)". His words of 2026-11-25 above stay as written and hold
+   for everything that is not small: 60 min. A change is small when the candidate differs from the last build that finished a full 60 min
+   soak only in web UI data files (`data/`), docs, tests and translations, plus the version bump. Anything that touches boot, WiFi, MQTT, heap,
+   the filesystem, OTA or the PIC link stays at 60 min. The last full 60 min soak is the reference build. A 15 min soak does NOT exercise the
+   hourly timer (the block that runs after 3600 s uptime, see "Why 60 min" below); only the reference build has run it, and the `soak` ledger
+   line says so. The `soak` line names the class and, for small, the reason and the reference build, for example
+   `soak | .63 soak 15 min clean on <githash>, class small, reason: web UI data only, ref <githash of the last full soak>, hourly timer not exercised`;
+   `buildledger.py check --for publish` refuses a soak line under 60 min without `class small`, `reason:` and `ref`, one under 15 min, one whose
+   diff from `ref` to the release holds more than web UI data, i18n, docs, tests and the version bump, and one that names its run a `release soak`
+   (TASK-3466). **Class small never applies to the soak of a public beta or stable release binary** (Coordinator, 2026-12-17: the soaked binary is
+   the published binary and gets the full 60 min): `beta_publish.py` refuses `soak_class: small` in the verdict file and any soak under 60 min. A
+   rolling soak, bench units that follow green CI artifacts, is NOT approved and not part of this rule.
+   **The cap is 60 minutes for every validation run, also for the stable candidate** (Robert, interactive 2026-12-16 22:06, asked "always, or an exception for the stable
+   candidate?": "A / altijd 60 min"; before that, 21:55: "Ik wil niet dat je 24uur soaks doet, dat doen de testers voor mij, met remote telemetry"). Anything longer is read
+   from the remote telemetry of tester units as a TASK-3482 field row (F1 for the stable condition: no restart, no REST 503, largest block >= 8192 B), not run on the bench.
+   The tool enforces it (TASK-3466): `scripts/beta_publish.py` takes 60 min and nothing else, and the ledger gate refuses class small for a release soak.
+   A soak whose numbers show an unexplained step (beta.636: the free-memory low-water mark fell from about 22 kB to 15 kB in the first half hour and
+   stayed) is published with that fact in the notes and the announcement, as "cause not known", not smoothed.
    - Why 60 min and not less: the run must pass uptime 3600 s, because the hourly block (`OTGW-firmware.ino:949`, uptime above 3600 s plus
      NTP) runs only then; a leak in such a block killed 1.x units at 82 min. The old reason "1 h covers the safeboot rollback window"
      is wrong: the health gate confirms the app after 30 s (`OTGW-firmware.ino:1206`).
@@ -259,6 +286,7 @@ Build evidence is ledger lines, not chat: the developer adds the `build` line (h
    them up by name and writes them to an ESP8266 with `--erase-all`. They stay
    inside the flash zip under their own names. `scripts/beta_publish.py` refuses
    an asset name a 1.x tool matches (`loose_asset_violations()`).
+   A SHA256SUMS written by hand uses two spaces between hash and name (`<hash>  <name>`, what `beta_publish.py` writes); `check_pages_release.py` also accepts the binary marker `<hash> *<name>` that plain `sha256sum` writes (TASK-3491).
    The capture tools are the one set that IS uploaded loose, and SHA256SUMS lists them: `capture-mqtt-debug.bat`, `capture-mqtt-debug.sh`,
    `capture-mqtt-debug-macos.sh`, `otgw_capture.py`, the `scripts/<name>.py` modules it imports (`sat_log_to_csv.py`) and the paho wheel. Each upload is the member
    of the same name in the flash zip (what was built and soaked). Before any draft exists the script refuses when a member is missing, when it differs from the
@@ -337,6 +365,21 @@ What this does not check (say so in the report when it matters):
   a `channels.json` whose beta entry is not an object, `publish()` raises an AttributeError (a traceback, nothing pushed).
 - The host rule reads the shape of the origin URL (`PAGES_ORIGIN_HOSTS` in the script; the host tests switch it off for their local bare origin); it does not
   resolve names.
+
+#### Running Phase 4 and 5 with `scripts/beta_publish.py` (how beta.635 and beta.636 went out)
+
+The script does the tag, the SHA256SUMS, the draft, the Pages push, the publish and the read-backs in one run; the manual commands of Phase 4 and 5 are the fallback. Order that worked on 2026-12-16 (beta.636):
+1. Soak the release binary (the verdict file below), push the docs-only release commit with the coordinator's slot (plain `git push origin HEAD:dev`).
+2. `--dry-run` first, then the real run with `--yes-publish` (a real run refuses until two dry runs on two different betas are in `beta-publish-dryruns.tsv`):
+   ```bash
+   python scripts/beta_publish.py --tag v<semver>-beta.N --release-commit <docs commit> --build-commit <commit the soaked build came from> \
+     --build-dir <worktree>/build --soaked-sha256 <sha256 of the soaked .ino.bin> --verdict <verdict file> \
+     --notes docs/releases/RELEASE_NOTES_<semver>-beta.N.md --theme "<short theme>" [--require-text "<phrase>"] --yes-publish
+   ```
+   `--partition-layout` and `--needs-usb-from` may be left out while `partitions_otgw_esp32.csv` is unchanged. The release commit may add nothing under `src/`, `libraries/`, `scripts/`, `build.py`, `platformio.ini` after the build commit; the zip githash must equal `--build-commit`.
+3. Verdict file (written by the bench-tester from the ledger, never typed by hand): `verdict: PASS`, `soak_minutes: <n>`, `sha256: <the soaked .ino.bin>`. **The script enforces `MIN_SOAK_MINUTES = 60`** and refuses `soak_class: small` (TASK-3466): never write a longer `soak_minutes` than the run had.
+4. Ledger name gap (TASK-3472, open): the script looks for `_builds/<semver>-beta.N.md`, ours are `<semver>-beta.N+<githash>.md`. Until fixed, point `OTGW_BUILD_LEDGER_DIR` at a scratch directory that holds a bare-name copy of the ledger, and keep writing the real lines in the real ledger.
+5. Read the output: every `[PASS]` line of the two Pages checks and the `re-downloaded N assets, every sha256 equals` line are the evidence; quote them in the `publish` ledger line.
 
 ### Phase 5: Publish and verify
 
@@ -464,6 +507,8 @@ Assets are immutable after publish; the body is not.
 7. **`bin/bump-prerelease.sh` cannot change the word** (alpha -> beta): use `autoinc-semver.py --prerelease`.
 8. **Release body over 125000 characters** is refused at draft time: use the trimmed body of Phase 4.4.
 9. **Tag the release commit, not HEAD**: with no freeze, HEAD has usually moved on by T. `git tag -a v<semver>-beta.N <release commit>` and check `git rev-parse --short "v<semver>-beta.N^{}"` equals it.
+10. **Numbers in the notes come from the verdict file and the ledger, never from a draft** (beta.635, 2026-12-16): its body said "52 minutes" and "two more hours" before the run had finished; the live body was replaced with `gh release edit` after the real figures were known. Fill every soak placeholder (`<<...>>`) from the ledger line, grep the final file for `<<` and for em dashes, and read the live body back after any edit (the old claim is gone and the new one occurs once).
+11. **The zip post from the build worktree**: when the build was made in a lane worktree whose HEAD still equals the zip githash and `src/` is clean (beta.636: HEAD `abcfb3783`, zip `abcfb37`), run `scripts/discord-post-build.sh` from there with `OTGW_REPO` set to that worktree. If the key is already in `published-tags.txt`, post the note instead (Phase 6.1).
 
 ## Important rules
 

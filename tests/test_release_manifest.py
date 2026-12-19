@@ -197,6 +197,67 @@ class Publish(unittest.TestCase):
                                  "releases/v2.0.0-beta.532/manifest.json"])
 
 
+class RemotePacks(Publish):
+    """TASK-3566 (ADR-362): language packs that are not on LittleFS are published next to the images, as
+    releases/<tag>/i18n/<lang>.json, and the gate re-reads them."""
+    PACK = {"nav": {"home": "Panoramica"}}
+
+    def packs(self):
+        return {"it": (json.dumps(self.PACK, ensure_ascii=False, indent=2) + "\n").encode("utf-8")}
+
+    def test_publish_writes_the_remote_packs_and_the_gate_reads_them(self):
+        self.pub(i18n_packs=self.packs())
+        p = self.pages / "releases" / "v2.0.0-beta.532" / "i18n" / "it.json"
+        self.assertEqual(json.loads(p.read_text(encoding="utf-8")), self.PACK)
+        rm.verify_published(self.pages, "v2.0.0-beta.532", i18n_langs=["it"])
+
+    def test_gate_refuses_a_missing_pack(self):
+        self.pub(i18n_packs=self.packs())
+        (self.pages / "releases" / "v2.0.0-beta.532" / "i18n" / "it.json").unlink()
+        with self.assertRaises(rm.ManifestError):
+            rm.verify_published(self.pages, "v2.0.0-beta.532", i18n_langs=["it"])
+
+    def test_gate_refuses_a_pack_that_is_not_an_object(self):
+        self.pub(i18n_packs=self.packs())
+        (self.pages / "releases" / "v2.0.0-beta.532" / "i18n" / "it.json").write_text("[1]", encoding="utf-8")
+        with self.assertRaises(rm.ManifestError):
+            rm.verify_published(self.pages, "v2.0.0-beta.532")
+
+    def test_publish_refuses_a_bad_pack_before_writing(self):
+        with self.assertRaises(rm.ManifestError):
+            self.pub(i18n_packs={"it": b"{nav:"})
+        self.assertFalse((self.pages / "channels.json").exists())
+        with self.assertRaises(rm.ManifestError):
+            self.pub(i18n_packs={"../x": b"{}"})
+
+    def test_packs_go_with_their_release(self):
+        self.pub(version="2.0.0-beta.531", i18n_packs=self.packs())
+        self.pub(version="2.0.0-beta.532", i18n_packs=self.packs())
+        self.assertFalse((self.pages / "releases" / "v2.0.0-beta.531").exists())
+        self.assertTrue((self.pages / "releases" / "v2.0.0-beta.532" / "i18n" / "it.json").is_file())
+
+    def test_remote_packs_read_from_the_commit(self):
+        # The real repository: packs.json at HEAD names it as remote.
+        import subprocess
+        head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+        got = rm.read_remote_packs(ROOT, head)
+        listed = json.loads(subprocess.run(["git", "show", f"{head}:i18n/packs.json"], cwd=ROOT, capture_output=True,
+                                           text=True, encoding="utf-8").stdout or '{"remote": []}')["remote"]
+        self.assertEqual(sorted(got), sorted(listed))
+        for lang, data in got.items():
+            self.assertIsInstance(json.loads(data.decode("utf-8")), dict, lang)
+
+    def test_a_commit_without_a_pack_list_has_no_remote_packs(self):
+        import subprocess
+        old = subprocess.run(["git", "rev-list", "--max-count=1", "HEAD", "--", "i18n/de.json"], cwd=ROOT,
+                             capture_output=True, text=True).stdout.strip()
+        first = subprocess.run(["git", "log", "--diff-filter=A", "--format=%H", "--", "i18n/packs.json"], cwd=ROOT,
+                               capture_output=True, text=True).stdout.split()
+        if first:
+            old = subprocess.run(["git", "rev-parse", first[-1] + "^"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
+        self.assertEqual(rm.read_remote_packs(ROOT, old), {})
+
+
 class NeedsUsb(unittest.TestCase):
     """needs_usb_from is the oldest version that can take the release over WiFi: running < needs_usb_from means USB."""
 

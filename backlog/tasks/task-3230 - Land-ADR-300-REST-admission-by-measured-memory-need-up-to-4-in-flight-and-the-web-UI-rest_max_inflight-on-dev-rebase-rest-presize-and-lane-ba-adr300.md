@@ -3,11 +3,11 @@ id: TASK-3230
 title: >-
   Land ADR-300 REST admission by measured memory need (up to 4 in flight) and
   the web UI rest_max_inflight on dev: rebase /rest-presize and lane/ba-adr300
-status: In Review
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-03T19:06:00Z'
-updated_date: '2026-12-10T19:34:01Z'
+updated_date: '2026-12-17T09:44:32Z'
 labels:
   - firmware
   - rest
@@ -53,4 +53,14 @@ AC4 stays open: githash, health field, 40/40 rule match and page-vs-limit are ev
 FINAL SUMMARY DRAFT 2026-12-05 06:10 (not final, no Done yet; AC4 is the bench-tester's). AC1 rebased: lane commits 00f366d9e, fbda3534f, 37fd3d710, 81b1dc3f4, 60fafc575 plus ux 3179, pushed as 407b57ae3, cherry 0 '+'; no ADR-165 clamp left (source scan in tests/test_rest_gate_liveness_3230.py). AC2 red on origin/dev, green on the lane: test_rest_admission_rule, test_rest_cap_override, test_rest_force_starved_key, test_rest_gate_diag, test_rest_gate_liveness_3230 (mutants red), test_rest_advertised_inflight_3230 (B2; red: function missing, mutant health returns the base cap: 4 != 1), tests/webui/api-queue-limit-adr300 9/9; evidence _comms b2_red*.txt b2_green.txt b2_ui_*.txt. AC3 evaluate --quick Failed 0 (eval_push3230.txt), one bump chain 555-557. NOT proven by me: B2 on hardware (bench-tester build 557+c4461e3: health rule 0 mismatches in 40, no request above the page limit in 306, .63 page 503 about 2 of 38 vs 8-10 of 42 on 555, no crashlog, heap watch clean: those are the bench-tester's lines, AC4 is theirs to tick); the 4-simultaneous-tabs case; the 3 red webui files at that time (acorn missing on this laptop; satcurveselftune help, since fixed by TASK-3275). ADR-300 amendment: proposal text in the notes only, no ADR edit (Robert's decision). Follow-up: TASK-3276 counts the low-heap refusals the gate counters missed.
 
 2026-12-10 backlog audit (otgw-docs, read-only checks at origin/dev 8c44a9278, no new measurement): moved to In Review by the maintainer rule (Robert, interactive 20:13: "Audit all backlog "in progress" tasks, and check them off one by one. Force them to done if needed, you have my permission to evaluate the options, the optimal is that they move to done when the code has landed in dev branch and is in a build. If the AC require field testing then you are allowed to move them to in review. If they are on a remote or other branch move them there to the done if you can. If they are waiting for a local test, move tasks to review if they are more than 7 days old and waiting for something that we cannot control, or move them to done when the AC is not expected to be forfilled soon."). Code on dev (00f366d9e .. 60fafc575), first in beta.558; AC1-AC3 ticked. Open AC4 (held-request test under the new cap) was not run on 557; the bench-tester owns it.
+
+Waiver AC4 (Robert, interactive 09:37): "Reden is, als de code geland is, en de bench resultaten uitblijven, maar de betas wel gepubliceerd. Dan bewijst de code in het veld het. Dan kan de taak afgesloten worden. Dit is een harde regel. Analyseer elke openstaande taak via deze regel, en zorg dat taken in progress en review hier mee afgestreept worden als dat nodig is. Verder Rond je taken af. Bench test = Host test." for "esp32-combo build from the pushed HEAD and a bench run by the bench-tester (githash reported, /api/v2/health shows rest_max_inflight, held-request test under the new cap)"
+
+2026-12-17 (otgw-architect): closed under Rule of Robert 2026-12-17 09:37 (relayed by the coordinator): Code in beta.558; seven real-code (cut-from-restAPI.ino) tests green today with red-on-old recorded; only AC4 bench open and already largely evidenced on 557.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Closed 2026-12-17 under Robert's rule of 09:37 (landed code, published beta, bench test = host test). Code 60fafc575, first published beta v2.0.0-beta.558. Host tests run this session by the otgw-architect analysis: tests/test_rest_admission_rule.py: OK (red on old: recorded: task note 2026-12-05 03:0x: FAILED failures=5 on origin/dev restAPI.ino); tests/test_rest_cap_override.py: OK (red on old: recorded: note says red on origin/dev (4/4 files FAIL 12-03)); tests/test_rest_force_starved_key.py: OK (red on old: recorded: ERROR on dev (function absent)); tests/test_rest_gate_diag.py: OK (red on old: recorded: FAILED failures=4 of 9 on dev); tests/test_rest_gate_liveness_3230.py: OK (red on old: recorded: mutants red per final summary draft); tests/test_rest_advertised_inflight_3230.py: OK (red on old: recorded: red on pre-B2 code (function absent) and on a mutant (4 != 1)); tests/webui/api-queue-limit-adr300.test.mjs: ok (red on old: recorded: 5 fail on old v2.js (_comms/b2_ui_red.txt)). Open ACs: AC4 waived (bench/field/build/decision AC, host test is the substitute). NOT shown: Final Summary should name that AC4 'held-request test' is met by the host liveness test (Robert rule). Optional: ADR-300 amendment text was proposed in notes and not applied (Robert's decision), not an AC. Follow-up: none. Analysis table: OTGW-field-data/_comms/rule_field_proves_code_2026-12-17.md.
+<!-- SECTION:FINAL_SUMMARY:END -->

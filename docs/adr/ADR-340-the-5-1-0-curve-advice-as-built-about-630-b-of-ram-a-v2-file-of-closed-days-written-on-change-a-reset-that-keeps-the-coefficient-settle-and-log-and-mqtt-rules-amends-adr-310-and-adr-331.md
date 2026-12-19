@@ -1,8 +1,8 @@
 ---
 id: "ADR-340"
 title: "The 5.1.0 curve advice as built: about 630 B of RAM, a v2 file of closed days written on change, a reset that keeps the coefficient settle, and log and MQTT rules (amends ADR-310 and ADR-331)"
-status: "Proposed"
-date: "2026-12-11"
+status: "Rejected"
+date: "2026-12-16"
 binding: false
 gate: null
 documents_shipped: false
@@ -14,6 +14,7 @@ related:
   - "ADR-101"
   - "ADR-310"
   - "ADR-331"
+  - "ADR-352"
 topics:
   - "sat"
   - "curve-advice"
@@ -44,7 +45,9 @@ format: "canonical"
 
 ## Status
 
-Proposed, 2026-12-11.
+Rejected, 2026-12-16.
+
+User Decision: Robert van den Breemen rejected this ADR on 2026-12-16, interactive in the coordinator's CLI (register entry 674), together with dropping TASK-3173. In short (a paraphrase; the register entry is cited by number and not quoted): he dropped the 7-day advice option in the form of Alex Wijn's implementation and let this ADR lapse, so it is not accepted. Nothing in this ADR is built or in force. The advice that already shipped under ADR-310 (and the advice_reset command of ADR-331) is not decided by this rejection; that is an open question to Robert.
 
 Guideline-level (ADR-080): verified by host tests on the real code of TASK-3173 and by the TASK-3173 bench run; no `evaluate.py` gate. The coordinator decided the four open choices (F1, F3, F5 and F7 of the architect's second read) on 2026-12-11. Acceptance is Robert's. Milestone 2.1.0, with TASK-3173.
 
@@ -57,6 +60,11 @@ status_history:
     changed_by: "Agent: Claude (otgw-architect)"
     reason: Initial proposal
     changed_via: adr-kit
+  - date: 2026-12-16
+    status: Rejected
+    changed_by: Robert van den Breemen
+    reason: "Robert, interactive 2026-12-16: dropped the 7-day advice option and let this ADR lapse; not accepted (register entry 674, paraphrased, not quoted)"
+    changed_via: adr-kit lifecycle
 ```
 
 ## Context

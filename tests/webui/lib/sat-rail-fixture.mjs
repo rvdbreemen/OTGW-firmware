@@ -1,4 +1,4 @@
-// TASK-3345: shared fixture of the SAT Settings rail tests: a fake device with the 73 SAT setting rows of a gas-boiler unit, the six topics the
+// TASK-3345: shared fixture of the SAT Settings rail tests: a fake device with the 74 SAT setting rows of a gas-boiler unit, the six topics the
 // rail must show (PROPOSAL section 4, option B) and a few helpers. Synthetic data only.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -12,10 +12,10 @@ const BOOL = new Set(['satsimulation', 'satweatherenable', 'satcurveselftune', '
 
 // The topics the rail shows, in order. keys: the .srow[data-key] rows of each card in the order the card shows them (gas source, location known).
 export const TOPICS = [
-  { id: 'system', short: 'System', title: 'System & boiler', count: 14, cards: [
+  { id: 'system', short: 'System', title: 'System & boiler', count: 15, cards: [
     ['Your system', ['satsystem', 'satsource', 'satmanufacturer', 'satheatingmode']],
     ['Boiler data', ['satboilerratedkw', 'satboilerefficiency', 'satminconsumption', 'satmaxconsumption', 'satboilercapacity', 'satdhwcapacity',
-      'satmaxsetpoint', 'satminpressure', 'satmaxpressure', 'satmaxpressdrop']]] },
+      'satmaxsetpoint', 'satminstartsetpoint', 'satminpressure', 'satmaxpressure', 'satmaxpressdrop']]] },
   { id: 'rooms', short: 'Rooms', title: 'Rooms & sensors', count: 15, cards: [
     ['Room temperature', ['satroomsource', 'satexternaltemp', 'satsensormaxage']],
     ['Averaged room sensors', ['satmultiarea', 'satmultiareacount', 'satsensorarea0', 'satareaweight0', 'satsensorarea1', 'satareaweight1',

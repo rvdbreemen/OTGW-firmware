@@ -80,7 +80,7 @@ class HelpMatchesDialog(unittest.TestCase):
         self.assertIn("you choose in a dialog", self.help)
 
     def test_the_i18n_copies_are_the_same_string(self):
-        for lang in ("nl", "de", "el"):
+        for lang in ("nl", "de", "el", "it"):
             pack = json.loads((I18N / f"{lang}.json").read_text(encoding="utf-8"))
             found = []
 

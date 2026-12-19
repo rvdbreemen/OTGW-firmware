@@ -3,11 +3,11 @@ id: TASK-3254
 title: >-
   sat/status and MQTT: outside_src (sensor / weather / none), read-only display
   field
-status: In Review
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-04T14:09:00Z'
-updated_date: '2026-12-07T08:48:40Z'
+updated_date: '2026-12-17T09:47:08Z'
 labels:
   - should-have
 milestone: 2.0.0
@@ -49,10 +49,12 @@ NAMED LIMITATION (n=1, bench-tester finding, accepted by the coordinator 2026-12
 2026-12-05 otgw-docs: milestone set to 2.0.0 as should-have, NOT a stable blocker. Robert, interactive, after 09:08 (relayed by the coordinator), option chosen verbatim: "Ja, naar 2.0.0 als should-have (Recommended)".
 
 2026-12-07 otgw-docs: reopened from Done to In Review on Robert's interactive choice 'Heropen naar In Review' (09:3x, relayed by the coordinator 09:42, no DM id). Open point: AC6 (sensor on a unit with a real MsgID 27) was shown only via POST externaloutdoor on .63, a real MsgID 27 frame was NOT shown; no waiver quotes Robert on that gap; a stale retained topic after boot (n=1) is not explained (source: OTGW-field-data/_comms/backlog_close_review_2026-12-07.md).
+
+2026-12-17 (otgw-architect): closed under Rule of Robert 2026-12-17 09:37 (relayed by the coordinator): All 6 ACs ticked; reopened only for AC6 real MsgID 27 frame and an n=1 stale retained topic after boot; test_ot27_is_sensor runs real SATcontrol.ino with the OT 27 source, red 5F+1E on old, green 6/6; code in beta.558.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
-Triage 2026-12-06 (coordinator, read-only analyst then skeptic, both against origin/dev e4f3ec5d5). Evidence: V: bb411f001 and b369c9d62 on origin/dev, first in v2.0.0-beta.558; all 6 ACs ticked (opened task file). Commits: bb411f001, b369c9d62. Earliest beta tag: v2.0.0-beta.558. Reason: All ACs ticked with evidence and code is merged in a beta; follow-up lives in TASK-3267. Closed on the maintainer instruction (Robert, typed 2026-12-06: "Check each task, if they have the code merge or build in a beta. Then move the task to done. Only, and ONLY if you need external validation using fielddata, and you have te be really sure, you should leave the task and move it to review colom.") Not verified in this triage: any AC left unticked in the task was not re-run here; see the task notes.
+Closed 2026-12-17 under Robert's rule of 09:37 (landed code, published beta, bench test = host test). Code bb411f001 (own firmware change; 0024b1517 is the TASK-3249 web consumer, same beta), first published beta v2.0.0-beta.558. Host tests run this session by the otgw-architect analysis: tests/test_sat_outside_src_3254.py: Ran 6 tests in 38.752s / OK (red on old: shown: parent bb411f001^ + test from fix commit: Ran 6 tests, FAILED (failures=5, errors=1)). Open ACs: none. NOT shown: Stale retained sat/outside_src after boot (n=1, cause not established) is a documented limitation in docs/api/MQTT.md and in TASK-3267 per notes; no host test models a retained value from a previous boot. Coordinator should confirm that limitation is accepted. Follow-up: none. Analysis table: OTGW-field-data/_comms/rule_field_proves_code_2026-12-17.md.
 <!-- SECTION:FINAL_SUMMARY:END -->

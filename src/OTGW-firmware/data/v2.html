@@ -54,6 +54,7 @@
       <li><a href="#" lang="nl" data-lang="nl"><span class="flag flag-nl" aria-hidden="true"></span><span class="nm">Nederlands</span><span class="code">NL</span></a></li>
       <li><a href="#" lang="de" data-lang="de"><span class="flag flag-de" aria-hidden="true"></span><span class="nm">Deutsch</span><span class="code">DE</span></a></li>
       <li><a href="#" lang="el" data-lang="el"><span class="flag flag-gr" aria-hidden="true"></span><span class="nm">Ελληνικά</span><span class="code">EL</span></a></li>
+      <li><a href="#" lang="it" data-lang="it" data-remote="1"><span class="flag flag-it" aria-hidden="true"></span><span class="nm">Italiano</span><span class="net" data-i18n="lang.online">online</span><span class="code">IT</span></a></li>
     </ul>
   </details>
   <!-- TASK-1830: Light/Dark segmented switch, as on the OTGW site (role=group, aria-pressed per button); applyTheme() sets the state -->
@@ -235,13 +236,15 @@
         <rect class="rad-bar" x="716" y="206" width="16" height="100" rx="8"/>
       </g>
       <!-- TASK-1893: room readout clear of the flow pipe corner (x=560, y=170), laid out like OUTSIDE:
-           value with the setpoint beside it, the ROOM tag under the value -->
+           value, the ROOM tag under it. TASK-3520: the setpoint line (aRoomSet) has its own row under the tag at x=0, with the
+           whole 220 units to the schematic edge (x=800): beside the value only 120 were left and 'set 20.5° (thermostat 20.5°)'
+           is 148 (en) to 216 (nl, with the injected mark) units wide; aRoomSub moved one row down -->
       <g transform="translate(580,122)">
         <path class="house" d="M0,10 L13,-3 L26,10 V28 H0 Z"/>
         <text class="label-big" x="36" y="13" id="aRoom">—</text>
-        <text class="label-sub" x="100" y="13" id="aRoomSet"></text>
         <text class="label-tag" x="36" y="28" id="aRoomTag" data-i18n="h_home.svg_room">ROOM</text>
-        <text class="label-sub" x="0" y="46" id="aRoomSub"></text>
+        <text class="label-sub" x="0" y="46" id="aRoomSet"></text>
+        <text class="label-sub" x="0" y="62" id="aRoomSub"></text>
       </g>
 
       <!-- emitter label (TASK-1392: neutral, the emitters may be radiators or floor heating); TASK-1893: centred under the
@@ -922,12 +925,18 @@
     <div class="srow"><span class="slbl"><span class="shint" data-i18n-skip>© 2021-2026 Robert van den Breemen · GPL-3.0</span></span></div>
   </div>
   <div class="adv-card" id="setCredits">
-    <h3 data-i18n="h_set.about_credits">Built on</h3>
+    <h3 data-i18n="h_set.about_otgw">OTGW makers</h3>
     <div class="srow"><span class="slbl"><b data-i18n-skip>Schelte Bron</b><span class="shint"><span data-i18n="h_set.about_schelte">Designed the</span> <a href="https://otgw.tclcode.com/" target="_blank" rel="noopener" data-i18n-skip>OpenTherm Gateway</a> <span data-i18n="h_set.about_schelte2">and its PIC firmware.</span></span></span></div>
+    <!-- TASK-3461 (Robert, 2026-12-16): Tim ranks high as the hardware designer, directly under Schelte Bron. -->
+    <div class="srow"><span class="slbl"><b data-i18n-skip>Tim Steele (tjfs)</b><span class="shint" data-i18n="h_set.about_tim">Designed the hardware of the OTGW Classic board from Nodo Shop and the OTGW32 PCB.</span></span></div>
     <div class="srow"><span class="slbl"><b data-i18n-skip>George Ntellas (Sergeant D)</b><span class="shint" data-i18n="h_set.about_george">Designed the SAT algorithm.</span><span class="shint" data-i18n="h_set.about_george_code">The SAT code in this firmware was written by Robert van den Breemen, Claude and George Ntellas.</span></span></div>
     <div class="srow"><span class="slbl"><b data-i18n-skip>Alex (Alexwijn)</b><span class="shint"><span data-i18n="h_set.about_alex">Developed the original</span> <a href="https://github.com/Alexwijn/SAT" target="_blank" rel="noopener" data-i18n="h_set.about_alex_link">SAT component for Home Assistant</a><span data-i18n="h_set.about_alex2">, which the SAT controller in 2.0 is ported from.</span></span></span></div>
     <div class="srow"><span class="slbl"><b data-i18n-skip>Nodo Shop</b><span class="shint"><span data-i18n="h_set.about_nodo">Sells the</span> <a href="https://www.nodo-shop.nl/" target="_blank" rel="noopener" data-i18n="h_set.about_nodo_link">OpenTherm Gateway kit</a>.</span></span></div>
     <div class="srow"><span class="slbl"><b data-i18n-skip>Ihor Melnyk</b><span class="shint" data-i18n="h_set.about_ihor">Wrote the OpenTherm library used for OT-Direct.</span></span></div>
+  </div>
+  <!-- TASK-3461: the other software we build upon, not specifically OTGW but important enough to mention. -->
+  <div class="adv-card" id="setLibs">
+    <h3 data-i18n="h_set.about_software">Software we build upon</h3>
     <div class="srow"><span class="slbl"><b data-i18n-skip>Bert Melis</b><span class="shint" data-i18n="h_set.about_bert">Wrote espMqttClient, the MQTT client.</span></span></div>
     <div class="srow"><span class="slbl"><b data-i18n-skip>Jens Fleischer</b><span class="shint" data-i18n="h_set.about_jens">Wrote FSexplorer, the file explorer.</span></span></div>
     <div class="srow"><span class="slbl"><b data-i18n-skip>RobR</b><span class="shint" data-i18n="h_set.about_robr">Wrote the S0 pulse counter.</span></span></div>

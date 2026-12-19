@@ -51,7 +51,7 @@ for (const state of Object.keys(STATES)) {
   });
 }
 
-for (const lang of ['nl', 'de', 'el']) {
+for (const lang of ['nl', 'de', 'el', 'it']) {
   test(`L6 ${lang}, not set, 320 px: the label stays at most 80 px, no overflow`, { skip }, async () => {
     const h = await open('unset', lang, 320);
     try {

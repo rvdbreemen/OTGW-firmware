@@ -43,7 +43,7 @@ function extractFunction(src, name) {
   throw new Error('unbalanced braces in ' + name);
 }
 
-const NAMES = ['locNum', 'locOptedOut', 'locPost', 'locReadBack', 'locSave', 'locOptOut'];
+const NAMES = ['locNum', 'locKey', 'locOptedOut', 'locPost', 'locReadBack', 'locSave', 'locOptOut'];
 const CODE = NAMES.map(n => extractFunction(SRC, n)).join('\n') + '\nreturn { locSave: locSave, locOptOut: locOptOut };';
 const make = new Function('setData', 'APIGW', 'fetch', CODE);
 

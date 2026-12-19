@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.ino
-**  Version  : v2.0.0-beta.635
+**  Version  : v2.0.0-beta.673
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -253,11 +253,37 @@ static bool probeProImu()
 static void applyResolvedComboPins()
 {
   Wire.end();                                    // core 3.x: no silent re-pin
-  Wire.begin(activeI2cSda(), activeI2cScl());
+  if (boardHasI2cBus()) Wire.begin(activeI2cSda(), activeI2cScl());   // TASK-3531: never -1 (reuses the OT lines)
   reinitLedDriver();
   initOLED();                                    // re-probe 0x3C, re-pin button
 }
 #endif // HAS_RUNTIME_HW_DETECT
+
+// TASK-3531, reworked in TASK-3537: the persisted board mode, mirrored in RTC memory so setup() knows it before
+// LittleFS and readSettings(). The early Pro IMU probe (GPIO 11/12) and the 0x26 disarm (GPIO 35/36) run before the
+// settings are read; on a DIYLESS board (boardmode 4) those pins are the OpenTherm shield lines, so a hint of 4 skips
+// them. A stale hint is safe: after readSettings() setup() runs the skipped steps when the real mode is not 4.
+// 0xFF = no hint (power-on, or no record yet): the early block then runs once, as it did before TASK-3531.
+// NOT NVS: the first version (Preferences.begin("otgw-board") at the top of setup()) kept an OTGW32 off the network on
+// the bench (.76, beta.655: silent, no AP, no panic; the same build without that early open boots). An early flash
+// access has hung setup() before (TASK-1919, see LittleFS.begin() below), so the boot path has no flash access here:
+// RTC_NOINIT keeps its content over a software, panic and watchdog reset and is garbage after power-on, hence the
+// magic word (pattern of g_rtcRebootReason, helperStuff.ino). ADR-239: the record is outside the first 32 bytes of RTC
+// slow memory (scripts/check_rtc_layout.py). Pinned by tests/test_board_hint_no_nvs_3537.py.
+// [board-hint:begin]
+#define BOARD_HINT_MAGIC 0x42484E54UL   // "BHNT"
+struct BoardHintRtc { uint32_t magic; uint8_t mode; };
+static RTC_NOINIT_ATTR BoardHintRtc g_rtcBoardHint;
+uint8_t bootBoardModeHint() {
+  if (g_rtcBoardHint.magic != BOARD_HINT_MAGIC || g_rtcBoardHint.mode > 4) return 0xFF;
+  return g_rtcBoardHint.mode;
+}
+void storeBoardModeHint(uint8_t mode) {
+  if (mode > 4) { g_rtcBoardHint.magic = 0; return; }   // not a board mode: no hint
+  g_rtcBoardHint.mode = mode;
+  g_rtcBoardHint.magic = BOARD_HINT_MAGIC;
+}
+// [board-hint:end]
 
 //=====================================================================
 void setup() {
@@ -301,7 +327,11 @@ void setup() {
   // so the live probe is self-sufficient; a cached/forced iBoardMode override is
   // applied after readSettings() via the re-pin below. activeI2c*() then resolves
   // to the Pro bus when a Pro is found.
-  state.hw.bClassicPro = probeProImu();
+  // TASK-3531: not with a DIYLESS hint: there 11 is the Slave shield out and 35/36 the Master shield lines.
+  const bool earlyI2c = (bootBoardModeHint() != 4);
+  if (earlyI2c) state.hw.bClassicPro = isLolinModule() && probeProImu();   // TASK-3528: only a LOLIN can be a Pro; no probe on 11/12 elsewhere
+#else
+  const bool earlyI2c = true;
 #endif
 
   // I2C must be on the board's pins BEFORE the watchdog-disarm below. On the
@@ -313,9 +343,11 @@ void setup() {
   // resolves to the CLASSIC (or Pro, per the probe above) pins — exactly where a
   // real 0x26 lives; on an OTGW32 those pins float and the disarm is a NACKed
   // no-op. Fixed boards: PIN_I2C_SDA/SCL.
-  Wire.begin(activeI2cSda(), activeI2cScl());
-  WatchDogEnabled(0); // turn off watchdog
-  readExtWatchdogResetFlag();   // TASK-1904: before the first feed clears it, and before the reboot log
+  if (earlyI2c) {
+    Wire.begin(activeI2cSda(), activeI2cScl());
+    WatchDogEnabled(0); // turn off watchdog
+    readExtWatchdogResetFlag();   // TASK-1904: before the first feed clears it, and before the reboot log
+  }
 
   SetupDebugln(F("\r\n[OTGW firmware - Nodoshop version]\r\n"));
   SetupDebugf(PSTR("Booting....[%s]\r\n\r\n"), _VERSION);
@@ -375,8 +407,20 @@ void setup() {
   // than the pre-settings Classic default that the 0x26 disarm above used.
   // Re-pin I2C so the OLED below comes up on the right bus. ESP32 core 3.x
   // does not silently re-pin on a second begin(); end() first.
+  // TASK-3531: a DIYLESS hint skipped the Pro probe and the 0x26 disarm above. When the settings say the board is not
+  // DIYLESS (stale hint), run them now on the same pre-detection Classic bus, still before the WiFi portal and the
+  // reboot log. Then mirror the real mode for the next boot, and never begin I2C on a board without a bus.
+  if (!earlyI2c && settings.iBoardMode != 4) {
+    state.hw.bClassicPro = isLolinModule() && probeProImu();
+    const BoardProfile& pre = boardProfileAt(state.hw.bClassicPro ? COMBO_MAP_CLASSIC_PRO : COMBO_MAP_CLASSIC);
+    Wire.end();
+    Wire.begin(pre.i2cSda, pre.i2cScl);
+    WatchDogEnabled(0);
+    readExtWatchdogResetFlag();
+  }
+  storeBoardModeHint(settings.iBoardMode);
   Wire.end();
-  Wire.begin(activeI2cSda(), activeI2cScl());
+  if (boardHasI2cBus()) Wire.begin(activeI2cSda(), activeI2cScl());
 
   // Tear down UART0 (opened by the OTGWSerial global ctor) BEFORE the WiFi
   // portal: on an OTGW32 the PIC-RX pin floats and an RX interrupt storm can
@@ -418,7 +462,43 @@ void setup() {
   // and stuck OTDirect); it re-detects each boot and defaults to OTGW32 when no
   // live PIC + no live OT bus (bench / non-production).
 #if HAS_RUNTIME_HW_DETECT
-  if (settings.iBoardMode == 2) {
+  if (settings.iBoardMode == 4) {
+    // DIYLESS shields on a LOLIN S3 Mini (ADR-357 item 4, TASK-3524). Same recovery as forced OT-Direct below
+    // (TASK-1031): a PIC that answers means a Classic, so correct to Classic and persist. A module that is not
+    // a LOLIN S3 Mini by eFuse (or an S3 Mini Pro by its IMU) never gets the DIYLESS OT lines driven: back to
+    // auto, persisted, so the next boot runs the normal detection.
+    // TASK-3531: the DIYLESS hint skipped the early Pro probe; run it once here, before the OT engine drives the lines.
+    if (!earlyI2c) state.hw.bClassicPro = isLolinModule() && probeProImu();
+    OTGWSerial.begin(9600, SERIAL_8N1, PIN_PIC_RX, PIN_PIC_TX);
+    // The DIYLESS profile has no PIC; the recovery probe resets one on the Classic it may really be. TASK-3531 (Codex
+    // P2): on an S3 Mini Pro that reset is GPIO40 (GPIO12 is its I2C SDA), and the binding stays for the rest of the boot.
+    OTGWSerial.setResetPin(state.hw.bClassicPro ? PIN_CLASSIC_PRO_PIC_RST : PIN_PIC_RST);
+    detectPIC();
+    if (isPICEnabled()) {
+      settings.iBoardMode = state.hw.bClassicPro ? 3 : 1;
+      writeSettings(false);
+      storeBoardModeHint(settings.iBoardMode);
+      SetupDebugf(PSTR("Board mode: DIYLESS selected but a live PIC was found -> correcting to Classic %s (iBoardMode=%d)\r\n"),
+                  state.hw.bClassicPro ? "S3 Mini Pro" : "S3 Mini", (int)settings.iBoardMode);
+    } else if (!isDiylessModulePossible()) {
+      char model[24];
+      platformModuleName(model, sizeof(model));
+      settings.iBoardMode = 0;
+      writeSettings(false);
+      storeBoardModeHint(0);
+      SetupDebugf(PSTR("Board mode: DIYLESS selected but the module is %s%s, not a LOLIN S3 Mini -> back to auto, restarting\r\n"),
+                  model, state.hw.bClassicPro ? " with the S3 Mini Pro IMU" : "");
+      // TASK-3531: no OT interface was started and UART0 is open on a pin that may float (ADR-125). Close it and
+      // restart, so the auto detection of the next boot picks the real board at once.
+      OTGWSerial.end();
+      doRestart("DIYLESS board mode on a module that is not a LOLIN S3 Mini: back to auto");
+    } else {
+      OTGWSerial.end();          // tear down UART0 before OT-Direct (ADR-125)
+      state.hw.bDiyless = true;  // TASK-3531: identity slug diyless-s3mini (ADR-357 decision 6)
+      initOTDirect();
+      SetupDebugln(F("Board mode: DIYLESS shields on LOLIN S3 Mini (no PIC found, OT-Direct on the DIYLESS pins)"));
+    }
+  } else if (settings.iBoardMode == 2) {
     // Forced OT-Direct. TASK-1031 recovery probe: since auto no longer persists 2
     // (a no-PIC auto result stays iBoardMode=0), a persisted 2 is either a
     // deliberate user force OR a legacy value stuck by the old auto-persist on a
@@ -688,10 +768,11 @@ static void statusPixelTick() {
   platformPixelWrite(statusPixelPin, statusPixelRgbOrder, r, g, b);
 }
 
-// Called once from setup() before startWiFi(). Only a LOLIN has in-package
-// PSRAM; the OTGW32 module has none, so the pixel stays off there.
+// Called once from setup() before startWiFi(). Only a LOLIN module drives the
+// pixel; on an OTGW32 GPIO47 is the bypass relay (TASK-3528: by eFuse, an N8R2
+// OTGW32 has PSRAM too).
 void startStatusPixel() {
-  if (!psramFound()) return;
+  if (!isLolinModule()) return;
 #if HAS_RUNTIME_HW_DETECT
   const bool pro = state.hw.bClassicPro;
 #else
@@ -733,15 +814,21 @@ static bool _led_state[2] = { false, false };  // index 0=LED1, 1=LED2
 static bool _ledsInitDone = false;
 
 static inline uint8_t _ledIdx(uint8_t led) { return (led == LED2) ? 1 : 0; }
+// TASK-3531: a board profile without status LEDs (DIYLESS) has led1/led2 = -1, which reaches these helpers as 255.
+static inline bool _ledPinValid(uint8_t led) { return led <= 48; }
 
 static void _ensureLEDsInit() {
   if (_ledsInitDone) return;
-  ledcAttachChannel(LED1, LED_FREQ_HZ, LED_RESOLUTION, LED1_LEDC_CHANNEL);
-  ledcOutputInvert(LED1, true);   // active LOW → invert PWM
-  ledcWrite(LED1, 0);
-  ledcAttachChannel(LED2, LED_FREQ_HZ, LED_RESOLUTION, LED2_LEDC_CHANNEL);
-  ledcOutputInvert(LED2, true);
-  ledcWrite(LED2, 0);
+  if (_ledPinValid(LED1)) {
+    ledcAttachChannel(LED1, LED_FREQ_HZ, LED_RESOLUTION, LED1_LEDC_CHANNEL);
+    ledcOutputInvert(LED1, true);   // active LOW → invert PWM
+    ledcWrite(LED1, 0);
+  }
+  if (_ledPinValid(LED2)) {
+    ledcAttachChannel(LED2, LED_FREQ_HZ, LED_RESOLUTION, LED2_LEDC_CHANNEL);
+    ledcOutputInvert(LED2, true);
+    ledcWrite(LED2, 0);
+  }
   _ledsInitDone = true;
 }
 
@@ -765,6 +852,7 @@ void reinitLedDriver() {
 
 void setLed(uint8_t led, uint8_t status) {
   _ensureLEDsInit();
+  if (!_ledPinValid(led)) return;
   bool on = (status == ON);
   _led_state[_ledIdx(led)] = on;
   ledcWrite(led, on ? LED_BRIGHTNESS : 0);
@@ -772,6 +860,7 @@ void setLed(uint8_t led, uint8_t status) {
 
 void blinkLEDnow(uint8_t led) {
   _ensureLEDsInit();
+  if (!_ledPinValid(led)) return;
   if (settings.bLEDblink) {
     bool on = !_led_state[_ledIdx(led)];
     _led_state[_ledIdx(led)] = on;
@@ -831,6 +920,7 @@ void doTaskEvery1s(){
   state.uptime.iSeconds = platformUptimeSeconds();   // TASK-1449 (1.x TASK-1289): from the boot clock, not counted per tick
   sampleHeapWatermark();   // TASK-934: 1 Hz maxBlock min-watermark + histogram
   graphHistoryTick();      // TASK-1296: Monitor graph history slot (30 s, or 120 s with PSRAM)
+  serviceRBPFlagsRepublish(); // TASK-3580: cached ID 6 values after its discovery config / a republish-all
 
   // LED status indicators (evaluated every 1s):
   //   No WiFi          → LED2 blinks 1x/s, LED1 off
@@ -1038,9 +1128,9 @@ void doTaskMinuteChanged(){
         && !isDiscoveryVerificationActive()   // do not move the target under a manual verify
         && countPendingDiscoveryIds() == 0    // a drip is already draining; do not restart it
         && discoveryDripHeapHealthy()) {
-      markAllMQTTConfigPending();
+      markSeenMQTTConfigPending();   // TASK-3579 (GH #711): only IDs this bus carried, as JIT would
       state.discovery.iLastDailyHealEpoch = (uint32_t)time(nullptr);
-      DebugTln(F("[ADR-170] daily discovery re-announce: all configs queued for drip"));
+      DebugTln(F("[ADR-170] daily discovery re-announce: bus-seen configs queued for drip"));
     }
   }
 

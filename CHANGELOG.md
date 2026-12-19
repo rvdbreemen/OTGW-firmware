@@ -5,6 +5,103 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+Everything on dev after the public beta.642, up to the dev banner beta.671 (builds beta.643 to beta.671 were not public). Notes draft: `docs/releases/RELEASE_NOTES_2.0.0-beta.next-draft.md`.
+
+### Added
+- Setting "HA force_update" (default off): adds `force_update: true` to the Home Assistant discovery configs of the room (ID 24) and outside (ID 27) temperature sensors. Meant for Home Assistant consumers outside this firmware (TASK-3581).
+- SAT self-tune step history, diagnostics only: REST `/api/v2/sat` `curve_tune.steps`, MQTT `sat/curve_tune/steps/{count,run,sign_flips,history,confidence}`, log lines SATTUNES and SATTUNEC (TASK-3508, TASK-3518).
+- The board-mode setting is "Hardware board" with an option for DIYLESS shields on a LOLIN S3 Mini (value 4); the unit then reports hardware type `diyless-s3mini` (TASK-3525, TASK-3524, TASK-3523, TASK-3531).
+- Italian web UI, fetched from GitHub Pages after you pick it in the language menu; machine translated (TASK-3565, TASK-3566).
+- Device info shows `chip_model` and `chip_model_est` from the chip's eFuse (TASK-3521, TASK-3528).
+
+### Changed
+- SAT lifts the control setpoint to the pre-flame floor (the higher of the cold setpoint and the minimum start setpoint, capped at the maximum setpoint) in the no-return start-up window before the flame (TASK-3563).
+- The daily discovery heal announces only OpenTherm IDs seen on the bus (TASK-3579).
+- The thermostat flags (ID 6) are republished about 5 seconds after their discovery config and after every republish-all (TASK-3580).
+- The T/R and B/A pairing survives a PIC answer line between the two frames (TASK-3578).
+- The firmware's own PR= polling pauses while a client is connected on port 25238 (TASK-3584).
+- Board detection reads the module type from the eFuse instead of using extra memory as the sign of a LOLIN (TASK-3528).
+- The board-mode hint is kept in RTC memory and no flash is touched on the boot path (TASK-3537).
+- Web UI fonts load from the OTGW site with system fonts as fallback (TASK-3570); Settings > System hides the raw location rows (TASK-3484); the Monitor OT support grid prints the message ID on every cell (TASK-3488); the Home schematic puts the setpoint line on its own row (TASK-3520).
+- The legacy PIC 4.3 hex image is removed from the file system image (TASK-3568).
+- Every beta body tells units on beta.504 or older to do the one-time USB step first (TASK-3573).
+
+### Fixed
+- PIC boot commands such as C2= and H2= are no longer skipped as invalid (TASK-3480).
+- A PS=1 summary field outside the f8.8 range is rejected instead of overrunning a buffer (TASK-3114).
+
+### Internal
+- No change in behaviour, code or tests: TASK-3513, TASK-3514, TASK-3517, TASK-3509, TASK-3515, TASK-3529, TASK-3530, TASK-3538, TASK-3572.
+- Task files, notes, closures and documents only: TASK-1740, TASK-3215, TASK-3482, TASK-1984, TASK-2002, TASK-3170, TASK-3291, TASK-3388, TASK-3450, TASK-3483, TASK-3499, TASK-3500, TASK-3507, TASK-3510, TASK-3511, TASK-3512, TASK-3519, TASK-3526, TASK-3534, TASK-3567, TASK-3574, TASK-3575, TASK-3588.
+- Renumbered: the self-tune confidence commit names TASK-3516, now TASK-3518; TASK-3516 itself (upload schedule) has no commit on dev in this range.
+- 1.x line only (shipped in v1.8.0-beta.1): TASK-3222, TASK-3444, TASK-3474, TASK-3475, TASK-3476, TASK-3477, TASK-3577, TASK-3478.
+- New or follow-up tasks, nothing built yet: TASK-3522, TASK-3536, TASK-3560, TASK-3561, TASK-3562, TASK-3569, TASK-3571.
+
+### Known issues
+- Nothing in this range was run on a real boiler; the SAT start-up floor has host tests only.
+- The DIYLESS option, the eFuse module detection and the unit start after TASK-3537 are not tried on real hardware yet.
+- A board without extra memory can answer HTTP 503 for about half of a burst of requests although it reported it could take 4 at once (TASK-3506, open).
+- OT-Direct, gateway mode: a thermostat that never asks for or writes ID 56 or ID 57 and leaves no free slot never passes SW= or SH= to the boiler (one tester report, TASK-3569); Data-IDs the thermostat never asks, such as ID 18 and ID 26, can stay empty (TASK-3560); a slave reply can be dropped when the loop runs within 500 microseconds of sending it, found by code review only (TASK-3536).
+
+## [2.0.0-beta.642] - 2026-12-17
+
+Builds in this beta: beta.642 (previous public beta: beta.641). Full notes: `docs/releases/RELEASE_NOTES_2.0.0-beta.642.md`.
+
+### Changed
+- SAT: the "Minimum start setpoint" now also applies in three pre-flame situations that had no start value: PWM idle without a flow temperature, the PWM ON phase with overshoot protection off, and continuous mode with overshoot protection off. Before the flame lights SAT sends the higher of the cold setpoint and the minimum start setpoint there; the floor ends at flame-on. The two start-up situations after boot with an unknown return temperature are unchanged (TASK-3269).
+
+### Internal
+- Notes, checks, tests, scripts, decision records and task closures without a change in behaviour (since beta.641: 40 commits, 39 of them without a change in firmware behaviour; the one source file that changed apart from the version banner is SATcontrol.ino).
+
+### Known issues
+- The SAT change was proven by host tests and one 60 minute bench run, not by a unit in the field and not on a real boiler.
+- On that bench run the first SAT status request got one brief HTTP 503 and the counter of lost upload data cuts rose from 0 to 7; the cause of both is not established.
+- A board without extra memory can answer HTTP 503 for about half of a burst of requests although it reported it could take 4 at once (TASK-3506, open).
+- The known issues of beta.641 stay open, see its notes.
+
+## [2.0.0-beta.641] - 2026-12-17
+
+Builds in this beta: beta.641 (previous public beta: beta.637). Full notes: `docs/releases/RELEASE_NOTES_2.0.0-beta.641.md`.
+
+### Added
+- SAT: new setting "Minimum start setpoint" (10 to 80 degrees C, default 22; REST `min_start_setpoint`, MQTT `sat/min_start_setpoint`). It sets a lowest start setpoint for SAT and applies only until the flame lights (TASK-3269).
+
+### Changed
+- SAT: the end-of-cycle overshoot check no longer counts the seconds in which heating is switched off (cold cutoff, summer simmer, valves closed) (TASK-3311).
+- With uploading on and extra memory present, the data waiting to be uploaded sits in one buffer instead of two; what is uploaded and how often stays the same (TASK-3217).
+
+### Internal
+- TASK-3429: a prerelease-only debug route for the memory bench and a health field for the largest free memory block. Internal only, not in the release notes.
+- Notes, checks and task records without a change in behaviour: 8 task ids (TASK-3416, TASK-1740, TASK-3210, TASK-3299, TASK-3299.1, TASK-3490, TASK-3491, TASK-3492).
+
+### Known issues
+- On units without extra memory the lowest free memory seen since boot was very low once; under investigation.
+- The SAT changes were not run on a real boiler (host tests and a simulation soak only).
+- The known issues of beta.637 stay open, see its notes.
+
+## [2.0.0-beta.637] - 2026-12-16
+
+Builds in this beta: beta.637 (previous public beta: beta.636; beta.638 builds are not public). Full notes: `docs/releases/RELEASE_NOTES_2.0.0-beta.637.md`.
+
+### Changed
+- SAT: while SAT is on and the boiler reports a fault, SAT pauses PWM and sends the configured maximum modulation (MM) together with CS=10 and CH=0; before, the PWM state was left as it was. The pause ends at the first control pass after the fault bit is gone (TASK-3386).
+
+### Known issues
+- The fault scenarios of this change have host tests but were not run on hardware with a real boiler fault (waived by the maintainer).
+- The known issues of beta.636 stay open, see its notes.
+
+## [2.0.0-beta.636] - 2026-12-16
+
+Builds in this beta: beta.636 (previous public beta: beta.635). Full notes: `docs/releases/RELEASE_NOTES_2.0.0-beta.636.md`.
+
+### Changed
+- The Credits page splits the card "Built on" into two cards. "OTGW makers" lists Schelte Bron, Tim Steele (tjfs), George Ntellas (Sergeant D), Alex Wijn (Alexwijn), Nodo Shop and Ihor Melnyk, in that order. "Software we build upon" lists Bert Melis, Jens Fleischer, RobR and the line about the open-source libraries. The text key `about_credits` is replaced by `about_otgw`, `about_software` and `about_tim` in the built-in English text and the nl, de and el packs. The Greek wording has not been reviewed by a native speaker (TASK-3461).
+
+### Known issues
+- Five brief uploads to the remote service failed on a bench unit running beta.635; each one recovered and the unit counted no dropped or evicted data. Cause unknown.
+- Updating from beta.629 to beta.635 with the GitHub option on the update page can stop after the restart with the web files not installed (the page says the unit is busy, HTTP 503). A web-files-only update recovered the unit; the zip route works. Under investigation, one run each so far. Not a change made in beta.636.
+- One tester reported that updating from beta.629 with the GitHub option stopped on the first step of the update page and needed a power cycle; the zip route worked for them. Not reproduced on our bench yet.
+
 ## [2.0.0-beta.635] - 2026-12-16
 
 Builds in this beta: beta.630 to beta.635 (previous public beta: beta.629, whose block was not rolled up; its items are in this block). Full notes: `docs/releases/RELEASE_NOTES_2.0.0-beta.635.md`.
@@ -1558,7 +1655,11 @@ Legacy release. See git history for details.
 
 Legacy releases. See git history for details.
 
-[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.635...HEAD
+[Unreleased]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.642...HEAD
+[2.0.0-beta.642]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.641...v2.0.0-beta.642
+[2.0.0-beta.641]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.637...v2.0.0-beta.641
+[2.0.0-beta.637]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.636...v2.0.0-beta.637
+[2.0.0-beta.636]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.635...v2.0.0-beta.636
 [2.0.0-beta.584]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.581...v2.0.0-beta.584
 [2.0.0-beta.581]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.574...v2.0.0-beta.581
 [2.0.0-beta.574]: https://github.com/rvdbreemen/OTGW-firmware/compare/v2.0.0-beta.558...v2.0.0-beta.574

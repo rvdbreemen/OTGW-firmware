@@ -4064,5 +4064,235 @@
     "related_bugs": [],
     "occurrences": 1,
     "last_seen": "2026-11-16T20:48:52.786635Z"
+  },
+  {
+    "id": "bug-8668",
+    "timestamp": "2026-12-17T00:00:00Z",
+    "error_message": "build.sh: 'Failed to install Python dependencies into penv' then CERTIFICATE_VERIFY_FAILED downloading esp32-3.3.5.tar.xz",
+    "file": "(environment) /root/.platformio/penv",
+    "root_cause": "Cloud proxy returns 403 for the github archive of platformio-core; penv_setup.py overrides CA env vars with the penv certifi bundle that lacks the proxy CA",
+    "fix": "uv pip install platformio==6.1.18 + python_deps from PyPI into the penv; append /root/.ccr/ca-bundle.crt to penv certifi cacert.pem",
+    "tags": [
+      "build",
+      "platformio",
+      "pioarduino",
+      "proxy",
+      "tls",
+      "cloud"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-17T00:00:00Z"
+  },
+  {
+    "id": "bug-8669",
+    "timestamp": "2026-12-17T19:30:00Z",
+    "error_message": "step history restored after reboot with sign_flips 0 and last_sign 0 (test_file_round_trip_at_the_limits)",
+    "file": "src/OTGW-firmware/SATcontrol.ino",
+    "root_cause": "satTuneJsonNum() built the search pattern in char pat[12]; \"sign_flips\": is 13 chars and \"last_sign\": 12, so snprintf cut the pattern and atof read the wrong text",
+    "fix": "pat[16] (TASK-3508); keys of the window and advice files are short, so their results are unchanged",
+    "tags": [
+      "sat",
+      "self-tune",
+      "json",
+      "truncation",
+      "TASK-3508"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-17T19:30:00Z"
+  },
+  {
+    "id": "bug-8670",
+    "timestamp": "2026-12-17T19:30:00Z",
+    "error_message": "build.sh in a claude.ai cloud session: pioarduino penv 'Failed to install Python dependencies' (uv 403 on github.com/pioarduino/platformio-core archive), then CERTIFICATE_VERIFY_FAILED downloading arduino-esp32",
+    "file": "(environment) /root/.platformio/penv",
+    "root_cause": "the egress proxy refuses the pioarduino platformio-core archive URL; the penv platformio uses certifi, not the proxy CA env vars",
+    "fix": "uv pip install platformio==6.1.18 (PyPI, same version number) and the other python_deps into /root/.platformio/penv, then append /root/.ccr/ca-bundle.crt to the penv certifi cacert.pem",
+    "tags": [
+      "build",
+      "cloud",
+      "proxy",
+      "pioarduino",
+      "penv"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-17T19:30:00Z"
+  },
+  {
+    "id": "bug-8671",
+    "timestamp": "2026-12-17T21:30:00Z",
+    "error_message": "SAT self-tune confidence stayed 1.0 after a manual coefficient change when no tuner step had happened (PR #720 Codex review)",
+    "file": "src/OTGW-firmware/SATcontrol.ino",
+    "root_cause": "the manual-change reset (satTuneHistBreak + save) was guarded by run != 0; with the coefficient already inside the band there are no steps, run is 0 and bandHours kept counting",
+    "fix": "guard on run != 0 || bandHours != 0 (TASK-3518); host test reproduces on old code",
+    "tags": [
+      "sat",
+      "self-tune",
+      "confidence",
+      "TASK-3518"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-17T21:30:00Z"
+  },
+  {
+    "id": "bug-235",
+    "timestamp": "2026-12-17T21:35:00Z",
+    "error_message": "pre-push [bump]/[task-id] refused a new branch: old dev commits (a8a5989, TASK-3170) reported as pushed",
+    "file": ".githooks/pre-push",
+    "root_cause": "fresh shallow cloud clone with a stale origin/dev ref; the range check counted commits already on dev",
+    "fix": "git fetch origin dev before the first push of a new branch; no hook bypass needed",
+    "tags": [
+      "git",
+      "pre-push",
+      "shallow-clone",
+      "hooks"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-17T21:35:00Z"
+  },
+  {
+    "id": "bug-236",
+    "timestamp": "2026-12-17T21:40:00Z",
+    "error_message": "task id collision: TASK-3517 created on a lane while dev created its own TASK-3517",
+    "file": "backlog/tasks",
+    "root_cause": "two sessions took max+1 at the same time",
+    "fix": "renumbered the lane task to the next free id after merging dev",
+    "tags": [
+      "backlog",
+      "task-id",
+      "collision"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-17T21:40:00Z"
+  },
+  {
+    "id": "bug-237",
+    "timestamp": "2026-12-17T22:30:00Z",
+    "error_message": "./build.sh in cloud session: 'Failed to install Python dependencies into penv' at safeboot step, then SSLError CERTIFICATE_VERIFY_FAILED downloading esp32-3.3.5.tar.xz",
+    "file": "~/.platformio/penv (environment, not repo)",
+    "root_cause": "pioarduino penv_setup.py installs platformio-core from a github.com/.../archive/ URL, which the cloud proxy answers 403 (repo-scoped GitHub); and penv_setup.py forces REQUESTS_CA_BUNDLE/SSL_CERT_FILE to the penv certifi bundle, which lacks the proxy CA",
+    "fix": "uv pip install platformio==6.1.18 (PyPI) plus the other python_deps into ~/.platformio/penv; append /root/.ccr/ca-bundle.crt to the penv certifi cacert.pem. Release downloads (github.com/.../releases/download) pass the proxy.",
+    "tags": [
+      "build",
+      "cloud",
+      "proxy",
+      "platformio",
+      "penv",
+      "tls"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-17T22:30:00Z"
+  },
+  {
+    "id": "bug-8672",
+    "timestamp": "2026-12-17T23:45:00Z",
+    "error_message": "git stash during an unfinished merge removed MERGE_HEAD; the next commit would have been a plain commit without dev as parent",
+    "file": ".git/MERGE_HEAD",
+    "root_cause": "git stash + stash pop does not preserve merge state",
+    "fix": "Wrote origin/dev's sha back to .git/MERGE_HEAD and MERGE_MSG, restaged, verified the tree differs from dev only in branch files, then committed (parents 9ae8969 0706e9e)",
+    "tags": [
+      "git",
+      "merge",
+      "stash"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-17T23:45:00Z"
+  },
+  {
+    "id": "bug-239",
+    "timestamp": "2026-12-18T00:45:00Z",
+    "error_message": "Review PR 721 (Codex P1): DIYLESS profile I2C pins -1 do not disable I2C; Wire.begin(-1,-1) reuses the previous pins 35/36 (DIYLESS master OT lines)",
+    "file": "src/libraries/Platform/src/boards.h",
+    "root_cause": "Assumed Wire.begin(-1,-1) falls back to variant SDA/SCL 8/9. Arduino-ESP32 3.3.5 TwoWire::initPins() reuses the prior sda/scl when they are set, and Wire.end() keeps them. applyResolvedComboPins() and initWatchDog() run after initOTDirect() and re-route I2C onto GPIO35/36.",
+    "fix": "open: guard Wire.begin and the I2C probes when the active profile has no I2C bus (sda/scl < 0)",
+    "tags": [
+      "diyless",
+      "i2c",
+      "wire",
+      "esp32",
+      "boot-order",
+      "pr-721"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-18T00:45:00Z"
+  },
+  {
+    "id": "bug-8673",
+    "timestamp": "2026-12-18T20:00:00Z",
+    "error_message": "GH #710: 1.7.11 publishes TSet=0 (thermostat value) although GW=1 and CS override active",
+    "file": "src/OTGW-firmware/OTGW-Core.ino (otgw-1.x.x, processOT)",
+    "root_cause": "TASK-3233 flushDelayedOTframe() on every non-frame line; a 'CS: xx' answer between T and R flushes T with bGatewaySubstituted=false, breaking the ADR-069 (T,R)/(B,A) pairing",
+    "fix": "NOT YET APPLIED. Proposed: flush only when the held frame cannot pair (R/A/E, or T/B older than 500 ms). Repro reproduced on real processOT of v1.7.10 vs v1.7.11",
+    "tags": [
+      "1.x",
+      "processOT",
+      "ADR-069",
+      "regression",
+      "mqtt",
+      "TSet"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-18T20:00:00Z"
+  },
+  {
+    "id": "bug-8674",
+    "timestamp": "2026-12-18T20:00:00Z",
+    "error_message": "tests/test_ot_log_order.py fails to compile with g++ (_stricmp, OTTRACE(\"..\") as 0, strlcpy(std::string))",
+    "file": "tests/test_ot_log_order.py (otgw-1.x.x)",
+    "root_cause": "stubs written for MSVC only",
+    "fix": "NOT YET APPLIED. Use strcasecmp via <strings.h>, #define OTTRACE(x) ((void)0), add strlcpy(char*,const std::string&,size_t) overload outside the _MSC_VER block",
+    "tags": [
+      "1.x",
+      "host-test",
+      "g++",
+      "portability"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-18T20:00:00Z"
+  },
+  {
+    "id": "bug-242",
+    "timestamp": "2026-12-18T21:00:00Z",
+    "error_message": "1.x build: 'markSeenMQTTConfigPending' was not declared in this scope (OTGW-firmware.ino)",
+    "file": "src/OTGW-firmware/OTGW-firmware.h (1.x worktree)",
+    "root_cause": "New function defined in MQTTstuff.ino but called from OTGW-firmware.ino, which is concatenated earlier in the single translation unit; arduino-cli auto-prototypes did not cover it",
+    "fix": "Declare the prototype in OTGW-firmware.h next to markAllMQTTConfigPending(); remove the local duplicate",
+    "tags": [
+      "1.x",
+      "arduino-cli",
+      "prototype",
+      "single-translation-unit",
+      "build"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-18T21:00:00Z"
+  },
+  {
+    "id": "bug-243",
+    "timestamp": "2026-12-18T21:10:00Z",
+    "error_message": "1.x tests/test_discovery_daily_heal_seen.py: host compile failed after adding the TASK-3577 cleanup engine",
+    "file": "tests/test_discovery_daily_heal_seen.py (1.x worktree)",
+    "root_cause": "The test cuts MQTTstuff.ino from the TASK-3475 helpers to the loopMQTTDiscovery banner; new code inserted in that range (orphan cleanup engine) pulled in symbols the test stubs do not provide",
+    "fix": "heal_code() removes the TASK-3577 block before compiling; the cleanup has its own test",
+    "tags": [
+      "1.x",
+      "host-test",
+      "text-extraction",
+      "mqtt-discovery"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-18T21:10:00Z"
   }
 ]
