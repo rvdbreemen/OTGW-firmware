@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-19T19:10:00Z'
-updated_date: '2026-12-19T19:11:00Z'
+updated_date: '2026-12-19T19:14:00Z'
 labels:
   - website
   - docs
@@ -25,7 +25,17 @@ Robert, 2026-12-19: "Ik wil geen pagina maken waar het lijkt alsof ik de Vtherm 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Tone audit of the EN page with every adversarial passage listed and the replacement in the task notes
+- [x] #1 Tone audit of the EN page with every adversarial passage listed and the replacement in the task notes
 - [ ] #2 EN page rewritten; an independent reader taking the VTherm author's perspective finds no passage that reads as belittling or unfair, and no technical fact changed
 - [ ] #3 NL, EL, DE and IT versions follow the new EN text; tools/check_site.py 0 problems; draft PR on OTGW-site, merge left to Robert
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Robert, 2026-12-19 (interactive, mid-turn): reference page https://www.versatile-thermostat.org/en/versus/smart-autotune-thermostat/ ; "Ik wil vanuit de kracht van SAT in mijn firmware redeneren. De visuele vergelijking vind ik wel goed gedaan." Tables, three columns and check marks kept.
+
+Tone audit EN (old -> new): 'Judged as thermostats / A feature count is not a thermostat score' -> 'What SAT on the gateway adds / Built for the boiler'; 7/4/8 row classification ('only the first kind measures a thermostat') -> five SAT strengths (runs on the gateway, sets water temperature and uses modulation, burner protection 3-4 starts/h min 3 min, fail-safe hand-back, learns and applies curve) after crediting VTherm's room features; 'The bias is in the choice of rows...' removed, replaced by a sentence crediting VTherm's strengths; 'VTherm's table, re-checked' -> 'Feature overview'; 'VTherm column is VTherm's own claim' -> 'follows VTherm's own comparison table'; 'Our reading' -> 'Which one fits your system'; 'VTherm's home-automation rows do not change that' removed; 'Not in VTherm's table:' -> 'Added for boiler systems:'; 'whatever the boiler is set to' -> 'the boiler's own water-temperature setting applies'; 'fits no class better' -> 'class IV is also the closest fit'; EU section gains 'measures boiler controls only; says nothing about room-level savings'; Using-both: cause of the short cycling explicitly on SAT's side; '13.0 is an alpha' -> 'We read 13.0 while it was in alpha; the release may differ'; 'not relevant for a gas boiler' -> 'does not apply to a gas boiler'.
+
+Independent reader (agent, VTherm author's perspective) on the first EN rewrite: 11 tone findings and 1 fact finding (my label 'burner protection' overstated SAT 5.1.0 and contradicted VTherm's per-room min on/off times; reverted to 'burner cycling at low load'). All applied. Fact check: all numbers, versions, class mappings and Yes/No/Partly values unchanged. Not applied: a new 'saves energy in unused rooms' row (SAT side needs a code check first). EN committed on OTGW-site branch claude/sat-vtherm-tone as 1a82952; check_site 21 pages, 1757 references, 0 problems.
+<!-- SECTION:NOTES:END -->
