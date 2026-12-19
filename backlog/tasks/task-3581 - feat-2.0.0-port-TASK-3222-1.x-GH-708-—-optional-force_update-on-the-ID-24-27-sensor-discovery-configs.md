@@ -7,7 +7,7 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-19T09:17:06Z'
-updated_date: '2026-12-19T14:04:30Z'
+updated_date: '2026-12-19T15:21:13Z'
 labels:
   - github
   - port-1x
@@ -36,4 +36,6 @@ GH #708 applies to dev: no force_update anywhere in MQTTHaDiscovery.cpp. Port th
 Robert, interactive 09:41 UTC 2026-12-19: "Laat de force update optie in 2.0. Dus keuze A." Option kept; label and help text sharpened: only for HA consumers such as the HA SAT component; the built-in SAT reads MsgID 27 from the bus (SATweather.ino:638-644).
 
 Red/green 2026-12-19 15:00, WSL python3, single file, temp worktree detached at the fix commit; red = src/OTGW-firmware restored from the parent commit (git checkout <fix>^ -- src/OTGW-firmware) with the fix commit's own tests; green = src restored from the fix commit. aba0f1a4b tests/test_ha_force_update.py (composer only when opted in, only rows 24 and 27, setting threaded end to end, requeue): red Ran 5 FAILED (failures=4, errors=2); green Ran 6 OK. Bench AC3 open. Code landed on origin/dev, only the bench AC waits: the field proves it (In Review per Robert rule 17 Dec 08:45).
+
+2026-12-19 (otgw-architect, by diff of 67f86848f against its parent): the commit is a real firmware change under a docs( subject: it changes shipped web UI text (v2.js: 2 lines, the force_update label), a new help string in settingsHelp.h, docs/api/MQTT.md and this task file, and it carries the usual src banner bump beta.670 to beta.671 in 60 files (57 sources 1/1, version.h, version.hash, FSexplorer.html); no logic changed, so it needed a firmware subject such as fix(webui) or feat(mqtt) rather than docs(, and the new pre-push gate would now refuse the docs( label. No revert, nothing to fix in the code.
 <!-- SECTION:NOTES:END -->
