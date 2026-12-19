@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-16T20:23:51Z'
-updated_date: '2026-12-18T09:39:06Z'
+updated_date: '2026-12-19T14:43:01Z'
 labels:
   - sat
   - removal
@@ -57,4 +57,6 @@ Moved anchors at 0e4777c24: REST object SATcontrol.ino:5243, topics :5860-5863 (
 2026-12-18 architect, Opus second read of the removal ADR (Proposed, still open for Robert). Do not delete the shape chain: satCurveShape SATcontrol.ino:1002, ti.shape :9527, cShapeSum/cShapeTicks :7175, curShape :7224, winShape :7421 and the h field of /sat_tune.json feed the tuner step size (g = shapeSum/shapeN*0.25, :7356-7357); their TASK-3163 comments say advice only, which is wrong. The range :8077-8182 is not all advice: satTuneLocalHourOfStart :8108-8120 is the tuner clock (ADR-320 P3, called :7971) and stays.
 
 AC2 premise corrected: advState, advDays and advCoeff (SATcurveTune.h:224-226) are SatTuneProgress RAM fields, satTuneFormat (SATcontrol.ino:7445-7458) writes no advice field, so there is no file version bump and no migration test; TASK-3237 AC2 only guards that a tuner step never writes an advice slot. The RAM saving is about 550 B of static RAM (ring about 90 B, _sat_advBuf 448 B, three publish shadows :5857-5859, three progress fields), measure it for AC8. The boot restore call satAdviceRestore is at SATcontrol.ino:8034 (on the satTuneRestoreWindow line); the pure block ends at :7606. tests/test_sat_curve_selftune.py :104-108 (stubs) and :1729-1735 (test_advice_slots_are_not_touched_by_a_step searches for SatAdvice, satAdvice, _sat_adv) must be adapted, AC7. .wolf/cerebrum.md:24 mentions advice_7d, a note for the next session only. Open for Robert: whether the sat_curve_rec_* strings stay (AC3, architect recommends stay).
+
+2026-12-19 otgw-docs: when this task lands (status In Review or Done), TASK-3173 must be revisited: its 15 'Waiver AC<N> (Robert, interactive 15:39)' lines (choice 'Superseded door ADR-352 (Aanbevolen)', written as waivers because this removal had not landed) are then rewritten as 'Superseded AC<N>: TASK-3483 | <reason>' lines, one per AC.
 <!-- SECTION:NOTES:END -->
