@@ -196,7 +196,7 @@ paths:
                           ring_bytes: {type: integer, description: Capacity of the PSRAM ring in bytes, the one outage buffer (ADR-315); 0 without a ring}
                           ring_entries: {type: integer, description: Records held in the ring now}
                           ring_unsent: {type: integer, description: Records in the ring that the upload has not sent yet}
-                          ring_refused: {type: integer, description: Why there is no ring: 0 none, 1 below the 256 KB floor, 2 allocation failed}
+                          ring_refused: {type: integer, description: "Why there is no ring: 0 none, 1 below the 256 KB floor, 2 allocation failed"}
                           lost_lock: {type: integer, description: Items lost waiting for the lock}
                           lost_full: {type: integer, description: Items lost because the buffer was full}
                           lost_cut: {type: integer, description: Items lost because the text was cut}
