@@ -89,6 +89,9 @@ struct MQTTSettingsSection {
   // retained on the broker. While false, loopMQTTDiscovery() runs that clear on
   // its idle ticks. Internal: not exposed by the REST settings API.
   bool    bThermostatDupsCleared = false;
+  // TASK-3581 (2.x port of 1.x TASK-3222, GH #708): opt-in "force_update":true on the HA discovery
+  // configs of the rows flagged MQTT_HA_FLAG_FORCE_UPDATE (room and outside temperature, ID 24/27).
+  bool    bHaForceUpdate = false;
 };
 
 // strlcpy_P is not declared in ESP8266 Arduino Core 3.1.2. Provide a shared
@@ -260,6 +263,7 @@ constexpr uint8_t MQTT_HA_FLAG_IS_PIC_ENTRY         = 0x08;
 constexpr uint8_t MQTT_HA_FLAG_IS_HA_CORE_ALIAS         = 0x10;  // ADR-106: published in new mode (default; settings.mqtt.bUseLegacyOtTopics=false). Skipped in legacy mode.
 constexpr uint8_t MQTT_HA_FLAG_LEGACY_REPLACED_BY_ALIAS  = 0x20;  // ADR-106: legacy row that has an alias replacement. Skipped in new mode, published in legacy mode.
 constexpr uint8_t MQTT_HA_FLAG_ANY_SOURCE                = 0x07;
+constexpr uint8_t MQTT_HA_FLAG_FORCE_UPDATE              = 0x40;  // TASK-3581 (GH #708): row gets "force_update":true when settings.mqtt.bHaForceUpdate is on
 #endif
 
 // ---------------------------------------------------------------------------
@@ -400,6 +404,7 @@ struct HaDiscoveryContext {
     const char *model;             // Hardware model (from settings.device) — legacy only
     bool        isFirstEntity;
     bool        legacyMode = false;           // settings.mqtt.bLegacyMode, threaded in (the .cpp TU cannot see globals)
+    bool        forceUpdate = false;          // TASK-3581: settings.mqtt.bHaForceUpdate, threaded in like legacyMode
     HaDevice    device = HaDevice::Esp;       // routing ordinal: selects the entity source prefix (ADR-140), not a device id
     // TASK-847: OtCore device suffix/name — set unconditionally in buildDiscoveryContext().
     // Fixed boards: compile-time HA_OTCORE_SUFFIX / HA_OTCORE_NAME.

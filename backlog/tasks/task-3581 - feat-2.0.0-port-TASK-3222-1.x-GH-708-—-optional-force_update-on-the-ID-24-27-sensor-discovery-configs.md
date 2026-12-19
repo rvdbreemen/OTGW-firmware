@@ -1,0 +1,31 @@
+---
+id: TASK-3581
+title: >-
+  feat-2.0.0: port TASK-3222 (1.x, GH #708) — optional force_update on the ID
+  24/27 sensor discovery configs
+status: In Progress
+assignee:
+  - '@claude'
+created_date: '2026-12-19T09:17:06Z'
+updated_date: '2026-12-19T09:29:39Z'
+labels:
+  - github
+  - port-1x
+milestone: 2.0.0
+dependencies: []
+priority: medium
+ordinal: 1474000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+GH #708 applies to dev: no force_update anywhere in MQTTHaDiscovery.cpp. Port the opt-in setting (MQTThaforceupdate) and a new HA flag bit (0x40 on dev, 0x10/0x20 are taken by ADR-106) on the ID 24 and ID 27 rows, REST settings and v2 web UI label. Robert, interactive 09:16 UTC 2026-12-19: "5. A" (port every applicable 1.x fix to 2.x except #715 C, which gets a separate task with the ADR-177 trade-off).
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 With the setting on, the ID 24 and 27 sensor configs carry "force_update":true; off (default) the payload is unchanged.
+- [ ] #2 Host test on the real composer: fails on origin/dev, passes on the fix; settings round-trip and REST exposure checked.
+- [ ] #3 Bench: verified on a 2.x unit by the bench-tester (build ledger line).
+<!-- AC:END -->

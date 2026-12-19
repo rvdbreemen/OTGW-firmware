@@ -967,7 +967,9 @@ def discovery_autoheal_shape(firmware_text: str, mqtt_text: str) -> Dict[str, bo
     """
     return {
         "no_auto_verify_trigger": "startDiscoveryVerification()" not in firmware_text,
-        "daily_marks_all": "markAllMQTTConfigPending()" in firmware_text,
+        # TASK-3579 (GH #711): the drip may mark only the bus-seen IDs (markSeenMQTTConfigPending).
+        "daily_marks_all": ("markAllMQTTConfigPending()" in firmware_text
+                            or "markSeenMQTTConfigPending()" in firmware_text),
         "daily_heap_gated": "discoveryDripHeapHealthy()" in firmware_text,
         # The wrapper must delegate, not declare a second heap threshold.
         "wrapper_delegates": bool(
@@ -2599,7 +2601,7 @@ class WorkspaceEvaluator:
             self.add_result(EvaluationResult(
                 "ADR", "discovery auto-heal shape", "FAIL",
                 f"ADR-170 violated: {', '.join(missing)}",
-                "The daily auto-heal must be a heap-gated markAllMQTTConfigPending() drip. "
+                "The daily auto-heal must be a heap-gated markSeenMQTTConfigPending() / markAllMQTTConfigPending() drip. "
                 "Re-adding an automatic startDiscoveryVerification() trigger reintroduces the "
                 "false-missing republish loop that killed a 1.x field device in 82 minutes"))
         else:

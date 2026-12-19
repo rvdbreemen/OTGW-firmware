@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.0-beta.665
+**  Version  : v2.0.0-beta.670
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -2661,6 +2661,7 @@ static void handleDebugDump(const char words[][API_WORD_LEN], uint8_t wc, HTTPMe
     je.field(F("settings.mqtt.disc_verify"), settings.mqtt.bDiscoveryAutoVerify);
     je.field(F("settings.mqtt.use_legacy_topics"), settings.mqtt.bUseLegacyOtTopics);
     je.field(F("settings.mqtt.ha_reboot"), settings.mqtt.bHaRebootDetect);
+    je.field(F("settings.mqtt.ha_force_update"), settings.mqtt.bHaForceUpdate);   // TASK-3581
     je.field(F("settings.legacy.port25238"), settings.mqtt.bLegacyPort25238Enabled);
 
     je.field(F("settings.ntp.enabled"), settings.ntp.bEnable);
@@ -4727,6 +4728,7 @@ void sendDeviceSettings()
   addBool(F("mqttonchangepublishing"), settings.mqtt.bOnChangePublishing, "b");
   addInt(F("mqttinterval"), settings.mqtt.iInterval, "i", 0, 3600);
   addBool(F("mqttseparatesources"), settings.mqtt.bSeparateSources, "b");
+  addBool(F("mqtthaforceupdate"), settings.mqtt.bHaForceUpdate, "b");   // TASK-3581 (GH #708)
   addBool(F("mqttuselegacyottopics"), settings.mqtt.bUseLegacyOtTopics, "b");
   addBool(F("legacyport25238enabled"), settings.mqtt.bLegacyPort25238Enabled, "b");
   addBool(F("ntpenable"), settings.ntp.bEnable, "b");
@@ -5052,7 +5054,7 @@ static const char* const PROGMEM knownSettings[] = {
   "gpiooutputsenabled", "gpiooutputspin", "gpiooutputstriggerbit",
   "gpiosensorsenabled", "gpiosensorsinterval", "gpiosensorslegacyformat", "gpiosensorspin",
   "hostname", "httppasswd", "ledblink", "nightlyrestart", "nightlyrestarthour", "telnetenabled",
-  "mqttbroker", "mqttbrokerport", "mqttenable", "mqtthaprefix", "mqttharebootdetection",
+  "mqttbroker", "mqttbrokerport", "mqttenable", "mqtthaforceupdate", "mqtthaprefix", "mqttharebootdetection",
   "mqttinterval", "mqttonchangepublishing", "mqttotmessage", "mqttpasswd", "mqttseparatesources", "legacyport25238enabled",
   "mqtttoptopic", "mqttuniqueid", "mqttuselegacyottopics", "mqttuser",  // TASK-1254: + mqttuselegacyottopics
   "ntpenable", "ntphostname", "ntpsendtime", "ntptimezone",

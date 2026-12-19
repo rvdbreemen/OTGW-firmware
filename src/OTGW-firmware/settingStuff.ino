@@ -1,7 +1,7 @@
 /*
 ***************************************************************************  
 **  Program  : settingsStuff
-**  Version  : v2.0.0-beta.665
+**  Version  : v2.0.0-beta.670
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -362,6 +362,7 @@ bool writeSettings(bool show)
   writeJsonBoolKV(file, F("MQTTdiscoveryAutoVerify"), settings.mqtt.bDiscoveryAutoVerify);
   writeJsonBoolKV(file, F("MQTTuseLegacyOtTopics"), settings.mqtt.bUseLegacyOtTopics);
   writeJsonBoolKV(file, F("MQTTlastPublishedLegacy"), settings.mqtt.bLastPublishedLegacy);  // TASK-648 Task 6: topology stamp
+  writeJsonBoolKV(file, F("MQTThaforceupdate"), settings.mqtt.bHaForceUpdate);  // TASK-3581 (GH #708)
   writeJsonBoolKV(file, F("MQTTthermostatDupsCleared"), settings.mqtt.bThermostatDupsCleared);  // TASK-1201: one-shot thermostat_ clear done
   writeJsonBoolKV(file, F("NTPenable"), settings.ntp.bEnable);
   writeJsonStringKV(file, F("NTPtimezone"), settings.ntp.sTimezone);
@@ -878,6 +879,7 @@ void readSettings(bool show)
     Debugf(PSTR("MQTT interval         : %d\r\n"), settings.mqtt.iInterval);
     Debugf(PSTR("HA prefix             : %s\r\n"), CSTR(settings.mqtt.sHaprefix));
     Debugf(PSTR("HA reboot detection   : %s\r\n"), CBOOLEAN(settings.mqtt.bHaRebootDetect));
+    Debugf(PSTR("HA force_update 24/27 : %s\r\n"), CBOOLEAN(settings.mqtt.bHaForceUpdate));
     Debugf(PSTR("Discovery auto-verify : %s\r\n"), CBOOLEAN(settings.mqtt.bDiscoveryAutoVerify));
     Debugf(PSTR("Use legacy OT topics  : %s\r\n"), CBOOLEAN(settings.mqtt.bUseLegacyOtTopics));
     Debugf(PSTR("NTP enabled           : %s\r\n"), CBOOLEAN(settings.ntp.bEnable));
@@ -1140,6 +1142,14 @@ void updateSetting(const char *field, const char *newValue)
     else settings.mqtt.iInterval = (uint16_t)val;
   }
   else if (strcasecmp_P(field, PSTR("MQTTseparatesources"))==0) settings.mqtt.bSeparateSources = EVALBOOLEAN(newValue);
+  else if (strcasecmp_P(field, PSTR("MQTThaforceupdate"))==0) {   // TASK-3581 (GH #708)
+    const bool newVal = EVALBOOLEAN(newValue);
+    if (newVal != settings.mqtt.bHaForceUpdate) {
+      settings.mqtt.bHaForceUpdate = newVal;
+      requeueMQTTConfigIfDone(24);   // only already-announced IDs: no config for an ID this bus never carried
+      requeueMQTTConfigIfDone(27);
+    }
+  }
   else if (strcasecmp_P(field, PSTR("MQTTlastPublishedLegacy"))==0) settings.mqtt.bLastPublishedLegacy = EVALBOOLEAN(newValue);  // TASK-648 Task 6
   else if (strcasecmp_P(field, PSTR("MQTTthermostatDupsCleared"))==0) settings.mqtt.bThermostatDupsCleared = EVALBOOLEAN(newValue);  // TASK-1201
   else if (strcasecmp_P(field, PSTR("LegacyPort25238Enabled"))==0) {
