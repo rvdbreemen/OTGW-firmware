@@ -3,11 +3,11 @@ id: TASK-3592
 title: >-
   Mechanical push gate: pre-push check for gitlinks, dashes, IPv4, local paths
   and code inside docs commits
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-19T15:03:15Z'
-updated_date: '2026-12-19T15:18:32Z'
+updated_date: '2026-12-19T15:32:06Z'
 labels:
   - tools
 milestone: 2.0.0
@@ -23,9 +23,9 @@ Robert decided 'Voer alle 7 verbeteringen door' (CLI, interactive 16:0x laptop c
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 tests/ with a throwaway git repo: a gitlink added is refused; a register-only pointer commit is allowed; a dash, an IPv4, a local path and an otgw-<12 hex> in an added line are each refused; a clean commit is allowed; src or tests in a docs( or backlog: commit is refused; OTGW_PREPUSH_SKIP=<reason> allows and logs the reason; each new check is RED against a stub and GREEN with the script
-- [ ] #2 The check run over the last 200 commits of origin/dev reports counts per rule and the false-positive list; every false positive is either fixed in the rule or listed in a named allow-list with its reason
-- [ ] #3 Wired into .githooks/pre-push as one more check next to the existing four, documented in docs/guides/agent-build-and-bench.md and .githooks/README.md; python evaluate.py --quick shows no new FAIL
+- [x] #1 tests/ with a throwaway git repo: a gitlink added is refused; a register-only pointer commit is allowed; a dash, an IPv4, a local path and an otgw-<12 hex> in an added line are each refused; a clean commit is allowed; src or tests in a docs( or backlog: commit is refused; OTGW_PREPUSH_SKIP=<reason> allows and logs the reason; each new check is RED against a stub and GREEN with the script
+- [x] #2 The check run over the last 200 commits of origin/dev reports counts per rule and the false-positive list; every false positive is either fixed in the rule or listed in a named allow-list with its reason
+- [x] #3 Wired into .githooks/pre-push as one more check next to the existing four, documented in docs/guides/agent-build-and-bench.md and .githooks/README.md; python evaluate.py --quick shows no new FAIL
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -33,3 +33,15 @@ Robert decided 'Voer alle 7 verbeteringen door' (CLI, interactive 16:0x laptop c
 <!-- SECTION:PLAN:BEGIN -->
 1. Read the existing pre-push checks and reuse their ref-range handling. 2. Write the tests with a throwaway repo first (RED). 3. Write scripts/check_push_gate.py and wire it in. 4. Run it over the last 200 commits of origin/dev, report counts and false positives, add the allow-list. 5. Document, run the single-file tests and evaluate.py --quick, one commit, slot from the coordinator.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-19 otgw-docs: pushed as 405155925 (85a5d1be4..405155925) and the fail-open fixes plus ok line as ae063a36a (8347cc018..ae063a36a, ls-remote equal, cherry empty); the new hook ran on that push and printed '[push-gate] ok: 1 commits checked, 0 findings'. AC1: tests/test_push_gate.py 28 cases on a throwaway repo; RED against an always-exit-0 stub (12 failed of 22) and the 6 later cases RED on the pushed script (6 failed), GREEN 28 passed; real end-to-end push to a bare remote refused with a dash and allowed with OTGW_PREPUSH_SKIP. AC2: python scripts/check_push_gate.py --last 200 (before the fail-open fix: 8 commits with a hit, dash 10, IPv4 1, path 1, code-in-docs 1 commit; after it: dash 17); false positives fixed in the rules or listed in ALLOW with a reason (rvdbreemen read as a path, .wolf/ and i18n/ dashes, loopback); real hits go to TASK-3593. AC3: wired as the fifth pre-push check, documented in .githooks/README.md and docs/guides/agent-build-and-bench.md; evaluate.py --quick 106 passed, 0 failed. Not verified: no run of the gate on a push of someone else's lane branch (the gate only checks refs/heads/dev); a first push of a branch without origin/dev fetched skips the gate with a warning.
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+A fifth pre-push check, scripts/check_push_gate.py, refuses on a push to dev: a gitlink change other than the register pointer, an en or em dash, otgw-<12 hex> unit id, IPv4 (loopback excepted) or local path in an added line, and src/ or tests/ files in a docs( or backlog: commit; override only with OTGW_PREPUSH_SKIP=<reason>; a pass prints an ok line. Evidence per AC: AC1 28 tests RED then GREEN plus a real push to a bare remote; AC2 the 200-commit run with counts and the false-positive fixes; AC3 hook wiring, README and guide, evaluate --quick 106 passed 0 failed. Commits 405155925 and ae063a36a on origin/dev. An automated security review found two real fail-open paths after the first push (unreadable diff headers, first-match-only IPv4); both are fixed with red tests. Not verified: other branches than dev are not checked.
+<!-- SECTION:FINAL_SUMMARY:END -->
