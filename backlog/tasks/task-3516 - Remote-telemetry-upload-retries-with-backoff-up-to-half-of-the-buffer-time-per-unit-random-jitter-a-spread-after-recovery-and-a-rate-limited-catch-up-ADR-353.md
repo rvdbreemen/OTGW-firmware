@@ -8,7 +8,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-17T21:00:40Z'
-updated_date: '2026-12-19T15:33:26Z'
+updated_date: '2026-12-19T16:35:04Z'
 labels:
   - telemetry
   - enhancement
@@ -50,4 +50,6 @@ Order of work: (1) Robert accepts ADR-353 (after an Opus second reader; the open
 Not verified by the author: the original wording of Robert's request; why the records close every 3 to 13 s (the 60 s timer at RemoteTelemetryDevice.h:227 is one of several close triggers, :470 and :549 not read); whether the ESP32-S3 hardware RNG is only pseudo-random without the radio (ESP-IDF documentation, not opened); Retry-After on a PocketBase 429; the NAS capacity.
 
 AC list corrected 2026-12-17 night by otgw-architect after ADR-353 was accepted (312f052e9): AC5, AC6 and AC7 were rewritten (the first version still had the random factor 1.0 to 1.5 on the gap, which the second read of the ADR showed would stop the heaviest unit from ever draining, and the claim 'no change to what is lost'); AC10, AC11 and AC12 are new (drain time on a real unit, NAS load before the beta, simulation outputs for the start offset). No AC was ticked before or by this edit.
+
+2026-12-19 (otgw-architect, check ordered by the coordinator): the ADR-353 rule 2 clarification (1980cd547 on dev: a 503 whose JSON message field starts with otgw- keeps 15 minutes, a 503 without it keeps capMs) was compared with the code at lane commit 790b4836a (beta.674, local on lane/task-3516-dev2, NOT on dev yet; the sha may change when it is rebased). Read with git show 790b4836a:src/OTGW-firmware/RemoteTelemetryPolicy.h: line 95 (not 124 as first reported, the lane has moved since): if (status == 503 && body && __builtin_strstr(body, quote message quote colon quote otgw-)) return OUT_PAUSED; inside classifyReply() (line 88), comment above it says a proxy or tunnel page has no such field. It matches the ADR sentence: only status 503, only the message field with value starting otgw-; any other 503 and every 502 fall through to classify(status) and keep the long cap. Detail disclosed by otgw-dev-2 and confirmed by reading: the match is a substring search for the message-field marker anywhere in the body, not only as the first key; for a PocketBase ApiError (data is empty) there is no practical difference, and an HTML proxy page does not contain that marker. Use: RemoteTelemetryDevice.h:2093 (OUT_PAUSED is kept like DOWN/AUTH/BLOCKED) and :1775 (the long cap only when o == OUT_DOWN and not stopped and not blocked). Tests at that commit: tests/test_remote_telemetry_backoff_reset.py:208 paused and stopped at the gate, :218 every 503 of our gate, :224 a plain 503, a proxy page and a 502 are silence. Not done by me: I did not run the tests; I read the code only. Re-check the line text again if the commit is rebased before it lands.
 <!-- SECTION:NOTES:END -->
