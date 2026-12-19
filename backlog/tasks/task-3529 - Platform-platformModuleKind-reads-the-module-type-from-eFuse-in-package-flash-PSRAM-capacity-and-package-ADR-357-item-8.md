@@ -7,10 +7,11 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-17T23:21:43Z'
-updated_date: '2026-12-19T13:20:25Z'
+updated_date: '2026-12-19T13:40:38Z'
 labels:
   - combo
   - hardware
+milestone: 2.0.0
 dependencies: []
 priority: high
 ordinal: 1452000

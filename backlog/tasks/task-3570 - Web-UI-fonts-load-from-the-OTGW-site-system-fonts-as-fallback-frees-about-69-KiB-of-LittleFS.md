@@ -7,11 +7,12 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-18T10:22:46Z'
-updated_date: '2026-12-19T13:20:48Z'
+updated_date: '2026-12-19T13:41:17Z'
 labels:
   - littlefs
   - webui
   - privacy
+milestone: 2.0.0
 dependencies: []
 ordinal: 1464000
 ---

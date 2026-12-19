@@ -7,11 +7,12 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-17T16:15:00Z'
-updated_date: '2026-12-17T21:15:00Z'
+updated_date: '2026-12-19T13:39:44Z'
 labels:
   - sat
   - diagnostics
   - self-tune
+milestone: 2.0.0
 dependencies: []
 priority: medium
 ordinal: 1413000

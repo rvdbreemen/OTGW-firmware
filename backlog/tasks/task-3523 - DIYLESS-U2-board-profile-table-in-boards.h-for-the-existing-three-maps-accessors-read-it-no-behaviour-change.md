@@ -7,10 +7,11 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-17T21:53:40Z'
-updated_date: '2026-12-19T13:20:01Z'
+updated_date: '2026-12-19T13:40:00Z'
 labels:
   - combo
   - hardware
+milestone: 2.0.0
 dependencies:
   - TASK-3530
 priority: high

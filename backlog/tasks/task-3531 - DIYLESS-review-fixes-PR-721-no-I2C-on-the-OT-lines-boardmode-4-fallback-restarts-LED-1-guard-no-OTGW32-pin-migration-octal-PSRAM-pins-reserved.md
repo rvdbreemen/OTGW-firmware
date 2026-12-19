@@ -7,11 +7,12 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-18T00:43:33Z'
-updated_date: '2026-12-19T13:20:36Z'
+updated_date: '2026-12-19T13:40:47Z'
 labels:
   - diyless
   - review
   - pr-716
+milestone: 2.0.0
 dependencies: []
 priority: high
 ordinal: 1454000

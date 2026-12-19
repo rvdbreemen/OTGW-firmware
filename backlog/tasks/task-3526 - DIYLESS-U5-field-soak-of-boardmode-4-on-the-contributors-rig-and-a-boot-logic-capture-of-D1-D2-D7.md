@@ -7,10 +7,11 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-17T21:53:49Z'
-updated_date: '2026-12-17T23:33:52Z'
+updated_date: '2026-12-19T13:40:23Z'
 labels:
   - combo
   - hardware
+milestone: 2.0.0
 dependencies:
   - TASK-3524
 priority: medium

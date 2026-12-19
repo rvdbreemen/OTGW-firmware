@@ -6,10 +6,12 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-11-04T21:27:00Z'
+updated_date: '2026-12-19T13:39:29Z'
 labels:
   - opentherm
   - pic
   - 1.x
+milestone: 1.8.0
 dependencies: []
 priority: low
 ordinal: 751000

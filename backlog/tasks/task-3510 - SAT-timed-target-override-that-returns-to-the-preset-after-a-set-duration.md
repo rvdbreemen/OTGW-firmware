@@ -4,11 +4,12 @@ title: 'SAT: timed target override that returns to the preset after a set durati
 status: To Do
 assignee: []
 created_date: '2026-12-17T16:15:00Z'
-updated_date: '2026-12-17T18:41:00Z'
+updated_date: '2026-12-19T13:41:42Z'
 labels:
   - sat
   - feature
   - needs-maintainer-ok
+milestone: 2.1.0
 dependencies: []
 priority: low
 ordinal: 1415000

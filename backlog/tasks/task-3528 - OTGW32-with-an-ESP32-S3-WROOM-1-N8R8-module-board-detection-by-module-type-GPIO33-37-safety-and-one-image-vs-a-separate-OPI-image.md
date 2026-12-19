@@ -7,12 +7,13 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-17T23:21:25Z'
-updated_date: '2026-12-19T13:20:17Z'
+updated_date: '2026-12-19T13:40:31Z'
 labels:
   - combo
   - hardware
   - otgw32
   - needs-maintainer-ok
+milestone: 2.0.0
 dependencies:
   - TASK-3529
 priority: high

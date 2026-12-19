@@ -5,10 +5,11 @@ status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-18T09:22:44Z'
-updated_date: '2026-12-19T13:23:57Z'
+updated_date: '2026-12-19T13:41:09Z'
 labels:
   - littlefs
   - pic
+milestone: 2.0.0
 dependencies: []
 ordinal: 1463000
 ---

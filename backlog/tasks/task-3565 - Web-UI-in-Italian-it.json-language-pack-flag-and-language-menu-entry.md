@@ -5,10 +5,11 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-17T23:13:12Z'
-updated_date: '2026-12-19T13:21:46Z'
+updated_date: '2026-12-19T13:40:54Z'
 labels:
   - i18n
   - webui
+milestone: 2.0.0
 dependencies:
   - TASK-3566
 priority: medium

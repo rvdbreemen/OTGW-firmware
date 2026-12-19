@@ -7,11 +7,12 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-17T16:15:00Z'
-updated_date: '2026-12-17T22:39:24Z'
+updated_date: '2026-12-19T13:41:32Z'
 labels:
   - sat
   - self-tune
   - needs-maintainer-ok
+milestone: 2.1.0
 dependencies:
   - TASK-3508
 priority: low
