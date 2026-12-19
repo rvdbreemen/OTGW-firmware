@@ -4312,5 +4312,24 @@
     "related_bugs": [],
     "occurrences": 1,
     "last_seen": "2026-12-19T20:55:00Z"
+  },
+  {
+    "id": "bug-245",
+    "timestamp": "2026-12-19T21:10:00Z",
+    "error_message": "[task-id] TASK-3170 is added by this push ... but origin/dev already has it as ... (two task files with id TASK-3170 on dev; every dev-into-lane merge refused, PR 733 needed OTGW_TASKID_HOOK_DISABLE=1)",
+    "file": "backlog/tasks/task-3599 - Remove-the-esp32-combo-tlsdyn-and-esp32-combo-trim-PoC-envs-from-dev-platformio.ini-build.py-targets-5-tests-2-docs.md",
+    "root_cause": "The env-removal task was written as TASK-3170 in a worktree on 2026-11-28 and only rescued onto dev on 2026-12-03 (5d6386be2), after the docs lane had committed its own TASK-3170 (56cd93ef8, 2026-11-29); the docs task reached dev via PR 707 on 2026-12-17, creating the duplicate",
+    "fix": "Recreated the later-committed task with backlog task create as TASK-3599 (same fields, provenance in notes), git rm of the old file, pointer note on TASK-3170; commit a82f8f861 on dev passed pre-commit and pre-push without bypass; simulated lane merge check exit 1 before, 0 after",
+    "tags": [
+      "backlog",
+      "task-id",
+      "duplicate",
+      "githooks",
+      "TASK-3170",
+      "TASK-3599"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-19T21:10:00Z"
   }
 ]
