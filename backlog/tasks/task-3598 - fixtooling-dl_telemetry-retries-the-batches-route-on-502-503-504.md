@@ -1,11 +1,11 @@
 ---
 id: TASK-3598
 title: 'fix(tooling): dl_telemetry retries the batches route on 502/503/504'
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-19T20:25:18Z'
-updated_date: '2026-12-19T20:28:01Z'
+updated_date: '2026-12-19T20:28:57Z'
 labels:
   - tooling
 dependencies: []
@@ -26,3 +26,9 @@ Verified: new tests in TierBPrime. RED on the old script (3 failed, 3 passed: 50
 
 Not verified: the real proxy and a real stalled route were not exercised; only the local RouteMock fake and a patched http_get timeout. No bench or live telemetry run.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+dl_telemetry.py retries the batches route on 502, 503, 504 and timeouts (5 retries, waits 10 20 40 60 60 s, logged without URL); strict does not retry. Landed on origin/dev as 736d7aa77. Evidence: tests/test_dl_remote_telemetry.py 37 passed (new tests red on the old script: 3 failed, green on the fix); evaluate --quick 0 failed. Not verified: against a really stalled proxy (only the local fake); the timeout test was written after the red run so it was never red; tests need OTGW_DASHBOARD_APP set when run from a worktree.
+<!-- SECTION:FINAL_SUMMARY:END -->
