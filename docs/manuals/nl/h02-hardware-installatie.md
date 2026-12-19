@@ -225,7 +225,7 @@ Op de ESP32-S3 kunnen tot vier Xiaomi LYWSD03MMC Bluetooth LE sensoren worden ui
 
 Een nieuwe S3 Mini flasht u de eerste keer via USB. De release-zip (`OTGW-firmware-esp32-combo-<versie>-flash.zip`) bevat de flashscripts `flash_otgw.bat` (Windows) en `flash_otgw.sh` (Linux/macOS) en een merged-full image dat bootloader, partitietabel, firmware en filesystem combineert in een enkel bestand dat op adres 0x0 wordt geflasht.
 
-De scripts hebben geen Python nodig: bij het eerste gebruik downloaden ze de standalone esptool van Espressif naar `./tools/esptool/`. Standaard doen ze een factory reset: ze wissen de flash en schrijven het merged-full image. WiFi-gegevens en instellingen worden daarbij verwijderd.
+De scripts hebben geen Python nodig: bij het eerste gebruik downloaden ze de standalone esptool van Espressif naar `./tools/esptool/`. Een kale run toont een menu (zie hieronder). Keuze 4, de factory reset, wist de flash en schrijft het merged-full image: WiFi-gegevens en instellingen worden daarbij verwijderd.
 
 **Vereisten:**
 
@@ -254,7 +254,7 @@ flash_otgw.bat --port COM3              # Windows
 
 4. Na het flashen herstart het apparaat automatisch.
 
-Een kale `flash_otgw`-run toont een menu. Optie 2 is de fabrieksreset. Optie 1 behoudt uw WiFi-login, maar zet uw instellingen terug naar de standaardwaarden (de hostnaam ook). Bewaar eerst `settings.ini`, of gebruik `--migrate --host <ip>` om ze te houden.
+Een kale `flash_otgw`-run toont een menu. Optie 1 behoudt uw WiFi-login en uw instellingen: ze worden eerst uit de unit opgeslagen (het menu vraagt het IP-adres van de unit) en daarna teruggezet. Optie 2 werkt alleen de firmware bij: uw instellingen blijven, maar de webpagina's blijven oud en de web-UI toont "The web files do not match the firmware" tot u ze repareert op de updatepagina. Optie 3 schrijft ook de webpagina's en zet uw instellingen terug naar de standaardwaarden (de hostnaam ook); het menu vraagt u RESET te typen. Optie 4 is de fabrieksreset. Zonder menu bewaart en herstelt `--update --host <ip>` de instellingen op dezelfde manier.
 
 Wilt u via USB alleen de firmware en/of het filesystem schrijven, zonder wissen, gebruik dan `--update`: `flash_otgw.bat --update` of `./flash_otgw.sh --update` kiest het firmware-image (`.ino.bin`) en het filesystem-image (`.littlefs.bin`) naast het script. `--app <fw.bin>` of `--fs <littlefs.bin>` schrijft alleen dat ene image. Er wordt niets gewist, dus de WiFi-gegevens blijven bewaard. Een filesystem-image zet `settings.ini` terug naar de standaardwaarden; een update van alleen de app laat het staan. `--update` leest eerst de partitietabel van de unit en weigert als de unit eerst `--migrate` nodig heeft.
 

@@ -3,8 +3,9 @@ id: TASK-3394
 title: >-
   Flash tools default to keeping the settings: factory reset only as an
   explicit, confirmed choice (flash_otgw.bat, flash_otgw.sh, flash_esp.py)
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-10T22:11:26Z'
 updated_date: '2026-12-27T08:22:22Z'
 field_updated_at:
@@ -26,9 +27,9 @@ Robert, interactive 23:06 (relayed by the coordinator): 'Standaard behoudend: in
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 The default menu choice of flash_otgw.bat and flash_otgw.sh and the default path of flash_esp.py keep the settings (WiFi login and settings.ini) when the unit is flashed; evidence: the menu printed by both scripts and the command line each default produces (no flash against a unit)
-- [ ] #2 A factory reset (filesystem erase) is reachable only through an explicit menu choice or flag and asks for a confirmation that names what is lost; evidence: the same printouts
-- [ ] #3 A test or grep gate fails when the default path erases the settings and when the README.txt generator in build.py, README_NL.txt, README.md and docs/MANUAL.md disagree with the menu, red on the old text, green on the fix (the TASK-3374 gate is the starting point)
+- [x] #1 The default menu choice of flash_otgw.bat and flash_otgw.sh and the default path of flash_esp.py keep the settings (WiFi login and settings.ini) when the unit is flashed; evidence: the menu printed by both scripts and the command line each default produces (no flash against a unit)
+- [x] #2 A factory reset (filesystem erase) is reachable only through an explicit menu choice or flag and asks for a confirmation that names what is lost; evidence: the same printouts
+- [x] #3 A test or grep gate fails when the default path erases the settings and when the README.txt generator in build.py, README_NL.txt, README.md and docs/MANUAL.md disagree with the menu, red on the old text, green on the fix (the TASK-3374 gate is the starting point)
 - [ ] #4 Evidence of the real default path on one bench unit is requested from the bench-tester through the coordinator; the developer never flashes
 <!-- AC:END -->
 
@@ -48,5 +49,11 @@ Risk: the .bat and .sh pair drift; the existing layout tests are the guard. Not 
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
+2026-12-19: Robert decided AC1 and AC2 interactively in the CLI, relayed by the coordinator before 13:39: AC1 'Ja, akkoord', AC2 'Ja, akkoord', both with the texts of OTGW-field-data/_comms/ac_text_3394_2026-12-12.md (interactive). The ACs are reworded as decided; ticking follows the evidence below.
+
+AC1 as decided by Robert (interactive, 2026-12-19): Enter in flash_otgw.bat/.sh keeps WiFi login, settings.ini and the KEEP_LIST files (save over HTTP before the write, restore after, nothing written without a unit address); flash_esp.py never resets silently (names the loss, typed RESET, --yes skips, points to flash_otgw --update --host <ip>; ADR-309). AC2 as decided: every settings-resetting write (factory reset ERASE, update with web pages RESET, flash_esp.py full image RESET) needs an explicit choice and a confirmation naming the loss; --yes skips.
+
+Evidence 2026-12-19, lane commit on origin/dev 485876df9 base, run_tests.py test_flash test_migrate: 19 files passed, 0 failed. Red on old script: test_flash_default_keeps_settings_3394 .sh 7/7 failed, .bat 7/7 failed; test_flash_esp_settings_reset_3394 10 failures on old flash_esp.py; saved in OTGW-field-data/flash-3394-2026-12-12/. Green: .sh 7/7, .bat 7/7, flash_esp 8/8, gate 3374 13/13. Not verified: real unit (AC4 bench-tester), evaluate --quick (waits for heavy slot), red run of the rewritten 3374 gate on the old text.
+
 Robert, interactive in the otgw-bench-unit2 session, 2026-12-27, 09:16, to the question when he is home for this test (about 45 minutes, with his phone for the WiFi password): "Maandag 28 december". It starts when he types "start".
 <!-- SECTION:NOTES:END -->

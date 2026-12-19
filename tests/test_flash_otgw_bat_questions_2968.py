@@ -22,7 +22,7 @@ from test_sat_pwm_override import compile_cpp  # noqa: E402
 
 SCRIPT = Path(os.environ.get("OTGW_FLASH_BAT", REPO / "flash_otgw.bat"))
 CMD = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32", "cmd.exe")
-MENU_TEXT = "Update the firmware: keeps WiFi login, resets settings"
+MENU_TEXT = "Update and keep my settings"   # TASK-3394: 1 keep, 2 firmware only, 3 web pages too (reset), 4 factory, Q quit
 
 FAKE_CPP = r"""
 #include <cstdio>
@@ -115,12 +115,12 @@ class FlashBatQuestions(unittest.TestCase):
         self.assertIn("Quit. Nothing was flashed.", out)
         self.assertEqual(self.writes(), [])
 
-    def test_choice_1_updates_without_erase(self):
-        rc, out = self.run_bat("1\r\n")
-        self.assertEqual(rc, 0, out)
-        w = self.writes()
-        self.assertEqual(len(w), 1, out)
-        self.assertNotIn(" -e ", w[0] + " ")
+    def test_choice_1_asks_the_unit_address_and_without_one_writes_nothing(self):
+        rc, out = self.run_bat("1\r\n\r\n")
+        self.assertEqual(rc, 2, out)
+        self.assertIn("Address of the unit", out)
+        self.assertIn("Nothing was written", out)
+        self.assertEqual(self.writes(), [], out)
 
     def test_bare_run_without_input_exits_2(self):
         rc, out = self.run_bat("")
@@ -140,7 +140,7 @@ class FlashBatQuestions(unittest.TestCase):
         self.assertEqual(self.writes(), [])
 
     def test_factory_from_the_menu_with_the_right_word_erases(self):
-        rc, out = self.run_bat("2\r\nERASE\r\n")
+        rc, out = self.run_bat("4\r\nERASE\r\n")
         self.assertEqual(rc, 0, out)
         self.assertIn("Type ERASE to continue", out)
         w = self.writes()
@@ -152,13 +152,13 @@ class FlashBatQuestions(unittest.TestCase):
             with self.subTest(word=word):
                 if self.log.exists():
                     self.log.unlink()
-                rc, out = self.run_bat(f"2\r\n{word}\r\n")
+                rc, out = self.run_bat(f"4\r\n{word}\r\n")
                 self.assertEqual(rc, 1, out)
                 self.assertIn("Cancelled: nothing was flashed.", out)
                 self.assertEqual(self.writes(), [])
 
     def test_closed_input_at_the_erase_question_cancels(self):
-        rc, out = self.run_bat("2\r\n")
+        rc, out = self.run_bat("4\r\n")
         self.assertEqual(rc, 1, out)
         self.assertIn("Cancelled: nothing was flashed.", out)
         self.assertEqual(self.writes(), [])

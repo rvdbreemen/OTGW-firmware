@@ -57,6 +57,8 @@ class Run(unittest.TestCase):
                    "assets": [{"name": n, "size": len(d), "browser_download_url": n} for n, d in files.items()]}
 
         def run(cmd, **kw):
+            if isinstance(cmd, str):   # platform.machine() asks "ver" through subprocess when WMI does not answer: no esptool
+                raise OSError("no shell in this test")
             out.write("ESPTOOL\n")
             writes.append([str(c) for c in cmd])
             return mock.Mock(returncode=0, stdout="esptool v5.0", stderr="")
@@ -72,6 +74,7 @@ class Run(unittest.TestCase):
                 mock.patch.object(fe, "PIO_BUILD_DIR", self.tmp / "none"), \
                 mock.patch.object(fe.config, "BUILD_DIR", self.build), \
                 mock.patch.object(fe.subprocess, "run", run), \
+                mock.patch.object(sys, "stdin", mock.Mock(isatty=lambda: True)), \
                 mock.patch("builtins.input", mock.Mock(side_effect=list(menu))), \
                 mock.patch.object(sys, "argv", ["flash_esp.py", "--port", "COM_TEST", *argv]), \
                 contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
@@ -101,11 +104,11 @@ class MergedFullOnly(Run):
         self.wrote(self.go("--board", "esp32", "--build", "--yes"), FULL)
 
     def test_menu_download(self):
-        self.wrote(self.go("--board", "esp32", assets=[FULL], menu=["2", "y"]), FULL)
+        self.wrote(self.go("--board", "esp32", assets=[FULL], menu=["2", "RESET", "y"]), FULL)
 
     def test_menu_build(self):
         (self.build / FULL).write_bytes(b"x")
-        self.wrote(self.go("--board", "esp32", menu=["2", "y"]), FULL)
+        self.wrote(self.go("--board", "esp32", menu=["2", "RESET", "y"]), FULL)
 
 
 class NothingToFlash(Run):
@@ -140,7 +143,7 @@ class SaysWhatIsLost(Run):
     def test_merged_full_before_the_question(self):
         fe = self.fe
         with mock.patch.object(fe, "flash_device") as flash:
-            _, text, _ = self.go("--board", "esp32", assets=[FULL], menu=["2", "n"])
+            _, text, _ = self.go("--board", "esp32", assets=[FULL], menu=["2", "RESET", "n"])
         flash.assert_not_called()
         self.assertIn(LOST_BOTH, text)
 

@@ -5,9 +5,10 @@
 #  Distributed alongside merged binary releases. Downloads Espressif's
 #  standalone esptool binary on first run (no Python required).
 #
-#  A run without a mode flag asks what you want (TASK-2968): 1 update (keeps
-#  WiFi and settings), 2 factory reset, Q quit. Factory mode erases flash and
-#  writes the merged-full image; it asks you to type ERASE first (--yes skips it).
+#  A run without a mode flag asks what you want (TASK-2968, TASK-3394): 1 update
+#  and keep the settings (saved from the unit, put back), 2 firmware only, 3
+#  firmware and web pages with a settings reset (type RESET), 4 factory reset
+#  (type ERASE), Q quit. --yes skips the RESET and ERASE questions.
 #
 #  Usage:
 #    ./flash_otgw.sh
@@ -99,9 +100,11 @@ ARG_HOST=""
 ARG_PASSWORD=""
 ARG_NOBACKUP=0
 ARG_UPDATE=0
+ARG_NOFS=0         # menu option 2: update the firmware only, never the filesystem image
+ARG_CONFIRM_RESET=0 # menu option 3: ask for the word RESET before the filesystem image resets the settings
 ARG_APP=""
 ARG_FS=""
-ARG_YES=0          # --yes / -y: skip only the ERASE question of factory mode
+ARG_YES=0          # --yes / -y: skip the RESET question (menu option 3) and the ERASE question (factory mode)
 ARG_MODE_SET=0     # 1 when a mode flag was given (--update --factory --migrate --bin --app --fs): no menu
 # Migration images: slice 1 at 0x0, slice 2 right after NVS (0x9000 + 0x5000).
 MIGRATE_REST_OFFSET="0xE000"
@@ -160,7 +163,7 @@ One-time layout migration (ADR-191, TASK-1223.8):
                        for the unit, restores settings.ini and checks it.
   --host <ip|name>     The unit's address (needed unless --no-backup).
   --password <pw>      Admin password, when the unit has one set.
-  --no-backup          Migrate without saving settings (they return to defaults).
+  --no-backup          Migrate or update without saving settings (they return to defaults).
   --bin <x-migrate-0x0.bin>  With --migrate: pick the board's migration image
                        when several are present (they are board-specific).
 
@@ -169,16 +172,21 @@ Update without erase (keeps the WiFi credentials, TASK-2028):
                        at app0 ${APP_OFFSET} / spiffs ${FS_OFFSET}, no erase. A
                        filesystem image resets settings.ini; an app-only update
                        keeps it. Bare --update picks both release images.
+                       With --host <ip|name> (TASK-3394) the settings are saved
+                       from the unit first and put back after the write.
   --app <fw.bin>       With --update: this firmware image only.
   --fs <littlefs.bin>  With --update: this filesystem image only.
                        --update first reads the unit's partition table and
                        refuses when the unit still needs --migrate.
 
 Questions (TASK-2968):
-  No mode flag         Shows a menu: 1 update (keeps WiFi, resets settings), 2
-                       factory reset, Q quit. Enter = 1. Without a terminal it
-                       flashes nothing.
-  --yes, -y            Skips only the ERASE question of factory mode.
+  No mode flag         Shows a menu: 1 update and keep my settings (asks for
+                       the unit's IP address), 2 firmware only (web pages stay
+                       old), 3 firmware and web pages (resets settings, type
+                       RESET), 4 factory reset (type ERASE), Q quit. Enter = 1.
+                       Without a terminal it flashes nothing.
+  --yes, -y            Skips the RESET question (menu option 3) and the ERASE
+                       question of factory mode.
 
 Other:
   --help, -h           Show this help.
@@ -257,33 +265,64 @@ ask_line() {
     return 1
 }
 
-# A run without a mode flag asks what to do. Enter = 1, the safe choice.
+# A run without a mode flag asks what to do. Enter = 1, the choice that keeps the settings (TASK-3394).
 choose_mode() {
-    local c="" rc=0 tries=0
+    local c="" rc=0 tries=0 a=""
     echo
     echo " OTGW Flash Tool"
     echo " What do you want to do?"
     echo
-    echo "   1) Update the firmware: keeps WiFi login, resets settings   (recommended)"
-    echo "      To keep your settings, save http://<device>/settings.ini first, or use"
-    echo "      --migrate --host <ip> instead."
-    echo "   2) Factory reset: erase everything and install from scratch"
+    echo "   1) Update and keep my settings   (recommended)"
+    echo "      Saves your settings from the unit first and puts them back. Needs"
+    echo "      the unit's IP address; the unit must be on your network now."
+    echo "   2) Update the firmware only"
+    echo "      Your settings stay. The web pages stay old: the web UI shows a"
+    echo "      'web files do not match' banner until you repair them there."
+    echo "   3) Update the firmware and the web pages, reset my settings"
+    echo "      The settings (hostname too) go back to the defaults. WiFi login stays."
+    echo "   4) Factory reset: erase everything and install from scratch"
     echo "   Q) Quit"
     echo
     while :; do
-        printf ' Choose 1, 2 or Q [1]: '
+        printf ' Choose 1-4 or Q [1]: '
         ask_line c && rc=0 || rc=$?
         if [ "$rc" = "3" ]; then echo; err "No terminal to ask on. Nothing was flashed. Use --update, --migrate or --factory --yes."; exit 2; fi
         if [ "$rc" = "1" ]; then echo; err "No answer received (input closed). Nothing was flashed."; exit 2; fi
         case "$c" in
-            ''|1) ARG_UPDATE=1; return 0 ;;
-            2)    ARG_UPDATE=0; return 0 ;;
+            ''|1)
+                printf ' Address of the unit (IP address, as your router lists it): '
+                ask_line a && rc=0 || rc=$?
+                if [ "$rc" != "0" ] || [ -z "$a" ]; then
+                    echo
+                    err "No address given. Nothing was written."
+                    echo "        Choose 2 to update the firmware only (settings stay, web pages stay old)," >&2
+                    echo "        or 3 to update the firmware and the web pages (settings are reset)." >&2
+                    exit 2
+                fi
+                ARG_HOST="$a"; ARG_UPDATE=1; return 0 ;;
+            2)    ARG_UPDATE=1; ARG_NOFS=1; return 0 ;;
+            3)    ARG_UPDATE=1; ARG_CONFIRM_RESET=1; return 0 ;;
+            4)    ARG_UPDATE=0; return 0 ;;
             q|Q)  echo " Quit. Nothing was flashed."; exit 0 ;;
         esac
         tries=$((tries + 1))
         if [ "$tries" -ge 2 ]; then err "Invalid choice. Nothing was flashed."; exit 2; fi
-        echo " Please type 1, 2 or Q."
+        echo " Please type 1, 2, 3, 4 or Q."
     done
+}
+
+# Menu option 3 and the update with a filesystem image reset settings.ini: the word RESET must be typed (case-sensitive), unless --yes.
+confirm_reset() {
+    [ "$ARG_YES" = "1" ] && return 0
+    local a="" rc=0
+    echo " This writes the web pages image to the connected unit."
+    echo " Its settings (hostname too) go back to the defaults. The WiFi login stays."
+    echo " To keep them, stop here and choose 1 (it needs the unit's IP address)."
+    echo
+    printf ' Type RESET to continue, or press Enter to stop: '
+    ask_line a && rc=0 || rc=$?
+    if [ "$rc" = "3" ]; then echo; err "No terminal and no --yes: refusing to reset the settings. Add --yes to confirm."; exit 2; fi
+    if [ "$a" != "RESET" ]; then echo; echo " Cancelled: nothing was flashed."; exit 1; fi
 }
 
 # Factory mode erases the whole flash: the word ERASE must be typed (case-sensitive), unless --yes.
@@ -471,78 +510,37 @@ verify_usb_unit_is_host() {
     port_args="--port $port"
 }
 
-# ---- Migration (TASK-1223.8): its own path, then exit -----------------------
-migrate_flow() {
-    local first="" rest dir f
-    if [ "$ARG_NOBACKUP" != "1" ] && [ -z "$ARG_HOST" ]; then
-        err "--migrate needs --host <device ip or name>, or --no-backup."
-        exit 2
-    fi
-    # --bin <...-migrate-0x0.bin> picks one explicitly. Without it exactly one
-    # candidate must exist: the images are board-specific.
-    local cands=()
-    if [ -n "$ARG_BIN" ]; then
-        [ -f "$ARG_BIN" ] || { err "--bin file not found: $ARG_BIN"; exit 1; }
-        cands=("$ARG_BIN")
-    else
-        for dir in "$SCRIPT_DIR" "$SCRIPT_DIR/build"; do
-            for f in "$dir"/OTGW-firmware-*-migrate-0x0.bin; do
-                [ -f "$f" ] && cands+=("$f")
-            done
-            [ ${#cands[@]} -gt 0 ] && break
-        done
-    fi
-    [ ${#cands[@]} -gt 0 ] || { err "No *-migrate-0x0.bin found next to this script or in build/."; exit 1; }
-    if [ ${#cands[@]} -gt 1 ]; then
-        err "Several migration images found; they are board-specific. Pick one with --bin:"
-        for f in "${cands[@]}"; do echo "          $(basename "$f")" >&2; done
-        exit 1
-    fi
-    first="${cands[0]}"
-    rest="${first%-migrate-0x0.bin}-migrate-rest.bin"
-    [ -f "$rest" ] || { err "Missing the matching image: $rest"; exit 1; }
-
-    local port_args baud auth=() backup=""
-    baud="${ARG_BAUD:-921600}"
-    if [ -n "$ARG_PORT" ]; then port_args="--port $ARG_PORT"
-    else port_args="--port-filter vid=0x303A --port-filter pid=0x1001 --port-filter pid=0x4001"; fi
-    [ -n "$ARG_PASSWORD" ] && auth=(-u "admin:$ARG_PASSWORD")
-
 # TASK-2980: the files the firmware keeps across a filesystem OTA (OTGW-ModUpdateServer-esp32.h KEEP_LIST), saved and
 # restored over HTTP by --migrate as well; tests/test_migrate_keep_list.py fails when this list and KEEP_LIST differ.
 MIGRATE_KEEP_FILES=("/sat/sat_preset.json" "/sat_pid_state.json" "/sat_energy.json" "/sat_energy_estimate.json" "/sat/sat_hcr.json" "/sat_tune.json" "/sat_tune_steps.json" "/dallas_labels.ini" "/sat_markers.json" "/sat_pwm_state.json" "/reboot_count.txt" "/reboot_log.txt")
-    if [ "$ARG_NOBACKUP" != "1" ]; then
-        backup="$SCRIPT_DIR/backup/${ARG_HOST//:/_}-$(date +%Y%m%d-%H%M%S)"   # no colon in the folder name (host:port, IPv6)
-        mkdir -p "$backup"
-        step "Saving settings from http://$ARG_HOST to $backup"
-        curl -sf --max-time 20 ${auth[@]+"${auth[@]}"} -o "$backup/settings.ini" "http://$ARG_HOST/settings.ini" \
-            || { err "Could not download settings.ini. Migration stopped, nothing written."; exit 1; }
-        [ -s "$backup/settings.ini" ] || { err "settings.ini downloaded empty. Migration stopped, nothing written."; exit 1; }
-        ok "Saved settings.ini ($(wc -c < "$backup/settings.ini") bytes)"
-        kept=0
-        for kf in "${MIGRATE_KEEP_FILES[@]}"; do
-            mkdir -p "$backup/keep$(dirname "$kf")"
-            if curl -sf --max-time 20 ${auth[@]+"${auth[@]}"} -o "$backup/keep$kf" "http://$ARG_HOST$kf" && [ -s "$backup/keep$kf" ]; then
-                kept=$((kept + 1))
-            else
-                rm -f "$backup/keep$kf"
-            fi
-        done
-        ok "Saved $kept of ${#MIGRATE_KEEP_FILES[@]} runtime files (SAT state, labels, reboot log); a missing file is skipped"
-    fi
 
-    # TASK-3258: after the backup and before any write. The backup needs no USB and the unit answers now; esptool read_mac resets the board,
-    # and a slow-booting unit would refuse the backup for ~10 s afterwards (bench 2026-12-04: curl rc 7 at t+0, rc 0 at t+9.8 s).
-    [ -n "$ARG_HOST" ] && verify_usb_unit_is_host
+# Saves settings.ini and the KEEP_LIST files from the unit at $ARG_HOST into a new folder under backup/ (sets `backup`, uses the
+# caller's `auth`). Stops with exit 1 and writes nothing when settings.ini cannot be read. Used by --migrate and by the default
+# update (menu option 1, --update --host).
+settings_save() {
+    backup="$SCRIPT_DIR/backup/${ARG_HOST//:/_}-$(date +%Y%m%d-%H%M%S)"   # no colon in the folder name (host:port, IPv6)
+    mkdir -p "$backup"
+    step "Saving settings from http://$ARG_HOST to $backup"
+    curl -sf --max-time 20 ${auth[@]+"${auth[@]}"} -o "$backup/settings.ini" "http://$ARG_HOST/settings.ini" \
+        || { err "Could not download settings.ini. Stopped, nothing written."; exit 1; }
+    [ -s "$backup/settings.ini" ] || { err "settings.ini downloaded empty. Stopped, nothing written."; exit 1; }
+    ok "Saved settings.ini ($(wc -c < "$backup/settings.ini") bytes)"
+    kept=0
+    for kf in "${MIGRATE_KEEP_FILES[@]}"; do
+        mkdir -p "$backup/keep$(dirname "$kf")"
+        if curl -sf --max-time 20 ${auth[@]+"${auth[@]}"} -o "$backup/keep$kf" "http://$ARG_HOST$kf" && [ -s "$backup/keep$kf" ]; then
+            kept=$((kept + 1))
+        else
+            rm -f "$backup/keep$kf"
+        fi
+    done
+    ok "Saved $kept of ${#MIGRATE_KEEP_FILES[@]} runtime files (SAT state, labels, reboot log); a missing file is skipped"
+}
 
-    step "Writing $(basename "$first") @0x0 and $(basename "$rest") @$MIGRATE_REST_OFFSET (NVS kept)"
-    # shellcheck disable=SC2086
-    "$ESPTOOL_BIN" --chip esp32s3 $port_args --baud "$baud" \
-        --before default_reset --after hard_reset \
-        write_flash -z 0x0 "$first" "$MIGRATE_REST_OFFSET" "$rest"
-
-    [ "$ARG_NOBACKUP" = "1" ] && { ok "Migration done. Settings are at defaults."; exit 0; }
-
+# Puts the saved settings back after the filesystem write: waits for a SETTLED unit, retries the upload, reads settings.ini back
+# before the reboot and after it. Stops with exit 1 and the hand command when the restore does not hold. Uses the caller's
+# `auth` and `backup`.
+settings_restore() {
     # TASK-3219: the restore waits for a SETTLED unit (three device/info polls, same bootcount: the first boot of a
     # fresh filesystem can reset again after the first answer), retries the upload with backoff, reads settings.ini back
     # BEFORE the reboot, and makes a restore that does not hold after the reboot loud instead of silent.
@@ -648,6 +646,60 @@ MIGRATE_KEEP_FILES=("/sat/sat_preset.json" "/sat_pid_state.json" "/sat_energy.js
         hand_hint
         exit 1
     fi
+}
+
+# ---- Migration (TASK-1223.8): its own path, then exit -----------------------
+migrate_flow() {
+    local first="" rest dir f
+    if [ "$ARG_NOBACKUP" != "1" ] && [ -z "$ARG_HOST" ]; then
+        err "--migrate needs --host <device ip or name>, or --no-backup."
+        exit 2
+    fi
+    # --bin <...-migrate-0x0.bin> picks one explicitly. Without it exactly one
+    # candidate must exist: the images are board-specific.
+    local cands=()
+    if [ -n "$ARG_BIN" ]; then
+        [ -f "$ARG_BIN" ] || { err "--bin file not found: $ARG_BIN"; exit 1; }
+        cands=("$ARG_BIN")
+    else
+        for dir in "$SCRIPT_DIR" "$SCRIPT_DIR/build"; do
+            for f in "$dir"/OTGW-firmware-*-migrate-0x0.bin; do
+                [ -f "$f" ] && cands+=("$f")
+            done
+            [ ${#cands[@]} -gt 0 ] && break
+        done
+    fi
+    [ ${#cands[@]} -gt 0 ] || { err "No *-migrate-0x0.bin found next to this script or in build/."; exit 1; }
+    if [ ${#cands[@]} -gt 1 ]; then
+        err "Several migration images found; they are board-specific. Pick one with --bin:"
+        for f in "${cands[@]}"; do echo "          $(basename "$f")" >&2; done
+        exit 1
+    fi
+    first="${cands[0]}"
+    rest="${first%-migrate-0x0.bin}-migrate-rest.bin"
+    [ -f "$rest" ] || { err "Missing the matching image: $rest"; exit 1; }
+
+    local port_args baud auth=() backup=""
+    baud="${ARG_BAUD:-921600}"
+    if [ -n "$ARG_PORT" ]; then port_args="--port $ARG_PORT"
+    else port_args="--port-filter vid=0x303A --port-filter pid=0x1001 --port-filter pid=0x4001"; fi
+    [ -n "$ARG_PASSWORD" ] && auth=(-u "admin:$ARG_PASSWORD")
+
+    if [ "$ARG_NOBACKUP" != "1" ]; then settings_save; fi
+
+    # TASK-3258: after the backup and before any write. The backup needs no USB and the unit answers now; esptool read_mac resets the board,
+    # and a slow-booting unit would refuse the backup for ~10 s afterwards (bench 2026-12-04: curl rc 7 at t+0, rc 0 at t+9.8 s).
+    [ -n "$ARG_HOST" ] && verify_usb_unit_is_host
+
+    step "Writing $(basename "$first") @0x0 and $(basename "$rest") @$MIGRATE_REST_OFFSET (NVS kept)"
+    # shellcheck disable=SC2086
+    "$ESPTOOL_BIN" --chip esp32s3 $port_args --baud "$baud" \
+        --before default_reset --after hard_reset \
+        write_flash -z 0x0 "$first" "$MIGRATE_REST_OFFSET" "$rest"
+
+    [ "$ARG_NOBACKUP" = "1" ] && { ok "Migration done. Settings are at defaults."; exit 0; }
+
+    settings_restore
     echo
     echo "============================================================"
     if [ "$POWER_CUT" = "1" ]; then   # TASK-3709
@@ -669,8 +721,26 @@ MIGRATE_KEEP_FILES=("/sat/sat_preset.json" "/sat_pid_state.json" "/sat_energy.js
 # the script or in build/, then the raw .pio outputs. The unit's partition table must be the safeboot layout,
 # otherwise the app would land at the wrong offset and the unit would not boot. No erase and no write at NVS
 # (0x9000), so the WiFi credentials stay.
+# The hostname goes back to the default when the filesystem is written, so a restore must not depend on a name: when --host is not an
+# IP address (digits, dots, an optional :port), read the unit's "ipaddress" from device/info and use that for the rest of the run.
+use_unit_ip() {
+    case "$ARG_HOST" in *[!0-9.:]*) ;; *) return 0 ;; esac
+    local port="" ip
+    case "$ARG_HOST" in *:[0-9]*) port=":${ARG_HOST##*:}" ;; esac
+    ip="$(curl -sf --max-time 5 ${auth[@]+"${auth[@]}"} "http://$ARG_HOST/api/v2/device/info" \
+        | sed -n 's/.*"ipaddress"[[:space:]]*:[[:space:]]*"\([0-9.]*\)".*/\1/p' | head -n 1)"
+    if [ -z "$ip" ]; then
+        err "Could not read the IP address of the unit from http://$ARG_HOST/api/v2/device/info. Its name stops working during the update. Nothing was written."
+        echo "        Give the IP address instead." >&2
+        exit 1
+    fi
+    info "Using $ip$port instead of $ARG_HOST: the hostname resets during the update"
+    ARG_HOST="$ip$port"
+}
+
 update_flow() {
-    local app="" fs="" f
+    local app="" fs="" f keep=0 auth=() backup=""
+    [ -n "$ARG_PASSWORD" ] && auth=(-u "admin:$ARG_PASSWORD")
     if [ -n "$ARG_APP" ]; then [ -f "$ARG_APP" ] || { err "--app file not found: $ARG_APP"; exit 1; }; app="$ARG_APP"; fi
     if [ -n "$ARG_FS" ];  then [ -f "$ARG_FS" ]  || { err "--fs file not found: $ARG_FS"; exit 1; };  fs="$ARG_FS"; fi
     if [ -z "$app" ] && [ -z "$fs" ]; then
@@ -682,6 +752,7 @@ update_flow() {
             [ -f "$f" ] && { fs="$f"; break; }
         done
     fi
+    if [ "$ARG_NOFS" = "1" ]; then fs=""; fi
     if [ -z "$app" ] && [ -z "$fs" ]; then
         err "Update mode found neither a firmware nor a filesystem image."
         echo "        Provide --app <firmware.bin> and/or --fs <littlefs.bin>." >&2
@@ -717,17 +788,37 @@ update_flow() {
         exit 1
     fi
 
+    # TASK-3394: with a --host and a filesystem image the settings are saved from the unit before the write and put back after it.
+    [ -n "$ARG_HOST" ] && [ "$ARG_NOBACKUP" != "1" ] && [ -n "$fs" ] && keep=1
+    if [ "$keep" = "1" ]; then
+        use_unit_ip
+        settings_save
+        verify_usb_unit_is_host
+    elif [ -n "$fs" ]; then
+        warn "The filesystem image resets settings.ini (hostname too). To keep them add --host <unit ip>, or write the firmware only with --app <file>."
+        [ "$ARG_CONFIRM_RESET" = "1" ] && confirm_reset
+    else
+        info "Firmware only: the settings stay. The web pages stay old: the web UI shows 'web files do not match' until you repair them on its update page."
+    fi
+
     local writes=()
     [ -n "$app" ] && writes+=("$APP_OFFSET" "$app")
     [ -n "$fs" ]  && writes+=("$FS_OFFSET" "$fs")
-    step "Writing without erase (WiFi credentials kept)"
+    if [ "$keep" = "1" ]; then step "Writing without erase (WiFi login kept, settings saved and put back)"
+    else step "Writing without erase (WiFi credentials kept)"; fi
     # shellcheck disable=SC2086
     "$ESPTOOL_BIN" --chip esp32s3 $port_args --baud "$baud" --before default_reset --after hard_reset \
         write_flash -z "${writes[@]}"
+    [ "$keep" = "1" ] && settings_restore
     echo
     echo "============================================================"
-    echo " Update done. WiFi credentials kept."
-    [ -n "$fs" ] && echo " The filesystem was replaced: settings.ini is back at defaults."
+    if [ "$keep" = "1" ]; then
+        echo " Update done. WiFi login and settings kept. Saved copy: $backup"
+    else
+        echo " Update done. WiFi credentials kept."
+        [ -n "$fs" ] && echo " The filesystem was replaced: settings.ini is back at defaults (reset)."
+        [ -z "$fs" ] && echo " The web pages were not updated: repair them on the update page of the web UI."
+    fi
     echo "============================================================"
     exit 0
 }

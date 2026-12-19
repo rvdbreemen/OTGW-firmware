@@ -32,7 +32,9 @@ REM    FACTORY (--factory): erases the whole flash and writes a single
 REM                        *-merged-full.bin. WiFi credentials AND settings are
 REM                        wiped. Use for a clean install / recovery. It asks you
 REM                        to type ERASE first (--yes skips only that question).
-REM    A run without a mode flag shows a menu (TASK-2968): 1 update, 2 factory, Q quit.
+REM    A run without a mode flag shows a menu (TASK-2968, TASK-3394): 1 update and keep my
+REM    settings (saved from the unit, put back), 2 firmware only (web pages stay old), 3
+REM    firmware and web pages with a settings reset (type RESET), 4 factory reset (type ERASE).
 REM
 REM    UPDATE (--update):  writes the firmware image (app) and/or the filesystem
 REM                        image (LittleFS) at their partition offsets WITHOUT
@@ -41,7 +43,9 @@ REM                        WiFi credentials (and other NVS state) SURVIVE. The
 REM                        settings (settings.ini) live on LittleFS: writing a
 REM                        filesystem image resets them, an app-only update keeps
 REM                        them. With --app and/or --fs only those images are
-REM                        written; bare --update auto-picks both.
+REM                        written; bare --update auto-picks both. With --host <ip>
+REM                        the settings are saved from the unit first and put back
+REM                        after the write (TASK-3394).
 REM
 REM    MIGRATE (--migrate): one-time move of a unit to a new partition layout
 REM                        (ADR-191 safeboot layout, TASK-1223.8). Saves
@@ -58,6 +62,7 @@ REM  Usage:
 REM    flash_otgw.bat                         (factory: auto-pick merged-full)
 REM    flash_otgw.bat --bin <merged-full.bin> (factory: explicit image)
 REM    flash_otgw.bat --update                (update: auto-pick app + fs, keep WiFi, resets settings)
+REM    flash_otgw.bat --update --host <ip>    (update: auto-pick app + fs, keep WiFi and settings)
 REM    flash_otgw.bat --update --app <fw.bin> --fs <littlefs.bin>
 REM    flash_otgw.bat --update --app <fw.bin> (update: firmware only, keep WiFi)
 REM    flash_otgw.bat --update --fs <littlefs.bin> (update: filesystem only, keep WiFi, resets settings)
@@ -104,6 +109,9 @@ set "ARG_MODE_SET=0"
 set "ARG_HOST="
 set "ARG_PASSWORD="
 set "ARG_NOBACKUP=0"
+set "ARG_NOFS=0"
+set "ARG_CONFIRM_RESET=0"
+set "KEEP_SETTINGS=0"
 set "ARG_HELP=0"
 
 REM TASK-1388: --compare-settings <saved> <after> runs only the settings check (used by the tests).
@@ -132,6 +140,9 @@ if "%ARG_MIGRATE%"=="1" (
         goto :otgw_fail2
     )
 )
+REM TASK-3394: KEEP_SETTINGS=1 means "save settings.ini from the unit before the write, put it back after": --migrate with a host, and an
+REM update that writes a filesystem image with a --host (menu option 1).
+if "%ARG_MIGRATE%"=="1" if "%ARG_NOBACKUP%"=="0" set "KEEP_SETTINGS=1"
 
 echo.
 echo ============================================================
@@ -202,6 +213,15 @@ if "%ARG_MIGRATE%"=="1" (
 ) else if "%ARG_UPDATE%"=="1" (
     call :select_update_images
     if errorlevel 1 goto :otgw_fail1
+    if "%ARG_NOFS%"=="1" (
+        set "FS_FILE="
+        set "FS_NAME="
+    )
+    if not defined APP_FILE if not defined FS_FILE (
+        echo [ERROR] Update mode found neither a firmware nor a filesystem image. Nothing was written.
+        goto :otgw_fail1
+    )
+    if defined FS_FILE if not "%ARG_HOST%"=="" if "%ARG_NOBACKUP%"=="0" set "KEEP_SETTINGS=1"
 ) else (
     call :select_bin
     if errorlevel 1 goto :otgw_fail1
@@ -265,8 +285,12 @@ if "%ARG_UPDATE%"=="1" (
     if errorlevel 1 goto :otgw_fail1
 )
 
-REM ---- Step 5c: migrate saves settings.ini first ----------------------------
-if "%ARG_MIGRATE%"=="1" if "%ARG_NOBACKUP%"=="0" (
+REM ---- Step 5c: the settings are saved from the unit first (migrate, update with a host) ----
+if "%ARG_UPDATE%"=="1" if "%KEEP_SETTINGS%"=="1" (
+    call :use_unit_ip
+    if errorlevel 1 goto :otgw_fail1
+)
+if "%KEEP_SETTINGS%"=="1" (
     REM TASK-2980: the files the firmware keeps across a filesystem OTA (OTGW-ModUpdateServer-esp32.h KEEP_LIST); --migrate saves and
     REM restores them over HTTP too. tests/test_migrate_keep_list.py fails when this list and KEEP_LIST differ.
     set "MIGRATE_KEEP_FILES=/sat/sat_preset.json /sat_pid_state.json /sat_energy.json /sat_energy_estimate.json /sat/sat_hcr.json /sat_tune.json /sat_tune_steps.json /dallas_labels.ini /sat_markers.json /sat_pwm_state.json /reboot_count.txt /reboot_log.txt"
@@ -281,10 +305,20 @@ if "%ARG_MIGRATE%"=="1" if not "%ARG_HOST%"=="" (
     call :verify_usb_host
     if errorlevel 1 goto :otgw_fail1
 )
+if "%ARG_UPDATE%"=="1" if "%KEEP_SETTINGS%"=="1" (
+    call :verify_usb_host
+    if errorlevel 1 goto :otgw_fail1
+)
 
 REM ---- Step 5d: factory mode needs the typed word ERASE (TASK-2968) ---------
 if "%ARG_MIGRATE%"=="0" if "%ARG_UPDATE%"=="0" (
     call :confirm_erase
+    if errorlevel 1 exit /b !ERRORLEVEL!
+)
+
+REM ---- Step 5e: menu option 3 resets the settings: the word RESET must be typed (TASK-3394) ----
+if "%ARG_UPDATE%"=="1" if "%ARG_CONFIRM_RESET%"=="1" if "%KEEP_SETTINGS%"=="0" if defined FS_FILE (
+    call :confirm_reset
     if errorlevel 1 exit /b !ERRORLEVEL!
 )
 
@@ -307,7 +341,7 @@ if errorlevel 1 (
 )
 
 set "POWER_CUT="
-if "%ARG_MIGRATE%"=="1" if "%ARG_NOBACKUP%"=="0" (
+if "%KEEP_SETTINGS%"=="1" (
     call :migrate_restore
     if errorlevel 1 goto :otgw_fail1
 )
@@ -341,11 +375,18 @@ if defined FS_FILE  echo    Filesys:  !FS_NAME!   -^> !FS_OFFSET!
 echo    Board:    %BOARD_NAME%
 echo    Baud:     %ARG_BAUD%
 if defined FS_FILE (
-    echo    Effect:   WiFi credentials ^(NVS^) kept. The filesystem is REPLACED:
-    echo              settings.ini and every other file on it are lost. Save
-    echo              http://^<device^>/settings.ini first if you want to keep them.
+    if "%KEEP_SETTINGS%"=="1" (
+        echo    Effect:   WiFi credentials ^(NVS^) kept. The filesystem is replaced: settings.ini
+        echo              is saved from %ARG_HOST% first and put back after the flash.
+    ) else (
+        echo    Effect:   WiFi credentials ^(NVS^) kept. The filesystem is REPLACED, so the
+        echo              settings are reset ^(hostname too^). To keep them add --host ^<unit ip^>,
+        echo              or write the firmware only with --app ^<file^>.
+    )
 ) else (
-    echo    Effect:   Firmware only. WiFi credentials and settings kept.
+    echo    Effect:   Firmware only. WiFi credentials and settings kept. The web pages stay
+    echo              old: the web UI shows "web files do not match" until you repair them
+    echo              on its update page.
 )
 exit /b 0
 
@@ -361,7 +402,12 @@ exit /b 0
 :done_update
 echo  Update flashed. WiFi credentials preserved - the device
 echo  should rejoin your network on reboot with no re-config.
-if defined FS_FILE echo  The filesystem was replaced: settings are back at defaults. Restore a saved settings.ini through the File Explorer, or reconfigure.
+if "%KEEP_SETTINGS%"=="1" (
+    echo  Settings kept: saved from the unit and put back. Saved copy: !BACKUP_DIR!
+    exit /b 0
+)
+if defined FS_FILE echo  The filesystem was replaced: settings are back at defaults ^(reset^). Restore a saved settings.ini through the File Explorer, or reconfigure.
+if not defined FS_FILE echo  The web pages were not updated: repair them on the update page of the web UI.
 exit /b 0
 
 :done_factory
@@ -384,16 +430,23 @@ for /f "delims=" %%R in ('powershell -NoProfile -Command "[Console]::IsInputRedi
 exit /b 0
 
 :choose_mode
+REM TASK-3394: Enter = 1, the update that keeps the settings. 2 firmware only, 3 firmware and web pages with a settings reset (RESET),
+REM 4 factory reset (ERASE). tests/test_flash_menu_label_matches_docs_3374.py compares this text with flash_otgw.sh and the docs.
 call :ask_init
 set "CM_TRIES=0"
 echo.
 echo  OTGW Flash Tool
 echo  What do you want to do?
 echo.
-echo    1) Update the firmware: keeps WiFi login, resets settings   (recommended)
-echo       To keep your settings, save http://^<device^>/settings.ini first, or use
-echo       --migrate --host ^<ip^> instead.
-echo    2) Factory reset: erase everything and install from scratch
+echo    1) Update and keep my settings   (recommended)
+echo       Saves your settings from the unit first and puts them back. Needs
+echo       the unit's IP address; the unit must be on your network now.
+echo    2) Update the firmware only
+echo       Your settings stay. The web pages stay old: the web UI shows a
+echo       'web files do not match' banner until you repair them there.
+echo    3) Update the firmware and the web pages, reset my settings
+echo       The settings (hostname too) go back to the defaults. WiFi login stays.
+echo    4) Factory reset: erase everything and install from scratch
 echo    Q) Quit
 echo.
 :choose_again
@@ -403,7 +456,7 @@ if /I "!IN_REDIR!"=="True" (
     exit /b 2
 )
 set "CM_ANS="
-set /p "CM_ANS= Choose 1, 2 or Q [1]: "
+set /p "CM_ANS= Choose 1-4 or Q [1]: "
 if not defined CM_ANS (
     if /I "!IN_REDIR!"=="Answers" (
         echo.
@@ -412,16 +465,77 @@ if not defined CM_ANS (
     )
     set "CM_ANS=1"
 )
-if "!CM_ANS!"=="1" ( set "ARG_UPDATE=1" & exit /b 0 )
-if "!CM_ANS!"=="2" ( set "ARG_UPDATE=0" & exit /b 0 )
+if "!CM_ANS!"=="1" goto :choose_keep
+if "!CM_ANS!"=="2" ( set "ARG_UPDATE=1" & set "ARG_NOFS=1" & exit /b 0 )
+if "!CM_ANS!"=="3" ( set "ARG_UPDATE=1" & set "ARG_CONFIRM_RESET=1" & exit /b 0 )
+if "!CM_ANS!"=="4" ( set "ARG_UPDATE=0" & exit /b 0 )
 if /I "!CM_ANS!"=="Q" ( echo  Quit. Nothing was flashed. & set "OTGW_QUIT=1" & exit /b 0 )
 set /a CM_TRIES+=1
 if !CM_TRIES! GEQ 2 (
     echo [ERROR] Invalid choice. Nothing was flashed.
     exit /b 2
 )
-echo  Please type 1, 2 or Q.
+echo  Please type 1, 2, 3, 4 or Q.
 goto choose_again
+
+:choose_keep
+set "CM_HOST="
+set /p "CM_HOST= Address of the unit (IP address, as your router lists it): "
+if not defined CM_HOST (
+    echo.
+    echo [ERROR] No address given. Nothing was written.
+    echo         Choose 2 to update the firmware only ^(settings stay, web pages stay old^),
+    echo         or 3 to update the firmware and the web pages ^(settings are reset^).
+    exit /b 2
+)
+set "ARG_HOST=!CM_HOST!"
+set "ARG_UPDATE=1"
+exit /b 0
+
+:confirm_reset
+REM TASK-3394: menu option 3 writes the filesystem image without saving settings.ini. The word RESET must be typed, unless --yes.
+if "%ARG_YES%"=="1" exit /b 0
+call :ask_init
+echo  This writes the web pages image to the connected unit.
+echo  Its settings ^(hostname too^) go back to the defaults. The WiFi login stays.
+echo  To keep them, stop here and choose 1 ^(it needs the unit's IP address^).
+echo.
+if /I "!IN_REDIR!"=="True" (
+    echo [ERROR] No terminal and no --yes: refusing to reset the settings. Add --yes to confirm.
+    exit /b 2
+)
+set "RS_ANS="
+set /p "RS_ANS= Type RESET to continue, or press Enter to stop: "
+if not "!RS_ANS!"=="RESET" (
+    echo.
+    echo  Cancelled: nothing was flashed.
+    exit /b 1
+)
+exit /b 0
+
+:use_unit_ip
+REM TASK-3394: the hostname goes back to the default when the filesystem is written, so the restore must not depend on a name. When
+REM --host is not an IP address (digits, dots, an optional :port), the unit's "ipaddress" from device/info is used for the rest of the run.
+echo %ARG_HOST%| findstr /R "[^0-9.:]" >nul
+if errorlevel 1 exit /b 0
+set "CURL_AUTH="
+if not "%ARG_PASSWORD%"=="" set "CURL_AUTH=-u admin:%ARG_PASSWORD%"
+set "UI_PORT="
+for /f "tokens=2 delims=:" %%P in ("%ARG_HOST%") do set "UI_PORT=:%%P"
+set "UI_TMP=%TEMP%\otgw-unitip-%RANDOM%%RANDOM%"
+set "UNIT_IP="
+curl.exe -s -f --max-time 5 !CURL_AUTH! -o "!UI_TMP!.info" "http://%ARG_HOST%/api/v2/device/info"
+REM TASK-2966: PowerShell stays here, a JSON field read (as verify_usb_host does for the MAC address).
+if exist "!UI_TMP!.info" for /f "delims=" %%I in ('powershell -NoProfile -Command "if ((Get-Content -Raw '!UI_TMP!.info') -match 'ipaddress\W+([0-9]{1,3}(\.[0-9]{1,3}){3})') { $matches[1] }"') do set "UNIT_IP=%%I"
+del "!UI_TMP!.info" >nul 2>&1
+if "!UNIT_IP!"=="" (
+    echo [ERROR] Could not read the IP address of the unit from http://%ARG_HOST%/api/v2/device/info. Its name stops working during the update. Nothing was written.
+    echo         Give the IP address instead.
+    exit /b 1
+)
+echo [INFO] Using !UNIT_IP!!UI_PORT! instead of %ARG_HOST%: the hostname resets during the update
+set "ARG_HOST=!UNIT_IP!!UI_PORT!"
+exit /b 0
 
 :confirm_erase
 if "%ARG_YES%"=="1" exit /b 0
@@ -699,7 +813,7 @@ mkdir "!BACKUP_DIR!" >nul 2>&1
 echo [STEP] Saving settings from http://%ARG_HOST% to !BACKUP_DIR!
 curl.exe -s -f --max-time 20 !CURL_AUTH! -o "!BACKUP_DIR!\settings.ini" "http://%ARG_HOST%/settings.ini"
 if errorlevel 1 (
-    echo [ERROR] Could not download settings.ini from http://%ARG_HOST%/ . Migration stopped, nothing written.
+    echo [ERROR] Could not download settings.ini from http://%ARG_HOST%/ . Stopped, nothing written.
     exit /b 1
 )
 for %%A in ("!BACKUP_DIR!\settings.ini") do set "BACKUP_SIZE=%%~zA"
@@ -919,11 +1033,13 @@ echo   UPDATE  (--update) Write firmware (app) and/or filesystem (LittleFS)
 echo                      WITHOUT erasing. NVS WiFi credentials are PRESERVED.
 echo.
 echo Usage:
-echo   flash_otgw.bat                          Menu: 1 update (keeps WiFi, resets settings), 2 factory reset, Q quit.
+echo   flash_otgw.bat                          Menu: 1 update and keep my settings, 2 firmware only,
+echo                                           3 firmware + web pages (resets settings), 4 factory reset, Q quit.
 echo   flash_otgw.bat --factory                Factory: auto-pick merged-full, asks you to type ERASE.
 echo   flash_otgw.bat --factory --yes          Factory without the ERASE question (scripts).
 echo   flash_otgw.bat --bin ^<merged-full.bin^>   Factory: explicit merged image.
 echo   flash_otgw.bat --update                  Update: auto-pick app + fs, keep WiFi, resets settings.
+echo   flash_otgw.bat --update --host ^<ip^>      Update: the settings are saved from the unit first and put back.
 echo   flash_otgw.bat --update --app ^<fw.bin^> --fs ^<littlefs.bin^>
 echo   flash_otgw.bat --update --app ^<fw.bin^>   Update firmware only, keep WiFi.
 echo   flash_otgw.bat --update --fs ^<littlefs.bin^>  Update filesystem only, keep WiFi, resets settings.
@@ -931,7 +1047,7 @@ echo   flash_otgw.bat --migrate --host ^<ip^>     One-time move to a new partiti
 echo                                            settings.ini, writes the *-migrate-*.bin images
 echo                                            (WiFi kept), then restores and checks settings.ini.
 echo     --password ^<pw^>   admin password, when the unit has one set
-echo     --no-backup         migrate without saving settings (they return to defaults)
+echo     --no-backup         migrate or update without saving settings (they return to defaults)
 echo     --bin ^<x-migrate-0x0.bin^>  pick the board's migration image when several are present
 echo.
 echo   --update checks the unit's partition table first and refuses when it needs --migrate.
@@ -943,7 +1059,7 @@ echo                        Pass explicitly when more than one ESP32-S3 is attac
 echo   --board esp32        Force board type (all 2.0.0 S3 targets).
 echo   --baud N             Override baud rate (default: 921600).
 echo   --factory / --update Select mode explicitly (no flag: a menu asks).
-echo   --yes, -y            Skips only the ERASE question of factory mode.
+echo   --yes, -y            Skips the RESET question (menu option 3) and the ERASE question of factory mode.
 echo.
 echo Offsets: safeboot=0x10000, app0=0x100000, spiffs/LittleFS=0x350000 (partitions_otgw_esp32.csv).
 echo Downloads esptool %ESPTOOL_VERSION% to .\tools\esptool\ on first run. No Python required.
