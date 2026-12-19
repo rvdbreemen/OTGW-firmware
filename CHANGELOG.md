@@ -5,6 +5,38 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ## [Unreleased]
 
+Everything on dev after the public beta.642, up to the dev banner beta.671 (builds beta.643 to beta.671 were not public). Notes draft: `docs/releases/RELEASE_NOTES_2.0.0-beta.next-draft.md`.
+
+### Added
+- Setting "HA force_update" (default off): adds `force_update: true` to the Home Assistant discovery configs of the room (ID 24) and outside (ID 27) temperature sensors. Meant for Home Assistant consumers outside this firmware (TASK-3581).
+- SAT self-tune step history, diagnostics only: REST `/api/v2/sat` `curve_tune.steps`, MQTT `sat/curve_tune/steps/{count,run,sign_flips,history,confidence}`, log lines SATTUNES and SATTUNEC (TASK-3508, TASK-3518).
+- The board-mode setting is "Hardware board" with an option for DIYLESS shields on a LOLIN S3 Mini (value 4); the unit then reports hardware type `diyless-s3mini` (TASK-3525, TASK-3524, TASK-3523, TASK-3531).
+- Italian web UI, fetched from GitHub Pages after you pick it in the language menu; machine translated (TASK-3565, TASK-3566).
+- Device info shows `chip_model` and `chip_model_est` from the chip's eFuse (TASK-3521, TASK-3528).
+
+### Changed
+- SAT lifts the control setpoint to the pre-flame floor (the higher of the cold setpoint and the minimum start setpoint, capped at the maximum setpoint) in the no-return start-up window before the flame (TASK-3563).
+- The daily discovery heal announces only OpenTherm IDs seen on the bus (TASK-3579).
+- The thermostat flags (ID 6) are republished about 5 seconds after their discovery config and after every republish-all (TASK-3580).
+- The T/R and B/A pairing survives a PIC answer line between the two frames (TASK-3578).
+- The firmware's own PR= polling pauses while a client is connected on port 25238 (TASK-3584).
+- Board detection reads the module type from the eFuse instead of using extra memory as the sign of a LOLIN (TASK-3528).
+- The board-mode hint is kept in RTC memory and no flash is touched on the boot path (TASK-3537).
+- Web UI fonts load from the OTGW site with system fonts as fallback (TASK-3570); Settings > System hides the raw location rows (TASK-3484); the Monitor OT support grid prints the message ID on every cell (TASK-3488); the Home schematic puts the setpoint line on its own row (TASK-3520).
+- The legacy PIC 4.3 hex image is removed from the file system image (TASK-3568).
+- Every beta body tells units on beta.504 or older to do the one-time USB step first (TASK-3573).
+
+### Fixed
+- PIC boot commands such as C2= and H2= are no longer skipped as invalid (TASK-3480).
+- A PS=1 summary field outside the f8.8 range is rejected instead of overrunning a buffer (TASK-3114).
+
+### Internal
+- No change in behaviour: TASK-3513 (comments), TASK-3514 and TASK-3517 (self-tune convergence test), TASK-3509 and TASK-3515 (step-size simulation), TASK-3529 (eFuse check script), TASK-3538 (test environment note).
+
+### Known issues
+- Nothing in this range was run on a real boiler; the SAT start-up floor has host tests only.
+- The DIYLESS option, the eFuse module detection and the unit start after TASK-3537 are not tried on real hardware yet.
+
 ## [2.0.0-beta.642] - 2026-12-17
 
 Builds in this beta: beta.642 (previous public beta: beta.641). Full notes: `docs/releases/RELEASE_NOTES_2.0.0-beta.642.md`.
