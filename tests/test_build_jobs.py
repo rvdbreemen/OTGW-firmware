@@ -1,4 +1,4 @@
-"""TASK-1335, TASK-1456: build.py caps PlatformIO compiler jobs at 4 (maintainer 2026-10-29).
+"""TASK-1335, TASK-1456: build.py caps PlatformIO compiler jobs at 6 (maintainer 2026-10-29 for 4, raised to 6 on 2026-12-19: "Twee slots en 6 compilerjobs", TASK-3590).
 
 Run: python tests/test_build_jobs.py
 """
@@ -25,8 +25,8 @@ class PioJobs(unittest.TestCase):
              mock.patch.object(build, "print_info"):
             return build.pio_jobs()
 
-    def test_default_capped_at_4(self):
-        self.assertEqual(self.jobs(cpus=16), 4)
+    def test_default_capped_at_6(self):
+        self.assertEqual(self.jobs(cpus=16), 6)
 
     def test_default_follows_small_machine(self):
         self.assertEqual(self.jobs(cpus=2), 2)
@@ -37,13 +37,17 @@ class PioJobs(unittest.TestCase):
     def test_override_below_the_cap(self):
         self.assertEqual(self.jobs("2", cpus=16), 2)
 
-    def test_override_never_above_4(self):
-        self.assertEqual(self.jobs("12", cpus=16), 4)
-        self.assertEqual(self.jobs("8", cpus=32), 4)
+    def test_override_never_above_6(self):
+        self.assertEqual(self.jobs("12", cpus=16), 6)
+        self.assertEqual(self.jobs("8", cpus=32), 6)
+
+    def test_override_between_old_and_new_cap_is_kept(self):
+        self.assertEqual(self.jobs("5", cpus=16), 5)
+        self.assertEqual(self.jobs("6", cpus=16), 6)
 
     def test_invalid_override_falls_back(self):
         for bad in ("0", "-3", "eight", "1.5"):
-            self.assertEqual(self.jobs(bad, cpus=16), 4, bad)
+            self.assertEqual(self.jobs(bad, cpus=16), 6, bad)
 
     def test_every_platformio_run_passes_jobs(self):
         src = (REPO_ROOT / "build.py").read_text(encoding="utf-8")

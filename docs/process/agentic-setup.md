@@ -293,7 +293,7 @@ De rollen zijn uitgewerkt in hoofdstuk 4; hier staat alleen de definitie met haa
 | **Soak en soakniveaus** (gewijzigd 2026-11-25) | Duurloop zonder herstart als poort. Drie niveaus: 15 minuten per taak op de bench, 60 minuten op de releasebuild van een publieke beta (het einde van de soak is het publicatiemoment), en meer dan 24 uur vóór de stabiele release. Waarom 60 minuten: het uurblok draait pas boven een uptime van 3600 s. Een soak-waiver bestaat niet. | `.claude/skills/beta-release-2x/SKILL.md:59-65`, `:69`; `.claude/skills/release-2x/SKILL.md:58-62` |
 | **Lane** | Een parallelle werklijn: een sub-branch voor echt parallel werk. Enkelvoudig werk commit direct op `dev`. Een lane wordt afgesloten zodra `git cherry origin/dev <branch>` laat zien dat het werk is geland: branch lokaal en remote weg, worktree weg. | `CLAUDE.md:25`, `:174`; `docs/guides/worktrees.md:13`, `:19-25` |
 | **Worktree** | Een eigen git-werkmap per lopende sessie (`wt-<topic>`). Twee live sessies delen nooit een werkmap. Een achtergebleven map verhuist naar `RvdB/OTGW-worktree-leftovers/` en wordt niet blind verwijderd. Een nieuwe worktree krijgt zijn submodules van de `post-checkout`-hook. | `CLAUDE.md:25`, `:174`; `docs/guides/worktrees.md:25`, `:37`, `:45`; `.githooks/post-checkout:2-6` |
-| **Build-lock** | Machinebrede vergrendeling in `build.py`: één build tegelijk over alle sessies en worktrees, hoogstens 4 compilerjobs, op `dev` alleen `esp32-combo`. Bouwen gaat alleen via `build.bat` of `./build.sh`. | `CLAUDE.md:116-117`; `docs/guides/agent-build-and-bench.md:7` |
+| **Build-lock** | Machinebrede vergrendeling in `build.py`: één build tegelijk over alle sessies en worktrees, hoogstens 6 compilerjobs (sinds 2026-12-19, TASK-3590), op `dev` alleen `esp32-combo`. Bouwen gaat alleen via `build.bat` of `./build.sh`. | `CLAUDE.md:116-117`; `docs/guides/agent-build-and-bench.md:7` |
 
 ### 3.6 Versies, lijnen en distributie
 
@@ -2188,7 +2188,7 @@ flowchart TD
   EV["5 evaluate.py --quick<br/>run_tests.py"]:::gate
   BC["6 bump-prerelease.sh<br/>+ git commit"]:::agent
   HK["git hooks<br/>pre-commit / commit-msg"]:::gate
-  BD["7 assert-head.sh, then build<br/>lock, 4 jobs, esp32-combo"]:::gate
+  BD["7 assert-head.sh, then build<br/>lock, 6 jobs, esp32-combo"]:::gate
   BN["8 Bench run over OTA<br/>otgw-bench-tester only"]:::gate
   PU["9 git push origin/dev<br/>pre-push hook"]:::gate
   CI["GitHub Actions<br/>build.yml + evaluate.yml"]:::ext

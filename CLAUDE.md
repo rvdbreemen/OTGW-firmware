@@ -60,7 +60,7 @@ Accepted ADRs are binding; to reverse one write a superseding ADR. Create an ADR
 
 ## Build, flash and bench (hard rules)
 
-- Build only with `build.bat` / `./build.sh`; never `python build.py`, `python flash_esp.py` or a direct `pio run`. One build at a time machine-wide, at most 4 compiler jobs, `esp32-combo` only on `dev`; rebase onto origin/dev first and announce the build start and end to the coordinating 2.0.0 session.
+- Build only with `build.bat` / `./build.sh`; never `python build.py`, `python flash_esp.py` or a direct `pio run`. One build at a time machine-wide, at most 6 compiler jobs (2026-12-19: plus a second heavy slot for one test sweep while Processor Time is below 60 % and free physical RAM above 16 GB, TASK-3590), `esp32-combo` only on `dev`; rebase onto origin/dev first and announce the build start and end to the coordinating 2.0.0 session.
 - Only the bench-tester flashes (OTA first, USB only when OTA cannot work); developers request a bench run through the coordinator and push after its OK. A filesystem write resets settings: save `/api/v2/settings` first. Never flash PIC firmware over WiFi with OTmonitor (bricks the PIC).
 - Commands, targets, per-task cadence, soak recipes: `docs/guides/agent-build-and-bench.md`.
 
