@@ -1,7 +1,7 @@
 /*
 ***************************************************************************  
 **  Program  : Header file: OTGW-Core.h
-**  Version  : v2.0.0-beta.669
+**  Version  : v2.0.0-beta.670
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **  Borrowed from OpenTherm library from: 
@@ -522,6 +522,7 @@ extern bool     mqttPublishAllowed;        // MQTT interval gate — managed via
 uint16_t getMsgLastUpdated(uint8_t msgId); // rolling seconds-since-boot for REST last-updated fields (0 when unseen)
 void scheduleRBPFlagsRepublish(uint32_t delayMs);  // TASK-3580: re-send the cached ID 6 flags after delayMs
 void serviceRBPFlagsRepublish();                   // TASK-3580: loop side, from doTaskEvery1s()
+void serviceDeferredOTlines();                     // TASK-3578: loop side, from drainOTFrameQueue()
 void requestMQTTRepublishAll();            // reset MQTT publish eligibility so next observed values publish as first-seen again (loop task only)
 void queueMQTTRepublishAll();              // any task: ask loop() to run requestMQTTRepublishAll() between frames (TASK-1176)
 void handlePendingMQTTRepublish();         // loop(): apply a queued republish reset

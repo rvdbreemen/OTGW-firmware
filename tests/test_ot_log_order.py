@@ -20,7 +20,12 @@ def region(text):
     p = text.index("void processOT(const char *buf, int len, bool suppressOutput, bool localAnswer, bool replayed){")
     a = text.find("static bool bOTframeDelayed")
     a = p if a < 0 else min(a, p)
-    return text[a:text.index("\n}\n", p) + 3]
+    end = text.index("\n}\n", p) + 3
+    # TASK-3578: the non-frame line handling moved out of processOT() into processOTnonFrameLine().
+    q = text.find("static void processOTnonFrameLine(const char *buf, int len, bool replayed){", end)
+    if q >= 0:
+        end = text.index("\n}\n", q) + 3
+    return text[a:end]
 
 
 PRE = r'''
@@ -32,6 +37,11 @@ PRE = r'''
 #include <string>
 #include <vector>
 #include <ctime>
+#include <cmath>
+#ifndef _MSC_VER   // TASK-3578: g++/clang++ as well as MSVC
+#include <strings.h>
+#define _stricmp strcasecmp
+#endif
 typedef uint8_t byte;
 #define PROGMEM
 #define F(s) (s)
@@ -143,6 +153,7 @@ int main() {
   feed("T10010000", 11100);   // thermostat frame 2 (retry, 1 s later)
   feed("B40010000", 11200);
   feed("Error 03", 11250);
+  g_clock_ms = 12000; SERVICE();   // TASK-3578: a line parked behind the last B is handled once its pair window closed
   for (auto& l : g_stream) printf("%s\n", l.c_str());
   return 0;
 }
@@ -179,7 +190,9 @@ def run():
     body = region(CORE.read_text(encoding="utf-8"))
     with tempfile.TemporaryDirectory() as d:
         cpp = Path(d) / "t.cpp"
-        cpp.write_text(PRE + body + MAIN, encoding="utf-8")
+        svc = ("#define SERVICE() serviceDeferredOTlines()\n" if "void serviceDeferredOTlines()" in body
+               else "#define SERVICE() ((void)0)\n")
+        cpp.write_text(PRE + body + svc + MAIN, encoding="utf-8")
         exe = compile_cpp(cpp, Path(d) / "t.exe")
         if exe is None:
             raise unittest.SkipTest("no host C++ compiler")

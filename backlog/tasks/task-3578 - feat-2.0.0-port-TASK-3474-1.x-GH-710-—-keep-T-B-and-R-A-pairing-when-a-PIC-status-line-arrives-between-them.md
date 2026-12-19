@@ -3,9 +3,11 @@ id: TASK-3578
 title: >-
   feat-2.0.0: port TASK-3474 (1.x, GH #710) — keep T/B and R/A pairing when a
   PIC status line arrives between them
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-19T09:16:57Z'
+updated_date: '2026-12-19T09:32:38Z'
 labels:
   - github
   - port-1x

@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-Core.ino
-**  Version  : v2.0.0-beta.669
+**  Version  : v2.0.0-beta.670
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **  Borrowed from OpenTherm library from: 
@@ -580,6 +580,8 @@ void drainOTFrameQueue() {
   // to create. This is now the ONLY thing feeding 25238 on the PIC path, so a
   // client sees no interleaving between a raw and a line stream.
   drainOTRawQueue();
+  // TASK-3578 (GH #710): lines parked behind a T/B whose pair window has closed are handled now.
+  serviceDeferredOTlines();
   if (otFrameQueue == nullptr) return;
   OTFrameMsg msg;
   while (platformQueueReceive(otFrameQueue, &msg, 0)) {
@@ -6567,6 +6569,69 @@ static void printAndPublishOTframe(){
   ClrLog();
 }
 
+//===================[ lines that arrive while a frame waits for its pair ]===================
+/*
+  TASK-3578 (GH #710), 2.x port of 1.x TASK-3474. processOT() holds every OT frame back by one
+  message, so a T can be matched with the R the gateway sends in its place (and a B with its A),
+  ADR-096/103. A line that is no OT frame (a command answer such as "CS: 55.00", PR: answers, Error
+  lines) can arrive between the two. Printing the held frame at once to keep the log in PIC order lost
+  the match: the thermostat's own TSet went out as canonical TSet although the gateway had replaced it.
+  Now such a line is parked while the held T or B can still be paired (< 500 ms) and handled right
+  after the held frame is printed: on the next frame, or by serviceDeferredOTlines() once the window
+  has passed. The log keeps PIC order and the pairing stays correct. A line that does not fit (too
+  long, or the park is full) is handled at once and the held frame stays held: pairing wins.
+  All park state is only touched under OTStateLock (processOT and serviceDeferredOTlines take it).
+*/
+#define OT_DEFER_LINES     3
+#define OT_DEFER_LINE_LEN 48
+static char    sDeferredOTlines[OT_DEFER_LINES][OT_DEFER_LINE_LEN];
+static uint8_t sDeferredOTlen[OT_DEFER_LINES];
+static bool    sDeferredOTreplayed[OT_DEFER_LINES];
+static uint8_t sDeferredOTcount = 0;
+
+static void processOTnonFrameLine(const char *buf, int len, bool replayed);
+
+//True while the held frame is a T or B that an R or A may still replace (same window as the pair check).
+static bool heldFrameAwaitsPair(){
+  return bOTframeDelayed &&
+         (delayedOTdata.rsptype == OTGW_THERMOSTAT || delayedOTdata.rsptype == OTGW_BOILER) &&
+         ((uint32_t)(millis() - (uint32_t)delayedOTdata.time) < 500);
+}
+
+static bool deferOTline(const char *buf, int len, bool replayed){
+  if (len <= 0 || len >= OT_DEFER_LINE_LEN || sDeferredOTcount >= OT_DEFER_LINES) return false;
+  memcpy(sDeferredOTlines[sDeferredOTcount], buf, len);
+  sDeferredOTlines[sDeferredOTcount][len] = '\0';
+  sDeferredOTlen[sDeferredOTcount] = (uint8_t)len;
+  sDeferredOTreplayed[sDeferredOTcount] = replayed;
+  sDeferredOTcount++;
+  return true;
+}
+
+//Handle the parked lines in arrival order. Copied out first, so a nested call finds an empty park.
+static void drainDeferredOTlines(){
+  if (sDeferredOTcount == 0) return;
+  const uint8_t n = sDeferredOTcount;
+  char lines[OT_DEFER_LINES][OT_DEFER_LINE_LEN];
+  uint8_t lens[OT_DEFER_LINES];
+  bool reps[OT_DEFER_LINES];
+  memcpy(lines, sDeferredOTlines, sizeof(lines));
+  memcpy(lens, sDeferredOTlen, sizeof(lens));
+  memcpy(reps, sDeferredOTreplayed, sizeof(reps));
+  sDeferredOTcount = 0;
+  for (uint8_t i = 0; i < n; i++) processOTnonFrameLine(lines[i], lens[i], reps[i]);
+}
+
+//Called from drainOTFrameQueue() every loop pass: once the held T/B can no longer be paired, print it
+//(unpaired, as it reached the other side) and then the lines parked behind it.
+void serviceDeferredOTlines(){
+  if (sDeferredOTcount == 0) return;   // unlocked peek: a byte read, re-checked under the lock below
+  OTStateLock stateLock;
+  if (sDeferredOTcount == 0 || heldFrameAwaitsPair()) return;
+  flushDelayedOTframe();
+  drainDeferredOTlines();
+}
+
 void processOT(const char *buf, int len, bool suppressOutput, bool localAnswer, bool replayed){
   // TASK-865.5 (ADR-123 Phase-1): processOT() is THE writer of the decoded
   // OTGWState snapshot (OTcurrentSystemState.*, state.otBus.*). Acquire the
@@ -6594,9 +6659,18 @@ void processOT(const char *buf, int len, bool suppressOutput, bool localAnswer, 
 
   const bool isOTframe = isvalidotmsg(buf, len);
   //Anything that is not an OT frame (Error line, command response, banner, PS line) is decoded at once,
-  //while the last OT frame is still held back for the R/A override check. Print that frame first, so the
-  //stream keeps the order in which the PIC sent it.
-  if (!isOTframe) flushDelayedOTframe();
+  //after the held frame is printed so the stream keeps PIC order; unless the held T/B may still be
+  //paired with its R/A, then the line is parked behind it (TASK-3578, GH #710).
+  if (!isOTframe) {
+    if (heldFrameAwaitsPair()) {
+      if (deferOTline(buf, len, replayed)) return;
+    } else {
+      flushDelayedOTframe();
+      drainDeferredOTlines();
+    }
+    processOTnonFrameLine(buf, len, replayed);
+    return;
+  }
 
   if (isOTframe) {
     // Raw OT frames normally indicate PS=0 (streaming resumed). Skip this
@@ -6736,8 +6810,15 @@ void processOT(const char *buf, int len, bool suppressOutput, bool localAnswer, 
 
       OTdata.bGatewaySubstituted = bGatewaySubstituted;
       printAndPublishOTframe();
+      drainDeferredOTlines();   //TASK-3578: lines that arrived after the printed frame, before this one
     } 
-  } else if (buf[2]==':') { //seems to be a response to a command, so check to verify if it was
+  }
+}
+
+//Everything that is no OT frame: command answers, PIC error lines, banner, PS=1 lines (see processOT).
+//Runs under processOT()'s OTStateLock, directly or from the park (drainDeferredOTlines).
+static void processOTnonFrameLine(const char *buf, int len, bool replayed){
+  if (buf[2]==':') { //seems to be a response to a command, so check to verify if it was
 #if HAS_REMOTE_TELEMETRY
     remoteTelemetryEvResponse(buf, (size_t)len);   // TASK-1473
 #endif
