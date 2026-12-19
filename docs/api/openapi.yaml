@@ -485,6 +485,16 @@ paths:
         `source` "prompt" marks an answer from the consent dialog. A POST of
         `remotetelemetryresetid` makes a new telemetry ID and answers `409` while
         remote telemetry is on.
+
+        Location (TASK-3341, ADR-336): `locationlat` (-90 to 90) and `locationlon`
+        (-180 to 180) are returned with 4 decimals, 0 and 0 meaning no location. The
+        old names `satweatherlat` and `satweatherlon` are returned as well, with the
+        same values, and a POST under either name sets the same place.
+        `ui_locationoptout` (boolean) empties the place to 0,0 when set true, and
+        while it is true a place write is ignored on every path until it is posted
+        as false (the old place does not come back). A changed place starts a new
+        weather fetch within 60 seconds, none for 0,0. The opt-out is offered by the
+        web UI only while remote telemetry is off; the API does not enforce that.
       operationId: getSettings
       responses:
         '200':

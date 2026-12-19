@@ -3928,6 +3928,8 @@ Settings are validated server-side. Invalid values are silently ignored or const
 
 `POST /api/v2/settings` with `{"name":"remotetelemetryresetid","value":true}` makes a new telemetry ID. It works only while remote telemetry is off: otherwise the answer is `409` with `{"error":"switch remote telemetry off first"}`; on success it is `200` with `{"ok":true,"note":"..."}`. The note says the old device record stays on the server until the 30-day retention deletes it. That retention is a promise of the server side; the firmware does not enforce it.
 
+**Location settings (TASK-3341, ADR-336):** `locationlat` (number, -90 to 90) and `locationlon` (number, -180 to 180) are the place of your home, returned with 4 decimals and written the same way; 0 and 0 mean no location. The old names `satweatherlat` and `satweatherlon` are still returned, with the same values, and a POST under either name sets the same place. `ui_locationoptout` (boolean) is "do not use a location": setting it true empties the place to 0,0, and while it is true a place write is ignored on every path (REST, MQTT, `settings.ini`, web UI) until `ui_locationoptout` is explicitly posted as false; turning it off does not bring the old place back. A changed place applies at once: a new weather fetch for it starts within 60 seconds, none for 0,0. The web UI offers the opt-out only while remote telemetry is off; the API does not enforce that, so a client can combine both.
+
 **BLE needs PSRAM (TASK-2025):** a POST of `SATbleenable` with value `true` on a board without PSRAM is refused with HTTP 409 and the body `{"error":"BLE needs PSRAM: not available on this board"}`. Nothing is stored; a stored `true` on such a board is cleared when the settings load.
 
 ---
