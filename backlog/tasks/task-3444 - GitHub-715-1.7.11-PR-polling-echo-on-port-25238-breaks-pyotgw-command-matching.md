@@ -3,11 +3,11 @@ id: TASK-3444
 title: >-
   GitHub #715: 1.7.11 PR= polling echo on port 25238 breaks pyotgw command
   matching
-status: In Progress
+status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-14T22:12:49Z'
-updated_date: '2026-12-19T08:44:15Z'
+updated_date: '2026-12-19T13:32:58Z'
 labels:
   - github
   - 1.x
@@ -52,4 +52,6 @@ Robert, interactive, 20:26 UTC 2026-12-18: "Ik wil alles in 1.8.0". Decision: no
 2026-12-19: shipped in v1.8.0-beta.1 (prerelease, https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v1.8.0-beta.1), tag at release commit 93a1c561 on otgw-1.x.x, published by workflow run 50464208711 (workflow_dispatch, Robert approved the call; the git tag push was refused by the session proxy). Release verified via the API: prerelease true, draft false, 10 assets. otgw-1.x.x moved to beta.2 (742f5b19). Not bench-tested before release; the bench AC stays open. Beta comment on GitHub: https://github.com/rvdbreemen/OTGW-firmware/issues/715#issuecomment-7863754610
 
 AC3: issue 715 has the fix explanation with PR #729 (comment 7852826323) and the beta link (comment 7863754610). AC4: implemented in f1a47cd8 (merged via #729); evidence tests/test_pr_polling_stream_guard.py, 4 tests OK on the fix and failing on v1.7.11 (this session, before the merge). AC1 (pyotgw reproduction) and AC2 (verified with pyotgw on a running build) stay open for the bench.
+
+2026-12-19: Robert decided (relayed by the coordinator) that TASK-3444 stays open and goes to In Review: the remaining AC is a bench AC, no waiver. Code on otgw-1.x.x: fd18b4929 and f1a47cd88; shipped in v1.8.0-beta.1.
 <!-- SECTION:NOTES:END -->
