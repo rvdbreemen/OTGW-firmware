@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : MQTTstuff
-**  Version  : v2.0.0-beta.668
+**  Version  : v2.0.0-beta.669
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **      Modified version from (c) 2020 Willem Aandewiel
@@ -2807,6 +2807,15 @@ void setMQTTConfigDone(const uint8_t MSGid)
   bitSet(MQTTautoConfigMap[MSGid >> 5], MSGid & 0x1F);
 }
 //===========================================================================================
+// TASK-3581: publish one already-announced ID again on the next drip tick (its config payload
+// changed, e.g. force_update). An ID that was never announced stays unannounced (JIT, ADR-100).
+void requeueMQTTConfigIfDone(const uint8_t MSGid)
+{
+  if (!getMQTTConfigDone(MSGid)) return;
+  bitClear(MQTTautoConfigMap[MSGid >> 5], MSGid & 0x1F);
+  setMQTTConfigPending(MSGid);
+}
+//===========================================================================================
 void clearMQTTConfigDone()
 {
   memset(MQTTautoConfigMap, 0, sizeof(MQTTautoConfigMap));
@@ -3208,6 +3217,7 @@ static HaDiscoveryContext buildDiscoveryContext(bool isFirst = false) {
   ctx.manufacturer = settings.device.sManufacturer;
   ctx.model = settings.device.sModel;
   ctx.isFirstEntity = isFirst;
+  ctx.forceUpdate = settings.mqtt.bHaForceUpdate;  // TASK-3581 (GH #708)
   ctx.legacyMode = settings.mqtt.bLegacyMode;  // threaded for the .cpp TU (it cannot see globals); ADR-140: no longer branches the device block
   ctx.device = HaDevice::Esp;          // default; deviceForOTId() routes per entity (selects source prefix, ADR-140)
   ctx.sourceSuffix = "";
