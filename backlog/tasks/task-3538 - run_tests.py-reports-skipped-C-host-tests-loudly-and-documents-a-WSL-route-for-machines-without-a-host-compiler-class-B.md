@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-18T05:11:22Z'
-updated_date: '2026-12-19T16:37:24Z'
+updated_date: '2026-12-19T16:39:03Z'
 labels:
   - tests
   - tooling
@@ -26,6 +26,12 @@ Found 2026-12-18 while working on TASK-3537: this Windows laptop has no host C++
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 run_tests.py prints a loud summary line naming every test file that skipped for lack of a host C++ compiler
-- [ ] #2 A documented route (WSL or other) in docs/guides runs the C++ host tests on a machine without a native compiler, with the exact command and a verified run
+- [x] #2 A documented route (WSL or other) in docs/guides runs the C++ host tests on a machine without a native compiler, with the exact command and a verified run
 - [x] #3 evaluate.py --quick states when C++ host tests were skipped
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+AC1, AC2, AC3 landed in 692a04e65: run_tests.py counts skipped tests and prints the loud block, evaluate.py --quick prints the host C++ line, docs/guides/test-runner.md has the WSL route with the verified run. Open before Done: the full-suite measurement (how many tests skip on a machine without a compiler); it waits for a quiet machine (CPU under 60 percent, no other sweep).
+<!-- SECTION:NOTES:END -->
