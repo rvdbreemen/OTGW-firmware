@@ -99,6 +99,7 @@ heap-frag soak, TASK-934):
   changed do not name every gate a change can break: `tests/test_ino_prototype_hoisting.py` (an Arduino prototype hoist fails only
   the real esp32-combo build; the first build of TASK-3429 failed on it), `tests/test_progmem_assets_deflated.py` and
   `tests/webui/i18n-no-hardcoded.test.mjs`. The pre-push hook runs the first one for any push that changes a firmware `.ino` or `.h`.
+  The pre-push hook also runs the mechanical push gate (TASK-3592, `scripts/check_push_gate.py`) on every push to `dev`: no gitlink change except the register pointer, no en or em dash, `otgw-<12 hex>`, IPv4 or local path (laptop user name, Windows profile or app-data folder) in an added line, and no `src/` or `tests/` file in a `docs(` or `backlog:` commit; `OTGW_PREPUSH_SKIP=<reason>` is the only override and logs the reason. Details and the allow-list: `.githooks/README.md`.
 - **Full test sweep:** `python scripts/run_tests.py` runs every `tests/test_*.py` AND every
   `test/host/test_*.py` (the MSVC harnesses that compile sliced firmware sources; Windows only,
   `--no-host` leaves them out). Run it before a lane commit; a `test/host` harness that stops
