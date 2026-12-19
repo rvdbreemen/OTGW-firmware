@@ -467,6 +467,7 @@
     "sat_presets": "Preset",
     "sat_presets_hint": "Scegli un preset o imposta la temperatura. SAT pensa alla caldaia.",
     "sat_push_refused": "Il termostato rifiuta il setpoint inviato (mantiene il proprio valore).",
+    "sat_cs_not_delivered": "Il setpoint caldaia di SAT non raggiunge la caldaia: il termostato non invia un setpoint di controllo (OpenTherm MsgID 1) che il gateway possa sostituire. SAT accende e spegne soltanto il riscaldamento.",
     "sat_pwm": "PWM e monitoraggio cicli",
     "sat_pwm_phases": "Fasi PWM ON: richieste vs eseguite",
     "sat_raise": "alza obiettivo",

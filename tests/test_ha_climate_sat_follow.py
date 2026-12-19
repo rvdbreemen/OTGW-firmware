@@ -331,7 +331,7 @@ struct SatS { float fTargetTemp = 20.0f; bool bEnabled = false; bool bUseExterna
 static const char* satPrimaryRoomSourceName(uint8_t) { return "auto"; }   // TASK-3011: sat/room_source in the core set
 struct Settings { MqttS mqtt; SatS sat; };
 struct MqttT { bool bConnected = true; };
-struct SatT { bool bActive = false, bSafetyTripped = false, bFallbackActive = false, bPushRefused = false, bPm25NoSlot = false,
+struct SatT { bool bActive = false, bSafetyTripped = false, bFallbackActive = false, bPushRefused = false, bPm25NoSlot = false, bCsNotDelivered = false,
   bRoomTempLost = false, bOtLinkLost = false, bOutsideTempMissing = false, bFlowTempMissing = false,
   bNoIgnition = false, bHeatingFailure = false;   // TASK-1882 diagnostic events, published by the same pass
   int iShVerdict = 0, eControlMode = 0;

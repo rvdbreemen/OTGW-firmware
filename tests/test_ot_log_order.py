@@ -117,9 +117,9 @@ enum class OTBusLivenessTrigger { FirstFrame, Frame };
 static void checkCommandResponse(...) {} static bool handlePICStatusToken(const char*) { return false; }
 struct OTStateLock {}; static unsigned long lastOTmsgMs;
 enum class SatFeedEvent { None }; static SatFeedEvent satFeedEventForFrame(...) { return SatFeedEvent::None; } static void satFeedNote(...) {}
-enum { OT_Tboiler = 25, OT_Tret = 28, OT_MaxTSet = 57, OT_TrSet = 16, OT_SUPPORT_LIST_THERMOSTAT = 1, OT_SUPPORT_LIST_BOILER = 2 };
+enum { OT_Tboiler = 25, OT_Tret = 28, OT_MaxTSet = 57, OT_TrSet = 16, OT_TSet = 1, OT_SUPPORT_LIST_THERMOSTAT = 1, OT_SUPPORT_LIST_BOILER = 2 };
 static uint8_t otSupportListsDirty = 0; static bool boilerUnknown28ThisBoot = false;
-static void stampThermostatRoomTemp() {} static void satOnThermostatSetpoint(float) {} static void recordValueSource(...) {} static int otValueSourceOfFrame(...) { return 0; }
+static void stampThermostatRoomTemp() {} static void satOnThermostatSetpoint(float) {} static void satOnBoilerCsFrame() {} static void recordValueSource(...) {} static int otValueSourceOfFrame(...) { return 0; }
 static void recordBoilerAnswer(...) {} static void pmChainOnBoilerResponse(int) {} static bool otFrameIsFreshOutsideTemp(const OpenthermData_t&) { return false; }
 static const char* mqttPublishSourceTag(int) { return ""; } static bool is_value_valid_for_master_topic(...) { return true; }
 #define CoreMQTTDebugTf(...) ((void)0)

@@ -59,7 +59,7 @@ struct SatS { bool bEnabled = false, bUseExternalTemp = false, bSimulation = fal
 static const char* satPrimaryRoomSourceName(uint8_t) { return "auto"; }   // TASK-3011: sat/room_source in the core set
 struct Settings { MqttS mqtt; SatS sat; };
 struct MqttT { bool bConnected = true; };
-struct SatT { bool bActive = false, bSafetyTripped = false, bFallbackActive = false, bPushRefused = false, bPm25NoSlot = false,
+struct SatT { bool bActive = false, bSafetyTripped = false, bFallbackActive = false, bPushRefused = false, bPm25NoSlot = false, bCsNotDelivered = false,
   bRoomTempLost = false, bOtLinkLost = false, bOutsideTempMissing = false, bFlowTempMissing = false, bNoIgnition = false, bHeatingFailure = false;
   int iShVerdict = 0, eControlMode = 0; uint8_t iRequestedControlMode = 0; SATPreset eActivePreset = SAT_PRESET_NONE; };
 struct StateT { MqttT mqtt; SatT sat; };

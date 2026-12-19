@@ -467,6 +467,7 @@
     "sat_presets": "Profile",
     "sat_presets_hint": "Ein Profil wählen oder die Temperatur einstellen. Um den Kessel kümmert sich SAT.",
     "sat_push_refused": "Das Thermostat lehnt den gesendeten Sollwert ab (es behält seinen eigenen Wert).",
+    "sat_cs_not_delivered": "Der Vorlauf-Sollwert von SAT erreicht den Kessel nicht: Das Thermostat sendet keinen Regelsollwert (OpenTherm MsgID 1), den das Gateway ersetzen kann. SAT schaltet die Heizung nur ein und aus.",
     "sat_pwm": "PWM & Takterfassung",
     "sat_pwm_phases": "PWM-Einschaltphasen: angefordert und erfolgt",
     "sat_raise": "Solltemperatur erhöhen",

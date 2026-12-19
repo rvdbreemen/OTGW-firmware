@@ -59,7 +59,7 @@ enum { SAT_MODE_OFF = 0, SAT_MODE_CONTINUOUS = 1, SAT_MODE_PWM = 2 };
 struct SatSettings { bool bSimulation = false; float fTargetTemp = 20.0f; };   // fTargetTemp: TASK-1521 follow narration
 struct Settings { SatSettings sat; };
 struct SatState { bool bModSuppressed=false; bool bHeatingOff=false; /* TASK-3311 */ unsigned iModSuppressionSinceMs=0; bool bLastSentValid=false, bTCAccountedValid=false, bActive=false, bSafetyTripped=false, bFallbackActive=false,
-                  bPushRefused=false, bRoomTempLost=false, bOtLinkLost=false, bOutsideTempMissing=false, bFlowTempMissing=false, bPm25NoSlot=false; uint8_t iShVerdict=0;   /* TASK-1412.13, TASK-1653 */
+                  bPushRefused=false, bRoomTempLost=false, bOtLinkLost=false, bOutsideTempMissing=false, bFlowTempMissing=false, bPm25NoSlot=false, bCsNotDelivered=false; uint32_t iCsWatchSinceMs=0; uint8_t iShVerdict=0;   /* TASK-1412.13, TASK-1653 */
                   bool bFollowAutoNarrPending=false;   /* TASK-3340 AC4: the real loop code drains it */
                   uint32_t iLastSentCSMs=0, iLastSentMMMs=0, iLastSentCHMs=0, iTCPushMs=0;
                   float fLastSentCS=0, fFinalSetpoint=0; uint8_t iLastSentMM=0, iLastSentCH=0; int eControlMode=0; uint32_t iSimDhwExpiryMs=0; };
@@ -103,6 +103,7 @@ static void satMaxTSetSendStep() {}   // TASK-1373: the user MaxTSet SH= step is
 static void satDhwSetpointSync() {}   // TASK-1376: the SW= sync is tested in test_sat_dhw_sw_sync.py
 static void satMiStep() {}   // TASK-1371: MI=500 is tested in test_sat_no_return_ignition.py
 static void satPm25PollStep() {}   // TASK-1653: own PM=25 is tested in test_sat_pm25_poll.py
+static void satCsDeliveryWatch() {}   // TASK-3601: tested in test_sat_cs_delivery.py
 static void satPm28PollStep() {}   // TASK-1759 part C: own PM=28 is tested in test_sat_pm28_poll.py
 static bool _sat_pm25Unanswered = false;   // TASK-1653: satDisable() resets it
 static void satNoReturnFloodOnFlameEdge(bool, bool) {}

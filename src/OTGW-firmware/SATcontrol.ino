@@ -2549,6 +2549,68 @@ void satOnThermostatSetpoint(float tr)
   }
 }
 
+// --- satCsNotDeliveredDecide begin
+// Does SAT's control setpoint reach the boiler (TASK-3601, GH 709)? On a PIC board the PIC answers CS= on the serial
+// link, but it puts the value only into a MsgID 1 write the thermostat sends (gateway.asm:2799-2811). A thermostat that
+// sends MsgID 1 only during its own heat demand leaves SAT with CH enable alone. Pure: every input is an argument and the
+// watch start is an in/out argument, so tests/test_sat_cs_delivery.py compiles this function as it is. Status only.
+//  - not watching (the caller's gates: PIC board in gateway mode, SAT active, last CH=1, last CS 8 C or more): false,
+//    and the watch start is cleared, so the next ON phase gets its own window.
+//  - watching: the window starts at the later of the watch start and the last MsgID 1 frame to (R) or from (B) the
+//    boiler; SAT_CS_DELIVERY_WINDOW_MS or more since then: true. The next frame moves the start, so it clears with it.
+// sinceMs returns the time since that start (0 when not watching).
+static const uint32_t SAT_CS_DELIVERY_WINDOW_MS = 120000UL;
+static bool satCsNotDeliveredDecide(bool watching, uint32_t nowMs, uint32_t lastFrameMs, uint32_t &watchSinceMs,
+                                    uint32_t &sinceMs)
+{
+  sinceMs = 0;
+  if (!watching) { watchSinceMs = 0; return false; }
+  if (watchSinceMs == 0) watchSinceMs = nowMs ? nowMs : 1;
+  uint32_t ref = watchSinceMs;
+  if (lastFrameMs != 0 && (int32_t)(lastFrameMs - watchSinceMs) > 0) ref = lastFrameMs;
+  sinceMs = (uint32_t)(nowMs - ref);
+  return sinceMs >= SAT_CS_DELIVERY_WINDOW_MS;
+}
+// --- satCsNotDeliveredDecide end
+
+// TASK-3601: processOT() calls this for every MsgID 1 frame to the boiler (R, the gateway's write) or from it (B, the
+// boiler's ack), not for replayed lines. processOT() holds the OT lock: only a timestamp is written here.
+void satOnBoilerCsFrame()
+{
+  const uint32_t n = millis();
+  state.sat.iCsBusFrameMs = n ? n : 1;
+}
+
+// TASK-3601: the delivery watch, every loop pass while SAT is enabled. Gates as satPm25PollStep(): a PIC board in gateway
+// mode without PS=1 (only then the individual frames arrive) and no simulation. One telnet line and one narration per
+// change; while the setpoint does not arrive, a SATCSND line every 60 s, so remote telemetry carries the duration
+// (SATDebugTf is recorded like SATTUNEH, without a change to the SATTICK format the recorder matches).
+static uint32_t _sat_csndLogMs = 0;
+static void satCsDeliveryWatch()
+{
+  const bool watching = isPICEnabled() && hasOTCommandInterface() && state.sat.bActive && !settings.sat.bSimulation &&
+                        state.otBus.bGatewayModeKnown && state.otBus.bGatewayMode && !state.otBus.bPSmode &&
+                        state.sat.bLastSentValid && _sat_chSentValid && state.sat.iLastSentCH == 1 &&
+                        state.sat.fLastSentCS >= 8.0f;
+  const uint32_t now = millis();
+  uint32_t since = 0;
+  const bool was = state.sat.bCsNotDelivered;
+  state.sat.bCsNotDelivered = satCsNotDeliveredDecide(watching, now, state.sat.iCsBusFrameMs, state.sat.iCsWatchSinceMs, since);
+  if (state.sat.bCsNotDelivered != was) {
+    SATDebugTf(PSTR("SATCSND state=%d since=%lu cs=%.1f\r\n"), (int)state.sat.bCsNotDelivered, (unsigned long)(since / 1000UL),
+               state.sat.fLastSentCS);
+    if (state.sat.bCsNotDelivered)
+      satNarratef_P(PSTR("Control setpoint %.1f does not reach the boiler: no MsgID 1 on the bus for %lu s (the thermostat sends none)"),
+                    state.sat.fLastSentCS, (unsigned long)(since / 1000UL));
+    else
+      satNarratef_P(PSTR("Control setpoint reaches the boiler again"));
+    _sat_csndLogMs = now;
+  } else if (state.sat.bCsNotDelivered && (uint32_t)(now - _sat_csndLogMs) >= 60000UL) {
+    SATDebugTf(PSTR("SATCSND state=1 since=%lu cs=%.1f\r\n"), (unsigned long)(since / 1000UL), state.sat.fLastSentCS);
+    _sat_csndLogMs = now;
+  }
+}
+
 //=====================================================================
 //=== Window Detection Handler ===
 //=====================================================================
@@ -4438,6 +4500,8 @@ void satDisable(bool persistPid, bool keepPwm)
   state.sat.bPushRefused = false;
   state.sat.iShVerdict   = 0;          // TASK-1412.13: a switched-off SAT has no SH= verdict
   state.sat.bPm25NoSlot  = false;      // TASK-1653: a switched-off SAT asks for nothing
+  state.sat.bCsNotDelivered = false;   // TASK-3601: a switched-off SAT sends no setpoint
+  state.sat.iCsWatchSinceMs = 0;
   _sat_pm25Unanswered    = false;
   state.sat.bRoomTempLost = false;     // narration and status start clean after a re-enable (TASK-1364)
   _sat_roomLostActive = false;
@@ -5184,6 +5248,7 @@ void satSendStatusJSON()
     je.field(F("ext_bridge_dropped"),   snap->st.sat.iExtBridgeDropped);           // ADR-217
     je.field(F("sh_write"),             snap->st.sat.iShVerdict == 1 ? "accepted" : (snap->st.sat.iShVerdict == 2 ? "rejected" : (snap->st.sat.iShVerdict == 3 ? "unsupported" : "unknown")));   // TASK-1412.13, entry 252
     je.field(F("pm25_no_slot"),         snap->st.sat.bPm25NoSlot);       // TASK-1653
+    je.field(F("cs_not_delivered"),     snap->st.sat.bCsNotDelivered);   // TASK-3601
     je.field(F("pm25_sent"),            snap->st.sat.iPm25Sent);
     je.field(F("pm25_answered"),        snap->st.sat.iPm25Answered);
     je.field(F("pm25_unanswered"),      snap->st.sat.iPm25Unanswered);
@@ -5415,7 +5480,7 @@ void satSendStatusJSON()
 // the ADR-111 heartbeat keeps the retained values fresh. A REST or settings disable therefore
 // reaches the broker on the next loop pass. Shadows are file-scope so satRepublishCoreState()
 // can reset them.
-static SATShadowB s_core_enabled, s_core_active, s_core_safety_tripped, s_core_fallback_active, s_core_push_refused, s_core_sh_rejected, s_core_pm25_no_slot, s_core_room_temp_lost, s_core_ot_link_lost, s_core_no_ignition, s_core_heating_failure, s_core_outside_temp_missing, s_core_flow_temp_missing, s_core_external_temp_enable, s_core_simulation_available;
+static SATShadowB s_core_enabled, s_core_active, s_core_safety_tripped, s_core_fallback_active, s_core_push_refused, s_core_sh_rejected, s_core_pm25_no_slot, s_core_cs_not_delivered, s_core_room_temp_lost, s_core_ot_link_lost, s_core_no_ignition, s_core_heating_failure, s_core_outside_temp_missing, s_core_flow_temp_missing, s_core_external_temp_enable, s_core_simulation_available;
 static SATShadowS s_core_mode, s_core_preset, s_core_control_mode;
 static SATShadowS s_core_room_source;   // TASK-3011: the SATroomsource setting, retained for MQTT clients (entries 452/454)
 
@@ -5430,6 +5495,7 @@ static void satPublishCoreState()
   publishIfChangedB(F("sat/push_refused"),     state.sat.bPushRefused,      s_core_push_refused,     true);
   publishIfChangedB(F("sat/sh_rejected"),      state.sat.iShVerdict == 2,   s_core_sh_rejected,      true);   // TASK-1412.13, entry 252
   publishIfChangedB(F("sat/pm25_no_slot"),     state.sat.bPm25NoSlot,       s_core_pm25_no_slot,     true);   // TASK-1653
+  publishIfChangedB(F("sat/cs_not_delivered"), state.sat.bCsNotDelivered,   s_core_cs_not_delivered, true);   // TASK-3601
   publishIfChangedB(F("sat/room_temp_lost"),   state.sat.bRoomTempLost,     s_core_room_temp_lost,   true);
   publishIfChangedB(F("sat/ot_link_lost"),     state.sat.bOtLinkLost,       s_core_ot_link_lost,     true);
   publishIfChangedB(F("sat/no_ignition"),      state.sat.bNoIgnition,       s_core_no_ignition,      true);   // TASK-1882
@@ -5469,6 +5535,7 @@ void satRepublishCoreState()
   memset(&s_core_push_refused, 0, sizeof(s_core_push_refused));
   memset(&s_core_sh_rejected, 0, sizeof(s_core_sh_rejected));
   memset(&s_core_pm25_no_slot, 0, sizeof(s_core_pm25_no_slot));
+  memset(&s_core_cs_not_delivered, 0, sizeof(s_core_cs_not_delivered));
   memset(&s_core_room_temp_lost, 0, sizeof(s_core_room_temp_lost));
   memset(&s_core_ot_link_lost, 0, sizeof(s_core_ot_link_lost));
   memset(&s_core_no_ignition, 0, sizeof(s_core_no_ignition));
@@ -8980,6 +9047,9 @@ static void satControlLoopRun()
 
   // Keep the PIC's CS override alive between control ticks (TASK-1236)
   satPicCSKeepalive();
+
+  // Does that CS reach the boiler: MsgID 1 frames to or from the boiler (TASK-3601, GH 709)
+  satCsDeliveryWatch();
 
   // Start-up flood for a boiler without a return temperature, first suppression delay after a CH ignition (TASK-1371)
   satNoReturnFloodStep();

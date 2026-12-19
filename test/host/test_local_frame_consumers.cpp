@@ -125,6 +125,7 @@ static void platformRecursiveMutexUnlock(PlatformMutex) {}
 #define CoreMQTTDebugTf(...) ((void)0)
 // Consumers of the frame that sit outside the chain under test (SAT follow-thermostat, the PM chain).
 static void satOnThermostatSetpoint(float) {}
+static void satOnBoilerCsFrame() {}   // TASK-3601
 static void pmChainOnBoilerResponse(uint8_t) {}
 // The per-ID answer record for GET /api/v2/otgw/messages/<id> (TASK-1871); tests/test_boiler_answer_status.py covers it.
 static void recordBoilerAnswer(uint8_t, uint8_t, uint32_t) {}

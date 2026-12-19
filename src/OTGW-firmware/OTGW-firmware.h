@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.h
-**  Version  : v2.0.0-beta.673
+**  Version  : v2.0.0-beta.674
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -520,6 +520,7 @@ void satNoteBridgeDropped(const char* reasonP);
 void satCurveTuneNoteManualChange();      // TASK-1525: a coefficient change that is not the self-tune's own empties its window
 void satCurveTuneSetHourS(uint32_t s);    // TASK-1525: simulation-only bench hook, tuner hour length in seconds
 void satOnThermostatSetpoint(float tr);  // TASK-1259: thermostat MsgID 16 Write-Data (T frame), edge detector for follow-thermostat
+void satOnBoilerCsFrame();               // TASK-3601: a MsgID 1 R or B frame, for SAT's setpoint delivery watch
 void satClearSafetyTrip();  // TASK-1159: the one place a SAT safety trip is cleared
 void satPublishMQTT();
 void satEchoRearm();  // TASK-3129: any task; a SAT setting changed, so the settings echo goes out once more while SAT is held back

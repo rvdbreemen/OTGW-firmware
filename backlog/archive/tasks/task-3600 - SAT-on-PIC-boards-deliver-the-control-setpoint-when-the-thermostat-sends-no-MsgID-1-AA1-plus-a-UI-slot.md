@@ -6,6 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-19T21:16:20Z'
+updated_date: '2026-12-19T21:32:25Z'
 labels:
   - sat pic bug
 dependencies: []
@@ -26,3 +27,11 @@ On a PIC board the PIC only substitutes SAT CS= into a MsgID 1 write that the th
 - [ ] #3 Disabling SAT or a CS=0 hand-back removes every PIC setting SAT added, so the PIC never sends Tset 0 in an alternative slot, shown by a host test and a bench capture
 - [ ] #4 No change on OT-Direct boards
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Slot budget check 2026-12-19 (Robert asked whether the many commands we send leave room): CS=, CH=, MM= and PR= use no free slot (they modify MsgID 1/0/14 frames the thermostat sends, or are serial only); only PM= (priority message, before alternatives, gateway.asm:3464-3470) and rare SH=/SW=/TP= use one. With UI=16 on a thermostat that writes MsgID 16 often, most of those slots remain for alternatives; MsgID 1 then gets one in nine with the default list 116..123 plus 1 (unsupported 116..123 are dropped after 3 unknowns, gateway.asm:2450-2451). Real risks of option A: the thermostat gets Unknown-DataID on its MsgID 16 write (OTGW-Protocol.md:206), reaction is brand dependent; unknown how long a boiler holds Tset between MsgID 1 frames; UI/AA/DeleteAlt change PIC EEPROM persistently; Tset 0 in the alternative slot after SAT releases (gateway.asm:2822-2828). Decision with Robert 2026-12-19: detection first (TASK-3601), then option A as opt-in after a bench test with a thermostat that sends no MsgID 1.
+
+Correction by Robert 2026-12-19 22:27: option A is NOT the least-impact option (it changes PIC EEPROM, the thermostat exchange and the release path). Impact order low to high: detection (TASK-3601), user thermostat setting, SAT degraded CH-only mode, PIC slots (A, opt-in only). Remedy choice: TASK-3602.
+<!-- SECTION:NOTES:END -->

@@ -74,7 +74,7 @@ struct SatSettings { bool bSimulation = false; bool bEnabled = true; bool bPushS
 struct Settings { SatSettings sat; };
 struct SatState { bool bModSuppressed=false; bool bHeatingOff=false; /* TASK-3311 */ unsigned iModSuppressionSinceMs=0; bool bSlaveCfgValid=false, bSlaveLowOffDenied=false;   // TASK-1412.4: slave config fields of the SAT state
                   bool bLastSentValid=false, bTCAccountedValid=false, bActive=false, bSafetyTripped=false, bFallbackActive=false,
-                  bPushRefused=false, bRoomTempLost=false, bOtLinkLost=false, bOutsideTempMissing=false, bFlowTempMissing=false, bPm25NoSlot=false; uint8_t iShVerdict=0; uint32_t iFlowHandBacks=0;   /* TASK-1412.13, TASK-1653 */
+                  bPushRefused=false, bRoomTempLost=false, bOtLinkLost=false, bOutsideTempMissing=false, bFlowTempMissing=false, bPm25NoSlot=false; uint8_t iShVerdict=0; uint32_t iFlowHandBacks=0; bool bCsNotDelivered=false; uint32_t iCsWatchSinceMs=0;   /* TASK-1412.13, TASK-1653, TASK-3601 */
                   uint32_t iLastSentCSMs=0, iLastSentMMMs=0, iLastSentCHMs=0, iTCPushMs=0;
                   float fLastSentCS=0, fFinalSetpoint=0; uint8_t iLastSentMM=0, iLastSentCH=0; int eControlMode=0; uint32_t iSimDhwExpiryMs=0;
                   float fSimOutdoorTemp = 0, fExternalOutdoor = 0; bool bExternalOutdoorValid = false; uint32_t iExternalOutdoorLastMs = 0;
@@ -118,6 +118,7 @@ static void satPidService(uint32_t) {}
 static void satDhwSetpointSync() {}   // TASK-1376: SW= is covered by test_sat_dhw_sw_sync.py
 static void satMiStep() {}   // TASK-1371: MI=500 is tested in test_sat_no_return_ignition.py
 static void satPm25PollStep() {}   // TASK-1653: own PM=25 is tested in test_sat_pm25_poll.py
+static void satCsDeliveryWatch() {}   // TASK-3601: tested in test_sat_cs_delivery.py
 static void satPm28PollStep() {}   // TASK-1759 part C: own PM=28 is tested in test_sat_pm28_poll.py
 static bool _sat_pm25Unanswered = false;   // TASK-1653: satDisable() resets it
 static void satNoReturnFloodOnFlameEdge(bool, bool) {}

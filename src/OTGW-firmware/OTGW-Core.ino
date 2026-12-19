@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-Core.ino
-**  Version  : v2.0.0-beta.673
+**  Version  : v2.0.0-beta.674
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **  Borrowed from OpenTherm library from: 
@@ -6415,6 +6415,11 @@ static void printAndPublishOTframe(){
   if (OTdata.id == OT_TrSet && OTdata.rsptype == OTGW_THERMOSTAT && OTdata.type == OT_WRITE_DATA
       && !OTdata.skipthis && !OTdata.bReplayed) {
     satOnThermostatSetpoint(roundf(OTdata.f88() * 100.0f) / 100.0f);
+  }
+  // TASK-3601 (GH 709): a MsgID 1 frame to the boiler (R) or from it (B) stamps SAT's setpoint delivery watch.
+  if (OTdata.id == OT_TSet && (OTdata.rsptype == OTGW_REQUEST_BOILER || OTdata.rsptype == OTGW_BOILER)
+      && !OTdata.skipthis && !OTdata.bReplayed) {
+    satOnBoilerCsFrame();
   }
 
   if (OTdata.rsptype == OTGW_BOILER && !OTdata.skipthis && !OTdata.bLocalAnswer && !OTdata.bReplayed) pmChainOnBoilerResponse(OTdata.id);   // TASK-1315

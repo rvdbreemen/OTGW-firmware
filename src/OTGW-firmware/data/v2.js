@@ -726,6 +726,7 @@
       "sat_presets": "Presets",
       "sat_presets_hint": "Pick a preset or set the temperature. SAT works out the boiler.",
       "sat_push_refused": "The thermostat refuses the pushed setpoint (it keeps its own value).",
+      "sat_cs_not_delivered": "SAT's flow setpoint does not reach the boiler: the thermostat sends no control setpoint (OpenTherm MsgID 1) that the gateway can replace. SAT only switches the heating on and off.",
       "sat_cycles24": "Burner cycles",
       "sat_cycles24_sub": "last 24 h",
       "sat_pwm": "PWM & cycle tracking",
@@ -8396,7 +8397,7 @@
       });
     }
     var warns = 0, count = reasons.length;
-    ['satRoomLost', 'satOtLost', 'satOutsideMissing', 'satPushRefused'].forEach(function (id) {
+    ['satRoomLost', 'satOtLost', 'satOutsideMissing', 'satPushRefused', 'satCsNotDelivered'].forEach(function (id) {
       var e = document.getElementById(id); if (e && !e.hidden) { warns++; count++; }
     });
     reasons.forEach(function (r) { if (r.warn) warns++; });
@@ -8549,6 +8550,7 @@
     satRenderStateSub(state, !d.enabled && !!d.fallback_active);   // TASK-3012
     satRenderStale(state);
     var pr = document.getElementById('satPushRefused'); if (pr) pr.hidden = !(enabled && d.push_refused);
+    var cnd = document.getElementById('satCsNotDelivered'); if (cnd) cnd.hidden = !(enabled && d.cs_not_delivered);   // TASK-3601
     var rl = document.getElementById('satRoomLost'); if (rl) rl.hidden = !(enabled && d.room_temp_lost);
     sat.roomLost = !!(userEnabled && d.room_temp_lost);   // TASK-1546: the graph reads it
     // TASK-3012: in PAUSED_OT / PAUSED_OUTSIDE the headline and sub-line say it; the hint stays for a state that does not cover it (STOPPED, ...)

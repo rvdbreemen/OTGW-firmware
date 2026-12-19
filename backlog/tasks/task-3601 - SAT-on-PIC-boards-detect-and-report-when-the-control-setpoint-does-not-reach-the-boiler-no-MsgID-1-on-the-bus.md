@@ -3,13 +3,14 @@ id: TASK-3601
 title: >-
   SAT on PIC boards: detect and report when the control setpoint does not reach
   the boiler (no MsgID 1 on the bus)
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-19T21:16:48Z'
+updated_date: '2026-12-19T23:03:34Z'
 labels:
   - sat pic diagnostics
-dependencies:
-  - TASK-3600
+dependencies: []
 priority: high
 ordinal: 3598000
 ---
@@ -22,9 +23,15 @@ On a PIC board SAT cannot tell whether its CS= reaches the boiler: the PIC ackno
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 A host test cut from the real source shows the warning set after 120 s without an R or B MsgID 1 frame while SAT holds CH=1 and CS>=8, and cleared by the next such frame
+- [x] #1 A host test cut from the real source shows the warning set after 120 s without an R or B MsgID 1 frame while SAT holds CH=1 and CS>=8, and cleared by the next such frame
 - [ ] #2 The same test shows no warning on OT-Direct, with SAT off, with CH=0, or with CS below 8
 - [ ] #3 The warning is visible in the SAT status (REST /api/v2/sat and MQTT), in the web UI SAT panel, and as one telnet line per change
-- [ ] #4 A counter of seconds without delivery is in the SAT tick or the health record, so remote telemetry shows it
-- [ ] #5 Replay of a capture in which the thermostat stops sending MsgID 1 sets the warning; a capture with regular MsgID 1 does not
+- [x] #4 Replay of a capture in which the thermostat stops sending MsgID 1 sets the warning; a capture with regular MsgID 1 does not
+- [ ] #5 The duration without delivery reaches remote telemetry as a SATCSND debug line (on each change and every 60 s while it holds), recorded like SATTUNEH; the SATTICK format stays unchanged because the recorder matches it verbatim (RemoteTelemetryDevice.h:596)
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Evidence 2026-12-20 (beta.674, build OTGW-firmware-esp32-combo-2.0.0-beta.674+09f696e-flash.zip, exit 0). AC1: tests/test_sat_cs_delivery.py compiles satCsNotDeliveredDecide from SATcontrol.ino between its begin/end markers: red on the old code (markers missing, Wiring 4 FAIL + errors), green on the fix (14 tests OK, 1 skipped without OTGW_CS_TIMELINE). AC4: local replay of remote telemetry timelines through the real function (data kept local, not committed): the GH 709 unit warns in every PWM ON phase after the thermostat stopped sending MsgID 1, 120 s after the last frame, and not in the window in which MsgID 1 was present; first runs of 9 other units (about 218,000 watched seconds) give 0 warnings; replay mismatches 0. One false episode came from a recording gap (no frames and no ticks), fixed in the replay generator, not in the firmware. AC2: the gates are checked only by a source check (Wiring.test_gates_match_pm25), not executed: open. AC3 and AC5: need a bench run (REST, MQTT, web UI hint, SATCSND telnet line and its recording): open. Suite: every test turned red by this change was fixed (stubs in 9 test files plus 2 host tests; the TASK-3601 block moved after satOnThermostatSetpoint() so it stays outside the test_sat_push_setpoint slice). Remaining red tests are red on a clean HEAD worktree as well, or need sh/dirname, or depend on the stale other-projects copy in the main tree. python evaluate.py --quick: 107 passed, 0 failed.
+<!-- SECTION:NOTES:END -->
