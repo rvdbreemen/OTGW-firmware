@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-03T15:44:00Z'
-updated_date: '2026-12-18T20:44:22Z'
+updated_date: '2026-12-19T08:44:12Z'
 labels:
   - github
 milestone: 1.8.0
@@ -27,7 +27,7 @@ https://github.com/rvdbreemen/OTGW-firmware/issues/708 by MarkC1210. Feature req
 - [x] #2 1.x: with the setting on, the HA discovery configs of Toutside (ID 27) and Tr (ID 24) carry force_update:true; with it off, or for other sensors, they do not
 - [x] #3 1.x: host test red on v1.7.11 and green on the fix; build exit 0; evaluate.py --quick 0 failed
 - [ ] #4 Bench (1.x unit, bench-tester): after turning the setting on, the retained config homeassistant/sensor/.../Toutside/config contains force_update:true and HA records an unchanged outside temperature every interval
-- [ ] #5 Reply on GitHub #708 after the 1.8.0 beta with the outcome and the setting name
+- [x] #5 Reply on GitHub #708 after the 1.8.0 beta with the outcome and the setting name
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -46,4 +46,8 @@ Robert, interactive, 20:26 UTC 2026-12-18: "Ik wil alles in 1.8.0". Decision: no
 Evidence AC1-3 (this session): tests/test_ha_force_update.py compiles the real mqtt_configuratie.cpp on the host and composes the payloads. Fix: 4 tests OK (Toutside/Tr on = force_update, off = none, Tboiler and per-source Toutside = none, JSON well-formed). v1.7.11 copy (OTGW_SRC_DIR): FAILED (failures=4), compose output without force_update for Toutside and Tr. ./build.sh --firmware --no-archive exit 0, Sketch uses 779148 bytes (74%), globals 53776 bytes; evaluate.py --quick Failed: 0, health 100%; all 8 tests/test_*.py OK. AC4 (bench) and AC5 (GitHub reply) open.
 
 2026-12-18 status comment on GitHub #708 at Robert's request ("Update je ook de issues op GitHub."): fix in draft PR #729 for 1.8.0, bench pending; https://github.com/rvdbreemen/OTGW-firmware/issues/708#issuecomment-7852827794. The reply-after-beta AC stays open.
+
+2026-12-19: shipped in v1.8.0-beta.1 (prerelease, https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v1.8.0-beta.1), tag at release commit 93a1c561 on otgw-1.x.x, published by workflow run 50464208711 (workflow_dispatch, Robert approved the call; the git tag push was refused by the session proxy). Release verified via the API: prerelease true, draft false, 10 assets. otgw-1.x.x moved to beta.2 (742f5b19). Not bench-tested before release; the bench AC stays open. Beta comment on GitHub: https://github.com/rvdbreemen/OTGW-firmware/issues/708#issuecomment-7863755136
+
+AC5: the beta comment names the setting MQTThaforceupdate and the release link (issue 708 comment 7863755136).
 <!-- SECTION:NOTES:END -->

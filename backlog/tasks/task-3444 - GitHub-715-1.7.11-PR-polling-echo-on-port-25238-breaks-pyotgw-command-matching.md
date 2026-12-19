@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-14T22:12:49Z'
-updated_date: '2026-12-18T20:44:13Z'
+updated_date: '2026-12-19T08:44:15Z'
 labels:
   - github
   - 1.x
@@ -29,8 +29,8 @@ https://github.com/rvdbreemen/OTGW-firmware/issues/715 by SergeyDenwer (2026-12-
 <!-- AC:BEGIN -->
 - [ ] #1 Reproduce on otgw-1.x.x: with legacyport25238enabled and a pyotgw client, the firmware's own PR=M poll echo appears as an unsolicited PR= answer and pyotgw logs 'Unknown message in command queue'.
 - [ ] #2 Fix on otgw-1.x.x so the gateway's own polling is not echoed to the port-25238 client stream, or is tagged so pyotgw ignores it; the fix is verified with pyotgw against a running 1.x build.
-- [ ] #3 Reply to the issue with the outcome and link the fix commit.
-- [ ] #4 Own PR= polling (PR=M 60 s, PIC settings cycle, PR=E) is paused while a port-25238 client is connected and resumes when it leaves
+- [x] #3 Reply to the issue with the outcome and link the fix commit.
+- [x] #4 Own PR= polling (PR=M 60 s, PIC settings cycle, PR=E) is paused while a port-25238 client is connected and resumes when it leaves
 - [x] #5 The port-25238 passthrough never cuts a line: a slow client loses whole lines only
 - [x] #6 Host tests red on v1.7.11 code, green on the fix
 - [x] #7 1.x firmware build green and evaluate.py --quick shows no new failure
@@ -48,4 +48,8 @@ Robert, interactive, 20:17 UTC 2026-12-18, answer to the five decision points of
 Robert, interactive, 20:26 UTC 2026-12-18: "Ik wil alles in 1.8.0". Decision: no 1.7.12/1.7.13 hotfix; this work ships in 1.8.0 (otgw-1.x.x is already 1.8.0-beta.1).
 
 2026-12-18 status comment on GitHub #715 at Robert's request ("Update je ook de issues op GitHub."): fix in draft PR #729 for 1.8.0, bench pending; https://github.com/rvdbreemen/OTGW-firmware/issues/715#issuecomment-7852826323. The reply-after-beta AC stays open.
+
+2026-12-19: shipped in v1.8.0-beta.1 (prerelease, https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v1.8.0-beta.1), tag at release commit 93a1c561 on otgw-1.x.x, published by workflow run 50464208711 (workflow_dispatch, Robert approved the call; the git tag push was refused by the session proxy). Release verified via the API: prerelease true, draft false, 10 assets. otgw-1.x.x moved to beta.2 (742f5b19). Not bench-tested before release; the bench AC stays open. Beta comment on GitHub: https://github.com/rvdbreemen/OTGW-firmware/issues/715#issuecomment-7863754610
+
+AC3: issue 715 has the fix explanation with PR #729 (comment 7852826323) and the beta link (comment 7863754610). AC4: implemented in f1a47cd8 (merged via #729); evidence tests/test_pr_polling_stream_guard.py, 4 tests OK on the fix and failing on v1.7.11 (this session, before the merge). AC1 (pyotgw reproduction) and AC2 (verified with pyotgw on a running build) stay open for the bench.
 <!-- SECTION:NOTES:END -->
