@@ -37,6 +37,7 @@ static const char SETTINGS_HELP_JSON[] PROGMEM = R"json({
 "mqttinterval":"Seconds between repeats of unchanged values when publishing on change. Default 60. 0 sends every message.",
 "mqttotmessage":"Also publish every raw OpenTherm frame as text. Busy; leave off unless needed.",
 "mqttseparatesources":"Also publish a _thermostat and a _boiler copy of each value.",
+"mqtthaforceupdate":"Only for Home Assistant consumers that flag a steady value as stale, such as the HA SAT component. The built-in SAT does not need it.",
 "mqttuselegacyottopics":"Use the pre-2.0 OpenTherm topic names instead of the new ones. Never both.",
 "legacyport25238enabled":"Open TCP port 25238, a raw PIC serial bridge for OTmonitor and similar tools. Default off.",
 "ntpenable":"Sync the clock from NTP. Needed for the nightly restart and for sending time to the gateway.",
