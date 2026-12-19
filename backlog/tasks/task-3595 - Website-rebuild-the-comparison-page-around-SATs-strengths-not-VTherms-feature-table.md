@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-19T19:39:00Z'
-updated_date: '2026-12-19T19:40:00Z'
+updated_date: '2026-12-19T19:47:00Z'
 labels:
   - website
   - docs
@@ -25,9 +25,9 @@ Robert, 2026-12-19: "Ik wil vanuit de kracht van SAT deze pagina opzetten. Dus i
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Plan with the new section structure agreed by Robert before any page edit
-- [ ] #2 EN page rebuilt on SAT's own criteria; no technical fact changed or added without a source on the page or in the code; independent reader checks tone and facts
-- [ ] #3 NL, EL, DE and IT follow; tools/check_site.py 0 problems; draft PR on OTGW-site, merge left to Robert
+- [x] #1 Plan with the new section structure agreed by Robert before any page edit
+- [x] #2 EN page rebuilt on SAT's own criteria; no technical fact changed or added without a source on the page or in the code; independent reader checks tone and facts
+- [x] #3 NL, EL, DE and IT follow; tools/check_site.py 0 problems; draft PR on OTGW-site, merge left to Robert
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -48,4 +48,10 @@ Removed: the 19-row table that follows VTherm's comparison. Option A (recommende
 
 <!-- SECTION:NOTES:BEGIN -->
 Robert, 2026-12-19 (interactive, mid-turn): "Nadruk daarom op de verschillen in bedoeling van de twee regelingen." Plan updated: the difference in purpose (room control vs boiler control) becomes the spine of the page.
+
+Robert (interactive, 19:41 UTC): "Akkoord met optie A". Plan approved; the 19-row table is dropped and VTherm's page is linked instead.
+
+EN rebuilt (OTGW-site ab832d3, review fixes d2accbc). Independent reader: every statement on the new page was on the old page or restates it; fixes applied: SAT 5.1.0 connections listed fully, 'presets' dropped, 'instead of only switching on and off', card titles 'Limits burner starts' and 'Falls back safely', VTherm strengths from the removed table restored (direct valve control, central mode, thermostat lock), heat-pump stop/restart and heating-failure detection named as plugins since 13.0, 'power shedding' without qualifier, repetition of 'switches the boiler on and off' reduced, two-SATs sentence early, 'Details per project', JSON-LD breadcrumb. Screenshots EN 1280/390 checked (sent to Robert).
+
+NL, EL, DE, IT translated by four agents (tag structure identical to EN, reused existing wording where unchanged); own polish: NL 'bedoelingen'->'doelen', 'afgiftetoestel'->'radiator, radiatorkraan of kachel' / 'warmte-afgifte'; DE learning sentence subject fixed. check_site 21 pages, 1762 references, 0 problems; six section ids in every language. OTGW-site 86c5667, draft PR https://github.com/rvdbreemen/OTGW-site/pull/32; merge (= public deploy) left to Robert.
 <!-- SECTION:NOTES:END -->
