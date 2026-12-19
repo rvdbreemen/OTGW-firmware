@@ -1,0 +1,29 @@
+---
+id: TASK-3583
+title: >-
+  Decide: GH #715 C on 2.x — whole-line writes to port 25238 versus the
+  byte-transparent raw stream (ADR-177)
+status: To Do
+assignee: []
+created_date: '2026-12-19T09:17:13Z'
+labels:
+  - github
+  - port-1x
+milestone: 2.0.0
+dependencies: []
+priority: low
+ordinal: 1476000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+GH #715 C applies to dev in a different form: drainOTRawQueue() writes raw chunks into AsyncSimpleTelnet's 512 B TX ring, which drops overflow bytes, so a client can receive a cut line. ADR-177/TASK-1111 make the stream byte-transparent (no line assembly). Options: (A) line-atomic push in AsyncSimpleTelnet when the chunk ends in LF (check space, drop whole), (B) per-client drop-to-EOL after an overflow, (C) leave as is. Needs a SimpleTelnet main-lineage PR and possibly a superseding ADR. Robert, interactive 09:16 UTC 2026-12-19: "5. A" (port every applicable 1.x fix to 2.x except #715 C, which gets a separate task with the ADR-177 trade-off).
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 Robert chooses an option, recorded verbatim in the notes.
+- [ ] #2 If implemented: a host test shows no partial line after a ring overflow, and the stream stays byte-transparent otherwise.
+- [ ] #3 Bench: verified on a 2.x unit by the bench-tester (build ledger line).
+<!-- AC:END -->

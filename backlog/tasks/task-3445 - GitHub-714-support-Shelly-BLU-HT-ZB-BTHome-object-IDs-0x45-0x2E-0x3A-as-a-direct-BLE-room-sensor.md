@@ -6,7 +6,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-14T22:13:19Z'
-updated_date: '2026-12-14T22:18:51Z'
+updated_date: '2026-12-19T09:17:35Z'
 labels:
   - github
 milestone: 2.1.0
@@ -33,4 +33,6 @@ https://github.com/rvdbreemen/OTGW-firmware/issues/714 by jgorissen (2026-12-12)
 
 <!-- SECTION:NOTES:BEGIN -->
 Robert, 2026-12-14 (session): "parkeer #714 in 2.1.0". Decision recorded: Shelly BLU H&T ZB support is not released for 2.0.0 and moves to milestone 2.1.0; the needs-maintainer-ok label is removed. No code changed.
+
+Robert, interactive 09:16 UTC 2026-12-19: "2. A" — stays parked for 2.1.0. Fix outline for later (checked on origin/dev d473acf8): parseBLEBTHomeFormat() in SATble.ino returns at the first unknown object ID (default: case, 'we cannot determine its length'). BTHome v2 object lengths are fixed per ID (bthome.io/format), so a PROGMEM length table per object ID lets the parser skip unknown objects instead of stopping. Add 0x45 temperature s16 x0.1, 0x2E humidity u8 x1, 0x3A button u8 (ignored). Shelly sends humidity before temperature, which is why temperature never arrives today. Host test with a captured Shelly advertisement. Note: Shelly reports 1 decimal; Sergeant D (issue comment 2026-12-13) notes SAT works better with 2.
 <!-- SECTION:NOTES:END -->

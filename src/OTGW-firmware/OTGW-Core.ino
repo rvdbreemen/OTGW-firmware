@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-Core.ino
-**  Version  : v2.0.0-beta.665
+**  Version  : v2.0.0-beta.666
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **  Borrowed from OpenTherm library from: 
@@ -1103,6 +1103,28 @@ void getpicfwversion(){
   // by applyPICBannerInfo() (TASK-1175).
   addCommandToQueue("PR=A", 4, true);
 }
+//===================[ Port 25238 client guard (TASK-3584) ]=========
+/*
+  GH #715 A, port of 1.x TASK-3444. Every byte the PIC sends goes to port 25238
+  (drainOTRawQueue, ADR-177), the answers to the firmware's own PR= queries
+  included. A client on that port (pyotgw under Home Assistant's opentherm_gw)
+  matches each "PR: x=..." line against its own pending command, so the
+  firmware's periodic PR=M, PIC settings readout and PR=E sensor poll break its
+  command matching. While a client is connected these own polls pause; the PR:
+  answers to the client's own queries still pass through processOT() and update
+  the cached PIC state.
+*/
+static bool otgwStreamClientHoldsPIC() {
+  const bool held = settings.mqtt.bLegacyPort25238Enabled && OTGWstream.connectedCount() > 0;
+  static bool wasHeld = false;
+  if (held != wasHeld) {
+    wasHeld = held;
+    OTDebugTln(held ? F("Port 25238 client connected: own PR= polling paused")
+                    : F("Port 25238 client gone: own PR= polling resumed"));
+  }
+  return held;
+}
+
 //===================[ queryOTGWgatewaymode ]======================
 /*
 Query the actual gateway mode setting from the PIC firmware using PR=M command.
@@ -1117,6 +1139,8 @@ void queryOTGWgatewaymode(){
     OTDebugTln(F("queryOTGWgatewaymode: PIC not available"));
     return;
   }
+  // TASK-3584: no own PR=M while a port 25238 client is connected, once the mode is known.
+  if (state.otBus.bGatewayModeKnown && otgwStreamClientHoldsPIC()) return;
 
   const uint32_t now = millis();
   if (state.otBus.bGatewayModeKnown && ((uint32_t)(now - lastGatewayModeQueryMs) < GATEWAY_MODE_QUERY_MIN_INTERVAL_MS)) {
@@ -1232,6 +1256,7 @@ void pollPicTempSensor()
                              isFlashing(), picSensorTretPollActive())) return;
   if (isStatusBurstActive()) return;
   if (dripDueWithinMs(500)) return;
+  if (otgwStreamClientHoldsPIC()) return;   // TASK-3584: checked before DUE, so it fires once the client leaves
   if (!DUE(timerPicTempSensor)) return;
   if (!cmdQueueHasPR('E')) addCommandToQueue("PR=E", 4, true);  // forceQueue=true: bypass PR prefix dedup
 #endif
@@ -1310,6 +1335,8 @@ bool queryNextPICsetting() {
   // drip window amplifies heap pressure. pollPICsettingsQuery() retries on the next loop pass.
   if (isStatusBurstActive()) return false;
   if (dripDueWithinMs(500)) return false;
+  // TASK-3584: the cycle stays pending (index not advanced) while a port 25238 client is connected.
+  if (otgwStreamClientHoldsPIC()) return false;
 
   const uint8_t idx = picSettingsQueryIdx;
   picSettingsQueryIdx++;
