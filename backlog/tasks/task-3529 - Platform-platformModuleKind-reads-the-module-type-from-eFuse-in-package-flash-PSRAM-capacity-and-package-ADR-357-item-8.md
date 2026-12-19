@@ -3,11 +3,11 @@ id: TASK-3529
 title: >-
   Platform: platformModuleKind() reads the module type from eFuse (in-package
   flash/PSRAM capacity and package), ADR-357 item 8
-status: In Progress
+status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-17T23:21:43Z'
-updated_date: '2026-12-18T00:13:11Z'
+updated_date: '2026-12-19T13:20:25Z'
 labels:
   - combo
   - hardware
@@ -41,4 +41,8 @@ ADR-357 item 8 (Robert 2026-12-17: 'voeg eFuse uit lezing toe'). First record es
 2026-12-17: renumbered from TASK-3521 (branch claude/modest-ramanujan-njefug) to TASK-3529, because dev created its own TASK-3521 while this branch was open. Commits before this one name the old id. ADR-354 (DIYLESS) is now ADR-357 for the same reason.
 
 2026-12-18: bench tooling for AC#1: scripts/efuse_check.py compares an 'espefuse summary' (esptool v5) with /api/v2/device/info (raw codes efuse_*; PSRAM_CAP_3 folded in as bit 2 like platformReadModuleEfuse) and prints the ledger line and the CASES tuple for tests/test_platform_module_kind.py. tests/test_efuse_check.py 6/6 on real esptool 5.1.0 virtual-eFuse summaries (tests/fixtures/efuse/: FH4R2, S3R8, S3R16V, PSRAM_CAP_3). Cross-check: esptool 5.1.0 esp32s3.yaml start positions 117/123/128/131/135/179 equal the reader's offsets, and esptool's own decode (0b01=8M, 0b10=2M, 0b11=16M PSRAM; 0b010=4M flash) equals module_kind.h. Gotcha: esptool 5.1.0 + bitstring 5.0.0 fails to import BitStream; bitstring<5 fixes it. AC#1 itself still needs the bench units (via the coordinator).
+
+Code landed 194f53f18 on origin/dev, only bench/field AC open, moved per Robert rule 17 Dec (coordinator approved 2026-12-19).
+
+Code landed 194f53f18 on origin/dev, only bench/field AC open, moved per Robert rule 17 Dec (coordinator approved 2026-12-19).
 <!-- SECTION:NOTES:END -->

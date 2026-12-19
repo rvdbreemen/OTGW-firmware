@@ -3,11 +3,11 @@ id: TASK-3524
 title: >-
   DIYLESS U3: boardmode 4 DIYLESS shields on LOLIN S3 Mini, take over the PR 716
   line binding with co-author credit
-status: In Progress
+status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-17T21:53:43Z'
-updated_date: '2026-12-17T23:22:25Z'
+updated_date: '2026-12-19T13:20:09Z'
 labels:
   - combo
   - hardware
@@ -39,4 +39,8 @@ PR 716 handling (G3): when U3 lands, close rvdbreemen/OTGW-firmware#716 with tha
 2026-12-17: unit 2 (beta.651). OTDirect.ino: otd*Pin() read boardProfileAt(comboActivePinMap()); otMaster/otSlave in static storage, rebuilt by otdBindLinePins() before the first begin() (design Crash-Evans PR 716); probeOTBus() samples the active master input; telnet line 'OT-direct: pin map <profile name> (master in .. out .., slave in .. out ..)'. OTGW-firmware.h: isDiylessModulePossible() = eFuse MODULE_KIND_FLASH_PSRAM && no IMU. OTGW-firmware.ino: boardmode 4 branch first: PIC answers -> Classic 1/3 persisted; not a LOLIN module -> 0 persisted with the eFuse part name in the log; else UART0 closed and initOTDirect(). detectPIC() there drives GPIO12 (D5) and UART0 43/44 only, no DIYLESS shield pin. Parser accepts 0-4, GET range 0-4, readSettings debug line names 4. Harness updates (no behaviour change): stubs for the line binding in 3 tests; board-resolution tests start at the boardmode 4 branch when present; initOTDirect call-site test guard-based (4 sites); writeSettings caller table OTGW-firmware.ino 2 -> 4 (both new calls in setup() before the web server, same class); stale-delay wiring check accepts the placement-new OpenTherm. Evidence: test_otd_diyless_pinmap 7/7 green (red 7/7 at dbb8a80); evaluate --quick 0 failed; run_tests --changed 26bcceb 340 files: 27 failed = the 22 baseline failures (identical to 298d082) + 5 harness failures, all 5 fixed and green after; ./build.sh exit 0 (working tree on dbb8a80, beta.651): app 2312187/2424832 B (95.4%, +1544 B), RAM 146060 B. Open: UI options (TASK-3525), field evidence of the telnet pin-map line on a DIYLESS stack (contributor, TASK-3526); PR 716 close + thanks need Robert's go.
 
 2026-12-17: after the merge with dev, our TASK-3520/3521/3522 are renumbered to TASK-3528/3529/3530 and ADR-354 (DIYLESS) to ADR-357; dev created its own TASK-3520..3522 and ADR-354..356. Earlier text and commits in this task use the old ids.
+
+Code landed f2b27e7da on origin/dev, only bench/field AC open, moved per Robert rule 17 Dec (coordinator approved 2026-12-19).
+
+Code landed f2b27e7da on origin/dev, only bench/field AC open, moved per Robert rule 17 Dec (coordinator approved 2026-12-19).
 <!-- SECTION:NOTES:END -->

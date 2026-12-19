@@ -1,11 +1,11 @@
 ---
 id: TASK-3488
 title: 'Web UI: print the msgID on every cell of the Monitor > OT support grid'
-status: In Progress
+status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-16T21:13:19Z'
-updated_date: '2026-12-17T22:51:15Z'
+updated_date: '2026-12-19T13:19:53Z'
 labels:
   - bug
 milestone: 2.0.0
@@ -41,4 +41,8 @@ CSS only in v2.css (.mcellq): the id colour is no longer transparent. Per state 
 Evidence 2026-12-17, committed 516a35fe0. Test tests/webui/ot-support-cell-ids-3488.test.mjs: green on the fix tree rc=0 4 of 4 (S1 contrast at least 4.5 on every state in light and dark, S2 375 px every id fits, S3 pinned ring kept); red on the old data/ (copy from abcfb3783) rc=1, 2 pass 2 fail: S1 light and dark fail because the id colour is transparent rgba(0, 0, 0, 0); S2 and S3 pass on old too, they guard fit and ring.
 
 Screenshots with the synthetic grid: shots-2026-12-17/3488-support-375-before.png and 3488-support-375-after.png (375 px, ids visible on every cell, thermostat-only cells in accent colour). Bench AC5 rides the C1 candidate on .76.
+
+Code landed 41bd5aa33 on origin/dev, only bench/field AC open, moved per Robert rule 17 Dec (coordinator approved 2026-12-19).
+
+Code landed 41bd5aa33 on origin/dev, only bench/field AC open, moved per Robert rule 17 Dec (coordinator approved 2026-12-19).
 <!-- SECTION:NOTES:END -->

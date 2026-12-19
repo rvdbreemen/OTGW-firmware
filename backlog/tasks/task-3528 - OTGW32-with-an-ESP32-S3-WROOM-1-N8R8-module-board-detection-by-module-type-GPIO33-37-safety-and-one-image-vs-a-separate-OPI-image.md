@@ -3,11 +3,11 @@ id: TASK-3528
 title: >-
   OTGW32 with an ESP32-S3-WROOM-1 N8R8 module: board detection by module type,
   GPIO33-37 safety and one image vs a separate OPI image
-status: In Progress
+status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-17T23:21:25Z'
-updated_date: '2026-12-18T00:03:51Z'
+updated_date: '2026-12-19T13:20:17Z'
 labels:
   - combo
   - hardware
@@ -61,4 +61,8 @@ AC#4 options: A) one qspi combo image; an N8R8 runs without its PSRAM (like toda
 2026-12-17: unit 1 = tests/test_n8r8_module_gate.py, red on a546457: 5 of 6 fail (no platformModuleLolinVerdict/platformModulePsramOctal in module_kind.h, no isLolinModule(), auto map Classic before detection on every module, isOtgw32HardwarePossible false on an N8R2, IMU probe and status pixel keyed on PSRAM); the control (OTGW32 profile I2C not on 33-37) passes.
 
 2026-12-18: unit 2 (beta.654): module_kind.h platformModuleLolinVerdict()/platformModulePsramOctal() (datasheet Table 1-1, section 2.3.5), platform_esp32.h wrappers, isLolinModule() in OTGW-firmware.h (eFuse verdict, psramFound() only when unknown), used by isOtgw32HardwarePossible(), startStatusPixel(), the auto path of comboActivePinMap() (non-LOLIN -> OTGW32 map before detection: no 0x26 disarm on 35/36) and the IMU probe (isLolinModule() && probeProImu(): no probe on 11/12). ADR-357 'Planned hardware' records the decision. tests/test_n8r8_module_gate.py 6/6 green (5/6 red on 54d05e7). Harness stubs isLolinModule() added in 4 tests (same scripted meaning). run_tests --changed: fix 23 failed / base (54d05e7 worktree) 24 failed; no test fails only on the fix (the extra base failure is the red n8r8 test). evaluate --quick 0 failed. ./build.sh esp32-combo SUCCESS 2.0.0-beta.654: app 2,312,287 B (95.4%), +40 B vs beta.653; RAM 146,060 B.
+
+Code landed fdb7067f8 on origin/dev, only bench/field AC open, moved per Robert rule 17 Dec (coordinator approved 2026-12-19).
+
+Code landed fdb7067f8 on origin/dev, only bench/field AC open, moved per Robert rule 17 Dec (coordinator approved 2026-12-19).
 <!-- SECTION:NOTES:END -->

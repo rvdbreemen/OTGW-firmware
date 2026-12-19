@@ -3,11 +3,11 @@ id: TASK-3222
 title: >-
   GitHub #708: config file to override MQTT auto discovery parameters
   (force_update for the outside temperature sensor)
-status: In Progress
+status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-03T15:44:00Z'
-updated_date: '2026-12-19T08:44:12Z'
+updated_date: '2026-12-19T13:20:58Z'
 labels:
   - github
 milestone: 1.8.0
@@ -50,4 +50,8 @@ Evidence AC1-3 (this session): tests/test_ha_force_update.py compiles the real m
 2026-12-19: shipped in v1.8.0-beta.1 (prerelease, https://github.com/rvdbreemen/OTGW-firmware/releases/tag/v1.8.0-beta.1), tag at release commit 93a1c561 on otgw-1.x.x, published by workflow run 50464208711 (workflow_dispatch, Robert approved the call; the git tag push was refused by the session proxy). Release verified via the API: prerelease true, draft false, 10 assets. otgw-1.x.x moved to beta.2 (742f5b19). Not bench-tested before release; the bench AC stays open. Beta comment on GitHub: https://github.com/rvdbreemen/OTGW-firmware/issues/708#issuecomment-7863755136
 
 AC5: the beta comment names the setting MQTThaforceupdate and the release link (issue 708 comment 7863755136).
+
+Code landed b48603e57 on origin/otgw-1.x.x, only bench/field AC open, moved per Robert rule 17 Dec (coordinator approved 2026-12-19).
+
+Code landed b48603e57 on origin/otgw-1.x.x, only bench/field AC open, moved per Robert rule 17 Dec (coordinator approved 2026-12-19).
 <!-- SECTION:NOTES:END -->

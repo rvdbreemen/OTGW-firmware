@@ -3,11 +3,11 @@ id: TASK-3520
 title: >-
   Web UI: the thermostat setpoint line under the room readout on the Home
   schematic is cut off at the right edge
-status: In Progress
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-17T23:00:56Z'
-updated_date: '2026-12-17T23:01:56Z'
+updated_date: '2026-12-19T13:23:41Z'
 labels:
   - bug
 milestone: 2.0.0
@@ -48,3 +48,9 @@ AC5: R3 (outside value #aOut and its tag) passes in all four languages on the ol
 
 AC4 screenshots with synthetic data (nl, SAT active, setpoint 20.5, SAT target 19.5): shots-2026-12-17/3517-home-nl-before.png shows 'ingesteld op 19.5° (the' clipped at the edge, 3517-home-nl-after.png shows the line complete on its own row with the thermostat room line below it. Margin note: the widest case is nl with the injected mark, 216 of 220 units; accepted by the coordinator, no label change. Not verified: real device rendering (font differences) and the tester's browser; filesystem check on a unit is scheduled by the coordinator, no build or flash by me.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Home schematic: the thermostat setpoint line #aRoomSet moved from beside the room value (120 units free) to its own row under the ROOM tag with the full 220 units, and #aRoomSub moved down. Evidence 2026-12-17: the thermostat form measured in Chrome at 148 (en), 202 (nl), 155 (de), 173 (el) and 216 (nl with injected mark) units. AC1 and AC2: tests/webui/room-set-fits-schematic.test.mjs 8 of 8 green on the fix. AC3: red on the old v2.html from abcfb3783 (8 tests, 4 failed, right edges en 828.3, nl 882.3, de 834.9, el 852.8 against 800), green on the fix. AC4: screenshots 3517-home-nl-before.png and 3517-home-nl-after.png with synthetic data in OTGW-field-data/webui-lane-2026-12-16/shots-2026-12-17. AC5: R3 passes on #aOut in all four languages on the old and the new tree; neighbour tests green (room-tile-sat-target, tab-strip-no-vscroll, sat-push-refused-hint, no-sample-values, location-card-3346, location-dialog-3227, location-optout-save-3427, sat-location-links-3345, i18n-lang, i18n-no-hardcoded); python evaluate.py --quick 114 checks, 0 failed. Not verified: real device rendering (fonts) and the tester's browser. The widest case is 216 of 220 units, accepted by the coordinator.
+<!-- SECTION:FINAL_SUMMARY:END -->
