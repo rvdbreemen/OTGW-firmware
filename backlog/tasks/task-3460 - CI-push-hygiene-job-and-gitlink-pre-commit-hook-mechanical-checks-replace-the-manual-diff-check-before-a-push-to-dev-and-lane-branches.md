@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-16T12:19:09Z'
-updated_date: '2026-12-19T20:53:00Z'
+updated_date: '2026-12-19T21:01:00Z'
 labels:
   - ci
 milestone: 2.0.0
@@ -42,4 +42,6 @@ Red then green, local: tests/test_push_hygiene.py 14 tests OK. Each check mutate
 Dry run (AC4) over the last 300 commits of origin/dev ae2d358d8, first version of the rules: 44 findings (dash 36, ipv4 8), no gitlink, no unit-id, no bump finding. After reading them I added three documented exemptions: the web UI data files and tests/ for the dash (the em dash is the UI glyph for unknown), adr-kit open-question lines (their answer separator is an em dash), and the neutral addresses 192.168.4.1 (ESP SoftAP) and the public resolvers 1.1.1.1, 8.8.8.8, 8.8.4.4, 9.9.9.9. Rerun: 21 findings (dash 16, ipv4 5), all in text a person wrote: 14 dashes and 1 address in backlog task notes, 2 dashes in ADR status lines (ADR-102, ADR-139), 4 bench unit addresses in ADR-267 and agent-build-and-bench.md. By my reading these are true hits of the rule as the coordinator applies it by hand; the first run had about 23 of 44 that I judged false positives (adr-kit separator 12, UI glyph 8, three neutral addresses), so the false positive rate before the exemptions was about half and after them I found none; that judgement is mine, not Robert, and the coordinator should confirm the exemptions before the manual check is dropped.
 
 2026-12-19, PR 733: merging origin/dev into this lane was refused by the new gitlink guard itself, because dev had moved docs/sat/decisions in a register pointer commit: every merge of dev into a lane after such a commit would be refused. Fix in scripts/check_push_hygiene.py run_staged(): during a merge a staged pointer equal to MERGE_HEAD:<path> passes (taken over, not written); a pointer of its own is still refused. The staged diff now uses --no-abbrev (the abbreviated sha never matched). Red then green: tests/test_push_hygiene.py HookGuard.test_green_merge_takes_the_pointer_of_the_merged_branch failed on the old script (commit refused: it changes a submodule pointer) and passes on the fix; test_red_merge_with_a_pointer_of_its_own passes on both. Full file: 16 passed.
+
+PR 733 merged into dev as 5bda4fddd7 on Robert's ask "PR 733 mergen" (interactive, 21:01 UTC 2026-12-19); CI on head 8b64eb18d1 all green (esp32-combo build, CodeQL, evaluate --quick, push hygiene, claude-review). The open ACs stay open; the task stays In Progress.
 <!-- SECTION:NOTES:END -->

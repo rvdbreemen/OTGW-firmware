@@ -8,7 +8,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-16T12:20:00Z'
-updated_date: '2026-12-19T20:55:00Z'
+updated_date: '2026-12-19T21:01:00Z'
 labels:
   - ci
 milestone: 2.0.0
@@ -37,4 +37,6 @@ Today the list of which tests to run before a push is prose, and the gates are r
 
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-19, PR 733: after merging origin/dev, tests/test_gate.py test_every_tracked_test_file_belongs_to_an_area_or_a_listed_family failed (1 failed, 14 passed) on eleven test files that landed on dev after 2026-12-16 (families bump diyless efuse n8r8 openapi orphan pr ps psramhold rbp status; none is a sat, otd or webui test, checked from each file's docstring). Added them to FULL_ONLY_FAMILIES on purpose; test_gate.py and test_push_hygiene.py: 31 passed.
+
+PR 733 merged into dev as 5bda4fddd7 on Robert's ask "PR 733 mergen" (interactive, 21:01 UTC 2026-12-19); CI on head 8b64eb18d1 all green (esp32-combo build, CodeQL, evaluate --quick, push hygiene, claude-review). The open ACs stay open; the task stays In Progress.
 <!-- SECTION:NOTES:END -->
