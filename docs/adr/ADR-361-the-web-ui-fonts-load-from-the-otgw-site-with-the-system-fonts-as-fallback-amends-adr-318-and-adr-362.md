@@ -99,7 +99,7 @@ format), CORS (Cross-Origin Resource Sharing), OFL (SIL Open Font License 1.1).
    stays in Arial/Helvetica and Courier New/Consolas. Nothing waits for the font; no script is involved.
 4. **Privacy, accepted by Robert:** on every page load without a cached copy the browser asks the OTGW site (GitHub)
    for the fonts, unasked. GitHub sees the user's public IP address and, because a font request is a CORS request, an
-   `Origin` header with the gateway's local address (for example `http://192.168.1.20`). No cookies go with it. The
+   `Origin` header with the gateway's local address (for example `http://` followed by the gateway's IP address). No cookies go with it. The
    page keeps its referrer policy: the firmware reads `Referer` as a fallback for its origin check
    (`restAPI.ino:355`, `FSexplorer.ino:669`), so a page-wide `no-referrer` is not used.
 5. **ADR-318 and ADR-362 are amended:** besides the location services and the language packs chosen in the menu, the
