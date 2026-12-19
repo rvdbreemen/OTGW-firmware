@@ -17,9 +17,19 @@ gateway --HTTPS--> Cloudflare edge --tunnel (outbound from the NAS)--> cloudflar
   on **blocked** on its record in the admin UI: from then on every request of that gateway (login, token
   refresh, its own record update, uploads, also with an older token) gets HTTP 403 with
   `Gateway blocked (otgw-blocked): telemetry opt-in off` (`pb_hooks/blocked.pb.js`). The gateway does NOT turn its
-  opt-in off: it pauses the upload, keeps recording into its send queue (oldest record dropped when full) and
-  tries again with a backoff of up to 60 minutes (`remoteTelemetryBlocked()` in `RemoteTelemetryDevice.h`). Once the
-  block is lifted, the queue goes out oldest first. Its `label`, `fw`, `board` and `updated`
+  opt-in off: it pauses the upload, keeps recording into its ring (oldest record dropped when full) and
+  tries again with a backoff of up to 15 minutes (`remoteTelemetryBlocked()` in `RemoteTelemetryDevice.h`; 60
+  minutes before TASK-3213). Once the block is lifted, the ring goes out oldest first.
+  **Stopped (TASK-3213, ADR-317 part B):** the bool `stopped` on the record makes a gateway stop recording for the
+  upload. It is set by the dashboard's state route (state `stopped`; every other state clears it) and comes with the
+  migration `1764800000_devices_stopped.js`, which lives and is deployed from the OTGW-dashboard repository
+  (`pocketbase/pb_migrations/`), not from this folder. Unlike blocked, a stopped gateway still gets HTTP 200 at its
+  login: it reads the flag at its login or its 15 minute refresh, captures nothing for the upload, sends nothing and
+  keeps polling. What it captured before the stop is kept and goes out after the flag is cleared; what a local
+  recording captured during the stop is never sent. A pause marker sits at the stop and at the resume, so the seq gap
+  is not loss. A gateway can neither set nor clear `stopped` (create and update rules). Blocked beats stopped. The
+  dashboard state `paused` sends no flag: the ingest gate answers 503 `otgw-paused` and the gateway backs off as for
+  an unreachable service, capturing into its ring. Its `label`, `fw`, `board` and `updated`
   (last login) show which gateways log.
 - **Telemetry mode per gateway (TASK-2906):** a new gateway always starts in the default mode. To log more for a
   while, set on its record: `mode` = `full` (every log flag but `sattrace`), `full+trace` (all ten) or `custom`

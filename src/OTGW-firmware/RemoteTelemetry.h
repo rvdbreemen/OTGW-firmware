@@ -53,6 +53,9 @@ struct RemoteTelemetryHealth {
   uint32_t refusedLost;                        // TASK-3363: ring entries given up after the collection point refused them 3 times (plain 400)
   uint32_t tlsRefused;                         // TASK-3001: large TLS blocks refused from internal RAM (below the floor)
   char id[16];                                 // TASK-3010: the telemetry ID shown in the web UI
+  bool stopped;                                // TASK-3213: the maintainer stopped this gateway: no capture, no upload
+  bool blocked;                                // ADR-317: the last login, refresh or upload answered 403 otgw-blocked
+  uint32_t pollMinutes;                        // ADR-317: how often a paused, blocked or stopped unit asks again (the refresh period)
   uint8_t ringWhy;                             // why there is no PSRAM ring: 0 none, 1 below the floor, 2 allocation failed
   uint32_t ringCap, ringEntries, ringUnsent;   // ADR-315 decision 12: the one outage buffer: bytes, entries held, entries not yet sent
   uint8_t optin;                               // TASK-2937: 0 off, 1 on, 2 never asked (NVS telemetry/optin)

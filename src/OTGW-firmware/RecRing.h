@@ -50,6 +50,13 @@ struct RecRing {
   uint64_t upSeq = 0;
   uint32_t lostUnsent = 0;    // unsent entries evicted since the caller last cleared it (goes into SEC_LOST)
   UpCopy up;
+  // TASK-3213 (ADR-317 part B): seq windows [from, to) the uploader skips: records captured while the maintainer had the
+  // gateway stopped (a local recording the user made). Records from before the stop stay unsent and go out after the
+  // resume. Four windows; a fifth merges the two oldest, so a stopped record is never sent (the merge may skip a few
+  // unsent ones instead).
+  struct Skip { uint64_t from = 0, to = 0; };
+  Skip skip[4];
+  uint8_t nskip = 0;
 
   // The local download serves only the seq window of the last local recording of this boot (ADR-315 decision 6).
   bool winSet = false;        // a local recording ran
@@ -60,7 +67,7 @@ struct RecRing {
     m = mem; cap = size; head = used = entries = evicted = 0;
     pinned = false;
     pinRefused = 0;
-    upOn = false; upSeq = 0; lostUnsent = 0; up = UpCopy();
+    upOn = false; upSeq = 0; lostUnsent = 0; up = UpCopy(); nskip = 0;
     winSet = winOpen = false; winFrom = winTo = 0;
   }
   bool ready() const { return m != nullptr && cap > RING_HDR; }
@@ -89,7 +96,8 @@ struct RecRing {
         pinned = false;
       }
       const uint64_t dropSeq = entrySeq(head);
-      if (upOn && dropSeq >= upSeq && !(up.held && dropSeq == up.seq)) lostUnsent++;
+      uint64_t jump;
+      if (upOn && dropSeq >= upSeq && !(up.held && dropSeq == up.seq) && !upSkipped(dropSeq, jump)) lostUnsent++;
       uint32_t l = entryBytes(head);
       head = (head + l) % cap;
       used -= l;
@@ -120,8 +128,23 @@ struct RecRing {
   }
   // Upload reader. upStart: consent Yes, nextSeq is the newest seq + 1, so nothing older is sent; the ring is not
   // touched. upStop: the user's Off; the held copy is discarded.
-  void upStart(uint64_t nextSeq) { upOn = true; upSeq = nextSeq; up.held = false; }
-  void upStop() { upOn = false; up.held = false; }
+  void upStart(uint64_t nextSeq) { upOn = true; upSeq = nextSeq; up.held = false; nskip = 0; }
+  void upStop() { upOn = false; up.held = false; nskip = 0; }
+  // True when seq lies in a skip window; jump is the first seq after it.
+  bool upSkipped(uint64_t seq, uint64_t &jump) const {
+    for (uint8_t i = 0; i < nskip; i++)
+      if (seq >= skip[i].from && seq < skip[i].to) { jump = skip[i].to; return true; }
+    return false;
+  }
+  // The resume after a stop: records with from <= seq < to were captured while stopped and are never sent.
+  void upSkip(uint64_t from, uint64_t to) {
+    if (to <= from) return;
+    uint8_t k = 0;
+    for (uint8_t i = 0; i < nskip; i++) if (skip[i].to > upSeq) skip[k++] = skip[i];   // a window the cursor has passed is done
+    nskip = k;
+    if (nskip == 4) { skip[0].to = skip[1].to; for (uint8_t i = 1; i < 3; i++) skip[i] = skip[i + 1]; nskip = 3; }
+    skip[nskip].from = from; skip[nskip].to = to; nskip++;
+  }
   // True when a copy is held in dst: the one kept from an earlier call (a retry sends the same bytes; dst must be the
   // same buffer), or else the first committed entry with seq >= upSeq, copied now. False when nothing is waiting.
   bool upLoad(uint8_t *dst, uint32_t dstCap) {
@@ -129,6 +152,8 @@ struct RecRing {
     if (up.held) return true;
     uint32_t off;
     while (find(upSeq, off)) {
+      uint64_t jump;
+      if (upSkipped(entrySeq(off), jump)) { upSeq = jump; continue; }   // captured while stopped: never sent, not a loss
       const uint32_t n = entryBytes(off) - RING_HDR;
       if (n > dstCap) { lostUnsent++; upSeq = entrySeq(off) + 1; continue; }   // cannot be sent: counted, skipped
       for (uint32_t i = 0; i < n; i++) dst[i] = get(off + RING_HDR + i);
@@ -166,7 +191,8 @@ struct RecRing {
     if (!upOn) return 0;
     uint32_t n = 0, o = head;
     for (uint32_t i = 0; i < entries; i++) {
-      if (entrySeq(o) >= upSeq) n++;
+      uint64_t j;
+      if (entrySeq(o) >= upSeq && !upSkipped(entrySeq(o), j)) n++;
       o = (o + entryBytes(o)) % cap;
     }
     return n;

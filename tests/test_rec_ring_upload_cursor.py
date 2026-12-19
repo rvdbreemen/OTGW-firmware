@@ -170,6 +170,51 @@ int main(int, char **argv) {
     check("c3 third evicts one", put(r, 22, 100) && r.entries == 2 && r.evicted == 1, (long)r.entries, (long)r.evicted);
   }
 
+  if (which == 12) {                                                   // TASK-3213 P4/P5 (Robert 2026-12-03 Q1 A, Q3 A): stop and resume
+    // Records captured before the stop and not yet sent are sent after the resume; records captured during the stop (a local
+    // recording) are never sent. The skip window is [stop seq, resume seq).
+    r.init(mem.data(), 3000);
+    r.upStart(1);
+    for (uint64_t q = 1; q <= 3; q++) put(r, q, 100);                    // before the stop, unsent
+    for (uint64_t q = 4; q <= 6; q++) put(r, q, 100);                    // during the stop
+    r.upSkip(4, 7);                                                      // the resume: the next seq is 7
+    for (uint64_t q = 7; q <= 8; q++) put(r, q, 100);                    // after the resume
+    check("c12 unsent count", r.unsentCount() == 5, (long)r.unsentCount());
+    std::vector<uint64_t> sent;
+    while (r.upLoad(dst, sizeof(dst))) { sent.push_back(r.up.seq); r.upRelease(); }
+    check("c12 sent", sent == std::vector<uint64_t>({1, 2, 3, 7, 8}), (long)sent.size());
+    check("c12 none left", r.unsentCount() == 0 && r.lostUnsent == 0, (long)r.unsentCount(), (long)r.lostUnsent);
+    // A full ring: it holds five entries. Evicting pre-stop unsent entries is a loss; evicting a skipped one is not.
+    r.init(mem.data(), 5 * (RING_HDR + 100));
+    r.upStart(1);
+    put(r, 1, 100); put(r, 2, 100);                                      // before the stop
+    put(r, 3, 100); put(r, 4, 100); put(r, 5, 100);                      // during the stop
+    r.upSkip(3, 6);
+    put(r, 6, 100); put(r, 7, 100); put(r, 8, 100);                      // after the resume: evicts 1, 2 (lost) and 3 (skipped)
+    check("c12 full lost", r.lostUnsent == 2, (long)r.lostUnsent);
+    sent.clear();
+    while (r.upLoad(dst, sizeof(dst))) { sent.push_back(r.up.seq); r.upRelease(); }
+    check("c12 full sent", sent == std::vector<uint64_t>({6, 7, 8}), (long)sent.size());
+    // Two stops before the first window was passed: both windows hold.
+    r.init(mem.data(), 3000);
+    r.upStart(1);
+    put(r, 1, 100); put(r, 2, 100); r.upSkip(2, 3);                      // stop 1 covers seq 2
+    put(r, 3, 100); put(r, 4, 100); r.upSkip(4, 5);                      // stop 2 covers seq 4
+    put(r, 5, 100);
+    sent.clear();
+    while (r.upLoad(dst, sizeof(dst))) { sent.push_back(r.up.seq); r.upRelease(); }
+    check("c12 two windows", sent == std::vector<uint64_t>({1, 3, 5}), (long)sent.size());
+    // More windows than slots: the oldest two merge (fail closed: never send what was captured during a stop).
+    r.init(mem.data(), 6000);
+    r.upStart(1);
+    for (uint64_t q = 1; q <= 12; q++) { put(r, q, 50); if (q % 2 == 0) r.upSkip(q, q + 1); }   // 6 stops, each covers an even seq
+    sent.clear();
+    while (r.upLoad(dst, sizeof(dst))) { sent.push_back(r.up.seq); r.upRelease(); }
+    bool noEven = true;
+    for (uint64_t q : sent) if (q % 2 == 0) noEven = false;
+    check("c12 no stopped record is ever sent", noEven && !sent.empty() && sent.back() == 11, (long)sent.size());
+  }
+
   if (which == 4) {
     r.init(mem.data(), 500);                                             // four entries of 20 + 100 bytes
     r.upStart(1);
@@ -293,7 +338,7 @@ int main(int, char **argv) {
 }
 '''
 
-CASES = [1, 2, 3, 4, 5, 6, 7, 8, 10, 11]
+CASES = [1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12]
 
 # One substitution per case: (file, old, new, expected count). The case must FAIL on the mutant.
 MUTANTS = {
@@ -305,6 +350,7 @@ MUTANTS = {
     6: ("RecRing.h", "if (nowMs - pinMs <= PIN_MS) {", "if (false) {", 1),                                  # a pinned oldest entry is evicted
     7: ("RecRing.h", "upSeq = nextSeq;", "upSeq = 0;", 1),                                              # Yes does not skip older
     8: ("RecRing.h", "upSeq = up.seq + 1;", "upSeq = up.seq;", 1),                                       # a release does not move the cursor
+    12: ("RecRing.h", "if (upSkipped(entrySeq(off), jump)) {", "if (false) {", 1),                                  # records captured during a stop are sent
     10: ("RecRing.h", "want < r.winFrom", "false", 1),                                                    # since-boot: no window floor
     11: ("RecRing.h", "up.held = false;", "", 3),                                                       # the copy survives Off/Yes
 }
@@ -350,6 +396,7 @@ class RecRingUploadCursor(unittest.TestCase):
     def test_case_08_outcomes_release_or_keep(self): self._case(8)
     def test_case_10_local_window(self): self._case(10)
     def test_case_11_held_copy_and_consent(self): self._case(11)
+    def test_case_12_stop_resume_skip_window(self): self._case(12)
 
     def test_case_09_wiring_source_check(self):
         # TASK-3217 AC3: the separate send queue is gone from the firmware sources; only the small staging hand-off keeps rtel::Slot.

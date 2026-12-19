@@ -97,7 +97,7 @@ class Queue(unittest.TestCase):
         self.assertNotIn("SVC_OFF", b)
         self.assertIn("remoteTelemetrySvc = SVC_BACKOFF;", b)   # poc.27: capture goes on into the queue until it is full
         self.assertNotIn("SVC_UID_TAKEN", b)
-        self.assertIn("rtel::BACKOFF_PAUSE_MAX_MS", b)   # paused: spread, up to 60 min, resumes once the block is lifted
+        self.assertIn("rtel::BACKOFF_PAUSE_MAX_MS", b)   # paused: spread, up to 15 min (TASK-3213 P6), resumes once the block is lifted
 
     def test_full_queue_drops_the_oldest_and_capture_goes_on(self):
         """poc.34 (Robert 2026-11-20): "in pauze mode mag de ring vollopen, als hij vol is gooit hij het oudste record

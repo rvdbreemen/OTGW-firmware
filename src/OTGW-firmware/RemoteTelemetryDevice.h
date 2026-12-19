@@ -1008,10 +1008,17 @@ static void remoteTelemetryWriteJson(RemoteTelemetryTls &c, const char *method, 
 // ---------------------------------------------------------------- TASK-2906: telemetry mode set centrally
 
 static const uint32_t REMOTE_TELEMETRY_REFRESH_MS = 15UL * 60UL * 1000UL;   // token refresh: picks up a changed mode
-static rtel::RemoteCfg remoteTelemetryRemote = {rtel::RM_DEFAULT, 0, 0};
+static rtel::RemoteCfg remoteTelemetryRemote = {rtel::RM_DEFAULT, 0, 0, false};
 // TASK-2901 (Robert 2026-11-20, full mode "alleen opnemen"): the mode sets the categories the recorder records; it
 // never touches state.debug, so telnet shows only what the user switched on. Default = full = all ten.
 static volatile uint16_t remoteTelemetryRecMask = rtel::REMOTE_ALL;
+// TASK-3213 P4/P5 (ADR-317 part B): the maintainer stopped this gateway on its record. No capture for the upload and no send
+// until the flag is cleared; the records captured before the stop stay in the ring and go out after the resume (Robert
+// 2026-12-03, Q1 A).
+static volatile bool remoteTelemetryStopped = false;
+static volatile bool remoteTelemetryBlockedNow = false;   // ADR-317: set by the block handler, cleared by a successful login or the user's Off
+static uint64_t remoteTelemetryStopSeq = 0;               // the first seq given after the stop; the resume skips from here
+static void remoteTelemetryApplyStop();
 static uint16_t remoteTelemetryRemoteApplied = rtel::REMOTE_ALL;
 static uint32_t remoteTelemetryLastRefresh = 0;
 
@@ -1019,6 +1026,7 @@ bool remoteTelemetryRecords(uint16_t bit) { return remoteTelemetryActive && (rem
 
 // Sets the recorded categories to what the mode asks at this moment.
 static void remoteTelemetryApplyRemote() {
+  remoteTelemetryApplyStop();
   uint16_t want = rtel::remoteEffective(remoteTelemetryRemote, (int64_t)time(nullptr));
   if (want == remoteTelemetryRemoteApplied) return;
   remoteTelemetryRecMask = want;
@@ -1383,7 +1391,7 @@ static void remoteTelemetryUpdateActive() {
   // ring; a full ring gives up its oldest record (RecRing::begin), it never stops
   // capture. Once the upload is back the ring drains oldest first, at most 30 a minute.
   const bool queued = platformHasPsram() && remoteTelemetryRingPsram && (remoteTelemetrySvc == SVC_PROBE || remoteTelemetrySvc == SVC_BACKOFF);
-  bool want = (remoteTelemetryLocalOn || remoteTelemetrySvc == SVC_UP || queued) && time(nullptr) >= 1700000000;
+  bool want = (remoteTelemetryLocalOn || ((remoteTelemetrySvc == SVC_UP || queued) && !remoteTelemetryStopped)) && time(nullptr) >= 1700000000;
   if (want && !remoteTelemetryActive) {
     if (platformMutexLock(remoteTelemetryLock, 200)) {
       timeval tv;
@@ -1615,6 +1623,9 @@ void remoteTelemetryHealthRead(RemoteTelemetryHealth &h) {   // TASK-2901 poc.21
   h.tlsRefused = remoteTelemetryTlsRefused;
   strlcpy(h.id, remoteTelemetryUid, sizeof(h.id));   // TASK-3010: empty until the recorder or upload started once
   h.ringWhy = remoteTelemetryRingWhy;
+  h.stopped = remoteTelemetryStopped;
+  h.blocked = remoteTelemetryBlockedNow;
+  h.pollMinutes = (uint32_t)(REMOTE_TELEMETRY_REFRESH_MS / 60000UL);
   h.ringCap = remoteTelemetryRing.cap;                      // ADR-315 decision 12: replaces queue_slots
   h.ringEntries = h.ringUnsent = 0;
   if (remoteTelemetryRingLock && platformMutexTryLock(remoteTelemetryRingLock)) {
@@ -1686,13 +1697,60 @@ static void remoteTelemetryEvUploadPause(bool paused, const char *why) {
   e.send(rtel::EV_PAUSE);
 }
 
+// TASK-3213: the stop and the resume always write their marker, whatever the shared pause latch says (a stop learnt during a
+// backoff finds it set, and the Resume after a login would clear it while the unit is still stopped). The latch follows them.
+static void remoteTelemetryEvStop(bool stopped, const char *why) {
+  remoteTelemetryUploadPaused = stopped;
+  RemoteTelemetryEv e;
+  e.u8(stopped ? 2 : 0);
+  e.textz(why);
+  e.send(rtel::EV_PAUSE);
+}
+
+// The record's stopped flag changed (read at a login or a refresh; the task loop applies it every 500 ms while the upload
+// is up). Blocked beats stopped: the block clears the record and applies it before it pauses, so a stop ends through the
+// resume path below and its skip window holds (Robert 2026-12-03, Q2 A).
+static void remoteTelemetryApplyStop() {
+  const bool want = remoteTelemetryRemote.stopped && remoteTelemetryWanted;
+  if (want == remoteTelemetryStopped) return;
+  if (want) {
+    // The boundary is read first. When the recorder lock is busy nothing changes and the next call tries again: a boundary of 0
+    // would make the resume skip every record from before the stop, which are kept and sent (Robert 2026-12-03, Q1 A).
+    uint64_t before = 0;
+    if (!remoteTelemetrySeqPeek(before)) return;
+    remoteTelemetryStopped = true;
+    remoteTelemetryEvStop(true, "stopped by the collection point");
+    remoteTelemetryPauseWhy = "stopped by the collection point";
+    remoteTelemetryUpdateActive();                       // closes the capture with a pause marker unless a local recording keeps it on
+    if (remoteTelemetryActive && platformMutexLock(remoteTelemetryLock, 200)) {   // the record that was open belongs before the stop
+      remoteTelemetryCloseLocked(remoteTelemetryNowUs() / 1000);
+      platformMutexUnlock(remoteTelemetryLock);
+    }
+    uint64_t s = 0;
+    if (!remoteTelemetrySeqPeek(s)) s = before;          // after the marker; if that read fails the first one stays (never later than the true boundary: a stopped record is still never sent)
+    remoteTelemetryStopSeq = s;
+    DebugTln(F("telemetry: stopped by the collection point; nothing is captured or sent until it is cleared"));
+    return;
+  }
+  uint64_t now = 0;
+  if (!remoteTelemetrySeqPeek(now)) return;               // fail closed: stay stopped, the next call tries again
+  if (!remoteTelemetryRingLock || !platformMutexLock(remoteTelemetryRingLock, 200)) return;
+  remoteTelemetryRing.upSkip(remoteTelemetryStopSeq, now);   // what a local recording captured meanwhile is never sent
+  platformMutexUnlock(remoteTelemetryRingLock);
+  remoteTelemetryStopped = false;
+  remoteTelemetryUpdateActive();
+  if (remoteTelemetryBlockedNow) remoteTelemetryUploadPaused = false;   // blocked beats stopped: no resume is claimed, the block writes its own marker
+  else remoteTelemetryEvStop(false, "upload resumed after a stop");
+  DebugTln(F("telemetry: stop cleared by the collection point; capture and upload resume"));
+}
 
 static void remoteTelemetryResume() {
   if (!remoteTelemetryWanted) return;                  // TASK-2937: switched off while a login was on the wire
   remoteTelemetryBackoffStep = 0;
+  remoteTelemetryBlockedNow = false;
   remoteTelemetrySvc = SVC_UP;
   remoteTelemetryUpdateActive();
-  remoteTelemetryEvUploadPause(false, "upload resumed");
+  if (!remoteTelemetryStopped) remoteTelemetryEvUploadPause(false, "upload resumed");   // a stopped unit stays paused until the flag is cleared
   DebugTf(PSTR("telemetry: logging as %s\r\n"), remoteTelemetryUid);
 }
 
@@ -1701,7 +1759,7 @@ static void remoteTelemetryBackoff(const __FlashStringHelper *why, bool maxWait)
   remoteTelemetryPause(true);
   const bool skipped = remoteTelemetryLastSkipped && !maxWait;   // poc.22: low local heap, not a server failure
   remoteTelemetryLastSkipped = false;
-  // an unreachable backend: up to 15 min between attempts (Robert); a block waits up to 60 min (remoteTelemetryBlocked)
+  // an unreachable backend: up to 15 min between attempts (Robert); a block too (remoteTelemetryBlocked, TASK-3213 P6)
   const uint32_t cap = rtel::BACKOFF_MAX_MS;
   uint32_t wait = maxWait ? rtel::backoffMs(remoteTelemetryBackoffStep, platformHardwareRandom(), cap)
                 : skipped ? REMOTE_TELEMETRY_SKIP_RETRY_MS
@@ -1725,15 +1783,16 @@ static void remoteTelemetryWriteConfig() {
 
 // TASK-2901 (Robert 2026-11-19): the collection point can never turn remote telemetry off. "blocked" is only learnt from
 // the reply to a delivery attempt and is handled like any delivery that does not get through: capture goes on into the
-// send queue, the next attempt follows after the spread backoff (15 min cap while capturing, 60 min once the full queue
-// paused capture), nothing is thrown away, and /telemetry.cfg stays as the user set it on the device. Once the block is
+// send queue, the next attempt follows after the spread backoff (15 min cap, also while paused: TASK-3213 P6, ADR-317
+// part A), nothing is thrown away, and /telemetry.cfg stays as the user set it on the device. Once the block is
 // lifted the next attempt logs in, the queue goes out oldest first and capture resumes.
 static void remoteTelemetryBlocked() {
   if (!remoteTelemetryWanted) return;                  // TASK-2937: switched off meanwhile: no backoff, no capture
-  remoteTelemetryRemote = {rtel::RM_DEFAULT, 0, 0};       // any central telemetry mode ends with it
+  remoteTelemetryBlockedNow = true;
+  remoteTelemetryRemote = {rtel::RM_DEFAULT, 0, 0, false};   // any central telemetry mode ends with it, and a stop (blocked beats stopped)
   remoteTelemetryApplyRemote();
   remoteTelemetryPause(true);                              // the open record joins the queue
-  // Robert: a pause (the block) may back off to 60 min, spread at random
+  // a pause (the block) backs off to at most 15 min, spread at random (TASK-3213 P6; was 60 min)
   remoteTelemetryNextProbe = millis() + rtel::backoffMs(remoteTelemetryBackoffStep, platformHardwareRandom(), rtel::BACKOFF_PAUSE_MAX_MS);
   if (remoteTelemetryBackoffStep < 255) remoteTelemetryBackoffStep++;
   remoteTelemetrySvc = SVC_BACKOFF;                       // capture goes on into the queue; full = oldest out
@@ -1906,6 +1965,9 @@ static void remoteTelemetryStop() {
   }
   remoteTelemetryToken[0] = 0;
   remoteTelemetryUploadPaused = false;
+  remoteTelemetryStopped = false;                          // TASK-3213: the user's Off forgets the collection point's stop and block;
+  remoteTelemetryBlockedNow = false;                       // a later Yes reads the record again at its first login
+  remoteTelemetryRemote.stopped = false;
   remoteTelemetryUpdateActive();
   DebugTln(F("telemetry: off by the user; captured data forgotten, nothing is sent"));
 }
@@ -2046,7 +2108,7 @@ static void remoteTelemetryTask(void *) {
     remoteTelemetryDrainStage();
     // TASK-2901 (Robert 2026-11-19): never more than 30 uploads a minute, so a ring that filled during a pause
     // drips out (one record per 2 s at most) instead of hitting the collection point in one burst.
-    if (remoteTelemetrySvc == SVC_UP && isNetworkUp() && (uint32_t)(millis() - remoteTelemetryLastUploadMs) >= REMOTE_TELEMETRY_UPLOAD_GAP_MS) {
+    if (remoteTelemetrySvc == SVC_UP && !remoteTelemetryStopped && isNetworkUp() && (uint32_t)(millis() - remoteTelemetryLastUploadMs) >= REMOTE_TELEMETRY_UPLOAD_GAP_MS) {
       bool have = false;
       rtel::RecRing::UpCopy copy;
       if (platformMutexLock(remoteTelemetryRingLock, 200)) {   // the copy is made under the lock, sent without it
@@ -2077,6 +2139,7 @@ static void remoteTelemetryTask(void *) {
       continue;
     }
     if (remoteTelemetrySvc != SVC_UP) {
+      remoteTelemetryApplyStop();                        // TASK-3213: a stop change that met a busy lock (a block ends a stop) is retried here too
       if ((int32_t)(millis() - remoteTelemetryNextProbe) < 0 || time(nullptr) < 1700000000) continue;   // and wait for NTP
       if (!remoteTelemetrySecret[0]) continue;
       bool blocked;

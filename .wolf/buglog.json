@@ -4331,5 +4331,23 @@
     "related_bugs": [],
     "occurrences": 1,
     "last_seen": "2026-12-19T21:10:00Z"
+  },
+  {
+    "id": "bug-8675",
+    "timestamp": "2026-12-19T16:30:00+01:00",
+    "error_message": "TASK-3213 lane: stop/resume EV_PAUSE markers swallowed (stop learnt at login or during a backoff); a block that met a busy recorder lock left the unit stopped until the next probe",
+    "file": "src/OTGW-firmware/RemoteTelemetryDevice.h",
+    "root_cause": "remoteTelemetryEvUploadPause dedups on one shared latch (remoteTelemetryUploadPaused): Resume() after a login cleared it while still stopped and a backoff had set it before the stop; ApplyStop was only called from ApplyRemote, which the loop skips outside SVC_UP",
+    "fix": "remoteTelemetryEvStop writes stop/resume markers regardless of the latch; Resume() writes no resume while stopped; a stop ended by a block writes no resume marker; the loop calls ApplyStop every tick in the not-UP branch. Red on the real EvUploadPause/Resume/ApplyStop (Markers m1-m3) and a wiring check",
+    "tags": [
+      "telemetry",
+      "stop-resume",
+      "latch",
+      "marker",
+      "adr-317"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-19T16:30:00+01:00"
   }
 ]

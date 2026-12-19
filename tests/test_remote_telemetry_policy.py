@@ -47,6 +47,11 @@ int main() {
     printf("V %d %d %u %lld %u\n", i, (int)v.mode, (unsigned)v.flags, (long long)v.untilEpoch,
            (unsigned)rtel::remoteEffective(v, 1763200000));
   }
+  // TASK-3213 P4/P5: the maintainer's stop flag, a real boolean of the record and nothing else.
+  const char *stp[] = {"{\"record\":{\"stopped\":true,\"mode\":\"full\"}}", "{\"record\":{\"stopped\":false}}", "{\"record\":{\"mode\":\"full\"}}",
+                       "{\"record\":{\"mode_note\":\"x \\\"stopped\\\":true y\"}}", "{\"record\":{\"stopped\":\"true\"}}",
+                       "{\"record\":{\"blocked\":false,\"stopped\":true,\"flags\":[\"sat\"],\"mode\":\"custom\"}}"};
+  for (int i = 0; i < 6; i++) printf("T %d %d\n", i, (int)rtel::parseRemote(stp[i]).stopped);
   static uint8_t b0[4], b1[4];
   for (int two = 0; two < 2; two++) {                      // one slot (no PSRAM) and two slots (PSRAM)
     rtel::Slot q[2] = {{b0, 0, 0, 0, false, false}, {two ? b1 : nullptr, 0, 0, 0, false, false}};
@@ -91,7 +96,7 @@ class RemoteTelemetryPolicyTest(unittest.TestCase):
     def rows(self, k):
         return [list(map(int, l.split()[1:])) for l in OUT if l.startswith(k + " ")]
 
-    # The backoff schedule (TASK-2901 poc.25: 1 min first, cap 15/60 min, 50-100 % spread) is checked by
+    # The backoff schedule (TASK-2901 poc.25: 1 min first, cap 15 min also while paused since TASK-3213 P6, 50-100 % spread) is checked by
     # tests/test_remote_telemetry_backoff.py; the 5 min / 24 h schedule these tests checked was replaced.
 
     def test_classify(self):
@@ -128,6 +133,11 @@ class RemoteTelemetryRemoteModeTest(unittest.TestCase):
         self.assertEqual(until, calendar.timegm((2030, 1, 2, 3, 4, 5)))   # the date, exact to the second
         self.assertEqual(int(self.row("eff-before")[0]), self.SAT | self.MQTT)
         self.assertEqual(int(self.row("eff-after")[0]), (1 << 10) - 1)    # back to default (= full) at mode_until
+
+    def test_stopped_flag(self):
+        """TASK-3213 P4/P5 (Robert 2026-12-03): stopped is a boolean field of the record; text that merely contains it is not a stop."""
+        t = {int(p[1]): int(p[2]) for p in (l.split() for l in OUT) if p[:1] == ["T"]}
+        self.assertEqual(t, {0: 1, 1: 0, 2: 0, 3: 0, 4: 0, 5: 1})
 
     def test_variants(self):
         rows = {int(p[1]): list(map(int, p[2:])) for p in (l.split() for l in OUT) if p[:1] == ["V"]}

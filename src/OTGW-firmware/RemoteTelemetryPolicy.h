@@ -19,12 +19,12 @@
 namespace rtel {
 
 // TASK-2901 (Robert 2026-11-19): after a failed delivery the next attempt follows after about a minute, then the wait
-// doubles per failure up to 15 minutes while capture runs, and up to 60 minutes while capture is paused (blocked, uid
-// clash, send queue full). Each wait is spread at random over 50-100 % of its base ("equal jitter"), so gateways that
+// doubles per failure up to 15 minutes while capture runs, and also up to 15 minutes while capture is paused (blocked,
+// uid clash, send queue full; was 60 minutes before TASK-3213 P6, ADR-317 part A, kept by ADR-353 rule 2). Each wait is spread at random over 50-100 % of its base ("equal jitter"), so gateways that
 // lost the collection point together come back spread out instead of all at once.
 static const uint32_t BACKOFF_FIRST_MS     = 60UL * 1000UL;
 static const uint32_t BACKOFF_MAX_MS       = 15UL * 60UL * 1000UL;   // while capturing
-static const uint32_t BACKOFF_PAUSE_MAX_MS = 60UL * 60UL * 1000UL;   // while paused
+static const uint32_t BACKOFF_PAUSE_MAX_MS = 15UL * 60UL * 1000UL;   // while paused: a block, pause or stop on the server is noticed within about 15 min
 static const uint8_t  BACKOFF_STEPS        = 6;    // 1, 2, 4, 8, 16, 32, 64 min before the cap
 
 // Wait before the next attempt after failure number step + 1, capped at capMs. rnd is any 32-bit random value.
@@ -132,6 +132,7 @@ struct RemoteCfg {
   RemoteMode mode;
   uint16_t flags;        // custom only, bit i = REMOTE_FLAGS[i]
   int64_t untilEpoch;    // 0 = no end
+  bool stopped;          // TASK-3213: the maintainer stopped this gateway (no capture, no upload) until the flag is cleared
 };
 
 inline bool remoteStrEq(const char *a, size_t n, const char *b) {
@@ -188,7 +189,7 @@ inline bool remoteParseDate(const char *s, size_t n, int64_t &epoch) {
 
 // Reads mode, flags and mode_until from the "record" object of a login or refresh reply.
 inline RemoteCfg parseRemote(const char *reply) {
-  RemoteCfg c{RM_DEFAULT, 0, 0};
+  RemoteCfg c{RM_DEFAULT, 0, 0, false};
   const char *rec = reply;
   for (const char *p = reply; *p; p++)
     if (!__builtin_strncmp(p, "\"record\"", 8)) { rec = p; break; }
@@ -212,6 +213,8 @@ inline RemoteCfg parseRemote(const char *reply) {
     }
     break;
   }
+  for (const char *p = rec; *p; p++)                      // a JSON boolean: quotes inside text are escaped, so a note cannot match
+    if (!__builtin_strncmp(p, "\"stopped\":true", 14)) { c.stopped = true; break; }
   if (remoteStrField(rec, "mode_until", v, n) && n) {
     int64_t t;
     if (remoteParseDate(v, n, t)) c.untilEpoch = t;

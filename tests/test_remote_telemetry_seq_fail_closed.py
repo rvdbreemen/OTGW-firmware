@@ -38,12 +38,18 @@ RING = r"""struct Ring { uint8_t *mem = nullptr; uint32_t cap = 0; bool upOn = f
   void upStart(uint64_t n) { upOn = true; upSeq = n; }
   void localStart(uint64_t n) { winSet = true; winOpen = true; winFrom = n; winTo = 0; }
   void localStop(uint64_t last) { if (winSet) { winOpen = false; winTo = last; } }
+  uint64_t skipFrom = 0, skipTo = 0; int skips = 0;
+  void upSkip(uint64_t f, uint64_t t) { skipFrom = f; skipTo = t; skips++; }
   bool newestSeq(uint64_t &s) const { if (!haveNewest) return false; s = newest; return true; } };
 """
 LOCKS = r"""static int g_mutex2;
 static bool g_failRec = false, g_failRingLock = false;
+static int g_failRecNth = 0;      // > 0: the Nth recorder-lock call from now times out, the others work
 PlatformMutex platformMutexCreate() { return &g_mutex2; }
-bool platformMutexLock(PlatformMutex m, uint32_t) { return m == &g_mutex ? !g_failRec : !g_failRingLock; }
+bool platformMutexLock(PlatformMutex m, uint32_t) {
+  if (m == &g_mutex) { if (g_failRecNth > 0 && --g_failRecNth == 0) return false; return !g_failRec; }
+  return !g_failRingLock;
+}
 """
 
 

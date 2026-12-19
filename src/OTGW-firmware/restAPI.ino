@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.0-beta.675
+**  Version  : v2.0.0-beta.676
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -4164,6 +4164,9 @@ void sendHealth()
       je.field(F("id"), (const char *)rt.id);               // TASK-3010: the telemetry ID
       je.field(F("ring_bytes"), rt.ringCap);                // ADR-315: the one outage buffer (replaces queue_slots)
       je.field(F("ring_entries"), rt.ringEntries);
+      je.field(F("stopped"), rt.stopped);                  // TASK-3213: stopped by the collection point
+      je.field(F("blocked"), rt.blocked);                  // ADR-317: blocked (403 otgw-blocked) wins over stopped in the UI
+      je.field(F("poll_minutes"), rt.pollMinutes);         // ADR-317: the asking period of a paused, blocked or stopped unit
       je.field(F("ring_refused"), (uint32_t)rt.ringWhy);   // ADR-315 decision 9: 0 ok, 1 below the 256 KB floor, 2 allocation failed
       je.field(F("ring_unsent"), rt.ringUnsent);
       je.field(F("optin"), (uint32_t)rt.optin);        // TASK-2937: 0 off, 1 on, 2 never asked

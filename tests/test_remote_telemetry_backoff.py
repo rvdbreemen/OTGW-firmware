@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """TASK-2901 (Robert 2026-11-19): retry after about a minute, then exponential, spread at random; cap 15 min while
-capturing, 60 min while paused.
+capturing, 15 min while paused (60 min before TASK-3213 P6).
 
 Compiles the real rtel::backoffMs() of src/OTGW-firmware/RemoteTelemetryPolicy.h (only its backoff part: the rest of
 the header uses GCC builtins) and checks the schedule over many random values: step 0 waits 30-60 s, each step doubles
-the base, the default cap is 15 min (7.5-15 min at the cap), the pause cap is 60 min (30-60 min at the cap), and the
+the base, the default cap is 15 min (7.5-15 min at the cap), the pause cap is 15 min (7.5-15 min at the cap), and the
 waits are spread so gateways that lost the backend together do not come back together.
 Red on c2623c057 (first wait 5 min, cap 24 h, +0-20 % only, no cap parameter). Run: python tests/test_remote_telemetry_backoff.py
 """
@@ -71,11 +71,13 @@ class Backoff(unittest.TestCase):
             self.assertLessEqual(max(c[s]), 15 * 60000, s)
             self.assertGreaterEqual(min(c[s]), 15 * 60000 // 2, s)
 
-    def test_caps_at_60_min_while_paused(self):
+    def test_caps_at_15_min_while_paused(self):
+        """TASK-3213 P6 (Robert via the coordinator 2026-12-03; ADR-317 part A, kept by ADR-353 rule 2): a paused or blocked unit
+        asks again at most every 15 min (was up to 60 min), so the server's block, pause or stop is noticed within about 15 min."""
         p = self.w["P"]
-        self.assertLessEqual(max(max(v) for v in p.values()), 60 * 60000)
-        for s in range(6, 12):
-            self.assertGreaterEqual(min(p[s]), 30 * 60000, s)
+        self.assertLessEqual(max(max(v) for v in p.values()), 15 * 60000)
+        for s in range(4, 12):
+            self.assertGreaterEqual(min(p[s]), 15 * 60000 // 2, s)
 
     def test_waits_are_spread(self):
         for s in (0, 6):
