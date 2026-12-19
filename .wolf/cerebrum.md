@@ -5,6 +5,7 @@
 > Last updated: 2026-08-23
 
 ## User Preferences
+- 2026-12-19 (Robert): whenever SAT implementations are compared (website, docs, reports, tables): our SAT in OTGW-firmware first, then Alex Wijn's SAT, then the alternatives (e.g. Versatile Thermostat). Applies to table columns and rows, card and list order, and the order in which text names them. Comparison pages reason from SAT's strengths and the difference in purpose (boiler control vs room control), never as a rebuttal of another project.
 - **[2026-10-23] Settings page layout is the maintainer's design: left rail + card panels, one category at a time.** Robert (number3nl) rejected the collapsible-groups Settings of TASK-1312 ('designed that way on purpose, optimized for desktop and mobile'); reverted in TASK-1326. Do not restyle Settings navigation without his explicit OK, even if a tester asks.
 - Build firmware FOREGROUND, serially; verify `firmware.bin` mtime+size. Never trust `build.py` exit 0.
 - Version bump = one changeset via `bin/bump-prerelease.sh` (stages version.h + version.hash + ~42 banners).

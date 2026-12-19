@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-19T20:07:00Z'
-updated_date: '2026-12-19T20:08:00Z'
+updated_date: '2026-12-19T20:10:00Z'
 labels:
   - website
   - docs
@@ -25,7 +25,13 @@ Robert, 2026-12-19: "Ik wil altijd mijn eigen SAT firmware eerst, dan Alex's ver
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Every table, card row and list on the page orders SAT in OTGW-firmware, then SAT 5.1.0, then Versatile Thermostat; text names them in that order
-- [ ] #2 Cell contents unchanged (only moved); check_site 0 problems; all five languages
-- [ ] #3 Draft PR on OTGW-site; merge left to Robert
+- [x] #1 Every table, card row and list on the page orders SAT in OTGW-firmware, then SAT 5.1.0, then Versatile Thermostat; text names them in that order
+- [x] #2 Cell contents unchanged (only moved); check_site 0 problems; all five languages
+- [x] #3 Draft PR on OTGW-site; merge left to Robert
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Reordered in en, nl, el, de, it: two-purposes table columns (SAT boiler control first), EU class table rows (OTGW, 5.1.0, VTherm), details table columns (OTGW, 5.1.0, VTherm), Which-fits list (boiler, two SATs, rooms), method list (OTGW, 5.1.0, VTherm); text order in meta/og description, lead, purpose intro, rule of thumb, titles/h1/h2 ('Boiler control and room control'), Using-both heading and first sentence. Script check: every table cell and list item identical before and after (only order changed) in all five files. check_site 21 pages, 1762 references, 0 problems. OTGW-site e673093, draft PR https://github.com/rvdbreemen/OTGW-site/pull/33. Preference recorded in .wolf/cerebrum.md.
+<!-- SECTION:NOTES:END -->
