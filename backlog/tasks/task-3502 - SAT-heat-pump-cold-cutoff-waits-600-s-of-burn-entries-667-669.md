@@ -4,7 +4,7 @@ title: 'SAT: heat pump cold cutoff waits 600 s of burn (entries 667, 669)'
 status: To Do
 assignee: []
 created_date: '2026-12-17T08:35:19Z'
-updated_date: '2026-12-17T10:09:39Z'
+updated_date: '2026-12-19T14:14:35Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -43,4 +43,8 @@ Citation correction (BlueFlame re-read at origin/dev 7b49de03e; the description 
 Earlier recorded decision this task reverses for heat pumps: the comment at SATcontrol.ino:1455 says 'the cold cutoff no longer waits: TASK-3151.4' and 'the other stop paths (cold cutoff ...) never read this'. TASK-3151.4 (entry 519, ADR-305 decision 8) made the cold cutoff act at once for every source; entries 667 (Sergeant D, Q-HPCOLD1 B, 2.0.0) and 669 (Robert, 2.0.0) are later and narrow it for the heat pump only. The code comment changes with the fix.
 
 Bound required by the architect (ADR-350 decision point 3): the PWM anchor _pwm_flameOnMs stays 0 when the request fell before the schedule saw the flame, because the schedule is skipped while the cutoff latch is set; the wait must then fall back to the cycle tracker flame-on edge satCycleGetFlameOnStartMs. Red test: anchor 0, latch set, burn older than 600 s must release the cutoff. Working reading for the open points is Q-HPCOLD2-1 to 4, all A (coordinator ruling 2026-12-17); the code commit stays out of the beta build and off origin/dev until Sergeant D answers or the 24 h clock (2026-12-18 08:13 UTC) expires. ADR-350 is Proposed on origin/dev (c425891cc).
+
+2026-12-19 (otgw-architect): ADR-350 is ACCEPTED (Robert, interactive about 15:1x, relayed by the coordinator: Ja, accepteer ADR-350 (Aanbevolen)). Read the ADR Decision Contract before any code. No code start before the heavy slot and the coordinator's order.
+
+Open code obligations from the three fresh readers: (1) widen the host harness cut in tests/test_sat_cold_cut_min_burn.py to start at the bActive false-to-true edge (about SATcontrol.ino:9011) through satSendCH (about :9486), with the hot-water branch and the other early returns inside it and their inputs stubbed; name the cases that cannot be reached. (2) One red case per guard: the applied-flag hot-water setter (the heat pump variant of test :231 is red without it), the bActive-edge setter for boot, enable and every resume in any mode (PWM-keeping hand-backs included), the iLastSentCH guard, the source gate; plus a drop-before-the-draw case. (3) YAGNI scoped to the PWM ON-phase arming condition ONLY (Robert, register entry 691): leave it out if no host test goes red without it; for any other guard with no red case ask the coordinator first. (4) Bench cases for what the host cannot reach, named for otgw-bench-tester; thermal-safe side effect pinned (safe CS as previous CS in a PWM hold); source change during the hold reads only satMinBurnMs() after the stop edge (heat pump to gas ends once 180 s of burn have passed).
 <!-- SECTION:NOTES:END -->

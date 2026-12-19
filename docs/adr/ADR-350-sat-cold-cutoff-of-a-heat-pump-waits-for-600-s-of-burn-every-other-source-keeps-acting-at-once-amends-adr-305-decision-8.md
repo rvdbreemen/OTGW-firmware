@@ -1,15 +1,14 @@
 ---
 id: "ADR-350"
 title: "SAT cold cutoff of a heat pump waits for 600 s of burn and of a hybrid for 180 s, a gas boiler keeps acting at once (amends ADR-305 decision 8)"
-status: "Proposed"
-date: "2026-12-12"
+status: "Accepted"
+date: "2026-12-19"
 binding: false
 gate: null
 documents_shipped: false
 verified_in: []
 supersedes: []
 superseded_by: null
-format: "canonical"
 topics:
   - "sat"
   - "cold-cutoff"
@@ -27,6 +26,7 @@ symbols:
   - "satMinBurnMs"
   - "satColdCutoffLatched"
 context_scope: "selective"
+format: "canonical"
 ---
 
 <!-- markdownlint-disable MD025 -->
@@ -35,7 +35,7 @@ context_scope: "selective"
 
 ## Status
 
-Proposed, 2026-12-12; revised 2026-12-19 (fresh reader: arming order, CH guard, source gate, hot-water exit, stale lines; Sergeant D answered Q-HPCOLD3-1 with B, register entry 687: continuous mode sends today's computation during the wait; he also answered Q-HPCOLD3-2 with A, register entry 688: a cutoff already latched at start, hand-back or reboot acts at once; both questions came from the fresh reader and no open point for him is left; Q-HPCOLD2-4 decided without his answer under the 24 hour rule, SD-AUTO-20261219-01, register entry 686: our advice, open to his correction); revised 2026-12-17 (ADR-343 is Accepted since 2026-12-17, line numbers refreshed for the symbols named below, the open points are numbered Q-HPCOLD2-1 to 4 under the 24 hour rule of register entries 678 and 679). Guideline-level per ADR-080 for now: the host test `tests/test_sat_cold_cut_min_burn.py` checks it once the code task adds the heat pump cases; it is not wired into evaluate.py. This ADR amends two Accepted ADRs for the heat pump and the hybrid only (the file name says heat pump because it predates register entry 684): ADR-305 decision 8, third bullet (the cold cutoff acts at once) and its Must "End PWM (pulse width modulation) on the tick the cold cutoff comes" (ADR-305 Decision Contract), and ADR-199 decision point 2 (the CH rule of `satChEnableDecide`, "requested setpoint at or below the cold setpoint gives CH=0", `ADR-199-...md:132`). Decision on the behaviour: Sergeant D (register entry 667, option B, release 2.0.0). Robert decided on 2026-12-12 (interactive, 21:07, register entry 669; he chose the recommended option "yes, in 2.0.0") that the rule ships in 2.0.0 and that it narrows his own entry 519 and ADR-305 decision 8 for the heat pump; that is not an acceptance of this ADR. Sergeant D answered three of the four open points on 2026-12-18 (register entries 682, 683, 684, cited by number): Q-HPCOLD2-1 A (the previous control setpoint (CS) is sent during the wait, CH stays 1; asked for PWM, see Q-HPCOLD3-1 for continuous mode), Q-HPCOLD2-2 A (the burn counts from the moment this flame lit, the flame-on edge of the cycle tracker, PWM (pulse width modulation) and continuous alike), Q-HPCOLD2-3 B (a hybrid waits too, 180 s of burn, against our recommendation; a gas boiler still cuts at once). Q-HPCOLD2-4 (what ends the wait early; posted to him 2026-12-18 10:08 UTC, narrowed to a hot-water draw and a dark flame; a boiler fault and SAT off keep their own rules) got no answer within 24 hours and is decided with our own advice, option A, as SD-AUTO-20261219-01 (register entry 686; told to him in #dev-sat-mqtt on 2026-12-19). It is our advice and not his decision: he can correct it, his answer then beats it and this ADR follows it. The Musts that depend on it are marked "advice". The mechanism (Decision points 1 to 4) is a proposal of the architect, requested by the coordinator on 2026-12-12; the readings in it are ours, not his words. Not changed by this ADR: the band stop of ADR-343.
+Accepted, 2026-12-19.
 
 ## Status History
 
@@ -56,6 +56,11 @@ status_history:
     changed_by: "Agent: Claude (otgw-architect)"
     reason: Revised, answers of entries 682, 683, 684, Q-HPCOLD2-4 decided under the 24 hour rule (entry 686), fresh reader findings, Q-HPCOLD3-1 answered B (entry 687) and Q-HPCOLD3-2 answered A (entry 688)
     changed_via: adr-kit
+  - date: 2026-12-19
+    status: Accepted
+    changed_by: "User: Robert van den Breemen"
+    reason: "Robert, interactive about 15:1x (relayed by the coordinator): \"Ja, accepteer ADR-350 (Aanbevolen)\". Fresh readers: first (arming order, fixed in 892425400), second ACCEPT AFTER FIXES (8 scenarios end right, fixed in d7669bbbd), third ACCEPT AFTER FIXES (fixed in 941d8141d), coordinator narrow check of 941d8141d found no further defect. Register entries 687, 688, 691 (Sergeant D B and A, Robert YAGNI)."
+    changed_via: adr-kit lifecycle
 ```
 
 ## Context
@@ -279,7 +284,7 @@ Rejected: it can hold forever (Decision point 3).
 - [x] Q-HPCOLD3-1 (Sergeant D, SAT behaviour): in continuous mode, what CS goes out during the wait? -- **Answered 2026-12-19 by Sergeant D** (register entry 687, a bare letter, "B", message 1583834690383515651, in time): B, what continuous mode computes today; our recommendation was A. Original options:  A) the previous CS, the last CS SAT computed (`_sat_lastControlCS`, `SATcontrol.ino:9408` at origin/dev 2fe861e3f), as in PWM (our recommendation); B) what continuous mode computes today (the higher of the request and flow minus 1.0 within 60 s of a CH flame start that SAT saw, else the request or the held clamp), so the CS falls to the request itself, as low as 10, while CH stays 1; nothing holds it at the cold setpoint. Checked by a second reader 2026-12-19. Asked in #dev-sat-mqtt on 2026-12-19; the 24 hour rule applies.
 - [x] Q-HPCOLD3-2 (Sergeant D, SAT behaviour): **Answered 2026-12-19 by Sergeant D** (register entry 688, a bare letter, "A", message 1583836782204559472, in time, equal to our recommendation). start state when the age of the flame is unknown (SAT starts or resumes after an ADR-333 hand-back with the latch already set, or a reboot with a compressor running): A) a latch already set counts as an applied cutoff, it acts at once (our recommendation); B) the wait applies, counted from the moment SAT sees the flame. Facts (second reader, 2026-12-19): the latch is not reset by SAT off or a hand-back (`satDisable`, `SATcontrol.ino:4430-4475`); SAT ignores the flame for 60 s after a boot (`:8937`) and the flame clock starts at the first flame-on sample after that (`SATcycles.ino:1061-1074`), so a reboot adds at least 60 s to the up to 600 s of burn; and when SAT goes off with the flame burning and returns with the flame burning, no flame edge is seen in between, so the flame clock keeps its old value and the wait may already be over. To be asked after Q-HPCOLD3-1 is answered or after 24 hours.
 - [x] Robert: may the code task drop the PWM ON-phase arming condition (Decision point 4) if it cannot make a host test red without it (YAGNI)? Recommendation: yes. -- **Answered 2026-12-19 by Robert (interactive, before 15:01, relayed):** "Ja, weglaten als geen test rood gaat (Aanbevolen)", register entry 691. It applies to this one condition only.
-- Q-HPCOLD2-1 to -3 are answered by Sergeant D; Q-HPCOLD2-4 is decided under the 24 hour rule. The 24 hour rule (register entries 678 and 679, Robert 2026-12-17) says that a question that waits longer than 24 hours for his answer is decided by Robert or by our recommendation, recorded as its own entry `SD-AUTO-YYYYMMDD-NN`, and told to him; his later answer beats it and a later entry names the earlier one. The readings in this ADR are ours, none is in his words (entry 667 interpretation 2 and 4).
+Note: Q-HPCOLD2-1 to -3 are answered by Sergeant D; Q-HPCOLD2-4 is decided under the 24 hour rule. The 24 hour rule (register entries 678 and 679, Robert 2026-12-17) says that a question that waits longer than 24 hours for his answer is decided by Robert or by our recommendation, recorded as its own entry `SD-AUTO-YYYYMMDD-NN`, and told to him; his later answer beats it and a later entry names the earlier one. The readings in this ADR are ours, none is in his words (entry 667 interpretation 2 and 4).
 
 ## Readings and Limits
 
@@ -289,7 +294,7 @@ Implementation notes of the architect. They are not Q-ids and are not asked of S
 - **When the wait starts:** only at the stop edge, and in PWM only while the ON phase runs, so the hold never raises CH from 0 to 1 (Decision point 4; this follows from how the latch and the CH decision work).
 - **Where in the code:** at the place where the latch is used, with one more input to `satChEnableDecide()` at both call sites (Decision point 2). Implementation, not asked.
 
-- [ ] Robert: accept this ADR. ADR-343 is Accepted (2026-12-17), so this ADR reuses an accepted figure and helper. Needs his explicit yes for that one action, after a second reader (coordinator, Opus) has read the new text; the architect never sets Accepted. At accept the Status line names the host test if the heat pump cases exist.
+- [x] Robert: accept this ADR. -- **Answered 2026-12-19 by Robert (interactive, about 15:1x, relayed by the coordinator):** "Ja, accepteer ADR-350 (Aanbevolen)". Accepted through adr-kit by the coordinator's order; the architect did not set the status on his own.
 
 ## Related Decisions
 

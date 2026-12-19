@@ -15047,7 +15047,7 @@
       "title": "SAT cold cutoff of a heat pump waits for 600 s of burn and of a hybrid for 180 s, a gas boiler keeps acting at once (amends ADR-305 decision 8)",
       "path": "ADR-350-sat-cold-cutoff-of-a-heat-pump-waits-for-600-s-of-burn-every-other-source-keeps-acting-at-once-amends-adr-305-decision-8.md",
       "format": "canonical",
-      "status": "Proposed",
+      "status": "Accepted",
       "date": "2026-12-19",
       "decision_summary": "For a heat pump the cold cutoff takes effect only after the running CH burn has lasted 600 s and for a hybrid after 1...",
       "topics": [
@@ -15079,7 +15079,7 @@
           "Bound the wait by a clock that does not depend on the PWM schedule (the flame-on edge of the cycle tracker).",
           "End the wait at once when the flame is dark or hot water is active (advice, SD-AUTO-20261219-01, entry 686). The hot-water tick returns before the latch is read (SATcontrol.ino:9036-9065), so the wait cannot end inside the cutoff code: t...",
           "Enter the wait only at the stop edge, with a state flag of its own (not named satcoldCutDeferred, which the structure test forbids) that marks an applied cutoff until the latch clears, so that a flame lit while the cutoff is applied neve...",
-          "In PWM mode enter the wait only while the PWM ON phase runs (bPwmFlameRequested), and in both modes only when the last CH sent was 1 (state.sat.iLastSentCH, read at SATcontrol.ino:9325): the continuous fault stop (:9126-9136) and the sum...",
+          "In PWM mode enter the wait only while the PWM ON phase runs (bPwmFlameRequested), and in both modes only when the last CH sent was 1 (state.sat.iLastSentCH, read at SATcontrol.ino:9325): the fault stop (both modes, :9122-9135), the valve...",
           "Wait only when satGetEffectiveHeatingSource() (SATcontrol.ino:316-320) is SATSRCHEATPUMP or SATSRCHYBRID; the length is satMinBurnMs(), which returns 180 s for a gas boiler too, so the length alone cannot decide whether to wait.",
           "Pass the held input to both calls of satChEnableDecide(): the diagnostic d.chAsked and the sent CH (current lines in the table under Context).",
           "Start state of the applied flag (Sergeant D, entry 688, option A, read as the order in the flag Must above): after a boot the latch is never already set (:471), so \"already latched\" is read as \"applied at the start\": a request at or belo..."
@@ -15096,7 +15096,8 @@
           "tests/testsatcoldcutminburn.py is changed with the code, in the same style as the band cases (real cold-cut state and real control-tick segment compiled on the host; :12-24). Cases: for a heat pump, PWM and continuous, a request below co...",
           "Continuous mode (entry 687, option B): the CS sent during the hold equals today's continuous computation, pinned against satApplyContinuous() and the 60 s flow follow with a flow above the request and a CH flame-on 30 s and 300 s back (f...",
           "Start state (entry 688, option A): SAT enable or resume with a cold request on the first tick and a flame younger than satMinBurnMs() acts at once, also when the latch holds a stale set value from before the stop and also when the flame...",
-          "Early exits and states (fresh reader 2026-12-19): the continuous fault stop or the summer simmer ends, then a cold request with a lit flame: CH stays 0 (iLastSentCH guard; red without it); a hot-water draw during the wait: the first tick...",
+          "Early exits and states (fresh reader 2026-12-19): the fault stop (both modes), the valves-closed path or the summer simmer ends, then a cold request with a lit flame: CH stays 0 (iLastSentCH guard; red without it); a hot-water draw durin...",
+          "Reach of the host harness (fresh reader 2026-12-19, corrected by the third reader): the existing harness compiles the real stretch of satControlLoopRun() from the solar offset (:9279) to satSendCH (:9486; tests/testsatcoldcutminburn.py:1...",
           "More cases: a PWM OFF phase whose flame went out and relit inside the previous ON phase, then a request below cold: CH stays 0 and CS stays 10 (red without the PWM condition); a hot-water draw that lights the flame while the cutoff is ap...",
           "Mutants: the wait for every source (gas boiler included); the hybrid given 600 s or no wait; the wait dropped for a heat pump; the PWM anchor used instead of the flame-on edge (never ends); the CH bit held but the CS forced to 10; the ba...",
           "Structure tests (tests/testsatcoldcutminburn.py): under this design only testthebandwaitandtheonphaseholdshareonefigure (:435-440) can break, and only if the new reader writes the text < satMinBurnMs();, because it asserts that text occu...",
