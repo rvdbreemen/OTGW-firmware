@@ -4294,5 +4294,23 @@
     "related_bugs": [],
     "occurrences": 1,
     "last_seen": "2026-12-18T21:10:00Z"
+  },
+  {
+    "id": "bug-244",
+    "timestamp": "2026-12-19T20:55:00Z",
+    "error_message": "[gitlink] commit refused: it changes a submodule pointer: docs/sat/decisions (on merging origin/dev into lane/ci-hygiene-3460, PR 733)",
+    "file": "scripts/check_push_hygiene.py",
+    "root_cause": "run_staged() refused every staged gitlink change, also one a merge takes over from MERGE_HEAD after a register pointer commit on dev; and it compared abbreviated shas from git diff --raw",
+    "fix": "During a merge a staged pointer equal to MERGE_HEAD:<path> passes; staged diff uses --no-abbrev. Red-then-green test in tests/test_push_hygiene.py (commit 1ba99fe6f2 on lane/ci-hygiene-3460)",
+    "tags": [
+      "githooks",
+      "gitlink",
+      "merge",
+      "submodule",
+      "TASK-3460"
+    ],
+    "related_bugs": [],
+    "occurrences": 1,
+    "last_seen": "2026-12-19T20:55:00Z"
   }
 ]

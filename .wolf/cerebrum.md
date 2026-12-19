@@ -124,6 +124,7 @@
 - 2026-12-17 tests/test_location_setting_3341.py fails to compile on the container g++ (`isfinite` not declared, needs std::), also on the base: pre-existing, not a regression.
 
 ## Do-Not-Repeat
+- 2026-12-19: the cloud session clone is shallow (git rev-parse --is-shallow-repository = true): git merge-base and trial merges then give a wrong base (271 false conflicts on PR 733 instead of 2). Run git fetch --unshallow origin before any merge-base, cherry or trial merge.
 
 - [2026-12-17] Before claiming the firmware LACKS a feature (in a report, comparison or public page), search `backlog search <topic>` and grep src/ for it. A VTherm comparison wrongly said we had no heating-failure detection; TASK-1882 (Done) implements heating_failure/no_ignition events. Also check for an earlier comparison doc (docs/sat/vtherm-comparison-2026-11-13.md, TASK-1879) before redoing one.
 
