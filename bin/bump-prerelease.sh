@@ -7,7 +7,7 @@ ROOT=$(git rev-parse --show-toplevel)
 VERSION_H="$ROOT/src/OTGW-firmware/version.h"
 [ -f "$VERSION_H" ] || { echo "bump-prerelease: $VERSION_H not found (run from project root)" >&2; exit 1; }
 
-CURRENT=$(grep -E '^#define _VERSION_PRERELEASE ' "$VERSION_H" | awk '{print $3}')
+CURRENT=$(grep -E '^#define _VERSION_PRERELEASE ' "$VERSION_H" | awk '{print $3}' | tr -d '\r')
 [ -n "$CURRENT" ] || { echo "bump-prerelease: _VERSION_PRERELEASE not found in version.h" >&2; exit 1; }
 
 if [[ ! "$CURRENT" =~ ^([a-zA-Z]+)\.([0-9]+)$ ]]; then
