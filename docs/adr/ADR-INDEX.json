@@ -15093,7 +15093,7 @@
         ],
         "verification": [
           "tests/testsatcoldcutminburn.py is changed with the code, in the same style as the band cases (real cold-cut state and real control-tick segment compiled on the host; :12-24). Cases: for a heat pump, PWM and continuous, a request below co...",
-          "Continuous mode (after Q-HPCOLD3-1): the CS sent during the hold equals the answer's rule, pinned against satApplyContinuous() with a flow above the request and a CH flame-on 30 s and 300 s back (red on the other rule).",
+          "Continuous mode (entry 687, option B): the CS sent during the hold equals today's continuous computation, pinned against satApplyContinuous() and the 60 s flow follow with a flow above the request and a CH flame-on 30 s and 300 s back; r...",
           "Start state (after Q-HPCOLD3-2): SAT enable or resume with the latch already set and a flame younger than satMinBurnMs(); a reboot with the flame lit; each follows the answer (red on the other rule). Source change during the wait: hybrid...",
           "More cases: a PWM OFF phase whose flame went out and relit inside the previous ON phase, then a request below cold: CH stays 0 and CS stays 10 (red without the PWM condition); a hot-water draw that lights the flame while the cutoff is ap...",
           "Mutants: the wait for every source (gas boiler included); the hybrid given 600 s or no wait; the wait dropped for a heat pump; the PWM anchor used instead of the flame-on edge (never ends); the CH bit held but the CS forced to 10; the ba...",
