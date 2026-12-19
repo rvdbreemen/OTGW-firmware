@@ -4,10 +4,11 @@ title: >-
   Remote telemetry upload: retries with backoff up to half of the buffer time,
   per-unit random jitter, a spread after recovery and a rate-limited catch-up
   (ADR-353)
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-17T21:00:40Z'
-updated_date: '2026-12-17T23:08:48Z'
+updated_date: '2026-12-19T15:33:26Z'
 labels:
   - telemetry
   - enhancement
