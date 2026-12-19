@@ -17,7 +17,9 @@ Binary files carry no added text lines, so they are skipped by construction. Fil
 the patterns are listed in ALLOW (path -> rules, with the reason beside each entry); the list comes from
 running this check over the last 200 commits of origin/dev (docs/guides/agent-build-and-bench.md).
 
-Override only with OTGW_PREPUSH_SKIP=<reason>: the reason is printed to stderr and the push goes on.
+Override only with OTGW_PREPUSH_SKIP=<reason>: `[push-gate] skipped: <reason>` is printed to stderr and the
+push goes on. A pass prints `[push-gate] ok: N commits checked, 0 findings`, so a silent hook cannot be mistaken
+for one that did not run.
 
 Usage:
   check_push_gate.py --pre-push [--ref origin/dev] [--root DIR]    (ref lines on stdin, from the hook)
@@ -91,16 +93,30 @@ def check_gitlink(root, sha):
 
 
 def added_lines(root, sha):
-    """Yield (path, line number, text) for every added line of one commit."""
-    r = _git(root, "show", "--format=", "--no-color", "--no-ext-diff", "-U0", sha)
-    path, lineno = None, 0
+    """Yield (path, line number, text) for every added line of one commit.
+
+    Fail closed: the diff is asked for with fixed prefixes and unquoted paths (a user's diff.noprefix or
+    core.quotePath must not blind the gate), a file header is only read before the first hunk of a file (an
+    added line that starts with "++ " is content, not a header), and a header that still cannot be read gives
+    the path "<unparsed>", which is checked and never allow-listed."""
+    r = _git(root, "-c", "core.quotePath=false", "show", "--format=", "--no-color", "--no-ext-diff",
+             "--src-prefix=a/", "--dst-prefix=b/", "-U0", sha)
+    path, lineno, in_header = None, 0, False
     for ln in r.stdout.splitlines():
-        if ln.startswith("+++ "):
-            path = ln[6:].split("\t")[0] if ln.startswith("+++ b/") else None
+        if ln.startswith("diff --git ") or ln.startswith("diff --cc "):
+            in_header, path = True, None
+        elif in_header and ln.startswith("+++ "):
+            hdr = ln[4:].split("\t")[0]
+            if hdr == "/dev/null":
+                path = None
+            else:
+                hdr = hdr.strip('"')
+                path = hdr[2:] if hdr.startswith("b/") else "<unparsed>"
         elif ln.startswith("@@"):
+            in_header = False
             m = re.match(r"@@ -\S+ \+(\d+)", ln)
             lineno = int(m.group(1)) if m else 0
-        elif ln.startswith("+") and path:
+        elif not in_header and ln.startswith("+") and path:
             yield path, lineno, ln[1:]
             lineno += 1
 
@@ -109,11 +125,11 @@ def check_text(root, sha):
     bad = []
     for path, lineno, text in added_lines(root, sha):
         for rule, rx in (("dash", DASH_RE), ("unitid", UNITID_RE), ("ipv4", IPV4_RE), ("path", PATH_RE)):
-            m = rx.search(text)
-            if m and rule == "ipv4" and m.group(0) in LOOPBACK:
-                continue   # 127.0.0.1 and 0.0.0.0 are not a user's address (test harnesses, bind addresses)
-            if m and not allowed(path, rule):
-                bad.append((rule, path, lineno, "[" + m.group(0) + "] " + text.strip()[:90]))
+            hits = [m.group(0) for m in rx.finditer(text)]
+            if rule == "ipv4":
+                hits = [h for h in hits if h not in LOOPBACK]   # 127.0.0.1 and 0.0.0.0 are not a user's address
+            if hits and not allowed(path, rule):
+                bad.append((rule, path, lineno, "[" + hits[0] + "] " + text.strip()[:90]))
     return bad
 
 
@@ -181,13 +197,13 @@ def pre_push(root, ref):
                 seen.add(c)
                 commits.append(c)
     found = run(root, commits)
-    if found and skip:
-        print(f"[push-gate] OTGW_PREPUSH_SKIP={skip}: {len(found)} commit(s) would be refused, push goes on",
-              file=sys.stderr)
+    if skip:
+        print(f"[push-gate] skipped: {skip} ({len(commits)} commits, {len(found)} would be refused)", file=sys.stderr)
         return 0
     if found:
         report(root, found)
         return 1
+    print(f"[push-gate] ok: {len(commits)} commits checked, 0 findings", file=sys.stderr)
     return 0
 
 
@@ -205,10 +221,12 @@ def main():
         return pre_push(a.root, a.ref)
     if a.range:
         base, tip = a.range.split("..", 1)
-        found = run(a.root, rev_list(a.root, tip, [base]))
+        commits = rev_list(a.root, tip, [base])
+        found = run(a.root, commits)
         if found:
             report(a.root, found)
             return 1
+        print(f"[push-gate] ok: {len(commits)} commits checked, 0 findings", file=sys.stderr)
         return 0
     if a.last:
         commits = _git(a.root, "rev-list", "--no-merges", f"--max-count={a.last}", a.ref).stdout.split()

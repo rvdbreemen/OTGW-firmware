@@ -126,6 +126,27 @@ class PushGate(unittest.TestCase):
         self.r.commit("docs: a")
         self.allowed()
 
+    def test_loopback_does_not_hide_a_real_address_on_the_same_line(self):
+        self.r.write("docs/a.md", "bind 127.0.0.1 then 192.168.1.20 later\n")
+        self.r.commit("docs: a")
+        self.refused("ipv4")
+
+    def test_non_ascii_file_name_is_still_checked(self):
+        self.r.write("docs/\u00fcber.md", f"a {EMDASH} b\n")
+        self.r.commit("docs: a")
+        self.refused("dash")
+
+    def test_diff_noprefix_config_does_not_blind_the_gate(self):
+        self.r.git("config", "diff.noprefix", "true")
+        self.r.write("docs/a.md", f"a {EMDASH} b\n")
+        self.r.commit("docs: a")
+        self.refused("dash")
+
+    def test_added_line_that_looks_like_a_diff_header_is_checked(self):
+        self.r.write("docs/a.md", f"++ a {EMDASH} b\n")
+        self.r.commit("docs: a")
+        self.refused("dash")
+
     def test_unit_id_is_refused(self):
         self.r.write("docs/a.md", "unit otgw-0123456789ab reported\n")
         self.r.commit("docs: a")
@@ -201,6 +222,25 @@ class PushGate(unittest.TestCase):
         self.r.commit("docs: a")
         res = self.r.gate(stdin=self._refs("refs/heads/lane/x"))
         self.assertEqual(res.returncode, 0, res.stderr)
+
+    def test_a_pass_prints_an_ok_line_with_the_count(self):
+        self.r.write("docs/a.md", "plain\n")
+        self.r.commit("docs: a")
+        self.r.write("docs/b.md", "plain\n")
+        self.r.commit("docs: b")
+        res = self.r.gate()
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertIn("[push-gate] ok: 2 commits checked, 0 findings", res.stderr)
+        res = self.r.gate(stdin=self._refs())
+        self.assertIn("[push-gate] ok: 2 commits checked, 0 findings", res.stderr)
+
+    def test_skip_prints_a_skipped_line_even_without_findings(self):
+        self.r.write("docs/a.md", "plain\n")
+        self.r.commit("docs: a")
+        res = self.r.gate(stdin=self._refs(), env={"OTGW_PREPUSH_SKIP": "just testing"})
+        self.assertEqual(res.returncode, 0, res.stderr)
+        self.assertIn("[push-gate] skipped: just testing", res.stderr)
+        self.assertNotIn("ok:", res.stderr)
 
     def test_skip_env_allows_and_logs_the_reason(self):
         self.r.write("docs/a.md", f"a {EMDASH} b\n")
