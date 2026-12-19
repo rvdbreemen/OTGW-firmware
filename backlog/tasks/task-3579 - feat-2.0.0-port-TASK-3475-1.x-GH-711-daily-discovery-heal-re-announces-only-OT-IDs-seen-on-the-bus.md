@@ -1,13 +1,13 @@
 ---
 id: TASK-3579
 title: >-
-  feat-2.0.0: port TASK-3475 (1.x, GH #711) — daily discovery heal re-announces
+  feat-2.0.0: port TASK-3475 (1.x, GH #711): daily discovery heal re-announces
   only OT IDs seen on the bus
 status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-19T09:17:00Z'
-updated_date: '2026-12-19T14:04:12Z'
+updated_date: '2026-12-19T15:34:12Z'
 labels:
   - github
   - port-1x

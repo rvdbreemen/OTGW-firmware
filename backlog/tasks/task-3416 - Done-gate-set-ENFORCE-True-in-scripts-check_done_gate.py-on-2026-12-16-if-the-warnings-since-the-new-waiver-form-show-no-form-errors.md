@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-11T13:48:08Z'
-updated_date: '2026-12-19T13:32:41Z'
+updated_date: '2026-12-19T15:33:54Z'
 labels:
   - process
   - tooling
@@ -35,5 +35,5 @@ Robert, interactive 14:30 on 2026-12-11 (question 22 of 23, answer batch relayed
 <!-- SECTION:NOTES:BEGIN -->
 2026-12-17, otgw-poc-dev (Claude Sonnet 5.5): scan of every task that went to Done on origin/dev (d0dfe26b7) since 2026-12-16 with the gate's own unwaived() and WAIVER_RE: 32 Done transitions, 20 with an open AC, 15 without a standing waiver line (14 in the housekeeping commits 0d14fe627 and 2a9a89e9b, 1 is TASK-3173 whose 15 lines carry 'as relayed by the coordinator' and so do not match the form). ENFORCE stays False (coordinator, 2026-12-17). AC1: the four old-form waiver lines (TASK-1740 AC7, TASK-3210 AC4, TASK-3299 AC4, TASK-3299.1 AC4) now each have a form-correct line (same quoted words, 'for' plus the AC text verbatim) and waived_acs() returns that AC for each. The 14 housekeeping closes are the coordinator's question to Robert; TASK-3173 lines are not reworded. AC2 and AC3 are not met and not ticked.
 
-2026-12-19 otgw-docs, re-run of the scan on origin/dev tip 2e55bda83 with the gate's own unwaived() (script C:/Users/rvdbr/AppData/Local/Temp/b1219/scan.py, not committed): 76 task files went to Done in non-merge commits since 2026-12-16, 50 of them with an open AC at that moment, 1 without a standing waiver line: TASK-3173 (commit 6f811d769, 15 open ACs, the lines say 'as relayed by the coordinator' and do not match the form). The 14 housekeeping closes of the 2026-12-17 scan no longer show as unwaived. ENFORCE stays False (coordinator 2026-12-19). Not verified: the count is per Done transition in a commit, a task that went Done twice counts twice.
+2026-12-19 otgw-docs, re-run of the scan on origin/dev tip 2e55bda83 with the gate's own unwaived() (a scratch script of the docs session, not committed): 76 task files went to Done in non-merge commits since 2026-12-16, 50 of them with an open AC at that moment, 1 without a standing waiver line: TASK-3173 (commit 6f811d769, 15 open ACs, the lines say 'as relayed by the coordinator' and do not match the form). The 14 housekeeping closes of the 2026-12-17 scan no longer show as unwaived. ENFORCE stays False (coordinator 2026-12-19). Not verified: the count is per Done transition in a commit, a task that went Done twice counts twice.
 <!-- SECTION:NOTES:END -->

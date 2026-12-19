@@ -1,11 +1,12 @@
 ---
 id: TASK-3583
 title: >-
-  Decide: GH #715 C on 2.x — whole-line writes to port 25238 versus the
+  Decide: GH #715 C on 2.x: whole-line writes to port 25238 versus the
   byte-transparent raw stream (ADR-177)
 status: To Do
 assignee: []
 created_date: '2026-12-19T09:17:13Z'
+updated_date: '2026-12-19T15:34:52Z'
 labels:
   - github
   - port-1x

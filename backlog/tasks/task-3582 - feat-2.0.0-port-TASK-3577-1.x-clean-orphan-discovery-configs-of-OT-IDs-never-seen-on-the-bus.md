@@ -1,11 +1,12 @@
 ---
 id: TASK-3582
 title: >-
-  feat-2.0.0: port TASK-3577 (1.x) — clean orphan discovery configs of OT IDs
+  feat-2.0.0: port TASK-3577 (1.x): clean orphan discovery configs of OT IDs
   never seen on the bus
 status: To Do
 assignee: []
 created_date: '2026-12-19T09:17:09Z'
+updated_date: '2026-12-19T15:34:40Z'
 labels:
   - github
   - port-1x

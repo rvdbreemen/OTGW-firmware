@@ -1,13 +1,13 @@
 ---
 id: TASK-3581
 title: >-
-  feat-2.0.0: port TASK-3222 (1.x, GH #708) — optional force_update on the ID
+  feat-2.0.0: port TASK-3222 (1.x, GH #708): optional force_update on the ID
   24/27 sensor discovery configs
 status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-19T09:17:06Z'
-updated_date: '2026-12-19T15:21:13Z'
+updated_date: '2026-12-19T15:34:30Z'
 labels:
   - github
   - port-1x
