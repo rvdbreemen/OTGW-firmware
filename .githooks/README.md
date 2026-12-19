@@ -29,6 +29,10 @@ Two passes:
 
 3. **Backlog task id check** (TASK-3042) - if the staged set includes `backlog/**/*.md`, `scripts/check_backlog_task_ids.py` fails the commit when a staged task file shares its id with another backlog task file (the CLI refuses such an id as ambiguous). Duplicates that the commit does not touch do not block it. Test: `tests/test_backlog_task_id_check.py`. Bypass: `OTGW_TASKID_HOOK_DISABLE=1 git commit ...`
 
+### Gitlink guard in `pre-commit` (TASK-3460)
+
+Section 0 of `pre-commit` runs `scripts/check_push_hygiene.py --staged` and refuses a commit that stages ANY submodule pointer change (mode 160000), for example `docs/sat/decisions` slipping into a script commit (commit e7a5b55d0, 2026-12-16). Only the coordinator's register pointer commit sets the variable `OTGW_GITLINK_ALLOW=1` for that one commit: `OTGW_GITLINK_ALLOW=1 git commit -m "docs(sat): register pointer to <sha>, entry <n> [no-task]"`. The same script runs in CI (`.github/workflows/push-hygiene.yml`) over the range a push adds on `dev` and `lane/**`: dashes, gitlinks (the register pointer is allowed only in a commit whose subject says "register pointer"), unit ids, IPv4 addresses and the bump; locally: `python scripts/check_push_hygiene.py --range origin/dev..HEAD`.
+
 ### `pre-push` (TASK-3096)
 
 Reads the pushed ref lines and runs `scripts/check_backlog_task_ids.py --pre-push`: every task file ADDED in the pushed range is compared with `git ls-tree -r origin/dev backlog/`; the same id under another file name (another title) blocks the push, because two worktrees that do not see each other's file pick the same next id and a rebase runs no pre-commit hook. The same file name, or a file the range itself deletes or renames, is fine. `origin/dev` not fetched: warns and skips. Test: `tests/test_backlog_prepush_task_id.py`. Bypass: `OTGW_TASKID_HOOK_DISABLE=1 git push ...`

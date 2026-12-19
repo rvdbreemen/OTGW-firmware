@@ -106,6 +106,7 @@ Run before requesting review:
 ## After the PR lands
 
 - [ ] Push to the appropriate branch (`dev` for ongoing work, feature branches for isolated experiments).
+- [ ] The `push hygiene` job (`.github/workflows/push-hygiene.yml`, TASK-3460) is green for the push: it checks the added lines for en and em dashes, stray gitlinks, `otgw-<12 hex>` unit ids, IPv4 addresses outside test fixtures and the per-commit prerelease bump. Run it before the push with `python scripts/check_push_hygiene.py --range origin/dev..HEAD`. The coordinator's manual check of a push stays until Robert says it can go.
 - [ ] If the change touches release bits: open a release-notes entry if the project conventions call for one.
 - [ ] Close referenced GitHub issues / Discord threads if any.
 

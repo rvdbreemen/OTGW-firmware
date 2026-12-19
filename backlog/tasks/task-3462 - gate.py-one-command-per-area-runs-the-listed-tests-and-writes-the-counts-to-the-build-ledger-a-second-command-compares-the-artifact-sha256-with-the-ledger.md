@@ -4,10 +4,11 @@ title: >-
   gate.py: one command per area runs the listed tests and writes the counts to
   the build ledger; a second command compares the artifact sha256 with the
   ledger
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-16T12:20:00Z'
-updated_date: '2026-12-16T12:33:22Z'
+updated_date: '2026-12-19T20:55:00Z'
 labels:
   - ci
 milestone: 2.0.0
@@ -31,3 +32,9 @@ Today the list of which tests to run before a push is prose, and the gates are r
 - [ ] #5 Red case for the seam-test gap of 2026-12-16: reproduce the gap (the restart_quiet and ot_loss stubs; the details come from the coordinator and otgw-dev, they are not in this task) so that gate.py sat or gate.py otd fails on it, then show it green after the stubs exist. A host test that re-implements the code under test proves nothing: say so in the evidence if that is the case.
 - [ ] #6 The Final Summary states what was NOT verified (for example the time a full run takes on the laptop, areas beyond sat, otd, webui and full) and names the follow-up task id or none.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-19, PR 733: after merging origin/dev, tests/test_gate.py test_every_tracked_test_file_belongs_to_an_area_or_a_listed_family failed (1 failed, 14 passed) on eleven test files that landed on dev after 2026-12-16 (families bump diyless efuse n8r8 openapi orphan pr ps psramhold rbp status; none is a sat, otd or webui test, checked from each file's docstring). Added them to FULL_ONLY_FAMILIES on purpose; test_gate.py and test_push_hygiene.py: 31 passed.
+<!-- SECTION:NOTES:END -->
