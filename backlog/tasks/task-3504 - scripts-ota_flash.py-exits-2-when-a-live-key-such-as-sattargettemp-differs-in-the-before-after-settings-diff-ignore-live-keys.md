@@ -6,8 +6,10 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-17T13:06:52Z'
+updated_date: '2026-12-19T14:03:18Z'
 labels:
   - tooling
+milestone: 2.1.0
 dependencies: []
 priority: low
 ordinal: 1409000
@@ -25,3 +27,9 @@ After an OTA flash, scripts/ota_flash.py compares /api/v2/settings before and af
 - [ ] #2 A host test: before/after settings that differ only in a live key exit 0; a differing persisted key still exits 2; red on the old script, green on the new
 - [ ] #3 python scripts/run_tests.py shows no new failure; the Final Summary names what was not verified (no unit run)
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Milestone set by Robert, interactive CLI, before 15:01 (table 'Milestones' answered 'Ja, zo toepassen')
+<!-- SECTION:NOTES:END -->

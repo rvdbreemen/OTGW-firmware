@@ -6,10 +6,12 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-05T05:23:00Z'
+updated_date: '2026-12-19T14:02:49Z'
 labels:
   - telemetry
   - bench
   - needs-bench-unit
+milestone: 2.1.0
 dependencies: []
 priority: low
 ordinal: 1256000
@@ -26,3 +28,9 @@ TASK-3210 points 1 and 2 (the echo line '> PR=A' and the ring-full line of a bri
 - [ ] #1 On an OT-Direct unit with PSRAM and the recording on, type a port 25238 command (for example PR=A) and send a REST command at the same time, download the recording and decode it: no 'OTDirect bridge: Sending', '> ', 'OTD: cmd' or ring-full line carries the bridge command text, the REST command is still recorded, telnet still shows every line.
 - [ ] #2 Ring-full case: send a burst of bridge lines until the ring-full line is printed (or state that it could not be produced) and show that line is absent from the recording.
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Milestone set by Robert, interactive CLI, before 15:01 (table 'Milestones' answered 'Ja, zo toepassen')
+<!-- SECTION:NOTES:END -->

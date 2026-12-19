@@ -7,10 +7,11 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-18T02:10:59Z'
-updated_date: '2026-12-18T02:13:11Z'
+updated_date: '2026-12-19T14:03:29Z'
 labels:
   - opentherm
   - bug
+milestone: 2.1.0
 dependencies: []
 ordinal: 1458000
 ---
@@ -37,4 +38,6 @@ The fix (stamp requestTimestamp before gptimer_start in sendFrame) is a change i
 Class A (flag-OFF behaviour changes): no code on a lane that is meant to ship before the coordinator's OK. Parked behind TASK-3534.1 for build slots.
 
 Reproduction on the OLD code (2026-12-18 03:12): host test H15, slave object on the GPTimer path, requestTimestamp 1 s old, sendResponse then process() 200 us later: txStatus leaves TX_DATA. RED with flag off (7 passed / 1 failed) and flag on (55 / 1). Log and repro patch in OTGW-field-data/_comms/task-3534_rmt_spike/ (TASK-3536_H15_*). Not committed into the 3534.1 lane. Frequency in the real loop: not measured.
+
+Milestone set by Robert, interactive CLI, before 15:01 (table 'Milestones' answered 'Ja, zo toepassen')
 <!-- SECTION:NOTES:END -->

@@ -7,9 +7,10 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-10T12:32:19Z'
-updated_date: '2026-12-10T12:35:45Z'
+updated_date: '2026-12-19T14:03:08Z'
 labels:
   - testing
+milestone: 2.1.0
 dependencies: []
 priority: low
 ordinal: 1313000
@@ -32,4 +33,6 @@ Found by the bench-tester in the g++ run of the remote telemetry test family for
 
 <!-- SECTION:NOTES:BEGIN -->
 CORRECTION of the description: it says about 8 test files define a static strlcpy stub; the count is 41 (grep -rlE "static .*strlcpy" tests test, run 2026-12-10 13:32 in the TASK-3363 lane). Besides the two reported failing files, tests/test_sat_telemetry_wire.py is also in the telemetry area; whether any of the other 38 fail on g++ with glibc 2.39 is not known, only the 52-file remote telemetry run was reported (50 pass, these two fail). AC2 therefore means a g++ compile pass over all 41, not a spot check.
+
+Milestone set by Robert, interactive CLI, before 15:01 (table 'Milestones' answered 'Ja, zo toepassen')
 <!-- SECTION:NOTES:END -->

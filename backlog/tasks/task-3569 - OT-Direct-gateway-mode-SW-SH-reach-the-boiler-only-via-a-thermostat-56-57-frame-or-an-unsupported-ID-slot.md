@@ -6,10 +6,11 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-18T10:06:13Z'
-updated_date: '2026-12-18T10:08:05Z'
+updated_date: '2026-12-19T14:03:38Z'
 labels:
   - needs-maintainer-ok
   - ot-direct
+milestone: 2.1.0
 dependencies: []
 priority: medium
 ordinal: 1464000
@@ -42,4 +43,6 @@ R, for this tester: his thermostat asks IDs 0,1,2,3,5,9,14,16,17,24,25,57 (taken
 PIC (gateway.asm 6.8), F: SW= sets dhwsetpoint1/2 and INITSW (:4179-4182). MessageID56 :3135-3148: a thermostat READ or WRITE of 56 becomes a WRITE with the SW value when a setpoint exists and (the thermostat wrote, or INITSW is set); the response path clears INITSW (:3149). An alternative slot also sends the INITSW init message (:3447-3448, Alternative :3418). Same for 57 (:3171). MM=: SetMaxModLevel :4794-4807; MessageID14 :2965-2978 turns any thermostat frame with ID 14 into a WRITE with the MM value while a user value exists (SysMaxModLevel clear, :383, :4806). R: the PIC also needs the thermostat's 56/57/14 frame or an alternative slot; it differs from OT-Direct by rewriting a thermostat READ 14 and by the init message in an alternative slot. PIC MsgID 6 init (AdminMessages) not traced; hardware behaviour not verified.
 
 Capture that settles it: a gateway-mode otframes.log of that unit after SW=55 with standalone DHW on (look for any R WRITE of MsgID 56), plus MsgID 6 and the Unknown counters in /api/v2/otdirect/status. No ADR and no code yet. Created by otgw-poc-dev at the coordinator's request, 2026-12-18 11:02. No milestone set, the coordinator decides.
+
+Milestone set by Robert, interactive CLI, before 15:01 (table 'Milestones' answered 'Ja, zo toepassen')
 <!-- SECTION:NOTES:END -->
