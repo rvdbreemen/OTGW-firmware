@@ -630,7 +630,7 @@ Published only while weather is enabled (`SATweatherenable`) and the last poll w
 
 #### Weather location (retained)
 
-The location the weather fetch and the sun elevation use (`satweatherlat`, `satweatherlon`, TASK-3016). Published through the on-change helper, 4 decimals, **retained**. `0.0000` for both means no location set.
+The location the weather fetch and the sun elevation use (the settings `locationlat` and `locationlon` since TASK-3341; the old names `satweatherlat` and `satweatherlon` stay as aliases and the topics below do not change; TASK-3016). Published through the on-change helper, 4 decimals, **retained**. `0.0000` for both means no location set.
 
 | Topic | Value | Retained | Description |
 | ----- | ----- | -------- | ----------- |
