@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-17T16:15:00Z'
-updated_date: '2026-12-19T13:41:32Z'
+updated_date: '2026-12-19T14:49:06Z'
 labels:
   - sat
   - self-tune
@@ -54,4 +54,9 @@ Register entries the question touches (numbers from ADR-319/320/260, not read in
 2026-12-17 merge of origin/dev: TASK-3515 (convergence test) is now TASK-3517 and TASK-3516 (confidence telemetry) is now TASK-3518; dev reused the old ids. The test file is tests/test_sat_tuner_convergence_clock_3517.py.
 
 DECISION 2026-12-17 (Robert, interactive in BlueFlame's CLI, relayed by BlueFlame at 23:36 and by the coordinator at 23:37; the author saw neither dialog): Q-STUNE2 answered with option A for 2.0.0, in his words 'Optie A voor 2.0.0': the self-tune step stays as built in ADR-320 (step = clamp(0.8*|E|/g, 0.05, 0.20)). Consequence: no question to Sergeant D tonight; option C (a relative step floor) stays a parked 2.1.0 candidate. This note changes no scope of this task by itself; the task owner decides what in the task text it replaces.
+
+2026-12-19 otgw-docs, interpretation (ours, not his words): asked how to record that AC1 and AC2 are moot for 2.0.0 by his 'Optie A voor 2.0.0' (register entry 689, the decision above), Robert answered interactively, typed, relayed by the coordinator: 'Ik accepteer dit ga door'. We read it as accepting the offered form, a waiver with his words, for AC1 and AC2 only. The time in the two lines below is 15:47, the minute he gave in the relay ('about 15:47'), not a measured clock. Risk that stays: none known for 2.0.0 (the step stays as built in ADR-320). Follow-up: the question about a relative step floor or converge-then-follow (options B and C) stays open for 2.1.0. AC3 is not waived: it is conditional on B or C and stays open, so this task stays In Progress with milestone 2.1.0.
+
+Waiver AC1 (Robert, interactive 15:47): "Ik accepteer dit ga door" for "Question drafted from TASK-3508 evidence, naming the relevant register entries and whether each agrees; options A keep ADR-320 as is, B shrinking step / relative floor, C converge then slow follow; each with consequence and file:line; queued in open-questions.md"
+Waiver AC2 (Robert, interactive 15:47): "Ik accepteer dit ga door" for "Answer (or SD-AUTO decision after 24 h) recorded in the register before implementation"
 <!-- SECTION:NOTES:END -->
