@@ -15077,7 +15077,7 @@
           "For a heat pump and a hybrid, hold the four effects of the cutoff (control setpoint, PWM pause, the explicit suppression clear, CH bit) until the lit CH flame has burned satMinBurnMs() (600 s, hybrid 180 s); then take them on that tick i...",
           "Leave satColdCutoffLatched() and satColdThreshold() unchanged. Consequence, to be pinned by a test: during the wait the modulation suppression is off and the PWM CS is frozen at the previous CS, because with the latch set satApplyPWM cle...",
           "Bound the wait by a clock that does not depend on the PWM schedule (the flame-on edge of the cycle tracker).",
-          "End the wait at once when the flame is dark or hot water is active (pending Q-HPCOLD2-4).",
+          "End the wait at once when the flame is dark or hot water is active (advice, SD-AUTO-20261219-01, entry 686).",
           "Enter the wait only at the stop edge, with a state flag of its own that marks an applied cutoff until the latch clears, so that a flame lit while the cutoff is applied never re-holds it (not pending).",
           "In PWM mode enter the wait only while the PWM ON phase runs (bPwmFlameRequested); the hold never raises CH from 0 to 1 (not pending).",
           "Pass the held input to both calls of satChEnableDecide() (SATcontrol.ino:9029 and :9055)."
