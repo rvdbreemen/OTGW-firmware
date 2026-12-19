@@ -1,8 +1,8 @@
 ---
 id: "ADR-360"
 title: "In OT-Direct master mode a TT= or TC= override is answer state while a thermostat is served and a write to the boiler when none is (amends ADR-223)"
-status: "Proposed"
-date: "2026-12-18"
+status: "Accepted"
+date: "2026-12-19"
 binding: false
 gate: null
 documents_shipped: false
@@ -41,7 +41,7 @@ format: "canonical"
 
 ## Status
 
-Proposed, 2026-12-18.
+Accepted, 2026-12-19.
 
 ## Status History
 
@@ -52,6 +52,11 @@ status_history:
     changed_by: "Agent: Claude (otgw-architect)"
     reason: Initial proposal
     changed_via: adr-kit
+  - date: 2026-12-19
+    status: Accepted
+    changed_by: "User: Robert van den Breemen"
+    reason: "Robert, interactive 12:55 (AskUserQuestion via the coordinator): \"Accepteren (Aanbevolen)\"; second readers adr360-reviewer and adr360-reader2 (2026-12-18)"
+    changed_via: adr-kit lifecycle
 ```
 
 ## Context
@@ -145,9 +150,9 @@ SAT behaviour changes with this: Push (TC=) in master mode with a thermostat now
 
 ## Open Questions
 
-- [ ] Robert: accept this decision (served = the 3 s presence state, the edge of point 3, A3 kept, SAT behaviour in master mode as in the last paragraph of the Decision) after the second reader.
+- [x] Robert: accept this decision (served = the 3 s presence state, the edge of point 3, A3 kept, SAT behaviour in master mode as in the last paragraph of the Decision) after the second reader. -- **Answered 2026-12-19 by Robert (interactive, 12:55):** "Accepteren (Aanbevolen)", after two second readers (2026-12-18).
 - [x] The test names of TASK-3571 are written under Verification (the files exist in the lane; the gaps are listed there).
-- [ ] Sergeant D is told that SAT's Push and Follow work in master mode with a thermostat, and Robert's decision is in the register before the code lands.
+- [x] Sergeant D is told that SAT's Push and Follow work in master mode with a thermostat, and Robert's decision is in the register before the code lands. -- **Done:** BlueFlame posted it in #dev-sat-mqtt on 2026-12-18 (message 1583462510420295731, 12:34:41Z, read back); Robert's decision is register entry 685 (OTGW-sat-decisions main 8c11f78).
 
 ## Related Decisions
 
