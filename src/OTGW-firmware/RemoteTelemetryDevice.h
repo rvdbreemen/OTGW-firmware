@@ -1324,6 +1324,13 @@ static int remoteTelemetryProbe(bool &blocked) {
 static const uint32_t REMOTE_TELEMETRY_RING_PSRAM = 1536u * 1024u;
 static const uint32_t REMOTE_TELEMETRY_RING_HEAP = 8192u;
 static rtel::RecRing remoteTelemetryRing;
+// TASK-3516, ADR-353 rule 1: bytes appended to the ring (entry header included), summed per minute into the append-rate
+// average that sets the backoff cap of an unreachable service (half the buffer time, 15..240 min).
+static uint32_t remoteTelemetryAppendBytes = 0;
+static rtel::RateAvg remoteTelemetryRate;
+static uint32_t remoteTelemetryCapMs() {
+  return rtel::capFor(remoteTelemetryRing.cap, remoteTelemetryRate.perMin, rtel::rateReady(remoteTelemetryRate));
+}
 static PlatformMutex remoteTelemetryRingLock = nullptr;
 static volatile bool remoteTelemetryLocalOn = false;
 static uint8_t remoteTelemetryLocalLastStart = DIAG_START_OK;
@@ -1511,6 +1518,7 @@ static void remoteTelemetryRingStore(rtel::Slot &q) {
         for (size_t k = 0; k < q.len; k++) remoteTelemetryRing.byte(q.buf[k]);
       }
       remoteTelemetryRing.commit();
+      __atomic_fetch_add(&remoteTelemetryAppendBytes, (uint32_t)n + rtel::RING_HDR, __ATOMIC_RELAXED);   // TASK-3516: the append rate
     }
     const uint32_t lost = remoteTelemetryRing.lostUnsent;   // unsent entries the ring evicted to make room (ADR-315 decision 5)
     if (lost) {
@@ -1746,7 +1754,8 @@ static void remoteTelemetryApplyStop() {
 
 static void remoteTelemetryResume() {
   if (!remoteTelemetryWanted) return;                  // TASK-2937: switched off while a login was on the wire
-  remoteTelemetryBackoffStep = 0;
+  // TASK-3516, ADR-353 rule 3: a login 200 does not reset the backoff step; only a stored record does (remoteTelemetryUploadDone),
+  // so a collection point whose login works while its batch route fails lets the wait climb.
   remoteTelemetryBlockedNow = false;
   remoteTelemetrySvc = SVC_UP;
   remoteTelemetryUpdateActive();
@@ -1754,13 +1763,17 @@ static void remoteTelemetryResume() {
   DebugTf(PSTR("telemetry: logging as %s\r\n"), remoteTelemetryUid);
 }
 
-static void remoteTelemetryBackoff(const __FlashStringHelper *why, bool maxWait) {
+// o is what the collection point answered (ADR-353 rule 2): only a silent service (OUT_DOWN: no answer, timeout, 429, 5xx) may
+// back off up to half the buffer time; an answer (401, 403, 400, a maintainer pause or stop at the gate), a uid clash (maxWait)
+// and a unit that is stopped or blocked keep the 15 minute cap, so a resume or an unblock is seen within 15 minutes.
+static void remoteTelemetryBackoff(const __FlashStringHelper *why, bool maxWait, rtel::Outcome o = rtel::OUT_DOWN) {
   if (!remoteTelemetryWanted) return;                  // TASK-2937: switched off meanwhile: no backoff, no capture
   remoteTelemetryPause(true);
   const bool skipped = remoteTelemetryLastSkipped && !maxWait;   // poc.22: low local heap, not a server failure
   remoteTelemetryLastSkipped = false;
   // an unreachable backend: up to 15 min between attempts (Robert); a block too (remoteTelemetryBlocked, TASK-3213 P6)
-  const uint32_t cap = rtel::BACKOFF_MAX_MS;
+  const bool silent = !maxWait && o == rtel::OUT_DOWN && !remoteTelemetryStopped && !remoteTelemetryBlockedNow;
+  const uint32_t cap = silent ? remoteTelemetryCapMs() : rtel::BACKOFF_MAX_MS;
   uint32_t wait = maxWait ? rtel::backoffMs(remoteTelemetryBackoffStep, platformHardwareRandom(), cap)
                 : skipped ? REMOTE_TELEMETRY_SKIP_RETRY_MS
                           : rtel::backoffMs(remoteTelemetryBackoffStep, platformHardwareRandom(), cap);
@@ -2077,7 +2090,7 @@ static const uint8_t REMOTE_TELEMETRY_REFUSE_MAX = 3;
 static uint64_t remoteTelemetryRefusedSeq = 0;             // the record the refusal run below belongs to
 static uint8_t remoteTelemetryRefusedRun = 0;              // refusals of that seq in a row
 static bool remoteTelemetryOutcomeKeeps(uint64_t seq, rtel::Outcome o) {
-  if (o == rtel::OUT_DOWN || o == rtel::OUT_AUTH || o == rtel::OUT_BLOCKED) return true;
+  if (o == rtel::OUT_DOWN || o == rtel::OUT_AUTH || o == rtel::OUT_BLOCKED || o == rtel::OUT_PAUSED) return true;
   if (o == rtel::OUT_REFUSED) {
     if (remoteTelemetryRefusedSeq != seq) { remoteTelemetryRefusedSeq = seq; remoteTelemetryRefusedRun = 0; }
     if (++remoteTelemetryRefusedRun < REMOTE_TELEMETRY_REFUSE_MAX) return true;
@@ -2088,14 +2101,36 @@ static bool remoteTelemetryOutcomeKeeps(uint64_t seq, rtel::Outcome o) {
 }
 // ---- upload outcome end ----
 
+// After one upload attempt of the held copy (TASK-3516): a block, a kept copy that backs off by its outcome, or a released copy;
+// the backoff step goes back to 0 only when the record was stored (200, or a seq the collection point already holds), never at
+// a login and never when the third refusal gives a record up (ADR-353 rule 3, TASK-3363).
+static void remoteTelemetryUploadDone(uint64_t seq, rtel::Outcome o, bool blocked) {
+  if (blocked) { remoteTelemetryBlocked(); return; }
+  if (remoteTelemetryOutcomeKeeps(seq, o)) {
+    remoteTelemetryBackoff(F("upload failed"), false, o);   // the copy stays held and the cursor stays (Robert: never thrown away)
+    return;
+  }
+  if (o == rtel::OUT_OK || o == rtel::OUT_DUPLICATE) remoteTelemetryBackoffStep = 0;
+  if (platformMutexLock(remoteTelemetryRingLock, 200)) {
+    remoteTelemetryRing.upRelease();                       // stored, a resend of a stored seq, or given up after the third refusal and counted (TASK-3363)
+    platformMutexUnlock(remoteTelemetryRingLock);
+  }
+}
+
 static const uint32_t REMOTE_TELEMETRY_UPLOAD_GAP_MS = 2000;   // 30 uploads a minute at most (Robert 2026-11-19)
 static uint32_t remoteTelemetryLastUploadMs = 0;
 
 static void remoteTelemetryTask(void *) {
   uint32_t lastClose = millis();
+  uint32_t lastRate = millis();
   for (;;) {
     platformTaskDelay(500);
     remoteTelemetryUpdateActive();                       // local recording on, or the clock just became valid
+    if (millis() - lastRate >= 60000UL) {                // TASK-3516: one minute of appended bytes into the append-rate average
+      lastRate = millis();
+      const uint32_t b = __atomic_exchange_n(&remoteTelemetryAppendBytes, 0u, __ATOMIC_RELAXED);
+      if (remoteTelemetryActive) rtel::rateUpdate(remoteTelemetryRate, b);
+    }
     if (remoteTelemetryActive && millis() - lastClose >= REMOTE_TELEMETRY_INTERVAL_MS) {
       lastClose = millis();
       remoteTelemetryEvMinute();                         // TASK-1473: health and GET counts, then the record closes
@@ -2120,13 +2155,7 @@ static void remoteTelemetryTask(void *) {
         remoteTelemetryLastUploadMs = millis();
         bool blocked;
         rtel::Outcome o = remoteTelemetryUpload(copy, blocked);
-        if (blocked) remoteTelemetryBlocked();
-        else if (remoteTelemetryOutcomeKeeps(copy.seq, o)) {
-          remoteTelemetryBackoff(F("upload failed"), false);   // the copy stays held and the cursor stays (Robert: never thrown away)
-        } else if (platformMutexLock(remoteTelemetryRingLock, 200)) {
-          remoteTelemetryRing.upRelease();                       // stored, a resend of a stored seq, or given up after the third refusal and counted (TASK-3363)
-          platformMutexUnlock(remoteTelemetryRingLock);
-        }
+        remoteTelemetryUploadDone(copy.seq, o, blocked);
       }
     }
     if (!remoteTelemetryWanted && remoteTelemetrySvc != SVC_OFF) remoteTelemetrySvc = SVC_OFF;   // TASK-2937
@@ -2147,7 +2176,7 @@ static void remoteTelemetryTask(void *) {
       if (blocked) remoteTelemetryBlocked();
       else if (st == 200) { remoteTelemetryResume(); }
       else if (st == 409) remoteTelemetryBackoff(F("uid enrolled with another secret (delete it on the server)"), true);
-      else remoteTelemetryBackoff(F("service unreachable"), false);
+      else remoteTelemetryBackoff(F("service unreachable"), false, rtel::classify(st));   // ADR-353 rule 2: 401/403 keep 15 min
       continue;
     }
     remoteTelemetryApplyRemote();                        // a mode past its mode_until ends here, within a second

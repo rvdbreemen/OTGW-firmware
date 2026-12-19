@@ -234,7 +234,7 @@ class UploadOutcome(unittest.TestCase):
         self.mutant("forever", "REMOTE_TELEMETRY_REFUSE_MAX = 3", "REMOTE_TELEMETRY_REFUSE_MAX = 250")
 
     def test_mutant_down_is_freed(self):
-        self.mutant("downfree", "if (o == rtel::OUT_DOWN || o == rtel::OUT_AUTH || o == rtel::OUT_BLOCKED) return true;",
+        self.mutant("downfree", "if (o == rtel::OUT_DOWN || o == rtel::OUT_AUTH || o == rtel::OUT_BLOCKED || o == rtel::OUT_PAUSED) return true;",
                     "if (o == rtel::OUT_AUTH || o == rtel::OUT_BLOCKED) return true;")
 
     def test_mutant_run_not_keyed_by_seq(self):
@@ -249,9 +249,14 @@ class UploadOutcome(unittest.TestCase):
         return DEV[a:b]
 
     def test_u3_the_task_moves_the_cursor_through_the_block_only(self):
+        # TASK-3516: the verdict moved into remoteTelemetryUploadDone(), which the task calls after every attempt.
         t = self.task_body()
-        self.assertIn("remoteTelemetryOutcomeKeeps(copy.seq, o)", t)
-        self.assertEqual(t.count("remoteTelemetryRing.upRelease();"), 1, "the cursor moves only on the block's verdict")
+        self.assertIn("remoteTelemetryUploadDone(copy.seq, o, blocked);", t)
+        d = re.search(r"static void remoteTelemetryUploadDone\(.*?\n}\n", DEV, re.S)
+        self.assertIsNotNone(d)
+        self.assertIn("remoteTelemetryOutcomeKeeps(seq, o)", d.group(0))
+        self.assertEqual(d.group(0).count("remoteTelemetryRing.upRelease();"), 1, "the cursor moves only on the block's verdict")
+        self.assertEqual(DEV.count("remoteTelemetryRing.upRelease();"), 1, "and nowhere else")
 
     def test_u3_pending_count_goes_into_the_next_record(self):
         m = re.search(r"static void remoteTelemetryCloseLocked\(.*?\n}\n", DEV, re.S)

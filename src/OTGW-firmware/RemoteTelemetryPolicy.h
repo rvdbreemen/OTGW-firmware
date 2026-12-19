@@ -25,7 +25,7 @@ namespace rtel {
 static const uint32_t BACKOFF_FIRST_MS     = 60UL * 1000UL;
 static const uint32_t BACKOFF_MAX_MS       = 15UL * 60UL * 1000UL;   // while capturing
 static const uint32_t BACKOFF_PAUSE_MAX_MS = 15UL * 60UL * 1000UL;   // while paused: a block, pause or stop on the server is noticed within about 15 min
-static const uint8_t  BACKOFF_STEPS        = 6;    // 1, 2, 4, 8, 16, 32, 64 min before the cap
+static const uint8_t  BACKOFF_STEPS        = 8;    // 1, 2, 4, ... 256 min before the cap (ADR-353 rule 1: the ladder reaches 240 min)
 
 // Wait before the next attempt after failure number step + 1, capped at capMs. rnd is any 32-bit random value.
 inline uint32_t backoffMs(uint8_t step, uint32_t rnd, uint32_t capMs = BACKOFF_MAX_MS) {
@@ -34,13 +34,45 @@ inline uint32_t backoffMs(uint8_t step, uint32_t rnd, uint32_t capMs = BACKOFF_M
   return (uint32_t)(base / 2 + base / 2 * (rnd % 10001u) / 10000u);   // 50.00 to 100.00 % of base
 }
 
+// TASK-3516, ADR-353 rule 1 (Robert 2026-12-17, "A: accepteer"): an unreachable service may hold a unit back for up to half
+// of its own buffer time, at least 15 and at most 240 minutes. The buffer time is the ring size over the rate at which this
+// unit appends to it (entry header included), averaged over about an hour. Before 10 minutes of rate data, for an empty ring
+// or a zero rate, the cap is the floor. Every other outcome keeps BACKOFF_MAX_MS (ADR-353 rule 2).
+static const uint32_t CAP_FLOOR_MS = 15UL * 60UL * 1000UL;
+static const uint32_t CAP_CEIL_MS  = 240UL * 60UL * 1000UL;
+
+inline uint32_t capFor(uint32_t ringBytes, uint32_t bytesPerMin, bool rateReady) {
+  if (!rateReady || !ringBytes || !bytesPerMin) return CAP_FLOOR_MS;
+  const uint64_t ms = (uint64_t)(ringBytes / 2) * 60000ULL / bytesPerMin;
+  if (ms < CAP_FLOOR_MS) return CAP_FLOOR_MS;
+  if (ms > CAP_CEIL_MS) return CAP_CEIL_MS;
+  return (uint32_t)ms;
+}
+
+// The append rate in bytes a minute: a plain running mean over the first hour, then an average over about 60 minutes
+// (each new minute weighs 1/60). Fed once a minute with the bytes appended to the ring in that minute.
+struct RateAvg { uint32_t perMin = 0; uint16_t minutes = 0; };
+static const uint16_t RATE_WINDOW_MIN = 60;
+static const uint16_t RATE_READY_MIN  = 10;
+
+inline void rateUpdate(RateAvg &a, uint32_t bytesThisMinute) {
+  if (a.minutes < 0xFFFF) a.minutes++;
+  const uint32_t n = a.minutes < RATE_WINDOW_MIN ? a.minutes : RATE_WINDOW_MIN;
+  const int64_t d = (int64_t)bytesThisMinute - (int64_t)a.perMin;
+  a.perMin = (uint32_t)((int64_t)a.perMin + d / (int64_t)n);
+}
+inline bool rateReady(const RateAvg &a) { return a.minutes >= RATE_READY_MIN; }
+
 enum Outcome : uint8_t {
   OUT_OK,        // 200: stored
   OUT_REFUSED,   // 400: refused by a rule or the unique index (a resend of a stored seq)
   OUT_AUTH,      // 401/403: the token is no longer valid; log in again
   OUT_DOWN,      // no answer, a timeout, 404 from the tunnel, 429, 5xx: the service counts as unreachable
   OUT_BLOCKED,   // 403 whose body holds "otgw-blocked" (pb_hooks/blocked.pb.js): pause and back off; the collection point never turns the opt-in off
-  OUT_DUPLICATE  // 400 whose body names a unique-index violation on seq (TASK-3199): the collection point already holds this batch
+  OUT_DUPLICATE, // 400 whose body names a unique-index violation on seq (TASK-3199): the collection point already holds this batch
+  OUT_PAUSED     // 503 whose message starts with "otgw-": a deliberate answer of the ingest gate (OTGW-dashboard otgw_dash_lib.js:
+                 // paused, stopped, disk guard, restart ramp; otgw_dash_gate.pb.js: gate error). The copy stays held and the wait
+                 // keeps the 15 minute cap (TASK-3516, ADR-353 rule 2 as clarified 2026-12-19: an answer is not silence)
 };
 
 inline Outcome classify(int status) {
@@ -59,6 +91,8 @@ inline Outcome classifyReply(int status, const char *body) {
       if (p[0] == 'o' && !__builtin_strncmp(p, "otgw-blocked", 12)) return OUT_BLOCKED;
   }
   if (status == 400 && body && __builtin_strstr(body, "\"seq\":{\"code\":\"validation_not_unique\"")) return OUT_DUPLICATE;
+  // PocketBase serialises an ApiError as {"data":{},"message":"...","status":503}; a proxy or tunnel page has no such field.
+  if (status == 503 && body && __builtin_strstr(body, "\"message\":\"otgw-")) return OUT_PAUSED;
   return classify(status);
 }
 
