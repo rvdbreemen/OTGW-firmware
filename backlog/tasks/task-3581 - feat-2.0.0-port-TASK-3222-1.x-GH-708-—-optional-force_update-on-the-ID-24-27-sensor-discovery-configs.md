@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-19T09:17:06Z'
-updated_date: '2026-12-19T09:29:39Z'
+updated_date: '2026-12-19T09:43:29Z'
 labels:
   - github
   - port-1x
@@ -29,3 +29,9 @@ GH #708 applies to dev: no force_update anywhere in MQTTHaDiscovery.cpp. Port th
 - [ ] #2 Host test on the real composer: fails on origin/dev, passes on the fix; settings round-trip and REST exposure checked.
 - [ ] #3 Bench: verified on a 2.x unit by the bench-tester (build ledger line).
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Robert, interactive 09:41 UTC 2026-12-19: "Laat de force update optie in 2.0. Dus keuze A." Option kept; label and help text sharpened: only for HA consumers such as the HA SAT component; the built-in SAT reads MsgID 27 from the bus (SATweather.ino:638-644).
+<!-- SECTION:NOTES:END -->
