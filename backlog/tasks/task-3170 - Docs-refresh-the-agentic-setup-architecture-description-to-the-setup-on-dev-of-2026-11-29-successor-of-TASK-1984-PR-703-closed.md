@@ -7,7 +7,7 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-11-29T07:41:00Z'
-updated_date: '2026-11-29T10:39:00Z'
+updated_date: '2026-12-19 21:03'
 labels:
   - docs
   - process
@@ -39,6 +39,8 @@ Robert closed PR 703 (2026-11-29): the description showed the setup of 15 Nov, i
 2026-11-29: hoofdstukken 3-14 herschreven (twaalf schrijvers, twaalf adversariele reviewers: 2.466 citaten heropend, 113 correcties, 63 aanvullingen), hoofdredactie (kop, 1, 2, 15, 16) met eindreview, documentbrede critici (consistentie 39, volledigheid 10, privacy en stijl 35, citatensteekproeven 33 bevindingen) en zes fixers; samengesteld document 5.406 regels met 80 Mermaid-diagrammen, alle 80 renderen (mermaid 11.4.1, headless Chromium). evaluate.py --quick op bf1e609c7: 97 resultaten, 90 PASS, 0 FAIL, 7 INFO. Platen opnieuw gegenereerd (SVG, PNG, 2x-PNG 5120x2880, PDF).
 
 2026-11-29: origin/dev (f6065328a, 31 commits na de peildatum 0243dfbfc) zonder conflicten in de branch gemerged; de beschrijving houdt peildatum 0243dfbfc.
+
+2026-12-19: id collision resolved. A second task file also carried TASK-3170 ('Remove the esp32-combo-tlsdyn and esp32-combo-trim PoC envs from dev', rescued onto dev in 5d6386be2 on 2026-12-03); it is now TASK-3599. Every TASK-3170 in commits, PR 707 and docs/process/agentic-setup* means this task; only the subject of 5d6386be2 also names TASK-3170 for the env-removal task.
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
