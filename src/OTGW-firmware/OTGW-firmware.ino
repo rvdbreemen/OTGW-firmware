@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.ino
-**  Version  : v2.0.0-beta.667
+**  Version  : v2.0.0-beta.668
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -920,6 +920,7 @@ void doTaskEvery1s(){
   state.uptime.iSeconds = platformUptimeSeconds();   // TASK-1449 (1.x TASK-1289): from the boot clock, not counted per tick
   sampleHeapWatermark();   // TASK-934: 1 Hz maxBlock min-watermark + histogram
   graphHistoryTick();      // TASK-1296: Monitor graph history slot (30 s, or 120 s with PSRAM)
+  serviceRBPFlagsRepublish(); // TASK-3580: cached ID 6 values after its discovery config / a republish-all
 
   // LED status indicators (evaluated every 1s):
   //   No WiFi          → LED2 blinks 1x/s, LED1 off

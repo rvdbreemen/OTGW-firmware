@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : MQTTstuff
-**  Version  : v2.0.0-beta.667
+**  Version  : v2.0.0-beta.668
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **      Modified version from (c) 2020 Willem Aandewiel
@@ -3161,6 +3161,9 @@ void loopMQTTDiscovery()
         setMQTTConfigDone(msgId);
         bitClear(MQTTautoCfgPendingMap[group], bit);
         MQTTDebugTf(PSTR("[drip] OT ID %d published OK\r\n"), msgId);
+        // TASK-3580 (GH #712): ID 6 is read around boot only, so its value went out before this
+        // config existed in HA. Send it again once HA has created the entities.
+        if (msgId == OT_RBPflags) scheduleRBPFlagsRepublish(5000);
       } else {
         // Leave pending bit set — next drip tick retries automatically.
         // Rate-limited by the drip timer itself (1s normal, 10s slow-mode under

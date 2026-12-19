@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-Core.ino
-**  Version  : v2.0.0-beta.667
+**  Version  : v2.0.0-beta.668
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **  Borrowed from OpenTherm library from: 
@@ -2240,6 +2240,7 @@ void requestMQTTRepublishAll()
 {
   resetMqttTrackedState();
   requestMQTTStatusRepublish();
+  scheduleRBPFlagsRepublish(5000);  // TASK-3580 (GH #712): ID 6 does not come back on the bus; send the cached value
   satRepublishCoreState();  // TASK-1284: SAT enabled/active/mode/... re-published too (retained, but the broker may have lost them)
 }
 
@@ -2884,6 +2885,42 @@ static uint16_t publishRBPFlagsState(uint8_t transferEnableFlags, uint8_t readWr
   return ((uint16_t)transferEnableFlags << 8) | readWriteFlags;
 }
 
+//===================[ RBP flags republish (TASK-3580, GH #712) ]=========
+/*
+  2.x port of 1.x TASK-3476. Most thermostats read ID 6 (RBP flags) only around
+  boot. Its values go out first-seen when that frame arrives, which is before the
+  JIT discovery config for ID 6 is published (the drip runs later), and after a
+  Home Assistant restart requestMQTTRepublishAll() waits for bus traffic that
+  never comes for ID 6. HA then shows the rbp_* entities as unknown until the
+  next boot. The cached value is therefore published again a few seconds after
+  the ID 6 config went out and after every republish-all (HA online, broker
+  restart, REST republish), through the normal gates with the slots reset.
+*/
+static bool     sRBPflagsKnown        = false;  // a valid ID 6 value is held in OTcurrentSystemState.RBPflags
+static bool     sRBPrepublishArmed    = false;
+static uint32_t sRBPrepublishAtMs     = 0;
+
+void scheduleRBPFlagsRepublish(uint32_t delayMs)
+{
+  if (!sRBPflagsKnown) return;
+  sRBPrepublishAtMs  = millis() + delayMs;
+  sRBPrepublishArmed = true;
+}
+
+void serviceRBPFlagsRepublish()
+{
+  if (!sRBPrepublishArmed || (int32_t)(millis() - sRBPrepublishAtMs) < 0) return;
+  sRBPrepublishArmed = false;
+  if (!sRBPflagsKnown || !state.mqtt.bConnected) return;
+  for (uint8_t i = 0; i < 4; i++) mqttlastsentRBPbit[i] = TRACKED_TIME_UNSEEN;
+  mqttlastsentRBPbyte[0] = TRACKED_TIME_UNSEEN;
+  mqttlastsentRBPbyte[1] = TRACKED_TIME_UNSEEN;
+  const uint16_t v  = OTcurrentSystemState.RBPflags;
+  const uint8_t  hb = (uint8_t)(v >> 8);
+  const uint8_t  lb = (uint8_t)(v & 0xFF);
+  publishRBPFlagsState(hb, lb, hb, lb);
+}
+
 //===================[ ADR-118 Gateway-Override Store ]=========
 // Additive visibility for gateway-injected overrides that the boiler-side-worldview
 // gate (ADR-096/103) drops from canonical. Pure RAM; no MQTT publish or yield in the
@@ -3340,6 +3377,7 @@ void print_RBPflags(uint16_t& value)
     const uint8_t prevTransfer  = (uint8_t)((value >> 8) & 0xFF);
     const uint8_t prevReadWrite = (uint8_t)(value & 0xFF);
     value = publishRBPFlagsState(OTdata.valueHB, OTdata.valueLB, prevTransfer, prevReadWrite);
+    sRBPflagsKnown = true;   // TASK-3580
   }
 }
 
@@ -5540,6 +5578,7 @@ static bool publishPSSummaryFieldValue(uint8_t msgid, uint8_t valueType, const c
           const uint8_t  prevTransfer  = (uint8_t)((prevCombined >> 8) & 0xFF);
           const uint8_t  prevReadWrite = (uint8_t)(prevCombined & 0xFF);
           OTcurrentSystemState.RBPflags = publishRBPFlagsState(upperByte, lowerByte, prevTransfer, prevReadWrite);
+          sRBPflagsKnown = true;   // TASK-3580
           break;
         }
         case 70:

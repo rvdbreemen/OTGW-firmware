@@ -3,9 +3,11 @@ id: TASK-3580
 title: >-
   feat-2.0.0: port TASK-3476 (1.x, GH #712) — republish RBP flags (ID 6) after
   its discovery config and on HA birth
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-19T09:17:03Z'
+updated_date: '2026-12-19T09:21:20Z'
 labels:
   - github
   - port-1x
