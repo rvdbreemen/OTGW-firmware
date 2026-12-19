@@ -3,11 +3,11 @@ id: TASK-3601
 title: >-
   SAT on PIC boards: detect and report when the control setpoint does not reach
   the boiler (no MsgID 1 on the bus)
-status: In Progress
+status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-19T21:16:48Z'
-updated_date: '2026-12-19T23:03:34Z'
+updated_date: '2026-12-19T23:08:21Z'
 labels:
   - sat pic diagnostics
 dependencies: []
@@ -34,4 +34,6 @@ On a PIC board SAT cannot tell whether its CS= reaches the boiler: the PIC ackno
 
 <!-- SECTION:NOTES:BEGIN -->
 Evidence 2026-12-20 (beta.674, build OTGW-firmware-esp32-combo-2.0.0-beta.674+09f696e-flash.zip, exit 0). AC1: tests/test_sat_cs_delivery.py compiles satCsNotDeliveredDecide from SATcontrol.ino between its begin/end markers: red on the old code (markers missing, Wiring 4 FAIL + errors), green on the fix (14 tests OK, 1 skipped without OTGW_CS_TIMELINE). AC4: local replay of remote telemetry timelines through the real function (data kept local, not committed): the GH 709 unit warns in every PWM ON phase after the thermostat stopped sending MsgID 1, 120 s after the last frame, and not in the window in which MsgID 1 was present; first runs of 9 other units (about 218,000 watched seconds) give 0 warnings; replay mismatches 0. One false episode came from a recording gap (no frames and no ticks), fixed in the replay generator, not in the firmware. AC2: the gates are checked only by a source check (Wiring.test_gates_match_pm25), not executed: open. AC3 and AC5: need a bench run (REST, MQTT, web UI hint, SATCSND telnet line and its recording): open. Suite: every test turned red by this change was fixed (stubs in 9 test files plus 2 host tests; the TASK-3601 block moved after satOnThermostatSetpoint() so it stays outside the test_sat_push_setpoint slice). Remaining red tests are red on a clean HEAD worktree as well, or need sh/dirname, or depend on the stale other-projects copy in the main tree. python evaluate.py --quick: 107 passed, 0 failed.
+
+Landed on origin/dev as abcaca7cf (beta.674), pushed 2026-12-20 00:07 on Robert's "push naar origin/dev". Open: AC2 gates executed, AC3 live REST/MQTT/UI/telnet, AC5 SATCSND in the recording; need a bench run via the coordinator.
 <!-- SECTION:NOTES:END -->
