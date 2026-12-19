@@ -621,7 +621,8 @@ uint8_t clearTopologyDiscoveryForOTId(uint8_t otId,
                                       bool staleIsLegacy,
                                       const char *haPrefix,
                                       const char *nodeId,
-                                      bool separateSources);
+                                      bool separateSources,
+                                      bool *ok = nullptr);   // TASK-3582: false when an empty publish failed
 
 // TASK-1201: empties (empty retained publish) every thermostat_<label> sensor and
 // binary-sensor config topic that firmware before TASK-1201 could publish for one

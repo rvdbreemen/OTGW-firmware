@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-Core.ino
-**  Version  : v2.0.0-beta.671
+**  Version  : v2.0.0-beta.673
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **  Borrowed from OpenTherm library from: 
@@ -8113,6 +8113,12 @@ static void writeBitmapArrayToJson(File &f, const uint8_t bitmap[32]) {
   }
 }
 
+// TASK-3582 (1.x TASK-3577): true when at least one current-format bus-map file was read at boot, so
+// the support bitmaps carry knowledge from earlier runs. The one-time discovery cleanup waits longer
+// when they do not (a format 1/2 file is not loaded, so the maps start empty).
+static bool sOtSupportLoadedFromFile = false;
+bool otSupportMapLoadedAtBoot() { return sOtSupportLoadedFromFile; }
+
 void loadOtSupportFiles() {
   // Thermostat side.
   bool thermostatMigrated = false;
@@ -8128,6 +8134,7 @@ void loadOtSupportFiles() {
       // names.
       readBitmapArrayFromJson(f, F("\"sr\":["), thermostatSentRead);
       readBitmapArrayFromJson(f, F("\"sw\":["), thermostatSentWrite);
+      sOtSupportLoadedFromFile = true;
       DebugTln(F("ot-support: thermostat profile loaded from /ot-thermo.json"));
     } else if (strstr_P(header, PSTR("\"v\":1")) != nullptr || strstr_P(header, PSTR("\"v\":2")) != nullptr) {
       thermostatMigrated = true;          // format 1 or 2: see the header comment above
@@ -8149,6 +8156,7 @@ void loadOtSupportFiles() {
       readBitmapArrayFromJson(f, F("\"aw\":["), boilerAckedWrite);
       readBitmapArrayFromJson(f, F("\"ur\":["), boilerUnsupportedRead);
       readBitmapArrayFromJson(f, F("\"uw\":["), boilerUnsupportedWrite);
+      sOtSupportLoadedFromFile = true;
       DebugTln(F("ot-support: boiler profile loaded from /ot-boiler.json"));
     } else if (strstr_P(header, PSTR("\"v\":1")) != nullptr || strstr_P(header, PSTR("\"v\":2")) != nullptr) {
       boilerMigrated = true;              // format 1 or 2: see the header comment above

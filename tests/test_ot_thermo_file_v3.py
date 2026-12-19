@@ -51,6 +51,7 @@ static void readBitmapArrayFromJson(File&, const char* key, uint8_t*) { g_read +
 static uint8_t thermostatSentRead[32], thermostatSentWrite[32];
 static uint8_t boilerAckedRead[32], boilerAckedWrite[32], boilerUnsupportedRead[32], boilerUnsupportedWrite[32];
 static bool thermostatFileDirty, boilerFileDirty;
+static bool sOtSupportLoadedFromFile = false;   // TASK-3582: real loadOtSupportFiles() sets it; defined in OTGW-Core.ino
 """
 
 MAIN = r"""

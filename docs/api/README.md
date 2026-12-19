@@ -53,7 +53,7 @@ Optional HTTP Basic Auth. When a password is configured in device settings, muta
 - Settings: `GET/POST/PUT /api/v2/settings`
 - OTGW commands: `POST /api/v2/otgw/commands`, `POST /api/v2/otgw/command/{cmd}`
 - MQTT discovery: `POST /api/v2/otgw/discovery`, `POST /api/v2/otgw/autoconfigure`
-- Discovery verify/republish: `POST /api/v2/discovery/verify`, `POST /api/v2/discovery/republish`
+- Discovery verify/republish/cleanup: `POST /api/v2/discovery/verify`, `POST /api/v2/discovery/republish`, `POST /api/v2/discovery/cleanup`
 - MQTT value republish: `POST /api/v2/mqtt/republish`
 - DHW water total reset: `POST /api/v2/otgw/reset_water_total`
 - Simulation: `POST /api/v2/simulate/start`, `POST /api/v2/simulate/stop`
@@ -574,7 +574,8 @@ Produced entity categories:
 Version 1.4.1 adds three endpoints under `/api/v2/discovery/` that complement the existing unconditional publish at `/api/v2/otgw/discovery`. They cover broker-side retained-state loss, which is invisible to the legacy MQTT reconnect and HA-restart recovery paths. See [ADR-062](../adr/ADR-062-retained-discovery-verification.md) for the mechanism rationale.
 
 - `GET /api/v2/discovery`: returns `verification.*` (active flag, last epoch, last missing and orphan counts), `counters.*` (published topics, pending IDs, verify runs, republishes triggered) and `settings.auto_verify`. Read-only; does not publish anything.
-- `POST /api/v2/discovery/verify`: subscribes to `<haprefix>/+/<nodeId>/#` for 15 seconds, counts retained configs that arrive, and calls `markAllMQTTConfigPending()` only when `received < expected`. Returns `202 Accepted` with `{status, expected, window_ms}` on success, `409` when a verify or drip is already in progress, and `503` when MQTT is down, heap is low, or the verification layer refuses to start.
+- `POST /api/v2/discovery/verify`: subscribes to `<haprefix>/+/<nodeId>/#` for 15 seconds, counts retained configs that arrive, and calls `markSeenMQTTConfigPending()` (the OT IDs this bus carried) only when `received < expected`. Returns `202 Accepted` with `{status, expected, window_ms}` on success, `409` when a verify or drip is already in progress, and `503` when MQTT is down, heap is low, or the verification layer refuses to start.
+- `POST /api/v2/discovery/cleanup`: (2.0.0-beta.671) removes the retained discovery configs of OT IDs this bus never carried, with a zero-byte retained publish per topic, one OT ID per drip tick. IDs 0 and 27 are never removed; an ID seen later is announced again by JIT discovery. The same cleanup runs once by itself (one hour after boot when a bus map was read from file, else after 24 hours; marker file `/disc-cleanup.done`). Progress is in `GET /api/v2/discovery` under `cleanup`. Returns `202 Accepted`, `409` while a cleanup runs, or `503` when MQTT is down.
 - `POST /api/v2/discovery/republish`: unconditionally marks every discovery ID pending in the drip pipeline. Use this only when you already know the broker's retained state is bad, for example after a broker reinstall without persistence. Returns `200 OK` with `{status, count}` or `503` when MQTT is down.
 
 For normal troubleshooting prefer the verify endpoint: it only re-announces when something is actually missing and avoids a full flood of ~80 retained messages.

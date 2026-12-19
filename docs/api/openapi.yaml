@@ -2144,7 +2144,27 @@ paths:
                       republish_triggered:
                         type: integer
                         format: uint32
-                        description: Lifetime count of verify runs that ended with `last_missing > 0` and triggered `markAllMQTTConfigPending()`.
+                        description: Lifetime count of verify runs that ended with `last_missing > 0` and triggered `markSeenMQTTConfigPending()` (the OT IDs this bus carried, TASK-3582).
+                  cleanup:
+                    type: object
+                    description: |
+                      One-time cleanup of the retained discovery configs of OT IDs this bus never
+                      carried (`POST /v2/discovery/cleanup`, TASK-3582).
+                    properties:
+                      active:
+                        type: boolean
+                        description: True while the cleanup walks the OT IDs (one OT ID per drip tick).
+                      done:
+                        type: boolean
+                        description: The marker file `/disc-cleanup.done` exists, so the automatic run does not start again.
+                      ids:
+                        type: integer
+                        format: uint16
+                        description: OT IDs cleaned by the current or last run since boot.
+                      topics:
+                        type: integer
+                        format: uint16
+                        description: Retained config topics emptied by the current or last run since boot.
                   settings:
                     type: object
                     properties:
@@ -2163,6 +2183,11 @@ paths:
                   pending_ids: 0
                   verify_runs: 4
                   republish_triggered: 0
+                cleanup:
+                  active: false
+                  done: true
+                  ids: 31
+                  topics: 74
                 settings:
                   auto_verify: true
         '405':
@@ -2177,7 +2202,7 @@ paths:
         Opens a subscription window of up to 15 seconds on `<haprefix>/+/<nodeId>/#`
         and counts retained discovery configs seen against
         `state.discovery.iPublishedTopicCount`. When a run that was not aborted
-        finds configs missing, the firmware calls `markAllMQTTConfigPending()`
+        finds configs missing, the firmware calls `markSeenMQTTConfigPending()`
         and the drip re-announces every discovery config, not only the missing
         ones. See ADR-062 for the full mechanism.
 
@@ -2254,6 +2279,45 @@ paths:
                     error:
                       status: 503
                       message: "Verification start refused (see telnet log)"
+
+  /v2/discovery/cleanup:
+    post:
+      tags:
+        - Discovery
+      summary: Remove the retained discovery configs of OT IDs never seen on this bus
+      description: |
+        Sends a zero-byte retained publish to every discovery topic (sensors and binary
+        sensors, in the topology in use) of each real OT ID that this bus never carried a
+        value for, one OT ID per drip tick and only while no discovery publish is pending.
+        Firmware before 2.0.0-beta.671 re-announced every table row (daily heal, explicit
+        republish), so Home Assistant shows entities that never get a state.
+
+        OT ID 0 (climate) and 27 (outside temperature) are never removed. An ID that shows
+        up on the bus later is announced again by just-in-time discovery (ADR-100). The same
+        cleanup runs once by itself: one hour after boot when a bus map was read from
+        `/ot-thermo.json` or `/ot-boiler.json`, else after 24 hours; the marker file
+        `/disc-cleanup.done` stops a second automatic run. Progress is in `GET /v2/discovery`
+        under `cleanup`.
+      operationId: cleanupDiscovery
+      security:
+        - basicAuth: []
+      responses:
+        '202':
+          description: Cleanup started
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: cleanup_started
+        '405':
+          $ref: '#/components/responses/MethodNotAllowedJson'
+        '409':
+          description: A cleanup is already running
+        '503':
+          description: MQTT is disabled or not connected
 
   /v2/discovery/republish:
     post:

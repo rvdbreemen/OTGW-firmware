@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.0-beta.671
+**  Version  : v2.0.0-beta.673
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -2016,10 +2016,11 @@ static void handleDiscovery(const char words[][API_WORD_LEN], uint8_t wc, HTTPMe
   // GET /api/v2/discovery — status dump
   if (wc == 4 || (wc == 5 && words[4][0] == '\0')) {
     if (method != HTTP_GET) { sendApiMethodNotAllowed(F("GET")); return; }
-    char msg[384];
+    char msg[512];
     snprintf_P(msg, sizeof(msg),
       PSTR("{\"verification\":{\"active\":%s,\"last_epoch\":%lu,\"last_missing\":%u,\"last_orphan\":%u,\"last_outcome\":\"%S\"},"
            "\"counters\":{\"published_topics\":%lu,\"pending_ids\":%u,\"verify_runs\":%lu,\"republish_triggered\":%lu},"
+           "\"cleanup\":{\"active\":%s,\"done\":%s,\"ids\":%u,\"topics\":%u},"
            "\"settings\":{\"auto_verify\":%s}}"),
       isDiscoveryVerificationActive() ? "true" : "false",
       (unsigned long)state.discovery.iLastVerifyEpoch,
@@ -2030,6 +2031,10 @@ static void handleDiscovery(const char words[][API_WORD_LEN], uint8_t wc, HTTPMe
       (unsigned)countPendingDiscoveryIds(),
       (unsigned long)state.discovery.iVerifyRunCount,
       (unsigned long)state.discovery.iRepublishTriggeredCount,
+      isOrphanDiscoveryCleanupActive() ? "true" : "false",   // TASK-3582
+      orphanCleanupDoneMarker() ? "true" : "false",
+      (unsigned)orphanCleanupRemovedIds(),
+      (unsigned)orphanCleanupRemovedTopics(),
       settings.mqtt.bDiscoveryAutoVerify ? "true" : "false");
     sendCorsOriginHeader();
     webSend(200, F("application/json"), msg);
@@ -2050,6 +2055,18 @@ static void handleDiscovery(const char words[][API_WORD_LEN], uint8_t wc, HTTPMe
       (unsigned long)state.discovery.iPublishedTopicCount);
     sendCorsOriginHeader();
     webSend(202, F("application/json"), msg);
+    return;
+  }
+
+  // POST /api/v2/discovery/cleanup: TASK-3582 (1.x TASK-3577): remove the retained configs of OT IDs
+  // never seen on this bus (zero-byte retained, one OT ID per drip tick). Also runs once by itself.
+  if (wc > 4 && strcmp_P(words[4], PSTR("cleanup")) == 0) {
+    if (method != HTTP_POST) { sendApiMethodNotAllowed(F("POST")); return; }
+    if (!state.mqtt.bConnected) { sendApiError(503, F("MQTT not connected")); return; }
+    if (isOrphanDiscoveryCleanupActive()) { sendApiError(409, F("Cleanup already active")); return; }
+    if (!startOrphanDiscoveryCleanup(true)) { sendApiError(503, F("Cleanup start refused")); return; }
+    sendCorsOriginHeader();
+    webSend(202, F("application/json"), F("{\"status\":\"cleanup_started\"}"));
     return;
   }
 

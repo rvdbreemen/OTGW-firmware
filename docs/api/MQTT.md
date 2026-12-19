@@ -1319,7 +1319,9 @@ Since 2.0.0 (ADR-100) per-MsgID configs are JIT by default. The paths below queu
 
 4. **Manual force**: `POST /api/v2/otgw/discovery`, `POST /api/v2/discovery/republish` (60-second cooldown) or the `F` key on the telnet debug console. All three call `markAllMQTTConfigPending()`. It marks every ID that has a discovery table entry, seen on the bus or not, plus the non-OT set. The drip re-publishes them over the following minutes.
 
-5. **Daily re-announce** (ADR-170): once a day the firmware calls `markAllMQTTConfigPending()` on its own. See [Daily discovery re-announce](#daily-discovery-re-announce-adr-170).
+5. **Daily re-announce** (ADR-170): once a day the firmware calls `markSeenMQTTConfigPending()` on its own. It marks only the real OT IDs that carried a value on this bus (TASK-3579), plus the non-OT set. See [Daily discovery re-announce](#daily-discovery-re-announce-adr-170).
+
+6. **One-time orphan cleanup** (TASK-3582, 2.x port of 1.x TASK-3577, GH #711): configs that older firmware left retained for OT IDs this bus never carried are emptied with a zero-byte retained publish, one OT ID per drip tick, only on a tick with no discovery publish pending. OT ID 0 and 27 are never removed. It runs once by itself, one hour after boot when a bus map was read from `/ot-thermo.json` or `/ot-boiler.json` (else after 24 hours; marker file `/disc-cleanup.done`), and on demand through `POST /api/v2/discovery/cleanup`. An ID seen later is announced again by JIT discovery (item 2).
 
 The `loopMQTTDiscovery()` drip publishes one pending ID per tick: every 2 seconds, or every 10 seconds under heap pressure. It takes the lowest pending ID first. One ID can carry several configs. The drip skips its tick during a Status-frame burst and the cooldown after it.
 

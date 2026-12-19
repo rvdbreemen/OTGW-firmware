@@ -7,7 +7,7 @@ status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-19T09:17:16Z'
-updated_date: '2026-12-19T15:35:01Z'
+updated_date: '2026-12-19T19:34:11Z'
 labels:
   - github
   - port-1x
@@ -34,4 +34,6 @@ GH #715 A applies to dev on PIC boards: queryOTGWgatewaymode(), queryNextPICsett
 
 <!-- SECTION:NOTES:BEGIN -->
 Red/green 2026-12-19 15:00, WSL python3, single file, temp worktree detached at the fix commit; red = src/OTGW-firmware restored from the parent commit (git checkout <fix>^ -- src/OTGW-firmware) with the fix commit's own tests; green = src restored from the fix commit. d802dfaed tests/test_pr_polling_stream_guard.py (guard reads connected clients of the enabled port, PR=M poll, settings cycle, PR=E): red Ran 4 FAILED (failures=3, errors=1); green Ran 4 OK. Bench AC3 open. Code landed on origin/dev, only the bench AC waits: the field proves it (In Review per Robert rule 17 Dec 08:45).
+
+Decision Robert, interactive 20:33 2026-12-19, on the open question whether the PR=D/E return-water poll (pollPicReturnSensor, TASK-1314) should also pause while a client holds port 25238: "9. Nee". So it is not guarded; the 2.x port of #715 A pauses only the gateway-mode query, the PIC temperature sensor poll and the PIC settings readout.
 <!-- SECTION:NOTES:END -->

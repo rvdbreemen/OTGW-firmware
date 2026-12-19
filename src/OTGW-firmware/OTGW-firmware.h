@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.h
-**  Version  : v2.0.0-beta.671
+**  Version  : v2.0.0-beta.673
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -288,6 +288,11 @@ void setMQTTConfigPending(const uint8_t MSGid);
 void requeueMQTTConfigIfDone(const uint8_t MSGid);   // TASK-3581
 void markAllMQTTConfigPending();
 void markSeenMQTTConfigPending();
+bool startOrphanDiscoveryCleanup(bool manual);   // TASK-3582 (1.x TASK-3577): remove retained configs of never-seen OT IDs
+bool isOrphanDiscoveryCleanupActive();
+uint16_t orphanCleanupRemovedTopics();
+uint16_t orphanCleanupRemovedIds();
+bool orphanCleanupDoneMarker();
 const char *messageIDToString(OTLibMessageID message_id);
 // Result of addCommandToQueue (TASK-1569): Queued = new entry, Replaced = same command updated and moved to the back,
 // Sent = OT-Direct board handled it at once, Dropped = not queued (refused, invalid, queue full or busy).
@@ -344,6 +349,7 @@ void recordValueSource(uint8_t id, uint8_t src);           // TASK-1965: which f
 const char* valueSourceName(uint8_t id);                   // PSTR: none / boiler / gateway / thermostat / summary / replay
 void publishBoilerUnsupportedMsgids();    // MQTT retained CSV ("14W,16W,24R,...")
 uint8_t publishOtSupportMsgidLists(uint8_t lists);   // TASK-3000: boiler/supported_msgids, thermostat/sent_msgids; returns the lists done
+bool otSupportMapLoadedAtBoot();               // TASK-3582: a current-format bus-map file was read at boot
 void loadOtSupportFiles();                 // read /ot-thermo.json and /ot-boiler.json at boot
 void saveOtSupportFilesIfDirty();          // 15-min debounced atomic write
 void saveOtSupportFilesForced();           // TASK-1286: write both now (filesystem update write-back)

@@ -4053,10 +4053,15 @@ uint8_t clearTopologyDiscoveryForOTId(uint8_t otId,
                                       bool staleIsLegacy,
                                       const char *haPrefix,
                                       const char *nodeId,
-                                      bool separateSources)
+                                      bool separateSources,
+                                      bool *ok)
 {
   uint8_t cleared = 0;
   char topic[STREAM_TOPIC_MAX];
+  // TASK-3582: a failed empty publish clears *ok, so the orphan cleanup retries the ID. The TASK-648
+  // migration passes no flag and keeps its move-on behaviour.
+  if (ok) *ok = true;
+  auto emitEmpty = [&](const char *t) { if (publishEmptyRetained(t)) cleared++; else if (ok) *ok = false; };
 
   // --- Sensors ---
   const uint16_t sStart = readSensorIndex(otId);
@@ -4093,16 +4098,16 @@ uint8_t clearTopologyDiscoveryForOTId(uint8_t otId,
           if (separateSources) {
             if (buildSensorDiscoveryTopic(topic, sizeof(topic),
                   haPrefix, nodeId, cfg.label, "thermostat", nullptr))
-              if (publishEmptyRetained(topic)) cleared++;
+              emitEmpty(topic);
             if (buildSensorDiscoveryTopic(topic, sizeof(topic),
                   haPrefix, nodeId, cfg.label, "boiler", nullptr))
-              if (publishEmptyRetained(topic)) cleared++;
+              emitEmpty(topic);
           }
           // No base entry for source-variant rows.
         } else {
           if (buildSensorDiscoveryTopic(topic, sizeof(topic),
                 haPrefix, nodeId, cfg.label, nullptr, nullptr))
-            if (publishEmptyRetained(topic)) cleared++;
+            emitEmpty(topic);
         }
       } else {
         // Old scheme: modern — <device>_<label> for each device that was used.
@@ -4112,16 +4117,16 @@ uint8_t clearTopologyDiscoveryForOTId(uint8_t otId,
             if (separateSources) {
               if (buildSensorDiscoveryTopic(topic, sizeof(topic),
                     haPrefix, nodeId, cfg.label, "thermostat", devSeg))
-                if (publishEmptyRetained(topic)) cleared++;
+                emitEmpty(topic);
               if (buildSensorDiscoveryTopic(topic, sizeof(topic),
                     haPrefix, nodeId, cfg.label, "boiler", devSeg))
-                if (publishEmptyRetained(topic)) cleared++;
+                emitEmpty(topic);
             }
             // No base entry for source-variant rows in modern mode either.
           } else {
             if (buildSensorDiscoveryTopic(topic, sizeof(topic),
                   haPrefix, nodeId, cfg.label, nullptr, devSeg))
-              if (publishEmptyRetained(topic)) cleared++;
+              emitEmpty(topic);
           }
         }
       }
@@ -4159,13 +4164,13 @@ uint8_t clearTopologyDiscoveryForOTId(uint8_t otId,
       if (staleIsLegacy) {
         if (buildBinSensorDiscoveryTopic(topic, sizeof(topic),
               haPrefix, nodeId, cfg.label, nullptr))
-          if (publishEmptyRetained(topic)) cleared++;
+          emitEmpty(topic);
       } else {
         for (uint8_t d = 0; d < devCount; d++) {
           const char *devSeg = topoDeviceName(devices[d]);
           if (buildBinSensorDiscoveryTopic(topic, sizeof(topic),
                 haPrefix, nodeId, cfg.label, devSeg))
-            if (publishEmptyRetained(topic)) cleared++;
+            emitEmpty(topic);
         }
       }
       feedWatchDog();
@@ -4181,7 +4186,7 @@ uint8_t clearTopologyDiscoveryForOTId(uint8_t otId,
           const char *devSeg = topoDeviceName(devices[d]);
           if (buildBinSensorDiscoveryTopic(topic, sizeof(topic),
                 haPrefix, nodeId, cfg.label, devSeg))
-            if (publishEmptyRetained(topic)) cleared++;
+            emitEmpty(topic);
         }
         feedWatchDog();
       }
