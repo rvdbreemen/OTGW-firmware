@@ -23,6 +23,7 @@ import argparse
 import io
 import json
 import re
+import shutil
 import subprocess
 import sys
 from collections import defaultdict
@@ -3291,6 +3292,20 @@ class WorkspaceEvaluator:
 
     # ===== VERSION CONTROL =====
     
+    def check_host_cxx_tests(self):
+        """TASK-3538: say, on every run, whether the host C++ tests can run on this machine. Without g++ or
+        clang++ in PATH the tests that need one skip themselves and a green test run is not C++ coverage;
+        INFO results are not printed by default, so this prints its own line."""
+        found = shutil.which("g++") or shutil.which("clang++")
+        if found:
+            msg = f"Host C++ tests: a compiler is in PATH ({Path(found).name}); they run"
+        else:
+            msg = ("Host C++ tests: no g++ or clang++ in PATH, so tests that need one SKIP on this machine and a "
+                   "green run is not C++ coverage (python scripts/run_tests.py lists them; WSL route: "
+                   "docs/guides/test-runner.md)")
+        print(f"{Colors.OKCYAN}{msg}{Colors.ENDC}")
+        self.add_result(EvaluationResult("Tests", "Host C++ tests", "INFO", msg))
+
     def check_version_info(self):
         """Check version information"""
         print(f"\n{Colors.BOLD}{Colors.OKBLUE}=== Version Information ==={Colors.ENDC}")
@@ -3991,6 +4006,7 @@ class WorkspaceEvaluator:
         self.check_code_structure()
         self.check_build_system()
         self.check_version_info()
+        self.check_host_cxx_tests()                   # TASK-3538
         self.check_progmem_compliance()
         self.check_no_arduinojson()
         self.check_binary_safe_compare()

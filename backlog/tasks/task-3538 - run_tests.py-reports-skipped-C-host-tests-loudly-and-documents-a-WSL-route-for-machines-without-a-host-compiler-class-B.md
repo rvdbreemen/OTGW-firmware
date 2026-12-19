@@ -3,9 +3,11 @@ id: TASK-3538
 title: >-
   run_tests.py reports skipped C++ host tests loudly and documents a WSL route
   for machines without a host compiler (class B)
-status: To Do
-assignee: []
+status: In Progress
+assignee:
+  - '@claude'
 created_date: '2026-12-18T05:11:22Z'
+updated_date: '2026-12-19T16:37:24Z'
 labels:
   - tests
   - tooling
@@ -23,7 +25,7 @@ Found 2026-12-18 while working on TASK-3537: this Windows laptop has no host C++
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 run_tests.py prints a loud summary line naming every test file that skipped for lack of a host C++ compiler
+- [x] #1 run_tests.py prints a loud summary line naming every test file that skipped for lack of a host C++ compiler
 - [ ] #2 A documented route (WSL or other) in docs/guides runs the C++ host tests on a machine without a native compiler, with the exact command and a verified run
-- [ ] #3 evaluate.py --quick states when C++ host tests were skipped
+- [x] #3 evaluate.py --quick states when C++ host tests were skipped
 <!-- AC:END -->

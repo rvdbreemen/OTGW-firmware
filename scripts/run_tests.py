@@ -21,6 +21,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from pathlib import Path
 
@@ -28,6 +29,11 @@ ROOT = Path(__file__).resolve().parent.parent
 TESTS = ROOT / "tests"
 WEBUI = TESTS / "webui"
 HOST = ROOT / "test" / "host"   # compiled with MSVC through vswhere: Windows only
+# TASK-3538: scripts/skiplog/sitecustomize.py logs the reason of every unittest skip, so the runner can count
+# skipped tests and name those skipped for lack of a host C++ compiler.
+SKIPLOG_DIR = ROOT / "scripts" / "skiplog"
+COMPILER_SKIP_RE = re.compile(r"compiler|g\+\+|clang|\bcl\b|msvc", re.I)
+SKIP_LIST_MAX = 60
 
 # Files that must not run inside the parallel pool; they run serially after it.
 # Fill in with a reason when a file proves to collide in parallel (see the doc).
@@ -81,9 +87,12 @@ def kill_tree(proc):
         pass
 
 
-def run_one(cmd, timeout):
-    """Run cmd; return (rc or None on timeout, output, seconds)."""
+def run_one(cmd, timeout, skiplog=None):
+    """Run cmd; return (rc or None on timeout, output, seconds). skiplog: a file that collects skip reasons."""
     env = dict(os.environ, PYTHONUTF8="1", PYTHONIOENCODING="utf-8", PYTHONUNBUFFERED="1")
+    if skiplog:
+        env["OTGW_SKIPLOG"] = str(skiplog)
+        env["PYTHONPATH"] = str(SKIPLOG_DIR) + (os.pathsep + env["PYTHONPATH"] if env.get("PYTHONPATH") else "")
     t0 = time.time()
     proc = subprocess.Popen(cmd, cwd=str(ROOT), env=env, stdin=subprocess.DEVNULL,
                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
@@ -124,6 +133,44 @@ def classify_node(rc, out):
     if rc == 0 and re.search(r"(ℹ|#)\s*fail 0", out):
         return "PASS"
     return "FAILED"
+
+
+def read_skips(path):
+    """Skip reasons logged by scripts/skiplog/sitecustomize.py for one test file (one per skipped test)."""
+    try:
+        with open(path, encoding="utf-8", errors="replace") as fh:
+            return [ln.rstrip("\n") for ln in fh if ln.strip()]
+    except OSError:
+        return []
+
+
+def is_compiler_skip(reason):
+    return bool(COMPILER_SKIP_RE.search(reason))
+
+
+def skip_report(skips, require_cxx, rel):
+    """(lines to print, exit code contribution) for the skipped-tests part of the summary.
+    skips: {test path: [reason, ...]}. Never silent (TASK-3538): one line also when nothing was skipped."""
+    total = sum(len(v) for v in skips.values())
+    cxx = {t: [r for r in v if is_compiler_skip(r)] for t, v in skips.items()}
+    cxx = {t: v for t, v in cxx.items() if v}
+    n_cxx = sum(len(v) for v in cxx.values())
+    lines = []
+    if not n_cxx:
+        lines.append(f"host C++ tests: 0 skipped for lack of a compiler  (all skipped tests: {total})")
+        return lines, 0
+    lines.append("")
+    lines.append(f"!! HOST C++ TESTS SKIPPED: {n_cxx} tests in {len(cxx)} files had no host C++ compiler.")
+    lines.append("!! A green run here does NOT prove them. Run them with g++/clang++ or in WSL "
+                 "(docs/guides/test-runner.md, section 'No host C++ compiler').")
+    for t, v in sorted(cxx.items(), key=lambda kv: rel(kv[0]))[:SKIP_LIST_MAX]:
+        lines.append(f"!!   {rel(t)}  ({len(v)})")
+    if len(cxx) > SKIP_LIST_MAX:
+        lines.append(f"!!   (+{len(cxx) - SKIP_LIST_MAX} more files)")
+    if require_cxx:
+        lines.append(f"FAIL: --require-cxx given and {n_cxx} tests were skipped for lack of a compiler")
+        return lines, 1
+    return lines, 0
 
 
 def detail_py(out):
@@ -195,6 +242,10 @@ def main():
     ap.add_argument("--host-gxx", action="store_true",
                     help="also run the test/host harnesses on a non-Windows host with g++/clang++ (TASK-3020)")
     ap.add_argument("--list", action="store_true", help="print the selection, do not run")
+    ap.add_argument("--require-cxx", action="store_true",
+                    help="exit 1 when any test was skipped for lack of a host C++ compiler "
+                         "(also OTGW_REQUIRE_CXX=1) (TASK-3538)")
+    ap.add_argument("--tests-dir", default=None, help=argparse.SUPPRESS)   # fixture directory for the runner's own test
     ap.add_argument("pattern", nargs="*", help="optional substrings to restrict test file names")
     a = ap.parse_args()
 
@@ -205,7 +256,10 @@ def main():
     if not a.list:
         submodule_check.check(ROOT, submodule_check.BUILD, {"other-projects": submodule_check.SUBMODULES["other-projects"]})
 
-    py_tests = sorted(TESTS.glob("test_*.py"))
+    tests_dir = Path(a.tests_dir).resolve() if a.tests_dir else TESTS
+    py_tests = sorted(tests_dir.glob("test_*.py"))
+    if a.no_host or a.tests_dir:
+        a.no_host = True
     if not a.no_host:
         # TASK-3020: the test/host harnesses build with g++/clang++ too (host_cxx_build); on a non-Windows host they
         # run with --host-gxx or OTGW_HOST_GXX=1 until the NAS run is green for all of them, then this becomes default.
@@ -251,18 +305,37 @@ def main():
     pool_jobs = [j for j in jobs if j[1].name not in SERIAL_ONLY]
     serial_jobs = [j for j in jobs if j[1].name in SERIAL_ONLY]
     results = []
+    skips = {}
+
+    def rel(t):
+        try:
+            return Path(t).relative_to(ROOT).as_posix()
+        except ValueError:
+            return str(t)
 
     def work(job):
         kind, t = job
         cmd = ([sys.executable, str(t)] if kind == "py"
                else ["node", "--test", str(t)])
-        rc, out, secs = run_one(cmd, max(a.timeout, MIN_TIMEOUT.get(t.name, 0)))
+        fd, logpath = tempfile.mkstemp(prefix="otgw-skiplog-", suffix=".txt")
+        os.close(fd)
+        try:
+            rc, out, secs = run_one(cmd, max(a.timeout, MIN_TIMEOUT.get(t.name, 0)),
+                                    skiplog=logpath if kind == "py" else None)
+            reasons = read_skips(logpath) if kind == "py" else []
+        finally:
+            try:
+                os.unlink(logpath)
+            except OSError:
+                pass
+        if reasons:
+            skips[t] = reasons
         status = classify_py(rc, out) if kind == "py" else classify_node(rc, out)
         return t, status, secs, out, (detail_py(out) if kind == "py" else "")
 
     def report(r):
         t, status, secs, _, det = r
-        print(f"{status:<8} {secs:7.1f}s  {t.relative_to(ROOT).as_posix()}"
+        print(f"{status:<8} {secs:7.1f}s  {rel(t)}"
               + (f"  ({det})" if det else ""), flush=True)
         results.append(r)
 
@@ -276,15 +349,18 @@ def main():
 
     bad = [r for r in results if r[1] in ("FAILED", "TIMEOUT")]
     for t, status, secs, out, _ in sorted(bad, key=lambda r: r[0].name):
-        print(f"\n===== {status}: {t.relative_to(ROOT).as_posix()} (last 40 lines) =====")
+        print(f"\n===== {status}: {rel(t)} (last 40 lines) =====")
         print("\n".join(out.splitlines()[-40:]))
         if status == "TIMEOUT":
             # TASK-1853: a cut-off run has no verdict; a FAIL line above may be a mutant's intended failure.
             print(f"INCOMPLETE: cut off after {secs:.0f} s before the test printed its verdict")
     n = lambda s: sum(1 for r in results if r[1] == s)
     print(f"\nfiles: {len(results)}  passed: {n('PASS')}  failed: {n('FAILED')}  "
-          f"timeout: {n('TIMEOUT')}  skipped: {n('SKIP')}  total time: {total:.1f}s  (-j {a.jobs})")
-    return 1 if bad else 0
+          f"timeout: {n('TIMEOUT')}  skipped files: {n('SKIP')}  "
+          f"skipped tests: {sum(len(v) for v in skips.values())}  total time: {total:.1f}s  (-j {a.jobs})")
+    lines, skip_rc = skip_report(skips, a.require_cxx or os.environ.get("OTGW_REQUIRE_CXX") == "1", rel)
+    print("\n".join(lines))
+    return 1 if (bad or skip_rc) else 0
 
 
 def shutil_which(name):
