@@ -49,13 +49,15 @@ Running beta.504 or older? Do the one-time USB step first (flash_otgw --migrate)
 
 ## Task ids in the range that are not in the lines above
 
-- TASK-3513: comment fixes only, no behaviour change.
-- TASK-3514 and TASK-3517: convergence test for the self-tune, tests only.
-- TASK-3509 and TASK-3515: step-size simulation of the self-tune, test harness only (TASK-3515 and TASK-3516 were renumbered to TASK-3517 and TASK-3518 in the merge).
-- TASK-3529: bench script `efuse_check.py` that compares the eFuse summary with device info; a tool, not firmware behaviour.
-- TASK-3538: the test environment note that rides with TASK-3537 (no host compiler on one machine, tests run in WSL).
-- TASK-3221, TASK-3445, TASK-3582 and TASK-3583: named in the TASK-3584 commit text only; the port tasks 3582 and 3583 have no change on dev in this range.
-- Commits that only touch notes, task files, tests or decision records fall outside the path filter used for the cross-check and are not listed.
+Cross-check: every TASK id in `git log v2.0.0-beta.642..origin/dev` (74 ids at origin/dev 0a10a83bb) is either in a line above or named here with its reason.
+
+- **No behaviour change, code or tests only:** TASK-3513 (comments), TASK-3514 and TASK-3517 (self-tune convergence test), TASK-3509 and TASK-3515 (step-size simulation), TASK-3530 and TASK-3572 (host tests for the DIYLESS board), TASK-3529 (bench script `efuse_check.py`), TASK-3538 (test environment note that rides with TASK-3537).
+- **Task files, notes, closures and documents only, no firmware change:** TASK-1740, TASK-3215 and TASK-3482 (acceptance criteria split into a 60 minute bench run and a field row), TASK-1984, TASK-2002, TASK-3170, TASK-3291, TASK-3388, TASK-3450 (note; its code shipped in an earlier beta), TASK-3483, TASK-3499 (control run recorded on beta.642), TASK-3500, TASK-3507, TASK-3510, TASK-3511, TASK-3512 (VTherm 13.0 addendum), TASK-3519 (Greek comparison page on the OTGW site), TASK-3526 (note on the field test request), TASK-3534 (task for an OpenTherm TX spike), TASK-3567 (closed as superseded), TASK-3574 (SAT spec paragraph follows the code), TASK-3575 (draft SAT question), TASK-3588 (dashboard task file).
+- **1.x line only, shipped in v1.8.0-beta.1, task files on dev:** TASK-3222, TASK-3444, TASK-3474, TASK-3475, TASK-3476, TASK-3477, TASK-3577; TASK-3478 (skip note). The 2.x ports have their own lines above (TASK-3578 to TASK-3584).
+- **New or follow-up tasks, nothing built yet:** TASK-3522 (OpenTherm timing statistics), TASK-3536 (see Known issues), TASK-3560 (OT-Direct discovery mode, decision accepted, code not on dev), TASK-3561 and TASK-3562 (follow-ups of TASK-3537), TASK-3569 (see Known issues), TASK-3571 (OT-Direct master-mode override, decision text only).
+- TASK-3516: named in the subject of the self-tune confidence commit, which was renumbered to TASK-3518 (the id TASK-3516 belongs to another task, the upload schedule, which has no commit on dev in this range).
+- TASK-3221, TASK-3445, TASK-3582 and TASK-3583 are named in the TASK-3584 commit text only; no change on dev in this range.
+- Commits outside `src/`, `scripts/`, `build.py` and `platformio.ini` change notes, task files, tests or decision records, and every TASK id in them is in the lists above.
 
 ## Good to know: Home Assistant names for hot water
 
@@ -72,4 +74,7 @@ Running beta.504 or older? Do the one-time USB step first (flash_otgw --migrate)
 
 - On a unit without extra memory, two web pages open at the same time plus other requests can bring the memory low for a moment; the unit recovered by itself in our test.
 - A board without extra memory can answer HTTP 503 for about half of a burst of requests although it reported it could take 4 at once (TASK-3506, open).
+- **OT-Direct, gateway mode:** a thermostat that never asks for or writes the hot water setpoint (ID 56) or the maximum flow setpoint (ID 57) and leaves no free slot never passes SW= or SH= to the boiler. One tester reported this; nothing is decided or released yet (TASK-3569).
+- **OT-Direct, gateway mode:** Data-IDs that the thermostat never asks, such as ID 18 (water pressure) and ID 26, can stay empty although they show in master mode. One tester reported this; the discovery mode that would ask for them is decided but not built (TASK-3560).
+- **OT-Direct:** a reply on the slave line can be dropped when the loop runs within 500 microseconds of sending it. Found by code review, not seen in the field, and how often it can happen is not measured (TASK-3536).
 - The known issues of beta.642 stay open, see its notes.

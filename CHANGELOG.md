@@ -31,11 +31,17 @@ Everything on dev after the public beta.642, up to the dev banner beta.671 (buil
 - A PS=1 summary field outside the f8.8 range is rejected instead of overrunning a buffer (TASK-3114).
 
 ### Internal
-- No change in behaviour: TASK-3513 (comments), TASK-3514 and TASK-3517 (self-tune convergence test), TASK-3509 and TASK-3515 (step-size simulation), TASK-3529 (eFuse check script), TASK-3538 (test environment note).
+- No change in behaviour, code or tests: TASK-3513, TASK-3514, TASK-3517, TASK-3509, TASK-3515, TASK-3529, TASK-3530, TASK-3538, TASK-3572.
+- Task files, notes, closures and documents only: TASK-1740, TASK-3215, TASK-3482, TASK-1984, TASK-2002, TASK-3170, TASK-3291, TASK-3388, TASK-3450, TASK-3483, TASK-3499, TASK-3500, TASK-3507, TASK-3510, TASK-3511, TASK-3512, TASK-3519, TASK-3526, TASK-3534, TASK-3567, TASK-3574, TASK-3575, TASK-3588.
+- Renumbered: the self-tune confidence commit names TASK-3516, now TASK-3518; TASK-3516 itself (upload schedule) has no commit on dev in this range.
+- 1.x line only (shipped in v1.8.0-beta.1): TASK-3222, TASK-3444, TASK-3474, TASK-3475, TASK-3476, TASK-3477, TASK-3577, TASK-3478.
+- New or follow-up tasks, nothing built yet: TASK-3522, TASK-3536, TASK-3560, TASK-3561, TASK-3562, TASK-3569, TASK-3571.
 
 ### Known issues
 - Nothing in this range was run on a real boiler; the SAT start-up floor has host tests only.
 - The DIYLESS option, the eFuse module detection and the unit start after TASK-3537 are not tried on real hardware yet.
+- A board without extra memory can answer HTTP 503 for about half of a burst of requests although it reported it could take 4 at once (TASK-3506, open).
+- OT-Direct, gateway mode: a thermostat that never asks for or writes ID 56 or ID 57 and leaves no free slot never passes SW= or SH= to the boiler (one tester report, TASK-3569); Data-IDs the thermostat never asks, such as ID 18 and ID 26, can stay empty (TASK-3560); a slave reply can be dropped when the loop runs within 500 microseconds of sending it, found by code review only (TASK-3536).
 
 ## [2.0.0-beta.642] - 2026-12-17
 
