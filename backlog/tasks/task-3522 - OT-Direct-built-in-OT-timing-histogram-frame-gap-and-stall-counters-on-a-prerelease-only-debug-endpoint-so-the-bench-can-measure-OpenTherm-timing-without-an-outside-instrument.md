@@ -7,7 +7,7 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-17T23:05:49Z'
-updated_date: '2026-12-20T19:55:00Z'
+updated_date: '2026-12-20T19:57:00Z'
 labels:
   - enhancement
   - opentherm
@@ -47,4 +47,6 @@ Shared weak spot: onTxTimer is IRAM but calls setActiveState/setIdleState = digi
 Differences = hypotheses to measure: (H1) more work on core 1. Ours: loopTask (doBackgroundTasks: MQTT pump, SAT, telnet, OLED, heap walks per publish and per REST request, restAPI.ino:109-110), async_tcp, plus own tasks pinned to APP_CPU_NUM by platformTaskCreatePinned(): webhook (prio 1, also the weather fetch with HTTPClient, webhook.ino:339), remote telemetry (prio 1, RemoteTelemetryDevice.h:1392), picSerial (PIC boards only, OTGW-Core.ino:946). Core 0: WiFi, lwIP, NimBLE, fswriter (TASK-1989). OT-Thing core 1: loopTask (portal, MQTT, otcontrol, sensors, display) and async_tcp only, and its loop sleeps 1 ms per pass (hwYield vTaskDelay(1), otcontrol.cpp:369-372). Cheap ablation: move webhook and telemetry to core 0 (platformTaskCreatePinnedCore, PLATFORM_CORE_PROTOCOL) for one run.
 
 (H2) GPIO ISR service flag: OT-Thing installs it with ESP_INTR_FLAG_IRAM before otcontrol.begin() (OT-Thing main.cpp:315); we install it with ARDUINO_ISR_FLAG (platform_esp32.h:1358) = 0 because CONFIG_ARDUINO_ISR_IRAM is off (esp32-hal.h:48-54), so our RX interrupt is disabled during flash windows and theirs is not. This affects receive, not the TX bit time that was measured; their handler calls non-IRAM digitalRead/micros/LED write in those windows, which looks like a crash risk rather than a gain (inference, not tested). (H3) framework: ours pinned pioarduino 55.03.35 (Arduino 3.3.5, IDF 5.5.1); OT-Thing builds against a floating 'stable', the version tjfs used is unknown (ask tjfs together with the binary and whether MQTT and web UI were active).
+
+Correction and addition (2026-12-20, same session). (1) H1: on the OTGW32 the remote telemetry task stays dormant without the user-consent flag (no PSRAM), so on that board the extra core-1 task is mainly the webhook task. PSRAM bus contention does not apply to the OTGW32 (no PSRAM); it can on a Classic S3 with PSRAM. (2) H4, instruction cache: the Arduino libs set CONFIG_ESP32S3_INSTRUCTION_CACHE_SIZE 0x4000 (16 KB). onTxTimer calls digitalWrite, which is in flash (ARDUINO_ISR_ATTR is empty because CONFIG_ARDUINO_ISR_IRAM is off, esp32-hal-gpio.c:168), so under load each edge can take an I-cache miss; our image (about 2.3 MB) evicts more than OT-Thing's. That spreads all edges by a few us, while masking produces a tail: the histogram should separate the two. (3) H2 detail: with ESP_INTR_FLAG_IRAM the Arduino attachInterrupt path still runs flash code during a cache-off window (__onPinInterrupt esp32-hal-gpio.c:198, digitalRead :185, micros esp32-hal-misc.c:204), so copying OT-Thing's flag alone risks a 'cache disabled' panic on an RX edge during a flash write.
 <!-- SECTION:NOTES:END -->
