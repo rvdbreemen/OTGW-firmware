@@ -227,6 +227,7 @@ from the file at create time.
    empty `## [Unreleased]` above it, update the link refs at the bottom. This must
    happen BEFORE the tag (memory: CHANGELOG Unreleased rollover).
 4. `python evaluate.py --quick`: 0 failed.
+   Full host sweep, in the test slot: `python scripts/host_cpp_sweep.py`, no FAIL (NEEDS-VS for `test_local_recording_redaction.py` runs natively: `python test/host/test_local_recording_redaction.py`). It runs the `test/host` C++ harnesses one at a time in WSL; `run_tests.py` skips them on a machine without g++ (TASK-3614).
 5. Stage ONLY the bump files, `CHANGELOG.md` and the tracking task file. Never
    `git add -A`: the dev tree carries peer work.
 6. Commit: `chore(release): <semver>-beta.N (TASK-NNN)` (the commit-msg hook needs
