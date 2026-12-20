@@ -217,6 +217,10 @@ static void processPSSummary(const char*, int) {}
 
 // TASK-3234: processOT() stamps each frame with its arrival time (helperStuff.ino) and copies it with strlcpy.
 static const char* getOTLogTimestamp() { return "00:00:00.000000"; }
+// glibc 2.38 and later declare strlcpy(); a plain static definition then clashes. Renamed by macro, so the firmware
+// code in core.inc and this stub still agree and an older libc is unaffected.
+#define strlcpy host_strlcpy
+void serviceDeferredOTlines();   // TASK-3578: called by drainOTFrameQueue() before core.inc defines it
 static size_t strlcpy(char* d, const char* s, size_t n) { size_t l = strlen(s); if (n) { size_t k = l >= n ? n - 1 : l; memcpy(d, s, k); d[k] = 0; } return l; }
 
 // ---- code under test: OTGW-Core.ino and OTDirect.ino, sliced ---------------------

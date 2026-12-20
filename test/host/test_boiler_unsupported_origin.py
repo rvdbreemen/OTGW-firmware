@@ -99,7 +99,15 @@ CORE_SLICES = [
     (CORE, r"^static void printAndPublishOTframe\(\);", r"^static void printAndPublishOTframe\(\);", True),
     (CORE, r"^static void flushDelayedOTframe\(\)\s*\{", None, True),
     (CORE, r"^static void printAndPublishOTframe\(\)\s*\{", None, True),
+    # TASK-3578: lines parked behind a held T/B; processOT() calls deferOTline() and drainOTFrameQueue() calls
+    # serviceDeferredOTlines(). Optional, an older revision has no park.
+    (CORE, r"^#define OT_DEFER_LINES ", r"^static void processOTnonFrameLine\(const char \*buf, int len, bool replayed\);", True),
+    (CORE, r"^static bool heldFrameAwaitsPair\(\)", None, True),
+    (CORE, r"^static bool deferOTline\(", None, True),
+    (CORE, r"^static void drainDeferredOTlines\(\)", None, True),
+    (CORE, r"^void serviceDeferredOTlines\(\)", None, True),
     (CORE, r"^void processOT\(const char \*buf, int len, bool suppressOutput", None),
+    (CORE, r"^static void processOTnonFrameLine\(const char \*buf, int len, bool replayed\)\s*\{", None, True),
 ]
 OTD_SLICES = [
     (OTD_TYPES, r"^enum OTDirectMode\b", None),
