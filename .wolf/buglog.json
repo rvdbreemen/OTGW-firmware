@@ -4388,5 +4388,25 @@
     "related_bugs": [],
     "occurrences": 1,
     "last_seen": "2026-12-20T14:50:00+01:00"
+  },
+  {
+    "id": "bug-8677",
+    "timestamp": "2026-12-20T16:35:00+01:00",
+    "error_message": "tests/test_location_chain_3341.py: 8 errors, host compile C2660 'remoteTelemetryReadStatus': function does not take 4 arguments",
+    "file": "tests/test_location_chain_3341.py",
+    "root_cause": "TASK-3615 added an optional 4th parameter (bool *reuse) to remoteTelemetryReadStatus and passes it from the real remoteTelemetryLocSyncSend. Host harnesses that compile the real LocSyncSend carry their own scripted ReadStatus stub with the old 3-argument signature. test_location_chain_3341 arrived with the rebase after the first area run, so the pre-rebase area run could not see it. Same family as bug-8676: a harness or pin that copies a signature or call text breaks silently when the real function changes.",
+    "fix": "Stub signature gets bool* = nullptr (8 passed). Rule: re-run the full grep -l area after every rebase that brings new tests, before the push request; grep tests for stubs of every function whose signature changes (static int <name>( in tests/*.py).",
+    "tags": [
+      "host-harness",
+      "stub-signature",
+      "rebase",
+      "area-tests",
+      "telemetry"
+    ],
+    "related_bugs": [
+      "bug-8676"
+    ],
+    "occurrences": 1,
+    "last_seen": "2026-12-20T16:35:00+01:00"
   }
 ]

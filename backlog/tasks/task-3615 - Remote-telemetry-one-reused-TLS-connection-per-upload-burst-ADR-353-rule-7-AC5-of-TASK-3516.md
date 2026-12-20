@@ -3,11 +3,11 @@ id: TASK-3615
 title: >-
   Remote telemetry: one reused TLS connection per upload burst (ADR-353 rule 7,
   AC5 of TASK-3516)
-status: In Progress
+status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-20T13:24:25Z'
-updated_date: '2026-12-20T14:59:23Z'
+updated_date: '2026-12-20T15:33:56Z'
 labels:
   - telemetry
   - firmware
@@ -27,10 +27,10 @@ TASK-3516 landed the scheduled catch-up tokens (burst B = 5 records at least 300
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 host test: a burst of up to 5 records uses one connection (one connect and one TLS handshake counted by a connection model), red on the current code (5 connects), green on the change
-- [ ] #2 the connection is closed after the burst, at the first failure (the burst ends and returns to the backoff ladder), when the heap gate refuses, or when restInFlightNow() reports a waiting REST request; host test for each end
-- [ ] #3 the scheduled token rules of TASK-3516 stay green unchanged (tests/test_remote_telemetry_tokens.py: 24.00 a minute, burst at most 5, at most 28 per 60 s), and the internal RAM floor of TASK-3001 holds while the connection is kept open between records of a burst
-- [ ] #4 logins per burst counted: zero extra logins while the token is valid; the refusal, cursor and duplicate rules (TASK-3363) unchanged, existing remote telemetry tests green
+- [x] #1 host test: a burst of up to 5 records uses one connection (one connect and one TLS handshake counted by a connection model), red on the current code (5 connects), green on the change
+- [x] #2 the connection is closed after the burst, at the first failure (the burst ends and returns to the backoff ladder), when the heap gate refuses, or when restInFlightNow() reports a waiting REST request; host test for each end
+- [x] #3 the scheduled token rules of TASK-3516 stay green unchanged (tests/test_remote_telemetry_tokens.py: 24.00 a minute, burst at most 5, at most 28 per 60 s), and the internal RAM floor of TASK-3001 holds while the connection is kept open between records of a burst
+- [x] #4 logins per burst counted: zero extra logins while the token is valid; the refusal, cursor and duplicate rules (TASK-3363) unchanged, existing remote telemetry tests green
 - [ ] #5 bench through the coordinator: the bench-tester forces an outage on a PSRAM unit and records connects per burst and the drain rate after recovery (telnet seq/HTTP lines); when the bench cannot run it, a remote telemetry field row after the beta per the 2026-12-16 rule
 <!-- AC:END -->
 
@@ -66,4 +66,6 @@ Open source: none needed, project-specific glue on the existing esp-tls wrapper.
 
 <!-- SECTION:NOTES:BEGIN -->
 Implemented (otgw-dev-2, 2026-12-20): remoteTelemetrySendBurst() sends a burst on one local RemoteTelemetryTls; ReadStatus reports reuse (Content-Length read whole, no Connection: close); rtel::burstMore decides on the outcome (one guard only: a second guard in Upload hid mutant 1, removed); a reused connection without an HTTP answer ends the burst with no outcome (no backoff step), the record stays held. Evidence: tests/test_remote_telemetry_burst_conn.py red on 398107493 (6 failed: burst of 5 = 5 connects), green on the fix (9 passed: 1 connect, overlap 0, livepass 0); mutant burstMore-without-outcome red (test_c), mutant no-heap-check-on-reuse red (test_e). Full area (71 files, grep -l of every touched name): 633 passed, 2 planned pin updates (no_addresses test_g, queue 30-a-minute) fixed and green 18 passed; test_location_devicerecord_3341 stub/pin updated, 78 passed. evaluate --quick 114 checks, 0 failed. Costs: a silently closed kept connection spends one token; the task now blocks once per burst (same total as before).
+
+AC evidence (otgw-dev-2, 2026-12-20, code c8cd13355, beta.686): AC1 tests/test_remote_telemetry_burst_conn.py test_a: red on 398107493 (conn=5), green (conn=1 for 5 records). AC2 test_c (first failure: records 1-2 on conn 1, 3 on a fresh one), test_d (REST in flight), test_e (heap gate before a reused record), test_h/i/j (stop, network down, Off), test_g (Connection: close), test_f (server-closed idle socket: every record stored once, fails 0, no backoff step); live connections never above 1 and 0 after every loop pass; mutants burstMore-without-outcome (test_c) and no-heap-check-on-reuse (test_e) red. AC3 test_remote_telemetry_tokens.py and test_remote_telemetry_tls_floor.py unchanged and green in the 119-file area run; a reused record allocates nothing (no connect, no esp_tls_init) and the same heap gate (12288/4096) runs before every reused record (test_e). Internal RAM with the connection held open was not measured on hardware: host-level only. AC4 test_a logins=0 for a 5-record burst with a valid token, test_k logins=1 after a 401 on a reused connection; area run 655 passed, 0 failed (647 + 8 after the chain-test stub fix), 14 skipped, 6 xfailed. Build e90c1ba04 SUCCESS 00:07:15.615 and incremental c8cd13355 SUCCESS 00:03:17.102 (ledgers 2.0.0-beta.686+e90c1ba / +c8cd133); alpha post 1584232206061281431. AC5 open: bench-tester has no unit access until Monday; the real collection point and tunnel keep-alive (idle close, proxy Connection: close) are not provable on the host; bench run through the coordinator or a remote telemetry field row after the beta. In Review on that basis (coordinator 16:29).
 <!-- SECTION:NOTES:END -->
