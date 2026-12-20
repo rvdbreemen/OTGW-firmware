@@ -8,7 +8,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-18T12:56:12Z'
-updated_date: '2026-12-20T14:56:20Z'
+updated_date: '2026-12-20T15:06:21Z'
 labels:
   - sat
 milestone: 2.0.0
@@ -25,8 +25,16 @@ From the second Opus refute review of TASK-3563 (landed 213ab0045, 2026-12-18), 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 docs/sat/firmware-sat-spec.md :3786 matches the code (call-site counts, PWM ON phase with protection off floored, five branches floored, Q-MINSP4 decided, Alex citations :605-613 and :552-554) and the test comment line refs are corrected; docs-only commit pushed
-- [ ] #2 A new test fails when the tick lines SATcontrol.ino 9409-9414 are removed (red on a scratch copy, quoted) and passes on dev (green, quoted)
+- [x] #1 docs/sat/firmware-sat-spec.md :3786 matches the code (call-site counts, PWM ON phase with protection off floored, five branches floored, Q-MINSP4 decided, Alex citations :605-613 and :552-554) and the test comment line refs are corrected; docs-only commit pushed
+- [x] #2 A new test fails when the tick lines SATcontrol.ino 9409-9414 are removed (red on a scratch copy, quoted) and passes on dev (green, quoted)
 - [ ] #3 The comments at SATcontrol.ino :1311, :1784, :2681 and the test docstring cite entry 681 and ADR-359; the 2 decimals comments in settingStuff.ino:447 and tests/test_location_setting_3341.py:8 say 4; src commit bumped, SAT sweep, evaluate --quick, build and canary done with counts
-- [ ] #4 TASK-3563 notes carry the PWM side effect (previous CS 18 sent as 28.2 before the flame, 18 on the first flame-on tick, entry 596, R2 open) and TASK-3563 AC4 is ticked with this task id
+- [x] #4 TASK-3563 notes carry the PWM side effect (previous CS 18 sent as 28.2 before the flame, 18 on the first flame-on tick, entry 596, R2 open) and TASK-3563 AC4 is ticked with this task id
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+2026-12-20 (otgw-dev) AC1 and AC2. AC1: 119d8b4ac pushed (docs-only): SATcontrol.ino line refs in docs/sat/firmware-sat-spec.md paragraph at :3786 moved to the current code, each opened in session (:2746, :2744, :2764, :9263-9269); call-site counts, PWM ON with protection off floored, five branches and the Alex 5.1.0 lines :605-613 and :552-554 were already correct on dev; no behaviour claim changed. AC2: 3c0e0b156 pushed: tests/test_sat_tick_unlifted_prev_cs_3574.py compiles the REAL tick lines SATcontrol.ino :9263-9269; Ran 7 OK native MSVC, Tick 4 OK WSL g++; red on a scratch SATcontrol.ino without the carry block: rc 5, AssertionError end of the _sat_carryUnfloored block not found (a setUp error); Mutants lifted-value-stored and clamp-dropped red; test_sat_cold_floor_no_return_3563 Ran 15 OK native and WSL. AC3 and AC4 open: AC3 comment-only src edits ride with the next src change that needs a build (coordinator 16:06, no own build slot, no canary beyond that build's boot canary); AC4 notes on TASK-3563.
+
+AC4 done 2026-12-20: TASK-3563 notes carry the PWM side effect (previous CS 18 sent as 28.2 before the flame, 18 on the first flame-on tick, entry 596, R2 open) and TASK-3563 AC4 is ticked with this task id. Local commit 4c4da4ef1 holds AC3 (comment-only src edits, bumped to beta.686, not pushed, rides with the next src change that needs a build).
+<!-- SECTION:NOTES:END -->
