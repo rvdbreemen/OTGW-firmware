@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-16T20:23:51Z'
-updated_date: '2026-12-19T14:59:27Z'
+updated_date: '2026-12-20T12:25:25Z'
 labels:
   - sat
   - removal
@@ -74,4 +74,12 @@ AC2 decision: no file version bump and no migration (satTuneFormat writes no adv
 Evidence (host, Windows python and WSL g++, one file at a time). AC7/AC1: new tests/test_sat_curve_advice_removed.py: RED on the old source (Ran 5, FAILED failures=4: firmware surfaces, keep list and flash scripts, tests and docs, old test file still present), GREEN after (Ran 5 OK); old tests/test_sat_curve_advice.py removed. tests/test_fs_update_keep.py Ran 38 OK. tests/test_sat_curve_selftune.py (WSL) Ran 139 OK (skipped=1) on the new source with the advice stubs removed and the ADR-310 slot guard replaced by the absence test. AC14: new DayPartTune.test_shape_feed_sizes_the_step: shape-fed coefficient 2.16 vs 2.05 without shape, plus the source check for the glue line ti.shape = satCurveShape(...); mutant (that line deleted, run through OTGW_SAT_INO) FAILED. The glue itself (satControlLoopRun) is not compiled by the test, only its line is checked as text.
 
 AC3: hourly curve_recommendation and the sat_curve_rec_* strings stay; the absence test asserts curve_recommendation in SATcontrol.ino and sat_curve_rec_ in v2.js are still present. AC4 by code read: the advice topics were published with retain false and no HA discovery row existed, so nothing to clean in HA; a hand made MQTT sensor on advice_7d goes unavailable (release note). AC6/AC13: docs, skill and flash scripts updated, grep over the ADR-352 list finds only history (docs/sat/sat-msgid-inventory.md audit traces, with a note added). Not verified yet: AC8 sizes (needs the one build vs the beta.671 artifact), AC9 bench (Monday), AC10, AC11 gate (all tests/test_sat_*.py, evaluate --quick, run_tests), the web UI test sat-tune-needs-loc-order-3179 (fixture edited, not run: needs its npm dependencies).
+
+Build 2026-12-20 (AC8 evidence): esp32-combo from pushed HEAD 075d261c8 (beta.675), BUILD-EXIT 0, ino.bin 2315296 B sha256 57d64e8b78812e6469afe762062a45e2a7689c90cab6a2d5dae956a630f2931f; RAM used 145644 B, Flash used 2314855 B. Baseline beta.671+580cd0e artifact: ino.bin 2315632 B, RAM 146220 B, Flash 2315187 B. Delta: ino.bin -336 B, RAM -576 B, Flash -332 B; littlefs.bin 655360 B on both.
+
+AC8 caveat: the beta.671 baseline lacks the changes of beta.672 to beta.674 (TASK-3582, TASK-3601 and others), so the delta is an order of magnitude only, not the pure effect of TASK-3483. A pure delta needs a build of 2ecd7c83c, not done.
+
+Tests 2026-12-20 on 7412f7a44 (same content as pushed 075d261c8, range-diff identical): run_tests -j 2: 601 files, 587 pass, 13 red, RTEXIT=1. Clean-tree comparison on 2ecd7c83c: the same 5 baseline reds (test_ha_force_update, test_open_questions_status, test_pic_settings_cycle_drip, test_progmem_assets_deflated, test_rbp_flags_republish) plus test_rest_no_littlefs_on_async_tcp and test/host test_raw_passthrough, test_local_frame_consumers, test_boiler_unsupported_origin, test_dhw_water_meter, test_reboot_log_reset_raw are red there too; test_update_manual_guard is a branch-diff artefact (diff against origin/dev of the keep-list files); test_sat_tune_step_history_3508 is red native on both, Ran 21 OK (skipped=2) in WSL on this tree. Net of TASK-3483: 0 regressions. Follow-up for the two non-3483 reds: TASK-3612. Reduced re-run after the rebase (WSL): advice_removed Ran 5 OK, fs_update_keep Ran 38 OK, selftune Ran 139 OK (skipped=1); evaluate --quick 107 pass, 0 warn, 0 fail.
+
+Pushed to origin/dev as 075d261c8 on 2026-12-20 13:19 (push-gate ok, git cherry empty). Zip posted in #alpha-testing. Open: AC9 bench (Monday, via coordinator and bench-tester), AC10, web UI test sat-tune-needs-loc-order-3179 (needs npm dependencies). Task stays In Progress until the beta is out, then In Review.
 <!-- SECTION:NOTES:END -->
