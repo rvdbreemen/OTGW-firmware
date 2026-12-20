@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-20T20:03:00Z'
-updated_date: '2026-12-20T20:15:00Z'
+updated_date: '2026-12-20T20:17:00Z'
 labels:
   - opentherm
   - performance
@@ -30,7 +30,7 @@ The TX half-bit edges come from a GPTimer alarm interrupt (OpenTherm.cpp onTxTim
 - [ ] #2 The GPTimer is created with intr_priority 3 and begin() still succeeds (gptimer_new_timer returns ESP_OK on the bench); a failure falls back to the default priority instead of disabling OT TX
 - [ ] #3 Host or bench evidence that the frame on the wire is unchanged: the same 68 half-bit levels in the same order (existing OT-Direct host tests green, and a bench capture or frame log with valid boiler responses)
 - [ ] #4 Bench (bench-tester, OTGW32): TX timing measured before and after with the TASK-3522 histogram or the PIC author's instrument, 3 runs each, decision rule from the timing analysis (median std dev or p99 moves more than the run-to-run spread); result in the build ledger
-- [ ] #5 Library change committed in rvdbreemen/opentherm_library on its own branch, the firmware submodule pointer moved to it, prerelease bumped, esp32-combo builds, evaluate --quick no new FAIL
+- [x] #5 Library change committed in rvdbreemen/opentherm_library on its own branch, the firmware submodule pointer moved to it, prerelease bumped, esp32-combo builds, evaluate --quick no new FAIL
 <!-- AC:END -->
 
 ## Implementation Notes
@@ -41,4 +41,6 @@ AC1 evidence (this session, disassembly with xtensa-esp32s3-elf-objdump of .pio/
 State (2026-12-20): library commit e150abf is pushed to rvdbreemen/opentherm_library branch claude/tx-isr-iram-priority (parent 51aa68e, the commit the firmware pins). Moving the firmware's src/libraries/OpenTherm pointer was refused by the gitlink guard in .githooks/pre-commit (TASK-3460; push gate TASK-3592): a submodule pointer moves only in a coordinator commit with OTGW_GITLINK_ALLOW=1. Not bypassed; asked Robert whether to commit the pointer with that override or leave it to the coordinator. Ready for that commit: pointer to e150abf, prerelease bump, tests/test_otd_tx_isr_iram_3620.py (3 FAIL on 51aa68e, 3 OK on e150abf), then build and bench request. A local esp32-combo build with the submodule at e150abf succeeded (flash 95.6 %, RAM 44.5 %) and gave the AC1 disassembly; it was not a committed tree, so it is no bench artifact.
 
 Robert, 2026-12-20 20:15 UTC (interactive): '2. Je mag bewust de gitlink-hook;bump en test overrullen. 3. Je mag de firmware pointer zetten.' Read as: commit the submodule pointer with OTGW_GITLINK_ALLOW=1 (gitlink guard TASK-3460 overridden for this one commit), together with the prerelease bump and the test. The bump hook itself is not bypassed.
+
+AC5 evidence: firmware commit 3ec374d (pointer to e150abf, bump beta.691, test), pushed to claude/gallant-allen-euv97y. build.sh esp32-combo from the committed tree: build/OTGW-firmware-esp32-combo-2.0.0-beta.691+3ec374d-flash.zip, flash 95.6 % (2317271 B, +188 B against beta.690), RAM 44.5 % (unchanged). evaluate.py --quick 0 failed. Disassembly of this ELF repeats the AC1 result (per-edge calls only to 0x4037xxxx). Open for the bench-tester: AC2 (gptimer_new_timer at priority 3 succeeds on the unit, valid boiler responses), AC3 bench part (frame unchanged on the wire), AC4 (TX timing before/after, 3 runs, TASK-3522 histogram or the PIC author's instrument). Bench artifact: the zip above.
 <!-- SECTION:NOTES:END -->
