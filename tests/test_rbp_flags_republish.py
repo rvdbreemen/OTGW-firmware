@@ -73,6 +73,10 @@ PRE = r'''
 #include <string>
 #include <vector>
 class __FlashStringHelper;
+// publishRBPFlagsState() copies with strlcpy: MSVC and glibc before 2.38 have none, newer glibc declares one, so the stub is
+// renamed by macro (the cut firmware code then calls it too).
+#define strlcpy host_strlcpy
+static size_t strlcpy(char* d, const char* s, size_t n) { size_t l = strlen(s); if (n) { size_t k = l >= n ? n - 1 : l; memcpy(d, s, k); d[k] = 0; } return l; }
 #define F(s) (reinterpret_cast<const __FlashStringHelper*>(s))
 static unsigned long g_ms = 0;
 static unsigned long millis() { return g_ms; }
