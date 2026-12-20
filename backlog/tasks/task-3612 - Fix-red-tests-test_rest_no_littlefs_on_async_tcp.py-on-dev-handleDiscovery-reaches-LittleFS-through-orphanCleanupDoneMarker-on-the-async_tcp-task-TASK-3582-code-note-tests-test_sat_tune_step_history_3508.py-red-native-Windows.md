@@ -9,7 +9,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-20T12:19:33Z'
-updated_date: '2026-12-20T12:36:13Z'
+updated_date: '2026-12-20T12:55:02Z'
 labels:
   - bug
 milestone: 2.0.0
@@ -46,4 +46,6 @@ Fix 2026-12-20 (local commit, beta.681 provisional, not built, not pushed). Caus
 Evidence (host): tests/test_rest_no_littlefs_on_async_tcp.py on origin/dev 2ef654f58: Ran 7 FAILED (failures=1, handleDiscovery -> orphanCleanupDoneMarker); with the fix Ran 7 OK, native and WSL. New tests/test_orphan_cleanup_done_cached_3612.py: Ran 3 FAILED (failures=3) with the patch reverted, Ran 3 OK with it. tests/test_orphan_discovery_cleanup.py (TASK-3582): Ran 9 OK native and WSL. Not verified: firmware build, runtime on a unit.
 
 3508 line (AC4), findings 2026-12-20: tests/test_sat_tune_step_history_3508.py NoBehaviourChange builds the pre-3508 SATcontrol.ino (found by git history, rev 566aa06cf-parent chain via satTuneHistAdd) and compiles it against the CURRENT SATcurveTune.h. Two separate causes. (1) Since TASK-3483 removed the 7-day advice types from SATcurveTune.h and the advice stubs from the shared selftune test, that old source no longer compiled on any machine with a compiler and full git history (MSVC: SatAdvice, SAT_CA_DAYS, satAdviceNoteHour not found; setUpClass ERROR, Ran 19). Fixed in the test: the old build now uses SATcurveTune.h of the same old commit plus three no-op advice stubs; it compiles again. WSL here skipped the class (rev None: git cannot read the worktree), so the break was only visible natively. (2) Separate and older: with the compile fixed the class fails 7 times (Ran 21), exactly the 7 failures seen on clean 2ecd7c83c before TASK-3483. The first differing lines are SATTUNE/SATTUNEH log lines (an extra empty element and changed text such as wmean3), i.e. the reference output of the pre-3508 commit is stale after later tuner log changes; the test docstring says to retire the scenario or move OTGW_3508_OLD_REV then. Not fixed here: needs a decision (move the pinned old revision, or retire AC2 scenarios). Not verified: that the 7 diffs are only log text and no decision change.
+
+Rebase 2026-12-20 13:5x onto origin/dev d3c6596a3 (beta.676 of TASK-3213): re-applied the real diff (MQTTstuff.ino, restAPI.ino, OTGW-firmware.h, new test, 3508 test) with 3-way apply, took origin banner on the three banner conflicts, re-bumped to beta.681. A first build on the older base abacaa6d4 (BUILD-EXIT 0, RAM 145644 B, Flash 2314839 B) is void for the push; the posted zip is built from the pushed HEAD.
 <!-- SECTION:NOTES:END -->

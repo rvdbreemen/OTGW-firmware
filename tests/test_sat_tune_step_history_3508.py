@@ -62,6 +62,24 @@ def old_source():
     return r.stdout if r.returncode == 0 else None
 
 
+# The pre-TASK-3508 tuner blocks still call the glue of the 7-day advice that TASK-3483 removed and the shared test stubs
+# no longer define (same no-op stubs the shared test carried until then).
+OLD_ADVICE_STUBS = """
+template <class T> static void satAdviceNoteHour(const T&) {}
+static void satAdviceRestore() {}
+template <class T> static void satAdviceFillProgress(T&) {}
+"""
+
+
+def old_header():
+    """SATcurveTune.h of the same pre-TASK-3508 commit. The old SATcontrol.ino still carries code (the TASK-3483 removed
+    7-day advice) that needs types the current header no longer has, so the old build must use its own header (TASK-3612)."""
+    if not OLD_REV:
+        return ""
+    r = subprocess.run(["git", "-C", str(REPO), "show", f"{OLD_REV}:src/OTGW-firmware/SATcurveTune.h"], capture_output=True, text=True)
+    return r.stdout.replace("#pragma once", "") if r.returncode == 0 else ""
+
+
 class Base(unittest.TestCase):
     runs = 0
 
@@ -279,8 +297,12 @@ class NoBehaviourChange(Base):
         super().setUpClass()
         src = old_source()
         assert "satTuneHistAdd" not in src, f"{OLD_REV} already has TASK-3508: set OTGW_3508_OLD_REV to the commit before it"
-        cls.exe_old = base.build(Path(cls.tmp.name), body=base.extract(src), name="old",
-                                 prefix="#define OTGW_NO_HIST_PROBE 1\n")
+        hdr = old_header()
+        # base.extract() adds the CURRENT header unless the source already defines SatTune: hand it a marker and put the
+        # header of the old commit in front instead (TASK-3612: the current one lacks the removed advice types)
+        body = hdr + "\n" + base.extract(src + "\n// struct SatTune {") if hdr else base.extract(src)
+        cls.exe_old = base.build(Path(cls.tmp.name), body=body, name="old",
+                                 prefix="#define OTGW_NO_HIST_PROBE 1\n" + OLD_ADVICE_STUBS)
 
     SCENARIOS = {
         "clock_raise_lower": hours(3.0, 48) + hours(-2.5, 48, start=5) + hours(0.4, 24),
