@@ -81,3 +81,6 @@
 - 2026-12-18: Never pass -1 to Wire.begin() to mean "no I2C bus". Arduino-ESP32 3.x TwoWire::initPins() reuses the previously configured pins (Wire.end() keeps them), it does not disable the bus. Guard the call instead.
 
 - 2026-12-20: Never fix a typo in a backlog task file with sed -i or any direct edit, not even in your own fresh note: the CLI is the only writer (backlog task edit <id> --append-notes, one paragraph per call). A wording slip is corrected by a new note, not by editing the old one. (otgw-dev, TASK-2905 note, coordinator flagged it.)
+
+- 2026-12-20: In a cloud session, never `npm i -g backlog.md` without a version: 2.0.0 migrates the whole backlog/ tree on the first `task edit` (deleted 1287 archive files, rewrote AGENTS.md). Install the version Robert runs (`npm i -g backlog.md@1.55.3`, docs/guides/backlog-cli.md) and check `git status` after the first call.
+- 2026-12-20: Cloud build: pioarduino's penv_setup.py pins REQUESTS_CA_BUNDLE to the penv certifi bundle and fetches platformio-core from a GitHub archive the proxy refuses (403). Install `platformio==6.1.18` from PyPI into /root/.platformio/penv with uv and append /root/.ccr/ca-bundle.crt to the penv certifi cacert.pem.

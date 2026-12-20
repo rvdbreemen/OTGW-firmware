@@ -8,7 +8,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-17T23:01:20Z'
-updated_date: '2026-12-20T16:50:00Z'
+updated_date: '2026-12-20T16:56:00Z'
 labels:
   - bug
   - opentherm
@@ -50,4 +50,13 @@ On OT-Direct the ESP is the gateway, yet doBackgroundTasks() calls loopOTDirect(
 
 <!-- SECTION:NOTES:BEGIN -->
 Related: TASK-3522 (frame gap counter and histogram) makes the gap measurement of AC1 and AC2 possible without a second OTGW; until it exists the gap is measured with an external monitor on the boiler line or the USB serial frame log. Source analysis: improvement 1 of OTGW-field-data/_comms/ot_timing_analysis_2026-12-17.md (local), code read at origin/dev 51436b73e: gate at OTGW-firmware.ino:1130, handleOTDirectBridgeStream :1149, loopOTDirect :1150, else-comment :1175. Not verified: the physical line level during the stall and the relay semantics (schematic not read).
+
+2026-12-20 (cloud session, commit 2269806): AC4 inventory, network sinks reachable from loopOTDirect() with the network down. All drop or are bounded, none waits on the network:
+- OT frames: bridgeFrameToParser()/emitSummaryLine()/synthesizeResponse() -> enqueueOTFrame() / processOT() (OTGW-Core.ino:487-500): fixed-depth FreeRTOS queue (OTGW-Core.ino:466, OT_FRAME_QUEUE_DEPTH), full -> otFrameQueueDrops++, drained in loop() by drainOTFrameQueue() (OTGW-firmware.ino, loop(), outside the network gate already).
+- MQTT: sendMQTTData() returns false when !settings.mqtt.bEnable, !mqttPublishAllowed or !MQTTclient.connected() (MQTTstuff.ino:2171-2174) -> drops; loopFlameRatio() publishes only if state.mqtt.bConnected (OTDirect.ino:2873-2879) -> drops.
+- WebSocket: sendLogToWebSocket() (webSocketStuff.ino:546-561) needs hasWebSocketClients() (otLogWs.count()>0, :264-266) and canSendWebSocket() (helperStuff.ino:1321); a client whose TCP died with the WiFi stays counted until AsyncTCP drops it, its queue is bounded by AsyncWebSocket -> queues bounded, then drops. Called from otDirectBridgeEvent() (OTDirect.ino:1066-1083).
+- TCP 25238: otDirectBridgeWriteLine() (OTDirect.ino:1089-1095) -> AsyncSimpleTelnet::write() copies into a fixed TX ring (src/libraries/SimpleTelnet/src/AsyncSimpleTelnet.h:478-541, space() check) -> drops when full or no client. handleOTDirectBridgeStream() (reads 25238) stays inside the gate.
+- REST state refresh: updateOTDirectStatus() (OTDirect.ino:1633) writes state.otd only, no I/O.
+- Debug/telnet: OTDDebug*/Debug* already run from loop() regardless of the network (SimpleTelnet, bounded).
+Not covered by reading: heap trend with a stale WebSocket client during a long outage -> AC5 bench run.
 <!-- SECTION:NOTES:END -->
