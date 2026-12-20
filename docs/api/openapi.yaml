@@ -4933,20 +4933,6 @@ components:
             last_reason:
               type: string
               description: "Reason of the last decision block, one counted hour since ADR-260 (few_days, day_not_counted, no_phases, inside_band, phases_disagree, phases_agree, at_limit; none before the first hour; the names keep their day wording)"
-            advice_7d:
-              type: object
-              description: "Read-only 7-day curve advice (ADR-310, TASK-3163). It never changes the coefficient. The median over the last 7 local days of the weighted daily implied coefficient (4 x mean / shape per counted hour with shape >= 4); at least 2 days with data and a valid clock are needed."
-              properties:
-                state:
-                  type: string
-                  enum: [ok, insufficient, no_date]
-                days_with_data:
-                  type: integer
-                  description: "Days with data in the last 7"
-                coeff:
-                  type: number
-                  nullable: true
-                  description: "The advice, 0.1 to 5.0; null unless state is ok"
             steps:
               type: object
               description: "Step history of the self-tune (TASK-3508), diagnostics only: the decision never reads it. Kept in /sat_tune_steps.json across reboots and tuner restarts; simulated steps are never stored."
@@ -5253,7 +5239,6 @@ components:
           window_hours_needed: 12
           last_decision: hold
           last_reason: few_days
-          advice_7d: { state: insufficient, days_with_data: 1, coeff: null }
           steps: { count: 2, run: 2, sign_flips: 0, band_hours: 30, settled: 0.63, stable: 1.0, confidence: 0.63, history: [ { at: 1765990000, old: 2.0, new: 2.2, step: 0.2, dir: raise }, { at: 1766033200, old: 2.2, new: 2.35, step: 0.15, dir: raise } ] }
           excluded_hours: { not_sat: 0, dhw: 3, no_sun: 0, sun: 11, pwm: 0, flame_off: 0, min_mod: 0, coeff_changed: 0, no_ticks: 0, not_controlling: 0, few_ticks: 0, no_room: 1, diag_event: 0 }
         fireplace_mode: false

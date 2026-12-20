@@ -101,11 +101,6 @@ static bool satTuneFileRead(char* buf, size_t n) {
   FILE* f = fopen(g_tuneFile(), "rb"); if (!f) return false;
   size_t len = fread(buf, 1, n - 1, f); buf[len] = 0; fclose(f); return true;
 }
-// TASK-3163 (ADR-310): the 7-day advice is glue around the pure block (clock, flash); its own test is tests/test_sat_curve_advice.py.
-// Templates, because the types are defined after these stubs.
-template <class T> static void satAdviceNoteHour(const T&) {}
-static void satAdviceRestore() {}
-template <class T> static void satAdviceFillProgress(T&) {}
 // TASK-3237 (ADR-320): the local clock the day-part comes from. g_clockHour = local hour (0-23) of the START of the hour that
 // closes now; -1 = no valid clock. The real satTuneLocalHourOfStart() (SATcontrol.ino, outside the blocks) reads isNTPtimeSet()/localtime_r.
 // g_clockHour = local hour in which the closing hour STARTED when read at its start; g_clockMin = minutes past the full hour it
@@ -1532,6 +1527,20 @@ class DayPartTune(unittest.TestCase):
         self.assertEqual((o.coeff, o.writes), (2.2, 1), "one step of 0.20 at the 6th counted hour")
         self.assertEqual(o.days[-1]["reason"], "phases_agree")
 
+    def test_shape_feed_sizes_the_step(self):
+        # TASK-3483 AC14 (ADR-352 removed the 7-day advice, the shape chain stays): the glue line that feeds the shape to the tuner is
+        # still in SATcontrol.ino, and the tuner step is the SIZED step (0.8 x E / (shape / 4), here 0.16) only because of that feed.
+        # Without the feed (shape 0 on every tick) the step is the fixed minimum SAT_CT_STEP_MIN (0.05). Red when the feed is deleted.
+        src = SAT_INO.read_text(encoding="utf-8")
+        self.assertRegex(src, r"ti\.shape = satCurveShape\(effectiveTarget, outsideTemp\);")
+        self.assertRegex(src, r"satCurveTuneNoteTick\(ti\);")
+        fed, unfed = [], []
+        for h in (23, 0, 1, 6, 7, 8):
+            fed += part_hour(h, 1.2, shape=24.0)
+            unfed += part_hour(h, 1.2, shape=0.0)
+        self.assertEqual(self.run_tokens(fed).coeff, 2.16, "sized step with the shape feed")
+        self.assertEqual(self.run_tokens(unfed).coeff, 2.05, "fixed minimum step without it")
+
     def test_a_parts_that_disagree_hold(self):
         toks = []
         for h in (23, 0, 1):                            # night +2.0 x3, evening -1.5 x3: medians +2.0 / -1.5, E +0.25 inside the band
@@ -1725,14 +1734,6 @@ class DayPartTune(unittest.TestCase):
         self.assertRegex(src, r"_sat_tune\.curPart = \(!settings\.sat\.bSimulation && satTuneLocalHourOfStart\(partAgoMs, localHour\)\)")
         self.assertIn("static bool satTuneLocalHourOfStart(uint32_t agoMs, uint8_t& hour)", src)
         self.assertRegex(src, r"if \(!isNTPtimeSet\(\)\) return false;\s+time_t ts = time\(nullptr\);")
-
-    def test_advice_slots_are_not_touched_by_a_step(self):
-        # ADR-310 / AC3: the tuner block never writes an advice slot; the pure block has no reference to the ring from the decision code
-        src = SAT_INO.read_text(encoding="utf-8")
-        a = src.index("static void satTuneShiftAfterStep")
-        b = src.index("// Window file /sat_tune.json")
-        for word in ("SatAdvice", "satAdvice", "_sat_adv", "slot["):
-            self.assertNotIn(word, src[a:b], word)
 
     # the day-part boundaries and the start-of-hour rule
     def test_parts_by_start_of_hour(self):

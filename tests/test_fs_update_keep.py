@@ -89,14 +89,13 @@ EXPECTED_KEEP = {
     "/sat_energy_estimate.json": 48,
     "/sat/sat_hcr.json": 1280,
     "/sat_tune.json": 1280,   # TASK-3237 (ADR-320): SAT_CT_FILE_BUF, 12 one-hour blocks at the widest values
-    "/sat_advice7d.json": 448,   # TASK-3163 (ADR-310): SAT_CA_FILE_BUF, 7 daily slots
     "/dallas_labels.ini": 2048,
     "/sat_markers.json": 2560,
     "/sat_pwm_state.json": 16,   # TASK-3178: {"pwm":0|1}, 9 B; a filesystem update must not drop a unit out of PWM
     "/reboot_count.txt": 16,
     "/reboot_log.txt": 4780,   # TASK-1931: REBOOT_LOG_FILE_MAX, 20 x 239 B
 }
-TOTAL_MAX = 13056   # TASK-1931, raised by TASK-3163 for /sat_advice7d.json and by TASK-3237 for /sat_tune.json 1280
+TOTAL_MAX = 12608   # TASK-1931, raised by TASK-3237 for /sat_tune.json 1280, lowered by TASK-3483 (ADR-352) when the 7-day advice file (448 B) left the keep list
 
 
 def function_body(src, signature_regex):
@@ -162,7 +161,6 @@ class TestKeepList(unittest.TestCase):
             "/sat_markers.json": ("satMarkers.ino", "/sat_markers.json"),
             "/reboot_count.txt": ("helperStuff.ino", "/reboot_count.txt"),
             "/reboot_log.txt": ("helperStuff.ino", "/reboot_log.txt"),
-            "/sat_advice7d.json": ("SATcontrol.ino", "/sat_advice7d.json"),
         }
         for path, (fname, needle) in writers.items():
             self.assertIn(needle, code(*FWDIR, fname), "%s: %s no longer names it" % (path, fname))

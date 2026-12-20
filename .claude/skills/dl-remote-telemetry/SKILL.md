@@ -182,12 +182,12 @@ when it is not found. Nothing from memory.
    continuous or PWM, flame bands and central heating against hot water, short cycles, and what the room did. Explain
    the notable runs in plain words: the morning warm-up run, and the evening run when everybody is home. State the
    local time next to the UTC time, and say plainly when a run lies outside the window.
-2. **Self-tune analysis.** State, decisions, step size and the 7-day advice (`advice_7d`). Tier A carries none of these:
+2. **Self-tune analysis.** State, decisions, step size and the confidence figures. Tier A carries none of these:
    say so in one line and list what tier B needs (the `SATTUNEH` lines are debug text, whether they reach the batches
    is not confirmed). Do not invent a self-tune reading from the room line.
 
 Tier B' (`--source batches` with `--image`) supplies the `SATTUNEH` hours and the tick-based SAT numbers; read `decoded/sat_behaviour.md`
-and say what the lines show, not what you expect. `advice_7d` and the tuner's step and decision are still not in a tick: say so.
+and say what the lines show, not what you expect. The tuner's step and decision are still not in a tick: say so.
 
 Tier A supports only the SAT section, and only the part visible in `room`, `roomSet`, `cs`, `flow`, `ret`, `mod`, `flame`,
 `req` (outside temperature) and the `pwm` flag. Write a short "what we can and cannot say" block for the rest.

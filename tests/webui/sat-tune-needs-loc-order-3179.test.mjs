@@ -10,7 +10,7 @@ import { startPage, CHROME } from './lib/page-harness.mjs';
 const STATUS = { enabled: true, active: true, curve_self_tune: true, sun_elevation_source: 'none',
   curve_tune: { running: true, window_hours: 0, window_hours_needed: 48, last_decision: 'hold', last_reason: 'no_sun', excluded_hours: { no_sun: 12 } } };
 const STATUS_REAL = { enabled: true, active: true, curve_self_tune: true, sun_elevation_source: 'none',
-  curve_tune: { running: true, window_hours: 0, window_hours_needed: 12, last_decision: 'none', last_reason: '', advice_7d: { state: 'insufficient', days_with_data: 0, coeff: null },
+  curve_tune: { running: true, window_hours: 0, window_hours_needed: 12, last_decision: 'none', last_reason: '',
     excluded_hours: { no_sun: 0, no_flame: 0, dhw: 0 } } };
 const WEATHER = { enabled: true, valid: false, latitude: 0, longitude: 0, fetch_errors: 0 };
 // delay (ms) per URL suffix, a 503 count per suffix: the page fetch is wrapped before v2.js runs

@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-16T20:23:51Z'
-updated_date: '2026-12-19T14:57:26Z'
+updated_date: '2026-12-19T14:59:27Z'
 labels:
   - sat
   - removal
@@ -66,4 +66,12 @@ Moved anchors at 0e4777c24: REST object SATcontrol.ino:5243, topics :5860-5863 (
 AC2 premise corrected: advState, advDays and advCoeff (SATcurveTune.h:224-226) are SatTuneProgress RAM fields, satTuneFormat (SATcontrol.ino:7445-7458) writes no advice field, so there is no file version bump and no migration test; TASK-3237 AC2 only guards that a tuner step never writes an advice slot. The RAM saving is about 550 B of static RAM (ring about 90 B, _sat_advBuf 448 B, three publish shadows :5857-5859, three progress fields), measure it for AC8. The boot restore call satAdviceRestore is at SATcontrol.ino:8034 (on the satTuneRestoreWindow line); the pure block ends at :7606. tests/test_sat_curve_selftune.py :104-108 (stubs) and :1729-1735 (test_advice_slots_are_not_touched_by_a_step searches for SatAdvice, satAdvice, _sat_adv) must be adapted, AC7. .wolf/cerebrum.md:24 mentions advice_7d, a note for the next session only. Open for Robert: whether the sat_curve_rec_* strings stay (AC3, architect recommends stay).
 
 2026-12-19 otgw-docs: when this task lands (status In Review or Done), TASK-3173 must be revisited: its 15 'Waiver AC<N> (Robert, interactive 15:39)' lines (choice 'Superseded door ADR-352 (Aanbevolen)', written as waivers because this removal had not landed) are then rewritten as 'Superseded AC<N>: TASK-3483 | <reason>' lines, one per AC.
+
+Implementation 2026-12-19 (local commit, not built, not pushed): advice code, REST object advice_7d, MQTT advice_7d topics, /sat_advice7d.json file code, SatAdvice types and advState/advDays/advCoeff removed from SATcontrol.ino and SATcurveTune.h (SATcontrol.ino -225 lines, SATcurveTune.h -29). Shape chain kept (satCurveShape, ti.shape, cShapeSum/cShapeTicks, curShape, winShape, h field, satTuneLocalHourOfStart); its comments now name ADR-319/320.
+
+AC2 decision: no file version bump and no migration (satTuneFormat writes no advice field; the advice state was RAM only plus its own file). A leftover /sat_advice7d.json on flash (AC5 decision): left in place as a harmless leftover of at most 448 B, not deleted at boot (a boot-time remove would add flash code for a file nobody reads; a filesystem update wipes it anyway). KEEP_TOTAL_MAX 13056 to 12608 and TOTAL_MAX in tests/test_fs_update_keep.py lowered together by 448 (AC15); the listed maxima now add up to 12444.
+
+Evidence (host, Windows python and WSL g++, one file at a time). AC7/AC1: new tests/test_sat_curve_advice_removed.py: RED on the old source (Ran 5, FAILED failures=4: firmware surfaces, keep list and flash scripts, tests and docs, old test file still present), GREEN after (Ran 5 OK); old tests/test_sat_curve_advice.py removed. tests/test_fs_update_keep.py Ran 38 OK. tests/test_sat_curve_selftune.py (WSL) Ran 139 OK (skipped=1) on the new source with the advice stubs removed and the ADR-310 slot guard replaced by the absence test. AC14: new DayPartTune.test_shape_feed_sizes_the_step: shape-fed coefficient 2.16 vs 2.05 without shape, plus the source check for the glue line ti.shape = satCurveShape(...); mutant (that line deleted, run through OTGW_SAT_INO) FAILED. The glue itself (satControlLoopRun) is not compiled by the test, only its line is checked as text.
+
+AC3: hourly curve_recommendation and the sat_curve_rec_* strings stay; the absence test asserts curve_recommendation in SATcontrol.ino and sat_curve_rec_ in v2.js are still present. AC4 by code read: the advice topics were published with retain false and no HA discovery row existed, so nothing to clean in HA; a hand made MQTT sensor on advice_7d goes unavailable (release note). AC6/AC13: docs, skill and flash scripts updated, grep over the ADR-352 list finds only history (docs/sat/sat-msgid-inventory.md audit traces, with a note added). Not verified yet: AC8 sizes (needs the one build vs the beta.671 artifact), AC9 bench (Monday), AC10, AC11 gate (all tests/test_sat_*.py, evaluate --quick, run_tests), the web UI test sat-tune-needs-loc-order-3179 (fixture edited, not run: needs its npm dependencies).
 <!-- SECTION:NOTES:END -->
