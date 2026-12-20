@@ -15805,6 +15805,66 @@
         "supersedes": [],
         "superseded_by": null
       }
+    },
+    {
+      "id": "ADR-363",
+      "title": "An OTGW32 tries wired Ethernet first at every boot with a 5 s wire-loss fallback to WiFi (amends ADR-335 and ADR-127)",
+      "path": "ADR-363-an-otgw32-tries-wired-ethernet-first-at-every-boot-with-a-5-s-wire-loss-fallback-to-wifi-amends-adr-335-and-adr-127.md",
+      "format": "canonical",
+      "status": "Proposed",
+      "date": "2026-12-20",
+      "decision_summary": "On a board with Ethernet capability (today only the OTGW32; a Classic and every LOLIN module never take the path, isO...",
+      "topics": [
+        "boot-order",
+        "ethernet",
+        "otgw32",
+        "wifi-portal",
+        "wire-loss-fallback"
+      ],
+      "aliases": [
+        "Ethernet first with stored WiFi",
+        "Wired first at every boot"
+      ],
+      "components": [
+        "Boot network choice: wired Ethernet before WiFi at every boot"
+      ],
+      "symbols": [
+        "initEthernet",
+        "isOtgw32HardwarePossible",
+        "loopEthernet",
+        "startWiFi"
+      ],
+      "context_scope": "selective",
+      "decision_contract": {
+        "must": [
+          "Run the wired probe before startWiFi() on every boot of a unit that passes isOtgw32HardwarePossible(), with or without stored WiFi, unless a portal is forced or the boot-loop guard says portal first.",
+          "Keep the stored WiFi untouched whenever the wire works.",
+          "Keep the WiFi supervisor rules of ADR-211, ADR-258, ADR-261 and ADR-330 as they are; a unit that falls back from the wire to WiFi starts unarmed, so a WiFi that never connects ends in the existing reconnect states and the AP fallback, ne..."
+        ],
+        "must_not": [
+          "Touch the W5500 or the OT-Direct pins on a board that cannot be an OTGW32 (ADR-335, TASK-1730).",
+          "Erase stored WiFi because a wire works.",
+          "Change the portal path of a unit without a cable."
+        ],
+        "exceptions": [
+          "None. The flap counting and the release are open questions, not exceptions."
+        ],
+        "verification": [
+          "Host tests on the real decision code (ADR-335 Verification), widened with a stored-WiFi boot where the wire wins; red on dev before the change, green after.",
+          "The cable bench is WAIVED by Robert (2026-12-16 20:57, quoted above). Validation on real cables by a tester (berserker031 has a cabled OTGW32) and the field validation row TASK-3482. Stated plainly: nothing of the wired path has run on o..."
+        ]
+      },
+      "scope": {
+        "path_globs": []
+      },
+      "metadata": {
+        "binding": false,
+        "gate": null,
+        "documents_shipped": false,
+        "verified_in": [],
+        "supersedes": [],
+        "superseded_by": null
+      }
     }
   ],
   "relationships": [
@@ -26011,6 +26071,54 @@
     {
       "source": "ADR-362",
       "target": "ADR-321",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-363",
+      "target": "ADR-127",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-363",
+      "target": "ADR-201",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-363",
+      "target": "ADR-211",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-363",
+      "target": "ADR-258",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-363",
+      "target": "ADR-261",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-363",
+      "target": "ADR-330",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-363",
+      "target": "ADR-335",
+      "type": "related",
+      "resolved": true
+    },
+    {
+      "source": "ADR-363",
+      "target": "ADR-357",
       "type": "related",
       "resolved": true
     }
