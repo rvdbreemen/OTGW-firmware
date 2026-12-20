@@ -6,10 +6,10 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-20T10:07:09Z'
+updated_date: '2026-12-20T10:18:17Z'
 labels:
   - ux
   - webui
-  - needs-maintainer-ok
 milestone: 2.0.0
 dependencies: []
 references:
@@ -32,3 +32,9 @@ UX review 2026-12-20 findings 1 and 2 (placement part). Needs maintainer OK befo
 - [ ] #3 The four SAT view tabs use SVG icons from the design system, no emoji; the aria-hidden wrap from the i18n task stays valid
 - [ ] #4 Screenshots before and after at 375 px and desktop with synthetic data in nl and en
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Maintainer OK 2026-12-20: Robert, DM 1584152504852029493 (11:16, relayed by the coordinator): "ja". Question asked (coordinator DM 11:15): Re-run setup moves from next to the Enabled switch into SAT Settings. The label needs-maintainer-ok is removed. The SVG tab icons stay in scope as specced. Builder otgw-webui, after TASK-3608. Placement and strings: OTGW-field-data/_comms/ux/ux_spec_3607_sat_header_2026-12-20.md.
+<!-- SECTION:NOTES:END -->
