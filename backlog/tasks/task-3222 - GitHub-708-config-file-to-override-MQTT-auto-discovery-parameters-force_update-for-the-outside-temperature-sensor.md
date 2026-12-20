@@ -3,11 +3,11 @@ id: TASK-3222
 title: >-
   GitHub #708: config file to override MQTT auto discovery parameters
   (force_update for the outside temperature sensor)
-status: In Review
+status: Done
 assignee:
   - '@claude'
 created_date: '2026-12-03T15:44:00Z'
-updated_date: '2026-12-19T13:20:58Z'
+updated_date: '2026-12-20T11:17:12Z'
 labels:
   - github
 milestone: 1.8.0
@@ -54,4 +54,14 @@ AC5: the beta comment names the setting MQTThaforceupdate and the release link (
 Code landed b48603e57 on origin/otgw-1.x.x, only bench/field AC open, moved per Robert rule 17 Dec (coordinator approved 2026-12-19).
 
 Code landed b48603e57 on origin/otgw-1.x.x, only bench/field AC open, moved per Robert rule 17 Dec (coordinator approved 2026-12-19).
+
+Waiver AC4 (Robert, interactive 09:37): "Dan bewijst de code in het veld het. Dan kan de taak afgesloten worden. Dit is een harde regel. Bench test = Host test." for "Bench (1.x unit, bench-tester): after turning the setting on, the retained config homeassistant/sensor/.../Toutside/config contains force_update:true and HA records an unchanged outside temperature every interval"
+
+2026-12-20 otgw-docs, close list row approved by the coordinator (relaying Robert, 2026-12-17 09:37 rule, applied on the coordinator order of 2026-12-20 (close list rows approved on the condition that red-on-old or the named test passing is confirmed per task)). Code is in v1.8.0-beta.1. AC1 to AC3 and AC5 ticked earlier; AC3 is the host test tests/test_ha_force_update.py on otgw-1.x.x, red on v1.7.11 and green on the fix, with the 1.x build exit 0 and evaluate.py --quick 0 failed (notes). Residual risk: no 1.x unit confirmed that HA records an unchanged outside temperature after the setting is on. Follow-up: none.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Closed under the maintainer rule of 2026-12-17 (landed code, published beta v1.8.0-beta.1, bench AC met by host test). AC1 to AC3 and AC5 ticked earlier; AC3 is the host test tests/test_ha_force_update.py on otgw-1.x.x, red on v1.7.11 and green on the fix, with the 1.x build exit 0 and evaluate.py --quick 0 failed (notes). Waived: AC4 (bench), waiver line quoted in the notes. Residual risk: no 1.x unit confirmed that HA records an unchanged outside temperature after the setting is on. Follow-up: none.
+<!-- SECTION:FINAL_SUMMARY:END -->

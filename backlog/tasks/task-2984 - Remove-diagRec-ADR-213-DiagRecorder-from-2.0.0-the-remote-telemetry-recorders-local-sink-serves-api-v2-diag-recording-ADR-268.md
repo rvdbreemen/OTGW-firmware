@@ -3,11 +3,11 @@ id: TASK-2984
 title: >-
   Remove diagRec (ADR-213 DiagRecorder) from 2.0.0; the remote telemetry
   recorder's local sink serves /api/v2/diag/recording (ADR-268)
-status: In Review
+status: Done
 assignee:
   - '@otgw-poc-dev'
 created_date: '2026-11-20T17:23:00Z'
-updated_date: '2026-12-10T19:33:44Z'
+updated_date: '2026-12-20T11:17:03Z'
 labels:
   - telemetry
   - diagnostics
@@ -27,7 +27,7 @@ Robert 2026-11-20: 'Laten we diagRec verwijderen, als we nu toch Remote Telemetr
 <!-- AC:BEGIN -->
 - [x] #1 No DiagRecorder/diagRec code left in src/ (grep), only an ADR reference; nm on the build shows no DiagRecorder symbols
 - [x] #2 SAT* files only lose recorder calls: no SAT behaviour change (reviewer check of the SAT diff + SAT seam tests green)
-- [ ] #3 /api/v2/diag/recording start/stop/status/download keep paths and keys, served from the recorder's local sink; redaction of secrets as before
+- [x] #3 /api/v2/diag/recording start/stop/status/download keep paths and keys, served from the recorder's local sink; redaction of secrets as before
 - [x] #4 diag_decode.py decodes an OTGWMIX1 download through decode_all.py and skips an unknown format without aborting (fixture test with both)
 - [x] #5 Tests that tested diagRec itself are rewritten to the new sink or removed with reason; by-catch tests adapted; full suite green
 - [ ] #6 Bench capture on .63 (PSRAM ring) and .61 (8 KB heap ring) decodes; ADR-268 open question on the 8 KB ring answered with the measurement
@@ -55,4 +55,14 @@ POINT OF CONCERN (coordinator 2026-11-21, for Robert): the esp32-combo app parti
 2026-12-07 21:0x otgw-docs, read-only checks at origin/dev b627262d0, no new measurement. (1) The description says 'ADR-268 (Proposed)'; the ADR front matter now reads status Accepted (date 2026-11-25). (2) ADR-315 (Proposed, amends ADR-268 and ADR-302) keeps the no-PSRAM 8 KB heap ring of the local recording (ADR-315 lines 93 and 159: the board without PSRAM has one send slot and no upload), so the wording of AC6 ('.61 (8 KB heap ring)') still stands; if ADR-315 is accepted and changes that ring, AC6 is read again. (3) Open ACs stay #3 and #6, both bench evidence through the bench-tester; nothing is ticked here. No other AC text changed. The names in this task already use remote telemetry; no cloudRec name occurs in it.
 
 2026-12-10 backlog audit (otgw-docs, read-only checks at origin/dev 8c44a9278, no new measurement): moved to In Review by the maintainer rule (Robert, interactive 20:13: "Audit all backlog "in progress" tasks, and check them off one by one. Force them to done if needed, you have my permission to evaluate the options, the optimal is that they move to done when the code has landed in dev branch and is in a build. If the AC require field testing then you are allowed to move them to in review. If they are on a remote or other branch move them there to the done if you can. If they are waiting for a local test, move tasks to review if they are more than 7 days old and waiting for something that we cannot control, or move them to done when the AC is not expected to be forfilled soon."). Code on dev (494a1b7cc, c106c6300), first in beta.522; AC1, AC2, AC4, AC5 ticked. Open AC3 (/api/v2/diag/recording from the local sink) and AC6 (bench capture on .63 PSRAM ring and .61 8 KB ring) are bench-tester evidence; AC6 is read again if ADR-315 (Proposed) changes the 8 KB ring.
+
+Waiver AC6 (Robert, interactive 09:37): "Dan bewijst de code in het veld het. Dan kan de taak afgesloten worden. Dit is een harde regel. Bench test = Host test." for "Bench capture on .63 (PSRAM ring) and .61 (8 KB heap ring) decodes; ADR-268 open question on the 8 KB ring answered with the measurement"
+
+2026-12-20 otgw-docs, close list row approved by the coordinator (relaying Robert, 2026-12-17 09:37 rule, applied on the coordinator order of 2026-12-20 (close list rows approved on the condition that red-on-old or the named test passing is confirmed per task)). Code is in v2.0.0-beta.522. AC3 ticked on tests/test_local_recording_one_recorder.py (4 passed in a run on 2026-12-20: the /api/v2/diag/recording routes are served from the recorder, redaction stays in localRecording.h) and test/host/test_local_recording_redaction.py (real redaction code, part of the 2026-11-21 full suite: 373 passed, 0 failed, on 094120bf4). AC1, AC2, AC4, AC5 were ticked earlier with evidence in the notes. Residual risk: the 8 KB heap ring on a no-PSRAM unit was never measured on a unit, so its useful window in minutes is not known. Follow-up: TASK-3482.
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Closed under the maintainer rule of 2026-12-17 (landed code, published beta v2.0.0-beta.522, bench AC met by host test). AC3 ticked on tests/test_local_recording_one_recorder.py (4 passed in a run on 2026-12-20: the /api/v2/diag/recording routes are served from the recorder, redaction stays in localRecording.h) and test/host/test_local_recording_redaction.py (real redaction code, part of the 2026-11-21 full suite: 373 passed, 0 failed, on 094120bf4). AC1, AC2, AC4, AC5 were ticked earlier with evidence in the notes. Waived: AC6 (bench), waiver line quoted in the notes. Residual risk: the 8 KB heap ring on a no-PSRAM unit was never measured on a unit, so its useful window in minutes is not known. Follow-up: TASK-3482.
+<!-- SECTION:FINAL_SUMMARY:END -->
