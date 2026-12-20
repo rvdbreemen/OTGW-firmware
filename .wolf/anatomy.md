@@ -1,7 +1,7 @@
 # anatomy.md
 
-> Auto-maintained by OpenWolf. Last scanned: 2026-12-20T18:56:42.609Z
-> Files: 189 tracked | Anatomy hits: 0 | Misses: 0
+> Auto-maintained by OpenWolf. Last scanned: 2026-12-20T20:07:40.050Z
+> Files: 190 tracked | Anatomy hits: 0 | Misses: 0
 
 ## ../../../../AppData/Local/Temp/
 
@@ -1044,6 +1044,7 @@
 - `test_n8r8_module_gate.py` — TASK-3528: an OTGW32 with an ESP32-S3-WROOM-1 N8R8 (or N8R2) module is told apart from a LOLIN by eF (~2639 tok)
 - `test_net_link_loss_services_3617.py` — TASK-3617: WebSocket, MQTT and webhook handling stop at once when the network link drops. (~2664 tok)
 - `test_otd_diyless_pinmap.py` — TASK-3524 (ADR-354): the OpenTherm lines follow the active board profile; boardmode 4 selects the DI (~2201 tok)
+- `test_otd_tx_isr_iram_3620.py` — TASK-3620: the OpenTherm TX interrupt reaches the pin without flash code, at interrupt priority 3. (~881 tok)
 - `test_otdirect_engine_network_down.py` — TASK-3521: the OT-Direct engine runs when the network is down. (~1951 tok)
 - `test_pic_boot_command_format.py` — TASK-3480 (GitHub #713): configured PIC boot commands use the same format rule as the REST command p (~1103 tok)
 - `test_platform_module_kind.py` — TASK-3521 (ADR-354 item 8): the ESP32-S3 module type comes from eFuse, not from the flash and PSRAM (~1907 tok)
