@@ -16,6 +16,9 @@
 
 ## Key Learnings
 
+- 2026-12-20 (TASK-3617): MQTT runs with UseInternalTask::NO and only handleMQTT() pumps MQTTclient, and handleMQTT() sits behind the isNetworkUp() gate in doBackgroundTasks(). After a link loss the client stays State::connected until something pumps it, so any code that runs without a network (the OT-Direct engine since TASK-3521) must not publish: the send funnels (mqttPublishRaw, sendMQTTData, wsTextAllNoThrow, hasWebSocketClients) now refuse on !isNetworkUp() and netLinkEdgeTick() force-disconnects MQTT and aborts /ws on the edge.
+- 2026-12-20: many host tests cut code regions out of the .ino files with their own stub sets; a new call in such a region (isNetworkUp(), wsInitialized) breaks them at compile time. After touching webSocketStuff.ino/MQTTstuff.ino/webhook.ino/OTGW-firmware.ino run every test that reads them (grep -l in tests/), not just the obvious ones.
+
 - **1.x processOT one-frame delay is load-bearing (2026-12-18):** the held frame in processOT() exists for the ADR-069 (T,R)/(B,A) substitution check. Anything that prints/publishes the held frame early (e.g. TASK-3233's flush on non-frame lines in 1.7.11) publishes thermostat-side TSet as canonical (GH #710). Repro harness: reuse PRE/region() from tests/test_ot_log_order.py on `git show v1.7.x:src/OTGW-firmware/OTGW-Core.ino`; on Linux patch _stricmp/OTTRACE/strlcpy(std::string) stubs first.
 - **1.x port 25238 is byte passthrough (TASK-1109):** every PIC byte, including answers to the firmware's own PR= polls, reaches ser2net/pyotgw clients; SimpleTelnet drops the tail of a short write mid-line (tx_dropped -> glued lines).
 - 2026-12-18: On Linux with glibc >= 2.38 (cloud container: glibc 2.39), ~23 host tests fail in compile_cpp with "strlcpy declared extern and later static": the fixtures define their own static strlcpy. This comes from the environment, not from the change under test; compare with the same run on clean dev before you blame your diff.
