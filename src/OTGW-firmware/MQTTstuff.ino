@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : MQTTstuff
-**  Version  : v2.0.0-beta.676
+**  Version  : v2.0.0-beta.681
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **      Modified version from (c) 2020 Willem Aandewiel
@@ -4599,6 +4599,11 @@ bool orphanCleanupDoneMarker()
   return sOrphanCleanupMarker == 1;
 }
 
+// RAM only: the REST handler runs on the async_tcp task and must not touch LittleFS (TASK-3612). The marker is
+// read on the loop task by checkOrphanCleanupAutoStart() from the first drip tick on, so this is -1 (false)
+// only in the first moments after boot.
+bool orphanCleanupDoneCached() { return sOrphanCleanupMarker == 1; }
+
 static void writeOrphanCleanupMarker()
 {
   char path[24];
@@ -4636,6 +4641,7 @@ static void checkOrphanCleanupAutoStart()
 {
   static bool sChecked = false;   // the marker is final for this boot once it was seen or written
   if (sChecked || sOrphanCleanupActive) return;
+  (void)orphanCleanupDoneMarker();   // TASK-3612: read the marker on the loop task now, so REST serves it from RAM
   const uint32_t need = otSupportMapLoadedAtBoot() ? ORPHAN_CLEANUP_UPTIME_WITH_MAP_S
                                                    : ORPHAN_CLEANUP_UPTIME_FRESH_S;
   if (state.uptime.iSeconds < need) return;

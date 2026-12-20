@@ -9,7 +9,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-20T12:19:33Z'
-updated_date: '2026-12-20T12:20:34Z'
+updated_date: '2026-12-20T12:36:13Z'
 labels:
   - bug
 milestone: 2.0.0
@@ -37,3 +37,13 @@ Found by the TASK-3483 full run_tests on 2ecd7c83c and 075d261c8: tests/test_res
 <!-- SECTION:PLAN:BEGIN -->
 Lane starts after TASK-3483 is on origin/dev. 1) Reproduce red: python -I tests/test_rest_no_littlefs_on_async_tcp.py on current origin/dev, keep output. 2) Read orphanCleanupDoneMarker (MQTTstuff.ino, TASK-3582) and its handleDiscovery caller; choose: cache the marker state in RAM at boot/loop task, or defer the read to the loop task. 3) Fix, rerun the gate test and the 3582 tests, one esp32-combo build. 4) Separate line: find out why tests/test_sat_tune_step_history_3508.py is red native Windows (compiler vs defect).
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+Fix 2026-12-20 (local commit, beta.681 provisional, not built, not pushed). Cause: restAPI.ino GET discovery status called orphanCleanupDoneMarker() (MQTTstuff.ino), which runs LittleFS.exists() on the async_tcp task. Fix: new RAM-only orphanCleanupDoneCached() used by REST; checkOrphanCleanupAutoStart() (loop task) now calls orphanCleanupDoneMarker() before the uptime wait. That function reads LittleFS once and caches (sOrphanCleanupMarker -1 -> 0/1, set to 1 by writeOrphanCleanupMarker), so the prime costs one read per boot, not one per drip tick.
+
+Evidence (host): tests/test_rest_no_littlefs_on_async_tcp.py on origin/dev 2ef654f58: Ran 7 FAILED (failures=1, handleDiscovery -> orphanCleanupDoneMarker); with the fix Ran 7 OK, native and WSL. New tests/test_orphan_cleanup_done_cached_3612.py: Ran 3 FAILED (failures=3) with the patch reverted, Ran 3 OK with it. tests/test_orphan_discovery_cleanup.py (TASK-3582): Ran 9 OK native and WSL. Not verified: firmware build, runtime on a unit.
+
+3508 line (AC4), findings 2026-12-20: tests/test_sat_tune_step_history_3508.py NoBehaviourChange builds the pre-3508 SATcontrol.ino (found by git history, rev 566aa06cf-parent chain via satTuneHistAdd) and compiles it against the CURRENT SATcurveTune.h. Two separate causes. (1) Since TASK-3483 removed the 7-day advice types from SATcurveTune.h and the advice stubs from the shared selftune test, that old source no longer compiled on any machine with a compiler and full git history (MSVC: SatAdvice, SAT_CA_DAYS, satAdviceNoteHour not found; setUpClass ERROR, Ran 19). Fixed in the test: the old build now uses SATcurveTune.h of the same old commit plus three no-op advice stubs; it compiles again. WSL here skipped the class (rev None: git cannot read the worktree), so the break was only visible natively. (2) Separate and older: with the compile fixed the class fails 7 times (Ran 21), exactly the 7 failures seen on clean 2ecd7c83c before TASK-3483. The first differing lines are SATTUNE/SATTUNEH log lines (an extra empty element and changed text such as wmean3), i.e. the reference output of the pre-3508 commit is stale after later tuner log changes; the test docstring says to retire the scenario or move OTGW_3508_OLD_REV then. Not fixed here: needs a decision (move the pinned old revision, or retire AC2 scenarios). Not verified: that the 7 diffs are only log text and no decision change.
+<!-- SECTION:NOTES:END -->

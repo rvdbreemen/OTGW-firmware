@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : restAPI
-**  Version  : v2.0.0-beta.676
+**  Version  : v2.0.0-beta.681
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **     based on Framework ESP8266 from Willem Aandewiel
@@ -2032,7 +2032,7 @@ static void handleDiscovery(const char words[][API_WORD_LEN], uint8_t wc, HTTPMe
       (unsigned long)state.discovery.iVerifyRunCount,
       (unsigned long)state.discovery.iRepublishTriggeredCount,
       isOrphanDiscoveryCleanupActive() ? "true" : "false",   // TASK-3582
-      orphanCleanupDoneMarker() ? "true" : "false",
+      orphanCleanupDoneCached() ? "true" : "false",   // TASK-3612: RAM, no LittleFS on async_tcp
       (unsigned)orphanCleanupRemovedIds(),
       (unsigned)orphanCleanupRemovedTopics(),
       settings.mqtt.bDiscoveryAutoVerify ? "true" : "false");

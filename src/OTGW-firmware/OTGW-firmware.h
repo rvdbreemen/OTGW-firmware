@@ -1,7 +1,7 @@
 /* 
 ***************************************************************************  
 **  Program  : OTGW-firmware.h
-**  Version  : v2.0.0-beta.676
+**  Version  : v2.0.0-beta.681
 **
 **  Copyright (c) 2021-2026 Robert van den Breemen
 **
@@ -292,7 +292,8 @@ bool startOrphanDiscoveryCleanup(bool manual);   // TASK-3582 (1.x TASK-3577): r
 bool isOrphanDiscoveryCleanupActive();
 uint16_t orphanCleanupRemovedTopics();
 uint16_t orphanCleanupRemovedIds();
-bool orphanCleanupDoneMarker();
+bool orphanCleanupDoneMarker();   // reads LittleFS once: loop task only
+bool orphanCleanupDoneCached();   // RAM only, safe on the async_tcp task (TASK-3612)
 const char *messageIDToString(OTLibMessageID message_id);
 // Result of addCommandToQueue (TASK-1569): Queued = new entry, Replaced = same command updated and moved to the back,
 // Sent = OT-Direct board handled it at once, Dropped = not queued (refused, invalid, queue full or busy).
