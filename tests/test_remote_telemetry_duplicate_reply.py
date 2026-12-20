@@ -115,6 +115,10 @@ static uint32_t remoteTelemetrySent = 0, remoteTelemetryFailed = 0, remoteTeleme
 static char remoteTelemetryResp[1536];
 // The counting lines of remoteTelemetryUpload(), cut out of the real RemoteTelemetryDevice.h by the Python side.
 static void tally(int st, bool blocked) {
+  // TASK-3615: the cut also holds the burst connection hand-off (reusable, c.stop); stubbed here, the counters are the subject.
+  bool reuse = false, reusable = false;
+  struct { void stop(bool) {} } c;
+  (void)reuse; (void)reusable; (void)c;
 @LINES@
   (void)blocked;
 }

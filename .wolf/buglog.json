@@ -4408,5 +4408,26 @@
     ],
     "occurrences": 1,
     "last_seen": "2026-12-20T16:35:00+01:00"
+  },
+  {
+    "id": "bug-8678",
+    "timestamp": "2026-12-20T17:00:00+01:00",
+    "error_message": "tests/test_remote_telemetry_duplicate_reply.py UploadCountingTest setUpClass: g++ error 'reusable' / 'reuse' / 'c' was not declared in this scope (WSL Ubuntu, g++ 13.3)",
+    "file": "tests/test_remote_telemetry_duplicate_reply.py",
+    "root_cause": "The harness cuts the counting lines of remoteTelemetryUpload() between the markers 'rtel::Outcome o = st == 409' and '// TASK-2901: telnet only'. TASK-3615 (c8cd13355) put the burst connection hand-off (reusable = reuse && !blocked; if (!reusable) c.stop(st > 0)) between those markers. The test looks for g++/clang only and is SKIPPED on the Windows host (MSVC), so the 119-file area run reported it as skipped, not failed; red on dev since c8cd13355 for any Linux run. Same family as bug-8676/8677, plus: a skipped test class is not green.",
+    "fix": "Harness stubs reuse, reusable and c inside tally(); WSL run 10 tests OK. Rule: when the area run shows skips, read the skip reasons; run g++-only tests in WSL Ubuntu (g++ there; no pytest, run the file with python3).",
+    "tags": [
+      "host-harness",
+      "skipped-test",
+      "wsl",
+      "marker-cut",
+      "telemetry"
+    ],
+    "related_bugs": [
+      "bug-8676",
+      "bug-8677"
+    ],
+    "occurrences": 1,
+    "last_seen": "2026-12-20T17:00:00+01:00"
   }
 ]
