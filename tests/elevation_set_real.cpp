@@ -33,6 +33,7 @@ static int remoteTelemetryLock;
 static const int REMOTE_TELEMETRY_LOCK_WAIT_MS = 10;
 static bool platformMutexLock(int &, int) { return true; }
 static void platformMutexUnlock(int &) {}
+#define strlcpy host_strlcpy   // glibc 2.38 declares strlcpy: rename the stub so it never clashes
 static size_t strlcpy(char *dst, const char *src, size_t n) {
   const size_t l = strlen(src);
   if (n) { const size_t c = l < n - 1 ? l : n - 1; memcpy(dst, src, c); dst[c] = 0; }
