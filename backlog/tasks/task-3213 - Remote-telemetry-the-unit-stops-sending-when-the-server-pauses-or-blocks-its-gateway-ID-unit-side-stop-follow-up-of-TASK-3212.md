@@ -3,11 +3,11 @@ id: TASK-3213
 title: >-
   Remote telemetry: the unit stops sending when the server pauses or blocks its
   gateway ID (unit-side stop, follow-up of TASK-3212)
-status: In Progress
+status: In Review
 assignee:
   - '@claude'
 created_date: '2026-12-02T22:42:00Z'
-updated_date: '2026-12-19T15:25:59Z'
+updated_date: '2026-12-20T12:51:04Z'
 labels:
   - telemetry
   - firmware
@@ -26,9 +26,9 @@ Robert 2026-12-02 (CLI answer on dashboard pause): the dashboard pause/block sto
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 design: how the unit learns about pause/block (device record re-read) and what the unit does: stop capture and stop sending, show the state in the UI; plan approved by Robert
-- [ ] #2 tests: host test red on the current code (blocked unit keeps retrying) and green on the fix, running the real code
+- [x] #2 tests: host test red on the current code (blocked unit keeps retrying) and green on the fix, running the real code
 - [ ] #3 bench: on a real unit the pause set on the server stops sending within the re-read interval and resume restarts it, evidence from the bench-tester
-- [ ] #4 docs: PocketBase README and consent text consistent with the behaviour
+- [x] #4 docs: PocketBase README and consent text consistent with the behaviour
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -122,4 +122,12 @@ AC4 docs: tools/remote-telemetry/pocketbase/README.md (block no longer says 60 m
 FIX: remoteTelemetryEvStop writes the stop and resume markers regardless of the latch and sets it; Resume() writes 'upload resumed' only when not stopped; a stop ended by a block writes no resume marker (the block writes its own). GREEN: stop_resume 21 OK (StopResume 13 incl. 2 mutants, Markers 4, Wiring 7... total 21), file green_stop_resume_markers.txt. Related tests, one by one, all OK: optin 5, decl_order 3, queue 10, policy 6, rec_ring 3, upload_outcome 9, races 4, optin_state 22, rtel_two_mb_upload_and_local 6 (files green2_*.txt). Evidence goes into the build ledger of the build that carries it (beta.673, reserved by the coordinator).
 
 2026-12-19 16:3x otgw-dev-2: correction of the count above: stop_resume is StopResume 10 (8 cases + 2 mutants) + Markers 4 + Wiring 7 = 21 (not 13+4+7). Second review fix: when the resume inside remoteTelemetryBlocked met a busy recorder lock the unit stayed stopped (capture off) until the next 403 probe, because the loop called ApplyStop only from ApplyRemote in SVC_UP. Now the not-UP branch calls ApplyStop every tick. Red: Wiring test_a_pending_stop_change_is_retried_every_tick_also_while_not_up FAIL (file red_tick_dedcb6415.txt); Markers m5 shows the retry itself (busy stopped=1 active=0, tick stopped=0 active=1 skips=1). Green: stop_resume 23 OK; queue 10, races 4, upload_outcome 9, decl_order 3 OK (green3_*.txt). Logged as bug-244 in .wolf/buglog.json.
+
+2026-12-20 otgw-dev-2: landed on dev as a91017912 (beta.676), pushed 13:44 after the coordinator's GO; git cherry origin/dev empty. Build esp32-combo on 8292881a7 (same src as a91017912, git diff --quiet src): SUCCESS 00:08:19, Build completed successfully, RAM 44.5 %, Flash 95.5 %, ino.bin 2316736 B sha256 ed43cb5353b313388b107176604b42004c60c8e0a2faabc627f5bcc8f0ffedb9. evaluate.py --quick: 115 checks, 0 failed, health 100 %. push_check OK 0 findings. Alpha: no separate zip (githash 8292881 is not the pushed HEAD); the next posted zip names beta.676 / TASK-3213 as covered (coordinator).
+
+AC2 evidence: red on dev 7430fe199 (wt-dev2-evidence/red_on_dev_7430fe199.txt): test_remote_telemetry_backoff test_caps_at_15_min_while_paused 'AssertionError: 3600000 not less than or equal to 900000', the paused unit kept a 60 min ladder; red_markers_f6ad33e59.txt for the swallowed stop/resume markers. Green on the fix: test_remote_telemetry_stop_resume 23 OK plus backoff, policy, queue, rec_ring_upload_cursor, seq_fail_closed (green_*.txt); after the rebase onto 075d261c8 on 2026-12-20: 56 passed over stop_resume, optin, upload_outcome, policy, queue, decl_order. The tests compile the real RemoteTelemetryDevice.h/RecRing.h functions.
+
+AC4 evidence: tools/remote-telemetry/pocketbase/README.md documents the stopped flag and the 15 min poll; docs/guides/remote-telemetry.md:100 (stop/resume behaviour), :107 (health fields stopped, blocked, poll_minutes), :129 (ADR-317 both parts in firmware). The consent text in v2.js is unchanged by design (ADR-317 part B: the user's choice and the consent text do not change, nobody is asked again), so it stays consistent.
+
+Open: AC3 (bench: a pause set on the server stops sending within the re-read interval and resume restarts it) needs the bench-tester or a remote telemetry field row; the PocketBase migration devices_stopped is NOT live and needs Robert's separate yes before anyone runs it, so the server side of AC3 cannot be exercised yet. In Review per the landed-code rule.
 <!-- SECTION:NOTES:END -->
