@@ -7,7 +7,7 @@ status: In Progress
 assignee:
   - '@claude'
 created_date: '2026-12-16T20:23:51Z'
-updated_date: '2026-12-20T12:25:25Z'
+updated_date: '2026-12-20T12:40:35Z'
 labels:
   - sat
   - removal
@@ -82,4 +82,6 @@ AC8 caveat: the beta.671 baseline lacks the changes of beta.672 to beta.674 (TAS
 Tests 2026-12-20 on 7412f7a44 (same content as pushed 075d261c8, range-diff identical): run_tests -j 2: 601 files, 587 pass, 13 red, RTEXIT=1. Clean-tree comparison on 2ecd7c83c: the same 5 baseline reds (test_ha_force_update, test_open_questions_status, test_pic_settings_cycle_drip, test_progmem_assets_deflated, test_rbp_flags_republish) plus test_rest_no_littlefs_on_async_tcp and test/host test_raw_passthrough, test_local_frame_consumers, test_boiler_unsupported_origin, test_dhw_water_meter, test_reboot_log_reset_raw are red there too; test_update_manual_guard is a branch-diff artefact (diff against origin/dev of the keep-list files); test_sat_tune_step_history_3508 is red native on both, Ran 21 OK (skipped=2) in WSL on this tree. Net of TASK-3483: 0 regressions. Follow-up for the two non-3483 reds: TASK-3612. Reduced re-run after the rebase (WSL): advice_removed Ran 5 OK, fs_update_keep Ran 38 OK, selftune Ran 139 OK (skipped=1); evaluate --quick 107 pass, 0 warn, 0 fail.
 
 Pushed to origin/dev as 075d261c8 on 2026-12-20 13:19 (push-gate ok, git cherry empty). Zip posted in #alpha-testing. Open: AC9 bench (Monday, via coordinator and bench-tester), AC10, web UI test sat-tune-needs-loc-order-3179 (needs npm dependencies). Task stays In Progress until the beta is out, then In Review.
+
+Correction 2026-12-20: the 3483 test run in WSL of tests/test_sat_tune_step_history_3508.py said OK (skipped=2). Those two skips are the NoBehaviourChange class (no pre-3508 revision found: git in WSL cannot read the worktree), so it hid that the class no longer compiled after this task removed the advice types from SATcurveTune.h on a machine with a compiler and the git history (native MSVC: setUpClass error). The test was fixed test-only in TASK-3612; the 7 failures that remain after that are older (blank log lines only, TASK-3613). TASK-3483 itself changes no SAT behaviour.
 <!-- SECTION:NOTES:END -->
